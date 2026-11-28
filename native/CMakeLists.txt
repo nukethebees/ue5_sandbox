@@ -7,6 +7,12 @@ target_compile_options(sandbox_native_no_rtti INTERFACE
   "$<$<AND:$<COMPILE_LANGUAGE:CXX>,$<NOT:$<CXX_COMPILER_FRONTEND_VARIANT:MSVC>>>:-fno-rtti>"
 )
 
+add_library(ioj_build_configuration INTERFACE)
+target_compile_definitions(ioj_build_configuration
+  INTERFACE
+    IOJ_SHIPPING=$<STREQUAL:${UE_CONFIGURATION},Shipping>
+)
+
 add_library(sandbox_native_defaults INTERFACE)
 add_library(sandbox::native_defaults ALIAS sandbox_native_defaults)
 target_link_libraries(sandbox_native_defaults INTERFACE

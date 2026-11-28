@@ -27,6 +27,7 @@ target_link_libraries(native-levels
     sandbox::native_defaults
   PRIVATE
     native-core
+    ioj_build_configuration
 )
 ioj_enable_warnings(native-levels)
 ioj_apply_native_abi(native-levels)

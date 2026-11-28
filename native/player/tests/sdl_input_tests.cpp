@@ -67,9 +67,10 @@ class SdlPlayerInput : public ::testing::Test {
         auto const& physical{input_->events()};
         std::size_t cursor{};
         do {
-            auto const route{menu_.screen == MenuScreen::Pause
-                                 ? InputRoute{InputContext::Menu, !menu_.navigation_blocked()}
-                                 : view.route};
+            auto const route{
+                menu_.presentation().screen == MenuScreen::Pause
+                    ? InputRoute{InputContext::Menu, !menu_.presentation().navigation_blocked()}
+                    : view.route};
             input_->synchronize(route, view.mode);
             cursor = input_->map_events(physical, cursor);
             for (auto const& command : input_->commands()) {
@@ -78,15 +79,15 @@ class SdlPlayerInput : public ::testing::Test {
                         view.actions.push_back(command.action);
                         if (command.action == host::PlayerAction::OpenPause) {
                             menu_.open(MenuScreen::Pause);
-                            pause_focus_.push_back(menu_.focus);
+                            pause_focus_.push_back(menu_.presentation().focus);
                         } else if (command.action == host::PlayerAction::RequestResume) {
                             menu_.open(MenuScreen::Closed);
                         }
                         break;
                     case InputCommand::Kind::Navigation:
-                        if (menu_.screen == MenuScreen::Pause) {
+                        if (menu_.presentation().screen == MenuScreen::Pause) {
                             menu_.navigate_pause(command.button.command, command.button.repeat);
-                            pause_focus_.push_back(menu_.focus);
+                            pause_focus_.push_back(menu_.presentation().focus);
                         } else {
                             view.commands.push_back(command.button.command);
                         }
@@ -224,27 +225,27 @@ TEST_F(SdlPlayerInput, RoutesQueuedInputAcrossMenuFlightViewerAndBenchmark) {
     PlayerMenu menu;
     PlayerSettingsView settings{};
     ASSERT_TRUE(menu.navigate(MenuCommand::Up, false, settings, {}));
-    EXPECT_EQ(menu.focus, MenuTarget{MainMenuItem::Quit});
+    EXPECT_EQ(menu.presentation().focus, MenuTarget{MainMenuItem::Quit});
     ASSERT_TRUE(menu.navigate(MenuCommand::Down, false, settings, {}));
-    EXPECT_EQ(menu.focus, MenuTarget{MainMenuItem::SelectLevel});
+    EXPECT_EQ(menu.presentation().focus, MenuTarget{MainMenuItem::SelectLevel});
 
     using Category = levels::authoring::LevelCatalogCategory;
-    menu.levels = {{"battle", Category::BattleViewer, true}};
+    menu.replace_catalog({{"battle", Category::BattleViewer, true}}, settings);
     ASSERT_TRUE(menu.activate(Category::Benchmark, settings, {}));
     ASSERT_TRUE(menu.navigate(MenuCommand::Down, false, settings, {}));
-    EXPECT_EQ(menu.focus, (MenuTarget{MenuTarget::Kind::Level, "battle"}));
+    EXPECT_EQ(menu.presentation().focus, (MenuTarget{MenuTarget::Kind::Level, "battle"}));
     ASSERT_TRUE(menu.navigate(MenuCommand::Up, false, settings, {}));
-    EXPECT_EQ(menu.focus, MenuTarget{Category::Benchmark});
+    EXPECT_EQ(menu.presentation().focus, MenuTarget{Category::Benchmark});
 
     ASSERT_TRUE(menu.activate(MainMenuItem::Audio, settings, {}));
-    ASSERT_TRUE(menu.draft.set_setting(GameSetting::MasterVolume, 0.4f));
+    ASSERT_TRUE(menu.settings_draft().set_setting(GameSetting::MasterVolume, 0.4f));
     ASSERT_TRUE(menu.activate(MainMenuItem::Controls, settings, {}));
-    EXPECT_EQ(menu.page, MainMenuItem::Audio);
-    EXPECT_EQ(menu.transaction, SettingsTransaction::ConfirmLeave);
-    EXPECT_EQ(menu.focus, MenuTarget{MenuControl::Save});
+    EXPECT_EQ(menu.presentation().page, MainMenuItem::Audio);
+    EXPECT_EQ(menu.presentation().transaction, SettingsTransaction::ConfirmLeave);
+    EXPECT_EQ(menu.presentation().focus, MenuTarget{MenuControl::Save});
     menu.set_transaction(SettingsTransaction::Editing);
     EXPECT_FALSE(menu.finish_leave(false));
-    EXPECT_EQ(menu.focus, MenuTarget{MainMenuItem::Audio});
+    EXPECT_EQ(menu.presentation().focus, MenuTarget{MainMenuItem::Audio});
 }
 
 class LogicalPlayerInput : public SdlPlayerInput {
@@ -350,7 +351,7 @@ TEST_F(SdlPlayerInput, PauseReroutesTheNextEventInTheSamePoll) {
     frame();
     EXPECT_EQ(view.actions, std::vector{host::PlayerAction::OpenPause});
     EXPECT_TRUE(view.commands.empty());
-    EXPECT_EQ(menu_.focus.pause_item(), host::PauseMenuItem::Controls);
+    EXPECT_EQ(menu_.presentation().focus.pause_item(), host::PauseMenuItem::Controls);
     EXPECT_EQ(
         pause_focus_,
         (std::vector<MenuTarget>{host::PauseMenuItem::Resume, host::PauseMenuItem::Controls}));

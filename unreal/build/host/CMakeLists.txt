@@ -16,7 +16,6 @@ target_compile_definitions(IojPlayer
   PRIVATE
     D3D12_CORE_ENABLED=1
     SDL_MAIN_HANDLED
-    IOJ_SHIPPING=$<STREQUAL:${UE_CONFIGURATION},Shipping>
 )
 target_sources(IojPlayer
   PRIVATE
@@ -49,6 +48,7 @@ target_link_libraries(IojPlayer
     sbx-mimalloc
     native-levels
     native-core
+    ioj_build_configuration
     shell32
     ole32
     uuid

@@ -9,9 +9,9 @@
 #include <ioj/settings/game_settings_edit_state.h>
 #include <ioj/settings/player_settings_view.h>
 
-#include <array>
 #include <chrono>
 #include <optional>
+#include <span>
 #include <string>
 #include <string_view>
 #include <utility>
@@ -138,18 +138,28 @@ struct MenuPresentation {
     levels::PresentationMode presentation_mode{levels::PresentationMode::Visual};
 };
 
-struct PlayerMenu : MenuPresentation {
-    explicit PlayerMenu(bool show_reset = false)
-        : show_reset_profile{show_reset} {}
+class PlayerMenu : private MenuPresentation {
+  public:
+    auto presentation() const -> MenuPresentation const& { return *this; }
+    auto settings_draft() -> GameSettingsEditState& { return draft; }
+    auto profile_display_name() const -> std::string const& { return profile_display_name_; }
+    void remember_level(std::string id) { selected_level = std::move(id); }
+    void select_profile(std::string_view id) { selected_profile_id = id; }
+    void restart_display_deadline();
+    void clear_catalog() { levels_.clear(); }
+    void replace_catalog(std::vector<CatalogControl> entries, PlayerSettingsView const& settings);
+    void replace_profiles(std::vector<std::string> ids, std::string_view active_id);
+    void replace_outcomes(std::vector<std::string> ids);
+
     auto pause_item() const -> host::PauseMenuItem;
     auto select_pause_item(host::PauseMenuItem item) -> bool;
     auto navigate_pause(MenuCommand command, bool repeat) -> std::optional<host::PauseMenuItem>;
-    void open(MenuScreen screen, bool focus_content = false);
+    void open(MenuScreen next, bool content = false);
     void select_page(MainMenuItem item);
-    auto leave_ready() -> bool;
+    auto request_leave(MenuTarget destination) -> bool;
     auto finish_leave(bool accepted) -> std::optional<MenuUpdate>;
     void set_transaction(SettingsTransaction next);
-    void select_profile_page(ProfilePage page);
+    void select_profile_page(ProfilePage next);
     auto navigate(MenuCommand command,
                   bool repeat,
                   PlayerSettingsView const& settings,
@@ -173,13 +183,13 @@ struct PlayerMenu : MenuPresentation {
         return MenuInputMode::Navigation;
     }
 
-    MenuTarget return_focus{MainMenuItem::SelectLevel};
-    std::vector<CatalogControl> levels;
-    std::vector<std::string> profile_ids;
-    std::vector<std::string> outcome_ids;
-    std::string active_profile_id;
-    bool const show_reset_profile;
-    std::optional<MenuTarget> pending_destination;
-    std::string profile_display_name;
+  private:
+    MenuTarget return_focus_{MainMenuItem::SelectLevel};
+    std::vector<CatalogControl> levels_;
+    std::vector<std::string> profile_ids_;
+    std::vector<std::string> outcome_ids_;
+    std::string active_profile_id_;
+    std::optional<MenuTarget> pending_destination_;
+    std::string profile_display_name_;
 };
 }

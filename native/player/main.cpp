@@ -1,5 +1,6 @@
 #include "player/application.h"
 #include "player/cli_args.h"
+#include <ioj/build_configuration.h>
 #include <ioj/files.h>
 #include <ioj/profiles/file_profile_storage.h>
 
@@ -17,6 +18,10 @@
 
 namespace ioj {
 namespace {
+struct SdlLifetime {
+    ~SdlLifetime() { SDL_Quit(); }
+};
+
 auto user_settings_path(std::filesystem::path const& user_directory,
                         std::filesystem::path const& editor_scripts_directory,
                         std::filesystem::path const& local_data) -> std::filesystem::path {
@@ -38,7 +43,7 @@ auto open_profiles(std::filesystem::path const& project_directory,
     auto user_root{project_directory};
     if (!user_directory.empty()) {
         user_root = user_directory;
-    } else if (IOJ_SHIPPING ||
+    } else if (shipping ||
                std::filesystem::is_regular_file(project_directory.parent_path() /
                                                 "Engine/Build/InstalledProjectBuild.txt")) {
         user_root = local_data / "Sandbox";
@@ -103,9 +108,7 @@ auto run_player(CliArgs args) -> ApplicationResult {
 
     SDL_SetMainReady();
     SDL_SetHint(SDL_HINT_JOYSTICK_ALLOW_BACKGROUND_EVENTS, "1");
-    struct SdlLifetime {
-        ~SdlLifetime() { SDL_Quit(); }
-    } const sdl;
+    SdlLifetime const sdl;
     if (!SDL_Init(SDL_INIT_VIDEO | SDL_INIT_GAMEPAD)) {
         return std::unexpected{std::string{SDL_GetError()}};
     }
