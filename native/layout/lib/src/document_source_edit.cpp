@@ -6,6 +6,7 @@
 
 #include <algorithm>
 #include <cassert>
+#include <format>
 #include <stdexcept>
 
 namespace ioj::layout {
@@ -33,7 +34,7 @@ void DocumentState::edit_source(std::string_view operation,
     })};
     if (operation == "add") {
         if (found != source_order.end()) {
-            throw std::invalid_argument{"Source is already registered: " + name};
+            throw std::invalid_argument{std::format("Source is already registered: {}", name)};
         }
         auto const file{storage().sources.add(name, text)};
         auto const parsed{lispb::codegen::parse_module_source(storage(), file)};
@@ -55,7 +56,7 @@ void DocumentState::edit_source(std::string_view operation,
     }
 
     if (found == source_order.end()) {
-        throw std::invalid_argument{"Unknown source: " + name};
+        throw std::invalid_argument{std::format("Unknown source: {}", name)};
     }
     auto const previous{*found};
     if (operation == "replace") {
@@ -135,7 +136,7 @@ void DocumentState::edit_source(std::string_view operation,
     if (std::ranges::any_of(source_order, [&](auto file) {
             return storage().strings.find(storage().sources.path(file)) == destination_id;
         })) {
-        throw std::invalid_argument{"Source is already registered: " + destination};
+        throw std::invalid_argument{std::format("Source is already registered: {}", destination)};
     }
     auto const file{storage().sources.add(destination, storage().sources.text(previous))};
     source_ids.emplace(file, source_ids.at(previous));

@@ -14,6 +14,7 @@
 
 #include <algorithm>
 #include <cassert>
+#include <format>
 #include <string>
 
 namespace ioj::layout {
@@ -36,7 +37,7 @@ void add_exact(AnalysisContext& context,
     total = checked_add(*total, *weighted);
     if (!total) {
         context.report({DiagnosticSeverity::error,
-                        "Distribution " + std::string{label} + " total overflows uint64."});
+                        std::format("Distribution {} total overflows uint64.", label)});
     }
 }
 
@@ -50,7 +51,7 @@ auto weighted_value(AnalysisContext& context,
     auto const result{checked_multiply(*value, weight)};
     if (!result) {
         context.report({DiagnosticSeverity::error,
-                        "Distribution weighted " + std::string{label} + " overflows uint64."});
+                        std::format("Distribution weighted {} overflows uint64.", label)});
     }
     return result;
 }
@@ -122,10 +123,10 @@ auto analyze_distribution(AnalysisContext& context,
                     return named_codes.value[named_codes.index(code)] == entry.value;
                 })};
             if (!in_range && !named) {
-                context.report({DiagnosticSeverity::error,
-                                "Distribution value " +
-                                    lispb::codegen::format_packed_integer(entry.value) +
-                                    " is outside the semantic source domain."});
+                context.report(
+                    {DiagnosticSeverity::error,
+                     std::format("Distribution value {} is outside the semantic source domain.",
+                                 lispb::codegen::format_packed_integer(entry.value))});
                 continue;
             }
             append_entry(std::nullopt,
@@ -147,8 +148,9 @@ auto analyze_distribution(AnalysisContext& context,
         StringSet seen;
         auto add_alternative = [&](std::string const& name, std::uint64_t weight) {
             if (!seen.insert(name).second) {
-                context.report({DiagnosticSeverity::error,
-                                "Distribution contains duplicate alternative '" + name + "'."});
+                context.report(
+                    {DiagnosticSeverity::error,
+                     std::format("Distribution contains duplicate alternative '{}'.", name)});
                 return;
             }
             auto const end{range.begin + range.count};
@@ -160,9 +162,12 @@ auto analyze_distribution(AnalysisContext& context,
             }
             if (component == end) {
                 auto role{std::string{"unknown"}};
-                context.report({DiagnosticSeverity::error,
-                                "Distribution alternative '" + name + "' is " + role +
-                                    " and has no payload alternative."});
+                context.report(
+                    {DiagnosticSeverity::error,
+                     std::format(
+                         "Distribution alternative '{}' is {} and has no payload alternative.",
+                         name,
+                         role)});
                 return;
             }
             append_entry(component,

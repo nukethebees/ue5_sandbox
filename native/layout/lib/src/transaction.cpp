@@ -12,6 +12,7 @@
 #include <algorithm>
 #include <cassert>
 #include <charconv>
+#include <format>
 #include <set>
 #include <stdexcept>
 #include <type_traits>
@@ -34,7 +35,7 @@ auto module_index(Manifest const& manifest, std::string_view name) -> std::size_
             return index;
         }
     }
-    throw std::invalid_argument{"Unknown module '" + std::string{name} + "'"};
+    throw std::invalid_argument{std::format("Unknown module '{}'", name)};
 }
 auto declaration_index(Declarations const& store,
                        std::span<DeclarationHandle const> values,
@@ -45,7 +46,7 @@ auto declaration_index(Declarations const& store,
             return index;
         }
     }
-    throw std::invalid_argument{"Unknown declaration '" + std::string{name} + "'"};
+    throw std::invalid_argument{std::format("Unknown declaration '{}'", name)};
 }
 auto declarations_of(Declarations const& store, ModuleHandle module)
     -> std::vector<DeclarationHandle> {
@@ -140,7 +141,7 @@ auto logical_reference(std::string_view spelling,
            (current_module == target_module && spelling == "@" + std::string{target_name});
 }
 auto qualified(std::string_view space, std::string_view name) -> std::string {
-    return space.empty() ? std::string{name} : std::string{space} + "::" + std::string{name};
+    return space.empty() ? std::string{name} : std::format("{}::{}", space, name);
 }
 auto refers_to(Manifest const& manifest,
                std::string_view current_namespace,
@@ -487,7 +488,8 @@ auto qualify_moved_references(Manifest const& manifest,
         }
         auto const result{store.type_refs.clone(reference)};
         store.type_refs.name[store.type_refs.index(result)] = store.strings().intern(
-            local_logical ? "@" + origin_name + "/" + name.substr(1) : qualified(space, name));
+            local_logical ? std::format("@{}/{}", origin_name, name.substr(1))
+                          : qualified(space, name));
         return result;
     });
 }
@@ -533,9 +535,10 @@ void repair_references(DocumentState& state,
                         auto const new_name{
                             std::string{store.strings().view(declaration_name(store, after))}};
                         store.type_refs.name[store.type_refs.index(replacement)] =
-                            store.strings().intern(module_name(store, module) == new_module_name
-                                                       ? "@" + new_name
-                                                       : "@" + new_module_name + "/" + new_name);
+                            store.strings().intern(
+                                module_name(store, module) == new_module_name
+                                    ? "@" + new_name
+                                    : std::format("@{}/{}", new_module_name, new_name));
                         return replacement;
                     }
                     auto const count{old_names.size()};
@@ -929,8 +932,8 @@ void Transaction::apply(DocumentState& state, Manifest& manifest, std::size_t en
                     } else {
                         auto profile{parse_abi_profile(text)};
                         if (!profile) {
-                            throw std::invalid_argument{"Invalid ABI profile: " +
-                                                        profile.error().message};
+                            throw std::invalid_argument{
+                                std::format("Invalid ABI profile: {}", profile.error().message)};
                         }
                         if (kind == TransactionKind::abi_profile) {
                             state.changed |= serialize_abi_profile(settings.abi) != text;
@@ -1077,7 +1080,7 @@ void Transaction::apply(DocumentState& state, Manifest& manifest, std::size_t en
                                        store.soa_members.name[store.soa_members.index(member)]) ==
                                    child_name;
                         })) {
-                        throw std::invalid_argument{"Unknown member '" + child_name + "'"};
+                        throw std::invalid_argument{std::format("Unknown member '{}'", child_name)};
                     }
                     state.variants.set_column_type(id,
                                                    identity,
@@ -1151,13 +1154,13 @@ void Transaction::apply(DocumentState& state, Manifest& manifest, std::size_t en
                         store, declaration, [&](auto const&, TypeRefId reference, auto) {
                             auto const spelling{strings.view(
                                 store.type_refs.name[store.type_refs.index(reference)])};
-                            auto const prefix{"@" + old_name + "/"};
+                            auto const prefix{std::format("@{}/", old_name)};
                             if (!spelling.starts_with(prefix)) {
                                 return reference;
                             }
                             auto const updated{store.type_refs.clone(reference)};
                             store.type_refs.name[store.type_refs.index(updated)] = strings.intern(
-                                "@" + text + "/" + std::string{spelling.substr(prefix.size())});
+                                std::format("@{}/{}", text, spelling.substr(prefix.size())));
                             return updated;
                         });
                     if (before != declaration) {
@@ -1185,7 +1188,7 @@ void Transaction::apply(DocumentState& state, Manifest& manifest, std::size_t en
         }
         if (kind == TransactionKind::create || kind == TransactionKind::replace) {
             auto const file{state.storage().sources.add(
-                "edit.lispb", "(module edit :header \"Edit.h\" " + text + ")")};
+                "edit.lispb", std::format("(module edit :header \"Edit.h\" {})", text))};
             auto const parsed{parse_module_source(state.storage(), file)};
             auto const created{declarations_of(store, parsed.modules.front())};
             if (created.size() != 1) {
@@ -1295,7 +1298,7 @@ void Transaction::apply(DocumentState& state, Manifest& manifest, std::size_t en
                        child_name;
             })};
             if (kind != TransactionKind::add_enumerator && found == children.end()) {
-                throw std::invalid_argument{"Unknown enumerator '" + child_name + "'"};
+                throw std::invalid_argument{std::format("Unknown enumerator '{}'", child_name)};
             }
             auto const position{static_cast<std::size_t>(found - children.begin())};
             if (kind == TransactionKind::rename_enumerator && child_name == text) {
@@ -1358,7 +1361,7 @@ void Transaction::apply(DocumentState& state, Manifest& manifest, std::size_t en
                     return strings.view(columns.name[columns.index(id)]) == child_name;
                 })};
                 if (kind != TransactionKind::add_member && found == children.end()) {
-                    throw std::invalid_argument{"Unknown member '" + child_name + "'"};
+                    throw std::invalid_argument{std::format("Unknown member '{}'", child_name)};
                 }
                 auto const position{static_cast<std::size_t>(found - children.begin())};
                 if (kind == TransactionKind::rename_member && child_name == text) {
@@ -1503,8 +1506,8 @@ void Transaction::apply(DocumentState& state, Manifest& manifest, std::size_t en
                         auto const spelling{std::string{
                             strings.view(store.type_refs.name[store.type_refs.index(reference)])}};
                         if (refers_to(manifest, current_namespace, spelling, space, name)) {
-                            throw std::invalid_argument{"Deleted declaration '" + name +
-                                                        "' is still referenced"};
+                            throw std::invalid_argument{
+                                std::format("Deleted declaration '{}' is still referenced", name)};
                         }
                     });
             }

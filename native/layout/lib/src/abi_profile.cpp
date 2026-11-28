@@ -185,7 +185,7 @@ void AbiProfile::set(std::string spelling, TypeFacts const& facts) {
         throw std::invalid_argument{"Physical type spelling must be nonempty."};
     }
     if (auto const valid{validate_type_facts(facts)}; !valid) {
-        throw std::invalid_argument{"Type '" + spelling + "': " + valid.error()};
+        throw std::invalid_argument{std::format("Type '{}': {}", spelling, valid.error())};
     }
     representations_.erase(spelling);
     types_.insert_or_assign(std::move(spelling), facts);
@@ -315,7 +315,8 @@ auto parse_abi_profile(std::string_view const source)
                                    "Identity requires a field and one nonempty quoted value.");
             }
             if (!identity_fields.insert(field).second) {
-                return parse_error(line_number, "Duplicate identity field '" + field + "'.");
+                return parse_error(line_number,
+                                   std::format("Duplicate identity field '{}'.", field));
             }
             auto* destination{&identity.platform};
             if (field == "architecture") {
@@ -327,7 +328,7 @@ auto parse_abi_profile(std::string_view const source)
             } else if (field == "build-configuration") {
                 destination = &identity.build_configuration;
             } else if (field != "platform") {
-                return parse_error(line_number, "Unknown identity field '" + field + "'.");
+                return parse_error(line_number, std::format("Unknown identity field '{}'.", field));
             }
             *destination = std::move(value);
             continue;
@@ -359,7 +360,7 @@ auto parse_abi_profile(std::string_view const source)
             }
             if (types.contains(spelling) || representations.contains(spelling)) {
                 return parse_error(line_number,
-                                   "Duplicate type or representation '" + spelling + "'.");
+                                   std::format("Duplicate type or representation '{}'.", spelling));
             }
 
             TypeFacts facts{.size_bytes = *size,
@@ -392,7 +393,7 @@ auto parse_abi_profile(std::string_view const source)
                                        "Non-integer facts must use 'unknown' unsigned value bits.");
                 }
             } else {
-                return parse_error(line_number, "Unknown integer kind '" + kind + "'.");
+                return parse_error(line_number, std::format("Unknown integer kind '{}'.", kind));
             }
             bool recognized_origin{};
             for (auto const candidate : {FactOrigin::unspecified,
@@ -407,10 +408,11 @@ auto parse_abi_profile(std::string_view const source)
                 }
             }
             if (!recognized_origin) {
-                return parse_error(line_number, "Unknown fact origin '" + origin + "'.");
+                return parse_error(line_number, std::format("Unknown fact origin '{}'.", origin));
             }
             if (auto const valid{validate_type_facts(facts)}; !valid) {
-                return parse_error(line_number, "Type '" + spelling + "': " + valid.error());
+                return parse_error(line_number,
+                                   std::format("Type '{}': {}", spelling, valid.error()));
             }
             types.emplace(std::move(spelling), std::move(facts));
             continue;
@@ -438,7 +440,7 @@ auto parse_abi_profile(std::string_view const source)
             }
             if (types.contains(spelling) || representations.contains(spelling)) {
                 return parse_error(line_number,
-                                   "Duplicate type or representation '" + spelling + "'.");
+                                   std::format("Duplicate type or representation '{}'.", spelling));
             }
             representations.emplace(std::move(spelling), std::move(target));
             continue;
@@ -469,13 +471,13 @@ auto parse_abi_profile(std::string_view const source)
                 destination = &memory.l3_cache_bytes;
                 require_non_zero = false;
             } else if (field != "cache-line") {
-                return parse_error(line_number, "Unknown memory field '" + field + "'.");
+                return parse_error(line_number, std::format("Unknown memory field '{}'.", field));
             }
             if (require_non_zero && *value == 0) {
                 return parse_error(line_number, "Cache-line and page byte values must be nonzero.");
             }
             if (!memory_fields.insert(field).second) {
-                return parse_error(line_number, "Duplicate memory field '" + field + "'.");
+                return parse_error(line_number, std::format("Duplicate memory field '{}'.", field));
             }
             *destination = *value;
             continue;
@@ -491,7 +493,8 @@ auto parse_abi_profile(std::string_view const source)
             continue;
         }
 
-        return parse_error(line_number, "Unknown target-profile directive '" + directive + "'.");
+        return parse_error(line_number,
+                           std::format("Unknown target-profile directive '{}'.", directive));
     }
 
     if (!saw_header) {
@@ -527,12 +530,12 @@ auto load_abi_profile(std::filesystem::path const& path)
     -> std::expected<AbiProfile, AbiProfileParseError> {
     std::ifstream input{path, std::ios::binary};
     if (!input) {
-        return parse_error(0, "Unable to open target profile '" + path.string() + "'.");
+        return parse_error(0, std::format("Unable to open target profile '{}'.", path.string()));
     }
     std::ostringstream contents;
     contents << input.rdbuf();
     if (!input.eof() && input.fail()) {
-        return parse_error(0, "Unable to read target profile '" + path.string() + "'.");
+        return parse_error(0, std::format("Unable to read target profile '{}'.", path.string()));
     }
     return parse_abi_profile(contents.str());
 }
@@ -596,7 +599,7 @@ auto save_abi_profile(std::filesystem::path const& path, AbiProfile const& profi
     output.close();
     if (!output) {
         return std::expected<void, std::string>{
-            std::unexpect, "Unable to export target profile to '" + path.string() + "'."};
+            std::unexpect, std::format("Unable to export target profile to '{}'.", path.string())};
     }
     return {};
 }

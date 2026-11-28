@@ -24,6 +24,7 @@
 #include <algorithm>
 #include <cassert>
 #include <exception>
+#include <format>
 #include <string>
 #include <vector>
 
@@ -51,12 +52,13 @@ auto lookup_physical(AnalysisContext& context, AbiProfile const& abi, std::strin
     auto facts{abi.find(lispb::codegen::native_spelling(std::string{spelling}))};
     if (!facts) {
         context.report({DiagnosticSeverity::warning,
-                        "Unknown physical facts for '" + std::string{spelling} + "' in profile '" +
-                            abi.name() + "'."});
+                        std::format("Unknown physical facts for '{}' in profile '{}'.",
+                                    spelling,
+                                    abi.name())});
     } else if (facts->size_bytes == 0 || facts->alignment_bytes == 0) {
         context.report(
             {DiagnosticSeverity::error,
-             "Physical size and alignment must be nonzero for '" + std::string{spelling} + "'."});
+             std::format("Physical size and alignment must be nonzero for '{}'.", spelling)});
         facts.reset();
     }
     return facts.transform([&](auto const& value) { return retain_facts(context, value); });
@@ -94,10 +96,11 @@ auto physical_use(AnalysisContext& context,
                 if (rows.origin()[facts->value] != FactOrigin::manual_assumption) {
                     rows.origin()[facts->value] = FactOrigin::target_abi;
                 }
-                auto const provenance{
-                    "Object-pointer ABI policy for '" + abi.name() + "' using " +
-                    *abi.object_pointer_representation() + ": " +
-                    std::string{context.storage.strings.view(rows.provenance()[facts->value])}};
+                auto const provenance{std::format(
+                    "Object-pointer ABI policy for '{}' using {}: {}",
+                    abi.name(),
+                    *abi.object_pointer_representation(),
+                    std::string{context.storage.strings.view(rows.provenance()[facts->value])})};
                 rows.provenance()[facts->value] = context.storage.strings.intern(provenance);
                 return facts;
             }
@@ -162,9 +165,8 @@ auto append_component(AnalysisContext& context,
         members.extent_bytes()[row] =
             checked_multiply(context.storage.physical_facts.size_bytes()[facts->value], count);
         if (!members.extent_bytes()[row]) {
-            context.report(
-                {DiagnosticSeverity::error,
-                 "Fixed-array extent overflows uint64 for '" + std::string{name} + "'."});
+            context.report({DiagnosticSeverity::error,
+                            std::format("Fixed-array extent overflows uint64 for '{}'.", name)});
         }
     }
     return row;
@@ -281,9 +283,10 @@ void aggregate_layout(AnalysisContext& context,
          supplied->alignment_bytes != *result.alignment_bytes)) {
         context.report(
             {DiagnosticSeverity::error,
-             std::string{spelling} +
-                 ": supplied complete-object facts conflict with the derived LispB layout (" +
-                 supplied->provenance + ")."});
+             std::format(
+                 "{}: supplied complete-object facts conflict with the derived LispB layout ({}).",
+                 spelling,
+                 supplied->provenance)});
         result.size_bytes.reset();
         result.alignment_bytes.reset();
     }
@@ -294,8 +297,8 @@ void aggregate_layout(AnalysisContext& context,
                  *result.alignment_bytes,
                  lispb::schema::EnumSignedness::unspecified,
                  std::nullopt,
-                 context.storage.strings.intern("Derived from LispB '" + std::string{spelling} +
-                                                "' using profile '" + abi.name() + "'."),
+                 context.storage.strings.intern(std::format(
+                     "Derived from LispB '{}' using profile '{}'.", spelling, abi.name())),
                  FactOrigin::derived);
         context.storage.types.physical()[id.value] = fact;
     }
@@ -410,8 +413,8 @@ void derive_leaf(AnalysisContext& context,
     }
     if (required && !facts) {
         context.report({DiagnosticSeverity::warning,
-                        "Type '" + std::string{types.strings().view(types.name(type))} +
-                            "' has no supported complete-object representation."});
+                        std::format("Type '{}' has no supported complete-object representation.",
+                                    types.strings().view(types.name(type)))});
     }
 }
 
@@ -474,9 +477,10 @@ void analyze_physical_layouts(AnalysisContext& context,
     }
     for (auto const type : types.types()) {
         if (remaining[type.value] != 0) {
-            context.report({DiagnosticSeverity::error,
-                            "Illegal by-value physical dependency cycle involving '" +
-                                std::string{types.strings().view(types.name(type))} + "'."});
+            context.report(
+                {DiagnosticSeverity::error,
+                 std::format("Illegal by-value physical dependency cycle involving '{}'.",
+                             types.strings().view(types.name(type)))});
         }
     }
 }

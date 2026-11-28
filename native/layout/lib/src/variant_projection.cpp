@@ -7,6 +7,7 @@
 #include <lispb/strings.h>
 
 #include <cstdint>
+#include <format>
 #include <stdexcept>
 #include <string>
 
@@ -37,7 +38,7 @@ auto effective_storage_type(lispb::schema::TypeGraph const& types,
                             lispb::schema::TypeDefinitionId const&,
                             ResolvedVariant const& variant) -> std::string {
     auto const bits{effective_bit_layout(types, type, variant).storage_bits};
-    return "std::uint" + std::to_string(bits) + "_t";
+    return std::format("std::uint{}_t", bits);
 }
 
 auto effective_column_type(lispb::schema::TypeGraph const& types,

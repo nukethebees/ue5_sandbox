@@ -14,6 +14,9 @@
 #include <lispb/schema/integer_scalar_types.h>
 #include <lispb/schema/type_graph.h>
 #include <lispb/strings.h>
+
+#include <format>
+
 namespace ioj::layout::analysis_detail {
 void analyze_enum_backing(AnalysisContext& context, AnalysisId id) {
     auto const& types{context.types};
@@ -42,8 +45,9 @@ void analyze_enum_backing(AnalysisContext& context, AnalysisId id) {
              "Enum C++ backing storage cannot be derived because semantic signedness or width is "
              "unknown."});
     } else if (!result.backing_facts.has_value()) {
-        context.report({DiagnosticSeverity::warning,
-                        "Unknown physical facts for enum backing type '" + backing_type + "'."});
+        context.report(
+            {DiagnosticSeverity::warning,
+             std::format("Unknown physical facts for enum backing type '{}'.", backing_type)});
     } else {
         result.backing_bits = checked_multiply(facts.size_bytes()[result.backing_facts->value], 8);
         if (!result.backing_bits.has_value()) {
@@ -66,14 +70,16 @@ void analyze_enum_backing(AnalysisContext& context, AnalysisId id) {
                                          *result.backing_bits);
             if (!result.backing_can_represent_domain.has_value()) {
                 context.report({DiagnosticSeverity::warning,
-                                "Integer range facts are unavailable for enum backing type '" +
-                                    backing_type + "'; backing fit is unknown."});
+                                std::format("Integer range facts are unavailable for enum backing "
+                                            "type '{}'; backing fit is unknown.",
+                                            backing_type)});
             } else if (!*result.backing_can_represent_domain) {
                 context.report(
                     {DiagnosticSeverity::error,
-                     "Enum value domain " + lispb::schema::format_enum_code(*domain.minimum_value) +
-                         " .. " + lispb::schema::format_enum_code(*domain.maximum_value) +
-                         " does not fit backing type '" + backing_type + "'."});
+                     std::format("Enum value domain {} .. {} does not fit backing type '{}'.",
+                                 lispb::schema::format_enum_code(*domain.minimum_value),
+                                 lispb::schema::format_enum_code(*domain.maximum_value),
+                                 backing_type)});
             }
         }
         auto backing_code_bits{std::optional<std::uint64_t>{}};

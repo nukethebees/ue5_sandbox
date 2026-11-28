@@ -22,6 +22,7 @@
 
 #include <algorithm>
 #include <cassert>
+#include <format>
 #include <vector>
 
 namespace ioj::layout {
@@ -87,15 +88,16 @@ auto resolve_variant(Document const& document, VariantId id) -> ResolvedVariant 
 void validate_memory(AnalysisContext& context, AbiProfile const& abi) {
     auto const& memory{abi.memory_facts()};
     if (!memory.cache_line_bytes) {
-        context.report({DiagnosticSeverity::warning,
-                        "Cache-line size is unknown for ABI profile '" + abi.name() + "'."});
+        context.report(
+            {DiagnosticSeverity::warning,
+             std::format("Cache-line size is unknown for ABI profile '{}'.", abi.name())});
     } else if (*memory.cache_line_bytes == 0) {
         context.report(
             {DiagnosticSeverity::error, "ABI profile cache-line size must be non-zero."});
     }
     if (!memory.page_bytes) {
         context.report({DiagnosticSeverity::warning,
-                        "Page size is unknown for ABI profile '" + abi.name() + "'."});
+                        std::format("Page size is unknown for ABI profile '{}'.", abi.name())});
     } else if (*memory.page_bytes == 0) {
         context.report({DiagnosticSeverity::error, "ABI profile page size must be non-zero."});
     }

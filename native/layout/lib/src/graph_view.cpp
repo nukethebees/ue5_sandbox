@@ -19,6 +19,8 @@
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
+#include <format>
+#include <iterator>
 #include <map>
 #include <optional>
 #include <ranges>
@@ -88,9 +90,10 @@ auto graph_edge_labels(TypeGraph const& types, TypeId const user, TypeId const d
         case TypeDefinitionKind::optional_sentinel: {
             auto const& optionals{defs.optional_sentinels};
             if (occurrences.type[optionals.source[definition]] == dependency) {
-                append_edge_label(result,
-                                  "optional via " + std::string{strings.view(
-                                                        optionals.sentinel_name[definition])});
+                append_edge_label(
+                    result,
+                    std::format("optional via {}",
+                                std::string{strings.view(optionals.sentinel_name[definition])}));
             }
             break;
         }
@@ -118,7 +121,9 @@ auto graph_edge_labels(TypeGraph const& types, TypeId const user, TypeId const d
                 auto const relationship{columns.relationship[column]};
                 if (is_valid(relationship) &&
                     occurrences.type[relationships.target[relationship]] == dependency) {
-                    append_edge_label(result, name + " " + relationship_label(types, relationship));
+                    append_edge_label(
+                        result,
+                        std::format("{} {}", name, relationship_label(types, relationship)));
                 }
             }
             break;
@@ -137,14 +142,18 @@ auto graph_edge_labels(TypeGraph const& types, TypeId const user, TypeId const d
                 if (occurrences.type[table.semantic_type[child]] == dependency) {
                     auto label{name};
                     if (table.case_label[child]) {
-                        label += " [" + std::string{strings.view(*table.case_label[child])} + "]";
+                        std::format_to(std::back_inserter(label),
+                                       " [{}]",
+                                       std::string{strings.view(*table.case_label[child])});
                     }
                     append_edge_label(result, std::move(label));
                 }
                 auto const relationship{table.relationship[child]};
                 if (is_valid(relationship) &&
                     occurrences.type[relationships.target[relationship]] == dependency) {
-                    append_edge_label(result, name + " " + relationship_label(types, relationship));
+                    append_edge_label(
+                        result,
+                        std::format("{} {}", name, relationship_label(types, relationship)));
                 }
             }
             break;
@@ -186,7 +195,7 @@ auto graph_label_summary(std::span<std::string const> labels) -> std::string {
         result += "...";
     }
     if (labels.size() > count) {
-        result += " (+" + std::to_string(labels.size() - count) + ")";
+        std::format_to(std::back_inserter(result), " (+{})", labels.size() - count);
     }
     return result;
 }

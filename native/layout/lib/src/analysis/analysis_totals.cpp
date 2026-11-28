@@ -10,6 +10,7 @@
 #include <lispb/schema/type_graph.h>
 
 #include <cassert>
+#include <format>
 #include <string>
 
 namespace ioj::layout {
@@ -33,7 +34,7 @@ auto compute_element_totals(AnalysisContext& context,
         auto const total{checked_multiply(*value, request.element_count)};
         if (!total) {
             context.report(
-                {DiagnosticSeverity::error, std::string{label} + " total overflows uint64."});
+                {DiagnosticSeverity::error, std::format("{} total overflows uint64.", label)});
         }
         return total;
     };

@@ -18,6 +18,7 @@
 #include <cassert>
 #include <cstdint>
 #include <exception>
+#include <format>
 #include <string>
 #include <vector>
 
@@ -53,16 +54,13 @@ void
     auto const type{context.storage.types.schema_type()[id.value]};
     auto const definition{types.definition(type)};
     auto const& baseline{types.bit_layout(type)};
-    PackedLayout result{.schema_storage_type = context.storage.strings.intern(
-                            baseline.storage_bits == 0
-                                ? ""
-                                : "std::uint" + std::to_string(baseline.storage_bits) + "_t"),
-                        .storage_type = context.storage.strings.intern(
-                            baseline.storage_bits == 0
-                                ? ""
-                                : "std::uint" + std::to_string(baseline.storage_bits) + "_t"),
-                        .storage_overridden = variant.overrides.packed_storage_types.contains(type),
-                        .storage_facts = context.storage.types.physical()[id.value]};
+    PackedLayout result{
+        .schema_storage_type = context.storage.strings.intern(
+            baseline.storage_bits == 0 ? "" : std::format("std::uint{}_t", baseline.storage_bits)),
+        .storage_type = context.storage.strings.intern(
+            baseline.storage_bits == 0 ? "" : std::format("std::uint{}_t", baseline.storage_bits)),
+        .storage_overridden = variant.overrides.packed_storage_types.contains(type),
+        .storage_facts = context.storage.types.physical()[id.value]};
     if (definition.kind() == lispb::schema::TypeDefinitionKind::record) {
         auto const& records{types.definitions().records};
         auto const row{records.index(definition)};
@@ -84,7 +82,7 @@ void
         return;
     }
     result.storage_type = context.storage.strings.intern(
-        layout.storage_bits == 0 ? "" : "std::uint" + std::to_string(layout.storage_bits) + "_t");
+        layout.storage_bits == 0 ? "" : std::format("std::uint{}_t", layout.storage_bits));
 
     auto& fields{context.storage.fields};
     result.fields.begin = fields.num();

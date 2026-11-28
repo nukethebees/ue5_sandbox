@@ -19,6 +19,7 @@
 #include <lispb/strings.h>
 
 #include <algorithm>
+#include <format>
 #include <limits>
 
 namespace ioj::layout::analysis_detail {
@@ -88,9 +89,10 @@ void analyze_soa_layout(AnalysisContext& context,
                       .cv_qualified
                 : occurrences.cv_qualified[occurrence_row] != 0};
         if (schema.kind[schema_row] != lispb::codegen::SoaMemberKind::array || cv_qualified) {
-            context.report({DiagnosticSeverity::warning,
-                            "SoA column '" + std::string{columns.name()[row]} +
-                                "' has an unsupported owning-storage representation."});
+            context.report(
+                {DiagnosticSeverity::warning,
+                 std::format("SoA column '{}' has an unsupported owning-storage representation.",
+                             std::string{columns.name()[row]})});
         } else {
             columns.type_facts()[row] =
                 columns.overridden()[row]
@@ -113,8 +115,8 @@ void analyze_soa_layout(AnalysisContext& context,
             valid_capacity ? checked_multiply(size, result.capacity) : std::nullopt;
         if (!columns.total_bytes()[row]) {
             context.report({DiagnosticSeverity::error,
-                            "Byte count overflows uint64 for SoA column '" +
-                                std::string{columns.name()[row]} + "'."});
+                            std::format("Byte count overflows uint64 for SoA column '{}'.",
+                                        std::string{columns.name()[row]})});
         }
         if (cache && *cache != 0) {
             columns.cache_line_tiling()[row] = cache_line_tiling(size, *cache);

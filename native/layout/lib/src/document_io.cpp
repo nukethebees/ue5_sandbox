@@ -18,6 +18,7 @@
 #include <algorithm>
 #include <cassert>
 #include <cctype>
+#include <format>
 #include <fstream>
 #include <iterator>
 #include <set>
@@ -32,7 +33,7 @@ using lispb::codegen::sexpr::SourceFileId;
 auto read(std::filesystem::path const& path) -> std::string {
     std::ifstream input{path, std::ios::binary};
     if (!input) {
-        throw std::runtime_error{"Cannot read source: " + path.string()};
+        throw std::runtime_error{std::format("Cannot read source: {}", path.string())};
     }
     return {std::istreambuf_iterator<char>{input}, std::istreambuf_iterator<char>{}};
 }
@@ -154,7 +155,7 @@ void initialize_inputs(DocumentState& state,
     for (auto const& source : sources) {
         auto path{relative_path(source.path)};
         if (!unique.insert(path).second) {
-            throw std::invalid_argument{"Source is already registered: " + path};
+            throw std::invalid_argument{std::format("Source is already registered: {}", path)};
         }
         paths.push_back(std::move(path));
         texts.emplace_back(source.text);
@@ -177,7 +178,7 @@ void load_inputs(DocumentState& state,
     auto project{lispb::parse_project(storage.syntax, file, destination)};
     auto const target{project.find_target(target_name)};
     if (!target || target->kind() != lispb::TargetKind::cpp_schema) {
-        throw std::invalid_argument{"Unknown project target: " + target_name};
+        throw std::invalid_argument{std::format("Unknown project target: {}", target_name)};
     }
     auto const paths{project.sources(*target)};
     auto const registry{std::filesystem::weakly_canonical(project.root / project.types(*target))};
@@ -187,7 +188,7 @@ void load_inputs(DocumentState& state,
     for (auto const& path_value : paths) {
         auto const name{relative_path(path_value.generic_string())};
         if (!unique.insert(name).second) {
-            throw std::invalid_argument{"Source is already registered: " + name};
+            throw std::invalid_argument{std::format("Source is already registered: {}", name)};
         }
         state.baseline_sources.paths.push_back(strings.intern(name));
         state.baseline_sources.texts.push_back(
@@ -409,10 +410,12 @@ auto Document::save() -> bool {
             auto const saved{value.io.persisted_sources.find(key)};
             if (saved != value.io.persisted_sources.end()) {
                 if (document_io::read(path) != strings.view(saved->second)) {
-                    throw std::invalid_argument{"Source changed on disk: " + path.string()};
+                    throw std::invalid_argument{
+                        std::format("Source changed on disk: {}", path.string())};
                 }
             } else if (std::filesystem::exists(path)) {
-                throw std::invalid_argument{"Source destination already exists: " + path.string()};
+                throw std::invalid_argument{
+                    std::format("Source destination already exists: {}", path.string())};
             }
         }
         std::set<lispb::StringId> removed;
@@ -425,8 +428,8 @@ auto Document::save() -> bool {
             if (expected != value.io.persisted_sources.end() &&
                 document_io::read(root / strings.view(saved->second)) !=
                     strings.view(expected->second)) {
-                throw std::invalid_argument{"Renamed source changed on disk: " +
-                                            std::string{strings.view(saved->second)}};
+                throw std::invalid_argument{
+                    std::format("Renamed source changed on disk: {}", strings.view(saved->second))};
             }
             if (!current_paths.contains(saved->second)) {
                 removed.insert(saved->second);
@@ -479,8 +482,8 @@ auto Document::save_as(std::filesystem::path const& path, std::string_view targe
                 "Expected a target name containing letters, digits, '_' or '-'"};
         }
         if (std::filesystem::exists(destination)) {
-            throw std::invalid_argument{"Project destination already exists: " +
-                                        destination.string()};
+            throw std::invalid_argument{
+                std::format("Project destination already exists: {}", destination.string())};
         }
         auto const rendered{sources()};
         auto const root{destination.parent_path()};
@@ -493,22 +496,24 @@ auto Document::save_as(std::filesystem::path const& path, std::string_view targe
             throw std::invalid_argument{"Project destination collides with the type registry"};
         }
         if (!has_project && std::filesystem::exists(registry)) {
-            throw std::invalid_argument{"Type registry destination already exists: " +
-                                        registry.string()};
+            throw std::invalid_argument{
+                std::format("Type registry destination already exists: {}", registry.string())};
         }
         std::string text{"(lispb-project :language-version 1 :project-root \".\"\n  (cpp-schema "};
-        text += target + "\n    :types " + document_io::quote(registry.generic_string()) +
-                "\n    :sources (";
+        std::format_to(std::back_inserter(text),
+                       "{}\n    :types {}\n    :sources (",
+                       target,
+                       document_io::quote(registry.generic_string()));
         for (auto const& source : rendered) {
             auto const source_path{root / document_io::relative_path(source.path)};
             if (!destinations.insert(output_path_key(source_path)).second) {
                 throw std::invalid_argument{
-                    "Source destination collides with another project file: " +
-                    source_path.string()};
+                    std::format("Source destination collides with another project file: {}",
+                                source_path.string())};
             }
             if (std::filesystem::exists(source_path)) {
-                throw std::invalid_argument{"Source destination already exists: " +
-                                            source_path.string()};
+                throw std::invalid_argument{
+                    std::format("Source destination already exists: {}", source_path.string())};
             }
             text += document_io::quote(source.path) + ' ';
         }

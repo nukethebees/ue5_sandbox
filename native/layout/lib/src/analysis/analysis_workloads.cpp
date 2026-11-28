@@ -11,6 +11,7 @@
 #include <algorithm>
 #include <bit>
 #include <cassert>
+#include <format>
 #include <string>
 #include <utility>
 
@@ -32,7 +33,7 @@ auto multiply(AnalysisContext& context, Quantity value, std::uint64_t count, std
     }
     auto const result{checked_multiply(*value, count)};
     if (!result) {
-        error(context, std::string{label} + " overflows uint64.");
+        error(context, std::format("{} overflows uint64.", label));
     }
     return result;
 }
@@ -47,7 +48,7 @@ void accumulate(AnalysisContext& context, Quantity& total, Quantity value, std::
     }
     total = checked_add(*total, *value);
     if (!total) {
-        error(context, std::string{label} + " total overflows uint64.");
+        error(context, std::format("{} total overflows uint64.", label));
     }
 }
 
@@ -129,7 +130,7 @@ auto interval_regions(AnalysisContext& context,
     std::string reason;
     auto const regions{touched_regions(*stride, intervals, count, *region_size, reason)};
     if (!regions) {
-        error(context, "Access region coverage: " + reason);
+        error(context, std::format("Access region coverage: {}", reason));
     }
     return regions;
 }
@@ -276,13 +277,14 @@ auto analyze_access(AnalysisContext& context, AnalysisRequest const& request, An
         for (auto const& [name, operation] : *request.accesses) {
             auto const source{find_child(names, range, name)};
             if (!source) {
-                error(context, "Selected member '" + name + "' no longer exists.");
+                error(context, std::format("Selected member '{}' no longer exists.", name));
                 continue;
             }
             auto const child{*source};
             if (packed && storage.fields.reserved()[child]) {
                 error(context,
-                      "Reserved packed region '" + name + "' cannot be selected for access.");
+                      std::format("Reserved packed region '{}' cannot be selected for access.",
+                                  name));
                 continue;
             }
             auto const selected{selections.append(child, operation)};

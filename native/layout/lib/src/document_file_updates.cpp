@@ -28,7 +28,8 @@ void DocumentFileUpdates::publish() {
             staged[index] = path.string() + ".layout-save-tmp";
             backups[index] = path.string() + ".layout-save-backup";
             if (std::filesystem::exists(staged[index]) || std::filesystem::exists(backups[index])) {
-                throw std::runtime_error{"Save temporary already exists for: " + path.string()};
+                throw std::runtime_error{
+                    std::format("Save temporary already exists for: {}", path.string())};
             }
             std::filesystem::create_directories(path.parent_path());
             if (texts_[index]) {
@@ -38,7 +39,7 @@ void DocumentFileUpdates::publish() {
                 output.write(text.data(), static_cast<std::streamsize>(text.size()));
                 output.close();
                 if (!output) {
-                    throw std::runtime_error{"Cannot stage source: " + path.string()};
+                    throw std::runtime_error{std::format("Cannot stage source: {}", path.string())};
                 }
             }
         }

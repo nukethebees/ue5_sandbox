@@ -12,6 +12,7 @@
 
 #include <algorithm>
 #include <cstdint>
+#include <format>
 #include <optional>
 #include <ranges>
 #include <string>
@@ -48,7 +49,7 @@ auto physical_type_spelling(lispb::schema::TypeGraph const& types, lispb::schema
             return derived_enum_backing_type(types, definition);
         }
         if (lispb::schema::is_packed_projection(types, current)) {
-            return "std::uint" + std::to_string(types.bit_layout(current).storage_bits) + "_t";
+            return std::format("std::uint{}_t", types.bit_layout(current).storage_bits);
         }
         return std::nullopt;
     }

@@ -44,6 +44,7 @@
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
+#include <format>
 #include <optional>
 #include <ranges>
 #include <span>
@@ -408,8 +409,9 @@ auto compute_float_encoding(AnalysisContext& context, lispb::schema::TypeId type
         }
         context.report(
             {DiagnosticSeverity::warning,
-             std::string{description} +
-                 " is outside the host long-double numerical range; exponent facts remain exact."});
+             std::format(
+                 "{} is outside the host long-double numerical range; exponent facts remain exact.",
+                 description)});
         return std::nullopt;
     };
 

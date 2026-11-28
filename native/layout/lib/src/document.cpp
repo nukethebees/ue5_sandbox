@@ -6,6 +6,7 @@
 
 #include <algorithm>
 #include <cassert>
+#include <format>
 #include <stdexcept>
 #include <utility>
 
@@ -33,8 +34,7 @@ void validate_variant_paths(DocumentState const& state) {
                 break;
             }
             if (!found) {
-                throw std::invalid_argument{"Unknown packed member path '" + std::string{path} +
-                                            "'"};
+                throw std::invalid_argument{std::format("Unknown packed member path '{}'", path)};
             }
         }
     }

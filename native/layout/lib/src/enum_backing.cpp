@@ -7,6 +7,7 @@
 #include <lispb/schema/enum_types.h>
 
 #include <cstdint>
+#include <format>
 #include <optional>
 #include <string>
 #include <utility>
@@ -58,8 +59,9 @@ auto derived_enum_backing_type(lispb::schema::TypeGraph const& types,
     if (!requirement.has_value()) {
         return std::nullopt;
     }
-    return "std::" + std::string{requirement->signedness ? "int" : "uint"} +
-           std::to_string(requirement->bit_width) + "_t";
+    return std::format("std::{}{}_t",
+                       std::string{requirement->signedness ? "int" : "uint"},
+                       requirement->bit_width);
 }
 
 }
