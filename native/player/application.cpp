@@ -624,14 +624,14 @@ void Application::profile_action(MenuControl action) {
     auto result{Result::succeeded};
     switch (action) {
         case MenuControl::ConfirmCreate:
-            result = profiles_.create_profile(menu_.profile_name).result;
+            result = profiles_.create_profile(menu_.profile_display_name).result;
             if (result == Result::succeeded) {
                 menu_.select_profile_page(ProfilePage::Browse);
             }
             endpoint_.profile_result(result);
             break;
         case MenuControl::ActivateProfile:
-            if (!profiles_.activate_profile(menu_.selected_profile)) {
+            if (!profiles_.activate_profile(menu_.selected_profile_id)) {
                 result = Result::persistence_failed;
             }
             break;
@@ -652,7 +652,7 @@ void Application::profile_action(MenuControl action) {
     if (result == Result::succeeded) {
         profile_browser_.refresh(profiles_);
         if (action != MenuControl::RefreshProfiles) {
-            menu_.selected_profile = profile_browser_.active_profile_id();
+            menu_.selected_profile_id = profile_browser_.active_profile_id();
         }
     } else if (result == Result::persistence_failed) {
         std::println(stderr, "Profile operation failed");
@@ -836,34 +836,34 @@ void Application::publish_catalog() {
 
 void Application::publish_profiles() {
     if (!std::ranges::contains(profile_browser_.summaries(),
-                               menu_.selected_profile,
+                               menu_.selected_profile_id,
                                &profiles::ProfileSummary::profile_id)) {
-        menu_.selected_profile = profile_browser_.active_profile_id();
+        menu_.selected_profile_id = profile_browser_.active_profile_id();
     }
-    if (!menu_.selected_profile.empty()) {
-        profile_browser_.load_profile_report(profiles_, menu_.selected_profile);
+    if (!menu_.selected_profile_id.empty()) {
+        profile_browser_.load_profile_report(profiles_, menu_.selected_profile_id);
     }
     presentation::ProfileView view{
         profile_browser_.active_profile_id(), profile_browser_.summaries(), {}};
     if (auto const* report{profile_browser_.loaded_profile_report()}) {
         view.report.emplace(report->profile_id, report->outcomes);
     }
-    menu_.profiles.clear();
+    menu_.profile_ids.clear();
     for (auto const& profile : view.summaries) {
-        menu_.profiles.push_back(profile.profile_id);
+        menu_.profile_ids.push_back(profile.profile_id);
     }
-    menu_.active_profile = view.active_profile_id;
-    if (!std::ranges::contains(menu_.profiles, menu_.selected_profile)) {
-        menu_.selected_profile = menu_.active_profile;
+    menu_.active_profile_id = view.active_profile_id;
+    if (!std::ranges::contains(menu_.profile_ids, menu_.selected_profile_id)) {
+        menu_.selected_profile_id = menu_.active_profile_id;
     }
-    menu_.outcomes.clear();
-    if (view.report && view.report->profile_id == menu_.selected_profile) {
+    menu_.outcome_ids.clear();
+    if (view.report && view.report->profile_id == menu_.selected_profile_id) {
         for (auto const& row : view.report->outcomes) {
-            menu_.outcomes.push_back(row.outcome_id);
+            menu_.outcome_ids.push_back(row.outcome_id);
         }
     }
-    if (!std::ranges::contains(menu_.outcomes, menu_.selected_outcome)) {
-        menu_.selected_outcome = menu_.outcomes.empty() ? std::string{} : menu_.outcomes.front();
+    if (!std::ranges::contains(menu_.outcome_ids, menu_.selected_outcome)) {
+        menu_.selected_outcome = menu_.outcome_ids.empty() ? std::string{} : menu_.outcome_ids.front();
     }
     endpoint_.present_menu(menu_);
     endpoint_.present_profiles(view);

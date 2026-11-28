@@ -148,7 +148,7 @@ struct MenuPresentation {
     GameSettingDevice device{GameSettingDevice::KeyboardMouse};
     levels::authoring::LevelCatalogCategory category{};
     std::string selected_level;
-    std::string selected_profile;
+    std::string selected_profile_id;
     std::string selected_outcome;
     ProfilePage profile_page{};
     std::chrono::steady_clock::time_point display_deadline{};
@@ -198,11 +198,11 @@ struct PlayerMenu : MenuPresentation {
 
     MenuTarget return_focus{MainMenuItem::SelectLevel};
     std::vector<CatalogControl> levels;
-    std::vector<std::string> profiles;
-    std::vector<std::string> outcomes;
-    std::string active_profile;
+    std::vector<std::string> profile_ids;
+    std::vector<std::string> outcome_ids;
+    std::string active_profile_id;
     bool const show_reset_profile;
     std::optional<MenuTarget> pending_destination;
-    std::string profile_name;
+    std::string profile_display_name;
 };
 }

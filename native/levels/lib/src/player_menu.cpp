@@ -204,7 +204,7 @@ void PlayerMenu::set_transaction(SettingsTransaction next) {
 
 void PlayerMenu::select_profile_page(ProfilePage next) {
     profile_page = next;
-    profile_name.clear();
+    profile_display_name.clear();
     focus = next == ProfilePage::Create ? MenuControl::ProfileName : MenuControl::CreateProfile;
 }
 
@@ -248,13 +248,13 @@ auto PlayerMenu::content_targets(PlayerSettingsView const& settings) const
             targets.emplace_back(Launch);
         }
     } else if (page == MainMenuItem::DataArchive) {
-        for (auto const& id : profiles) {
+        for (auto const& id : profile_ids) {
             targets.emplace_back(MenuTarget{MenuTarget::Kind::Profile, id});
         }
-        for (auto const& id : outcomes) {
+        for (auto const& id : outcome_ids) {
             targets.emplace_back(MenuTarget{MenuTarget::Kind::Outcome, id});
         }
-        if (!selected_profile.empty() && selected_profile != active_profile) {
+        if (!selected_profile_id.empty() && selected_profile_id != active_profile_id) {
             targets.emplace_back(ActivateProfile);
         }
         targets.emplace_back(CreateProfile);
@@ -297,8 +297,8 @@ auto PlayerMenu::primary_target(PlayerSettingsView const& settings) const -> Men
                                       : MenuTarget{MenuTarget::Kind::Level, selected_level};
     }
     if (page == MainMenuItem::DataArchive && profile_page == ProfilePage::Browse &&
-        !selected_profile.empty()) {
-        return MenuTarget{MenuTarget::Kind::Profile, selected_profile};
+        !selected_profile_id.empty()) {
+        return MenuTarget{MenuTarget::Kind::Profile, selected_profile_id};
     }
     auto targets{content_targets(settings)};
     return targets.empty() ? MenuTarget{page} : std::move(targets.front());
@@ -309,7 +309,7 @@ auto PlayerMenu::edit_text(MenuControl control, std::string text) -> std::option
         return {};
     }
     if (control == MenuControl::ProfileName && profile_page == ProfilePage::Create) {
-        profile_name = std::move(text);
+        profile_display_name = std::move(text);
     } else if (page == MainMenuItem::SelectLevel &&
                category != levels::authoring::LevelCatalogCategory::Playable) {
         auto const last{text.find_last_not_of(" \t\r\n")};
@@ -436,7 +436,7 @@ auto PlayerMenu::activate(MenuTarget target,
                 selected_level = target.id;
                 break;
             case MenuTarget::Kind::Profile:
-                selected_profile = target.id;
+                selected_profile_id = target.id;
                 break;
             case MenuTarget::Kind::Outcome:
                 selected_outcome = target.id;
@@ -534,11 +534,11 @@ auto PlayerMenu::navigate(MenuCommand command,
         }
         if (focus.is_row()) {
             auto const* row{&focus};
-            if (!backward && row->kind == MenuTarget::Kind::Profile && !outcomes.empty()) {
+            if (!backward && row->kind == MenuTarget::Kind::Profile && !outcome_ids.empty()) {
                 return select(MenuTarget{MenuTarget::Kind::Outcome, selected_outcome});
             }
             if (backward && row->kind == MenuTarget::Kind::Outcome) {
-                return select(MenuTarget{MenuTarget::Kind::Profile, selected_profile});
+                return select(MenuTarget{MenuTarget::Kind::Profile, selected_profile_id});
             }
         }
         if (backward && screen == MenuScreen::Main && transaction == SettingsTransaction::Editing &&

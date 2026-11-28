@@ -179,7 +179,7 @@ void USaveGameViewerWidget::present_profiles(presentation::ProfileView const& br
                       FText::AsNumber(profile_count));
 
     for (int32 index{}; index < profile_count; ++index) {
-        if (profiles[index].profile_id == unreal_endpoint().menu().selected_profile) {
+        if (profiles[index].profile_id == unreal_endpoint().menu().selected_profile_id) {
             view_state_.selected_profile_index = index;
             show_profile(profiles[index], browser.active_profile_id);
             break;
