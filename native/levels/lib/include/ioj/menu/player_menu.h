@@ -1,6 +1,7 @@
 #pragma once
 
 #include <ioj/input/input_actions.h>
+#include <ioj/input/logical/actions.h>
 #include <ioj/input/logical/flight_controls.h>
 #include <ioj/input/physical/physical_key.h>
 #include <ioj/levels/launch_options.h>
@@ -19,27 +20,6 @@
 namespace ioj {
 auto settings_category(MainMenuItem page) -> std::optional<GameSettingCategory>;
 
-enum class MenuControl {
-    ReturnToLevels,
-    Launch,
-    BattleSpeed,
-    BattleDuration,
-    SimulationOnly,
-    CreateProfile,
-    RefreshProfiles,
-    ActivateProfile,
-    ResetProfile,
-    ProfileName,
-    ConfirmCreate,
-    CancelCreate,
-    ResetCategory,
-    Apply,
-    Save,
-    Discard,
-    Stay,
-    KeepDisplay,
-    RevertDisplay
-};
 enum class MenuScreen { Main, Pause, Completion, Closed };
 enum class SettingsTransaction { Editing, ConfirmLeave, ConfirmDisplay, Saving };
 enum class ProfilePage { Browse, Create };
@@ -187,10 +167,7 @@ struct PlayerMenu : MenuPresentation {
         if (prompt == BindingPrompt::Capture || prompt == BindingPrompt::Unsupported) {
             return MenuInputMode::BindingCapture;
         }
-        if (focus.kind == MenuTarget::Kind::Control &&
-            (focus.control() == MenuControl::ProfileName ||
-             focus.control() == MenuControl::BattleSpeed ||
-             focus.control() == MenuControl::BattleDuration)) {
+        if (focus.kind == MenuTarget::Kind::Control && is_text_entry(focus.control())) {
             return MenuInputMode::TextEntry;
         }
         return MenuInputMode::Navigation;

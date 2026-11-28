@@ -157,6 +157,43 @@ enum class MenuCommand : MenuCommandUnderlying {
 template <>
 inline constexpr MinMax<MenuCommand> enum_range<MenuCommand>{MenuCommand::Up, MenuCommand::Back};
 
+using MenuControlUnderlying = std::int32_t;
+
+// Logical bit width: 5.
+enum class MenuControl : MenuControlUnderlying {
+    ReturnToLevels,
+    Launch,
+    BattleSpeed,
+    BattleDuration,
+    SimulationOnly,
+    CreateProfile,
+    RefreshProfiles,
+    ActivateProfile,
+    ResetProfile,
+    ProfileName,
+    ConfirmCreate,
+    CancelCreate,
+    ResetCategory,
+    Apply,
+    Save,
+    Discard,
+    Stay,
+    KeepDisplay,
+    RevertDisplay,
+};
+
+inline constexpr std::array<MenuControl, 3ULL> menu_control_text_entry_values{
+    MenuControl::BattleSpeed, MenuControl::BattleDuration, MenuControl::ProfileName};
+
+[[nodiscard]] constexpr auto is_text_entry(MenuControl const value) noexcept -> bool {
+    return (value >= MenuControl::BattleSpeed && value <= MenuControl::BattleDuration) ||
+           value == MenuControl::ProfileName;
+}
+
+template <>
+inline constexpr MinMax<MenuControl> enum_range<MenuControl>{MenuControl::ReturnToLevels,
+                                                             MenuControl::RevertDisplay};
+
 using MainMenuItemUnderlying = std::uint8_t;
 
 // Logical bit width: 4.
