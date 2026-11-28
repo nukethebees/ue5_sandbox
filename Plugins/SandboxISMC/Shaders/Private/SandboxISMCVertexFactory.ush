@@ -10,5 +10,5 @@
 #include "/Engine/Private/LocalVertexFactory.ush"
 
 #if LOCALVF_INSTANCE_INPUT_HOOK_VERSION != 1
-#error SandboxISMC requires the LocalVF hook; see Plugins/SandboxISMC/ARCHITECTURE.md
+#error SandboxISMC requires the LocalVF hook. See SandboxISMC rendering in GAME_ARCHITECTURE.md
 #endif

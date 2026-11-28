@@ -91,8 +91,9 @@ Unreal Engine 5.8 project.
   required validation steps are known and enumerated. Retract estimates if new issues require
   more builds/tests or invalidate validation.
 * Keep READMEs concise and user-oriented. Put detailed usage in local READMEs or `docs/`,
-  architecture in local `ARCHITECTURE.md`, local roadmaps in `.local/plans/` and disposable
-  hand-offs in `.local/handoffs/`. Never commit roadmaps or hand-offs from those directories.
+  game architecture in `GAME_ARCHITECTURE.md`, other architecture in local `ARCHITECTURE.md`,
+  local roadmaps in `.local/plans/` and disposable hand-offs in `.local/handoffs/`.
+  Never commit roadmaps or hand-offs from those directories.
 * When replacing experimental architecture or workflows on a feature branch, remove the old
   path unless the maintainer requests compatibility. Use the branch for rollback. Remove
   obsolete implementations, wrappers, fallback execution and duplicate configuration. Avoid

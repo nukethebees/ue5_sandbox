@@ -63,6 +63,7 @@ ctest --test-dir out/build/native -L '^native-simulation$' -LE 'soak|compile-con
 
 ## Guides
 
+- [Game architecture](GAME_ARCHITECTURE.md)
 - [Author a level](LevelScripts/README.md)
 - [Regenerate C++ or assets](native/lispb/README.md)
 - [Open a shader or UI showcase](Plugins/SandboxExperiments/README.md)
