@@ -8,6 +8,7 @@
 #include <algorithm>
 #include <filesystem>
 #include <format>
+#include <iterator>
 #include <optional>
 #include <utility>
 
@@ -26,7 +27,7 @@ auto engine_arguments(std::filesystem::path const& project_directory,
     }
 
     if (!user_directory.empty()) {
-        arguments += std::format(L" -UserDir=\"{}\"", user_directory.native());
+        std::format_to(std::back_inserter(arguments), L" -UserDir=\"{}\"", user_directory.native());
     }
 
     return arguments;

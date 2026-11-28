@@ -4,6 +4,8 @@
 
 #include <algorithm>
 #include <cassert>
+#include <format>
+#include <iterator>
 #include <limits>
 #include <utility>
 
@@ -31,7 +33,7 @@ auto ScriptLoader::begin_load(std::string key, std::size_t const file_size) -> L
             }
             cycle += iterator->key;
         }
-        cycle += " -> " + key;
+        std::format_to(std::back_inserter(cycle), " -> {}", key);
         return LoadAdmission{std::unexpect, std::move(cycle)};
     }
     auto const active_count{active_loads_.size()};

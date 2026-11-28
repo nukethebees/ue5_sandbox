@@ -11,6 +11,7 @@
 
 #include <cstdio>
 #include <exception>
+#include <format>
 #include <print>
 #include <utility>
 
@@ -47,7 +48,8 @@ auto open_profiles(std::filesystem::path const& project_directory,
     auto manager{
         profiles::ProfileManager::open(profiles::make_file_profile_storage(save_directory))};
     if (!manager) {
-        return std::unexpected{manager.error() + " in " + path_to_utf8(save_directory)};
+        return std::unexpected{
+            std::format("{} in {}", manager.error(), path_to_utf8(save_directory))};
     }
 
     return manager;
@@ -77,8 +79,9 @@ auto run_player(CliArgs args) -> ApplicationResult {
     if (!args.level_path.empty()) {
         args.level_path = (project_directory / args.level_path).lexically_normal();
         if (!std::filesystem::is_regular_file(args.level_path)) {
-            return Result{std::unexpect,
-                          "Level file does not exist: " + path_to_utf8(args.level_path)};
+            return Result{
+                std::unexpect,
+                std::format("Level file does not exist: {}", path_to_utf8(args.level_path))};
         }
     }
 

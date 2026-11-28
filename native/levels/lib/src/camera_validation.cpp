@@ -17,16 +17,17 @@ void validate_camera(LevelCameraDefinition const& camera,
     for (std::size_t index{}; index < target_count; ++index) {
         auto const& id{camera.target_entity_ids[index]};
         if (!targets.insert(id).second) {
-            result.emplace_back(DiagnosticCode::DuplicateCameraTarget,
-                                "level.camera.look-at",
-                                "Initial camera target " + std::to_string(index) +
-                                    " duplicates entity '" + id.value + "'");
+            result.emplace_back(
+                DiagnosticCode::DuplicateCameraTarget,
+                "level.camera.look-at",
+                std::format("Initial camera target {} duplicates entity '{}'", index, id.value));
             continue;
         }
         if (id.empty() || !entities.by_id.contains(id)) {
-            result.emplace_back(DiagnosticCode::CameraTargetNotFound,
-                                "level.camera.look-at",
-                                "Initial camera target '" + id.value + "' is not declared");
+            result.emplace_back(
+                DiagnosticCode::CameraTargetNotFound,
+                "level.camera.look-at",
+                std::format("Initial camera target '{}' is not declared", id.value));
         }
     }
     if (!std::isfinite(camera.distance) || camera.distance <= 0.0) {

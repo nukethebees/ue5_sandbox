@@ -9,6 +9,7 @@
 #include <cctype>
 #include <chrono>
 #include <cmath>
+#include <format>
 #include <fstream>
 #include <limits>
 #include <map>
@@ -466,13 +467,13 @@ auto make_file_profile_storage(std::filesystem::path const& root) -> ProfileStor
         .load_results =
             [state](std::string const& id, ProfileResultsData& value) {
                 return valid_identifier(id)
-                         ? load_data(state->root / ("profile_" + id + ".json"), value)
+                         ? load_data(state->root / (std::format("profile_{}.json", id)), value)
                          : LoadResult::failed;
             },
         .save_results =
             [state](std::string const& id, ProfileResultsData const& value) {
                 return valid_identifier(id) &&
-                       save_data(state->root / ("profile_" + id + ".json"), value);
+                       save_data(state->root / (std::format("profile_{}.json", id)), value);
             },
     };
 }
@@ -581,7 +582,8 @@ auto merge_profile_files(std::span<std::filesystem::path const> sources,
                 return true;
             })) {
             return Result{std::unexpect,
-                          "Unsupported or incomplete source profile set: " + path_to_utf8(source)};
+                          std::format("Unsupported or incomplete source profile set: {}",
+                                      path_to_utf8(source))};
         }
     }
     if (profiles.empty()) {

@@ -162,11 +162,10 @@ auto save_user_settings(std::filesystem::path const& personal_file,
     }};
     s7::TypeWriter<GameSettingsState>::properties(write_category);
     lispb::codegen::sexpr::SExprRenderer renderer{ir, lispb::codegen::sexpr::Dialect::scheme};
-    return write_preferences(personal_file,
-                             "(export preferences)\n"
-                             "(define defaults (module-ref (import-module "
-                             "\"Settings/user-defaults.scm\") 'preferences))\n"
-                             "(define preferences " +
-                                 renderer.render(form.build()) + ")\n");
+    return write_preferences(
+        personal_file,
+        std::format("(export preferences)\n(define defaults (module-ref (import-module "
+                    "\"Settings/user-defaults.scm\") 'preferences))\n(define preferences {})\n",
+                    renderer.render(form.build())));
 }
 }

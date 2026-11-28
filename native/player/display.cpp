@@ -7,6 +7,8 @@
 #include <SDL3/SDL_video.h>
 
 #include <expected>
+#include <format>
+#include <iterator>
 #include <utility>
 
 namespace ioj {
@@ -76,7 +78,8 @@ auto Window::preview(WindowDisplaySettings requested) -> ApplicationResult {
     }
     if (!result) {
         if (auto rollback{revert_preview()}; !rollback) {
-            result.error() += "; rollback failed: " + rollback.error();
+            std::format_to(
+                std::back_inserter(result.error()), "; rollback failed: {}", rollback.error());
         }
     }
     return result;

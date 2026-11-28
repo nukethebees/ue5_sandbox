@@ -7,6 +7,7 @@
 #include <cassert>
 #include <cmath>
 #include <cstdio>
+#include <format>
 #include <iterator>
 #include <numbers>
 #include <string>
@@ -364,11 +365,11 @@ auto validate_assembly(std::span<AssemblyPart const> const parts) -> std::string
         auto const& part{parts[part_index]};
         auto const mesh_error{validate_request(part.mesh)};
         if (!mesh_error.empty()) {
-            return "Part " + std::to_string(part_index + 1) + ": " + mesh_error;
+            return std::format("Part {}: {}", part_index + 1, mesh_error);
         }
         if (minimum_component(part.transform.scale) <= 0.0f) {
-            return "Part " + std::to_string(part_index + 1) +
-                   ": all scale values must be greater than zero.";
+            return std::format("Part {}: all scale values must be greater than zero.",
+                               part_index + 1);
         }
     }
     return {};

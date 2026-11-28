@@ -8,6 +8,7 @@
 
 #include <expected>
 #include <format>
+#include <iterator>
 #include <string>
 
 namespace ioj {
@@ -24,7 +25,7 @@ auto start_engine(Window& window, std::wstring const& arguments, LaunchDisplayMo
     if (mode != LaunchDisplayMode::Headless) {
         if (auto result{connect_unreal_window(window.sdl_window())}; !result) {
             if (auto shutdown{shutdown_engine(window)}; !shutdown) {
-                result.error() += "; " + shutdown.error();
+                std::format_to(std::back_inserter(result.error()), "; {}", shutdown.error());
             }
             return result;
         }

@@ -18,7 +18,7 @@ auto validate_logic(LogicDefinition const& logic, std::span<EntitySpawnDefinitio
     }};
     auto require_entity{[&](EntityId const& id, std::string const& path) {
         if (entity(id) == entities.end()) {
-            error(path, "Unknown entity: " + id.value);
+            error(path, std::format("Unknown entity: {}", id.value));
         }
     }};
     auto const count{logic.expressions.size()};
@@ -88,7 +88,8 @@ auto validate_logic(LogicDefinition const& logic, std::span<EntitySpawnDefinitio
             auto const location{std::format("{}.entities[{}]", path, j)};
             require_entity(id, location);
             if (!grouped.insert(id).second) {
-                error(location, "Entity belongs to more than one spawn group: " + id.value);
+                error(location,
+                      std::format("Entity belongs to more than one spawn group: {}", id.value));
             }
             auto const found{entity(id)};
             if (found != entities.end() && (found->archetype == EntityArchetype::PlayerFighter ||
@@ -123,7 +124,8 @@ auto validate_logic(LogicDefinition const& logic, std::span<EntitySpawnDefinitio
                         auto const location{std::format("{}.entities[{}]", path, j)};
                         require_entity(id, location);
                         if (!sources.insert(id).second) {
-                            error(location, "Kill sources must be distinct: " + id.value);
+                            error(location,
+                                  std::format("Kill sources must be distinct: {}", id.value));
                         }
                     }
                 } else if constexpr (std::same_as<T, TimerElapsedExpr>) {

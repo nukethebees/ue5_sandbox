@@ -5,6 +5,7 @@
 #include <algorithm>
 #include <cassert>
 #include <cmath>
+#include <format>
 
 namespace ioj::levels {
 
@@ -60,14 +61,16 @@ auto LevelDefinition::make(LevelDefinitionComponents definition)
             continue;
         }
         if (id == definition.metadata.id) {
-            result.emplace_back(DiagnosticCode::SelfUnlockDependency,
-                                "level.unlock",
-                                "Level '" + id.value + "' requires itself to be completed");
+            result.emplace_back(
+                DiagnosticCode::SelfUnlockDependency,
+                "level.unlock",
+                std::format("Level '{}' requires itself to be completed", id.value));
         }
         if (!unlock_ids.insert(id).second) {
-            result.emplace_back(DiagnosticCode::DuplicateUnlockCriterion,
-                                "level.unlock",
-                                "Level-completed criterion for '" + id.value + "' is duplicated");
+            result.emplace_back(
+                DiagnosticCode::DuplicateUnlockCriterion,
+                "level.unlock",
+                std::format("Level-completed criterion for '{}' is duplicated", id.value));
         }
     }
 

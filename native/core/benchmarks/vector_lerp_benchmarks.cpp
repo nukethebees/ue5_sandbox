@@ -5,6 +5,7 @@
 
 #include <array>
 #include <cstdint>
+#include <format>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -70,8 +71,7 @@ void run_benchmark(benchmark::State& state, Kernel const kernel, std::int32_t co
 }
 
 void register_case(std::string_view const name, Kernel const kernel, std::int32_t const count) {
-    auto const benchmark_name{std::string{"vector_lerp/"} + std::string{name} + "/" +
-                              std::to_string(count)};
+    auto const benchmark_name{std::format("vector_lerp/{}/{}", name, count)};
     benchmark::RegisterBenchmark(benchmark_name, run_benchmark, kernel, count)->UseRealTime();
 }
 

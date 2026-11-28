@@ -16,6 +16,7 @@
 #include <cassert>
 #include <chrono>
 #include <cmath>
+#include <format>
 #include <iterator>
 #include <limits>
 #include <memory_resource>
@@ -129,7 +130,8 @@ auto run_benchmark(BenchmarkOptions const& options, ProfilerReadyCallback const 
         if (options.warmup_seconds > 0.0) {
             auto const ticks{calculate_tick_count(options.warmup_seconds, tick_rate_hz)};
             if (!ticks) {
-                return Result{std::unexpect, "invalid warm-up duration: " + ticks.error()};
+                return Result{std::unexpect,
+                              std::format("invalid warm-up duration: {}", ticks.error())};
             }
 
             warmup_ticks = *ticks;
@@ -138,7 +140,8 @@ auto run_benchmark(BenchmarkOptions const& options, ProfilerReadyCallback const 
         auto const timeout_ticks{
             calculate_tick_count(options.saturation_timeout_seconds, tick_rate_hz)};
         if (!timeout_ticks) {
-            return Result{std::unexpect, "invalid saturation timeout: " + timeout_ticks.error()};
+            return Result{std::unexpect,
+                          std::format("invalid saturation timeout: {}", timeout_ticks.error())};
         }
 
         saturation_timeout_ticks = *timeout_ticks;

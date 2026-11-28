@@ -25,6 +25,8 @@
 #include <exception>
 #include <expected>
 #include <filesystem>
+#include <format>
+#include <iterator>
 #include <print>
 #include <ranges>
 #include <span>
@@ -90,7 +92,7 @@ auto Application::run(std::wstring const& engine_command_line,
 
     auto shutdown_result{shutdown_engine(window_)};
     if (!play_result && !shutdown_result) {
-        play_result.error() += "; " + shutdown_result.error();
+        std::format_to(std::back_inserter(play_result.error()), "; {}", shutdown_result.error());
     }
 
     if (!play_result) {
@@ -580,7 +582,8 @@ void Application::finish_preferences(host::SettingsApplied reply) {
     if (!result) {
         if (category == GameSettingCategory::Video) {
             if (auto rollback{window_.revert_preview()}; !rollback) {
-                result.error() += "; rollback failed: " + rollback.error();
+                std::format_to(
+                    std::back_inserter(result.error()), "; rollback failed: {}", rollback.error());
             }
         }
         if (category == GameSettingCategory::Video || category == GameSettingCategory::Audio) {
@@ -897,7 +900,7 @@ auto Application::launch_level(levels::LevelDefinition const& definition,
     if (!built) {
         std::string errors;
         for (auto const& message : built.error()) {
-            errors += message + "\n";
+            errors.append(message).push_back('\n');
         }
 
         return ApplicationResult{std::unexpect, std::move(errors)};

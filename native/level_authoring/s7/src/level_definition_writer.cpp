@@ -4,6 +4,8 @@
 #include <ioj/s7/ast.h>
 #include <ioj/world_aabb_writer.h>
 
+#include <format>
+
 namespace ioj::levels::authoring {
 auto make_entity_input(EntitySpawnDefinition const& entity) -> EntityInput {
     return {.id = entity.id,
@@ -110,9 +112,9 @@ auto emit_editor_level_source(LevelInput const& level, s7::Ast const* saved_scen
         }
     }
     form.field("settings", settings);
-    return "(export scene)\n(define scene " +
-           lispb::codegen::sexpr::SExprRenderer{ir, lispb::codegen::sexpr::Dialect::scheme}.render(
-               form.build()) +
-           ")\n";
+    return std::format(
+        "(export scene)\n(define scene {})\n",
+        lispb::codegen::sexpr::SExprRenderer{ir, lispb::codegen::sexpr::Dialect::scheme}.render(
+            form.build()));
 }
 }
