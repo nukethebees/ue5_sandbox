@@ -9,6 +9,7 @@
 #include <cstdint>
 #include <exception>
 #include <filesystem>
+#include <format>
 #include <iostream>
 #include <optional>
 #include <set>
@@ -52,7 +53,7 @@ auto parse_action(std::string_view const value) -> Action {
     if (value == "dump-ir") {
         return Action::dump_ir;
     }
-    throw std::invalid_argument{"Unknown action: " + std::string{value}};
+    throw std::invalid_argument{std::format("Unknown action: {}", value)};
 }
 
 auto parse_arguments(int const argc, char const* const* const argv) -> Arguments {
@@ -65,11 +66,11 @@ auto parse_arguments(int const argc, char const* const* const argv) -> Arguments
     for (int index{2}; index < argc; ++index) {
         std::string const argument{argv[index]};
         if (!seen.insert(argument).second) {
-            throw std::invalid_argument{"Duplicate argument: " + argument};
+            throw std::invalid_argument{std::format("Duplicate argument: {}", argument)};
         }
         ++index;
         if (index >= argc || std::string_view{argv[index]}.starts_with("--")) {
-            throw std::invalid_argument{"Missing value after " + argument};
+            throw std::invalid_argument{std::format("Missing value after {}", argument)};
         }
 
         if (argument == "--target") {
@@ -81,7 +82,7 @@ auto parse_arguments(int const argc, char const* const* const argv) -> Arguments
         } else if (argument == "--depfile") {
             result.depfile = fs::path{argv[index]};
         } else {
-            throw std::invalid_argument{"Unknown argument: " + argument};
+            throw std::invalid_argument{std::format("Unknown argument: {}", argument)};
         }
     }
     if (result.target.empty()) {

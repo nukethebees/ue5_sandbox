@@ -132,20 +132,21 @@ class Validator {
         for (auto const name : declarations_.items(names)) {
             require_value(name, ctx);
             if (!unique.insert(name).second) {
-                throw std::invalid_argument{ctx + " contains duplicate name: " + text(name)};
+                throw std::invalid_argument{
+                    std::format("{} contains duplicate name: {}", ctx, text(name))};
             }
         }
     }
     void require_value(std::string_view value, std::string const& ctx) {
         if (value.empty()) {
-            throw std::invalid_argument{ctx + " must not be empty"};
+            throw std::invalid_argument{std::format("{} must not be empty", ctx)};
         }
     }
 
     void require_non_blank_value(std::string_view value, std::string const& ctx) {
         require_value(value, ctx);
         if (value.find_first_not_of(" \t\r\n") == std::string_view::npos) {
-            throw std::invalid_argument{ctx + " must not be blank"};
+            throw std::invalid_argument{std::format("{} must not be blank", ctx)};
         }
     }
 
@@ -324,8 +325,8 @@ class Validator {
                                          bool const include_mutations) {
         if (is_generated_storage_member_name(value) ||
             (include_mutations && is_generated_mutation_name(value))) {
-            throw std::invalid_argument{ctx +
-                                        " collides with generated API: " + std::string{value}};
+            throw std::invalid_argument{
+                std::format("{} collides with generated API: {}", ctx, value)};
         }
     }
 
@@ -335,11 +336,11 @@ class Validator {
             !std::ranges::all_of(value.substr(1), [](char const character) {
                 return is_identifier_character(static_cast<unsigned char>(character));
             })) {
-            throw std::invalid_argument{ctx + " must be a C++ identifier: " + std::string{value}};
+            throw std::invalid_argument{std::format("{} must be a C++ identifier: {}", ctx, value)};
         }
         if (is_cpp_keyword(value) || is_reserved_identifier(value)) {
             throw std::invalid_argument{
-                ctx + " must not be a reserved C++ identifier: " + std::string{value}};
+                std::format("{} must not be a reserved C++ identifier: {}", ctx, value)};
         }
     }
 
@@ -355,8 +356,8 @@ class Validator {
             }
             begin = separator + 2;
         }
-        throw std::invalid_argument{ctx +
-                                    " must be a qualified C++ identifier: " + std::string{value}};
+        throw std::invalid_argument{
+            std::format("{} must be a qualified C++ identifier: {}", ctx, value)};
     }
 
     void require_unique_names(std::vector<std::string> const& names, std::string const& ctx) {
@@ -364,7 +365,8 @@ class Validator {
         for (auto const& name : names) {
             require_value(name, ctx);
             if (!unique.insert(name).second) {
-                throw std::invalid_argument{ctx + " contains duplicate name: " + name};
+                throw std::invalid_argument{
+                    std::format("{} contains duplicate name: {}", ctx, name)};
             }
         }
     }
@@ -373,7 +375,8 @@ class Validator {
         auto const type{reference};
         require_value(text(declarations_.type_refs.name[type]), ctx + " type");
         if (declarations_.type_refs.nested[type].has_value()) {
-            require_value(*declarations_.type_refs.nested[type], ctx + " nested type");
+            require_value(*declarations_.type_refs.nested[type],
+                          std::format("{} nested type", ctx));
         }
         static_cast<void>(graph_.resolved(module_, reference));
     }
@@ -413,7 +416,8 @@ class Validator {
         if (!found ||
             types.cpp_types.dependencies(types.registered.cpp_type[types.registered.index(*found)])
                 .empty()) {
-            throw std::invalid_argument{ctx + " has unknown dependency: " + text(key)};
+            throw std::invalid_argument{
+                std::format("{} has unknown dependency: {}", ctx, text(key))};
         }
     }
 
@@ -427,17 +431,18 @@ class Validator {
         for (auto const parameter : declarations_.items(parameters)) {
             auto const name{text(parameter_schemas.name[parameter])};
             names.push_back(name);
-            require_identifier(name, ctx + " parameter name");
-            validate_type(parameter_schemas.type[parameter], ctx + " parameter '" + name + "'");
+            require_identifier(name, std::format("{} parameter name", ctx));
+            validate_type(parameter_schemas.type[parameter],
+                          std::format("{} parameter '{}'", ctx, name));
             type_names.push_back(std::string{
                 types.cpp_types.spelling(resolved_type(parameter_schemas.type[parameter]))});
             if (parameter_schemas.default_value[parameter].has_value()) {
                 require_non_blank_value(*parameter_schemas.default_value[parameter],
-                                        ctx + " parameter '" + name + "' default");
+                                        std::format("{} parameter '{}' default", ctx, name));
                 has_default = true;
             } else if (has_default) {
-                throw std::invalid_argument{ctx +
-                                            " has a non-defaulted parameter after a defaulted one"};
+                throw std::invalid_argument{
+                    std::format("{} has a non-defaulted parameter after a defaulted one", ctx)};
             }
         }
         require_unique_names(names, ctx + " parameters");
@@ -449,9 +454,10 @@ class Validator {
                    bool const is_const) -> std::string {
         std::string result{text(name) + "("};
         for (auto const& type : parameter_types) {
-            result += type + ";";
+            result.append(type).push_back(';');
         }
-        return result + ")" + (is_const ? " const" : "");
+        result.append(is_const ? ") const" : ")");
+        return result;
     }
 
     void validate_function(lispb::codegen::FunctionSchemaId const& function,
@@ -465,14 +471,16 @@ class Validator {
         if (auto const columns{functions.append_columns[function]}) {
             if (!soa_owner || functions.is_static[function] || functions.is_const[function] ||
                 functions.is_constexpr[function] || !functions.body_lines[function].empty()) {
-                throw std::invalid_argument{ctx + " append-columns requires a mutable owner "
-                                                  "function without a body or constexpr"};
+                throw std::invalid_argument{
+                    std::format("{} append-columns requires a mutable owner function without a "
+                                "body or constexpr",
+                                ctx)};
             }
             if (columns->size() != functions.parameters[function].size()) {
-                throw std::invalid_argument{ctx +
-                                            " append-columns requires one column per parameter"};
+                throw std::invalid_argument{
+                    std::format("{} append-columns requires one column per parameter", ctx)};
             }
-            require_unique_names(*columns, ctx + " append columns");
+            require_unique_names(*columns, std::format("{} append columns", ctx));
             for (auto const parameter : declarations_.items(functions.parameters[function])) {
                 auto const type{declarations_.parameters.type[parameter]};
                 auto const occurrence{graph_.resolved(module_, type)};
@@ -480,31 +488,34 @@ class Validator {
                 auto const form{occurrences.physical_form[occurrences.index(occurrence)]};
                 if (form == PhysicalTypeForm::lvalue_reference ||
                     form == PhysicalTypeForm::rvalue_reference) {
-                    throw std::invalid_argument{
-                        ctx + " append-columns parameters must be passed by value before growth"};
+                    throw std::invalid_argument{std::format(
+                        "{} append-columns parameters must be passed by value before growth", ctx)};
                 }
             }
         }
         if (functions.is_constexpr[function] &&
             (functions.body_lines[function].empty() || functions.definition_in_source[function])) {
-            throw std::invalid_argument{ctx +
-                                        " constexpr function requires a generated header body"};
+            throw std::invalid_argument{
+                std::format("{} constexpr function requires a generated header body", ctx)};
         }
         if (functions.is_static[function] && functions.is_const[function]) {
-            throw std::invalid_argument{ctx + " must not be both static and const"};
+            throw std::invalid_argument{std::format("{} must not be both static and const", ctx)};
         }
         if (functions.is_inline[function] && functions.definition_in_source[function]) {
-            throw std::invalid_argument{ctx + " must not be both inline and defined in the source"};
+            throw std::invalid_argument{
+                std::format("{} must not be both inline and defined in the source", ctx)};
         }
         if (functions.template_parameters[function] && functions.definition_in_source[function]) {
-            throw std::invalid_argument{ctx + " function templates must be defined in the header"};
+            throw std::invalid_argument{
+                std::format("{} function templates must be defined in the header", ctx)};
         }
         if (functions.template_parameters[function]) {
             require_non_blank_value(*functions.template_parameters[function],
-                                    ctx + " template parameters");
+                                    std::format("{} template parameters", ctx));
         }
         if (functions.requires_clause[function]) {
-            require_non_blank_value(*functions.requires_clause[function], ctx + " requires clause");
+            require_non_blank_value(*functions.requires_clause[function],
+                                    std::format("{} requires clause", ctx));
         }
 
         auto const return_type{functions.return_type[function]};
@@ -512,9 +523,11 @@ class Validator {
         if (functions.trailing_return_type[function]) {
             if (view(type_refs.name[return_type]) != "auto" ||
                 !view(type_refs.suffix[return_type]).empty() || type_refs.nested[return_type]) {
-                throw std::invalid_argument{ctx + " trailing return type requires an auto return"};
+                throw std::invalid_argument{
+                    std::format("{} trailing return type requires an auto return", ctx)};
             }
-            validate_type(*functions.trailing_return_type[function], ctx + " trailing return");
+            validate_type(*functions.trailing_return_type[function],
+                          std::format("{} trailing return", ctx));
         }
         auto const effective_return{functions.trailing_return_type[function]
                                         ? *functions.trailing_return_type[function]
@@ -524,12 +537,14 @@ class Validator {
         auto const occurrence_row{occurrences.index(result)};
         if (functions.append_columns[function] &&
             types.cpp_types.strings().view(occurrences.object_spelling[occurrence_row]) == "void") {
-            throw std::invalid_argument{ctx + " append-columns must return a row index or row ID"};
+            throw std::invalid_argument{
+                std::format("{} append-columns must return a row index or row ID", ctx)};
         }
         if (functions.is_nodiscard[function] &&
             occurrences.physical_form[occurrence_row] == PhysicalTypeForm::value &&
             types.cpp_types.strings().view(occurrences.object_spelling[occurrence_row]) == "void") {
-            throw std::invalid_argument{ctx + " nodiscard function must not return void"};
+            throw std::invalid_argument{
+                std::format("{} nodiscard function must not return void", ctx)};
         }
 
         if (!signatures
@@ -537,7 +552,7 @@ class Validator {
                                    parameter_type_names(functions.parameters[function], types, ctx),
                                    functions.is_const[function]))
                  .second) {
-            throw std::invalid_argument{"Duplicate " + ctx + " signature"};
+            throw std::invalid_argument{std::format("Duplicate {} signature", ctx)};
         }
         for (auto const dependency : declarations_.items(functions.dependencies[function])) {
             validate_dependency(dependency, types, ctx);
@@ -556,23 +571,25 @@ class Validator {
             }
         }
         if (emits_cpp && text(modules.header[settings]).empty()) {
-            throw std::invalid_argument{"Module '" + text(modules.name[settings]) +
-                                        "' header must not be empty"};
+            throw std::invalid_argument{
+                std::format("Module '{}' header must not be empty", text(modules.name[settings]))};
         }
         if (modules.source[settings].has_value() && view(*modules.source[settings]).empty()) {
-            throw std::invalid_argument{"Module '" + text(modules.name[settings]) +
-                                        "' source must not be empty"};
+            throw std::invalid_argument{
+                std::format("Module '{}' source must not be empty", text(modules.name[settings]))};
         }
         if (modules.header_include[settings].has_value()) {
             require_value(*modules.header_include[settings],
-                          "Module '" + text(modules.name[settings]) + "' header include");
+                          std::format("Module '{}' header include", text(modules.name[settings])));
         }
         if (modules.namespace_name[settings].has_value()) {
-            require_qualified_identifier(*modules.namespace_name[settings],
-                                         "Module '" + text(modules.name[settings]) + "' namespace");
+            require_qualified_identifier(
+                *modules.namespace_name[settings],
+                std::format("Module '{}' namespace", text(modules.name[settings])));
         }
-        require_unique_names(modules.include_order[settings],
-                             "Module '" + text(modules.name[settings]) + "' include order");
+        require_unique_names(
+            modules.include_order[settings],
+            std::format("Module '{}' include order", text(modules.name[settings])));
     }
 
     auto enum_storage_domain(std::string_view const spelling) -> std::optional<EnumStorageDomain> {
@@ -612,7 +629,7 @@ class Validator {
 
         auto const name{text(enums.name[schema])};
         require_identifier(name, "Enum name");
-        auto const enum_context{"Enum '" + name + "'"};
+        auto const enum_context{std::format("Enum '{}'", name)};
 
         auto const& domains{graph_.enum_domains()};
         auto const domain{domains.find(schema)};
@@ -631,9 +648,9 @@ class Validator {
                 domains, domain, enums.bit_width[schema])};
             if (!derived.has_value() && enums.cpp_projection[schema]) {
                 throw std::invalid_argument{
-                    enum_context +
-                    " cannot derive C++ backing storage because its semantic signedness or width "
-                    "is unknown"};
+                    std::format("{} cannot derive C++ backing storage because its semantic "
+                                "signedness or width is unknown",
+                                enum_context)};
             }
             if (derived) {
                 storage_domain = EnumStorageDomain{.bit_width = derived->bit_width,
@@ -645,15 +662,15 @@ class Validator {
             for (std::uint32_t issue{}; issue < issue_count; ++issue) {
                 if (domains.issue_severity(domain, issue) ==
                     schema::EnumDomainIssueSeverity::error) {
-                    throw std::invalid_argument{enum_context + ": " +
-                                                domains.issue_message(domain, issue)};
+                    throw std::invalid_argument{
+                        std::format("{}: {}", enum_context, domains.issue_message(domain, issue))};
                 }
             }
         }
         if (enums.bit_width[schema].has_value()) {
             if (*enums.bit_width[schema] == 0 || *enums.bit_width[schema] > 64) {
-                throw std::invalid_argument{enum_context +
-                                            " bit width must be between 1 and 64 bits"};
+                throw std::invalid_argument{
+                    std::format("{} bit width must be between 1 and 64 bits", enum_context)};
             }
             if (domains.minimum_required_bits[domain_row].has_value() &&
                 *domains.minimum_required_bits[domain_row] > *enums.bit_width[schema]) {
@@ -666,43 +683,45 @@ class Validator {
             }
         }
         validate_export_specifier(enums.export_specifier[schema],
-                                  enum_context + " export specifier");
+                                  std::format("{} export specifier", enum_context));
         if (enums.unreal_projection[schema].has_value()) {
             if (!enums.cpp_projection[schema]) {
                 throw std::invalid_argument{"Enum Unreal projection requires a C++ projection"};
             }
             auto const projection{*enums.unreal_projection[schema]};
             require_identifier(text(projections.name[projection]),
-                               enum_context + " Unreal projection name");
+                               std::format("{} Unreal projection name", enum_context));
             if (auto const namespace_name{projections.namespace_name[projection]}) {
-                require_qualified_identifier(*namespace_name,
-                                             enum_context + " Unreal projection namespace");
+                require_qualified_identifier(
+                    *namespace_name, std::format("{} Unreal projection namespace", enum_context));
             }
             require_value(text(projections.header[projection]),
-                          enum_context + " Unreal projection header");
+                          std::format("{} Unreal projection header", enum_context));
             require_value(text(projections.header_include[projection]),
-                          enum_context + " Unreal projection header include");
+                          std::format("{} Unreal projection header include", enum_context));
             require_value(text(projections.conversion_header[projection]),
-                          enum_context + " Unreal projection conversion header");
+                          std::format("{} Unreal projection conversion header", enum_context));
             require_value(projections.native_header_include[projection],
-                          enum_context + " native enum header include");
+                          std::format("{} native enum header include", enum_context));
             if (!enums.native_api[schema] || enums.reflection[schema] != EnumReflection::none) {
-                throw std::invalid_argument{enum_context +
-                                            " Unreal projection requires a native plain enum"};
+                throw std::invalid_argument{
+                    std::format("{} Unreal projection requires a native plain enum", enum_context)};
             }
             if (projections.reflection[projection] == EnumReflection::none) {
-                throw std::invalid_argument{enum_context + " Unreal projection must be reflected"};
+                throw std::invalid_argument{
+                    std::format("{} Unreal projection must be reflected", enum_context)};
             }
         }
         if (!enums.native_api[schema] && !enums.helpers[schema].empty()) {
-            throw std::invalid_argument{enum_context + " helpers require native-api"};
+            throw std::invalid_argument{std::format("{} helpers require native-api", enum_context)};
         }
         std::set<NativeEnumHelper> helpers;
         auto const helper_count{
             ioj::enum_strings<NativeEnumHelper, ioj::Serialized>.offsets.size() - 1};
         for (auto const helper : declarations_.items(enums.helpers[schema])) {
             if (std::to_underlying(helper) >= helper_count || !helpers.insert(helper).second) {
-                throw std::invalid_argument{enum_context + " has an invalid or duplicate helper"};
+                throw std::invalid_argument{
+                    std::format("{} has an invalid or duplicate helper", enum_context)};
             }
         }
         if (helpers.contains(NativeEnumHelper::formatter) &&
@@ -711,15 +730,16 @@ class Validator {
                 std::format("Enum '{}' formatter requires the to-string helper", name)};
         }
         if (enums.native_api[schema] && enums.reflection[schema] != EnumReflection::none) {
-            throw std::invalid_argument{"Native enum '" + name + "' cannot use Unreal reflection"};
+            throw std::invalid_argument{
+                std::format("Native enum '{}' cannot use Unreal reflection", name)};
         }
         if (enums.native_api[schema] &&
             (!enums.conversions[schema].empty() || (enums.export_specifier[schema].value != 0))) {
-            throw std::invalid_argument{"Native enum '" + name +
-                                        "' cannot use Unreal enum generation options"};
+            throw std::invalid_argument{
+                std::format("Native enum '{}' cannot use Unreal enum generation options", name)};
         }
         if (enums.values[schema].empty()) {
-            throw std::invalid_argument{enum_context + " must have values"};
+            throw std::invalid_argument{std::format("{} must have values", enum_context)};
         }
         std::vector<std::string> value_names;
         std::vector<std::string> serialized_names;
@@ -730,13 +750,13 @@ class Validator {
             helpers.contains(NativeEnumHelper::cycle_previous)) {
             if (value_count == (enums.count[schema] ? 1u : 0u) ||
                 domains.distinct_code_count[domain_row] != value_count) {
-                throw std::invalid_argument{
-                    enum_context + " enum cycling requires real values with known, unique codes"};
+                throw std::invalid_argument{std::format(
+                    "{} enum cycling requires real values with known, unique codes", enum_context)};
             }
             for (std::size_t index{}; index < value_count; ++index) {
                 if (!domains.code(domain, index)) {
-                    throw std::invalid_argument{enum_context +
-                                                " enum cycling requires known codes"};
+                    throw std::invalid_argument{
+                        std::format("{} enum cycling requires known codes", enum_context)};
                 }
             }
         }
@@ -773,23 +793,27 @@ class Validator {
                       EnumConversion::try_parse_serialized) != enum_conversions.end()};
         for (std::size_t index{}; index < value_count; ++index) {
             auto const value{enum_values[index]};
-            require_identifier(text(enumerators.name[value]), enum_context + " value name");
+            require_identifier(text(enumerators.name[value]),
+                               std::format("{} value name", enum_context));
             value_names.push_back(text(enumerators.name[value]));
             if (enumerators.initializer[value].has_value()) {
                 require_value(*enumerators.initializer[value],
-                              enum_context + " value '" + text(enumerators.name[value]) +
-                                  "' initializer");
+                              std::format("{} value '{}' initializer",
+                                          enum_context,
+                                          text(enumerators.name[value])));
             }
             auto const code{domains.code(domain, index)};
             if (enums.ordering[schema] != EnumOrdering::manual &&
                 (!code || code->negative || code->magnitude != index)) {
                 throw std::invalid_argument{
-                    enum_context + " value '" + text(enumerators.name[value]) +
-                    "' conflicts with its ordered zero-based code " + std::to_string(index)};
+                    std::format("{} value '{}' conflicts with its ordered zero-based code {}",
+                                enum_context,
+                                text(enumerators.name[value]),
+                                index)};
             }
             auto const groups{declarations_.items(enumerators.groups[value])};
             for (auto const group : groups) {
-                require_identifier(text(group), enum_context + " group name");
+                require_identifier(text(group), std::format("{} group name", enum_context));
             }
             if (code) {
                 for (std::size_t previous{}; previous < index; ++previous) {
@@ -797,51 +821,57 @@ class Validator {
                         !std::ranges::is_permutation(
                             groups,
                             declarations_.items(enumerators.groups[enum_values[previous]]))) {
-                        throw std::invalid_argument{
-                            enum_context +
-                            " aliases with the same numeric value must have identical groups"};
+                        throw std::invalid_argument{std::format(
+                            "{} aliases with the same numeric value must have identical groups",
+                            enum_context)};
                     }
                 }
             }
             if (storage_domain.has_value() && code.has_value() &&
                 !enum_code_fits(*code, *storage_domain)) {
-                throw std::invalid_argument{enum_context + " value '" +
-                                            text(enumerators.name[value]) +
-                                            "' does not fit its underlying type"};
+                throw std::invalid_argument{
+                    std::format("{} value '{}' does not fit its underlying type",
+                                enum_context,
+                                text(enumerators.name[value]))};
             }
             if (enumerators.display_name[value].has_value()) {
                 require_value(*enumerators.display_name[value],
-                              enum_context + " value '" + text(enumerators.name[value]) +
-                                  "' display name");
+                              std::format("{} value '{}' display name",
+                                          enum_context,
+                                          text(enumerators.name[value])));
             }
             if (enumerators.serialized_name[value].has_value()) {
                 require_value(*enumerators.serialized_name[value],
-                              enum_context + " value '" + text(enumerators.name[value]) +
-                                  "' serialized name");
+                              std::format("{} value '{}' serialized name",
+                                          enum_context,
+                                          text(enumerators.name[value])));
                 serialized_names.push_back(text(*enumerators.serialized_name[value]));
             } else if (has_serialized_conversion &&
                        (!enums.count[schema].has_value() ||
                         enumerators.name[value] != *enums.count[schema])) {
-                throw std::invalid_argument{enum_context + " value '" +
-                                            text(enumerators.name[value]) +
-                                            "' requires a serialized name"};
+                throw std::invalid_argument{std::format("{} value '{}' requires a serialized name",
+                                                        enum_context,
+                                                        text(enumerators.name[value]))};
             }
             if (enumerators.hidden[value] && enums.reflection[schema] == EnumReflection::none &&
                 !enums.unreal_projection[schema].has_value() &&
                 (!enums.count[schema].has_value() ||
                  enumerators.name[value] != *enums.count[schema])) {
-                throw std::invalid_argument{"Plain enum '" + name + "' value '" +
-                                            text(enumerators.name[value]) + "' cannot be hidden"};
+                throw std::invalid_argument{
+                    std::format("Plain enum '{}' value '{}' cannot be hidden",
+                                name,
+                                text(enumerators.name[value]))};
             }
         }
         require_unique_names(value_names, enum_context + " values");
-        require_unique_names(serialized_names, enum_context + " serialized names");
+        require_unique_names(serialized_names, std::format("{} serialized names", enum_context));
 
         auto const contiguous_groups{declarations_.items(enums.contiguous_groups[schema])};
-        require_unique_names(enums.contiguous_groups[schema], enum_context + " contiguous groups");
+        require_unique_names(enums.contiguous_groups[schema],
+                             std::format("{} contiguous groups", enum_context));
         for (auto const group : contiguous_groups) {
-            require_identifier(text(group), enum_context + " contiguous group");
-            auto const context{enum_context + " contiguous group '" + text(group) + "'"};
+            require_identifier(text(group), std::format("{} contiguous group", enum_context));
+            auto const context{std::format("{} contiguous group '{}'", enum_context, text(group))};
             bool found{};
             std::vector<PackedIntegerValue> codes;
             for (std::size_t index{}; index < value_count; ++index) {
@@ -854,7 +884,8 @@ class Validator {
                 }
                 auto const code{domains.code(domain, index)};
                 if (!code) {
-                    throw std::invalid_argument{context + " requires resolved numeric codes"};
+                    throw std::invalid_argument{
+                        std::format("{} requires resolved numeric codes", context)};
                 }
                 if (member) {
                     codes.push_back(
@@ -862,10 +893,10 @@ class Validator {
                 }
             }
             if (!found) {
-                throw std::invalid_argument{context + " is unknown"};
+                throw std::invalid_argument{std::format("{} is unknown", context)};
             }
             if (codes.empty()) {
-                throw std::invalid_argument{context + " has no non-count members"};
+                throw std::invalid_argument{std::format("{} has no non-count members", context)};
             }
             std::ranges::sort(codes, packed_integer_less);
             auto const duplicates{std::ranges::unique(codes)};
@@ -883,7 +914,8 @@ class Validator {
                               previous.magnitude != (std::numeric_limits<std::uint64_t>::max)() &&
                               current.magnitude == previous.magnitude + 1};
                 if (!consecutive) {
-                    throw std::invalid_argument{context + " has a gap in its numeric values"};
+                    throw std::invalid_argument{
+                        std::format("{} has a gap in its numeric values", context)};
                 }
             }
         }
@@ -896,23 +928,26 @@ class Validator {
                     return enumerators.name[value] == *enums.count[schema];
                 });
             if (count_value == enum_values.end()) {
-                throw std::invalid_argument{enum_context + " count '" + text(*enums.count[schema]) +
-                                            "' does not name an enum value"};
+                throw std::invalid_argument{std::format("{} count '{}' does not name an enum value",
+                                                        enum_context,
+                                                        text(*enums.count[schema]))};
             }
             if (std::next(count_value) != enum_values.end()) {
-                throw std::invalid_argument{enum_context + " count must be the final enum value"};
+                throw std::invalid_argument{
+                    std::format("{} count must be the final enum value", enum_context)};
             }
             if (count_value == enum_values.begin()) {
-                throw std::invalid_argument{enum_context + " count must follow at least one value"};
+                throw std::invalid_argument{
+                    std::format("{} count must follow at least one value", enum_context)};
             }
         }
         if (enums.enum_array[schema] ||
             (enums.unreal_projection[schema].has_value() &&
              projections.enum_array[*enums.unreal_projection[schema]])) {
             if (enums.count[schema].has_value()) {
-                throw std::invalid_argument{
-                    "Enum-array enum '" + name +
-                    "' must use its generated count instead of a count sentinel"};
+                throw std::invalid_argument{std::format(
+                    "Enum-array enum '{}' must use its generated count instead of a count sentinel",
+                    name)};
             }
 
             // Certify direct indexing before emitting the count specialization.
@@ -932,8 +967,10 @@ class Validator {
                         index)};
                 }
                 if (enumerators.hidden[value_row]) {
-                    throw std::invalid_argument{"Enum-array enum '" + name + "' value '" +
-                                                text(value_name) + "' must not be hidden"};
+                    throw std::invalid_argument{
+                        std::format("Enum-array enum '{}' value '{}' must not be hidden",
+                                    name,
+                                    text(value_name))};
                 }
             }
         }
@@ -941,14 +978,16 @@ class Validator {
         std::set<EnumConversion> conversions;
         for (auto const conversion : enum_conversions) {
             if (!conversions.insert(conversion).second) {
-                throw std::invalid_argument{enum_context + " contains duplicate conversion"};
+                throw std::invalid_argument{
+                    std::format("{} contains duplicate conversion", enum_context)};
             }
         }
         if (!enums.conversions[schema].empty() &&
             !declarations_.module_settings_store
                  .source[declarations_.normal_modules.settings[module]]
                  .has_value()) {
-            throw std::invalid_argument{enum_context + " conversions require a source output"};
+            throw std::invalid_argument{
+                std::format("{} conversions require a source output", enum_context)};
         }
     }
 
@@ -959,9 +998,9 @@ class Validator {
         auto const& functions{declarations_.functions};
 
         require_identifier(text(records.name[record]), "Record name");
-        auto const record_context{"Record '" + text(records.name[record]) + "'"};
+        auto const record_context{std::format("Record '{}'", text(records.name[record]))};
         validate_export_specifier(records.export_specifier[record],
-                                  record_context + " export specifier");
+                                  std::format("{} export specifier", record_context));
         if (records.layout[record] == LayoutKind::native && records.cpp_projection[record] &&
             records.cpp_projection[record]->storage) {
             throw std::invalid_argument{
@@ -979,14 +1018,15 @@ class Validator {
             if (record_name == "Field" || record_name == "visit_field" || record_name == "Self" ||
                 record_name == "Visitor" || record_name == "Selected" ||
                 record_name == "get_field" || record_name == "invoke_field") {
-                throw std::invalid_argument{"Record visitor conflicts with record name: " +
-                                            record_name};
+                throw std::invalid_argument{
+                    std::format("Record visitor conflicts with record name: {}", record_name)};
             }
             auto const check_name{[&](StringId name) {
                 auto const value{text(name)};
                 if (value == "Field" || value == "visit_field" || value == "get_field" ||
                     value == "invoke_field") {
-                    throw std::invalid_argument{"Record visitor reserves the name: " + value};
+                    throw std::invalid_argument{
+                        std::format("Record visitor reserves the name: {}", value)};
                 }
             }};
             for (auto const id : declarations_.items(records.members[record])) {
@@ -1010,14 +1050,16 @@ class Validator {
         std::set<std::pair<schema::TypeId, std::string>> accessor_keys;
         member_names.reserve(records.members[record].size());
         for (auto const member : declarations_.items(records.members[record])) {
-            auto const ctx{record_context + " member '" + text(members.name[member]) + "'"};
-            require_identifier(text(members.name[member]), record_context + " member name");
+            auto const ctx{
+                std::format("{} member '{}'", record_context, text(members.name[member]))};
+            require_identifier(text(members.name[member]),
+                               std::format("{} member name", record_context));
             member_names.push_back(text(members.name[member]));
             if (members.kind[member] == ChildOccurrenceKind::reserved) {
                 if (records.layout[record] != LayoutKind::packed || !members.bits[member] ||
                     *members.bits[member] == 0) {
-                    throw std::invalid_argument{
-                        ctx + " reserved regions require a positive width and packed layout"};
+                    throw std::invalid_argument{std::format(
+                        "{} reserved regions require a positive width and packed layout", ctx)};
                 }
                 continue;
             }
@@ -1026,7 +1068,8 @@ class Validator {
                 auto const enumeration{graph_.find_reference(key->enumeration, module_)};
                 if (!enumeration || graph_.definition(*enumeration).kind() !=
                                         schema::TypeDefinitionKind::enumeration) {
-                    throw std::invalid_argument{ctx + " enum-accessor requires a declared enum"};
+                    throw std::invalid_argument{
+                        std::format("{} enum-accessor requires a declared enum", ctx)};
                 }
                 auto const& domains{graph_.enum_domains()};
                 auto const domain{domains.find(graph_.source_declaration(*enumeration))};
@@ -1035,31 +1078,32 @@ class Validator {
                     return declarations_.enumerators.name[value] == key->enumerator;
                 })};
                 if (found == values.end()) {
-                    throw std::invalid_argument{ctx + " unknown accessor enumerator " +
-                                                text(key->enumerator)};
+                    throw std::invalid_argument{std::format(
+                        "{} unknown accessor enumerator {}", ctx, text(key->enumerator))};
                 }
                 auto const code{domains.code(domain, found - values.begin())};
                 if (!accessor_keys
                          .emplace(*enumeration,
                                   code ? schema::format_enum_code(*code) : text(key->enumerator))
                          .second) {
-                    throw std::invalid_argument{ctx + " duplicate enum-accessor key " +
-                                                text(key->enumerator)};
+                    throw std::invalid_argument{std::format(
+                        "{} duplicate enum-accessor key {}", ctx, text(key->enumerator))};
                 }
             }
             if (members.case_label[member]) {
-                throw std::invalid_argument{ctx + " :case is only valid on union alternatives"};
+                throw std::invalid_argument{
+                    std::format("{} :case is only valid on union alternatives", ctx)};
             }
             if (records.layout[record] == LayoutKind::packed &&
                 (members.s7[member].minimum || members.s7[member].maximum)) {
                 throw std::invalid_argument{
-                    ctx + " packed member bounds belong to its scalar definition"};
+                    std::format("{} packed member bounds belong to its scalar definition", ctx)};
             }
             if (members.relationship[member].has_value()) {
                 validate_semantic_relation(*members.relationship[member], ctx + " relationship");
             }
             if (members.count[member] == 0) {
-                throw std::invalid_argument{ctx + " count must be greater than zero"};
+                throw std::invalid_argument{std::format("{} count must be greater than zero", ctx)};
             }
         }
         require_unique_names(member_names, record_context + " members");
@@ -1067,8 +1111,8 @@ class Validator {
             for (auto const name : {"get", "set"}) {
                 if (view(records.name[record]) == name ||
                     std::ranges::contains(member_names, name)) {
-                    throw std::invalid_argument{record_context + " enum-accessor conflicts with " +
-                                                name};
+                    throw std::invalid_argument{
+                        std::format("{} enum-accessor conflicts with {}", record_context, name)};
                 }
             }
         }
@@ -1086,7 +1130,7 @@ class Validator {
         std::set<std::string> signatures;
         for (auto const function : declarations_.items(records.functions[record])) {
             auto const function_name{text(functions.name[function])};
-            auto const ctx{record_context + " function '" + function_name + "'"};
+            auto const ctx{std::format("{} function '{}'", record_context, function_name)};
             if (function_name != "operator[]" && function_name != "operator+" &&
                 function_name != "operator-" && function_name != "operator+=" &&
                 function_name != "operator-=") {
@@ -1094,13 +1138,14 @@ class Validator {
             }
             if (function_name == text(records.name[record]) ||
                 std::ranges::find(member_names, function_name) != member_names.end()) {
-                throw std::invalid_argument{ctx + " collides with a member or owning type"};
+                throw std::invalid_argument{
+                    std::format("{} collides with a member or owning type", ctx)};
             }
             validate_function(function, types, ctx, signatures);
             if (functions.definition_in_source[function] ||
                 functions.template_parameters[function] || functions.requires_clause[function]) {
-                throw std::invalid_argument{
-                    ctx + " requires an ordinary header method or bodyless declaration"};
+                throw std::invalid_argument{std::format(
+                    "{} requires an ordinary header method or bodyless declaration", ctx)};
             }
         }
     }
@@ -1113,40 +1158,42 @@ class Validator {
             throw std::invalid_argument{
                 "Native union C++ projection cannot specify integer storage"};
         }
-        validate_export_specifier(declarations_.unions.export_specifier[schema],
-                                  "Union '" + text(declarations_.unions.name[schema]) +
-                                      "' export specifier");
+        validate_export_specifier(
+            declarations_.unions.export_specifier[schema],
+            std::format("Union '{}' export specifier", text(declarations_.unions.name[schema])));
         if (declarations_.unions.alternatives[schema].empty()) {
-            throw std::invalid_argument{"Union '" + text(declarations_.unions.name[schema]) +
-                                        "' must have alternatives"};
+            throw std::invalid_argument{std::format("Union '{}' must have alternatives",
+                                                    text(declarations_.unions.name[schema]))};
         }
         std::vector<std::string> alternative_names;
         alternative_names.reserve(declarations_.unions.alternatives[schema].size());
         for (auto const alternative_id :
              declarations_.items(declarations_.unions.alternatives[schema])) {
             auto const alternative{alternative_id};
-            auto const ctx{"Union '" + text(declarations_.unions.name[schema]) + "' alternative '" +
-                           text(declarations_.child_occurrences.name[alternative]) + "'"};
+            auto const ctx{std::format("Union '{}' alternative '{}'",
+                                       text(declarations_.unions.name[schema]),
+                                       text(declarations_.child_occurrences.name[alternative]))};
             require_identifier(text(declarations_.child_occurrences.name[alternative]),
-                               "Union '" + text(declarations_.unions.name[schema]) +
-                                   "' alternative name");
+                               std::format("Union '{}' alternative name",
+                                           text(declarations_.unions.name[schema])));
             validate_type(declarations_.child_occurrences.type[alternative], ctx);
             auto const& s7{declarations_.child_occurrences.s7[alternative]};
             if (s7.minimum || s7.maximum) {
-                throw std::invalid_argument{
-                    ctx + " union alternative bounds belong to its scalar definition"};
+                throw std::invalid_argument{std::format(
+                    "{} union alternative bounds belong to its scalar definition", ctx)};
             }
             if (declarations_.child_occurrences.count[alternative] == 0) {
-                throw std::invalid_argument{ctx + " count must be greater than zero"};
+                throw std::invalid_argument{std::format("{} count must be greater than zero", ctx)};
             }
             if (declarations_.child_occurrences.enum_accessor[alternative]) {
-                throw std::invalid_argument{ctx + " enum-accessor is only valid on record members"};
+                throw std::invalid_argument{
+                    std::format("{} enum-accessor is only valid on record members", ctx)};
             }
             alternative_names.push_back(text(declarations_.child_occurrences.name[alternative]));
         }
-        require_unique_names(alternative_names,
-                             "Union '" + text(declarations_.unions.name[schema]) +
-                                 "' alternatives");
+        require_unique_names(
+            alternative_names,
+            std::format("Union '{}' alternatives", text(declarations_.unions.name[schema])));
     }
 
     void validate_integer_domain(bool const signedness,
@@ -1156,10 +1203,11 @@ class Validator {
                                  SchemaRange<PackedNamedCodeId> const named_codes,
                                  std::string const& ctx) {
         if (packed_integer_less(maximum_value, minimum_value)) {
-            throw std::invalid_argument{ctx + " minimum exceeds maximum"};
+            throw std::invalid_argument{std::format("{} minimum exceeds maximum", ctx)};
         }
         if (!signedness && minimum_value.negative) {
-            throw std::invalid_argument{ctx + " unsigned domain contains a negative value"};
+            throw std::invalid_argument{
+                std::format("{} unsigned domain contains a negative value", ctx)};
         }
         auto required_minimum{minimum_value};
         auto required_maximum{maximum_value};
@@ -1170,17 +1218,19 @@ class Validator {
             auto const name{codes.name[code]};
             auto const value{codes.value[code]};
             auto const sentinel{codes.sentinel[code]};
-            auto const code_context{ctx + " code '" + text(name) + "'"};
+            auto const code_context{std::format("{} code '{}'", ctx, text(name))};
             require_identifier(text(name), code_context + " name");
             if (!code_names.insert(name).second) {
-                throw std::invalid_argument{ctx + " has duplicate code: " + text(name)};
+                throw std::invalid_argument{
+                    std::format("{} has duplicate code: {}", ctx, text(name))};
             }
             if (!code_values.emplace(value.negative, value.magnitude).second) {
-                throw std::invalid_argument{
-                    ctx + " has duplicate code value: " + format_packed_integer(value)};
+                throw std::invalid_argument{std::format(
+                    "{} has duplicate code value: {}", ctx, format_packed_integer(value))};
             }
             if (!signedness && value.negative) {
-                throw std::invalid_argument{code_context + " is negative in an unsigned domain"};
+                throw std::invalid_argument{
+                    std::format("{} is negative in an unsigned domain", code_context)};
             }
             auto const inside_live_range{packed_integer_less_equal(minimum_value, value) &&
                                          packed_integer_less_equal(value, maximum_value)};
@@ -1200,10 +1250,12 @@ class Validator {
         auto const minimum_bits{
             minimum_packed_integer_bits(required_minimum, required_maximum, signedness)};
         if (!minimum_bits.has_value()) {
-            throw std::invalid_argument{ctx + " domain does not fit the supported 1-64-bit range"};
+            throw std::invalid_argument{
+                std::format("{} domain does not fit the supported 1-64-bit range", ctx)};
         }
         if (bit_width.has_value() && (*bit_width == 0 || *bit_width > 64)) {
-            throw std::invalid_argument{ctx + " bit width must be in the range 1..64"};
+            throw std::invalid_argument{
+                std::format("{} bit width must be in the range 1..64", ctx)};
         }
         if (bit_width.has_value() && *bit_width < *minimum_bits) {
             throw std::invalid_argument{
@@ -1217,7 +1269,7 @@ class Validator {
     void validate_integer_scalar(lispb::codegen::DeclarationHandle const& scalar,
                                  TypeRegistry const& types) {
         auto const& representations{declarations_.integer_scalars};
-        auto const ctx{"Integer scalar '" + text(representations.name[scalar]) + "'"};
+        auto const ctx{std::format("Integer scalar '{}'", text(representations.name[scalar]))};
         require_identifier(text(representations.name[scalar]), "Integer scalar name");
 
         if (representations.relationship[scalar].has_value()) {
@@ -1238,8 +1290,8 @@ class Validator {
             validate_type(*projection->storage, ctx + " C++ storage");
             auto const cpp_type{resolved_type(*projection->storage)};
             if (!packed_unsigned_width(types.cpp_types.spelling(cpp_type))) {
-                throw std::invalid_argument{ctx +
-                                            " C++ storage must be an unsigned fixed-width integer"};
+                throw std::invalid_argument{
+                    std::format("{} C++ storage must be an unsigned fixed-width integer", ctx)};
             }
         }
     }
@@ -1249,7 +1301,8 @@ class Validator {
         validate_type(reference, ctx + " source");
         auto const source{find_integer_domain(reference, graph_, module_)};
         if (!source.has_value()) {
-            throw std::invalid_argument{ctx + " source must have a declared integer domain"};
+            throw std::invalid_argument{
+                std::format("{} source must have a declared integer domain", ctx)};
         }
         return *source;
     }
@@ -1257,7 +1310,8 @@ class Validator {
     void validate_linear_quantized(lispb::codegen::DeclarationHandle const& representation) {
         auto const& representations{declarations_.linear_quantizeds};
         auto const& integer_scalars{graph_.definitions().integer_scalars};
-        auto const ctx{"Linear quantization '" + text(representations.name[representation]) + "'"};
+        auto const ctx{
+            std::format("Linear quantization '{}'", text(representations.name[representation]))};
         require_identifier(text(representations.name[representation]), "Linear quantization name");
 
         auto const source{require_integer_domain(representations.source[representation], ctx)};
@@ -1266,11 +1320,12 @@ class Validator {
 
         if (!packed_integer_less(integer_scalars.minimum_value[integer_scalars.index(source)],
                                  integer_scalars.maximum_value[integer_scalars.index(source)])) {
-            throw std::invalid_argument{ctx +
-                                        " source range must contain at least two distinct values"};
+            throw std::invalid_argument{
+                std::format("{} source range must contain at least two distinct values", ctx)};
         }
         if (bit_width == 0 || bit_width > 64) {
-            throw std::invalid_argument{ctx + " bit width must be in the range 1..64"};
+            throw std::invalid_argument{
+                std::format("{} bit width must be in the range 1..64", ctx)};
         }
         auto const maximum_reserved{bit_width == 64
                                         ? (std::numeric_limits<std::uint64_t>::max)() - 1
@@ -1286,25 +1341,27 @@ class Validator {
     void validate_integer_varint(lispb::codegen::DeclarationHandle const& representation) {
         auto const& representations{declarations_.integer_varints};
         auto const& integer_scalars{graph_.definitions().integer_scalars};
-        auto const ctx{"Integer varint '" + text(representations.name[representation]) + "'"};
+        auto const ctx{
+            std::format("Integer varint '{}'", text(representations.name[representation]))};
         require_identifier(text(representations.name[representation]), "Integer varint name");
 
         auto const source{require_integer_domain(representations.source[representation], ctx)};
         if (representations.encoding[representation] == IntegerVarintEncoding::unsigned_varint &&
             integer_scalars.signedness[integer_scalars.index(source)]) {
-            throw std::invalid_argument{ctx + " unsigned encoding requires an unsigned source"};
+            throw std::invalid_argument{
+                std::format("{} unsigned encoding requires an unsigned source", ctx)};
         }
         if (representations.encoding[representation] != IntegerVarintEncoding::unsigned_varint &&
             !integer_scalars.signedness[integer_scalars.index(source)]) {
-            throw std::invalid_argument{ctx +
-                                        " signed and zigzag encodings require a signed source"};
+            throw std::invalid_argument{
+                std::format("{} signed and zigzag encodings require a signed source", ctx)};
         }
     }
 
     void validate_fixed_point(lispb::codegen::DeclarationHandle const& representation) {
         auto const& representations{declarations_.fixed_points};
-        auto const ctx{"Fixed-point representation '" + text(representations.name[representation]) +
-                       "'"};
+        auto const ctx{std::format("Fixed-point representation '{}'",
+                                   text(representations.name[representation]))};
         require_identifier(text(representations.name[representation]),
                            "Fixed-point representation name");
 
@@ -1313,7 +1370,8 @@ class Validator {
         auto const signedness{representations.signedness[representation]};
 
         if (total_bits == 0 || total_bits > 64) {
-            throw std::invalid_argument{ctx + " total width must be in the range 1..64"};
+            throw std::invalid_argument{
+                std::format("{} total width must be in the range 1..64", ctx)};
         }
         if (representations.form[representation] == FixedPointForm::binary_point) {
             auto const maximum_fractional_bits{signedness ? total_bits - 1 : total_bits};
@@ -1329,25 +1387,26 @@ class Validator {
 
         auto const parse_bound = [&](std::optional<StringId> value, std::string_view name) {
             if (!value) {
-                throw std::invalid_argument{ctx + " range requires " + std::string{name}};
+                throw std::invalid_argument{std::format("{} range requires {}", ctx, name)};
             }
             auto parsed{parse_fixed_point_endpoint(view(*value))};
             if (!parsed) {
-                throw std::invalid_argument{ctx + " " + std::string{name} + ": " + parsed.error()};
+                throw std::invalid_argument{std::format("{} {}: {}", ctx, name, parsed.error())};
             }
             return *parsed;
         };
         auto const minimum{parse_bound(representations.minimum_value[representation], "minimum")};
         auto const maximum{parse_bound(representations.maximum_value[representation], "maximum")};
         if (maximum <= minimum) {
-            throw std::invalid_argument{ctx + " maximum must be greater than minimum"};
+            throw std::invalid_argument{
+                std::format("{} maximum must be greater than minimum", ctx)};
         }
     }
 
     void validate_mini_float(lispb::codegen::DeclarationHandle const& representation) {
         auto const& representations{declarations_.mini_floats};
-        auto const ctx{"Mini-float representation '" + text(representations.name[representation]) +
-                       "'"};
+        auto const ctx{std::format("Mini-float representation '{}'",
+                                   text(representations.name[representation]))};
         require_identifier(text(representations.name[representation]),
                            "Mini-float representation name");
 
@@ -1357,28 +1416,31 @@ class Validator {
         auto const exponent_bias{representations.exponent_bias[representation]};
 
         if (sign_bits > 1) {
-            throw std::invalid_argument{ctx + " sign width must be zero or one"};
+            throw std::invalid_argument{std::format("{} sign width must be zero or one", ctx)};
         }
         if (exponent_bits < 2 || exponent_bits > 15) {
-            throw std::invalid_argument{ctx + " exponent width must be in the range 2..15"};
+            throw std::invalid_argument{
+                std::format("{} exponent width must be in the range 2..15", ctx)};
         }
         if (significand_bits > 62) {
-            throw std::invalid_argument{ctx + " significand width must be in the range 0..62"};
+            throw std::invalid_argument{
+                std::format("{} significand width must be in the range 0..62", ctx)};
         }
         auto const total_bits{sign_bits + exponent_bits + significand_bits};
         if (total_bits > 64) {
-            throw std::invalid_argument{ctx + " total width must not exceed 64 bits"};
+            throw std::invalid_argument{std::format("{} total width must not exceed 64 bits", ctx)};
         }
         if (exponent_bias < -32'768 || exponent_bias > 32'767) {
-            throw std::invalid_argument{ctx + " exponent bias must be in the range -32768..32767"};
+            throw std::invalid_argument{
+                std::format("{} exponent bias must be in the range -32768..32767", ctx)};
         }
     }
 
     void validate_optional_sentinel(lispb::codegen::DeclarationHandle const& representation) {
         auto const& representations{declarations_.optional_sentinels};
         auto const& integer_scalars{graph_.definitions().integer_scalars};
-        auto const ctx{"Optional sentinel representation '" +
-                       text(representations.name[representation]) + "'"};
+        auto const ctx{std::format("Optional sentinel representation '{}'",
+                                   text(representations.name[representation]))};
         require_identifier(text(representations.name[representation]),
                            "Optional sentinel representation name");
 
@@ -1387,25 +1449,26 @@ class Validator {
         auto const named_codes{
             declarations_.items(integer_scalars.named_codes[integer_scalars.index(source)])};
         auto const& codes{declarations_.packed_named_codes};
-        require_identifier(text(sentinel), ctx + " sentinel code");
+        require_identifier(text(sentinel), std::format("{} sentinel code", ctx));
         auto const code{
             std::ranges::find(named_codes, sentinel, [&](auto id) { return codes.name[id]; })};
         if (code == named_codes.end()) {
             auto const has_sentinel{
                 std::ranges::any_of(named_codes, [&](auto id) { return codes.sentinel[id]; })};
-            throw std::invalid_argument{has_sentinel ? ctx + " names unknown source code '" +
-                                                           text(sentinel) + "'"
-                                                     : ctx + " source has no named sentinel codes"};
+            throw std::invalid_argument{
+                has_sentinel ? std::format("{} names unknown source code '{}'", ctx, text(sentinel))
+                             : std::format("{} source has no named sentinel codes", ctx)};
         }
         if (!codes.sentinel[*code]) {
-            throw std::invalid_argument{ctx + " code '" + text(sentinel) + "' is not a sentinel"};
+            throw std::invalid_argument{
+                std::format("{} code '{}' is not a sentinel", ctx, text(sentinel))};
         }
     }
 
     void validate_optional_presence_bit(lispb::codegen::DeclarationHandle const& representation) {
         auto const& representations{declarations_.optional_presence_bits};
-        auto const ctx{"Optional presence-bit representation '" +
-                       text(representations.name[representation]) + "'"};
+        auto const ctx{std::format("Optional presence-bit representation '{}'",
+                                   text(representations.name[representation]))};
         require_identifier(text(representations.name[representation]),
                            "Optional presence-bit representation name");
 
@@ -1422,26 +1485,26 @@ class Validator {
         for (auto const& schema : schemas) {
             auto const schema_name{text(soas.name[schema])};
             require_identifier(schema_name, "SOA name");
-            auto const ctx{"SOA '" + schema_name + "'"};
+            auto const ctx{std::format("SOA '{}'", schema_name)};
             require_identifier(soa_namespace_name(schema_name), ctx + " namespace");
             if (soas.layout_only[schema] && !soas.functions[schema].empty()) {
-                throw std::invalid_argument{ctx + " layout-only has no owner; use view functions"};
+                throw std::invalid_argument{
+                    std::format("{} layout-only has no owner; use view functions", ctx)};
             }
 
             if (soas.field_mask_name[schema].has_value() !=
                 soas.field_enum_name[schema].has_value()) {
-                throw std::invalid_argument{
-                    "SOA '" + schema_name +
-                    "' must specify both field-mask-name and field-enum-name"};
+                throw std::invalid_argument{std::format(
+                    "SOA '{}' must specify both field-mask-name and field-enum-name", schema_name)};
             }
             if (soas.field_mask_name[schema].has_value()) {
                 require_identifier(*soas.field_mask_name[schema],
-                                   "SOA '" + schema_name + "' field mask");
+                                   std::format("SOA '{}' field mask", schema_name));
                 require_identifier(*soas.field_enum_name[schema],
-                                   "SOA '" + schema_name + "' field enum");
+                                   std::format("SOA '{}' field enum", schema_name));
             }
             if (soas.members[schema].empty()) {
-                throw std::invalid_argument{"SOA '" + schema_name + "' must have members"};
+                throw std::invalid_argument{std::format("SOA '{}' must have members", schema_name)};
             }
             std::vector<std::string> member_names;
             if (soas.equivalent_constructor[schema] && !soas.equivalent_type[schema]) {
@@ -1463,13 +1526,14 @@ class Validator {
                     throw std::invalid_argument{
                         "SOA equivalent accessor requires a member mapping"};
                 }
-                auto const ctx{"SOA '" + schema_name + "' member '" + text(members.name[member]) +
-                               "'"};
+                auto const ctx{
+                    std::format("SOA '{}' member '{}'", schema_name, text(members.name[member]))};
                 member_names.push_back(text(members.name[member]));
                 require_identifier(text(members.name[member]),
-                                   "SOA '" + schema_name + "' member name");
-                reject_generated_name_collision(
-                    text(members.name[member]), "SOA '" + schema_name + "' member name", true);
+                                   std::format("SOA '{}' member name", schema_name));
+                reject_generated_name_collision(text(members.name[member]),
+                                                std::format("SOA '{}' member name", schema_name),
+                                                true);
                 validate_type(members.type[member], ctx);
                 if (members.relationship[member].has_value()) {
                     validate_semantic_relation(*members.relationship[member],
@@ -1480,26 +1544,29 @@ class Validator {
                         *soas.field_mask_name[schema]) {
                     ++mask_storage_member_count;
                     if (members.kind[member] != SoaMemberKind::array) {
-                        throw std::invalid_argument{"SOA '" + schema_name +
-                                                    "' field-mask storage must be an array member"};
+                        throw std::invalid_argument{std::format(
+                            "SOA '{}' field-mask storage must be an array member", schema_name)};
                     }
                 }
                 if (!members.mask_dimensions[member].empty() && !members.mask_field[member]) {
-                    throw std::invalid_argument{"SOA '" + schema_name + "' member '" +
-                                                text(members.name[member]) +
-                                                "' has mask dimensions but is not a mask field"};
+                    throw std::invalid_argument{std::format(
+                        "SOA '{}' member '{}' has mask dimensions but is not a mask field",
+                        schema_name,
+                        text(members.name[member]))};
                 }
                 if (members.mask_field[member]) {
                     ++mask_field_count;
                     if (!soas.field_mask_name[schema].has_value()) {
-                        throw std::invalid_argument{
-                            "SOA '" + schema_name + "' member '" + text(members.name[member]) +
-                            "' is a mask field without a generated field mask"};
+                        throw std::invalid_argument{std::format(
+                            "SOA '{}' member '{}' is a mask field without a generated field mask",
+                            schema_name,
+                            text(members.name[member]))};
                     }
                     if (members.kind[member] != SoaMemberKind::array) {
-                        throw std::invalid_argument{"SOA '" + schema_name + "' mask field '" +
-                                                    text(members.name[member]) +
-                                                    "' must be an array member"};
+                        throw std::invalid_argument{
+                            std::format("SOA '{}' mask field '{}' must be an array member",
+                                        schema_name,
+                                        text(members.name[member]))};
                     }
                     std::set<std::string> dimension_names;
                     for (auto const dimension_id :
@@ -1507,51 +1574,52 @@ class Validator {
                         auto const dimension{dimension_id};
                         require_identifier(
                             text(declarations_.soa_mask_dimensions.index_name[dimension]),
-                            "SOA '" + schema_name + "' mask dimension index");
+                            std::format("SOA '{}' mask dimension index", schema_name));
                         require_value(text(declarations_.soa_mask_dimensions.extent[dimension]),
-                                      "SOA '" + schema_name + "' mask dimension extent");
+                                      std::format("SOA '{}' mask dimension extent", schema_name));
                         if (!dimension_names
                                  .insert(
                                      text(declarations_.soa_mask_dimensions.index_name[dimension]))
                                  .second) {
-                            throw std::invalid_argument{"SOA '" + schema_name + "' mask field '" +
-                                                        text(members.name[member]) +
-                                                        "' has duplicate dimension names"};
+                            throw std::invalid_argument{std::format(
+                                "SOA '{}' mask field '{}' has duplicate dimension names",
+                                schema_name,
+                                text(members.name[member]))};
                         }
                     }
                 }
             }
             if (soas.field_mask_name[schema].has_value() && mask_storage_member_count != 1) {
-                throw std::invalid_argument{
-                    "SOA '" + schema_name +
-                    "' must have exactly one array member of its field-mask type"};
+                throw std::invalid_argument{std::format(
+                    "SOA '{}' must have exactly one array member of its field-mask type",
+                    schema_name)};
             }
             if (soas.field_mask_name[schema].has_value() && mask_field_count == 0) {
-                throw std::invalid_argument{
-                    "SOA '" + schema_name +
-                    "' generated field mask must contain at least one field"};
+                throw std::invalid_argument{std::format(
+                    "SOA '{}' generated field mask must contain at least one field", schema_name)};
             }
             if (mapped_members != 0 && mapped_members != member_names.size()) {
                 throw std::invalid_argument{
                     "SOA equivalent member mappings must cover every column"};
             }
-            require_unique_names(member_names, "SOA '" + schema_name + "' members");
+            require_unique_names(member_names, std::format("SOA '{}' members", schema_name));
             validate_export_specifier(soas.export_specifier[schema],
-                                      "SOA '" + schema_name + "' export specifier");
+                                      std::format("SOA '{}' export specifier", schema_name));
             for (auto const declaration : declarations_.items(soas.using_declarations[schema])) {
-                require_non_blank_value(declaration, "SOA '" + schema_name + "' using declaration");
+                require_non_blank_value(declaration,
+                                        std::format("SOA '{}' using declaration", schema_name));
             }
             if (soas.equivalent_type[schema].has_value()) {
                 validate_type(*soas.equivalent_type[schema],
-                              "SOA '" + schema_name + "' equivalent");
+                              std::format("SOA '{}' equivalent", schema_name));
             }
             auto validate_functions = [&](SchemaRange<FunctionSchemaId> function_ids,
                                           std::set<std::string>& function_signatures,
                                           bool const read_only,
                                           bool const owner = false) {
                 for (auto const function : declarations_.items(function_ids)) {
-                    auto const ctx{"SOA '" + schema_name + "' function '" +
-                                   text(functions.name[function]) + "'"};
+                    auto const ctx{std::format(
+                        "SOA '{}' function '{}'", schema_name, text(functions.name[function]))};
                     validate_function(function, types, ctx, function_signatures, owner);
                     if (auto const columns{functions.append_columns[function]}) {
                         auto const declared{declarations_.items(soas.members[schema])};
@@ -1561,22 +1629,23 @@ class Validator {
                             })};
                             if (found == declared.end() ||
                                 members.kind[*found] != SoaMemberKind::array) {
-                                throw std::invalid_argument{
-                                    ctx + " append column must name a direct array member: " +
-                                    text(column)};
+                                throw std::invalid_argument{std::format(
+                                    "{} append column must name a direct array member: {}",
+                                    ctx,
+                                    text(column))};
                             }
                         }
                     }
                     if (read_only && !functions.is_const[function] &&
                         !functions.is_static[function]) {
-                        throw std::invalid_argument{ctx +
-                                                    " read-only view functions must be const"};
+                        throw std::invalid_argument{
+                            std::format("{} read-only view functions must be const", ctx)};
                     }
                     if (functions.definition_in_source[function] &&
                         !declarations_.module_settings_store
                              .source[declarations_.normal_modules.settings[module]]) {
                         throw std::invalid_argument{
-                            ctx + " out-of-line function requires a source output"};
+                            std::format("{} out-of-line function requires a source output", ctx)};
                     }
                     if (functions.is_static[function] &&
                         std::ranges::any_of(declarations_.items(functions.body_lines[function]),
@@ -1585,15 +1654,16 @@ class Validator {
                                                        std::string::npos;
                                             })) {
                         throw std::invalid_argument{
-                            ctx + " static function cannot access a receiver column"};
+                            std::format("{} static function cannot access a receiver column", ctx)};
                     }
                     for (auto const body : declarations_.items(functions.body_lines[function])) {
                         validate_soa_body_columns(graph_, module, schema, view(body));
                     }
                     require_identifier(text(functions.name[function]),
-                                       "SOA '" + schema_name + "' function name");
+                                       std::format("SOA '{}' function name", schema_name));
                     if (text(functions.name[function]) == schema_name) {
-                        throw std::invalid_argument{ctx + " collides with its owning type"};
+                        throw std::invalid_argument{
+                            std::format("{} collides with its owning type", ctx)};
                     }
                     reject_generated_name_collision(text(functions.name[function]), ctx, false);
                 }
@@ -1612,30 +1682,32 @@ class Validator {
                              std::string const& prefix) -> void {
                 std::set<std::string> accessors;
                 for (auto const member : declarations_.items(soas.members[schema])) {
-                    auto const flattened{prefix.empty()
-                                             ? text(members.name[member])
-                                             : prefix + "_" + text(members.name[member])};
+                    auto const flattened{
+                        prefix.empty() ? text(members.name[member])
+                                       : std::format("{}_{}", prefix, text(members.name[member]))};
                     if (flattened == "column_count" || flattened.contains("__") ||
                         flattened.back() == '_') {
-                        throw std::invalid_argument{
-                            "Single-allocation leaf would generate reserved identifiers: " +
-                            flattened};
+                        throw std::invalid_argument{std::format(
+                            "Single-allocation leaf would generate reserved identifiers: {}",
+                            flattened)};
                     }
                     auto const accessor{members.kind[member] == SoaMemberKind::nested
                                             ? "view_" + text(members.name[member])
                                             : text(members.name[member])};
                     if (!accessors.insert(accessor).second) {
-                        throw std::invalid_argument{"Duplicate compact view accessor: " + accessor};
+                        throw std::invalid_argument{
+                            std::format("Duplicate compact view accessor: {}", accessor)};
                     }
                     if (text(members.name[member]) == "validate" ||
                         text(members.name[member]) == "capacity_blocks") {
-                        throw std::invalid_argument{"Member collides with compact view API: " +
-                                                    text(members.name[member])};
+                        throw std::invalid_argument{
+                            std::format("Member collides with compact view API: {}",
+                                        text(members.name[member]))};
                     }
                     if (members.kind[member] != SoaMemberKind::nested) {
                         if (!flattened_names.insert(flattened).second) {
-                            throw std::invalid_argument{
-                                "Single-allocation flattened leaf name collision: " + flattened};
+                            throw std::invalid_argument{std::format(
+                                "Single-allocation flattened leaf name collision: {}", flattened)};
                         }
                         continue;
                     }
@@ -1654,24 +1726,24 @@ class Validator {
         auto const& rows{declarations_.static_table_rows};
         auto const& columns{declarations_.static_table_columns};
         auto const& groups{declarations_.static_table_groups};
-        auto const table_context{"Static table '" + text(tables.name[table]) + "'"};
+        auto const table_context{std::format("Static table '{}'", text(tables.name[table]))};
 
         require_identifier(text(tables.name[table]), "Static table name");
 
         validate_export_specifier(tables.export_specifier[table],
-                                  table_context + " export specifier");
+                                  std::format("{} export specifier", table_context));
         if (tables.rows[table].empty()) {
-            throw std::invalid_argument{table_context + " must have rows"};
+            throw std::invalid_argument{std::format("{} must have rows", table_context)};
         }
         if (tables.columns[table].empty()) {
-            throw std::invalid_argument{table_context + " must have columns"};
+            throw std::invalid_argument{std::format("{} must have columns", table_context)};
         }
 
         std::vector<std::string> row_names;
         std::set<std::string> generated_names{
             text(tables.name[table]), "num_rows", "num", "apply_arrays", "apply_array_pairs"};
         for (auto const row : declarations_.items(tables.rows[table])) {
-            require_identifier(text(rows.name[row]), table_context + " row name");
+            require_identifier(text(rows.name[row]), std::format("{} row name", table_context));
             row_names.push_back(text(rows.name[row]));
             generated_names.insert(text(rows.name[row]) + "_index");
         }
@@ -1679,15 +1751,17 @@ class Validator {
 
         std::vector<std::string> column_names;
         for (auto const column : declarations_.items(tables.columns[table])) {
-            require_identifier(text(columns.name[column]), table_context + " column name");
+            require_identifier(text(columns.name[column]),
+                               std::format("{} column name", table_context));
             if (generated_names.contains(text(columns.name[column]))) {
-                throw std::invalid_argument{table_context + " column '" +
-                                            text(columns.name[column]) +
-                                            "' collides with generated API"};
+                throw std::invalid_argument{
+                    std::format("{} column '{}' collides with generated API",
+                                table_context,
+                                text(columns.name[column]))};
             }
             column_names.push_back(text(columns.name[column]));
             validate_type(columns.type[column],
-                          table_context + " column '" + text(columns.name[column]) + "'");
+                          std::format("{} column '{}'", table_context, text(columns.name[column])));
         }
         require_unique_names(column_names, table_context + " columns");
 
@@ -1696,30 +1770,31 @@ class Validator {
         member_names.insert(column_names.begin(), column_names.end());
         std::set<std::string> group_names;
         for (auto const group : declarations_.items(tables.groups[table])) {
-            auto const ctx{table_context + " group '" + text(groups.name[group]) + "'"};
-            require_identifier(text(groups.name[group]), table_context + " group name");
+            auto const ctx{std::format("{} group '{}'", table_context, text(groups.name[group]))};
+            require_identifier(text(groups.name[group]),
+                               std::format("{} group name", table_context));
             if (!group_names.insert(text(groups.name[group])).second) {
-                throw std::invalid_argument{"Duplicate static table group name: " +
-                                            text(groups.name[group])};
+                throw std::invalid_argument{
+                    std::format("Duplicate static table group name: {}", text(groups.name[group]))};
             }
             validate_type(groups.type[group], ctx + " type");
             if (groups.columns[group].empty()) {
-                throw std::invalid_argument{ctx + " must have columns"};
+                throw std::invalid_argument{std::format("{} must have columns", ctx)};
             }
 
             for (auto const column_name : declarations_.items(groups.columns[group])) {
-                require_identifier(column_name, ctx + " column name");
+                require_identifier(column_name, std::format("{} column name", ctx));
                 if (!column_name_set.contains(text(column_name))) {
-                    throw std::invalid_argument{ctx + " references unknown column '" +
-                                                text(column_name) + "'"};
+                    throw std::invalid_argument{
+                        std::format("{} references unknown column '{}'", ctx, text(column_name))};
                 }
             }
             require_unique_names(groups.columns[group], ctx + " columns");
 
             auto const getter_name{"get_" + text(groups.name[group])};
             if (!member_names.insert(getter_name).second) {
-                throw std::invalid_argument{ctx + " getter '" + getter_name +
-                                            "' collides with another table member"};
+                throw std::invalid_argument{std::format(
+                    "{} getter '{}' collides with another table member", ctx, getter_name)};
             }
         }
     }
@@ -1729,19 +1804,19 @@ class Validator {
                          TypeRegistry const& types) {
         auto const& facades{declarations_.facades};
         auto const& methods{declarations_.facade_methods};
-        auto const facade_context{"Facade '" + text(facades.name[facade]) + "'"};
+        auto const facade_context{std::format("Facade '{}'", text(facades.name[facade]))};
 
         require_identifier(text(facades.name[facade]), "Facade name");
         require_identifier(text(facades.target_member_name[facade]),
-                           facade_context + " target member");
+                           std::format("{} target member", facade_context));
         validate_type(facades.target_type[facade], facade_context + " target");
         if (facades.methods[facade].empty()) {
-            throw std::invalid_argument{facade_context + " must have methods"};
+            throw std::invalid_argument{std::format("{} must have methods", facade_context)};
         }
         if (facades.definitions_in_source[facade] &&
             !declarations_.module_settings_store.source[settings].has_value()) {
-            throw std::invalid_argument{facade_context +
-                                        " definitions in source require a source output"};
+            throw std::invalid_argument{
+                std::format("{} definitions in source require a source output", facade_context)};
         }
 
         require_unique_names(facades.friends[facade], facade_context + " friends");
@@ -1753,13 +1828,14 @@ class Validator {
             require_qualified_identifier(name, facade_context + " friend");
         }
         validate_export_specifier(facades.export_specifier[facade],
-                                  facade_context + " export specifier");
+                                  std::format("{} export specifier", facade_context));
         if (facades.reference_target[facade] && !facades.validation_lines[facade].empty()) {
-            throw std::invalid_argument{facade_context +
-                                        " reference targets cannot have target validation"};
+            throw std::invalid_argument{
+                std::format("{} reference targets cannot have target validation", facade_context)};
         }
         if (text(facades.target_member_name[facade]) == "bind") {
-            throw std::invalid_argument{facade_context + " target member collides with bind"};
+            throw std::invalid_argument{
+                std::format("{} target member collides with bind", facade_context)};
         }
         for (auto const dependency : declarations_.items(facades.validation_dependencies[facade])) {
             validate_dependency(dependency, types, facade_context);
@@ -1773,30 +1849,35 @@ class Validator {
                 false));
         }
         for (auto const method : declarations_.items(facades.methods[facade])) {
-            require_identifier(text(methods.name[method]), facade_context + " method name");
+            require_identifier(text(methods.name[method]),
+                               std::format("{} method name", facade_context));
             if (text(methods.name[method]) == text(facades.target_member_name[facade]) ||
                 text(methods.name[method]) == text(facades.name[facade])) {
-                throw std::invalid_argument{facade_context + " method '" +
-                                            text(methods.name[method]) +
-                                            "' collides with a generated member"};
+                throw std::invalid_argument{
+                    std::format("{} method '{}' collides with a generated member",
+                                facade_context,
+                                text(methods.name[method]))};
             }
             if (methods.target_name[method].has_value()) {
                 for (auto const component :
                      view(*methods.target_name[method]) | std::views::split('.')) {
                     require_identifier(std::string_view{component.begin(), component.end()},
-                                       facade_context + " method target name");
+                                       std::format("{} method target name", facade_context));
                 }
-                require_value(*methods.target_name[method], facade_context + " method target name");
+                require_value(*methods.target_name[method],
+                              std::format("{} method target name", facade_context));
             }
-            validate_type(methods.return_type[method],
-                          facade_context + " method '" + text(methods.name[method]) + "' return");
-            auto const ctx{facade_context + " method '" + text(methods.name[method]) + "'"};
+            validate_type(
+                methods.return_type[method],
+                std::format("{} method '{}' return", facade_context, text(methods.name[method])));
+            auto const ctx{
+                std::format("{} method '{}'", facade_context, text(methods.name[method]))};
             auto const parameter_types{
                 parameter_type_names(methods.parameters[method], types, ctx)};
             auto const method_signature{
                 signature(methods.name[method], parameter_types, methods.is_const[method])};
             if (!method_signatures.insert(method_signature).second) {
-                throw std::invalid_argument{"Duplicate " + ctx + " signature"};
+                throw std::invalid_argument{std::format("Duplicate {} signature", ctx)};
             }
         }
     }
@@ -1808,58 +1889,62 @@ class Validator {
         auto const& controls{declarations_.setting_controls};
         auto const& categories{declarations_.setting_categories};
 
-        auto const ctx{"Settings module '" +
-                       text(declarations_.module_settings_store.name[modules.settings[module]]) +
-                       "'"};
+        auto const ctx{
+            std::format("Settings module '{}'",
+                        text(declarations_.module_settings_store.name[modules.settings[module]]))};
         if (!declarations_.module_settings_store.source[modules.settings[module]].has_value()) {
-            throw std::invalid_argument{ctx + " must have a source output"};
+            throw std::invalid_argument{std::format("{} must have a source output", ctx)};
         }
-        require_identifier(text(modules.api_name[module]), ctx + " API name");
-        require_identifier(text(modules.state_name[module]), ctx + " state name");
-        validate_export_specifier(modules.export_specifier[module], ctx + " export specifier");
+        require_identifier(text(modules.api_name[module]), std::format("{} API name", ctx));
+        require_identifier(text(modules.state_name[module]), std::format("{} state name", ctx));
+        validate_export_specifier(modules.export_specifier[module],
+                                  std::format("{} export specifier", ctx));
         if (modules.categories[module].empty()) {
-            throw std::invalid_argument{ctx + " must have categories"};
+            throw std::invalid_argument{std::format("{} must have categories", ctx)};
         }
         if (modules.settings_list[module].empty()) {
-            throw std::invalid_argument{ctx + " must have settings"};
+            throw std::invalid_argument{std::format("{} must have settings", ctx)};
         }
 
         std::set<std::string> category_names;
         for (auto const category : declarations_.items(modules.categories[module])) {
-            require_identifier(text(categories.name[category]), ctx + " category name");
-            require_value(text(categories.label[category]), ctx + " category label");
+            require_identifier(text(categories.name[category]),
+                               std::format("{} category name", ctx));
+            require_value(text(categories.label[category]), std::format("{} category label", ctx));
             if (!category_names.insert(text(categories.name[category])).second) {
-                throw std::invalid_argument{
-                    ctx + " has duplicate category: " + text(categories.name[category])};
+                throw std::invalid_argument{std::format(
+                    "{} has duplicate category: {}", ctx, text(categories.name[category]))};
             }
         }
 
         std::set<std::string> setting_names;
         for (auto const setting : declarations_.items(modules.settings_list[module])) {
             auto const control{settings.control[setting]};
-            auto const setting_context{ctx + " setting '" + text(settings.name[setting]) + "'"};
+            auto const setting_context{
+                std::format("{} setting '{}'", ctx, text(settings.name[setting]))};
             require_identifier(text(settings.name[setting]), setting_context + " name");
             if (!setting_names.insert(text(settings.name[setting])).second) {
                 throw std::invalid_argument{
-                    ctx + " has duplicate setting: " + text(settings.name[setting])};
+                    std::format("{} has duplicate setting: {}", ctx, text(settings.name[setting]))};
             }
             require_value(text(settings.label[setting]), setting_context + " label");
             if (settings.tooltip[setting].has_value()) {
                 require_value(*settings.tooltip[setting], setting_context + " tooltip");
             }
             if (!category_names.contains(text(settings.category[setting]))) {
-                throw std::invalid_argument{
-                    setting_context + " has unknown category: " + text(settings.category[setting])};
+                throw std::invalid_argument{std::format("{} has unknown category: {}",
+                                                        setting_context,
+                                                        text(settings.category[setting]))};
             }
             validate_type(settings.value_type[setting], setting_context + " value");
             require_identifier(text(settings.backend[setting]), setting_context + " backend");
             if (controls.options_provider[control].has_value()) {
                 require_identifier(*controls.options_provider[control],
-                                   setting_context + " options provider");
+                                   std::format("{} options provider", setting_context));
             }
             if (controls.availability_provider[control].has_value()) {
                 require_identifier(*controls.availability_provider[control],
-                                   setting_context + " availability provider");
+                                   std::format("{} availability provider", setting_context));
             }
 
             auto const has_range{controls.minimum[control].has_value() ||
@@ -1868,44 +1953,48 @@ class Validator {
             if (is_range(controls.kind[control])) {
                 if (!controls.minimum[control].has_value() ||
                     !controls.maximum[control].has_value() || !controls.step[control].has_value()) {
-                    throw std::invalid_argument{setting_context +
-                                                " range requires min, max, and step"};
+                    throw std::invalid_argument{
+                        std::format("{} range requires min, max, and step", setting_context)};
                 }
                 if (*controls.minimum[control] >= *controls.maximum[control] ||
                     *controls.step[control] <= 0.0) {
-                    throw std::invalid_argument{setting_context + " has an invalid range"};
+                    throw std::invalid_argument{
+                        std::format("{} has an invalid range", setting_context)};
                 }
             } else if (has_range) {
-                throw std::invalid_argument{setting_context +
-                                            " non-range control has range values"};
+                throw std::invalid_argument{
+                    std::format("{} non-range control has range values", setting_context)};
             }
             if (controls.kind[control] == SettingControlKind::choice &&
                 !controls.options_provider[control].has_value()) {
-                throw std::invalid_argument{setting_context +
-                                            " choice requires an options provider"};
+                throw std::invalid_argument{
+                    std::format("{} choice requires an options provider", setting_context)};
             }
             if (controls.kind[control] == SettingControlKind::custom) {
                 if (!controls.custom_row[control].has_value()) {
-                    throw std::invalid_argument{setting_context +
-                                                " custom control requires custom_row"};
+                    throw std::invalid_argument{
+                        std::format("{} custom control requires custom_row", setting_context)};
                 }
-                require_identifier(*controls.custom_row[control], setting_context + " custom row");
+                require_identifier(*controls.custom_row[control],
+                                   std::format("{} custom row", setting_context));
             } else if (controls.custom_row[control].has_value()) {
-                throw std::invalid_argument{setting_context + " non-custom control has custom_row"};
+                throw std::invalid_argument{
+                    std::format("{} non-custom control has custom_row", setting_context)};
             }
             auto const type{
                 std::string{types.cpp_types.spelling(resolved_type(settings.value_type[setting]))}};
             if (controls.kind[control] == SettingControlKind::toggle && type != "bool") {
-                throw std::invalid_argument{setting_context + " toggle value type must be bool"};
+                throw std::invalid_argument{
+                    std::format("{} toggle value type must be bool", setting_context)};
             }
             if (controls.kind[control] == SettingControlKind::float_range && type != "float") {
-                throw std::invalid_argument{setting_context +
-                                            " float range value type must be float"};
+                throw std::invalid_argument{
+                    std::format("{} float range value type must be float", setting_context)};
             }
             if (controls.kind[control] == SettingControlKind::integer_range &&
                 type != "std::int32_t") {
-                throw std::invalid_argument{setting_context +
-                                            " integer range value type must be std::int32_t"};
+                throw std::invalid_argument{std::format(
+                    "{} integer range value type must be std::int32_t", setting_context)};
             }
         }
     }
@@ -1929,9 +2018,10 @@ class Validator {
         for (auto const declaration : declarations_.items(modules.declarations[module])) {
             auto const name{declaration_name(declarations_, declaration)};
             if (!names.insert(name).second) {
-                throw std::invalid_argument{"Duplicate declaration name in module '" +
-                                            text(settings.name[modules.settings[module]]) +
-                                            "': " + text(name)};
+                throw std::invalid_argument{
+                    std::format("Duplicate declaration name in module '{}': {}",
+                                text(settings.name[modules.settings[module]]),
+                                text(name))};
             }
             for (auto const generated_name : generated_cpp_names(declarations_, declaration)) {
                 auto const relative_name{text(generated_name)};
@@ -1960,9 +2050,10 @@ class Validator {
                     declaration_name(declarations_, existing->second) != name};
                 if (!local_generated_names.insert(generated_name).second || soa_collision ||
                     helper_collision || namespace_collision) {
-                    throw std::invalid_argument{"Generated C++ name collision in module '" +
-                                                text(settings.name[modules.settings[module]]) +
-                                                "': " + text(generated_name)};
+                    throw std::invalid_argument{
+                        std::format("Generated C++ name collision in module '{}': {}",
+                                    text(settings.name[modules.settings[module]]),
+                                    text(generated_name))};
                 }
             }
             [&]() {
@@ -2057,7 +2148,7 @@ class Validator {
                                     registered.integer_maximums[row],
                                     registered.integer_widths[row],
                                     registered.integer_codes[row],
-                                    "External integer '" + text(name) + "'");
+                                    std::format("External integer '{}'", text(name)));
         }
         auto const& scalars{declarations_.integer_scalars};
         for (auto const module : manifest_.modules) {
@@ -2071,12 +2162,13 @@ class Validator {
                     continue;
                 }
                 auto const row{scalars.index(declaration)};
-                validate_integer_domain(scalars.signedness[row] != 0,
-                                        scalars.minimum_value[row],
-                                        scalars.maximum_value[row],
-                                        scalars.bit_width[row],
-                                        scalars.named_codes[row],
-                                        "Integer scalar '" + text(scalars.name[row]) + "'");
+                validate_integer_domain(
+                    scalars.signedness[row] != 0,
+                    scalars.minimum_value[row],
+                    scalars.maximum_value[row],
+                    scalars.bit_width[row],
+                    scalars.named_codes[row],
+                    std::format("Integer scalar '{}'", text(scalars.name[row])));
             }
         }
     }
@@ -2104,14 +2196,15 @@ class Validator {
             auto const type_spelling{std::string{cpp_types.spelling(type)}};
             static_cast<void>(external_scalar_schema(manifest.types, type_spelling));
             require_value(name, "Type name");
-            require_value(type_spelling, "Type '" + name + "' spelling");
+            require_value(type_spelling, std::format("Type '{}' spelling", name));
             for (auto const dependency : cpp_types.dependencies(type)) {
-                validate_type_dependency(cpp_types, dependency, "Type '" + name + "' dependency");
+                validate_type_dependency(
+                    cpp_types, dependency, std::format("Type '{}' dependency", name));
             }
             for (auto const operation : ioj::EnumTraits<TypeOperation>::values) {
                 if (auto const spelling{cpp_types.operation(type, operation)}) {
                     require_identifier(std::string{*spelling},
-                                       "Type '" + name + "' member operation");
+                                       std::format("Type '{}' member operation", name));
                 }
             }
         }
@@ -2124,8 +2217,8 @@ class Validator {
                         auto const settings_id{modules.settings[module]};
                         validate_settings(settings_id);
                         if (!module_names.insert(settings.name[settings_id]).second) {
-                            throw std::invalid_argument{"Duplicate module name: " +
-                                                        text(settings.name[settings_id])};
+                            throw std::invalid_argument{std::format(
+                                "Duplicate module name: {}", text(settings.name[settings_id]))};
                         }
                         for (auto const& path : {std::optional{settings.header[settings_id]},
                                                  settings.source[settings_id]}) {
@@ -2133,8 +2226,8 @@ class Validator {
                                 !output_paths
                                      .insert(output_path_key(std::filesystem::path{text(*path)}))
                                      .second) {
-                                throw std::invalid_argument{"Duplicate generated output path: " +
-                                                            text(*path)};
+                                throw std::invalid_argument{std::format(
+                                    "Duplicate generated output path: {}", text(*path))};
                             }
                         }
 
@@ -2145,8 +2238,8 @@ class Validator {
                         auto const settings_id{settings_modules.settings[module]};
                         validate_settings(settings_id);
                         if (!module_names.insert(settings.name[settings_id]).second) {
-                            throw std::invalid_argument{"Duplicate module name: " +
-                                                        text(settings.name[settings_id])};
+                            throw std::invalid_argument{std::format(
+                                "Duplicate module name: {}", text(settings.name[settings_id]))};
                         }
                         for (auto const& path : {std::optional{settings.header[settings_id]},
                                                  settings.source[settings_id]}) {
@@ -2154,8 +2247,8 @@ class Validator {
                                 !output_paths
                                      .insert(output_path_key(std::filesystem::path{text(*path)}))
                                      .second) {
-                                throw std::invalid_argument{"Duplicate generated output path: " +
-                                                            text(*path)};
+                                throw std::invalid_argument{std::format(
+                                    "Duplicate generated output path: {}", text(*path))};
                             }
                         }
 
@@ -2166,8 +2259,8 @@ class Validator {
                         auto const settings_id{umbrellas.settings[module]};
                         validate_settings(settings_id);
                         if (!module_names.insert(settings.name[settings_id]).second) {
-                            throw std::invalid_argument{"Duplicate module name: " +
-                                                        text(settings.name[settings_id])};
+                            throw std::invalid_argument{std::format(
+                                "Duplicate module name: {}", text(settings.name[settings_id]))};
                         }
                         for (auto const& path : {std::optional{settings.header[settings_id]},
                                                  settings.source[settings_id]}) {
@@ -2175,29 +2268,29 @@ class Validator {
                                 !output_paths
                                      .insert(output_path_key(std::filesystem::path{text(*path)}))
                                      .second) {
-                                throw std::invalid_argument{"Duplicate generated output path: " +
-                                                            text(*path)};
+                                throw std::invalid_argument{std::format(
+                                    "Duplicate generated output path: {}", text(*path))};
                             }
                         }
 
                         if (settings.source[settings_id].has_value()) {
-                            throw std::invalid_argument{"Umbrella module '" +
-                                                        text(settings.name[settings_id]) +
-                                                        "' must not have a source output"};
+                            throw std::invalid_argument{
+                                std::format("Umbrella module '{}' must not have a source output",
+                                            text(settings.name[settings_id]))};
                         }
                         if (settings.namespace_name[settings_id].has_value()) {
-                            throw std::invalid_argument{"Umbrella module '" +
-                                                        text(settings.name[settings_id]) +
-                                                        "' must not have a namespace"};
+                            throw std::invalid_argument{
+                                std::format("Umbrella module '{}' must not have a namespace",
+                                            text(settings.name[settings_id]))};
                         }
                         if (umbrellas.headers[module].empty()) {
-                            throw std::invalid_argument{"Umbrella module '" +
-                                                        text(settings.name[settings_id]) +
-                                                        "' must have headers"};
+                            throw std::invalid_argument{
+                                std::format("Umbrella module '{}' must have headers",
+                                            text(settings.name[settings_id]))};
                         }
                         require_unique_names(umbrellas.headers[module],
-                                             "Umbrella module '" +
-                                                 text(settings.name[settings_id]) + "' headers");
+                                             std::format("Umbrella module '{}' headers",
+                                                         text(settings.name[settings_id])));
                         break;
                     }
                     default:

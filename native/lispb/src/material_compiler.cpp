@@ -23,6 +23,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <filesystem>
+#include <format>
 #include <iterator>
 #include <optional>
 #include <span>
@@ -64,7 +65,7 @@ auto resolve_texture(void const* const ctx, std::string_view const requested)
     auto const relative_package{package_path.substr(mount_end + 1)};
     if (mount == "Engine") {
         auto const leaf_position{package_path.rfind('/')};
-        return package_path + "." + package_path.substr(leaf_position + 1);
+        return std::format("{}.{}", package_path, package_path.substr(leaf_position + 1));
     }
     auto asset_file{mount == "Game"
                         ? resolver.project_root / "Content" / relative_package
@@ -79,7 +80,7 @@ auto resolve_texture(void const* const ctx, std::string_view const requested)
         resolver.dependencies.push_back(asset_file);
     }
     auto const leaf_position{package_path.rfind('/')};
-    return package_path + "." + package_path.substr(leaf_position + 1);
+    return std::format("{}.{}", package_path, package_path.substr(leaf_position + 1));
 }
 
 auto resolve_shader_include(ProjectResolver& resolver, std::string_view const requested) -> bool {
@@ -129,7 +130,7 @@ auto analyze_material(lispb::codegen::sexpr::Syntax& syntax,
             diagnostics.push_back({std::string{material.text(span.path)},
                                    span.line,
                                    span.column,
-                                   "unresolved shader include '" + std::string{requested} + "'"});
+                                   std::format("unresolved shader include '{}'", requested)});
         }
     }
     return diagnostics;
@@ -406,7 +407,8 @@ void lispb::compile_material(lispb::codegen::sexpr::Syntax& syntax,
     auto artifact{material_synth::serialize(
         material, syntax.sources().path(source), material_synth::sha256(source_bytes))};
     if (!artifact) {
-        throw std::runtime_error{"Unable to serialize compiled material: " + artifact.error()};
+        throw std::runtime_error{
+            std::format("Unable to serialize compiled material: {}", artifact.error())};
     }
     result.add_binary(std::move(output), std::move(*artifact));
 }

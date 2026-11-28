@@ -27,6 +27,7 @@
 
 #include <algorithm>
 #include <cstddef>
+#include <format>
 #include <span>
 #include <stdexcept>
 #include <string>
@@ -61,8 +62,8 @@ class SoaApiLowering : public CppIRBuilder {
                 return ctx.declarations.strings().view(columns.name[id]);
             })};
             if (found == members.end()) {
-                throw std::invalid_argument{"SOA '" + ctx.text(soas.name[current]) +
-                                            "' has no column '" + path[index] + "'"};
+                throw std::invalid_argument{std::format(
+                    "SOA '{}' has no column '{}'", ctx.text(soas.name[current]), path[index])};
             }
             auto const member{*found};
             bool const nested{columns.kind[member] == SoaMemberKind::nested};
@@ -74,8 +75,8 @@ class SoaApiLowering : public CppIRBuilder {
             pointer = false;
             if (index + 1 < path.size()) {
                 if (!nested) {
-                    throw std::invalid_argument{"SOA column path requires a nested column: " +
-                                                path[index]};
+                    throw std::invalid_argument{
+                        std::format("SOA column path requires a nested column: {}", path[index])};
                 }
                 current = ctx.for_declaration(current).nested_declaration(member);
             }
@@ -110,7 +111,7 @@ class SoaApiLowering : public CppIRBuilder {
         auto header{node_list()};
         auto source{node_list()};
         for (auto const alias : ctx.declarations.items(soas.using_declarations[schema])) {
-            header.add(raw("using " + ctx.text(alias) + ";")).new_lines(1);
+            header.add(raw(std::format("using {};", ctx.text(alias)))).new_lines(1);
         }
         auto append = [&](SchemaRange<FunctionSchemaId> const functions) {
             for (auto const function_id : ctx.declarations.items(functions)) {

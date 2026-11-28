@@ -8,6 +8,7 @@
 #include <cctype>
 #include <cstddef>
 #include <cstdint>
+#include <format>
 #include <string>
 #include <string_view>
 
@@ -113,7 +114,7 @@ auto classify_physical_type_use(CppTypes& types, CppTypeId const type) -> Physic
 }
 
 auto physical_type_diagnostic(CppTypes const& types, CppTypeId const type) -> std::string {
-    return "Unsupported physical type use '" + std::string{types.spelling(type)} + "'.";
+    return std::format("Unsupported physical type use '{}'.", types.spelling(type));
 }
 
 } // namespace lispb::codegen

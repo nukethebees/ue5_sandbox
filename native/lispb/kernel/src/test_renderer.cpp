@@ -22,6 +22,7 @@
 #include <cctype>
 #include <cstddef>
 #include <cstdint>
+#include <format>
 #include <span>
 #include <string>
 #include <string_view>
@@ -146,7 +147,7 @@ auto fixture_array(lispb::codegen::CppIR& cpp,
 
     auto const name{"fixture_values_" + std::to_string(arrays.size())};
     auto const symbol{
-        cpp.types.named(std::string{suite} + "::" + name, lispb::codegen::NameOrigin::global)};
+        cpp.types.named(std::format("{}::{}", suite, name), lispb::codegen::NameOrigin::global)};
     arrays.push_back({type, cpp.strings.intern(name), symbol, &values});
     return cpp.dependent_reference(cpp.type_reference(symbol));
 }
@@ -200,8 +201,9 @@ void append_case(lispb::codegen::CppIR& cpp,
 
     body.push_back(cpp.variable("auto const", "before", cpp.named(destination)));
     auto const function{cpp.type_reference(
-        cpp.types.named(document.text(document.emissions.cpp_namespace(emission)) +
-                            "::" + document.text(document.variants.name(expanded.variant(id))),
+        cpp.types.named(std::format("{}::{}",
+                                    document.text(document.emissions.cpp_namespace(emission)),
+                                    document.text(document.variants.name(expanded.variant(id)))),
                         lispb::codegen::NameOrigin::global))};
     body.push_back(cpp.expr_stmt(cpp.call(function, test_arguments(cpp, document, id))));
 

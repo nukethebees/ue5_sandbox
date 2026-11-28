@@ -7,6 +7,7 @@
 
 #include <algorithm>
 #include <cstdint>
+#include <format>
 #include <stdexcept>
 #include <utility>
 
@@ -104,7 +105,7 @@ auto operand_names(Document const& document,
     auto const components{document.operations.components(operation)};
     result.reserve(components.size());
     for (auto const component : components) {
-        result.push_back(name + "_" + document.text(component));
+        result.push_back(std::format("{}_{}", name, document.text(component)));
     }
     return result;
 }
@@ -122,15 +123,16 @@ auto output_names(Document const& document, ExpandedVariantId const id)
     auto const components{document.operations.components(operation)};
     result.reserve(components.size());
     for (auto const component : components) {
-        result.push_back(name + "_" + document.text(component));
+        result.push_back(std::format("{}_{}", name, document.text(component)));
     }
     return result;
 }
 
 auto raw_name(Document const& document, ExpandedVariantId const id) -> std::string {
     auto const& expanded{document.expanded_variants};
-    auto result{document.text(document.operations.name(expanded.operation(id))) + "_" +
-                std::string{to_serialized_string(expanded.type(id))}};
+    auto result{std::format("{}_{}",
+                            document.text(document.operations.name(expanded.operation(id))),
+                            to_serialized_string(expanded.type(id)))};
     for (auto const storage : expanded.storage(id)) {
         result += storage == StorageKind::array ? "_array" : "_scalar";
     }

@@ -17,6 +17,7 @@
 #include <cstdint>
 #include <exception>
 #include <filesystem>
+#include <format>
 #include <map>
 #include <optional>
 #include <set>
@@ -66,10 +67,10 @@ auto parse_type_registry(lispb::CompilerStorage& storage,
     std::set<sexpr::SourceFileId> active;
     auto parse = [&](auto&& self, sexpr::SourceFileId const file) -> void {
         if (active.contains(file)) {
-            storage.diagnostics.fail(syntax.sources(),
-                                     {.file = file},
-                                     "Cyclic type registry include: " +
-                                         std::string{storage.sources.path(file)});
+            storage.diagnostics.fail(
+                syntax.sources(),
+                {.file = file},
+                std::format("Cyclic type registry include: {}", storage.sources.path(file)));
         }
         if (!loaded.insert(file).second) {
             return;
@@ -102,9 +103,9 @@ auto parse_type_registry(lispb::CompilerStorage& storage,
             }
             auto [name, type]{parser.parse_type_definition(form, result.types)};
             if (!result.types.bind(name, type)) {
-                fields_parser.fail(form,
-                                   "duplicate type definition '" +
-                                       std::string{storage.strings.view(name)} + "'");
+                fields_parser.fail(
+                    form,
+                    std::format("duplicate type definition '{}'", storage.strings.view(name)));
             }
             result.declarations.emplace(name, form);
         }

@@ -13,6 +13,7 @@
 #include <cctype>
 #include <cstddef>
 #include <cstdint>
+#include <format>
 #include <functional>
 #include <initializer_list>
 #include <iterator>
@@ -507,7 +508,7 @@ auto CppTypes::nested_type(CppTypeId const owner, StringId const member) -> CppT
     auto const owner_spelling{spelling(owner)};
     auto const name{owner_spelling.empty()
                         ? std::string{}
-                        : std::string{owner_spelling} + "::" + std::string{strings_.view(member)}};
+                        : std::format("{}::{}", owner_spelling, strings_.view(member))};
     return intern_shape(name,
                         dependencies(owner),
                         ParameterPassing::const_reference,

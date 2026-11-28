@@ -12,6 +12,7 @@
 
 #include <algorithm>
 #include <cassert>
+#include <format>
 #include <limits>
 #include <map>
 #include <set>
@@ -129,7 +130,7 @@ class BitLayoutResolver {
         }
         for (auto const& [path, bits_override] : overrides_.field_bits) {
             if (!applied_overrides_.contains(path)) {
-                throw std::invalid_argument{"Unknown packed field override: " + path};
+                throw std::invalid_argument{std::format("Unknown packed field override: {}", path)};
             }
         }
         result.default_raw_value = default_value(type, result);
@@ -137,8 +138,8 @@ class BitLayoutResolver {
     }
   private:
     [[noreturn]] void fail(std::string const& message, TypeId const type) const {
-        throw std::invalid_argument{message + ": " +
-                                    std::string{graph_.strings().view(graph_.name(type))}};
+        throw std::invalid_argument{
+            std::format("{}: {}", message, graph_.strings().view(graph_.name(type)))};
     }
     auto children_of(TypeId const type) const -> std::span<ChildOccurrenceId const> {
         auto const definition{graph_.definition(type)};
@@ -243,8 +244,9 @@ class BitLayoutResolver {
             applied_overrides_.insert(path);
         }
         if (specified && *specified < required) {
-            throw std::invalid_argument{"Child extent cannot truncate its encoding: " +
-                                        std::string{graph_.strings().view(children_.name[row])}};
+            throw std::invalid_argument{
+                std::format("Child extent cannot truncate its encoding: {}",
+                            std::string{graph_.strings().view(children_.name[row])})};
         }
         return specified.value_or(static_cast<std::uint32_t>(required));
     }
@@ -316,7 +318,7 @@ class BitLayoutResolver {
                     bool fixed{true};
                     for (auto const child : children_of(type)) {
                         auto const name{std::string{graph_.strings().view(children_.name[child])}};
-                        auto const path{prefix.empty() ? name : prefix + "." + name};
+                        auto const path{prefix.empty() ? name : std::format("{}.{}", prefix, name)};
                         auto const bits{extent(child, path)};
                         if (!bits) {
                             fixed = false;
@@ -365,10 +367,11 @@ class BitLayoutResolver {
             auto const row{children_.index(child)};
             auto const name{
                 codegen::soa_namespace_name(graph_.strings().view(children_.name[row]))};
-            auto const path{prefix.empty() ? name : prefix + "_" + name};
+            auto const path{prefix.empty() ? name : std::format("{}_{}", prefix, name)};
             auto const source_name{std::string{graph_.strings().view(children_.name[row])}};
-            auto const source_path{source_prefix.empty() ? source_name
-                                                         : source_prefix + "." + source_name};
+            auto const source_path{source_prefix.empty()
+                                       ? source_name
+                                       : std::format("{}.{}", source_prefix, source_name)};
             auto const required_extent{extent(child, source_path)};
             assert(required_extent.has_value());
             auto const child_extent{*required_extent};
@@ -379,7 +382,7 @@ class BitLayoutResolver {
             auto const encoded{children_.reserved[row] ? child_extent
                                                        : *width(child_type(row), source_path)};
             for (std::uint64_t element{}; element < count; ++element) {
-                auto const element_path{children_.count[row] ? path + "_" + std::to_string(element)
+                auto const element_path{children_.count[row] ? std::format("{}_{}", path, element)
                                                              : path};
                 auto const index{static_cast<std::uint32_t>(result.placements.size())};
                 result.placements.push_back(
@@ -549,7 +552,8 @@ class BitLayoutResolver {
         }
         auto const owner_name{std::string{graph_.strings().view(graph_.name(type))}};
         if (!names.insert(owner_name).second) {
-            fail("Owning type name collides with generated C++ member: " + owner_name, type);
+            fail(std::format("Owning type name collides with generated C++ member: {}", owner_name),
+                 type);
         }
         if (root_kind == TypeDefinitionKind::integer_scalar) {
             for (auto const code :
@@ -557,7 +561,7 @@ class BitLayoutResolver {
                 auto const name{
                     std::string{graph_.strings().view(decls.packed_named_codes.name[code])}};
                 if (!names.insert(name).second) {
-                    fail("Projected scalar C++ name collision: " + name, type);
+                    fail(std::format("Projected scalar C++ name collision: {}", name), type);
                 }
             }
         }
@@ -579,7 +583,8 @@ class BitLayoutResolver {
             }
             auto const add_name = [&](std::string const& name) {
                 if (!names.insert(name).second) {
-                    fail("Flattened packed C++ name collision at '" + value.path + "': " + name,
+                    fail(std::format(
+                             "Flattened packed C++ name collision at '{}': {}", value.path, name),
                          type);
                 }
             };
@@ -591,14 +596,14 @@ class BitLayoutResolver {
             for (auto const& name : {accessor,
                                      "set_" + accessor,
                                      "is_valid_" + accessor,
-                                     "is_valid_" + accessor + "_domain",
+                                     std::format("is_valid_{}_domain", accessor),
                                      accessor + "_layout"}) {
                 add_name(name);
             }
             if (kind == TypeDefinitionKind::fixed_point) {
                 for (auto const& name : {value.path + "_value",
-                                         "set_" + value.path + "_value",
-                                         "try_encode_" + value.path + "_value"}) {
+                                         std::format("set_{}_value", value.path),
+                                         std::format("try_encode_{}_value", value.path)}) {
                     add_name(name);
                 }
                 if (defs_.fixed_points.form[graph_.definition(value.type)] ==
@@ -623,17 +628,19 @@ class BitLayoutResolver {
                 if (auto const domain{integer_domain(graph_, source_type)}) {
                     for (auto const code :
                          decls.items(defs_.integer_scalars.named_codes[*domain])) {
-                        add_name(accessor + "_payload_" +
-                                 std::string{
-                                     graph_.strings().view(decls.packed_named_codes.name[code])});
+                        add_name(std::format("{}_payload_{}",
+                                             accessor,
+                                             std::string{graph_.strings().view(
+                                                 decls.packed_named_codes.name[code])}));
                     }
                 }
             }
             if (auto const domain{integer_domain(graph_, value.type)}) {
                 for (auto const code : decls.items(defs_.integer_scalars.named_codes[*domain])) {
-                    auto const name{
-                        accessor + "_" +
-                        std::string{graph_.strings().view(decls.packed_named_codes.name[code])}};
+                    auto const name{std::format(
+                        "{}_{}",
+                        accessor,
+                        std::string{graph_.strings().view(decls.packed_named_codes.name[code])})};
                     add_name(name);
                 }
             }
@@ -643,7 +650,7 @@ class BitLayoutResolver {
                     path.resize(path.rfind('_'));
                 }
                 if (!names.insert("make_" + path).second) {
-                    fail("Flattened packed factory name collision: " + path, type);
+                    fail(std::format("Flattened packed factory name collision: {}", path), type);
                 }
             }
         }
@@ -671,13 +678,13 @@ class BitLayoutResolver {
                 continue;
             }
             if (kind == TypeDefinitionKind::record || kind == TypeDefinitionKind::union_type) {
-                throw std::invalid_argument{"Packed defaults require a scalar occurrence: " +
-                                            placement.path};
+                throw std::invalid_argument{
+                    std::format("Packed defaults require a scalar occurrence: {}", placement.path)};
             }
             any = true;
             if (placement.bits == 0 || placement.bits > 64) {
-                throw std::invalid_argument{"Packed default does not fit its encoding: " +
-                                            placement.path};
+                throw std::invalid_argument{
+                    std::format("Packed default does not fit its encoding: {}", placement.path)};
             }
             validate_default(placement, *value);
             auto const encoded{
@@ -769,8 +776,8 @@ class BitLayoutResolver {
         if (!integer_domain(graph_, placement.type) &&
             !(signed_encoding ? codegen::packed_integer_fits_signed(value, placement.bits)
                               : codegen::packed_integer_fits_unsigned(value, placement.bits))) {
-            throw std::invalid_argument{"Packed default does not fit its scalar encoding: " +
-                                        placement.path};
+            throw std::invalid_argument{
+                std::format("Packed default does not fit its scalar encoding: {}", placement.path)};
         }
         if (auto const domain{integer_domain(graph_, placement.type)}) {
             auto const& scalars{defs_.integer_scalars};
@@ -787,8 +794,8 @@ class BitLayoutResolver {
                 (!named &&
                  (!codegen::packed_integer_less_equal(scalars.minimum_value[row], value) ||
                   !codegen::packed_integer_less_equal(value, scalars.maximum_value[row])))) {
-                throw std::invalid_argument{"Packed default is outside its scalar domain: " +
-                                            placement.path};
+                throw std::invalid_argument{
+                    std::format("Packed default is outside its scalar domain: {}", placement.path)};
             }
         }
         if (definition.kind() == TypeDefinitionKind::enumeration) {
@@ -803,16 +810,16 @@ class BitLayoutResolver {
                                 values[index] != graph_.enum_domains().count_value[domain]);
             }
             if (!live) {
-                throw std::invalid_argument{"Packed default is not a live enum code: " +
-                                            placement.path};
+                throw std::invalid_argument{
+                    std::format("Packed default is not a live enum code: {}", placement.path)};
             }
         }
         if (definition.kind() == TypeDefinitionKind::linear_quantized &&
             (value.negative ||
              value.magnitude >
                  mask(placement.bits) - defs_.linear_quantized.reserved_codes[definition])) {
-            throw std::invalid_argument{"Packed default names a reserved quantization code: " +
-                                        placement.path};
+            throw std::invalid_argument{std::format(
+                "Packed default names a reserved quantization code: {}", placement.path)};
         }
         if (kind == TypeDefinitionKind::optional_sentinel ||
             kind == TypeDefinitionKind::optional_presence_bit) {

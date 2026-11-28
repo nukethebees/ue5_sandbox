@@ -42,6 +42,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <exception>
+#include <format>
 #include <limits>
 #include <optional>
 #include <set>
@@ -161,7 +162,7 @@ class Analyzer {
     auto atom(FormId const form, std::string_view const purpose)
         -> std::optional<std::string_view> {
         if (syntax_.is_list(form) || syntax_.kind(form) != TokenKind::atom) {
-            fail(syntax_.token_span(form), std::string{purpose} + " must be a symbol");
+            fail(syntax_.token_span(form), std::format("{} must be a symbol", purpose));
             return std::nullopt;
         }
         return syntax_.text(form);
@@ -193,13 +194,12 @@ class Analyzer {
             }
             auto const kind{try_parse_serialized_material_clause(head)};
             if (!kind) {
-                fail(syntax_.token_span(clause),
-                     "unknown material clause '" + std::string{head} + "'");
+                fail(syntax_.token_span(clause), std::format("unknown material clause '{}'", head));
                 continue;
             }
             if (is_singleton(*kind) && !clauses.insert(*kind).second) {
                 fail(syntax_.token_span(clause),
-                     "duplicate material setting '" + std::string{head} + "'");
+                     std::format("duplicate material setting '{}'", head));
                 continue;
             }
             switch (*kind) {
@@ -245,8 +245,7 @@ class Analyzer {
         for (auto const required : material_clause_required_values) {
             if (!clauses.contains(required)) {
                 fail(syntax_.token_span(form),
-                     "missing material setting '" + std::string{to_serialized_string(required)} +
-                         "'");
+                     std::format("missing material setting '{}'", to_serialized_string(required)));
             }
         }
     }
@@ -273,7 +272,7 @@ class Analyzer {
     auto setting_value(FormId const form, std::string_view const description)
         -> std::optional<std::string_view> {
         if (syntax_.children(form).size() != 2) {
-            fail(syntax_.token_span(form), std::string{description} + " requires one value");
+            fail(syntax_.token_span(form), std::format("{} requires one value", description));
             return std::nullopt;
         }
         return atom(syntax_.children(form)[1], description);
@@ -288,7 +287,7 @@ class Analyzer {
             material_.settings.domain = *parsed;
         } else {
             fail(syntax_.token_span(syntax_.children(form)[1]),
-                 "unknown material domain '" + std::string{*value} + "'");
+                 std::format("unknown material domain '{}'", *value));
         }
     }
 
@@ -301,7 +300,7 @@ class Analyzer {
             material_.settings.blend_mode = *parsed;
         } else {
             fail(syntax_.token_span(syntax_.children(form)[1]),
-                 "unknown blend mode '" + std::string{*value} + "'");
+                 std::format("unknown blend mode '{}'", *value));
         }
     }
 
@@ -314,7 +313,7 @@ class Analyzer {
             material_.settings.shading_model = *parsed;
         } else {
             fail(syntax_.token_span(syntax_.children(form)[1]),
-                 "unknown shading model '" + std::string{*value} + "'");
+                 std::format("unknown shading model '{}'", *value));
         }
     }
 
@@ -329,7 +328,7 @@ class Analyzer {
             setting = false;
         } else {
             fail(syntax_.token_span(syntax_.children(form)[1]),
-                 std::string{name} + " requires 'true' or 'false'");
+                 std::format("{} requires 'true' or 'false'", name));
         }
     }
 
@@ -344,7 +343,7 @@ class Analyzer {
             material_.settings.used_with_particle_sprites = true;
         } else {
             fail(syntax_.token_span(syntax_.children(form)[1]),
-                 "unknown material usage '" + std::string{*value} + "'");
+                 std::format("unknown material usage '{}'", *value));
         }
     }
 
@@ -381,12 +380,12 @@ class Analyzer {
                                                        : ValueType::invalid};
         if (type == ValueType::invalid) {
             fail(syntax_.token_span(syntax_.children(form)[1]),
-                 "unknown parameter type '" + std::string{*type_name} + "'");
+                 std::format("unknown parameter type '{}'", *type_name));
             return;
         }
         if (symbols_.contains(syntax_.identifier(syntax_.children(form)[2]))) {
             fail(syntax_.token_span(syntax_.children(form)[2]),
-                 "duplicate parameter or binding '" + std::string{*name} + "'");
+                 std::format("duplicate parameter or binding '{}'", *name));
             return;
         }
         auto const valid_size{type == ValueType::float4    ? syntax_.children(form).size() == 7
@@ -426,7 +425,7 @@ class Analyzer {
                 auto const parsed{try_parse_serialized_texture_sampler_type(*sampler)};
                 if (!parsed) {
                     fail(syntax_.token_span(syntax_.children(form)[5]),
-                         "unknown texture sampler '" + std::string{*sampler} + "'");
+                         std::format("unknown texture sampler '{}'", *sampler));
                     return;
                 }
                 parameter_sampler = *parsed;
@@ -472,7 +471,7 @@ class Analyzer {
         }
         if (symbols_.contains(syntax_.identifier(syntax_.children(form)[1]))) {
             fail(syntax_.token_span(syntax_.children(form)[1]),
-                 "binding shadowing is not allowed for '" + std::string{*name} + "'");
+                 std::format("binding shadowing is not allowed for '{}'", *name));
             return;
         }
         auto const node{expression(syntax_.children(form)[2])};
@@ -487,13 +486,13 @@ class Analyzer {
 
     void parse_output(FormId const form, std::string_view const name) {
         if (syntax_.children(form).size() != 2) {
-            fail(syntax_.token_span(form), std::string{name} + " requires one expression");
+            fail(syntax_.token_span(form), std::format("{} requires one expression", name));
             return;
         }
         if (std::ranges::any_of(material_.outputs.handles(), [&](NamedNodeId output) {
                 return material_.text(material_.outputs.name[output.value]) == name;
             })) {
-            fail(syntax_.token_span(form), "duplicate " + std::string{name} + " output");
+            fail(syntax_.token_span(form), std::format("duplicate {} output", name));
             return;
         }
         auto const node{expression(syntax_.children(form)[1])};
@@ -517,7 +516,7 @@ class Analyzer {
                     return found->second;
                 }
                 fail(syntax_.token_span(form),
-                     "unknown symbol '" + std::string{syntax_.text(form)} + "'");
+                     std::format("unknown symbol '{}'", syntax_.text(form)));
             } else {
                 fail(syntax_.token_span(form), "expected a numeric literal, symbol, or expression");
             }
@@ -530,7 +529,7 @@ class Analyzer {
         }
         auto const operation{try_parse_serialized_material_operator(head)};
         if (!operation) {
-            fail(syntax_.token_span(form), "unknown expression form '" + std::string{head} + "'");
+            fail(syntax_.token_span(form), std::format("unknown expression form '{}'", head));
             return std::nullopt;
         }
         switch (*operation) {
@@ -688,7 +687,7 @@ class Analyzer {
     auto trigonometric(FormId const form, NodeKind const kind) -> std::optional<NodeHandle> {
         if (syntax_.children(form).size() != 2) {
             fail(syntax_.token_span(form),
-                 std::string{syntax_.head(form)} + " requires one operand");
+                 std::format("{} requires one operand", syntax_.head(form)));
             return std::nullopt;
         }
         auto const input{expression(syntax_.children(form)[1])};
@@ -697,7 +696,7 @@ class Analyzer {
         }
         if (material_.nodes.type(*input) != ValueType::float1) {
             fail(syntax_.token_span(form),
-                 std::string{syntax_.head(form)} + " requires a scalar operand");
+                 std::format("{} requires a scalar operand", syntax_.head(form)));
             return std::nullopt;
         }
         return material_.nodes.add(
@@ -815,7 +814,7 @@ class Analyzer {
                           : resolver_.resolve(resolver_.ctx, syntax_.text(path_form))};
         if (!resolved) {
             fail(syntax_.token_span(path_form),
-                 "unresolved texture asset '" + std::string{syntax_.text(path_form)} + "'");
+                 std::format("unresolved texture asset '{}'", syntax_.text(path_form)));
             return std::nullopt;
         }
         auto const path{material_.intern(*resolved)};
@@ -943,7 +942,7 @@ class Analyzer {
                                                      SceneTexture::scene_depth);
         }
         fail(syntax_.token_span(syntax_.children(form)[1]),
-             "unsupported scene texture '" + std::string{*name} + "'");
+             std::format("unsupported scene texture '{}'", *name));
         return std::nullopt;
     }
 
@@ -1081,7 +1080,7 @@ class Analyzer {
             }
             if (!input_names.insert(syntax_.identifier(syntax_.children(declaration)[0])).second) {
                 fail(syntax_.token_span(syntax_.children(declaration)[0]),
-                     "duplicate custom input '" + std::string{*name} + "'");
+                     std::format("duplicate custom input '{}'", *name));
                 continue;
             }
             auto const input{expression(syntax_.children(declaration)[2])};

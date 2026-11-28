@@ -25,6 +25,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <expected>
+#include <format>
 #include <limits>
 #include <span>
 #include <string>
@@ -606,8 +607,9 @@ auto deserialize(std::span<std::uint8_t const> const bytes) -> MaterialResult<Co
     }
     auto const diagnostics{validate(compiled.material)};
     if (!diagnostics.empty()) {
-        return Result{std::unexpect,
-                      "compiled material contains invalid IR: " + diagnostics.front().message};
+        return Result{
+            std::unexpect,
+            std::format("compiled material contains invalid IR: {}", diagnostics.front().message)};
     }
     return compiled;
 }

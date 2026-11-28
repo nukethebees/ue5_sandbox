@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <cstddef>
+#include <format>
 #include <stdexcept>
 #include <string>
 #include <string_view>
@@ -27,8 +28,8 @@ void scan_soa_columns(std::string_view const body,
     while ((begin = body.find(marker, begin)) != std::string::npos) {
         auto const end{body.find(')', begin + marker.size())};
         if (end == std::string::npos) {
-            throw std::invalid_argument{"Unterminated $column reference in SOA '" +
-                                        std::string{schema_name} + "'"};
+            throw std::invalid_argument{
+                std::format("Unterminated $column reference in SOA '{}'", schema_name)};
         }
         path.clear();
         auto part{begin + marker.size()};
@@ -39,8 +40,8 @@ void scan_soa_columns(std::string_view const body,
                 name.find_first_not_of(
                     "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ_0123456789") !=
                     std::string::npos) {
-                throw std::invalid_argument{"Invalid $column path in SOA '" +
-                                            std::string{schema_name} + "'"};
+                throw std::invalid_argument{
+                    std::format("Invalid $column path in SOA '{}'", schema_name)};
             }
             path.emplace_back(name);
             part = separator + 1;

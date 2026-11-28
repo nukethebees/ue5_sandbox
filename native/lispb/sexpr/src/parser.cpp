@@ -8,6 +8,7 @@
 
 #include <charconv>
 #include <cmath>
+#include <format>
 #include <string>
 #include <system_error>
 
@@ -37,7 +38,7 @@ auto Parser::identifier(FormId form, std::string_view purpose) const -> StringId
 auto Parser::text(FormId const form, std::string_view const purpose) const -> std::string_view {
     if (syntax_.is_list(form) ||
         (syntax_.kind(form) != TokenKind::atom && syntax_.kind(form) != TokenKind::string)) {
-        fail(syntax_.token_span(form), std::string{purpose} + " must be text or a symbol");
+        fail(syntax_.token_span(form), std::format("{} must be text or a symbol", purpose));
     }
     return syntax_.text(form);
 }
@@ -51,7 +52,7 @@ auto Parser::boolean(FormId const form, std::string_view const purpose) const ->
             return false;
         }
     }
-    fail(syntax_.token_span(form), std::string{purpose} + " must be 'true' or 'false'");
+    fail(syntax_.token_span(form), std::format("{} must be 'true' or 'false'", purpose));
 }
 
 auto Parser::integer(FormId const form, std::string_view const purpose) const -> int {
@@ -60,7 +61,7 @@ auto Parser::integer(FormId const form, std::string_view const purpose) const ->
     auto const [position,
                 error]{std::from_chars(value.data(), value.data() + value.size(), result)};
     if (error != std::errc{} || position != value.data() + value.size()) {
-        fail(syntax_.token_span(form), std::string{purpose} + " must be an integer");
+        fail(syntax_.token_span(form), std::format("{} must be an integer", purpose));
     }
     return result;
 }
@@ -71,7 +72,7 @@ auto Parser::number(FormId const form, std::string_view const purpose) const -> 
     auto const [position,
                 error]{std::from_chars(value.data(), value.data() + value.size(), result)};
     if (error != std::errc{} || position != value.data() + value.size() || !std::isfinite(result)) {
-        fail(syntax_.token_span(form), std::string{purpose} + " must be a finite number");
+        fail(syntax_.token_span(form), std::format("{} must be a finite number", purpose));
     }
     return result;
 }

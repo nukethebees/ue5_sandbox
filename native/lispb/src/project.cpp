@@ -13,6 +13,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <filesystem>
+#include <format>
 #include <optional>
 #include <span>
 #include <stdexcept>
@@ -87,8 +88,8 @@ auto Project::output_path(TargetId const target) const -> RootedPath {
 }
 auto Project::append(TargetKind const kind, StringId const name) -> TargetId {
     if (names_.contains(name)) {
-        throw std::invalid_argument{"duplicate Lispb target or group '" +
-                                    std::string{strings_->view(name)} + "'"};
+        throw std::invalid_argument{
+            std::format("duplicate Lispb target or group '{}'", strings_->view(name))};
     }
     TargetId id{static_cast<std::uint32_t>(kind) << 24};
     auto& data{columns(id)};
@@ -137,8 +138,8 @@ void Project::replace_sources(TargetId const target,
 void Project::add_group(StringId const name, std::span<StringId const> const members) {
     auto const identifier{name};
     if (names_.contains(identifier)) {
-        throw std::invalid_argument{"duplicate Lispb target or group '" +
-                                    std::string{strings_->view(name)} + "'"};
+        throw std::invalid_argument{
+            std::format("duplicate Lispb target or group '{}'", strings_->view(name))};
     }
     assert(groups_.names.size() < 0x01000000u);
     TargetId const id{static_cast<std::uint32_t>(TargetKind::group) << 24 |
@@ -156,8 +157,8 @@ void Project::resolve_groups() {
     for (auto const member : unresolved_group_members_) {
         auto const found{names_.find(member)};
         if (found == names_.end()) {
-            throw std::invalid_argument{"Unknown Lispb target or group: " +
-                                        std::string{strings_->view(member)}};
+            throw std::invalid_argument{
+                std::format("Unknown Lispb target or group: {}", strings_->view(member))};
         }
         groups_.targets.push_back(found->second);
     }
@@ -182,8 +183,8 @@ void Project::expand(TargetId const target,
         return;
     }
     if (std::ranges::contains(active, target)) {
-        throw std::invalid_argument{"Lispb target group cycle at: " +
-                                    std::string{target_name(target)}};
+        throw std::invalid_argument{
+            std::format("Lispb target group cycle at: {}", target_name(target))};
     }
     active.push_back(target);
     auto const range{groups_.members[target.index()]};
@@ -196,7 +197,7 @@ void Project::expand(TargetId const target,
 auto Project::expand(std::string_view const name) const -> std::vector<TargetId> {
     auto const found{names_.find(strings_->find(name))};
     if (found == names_.end()) {
-        throw std::invalid_argument{"Unknown Lispb target or group: " + std::string{name}};
+        throw std::invalid_argument{std::format("Unknown Lispb target or group: {}", name)};
     }
     std::vector<TargetId> active;
     std::vector<TargetId> result;

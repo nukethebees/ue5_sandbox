@@ -4,6 +4,7 @@
 #include <chrono>
 #include <cstddef>
 #include <filesystem>
+#include <format>
 #include <fstream>
 #include <ios>
 #include <iterator>
@@ -37,8 +38,7 @@ class FormatTemporary {
         auto const root{std::filesystem::temp_directory_path()};
         auto const stamp{std::chrono::steady_clock::now().time_since_epoch().count()};
         do {
-            directory_ =
-                root / ("lispb-format-" + std::to_string(stamp) + "-" + std::to_string(sequence++));
+            directory_ = root / std::format("lispb-format-{}-{}", stamp, sequence++);
         } while (!std::filesystem::create_directory(directory_));
     }
     ~FormatTemporary() {
@@ -67,7 +67,8 @@ auto style_path(std::filesystem::path const& destination) -> std::filesystem::pa
         }
         directory = parent;
     }
-    throw std::runtime_error{"No .clang-format found for generated file: " + destination.string()};
+    throw std::runtime_error{
+        std::format("No .clang-format found for generated file: {}", destination.string())};
 }
 
 auto normalize_line_endings(std::string const& content) -> std::string {
@@ -108,9 +109,10 @@ auto quote_argument(std::wstring const& argument) -> std::wstring {
 void run_formatter(std::filesystem::path const& file_list, std::filesystem::path const& style) {
     std::filesystem::path const executable{IOJ_CLANG_FORMAT_EXECUTABLE};
 #if defined(_WIN32)
-    auto command{quote_argument(executable.wstring()) + L" -i " +
-                 quote_argument(L"--style=file:" + style.wstring()) + L" " +
-                 quote_argument(L"--files=" + file_list.wstring())};
+    auto command{std::format(L"{} -i {} {}",
+                             quote_argument(executable.wstring()),
+                             quote_argument(std::format(L"--style=file:{}", style.wstring())),
+                             quote_argument(std::format(L"--files={}", file_list.wstring())))};
     STARTUPINFOW startup{};
     startup.cb = sizeof(startup);
     PROCESS_INFORMATION process{};
@@ -124,7 +126,8 @@ void run_formatter(std::filesystem::path const& file_list, std::filesystem::path
                         nullptr,
                         &startup,
                         &process)) {
-        throw std::runtime_error{"Cannot launch clang-format: " + executable.string()};
+        throw std::runtime_error{
+            std::format("Cannot launch clang-format: {}", executable.string())};
     }
     auto const wait_result{WaitForSingleObject(process.hProcess, INFINITE)};
     DWORD exit_code{};

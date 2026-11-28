@@ -5,6 +5,7 @@
 #include <lispb/strings.h>
 
 #include <cstdint>
+#include <format>
 
 namespace lispb {
 
@@ -41,8 +42,9 @@ auto Diagnostics::message(DiagnosticId id) const -> std::string_view {
 auto Diagnostics::format(DiagnosticId id, codegen::sexpr::Sources const& sources) const
     -> std::string {
     auto const location{span(id)};
-    auto result{location.file.value != 0 ? codegen::sexpr::format_location(sources, location) + ": "
-                                         : std::string{}};
+    auto result{location.file.value != 0
+                    ? std::format("{}: ", codegen::sexpr::format_location(sources, location))
+                    : std::string{}};
     switch (severity(id)) {
         case DiagnosticSeverity::note:
             result += "note: ";

@@ -20,6 +20,7 @@
 #include <algorithm>
 #include <cassert>
 #include <filesystem>
+#include <format>
 #include <stdexcept>
 #include <string>
 #include <vector>
@@ -44,8 +45,8 @@ static auto scheme_reference(schema::TypeGraph const& graph, std::span<StringId 
         }
 
         if (before == records.size()) {
-            throw std::invalid_argument{"Unknown documentation root: " +
-                                        std::string{strings.view(root)}};
+            throw std::invalid_argument{
+                std::format("Unknown documentation root: {}", strings.view(root))};
         }
     }
 

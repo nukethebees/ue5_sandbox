@@ -291,10 +291,11 @@ class ModuleLowering : public CppIRBuilder {
                 if (!options.name) {
                     std::ranges::replace(key, '_', '-');
                 }
-                fields += ":" + key + " ";
+                std::format_to(std::back_inserter(fields), ":{} ", key);
             }
             auto const positional{records.s7_positional[row] ? "#t" : "#f"};
-            source += std::format(
+            std::format_to(
+                std::back_inserter(source),
                 "(define ({0} . arguments) (cons :{0} arguments))\n"
                 "(define ({0}? value) (lispb-record? :{0} value))\n"
                 "(define {0}-ref (let ((fields '({1})))\n"
@@ -544,8 +545,8 @@ auto render_modules(CppIR& ir, std::span<ModuleId const> modules) -> std::vector
             auto const normalized{
                 std::filesystem::path{ir.strings.view(ir.files.path[file_row])}.lexically_normal()};
             if (!paths.insert(lispb::codegen::output_path_key(normalized)).second) {
-                throw std::invalid_argument{"Duplicate generated output path: " +
-                                            normalized.string()};
+                throw std::invalid_argument{
+                    std::format("Duplicate generated output path: {}", normalized.string())};
             }
             ir.files.flags[file_row].set_clang_format_off(false);
             ir.files.flags[file_row].set_format_generated(true);

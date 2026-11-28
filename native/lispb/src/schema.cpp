@@ -14,6 +14,7 @@
 
 #include <algorithm>
 #include <cassert>
+#include <format>
 #include <stdexcept>
 #include <string>
 #include <string_view>
@@ -32,7 +33,7 @@ auto resolve_type_use(TypeRefId const reference_id, TypeRegistry const& types)
         auto const key{std::string_view{name}.substr(1)};
         auto const found{types.find(key)};
         if (!found.has_value()) {
-            throw std::invalid_argument{"Unknown C++ type reference: " + name};
+            throw std::invalid_argument{std::format("Unknown C++ type reference: {}", name)};
         }
         result = types.registered.cpp_type[types.registered.index(*found)];
     } else {

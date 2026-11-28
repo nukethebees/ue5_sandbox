@@ -11,6 +11,7 @@
 #include <algorithm>
 #include <cassert>
 #include <cstdint>
+#include <format>
 #include <optional>
 #include <string>
 #include <type_traits>
@@ -307,7 +308,7 @@ auto soa_generated_cpp_names(Declarations const& declarations, DeclarationHandle
                             "Pointers",
                             "View",
                             "ConstView"}) {
-        result.push_back(strings.intern(scope + "::" + name));
+        result.push_back(strings.intern(std::format("{}::{}", scope, name)));
     }
     if (!soas.layout_only[row]) {
         result.push_back(soas.name[row]);
@@ -402,9 +403,10 @@ auto generated_cpp_names(Declarations const& declarations, DeclarationHandle dec
     auto const id{declaration_name(declarations, declaration)};
     auto const name{text(id)};
     auto const packed_names = [&]() -> std::vector<StringId> {
-        return {id,
-                strings.intern("detail::" + name + "Base"),
-                strings.intern("detail::" + soa_namespace_name(name) + "_default_raw_value")};
+        return {
+            id,
+            strings.intern(std::format("detail::{}Base", name)),
+            strings.intern(std::format("detail::{}_default_raw_value", soa_namespace_name(name)))};
     };
     switch (declaration.kind()) {
         case DeclarationKind::enumeration:

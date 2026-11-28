@@ -12,6 +12,7 @@
 #include <lispb/indices.h>
 #include <lispb/strings.h>
 
+#include <format>
 #include <string>
 
 namespace lispb::codegen::detail {
@@ -53,7 +54,7 @@ class SingleAllocationLowering : public CppIRBuilder {
             .new_lines(1);
         result.add(line_comment("Columns:")).new_lines(1);
         for (auto const& column : model.columns) {
-            result.add(line_comment(column.name + ": " + std::string{type_spelling(column.type)}))
+            result.add(line_comment(std::format("{}: {}", column.name, type_spelling(column.type))))
                 .new_lines(1);
         }
         result.add(emit_single_allocation_container(ctx, model, source));

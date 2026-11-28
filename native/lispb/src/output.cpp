@@ -11,6 +11,7 @@
 #include <algorithm>
 #include <cstddef>
 #include <filesystem>
+#include <format>
 #include <fstream>
 #include <iostream>
 #include <iterator>
@@ -43,13 +44,13 @@ auto safe_relative_output_path(std::filesystem::path const& path,
     auto relative{path.is_absolute() ? path.lexically_relative(project_root) : path};
     relative = relative.lexically_normal();
     if (relative.empty() || relative == "." || relative.is_absolute() || relative.has_root_path()) {
-        throw std::invalid_argument{"Generated output path is outside the output root: " +
-                                    path.string()};
+        throw std::invalid_argument{
+            std::format("Generated output path is outside the output root: {}", path.string())};
     }
     for (auto const& component : relative) {
         if (component == "..") {
-            throw std::invalid_argument{"Generated output path is outside the output root: " +
-                                        path.string()};
+            throw std::invalid_argument{
+                std::format("Generated output path is outside the output root: {}", path.string())};
         }
     }
     return relative;
@@ -78,8 +79,8 @@ void validate_destination(std::filesystem::path const& destination,
             "Cannot resolve generated output directory", destination.parent_path(), error};
     }
     if (!path_is_within(canonical_parent, canonical_root) && canonical_parent != canonical_root) {
-        throw std::invalid_argument{"Generated output path escapes the output root: " +
-                                    destination.string()};
+        throw std::invalid_argument{
+            std::format("Generated output path escapes the output root: {}", destination.string())};
     }
     auto const destination_exists{std::filesystem::exists(destination, error)};
     if (error) {
@@ -87,8 +88,8 @@ void validate_destination(std::filesystem::path const& destination,
             "Cannot inspect generated output path", destination, error};
     }
     if (destination_exists && std::filesystem::is_symlink(destination, error)) {
-        throw std::invalid_argument{"Generated output file must not be a symbolic link: " +
-                                    destination.string()};
+        throw std::invalid_argument{std::format(
+            "Generated output file must not be a symbolic link: {}", destination.string())};
     }
     if (error) {
         throw std::filesystem::filesystem_error{
@@ -133,12 +134,14 @@ void write_file_atomically(std::filesystem::path const& destination,
     try {
         std::ofstream output{temporary, std::ios::binary | std::ios::trunc};
         if (!output) {
-            throw std::runtime_error{"Cannot write generated file: " + temporary.string()};
+            throw std::runtime_error{
+                std::format("Cannot write generated file: {}", temporary.string())};
         }
         output.write(content.data(), static_cast<std::streamsize>(content.size()));
         output.close();
         if (!output) {
-            throw std::runtime_error{"Failed while writing generated file: " + temporary.string()};
+            throw std::runtime_error{
+                std::format("Failed while writing generated file: {}", temporary.string())};
         }
         replace_file(temporary, destination);
     } catch (...) {
@@ -168,7 +171,8 @@ auto read_inventory(std::filesystem::path const& path) -> std::optional<std::set
         line.pop_back();
     }
     if (line != output_inventory_header) {
-        throw std::runtime_error{"Invalid generated output inventory: " + path.string()};
+        throw std::runtime_error{
+            std::format("Invalid generated output inventory: {}", path.string())};
     }
     std::set<std::string> result;
     while (std::getline(input, line)) {
@@ -180,7 +184,8 @@ auto read_inventory(std::filesystem::path const& path) -> std::optional<std::set
         }
         auto const relative{safe_relative_output_path(line, {})};
         if (relative.generic_string() != line || !result.insert(line).second) {
-            throw std::runtime_error{"Invalid path in generated output inventory: " + line};
+            throw std::runtime_error{
+                std::format("Invalid path in generated output inventory: {}", line)};
         }
     }
     return result;
@@ -225,10 +230,10 @@ static auto publish_text_artifacts(Compilation& compilation,
         auto const relative{safe_relative_output_path(compilation.path(id), project_root)};
         auto const path{relative.generic_string()};
         if (path == output_inventory_name) {
-            throw std::invalid_argument{"Generated output path is reserved: " + path};
+            throw std::invalid_argument{std::format("Generated output path is reserved: {}", path)};
         }
         if (!expected.emplace(lispb::codegen::output_path_key(relative), id).second) {
-            throw std::invalid_argument{"Duplicate generated output path: " + path};
+            throw std::invalid_argument{std::format("Duplicate generated output path: {}", path)};
         }
     }
 
@@ -262,8 +267,8 @@ static auto publish_text_artifacts(Compilation& compilation,
                 continue;
             }
             if (std::filesystem::exists(destination) && !is_generated_file(destination)) {
-                throw std::runtime_error{"Refusing to remove non-generated orphan: " +
-                                         destination.string()};
+                throw std::runtime_error{std::format("Refusing to remove non-generated orphan: {}",
+                                                     destination.string())};
             }
             std::error_code error;
             std::filesystem::remove(destination, error);
@@ -320,8 +325,8 @@ auto publish(Compilation& compilation, PublicationOptions const& options) -> int
         auto const& path{compilation.path(artifact)};
         auto const relative{safe_relative_output_path(path, options.path_base)};
         if (!paths.insert(lispb::codegen::output_path_key(relative)).second) {
-            throw std::invalid_argument{"Duplicate generated output path: " +
-                                        relative.generic_string()};
+            throw std::invalid_argument{
+                std::format("Duplicate generated output path: {}", relative.generic_string())};
         }
 
         auto const destination{options.output_root / relative};

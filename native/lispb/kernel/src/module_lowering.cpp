@@ -26,6 +26,7 @@
 
 #include <algorithm>
 #include <cstddef>
+#include <format>
 #include <string>
 #include <string_view>
 #include <utility>
@@ -276,7 +277,7 @@ auto public_body(lispb::codegen::CppIR& cpp,
             }
         }
     }
-    auto const name{detail_namespace + "::" + raw_name(document, id)};
+    auto const name{std::format("{}::{}", detail_namespace, raw_name(document, id))};
     output.push_back(
         cpp.expr_stmt(cpp.call(cpp.types.named(name), raw_arguments(cpp, document, id))));
     return output;

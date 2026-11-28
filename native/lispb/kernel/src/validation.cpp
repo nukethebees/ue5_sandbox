@@ -15,6 +15,7 @@
 #include <compare>
 #include <cstddef>
 #include <cstdint>
+#include <format>
 #include <set>
 #include <stdexcept>
 #include <utility>
@@ -65,8 +66,8 @@ void validate_signatures(lispb::codegen::sexpr::Syntax& syntax,
             syntax.sources().diagnostics().fail(
                 syntax.sources(),
                 document.variants.span(expanded.variant(id)),
-                "Duplicate generated kernel signature: " +
-                    document.text(document.variants.name(expanded.variant(id))));
+                std::format("Duplicate generated kernel signature: {}",
+                            document.text(document.variants.name(expanded.variant(id)))));
         }
     }
 }

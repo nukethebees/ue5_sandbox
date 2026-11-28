@@ -28,7 +28,8 @@
 namespace lispb::codegen::detail {
 auto reader_header_path(std::string_view const header) -> std::string {
     auto const path{std::filesystem::path{header}};
-    return (path.parent_path() / (path.stem().string() + "_reader" + path.extension().string()))
+    return (path.parent_path() /
+            (std::format("{}_reader{}", path.stem().string(), path.extension().string())))
         .generic_string();
 }
 
@@ -72,7 +73,7 @@ class RecordReaderLowering : public CppIRBuilder {
                     "S7 field names must contain lowercase letters, digits or hyphens"};
             }
             if (!keys.insert(key).second) {
-                throw std::invalid_argument{"Duplicate S7 field name: " + key};
+                throw std::invalid_argument{std::format("Duplicate S7 field name: {}", key)};
             }
             values.push_back(enumerator(member));
         }

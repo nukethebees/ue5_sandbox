@@ -6,6 +6,7 @@
 #include <lispb/strings.h>
 
 #include <cassert>
+#include <format>
 #include <stdexcept>
 #include <string>
 #include <utility>
@@ -60,8 +61,8 @@ auto external_scalar_schema(TypeRegistry const& types, std::string_view const sp
             continue;
         }
         if (result && *result != types.registered.semantics[row]) {
-            throw std::invalid_argument{"Conflicting scalar descriptions for C++ type '" +
-                                        std::string{spelling} + "'"};
+            throw std::invalid_argument{
+                std::format("Conflicting scalar descriptions for C++ type '{}'", spelling)};
         }
         result = types.registered.semantics[row];
     }

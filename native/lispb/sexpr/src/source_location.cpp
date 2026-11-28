@@ -6,14 +6,14 @@
 #include <codegen/sexpr/syntax.h>
 
 #include <cassert>
+#include <format>
 #include <string>
 
 namespace lispb::codegen::sexpr {
 
 auto format_location(Sources const& sources, SourceSpan const span) -> std::string {
     auto const location{sources.location(span)};
-    return std::string{location.path} + ":" + std::to_string(location.line) + ":" +
-           std::to_string(location.column);
+    return std::format("{}:{}:{}", location.path, location.line, location.column);
 }
 
 }

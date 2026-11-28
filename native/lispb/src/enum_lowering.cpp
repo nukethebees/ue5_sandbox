@@ -229,8 +229,9 @@ class EnumLowering : public CppIRBuilder {
                     {include(store_text("CoreMinimal.h"), IncludeStyle::quoted),
                      include(store_text("ioj/enum_traits.h"), IncludeStyle::quoted),
                      include(store_text(generated_header), IncludeStyle::quoted)});
-                auto const module_name{ctx.text(settings_store.name[settings]) + "_" +
-                                       ctx.text(projections.name[projection])};
+                auto const module_name{std::format("{}_{}",
+                                                   ctx.text(settings_store.name[settings]),
+                                                   ctx.text(projections.name[projection]))};
                 auto const projection_file{add_file({.path = projections.header[projection],
                                                      .nodes = projection_nodes,
                                                      .flags = {.clang_format_off = true}})};
@@ -385,7 +386,7 @@ class EnumLowering : public CppIRBuilder {
         auto const& enums{ctx.declarations.enums};
         auto name{ctx.text(enums.name[schema])};
         if (namespace_name) {
-            return ctx.text(*namespace_name) + "::" + name;
+            return std::format("{}::{}", ctx.text(*namespace_name), name);
         }
 
         return name;
@@ -394,8 +395,9 @@ class EnumLowering : public CppIRBuilder {
     auto internal_name(LoweringContext& ctx,
                        DeclarationHandle schema,
                        std::string_view const suffix) -> std::string {
-        return "get_" + snake_case_type_name(ctx.text(ctx.declarations.enums.name[schema])) + "_" +
-               std::string{suffix};
+        return std::format("get_{}_{}",
+                           snake_case_type_name(ctx.text(ctx.declarations.enums.name[schema])),
+                           suffix);
     }
 
     auto lookup_function(LoweringContext& ctx,
@@ -447,7 +449,7 @@ class EnumLowering : public CppIRBuilder {
             auto const value_name{ctx.text(enumerators.name[value])};
             names.push_back(
                 category == "Serialized" ? ctx.optional_text(enumerators.serialized_name[value])
-                                               .value_or("<invalid " + name + ">")
+                                               .value_or(std::format("<invalid {}>", name))
                 : category == "Display"
                     ? ctx.optional_text(enumerators.display_name[value]).value_or(value_name)
                     : value_name);
@@ -582,16 +584,16 @@ class EnumLowering : public CppIRBuilder {
 
         std::vector<std::string> metadata;
         if (enumerators.display_name[value]) {
-            metadata.push_back("DisplayName = \"" +
-                               escape_cpp_string(ctx.text(*enumerators.display_name[value])) +
-                               "\"");
+            metadata.push_back(
+                std::format("DisplayName = \"{}\"",
+                            escape_cpp_string(ctx.text(*enumerators.display_name[value]))));
         }
 
         if (enumerators.hidden[value]) {
             metadata.emplace_back("Hidden");
         }
 
-        return "UMETA(" + join(metadata, ", ") + ")";
+        return std::format("UMETA({})", join(metadata, ", "));
     }
 
     auto enum_values(LoweringContext& ctx, DeclarationHandle schema, bool reflected)
@@ -633,8 +635,8 @@ class EnumLowering : public CppIRBuilder {
         auto const requirement{
             schema::derive_enum_storage_requirement(domains, domain, enums.bit_width[schema])};
         if (!requirement.has_value()) {
-            throw std::invalid_argument{"Enum '" + ctx.text(enums.name[schema]) +
-                                        "' has no derivable C++ backing storage"};
+            throw std::invalid_argument{std::format(
+                "Enum '{}' has no derivable C++ backing storage", ctx.text(enums.name[schema]))};
         }
 
         return std_types().integer(requirement->bit_width, requirement->signedness);
@@ -770,8 +772,8 @@ class EnumLowering : public CppIRBuilder {
                 }
             }
 
-            auto const array_name{snake_case_type_name(ctx.text(enum_name), false) + "_" +
-                                  ctx.text(group) + "_values"};
+            auto const array_name{std::format(
+                "{}_{}_values", snake_case_type_name(ctx.text(enum_name), false), ctx.text(group))};
             auto const array_type{template_type(
                 std_types().array, {type_reference(enum_type), literal(array_values.size())})};
             result.add(variable(array_type,
@@ -804,8 +806,9 @@ class EnumLowering : public CppIRBuilder {
                                NameOrigin::global,
                                {dependency("ioj::EnumeratorRange", "ioj/enumerator_range.h")}),
                     {enum_type})};
-                auto const range_name{snake_case_type_name(ctx.text(enum_name), false) + "_" +
-                                      ctx.text(group) + "_range"};
+                auto const range_name{std::format("{}_{}_range",
+                                                  snake_case_type_name(ctx.text(enum_name), false),
+                                                  ctx.text(group))};
                 result.add(variable(range_type,
                                     this->name(range_name),
                                     init_list({member(range_members.front()),
@@ -1051,8 +1054,8 @@ class EnumLowering : public CppIRBuilder {
         auto const& projections{ctx.declarations.enum_unreal_projections};
         auto const name{ctx.text(projections.name[projection])};
         auto const namespace_name{projections.namespace_name[projection]};
-        auto const qualified_name{namespace_name ? ctx.text(*namespace_name) + "::" + name
-                                                 : "::" + name};
+        auto const qualified_name{
+            namespace_name ? std::format("{}::{}", ctx.text(*namespace_name), name) : "::" + name};
         auto const enum_type{named_type(qualified_name, NameOrigin::global)};
         auto const underlying{
             intern_type(unreal_underlying_type(type_spelling(enum_underlying_type(ctx, schema))))};
@@ -1123,9 +1126,11 @@ class EnumLowering : public CppIRBuilder {
         auto const native_name{native_enum_name(ctx, settings, schema)};
         auto const& projections{ctx.declarations.enum_unreal_projections};
         auto const namespace_name{projections.namespace_name[projection]};
-        auto const projection_name{namespace_name ? ctx.text(*namespace_name) + "::" +
-                                                        ctx.text(projections.name[projection])
-                                                  : "::" + ctx.text(projections.name[projection])};
+        auto const projection_name{namespace_name
+                                       ? std::format("{}::{}",
+                                                     ctx.text(*namespace_name),
+                                                     ctx.text(projections.name[projection]))
+                                       : "::" + ctx.text(projections.name[projection])};
         auto const native_type{named_type(native_name, NameOrigin::global)};
         auto const projection_type{named_type(projection_name, NameOrigin::global)};
         auto const& enums{ctx.declarations.enums};

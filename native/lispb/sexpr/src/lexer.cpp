@@ -14,6 +14,7 @@
 
 #include <cctype>
 #include <cstdint>
+#include <format>
 #include <string>
 #include <string_view>
 
@@ -109,14 +110,15 @@ class Lexer {
 
         auto const begin{index_};
         auto const tag{syntax_.strings().intern(slice(begin + 1, tag_end))};
-        auto const closing{"}" + std::string{syntax_.strings().view(tag)} + "#"};
+        auto const closing{std::format("}}{}#", syntax_.strings().view(tag))};
         index_ = tag_end + 1;
         auto const payload_start{index_};
         auto const closing_start{source().find(closing, payload_start)};
         if (closing_start == std::string_view::npos) {
             fail(begin,
-                 "unterminated raw literal '#" + std::string{syntax_.strings().view(tag)} +
-                     "{'; expected '" + closing + "'");
+                 std::format("unterminated raw literal '#{}{{'; expected '{}'",
+                             syntax_.strings().view(tag),
+                             closing));
         }
 
         auto const text{slice(payload_start, static_cast<std::uint32_t>(closing_start))};
@@ -147,7 +149,7 @@ class Lexer {
             ++index_;
         }
         if (index_ == text_begin) {
-            fail(text_begin, "unexpected character '" + std::string{peek()} + "'");
+            fail(text_begin, std::format("unexpected character '{}'", peek()));
         }
         emit(kind, slice(text_begin, index_), begin);
     }

@@ -10,6 +10,7 @@
 #include <lispb/strings.h>
 #include <lispb/target_kind.h>
 
+#include <format>
 #include <optional>
 #include <span>
 #include <stdexcept>
@@ -29,7 +30,7 @@ ProjectParser::ProjectParser(codegen::sexpr::Syntax& syntax)
 auto ProjectParser::paths(Project& project, FormId const form, std::string_view const purpose)
     -> codegen::sexpr::HandleRange {
     if (!syntax_.is_list(form)) {
-        parser_.fail(form, std::string{purpose} + " must be a list");
+        parser_.fail(form, std::format("{} must be a list", purpose));
     }
     std::vector<StringId> values;
     for (auto const child : syntax_.children(form)) {
@@ -40,7 +41,7 @@ auto ProjectParser::paths(Project& project, FormId const form, std::string_view 
 auto ProjectParser::names(FormId const form, std::string_view const purpose)
     -> std::vector<StringId> {
     if (!syntax_.is_list(form)) {
-        parser_.fail(form, std::string{purpose} + " must be a list");
+        parser_.fail(form, std::format("{} must be a list", purpose));
     }
     std::vector<StringId> result;
     for (auto const child : syntax_.children(form)) {
@@ -55,12 +56,12 @@ void ProjectParser::output_path(Project& project,
     auto const base{try_parse_serialized_path_base(syntax_.head(form))};
     if (!syntax_.is_list(form) || syntax_.children(form).size() != 2 || !base) {
         parser_.fail(form,
-                     std::string{purpose} + " must be (project-path ...) or (build-path ...)");
+                     std::format("{} must be (project-path ...) or (build-path ...)", purpose));
     }
     auto const path_id{parser_.text_id(syntax_.child(form, 1), purpose)};
     auto const value{std::filesystem::path{syntax_.strings().view(path_id)}};
     if (value.is_absolute() || value.has_root_path()) {
-        parser_.fail(syntax_.child(form, 1), std::string{purpose} + " must be relative");
+        parser_.fail(syntax_.child(form, 1), std::format("{} must be relative", purpose));
     }
     project.set_output(target, *base, path_id);
 }

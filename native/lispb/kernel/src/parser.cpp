@@ -30,6 +30,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <filesystem>
+#include <format>
 #include <limits>
 #include <map>
 #include <optional>
@@ -170,7 +171,8 @@ class Parser {
             auto module{parse_module(form)};
             if (!names.insert(document_.modules.name(module)).second) {
                 fail(document_.modules.span(module),
-                     "duplicate kernel module '" + text(document_.modules.name(module)) + "'");
+                     std::format("duplicate kernel module '{}'",
+                                 text(document_.modules.name(module))));
             }
             auto const emission{*document_.modules.emission(module)};
             std::vector<lispb::StringId> paths{document_.emissions.header(emission),
@@ -181,7 +183,8 @@ class Parser {
             for (auto const output_path : paths) {
                 if (!output_paths.insert(document_.text(output_path)).second) {
                     fail(document_.emissions.span(emission),
-                         "duplicate generated output path '" + document_.text(output_path) + "'");
+                         std::format("duplicate generated output path '{}'",
+                                     document_.text(output_path)));
                 }
             }
         }
@@ -202,7 +205,7 @@ class Parser {
     auto head(FormId const form, std::string_view const ctx) const -> std::string {
         if (!syntax_.is_list(form) || syntax_.children(form).empty() ||
             syntax_.kind(syntax_.children(form).front()) != TokenKind::atom) {
-            fail(syntax_.token_span(form), std::string{"expected "} + std::string{ctx} + " form");
+            fail(syntax_.token_span(form), std::format("expected {} form", ctx));
         }
         return std::string{syntax_.text(syntax_.children(form).front())};
     }
@@ -301,7 +304,7 @@ class Parser {
                     })};
                 if (found == document_.operations.operands(owner).end()) {
                     fail(syntax_.token_span(form),
-                         "expression references unknown operand '" + value + "'");
+                         std::format("expression references unknown operand '{}'", value));
                 }
                 auto const index{static_cast<std::uint32_t>(
                     found - document_.operations.operands(owner).begin())};
@@ -311,7 +314,8 @@ class Parser {
             auto const literal{parse_decimal_literal(value)};
             if (!literal) {
                 fail(syntax_.token_span(form),
-                     "expected operand reference or finite decimal literal, got '" + value + "'");
+                     std::format("expected operand reference or finite decimal literal, got '{}'",
+                                 value));
             }
             auto const spelling{literal->spelling == syntax_.text(form)
                                     ? syntax_.text_id(form)
@@ -326,7 +330,7 @@ class Parser {
             auto const constant{try_parse_serialized_constant_kind(name)};
             if (!constant) {
                 fail(syntax_.token_span(syntax_.children(form)[1]),
-                     "unknown constant '" + name + "'");
+                     std::format("unknown constant '{}'", name));
             }
             return expressions.constant(*constant, syntax_.token_span(form));
         }
@@ -335,7 +339,7 @@ class Parser {
         auto const binary{try_parse_serialized_binary_operator(operation)};
         if (!binary) {
             fail(syntax_.token_span(syntax_.children(form)[0]),
-                 "unsupported expression operator '" + operation + "'");
+                 std::format("unsupported expression operator '{}'", operation));
         }
         auto const left{parse_expression(syntax_.children(form)[1], owner, used_operands)};
         auto const right{parse_expression(syntax_.children(form)[2], owner, used_operands)};
@@ -352,7 +356,7 @@ class Parser {
             if (!used_operands[index]) {
                 auto const& operand{document_.operations.operands(operation)[index]};
                 fail(document_.operands.span(operand),
-                     "unused operand '" + text(document_.operands.name(operand)) + "'");
+                     std::format("unused operand '{}'", text(document_.operands.name(operand))));
             }
         }
     }
@@ -363,7 +367,7 @@ class Parser {
             if (auto const storage{try_parse_serialized_storage_kind(value)}) {
                 return *storage;
             }
-            fail(syntax_.token_span(item), "unknown operand storage '" + value + "'");
+            fail(syntax_.token_span(item), std::format("unknown operand storage '{}'", value));
         };
 
         if (syntax_.is_list(form)) {
@@ -414,14 +418,14 @@ class Parser {
                            syntax_.identifier(syntax_.children(form)[1]);
                 })};
             if (operand == document_.operations.operands(operation).end()) {
-                fail(syntax_.token_span(form), "unknown in-place target '" + target + "'");
+                fail(syntax_.token_span(form), std::format("unknown in-place target '{}'", target));
             }
             return document_.variants.add(VariantKind::in_place,
                                           syntax_.identifier(syntax_.children(form)[2]),
                                           *operand,
                                           syntax_.token_span(form));
         }
-        fail(syntax_.token_span(form), "unknown variant '" + form_head + "'");
+        fail(syntax_.token_span(form), std::format("unknown variant '{}'", form_head));
     }
 
     auto resolve_type_set(ModuleId const module, FormId const form) const -> TypeSetId {
@@ -431,7 +435,7 @@ class Parser {
                 return document_.type_sets.name(type_set) == syntax_.identifier(form);
             })};
         if (found == document_.modules.type_sets(module).end()) {
-            fail(syntax_.token_span(form), "unknown type-set '" + name + "'");
+            fail(syntax_.token_span(form), std::format("unknown type-set '{}'", name));
         }
         return *found;
     }
@@ -473,7 +477,7 @@ class Parser {
                 }
                 if (!operand_names.insert(syntax_.identifier(syntax_.children(field)[1])).second) {
                     fail(syntax_.token_span(syntax_.children(field)[1]),
-                         "duplicate operand '" + operand_name + "'");
+                         std::format("duplicate operand '{}'", operand_name));
                 }
                 auto const operand{
                     document_.operands.add(syntax_.identifier(syntax_.children(field)[1]),
@@ -484,7 +488,8 @@ class Parser {
                 continue;
             }
             if (!fields.insert(syntax_.identifier(syntax_.children(field).front())).second) {
-                fail(syntax_.token_span(field), "duplicate map field '" + field_name + "'");
+                fail(syntax_.token_span(field),
+                     std::format("duplicate map field '{}'", field_name));
             }
             if (field_kind == OperationField::components) {
                 if (!is_component_map || syntax_.children(field).size() < 3) {
@@ -534,11 +539,11 @@ class Parser {
                 auto const aliasing{try_parse_serialized_aliasing(policy)};
                 if (!aliasing) {
                     fail(syntax_.token_span(syntax_.children(field)[1]),
-                         "unknown aliasing policy '" + policy + "'");
+                         std::format("unknown aliasing policy '{}'", policy));
                 }
                 document_.operations.aliasing(result) = *aliasing;
             } else {
-                fail(syntax_.token_span(field), "unknown map field '" + field_name + "'");
+                fail(syntax_.token_span(field), std::format("unknown map field '{}'", field_name));
             }
         }
 
@@ -578,7 +583,7 @@ class Parser {
                                      : "in-place:" + text(document_.operands.name(
                                                          *document_.variants.target(variant)))};
                 fail(document_.variants.span(variant),
-                     "duplicate generated variant '" + shape + "'");
+                     std::format("duplicate generated variant '{}'", shape));
             }
             if (document_.variants.kind(variant) == VariantKind::out_of_place) {
                 auto const has_array_operand{std::ranges::any_of(
@@ -605,8 +610,8 @@ class Parser {
         if (expression.kind() == ExpressionKind::constant &&
             (type == ScalarType::int32 || type == ScalarType::uint32)) {
             fail(document_.expressions.span(expression),
-                 "constant is not supported by integral concrete type '" +
-                     std::string{to_serialized_string(type)} + "'");
+                 std::format("constant is not supported by integral concrete type '{}'",
+                             to_serialized_string(type)));
         }
         if (expression.kind() == ExpressionKind::literal) {
             auto const value{document_.expressions.number(expression)};
@@ -615,15 +620,15 @@ class Parser {
                     value < static_cast<double>(std::numeric_limits<std::int32_t>::min()) ||
                     value > static_cast<double>(std::numeric_limits<std::int32_t>::max())) {
                     fail(document_.expressions.span(expression),
-                         "literal '" + std::string{document_.expressions.literal(expression)} +
-                             "' is not representable as int32");
+                         std::format("literal '{}' is not representable as int32",
+                                     document_.expressions.literal(expression)));
                 }
             } else if (type == ScalarType::uint32) {
                 if (std::trunc(value) != value || value < 0.0 ||
                     value > static_cast<double>(std::numeric_limits<std::uint32_t>::max())) {
                     fail(document_.expressions.span(expression),
-                         "literal '" + std::string{document_.expressions.literal(expression)} +
-                             "' is not representable as uint32");
+                         std::format("literal '{}' is not representable as uint32",
+                                     document_.expressions.literal(expression)));
                 }
             } else if (type == ScalarType::float32) {
                 auto const magnitude{std::abs(value)};
@@ -631,8 +636,8 @@ class Parser {
                     (magnitude != 0.0 &&
                      magnitude < static_cast<double>(std::numeric_limits<float>::denorm_min()))) {
                     fail(document_.expressions.span(expression),
-                         "literal '" + std::string{document_.expressions.literal(expression)} +
-                             "' is not representable as float");
+                         std::format("literal '{}' is not representable as float",
+                                     document_.expressions.literal(expression)));
                 }
             }
         }
@@ -647,7 +652,7 @@ class Parser {
         if (auto const parsed{try_parse_serialized_scalar_type(type)}) {
             return *parsed;
         }
-        fail(syntax_.token_span(form), "unsupported concrete type '" + type + "'");
+        fail(syntax_.token_span(form), std::format("unsupported concrete type '{}'", type));
     }
 
     auto parse_type_set(FormId const form) const -> TypeSetId {
@@ -666,7 +671,7 @@ class Parser {
             auto const type{parse_scalar_type(syntax_.children(form)[index])};
             if (!types.insert(type).second) {
                 fail(syntax_.token_span(syntax_.children(form)[index]),
-                     "duplicate concrete type '" + std::string{to_serialized_string(type)} + "'");
+                     std::format("duplicate concrete type '{}'", to_serialized_string(type)));
             }
             document_.type_sets.append_types(result, type);
         }
@@ -688,7 +693,8 @@ class Parser {
             auto const& field{syntax_.children(form)[index]};
             auto const& field_name{head(field, "emission field")};
             if (!fields.insert(syntax_.identifier(syntax_.children(field).front())).second) {
-                fail(syntax_.token_span(field), "duplicate emission field '" + field_name + "'");
+                fail(syntax_.token_span(field),
+                     std::format("duplicate emission field '{}'", field_name));
             }
             require_size(field, 2, "single-value emission field");
             auto const field_kind{try_parse_serialized_emission_field(field_name)};
@@ -713,7 +719,8 @@ class Parser {
                          "namespace must be a qualified C++ identifier");
                 }
             } else {
-                fail(syntax_.token_span(field), "unknown emission field '" + field_name + "'");
+                fail(syntax_.token_span(field),
+                     std::format("unknown emission field '{}'", field_name));
             }
         }
         if (document_.emissions.header(result).value == 0 ||
@@ -755,7 +762,8 @@ class Parser {
                 auto type_set{parse_type_set(field)};
                 if (!type_sets.insert(document_.type_sets.name(type_set)).second) {
                     fail(document_.type_sets.span(type_set),
-                         "duplicate type-set '" + text(document_.type_sets.name(type_set)) + "'");
+                         std::format("duplicate type-set '{}'",
+                                     text(document_.type_sets.name(type_set))));
                 }
                 document_.modules.append_type_sets(result, type_set);
             }
@@ -770,8 +778,8 @@ class Parser {
                 auto operation{parse_operation(field, result)};
                 if (!operation_names.insert(document_.operations.name(operation)).second) {
                     fail(document_.operations.span(operation),
-                         "duplicate operation '" + text(document_.operations.name(operation)) +
-                             "'");
+                         std::format("duplicate operation '{}'",
+                                     text(document_.operations.name(operation))));
                 }
                 document_.modules.append_operations(result, operation);
                 continue;
@@ -785,9 +793,10 @@ class Parser {
             }
             if (!fields.insert(syntax_.identifier(syntax_.children(field).front())).second) {
                 fail(syntax_.token_span(field),
-                     "duplicate kernel module field '" + field_name + "'");
+                     std::format("duplicate kernel module field '{}'", field_name));
             }
-            fail(syntax_.token_span(field), "unknown kernel module field '" + field_name + "'");
+            fail(syntax_.token_span(field),
+                 std::format("unknown kernel module field '{}'", field_name));
         }
         if (!document_.modules.emission(result) || document_.modules.type_sets(result).empty() ||
             document_.modules.operations(result).empty()) {

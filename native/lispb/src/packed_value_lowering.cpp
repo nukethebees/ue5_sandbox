@@ -133,13 +133,14 @@ class PackedEmitter : public CppIRBuilder {
                 auto const source{graph_.definitions().children.source[placement.child]};
                 if (auto const key{context_.declarations.child_occurrences.enum_accessor[source]}) {
                     if (placement.discriminator) {
-                        throw std::invalid_argument{
-                            "enum-accessor cannot independently set packed discriminator: " +
-                            placement.path};
+                        throw std::invalid_argument{std::format(
+                            "enum-accessor cannot independently set packed discriminator: {}",
+                            placement.path)};
                     }
                     if (!addressable(placement)) {
                         throw std::invalid_argument{
-                            "enum-accessor needs an addressable packed member: " + placement.path};
+                            std::format("enum-accessor needs an addressable packed member: {}",
+                                        placement.path)};
                     }
                     auto const type{value_type(context_, placement.type, placement.bits)};
                     auto const& children{context_.declarations.child_occurrences};
@@ -531,7 +532,7 @@ class PackedEmitter : public CppIRBuilder {
         auto const& definitions{graph_.definitions()};
         auto const definition{graph_.definition(scalar)};
         auto const qualify = [&](std::string_view suffix) {
-            return prefix.empty() ? std::string{suffix} : prefix + "_" + std::string{suffix};
+            return prefix.empty() ? std::string{suffix} : std::format("{}_{}", prefix, suffix);
         };
         auto const bound = [&](std::string_view suffix, PackedIntegerValue value) {
             return constant(metadata, qualify(suffix), decoded, cast(decoded, integer(value)));
@@ -1257,7 +1258,8 @@ class PackedEmitter : public CppIRBuilder {
         auto const raw_name{field_name(placement)};
         auto const layout_name{raw_name + "_layout"};
         auto const decoded_name{scalar_ ? "decoded_value" : path + "_value"};
-        auto const encode_name{scalar_ ? "try_encode_value" : "try_encode_" + path + "_value"};
+        auto const encode_name{scalar_ ? "try_encode_value"
+                                       : std::format("try_encode_{}_value", path)};
         auto& metadata{field_metadata_[index]};
         auto const magnitude{member_access(named(layout_name), "magnitude_bits")};
         auto const lower{range_bound(layout_name, "min")};

@@ -100,7 +100,8 @@ auto Sources::load(std::filesystem::path const& path, std::string_view const dis
     std::ifstream input{absolute, std::ios::binary};
     if (!input) {
         auto const file{add(displayed, {})};
-        diagnostics_->fail(*this, {.file = file}, "Cannot open LispB source: " + path_text);
+        diagnostics_->fail(
+            *this, {.file = file}, std::format("Cannot open LispB source: {}", path_text));
     }
     std::string const text{std::istreambuf_iterator<char>{input}, std::istreambuf_iterator<char>{}};
     if (found != loaded_files_.end() && this->text(found->second) == text) {

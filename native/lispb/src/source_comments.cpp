@@ -9,6 +9,7 @@
 
 #include <algorithm>
 #include <cassert>
+#include <format>
 #include <functional>
 #include <optional>
 #include <ranges>
@@ -412,12 +413,12 @@ auto SourceComments::apply(CompilerStorage const& storage,
                     break;
                 case SourceCommentPlacement::trailing:
                     offset = bounds.end_offset;
-                    insertion = " " + std::string{comment} + newline + indent;
+                    insertion = std::format(" {}{}{}", comment, newline, indent);
                     break;
                 case SourceCommentPlacement::before_close:
                     offset = bounds.end_offset - 1;
-                    insertion = std::string{newline} + indent + "  " + std::string{comment} +
-                                newline + indent;
+                    insertion =
+                        std::format("{}{}  {}{}{}", newline, indent, comment, newline, indent);
                     break;
                 default:
                     std::unreachable();

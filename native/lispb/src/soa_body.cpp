@@ -10,6 +10,7 @@
 
 #include <algorithm>
 #include <cstddef>
+#include <format>
 #include <span>
 #include <stdexcept>
 #include <string>
@@ -36,14 +37,15 @@ void validate_soa_body_columns(schema::TypeGraph const& graph,
                 })};
                 if (found == members.end()) {
                     throw std::invalid_argument{
-                        "SOA '" + std::string{decls.strings().view(decls.soas.name[current])} +
-                        "' has no column '" + path[index] + "'"};
+                        std::format("SOA '{}' has no column '{}'",
+                                    std::string{decls.strings().view(decls.soas.name[current])},
+                                    path[index])};
                 }
                 auto const member{*found};
                 if (index + 1 < count) {
                     if (decls.soa_members.kind[member] != SoaMemberKind::nested) {
-                        throw std::invalid_argument{
-                            "SOA column path requires a resolved nested schema: " + path[index]};
+                        throw std::invalid_argument{std::format(
+                            "SOA column path requires a resolved nested schema: {}", path[index])};
                     }
                     auto const occurrence{
                         graph.resolved(current_module, decls.soa_members.type[member])};

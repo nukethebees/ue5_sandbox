@@ -23,6 +23,7 @@
 #include <lispb/strings.h>
 
 #include <cstddef>
+#include <format>
 #include <initializer_list>
 #include <string>
 #include <string_view>
@@ -191,11 +192,11 @@ class SingleAllocationEmitter : public CppIRBuilder {
             for (auto member : ctx.declarations.items(ctx.declarations.soas.members[current])) {
                 auto const name{ctx.text(members.name[member])};
                 if (members.kind[member] == SoaMemberKind::nested) {
-                    auto const group{prefix + name + "_view"};
+                    auto const group{std::format("{}{}_view", prefix, name)};
                     body.add(variable("auto const&", group, member_call(receiver, "view_" + name)));
                     self(self,
                          ctx.for_declaration(current).nested_declaration(member),
-                         prefix + name + "_",
+                         std::format("{}{}_", prefix, name),
                          named(group));
                 } else {
                     arguments.push_back(member_call(receiver, name));

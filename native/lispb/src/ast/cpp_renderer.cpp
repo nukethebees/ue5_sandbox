@@ -1429,8 +1429,9 @@ auto CppRenderer::signature(std::uint32_t index,
     auto const format{function.formatting};
     auto const implementation{function.implementation};
     if (owner && implementation.kind == FunctionImplementationKind::deleted) {
-        throw std::invalid_argument{"Function '" + expression(function.name, ctx) +
-                                    "' deleted function cannot be an out-of-line definition"};
+        throw std::invalid_argument{
+            std::format("Function '{}' deleted function cannot be an out-of-line definition",
+                        expression(function.name, ctx))};
     }
     auto const return_syntax{nodes.return_syntax[index].value_or(function.return_syntax)};
     auto const receiver{function.receiver};
@@ -1546,7 +1547,7 @@ auto CppRenderer::signature(std::uint32_t index,
                 output += value;
                 break;
             case FunctionRequiresPlacement::before_signature:
-                output.insert(0, "    requires " + std::string{value} + "\n");
+                output.insert(0, std::format("    requires {}\n", value));
                 break;
         }
     }
@@ -1671,7 +1672,8 @@ void CppRenderer::append_node(std::string& output, NodeId node, RenderContext co
             output += '"';
             break;
         case NodeKind::block_comment:
-            write("/* " + std::string{ir_.strings.view(ir_.block_comment_nodes_.text[i])} + " */");
+            write(std::format("/* {} */",
+                              std::string{ir_.strings.view(ir_.block_comment_nodes_.text[i])}));
             break;
         case NodeKind::block:
             write("{");

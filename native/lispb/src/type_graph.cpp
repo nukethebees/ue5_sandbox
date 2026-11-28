@@ -92,6 +92,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <filesystem>
+#include <format>
 #include <iterator>
 #include <map>
 #include <optional>
@@ -209,7 +210,9 @@ class TypeGraphBuilder {
         -> StringId {
         return store_.module_settings_store.namespace_name[module]
                  ? store_.strings().intern(
-                       str(*store_.module_settings_store.namespace_name[module]) + "::" + str(name))
+                       std::format("{}::{}",
+                                   str(*store_.module_settings_store.namespace_name[module]),
+                                   str(name)))
                  : name;
     }
     auto declaration_name(TypeId const id) const -> std::string { return str(graph_.name(id)); }
@@ -220,9 +223,10 @@ class TypeGraphBuilder {
                   codegen::ModuleHandle const module = {},
                   codegen::DeclarationHandle const source = {}) -> TypeId {
         if (graph_.identities_.contains(identity)) {
-            throw std::invalid_argument{
-                "Duplicate semantic type identity: " + str(identity.module_name) + ":" +
-                str(identity.namespace_name) + ":" + str(identity.name)};
+            throw std::invalid_argument{std::format("Duplicate semantic type identity: {}:{}:{}",
+                                                    str(identity.module_name),
+                                                    str(identity.namespace_name),
+                                                    str(identity.name))};
         }
         auto const id{TypeId{static_cast<std::uint32_t>(graph_.definitions_ids_.size())}};
         graph_.origins_.push_back(identity.origin);
@@ -277,8 +281,8 @@ class TypeGraphBuilder {
                      .emplace(store_.module_settings_store.name[module_settings], module_id)
                      .second) {
                 throw std::invalid_argument{
-                    "Duplicate module name: " +
-                    str(store_.module_settings_store.name[module_settings])};
+                    std::format("Duplicate module name: {}",
+                                str(store_.module_settings_store.name[module_settings]))};
             }
             module_headers_.emplace(
                 module_id,
@@ -294,7 +298,8 @@ class TypeGraphBuilder {
             for (auto const source : store_.items(store_.normal_modules.declarations[module])) {
                 auto const name{codegen::declaration_name(store_, source)};
                 if (!names.insert(name).second) {
-                    throw std::invalid_argument{"Duplicate declaration name: " + str(name)};
+                    throw std::invalid_argument{
+                        std::format("Duplicate declaration name: {}", str(name))};
                 }
                 auto const kind{[&]() -> TypeDefinitionKind {
                     switch (source.kind()) {
@@ -427,9 +432,10 @@ class TypeGraphBuilder {
                 if (begin != end) {
                     if (std::next(begin) != end) {
                         throw std::invalid_argument{
-                            "Registered type '@" + str(name) +
-                            "' ambiguously matches multiple declarations of '" + spelling_text +
-                            "'"};
+                            std::format("Registered type '@{}' ambiguously matches multiple "
+                                        "declarations of '{}'",
+                                        str(name),
+                                        spelling_text)};
                     }
                     match = begin->second;
                 } else {
@@ -444,8 +450,9 @@ class TypeGraphBuilder {
                 if (manifest_.types.registered
                         .semantics[manifest_.types.registered.index(registered)]
                         .kind() != codegen::ExternalScalarKind::none) {
-                    throw std::invalid_argument{"External scalar registration '@" + str(name) +
-                                                "' matches a LispB declaration"};
+                    throw std::invalid_argument{std::format(
+                        "External scalar registration '@{}' matches a LispB declaration",
+                        str(name))};
                 }
                 graph_.registered_types_.emplace(name, *match);
             } else {
@@ -537,8 +544,8 @@ class TypeGraphBuilder {
             }
         } else {
             if (store_.strings().view(store_.type_refs.name[reference]).starts_with('@')) {
-                throw std::invalid_argument{"Unknown logical type reference: " +
-                                            str(store_.type_refs.name[reference])};
+                throw std::invalid_argument{std::format("Unknown logical type reference: {}",
+                                                        str(store_.type_refs.name[reference]))};
             }
             resolved = codegen::resolve_type_use(reference, manifest_.types);
             semantic_type = raw_external(store_.type_refs.name[reference]);
@@ -570,8 +577,9 @@ class TypeGraphBuilder {
         }
         if (store_.strings().view(graph_.cpp_spelling(node)).empty()) {
             throw std::invalid_argument{
-                "Logical layout schema '" + str(graph_.name(node)) + "' has no C++ owner for " +
-                codegen::type_reference_role_text(store_.strings(), location)};
+                std::format("Logical layout schema '{}' has no C++ owner for {}",
+                            str(graph_.name(node)),
+                            codegen::type_reference_role_text(store_.strings(), location))};
         }
         auto const authored_name{store_.strings().view(store_.type_refs.name[reference_id])};
         auto const registered_reference{authored_name.starts_with('@') &&
@@ -795,10 +803,10 @@ class TypeGraphBuilder {
         auto const target{resolve_ref(store_.semantic_relations.target[relation], module)};
         if (graph_.origin(graph_.occurrences().type[graph_.occurrences().index(target)]) !=
             TypeOrigin::declaration) {
-            throw std::invalid_argument{
-                std::string{ctx} + " relationship target '" +
-                str(store_.type_refs.name[store_.semantic_relations.target[relation]]) +
-                "' must resolve to a declared semantic type"};
+            throw std::invalid_argument{std::format(
+                "{} relationship target '{}' must resolve to a declared semantic type",
+                ctx,
+                str(store_.type_refs.name[store_.semantic_relations.target[relation]]))};
         }
         auto& relationships{graph_.relationships_};
         auto const id{relationships.append()};
@@ -873,9 +881,9 @@ class TypeGraphBuilder {
 
                 auto const scalar{resolve_ref(schemas.source[source], module_id)};
                 if (!integer_domain(graph_, occurrences.type[occurrences.index(scalar)])) {
-                    throw std::invalid_argument{"Linear quantization '" +
-                                                str(schemas.name[source]) +
-                                                "' source must have a declared integer domain"};
+                    throw std::invalid_argument{std::format(
+                        "Linear quantization '{}' source must have a declared integer domain",
+                        str(schemas.name[source]))};
                 }
                 auto const result{types.append()};
                 auto const row{types.index(result)};
@@ -891,8 +899,9 @@ class TypeGraphBuilder {
 
                 auto const scalar{resolve_ref(schemas.source[source], module_id)};
                 if (!integer_domain(graph_, occurrences.type[occurrences.index(scalar)])) {
-                    throw std::invalid_argument{"Integer varint '" + str(schemas.name[source]) +
-                                                "' source must have a declared integer domain"};
+                    throw std::invalid_argument{std::format(
+                        "Integer varint '{}' source must have a declared integer domain",
+                        str(schemas.name[source]))};
                 }
                 auto const result{types.append()};
                 auto const row{types.index(result)};
@@ -940,9 +949,10 @@ class TypeGraphBuilder {
                 auto const scalar{
                     integer_domain(graph_, occurrences.type[occurrences.index(resolved)])};
                 if (!scalar) {
-                    throw std::invalid_argument{"Optional sentinel representation '" +
-                                                str(schemas.name[source]) +
-                                                "' source must have a declared integer domain"};
+                    throw std::invalid_argument{
+                        std::format("Optional sentinel representation '{}' source must have a "
+                                    "declared integer domain",
+                                    str(schemas.name[source]))};
                 }
                 auto const codes{
                     store_.items(integer_scalars.named_codes[integer_scalars.index(*scalar)])};
@@ -950,9 +960,9 @@ class TypeGraphBuilder {
                     return store_.packed_named_codes.name[id] == schemas.sentinel[source];
                 })};
                 if (sentinel == codes.end() || !store_.packed_named_codes.sentinel[*sentinel]) {
-                    throw std::invalid_argument{"Optional sentinel representation '" +
-                                                str(schemas.name[source]) +
-                                                "' must name a source sentinel code"};
+                    throw std::invalid_argument{std::format(
+                        "Optional sentinel representation '{}' must name a source sentinel code",
+                        str(schemas.name[source]))};
                 }
                 auto const result{types.append()};
                 auto const row{types.index(result)};
@@ -970,9 +980,10 @@ class TypeGraphBuilder {
                 auto const scalar{
                     integer_domain(graph_, occurrences.type[occurrences.index(resolved)])};
                 if (!scalar) {
-                    throw std::invalid_argument{"Optional presence-bit representation '" +
-                                                str(schemas.name[source]) +
-                                                "' source must have a declared integer domain"};
+                    throw std::invalid_argument{
+                        std::format("Optional presence-bit representation '{}' source must have a "
+                                    "declared integer domain",
+                                    str(schemas.name[source]))};
                 }
                 auto const result{types.append()};
                 auto const row{types.index(result)};
@@ -1059,8 +1070,9 @@ class TypeGraphBuilder {
                     column_definitions.relationship[row] =
                         relationship(members.relationship[member],
                                      module_id,
-                                     "SOA '" + str(store_.soas.name[source]) + "' member '" +
-                                         str(members.name[member]) + "'");
+                                     std::format("SOA '{}' member '{}'",
+                                                 str(store_.soas.name[source]),
+                                                 str(members.name[member])));
                     columns.push_back(column);
                 }
                 auto const result{soas.append()};
@@ -1113,7 +1125,8 @@ class TypeGraphBuilder {
                 return;
             }
             if (!active.insert(type).second) {
-                throw std::invalid_argument{"Cyclic nested SOA: " + str(graph_.name(type))};
+                throw std::invalid_argument{
+                    std::format("Cyclic nested SOA: {}", str(graph_.name(type)))};
             }
             auto const schema{graph_.source_declaration(type)};
             auto const module{graph_.module(type)};
@@ -1129,8 +1142,9 @@ class TypeGraphBuilder {
                     graph_.source_declaration(nested).kind() != codegen::DeclarationKind::soa ||
                     occurrences.physical_form[use] != codegen::PhysicalTypeForm::value ||
                     occurrences.cv_qualified[use]) {
-                    throw std::invalid_argument{"Nested SOA member '" + str(members.name[row]) +
-                                                "' must reference a declared SOA value type"};
+                    throw std::invalid_argument{std::format(
+                        "Nested SOA member '{}' must reference a declared SOA value type",
+                        str(members.name[row]))};
                 }
                 self(self, nested);
             }
@@ -1229,13 +1243,14 @@ class TypeGraphBuilder {
                 }
                 if (children.reserved[row] || children.count[row]) {
                     throw std::invalid_argument{
-                        "A discriminator requires a scalar union occurrence: " +
-                        str(children.name[row])};
+                        std::format("A discriminator requires a scalar union occurrence: {}",
+                                    str(children.name[row]))};
                 }
                 auto const union_type{type_of(member)};
                 if (graph_.definition(union_type).kind() != TypeDefinitionKind::union_type) {
-                    throw std::invalid_argument{"Only a union member can bind a discriminator: " +
-                                                str(children.name[row])};
+                    throw std::invalid_argument{
+                        std::format("Only a union member can bind a discriminator: {}",
+                                    str(children.name[row]))};
                 }
                 auto const tag{std::ranges::find_if(members, [&](auto const sibling) {
                     return children.name[children.index(sibling)] == *children.tag[row];
@@ -1244,8 +1259,8 @@ class TypeGraphBuilder {
                     children.count[children.index(*tag)] ||
                     graph_.definition(type_of(*tag)).kind() != TypeDefinitionKind::enumeration) {
                     throw std::invalid_argument{
-                        "Union discriminator must name a scalar enum sibling: " +
-                        str(*children.tag[row])};
+                        std::format("Union discriminator must name a scalar enum sibling: {}",
+                                    str(*children.tag[row]))};
                 }
                 auto const domain{
                     definitions.enums
@@ -1264,9 +1279,9 @@ class TypeGraphBuilder {
                         *value == graph_.enum_domains()
                                       .count_value[graph_.enum_domains().index(domain)] ||
                         !mappings.insert(label).second) {
-                        throw std::invalid_argument{
-                            "Union case must uniquely map a live discriminator enumerator: " +
-                            str(label)};
+                        throw std::invalid_argument{std::format(
+                            "Union case must uniquely map a live discriminator enumerator: {}",
+                            str(label))};
                     }
                 }
             }
@@ -1542,8 +1557,8 @@ auto TypeGraph::find_named(StringId const identifier, codegen::ModuleHandle cons
         auto const local{find_declared(module, id)};
         auto const registered{find_registered(id)};
         if (local && registered && local != registered) {
-            throw std::invalid_argument{"Ambiguous logical and registered type: " +
-                                        std::string{name}};
+            throw std::invalid_argument{
+                std::format("Ambiguous logical and registered type: {}", name)};
         }
         return local ? local : registered;
     }

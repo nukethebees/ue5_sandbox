@@ -10,6 +10,7 @@
 #include <lispb/indices.h>
 
 #include <cstddef>
+#include <format>
 #include <optional>
 #include <set>
 #include <stdexcept>
@@ -38,7 +39,8 @@ auto build_single_allocation_model(LoweringContext& ctx, DeclarationHandle schem
                 self(self, local.nested_declaration(member), name + "_");
             } else {
                 if (!names.insert(name).second) {
-                    throw std::invalid_argument{"Single-allocation column name collision: " + name};
+                    throw std::invalid_argument{
+                        std::format("Single-allocation column name collision: {}", name)};
                 }
                 model.columns.push_back({name, local.resolve(members.type[member])});
             }

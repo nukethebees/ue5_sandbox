@@ -4,6 +4,8 @@
 #include <codegen/schema/type_reference_part.h>
 #include <lispb/strings.h>
 
+#include <format>
+#include <iterator>
 #include <string>
 
 namespace lispb::codegen {
@@ -78,7 +80,7 @@ auto type_reference_role_text(Strings const& strings, TypeReferenceRole const& r
         (role.category == TypeReferenceCategory::function ||
          role.category == TypeReferenceCategory::view_function ||
          role.category == TypeReferenceCategory::method)) {
-        result += " [" + std::to_string(role.index) + "]";
+        std::format_to(std::back_inserter(result), " [{}]", role.index);
     }
     switch (role.part) {
         case TypeReferencePart::direct:

@@ -13,12 +13,14 @@
 
 #include <algorithm>
 #include <filesystem>
+#include <format>
 #include <vector>
 
 namespace lispb::codegen::detail {
 auto writer_header_path(std::string_view const header) -> std::string {
     auto const path{std::filesystem::path{header}};
-    return (path.parent_path() / (path.stem().string() + "_writer" + path.extension().string()))
+    return (path.parent_path() /
+            (std::format("{}_writer{}", path.stem().string(), path.extension().string())))
         .generic_string();
 }
 
