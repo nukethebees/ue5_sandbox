@@ -33,11 +33,11 @@ class Window {
     auto refresh_resolutions() -> ApplicationResult;
     auto show(PlayerSettings& settings) -> ApplicationResult;
     auto synchronize_resize(PlayerSettings& settings) -> ApplicationResult;
-    auto preview(WindowDisplaySettings display) -> ApplicationResult;
+    auto preview(WindowDisplaySettings requested) -> ApplicationResult;
     auto revert_preview() -> ApplicationResult;
     auto verify_preview() const -> ApplicationResult;
     void keep_preview(PlayerSettings& settings);
-    auto configure(WindowDisplaySettings display)
+    auto configure(WindowDisplaySettings requested)
         -> std::expected<WindowDisplaySettings, std::string>;
 
   private:

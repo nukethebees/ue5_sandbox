@@ -27,7 +27,7 @@ struct NativeEndpoint {
     }
     void send_key(MenuKey value) {
         outgoing_.order.push_back({NativeMessageKind::Key, outgoing_.keys.size()});
-        outgoing_.keys.push_back(std::move(value));
+        outgoing_.keys.push_back(value);
     }
     void send_text(MenuText value) {
         outgoing_.order.push_back({NativeMessageKind::Text, outgoing_.texts.size()});
@@ -35,7 +35,7 @@ struct NativeEndpoint {
     }
     void send_pointer(MenuPointer value) {
         outgoing_.order.push_back({NativeMessageKind::Pointer, outgoing_.pointers.size()});
-        outgoing_.pointers.push_back(std::move(value));
+        outgoing_.pointers.push_back(value);
     }
     void present_menu(MenuPresentation const& state, std::optional<MenuUpdate> update = {}) {
         outgoing_.order.push_back({NativeMessageKind::Menu, outgoing_.menus.size()});
@@ -44,27 +44,27 @@ struct NativeEndpoint {
     void select_benchmark(BenchmarkAction value) {
         outgoing_.order.push_back(
             {NativeMessageKind::Benchmark, outgoing_.benchmark_selections.size()});
-        outgoing_.benchmark_selections.push_back(std::move(value));
+        outgoing_.benchmark_selections.push_back(value);
     }
     void step_viewer(ViewerStep value) {
         outgoing_.order.push_back({NativeMessageKind::Viewer, outgoing_.viewer_steps.size()});
-        outgoing_.viewer_steps.push_back(std::move(value));
+        outgoing_.viewer_steps.push_back(value);
     }
     void present_steering(std::optional<Vector2d> value) {
         outgoing_.order.push_back({NativeMessageKind::Steering, outgoing_.steering.size()});
-        outgoing_.steering.push_back(std::move(value));
+        outgoing_.steering.push_back(value);
     }
     void present_settings(SettingsPresentation value) {
         outgoing_.order.push_back({NativeMessageKind::Settings, outgoing_.settings.size()});
-        outgoing_.settings.push_back(std::move(value));
+        outgoing_.settings.push_back(value);
     }
     void present_catalog(presentation::LevelCatalogView value) {
         outgoing_.order.push_back({NativeMessageKind::Catalog, outgoing_.catalogs.size()});
-        outgoing_.catalogs.push_back(std::move(value));
+        outgoing_.catalogs.push_back(value);
     }
     void present_profiles(presentation::ProfileView value) {
         outgoing_.order.push_back({NativeMessageKind::Profiles, outgoing_.profiles.size()});
-        outgoing_.profiles.push_back(std::move(value));
+        outgoing_.profiles.push_back(value);
     }
     void open_menu(std::string error) {
         outgoing_.order.push_back({NativeMessageKind::OpenMenu, outgoing_.errors.size()});
@@ -73,24 +73,24 @@ struct NativeEndpoint {
     void initialize_level(LevelInitialization value) {
         outgoing_.order.push_back(
             {NativeMessageKind::InitializeLevel, outgoing_.initializations.size()});
-        outgoing_.initializations.push_back(std::move(value));
+        outgoing_.initializations.push_back(value);
     }
     void present_frame(LevelPresentation value) {
         outgoing_.order.push_back({NativeMessageKind::Frame, outgoing_.frames.size()});
-        outgoing_.frames.push_back(std::move(value));
+        outgoing_.frames.push_back(value);
     }
     void finish_level(LevelCompletion value) {
         outgoing_.order.push_back({NativeMessageKind::Finish, outgoing_.completions.size()});
-        outgoing_.completions.push_back(std::move(value));
+        outgoing_.completions.push_back(value);
     }
     void profile_result(profiles::CreateProfileResult value) {
         outgoing_.order.push_back(
             {NativeMessageKind::ProfileResult, outgoing_.profile_results.size()});
-        outgoing_.profile_results.push_back(std::move(value));
+        outgoing_.profile_results.push_back(value);
     }
     void apply_settings(ApplySettings value) {
         outgoing_.order.push_back({NativeMessageKind::ApplySettings, outgoing_.preferences.size()});
-        outgoing_.preferences.push_back(std::move(value));
+        outgoing_.preferences.push_back(value);
     }
     void show_error(std::string value) {
         outgoing_.order.push_back({NativeMessageKind::Error, outgoing_.errors.size()});

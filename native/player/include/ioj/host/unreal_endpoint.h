@@ -34,15 +34,15 @@ struct UnrealEndpoint {
     void pause_interaction(PauseWidgetEvent value) {
         outgoing_.order.push_back(
             {UnrealMessageKind::PauseInteraction, outgoing_.pause_events.size()});
-        outgoing_.pause_events.push_back(std::move(value));
+        outgoing_.pause_events.push_back(value);
     }
     void player_action(PlayerAction value) {
         outgoing_.order.push_back({UnrealMessageKind::Action, outgoing_.actions.size()});
-        outgoing_.actions.push_back(std::move(value));
+        outgoing_.actions.push_back(value);
     }
     void edit_setting(SettingChange value) {
         outgoing_.order.push_back({UnrealMessageKind::Setting, outgoing_.settings.size()});
-        outgoing_.settings.push_back(std::move(value));
+        outgoing_.settings.push_back(value);
     }
     void edit_text(MenuTextEdit value) {
         outgoing_.order.push_back({UnrealMessageKind::EditText, outgoing_.edits.size()});
@@ -51,7 +51,7 @@ struct UnrealEndpoint {
     void request_simulation_mode(levels::LaunchMode value) {
         outgoing_.order.push_back(
             {UnrealMessageKind::SimulationMode, outgoing_.simulation_modes.size()});
-        outgoing_.simulation_modes.push_back(std::move(value));
+        outgoing_.simulation_modes.push_back(value);
     }
     void settings_applied(SettingsApplied value) {
         outgoing_.order.push_back({UnrealMessageKind::Applied, outgoing_.settings_results.size()});

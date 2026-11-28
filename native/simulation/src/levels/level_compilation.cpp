@@ -63,11 +63,12 @@ auto compile_level(LevelDefinition const& level, sim::LevelSimInitData& output)
         grouped.insert(group.entities.begin(), group.entities.end());
     }
 
+    auto const level_entities{definition.entities()};
     std::vector<EventSource> sources;
-    auto const entity_count{static_cast<std::uint32_t>(definition.entities().size())};
+    auto const entity_count{static_cast<std::uint32_t>(level_entities.size())};
     sources.reserve(static_cast<std::size_t>(entity_count));
     for (std::uint32_t index{}; index < entity_count; ++index) {
-        auto const& entity{definition.entities()[static_cast<std::size_t>(index)]};
+        auto const& entity{level_entities[static_cast<std::size_t>(index)]};
         if (entity.archetype != EntityArchetype::PlayerFighter && !grouped.contains(entity.id)) {
             auto tick{compile_timer_duration(Duration::make(entity.spawn_time_seconds), tick_rate)};
             if (!tick) {
@@ -86,7 +87,7 @@ auto compile_level(LevelDefinition const& level, sim::LevelSimInitData& output)
     std::int32_t capital_count{};
     std::int32_t turret_count{};
     std::int32_t spinner_count{};
-    for (auto const& entity : definition.entities()) {
+    for (auto const& entity : level_entities) {
         capital_count += entity.archetype == EntityArchetype::CapitalShip ? 1 : 0;
         turret_count += entity.archetype == EntityArchetype::StaticTurret ? 1 : 0;
         spinner_count += entity.archetype == EntityArchetype::TubeSpinner ? 1 : 0;
@@ -103,7 +104,7 @@ auto compile_level(LevelDefinition const& level, sim::LevelSimInitData& output)
 
     auto const append_entity =
         [&, capital_events, turret_events](sim::LevelEntityRef const entity_index_value) {
-            auto const& entity{definition.entities()[entity_index_value.index()]};
+            auto const& entity{level_entities[entity_index_value.index()]};
             if (entity.archetype == EntityArchetype::Fighter) {
                 fighter_spawns.add(entity_index_value,
                                    Vector3f{entity.position},
@@ -205,7 +206,7 @@ auto compile_level(LevelDefinition const& level, sim::LevelSimInitData& output)
     auto const timers{output.timers.add(logic.timer_count, *std::pmr::get_default_resource())};
     std::unordered_map<EntityId, sim::LevelEntityRef> entities;
     for (std::uint32_t i{}; i < entity_count; ++i) {
-        entities.emplace(definition.entities()[i].id, sim::LevelEntityRef{i});
+        entities.emplace(level_entities[i].id, sim::LevelEntityRef{i});
     }
     std::vector<sim::ExprHandle> expressions(logic.expressions.size());
     output.conditions.append(logic.expressions, {entities, timers}, expressions);

@@ -14,7 +14,7 @@ struct ActionTransition {
 };
 
 struct LogicalInputState {
-    void button(DigitalAction action, ButtonState state);
+    void button(DigitalAction action, ButtonState edge);
     void begin_frame();
 
     std::vector<ActionTransition> transitions;

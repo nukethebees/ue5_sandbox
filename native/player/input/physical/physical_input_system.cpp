@@ -101,7 +101,9 @@ auto PhysicalInputState::track_button(PhysicalKey key, ButtonState edge, bool re
     }
     if (edge == ButtonState::Released) {
         return std::erase(held, key) != 0;
-    } else if (edge == ButtonState::Pressed && !std::ranges::contains(held, key)) {
+    }
+
+    if (edge == ButtonState::Pressed && !std::ranges::contains(held, key)) {
         held.push_back(key);
         return true;
     }
