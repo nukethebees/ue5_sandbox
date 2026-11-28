@@ -4,13 +4,17 @@
 
 ```mermaid
 flowchart TD
-    A[Application] -->|owns and advances| S[LevelSim]
-    A -->|ticks| U[Unreal]
-    SDL[SDL devices] --> A
-    A -->|menu events and viewer motion| U
-    U -->|typed requests| A
-    S -->|borrowed simulation data| H[FLevelPresentationHost]
-    H --> V[Player view and HUD]
+    subgraph UE[Unreal]
+        E[UnrealEndpoint] -->|dispatches frame| O[ATestBatchOrchestrator]
+        O -->|owns and ticks| H[FLevelPresentationHost]
+        H --> V[Level visuals and HUD]
+    end
+    SDL[SDL devices] --> A[Application]
+    A -->|owns and advances| S[LevelSim]
+    S -->|borrowed frame data| A
+    A -->|ticks| UE
+    A -->|frames, menu events and viewer motion| E
+    E -->|typed requests| A
 ```
 
 `Application` owns the main loop. The native player builds the simulation from the authored level and keeps the resolved presentation inputs across world travel. Once the world is ready, Unreal initializes its actors from those inputs and the first frame. The player handles an initial terminal result or starts the level in the requested mode.
@@ -30,13 +34,15 @@ sequenceDiagram
     N->>U: IojPlayer_Exchange (synchronous input and presentation updates)
     U->>U: Dispatch native messages in order
     U-->>N: Borrowed UnrealMessages (UI requests and engine events)
-    N-->>A: Clear the native outbox and return the reply view
+    N->>N: Clear the native outbox
+    N-->>A: Return the reply view
     A->>A: Consume replies in order
     A->>N: release_replies()
-    N->>U: IojPlayer_ReleaseMessages clears the Unreal outbox
+    N->>U: IojPlayer_ReleaseMessages() acknowledges consumption
+    U->>U: Clear the Unreal outbox
 ```
 
-Reply spans are valid until the next exchange, engine tick, or release. If a handler publishes more work, `Application::consume_replies` continues from its cursor in the refreshed view. [Message types](native/player/include/ioj/host/messages.h) · [Host API](native/player/include/ioj/host/game_host_api.h)
+Several reply batches can be consumed between engine ticks. If a handler publishes more work while draining a batch, `Application::consume_replies` continues from its cursor in the refreshed view. Unreal clears the batch once native acknowledges it. Reply spans are valid until the next exchange, engine tick, or release. [Message types](native/player/include/ioj/host/messages.h) · [Host API](native/player/include/ioj/host/game_host_api.h)
 
 ## Level loading
 
