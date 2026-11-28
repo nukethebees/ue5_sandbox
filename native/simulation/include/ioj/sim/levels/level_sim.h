@@ -55,6 +55,7 @@ struct LevelSim {
 
     void start();
     void pause();
+    void resume();
 
     /* **************************************** */
     // Simulation
@@ -93,6 +94,7 @@ struct LevelSim {
     // Accessors
     /* **************************************** */
     auto state() const noexcept -> LevelState { return state_; }
+    auto requested_state() const -> LevelState;
     auto points(Team team) const noexcept -> TeamPoints { return points_[team]; }
     auto clock() const noexcept -> SimClock const& { return clock_; }
     auto player_ship_simulation() const -> player::Sim const* {

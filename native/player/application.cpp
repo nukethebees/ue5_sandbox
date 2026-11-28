@@ -276,7 +276,7 @@ void Application::handle_action(host::PlayerAction action) {
                 return;
             }
             menu_.open(MenuScreen::Pause);
-            level->update_pause(true);
+            level->set_simulation_mode(levels::LaunchMode::Paused);
             endpoint_.present_menu(menu_);
             endpoint_.send(host::NativeMessageKind::OpenPause);
             break;
@@ -296,7 +296,8 @@ void Application::handle_action(host::PlayerAction action) {
                                                                                 : ToggleBenchmark);
             break;
         case ToggleBenchmark:
-            level->set_simulation_mode(level->simulation.state() == sim::LevelState::Running
+            level->set_simulation_mode(level->simulation.requested_state() ==
+                                               sim::LevelState::Running
                                            ? levels::LaunchMode::Paused
                                            : levels::LaunchMode::Running);
             break;
@@ -315,7 +316,7 @@ void Application::choose_pause(host::PauseMenuItem item) {
     switch (item) {
         case Resume:
             menu_.open(MenuScreen::Closed);
-            storage_.get()->update_pause(false);
+            storage_.get()->set_simulation_mode(levels::LaunchMode::Running);
             endpoint_.present_menu(menu_);
             endpoint_.send(host::NativeMessageKind::ClosePause);
             break;
@@ -754,7 +755,6 @@ auto Application::play(std::filesystem::path const& level_path) -> ApplicationRe
                                           : 0.0};
             endpoint_.present_frame({visual_seconds, frame});
             endpoint_.publish();
-            level->update_pause(menu_.screen == MenuScreen::Pause);
         }
         if (auto* current{storage_.get()};
             current && phase_ == PresentationPhase::Presenting &&

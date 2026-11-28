@@ -91,12 +91,9 @@ void ATestBatchOrchestrator::release_level() {
     status_ = {};
 }
 void ATestBatchOrchestrator::start_simulation() {
-    if (get_state() != sim::LevelState::Paused) {
-        UE_LOG(LogSandbox, Error, TEXT("Cannot start a simulation that is not paused"));
-        return;
+    if (has_level()) {
+        unreal_endpoint().request_simulation_mode(levels::LaunchMode::Running);
     }
-
-    unreal_endpoint().request_simulation_mode(levels::LaunchMode::Running);
 }
 void ATestBatchOrchestrator::pause_simulation() {
     if (has_level()) {

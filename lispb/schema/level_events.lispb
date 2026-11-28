@@ -29,6 +29,7 @@
     (value StartTimer :groups (tick_end))
     (value ChangePoints :groups (tick_end task_value_event))
     (value Spawn :groups (preparation))
+    (value Resume :groups (tick_end))
     (projections (cpp))))
 
 (module level_event_handle

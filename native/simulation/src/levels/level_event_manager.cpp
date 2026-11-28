@@ -145,25 +145,36 @@ void LevelEventManager::dispatch_tick_end(Timers& timers,
     if (state == LevelState::Stopped) {
         return;
     }
-    while (auto const event = consume_tick_end_event()) {
-        switch (event->kind()) {
+    bool paused_this_dispatch{};
+    for (auto const event : pending_tick_end_events()) {
+        // Expose the pause for one advance before consuming a subsequent resume.
+        if (paused_this_dispatch && event.kind() == EventKind::Resume) {
+            return;
+        }
+        ++tick_end_read_cursor_;
+
+        switch (event.kind()) {
             case EventKind::StartTimer: {
-                auto const start{start_timer_event(*event)};
+                auto const start{start_timer_event(event)};
                 timers.start(start.timer, start.duration);
                 break;
             }
             case EventKind::Win:
             case EventKind::StopRun:
-                terminal = TerminalEvent{*event, clock.get_completed_ticks()};
+                terminal = TerminalEvent{event, clock.get_completed_ticks()};
                 state = LevelState::Stopped;
                 return;
             case EventKind::ChangePoints: {
-                auto const change{change_points_event(*event)};
+                auto const change{change_points_event(event)};
                 points[change.team] += change.delta;
                 break;
             }
             case EventKind::Pause:
+                paused_this_dispatch = true;
                 state = LevelState::Paused;
+                break;
+            case EventKind::Resume:
+                state = LevelState::Running;
                 break;
             default:
                 fatal_error("Invalid tick-end event kind");

@@ -87,6 +87,33 @@ void LevelSim::pause() {
     assert(state_ == LevelState::Paused || state_ == LevelState::Running);
     event_manager_.enqueue(EventHandle{0, EventKind::Pause});
 }
+void LevelSim::resume() {
+    assert(state_ == LevelState::Paused || state_ == LevelState::Running);
+    event_manager_.enqueue(EventHandle{0, EventKind::Resume});
+}
+auto LevelSim::requested_state() const -> LevelState {
+    auto state{state_};
+    if (state == LevelState::Stopped) {
+        return state;
+    }
+
+    for (auto event : event_manager_.pending_tick_end_events()) {
+        switch (event.kind()) {
+            case EventKind::Pause:
+                state = LevelState::Paused;
+                break;
+            case EventKind::Resume:
+                state = LevelState::Running;
+                break;
+            case EventKind::Win:
+            case EventKind::StopRun:
+                return LevelState::Stopped;
+            default:
+                break;
+        }
+    }
+    return state;
+}
 
 /* **************************************** */
 // Subsystem setup
@@ -121,7 +148,9 @@ void LevelSim::initialise_subsystems(LevelSimInitData const& data) {
 auto LevelSim::stop_run(RunEndReason const reason) -> LevelResult {
     if (!terminal_) {
         event_manager_.enqueue_stop(reason);
-        event_manager_.dispatch_tick_end(timers_, clock_, state_, terminal_, points_);
+        do {
+            event_manager_.dispatch_tick_end(timers_, clock_, state_, terminal_, points_);
+        } while (!terminal_);
     }
     return level_result(terminal_.value());
 }

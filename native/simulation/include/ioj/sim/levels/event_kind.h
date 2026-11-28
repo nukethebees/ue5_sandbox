@@ -20,16 +20,18 @@ enum class EventKind : EventKindUnderlying {
     StartTimer,
     ChangePoints,
     Spawn,
+    Resume,
 };
 
-inline constexpr std::array<EventKind, 5ULL> event_kind_tick_end_values{EventKind::Win,
+inline constexpr std::array<EventKind, 6ULL> event_kind_tick_end_values{EventKind::Win,
                                                                         EventKind::StopRun,
                                                                         EventKind::Pause,
                                                                         EventKind::StartTimer,
-                                                                        EventKind::ChangePoints};
+                                                                        EventKind::ChangePoints,
+                                                                        EventKind::Resume};
 
 [[nodiscard]] constexpr auto is_tick_end(EventKind const value) noexcept -> bool {
-    return value <= EventKind::ChangePoints;
+    return value <= EventKind::ChangePoints || value == EventKind::Resume;
 }
 
 inline constexpr std::array<EventKind, 2ULL> event_kind_task_value_event_values{
@@ -57,7 +59,7 @@ inline constexpr std::array<EventKind, 1ULL> event_kind_preparation_values{Event
 namespace ioj {
 template <>
 inline constexpr MinMax<sim::EventKind> enum_range<sim::EventKind>{sim::EventKind::Win,
-                                                                   sim::EventKind::Spawn};
+                                                                   sim::EventKind::Resume};
 
 template <>
 struct EnumTraits<sim::EventKind> {
@@ -66,7 +68,8 @@ struct EnumTraits<sim::EventKind> {
                                        sim::EventKind::Pause,
                                        sim::EventKind::StartTimer,
                                        sim::EventKind::ChangePoints,
-                                       sim::EventKind::Spawn};
+                                       sim::EventKind::Spawn,
+                                       sim::EventKind::Resume};
 };
 
 } // namespace ioj

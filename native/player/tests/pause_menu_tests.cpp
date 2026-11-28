@@ -15,13 +15,25 @@ TEST(PauseMenu, ImmediateResumeWaitsOnlyForTheQueuedSimulationPause) {
     auto& level{*storage.get()};
     using enum sim::LevelState;
     level.set_simulation_mode(levels::LaunchMode::Running);
-    level.update_pause(true);
-    level.update_pause(false);
+    level.simulation.advance(0.0);
+    level.set_simulation_mode(levels::LaunchMode::Paused);
+    level.set_simulation_mode(levels::LaunchMode::Running);
     EXPECT_EQ(level.simulation.state(), Running);
-    level.simulation.advance(level.simulation.clock().tick_period());
+    auto const period{level.simulation.clock().tick_period()};
+    level.simulation.advance(period);
     ASSERT_EQ(level.simulation.state(), Paused);
-    level.update_pause(false);
+    EXPECT_EQ(level.simulation.requested_state(), Running);
+    EXPECT_EQ(level.simulation.clock().get_completed_ticks().value(), 0u);
+    level.simulation.advance(period);
     EXPECT_EQ(level.simulation.state(), Running);
+    EXPECT_EQ(level.simulation.clock().get_completed_ticks().value(), 1u);
+
+    level.set_simulation_mode(levels::LaunchMode::Paused);
+    level.set_simulation_mode(levels::LaunchMode::Running);
+    auto const result{level.simulation.stop_run(sim::RunEndReason::WorldEnd)};
+    EXPECT_EQ(result.reason, sim::RunEndReason::WorldEnd);
+    EXPECT_EQ(level.simulation.state(), Stopped);
+    EXPECT_EQ(level.simulation.clock().get_completed_ticks().value(), 1u);
 }
 TEST(PauseMenu, PausedLaunchPointerSelectionAndOptionsLeaveConfirmation) {
     PlayerMenu menu;

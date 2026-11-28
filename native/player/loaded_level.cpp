@@ -35,21 +35,12 @@ auto LoadedLevel::input_context() const -> InputContext {
     return InputContext::Menu;
 }
 void LoadedLevel::set_simulation_mode(levels::LaunchMode mode) {
-    if (mode == levels::LaunchMode::Paused && simulation.state() == sim::LevelState::Running) {
+    auto const state{simulation.requested_state()};
+    if (mode == levels::LaunchMode::Paused && state == sim::LevelState::Running) {
         simulation.pause();
-    } else if (mode == levels::LaunchMode::Running &&
-               simulation.state() == sim::LevelState::Paused) {
-        simulation.start();
+    } else if (mode == levels::LaunchMode::Running && state == sim::LevelState::Paused) {
+        simulation.resume();
         previous_frame = std::chrono::steady_clock::now();
-    }
-}
-void LoadedLevel::update_pause(bool menu_open) {
-    if (menu_open && !resume_when_paused) {
-        set_simulation_mode(levels::LaunchMode::Paused);
-        resume_when_paused = true;
-    } else if (resume_when_paused && !menu_open && simulation.state() == sim::LevelState::Paused) {
-        set_simulation_mode(levels::LaunchMode::Running);
-        resume_when_paused = false;
     }
 }
 auto LoadedLevel::elapsed_seconds() -> double {
