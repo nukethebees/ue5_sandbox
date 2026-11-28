@@ -10,17 +10,21 @@
 #include <ioj/profiles/save_browser.h>
 #include <ioj/settings/player_settings.h>
 
+#include <expected>
 #include <filesystem>
+#include <string>
 #include <vector>
 
 namespace ioj {
+enum class RunMode { Play, ExitWhenReady };
+
 class Application {
   public:
     Application(Window window,
                 PlayerSettings settings,
                 profiles::ProfileManager profiles,
                 std::filesystem::path scripts_directory,
-                bool exit_when_ready);
+                RunMode run_mode);
     Application(Application const&) = delete;
     Application(Application&&) = delete;
     auto operator=(Application const&) -> Application& = delete;
@@ -28,6 +32,9 @@ class Application {
     auto run(std::wstring const& engine_command_line, std::filesystem::path const& level_path)
         -> ApplicationResult;
   private:
+    enum class LoopControl { Continue, Quit };
+    using LoopResult = std::expected<LoopControl, std::string>;
+
     enum class PresentationPhase {
         Starting,
         MainMenu,
@@ -43,23 +50,25 @@ class Application {
         std::filesystem::path source_path;
     };
     auto play(std::filesystem::path const& level_path) -> ApplicationResult;
-    void consume_replies();
-    void process_input(double seconds);
-    void consume_commands();
+    static void collect_result(LoopResult& batch, LoopResult next);
+    auto stopped_result(LoopResult result) const -> ApplicationResult;
+    auto consume_replies() -> LoopResult;
+    auto process_input(double seconds) -> LoopResult;
+    auto consume_commands() -> LoopResult;
     auto route() const -> InputRoute;
-    void handle_action(host::PlayerAction action);
-    void choose_pause(host::PauseMenuItem item);
-    void finish_leave(bool accepted);
-    void apply_menu(MenuUpdate update);
+    auto handle_action(host::PlayerAction action) -> LoopResult;
+    auto choose_pause(host::PauseMenuItem item) -> LoopResult;
+    auto finish_leave(bool accepted) -> LoopResult;
+    auto apply_menu(MenuUpdate update) -> LoopResult;
     void present_menu(MenuUpdate update);
-    void apply_preferences();
+    auto apply_preferences() -> LoopResult;
     void revert_display();
-    void finish_preferences(host::SettingsApplied result);
+    auto finish_preferences(host::SettingsApplied reply) -> LoopResult;
     void publish_settings();
     void publish_catalog();
     void publish_profiles();
     void profile_action(MenuControl action);
-    void return_to_menu(std::string error = {});
+    auto return_to_menu(std::string error = {}) -> LoopResult;
     auto launch_level(std::filesystem::path const& path) -> ApplicationResult;
     auto launch_level(levels::LevelDefinition const& definition,
                       std::string source_path,
@@ -77,8 +86,6 @@ class Application {
     PresentationPhase phase_{PresentationPhase::Starting};
     std::filesystem::path scripts_directory_;
     std::vector<AvailableLevel> available_levels_;
-    ApplicationResult result_{};
-    bool quit_requested_{};
-    bool const exit_when_ready_;
+    RunMode run_mode_;
 };
 }

@@ -152,7 +152,7 @@ auto run_player(CliArgs args) -> ApplicationResult {
                             std::move(settings),
                             std::move(*profile_manager),
                             scripts_directory,
-                            args.exit_when_ready};
+                            args.exit_when_ready ? RunMode::ExitWhenReady : RunMode::Play};
     return application.run(arguments, args.level_path);
 }
 }
