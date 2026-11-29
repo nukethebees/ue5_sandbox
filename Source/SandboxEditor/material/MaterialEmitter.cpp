@@ -182,7 +182,7 @@ auto emit(MaterialIR const& ir, FString const& source_filename, FString const& s
         result.errors.Add(TEXT("Refusing to replace an existing non-material object."));
         return result;
     }
-    if (material != nullptr && !ir.settings.adopt_existing && !is_owned(*material)) {
+    if (material != nullptr && !ir.settings.flags.adopt_existing() && !is_owned(*material)) {
         result.errors.Add(TEXT("Refusing to modify a material not owned by MaterialSynth."));
         return result;
     }
@@ -225,11 +225,12 @@ auto emit(MaterialIR const& ir, FString const& source_filename, FString const& s
     material->OpacityMaskClipValue = static_cast<float>(ir.settings.opacity_mask_clip_value);
     material->SetShadingModel(ir.settings.shading_model == ShadingModel::unlit ? MSM_Unlit
                                                                                : MSM_DefaultLit);
-    material->TwoSided = ir.settings.two_sided;
-    material->bDisableDepthTest = ir.settings.disable_depth_test;
+    material->TwoSided = ir.settings.flags.two_sided();
+    material->bDisableDepthTest = ir.settings.flags.disable_depth_test();
     material->SetUsageByFlag(MATUSAGE_InstancedStaticMeshes,
-                             ir.settings.used_with_instanced_static_meshes);
-    material->SetUsageByFlag(MATUSAGE_ParticleSprites, ir.settings.used_with_particle_sprites);
+                             ir.settings.flags.used_with_instanced_static_meshes());
+    material->SetUsageByFlag(MATUSAGE_ParticleSprites,
+                             ir.settings.flags.used_with_particle_sprites());
 
     TArray<ExpressionValue> expressions;
     expressions.Reserve(static_cast<int32>(ir.nodes.size()));

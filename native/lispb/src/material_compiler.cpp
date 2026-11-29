@@ -259,11 +259,11 @@ auto dump_ir(material_synth::MaterialIR const& material) -> std::string {
           domain,
           blend,
           shading,
-          settings.two_sided,
-          settings.disable_depth_test,
-          settings.used_with_instanced_static_meshes,
-          settings.used_with_particle_sprites,
-          settings.adopt_existing,
+          settings.flags.two_sided(),
+          settings.flags.disable_depth_test(),
+          settings.flags.used_with_instanced_static_meshes(),
+          settings.flags.used_with_particle_sprites(),
+          settings.flags.adopt_existing(),
           settings.opacity_mask_clip_value);
 
     write("parameters {}\n", parameters.size());

@@ -8,6 +8,7 @@
 #include <material_gen/CustomInputs.h>
 #include <material_gen/Indices.h>
 #include <material_gen/MaterialDomain.h>
+#include <material_gen/MaterialFlags.h>
 #include <material_gen/MaterialIR.h>
 #include <material_gen/NamedNodes.h>
 #include <material_gen/NodeKind.h>
@@ -429,11 +430,11 @@ auto serialize(MaterialIR const& material,
     writer.write_u8(static_cast<std::uint8_t>(material.settings.domain));
     writer.write_u8(static_cast<std::uint8_t>(material.settings.blend_mode));
     writer.write_u8(static_cast<std::uint8_t>(material.settings.shading_model));
-    writer.write_u8(material.settings.two_sided ? 1 : 0);
-    writer.write_u8(material.settings.disable_depth_test ? 1 : 0);
-    writer.write_u8(material.settings.used_with_instanced_static_meshes ? 1 : 0);
-    writer.write_u8(material.settings.used_with_particle_sprites ? 1 : 0);
-    writer.write_u8(material.settings.adopt_existing ? 1 : 0);
+    writer.write_u8(material.settings.flags.two_sided() ? 1 : 0);
+    writer.write_u8(material.settings.flags.disable_depth_test() ? 1 : 0);
+    writer.write_u8(material.settings.flags.used_with_instanced_static_meshes() ? 1 : 0);
+    writer.write_u8(material.settings.flags.used_with_particle_sprites() ? 1 : 0);
+    writer.write_u8(material.settings.flags.adopt_existing() ? 1 : 0);
     writer.write_double(material.settings.opacity_mask_clip_value);
 
     writer.write_size(material.parameters.size());
@@ -514,11 +515,11 @@ auto deserialize(std::span<std::uint8_t const> const bytes) -> MaterialResult<Co
                                   .domain = static_cast<MaterialDomain>(*domain),
                                   .blend_mode = static_cast<BlendMode>(*blend_mode),
                                   .shading_model = static_cast<ShadingModel>(*shading_model),
-                                  .two_sided = *two_sided != 0,
-                                  .disable_depth_test = *disable_depth_test != 0,
-                                  .used_with_instanced_static_meshes = *used_with_instances != 0,
-                                  .used_with_particle_sprites = *used_with_particle_sprites != 0,
-                                  .adopt_existing = *adopt_existing != 0,
+                                  .flags = MaterialFlags{*two_sided != 0,
+                                                         *disable_depth_test != 0,
+                                                         *used_with_instances != 0,
+                                                         *used_with_particle_sprites != 0,
+                                                         *adopt_existing != 0},
                                   .opacity_mask_clip_value = *opacity_mask_clip_value};
     if (compiled.material.text(compiled.source_path).empty() ||
         !valid_source_hash(compiled.material.text(compiled.source_hash))) {

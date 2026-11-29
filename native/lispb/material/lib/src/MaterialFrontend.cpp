@@ -216,16 +216,18 @@ class Analyzer {
                     parse_shading_model(clause);
                     break;
                 case MaterialClause::two_sided:
-                    parse_boolean_setting(clause, head, material_.settings.two_sided);
+                    material_.settings.flags.set_two_sided(parse_boolean_setting(clause, head));
                     break;
                 case MaterialClause::disable_depth_test:
-                    parse_boolean_setting(clause, head, material_.settings.disable_depth_test);
+                    material_.settings.flags.set_disable_depth_test(
+                        parse_boolean_setting(clause, head));
                     break;
                 case MaterialClause::usage:
                     parse_usage(clause);
                     break;
                 case MaterialClause::adopt_existing:
-                    parse_boolean_setting(clause, head, material_.settings.adopt_existing);
+                    material_.settings.flags.set_adopt_existing(
+                        parse_boolean_setting(clause, head));
                     break;
                 case MaterialClause::opacity_mask_clip:
                     parse_opacity_mask_clip(clause);
@@ -317,19 +319,19 @@ class Analyzer {
         }
     }
 
-    void parse_boolean_setting(FormId const form, std::string_view const name, bool& setting) {
+    auto parse_boolean_setting(FormId const form, std::string_view const name) -> bool {
         auto const value{setting_value(form, name)};
         if (!value) {
-            return;
+            return false;
         }
         if (*value == "true") {
-            setting = true;
-        } else if (*value == "false") {
-            setting = false;
-        } else {
+            return true;
+        }
+        if (*value != "false") {
             fail(syntax_.token_span(syntax_.children(form)[1]),
                  std::format("{} requires 'true' or 'false'", name));
         }
+        return false;
     }
 
     void parse_usage(FormId const form) {
@@ -338,9 +340,9 @@ class Analyzer {
             return;
         }
         if (*value == "instanced-static-meshes") {
-            material_.settings.used_with_instanced_static_meshes = true;
+            material_.settings.flags.set_used_with_instanced_static_meshes(true);
         } else if (*value == "particle-sprites") {
-            material_.settings.used_with_particle_sprites = true;
+            material_.settings.flags.set_used_with_particle_sprites(true);
         } else {
             fail(syntax_.token_span(syntax_.children(form)[1]),
                  std::format("unknown material usage '{}'", *value));

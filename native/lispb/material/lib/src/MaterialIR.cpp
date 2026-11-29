@@ -68,7 +68,7 @@ auto valid_asset_path(MaterialIR const& material) -> bool {
                                   path.find('.', leaf_position) == std::string::npos};
     auto const generated_path{generated != std::string::npos && generated != 0 &&
                               path.find('/', 1) == generated};
-    return structurally_valid && (generated_path || settings.adopt_existing);
+    return structurally_valid && (generated_path || settings.flags.adopt_existing());
 }
 
 }
@@ -86,6 +86,10 @@ auto valid_identifier(std::string_view const value) -> bool {
 auto validate(MaterialIR const& material) -> std::vector<Diagnostic> {
     std::vector<Diagnostic> diagnostics;
     std::set<std::string_view> names;
+    auto const flags{material.settings.flags};
+    auto const uses_surface_flags{flags.two_sided() || flags.disable_depth_test() ||
+                                  flags.used_with_instanced_static_meshes() ||
+                                  flags.used_with_particle_sprites()};
 
     if (!valid_identifier(material.text(material.settings.name)) || !valid_asset_path(material) ||
         material.settings.domain < MaterialDomain::ui ||
@@ -99,18 +103,11 @@ auto validate(MaterialIR const& material) -> std::vector<Diagnostic> {
         material.settings.opacity_mask_clip_value > 1.0 ||
         (material.settings.domain == MaterialDomain::ui &&
          (material.settings.blend_mode != BlendMode::additive ||
-          material.settings.shading_model != ShadingModel::default_lit ||
-          material.settings.two_sided || material.settings.disable_depth_test ||
-          material.settings.used_with_instanced_static_meshes ||
-          material.settings.used_with_particle_sprites)) ||
+          material.settings.shading_model != ShadingModel::default_lit || uses_surface_flags)) ||
         (material.settings.domain == MaterialDomain::post_process &&
          (material.settings.blend_mode != BlendMode::opaque ||
-          material.settings.shading_model != ShadingModel::unlit || material.settings.two_sided ||
-          material.settings.disable_depth_test ||
-          material.settings.used_with_instanced_static_meshes ||
-          material.settings.used_with_particle_sprites)) ||
-        (material.settings.disable_depth_test &&
-         material.settings.blend_mode != BlendMode::translucent &&
+          material.settings.shading_model != ShadingModel::unlit || uses_surface_flags)) ||
+        (flags.disable_depth_test() && material.settings.blend_mode != BlendMode::translucent &&
          material.settings.blend_mode != BlendMode::alpha_composite)) {
         diagnostics.push_back({{}, 1, 1, "invalid or unsafe material settings"});
     }

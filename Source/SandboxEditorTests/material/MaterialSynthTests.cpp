@@ -66,7 +66,7 @@ auto load_compiled(TCHAR const* const filename, FString const& package_directory
         auto const name{material_text(ir, ir.settings.name)};
         auto const package_path{FPaths::Combine(package_directory, name)};
         ir.settings.package_path = ir.intern(ioj::to_string(package_path));
-        if (ir.settings.adopt_existing) {
+        if (ir.settings.flags.adopt_existing()) {
             NewObject<UMaterial>(
                 CreatePackage(*package_path), FName{*name}, RF_Public | RF_Standalone);
         }

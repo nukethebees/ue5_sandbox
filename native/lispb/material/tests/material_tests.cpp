@@ -136,7 +136,7 @@ TEST(MaterialFrontend, LowersVertexColourForProceduralRendererMaterials) {
     })};
     ASSERT_NE(vertex_colour, node_handles.end());
     EXPECT_EQ(material.nodes.type(*vertex_colour), ValueType::float4);
-    EXPECT_TRUE(material.settings.used_with_particle_sprites);
+    EXPECT_TRUE(material.settings.flags.used_with_particle_sprites());
     EXPECT_TRUE(validate(material).empty());
 }
 
@@ -204,9 +204,9 @@ TEST(MaterialFrontend, LowersWorldSurfaceSettingsInstanceDataAndOpacity) {
     EXPECT_EQ(material.settings.domain, MaterialDomain::surface);
     EXPECT_EQ(material.settings.blend_mode, BlendMode::translucent);
     EXPECT_EQ(material.settings.shading_model, ShadingModel::unlit);
-    EXPECT_TRUE(material.settings.two_sided);
-    EXPECT_TRUE(material.settings.disable_depth_test);
-    EXPECT_TRUE(material.settings.used_with_instanced_static_meshes);
+    EXPECT_TRUE(material.settings.flags.two_sided());
+    EXPECT_TRUE(material.settings.flags.disable_depth_test());
+    EXPECT_TRUE(material.settings.flags.used_with_instanced_static_meshes());
     ASSERT_EQ(material.parameters.size(), 16);
     auto const parameter_ids{material.parameters.handles()};
     auto const filaments{std::ranges::find_if(parameter_ids, [&](ParameterId parameter) {
@@ -239,11 +239,28 @@ TEST(MaterialFrontend, LowersWorldSurfaceSettingsInstanceDataAndOpacity) {
                                source_path.generic_string(),
                                "0000000000000000000000000000000000000000000000000000000000000000")};
     ASSERT_TRUE(bytes.has_value()) << bytes.error();
+    auto const package{std::ranges::search(*bytes, material.text(material.settings.package_path))};
+    ASSERT_FALSE(package.empty());
+    auto const settings_bytes{std::span{package.end(), bytes->end()}};
+    constexpr std::array<std::uint8_t, 8> expected_settings{
+        static_cast<std::uint8_t>(MaterialDomain::surface),
+        static_cast<std::uint8_t>(BlendMode::translucent),
+        static_cast<std::uint8_t>(ShadingModel::unlit),
+        1,
+        1,
+        1,
+        0,
+        0,
+    };
+    ASSERT_GE(settings_bytes.size(), expected_settings.size());
+    EXPECT_TRUE(
+        std::ranges::equal(settings_bytes.first(expected_settings.size()), expected_settings));
+
     auto const decoded{deserialize(*bytes)};
     ASSERT_TRUE(decoded.has_value()) << decoded.error();
     EXPECT_EQ(decoded->material.settings.domain, MaterialDomain::surface);
     EXPECT_EQ(decoded->material.settings.shading_model, ShadingModel::unlit);
-    EXPECT_TRUE(decoded->material.settings.used_with_instanced_static_meshes);
+    EXPECT_TRUE(decoded->material.settings.flags.used_with_instanced_static_meshes());
     EXPECT_EQ(decoded->material.parameters.size(), 16);
     EXPECT_GT(node_count(decoded->material, NodeKind::time), 0);
 }
@@ -348,7 +365,7 @@ TEST(MaterialFrontend, LowersMigratedMaterialsToNativeScaffoldingAndTypedShaderL
         ASSERT_TRUE(result.material.has_value())
             << source_path << ": "
             << (result.diagnostics.empty() ? "" : result.diagnostics.front().message);
-        EXPECT_TRUE(result.material->settings.adopt_existing);
+        EXPECT_TRUE(result.material->settings.flags.adopt_existing());
         EXPECT_TRUE(validate(*result.material).empty());
         materials.push_back(std::move(result));
     }

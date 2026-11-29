@@ -1,3 +1,14 @@
+(module material_flags
+  :header "MaterialFlags.h"
+  :namespace material_synth
+  (record MaterialFlags :layout packed
+    (member two_sided bool :bits 1)
+    (member disable_depth_test bool :bits 1)
+    (member used_with_instanced_static_meshes bool :bits 1)
+    (member used_with_particle_sprites bool :bits 1)
+    (member adopt_existing bool :bits 1)
+    (projections (cpp :storage std::uint8_t))))
+
 (module material_domain
   :header "MaterialDomain.h"
   :namespace material_synth
