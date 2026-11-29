@@ -111,6 +111,7 @@ TEST(DocumentSettings, AllAnalysisInputsShareSchemaHistory) {
     edit.set_access_multiplicity(8);
     edit.set_abi_profile(AbiProfile{"unknown target"});
     edit.set_comparison_abi_profile(AbiProfile::host_common());
+    // NOLINTNEXTLINE(ioj-no-pair)
     edit.set_access_set("game", "Ships", {{"values", AccessOperation::write}});
     ASSERT_TRUE(doc.commit(edit));
     AnalysisSettings const expected{.abi = AbiProfile{"unknown target"},
@@ -119,6 +120,7 @@ TEST(DocumentSettings, AllAnalysisInputsShareSchemaHistory) {
                                     .default_soa_capacity = 500,
                                     .access_multiplicity = 8,
                                     .access_operation = AccessOperation::read_write,
+                                    // NOLINTNEXTLINE(ioj-no-pair)
                                     .access_sets = {{owner, {{"values", AccessOperation::write}}}}};
     EXPECT_EQ(doc.analysis_settings(), expected);
     EXPECT_FALSE(doc.dirty());
@@ -172,6 +174,7 @@ TEST(WorkspaceVariants, NestedArrayPathsFollowRootMemberRenames) {
     edit.set_variant_field_bits(variant, "game", "Storage", "again_payload.value", 6);
     edit.set_access_set("game",
                         "Storage",
+                        // NOLINTNEXTLINE(ioj-no-pair)
                         {{"samples_0_value", AccessOperation::read},
                          {"samples_1_value", AccessOperation::write},
                          {"samples_0_value_extra", AccessOperation::read},

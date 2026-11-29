@@ -33,6 +33,7 @@ TEST(SaveGameBrowser, OrderIsNewestFirstAndDeterministic) {
                   .profiles = {{.profile_id = "zulu", .last_played_at = 2},
                                {.profile_id = "older", .last_played_at = 1},
                                {.profile_id = "alpha", .last_played_at = 2}}},
+        // NOLINTNEXTLINE(ioj-no-pair)
         .results = {{"older", ProfileResultsData{.score_records = {{.date = 1}}}}}};
     auto manager{ProfileManager::open(storage.make())};
     ASSERT_TRUE(manager);

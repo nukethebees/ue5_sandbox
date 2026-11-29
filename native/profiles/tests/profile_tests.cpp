@@ -195,6 +195,7 @@ TEST(ProfileManager, RejectsUnsupportedProfileVersions) {
             .index = {.save_version = version,
                       .active_profile_id = "unsupported",
                       .profiles = {{.profile_id = "unsupported", .display_name = "Unsupported"}}},
+            // NOLINTNEXTLINE(ioj-no-pair)
             .results = {{"unsupported", ProfileResultsData{}}},
         };
         auto manager{ProfileManager::open(storage.make())};
@@ -211,6 +212,7 @@ TEST(ProfileManager, RejectsUnsupportedProfileVersions) {
             .index_exists = true,
             .index = {.active_profile_id = "unsupported",
                       .profiles = {{.profile_id = "unsupported", .display_name = "Unsupported"}}},
+            // NOLINTNEXTLINE(ioj-no-pair)
             .results = {{"unsupported", ProfileResultsData{.save_version = version}}},
         };
         auto manager{ProfileManager::open(storage.make())};

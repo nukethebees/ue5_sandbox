@@ -102,6 +102,7 @@ AnalysisCase const cases[]{
      R"((module game :header "Game.h"
         (struct Value (member x array float) (member y array float) (member z array float))))",
      [](AnalysisContext& context) {
+         // NOLINTNEXTLINE(ioj-no-pair)
          AccessSet const accesses{{"x", AccessOperation::read}};
          auto const run{run_analysis(context,
                                      "Value",
@@ -122,6 +123,7 @@ AnalysisCase const cases[]{
                       "Value",
                       {.element_count = 129, .default_capacity = 100, .accesses = &accesses},
                       true);
+         // NOLINTNEXTLINE(ioj-no-pair)
          AccessSet const missing{{"missing", AccessOperation::read}};
          run_analysis(context,
                       "Value",
@@ -136,6 +138,7 @@ AnalysisCase const cases[]{
      [](AnalysisContext& context) {
          auto const& doc{context.document};
          auto const abi{AbiProfile::host_common()};
+         // NOLINTNEXTLINE(ioj-no-pair)
          AccessSet const accesses{{"x", AccessOperation::read}};
          std::array<AnalysisRequest, 2> const requests{
              {{.type = doc.find_type("game", "Row").value(),
@@ -179,6 +182,7 @@ TEST_P(SoaCapacityTest, ScalesPayloadAndMemoryRegions) {
                           .provenance = "test memory"});
     AnalysisStorage storage;
     AnalysisContext context{doc, storage};
+    // NOLINTNEXTLINE(ioj-no-pair)
     AccessSet const accesses{{"x", AccessOperation::read}};
     auto const run{run_analysis(context,
                                 "Value",
