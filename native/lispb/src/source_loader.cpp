@@ -11,18 +11,15 @@
 #include <codegen/sexpr/source_error.h>
 #include <codegen/sexpr/sources.h>
 #include <codegen/sexpr/syntax.h>
+#include <codegen/type_registry_loader.h>
 #include <lispb/compiler_storage.h>
 #include <lispb/diagnostics.h>
+#include <lispb/strings.h>
 
-#include <cstdint>
-#include <exception>
 #include <filesystem>
 #include <format>
-#include <map>
 #include <optional>
-#include <set>
-#include <stdexcept>
-#include <string>
+#include <string_view>
 #include <utility>
 #include <vector>
 
@@ -35,6 +32,25 @@ thread_local ModuleSourceReadHook module_source_read_hook{};
 auto set_module_source_read_hook_for_testing(ModuleSourceReadHook const hook) noexcept
     -> ModuleSourceReadHook {
     return std::exchange(module_source_read_hook, hook);
+}
+
+auto parse_registry_form(sexpr::Parser const& parser,
+                         sexpr::FormId form,
+                         LoadedTypeRegistry& result) -> std::optional<std::string_view> {
+    auto& syntax{parser.syntax()};
+    if (syntax.head(form) == "include") {
+        sexpr::Fields const include{parser, form, "include", 1};
+        include.validate({});
+        return parser.text(include.positional(0), "include path");
+    }
+
+    auto [name, type]{SchemaParser{syntax}.parse_type_definition(form, result.types)};
+    if (!result.types.bind(name, type)) {
+        parser.fail(form,
+                    std::format("duplicate type definition '{}'", syntax.strings().view(name)));
+    }
+    result.declarations.emplace(name, form);
+    return std::nullopt;
 }
 
 } // namespace detail
@@ -53,67 +69,6 @@ auto parse_type_registry(lispb::CompilerStorage& storage, sexpr::SourceFileId co
                 storage.sources.filesystem_path(file).parent_path() / include)};
             return storage.sources.load(path);
         });
-}
-
-auto parse_type_registry(lispb::CompilerStorage& storage,
-                         sexpr::SourceFileId const root,
-                         TypeRegistryIncludeResolver const& resolve_include) -> LoadedTypeRegistry {
-    auto& syntax{storage.syntax};
-    SchemaParser parser{syntax};
-    sexpr::Parser fields_parser{syntax};
-    LoadedTypeRegistry result{
-        .types = TypeRegistry{storage.registered_types}, .sources = {}, .declarations = {}};
-    std::set<sexpr::SourceFileId> loaded;
-    std::set<sexpr::SourceFileId> active;
-    auto parse = [&](auto&& self, sexpr::SourceFileId const file) -> void {
-        if (active.contains(file)) {
-            storage.diagnostics.fail(
-                syntax.sources(),
-                {.file = file},
-                std::format("Cyclic type registry include: {}", storage.sources.path(file)));
-        }
-        if (!loaded.insert(file).second) {
-            return;
-        }
-        active.insert(file);
-        syntax.sources().set_kind(file, sexpr::SourceFileKind::type_registry);
-        auto const forms{sexpr::read_forms(syntax, file)};
-        result.sources.push_back(file);
-        std::vector<sexpr::SourceFileId> include_targets;
-        std::vector<sexpr::SourceSpan> include_spans;
-        for (std::uint32_t form_index{}; form_index < forms.count; ++form_index) {
-            auto const form{syntax.forms(forms)[form_index]};
-            if (syntax.head(form) == "include") {
-                sexpr::Fields const include{fields_parser, form, "include", 1};
-                include.validate({});
-                try {
-                    auto const target{resolve_include(
-                        file, fields_parser.text(include.positional(0), "include path"))};
-                    self(self, target);
-                    include_targets.push_back(target);
-                    include_spans.push_back(syntax.span(form));
-                } catch (sexpr::SourceError const&) {
-                    throw;
-                } catch (std::runtime_error const& error) {
-                    fields_parser.fail(form, error.what());
-                } catch (std::invalid_argument const& error) {
-                    fields_parser.fail(form, error.what());
-                }
-                continue;
-            }
-            auto [name, type]{parser.parse_type_definition(form, result.types)};
-            if (!result.types.bind(name, type)) {
-                fields_parser.fail(
-                    form,
-                    std::format("duplicate type definition '{}'", storage.strings.view(name)));
-            }
-            result.declarations.emplace(name, form);
-        }
-        syntax.sources().set_includes(file, include_targets, include_spans);
-        active.erase(file);
-    };
-    parse(parse, root);
-    return result;
 }
 
 auto parse_module_source(lispb::CompilerStorage& storage, sexpr::SourceFileId const file)

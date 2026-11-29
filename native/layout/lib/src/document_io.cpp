@@ -12,6 +12,7 @@
 #include <codegen/sexpr/parser.h>
 #include <codegen/sexpr/reader.h>
 #include <codegen/source_loader.h>
+#include <codegen/type_registry_loader.h>
 #include <lispb/project_loader.h>
 #include <lispb/schema/source_renderer.h>
 
