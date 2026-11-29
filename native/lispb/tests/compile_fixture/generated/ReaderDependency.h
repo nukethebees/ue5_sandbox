@@ -3,10 +3,22 @@
 
 #pragma once
 
+#include "ioj/s7/record_schema.h"
 #include "ReadableRecords.h"
+
+#include <array>
+#include <string_view>
 
 namespace codegen_compile_fixture {
 struct ReaderDependency {
     ReadableChild child;
 };
 } // namespace codegen_compile_fixture
+namespace ioj::s7 {
+template <>
+struct RecordSchema<codegen_compile_fixture::ReaderDependency> {
+    static constexpr std::string_view tag{"dependent"};
+
+    static constexpr std::array<std::string_view, 1> field_names{"child"};
+};
+} // namespace ioj::s7

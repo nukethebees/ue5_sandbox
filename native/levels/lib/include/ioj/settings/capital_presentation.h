@@ -3,87 +3,23 @@
 
 #pragma once
 
-#include "ioj/enum_strings.h"
-#include "ioj/enum_traits.h"
 #include "ioj/math_types.h"
+#include "ioj/s7/record_schema.h"
 
 #include <array>
-#include <cassert>
-#include <concepts>
-#include <cstddef>
 #include <cstdint>
-#include <type_traits>
-#include <utility>
+#include <string_view>
 
 namespace ioj::settings {
 struct CapitalPresentation {
+    static constexpr std::array<std::string_view, 6> member_names{"n_small_explosions",
+                                                                  "time_between_explosions",
+                                                                  "min_small_explosion_range",
+                                                                  "max_small_explosion_range",
+                                                                  "large_explosion_delay",
+                                                                  "proxy_arrow_size"};
+
     bool operator==(CapitalPresentation const&) const = default;
-
-    enum class Field : std::uint8_t {
-        n_small_explosions,
-        time_between_explosions,
-        min_small_explosion_range,
-        max_small_explosion_range,
-        large_explosion_delay,
-        proxy_arrow_size,
-    };
-
-    template <Field Selected, typename Self>
-    static constexpr decltype(auto) get_field(Self& self)
-        requires (std::same_as<std::remove_const_t<Self>, CapitalPresentation> &&
-                  std::to_underlying(Selected) < enum_count<typename Self::Field>())
-    {
-        if constexpr (Selected == Field::n_small_explosions) {
-            return (self.n_small_explosions);
-        }
-        if constexpr (Selected == Field::time_between_explosions) {
-            return (self.time_between_explosions);
-        }
-        if constexpr (Selected == Field::min_small_explosion_range) {
-            return (self.min_small_explosion_range);
-        }
-        if constexpr (Selected == Field::max_small_explosion_range) {
-            return (self.max_small_explosion_range);
-        }
-        if constexpr (Selected == Field::large_explosion_delay) {
-            return (self.large_explosion_delay);
-        }
-        if constexpr (Selected == Field::proxy_arrow_size) {
-            return (self.proxy_arrow_size);
-        }
-    }
-
-    template <Field Selected, typename Self, typename Visitor>
-    static constexpr void invoke_field(Self& self, Visitor&& visitor) {
-        std::forward<Visitor>(visitor).template operator()<Selected>(get_field<Selected>(self));
-    }
-
-    template <typename Self, typename Visitor>
-    static constexpr void visit_field(Self& self, Field field, Visitor&& visitor)
-        requires std::same_as<std::remove_const_t<Self>, CapitalPresentation>
-    {
-        switch (field) {
-            case Field::n_small_explosions:
-                return invoke_field<Field::n_small_explosions>(self,
-                                                               std::forward<Visitor>(visitor));
-            case Field::time_between_explosions:
-                return invoke_field<Field::time_between_explosions>(self,
-                                                                    std::forward<Visitor>(visitor));
-            case Field::min_small_explosion_range:
-                return invoke_field<Field::min_small_explosion_range>(
-                    self, std::forward<Visitor>(visitor));
-            case Field::max_small_explosion_range:
-                return invoke_field<Field::max_small_explosion_range>(
-                    self, std::forward<Visitor>(visitor));
-            case Field::large_explosion_delay:
-                return invoke_field<Field::large_explosion_delay>(self,
-                                                                  std::forward<Visitor>(visitor));
-            case Field::proxy_arrow_size:
-                return invoke_field<Field::proxy_arrow_size>(self, std::forward<Visitor>(visitor));
-        }
-        assert((false && "Invalid record field"));
-        std::unreachable();
-    }
 
     std::int32_t n_small_explosions{6};
     float time_between_explosions{0.1f};
@@ -93,16 +29,18 @@ struct CapitalPresentation {
     float proxy_arrow_size{5.f};
 };
 } // namespace ioj::settings
-namespace ioj {
+namespace ioj::s7 {
 template <>
-[[nodiscard]] constexpr auto enum_count<settings::CapitalPresentation::Field>() noexcept
-    -> std::size_t {
-    return 6ULL;
-}
+struct RecordSchema<settings::CapitalPresentation> {
+    static constexpr std::string_view tag{"capital-ships-presentation"};
 
-template <>
-inline constexpr auto enum_strings<settings::CapitalPresentation::Field, Name>{
-    PackedStrings{"n_small_explosions\000time_between_explosions\000min_small_explosion_"
-                  "range\000max_small_explosion_range\000large_explosion_delay\000proxy_arrow_size",
-                  std::array<std::uint8_t, 7>{0, 19, 43, 69, 95, 117, 134}}};
-} // namespace ioj
+    static constexpr std::array<std::string_view, 6> field_names{"n-small-explosions",
+                                                                 "time-between-explosions",
+                                                                 "min-small-explosion-range",
+                                                                 "max-small-explosion-range",
+                                                                 "large-explosion-delay",
+                                                                 "proxy-arrow-size"};
+
+    static constexpr bool writable{true};
+};
+} // namespace ioj::s7

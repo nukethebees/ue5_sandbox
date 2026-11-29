@@ -3,64 +3,27 @@
 
 #pragma once
 
-#include "ioj/enum_strings.h"
-#include "ioj/enum_traits.h"
+#include "ioj/s7/record_schema.h"
 
 #include <array>
-#include <cassert>
-#include <concepts>
-#include <cstddef>
-#include <cstdint>
-#include <type_traits>
-#include <utility>
+#include <string_view>
 
 namespace ioj::settings {
 struct TurretPresentation {
+    static constexpr std::array<std::string_view, 1> member_names{"death_effect_scale"};
+
     bool operator==(TurretPresentation const&) const = default;
-
-    enum class Field : std::uint8_t {
-        death_effect_scale,
-    };
-
-    template <Field Selected, typename Self>
-    static constexpr decltype(auto) get_field(Self& self)
-        requires (std::same_as<std::remove_const_t<Self>, TurretPresentation> &&
-                  std::to_underlying(Selected) < enum_count<typename Self::Field>())
-    {
-        if constexpr (Selected == Field::death_effect_scale) {
-            return (self.death_effect_scale);
-        }
-    }
-
-    template <Field Selected, typename Self, typename Visitor>
-    static constexpr void invoke_field(Self& self, Visitor&& visitor) {
-        std::forward<Visitor>(visitor).template operator()<Selected>(get_field<Selected>(self));
-    }
-
-    template <typename Self, typename Visitor>
-    static constexpr void visit_field(Self& self, Field field, Visitor&& visitor)
-        requires std::same_as<std::remove_const_t<Self>, TurretPresentation>
-    {
-        switch (field) {
-            case Field::death_effect_scale:
-                return invoke_field<Field::death_effect_scale>(self,
-                                                               std::forward<Visitor>(visitor));
-        }
-        assert((false && "Invalid record field"));
-        std::unreachable();
-    }
 
     float death_effect_scale{1.f};
 };
 } // namespace ioj::settings
-namespace ioj {
+namespace ioj::s7 {
 template <>
-[[nodiscard]] constexpr auto enum_count<settings::TurretPresentation::Field>() noexcept
-    -> std::size_t {
-    return 1ULL;
-}
+struct RecordSchema<settings::TurretPresentation> {
+    static constexpr std::string_view tag{"turrets-presentation"};
 
-template <>
-inline constexpr auto enum_strings<settings::TurretPresentation::Field, Name>{
-    PackedStrings{"death_effect_scale", std::array<std::uint8_t, 2>{0, 19}}};
-} // namespace ioj
+    static constexpr std::array<std::string_view, 1> field_names{"death-effect-scale"};
+
+    static constexpr bool writable{true};
+};
+} // namespace ioj::s7

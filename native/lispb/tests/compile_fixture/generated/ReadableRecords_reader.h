@@ -6,377 +6,109 @@
 #include "ioj/s7/field_constraints.h"
 #include "ioj/s7/record_reader.h"
 #include "ReadableRecords.h"
-#include <ioj/s7/field_reader.h>
 
 #include <array>
-#include <cstdint>
-#include <expected>
-#include <optional>
-#include <string>
-#include <string_view>
-#include <utility>
+#include <cstddef>
 
 namespace ioj::s7 {
 template <>
 struct TypeReader<codegen_compile_fixture::EmptyReadable>
-    : RecordReader<codegen_compile_fixture::EmptyReadable> {
-    static void decode(DecodeContext ctx, value_type&) {
-        decode_record<Field>(ctx, "empty", field_names, [](Field, auto const&) {});
-    }
-
-  private:
-    enum class Field : std::uint8_t {
-
-    };
-
-    static constexpr std::array<std::string_view, 0> field_names{};
-};
+    : RecordReader<codegen_compile_fixture::EmptyReadable> {};
 
 template <>
 struct TypeReader<codegen_compile_fixture::EmptyPositional>
-    : RecordReader<codegen_compile_fixture::EmptyPositional> {
-    static void decode(DecodeContext ctx, value_type&) {
-        auto const arguments{
-            positional_arguments(ctx.reader, ctx.node, "empty-position", ctx.path, 0ULL)};
-
-        if (!arguments) {
-            append_errors(ctx.errors, arguments.error());
-            return;
-        }
-    }
-};
+    : RecordReader<codegen_compile_fixture::EmptyPositional> {};
 
 template <>
 struct TypeReader<codegen_compile_fixture::PositionalChild>
     : RecordReader<codegen_compile_fixture::PositionalChild> {
-    static ReadResult<value_type> construct(DecodeContext ctx) {
-        std::optional<decltype(value_type::name)> value_name{};
-        std::optional<decltype(value_type::count)> value_count{};
-        auto const arguments{
-            positional_arguments(ctx.reader, ctx.node, "position", ctx.path, 2ULL)};
-
-        if (!arguments) {
-            append_errors(ctx.errors, arguments.error());
-            return ReadResult<value_type>{std::unexpect, std::move(ctx.errors)};
+    template <std::size_t I>
+    static void checks(auto&& check) {
+        if constexpr (I == 1ULL) {
+            check(constraints::nonnegative);
         }
-        FieldReader{
-            {ctx.reader, (*arguments)[0ULL], std::string{ctx.path} + ".name", ctx.mode, ctx.errors}}
-            .construct(value_name);
-        FieldReader{{ctx.reader,
-                     (*arguments)[1ULL],
-                     std::string{ctx.path} + ".count",
-                     ctx.mode,
-                     ctx.errors}}
-            .construct(value_count, constraints::nonnegative);
-        if (!ctx.errors.empty()) {
-            return ReadResult<value_type>{std::unexpect, std::move(ctx.errors)};
-        }
-
-        value_type result{.name = take_field(value_name), .count = take_field(value_count)};
-
-        return result;
     }
 
-    static void decode(DecodeContext ctx, value_type& result) {
-        auto const arguments{
-            positional_arguments(ctx.reader, ctx.node, "position", ctx.path, 2ULL)};
-
-        if (!arguments) {
-            append_errors(ctx.errors, arguments.error());
-            return;
-        }
-        FieldReader{{ctx.reader,
-                     (*arguments)[0ULL],
-                     std::string{ctx.path} + ".name",
-                     ctx.mode,
-                     ctx.errors}}(result.name);
-        FieldReader{{ctx.reader,
-                     (*arguments)[1ULL],
-                     std::string{ctx.path} + ".count",
-                     ctx.mode,
-                     ctx.errors}}(result.count, constraints::nonnegative);
+    static ReadResult<value_type> construct(DecodeContext ctx) {
+        return construct_record<value_type>(ctx, [](auto take) {
+            return value_type{.name = take.template operator()<0ULL>(),
+                              .count = take.template operator()<1ULL>()};
+        });
     }
 };
 
 template <>
 struct TypeReader<codegen_compile_fixture::DefaultReadable>
     : RecordReader<codegen_compile_fixture::DefaultReadable> {
-    static void decode(DecodeContext ctx, value_type& result) {
-        decode_record<Field>(
-            ctx,
-            "default",
-            field_names,
-            [&result](Field selected, auto const& read) {
-                value_type::visit_field(
-                    result, selected, [&read]<Field field>(auto& member) { read(member); });
-            },
-            required);
-    }
-
-  private:
-    using Field = value_type::Field;
-
-    static constexpr std::array<std::string_view, 2> field_names{"count", "maybe"};
-    static constexpr auto required{required_fields<Field, field_names.size()>({Field::count})};
+    static constexpr std::array<std::size_t, 1> required{0ULL};
 };
 
 template <>
 struct TypeReader<codegen_compile_fixture::RecursiveReadable>
-    : RecordReader<codegen_compile_fixture::RecursiveReadable> {
-    static void decode(DecodeContext ctx, value_type& result) {
-        decode_record<Field>(
-            ctx, "recursive", field_names, [&result](Field selected, auto const& read) {
-                value_type::visit_field(
-                    result, selected, [&read]<Field field>(auto& member) { read(member); });
-            });
-    }
-
-  private:
-    using Field = value_type::Field;
-
-    static constexpr std::array<std::string_view, 1> field_names{"children"};
-};
+    : RecordReader<codegen_compile_fixture::RecursiveReadable> {};
 
 template <>
 struct TypeReader<codegen_compile_fixture::BoundedInteger>
     : RecordReader<codegen_compile_fixture::BoundedInteger> {
-    static ReadResult<value_type> construct(DecodeContext ctx) {
-        std::optional<decltype(value_type::value)> value_value{};
-        decode_record<Field>(
-            ctx,
-            "integer",
-            field_names,
-            [&value_value](Field const field, auto const& read) {
-                switch (field) {
-                    case Field::value:
-                        read.construct(value_value,
-                                       constraints::minimum((-9223372036854775807LL - 1)),
-                                       constraints::maximum(9223372036854775806ULL));
-                        break;
-                }
-            },
-            required);
-        if (!ctx.errors.empty()) {
-            return ReadResult<value_type>{std::unexpect, std::move(ctx.errors)};
+    static constexpr std::array<std::size_t, 1> required{0ULL};
+
+    template <std::size_t I>
+    static void checks(auto&& check) {
+        if constexpr (I == 0ULL) {
+            check(constraints::minimum((-9223372036854775807LL - 1)),
+                  constraints::maximum(9223372036854775806ULL));
         }
-
-        value_type result{.value = take_field(value_value)};
-
-        return result;
     }
 
-    static void decode(DecodeContext ctx, value_type& result) {
-        decode_record<Field>(
-            ctx,
-            "integer",
-            field_names,
-            [&result](Field const field, auto const& read) {
-                switch (field) {
-                    case Field::value:
-                        read(result.value,
-                             constraints::minimum((-9223372036854775807LL - 1)),
-                             constraints::maximum(9223372036854775806ULL));
-                        break;
-                }
-            },
-            required);
+    static ReadResult<value_type> construct(DecodeContext ctx) {
+        return construct_record<value_type>(
+            ctx, [](auto take) { return value_type{.value = take.template operator()<0ULL>()}; });
     }
-
-  private:
-    enum class Field : std::uint8_t {
-        value,
-    };
-
-    static constexpr std::array<std::string_view, 1> field_names{"value"};
-    static constexpr auto required{required_fields<Field, field_names.size()>({Field::value})};
 };
 
 template <>
 struct TypeReader<codegen_compile_fixture::ReadableChild>
     : RecordReader<codegen_compile_fixture::ReadableChild> {
+    static constexpr std::array<std::size_t, 1> required{0ULL};
+
+    template <std::size_t I>
+    static void checks(auto&& check) {
+        if constexpr (I == 1ULL) {
+            check(constraints::nonnegative);
+        }
+    }
+
     static ReadResult<value_type> construct(DecodeContext ctx) {
-        std::optional<decltype(value_type::name)> value_name{};
-        std::optional<decltype(value_type::count)> value_count{};
-        decode_record<Field>(
-            ctx,
-            "child",
-            field_names,
-            [&value_name, &value_count](Field const field, auto const& read) {
-                switch (field) {
-                    case Field::name:
-                        read.construct(value_name);
-                        break;
-                    case Field::count:
-                        read.construct(value_count, constraints::nonnegative);
-                        break;
-                    default:
-                        std::unreachable();
-                }
-            },
-            required);
-        if (!ctx.errors.empty()) {
-            return ReadResult<value_type>{std::unexpect, std::move(ctx.errors)};
-        }
-
-        value_type result{.name = take_field(value_name)};
-
-        if (value_count) {
-            result.count = take_field(value_count);
-        }
-        return result;
+        return construct_record<value_type>(
+            ctx, [](auto take) { return value_type{.name = take.template operator()<0ULL>()}; });
     }
-
-    static void decode(DecodeContext ctx, value_type& result) {
-        decode_record<Field>(
-            ctx,
-            "child",
-            field_names,
-            [&result](Field selected, auto const& read) {
-                value_type::visit_field(result, selected, [&read]<Field field>(auto& member) {
-                    if constexpr (field == Field::count) {
-                        read(member, constraints::nonnegative);
-                    } else {
-                        read(member);
-                    }
-                });
-            },
-            required);
-    }
-
-  private:
-    using Field = value_type::Field;
-
-    static constexpr std::array<std::string_view, 2> field_names{"name", "count"};
-    static constexpr auto required{required_fields<Field, field_names.size()>({Field::name})};
 };
 
 template <>
 struct TypeReader<codegen_compile_fixture::ReadableRecord>
     : RecordReader<codegen_compile_fixture::ReadableRecord> {
+    static constexpr std::array<std::size_t, 1> required{0ULL};
+
+    template <std::size_t I>
+    static void checks(auto&& check) {
+        if constexpr (I == 5ULL) {
+            check(constraints::positive,
+                  constraints::finite,
+                  constraints::minimum(5.00000000000000000e-01),
+                  constraints::maximum(5ULL));
+        }
+        if constexpr (I == 6ULL) {
+            check(constraints::nonzero);
+        }
+        if constexpr (I == 7ULL) {
+            check(constraints::nonempty);
+        }
+    }
+
     static ReadResult<value_type> construct(DecodeContext ctx) {
-        std::optional<decltype(value_type::child)> value_child{};
-        std::optional<decltype(value_type::values)> value_values{};
-        std::optional<decltype(value_type::points)> value_points{};
-        std::optional<decltype(value_type::enabled)> value_enabled{};
-        std::optional<decltype(value_type::maybe)> value_maybe{};
-        std::optional<decltype(value_type::scale)> value_scale{};
-        std::optional<decltype(value_type::offset)> value_offset{};
-        std::optional<decltype(value_type::title)> value_title{};
-        std::optional<decltype(value_type::mode)> value_mode{};
-        decode_record<Field>(
-            ctx,
-            "record",
-            field_names,
-            [&value_child,
-             &value_values,
-             &value_points,
-             &value_enabled,
-             &value_maybe,
-             &value_scale,
-             &value_offset,
-             &value_title,
-             &value_mode](Field const field, auto const& read) {
-                switch (field) {
-                    case Field::child:
-                        read.construct(value_child);
-                        break;
-                    case Field::values:
-                        read.construct(value_values);
-                        break;
-                    case Field::points:
-                        read.construct(value_points);
-                        break;
-                    case Field::enabled:
-                        read.construct(value_enabled);
-                        break;
-                    case Field::maybe:
-                        read.construct(value_maybe);
-                        break;
-                    case Field::scale:
-                        read.construct(value_scale,
-                                       constraints::positive,
-                                       constraints::finite,
-                                       constraints::minimum(5.00000000000000000e-01),
-                                       constraints::maximum(5ULL));
-                        break;
-                    case Field::offset:
-                        read.construct(value_offset, constraints::nonzero);
-                        break;
-                    case Field::title:
-                        read.construct(value_title, constraints::nonempty);
-                        break;
-                    case Field::mode:
-                        read.construct(value_mode);
-                        break;
-                    default:
-                        std::unreachable();
-                }
-            },
-            required);
-        if (!ctx.errors.empty()) {
-            return ReadResult<value_type>{std::unexpect, std::move(ctx.errors)};
-        }
-
-        value_type result{.child = take_field(value_child)};
-
-        if (value_values) {
-            result.values = take_field(value_values);
-        }
-        if (value_points) {
-            result.points = take_field(value_points);
-        }
-        if (value_enabled) {
-            result.enabled = take_field(value_enabled);
-        }
-        if (value_maybe) {
-            result.maybe = take_field(value_maybe);
-        }
-        if (value_scale) {
-            result.scale = take_field(value_scale);
-        }
-        if (value_offset) {
-            result.offset = take_field(value_offset);
-        }
-        if (value_title) {
-            result.title = take_field(value_title);
-        }
-        if (value_mode) {
-            result.mode = take_field(value_mode);
-        }
-        return result;
+        return construct_record<value_type>(
+            ctx, [](auto take) { return value_type{.child = take.template operator()<0ULL>()}; });
     }
-
-    static void decode(DecodeContext ctx, value_type& result) {
-        decode_record<Field>(
-            ctx,
-            "record",
-            field_names,
-            [&result](Field selected, auto const& read) {
-                value_type::visit_field(result, selected, [&read]<Field field>(auto& member) {
-                    if constexpr (field == Field::title) {
-                        read(member, constraints::nonempty);
-                    } else if constexpr (field == Field::scale) {
-                        read(member,
-                             constraints::positive,
-                             constraints::finite,
-                             constraints::minimum(5.00000000000000000e-01),
-                             constraints::maximum(5ULL));
-                    } else if constexpr (field == Field::offset) {
-                        read(member, constraints::nonzero);
-                    } else {
-                        read(member);
-                    }
-                });
-            },
-            required);
-    }
-
-  private:
-    using Field = value_type::Field;
-
-    static constexpr std::array<std::string_view, 9> field_names{
-        "child", "values", "samples", "enabled", "maybe", "scale", "offset", "title", "mode"};
-    static constexpr auto required{required_fields<Field, field_names.size()>({Field::child})};
 };
 
 } // namespace ioj::s7

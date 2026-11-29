@@ -221,7 +221,7 @@ target_link_libraries(structural-diff-reject-unsupported
 add_test(NAME StructuralDiffRejectsUnsupportedType
   COMMAND "${CMAKE_COMMAND}" "-DBUILD_DIR=${CMAKE_BINARY_DIR}"
     -DREJECT_TARGET=structural-diff-reject-unsupported
-    "-DEXPECTED_DIAGNOSTIC=Structural diff requires a generated visitor"
+    "-DEXPECTED_DIAGNOSTIC=Structural diff requires member names"
     -P "${PROJECT_SOURCE_DIR}/cmake/expect_compile_failure.cmake"
 )
 set_tests_properties(StructuralDiffRejectsUnsupportedType PROPERTIES

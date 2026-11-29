@@ -4,69 +4,18 @@
 #pragma once
 
 #include "ioj/constrained_numbers.h"
-#include "ioj/enum_strings.h"
-#include "ioj/enum_traits.h"
+#include "ioj/s7/record_schema.h"
 
 #include <array>
-#include <cassert>
-#include <concepts>
-#include <cstddef>
 #include <cstdint>
-#include <type_traits>
-#include <utility>
+#include <string_view>
 
 namespace ioj::sim {
 struct LaserWeaponSimConfig {
+    static constexpr std::array<std::string_view, 4> member_names{
+        "damage", "projectile_speed", "max_distance", "fire_cooldown"};
+
     bool operator==(LaserWeaponSimConfig const&) const = default;
-
-    enum class Field : std::uint8_t {
-        damage,
-        projectile_speed,
-        max_distance,
-        fire_cooldown,
-    };
-
-    template <Field Selected, typename Self>
-    static constexpr decltype(auto) get_field(Self& self)
-        requires (std::same_as<std::remove_const_t<Self>, LaserWeaponSimConfig> &&
-                  std::to_underlying(Selected) < enum_count<typename Self::Field>())
-    {
-        if constexpr (Selected == Field::damage) {
-            return (self.damage);
-        }
-        if constexpr (Selected == Field::projectile_speed) {
-            return (self.projectile_speed);
-        }
-        if constexpr (Selected == Field::max_distance) {
-            return (self.max_distance);
-        }
-        if constexpr (Selected == Field::fire_cooldown) {
-            return (self.fire_cooldown);
-        }
-    }
-
-    template <Field Selected, typename Self, typename Visitor>
-    static constexpr void invoke_field(Self& self, Visitor&& visitor) {
-        std::forward<Visitor>(visitor).template operator()<Selected>(get_field<Selected>(self));
-    }
-
-    template <typename Self, typename Visitor>
-    static constexpr void visit_field(Self& self, Field field, Visitor&& visitor)
-        requires std::same_as<std::remove_const_t<Self>, LaserWeaponSimConfig>
-    {
-        switch (field) {
-            case Field::damage:
-                return invoke_field<Field::damage>(self, std::forward<Visitor>(visitor));
-            case Field::projectile_speed:
-                return invoke_field<Field::projectile_speed>(self, std::forward<Visitor>(visitor));
-            case Field::max_distance:
-                return invoke_field<Field::max_distance>(self, std::forward<Visitor>(visitor));
-            case Field::fire_cooldown:
-                return invoke_field<Field::fire_cooldown>(self, std::forward<Visitor>(visitor));
-        }
-        assert((false && "Invalid record field"));
-        std::unreachable();
-    }
 
     std::int32_t damage{5};
     ioj::PositiveFinite<float> projectile_speed{10000.f};
@@ -74,15 +23,14 @@ struct LaserWeaponSimConfig {
     ioj::NonNegativeFinite<float> fire_cooldown{0.33f};
 };
 } // namespace ioj::sim
-namespace ioj {
+namespace ioj::s7 {
 template <>
-[[nodiscard]] constexpr auto enum_count<sim::LaserWeaponSimConfig::Field>() noexcept
-    -> std::size_t {
-    return 4ULL;
-}
+struct RecordSchema<sim::LaserWeaponSimConfig> {
+    static constexpr std::string_view tag{"laser"};
 
-template <>
-inline constexpr auto enum_strings<sim::LaserWeaponSimConfig::Field, Name>{
-    PackedStrings{"damage\000projectile_speed\000max_distance\000fire_cooldown",
-                  std::array<std::uint8_t, 5>{0, 7, 24, 37, 51}}};
-} // namespace ioj
+    static constexpr std::array<std::string_view, 4> field_names{
+        "damage", "projectile-speed", "max-distance", "fire-cooldown"};
+
+    static constexpr bool writable{true};
+};
+} // namespace ioj::s7

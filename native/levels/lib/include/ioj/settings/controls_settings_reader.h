@@ -7,63 +7,33 @@
 #include "ioj/s7/record_reader.h"
 #include "ioj/settings/binding_value_reader.h"
 #include "ioj/settings/controls_settings.h"
-#include <ioj/s7/field_reader.h>
 
 #include <array>
-#include <string_view>
+#include <cstddef>
 
 namespace ioj::s7 {
 template <>
 struct TypeReader<ControlsSettings> : RecordReader<ControlsSettings> {
-    static void decode(DecodeContext ctx, value_type& result) {
-        decode_record<Field>(
-            ctx,
-            "controls-settings",
-            field_names,
-            [&result](Field selected, auto const& read) {
-                value_type::visit_field(result, selected, [&read]<Field field>(auto& member) {
-                    if constexpr (field == Field::mouse_turn_sensitivity) {
-                        read(member,
-                             constraints::finite,
-                             constraints::minimum(1.00000000000000002e-02),
-                             constraints::maximum(2.00000000000000000e+00));
-                    } else if constexpr (field == Field::gamepad_turn_sensitivity) {
-                        read(member,
-                             constraints::finite,
-                             constraints::minimum(2.50000000000000000e-01),
-                             constraints::maximum(2.00000000000000000e+00));
-                    } else if constexpr (field == Field::gamepad_turn_dead_zone) {
-                        read(member,
-                             constraints::finite,
-                             constraints::minimum(0.00000000000000000e+00),
-                             constraints::maximum(5.00000000000000000e-01));
-                    } else {
-                        read(member);
-                    }
-                });
-            },
-            required);
+    static constexpr std::array<std::size_t, 7> required{0ULL, 1ULL, 2ULL, 3ULL, 4ULL, 5ULL, 6ULL};
+
+    template <std::size_t I>
+    static void checks(auto&& check) {
+        if constexpr (I == 0ULL) {
+            check(constraints::finite,
+                  constraints::minimum(1.00000000000000002e-02),
+                  constraints::maximum(2.00000000000000000e+00));
+        }
+        if constexpr (I == 1ULL) {
+            check(constraints::finite,
+                  constraints::minimum(2.50000000000000000e-01),
+                  constraints::maximum(2.00000000000000000e+00));
+        }
+        if constexpr (I == 2ULL) {
+            check(constraints::finite,
+                  constraints::minimum(0.00000000000000000e+00),
+                  constraints::maximum(5.00000000000000000e-01));
+        }
     }
-
-  private:
-    using Field = value_type::Field;
-
-    static constexpr std::array<std::string_view, 8> field_names{"mouse-turn-sensitivity",
-                                                                 "gamepad-turn-sensitivity",
-                                                                 "gamepad-turn-dead-zone",
-                                                                 "invert-mouse-pitch",
-                                                                 "invert-mouse-yaw",
-                                                                 "invert-gamepad-pitch",
-                                                                 "invert-gamepad-yaw",
-                                                                 "bindings"};
-    static constexpr auto required{
-        required_fields<Field, field_names.size()>({Field::mouse_turn_sensitivity,
-                                                    Field::gamepad_turn_sensitivity,
-                                                    Field::gamepad_turn_dead_zone,
-                                                    Field::invert_mouse_pitch,
-                                                    Field::invert_mouse_yaw,
-                                                    Field::invert_gamepad_pitch,
-                                                    Field::invert_gamepad_yaw})};
 };
 
 } // namespace ioj::s7

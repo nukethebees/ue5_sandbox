@@ -6,64 +6,20 @@
 #include "ioj/s7/record_reader.h"
 #include "ReadableRecords_reader.h"
 #include "ReaderDependency.h"
-#include <ioj/s7/field_reader.h>
 
 #include <array>
-#include <cstdint>
-#include <expected>
-#include <optional>
-#include <string_view>
-#include <utility>
+#include <cstddef>
 
 namespace ioj::s7 {
 template <>
 struct TypeReader<codegen_compile_fixture::ReaderDependency>
     : RecordReader<codegen_compile_fixture::ReaderDependency> {
+    static constexpr std::array<std::size_t, 1> required{0ULL};
+
     static ReadResult<value_type> construct(DecodeContext ctx) {
-        std::optional<decltype(value_type::child)> value_child{};
-        decode_record<Field>(
-            ctx,
-            "dependent",
-            field_names,
-            [&value_child](Field const field, auto const& read) {
-                switch (field) {
-                    case Field::child:
-                        read.construct(value_child);
-                        break;
-                }
-            },
-            required);
-        if (!ctx.errors.empty()) {
-            return ReadResult<value_type>{std::unexpect, std::move(ctx.errors)};
-        }
-
-        value_type result{.child = take_field(value_child)};
-
-        return result;
+        return construct_record<value_type>(
+            ctx, [](auto take) { return value_type{.child = take.template operator()<0ULL>()}; });
     }
-
-    static void decode(DecodeContext ctx, value_type& result) {
-        decode_record<Field>(
-            ctx,
-            "dependent",
-            field_names,
-            [&result](Field const field, auto const& read) {
-                switch (field) {
-                    case Field::child:
-                        read(result.child);
-                        break;
-                }
-            },
-            required);
-    }
-
-  private:
-    enum class Field : std::uint8_t {
-        child,
-    };
-
-    static constexpr std::array<std::string_view, 1> field_names{"child"};
-    static constexpr auto required{required_fields<Field, field_names.size()>({Field::child})};
 };
 
 } // namespace ioj::s7

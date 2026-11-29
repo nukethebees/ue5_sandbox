@@ -4,21 +4,17 @@
 #pragma once
 
 #include "ioj/constrained_value.h"
-#include "ioj/enum_strings.h"
-#include "ioj/enum_traits.h"
 #include "ioj/packed_value.h"
+#include "ioj/s7/record_schema.h"
 
 #include <compile_fixture/range_policy.hpp>
 
 #include <array>
 #include <cassert>
 #include <compare>
-#include <concepts>
-#include <cstddef>
 #include <cstdint>
 #include <optional>
-#include <type_traits>
-#include <utility>
+#include <string_view>
 
 namespace codegen_compile_fixture {
 struct ReaderHealth;
@@ -69,44 +65,9 @@ struct ScalarSettings {
 };
 
 struct RangeValue {
+    static constexpr std::array<std::string_view, 2> member_names{"minimum", "maximum"};
+
     bool operator==(RangeValue const&) const = default;
-
-    enum class Field : std::uint8_t {
-        minimum,
-        maximum,
-    };
-
-    template <Field Selected, typename Self>
-    static constexpr decltype(auto) get_field(Self& self)
-        requires (std::same_as<std::remove_const_t<Self>, RangeValue> &&
-                  std::to_underlying(Selected) < ioj::enum_count<typename Self::Field>())
-    {
-        if constexpr (Selected == Field::minimum) {
-            return (self.minimum);
-        }
-        if constexpr (Selected == Field::maximum) {
-            return (self.maximum);
-        }
-    }
-
-    template <Field Selected, typename Self, typename Visitor>
-    static constexpr void invoke_field(Self& self, Visitor&& visitor) {
-        std::forward<Visitor>(visitor).template operator()<Selected>(get_field<Selected>(self));
-    }
-
-    template <typename Self, typename Visitor>
-    static constexpr void visit_field(Self& self, Field field, Visitor&& visitor)
-        requires std::same_as<std::remove_const_t<Self>, RangeValue>
-    {
-        switch (field) {
-            case Field::minimum:
-                return invoke_field<Field::minimum>(self, std::forward<Visitor>(visitor));
-            case Field::maximum:
-                return invoke_field<Field::maximum>(self, std::forward<Visitor>(visitor));
-        }
-        assert((false && "Invalid record field"));
-        std::unreachable();
-    }
 
     int minimum{0};
     int maximum{10};
@@ -115,200 +76,33 @@ struct RangeValue {
 using Range = ioj::ConstrainedValue<RangeValue, range_policy>;
 
 struct RangeSettings {
-    enum class Field : std::uint8_t {
-        range,
-        enabled,
-    };
-
-    template <Field Selected, typename Self>
-    static constexpr decltype(auto) get_field(Self& self)
-        requires (std::same_as<std::remove_const_t<Self>, RangeSettings> &&
-                  std::to_underlying(Selected) < ioj::enum_count<typename Self::Field>())
-    {
-        if constexpr (Selected == Field::range) {
-            return (self.range);
-        }
-        if constexpr (Selected == Field::enabled) {
-            return (self.enabled);
-        }
-    }
-
-    template <Field Selected, typename Self, typename Visitor>
-    static constexpr void invoke_field(Self& self, Visitor&& visitor) {
-        std::forward<Visitor>(visitor).template operator()<Selected>(get_field<Selected>(self));
-    }
-
-    template <typename Self, typename Visitor>
-    static constexpr void visit_field(Self& self, Field field, Visitor&& visitor)
-        requires std::same_as<std::remove_const_t<Self>, RangeSettings>
-    {
-        switch (field) {
-            case Field::range:
-                return invoke_field<Field::range>(self, std::forward<Visitor>(visitor));
-            case Field::enabled:
-                return invoke_field<Field::enabled>(self, std::forward<Visitor>(visitor));
-        }
-        assert((false && "Invalid record field"));
-        std::unreachable();
-    }
+    static constexpr std::array<std::string_view, 2> member_names{"range", "enabled"};
 
     Range range{};
     bool enabled{true};
 };
 
 struct ApiPair {
-    enum class Field : std::uint8_t {
-        x,
-        y,
-    };
-
-    template <Field Selected, typename Self>
-    static constexpr decltype(auto) get_field(Self& self)
-        requires (std::same_as<std::remove_const_t<Self>, ApiPair> &&
-                  std::to_underlying(Selected) < ioj::enum_count<typename Self::Field>())
-    {
-        if constexpr (Selected == Field::x) {
-            return (self.x);
-        }
-        if constexpr (Selected == Field::y) {
-            return (self.y);
-        }
-    }
-
-    template <Field Selected, typename Self, typename Visitor>
-    static constexpr void invoke_field(Self& self, Visitor&& visitor) {
-        std::forward<Visitor>(visitor).template operator()<Selected>(get_field<Selected>(self));
-    }
-
-    template <typename Self, typename Visitor>
-    static constexpr void visit_field(Self& self, Field field, Visitor&& visitor)
-        requires std::same_as<std::remove_const_t<Self>, ApiPair>
-    {
-        switch (field) {
-            case Field::x:
-                return invoke_field<Field::x>(self, std::forward<Visitor>(visitor));
-            case Field::y:
-                return invoke_field<Field::y>(self, std::forward<Visitor>(visitor));
-        }
-        assert((false && "Invalid record field"));
-        std::unreachable();
-    }
+    static constexpr std::array<std::string_view, 2> member_names{"x", "y"};
 
     float x;
     float y;
 };
 
 struct FormerVisitorNames {
-    enum class Field : std::uint8_t {
-        Count,
-        field_name,
-    };
-
-    template <Field Selected, typename Self>
-    static constexpr decltype(auto) get_field(Self& self)
-        requires (std::same_as<std::remove_const_t<Self>, FormerVisitorNames> &&
-                  std::to_underlying(Selected) < ioj::enum_count<typename Self::Field>())
-    {
-        if constexpr (Selected == Field::Count) {
-            return (self.Count);
-        }
-        if constexpr (Selected == Field::field_name) {
-            return (self.field_name);
-        }
-    }
-
-    template <Field Selected, typename Self, typename Visitor>
-    static constexpr void invoke_field(Self& self, Visitor&& visitor) {
-        std::forward<Visitor>(visitor).template operator()<Selected>(get_field<Selected>(self));
-    }
-
-    template <typename Self, typename Visitor>
-    static constexpr void visit_field(Self& self, Field field, Visitor&& visitor)
-        requires std::same_as<std::remove_const_t<Self>, FormerVisitorNames>
-    {
-        switch (field) {
-            case Field::Count:
-                return invoke_field<Field::Count>(self, std::forward<Visitor>(visitor));
-            case Field::field_name:
-                return invoke_field<Field::field_name>(self, std::forward<Visitor>(visitor));
-        }
-        assert((false && "Invalid record field"));
-        std::unreachable();
-    }
+    static constexpr std::array<std::string_view, 2> member_names{"Count", "field_name"};
 
     int Count;
     int field_name;
 };
 
 struct EmptySettings {
-    enum class Field : std::uint8_t {
-
-    };
-
-    template <Field Selected, typename Self>
-    static constexpr decltype(auto) get_field(Self&)
-        requires (std::same_as<std::remove_const_t<Self>, EmptySettings> &&
-                  std::to_underlying(Selected) < ioj::enum_count<typename Self::Field>())
-    {}
-
-    template <Field Selected, typename Self, typename Visitor>
-    static constexpr void invoke_field(Self& self, Visitor&& visitor) {
-        std::forward<Visitor>(visitor).template operator()<Selected>(get_field<Selected>(self));
-    }
-
-    template <typename Self, typename Visitor>
-    static constexpr void visit_field(Self&, Field field, Visitor&&)
-        requires std::same_as<std::remove_const_t<Self>, EmptySettings>
-    {
-        switch (field) {}
-        assert((false && "Invalid record field"));
-        std::unreachable();
-    }
+    static constexpr std::array<std::string_view, 0> member_names{};
 };
 
 struct WeaponSettings {
-    enum class Field : std::uint8_t {
-        damage,
-        turn_rate,
-        asset_distance,
-    };
-
-    template <Field Selected, typename Self>
-    static constexpr decltype(auto) get_field(Self& self)
-        requires (std::same_as<std::remove_const_t<Self>, WeaponSettings> &&
-                  std::to_underlying(Selected) < ioj::enum_count<typename Self::Field>())
-    {
-        if constexpr (Selected == Field::damage) {
-            return (self.damage);
-        }
-        if constexpr (Selected == Field::turn_rate) {
-            return (self.turn_rate);
-        }
-        if constexpr (Selected == Field::asset_distance) {
-            return (self.asset_distance);
-        }
-    }
-
-    template <Field Selected, typename Self, typename Visitor>
-    static constexpr void invoke_field(Self& self, Visitor&& visitor) {
-        std::forward<Visitor>(visitor).template operator()<Selected>(get_field<Selected>(self));
-    }
-
-    template <typename Self, typename Visitor>
-    static constexpr void visit_field(Self& self, Field field, Visitor&& visitor)
-        requires std::same_as<std::remove_const_t<Self>, WeaponSettings>
-    {
-        switch (field) {
-            case Field::damage:
-                return invoke_field<Field::damage>(self, std::forward<Visitor>(visitor));
-            case Field::turn_rate:
-                return invoke_field<Field::turn_rate>(self, std::forward<Visitor>(visitor));
-            case Field::asset_distance:
-                return invoke_field<Field::asset_distance>(self, std::forward<Visitor>(visitor));
-        }
-        assert((false && "Invalid record field"));
-        std::unreachable();
-    }
+    static constexpr std::array<std::string_view, 3> member_names{
+        "damage", "turn_rate", "asset_distance"};
 
     int damage{5};
     float turn_rate{2.f};
@@ -316,124 +110,55 @@ struct WeaponSettings {
 };
 
 struct ActorSettings {
-    enum class Field : std::uint8_t {
-        max_health,
-        weapon,
-        optional_limit,
-    };
-
-    template <Field Selected, typename Self>
-    static constexpr decltype(auto) get_field(Self& self)
-        requires (std::same_as<std::remove_const_t<Self>, ActorSettings> &&
-                  std::to_underlying(Selected) < ioj::enum_count<typename Self::Field>())
-    {
-        if constexpr (Selected == Field::max_health) {
-            return (self.max_health);
-        }
-        if constexpr (Selected == Field::weapon) {
-            return (self.weapon);
-        }
-        if constexpr (Selected == Field::optional_limit) {
-            return (self.optional_limit);
-        }
-    }
-
-    template <Field Selected, typename Self, typename Visitor>
-    static constexpr void invoke_field(Self& self, Visitor&& visitor) {
-        std::forward<Visitor>(visitor).template operator()<Selected>(get_field<Selected>(self));
-    }
-
-    template <typename Self, typename Visitor>
-    static constexpr void visit_field(Self& self, Field field, Visitor&& visitor)
-        requires std::same_as<std::remove_const_t<Self>, ActorSettings>
-    {
-        switch (field) {
-            case Field::max_health:
-                return invoke_field<Field::max_health>(self, std::forward<Visitor>(visitor));
-            case Field::weapon:
-                return invoke_field<Field::weapon>(self, std::forward<Visitor>(visitor));
-            case Field::optional_limit:
-                return invoke_field<Field::optional_limit>(self, std::forward<Visitor>(visitor));
-        }
-        assert((false && "Invalid record field"));
-        std::unreachable();
-    }
+    static constexpr std::array<std::string_view, 3> member_names{
+        "max_health", "weapon", "optional_limit"};
 
     int max_health{100};
     WeaponSettings weapon{};
     std::optional<int> optional_limit{3};
 };
 } // namespace codegen_compile_fixture
-namespace ioj {
+namespace ioj::s7 {
 template <>
-[[nodiscard]] constexpr auto enum_count<codegen_compile_fixture::RangeValue::Field>() noexcept
-    -> std::size_t {
-    return 2ULL;
-}
+struct RecordSchema<codegen_compile_fixture::ScalarSettings> {
+    static constexpr std::string_view tag{"scalar"};
+
+    static constexpr std::array<std::string_view, 1> field_names{"health"};
+};
 
 template <>
-inline constexpr auto enum_strings<codegen_compile_fixture::RangeValue::Field, Name>{
-    PackedStrings{"minimum\000maximum", std::array<std::uint8_t, 3>{0, 8, 16}}};
+struct RecordSchema<codegen_compile_fixture::RangeValue> {
+    static constexpr std::string_view tag{"range"};
+
+    static constexpr std::array<std::string_view, 2> field_names{"minimum", "maximum"};
+};
 
 template <>
-[[nodiscard]] constexpr auto enum_count<codegen_compile_fixture::RangeSettings::Field>() noexcept
-    -> std::size_t {
-    return 2ULL;
-}
+struct RecordSchema<codegen_compile_fixture::RangeSettings> {
+    static constexpr std::string_view tag{"ranges"};
+
+    static constexpr std::array<std::string_view, 2> field_names{"range", "enabled"};
+};
 
 template <>
-inline constexpr auto enum_strings<codegen_compile_fixture::RangeSettings::Field, Name>{
-    PackedStrings{"range\000enabled", std::array<std::uint8_t, 3>{0, 6, 14}}};
+struct RecordSchema<codegen_compile_fixture::EmptySettings> {
+    static constexpr std::string_view tag{"empty-settings"};
+
+    static constexpr std::array<std::string_view, 0> field_names{};
+};
 
 template <>
-[[nodiscard]] constexpr auto enum_count<codegen_compile_fixture::ApiPair::Field>() noexcept
-    -> std::size_t {
-    return 2ULL;
-}
+struct RecordSchema<codegen_compile_fixture::WeaponSettings> {
+    static constexpr std::string_view tag{"weapon"};
+
+    static constexpr std::array<std::string_view, 3> field_names{"damage", "turn-speed", ""};
+};
 
 template <>
-inline constexpr auto enum_strings<codegen_compile_fixture::ApiPair::Field, Name>{
-    PackedStrings{"x\000y", std::array<std::uint8_t, 3>{0, 2, 4}}};
+struct RecordSchema<codegen_compile_fixture::ActorSettings> {
+    static constexpr std::string_view tag{"actor"};
 
-template <>
-[[nodiscard]] constexpr auto
-    enum_count<codegen_compile_fixture::FormerVisitorNames::Field>() noexcept -> std::size_t {
-    return 2ULL;
-}
-
-template <>
-inline constexpr auto enum_strings<codegen_compile_fixture::FormerVisitorNames::Field, Name>{
-    PackedStrings{"Count\000field_name", std::array<std::uint8_t, 3>{0, 6, 17}}};
-
-template <>
-[[nodiscard]] constexpr auto enum_count<codegen_compile_fixture::EmptySettings::Field>() noexcept
-    -> std::size_t {
-    return 0ULL;
-}
-
-template <>
-inline constexpr auto enum_strings<codegen_compile_fixture::EmptySettings::Field, Name>{
-    PackedStrings{"", std::array<std::uint8_t, 1>{0}}};
-
-template <>
-[[nodiscard]] constexpr auto enum_count<codegen_compile_fixture::WeaponSettings::Field>() noexcept
-    -> std::size_t {
-    return 3ULL;
-}
-
-template <>
-inline constexpr auto enum_strings<codegen_compile_fixture::WeaponSettings::Field, Name>{
-    PackedStrings{"damage\000turn_rate\000asset_distance",
-                  std::array<std::uint8_t, 4>{0, 7, 17, 32}}};
-
-template <>
-[[nodiscard]] constexpr auto enum_count<codegen_compile_fixture::ActorSettings::Field>() noexcept
-    -> std::size_t {
-    return 3ULL;
-}
-
-template <>
-inline constexpr auto enum_strings<codegen_compile_fixture::ActorSettings::Field, Name>{
-    PackedStrings{"max_health\000weapon\000optional_limit",
-                  std::array<std::uint8_t, 4>{0, 11, 18, 33}}};
-} // namespace ioj
+    static constexpr std::array<std::string_view, 3> field_names{
+        "max-health", "weapon", "optional-limit"};
+};
+} // namespace ioj::s7

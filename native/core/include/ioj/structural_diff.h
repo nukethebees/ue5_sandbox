@@ -1,7 +1,6 @@
 #pragma once
 
-#include <ioj/enum_strings.h>
-#include <ioj/enum_traits.h>
+#include <ioj/aggregate_fields.h>
 
 #include <algorithm>
 #include <concepts>
@@ -120,12 +119,6 @@ concept Constrained = requires(T const& value, typename T::value_type const& inn
 };
 
 template <typename T>
-concept Record = requires(typename T::Field field) {
-    { enum_count<typename T::Field>() } -> std::same_as<std::size_t>;
-    { to_string(field) } -> std::convertible_to<std::string_view>;
-};
-
-template <typename T>
 concept Custom = requires(T const& expected, T const& actual, DiffContext& context) {
     diff_members(expected, actual, context);
 };
@@ -135,14 +128,14 @@ template <typename T>
 void diff_value(T const& expected, T const& actual, DiffContext& context) {
     if constexpr (diff_detail::Custom<T>) {
         diff_members(expected, actual, context);
-    } else if constexpr (diff_detail::Record<T>) {
-        using Field = typename T::Field;
-        constexpr auto count{enum_count<Field>()};
-        for (std::size_t index{}; index < count; ++index) {
-            T::visit_field(
-                expected, static_cast<Field>(index), [&]<Field field>(auto const& member) {
-                    context.diff(to_string(field), member, T::template get_field<field>(actual));
-                });
+    } else if constexpr (requires { T::member_names; }) {
+        auto const& [... expected_fields]{expected};
+        auto const& [... actual_fields]{actual};
+        static_assert(sizeof...(expected_fields) == T::member_names.size());
+        static constexpr auto const& [... indices]{field_indices<sizeof...(expected_fields)>};
+        template for (constexpr auto index : {indices...}) {
+            context.diff(
+                T::member_names[index], expected_fields...[index], actual_fields...[index]);
         }
     } else if constexpr (diff_detail::Constrained<T>) {
         diff_value(expected.ref(), actual.ref(), context);
@@ -167,7 +160,7 @@ void diff_value(T const& expected, T const& actual, DiffContext& context) {
         }
     } else {
         static_assert(sizeof(T) == 0,
-                      "Structural diff requires a generated visitor, supported container, "
+                      "Structural diff requires member names, a supported container, "
                       "equality, or ADL diff_members");
     }
 }

@@ -4,9 +4,21 @@
 #pragma once
 
 #include "compile_fixture/target.hpp"
+#include "ioj/s7/record_schema.h"
+
+#include <array>
+#include <string_view>
 
 namespace codegen_compile_fixture {
 struct UnsupportedReader {
     FTarget target{};
 };
 } // namespace codegen_compile_fixture
+namespace ioj::s7 {
+template <>
+struct RecordSchema<codegen_compile_fixture::UnsupportedReader> {
+    static constexpr std::string_view tag{"unsupported"};
+
+    static constexpr std::array<std::string_view, 1> field_names{"target"};
+};
+} // namespace ioj::s7

@@ -3,76 +3,28 @@
 
 #pragma once
 
-#include "ioj/enum_strings.h"
-#include "ioj/enum_traits.h"
+#include "ioj/s7/record_schema.h"
 #include "Records.h"
 
 #include <array>
-#include <cassert>
-#include <concepts>
-#include <cstddef>
-#include <cstdint>
-#include <type_traits>
-#include <utility>
+#include <string_view>
 
 namespace codegen_compile_fixture {
 struct SettingsTarget {
-    enum class Field : std::uint8_t {
-        first,
-        second,
-        external_value,
-    };
-
-    template <Field Selected, typename Self>
-    static constexpr decltype(auto) get_field(Self& self)
-        requires (std::same_as<std::remove_const_t<Self>, SettingsTarget> &&
-                  std::to_underlying(Selected) < ioj::enum_count<typename Self::Field>())
-    {
-        if constexpr (Selected == Field::first) {
-            return (self.first);
-        }
-        if constexpr (Selected == Field::second) {
-            return (self.second);
-        }
-        if constexpr (Selected == Field::external_value) {
-            return (self.external_value);
-        }
-    }
-
-    template <Field Selected, typename Self, typename Visitor>
-    static constexpr void invoke_field(Self& self, Visitor&& visitor) {
-        std::forward<Visitor>(visitor).template operator()<Selected>(get_field<Selected>(self));
-    }
-
-    template <typename Self, typename Visitor>
-    static constexpr void visit_field(Self& self, Field field, Visitor&& visitor)
-        requires std::same_as<std::remove_const_t<Self>, SettingsTarget>
-    {
-        switch (field) {
-            case Field::first:
-                return invoke_field<Field::first>(self, std::forward<Visitor>(visitor));
-            case Field::second:
-                return invoke_field<Field::second>(self, std::forward<Visitor>(visitor));
-            case Field::external_value:
-                return invoke_field<Field::external_value>(self, std::forward<Visitor>(visitor));
-        }
-        assert((false && "Invalid record field"));
-        std::unreachable();
-    }
+    static constexpr std::array<std::string_view, 3> member_names{
+        "first", "second", "external_value"};
 
     ActorSettings first{};
     ActorSettings second{};
     int external_value{0};
 };
 } // namespace codegen_compile_fixture
-namespace ioj {
+namespace ioj::s7 {
 template <>
-[[nodiscard]] constexpr auto enum_count<codegen_compile_fixture::SettingsTarget::Field>() noexcept
-    -> std::size_t {
-    return 3ULL;
-}
+struct RecordSchema<codegen_compile_fixture::SettingsTarget> {
+    static constexpr std::string_view tag{"settings"};
 
-template <>
-inline constexpr auto enum_strings<codegen_compile_fixture::SettingsTarget::Field, Name>{
-    PackedStrings{"first\000second\000external_value", std::array<std::uint8_t, 4>{0, 6, 13, 28}}};
-} // namespace ioj
+    static constexpr std::array<std::string_view, 3> field_names{
+        "first", "second", "external-value"};
+};
+} // namespace ioj::s7

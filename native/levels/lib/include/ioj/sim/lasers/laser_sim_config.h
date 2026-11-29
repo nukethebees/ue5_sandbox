@@ -4,63 +4,27 @@
 #pragma once
 
 #include "ioj/constrained_numbers.h"
-#include "ioj/enum_strings.h"
-#include "ioj/enum_traits.h"
+#include "ioj/s7/record_schema.h"
 
 #include <array>
-#include <cassert>
-#include <concepts>
-#include <cstddef>
-#include <cstdint>
-#include <type_traits>
-#include <utility>
+#include <string_view>
 
 namespace ioj::sim {
 struct LaserSimConfig {
+    static constexpr std::array<std::string_view, 1> member_names{"n_preallocated_instances"};
+
     bool operator==(LaserSimConfig const&) const = default;
-
-    enum class Field : std::uint8_t {
-        n_preallocated_instances,
-    };
-
-    template <Field Selected, typename Self>
-    static constexpr decltype(auto) get_field(Self& self)
-        requires (std::same_as<std::remove_const_t<Self>, LaserSimConfig> &&
-                  std::to_underlying(Selected) < enum_count<typename Self::Field>())
-    {
-        if constexpr (Selected == Field::n_preallocated_instances) {
-            return (self.n_preallocated_instances);
-        }
-    }
-
-    template <Field Selected, typename Self, typename Visitor>
-    static constexpr void invoke_field(Self& self, Visitor&& visitor) {
-        std::forward<Visitor>(visitor).template operator()<Selected>(get_field<Selected>(self));
-    }
-
-    template <typename Self, typename Visitor>
-    static constexpr void visit_field(Self& self, Field field, Visitor&& visitor)
-        requires std::same_as<std::remove_const_t<Self>, LaserSimConfig>
-    {
-        switch (field) {
-            case Field::n_preallocated_instances:
-                return invoke_field<Field::n_preallocated_instances>(
-                    self, std::forward<Visitor>(visitor));
-        }
-        assert((false && "Invalid record field"));
-        std::unreachable();
-    }
 
     ioj::NonNegative<std::int32_t> n_preallocated_instances{5000};
 };
 } // namespace ioj::sim
-namespace ioj {
+namespace ioj::s7 {
 template <>
-[[nodiscard]] constexpr auto enum_count<sim::LaserSimConfig::Field>() noexcept -> std::size_t {
-    return 1ULL;
-}
+struct RecordSchema<sim::LaserSimConfig> {
+    static constexpr std::string_view tag{"laser-projectiles"};
 
-template <>
-inline constexpr auto enum_strings<sim::LaserSimConfig::Field, Name>{
-    PackedStrings{"n_preallocated_instances", std::array<std::uint8_t, 2>{0, 25}}};
-} // namespace ioj
+    static constexpr std::array<std::string_view, 1> field_names{"n-preallocated-instances"};
+
+    static constexpr bool writable{true};
+};
+} // namespace ioj::s7

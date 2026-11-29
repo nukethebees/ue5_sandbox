@@ -8,22 +8,3 @@
 #include "ioj/settings/game_settings_state.h"
 #include "ioj/settings/video_settings_writer.h"
 #include <ioj/s7/writer.h>
-
-#include <string_view>
-
-namespace ioj::s7 {
-template <>
-struct TypeWriter<GameSettingsState> : RecordWriter<GameSettingsState> {
-    static constexpr std::string_view tag() { return "user-settings"; }
-
-    template <typename Visitor>
-    static void properties(Visitor& visit) {
-        using T = ioj::GameSettingsState;
-
-        visit("video", &T::video);
-        visit("audio", &T::audio);
-        visit("controls", &T::controls);
-    }
-};
-
-} // namespace ioj::s7

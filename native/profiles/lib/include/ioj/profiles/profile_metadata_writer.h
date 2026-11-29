@@ -5,22 +5,3 @@
 
 #include "ioj/profiles/profile_metadata.h"
 #include <ioj/s7/writer.h>
-
-#include <string_view>
-
-namespace ioj::s7 {
-template <>
-struct TypeWriter<profiles::ProfileMetadata> : RecordWriter<profiles::ProfileMetadata> {
-    static constexpr std::string_view tag() { return "profile-metadata"; }
-
-    template <typename Visitor>
-    static void properties(Visitor& visit) {
-        using T = ioj::profiles::ProfileMetadata;
-
-        visit("profile-id", &T::profile_id);
-        visit("display-name", &T::display_name);
-        visit("created-at", &T::created_at);
-    }
-};
-
-} // namespace ioj::s7

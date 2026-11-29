@@ -3,73 +3,31 @@
 
 #pragma once
 
-#include "ioj/enum_strings.h"
-#include "ioj/enum_traits.h"
+#include "ioj/s7/record_schema.h"
 #include "ioj/sim/levels/hud_update_period.h"
 
 #include <array>
-#include <cassert>
-#include <concepts>
-#include <cstddef>
-#include <cstdint>
-#include <type_traits>
-#include <utility>
+#include <string_view>
 
 namespace ioj::sim {
 struct HudSettings {
+    static constexpr std::array<std::string_view, 2> member_names{"player_status_update_period",
+                                                                  "entity_count_update_period"};
+
     bool operator==(HudSettings const&) const = default;
-
-    enum class Field : std::uint8_t {
-        player_status_update_period,
-        entity_count_update_period,
-    };
-
-    template <Field Selected, typename Self>
-    static constexpr decltype(auto) get_field(Self& self)
-        requires (std::same_as<std::remove_const_t<Self>, HudSettings> &&
-                  std::to_underlying(Selected) < enum_count<typename Self::Field>())
-    {
-        if constexpr (Selected == Field::player_status_update_period) {
-            return (self.player_status_update_period);
-        }
-        if constexpr (Selected == Field::entity_count_update_period) {
-            return (self.entity_count_update_period);
-        }
-    }
-
-    template <Field Selected, typename Self, typename Visitor>
-    static constexpr void invoke_field(Self& self, Visitor&& visitor) {
-        std::forward<Visitor>(visitor).template operator()<Selected>(get_field<Selected>(self));
-    }
-
-    template <typename Self, typename Visitor>
-    static constexpr void visit_field(Self& self, Field field, Visitor&& visitor)
-        requires std::same_as<std::remove_const_t<Self>, HudSettings>
-    {
-        switch (field) {
-            case Field::player_status_update_period:
-                return invoke_field<Field::player_status_update_period>(
-                    self, std::forward<Visitor>(visitor));
-            case Field::entity_count_update_period:
-                return invoke_field<Field::entity_count_update_period>(
-                    self, std::forward<Visitor>(visitor));
-        }
-        assert((false && "Invalid record field"));
-        std::unreachable();
-    }
 
     HudUpdatePeriod player_status_update_period{0.25f};
     HudUpdatePeriod entity_count_update_period{0.25f};
 };
 } // namespace ioj::sim
-namespace ioj {
+namespace ioj::s7 {
 template <>
-[[nodiscard]] constexpr auto enum_count<sim::HudSettings::Field>() noexcept -> std::size_t {
-    return 2ULL;
-}
+struct RecordSchema<sim::HudSettings> {
+    static constexpr std::string_view tag{"hud"};
 
-template <>
-inline constexpr auto enum_strings<sim::HudSettings::Field, Name>{
-    PackedStrings{"player_status_update_period\000entity_count_update_period",
-                  std::array<std::uint8_t, 3>{0, 28, 55}}};
-} // namespace ioj
+    static constexpr std::array<std::string_view, 2> field_names{"player-status-update-period",
+                                                                 "entity-count-update-period"};
+
+    static constexpr bool writable{true};
+};
+} // namespace ioj::s7

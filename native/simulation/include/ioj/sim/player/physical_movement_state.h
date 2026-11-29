@@ -3,70 +3,17 @@
 
 #pragma once
 
-#include "ioj/enum_strings.h"
-#include "ioj/enum_traits.h"
 #include "ioj/transform3d.h"
 #include "ioj/vector_value_math.h"
 
 #include <array>
-#include <cassert>
-#include <concepts>
-#include <cstddef>
-#include <cstdint>
-#include <type_traits>
-#include <utility>
+#include <string_view>
 
 namespace ioj::sim::player {
 struct PhysicalMovementState {
-    enum class Field : std::uint8_t {
-        transform,
-        velocity,
-    };
-
-    template <Field Selected, typename Self>
-    static constexpr decltype(auto) get_field(Self& self)
-        requires (std::same_as<std::remove_const_t<Self>, PhysicalMovementState> &&
-                  std::to_underlying(Selected) < enum_count<typename Self::Field>())
-    {
-        if constexpr (Selected == Field::transform) {
-            return (self.transform);
-        }
-        if constexpr (Selected == Field::velocity) {
-            return (self.velocity);
-        }
-    }
-
-    template <Field Selected, typename Self, typename Visitor>
-    static constexpr void invoke_field(Self& self, Visitor&& visitor) {
-        std::forward<Visitor>(visitor).template operator()<Selected>(get_field<Selected>(self));
-    }
-
-    template <typename Self, typename Visitor>
-    static constexpr void visit_field(Self& self, Field field, Visitor&& visitor)
-        requires std::same_as<std::remove_const_t<Self>, PhysicalMovementState>
-    {
-        switch (field) {
-            case Field::transform:
-                return invoke_field<Field::transform>(self, std::forward<Visitor>(visitor));
-            case Field::velocity:
-                return invoke_field<Field::velocity>(self, std::forward<Visitor>(visitor));
-        }
-        assert((false && "Invalid record field"));
-        std::unreachable();
-    }
+    static constexpr std::array<std::string_view, 2> member_names{"transform", "velocity"};
 
     Transform3d transform{};
     Vector3d velocity{};
 };
 } // namespace ioj::sim::player
-namespace ioj {
-template <>
-[[nodiscard]] constexpr auto enum_count<sim::player::PhysicalMovementState::Field>() noexcept
-    -> std::size_t {
-    return 2ULL;
-}
-
-template <>
-inline constexpr auto enum_strings<sim::player::PhysicalMovementState::Field, Name>{
-    PackedStrings{"transform\000velocity", std::array<std::uint8_t, 3>{0, 10, 19}}};
-} // namespace ioj

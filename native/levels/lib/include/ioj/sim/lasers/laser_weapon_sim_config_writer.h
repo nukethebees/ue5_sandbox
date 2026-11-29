@@ -5,23 +5,3 @@
 
 #include "ioj/sim/lasers/laser_weapon_sim_config.h"
 #include <ioj/s7/writer.h>
-
-#include <string_view>
-
-namespace ioj::s7 {
-template <>
-struct TypeWriter<sim::LaserWeaponSimConfig> : RecordWriter<sim::LaserWeaponSimConfig> {
-    static constexpr std::string_view tag() { return "laser"; }
-
-    template <typename Visitor>
-    static void properties(Visitor& visit) {
-        using T = ioj::sim::LaserWeaponSimConfig;
-
-        visit("damage", &T::damage);
-        visit("projectile-speed", &T::projectile_speed);
-        visit("max-distance", &T::max_distance);
-        visit("fire-cooldown", &T::fire_cooldown);
-    }
-};
-
-} // namespace ioj::s7

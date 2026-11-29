@@ -17,31 +17,3 @@
 #include "ioj/sim/spinners/spinner_sim_config_writer.h"
 #include "ioj/sim/turrets/turret_sim_config_writer.h"
 #include <ioj/s7/writer.h>
-
-#include <string_view>
-
-namespace ioj::s7 {
-template <>
-struct TypeWriter<settings::SettingsValues> : RecordWriter<settings::SettingsValues> {
-    static constexpr std::string_view tag() { return "settings"; }
-
-    template <typename Visitor>
-    static void properties(Visitor& visit) {
-        using T = ioj::settings::SettingsValues;
-
-        visit("entity-geometry", &T::entity_geometry);
-        visit("tick", &T::tick);
-        visit("player-ship", &T::player_ship);
-        visit("laser-projectiles", &T::laser_projectiles);
-        visit("capital-ships", &T::capital_ships);
-        visit("fighters", &T::fighters);
-        visit("turrets", &T::turrets);
-        visit("tube-spinners", &T::tube_spinners);
-        visit("collision-grid", &T::collision_grid);
-        visit("hud", &T::hud);
-        visit("presentation", &T::presentation);
-        visit("starfield", &T::starfield);
-    }
-};
-
-} // namespace ioj::s7

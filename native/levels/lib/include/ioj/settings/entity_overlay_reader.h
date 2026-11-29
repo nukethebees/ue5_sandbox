@@ -7,40 +7,18 @@
 #include "ioj/s7/record_reader.h"
 #include "ioj/settings/entity_overlay.h"
 #include "ioj/settings/soft_target_reader.h"
-#include <ioj/s7/field_reader.h>
 
-#include <array>
-#include <string_view>
+#include <cstddef>
 
 namespace ioj::s7 {
 template <>
 struct TypeReader<settings::EntityOverlay> : RecordReader<settings::EntityOverlay> {
-    static void decode(DecodeContext ctx, value_type& result) {
-        decode_record<Field>(
-            ctx, "entity-overlay", field_names, [&result](Field selected, auto const& read) {
-                value_type::visit_field(result, selected, [&read]<Field field>(auto& member) {
-                    if constexpr (field >= Field::maximum_range &&
-                                  field <= Field::maximum_inset_height_ratio) {
-                        read(member, constraints::finite);
-                    } else {
-                        read(member);
-                    }
-                });
-            });
+    template <std::size_t I>
+    static void checks(auto&& check) {
+        if constexpr (I >= 1ULL && I <= 7ULL) {
+            check(constraints::finite);
+        }
     }
-
-  private:
-    using Field = value_type::Field;
-
-    static constexpr std::array<std::string_view, 9> field_names{"enabled",
-                                                                 "maximum-range",
-                                                                 "bar-size-pixels",
-                                                                 "screen-offset-pixels",
-                                                                 "minimum-bar-scale",
-                                                                 "maximum-bar-scale",
-                                                                 "inset-pixels",
-                                                                 "maximum-inset-height-ratio",
-                                                                 "soft-target"};
 };
 
 } // namespace ioj::s7

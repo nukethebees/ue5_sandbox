@@ -100,7 +100,7 @@
   :header "native/levels/lib/include/ioj/world_aabb.h"
   :header-include "ioj/world_aabb.h"
   :namespace ioj
-  (record WorldAABB :comparison equality :generate-visitor true
+  (record WorldAABB :comparison equality :generate-member-names true
     :generate-s7-reader true :generate-s7-writer true :s7-tag "world-aabb"
     (member min @native_vector_3f :initializer "" :required true)
     (member max @native_vector_3f :initializer "" :required true)
@@ -111,7 +111,7 @@
   :header-include "ioj/settings/attack_distance_band.h"
   :namespace ioj::settings
   :prelude ("#include <ioj/settings/attack_distance_band_policy.h>")
-  (record AttackDistanceBand :generate-visitor true
+  (record AttackDistanceBand :generate-member-names true
     :constraint-policy ioj::settings::attack_distance_band_policy
     :comparison equality
     :generate-s7-reader true :generate-s7-writer true :s7-tag "attack-distance-band"
@@ -125,7 +125,7 @@
   :header-include "ioj/sim/lasers/laser_weapon_sim_config.h"
   :namespace ioj::sim
   (record LaserWeaponSimConfig :comparison equality
-    :generate-visitor true
+    :generate-member-names true
     :generate-s7-reader true :generate-s7-writer true :s7-tag "laser"
     (member damage std::int32_t :initializer "5")
     (member projectile_speed @settings_positive_float :initializer "10000.f")
@@ -138,7 +138,7 @@
   :header-include "ioj/sim/lasers/laser_sim_config.h"
   :namespace ioj::sim
   (record LaserSimConfig :comparison equality
-    :generate-visitor true
+    :generate-member-names true
     :generate-s7-reader true :generate-s7-writer true :s7-tag "laser-projectiles"
     (member n_preallocated_instances @settings_nonnegative_int :initializer "5000")
     (projections (cpp))))
@@ -148,7 +148,7 @@
   :header-include "ioj/sim/collision/overlap_response_config.h"
   :namespace ioj::sim
   (record OverlapResponseConfig :comparison equality
-    :generate-visitor true
+    :generate-member-names true
     :generate-s7-reader true :generate-s7-writer true :s7-tag "collision-grid"
     (member damage_per_overlap_detection @settings_positive_int :initializer 50)
     (member level_size @native_vector_3f :initializer "2000000.f, 2000000.f, 100000.f" :finite true)
@@ -160,7 +160,7 @@
   :header-include "ioj/sim/fighters/fighter_sim_config.h"
   :namespace ioj::sim
   (record FighterSimConfig :comparison equality
-    :generate-visitor true
+    :generate-member-names true
     :generate-s7-reader true :generate-s7-writer true :s7-tag "fighters"
     (member max_live_auto_spawned_fighters @settings_nonnegative_int :initializer "2000")
     (member fire_point_distance float :initializer "" :s7-exclude true)
@@ -189,7 +189,7 @@
   :header-include "ioj/sim/player/physical_movement_state.h"
   :namespace ioj::sim::player
   (record PhysicalMovementState
-    :generate-visitor true
+    :generate-member-names true
     (member transform @native_transform3d :initializer "")
     (member velocity @native_vector3d :initializer "")
     (projections (cpp))))
@@ -199,7 +199,7 @@
   :header-include "ioj/sim/player/player_flight_intent.h"
   :namespace ioj::sim::player
   (record PlayerFlightIntent
-    :generate-visitor true
+    :generate-member-names true
     (member pitch float :initializer "")
     (member yaw float :initializer "")
     (member accelerator float :initializer "")
@@ -225,7 +225,7 @@
   :header-include "ioj/sim/player/player_resource_state.h"
   :namespace ioj::sim::player
   (record PlayerResourceState
-    :generate-visitor true
+    :generate-member-names true
     (member thrust_energy float :initializer "1.f")
     (member thrust_change_rate float :initializer "")
     (projections (cpp))))
@@ -235,7 +235,7 @@
   :header-include "ioj/sim/player/player_presentation_state.h"
   :namespace ioj::sim::player
   (record PlayerPresentationState
-    :generate-visitor true
+    :generate-member-names true
     (member body_transform @native_transform3d :initializer "")
     (projections (cpp))))
 

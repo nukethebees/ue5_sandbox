@@ -3,120 +3,30 @@
 
 #pragma once
 
-#include "ioj/enum_strings.h"
-#include "ioj/enum_traits.h"
+#include "ioj/s7/record_schema.h"
 
 #include <array>
-#include <cassert>
-#include <concepts>
-#include <cstddef>
 #include <cstdint>
-#include <type_traits>
-#include <utility>
+#include <string_view>
 
 namespace ioj::starfield {
 struct GenerationSettings {
+    static constexpr std::array<std::string_view, 2> member_names{"star_count", "random_seed"};
+
     bool operator==(GenerationSettings const&) const = default;
-
-    enum class Field : std::uint8_t {
-        star_count,
-        random_seed,
-    };
-
-    template <Field Selected, typename Self>
-    static constexpr decltype(auto) get_field(Self& self)
-        requires (std::same_as<std::remove_const_t<Self>, GenerationSettings> &&
-                  std::to_underlying(Selected) < enum_count<typename Self::Field>())
-    {
-        if constexpr (Selected == Field::star_count) {
-            return (self.star_count);
-        }
-        if constexpr (Selected == Field::random_seed) {
-            return (self.random_seed);
-        }
-    }
-
-    template <Field Selected, typename Self, typename Visitor>
-    static constexpr void invoke_field(Self& self, Visitor&& visitor) {
-        std::forward<Visitor>(visitor).template operator()<Selected>(get_field<Selected>(self));
-    }
-
-    template <typename Self, typename Visitor>
-    static constexpr void visit_field(Self& self, Field field, Visitor&& visitor)
-        requires std::same_as<std::remove_const_t<Self>, GenerationSettings>
-    {
-        switch (field) {
-            case Field::star_count:
-                return invoke_field<Field::star_count>(self, std::forward<Visitor>(visitor));
-            case Field::random_seed:
-                return invoke_field<Field::random_seed>(self, std::forward<Visitor>(visitor));
-        }
-        assert((false && "Invalid record field"));
-        std::unreachable();
-    }
 
     std::int32_t star_count{10000};
     std::int32_t random_seed{1337};
 };
 
 struct StarSettings {
+    static constexpr std::array<std::string_view, 5> member_names{"scale",
+                                                                  "size_multiplier",
+                                                                  "global_brightness",
+                                                                  "colour_variation_strength",
+                                                                  "parallax_strength"};
+
     bool operator==(StarSettings const&) const = default;
-
-    enum class Field : std::uint8_t {
-        scale,
-        size_multiplier,
-        global_brightness,
-        colour_variation_strength,
-        parallax_strength,
-    };
-
-    template <Field Selected, typename Self>
-    static constexpr decltype(auto) get_field(Self& self)
-        requires (std::same_as<std::remove_const_t<Self>, StarSettings> &&
-                  std::to_underlying(Selected) < enum_count<typename Self::Field>())
-    {
-        if constexpr (Selected == Field::scale) {
-            return (self.scale);
-        }
-        if constexpr (Selected == Field::size_multiplier) {
-            return (self.size_multiplier);
-        }
-        if constexpr (Selected == Field::global_brightness) {
-            return (self.global_brightness);
-        }
-        if constexpr (Selected == Field::colour_variation_strength) {
-            return (self.colour_variation_strength);
-        }
-        if constexpr (Selected == Field::parallax_strength) {
-            return (self.parallax_strength);
-        }
-    }
-
-    template <Field Selected, typename Self, typename Visitor>
-    static constexpr void invoke_field(Self& self, Visitor&& visitor) {
-        std::forward<Visitor>(visitor).template operator()<Selected>(get_field<Selected>(self));
-    }
-
-    template <typename Self, typename Visitor>
-    static constexpr void visit_field(Self& self, Field field, Visitor&& visitor)
-        requires std::same_as<std::remove_const_t<Self>, StarSettings>
-    {
-        switch (field) {
-            case Field::scale:
-                return invoke_field<Field::scale>(self, std::forward<Visitor>(visitor));
-            case Field::size_multiplier:
-                return invoke_field<Field::size_multiplier>(self, std::forward<Visitor>(visitor));
-            case Field::global_brightness:
-                return invoke_field<Field::global_brightness>(self, std::forward<Visitor>(visitor));
-            case Field::colour_variation_strength:
-                return invoke_field<Field::colour_variation_strength>(
-                    self, std::forward<Visitor>(visitor));
-            case Field::parallax_strength:
-                return invoke_field<Field::parallax_strength>(self, std::forward<Visitor>(visitor));
-        }
-        assert((false && "Invalid record field"));
-        std::unreachable();
-    }
 
     float scale{1.0f};
     float size_multiplier{1.0f};
@@ -126,138 +36,28 @@ struct StarSettings {
 };
 
 struct GalacticBandSettings {
+    static constexpr std::array<std::string_view, 2> member_names{"strength", "width_degrees"};
+
     bool operator==(GalacticBandSettings const&) const = default;
-
-    enum class Field : std::uint8_t {
-        strength,
-        width_degrees,
-    };
-
-    template <Field Selected, typename Self>
-    static constexpr decltype(auto) get_field(Self& self)
-        requires (std::same_as<std::remove_const_t<Self>, GalacticBandSettings> &&
-                  std::to_underlying(Selected) < enum_count<typename Self::Field>())
-    {
-        if constexpr (Selected == Field::strength) {
-            return (self.strength);
-        }
-        if constexpr (Selected == Field::width_degrees) {
-            return (self.width_degrees);
-        }
-    }
-
-    template <Field Selected, typename Self, typename Visitor>
-    static constexpr void invoke_field(Self& self, Visitor&& visitor) {
-        std::forward<Visitor>(visitor).template operator()<Selected>(get_field<Selected>(self));
-    }
-
-    template <typename Self, typename Visitor>
-    static constexpr void visit_field(Self& self, Field field, Visitor&& visitor)
-        requires std::same_as<std::remove_const_t<Self>, GalacticBandSettings>
-    {
-        switch (field) {
-            case Field::strength:
-                return invoke_field<Field::strength>(self, std::forward<Visitor>(visitor));
-            case Field::width_degrees:
-                return invoke_field<Field::width_degrees>(self, std::forward<Visitor>(visitor));
-        }
-        assert((false && "Invalid record field"));
-        std::unreachable();
-    }
 
     float strength{0.65f};
     float width_degrees{15.0f};
 };
 
 struct StellarClusterSettings {
+    static constexpr std::array<std::string_view, 2> member_names{"strength", "width_degrees"};
+
     bool operator==(StellarClusterSettings const&) const = default;
-
-    enum class Field : std::uint8_t {
-        strength,
-        width_degrees,
-    };
-
-    template <Field Selected, typename Self>
-    static constexpr decltype(auto) get_field(Self& self)
-        requires (std::same_as<std::remove_const_t<Self>, StellarClusterSettings> &&
-                  std::to_underlying(Selected) < enum_count<typename Self::Field>())
-    {
-        if constexpr (Selected == Field::strength) {
-            return (self.strength);
-        }
-        if constexpr (Selected == Field::width_degrees) {
-            return (self.width_degrees);
-        }
-    }
-
-    template <Field Selected, typename Self, typename Visitor>
-    static constexpr void invoke_field(Self& self, Visitor&& visitor) {
-        std::forward<Visitor>(visitor).template operator()<Selected>(get_field<Selected>(self));
-    }
-
-    template <typename Self, typename Visitor>
-    static constexpr void visit_field(Self& self, Field field, Visitor&& visitor)
-        requires std::same_as<std::remove_const_t<Self>, StellarClusterSettings>
-    {
-        switch (field) {
-            case Field::strength:
-                return invoke_field<Field::strength>(self, std::forward<Visitor>(visitor));
-            case Field::width_degrees:
-                return invoke_field<Field::width_degrees>(self, std::forward<Visitor>(visitor));
-        }
-        assert((false && "Invalid record field"));
-        std::unreachable();
-    }
 
     float strength{0.12f};
     float width_degrees{4.0f};
 };
 
 struct DustLaneSettings {
+    static constexpr std::array<std::string_view, 3> member_names{
+        "strength", "width_degrees", "irregularity"};
+
     bool operator==(DustLaneSettings const&) const = default;
-
-    enum class Field : std::uint8_t {
-        strength,
-        width_degrees,
-        irregularity,
-    };
-
-    template <Field Selected, typename Self>
-    static constexpr decltype(auto) get_field(Self& self)
-        requires (std::same_as<std::remove_const_t<Self>, DustLaneSettings> &&
-                  std::to_underlying(Selected) < enum_count<typename Self::Field>())
-    {
-        if constexpr (Selected == Field::strength) {
-            return (self.strength);
-        }
-        if constexpr (Selected == Field::width_degrees) {
-            return (self.width_degrees);
-        }
-        if constexpr (Selected == Field::irregularity) {
-            return (self.irregularity);
-        }
-    }
-
-    template <Field Selected, typename Self, typename Visitor>
-    static constexpr void invoke_field(Self& self, Visitor&& visitor) {
-        std::forward<Visitor>(visitor).template operator()<Selected>(get_field<Selected>(self));
-    }
-
-    template <typename Self, typename Visitor>
-    static constexpr void visit_field(Self& self, Field field, Visitor&& visitor)
-        requires std::same_as<std::remove_const_t<Self>, DustLaneSettings>
-    {
-        switch (field) {
-            case Field::strength:
-                return invoke_field<Field::strength>(self, std::forward<Visitor>(visitor));
-            case Field::width_degrees:
-                return invoke_field<Field::width_degrees>(self, std::forward<Visitor>(visitor));
-            case Field::irregularity:
-                return invoke_field<Field::irregularity>(self, std::forward<Visitor>(visitor));
-        }
-        assert((false && "Invalid record field"));
-        std::unreachable();
-    }
 
     float strength{0.9f};
     float width_degrees{5.0f};
@@ -265,57 +65,10 @@ struct DustLaneSettings {
 };
 
 struct BrightStarSettings {
+    static constexpr std::array<std::string_view, 4> member_names{
+        "fraction", "size_multiplier", "brightness_multiplier", "shape_strength"};
+
     bool operator==(BrightStarSettings const&) const = default;
-
-    enum class Field : std::uint8_t {
-        fraction,
-        size_multiplier,
-        brightness_multiplier,
-        shape_strength,
-    };
-
-    template <Field Selected, typename Self>
-    static constexpr decltype(auto) get_field(Self& self)
-        requires (std::same_as<std::remove_const_t<Self>, BrightStarSettings> &&
-                  std::to_underlying(Selected) < enum_count<typename Self::Field>())
-    {
-        if constexpr (Selected == Field::fraction) {
-            return (self.fraction);
-        }
-        if constexpr (Selected == Field::size_multiplier) {
-            return (self.size_multiplier);
-        }
-        if constexpr (Selected == Field::brightness_multiplier) {
-            return (self.brightness_multiplier);
-        }
-        if constexpr (Selected == Field::shape_strength) {
-            return (self.shape_strength);
-        }
-    }
-
-    template <Field Selected, typename Self, typename Visitor>
-    static constexpr void invoke_field(Self& self, Visitor&& visitor) {
-        std::forward<Visitor>(visitor).template operator()<Selected>(get_field<Selected>(self));
-    }
-
-    template <typename Self, typename Visitor>
-    static constexpr void visit_field(Self& self, Field field, Visitor&& visitor)
-        requires std::same_as<std::remove_const_t<Self>, BrightStarSettings>
-    {
-        switch (field) {
-            case Field::fraction:
-                return invoke_field<Field::fraction>(self, std::forward<Visitor>(visitor));
-            case Field::size_multiplier:
-                return invoke_field<Field::size_multiplier>(self, std::forward<Visitor>(visitor));
-            case Field::brightness_multiplier:
-                return invoke_field<Field::brightness_multiplier>(self,
-                                                                  std::forward<Visitor>(visitor));
-            case Field::shape_strength:
-                return invoke_field<Field::shape_strength>(self, std::forward<Visitor>(visitor));
-        }
-        assert((false && "Invalid record field"));
-        std::unreachable();
-    }
 
     float fraction{0.01f};
     float size_multiplier{1.75f};
@@ -324,268 +77,54 @@ struct BrightStarSettings {
 };
 
 struct TwinkleSettings {
+    static constexpr std::array<std::string_view, 2> member_names{"strength", "speed"};
+
     bool operator==(TwinkleSettings const&) const = default;
-
-    enum class Field : std::uint8_t {
-        strength,
-        speed,
-    };
-
-    template <Field Selected, typename Self>
-    static constexpr decltype(auto) get_field(Self& self)
-        requires (std::same_as<std::remove_const_t<Self>, TwinkleSettings> &&
-                  std::to_underlying(Selected) < enum_count<typename Self::Field>())
-    {
-        if constexpr (Selected == Field::strength) {
-            return (self.strength);
-        }
-        if constexpr (Selected == Field::speed) {
-            return (self.speed);
-        }
-    }
-
-    template <Field Selected, typename Self, typename Visitor>
-    static constexpr void invoke_field(Self& self, Visitor&& visitor) {
-        std::forward<Visitor>(visitor).template operator()<Selected>(get_field<Selected>(self));
-    }
-
-    template <typename Self, typename Visitor>
-    static constexpr void visit_field(Self& self, Field field, Visitor&& visitor)
-        requires std::same_as<std::remove_const_t<Self>, TwinkleSettings>
-    {
-        switch (field) {
-            case Field::strength:
-                return invoke_field<Field::strength>(self, std::forward<Visitor>(visitor));
-            case Field::speed:
-                return invoke_field<Field::speed>(self, std::forward<Visitor>(visitor));
-        }
-        assert((false && "Invalid record field"));
-        std::unreachable();
-    }
 
     float strength{0.1f};
     float speed{0.35f};
 };
 
 struct GalacticHazeSettings {
+    static constexpr std::array<std::string_view, 2> member_names{"strength", "width_degrees"};
+
     bool operator==(GalacticHazeSettings const&) const = default;
-
-    enum class Field : std::uint8_t {
-        strength,
-        width_degrees,
-    };
-
-    template <Field Selected, typename Self>
-    static constexpr decltype(auto) get_field(Self& self)
-        requires (std::same_as<std::remove_const_t<Self>, GalacticHazeSettings> &&
-                  std::to_underlying(Selected) < enum_count<typename Self::Field>())
-    {
-        if constexpr (Selected == Field::strength) {
-            return (self.strength);
-        }
-        if constexpr (Selected == Field::width_degrees) {
-            return (self.width_degrees);
-        }
-    }
-
-    template <Field Selected, typename Self, typename Visitor>
-    static constexpr void invoke_field(Self& self, Visitor&& visitor) {
-        std::forward<Visitor>(visitor).template operator()<Selected>(get_field<Selected>(self));
-    }
-
-    template <typename Self, typename Visitor>
-    static constexpr void visit_field(Self& self, Field field, Visitor&& visitor)
-        requires std::same_as<std::remove_const_t<Self>, GalacticHazeSettings>
-    {
-        switch (field) {
-            case Field::strength:
-                return invoke_field<Field::strength>(self, std::forward<Visitor>(visitor));
-            case Field::width_degrees:
-                return invoke_field<Field::width_degrees>(self, std::forward<Visitor>(visitor));
-        }
-        assert((false && "Invalid record field"));
-        std::unreachable();
-    }
 
     float strength{0.15f};
     float width_degrees{18.0f};
 };
 
 struct GalacticCoreSettings {
+    static constexpr std::array<std::string_view, 2> member_names{"strength", "width_degrees"};
+
     bool operator==(GalacticCoreSettings const&) const = default;
-
-    enum class Field : std::uint8_t {
-        strength,
-        width_degrees,
-    };
-
-    template <Field Selected, typename Self>
-    static constexpr decltype(auto) get_field(Self& self)
-        requires (std::same_as<std::remove_const_t<Self>, GalacticCoreSettings> &&
-                  std::to_underlying(Selected) < enum_count<typename Self::Field>())
-    {
-        if constexpr (Selected == Field::strength) {
-            return (self.strength);
-        }
-        if constexpr (Selected == Field::width_degrees) {
-            return (self.width_degrees);
-        }
-    }
-
-    template <Field Selected, typename Self, typename Visitor>
-    static constexpr void invoke_field(Self& self, Visitor&& visitor) {
-        std::forward<Visitor>(visitor).template operator()<Selected>(get_field<Selected>(self));
-    }
-
-    template <typename Self, typename Visitor>
-    static constexpr void visit_field(Self& self, Field field, Visitor&& visitor)
-        requires std::same_as<std::remove_const_t<Self>, GalacticCoreSettings>
-    {
-        switch (field) {
-            case Field::strength:
-                return invoke_field<Field::strength>(self, std::forward<Visitor>(visitor));
-            case Field::width_degrees:
-                return invoke_field<Field::width_degrees>(self, std::forward<Visitor>(visitor));
-        }
-        assert((false && "Invalid record field"));
-        std::unreachable();
-    }
 
     float strength{0.65f};
     float width_degrees{32.0f};
 };
 
 struct NebularKnotSettings {
+    static constexpr std::array<std::string_view, 2> member_names{"strength", "size_degrees"};
+
     bool operator==(NebularKnotSettings const&) const = default;
-
-    enum class Field : std::uint8_t {
-        strength,
-        size_degrees,
-    };
-
-    template <Field Selected, typename Self>
-    static constexpr decltype(auto) get_field(Self& self)
-        requires (std::same_as<std::remove_const_t<Self>, NebularKnotSettings> &&
-                  std::to_underlying(Selected) < enum_count<typename Self::Field>())
-    {
-        if constexpr (Selected == Field::strength) {
-            return (self.strength);
-        }
-        if constexpr (Selected == Field::size_degrees) {
-            return (self.size_degrees);
-        }
-    }
-
-    template <Field Selected, typename Self, typename Visitor>
-    static constexpr void invoke_field(Self& self, Visitor&& visitor) {
-        std::forward<Visitor>(visitor).template operator()<Selected>(get_field<Selected>(self));
-    }
-
-    template <typename Self, typename Visitor>
-    static constexpr void visit_field(Self& self, Field field, Visitor&& visitor)
-        requires std::same_as<std::remove_const_t<Self>, NebularKnotSettings>
-    {
-        switch (field) {
-            case Field::strength:
-                return invoke_field<Field::strength>(self, std::forward<Visitor>(visitor));
-            case Field::size_degrees:
-                return invoke_field<Field::size_degrees>(self, std::forward<Visitor>(visitor));
-        }
-        assert((false && "Invalid record field"));
-        std::unreachable();
-    }
 
     float strength{0.18f};
     float size_degrees{9.0f};
 };
 
 struct Settings {
+    static constexpr std::array<std::string_view, 10> member_names{"generation",
+                                                                   "star",
+                                                                   "galactic_band",
+                                                                   "stellar_cluster",
+                                                                   "dust_lane",
+                                                                   "bright_star",
+                                                                   "twinkle",
+                                                                   "galactic_haze",
+                                                                   "galactic_core",
+                                                                   "nebular_knot"};
+
     bool operator==(Settings const&) const = default;
-
-    enum class Field : std::uint8_t {
-        generation,
-        star,
-        galactic_band,
-        stellar_cluster,
-        dust_lane,
-        bright_star,
-        twinkle,
-        galactic_haze,
-        galactic_core,
-        nebular_knot,
-    };
-
-    template <Field Selected, typename Self>
-    static constexpr decltype(auto) get_field(Self& self)
-        requires (std::same_as<std::remove_const_t<Self>, Settings> &&
-                  std::to_underlying(Selected) < enum_count<typename Self::Field>())
-    {
-        if constexpr (Selected == Field::generation) {
-            return (self.generation);
-        }
-        if constexpr (Selected == Field::star) {
-            return (self.star);
-        }
-        if constexpr (Selected == Field::galactic_band) {
-            return (self.galactic_band);
-        }
-        if constexpr (Selected == Field::stellar_cluster) {
-            return (self.stellar_cluster);
-        }
-        if constexpr (Selected == Field::dust_lane) {
-            return (self.dust_lane);
-        }
-        if constexpr (Selected == Field::bright_star) {
-            return (self.bright_star);
-        }
-        if constexpr (Selected == Field::twinkle) {
-            return (self.twinkle);
-        }
-        if constexpr (Selected == Field::galactic_haze) {
-            return (self.galactic_haze);
-        }
-        if constexpr (Selected == Field::galactic_core) {
-            return (self.galactic_core);
-        }
-        if constexpr (Selected == Field::nebular_knot) {
-            return (self.nebular_knot);
-        }
-    }
-
-    template <Field Selected, typename Self, typename Visitor>
-    static constexpr void invoke_field(Self& self, Visitor&& visitor) {
-        std::forward<Visitor>(visitor).template operator()<Selected>(get_field<Selected>(self));
-    }
-
-    template <typename Self, typename Visitor>
-    static constexpr void visit_field(Self& self, Field field, Visitor&& visitor)
-        requires std::same_as<std::remove_const_t<Self>, Settings>
-    {
-        switch (field) {
-            case Field::generation:
-                return invoke_field<Field::generation>(self, std::forward<Visitor>(visitor));
-            case Field::star:
-                return invoke_field<Field::star>(self, std::forward<Visitor>(visitor));
-            case Field::galactic_band:
-                return invoke_field<Field::galactic_band>(self, std::forward<Visitor>(visitor));
-            case Field::stellar_cluster:
-                return invoke_field<Field::stellar_cluster>(self, std::forward<Visitor>(visitor));
-            case Field::dust_lane:
-                return invoke_field<Field::dust_lane>(self, std::forward<Visitor>(visitor));
-            case Field::bright_star:
-                return invoke_field<Field::bright_star>(self, std::forward<Visitor>(visitor));
-            case Field::twinkle:
-                return invoke_field<Field::twinkle>(self, std::forward<Visitor>(visitor));
-            case Field::galactic_haze:
-                return invoke_field<Field::galactic_haze>(self, std::forward<Visitor>(visitor));
-            case Field::galactic_core:
-                return invoke_field<Field::galactic_core>(self, std::forward<Visitor>(visitor));
-            case Field::nebular_knot:
-                return invoke_field<Field::nebular_knot>(self, std::forward<Visitor>(visitor));
-        }
-        assert((false && "Invalid record field"));
-        std::unreachable();
-    }
 
     GenerationSettings generation{};
     StarSettings star{};
@@ -599,117 +138,118 @@ struct Settings {
     NebularKnotSettings nebular_knot{};
 };
 } // namespace ioj::starfield
-namespace ioj {
+namespace ioj::s7 {
 template <>
-[[nodiscard]] constexpr auto enum_count<starfield::GenerationSettings::Field>() noexcept
-    -> std::size_t {
-    return 2ULL;
-}
+struct RecordSchema<starfield::GenerationSettings> {
+    static constexpr std::string_view tag{"generation"};
+
+    static constexpr std::array<std::string_view, 2> field_names{"star-count", "random-seed"};
+
+    static constexpr bool writable{true};
+};
 
 template <>
-inline constexpr auto enum_strings<starfield::GenerationSettings::Field, Name>{
-    PackedStrings{"star_count\000random_seed", std::array<std::uint8_t, 3>{0, 11, 23}}};
+struct RecordSchema<starfield::StarSettings> {
+    static constexpr std::string_view tag{"star"};
+
+    static constexpr std::array<std::string_view, 5> field_names{"scale",
+                                                                 "size-multiplier",
+                                                                 "global-brightness",
+                                                                 "colour-variation-strength",
+                                                                 "parallax-strength"};
+
+    static constexpr bool writable{true};
+};
 
 template <>
-[[nodiscard]] constexpr auto enum_count<starfield::StarSettings::Field>() noexcept -> std::size_t {
-    return 5ULL;
-}
+struct RecordSchema<starfield::GalacticBandSettings> {
+    static constexpr std::string_view tag{"galactic-band"};
+
+    static constexpr std::array<std::string_view, 2> field_names{"strength", "width-degrees"};
+
+    static constexpr bool writable{true};
+};
 
 template <>
-inline constexpr auto enum_strings<starfield::StarSettings::Field, Name>{
-    PackedStrings{"scale\000size_multiplier\000global_brightness\000colour_variation_"
-                  "strength\000parallax_strength",
-                  std::array<std::uint8_t, 6>{0, 6, 22, 40, 66, 84}}};
+struct RecordSchema<starfield::StellarClusterSettings> {
+    static constexpr std::string_view tag{"stellar-cluster"};
+
+    static constexpr std::array<std::string_view, 2> field_names{"strength", "width-degrees"};
+
+    static constexpr bool writable{true};
+};
 
 template <>
-[[nodiscard]] constexpr auto enum_count<starfield::GalacticBandSettings::Field>() noexcept
-    -> std::size_t {
-    return 2ULL;
-}
+struct RecordSchema<starfield::DustLaneSettings> {
+    static constexpr std::string_view tag{"dust-lane"};
+
+    static constexpr std::array<std::string_view, 3> field_names{
+        "strength", "width-degrees", "irregularity"};
+
+    static constexpr bool writable{true};
+};
 
 template <>
-inline constexpr auto enum_strings<starfield::GalacticBandSettings::Field, Name>{
-    PackedStrings{"strength\000width_degrees", std::array<std::uint8_t, 3>{0, 9, 23}}};
+struct RecordSchema<starfield::BrightStarSettings> {
+    static constexpr std::string_view tag{"bright-star"};
+
+    static constexpr std::array<std::string_view, 4> field_names{
+        "fraction", "size-multiplier", "brightness-multiplier", "shape-strength"};
+
+    static constexpr bool writable{true};
+};
 
 template <>
-[[nodiscard]] constexpr auto enum_count<starfield::StellarClusterSettings::Field>() noexcept
-    -> std::size_t {
-    return 2ULL;
-}
+struct RecordSchema<starfield::TwinkleSettings> {
+    static constexpr std::string_view tag{"twinkle"};
+
+    static constexpr std::array<std::string_view, 2> field_names{"strength", "speed"};
+
+    static constexpr bool writable{true};
+};
 
 template <>
-inline constexpr auto enum_strings<starfield::StellarClusterSettings::Field, Name>{
-    PackedStrings{"strength\000width_degrees", std::array<std::uint8_t, 3>{0, 9, 23}}};
+struct RecordSchema<starfield::GalacticHazeSettings> {
+    static constexpr std::string_view tag{"galactic-haze"};
+
+    static constexpr std::array<std::string_view, 2> field_names{"strength", "width-degrees"};
+
+    static constexpr bool writable{true};
+};
 
 template <>
-[[nodiscard]] constexpr auto enum_count<starfield::DustLaneSettings::Field>() noexcept
-    -> std::size_t {
-    return 3ULL;
-}
+struct RecordSchema<starfield::GalacticCoreSettings> {
+    static constexpr std::string_view tag{"galactic-core"};
+
+    static constexpr std::array<std::string_view, 2> field_names{"strength", "width-degrees"};
+
+    static constexpr bool writable{true};
+};
 
 template <>
-inline constexpr auto enum_strings<starfield::DustLaneSettings::Field, Name>{PackedStrings{
-    "strength\000width_degrees\000irregularity", std::array<std::uint8_t, 4>{0, 9, 23, 36}}};
+struct RecordSchema<starfield::NebularKnotSettings> {
+    static constexpr std::string_view tag{"nebular-knot"};
+
+    static constexpr std::array<std::string_view, 2> field_names{"strength", "size-degrees"};
+
+    static constexpr bool writable{true};
+};
 
 template <>
-[[nodiscard]] constexpr auto enum_count<starfield::BrightStarSettings::Field>() noexcept
-    -> std::size_t {
-    return 4ULL;
-}
+struct RecordSchema<starfield::Settings> {
+    static constexpr std::string_view tag{"starfield"};
 
-template <>
-inline constexpr auto enum_strings<starfield::BrightStarSettings::Field, Name>{
-    PackedStrings{"fraction\000size_multiplier\000brightness_multiplier\000shape_strength",
-                  std::array<std::uint8_t, 5>{0, 9, 25, 47, 62}}};
+    static constexpr std::array<std::string_view, 10> field_names{"generation",
+                                                                  "star",
+                                                                  "galactic-band",
+                                                                  "stellar-cluster",
+                                                                  "dust-lane",
+                                                                  "bright-star",
+                                                                  "twinkle",
+                                                                  "galactic-haze",
+                                                                  "galactic-core",
+                                                                  "nebular-knot"};
 
-template <>
-[[nodiscard]] constexpr auto enum_count<starfield::TwinkleSettings::Field>() noexcept
-    -> std::size_t {
-    return 2ULL;
-}
-
-template <>
-inline constexpr auto enum_strings<starfield::TwinkleSettings::Field, Name>{
-    PackedStrings{"strength\000speed", std::array<std::uint8_t, 3>{0, 9, 15}}};
-
-template <>
-[[nodiscard]] constexpr auto enum_count<starfield::GalacticHazeSettings::Field>() noexcept
-    -> std::size_t {
-    return 2ULL;
-}
-
-template <>
-inline constexpr auto enum_strings<starfield::GalacticHazeSettings::Field, Name>{
-    PackedStrings{"strength\000width_degrees", std::array<std::uint8_t, 3>{0, 9, 23}}};
-
-template <>
-[[nodiscard]] constexpr auto enum_count<starfield::GalacticCoreSettings::Field>() noexcept
-    -> std::size_t {
-    return 2ULL;
-}
-
-template <>
-inline constexpr auto enum_strings<starfield::GalacticCoreSettings::Field, Name>{
-    PackedStrings{"strength\000width_degrees", std::array<std::uint8_t, 3>{0, 9, 23}}};
-
-template <>
-[[nodiscard]] constexpr auto enum_count<starfield::NebularKnotSettings::Field>() noexcept
-    -> std::size_t {
-    return 2ULL;
-}
-
-template <>
-inline constexpr auto enum_strings<starfield::NebularKnotSettings::Field, Name>{
-    PackedStrings{"strength\000size_degrees", std::array<std::uint8_t, 3>{0, 9, 22}}};
-
-template <>
-[[nodiscard]] constexpr auto enum_count<starfield::Settings::Field>() noexcept -> std::size_t {
-    return 10ULL;
-}
-
-template <>
-inline constexpr auto enum_strings<starfield::Settings::Field, Name>{
-    PackedStrings{"generation\000star\000galactic_band\000stellar_cluster\000dust_lane\000bright_"
-                  "star\000twinkle\000galactic_haze\000galactic_core\000nebular_knot",
-                  std::array<std::uint8_t, 11>{0, 11, 16, 30, 46, 56, 68, 76, 90, 104, 117}}};
-} // namespace ioj
+    static constexpr bool writable{true};
+};
+} // namespace ioj::s7

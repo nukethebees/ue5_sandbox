@@ -5,86 +5,21 @@
 
 #include "ioj/profiles/profile_metadata.h"
 #include "ioj/s7/record_reader.h"
-#include <ioj/s7/field_reader.h>
 
 #include <array>
-#include <cstdint>
-#include <expected>
-#include <optional>
-#include <string_view>
-#include <utility>
+#include <cstddef>
 
 namespace ioj::s7 {
 template <>
 struct TypeReader<profiles::ProfileMetadata> : RecordReader<profiles::ProfileMetadata> {
+    static constexpr std::array<std::size_t, 2> required{0ULL, 1ULL};
+
     static ReadResult<value_type> construct(DecodeContext ctx) {
-        std::optional<decltype(value_type::profile_id)> value_profile_id{};
-        std::optional<decltype(value_type::display_name)> value_display_name{};
-        std::optional<decltype(value_type::created_at)> value_created_at{};
-        decode_record<Field>(
-            ctx,
-            "profile-metadata",
-            field_names,
-            [&value_profile_id, &value_display_name, &value_created_at](Field const field,
-                                                                        auto const& read) {
-                switch (field) {
-                    case Field::profile_id:
-                        read.construct(value_profile_id);
-                        break;
-                    case Field::display_name:
-                        read.construct(value_display_name);
-                        break;
-                    case Field::created_at:
-                        read.construct(value_created_at);
-                        break;
-                }
-            },
-            required);
-        if (!ctx.errors.empty()) {
-            return ReadResult<value_type>{std::unexpect, std::move(ctx.errors)};
-        }
-
-        value_type result{.profile_id = take_field(value_profile_id),
-                          .display_name = take_field(value_display_name)};
-
-        if (value_created_at) {
-            result.created_at = take_field(value_created_at);
-        }
-        return result;
+        return construct_record<value_type>(ctx, [](auto take) {
+            return value_type{.profile_id = take.template operator()<0ULL>(),
+                              .display_name = take.template operator()<1ULL>()};
+        });
     }
-
-    static void decode(DecodeContext ctx, value_type& result) {
-        decode_record<Field>(
-            ctx,
-            "profile-metadata",
-            field_names,
-            [&result](Field const field, auto const& read) {
-                switch (field) {
-                    case Field::profile_id:
-                        read(result.profile_id);
-                        break;
-                    case Field::display_name:
-                        read(result.display_name);
-                        break;
-                    case Field::created_at:
-                        read(result.created_at);
-                        break;
-                }
-            },
-            required);
-    }
-
-  private:
-    enum class Field : std::uint8_t {
-        profile_id,
-        display_name,
-        created_at,
-    };
-
-    static constexpr std::array<std::string_view, 3> field_names{
-        "profile-id", "display-name", "created-at"};
-    static constexpr auto required{
-        required_fields<Field, field_names.size()>({Field::profile_id, Field::display_name})};
 };
 
 } // namespace ioj::s7

@@ -5,22 +5,3 @@
 
 #include "ioj/sim/collision/overlap_response_config.h"
 #include <ioj/s7/writer.h>
-
-#include <string_view>
-
-namespace ioj::s7 {
-template <>
-struct TypeWriter<sim::OverlapResponseConfig> : RecordWriter<sim::OverlapResponseConfig> {
-    static constexpr std::string_view tag() { return "collision-grid"; }
-
-    template <typename Visitor>
-    static void properties(Visitor& visit) {
-        using T = ioj::sim::OverlapResponseConfig;
-
-        visit("damage-per-overlap-detection", &T::damage_per_overlap_detection);
-        visit("level-size", &T::level_size);
-        visit("cell-size", &T::cell_size);
-    }
-};
-
-} // namespace ioj::s7

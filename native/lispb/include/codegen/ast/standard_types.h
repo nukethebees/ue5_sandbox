@@ -57,7 +57,6 @@ struct StandardTypes {
     CppTypeId span;
     CppTypeId vector;
     CppTypeId optional;
-    CppTypeId unexpect;
     CppTypeId variant;
     CppTypeId numeric_limits;
     CppTypeId conditional_t;

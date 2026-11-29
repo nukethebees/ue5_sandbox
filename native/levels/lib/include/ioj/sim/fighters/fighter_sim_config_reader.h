@@ -8,55 +8,18 @@
 #include "ioj/settings/attack_distance_band_reader.h"
 #include "ioj/sim/fighters/fighter_sim_config.h"
 #include "ioj/sim/lasers/laser_weapon_sim_config_reader.h"
-#include <ioj/s7/field_reader.h>
 
-#include <array>
-#include <string_view>
-#include <utility>
+#include <cstddef>
 
 namespace ioj::s7 {
 template <>
 struct TypeReader<sim::FighterSimConfig> : RecordReader<sim::FighterSimConfig> {
-    static void decode(DecodeContext ctx, value_type& result) {
-        decode_record<Field>(
-            ctx, "fighters", field_names, [&result](Field selected, auto const& read) {
-                value_type::visit_field(result, selected, [&read]<Field field>(auto& member) {
-                    if constexpr ((field >= Field::speed && field <= Field::turn_speed_unitless) ||
-                                  field == Field::los_check_buffer) {
-                        read(member, constraints::finite);
-                    } else if constexpr (field == Field::fire_point_distance) {
-                        std::unreachable();
-                    } else {
-                        read(member);
-                    }
-                });
-            });
+    template <std::size_t I>
+    static void checks(auto&& check) {
+        if constexpr ((I >= 4ULL && I <= 5ULL) || I == 19ULL) {
+            check(constraints::finite);
+        }
     }
-
-  private:
-    using Field = value_type::Field;
-
-    static constexpr std::array<std::string_view, 20> field_names{
-        "max-live-auto-spawned-fighters",
-        "",
-        "fire-dot-product-threshold",
-        "attack-distance-band",
-        "speed",
-        "turn-speed-unitless",
-        "avoidance-clear-update-frequency",
-        "avoidance-update-frequency",
-        "avoidance-active-update-frequency",
-        "avoidance-immediate-update-frequency",
-        "avoidance-lookahead-time",
-        "avoidance-clearance-buffer",
-        "separation-radius",
-        "separation-strength",
-        "steering-memory-duration",
-        "dense-traffic-neighbour-threshold",
-        "laser",
-        "health",
-        "attack-retry-cooldown",
-        "los-check-buffer"};
 };
 
 } // namespace ioj::s7

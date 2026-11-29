@@ -6,30 +6,18 @@
 #include "ioj/s7/field_constraints.h"
 #include "ioj/s7/record_reader.h"
 #include "ioj/settings/player_presentation.h"
-#include <ioj/s7/field_reader.h>
 
-#include <array>
-#include <string_view>
+#include <cstddef>
 
 namespace ioj::s7 {
 template <>
 struct TypeReader<settings::PlayerPresentation> : RecordReader<settings::PlayerPresentation> {
-    static void decode(DecodeContext ctx, value_type& result) {
-        decode_record<Field>(ctx,
-                             "player-ship-presentation",
-                             field_names,
-                             [&result](Field selected, auto const& read) {
-                                 value_type::visit_field(
-                                     result, selected, [&read]<Field field>(auto& member) {
-                                         read(member, constraints::finite);
-                                     });
-                             });
+    template <std::size_t I>
+    static void checks(auto&& check) {
+        if constexpr (I == 0ULL) {
+            check(constraints::finite);
+        }
     }
-
-  private:
-    using Field = value_type::Field;
-
-    static constexpr std::array<std::string_view, 1> field_names{"boost-effect-colour-intensity"};
 };
 
 } // namespace ioj::s7

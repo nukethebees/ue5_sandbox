@@ -4,133 +4,29 @@
 #pragma once
 
 #include "ioj/constrained_numbers.h"
-#include "ioj/enum_strings.h"
-#include "ioj/enum_traits.h"
+#include "ioj/s7/record_schema.h"
 
 #include <array>
-#include <cassert>
-#include <concepts>
-#include <cstddef>
-#include <cstdint>
-#include <type_traits>
-#include <utility>
+#include <string_view>
 
 namespace ioj::settings {
 struct SoftTarget {
+    static constexpr std::array<std::string_view, 13> member_names{
+        "acquisition_radius_pixels",
+        "retention_radius_pixels",
+        "centre_tie_radius_pixels",
+        "switch_improvement_ratio",
+        "range_transition_start_multiplier",
+        "minimum_radius_pixels",
+        "maximum_radius_pixels",
+        "bounds_padding_pixels",
+        "bracket_start_radius_multiplier",
+        "opacity",
+        "pulse_opacity_boost",
+        "pulse_duration",
+        "fade_out_duration"};
+
     bool operator==(SoftTarget const&) const = default;
-
-    enum class Field : std::uint8_t {
-        acquisition_radius_pixels,
-        retention_radius_pixels,
-        centre_tie_radius_pixels,
-        switch_improvement_ratio,
-        range_transition_start_multiplier,
-        minimum_radius_pixels,
-        maximum_radius_pixels,
-        bounds_padding_pixels,
-        bracket_start_radius_multiplier,
-        opacity,
-        pulse_opacity_boost,
-        pulse_duration,
-        fade_out_duration,
-    };
-
-    template <Field Selected, typename Self>
-    static constexpr decltype(auto) get_field(Self& self)
-        requires (std::same_as<std::remove_const_t<Self>, SoftTarget> &&
-                  std::to_underlying(Selected) < enum_count<typename Self::Field>())
-    {
-        if constexpr (Selected == Field::acquisition_radius_pixels) {
-            return (self.acquisition_radius_pixels);
-        }
-        if constexpr (Selected == Field::retention_radius_pixels) {
-            return (self.retention_radius_pixels);
-        }
-        if constexpr (Selected == Field::centre_tie_radius_pixels) {
-            return (self.centre_tie_radius_pixels);
-        }
-        if constexpr (Selected == Field::switch_improvement_ratio) {
-            return (self.switch_improvement_ratio);
-        }
-        if constexpr (Selected == Field::range_transition_start_multiplier) {
-            return (self.range_transition_start_multiplier);
-        }
-        if constexpr (Selected == Field::minimum_radius_pixels) {
-            return (self.minimum_radius_pixels);
-        }
-        if constexpr (Selected == Field::maximum_radius_pixels) {
-            return (self.maximum_radius_pixels);
-        }
-        if constexpr (Selected == Field::bounds_padding_pixels) {
-            return (self.bounds_padding_pixels);
-        }
-        if constexpr (Selected == Field::bracket_start_radius_multiplier) {
-            return (self.bracket_start_radius_multiplier);
-        }
-        if constexpr (Selected == Field::opacity) {
-            return (self.opacity);
-        }
-        if constexpr (Selected == Field::pulse_opacity_boost) {
-            return (self.pulse_opacity_boost);
-        }
-        if constexpr (Selected == Field::pulse_duration) {
-            return (self.pulse_duration);
-        }
-        if constexpr (Selected == Field::fade_out_duration) {
-            return (self.fade_out_duration);
-        }
-    }
-
-    template <Field Selected, typename Self, typename Visitor>
-    static constexpr void invoke_field(Self& self, Visitor&& visitor) {
-        std::forward<Visitor>(visitor).template operator()<Selected>(get_field<Selected>(self));
-    }
-
-    template <typename Self, typename Visitor>
-    static constexpr void visit_field(Self& self, Field field, Visitor&& visitor)
-        requires std::same_as<std::remove_const_t<Self>, SoftTarget>
-    {
-        switch (field) {
-            case Field::acquisition_radius_pixels:
-                return invoke_field<Field::acquisition_radius_pixels>(
-                    self, std::forward<Visitor>(visitor));
-            case Field::retention_radius_pixels:
-                return invoke_field<Field::retention_radius_pixels>(self,
-                                                                    std::forward<Visitor>(visitor));
-            case Field::centre_tie_radius_pixels:
-                return invoke_field<Field::centre_tie_radius_pixels>(
-                    self, std::forward<Visitor>(visitor));
-            case Field::switch_improvement_ratio:
-                return invoke_field<Field::switch_improvement_ratio>(
-                    self, std::forward<Visitor>(visitor));
-            case Field::range_transition_start_multiplier:
-                return invoke_field<Field::range_transition_start_multiplier>(
-                    self, std::forward<Visitor>(visitor));
-            case Field::minimum_radius_pixels:
-                return invoke_field<Field::minimum_radius_pixels>(self,
-                                                                  std::forward<Visitor>(visitor));
-            case Field::maximum_radius_pixels:
-                return invoke_field<Field::maximum_radius_pixels>(self,
-                                                                  std::forward<Visitor>(visitor));
-            case Field::bounds_padding_pixels:
-                return invoke_field<Field::bounds_padding_pixels>(self,
-                                                                  std::forward<Visitor>(visitor));
-            case Field::bracket_start_radius_multiplier:
-                return invoke_field<Field::bracket_start_radius_multiplier>(
-                    self, std::forward<Visitor>(visitor));
-            case Field::opacity:
-                return invoke_field<Field::opacity>(self, std::forward<Visitor>(visitor));
-            case Field::pulse_opacity_boost:
-                return invoke_field<Field::pulse_opacity_boost>(self,
-                                                                std::forward<Visitor>(visitor));
-            case Field::pulse_duration:
-                return invoke_field<Field::pulse_duration>(self, std::forward<Visitor>(visitor));
-            case Field::fade_out_duration:
-                return invoke_field<Field::fade_out_duration>(self, std::forward<Visitor>(visitor));
-        }
-        assert((false && "Invalid record field"));
-        std::unreachable();
-    }
 
     float acquisition_radius_pixels{72.f};
     float retention_radius_pixels{96.f};
@@ -147,18 +43,26 @@ struct SoftTarget {
     ioj::NonNegativeFinite<float> fade_out_duration{0.15f};
 };
 } // namespace ioj::settings
-namespace ioj {
+namespace ioj::s7 {
 template <>
-[[nodiscard]] constexpr auto enum_count<settings::SoftTarget::Field>() noexcept -> std::size_t {
-    return 13ULL;
-}
+struct RecordSchema<settings::SoftTarget> {
+    static constexpr std::string_view tag{"soft-target"};
 
-template <>
-inline constexpr auto enum_strings<settings::SoftTarget::Field, Name>{PackedStrings{
-    "acquisition_radius_pixels\000retention_radius_pixels\000centre_tie_radius_pixels\000switch_"
-    "improvement_ratio\000range_transition_start_multiplier\000minimum_radius_pixels\000maximum_"
-    "radius_pixels\000bounds_padding_pixels\000bracket_start_radius_multiplier\000opacity\000pulse_"
-    "opacity_boost\000pulse_duration\000fade_out_duration",
-    std::array<std::uint16_t, 14>{
-        0, 26, 50, 75, 100, 134, 156, 178, 200, 232, 240, 260, 275, 293}}};
-} // namespace ioj
+    static constexpr std::array<std::string_view, 13> field_names{
+        "acquisition-radius-pixels",
+        "retention-radius-pixels",
+        "centre-tie-radius-pixels",
+        "switch-improvement-ratio",
+        "range-transition-start-multiplier",
+        "minimum-radius-pixels",
+        "maximum-radius-pixels",
+        "bounds-padding-pixels",
+        "bracket-start-radius-multiplier",
+        "opacity",
+        "pulse-opacity-boost",
+        "pulse-duration",
+        "fade-out-duration"};
+
+    static constexpr bool writable{true};
+};
+} // namespace ioj::s7

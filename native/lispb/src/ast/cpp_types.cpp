@@ -104,7 +104,6 @@ void CppTypes::initialise_standard_types() {
         .span = library("std::span", "span"),
         .vector = library("std::vector", "vector"),
         .optional = library("std::optional", "optional"),
-        .unexpect = library("std::unexpect", "expected"),
         .variant = library("std::variant", "variant"),
         .numeric_limits = library("std::numeric_limits", "limits"),
         .conditional_t = library("std::conditional_t", "type_traits"),

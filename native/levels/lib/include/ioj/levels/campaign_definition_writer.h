@@ -6,22 +6,3 @@
 #include "ioj/levels/authoring/identifier_writer.h"
 #include "ioj/levels/campaign_definition.h"
 #include <ioj/s7/writer.h>
-
-#include <string_view>
-
-namespace ioj::s7 {
-template <>
-struct TypeWriter<levels::CampaignDefinition> : RecordWriter<levels::CampaignDefinition> {
-    static constexpr std::string_view tag() { return "campaign"; }
-
-    template <typename Visitor>
-    static void properties(Visitor& visit) {
-        using T = ioj::levels::CampaignDefinition;
-
-        visit("id", &T::id);
-        visit("title", &T::title);
-        visit("levels", &T::level_ids);
-    }
-};
-
-} // namespace ioj::s7

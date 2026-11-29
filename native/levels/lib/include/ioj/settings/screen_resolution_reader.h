@@ -6,31 +6,17 @@
 #include "ioj/s7/field_constraints.h"
 #include "ioj/s7/record_reader.h"
 #include "ioj/settings/screen_resolution.h"
-#include <ioj/s7/field_reader.h>
 
-#include <string>
+#include <cstddef>
 
 namespace ioj::s7 {
 template <>
 struct TypeReader<ScreenResolution> : RecordReader<ScreenResolution> {
-    static void decode(DecodeContext ctx, value_type& result) {
-        auto const arguments{
-            positional_arguments(ctx.reader, ctx.node, "resolution", ctx.path, 2ULL)};
-
-        if (!arguments) {
-            append_errors(ctx.errors, arguments.error());
-            return;
+    template <std::size_t I>
+    static void checks(auto&& check) {
+        if constexpr (I <= 1ULL) {
+            check(constraints::positive);
         }
-        FieldReader{{ctx.reader,
-                     (*arguments)[0ULL],
-                     std::string{ctx.path} + ".width",
-                     ctx.mode,
-                     ctx.errors}}(result.width, constraints::positive);
-        FieldReader{{ctx.reader,
-                     (*arguments)[1ULL],
-                     std::string{ctx.path} + ".height",
-                     ctx.mode,
-                     ctx.errors}}(result.height, constraints::positive);
     }
 };
 

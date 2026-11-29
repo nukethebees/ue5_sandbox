@@ -9,17 +9,17 @@
 #include "ioj/enum_traits.h"
 #include "ioj/min_max.h"
 #include "ioj/packed_value.h"
+#include "ioj/s7/record_schema.h"
 #include "PlainEnums.h"
 
 #include <array>
 #include <cassert>
 #include <compare>
 #include <concepts>
-#include <cstddef>
 #include <cstdint>
 #include <optional>
 #include <string>
-#include <type_traits>
+#include <string_view>
 #include <utility>
 #include <vector>
 
@@ -313,120 +313,21 @@ struct EmptyReadable {};
 struct EmptyPositional {};
 
 struct PositionalChild {
-    enum class Field : std::uint8_t {
-        name,
-        count,
-    };
-
-    template <Field Selected, typename Self>
-    static constexpr decltype(auto) get_field(Self& self)
-        requires (std::same_as<std::remove_const_t<Self>, PositionalChild> &&
-                  std::to_underlying(Selected) < ioj::enum_count<typename Self::Field>())
-    {
-        if constexpr (Selected == Field::name) {
-            return (self.name);
-        }
-        if constexpr (Selected == Field::count) {
-            return (self.count);
-        }
-    }
-
-    template <Field Selected, typename Self, typename Visitor>
-    static constexpr void invoke_field(Self& self, Visitor&& visitor) {
-        std::forward<Visitor>(visitor).template operator()<Selected>(get_field<Selected>(self));
-    }
-
-    template <typename Self, typename Visitor>
-    static constexpr void visit_field(Self& self, Field field, Visitor&& visitor)
-        requires std::same_as<std::remove_const_t<Self>, PositionalChild>
-    {
-        switch (field) {
-            case Field::name:
-                return invoke_field<Field::name>(self, std::forward<Visitor>(visitor));
-            case Field::count:
-                return invoke_field<Field::count>(self, std::forward<Visitor>(visitor));
-        }
-        assert((false && "Invalid record field"));
-        std::unreachable();
-    }
+    static constexpr std::array<std::string_view, 2> member_names{"name", "count"};
 
     ioj::NonEmptyString name;
     int count;
 };
 
 struct DefaultReadable {
-    enum class Field : std::uint8_t {
-        count,
-        maybe,
-    };
-
-    template <Field Selected, typename Self>
-    static constexpr decltype(auto) get_field(Self& self)
-        requires (std::same_as<std::remove_const_t<Self>, DefaultReadable> &&
-                  std::to_underlying(Selected) < ioj::enum_count<typename Self::Field>())
-    {
-        if constexpr (Selected == Field::count) {
-            return (self.count);
-        }
-        if constexpr (Selected == Field::maybe) {
-            return (self.maybe);
-        }
-    }
-
-    template <Field Selected, typename Self, typename Visitor>
-    static constexpr void invoke_field(Self& self, Visitor&& visitor) {
-        std::forward<Visitor>(visitor).template operator()<Selected>(get_field<Selected>(self));
-    }
-
-    template <typename Self, typename Visitor>
-    static constexpr void visit_field(Self& self, Field field, Visitor&& visitor)
-        requires std::same_as<std::remove_const_t<Self>, DefaultReadable>
-    {
-        switch (field) {
-            case Field::count:
-                return invoke_field<Field::count>(self, std::forward<Visitor>(visitor));
-            case Field::maybe:
-                return invoke_field<Field::maybe>(self, std::forward<Visitor>(visitor));
-        }
-        assert((false && "Invalid record field"));
-        std::unreachable();
-    }
+    static constexpr std::array<std::string_view, 2> member_names{"count", "maybe"};
 
     int count{2};
     std::optional<int> maybe{7};
 };
 
 struct RecursiveReadable {
-    enum class Field : std::uint8_t {
-        children,
-    };
-
-    template <Field Selected, typename Self>
-    static constexpr decltype(auto) get_field(Self& self)
-        requires (std::same_as<std::remove_const_t<Self>, RecursiveReadable> &&
-                  std::to_underlying(Selected) < ioj::enum_count<typename Self::Field>())
-    {
-        if constexpr (Selected == Field::children) {
-            return (self.children);
-        }
-    }
-
-    template <Field Selected, typename Self, typename Visitor>
-    static constexpr void invoke_field(Self& self, Visitor&& visitor) {
-        std::forward<Visitor>(visitor).template operator()<Selected>(get_field<Selected>(self));
-    }
-
-    template <typename Self, typename Visitor>
-    static constexpr void visit_field(Self& self, Field field, Visitor&& visitor)
-        requires std::same_as<std::remove_const_t<Self>, RecursiveReadable>
-    {
-        switch (field) {
-            case Field::children:
-                return invoke_field<Field::children>(self, std::forward<Visitor>(visitor));
-        }
-        assert((false && "Invalid record field"));
-        std::unreachable();
-    }
+    static constexpr std::array<std::string_view, 1> member_names{"children"};
 
     std::vector<codegen_compile_fixture::RecursiveReadable> children{};
 };
@@ -436,126 +337,15 @@ struct BoundedInteger {
 };
 
 struct ReadableChild {
-    enum class Field : std::uint8_t {
-        name,
-        count,
-    };
-
-    template <Field Selected, typename Self>
-    static constexpr decltype(auto) get_field(Self& self)
-        requires (std::same_as<std::remove_const_t<Self>, ReadableChild> &&
-                  std::to_underlying(Selected) < ioj::enum_count<typename Self::Field>())
-    {
-        if constexpr (Selected == Field::name) {
-            return (self.name);
-        }
-        if constexpr (Selected == Field::count) {
-            return (self.count);
-        }
-    }
-
-    template <Field Selected, typename Self, typename Visitor>
-    static constexpr void invoke_field(Self& self, Visitor&& visitor) {
-        std::forward<Visitor>(visitor).template operator()<Selected>(get_field<Selected>(self));
-    }
-
-    template <typename Self, typename Visitor>
-    static constexpr void visit_field(Self& self, Field field, Visitor&& visitor)
-        requires std::same_as<std::remove_const_t<Self>, ReadableChild>
-    {
-        switch (field) {
-            case Field::name:
-                return invoke_field<Field::name>(self, std::forward<Visitor>(visitor));
-            case Field::count:
-                return invoke_field<Field::count>(self, std::forward<Visitor>(visitor));
-        }
-        assert((false && "Invalid record field"));
-        std::unreachable();
-    }
+    static constexpr std::array<std::string_view, 2> member_names{"name", "count"};
 
     ioj::NonEmptyString name;
     int count{2};
 };
 
 struct ReadableRecord {
-    enum class Field : std::uint8_t {
-        child,
-        values,
-        points,
-        enabled,
-        maybe,
-        scale,
-        offset,
-        title,
-        mode,
-    };
-
-    template <Field Selected, typename Self>
-    static constexpr decltype(auto) get_field(Self& self)
-        requires (std::same_as<std::remove_const_t<Self>, ReadableRecord> &&
-                  std::to_underlying(Selected) < ioj::enum_count<typename Self::Field>())
-    {
-        if constexpr (Selected == Field::child) {
-            return (self.child);
-        }
-        if constexpr (Selected == Field::values) {
-            return (self.values);
-        }
-        if constexpr (Selected == Field::points) {
-            return (self.points);
-        }
-        if constexpr (Selected == Field::enabled) {
-            return (self.enabled);
-        }
-        if constexpr (Selected == Field::maybe) {
-            return (self.maybe);
-        }
-        if constexpr (Selected == Field::scale) {
-            return (self.scale);
-        }
-        if constexpr (Selected == Field::offset) {
-            return (self.offset);
-        }
-        if constexpr (Selected == Field::title) {
-            return (self.title);
-        }
-        if constexpr (Selected == Field::mode) {
-            return (self.mode);
-        }
-    }
-
-    template <Field Selected, typename Self, typename Visitor>
-    static constexpr void invoke_field(Self& self, Visitor&& visitor) {
-        std::forward<Visitor>(visitor).template operator()<Selected>(get_field<Selected>(self));
-    }
-
-    template <typename Self, typename Visitor>
-    static constexpr void visit_field(Self& self, Field field, Visitor&& visitor)
-        requires std::same_as<std::remove_const_t<Self>, ReadableRecord>
-    {
-        switch (field) {
-            case Field::child:
-                return invoke_field<Field::child>(self, std::forward<Visitor>(visitor));
-            case Field::values:
-                return invoke_field<Field::values>(self, std::forward<Visitor>(visitor));
-            case Field::points:
-                return invoke_field<Field::points>(self, std::forward<Visitor>(visitor));
-            case Field::enabled:
-                return invoke_field<Field::enabled>(self, std::forward<Visitor>(visitor));
-            case Field::maybe:
-                return invoke_field<Field::maybe>(self, std::forward<Visitor>(visitor));
-            case Field::scale:
-                return invoke_field<Field::scale>(self, std::forward<Visitor>(visitor));
-            case Field::offset:
-                return invoke_field<Field::offset>(self, std::forward<Visitor>(visitor));
-            case Field::title:
-                return invoke_field<Field::title>(self, std::forward<Visitor>(visitor));
-            case Field::mode:
-                return invoke_field<Field::mode>(self, std::forward<Visitor>(visitor));
-        }
-        assert((false && "Invalid record field"));
-        std::unreachable();
-    }
+    static constexpr std::array<std::string_view, 9> member_names{
+        "child", "values", "points", "enabled", "maybe", "scale", "offset", "title", "mode"};
 
     ReadableChild child;
     std::vector<codegen_compile_fixture::ReadableChild> values{};
@@ -577,56 +367,67 @@ struct EnumTraits<codegen_compile_fixture::ReaderEnum> {
 template <>
 inline constexpr auto enum_strings<codegen_compile_fixture::ReaderEnum, Serialized>{
     PackedStrings{"MixedCase", std::array<std::uint8_t, 2>{0, 10}}};
-
-template <>
-[[nodiscard]] constexpr auto enum_count<codegen_compile_fixture::PositionalChild::Field>() noexcept
-    -> std::size_t {
-    return 2ULL;
-}
-
-template <>
-inline constexpr auto enum_strings<codegen_compile_fixture::PositionalChild::Field, Name>{
-    PackedStrings{"name\000count", std::array<std::uint8_t, 3>{0, 5, 11}}};
-
-template <>
-[[nodiscard]] constexpr auto enum_count<codegen_compile_fixture::DefaultReadable::Field>() noexcept
-    -> std::size_t {
-    return 2ULL;
-}
-
-template <>
-inline constexpr auto enum_strings<codegen_compile_fixture::DefaultReadable::Field, Name>{
-    PackedStrings{"count\000maybe", std::array<std::uint8_t, 3>{0, 6, 12}}};
-
-template <>
-[[nodiscard]] constexpr auto
-    enum_count<codegen_compile_fixture::RecursiveReadable::Field>() noexcept -> std::size_t {
-    return 1ULL;
-}
-
-template <>
-inline constexpr auto enum_strings<codegen_compile_fixture::RecursiveReadable::Field, Name>{
-    PackedStrings{"children", std::array<std::uint8_t, 2>{0, 9}}};
-
-template <>
-[[nodiscard]] constexpr auto enum_count<codegen_compile_fixture::ReadableChild::Field>() noexcept
-    -> std::size_t {
-    return 2ULL;
-}
-
-template <>
-inline constexpr auto enum_strings<codegen_compile_fixture::ReadableChild::Field, Name>{
-    PackedStrings{"name\000count", std::array<std::uint8_t, 3>{0, 5, 11}}};
-
-template <>
-[[nodiscard]] constexpr auto enum_count<codegen_compile_fixture::ReadableRecord::Field>() noexcept
-    -> std::size_t {
-    return 9ULL;
-}
-
-template <>
-inline constexpr auto enum_strings<codegen_compile_fixture::ReadableRecord::Field, Name>{
-    PackedStrings{
-        "child\000values\000points\000enabled\000maybe\000scale\000offset\000title\000mode",
-        std::array<std::uint8_t, 10>{0, 6, 13, 20, 28, 34, 40, 47, 53, 58}}};
 } // namespace ioj
+
+namespace ioj::s7 {
+template <>
+struct RecordSchema<codegen_compile_fixture::EmptyReadable> {
+    static constexpr std::string_view tag{"empty"};
+
+    static constexpr std::array<std::string_view, 0> field_names{};
+};
+
+template <>
+struct RecordSchema<codegen_compile_fixture::EmptyPositional> {
+    static constexpr std::string_view tag{"empty-position"};
+
+    static constexpr std::array<std::string_view, 0> field_names{};
+
+    static constexpr bool positional{true};
+};
+
+template <>
+struct RecordSchema<codegen_compile_fixture::PositionalChild> {
+    static constexpr std::string_view tag{"position"};
+
+    static constexpr std::array<std::string_view, 2> field_names{"name", "count"};
+
+    static constexpr bool positional{true};
+};
+
+template <>
+struct RecordSchema<codegen_compile_fixture::DefaultReadable> {
+    static constexpr std::string_view tag{"default"};
+
+    static constexpr std::array<std::string_view, 2> field_names{"count", "maybe"};
+};
+
+template <>
+struct RecordSchema<codegen_compile_fixture::RecursiveReadable> {
+    static constexpr std::string_view tag{"recursive"};
+
+    static constexpr std::array<std::string_view, 1> field_names{"children"};
+};
+
+template <>
+struct RecordSchema<codegen_compile_fixture::BoundedInteger> {
+    static constexpr std::string_view tag{"integer"};
+
+    static constexpr std::array<std::string_view, 1> field_names{"value"};
+};
+
+template <>
+struct RecordSchema<codegen_compile_fixture::ReadableChild> {
+    static constexpr std::string_view tag{"child"};
+
+    static constexpr std::array<std::string_view, 2> field_names{"name", "count"};
+};
+
+template <>
+struct RecordSchema<codegen_compile_fixture::ReadableRecord> {
+    static constexpr std::string_view tag{"record"};
+
+    static constexpr std::array<std::string_view, 9> field_names{
+        "child", "values", "samples", "enabled", "maybe", "scale", "offset", "title", "mode"};
+};
+} // namespace ioj::s7

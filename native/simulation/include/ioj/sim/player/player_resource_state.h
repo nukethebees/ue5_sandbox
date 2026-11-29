@@ -3,69 +3,15 @@
 
 #pragma once
 
-#include "ioj/enum_strings.h"
-#include "ioj/enum_traits.h"
-
 #include <array>
-#include <cassert>
-#include <concepts>
-#include <cstddef>
-#include <cstdint>
-#include <type_traits>
-#include <utility>
+#include <string_view>
 
 namespace ioj::sim::player {
 struct PlayerResourceState {
-    enum class Field : std::uint8_t {
-        thrust_energy,
-        thrust_change_rate,
-    };
-
-    template <Field Selected, typename Self>
-    static constexpr decltype(auto) get_field(Self& self)
-        requires (std::same_as<std::remove_const_t<Self>, PlayerResourceState> &&
-                  std::to_underlying(Selected) < enum_count<typename Self::Field>())
-    {
-        if constexpr (Selected == Field::thrust_energy) {
-            return (self.thrust_energy);
-        }
-        if constexpr (Selected == Field::thrust_change_rate) {
-            return (self.thrust_change_rate);
-        }
-    }
-
-    template <Field Selected, typename Self, typename Visitor>
-    static constexpr void invoke_field(Self& self, Visitor&& visitor) {
-        std::forward<Visitor>(visitor).template operator()<Selected>(get_field<Selected>(self));
-    }
-
-    template <typename Self, typename Visitor>
-    static constexpr void visit_field(Self& self, Field field, Visitor&& visitor)
-        requires std::same_as<std::remove_const_t<Self>, PlayerResourceState>
-    {
-        switch (field) {
-            case Field::thrust_energy:
-                return invoke_field<Field::thrust_energy>(self, std::forward<Visitor>(visitor));
-            case Field::thrust_change_rate:
-                return invoke_field<Field::thrust_change_rate>(self,
-                                                               std::forward<Visitor>(visitor));
-        }
-        assert((false && "Invalid record field"));
-        std::unreachable();
-    }
+    static constexpr std::array<std::string_view, 2> member_names{"thrust_energy",
+                                                                  "thrust_change_rate"};
 
     float thrust_energy{1.f};
     float thrust_change_rate{};
 };
 } // namespace ioj::sim::player
-namespace ioj {
-template <>
-[[nodiscard]] constexpr auto enum_count<sim::player::PlayerResourceState::Field>() noexcept
-    -> std::size_t {
-    return 2ULL;
-}
-
-template <>
-inline constexpr auto enum_strings<sim::player::PlayerResourceState::Field, Name>{
-    PackedStrings{"thrust_energy\000thrust_change_rate", std::array<std::uint8_t, 3>{0, 14, 33}}};
-} // namespace ioj

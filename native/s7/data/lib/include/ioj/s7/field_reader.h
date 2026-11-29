@@ -3,6 +3,7 @@
 #include <ioj/s7/reader.h>
 
 #include <cassert>
+#include <cstddef>
 #include <optional>
 #include <type_traits>
 #include <utility>
@@ -18,30 +19,22 @@ auto take_field(std::optional<T>& staged) -> T {
     }
 }
 
-class FieldReader {
-  public:
-    explicit FieldReader(DecodeContext context)
-        : context_{context} {}
-
-    template <typename T, typename... Checks>
-    void operator()(T& destination, Checks const&... checks) const {
-        read_checked(destination, [&] { decode_field(context_, destination); }, checks...);
+template <typename Record, std::size_t Index, bool Construct = false, typename T>
+void read_record_field(DecodeContext context, T& destination) {
+    auto const error_count{context.errors.size()};
+    if constexpr (Construct) {
+        read_field(context, destination);
+    } else {
+        decode_field(context, destination);
     }
 
-    template <typename T, typename... Checks>
-    void construct(std::optional<T>& destination, Checks const&... checks) const {
-        read_checked(destination, [&] { read_field(context_, destination); }, checks...);
-    }
-  private:
-    template <typename T, typename Read, typename... Checks>
-    void read_checked(T& destination, Read read, Checks const&... checks) const {
-        auto const error_count{context_.errors.size()};
-        read();
-        if (context_.errors.size() == error_count) {
-            (checks.validate(destination, context_.path, context_.errors), ...);
+    auto const validate{[&](auto const&... checks) {
+        (checks.validate(destination, context.path, context.errors), ...);
+    }};
+    if constexpr (requires { TypeReader<Record>::template checks<Index>(validate); }) {
+        if (context.errors.size() == error_count) {
+            TypeReader<Record>::template checks<Index>(validate);
         }
     }
-
-    DecodeContext context_;
-};
+}
 }

@@ -189,7 +189,6 @@ target_sources(codegen-lib PRIVATE
   src/record_lowering.cpp
   src/enum_accessor_lowering.cpp
   src/record_reader_lowering.cpp
-  src/record_writer_lowering.cpp
   src/union_lowering.cpp
 )
 set_target_properties(codegen-lib PROPERTIES UNITY_BUILD OFF)

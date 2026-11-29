@@ -5,25 +5,3 @@
 
 #include "ioj/settings/capital_presentation.h"
 #include <ioj/s7/writer.h>
-
-#include <string_view>
-
-namespace ioj::s7 {
-template <>
-struct TypeWriter<settings::CapitalPresentation> : RecordWriter<settings::CapitalPresentation> {
-    static constexpr std::string_view tag() { return "capital-ships-presentation"; }
-
-    template <typename Visitor>
-    static void properties(Visitor& visit) {
-        using T = ioj::settings::CapitalPresentation;
-
-        visit("n-small-explosions", &T::n_small_explosions);
-        visit("time-between-explosions", &T::time_between_explosions);
-        visit("min-small-explosion-range", &T::min_small_explosion_range);
-        visit("max-small-explosion-range", &T::max_small_explosion_range);
-        visit("large-explosion-delay", &T::large_explosion_delay);
-        visit("proxy-arrow-size", &T::proxy_arrow_size);
-    }
-};
-
-} // namespace ioj::s7

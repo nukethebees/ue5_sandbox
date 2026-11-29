@@ -8,32 +8,14 @@
 #include "ioj/settings/controls_settings_reader.h"
 #include "ioj/settings/game_settings_state.h"
 #include "ioj/settings/video_settings_reader.h"
-#include <ioj/s7/field_reader.h>
 
 #include <array>
-#include <string_view>
+#include <cstddef>
 
 namespace ioj::s7 {
 template <>
 struct TypeReader<GameSettingsState> : RecordReader<GameSettingsState> {
-    static void decode(DecodeContext ctx, value_type& result) {
-        decode_record<Field>(
-            ctx,
-            "user-settings",
-            field_names,
-            [&result](Field selected, auto const& read) {
-                value_type::visit_field(
-                    result, selected, [&read]<Field field>(auto& member) { read(member); });
-            },
-            required);
-    }
-
-  private:
-    using Field = value_type::Field;
-
-    static constexpr std::array<std::string_view, 3> field_names{"video", "audio", "controls"};
-    static constexpr auto required{
-        required_fields<Field, field_names.size()>({Field::video, Field::audio, Field::controls})};
+    static constexpr std::array<std::size_t, 3> required{0ULL, 1ULL, 2ULL};
 };
 
 } // namespace ioj::s7

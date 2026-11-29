@@ -10,145 +10,30 @@
 #include "ioj/s7/field_constraints.h"
 #include "ioj/s7/record_reader.h"
 #include "ioj/world_aabb_reader.h"
-#include <ioj/s7/field_reader.h>
 
 #include <array>
-#include <cstdint>
-#include <string_view>
+#include <cstddef>
 
 namespace ioj::s7 {
 template <>
 struct TypeReader<levels::authoring::EntityInput> : RecordReader<levels::authoring::EntityInput> {
-    static void decode(DecodeContext ctx, value_type& result) {
-        decode_record<Field>(
-            ctx,
-            "entity",
-            field_names,
-            [&result](Field selected, auto const& read) {
-                value_type::visit_field(
-                    result, selected, [&read]<Field field>(auto& member) { read(member); });
-            },
-            required);
-    }
-
-  private:
-    using Field = value_type::Field;
-
-    static constexpr std::array<std::string_view, 11> field_names{"id",
-                                                                  "archetype",
-                                                                  "team",
-                                                                  "position",
-                                                                  "rotation",
-                                                                  "spawn-at",
-                                                                  "health",
-                                                                  "laser-damage",
-                                                                  "initial-spawn-delay",
-                                                                  "spawn-cooldown",
-                                                                  "initial-fire-point"};
-    static constexpr auto required{required_fields<Field, field_names.size()>(
-        {Field::archetype, Field::team, Field::position})};
+    static constexpr std::array<std::size_t, 3> required{1ULL, 2ULL, 3ULL};
 };
 
 template <>
 struct TypeReader<levels::authoring::LevelInput> : RecordReader<levels::authoring::LevelInput> {
-    static void decode(DecodeContext ctx, value_type& result) {
-        decode_record<Field>(
-            ctx,
-            "level",
-            field_names,
-            [&result](Field const field, auto const& read) {
-                switch (field) {
-                    case Field::id:
-                        read(result.id);
-                        break;
-                    case Field::title:
-                        read(result.title);
-                        break;
-                    case Field::description:
-                        read(result.description);
-                        break;
-                    case Field::par_time:
-                        read(result.par_time, constraints::finite);
-                        break;
-                    case Field::unlock:
-                        read(result.unlock);
-                        break;
-                    case Field::player:
-                        read(result.player);
-                        break;
-                    case Field::camera:
-                        read(result.camera);
-                        break;
-                    case Field::settings:
-                        read(result.settings);
-                        break;
-                    case Field::logic:
-                        read(result.logic);
-                        break;
-                    case Field::static_collision:
-                        read(result.static_collision);
-                        break;
-                    case Field::entities:
-                        read(result.entities);
-                        break;
-                }
-            },
-            required);
+    static constexpr std::array<std::size_t, 2> required{0ULL, 1ULL};
+
+    template <std::size_t I>
+    static void checks(auto&& check) {
+        if constexpr (I == 3ULL) {
+            check(constraints::finite);
+        }
     }
-
-  private:
-    enum class Field : std::uint8_t {
-        id,
-        title,
-        description,
-        par_time,
-        unlock,
-        player,
-        camera,
-        settings,
-        logic,
-        static_collision,
-        entities,
-    };
-
-    static constexpr std::array<std::string_view, 11> field_names{"id",
-                                                                  "title",
-                                                                  "description",
-                                                                  "par-time",
-                                                                  "unlock",
-                                                                  "player",
-                                                                  "camera",
-                                                                  "settings",
-                                                                  "logic",
-                                                                  "static-collision",
-                                                                  "entities"};
-    static constexpr auto required{
-        required_fields<Field, field_names.size()>({Field::id, Field::title})};
 };
 
 template <>
-struct TypeReader<levels::authoring::CatalogInput> : RecordReader<levels::authoring::CatalogInput> {
-    static void decode(DecodeContext ctx, value_type& result) {
-        decode_record<Field>(
-            ctx, "catalog", field_names, [&result](Field const field, auto const& read) {
-                switch (field) {
-                    case Field::levels:
-                        read(result.levels);
-                        break;
-                    case Field::campaigns:
-                        read(result.campaigns);
-                        break;
-                }
-            });
-    }
-
-  private:
-    enum class Field : std::uint8_t {
-        levels,
-        campaigns,
-    };
-
-    static constexpr std::array<std::string_view, 2> field_names{"levels", "campaigns"};
-};
+struct TypeReader<levels::authoring::CatalogInput>
+    : RecordReader<levels::authoring::CatalogInput> {};
 
 } // namespace ioj::s7

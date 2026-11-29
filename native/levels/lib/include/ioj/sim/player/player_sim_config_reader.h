@@ -7,55 +7,18 @@
 #include "ioj/s7/record_reader.h"
 #include "ioj/sim/lasers/laser_weapon_sim_config_reader.h"
 #include "ioj/sim/player/player_sim_config.h"
-#include <ioj/s7/field_reader.h>
 
-#include <array>
-#include <string_view>
+#include <cstddef>
 
 namespace ioj::s7 {
 template <>
 struct TypeReader<sim::PlayerSimConfig> : RecordReader<sim::PlayerSimConfig> {
-    static void decode(DecodeContext ctx, value_type& result) {
-        decode_record<Field>(
-            ctx, "player-ship", field_names, [&result](Field selected, auto const& read) {
-                value_type::visit_field(result, selected, [&read]<Field field>(auto& member) {
-                    if constexpr (field >= Field::pitch_angle_max &&
-                                  field <= Field::turn_bank_speed) {
-                        read(member, constraints::finite);
-                    } else {
-                        read(member);
-                    }
-                });
-            });
+    template <std::size_t I>
+    static void checks(auto&& check) {
+        if constexpr (I >= 14ULL && I <= 19ULL) {
+            check(constraints::finite);
+        }
     }
-
-  private:
-    using Field = value_type::Field;
-
-    static constexpr std::array<std::string_view, 24> field_names{"thrust-energy-max",
-                                                                  "cruise-speed",
-                                                                  "boost-speed",
-                                                                  "brake-speed",
-                                                                  "brake-deceleration",
-                                                                  "emergency-brake-deceleration",
-                                                                  "turn-rate",
-                                                                  "roll-level-delay",
-                                                                  "roll-level-rate",
-                                                                  "response-settling-time",
-                                                                  "response-damping-ratio",
-                                                                  "boost-energy-drain",
-                                                                  "brake-energy-drain",
-                                                                  "energy-recharge",
-                                                                  "pitch-angle-max",
-                                                                  "pitch-speed",
-                                                                  "yaw-angle-max",
-                                                                  "yaw-speed",
-                                                                  "turn-bank-angle-max",
-                                                                  "turn-bank-speed",
-                                                                  "laser",
-                                                                  "health",
-                                                                  "laser-mode",
-                                                                  "laser-trigger-mode"};
 };
 
 } // namespace ioj::s7

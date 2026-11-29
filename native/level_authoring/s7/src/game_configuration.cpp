@@ -142,10 +142,8 @@ auto save_user_settings(std::filesystem::path const& personal_file,
     lispb::Strings strings;
     s7::SExprIR ir{strings};
     auto form{ir.form("copy-with", {ir.atom("defaults")})};
-    auto write_category{[&]<typename T>(std::string_view key, T GameSettingsState::* member) {
-        auto const& category{state.*member};
-        auto const& base{defaults.*member};
-        if (s7::equivalent(category, base)) {
+    auto write_category{[&]<typename T>(std::string_view key, T const& category, T const* base) {
+        if (s7::equivalent(category, *base)) {
             return;
         }
 
@@ -153,11 +151,10 @@ auto save_user_settings(std::filesystem::path const& personal_file,
         auto const inherited{
             ir.form("user-settings-ref", {ir.atom("defaults"), category_key}).build()};
         auto overrides{ir.form("copy-with", {inherited})};
-        s7::PropertyWriter writer{ir, overrides, category, &base};
-        s7::TypeWriter<T>::properties(writer);
+        s7::TypeWriter<T>::properties(category, base, s7::PropertyWriter{ir, overrides});
         form.field(key, overrides.build());
     }};
-    s7::TypeWriter<GameSettingsState>::properties(write_category);
+    s7::TypeWriter<GameSettingsState>::properties(state, &defaults, write_category);
     lispb::codegen::sexpr::SExprRenderer renderer{ir, lispb::codegen::sexpr::Dialect::scheme};
     return write_preferences(
         personal_file,

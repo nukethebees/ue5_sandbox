@@ -5,32 +5,3 @@
 
 #include "ioj/settings/soft_target.h"
 #include <ioj/s7/writer.h>
-
-#include <string_view>
-
-namespace ioj::s7 {
-template <>
-struct TypeWriter<settings::SoftTarget> : RecordWriter<settings::SoftTarget> {
-    static constexpr std::string_view tag() { return "soft-target"; }
-
-    template <typename Visitor>
-    static void properties(Visitor& visit) {
-        using T = ioj::settings::SoftTarget;
-
-        visit("acquisition-radius-pixels", &T::acquisition_radius_pixels);
-        visit("retention-radius-pixels", &T::retention_radius_pixels);
-        visit("centre-tie-radius-pixels", &T::centre_tie_radius_pixels);
-        visit("switch-improvement-ratio", &T::switch_improvement_ratio);
-        visit("range-transition-start-multiplier", &T::range_transition_start_multiplier);
-        visit("minimum-radius-pixels", &T::minimum_radius_pixels);
-        visit("maximum-radius-pixels", &T::maximum_radius_pixels);
-        visit("bounds-padding-pixels", &T::bounds_padding_pixels);
-        visit("bracket-start-radius-multiplier", &T::bracket_start_radius_multiplier);
-        visit("opacity", &T::opacity);
-        visit("pulse-opacity-boost", &T::pulse_opacity_boost);
-        visit("pulse-duration", &T::pulse_duration);
-        visit("fade-out-duration", &T::fade_out_duration);
-    }
-};
-
-} // namespace ioj::s7

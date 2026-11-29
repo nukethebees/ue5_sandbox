@@ -5,20 +5,3 @@
 
 #include "ioj/settings/turret_presentation.h"
 #include <ioj/s7/writer.h>
-
-#include <string_view>
-
-namespace ioj::s7 {
-template <>
-struct TypeWriter<settings::TurretPresentation> : RecordWriter<settings::TurretPresentation> {
-    static constexpr std::string_view tag() { return "turrets-presentation"; }
-
-    template <typename Visitor>
-    static void properties(Visitor& visit) {
-        using T = ioj::settings::TurretPresentation;
-
-        visit("death-effect-scale", &T::death_effect_scale);
-    }
-};
-
-} // namespace ioj::s7

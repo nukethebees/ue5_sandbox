@@ -6,32 +6,14 @@
 #include "ioj/levels/authoring/identifier_reader.h"
 #include "ioj/levels/campaign_definition.h"
 #include "ioj/s7/record_reader.h"
-#include <ioj/s7/field_reader.h>
 
 #include <array>
-#include <string_view>
+#include <cstddef>
 
 namespace ioj::s7 {
 template <>
 struct TypeReader<levels::CampaignDefinition> : RecordReader<levels::CampaignDefinition> {
-    static void decode(DecodeContext ctx, value_type& result) {
-        decode_record<Field>(
-            ctx,
-            "campaign",
-            field_names,
-            [&result](Field selected, auto const& read) {
-                value_type::visit_field(
-                    result, selected, [&read]<Field field>(auto& member) { read(member); });
-            },
-            required);
-    }
-
-  private:
-    using Field = value_type::Field;
-
-    static constexpr std::array<std::string_view, 3> field_names{"id", "title", "levels"};
-    static constexpr auto required{
-        required_fields<Field, field_names.size()>({Field::id, Field::title, Field::level_ids})};
+    static constexpr std::array<std::size_t, 3> required{0ULL, 1ULL, 2ULL};
 };
 
 } // namespace ioj::s7

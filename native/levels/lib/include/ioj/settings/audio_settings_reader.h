@@ -6,37 +6,21 @@
 #include "ioj/s7/field_constraints.h"
 #include "ioj/s7/record_reader.h"
 #include "ioj/settings/audio_settings.h"
-#include <ioj/s7/field_reader.h>
 
 #include <array>
-#include <string_view>
+#include <cstddef>
 
 namespace ioj::s7 {
 template <>
 struct TypeReader<AudioSettings> : RecordReader<AudioSettings> {
-    static void decode(DecodeContext ctx, value_type& result) {
-        decode_record<Field>(
-            ctx,
-            "audio-settings",
-            field_names,
-            [&result](Field selected, auto const& read) {
-                value_type::visit_field(result, selected, [&read]<Field field>(auto& member) {
-                    read(member,
-                         constraints::finite,
-                         constraints::minimum(0ULL),
-                         constraints::maximum(1ULL));
-                });
-            },
-            required);
+    static constexpr std::array<std::size_t, 4> required{0ULL, 1ULL, 2ULL, 3ULL};
+
+    template <std::size_t I>
+    static void checks(auto&& check) {
+        if constexpr (I <= 3ULL) {
+            check(constraints::finite, constraints::minimum(0ULL), constraints::maximum(1ULL));
+        }
     }
-
-  private:
-    using Field = value_type::Field;
-
-    static constexpr std::array<std::string_view, 4> field_names{
-        "master-volume", "music-volume", "sfx-volume", "ui-volume"};
-    static constexpr auto required{required_fields<Field, field_names.size()>(
-        {Field::master_volume, Field::music_volume, Field::sfx_volume, Field::ui_volume})};
 };
 
 } // namespace ioj::s7

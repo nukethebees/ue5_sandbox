@@ -423,7 +423,7 @@ auto CanonicalRenderer::build_record(codegen::DeclarationHandle const schema) ->
     result.optional_field("constraint-policy",
                           records.constraint_policy[schema],
                           [this](auto value) { return ir_.atom(value); });
-    result.flag("generate-visitor", records.generate_visitor[schema]);
+    result.flag("generate-member-names", records.generate_member_names[schema]);
     result.flag("generate-s7-reader", records.s7_tag[schema].has_value());
     result.flag("generate-s7-writer", records.generate_s7_writer[schema]);
     result.list_field("s7-writer-includes",

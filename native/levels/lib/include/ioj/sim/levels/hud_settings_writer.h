@@ -5,21 +5,3 @@
 
 #include "ioj/sim/levels/hud_settings.h"
 #include <ioj/s7/writer.h>
-
-#include <string_view>
-
-namespace ioj::s7 {
-template <>
-struct TypeWriter<sim::HudSettings> : RecordWriter<sim::HudSettings> {
-    static constexpr std::string_view tag() { return "hud"; }
-
-    template <typename Visitor>
-    static void properties(Visitor& visit) {
-        using T = ioj::sim::HudSettings;
-
-        visit("player-status-update-period", &T::player_status_update_period);
-        visit("entity-count-update-period", &T::entity_count_update_period);
-    }
-};
-
-} // namespace ioj::s7

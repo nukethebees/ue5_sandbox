@@ -3,69 +3,29 @@
 
 #pragma once
 
-#include "ioj/enum_strings.h"
-#include "ioj/enum_traits.h"
 #include "ioj/math_types.h"
+#include "ioj/s7/record_schema.h"
 
 #include <array>
-#include <cassert>
-#include <concepts>
-#include <cstddef>
-#include <cstdint>
-#include <type_traits>
-#include <utility>
+#include <string_view>
 
 namespace ioj {
 struct WorldAABB {
+    static constexpr std::array<std::string_view, 2> member_names{"min", "max"};
+
     bool operator==(WorldAABB const&) const = default;
-
-    enum class Field : std::uint8_t {
-        min,
-        max,
-    };
-
-    template <Field Selected, typename Self>
-    static constexpr decltype(auto) get_field(Self& self)
-        requires (std::same_as<std::remove_const_t<Self>, WorldAABB> &&
-                  std::to_underlying(Selected) < enum_count<typename Self::Field>())
-    {
-        if constexpr (Selected == Field::min) {
-            return (self.min);
-        }
-        if constexpr (Selected == Field::max) {
-            return (self.max);
-        }
-    }
-
-    template <Field Selected, typename Self, typename Visitor>
-    static constexpr void invoke_field(Self& self, Visitor&& visitor) {
-        std::forward<Visitor>(visitor).template operator()<Selected>(get_field<Selected>(self));
-    }
-
-    template <typename Self, typename Visitor>
-    static constexpr void visit_field(Self& self, Field field, Visitor&& visitor)
-        requires std::same_as<std::remove_const_t<Self>, WorldAABB>
-    {
-        switch (field) {
-            case Field::min:
-                return invoke_field<Field::min>(self, std::forward<Visitor>(visitor));
-            case Field::max:
-                return invoke_field<Field::max>(self, std::forward<Visitor>(visitor));
-        }
-        assert((false && "Invalid record field"));
-        std::unreachable();
-    }
 
     Vector3f min{};
     Vector3f max{};
 };
-
-template <>
-[[nodiscard]] constexpr auto enum_count<WorldAABB::Field>() noexcept -> std::size_t {
-    return 2ULL;
-}
-
-template <>
-inline constexpr auto enum_strings<WorldAABB::Field, Name>{
-    PackedStrings{"min\000max", std::array<std::uint8_t, 3>{0, 4, 8}}};
 } // namespace ioj
+namespace ioj::s7 {
+template <>
+struct RecordSchema<WorldAABB> {
+    static constexpr std::string_view tag{"world-aabb"};
+
+    static constexpr std::array<std::string_view, 2> field_names{"min", "max"};
+
+    static constexpr bool writable{true};
+};
+} // namespace ioj::s7

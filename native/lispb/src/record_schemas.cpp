@@ -22,7 +22,7 @@ auto RecordSchemas::append() -> DeclarationHandle {
     byte_order.push_back({});
     name.push_back({});
     constraint_policy.push_back({});
-    generate_visitor.push_back(false);
+    generate_member_names.push_back(false);
     generate_s7_writer.push_back(false);
     s7_writer_includes.push_back({});
     s7_tag.push_back({});
@@ -48,7 +48,7 @@ auto RecordSchemas::clone(DeclarationHandle id) -> DeclarationHandle {
                                     byte_order,
                                     name,
                                     constraint_policy,
-                                    generate_visitor,
+                                    generate_member_names,
                                     generate_s7_writer,
                                     s7_writer_includes,
                                     s7_tag,
@@ -70,7 +70,7 @@ void RecordSchemas::clear() {
                                  byte_order,
                                  name,
                                  constraint_policy,
-                                 generate_visitor,
+                                 generate_member_names,
                                  generate_s7_writer,
                                  s7_writer_includes,
                                  s7_tag,

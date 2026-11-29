@@ -4,201 +4,43 @@
 #pragma once
 
 #include "ioj/constrained_numbers.h"
-#include "ioj/enum_strings.h"
-#include "ioj/enum_traits.h"
+#include "ioj/s7/record_schema.h"
 #include "ioj/settings/simulation_constraints.h"
 #include "ioj/sim/lasers/laser_weapon_sim_config.h"
 #include "ship_laser_mode.h"
 #include "trigger_mode.h"
 
 #include <array>
-#include <cassert>
-#include <concepts>
-#include <cstddef>
-#include <cstdint>
-#include <type_traits>
-#include <utility>
+#include <string_view>
 
 namespace ioj::sim {
 struct PlayerSimConfig {
+    static constexpr std::array<std::string_view, 24> member_names{"thrust_energy_max",
+                                                                   "cruise_speed",
+                                                                   "boost_speed",
+                                                                   "brake_speed",
+                                                                   "brake_deceleration",
+                                                                   "emergency_brake_deceleration",
+                                                                   "turn_rate",
+                                                                   "roll_level_delay",
+                                                                   "roll_level_rate",
+                                                                   "response_settling_time",
+                                                                   "response_damping_ratio",
+                                                                   "boost_energy_drain",
+                                                                   "brake_energy_drain",
+                                                                   "energy_recharge",
+                                                                   "pitch_angle_max",
+                                                                   "pitch_speed",
+                                                                   "yaw_angle_max",
+                                                                   "yaw_speed",
+                                                                   "turn_bank_angle_max",
+                                                                   "turn_bank_speed",
+                                                                   "laser",
+                                                                   "health",
+                                                                   "laser_mode",
+                                                                   "laser_trigger_mode"};
+
     bool operator==(PlayerSimConfig const&) const = default;
-
-    enum class Field : std::uint8_t {
-        thrust_energy_max,
-        cruise_speed,
-        boost_speed,
-        brake_speed,
-        brake_deceleration,
-        emergency_brake_deceleration,
-        turn_rate,
-        roll_level_delay,
-        roll_level_rate,
-        response_settling_time,
-        response_damping_ratio,
-        boost_energy_drain,
-        brake_energy_drain,
-        energy_recharge,
-        pitch_angle_max,
-        pitch_speed,
-        yaw_angle_max,
-        yaw_speed,
-        turn_bank_angle_max,
-        turn_bank_speed,
-        laser,
-        health,
-        laser_mode,
-        laser_trigger_mode,
-    };
-
-    template <Field Selected, typename Self>
-    static constexpr decltype(auto) get_field(Self& self)
-        requires (std::same_as<std::remove_const_t<Self>, PlayerSimConfig> &&
-                  std::to_underlying(Selected) < enum_count<typename Self::Field>())
-    {
-        if constexpr (Selected == Field::thrust_energy_max) {
-            return (self.thrust_energy_max);
-        }
-        if constexpr (Selected == Field::cruise_speed) {
-            return (self.cruise_speed);
-        }
-        if constexpr (Selected == Field::boost_speed) {
-            return (self.boost_speed);
-        }
-        if constexpr (Selected == Field::brake_speed) {
-            return (self.brake_speed);
-        }
-        if constexpr (Selected == Field::brake_deceleration) {
-            return (self.brake_deceleration);
-        }
-        if constexpr (Selected == Field::emergency_brake_deceleration) {
-            return (self.emergency_brake_deceleration);
-        }
-        if constexpr (Selected == Field::turn_rate) {
-            return (self.turn_rate);
-        }
-        if constexpr (Selected == Field::roll_level_delay) {
-            return (self.roll_level_delay);
-        }
-        if constexpr (Selected == Field::roll_level_rate) {
-            return (self.roll_level_rate);
-        }
-        if constexpr (Selected == Field::response_settling_time) {
-            return (self.response_settling_time);
-        }
-        if constexpr (Selected == Field::response_damping_ratio) {
-            return (self.response_damping_ratio);
-        }
-        if constexpr (Selected == Field::boost_energy_drain) {
-            return (self.boost_energy_drain);
-        }
-        if constexpr (Selected == Field::brake_energy_drain) {
-            return (self.brake_energy_drain);
-        }
-        if constexpr (Selected == Field::energy_recharge) {
-            return (self.energy_recharge);
-        }
-        if constexpr (Selected == Field::pitch_angle_max) {
-            return (self.pitch_angle_max);
-        }
-        if constexpr (Selected == Field::pitch_speed) {
-            return (self.pitch_speed);
-        }
-        if constexpr (Selected == Field::yaw_angle_max) {
-            return (self.yaw_angle_max);
-        }
-        if constexpr (Selected == Field::yaw_speed) {
-            return (self.yaw_speed);
-        }
-        if constexpr (Selected == Field::turn_bank_angle_max) {
-            return (self.turn_bank_angle_max);
-        }
-        if constexpr (Selected == Field::turn_bank_speed) {
-            return (self.turn_bank_speed);
-        }
-        if constexpr (Selected == Field::laser) {
-            return (self.laser);
-        }
-        if constexpr (Selected == Field::health) {
-            return (self.health);
-        }
-        if constexpr (Selected == Field::laser_mode) {
-            return (self.laser_mode);
-        }
-        if constexpr (Selected == Field::laser_trigger_mode) {
-            return (self.laser_trigger_mode);
-        }
-    }
-
-    template <Field Selected, typename Self, typename Visitor>
-    static constexpr void invoke_field(Self& self, Visitor&& visitor) {
-        std::forward<Visitor>(visitor).template operator()<Selected>(get_field<Selected>(self));
-    }
-
-    template <typename Self, typename Visitor>
-    static constexpr void visit_field(Self& self, Field field, Visitor&& visitor)
-        requires std::same_as<std::remove_const_t<Self>, PlayerSimConfig>
-    {
-        switch (field) {
-            case Field::thrust_energy_max:
-                return invoke_field<Field::thrust_energy_max>(self, std::forward<Visitor>(visitor));
-            case Field::cruise_speed:
-                return invoke_field<Field::cruise_speed>(self, std::forward<Visitor>(visitor));
-            case Field::boost_speed:
-                return invoke_field<Field::boost_speed>(self, std::forward<Visitor>(visitor));
-            case Field::brake_speed:
-                return invoke_field<Field::brake_speed>(self, std::forward<Visitor>(visitor));
-            case Field::brake_deceleration:
-                return invoke_field<Field::brake_deceleration>(self,
-                                                               std::forward<Visitor>(visitor));
-            case Field::emergency_brake_deceleration:
-                return invoke_field<Field::emergency_brake_deceleration>(
-                    self, std::forward<Visitor>(visitor));
-            case Field::turn_rate:
-                return invoke_field<Field::turn_rate>(self, std::forward<Visitor>(visitor));
-            case Field::roll_level_delay:
-                return invoke_field<Field::roll_level_delay>(self, std::forward<Visitor>(visitor));
-            case Field::roll_level_rate:
-                return invoke_field<Field::roll_level_rate>(self, std::forward<Visitor>(visitor));
-            case Field::response_settling_time:
-                return invoke_field<Field::response_settling_time>(self,
-                                                                   std::forward<Visitor>(visitor));
-            case Field::response_damping_ratio:
-                return invoke_field<Field::response_damping_ratio>(self,
-                                                                   std::forward<Visitor>(visitor));
-            case Field::boost_energy_drain:
-                return invoke_field<Field::boost_energy_drain>(self,
-                                                               std::forward<Visitor>(visitor));
-            case Field::brake_energy_drain:
-                return invoke_field<Field::brake_energy_drain>(self,
-                                                               std::forward<Visitor>(visitor));
-            case Field::energy_recharge:
-                return invoke_field<Field::energy_recharge>(self, std::forward<Visitor>(visitor));
-            case Field::pitch_angle_max:
-                return invoke_field<Field::pitch_angle_max>(self, std::forward<Visitor>(visitor));
-            case Field::pitch_speed:
-                return invoke_field<Field::pitch_speed>(self, std::forward<Visitor>(visitor));
-            case Field::yaw_angle_max:
-                return invoke_field<Field::yaw_angle_max>(self, std::forward<Visitor>(visitor));
-            case Field::yaw_speed:
-                return invoke_field<Field::yaw_speed>(self, std::forward<Visitor>(visitor));
-            case Field::turn_bank_angle_max:
-                return invoke_field<Field::turn_bank_angle_max>(self,
-                                                                std::forward<Visitor>(visitor));
-            case Field::turn_bank_speed:
-                return invoke_field<Field::turn_bank_speed>(self, std::forward<Visitor>(visitor));
-            case Field::laser:
-                return invoke_field<Field::laser>(self, std::forward<Visitor>(visitor));
-            case Field::health:
-                return invoke_field<Field::health>(self, std::forward<Visitor>(visitor));
-            case Field::laser_mode:
-                return invoke_field<Field::laser_mode>(self, std::forward<Visitor>(visitor));
-            case Field::laser_trigger_mode:
-                return invoke_field<Field::laser_trigger_mode>(self,
-                                                               std::forward<Visitor>(visitor));
-        }
-        assert((false && "Invalid record field"));
-        std::unreachable();
-    }
 
     ioj::PositiveFinite<float> thrust_energy_max{1.f};
     ioj::NonNegativeFinite<float> cruise_speed{12000.f};
@@ -226,20 +68,36 @@ struct PlayerSimConfig {
     ShipTriggerMode laser_trigger_mode{ShipTriggerMode::FullAuto};
 };
 } // namespace ioj::sim
-namespace ioj {
+namespace ioj::s7 {
 template <>
-[[nodiscard]] constexpr auto enum_count<sim::PlayerSimConfig::Field>() noexcept -> std::size_t {
-    return 24ULL;
-}
+struct RecordSchema<sim::PlayerSimConfig> {
+    static constexpr std::string_view tag{"player-ship"};
 
-template <>
-inline constexpr auto enum_strings<sim::PlayerSimConfig::Field, Name>{PackedStrings{
-    "thrust_energy_max\000cruise_speed\000boost_speed\000brake_speed\000brake_"
-    "deceleration\000emergency_brake_deceleration\000turn_rate\000roll_level_delay\000roll_level_"
-    "rate\000response_settling_time\000response_damping_ratio\000boost_energy_drain\000brake_"
-    "energy_drain\000energy_recharge\000pitch_angle_max\000pitch_speed\000yaw_angle_max\000yaw_"
-    "speed\000turn_bank_angle_max\000turn_bank_speed\000laser\000health\000laser_mode\000laser_"
-    "trigger_mode",
-    std::array<std::uint16_t, 25>{0,   18,  31,  43,  55,  74,  103, 113, 130, 146, 169, 192, 211,
-                                  230, 246, 262, 274, 288, 298, 318, 334, 340, 347, 358, 377}}};
-} // namespace ioj
+    static constexpr std::array<std::string_view, 24> field_names{"thrust-energy-max",
+                                                                  "cruise-speed",
+                                                                  "boost-speed",
+                                                                  "brake-speed",
+                                                                  "brake-deceleration",
+                                                                  "emergency-brake-deceleration",
+                                                                  "turn-rate",
+                                                                  "roll-level-delay",
+                                                                  "roll-level-rate",
+                                                                  "response-settling-time",
+                                                                  "response-damping-ratio",
+                                                                  "boost-energy-drain",
+                                                                  "brake-energy-drain",
+                                                                  "energy-recharge",
+                                                                  "pitch-angle-max",
+                                                                  "pitch-speed",
+                                                                  "yaw-angle-max",
+                                                                  "yaw-speed",
+                                                                  "turn-bank-angle-max",
+                                                                  "turn-bank-speed",
+                                                                  "laser",
+                                                                  "health",
+                                                                  "laser-mode",
+                                                                  "laser-trigger-mode"};
+
+    static constexpr bool writable{true};
+};
+} // namespace ioj::s7

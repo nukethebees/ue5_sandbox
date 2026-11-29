@@ -81,26 +81,26 @@
     (projections (cpp)))
   (record EmptyPositional :generate-s7-reader true :s7-tag "empty-position" :s7-positional true
     (projections (cpp)))
-  (record PositionalChild :generate-visitor true :generate-s7-reader true :s7-tag "position" :s7-positional true
+  (record PositionalChild :generate-member-names true :generate-s7-reader true :s7-tag "position" :s7-positional true
     (member name @reader_nonempty_string :required true)
     (member count int :nonnegative true)
     (projections (cpp)))
-  (record DefaultReadable :generate-visitor true :generate-s7-reader true :s7-tag "default"
+  (record DefaultReadable :generate-member-names true :generate-s7-reader true :s7-tag "default"
     (member count int :initializer 2 :required true)
     (member maybe @fixture_optional_int :initializer 7)
     (projections (cpp)))
-  (record RecursiveReadable :generate-visitor true :generate-s7-reader true :s7-tag "recursive"
+  (record RecursiveReadable :generate-member-names true :generate-s7-reader true :s7-tag "recursive"
     (member children @reader_recursive :initializer "")
     (projections (cpp)))
   (record BoundedInteger :generate-s7-reader true :s7-tag "integer"
     (member value std::int64_t :required true :minimum -9223372036854775808 :maximum 9223372036854775806)
     (projections (cpp)))
-  (record ReadableChild :generate-visitor true
+  (record ReadableChild :generate-member-names true
     :generate-s7-reader true :s7-tag "child"
     (member name @reader_nonempty_string :required true)
     (member count int :initializer "2" :nonnegative true)
     (projections (cpp)))
-  (record ReadableRecord :generate-visitor true :generate-s7-reader true :s7-tag "record"
+  (record ReadableRecord :generate-member-names true :generate-s7-reader true :s7-tag "record"
     (member child ReadableChild :required true)
     (member values @reader_children :initializer "")
     (member points float :count 3 :initializer "" :s7-name "samples")
@@ -135,30 +135,30 @@
   (record ScalarSettings :generate-s7-reader true :s7-tag "scalar"
     (member health @ReaderHealth :required true :minimum 10 :maximum 90)
     (projections (cpp)))
-  (record Range :generate-visitor true :constraint-policy codegen_compile_fixture::range_policy
+  (record Range :generate-member-names true :constraint-policy codegen_compile_fixture::range_policy
     :comparison equality :generate-s7-reader true :s7-tag "range"
     (member minimum int :initializer 0 :required true)
     (member maximum int :initializer 10 :required true)
     (projections (cpp)))
-  (record RangeSettings :generate-visitor true
+  (record RangeSettings :generate-member-names true
     :generate-s7-reader true :s7-tag "ranges"
     (member range Range :initializer "")
     (member enabled bool :initializer true)
     (projections (cpp)))
-  (record ApiPair :generate-visitor true (member x float) (member y float)
+  (record ApiPair :generate-member-names true (member x float) (member y float)
     (projections (cpp)))
-  (record FormerVisitorNames :generate-visitor true
+  (record FormerVisitorNames :generate-member-names true
     (member Count int) (member field_name int)
     (projections (cpp)))
-  (record EmptySettings :generate-visitor true :generate-s7-reader true :s7-tag "empty-settings"
+  (record EmptySettings :generate-member-names true :generate-s7-reader true :s7-tag "empty-settings"
     (projections (cpp)))
-  (record WeaponSettings :generate-visitor true
+  (record WeaponSettings :generate-member-names true
     :generate-s7-reader true :s7-tag "weapon"
     (member damage int :initializer "5" :required true :nonnegative true)
     (member turn_rate float :initializer "2.f" :s7-name "turn-speed")
     (member asset_distance float :initializer "9.f" :s7-exclude true)
     (projections (cpp)))
-  (record ActorSettings :generate-visitor true
+  (record ActorSettings :generate-member-names true
     :generate-s7-reader true :s7-tag "actor"
     (member max_health int :initializer "100")
     (member weapon WeaponSettings :initializer "")
@@ -168,7 +168,7 @@
 (module nested_settings_fixture
   :header "NestedSettings.h"
   :namespace codegen_compile_fixture
-  (record SettingsTarget :generate-visitor true
+  (record SettingsTarget :generate-member-names true
     :generate-s7-reader true :s7-tag "settings"
     (member first codegen_compile_fixture::ActorSettings :initializer "")
     (member second codegen_compile_fixture::ActorSettings :initializer "")
@@ -520,7 +520,7 @@
 (module mixed_fixture
   :header "Mixed.h"
   :namespace codegen_compile_fixture::mixed
-  (record CrossSettings :generate-visitor true :generate-s7-reader true :s7-tag "cross"
+  (record CrossSettings :generate-member-names true :generate-s7-reader true :s7-tag "cross"
     (member actor codegen_compile_fixture::ActorSettings :initializer "")
     (projections (cpp)))
   (record DefaultArguments

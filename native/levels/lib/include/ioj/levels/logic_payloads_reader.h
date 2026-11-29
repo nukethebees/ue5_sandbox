@@ -6,225 +6,40 @@
 #include "ioj/levels/authoring/identifier_reader.h"
 #include "ioj/levels/logic_payloads.h"
 #include "ioj/s7/record_reader.h"
-#include <ioj/s7/field_reader.h>
-
-#include <string>
 
 namespace ioj::s7 {
 template <>
-struct TypeReader<levels::EntityDestroyedExpr> : RecordReader<levels::EntityDestroyedExpr> {
-    static void decode(DecodeContext ctx, value_type& result) {
-        auto const arguments{
-            positional_arguments(ctx.reader, ctx.node, "entity-destroyed", ctx.path, 1ULL)};
-
-        if (!arguments) {
-            append_errors(ctx.errors, arguments.error());
-            return;
-        }
-        FieldReader{{ctx.reader,
-                     (*arguments)[0ULL],
-                     std::string{ctx.path} + ".entity",
-                     ctx.mode,
-                     ctx.errors}}(result.entity);
-    }
-};
+struct TypeReader<levels::EntityDestroyedExpr> : RecordReader<levels::EntityDestroyedExpr> {};
 
 template <>
 struct TypeReader<levels::EntityReachedPositionExpr>
-    : RecordReader<levels::EntityReachedPositionExpr> {
-    static void decode(DecodeContext ctx, value_type& result) {
-        auto const arguments{
-            positional_arguments(ctx.reader, ctx.node, "entity-reached-position", ctx.path, 3ULL)};
-
-        if (!arguments) {
-            append_errors(ctx.errors, arguments.error());
-            return;
-        }
-        FieldReader{{ctx.reader,
-                     (*arguments)[0ULL],
-                     std::string{ctx.path} + ".entity",
-                     ctx.mode,
-                     ctx.errors}}(result.entity);
-        FieldReader{{ctx.reader,
-                     (*arguments)[1ULL],
-                     std::string{ctx.path} + ".position",
-                     ctx.mode,
-                     ctx.errors}}(result.position);
-        FieldReader{{ctx.reader,
-                     (*arguments)[2ULL],
-                     std::string{ctx.path} + ".radius",
-                     ctx.mode,
-                     ctx.errors}}(result.radius);
-    }
-};
+    : RecordReader<levels::EntityReachedPositionExpr> {};
 
 template <>
-struct TypeReader<levels::EntityKillsReachedExpr> : RecordReader<levels::EntityKillsReachedExpr> {
-    static void decode(DecodeContext ctx, value_type& result) {
-        auto const arguments{
-            positional_arguments(ctx.reader, ctx.node, "entity-kills-reached", ctx.path, 2ULL)};
-
-        if (!arguments) {
-            append_errors(ctx.errors, arguments.error());
-            return;
-        }
-        FieldReader{{ctx.reader,
-                     (*arguments)[0ULL],
-                     std::string{ctx.path} + ".entities",
-                     ctx.mode,
-                     ctx.errors}}(result.entities);
-        FieldReader{{ctx.reader,
-                     (*arguments)[1ULL],
-                     std::string{ctx.path} + ".kills",
-                     ctx.mode,
-                     ctx.errors}}(result.kills);
-    }
-};
+struct TypeReader<levels::EntityKillsReachedExpr> : RecordReader<levels::EntityKillsReachedExpr> {};
 
 template <>
-struct TypeReader<levels::TimerElapsedExpr> : RecordReader<levels::TimerElapsedExpr> {
-    static void decode(DecodeContext ctx, value_type& result) {
-        auto const arguments{
-            positional_arguments(ctx.reader, ctx.node, "timer-elapsed", ctx.path, 1ULL)};
-
-        if (!arguments) {
-            append_errors(ctx.errors, arguments.error());
-            return;
-        }
-        FieldReader{{ctx.reader,
-                     (*arguments)[0ULL],
-                     std::string{ctx.path} + ".timer",
-                     ctx.mode,
-                     ctx.errors}}(result.timer);
-    }
-};
+struct TypeReader<levels::TimerElapsedExpr> : RecordReader<levels::TimerElapsedExpr> {};
 
 template <>
-struct TypeReader<levels::LatchedTrueExpr> : RecordReader<levels::LatchedTrueExpr> {
-    static void decode(DecodeContext ctx, value_type& result) {
-        auto const arguments{
-            positional_arguments(ctx.reader, ctx.node, "latched-true", ctx.path, 1ULL)};
-
-        if (!arguments) {
-            append_errors(ctx.errors, arguments.error());
-            return;
-        }
-        FieldReader{{ctx.reader,
-                     (*arguments)[0ULL],
-                     std::string{ctx.path} + ".latch",
-                     ctx.mode,
-                     ctx.errors}}(result.latch);
-    }
-};
+struct TypeReader<levels::LatchedTrueExpr> : RecordReader<levels::LatchedTrueExpr> {};
 
 template <>
-struct TypeReader<levels::LatchedFalseExpr> : RecordReader<levels::LatchedFalseExpr> {
-    static void decode(DecodeContext ctx, value_type& result) {
-        auto const arguments{
-            positional_arguments(ctx.reader, ctx.node, "latched-false", ctx.path, 1ULL)};
-
-        if (!arguments) {
-            append_errors(ctx.errors, arguments.error());
-            return;
-        }
-        FieldReader{{ctx.reader,
-                     (*arguments)[0ULL],
-                     std::string{ctx.path} + ".latch",
-                     ctx.mode,
-                     ctx.errors}}(result.latch);
-    }
-};
+struct TypeReader<levels::LatchedFalseExpr> : RecordReader<levels::LatchedFalseExpr> {};
 
 template <>
-struct TypeReader<levels::ChangePointsEffect> : RecordReader<levels::ChangePointsEffect> {
-    static void decode(DecodeContext ctx, value_type& result) {
-        auto const arguments{
-            positional_arguments(ctx.reader, ctx.node, "change-points", ctx.path, 2ULL)};
-
-        if (!arguments) {
-            append_errors(ctx.errors, arguments.error());
-            return;
-        }
-        FieldReader{{ctx.reader,
-                     (*arguments)[0ULL],
-                     std::string{ctx.path} + ".team",
-                     ctx.mode,
-                     ctx.errors}}(result.team);
-        FieldReader{{ctx.reader,
-                     (*arguments)[1ULL],
-                     std::string{ctx.path} + ".delta",
-                     ctx.mode,
-                     ctx.errors}}(result.delta);
-    }
-};
+struct TypeReader<levels::ChangePointsEffect> : RecordReader<levels::ChangePointsEffect> {};
 
 template <>
-struct TypeReader<levels::WinEffect> : RecordReader<levels::WinEffect> {
-    static void decode(DecodeContext ctx, value_type& result) {
-        auto const arguments{positional_arguments(ctx.reader, ctx.node, "win", ctx.path, 1ULL)};
-
-        if (!arguments) {
-            append_errors(ctx.errors, arguments.error());
-            return;
-        }
-        FieldReader{{ctx.reader,
-                     (*arguments)[0ULL],
-                     std::string{ctx.path} + ".team",
-                     ctx.mode,
-                     ctx.errors}}(result.team);
-    }
-};
+struct TypeReader<levels::WinEffect> : RecordReader<levels::WinEffect> {};
 
 template <>
-struct TypeReader<levels::StopEffect> : RecordReader<levels::StopEffect> {
-    static void decode(DecodeContext ctx, value_type&) {
-        auto const arguments{positional_arguments(ctx.reader, ctx.node, "stop", ctx.path, 0ULL)};
-
-        if (!arguments) {
-            append_errors(ctx.errors, arguments.error());
-            return;
-        }
-    }
-};
+struct TypeReader<levels::StopEffect> : RecordReader<levels::StopEffect> {};
 
 template <>
-struct TypeReader<levels::SpawnEffect> : RecordReader<levels::SpawnEffect> {
-    static void decode(DecodeContext ctx, value_type& result) {
-        auto const arguments{positional_arguments(ctx.reader, ctx.node, "spawn", ctx.path, 1ULL)};
-
-        if (!arguments) {
-            append_errors(ctx.errors, arguments.error());
-            return;
-        }
-        FieldReader{{ctx.reader,
-                     (*arguments)[0ULL],
-                     std::string{ctx.path} + ".group",
-                     ctx.mode,
-                     ctx.errors}}(result.group);
-    }
-};
+struct TypeReader<levels::SpawnEffect> : RecordReader<levels::SpawnEffect> {};
 
 template <>
-struct TypeReader<levels::StartTimerEffect> : RecordReader<levels::StartTimerEffect> {
-    static void decode(DecodeContext ctx, value_type& result) {
-        auto const arguments{
-            positional_arguments(ctx.reader, ctx.node, "start-timer", ctx.path, 2ULL)};
-
-        if (!arguments) {
-            append_errors(ctx.errors, arguments.error());
-            return;
-        }
-        FieldReader{{ctx.reader,
-                     (*arguments)[0ULL],
-                     std::string{ctx.path} + ".timer",
-                     ctx.mode,
-                     ctx.errors}}(result.timer);
-        FieldReader{{ctx.reader,
-                     (*arguments)[1ULL],
-                     std::string{ctx.path} + ".seconds",
-                     ctx.mode,
-                     ctx.errors}}(result.seconds);
-    }
-};
+struct TypeReader<levels::StartTimerEffect> : RecordReader<levels::StartTimerEffect> {};
 
 } // namespace ioj::s7

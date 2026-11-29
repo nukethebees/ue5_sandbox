@@ -5,20 +5,3 @@
 
 #include "ioj/sim/lasers/laser_sim_config.h"
 #include <ioj/s7/writer.h>
-
-#include <string_view>
-
-namespace ioj::s7 {
-template <>
-struct TypeWriter<sim::LaserSimConfig> : RecordWriter<sim::LaserSimConfig> {
-    static constexpr std::string_view tag() { return "laser-projectiles"; }
-
-    template <typename Visitor>
-    static void properties(Visitor& visit) {
-        using T = ioj::sim::LaserSimConfig;
-
-        visit("n-preallocated-instances", &T::n_preallocated_instances);
-    }
-};
-
-} // namespace ioj::s7

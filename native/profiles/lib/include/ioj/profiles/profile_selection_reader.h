@@ -5,75 +5,20 @@
 
 #include "ioj/profiles/profile_selection.h"
 #include "ioj/s7/record_reader.h"
-#include <ioj/s7/field_reader.h>
 
 #include <array>
-#include <cstdint>
-#include <expected>
-#include <optional>
-#include <string_view>
-#include <utility>
+#include <cstddef>
 
 namespace ioj::s7 {
 template <>
 struct TypeReader<profiles::ProfileSelection> : RecordReader<profiles::ProfileSelection> {
+    static constexpr std::array<std::size_t, 1> required{1ULL};
+
     static ReadResult<value_type> construct(DecodeContext ctx) {
-        std::optional<decltype(value_type::version)> value_version{};
-        std::optional<decltype(value_type::active_profile_id)> value_active_profile_id{};
-        decode_record<Field>(
-            ctx,
-            "selection",
-            field_names,
-            [&value_version, &value_active_profile_id](Field const field, auto const& read) {
-                switch (field) {
-                    case Field::version:
-                        read.construct(value_version);
-                        break;
-                    case Field::active_profile_id:
-                        read.construct(value_active_profile_id);
-                        break;
-                }
-            },
-            required);
-        if (!ctx.errors.empty()) {
-            return ReadResult<value_type>{std::unexpect, std::move(ctx.errors)};
-        }
-
-        value_type result{.active_profile_id = take_field(value_active_profile_id)};
-
-        if (value_version) {
-            result.version = take_field(value_version);
-        }
-        return result;
+        return construct_record<value_type>(ctx, [](auto take) {
+            return value_type{.active_profile_id = take.template operator()<1ULL>()};
+        });
     }
-
-    static void decode(DecodeContext ctx, value_type& result) {
-        decode_record<Field>(
-            ctx,
-            "selection",
-            field_names,
-            [&result](Field const field, auto const& read) {
-                switch (field) {
-                    case Field::version:
-                        read(result.version);
-                        break;
-                    case Field::active_profile_id:
-                        read(result.active_profile_id);
-                        break;
-                }
-            },
-            required);
-    }
-
-  private:
-    enum class Field : std::uint8_t {
-        version,
-        active_profile_id,
-    };
-
-    static constexpr std::array<std::string_view, 2> field_names{"version", "active-profile-id"};
-    static constexpr auto required{
-        required_fields<Field, field_names.size()>({Field::active_profile_id})};
 };
 
 } // namespace ioj::s7

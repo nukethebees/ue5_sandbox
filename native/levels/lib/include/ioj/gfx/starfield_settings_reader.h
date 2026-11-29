@@ -6,254 +6,139 @@
 #include "ioj/gfx/starfield_settings.h"
 #include "ioj/s7/field_constraints.h"
 #include "ioj/s7/record_reader.h"
-#include <ioj/s7/field_reader.h>
 
-#include <array>
-#include <string_view>
+#include <cstddef>
 
 namespace ioj::s7 {
 template <>
 struct TypeReader<starfield::GenerationSettings> : RecordReader<starfield::GenerationSettings> {
-    static void decode(DecodeContext ctx, value_type& result) {
-        decode_record<Field>(
-            ctx, "generation", field_names, [&result](Field selected, auto const& read) {
-                value_type::visit_field(result, selected, [&read]<Field field>(auto& member) {
-                    if constexpr (field == Field::star_count) {
-                        read(member, constraints::minimum(1ULL), constraints::maximum(1000000ULL));
-                    } else {
-                        read(member);
-                    }
-                });
-            });
+    template <std::size_t I>
+    static void checks(auto&& check) {
+        if constexpr (I == 0ULL) {
+            check(constraints::minimum(1ULL), constraints::maximum(1000000ULL));
+        }
     }
-
-  private:
-    using Field = value_type::Field;
-
-    static constexpr std::array<std::string_view, 2> field_names{"star-count", "random-seed"};
 };
 
 template <>
 struct TypeReader<starfield::StarSettings> : RecordReader<starfield::StarSettings> {
-    static void decode(DecodeContext ctx, value_type& result) {
-        decode_record<Field>(ctx, "star", field_names, [&result](Field selected, auto const& read) {
-            value_type::visit_field(result, selected, [&read]<Field field>(auto& member) {
-                if constexpr (field == Field::scale) {
-                    read(member, constraints::positive, constraints::finite);
-                } else if constexpr (field == Field::size_multiplier) {
-                    read(member, constraints::nonnegative, constraints::finite);
-                } else {
-                    read(member, constraints::finite);
-                }
-            });
-        });
+    template <std::size_t I>
+    static void checks(auto&& check) {
+        if constexpr (I == 0ULL) {
+            check(constraints::positive, constraints::finite);
+        }
+        if constexpr (I == 1ULL) {
+            check(constraints::nonnegative, constraints::finite);
+        }
+        if constexpr (I >= 2ULL && I <= 4ULL) {
+            check(constraints::finite);
+        }
     }
-
-  private:
-    using Field = value_type::Field;
-
-    static constexpr std::array<std::string_view, 5> field_names{"scale",
-                                                                 "size-multiplier",
-                                                                 "global-brightness",
-                                                                 "colour-variation-strength",
-                                                                 "parallax-strength"};
 };
 
 template <>
 struct TypeReader<starfield::GalacticBandSettings> : RecordReader<starfield::GalacticBandSettings> {
-    static void decode(DecodeContext ctx, value_type& result) {
-        decode_record<Field>(
-            ctx, "galactic-band", field_names, [&result](Field selected, auto const& read) {
-                value_type::visit_field(result, selected, [&read]<Field field>(auto& member) {
-                    if constexpr (field == Field::strength) {
-                        read(member, constraints::finite);
-                    } else {
-                        read(member,
-                             constraints::positive,
-                             constraints::finite,
-                             constraints::maximum(90ULL));
-                    }
-                });
-            });
+    template <std::size_t I>
+    static void checks(auto&& check) {
+        if constexpr (I == 0ULL) {
+            check(constraints::finite);
+        }
+        if constexpr (I == 1ULL) {
+            check(constraints::positive, constraints::finite, constraints::maximum(90ULL));
+        }
     }
-
-  private:
-    using Field = value_type::Field;
-
-    static constexpr std::array<std::string_view, 2> field_names{"strength", "width-degrees"};
 };
 
 template <>
 struct TypeReader<starfield::StellarClusterSettings>
     : RecordReader<starfield::StellarClusterSettings> {
-    static void decode(DecodeContext ctx, value_type& result) {
-        decode_record<Field>(
-            ctx, "stellar-cluster", field_names, [&result](Field selected, auto const& read) {
-                value_type::visit_field(result, selected, [&read]<Field field>(auto& member) {
-                    if constexpr (field == Field::strength) {
-                        read(member, constraints::finite);
-                    } else {
-                        read(member, constraints::positive, constraints::finite);
-                    }
-                });
-            });
+    template <std::size_t I>
+    static void checks(auto&& check) {
+        if constexpr (I == 0ULL) {
+            check(constraints::finite);
+        }
+        if constexpr (I == 1ULL) {
+            check(constraints::positive, constraints::finite);
+        }
     }
-
-  private:
-    using Field = value_type::Field;
-
-    static constexpr std::array<std::string_view, 2> field_names{"strength", "width-degrees"};
 };
 
 template <>
 struct TypeReader<starfield::DustLaneSettings> : RecordReader<starfield::DustLaneSettings> {
-    static void decode(DecodeContext ctx, value_type& result) {
-        decode_record<Field>(
-            ctx, "dust-lane", field_names, [&result](Field selected, auto const& read) {
-                value_type::visit_field(result, selected, [&read]<Field field>(auto& member) {
-                    if constexpr (field == Field::strength || field == Field::irregularity) {
-                        read(member, constraints::finite);
-                    } else {
-                        read(member, constraints::positive, constraints::finite);
-                    }
-                });
-            });
+    template <std::size_t I>
+    static void checks(auto&& check) {
+        if constexpr (I == 0ULL || I == 2ULL) {
+            check(constraints::finite);
+        }
+        if constexpr (I == 1ULL) {
+            check(constraints::positive, constraints::finite);
+        }
     }
-
-  private:
-    using Field = value_type::Field;
-
-    static constexpr std::array<std::string_view, 3> field_names{
-        "strength", "width-degrees", "irregularity"};
 };
 
 template <>
 struct TypeReader<starfield::BrightStarSettings> : RecordReader<starfield::BrightStarSettings> {
-    static void decode(DecodeContext ctx, value_type& result) {
-        decode_record<Field>(
-            ctx, "bright-star", field_names, [&result](Field selected, auto const& read) {
-                value_type::visit_field(result, selected, [&read]<Field field>(auto& member) {
-                    if constexpr (field == Field::fraction ||
-                                  (field >= Field::brightness_multiplier &&
-                                   field <= Field::shape_strength)) {
-                        read(member, constraints::finite);
-                    } else {
-                        read(member, constraints::nonnegative, constraints::finite);
-                    }
-                });
-            });
+    template <std::size_t I>
+    static void checks(auto&& check) {
+        if constexpr (I == 0ULL || (I >= 2ULL && I <= 3ULL)) {
+            check(constraints::finite);
+        }
+        if constexpr (I == 1ULL) {
+            check(constraints::nonnegative, constraints::finite);
+        }
     }
-
-  private:
-    using Field = value_type::Field;
-
-    static constexpr std::array<std::string_view, 4> field_names{
-        "fraction", "size-multiplier", "brightness-multiplier", "shape-strength"};
 };
 
 template <>
 struct TypeReader<starfield::TwinkleSettings> : RecordReader<starfield::TwinkleSettings> {
-    static void decode(DecodeContext ctx, value_type& result) {
-        decode_record<Field>(
-            ctx, "twinkle", field_names, [&result](Field selected, auto const& read) {
-                value_type::visit_field(result, selected, [&read]<Field field>(auto& member) {
-                    read(member, constraints::finite);
-                });
-            });
+    template <std::size_t I>
+    static void checks(auto&& check) {
+        if constexpr (I <= 1ULL) {
+            check(constraints::finite);
+        }
     }
-
-  private:
-    using Field = value_type::Field;
-
-    static constexpr std::array<std::string_view, 2> field_names{"strength", "speed"};
 };
 
 template <>
 struct TypeReader<starfield::GalacticHazeSettings> : RecordReader<starfield::GalacticHazeSettings> {
-    static void decode(DecodeContext ctx, value_type& result) {
-        decode_record<Field>(
-            ctx, "galactic-haze", field_names, [&result](Field selected, auto const& read) {
-                value_type::visit_field(result, selected, [&read]<Field field>(auto& member) {
-                    if constexpr (field == Field::strength) {
-                        read(member, constraints::finite);
-                    } else {
-                        read(member, constraints::positive, constraints::finite);
-                    }
-                });
-            });
+    template <std::size_t I>
+    static void checks(auto&& check) {
+        if constexpr (I == 0ULL) {
+            check(constraints::finite);
+        }
+        if constexpr (I == 1ULL) {
+            check(constraints::positive, constraints::finite);
+        }
     }
-
-  private:
-    using Field = value_type::Field;
-
-    static constexpr std::array<std::string_view, 2> field_names{"strength", "width-degrees"};
 };
 
 template <>
 struct TypeReader<starfield::GalacticCoreSettings> : RecordReader<starfield::GalacticCoreSettings> {
-    static void decode(DecodeContext ctx, value_type& result) {
-        decode_record<Field>(
-            ctx, "galactic-core", field_names, [&result](Field selected, auto const& read) {
-                value_type::visit_field(result, selected, [&read]<Field field>(auto& member) {
-                    if constexpr (field == Field::strength) {
-                        read(member, constraints::finite);
-                    } else {
-                        read(member, constraints::positive, constraints::finite);
-                    }
-                });
-            });
+    template <std::size_t I>
+    static void checks(auto&& check) {
+        if constexpr (I == 0ULL) {
+            check(constraints::finite);
+        }
+        if constexpr (I == 1ULL) {
+            check(constraints::positive, constraints::finite);
+        }
     }
-
-  private:
-    using Field = value_type::Field;
-
-    static constexpr std::array<std::string_view, 2> field_names{"strength", "width-degrees"};
 };
 
 template <>
 struct TypeReader<starfield::NebularKnotSettings> : RecordReader<starfield::NebularKnotSettings> {
-    static void decode(DecodeContext ctx, value_type& result) {
-        decode_record<Field>(
-            ctx, "nebular-knot", field_names, [&result](Field selected, auto const& read) {
-                value_type::visit_field(result, selected, [&read]<Field field>(auto& member) {
-                    if constexpr (field == Field::strength) {
-                        read(member, constraints::finite);
-                    } else {
-                        read(member, constraints::positive, constraints::finite);
-                    }
-                });
-            });
+    template <std::size_t I>
+    static void checks(auto&& check) {
+        if constexpr (I == 0ULL) {
+            check(constraints::finite);
+        }
+        if constexpr (I == 1ULL) {
+            check(constraints::positive, constraints::finite);
+        }
     }
-
-  private:
-    using Field = value_type::Field;
-
-    static constexpr std::array<std::string_view, 2> field_names{"strength", "size-degrees"};
 };
 
 template <>
-struct TypeReader<starfield::Settings> : RecordReader<starfield::Settings> {
-    static void decode(DecodeContext ctx, value_type& result) {
-        decode_record<Field>(
-            ctx, "starfield", field_names, [&result](Field selected, auto const& read) {
-                value_type::visit_field(
-                    result, selected, [&read]<Field field>(auto& member) { read(member); });
-            });
-    }
-
-  private:
-    using Field = value_type::Field;
-
-    static constexpr std::array<std::string_view, 10> field_names{"generation",
-                                                                  "star",
-                                                                  "galactic-band",
-                                                                  "stellar-cluster",
-                                                                  "dust-lane",
-                                                                  "bright-star",
-                                                                  "twinkle",
-                                                                  "galactic-haze",
-                                                                  "galactic-core",
-                                                                  "nebular-knot"};
-};
+struct TypeReader<starfield::Settings> : RecordReader<starfield::Settings> {};
 
 } // namespace ioj::s7

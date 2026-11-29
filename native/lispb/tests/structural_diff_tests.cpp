@@ -1,3 +1,4 @@
+#include <ioj/aggregate_fields.h>
 #include <ioj/structural_diff.h>
 #include <ioj/testing/structural_diff.h>
 
@@ -6,77 +7,31 @@
 #include <ReadableRecords.h>
 #include <Records.h>
 
+#include <array>
+#include <concepts>
 #include <limits>
+#include <optional>
 #include <span>
 #include <stdexcept>
+#include <string>
+#include <string_view>
+#include <utility>
+#include <vector>
 
 namespace lispb::tests {
 using namespace codegen_compile_fixture;
 using ioj::DiffContext;
 using ioj::DiffReport;
 
-template <typename T, auto field>
-concept AccessibleField = requires(T& value) { T::template get_field<field>(value); };
-template <typename T, auto field>
-concept RvalueAccessibleField = requires { T::template get_field<field>(std::declval<T&&>()); };
-
-static_assert(std::is_aggregate_v<ApiPair>);
-static_assert(sizeof(ApiPair) == 2 * sizeof(float));
-static_assert(
-    std::same_as<decltype(ApiPair::get_field<ApiPair::Field::x>(std::declval<ApiPair&>())),
-                 float&>);
-static_assert(
-    std::same_as<decltype(ApiPair::get_field<ApiPair::Field::x>(std::declval<ApiPair const&>())),
-                 float const&>);
-static_assert(ioj::enum_count<ApiPair::Field>() == 2);
-static_assert(ioj::enum_count<EmptySettings::Field>() == 0);
-static_assert(ioj::HasEnumStrings<EmptySettings::Field, ioj::Name>);
-static_assert(
-    !AccessibleField<ApiPair, static_cast<ApiPair::Field>(ioj::enum_count<ApiPair::Field>())>);
-static_assert(!AccessibleField<ApiPair, static_cast<ApiPair::Field>(255)>);
-static_assert(!AccessibleField<EmptySettings, static_cast<EmptySettings::Field>(0)>);
-static_assert(!RvalueAccessibleField<ApiPair, ApiPair::Field::x>);
-static_assert(ioj::enum_count<WeaponSettings::Field>() == 3);
-static_assert(ioj::to_string(WeaponSettings::Field::turn_rate) == "turn_rate");
-static_assert(ioj::to_string(WeaponSettings::Field::asset_distance) == "asset_distance");
-static_assert(ioj::enum_count<FormerVisitorNames::Field>() == 2);
-static_assert(ioj::to_string(FormerVisitorNames::Field::Count) == "Count");
-static_assert(ioj::to_string(FormerVisitorNames::Field::field_name) == "field_name");
-static_assert(std::same_as<decltype(ReadableRecord::get_field<ReadableRecord::Field::points>(
-                               std::declval<ReadableRecord const&>())),
+static_assert(std::same_as<decltype(ioj::aggregate_field<0>(std::declval<ApiPair&>())), float&>);
+static_assert(std::same_as<decltype(ioj::aggregate_field<2>(std::declval<ReadableRecord const&>())),
                            std::array<float, 3> const&>);
+static_assert(EmptySettings::member_names.empty());
+static_assert(WeaponSettings::member_names[1] == "turn_rate");
+static_assert(WeaponSettings::member_names[2] == "asset_distance");
 
-struct ForwardedVisitor {
-    template <auto field>
-    constexpr auto operator()(float& value) & -> int {
-        value = 5.f;
-        return 1;
-    }
-
-    template <auto field>
-    constexpr auto operator()(float& value) && -> int {
-        value = 6.f;
-        return 2;
-    }
-};
-
-static_assert([] {
-    ApiPair pair{};
-    ForwardedVisitor visitor;
-    ApiPair::visit_field(pair, ApiPair::Field::x, visitor);
-    ApiPair::visit_field(pair, ApiPair::Field::y, ForwardedVisitor{});
-    return pair.x == 5.f && pair.y == 6.f;
-}());
-
-TEST(StructuralDiff, AccessorsAndVisitorsReferToTheSameMembers) {
-    ApiPair pair{1.f, 2.f};
-    ApiPair::get_field<ApiPair::Field::x>(pair) = 3.f;
-    EXPECT_EQ(pair.x, 3.f);
-    ApiPair::visit_field(pair, ApiPair::Field::x, [&]<auto field>(auto& member) {
-        EXPECT_EQ(&member, &ApiPair::get_field<field>(pair));
-        member = 4.f;
-    });
-    EXPECT_EQ(pair.x, 4.f);
+TEST(StructuralDiff, UsesDeclaredMemberNamesAndHandlesEmptyRecords) {
+    ApiPair const pair{1.f, 2.f};
     DiffReport result;
     result.diff("empty", EmptySettings{}, EmptySettings{});
     result.diff("pair", pair, pair);
@@ -84,8 +39,8 @@ TEST(StructuralDiff, AccessorsAndVisitorsReferToTheSameMembers) {
 
     FormerVisitorNames expected{1, 2};
     auto actual{expected};
-    FormerVisitorNames::get_field<FormerVisitorNames::Field::Count>(actual) = 3;
-    FormerVisitorNames::get_field<FormerVisitorNames::Field::field_name>(actual) = 4;
+    actual.Count = 3;
+    actual.field_name = 4;
     result.diff("names", expected, actual);
     EXPECT_EQ(
         result.differences,
@@ -103,17 +58,6 @@ TEST(StructuralDiff, GoogleTestPredicateRetainsExpressionsAndNestedDifferences) 
         std::string_view{failure.message()},
         "Comparing actual with expected:\nactual.weapon.damage\n  Expected: 5\n  Actual:   17\n");
 }
-
-#ifndef NDEBUG
-TEST(GeneratedRecordsDeathTest, RejectsInvalidRuntimeFields) {
-    ApiPair pair{};
-    auto const end{static_cast<ApiPair::Field>(ioj::enum_count<ApiPair::Field>())};
-    EXPECT_DEATH(ApiPair::visit_field(pair, end, []<auto>(auto&) {}), "Invalid record field");
-    EXPECT_DEATH(ApiPair::visit_field(pair, static_cast<ApiPair::Field>(255), []<auto>(auto&) {}),
-                 "Invalid record field");
-    EXPECT_DEATH(static_cast<void>(ioj::to_string(static_cast<ApiPair::Field>(255))), "");
-}
-#endif
 
 TEST(StructuralDiff, ReportsDeepRecordsSequencesAndPresenceWithoutLosingSiblingPaths) {
     std::vector<SettingsTarget> expected(2);

@@ -3,78 +3,32 @@
 
 #pragma once
 
-#include "ioj/enum_strings.h"
-#include "ioj/enum_traits.h"
+#include "ioj/s7/record_schema.h"
 #include <ioj/settings/audio_settings.h>
 #include <ioj/settings/controls_settings.h>
 #include <ioj/settings/video_settings.h>
 
 #include <array>
-#include <cassert>
-#include <concepts>
-#include <cstddef>
-#include <cstdint>
-#include <type_traits>
-#include <utility>
+#include <string_view>
 
 namespace ioj {
 struct GameSettingsState {
+    static constexpr std::array<std::string_view, 3> member_names{"video", "audio", "controls"};
+
     bool operator==(GameSettingsState const&) const = default;
-
-    enum class Field : std::uint8_t {
-        video,
-        audio,
-        controls,
-    };
-
-    template <Field Selected, typename Self>
-    static constexpr decltype(auto) get_field(Self& self)
-        requires (std::same_as<std::remove_const_t<Self>, GameSettingsState> &&
-                  std::to_underlying(Selected) < enum_count<typename Self::Field>())
-    {
-        if constexpr (Selected == Field::video) {
-            return (self.video);
-        }
-        if constexpr (Selected == Field::audio) {
-            return (self.audio);
-        }
-        if constexpr (Selected == Field::controls) {
-            return (self.controls);
-        }
-    }
-
-    template <Field Selected, typename Self, typename Visitor>
-    static constexpr void invoke_field(Self& self, Visitor&& visitor) {
-        std::forward<Visitor>(visitor).template operator()<Selected>(get_field<Selected>(self));
-    }
-
-    template <typename Self, typename Visitor>
-    static constexpr void visit_field(Self& self, Field field, Visitor&& visitor)
-        requires std::same_as<std::remove_const_t<Self>, GameSettingsState>
-    {
-        switch (field) {
-            case Field::video:
-                return invoke_field<Field::video>(self, std::forward<Visitor>(visitor));
-            case Field::audio:
-                return invoke_field<Field::audio>(self, std::forward<Visitor>(visitor));
-            case Field::controls:
-                return invoke_field<Field::controls>(self, std::forward<Visitor>(visitor));
-        }
-        assert((false && "Invalid record field"));
-        std::unreachable();
-    }
 
     VideoSettings video{};
     AudioSettings audio{};
     ControlsSettings controls{};
 };
-
-template <>
-[[nodiscard]] constexpr auto enum_count<GameSettingsState::Field>() noexcept -> std::size_t {
-    return 3ULL;
-}
-
-template <>
-inline constexpr auto enum_strings<GameSettingsState::Field, Name>{
-    PackedStrings{"video\000audio\000controls", std::array<std::uint8_t, 4>{0, 6, 12, 21}}};
 } // namespace ioj
+namespace ioj::s7 {
+template <>
+struct RecordSchema<GameSettingsState> {
+    static constexpr std::string_view tag{"user-settings"};
+
+    static constexpr std::array<std::string_view, 3> field_names{"video", "audio", "controls"};
+
+    static constexpr bool writable{true};
+};
+} // namespace ioj::s7

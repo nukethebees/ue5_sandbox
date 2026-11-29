@@ -5,30 +5,3 @@
 
 #include "ioj/settings/radar.h"
 #include <ioj/s7/writer.h>
-
-#include <string_view>
-
-namespace ioj::s7 {
-template <>
-struct TypeWriter<settings::Radar> : RecordWriter<settings::Radar> {
-    static constexpr std::string_view tag() { return "radar"; }
-
-    template <typename Visitor>
-    static void properties(Visitor& visit) {
-        using T = ioj::settings::Radar;
-
-        visit("enabled", &T::enabled);
-        visit("combat-range", &T::combat_range);
-        visit("tactical-range", &T::tactical_range);
-        visit("maximum-range", &T::maximum_range);
-        visit("combat-display-radius", &T::combat_display_radius);
-        visit("grid-opacity", &T::grid_opacity);
-        visit("core-cell-radius", &T::core_cell_radius);
-        visit("combat-cell-radius", &T::combat_cell_radius);
-        visit("tactical-cell-radius", &T::tactical_cell_radius);
-        visit("strategic-cell-radius", &T::strategic_cell_radius);
-        visit("glyph-size-scale", &T::glyph_size_scale);
-    }
-};
-
-} // namespace ioj::s7

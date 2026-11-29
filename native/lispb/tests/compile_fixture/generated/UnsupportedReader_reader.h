@@ -5,33 +5,10 @@
 
 #include "ioj/s7/record_reader.h"
 #include "UnsupportedReader.h"
-#include <ioj/s7/field_reader.h>
-
-#include <array>
-#include <cstdint>
-#include <string_view>
 
 namespace ioj::s7 {
 template <>
 struct TypeReader<codegen_compile_fixture::UnsupportedReader>
-    : RecordReader<codegen_compile_fixture::UnsupportedReader> {
-    static void decode(DecodeContext ctx, value_type& result) {
-        decode_record<Field>(
-            ctx, "unsupported", field_names, [&result](Field const field, auto const& read) {
-                switch (field) {
-                    case Field::target:
-                        read(result.target);
-                        break;
-                }
-            });
-    }
-
-  private:
-    enum class Field : std::uint8_t {
-        target,
-    };
-
-    static constexpr std::array<std::string_view, 1> field_names{"target"};
-};
+    : RecordReader<codegen_compile_fixture::UnsupportedReader> {};
 
 } // namespace ioj::s7

@@ -17,37 +17,9 @@
 #include "ioj/sim/player/player_sim_config_reader.h"
 #include "ioj/sim/spinners/spinner_sim_config_reader.h"
 #include "ioj/sim/turrets/turret_sim_config_reader.h"
-#include <ioj/s7/field_reader.h>
-
-#include <array>
-#include <string_view>
 
 namespace ioj::s7 {
 template <>
-struct TypeReader<settings::SettingsValues> : RecordReader<settings::SettingsValues> {
-    static void decode(DecodeContext ctx, value_type& result) {
-        decode_record<Field>(
-            ctx, "settings", field_names, [&result](Field selected, auto const& read) {
-                value_type::visit_field(
-                    result, selected, [&read]<Field field>(auto& member) { read(member); });
-            });
-    }
-
-  private:
-    using Field = value_type::Field;
-
-    static constexpr std::array<std::string_view, 12> field_names{"entity-geometry",
-                                                                  "tick",
-                                                                  "player-ship",
-                                                                  "laser-projectiles",
-                                                                  "capital-ships",
-                                                                  "fighters",
-                                                                  "turrets",
-                                                                  "tube-spinners",
-                                                                  "collision-grid",
-                                                                  "hud",
-                                                                  "presentation",
-                                                                  "starfield"};
-};
+struct TypeReader<settings::SettingsValues> : RecordReader<settings::SettingsValues> {};
 
 } // namespace ioj::s7

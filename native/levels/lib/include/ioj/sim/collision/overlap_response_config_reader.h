@@ -6,32 +6,18 @@
 #include "ioj/s7/field_constraints.h"
 #include "ioj/s7/record_reader.h"
 #include "ioj/sim/collision/overlap_response_config.h"
-#include <ioj/s7/field_reader.h>
 
-#include <array>
-#include <string_view>
+#include <cstddef>
 
 namespace ioj::s7 {
 template <>
 struct TypeReader<sim::OverlapResponseConfig> : RecordReader<sim::OverlapResponseConfig> {
-    static void decode(DecodeContext ctx, value_type& result) {
-        decode_record<Field>(
-            ctx, "collision-grid", field_names, [&result](Field selected, auto const& read) {
-                value_type::visit_field(result, selected, [&read]<Field field>(auto& member) {
-                    if constexpr (field >= Field::level_size && field <= Field::cell_size) {
-                        read(member, constraints::finite);
-                    } else {
-                        read(member);
-                    }
-                });
-            });
+    template <std::size_t I>
+    static void checks(auto&& check) {
+        if constexpr (I >= 1ULL && I <= 2ULL) {
+            check(constraints::finite);
+        }
     }
-
-  private:
-    using Field = value_type::Field;
-
-    static constexpr std::array<std::string_view, 3> field_names{
-        "damage-per-overlap-detection", "level-size", "cell-size"};
 };
 
 } // namespace ioj::s7

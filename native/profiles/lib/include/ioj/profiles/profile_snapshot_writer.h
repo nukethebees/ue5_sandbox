@@ -7,22 +7,3 @@
 #include "ioj/profiles/profile_snapshot.h"
 #include "ioj/profiles/score_record_writer.h"
 #include <ioj/s7/writer.h>
-
-#include <string_view>
-
-namespace ioj::s7 {
-template <>
-struct TypeWriter<profiles::ProfileSnapshot> : RecordWriter<profiles::ProfileSnapshot> {
-    static constexpr std::string_view tag() { return "profile"; }
-
-    template <typename Visitor>
-    static void properties(Visitor& visit) {
-        using T = ioj::profiles::ProfileSnapshot;
-
-        visit("version", &T::version);
-        visit("metadata", &T::metadata);
-        visit("score-records", &T::score_records);
-    }
-};
-
-} // namespace ioj::s7

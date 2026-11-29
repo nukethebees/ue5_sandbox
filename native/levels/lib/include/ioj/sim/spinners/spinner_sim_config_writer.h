@@ -6,21 +6,3 @@
 #include "ioj/sim/lasers/laser_weapon_sim_config_writer.h"
 #include "ioj/sim/spinners/spinner_sim_config.h"
 #include <ioj/s7/writer.h>
-
-#include <string_view>
-
-namespace ioj::s7 {
-template <>
-struct TypeWriter<sim::SpinnerSimConfig> : RecordWriter<sim::SpinnerSimConfig> {
-    static constexpr std::string_view tag() { return "tube-spinners"; }
-
-    template <typename Visitor>
-    static void properties(Visitor& visit) {
-        using T = ioj::sim::SpinnerSimConfig;
-
-        visit("yaw-rotation-speed-degrees", &T::yaw_rotation_speed_degrees);
-        visit("laser", &T::laser);
-    }
-};
-
-} // namespace ioj::s7

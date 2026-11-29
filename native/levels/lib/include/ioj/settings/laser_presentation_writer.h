@@ -5,21 +5,3 @@
 
 #include "ioj/settings/laser_presentation.h"
 #include <ioj/s7/writer.h>
-
-#include <string_view>
-
-namespace ioj::s7 {
-template <>
-struct TypeWriter<settings::LaserPresentation> : RecordWriter<settings::LaserPresentation> {
-    static constexpr std::string_view tag() { return "laser-projectiles-presentation"; }
-
-    template <typename Visitor>
-    static void properties(Visitor& visit) {
-        using T = ioj::settings::LaserPresentation;
-
-        visit("min-cull-distance", &T::min_cull_distance);
-        visit("max-cull-distance", &T::max_cull_distance);
-    }
-};
-
-} // namespace ioj::s7

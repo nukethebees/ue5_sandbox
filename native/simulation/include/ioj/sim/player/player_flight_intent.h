@@ -3,80 +3,13 @@
 
 #pragma once
 
-#include "ioj/enum_strings.h"
-#include "ioj/enum_traits.h"
-
 #include <array>
-#include <cassert>
-#include <concepts>
-#include <cstddef>
-#include <cstdint>
-#include <type_traits>
-#include <utility>
+#include <string_view>
 
 namespace ioj::sim::player {
 struct PlayerFlightIntent {
-    enum class Field : std::uint8_t {
-        pitch,
-        yaw,
-        accelerator,
-        boost_held,
-        brake_held,
-        emergency_brake_held,
-    };
-
-    template <Field Selected, typename Self>
-    static constexpr decltype(auto) get_field(Self& self)
-        requires (std::same_as<std::remove_const_t<Self>, PlayerFlightIntent> &&
-                  std::to_underlying(Selected) < enum_count<typename Self::Field>())
-    {
-        if constexpr (Selected == Field::pitch) {
-            return (self.pitch);
-        }
-        if constexpr (Selected == Field::yaw) {
-            return (self.yaw);
-        }
-        if constexpr (Selected == Field::accelerator) {
-            return (self.accelerator);
-        }
-        if constexpr (Selected == Field::boost_held) {
-            return (self.boost_held);
-        }
-        if constexpr (Selected == Field::brake_held) {
-            return (self.brake_held);
-        }
-        if constexpr (Selected == Field::emergency_brake_held) {
-            return (self.emergency_brake_held);
-        }
-    }
-
-    template <Field Selected, typename Self, typename Visitor>
-    static constexpr void invoke_field(Self& self, Visitor&& visitor) {
-        std::forward<Visitor>(visitor).template operator()<Selected>(get_field<Selected>(self));
-    }
-
-    template <typename Self, typename Visitor>
-    static constexpr void visit_field(Self& self, Field field, Visitor&& visitor)
-        requires std::same_as<std::remove_const_t<Self>, PlayerFlightIntent>
-    {
-        switch (field) {
-            case Field::pitch:
-                return invoke_field<Field::pitch>(self, std::forward<Visitor>(visitor));
-            case Field::yaw:
-                return invoke_field<Field::yaw>(self, std::forward<Visitor>(visitor));
-            case Field::accelerator:
-                return invoke_field<Field::accelerator>(self, std::forward<Visitor>(visitor));
-            case Field::boost_held:
-                return invoke_field<Field::boost_held>(self, std::forward<Visitor>(visitor));
-            case Field::brake_held:
-                return invoke_field<Field::brake_held>(self, std::forward<Visitor>(visitor));
-            case Field::emergency_brake_held:
-                return invoke_field<Field::emergency_brake_held>(self,
-                                                                 std::forward<Visitor>(visitor));
-        }
-        assert((false && "Invalid record field"));
-        std::unreachable();
-    }
+    static constexpr std::array<std::string_view, 6> member_names{
+        "pitch", "yaw", "accelerator", "boost_held", "brake_held", "emergency_brake_held"};
 
     float pitch{};
     float yaw{};
@@ -86,15 +19,3 @@ struct PlayerFlightIntent {
     bool emergency_brake_held{};
 };
 } // namespace ioj::sim::player
-namespace ioj {
-template <>
-[[nodiscard]] constexpr auto enum_count<sim::player::PlayerFlightIntent::Field>() noexcept
-    -> std::size_t {
-    return 6ULL;
-}
-
-template <>
-inline constexpr auto enum_strings<sim::player::PlayerFlightIntent::Field, Name>{
-    PackedStrings{"pitch\000yaw\000accelerator\000boost_held\000brake_held\000emergency_brake_held",
-                  std::array<std::uint8_t, 7>{0, 6, 10, 22, 33, 44, 65}}};
-} // namespace ioj

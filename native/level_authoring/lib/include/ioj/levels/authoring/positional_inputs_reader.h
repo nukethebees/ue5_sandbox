@@ -6,27 +6,9 @@
 #include "ioj/levels/authoring/identifier_reader.h"
 #include "ioj/levels/authoring/positional_inputs.h"
 #include "ioj/s7/record_reader.h"
-#include <ioj/s7/field_reader.h>
-
-#include <string>
 
 namespace ioj::s7 {
 template <>
-struct TypeReader<levels::authoring::UnlockInput> : RecordReader<levels::authoring::UnlockInput> {
-    static void decode(DecodeContext ctx, value_type& result) {
-        auto const arguments{
-            positional_arguments(ctx.reader, ctx.node, "level-completed", ctx.path, 1ULL)};
-
-        if (!arguments) {
-            append_errors(ctx.errors, arguments.error());
-            return;
-        }
-        FieldReader{{ctx.reader,
-                     (*arguments)[0ULL],
-                     std::string{ctx.path} + ".level-id",
-                     ctx.mode,
-                     ctx.errors}}(result.level);
-    }
-};
+struct TypeReader<levels::authoring::UnlockInput> : RecordReader<levels::authoring::UnlockInput> {};
 
 } // namespace ioj::s7

@@ -6,28 +6,10 @@
 #include "ioj/s7/record_reader.h"
 #include "NestedSettings.h"
 #include "Records_reader.h"
-#include <ioj/s7/field_reader.h>
-
-#include <array>
-#include <string_view>
 
 namespace ioj::s7 {
 template <>
 struct TypeReader<codegen_compile_fixture::SettingsTarget>
-    : RecordReader<codegen_compile_fixture::SettingsTarget> {
-    static void decode(DecodeContext ctx, value_type& result) {
-        decode_record<Field>(
-            ctx, "settings", field_names, [&result](Field selected, auto const& read) {
-                value_type::visit_field(
-                    result, selected, [&read]<Field field>(auto& member) { read(member); });
-            });
-    }
-
-  private:
-    using Field = value_type::Field;
-
-    static constexpr std::array<std::string_view, 3> field_names{
-        "first", "second", "external-value"};
-};
+    : RecordReader<codegen_compile_fixture::SettingsTarget> {};
 
 } // namespace ioj::s7

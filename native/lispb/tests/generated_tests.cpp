@@ -2,6 +2,7 @@
 #include "Records.h"
 #include "ScalarValues.h"
 #include "SignatureDefinitions.h"
+#include <ioj/aggregate_fields.h>
 #include <ioj/enum_array.h>
 #include <ioj/range_fits.h>
 
@@ -116,35 +117,23 @@ TEST(GeneratedRecords, PreserveAggregateDefaultsComparisonsAndMemberApi) {
     static_assert(sizeof(ApiPair) == 2 * sizeof(float));
     constexpr auto pair{[] {
         ApiPair result{1.f, 2.f};
-        ApiPair::visit_field(result, ApiPair::Field::y, []<auto field>(auto& member) {
-            static_assert(std::same_as<decltype(member), float&>);
-            member = 7.f;
-        });
+        ioj::aggregate_field<1>(result) = 7.f;
         return result;
     }()};
     static_assert(pair.x == 1.f && pair.y == 7.f);
     float total{};
-    int visits{};
-    for (auto field : {ApiPair::Field::x, ApiPair::Field::y}) {
-        ApiPair::visit_field(pair, field, [&]<auto selected>(auto& member) {
-            static_assert(std::same_as<decltype(member), float const&>);
-            EXPECT_EQ(selected, field);
-            total += member;
-            ++visits;
-        });
-    }
+    std::size_t visits{};
+    ioj::for_each_aggregate_field(pair, [&]<std::size_t I>(auto& member) {
+        static_assert(std::same_as<decltype(member), float const&>);
+        EXPECT_EQ(I, visits);
+        total += member;
+        ++visits;
+    });
     EXPECT_EQ(total, 8.f);
-    EXPECT_EQ(visits, 2);
+    EXPECT_EQ(visits, 2u);
 
     WeaponSettings weapon;
-    WeaponSettings::visit_field(
-        weapon, WeaponSettings::Field::asset_distance, []<auto field>(auto& member) {
-            if constexpr (field == WeaponSettings::Field::asset_distance) {
-                member = 42.f;
-            } else {
-                ADD_FAILURE() << "Visited the wrong member";
-            }
-        });
+    ioj::aggregate_field<2>(weapon) = 42.f;
     EXPECT_EQ(weapon.asset_distance, 42.f);
 }
 

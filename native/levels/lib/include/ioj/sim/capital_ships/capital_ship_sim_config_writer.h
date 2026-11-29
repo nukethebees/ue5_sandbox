@@ -5,21 +5,3 @@
 
 #include "ioj/sim/capital_ships/capital_ship_sim_config.h"
 #include <ioj/s7/writer.h>
-
-#include <string_view>
-
-namespace ioj::s7 {
-template <>
-struct TypeWriter<sim::CapitalShipSimConfig> : RecordWriter<sim::CapitalShipSimConfig> {
-    static constexpr std::string_view tag() { return "capital-ships"; }
-
-    template <typename Visitor>
-    static void properties(Visitor& visit) {
-        using T = ioj::sim::CapitalShipSimConfig;
-
-        visit("spawn-delay", &T::spawn_delay);
-        visit("max-health", &T::max_health);
-    }
-};
-
-} // namespace ioj::s7

@@ -3,132 +3,31 @@
 
 #pragma once
 
-#include "ioj/enum_strings.h"
-#include "ioj/enum_traits.h"
 #include "ioj/math_types.h"
+#include "ioj/s7/record_schema.h"
 #include "ioj/settings/geometry_shapes.h"
 
 #include <array>
-#include <cassert>
-#include <concepts>
-#include <cstddef>
-#include <cstdint>
-#include <type_traits>
-#include <utility>
+#include <string_view>
 #include <vector>
 
 namespace ioj::settings {
 struct EntityGeometry {
+    static constexpr std::array<std::string_view, 13> member_names{"player_ship",
+                                                                   "capital_ship",
+                                                                   "fighter",
+                                                                   "turret",
+                                                                   "tube_spinner",
+                                                                   "fighter_launch_slots",
+                                                                   "fighter_fire_point_distance",
+                                                                   "turret_fire_point",
+                                                                   "spinner_fire_points",
+                                                                   "player_body",
+                                                                   "player_left_socket",
+                                                                   "player_middle_socket",
+                                                                   "player_right_socket"};
+
     bool operator==(EntityGeometry const&) const = default;
-
-    enum class Field : std::uint8_t {
-        player_ship,
-        capital_ship,
-        fighter,
-        turret,
-        tube_spinner,
-        fighter_launch_slots,
-        fighter_fire_point_distance,
-        turret_fire_point,
-        spinner_fire_points,
-        player_body,
-        player_left_socket,
-        player_middle_socket,
-        player_right_socket,
-    };
-
-    template <Field Selected, typename Self>
-    static constexpr decltype(auto) get_field(Self& self)
-        requires (std::same_as<std::remove_const_t<Self>, EntityGeometry> &&
-                  std::to_underlying(Selected) < enum_count<typename Self::Field>())
-    {
-        if constexpr (Selected == Field::player_ship) {
-            return (self.player_ship);
-        }
-        if constexpr (Selected == Field::capital_ship) {
-            return (self.capital_ship);
-        }
-        if constexpr (Selected == Field::fighter) {
-            return (self.fighter);
-        }
-        if constexpr (Selected == Field::turret) {
-            return (self.turret);
-        }
-        if constexpr (Selected == Field::tube_spinner) {
-            return (self.tube_spinner);
-        }
-        if constexpr (Selected == Field::fighter_launch_slots) {
-            return (self.fighter_launch_slots);
-        }
-        if constexpr (Selected == Field::fighter_fire_point_distance) {
-            return (self.fighter_fire_point_distance);
-        }
-        if constexpr (Selected == Field::turret_fire_point) {
-            return (self.turret_fire_point);
-        }
-        if constexpr (Selected == Field::spinner_fire_points) {
-            return (self.spinner_fire_points);
-        }
-        if constexpr (Selected == Field::player_body) {
-            return (self.player_body);
-        }
-        if constexpr (Selected == Field::player_left_socket) {
-            return (self.player_left_socket);
-        }
-        if constexpr (Selected == Field::player_middle_socket) {
-            return (self.player_middle_socket);
-        }
-        if constexpr (Selected == Field::player_right_socket) {
-            return (self.player_right_socket);
-        }
-    }
-
-    template <Field Selected, typename Self, typename Visitor>
-    static constexpr void invoke_field(Self& self, Visitor&& visitor) {
-        std::forward<Visitor>(visitor).template operator()<Selected>(get_field<Selected>(self));
-    }
-
-    template <typename Self, typename Visitor>
-    static constexpr void visit_field(Self& self, Field field, Visitor&& visitor)
-        requires std::same_as<std::remove_const_t<Self>, EntityGeometry>
-    {
-        switch (field) {
-            case Field::player_ship:
-                return invoke_field<Field::player_ship>(self, std::forward<Visitor>(visitor));
-            case Field::capital_ship:
-                return invoke_field<Field::capital_ship>(self, std::forward<Visitor>(visitor));
-            case Field::fighter:
-                return invoke_field<Field::fighter>(self, std::forward<Visitor>(visitor));
-            case Field::turret:
-                return invoke_field<Field::turret>(self, std::forward<Visitor>(visitor));
-            case Field::tube_spinner:
-                return invoke_field<Field::tube_spinner>(self, std::forward<Visitor>(visitor));
-            case Field::fighter_launch_slots:
-                return invoke_field<Field::fighter_launch_slots>(self,
-                                                                 std::forward<Visitor>(visitor));
-            case Field::fighter_fire_point_distance:
-                return invoke_field<Field::fighter_fire_point_distance>(
-                    self, std::forward<Visitor>(visitor));
-            case Field::turret_fire_point:
-                return invoke_field<Field::turret_fire_point>(self, std::forward<Visitor>(visitor));
-            case Field::spinner_fire_points:
-                return invoke_field<Field::spinner_fire_points>(self,
-                                                                std::forward<Visitor>(visitor));
-            case Field::player_body:
-                return invoke_field<Field::player_body>(self, std::forward<Visitor>(visitor));
-            case Field::player_left_socket:
-                return invoke_field<Field::player_left_socket>(self,
-                                                               std::forward<Visitor>(visitor));
-            case Field::player_middle_socket:
-                return invoke_field<Field::player_middle_socket>(self,
-                                                                 std::forward<Visitor>(visitor));
-            case Field::player_right_socket:
-                return invoke_field<Field::player_right_socket>(self,
-                                                                std::forward<Visitor>(visitor));
-        }
-        assert((false && "Invalid record field"));
-        std::unreachable();
-    }
 
     MeshBounds player_ship{};
     MeshBounds capital_ship{};
@@ -145,16 +44,25 @@ struct EntityGeometry {
     AttachmentTransform player_right_socket{};
 };
 } // namespace ioj::settings
-namespace ioj {
+namespace ioj::s7 {
 template <>
-[[nodiscard]] constexpr auto enum_count<settings::EntityGeometry::Field>() noexcept -> std::size_t {
-    return 13ULL;
-}
+struct RecordSchema<settings::EntityGeometry> {
+    static constexpr std::string_view tag{"entity-geometry"};
 
-template <>
-inline constexpr auto enum_strings<settings::EntityGeometry::Field, Name>{PackedStrings{
-    "player_ship\000capital_ship\000fighter\000turret\000tube_spinner\000fighter_launch_"
-    "slots\000fighter_fire_point_distance\000turret_fire_point\000spinner_fire_points\000player_"
-    "body\000player_left_socket\000player_middle_socket\000player_right_socket",
-    std::array<std::uint8_t, 14>{0, 12, 25, 33, 40, 53, 74, 102, 120, 140, 152, 171, 192, 212}}};
-} // namespace ioj
+    static constexpr std::array<std::string_view, 13> field_names{"player-ship",
+                                                                  "capital-ship",
+                                                                  "fighter",
+                                                                  "turret",
+                                                                  "tube-spinner",
+                                                                  "fighter-launch-slots",
+                                                                  "fighter-fire-point-distance",
+                                                                  "turret-fire-point",
+                                                                  "spinner-fire-points",
+                                                                  "player-body",
+                                                                  "player-left-socket",
+                                                                  "player-middle-socket",
+                                                                  "player-right-socket"};
+
+    static constexpr bool writable{true};
+};
+} // namespace ioj::s7

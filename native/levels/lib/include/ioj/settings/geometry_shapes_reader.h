@@ -5,42 +5,12 @@
 
 #include "ioj/s7/record_reader.h"
 #include "ioj/settings/geometry_shapes.h"
-#include <ioj/s7/field_reader.h>
-
-#include <array>
-#include <string_view>
 
 namespace ioj::s7 {
 template <>
-struct TypeReader<settings::MeshBounds> : RecordReader<settings::MeshBounds> {
-    static void decode(DecodeContext ctx, value_type& result) {
-        decode_record<Field>(
-            ctx, "mesh-bounds", field_names, [&result](Field selected, auto const& read) {
-                value_type::visit_field(
-                    result, selected, [&read]<Field field>(auto& member) { read(member); });
-            });
-    }
-
-  private:
-    using Field = value_type::Field;
-
-    static constexpr std::array<std::string_view, 2> field_names{"centre", "half-extents"};
-};
+struct TypeReader<settings::MeshBounds> : RecordReader<settings::MeshBounds> {};
 
 template <>
-struct TypeReader<settings::AttachmentTransform> : RecordReader<settings::AttachmentTransform> {
-    static void decode(DecodeContext ctx, value_type& result) {
-        decode_record<Field>(
-            ctx, "attachment-transform", field_names, [&result](Field selected, auto const& read) {
-                value_type::visit_field(
-                    result, selected, [&read]<Field field>(auto& member) { read(member); });
-            });
-    }
-
-  private:
-    using Field = value_type::Field;
-
-    static constexpr std::array<std::string_view, 3> field_names{"location", "rotation", "scale"};
-};
+struct TypeReader<settings::AttachmentTransform> : RecordReader<settings::AttachmentTransform> {};
 
 } // namespace ioj::s7

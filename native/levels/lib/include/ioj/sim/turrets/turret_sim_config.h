@@ -4,79 +4,20 @@
 #pragma once
 
 #include "ioj/constrained_numbers.h"
-#include "ioj/enum_strings.h"
-#include "ioj/enum_traits.h"
 #include "ioj/math_types.h"
+#include "ioj/s7/record_schema.h"
 #include "ioj/settings/simulation_constraints.h"
 #include "ioj/sim/lasers/laser_weapon_sim_config.h"
 
 #include <array>
-#include <cassert>
-#include <concepts>
-#include <cstddef>
-#include <cstdint>
-#include <type_traits>
-#include <utility>
+#include <string_view>
 
 namespace ioj::sim {
 struct TurretSimConfig {
+    static constexpr std::array<std::string_view, 5> member_names{
+        "detection_radius", "target_refresh_frequency", "fire_point_offset", "laser", "max_health"};
+
     bool operator==(TurretSimConfig const&) const = default;
-
-    enum class Field : std::uint8_t {
-        detection_radius,
-        target_refresh_frequency,
-        fire_point_offset,
-        laser,
-        max_health,
-    };
-
-    template <Field Selected, typename Self>
-    static constexpr decltype(auto) get_field(Self& self)
-        requires (std::same_as<std::remove_const_t<Self>, TurretSimConfig> &&
-                  std::to_underlying(Selected) < enum_count<typename Self::Field>())
-    {
-        if constexpr (Selected == Field::detection_radius) {
-            return (self.detection_radius);
-        }
-        if constexpr (Selected == Field::target_refresh_frequency) {
-            return (self.target_refresh_frequency);
-        }
-        if constexpr (Selected == Field::fire_point_offset) {
-            return (self.fire_point_offset);
-        }
-        if constexpr (Selected == Field::laser) {
-            return (self.laser);
-        }
-        if constexpr (Selected == Field::max_health) {
-            return (self.max_health);
-        }
-    }
-
-    template <Field Selected, typename Self, typename Visitor>
-    static constexpr void invoke_field(Self& self, Visitor&& visitor) {
-        std::forward<Visitor>(visitor).template operator()<Selected>(get_field<Selected>(self));
-    }
-
-    template <typename Self, typename Visitor>
-    static constexpr void visit_field(Self& self, Field field, Visitor&& visitor)
-        requires std::same_as<std::remove_const_t<Self>, TurretSimConfig>
-    {
-        switch (field) {
-            case Field::detection_radius:
-                return invoke_field<Field::detection_radius>(self, std::forward<Visitor>(visitor));
-            case Field::target_refresh_frequency:
-                return invoke_field<Field::target_refresh_frequency>(
-                    self, std::forward<Visitor>(visitor));
-            case Field::fire_point_offset:
-                return invoke_field<Field::fire_point_offset>(self, std::forward<Visitor>(visitor));
-            case Field::laser:
-                return invoke_field<Field::laser>(self, std::forward<Visitor>(visitor));
-            case Field::max_health:
-                return invoke_field<Field::max_health>(self, std::forward<Visitor>(visitor));
-        }
-        assert((false && "Invalid record field"));
-        std::unreachable();
-    }
 
     float detection_radius{3000.f};
     ioj::PositiveFinite<float> target_refresh_frequency{5.f};
@@ -85,14 +26,14 @@ struct TurretSimConfig {
     settings::PositiveHealth max_health{Health{20}};
 };
 } // namespace ioj::sim
-namespace ioj {
+namespace ioj::s7 {
 template <>
-[[nodiscard]] constexpr auto enum_count<sim::TurretSimConfig::Field>() noexcept -> std::size_t {
-    return 5ULL;
-}
+struct RecordSchema<sim::TurretSimConfig> {
+    static constexpr std::string_view tag{"turrets"};
 
-template <>
-inline constexpr auto enum_strings<sim::TurretSimConfig::Field, Name>{PackedStrings{
-    "detection_radius\000target_refresh_frequency\000fire_point_offset\000laser\000max_health",
-    std::array<std::uint8_t, 6>{0, 17, 42, 60, 66, 77}}};
-} // namespace ioj
+    static constexpr std::array<std::string_view, 5> field_names{
+        "detection-radius", "target-refresh-frequency", "", "laser", "max-health"};
+
+    static constexpr bool writable{true};
+};
+} // namespace ioj::s7

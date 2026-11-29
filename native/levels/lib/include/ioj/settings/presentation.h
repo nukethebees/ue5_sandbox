@@ -3,8 +3,7 @@
 
 #pragma once
 
-#include "ioj/enum_strings.h"
-#include "ioj/enum_traits.h"
+#include "ioj/s7/record_schema.h"
 #include "ioj/settings/capital_presentation.h"
 #include "ioj/settings/entity_overlay.h"
 #include "ioj/settings/laser_presentation.h"
@@ -13,77 +12,14 @@
 #include "ioj/settings/turret_presentation.h"
 
 #include <array>
-#include <cassert>
-#include <concepts>
-#include <cstddef>
-#include <cstdint>
-#include <type_traits>
-#include <utility>
+#include <string_view>
 
 namespace ioj::settings {
 struct Presentation {
+    static constexpr std::array<std::string_view, 6> member_names{
+        "player_ship", "laser_projectiles", "capital_ships", "turrets", "entity_overlay", "radar"};
+
     bool operator==(Presentation const&) const = default;
-
-    enum class Field : std::uint8_t {
-        player_ship,
-        laser_projectiles,
-        capital_ships,
-        turrets,
-        entity_overlay,
-        radar,
-    };
-
-    template <Field Selected, typename Self>
-    static constexpr decltype(auto) get_field(Self& self)
-        requires (std::same_as<std::remove_const_t<Self>, Presentation> &&
-                  std::to_underlying(Selected) < enum_count<typename Self::Field>())
-    {
-        if constexpr (Selected == Field::player_ship) {
-            return (self.player_ship);
-        }
-        if constexpr (Selected == Field::laser_projectiles) {
-            return (self.laser_projectiles);
-        }
-        if constexpr (Selected == Field::capital_ships) {
-            return (self.capital_ships);
-        }
-        if constexpr (Selected == Field::turrets) {
-            return (self.turrets);
-        }
-        if constexpr (Selected == Field::entity_overlay) {
-            return (self.entity_overlay);
-        }
-        if constexpr (Selected == Field::radar) {
-            return (self.radar);
-        }
-    }
-
-    template <Field Selected, typename Self, typename Visitor>
-    static constexpr void invoke_field(Self& self, Visitor&& visitor) {
-        std::forward<Visitor>(visitor).template operator()<Selected>(get_field<Selected>(self));
-    }
-
-    template <typename Self, typename Visitor>
-    static constexpr void visit_field(Self& self, Field field, Visitor&& visitor)
-        requires std::same_as<std::remove_const_t<Self>, Presentation>
-    {
-        switch (field) {
-            case Field::player_ship:
-                return invoke_field<Field::player_ship>(self, std::forward<Visitor>(visitor));
-            case Field::laser_projectiles:
-                return invoke_field<Field::laser_projectiles>(self, std::forward<Visitor>(visitor));
-            case Field::capital_ships:
-                return invoke_field<Field::capital_ships>(self, std::forward<Visitor>(visitor));
-            case Field::turrets:
-                return invoke_field<Field::turrets>(self, std::forward<Visitor>(visitor));
-            case Field::entity_overlay:
-                return invoke_field<Field::entity_overlay>(self, std::forward<Visitor>(visitor));
-            case Field::radar:
-                return invoke_field<Field::radar>(self, std::forward<Visitor>(visitor));
-        }
-        assert((false && "Invalid record field"));
-        std::unreachable();
-    }
 
     PlayerPresentation player_ship{};
     LaserPresentation laser_projectiles{};
@@ -93,14 +29,14 @@ struct Presentation {
     Radar radar{};
 };
 } // namespace ioj::settings
-namespace ioj {
+namespace ioj::s7 {
 template <>
-[[nodiscard]] constexpr auto enum_count<settings::Presentation::Field>() noexcept -> std::size_t {
-    return 6ULL;
-}
+struct RecordSchema<settings::Presentation> {
+    static constexpr std::string_view tag{"presentation"};
 
-template <>
-inline constexpr auto enum_strings<settings::Presentation::Field, Name>{PackedStrings{
-    "player_ship\000laser_projectiles\000capital_ships\000turrets\000entity_overlay\000radar",
-    std::array<std::uint8_t, 7>{0, 12, 30, 44, 52, 67, 73}}};
-} // namespace ioj
+    static constexpr std::array<std::string_view, 6> field_names{
+        "player-ship", "laser-projectiles", "capital-ships", "turrets", "entity-overlay", "radar"};
+
+    static constexpr bool writable{true};
+};
+} // namespace ioj::s7

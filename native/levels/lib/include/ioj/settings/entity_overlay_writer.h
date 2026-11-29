@@ -6,28 +6,3 @@
 #include "ioj/settings/entity_overlay.h"
 #include "ioj/settings/soft_target_writer.h"
 #include <ioj/s7/writer.h>
-
-#include <string_view>
-
-namespace ioj::s7 {
-template <>
-struct TypeWriter<settings::EntityOverlay> : RecordWriter<settings::EntityOverlay> {
-    static constexpr std::string_view tag() { return "entity-overlay"; }
-
-    template <typename Visitor>
-    static void properties(Visitor& visit) {
-        using T = ioj::settings::EntityOverlay;
-
-        visit("enabled", &T::enabled);
-        visit("maximum-range", &T::maximum_range);
-        visit("bar-size-pixels", &T::bar_size_pixels);
-        visit("screen-offset-pixels", &T::screen_offset_pixels);
-        visit("minimum-bar-scale", &T::minimum_bar_scale);
-        visit("maximum-bar-scale", &T::maximum_bar_scale);
-        visit("inset-pixels", &T::inset_pixels);
-        visit("maximum-inset-height-ratio", &T::maximum_inset_height_ratio);
-        visit("soft-target", &T::soft_target);
-    }
-};
-
-} // namespace ioj::s7

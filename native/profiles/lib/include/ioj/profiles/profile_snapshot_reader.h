@@ -7,87 +7,20 @@
 #include "ioj/profiles/profile_snapshot.h"
 #include "ioj/profiles/score_record_reader.h"
 #include "ioj/s7/record_reader.h"
-#include <ioj/s7/field_reader.h>
 
 #include <array>
-#include <cstdint>
-#include <expected>
-#include <optional>
-#include <string_view>
-#include <utility>
+#include <cstddef>
 
 namespace ioj::s7 {
 template <>
 struct TypeReader<profiles::ProfileSnapshot> : RecordReader<profiles::ProfileSnapshot> {
+    static constexpr std::array<std::size_t, 1> required{1ULL};
+
     static ReadResult<value_type> construct(DecodeContext ctx) {
-        std::optional<decltype(value_type::version)> value_version{};
-        std::optional<decltype(value_type::metadata)> value_metadata{};
-        std::optional<decltype(value_type::score_records)> value_score_records{};
-        decode_record<Field>(
-            ctx,
-            "profile",
-            field_names,
-            [&value_version, &value_metadata, &value_score_records](Field const field,
-                                                                    auto const& read) {
-                switch (field) {
-                    case Field::version:
-                        read.construct(value_version);
-                        break;
-                    case Field::metadata:
-                        read.construct(value_metadata);
-                        break;
-                    case Field::score_records:
-                        read.construct(value_score_records);
-                        break;
-                }
-            },
-            required);
-        if (!ctx.errors.empty()) {
-            return ReadResult<value_type>{std::unexpect, std::move(ctx.errors)};
-        }
-
-        value_type result{.metadata = take_field(value_metadata)};
-
-        if (value_version) {
-            result.version = take_field(value_version);
-        }
-        if (value_score_records) {
-            result.score_records = take_field(value_score_records);
-        }
-        return result;
+        return construct_record<value_type>(ctx, [](auto take) {
+            return value_type{.metadata = take.template operator()<1ULL>()};
+        });
     }
-
-    static void decode(DecodeContext ctx, value_type& result) {
-        decode_record<Field>(
-            ctx,
-            "profile",
-            field_names,
-            [&result](Field const field, auto const& read) {
-                switch (field) {
-                    case Field::version:
-                        read(result.version);
-                        break;
-                    case Field::metadata:
-                        read(result.metadata);
-                        break;
-                    case Field::score_records:
-                        read(result.score_records);
-                        break;
-                }
-            },
-            required);
-    }
-
-  private:
-    enum class Field : std::uint8_t {
-        version,
-        metadata,
-        score_records,
-    };
-
-    static constexpr std::array<std::string_view, 3> field_names{
-        "version", "metadata", "score-records"};
-    static constexpr auto required{required_fields<Field, field_names.size()>({Field::metadata})};
 };
 
 } // namespace ioj::s7

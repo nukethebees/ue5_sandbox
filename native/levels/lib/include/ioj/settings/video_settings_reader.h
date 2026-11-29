@@ -7,77 +7,39 @@
 #include "ioj/s7/record_reader.h"
 #include "ioj/settings/screen_resolution_reader.h"
 #include "ioj/settings/video_settings.h"
-#include <ioj/s7/field_reader.h>
 
 #include <array>
-#include <string_view>
-#include <utility>
+#include <cstddef>
 
 namespace ioj::s7 {
 template <>
 struct TypeReader<VideoSettings> : RecordReader<VideoSettings> {
-    static void decode(DecodeContext ctx, value_type& result) {
-        decode_record<Field>(
-            ctx,
-            "video-settings",
-            field_names,
-            [&result](Field selected, auto const& read) {
-                value_type::visit_field(result, selected, [&read]<Field field>(auto& member) {
-                    if constexpr (field == Field::overall_quality) {
-                        std::unreachable();
-                    } else if constexpr (field == Field::frame_rate_limit) {
-                        read(member, constraints::finite, constraints::minimum(0ULL));
-                    } else if constexpr (field == Field::resolution_scale) {
-                        read(member,
-                             constraints::finite,
-                             constraints::minimum(50ULL),
-                             constraints::maximum(100ULL));
-                    } else {
-                        read(member);
-                    }
-                });
-            },
-            required);
+    static constexpr std::array<std::size_t, 16> required{1ULL,
+                                                          2ULL,
+                                                          3ULL,
+                                                          4ULL,
+                                                          6ULL,
+                                                          7ULL,
+                                                          8ULL,
+                                                          9ULL,
+                                                          10ULL,
+                                                          11ULL,
+                                                          12ULL,
+                                                          13ULL,
+                                                          14ULL,
+                                                          15ULL,
+                                                          16ULL,
+                                                          17ULL};
+
+    template <std::size_t I>
+    static void checks(auto&& check) {
+        if constexpr (I == 3ULL) {
+            check(constraints::finite, constraints::minimum(0ULL));
+        }
+        if constexpr (I == 4ULL) {
+            check(constraints::finite, constraints::minimum(50ULL), constraints::maximum(100ULL));
+        }
     }
-
-  private:
-    using Field = value_type::Field;
-
-    static constexpr std::array<std::string_view, 18> field_names{"resolution",
-                                                                  "window-mode",
-                                                                  "vsync",
-                                                                  "frame-rate-limit",
-                                                                  "resolution-scale",
-                                                                  "",
-                                                                  "view-distance-quality",
-                                                                  "aa-method",
-                                                                  "aa-quality",
-                                                                  "shadow-quality",
-                                                                  "global-illumination-quality",
-                                                                  "reflections-quality",
-                                                                  "post-processing-quality",
-                                                                  "texture-quality",
-                                                                  "effects-quality",
-                                                                  "shading-quality",
-                                                                  "bloom",
-                                                                  "motion-blur"};
-    static constexpr auto required{
-        required_fields<Field, field_names.size()>({Field::window_mode,
-                                                    Field::vsync,
-                                                    Field::frame_rate_limit,
-                                                    Field::resolution_scale,
-                                                    Field::view_distance_quality,
-                                                    Field::aa_method,
-                                                    Field::aa_quality,
-                                                    Field::shadow_quality,
-                                                    Field::global_illumination_quality,
-                                                    Field::reflections_quality,
-                                                    Field::post_processing_quality,
-                                                    Field::texture_quality,
-                                                    Field::effects_quality,
-                                                    Field::shading_quality,
-                                                    Field::bloom,
-                                                    Field::motion_blur})};
 };
 
 } // namespace ioj::s7

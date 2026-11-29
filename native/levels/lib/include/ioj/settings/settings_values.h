@@ -3,9 +3,8 @@
 
 #pragma once
 
-#include "ioj/enum_strings.h"
-#include "ioj/enum_traits.h"
 #include "ioj/gfx/starfield_settings.h"
+#include "ioj/s7/record_schema.h"
 #include "ioj/settings/entity_geometry.h"
 #include "ioj/settings/presentation.h"
 #include "ioj/settings/tick_settings.h"
@@ -19,113 +18,24 @@
 #include "ioj/sim/turrets/turret_sim_config.h"
 
 #include <array>
-#include <cassert>
-#include <concepts>
-#include <cstddef>
-#include <cstdint>
-#include <type_traits>
-#include <utility>
+#include <string_view>
 
 namespace ioj::settings {
 struct SettingsValues {
+    static constexpr std::array<std::string_view, 12> member_names{"entity_geometry",
+                                                                   "tick",
+                                                                   "player_ship",
+                                                                   "laser_projectiles",
+                                                                   "capital_ships",
+                                                                   "fighters",
+                                                                   "turrets",
+                                                                   "tube_spinners",
+                                                                   "collision_grid",
+                                                                   "hud",
+                                                                   "presentation",
+                                                                   "starfield"};
+
     bool operator==(SettingsValues const&) const = default;
-
-    enum class Field : std::uint8_t {
-        entity_geometry,
-        tick,
-        player_ship,
-        laser_projectiles,
-        capital_ships,
-        fighters,
-        turrets,
-        tube_spinners,
-        collision_grid,
-        hud,
-        presentation,
-        starfield,
-    };
-
-    template <Field Selected, typename Self>
-    static constexpr decltype(auto) get_field(Self& self)
-        requires (std::same_as<std::remove_const_t<Self>, SettingsValues> &&
-                  std::to_underlying(Selected) < enum_count<typename Self::Field>())
-    {
-        if constexpr (Selected == Field::entity_geometry) {
-            return (self.entity_geometry);
-        }
-        if constexpr (Selected == Field::tick) {
-            return (self.tick);
-        }
-        if constexpr (Selected == Field::player_ship) {
-            return (self.player_ship);
-        }
-        if constexpr (Selected == Field::laser_projectiles) {
-            return (self.laser_projectiles);
-        }
-        if constexpr (Selected == Field::capital_ships) {
-            return (self.capital_ships);
-        }
-        if constexpr (Selected == Field::fighters) {
-            return (self.fighters);
-        }
-        if constexpr (Selected == Field::turrets) {
-            return (self.turrets);
-        }
-        if constexpr (Selected == Field::tube_spinners) {
-            return (self.tube_spinners);
-        }
-        if constexpr (Selected == Field::collision_grid) {
-            return (self.collision_grid);
-        }
-        if constexpr (Selected == Field::hud) {
-            return (self.hud);
-        }
-        if constexpr (Selected == Field::presentation) {
-            return (self.presentation);
-        }
-        if constexpr (Selected == Field::starfield) {
-            return (self.starfield);
-        }
-    }
-
-    template <Field Selected, typename Self, typename Visitor>
-    static constexpr void invoke_field(Self& self, Visitor&& visitor) {
-        std::forward<Visitor>(visitor).template operator()<Selected>(get_field<Selected>(self));
-    }
-
-    template <typename Self, typename Visitor>
-    static constexpr void visit_field(Self& self, Field field, Visitor&& visitor)
-        requires std::same_as<std::remove_const_t<Self>, SettingsValues>
-    {
-        switch (field) {
-            case Field::entity_geometry:
-                return invoke_field<Field::entity_geometry>(self, std::forward<Visitor>(visitor));
-            case Field::tick:
-                return invoke_field<Field::tick>(self, std::forward<Visitor>(visitor));
-            case Field::player_ship:
-                return invoke_field<Field::player_ship>(self, std::forward<Visitor>(visitor));
-            case Field::laser_projectiles:
-                return invoke_field<Field::laser_projectiles>(self, std::forward<Visitor>(visitor));
-            case Field::capital_ships:
-                return invoke_field<Field::capital_ships>(self, std::forward<Visitor>(visitor));
-            case Field::fighters:
-                return invoke_field<Field::fighters>(self, std::forward<Visitor>(visitor));
-            case Field::turrets:
-                return invoke_field<Field::turrets>(self, std::forward<Visitor>(visitor));
-            case Field::tube_spinners:
-                return invoke_field<Field::tube_spinners>(self, std::forward<Visitor>(visitor));
-            case Field::collision_grid:
-                return invoke_field<Field::collision_grid>(self, std::forward<Visitor>(visitor));
-            case Field::hud:
-                return invoke_field<Field::hud>(self, std::forward<Visitor>(visitor));
-            case Field::presentation:
-                return invoke_field<Field::presentation>(self, std::forward<Visitor>(visitor));
-            case Field::starfield:
-                return invoke_field<Field::starfield>(self, std::forward<Visitor>(visitor));
-        }
-        assert((false && "Invalid record field"));
-        std::unreachable();
-    }
 
     EntityGeometry entity_geometry{};
     TickSettings tick{};
@@ -141,16 +51,24 @@ struct SettingsValues {
     ioj::starfield::Settings starfield{};
 };
 } // namespace ioj::settings
-namespace ioj {
+namespace ioj::s7 {
 template <>
-[[nodiscard]] constexpr auto enum_count<settings::SettingsValues::Field>() noexcept -> std::size_t {
-    return 12ULL;
-}
+struct RecordSchema<settings::SettingsValues> {
+    static constexpr std::string_view tag{"settings"};
 
-template <>
-inline constexpr auto enum_strings<settings::SettingsValues::Field, Name>{PackedStrings{
-    "entity_geometry\000tick\000player_ship\000laser_projectiles\000capital_"
-    "ships\000fighters\000turrets\000tube_spinners\000collision_"
-    "grid\000hud\000presentation\000starfield",
-    std::array<std::uint8_t, 13>{0, 16, 21, 33, 51, 65, 74, 82, 96, 111, 115, 128, 138}}};
-} // namespace ioj
+    static constexpr std::array<std::string_view, 12> field_names{"entity-geometry",
+                                                                  "tick",
+                                                                  "player-ship",
+                                                                  "laser-projectiles",
+                                                                  "capital-ships",
+                                                                  "fighters",
+                                                                  "turrets",
+                                                                  "tube-spinners",
+                                                                  "collision-grid",
+                                                                  "hud",
+                                                                  "presentation",
+                                                                  "starfield"};
+
+    static constexpr bool writable{true};
+};
+} // namespace ioj::s7

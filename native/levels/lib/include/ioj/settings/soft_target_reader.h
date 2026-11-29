@@ -6,44 +6,18 @@
 #include "ioj/s7/field_constraints.h"
 #include "ioj/s7/record_reader.h"
 #include "ioj/settings/soft_target.h"
-#include <ioj/s7/field_reader.h>
 
-#include <array>
-#include <string_view>
+#include <cstddef>
 
 namespace ioj::s7 {
 template <>
 struct TypeReader<settings::SoftTarget> : RecordReader<settings::SoftTarget> {
-    static void decode(DecodeContext ctx, value_type& result) {
-        decode_record<Field>(
-            ctx, "soft-target", field_names, [&result](Field selected, auto const& read) {
-                value_type::visit_field(result, selected, [&read]<Field field>(auto& member) {
-                    if constexpr (field <= Field::pulse_opacity_boost) {
-                        read(member, constraints::finite);
-                    } else {
-                        read(member);
-                    }
-                });
-            });
+    template <std::size_t I>
+    static void checks(auto&& check) {
+        if constexpr (I <= 10ULL) {
+            check(constraints::finite);
+        }
     }
-
-  private:
-    using Field = value_type::Field;
-
-    static constexpr std::array<std::string_view, 13> field_names{
-        "acquisition-radius-pixels",
-        "retention-radius-pixels",
-        "centre-tie-radius-pixels",
-        "switch-improvement-ratio",
-        "range-transition-start-multiplier",
-        "minimum-radius-pixels",
-        "maximum-radius-pixels",
-        "bounds-padding-pixels",
-        "bracket-start-radius-multiplier",
-        "opacity",
-        "pulse-opacity-boost",
-        "pulse-duration",
-        "fade-out-duration"};
 };
 
 } // namespace ioj::s7

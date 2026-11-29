@@ -6,22 +6,3 @@
 #include "ioj/levels/authoring/identifier_writer.h"
 #include "ioj/levels/level_camera_definition.h"
 #include <ioj/s7/writer.h>
-
-#include <string_view>
-
-namespace ioj::s7 {
-template <>
-struct TypeWriter<levels::LevelCameraDefinition> : RecordWriter<levels::LevelCameraDefinition> {
-    static constexpr std::string_view tag() { return "camera"; }
-
-    template <typename Visitor>
-    static void properties(Visitor& visit) {
-        using T = ioj::levels::LevelCameraDefinition;
-
-        visit("look-at", &T::target_entity_ids);
-        visit("offset-direction", &T::offset_direction);
-        visit("distance", &T::distance);
-    }
-};
-
-} // namespace ioj::s7

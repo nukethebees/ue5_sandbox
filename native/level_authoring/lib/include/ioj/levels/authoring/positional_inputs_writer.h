@@ -7,21 +7,3 @@
 #include "ioj/levels/authoring/positional_inputs.h"
 #include "ioj/levels/level_camera_definition_writer.h"
 #include <ioj/s7/writer.h>
-
-#include <string_view>
-
-namespace ioj::s7 {
-template <>
-struct TypeWriter<levels::authoring::UnlockInput>
-    : RecordWriter<levels::authoring::UnlockInput, true> {
-    static constexpr std::string_view tag() { return "level-completed"; }
-
-    template <typename Visitor>
-    static void properties(Visitor& visit) {
-        using T = ioj::levels::authoring::UnlockInput;
-
-        visit("level-id", &T::level);
-    }
-};
-
-} // namespace ioj::s7

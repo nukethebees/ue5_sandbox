@@ -5,20 +5,3 @@
 
 #include "ioj/settings/player_presentation.h"
 #include <ioj/s7/writer.h>
-
-#include <string_view>
-
-namespace ioj::s7 {
-template <>
-struct TypeWriter<settings::PlayerPresentation> : RecordWriter<settings::PlayerPresentation> {
-    static constexpr std::string_view tag() { return "player-ship-presentation"; }
-
-    template <typename Visitor>
-    static void properties(Visitor& visit) {
-        using T = ioj::settings::PlayerPresentation;
-
-        visit("boost-effect-colour-intensity", &T::boost_effect_colour_intensity);
-    }
-};
-
-} // namespace ioj::s7

@@ -3,78 +3,30 @@
 
 #pragma once
 
-#include "ioj/enum_strings.h"
-#include "ioj/enum_traits.h"
 #include "ioj/levels/identifiers.h"
+#include "ioj/s7/record_schema.h"
 
 #include <array>
-#include <cassert>
-#include <concepts>
-#include <cstddef>
-#include <cstdint>
 #include <string>
-#include <type_traits>
-#include <utility>
+#include <string_view>
 #include <vector>
 
 namespace ioj::levels {
 struct CampaignDefinition {
-    enum class Field : std::uint8_t {
-        id,
-        title,
-        level_ids,
-    };
-
-    template <Field Selected, typename Self>
-    static constexpr decltype(auto) get_field(Self& self)
-        requires (std::same_as<std::remove_const_t<Self>, CampaignDefinition> &&
-                  std::to_underlying(Selected) < enum_count<typename Self::Field>())
-    {
-        if constexpr (Selected == Field::id) {
-            return (self.id);
-        }
-        if constexpr (Selected == Field::title) {
-            return (self.title);
-        }
-        if constexpr (Selected == Field::level_ids) {
-            return (self.level_ids);
-        }
-    }
-
-    template <Field Selected, typename Self, typename Visitor>
-    static constexpr void invoke_field(Self& self, Visitor&& visitor) {
-        std::forward<Visitor>(visitor).template operator()<Selected>(get_field<Selected>(self));
-    }
-
-    template <typename Self, typename Visitor>
-    static constexpr void visit_field(Self& self, Field field, Visitor&& visitor)
-        requires std::same_as<std::remove_const_t<Self>, CampaignDefinition>
-    {
-        switch (field) {
-            case Field::id:
-                return invoke_field<Field::id>(self, std::forward<Visitor>(visitor));
-            case Field::title:
-                return invoke_field<Field::title>(self, std::forward<Visitor>(visitor));
-            case Field::level_ids:
-                return invoke_field<Field::level_ids>(self, std::forward<Visitor>(visitor));
-        }
-        assert((false && "Invalid record field"));
-        std::unreachable();
-    }
+    static constexpr std::array<std::string_view, 3> member_names{"id", "title", "level_ids"};
 
     CampaignId id{};
     std::string title{};
     std::vector<ioj::levels::LevelId> level_ids{};
 };
 } // namespace ioj::levels
-namespace ioj {
+namespace ioj::s7 {
 template <>
-[[nodiscard]] constexpr auto enum_count<levels::CampaignDefinition::Field>() noexcept
-    -> std::size_t {
-    return 3ULL;
-}
+struct RecordSchema<levels::CampaignDefinition> {
+    static constexpr std::string_view tag{"campaign"};
 
-template <>
-inline constexpr auto enum_strings<levels::CampaignDefinition::Field, Name>{
-    PackedStrings{"id\000title\000level_ids", std::array<std::uint8_t, 4>{0, 3, 9, 19}}};
-} // namespace ioj
+    static constexpr std::array<std::string_view, 3> field_names{"id", "title", "levels"};
+
+    static constexpr bool writable{true};
+};
+} // namespace ioj::s7

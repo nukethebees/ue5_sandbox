@@ -6,167 +6,58 @@
 #include "ioj/s7/field_constraints.h"
 #include "ioj/s7/record_reader.h"
 #include "Records.h"
-#include <ioj/s7/field_reader.h>
 
 #include <array>
-#include <cstdint>
-#include <expected>
-#include <optional>
-#include <string_view>
-#include <utility>
+#include <cstddef>
 
 namespace ioj::s7 {
 template <>
 struct TypeReader<codegen_compile_fixture::ScalarSettings>
     : RecordReader<codegen_compile_fixture::ScalarSettings> {
-    static ReadResult<value_type> construct(DecodeContext ctx) {
-        std::optional<decltype(value_type::health)> value_health{};
-        decode_record<Field>(
-            ctx,
-            "scalar",
-            field_names,
-            [&value_health](Field const field, auto const& read) {
-                switch (field) {
-                    case Field::health:
-                        read.construct(
-                            value_health, constraints::minimum(10ULL), constraints::maximum(90ULL));
-                        break;
-                }
-            },
-            required);
-        if (!ctx.errors.empty()) {
-            return ReadResult<value_type>{std::unexpect, std::move(ctx.errors)};
+    static constexpr std::array<std::size_t, 1> required{0ULL};
+
+    template <std::size_t I>
+    static void checks(auto&& check) {
+        if constexpr (I == 0ULL) {
+            check(constraints::minimum(10ULL), constraints::maximum(90ULL));
         }
-
-        value_type result{.health = take_field(value_health)};
-
-        return result;
     }
 
-    static void decode(DecodeContext ctx, value_type& result) {
-        decode_record<Field>(
-            ctx,
-            "scalar",
-            field_names,
-            [&result](Field const field, auto const& read) {
-                switch (field) {
-                    case Field::health:
-                        read(result.health,
-                             constraints::minimum(10ULL),
-                             constraints::maximum(90ULL));
-                        break;
-                }
-            },
-            required);
+    static ReadResult<value_type> construct(DecodeContext ctx) {
+        return construct_record<value_type>(
+            ctx, [](auto take) { return value_type{.health = take.template operator()<0ULL>()}; });
     }
-
-  private:
-    enum class Field : std::uint8_t {
-        health,
-    };
-
-    static constexpr std::array<std::string_view, 1> field_names{"health"};
-    static constexpr auto required{required_fields<Field, field_names.size()>({Field::health})};
 };
 
 template <>
 struct TypeReader<codegen_compile_fixture::RangeValue>
     : RecordReader<codegen_compile_fixture::RangeValue> {
-    static void decode(DecodeContext ctx, value_type& result) {
-        decode_record<Field>(
-            ctx,
-            "range",
-            field_names,
-            [&result](Field selected, auto const& read) {
-                value_type::visit_field(
-                    result, selected, [&read]<Field field>(auto& member) { read(member); });
-            },
-            required);
-    }
-
-  private:
-    using Field = value_type::Field;
-
-    static constexpr std::array<std::string_view, 2> field_names{"minimum", "maximum"};
-    static constexpr auto required{
-        required_fields<Field, field_names.size()>({Field::minimum, Field::maximum})};
+    static constexpr std::array<std::size_t, 2> required{0ULL, 1ULL};
 };
 
 template <>
 struct TypeReader<codegen_compile_fixture::RangeSettings>
-    : RecordReader<codegen_compile_fixture::RangeSettings> {
-    static void decode(DecodeContext ctx, value_type& result) {
-        decode_record<Field>(
-            ctx, "ranges", field_names, [&result](Field selected, auto const& read) {
-                value_type::visit_field(
-                    result, selected, [&read]<Field field>(auto& member) { read(member); });
-            });
-    }
-
-  private:
-    using Field = value_type::Field;
-
-    static constexpr std::array<std::string_view, 2> field_names{"range", "enabled"};
-};
+    : RecordReader<codegen_compile_fixture::RangeSettings> {};
 
 template <>
 struct TypeReader<codegen_compile_fixture::EmptySettings>
-    : RecordReader<codegen_compile_fixture::EmptySettings> {
-    static void decode(DecodeContext ctx, value_type&) {
-        decode_record<Field>(ctx, "empty-settings", field_names, [](Field, auto const&) {});
-    }
-
-  private:
-    using Field = value_type::Field;
-
-    static constexpr std::array<std::string_view, 0> field_names{};
-};
+    : RecordReader<codegen_compile_fixture::EmptySettings> {};
 
 template <>
 struct TypeReader<codegen_compile_fixture::WeaponSettings>
     : RecordReader<codegen_compile_fixture::WeaponSettings> {
-    static void decode(DecodeContext ctx, value_type& result) {
-        decode_record<Field>(
-            ctx,
-            "weapon",
-            field_names,
-            [&result](Field selected, auto const& read) {
-                value_type::visit_field(result, selected, [&read]<Field field>(auto& member) {
-                    if constexpr (field == Field::damage) {
-                        read(member, constraints::nonnegative);
-                    } else if constexpr (field == Field::asset_distance) {
-                        std::unreachable();
-                    } else {
-                        read(member);
-                    }
-                });
-            },
-            required);
+    static constexpr std::array<std::size_t, 1> required{0ULL};
+
+    template <std::size_t I>
+    static void checks(auto&& check) {
+        if constexpr (I == 0ULL) {
+            check(constraints::nonnegative);
+        }
     }
-
-  private:
-    using Field = value_type::Field;
-
-    static constexpr std::array<std::string_view, 3> field_names{"damage", "turn-speed", ""};
-    static constexpr auto required{required_fields<Field, field_names.size()>({Field::damage})};
 };
 
 template <>
 struct TypeReader<codegen_compile_fixture::ActorSettings>
-    : RecordReader<codegen_compile_fixture::ActorSettings> {
-    static void decode(DecodeContext ctx, value_type& result) {
-        decode_record<Field>(
-            ctx, "actor", field_names, [&result](Field selected, auto const& read) {
-                value_type::visit_field(
-                    result, selected, [&read]<Field field>(auto& member) { read(member); });
-            });
-    }
-
-  private:
-    using Field = value_type::Field;
-
-    static constexpr std::array<std::string_view, 3> field_names{
-        "max-health", "weapon", "optional-limit"};
-};
+    : RecordReader<codegen_compile_fixture::ActorSettings> {};
 
 } // namespace ioj::s7

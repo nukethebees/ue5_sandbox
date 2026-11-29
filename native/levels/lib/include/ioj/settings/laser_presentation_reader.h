@@ -6,31 +6,18 @@
 #include "ioj/s7/field_constraints.h"
 #include "ioj/s7/record_reader.h"
 #include "ioj/settings/laser_presentation.h"
-#include <ioj/s7/field_reader.h>
 
-#include <array>
-#include <string_view>
+#include <cstddef>
 
 namespace ioj::s7 {
 template <>
 struct TypeReader<settings::LaserPresentation> : RecordReader<settings::LaserPresentation> {
-    static void decode(DecodeContext ctx, value_type& result) {
-        decode_record<Field>(ctx,
-                             "laser-projectiles-presentation",
-                             field_names,
-                             [&result](Field selected, auto const& read) {
-                                 value_type::visit_field(
-                                     result, selected, [&read]<Field field>(auto& member) {
-                                         read(member, constraints::finite);
-                                     });
-                             });
+    template <std::size_t I>
+    static void checks(auto&& check) {
+        if constexpr (I <= 1ULL) {
+            check(constraints::finite);
+        }
     }
-
-  private:
-    using Field = value_type::Field;
-
-    static constexpr std::array<std::string_view, 2> field_names{"min-cull-distance",
-                                                                 "max-cull-distance"};
 };
 
 } // namespace ioj::s7

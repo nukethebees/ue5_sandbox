@@ -5,36 +5,14 @@
 
 #include "ioj/s7/record_reader.h"
 #include "ioj/settings/application_settings.h"
-#include <ioj/s7/field_reader.h>
 
 #include <array>
-#include <string_view>
+#include <cstddef>
 
 namespace ioj::s7 {
 template <>
 struct TypeReader<ApplicationSettings> : RecordReader<ApplicationSettings> {
-    static void decode(DecodeContext ctx, value_type& result) {
-        decode_record<Field>(
-            ctx,
-            "application",
-            field_names,
-            [&result](Field selected, auto const& read) {
-                value_type::visit_field(
-                    result, selected, [&read]<Field field>(auto& member) { read(member); });
-            },
-            required);
-    }
-
-  private:
-    using Field = value_type::Field;
-
-    static constexpr std::array<std::string_view, 4> field_names{
-        "unlock-all-levels", "start-levels-paused", "print-save-data", "frame-log-footer"};
-    static constexpr auto required{
-        required_fields<Field, field_names.size()>({Field::unlock_all_levels,
-                                                    Field::start_levels_paused,
-                                                    Field::print_save_data,
-                                                    Field::frame_log_footer})};
+    static constexpr std::array<std::size_t, 4> required{0ULL, 1ULL, 2ULL, 3ULL};
 };
 
 } // namespace ioj::s7

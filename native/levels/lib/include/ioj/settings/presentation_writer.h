@@ -11,25 +11,3 @@
 #include "ioj/settings/radar_writer.h"
 #include "ioj/settings/turret_presentation_writer.h"
 #include <ioj/s7/writer.h>
-
-#include <string_view>
-
-namespace ioj::s7 {
-template <>
-struct TypeWriter<settings::Presentation> : RecordWriter<settings::Presentation> {
-    static constexpr std::string_view tag() { return "presentation"; }
-
-    template <typename Visitor>
-    static void properties(Visitor& visit) {
-        using T = ioj::settings::Presentation;
-
-        visit("player-ship", &T::player_ship);
-        visit("laser-projectiles", &T::laser_projectiles);
-        visit("capital-ships", &T::capital_ships);
-        visit("turrets", &T::turrets);
-        visit("entity-overlay", &T::entity_overlay);
-        visit("radar", &T::radar);
-    }
-};
-
-} // namespace ioj::s7

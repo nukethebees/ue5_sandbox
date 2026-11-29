@@ -1,8 +1,10 @@
 #pragma once
 
+#include <ioj/aggregate_fields.h>
 #include <ioj/constrained_value.h>
 #include <ioj/enum_traits.h>
 #include <ioj/frequency.h>
+#include <ioj/s7/record_schema.h>
 #include <ioj/s7/source_format.h>
 #include <ioj/vector.h>
 
@@ -39,61 +41,71 @@ auto equivalent(T const& value, T const& base) -> bool {
     }
 }
 
-template <typename Record, bool Positional = false>
 class PropertyWriter {
   public:
-    PropertyWriter(SExprIR& ir,
-                   lispb::codegen::sexpr::FormBuilder& form,
-                   Record const& source,
-                   Record const* base)
+    PropertyWriter(SExprIR& ir, lispb::codegen::sexpr::FormBuilder& form)
         : ir_{ir}
-        , form_{form}
-        , source_{source}
-        , base_{base} {}
+        , form_{form} {}
 
     template <typename T>
-    void operator()(std::string_view key, T Record::* member) const {
-        auto const& value{source_.*member};
-        if constexpr (Positional) {
-            form_.add(s7::write(ir_, value));
-        } else {
-            if constexpr (requires { TypeWriter<T>::omitted(value); }) {
-                if (!base_ && TypeWriter<T>::omitted(value)) {
-                    return;
-                }
+    void operator()(std::string_view key, T const& value, T const* base = nullptr) const {
+        if constexpr (requires { TypeWriter<T>::omitted(value); }) {
+            if (!base && TypeWriter<T>::omitted(value)) {
+                return;
             }
-            auto const* base{base_ ? &(base_->*member) : nullptr};
-            if (!base || !s7::equivalent(value, *base)) {
-                form_.field(key, s7::write(ir_, value, base));
-            }
+        }
+
+        if (!base || !s7::equivalent(value, *base)) {
+            form_.field(key, s7::write(ir_, value, base));
         }
     }
 
   private:
     SExprIR& ir_;
     lispb::codegen::sexpr::FormBuilder& form_;
-    Record const& source_;
-    Record const* base_;
 };
 
-template <typename T, bool Positional = false>
+template <typename T>
 struct RecordWriter {
+    using Schema = RecordSchema<T>;
+
+    static void properties(T const& value, T const* base, auto&& visit) {
+        auto const& [... fields]{value};
+        static_assert(sizeof...(fields) == Schema::field_names.size());
+        static constexpr auto const& [... indices]{field_indices<sizeof...(fields)>};
+        template for (constexpr auto index : {indices...}) {
+            constexpr auto name{Schema::field_names[index]};
+            if constexpr (!name.empty()) {
+                visit(name, fields...[index], base ? &aggregate_field<index>(*base) : nullptr);
+            }
+        }
+    }
+
     static auto write(SExprIR& ir, T const& value, T const* base) -> Expr {
-        auto form{ir.form(TypeWriter<T>::tag())};
-        PropertyWriter<T, Positional> writer{ir, form, value, base};
-        TypeWriter<T>::properties(writer);
+        auto form{ir.form(Schema::tag)};
+        if constexpr (requires { requires Schema::positional; }) {
+            properties(value, nullptr, [&](std::string_view, auto const& member, auto const*) {
+                form.add(s7::write(ir, member));
+            });
+        } else {
+            properties(value, base, PropertyWriter{ir, form});
+        }
+
         return form.build();
     }
 
     static auto equivalent(T const& value, T const& base) -> bool {
         auto result{true};
-        auto compare{[&](std::string_view, auto member) {
-            result = result && s7::equivalent(value.*member, base.*member);
-        }};
-        TypeWriter<T>::properties(compare);
+        properties(value, &base, [&](std::string_view, auto const& member, auto const* original) {
+            result = result && s7::equivalent(member, *original);
+        });
         return result;
     }
 };
+
+template <typename T>
+    requires requires { requires RecordSchema<T>::writable; }
+struct TypeWriter<T> : RecordWriter<T> {};
 
 template <std::integral T>
 struct TypeWriter<T> {

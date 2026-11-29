@@ -78,7 +78,7 @@
   :header "native/levels/lib/include/ioj/settings/application_settings.h"
   :header-include "ioj/settings/application_settings.h"
   :namespace ioj
-  (record ApplicationSettings :generate-visitor true :generate-s7-reader true :s7-tag "application"
+  (record ApplicationSettings :generate-member-names true :generate-s7-reader true :s7-tag "application"
     (member unlock_all_levels bool :initializer "" :required true)
     (member start_levels_paused bool :initializer "" :required true)
     (member print_save_data bool :initializer "" :required true)
@@ -88,7 +88,7 @@
   :header "native/levels/lib/include/ioj/settings/video_settings.h"
   :header-include "ioj/settings/video_settings.h"
   :namespace ioj
-  (record VideoSettings :comparison equality :generate-visitor true
+  (record VideoSettings :comparison equality :generate-member-names true
     :generate-s7-reader true :generate-s7-writer true :s7-tag "video-settings"
     :s7-reader-includes ("ioj/settings/screen_resolution_reader.h")
     :s7-writer-includes ("ioj/settings/screen_resolution_writer.h")
@@ -116,7 +116,7 @@
   :header "native/levels/lib/include/ioj/settings/audio_settings.h"
   :header-include "ioj/settings/audio_settings.h"
   :namespace ioj
-  (record AudioSettings :comparison equality :generate-visitor true
+  (record AudioSettings :comparison equality :generate-member-names true
     :generate-s7-reader true :generate-s7-writer true :s7-tag "audio-settings"
     (member master_volume float :initializer "" :required true :finite true :minimum 0 :maximum 1)
     (member music_volume float :initializer "" :required true :finite true :minimum 0 :maximum 1)
@@ -128,7 +128,7 @@
   :header "native/levels/lib/include/ioj/settings/controls_settings.h"
   :header-include "ioj/settings/controls_settings.h"
   :namespace ioj
-  (record ControlsSettings :comparison equality :generate-visitor true
+  (record ControlsSettings :comparison equality :generate-member-names true
     :generate-s7-reader true :generate-s7-writer true :s7-tag "controls-settings"
     :s7-reader-includes ("ioj/settings/binding_value_reader.h")
     :s7-writer-includes ("ioj/settings/binding_value_writer.h")
@@ -149,7 +149,7 @@
   :prelude ("#include <ioj/settings/audio_settings.h>"
             "#include <ioj/settings/controls_settings.h>"
             "#include <ioj/settings/video_settings.h>")
-  (record GameSettingsState :comparison equality :generate-visitor true
+  (record GameSettingsState :comparison equality :generate-member-names true
     :generate-s7-reader true :generate-s7-writer true :s7-tag "user-settings"
     :s7-reader-includes ("ioj/settings/video_settings_reader.h" "ioj/settings/audio_settings_reader.h" "ioj/settings/controls_settings_reader.h")
     :s7-writer-includes ("ioj/settings/video_settings_writer.h" "ioj/settings/audio_settings_writer.h" "ioj/settings/controls_settings_writer.h")

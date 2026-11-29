@@ -6,42 +6,18 @@
 #include "ioj/s7/field_constraints.h"
 #include "ioj/s7/record_reader.h"
 #include "ioj/settings/radar.h"
-#include <ioj/s7/field_reader.h>
 
-#include <array>
-#include <string_view>
+#include <cstddef>
 
 namespace ioj::s7 {
 template <>
 struct TypeReader<settings::Radar> : RecordReader<settings::Radar> {
-    static void decode(DecodeContext ctx, value_type& result) {
-        decode_record<Field>(
-            ctx, "radar", field_names, [&result](Field selected, auto const& read) {
-                value_type::visit_field(result, selected, [&read]<Field field>(auto& member) {
-                    if constexpr (field >= Field::combat_range &&
-                                  field <= Field::glyph_size_scale) {
-                        read(member, constraints::finite);
-                    } else {
-                        read(member);
-                    }
-                });
-            });
+    template <std::size_t I>
+    static void checks(auto&& check) {
+        if constexpr (I >= 1ULL && I <= 10ULL) {
+            check(constraints::finite);
+        }
     }
-
-  private:
-    using Field = value_type::Field;
-
-    static constexpr std::array<std::string_view, 11> field_names{"enabled",
-                                                                  "combat-range",
-                                                                  "tactical-range",
-                                                                  "maximum-range",
-                                                                  "combat-display-radius",
-                                                                  "grid-opacity",
-                                                                  "core-cell-radius",
-                                                                  "combat-cell-radius",
-                                                                  "tactical-cell-radius",
-                                                                  "strategic-cell-radius",
-                                                                  "glyph-size-scale"};
 };
 
 } // namespace ioj::s7

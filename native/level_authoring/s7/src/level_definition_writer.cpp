@@ -34,21 +34,20 @@ auto make_entity_input(EntitySpawnDefinition const& entity) -> EntityInput {
 namespace {
 auto entity_form(s7::SExprIR& ir, EntityInput const& entity) -> s7::Expr {
     auto form{ir.form("entity")};
-    s7::PropertyWriter<EntityInput> placement{ir, form, entity, nullptr};
-    placement("id", &EntityInput::id);
-    placement("archetype", &EntityInput::archetype);
-    placement("team", &EntityInput::team);
-    placement("position", &EntityInput::position);
+    s7::PropertyWriter writer{ir, form};
+    writer("id", entity.id);
+    writer("archetype", entity.archetype);
+    writer("team", entity.team);
+    writer("position", entity.position);
 
     EntityInput const defaults{};
-    s7::PropertyWriter<EntityInput> overrides{ir, form, entity, &defaults};
-    overrides("rotation", &EntityInput::rotation);
-    overrides("spawn-at", &EntityInput::spawn_at);
-    overrides("health", &EntityInput::health);
-    overrides("laser-damage", &EntityInput::laser_damage);
-    overrides("initial-spawn-delay", &EntityInput::initial_spawn_delay);
-    overrides("spawn-cooldown", &EntityInput::spawn_cooldown);
-    overrides("initial-fire-point", &EntityInput::initial_fire_point);
+    writer("rotation", entity.rotation, &defaults.rotation);
+    writer("spawn-at", entity.spawn_at, &defaults.spawn_at);
+    writer("health", entity.health, &defaults.health);
+    writer("laser-damage", entity.laser_damage, &defaults.laser_damage);
+    writer("initial-spawn-delay", entity.initial_spawn_delay, &defaults.initial_spawn_delay);
+    writer("spawn-cooldown", entity.spawn_cooldown, &defaults.spawn_cooldown);
+    writer("initial-fire-point", entity.initial_fire_point, &defaults.initial_fire_point);
     return form.build();
 }
 
@@ -94,17 +93,17 @@ auto emit_editor_level_source(LevelInput const& level, s7::Ast const* saved_scen
     lispb::Strings strings;
     s7::SExprIR ir{strings};
     auto form{ir.form("level")};
-    s7::PropertyWriter<LevelInput> writer{ir, form, level, nullptr};
-    writer("id", &LevelInput::id);
-    writer("title", &LevelInput::title);
-    writer("description", &LevelInput::description);
+    s7::PropertyWriter writer{ir, form};
+    writer("id", level.id);
+    writer("title", level.title);
+    writer("description", level.description);
     auto const write_value{[&ir](auto const& value) { return s7::write(ir, value); }};
     form.optional_field("par-time", level.par_time, write_value);
     form.optional_field("unlock", level.unlock, write_value);
-    writer("player", &LevelInput::player);
+    writer("player", level.player);
     form.optional_field("camera", level.camera, write_value);
 
-    writer("static-collision", &LevelInput::static_collision);
+    writer("static-collision", level.static_collision);
 
     auto entities{ir.form("list")};
     for (auto const& entity : level.entities) {

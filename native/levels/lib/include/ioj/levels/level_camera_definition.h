@@ -3,79 +3,32 @@
 
 #pragma once
 
-#include "ioj/enum_strings.h"
-#include "ioj/enum_traits.h"
 #include "ioj/levels/identifiers.h"
+#include "ioj/s7/record_schema.h"
 #include "ioj/vector_value_math.h"
 
 #include <array>
-#include <cassert>
-#include <concepts>
-#include <cstddef>
-#include <cstdint>
-#include <type_traits>
-#include <utility>
+#include <string_view>
 #include <vector>
 
 namespace ioj::levels {
 struct LevelCameraDefinition {
-    enum class Field : std::uint8_t {
-        target_entity_ids,
-        offset_direction,
-        distance,
-    };
-
-    template <Field Selected, typename Self>
-    static constexpr decltype(auto) get_field(Self& self)
-        requires (std::same_as<std::remove_const_t<Self>, LevelCameraDefinition> &&
-                  std::to_underlying(Selected) < enum_count<typename Self::Field>())
-    {
-        if constexpr (Selected == Field::target_entity_ids) {
-            return (self.target_entity_ids);
-        }
-        if constexpr (Selected == Field::offset_direction) {
-            return (self.offset_direction);
-        }
-        if constexpr (Selected == Field::distance) {
-            return (self.distance);
-        }
-    }
-
-    template <Field Selected, typename Self, typename Visitor>
-    static constexpr void invoke_field(Self& self, Visitor&& visitor) {
-        std::forward<Visitor>(visitor).template operator()<Selected>(get_field<Selected>(self));
-    }
-
-    template <typename Self, typename Visitor>
-    static constexpr void visit_field(Self& self, Field field, Visitor&& visitor)
-        requires std::same_as<std::remove_const_t<Self>, LevelCameraDefinition>
-    {
-        switch (field) {
-            case Field::target_entity_ids:
-                return invoke_field<Field::target_entity_ids>(self, std::forward<Visitor>(visitor));
-            case Field::offset_direction:
-                return invoke_field<Field::offset_direction>(self, std::forward<Visitor>(visitor));
-            case Field::distance:
-                return invoke_field<Field::distance>(self, std::forward<Visitor>(visitor));
-        }
-        assert((false && "Invalid record field"));
-        std::unreachable();
-    }
+    static constexpr std::array<std::string_view, 3> member_names{
+        "target_entity_ids", "offset_direction", "distance"};
 
     std::vector<ioj::levels::EntityId> target_entity_ids{};
     Vector3d offset_direction{};
     double distance{};
 };
 } // namespace ioj::levels
-namespace ioj {
+namespace ioj::s7 {
 template <>
-[[nodiscard]] constexpr auto enum_count<levels::LevelCameraDefinition::Field>() noexcept
-    -> std::size_t {
-    return 3ULL;
-}
+struct RecordSchema<levels::LevelCameraDefinition> {
+    static constexpr std::string_view tag{"camera"};
 
-template <>
-inline constexpr auto enum_strings<levels::LevelCameraDefinition::Field, Name>{
-    PackedStrings{"target_entity_ids\000offset_direction\000distance",
-                  std::array<std::uint8_t, 4>{0, 18, 35, 44}}};
-} // namespace ioj
+    static constexpr std::array<std::string_view, 3> field_names{
+        "look-at", "offset-direction", "distance"};
+
+    static constexpr bool writable{true};
+};
+} // namespace ioj::s7

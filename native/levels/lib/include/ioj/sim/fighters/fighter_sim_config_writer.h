@@ -7,38 +7,3 @@
 #include "ioj/sim/fighters/fighter_sim_config.h"
 #include "ioj/sim/lasers/laser_weapon_sim_config_writer.h"
 #include <ioj/s7/writer.h>
-
-#include <string_view>
-
-namespace ioj::s7 {
-template <>
-struct TypeWriter<sim::FighterSimConfig> : RecordWriter<sim::FighterSimConfig> {
-    static constexpr std::string_view tag() { return "fighters"; }
-
-    template <typename Visitor>
-    static void properties(Visitor& visit) {
-        using T = ioj::sim::FighterSimConfig;
-
-        visit("max-live-auto-spawned-fighters", &T::max_live_auto_spawned_fighters);
-        visit("fire-dot-product-threshold", &T::fire_dot_product_threshold);
-        visit("attack-distance-band", &T::attack_distance_band);
-        visit("speed", &T::speed);
-        visit("turn-speed-unitless", &T::turn_speed_unitless);
-        visit("avoidance-clear-update-frequency", &T::avoidance_clear_update_frequency);
-        visit("avoidance-update-frequency", &T::avoidance_update_frequency);
-        visit("avoidance-active-update-frequency", &T::avoidance_active_update_frequency);
-        visit("avoidance-immediate-update-frequency", &T::avoidance_immediate_update_frequency);
-        visit("avoidance-lookahead-time", &T::avoidance_lookahead_time);
-        visit("avoidance-clearance-buffer", &T::avoidance_clearance_buffer);
-        visit("separation-radius", &T::separation_radius);
-        visit("separation-strength", &T::separation_strength);
-        visit("steering-memory-duration", &T::steering_memory_duration);
-        visit("dense-traffic-neighbour-threshold", &T::dense_traffic_neighbour_threshold);
-        visit("laser", &T::laser);
-        visit("health", &T::health);
-        visit("attack-retry-cooldown", &T::attack_retry_cooldown);
-        visit("los-check-buffer", &T::los_check_buffer);
-    }
-};
-
-} // namespace ioj::s7

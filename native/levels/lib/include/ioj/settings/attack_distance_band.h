@@ -4,64 +4,17 @@
 #pragma once
 
 #include "ioj/constrained_value.h"
-#include "ioj/enum_strings.h"
-#include "ioj/enum_traits.h"
+#include "ioj/s7/record_schema.h"
 #include <ioj/settings/attack_distance_band_policy.h>
 
 #include <array>
-#include <cassert>
-#include <concepts>
-#include <cstddef>
-#include <cstdint>
-#include <type_traits>
-#include <utility>
+#include <string_view>
 
 namespace ioj::settings {
 struct AttackDistanceBandValue {
+    static constexpr std::array<std::string_view, 3> member_names{"minimum", "desired", "maximum"};
+
     bool operator==(AttackDistanceBandValue const&) const = default;
-
-    enum class Field : std::uint8_t {
-        minimum,
-        desired,
-        maximum,
-    };
-
-    template <Field Selected, typename Self>
-    static constexpr decltype(auto) get_field(Self& self)
-        requires (std::same_as<std::remove_const_t<Self>, AttackDistanceBandValue> &&
-                  std::to_underlying(Selected) < enum_count<typename Self::Field>())
-    {
-        if constexpr (Selected == Field::minimum) {
-            return (self.minimum);
-        }
-        if constexpr (Selected == Field::desired) {
-            return (self.desired);
-        }
-        if constexpr (Selected == Field::maximum) {
-            return (self.maximum);
-        }
-    }
-
-    template <Field Selected, typename Self, typename Visitor>
-    static constexpr void invoke_field(Self& self, Visitor&& visitor) {
-        std::forward<Visitor>(visitor).template operator()<Selected>(get_field<Selected>(self));
-    }
-
-    template <typename Self, typename Visitor>
-    static constexpr void visit_field(Self& self, Field field, Visitor&& visitor)
-        requires std::same_as<std::remove_const_t<Self>, AttackDistanceBandValue>
-    {
-        switch (field) {
-            case Field::minimum:
-                return invoke_field<Field::minimum>(self, std::forward<Visitor>(visitor));
-            case Field::desired:
-                return invoke_field<Field::desired>(self, std::forward<Visitor>(visitor));
-            case Field::maximum:
-                return invoke_field<Field::maximum>(self, std::forward<Visitor>(visitor));
-        }
-        assert((false && "Invalid record field"));
-        std::unreachable();
-    }
 
     float minimum{0.4f};
     float desired{0.5f};
@@ -70,14 +23,14 @@ struct AttackDistanceBandValue {
 
 using AttackDistanceBand = ConstrainedValue<AttackDistanceBandValue, attack_distance_band_policy>;
 } // namespace ioj::settings
-namespace ioj {
+namespace ioj::s7 {
 template <>
-[[nodiscard]] constexpr auto enum_count<settings::AttackDistanceBandValue::Field>() noexcept
-    -> std::size_t {
-    return 3ULL;
-}
+struct RecordSchema<settings::AttackDistanceBandValue> {
+    static constexpr std::string_view tag{"attack-distance-band"};
 
-template <>
-inline constexpr auto enum_strings<settings::AttackDistanceBandValue::Field, Name>{
-    PackedStrings{"minimum\000desired\000maximum", std::array<std::uint8_t, 4>{0, 8, 16, 24}}};
-} // namespace ioj
+    static constexpr std::array<std::string_view, 3> field_names{
+        "minimum-ratio", "desired-ratio", "maximum-ratio"};
+
+    static constexpr bool writable{true};
+};
+} // namespace ioj::s7

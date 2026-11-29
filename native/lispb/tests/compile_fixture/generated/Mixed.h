@@ -3,21 +3,16 @@
 
 #pragma once
 
-#include "ioj/enum_strings.h"
-#include "ioj/enum_traits.h"
 #include "ioj/min_max.h"
 #include "ioj/packed_value.h"
+#include "ioj/s7/record_schema.h"
 #include "Records.h"
 #include "SignatureSecond.h"
 
 #include <array>
-#include <cassert>
 #include <compare>
-#include <concepts>
-#include <cstddef>
 #include <cstdint>
-#include <type_traits>
-#include <utility>
+#include <string_view>
 
 namespace codegen_compile_fixture {
 struct ApiPair;
@@ -33,36 +28,7 @@ struct MethodCount;
 union Payload;
 
 struct CrossSettings {
-    enum class Field : std::uint8_t {
-        actor,
-    };
-
-    template <Field Selected, typename Self>
-    static constexpr decltype(auto) get_field(Self& self)
-        requires (std::same_as<std::remove_const_t<Self>, CrossSettings> &&
-                  std::to_underlying(Selected) < ioj::enum_count<typename Self::Field>())
-    {
-        if constexpr (Selected == Field::actor) {
-            return (self.actor);
-        }
-    }
-
-    template <Field Selected, typename Self, typename Visitor>
-    static constexpr void invoke_field(Self& self, Visitor&& visitor) {
-        std::forward<Visitor>(visitor).template operator()<Selected>(get_field<Selected>(self));
-    }
-
-    template <typename Self, typename Visitor>
-    static constexpr void visit_field(Self& self, Field field, Visitor&& visitor)
-        requires std::same_as<std::remove_const_t<Self>, CrossSettings>
-    {
-        switch (field) {
-            case Field::actor:
-                return invoke_field<Field::actor>(self, std::forward<Visitor>(visitor));
-        }
-        assert((false && "Invalid record field"));
-        std::unreachable();
-    }
+    static constexpr std::array<std::string_view, 1> member_names{"actor"};
 
     ActorSettings actor{};
 };
@@ -249,14 +215,11 @@ struct ParameterLookup {
     }
 };
 } // namespace codegen_compile_fixture::mixed
-namespace ioj {
+namespace ioj::s7 {
 template <>
-[[nodiscard]] constexpr auto
-    enum_count<codegen_compile_fixture::mixed::CrossSettings::Field>() noexcept -> std::size_t {
-    return 1ULL;
-}
+struct RecordSchema<codegen_compile_fixture::mixed::CrossSettings> {
+    static constexpr std::string_view tag{"cross"};
 
-template <>
-inline constexpr auto enum_strings<codegen_compile_fixture::mixed::CrossSettings::Field, Name>{
-    PackedStrings{"actor", std::array<std::uint8_t, 2>{0, 6}}};
-} // namespace ioj
+    static constexpr std::array<std::string_view, 1> field_names{"actor"};
+};
+} // namespace ioj::s7

@@ -4,8 +4,6 @@
 #pragma once
 
 #include "ioj/constrained_numbers.h"
-#include "ioj/enum_strings.h"
-#include "ioj/enum_traits.h"
 #include "ioj/levels/authoring/positional_inputs.h"
 #include "ioj/levels/entity_archetype.h"
 #include "ioj/levels/identifiers.h"
@@ -13,116 +11,31 @@
 #include "ioj/levels/logic_definition.h"
 #include "ioj/levels/team.h"
 #include "ioj/s7/ast_result.h"
+#include "ioj/s7/record_schema.h"
 #include "ioj/settings/settings.h"
 #include "ioj/settings/simulation_constraints.h"
 #include "ioj/vector_value_math.h"
 #include <ioj/world_aabb.h>
 
 #include <array>
-#include <cassert>
-#include <concepts>
-#include <cstddef>
-#include <cstdint>
 #include <optional>
 #include <string>
-#include <type_traits>
-#include <utility>
+#include <string_view>
 #include <vector>
 
 namespace ioj::levels::authoring {
 struct EntityInput {
-    enum class Field : std::uint8_t {
-        id,
-        archetype,
-        team,
-        position,
-        rotation,
-        spawn_at,
-        health,
-        laser_damage,
-        initial_spawn_delay,
-        spawn_cooldown,
-        initial_fire_point,
-    };
-
-    template <Field Selected, typename Self>
-    static constexpr decltype(auto) get_field(Self& self)
-        requires (std::same_as<std::remove_const_t<Self>, EntityInput> &&
-                  std::to_underlying(Selected) < enum_count<typename Self::Field>())
-    {
-        if constexpr (Selected == Field::id) {
-            return (self.id);
-        }
-        if constexpr (Selected == Field::archetype) {
-            return (self.archetype);
-        }
-        if constexpr (Selected == Field::team) {
-            return (self.team);
-        }
-        if constexpr (Selected == Field::position) {
-            return (self.position);
-        }
-        if constexpr (Selected == Field::rotation) {
-            return (self.rotation);
-        }
-        if constexpr (Selected == Field::spawn_at) {
-            return (self.spawn_at);
-        }
-        if constexpr (Selected == Field::health) {
-            return (self.health);
-        }
-        if constexpr (Selected == Field::laser_damage) {
-            return (self.laser_damage);
-        }
-        if constexpr (Selected == Field::initial_spawn_delay) {
-            return (self.initial_spawn_delay);
-        }
-        if constexpr (Selected == Field::spawn_cooldown) {
-            return (self.spawn_cooldown);
-        }
-        if constexpr (Selected == Field::initial_fire_point) {
-            return (self.initial_fire_point);
-        }
-    }
-
-    template <Field Selected, typename Self, typename Visitor>
-    static constexpr void invoke_field(Self& self, Visitor&& visitor) {
-        std::forward<Visitor>(visitor).template operator()<Selected>(get_field<Selected>(self));
-    }
-
-    template <typename Self, typename Visitor>
-    static constexpr void visit_field(Self& self, Field field, Visitor&& visitor)
-        requires std::same_as<std::remove_const_t<Self>, EntityInput>
-    {
-        switch (field) {
-            case Field::id:
-                return invoke_field<Field::id>(self, std::forward<Visitor>(visitor));
-            case Field::archetype:
-                return invoke_field<Field::archetype>(self, std::forward<Visitor>(visitor));
-            case Field::team:
-                return invoke_field<Field::team>(self, std::forward<Visitor>(visitor));
-            case Field::position:
-                return invoke_field<Field::position>(self, std::forward<Visitor>(visitor));
-            case Field::rotation:
-                return invoke_field<Field::rotation>(self, std::forward<Visitor>(visitor));
-            case Field::spawn_at:
-                return invoke_field<Field::spawn_at>(self, std::forward<Visitor>(visitor));
-            case Field::health:
-                return invoke_field<Field::health>(self, std::forward<Visitor>(visitor));
-            case Field::laser_damage:
-                return invoke_field<Field::laser_damage>(self, std::forward<Visitor>(visitor));
-            case Field::initial_spawn_delay:
-                return invoke_field<Field::initial_spawn_delay>(self,
-                                                                std::forward<Visitor>(visitor));
-            case Field::spawn_cooldown:
-                return invoke_field<Field::spawn_cooldown>(self, std::forward<Visitor>(visitor));
-            case Field::initial_fire_point:
-                return invoke_field<Field::initial_fire_point>(self,
-                                                               std::forward<Visitor>(visitor));
-        }
-        assert((false && "Invalid record field"));
-        std::unreachable();
-    }
+    static constexpr std::array<std::string_view, 11> member_names{"id",
+                                                                   "archetype",
+                                                                   "team",
+                                                                   "position",
+                                                                   "rotation",
+                                                                   "spawn_at",
+                                                                   "health",
+                                                                   "laser_damage",
+                                                                   "initial_spawn_delay",
+                                                                   "spawn_cooldown",
+                                                                   "initial_fire_point"};
 
     EntityId id{};
     EntityArchetype archetype{};
@@ -156,16 +69,47 @@ struct CatalogInput {
     std::vector<ioj::s7::ReadResult<std::string>> campaigns{};
 };
 } // namespace ioj::levels::authoring
-namespace ioj {
+namespace ioj::s7 {
 template <>
-[[nodiscard]] constexpr auto enum_count<levels::authoring::EntityInput::Field>() noexcept
-    -> std::size_t {
-    return 11ULL;
-}
+struct RecordSchema<levels::authoring::EntityInput> {
+    static constexpr std::string_view tag{"entity"};
+
+    static constexpr std::array<std::string_view, 11> field_names{"id",
+                                                                  "archetype",
+                                                                  "team",
+                                                                  "position",
+                                                                  "rotation",
+                                                                  "spawn-at",
+                                                                  "health",
+                                                                  "laser-damage",
+                                                                  "initial-spawn-delay",
+                                                                  "spawn-cooldown",
+                                                                  "initial-fire-point"};
+
+    static constexpr bool writable{true};
+};
 
 template <>
-inline constexpr auto enum_strings<levels::authoring::EntityInput::Field, Name>{
-    PackedStrings{"id\000archetype\000team\000position\000rotation\000spawn_at\000health\000laser_"
-                  "damage\000initial_spawn_delay\000spawn_cooldown\000initial_fire_point",
-                  std::array<std::uint8_t, 12>{0, 3, 13, 18, 27, 36, 45, 52, 65, 85, 100, 119}}};
-} // namespace ioj
+struct RecordSchema<levels::authoring::LevelInput> {
+    static constexpr std::string_view tag{"level"};
+
+    static constexpr std::array<std::string_view, 11> field_names{"id",
+                                                                  "title",
+                                                                  "description",
+                                                                  "par-time",
+                                                                  "unlock",
+                                                                  "player",
+                                                                  "camera",
+                                                                  "settings",
+                                                                  "logic",
+                                                                  "static-collision",
+                                                                  "entities"};
+};
+
+template <>
+struct RecordSchema<levels::authoring::CatalogInput> {
+    static constexpr std::string_view tag{"catalog"};
+
+    static constexpr std::array<std::string_view, 2> field_names{"levels", "campaigns"};
+};
+} // namespace ioj::s7

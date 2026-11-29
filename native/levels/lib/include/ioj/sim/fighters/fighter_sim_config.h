@@ -4,183 +4,39 @@
 #pragma once
 
 #include "ioj/constrained_numbers.h"
-#include "ioj/enum_strings.h"
-#include "ioj/enum_traits.h"
+#include "ioj/s7/record_schema.h"
 #include "ioj/settings/attack_distance_band.h"
 #include "ioj/settings/simulation_constraints.h"
 #include "ioj/sim/lasers/laser_weapon_sim_config.h"
 
 #include <array>
-#include <cassert>
-#include <concepts>
-#include <cstddef>
-#include <cstdint>
-#include <type_traits>
-#include <utility>
+#include <string_view>
 
 namespace ioj::sim {
 struct FighterSimConfig {
+    static constexpr std::array<std::string_view, 20> member_names{
+        "max_live_auto_spawned_fighters",
+        "fire_point_distance",
+        "fire_dot_product_threshold",
+        "attack_distance_band",
+        "speed",
+        "turn_speed_unitless",
+        "avoidance_clear_update_frequency",
+        "avoidance_update_frequency",
+        "avoidance_active_update_frequency",
+        "avoidance_immediate_update_frequency",
+        "avoidance_lookahead_time",
+        "avoidance_clearance_buffer",
+        "separation_radius",
+        "separation_strength",
+        "steering_memory_duration",
+        "dense_traffic_neighbour_threshold",
+        "laser",
+        "health",
+        "attack_retry_cooldown",
+        "los_check_buffer"};
+
     bool operator==(FighterSimConfig const&) const = default;
-
-    enum class Field : std::uint8_t {
-        max_live_auto_spawned_fighters,
-        fire_point_distance,
-        fire_dot_product_threshold,
-        attack_distance_band,
-        speed,
-        turn_speed_unitless,
-        avoidance_clear_update_frequency,
-        avoidance_update_frequency,
-        avoidance_active_update_frequency,
-        avoidance_immediate_update_frequency,
-        avoidance_lookahead_time,
-        avoidance_clearance_buffer,
-        separation_radius,
-        separation_strength,
-        steering_memory_duration,
-        dense_traffic_neighbour_threshold,
-        laser,
-        health,
-        attack_retry_cooldown,
-        los_check_buffer,
-    };
-
-    template <Field Selected, typename Self>
-    static constexpr decltype(auto) get_field(Self& self)
-        requires (std::same_as<std::remove_const_t<Self>, FighterSimConfig> &&
-                  std::to_underlying(Selected) < enum_count<typename Self::Field>())
-    {
-        if constexpr (Selected == Field::max_live_auto_spawned_fighters) {
-            return (self.max_live_auto_spawned_fighters);
-        }
-        if constexpr (Selected == Field::fire_point_distance) {
-            return (self.fire_point_distance);
-        }
-        if constexpr (Selected == Field::fire_dot_product_threshold) {
-            return (self.fire_dot_product_threshold);
-        }
-        if constexpr (Selected == Field::attack_distance_band) {
-            return (self.attack_distance_band);
-        }
-        if constexpr (Selected == Field::speed) {
-            return (self.speed);
-        }
-        if constexpr (Selected == Field::turn_speed_unitless) {
-            return (self.turn_speed_unitless);
-        }
-        if constexpr (Selected == Field::avoidance_clear_update_frequency) {
-            return (self.avoidance_clear_update_frequency);
-        }
-        if constexpr (Selected == Field::avoidance_update_frequency) {
-            return (self.avoidance_update_frequency);
-        }
-        if constexpr (Selected == Field::avoidance_active_update_frequency) {
-            return (self.avoidance_active_update_frequency);
-        }
-        if constexpr (Selected == Field::avoidance_immediate_update_frequency) {
-            return (self.avoidance_immediate_update_frequency);
-        }
-        if constexpr (Selected == Field::avoidance_lookahead_time) {
-            return (self.avoidance_lookahead_time);
-        }
-        if constexpr (Selected == Field::avoidance_clearance_buffer) {
-            return (self.avoidance_clearance_buffer);
-        }
-        if constexpr (Selected == Field::separation_radius) {
-            return (self.separation_radius);
-        }
-        if constexpr (Selected == Field::separation_strength) {
-            return (self.separation_strength);
-        }
-        if constexpr (Selected == Field::steering_memory_duration) {
-            return (self.steering_memory_duration);
-        }
-        if constexpr (Selected == Field::dense_traffic_neighbour_threshold) {
-            return (self.dense_traffic_neighbour_threshold);
-        }
-        if constexpr (Selected == Field::laser) {
-            return (self.laser);
-        }
-        if constexpr (Selected == Field::health) {
-            return (self.health);
-        }
-        if constexpr (Selected == Field::attack_retry_cooldown) {
-            return (self.attack_retry_cooldown);
-        }
-        if constexpr (Selected == Field::los_check_buffer) {
-            return (self.los_check_buffer);
-        }
-    }
-
-    template <Field Selected, typename Self, typename Visitor>
-    static constexpr void invoke_field(Self& self, Visitor&& visitor) {
-        std::forward<Visitor>(visitor).template operator()<Selected>(get_field<Selected>(self));
-    }
-
-    template <typename Self, typename Visitor>
-    static constexpr void visit_field(Self& self, Field field, Visitor&& visitor)
-        requires std::same_as<std::remove_const_t<Self>, FighterSimConfig>
-    {
-        switch (field) {
-            case Field::max_live_auto_spawned_fighters:
-                return invoke_field<Field::max_live_auto_spawned_fighters>(
-                    self, std::forward<Visitor>(visitor));
-            case Field::fire_point_distance:
-                return invoke_field<Field::fire_point_distance>(self,
-                                                                std::forward<Visitor>(visitor));
-            case Field::fire_dot_product_threshold:
-                return invoke_field<Field::fire_dot_product_threshold>(
-                    self, std::forward<Visitor>(visitor));
-            case Field::attack_distance_band:
-                return invoke_field<Field::attack_distance_band>(self,
-                                                                 std::forward<Visitor>(visitor));
-            case Field::speed:
-                return invoke_field<Field::speed>(self, std::forward<Visitor>(visitor));
-            case Field::turn_speed_unitless:
-                return invoke_field<Field::turn_speed_unitless>(self,
-                                                                std::forward<Visitor>(visitor));
-            case Field::avoidance_clear_update_frequency:
-                return invoke_field<Field::avoidance_clear_update_frequency>(
-                    self, std::forward<Visitor>(visitor));
-            case Field::avoidance_update_frequency:
-                return invoke_field<Field::avoidance_update_frequency>(
-                    self, std::forward<Visitor>(visitor));
-            case Field::avoidance_active_update_frequency:
-                return invoke_field<Field::avoidance_active_update_frequency>(
-                    self, std::forward<Visitor>(visitor));
-            case Field::avoidance_immediate_update_frequency:
-                return invoke_field<Field::avoidance_immediate_update_frequency>(
-                    self, std::forward<Visitor>(visitor));
-            case Field::avoidance_lookahead_time:
-                return invoke_field<Field::avoidance_lookahead_time>(
-                    self, std::forward<Visitor>(visitor));
-            case Field::avoidance_clearance_buffer:
-                return invoke_field<Field::avoidance_clearance_buffer>(
-                    self, std::forward<Visitor>(visitor));
-            case Field::separation_radius:
-                return invoke_field<Field::separation_radius>(self, std::forward<Visitor>(visitor));
-            case Field::separation_strength:
-                return invoke_field<Field::separation_strength>(self,
-                                                                std::forward<Visitor>(visitor));
-            case Field::steering_memory_duration:
-                return invoke_field<Field::steering_memory_duration>(
-                    self, std::forward<Visitor>(visitor));
-            case Field::dense_traffic_neighbour_threshold:
-                return invoke_field<Field::dense_traffic_neighbour_threshold>(
-                    self, std::forward<Visitor>(visitor));
-            case Field::laser:
-                return invoke_field<Field::laser>(self, std::forward<Visitor>(visitor));
-            case Field::health:
-                return invoke_field<Field::health>(self, std::forward<Visitor>(visitor));
-            case Field::attack_retry_cooldown:
-                return invoke_field<Field::attack_retry_cooldown>(self,
-                                                                  std::forward<Visitor>(visitor));
-            case Field::los_check_buffer:
-                return invoke_field<Field::los_check_buffer>(self, std::forward<Visitor>(visitor));
-        }
-        assert((false && "Invalid record field"));
-        std::unreachable();
-    }
 
     ioj::NonNegative<std::int32_t> max_live_auto_spawned_fighters{2000};
     float fire_point_distance{};
@@ -204,20 +60,33 @@ struct FighterSimConfig {
     float los_check_buffer{100.f};
 };
 } // namespace ioj::sim
-namespace ioj {
+namespace ioj::s7 {
 template <>
-[[nodiscard]] constexpr auto enum_count<sim::FighterSimConfig::Field>() noexcept -> std::size_t {
-    return 20ULL;
-}
+struct RecordSchema<sim::FighterSimConfig> {
+    static constexpr std::string_view tag{"fighters"};
 
-template <>
-inline constexpr auto enum_strings<sim::FighterSimConfig::Field, Name>{PackedStrings{
-    "max_live_auto_spawned_fighters\000fire_point_distance\000fire_dot_product_threshold\000attack_"
-    "distance_band\000speed\000turn_speed_unitless\000avoidance_clear_update_"
-    "frequency\000avoidance_update_frequency\000avoidance_active_update_frequency\000avoidance_"
-    "immediate_update_frequency\000avoidance_lookahead_time\000avoidance_clearance_"
-    "buffer\000separation_radius\000separation_strength\000steering_memory_duration\000dense_"
-    "traffic_neighbour_threshold\000laser\000health\000attack_retry_cooldown\000los_check_buffer",
-    std::array<std::uint16_t, 21>{0,   31,  51,  78,  99,  105, 125, 158, 185, 219, 256,
-                                  281, 308, 326, 346, 371, 405, 411, 418, 440, 457}}};
-} // namespace ioj
+    static constexpr std::array<std::string_view, 20> field_names{
+        "max-live-auto-spawned-fighters",
+        "",
+        "fire-dot-product-threshold",
+        "attack-distance-band",
+        "speed",
+        "turn-speed-unitless",
+        "avoidance-clear-update-frequency",
+        "avoidance-update-frequency",
+        "avoidance-active-update-frequency",
+        "avoidance-immediate-update-frequency",
+        "avoidance-lookahead-time",
+        "avoidance-clearance-buffer",
+        "separation-radius",
+        "separation-strength",
+        "steering-memory-duration",
+        "dense-traffic-neighbour-threshold",
+        "laser",
+        "health",
+        "attack-retry-cooldown",
+        "los-check-buffer"};
+
+    static constexpr bool writable{true};
+};
+} // namespace ioj::s7

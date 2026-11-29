@@ -6,23 +6,3 @@
 #include "ioj/sim/lasers/laser_weapon_sim_config_writer.h"
 #include "ioj/sim/turrets/turret_sim_config.h"
 #include <ioj/s7/writer.h>
-
-#include <string_view>
-
-namespace ioj::s7 {
-template <>
-struct TypeWriter<sim::TurretSimConfig> : RecordWriter<sim::TurretSimConfig> {
-    static constexpr std::string_view tag() { return "turrets"; }
-
-    template <typename Visitor>
-    static void properties(Visitor& visit) {
-        using T = ioj::sim::TurretSimConfig;
-
-        visit("detection-radius", &T::detection_radius);
-        visit("target-refresh-frequency", &T::target_refresh_frequency);
-        visit("laser", &T::laser);
-        visit("max-health", &T::max_health);
-    }
-};
-
-} // namespace ioj::s7

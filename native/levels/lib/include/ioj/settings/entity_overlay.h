@@ -3,103 +3,26 @@
 
 #pragma once
 
-#include "ioj/enum_strings.h"
-#include "ioj/enum_traits.h"
+#include "ioj/s7/record_schema.h"
 #include "ioj/settings/soft_target.h"
 #include "ioj/vector.h"
 
 #include <array>
-#include <cassert>
-#include <concepts>
-#include <cstddef>
-#include <cstdint>
-#include <type_traits>
-#include <utility>
+#include <string_view>
 
 namespace ioj::settings {
 struct EntityOverlay {
+    static constexpr std::array<std::string_view, 9> member_names{"enabled",
+                                                                  "maximum_range",
+                                                                  "bar_size_pixels",
+                                                                  "screen_offset_pixels",
+                                                                  "minimum_bar_scale",
+                                                                  "maximum_bar_scale",
+                                                                  "inset_pixels",
+                                                                  "maximum_inset_height_ratio",
+                                                                  "soft_target"};
+
     bool operator==(EntityOverlay const&) const = default;
-
-    enum class Field : std::uint8_t {
-        enabled,
-        maximum_range,
-        bar_size_pixels,
-        screen_offset_pixels,
-        minimum_bar_scale,
-        maximum_bar_scale,
-        inset_pixels,
-        maximum_inset_height_ratio,
-        soft_target,
-    };
-
-    template <Field Selected, typename Self>
-    static constexpr decltype(auto) get_field(Self& self)
-        requires (std::same_as<std::remove_const_t<Self>, EntityOverlay> &&
-                  std::to_underlying(Selected) < enum_count<typename Self::Field>())
-    {
-        if constexpr (Selected == Field::enabled) {
-            return (self.enabled);
-        }
-        if constexpr (Selected == Field::maximum_range) {
-            return (self.maximum_range);
-        }
-        if constexpr (Selected == Field::bar_size_pixels) {
-            return (self.bar_size_pixels);
-        }
-        if constexpr (Selected == Field::screen_offset_pixels) {
-            return (self.screen_offset_pixels);
-        }
-        if constexpr (Selected == Field::minimum_bar_scale) {
-            return (self.minimum_bar_scale);
-        }
-        if constexpr (Selected == Field::maximum_bar_scale) {
-            return (self.maximum_bar_scale);
-        }
-        if constexpr (Selected == Field::inset_pixels) {
-            return (self.inset_pixels);
-        }
-        if constexpr (Selected == Field::maximum_inset_height_ratio) {
-            return (self.maximum_inset_height_ratio);
-        }
-        if constexpr (Selected == Field::soft_target) {
-            return (self.soft_target);
-        }
-    }
-
-    template <Field Selected, typename Self, typename Visitor>
-    static constexpr void invoke_field(Self& self, Visitor&& visitor) {
-        std::forward<Visitor>(visitor).template operator()<Selected>(get_field<Selected>(self));
-    }
-
-    template <typename Self, typename Visitor>
-    static constexpr void visit_field(Self& self, Field field, Visitor&& visitor)
-        requires std::same_as<std::remove_const_t<Self>, EntityOverlay>
-    {
-        switch (field) {
-            case Field::enabled:
-                return invoke_field<Field::enabled>(self, std::forward<Visitor>(visitor));
-            case Field::maximum_range:
-                return invoke_field<Field::maximum_range>(self, std::forward<Visitor>(visitor));
-            case Field::bar_size_pixels:
-                return invoke_field<Field::bar_size_pixels>(self, std::forward<Visitor>(visitor));
-            case Field::screen_offset_pixels:
-                return invoke_field<Field::screen_offset_pixels>(self,
-                                                                 std::forward<Visitor>(visitor));
-            case Field::minimum_bar_scale:
-                return invoke_field<Field::minimum_bar_scale>(self, std::forward<Visitor>(visitor));
-            case Field::maximum_bar_scale:
-                return invoke_field<Field::maximum_bar_scale>(self, std::forward<Visitor>(visitor));
-            case Field::inset_pixels:
-                return invoke_field<Field::inset_pixels>(self, std::forward<Visitor>(visitor));
-            case Field::maximum_inset_height_ratio:
-                return invoke_field<Field::maximum_inset_height_ratio>(
-                    self, std::forward<Visitor>(visitor));
-            case Field::soft_target:
-                return invoke_field<Field::soft_target>(self, std::forward<Visitor>(visitor));
-        }
-        assert((false && "Invalid record field"));
-        std::unreachable();
-    }
 
     bool enabled{true};
     float maximum_range{1000000.f};
@@ -112,15 +35,21 @@ struct EntityOverlay {
     SoftTarget soft_target{};
 };
 } // namespace ioj::settings
-namespace ioj {
+namespace ioj::s7 {
 template <>
-[[nodiscard]] constexpr auto enum_count<settings::EntityOverlay::Field>() noexcept -> std::size_t {
-    return 9ULL;
-}
+struct RecordSchema<settings::EntityOverlay> {
+    static constexpr std::string_view tag{"entity-overlay"};
 
-template <>
-inline constexpr auto enum_strings<settings::EntityOverlay::Field, Name>{PackedStrings{
-    "enabled\000maximum_range\000bar_size_pixels\000screen_offset_pixels\000minimum_bar_"
-    "scale\000maximum_bar_scale\000inset_pixels\000maximum_inset_height_ratio\000soft_target",
-    std::array<std::uint8_t, 10>{0, 8, 22, 38, 59, 77, 95, 108, 135, 147}}};
-} // namespace ioj
+    static constexpr std::array<std::string_view, 9> field_names{"enabled",
+                                                                 "maximum-range",
+                                                                 "bar-size-pixels",
+                                                                 "screen-offset-pixels",
+                                                                 "minimum-bar-scale",
+                                                                 "maximum-bar-scale",
+                                                                 "inset-pixels",
+                                                                 "maximum-inset-height-ratio",
+                                                                 "soft-target"};
+
+    static constexpr bool writable{true};
+};
+} // namespace ioj::s7

@@ -65,7 +65,7 @@ enum class SchemaProperty : SchemaPropertyUnderlying {
     generate_s7_reader,
     generate_s7_writer,
     s7_writer_includes,
-    generate_visitor,
+    generate_member_names,
     header,
     header_include,
     headers,
@@ -156,7 +156,8 @@ inline constexpr auto enum_strings<lispb::codegen::SchemaProperty, Serialized>{P
     "type\000exponent-bits\000export-specifier\000field-enum-name\000field-mask-"
     "name\000finite\000fixed-schema\000form\000format\000fractional-bits\000friend-"
     "kind\000friends\000generate-s7-reader\000generate-s7-writer\000s7-writer-includes\000generate-"
-    "visitor\000header\000header-include\000headers\000helpers\000initializer\000inline\000invalid-"
+    "member-names\000header\000header-"
+    "include\000headers\000helpers\000initializer\000inline\000invalid-"
     "value\000kind\000layout\000layout-only\000mask-dimensions\000mask-"
     "field\000max\000maximum\000method-access\000min\000minimum\000namespace\000native-"
     "api\000nested\000nodiscard\000noexcept\000nonempty\000nonnegative\000nonzero\000options-"
@@ -172,9 +173,9 @@ inline constexpr auto enum_strings<lispb::codegen::SchemaProperty, Serialized>{P
         0,    9,    24,   30,   52,   60,   65,   77,   87,   97,   102,  107,  118,  127,  132,
         146,  155,  166,  186,  192,  202,  220,  226,  237,  245,  266,  288,  301,  308,  320,
         333,  342,  353,  373,  396,  414,  430,  444,  461,  477,  493,  500,  513,  518,  525,
-        541,  553,  561,  580,  599,  618,  635,  642,  657,  665,  673,  685,  692,  706,  711,
-        718,  730,  746,  757,  761,  769,  783,  787,  795,  805,  816,  823,  833,  842,  851,
-        863,  871,  888,  896,  905,  913,  922,  931,  946,  955,  970,  986,  997,  1005, 1019,
-        1038, 1045, 1054, 1070, 1080, 1087, 1104, 1111, 1120, 1127, 1132, 1140, 1147, 1151, 1163,
-        1178, 1192, 1212, 1220, 1231, 1252, 1257, 1276, 1287, 1311, 1317, 1322, 1329, 1347, 1356}}};
+        541,  553,  561,  580,  599,  618,  640,  647,  662,  670,  678,  690,  697,  711,  716,
+        723,  735,  751,  762,  766,  774,  788,  792,  800,  810,  821,  828,  838,  847,  856,
+        868,  876,  893,  901,  910,  918,  927,  936,  951,  960,  975,  991,  1002, 1010, 1024,
+        1043, 1050, 1059, 1075, 1085, 1092, 1109, 1116, 1125, 1132, 1137, 1145, 1152, 1156, 1168,
+        1183, 1197, 1217, 1225, 1236, 1257, 1262, 1281, 1292, 1316, 1322, 1327, 1334, 1352, 1361}}};
 } // namespace ioj

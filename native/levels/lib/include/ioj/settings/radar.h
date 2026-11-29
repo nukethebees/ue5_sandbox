@@ -3,115 +3,26 @@
 
 #pragma once
 
-#include "ioj/enum_strings.h"
-#include "ioj/enum_traits.h"
+#include "ioj/s7/record_schema.h"
 
 #include <array>
-#include <cassert>
-#include <concepts>
-#include <cstddef>
-#include <cstdint>
-#include <type_traits>
-#include <utility>
+#include <string_view>
 
 namespace ioj::settings {
 struct Radar {
+    static constexpr std::array<std::string_view, 11> member_names{"enabled",
+                                                                   "combat_range",
+                                                                   "tactical_range",
+                                                                   "maximum_range",
+                                                                   "combat_display_radius",
+                                                                   "grid_opacity",
+                                                                   "core_cell_radius",
+                                                                   "combat_cell_radius",
+                                                                   "tactical_cell_radius",
+                                                                   "strategic_cell_radius",
+                                                                   "glyph_size_scale"};
+
     bool operator==(Radar const&) const = default;
-
-    enum class Field : std::uint8_t {
-        enabled,
-        combat_range,
-        tactical_range,
-        maximum_range,
-        combat_display_radius,
-        grid_opacity,
-        core_cell_radius,
-        combat_cell_radius,
-        tactical_cell_radius,
-        strategic_cell_radius,
-        glyph_size_scale,
-    };
-
-    template <Field Selected, typename Self>
-    static constexpr decltype(auto) get_field(Self& self)
-        requires (std::same_as<std::remove_const_t<Self>, Radar> &&
-                  std::to_underlying(Selected) < enum_count<typename Self::Field>())
-    {
-        if constexpr (Selected == Field::enabled) {
-            return (self.enabled);
-        }
-        if constexpr (Selected == Field::combat_range) {
-            return (self.combat_range);
-        }
-        if constexpr (Selected == Field::tactical_range) {
-            return (self.tactical_range);
-        }
-        if constexpr (Selected == Field::maximum_range) {
-            return (self.maximum_range);
-        }
-        if constexpr (Selected == Field::combat_display_radius) {
-            return (self.combat_display_radius);
-        }
-        if constexpr (Selected == Field::grid_opacity) {
-            return (self.grid_opacity);
-        }
-        if constexpr (Selected == Field::core_cell_radius) {
-            return (self.core_cell_radius);
-        }
-        if constexpr (Selected == Field::combat_cell_radius) {
-            return (self.combat_cell_radius);
-        }
-        if constexpr (Selected == Field::tactical_cell_radius) {
-            return (self.tactical_cell_radius);
-        }
-        if constexpr (Selected == Field::strategic_cell_radius) {
-            return (self.strategic_cell_radius);
-        }
-        if constexpr (Selected == Field::glyph_size_scale) {
-            return (self.glyph_size_scale);
-        }
-    }
-
-    template <Field Selected, typename Self, typename Visitor>
-    static constexpr void invoke_field(Self& self, Visitor&& visitor) {
-        std::forward<Visitor>(visitor).template operator()<Selected>(get_field<Selected>(self));
-    }
-
-    template <typename Self, typename Visitor>
-    static constexpr void visit_field(Self& self, Field field, Visitor&& visitor)
-        requires std::same_as<std::remove_const_t<Self>, Radar>
-    {
-        switch (field) {
-            case Field::enabled:
-                return invoke_field<Field::enabled>(self, std::forward<Visitor>(visitor));
-            case Field::combat_range:
-                return invoke_field<Field::combat_range>(self, std::forward<Visitor>(visitor));
-            case Field::tactical_range:
-                return invoke_field<Field::tactical_range>(self, std::forward<Visitor>(visitor));
-            case Field::maximum_range:
-                return invoke_field<Field::maximum_range>(self, std::forward<Visitor>(visitor));
-            case Field::combat_display_radius:
-                return invoke_field<Field::combat_display_radius>(self,
-                                                                  std::forward<Visitor>(visitor));
-            case Field::grid_opacity:
-                return invoke_field<Field::grid_opacity>(self, std::forward<Visitor>(visitor));
-            case Field::core_cell_radius:
-                return invoke_field<Field::core_cell_radius>(self, std::forward<Visitor>(visitor));
-            case Field::combat_cell_radius:
-                return invoke_field<Field::combat_cell_radius>(self,
-                                                               std::forward<Visitor>(visitor));
-            case Field::tactical_cell_radius:
-                return invoke_field<Field::tactical_cell_radius>(self,
-                                                                 std::forward<Visitor>(visitor));
-            case Field::strategic_cell_radius:
-                return invoke_field<Field::strategic_cell_radius>(self,
-                                                                  std::forward<Visitor>(visitor));
-            case Field::glyph_size_scale:
-                return invoke_field<Field::glyph_size_scale>(self, std::forward<Visitor>(visitor));
-        }
-        assert((false && "Invalid record field"));
-        std::unreachable();
-    }
 
     bool enabled{true};
     float combat_range{100000.f};
@@ -126,16 +37,23 @@ struct Radar {
     float glyph_size_scale{1.f};
 };
 } // namespace ioj::settings
-namespace ioj {
+namespace ioj::s7 {
 template <>
-[[nodiscard]] constexpr auto enum_count<settings::Radar::Field>() noexcept -> std::size_t {
-    return 11ULL;
-}
+struct RecordSchema<settings::Radar> {
+    static constexpr std::string_view tag{"radar"};
 
-template <>
-inline constexpr auto enum_strings<settings::Radar::Field, Name>{
-    PackedStrings{"enabled\000combat_range\000tactical_range\000maximum_range\000combat_display_"
-                  "radius\000grid_opacity\000core_cell_radius\000combat_cell_radius\000tactical_"
-                  "cell_radius\000strategic_cell_radius\000glyph_size_scale",
-                  std::array<std::uint8_t, 12>{0, 8, 21, 36, 50, 72, 85, 102, 121, 142, 164, 181}}};
-} // namespace ioj
+    static constexpr std::array<std::string_view, 11> field_names{"enabled",
+                                                                  "combat-range",
+                                                                  "tactical-range",
+                                                                  "maximum-range",
+                                                                  "combat-display-radius",
+                                                                  "grid-opacity",
+                                                                  "core-cell-radius",
+                                                                  "combat-cell-radius",
+                                                                  "tactical-cell-radius",
+                                                                  "strategic-cell-radius",
+                                                                  "glyph-size-scale"};
+
+    static constexpr bool writable{true};
+};
+} // namespace ioj::s7

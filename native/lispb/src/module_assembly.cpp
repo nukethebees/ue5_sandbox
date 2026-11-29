@@ -3,7 +3,6 @@
 #include "lowering_context.h"
 #include "lowering_utils.h"
 #include "record_reader_lowering.h"
-#include "record_writer_lowering.h"
 
 #include <codegen/ast/cpp_files.h>
 #include <codegen/ast/cpp_ir_builder.h>
@@ -38,8 +37,7 @@ class ModuleAssembler : public CppIRBuilder {
                 return !emission.header.empty() || !emission.header_prefix.empty() ||
                        !emission.header_immediate_global.empty() ||
                        !emission.header_global.empty() || !emission.source.empty() ||
-                       !emission.reader_declarations.empty() ||
-                       !emission.writer_declarations.empty();
+                       !emission.reader_declarations.empty() || emission.has_writer;
             })};
         if (!has_output) {
             return {};
@@ -65,7 +63,7 @@ class ModuleAssembler : public CppIRBuilder {
         auto header_global{node_list()};
         auto reader_declarations{node_list()};
         std::vector<StringId> reader_includes;
-        auto writer_declarations{node_list()};
+        bool has_writer{};
         std::vector<StringId> writer_includes;
         bool has_header{};
         auto flush_header_declarations = [&] {
@@ -83,8 +81,8 @@ class ModuleAssembler : public CppIRBuilder {
         bool has_source{};
         bool has_header_global{};
         for (auto& emission : emissions) {
-            if (!emission.writer_declarations.empty()) {
-                writer_declarations.append(std::move(emission.writer_declarations)).new_lines(2);
+            if (emission.has_writer) {
+                has_writer = true;
                 for (auto const include_value : emission.writer_includes) {
                     if (std::ranges::find(writer_includes, include_value) ==
                         writer_includes.end()) {
@@ -159,14 +157,14 @@ class ModuleAssembler : public CppIRBuilder {
         if (!reader_nodes.empty()) {
             auto reader{node_list()};
             reader.add(include(store_text(source_include(ctx, settings)), IncludeStyle::quoted));
-            reader.add(include(store_text("ioj/s7/field_reader.h"), IncludeStyle::system));
             reader.add(include_dependencies());
             for (auto const include_value : reader_includes) {
                 reader.add(include(include_value, IncludeStyle::quoted));
             }
             reader.new_lines(2);
             reader.add(namespace_node(store_text("ioj::s7"), reader_nodes));
-            auto const reader_path{reader_header_path(ctx.text(settings_store.header[settings]))};
+            auto const reader_path{
+                record_codec_header_path(ctx.text(settings_store.header[settings]), "reader")};
             auto const file{add_file({.path = store_text(reader_path),
                                       .nodes = reader.build(),
                                       .flags = {.format_generated = true}})};
@@ -174,18 +172,15 @@ class ModuleAssembler : public CppIRBuilder {
                 store_text(ctx.text(settings_store.name[settings]) + "Reader"), file, {}));
         }
 
-        auto writer_nodes{writer_declarations.build()};
-        if (!writer_nodes.empty()) {
+        if (has_writer) {
             auto writer{node_list()};
             writer.add(include(store_text(source_include(ctx, settings)), IncludeStyle::quoted));
             writer.add(include(store_text("ioj/s7/writer.h"), IncludeStyle::system));
-            writer.add(include_dependencies());
             for (auto const include_value : writer_includes) {
                 writer.add(include(include_value, IncludeStyle::quoted));
             }
-            writer.new_lines(2);
-            writer.add(namespace_node(store_text("ioj::s7"), writer_nodes));
-            auto const path{writer_header_path(ctx.text(settings_store.header[settings]))};
+            auto const path{
+                record_codec_header_path(ctx.text(settings_store.header[settings]), "writer")};
             auto const file{add_file({.path = store_text(path),
                                       .nodes = writer.build(),
                                       .flags = {.format_generated = true}})};

@@ -5,26 +5,9 @@
 
 #include "ioj/s7/record_reader.h"
 #include "ioj/sim/lasers/laser_sim_config.h"
-#include <ioj/s7/field_reader.h>
-
-#include <array>
-#include <string_view>
 
 namespace ioj::s7 {
 template <>
-struct TypeReader<sim::LaserSimConfig> : RecordReader<sim::LaserSimConfig> {
-    static void decode(DecodeContext ctx, value_type& result) {
-        decode_record<Field>(
-            ctx, "laser-projectiles", field_names, [&result](Field selected, auto const& read) {
-                value_type::visit_field(
-                    result, selected, [&read]<Field field>(auto& member) { read(member); });
-            });
-    }
-
-  private:
-    using Field = value_type::Field;
-
-    static constexpr std::array<std::string_view, 1> field_names{"n-preallocated-instances"};
-};
+struct TypeReader<sim::LaserSimConfig> : RecordReader<sim::LaserSimConfig> {};
 
 } // namespace ioj::s7

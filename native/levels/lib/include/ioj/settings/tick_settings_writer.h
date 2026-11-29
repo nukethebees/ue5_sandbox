@@ -5,21 +5,3 @@
 
 #include "ioj/settings/tick_settings.h"
 #include <ioj/s7/writer.h>
-
-#include <string_view>
-
-namespace ioj::s7 {
-template <>
-struct TypeWriter<settings::TickSettings> : RecordWriter<settings::TickSettings> {
-    static constexpr std::string_view tag() { return "tick"; }
-
-    template <typename Visitor>
-    static void properties(Visitor& visit) {
-        using T = ioj::settings::TickSettings;
-
-        visit("tick-rate", &T::tick_rate);
-        visit("time-scale", &T::time_scale);
-    }
-};
-
-} // namespace ioj::s7

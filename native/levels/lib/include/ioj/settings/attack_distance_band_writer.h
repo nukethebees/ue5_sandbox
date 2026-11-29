@@ -5,23 +5,3 @@
 
 #include "ioj/settings/attack_distance_band.h"
 #include <ioj/s7/writer.h>
-
-#include <string_view>
-
-namespace ioj::s7 {
-template <>
-struct TypeWriter<settings::AttackDistanceBandValue>
-    : RecordWriter<settings::AttackDistanceBandValue> {
-    static constexpr std::string_view tag() { return "attack-distance-band"; }
-
-    template <typename Visitor>
-    static void properties(Visitor& visit) {
-        using T = ioj::settings::AttackDistanceBandValue;
-
-        visit("minimum-ratio", &T::minimum);
-        visit("desired-ratio", &T::desired);
-        visit("maximum-ratio", &T::maximum);
-    }
-};
-
-} // namespace ioj::s7

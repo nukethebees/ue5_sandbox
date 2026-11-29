@@ -28,7 +28,7 @@ struct RecordSchemas {
     void clear();
 
     Column<std::optional<StringId>> constraint_policy;
-    Column<std::uint8_t> generate_visitor;
+    Column<std::uint8_t> generate_member_names;
     Column<std::uint8_t> generate_s7_writer;
     Column<SchemaRange<StringId>> s7_writer_includes;
     Column<std::optional<StringId>> s7_tag;

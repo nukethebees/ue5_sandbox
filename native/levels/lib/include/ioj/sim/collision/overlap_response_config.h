@@ -4,80 +4,32 @@
 #pragma once
 
 #include "ioj/constrained_numbers.h"
-#include "ioj/enum_strings.h"
-#include "ioj/enum_traits.h"
 #include "ioj/math_types.h"
+#include "ioj/s7/record_schema.h"
 
 #include <array>
-#include <cassert>
-#include <concepts>
-#include <cstddef>
-#include <cstdint>
-#include <type_traits>
-#include <utility>
+#include <string_view>
 
 namespace ioj::sim {
 struct OverlapResponseConfig {
+    static constexpr std::array<std::string_view, 3> member_names{
+        "damage_per_overlap_detection", "level_size", "cell_size"};
+
     bool operator==(OverlapResponseConfig const&) const = default;
-
-    enum class Field : std::uint8_t {
-        damage_per_overlap_detection,
-        level_size,
-        cell_size,
-    };
-
-    template <Field Selected, typename Self>
-    static constexpr decltype(auto) get_field(Self& self)
-        requires (std::same_as<std::remove_const_t<Self>, OverlapResponseConfig> &&
-                  std::to_underlying(Selected) < enum_count<typename Self::Field>())
-    {
-        if constexpr (Selected == Field::damage_per_overlap_detection) {
-            return (self.damage_per_overlap_detection);
-        }
-        if constexpr (Selected == Field::level_size) {
-            return (self.level_size);
-        }
-        if constexpr (Selected == Field::cell_size) {
-            return (self.cell_size);
-        }
-    }
-
-    template <Field Selected, typename Self, typename Visitor>
-    static constexpr void invoke_field(Self& self, Visitor&& visitor) {
-        std::forward<Visitor>(visitor).template operator()<Selected>(get_field<Selected>(self));
-    }
-
-    template <typename Self, typename Visitor>
-    static constexpr void visit_field(Self& self, Field field, Visitor&& visitor)
-        requires std::same_as<std::remove_const_t<Self>, OverlapResponseConfig>
-    {
-        switch (field) {
-            case Field::damage_per_overlap_detection:
-                return invoke_field<Field::damage_per_overlap_detection>(
-                    self, std::forward<Visitor>(visitor));
-            case Field::level_size:
-                return invoke_field<Field::level_size>(self, std::forward<Visitor>(visitor));
-            case Field::cell_size:
-                return invoke_field<Field::cell_size>(self, std::forward<Visitor>(visitor));
-        }
-        assert((false && "Invalid record field"));
-        std::unreachable();
-    }
 
     ioj::Positive<std::int32_t> damage_per_overlap_detection{50};
     Vector3f level_size{2000000.f, 2000000.f, 100000.f};
     Vector3f cell_size{5000.f, 5000.f, 20000.f};
 };
 } // namespace ioj::sim
-namespace ioj {
+namespace ioj::s7 {
 template <>
-[[nodiscard]] constexpr auto enum_count<sim::OverlapResponseConfig::Field>() noexcept
-    -> std::size_t {
-    return 3ULL;
-}
+struct RecordSchema<sim::OverlapResponseConfig> {
+    static constexpr std::string_view tag{"collision-grid"};
 
-template <>
-inline constexpr auto enum_strings<sim::OverlapResponseConfig::Field, Name>{
-    PackedStrings{"damage_per_overlap_detection\000level_size\000cell_size",
-                  std::array<std::uint8_t, 4>{0, 29, 40, 50}}};
-} // namespace ioj
+    static constexpr std::array<std::string_view, 3> field_names{
+        "damage-per-overlap-detection", "level-size", "cell-size"};
+
+    static constexpr bool writable{true};
+};
+} // namespace ioj::s7

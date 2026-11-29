@@ -1100,7 +1100,7 @@ auto SchemaParser::parse_record(Declarations& declarations, sexpr::FormId const 
                      P::constraint_policy,
                      P::comparison,
                      P::comparison_noexcept,
-                     P::generate_visitor,
+                     P::generate_member_names,
                      P::generate_s7_reader,
                      P::generate_s7_writer,
                      P::s7_writer_includes,
@@ -1163,7 +1163,7 @@ auto SchemaParser::parse_record(Declarations& declarations, sexpr::FormId const 
     records.comparison[record_index] = comparison;
     records.comparison_noexcept[record_index] = boolean_or(fields, P::comparison_noexcept);
     records.constraint_policy[record_index] = optional_identifier(fields, P::constraint_policy);
-    records.generate_visitor[record_index] = boolean_or(fields, P::generate_visitor);
+    records.generate_member_names[record_index] = boolean_or(fields, P::generate_member_names);
     records.generate_s7_writer[record_index] = boolean_or(fields, P::generate_s7_writer);
     records.s7_writer_includes[record_index] =
         declarations.range(text_id_list_or(fields, P::s7_writer_includes));

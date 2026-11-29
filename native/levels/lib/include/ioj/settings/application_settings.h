@@ -3,82 +3,28 @@
 
 #pragma once
 
-#include "ioj/enum_strings.h"
-#include "ioj/enum_traits.h"
+#include "ioj/s7/record_schema.h"
 
 #include <array>
-#include <cassert>
-#include <concepts>
-#include <cstddef>
-#include <cstdint>
-#include <type_traits>
-#include <utility>
+#include <string_view>
 
 namespace ioj {
 struct ApplicationSettings {
-    enum class Field : std::uint8_t {
-        unlock_all_levels,
-        start_levels_paused,
-        print_save_data,
-        frame_log_footer,
-    };
-
-    template <Field Selected, typename Self>
-    static constexpr decltype(auto) get_field(Self& self)
-        requires (std::same_as<std::remove_const_t<Self>, ApplicationSettings> &&
-                  std::to_underlying(Selected) < enum_count<typename Self::Field>())
-    {
-        if constexpr (Selected == Field::unlock_all_levels) {
-            return (self.unlock_all_levels);
-        }
-        if constexpr (Selected == Field::start_levels_paused) {
-            return (self.start_levels_paused);
-        }
-        if constexpr (Selected == Field::print_save_data) {
-            return (self.print_save_data);
-        }
-        if constexpr (Selected == Field::frame_log_footer) {
-            return (self.frame_log_footer);
-        }
-    }
-
-    template <Field Selected, typename Self, typename Visitor>
-    static constexpr void invoke_field(Self& self, Visitor&& visitor) {
-        std::forward<Visitor>(visitor).template operator()<Selected>(get_field<Selected>(self));
-    }
-
-    template <typename Self, typename Visitor>
-    static constexpr void visit_field(Self& self, Field field, Visitor&& visitor)
-        requires std::same_as<std::remove_const_t<Self>, ApplicationSettings>
-    {
-        switch (field) {
-            case Field::unlock_all_levels:
-                return invoke_field<Field::unlock_all_levels>(self, std::forward<Visitor>(visitor));
-            case Field::start_levels_paused:
-                return invoke_field<Field::start_levels_paused>(self,
-                                                                std::forward<Visitor>(visitor));
-            case Field::print_save_data:
-                return invoke_field<Field::print_save_data>(self, std::forward<Visitor>(visitor));
-            case Field::frame_log_footer:
-                return invoke_field<Field::frame_log_footer>(self, std::forward<Visitor>(visitor));
-        }
-        assert((false && "Invalid record field"));
-        std::unreachable();
-    }
+    static constexpr std::array<std::string_view, 4> member_names{
+        "unlock_all_levels", "start_levels_paused", "print_save_data", "frame_log_footer"};
 
     bool unlock_all_levels{};
     bool start_levels_paused{};
     bool print_save_data{};
     bool frame_log_footer{};
 };
-
-template <>
-[[nodiscard]] constexpr auto enum_count<ApplicationSettings::Field>() noexcept -> std::size_t {
-    return 4ULL;
-}
-
-template <>
-inline constexpr auto enum_strings<ApplicationSettings::Field, Name>{
-    PackedStrings{"unlock_all_levels\000start_levels_paused\000print_save_data\000frame_log_footer",
-                  std::array<std::uint8_t, 5>{0, 18, 38, 54, 71}}};
 } // namespace ioj
+namespace ioj::s7 {
+template <>
+struct RecordSchema<ApplicationSettings> {
+    static constexpr std::string_view tag{"application"};
+
+    static constexpr std::array<std::string_view, 4> field_names{
+        "unlock-all-levels", "start-levels-paused", "print-save-data", "frame-log-footer"};
+};
+} // namespace ioj::s7

@@ -3,133 +3,50 @@
 
 #pragma once
 
-#include "ioj/enum_strings.h"
-#include "ioj/enum_traits.h"
 #include "ioj/math_types.h"
+#include "ioj/s7/record_schema.h"
 #include "ioj/vector.h"
 #include "ioj/vector_value_math.h"
 
 #include <array>
-#include <cassert>
-#include <concepts>
-#include <cstddef>
-#include <cstdint>
-#include <type_traits>
-#include <utility>
+#include <string_view>
 
 namespace ioj::settings {
 struct MeshBounds {
+    static constexpr std::array<std::string_view, 2> member_names{"centre", "half_extents"};
+
     bool operator==(MeshBounds const&) const = default;
-
-    enum class Field : std::uint8_t {
-        centre,
-        half_extents,
-    };
-
-    template <Field Selected, typename Self>
-    static constexpr decltype(auto) get_field(Self& self)
-        requires (std::same_as<std::remove_const_t<Self>, MeshBounds> &&
-                  std::to_underlying(Selected) < enum_count<typename Self::Field>())
-    {
-        if constexpr (Selected == Field::centre) {
-            return (self.centre);
-        }
-        if constexpr (Selected == Field::half_extents) {
-            return (self.half_extents);
-        }
-    }
-
-    template <Field Selected, typename Self, typename Visitor>
-    static constexpr void invoke_field(Self& self, Visitor&& visitor) {
-        std::forward<Visitor>(visitor).template operator()<Selected>(get_field<Selected>(self));
-    }
-
-    template <typename Self, typename Visitor>
-    static constexpr void visit_field(Self& self, Field field, Visitor&& visitor)
-        requires std::same_as<std::remove_const_t<Self>, MeshBounds>
-    {
-        switch (field) {
-            case Field::centre:
-                return invoke_field<Field::centre>(self, std::forward<Visitor>(visitor));
-            case Field::half_extents:
-                return invoke_field<Field::half_extents>(self, std::forward<Visitor>(visitor));
-        }
-        assert((false && "Invalid record field"));
-        std::unreachable();
-    }
 
     Vector3f centre{};
     Vector3f half_extents{};
 };
 
 struct AttachmentTransform {
+    static constexpr std::array<std::string_view, 3> member_names{"location", "rotation", "scale"};
+
     bool operator==(AttachmentTransform const&) const = default;
-
-    enum class Field : std::uint8_t {
-        location,
-        rotation,
-        scale,
-    };
-
-    template <Field Selected, typename Self>
-    static constexpr decltype(auto) get_field(Self& self)
-        requires (std::same_as<std::remove_const_t<Self>, AttachmentTransform> &&
-                  std::to_underlying(Selected) < enum_count<typename Self::Field>())
-    {
-        if constexpr (Selected == Field::location) {
-            return (self.location);
-        }
-        if constexpr (Selected == Field::rotation) {
-            return (self.rotation);
-        }
-        if constexpr (Selected == Field::scale) {
-            return (self.scale);
-        }
-    }
-
-    template <Field Selected, typename Self, typename Visitor>
-    static constexpr void invoke_field(Self& self, Visitor&& visitor) {
-        std::forward<Visitor>(visitor).template operator()<Selected>(get_field<Selected>(self));
-    }
-
-    template <typename Self, typename Visitor>
-    static constexpr void visit_field(Self& self, Field field, Visitor&& visitor)
-        requires std::same_as<std::remove_const_t<Self>, AttachmentTransform>
-    {
-        switch (field) {
-            case Field::location:
-                return invoke_field<Field::location>(self, std::forward<Visitor>(visitor));
-            case Field::rotation:
-                return invoke_field<Field::rotation>(self, std::forward<Visitor>(visitor));
-            case Field::scale:
-                return invoke_field<Field::scale>(self, std::forward<Visitor>(visitor));
-        }
-        assert((false && "Invalid record field"));
-        std::unreachable();
-    }
 
     Vector3d location{};
     ioj::Vector<double, 4> rotation{0., 0., 0., 1.};
     Vector3d scale{1., 1., 1.};
 };
 } // namespace ioj::settings
-namespace ioj {
+namespace ioj::s7 {
 template <>
-[[nodiscard]] constexpr auto enum_count<settings::MeshBounds::Field>() noexcept -> std::size_t {
-    return 2ULL;
-}
+struct RecordSchema<settings::MeshBounds> {
+    static constexpr std::string_view tag{"mesh-bounds"};
+
+    static constexpr std::array<std::string_view, 2> field_names{"centre", "half-extents"};
+
+    static constexpr bool writable{true};
+};
 
 template <>
-inline constexpr auto enum_strings<settings::MeshBounds::Field, Name>{
-    PackedStrings{"centre\000half_extents", std::array<std::uint8_t, 3>{0, 7, 20}}};
+struct RecordSchema<settings::AttachmentTransform> {
+    static constexpr std::string_view tag{"attachment-transform"};
 
-template <>
-[[nodiscard]] constexpr auto enum_count<settings::AttachmentTransform::Field>() noexcept
-    -> std::size_t {
-    return 3ULL;
-}
+    static constexpr std::array<std::string_view, 3> field_names{"location", "rotation", "scale"};
 
-template <>
-inline constexpr auto enum_strings<settings::AttachmentTransform::Field, Name>{
-    PackedStrings{"location\000rotation\000scale", std::array<std::uint8_t, 4>{0, 9, 18, 24}}};
-} // namespace ioj
+    static constexpr bool writable{true};
+};
+} // namespace ioj::s7

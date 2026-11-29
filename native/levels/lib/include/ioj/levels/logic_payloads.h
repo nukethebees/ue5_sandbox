@@ -11,7 +11,10 @@
 #include "ioj/levels/logic_indices.h"
 #include "ioj/levels/team.h"
 #include "ioj/points.h"
+#include "ioj/s7/record_schema.h"
 
+#include <array>
+#include <string_view>
 #include <vector>
 
 namespace ioj::levels {
@@ -96,3 +99,103 @@ struct StartTimerEffect {
     ioj::NonNegativeFinite<double> seconds{};
 };
 } // namespace ioj::levels
+namespace ioj::s7 {
+template <>
+struct RecordSchema<levels::EntityDestroyedExpr> {
+    static constexpr std::string_view tag{"entity-destroyed"};
+
+    static constexpr std::array<std::string_view, 1> field_names{"entity"};
+
+    static constexpr bool positional{true};
+};
+
+template <>
+struct RecordSchema<levels::EntityReachedPositionExpr> {
+    static constexpr std::string_view tag{"entity-reached-position"};
+
+    static constexpr std::array<std::string_view, 3> field_names{"entity", "position", "radius"};
+
+    static constexpr bool positional{true};
+};
+
+template <>
+struct RecordSchema<levels::EntityKillsReachedExpr> {
+    static constexpr std::string_view tag{"entity-kills-reached"};
+
+    static constexpr std::array<std::string_view, 2> field_names{"entities", "kills"};
+
+    static constexpr bool positional{true};
+};
+
+template <>
+struct RecordSchema<levels::TimerElapsedExpr> {
+    static constexpr std::string_view tag{"timer-elapsed"};
+
+    static constexpr std::array<std::string_view, 1> field_names{"timer"};
+
+    static constexpr bool positional{true};
+};
+
+template <>
+struct RecordSchema<levels::LatchedTrueExpr> {
+    static constexpr std::string_view tag{"latched-true"};
+
+    static constexpr std::array<std::string_view, 1> field_names{"latch"};
+
+    static constexpr bool positional{true};
+};
+
+template <>
+struct RecordSchema<levels::LatchedFalseExpr> {
+    static constexpr std::string_view tag{"latched-false"};
+
+    static constexpr std::array<std::string_view, 1> field_names{"latch"};
+
+    static constexpr bool positional{true};
+};
+
+template <>
+struct RecordSchema<levels::ChangePointsEffect> {
+    static constexpr std::string_view tag{"change-points"};
+
+    static constexpr std::array<std::string_view, 2> field_names{"team", "delta"};
+
+    static constexpr bool positional{true};
+};
+
+template <>
+struct RecordSchema<levels::WinEffect> {
+    static constexpr std::string_view tag{"win"};
+
+    static constexpr std::array<std::string_view, 1> field_names{"team"};
+
+    static constexpr bool positional{true};
+};
+
+template <>
+struct RecordSchema<levels::StopEffect> {
+    static constexpr std::string_view tag{"stop"};
+
+    static constexpr std::array<std::string_view, 0> field_names{};
+
+    static constexpr bool positional{true};
+};
+
+template <>
+struct RecordSchema<levels::SpawnEffect> {
+    static constexpr std::string_view tag{"spawn"};
+
+    static constexpr std::array<std::string_view, 1> field_names{"group"};
+
+    static constexpr bool positional{true};
+};
+
+template <>
+struct RecordSchema<levels::StartTimerEffect> {
+    static constexpr std::string_view tag{"start-timer"};
+
+    static constexpr std::array<std::string_view, 2> field_names{"timer", "seconds"};
+
+    static constexpr bool positional{true};
+};
+} // namespace ioj::s7

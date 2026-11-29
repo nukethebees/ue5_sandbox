@@ -81,7 +81,7 @@
   :prelude ("#include <ioj/world_aabb.h>")
   (record EntityInput :generate-s7-writer true
     :s7-writer-includes ("ioj/levels/authoring/identifier_writer.h" "ioj/levels/authoring/positional_inputs_writer.h" "ioj/levels/level_camera_definition_writer.h")
-    :generate-visitor true :generate-s7-reader true :s7-tag "entity"
+    :generate-member-names true :generate-s7-reader true :s7-tag "entity"
     :s7-reader-includes ("ioj/levels/authoring/input_readers.h"
                         "ioj/levels/authoring/positional_inputs_reader.h")
     (member id @input_entity_id :initializer "")

@@ -3,82 +3,33 @@
 
 #pragma once
 
-#include "ioj/enum_strings.h"
-#include "ioj/enum_traits.h"
+#include "ioj/s7/record_schema.h"
 #include "ioj/settings/simulation_constraints.h"
 #include "ioj/transform3d.h"
 
 #include <array>
-#include <cassert>
-#include <concepts>
-#include <cstddef>
-#include <cstdint>
-#include <type_traits>
-#include <utility>
+#include <string_view>
 #include <vector>
 
 namespace ioj::sim {
 struct CapitalShipSimConfig {
+    static constexpr std::array<std::string_view, 3> member_names{
+        "spawn_delay", "fighter_spawn_slots_relative_transforms", "max_health"};
+
     bool operator==(CapitalShipSimConfig const&) const = default;
-
-    enum class Field : std::uint8_t {
-        spawn_delay,
-        fighter_spawn_slots_relative_transforms,
-        max_health,
-    };
-
-    template <Field Selected, typename Self>
-    static constexpr decltype(auto) get_field(Self& self)
-        requires (std::same_as<std::remove_const_t<Self>, CapitalShipSimConfig> &&
-                  std::to_underlying(Selected) < enum_count<typename Self::Field>())
-    {
-        if constexpr (Selected == Field::spawn_delay) {
-            return (self.spawn_delay);
-        }
-        if constexpr (Selected == Field::fighter_spawn_slots_relative_transforms) {
-            return (self.fighter_spawn_slots_relative_transforms);
-        }
-        if constexpr (Selected == Field::max_health) {
-            return (self.max_health);
-        }
-    }
-
-    template <Field Selected, typename Self, typename Visitor>
-    static constexpr void invoke_field(Self& self, Visitor&& visitor) {
-        std::forward<Visitor>(visitor).template operator()<Selected>(get_field<Selected>(self));
-    }
-
-    template <typename Self, typename Visitor>
-    static constexpr void visit_field(Self& self, Field field, Visitor&& visitor)
-        requires std::same_as<std::remove_const_t<Self>, CapitalShipSimConfig>
-    {
-        switch (field) {
-            case Field::spawn_delay:
-                return invoke_field<Field::spawn_delay>(self, std::forward<Visitor>(visitor));
-            case Field::fighter_spawn_slots_relative_transforms:
-                return invoke_field<Field::fighter_spawn_slots_relative_transforms>(
-                    self, std::forward<Visitor>(visitor));
-            case Field::max_health:
-                return invoke_field<Field::max_health>(self, std::forward<Visitor>(visitor));
-        }
-        assert((false && "Invalid record field"));
-        std::unreachable();
-    }
 
     float spawn_delay{5.f};
     std::vector<ioj::Transform3d> fighter_spawn_slots_relative_transforms{};
     settings::PositiveHealth max_health{Health{5000}};
 };
 } // namespace ioj::sim
-namespace ioj {
+namespace ioj::s7 {
 template <>
-[[nodiscard]] constexpr auto enum_count<sim::CapitalShipSimConfig::Field>() noexcept
-    -> std::size_t {
-    return 3ULL;
-}
+struct RecordSchema<sim::CapitalShipSimConfig> {
+    static constexpr std::string_view tag{"capital-ships"};
 
-template <>
-inline constexpr auto enum_strings<sim::CapitalShipSimConfig::Field, Name>{
-    PackedStrings{"spawn_delay\000fighter_spawn_slots_relative_transforms\000max_health",
-                  std::array<std::uint8_t, 4>{0, 12, 52, 63}}};
-} // namespace ioj
+    static constexpr std::array<std::string_view, 3> field_names{"spawn-delay", "", "max-health"};
+
+    static constexpr bool writable{true};
+};
+} // namespace ioj::s7

@@ -142,19 +142,9 @@ INSTANTIATE_TEST_SUITE_P(
                     R"((record Config :constraint-policy example::policy
     (projections (cpp))) (record ConfigValue
     (projections (cpp))))",
-                    R"((record Config :generate-visitor true (member Field int)
+                    R"((record Config :generate-member-names true (member member_names int)
     (projections (cpp))))",
-                    R"((record Config :generate-visitor true (member visit_field int)
-    (projections (cpp))))",
-                    R"((record Config :generate-visitor true (member get_field int)
-    (projections (cpp))))",
-                    R"((record Config :generate-visitor true (member invoke_field int)
-    (projections (cpp))))",
-                    R"((record Selected :generate-visitor true
-    (projections (cpp))))",
-                    R"((record Field :generate-visitor true
-    (projections (cpp))))",
-                    R"((record Self :generate-visitor true
+                    R"((record member_names :generate-member-names true
     (projections (cpp))))"));
 
 INSTANTIATE_TEST_SUITE_P(
@@ -198,7 +188,7 @@ TEST(RecordLowering, SettingsOptionsSurviveSourceRoundTrip) {
     CompilerTestContext ctx;
     auto const manifest{parse_test_manifest(ctx, R"(
         (module records :header "Records.h"
-          (record Config :generate-visitor true
+          (record Config :generate-member-names true
             (member max_speed float :initializer "2.f" :s7-name "speed")
             (member asset float :s7-exclude true)
     (projections (cpp)))
@@ -216,12 +206,10 @@ TEST(RecordLowering, SettingsOptionsSurviveSourceRoundTrip) {
               source);
     auto const output{render_test_manifest(ctx, manifest).front().content};
     EXPECT_EQ(output, render_test_manifest(reparsed, round_trip).front().content);
-    EXPECT_TRUE(output.contains("case Field::max_speed:\n"));
-    EXPECT_FALSE(output.contains("case Field::max_speed: {"));
-    EXPECT_TRUE(output.contains("return invoke_field<Field::max_speed>"));
+    expect_contains_all(output, {"member_names", "\"max_speed\"", "\"asset\""});
 }
 
-TEST(RecordLowering, ReaderOptionsSurviveRoundTripAndLeaveOrdinaryOutputUnchanged) {
+TEST(RecordLowering, ReaderOptionsSurviveRoundTripAndKeepDecodingInSeparateHeader) {
     auto const render{[](std::string_view const options) {
         CompilerTestContext ctx;
         auto const manifest{parse_test_manifest(
@@ -245,11 +233,19 @@ TEST(RecordLowering, ReaderOptionsSurviveRoundTripAndLeaveOrdinaryOutputUnchange
     auto const ordinary{render("")};
     auto const reader{render(":generate-s7-reader true :s7-tag config")};
     auto const positional{render(":generate-s7-reader true :s7-tag config :s7-positional true")};
+    auto const writer{render(R"(:generate-s7-reader true :s7-tag config :generate-s7-writer true
+                               :s7-writer-includes ("CustomWriter.h"))")};
     ASSERT_EQ(ordinary.size(), 1u);
     ASSERT_EQ(reader.size(), 2u);
-    EXPECT_EQ(ordinary.front().content, reader.front().content);
-    EXPECT_EQ(ordinary.front().content, positional.front().content);
-    EXPECT_FALSE(reader.front().content.contains("s7/reader"));
+    ASSERT_EQ(writer.size(), 3u);
+    EXPECT_FALSE(ordinary.front().content.contains("RecordSchema"));
+    expect_contains_all(reader.front().content, {"RecordSchema", "\"max-speed\""});
+    EXPECT_TRUE(positional.front().content.contains("positional"));
+    EXPECT_FALSE(reader.front().content.contains("s7/record_reader.h"));
+    EXPECT_FALSE(reader.front().content.contains("writable"));
+    EXPECT_TRUE(writer.front().content.contains("writable"));
+    expect_contains_all(writer.back().content, {"ioj/s7/writer.h", "CustomWriter.h"});
+    EXPECT_FALSE(writer.back().content.contains("struct TypeWriter"));
 }
 
 TEST(RecordLowering, RetainsReaderConstraintsInCanonicalSource) {

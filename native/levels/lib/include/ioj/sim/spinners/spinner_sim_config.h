@@ -3,82 +3,34 @@
 
 #pragma once
 
-#include "ioj/enum_strings.h"
-#include "ioj/enum_traits.h"
+#include "ioj/s7/record_schema.h"
 #include "ioj/sim/lasers/fire_point.h"
 #include "ioj/sim/lasers/laser_weapon_sim_config.h"
 
 #include <array>
-#include <cassert>
-#include <concepts>
-#include <cstddef>
-#include <cstdint>
-#include <type_traits>
-#include <utility>
+#include <string_view>
 #include <vector>
 
 namespace ioj::sim {
 struct SpinnerSimConfig {
+    static constexpr std::array<std::string_view, 3> member_names{
+        "fire_point_offsets", "yaw_rotation_speed_degrees", "laser"};
+
     bool operator==(SpinnerSimConfig const&) const = default;
-
-    enum class Field : std::uint8_t {
-        fire_point_offsets,
-        yaw_rotation_speed_degrees,
-        laser,
-    };
-
-    template <Field Selected, typename Self>
-    static constexpr decltype(auto) get_field(Self& self)
-        requires (std::same_as<std::remove_const_t<Self>, SpinnerSimConfig> &&
-                  std::to_underlying(Selected) < enum_count<typename Self::Field>())
-    {
-        if constexpr (Selected == Field::fire_point_offsets) {
-            return (self.fire_point_offsets);
-        }
-        if constexpr (Selected == Field::yaw_rotation_speed_degrees) {
-            return (self.yaw_rotation_speed_degrees);
-        }
-        if constexpr (Selected == Field::laser) {
-            return (self.laser);
-        }
-    }
-
-    template <Field Selected, typename Self, typename Visitor>
-    static constexpr void invoke_field(Self& self, Visitor&& visitor) {
-        std::forward<Visitor>(visitor).template operator()<Selected>(get_field<Selected>(self));
-    }
-
-    template <typename Self, typename Visitor>
-    static constexpr void visit_field(Self& self, Field field, Visitor&& visitor)
-        requires std::same_as<std::remove_const_t<Self>, SpinnerSimConfig>
-    {
-        switch (field) {
-            case Field::fire_point_offsets:
-                return invoke_field<Field::fire_point_offsets>(self,
-                                                               std::forward<Visitor>(visitor));
-            case Field::yaw_rotation_speed_degrees:
-                return invoke_field<Field::yaw_rotation_speed_degrees>(
-                    self, std::forward<Visitor>(visitor));
-            case Field::laser:
-                return invoke_field<Field::laser>(self, std::forward<Visitor>(visitor));
-        }
-        assert((false && "Invalid record field"));
-        std::unreachable();
-    }
 
     std::vector<ioj::sim::FirePoint> fire_point_offsets{};
     float yaw_rotation_speed_degrees{66.f};
     LaserWeaponSimConfig laser{};
 };
 } // namespace ioj::sim
-namespace ioj {
+namespace ioj::s7 {
 template <>
-[[nodiscard]] constexpr auto enum_count<sim::SpinnerSimConfig::Field>() noexcept -> std::size_t {
-    return 3ULL;
-}
+struct RecordSchema<sim::SpinnerSimConfig> {
+    static constexpr std::string_view tag{"tube-spinners"};
 
-template <>
-inline constexpr auto enum_strings<sim::SpinnerSimConfig::Field, Name>{
-    PackedStrings{"fire_point_offsets\000yaw_rotation_speed_degrees\000laser",
-                  std::array<std::uint8_t, 4>{0, 19, 46, 52}}};
-} // namespace ioj
+    static constexpr std::array<std::string_view, 3> field_names{
+        "", "yaw-rotation-speed-degrees", "laser"};
+
+    static constexpr bool writable{true};
+};
+} // namespace ioj::s7

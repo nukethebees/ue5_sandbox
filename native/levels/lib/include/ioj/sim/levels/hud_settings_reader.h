@@ -5,26 +5,9 @@
 
 #include "ioj/s7/record_reader.h"
 #include "ioj/sim/levels/hud_settings.h"
-#include <ioj/s7/field_reader.h>
-
-#include <array>
-#include <string_view>
 
 namespace ioj::s7 {
 template <>
-struct TypeReader<sim::HudSettings> : RecordReader<sim::HudSettings> {
-    static void decode(DecodeContext ctx, value_type& result) {
-        decode_record<Field>(ctx, "hud", field_names, [&result](Field selected, auto const& read) {
-            value_type::visit_field(
-                result, selected, [&read]<Field field>(auto& member) { read(member); });
-        });
-    }
-
-  private:
-    using Field = value_type::Field;
-
-    static constexpr std::array<std::string_view, 2> field_names{"player-status-update-period",
-                                                                 "entity-count-update-period"};
-};
+struct TypeReader<sim::HudSettings> : RecordReader<sim::HudSettings> {};
 
 } // namespace ioj::s7

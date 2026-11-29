@@ -912,26 +912,24 @@ class Validator {
                 "Native record C++ projection cannot specify integer storage"};
         }
         if (records.layout[record] == LayoutKind::packed &&
-            (records.generate_visitor[record] || records.s7_tag[record] ||
+            (records.generate_member_names[record] || records.s7_tag[record] ||
              records.constraint_policy[record] || !records.functions[record].empty())) {
-            throw std::invalid_argument{"Packed record does not support native record visitors, "
-                                        "constraints, readers, or methods"};
+            throw std::invalid_argument{
+                "Packed record does not support native record member names, "
+                "constraints, readers, or methods"};
         }
-        if (records.generate_visitor[record]) {
+        if (records.generate_member_names[record]) {
             auto const record_name{text(records.name[record]) +
                                    (records.constraint_policy[record] ? "Value" : "")};
-            if (record_name == "Field" || record_name == "visit_field" || record_name == "Self" ||
-                record_name == "Visitor" || record_name == "Selected" ||
-                record_name == "get_field" || record_name == "invoke_field") {
-                throw std::invalid_argument{
-                    std::format("Record visitor conflicts with record name: {}", record_name)};
+            if (record_name == "member_names") {
+                throw std::invalid_argument{std::format(
+                    "Generated member_names conflicts with record name: {}", record_name)};
             }
             auto const check_name{[&](StringId name) {
                 auto const value{text(name)};
-                if (value == "Field" || value == "visit_field" || value == "get_field" ||
-                    value == "invoke_field") {
-                    throw std::invalid_argument{
-                        std::format("Record visitor reserves the name: {}", value)};
+                if (value == "member_names") {
+                    throw std::invalid_argument{std::format(
+                        "Generated member_names conflicts with member name: {}", value)};
                 }
             }};
             for (auto const id : declarations_.items(records.members[record])) {

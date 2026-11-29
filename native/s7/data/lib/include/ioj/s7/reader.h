@@ -15,13 +15,19 @@
 #include <array>
 #include <bitset>
 #include <concepts>
+#include <cstddef>
 #include <cstdint>
+#include <expected>
 #include <format>
 #include <initializer_list>
+#include <iterator>
 #include <optional>
 #include <span>
+#include <string>
+#include <string_view>
 #include <type_traits>
 #include <utility>
+#include <vector>
 
 namespace ioj::s7 {
 inline auto field_path(std::string_view path, std::string_view name) -> std::string {
@@ -276,9 +282,8 @@ struct TypeReader<std::array<T, N>> {
         if (!errors.empty()) {
             return err<ReadResult<std::array<T, N>>>(std::move(errors));
         }
-        return [&]<std::size_t... I>(std::index_sequence<I...>) {
-            return std::array<T, N>{std::move(*values[I])...};
-        }(std::make_index_sequence<N>{});
+        auto& [... elements]{values};
+        return std::array<T, N>{std::move(*elements)...};
     }
 };
 
@@ -399,8 +404,10 @@ class LargeFieldMask {
 template <typename Field, std::size_t N = enum_count<Field>()>
 using RecordMask = std::conditional_t<(N <= 64), FieldMask<Field, N>, LargeFieldMask<Field, N>>;
 
-template <typename Field, std::size_t N = enum_count<Field>()>
-constexpr auto required_fields(std::initializer_list<Field> fields) -> RecordMask<Field, N> {
+template <typename Field,
+          std::size_t N = enum_count<Field>(),
+          typename Fields = std::initializer_list<Field>>
+constexpr auto required_fields(Fields const& fields) -> RecordMask<Field, N> {
     RecordMask<Field, N> required;
     for (auto const field : fields) {
         required.set(field);

@@ -3,62 +3,15 @@
 
 #pragma once
 
-#include "ioj/enum_strings.h"
-#include "ioj/enum_traits.h"
 #include "ioj/transform3d.h"
 
 #include <array>
-#include <cassert>
-#include <concepts>
-#include <cstddef>
-#include <cstdint>
-#include <type_traits>
-#include <utility>
+#include <string_view>
 
 namespace ioj::sim::player {
 struct PlayerPresentationState {
-    enum class Field : std::uint8_t {
-        body_transform,
-    };
-
-    template <Field Selected, typename Self>
-    static constexpr decltype(auto) get_field(Self& self)
-        requires (std::same_as<std::remove_const_t<Self>, PlayerPresentationState> &&
-                  std::to_underlying(Selected) < enum_count<typename Self::Field>())
-    {
-        if constexpr (Selected == Field::body_transform) {
-            return (self.body_transform);
-        }
-    }
-
-    template <Field Selected, typename Self, typename Visitor>
-    static constexpr void invoke_field(Self& self, Visitor&& visitor) {
-        std::forward<Visitor>(visitor).template operator()<Selected>(get_field<Selected>(self));
-    }
-
-    template <typename Self, typename Visitor>
-    static constexpr void visit_field(Self& self, Field field, Visitor&& visitor)
-        requires std::same_as<std::remove_const_t<Self>, PlayerPresentationState>
-    {
-        switch (field) {
-            case Field::body_transform:
-                return invoke_field<Field::body_transform>(self, std::forward<Visitor>(visitor));
-        }
-        assert((false && "Invalid record field"));
-        std::unreachable();
-    }
+    static constexpr std::array<std::string_view, 1> member_names{"body_transform"};
 
     Transform3d body_transform{};
 };
 } // namespace ioj::sim::player
-namespace ioj {
-template <>
-[[nodiscard]] constexpr auto enum_count<sim::player::PlayerPresentationState::Field>() noexcept
-    -> std::size_t {
-    return 1ULL;
-}
-
-template <>
-inline constexpr auto enum_strings<sim::player::PlayerPresentationState::Field, Name>{
-    PackedStrings{"body_transform", std::array<std::uint8_t, 2>{0, 15}}};
-} // namespace ioj

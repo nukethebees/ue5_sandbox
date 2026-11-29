@@ -8,30 +8,3 @@
 #include "ioj/levels/authoring/positional_inputs_writer.h"
 #include "ioj/levels/level_camera_definition_writer.h"
 #include <ioj/s7/writer.h>
-
-#include <string_view>
-
-namespace ioj::s7 {
-template <>
-struct TypeWriter<levels::authoring::EntityInput> : RecordWriter<levels::authoring::EntityInput> {
-    static constexpr std::string_view tag() { return "entity"; }
-
-    template <typename Visitor>
-    static void properties(Visitor& visit) {
-        using T = ioj::levels::authoring::EntityInput;
-
-        visit("id", &T::id);
-        visit("archetype", &T::archetype);
-        visit("team", &T::team);
-        visit("position", &T::position);
-        visit("rotation", &T::rotation);
-        visit("spawn-at", &T::spawn_at);
-        visit("health", &T::health);
-        visit("laser-damage", &T::laser_damage);
-        visit("initial-spawn-delay", &T::initial_spawn_delay);
-        visit("spawn-cooldown", &T::spawn_cooldown);
-        visit("initial-fire-point", &T::initial_fire_point);
-    }
-};
-
-} // namespace ioj::s7
