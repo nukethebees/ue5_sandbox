@@ -94,7 +94,10 @@ class SchemaParser {
     auto parse_reserved(Declarations& declarations, sexpr::FormId form) -> ChildOccurrenceId;
     auto parse_projections(Declarations& declarations, sexpr::Fields const& owner)
         -> std::optional<CppProjection>;
-    auto parse_enum(Declarations& declarations, sexpr::FormId const form) -> DeclarationHandle;
+    auto parse_enum(Declarations& declarations,
+                    sexpr::FormId form,
+                    std::vector<EnumeratorId> values = {}) -> DeclarationHandle;
+    auto parse_enumerator(Declarations& declarations, sexpr::Fields const& value) -> EnumeratorId;
     auto parse_facade_target_storage(sexpr::FormId const form) -> bool;
     auto parse_facade_access(sexpr::Fields const& fields, SchemaProperty key, Access fallback)
         -> Access;
@@ -117,6 +120,7 @@ class SchemaParser {
         -> ChildOccurrenceId;
     auto parse_record(Declarations& declarations, sexpr::FormId const form) -> DeclarationHandle;
     auto parse_union(Declarations& declarations, sexpr::FormId form) -> DeclarationHandle;
+    auto parse_tagged_union(Declarations& declarations, sexpr::FormId form) -> DeclarationHandle;
     auto parse_integer_scalar(Declarations& declarations, sexpr::FormId const form)
         -> DeclarationHandle;
     auto parse_linear_quantized(Declarations& declarations, sexpr::FormId const form)

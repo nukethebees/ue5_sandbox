@@ -32,6 +32,7 @@
 #include <codegen/schema/setting_control_kind.h>
 #include <codegen/schema/setting_device.h>
 #include <codegen/schema/soa_member_kind.h>
+#include <codegen/schema/tagged_union_schemas.h>
 #include <codegen/schema/type_registry.h>
 #include <codegen/sexpr/fields.h>
 #include <codegen/sexpr/indices.h>
@@ -611,14 +612,29 @@ auto SchemaParser::parse_projections(Declarations& declarations, sexpr::Fields c
     return result;
 }
 
-auto SchemaParser::parse_enum(Declarations& declarations, sexpr::FormId const form)
-    -> DeclarationHandle {
+auto SchemaParser::parse_enumerator(Declarations& declarations, Fields const& value)
+    -> EnumeratorId {
+    value.validate({P::value, P::display_name, P::serialized_name, P::sentinel, P::groups});
+    auto& records{declarations.enumerators};
+    auto const id{records.append()};
+    records.name[id] = parser_.identifier(value.positional(0), "enumerator name");
+    records.initializer[id] = optional_text_id(value, P::value);
+    records.display_name[id] = optional_text_id(value, P::display_name);
+    records.serialized_name[id] = optional_text_id(value, P::serialized_name);
+    records.sentinel[id] = boolean_or(value, P::sentinel);
+    records.groups[id] = declarations.range(identifier_list_or(value, P::groups));
+    return id;
+}
+
+auto SchemaParser::parse_enum(Declarations& declarations,
+                              sexpr::FormId const form,
+                              std::vector<EnumeratorId> values) -> DeclarationHandle {
     auto const has_underlying_type{syntax_.children(form).size() > 2 &&
                                    syntax_.kind(syntax_.children(form)[2]) !=
                                        lispb::codegen::sexpr::TokenKind::keyword &&
                                    (!syntax_.is_list(syntax_.children(form)[2]) ||
                                     syntax_.head(syntax_.children(form)[2]) == "type-ref")};
-    Fields const fields{parser_, form, "enum", has_underlying_type ? 2U : 1U};
+    Fields const fields{parser_, form, syntax_.head(form), has_underlying_type ? 2U : 1U};
     fields.validate({P::enum_array,
                      P::count,
                      P::native_api,
@@ -629,36 +645,11 @@ auto SchemaParser::parse_enum(Declarations& declarations, sexpr::FormId const fo
                      P::contiguous_groups,
                      P::signed_},
                     {"value", "projections"});
-    std::vector<EnumeratorId> values;
     auto const cpp_projection{parse_projections(declarations, fields)};
     for (auto const declaration : fields.declarations()) {
         if (syntax_.head(declaration) == "value") {
             Fields const value{parser_, declaration, "value", 1};
-            value.validate({P::value, P::display_name, P::serialized_name, P::sentinel, P::groups});
-            {
-                auto& records{declarations.enumerators};
-                auto const record_id{records.append()};
-                auto const record_index{records.index(record_id)};
-                records.name[record_index] =
-                    parser_.identifier(value.positional(0), "enumerator name");
-                records.initializer[record_index] = optional_text_id(value, P::value);
-                records.display_name[record_index] = optional_text_id(value, P::display_name);
-                records.serialized_name[record_index] = optional_text_id(value, P::serialized_name);
-                records.sentinel[record_index] = boolean_or(value, P::sentinel);
-                std::vector<StringId> groups;
-                if (auto const list{value.optional(P::groups)}) {
-                    if (!syntax_.is_list(*list)) {
-                        parser_.fail(*list, "groups must be a list");
-                    }
-
-                    for (auto const group : syntax_.children(*list)) {
-                        groups.push_back(parser_.identifier(group, "group name"));
-                    }
-                }
-
-                records.groups[record_index] = declarations.range(groups);
-                values.push_back(record_id);
-            }
+            values.push_back(parse_enumerator(declarations, value));
         }
     }
 
@@ -1257,6 +1248,82 @@ auto SchemaParser::parse_union(Declarations& declarations, sexpr::FormId const f
     return record_id;
 }
 
+auto SchemaParser::parse_tagged_union(Declarations& declarations, FormId const form)
+    -> DeclarationHandle {
+    Fields const fields{parser_, form, "tagged-union", 1};
+    fields.validate({P::layout, P::bits, P::export_specifier}, {"tag", "case", "projections"});
+    if (auto const layout{fields.optional(P::layout)};
+        layout && parser_.text(*layout, "tagged union layout") != "packed") {
+        parser_.fail(*layout, "tagged unions require packed layout");
+    }
+
+    auto& unions{declarations.tagged_unions};
+    auto const id{unions.append()};
+    unions.name[id] = parser_.identifier(fields.positional(0), "tagged union name");
+    unions.cpp_projection[id] = parse_projections(declarations, fields);
+    unions.export_specifier[id] = parse_export_specifier(fields);
+    if (auto const bits{fields.optional(P::bits)}) {
+        unions.bits[id] =
+            static_cast<std::uint32_t>(bounded_integer(parser_, *bits, "tagged union bits", 1, 64));
+    }
+
+    std::optional<FormId> tag_form;
+    std::vector<ChildOccurrenceId> cases;
+    std::vector<EnumeratorId> values;
+    for (auto const declaration : fields.declarations()) {
+        auto const head{syntax_.head(declaration)};
+        if (head == "tag") {
+            if (tag_form) {
+                parser_.fail(declaration, "tagged union has more than one tag");
+            }
+            tag_form = declaration;
+            continue;
+        }
+        if (head != "case") {
+            continue;
+        }
+
+        auto const forms{syntax_.children(declaration)};
+        auto const has_payload{forms.size() > 2 &&
+                               syntax_.kind(forms[2]) != sexpr::TokenKind::keyword};
+        Fields const alternative{parser_, declaration, "case", has_payload ? 2U : 1U};
+        auto const value{parse_enumerator(declarations, alternative)};
+        values.push_back(value);
+        auto& children{declarations.child_occurrences};
+        auto const child{children.append()};
+        children.name[child] = declarations.enumerators.name[value];
+        children.case_label[child] = children.name[child];
+        if (has_payload) {
+            children.type[child] = parse_type_ref(declarations, alternative.positional(1));
+        }
+        cases.push_back(child);
+    }
+
+    if (cases.empty()) {
+        parser_.fail(form, "tagged union requires at least one case");
+    }
+    unions.case_values[id] = declarations.range(values);
+    auto& enums{declarations.enums};
+    auto const tag{tag_form ? parse_enum(declarations, *tag_form, std::move(values))
+                            : enums.append()};
+    if (!tag_form) {
+        enums.name[tag] = declarations.strings().intern(
+            std::format("{}Kind", declarations.strings().view(unions.name[id])));
+        enums.values[tag] = declarations.range(values);
+    }
+    if (unions.cpp_projection[id] && !enums.cpp_projection[tag]) {
+        enums.cpp_projection[tag] = CppProjection{};
+    }
+    auto const tag_type{declarations.type_refs.append()};
+    declarations.type_refs.name[tag_type] = declarations.strings().intern(
+        std::format("@{}", declarations.strings().view(enums.name[tag])));
+    unions.tag_type[id] = tag_type;
+    unions.tag_enum[id] = tag;
+    unions.inferred_tag_name[id] = !tag_form;
+    unions.cases[id] = declarations.range(cases);
+    return id;
+}
+
 auto SchemaParser::parse_integer_scalar(Declarations& declarations, sexpr::FormId const form)
     -> DeclarationHandle {
     Fields const fields{parser_, form, "integer-scalar", 1};
@@ -1529,6 +1596,8 @@ auto SchemaParser::parse_normal_declaration(Declarations& declarations, sexpr::F
                 return parse_record(declarations, form);
             case DeclarationKind::union_type:
                 return parse_union(declarations, form);
+            case DeclarationKind::tagged_union:
+                return parse_tagged_union(declarations, form);
             case DeclarationKind::soa:
                 return parse_soa(declarations, form);
             case DeclarationKind::facade:
@@ -1560,6 +1629,7 @@ auto SchemaParser::parse_module(Declarations& declarations, sexpr::FormId const 
                          "optional-presence-bit",
                          "record",
                          "union",
+                         "tagged-union",
                          "struct",
                          "layout",
                          "facade"});

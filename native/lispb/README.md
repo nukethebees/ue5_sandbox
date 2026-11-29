@@ -38,9 +38,23 @@ Each table header contains its owner, resolved column views, layout and compact 
 
 Reading `(:weapon :count 2)` keeps the default damage of 5. A fresh read requires `count`. `read_override` starts from an existing record. Required fields may be omitted in an override. Omitted fields retain their values, nested records merge, and collections replace the whole field. Unknown and duplicate names fail validation. Use `:s7-exclude true` for C++-only fields and `:generate-s7-writer true` for serialization. [Level inputs](../../lispb/schema/level_inputs.lispb) · [Settings](../../lispb/schema/settings.lispb)
 
+## Packed tagged unions
+
+A packed `tagged-union` owns its discriminator. Declare each case once, with an optional payload and the usual enum value metadata:
+
+```lisp
+(tagged-union Command :layout packed
+  (tag CommandKind)
+  (case Move @Position)
+  (case Stop)
+  (projections (cpp)))
+```
+
+`Command::make_move(position)` selects the case. Read the tag with `kind()` and the active payload with `move()`. The encoding uses the discriminator width plus the largest payload width. Enclosing packed records use this logical width. Use a separate `union` and a record member's `:tag` when the discriminator has an independent position.
+
 ## Enum-keyed record members
 
-Use `:enum-accessor (@Enum Enumerator)` on a member to generate `get<Key>()` and `set<Key>(value)`. Ordinary getters return references. Packed accessors use the field’s existing read and write operations. Tagged unions require updating the tag and payload together.
+Use `:enum-accessor (@Enum Enumerator)` on a member to generate `get<Key>()` and `set<Key>(value)`. Ordinary getters return references. Packed accessors use the field's existing read and write operations.
 
 A record may map keys from several enums and may use a subset of each enum. Keys must be unique within the record, including aliases for the same enum value. When all mapped members for an enum have the same access type, use `get(key)` and `set(key, value)` with a mapped runtime key.
 

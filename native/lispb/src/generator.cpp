@@ -37,6 +37,7 @@
 #include <codegen/schema/record_schemas.h>
 #include <codegen/schema/settings_module_schemas.h>
 #include <codegen/schema/soa_schemas.h>
+#include <codegen/schema/tagged_union_schemas.h>
 #include <codegen/schema/type_reference_kind.h>
 #include <codegen/schema/umbrella_module_schemas.h>
 #include <codegen/schema/union_schemas.h>
@@ -370,8 +371,7 @@ auto lower_modules(CppIR& ir, Manifest& manifest, schema::TypeGraph const& graph
 
                     auto const settings{
                         store.normal_modules.settings[store.normal_modules.index(module)]};
-                    auto const decls{store.items(
-                        store.normal_modules.declarations[store.normal_modules.index(module)])};
+                    auto const decls{store.expanded_declarations(module)};
                     std::vector<detail::DeclarationEmission> emissions;
                     emissions.reserve(decls.size() + 1);
                     emissions.push_back(emitter.generated_forward_declarations(module_id, graph));
@@ -403,6 +403,16 @@ auto lower_modules(CppIR& ir, Manifest& manifest, schema::TypeGraph const& graph
                                                                  store.records.name[value]));
                                     }
                                     return detail::lower_record(ctx, value);
+                                }
+                                case DeclarationKind::tagged_union: {
+                                    if (!store.tagged_unions.cpp_projection[value]) {
+                                        return {};
+                                    }
+                                    return detail::lower_packed_value(
+                                        ctx,
+                                        value,
+                                        *graph.find_declared(module_id,
+                                                             store.tagged_unions.name[value]));
                                 }
                                 case DeclarationKind::union_type: {
                                     if (!store.unions.cpp_projection[value]) {

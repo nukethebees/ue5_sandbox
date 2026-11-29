@@ -5,6 +5,7 @@
 
 #include <codegen/schema/declarations.h>
 #include <codegen/schema/soa_member_kind.h>
+#include <codegen/schema/tagged_union_schemas.h>
 #include <codegen/schema/type_reference_part.h>
 #include <lispb/strings.h>
 
@@ -277,6 +278,35 @@ auto traverse_references(Store& store, DeclarationHandle declaration, Visitor co
                 });
             });
             break;
+        case DeclarationKind::tagged_union:
+            projection(store.tagged_unions);
+            rewrite_row(store.tagged_unions, declaration, [&](auto field, auto) {
+                if constexpr (!std::is_const_v<Store>) {
+                    field(store.tagged_unions.tag_enum, [&](auto& tag) {
+                        auto const original{tag};
+                        tag = traverse_references(store, tag, visitor);
+                        return tag != original;
+                    });
+                }
+                field(store.tagged_unions.tag_type, [&](auto& value) {
+                    return reference(role(TypeReferenceCategory::discriminant), value);
+                });
+                field(store.tagged_unions.cases, [&](auto& cases) {
+                    return rewrite_range(store, cases, [&](auto& child, std::uint32_t index) {
+                        auto& columns{store.child_occurrences};
+                        return rewrite_row(columns, child, [&](auto child_field, auto row) {
+                            child_field(columns.type, [&](auto& payload) {
+                                return payload.value != 0 &&
+                                       reference(role(TypeReferenceCategory::alternative,
+                                                      columns.name[row],
+                                                      index),
+                                                 payload);
+                            });
+                        });
+                    });
+                });
+            });
+            break;
     }
     return declaration;
 }
@@ -378,6 +408,8 @@ auto declaration_name(Declarations const& declarations, DeclarationHandle declar
             return name(declarations.soas);
         case DeclarationKind::union_type:
             return name(declarations.unions);
+        case DeclarationKind::tagged_union:
+            return name(declarations.tagged_unions);
     }
     std::unreachable();
 }
@@ -417,6 +449,9 @@ auto generated_cpp_names(Declarations const& declarations, DeclarationHandle dec
             return declarations.unions.layout[declaration] == LayoutKind::packed
                      ? packed_names()
                      : std::vector<StringId>{id};
+        case DeclarationKind::tagged_union:
+            return declarations.tagged_unions.cpp_projection[declaration] ? packed_names()
+                                                                          : std::vector<StringId>{};
         case DeclarationKind::facade:
             return {id};
         case DeclarationKind::integer_scalar:

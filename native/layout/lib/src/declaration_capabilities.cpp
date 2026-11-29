@@ -58,6 +58,12 @@ auto declaration_capabilities(lispb::schema::TypeGraph const& types,
             return physical(definition.kind() == record ? DeclarationKind::record
                                                         : DeclarationKind::union_);
         }
+        case tagged_union:
+            return {.kind = DeclarationKind::packed,
+                    .inspectable = true,
+                    .editable = true,
+                    .physical_analysis_available = true,
+                    .supports_variant_overrides = true};
         case facade: {
             return {.kind = DeclarationKind::facade, .inspectable = true, .editable = true};
         }

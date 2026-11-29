@@ -155,7 +155,7 @@ void Analyzer::analyze(AnalysisContext& context, std::span<AnalysisRequest const
                         : kind == lispb::schema::TypeDefinitionKind::union_type &&
                               definitions.unions.layout[definitions.unions.index(definition)] ==
                                   lispb::codegen::LayoutKind::packed};
-                if (packed) {
+                if (packed || kind == lispb::schema::TypeDefinitionKind::tagged_union) {
                     analyze_packed_layout(context, id, variant);
                 } else if (kind == lispb::schema::TypeDefinitionKind::enumeration &&
                            !context.types.strings()
@@ -192,6 +192,7 @@ void Analyzer::analyze(AnalysisContext& context, std::span<AnalysisRequest const
         if (request.accesses) {
             assert(kind == lispb::schema::TypeDefinitionKind::record ||
                    kind == lispb::schema::TypeDefinitionKind::union_type ||
+                   kind == lispb::schema::TypeDefinitionKind::tagged_union ||
                    kind == lispb::schema::TypeDefinitionKind::soa);
             run.access = analyze_access(context, request, id);
         }

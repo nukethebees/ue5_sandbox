@@ -7,6 +7,7 @@
 #include <codegen/schema/declarations.h>
 #include <codegen/schema/packed_integer_value.h>
 #include <lispb/schema/integer_domain.h>
+#include <lispb/schema/tagged_union_types.h>
 #include <lispb/schema/type_graph.h>
 #include <lispb/strings.h>
 
@@ -17,6 +18,8 @@
 #include <map>
 #include <set>
 #include <stdexcept>
+#include <string>
+#include <vector>
 
 namespace lispb::schema {
 namespace {
@@ -41,6 +44,7 @@ class BitLayoutResolver {
         if (!result.encoded_bits) {
             auto const definition{graph_.definition(type)};
             if (is_packed_projection(graph_, type) ||
+                definition.kind() == TypeDefinitionKind::tagged_union ||
                 (definition.kind() == TypeDefinitionKind::record &&
                  defs_.records.layout[definition] == codegen::LayoutKind::packed) ||
                 (definition.kind() == TypeDefinitionKind::union_type &&
@@ -162,6 +166,9 @@ class BitLayoutResolver {
         if (definition.kind() == TypeDefinitionKind::union_type) {
             return defs_.unions.storage_type[definition];
         }
+        if (definition.kind() == TypeDefinitionKind::tagged_union) {
+            return defs_.tagged_unions.storage_type[definition];
+        }
         if (definition.kind() == TypeDefinitionKind::integer_scalar) {
             return defs_.integer_scalars.cpp_representation[definition];
         }
@@ -201,6 +208,9 @@ class BitLayoutResolver {
         }
         if (definition.kind() == TypeDefinitionKind::union_type) {
             return defs_.unions.bits[definition];
+        }
+        if (definition.kind() == TypeDefinitionKind::tagged_union) {
+            return defs_.tagged_unions.bits[definition];
         }
         return std::nullopt;
     }
@@ -254,6 +264,7 @@ class BitLayoutResolver {
         auto const definition{graph_.definition(type)};
         auto const overridden_composition{!overrides_.field_bits.empty() &&
                                           (definition.kind() == TypeDefinitionKind::record ||
+                                           definition.kind() == TypeDefinitionKind::tagged_union ||
                                            definition.kind() == TypeDefinitionKind::union_type)};
         if (states_[type.value] == 2 && !overridden_composition) {
             return widths_[type.value];
@@ -312,6 +323,40 @@ class BitLayoutResolver {
                 case TypeDefinitionKind::optional_presence_bit:
                     result = defs_.optional_presence_bits.encoded_bits[definition];
                     break;
+                case TypeDefinitionKind::tagged_union: {
+                    auto const& tagged{defs_.tagged_unions};
+                    auto const child_path = [&](ChildOccurrenceId child) {
+                        auto const name{graph_.strings().view(children_.name[child])};
+                        return prefix.empty() ? std::string{name}
+                                              : std::format("{}.{}", prefix, name);
+                    };
+                    auto const tag{tagged.tag[definition]};
+                    auto const tag_bits{extent(tag, child_path(tag))};
+                    if (!tag_bits) {
+                        fail("Tagged union discriminator has no fixed-width encoding", type);
+                    }
+                    std::uint32_t payload_bits{};
+                    for (auto const child : tagged.cases_of(definition)) {
+                        if (!is_valid(children_.semantic_type[child])) {
+                            continue;
+                        }
+                        auto const bits{extent(child, child_path(child))};
+                        if (!bits) {
+                            fail(
+                                std::format("Tagged union payload '{}' has no fixed-width encoding",
+                                            graph_.strings().view(children_.name[child])),
+                                type);
+                        }
+                        payload_bits = std::max(payload_bits, *bits);
+                    }
+                    auto const required{std::uint64_t{*tag_bits} + payload_bits};
+                    if (required > 64 ||
+                        (tagged.bits[definition] && *tagged.bits[definition] < required)) {
+                        fail("Tagged union discriminator and payload exceed the encoding", type);
+                    }
+                    result = tagged.bits[definition].value_or(static_cast<std::uint32_t>(required));
+                    break;
+                }
                 case TypeDefinitionKind::record:
                 case TypeDefinitionKind::union_type: {
                     std::uint64_t total{};
@@ -349,6 +394,71 @@ class BitLayoutResolver {
         widths_[type.value] = result;
         return result;
     }
+    void flatten_tagged(BitLayout& result,
+                        TypeId type,
+                        std::string const& prefix,
+                        std::string const& source_prefix,
+                        std::uint32_t base,
+                        std::optional<std::uint32_t> parent,
+                        std::vector<BitGuard> const& guards) {
+        auto const definition{graph_.definition(type)};
+        auto const tag{defs_.tagged_unions.tag[definition]};
+        auto const member_path = [&](ChildOccurrenceId child) {
+            auto const name{
+                codegen::soa_namespace_name(graph_.strings().view(children_.name[child]))};
+            return prefix.empty() ? name : std::format("{}_{}", prefix, name);
+        };
+        auto const source_path = [&](ChildOccurrenceId child) {
+            auto const name{graph_.strings().view(children_.name[child])};
+            return source_prefix.empty() ? std::string{name}
+                                         : std::format("{}.{}", source_prefix, name);
+        };
+        auto const tag_type{child_type(children_.index(tag))};
+        auto const tag_bits{*width(tag_type)};
+        auto const tag_path{member_path(tag)};
+        auto const tag_extent{*extent(tag, source_path(tag))};
+        result.placements.push_back({.child = tag,
+                                     .type = tag_type,
+                                     .path = tag_path,
+                                     .source_path = source_path(tag),
+                                     .parent = parent,
+                                     .offset = base,
+                                     .bits = tag_bits,
+                                     .extent = tag_extent,
+                                     .discriminator = true,
+                                     .guards = guards});
+
+        auto const cases{defs_.tagged_unions.cases_of(definition)};
+        auto const codes{defs_.tagged_unions.codes_of(definition)};
+        auto const count{cases.size()};
+        for (std::size_t ordinal{}; ordinal < count; ++ordinal) {
+            auto const child{cases[ordinal]};
+            BitGuard const guard{tag_path, base, tag_bits, codes[ordinal], tag_type};
+            result.tagged_cases.push_back({child, parent, guard});
+            if (!is_valid(children_.semantic_type[child])) {
+                continue;
+            }
+
+            auto const payload_type{child_type(children_.index(child))};
+            auto const path{member_path(child)};
+            auto const source{source_path(child)};
+            auto case_guards{guards};
+            case_guards.push_back(guard);
+            auto const index{static_cast<std::uint32_t>(result.placements.size())};
+            result.placements.push_back({.child = child,
+                                         .type = payload_type,
+                                         .path = path,
+                                         .source_path = source,
+                                         .parent = parent,
+                                         .offset = base + tag_extent,
+                                         .bits = *width(payload_type, source),
+                                         .extent = *extent(child, source),
+                                         .alternative = true,
+                                         .guards = case_guards});
+            flatten(result, payload_type, path, source, base + tag_extent, index, case_guards);
+        }
+    }
+
     void flatten(BitLayout& result,
                  TypeId const type,
                  std::string const& prefix,
@@ -357,6 +467,10 @@ class BitLayoutResolver {
                  std::optional<std::uint32_t> const parent,
                  std::vector<BitGuard> const& guards) {
         auto const definition{graph_.definition(type)};
+        if (definition.kind() == TypeDefinitionKind::tagged_union) {
+            flatten_tagged(result, type, prefix, source_prefix, base, parent, guards);
+            return;
+        }
         auto const is_union{definition.kind() == TypeDefinitionKind::union_type};
         auto const msb{definition.kind() == TypeDefinitionKind::record &&
                        defs_.records.bit_order[definition] ==
@@ -505,6 +619,7 @@ class BitLayoutResolver {
         auto const root_definition{graph_.definition(type)};
         auto const root_kind{root_definition.kind()};
         if (root_kind == TypeDefinitionKind::record ||
+            root_kind == TypeDefinitionKind::tagged_union ||
             root_kind == TypeDefinitionKind::union_type) {
             if (root_kind == TypeDefinitionKind::record &&
                 defs_.records.invalid_raw_value[root_definition]) {
@@ -566,19 +681,35 @@ class BitLayoutResolver {
             }
         }
         std::set<BitAlternativeKey> factories;
+        for (auto const& entry : result.tagged_cases) {
+            if (is_valid(children_.semantic_type[entry.child]) ||
+                inside_tagged_payload_boundary(graph_, type, result, entry.parent)) {
+                continue;
+            }
+            auto path{
+                codegen::soa_namespace_name(graph_.strings().view(children_.name[entry.child]))};
+            if (entry.parent) {
+                path = std::format("{}_{}", result.placements[*entry.parent].path, path);
+            }
+            if (!names.insert("make_" + path).second) {
+                fail(std::format("Flattened packed factory name collision: {}", path), type);
+            }
+        }
         for (auto const& value : result.placements) {
-            if (value.reserved) {
+            if (value.reserved ||
+                inside_tagged_payload_boundary(graph_, type, result, value.parent)) {
                 continue;
             }
             auto accessor{value.path};
             auto const kind{graph_.definition(value.type).kind()};
-            if (kind == TypeDefinitionKind::fixed_point) {
+            auto const boundary{is_tagged_payload_boundary(graph_, type, result, value)};
+            if (!boundary && kind == TypeDefinitionKind::fixed_point) {
                 accessor += "_raw";
             }
-            if (kind == TypeDefinitionKind::linear_quantized ||
-                kind == TypeDefinitionKind::mini_float ||
-                kind == TypeDefinitionKind::optional_sentinel ||
-                kind == TypeDefinitionKind::optional_presence_bit) {
+            if (!boundary && (kind == TypeDefinitionKind::linear_quantized ||
+                              kind == TypeDefinitionKind::mini_float ||
+                              kind == TypeDefinitionKind::optional_sentinel ||
+                              kind == TypeDefinitionKind::optional_presence_bit)) {
                 accessor += "_encoded";
             }
             auto const add_name = [&](std::string const& name) {
@@ -588,13 +719,34 @@ class BitLayoutResolver {
                          type);
                 }
             };
+            auto const read_only{inside_tagged_union(graph_, type, result, value)};
+            if (value.alternative && (kind != TypeDefinitionKind::tagged_union || boundary) &&
+                factories.emplace(value.child, value.parent).second) {
+                auto path{value.path};
+                if (children_.count[value.child]) {
+                    path.resize(path.rfind('_'));
+                }
+                if (!names.insert("make_" + path).second) {
+                    fail(std::format("Flattened packed factory name collision: {}", path), type);
+                }
+            }
+            if (boundary) {
+                add_name(accessor);
+                add_name(accessor + "_layout");
+                if (!read_only) {
+                    add_name("set_" + accessor);
+                }
+                continue;
+            }
             if (kind == TypeDefinitionKind::record &&
                 defs_.records
                     .invalid_raw_value[defs_.records.index(graph_.definition(value.type))]) {
                 add_name(accessor + "_invalid_value");
             }
+            if (!read_only) {
+                add_name("set_" + accessor);
+            }
             for (auto const& name : {accessor,
-                                     "set_" + accessor,
                                      "is_valid_" + accessor,
                                      std::format("is_valid_{}_domain", accessor),
                                      accessor + "_layout"}) {
@@ -644,15 +796,6 @@ class BitLayoutResolver {
                     add_name(name);
                 }
             }
-            if (value.alternative && factories.emplace(value.child, value.parent).second) {
-                auto path{value.path};
-                if (children_.count[value.child]) {
-                    path.resize(path.rfind('_'));
-                }
-                if (!names.insert("make_" + path).second) {
-                    fail(std::format("Flattened packed factory name collision: {}", path), type);
-                }
-            }
         }
     }
     auto default_value(TypeId const type, BitLayout const& result) const
@@ -677,7 +820,8 @@ class BitLayoutResolver {
             if (!value) {
                 continue;
             }
-            if (kind == TypeDefinitionKind::record || kind == TypeDefinitionKind::union_type) {
+            if (kind == TypeDefinitionKind::record || kind == TypeDefinitionKind::union_type ||
+                kind == TypeDefinitionKind::tagged_union) {
                 throw std::invalid_argument{
                     std::format("Packed defaults require a scalar occurrence: {}", placement.path)};
             }
@@ -699,7 +843,8 @@ class BitLayoutResolver {
         if (!any && invalid) {
             return invalid;
         }
-        if (std::ranges::any_of(result.placements,
+        if (!result.tagged_cases.empty() ||
+            std::ranges::any_of(result.placements,
                                 [](auto const& placement) { return !placement.guards.empty(); })) {
             return std::nullopt;
         }
@@ -877,13 +1022,53 @@ auto is_packed_projection(TypeGraph const& graph, TypeId const type) -> bool {
     if (definition.kind() == TypeDefinitionKind::union_type) {
         return definitions.unions.layout[definition] == codegen::LayoutKind::packed;
     }
-    return definition.kind() == TypeDefinitionKind::integer_scalar ||
+    return definition.kind() == TypeDefinitionKind::tagged_union ||
+           definition.kind() == TypeDefinitionKind::integer_scalar ||
            definition.kind() == TypeDefinitionKind::fixed_point ||
            definition.kind() == TypeDefinitionKind::linear_quantized ||
            definition.kind() == TypeDefinitionKind::mini_float ||
            definition.kind() == TypeDefinitionKind::optional_sentinel ||
            definition.kind() == TypeDefinitionKind::optional_presence_bit ||
            definition.kind() == TypeDefinitionKind::integer_varint;
+}
+
+auto is_tagged_payload_boundary(TypeGraph const& graph,
+                                TypeId const root,
+                                BitLayout const& layout,
+                                BitPlacement const& placement) -> bool {
+    if (placement.reserved) {
+        return false;
+    }
+    auto const owner{placement.parent ? layout.placements[*placement.parent].type : root};
+    return (graph.definition(placement.type).kind() == TypeDefinitionKind::tagged_union ||
+            (placement.alternative &&
+             graph.definition(owner).kind() == TypeDefinitionKind::tagged_union)) &&
+           is_packed_projection(graph, placement.type);
+}
+auto inside_tagged_payload_boundary(TypeGraph const& graph,
+                                    TypeId const root,
+                                    BitLayout const& layout,
+                                    std::optional<std::uint32_t> parent) -> bool {
+    while (parent) {
+        auto const& placement{layout.placements[*parent]};
+        if (is_tagged_payload_boundary(graph, root, layout, placement)) {
+            return true;
+        }
+        parent = placement.parent;
+    }
+    return false;
+}
+auto inside_tagged_union(TypeGraph const& graph,
+                         TypeId const root,
+                         BitLayout const& layout,
+                         BitPlacement const& placement) -> bool {
+    for (auto parent{placement.parent}; parent; parent = layout.placements[*parent].parent) {
+        if (graph.definition(layout.placements[*parent].type).kind() ==
+            TypeDefinitionKind::tagged_union) {
+            return true;
+        }
+    }
+    return graph.definition(root).kind() == TypeDefinitionKind::tagged_union;
 }
 
 }

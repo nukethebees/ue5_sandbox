@@ -50,6 +50,7 @@
 #include <codegen/schema/soa_member_kind.h>
 #include <codegen/schema/soa_member_schemas.h>
 #include <codegen/schema/soa_schemas.h>
+#include <codegen/schema/tagged_union_schemas.h>
 #include <codegen/schema/type_refs.h>
 #include <codegen/schema/type_registry.h>
 #include <codegen/schema/umbrella_module_schemas.h>
@@ -558,8 +559,7 @@ class Validator {
         require_value(text(modules.name[settings]), "Module name");
         auto emits_cpp{module_.kind() != ModuleKind::normal};
         if (!emits_cpp) {
-            for (auto const declaration :
-                 declarations_.items(declarations_.normal_modules.declarations[module_])) {
+            for (auto const declaration : declarations_.expanded_declarations(module_)) {
                 emits_cpp = emits_cpp || !generated_cpp_names(declarations_, declaration).empty();
             }
         }
@@ -1106,6 +1106,56 @@ class Validator {
         require_unique_names(
             alternative_names,
             std::format("Union '{}' alternatives", text(declarations_.unions.name[schema])));
+    }
+
+    void validate_tagged_union(DeclarationHandle const owner) {
+        auto const& unions{declarations_.tagged_unions};
+        auto const name{text(unions.name[owner])};
+        require_identifier(name, "Tagged union name");
+        validate_export_specifier(unions.export_specifier[owner],
+                                  std::format("Tagged union '{}' export specifier", name));
+        auto const tag{unions.tag_enum[owner]};
+        auto const& domains{graph_.enum_domains()};
+        auto const domain{domains.find(tag)};
+        auto const& children{declarations_.child_occurrences};
+        std::set<StringId> case_names;
+        for (auto const child : declarations_.items(unions.cases[owner])) {
+            if (!case_names.insert(children.name[child]).second) {
+                throw std::invalid_argument{
+                    std::format("Duplicate tagged union case: {}", text(children.name[child]))};
+            }
+            if (children.type[child].value != 0) {
+                validate_type(children.type[child],
+                              std::format("{} case {}", name, text(children.name[child])));
+                if (unions.cpp_projection[owner]) {
+                    require_identifier(soa_namespace_name(text(children.name[child])),
+                                       std::format("{} case accessor", name));
+                }
+            }
+        }
+
+        auto const values{domains.values(domain)};
+        std::set<std::uint64_t> codes;
+        for (std::size_t ordinal{}; ordinal < values.size(); ++ordinal) {
+            auto const value{values[ordinal]};
+            auto const& enumerators{declarations_.enumerators};
+            auto const code{domains.code(domain, ordinal)};
+            if (!code || code->negative || !codes.insert(code->magnitude).second) {
+                throw std::invalid_argument{std::format(
+                    "Tagged union '{}' needs unique nonnegative numeric tag codes", name)};
+            }
+            auto const live{!enumerators.sentinel[value] && domains.count_value[domain] != value};
+            if (live != case_names.contains(enumerators.name[value])) {
+                throw std::invalid_argument{
+                    std::format("Tagged union '{}' must have one case per live tag: {}",
+                                name,
+                                text(enumerators.name[value]))};
+            }
+        }
+        if (domains.signedness[domain] == schema::EnumSignedness::signed_) {
+            throw std::invalid_argument{
+                std::format("Tagged union '{}' requires an unsigned tag", name)};
+        }
     }
 
     void validate_integer_domain(bool const signedness,
@@ -1846,7 +1896,7 @@ class Validator {
         auto const settings_row{settings.index(modules.settings[modules.index(module)])};
         auto const namespace_name{settings.namespace_name[settings_row]};
         auto const prefix{namespace_name ? text(*namespace_name) + "::" : std::string{}};
-        for (auto const declaration : declarations_.items(modules.declarations[module])) {
+        for (auto const declaration : declarations_.expanded_declarations(module)) {
             auto const name{declaration_name(declarations_, declaration)};
             if (!names.insert(name).second) {
                 throw std::invalid_argument{
@@ -1905,6 +1955,9 @@ class Validator {
                         validate_union(value);
                         break;
                     }
+                    case DeclarationKind::tagged_union:
+                        validate_tagged_union(value);
+                        break;
                     case lispb::codegen::DeclarationKind::integer_scalar: {
 
                         validate_integer_scalar(value, manifest.types);

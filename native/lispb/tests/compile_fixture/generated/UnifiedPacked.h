@@ -10,7 +10,7 @@
 #include <cassert>
 #include <compare>
 #include <cstdint>
-
+#include <utility>
 namespace codegen_compile_fixture::unified {
 struct CheckedPayload;
 
@@ -993,6 +993,511 @@ struct TaggedProjected : detail::TaggedProjectedBase {
 };
 
 static_assert(ioj::valid_packed_value_layout<TaggedProjected>());
+
+using SelectionKindUnderlying = std::uint8_t;
+
+// Logical bit width: 3.
+enum class SelectionKind : SelectionKindUnderlying {
+    None,
+    First = 2,
+    Second,
+    Offset,
+    Limited,
+    Sample,
+};
+
+} // namespace codegen_compile_fixture::unified
+
+namespace ioj {
+template <>
+inline constexpr MinMax<codegen_compile_fixture::unified::SelectionKind>
+    enum_range<codegen_compile_fixture::unified::SelectionKind>{
+        codegen_compile_fixture::unified::SelectionKind::None,
+        codegen_compile_fixture::unified::SelectionKind::Sample};
+} // namespace ioj
+
+namespace codegen_compile_fixture::unified {
+struct Selection;
+
+namespace detail {
+using SelectionBase = ioj::PackedValueBase<Selection, ioj::PackedStorage<std::uint64_t, 35>{0}>;
+} // namespace detail
+
+struct Selection : detail::SelectionBase {
+  public:
+    // Storage
+    using Base = detail::SelectionBase;
+    using packed_integer_tag = ioj::packed::integer_tag;
+
+    // kind
+    static constexpr ioj::PackedField<storage_type, SelectionKind, 0, 3> kind_layout{};
+
+    // first
+    static constexpr ioj::PackedField<storage_type, storage_type, 3, 32> first_layout{};
+
+    // second
+    static constexpr ioj::PackedField<storage_type, storage_type, 3, 32> second_layout{};
+
+    // offset
+    static constexpr ioj::PackedField<storage_type, storage_type, 3, 16> offset_layout{};
+
+    // limited
+    static constexpr ioj::PackedField<storage_type, std::uint8_t, 3, 8> limited_layout{
+        {std::uint8_t{0}, std::uint8_t{10}}};
+
+    // sample
+    static constexpr ioj::PackedField<storage_type, storage_type, 3, 8> sample_layout{};
+
+    // sample_value
+    static constexpr ioj::PackedField<storage_type, std::uint8_t, 3, 8> sample_value_layout{};
+
+    constexpr Selection() noexcept = delete;
+
+    [[nodiscard]] constexpr auto operator<=>(Selection const&) const noexcept = default;
+
+    [[nodiscard]] static constexpr auto is_valid_kind(SelectionKind const value) noexcept -> bool {
+        return value == SelectionKind::None || value == SelectionKind::First ||
+               value == SelectionKind::Second || value == SelectionKind::Offset ||
+               value == SelectionKind::Limited || value == SelectionKind::Sample;
+    }
+    [[nodiscard]] static constexpr auto is_valid_limited(std::uint8_t const value) noexcept
+        -> bool {
+        return value <= limited_layout.range.max;
+    }
+    [[nodiscard]] static constexpr auto make_first(EntityId const first_value) noexcept
+        -> Selection {
+        assert((first_value.is_valid()));
+        auto result{from_raw(static_cast<storage_type>(
+            ioj::packed_pack<decltype(kind_layout)>(SelectionKind::First) |
+            ioj::packed_pack<decltype(first_layout)>(
+                static_cast<storage_type>(first_value.raw_value()))))};
+        return result;
+    }
+    [[nodiscard]] static constexpr auto make_second(EntityId const second_value) noexcept
+        -> Selection {
+        assert((second_value.is_valid()));
+        auto result{from_raw(static_cast<storage_type>(
+            ioj::packed_pack<decltype(kind_layout)>(SelectionKind::Second) |
+            ioj::packed_pack<decltype(second_layout)>(
+                static_cast<storage_type>(second_value.raw_value()))))};
+        return result;
+    }
+    [[nodiscard]] static constexpr auto make_offset(SignedOffset const offset_value) noexcept
+        -> Selection {
+        assert((offset_value.is_valid()));
+        auto result{from_raw(static_cast<storage_type>(
+            ioj::packed_pack<decltype(kind_layout)>(SelectionKind::Offset) |
+            ioj::packed_pack<decltype(offset_layout)>(
+                static_cast<storage_type>(offset_value.raw_value()))))};
+        return result;
+    }
+    [[nodiscard]] static constexpr auto make_limited(std::uint8_t const limited_value) noexcept
+        -> Selection {
+        assert((is_valid_limited(limited_value)));
+        auto result{from_raw(static_cast<storage_type>(
+            ioj::packed_pack<decltype(kind_layout)>(SelectionKind::Limited) |
+            ioj::packed_pack<decltype(limited_layout)>(limited_value)))};
+        return result;
+    }
+    [[nodiscard]] static constexpr auto make_sample(std::uint8_t const sample_value_value) noexcept
+        -> Selection {
+        auto result{from_raw(static_cast<storage_type>(
+            ioj::packed_pack<decltype(kind_layout)>(SelectionKind::Sample) |
+            ioj::packed_pack<decltype(sample_value_layout)>(sample_value_value)))};
+        return result;
+    }
+    [[nodiscard]] static constexpr auto make_none() noexcept -> Selection {
+        auto result{from_raw(ioj::packed_pack<decltype(kind_layout)>(SelectionKind::None))};
+        return result;
+    }
+    [[nodiscard]] constexpr auto is_valid() const noexcept -> bool {
+        if (!Base::is_valid()) {
+            return false;
+        }
+        switch (kind()) {
+            case SelectionKind::None:
+                return true;
+            case SelectionKind::First:
+                return EntityId::from_raw(
+                           static_cast<EntityId::storage_type>(extract<decltype(first_layout)>()))
+                    .is_valid();
+            case SelectionKind::Second:
+                return EntityId::from_raw(
+                           static_cast<EntityId::storage_type>(extract<decltype(second_layout)>()))
+                    .is_valid();
+            case SelectionKind::Offset:
+                return SignedOffset::from_raw(static_cast<SignedOffset::storage_type>(
+                                                  extract<decltype(offset_layout)>()))
+                    .is_valid();
+            case SelectionKind::Limited:
+                return is_valid_limited(extract<decltype(limited_layout)>());
+            case SelectionKind::Sample:
+                return true;
+            default:
+                return false;
+        }
+    }
+
+    [[nodiscard]] constexpr auto kind() const noexcept -> SelectionKind {
+        return extract<decltype(kind_layout)>();
+    }
+
+    [[nodiscard]] constexpr auto first() const noexcept -> EntityId {
+        assert((kind() == SelectionKind::First));
+        return EntityId::from_raw(
+            static_cast<EntityId::storage_type>(extract<decltype(first_layout)>()));
+    }
+
+    [[nodiscard]] constexpr auto second() const noexcept -> EntityId {
+        assert((kind() == SelectionKind::Second));
+        return EntityId::from_raw(
+            static_cast<EntityId::storage_type>(extract<decltype(second_layout)>()));
+    }
+
+    [[nodiscard]] constexpr auto offset() const noexcept -> SignedOffset {
+        assert((kind() == SelectionKind::Offset));
+        return SignedOffset::from_raw(
+            static_cast<SignedOffset::storage_type>(extract<decltype(offset_layout)>()));
+    }
+
+    [[nodiscard]] constexpr auto limited() const noexcept -> std::uint8_t {
+        assert((kind() == SelectionKind::Limited));
+        return extract<decltype(limited_layout)>();
+    }
+
+    [[nodiscard]] constexpr auto sample_value() const noexcept -> std::uint8_t {
+        assert((kind() == SelectionKind::Sample));
+        return extract<decltype(sample_value_layout)>();
+    }
+};
+
+static_assert(ioj::valid_packed_value_layout<Selection>());
+
+struct TaggedEnvelope;
+
+namespace detail {
+using TaggedEnvelopeBase =
+    ioj::PackedValueBase<TaggedEnvelope, ioj::PackedStorage<std::uint64_t, 43>{0}>;
+} // namespace detail
+
+struct TaggedEnvelope : detail::TaggedEnvelopeBase {
+  public:
+    // Storage
+    using Base = detail::TaggedEnvelopeBase;
+    using packed_integer_tag = ioj::packed::integer_tag;
+
+    // prefix
+    static constexpr ioj::PackedField<storage_type, std::uint8_t, 0, 8> prefix_layout{};
+
+    // selection
+    static constexpr ioj::PackedField<storage_type, storage_type, 8, 35> selection_layout{};
+
+    constexpr TaggedEnvelope() noexcept = delete;
+    constexpr explicit TaggedEnvelope(std::uint8_t const prefix_value,
+                                      Selection const selection_value) noexcept
+        : Base{static_cast<storage_type>(
+              ioj::packed_pack<decltype(prefix_layout)>(prefix_value) |
+              ioj::packed_pack<decltype(selection_layout)>(
+                  static_cast<storage_type>(selection_value.raw_value())))} {
+        assert((selection_value.is_valid()));
+    }
+
+    [[nodiscard]] constexpr auto operator<=>(TaggedEnvelope const&) const noexcept = default;
+
+    [[nodiscard]] constexpr auto is_valid() const noexcept -> bool {
+        return Base::is_valid() && Selection::from_raw(static_cast<Selection::storage_type>(
+                                                           extract<decltype(selection_layout)>()))
+                                       .is_valid();
+    }
+
+    [[nodiscard]] constexpr auto prefix() const noexcept -> std::uint8_t {
+        return extract<decltype(prefix_layout)>();
+    }
+    constexpr void set_prefix(std::uint8_t const value) noexcept {
+        insert<decltype(prefix_layout)>(value);
+    }
+
+    [[nodiscard]] constexpr auto selection() const noexcept -> Selection {
+        return Selection::from_raw(
+            static_cast<Selection::storage_type>(extract<decltype(selection_layout)>()));
+    }
+    constexpr void set_selection(Selection const value) noexcept {
+        assert((value.is_valid()));
+        insert<decltype(selection_layout)>(static_cast<storage_type>(value.raw_value()));
+    }
+};
+
+static_assert(ioj::valid_packed_value_layout<TaggedEnvelope>());
+
+using NestedKindUnderlying = std::uint8_t;
+
+// Logical bit width: 1.
+enum class NestedKind : NestedKindUnderlying {
+    Empty,
+    Select,
+};
+
+} // namespace codegen_compile_fixture::unified
+
+namespace ioj {
+template <>
+inline constexpr MinMax<codegen_compile_fixture::unified::NestedKind>
+    enum_range<codegen_compile_fixture::unified::NestedKind>{
+        codegen_compile_fixture::unified::NestedKind::Empty,
+        codegen_compile_fixture::unified::NestedKind::Select};
+} // namespace ioj
+
+namespace codegen_compile_fixture::unified {
+struct NestedSelection;
+
+namespace detail {
+using NestedSelectionBase =
+    ioj::PackedValueBase<NestedSelection, ioj::PackedStorage<std::uint64_t, 36>{0}>;
+} // namespace detail
+
+struct NestedSelection : detail::NestedSelectionBase {
+  public:
+    // Storage
+    using Base = detail::NestedSelectionBase;
+    using packed_integer_tag = ioj::packed::integer_tag;
+
+    // kind
+    static constexpr ioj::PackedField<storage_type, NestedKind, 0, 1> kind_layout{};
+
+    // select
+    static constexpr ioj::PackedField<storage_type, storage_type, 1, 35> select_layout{};
+
+    constexpr NestedSelection() noexcept = delete;
+
+    [[nodiscard]] constexpr auto operator<=>(NestedSelection const&) const noexcept = default;
+
+    [[nodiscard]] static constexpr auto is_valid_kind(NestedKind const value) noexcept -> bool {
+        return std::to_underlying(value) <= kind_layout.value_mask;
+    }
+    [[nodiscard]] static constexpr auto make_select(Selection const select_value) noexcept
+        -> NestedSelection {
+        assert((select_value.is_valid()));
+        auto result{from_raw(
+            static_cast<storage_type>(ioj::packed_pack<decltype(kind_layout)>(NestedKind::Select) |
+                                      ioj::packed_pack<decltype(select_layout)>(
+                                          static_cast<storage_type>(select_value.raw_value()))))};
+        return result;
+    }
+    [[nodiscard]] static constexpr auto make_empty() noexcept -> NestedSelection {
+        auto result{from_raw(ioj::packed_pack<decltype(kind_layout)>(NestedKind::Empty))};
+        return result;
+    }
+    [[nodiscard]] constexpr auto is_valid() const noexcept -> bool {
+        if (!Base::is_valid()) {
+            return false;
+        }
+        switch (kind()) {
+            case NestedKind::Empty:
+                return true;
+            case NestedKind::Select:
+                return Selection::from_raw(
+                           static_cast<Selection::storage_type>(extract<decltype(select_layout)>()))
+                    .is_valid();
+            default:
+                return false;
+        }
+    }
+
+    [[nodiscard]] constexpr auto kind() const noexcept -> NestedKind {
+        return extract<decltype(kind_layout)>();
+    }
+
+    [[nodiscard]] constexpr auto select() const noexcept -> Selection {
+        assert((kind() == NestedKind::Select));
+        return Selection::from_raw(
+            static_cast<Selection::storage_type>(extract<decltype(select_layout)>()));
+    }
+};
+
+static_assert(ioj::valid_packed_value_layout<NestedSelection>());
+
+using FlagKindUnderlying = std::uint8_t;
+
+// Logical bit width: 2.
+enum class FlagKind : FlagKindUnderlying {
+    Off = 2,
+    On,
+};
+
+} // namespace codegen_compile_fixture::unified
+
+namespace ioj {
+template <>
+inline constexpr MinMax<codegen_compile_fixture::unified::FlagKind>
+    enum_range<codegen_compile_fixture::unified::FlagKind>{
+        codegen_compile_fixture::unified::FlagKind::Off,
+        codegen_compile_fixture::unified::FlagKind::On};
+} // namespace ioj
+
+namespace codegen_compile_fixture::unified {
+struct Flag;
+
+namespace detail {
+using FlagBase = ioj::PackedValueBase<Flag, ioj::PackedStorage<std::uint8_t, 2>{0}>;
+} // namespace detail
+
+struct Flag : detail::FlagBase {
+  public:
+    // Storage
+    using Base = detail::FlagBase;
+    using packed_integer_tag = ioj::packed::integer_tag;
+
+    // kind
+    static constexpr ioj::PackedField<storage_type, FlagKind, 0, 2> kind_layout{};
+
+    constexpr Flag() noexcept = delete;
+
+    [[nodiscard]] constexpr auto operator<=>(Flag const&) const noexcept = default;
+
+    [[nodiscard]] static constexpr auto is_valid_kind(FlagKind const value) noexcept -> bool {
+        return value >= kind_layout.range.min;
+    }
+    [[nodiscard]] static constexpr auto make_off() noexcept -> Flag {
+        auto result{from_raw(ioj::packed_pack<decltype(kind_layout)>(FlagKind::Off))};
+        return result;
+    }
+    [[nodiscard]] static constexpr auto make_on() noexcept -> Flag {
+        auto result{from_raw(ioj::packed_pack<decltype(kind_layout)>(FlagKind::On))};
+        return result;
+    }
+    [[nodiscard]] constexpr auto is_valid() const noexcept -> bool {
+        if (!Base::is_valid()) {
+            return false;
+        }
+        switch (kind()) {
+            case FlagKind::Off:
+                return true;
+            case FlagKind::On:
+                return true;
+            default:
+                return false;
+        }
+    }
+
+    [[nodiscard]] constexpr auto kind() const noexcept -> FlagKind {
+        return extract<decltype(kind_layout)>();
+    }
+};
+
+static_assert(ioj::valid_packed_value_layout<Flag>());
+
+using ContainerKindUnderlying = std::uint8_t;
+
+// Logical bit width: 1.
+enum class ContainerKind : ContainerKindUnderlying {
+    Void,
+    Choice,
+};
+
+} // namespace codegen_compile_fixture::unified
+
+namespace ioj {
+template <>
+inline constexpr MinMax<codegen_compile_fixture::unified::ContainerKind>
+    enum_range<codegen_compile_fixture::unified::ContainerKind>{
+        codegen_compile_fixture::unified::ContainerKind::Void,
+        codegen_compile_fixture::unified::ContainerKind::Choice};
+} // namespace ioj
+
+namespace codegen_compile_fixture::unified {
+struct LogicalContainer;
+
+namespace detail {
+using LogicalContainerBase =
+    ioj::PackedValueBase<LogicalContainer, ioj::PackedStorage<std::uint16_t, 11>{0}>;
+} // namespace detail
+
+struct LogicalContainer : detail::LogicalContainerBase {
+  public:
+    // Storage
+    using Base = detail::LogicalContainerBase;
+    using packed_integer_tag = ioj::packed::integer_tag;
+
+    // kind
+    static constexpr ioj::PackedField<storage_type, ContainerKind, 0, 1> kind_layout{};
+
+    // choice
+    static constexpr ioj::PackedField<storage_type, storage_type, 1, 10> choice_layout{};
+
+    // choice_kind
+    static constexpr ioj::PackedField<storage_type, std::uint8_t, 1, 2> choice_kind_layout{};
+
+    // choice_number
+    static constexpr ioj::PackedField<storage_type, std::uint8_t, 3, 8> choice_number_layout{
+        {std::uint8_t{0}, std::uint8_t{10}}};
+
+    constexpr LogicalContainer() noexcept = delete;
+
+    [[nodiscard]] constexpr auto operator<=>(LogicalContainer const&) const noexcept = default;
+
+    [[nodiscard]] static constexpr auto is_valid_kind(ContainerKind const value) noexcept -> bool {
+        return std::to_underlying(value) <= kind_layout.value_mask;
+    }
+    [[nodiscard]] static constexpr auto is_valid_choice_kind(std::uint8_t const value) noexcept
+        -> bool {
+        return value == std::uint8_t{0} || value == std::uint8_t{2};
+    }
+    [[nodiscard]] static constexpr auto is_valid_choice_number(std::uint8_t const value) noexcept
+        -> bool {
+        return value <= choice_number_layout.range.max;
+    }
+    [[nodiscard]] static constexpr auto
+        make_choice_number(std::uint8_t const choice_number_value) noexcept -> LogicalContainer {
+        assert((is_valid_choice_number(choice_number_value)));
+        auto result{from_raw(static_cast<storage_type>(
+            ioj::packed_pack<decltype(kind_layout)>(ContainerKind::Choice) |
+            ioj::packed_pack<decltype(choice_kind_layout)>(std::uint8_t{2}) |
+            ioj::packed_pack<decltype(choice_number_layout)>(choice_number_value)))};
+        return result;
+    }
+    [[nodiscard]] static constexpr auto make_void() noexcept -> LogicalContainer {
+        auto result{from_raw(ioj::packed_pack<decltype(kind_layout)>(ContainerKind::Void))};
+        return result;
+    }
+    [[nodiscard]] static constexpr auto make_choice_absent() noexcept -> LogicalContainer {
+        auto result{from_raw(static_cast<storage_type>(
+            ioj::packed_pack<decltype(kind_layout)>(ContainerKind::Choice) |
+            ioj::packed_pack<decltype(choice_kind_layout)>(std::uint8_t{0})))};
+        return result;
+    }
+    [[nodiscard]] constexpr auto is_valid() const noexcept -> bool {
+        if (!Base::is_valid()) {
+            return false;
+        }
+        switch (kind()) {
+            case ContainerKind::Void:
+                return true;
+            case ContainerKind::Choice:
+                return extract<decltype(choice_kind_layout)>() == std::uint8_t{0} ||
+                       (extract<decltype(choice_kind_layout)>() == std::uint8_t{2} &&
+                        is_valid_choice_number(extract<decltype(choice_number_layout)>()));
+            default:
+                return false;
+        }
+    }
+
+    [[nodiscard]] constexpr auto kind() const noexcept -> ContainerKind {
+        return extract<decltype(kind_layout)>();
+    }
+
+    [[nodiscard]] constexpr auto choice_kind() const noexcept -> std::uint8_t {
+        assert((kind() == ContainerKind::Choice));
+        return extract<decltype(choice_kind_layout)>();
+    }
+
+    [[nodiscard]] constexpr auto choice_number() const noexcept -> std::uint8_t {
+        assert((kind() == ContainerKind::Choice));
+        assert((choice_kind() == std::uint8_t{2}));
+        return extract<decltype(choice_number_layout)>();
+    }
+};
+
+static_assert(ioj::valid_packed_value_layout<LogicalContainer>());
 
 struct Samples;
 

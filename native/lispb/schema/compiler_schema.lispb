@@ -16,7 +16,8 @@
     (value record :serialized-name "record")
     (value union_type :serialized-name "union")
     (value soa :serialized-name "struct")
-    (value facade :serialized-name "facade")))
+    (value facade :serialized-name "facade")
+    (value tagged_union :serialized-name "tagged-union")))
 
 (module compiler_layout_kind
   :header "layout_kind.h"

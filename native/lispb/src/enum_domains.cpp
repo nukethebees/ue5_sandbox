@@ -317,8 +317,7 @@ auto analyze_enum_domains(codegen::Manifest const& manifest) -> EnumDomains {
         if (module.kind() != codegen::ModuleKind::normal) {
             continue;
         }
-        for (auto const declaration :
-             store.items(store.normal_modules.declarations[store.normal_modules.index(module)])) {
+        for (auto const declaration : store.expanded_declarations(module)) {
             if (declaration.kind() == codegen::DeclarationKind::enumeration) {
                 domains.append(declaration);
             }

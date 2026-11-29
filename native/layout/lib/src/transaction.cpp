@@ -71,7 +71,7 @@ auto new_type(Declarations& store, std::string_view name) -> TypeRefId {
     store.type_refs.name[store.type_refs.index(result)] = store.strings().intern(name);
     return result;
 }
-auto renamed(Declarations& store, DeclarationHandle original, std::string_view name)
+auto renamed(Declarations& store, DeclarationHandle original, std::string_view name, bool duplicate)
     -> DeclarationHandle {
     auto const result{store.clone(original)};
     auto const value{store.strings().intern(name)};
@@ -109,6 +109,17 @@ auto renamed(Declarations& store, DeclarationHandle original, std::string_view n
         case DeclarationKind::union_type:
             assign(store.unions);
             break;
+        case DeclarationKind::tagged_union: {
+            assign(store.tagged_unions);
+            if (duplicate || store.tagged_unions.inferred_tag_name[result]) {
+                auto const tag{store.enums.clone(store.tagged_unions.tag_enum[result])};
+                auto const tag_name{std::format("{}Kind", name)};
+                store.enums.name[tag] = store.strings().intern(tag_name);
+                store.tagged_unions.tag_type[result] = new_type(store, "@" + tag_name);
+                store.tagged_unions.tag_enum[result] = tag;
+            }
+            break;
+        }
         case DeclarationKind::soa:
             assign(store.soas);
             break;
@@ -166,7 +177,7 @@ auto refers_to(Manifest const& manifest,
             namespace_name(store, module) != current_namespace) {
             continue;
         }
-        for (auto const declaration : declarations_of(store, module)) {
+        for (auto const declaration : store.expanded_declarations(module)) {
             if (store.strings().view(declaration_name(store, declaration)) == target_name) {
                 return false;
             }
@@ -212,7 +223,7 @@ auto referenced_declaration(Manifest const& manifest, ModuleHandle module, TypeR
         if (target_module.kind() != ModuleKind::normal) {
             continue;
         }
-        for (auto const target : declarations_of(manifest.declarations, target_module)) {
+        for (auto const target : manifest.declarations.expanded_declarations(target_module)) {
             if (references_declaration(manifest, module, reference, target_module, target)) {
                 return ReferencedDeclaration{target_module, target};
             }
@@ -221,7 +232,8 @@ auto referenced_declaration(Manifest const& manifest, ModuleHandle module, TypeR
     return {};
 }
 auto packed_declaration(Declarations const& store, DeclarationHandle declaration) -> bool {
-    return (declaration.kind() == DeclarationKind::record &&
+    return declaration.kind() == DeclarationKind::tagged_union ||
+           (declaration.kind() == DeclarationKind::record &&
             store.records.layout[declaration] == LayoutKind::packed) ||
            (declaration.kind() == DeclarationKind::union_type &&
             store.unions.layout[declaration] == LayoutKind::packed);
@@ -282,12 +294,15 @@ void repair_member_metadata(DocumentState& state,
                     return;
                 }
                 auto const kind{current.declaration.kind()};
-                if (kind != DeclarationKind::record && kind != DeclarationKind::union_type) {
+                if (kind != DeclarationKind::record && kind != DeclarationKind::union_type &&
+                    kind != DeclarationKind::tagged_union) {
                     return;
                 }
                 active.push_back(current.declaration);
                 auto const range{kind == DeclarationKind::record
                                      ? store.records.members[current.declaration]
+                                 : kind == DeclarationKind::tagged_union
+                                     ? store.tagged_unions.cases[current.declaration]
                                      : store.unions.alternatives[current.declaration]};
                 for (auto const child : store.items(range)) {
                     auto const name{std::string{strings.view(children.name[child])}};
@@ -329,7 +344,8 @@ void repair_member_metadata(DocumentState& state,
                                    child_source,
                                    renamed_child_source);
                         }
-                        if (children.kind[child] != ChildOccurrenceKind::reserved) {
+                        if (children.kind[child] != ChildOccurrenceKind::reserved &&
+                            children.type[child].value != 0) {
                             if (auto const target{referenced_declaration(
                                     manifest, current.module, children.type[child])}) {
                                 self(self,
@@ -464,31 +480,36 @@ auto qualify_moved_references(Manifest const& manifest,
         if (module.kind() != ModuleKind::normal || namespace_name(store, module) != space) {
             continue;
         }
-        for (auto const item : declarations_of(store, module)) {
+        for (auto const item : store.expanded_declarations(module)) {
             local_names.emplace_back(store.strings().view(declaration_name(store, item)));
             for (auto const name : generated_cpp_names(store, item)) {
                 local_names.emplace_back(store.strings().view(name));
             }
         }
     }
-    return rewrite_type_references(store, declaration, [&](auto const&, TypeRefId reference, auto) {
-        auto const name{std::string{
-            store.strings().view(store.type_refs.name[store.type_refs.index(reference)])}};
-        auto const local_logical{
-            name.starts_with('@') &&
-            std::ranges::any_of(declarations_of(store, origin), [&](auto item) {
-                return name.substr(1) == store.strings().view(declaration_name(store, item));
-            })};
-        if (!local_logical && (space == namespace_name(store, destination) ||
-                               std::ranges::find(local_names, name) == local_names.end())) {
-            return reference;
-        }
-        auto const result{store.type_refs.clone(reference)};
-        store.type_refs.name[store.type_refs.index(result)] = store.strings().intern(
-            local_logical ? std::format("@{}/{}", origin_name, name.substr(1))
-                          : qualified(space, name));
-        return result;
-    });
+    return rewrite_type_references(
+        store, declaration, [&](auto const& role, TypeRefId reference, auto) {
+            if (declaration.kind() == DeclarationKind::tagged_union &&
+                role.category == TypeReferenceCategory::discriminant) {
+                return reference;
+            }
+            auto const name{std::string{
+                store.strings().view(store.type_refs.name[store.type_refs.index(reference)])}};
+            auto const local_logical{
+                name.starts_with('@') &&
+                std::ranges::any_of(store.expanded_declarations(origin), [&](auto item) {
+                    return name.substr(1) == store.strings().view(declaration_name(store, item));
+                })};
+            if (!local_logical && (space == namespace_name(store, destination) ||
+                                   std::ranges::find(local_names, name) == local_names.end())) {
+                return reference;
+            }
+            auto const result{store.type_refs.clone(reference)};
+            store.type_refs.name[store.type_refs.index(result)] = store.strings().intern(
+                local_logical ? std::format("@{}/{}", origin_name, name.substr(1))
+                              : qualified(space, name));
+            return result;
+        });
 }
 void repair_references(DocumentState& state,
                        Manifest& manifest,
@@ -497,6 +518,14 @@ void repair_references(DocumentState& state,
                        DeclarationHandle after,
                        ModuleHandle new_module) {
     auto& store{state.storage().declarations};
+    if (before.kind() == DeclarationKind::tagged_union &&
+        after.kind() == DeclarationKind::tagged_union) {
+        auto const old_tag{store.tagged_unions.tag_enum[before]};
+        auto const new_tag{store.tagged_unions.tag_enum[after]};
+        if (old_module != new_module || store.enums.name[old_tag] != store.enums.name[new_tag]) {
+            repair_references(state, manifest, old_tag, old_module, new_tag, new_module);
+        }
+    }
     auto const old_namespace{namespace_name(store, old_module)};
     auto const new_namespace{namespace_name(store, new_module)};
     auto const old_module_name{module_name(store, old_module)};
@@ -883,6 +912,12 @@ void Transaction::apply(DocumentState& state, Manifest& manifest, std::size_t en
             }
             auto names{generated_cpp_names(store, declaration)};
             names.push_back(declaration_name(store, declaration));
+            if (declaration.kind() == DeclarationKind::tagged_union) {
+                auto const tag{store.tagged_unions.tag_enum[declaration]};
+                auto const enum_names{generated_cpp_names(store, tag)};
+                names.insert(names.end(), enum_names.begin(), enum_names.end());
+                names.push_back(store.enums.name[tag]);
+            }
             for (auto const name : names) {
                 removed_names.emplace_back(strings.view(name));
                 removed_namespaces.push_back(namespace_name(store, module));
@@ -1204,7 +1239,9 @@ void Transaction::apply(DocumentState& state, Manifest& manifest, std::size_t en
             }
             publish_module(state, manifest, module, values);
             if (replaced &&
-                declaration_name(store, *replaced) != declaration_name(store, created.front())) {
+                (declaration_name(store, *replaced) != declaration_name(store, created.front()) ||
+                 (replaced->kind() == DeclarationKind::tagged_union &&
+                  created.front().kind() == DeclarationKind::tagged_union))) {
                 repair_references(
                     state, manifest, *replaced, original_module, created.front(), original_module);
             }
@@ -1237,7 +1274,8 @@ void Transaction::apply(DocumentState& state, Manifest& manifest, std::size_t en
                 strings.view(declaration_name(store, previous)) == text) {
                 continue;
             }
-            auto const replacement{renamed(store, previous, text)};
+            auto const replacement{
+                renamed(store, previous, text, kind == TransactionKind::duplicate)};
             if (kind == TransactionKind::rename) {
                 state.inherit_declaration(previous, replacement);
                 values[index] = replacement;
@@ -1277,6 +1315,15 @@ void Transaction::apply(DocumentState& state, Manifest& manifest, std::size_t en
                 edit_storage(store.records);
             } else if (previous.kind() == DeclarationKind::union_type) {
                 edit_storage(store.unions);
+            } else if (previous.kind() == DeclarationKind::tagged_union) {
+                edit_storage(store.tagged_unions);
+                auto& unions{store.tagged_unions};
+                auto& enums{store.enums};
+                if (!enums.cpp_projection[unions.tag_enum[previous]]) {
+                    auto const tag{enums.clone(unions.tag_enum[previous])};
+                    enums.cpp_projection[tag] = CppProjection{};
+                    unions.tag_enum[replacement] = tag;
+                }
             } else {
                 throw std::invalid_argument{"Expected a record or union declaration"};
             }
@@ -1482,7 +1529,7 @@ void Transaction::apply(DocumentState& state, Manifest& manifest, std::size_t en
             if (module.kind() != ModuleKind::normal || namespace_name(store, module) != space) {
                 continue;
             }
-            for (auto const declaration : declarations_of(store, module)) {
+            for (auto const declaration : store.expanded_declarations(module)) {
                 auto names{generated_cpp_names(store, declaration)};
                 names.push_back(declaration_name(store, declaration));
                 restored |=
@@ -1497,7 +1544,7 @@ void Transaction::apply(DocumentState& state, Manifest& manifest, std::size_t en
                 continue;
             }
             auto const current_namespace{namespace_name(store, module)};
-            for (auto const declaration : declarations_of(store, module)) {
+            for (auto const declaration : store.expanded_declarations(module)) {
                 visit_type_references(
                     store, declaration, [&](auto const&, TypeRefId reference, auto) {
                         auto const spelling{std::string{

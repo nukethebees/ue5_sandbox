@@ -9,6 +9,8 @@
 
 #include <array>
 #include <compare>
+#include <concepts>
+#include <cstddef>
 #include <cstdint>
 #include <format>
 #include <functional>
@@ -1097,6 +1099,75 @@ TEST(UnifiedPacked, InstructionFactoriesSetTagAndClearInactivePayload) {
     EXPECT_TRUE(move.is_valid());
     EXPECT_TRUE(jump.is_valid());
     EXPECT_FALSE(Instruction::from_raw(63).is_valid());
+}
+
+template <typename T>
+concept HasKindSetter = requires(T value) { value.set_kind(value.kind()); };
+
+template <typename T>
+concept HasFirstSetter = requires(T value) { value.set_first(value.first()); };
+
+template <typename T>
+concept HasEmptyAccessor = requires(T value) { value.none(); };
+
+TEST(UnifiedPacked, NamedCasesSelectTypedPayloadsAndValidateOnlyTheActiveCase) {
+    using unified::EntityId;
+    using unified::Selection;
+    using unified::SelectionKind;
+    static_assert(Selection::storage.encoded_bits == 35);
+    static_assert(sizeof(Selection) == sizeof(std::uint64_t));
+    static_assert(!HasKindSetter<Selection>);
+    static_assert(!HasFirstSetter<Selection>);
+    static_assert(!HasEmptyAccessor<Selection>);
+    constexpr EntityId target{0x123456, 7};
+    constexpr auto first{Selection::make_first(target)};
+    constexpr auto second{Selection::make_second(target)};
+    static_assert(first.kind() == SelectionKind::First && first.first() == target);
+    static_assert(second.kind() == SelectionKind::Second && second.second() == target);
+    static_assert(first.raw_value() == (0x07123456ULL << 3) + 2);
+    static_assert(second.raw_value() == first.raw_value() + 1);
+
+    constexpr auto none{Selection::make_none()};
+    static_assert(none.raw_value() == 0 && none.is_valid());
+    constexpr auto offset{Selection::make_offset(unified::SignedOffset{-7})};
+    static_assert(offset.offset().value() == -7 && offset.is_valid());
+    static_assert(Selection::make_sample(42).sample_value() == 42);
+    static_assert(Selection::make_limited(10).is_valid());
+    static_assert(!Selection::from_raw((11U << 3) | 5U).is_valid());
+    static_assert(!Selection::from_raw(1).is_valid());
+    static_assert(unified::Flag::make_off().raw_value() == 2);
+    static_assert(unified::Flag::make_on().is_valid());
+    static_assert(!unified::Flag::from_raw(0).is_valid());
+#ifndef NDEBUG
+    EXPECT_DEATH(static_cast<void>(second.first()), "");
+#endif
+}
+
+TEST(UnifiedPacked, NestedTaggedValuesKeepTheirOwnCaseApiAndLogicalWidth) {
+    using unified::NestedSelection;
+    using unified::Selection;
+    using unified::TaggedEnvelope;
+    constexpr auto inner{Selection::make_limited(7)};
+    constexpr auto outer{NestedSelection::make_select(inner)};
+    static_assert(NestedSelection::storage.encoded_bits == 36);
+    static_assert(outer.select() == inner && outer.is_valid());
+    static_assert(NestedSelection::make_empty().is_valid());
+    static_assert(!NestedSelection::from_raw(3U).is_valid());
+
+    constexpr TaggedEnvelope envelope{19, inner};
+    static_assert(TaggedEnvelope::storage.encoded_bits == 43);
+    static_assert(envelope.selection() == inner && envelope.is_valid());
+    static_assert(!TaggedEnvelope::from_raw(1U << 8).is_valid());
+    using unified::LogicalContainer;
+    constexpr auto logical{LogicalContainer::make_choice_number(7)};
+    static_assert(logical.choice_number() == 7 && logical.is_valid());
+    static_assert(logical.raw_value() == ((7U << 3) | 5U));
+    static_assert(LogicalContainer::make_choice_absent().raw_value() == 1);
+    static_assert(!LogicalContainer::from_raw((11U << 3) | 5U).is_valid());
+    auto changed{envelope};
+    changed.set_selection(Selection::make_none());
+    EXPECT_EQ(changed.prefix(), 19);
+    EXPECT_EQ(changed.selection(), Selection::make_none());
 }
 
 TEST(UnifiedPacked, AlternativeMutationPreservesTagOtherFieldsAndUnusedBits) {

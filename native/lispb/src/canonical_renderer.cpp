@@ -41,6 +41,7 @@
 #include <codegen/schema/soa_member_kind.h>
 #include <codegen/schema/soa_member_schemas.h>
 #include <codegen/schema/soa_schemas.h>
+#include <codegen/schema/tagged_union_schemas.h>
 #include <codegen/schema/type_refs.h>
 #include <codegen/schema/type_registry.h>
 #include <codegen/schema/union_schemas.h>
@@ -102,10 +103,14 @@ auto CanonicalRenderer::build_type_ref(codegen::TypeRefId const id) -> Expr {
         "nested", types.nested[id], [this](auto value) { return ir_.string(value); });
     return result.build();
 }
-auto CanonicalRenderer::build_enum_value(codegen::EnumeratorId const value) -> Expr {
+auto CanonicalRenderer::build_enum_value(codegen::EnumeratorId const value,
+                                         std::string_view head,
+                                         codegen::TypeRefId const payload) -> Expr {
     auto const string{[this](auto value) { return ir_.string(value); }};
     auto const& enumerators{store_.enumerators};
-    auto result{ir_.form("value", {ir_.atom(enumerators.name[value])})};
+    auto const name{ir_.atom(enumerators.name[value])};
+    auto result{payload.value != 0 ? ir_.form(head, {name, build_type_ref(payload)})
+                                   : ir_.form(head, {name})};
     result.optional_field("value", enumerators.initializer[value], string);
     result.optional_field("display-name", enumerators.display_name[value], string);
     result.optional_field("serialized-name", enumerators.serialized_name[value], string);
@@ -114,12 +119,14 @@ auto CanonicalRenderer::build_enum_value(codegen::EnumeratorId const value) -> E
         "groups", items(enumerators.groups[value]), [this](auto group) { return ir_.atom(group); });
     return result.build();
 }
-auto CanonicalRenderer::build_enum(codegen::DeclarationHandle const schema) -> Expr {
+auto CanonicalRenderer::build_enum(codegen::DeclarationHandle const schema, bool const tag)
+    -> Expr {
     auto const& enums{store_.enums};
     auto const name{ir_.atom(enums.name[schema])};
+    auto const head{tag ? "tag" : "enum"};
     auto result{enums.underlying_type[schema].has_value()
-                    ? ir_.form("enum", {name, build_type_ref(*enums.underlying_type[schema])})
-                    : ir_.form("enum", {name})};
+                    ? ir_.form(head, {name, build_type_ref(*enums.underlying_type[schema])})
+                    : ir_.form(head, {name})};
     result.optional_field(
         "description", enums.description[schema], [this](auto value) { return ir_.string(value); });
     result.optional_field("bit-width", enums.bit_width[schema]);
@@ -150,10 +157,33 @@ auto CanonicalRenderer::build_enum(codegen::DeclarationHandle const schema) -> E
     auto const values{enums.declared_values[schema].empty() ? enums.values[schema]
                                                             : enums.declared_values[schema]};
     for (auto const value : items(values)) {
-        result.add(build_enum_value(value));
+        if (!tag || store_.enumerators.sentinel[value] ||
+            enums.count[schema] == store_.enumerators.name[value]) {
+            result.add(build_enum_value(value));
+        }
     }
 
     add_projections(result, enums.cpp_projection[schema]);
+    return result.build();
+}
+auto CanonicalRenderer::build_tagged_union(codegen::DeclarationHandle const schema) -> Expr {
+    auto const& unions{store_.tagged_unions};
+    auto const tag{unions.tag_enum[schema]};
+    auto result{ir_.form("tagged-union", {ir_.atom(unions.name[schema])})};
+    result.field("layout", ir_.atom("packed"));
+    result.optional_field("bits", unions.bits[schema]);
+    add_export_specifier(result, unions.export_specifier[schema]);
+    if (!unions.inferred_tag_name[schema]) {
+        result.add(build_enum(tag, true));
+    }
+    auto const values{items(unions.case_values[schema])};
+    auto const cases{items(unions.cases[schema])};
+    auto const count{cases.size()};
+    for (std::size_t index{}; index < count; ++index) {
+        result.add(
+            build_enum_value(values[index], "case", store_.child_occurrences.type[cases[index]]));
+    }
+    add_projections(result, unions.cpp_projection[schema]);
     return result.build();
 }
 auto CanonicalRenderer::build_parameter(codegen::ParameterId const parameter) -> Expr {
@@ -585,6 +615,8 @@ auto CanonicalRenderer::build_declaration_schema(codegen::DeclarationHandle cons
             return build_record(declaration);
         case codegen::DeclarationKind::union_type:
             return build_union(declaration);
+        case codegen::DeclarationKind::tagged_union:
+            return build_tagged_union(declaration);
         case codegen::DeclarationKind::soa:
             return build_soa(declaration);
         case codegen::DeclarationKind::facade:

@@ -721,6 +721,38 @@
     (member unrelated @BoundedKind)
     (projections (cpp)))
   (record Sample (member value @EntityKind))
+  (record TaggedEnvelope :layout packed
+    (member prefix @EntityKind)
+    (member selection @Selection)
+    (projections (cpp)))
+  (tagged-union NestedSelection :layout packed
+    (tag NestedKind)
+    (case Empty)
+    (case Select @Selection)
+    (projections (cpp)))
+  (tagged-union Selection :layout packed
+    (tag SelectionKind)
+    (case None)
+    (case First @EntityId :value 2)
+    (case Second @EntityId)
+    (case Offset @SignedOffset)
+    (case Limited @BoundedKind)
+    (case Sample @Sample)
+    (projections (cpp)))
+  (tagged-union Flag :layout packed
+    (tag FlagKind)
+    (case Off :value 2)
+    (case On)
+    (projections (cpp)))
+  (tagged-union LogicalChoice
+    (tag LogicalKind)
+    (case Absent)
+    (case Number @BoundedKind :value 2))
+  (tagged-union LogicalContainer
+    (tag ContainerKind)
+    (case Void)
+    (case Choice @LogicalChoice)
+    (projections (cpp)))
   (record Samples :layout packed
     (member samples @Sample :count 4)
     (projections (cpp)))

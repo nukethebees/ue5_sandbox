@@ -27,6 +27,7 @@ enum class DeclarationKind : DeclarationKindUnderlying {
     union_type,
     soa,
     facade,
+    tagged_union,
 };
 
 [[nodiscard]] constexpr auto
@@ -69,6 +70,12 @@ enum class DeclarationKind : DeclarationKindUnderlying {
             }
             return std::nullopt;
         }
+        case 12ULL: {
+            if (value == "tagged-union") {
+                return DeclarationKind::tagged_union;
+            }
+            return std::nullopt;
+        }
         case 14ULL: {
             if (value == "integer-scalar") {
                 return DeclarationKind::integer_scalar;
@@ -108,5 +115,5 @@ namespace ioj {
 template <>
 inline constexpr MinMax<lispb::codegen::DeclarationKind>
     enum_range<lispb::codegen::DeclarationKind>{lispb::codegen::DeclarationKind::enumeration,
-                                                lispb::codegen::DeclarationKind::facade};
+                                                lispb::codegen::DeclarationKind::tagged_union};
 } // namespace ioj

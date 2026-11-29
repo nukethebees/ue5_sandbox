@@ -33,6 +33,7 @@
 #include <codegen/schema/soa_mask_dimension_schemas.h>
 #include <codegen/schema/soa_member_schemas.h>
 #include <codegen/schema/soa_schemas.h>
+#include <codegen/schema/tagged_union_schemas.h>
 #include <codegen/schema/type_refs.h>
 #include <codegen/schema/umbrella_module_schemas.h>
 #include <codegen/schema/union_schemas.h>
@@ -62,6 +63,8 @@ class Declarations {
     auto clone(DeclarationHandle id) -> DeclarationHandle;
     auto clone(ModuleHandle id) -> ModuleHandle;
     auto module_settings(ModuleHandle id) const -> ModuleSettingsId;
+    [[nodiscard]] auto expanded_declarations(ModuleHandle module) const
+        -> std::vector<DeclarationHandle>;
     void clear();
     template <typename Id>
     [[nodiscard]] auto items(SchemaRange<Id> range) const -> std::span<Id const> {
@@ -114,6 +117,7 @@ class Declarations {
     SoaMaskDimensionSchemas soa_mask_dimensions;
     SoaMemberSchemas soa_members;
     SoaSchemas soas;
+    TaggedUnionSchemas tagged_unions;
     TypeRefs type_refs;
     UmbrellaModuleSchemas umbrella_modules;
     UnionSchemas unions;

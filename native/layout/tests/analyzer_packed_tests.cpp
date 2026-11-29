@@ -103,6 +103,24 @@ TEST(PackedAnalysis, UsesResolvedNestedPlacementsAndDeduplicatesOverlappingAcces
     EXPECT_EQ(result.unused_bits, 7);
 }
 
+TEST(PackedAnalysis, TaggedUnionOverlaysItsPayloadsAfterTheDiscriminator) {
+    EditorSession editor;
+    auto document{editor.from_source(R"((module game :header "Game.h"
+        (integer-scalar Index :bit-width 5)
+        (tagged-union Value (case First @Index) (case Second @Index) (case Empty)
+          (projections (cpp)))))")};
+    ASSERT_TRUE(document.valid()) << diagnostic_messages(editor);
+    AnalysisStorage storage;
+    AnalysisContext context{document, storage};
+    auto const run{run_analysis(context, "Value")};
+    auto const& result{storage.types.packed()[run.analysis.value].value()};
+    EXPECT_EQ(result.bits_used, 7);
+    EXPECT_EQ(result.payload_bits, 7);
+    EXPECT_EQ(result.storage_bits, 8);
+    EXPECT_EQ(result.unused_bits, 1);
+    EXPECT_EQ(result.fields.count, 3U);
+}
+
 TEST(PackedAnalysis, ResolvesWiderAllocationAndStorageTogether) {
     EditorSession editor;
     auto document{editor.from_source(R"((module game :header "Game.h"

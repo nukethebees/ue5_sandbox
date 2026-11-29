@@ -30,8 +30,11 @@ class CanonicalRenderer {
         return ir_.list(values, [this](auto value) { return ir_.string(value); });
     }
     auto build_type_ref(codegen::TypeRefId id) -> Expr;
-    auto build_enum_value(codegen::EnumeratorId value) -> Expr;
-    auto build_enum(codegen::DeclarationHandle schema) -> Expr;
+    auto build_enum_value(codegen::EnumeratorId value,
+                          std::string_view head = "value",
+                          codegen::TypeRefId payload = {}) -> Expr;
+    auto build_enum(codegen::DeclarationHandle schema, bool tag = false) -> Expr;
+    auto build_tagged_union(codegen::DeclarationHandle schema) -> Expr;
     auto build_parameter(codegen::ParameterId parameter) -> Expr;
     auto build_function(codegen::FunctionSchemaId function, std::string_view kind = "function")
         -> Expr;

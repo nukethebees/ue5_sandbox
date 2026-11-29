@@ -3,6 +3,7 @@
 #include "text_expectations.h"
 
 #include <lispb/schema/bit_layout.h>
+#include <lispb/schema/source_renderer.h>
 #include <lispb/schema/type_graph.h>
 
 #include <gtest/gtest.h>
@@ -224,6 +225,68 @@ TEST(PackedRecord, TaggedAlternativesResolveGuardsAndDirectNestedAccessors) {
                           "is_valid_opcode(extract<decltype(opcode_layout)>())"});
 }
 
+TEST(TaggedUnion, ResolvesOwnedEnumSparseCasesAndNestedLogicalExtent) {
+    CompilerTestContext ctx;
+    auto const manifest{parse_test_manifest(ctx, R"(
+      (module values :header "Values.h"
+        (integer-scalar Index :bit-width 9)
+        (tagged-union Choice :layout packed
+          (tag Operation :native-api true :helpers (to-serialized-string))
+          (case First @Index :value 1 :serialized-name "first")
+          (case Second @Index :value 5 :serialized-name "second")
+          (case Empty :value 7 :serialized-name "empty")
+          (projections (cpp :storage std::uint32_t)))
+        (record Pair :layout packed (member left @Choice) (member right @Choice)
+          (projections (cpp))))
+    )")};
+    auto const graph{schema::resolve_type_graph(manifest)};
+    auto const choice{*find_test_type(graph, "values", "Choice")};
+    auto const tag{*find_test_type(graph, "values", "Operation")};
+    auto const definition{graph.definition(choice)};
+    EXPECT_EQ(definition.kind(), schema::TypeDefinitionKind::tagged_union);
+    EXPECT_EQ(graph.definition(tag).kind(), schema::TypeDefinitionKind::enumeration);
+    auto const& layout{graph.bit_layout(choice)};
+    EXPECT_EQ(layout.encoded_bits, 12U);
+    EXPECT_EQ(layout.storage_bits, 32U);
+    EXPECT_EQ(placement(layout, "kind").bits, 3U);
+    EXPECT_EQ(placement(layout, "first").offset, 3U);
+    EXPECT_EQ(placement(layout, "second").offset, 3U);
+    ASSERT_EQ(layout.tagged_cases.size(), 3U);
+    EXPECT_EQ(layout.tagged_cases[0].guard.value, 1U);
+    EXPECT_EQ(layout.tagged_cases[1].guard.value, 5U);
+    EXPECT_EQ(layout.tagged_cases[2].guard.value, 7U);
+    EXPECT_FALSE(
+        schema::is_valid(graph.definitions().children.semantic_type[layout.tagged_cases[2].child]));
+    auto const& pair{graph.bit_layout(*find_test_type(graph, "values", "Pair"))};
+    EXPECT_EQ(pair.encoded_bits, 24U);
+    EXPECT_EQ(placement(pair, "right_kind").offset, 12U);
+
+    auto const source{
+        schema::render_module_source(manifest.declarations, manifest.modules.front())};
+    expect_contains_all(
+        source, {"(tagged-union Choice", "(tag Operation", "(case Empty", "serialized-name"});
+    EXPECT_EQ(source.find("(enum Operation"), std::string::npos);
+    CompilerTestContext roundtrip;
+    auto const reparsed{parse_test_manifest(roundtrip, source)};
+    EXPECT_EQ(schema::render_module_source(reparsed.declarations, reparsed.modules.front()),
+              source);
+}
+
+TEST(TaggedUnion, EmptyCaseNeedsOnlyAnInferredOneBitTag) {
+    CompilerTestContext ctx;
+    auto const graph{schema::resolve_type_graph(parse_test_manifest(ctx, R"(
+      (module values (tagged-union Action (case Idle)))
+    )"))};
+    auto const& layout{graph.bit_layout(*find_test_type(graph, "values", "Action"))};
+    EXPECT_TRUE(find_test_type(graph, "values", "ActionKind"));
+    EXPECT_EQ(layout.encoded_bits, 1U);
+    EXPECT_EQ(layout.storage_bits, 8U);
+    ASSERT_EQ(layout.placements.size(), 1U);
+    EXPECT_TRUE(layout.placements.front().discriminator);
+    EXPECT_EQ(layout.tagged_cases.size(), 1U);
+    EXPECT_FALSE(layout.default_raw_value.has_value());
+}
+
 TEST(PackedRecord, FixedEncodingsComposeWithoutStandaloneProjection) {
     CompilerTestContext ctx;
     auto const manifest{parse_test_manifest(ctx, R"(
@@ -302,6 +365,14 @@ INSTANTIATE_TEST_SUITE_P(
       (field value std::uint32_t :bits 32))))",
         R"((module m :header "M.h" (tagged-union R :discriminant std::uint8_t
       (alternative value std::uint32_t :tag Value))))",
+        R"((module m (tagged-union R (case A :value 1) (case B :value 1))))",
+        R"((module m (tagged-union R (case A :value -1))))",
+        R"((module m (tagged-union R (case A :value "unknown"))))",
+        R"((module m (tagged-union R (case A std::uint64_t))))",
+        R"((module m (tagged-union R (case A @R))))",
+        R"((module m (tagged-union R (case A)) (record RKind)))",
+        R"((module m (tagged-union R :bits 2 (case A std::uint8_t))))",
+        R"((module m :header "M.h" (tagged-union R (case Switch std::uint8_t) (projections (cpp)))))",
         R"((module m :header "M.h" (integer-scalar Byte :bit-width 8)
       (record R :layout packed :bits 7 (member value @Byte) (projections (cpp)))))",
         R"((module m :header "M.h" (integer-scalar Byte :bit-width 8)

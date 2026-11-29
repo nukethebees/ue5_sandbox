@@ -31,6 +31,8 @@ auto Declarations::clone(DeclarationHandle id) -> DeclarationHandle {
             return soas.clone(id);
         case DeclarationKind::union_type:
             return unions.clone(id);
+        case DeclarationKind::tagged_union:
+            return tagged_unions.clone(id);
     }
     assert(false);
     std::unreachable();
@@ -58,6 +60,19 @@ auto Declarations::module_settings(ModuleHandle id) const -> ModuleSettingsId {
     }
     assert(false);
     std::unreachable();
+}
+auto Declarations::expanded_declarations(ModuleHandle const module) const
+    -> std::vector<DeclarationHandle> {
+    auto const authored{items(normal_modules.declarations[module])};
+    std::vector<DeclarationHandle> expanded;
+    expanded.reserve(authored.size());
+    for (auto const declaration : authored) {
+        if (declaration.kind() == DeclarationKind::tagged_union) {
+            expanded.push_back(tagged_unions.tag_enum[declaration]);
+        }
+        expanded.push_back(declaration);
+    }
+    return expanded;
 }
 void Declarations::clear() {
     child_occurrences.clear();
@@ -90,6 +105,7 @@ void Declarations::clear() {
     type_refs.clear();
     umbrella_modules.clear();
     unions.clear();
+    tagged_unions.clear();
     type_ref_items_.clear();
     declaration_handle_items_.clear();
     enumerator_id_items_.clear();

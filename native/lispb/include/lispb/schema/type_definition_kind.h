@@ -18,6 +18,7 @@ enum class TypeDefinitionKind : std::uint8_t {
     union_type,
     soa,
     facade,
+    tagged_union,
 };
 
 } // namespace lispb::schema

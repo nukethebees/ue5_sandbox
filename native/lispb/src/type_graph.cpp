@@ -49,6 +49,7 @@
 #include <codegen/schema/soa_member_kind.h>
 #include <codegen/schema/soa_member_schemas.h>
 #include <codegen/schema/soa_schemas.h>
+#include <codegen/schema/tagged_union_schemas.h>
 #include <codegen/schema/type_reference_category.h>
 #include <codegen/schema/type_reference_kind.h>
 #include <codegen/schema/type_reference_part.h>
@@ -75,6 +76,7 @@
 #include <lispb/schema/record_types.h>
 #include <lispb/schema/soa_columns.h>
 #include <lispb/schema/soa_types.h>
+#include <lispb/schema/tagged_union_types.h>
 #include <lispb/schema/type_definition_id.h>
 #include <lispb/schema/type_definition_kind.h>
 #include <lispb/schema/type_definitions.h>
@@ -131,6 +133,7 @@ auto forward_declaration_kind(TypeId const node, TypeGraph const& graph)
             }
             [[fallthrough]];
         case TypeDefinitionKind::record:
+        case TypeDefinitionKind::tagged_union:
         case TypeDefinitionKind::integer_scalar:
         case TypeDefinitionKind::fixed_point:
         case TypeDefinitionKind::linear_quantized:
@@ -302,7 +305,7 @@ class TypeGraphBuilder {
             }
             auto const module{module_id};
             std::set<StringId> names;
-            for (auto const source : store_.items(store_.normal_modules.declarations[module])) {
+            for (auto const source : store_.expanded_declarations(module)) {
                 auto const name{codegen::declaration_name(store_, source)};
                 if (!names.insert(name).second) {
                     throw std::invalid_argument{
@@ -330,6 +333,8 @@ class TypeGraphBuilder {
                             return TypeDefinitionKind::record;
                         case codegen::DeclarationKind::union_type:
                             return TypeDefinitionKind::union_type;
+                        case codegen::DeclarationKind::tagged_union:
+                            return TypeDefinitionKind::tagged_union;
                         case codegen::DeclarationKind::facade:
                             return TypeDefinitionKind::facade;
                         case codegen::DeclarationKind::soa:
@@ -347,6 +352,8 @@ class TypeGraphBuilder {
                             return store_.records.cpp_projection[source].has_value();
                         case codegen::DeclarationKind::union_type:
                             return store_.unions.cpp_projection[source].has_value();
+                        case codegen::DeclarationKind::tagged_union:
+                            return store_.tagged_unions.cpp_projection[source].has_value();
                         case codegen::DeclarationKind::enumeration:
                             return store_.enums.cpp_projection[source].has_value();
                         case codegen::DeclarationKind::integer_scalar:
@@ -648,8 +655,7 @@ class TypeGraphBuilder {
         for (auto const module_id : manifest_.modules) {
             if (module_id.kind() == codegen::ModuleKind::normal) {
                 auto const module{module_id};
-                for (auto const declaration :
-                     store_.items(store_.normal_modules.declarations[module])) {
+                for (auto const declaration : store_.expanded_declarations(module)) {
                     codegen::visit_type_references(
                         store_,
                         declaration,
@@ -667,6 +673,11 @@ class TypeGraphBuilder {
                                     (store_.records.layout[declaration] !=
                                          codegen::LayoutKind::packed ||
                                      role.category == codegen::TypeReferenceCategory::function);
+                            } else if (declaration.kind() ==
+                                       codegen::DeclarationKind::tagged_union) {
+                                auto const dependency{graph_.occurrences().type[target]};
+                                emitted =
+                                    !graph_.strings().view(graph_.cpp_spelling(dependency)).empty();
                             } else if (declaration.kind() == codegen::DeclarationKind::union_type) {
                                 emitted = emitted &&
                                           store_.unions.cpp_projection[declaration].has_value() &&
@@ -1001,10 +1012,13 @@ class TypeGraphBuilder {
             }
 
             case codegen::DeclarationKind::record:
+            case codegen::DeclarationKind::tagged_union:
             case codegen::DeclarationKind::union_type: {
                 auto const record{source.kind() == codegen::DeclarationKind::record};
-                auto const children{record ? store_.records.members[source]
-                                           : store_.unions.alternatives[source]};
+                auto const tagged{source.kind() == codegen::DeclarationKind::tagged_union};
+                auto const children{record   ? store_.records.members[source]
+                                    : tagged ? store_.tagged_unions.cases[source]
+                                             : store_.unions.alternatives[source]};
                 std::vector<ChildOccurrenceId> resolved_children;
                 auto& values{definitions.children};
                 auto const& authored{store_.child_occurrences};
@@ -1015,7 +1029,7 @@ class TypeGraphBuilder {
                     values.name[row] = authored.name[child];
                     values.reserved[row] =
                         authored.kind[child] == codegen::ChildOccurrenceKind::reserved;
-                    if (!values.reserved[row]) {
+                    if (!values.reserved[row] && (!tagged || authored.type[child].value != 0)) {
                         values.semantic_type[row] = resolve_ref(authored.type[child], module_id);
                         if (!values.name[row].value) {
                             values.name[row] = graph_.name(
@@ -1041,6 +1055,32 @@ class TypeGraphBuilder {
                         types.storage_type[row] = resolve_ref(*projection->storage, module_id);
                     }
                 };
+                if (tagged) {
+                    auto const& schemas{store_.tagged_unions};
+                    auto& types{definitions.tagged_unions};
+                    auto const tag{values.append()};
+                    values.name[tag] = text("kind");
+                    values.semantic_type[tag] = resolve_ref(schemas.tag_type[source], module_id);
+                    auto const& domains{graph_.enum_domains()};
+                    auto const domain{domains.find(schemas.tag_enum[source])};
+                    auto const enumerators{domains.values(domain)};
+                    std::vector<std::uint64_t> codes;
+                    codes.reserve(resolved_children.size());
+                    for (auto const value : store_.items(schemas.case_values[source])) {
+                        auto const found{std::ranges::find(enumerators, value)};
+                        assert(found != enumerators.end());
+                        auto const code{domains.code(
+                            domain, static_cast<std::size_t>(found - enumerators.begin()))};
+                        assert(code && !code->negative);
+                        codes.push_back(code->magnitude);
+                    }
+                    auto const id{types.append(tag, resolved_children, codes)};
+                    types.bits[id] = schemas.bits[source];
+                    if (auto const cpp{schemas.cpp_projection[source]}; cpp && cpp->storage) {
+                        types.storage_type[id] = resolve_ref(*cpp->storage, module_id);
+                    }
+                    return id;
+                }
                 if (record) {
                     auto const id{definitions.records.append()};
                     definitions.records.set_members(id, resolved_children);
@@ -1197,6 +1237,11 @@ class TypeGraphBuilder {
                 }
                 break;
             }
+            case TypeDefinitionKind::tagged_union:
+                for (auto const id : definitions.tagged_unions.cases_of(definition)) {
+                    follow(definitions.children.semantic_type[id]);
+                }
+                break;
 
             default:
                 break;
@@ -1361,6 +1406,16 @@ class TypeGraphBuilder {
                 case TypeDefinitionKind::union_type:
                     for (auto const member : definitions.unions.alternatives_of(definition)) {
                         add_occurrence(definitions.children.semantic_type[member]);
+                    }
+                    break;
+                case TypeDefinitionKind::tagged_union:
+                    add_occurrence(definitions.children
+                                       .semantic_type[definitions.tagged_unions.tag[definition]]);
+                    for (auto const member : definitions.tagged_unions.cases_of(definition)) {
+                        if (auto const payload{definitions.children.semantic_type[member]};
+                            is_valid(payload)) {
+                            add_occurrence(payload);
+                        }
                     }
                     break;
                 case TypeDefinitionKind::soa: {

@@ -48,14 +48,21 @@ auto complete_dependencies(schema::TypeGraph const& graph) -> CompleteDependenci
             }
         };
         if (is_packed_projection(graph, owner)) {
-            for (auto const& placement : graph.bit_layout(owner).placements) {
+            auto const& placements{graph.bit_layout(owner).placements};
+            for (auto const& placement : placements) {
                 if (placement.reserved) {
                     continue;
                 }
                 auto const kind{graph.definition(placement.type).kind()};
+                auto const parent_type{placement.parent ? placements[*placement.parent].type
+                                                        : owner};
+                auto const tagged_payload{placement.alternative &&
+                                          graph.definition(parent_type).kind() ==
+                                              TypeDefinitionKind::tagged_union};
                 if (kind == TypeDefinitionKind::enumeration ||
                     ((kind == TypeDefinitionKind::record ||
-                      kind == TypeDefinitionKind::union_type) &&
+                      kind == TypeDefinitionKind::union_type ||
+                      kind == TypeDefinitionKind::tagged_union || tagged_payload) &&
                      is_packed_projection(graph, placement.type))) {
                     dependency(definitions.children
                                    .semantic_type[definitions.children.index(placement.child)]);
