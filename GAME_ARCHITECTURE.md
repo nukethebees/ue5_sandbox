@@ -19,9 +19,13 @@ flowchart TD
     E -->|native reads on its turn| A
 ```
 
-`Application::play()` owns the reusable 1 GiB arena. A menu selection or a command-line level starts one call to `run_level()`, which owns the simulation through finalization. Once the world is ready, Unreal initializes its actors from the presentation setup and the first frame. The player handles an initial terminal result or starts the level in the requested mode.
+`Application::play()` owns the reusable 1 GiB arena and the active level across turns. A launch keeps its definition, options, simulation and controls alive through finalization. Once the world is ready, Unreal initializes its actors from the presentation setup and the first frame. The player handles an initial terminal result or starts the level in the requested mode.
 
 Unreal borrows frame columns for its turn. Native can release the simulation and rewind its arena after Unreal returns. [Unreal property categories](Plugins/SpaceGame/Categories.md)
+
+`Application` owns a FIFO for native lifecycle actions. Producers append on the player thread. Each native turn drains the FIFO before preparing the next frame. Actions appended during dispatch join the same batch. Terminal actions end the run. Fatal failure stops dispatch and triggers level and engine cleanup.
+
+`main()` owns player error reasons and messages for the lifetime of the run. An `ErrorHandle` indexes both columns. Propagate the original handle to the reporting boundary and report independent cleanup failures after the primary failure.
 
 ## Native and Unreal message queues
 

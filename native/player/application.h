@@ -1,5 +1,7 @@
 #pragma once
 
+#include "player/application_errors.h"
+#include "player/application_queue.h"
 #include "player/engine.h"
 #include "player/input/input_command.h"
 #include "player/input/input_system.h"
@@ -7,16 +9,13 @@
 #include "player/window.h"
 #include <ioj/levels/launch_options.h>
 #include <ioj/levels/level_definition.h>
-#include <ioj/memory/bump_resource.h>
 #include <ioj/profiles/profile_manager.h>
 #include <ioj/profiles/save_browser.h>
 #include <ioj/settings/player_settings.h>
 
 #include <chrono>
-#include <expected>
 #include <filesystem>
 #include <string>
-#include <variant>
 #include <vector>
 
 namespace ioj {
@@ -29,7 +28,8 @@ enum class RunMode { Play, ExitWhenReady };
 
 class Application {
   public:
-    Application(Window window,
+    Application(ApplicationErrors& errors,
+                Window window,
                 PlayerSettings settings,
                 profiles::ProfileManager profiles,
                 std::filesystem::path scripts_directory,
@@ -41,6 +41,9 @@ class Application {
     auto run(std::wstring const& engine_command_line, std::filesystem::path const& level_path)
         -> ApplicationResult;
   private:
+    struct ActiveLevel;
+    struct PlayState;
+
     enum class PresentationPhase {
         Starting,
         MainMenu,
@@ -51,64 +54,44 @@ class Application {
         Returning
     };
 
-    struct AvailableLevel {
-        levels::LevelDefinition definition;
-        std::filesystem::path source_path;
-    };
-    struct LaunchRequest {
-        AvailableLevel level;
-        levels::LaunchOptions options;
-    };
-    struct MainMenuRequest {
-        std::string error;
-    };
-    enum class LoopControl { Continue, Quit, Ready, Resume, Completed };
-    using LoopRequest = std::variant<LoopControl, LaunchRequest, MainMenuRequest>;
-    using LoopResult = std::expected<LoopRequest, std::string>;
-
-    struct Turn {
-        host::UnrealMessages& incoming;
-        std::chrono::steady_clock::time_point previous_input{std::chrono::steady_clock::now()};
-        bool input_processed{};
-    };
-
     auto play(std::filesystem::path const& level_path, host::UnrealMessages& incoming)
         -> ApplicationResult;
-    auto run_menu(Turn& turn) -> LoopResult;
-    auto run_level(LaunchRequest& request,
-                   memory::BumpResource& arena,
-                   Turn& turn,
-                   bool direct_launch) -> LoopResult;
-    auto play_level(LaunchRequest const& request, LevelControls& level, Turn& turn) -> LoopResult;
-    auto tick(Turn& turn, LevelControls* level = nullptr) -> LoopResult;
-    static auto is_control(LoopResult const& result, LoopControl control) -> bool;
-    void apply_level_resume(LoopResult& next, LevelControls& level);
-    static void collect_result(LoopResult& result, LoopResult next);
-    auto stopped_result(LoopResult result) const -> ApplicationResult;
-    auto consume_replies(host::UnrealMessages const& incoming,
-                         LevelControls* level,
-                         LoopResult result) -> LoopResult;
-    auto finish_viewport(host::ViewportResult result) -> LoopResult;
-    auto process_input(Turn& turn, auto current_route, auto dispatch) -> LoopResult;
-    auto dispatch_menu_command(InputCommand command) -> LoopResult;
-    auto dispatch_level_command(InputCommand command, LevelControls& level) -> LoopResult;
+    auto run_turns(PlayState& state,
+                   std::filesystem::path const& level_path,
+                   host::UnrealMessages& incoming) -> ApplicationResult;
+    auto start_presentation() -> ApplicationResult;
+    auto queue_direct_launch(std::filesystem::path const& level_path) -> ApplicationResult;
+    auto dispatch_work(PlayState& state) -> ApplicationResult;
+    auto start_level(PlayState& state, LaunchRequest request) -> ApplicationResult;
+    void close_level(PlayState& state, bool completed, ApplicationResult& result);
+    void prepare_level_frame(ActiveLevel& level);
+    auto consume_replies(host::UnrealMessages const& incoming, LevelControls* level)
+        -> ApplicationResult;
+    auto finish_viewport(host::ViewportResult result) -> ApplicationResult;
+    auto process_input(std::chrono::steady_clock::time_point& previous_input, LevelControls* level)
+        -> ApplicationResult;
+    void dispatch_menu_command(InputCommand command, LevelControls* level);
+    void dispatch_level_command(InputCommand command, LevelControls& level);
     auto menu_route() const -> InputRoute;
     auto level_route(LevelControls const& level) const -> InputRoute;
-    auto handle_action(host::PlayerAction action, LevelControls& level) -> LoopResult;
-    auto choose_pause(host::PauseMenuItem item) -> LoopResult;
-    auto finish_leave(bool accepted) -> LoopResult;
-    auto apply_menu(MenuUpdate update) -> LoopResult;
+    void handle_action(host::PlayerAction action, LevelControls& level);
+    void choose_pause(host::PauseMenuItem item, LevelControls* level);
+    void finish_leave(bool accepted, LevelControls* level);
+    void apply_menu(MenuUpdate update, LevelControls* level);
     void present_menu(MenuUpdate update);
-    auto apply_preferences() -> LoopResult;
+    void apply_preferences(LevelControls* level);
     void revert_display(host::ViewportOperation operation);
-    auto finish_preferences(host::SettingsAppliedView reply) -> LoopResult;
+    void finish_preferences(host::SettingsAppliedView reply, LevelControls* level);
+    void show_error(ApplicationError reason, std::string message);
     void publish_settings();
     void publish_catalog();
     void publish_profiles();
     void profile_action(MenuControl action);
-    void open_main_menu(std::string error);
-    void finish_level(sim::LevelSim& simulation, bool show_results);
+    auto open_main_menu(PlayState& state, std::string error = {}) -> ApplicationResult;
+    void finish_level(sim::LevelSim& simulation, bool show_results, ApplicationResult& play_result);
 
+    ApplicationErrors& errors_;
+    ApplicationQueue work_;
     Window window_;
     PlayerSettings settings_;
     PlayerMenu menu_;

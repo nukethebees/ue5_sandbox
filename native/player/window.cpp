@@ -58,7 +58,7 @@ auto Window::desktop_resolution() const -> std::expected<ScreenResolution, std::
     return ScreenResolution{mode->w, mode->h};
 }
 
-auto Window::refresh_resolutions() -> ApplicationResult {
+auto Window::refresh_resolutions() -> PlatformResult {
     int count{};
     auto** modes{SDL_GetFullscreenDisplayModes(SDL_GetDisplayForWindow(window_), &count)};
     if (!modes) {
@@ -85,7 +85,7 @@ void Window::queue_activations(host::NativeEndpoint& endpoint) {
     activations_.clear();
 }
 
-auto Window::show(PlayerSettings& settings, host::NativeEndpoint& endpoint) -> ApplicationResult {
+auto Window::show(PlayerSettings& settings, host::NativeEndpoint& endpoint) -> PlatformResult {
     if (!SDL_ShowWindow(window_) || !SDL_SyncWindow(window_)) {
         return std::unexpected{std::string{SDL_GetError()}};
     }
@@ -99,7 +99,7 @@ auto Window::show(PlayerSettings& settings, host::NativeEndpoint& endpoint) -> A
 }
 
 auto Window::synchronize_resize(PlayerSettings& settings, host::NativeEndpoint& endpoint)
-    -> ApplicationResult {
+    -> PlatformResult {
     if (SDL_GetWindowFlags(window_) & (SDL_WINDOW_HIDDEN | SDL_WINDOW_MINIMIZED)) {
         return {};
     }

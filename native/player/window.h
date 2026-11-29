@@ -31,19 +31,18 @@ class Window {
     auto supported_resolutions() const -> std::vector<ScreenResolution> const& {
         return supported_resolutions_;
     }
-    auto refresh_resolutions() -> ApplicationResult;
-    auto show(PlayerSettings& settings, host::NativeEndpoint& endpoint) -> ApplicationResult;
+    auto refresh_resolutions() -> PlatformResult;
+    auto show(PlayerSettings& settings, host::NativeEndpoint& endpoint) -> PlatformResult;
     auto synchronize_resize(PlayerSettings& settings, host::NativeEndpoint& endpoint)
-        -> ApplicationResult;
-    auto preview(WindowDisplaySettings requested, host::NativeEndpoint& endpoint)
-        -> ApplicationResult;
+        -> PlatformResult;
+    auto preview(WindowDisplaySettings requested, host::NativeEndpoint& endpoint) -> PlatformResult;
     auto revert_preview(host::NativeEndpoint& endpoint, host::ViewportOperation operation)
-        -> ApplicationResult;
+        -> PlatformResult;
     auto has_preview() const -> bool { return preview_.has_value(); }
     void finish_revert() { preview_.reset(); }
     auto activations() -> std::vector<host::WindowActivation>& { return activations_; }
     void queue_activations(host::NativeEndpoint& endpoint);
-    auto verify_preview() const -> ApplicationResult;
+    auto verify_preview() const -> PlatformResult;
     void keep_preview(PlayerSettings& settings);
     auto configure(WindowDisplaySettings requested)
         -> std::expected<WindowDisplaySettings, std::string>;
@@ -52,7 +51,7 @@ class Window {
     explicit Window(SDL_Window* window)
         : window_{window} {}
     auto synchronize(host::NativeEndpoint& endpoint, host::ViewportOperation operation)
-        -> ApplicationResult;
+        -> PlatformResult;
 
     auto display() const -> std::expected<WindowDisplaySettings, std::string>;
     struct Preview {

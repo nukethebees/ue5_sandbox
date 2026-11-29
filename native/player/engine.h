@@ -18,7 +18,7 @@ struct NativeEndpoint;
 
 inline constexpr ScreenResolution startup_size{1280, 720};
 
-using ApplicationResult = std::expected<void, std::string>;
+using PlatformResult = std::expected<void, std::string>;
 using FilesystemPathResult = std::expected<std::filesystem::path, std::string>;
 
 auto local_app_data() -> FilesystemPathResult;
@@ -34,10 +34,9 @@ auto start_engine(Window& window,
                   std::wstring const& arguments,
                   LaunchDisplayMode mode,
                   host::NativeEndpoint& endpoint,
-                  host::UnrealMessages& incoming) -> ApplicationResult;
+                  host::UnrealMessages& incoming) -> PlatformResult;
 
 auto shutdown_engine(Window& window, host::NativeEndpoint& endpoint, host::UnrealMessages& incoming)
-    -> ApplicationResult;
-auto tick_engine(host::NativeEndpoint& endpoint, host::UnrealMessages& incoming)
-    -> ApplicationResult;
+    -> PlatformResult;
+auto tick_engine(host::NativeEndpoint& endpoint, host::UnrealMessages& incoming) -> PlatformResult;
 }

@@ -14,7 +14,7 @@ auto start_engine(Window& window,
                   std::wstring const& arguments,
                   LaunchDisplayMode mode,
                   host::NativeEndpoint& endpoint,
-                  host::UnrealMessages& incoming) -> ApplicationResult {
+                  host::UnrealMessages& incoming) -> PlatformResult {
     if (mode != LaunchDisplayMode::Headless) {
         if (auto result{connect_unreal_window(window)}; !result) {
             return result;
@@ -33,8 +33,7 @@ auto start_engine(Window& window,
     return {};
 }
 
-auto tick_engine(host::NativeEndpoint& endpoint, host::UnrealMessages& incoming)
-    -> ApplicationResult {
+auto tick_engine(host::NativeEndpoint& endpoint, host::UnrealMessages& incoming) -> PlatformResult {
     auto const status{IojPlayer_Tick(endpoint.messages(), incoming)};
     endpoint.clear();
     if (status != 0) {
@@ -44,7 +43,7 @@ auto tick_engine(host::NativeEndpoint& endpoint, host::UnrealMessages& incoming)
 }
 
 auto shutdown_engine(Window& window, host::NativeEndpoint& endpoint, host::UnrealMessages& incoming)
-    -> ApplicationResult {
+    -> PlatformResult {
     window.queue_activations(endpoint);
     disconnect_unreal_window(window.sdl_window());
     auto const status{IojPlayer_Shutdown(endpoint.messages(), incoming)};

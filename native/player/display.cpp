@@ -22,7 +22,7 @@ auto Window::display() const -> std::expected<WindowDisplaySettings, std::string
 }
 
 auto Window::synchronize(host::NativeEndpoint& endpoint, host::ViewportOperation operation)
-    -> ApplicationResult {
+    -> PlatformResult {
     int x{};
     int y{};
     auto actual{display()};
@@ -54,7 +54,7 @@ auto Window::configure(WindowDisplaySettings requested)
 }
 
 auto Window::preview(WindowDisplaySettings requested, host::NativeEndpoint& endpoint)
-    -> ApplicationResult {
+    -> PlatformResult {
     auto const flags{SDL_GetWindowFlags(window_)};
     Preview previous{.maximized = (flags & SDL_WINDOW_MAXIMIZED) != 0,
                      .fullscreen = (flags & SDL_WINDOW_FULLSCREEN) != 0};
@@ -82,7 +82,7 @@ void Window::keep_preview(PlayerSettings& settings) {
     }
 }
 
-auto Window::verify_preview() const -> ApplicationResult {
+auto Window::verify_preview() const -> PlatformResult {
     if (preview_) {
         auto actual{display()};
         if (!actual) {
@@ -97,7 +97,7 @@ auto Window::verify_preview() const -> ApplicationResult {
 }
 
 auto Window::revert_preview(host::NativeEndpoint& endpoint, host::ViewportOperation operation)
-    -> ApplicationResult {
+    -> PlatformResult {
     assert(preview_);
     auto const& previous{*preview_};
     if (!SDL_SetWindowFullscreen(window_, previous.fullscreen) ||

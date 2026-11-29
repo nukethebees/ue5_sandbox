@@ -27,7 +27,7 @@ auto native_handle(SDL_Window* window) -> HWND {
         SDL_GetWindowProperties(window), SDL_PROP_WINDOW_WIN32_HWND_POINTER, nullptr));
 }
 
-auto connect_unreal_window(Window& window) -> ApplicationResult {
+auto connect_unreal_window(Window& window) -> PlatformResult {
     if (!SetWindowSubclass(native_handle(window.sdl_window()),
                            capture_window_activation,
                            1,

@@ -7,6 +7,6 @@ struct SDL_Window;
 
 namespace ioj {
 auto native_handle(SDL_Window* window) -> HWND;
-auto connect_unreal_window(Window& window) -> ApplicationResult;
+auto connect_unreal_window(Window& window) -> PlatformResult;
 void disconnect_unreal_window(SDL_Window* window);
 }
