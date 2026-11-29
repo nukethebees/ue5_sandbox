@@ -343,7 +343,6 @@ auto run_benchmark(BenchmarkOptions const& options, ProfilerReadyCallback const 
         .median_tick_microseconds = timing_summary.median_microseconds,
         .p95_tick_microseconds = timing_summary.p95_microseconds,
         .p99_tick_microseconds = timing_summary.p99_microseconds,
-        .fighter_stress_enabled = options.fighter_stress_cap.has_value(),
         .configured_fighter_cap = options.fighter_stress_cap.value_or(0),
         .steady_state_fighters = steady_state_fighters,
         .minimum_measured_fighters = minimum_measured_fighters,
@@ -370,11 +369,6 @@ auto run_benchmark(BenchmarkOptions const& options, ProfilerReadyCallback const 
         .hardware_threads = std::thread::hardware_concurrency(),
         .compiler = IOJ_BENCHMARK_COMPILER_ID,
         .build_type = IOJ_BENCHMARK_BUILD_TYPE,
-#ifdef IOJ_BENCHMARK_WITH_TRACY
-        .tracy_enabled = true,
-#else
-        .tracy_enabled = false,
-#endif
     };
 }
 
@@ -426,7 +420,7 @@ auto to_json(BenchmarkResult const& result) -> std::string {
     write(R"(,"fighter_stress":{{"enabled":{},"configured_cap":{},"steady_state_fighters":{},)"
           R"("minimum_measured_fighters":{},"maximum_measured_fighters":{},)"
           R"("fighter_spawns_during_measurement":{},"lasers_spawned_during_measurement":{}}})",
-          result.fighter_stress_enabled,
+          result.configured_fighter_cap > 0,
           result.configured_fighter_cap,
           result.steady_state_fighters,
           result.minimum_measured_fighters,
@@ -460,7 +454,7 @@ auto to_json(BenchmarkResult const& result) -> std::string {
         result.hardware_threads,
         nlohmann::json(result.compiler).dump(),
         nlohmann::json(result.build_type).dump(),
-        result.tracy_enabled);
+        sim::profiling::available);
     return output;
 }
 } // namespace ioj::simulation_benchmark

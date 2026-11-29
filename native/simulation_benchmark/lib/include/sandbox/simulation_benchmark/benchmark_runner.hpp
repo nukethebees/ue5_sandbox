@@ -35,7 +35,6 @@ struct BenchmarkResult {
     double median_tick_microseconds{};
     double p95_tick_microseconds{};
     double p99_tick_microseconds{};
-    bool fighter_stress_enabled{};
     std::int32_t configured_fighter_cap{};
     std::uint32_t steady_state_fighters{};
     std::uint32_t minimum_measured_fighters{};
@@ -61,7 +60,6 @@ struct BenchmarkResult {
     unsigned int hardware_threads{};
     std::string compiler{};
     std::string build_type{};
-    bool tracy_enabled{};
 };
 
 [[nodiscard]] auto calculate_tick_count(double seconds,

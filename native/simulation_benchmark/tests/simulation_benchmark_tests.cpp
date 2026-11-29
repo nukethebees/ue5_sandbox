@@ -174,7 +174,6 @@ TEST(SimulationBenchmarkJson, EmitsStableSchemaAndEscapesStrings) {
     result.median_tick_microseconds = 25.0;
     result.p95_tick_microseconds = 40.0;
     result.p99_tick_microseconds = 50.0;
-    result.fighter_stress_enabled = true;
     result.configured_fighter_cap = 2000;
     result.steady_state_fighters = 2000;
     result.minimum_measured_fighters = 2000;
@@ -193,7 +192,8 @@ TEST(SimulationBenchmarkJson, EmitsStableSchemaAndEscapesStrings) {
     EXPECT_NE(json.find("\"frame_peak_payload_bytes\":123"), std::string::npos);
     EXPECT_NE(json.find("\"frame_total_root_claims\":456"), std::string::npos);
     EXPECT_NE(json.find("\"median_tick_microseconds\":25"), std::string::npos);
-    EXPECT_NE(json.find("\"configured_cap\":2000"), std::string::npos);
+    EXPECT_NE(json.find(R"("fighter_stress":{"enabled":true,"configured_cap":2000)"),
+              std::string::npos);
     EXPECT_NE(json.find("\"steady_state_fighters\":2000"), std::string::npos);
     EXPECT_NE(json.find("\"minimum_measured_fighters\":2000"), std::string::npos);
     EXPECT_NE(json.find("\"maximum_measured_fighters\":2000"), std::string::npos);
@@ -244,7 +244,6 @@ TEST(SimulationBenchmarkRunner, SaturatesAndMeasuresFighterStressScenario) {
                                      .saturation_timeout_seconds = 1.0})};
 
     ASSERT_TRUE(result.has_value()) << result.error();
-    EXPECT_TRUE(result->fighter_stress_enabled);
     EXPECT_EQ(result->configured_fighter_cap, 12);
     EXPECT_EQ(result->initial_capital_ships, 512);
     EXPECT_EQ(result->steady_state_fighters, 12);

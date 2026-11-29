@@ -23,7 +23,6 @@ target_compile_definitions(native-simulation-benchmark-lib PRIVATE
 )
 if(IOJ_WITH_TRACY)
   target_compile_definitions(native-simulation-benchmark-lib PRIVATE
-    IOJ_BENCHMARK_WITH_TRACY
     IOJ_WITH_TRACY
   )
   target_link_libraries(native-simulation-benchmark-lib PRIVATE Tracy::TracyClient)
