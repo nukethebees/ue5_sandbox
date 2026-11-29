@@ -39,7 +39,7 @@ class CountingResource final : public std::pmr::memory_resource {
   private:
     auto do_allocate(std::size_t const bytes, std::size_t const alignment) -> void* override {
         if (fail_allocations) {
-            throw std::bad_alloc{};
+            throw std::bad_alloc{}; // NOLINT(custom-no-exceptions)
         }
         ++allocation_count;
         return std::pmr::new_delete_resource()->allocate(bytes, alignment);
@@ -243,6 +243,7 @@ TEST(NativeCoreFrameMemoryResource, ScratchScopesReclaimAndCleanUpDuringExceptio
         resource.deallocate(reused, 64, 16);
     }
 
+    // NOLINTBEGIN(custom-no-exceptions)
     try {
         ioj::FrameScratchScope scope{resource};
         ioj::FrameArray<std::int32_t> values{&resource};
@@ -251,6 +252,7 @@ TEST(NativeCoreFrameMemoryResource, ScratchScopesReclaimAndCleanUpDuringExceptio
     } catch (std::int32_t const value) {
         EXPECT_EQ(value, 7);
     }
+    // NOLINTEND(custom-no-exceptions)
 
     auto const stats{resource.stats()};
     EXPECT_EQ(stats.current_claimed_bytes, 0);

@@ -25,12 +25,14 @@ auto pmr_resource_obeys_allocation_contract() -> bool {
             return false;
         }
     }
+    // NOLINTBEGIN(custom-no-exceptions)
     try {
         auto* const allocation{resource->allocate(std::numeric_limits<std::size_t>::max(), 64)};
         resource->deallocate(allocation, std::numeric_limits<std::size_t>::max(), 64);
     } catch (std::bad_alloc const&) {
         return true;
     }
+    // NOLINTEND(custom-no-exceptions)
     return false;
 }
 

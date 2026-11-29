@@ -84,7 +84,7 @@ class RecordingResource final : public std::pmr::memory_resource {
   private:
     auto do_allocate(std::size_t const bytes, std::size_t const alignment) -> void* override {
         if (std::exchange(fail_next, false)) {
-            throw std::bad_alloc{};
+            throw std::bad_alloc{}; // NOLINT(custom-no-exceptions)
         }
 
         auto* const pointer{std::pmr::new_delete_resource()->allocate(bytes, alignment)};
@@ -117,7 +117,7 @@ struct ThrowingValue {
     explicit ThrowingValue(std::int32_t const initial_value = 0)
         : value{initial_value} {
         if (constructions_before_throw == 0) {
-            throw std::runtime_error{"Element construction failed"};
+            throw std::runtime_error{"Element construction failed"}; // NOLINT(custom-no-exceptions)
         }
         if (constructions_before_throw > 0) {
             --constructions_before_throw;

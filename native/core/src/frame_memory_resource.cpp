@@ -46,6 +46,7 @@ auto FrameMemoryResource::try_allocate(std::size_t const bytes,
         auto remaining{backing_.size_bytes - current};
         if (std::align(alignment, allocation_bytes, aligned_pointer, remaining) == nullptr) {
             overflow_count_.fetch_add(1, std::memory_order_relaxed);
+            // NOLINTBEGIN(custom-no-exceptions)
             try {
                 auto* const allocation{upstream_.allocate(bytes, alignment)};
                 record_allocation(allocation, bytes);
@@ -54,6 +55,7 @@ auto FrameMemoryResource::try_allocate(std::size_t const bytes,
                 record_failure(bytes, alignment, current);
                 return nullptr;
             }
+            // NOLINTEND(custom-no-exceptions)
         }
 
         auto* const aligned_bytes{static_cast<std::byte*>(aligned_pointer)};
@@ -140,7 +142,7 @@ auto FrameMemoryResource::do_allocate(std::size_t const bytes, std::size_t const
     if (auto* const allocation{try_allocate(bytes, alignment)}) {
         return allocation;
     }
-    throw std::bad_alloc{};
+    throw std::bad_alloc{}; // NOLINT(custom-no-exceptions)
 }
 
 void FrameMemoryResource::do_deallocate(void* const pointer,

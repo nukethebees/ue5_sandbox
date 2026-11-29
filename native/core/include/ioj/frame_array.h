@@ -64,6 +64,7 @@ class FrameArray {
         } else {
             auto const new_capacity{growth_capacity(count)};
             auto* const new_data{allocate(new_capacity)};
+            // NOLINTBEGIN(custom-no-exceptions)
             try {
                 // Finish potentially throwing construction before moving existing values.
                 std::uninitialized_value_construct_n(new_data + size_, count - size_);
@@ -71,6 +72,7 @@ class FrameArray {
                 deallocate(new_data, new_capacity);
                 throw;
             }
+            // NOLINTEND(custom-no-exceptions)
             replace_storage(new_data, new_capacity);
         }
 
@@ -138,6 +140,7 @@ class FrameArray {
         requires std::is_constructible_v<T, Args...>
     auto emplace(Args&&... args) -> T& {
         if (size_ == max_supported_size) {
+            // NOLINTNEXTLINE(custom-no-exceptions)
             throw std::length_error{"FrameArray size exceeds its supported range"};
         }
 
@@ -146,6 +149,7 @@ class FrameArray {
         } else {
             auto const new_capacity{growth_capacity(size_ + 1)};
             auto* const new_data{allocate(new_capacity)};
+            // NOLINTBEGIN(custom-no-exceptions)
             try {
                 // Consume arguments before relocation invalidates references into the array.
                 std::construct_at(new_data + size_, std::forward<Args>(args)...);
@@ -153,6 +157,7 @@ class FrameArray {
                 deallocate(new_data, new_capacity);
                 throw;
             }
+            // NOLINTEND(custom-no-exceptions)
             replace_storage(new_data, new_capacity);
         }
 
@@ -200,6 +205,7 @@ class FrameArray {
 
     static void check_size(std::uint32_t const count) {
         if (count > max_supported_size) {
+            // NOLINTNEXTLINE(custom-no-exceptions)
             throw std::length_error{"FrameArray size exceeds its supported range"};
         }
     }

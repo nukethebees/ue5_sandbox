@@ -172,12 +172,14 @@ TEST(LinkedVector, RejectsUnrepresentableReserveAndPreservesValuesOnAllocationFa
     LinkedVector<int> values{resource};
     bool exhausted{};
     for (int i{}; i < 1024; ++i) {
+        // NOLINTBEGIN(custom-no-exceptions)
         try {
             values.emplace_back(i);
         } catch (std::bad_alloc const&) {
             exhausted = true;
             break;
         }
+        // NOLINTEND(custom-no-exceptions)
     }
 
     ASSERT_TRUE(exhausted);

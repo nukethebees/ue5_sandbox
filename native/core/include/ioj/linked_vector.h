@@ -221,7 +221,7 @@ class LinkedVector {
   private:
     [[noreturn]] static void allocation_failure() {
 #if defined(__cpp_exceptions)
-        throw std::bad_alloc{};
+        throw std::bad_alloc{}; // NOLINT(custom-no-exceptions)
 #else
         std::terminate();
 #endif

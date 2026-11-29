@@ -45,6 +45,7 @@ struct OverlapFixture {
     void detect_overlaps(std::span<EntityId const> overlap_candidates) {
         {
             FrameScratchScope scratch_scope{frame_memory};
+            // NOLINTBEGIN(custom-no-exceptions)
             try {
                 query_manager.detect_overlaps(owners.entity_tables.lookups,
                                               overlap_candidates,
@@ -58,6 +59,7 @@ struct OverlapFixture {
                               << ", claimed: " << stats.last_failure.claimed_bytes;
                 throw;
             }
+            // NOLINTEND(custom-no-exceptions)
         }
 
         auto const stats{frame_memory.stats()};
