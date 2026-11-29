@@ -616,7 +616,7 @@ TEST(NativeSimulation, KillTaskValuesMergeByTeamAndTargetAcrossDiscoveryPasses) 
     EXPECT_EQ(manager.task_value(blue), 3005);
     auto const target{simulation.capital_ships().get_entities().entity_ids()[1]};
     for (auto const task : {green, blue}) {
-        EXPECT_EQ(manager.instruction(manager.first_instruction(task)).data_kill(), target);
+        EXPECT_EQ(manager.instruction(manager.first_instruction(task)).kill(), target);
     }
 
     auto const advance_to_next_allocation{[&] {

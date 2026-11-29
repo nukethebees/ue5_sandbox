@@ -73,7 +73,7 @@ void TaskManager::reset() {
 
     checked_trigger_ranges_.clear();
 
-    static_cast<void>(add_task({Instruction::make_data_idle(), jump_to_idle}));
+    static_cast<void>(add_task({Instruction::make_idle(), jump_to_idle}));
 }
 /* **************************************** */
 // Task registration
@@ -322,14 +322,14 @@ void TaskManager::allocate(TaskAllocationContext const ctx) {
                 auto& team_tasks{active_tasks_[team]};
                 TaskId matching_task{};
                 for (auto const candidate_task : team_tasks) {
-                    if (instruction(first_instruction(candidate_task)).data_kill() == target) {
+                    if (instruction(first_instruction(candidate_task)).kill() == target) {
                         matching_task = candidate_task;
                         break;
                     }
                 }
 
                 if (!matching_task.is_valid()) {
-                    matching_task = add_task({Instruction::make_data_kill(target), jump_to_idle});
+                    matching_task = add_task({Instruction::make_kill(target), jump_to_idle});
                     team_tasks.push_back(matching_task);
                 }
 
@@ -346,7 +346,7 @@ void TaskManager::allocate(TaskAllocationContext const ctx) {
 
         // Retire tasks whose targets died since discovery.
         std::erase_if(team_tasks, [&](TaskId const task) {
-            auto const target{instruction(first_instruction(task)).data_kill()};
+            auto const target{instruction(first_instruction(task)).kill()};
             return life_states[ledger.history_index(target)] != LifeState::Alive;
         });
 

@@ -9,7 +9,6 @@
 #include "ioj/packed_value.h"
 #include "ioj/parse_enum.h"
 #include "ioj/sim/entities/entity_id.h"
-#include "ioj/sim/entities/entity_type.h"
 #include "ioj/sim/tasks/instruction_handle.h"
 
 #include <array>
@@ -18,11 +17,43 @@
 #include <cstdint>
 #include <optional>
 #include <string_view>
+#include <utility>
 
 namespace ioj::sim::tasks {
+struct MoveTo;
+
+namespace detail {
+using MoveToBase = PackedValueBase<MoveTo, PackedStorage<std::uint32_t, 32>{0}>;
+} // namespace detail
+
+struct MoveTo : detail::MoveToBase {
+  public:
+    // Storage
+    using Base = detail::MoveToBase;
+    using packed_integer_tag = packed::integer_tag;
+
+    // location_index
+    static constexpr PackedField<storage_type, std::uint32_t, 0, 32> location_index_layout{};
+
+    constexpr MoveTo() noexcept = default;
+    constexpr explicit MoveTo(std::uint32_t const location_index_value) noexcept
+        : Base{location_index_value} {}
+
+    [[nodiscard]] constexpr auto operator<=>(MoveTo const&) const noexcept = default;
+
+    [[nodiscard]] constexpr auto location_index() const noexcept -> std::uint32_t {
+        return extract<decltype(location_index_layout)>();
+    }
+    constexpr void set_location_index(std::uint32_t const value) noexcept {
+        insert<decltype(location_index_layout)>(value);
+    }
+};
+
+static_assert(valid_packed_value_layout<MoveTo>());
+
 using InstructionKindUnderlying = std::uint8_t;
 
-// Logical bit width: 8.
+// Logical bit width: 2.
 enum class InstructionKind : InstructionKindUnderlying {
     Kill = 0,
     Idle = 1,
@@ -50,7 +81,7 @@ namespace ioj::sim::tasks {
 struct Instruction;
 
 namespace detail {
-using InstructionBase = PackedValueBase<Instruction, PackedStorage<std::uint64_t, 64>{0}>;
+using InstructionBase = PackedValueBase<Instruction, PackedStorage<std::uint64_t, 34>{0}>;
 } // namespace detail
 
 struct Instruction : detail::InstructionBase {
@@ -60,34 +91,16 @@ struct Instruction : detail::InstructionBase {
     using packed_integer_tag = packed::integer_tag;
 
     // kind
-    static constexpr PackedField<storage_type, InstructionKind, 0, 8> kind_layout{};
+    static constexpr PackedField<storage_type, InstructionKind, 0, 2> kind_layout{};
 
-    // data
-    static constexpr PackedField<storage_type, storage_type, 8, 32> data_layout{};
+    // kill
+    static constexpr PackedField<storage_type, storage_type, 2, 32> kill_layout{};
 
-    // data_kill
-    static constexpr PackedField<storage_type, storage_type, 8, 32> data_kill_layout{};
-    static constexpr storage_type data_kill_invalid_value{4294967295ULL};
+    // move_to
+    static constexpr PackedField<storage_type, storage_type, 2, 32> move_to_layout{};
 
-    // data_move_to
-    static constexpr PackedField<storage_type, storage_type, 8, 32> data_move_to_layout{};
-
-    // data_jump
-    static constexpr PackedField<storage_type, storage_type, 8, 32> data_jump_layout{};
-    static constexpr storage_type data_jump_invalid_value{4294967295ULL};
-
-    // data_kill_index
-    static constexpr PackedField<storage_type, std::uint32_t, 8, 24> data_kill_index_layout{};
-
-    // data_kill_entity_type
-    static constexpr PackedField<storage_type, EntityType, 32, 8> data_kill_entity_type_layout{};
-
-    // data_move_to_location_index
-    static constexpr PackedField<storage_type, std::uint32_t, 8, 32>
-        data_move_to_location_index_layout{};
-
-    // data_jump_index
-    static constexpr PackedField<storage_type, std::uint32_t, 8, 32> data_jump_index_layout{};
+    // jump
+    static constexpr PackedField<storage_type, storage_type, 2, 32> jump_layout{};
 
     constexpr Instruction() noexcept = delete;
 
@@ -95,45 +108,37 @@ struct Instruction : detail::InstructionBase {
 
     [[nodiscard]] static constexpr auto is_valid_kind(InstructionKind const value) noexcept
         -> bool {
-        return value <= kind_layout.range.max;
+        return std::to_underlying(value) <= kind_layout.value_mask;
     }
-    [[nodiscard]] static constexpr auto is_valid_data_kill_index(std::uint32_t const value) noexcept
-        -> bool {
-        return static_cast<storage_type>(value) <= data_kill_index_layout.value_mask;
-    }
-    [[nodiscard]] static constexpr auto
-        is_valid_data_kill_entity_type(EntityType const value) noexcept -> bool {
-        return value <= data_kill_entity_type_layout.range.max;
-    }
-    [[nodiscard]] static constexpr auto make_data_kill(EntityId const data_kill_value) noexcept
+    [[nodiscard]] static constexpr auto make_kill(EntityId const kill_value) noexcept
         -> Instruction {
-        assert((data_kill_value.is_valid()));
-        auto result{from_raw(static_cast<storage_type>(
-            packed_pack<decltype(kind_layout)>(InstructionKind::Kill) |
-            packed_pack<decltype(data_kill_layout)>(
-                static_cast<storage_type>(data_kill_value.raw_value()))))};
+        assert((kill_value.is_valid()));
+        auto result{from_raw(
+            static_cast<storage_type>(packed_pack<decltype(kind_layout)>(InstructionKind::Kill) |
+                                      packed_pack<decltype(kill_layout)>(
+                                          static_cast<storage_type>(kill_value.raw_value()))))};
         return result;
     }
-    [[nodiscard]] static constexpr auto make_data_idle() noexcept -> Instruction {
-        auto result{from_raw(packed_pack<decltype(kind_layout)>(InstructionKind::Idle))};
-        return result;
-    }
-    [[nodiscard]] static constexpr auto
-        make_data_move_to(std::uint32_t const data_move_to_location_index_value) noexcept
+    [[nodiscard]] static constexpr auto make_move_to(MoveTo const move_to_value) noexcept
         -> Instruction {
+        assert((move_to_value.is_valid()));
         auto result{from_raw(
             static_cast<storage_type>(packed_pack<decltype(kind_layout)>(InstructionKind::MoveTo) |
-                                      packed_pack<decltype(data_move_to_location_index_layout)>(
-                                          data_move_to_location_index_value)))};
+                                      packed_pack<decltype(move_to_layout)>(
+                                          static_cast<storage_type>(move_to_value.raw_value()))))};
         return result;
     }
-    [[nodiscard]] static constexpr auto
-        make_data_jump(InstructionHandle const data_jump_value) noexcept -> Instruction {
-        assert((data_jump_value.is_valid()));
-        auto result{from_raw(static_cast<storage_type>(
-            packed_pack<decltype(kind_layout)>(InstructionKind::Jump) |
-            packed_pack<decltype(data_jump_layout)>(
-                static_cast<storage_type>(data_jump_value.raw_value()))))};
+    [[nodiscard]] static constexpr auto make_jump(InstructionHandle const jump_value) noexcept
+        -> Instruction {
+        assert((jump_value.is_valid()));
+        auto result{from_raw(
+            static_cast<storage_type>(packed_pack<decltype(kind_layout)>(InstructionKind::Jump) |
+                                      packed_pack<decltype(jump_layout)>(
+                                          static_cast<storage_type>(jump_value.raw_value()))))};
+        return result;
+    }
+    [[nodiscard]] static constexpr auto make_idle() noexcept -> Instruction {
+        auto result{from_raw(packed_pack<decltype(kind_layout)>(InstructionKind::Idle))};
         return result;
     }
     [[nodiscard]] constexpr auto is_valid() const noexcept -> bool {
@@ -142,15 +147,19 @@ struct Instruction : detail::InstructionBase {
         }
         switch (kind()) {
             case InstructionKind::Kill:
-                return extract<decltype(data_kill_layout)>() != data_kill_invalid_value &&
-                       is_valid_data_kill_entity_type(
-                           extract<decltype(data_kill_entity_type_layout)>());
+                return EntityId::from_raw(
+                           static_cast<EntityId::storage_type>(extract<decltype(kill_layout)>()))
+                    .is_valid();
             case InstructionKind::Idle:
                 return true;
             case InstructionKind::MoveTo:
-                return true;
+                return MoveTo::from_raw(
+                           static_cast<MoveTo::storage_type>(extract<decltype(move_to_layout)>()))
+                    .is_valid();
             case InstructionKind::Jump:
-                return extract<decltype(data_jump_layout)>() != data_jump_invalid_value;
+                return InstructionHandle::from_raw(static_cast<InstructionHandle::storage_type>(
+                                                       extract<decltype(jump_layout)>()))
+                    .is_valid();
             default:
                 return false;
         }
@@ -160,64 +169,22 @@ struct Instruction : detail::InstructionBase {
         return extract<decltype(kind_layout)>();
     }
 
-    [[nodiscard]] constexpr auto data_kill() const noexcept -> EntityId {
+    [[nodiscard]] constexpr auto kill() const noexcept -> EntityId {
         assert((kind() == InstructionKind::Kill));
         return EntityId::from_raw(
-            static_cast<EntityId::storage_type>(extract<decltype(data_kill_layout)>()));
-    }
-    constexpr void set_data_kill(EntityId const value) noexcept {
-        assert((kind() == InstructionKind::Kill));
-        assert((value.is_valid()));
-        insert<decltype(data_kill_layout)>(static_cast<storage_type>(value.raw_value()));
+            static_cast<EntityId::storage_type>(extract<decltype(kill_layout)>()));
     }
 
-    [[nodiscard]] constexpr auto data_jump() const noexcept -> InstructionHandle {
+    [[nodiscard]] constexpr auto move_to() const noexcept -> MoveTo {
+        assert((kind() == InstructionKind::MoveTo));
+        return MoveTo::from_raw(
+            static_cast<MoveTo::storage_type>(extract<decltype(move_to_layout)>()));
+    }
+
+    [[nodiscard]] constexpr auto jump() const noexcept -> InstructionHandle {
         assert((kind() == InstructionKind::Jump));
         return InstructionHandle::from_raw(
-            static_cast<InstructionHandle::storage_type>(extract<decltype(data_jump_layout)>()));
-    }
-    constexpr void set_data_jump(InstructionHandle const value) noexcept {
-        assert((kind() == InstructionKind::Jump));
-        assert((value.is_valid()));
-        insert<decltype(data_jump_layout)>(static_cast<storage_type>(value.raw_value()));
-    }
-
-    [[nodiscard]] constexpr auto data_kill_index() const noexcept -> std::uint32_t {
-        assert((kind() == InstructionKind::Kill));
-        return extract<decltype(data_kill_index_layout)>();
-    }
-    constexpr void set_data_kill_index(std::uint32_t const value) noexcept {
-        assert((kind() == InstructionKind::Kill));
-        assert((is_valid_data_kill_index(value)));
-        insert<decltype(data_kill_index_layout)>(value);
-    }
-
-    [[nodiscard]] constexpr auto data_kill_entity_type() const noexcept -> EntityType {
-        assert((kind() == InstructionKind::Kill));
-        return extract<decltype(data_kill_entity_type_layout)>();
-    }
-    constexpr void set_data_kill_entity_type(EntityType const value) noexcept {
-        assert((kind() == InstructionKind::Kill));
-        assert((is_valid_data_kill_entity_type(value)));
-        insert<decltype(data_kill_entity_type_layout)>(value);
-    }
-
-    [[nodiscard]] constexpr auto data_move_to_location_index() const noexcept -> std::uint32_t {
-        assert((kind() == InstructionKind::MoveTo));
-        return extract<decltype(data_move_to_location_index_layout)>();
-    }
-    constexpr void set_data_move_to_location_index(std::uint32_t const value) noexcept {
-        assert((kind() == InstructionKind::MoveTo));
-        insert<decltype(data_move_to_location_index_layout)>(value);
-    }
-
-    [[nodiscard]] constexpr auto data_jump_index() const noexcept -> std::uint32_t {
-        assert((kind() == InstructionKind::Jump));
-        return extract<decltype(data_jump_index_layout)>();
-    }
-    constexpr void set_data_jump_index(std::uint32_t const value) noexcept {
-        assert((kind() == InstructionKind::Jump));
-        insert<decltype(data_jump_index_layout)>(value);
+            static_cast<InstructionHandle::storage_type>(extract<decltype(jump_layout)>()));
     }
 };
 

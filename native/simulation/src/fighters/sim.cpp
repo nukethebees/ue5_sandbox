@@ -52,7 +52,7 @@ static auto is_instruction_complete(tasks::Instruction const instruction,
             // TODO: Check MoveTo arrival; keep Idle incomplete.
             return false;
         case tasks::InstructionKind::Kill:
-            return !is_target_alive(instruction.data_kill(), lookups);
+            return !is_target_alive(instruction.kill(), lookups);
         default:
             assert(false && "Invalid instruction kind");
             break;
@@ -220,11 +220,11 @@ void Sim::plan_instructions(ThinkingInputs const inputs) {
                 // TODO: Plan MoveTo movement.
                 break;
             case Kill:
-                target_ids[row] = instruction.data_kill();
+                target_ids[row] = instruction.kill();
                 break;
             case Jump:
                 clear_task_intent(row);
-                current_instruction = instruction.data_jump();
+                current_instruction = instruction.jump();
                 if (current_instruction == tasks::TaskManager::idle_instruction) {
                     auto& task{executors.current_tasks[index]};
                     manager.finish_task(teams[row], entity_ids[row], task);

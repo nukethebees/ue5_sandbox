@@ -1,6 +1,7 @@
 #include "support/simulation_checks.h"
 #include "support/simulation_test_support.h"
 #include <ioj/column_math.h>
+#include <ioj/sim/tasks/instruction.h>
 #include <ioj/sim/testing/entity_observations.h>
 #include <ioj/sim/testing/laser_spawns.h>
 #include <ioj/sim/testing/level_sim_test_access.h>
@@ -9,6 +10,9 @@
 #include <memory_resource>
 
 namespace ioj::sim::tests::tick_phases {
+static_assert(tasks::Instruction::storage.encoded_bits == 34);
+static_assert(sizeof(tasks::Instruction) == 8);
+
 auto make_world() -> SimulationScenario {
     SimulationScenario data{};
     data.runtime.clock_settings.tick_rate = ioj::Frequency::make(10.0);
@@ -495,7 +499,7 @@ TEST(TickPhases, CapitalDeathIsPublishedBeforeLogicEvaluation) {
             EXPECT_EQ(simulation.points(Team::White), 0);
             auto const& tasks{simulation.task_manager()};
             auto const instruction{tasks.first_instruction(tasks::TaskId{1})};
-            EXPECT_EQ(tasks.instruction(instruction).data_kill(),
+            EXPECT_EQ(tasks.instruction(instruction).kill(),
                       capitals.get_entities().entity_ids()[0]);
         }
 
