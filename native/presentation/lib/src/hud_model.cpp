@@ -3,8 +3,6 @@
 #include <algorithm>
 #include <cassert>
 #include <cmath>
-#include <limits>
-#include <stdexcept>
 #include <utility>
 
 namespace ioj::presentation {
@@ -25,9 +23,6 @@ void HudModel::initialise(sim::EntityCounts const& counts,
                              settings_.entity_count_update_period};
     for (auto const period : periods) {
         auto const ticks{std::ceil(period.get() * tick_loop_.tick_rate.hz())};
-        if (ticks < 1 || ticks > std::numeric_limits<PeriodicTickCountdown8::counter_type>::max()) {
-            throw std::invalid_argument{"HUD update period is outside the countdown range"};
-        }
         update_timers_.add_started(PeriodicTickCountdown8::period_type::make(
             static_cast<PeriodicTickCountdown8::counter_type>(ticks)));
     }

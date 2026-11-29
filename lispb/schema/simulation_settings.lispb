@@ -84,8 +84,8 @@
   :namespace ioj::sim
   (record HudSettings :comparison equality :generate-visitor true
     :generate-s7-reader true :generate-s7-writer true :s7-tag "hud"
-    (member player_status_update_period @settings_nonnegative_float :initializer 0.25f)
-    (member entity_count_update_period @settings_nonnegative_float :initializer 0.25f)
+    (member player_status_update_period @hud_update_period :initializer 0.25f)
+    (member entity_count_update_period @hud_update_period :initializer 0.25f)
     (projections (cpp))))
 
 (module geometry_shapes

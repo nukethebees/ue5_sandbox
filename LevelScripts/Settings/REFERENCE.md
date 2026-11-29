@@ -153,8 +153,8 @@
 
 | Member | Type | Enum values |
 | --- | --- | --- |
-| `:player-status-update-period` | `settings_nonnegative_float` | |
-| `:entity-count-update-period` | `settings_nonnegative_float` | |
+| `:player-status-update-period` | `hud_update_period` | |
+| `:entity-count-update-period` | `hud_update_period` | |
 
 ## `presentation`
 

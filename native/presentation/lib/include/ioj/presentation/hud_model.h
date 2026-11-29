@@ -9,6 +9,7 @@
 #include <ioj/presentation/sampled_speed_hud_view.h>
 #include <ioj/sim/entities/team_entity_array.h>
 #include <ioj/sim/levels/hud_settings.h>
+#include <ioj/sim/levels/hud_update_period.h>
 
 #include <array>
 #include <cstdint>
@@ -43,7 +44,7 @@ class HudModel {
   private:
     sim::HudSettings settings_;
     bool active_{};
-    FixedTickLoop tick_loop_;
+    FixedTickLoop tick_loop_{.tick_rate = sim::hud_tick_rate};
     PeriodicTickCountdown8 update_timers_;
     sim::EntityCounts entity_count_data_;
     std::optional<PlayerHudData> player_data_;

@@ -3,9 +3,9 @@
 
 #pragma once
 
-#include "ioj/constrained_numbers.h"
 #include "ioj/enum_strings.h"
 #include "ioj/enum_traits.h"
+#include "ioj/sim/levels/hud_update_period.h"
 
 #include <array>
 #include <cassert>
@@ -58,8 +58,8 @@ struct HudSettings {
         std::unreachable();
     }
 
-    ioj::NonNegativeFinite<float> player_status_update_period{0.25f};
-    ioj::NonNegativeFinite<float> entity_count_update_period{0.25f};
+    HudUpdatePeriod player_status_update_period{0.25f};
+    HudUpdatePeriod entity_count_update_period{0.25f};
 };
 } // namespace ioj::sim
 namespace ioj {

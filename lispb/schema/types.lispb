@@ -288,6 +288,7 @@
 (type settings_unit_open_float :spelling "ioj::OpenInterval<float, 0, 1>" :header "ioj/constrained_numbers.h")
 (type settings_unit_signed_float :spelling "ioj::Bounded<float, -1, 1>" :header "ioj/constrained_numbers.h")
 (type settings_nonnegative_float :spelling "ioj::NonNegativeFinite<float>" :header "ioj/constrained_numbers.h")
+(type hud_update_period :spelling "ioj::sim::HudUpdatePeriod" :header "ioj/sim/levels/hud_update_period.h")
 (type settings_nonnegative_int :spelling "ioj::NonNegative<std::int32_t>" :header "ioj/constrained_numbers.h")
 (type settings_positive_health :spelling "ioj::settings::PositiveHealth" :header "ioj/settings/simulation_constraints.h")
 (type settings_dot_product :spelling "ioj::settings::DotProduct" :header "ioj/settings/simulation_constraints.h")
