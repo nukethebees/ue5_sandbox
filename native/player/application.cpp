@@ -416,19 +416,17 @@ auto Application::process_input(double seconds) -> LoopResult {
         }
         publish_settings();
     }
-    auto const& events{input_.events()};
     LoopResult result{LoopControl::Continue};
-    std::size_t cursor{};
     for (;;) {
         input_.synchronize(route(), menu_.input_mode());
         if (!input_.commands().empty()) {
             collect_result(result, consume_commands());
             continue;
         }
-        if (cursor == events.order.size()) {
+        if (!input_.has_pending_events()) {
             break;
         }
-        cursor = input_.map_events(events, cursor);
+        input_.map_pending_events();
         collect_result(result, consume_commands());
         if (endpoint_.size() != 0) {
             collect_result(result, consume_replies());

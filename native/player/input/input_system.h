@@ -53,7 +53,8 @@ class InputSystem {
                 ControlsSettings const& controls,
                 host::NativeEndpoint& endpoint);
     auto poll() -> WindowInputEvents;
-    auto events() const -> PhysicalInputBatch const& { return devices_.events(); }
+    auto has_pending_events() const -> bool { return next_event_ < devices_.events().order.size(); }
+    auto map_pending_events() -> bool;
     auto commands() const -> std::span<InputCommand const> { return commands_; }
     void clear_commands() { commands_.clear(); }
     auto keyboard() const -> KeyboardLayout const& { return devices_.keyboard(); }
@@ -104,6 +105,7 @@ class InputSystem {
     ObserverInputState observer_;
     std::vector<RoutedButton> routed_buttons_;
     std::array<double, digital_action_repeatable_navigation_values.size()> repeat_delays_{};
+    std::size_t next_event_{};
     std::uint8_t pointer_capture_{};
     InputRoute route_{};
     MenuInputMode menu_mode_{};

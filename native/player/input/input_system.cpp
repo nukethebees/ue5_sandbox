@@ -148,7 +148,16 @@ auto InputSystem::editing_text() const -> bool {
 auto InputSystem::poll() -> WindowInputEvents {
     state_.begin_frame();
     commands_.clear();
+    if (has_pending_events()) {
+        return {};
+    }
+    next_event_ = 0;
     return devices_.poll();
+}
+auto InputSystem::map_pending_events() -> bool {
+    auto const before{endpoint_.size()};
+    next_event_ = map_events(devices_.events(), next_event_);
+    return endpoint_.size() != before;
 }
 void InputSystem::release_context() {
     auto const first{state_.transitions.size()};

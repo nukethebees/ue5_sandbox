@@ -65,15 +65,13 @@ class SdlPlayerInput : public ::testing::Test {
     void frame() {
         auto& view{host::tests::presentation};
         input_->poll();
-        auto const& physical{input_->events()};
-        std::size_t cursor{};
         do {
             auto const route{
                 menu_.presentation().screen == MenuScreen::Pause
                     ? InputRoute{InputContext::Menu, !menu_.presentation().navigation_blocked()}
                     : view.route};
             input_->synchronize(route, view.mode);
-            cursor = input_->map_events(physical, cursor);
+            input_->map_pending_events();
             for (auto const& command : input_->commands()) {
                 switch (command.kind) {
                     case InputCommand::Kind::Action:
@@ -129,7 +127,7 @@ class SdlPlayerInput : public ::testing::Test {
                 view.mode = menu_.input_mode();
             }
             unreal_.clear();
-        } while (cursor < physical.order.size());
+        } while (input_->has_pending_events());
         input_->publish_viewer_step(0.016);
         for (auto const& step : endpoint_.messages().viewer_steps) {
             view.motion = step.motion;
