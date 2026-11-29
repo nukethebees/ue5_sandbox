@@ -61,6 +61,7 @@ auto PlannerController::comparison_variant(bool first) const -> VariantId {
 }
 
 void PlannerController::submit(Transaction transaction) {
+    // NOLINTNEXTLINE(ioj-no-move-only-function)
     pending_.emplace_back([this, transaction = std::move(transaction)] {
         assert(document_ && document_->valid());
         last_edit_succeeded_ = document_->commit(transaction);
@@ -72,12 +73,14 @@ void PlannerController::submit(Transaction transaction) {
 }
 
 void PlannerController::select_declaration(std::string module, std::string name) {
+    // NOLINTNEXTLINE(ioj-no-move-only-function)
     pending_.emplace_back([this, module = std::move(module), name = std::move(name)]() mutable {
         select_now(std::move(module), std::move(name));
     });
 }
 
 void PlannerController::select_variant(VariantId variant) {
+    // NOLINTNEXTLINE(ioj-no-move-only-function)
     pending_.emplace_back([this, variant] {
         assert(document_ && document_->variants().contains(variant));
         if (active_variant_ != variant) {
@@ -91,6 +94,7 @@ void PlannerController::select_variant(VariantId variant) {
 }
 
 void PlannerController::select_created_declaration(std::string module) {
+    // NOLINTNEXTLINE(ioj-no-move-only-function)
     pending_.emplace_back([this, module = std::move(module)] {
         if (last_edit_succeeded_.value_or(false)) {
             auto const decls{document_->query().module(module).declarations()};
@@ -101,6 +105,7 @@ void PlannerController::select_created_declaration(std::string module) {
 }
 
 void PlannerController::select_created_variant() {
+    // NOLINTNEXTLINE(ioj-no-move-only-function)
     pending_.emplace_back([this] {
         if (last_edit_succeeded_.value_or(false)) {
             active_variant_ = document_->variants().ids().back();
@@ -113,6 +118,7 @@ void PlannerController::select_created_variant() {
 }
 
 void PlannerController::select_comparison_variant(bool first, VariantId variant) {
+    // NOLINTNEXTLINE(ioj-no-move-only-function)
     pending_.emplace_back([this, first, variant] {
         assert(document_ && document_->variants().contains(variant));
         auto& selected{first ? comparison_a_ : comparison_b_};
@@ -127,6 +133,7 @@ void PlannerController::select_comparison_variant(bool first, VariantId variant)
 }
 
 void PlannerController::undo() {
+    // NOLINTNEXTLINE(ioj-no-move-only-function)
     pending_.emplace_back([this] {
         assert(document_);
         if (document_->undo()) {
@@ -137,6 +144,7 @@ void PlannerController::undo() {
 }
 
 void PlannerController::redo() {
+    // NOLINTNEXTLINE(ioj-no-move-only-function)
     pending_.emplace_back([this] {
         assert(document_);
         if (document_->redo()) {
@@ -147,6 +155,7 @@ void PlannerController::redo() {
 }
 
 void PlannerController::save() {
+    // NOLINTNEXTLINE(ioj-no-move-only-function)
     pending_.emplace_back([this] {
         assert(document_);
         document_->save();
@@ -154,6 +163,7 @@ void PlannerController::save() {
 }
 
 void PlannerController::save_as(std::filesystem::path path, std::string target) {
+    // NOLINTNEXTLINE(ioj-no-move-only-function)
     pending_.emplace_back([this, path = std::move(path), target = std::move(target)] {
         assert(document_);
         document_->save_as(path, target);
@@ -161,6 +171,7 @@ void PlannerController::save_as(std::filesystem::path path, std::string target) 
 }
 
 void PlannerController::open(std::filesystem::path path, std::string target) {
+    // NOLINTNEXTLINE(ioj-no-move-only-function)
     pending_.emplace_back([this, path = std::move(path), target = std::move(target)] {
         if (document_ && document_->dirty()) {
             editor_.record_error("Save or undo the current edits before opening another project.");
@@ -171,6 +182,7 @@ void PlannerController::open(std::filesystem::path path, std::string target) {
 }
 
 void PlannerController::new_document() {
+    // NOLINTNEXTLINE(ioj-no-move-only-function)
     pending_.emplace_back([this] {
         if (document_ && document_->dirty()) {
             editor_.record_error("Save or undo the current edits before creating another project.");
@@ -182,6 +194,7 @@ void PlannerController::new_document() {
 
 auto PlannerController::drain() -> bool {
     last_edit_succeeded_.reset();
+    // NOLINTBEGIN(ioj-no-move-only-function) -- Drain the owned editor actions.
     if (pending_.empty() && !analysis_needed_) {
         return false;
     }
@@ -189,6 +202,7 @@ auto PlannerController::drain() -> bool {
         action();
     }
     pending_.clear();
+    // NOLINTEND(ioj-no-move-only-function)
     if (std::exchange(analysis_needed_, false)) {
         analyze();
     }

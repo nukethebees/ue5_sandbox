@@ -59,6 +59,7 @@ class PlannerController {
     EditorSession& editor_;
     std::optional<Document> document_;
     AnalysisStorage analysis_;
+    // NOLINTNEXTLINE(ioj-no-move-only-function) -- Queued editor actions own their captures.
     std::vector<std::move_only_function<void()>> pending_;
     std::string module_;
     std::string declaration_;
