@@ -29,7 +29,7 @@ void validate_variant_paths(DocumentState const& state) {
                 }
                 auto const& placements{types.bit_layout(type).placements};
                 found = std::ranges::any_of(placements, [&](auto const& placement) {
-                    return !placement.reserved && placement.source_path == path;
+                    return !placement.flags.reserved() && placement.source_path == path;
                 });
                 break;
             }

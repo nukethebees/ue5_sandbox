@@ -161,7 +161,7 @@ TEST(PackedRecord, ReservedAndMostSignificantFirstUseLogicalExtent) {
     auto const& layout{graph.bit_layout(*find_test_type(graph, "values", "Header"))};
     EXPECT_EQ(placement(layout, "version").offset, 28U);
     EXPECT_EQ(placement(layout, "length").offset, 0U);
-    EXPECT_TRUE(placement(layout, "future").reserved);
+    EXPECT_TRUE(placement(layout, "future").flags.reserved());
 }
 
 TEST(PackedRecord, UnionAlternativesOverlapAndExplicitExtentPads) {
@@ -199,7 +199,7 @@ TEST(PackedRecord, TaggedAlternativesResolveGuardsAndDirectNestedAccessors) {
     )")};
     auto const graph{schema::resolve_type_graph(manifest)};
     auto const& layout{graph.bit_layout(*find_test_type(graph, "values", "Instruction"))};
-    EXPECT_TRUE(placement(layout, "opcode").discriminator);
+    EXPECT_TRUE(placement(layout, "opcode").flags.discriminator());
     auto const& target{placement(layout, "payload_kill_entity_target_index")};
     ASSERT_EQ(target.guards.size(), 1U);
     EXPECT_EQ(target.offset, 6U);
@@ -259,6 +259,10 @@ TEST(TaggedUnion, ResolvesOwnedEnumSparseCasesAndNestedLogicalExtent) {
         schema::is_valid(graph.definitions().children.semantic_type[layout.tagged_cases[2].child]));
     auto const& pair{graph.bit_layout(*find_test_type(graph, "values", "Pair"))};
     EXPECT_EQ(pair.encoded_bits, 24U);
+    auto const left_kind_parent{placement(pair, "left_kind").parent};
+    ASSERT_TRUE(schema::is_valid(left_kind_parent));
+    EXPECT_EQ(&pair.placements[left_kind_parent.value], &placement(pair, "left"));
+    EXPECT_FALSE(schema::is_valid(placement(pair, "left").parent));
     EXPECT_EQ(placement(pair, "right_kind").offset, 12U);
 
     auto const source{
@@ -282,7 +286,7 @@ TEST(TaggedUnion, EmptyCaseNeedsOnlyAnInferredOneBitTag) {
     EXPECT_EQ(layout.encoded_bits, 1U);
     EXPECT_EQ(layout.storage_bits, 8U);
     ASSERT_EQ(layout.placements.size(), 1U);
-    EXPECT_TRUE(layout.placements.front().discriminator);
+    EXPECT_TRUE(layout.placements.front().flags.discriminator());
     EXPECT_EQ(layout.tagged_cases.size(), 1U);
     EXPECT_FALSE(layout.default_raw_value.has_value());
 }

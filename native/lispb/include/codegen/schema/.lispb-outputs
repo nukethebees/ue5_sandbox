@@ -1,4 +1,5 @@
 lispb-outputs-v1
+bit_placement_flags.h
 child_occurrence_kind.h
 declaration_kind.h
 enum_ordering.h

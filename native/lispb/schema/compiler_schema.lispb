@@ -381,6 +381,15 @@
     (member nonempty bool :bits 1)
     (projections (cpp :storage std::uint8_t))))
 
+(module compiler_bit_placement_flags
+  :header "bit_placement_flags.h"
+  :namespace lispb::codegen
+  (record BitPlacementFlags :layout packed
+    (member reserved bool)
+    (member discriminator bool)
+    (member alternative bool)
+    (projections (cpp))))
+
 (module compiler_physical_type_use_flags
   :header "physical_type_use_flags.h"
   :namespace lispb::codegen

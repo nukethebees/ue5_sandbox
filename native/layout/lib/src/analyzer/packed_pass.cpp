@@ -100,15 +100,15 @@ void
         auto const mask{placement.extent == 64
                             ? ~std::uint64_t{}
                             : ((std::uint64_t{1} << placement.extent) - 1) << placement.offset};
-        if (placement.reserved) {
+        if (placement.flags.reserved()) {
             child_reserved[index] |= mask;
         } else {
             // Exclude nested reserved regions unless another alternative uses their bits.
             child_payload[index] |= mask & ~(child_reserved[index] & ~child_payload[index]);
         }
-        if (placement.parent) {
-            child_payload[*placement.parent] |= child_payload[index];
-            child_reserved[*placement.parent] |= child_reserved[index];
+        if (lispb::schema::is_valid(placement.parent)) {
+            child_payload[placement.parent.value] |= child_payload[index];
+            child_reserved[placement.parent.value] |= child_reserved[index];
         } else {
             payload_mask |= child_payload[index];
             reserved_mask |= child_reserved[index];
@@ -120,14 +120,16 @@ void
         auto const columns{fields.view().resolve()};
         columns.parent()[row] = id;
         columns.segment()[row] = placement.child;
-        columns.reserved()[row] = placement.reserved;
+        columns.reserved()[row] = placement.flags.reserved();
         columns.semantic_type()[row] =
-            placement.reserved ? std::nullopt : std::optional{placement.type};
+            placement.flags.reserved() ? std::nullopt : std::optional{placement.type};
         columns.logical_type()[row] = context.storage.strings.intern(
-            placement.reserved ? "Reserved bits"
-                               : std::string{types.strings().view(types.name(placement.type))});
-        columns.kind()[row] = placement.reserved ? lispb::codegen::PackedFieldKind::unsigned_integer
-                                                 : field_kind(types, placement.type);
+            placement.flags.reserved()
+                ? "Reserved bits"
+                : std::string{types.strings().view(types.name(placement.type))});
+        columns.kind()[row] = placement.flags.reserved()
+                                ? lispb::codegen::PackedFieldKind::unsigned_integer
+                                : field_kind(types, placement.type);
         columns.schema_bit_width_auto()[row] = !children.bits[child].has_value();
         auto const original{std::ranges::find(
             baseline.placements, placement.path, &lispb::schema::BitPlacement::path)};
@@ -141,7 +143,7 @@ void
         if (placement.extent != 0) {
             columns.most_significant_bit()[row] = placement.offset + placement.extent - 1;
         }
-        if (placement.reserved) {
+        if (placement.flags.reserved()) {
             continue;
         }
         columns.maximum_unsigned_value()[row] = maximum_unsigned_value(placement.bits);

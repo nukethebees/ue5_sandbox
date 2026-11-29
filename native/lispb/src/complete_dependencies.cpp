@@ -50,13 +50,14 @@ auto complete_dependencies(schema::TypeGraph const& graph) -> CompleteDependenci
         if (is_packed_projection(graph, owner)) {
             auto const& placements{graph.bit_layout(owner).placements};
             for (auto const& placement : placements) {
-                if (placement.reserved) {
+                if (placement.flags.reserved()) {
                     continue;
                 }
                 auto const kind{graph.definition(placement.type).kind()};
-                auto const parent_type{placement.parent ? placements[*placement.parent].type
-                                                        : owner};
-                auto const tagged_payload{placement.alternative &&
+                auto const parent_type{schema::is_valid(placement.parent)
+                                           ? placements[placement.parent.value].type
+                                           : owner};
+                auto const tagged_payload{placement.flags.alternative() &&
                                           graph.definition(parent_type).kind() ==
                                               TypeDefinitionKind::tagged_union};
                 if (kind == TypeDefinitionKind::enumeration ||

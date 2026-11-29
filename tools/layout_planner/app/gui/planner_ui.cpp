@@ -1014,7 +1014,7 @@ void PlannerUi::draw_variants() {
     std::set<std::string> member_paths;
     if (auto const type{controller_.selected_type()}) {
         for (auto const& placement : document_->types().bit_layout(*type).placements) {
-            if (!placement.reserved) {
+            if (!placement.flags.reserved()) {
                 member_paths.insert(placement.source_path);
             }
         }

@@ -1,5 +1,6 @@
 #pragma once
 
+#include <codegen/schema/bit_placement_flags.h>
 #include <lispb/schema/indices.h>
 
 #include <compare>
@@ -24,12 +25,12 @@ struct BitAlternativeKey {
     auto operator<=>(BitAlternativeKey const&) const = default;
 
     ChildOccurrenceId child;
-    std::optional<std::uint32_t> parent;
+    BitPlacementId parent;
 };
 
 struct BitTaggedCase {
     ChildOccurrenceId child;
-    std::optional<std::uint32_t> parent;
+    BitPlacementId parent;
     BitGuard guard;
 };
 
@@ -38,17 +39,17 @@ struct BitPlacement {
     TypeId type;
     std::string path;
     std::string source_path;
-    std::optional<std::uint32_t> parent;
+    BitPlacementId parent;
     std::uint32_t offset{};
     std::uint32_t bits{};
     std::uint32_t extent{};
-    bool reserved{};
-    bool discriminator{};
-    bool alternative{};
+    codegen::BitPlacementFlags flags;
     std::vector<BitGuard> guards;
 };
 
 struct BitLayout {
+    auto append_placement(BitPlacement placement) -> BitPlacementId;
+
     std::optional<std::uint32_t> encoded_bits;
     std::uint32_t storage_bits{};
     std::optional<std::uint64_t> default_raw_value;
@@ -72,7 +73,7 @@ auto is_tagged_payload_boundary(TypeGraph const& graph,
 auto inside_tagged_payload_boundary(TypeGraph const& graph,
                                     TypeId root,
                                     BitLayout const& layout,
-                                    std::optional<std::uint32_t> parent) -> bool;
+                                    BitPlacementId parent) -> bool;
 auto inside_tagged_union(TypeGraph const& graph,
                          TypeId root,
                          BitLayout const& layout,
