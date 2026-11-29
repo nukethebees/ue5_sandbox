@@ -4,6 +4,7 @@
 
 #include <optional>
 #include <string>
+#include <string_view>
 
 namespace ioj::levels {
 struct LevelMetadata {
@@ -12,4 +13,13 @@ struct LevelMetadata {
     std::string description{};
     std::optional<float> par_time_seconds{};
 };
+struct LevelMetadataView {
+    std::string_view id;
+    std::string_view title;
+    std::string_view description;
+    std::optional<float> par_time_seconds;
+};
+inline auto view(LevelMetadata const& value) -> LevelMetadataView {
+    return {value.id.value, value.title, value.description, value.par_time_seconds};
+}
 }
