@@ -451,16 +451,18 @@ void SpatialQueryManager::refresh_spatial_index(LevelReadAccess const& level) {
     velocities_[EntityType::Fighter] = level.fighters().entities().view_velocities().resolve();
     if (auto const* player{level.player()}) {
         auto const& physical{player->physical_state()};
-        player_spatial_.location = Vector3f{physical.transform.location};
-        player_spatial_.velocity = Vector3f{physical.velocity};
-        auto const& location{player_spatial_.location};
-        auto const& velocity{player_spatial_.velocity};
-        locations_[EntityType::PlayerShip] = {
-            {&location.x(), 1}, {&location.y(), 1}, {&location.z(), 1}};
-        velocities_[EntityType::PlayerShip] = {
-            {&velocity.x(), 1}, {&velocity.y(), 1}, {&velocity.z(), 1}};
+        set_player_motion(Vector3f{physical.transform.location}, Vector3f{physical.velocity});
     }
+
     collision_system_.refresh_spatial_index(level);
+}
+void SpatialQueryManager::set_player_motion(Vector3f location, Vector3f velocity) {
+    player_location_ = location;
+    player_velocity_ = velocity;
+    locations_[EntityType::PlayerShip] = {
+        {&player_location_.x(), 1}, {&player_location_.y(), 1}, {&player_location_.z(), 1}};
+    velocities_[EntityType::PlayerShip] = {
+        {&player_velocity_.x(), 1}, {&player_velocity_.y(), 1}, {&player_velocity_.z(), 1}};
 }
 void SpatialQueryManager::detect_overlaps(EntityLookupTables const& lookups,
                                           std::span<EntityId const> const overlap_candidates,

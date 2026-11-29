@@ -1,5 +1,6 @@
 #pragma once
 #include <ioj/levels/team.h>
+#include <ioj/math_types.h>
 #include <ioj/sim/collision/collision_system.h>
 #include <ioj/sim/collision/line_traces.h>
 #include <ioj/sim/collision/query_result_types.h>
@@ -8,7 +9,6 @@
 #include <ioj/sim/entities/entity_instance_handle.h>
 #include <ioj/sim/entities/entity_type.h>
 #include <ioj/sim/entities/entity_type_radii.h>
-#include <ioj/sim/player/player_spatial_data.h>
 
 #include <cstddef>
 #include <cstdint>
@@ -131,6 +131,8 @@ struct SpatialQueryManager {
   private:
     friend struct SpatialQueryManagerTestAccess;
 
+    void set_player_motion(Vector3f location, Vector3f velocity);
+
     /* **************************************** */
     // State
     /* **************************************** */
@@ -138,6 +140,7 @@ struct SpatialQueryManager {
     EntityTypeRadii entity_radii_{};
     EnumArray<vectors3f::ConstView, EntityType> locations_;
     EnumArray<vectors3f::ConstView, EntityType> velocities_;
-    PlayerSpatialData player_spatial_;
+    Vector3f player_location_{};
+    Vector3f player_velocity_{};
 };
 }

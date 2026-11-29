@@ -191,9 +191,7 @@ struct CollisionAgentStorage {
         }
         return PlayerSpatialData{player_ids[0],
                                  Vector3f{player_transform.location},
-                                 Vector3f{player_velocity},
-                                 to_quaternion(Rotator3f{player_transform.rotator()}),
-                                 health_table.health(player_ids[0])};
+                                 to_quaternion(Rotator3f{player_transform.rotator()})};
     }
     void refresh(SpatialQueryManager& queries) const {
         SpatialQueryManagerTestAccess::set_motion(
@@ -207,7 +205,13 @@ struct CollisionAgentStorage {
             queries, EntityType::Turret, turrets.const_view().view_locations().resolve());
         SpatialQueryManagerTestAccess::set_motion(
             queries, EntityType::TubeSpinner, spinners.const_view().view_locations().resolve());
-        SpatialQueryManagerTestAccess::set_player(queries, player_spatial());
+        if (player_ids.empty()) {
+            SpatialQueryManagerTestAccess::set_motion(queries, EntityType::PlayerShip, {});
+        } else {
+            SpatialQueryManagerTestAccess::set_player_motion(
+                queries, Vector3f{player_transform.location}, Vector3f{player_velocity});
+        }
+
         rebuild(SpatialQueryManagerTestAccess::uniform_grid(queries),
                 queries.local_entity_bounds());
     }
@@ -258,12 +262,15 @@ struct CollisionQueryFixture {
 inline auto observe_entity(CollisionAgentStorage const& owners, EntityId const id)
     -> std::optional<EntityObservation> {
     if (id.entity_type() == EntityType::PlayerShip) {
-        auto const player{owners.player_spatial()};
-        if (!player || player->id != id) {
+        if (owners.player_ids.empty() || owners.player_ids.front() != id) {
             return {};
         }
-        return EntityObservation{
-            player->location, player->velocity, owners.player_team, player->health, 0};
+
+        return EntityObservation{Vector3f{owners.player_transform.location},
+                                 Vector3f{owners.player_velocity},
+                                 owners.player_team,
+                                 owners.health_table.health(id),
+                                 0};
     }
     auto observe = [&]<EntityType Type>(auto entities, vectors3f::ConstView velocities = {}) {
         return observe_entity_columns(id,

@@ -11,17 +11,9 @@ struct SpatialQueryManagerTestAccess {
         manager.locations_[type] = locations;
         manager.velocities_[type] = velocities;
     }
-    static void set_player(SpatialQueryManager& manager, std::optional<PlayerSpatialData> player) {
-        set_motion(manager, EntityType::PlayerShip, {});
-        if (player) {
-            manager.player_spatial_ = *player;
-            auto const& location{manager.player_spatial_.location};
-            auto const& velocity{manager.player_spatial_.velocity};
-            set_motion(manager,
-                       EntityType::PlayerShip,
-                       {{&location.x(), 1}, {&location.y(), 1}, {&location.z(), 1}},
-                       {{&velocity.x(), 1}, {&velocity.y(), 1}, {&velocity.z(), 1}});
-        }
+    static void
+        set_player_motion(SpatialQueryManager& manager, Vector3f location, Vector3f velocity) {
+        manager.set_player_motion(location, velocity);
     }
     static auto uniform_grid(SpatialQueryManager& manager) noexcept
         -> collision::CollisionUniformGrid& {

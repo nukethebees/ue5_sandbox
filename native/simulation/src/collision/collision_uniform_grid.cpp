@@ -162,7 +162,7 @@ void CollisionUniformGrid::rebuild_entity_grid(EntityAABBs const& entity_aabbs,
     }};
     auto& player_rows{storage.entity_row_to_aabb_row[EntityType::PlayerShip]};
     player_rows.assign(player ? 1u : 0u, invalid_entity_aabb_row);
-    if (player && is_alive(player->health)) {
+    if (player && is_alive(health.health(player->id))) {
         player_rows[0] = output_row;
         write_entity_bounds(
             output,

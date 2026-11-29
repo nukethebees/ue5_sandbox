@@ -50,8 +50,7 @@ void CollisionSystem::refresh_spatial_index(LevelReadAccess const& level) {
         entities.player =
             PlayerSpatialData{.id = player->unique_entity_id,
                               .location = Vector3f{transform.location},
-                              .orientation = to_quaternion(Rotator3f{transform.rotator()}),
-                              .health = entities.health.health(player->unique_entity_id)};
+                              .orientation = to_quaternion(Rotator3f{transform.rotator()})};
     }
     uniform_grid_.rebuild_entity_grid(entity_aabbs_, entities);
 }
