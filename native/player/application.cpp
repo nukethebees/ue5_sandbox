@@ -933,8 +933,11 @@ void Application::publish_catalog() {
 
     available_levels_.reserve(
         std::ranges::count(rows.levels, true, &presentation::LevelListing::unlocked));
-    for (auto [entry, row] : std::views::zip(loaded->levels, rows.levels)) {
-        if (row.unlocked) {
+    auto const level_count{loaded->levels.size()};
+    assert(rows.levels.size() == level_count);
+    for (std::size_t i{}; i < level_count; ++i) {
+        if (rows.levels[i].unlocked) {
+            auto& entry{loaded->levels[i]};
             available_levels_.emplace_back(std::move(*entry.definition),
                                            std::move(entry.source_path));
         }
