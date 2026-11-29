@@ -6,6 +6,7 @@
 #include "player/engine.h"
 #include "player/input/input_system.h"
 #include "player/native_endpoint.h"
+#include "player/run_mode.h"
 #include "player/window.h"
 #include <ioj/input/input_command.h>
 #include <ioj/levels/launch_options.h>
@@ -25,8 +26,6 @@ struct LevelControls;
 namespace sim {
 struct LevelSim;
 }
-
-enum class RunMode { Play, ExitWhenReady };
 
 class Application {
   public:

@@ -1,5 +1,6 @@
 #include "player/cli_args.h"
 
+#include "player/run_mode.h"
 #include <ioj/expected.h>
 #include <ioj/settings/launch_display_mode.h>
 #include <ioj/settings/screen_resolution.h>
@@ -60,9 +61,10 @@ auto parse_cli_args(int argc, char** argv) -> CliResult {
            "--window-size", set_size, "Initial client size for windowed mode")
         ->type_name("WIDTHxHEIGHT");
 
-    app.add_flag("--exit-when-ready",
-                 args.exit_when_ready,
-                 "Exit after the menu or level is ready (headless by default)");
+    app.add_flag_callback(
+        "--exit-when-ready",
+        [&] { args.run_mode = RunMode::ExitWhenReady; },
+        "Exit after the menu or level is ready (headless by default)");
 
     app.add_option(
         "--level", args.level_path, "S7 level (absolute or relative to the staged project)");

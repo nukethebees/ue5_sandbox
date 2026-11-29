@@ -1,6 +1,7 @@
 #include "player/application.h"
 #include "player/application_errors.h"
 #include "player/cli_args.h"
+#include "player/run_mode.h"
 #include <ioj/build_configuration.h>
 #include <ioj/files.h>
 #include <ioj/profiles/profile_manager.h>
@@ -124,7 +125,7 @@ auto run_player(CliArgs args, ApplicationErrors& errors) -> ApplicationResult {
     }
 
     auto requested_mode{args.launch_display_mode};
-    if (!requested_mode && args.exit_when_ready) {
+    if (!requested_mode && args.run_mode == RunMode::ExitWhenReady) {
         requested_mode = LaunchDisplayMode::Headless;
     }
 
@@ -158,7 +159,7 @@ auto run_player(CliArgs args, ApplicationErrors& errors) -> ApplicationResult {
                             std::move(settings),
                             std::move(*profile_manager),
                             scripts_directory,
-                            args.exit_when_ready ? RunMode::ExitWhenReady : RunMode::Play};
+                            args.run_mode};
     return application.run(arguments, args.level_path);
 }
 }

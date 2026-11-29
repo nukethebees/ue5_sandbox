@@ -1,5 +1,6 @@
 #pragma once
 
+#include "player/run_mode.h"
 #include <ioj/settings/launch_display_mode.h>
 #include <ioj/settings/screen_resolution.h>
 
@@ -15,7 +16,7 @@ struct CliArgs {
     std::filesystem::path user_directory;
     std::optional<LaunchDisplayMode> launch_display_mode;
     std::optional<ScreenResolution> initial_window_size;
-    bool exit_when_ready{};
+    RunMode run_mode{RunMode::Play};
 };
 
 using CliResult = std::expected<CliArgs, int>;

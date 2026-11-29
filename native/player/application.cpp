@@ -5,6 +5,7 @@
 #include "player/engine.h"
 #include "player/input/input_system.h"
 #include "player/level_controls.h"
+#include "player/run_mode.h"
 #include "player/window.h"
 #include <ioj/bridge/completed_level.h>
 #include <ioj/bridge/level_catalog.h>
