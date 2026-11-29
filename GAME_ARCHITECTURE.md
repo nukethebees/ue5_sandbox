@@ -95,14 +95,14 @@ flowchart TD
 
 `LevelSim::advance` dispatches pending tick-end events on entry to a live level and after each completed tick. A paused level can therefore consume a resume request without advancing simulation time. A running level can complete several fixed ticks before Unreal receives the next frame.
 
-| Phase | Work and data lifetime |
-| --- | --- |
-| Preparation | Commit spawns. Publish lookup rows and the spatial index. |
-| Thinking | Read the snapshot to choose tasks, movement, and fire commands. |
-| Action | Move and fire. Refresh spatial membership. |
-| Resolution | Apply damage and publish deaths. Sample level logic while rows still exist. |
-| ResolutionCommit | Remove entities and compact storage. Row handles expire. |
-| BetweenTicks | Dispatch tick-end events in queue order. After advance returns, native builds the presentation frame from fresh views. |
+| Phase            | Work and data lifetime                                                                                                 |
+| ---------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| Preparation      | Commit spawns. Publish lookup rows and the spatial index.                                                              |
+| Thinking         | Read the snapshot to choose tasks, movement, and fire commands.                                                        |
+| Action           | Move and fire. Refresh spatial membership.                                                                             |
+| Resolution       | Apply damage and publish deaths. Sample level logic while rows still exist.                                            |
+| ResolutionCommit | Remove entities and compact storage. Row handles expire.                                                               |
+| BetweenTicks     | Dispatch tick-end events in queue order. After advance returns, native builds the presentation frame from fresh views. |
 
 `SpatialQueryManager` owns the spatial index. A `LevelEntityRef` names an authored slot whose `EntityId` and ledger history survive death. Reacquire views after storage moves. [Phase implementation](native/simulation/src/levels/level_sim.cpp) · [Level timing](LevelScripts/docs/logic.md)
 
