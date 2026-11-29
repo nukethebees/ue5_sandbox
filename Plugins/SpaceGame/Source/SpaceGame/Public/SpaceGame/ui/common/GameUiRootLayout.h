@@ -1,7 +1,6 @@
 #pragma once
 
 #include <SpaceGame/levels/LevelCompletion.h>
-#include <SpaceGame/levels/LevelOutcome.h>
 
 #include <Blueprint/UserWidget.h>
 

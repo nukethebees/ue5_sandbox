@@ -2,6 +2,7 @@
 
 #include "SpaceGame/ui/common/HiveWidgets.h"
 #include "SpaceGame/ui/common/SGameButton.h"
+#include <ioj/levels/level_outcome.h>
 
 #include <Widgets/Images/SImage.h>
 #include <Widgets/Layout/SBorder.h>
@@ -57,12 +58,12 @@ void SLevelCompletionView::set_completion(FLevelCompletion const& completion) {
     auto const par_time_seconds{completion.par_time_seconds};
     auto const new_best_time{completion.new_best_time};
 
-    auto const succeeded{state == ELevelOutcome::Victory};
+    auto const succeeded{state == LevelOutcome::Victory};
     level_name_->SetText(level_display_name.IsEmpty()
                              ? NSLOCTEXT("LevelCompletion", "UnknownMission", "UNNAMED OPERATION")
                              : FText::FromString(level_display_name.ToUpper()));
     level_result_->SetText(
-        state == ELevelOutcome::Stopped ? NSLOCTEXT("LevelCompletion", "Stopped", "LEVEL ENDED")
+        state == LevelOutcome::Stopped ? NSLOCTEXT("LevelCompletion", "Stopped", "LEVEL ENDED")
         : succeeded ? NSLOCTEXT("LevelCompletion", "MissionComplete", "MISSION COMPLETE")
                     : NSLOCTEXT("LevelCompletion", "MissionFailed", "MISSION FAILED"));
     level_result_->SetColorAndOpacity(succeeded ? style_->palette().success

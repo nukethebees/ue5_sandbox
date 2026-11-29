@@ -94,7 +94,6 @@
         "lispb/schema/native_radar_positions.lispb"
       "lispb/schema/level_definition.lispb"
       "lispb/schema/batch_game.lispb"
-      "lispb/schema/enums.lispb"
       "lispb/schema/sandbox_ismc.lispb"
       "lispb/schema/facades.lispb"
       "lispb/schema/player_input.lispb"

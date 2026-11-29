@@ -5,6 +5,8 @@
 #include <Misc/Paths.h>
 #include <Styling/CoreStyle.h>
 
+#include <iterator>
+
 namespace ioj {
 namespace {
 auto srgb(TCHAR const* const value) -> FLinearColor {
@@ -93,12 +95,26 @@ auto make_progress_bar_style(FLinearColor const& background) -> FProgressBarStyl
 }
 
 auto icon_path(EGameUiIcon const icon) -> FString {
+    static constexpr TCHAR const* names[]{
+        TEXT("Hive"),
+        TEXT("Video"),
+        TEXT("Gameplay"),
+        TEXT("Audio"),
+        TEXT("Controls"),
+        TEXT("Accessibility"),
+        TEXT("System"),
+        TEXT("LevelIncomplete"),
+        TEXT("LevelComplete"),
+    };
+    static_assert(std::size(names) == enum_count<EGameUiIcon>());
+
     auto const plugin{IPluginManager::Get().FindPlugin(TEXT("SpaceGame"))};
     auto const root{plugin.IsValid()
                         ? plugin->GetBaseDir()
                         : FPaths::Combine(FPaths::ProjectPluginsDir(), TEXT("SpaceGame"))};
-    return FPaths::Combine(
-        root, TEXT("Resources/UI/Hive"), FString::Printf(TEXT("%s.svg"), LexToString(icon)));
+    return FPaths::Combine(root,
+                           TEXT("Resources/UI/Hive"),
+                           FString::Printf(TEXT("%s.svg"), names[static_cast<std::size_t>(icon)]));
 }
 
 auto make_icon(EGameUiIcon const icon) -> FSlateBrush {

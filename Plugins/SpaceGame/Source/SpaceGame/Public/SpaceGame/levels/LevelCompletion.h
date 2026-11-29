@@ -1,7 +1,7 @@
 #pragma once
 #include <ioj/duration.h>
 #include <ioj/kill_count.h>
-#include <SpaceGame/levels/LevelOutcome.h>
+#include <ioj/levels/level_outcome.h>
 
 #include <CoreMinimal.h>
 namespace ioj::profiles {
@@ -10,7 +10,7 @@ struct CompletedLevelView;
 struct FLevelCompletion {
     FName level_id;
     FString level_display_name;
-    ioj::ELevelOutcome state{ioj::ELevelOutcome::Stopped};
+    ioj::LevelOutcome state{ioj::LevelOutcome::Stopped};
     FString end_reason;
     FString winner;
     ioj::Duration elapsed_time;

@@ -8,15 +8,7 @@
     (value Victory :serialized-name "victory")
     (value Defeat :serialized-name "defeat")
     (value Stopped :serialized-name "stopped")
-    (projections
-      (cpp)
-      (unreal-projection ELevelOutcome
-        :namespace ioj
-        :header "Plugins/SpaceGame/Source/SpaceGame/Public/SpaceGame/levels/LevelOutcome.h"
-        :header-include "SpaceGame/levels/LevelOutcome.h"
-        :conversion-header "Plugins/SpaceGame/Source/SpaceGame/Public/SpaceGame/levels/LevelOutcomeConversion.h"
-        :native-header-include "ioj/levels/level_outcome.h"
-        :reflection uenum))))
+    (projections (cpp))))
 
 (module expr_kind
   :header "native/core/include/ioj/expr_kind.h"

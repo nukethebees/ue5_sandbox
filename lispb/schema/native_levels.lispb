@@ -38,16 +38,7 @@
     (value Blue :value "3" :serialized-name "blue")
     (value Orange :value "4" :serialized-name "orange")
     (value Yellow :value "5" :serialized-name "yellow")
-    (projections
-      (cpp)
-      (unreal-projection ETestTeam
-        :namespace ioj
-        :enum-array true
-        :header "Plugins/SpaceGame/Source/SpaceGamePresentation/Public/SpaceGamePresentation/entities/TestTeam.h"
-        :header-include "SpaceGamePresentation/entities/TestTeam.h"
-        :conversion-header "Plugins/SpaceGame/Source/SpaceGamePresentation/Public/SpaceGamePresentation/entities/TestTeamConversion.h"
-        :native-header-include "ioj/levels/team.h"
-        :reflection uenum))))
+    (projections (cpp))))
 
 
 

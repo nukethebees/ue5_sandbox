@@ -1,6 +1,5 @@
 #pragma once
 
-#include "SpaceGame/levels/LevelOutcome.h"
 #include "SpaceGame/ui/common/MenuActivatableWidget.h"
 #include "SpaceGamePresentation/ui/style/GameUiStyle.h"
 #include <SpaceGame/levels/LevelCompletion.h>
