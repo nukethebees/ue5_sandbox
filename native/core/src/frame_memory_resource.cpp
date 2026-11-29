@@ -20,6 +20,7 @@ FrameMemoryResource::FrameMemoryResource(std::size_t const capacity_bytes,
     : upstream_{upstream}
     , backing_{nullptr, capacity_bytes, backing_alignment} {
     if (capacity_bytes == 0) {
+        // NOLINTNEXTLINE(custom-no-exceptions)
         throw std::invalid_argument{"Frame memory capacity must be positive"};
     }
     backing_.data = static_cast<std::byte*>(upstream_.allocate(capacity_bytes, backing_alignment));

@@ -13,6 +13,7 @@ auto make_fixture() -> SimulationFixture {
         auto const loaded{levels::authoring::DefinitionReader{script_root}.read_settings_file(
             script_root / "Settings/level-defaults.scm")};
         if (!loaded) {
+            // NOLINTNEXTLINE(custom-no-exceptions)
             throw std::runtime_error{levels::format_diagnostics(loaded.error())};
         }
         return *loaded;
