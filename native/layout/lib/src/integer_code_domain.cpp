@@ -57,7 +57,7 @@ auto minimum_bits_for_code_count(ExactCodeCount const count) -> std::uint32_t {
 
 auto packed_range_count(PackedIntegerValue const minimum, PackedIntegerValue const maximum)
     -> std::optional<std::uint64_t> {
-    if (lispb::codegen::packed_integer_less(maximum, minimum)) {
+    if (maximum < minimum) {
         return std::nullopt;
     }
     if (minimum.negative && maximum.negative) {
@@ -72,7 +72,7 @@ auto packed_range_count(PackedIntegerValue const minimum, PackedIntegerValue con
 
 auto packed_range_span(PackedIntegerValue const minimum, PackedIntegerValue const maximum)
     -> std::optional<std::uint64_t> {
-    if (lispb::codegen::packed_integer_less(maximum, minimum)) {
+    if (maximum < minimum) {
         return std::nullopt;
     }
     if (minimum.negative && maximum.negative) {

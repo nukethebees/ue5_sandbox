@@ -77,8 +77,8 @@ void analyze_enum_backing(AnalysisContext& context, AnalysisId id) {
                 context.report(
                     {DiagnosticSeverity::error,
                      std::format("Enum value domain {} .. {} does not fit backing type '{}'.",
-                                 lispb::schema::format_enum_code(*domain.minimum_value),
-                                 lispb::schema::format_enum_code(*domain.maximum_value),
+                                 lispb::to_string(*domain.minimum_value),
+                                 lispb::to_string(*domain.maximum_value),
                                  backing_type)});
             }
         }

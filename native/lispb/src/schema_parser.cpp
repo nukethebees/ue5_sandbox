@@ -1070,7 +1070,7 @@ auto SchemaParser::parse_record_member(Declarations& declarations, sexpr::FormId
             if (integer.negative && !packed_integer_as_signed(integer)) {
                 parser_.fail(*value, "S7 integer bound is below the signed 64-bit range");
             }
-            spelling = format_packed_integer(integer);
+            spelling = lispb::to_string(integer);
         } else {
             spelling = std::format("{:.17e}", number);
         }

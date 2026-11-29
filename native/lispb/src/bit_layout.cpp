@@ -935,10 +935,8 @@ class BitLayoutResolver {
                 std::ranges::any_of(decls.items(scalars.named_codes[row]), [&](auto const code) {
                     return decls.packed_named_codes.value[code] == value;
                 })};
-            if (!fits ||
-                (!named &&
-                 (!codegen::packed_integer_less_equal(scalars.minimum_value[row], value) ||
-                  !codegen::packed_integer_less_equal(value, scalars.maximum_value[row])))) {
+            if (!fits || (!named && (scalars.minimum_value[row] > value ||
+                                     value > scalars.maximum_value[row]))) {
                 throw std::invalid_argument{
                     std::format("Packed default is outside its scalar domain: {}", placement.path)};
             }

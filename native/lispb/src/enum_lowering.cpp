@@ -25,6 +25,7 @@
 #include <codegen/schema/packed_integer_value.h>
 #include <lispb/indices.h>
 #include <lispb/schema/enum_domains.h>
+#include <lispb/schema/enum_signedness.h>
 #include <lispb/schema/enum_storage_requirement.h>
 #include <lispb/schema/type_graph.h>
 #include <lispb/strings.h>
@@ -313,7 +314,8 @@ class EnumLowering : public CppIRBuilder {
                 "Enum '{}' has no derivable C++ backing storage", ctx.text(enums.name[schema]))};
         }
 
-        return std_types().integer(requirement->bit_width, requirement->signedness);
+        return std_types().integer(requirement->bit_width,
+                                   requirement->signedness == schema::EnumSignedness::signed_);
     }
 
     auto enum_bit_width_comment(LoweringContext& ctx, DeclarationHandle const schema) -> NodeId {
@@ -348,13 +350,13 @@ class EnumLowering : public CppIRBuilder {
                 return {};
             }
 
-            auto const number{PackedIntegerValue::from_parts(code->negative, code->magnitude)};
-            if (!minimum || packed_integer_less(number, *minimum)) {
+            auto const number{*code};
+            if (!minimum || number < *minimum) {
                 minimum = number;
                 first = value;
             }
 
-            if (!maximum || packed_integer_less(*maximum, number)) {
+            if (!maximum || *maximum < number) {
                 maximum = number;
                 last = value;
             }
@@ -410,10 +412,7 @@ class EnumLowering : public CppIRBuilder {
                 return !type.is_signed &&
                        (underlying == type.name || underlying == type.native_name);
             })};
-        auto code = [&](std::size_t const ordinal) {
-            auto const value{*domains.code(domain, ordinal)};
-            return PackedIntegerValue::from_parts(value.negative, value.magnitude);
-        };
+        auto code = [&](std::size_t const ordinal) { return *domains.code(domain, ordinal); };
         auto member = [&](std::size_t const ordinal) {
             return scope_member(enum_type, enumerators.name[values[ordinal]]);
         };
@@ -466,10 +465,9 @@ class EnumLowering : public CppIRBuilder {
                     }
                 }
 
-                std::stable_sort(
-                    range_members.begin(), range_members.end(), [&](auto left, auto right) {
-                        return packed_integer_less(code(left), code(right));
-                    });
+                std::stable_sort(range_members.begin(),
+                                 range_members.end(),
+                                 [&](auto left, auto right) { return code(left) < code(right); });
                 auto const duplicates{
                     std::ranges::unique(range_members, [&](auto left, auto right) {
                         return code(left) == code(right);
@@ -493,9 +491,8 @@ class EnumLowering : public CppIRBuilder {
 
             Nodes body;
             if (known) {
-                std::ranges::sort(members, [&](auto left, auto right) {
-                    return packed_integer_less(code(left), code(right));
-                });
+                std::ranges::sort(members,
+                                  [&](auto left, auto right) { return code(left) < code(right); });
                 auto const duplicates{std::ranges::unique(
                     members, [&](auto left, auto right) { return code(left) == code(right); })};
                 members.erase(duplicates.begin(), duplicates.end());

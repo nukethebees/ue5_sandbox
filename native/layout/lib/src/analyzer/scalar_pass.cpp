@@ -84,19 +84,16 @@ auto compute_integer_domain(AnalysisContext& context, lispb::schema::TypeId type
                 .packed_named_codes.sentinel[types.declarations().packed_named_codes.index(code)]) {
             ++sentinel_count;
         }
-        if (lispb::codegen::packed_integer_less(
-                types.declarations()
-                    .packed_named_codes.value[types.declarations().packed_named_codes.index(code)],
-                required_minimum)) {
+        if (types.declarations()
+                .packed_named_codes.value[types.declarations().packed_named_codes.index(code)] <
+            required_minimum) {
             required_minimum =
                 types.declarations()
                     .packed_named_codes.value[types.declarations().packed_named_codes.index(code)];
         }
-        if (lispb::codegen::packed_integer_less(
-                required_maximum,
-                types.declarations()
-                    .packed_named_codes
-                    .value[types.declarations().packed_named_codes.index(code)])) {
+        if (required_maximum <
+            types.declarations()
+                .packed_named_codes.value[types.declarations().packed_named_codes.index(code)]) {
             required_maximum =
                 types.declarations()
                     .packed_named_codes.value[types.declarations().packed_named_codes.index(code)];
@@ -464,10 +461,8 @@ auto compute_varint_encoding(AnalysisContext& context, lispb::schema::TypeId typ
         integer_scalars.maximum_value[source_row], integer_varints.encoding[varint_row])};
     auto minimum_bytes{std::min(minimum_endpoint_bytes, maximum_endpoint_bytes)};
     auto const zero{PackedIntegerValue{0}};
-    if (lispb::codegen::packed_integer_less_equal(integer_scalars.minimum_value[source_row],
-                                                  zero) &&
-        lispb::codegen::packed_integer_less_equal(zero,
-                                                  integer_scalars.maximum_value[source_row])) {
+    if (integer_scalars.minimum_value[source_row] <= zero &&
+        zero <= integer_scalars.maximum_value[source_row]) {
         minimum_bytes = 1;
     }
     auto maximum_bytes{std::max(minimum_endpoint_bytes, maximum_endpoint_bytes)};

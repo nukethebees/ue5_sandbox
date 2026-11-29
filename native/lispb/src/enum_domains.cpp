@@ -4,6 +4,7 @@
 #include <codegen/schema/declarations.h>
 #include <codegen/schema/manifest.h>
 #include <codegen/schema/module_kind.h>
+#include <codegen/schema/packed_integer_value.h>
 #include <lispb/strings.h>
 
 #include <algorithm>
@@ -19,7 +20,7 @@
 namespace lispb::schema {
 namespace {
 
-auto parse_enum_code(std::string_view text) -> std::optional<EnumCode> {
+auto parse_enum_code(std::string_view text) -> std::optional<SignedMagnitude> {
     while (!text.empty() && std::isspace(static_cast<unsigned char>(text.front())) != 0) {
         text.remove_prefix(1);
     }
@@ -56,52 +57,17 @@ auto parse_enum_code(std::string_view text) -> std::optional<EnumCode> {
     if (error != std::errc{} || end != digits.data() + digits.size()) {
         return std::nullopt;
     }
-    return EnumCode{.negative = negative && magnitude != 0, .magnitude = magnitude};
+    return SignedMagnitude::from_parts(negative, magnitude);
 }
 
-auto next_enum_code(EnumCode const value) -> std::optional<EnumCode> {
+auto next_enum_code(SignedMagnitude const value) -> std::optional<SignedMagnitude> {
     if (value.negative) {
-        return value.magnitude == 1
-                 ? std::optional{EnumCode{.negative = false, .magnitude = 0}}
-                 : std::optional{EnumCode{.negative = true, .magnitude = value.magnitude - 1}};
+        return SignedMagnitude::from_parts(true, value.magnitude - 1);
     }
     if (value.magnitude == (std::numeric_limits<std::uint64_t>::max)()) {
         return std::nullopt;
     }
-    return EnumCode{.negative = false, .magnitude = value.magnitude + 1};
-}
-
-auto enum_code_less(EnumCode const left, EnumCode const right) -> bool {
-    if (left.negative != right.negative) {
-        return left.negative;
-    }
-    return left.negative ? left.magnitude > right.magnitude : left.magnitude < right.magnitude;
-}
-
-auto minimum_enum_bits(EnumCode const minimum, EnumCode const maximum, bool const signed_domain)
-    -> std::optional<std::uint8_t> {
-    if (!signed_domain) {
-        if (minimum.negative) {
-            return std::nullopt;
-        }
-        auto bits{std::uint8_t{1}};
-        auto remaining{maximum.magnitude};
-        while (remaining > 1) {
-            remaining >>= 1;
-            ++bits;
-        }
-        return bits;
-    }
-    for (auto bits{std::uint8_t{1}}; bits <= 64; ++bits) {
-        auto const magnitude_limit{bits == 64 ? (std::uint64_t{1} << 63)
-                                              : (std::uint64_t{1} << (bits - 1))};
-        auto const positive_limit{magnitude_limit - 1};
-        if (minimum.magnitude <= magnitude_limit &&
-            (maximum.negative || maximum.magnitude <= positive_limit)) {
-            return bits;
-        }
-    }
-    return std::nullopt;
+    return SignedMagnitude{value.magnitude + 1};
 }
 
 } // namespace
@@ -124,7 +90,7 @@ auto EnumDomains::values(EnumDomainId const id) const -> std::span<codegen::Enum
     return declarations_->items(values_[index(id)]);
 }
 auto EnumDomains::code(EnumDomainId const id, std::size_t const ordinal) const
-    -> std::optional<EnumCode> {
+    -> std::optional<SignedMagnitude> {
     auto const row{index(id)};
     assert(ordinal < values_[row].size());
     return codes_[code_offsets_[row] + ordinal];
@@ -200,7 +166,7 @@ auto EnumDomains::issue_message(EnumDomainId const id, std::size_t const ordinal
                                name());
         case EnumDomainIssueKind::negative_unsigned:
             return std::format("Explicitly unsigned enum domain contains negative value {}.",
-                               format_enum_code(*minimum_value[row]));
+                               lispb::to_string(*minimum_value[row]));
         case EnumDomainIssueKind::width_overflow:
             return "Enum value domain does not fit its signedness within the supported 64-bit "
                    "analysis range.";
@@ -232,24 +198,24 @@ auto EnumDomains::append(codegen::DeclarationHandle const declaration) -> EnumDo
         issue_kinds_.push_back(kind);
         issue_values_.push_back(value);
     };
-    std::optional<EnumCode> previous;
+    std::optional<SignedMagnitude> previous;
     bool has_prior_value{};
     bool all_codes_known{true};
-    std::vector<EnumCode> distinct_codes;
+    std::vector<SignedMagnitude> distinct_codes;
     distinct_codes.reserve(values(id).size());
     auto const& enumerators{store.enumerators};
     auto const& strings{store.strings()};
 
     for (auto const value : values(id)) {
         auto const value_row{enumerators.index(value)};
-        std::optional<EnumCode> code;
+        std::optional<SignedMagnitude> code;
         if (auto const initializer{enumerators.initializer[value_row]}) {
             code = parse_enum_code(strings.view(*initializer));
             if (!code) {
                 add_issue(EnumDomainIssueKind::non_literal, value);
             }
         } else if (!has_prior_value) {
-            code = EnumCode{.negative = false, .magnitude = 0};
+            code = SignedMagnitude{};
         } else if (previous) {
             code = next_enum_code(*previous);
             if (!code) {
@@ -273,10 +239,10 @@ auto EnumDomains::append(codegen::DeclarationHandle const declaration) -> EnumDo
         if (code) {
             previous = code;
             distinct_codes.push_back(*code);
-            if (!minimum_value[row] || enum_code_less(*code, *minimum_value[row])) {
+            if (!minimum_value[row] || *code < *minimum_value[row]) {
                 minimum_value[row] = code;
             }
-            if (!maximum_value[row] || enum_code_less(*maximum_value[row], *code)) {
+            if (!maximum_value[row] || *maximum_value[row] < *code) {
                 maximum_value[row] = code;
             }
         } else {
@@ -286,7 +252,7 @@ auto EnumDomains::append(codegen::DeclarationHandle const declaration) -> EnumDo
         codes_.push_back(code);
     }
 
-    std::ranges::sort(distinct_codes, enum_code_less);
+    std::ranges::sort(distinct_codes);
     distinct_code_count[row] = static_cast<std::uint64_t>(
         std::unique(distinct_codes.begin(), distinct_codes.end()) - distinct_codes.begin());
     if (all_codes_known && minimum_value[row] && maximum_value[row]) {
@@ -298,8 +264,8 @@ auto EnumDomains::append(codegen::DeclarationHandle const declaration) -> EnumDo
         if (!is_signed && minimum_value[row]->negative) {
             add_issue(EnumDomainIssueKind::negative_unsigned);
         } else {
-            minimum_required_bits[row] =
-                minimum_enum_bits(*minimum_value[row], *maximum_value[row], is_signed);
+            minimum_required_bits[row] = codegen::minimum_packed_integer_bits(
+                *minimum_value[row], *maximum_value[row], is_signed);
             if (!minimum_required_bits[row]) {
                 add_issue(EnumDomainIssueKind::width_overflow);
             }

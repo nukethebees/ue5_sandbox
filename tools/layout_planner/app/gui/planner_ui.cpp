@@ -8,6 +8,7 @@
 
 #include <lispb/diagnostics.h>
 #include <lispb/schema/declaration_query.h>
+#include <lispb/signed_magnitude.h>
 #include <lispb/strings.h>
 
 #include <imgui.h>
@@ -886,7 +887,7 @@ void PlannerUi::draw_distribution() {
                 found != settings.varint_distributions.end()) {
                 for (auto const& entry : found->second) {
                     ImGui::Text("%s: %llu",
-                                lispb::codegen::format_packed_integer(entry.value).c_str(),
+                                lispb::to_string(entry.value).c_str(),
                                 static_cast<unsigned long long>(entry.weight));
                 }
             }

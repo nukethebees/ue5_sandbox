@@ -3,6 +3,7 @@
 #include "integer_code_domain.hpp"
 
 #include <lispb/schema/enum_domains.h>
+#include <lispb/schema/enum_signedness.h>
 #include <lispb/schema/enum_storage_requirement.h>
 #include <lispb/schema/enum_types.h>
 
@@ -60,7 +61,9 @@ auto derived_enum_backing_type(lispb::schema::TypeGraph const& types,
         return std::nullopt;
     }
     return std::format("std::{}{}_t",
-                       std::string{requirement->signedness ? "int" : "uint"},
+                       std::string{requirement->signedness == lispb::schema::EnumSignedness::signed_
+                                       ? "int"
+                                       : "uint"},
                        requirement->bit_width);
 }
 

@@ -866,10 +866,10 @@ class TypeGraphBuilder {
                 auto maximum{schemas.maximum_value[source]};
                 for (auto const code_id : store_.items(schemas.named_codes[source])) {
                     auto const code{code_id};
-                    if (codegen::packed_integer_less(codes.value[code], minimum)) {
+                    if (codes.value[code] < minimum) {
                         minimum = codes.value[code];
                     }
-                    if (codegen::packed_integer_less(maximum, codes.value[code])) {
+                    if (maximum < codes.value[code]) {
                         maximum = codes.value[code];
                     }
                 }

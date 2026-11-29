@@ -56,12 +56,13 @@
 #include <codegen/schema/umbrella_module_schemas.h>
 #include <codegen/schema/union_schemas.h>
 #include <lispb/indices.h>
-#include <lispb/schema/enum_code.h>
 #include <lispb/schema/enum_domain_issue_severity.h>
 #include <lispb/schema/enum_domains.h>
+#include <lispb/schema/enum_signedness.h>
 #include <lispb/schema/enum_storage_requirement.h>
 #include <lispb/schema/integer_scalar_types.h>
 #include <lispb/schema/type_graph.h>
+#include <lispb/signed_magnitude.h>
 #include <lispb/strings.h>
 
 #include <algorithm>
@@ -596,7 +597,7 @@ class Validator {
         return std::nullopt;
     }
 
-    auto enum_code_fits(lispb::schema::EnumCode const code, EnumStorageDomain const storage)
+    auto enum_code_fits(lispb::SignedMagnitude const code, EnumStorageDomain const storage)
         -> bool {
         if (storage.is_unsigned) {
             if (code.negative) {
@@ -640,8 +641,9 @@ class Validator {
                                 enum_context)};
             }
             if (derived) {
-                storage_domain = EnumStorageDomain{.bit_width = derived->bit_width,
-                                                   .is_unsigned = !derived->signedness};
+                storage_domain = EnumStorageDomain{
+                    .bit_width = derived->bit_width,
+                    .is_unsigned = derived->signedness == lispb::schema::EnumSignedness::unsigned_};
             }
         }
         if (enums.signedness[schema] != schema::EnumSignedness::unspecified) {
@@ -816,8 +818,7 @@ class Validator {
                         std::format("{} requires resolved numeric codes", context)};
                 }
                 if (member) {
-                    codes.push_back(
-                        PackedIntegerValue::from_parts(code->negative, code->magnitude));
+                    codes.push_back(*code);
                 }
             }
             if (!found) {
@@ -826,7 +827,7 @@ class Validator {
             if (codes.empty()) {
                 throw std::invalid_argument{std::format("{} has no non-count members", context)};
             }
-            std::ranges::sort(codes, packed_integer_less);
+            std::ranges::sort(codes);
             auto const duplicates{std::ranges::unique(codes)};
             codes.erase(duplicates.begin(), duplicates.end());
             auto const code_count{codes.size()};
@@ -994,7 +995,7 @@ class Validator {
                 auto const code{domains.code(domain, found - values.begin())};
                 if (!accessor_keys
                          .emplace(*enumeration,
-                                  code ? schema::format_enum_code(*code) : text(key->enumerator))
+                                  code ? lispb::to_string(*code) : text(key->enumerator))
                          .second) {
                     throw std::invalid_argument{std::format(
                         "{} duplicate enum-accessor key {}", ctx, text(key->enumerator))};
@@ -1162,7 +1163,7 @@ class Validator {
                                  std::optional<std::uint32_t> const bit_width,
                                  SchemaRange<PackedNamedCodeId> const named_codes,
                                  std::string const& ctx) {
-        if (packed_integer_less(maximum_value, minimum_value)) {
+        if (maximum_value < minimum_value) {
             throw std::invalid_argument{std::format("{} minimum exceeds maximum", ctx)};
         }
         if (!signedness && minimum_value.negative) {
@@ -1172,8 +1173,7 @@ class Validator {
         auto required_minimum{minimum_value};
         auto required_maximum{maximum_value};
         std::set<StringId> code_names;
-        std::set<PackedIntegerValue, decltype(&packed_integer_less)> code_values{
-            packed_integer_less};
+        std::set<PackedIntegerValue> code_values;
         auto const& codes{declarations_.packed_named_codes};
         for (auto const code : declarations_.items(named_codes)) {
             auto const name{codes.name[code]};
@@ -1186,24 +1186,23 @@ class Validator {
                     std::format("{} has duplicate code: {}", ctx, text(name))};
             }
             if (!code_values.insert(value).second) {
-                throw std::invalid_argument{std::format(
-                    "{} has duplicate code value: {}", ctx, format_packed_integer(value))};
+                throw std::invalid_argument{
+                    std::format("{} has duplicate code value: {}", ctx, lispb::to_string(value))};
             }
             if (!signedness && value.negative) {
                 throw std::invalid_argument{
                     std::format("{} is negative in an unsigned domain", code_context)};
             }
-            auto const inside_live_range{packed_integer_less_equal(minimum_value, value) &&
-                                         packed_integer_less_equal(value, maximum_value)};
+            auto const inside_live_range{minimum_value <= value && value <= maximum_value};
             if (sentinel == inside_live_range) {
                 throw std::invalid_argument{
                     code_context + (sentinel ? " sentinel must be outside the live range"
                                              : " non-sentinel must be inside the live range")};
             }
-            if (packed_integer_less(value, required_minimum)) {
+            if (value < required_minimum) {
                 required_minimum = value;
             }
-            if (packed_integer_less(required_maximum, value)) {
+            if (required_maximum < value) {
                 required_maximum = value;
             }
         }
@@ -1279,8 +1278,8 @@ class Validator {
         auto const bit_width{representations.bit_width[representation]};
         auto const reserved_codes{representations.reserved_codes[representation]};
 
-        if (!packed_integer_less(integer_scalars.minimum_value[integer_scalars.index(source)],
-                                 integer_scalars.maximum_value[integer_scalars.index(source)])) {
+        if (integer_scalars.minimum_value[integer_scalars.index(source)] >=
+            integer_scalars.maximum_value[integer_scalars.index(source)]) {
             throw std::invalid_argument{
                 std::format("{} source range must contain at least two distinct values", ctx)};
         }

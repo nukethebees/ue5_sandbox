@@ -1,5 +1,6 @@
 #pragma once
 
+#include <lispb/schema/enum_signedness.h>
 #include <lispb/schema/indices.h>
 
 #include <cstdint>
@@ -7,7 +8,7 @@
 
 namespace lispb::schema {
 struct EnumStorageRequirement {
-    bool signedness{};
+    EnumSignedness signedness{EnumSignedness::unsigned_};
     std::uint8_t bit_width{};
 };
 

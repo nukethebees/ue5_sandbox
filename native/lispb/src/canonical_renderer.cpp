@@ -266,7 +266,7 @@ auto CanonicalRenderer::build_child(codegen::ChildOccurrenceId const child) -> E
     auto result{
         ir_.form("member", {ir_.atom(columns.name[child]), build_type_ref(columns.type[child])})};
     auto const atom{[this](auto value) { return ir_.atom(value); }};
-    auto const integer{[this](auto value) { return ir_.atom(format_packed_integer(value)); }};
+    auto const integer{[this](auto value) { return ir_.atom(lispb::to_string(value)); }};
     result.optional_field("count", columns.count[child]);
     result.optional_field("bits", columns.bits[child]);
     result.optional_field("tag", columns.tag[child], atom);
@@ -306,7 +306,7 @@ auto CanonicalRenderer::build_child(codegen::ChildOccurrenceId const child) -> E
 auto CanonicalRenderer::build_named_code(codegen::PackedNamedCodeId const code) -> Expr {
     auto const& codes{store_.packed_named_codes};
     auto result{ir_.form("code", {ir_.atom(codes.name[code])})};
-    result.field("value", ir_.atom(format_packed_integer(codes.value[code])));
+    result.field("value", ir_.atom(lispb::to_string(codes.value[code])));
     result.flag("sentinel", codes.sentinel[code]);
     return result.build();
 }
@@ -315,8 +315,8 @@ auto CanonicalRenderer::build_integer_scalar(codegen::DeclarationHandle const sc
     auto result{ir_.form("integer-scalar", {ir_.atom(scalars.name[schema])})};
     result
         .field("signed", scalars.signedness[schema] ? ir_.atoms.true_value : ir_.atoms.false_value)
-        .field("minimum", ir_.atom(format_packed_integer(scalars.minimum_value[schema])))
-        .field("maximum", ir_.atom(format_packed_integer(scalars.maximum_value[schema])))
+        .field("minimum", ir_.atom(lispb::to_string(scalars.minimum_value[schema])))
+        .field("maximum", ir_.atom(lispb::to_string(scalars.maximum_value[schema])))
         .field("bit-width",
                scalars.bit_width[schema].has_value() ? ir_.atom(*scalars.bit_width[schema])
                                                      : ir_.atoms.automatic);

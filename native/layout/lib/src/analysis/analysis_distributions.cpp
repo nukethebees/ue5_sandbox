@@ -114,10 +114,8 @@ auto analyze_distribution(AnalysisContext& context,
         auto const scalar{scalars.index(*source)};
         auto const& named_codes{types.declarations().packed_named_codes};
         for (auto const& entry : request.varint_distribution) {
-            auto const in_range{lispb::codegen::packed_integer_less_equal(
-                                    scalars.minimum_value[scalar], entry.value) &&
-                                lispb::codegen::packed_integer_less_equal(
-                                    entry.value, scalars.maximum_value[scalar])};
+            auto const in_range{scalars.minimum_value[scalar] <= entry.value &&
+                                entry.value <= scalars.maximum_value[scalar]};
             auto const named{std::ranges::any_of(
                 types.declarations().items(scalars.named_codes[scalar]), [&](auto code) {
                     return named_codes.value[named_codes.index(code)] == entry.value;
@@ -126,7 +124,7 @@ auto analyze_distribution(AnalysisContext& context,
                 context.report(
                     {DiagnosticSeverity::error,
                      std::format("Distribution value {} is outside the semantic source domain.",
-                                 lispb::codegen::format_packed_integer(entry.value))});
+                                 lispb::to_string(entry.value))});
                 continue;
             }
             append_entry(std::nullopt,

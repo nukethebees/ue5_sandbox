@@ -5,21 +5,13 @@
 #include <optional>
 #include <string>
 
-namespace lispb::codegen {
-
-auto packed_integer_less(PackedIntegerValue const left, PackedIntegerValue const right) -> bool {
-    if (left.negative != right.negative) {
-        return left.negative;
-    }
-    return left.negative ? left.magnitude > right.magnitude : left.magnitude < right.magnitude;
-}
-auto packed_integer_less_equal(PackedIntegerValue const left, PackedIntegerValue const right)
-    -> bool {
-    return left == right || packed_integer_less(left, right);
-}
-auto format_packed_integer(PackedIntegerValue const value) -> std::string {
+namespace lispb {
+auto to_string(SignedMagnitude const value) -> std::string {
     return (value.negative ? "-" : "") + std::to_string(value.magnitude);
 }
+}
+
+namespace lispb::codegen {
 auto packed_integer_as_unsigned(PackedIntegerValue const value) -> std::optional<std::uint64_t> {
     return value.negative ? std::nullopt : std::optional<std::uint64_t>{value.magnitude};
 }
@@ -57,11 +49,11 @@ auto packed_integer_fits_signed(PackedIntegerValue const value, std::uint32_t co
 }
 auto minimum_packed_integer_bits(PackedIntegerValue const minimum,
                                  PackedIntegerValue const maximum,
-                                 bool const signed_domain) -> std::optional<std::uint32_t> {
-    if (packed_integer_less(maximum, minimum)) {
+                                 bool const signed_domain) -> std::optional<std::uint8_t> {
+    if (maximum < minimum) {
         return std::nullopt;
     }
-    for (auto bits{std::uint32_t{1}}; bits <= 64; ++bits) {
+    for (auto bits{std::uint8_t{1}}; bits <= 64; ++bits) {
         auto const minimum_fits{signed_domain ? packed_integer_fits_signed(minimum, bits)
                                               : packed_integer_fits_unsigned(minimum, bits)};
         auto const maximum_fits{signed_domain ? packed_integer_fits_signed(maximum, bits)

@@ -22,7 +22,7 @@ auto derive_enum_storage_requirement(EnumDomains const& domains,
                              : *effective_width <= 16 ? 16U
                              : *effective_width <= 32 ? 32U
                                                       : 64U};
-    return EnumStorageRequirement{.signedness = domains.signedness[row] == EnumSignedness::signed_,
+    return EnumStorageRequirement{.signedness = domains.signedness[row],
                                   .bit_width = static_cast<std::uint8_t>(storage_width)};
 }
 }

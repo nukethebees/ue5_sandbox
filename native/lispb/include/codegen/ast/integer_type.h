@@ -1,5 +1,7 @@
 #pragma once
 
+#include <lispb/signed_magnitude.h>
+
 #include <cstdint>
 #include <limits>
 
@@ -11,9 +13,9 @@ struct IntegerType {
         return value_bits == 64 ? std::numeric_limits<std::uint64_t>::max()
                                 : (std::uint64_t{1} << value_bits) - 1;
     }
-    auto contains(std::uint64_t magnitude, bool negative) const -> bool {
-        return bits != 0 &&
-               (negative ? is_signed && magnitude <= maximum() + 1 : magnitude <= maximum());
+    auto contains(SignedMagnitude value) const -> bool {
+        return bits != 0 && (value.negative ? is_signed && value.magnitude <= maximum() + 1
+                                            : value.magnitude <= maximum());
     }
     auto promoted() const -> IntegerType { return bits < 32 ? IntegerType{32, true} : *this; }
     auto operator==(IntegerType const&) const -> bool = default;
@@ -23,8 +25,7 @@ struct IntegerType {
 };
 
 struct IntegerConstant {
-    std::uint64_t magnitude;
-    bool negative;
+    SignedMagnitude number;
     IntegerType type;
 };
 

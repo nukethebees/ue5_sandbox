@@ -569,15 +569,14 @@ class PackedEmitter : public CppIRBuilder {
                     }
                 }
             }
-            if (!packed_integer_less(representable_minimum, lower) &&
-                !packed_integer_less(upper, representable_maximum)) {
+            if (representable_minimum >= lower && upper >= representable_maximum) {
                 return {};
             }
             std::vector<Predicate> bounds;
-            if (packed_integer_less(representable_minimum, scalars.minimum_value[row])) {
+            if (representable_minimum < scalars.minimum_value[row]) {
                 bounds.push_back(binary(BinaryOperator::greater_equal, expression, minimum));
             }
-            if (packed_integer_less(scalars.maximum_value[row], representable_maximum)) {
+            if (scalars.maximum_value[row] < representable_maximum) {
                 bounds.push_back(binary(BinaryOperator::less_equal, expression, maximum));
             }
             std::vector<Predicate> alternatives{all(bounds)};
@@ -626,9 +625,7 @@ class PackedEmitter : public CppIRBuilder {
                         projected ? scope_member(type(context_.text(graph_.cpp_spelling(scalar)),
                                                       NameOrigin::global),
                                                  enumerator)
-                                  : cast(decoded,
-                                         integer(PackedIntegerValue::from_parts(code->negative,
-                                                                                code->magnitude)))};
+                                  : cast(decoded, integer(*code))};
                     checks.push_back(binary(BinaryOperator::equal, expression, enumerator_value));
                 }
                 return any(checks);
@@ -697,8 +694,8 @@ class PackedEmitter : public CppIRBuilder {
                 signedness, signedness ? std::uint64_t{1} << (bits - 1) : 0)};
             auto const maximum{PackedIntegerValue{mask(bits - (signedness ? 1 : 0))}};
             // The stored-domain predicate omits representable endpoints.
-            return packed_integer_less(scalars.maximum_value[row], maximum) &&
-                   (!signedness || packed_integer_less(minimum, scalars.minimum_value[row]));
+            return scalars.maximum_value[row] < maximum &&
+                   (!signedness || minimum < scalars.minimum_value[row]);
         }
         auto const definition{graph_.definition(logical)};
         if (definition.kind() == schema::TypeDefinitionKind::enumeration) {

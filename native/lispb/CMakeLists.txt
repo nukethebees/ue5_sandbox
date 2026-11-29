@@ -115,7 +115,6 @@ target_sources(lispb-schema PRIVATE
   src/canonical_renderer.cpp
   src/source_comments.cpp
   src/enum_storage_requirement.cpp
-  src/enum_code.cpp
   src/enum_domains.cpp
   src/fixed_point_value.cpp
   src/packed_value_internal.cpp

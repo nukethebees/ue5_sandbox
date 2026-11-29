@@ -3,6 +3,7 @@
 #include <codegen/schema/cpp_projection.h>
 #include <codegen/schema/declaration_handle.h>
 #include <codegen/schema/indices.h>
+#include <codegen/schema/packed_integer_value.h>
 #include <codegen/sexpr/parser.h>
 #include <lispb/indices.h>
 
@@ -22,7 +23,6 @@ class Declarations;
 class RegisteredTypes;
 struct TypeRegistry;
 struct ModuleHandle;
-struct PackedIntegerValue;
 struct ExternalScalarId;
 enum class Access : std::uint8_t;
 enum class RecordKind : std::uint8_t;

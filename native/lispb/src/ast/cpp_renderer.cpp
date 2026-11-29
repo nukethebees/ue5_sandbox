@@ -762,10 +762,7 @@ auto CppRenderer::brace_integer_type(CppTypeId type, EnvironmentId scope) -> Int
 }
 auto CppRenderer::integer_constant(Expr const value) const -> std::optional<IntegerConstant> {
     auto constant = [&](auto const number) -> IntegerConstant {
-        bool const negative{std::cmp_less(number, 0)};
-        auto const magnitude{negative ? std::uint64_t{0} - static_cast<std::uint64_t>(number)
-                                      : static_cast<std::uint64_t>(number)};
-        return {magnitude, negative, ir_.types.integer_type(ir_.expression_type(value))};
+        return {SignedMagnitude{number}, ir_.types.integer_type(ir_.expression_type(value))};
     };
     auto const index{value.index()};
     switch (value.kind()) {
@@ -798,9 +795,8 @@ auto CppRenderer::integer_constant(Expr const value) const -> std::optional<Inte
                 return std::nullopt;
             }
             result->type = result->type.promoted();
-            result->negative = !result->negative && result->magnitude != 0;
-            if (!result->type.is_signed ||
-                !result->type.contains(result->magnitude, result->negative)) {
+            result->number.negative = !result->number.negative && result->number.magnitude != 0;
+            if (!result->type.is_signed || !result->type.contains(result->number)) {
                 return std::nullopt;
             }
             return result;
@@ -812,12 +808,12 @@ auto CppRenderer::integer_constant(Expr const value) const -> std::optional<Inte
             }
             auto result{integer_constant(ir_.binary_exprs_.left[index])};
             auto const right{integer_constant(ir_.binary_exprs_.right[index])};
-            if (!result || !right || !result->negative || !result->type.is_signed ||
-                result->magnitude != result->type.maximum() || right->negative ||
-                right->magnitude != 1 || right->type != IntegerType{32, true}) {
+            if (!result || !right || !result->number.negative || !result->type.is_signed ||
+                result->number.magnitude != result->type.maximum() || right->number.negative ||
+                right->number.magnitude != 1 || right->type != IntegerType{32, true}) {
                 return std::nullopt;
             }
-            ++result->magnitude;
+            ++result->number.magnitude;
             return result;
         }
         default:
@@ -855,8 +851,7 @@ auto CppRenderer::append_integer_constant(std::string& output,
                                           TypeDestination const destination,
                                           RenderContext const& ctx) -> bool {
     auto const resolved{destination_type(destination.type, destination.scope)};
-    auto const fits{
-        ir_.types.integer_type(resolved.type).contains(value.magnitude, value.negative)};
+    auto const fits{ir_.types.integer_type(resolved.type).contains(value.number)};
     if (emission == IntegerEmission::initializer && !fits) {
         return false;
     }
@@ -864,11 +859,10 @@ auto CppRenderer::append_integer_constant(std::string& output,
     auto const preserve_type{emission == IntegerEmission::preserve_type || !fits};
     bool const small{preserve_type && value.type.bits < 32};
     bool const conversion{emission == IntegerEmission::conversion};
-    bool const braces{conversion &&
-                      brace_integer_type(destination.type, destination.scope)
-                          .contains(value.magnitude, value.negative) &&
-                      ir_.types.spelling(destination.type).find_first_of(" \t\r\n*&") ==
-                          std::string_view::npos};
+    bool const braces{
+        conversion &&
+        brace_integer_type(destination.type, destination.scope).contains(value.number) &&
+        ir_.types.spelling(destination.type).find_first_of(" \t\r\n*&") == std::string_view::npos};
     if (conversion) {
         if (!braces) {
             output += "static_cast<";
@@ -903,20 +897,22 @@ auto CppRenderer::append_integer_constant(std::string& output,
         } else if (!value.type.is_signed) {
             suffix = "U";
         }
-    } else if (!value.negative && value.magnitude > std::numeric_limits<std::int64_t>::max()) {
+    } else if (!value.number.negative &&
+               value.number.magnitude > std::numeric_limits<std::int64_t>::max()) {
         suffix = "ULL";
     }
 
-    bool const signed_minimum{value.negative && value.type.bits >= 32 &&
-                              value.magnitude == value.type.maximum() + 1 &&
+    bool const signed_minimum{value.number.negative && value.type.bits >= 32 &&
+                              value.number.magnitude == value.type.maximum() + 1 &&
                               (preserve_type || value.type.bits == 64)};
     if (signed_minimum) {
         output += '(';
     }
-    if (value.negative) {
+    if (value.number.negative) {
         output += '-';
     }
-    std::format_to(std::back_inserter(output), "{}", value.magnitude - (signed_minimum ? 1 : 0));
+    std::format_to(
+        std::back_inserter(output), "{}", value.number.magnitude - (signed_minimum ? 1 : 0));
     output += suffix;
     if (signed_minimum) {
         output += " - 1)";
@@ -955,17 +951,17 @@ auto CppRenderer::append_conditional_initializer(std::string& output,
                           ? right
                           : IntegerType{left.bits, left.is_signed && right.is_signed}};
     auto convert = [&](IntegerConstant& constant) {
-        if (!common.is_signed && constant.negative) {
-            constant.magnitude = (std::uint64_t{0} - constant.magnitude) & common.maximum();
-            constant.negative = false;
+        if (!common.is_signed && constant.number.negative) {
+            constant.number.magnitude =
+                (std::uint64_t{0} - constant.number.magnitude) & common.maximum();
+            constant.number.negative = false;
         }
         constant.type = common;
     };
     convert(*when_true);
     convert(*when_false);
     auto const type{ir_.types.integer_type(destination)};
-    if (!type.contains(when_true->magnitude, when_true->negative) ||
-        !type.contains(when_false->magnitude, when_false->negative)) {
+    if (!type.contains(when_true->number) || !type.contains(when_false->number)) {
         return false;
     }
 

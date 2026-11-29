@@ -1,9 +1,9 @@
 #pragma once
 
-#include <lispb/schema/enum_code.h>
+#include <lispb/signed_magnitude.h>
 
 namespace ioj::layout {
 
-using EnumCodeValue = lispb::schema::EnumCode;
+using EnumCodeValue = lispb::SignedMagnitude;
 
 }
