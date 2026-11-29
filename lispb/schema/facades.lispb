@@ -1,7 +1,6 @@
 (module player_phase_interface
   :header "native/simulation/include/ioj/sim/player/phase_interface.h"
   :namespace ioj::sim::player
-  :include-order ("SpaceGame/" "Sandbox/" "SandboxCore/")
   (facade InitialisationInterface @player_sim simulation
     :bind-access private
     :method-access private
@@ -57,7 +56,6 @@
 (module lasers_phase_interface
   :header "native/simulation/include/ioj/sim/lasers/phase_interface.h"
   :namespace ioj::sim::lasers
-  :include-order ("SpaceGame/" "Sandbox/" "SandboxCore/")
   (facade InitialisationInterface @lasers_sim simulation
     :bind-access private
     :method-access private
@@ -98,7 +96,6 @@
 (module capital_ships_phase_interface
   :header "native/simulation/include/ioj/sim/capital_ships/phase_interface.h"
   :namespace ioj::sim::capital_ships
-  :include-order ("SpaceGame/" "Sandbox/" "SandboxCore/")
   (facade InitialisationInterface @capital_ships_sim simulation
     :bind-access private
     :method-access private
@@ -157,7 +154,6 @@
 (module fighters_phase_interface
   :header "native/simulation/include/ioj/sim/fighters/phase_interface.h"
   :namespace ioj::sim::fighters
-  :include-order ("SpaceGame/" "Sandbox/" "SandboxCore/")
   (facade InitialisationInterface @fighters_sim simulation
     :bind-access private
     :method-access private
@@ -222,7 +218,6 @@
 (module turrets_phase_interface
   :header "native/simulation/include/ioj/sim/turrets/phase_interface.h"
   :namespace ioj::sim::turrets
-  :include-order ("SpaceGame/" "Sandbox/" "SandboxCore/")
   (facade InitialisationInterface @turrets_sim simulation
     :bind-access private
     :method-access private
@@ -293,7 +288,6 @@
 (module spinners_phase_interface
   :header "native/simulation/include/ioj/sim/spinners/phase_interface.h"
   :namespace ioj::sim::spinners
-  :include-order ("SpaceGame/" "Sandbox/" "SandboxCore/")
   (facade InitialisationInterface @spinners_sim simulation
     :bind-access private
     :method-access private

@@ -154,8 +154,6 @@
         (parameter file "CppFileId"))
       (method file_epilogue "std::span<StringId const>" :target-name "files.epilogue" :const true
         (parameter file "CppFileId"))
-      (method file_include_order "std::span<StringId const>" :target-name "files.include_order" :const true
-        (parameter file "CppFileId"))
       (method set_file_nodes "void" :target-name "files.set_nodes"
         (parameter file "CppFileId")
         (parameter nodes "std::span<NodeId const>"))

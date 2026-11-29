@@ -225,10 +225,6 @@ class CppIRBuilder {
         return ir_.files.epilogue(file);
     }
 
-    std::span<StringId const> file_include_order(CppFileId file) const {
-        return ir_.files.include_order(file);
-    }
-
     void set_file_nodes(CppFileId file, std::span<NodeId const> nodes) {
         ir_.files.set_nodes(file, nodes);
     }

@@ -74,8 +74,6 @@ class SettingsLowering : public CppIRBuilder {
         }
         auto const functions{build_functions(ctx, module, setting_types)};
         auto result{build_type_headers(ctx, module, setting_types)};
-        auto const include_order{
-            ctx.declarations.items(settings_store.include_order[settings_row])};
         auto const include_directory{
             std::filesystem::path{source_include(ctx, settings)}.parent_path()};
         auto header_nodes{node_list()};
@@ -104,8 +102,7 @@ class SettingsLowering : public CppIRBuilder {
         }
         auto const header_file{add_file({.path = settings_store.header[settings_row],
                                          .nodes = header_nodes.build(),
-                                         .flags = {.format_generated = true},
-                                         .include_order = {std::from_range, include_order}})};
+                                         .flags = {.format_generated = true}})};
         CppFileId source_file;
         if (auto const path{settings_store.source[settings_row]}) {
             auto source_nodes{node_list()};
@@ -115,8 +112,7 @@ class SettingsLowering : public CppIRBuilder {
                 .append(build_source(ctx, module, functions));
             source_file = add_file({.path = *path,
                                     .nodes = source_nodes.build(),
-                                    .flags = {.pragma_once = false, .format_generated = true},
-                                    .include_order = {std::from_range, include_order}});
+                                    .flags = {.pragma_once = false, .format_generated = true}});
         }
         result.push_back(
             append_module(settings_store.name[settings_row], header_file, source_file));
@@ -413,7 +409,6 @@ class SettingsLowering : public CppIRBuilder {
             std::filesystem::path{ctx.text(settings_store.header[settings_row])}.parent_path()};
         auto const include_directory{
             std::filesystem::path{source_include(ctx, settings)}.parent_path()};
-        auto const include_order{decls.items(settings_store.include_order[settings_row])};
         auto const prelude{settings_store.prelude_lines[settings_row]};
         std::vector<ModuleId> result;
         auto emit_header = [&](std::string_view const name,
@@ -442,8 +437,7 @@ class SettingsLowering : public CppIRBuilder {
             auto const path{output_directory / (snake_case_type_name(name) + ".h")};
             auto const file{add_file({.path = store_text(path.generic_string()),
                                       .nodes = header.build(),
-                                      .flags = {.format_generated = true},
-                                      .include_order = {std::from_range, include_order}})};
+                                      .flags = {.format_generated = true}})};
             result.push_back(append_module(store_text(name), file));
         };
         auto add_enum = [&](std::string_view const name, std::vector<std::string> const& names) {

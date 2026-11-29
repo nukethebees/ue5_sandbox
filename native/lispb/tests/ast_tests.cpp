@@ -211,24 +211,21 @@ TEST_F(AstTest, CollectsNestedTypeDependenciesOnceAndInGroups) {
         "TArray<FElement>", {types.dependency("TArray<FElement>", "Containers/Array.h"), element})};
     auto const file{ir.files.add(
         {.path = ir.strings.intern("Example.h"),
-         .nodes =
-             {
-                 ir.include_dependencies(),
-                 ir.lines(2),
-                 ir.add_record(
-                     {.name = ir.name("FData"),
-                      .children = {ir.instance_member(array, ir.strings.intern("first")),
-                                   ir.instance_member(array, ir.strings.intern("second"))}}),
-             },
-         .include_order = {ir.strings.intern("Project/")}})};
+         .nodes = {
+             ir.include_dependencies(),
+             ir.lines(2),
+             ir.add_record({.name = ir.name("FData"),
+                            .children = {ir.instance_member(array, ir.strings.intern("first")),
+                                         ir.instance_member(array, ir.strings.intern("second"))}}),
+         }})};
 
     auto const rendered{CppRenderer{ir}.render(file)};
     EXPECT_EQ(rendered.find("Project/Element.h"), rendered.rfind("Project/Element.h"));
     EXPECT_EQ(rendered.find("Containers/Array.h"), rendered.rfind("Containers/Array.h"));
-    EXPECT_LT(rendered.find("Project/Element.h"), rendered.find("Containers/Array.h"));
+    EXPECT_LT(rendered.find("Containers/Array.h"), rendered.find("Project/Element.h"));
 }
 
-TEST_F(AstTest, SortsDependencyIncludesWithinConfiguredGroups) {
+TEST_F(AstTest, SortsDependencyIncludes) {
     auto const array_type{
         types.intern("TArray<int32>", {types.dependency("TArray<int32>", "Containers/Array.h")})};
     auto const file{ir.files.add(
@@ -238,12 +235,11 @@ TEST_F(AstTest, SortsDependencyIncludesWithinConfiguredGroups) {
                                       ir.strings.intern("z")),
                    ir.instance_member(types.intern("FA", {types.dependency("FA", "Project/A.h")}),
                                       ir.strings.intern("a")),
-                   ir.instance_member(array_type, ir.strings.intern("values"))},
-         .include_order = {ir.strings.intern("Project/")}})};
+                   ir.instance_member(array_type, ir.strings.intern("values"))}})};
 
     auto const rendered{CppRenderer{ir}.render(file)};
     EXPECT_LT(rendered.find("Project/A.h"), rendered.find("Project/Z.h"));
-    EXPECT_LT(rendered.find("Project/Z.h"), rendered.find("Containers/Array.h"));
+    EXPECT_LT(rendered.find("Containers/Array.h"), rendered.find("Project/A.h"));
 }
 
 TEST_F(AstTest, RendersExplicitIncludesAtTheirNodeLocation) {

@@ -218,20 +218,17 @@ class ModuleAssembler : public CppIRBuilder {
                 source.append(std::move(source_tail_nodes));
             }
         }
-        auto const include_order{ctx.declarations.items(settings_store.include_order[settings])};
-        auto const header_file{add_file(
-            {.path = settings_store.header[settings],
-             .nodes = header.build(),
-             .flags = {.clang_format_off = !format_generated, .format_generated = format_generated},
-             .include_order = {std::from_range, include_order}})};
+        auto const header_file{add_file({.path = settings_store.header[settings],
+                                         .nodes = header.build(),
+                                         .flags = {.clang_format_off = !format_generated,
+                                                   .format_generated = format_generated}})};
         CppFileId source_file;
         if (auto const path{settings_store.source[settings]}; path) {
             source_file = add_file({.path = *path,
                                     .nodes = source.build(),
                                     .flags = {.pragma_once = false,
                                               .clang_format_off = !format_generated,
-                                              .format_generated = format_generated},
-                                    .include_order = {std::from_range, include_order}});
+                                              .format_generated = format_generated}});
         }
         auto const result{append_module(settings_store.name[settings], header_file, source_file)};
 

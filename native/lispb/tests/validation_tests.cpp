@@ -1830,34 +1830,6 @@ INSTANTIATE_TEST_SUITE_P(
                     EmptyModuleSettingCase{"Namespace", &ModuleSettingsStore::namespace_name}),
     [](testing::TestParamInfo<EmptyModuleSettingCase> const& info) { return info.param.name; });
 
-struct InvalidIncludeOrderCase {
-    char const* name;
-    std::vector<std::string_view> prefixes;
-};
-
-using InvalidIncludeOrder = testing::TestWithParam<InvalidIncludeOrderCase>;
-
-TEST_P(InvalidIncludeOrder, RejectsDuplicateAndEmptyPrefixes) {
-    CompilerTestContext ctx;
-    auto& declarations{ctx.storage.declarations};
-    auto const module{valid_soa_module(ctx)};
-    auto const settings{declarations.normal_modules.settings[module]};
-    std::vector<StringId> prefixes;
-    for (auto const prefix : GetParam().prefixes) {
-        prefixes.push_back(ctx.storage.strings.intern(prefix));
-    }
-    declarations.module_settings_store.include_order[settings] = declarations.range(prefixes);
-
-    expect_invalid_module(ctx, module);
-}
-
-INSTANTIATE_TEST_SUITE_P(
-    Validation,
-    InvalidIncludeOrder,
-    testing::Values(InvalidIncludeOrderCase{"Duplicate", {"Project/", "Project/"}},
-                    InvalidIncludeOrderCase{"Empty", {""}}),
-    [](testing::TestParamInfo<InvalidIncludeOrderCase> const& info) { return info.param.name; });
-
 TEST(Validation, RejectsMalformedQualifiedNamespaces) {
     CompilerTestContext ctx;
     auto& declarations{ctx.storage.declarations};

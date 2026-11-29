@@ -16,7 +16,6 @@ auto ModuleSettingsStore::append() -> ModuleSettingsId {
     source.push_back({});
     header_include.push_back({});
     namespace_name.push_back({});
-    include_order.push_back({});
     prelude_lines.push_back({});
     return ModuleSettingsId{index + 1};
 }
@@ -29,7 +28,6 @@ auto ModuleSettingsStore::clone(ModuleSettingsId id) -> ModuleSettingsId {
     source[destination] = source[source_index];
     header_include[destination] = header_include[source_index];
     namespace_name[destination] = namespace_name[source_index];
-    include_order[destination] = include_order[source_index];
     prelude_lines[destination] = prelude_lines[source_index];
     return result;
 }
@@ -39,7 +37,6 @@ void ModuleSettingsStore::clear() {
     source.clear();
     header_include.clear();
     namespace_name.clear();
-    include_order.clear();
     prelude_lines.clear();
 }
 

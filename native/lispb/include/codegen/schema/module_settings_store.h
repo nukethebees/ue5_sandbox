@@ -24,7 +24,6 @@ struct ModuleSettingsStore {
     Column<std::optional<StringId>> source;
     Column<std::optional<StringId>> header_include;
     Column<std::optional<StringId>> namespace_name;
-    Column<SchemaRange<StringId>> include_order;
     Column<SchemaRange<StringId>> prelude_lines;
 };
 

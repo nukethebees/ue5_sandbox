@@ -586,9 +586,6 @@ class Validator {
                 *modules.namespace_name[settings],
                 std::format("Module '{}' namespace", text(modules.name[settings])));
         }
-        require_unique_names(
-            modules.include_order[settings],
-            std::format("Module '{}' include order", text(modules.name[settings])));
     }
 
     auto enum_storage_domain(std::string_view const spelling) -> std::optional<EnumStorageDomain> {

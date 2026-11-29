@@ -16,7 +16,6 @@ auto CppFiles::add(CppFileDefinition const& definition) -> CppFileId {
     nodes_.push_back(save_nodes(definition.nodes));
     prologue_.push_back(save_text(definition.prologue));
     epilogue_.push_back(save_text(definition.epilogue));
-    include_order_.push_back(save_text(definition.include_order));
     return result;
 }
 
@@ -32,9 +31,6 @@ auto CppFiles::prologue(CppFileId file) const -> std::span<StringId const> {
 }
 auto CppFiles::epilogue(CppFileId file) const -> std::span<StringId const> {
     return text(epilogue_[index(file)]);
-}
-auto CppFiles::include_order(CppFileId file) const -> std::span<StringId const> {
-    return text(include_order_[index(file)]);
 }
 void CppFiles::set_nodes(CppFileId file, std::span<NodeId const> nodes) {
     nodes_[index(file)] = save_nodes(nodes);
@@ -55,7 +51,6 @@ void CppFiles::clear() {
     nodes_.clear();
     prologue_.clear();
     epilogue_.clear();
-    include_order_.clear();
     node_references_.clear();
     text_references_.clear();
 }

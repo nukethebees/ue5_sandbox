@@ -15,7 +15,6 @@ struct CppFileDefinition {
     CppFileDefinitionFlags flags{};
     std::vector<StringId> prologue;
     std::vector<StringId> epilogue;
-    std::vector<StringId> include_order;
 };
 
 }

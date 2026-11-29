@@ -46,7 +46,7 @@ auto example_manifest(CompilerTestContext& ctx) -> Manifest {
     return parse_test_manifest(ctx,
                                R"(
         (module example :header "Generated.h" :source "Generated.cpp"
-          :header-include "Project/Generated.h" :namespace example :include-order ("Project/" "SandboxCore/")
+          :header-include "Project/Generated.h" :namespace example
           (struct FData :export-specifier EXAMPLE_API
             (member handles array @handle)
             (member weights array float)

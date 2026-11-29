@@ -508,8 +508,6 @@ auto SchemaParser::parse_module_settings(Declarations& declarations, sexpr::Fiel
     records.source[record_index] = source;
     records.header_include[record_index] = optional_text_id(fields, P::header_include);
     records.namespace_name[record_index] = optional_identifier(fields, P::namespace_);
-    records.include_order[record_index] =
-        declarations.range(text_id_list_or(fields, P::include_order));
     records.prelude_lines[record_index] = declarations.range(cpp_lines_or(fields, P::prelude));
     return record_id;
 }
@@ -1690,7 +1688,6 @@ auto SchemaParser::parse_module(Declarations& declarations, sexpr::FormId const 
                          P::source,
                          P::header_include,
                          P::namespace_,
-                         P::include_order,
                          P::prelude,
                          P::helper_namespace,
                          P::s7_constructors},
@@ -1743,7 +1740,6 @@ auto SchemaParser::parse_module(Declarations& declarations, sexpr::FormId const 
                          P::source,
                          P::header_include,
                          P::namespace_,
-                         P::include_order,
                          P::prelude,
                          P::api_name,
                          P::storage,
@@ -1807,13 +1803,8 @@ auto SchemaParser::parse_module(Declarations& declarations, sexpr::FormId const 
 
     if (head == "umbrella-module") {
         Fields const fields{parser_, form, head, 1};
-        fields.validate({P::header,
-                         P::source,
-                         P::header_include,
-                         P::namespace_,
-                         P::include_order,
-                         P::prelude,
-                         P::headers});
+        fields.validate(
+            {P::header, P::source, P::header_include, P::namespace_, P::prelude, P::headers});
         auto& records{declarations.umbrella_modules};
         auto const record_id{records.append()};
         auto const record_index{records.index(record_id)};

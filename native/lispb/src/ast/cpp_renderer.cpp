@@ -170,21 +170,6 @@ auto CppRenderer::render(CppFileId file) -> std::string {
         }
     }
     std::vector<std::vector<std::string>> include_groups;
-    for (auto const prefix_id : ir_.files.include_order(file)) {
-        auto const prefix{ir_.strings.view(prefix_id)};
-        std::vector<std::string> group;
-        for (auto it{paths.begin()}; it != paths.end();) {
-            if (it->starts_with(prefix)) {
-                group.push_back(*it);
-                it = paths.erase(it);
-            } else {
-                ++it;
-            }
-        }
-        if (!group.empty()) {
-            include_groups.push_back(std::move(group));
-        }
-    }
     std::vector<std::string> quoted;
     std::vector<std::string> system;
     for (auto const& path : paths) {

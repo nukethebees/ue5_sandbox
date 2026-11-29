@@ -231,7 +231,6 @@
     (value helper_namespace :serialized-name "helper-namespace")
     (value helpers :serialized-name "helpers")
     (value hidden :serialized-name "hidden")
-    (value include_order :serialized-name "include-order")
     (value initializer :serialized-name "initializer")
     (value inline_ :serialized-name "inline")
     (value invalid_value :serialized-name "invalid-value")
