@@ -8,6 +8,7 @@ public class NativeProfiles : ModuleRules
     {
         Type = ModuleType.External;
         PublicDependencyModuleNames.Add("NativeLevels");
+        PublicDependencyModuleNames.Add("NativeS7");
         PublicDependencyModuleNames.Add("NativeOneTBB");
 
         string repositoryRoot = Path.GetFullPath(Path.Combine(ModuleDirectory, "..", "..", "..", ".."));

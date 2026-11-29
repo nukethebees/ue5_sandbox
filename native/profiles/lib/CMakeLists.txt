@@ -17,7 +17,7 @@ target_link_libraries(native-profiles
     native-levels
     native-core
   PRIVATE
-    nlohmann_json::nlohmann_json
+    sandbox-s7
 )
 ioj_enable_warnings(native-profiles)
 ioj_apply_native_abi(native-profiles)

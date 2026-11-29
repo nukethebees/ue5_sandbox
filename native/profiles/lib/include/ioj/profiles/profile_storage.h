@@ -1,17 +1,42 @@
 #pragma once
+#include <ioj/profiles/merge_summary.h>
+#include <ioj/profiles/profile_snapshot.h>
 
-#include <ioj/profiles/load_result.h>
-#include <ioj/profiles/profile_index_data.h>
-#include <ioj/profiles/profile_results_data.h>
-
-#include <functional>
+#include <expected>
+#include <filesystem>
+#include <optional>
+#include <span>
+#include <string>
+#include <utility>
+#include <vector>
 
 namespace ioj::profiles {
-struct ProfileStorage {
-    std::function<bool(std::function<bool()> const&)> with_exclusive_access{};
-    std::function<LoadResult(ProfileIndexData&)> load_index{};
-    std::function<bool(ProfileIndexData const&)> save_index{};
-    std::function<LoadResult(std::string const&, ProfileResultsData&)> load_results{};
-    std::function<bool(std::string const&, ProfileResultsData const&)> save_results{};
+class ProfileManager;
+
+class ProfileStorage {
+  public:
+    static auto at(std::filesystem::path const& root) -> std::expected<ProfileStorage, std::string>;
+    auto root() const -> std::filesystem::path const& { return root_; }
+    auto profile_ids() const -> std::expected<std::vector<std::string>, std::string>;
+    auto load(std::string const& id) const -> std::expected<ProfileSnapshot, std::string>;
+    auto save(ProfileSnapshot const& profile) const -> std::expected<void, std::string>;
+    auto selection() const -> std::expected<std::optional<std::string>, std::string>;
+    auto select(std::string const& id) const -> std::expected<void, std::string>;
+  private:
+    friend class ProfileManager;
+    explicit ProfileStorage(std::filesystem::path root)
+        : root_{std::move(root)} {}
+    auto create_and_select(ProfileSnapshot const& profile) const
+        -> std::expected<void, std::string>;
+    std::filesystem::path root_;
 };
+
+auto clone_profile_files(std::filesystem::path const& source_root,
+                         std::filesystem::path const& destination_root)
+    -> std::expected<void, std::string>;
+
+auto merge_profile_files(std::span<std::filesystem::path const> sources,
+                         std::span<std::string const> excluded_profiles,
+                         std::filesystem::path const& destination)
+    -> std::expected<MergeSummary, std::string>;
 }

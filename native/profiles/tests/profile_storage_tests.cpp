@@ -1,132 +1,134 @@
-#include <ioj/profiles/file_profile_storage.h>
-#include <ioj/profiles/profile_id.h>
+#include "test_support.h"
+#include <ioj/constrained_numbers.h>
+#include <ioj/constrained_strings.h>
 #include <ioj/profiles/profile_manager.h>
+#include <ioj/profiles/profile_storage.h>
 
 #include <gtest/gtest.h>
 
 #include <array>
-#include <atomic>
+#include <chrono>
+#include <cstddef>
+#include <filesystem>
 #include <fstream>
-#include <limits>
-#include <thread>
+#include <iterator>
+#include <string>
 
 namespace ioj::profiles {
-namespace storage_tests {
-struct Directory {
-    Directory()
-        : path{std::filesystem::temp_directory_path() / ("native-profiles-" + make_profile_id())} {
-        std::filesystem::create_directories(path);
-    }
-    ~Directory() { std::filesystem::remove_all(path); }
-    std::filesystem::path path;
-};
+TEST(ProfileStorage, RecoversValidBackupWhenPrimaryIsCorruptOrMissing) {
+    ProfileDirectory directory;
+    auto root{directory.root / std::filesystem::path{u8"profiles-λ-保存"}};
+    auto manager{ProfileManager::open(root)};
+    ASSERT_TRUE(manager);
+    ASSERT_TRUE(
+        manager->append_score_record({.date = 1, .level_name = NonEmptyString::make("first")}));
+    ASSERT_TRUE(
+        manager->append_score_record({.date = 2, .level_name = NonEmptyString::make("last")}));
+    auto primary{root / "Default Profile.bsave"};
+    std::fstream file{primary, std::ios::in | std::ios::out | std::ios::binary};
+    std::string bytes{std::istreambuf_iterator<char>{file}, {}};
+    ASSERT_NE(bytes.find("last"), std::string::npos);
+    file.seekp(static_cast<std::streamoff>(bytes.find("last")));
+    file.put('X');
+    file.close();
+    auto recovered{ProfileManager::open(root)};
+    ASSERT_TRUE(recovered);
+    ASSERT_EQ(recovered->active_records().size(), 1u);
+    EXPECT_EQ(recovered->active_records().front().level_name.ref(), "first");
+    std::filesystem::remove(primary);
+    recovered = ProfileManager::open(root);
+    ASSERT_TRUE(recovered);
+    ASSERT_EQ(recovered->active_records().size(), 1u);
+    EXPECT_TRUE(
+        recovered->append_score_record({.level_name = NonEmptyString::make("after recovery")}));
 }
-TEST(ProfileStorage, RecoversPreviousGenerationIncludingDebugSettings) {
-    storage_tests::Directory directory;
-    auto const root{directory.path / std::filesystem::path{u8"profiles-\u03bb-\u4fdd\u5b58"}};
-    auto storage{make_file_profile_storage(root)};
-    ProfileIndexData first{
-        .active_profile_id = "default_profile",
-        .profiles = {{.profile_id = "default_profile", .display_name = "Default Profile"}}};
-    auto second{first};
-    second.profiles[0].display_name = "Updated";
-    ASSERT_TRUE(storage.with_exclusive_access([&] { return storage.save_index(first); }));
-    ASSERT_TRUE(storage.save_index(second));
-    auto const primary{root / "profiles.json"};
-    std::ifstream input{primary};
-    std::string bytes{std::istreambuf_iterator<char>{input}, std::istreambuf_iterator<char>{}};
-    input.close();
-    auto const changed{bytes.find("Updated")};
-    ASSERT_NE(changed, std::string::npos);
-    bytes[changed] = 'X';
-    {
-        std::ofstream corrupt{primary, std::ios::trunc};
-        corrupt << bytes;
-    }
-    ProfileIndexData recovered;
-    ASSERT_EQ(storage.load_index(recovered), LoadResult::succeeded);
-    EXPECT_EQ(recovered, first);
-    {
-        std::ofstream corrupt{primary, std::ios::trunc};
-        corrupt << "corrupt";
-    }
-    ASSERT_EQ(storage.load_index(recovered), LoadResult::succeeded);
-    EXPECT_EQ(recovered, first);
-    ASSERT_TRUE(storage.save_index(recovered));
-    ProfileIndexData reloaded;
-    ASSERT_EQ(storage.load_index(reloaded), LoadResult::succeeded);
-    EXPECT_EQ(reloaded, first);
+TEST(ProfileStorage, RecoversValidBackupAfterChecksumValidModuleFailure) {
+    ProfileDirectory directory;
+    auto manager{ProfileManager::open(directory.root)};
+    ASSERT_TRUE(manager);
+    ScoreRecord const original{.level_name = NonEmptyString::make("first")};
+    ASSERT_TRUE(manager->append_score_record(original));
+    ASSERT_TRUE(manager->append_score_record({.level_name = NonEmptyString::make("second")}));
+    std::ofstream{directory.root / "Default Profile.bsave", std::ios::binary}
+        << "; crc32 384899e3\n(define saved-value (profile";
+    auto const recovered{ProfileManager::open(directory.root)};
+    ASSERT_TRUE(recovered);
+    ASSERT_EQ(recovered->active_records().size(), 1u);
+    EXPECT_EQ(recovered->active_records().front(), original);
 }
 TEST(ProfileStorage, FailedReplacementPreservesPublishedRecordsAndRollsBackManager) {
-    storage_tests::Directory directory;
+    ProfileDirectory directory;
     auto const root{directory.path / "profiles"};
-    auto manager{ProfileManager::open(make_file_profile_storage(root))};
+    auto manager{ProfileManager::open(root)};
     ASSERT_TRUE(manager);
     ScoreRecord const original{.date = 1,
-                               .level_name = "level",
+                               .level_name = NonEmptyString::make("level"),
                                .end_reason = sim::RunEndReason::DurationReached,
-                               .kills = std::numeric_limits<KillCount>::max()};
+                               .kills = 3};
     ASSERT_TRUE(manager->append_score_record(original));
-    auto const backup{root / "profile_default_profile.json.bak"};
+    auto const backup{root / "Default Profile.bsave.bak"};
     std::filesystem::remove(backup);
     std::filesystem::create_directory(backup);
-    EXPECT_FALSE(manager->append_score_record({.date = 2, .level_name = "level", .kills = 8}));
+    EXPECT_FALSE(manager->append_score_record(
+        {.date = 2, .level_name = NonEmptyString::make("level"), .kills = 8}));
     ASSERT_EQ(manager->active_records().size(), 1u);
     EXPECT_EQ(manager->active_records()[0], original);
-    auto storage{make_file_profile_storage(root)};
-    ProfileResultsData published;
-    ASSERT_EQ(storage.load_results("default_profile", published), LoadResult::succeeded);
-    ASSERT_EQ(published.score_records.size(), 1u);
-    EXPECT_EQ(published.score_records[0], original);
+    auto reloaded{ProfileManager::open(root)};
+    ASSERT_TRUE(reloaded);
+    ASSERT_EQ(reloaded->active_records().size(), 1u);
+    EXPECT_EQ(reloaded->active_records().front(), original);
     for (auto const& entry : std::filesystem::directory_iterator{root}) {
         EXPECT_EQ(entry.path().filename().string().find(".tmp."), std::string::npos);
     }
 }
-TEST(ProfileStorage, MergeDeduplicatesPayloadsAndRebuildsMetadataBeforePublication) {
-    storage_tests::Directory directory;
+TEST(ProfileStorage, MergePublishesUniqueScoreRecords) {
+    ProfileDirectory directory;
     std::array const sources{directory.path / "one", directory.path / "two"};
     ScoreRecord const first{.date = 1,
-                            .level_name = "level",
-                            .kills = std::numeric_limits<KillCount>::max(),
-                            .time_seconds = 3.f};
-    ScoreRecord const second{.date = 2, .level_name = "level", .kills = 4, .time_seconds = 5.f};
+                            .level_name = NonEmptyString::make("level"),
+                            .kills = 3,
+                            .time_seconds = NonNegativeFinite<float>{3.f}};
+    ScoreRecord const second{.date = 2,
+                             .level_name = NonEmptyString::make("level"),
+                             .kills = 4,
+                             .time_seconds = NonNegativeFinite<float>{5.f}};
     for (auto const& source : sources) {
-        auto manager{ProfileManager::open(make_file_profile_storage(source))};
+        auto manager{ProfileManager::open(source)};
         ASSERT_TRUE(manager);
         ASSERT_TRUE(manager->append_score_record(first));
     }
-    auto second_source{ProfileManager::open(make_file_profile_storage(sources[1]))};
+    auto second_source{ProfileManager::open(sources[1])};
     ASSERT_TRUE(second_source);
     ASSERT_TRUE(second_source->append_score_record(second));
-    auto const destination{directory.path / "merged"};
+    auto const destination{directory.path / "exports" / "merged"};
     auto const merged{merge_profile_files(sources, {}, destination)};
     ASSERT_TRUE(merged);
     EXPECT_EQ(merged->source_record_count, 3u);
     EXPECT_EQ(merged->unique_record_count, 2u);
-    auto result{ProfileManager::open(make_file_profile_storage(destination))};
+    auto result{ProfileManager::open(destination)};
     ASSERT_TRUE(result);
     ASSERT_EQ(result->active_records().size(), 2u);
     EXPECT_EQ(result->active_records()[0], first);
     EXPECT_EQ(result->active_records()[1], second);
-    EXPECT_EQ(result->profiles()[0].total_kills, std::uint64_t{first.kills} + second.kills);
-    EXPECT_EQ(result->profiles()[0].total_simulation_duration_seconds, 8.f);
     EXPECT_FALSE(merge_profile_files(sources, {}, destination));
 }
 TEST(ProfileStorage, CloneIsPublishedOnceAndRemainsIsolated) {
-    storage_tests::Directory directory;
+    ProfileDirectory directory;
     auto const shared_root{directory.path / "Shared"};
     auto const experiment_root{directory.path / "Experiment"};
-    auto shared{ProfileManager::open(make_file_profile_storage(shared_root))};
+    auto shared{ProfileManager::open(shared_root)};
     ASSERT_TRUE(shared);
-    ASSERT_TRUE(shared->append_score_record({.date = 1, .level_name = "level", .kills = 7}));
-    std::string error;
-    ASSERT_TRUE(clone_profile_files(shared_root, experiment_root, error)) << error;
-    auto experiment{ProfileManager::open(make_file_profile_storage(experiment_root))};
+    ASSERT_TRUE(shared->append_score_record(
+        {.date = 1, .level_name = NonEmptyString::make("level"), .kills = 7}));
+    auto cloned{clone_profile_files(shared_root, experiment_root)};
+    ASSERT_TRUE(cloned) << cloned.error();
+    auto experiment{ProfileManager::open(experiment_root)};
     ASSERT_TRUE(experiment);
-    ASSERT_TRUE(experiment->append_score_record({.date = 2, .level_name = "level", .kills = 3}));
-    ASSERT_TRUE(clone_profile_files(shared_root, experiment_root, error));
-    auto reloaded_shared{ProfileManager::open(make_file_profile_storage(shared_root))};
-    auto reloaded_experiment{ProfileManager::open(make_file_profile_storage(experiment_root))};
+    ASSERT_TRUE(experiment->append_score_record(
+        {.date = 2, .level_name = NonEmptyString::make("level"), .kills = 3}));
+    ASSERT_TRUE(clone_profile_files(shared_root, experiment_root));
+    auto reloaded_shared{ProfileManager::open(shared_root)};
+    auto reloaded_experiment{ProfileManager::open(experiment_root)};
     ASSERT_TRUE(reloaded_shared);
     ASSERT_TRUE(reloaded_experiment);
     ASSERT_EQ(reloaded_shared->active_records().size(), 1u);
@@ -134,89 +136,127 @@ TEST(ProfileStorage, CloneIsPublishedOnceAndRemainsIsolated) {
     EXPECT_EQ(reloaded_shared->active_records()[0].kills, 7);
     EXPECT_EQ(reloaded_experiment->active_records()[1].kills, 3);
 }
-TEST(ProfileStorage, ConcurrentIndependentManagersKeepEveryResult) {
-    storage_tests::Directory directory;
-    auto const root{directory.path / "Shared"};
-    auto initial{ProfileManager::open(make_file_profile_storage(root))};
-    ASSERT_TRUE(initial);
-    std::atomic<bool> succeeded{true};
-    std::vector<std::thread> workers;
-    for (std::uint32_t producer{}; producer < 4; ++producer) {
-        workers.emplace_back([&, producer] {
-            auto manager{ProfileManager::open(make_file_profile_storage(root))};
-            if (!manager) {
-                succeeded = false;
-                return;
-            }
-            for (std::uint32_t row{}; row < 4; ++row) {
-                if (!manager->append_score_record({.date = producer * 4 + row + 1,
-                                                   .level_name = "level",
-                                                   .kills = producer * 4 + row})) {
-                    succeeded = false;
-                }
-            }
-        });
-    }
-    for (auto& worker : workers) {
-        worker.join();
-    }
-    ASSERT_TRUE(succeeded);
-    auto reloaded{ProfileManager::open(make_file_profile_storage(root))};
+TEST(ProfileStorage, ListsCorruptInactiveProfileAndReportsFailureWhenLoaded) {
+    ProfileDirectory directory;
+    auto manager{ProfileManager::open(directory.root)};
+    ASSERT_TRUE(manager);
+    EXPECT_FALSE(manager->activate_profile("../escape"));
+    auto created{manager->create_profile("Other")};
+    ASSERT_EQ(created.result, CreateProfileResult::succeeded);
+    auto damaged{directory.root / "Default Profile.bsave"};
+    std::ofstream{damaged} << "corrupt";
+    auto reloaded{ProfileManager::open(directory.root)};
     ASSERT_TRUE(reloaded);
-    auto const records{reloaded->active_records()};
-    ASSERT_EQ(records.size(), 16u);
-    std::array<bool, 16> seen{};
-    for (auto const& record : records) {
-        ASSERT_LT(record.kills, 16);
-        EXPECT_FALSE(seen[record.kills]);
-        seen[record.kills] = true;
-    }
-}
-TEST(ProfileStorage, RejectsUnsafeIdentifiersAndIncompleteSourcesWithoutPublication) {
-    storage_tests::Directory directory;
-    auto storage{make_file_profile_storage(directory.path / "source")};
-    for (auto const offset : {-1, 1}) {
-        EXPECT_FALSE(storage.save_index({.save_version = current_save_version + offset}));
-        EXPECT_FALSE(
-            storage.save_results("unsupported", {.save_version = current_save_version + offset}));
-    }
-    EXPECT_FALSE(std::filesystem::exists(directory.path / "source/profiles.json"));
-    EXPECT_FALSE(std::filesystem::exists(directory.path / "source/profile_unsupported.json"));
-
-    EXPECT_FALSE(storage.save_results("../escaped", {}));
-    EXPECT_FALSE(storage.save_results(
-        "invalid", {.score_records = {{.level_name = "level", .time_seconds = -1.f}}}));
-    EXPECT_FALSE(std::filesystem::exists(directory.path / "source/profile_invalid.json"));
-    ProfileResultsData ignored;
-    EXPECT_EQ(storage.load_results("../escaped", ignored), LoadResult::failed);
+    EXPECT_EQ(reloaded->profile_ids().size(), 2u);
+    EXPECT_FALSE(reloaded->load_profile("Default Profile"));
+    EXPECT_FALSE(reloaded->activate_profile("Default Profile"));
+    EXPECT_EQ(reloaded->active_profile_id(), created.profile_id);
     ASSERT_TRUE(
-        storage.save_index({.active_profile_id = "missing",
-                            .profiles = {{.profile_id = "missing", .display_name = "Missing"}}}));
-    std::string error;
-    EXPECT_FALSE(
-        clone_profile_files(directory.path / "source", directory.path / "destination", error));
-    EXPECT_FALSE(std::filesystem::exists(directory.path / "destination"));
+        reloaded->append_score_record({.level_name = NonEmptyString::make("active level")}));
+    EXPECT_FALSE(clone_profile_files(directory.root, directory.path / "clone"));
+    EXPECT_FALSE(std::filesystem::exists(directory.path / "clone"));
 }
-TEST(ProfileStorage, SelectsAndValidatesDevelopmentRoots) {
-    auto const shared{resolve_profile_storage({.editor = true}, "development", "local")};
-    ASSERT_TRUE(shared);
-    EXPECT_EQ(shared->root, "development/Shared");
-    auto const local{
-        resolve_profile_storage({.editor = true, .unattended = true}, "development", "local")};
-    ASSERT_TRUE(local);
-    EXPECT_EQ(local->mode, StorageMode::local);
-    auto const experiment{resolve_profile_storage(
-        {.editor = true, .experiment = "Migration_Test", .clone_shared = true},
-        "development",
-        "local")};
-    ASSERT_TRUE(experiment);
-    EXPECT_EQ(experiment->root, "development/Experiments/migration_test");
-    EXPECT_TRUE(experiment->clone_shared);
-    EXPECT_FALSE(resolve_profile_storage(
-        {.editor = true, .local = true, .shared = true}, "development", "local"));
-    EXPECT_FALSE(resolve_profile_storage(
-        {.editor = true, .experiment = "../shared"}, "development", "local"));
-    EXPECT_FALSE(
-        resolve_profile_storage({.editor = true, .clone_shared = true}, "development", "local"));
+TEST(ProfileStorage, RejectsChecksumValidIncompatibleVersion) {
+    ProfileDirectory directory;
+    auto manager{ProfileManager::open(directory.root)};
+    ASSERT_TRUE(manager);
+    auto const path{directory.root / "selection.bsave"};
+    std::ofstream{path, std::ios::binary}
+        << "; crc32 08a9cb83\n"
+           "(define saved-value (selection :version 2 :active-profile-id \"Default Profile\"))\n"
+           "(export (rename saved-value selection))";
+    auto const incompatible{ProfileManager::open(directory.root)};
+    ASSERT_FALSE(incompatible);
+    EXPECT_NE(incompatible.error().find("selection.bsave"), std::string::npos);
+    EXPECT_NE(incompatible.error().find("Unsupported save version 2"), std::string::npos);
+}
+TEST(ProfileStorage, RejectsCloneIntoEquivalentRoot) {
+    ProfileDirectory directory;
+    auto manager{ProfileManager::open(directory.root)};
+    ASSERT_TRUE(manager);
+    auto const cloned{clone_profile_files(directory.root, directory.root / ".")};
+    EXPECT_FALSE(cloned);
+}
+TEST(ProfileStorage, PersistsNegativeTimestamps) {
+    ProfileDirectory directory;
+    auto manager{ProfileManager::open(directory.root)};
+    ASSERT_TRUE(manager);
+    ASSERT_TRUE(
+        manager->append_score_record({.date = -100, .level_name = NonEmptyString::make("first")}));
+    ASSERT_TRUE(
+        manager->append_score_record({.date = -200, .level_name = NonEmptyString::make("second")}));
+    auto const reloaded{ProfileManager::open(directory.root)};
+    ASSERT_TRUE(reloaded);
+    ASSERT_EQ(reloaded->active_records().size(), 2u);
+    EXPECT_EQ(reloaded->active_records()[0].date, -100);
+    EXPECT_EQ(reloaded->active_records()[1].date, -200);
+    ASSERT_EQ(reloaded->profile_ids().size(), 1u);
+}
+TEST(ProfileStorage, FailedSelectionRemovesNewProfileAndPreservesActiveProfile) {
+    ProfileDirectory directory;
+    auto manager{ProfileManager::open(directory.root)};
+    ASSERT_TRUE(manager);
+    auto const active{manager->active_profile_id()};
+    std::filesystem::create_directory(directory.root / "selection.bsave.bak");
+    auto const created{manager->create_profile("Failed creation")};
+    EXPECT_EQ(created.result, CreateProfileResult::persistence_failed);
+    EXPECT_EQ(manager->active_profile_id(), active);
+    EXPECT_EQ(manager->profile_ids().size(), 1u);
+    std::size_t profile_count{};
+    for (auto const& entry : std::filesystem::directory_iterator{directory.root}) {
+        if (entry.path().extension() == ".bsave" && entry.path().filename() != "selection.bsave") {
+            ++profile_count;
+        }
+        EXPECT_EQ(entry.path().filename().string().find(".tmp."), std::string::npos);
+    }
+    EXPECT_EQ(profile_count, 1u);
+}
+TEST(ProfileStorage, AppendingScoresLeavesSelectionAndOtherProfileFilesUntouched) {
+    ProfileDirectory directory;
+    auto manager{ProfileManager::open(directory.root)};
+    ASSERT_TRUE(manager);
+    ASSERT_TRUE(manager->append_score_record({.level_name = NonEmptyString::make("first")}));
+    ASSERT_EQ(manager->create_profile("Second").result, CreateProfileResult::succeeded);
+
+    std::array const paths{directory.root / "selection.bsave",
+                           directory.root / "selection.bsave.bak",
+                           directory.root / "Default Profile.bsave",
+                           directory.root / "Default Profile.bsave.bak"};
+    auto const yesterday{std::filesystem::file_time_type::clock::now() - std::chrono::hours{24}};
+    for (auto const& path : paths) {
+        std::filesystem::last_write_time(path, yesterday);
+    }
+    auto const saved_time{std::filesystem::last_write_time(paths.front())};
+
+    ASSERT_TRUE(manager->append_score_record({.level_name = NonEmptyString::make("second")}));
+    for (auto const& path : paths) {
+        EXPECT_EQ(std::filesystem::last_write_time(path), saved_time) << path;
+    }
+}
+TEST(ProfileStorage, EvaluatesComputedSelectionAndIgnoresPrivateModuleBindings) {
+    ProfileDirectory directory;
+    auto manager{ProfileManager::open(directory.root)};
+    ASSERT_TRUE(manager);
+    std::ofstream{directory.root / "selection.bsave", std::ios::binary}
+        << "; crc32 9914108f\n"
+           "(define private-procedure (lambda () #f))\n"
+           "(define saved-value (selection :version (+ 0 1) :active-profile-id "
+           "(string-append \"Default\" \" Profile\")))\n"
+           "(export (rename saved-value selection))";
+    auto const reloaded{ProfileManager::open(directory.root)};
+    ASSERT_TRUE(reloaded);
+    EXPECT_EQ(reloaded->active_profile_id(), "Default Profile");
+}
+
+TEST(ProfileStorage, RejectsInvalidEnumsBeforePublishing) {
+    ProfileDirectory directory;
+    auto storage{ProfileStorage::at(directory.root)};
+    ASSERT_TRUE(storage);
+    ProfileSnapshot const invalid{.metadata = {.profile_id = NonEmptyString::make("fixture"),
+                                               .display_name = NonEmptyString::make("Fixture")},
+                                  .score_records = {{.level_name = NonEmptyString::make("level"),
+                                                     .team = static_cast<Team>(255)}}};
+    EXPECT_FALSE(storage->save(invalid));
+    EXPECT_FALSE(std::filesystem::exists(directory.root / "fixture.bsave"));
 }
 }

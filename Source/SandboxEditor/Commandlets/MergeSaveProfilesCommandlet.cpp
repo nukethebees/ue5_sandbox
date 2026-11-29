@@ -1,6 +1,6 @@
 #include "SandboxEditor/Commandlets/MergeSaveProfilesCommandlet.h"
 
-#include <ioj/profiles/file_profile_storage.h>
+#include <ioj/profiles/profile_storage.h>
 
 #include <SandboxCoreEngine/strings.h>
 

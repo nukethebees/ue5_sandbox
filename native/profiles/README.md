@@ -1,3 +1,7 @@
 # Profiles and saves
 
-Native code owns progression, unlocks, and saves. Unreal supplies paths and localized text. Indexes and results accept only the current schema version (3). An absent index starts a default profile. Legacy Unreal `.sav` files are ignored. Writes retain the previous valid generation as a backup.
+`ProfileManager::open(root)` discovers profiles from `<stem>.bsave` filenames in the save directory. The picker uses those stems without reading profile contents. An empty directory starts with `Default Profile.bsave`. New profiles use `<display name>--<UUID>.bsave`. Each profile file is a sandboxed Scheme module exporting `profile`, containing its metadata and score history. The reserved `selection.bsave` exports `selection`, remembering the active profile for the next launch.
+
+The first line of each file contains a CRC32 of the module source that follows. Opening a save verifies those bytes before evaluating them with the generated record constructors. Modules may import `.scm` libraries relative to the save directory. Snapshot decoding checks the schema version, required fields and constrained values. Reports derive the latest score date, total duration, total kills and outcome count from score history. If the current generation fails validation, storage tries its `.bak`. An unrecoverable profile fails the operation with its path.
+
+Profile record definitions and serialized fields belong in the [Lispb schema](../../lispb/schema/profile_saves.lispb).

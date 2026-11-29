@@ -27,6 +27,10 @@ Unreal borrows frame columns for its turn. Native can release the simulation and
 
 `main()` owns player error reasons and messages for the lifetime of the run. An `ErrorHandle` indexes both columns. Propagate the original handle to the reporting boundary and report independent cleanup failures after the primary failure.
 
+## Profile persistence
+
+The profile picker lists `.bsave` filenames. The manager evaluates the selected S7 module and owns the active profile in memory. Saving a score atomically replaces that profile's file. Selecting a profile writes `selection.bsave`. Callers must coordinate access to the same file across the load–edit–save cycle. [Profiles and saves](native/profiles/README.md)
+
 ## Native and Unreal message queues
 
 **Hard invariant**
