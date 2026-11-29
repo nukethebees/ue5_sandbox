@@ -16,7 +16,6 @@ auto EnumeratorSchemas::append() -> EnumeratorId {
     name.push_back({});
     initializer.push_back({});
     display_name.push_back({});
-    hidden.push_back(false);
     serialized_name.push_back({});
     sentinel.push_back(false);
     groups.push_back({});
@@ -24,11 +23,11 @@ auto EnumeratorSchemas::append() -> EnumeratorId {
 }
 auto EnumeratorSchemas::clone(EnumeratorId id) -> EnumeratorId {
     return detail::clone_schema_row(
-        *this, id, name, initializer, display_name, hidden, serialized_name, sentinel, groups);
+        *this, id, name, initializer, display_name, serialized_name, sentinel, groups);
 }
 void EnumeratorSchemas::clear() {
     detail::clear_schema_columns(
-        name, initializer, display_name, hidden, serialized_name, sentinel, groups);
+        name, initializer, display_name, serialized_name, sentinel, groups);
 }
 
 }

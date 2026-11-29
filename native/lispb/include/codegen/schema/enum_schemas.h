@@ -3,9 +3,7 @@
 #include <codegen/schema/cpp_projection.h>
 #include <codegen/schema/declaration_handle.h>
 #include <codegen/schema/declaration_kind.h>
-#include <codegen/schema/enum_conversion.h>
 #include <codegen/schema/enum_ordering.h>
-#include <codegen/schema/enum_reflection.h>
 #include <codegen/schema/indices.h>
 #include <codegen/schema/native_enum_helper.h>
 #include <codegen/schema/schema_range.h>
@@ -38,11 +36,7 @@ struct EnumSchemas {
     Column<SchemaRange<StringId>> group_order;
     Column<SchemaRange<StringId>> contiguous_groups;
     Column<std::optional<StringId>> count;
-    Column<SchemaRange<EnumConversion>> conversions;
-    Column<StringId> export_specifier;
-    Column<std::optional<EnumUnrealProjectionId>> unreal_projection;
     Column<std::optional<std::uint8_t>> bit_width;
-    Column<EnumReflection> reflection;
     Column<schema::EnumSignedness> signedness;
     Column<std::uint8_t> enum_array;
     Column<std::uint8_t> native_api;

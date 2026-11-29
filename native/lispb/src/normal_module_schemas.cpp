@@ -16,16 +16,14 @@ auto NormalModuleSchemas::append() -> ModuleHandle {
     assert(index < 0x00fffffe);
     settings.push_back({});
     declarations.push_back({});
-    enum_helper_namespace.push_back({});
     s7_constructors.push_back(false);
     return ModuleHandle{(static_cast<std::uint32_t>(ModuleKind::normal) << 24) | (index + 1)};
 }
 auto NormalModuleSchemas::clone(ModuleHandle id) -> ModuleHandle {
-    return detail::clone_schema_row(
-        *this, id, settings, declarations, enum_helper_namespace, s7_constructors);
+    return detail::clone_schema_row(*this, id, settings, declarations, s7_constructors);
 }
 void NormalModuleSchemas::clear() {
-    detail::clear_schema_columns(settings, declarations, enum_helper_namespace, s7_constructors);
+    detail::clear_schema_columns(settings, declarations, s7_constructors);
 }
 
 }

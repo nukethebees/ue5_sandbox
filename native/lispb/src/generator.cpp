@@ -426,22 +426,7 @@ auto lower_modules(CppIR& ir, Manifest& manifest, schema::TypeGraph const& graph
                                     return detail::lower_facade(ctx, value);
                                 }
                                 case lispb::codegen::DeclarationKind::enumeration: {
-                                    if (!store.enums.cpp_projection[value] &&
-                                        !store.enums.unreal_projection[value]) {
-                                        return {};
-                                    }
-                                    return detail::lower_enum(
-                                        ctx,
-                                        value,
-                                        settings,
-                                        store.normal_modules
-                                                .enum_helper_namespace[store.normal_modules.index(
-                                                    module)]
-                                            ? std::optional{*store.normal_modules
-                                                                 .enum_helper_namespace
-                                                                     [store.normal_modules.index(
-                                                                         module)]}
-                                            : std::nullopt);
+                                    return detail::lower_enum(ctx, value, settings);
                                 }
                                 case DeclarationKind::fixed_point:
                                     return store.fixed_points.cpp_projection[value]

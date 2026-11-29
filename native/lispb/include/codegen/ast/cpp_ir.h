@@ -217,9 +217,7 @@ class CppIR {
                           StringId name,
                           Syntax initializer,
                           TemplateId template_declaration = {}) -> NodeId;
-    auto enumerator(StringId name,
-                    std::optional<Syntax> initializer = {},
-                    std::optional<StringId> annotation = {}) -> EnumValueId;
+    auto enumerator(StringId name, std::optional<Syntax> initializer = {}) -> EnumValueId;
     auto enumeration(StringId name,
                      CppTypeId underlying_type,
                      std::span<EnumValueId const> values,

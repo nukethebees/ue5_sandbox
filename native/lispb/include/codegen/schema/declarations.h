@@ -3,9 +3,7 @@
 #include <codegen/schema/child_occurrences.h>
 #include <codegen/schema/declaration_handle.h>
 #include <codegen/schema/declaration_kind.h>
-#include <codegen/schema/enum_conversion.h>
 #include <codegen/schema/enum_schemas.h>
-#include <codegen/schema/enum_unreal_projections.h>
 #include <codegen/schema/enumerator_schemas.h>
 #include <codegen/schema/facade_method_schemas.h>
 #include <codegen/schema/facade_schemas.h>
@@ -93,7 +91,6 @@ class Declarations {
     ChildOccurrences child_occurrences;
     EnumeratorSchemas enumerators;
     EnumSchemas enums;
-    EnumUnrealProjections enum_unreal_projections;
     FacadeMethodSchemas facade_methods;
     FacadeSchemas facades;
     FixedPointSchemas fixed_points;
@@ -129,8 +126,6 @@ class Declarations {
             return type_ref_items_;
         } else if constexpr (std::same_as<Id, DeclarationHandle>) {
             return declaration_handle_items_;
-        } else if constexpr (std::same_as<Id, EnumConversion>) {
-            return enum_conversion_items_;
         } else if constexpr (std::same_as<Id, EnumeratorId>) {
             return enumerator_id_items_;
         } else if constexpr (std::same_as<Id, FacadeMethodId>) {
@@ -167,7 +162,6 @@ class Declarations {
     std::vector<ChildOccurrenceId> child_occurrence_items_;
     std::vector<TypeRefId> type_ref_items_;
     std::vector<DeclarationHandle> declaration_handle_items_;
-    std::vector<EnumConversion> enum_conversion_items_;
     std::vector<EnumeratorId> enumerator_id_items_;
     std::vector<FacadeMethodId> facade_method_id_items_;
     std::vector<FunctionSchemaId> function_schema_id_items_;

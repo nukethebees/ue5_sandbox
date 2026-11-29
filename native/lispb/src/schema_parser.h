@@ -78,16 +78,12 @@ class SchemaParser {
     auto parse_module_settings(Declarations& declarations, sexpr::Fields const& fields)
         -> ModuleSettingsId;
     auto parse_native_enum_helper(sexpr::FormId const form) -> NativeEnumHelper;
-    auto parse_enum_unreal_projection(Declarations& declarations, sexpr::FormId const form)
-        -> EnumUnrealProjectionId;
     auto parse_relation(Declarations& declarations, sexpr::FormId const form) -> SemanticRelationId;
     auto parse_semantic_relation_unit(sexpr::FormId const form) -> SemanticRelationUnit;
     auto parse_packed_byte_order(sexpr::FormId const form) -> PackedByteOrder;
     auto parse_packed_bit_order(sexpr::FormId const form) -> PackedBitOrder;
     auto parse_reserved(Declarations& declarations, sexpr::FormId form) -> ChildOccurrenceId;
-    auto parse_projections(Declarations& declarations,
-                           sexpr::Fields const& owner,
-                           std::optional<EnumUnrealProjectionId>* unreal = nullptr)
+    auto parse_projections(Declarations& declarations, sexpr::Fields const& owner)
         -> std::optional<CppProjection>;
     auto parse_enum(Declarations& declarations, sexpr::FormId const form) -> DeclarationHandle;
     auto parse_facade_target_storage(sexpr::FormId const form) -> bool;

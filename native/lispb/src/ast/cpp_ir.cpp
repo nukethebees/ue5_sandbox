@@ -356,13 +356,10 @@ auto CppIR::constexpr_member(CppTypeId type,
     return ir_detail::node(NodeKind::constexpr_member, index);
 }
 
-auto CppIR::enumerator(StringId name,
-                       std::optional<Syntax> initializer,
-                       std::optional<StringId> annotation) -> EnumValueId {
+auto CppIR::enumerator(StringId name, std::optional<Syntax> initializer) -> EnumValueId {
     EnumValueId const result{static_cast<std::uint32_t>(enumerators_.name.size())};
     enumerators_.name.push_back(name);
     enumerators_.initializer.push_back(initializer);
-    enumerators_.annotation.push_back(annotation);
     return result;
 }
 
@@ -718,7 +715,7 @@ void CppIR::clear() {
     clear(raw_exprs_.text, raw_exprs_.dependencies);
     clear(parameters_.type, parameters_.name, parameters_.default_value);
     clear(initializers_.member, initializers_.value);
-    clear(enumerators_.name, enumerators_.initializer, enumerators_.annotation);
+    clear(enumerators_.name, enumerators_.initializer);
     clear(cases_.label, cases_.body);
     clear(functions_.name,
           functions_.return_type,

@@ -9,10 +9,7 @@
 #include <codegen/path_utils.h>
 #include <codegen/schema/declaration_schema.h>
 #include <codegen/schema/declarations.h>
-#include <codegen/schema/enum_conversion.h>
-#include <codegen/schema/enum_reflection.h>
 #include <codegen/schema/enum_schemas.h>
-#include <codegen/schema/enum_unreal_projections.h>
 #include <codegen/schema/enumerator_schemas.h>
 #include <codegen/schema/external_scalar_kind.h>
 #include <codegen/schema/facade_method_schemas.h>
@@ -612,12 +609,9 @@ class Validator {
         return code.negative ? code.magnitude <= sign_magnitude : code.magnitude < sign_magnitude;
     }
 
-    void validate_enum(lispb::codegen::DeclarationHandle const& schema,
-                       lispb::codegen::ModuleHandle const& module,
-                       TypeRegistry const& types) {
+    void validate_enum(lispb::codegen::DeclarationHandle const& schema, TypeRegistry const& types) {
         auto const& enums{declarations_.enums};
         auto const& enumerators{declarations_.enumerators};
-        auto const& projections{declarations_.enum_unreal_projections};
 
         auto const name{text(enums.name[schema])};
         require_identifier(name, "Enum name");
@@ -674,36 +668,6 @@ class Validator {
                                 *enums.bit_width[schema])};
             }
         }
-        validate_export_specifier(enums.export_specifier[schema],
-                                  std::format("{} export specifier", enum_context));
-        if (enums.unreal_projection[schema].has_value()) {
-            if (!enums.cpp_projection[schema]) {
-                throw std::invalid_argument{"Enum Unreal projection requires a C++ projection"};
-            }
-            auto const projection{*enums.unreal_projection[schema]};
-            require_identifier(text(projections.name[projection]),
-                               std::format("{} Unreal projection name", enum_context));
-            if (auto const namespace_name{projections.namespace_name[projection]}) {
-                require_qualified_identifier(
-                    *namespace_name, std::format("{} Unreal projection namespace", enum_context));
-            }
-            require_value(text(projections.header[projection]),
-                          std::format("{} Unreal projection header", enum_context));
-            require_value(text(projections.header_include[projection]),
-                          std::format("{} Unreal projection header include", enum_context));
-            require_value(text(projections.conversion_header[projection]),
-                          std::format("{} Unreal projection conversion header", enum_context));
-            require_value(projections.native_header_include[projection],
-                          std::format("{} native enum header include", enum_context));
-            if (!enums.native_api[schema] || enums.reflection[schema] != EnumReflection::none) {
-                throw std::invalid_argument{
-                    std::format("{} Unreal projection requires a native plain enum", enum_context)};
-            }
-            if (projections.reflection[projection] == EnumReflection::none) {
-                throw std::invalid_argument{
-                    std::format("{} Unreal projection must be reflected", enum_context)};
-            }
-        }
         if (!enums.native_api[schema] && !enums.helpers[schema].empty()) {
             throw std::invalid_argument{std::format("{} helpers require native-api", enum_context)};
         }
@@ -721,21 +685,11 @@ class Validator {
             throw std::invalid_argument{
                 std::format("Enum '{}' formatter requires the to-string helper", name)};
         }
-        if (enums.native_api[schema] && enums.reflection[schema] != EnumReflection::none) {
-            throw std::invalid_argument{
-                std::format("Native enum '{}' cannot use Unreal reflection", name)};
-        }
-        if (enums.native_api[schema] &&
-            (!enums.conversions[schema].empty() || (enums.export_specifier[schema].value != 0))) {
-            throw std::invalid_argument{
-                std::format("Native enum '{}' cannot use Unreal enum generation options", name)};
-        }
         if (enums.values[schema].empty()) {
             throw std::invalid_argument{std::format("{} must have values", enum_context)};
         }
         std::vector<std::string> value_names;
         std::vector<std::string> serialized_names;
-        auto const enum_conversions{declarations_.items(enums.conversions[schema])};
         auto const enum_values{declarations_.items(enums.values[schema])};
         auto const value_count{enum_values.size()};
         if (helpers.contains(NativeEnumHelper::cycle_next) ||
@@ -752,13 +706,9 @@ class Validator {
                 }
             }
         }
-        auto const has_string_lookup{
-            helpers.contains(NativeEnumHelper::to_string) ||
-            helpers.contains(NativeEnumHelper::to_display_string) ||
-            helpers.contains(NativeEnumHelper::to_serialized_string) ||
-            std::ranges::any_of(enum_conversions, [](EnumConversion conversion) {
-                return conversion != EnumConversion::try_parse_serialized;
-            })};
+        auto const has_string_lookup{helpers.contains(NativeEnumHelper::to_string) ||
+                                     helpers.contains(NativeEnumHelper::to_display_string) ||
+                                     helpers.contains(NativeEnumHelper::to_serialized_string)};
         if (has_string_lookup) {
             auto const valid_codes{domains.distinct_code_count[domain_row] == value_count && [&] {
                 for (std::size_t index{}; index < value_count; ++index) {
@@ -776,13 +726,7 @@ class Validator {
         }
         auto const has_serialized_conversion{
             helpers.contains(NativeEnumHelper::to_serialized_string) ||
-            helpers.contains(NativeEnumHelper::try_parse_serialized) ||
-            std::find(enum_conversions.begin(),
-                      enum_conversions.end(),
-                      EnumConversion::lex_to_serialized_string) != enum_conversions.end() ||
-            std::find(enum_conversions.begin(),
-                      enum_conversions.end(),
-                      EnumConversion::try_parse_serialized) != enum_conversions.end()};
+            helpers.contains(NativeEnumHelper::try_parse_serialized)};
         for (std::size_t index{}; index < value_count; ++index) {
             auto const value{enum_values[index]};
             require_identifier(text(enumerators.name[value]),
@@ -844,15 +788,6 @@ class Validator {
                 throw std::invalid_argument{std::format("{} value '{}' requires a serialized name",
                                                         enum_context,
                                                         text(enumerators.name[value]))};
-            }
-            if (enumerators.hidden[value] && enums.reflection[schema] == EnumReflection::none &&
-                !enums.unreal_projection[schema].has_value() &&
-                (!enums.count[schema].has_value() ||
-                 enumerators.name[value] != *enums.count[schema])) {
-                throw std::invalid_argument{
-                    std::format("Plain enum '{}' value '{}' cannot be hidden",
-                                name,
-                                text(enumerators.name[value]))};
             }
         }
         require_unique_names(value_names, enum_context + " values");
@@ -933,9 +868,7 @@ class Validator {
                     std::format("{} count must follow at least one value", enum_context)};
             }
         }
-        if (enums.enum_array[schema] ||
-            (enums.unreal_projection[schema].has_value() &&
-             projections.enum_array[*enums.unreal_projection[schema]])) {
+        if (enums.enum_array[schema]) {
             if (enums.count[schema].has_value()) {
                 throw std::invalid_argument{std::format(
                     "Enum-array enum '{}' must use its generated count instead of a count sentinel",
@@ -958,28 +891,7 @@ class Validator {
                         text(value_name),
                         index)};
                 }
-                if (enumerators.hidden[value_row]) {
-                    throw std::invalid_argument{
-                        std::format("Enum-array enum '{}' value '{}' must not be hidden",
-                                    name,
-                                    text(value_name))};
-                }
             }
-        }
-
-        std::set<EnumConversion> conversions;
-        for (auto const conversion : enum_conversions) {
-            if (!conversions.insert(conversion).second) {
-                throw std::invalid_argument{
-                    std::format("{} contains duplicate conversion", enum_context)};
-            }
-        }
-        if (!enums.conversions[schema].empty() &&
-            !declarations_.module_settings_store
-                 .source[declarations_.normal_modules.settings[module]]
-                 .has_value()) {
-            throw std::invalid_argument{
-                std::format("{} conversions require a source output", enum_context)};
         }
     }
 
@@ -1919,10 +1831,6 @@ class Validator {
         auto const& modules{declarations_.normal_modules};
         auto const& settings{declarations_.module_settings_store};
 
-        if (modules.enum_helper_namespace[module].has_value()) {
-            require_qualified_identifier(*modules.enum_helper_namespace[module],
-                                         "Module helper namespace");
-        }
         std::vector<lispb::codegen::DeclarationHandle> schemas;
         std::set<lispb::StringId> names;
         std::set<lispb::StringId> local_generated_names;
@@ -1975,7 +1883,7 @@ class Validator {
                 switch (value.kind()) {
                     case lispb::codegen::DeclarationKind::enumeration: {
 
-                        validate_enum(value, module, manifest.types);
+                        validate_enum(value, manifest.types);
                         break;
                     }
                     case lispb::codegen::DeclarationKind::record: {

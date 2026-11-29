@@ -24,7 +24,6 @@ struct NormalModuleSchemas {
 
     Column<ModuleSettingsId> settings;
     Column<SchemaRange<DeclarationHandle>> declarations;
-    Column<std::optional<StringId>> enum_helper_namespace;
     Column<std::uint8_t> s7_constructors;
 };
 

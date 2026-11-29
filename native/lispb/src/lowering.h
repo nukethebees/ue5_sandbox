@@ -31,10 +31,8 @@ auto lower_union(LoweringContext& ctx, DeclarationHandle schema) -> DeclarationE
 auto lower_packed_value(LoweringContext& ctx,
                         DeclarationHandle schema,
                         schema::TypeId semantic_type) -> DeclarationEmission;
-auto lower_enum(LoweringContext& ctx,
-                DeclarationHandle schema,
-                ModuleSettingsId settings,
-                std::optional<StringId> helper_namespace) -> DeclarationEmission;
+auto lower_enum(LoweringContext& ctx, DeclarationHandle schema, ModuleSettingsId settings)
+    -> DeclarationEmission;
 auto lower_soa_declaration(LoweringContext& ctx, DeclarationHandle schema) -> DeclarationEmission;
 auto lower_facade(LoweringContext& ctx, DeclarationHandle facade) -> DeclarationEmission;
 auto lower_settings_module(LoweringContext& ctx, ModuleHandle module) -> std::vector<ModuleId>;

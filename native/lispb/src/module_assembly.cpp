@@ -17,9 +17,7 @@
 #include <lispb/strings.h>
 
 #include <algorithm>
-#include <optional>
 #include <span>
-#include <stdexcept>
 #include <string>
 #include <utility>
 #include <vector>
@@ -39,21 +37,12 @@ class ModuleAssembler : public CppIRBuilder {
             std::ranges::any_of(emissions, [](DeclarationEmission const& emission) {
                 return !emission.header.empty() || !emission.header_prefix.empty() ||
                        !emission.header_immediate_global.empty() ||
-                       !emission.header_generated_include.empty() ||
-                       !emission.header_after.empty() || !emission.header_global.empty() ||
-                       !emission.header_tail.empty() || !emission.source.empty() ||
-                       !emission.source_global.empty() || !emission.source_tail.empty() ||
+                       !emission.header_global.empty() || !emission.source.empty() ||
                        !emission.reader_declarations.empty() ||
                        !emission.writer_declarations.empty();
             })};
         if (!has_output) {
-            std::vector<ModuleId> additional;
-            for (auto const& emission : emissions) {
-                additional.insert(additional.end(),
-                                  emission.additional_modules.begin(),
-                                  emission.additional_modules.end());
-            }
-            return additional;
+            return {};
         }
 
         auto header{node_list()};
@@ -72,13 +61,8 @@ class ModuleAssembler : public CppIRBuilder {
         bool format_generated{};
         auto header_declarations{node_list()};
         auto header_sections{node_list()};
-        auto header_generated_include{node_list()};
-        auto header_after{node_list()};
         auto source_definitions{node_list()};
         auto header_global{node_list()};
-        auto header_tail{node_list()};
-        auto source_global{node_list()};
-        auto source_tail{node_list()};
         auto reader_declarations{node_list()};
         std::vector<StringId> reader_includes;
         auto writer_declarations{node_list()};
@@ -98,11 +82,6 @@ class ModuleAssembler : public CppIRBuilder {
         };
         bool has_source{};
         bool has_header_global{};
-        bool has_header_after{};
-        bool has_header_tail{};
-        bool has_source_global{};
-        bool has_source_tail{};
-        std::optional<std::string> tail_namespace;
         for (auto& emission : emissions) {
             if (!emission.writer_declarations.empty()) {
                 writer_declarations.append(std::move(emission.writer_declarations)).new_lines(2);
@@ -123,7 +102,6 @@ class ModuleAssembler : public CppIRBuilder {
                 }
             }
             header.append(std::move(emission.header_prefix));
-            header_generated_include.append(std::move(emission.header_generated_include));
             if (!emission.header.empty()) {
                 if (has_header) {
                     header_declarations.new_lines(2);
@@ -135,26 +113,12 @@ class ModuleAssembler : public CppIRBuilder {
                 flush_header_declarations();
                 header_sections.new_lines(2).append(emission.header_immediate_global).new_lines(2);
             }
-            auto append_section = [](NodeListBuilder& builder, Nodes& nodes, bool& started) {
-                if (nodes.empty()) {
-                    return;
+            if (!emission.header_global.empty()) {
+                if (has_header_global) {
+                    header_global.new_lines(2);
                 }
-                if (started) {
-                    builder.new_lines(2);
-                }
-                builder.append(std::move(nodes));
-                started = true;
-            };
-            append_section(header_global, emission.header_global, has_header_global);
-            append_section(header_after, emission.header_after, has_header_after);
-            append_section(header_tail, emission.header_tail, has_header_tail);
-            append_section(source_global, emission.source_global, has_source_global);
-            append_section(source_tail, emission.source_tail, has_source_tail);
-            if (emission.tail_namespace.has_value()) {
-                if (tail_namespace.has_value() && tail_namespace != emission.tail_namespace) {
-                    throw std::invalid_argument{"Conflicting declaration helper namespaces"};
-                }
-                tail_namespace = emission.tail_namespace;
+                header_global.append(std::move(emission.header_global));
+                has_header_global = true;
             }
             if (!emission.source.empty()) {
                 if (has_source) {
@@ -164,59 +128,18 @@ class ModuleAssembler : public CppIRBuilder {
                 has_source = true;
             }
             format_generated = format_generated || emission.format_generated;
-            additional.insert(additional.end(),
-                              emission.additional_modules.begin(),
-                              emission.additional_modules.end());
-        }
-        auto generated_include{header_generated_include.build()};
-        if (!generated_include.empty()) {
-            header.new_lines(2).append(std::move(generated_include)).new_lines(2);
         }
         flush_header_declarations();
-        auto after_nodes{header_after.build()};
         auto source_nodes{source_definitions.build()};
         header.append(header_sections.build());
         header.append(header_global.build());
-        if (has_header_global && !after_nodes.empty()) {
-            header.new_lines(2);
-        }
-        if (settings_store.namespace_name[settings].has_value()) {
-            if (!after_nodes.empty()) {
-                header.add(namespace_node(*settings_store.namespace_name[settings],
-                                          std::move(after_nodes)));
-            }
-        } else {
-            header.append(std::move(after_nodes));
-        }
-        auto header_tail_nodes{header_tail.build()};
-        if (!header_tail_nodes.empty()) {
-            if (tail_namespace.has_value() && !tail_namespace->empty()) {
-                header.add(
-                    namespace_node(store_text(*tail_namespace), std::move(header_tail_nodes)), 2);
-            } else {
-                header.append(std::move(header_tail_nodes));
-            }
-        }
-        auto internal_nodes{source_global.build()};
-        if (!internal_nodes.empty()) {
-            source.add(namespace_node(store_text(""), std::move(internal_nodes)), 2);
-        }
-        if (settings_store.namespace_name[settings].has_value()) {
+        if (settings_store.namespace_name[settings]) {
             if (!source_nodes.empty()) {
                 source.add(namespace_node(*settings_store.namespace_name[settings],
                                           std::move(source_nodes)));
             }
         } else {
             source.append(std::move(source_nodes));
-        }
-        auto source_tail_nodes{source_tail.build()};
-        if (!source_tail_nodes.empty()) {
-            if (tail_namespace.has_value() && !tail_namespace->empty()) {
-                source.add(
-                    namespace_node(store_text(*tail_namespace), std::move(source_tail_nodes)), 2);
-            } else {
-                source.append(std::move(source_tail_nodes));
-            }
         }
         auto const header_file{add_file({.path = settings_store.header[settings],
                                          .nodes = header.build(),

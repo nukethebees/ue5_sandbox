@@ -31,7 +31,6 @@ class CanonicalRenderer {
     }
     auto build_type_ref(codegen::TypeRefId id) -> Expr;
     auto build_enum_value(codegen::EnumeratorId value) -> Expr;
-    auto build_enum_unreal_projection(codegen::EnumUnrealProjectionId projection) -> Expr;
     auto build_enum(codegen::DeclarationHandle schema) -> Expr;
     auto build_parameter(codegen::ParameterId parameter) -> Expr;
     auto build_function(codegen::FunctionSchemaId function, std::string_view kind = "function")
@@ -39,8 +38,7 @@ class CanonicalRenderer {
     auto build_semantic_relation(codegen::SemanticRelationId relationship) -> Expr;
     auto build_child(codegen::ChildOccurrenceId child) -> Expr;
     void add_projections(codegen::sexpr::FormBuilder& owner,
-                         std::optional<codegen::CppProjection> const& cpp,
-                         std::optional<codegen::EnumUnrealProjectionId> unreal = {});
+                         std::optional<codegen::CppProjection> const& cpp);
     auto build_named_code(codegen::PackedNamedCodeId code) -> Expr;
     auto build_integer_scalar(codegen::DeclarationHandle schema) -> Expr;
     auto build_linear_quantized(codegen::DeclarationHandle schema) -> Expr;

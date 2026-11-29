@@ -429,10 +429,8 @@ class CppIRBuilder {
         return ir_.constexpr_member(type, name, initializer, template_declaration);
     }
 
-    EnumValueId enumerator(StringId name,
-                           std::optional<Syntax> initializer = {},
-                           std::optional<StringId> annotation = {}) {
-        return ir_.enumerator(name, initializer, annotation);
+    EnumValueId enumerator(StringId name, std::optional<Syntax> initializer = {}) {
+        return ir_.enumerator(name, initializer);
     }
 
     NodeId enumeration(StringId name,

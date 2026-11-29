@@ -24,11 +24,7 @@ auto EnumSchemas::append() -> DeclarationHandle {
     group_order.push_back({});
     contiguous_groups.push_back({});
     count.push_back({});
-    conversions.push_back({});
-    export_specifier.push_back({});
-    unreal_projection.push_back({});
     bit_width.push_back({});
-    reflection.push_back(EnumReflection::none);
     signedness.push_back(schema::EnumSignedness::unspecified);
     enum_array.push_back(false);
     native_api.push_back(false);
@@ -49,11 +45,7 @@ auto EnumSchemas::clone(DeclarationHandle id) -> DeclarationHandle {
                                     group_order,
                                     contiguous_groups,
                                     count,
-                                    conversions,
-                                    export_specifier,
-                                    unreal_projection,
                                     bit_width,
-                                    reflection,
                                     signedness,
                                     enum_array,
                                     native_api,
@@ -70,11 +62,7 @@ void EnumSchemas::clear() {
                                  group_order,
                                  contiguous_groups,
                                  count,
-                                 conversions,
-                                 export_specifier,
-                                 unreal_projection,
                                  bit_width,
-                                 reflection,
                                  signedness,
                                  enum_array,
                                  native_api,

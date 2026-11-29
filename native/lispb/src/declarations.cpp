@@ -64,7 +64,6 @@ void Declarations::clear() {
     child_occurrence_items_.clear();
     enumerators.clear();
     enums.clear();
-    enum_unreal_projections.clear();
     facade_methods.clear();
     facades.clear();
     fixed_points.clear();
@@ -93,7 +92,6 @@ void Declarations::clear() {
     unions.clear();
     type_ref_items_.clear();
     declaration_handle_items_.clear();
-    enum_conversion_items_.clear();
     enumerator_id_items_.clear();
     facade_method_id_items_.clear();
     function_schema_id_items_.clear();

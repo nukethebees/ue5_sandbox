@@ -620,16 +620,14 @@ TEST_F(AstTest, RendersEnumsAndExportedFreeFunctions) {
                        types.intern("uint8", {types.dependency("uint8", "CoreMinimal.h")}),
                        {
                            ir.enumerator(ir.strings.intern("First"), ir.literal(1)),
-                           ir.enumerator(ir.strings.intern("Second"),
-                                         std::nullopt,
-                                         ir.store_text("UMETA(DisplayName = \"Second Value\")")),
+                           ir.enumerator(ir.strings.intern("Second")),
                        },
                        ir.strings.intern("PROJECT_API"))};
 
     expect_rendered(value,
                     "enum class PROJECT_API EMode : uint8 {\n"
                     "    First = 1,\n"
-                    "    Second UMETA(DisplayName = \"Second Value\"),\n"
+                    "    Second,\n"
                     "};");
     FunctionDefinition const function{
         .name = ir.name("to_string_view"),

@@ -11,8 +11,6 @@
 #include <codegen/schema/cpp_projection.h>
 #include <codegen/schema/declaration_handle.h>
 #include <codegen/schema/declarations.h>
-#include <codegen/schema/enum_conversion.h>
-#include <codegen/schema/enum_reflection.h>
 #include <codegen/schema/external_scalar_id.h>
 #include <codegen/schema/external_scalar_kind.h>
 #include <codegen/schema/fixed_point_rounding.h>
@@ -521,42 +519,6 @@ auto SchemaParser::parse_native_enum_helper(sexpr::FormId const form) -> NativeE
     parser_.fail(form, std::format("unknown native enum helper '{}'", value));
 }
 
-auto SchemaParser::parse_enum_unreal_projection(Declarations& declarations,
-                                                sexpr::FormId const form)
-    -> EnumUnrealProjectionId {
-    Fields const fields{parser_, form, "unreal-projection", 1};
-    fields.validate({P::namespace_,
-                     P::header,
-                     P::header_include,
-                     P::conversion_header,
-                     P::native_header_include,
-                     P::reflection,
-                     P::enum_array});
-
-    auto reflection{EnumReflection::uenum};
-    if (auto const value{fields.optional(P::reflection)}) {
-        reflection = parse_keyword(
-            parser_, *value, "enum reflection mode", try_parse_serialized_enum_reflection);
-    }
-
-    auto& records{declarations.enum_unreal_projections};
-    auto const record_id{records.append()};
-    auto const record_index{records.index(record_id)};
-    records.name[record_index] = parser_.identifier(fields.positional(0), "Unreal projection name");
-    records.namespace_name[record_index] = optional_identifier(fields, P::namespace_);
-    records.header[record_index] =
-        parser_.text_id(fields.required(P::header), "Unreal projection header");
-    records.header_include[record_index] =
-        parser_.text_id(fields.required(P::header_include), "Unreal projection header include");
-    records.conversion_header[record_index] = parser_.text_id(
-        fields.required(P::conversion_header), "Unreal projection conversion header");
-    records.native_header_include[record_index] =
-        parser_.text_id(fields.required(P::native_header_include), "native enum header include");
-    records.reflection[record_index] = reflection;
-    records.enum_array[record_index] = boolean_or(fields, P::enum_array);
-    return record_id;
-}
-
 auto SchemaParser::parse_relation(Declarations& declarations, sexpr::FormId const form)
     -> SemanticRelationId {
     Fields const relation{parser_, form, "relation", 2};
@@ -615,9 +577,7 @@ auto SchemaParser::parse_reserved(Declarations& declarations, sexpr::FormId cons
     return child;
 }
 
-auto SchemaParser::parse_projections(Declarations& declarations,
-                                     sexpr::Fields const& owner,
-                                     std::optional<EnumUnrealProjectionId>* unreal)
+auto SchemaParser::parse_projections(Declarations& declarations, sexpr::Fields const& owner)
     -> std::optional<CppProjection> {
     std::optional<CppProjection> result;
     bool seen{};
@@ -631,20 +591,8 @@ auto SchemaParser::parse_projections(Declarations& declarations,
         }
         seen = true;
         Fields const projections{parser_, form, "projections", 0};
-        projections.validate({}, {"cpp", "unreal-projection"});
+        projections.validate({}, {"cpp"});
         for (auto const projection : projections.declarations()) {
-            if (syntax_.head(projection) == "unreal-projection") {
-                if (!unreal) {
-                    parser_.fail(projection, "Unreal projections require an enum");
-                }
-
-                if (unreal->has_value()) {
-                    parser_.fail(projection, "only one Unreal projection is permitted");
-                }
-                *unreal = parse_enum_unreal_projection(declarations, projection);
-                continue;
-            }
-
             if (result) {
                 parser_.fail(projection, "only one C++ projection is permitted");
             }
@@ -671,11 +619,8 @@ auto SchemaParser::parse_enum(Declarations& declarations, sexpr::FormId const fo
                                    (!syntax_.is_list(syntax_.children(form)[2]) ||
                                     syntax_.head(syntax_.children(form)[2]) == "type-ref")};
     Fields const fields{parser_, form, "enum", has_underlying_type ? 2U : 1U};
-    fields.validate({P::reflection,
-                     P::enum_array,
+    fields.validate({P::enum_array,
                      P::count,
-                     P::conversions,
-                     P::export_specifier,
                      P::native_api,
                      P::helpers,
                      P::bit_width,
@@ -685,13 +630,11 @@ auto SchemaParser::parse_enum(Declarations& declarations, sexpr::FormId const fo
                      P::signed_},
                     {"value", "projections"});
     std::vector<EnumeratorId> values;
-    std::optional<EnumUnrealProjectionId> unreal_projection;
-    auto const cpp_projection{parse_projections(declarations, fields, &unreal_projection)};
+    auto const cpp_projection{parse_projections(declarations, fields)};
     for (auto const declaration : fields.declarations()) {
         if (syntax_.head(declaration) == "value") {
             Fields const value{parser_, declaration, "value", 1};
-            value.validate(
-                {P::value, P::display_name, P::hidden, P::serialized_name, P::sentinel, P::groups});
+            value.validate({P::value, P::display_name, P::serialized_name, P::sentinel, P::groups});
             {
                 auto& records{declarations.enumerators};
                 auto const record_id{records.append()};
@@ -700,7 +643,6 @@ auto SchemaParser::parse_enum(Declarations& declarations, sexpr::FormId const fo
                     parser_.identifier(value.positional(0), "enumerator name");
                 records.initializer[record_index] = optional_text_id(value, P::value);
                 records.display_name[record_index] = optional_text_id(value, P::display_name);
-                records.hidden[record_index] = boolean_or(value, P::hidden);
                 records.serialized_name[record_index] = optional_text_id(value, P::serialized_name);
                 records.sentinel[record_index] = boolean_or(value, P::sentinel);
                 std::vector<StringId> groups;
@@ -735,24 +677,6 @@ auto SchemaParser::parse_enum(Declarations& declarations, sexpr::FormId const fo
         }
     }
 
-    std::vector<EnumConversion> conversions;
-    if (auto const list{fields.optional(P::conversions)}) {
-        if (!syntax_.is_list(*list)) {
-            parser_.fail(*list, "conversions must be a list");
-        }
-
-        for (auto const& child : syntax_.children(*list)) {
-            conversions.push_back(parse_keyword(
-                parser_, child, "enum conversion", try_parse_serialized_enum_conversion));
-        }
-    }
-
-    auto reflection{EnumReflection::none};
-    if (auto const value{fields.optional(P::reflection)}) {
-        reflection = parse_keyword(
-            parser_, *value, "enum reflection mode", try_parse_serialized_enum_reflection);
-    }
-
     std::optional<std::uint8_t> bit_width;
     if (auto const value{fields.optional(P::bit_width)}) {
         auto const parsed{unsigned_integer(*value, "enum bit width")};
@@ -782,12 +706,8 @@ auto SchemaParser::parse_enum(Declarations& declarations, sexpr::FormId const fo
     records.contiguous_groups[record_index] =
         declarations.range(identifier_list_or(fields, P::contiguous_groups));
     records.count[record_index] = optional_identifier(fields, P::count);
-    records.conversions[record_index] = declarations.range(conversions);
-    records.export_specifier[record_index] = parse_export_specifier(fields);
-    records.unreal_projection[record_index] = unreal_projection;
     records.cpp_projection[record_index] = cpp_projection;
     records.bit_width[record_index] = bit_width;
-    records.reflection[record_index] = reflection;
     records.signedness[record_index] = schema::EnumSignedness::unspecified;
     if (auto const signedness{fields.optional(P::signed_)}) {
         records.signedness[record_index] = parser_.boolean(*signedness, "signed")
@@ -1629,7 +1549,6 @@ auto SchemaParser::parse_module(Declarations& declarations, sexpr::FormId const 
                          P::header_include,
                          P::namespace_,
                          P::prelude,
-                         P::helper_namespace,
                          P::s7_constructors},
                         {"enum",
                          "integer-scalar",
@@ -1649,8 +1568,6 @@ auto SchemaParser::parse_module(Declarations& declarations, sexpr::FormId const 
         auto const module_index{modules.index(module)};
         modules.settings[module_index] = parse_module_settings(declarations, fields);
         modules.s7_constructors[module_index] = boolean_or(fields, P::s7_constructors);
-        modules.enum_helper_namespace[module_index] =
-            optional_identifier(fields, P::helper_namespace);
         std::vector<DeclarationHandle> module_declarations;
         std::optional<DiagnosticId> first_error;
         for (auto const declaration_id : fields.declarations()) {

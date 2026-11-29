@@ -73,7 +73,6 @@ target_sources(lispb-schema PRIVATE
   src/enumerator_schemas.cpp
   src/enum_schemas.cpp
   src/enum_ordering.cpp
-  src/enum_unreal_projections.cpp
   src/facade_method_schemas.cpp
   src/facade_schemas.cpp
   src/fixed_point_schemas.cpp

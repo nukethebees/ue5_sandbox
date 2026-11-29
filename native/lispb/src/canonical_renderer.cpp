@@ -6,10 +6,7 @@
 #include <codegen/schema/declaration_handle.h>
 #include <codegen/schema/declaration_schema.h>
 #include <codegen/schema/declarations.h>
-#include <codegen/schema/enum_conversion.h>
-#include <codegen/schema/enum_reflection.h>
 #include <codegen/schema/enum_schemas.h>
-#include <codegen/schema/enum_unreal_projections.h>
 #include <codegen/schema/enumerator_schemas.h>
 #include <codegen/schema/facade_method_schemas.h>
 #include <codegen/schema/facade_schemas.h>
@@ -111,30 +108,10 @@ auto CanonicalRenderer::build_enum_value(codegen::EnumeratorId const value) -> E
     auto result{ir_.form("value", {ir_.atom(enumerators.name[value])})};
     result.optional_field("value", enumerators.initializer[value], string);
     result.optional_field("display-name", enumerators.display_name[value], string);
-    result.flag("hidden", enumerators.hidden[value]);
     result.optional_field("serialized-name", enumerators.serialized_name[value], string);
     result.flag("sentinel", enumerators.sentinel[value]);
     result.list_field(
         "groups", items(enumerators.groups[value]), [this](auto group) { return ir_.atom(group); });
-    return result.build();
-}
-auto CanonicalRenderer::build_enum_unreal_projection(
-    codegen::EnumUnrealProjectionId const projection) -> Expr {
-    auto const& projections{store_.enum_unreal_projections};
-    auto result{ir_.form("unreal-projection", {ir_.atom(projections.name[projection])})};
-    result.optional_field("namespace", projections.namespace_name[projection], [this](auto value) {
-        return ir_.atom(value);
-    });
-    result.field("header", ir_.string(projections.header[projection]))
-        .field("header-include", ir_.string(projections.header_include[projection]))
-        .field("conversion-header", ir_.string(projections.conversion_header[projection]))
-        .field("native-header-include", ir_.string(projections.native_header_include[projection]));
-    result.flag("enum-array", projections.enum_array[projection]);
-    if (projections.reflection[projection] != codegen::EnumReflection::uenum) {
-        result.field("reflection",
-                     ir_.atom(codegen::to_serialized_string(projections.reflection[projection])));
-    }
-
     return result.build();
 }
 auto CanonicalRenderer::build_enum(codegen::DeclarationHandle const schema) -> Expr {
@@ -152,11 +129,6 @@ auto CanonicalRenderer::build_enum(codegen::DeclarationHandle const schema) -> E
                                                                          : ir_.atoms.false_value);
     }
 
-    if (enums.reflection[schema] != codegen::EnumReflection::none) {
-        result.field("reflection",
-                     ir_.atom(codegen::to_serialized_string(enums.reflection[schema])));
-    }
-
     result.flag("enum-array", enums.enum_array[schema]);
     if (enums.ordering[schema] == codegen::EnumOrdering::priority) {
         result.field("ordering", ir_.list(items(enums.group_order[schema]), [this](auto group) {
@@ -171,10 +143,6 @@ auto CanonicalRenderer::build_enum(codegen::DeclarationHandle const schema) -> E
     result.list_field("contiguous-groups",
                       items(enums.contiguous_groups[schema]),
                       [this](auto group) { return ir_.atom(group); });
-    result.list_field("conversions", items(enums.conversions[schema]), [this](auto conversion) {
-        return ir_.atom(codegen::to_serialized_string(conversion));
-    });
-    add_export_specifier(result, enums.export_specifier[schema]);
     result.flag("native-api", enums.native_api[schema]);
     result.list_field("helpers", items(enums.helpers[schema]), [this](auto helper) {
         return ir_.atom(codegen::to_serialized_string(helper));
@@ -185,7 +153,7 @@ auto CanonicalRenderer::build_enum(codegen::DeclarationHandle const schema) -> E
         result.add(build_enum_value(value));
     }
 
-    add_projections(result, enums.cpp_projection[schema], enums.unreal_projection[schema]);
+    add_projections(result, enums.cpp_projection[schema]);
     return result.build();
 }
 auto CanonicalRenderer::build_parameter(codegen::ParameterId const parameter) -> Expr {
@@ -242,28 +210,19 @@ auto CanonicalRenderer::build_semantic_relation(codegen::SemanticRelationId cons
 
     return result.build();
 }
-void CanonicalRenderer::add_projections(
-    codegen::sexpr::FormBuilder& owner,
-    std::optional<codegen::CppProjection> const& cpp,
-    std::optional<codegen::EnumUnrealProjectionId> const unreal) {
-    if (!cpp && !unreal) {
+void CanonicalRenderer::add_projections(codegen::sexpr::FormBuilder& owner,
+                                        std::optional<codegen::CppProjection> const& cpp) {
+    if (!cpp) {
         return;
     }
 
     auto projections{ir_.form("projections", {})};
-    if (cpp) {
-        auto projection{ir_.form("cpp", {})};
-        if (cpp->storage) {
-            projection.field("storage", build_type_ref(*cpp->storage));
-        }
-
-        projections.add(projection.build());
+    auto projection{ir_.form("cpp", {})};
+    if (cpp->storage) {
+        projection.field("storage", build_type_ref(*cpp->storage));
     }
 
-    if (unreal) {
-        projections.add(build_enum_unreal_projection(*unreal));
-    }
-
+    projections.add(projection.build());
     owner.add(projections.build());
 }
 auto CanonicalRenderer::build_child(codegen::ChildOccurrenceId const child) -> Expr {
@@ -665,7 +624,6 @@ auto CanonicalRenderer::build_module(codegen::ModuleHandle const module) -> Expr
     }
 
     auto const& modules{store_.normal_modules};
-    result.optional_field("helper-namespace", modules.enum_helper_namespace[module], atom);
     result.flag("s7-constructors", modules.s7_constructors[module]);
     for (auto const declaration : items(modules.declarations[module])) {
         result.add(build_declaration_schema(declaration));

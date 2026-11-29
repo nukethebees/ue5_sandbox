@@ -7,10 +7,7 @@
 #include <codegen/generator.h>
 #include <codegen/schema/child_occurrences.h>
 #include <codegen/schema/declaration_handle.h>
-#include <codegen/schema/enum_conversion.h>
-#include <codegen/schema/enum_reflection.h>
 #include <codegen/schema/enum_schemas.h>
-#include <codegen/schema/enum_unreal_projections.h>
 #include <codegen/schema/enumerator_schemas.h>
 #include <codegen/schema/facade_method_schemas.h>
 #include <codegen/schema/facade_schemas.h>
@@ -112,29 +109,24 @@ auto valid_soa_module(CompilerTestContext& ctx) -> lispb::codegen::ModuleHandle 
 }
 
 TEST(Validation, EnumStringTablesRequireKnownUniqueCodes) {
-    for (auto const options :
-         {":native-api true :helpers (to-string)", ":conversions (lex-to-string)"}) {
-        SCOPED_TRACE(options);
-        auto render = [&](std::string_view values) {
-            CompilerTestContext ctx;
-            auto const source{std::format("(module test :header \"Test.h\" :source \"Test.cpp\" "
-                                          "(enum State int {} {} (projections (cpp))))",
-                                          options,
-                                          values)};
-            render_test_manifest(ctx, parse_test_manifest(ctx, source));
-        };
-        EXPECT_NO_THROW(render("(value First :value -1) (value Second :value 2)"));
-        EXPECT_NO_THROW(render("(value First :value 3) (value Second :value 7)"));
+    auto render = [&](std::string_view values) {
+        CompilerTestContext ctx;
+        auto const source{std::format(
+            "(module test :header \"Test.h\" :source \"Test.cpp\" "
+            "(enum State int :native-api true :helpers (to-string) {} (projections (cpp))))",
+            values)};
+        render_test_manifest(ctx, parse_test_manifest(ctx, source));
+    };
+    EXPECT_NO_THROW(render("(value First :value -1) (value Second :value 2)"));
+    EXPECT_NO_THROW(render("(value First :value 3) (value Second :value 7)"));
 
-        for (auto const values :
-             {"(value First :value 0) (value Second :value 0)",
-              "(value First :value \"external_code\") (value Second :value 1)"}) {
-            SCOPED_TRACE(values);
-            auto const message{
-                capture_exception_message<std::invalid_argument>([&] { render(values); })};
-            ASSERT_TRUE(message) << "Expected enum code diagnostic";
-            EXPECT_NE(message->find("known, unique codes"), std::string_view::npos) << *message;
-        }
+    for (auto const values : {"(value First :value 0) (value Second :value 0)",
+                              "(value First :value \"external_code\") (value Second :value 1)"}) {
+        SCOPED_TRACE(values);
+        auto const message{
+            capture_exception_message<std::invalid_argument>([&] { render(values); })};
+        ASSERT_TRUE(message) << "Expected enum code diagnostic";
+        EXPECT_NE(message->find("known, unique codes"), std::string_view::npos) << *message;
     }
 }
 
@@ -303,8 +295,8 @@ auto plain_soa(CompilerTestContext& ctx, std::string name = "Data")
 
 auto valid_enum_module(CompilerTestContext& ctx) -> ModuleHandle {
     return parse_test_manifest(ctx, R"(
-      (module enums :header "Enums.h" :source "Enums.cpp" :helper-namespace project
-        (enum EMode uint8 :conversions (string-view) :reflection uenum
+      (module enums :header "Enums.h" :source "Enums.cpp"
+        (enum EMode uint8
           (value Value) (projections (cpp))))
     )")
         .modules.front();
@@ -497,8 +489,6 @@ TEST_P(EnumDomainValidation, AppliesWidthAndSignednessToKnownValues) {
     {
         auto const enumeration{first_item(declarations, modules.declarations[module])};
 
-        enums.reflection[enumeration] = EnumReflection::none;
-        enums.conversions[enumeration] = {};
         enums.bit_width[enumeration] = test_case.bit_width;
         enums.signedness[enumeration] = test_case.signedness;
         if (!test_case.values.empty()) {
@@ -1085,37 +1075,12 @@ TEST(Validation, ValidatesEnumModuleConfiguration) {
     auto& declarations{ctx.storage.declarations};
     auto& normal_modules{declarations.normal_modules};
     auto& module_settings_store{declarations.module_settings_store};
-    auto& enums{declarations.enums};
     auto& strings{ctx.storage.strings};
     auto module{valid_enum_module(ctx)};
     auto settings_row{module_settings_store.index(normal_modules.settings[module])};
     module_settings_store.namespace_name[settings_row] = strings.intern("project");
     EXPECT_NO_THROW(lower_test_manifest(ctx, manifest_with(ctx, module)));
     module_settings_store.namespace_name[settings_row] = strings.intern("project::");
-    expect_invalid_module(ctx, module);
-
-    module = valid_enum_module(ctx);
-    settings_row = module_settings_store.index(normal_modules.settings[module]);
-    module_settings_store.source[settings_row].reset();
-    expect_invalid_module(ctx, module);
-
-    module = valid_enum_module(ctx);
-    normal_modules.enum_helper_namespace[module] = strings.intern("bad-name");
-    expect_invalid_module(ctx, module);
-
-    module = valid_enum_module(ctx);
-    auto enum_row{enums.index(declarations.items(normal_modules.declarations[module]).front())};
-    auto const original_conversions{declarations.items(enums.conversions[enum_row])};
-    auto conversions{std::vector(original_conversions.begin(), original_conversions.end())};
-    conversions.push_back(EnumConversion::string_view);
-    enums.conversions[enum_row] = declarations.range(conversions);
-    expect_invalid_module(ctx, module);
-
-    module = valid_enum_module(ctx);
-    enum_row = enums.index(declarations.items(normal_modules.declarations[module]).front());
-    enums.reflection[enum_row] = EnumReflection::none;
-    auto const first_value{declarations.items(enums.values[enum_row]).front()};
-    declarations.enumerators.hidden[first_value] = true;
     expect_invalid_module(ctx, module);
 }
 
@@ -1124,8 +1089,6 @@ TEST(Validation, RejectsUnsupportedNativeEnumCombinations) {
     auto& declarations{ctx.storage.declarations};
     auto& normal_modules{declarations.normal_modules};
     auto& enums{declarations.enums};
-    auto& enum_unreal_projections{declarations.enum_unreal_projections};
-    auto& strings{ctx.storage.strings};
     for (auto const& helpers : {std::vector{NativeEnumHelper::traits, NativeEnumHelper::traits},
                                 std::vector{static_cast<NativeEnumHelper>(999)},
                                 std::vector{NativeEnumHelper::to_serialized_string},
@@ -1142,139 +1105,27 @@ TEST(Validation, RejectsUnsupportedNativeEnumCombinations) {
 
         EXPECT_THROW(lower_test_manifest(ctx, manifest_with(ctx, invalid)), std::invalid_argument);
     }
-    auto unreal{valid_enum_module(ctx)};
-    enums.helpers[first_item(declarations, normal_modules.declarations[unreal])] =
+    auto plain{valid_enum_module(ctx)};
+    enums.helpers[first_item(declarations, normal_modules.declarations[plain])] =
         declarations.range<lispb::codegen::NativeEnumHelper>({NativeEnumHelper::traits});
 
-    EXPECT_THROW(lower_test_manifest(ctx, manifest_with(ctx, unreal)), std::invalid_argument);
-
+    EXPECT_THROW(lower_test_manifest(ctx, manifest_with(ctx, plain)), std::invalid_argument);
     auto module{valid_native_enum_module(ctx)};
-    normal_modules.declarations[module] = [&] {
-        auto const original_items{declarations.items(normal_modules.declarations[module])};
-        auto rows{std::vector(original_items.begin(), original_items.end())};
-        rows.push_back(
-            declarations.items(normal_modules.declarations[valid_enum_module(ctx)]).front());
-        return declarations.range(rows);
-    }();
-    expect_invalid_module(ctx, module);
-
-    module = valid_native_enum_module(ctx);
-    enums.reflection[first_item(declarations, normal_modules.declarations[module])] =
-        EnumReflection::uenum;
-
-    expect_invalid_module(ctx, module);
-
-    module = valid_native_enum_module(ctx);
     enums.enum_array[first_item(declarations, normal_modules.declarations[module])] = true;
 
     EXPECT_NO_THROW(lower_test_manifest(ctx, manifest_with(ctx, module)));
-
-    module = valid_native_enum_module(ctx);
-    enums.conversions[first_item(declarations, normal_modules.declarations[module])] =
-        declarations.range<lispb::codegen::EnumConversion>({EnumConversion::string_view});
-
-    expect_invalid_module(ctx, module);
-
-    module = valid_native_enum_module(ctx);
-    enums.export_specifier[first_item(declarations, normal_modules.declarations[module])] =
-        strings.intern("PROJECT_API");
-
-    expect_invalid_module(ctx, module);
-
-    module = valid_native_enum_module(ctx);
-    {
-
-        enums.unreal_projection[first_item(declarations, normal_modules.declarations[module])] =
-            append_test_row(enum_unreal_projections, [&](auto const new_enum_unreal_projections) {
-                enum_unreal_projections.name[new_enum_unreal_projections] =
-                    strings.intern("ENativeMode");
-                enum_unreal_projections.header[new_enum_unreal_projections] =
-                    strings.intern("Project/NativeMode.h");
-                enum_unreal_projections.header_include[new_enum_unreal_projections] =
-                    strings.intern("Project/NativeMode.h");
-                enum_unreal_projections.conversion_header[new_enum_unreal_projections] =
-                    strings.intern("Project/NativeModeConversion.h");
-                enum_unreal_projections.native_header_include[new_enum_unreal_projections] =
-                    strings.intern("project/NativeEnums.h");
-                enum_unreal_projections.reflection[new_enum_unreal_projections] =
-                    EnumReflection::none;
-            });
-    }
-    expect_invalid_module(ctx, module);
-
-    module = valid_enum_module(ctx);
-    {
-
-        enums.unreal_projection[first_item(declarations, normal_modules.declarations[module])] =
-            append_test_row(enum_unreal_projections, [&](auto const new_enum_unreal_projections) {
-                enum_unreal_projections.name[new_enum_unreal_projections] =
-                    strings.intern("ENativeMode");
-                enum_unreal_projections.header[new_enum_unreal_projections] =
-                    strings.intern("Project/NativeMode.h");
-                enum_unreal_projections.header_include[new_enum_unreal_projections] =
-                    strings.intern("Project/NativeMode.h");
-                enum_unreal_projections.conversion_header[new_enum_unreal_projections] =
-                    strings.intern("Project/NativeModeConversion.h");
-                enum_unreal_projections.native_header_include[new_enum_unreal_projections] =
-                    strings.intern("project/NativeEnums.h");
-            });
-    }
-    expect_invalid_module(ctx, module);
 }
 
 TEST(Validation, RejectsIncompleteOrAmbiguousSerializedEnumNames) {
-    CompilerTestContext ctx;
-    auto& declarations{ctx.storage.declarations};
-    auto& normal_modules{declarations.normal_modules};
-    auto& enums{declarations.enums};
-    auto& enumerators{declarations.enumerators};
-    auto& strings{ctx.storage.strings};
-    auto module{valid_enum_module(ctx)};
-    {
-        auto const row_0{first_item(declarations, normal_modules.declarations[module])};
-
-        enums.conversions[row_0] = [&] {
-            auto const original_items{declarations.items(enums.conversions[row_0])};
-            auto rows{std::vector(original_items.begin(), original_items.end())};
-            rows.push_back(EnumConversion::try_parse_serialized);
-            return declarations.range(rows);
-        }();
+    for (auto const value : {"(value Other)", "(value Other :serialized-name \"idle\")"}) {
+        CompilerTestContext ctx;
+        auto const source{std::format(R"((module test :header "Test.h"
+            (enum Mode uint8 :native-api true :helpers (try-parse-serialized)
+              (value Idle :serialized-name "idle") {} (projections (cpp)))))",
+                                      value)};
+        EXPECT_THROW(render_test_manifest(ctx, parse_test_manifest(ctx, source)),
+                     std::invalid_argument);
     }
-    expect_invalid_module(ctx, module);
-
-    module = valid_enum_module(ctx);
-    enumerators.serialized_name[first_item(
-        declarations,
-        enums.values[first_item(declarations, normal_modules.declarations[module])])] =
-        strings.intern("value");
-
-    {
-        auto const row_0{first_item(declarations, normal_modules.declarations[module])};
-
-        enums.values[row_0] = [&] {
-            auto const original_items{declarations.items(enums.values[row_0])};
-            auto rows{std::vector(original_items.begin(), original_items.end())};
-            rows.push_back(append_test_row(enumerators, [&](auto const new_enumerators) {
-                enumerators.name[new_enumerators] = strings.intern("Other");
-                enumerators.initializer[new_enumerators] = std::nullopt;
-                enumerators.display_name[new_enumerators] = std::nullopt;
-                enumerators.hidden[new_enumerators] = false;
-                enumerators.serialized_name[new_enumerators] = strings.intern("value");
-            }));
-            return declarations.range(rows);
-        }();
-    }
-    {
-        auto const row_0{first_item(declarations, normal_modules.declarations[module])};
-
-        enums.conversions[row_0] = [&] {
-            auto const original_items{declarations.items(enums.conversions[row_0])};
-            auto rows{std::vector(original_items.begin(), original_items.end())};
-            rows.push_back(EnumConversion::try_parse_serialized);
-            return declarations.range(rows);
-        }();
-    }
-    expect_invalid_module(ctx, module);
 }
 
 TEST(Validation, RejectsInvalidEnumArrayDefinitions) {
@@ -1332,15 +1183,6 @@ TEST(Validation, RejectsInvalidEnumArrayDefinitions) {
     EXPECT_NO_THROW(lower_test_manifest(ctx, manifest_with(ctx, module)));
 
     module = valid_enum_module(ctx);
-    enums.enum_array[first_item(declarations, normal_modules.declarations[module])] = true;
-
-    enumerators.hidden[first_item(
-        declarations,
-        enums.values[first_item(declarations, normal_modules.declarations[module])])] = true;
-
-    expect_invalid_module(ctx, module);
-
-    module = valid_enum_module(ctx);
     enums.count[first_item(declarations, normal_modules.declarations[module])] =
         strings.intern("Value");
 
@@ -1367,7 +1209,6 @@ TEST(Validation, RejectsInvalidEnumArrayDefinitions) {
                 enumerators.name[new_enumerators] = strings.intern("COUNT");
                 enumerators.initializer[new_enumerators] = std::nullopt;
                 enumerators.display_name[new_enumerators] = std::nullopt;
-                enumerators.hidden[new_enumerators] = true;
             }));
             return declarations.range(rows);
         }();
@@ -1418,7 +1259,6 @@ TEST(Validation, RejectsInvalidEnumArrayDefinitions) {
                 enumerators.name[new_enumerators] = strings.intern("COUNT");
                 enumerators.initializer[new_enumerators] = std::nullopt;
                 enumerators.display_name[new_enumerators] = std::nullopt;
-                enumerators.hidden[new_enumerators] = true;
             })});
 
     enums.count[first_item(declarations, normal_modules.declarations[module])] =
@@ -2658,7 +2498,7 @@ TEST(Validation, NormalModuleCanMixIndependentEnumApis) {
                          }),
          append_test_row(enums, [&](auto const new_enums) {
              enums.cpp_projection[new_enums] = CppProjection{};
-             enums.name[new_enums] = strings.intern("UnrealMode");
+             enums.name[new_enums] = strings.intern("PlainMode");
              enums.underlying_type[new_enums] = make_test_type_ref(ctx, "uint8");
              enums.values[new_enums] = declarations.range<lispb::codegen::EnumeratorId>(
                  {append_test_row(enumerators, [&](auto const new_enumerators) {

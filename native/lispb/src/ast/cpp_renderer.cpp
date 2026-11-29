@@ -1973,10 +1973,6 @@ void CppRenderer::append_node(std::string& output, NodeId node, RenderContext co
                     append_initializer(
                         output, *initializer, ir_.enum_nodes_.underlying_type[i], ctx);
                 }
-                if (auto const annotation{ir_.enumerators_.annotation[row]}) {
-                    output += ' ';
-                    text(*annotation);
-                }
                 output += ',';
                 if (e + 1 < end) {
                     output += '\n';

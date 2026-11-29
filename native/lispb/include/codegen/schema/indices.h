@@ -4,7 +4,6 @@
 
 namespace lispb::codegen {
 
-struct EnumUnrealProjections;
 struct EnumeratorSchemas;
 struct FacadeMethodSchemas;
 struct FunctionSchemas;
@@ -21,7 +20,6 @@ struct SoaMaskDimensionSchemas;
 struct SoaMemberSchemas;
 struct TypeRefs;
 
-using EnumUnrealProjectionId = Index<EnumUnrealProjections>;
 using EnumeratorId = Index<EnumeratorSchemas>;
 using FacadeMethodId = Index<FacadeMethodSchemas>;
 using FunctionSchemaId = Index<FunctionSchemas>;
