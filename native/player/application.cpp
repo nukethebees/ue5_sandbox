@@ -234,7 +234,7 @@ auto Application::consume_replies(host::UnrealMessages const& incoming, LevelCon
                 if (!menu.navigation_blocked() &&
                     settings_.view().set_setting(menu_.settings_draft(),
                                                  change.setting,
-                                                 change.value,
+                                                 change.value, // NOLINT(ioj-no-variant)
                                                  window_.supported_resolutions())) {
                     menu_.select(change.setting);
                     present_menu({menu.focus, MenuOperation::RefreshSettings});

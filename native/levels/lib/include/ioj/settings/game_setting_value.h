@@ -12,6 +12,7 @@
 #include <variant>
 
 namespace ioj {
+// NOLINTNEXTLINE(ioj-no-variant)
 using GameSettingValue = std::variant<ScreenResolution,
                                       GameWindowMode,
                                       bool,

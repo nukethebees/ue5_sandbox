@@ -6,7 +6,7 @@
 
 namespace ioj {
 struct GameSettingChoice {
-    GameSettingValue value;
+    GameSettingValue value; // NOLINT(ioj-no-variant)
     std::string label;
 };
 }

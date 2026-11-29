@@ -506,6 +506,7 @@ auto game_setting_descriptor(GameSetting const id) -> GameSettingDescriptor cons
     return descriptors[static_cast<std::size_t>(id)];
 }
 
+// NOLINTBEGIN(ioj-no-variant)
 auto game_setting_value(GameSettingsState const& state, GameSetting const id) -> GameSettingValue {
     switch (id) {
         case GameSetting::Resolution: {
@@ -840,4 +841,5 @@ auto set_game_setting_value(GameSettingsState& state,
     return false;
 }
 
+// NOLINTEND(ioj-no-variant)
 } // namespace ioj

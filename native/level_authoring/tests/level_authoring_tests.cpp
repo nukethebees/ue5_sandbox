@@ -225,6 +225,7 @@ TEST(NativeSettings, PersonalPreferencesRoundTripEveryEditableScalar) {
         }
 
         SCOPED_TRACE(descriptor.name);
+        // NOLINTBEGIN(ioj-no-variant)
         auto const original{game_setting_value(changed, descriptor.id)};
         auto replacement{original};
         if (auto* toggle{std::get_if<bool>(&replacement)}) {
@@ -245,6 +246,7 @@ TEST(NativeSettings, PersonalPreferencesRoundTripEveryEditableScalar) {
 
         ASSERT_NE(original, replacement);
         ASSERT_TRUE(set_game_setting_value(changed, descriptor.id, replacement));
+        // NOLINTEND(ioj-no-variant)
     }
 
     changed.video.overall_quality = graphics_preset(changed);

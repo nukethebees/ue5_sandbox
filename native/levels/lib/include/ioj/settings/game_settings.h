@@ -14,9 +14,11 @@ namespace ioj {
 auto game_setting_category_descriptors() -> std::span<GameSettingCategoryDescriptor const>;
 auto game_setting_descriptors() -> std::span<GameSettingDescriptor const>;
 auto game_setting_descriptor(GameSetting const id) -> GameSettingDescriptor const&;
+// NOLINTBEGIN(ioj-no-variant)
 auto game_setting_value(GameSettingsState const& state, GameSetting const id) -> GameSettingValue;
 auto set_game_setting_value(GameSettingsState& state,
                             GameSetting const id,
                             GameSettingValue const& value) -> bool;
+// NOLINTEND(ioj-no-variant)
 
 } // namespace ioj

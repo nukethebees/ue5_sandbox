@@ -16,6 +16,7 @@
 
 namespace ioj {
 namespace {
+// NOLINTBEGIN(ioj-no-variant)
 auto setting_values_equal(GameSettingValue const& left, GameSettingValue const& right) -> bool {
     if (auto const* const left_float{std::get_if<float>(&left)}) {
         auto const* const right_float{std::get_if<float>(&right)};
@@ -25,6 +26,7 @@ auto setting_values_equal(GameSettingValue const& left, GameSettingValue const& 
 
     return left == right;
 }
+// NOLINTEND(ioj-no-variant)
 
 template <typename Enum>
 auto enum_choices() -> std::vector<GameSettingChoice> {
@@ -50,9 +52,11 @@ auto graphics_preset(GameSettingsState const& state) -> GameGraphicsPreset {
 }
 
 auto game_audio_volume(float const value) -> float {
+    // NOLINTBEGIN(ioj-no-variant)
     auto const normalized{
         normalize_game_setting_value(game_setting_descriptor(GameSetting::MasterVolume), value)};
     return normalized ? std::get<float>(*normalized) : 1.f;
+    // NOLINTEND(ioj-no-variant)
 }
 
 auto game_setting_is_available(GameSettingAvailabilityProvider const provider,
@@ -61,6 +65,7 @@ auto game_setting_is_available(GameSettingAvailabilityProvider const provider,
            state.video.aa_method != GameAntiAliasingMethod::Off;
 }
 
+// NOLINTBEGIN(ioj-no-variant)
 auto normalize_game_setting_value(GameSettingDescriptor const& descriptor,
                                   GameSettingValue const& value,
                                   std::span<GameSettingValue const> const choices,
@@ -97,6 +102,7 @@ auto normalize_game_setting_value(GameSettingDescriptor const& descriptor,
 
     return value;
 }
+// NOLINTEND(ioj-no-variant)
 
 auto game_setting_choices(GameSettingOptionProvider const provider,
                           std::span<ScreenResolution const> const resolutions)
@@ -192,6 +198,7 @@ void GameSettingsEditState::commit_all() {
     applied_ = pending_;
 }
 
+// NOLINTBEGIN(ioj-no-variant)
 auto GameSettingsEditState::set_setting(GameSetting const setting, GameSettingValue const& value)
     -> bool {
     auto const normalized{normalize_game_setting_value(game_setting_descriptor(setting), value)};
@@ -211,6 +218,7 @@ auto GameSettingsEditState::set_setting(GameSetting const setting, GameSettingVa
 
     return true;
 }
+// NOLINTEND(ioj-no-variant)
 
 auto GameSettingsEditState::binding_conflicts(FlightMapping mapping, PhysicalKey key) const
     -> std::vector<FlightMapping> {
@@ -252,7 +260,9 @@ void GameSettingsEditState::reset_category(GameSettingCategory const category) {
     for (auto const& descriptor : game_setting_descriptors()) {
         if (descriptor.category == category) {
             static_cast<void>(set_game_setting_value(
-                pending_, descriptor.id, game_setting_value(defaults_, descriptor.id)));
+                pending_,
+                descriptor.id,
+                game_setting_value(defaults_, descriptor.id))); // NOLINT(ioj-no-variant)
         }
     }
 }
@@ -362,6 +372,7 @@ auto GameSettingsEditState::defaults() const -> GameSettingsState const& {
     return defaults_;
 }
 
+// NOLINTNEXTLINE(ioj-no-variant)
 auto GameSettingsEditState::value(GameSetting const setting) const -> GameSettingValue {
     return game_setting_value(pending_, setting);
 }
@@ -372,10 +383,12 @@ auto GameSettingsEditState::is_dirty() const -> bool {
     }
 
     for (auto const& descriptor : game_setting_descriptors()) {
+        // NOLINTBEGIN(ioj-no-variant)
         if (!setting_values_equal(game_setting_value(pending_, descriptor.id),
                                   game_setting_value(applied_, descriptor.id))) {
             return true;
         }
+        // NOLINTEND(ioj-no-variant)
     }
 
     return false;
@@ -388,11 +401,13 @@ auto GameSettingsEditState::is_dirty(GameSettingCategory const category) const -
     }
 
     for (auto const& descriptor : game_setting_descriptors()) {
+        // NOLINTBEGIN(ioj-no-variant)
         if (descriptor.category == category &&
             !setting_values_equal(game_setting_value(pending_, descriptor.id),
                                   game_setting_value(applied_, descriptor.id))) {
             return true;
         }
+        // NOLINTEND(ioj-no-variant)
     }
 
     return false;
@@ -405,11 +420,13 @@ auto GameSettingsEditState::is_at_defaults(GameSettingCategory const category) c
     }
 
     for (auto const& descriptor : game_setting_descriptors()) {
+        // NOLINTBEGIN(ioj-no-variant)
         if (descriptor.category == category &&
             !setting_values_equal(game_setting_value(pending_, descriptor.id),
                                   game_setting_value(defaults_, descriptor.id))) {
             return false;
         }
+        // NOLINTEND(ioj-no-variant)
     }
 
     return true;

@@ -72,7 +72,7 @@ struct SettingsAppliedView {
 };
 struct SettingChange {
     GameSetting setting;
-    GameSettingValue value;
+    GameSettingValue value; // NOLINT(ioj-no-variant)
 };
 struct MenuTextEditView {
     MenuControl control;

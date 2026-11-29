@@ -51,6 +51,11 @@ namespace lispb::codegen::detail {
 namespace {
 
 class SettingsLowering : public CppIRBuilder {
+    struct SettingsFunctions {
+        std::array<FunctionId, 3> descriptors;
+        std::array<FunctionId, 2> value_accessors;
+    };
+
   public:
     explicit SettingsLowering(CppIR& ir)
         : CppIRBuilder{ir} {}
@@ -92,9 +97,14 @@ class SettingsLowering : public CppIRBuilder {
             header_nodes.add(raw(join_lines(ctx, prelude)), 2);
         }
         auto declarations{node_list()};
-        for (auto function_id : functions) {
+        for (auto function_id : functions.descriptors) {
             declarations.add(declaration(function_id), 1);
         }
+        declarations.add(line_comment("NOLINTBEGIN(ioj-no-variant)"), 1);
+        for (auto function_id : functions.value_accessors) {
+            declarations.add(declaration(function_id), 1);
+        }
+        declarations.add(line_comment("NOLINTEND(ioj-no-variant)"), 1);
         if (auto const scope{settings_store.namespace_name[settings_row]}) {
             header_nodes.add(namespace_node(*scope, declarations.build()));
         } else {
@@ -204,8 +214,7 @@ class SettingsLowering : public CppIRBuilder {
     auto text_value(std::string_view const value) -> Expr { return string_literal(value); }
     auto build_functions(LoweringContext& ctx,
                          ModuleHandle const module,
-                         std::span<CppTypeId const> const setting_types)
-        -> std::array<FunctionId, 5> {
+                         std::span<CppTypeId const> const setting_types) -> SettingsFunctions {
         auto const& decls{ctx.declarations};
         auto const module_row{decls.settings_modules.index(module)};
         auto const state_name{ctx.text(decls.settings_modules.state_name[module_row])};
@@ -291,7 +300,7 @@ class SettingsLowering : public CppIRBuilder {
                                   parameter("GameSettingValue const&", "value")},
                                  {switch_stmt(id, setter_cases), return_stmt(literal(false))})};
 
-        return add_functions(categories, descriptors, descriptor, getter, setter);
+        return {add_functions(categories, descriptors, descriptor), add_functions(getter, setter)};
     }
     auto settings_api(LoweringContext& ctx,
                       ModuleHandle module,
@@ -412,7 +421,7 @@ class SettingsLowering : public CppIRBuilder {
         auto const prelude{settings_store.prelude_lines[settings_row]};
         std::vector<ModuleId> result;
         auto emit_header = [&](std::string_view const name,
-                               NodeId const declaration_id,
+                               Nodes const& declarations,
                                std::initializer_list<std::string_view> const type_headers) {
             auto header{node_list()};
             header.add(include_dependencies(), 1);
@@ -430,9 +439,9 @@ class SettingsLowering : public CppIRBuilder {
                 header.add(raw(join_lines(ctx, prelude)), 2);
             }
             if (auto const scope{settings_store.namespace_name[settings_row]}) {
-                header.add(namespace_node(*scope, {declaration_id}));
+                header.add(namespace_node(*scope, declarations));
             } else {
-                header.add(declaration_id);
+                header.append(declarations);
             }
             auto const path{output_directory / (snake_case_type_name(name) + ".h")};
             auto const file{add_file({.path = store_text(path.generic_string()),
@@ -445,7 +454,7 @@ class SettingsLowering : public CppIRBuilder {
             for (auto const& value : names) {
                 values.push_back(enumerator(store_text(value)));
             }
-            emit_header(name, enumeration(store_text(name), std_types().u8, values), {});
+            emit_header(name, {enumeration(store_text(name), std_types().u8, values)}, {});
         };
         add_enum("GameSetting", setting_names);
         add_enum("GameSettingCategory", category_names);
@@ -486,7 +495,7 @@ class SettingsLowering : public CppIRBuilder {
                 add_record({.name = this->name(store_text(name)),
                             .children = members.build(),
                             .export_specifier = modules.export_specifier[module_row]})};
-            emit_header(name, record_id, includes);
+            emit_header(name, {record_id}, includes);
         };
         emit_record_header(
             "GameSettingCategoryDescriptor",
@@ -522,17 +531,20 @@ class SettingsLowering : public CppIRBuilder {
 
         auto const state_name{modules.state_name[module_row]};
         emit_header("GameSettingValue",
-                    using_declaration(store_text("GameSettingValue"),
-                                      template_type(std_types().variant, value_types)),
+                    node_list()
+                        .add(line_comment("NOLINTNEXTLINE(ioj-no-variant)"), 1)
+                        .add(using_declaration(store_text("GameSettingValue"),
+                                               template_type(std_types().variant, value_types)))
+                        .build(),
                     {});
         emit_header(ctx.text(modules.api_name[module_row]),
-                    settings_api(ctx, module, setting_types),
+                    {settings_api(ctx, module, setting_types)},
                     {"GameSetting", ctx.text(state_name), "GameSettingValue"});
         return result;
     }
     auto build_source(LoweringContext& ctx,
                       ModuleHandle const module,
-                      std::span<FunctionId const> const functions) -> Nodes {
+                      SettingsFunctions const& functions) -> Nodes {
         auto const& modules{ctx.declarations.settings_modules};
         auto const& setting_schemas{ctx.declarations.settings};
         auto const& controls{ctx.declarations.setting_controls};
@@ -600,9 +612,14 @@ class SettingsLowering : public CppIRBuilder {
                                  init_list({init_list(descriptors)})));
         auto source{node_list()};
         source.add(namespace_node(store_text(""), globals.build()), 2);
-        for (auto function_id : functions) {
+        for (auto function_id : functions.descriptors) {
             source.add(definition(function_id), 2);
         }
+        source.add(line_comment("NOLINTBEGIN(ioj-no-variant)"), 1);
+        for (auto function_id : functions.value_accessors) {
+            source.add(definition(function_id), 2);
+        }
+        source.add(line_comment("NOLINTEND(ioj-no-variant)"));
 
         auto nodes{source.build()};
         if (auto const namespace_name{decls.module_settings_store.namespace_name[settings]}) {

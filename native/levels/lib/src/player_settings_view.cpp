@@ -35,6 +35,7 @@ auto PlayerSettingsView::choices(GameSettingsState const& draft,
 
     if (provider == GameSettingOptionProvider::WindowModes) {
         std::erase_if(choices, [](auto const& choice) {
+            // NOLINTNEXTLINE(ioj-no-variant)
             return choice.value == GameSettingValue{GameWindowMode::Fullscreen};
         });
     }
@@ -42,6 +43,7 @@ auto PlayerSettingsView::choices(GameSettingsState const& draft,
     return choices;
 }
 
+// NOLINTBEGIN(ioj-no-variant)
 auto PlayerSettingsView::set_setting(GameSettingsEditState& edit,
                                      GameSetting setting,
                                      GameSettingValue const& value,
@@ -64,6 +66,7 @@ auto PlayerSettingsView::set_setting(GameSettingsEditState& edit,
     if (!normalized || !edit.set_setting(setting, *normalized)) {
         return false;
     }
+    // NOLINTEND(ioj-no-variant)
 
     auto const mode{draft.video.window_mode};
     if (setting == GameSetting::WindowMode && mode != previous) {

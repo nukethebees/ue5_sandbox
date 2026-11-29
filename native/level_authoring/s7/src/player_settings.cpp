@@ -80,10 +80,12 @@ auto PlayerSettings::save_category(GameSettingCategory category,
             continue;
         }
 
+        // NOLINTBEGIN(ioj-no-variant)
         auto const value{game_setting_value(state, descriptor.id)};
         if (value != game_setting_value(original_settings, descriptor.id)) {
             set_game_setting_value(next, descriptor.id, value);
         }
+        // NOLINTEND(ioj-no-variant)
     }
 
     if (category == GameSettingCategory::Controls &&

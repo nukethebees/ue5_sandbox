@@ -18,7 +18,7 @@ struct PlayerSettingsView {
         -> std::vector<GameSettingChoice>;
     auto set_setting(GameSettingsEditState& edit,
                      GameSetting setting,
-                     GameSettingValue const& value,
+                     GameSettingValue const& value, // NOLINT(ioj-no-variant)
                      std::span<ScreenResolution const> resolutions) const -> bool;
 
     ApplicationSettings application;

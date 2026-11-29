@@ -532,6 +532,7 @@ auto PlayerMenu::navigate(MenuCommand command,
         if (focus.kind == MenuTarget::Kind::Setting) {
             auto const setting{focus.setting()};
             auto const& row{game_setting_descriptor(setting)};
+            // NOLINTBEGIN(ioj-no-variant)
             auto value{draft.value(setting)};
             if (row.control_kind == SettingControlKind::FloatRange) {
                 value = static_cast<float>(
@@ -552,6 +553,7 @@ auto PlayerMenu::navigate(MenuCommand command,
                 value = !backward;
             }
             settings.set_setting(draft, setting, value, resolutions);
+            // NOLINTEND(ioj-no-variant)
             return MenuUpdate{focus, MenuOperation::RefreshSettings};
         }
         using Category = levels::authoring::LevelCatalogCategory;

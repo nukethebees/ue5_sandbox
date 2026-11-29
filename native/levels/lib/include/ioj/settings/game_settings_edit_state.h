@@ -13,10 +13,12 @@ auto graphics_preset(GameSettingsState const& state) -> GameGraphicsPreset;
 auto game_audio_volume(float value) -> float;
 auto game_setting_is_available(GameSettingAvailabilityProvider provider,
                                GameSettingsState const& state) -> bool;
+// NOLINTBEGIN(ioj-no-variant)
 auto normalize_game_setting_value(GameSettingDescriptor const& descriptor,
                                   GameSettingValue const& value,
                                   std::span<GameSettingValue const> choices = {},
                                   bool restrict_choices = false) -> std::optional<GameSettingValue>;
+// NOLINTEND(ioj-no-variant)
 
 auto game_setting_choices(GameSettingOptionProvider provider,
                           std::span<ScreenResolution const> resolutions = {})
@@ -38,6 +40,7 @@ class GameSettingsEditState {
     void begin(GameSettingsState applied, GameSettingsState defaults);
     void cancel();
     void commit_all();
+    // NOLINTNEXTLINE(ioj-no-variant)
     auto set_setting(GameSetting setting, GameSettingValue const& value) -> bool;
     auto binding_conflicts(FlightMapping mapping, PhysicalKey key) const
         -> std::vector<FlightMapping>;
@@ -53,7 +56,7 @@ class GameSettingsEditState {
     auto applied() const -> GameSettingsState const&;
     auto pending() const -> GameSettingsState const&;
     auto defaults() const -> GameSettingsState const&;
-    auto value(GameSetting setting) const -> GameSettingValue;
+    auto value(GameSetting setting) const -> GameSettingValue; // NOLINT(ioj-no-variant)
     auto is_dirty() const -> bool;
     auto is_dirty(GameSettingCategory category) const -> bool;
     auto is_at_defaults(GameSettingCategory category) const -> bool;
