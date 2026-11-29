@@ -11,7 +11,7 @@
 #include "SpaceGamePlayerController.generated.h"
 
 namespace ioj::host {
-struct MenuMessage;
+struct MenuMessageView;
 struct ViewerMotion;
 }
 
@@ -35,7 +35,7 @@ class SPACEGAME_API ASpaceGamePlayerController : public APlayerController {
     ASpaceGamePlayerController();
     auto open_pause() -> bool;
     auto close_pause() -> bool;
-    void present_menu(host::MenuMessage const& message);
+    void present_menu(host::MenuMessageView const& message);
     auto main_menu() const -> UMainMenuWidget* { return modal_ui_.main_menu(); }
     void present_viewer_motion(host::ViewerMotion const& motion, double dt);
     void present_steering(TOptional<FVector2D> position);

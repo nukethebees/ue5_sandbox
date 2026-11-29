@@ -1,6 +1,6 @@
 #pragma once
 
-#include <ioj/host/messages.h>
+#include <ioj/host/message_views.h>
 #include <ioj/system_capabilities.h>
 
 #include <utility>
@@ -20,52 +20,48 @@ struct UnrealEndpoint {
     void level_world_ready(ATestBatchOrchestrator& actor);
     void release_world(ATestBatchOrchestrator& actor);
     void receive(NativeMessages const& messages);
-    auto messages() const -> UnrealMessages {
-        return outgoing_.with_columns(
-            [](auto const&... columns) -> UnrealMessages { return {columns...}; });
-    }
     void clear() {
+        views_.clear();
         outgoing_.with_columns([](auto&... columns) { (columns.clear(), ...); });
     }
-    void hit(MenuTarget value) {
-        outgoing_.order.push_back({UnrealMessageKind::Hit, outgoing_.hits.size()});
-        outgoing_.hits.push_back(std::move(value));
+    auto messages() -> UnrealMessages {
+        return outgoing_.with_columns([this](auto const&... columns) -> UnrealMessages {
+            return {views_.column(columns)...};
+        });
     }
+    void hit(MenuTarget value) { append(UnrealMessageKind::Hit, outgoing_.hits, std::move(value)); }
     void pause_interaction(PauseWidgetEvent value) {
-        outgoing_.order.push_back(
-            {UnrealMessageKind::PauseInteraction, outgoing_.pause_events.size()});
-        outgoing_.pause_events.push_back(value);
+        append(UnrealMessageKind::PauseInteraction, outgoing_.pause_events, value);
     }
     void player_action(PlayerAction value) {
-        outgoing_.order.push_back({UnrealMessageKind::Action, outgoing_.actions.size()});
-        outgoing_.actions.push_back(value);
+        append(UnrealMessageKind::Action, outgoing_.actions, value);
     }
     void edit_setting(SettingChange value) {
-        outgoing_.order.push_back({UnrealMessageKind::Setting, outgoing_.settings.size()});
-        outgoing_.settings.push_back(value);
+        append(UnrealMessageKind::Setting, outgoing_.settings, value);
     }
     void edit_text(MenuTextEdit value) {
-        outgoing_.order.push_back({UnrealMessageKind::EditText, outgoing_.edits.size()});
-        outgoing_.edits.push_back(std::move(value));
+        append(UnrealMessageKind::EditText, outgoing_.edits, std::move(value));
     }
     void request_simulation_mode(levels::LaunchMode value) {
-        outgoing_.order.push_back(
-            {UnrealMessageKind::SimulationMode, outgoing_.simulation_modes.size()});
-        outgoing_.simulation_modes.push_back(value);
+        append(UnrealMessageKind::SimulationMode, outgoing_.simulation_modes, value);
     }
     void settings_applied(SettingsApplied value) {
-        outgoing_.order.push_back({UnrealMessageKind::Applied, outgoing_.settings_results.size()});
-        outgoing_.settings_results.push_back(std::move(value));
+        append(UnrealMessageKind::Applied, outgoing_.settings_results, std::move(value));
     }
     void level_initialized(std::string value) {
-        outgoing_.order.push_back(
-            {UnrealMessageKind::LevelInitialized, outgoing_.level_results.size()});
-        outgoing_.level_results.push_back(std::move(value));
+        append(UnrealMessageKind::LevelInitialized, outgoing_.level_results, std::move(value));
     }
     void send(UnrealMessageKind kind) { outgoing_.order.push_back({kind, 0}); }
 
   private:
-    UnrealMessageColumns<std::vector> outgoing_;
+    void append(UnrealMessageKind kind, auto& payloads, auto&& value) {
+        auto const index{payloads.size()};
+        payloads.push_back(std::forward<decltype(value)>(value));
+        outgoing_.order.push_back({kind, index});
+    }
+
+    UnrealMessageStorage outgoing_;
+    MessageViews views_;
     MenuPresentation menu_;
     PlayerSettingsView settings_;
     KeyboardLayout keyboard_;

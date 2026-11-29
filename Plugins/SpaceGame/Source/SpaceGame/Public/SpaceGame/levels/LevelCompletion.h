@@ -5,7 +5,7 @@
 
 #include <CoreMinimal.h>
 namespace ioj::profiles {
-struct CompletedLevel;
+struct CompletedLevelView;
 }
 struct FLevelCompletion {
     FName level_id;
@@ -19,5 +19,6 @@ struct FLevelCompletion {
     bool new_best_time{};
 };
 namespace ioj {
-SPACEGAME_API auto make_level_completion(profiles::CompletedLevel const& level) -> FLevelCompletion;
+SPACEGAME_API auto make_level_completion(profiles::CompletedLevelView const& level)
+    -> FLevelCompletion;
 }

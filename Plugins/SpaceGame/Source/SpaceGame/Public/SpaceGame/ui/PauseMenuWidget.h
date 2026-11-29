@@ -10,7 +10,7 @@ class UOverlay;
 class UTextBlock;
 
 namespace ioj::host {
-struct MenuMessage;
+struct MenuMessageView;
 }
 namespace ioj {
 class UMenuButtonWidget;
@@ -23,7 +23,7 @@ class SPACEGAME_API UPauseMenuWidget : public UMenuActivatableWidget {
     // State and opening
     /* **************************************** */
     void prepare_for_open();
-    void present(host::MenuMessage const& message);
+    void present(host::MenuMessageView const& message);
 
   protected:
     /* **************************************** */

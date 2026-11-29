@@ -100,7 +100,7 @@ void present_input(MenuPointer const& event) {
             break;
     }
 }
-void present_input(MenuText const& entry) {
+void present_input(MenuTextView const& entry) {
     auto& slate{FSlateApplication::Get()};
     auto const characters{to_fstring(entry.text)};
     for (int32 i{}; i < characters.Len(); ++i) {

@@ -309,7 +309,7 @@ void ATestBatchOrchestrator::present_level(time_type const delta_seconds,
     }
 }
 
-void ATestBatchOrchestrator::finish_level(profiles::CompletedLevel const& completed,
+void ATestBatchOrchestrator::finish_level(profiles::CompletedLevelView const& completed,
                                           bool scored,
                                           bool new_best,
                                           bool const show_results) {

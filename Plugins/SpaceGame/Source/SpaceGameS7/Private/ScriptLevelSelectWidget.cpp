@@ -204,7 +204,7 @@ void UScriptLevelSelectWidget::present_catalog(presentation::LevelCatalogView co
         }
         entry.display_title = to_fstring(row.metadata->title);
         entry.description = to_fstring(row.metadata->description);
-        entry.id = row.metadata->id;
+        entry.id.value = row.metadata->id;
         entry.par_time = row.metadata->par_time_seconds;
         entry.category = row.category;
         entry.team_count = static_cast<int32>(row.team_count);
@@ -212,12 +212,22 @@ void UScriptLevelSelectWidget::present_catalog(presentation::LevelCatalogView co
         entry.has_player = row.has_player;
         entry.progress = row.progress;
         entry.indicator = row.indicator;
-        entry.prerequisites = row.prerequisites;
+        entry.prerequisites.criteria.reserve(row.prerequisites.size());
+        for (auto const& criterion : row.prerequisites) {
+            entry.prerequisites.criteria.push_back(
+                {levels::LevelId{std::string{criterion.level_id}}, criterion.satisfied});
+        }
         entry.unlocked = row.unlocked;
     }
     campaigns_.Reset(static_cast<int32>(catalog.campaigns.size()));
-    for (auto const* campaign : catalog.campaigns) {
-        campaigns_.Add(*campaign);
+    for (auto const& campaign : catalog.campaigns) {
+        auto& saved{campaigns_.Emplace_GetRef()};
+        saved.id.value = campaign.id;
+        saved.title = campaign.title;
+        saved.level_ids.reserve(campaign.level_ids.size());
+        for (auto const id : campaign.level_ids) {
+            saved.level_ids.emplace_back(std::string{id});
+        }
     }
     catalog_directory_ = to_fstring(catalog.directory);
     catalog_error_ = to_fstring(catalog.error);
@@ -290,7 +300,7 @@ void UScriptLevelSelectWidget::rebuild_catalog() {
     TSet<FLevelId> grouped_levels;
     for (auto const& campaign : campaigns_) {
         TArray<int32> visible_indices;
-        for (auto const level_id : campaign.level_ids) {
+        for (auto const& level_id : campaign.level_ids) {
             auto const* const entry_index{
                 entry_indices.Find(levels::authoring::to_unreal(level_id))};
             check(entry_index);

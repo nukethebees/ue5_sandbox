@@ -1,6 +1,7 @@
 #pragma once
 
-#include <ioj/input/physical/keyboard_layout.h>
+#include <ioj/host/device_views.h>
+#include <ioj/host/menu_view.h>
 #include <ioj/input/presentation_events.h>
 #include <ioj/menu/player_menu.h>
 #include <ioj/presentation/level_catalog.h>
@@ -8,27 +9,23 @@
 #include <ioj/presentation/level_init.h>
 #include <ioj/presentation/profile_view.h>
 #include <ioj/profiles/create_profile_result.h>
+#include <ioj/profiles/level_score.h>
 #include <ioj/settings/player_settings_view.h>
+#include <ioj/system_capabilities.h>
 
 #include <cstddef>
 #include <cstdint>
-#include <functional>
 #include <optional>
 #include <span>
-#include <string>
+#include <string_view>
 
-namespace ioj {
-struct SystemCapabilities;
-namespace profiles {
-struct CompletedLevel;
-}
-namespace host {
-struct MenuMessage {
-    MenuPresentation const& state;
-    std::optional<MenuUpdate> update;
+namespace ioj::host {
+struct MenuTextView {
+    std::string_view text;
+    Modifiers modifiers;
 };
-struct SettingsPresentation {
-    PlayerSettingsView values;
+struct SettingsPresentationView {
+    PlayerSettingsView const& values;
     std::span<ScreenResolution const> resolutions;
 };
 struct LevelInitialization {
@@ -39,8 +36,8 @@ struct LevelPresentation {
     double seconds;
     presentation::LevelFrame frame;
 };
-struct LevelCompletion {
-    profiles::CompletedLevel const& level;
+struct LevelCompletionView {
+    profiles::CompletedLevelView level;
     bool scored;
     bool new_best;
     bool show_results;
@@ -51,18 +48,18 @@ struct ApplySettings {
     GameSettingCategory category;
     GameSettingsState values;
 };
-struct SettingsApplied {
+struct SettingsAppliedView {
     PreferenceOperation operation;
     GameSettingCategory category;
-    std::string error;
+    std::string_view error;
 };
 struct SettingChange {
     GameSetting setting;
     GameSettingValue value;
 };
-struct MenuTextEdit {
+struct MenuTextEditView {
     MenuControl control;
-    std::string value;
+    std::string_view value;
 };
 enum class NativeMessageKind {
     Key,
@@ -95,51 +92,27 @@ struct NativeMessageHandle {
 template <typename T>
 using MessageSpan = std::span<T const>;
 
-template <template <typename> class Column>
-struct NativeMessageColumns {
-    auto with_columns(this auto& self, auto operation) {
-        return operation(self.order,
-                         self.keys,
-                         self.texts,
-                         self.pointers,
-                         self.menus,
-                         self.benchmark_selections,
-                         self.viewer_steps,
-                         self.steering,
-                         self.settings,
-                         self.catalogs,
-                         self.profiles,
-                         self.initializations,
-                         self.frames,
-                         self.completions,
-                         self.profile_results,
-                         self.preferences,
-                         self.errors,
-                         self.keyboards,
-                         self.capabilities);
-    }
-
-    Column<NativeMessageHandle> order;
-    Column<MenuKey> keys;
-    Column<MenuText> texts;
-    Column<MenuPointer> pointers;
-    Column<MenuMessage> menus;
-    Column<BenchmarkAction> benchmark_selections;
-    Column<ViewerStep> viewer_steps;
-    Column<std::optional<Vector2d>> steering;
-    Column<SettingsPresentation> settings;
-    Column<presentation::LevelCatalogView> catalogs;
-    Column<presentation::ProfileView> profiles;
-    Column<LevelInitialization> initializations;
-    Column<LevelPresentation> frames;
-    Column<LevelCompletion> completions;
-    Column<profiles::CreateProfileResult> profile_results;
-    Column<ApplySettings> preferences;
-    Column<std::string> errors;
-    Column<std::reference_wrapper<KeyboardLayout const>> keyboards;
-    Column<std::reference_wrapper<SystemCapabilities const>> capabilities;
+struct NativeMessages {
+    MessageSpan<NativeMessageHandle> order;
+    MessageSpan<MenuKey> keys;
+    MessageSpan<MenuTextView> texts;
+    MessageSpan<MenuPointer> pointers;
+    MessageSpan<MenuMessageView> menus;
+    MessageSpan<BenchmarkAction> benchmark_selections;
+    MessageSpan<ViewerStep> viewer_steps;
+    MessageSpan<std::optional<Vector2d>> steering;
+    MessageSpan<SettingsPresentationView> settings;
+    MessageSpan<presentation::LevelCatalogView> catalogs;
+    MessageSpan<presentation::ProfileView> profiles;
+    MessageSpan<LevelInitialization> initializations;
+    MessageSpan<LevelPresentation> frames;
+    MessageSpan<LevelCompletionView> completions;
+    MessageSpan<profiles::CreateProfileResult> profile_results;
+    MessageSpan<ApplySettings> preferences;
+    MessageSpan<std::string_view> errors;
+    MessageSpan<KeyboardLayoutView> keyboards;
+    MessageSpan<SystemCapabilitiesView> capabilities;
 };
-using NativeMessages = NativeMessageColumns<MessageSpan>;
 enum class UnrealMessageKind {
     Hit,
     PauseInteraction,
@@ -164,30 +137,15 @@ struct UnrealMessageHandle {
     UnrealMessageKind kind;
     std::size_t index;
 };
-template <template <typename> class Column>
-struct UnrealMessageColumns {
-    auto with_columns(this auto& self, auto operation) {
-        return operation(self.order,
-                         self.hits,
-                         self.pause_events,
-                         self.actions,
-                         self.settings,
-                         self.edits,
-                         self.simulation_modes,
-                         self.settings_results,
-                         self.level_results);
-    }
-
-    Column<UnrealMessageHandle> order;
-    Column<MenuTarget> hits;
-    Column<PauseWidgetEvent> pause_events;
-    Column<PlayerAction> actions;
-    Column<SettingChange> settings;
-    Column<MenuTextEdit> edits;
-    Column<levels::LaunchMode> simulation_modes;
-    Column<SettingsApplied> settings_results;
-    Column<std::string> level_results;
+struct UnrealMessages {
+    MessageSpan<UnrealMessageHandle> order;
+    MessageSpan<MenuTargetView> hits;
+    MessageSpan<PauseWidgetEvent> pause_events;
+    MessageSpan<PlayerAction> actions;
+    MessageSpan<SettingChange> settings;
+    MessageSpan<MenuTextEditView> edits;
+    MessageSpan<levels::LaunchMode> simulation_modes;
+    MessageSpan<SettingsAppliedView> settings_results;
+    MessageSpan<std::string_view> level_results;
 };
-using UnrealMessages = UnrealMessageColumns<MessageSpan>;
-}
 }

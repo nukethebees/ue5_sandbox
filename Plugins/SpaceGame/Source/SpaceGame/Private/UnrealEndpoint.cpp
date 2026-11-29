@@ -24,6 +24,9 @@
 #include <Misc/App.h>
 #include <Misc/MessageDialog.h>
 #include <UnrealEngine.h>
+
+#include <algorithm>
+#include <memory>
 #endif
 
 namespace ioj {
@@ -88,7 +91,7 @@ void host::UnrealEndpoint::receive(host::NativeMessages const& messages) {
                 break;
             case Menu: {
                 auto const& message{messages.menus[index]};
-                menu_ = message.state;
+                menu_ = message.state.copy();
                 if (player) {
                     player->present_menu(message);
                 }
@@ -123,10 +126,10 @@ void host::UnrealEndpoint::receive(host::NativeMessages const& messages) {
                 break;
             }
             case Keyboard:
-                keyboard_ = messages.keyboards[index].get();
+                std::ranges::copy(messages.keyboards[index].names, keyboard_.names.begin());
                 break;
             case Capabilities:
-                capabilities_ = messages.capabilities[index].get();
+                capabilities_ = messages.capabilities[index].copy();
                 break;
             case Settings: {
                 auto const& update{messages.settings[index]};
@@ -236,7 +239,9 @@ void IojPlayer_ReleaseMessages() {
     unreal_endpoint().clear();
 }
 void IojPlayer_Detach() {
-    unreal_endpoint() = {};
+    auto* const endpoint{&unreal_endpoint()};
+    std::destroy_at(endpoint);
+    std::construct_at(endpoint);
 }
 #endif
 }

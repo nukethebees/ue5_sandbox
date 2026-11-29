@@ -36,7 +36,7 @@ class SPACEGAME_API ATestBatchOrchestrator : public AActor {
     auto initialize_level(presentation::LevelInit const& level,
                           presentation::LevelFrame const& frame) -> FLevelLoadResult;
     void release_level();
-    void finish_level(profiles::CompletedLevel const& completed,
+    void finish_level(profiles::CompletedLevelView const& completed,
                       bool scored,
                       bool new_best,
                       bool show_results);

@@ -1,6 +1,7 @@
 #include "player/input/input_system.h"
 #include <ioj/host/unreal_endpoint.h>
 #include <ioj/menu/player_menu.h>
+#include <ioj/presentation/level_catalog.h>
 
 #include <gtest/gtest.h>
 #include <SDL3/SDL_error.h>
@@ -124,7 +125,7 @@ class SdlPlayerInput : public ::testing::Test {
             auto const replies{unreal_.messages()};
             for (auto const [kind, index] : replies.order) {
                 ASSERT_EQ(kind, host::UnrealMessageKind::Hit);
-                ASSERT_TRUE(menu_.activate(replies.hits[index], {}, {}));
+                ASSERT_TRUE(menu_.activate(replies.hits[index].copy(), {}, {}));
                 view.mode = menu_.input_mode();
             }
             unreal_.clear();
@@ -270,29 +271,78 @@ TEST_F(SdlPlayerInput, SlateHitChangesHowTheNextKeyInThePollIsMapped) {
     frame();
     EXPECT_EQ(host::tests::presentation.text, "\b");
 }
-TEST_F(SdlPlayerInput, ReplyHandlesPreserveOrderAcrossPayloadTypesAndReset) {
+TEST_F(SdlPlayerInput, EachTurnReadsTheOtherEndpointsOrderedMessages) {
+    endpoint_.clear();
+    menu_.remember_level("one");
+    endpoint_.present_menu(menu_.presentation());
+    menu_.remember_level("two");
+    menu_.open(MenuScreen::Pause);
+    endpoint_.present_menu(menu_.presentation());
+
+    for (unsigned i{}; i < 32; ++i) {
+        auto const id{std::to_string(i)};
+        presentation::LevelCatalog catalog;
+        auto& row{catalog.levels.emplace_back()};
+        row.script = id;
+        row.metadata.emplace().id.value = id;
+        row.prerequisites.criteria.push_back({levels::LevelId{id}, true});
+        catalog.campaigns.emplace_back().level_ids.emplace_back(id);
+        endpoint_.present_catalog(std::move(catalog));
+    }
+
+    unreal_.clear();
+    auto const native{endpoint_.messages()};
+    ASSERT_EQ(native.order.size(), 34u);
+    EXPECT_EQ(native.menus[native.order[0].index].state.screen, MenuScreen::Main);
+    EXPECT_EQ(native.menus[native.order[1].index].state.screen, MenuScreen::Pause);
+    for (std::size_t i{}; i < native.catalogs.size(); ++i) {
+        auto const id{std::to_string(i)};
+        auto const handle{native.order[i + 2]};
+        ASSERT_EQ(handle.kind, host::NativeMessageKind::Catalog);
+        ASSERT_EQ(handle.index, i);
+        auto const& catalog{native.catalogs[i]};
+        ASSERT_EQ(catalog.levels.size(), 1u);
+        auto const& row{catalog.levels.front()};
+        ASSERT_TRUE(row.metadata);
+        EXPECT_EQ(row.metadata->id, id);
+        EXPECT_EQ(row.script, id);
+        ASSERT_EQ(row.prerequisites.size(), 1u);
+        EXPECT_EQ(row.prerequisites.front().level_id, id);
+        ASSERT_EQ(catalog.campaigns.size(), 1u);
+        ASSERT_EQ(catalog.campaigns.front().level_ids.size(), 1u);
+        EXPECT_EQ(catalog.campaigns.front().level_ids.front(), id);
+    }
+    auto const retained_menu{native.menus.front().state.copy()};
+    EXPECT_EQ(native.menus.back().state.selected_level, "two");
     unreal_.hit(MenuControl::BattleSpeed);
     unreal_.edit_text({MenuControl::BattleSpeed, "2"});
     unreal_.hit(MenuControl::Launch);
-    auto const replies{unreal_.messages()};
-    ASSERT_EQ(replies.order.size(), 3u);
-    EXPECT_EQ(replies.order[0].kind, host::UnrealMessageKind::Hit);
-    EXPECT_EQ(replies.hits[replies.order[0].index], MenuTarget{MenuControl::BattleSpeed});
-    EXPECT_EQ(replies.order[1].kind, host::UnrealMessageKind::EditText);
-    EXPECT_EQ(replies.edits[replies.order[1].index].value, "2");
-    EXPECT_EQ(replies.order[2].kind, host::UnrealMessageKind::Hit);
-    EXPECT_EQ(replies.hits[replies.order[2].index], MenuTarget{MenuControl::Launch});
-    unreal_.send(host::UnrealMessageKind::LevelWorldReady);
-    unreal_.level_initialized({});
-    auto const appended{unreal_.messages()};
-    ASSERT_EQ(appended.order.size(), 5u);
-    EXPECT_EQ(appended.order[3].kind, host::UnrealMessageKind::LevelWorldReady);
-    EXPECT_EQ(appended.order[4].kind, host::UnrealMessageKind::LevelInitialized);
-    EXPECT_TRUE(appended.level_results[appended.order[4].index].empty());
+    for (unsigned i{}; i < 32; ++i) {
+        unreal_.hit({MenuTarget::Kind::Level, std::to_string(i)});
+    }
+
+    endpoint_.clear();
+    auto const incoming{unreal_.messages()};
+    EXPECT_EQ(retained_menu.selected_level, "one");
+    ASSERT_EQ(incoming.order.size(), 35u);
+    EXPECT_EQ(incoming.order[0].kind, host::UnrealMessageKind::Hit);
+    EXPECT_EQ(incoming.hits[incoming.order[0].index].copy(), MenuTarget{MenuControl::BattleSpeed});
+    EXPECT_EQ(incoming.order[1].kind, host::UnrealMessageKind::EditText);
+    EXPECT_EQ(incoming.edits[incoming.order[1].index].value, "2");
+    EXPECT_EQ(incoming.order[2].kind, host::UnrealMessageKind::Hit);
+    EXPECT_EQ(incoming.hits[incoming.order[2].index].copy(), MenuTarget{MenuControl::Launch});
+
+    for (std::size_t i{3}; i < incoming.order.size(); ++i) {
+        auto const handle{incoming.order[i]};
+        ASSERT_EQ(handle.kind, host::UnrealMessageKind::Hit);
+        EXPECT_EQ(incoming.hits[handle.index].id, std::to_string(i - 3));
+    }
+    auto const retained_target{incoming.hits.back().copy()};
     unreal_.clear();
+    EXPECT_EQ(retained_target.id, "31");
+    EXPECT_TRUE(endpoint_.messages().order.empty());
+    endpoint_.clear();
     EXPECT_TRUE(unreal_.messages().order.empty());
-    unreal_.hit(MenuControl::Launch);
-    EXPECT_EQ(unreal_.messages().order.front().index, 0u);
 }
 
 TEST_F(LogicalPlayerInput, MenuCommandsPublishOwnedPressesAndRepeats) {

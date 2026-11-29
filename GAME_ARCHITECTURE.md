@@ -23,6 +23,8 @@ Unreal borrows frame columns for each synchronous presentation call. On unload, 
 
 ## Native and Unreal message queues
 
+In both directions the boundary exposes only read-only views of sender-owned storage, including nested strings and collections.
+
 Each endpoint owns its outgoing queue. Payloads live in typed columns. A single list of `(kind, index)` entries per direction preserves enqueue order across message types.
 
 ```mermaid

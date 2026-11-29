@@ -63,7 +63,7 @@ class Application {
     void present_menu(MenuUpdate update);
     auto apply_preferences() -> LoopResult;
     void revert_display();
-    auto finish_preferences(host::SettingsApplied reply) -> LoopResult;
+    auto finish_preferences(host::SettingsAppliedView reply) -> LoopResult;
     void publish_settings();
     void publish_catalog();
     void publish_profiles();

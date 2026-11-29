@@ -1,9 +1,9 @@
 #pragma once
 
-#include <ioj/input/presentation_events.h>
+#include <ioj/host/messages.h>
 
 namespace ioj::host {
 void present_input(MenuKey const& key);
-void present_input(MenuText const& text);
+void present_input(MenuTextView const& text);
 void present_input(MenuPointer const& pointer);
 }

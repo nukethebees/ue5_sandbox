@@ -5,9 +5,9 @@
 
 #include <SandboxCoreEngine/strings.h>
 namespace ioj {
-auto make_level_completion(profiles::CompletedLevel const& level) -> FLevelCompletion {
+auto make_level_completion(profiles::CompletedLevelView const& level) -> FLevelCompletion {
     auto const& metadata{level.metadata};
-    FLevelCompletion completion{.level_id = FName{*to_fstring(metadata.id.value)},
+    FLevelCompletion completion{.level_id = FName{*to_fstring(metadata.id)},
                                 .level_display_name = to_fstring(metadata.title),
                                 .end_reason = to_fstring(sim::to_serialized_string(level.reason)),
                                 .elapsed_time = level.elapsed_time};

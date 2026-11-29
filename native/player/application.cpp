@@ -160,7 +160,7 @@ auto Application::consume_replies() -> LoopResult {
                 break;
             case Hit:
                 if (auto update{menu_.activate(
-                        incoming.hits[index], settings_.view(), window_.supported_resolutions())}) {
+                        incoming.hits[index].copy(), settings_.view(), window_.supported_resolutions())}) {
                     collect_result(result, apply_menu(std::move(*update)));
                 }
                 break;
@@ -207,7 +207,7 @@ auto Application::consume_replies() -> LoopResult {
             }
             case EditText: {
                 auto const& edit{incoming.edits[index]};
-                if (auto update{menu_.edit_text(edit.control, edit.value)}) {
+                if (auto update{menu_.edit_text(edit.control, std::string{edit.value})}) {
                     present_menu(std::move(*update));
                 }
                 break;
@@ -240,7 +240,7 @@ auto Application::consume_replies() -> LoopResult {
                 auto const mode{level->presentation_setup->launch_mode};
                 level->presentation_setup.reset();
                 if (!error.empty()) {
-                    collect_result(result, return_to_menu(error));
+                    collect_result(result, return_to_menu(std::string{error}));
                     break;
                 }
                 phase_ = PresentationPhase::Presenting;
@@ -570,17 +570,17 @@ void Application::revert_display() {
     }
     present_menu({menu_.presentation().focus, MenuOperation::RefreshSettings});
 }
-auto Application::finish_preferences(host::SettingsApplied reply) -> LoopResult {
+auto Application::finish_preferences(host::SettingsAppliedView reply) -> LoopResult {
     auto& draft{menu_.settings_draft()};
     if (reply.operation == host::PreferenceOperation::Startup) {
         if (!reply.error.empty()) {
-            return std::unexpected{std::move(reply.error)};
+            return std::unexpected{std::string{reply.error}};
         }
         return LoopControl::Continue;
     }
     if (reply.operation == host::PreferenceOperation::Restore) {
         if (!reply.error.empty()) {
-            endpoint_.show_error(std::move(reply.error));
+            endpoint_.show_error(std::string{reply.error});
         }
         return LoopControl::Continue;
     }
@@ -589,7 +589,7 @@ auto Application::finish_preferences(host::SettingsApplied reply) -> LoopResult 
     auto const& original{draft.applied()};
     ApplicationResult result;
     if (!reply.error.empty()) {
-        result = std::unexpected{std::move(reply.error)};
+        result = std::unexpected{std::string{reply.error}};
     }
     if (result && category == GameSettingCategory::Video) {
         result = window_.verify_preview();
@@ -800,24 +800,24 @@ void Application::publish_catalog() {
         return;
     }
 
-    auto const rows{bridge::make_catalog_rows(
+    auto rows{bridge::make_catalog_rows(
         *loaded, profiles_.active_records(), settings_.application().unlock_all_levels)};
     std::vector<CatalogControl> entries;
     auto append = [&](presentation::LevelListing const& row) {
         auto const& id{row.metadata ? row.metadata->id.value : row.path};
         entries.push_back({id, row.category, row.unlocked});
     };
-    for (auto const* campaign : rows.campaigns) {
-        for (auto const& id : campaign->level_ids) {
-            auto const it{std::ranges::find_if(rows.listings, [&](auto const& row) {
+    for (auto const& campaign : rows.campaigns) {
+        for (auto const& id : campaign.level_ids) {
+            auto const it{std::ranges::find_if(rows.levels, [&](auto const& row) {
                 return row.metadata && row.metadata->id == id;
             })};
-            if (it != rows.listings.end()) {
+            if (it != rows.levels.end()) {
                 append(*it);
             }
         }
     }
-    for (auto const& row : rows.listings) {
+    for (auto const& row : rows.levels) {
         if (!row.metadata ||
             !std::ranges::contains(entries, row.metadata->id.value, &CatalogControl::id)) {
             append(row);
@@ -825,17 +825,18 @@ void Application::publish_catalog() {
     }
     menu_.replace_catalog(std::move(entries), settings_.view());
     endpoint_.present_menu(menu_.presentation());
-    endpoint_.present_catalog({directory, rows.errors, rows.listings, rows.campaigns});
-    endpoint_.publish();
 
     available_levels_.reserve(
-        std::ranges::count(rows.listings, true, &presentation::LevelListing::unlocked));
-    for (auto [entry, row] : std::views::zip(loaded->levels, rows.listings)) {
+        std::ranges::count(rows.levels, true, &presentation::LevelListing::unlocked));
+    for (auto [entry, row] : std::views::zip(loaded->levels, rows.levels)) {
         if (row.unlocked) {
             available_levels_.emplace_back(std::move(*entry.definition),
                                            std::move(entry.source_path));
         }
     }
+    rows.directory = directory;
+    endpoint_.present_catalog(std::move(rows));
+    endpoint_.publish();
 }
 
 void Application::publish_profiles() {
@@ -848,10 +849,12 @@ void Application::publish_profiles() {
     if (!menu.selected_profile_id.empty()) {
         profile_browser_.load_profile_report(profiles_, menu.selected_profile_id);
     }
-    presentation::ProfileView view{
-        profile_browser_.active_profile_id(), profile_browser_.summaries(), {}};
+    presentation::ProfilePresentation view{
+        std::string{profile_browser_.active_profile_id()},
+        std::vector(std::from_range, profile_browser_.summaries()),
+        {}};
     if (auto const* report{profile_browser_.loaded_profile_report()}) {
-        view.report.emplace(report->profile_id, report->outcomes);
+        view.report = *report;
     }
     std::vector<std::string> outcome_ids;
     if (view.report && view.report->profile_id == menu.selected_profile_id) {
@@ -861,7 +864,7 @@ void Application::publish_profiles() {
     }
     menu_.replace_outcomes(std::move(outcome_ids));
     endpoint_.present_menu(menu);
-    endpoint_.present_profiles(view);
+    endpoint_.present_profiles(std::move(view));
     endpoint_.publish();
 }
 

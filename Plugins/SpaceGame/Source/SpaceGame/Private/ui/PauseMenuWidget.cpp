@@ -97,13 +97,13 @@ void UPauseMenuWidget::send_event(host::PauseWidgetEvent event) {
     unreal_endpoint().pause_interaction(event);
 }
 
-void UPauseMenuWidget::present(host::MenuMessage const& message) {
+void UPauseMenuWidget::present(host::MenuMessageView const& message) {
     options_widget->show_page(message.state.page);
     refresh_navigation();
     if (!message.update) {
         return;
     }
-    auto const& update{*message.update};
+    auto const update{message.update->copy()};
     if (update.target.kind == MenuTarget::Kind::PauseItem) {
         options_widget->refresh_view();
         button_for(update.target.pause_item())->focus_target()->SetKeyboardFocus();

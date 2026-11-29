@@ -259,13 +259,13 @@ auto ASpaceGamePlayerController::set_control_context(levels::ControlContext cont
     control_context_ = context;
     return true;
 }
-void ASpaceGamePlayerController::present_menu(host::MenuMessage const& message) {
+void ASpaceGamePlayerController::present_menu(host::MenuMessageView const& message) {
     switch (unreal_endpoint().menu().screen) {
         case MenuScreen::Main:
             if (auto* main{modal_ui_.main_menu()}) {
                 main->refresh_navigation();
                 if (message.update) {
-                    main->present(*message.update);
+                    main->present(message.update->copy());
                 }
             }
             break;

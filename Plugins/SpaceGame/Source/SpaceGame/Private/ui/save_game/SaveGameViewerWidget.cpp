@@ -185,7 +185,11 @@ void USaveGameViewerWidget::present_profiles(presentation::ProfileView const& br
             break;
         }
     }
-    rebuild_outcomes(browser.report.value_or(presentation::ProfileReportView{}));
+    if (browser.report) {
+        rebuild_outcomes(*browser.report);
+    } else {
+        rebuild_outcomes({});
+    }
     publish_all();
 }
 
@@ -222,7 +226,7 @@ void USaveGameViewerWidget::rebuild_outcomes(presentation::ProfileReportView con
     }
 }
 
-void USaveGameViewerWidget::show_profile(profiles::ProfileSummary const& profile,
+void USaveGameViewerWidget::show_profile(presentation::ProfileSummaryView const& profile,
                                          std::string_view const active_profile_id) {
     auto const active{profile.profile_id == active_profile_id};
     view_state_.profile_name = FText::FromString(to_fstring(profile.display_name));
@@ -248,7 +252,7 @@ void USaveGameViewerWidget::show_profile(profiles::ProfileSummary const& profile
     view_state_.can_activate = !active;
 }
 
-void USaveGameViewerWidget::show_outcome(profiles::LevelOutcomeSummary const& outcome) {
+void USaveGameViewerWidget::show_outcome(presentation::LevelOutcomeView const& outcome) {
     view_state_.outcome_name = FText::FromString(to_fstring(outcome.display_name));
     view_state_.outcome_status = FText::FromString(to_fstring(outcome.result).ToUpper());
     view_state_.outcome_completed =

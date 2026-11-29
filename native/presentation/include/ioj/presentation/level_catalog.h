@@ -7,16 +7,18 @@
 #include <ioj/profiles/level_progress_summary.h>
 #include <ioj/profiles/unlock_status.h>
 
+#include <optional>
 #include <span>
 #include <string>
 #include <string_view>
+#include <vector>
 
 namespace ioj::presentation {
 struct LevelListing {
     std::string path;
-    std::string_view script;
+    std::string script;
     std::string error;
-    levels::LevelMetadata const* metadata{};
+    std::optional<levels::LevelMetadata> metadata;
     levels::authoring::LevelCatalogCategory category{};
     std::size_t team_count{};
     std::size_t entity_count{};
@@ -26,10 +28,39 @@ struct LevelListing {
     profiles::UnlockStatus prerequisites{};
     bool unlocked{};
 };
+struct LevelCatalog {
+    std::string directory;
+    std::string error;
+    std::vector<LevelListing> levels;
+    std::vector<levels::CampaignDefinition> campaigns;
+};
+struct UnlockCriterionView {
+    std::string_view level_id;
+    bool satisfied;
+};
+struct LevelListingView {
+    std::string_view path;
+    std::string_view script;
+    std::string_view error;
+    std::optional<levels::LevelMetadataView> metadata;
+    levels::authoring::LevelCatalogCategory category;
+    std::size_t team_count;
+    std::size_t entity_count;
+    bool has_player;
+    profiles::LevelProgressSummary progress;
+    profiles::CompletionIndicatorState indicator;
+    std::span<UnlockCriterionView const> prerequisites;
+    bool unlocked;
+};
+struct CampaignView {
+    std::string_view id;
+    std::string_view title;
+    std::span<std::string_view const> level_ids;
+};
 struct LevelCatalogView {
     std::string_view directory;
     std::string_view error;
-    std::span<LevelListing const> levels;
-    std::span<levels::CampaignDefinition const* const> campaigns;
+    std::span<LevelListingView const> levels;
+    std::span<CampaignView const> campaigns;
 };
 }

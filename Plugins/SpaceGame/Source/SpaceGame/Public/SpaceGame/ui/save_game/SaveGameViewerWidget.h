@@ -86,8 +86,9 @@ class SPACEGAME_API USaveGameViewerWidget : public UUserWidget {
     // Data sources and selection
     /* **************************************** */
     void rebuild_outcomes(presentation::ProfileReportView const& report);
-    void show_profile(profiles::ProfileSummary const& profile, std::string_view active_profile_id);
-    void show_outcome(profiles::LevelOutcomeSummary const& outcome);
+    void show_profile(presentation::ProfileSummaryView const& profile,
+                      std::string_view active_profile_id);
+    void show_outcome(presentation::LevelOutcomeView const& outcome);
     void show_empty_profiles();
 
     /* **************************************** */
