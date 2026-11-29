@@ -1,10 +1,9 @@
 #include <ioj/levels/logic_validation.h>
 
 #include <algorithm>
-#include <concepts>
 #include <format>
-#include <type_traits>
 #include <unordered_set>
+#include <utility>
 namespace ioj::levels {
 auto validate_logic(LogicDefinition const& logic, std::span<EntitySpawnDefinition const> entities)
     -> Diagnostics {
@@ -27,30 +26,42 @@ auto validate_logic(LogicDefinition const& logic, std::span<EntitySpawnDefinitio
             error(path, std::format("Invalid expression reference: {}", index));
         }
     }};
-    auto effects{[&](std::span<Effect const> values, std::string_view parent) {
+    auto const& payloads{logic.payloads};
+    auto effects{[&](std::span<EffectRef const> values, std::string_view parent) {
         auto const effect_count{values.size()};
         for (std::size_t i{}; i < effect_count; ++i) {
             auto const path{std::format("{}[{}]", parent, i)};
-            std::visit(
-                [&](auto const& effect) {
-                    using T = std::decay_t<decltype(effect)>;
-                    if constexpr (std::same_as<T, SpawnEffect>) {
-                        if (effect.group >= logic.spawn_groups.size()) {
-                            error(path + ".group", "Invalid spawn group reference");
-                        }
-                    } else if constexpr (std::same_as<T, StartTimerEffect>) {
-                        if (effect.timer >= logic.timer_count) {
-                            error(path + ".timer", "Invalid timer reference");
-                        }
-                    } else if constexpr (std::same_as<T, WinEffect> ||
-                                         std::same_as<T, ChangePointsEffect>) {
-                        if (std::ranges::find(EnumTraits<Team>::values, effect.team) ==
-                            EnumTraits<Team>::values.end()) {
-                            error(path + ".team", "Invalid team");
-                        }
+            auto const ref{values[i]};
+            if (!payloads.contains(ref)) {
+                error(path, "Invalid effect payload reference");
+                continue;
+            }
+
+            auto const row{ref.index()};
+            switch (ref.kind()) {
+                case EffectKind::Spawn:
+                    if (payloads.spawns[row].group >= logic.spawn_groups.size()) {
+                        error(path + ".group", "Invalid spawn group reference");
                     }
-                },
-                values[i]);
+                    break;
+                case EffectKind::StartTimer:
+                    if (payloads.timer_starts[row].timer >= logic.timer_count) {
+                        error(path + ".timer", "Invalid timer reference");
+                    }
+                    break;
+                case EffectKind::Win:
+                case EffectKind::ChangePoints: {
+                    auto const team{ref.kind() == EffectKind::Win
+                                        ? payloads.wins[row].team
+                                        : payloads.points_changes[row].team};
+                    if (!std::ranges::contains(EnumTraits<Team>::values, team)) {
+                        error(path + ".team", "Invalid team");
+                    }
+                    break;
+                }
+                case EffectKind::Stop:
+                    break;
+            }
         }
     }};
     effects(logic.initial_effects, "level.logic.initial-effects");
@@ -100,46 +111,56 @@ auto validate_logic(LogicDefinition const& logic, std::span<EntitySpawnDefinitio
         }
     }
     for (std::size_t i{}; i < count; ++i) {
-        auto const& expression{logic.expressions[i]};
+        auto const expression{logic.expressions[i]};
         auto const path{std::format("level.logic.expressions[{}]", i)};
-        auto const children{expression.children()};
+        if (!payloads.contains(expression)) {
+            error(path, "Invalid expression payload reference");
+            continue;
+        }
+        auto const children{payloads.children(expression)};
         auto const child_count{children.size()};
         for (std::size_t j{}; j < child_count; ++j) {
             require_expression(children[j], std::format("{}.children[{}]", path, j));
         }
-        if (expression.type() == ExprKind::Not && child_count != 1) {
+        if (expression.kind() == ExprKind::Not && child_count != 1) {
             error(path + ".children", "not-of requires one expression");
         }
-        std::visit(
-            [&](auto const& value) {
-                using T = std::decay_t<decltype(value)>;
-                if constexpr (std::same_as<T, EntityDestroyedExpr> ||
-                              std::same_as<T, EntityReachedPositionExpr>) {
-                    require_entity(value.entity, path + ".entity");
-                } else if constexpr (std::same_as<T, EntityKillsReachedExpr>) {
-                    std::unordered_set<EntityId> sources;
-                    auto const source_count{value.entities.size()};
-                    for (std::size_t j{}; j < source_count; ++j) {
-                        auto const& id{value.entities[j]};
-                        auto const location{std::format("{}.entities[{}]", path, j)};
-                        require_entity(id, location);
-                        if (!sources.insert(id).second) {
-                            error(location,
-                                  std::format("Kill sources must be distinct: {}", id.value));
-                        }
-                    }
-                } else if constexpr (std::same_as<T, TimerElapsedExpr>) {
-                    if (value.timer >= logic.timer_count) {
-                        error(path + ".timer", "Invalid timer observation");
-                    }
-                } else if constexpr (std::same_as<T, LatchedTrueExpr> ||
-                                     std::same_as<T, LatchedFalseExpr>) {
-                    if (value.latch >= logic.latches.size()) {
-                        error(path + ".latch", "Invalid latch observation");
+        auto const row{expression.index()};
+        switch (expression.kind()) {
+            case ExprKind::EntityDestroyed:
+                require_entity(payloads.destroyed[row].entity, path + ".entity");
+                break;
+            case ExprKind::EntityReachedPosition:
+                require_entity(payloads.reached_position[row].entity, path + ".entity");
+                break;
+            case ExprKind::EntityKillsReached: {
+                auto const& value{payloads.kills_reached[row]};
+                std::unordered_set<EntityId> sources;
+                auto const source_count{value.entities.size()};
+                for (std::size_t j{}; j < source_count; ++j) {
+                    auto const& id{value.entities[j]};
+                    auto const location{std::format("{}.entities[{}]", path, j)};
+                    require_entity(id, location);
+                    if (!sources.insert(id).second) {
+                        error(location, std::format("Kill sources must be distinct: {}", id.value));
                     }
                 }
-            },
-            expression.payload);
+                break;
+            }
+            case ExprKind::TimerElapsed:
+                if (payloads.elapsed[row].timer >= logic.timer_count) {
+                    error(path + ".timer", "Invalid timer observation");
+                }
+                break;
+            case ExprKind::LatchedTrue:
+            case ExprKind::LatchedFalse:
+                if (payloads.latch_index(expression) >= logic.latches.size()) {
+                    error(path + ".latch", "Invalid latch observation");
+                }
+                break;
+            default:
+                break;
+        }
     }
     if (!errors.empty()) {
         return errors;
@@ -150,19 +171,15 @@ auto validate_logic(LogicDefinition const& logic, std::span<EntitySpawnDefinitio
     };
     std::vector<std::vector<ExprIndex>> dependencies(count);
     for (std::size_t i{}; i < count; ++i) {
-        auto const& expression{logic.expressions[i]};
-        dependencies[i].assign(expression.children().begin(), expression.children().end());
-        std::visit(
-            [&](auto const& value) {
-                using T = std::decay_t<decltype(value)>;
-                if constexpr (std::same_as<T, LatchedTrueExpr> ||
-                              std::same_as<T, LatchedFalseExpr>) {
-                    auto const& latch{logic.latches[value.latch]};
-                    dependencies[i].push_back(latch.when);
-                    dependencies[i].push_back(latch.value);
-                }
-            },
-            expression.payload);
+        auto const expression{logic.expressions[i]};
+        auto const children{payloads.children(expression)};
+        dependencies[i].assign(children.begin(), children.end());
+        if (expression.kind() == ExprKind::LatchedTrue ||
+            expression.kind() == ExprKind::LatchedFalse) {
+            auto const& latch{logic.latches[payloads.latch_index(expression)]};
+            dependencies[i].push_back(latch.when);
+            dependencies[i].push_back(latch.value);
+        }
     }
     std::vector<std::uint8_t> states(count);
     std::vector<Visit> stack;

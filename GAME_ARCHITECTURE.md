@@ -59,6 +59,8 @@ flowchart TD
 
 The catalog and its entries share one interpreter. Each has its own nested-import budget and diagnostics, so a broken level leaves its siblings loadable. [Author a level](LevelScripts/README.md) · [Script-facing records](lispb/schema/level_inputs.lispb)
 
+`LogicDefinition` owns typed expression and effect payloads. Authored expression numbers address its ordered expression list. Expression and effect handles identify the kind and, when it has a payload, the row within that definition. Initial effects and the effects in each rule retain script order. Compilation resolves these references into simulation-owned handles. [Authored logic](native/levels/lib/include/ioj/levels/logic_definition.h)
+
 ## Fixed tick
 
 The first frame exists at tick zero. Native commits the initial spawns and publishes their lookup rows and spatial index before Unreal initializes presentation. An authored `initially` effect can end the run at tick zero.

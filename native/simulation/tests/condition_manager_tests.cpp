@@ -1,5 +1,5 @@
 #include <ioj/frame_memory_resource.h>
-#include <ioj/levels/expression.h>
+#include <ioj/levels/logic_payload_store.h>
 #include <ioj/sim/collision/spatial_query_manager.h>
 #include <ioj/sim/entities/entity_ledger.h>
 #include <ioj/sim/entities/entity_lookup_tables.h>
@@ -21,16 +21,17 @@ TEST(Expressions, BooleanOperatorsEvaluateSharedLeavesInDependencyOrder) {
     EntityLookupTables lookups{};
     SpatialQueryManager spatial{};
     FrameMemoryResource scratch{4096};
+    LogicPayloadStore payloads;
     std::array const nodes{
-        Expression{AllExpr{{1, 2}}},
-        Expression{NotExpr{{3}}},
-        Expression{XorExpr{{3, 4, 4}}},
-        Expression{TimerElapsedExpr{0}},
-        Expression{TimerElapsedExpr{1}},
-        Expression{AnyExpr{{3, 4}}},
-        Expression{AllExpr{}},
-        Expression{AnyExpr{}},
-        Expression{XorExpr{}},
+        payloads.add(AllExpr{{1, 2}}),
+        payloads.add(NotExpr{{3}}),
+        payloads.add(XorExpr{{3, 4, 4}}),
+        payloads.add(TimerElapsedExpr{0}),
+        payloads.add(TimerElapsedExpr{1}),
+        payloads.add(AnyExpr{{3, 4}}),
+        payloads.add(AllExpr{}),
+        payloads.add(AnyExpr{}),
+        payloads.add(XorExpr{}),
     };
     std::span<EntityId const> const no_entities{};
     for (auto const a : {false, true}) {
@@ -47,7 +48,7 @@ TEST(Expressions, BooleanOperatorsEvaluateSharedLeavesInDependencyOrder) {
 
             ConditionManager expressions;
             std::array<ExprHandle, nodes.size()> handles;
-            expressions.append(nodes, {{}, timer_handles}, handles);
+            expressions.append(payloads, nodes, {{}, timer_handles}, handles);
             expressions.evaluate({ledger, timers, no_entities, spatial, lookups, scratch});
             EXPECT_FALSE(expressions.result(handles[0]));
             EXPECT_EQ(expressions.result(handles[1]), !a);
@@ -67,15 +68,16 @@ TEST(Expressions, LatchObservationsAndCompositesUseTheSameCycleSample) {
     FrameMemoryResource scratch{4096};
     Timers timers;
     ConditionManager expressions;
+    LogicPayloadStore payloads;
     std::array const nodes{
-        Expression{AllExpr{}},
-        Expression{LatchedTrueExpr{0}},
-        Expression{AllExpr{{1}}},
-        Expression{LatchedTrueExpr{1}},
-        Expression{LatchedFalseExpr{0}},
+        payloads.add(AllExpr{}),
+        payloads.add(LatchedTrueExpr{0}),
+        payloads.add(AllExpr{{1}}),
+        payloads.add(LatchedTrueExpr{1}),
+        payloads.add(LatchedFalseExpr{0}),
     };
     std::array<ExprHandle, nodes.size()> handles;
-    expressions.append(nodes, {{}, {}}, handles);
+    expressions.append(payloads, nodes, {{}, {}}, handles);
 
     expressions.add_latch({handles[0], handles[0]});
     expressions.add_latch({handles[2], handles[0]});
@@ -90,10 +92,6 @@ TEST(Expressions, LatchObservationsAndCompositesUseTheSameCycleSample) {
     }
 }
 
-auto timer(std::uint32_t index) -> Expression {
-    return {TimerElapsedExpr{index}};
-}
-
 TEST(Expressions, SharedDagEvaluatesChildrenFirstWithoutRetiringSharedLeaves) {
     EntityLedger ledger;
     EntityLookupTables lookups{};
@@ -103,14 +101,15 @@ TEST(Expressions, SharedDagEvaluatesChildrenFirstWithoutRetiringSharedLeaves) {
     Timers timers;
     auto const first{timers.add()};
     auto const second{timers.add()};
-    std::array const nodes{Expression{AllExpr{.children = {1, 2}}},
-                           Expression{AllExpr{.children = {3, 3, 4}}},
-                           Expression{AnyExpr{.children = {3, 4}}},
-                           timer(0),
-                           timer(1)};
+    LogicPayloadStore payloads;
+    std::array const nodes{payloads.add(AllExpr{.children = {1, 2}}),
+                           payloads.add(AllExpr{.children = {3, 3, 4}}),
+                           payloads.add(AnyExpr{.children = {3, 4}}),
+                           payloads.add(TimerElapsedExpr{0}),
+                           payloads.add(TimerElapsedExpr{1})};
     std::array const timer_handles{first, second};
     std::array<ExprHandle, nodes.size()> handles;
-    expressions.append(nodes, {{}, timer_handles}, handles);
+    expressions.append(payloads, nodes, {{}, timer_handles}, handles);
 
     timers.start(first, 10);
     timers.start(second, 20);
@@ -136,15 +135,16 @@ TEST(Expressions, MixedPayloadIndicesWaitForFutureEntityDestruction) {
     auto const first{timers.add()};
     auto const second{timers.add()};
     std::array<EntityId, 1> entities;
-    std::array const nodes{timer(0),
-                           Expression{EntityDestroyedExpr{levels::EntityId{"future"}}},
-                           timer(1),
-                           Expression{AllExpr{.children = {0, 1, 2}}}};
+    LogicPayloadStore payloads;
+    std::array const nodes{payloads.add(TimerElapsedExpr{0}),
+                           payloads.add(EntityDestroyedExpr{levels::EntityId{"future"}}),
+                           payloads.add(TimerElapsedExpr{1}),
+                           payloads.add(AllExpr{.children = {0, 1, 2}})};
     std::array const timer_handles{first, second};
     std::unordered_map<levels::EntityId, LevelEntityRef> entity_refs;
     entity_refs.emplace(levels::EntityId{"future"}, LevelEntityRef{0});
     std::array<ExprHandle, nodes.size()> handles;
-    expressions.append(nodes, {entity_refs, timer_handles}, handles);
+    expressions.append(payloads, nodes, {entity_refs, timer_handles}, handles);
 
     timers.start(first, 10);
     timers.start(second, 20);
@@ -221,15 +221,16 @@ TEST(Expressions, DynamicRegistrationPreservesExistingHandlesAndLatchSampling) {
     auto const second{timers.add()};
     auto const dynamic{expressions.add_timer_elapsed(second)};
     std::array const timer_handles{second};
+    LogicPayloadStore payloads;
     std::array const nodes{
-        Expression{AllExpr{{1, 2}}},
-        Expression{LatchedTrueExpr{latch.index()}},
-        Expression{TimerElapsedExpr{0}},
-        Expression{NotExpr{{2}}},
-        Expression{LatchedFalseExpr{latch.index()}},
+        payloads.add(AllExpr{{1, 2}}),
+        payloads.add(LatchedTrueExpr{latch.index()}),
+        payloads.add(TimerElapsedExpr{0}),
+        payloads.add(NotExpr{{2}}),
+        payloads.add(LatchedFalseExpr{latch.index()}),
     };
     std::array<ExprHandle, nodes.size()> handles;
-    expressions.append(nodes, {{}, timer_handles}, handles);
+    expressions.append(payloads, nodes, {{}, timer_handles}, handles);
     EXPECT_EQ(initial.kind(), ExprKind::TimerElapsed);
     EXPECT_EQ(handles[0].kind(), ExprKind::All);
     EXPECT_EQ(handles[1].kind(), ExprKind::LatchedTrue);

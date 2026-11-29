@@ -663,8 +663,11 @@ TEST(NativeLevelAuthoringReader, GeneratedRecordsCoexistWithLogicAndSparseSettin
     ASSERT_EQ(level->logic().rules.size(), 1u);
     auto const& effects{level->logic().rules[0].effects};
     ASSERT_EQ(effects.size(), 2u);
-    EXPECT_EQ(std::get<ChangePointsEffect>(effects[0]), (ChangePointsEffect{Team::Red, -3}));
-    EXPECT_EQ(std::get<WinEffect>(effects[1]).team, Team::Blue);
+    ASSERT_EQ(effects[0].kind(), EffectKind::ChangePoints);
+    EXPECT_EQ(level->logic().payloads.points_changes[effects[0].index()],
+              (ChangePointsEffect{Team::Red, -3}));
+    ASSERT_EQ(effects[1].kind(), EffectKind::Win);
+    EXPECT_EQ(level->logic().payloads.wins[effects[1].index()].team, Team::Blue);
 }
 
 TEST(NativeLevelAuthoringReader, DecodesGraphInputsBeforeResolvingReferences) {
@@ -675,7 +678,8 @@ TEST(NativeLevelAuthoringReader, DecodesGraphInputsBeforeResolvingReferences) {
     ASSERT_TRUE(ast);
     auto const input{s7::read<LevelInput>(s7::Reader{*ast}, ast->root, "level")};
     ASSERT_TRUE(input);
-    EXPECT_EQ(std::get<EntityDestroyedExpr>(input->logic.expressions[0].payload).entity,
+    ASSERT_EQ(input->logic.expressions[0].kind(), ExprKind::EntityDestroyed);
+    EXPECT_EQ(input->logic.payloads.destroyed[input->logic.expressions[0].index()].entity,
               EntityId{"missing"});
     auto const processed{parse_level(*ast, ast->root)};
     EXPECT_FALSE(processed);

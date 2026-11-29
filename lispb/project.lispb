@@ -65,7 +65,7 @@
       "lispb/schema/expression_handles.lispb"
       "lispb/schema/latch_types.lispb"
       "lispb/schema/timer_types.lispb"
-      "lispb/schema/level_authoring_grammar.lispb"
+      "lispb/schema/level_logic_handles.lispb"
       "lispb/schema/simulation_settings.lispb"
       "lispb/schema/s7_starfield_settings.lispb"
       "lispb/schema/s7_presentation_settings.lispb"

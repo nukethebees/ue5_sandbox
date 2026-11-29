@@ -7,7 +7,8 @@
 #include <vector>
 
 namespace ioj::levels {
-struct Expression;
+struct ExpressionRef;
+struct LogicPayloadStore;
 }
 
 namespace ioj::sim {
@@ -26,7 +27,8 @@ class ConditionManager {
     // Compilation
     /* **************************************** */
     // Require one output handle per input expression, in input order.
-    void append(std::span<levels::Expression const> expressions,
+    void append(levels::LogicPayloadStore const& payloads,
+                std::span<levels::ExpressionRef const> expressions,
                 ExprCompilationContext const& ctx,
                 std::span<ExprHandle> references);
     auto add_timer_elapsed(TimerHandle timer) -> ExprHandle;

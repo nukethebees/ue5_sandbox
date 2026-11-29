@@ -1,0 +1,22 @@
+(module level_logic_handles
+  :header "native/levels/lib/include/ioj/levels/logic_handles.h"
+  :namespace ioj::levels
+  (enum EffectKind @native_uint8
+    :bit-width 3
+    :native-api true :helpers (traits to-serialized-string try-parse-serialized)
+    (value Win :serialized-name "win")
+    (value ChangePoints :serialized-name "change-points")
+    (value Stop :serialized-name "stop")
+    (value Spawn :serialized-name "spawn")
+    (value StartTimer :serialized-name "start-timer")
+    (projections (cpp)))
+  (integer-scalar ExpressionPayloadIndex :signed false :bit-width 28)
+  (integer-scalar EffectPayloadIndex :signed false :bit-width 29)
+  (record ExpressionRef :layout packed :bits 32 :invalid-value 0xffffffff
+    (member index @ExpressionPayloadIndex)
+    (member kind @expression_expr_kind :bits 4)
+    (projections (cpp :storage std::uint32_t)))
+  (record EffectRef :layout packed :bits 32 :invalid-value 0xffffffff
+    (member index @EffectPayloadIndex)
+    (member kind EffectKind)
+    (projections (cpp :storage std::uint32_t))))

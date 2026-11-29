@@ -90,7 +90,9 @@ TEST(LevelDefinition, RejectsMissingIdentityInvalidArchetypesAndNonfinitePlaceme
 
 TEST(LevelDefinition, LogicEntityReferencesAreValidated) {
     auto definition{camera_level()};
-    definition.logic.expressions = {{AllExpr{}}, {EntityDestroyedExpr{EntityId{"missing"}}}};
+    definition.logic.expressions = {
+        definition.logic.payloads.add(AllExpr{}),
+        definition.logic.payloads.add(EntityDestroyedExpr{EntityId{"missing"}})};
     auto const result{LevelDefinition::make(std::move(definition))};
     ASSERT_FALSE(result);
     ASSERT_EQ(result.error().size(), 1);

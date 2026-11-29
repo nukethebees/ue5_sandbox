@@ -209,30 +209,38 @@ struct TypeReader<ConstrainedValue<T, Policy>> {
     }
 };
 
+template <typename T, typename ReadElement>
+auto read_vector(Reader const& reader,
+                 NodeIndex node,
+                 std::string_view path,
+                 ReadElement read_element) -> ReadResult<std::vector<T>> {
+    auto children{reader.list(node, path)};
+    if (!children) {
+        return ReadResult<std::vector<T>>{std::unexpect, std::move(children.error())};
+    }
+    std::vector<T> result;
+    AstDiagnostics errors;
+    auto const count{children->size()};
+    result.reserve(count);
+    for (std::size_t i{}; i < count; ++i) {
+        auto value{read_element(reader, (*children)[i], std::format("{}[{}]", path, i))};
+        if (value) {
+            result.push_back(std::move(*value));
+        } else {
+            append_errors(errors, std::move(value.error()));
+        }
+    }
+    if (!errors.empty()) {
+        return ReadResult<std::vector<T>>{std::unexpect, std::move(errors)};
+    }
+    return result;
+}
+
 template <typename T>
 struct TypeReader<std::vector<T>> {
-    static auto read(Reader const& reader, NodeIndex const node, std::string_view const path)
+    static auto read(Reader const& reader, NodeIndex node, std::string_view path)
         -> ReadResult<std::vector<T>> {
-        auto children{reader.list(node, path)};
-        if (!children) {
-            return ReadResult<std::vector<T>>{std::unexpect, std::move(children.error())};
-        }
-        std::vector<T> result;
-        AstDiagnostics errors;
-        auto const count{children->size()};
-        result.reserve(count);
-        for (std::size_t i{}; i < count; ++i) {
-            auto value{s7::read<T>(reader, (*children)[i], std::format("{}[{}]", path, i))};
-            if (value) {
-                result.push_back(std::move(*value));
-            } else {
-                append_errors(errors, std::move(value.error()));
-            }
-        }
-        if (!errors.empty()) {
-            return ReadResult<std::vector<T>>{std::unexpect, std::move(errors)};
-        }
-        return result;
+        return read_vector<T>(reader, node, path, s7::read<T>);
     }
 };
 

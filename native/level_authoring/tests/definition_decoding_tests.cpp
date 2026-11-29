@@ -44,7 +44,8 @@ TEST(S7LevelDefinition, DecodesScheduledSpawnsAndRules) {
         ioj::levels::authoring::tests::read_test_level(DefinitionReader{}, scheduled_level)};
     ASSERT_TRUE(result) << format_diagnostics(result.error());
     EXPECT_EQ(result->entities()[1].spawn_time_seconds, 1.25);
-    EXPECT_EQ(std::get<EntityDestroyedExpr>(result->logic().expressions[0].payload).entity,
+    ASSERT_EQ(result->logic().expressions[0].kind(), ExprKind::EntityDestroyed);
+    EXPECT_EQ(result->logic().payloads.destroyed[result->logic().expressions[0].index()].entity,
               EntityId{"enemy"});
 }
 
@@ -65,7 +66,9 @@ TEST(S7LevelDefinition, DecodesPlayerLevelMetadataAndPlacement) {
     EXPECT_EQ(result->player_entity_id(), EntityId{"player"});
     EXPECT_EQ(result->entity(EntityId{"player"}).position, (Vector3d{100., 200., 300.}));
     EXPECT_EQ(result->entity(EntityId{"player"}).rotation, (Rotator3d{0., 45., 0.}));
-    EXPECT_EQ(std::get<WinEffect>(result->logic().rules[0].effects[0]).team, Team::Blue);
+    ASSERT_EQ(result->logic().rules[0].effects[0].kind(), EffectKind::Win);
+    EXPECT_EQ(result->logic().payloads.wins[result->logic().rules[0].effects[0].index()].team,
+              Team::Blue);
 }
 
 TEST(S7LevelDefinition, DecodesPlayerlessCameraDefinition) {
@@ -99,11 +102,14 @@ TEST(S7LevelDefinition, LexicalHandlesPreserveSharingAndLatchedRace) {
     ASSERT_EQ(logic.latches.size(), 1);
     EXPECT_EQ(logic.latches[0].when, 0);
     EXPECT_EQ(logic.latches[0].value, 2);
-    EXPECT_EQ(std::get<AllExpr>(logic.expressions[4].payload).children,
+    ASSERT_EQ(logic.expressions[4].kind(), ExprKind::All);
+    EXPECT_EQ(logic.payloads.all[logic.expressions[4].index()].children,
               (std::vector<ExprIndex>{0, 3}));
     ASSERT_EQ(logic.rules.size(), 2);
-    EXPECT_EQ(std::get<WinEffect>(logic.rules[0].effects[0]).team, Team::Blue);
-    EXPECT_EQ(std::get<WinEffect>(logic.rules[1].effects[0]).team, Team::Red);
+    ASSERT_EQ(logic.rules[0].effects[0].kind(), EffectKind::Win);
+    EXPECT_EQ(logic.payloads.wins[logic.rules[0].effects[0].index()].team, Team::Blue);
+    ASSERT_EQ(logic.rules[1].effects[0].kind(), EffectKind::Win);
+    EXPECT_EQ(logic.payloads.wins[logic.rules[1].effects[0].index()].team, Team::Red);
 }
 
 TEST(S7LevelDefinition, DecodesDeclarativeUnlockCriteria) {

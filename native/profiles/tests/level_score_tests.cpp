@@ -6,18 +6,22 @@
 #include <gtest/gtest.h>
 
 #include <memory_resource>
+#include <utility>
 
 namespace ioj::profiles {
 TEST(LevelScore, QueriesRetainedPlayerResultWithoutSideEffects) {
+    levels::LogicDefinition logic;
+    logic.timer_count = 1;
+    logic.expressions = {logic.payloads.add(levels::TimerElapsedExpr{0})};
+    logic.initial_effects = {
+        logic.payloads.add(levels::StartTimerEffect{0, NonNegativeFinite<double>{0.2}})};
+    logic.rules = {{0, {logic.payloads.add(levels::WinEffect{Team::Blue})}}};
     auto const definition{levels::LevelDefinition::make(
         {.metadata = {.id = levels::LevelId{"publication"},
                       .title = "Publication",
                       .par_time_seconds = 1.f},
          .player_entity_id = levels::EntityId{"player"},
-         .logic = {.expressions = {{levels::TimerElapsedExpr{0}}},
-                   .timer_count = 1,
-                   .initial_effects = {levels::StartTimerEffect{0, NonNegativeFinite<double>{0.2}}},
-                   .rules = {{0, {levels::WinEffect{Team::Blue}}}}},
+         .logic = std::move(logic),
          .entities = {{.id = levels::EntityId{"player"},
                        .archetype = levels::EntityArchetype::PlayerFighter,
                        .team = Team::Blue,

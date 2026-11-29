@@ -313,14 +313,15 @@ TEST(NativeSimulation, LevelSimReturnsAllocationsToItsUpstream) {
 
 TEST(NativeSimulation, PositionSamplesCanBecomeFalseWhileLatchRemembersArrival) {
     auto data{make_battle()};
-    data.logic.expressions = {
-        {levels::EntityReachedPositionExpr{data.entities[0].id,
-                                           FiniteVector<double, 3>{Vector3d{-1000., 0., 0.}},
-                                           NonNegativeFinite<double>{1.}}},
-        {levels::LatchedTrueExpr{0}},
-        {levels::NotExpr{{0}}}};
+    data.logic.expressions = {data.logic.payloads.add(levels::EntityReachedPositionExpr{
+                                  data.entities[0].id,
+                                  FiniteVector<double, 3>{Vector3d{-1000., 0., 0.}},
+                                  NonNegativeFinite<double>{1.}}),
+                              data.logic.payloads.add(levels::LatchedTrueExpr{0}),
+                              data.logic.payloads.add(levels::NotExpr{{0}})};
     data.logic.latches = {{0, 0}};
-    data.logic.rules = {{1, {levels::WinEffect{Team::Blue}}}, {2, {levels::StopEffect{}}}};
+    data.logic.rules = {{1, {data.logic.payloads.add(levels::WinEffect{Team::Blue})}},
+                        {2, {data.logic.payloads.add(levels::StopEffect{})}}};
     auto compiled{std::move(data).compile()};
     auto const arrived{compiled.level_events.triggers()[0].condition};
     auto const gone{compiled.level_events.triggers()[1].condition};
@@ -341,10 +342,11 @@ TEST(NativeSimulation, PositionSamplesCanBecomeFalseWhileLatchRemembersArrival) 
 
 TEST(NativeSimulation, FirstDispatchedWinDeterminesResultAndStrandsOtherEffects) {
     auto data{make_battle()};
-    data.logic.expressions = {{levels::AllExpr{}}};
-    data.logic.rules = {
-        {0,
-         {levels::WinEffect{Team::White}, levels::WinEffect{Team::Green}, levels::StopEffect{}}}};
+    data.logic.expressions = {data.logic.payloads.add(levels::AllExpr{})};
+    data.logic.rules = {{0,
+                         {data.logic.payloads.add(levels::WinEffect{Team::White}),
+                          data.logic.payloads.add(levels::WinEffect{Team::Green}),
+                          data.logic.payloads.add(levels::StopEffect{})}}};
     LevelSim simulation{std::move(data).compile(), *std::pmr::new_delete_resource()};
 
     simulation.start();
@@ -438,10 +440,11 @@ TEST(NativeSimulation, QuantizedTerminalEventsDispatchInFifoOrderAndRetainPendin
 
 TEST(NativeSimulation, PlayerlessVictoryStopsAtTheTimerDeadline) {
     auto data{make_scheduled_battle()};
-    data.logic = {.expressions = {{levels::TimerElapsedExpr{0}}},
-                  .timer_count = 1,
-                  .initial_effects = {levels::StartTimerEffect{0, NonNegativeFinite<double>{0.2}}},
-                  .rules = {{0, {levels::WinEffect{Team::Blue}}}}};
+    data.logic.timer_count = 1;
+    data.logic.expressions = {data.logic.payloads.add(levels::TimerElapsedExpr{0})};
+    data.logic.initial_effects = {
+        data.logic.payloads.add(levels::StartTimerEffect{0, NonNegativeFinite<double>{0.2}})};
+    data.logic.rules = {{0, {data.logic.payloads.add(levels::WinEffect{Team::Blue})}}};
     auto compiled{std::move(data).compile()};
     add_duration_limit(compiled, Duration::make(1.0));
     LevelSim simulation{std::move(compiled), *std::pmr::new_delete_resource()};
@@ -584,10 +587,12 @@ TEST(NativeSimulation, KillTaskValuesMergeByTeamAndTargetAcrossDiscoveryPasses) 
     data.runtime.capital_ships.fighter_spawn_slots_relative_transforms = {
         {.location = {0.0, 500.0, 0.0}}};
     data.runtime.fighters.speed = 0.f;
-    data.logic.expressions = {{levels::EntityDestroyedExpr{data.entities[1].id}},
-                              {levels::AllExpr{{0, 0}}}};
-    data.logic.rules = {{0, {levels::ChangePointsEffect{Team::Green, -10}}},
-                        {1, {levels::ChangePointsEffect{Team::Blue, 5}}}};
+    data.logic.expressions = {
+        data.logic.payloads.add(levels::EntityDestroyedExpr{data.entities[1].id}),
+        data.logic.payloads.add(levels::AllExpr{{0, 0}})};
+    data.logic.rules = {
+        {0, {data.logic.payloads.add(levels::ChangePointsEffect{Team::Green, -10})}},
+        {1, {data.logic.payloads.add(levels::ChangePointsEffect{Team::Blue, 5})}}};
 
     LevelSim simulation{std::move(data).compile(), *std::pmr::new_delete_resource()};
     auto& events{simulation.events()};

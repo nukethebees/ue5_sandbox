@@ -4,7 +4,7 @@ target_sources(native-levels
     lib/src/level_definition.cpp
     lib/src/entity_validation.cpp
     lib/src/logic_validation.cpp
-    lib/src/expression.cpp
+    lib/src/logic_payload_store.cpp
     lib/src/camera_validation.cpp
     lib/src/collision_grid_validation.cpp
     lib/src/campaign_definition.cpp

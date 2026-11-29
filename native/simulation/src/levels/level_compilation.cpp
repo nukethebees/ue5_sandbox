@@ -9,9 +9,7 @@
 
 #include <algorithm>
 #include <array>
-#include <concepts>
 #include <limits>
-#include <type_traits>
 #include <unordered_map>
 #include <unordered_set>
 #include <utility>
@@ -209,42 +207,42 @@ auto compile_level(LevelDefinition const& level, sim::LevelSimInitData& output)
         entities.emplace(level_entities[i].id, sim::LevelEntityRef{i});
     }
     std::vector<sim::ExprHandle> expressions(logic.expressions.size());
-    output.conditions.append(logic.expressions, {entities, timers}, expressions);
+    output.conditions.append(logic.payloads, logic.expressions, {entities, timers}, expressions);
 
     for (auto const& latch : logic.latches) {
         output.conditions.add_latch({expressions[latch.when], expressions[latch.value]});
     }
-    auto compile_effects{[&](std::span<Effect const> effects)
+    auto compile_effects{[&](std::span<EffectRef const> effects)
                              -> LevelCompilationResult<std::vector<sim::EventHandle>> {
         std::vector<sim::EventHandle> result;
-        for (auto const& value : effects) {
-            auto compiled{std::visit(
-                [&](auto const& effect) -> LevelCompilationResult<sim::EventHandle> {
-                    using T = std::decay_t<decltype(effect)>;
-                    if constexpr (std::same_as<T, WinEffect>) {
-                        return definitions.add_win_event(effect.team);
-                    } else if constexpr (std::same_as<T, ChangePointsEffect>) {
-                        return definitions.add_change_points_event(effect);
-                    } else if constexpr (std::same_as<T, StopEffect>) {
-                        return definitions.add_stop_event(sim::RunEndReason::LevelCompleted);
-                    } else if constexpr (std::same_as<T, SpawnEffect>) {
-                        return spawn_effects[effect.group];
-                    } else {
-                        auto duration{
-                            compile_timer_duration(Duration::make(effect.seconds), tick_rate)};
-                        if (!duration) {
-                            return LevelCompilationResult<sim::EventHandle>{
-                                std::unexpect, std::move(duration.error())};
-                        }
-                        return definitions.add_start_timer_event({timers[effect.timer], *duration});
+        for (auto const effect : effects) {
+            auto const row{effect.index()};
+            switch (effect.kind()) {
+                case EffectKind::Win:
+                    result.push_back(definitions.add_win_event(logic.payloads.wins[row].team));
+                    break;
+                case EffectKind::ChangePoints:
+                    result.push_back(
+                        definitions.add_change_points_event(logic.payloads.points_changes[row]));
+                    break;
+                case EffectKind::Stop:
+                    result.push_back(definitions.add_stop_event(sim::RunEndReason::LevelCompleted));
+                    break;
+                case EffectKind::Spawn:
+                    result.push_back(spawn_effects[logic.payloads.spawns[row].group]);
+                    break;
+                case EffectKind::StartTimer: {
+                    auto const& start{logic.payloads.timer_starts[row]};
+                    auto duration{compile_timer_duration(Duration::make(start.seconds), tick_rate)};
+                    if (!duration) {
+                        return LevelCompilationResult<std::vector<sim::EventHandle>>{
+                            std::unexpect, std::move(duration.error())};
                     }
-                },
-                value)};
-            if (!compiled) {
-                return LevelCompilationResult<std::vector<sim::EventHandle>>{
-                    std::unexpect, std::move(compiled.error())};
+                    result.push_back(
+                        definitions.add_start_timer_event({timers[start.timer], *duration}));
+                    break;
+                }
             }
-            result.push_back(*compiled);
         }
         return result;
     }};

@@ -5,7 +5,6 @@ native/core/include/ioj/rotators3f.h
 native/core/include/ioj/vectors3f.h
 native/ismc/lib/include/ioj/ismc/quat32.h
 native/ismc/lib/include/ioj/ismc/render.h
-native/level_authoring/lib/include/ioj/levels/authoring/grammar.h
 native/level_authoring/lib/include/ioj/levels/authoring/level_inputs.h
 native/level_authoring/lib/include/ioj/levels/authoring/level_inputs_reader.h
 native/level_authoring/lib/include/ioj/levels/authoring/level_inputs_writer.h
@@ -31,6 +30,7 @@ native/levels/lib/include/ioj/levels/level_camera_definition.h
 native/levels/lib/include/ioj/levels/level_camera_definition_reader.h
 native/levels/lib/include/ioj/levels/level_camera_definition_writer.h
 native/levels/lib/include/ioj/levels/level_outcome.h
+native/levels/lib/include/ioj/levels/logic_handles.h
 native/levels/lib/include/ioj/levels/logic_payloads.h
 native/levels/lib/include/ioj/levels/logic_payloads_reader.h
 native/levels/lib/include/ioj/levels/team.h

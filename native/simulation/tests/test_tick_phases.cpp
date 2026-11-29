@@ -301,10 +301,11 @@ TEST(TickPhases, DelayedEntityDeathTriggersAfterResolutionWithoutDuplicateOverla
                           60.f,
                           ioj::settings::PositiveHealth::make(ioj::sim::Health{1000}))};
     auto const turret_index{schedule_turret(data, {})};
-    data.logic.expressions = {{levels::EntityDestroyedExpr{data.entities[capital_index].id}},
-                              {levels::EntityDestroyedExpr{data.entities[turret_index].id}},
-                              {levels::AnyExpr{{0, 1}}}};
-    data.logic.rules = {{2, {levels::WinEffect{Team::Green}}}};
+    data.logic.expressions = {
+        data.logic.payloads.add(levels::EntityDestroyedExpr{data.entities[capital_index].id}),
+        data.logic.payloads.add(levels::EntityDestroyedExpr{data.entities[turret_index].id}),
+        data.logic.payloads.add(levels::AnyExpr{{0, 1}})};
+    data.logic.rules = {{2, {data.logic.payloads.add(levels::WinEffect{Team::Green})}}};
 
     LevelSim simulation{std::move(data).compile(), *std::pmr::new_delete_resource()};
 
@@ -466,14 +467,16 @@ TEST(TickPhases, CapitalDeathIsPublishedBeforeLogicEvaluation) {
         data.runtime.capital_ships.fighter_spawn_slots_relative_transforms = {
             {.location = {0.0, 500.0, 0.0}}};
 
-        data.logic.expressions = {{levels::EntityDestroyedExpr{data.entities[first].id}},
-                                  {levels::EntityKillsReachedExpr{{data.entities[second].id}, 1}},
-                                  {levels::AllExpr{{0, 1}}}};
-        data.logic.rules = {{2, {levels::WinEffect{Team::White}}}};
+        data.logic.expressions = {
+            data.logic.payloads.add(levels::EntityDestroyedExpr{data.entities[first].id}),
+            data.logic.payloads.add(levels::EntityKillsReachedExpr{{data.entities[second].id}, 1}),
+            data.logic.payloads.add(levels::AllExpr{{0, 1}})};
+        data.logic.rules = {{2, {data.logic.payloads.add(levels::WinEffect{Team::White})}}};
         if (kill_tick == 2) {
-            data.logic.rules = {{2,
-                                 {levels::ChangePointsEffect{Team::White, 10},
-                                  levels::ChangePointsEffect{Team::Green, -3}}}};
+            data.logic.rules = {
+                {2,
+                 {data.logic.payloads.add(levels::ChangePointsEffect{Team::White, 10}),
+                  data.logic.payloads.add(levels::ChangePointsEffect{Team::Green, -3})}}};
         }
 
         LevelSim simulation{std::move(data).compile(), *std::pmr::new_delete_resource()};

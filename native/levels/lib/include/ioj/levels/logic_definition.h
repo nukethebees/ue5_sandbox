@@ -1,11 +1,10 @@
 #pragma once
-#include <ioj/constrained_numbers.h>
-#include <ioj/levels/expression.h>
-#include <ioj/levels/team.h>
+#include <ioj/levels/identifiers.h>
+#include <ioj/levels/logic_indices.h>
+#include <ioj/levels/logic_payload_store.h>
 
 #include <cstdint>
 #include <string>
-#include <variant>
 #include <vector>
 namespace ioj::levels {
 struct LatchDefinition {
@@ -18,20 +17,19 @@ struct SpawnGroupDefinition {
     std::string name;
     std::vector<EntityId> entities;
 };
-using Effect =
-    std::variant<WinEffect, StopEffect, SpawnEffect, StartTimerEffect, ChangePointsEffect>;
 struct EventRule {
     auto operator==(EventRule const&) const -> bool = default;
     ExprIndex when{};
-    std::vector<Effect> effects;
+    std::vector<EffectRef> effects;
 };
 struct LogicDefinition {
     auto operator==(LogicDefinition const&) const -> bool = default;
-    std::vector<Expression> expressions{};
+    LogicPayloadStore payloads;
+    std::vector<ExpressionRef> expressions{};
     std::vector<LatchDefinition> latches{};
     std::uint32_t timer_count{};
     std::vector<SpawnGroupDefinition> spawn_groups{};
-    std::vector<Effect> initial_effects{};
+    std::vector<EffectRef> initial_effects{};
     std::vector<EventRule> rules{};
 };
 }

@@ -2,7 +2,7 @@
 
 #include <ioj/frame_array.h>
 #include <ioj/frame_memory_resource.h>
-#include <ioj/levels/expression.h>
+#include <ioj/levels/logic_payload_store.h>
 #include <ioj/sim/collision/spatial_query_manager.h>
 #include <ioj/sim/entities/entity_ledger.h>
 #include <ioj/sim/expressions/expr_compilation_context.h>
@@ -23,7 +23,8 @@ struct ExpressionVisit {
     std::size_t next_child{};
 };
 
-auto expression_order(std::span<levels::Expression const> const expressions)
+auto expression_order(levels::LogicPayloadStore const& payloads,
+                      std::span<levels::ExpressionRef const> const expressions)
     -> std::vector<levels::ExprIndex> {
     auto const count{expressions.size()};
     std::vector<levels::ExprIndex> order;
@@ -42,7 +43,7 @@ auto expression_order(std::span<levels::Expression const> const expressions)
         while (!stack.empty()) {
             auto& [node, next_child]{stack.back()};
             // NOLINTNEXTLINE(ioj-loop-view-accessor-call) -- select the current traversal node.
-            auto const children{expressions[node].children()};
+            auto const children{payloads.children(expressions[node])};
             if (next_child == children.size()) {
                 order.push_back(node);
                 stack.pop_back();
@@ -71,7 +72,8 @@ auto destroyed(EntityId const id,
 /* **************************************** */
 // Compilation
 /* **************************************** */
-void ConditionManager::append(std::span<levels::Expression const> const expressions,
+void ConditionManager::append(levels::LogicPayloadStore const& payloads,
+                              std::span<levels::ExpressionRef const> const expressions,
                               ExprCompilationContext const& ctx,
                               std::span<ExprHandle> const references) {
     assert(references.size() == expressions.size());
@@ -79,11 +81,11 @@ void ConditionManager::append(std::span<levels::Expression const> const expressi
     auto& leaves{leaves_};
     auto& composites{composites_};
     auto size = [](auto const& values) { return static_cast<std::uint32_t>(values.size()); };
-    auto const order{expr_compilation_detail::expression_order(expressions)};
+    auto const order{expr_compilation_detail::expression_order(payloads, expressions)};
 
     for (auto const index : order) {
-        auto const& expression{expressions[index]};
-        auto const kind{expression.type()};
+        auto const expression{expressions[index]};
+        auto const kind{expression.kind()};
         if (is_composite(kind)) {
             auto const composite{size(composites.results)};
             references[index] = ExprHandle{composite, kind};
@@ -91,7 +93,7 @@ void ConditionManager::append(std::span<levels::Expression const> const expressi
             composites.kinds.push_back(kind);
 
             // NOLINTNEXTLINE(ioj-loop-view-accessor-call) -- select this expression's children.
-            auto const children{expression.children()};
+            auto const children{payloads.children(expression)};
             composites.child_ranges.push_back({size(composites.children), size(children)});
             for (auto const child : children) {
                 composites.children.push_back(references[child]);
@@ -106,7 +108,7 @@ void ConditionManager::append(std::span<levels::Expression const> const expressi
         LeafDataIndex data_index{};
         switch (kind) {
             case ExprKind::EntityDestroyed: {
-                auto const& condition{std::get<levels::EntityDestroyedExpr>(expression.payload)};
+                auto const& condition{payloads.destroyed[expression.index()]};
 
                 data_index = static_cast<LeafDataIndex>(leaves.destroyed_entities.size());
                 leaves.destroyed_entities.push_back(ctx.entities.at(condition.entity));
@@ -114,8 +116,7 @@ void ConditionManager::append(std::span<levels::Expression const> const expressi
             }
 
             case ExprKind::EntityReachedPosition: {
-                auto const& condition{
-                    std::get<levels::EntityReachedPositionExpr>(expression.payload)};
+                auto const& condition{payloads.reached_position[expression.index()]};
 
                 data_index = static_cast<LeafDataIndex>(leaves.reached_entities.size());
                 leaves.reached_entities.push_back(ctx.entities.at(condition.entity));
@@ -126,8 +127,7 @@ void ConditionManager::append(std::span<levels::Expression const> const expressi
 
             case ExprKind::TimerElapsed: {
                 data_index = static_cast<LeafDataIndex>(leaves.timers.size());
-                auto const timer_index{
-                    std::get<levels::TimerElapsedExpr>(expression.payload).timer};
+                auto const timer_index{payloads.elapsed[expression.index()].timer};
                 auto const timer{ctx.timers[timer_index]};
                 assert(timer.is_valid());
                 leaves.timers.push_back(timer);
@@ -136,17 +136,15 @@ void ConditionManager::append(std::span<levels::Expression const> const expressi
 
             case ExprKind::LatchedTrue:
                 data_index = size(leaves.true_latches);
-                leaves.true_latches.emplace_back(
-                    std::get<levels::LatchedTrueExpr>(expression.payload).latch);
+                leaves.true_latches.emplace_back(payloads.latched_true[expression.index()].latch);
                 break;
             case ExprKind::LatchedFalse:
                 data_index = size(leaves.false_latches);
-                leaves.false_latches.emplace_back(
-                    std::get<levels::LatchedFalseExpr>(expression.payload).latch);
+                leaves.false_latches.emplace_back(payloads.latched_false[expression.index()].latch);
                 break;
 
             case ExprKind::EntityKillsReached: {
-                auto const& condition{std::get<levels::EntityKillsReachedExpr>(expression.payload)};
+                auto const& condition{payloads.kills_reached[expression.index()]};
                 data_index = static_cast<LeafDataIndex>(leaves.kill_sources.size());
 
                 leaves.kill_sources.push_back(

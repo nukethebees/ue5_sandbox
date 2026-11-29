@@ -1,5 +1,5 @@
 #include <ioj/frame_memory_resource.h>
-#include <ioj/levels/expression.h>
+#include <ioj/levels/logic_payload_store.h>
 #include <ioj/sim/collision/spatial_query_manager.h>
 #include <ioj/sim/entities/entity_ledger.h>
 #include <ioj/sim/entities/entity_lookup_tables.h>
@@ -11,15 +11,17 @@
 #include <gtest/gtest.h>
 
 #include <array>
-#include <initializer_list>
 #include <utility>
 #include <vector>
 
 namespace ioj::sim::latch_tests {
 struct Samples {
-    auto compile(std::initializer_list<levels::Expression> nodes) -> std::vector<ExprHandle> {
+    template <typename... Expressions>
+    auto compile(Expressions... expressions) -> std::vector<ExprHandle> {
+        levels::LogicPayloadStore payloads;
+        std::array const nodes{payloads.add(std::move(expressions))...};
         std::vector<ExprHandle> handles(nodes.size());
-        conditions.append(nodes, {{}, std::span{&timer, 1}}, handles);
+        conditions.append(payloads, nodes, {{}, std::span{&timer, 1}}, handles);
         return handles;
     }
     void evaluate() { conditions.evaluate({ledger, timers, {}, spatial, lookups, scratch}); }
@@ -35,7 +37,7 @@ struct Samples {
 
 TEST(Latches, UnsetUntilEnabledAndCommitted) {
     Samples samples;
-    auto const handles{samples.compile({{levels::TimerElapsedExpr{0}}, {levels::AllExpr{}}})};
+    auto const handles{samples.compile(levels::TimerElapsedExpr{0}, levels::AllExpr{})};
     auto& conditions{samples.conditions};
     auto const latch{conditions.add_latch({handles[0], handles[1]})};
     samples.evaluate();
@@ -53,8 +55,8 @@ TEST(Latches, UnsetUntilEnabledAndCommitted) {
 TEST(Latches, CapturesBothValuesOnlyOnceIncludingBeforeCommit) {
     for (bool const value : {false, true}) {
         Samples samples;
-        auto const handles{samples.compile(
-            {{levels::AllExpr{}}, {levels::TimerElapsedExpr{0}}, {levels::NotExpr{{1}}}})};
+        auto const handles{
+            samples.compile(levels::AllExpr{}, levels::TimerElapsedExpr{0}, levels::NotExpr{{1}})};
         auto& conditions{samples.conditions};
         auto const latch{conditions.add_latch({handles[0], handles[value ? 2 : 1]})};
         samples.evaluate();
@@ -73,7 +75,7 @@ TEST(Latches, ChainedCapturesReadPreviousCycleRegardlessOfEvaluationOrder) {
     for (bool const reverse : {false, true}) {
         Samples samples;
         auto const handles{
-            samples.compile({{levels::AllExpr{}}, {levels::LatchedTrueExpr{reverse ? 1u : 0u}}})};
+            samples.compile(levels::AllExpr{}, levels::LatchedTrueExpr{reverse ? 1u : 0u})};
         auto& conditions{samples.conditions};
         LatchInput const first_input{handles[0], handles[0]};
         LatchInput const second_input{handles[1], handles[0]};
@@ -97,7 +99,7 @@ TEST(Latches, ChainedCapturesReadPreviousCycleRegardlessOfEvaluationOrder) {
 
 TEST(Latches, CapturedValueAlsoReadsOnlyCommittedState) {
     Samples samples;
-    auto const handles{samples.compile({{levels::AllExpr{}}, {levels::LatchedTrueExpr{0}}})};
+    auto const handles{samples.compile(levels::AllExpr{}, levels::LatchedTrueExpr{0})};
     auto& conditions{samples.conditions};
     auto const first{conditions.add_latch({handles[0], handles[0]})};
     auto const second{conditions.add_latch({handles[0], handles[1]})};
@@ -112,7 +114,7 @@ TEST(Latches, CapturedValueAlsoReadsOnlyCommittedState) {
 TEST(Latches, RetirementPreservesUncapturedEntriesAndStableHandles) {
     Samples samples;
     auto const handles{
-        samples.compile({{levels::AllExpr{}}, {levels::AnyExpr{}}, {levels::TimerElapsedExpr{0}}})};
+        samples.compile(levels::AllExpr{}, levels::AnyExpr{}, levels::TimerElapsedExpr{0})};
     auto& conditions{samples.conditions};
     std::array const latches{
         conditions.add_latch({handles[0], handles[1]}),
@@ -140,8 +142,8 @@ TEST(Latches, RetirementPreservesUncapturedEntriesAndStableHandles) {
 TEST(Latches, SeparateInstancesStartUnsetAndDoNotShareCaptures) {
     Samples first;
     Samples second;
-    auto const first_handles{first.compile({{levels::AllExpr{}}})};
-    auto const second_handles{second.compile({{levels::AllExpr{}}, {levels::AnyExpr{}}})};
+    auto const first_handles{first.compile(levels::AllExpr{})};
+    auto const second_handles{second.compile(levels::AllExpr{}, levels::AnyExpr{})};
     auto const a{first.conditions.add_latch({first_handles[0], first_handles[0]})};
     auto const b{second.conditions.add_latch({second_handles[0], second_handles[1]})};
     first.evaluate();
