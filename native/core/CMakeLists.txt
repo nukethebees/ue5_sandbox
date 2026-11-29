@@ -75,7 +75,6 @@ target_sources(native-core
     src/projectile_intercept.cpp
     src/rotation.cpp
     src/structural_diff.cpp
-    src/test_timeline.cpp
 )
 target_include_directories(native-core
   PUBLIC
@@ -165,7 +164,6 @@ target_sources(native-core-tests
     tests/static_string_view_tests.cpp
     tests/time_series_data_tests.cpp
     tests/timing_tests.cpp
-    tests/test_timeline_tests.cpp
     tests/vector_math_tests.cpp
     tests/vector3d_tests.cpp
 )
