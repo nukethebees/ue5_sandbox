@@ -2,6 +2,7 @@
 
 #include <codegen/ast/indices.h>
 #include <codegen/schema/physical_type_form.h>
+#include <codegen/schema/physical_type_use_flags.h>
 #include <lispb/indices.h>
 
 #include <string>
@@ -13,11 +14,10 @@ class CppTypes;
 struct PhysicalTypeUse {
     PhysicalTypeForm form{PhysicalTypeForm::unsupported};
     StringId object_spelling;
-    bool names_semantic_type{};
-    bool cv_qualified{};
+    PhysicalTypeUseFlags flags;
 
     auto contains_value() const -> bool {
-        return form == PhysicalTypeForm::value && names_semantic_type;
+        return form == PhysicalTypeForm::value && flags.names_semantic_type();
     }
 };
 

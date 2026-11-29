@@ -2,6 +2,7 @@
 
 #include <codegen/ast/indices.h>
 #include <codegen/schema/physical_type_form.h>
+#include <codegen/schema/physical_type_use_flags.h>
 #include <lispb/indexed_column.h>
 #include <lispb/indices.h>
 #include <lispb/schema/indices.h>
@@ -22,8 +23,7 @@ struct ResolvedOccurrences {
     IndexedColumn<codegen::CppTypeId, Index> cpp_type;
     IndexedColumn<codegen::PhysicalTypeForm, Index> physical_form;
     IndexedColumn<StringId, Index> object_spelling;
-    IndexedColumn<std::uint8_t, Index> names_semantic_type;
-    IndexedColumn<std::uint8_t, Index> cv_qualified;
+    IndexedColumn<codegen::PhysicalTypeUseFlags, Index> physical_flags;
 };
 
 } // namespace lispb::schema

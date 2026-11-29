@@ -11,6 +11,7 @@ native_enum_helper.h
 packed_bit_order.h
 packed_byte_order.h
 packed_field_kind.h
+physical_type_use_flags.h
 quantization_clipping.h
 record_comparison.h
 s7_field_flags.h

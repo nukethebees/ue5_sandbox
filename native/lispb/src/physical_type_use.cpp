@@ -91,16 +91,15 @@ auto classify_physical_type_use(CppTypes& types, CppTypeId const type) -> Physic
                            .object_spelling = types.strings().slice(
                                types.spelling_id(type),
                                static_cast<std::uint32_t>(object.data() - spelling.data()),
-                               static_cast<std::uint32_t>(object.size())),
-                           .names_semantic_type = false};
-    result.cv_qualified = object != trim(text.substr(0, modifier));
+                               static_cast<std::uint32_t>(object.size()))};
+    result.flags.set_cv_qualified(object != trim(text.substr(0, modifier)));
     auto suffix{trim(text.substr(modifier))};
     while (suffix.starts_with('*')) {
         result.form = PhysicalTypeForm::object_pointer;
-        result.cv_qualified = false;
+        result.flags.set_cv_qualified(false);
         suffix.remove_prefix(1);
         while (consume_cv(suffix)) {
-            result.cv_qualified = true;
+            result.flags.set_cv_qualified(true);
         }
     }
     if (suffix == "&") {

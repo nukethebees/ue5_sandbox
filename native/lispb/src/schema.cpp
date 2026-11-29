@@ -63,10 +63,10 @@ auto resolve_type_use(TypeRefId const reference_id, TypeRegistry const& types)
         result = cpp_types.decorate(result, "", suffix);
     }
     auto physical{classify_physical_type_use(cpp_types, result)};
-    physical.names_semantic_type = !references.nested[reference].has_value() &&
-                                   cpp_types.strings().view(physical.object_spelling) ==
-                                       cpp_types.strings().view(base.object_spelling) &&
-                                   base.form == PhysicalTypeForm::value;
+    physical.flags.set_names_semantic_type(!references.nested[reference].has_value() &&
+                                           cpp_types.strings().view(physical.object_spelling) ==
+                                               cpp_types.strings().view(base.object_spelling) &&
+                                           base.form == PhysicalTypeForm::value);
     return {.cpp_type = result, .physical = physical};
 }
 

@@ -10,8 +10,7 @@ auto ResolvedOccurrences::append() -> ResolvedOccurrenceId {
     cpp_type.push_back({});
     physical_form.push_back(codegen::PhysicalTypeForm::unsupported);
     object_spelling.push_back({});
-    names_semantic_type.push_back({});
-    cv_qualified.push_back({});
+    physical_flags.push_back({});
     return id;
 }
 auto ResolvedOccurrences::index(ResolvedOccurrenceId const id) const -> std::uint32_t {
@@ -20,7 +19,8 @@ auto ResolvedOccurrences::index(ResolvedOccurrenceId const id) const -> std::uin
 }
 auto ResolvedOccurrences::contains_value(ResolvedOccurrenceId const id) const -> bool {
     auto const row{index(id)};
-    return physical_form[row] == codegen::PhysicalTypeForm::value && names_semantic_type[row];
+    return physical_form[row] == codegen::PhysicalTypeForm::value &&
+           physical_flags[row].names_semantic_type();
 }
 
 } // namespace lispb::schema

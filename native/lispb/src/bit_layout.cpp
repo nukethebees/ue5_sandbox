@@ -231,8 +231,8 @@ class BitLayoutResolver {
         }
         auto const occurrence{graph_.occurrences().index(children_.semantic_type[row])};
         if (graph_.occurrences().physical_form[occurrence] != codegen::PhysicalTypeForm::value ||
-            graph_.occurrences().cv_qualified[occurrence] ||
-            !graph_.occurrences().names_semantic_type[occurrence]) {
+            graph_.occurrences().physical_flags[occurrence].cv_qualified() ||
+            !graph_.occurrences().physical_flags[occurrence].names_semantic_type()) {
             return std::nullopt;
         }
         auto const bits{width(child_type(row), path)};

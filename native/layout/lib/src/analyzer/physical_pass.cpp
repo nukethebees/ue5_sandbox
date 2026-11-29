@@ -126,7 +126,7 @@ auto physical_occurrence(AnalysisContext& context,
                         occurrences.cpp_type[row],
                         occurrences.physical_form[row],
                         occurrences.object_spelling[row],
-                        occurrences.names_semantic_type[row] != 0);
+                        occurrences.physical_flags[row].names_semantic_type());
 }
 
 auto physical_spelling(AnalysisContext& context,
@@ -437,7 +437,7 @@ void analyze_physical_layouts(AnalysisContext& context,
                 continue;
             }
             auto const row{occurrences.index(use)};
-            if (occurrences.names_semantic_type[row] &&
+            if (occurrences.physical_flags[row].names_semantic_type() &&
                 occurrences.physical_form[row] == PhysicalTypeForm::value &&
                 lispb::schema::is_valid(occurrences.type[row])) {
                 dependency(type, occurrences.type[row]);

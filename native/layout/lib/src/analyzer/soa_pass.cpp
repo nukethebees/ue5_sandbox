@@ -86,8 +86,8 @@ void analyze_soa_layout(AnalysisContext& context,
             columns.overridden()[row]
                 ? lispb::codegen::classify_physical_type_use(
                       types.cpp_types(), types.cpp_types().intern(physical_type))
-                      .cv_qualified
-                : occurrences.cv_qualified[occurrence_row] != 0};
+                      .flags.cv_qualified()
+                : occurrences.physical_flags[occurrence_row].cv_qualified()};
         if (schema.kind[schema_row] != lispb::codegen::SoaMemberKind::array || cv_qualified) {
             context.report(
                 {DiagnosticSeverity::warning,

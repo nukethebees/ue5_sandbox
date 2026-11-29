@@ -1075,6 +1075,8 @@ TEST(SemanticTypeGraph, ClassifiesBoundedUsesWithoutDiscardingSpelling) {
     EXPECT_EQ(storage.cpp_types.spelling(pointer.cpp_type), "float const* const*");
     EXPECT_EQ(pointer.physical.form, lispb::codegen::PhysicalTypeForm::object_pointer);
     EXPECT_EQ(semantic_strings.view(pointer.physical.object_spelling), "float");
+    EXPECT_TRUE(pointer.physical.flags.names_semantic_type());
+    EXPECT_FALSE(pointer.physical.flags.cv_qualified());
     EXPECT_FALSE(pointer.physical.contains_value());
     auto const value{lispb::codegen::resolve_type_use(
         append_test_row(type_refs,
@@ -1084,6 +1086,7 @@ TEST(SemanticTypeGraph, ClassifiesBoundedUsesWithoutDiscardingSpelling) {
                         }),
         lispb::codegen::make_test_registry(ctx))};
     EXPECT_TRUE(value.physical.contains_value());
+    EXPECT_TRUE(value.physical.flags.cv_qualified());
     for (auto const suffix : {"&", "&&", "* const&"}) {
         auto const reference{lispb::codegen::resolve_type_use(
             append_test_row(type_refs,

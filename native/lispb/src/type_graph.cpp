@@ -154,7 +154,7 @@ auto uses_forward_declaration(ResolvedOccurrenceId const reference,
     auto const row{occurrences.index(reference)};
     auto const form{occurrences.physical_form[row]};
     return kind != codegen::TypeReferenceKind::complete_definition &&
-           occurrences.names_semantic_type[row] &&
+           occurrences.physical_flags[row].names_semantic_type() &&
            ((kind == codegen::TypeReferenceKind::function_declaration &&
              form == codegen::PhysicalTypeForm::value) ||
             form == codegen::PhysicalTypeForm::object_pointer ||
@@ -509,8 +509,7 @@ class TypeGraphBuilder {
         occurrences.cpp_type[row] = cpp_type;
         occurrences.physical_form[row] = physical.form;
         occurrences.object_spelling[row] = physical.object_spelling;
-        occurrences.names_semantic_type[row] = physical.names_semantic_type;
-        occurrences.cv_qualified[row] = physical.cv_qualified;
+        occurrences.physical_flags[row] = physical.flags;
         return id;
     }
 
@@ -534,7 +533,7 @@ class TypeGraphBuilder {
                                  str(store_.type_refs.suffix[reference]).empty()};
                 resolved.physical.form = plain ? codegen::PhysicalTypeForm::value
                                                : codegen::PhysicalTypeForm::unsupported;
-                resolved.physical.names_semantic_type = plain;
+                resolved.physical.flags.set_names_semantic_type(plain);
             } else {
                 auto base{types.reference(types.intern(spelling))};
                 auto const authored_name{store_.strings().view(store_.type_refs.name[reference])};
@@ -553,8 +552,8 @@ class TypeGraphBuilder {
                 }
                 resolved.cpp_type = base;
                 resolved.physical = codegen::classify_physical_type_use(types, base);
-                resolved.physical.names_semantic_type =
-                    !store_.type_refs.nested[reference].has_value();
+                resolved.physical.flags.set_names_semantic_type(
+                    !store_.type_refs.nested[reference].has_value());
             }
         } else {
             if (store_.strings().view(store_.type_refs.name[reference]).starts_with('@')) {
@@ -629,8 +628,7 @@ class TypeGraphBuilder {
         occurrences.cpp_type[new_row] = cpp_type;
         occurrences.physical_form[new_row] = occurrences.physical_form[row];
         occurrences.object_spelling[new_row] = occurrences.object_spelling[row];
-        occurrences.names_semantic_type[new_row] = occurrences.names_semantic_type[row];
-        occurrences.cv_qualified[new_row] = occurrences.cv_qualified[row];
+        occurrences.physical_flags[new_row] = occurrences.physical_flags[row];
         return occurrence;
     }
 
@@ -730,8 +728,8 @@ class TypeGraphBuilder {
                             manifest_.types.cpp_types,
                             manifest_.types.registered
                                 .cpp_type[manifest_.types.registered.index(*registered)])};
-                        physical.names_semantic_type =
-                            physical.form == codegen::PhysicalTypeForm::value;
+                        physical.flags.set_names_semantic_type(physical.form ==
+                                                               codegen::PhysicalTypeForm::value);
                         add_use(module_id,
                                 declaration,
                                 role,
@@ -1184,7 +1182,7 @@ class TypeGraphBuilder {
                 if (graph_.origin(nested) != TypeOrigin::declaration ||
                     graph_.source_declaration(nested).kind() != codegen::DeclarationKind::soa ||
                     occurrences.physical_form[use] != codegen::PhysicalTypeForm::value ||
-                    occurrences.cv_qualified[use]) {
+                    occurrences.physical_flags[use].cv_qualified()) {
                     throw std::invalid_argument{std::format(
                         "Nested SOA member '{}' must reference a declared SOA value type",
                         str(members.name[row]))};
