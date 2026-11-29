@@ -277,7 +277,10 @@ HeaderFilterRegex: '(^|[/\\])native[/\\]'
 ExcludeHeaderFilterRegex: '(^|[/\\])((native|\.\.)[/\\]third_party|third_party[/\\]s7)[/\\]'
 CustomChecks:
   - Name: no-virtual
-    Query: match cxxMethodDecl(isVirtual(), unless(isImplicit())).bind("method")
+    # Implementing the standard memory_resource interface is approved.
+    Query: >-
+      match cxxMethodDecl(isVirtual(), unless(isImplicit()),
+        unless(forEachOverridden(cxxMethodDecl(ofClass(hasName("::std::pmr::memory_resource")))))).bind("method")
     Diagnostic:
       - BindName: method
         Message: virtual functions require explicit approval

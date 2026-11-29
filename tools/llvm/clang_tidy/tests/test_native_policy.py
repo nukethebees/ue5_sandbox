@@ -118,6 +118,23 @@ class NativePolicyTests(unittest.TestCase):
             [("input.cpp", 3, "custom-no-virtual"), ("input.cpp", 4, "custom-no-virtual")],
         )
 
+    def test_memory_resource_virtuals(self):
+        self.audit(
+            "#include <memory_resource>\n"
+            "using Resource = std::pmr::memory_resource;\n"
+            "struct Allocator : Resource {\n"
+            "  ~Allocator() override;\n"
+            "  void* do_allocate(std::size_t, std::size_t) override;\n"
+            "  void do_deallocate(void*, std::size_t, std::size_t) override;\n"
+            "  bool do_is_equal(Resource const&) const noexcept override;\n"
+            "  virtual void do_allocate(int);\n"
+            "};\n"
+            "Allocator::~Allocator() = default;\n"
+            "void* Allocator::do_allocate(std::size_t, std::size_t) { return nullptr; }\n"
+            "struct Other { virtual void do_deallocate(void*, std::size_t, std::size_t); };\n",
+            [("input.cpp", 8, "custom-no-virtual"), ("input.cpp", 12, "custom-no-virtual")],
+        )
+
     def test_macro_type_ownership(self):
         vendor = self.native / "third_party"
         vendor.mkdir()
