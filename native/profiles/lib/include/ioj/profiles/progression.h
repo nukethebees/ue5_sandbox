@@ -6,7 +6,6 @@
 #include <ioj/profiles/score_record.h>
 #include <ioj/profiles/unlock_status.h>
 
-#include <functional>
 #include <span>
 
 namespace ioj::profiles {
@@ -17,5 +16,5 @@ auto level_completion_indicator_state(LevelProgressSummary const& progress,
                                       std::optional<float> par_time_seconds)
     -> CompletionIndicatorState;
 auto evaluate_unlock(levels::LevelDefinition const& definition,
-                     std::function<bool(levels::LevelId const&)> const& completed) -> UnlockStatus;
+                     std::span<ScoreRecord const> records) -> UnlockStatus;
 }

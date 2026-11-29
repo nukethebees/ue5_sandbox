@@ -1,5 +1,7 @@
 #include "test_support.h"
-#include <ioj/profiles/file_profile_storage.h>
+#include <ioj/constrained_numbers.h>
+#include <ioj/constrained_strings.h>
+#include <ioj/profiles/profile_storage.h>
 #include <ioj/profiles/progression.h>
 #include <ioj/profiles/save_browser.h>
 
@@ -15,25 +17,25 @@ TEST(LevelProgress, SummarisesOnlyTheRequestedAuthoredLevel) {
     levels::LevelId const level_id{std::string{"border-skirmish"}};
     std::vector<ScoreRecord> const records{
         {.date = test_date(2026, 8, 20),
-         .level_name = level_id.value,
+         .level_name = NonEmptyString::make(level_id.value),
          .outcome = LevelOutcome::Defeat,
          .kills = 12,
-         .time_seconds = 30.0f},
+         .time_seconds = NonNegativeFinite<float>{30.0f}},
         {.date = test_date(2026, 8, 21),
-         .level_name = level_id.value,
+         .level_name = NonEmptyString::make(level_id.value),
          .outcome = LevelOutcome::Victory,
          .kills = 8,
-         .time_seconds = 75.0f},
+         .time_seconds = NonNegativeFinite<float>{75.0f}},
         {.date = test_date(2026, 8, 22),
-         .level_name = level_id.value,
+         .level_name = NonEmptyString::make(level_id.value),
          .outcome = LevelOutcome::Victory,
          .kills = 10,
-         .time_seconds = 60.0f},
+         .time_seconds = NonNegativeFinite<float>{60.0f}},
         {.date = test_date(2026, 8, 23),
-         .level_name = "another-level",
+         .level_name = NonEmptyString::make("another-level"),
          .outcome = LevelOutcome::Victory,
          .kills = 100,
-         .time_seconds = 1.0f},
+         .time_seconds = NonNegativeFinite<float>{1.0f}},
     };
 
     auto const summary{summarize_level_progress(level_id, records)};
@@ -49,8 +51,9 @@ TEST(LevelProgress, SummarisesOnlyTheRequestedAuthoredLevel) {
 
 TEST(LevelProgress, DistinguishesAttemptedAndUnknownLevels) {
 
-    std::vector<ScoreRecord> const records{
-        {.level_name = "failed-level", .outcome = LevelOutcome::Defeat, .kills = 3}};
+    std::vector<ScoreRecord> const records{{.level_name = NonEmptyString::make("failed-level"),
+                                            .outcome = LevelOutcome::Defeat,
+                                            .kills = 3}};
 
     auto const attempted{
         summarize_level_progress(levels::LevelId{std::string{"failed-level"}}, records)};
@@ -97,15 +100,13 @@ auto unlock_definition(std::vector<levels::LevelId> ids) -> levels::LevelDefinit
                               .team = Team::Blue}}})
         .value();
 }
-TEST(LevelUnlock, NoCriteriaRequiresNoCompletionQueries) {
-    EXPECT_TRUE(evaluate_unlock(unlock_definition({}), [](auto const&) {
-                    ADD_FAILURE();
-                    return false;
-                }).unlocked());
+TEST(LevelUnlock, NoCriteriaIsUnlocked) {
+    EXPECT_TRUE(evaluate_unlock(unlock_definition({}), {}).unlocked());
 }
 TEST(LevelUnlock, AllPrerequisitesMustPassAndOverridePreservesTheirStatus) {
     auto const definition{unlock_definition({levels::LevelId{"first"}, levels::LevelId{"second"}})};
-    auto completed = [](levels::LevelId const& id) { return id.value == "first"; };
+    std::vector<ScoreRecord> completed{
+        {.level_name = NonEmptyString::make("first"), .outcome = LevelOutcome::Victory}};
     auto const locked{evaluate_unlock(definition, completed)};
     ASSERT_EQ(locked.criteria.size(), 2u);
     EXPECT_FALSE(locked.unlocked());
@@ -114,8 +115,9 @@ TEST(LevelUnlock, AllPrerequisitesMustPassAndOverridePreservesTheirStatus) {
     EXPECT_EQ(locked.criteria[1].level_id.value, "second");
     EXPECT_TRUE(locked.unlocked(true));
     EXPECT_FALSE(locked.criteria[1].satisfied);
-    EXPECT_TRUE(evaluate_unlock(definition, [](auto const&) { return true; }).unlocked());
-    EXPECT_FALSE(evaluate_unlock(definition, completed).unlocked());
+    completed.push_back(
+        {.level_name = NonEmptyString::make("second"), .outcome = LevelOutcome::Victory});
+    EXPECT_TRUE(evaluate_unlock(definition, completed).unlocked());
 }
 
 }
