@@ -59,6 +59,30 @@ The catalog and its entries share one interpreter. Each has its own nested-impor
 
 ## Fixed tick
 
+The first frame exists at tick zero. Native commits the initial spawns and publishes their lookup rows and spatial index before Unreal initializes presentation. An authored `initially` effect can end the run at tick zero.
+
+```mermaid
+flowchart TD
+    subgraph Startup[Before the first tick]
+        Load[Load the level definition and build simulation inputs]
+        Load --> Init[Uninitialised]
+        Init -->|Initialize subsystems, commit spawns and publish lookups and spatial index| Stable[StableSetup]
+        Stable --> Zero[Reset clock, enter Paused and dispatch initial tick-end events]
+        Zero --> World[Open the Unreal world and initialize presentation from the first frame]
+    end
+    subgraph Loop[Fixed tick loop]
+        Boundary[BetweenTicks] -->|Running and a tick is due| Prep[Preparation]
+        Prep --> Think[Thinking] --> Act[Action] --> Resolve[Resolution]
+        Resolve --> Commit[ResolutionCommit] --> Boundary
+        Boundary -->|Paused or waiting for a full tick| Boundary
+    end
+    World -->|Apply launch mode if the level is still live| Boundary
+    Boundary -->|Win, stop or world teardown| Stop[Stopped]
+    Stop --> Unload[Record the result and release level storage]
+```
+
+`LevelSim::advance` dispatches pending tick-end events on entry to a live level and after each completed tick. A paused level can therefore consume a resume request without advancing simulation time. A running level can complete several fixed ticks before Unreal receives the next frame.
+
 | Phase | Work and data lifetime |
 | --- | --- |
 | Preparation | Commit spawns. Publish lookup rows and the spatial index. |
@@ -66,7 +90,7 @@ The catalog and its entries share one interpreter. Each has its own nested-impor
 | Action | Move and fire. Refresh spatial membership. |
 | Resolution | Apply damage and publish deaths. Sample level logic while rows still exist. |
 | ResolutionCommit | Remove entities and compact storage. Row handles expire. |
-| BetweenTicks | Read fresh presentation views and dispatch tick-end events. |
+| BetweenTicks | Dispatch tick-end events in queue order. After advance returns, native builds the presentation frame from fresh views. |
 
 `SpatialQueryManager` owns the spatial index. A `LevelEntityRef` names an authored slot whose `EntityId` and ledger history survive death. Reacquire views after storage moves. [Phase implementation](native/simulation/src/levels/level_sim.cpp) · [Level timing](LevelScripts/docs/logic.md)
 
