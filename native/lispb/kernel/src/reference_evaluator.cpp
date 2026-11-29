@@ -11,14 +11,11 @@
 
 #include <algorithm>
 #include <array>
-#include <charconv>
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
 #include <limits>
 #include <stdexcept>
-#include <string>
-#include <system_error>
 #include <type_traits>
 #include <utility>
 #include <vector>
@@ -131,34 +128,6 @@ auto evaluate(ExpressionId const expression,
 }
 
 template <typename T>
-auto render_value(T const value) -> ReferenceValue {
-    if constexpr (std::is_integral_v<T>) {
-        return std::to_string(value);
-    } else {
-        if (std::isnan(value)) {
-            return ConstantKind::nan;
-        }
-        if (std::isinf(value)) {
-            return std::signbit(value) ? ConstantKind::negative_infinity : ConstantKind::infinity;
-        }
-        if (value == T{} && std::signbit(value)) {
-            return std::string{"-0.0"};
-        }
-
-        std::array<char, 64> buffer{};
-        auto const [end, error]{std::to_chars(buffer.data(),
-                                              buffer.data() + buffer.size(),
-                                              value,
-                                              std::chars_format::general,
-                                              std::numeric_limits<T>::max_digits10)};
-        if (error != std::errc{}) {
-            throw std::runtime_error{"could not render generated reference value"};
-        }
-        return std::string{buffer.data(), end};
-    }
-}
-
-template <typename T>
 auto make_typed_fixture(Document const& document,
                         ExpandedVariantId const id,
                         std::size_t const count) -> ReferenceFixture {
@@ -169,19 +138,19 @@ auto make_typed_fixture(Document const& document,
          ++operand_index) {
         auto const value_count{
             expanded.storage(id)[operand_index] == StorageKind::array ? count : std::size_t{1}};
-        std::vector<ReferenceValue> operand_literals;
-        operand_literals.reserve(value_count);
+        auto& values{result.operands.emplace_back()};
+        values.reserve(value_count);
         for (std::size_t element_index{}; element_index < value_count; ++element_index) {
-            auto const value{fixture_value<T>(operand_index, element_index)};
-            operand_literals.push_back(render_value(value));
+            values.push_back(fixture_value<T>(operand_index, element_index));
         }
-        result.operands.push_back(std::move(operand_literals));
     }
 
     result.expected.reserve(count);
     for (std::size_t element_index{}; element_index < count; ++element_index) {
-        result.expected.push_back(render_value(evaluate<T>(
-            document.operations.expression(expanded.operation(id)), document, id, element_index)));
+        auto const value{evaluate<T>(
+            document.operations.expression(expanded.operation(id)), document, id, element_index)};
+        result.expected.push_back(std::isnan(value) ? std::numeric_limits<double>::quiet_NaN()
+                                                    : value);
     }
     return result;
 }

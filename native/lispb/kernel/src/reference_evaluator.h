@@ -2,20 +2,15 @@
 
 #include "lowering.h"
 
-#include <kernel_codegen/constant_kind.h>
-
 #include <cstddef>
-#include <string>
-#include <variant>
 #include <vector>
 
 namespace kernel_codegen::detail {
 
-using ReferenceValue = std::variant<std::string, ConstantKind>;
-
 struct ReferenceFixture {
-    std::vector<std::vector<ReferenceValue>> operands;
-    std::vector<ReferenceValue> expected;
+    // Every supported kernel scalar (i32, u32, f32 and f64) fits exactly in a double.
+    std::vector<std::vector<double>> operands;
+    std::vector<double> expected;
 };
 
 auto make_reference_fixture(Document const& document, ExpandedVariantId const id, std::size_t count)

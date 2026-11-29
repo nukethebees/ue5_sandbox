@@ -17,9 +17,11 @@
 #include <kernel_codegen/variant_kind.h>
 #include <lispb/strings.h>
 
+#include <algorithm>
 #include <array>
 #include <cassert>
 #include <cctype>
+#include <compare>
 #include <cstddef>
 #include <cstdint>
 #include <format>
@@ -90,35 +92,23 @@ auto test_arguments(lispb::codegen::CppIR& cpp,
 
 auto reference_expression(lispb::codegen::CppIR& cpp,
                           lispb::codegen::CppTypeId const type,
-                          ReferenceValue const& value) -> lispb::codegen::Expr {
-    if (auto const* literal{std::get_if<std::string>(&value)}) {
-        if (cpp.types.spelling(type) == "float") {
-            return cpp.literal(
-                type,
-                *literal + (literal->find_first_of(".eE") == std::string::npos ? ".0f" : "f"));
-        }
-        if (cpp.types.spelling(type) == "double") {
-            return cpp.literal(
-                type, *literal + (literal->find_first_of(".eE") == std::string::npos ? ".0" : ""));
-        }
-        return type == cpp.types.std.u32
-                 ? cpp.literal(static_cast<std::uint32_t>(std::stoull(*literal)))
-                 : cpp.literal(static_cast<std::int32_t>(std::stoll(*literal)));
+                          double value) -> lispb::codegen::Expr {
+    if (type == cpp.types.std.i32) {
+        return cpp.literal(static_cast<std::int32_t>(value));
     }
-
-    auto const constant{std::get<ConstantKind>(value)};
-    auto const limits{cpp.types.template_type(cpp.types.std.numeric_limits, {type})};
-    auto const call{
-        cpp.call(cpp.scope_name(limits, constant == ConstantKind::nan ? "quiet_NaN" : "infinity"))};
-    if (constant == ConstantKind::negative_infinity) {
-        return cpp.unary(lispb::codegen::UnaryOperator::negate, call);
+    if (type == cpp.types.std.u32) {
+        return cpp.literal(static_cast<std::uint32_t>(value));
     }
-    return call;
+    if (type == cpp.types.std.f32) {
+        return cpp.literal(static_cast<float>(value));
+    }
+    assert(type == cpp.types.std.f64);
+    return cpp.literal(value);
 }
 
 auto array_initializer(lispb::codegen::CppIR& cpp,
                        lispb::codegen::CppTypeId const type,
-                       std::vector<ReferenceValue> const& values) -> lispb::codegen::Syntax {
+                       std::vector<double> const& values) -> lispb::codegen::Syntax {
     std::vector<lispb::codegen::Syntax> elements;
     elements.reserve(values.size());
     for (auto const& value : values) {
@@ -131,16 +121,18 @@ struct FixtureArray {
     lispb::codegen::CppTypeId type;
     lispb::StringId name;
     lispb::codegen::CppTypeId symbol;
-    std::vector<ReferenceValue> const* values;
+    std::vector<double> const* values;
 };
 
 auto fixture_array(lispb::codegen::CppIR& cpp,
                    std::vector<FixtureArray>& arrays,
                    std::string_view const suite,
                    lispb::codegen::CppTypeId const type,
-                   std::vector<ReferenceValue> const& values) -> lispb::codegen::Expr {
+                   std::vector<double> const& values) -> lispb::codegen::Expr {
+    // Share identical NaNs while keeping positive and negative zero distinct.
+    auto const same_value = [](double a, double b) { return std::strong_order(a, b) == 0; };
     for (auto const& array : arrays) {
-        if (array.type == type && *array.values == values) {
+        if (array.type == type && std::ranges::equal(*array.values, values, same_value)) {
             return cpp.dependent_reference(cpp.type_reference(array.symbol));
         }
     }
