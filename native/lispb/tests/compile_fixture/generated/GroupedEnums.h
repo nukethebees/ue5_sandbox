@@ -64,7 +64,10 @@ using ioj::to_string;
 }
 
 inline constexpr std::array<Action, 3ULL> action_actionable_values{
-    Action::Kill, Action::Move, Action::Kills};
+    Action::Kill,
+    Action::Move,
+    Action::Kills,
+};
 
 inline constexpr ioj::EnumeratorRange<Action> action_actionable_range{Action::Kill, Action::Kills};
 
@@ -79,7 +82,8 @@ template <>
 inline constexpr MinMax<codegen_compile_fixture::groups::Action>
     enum_range<codegen_compile_fixture::groups::Action>{
         codegen_compile_fixture::groups::Action::Kill,
-        codegen_compile_fixture::groups::Action::Observe};
+        codegen_compile_fixture::groups::Action::Observe,
+    };
 } // namespace ioj
 
 namespace codegen_compile_fixture::groups {
@@ -137,21 +141,31 @@ enum class Priority : PriorityUnderlying {
 };
 
 inline constexpr std::array<Priority, 4ULL> priority_A_values{
-    Priority::Three, Priority::One, Priority::Two, Priority::Six};
+    Priority::Three,
+    Priority::One,
+    Priority::Two,
+    Priority::Six,
+};
 
 [[nodiscard]] constexpr auto is_A(Priority const value) noexcept -> bool {
     return value <= Priority::One || value == Priority::Two || value == Priority::Six;
 }
 
 inline constexpr std::array<Priority, 3ULL> priority_B_values{
-    Priority::Three, Priority::One, Priority::Four};
+    Priority::Three,
+    Priority::One,
+    Priority::Four,
+};
 
 [[nodiscard]] constexpr auto is_B(Priority const value) noexcept -> bool {
     return value <= Priority::Four;
 }
 
 inline constexpr std::array<Priority, 3ULL> priority_C_values{
-    Priority::Three, Priority::Two, Priority::Five};
+    Priority::Three,
+    Priority::Two,
+    Priority::Five,
+};
 
 [[nodiscard]] constexpr auto is_C(Priority const value) noexcept -> bool {
     return value == Priority::Three || (value >= Priority::Two && value <= Priority::Five);
@@ -164,7 +178,8 @@ template <>
 inline constexpr MinMax<codegen_compile_fixture::groups::Priority>
     enum_range<codegen_compile_fixture::groups::Priority>{
         codegen_compile_fixture::groups::Priority::Three,
-        codegen_compile_fixture::groups::Priority::Six};
+        codegen_compile_fixture::groups::Priority::Six,
+    };
 } // namespace ioj
 
 namespace codegen_compile_fixture::groups {
@@ -181,21 +196,31 @@ enum class Automatic : AutomaticUnderlying {
 };
 
 inline constexpr std::array<Automatic, 4ULL> automatic_A_values{
-    Automatic::Three, Automatic::One, Automatic::Two, Automatic::Six};
+    Automatic::Three,
+    Automatic::One,
+    Automatic::Two,
+    Automatic::Six,
+};
 
 [[nodiscard]] constexpr auto is_A(Automatic const value) noexcept -> bool {
     return value <= Automatic::Six;
 }
 
 inline constexpr std::array<Automatic, 3ULL> automatic_B_values{
-    Automatic::Three, Automatic::One, Automatic::Four};
+    Automatic::Three,
+    Automatic::One,
+    Automatic::Four,
+};
 
 [[nodiscard]] constexpr auto is_B(Automatic const value) noexcept -> bool {
     return value <= Automatic::One || value == Automatic::Four;
 }
 
 inline constexpr std::array<Automatic, 3ULL> automatic_C_values{
-    Automatic::Three, Automatic::Two, Automatic::Five};
+    Automatic::Three,
+    Automatic::Two,
+    Automatic::Five,
+};
 
 [[nodiscard]] constexpr auto is_C(Automatic const value) noexcept -> bool {
     return value == Automatic::Three || value == Automatic::Two || value == Automatic::Five;
@@ -208,7 +233,8 @@ template <>
 inline constexpr MinMax<codegen_compile_fixture::groups::Automatic>
     enum_range<codegen_compile_fixture::groups::Automatic>{
         codegen_compile_fixture::groups::Automatic::Three,
-        codegen_compile_fixture::groups::Automatic::Five};
+        codegen_compile_fixture::groups::Automatic::Five,
+    };
 } // namespace ioj
 
 namespace codegen_compile_fixture::groups {
@@ -252,7 +278,11 @@ enum class Manual : ManualUnderlying {
 }
 
 inline constexpr std::array<Manual, 4ULL> manual_A_values{
-    Manual::One, Manual::Two, Manual::Three, Manual::Six};
+    Manual::One,
+    Manual::Two,
+    Manual::Three,
+    Manual::Six,
+};
 
 [[nodiscard]] constexpr auto is_A(Manual const value) noexcept -> bool {
     return value <= Manual::Three || value == Manual::Six;
@@ -276,7 +306,9 @@ namespace ioj {
 template <>
 inline constexpr MinMax<codegen_compile_fixture::groups::Manual>
     enum_range<codegen_compile_fixture::groups::Manual>{
-        codegen_compile_fixture::groups::Manual::One, codegen_compile_fixture::groups::Manual::Six};
+        codegen_compile_fixture::groups::Manual::One,
+        codegen_compile_fixture::groups::Manual::Six,
+    };
 } // namespace ioj
 
 namespace codegen_compile_fixture::groups {
@@ -292,7 +324,11 @@ enum class Sparse : SparseUnderlying {
 };
 
 inline constexpr std::array<Sparse, 4ULL> sparse_selected_values{
-    Sparse::Positive, Sparse::Negative, Sparse::Next, Sparse::Alias};
+    Sparse::Positive,
+    Sparse::Negative,
+    Sparse::Next,
+    Sparse::Alias,
+};
 
 [[nodiscard]] constexpr auto is_selected(Sparse const value) noexcept -> bool {
     return (value >= Sparse::Negative && value <= Sparse::Next) || value == Sparse::Positive;
@@ -305,7 +341,8 @@ template <>
 inline constexpr MinMax<codegen_compile_fixture::groups::Sparse>
     enum_range<codegen_compile_fixture::groups::Sparse>{
         codegen_compile_fixture::groups::Sparse::Negative,
-        codegen_compile_fixture::groups::Sparse::Other};
+        codegen_compile_fixture::groups::Sparse::Other,
+    };
 } // namespace ioj
 
 namespace codegen_compile_fixture::groups {
@@ -321,10 +358,16 @@ enum class SignedRange : SignedRangeUnderlying {
 };
 
 inline constexpr std::array<SignedRange, 4ULL> signed_range_selected_values{
-    SignedRange::Zero, SignedRange::Negative, SignedRange::Middle, SignedRange::Alias};
+    SignedRange::Zero,
+    SignedRange::Negative,
+    SignedRange::Middle,
+    SignedRange::Alias,
+};
 
 inline constexpr ioj::EnumeratorRange<SignedRange> signed_range_selected_range{
-    SignedRange::Negative, SignedRange::Zero};
+    SignedRange::Negative,
+    SignedRange::Zero,
+};
 
 [[nodiscard]] constexpr auto is_selected(SignedRange const value) noexcept -> bool {
     return value >= SignedRange::Negative && value <= SignedRange::Zero;
@@ -332,8 +375,10 @@ inline constexpr ioj::EnumeratorRange<SignedRange> signed_range_selected_range{
 
 inline constexpr std::array<SignedRange, 1ULL> signed_range_singleton_values{SignedRange::Only};
 
-inline constexpr ioj::EnumeratorRange<SignedRange> signed_range_singleton_range{SignedRange::Only,
-                                                                                SignedRange::Only};
+inline constexpr ioj::EnumeratorRange<SignedRange> signed_range_singleton_range{
+    SignedRange::Only,
+    SignedRange::Only,
+};
 
 [[nodiscard]] constexpr auto is_singleton(SignedRange const value) noexcept -> bool {
     return value == SignedRange::Only;
@@ -346,7 +391,8 @@ template <>
 inline constexpr MinMax<codegen_compile_fixture::groups::SignedRange>
     enum_range<codegen_compile_fixture::groups::SignedRange>{
         codegen_compile_fixture::groups::SignedRange::Negative,
-        codegen_compile_fixture::groups::SignedRange::Only};
+        codegen_compile_fixture::groups::SignedRange::Only,
+    };
 } // namespace ioj
 
 namespace codegen_compile_fixture::groups {
@@ -367,7 +413,12 @@ enum class Fragmented : FragmentedUnderlying {
 };
 
 inline constexpr std::array<Fragmented, 5ULL> fragmented_selected_values{
-    Fragmented::A, Fragmented::C, Fragmented::E, Fragmented::G, Fragmented::I};
+    Fragmented::A,
+    Fragmented::C,
+    Fragmented::E,
+    Fragmented::G,
+    Fragmented::I,
+};
 
 [[nodiscard]] constexpr auto is_selected(Fragmented const value) noexcept -> bool {
     switch (value) {
@@ -398,7 +449,8 @@ template <>
 inline constexpr MinMax<codegen_compile_fixture::groups::Fragmented>
     enum_range<codegen_compile_fixture::groups::Fragmented>{
         codegen_compile_fixture::groups::Fragmented::A,
-        codegen_compile_fixture::groups::Fragmented::J};
+        codegen_compile_fixture::groups::Fragmented::J,
+    };
 } // namespace ioj
 
 namespace codegen_compile_fixture::groups {
@@ -420,11 +472,13 @@ inline constexpr std::array<Symbolic, 1ULL> symbolic_selected_values{Symbolic::O
 namespace ioj {
 template <>
 struct EnumTraits<codegen_compile_fixture::groups::Action> {
-    static constexpr std::array values{codegen_compile_fixture::groups::Action::Kill,
-                                       codegen_compile_fixture::groups::Action::Move,
-                                       codegen_compile_fixture::groups::Action::Kills,
-                                       codegen_compile_fixture::groups::Action::Timer,
-                                       codegen_compile_fixture::groups::Action::Observe};
+    static constexpr std::array values{
+        codegen_compile_fixture::groups::Action::Kill,
+        codegen_compile_fixture::groups::Action::Move,
+        codegen_compile_fixture::groups::Action::Kills,
+        codegen_compile_fixture::groups::Action::Timer,
+        codegen_compile_fixture::groups::Action::Observe,
+    };
 };
 
 template <>
@@ -435,22 +489,30 @@ template <>
 
 template <>
 inline constexpr auto enum_strings<codegen_compile_fixture::groups::Action, Name>{
-    PackedStrings{"Kill\000Move\000Kills\000Timer\000Observe",
-                  std::array<std::uint8_t, 6>{0, 5, 10, 16, 22, 30}}};
+    PackedStrings{
+        "Kill\000Move\000Kills\000Timer\000Observe",
+        std::array<std::uint8_t, 6>{0, 5, 10, 16, 22, 30},
+    },
+};
 
 template <>
 inline constexpr auto enum_strings<codegen_compile_fixture::groups::Action, Serialized>{
-    PackedStrings{"kill\000move\000kills\000timer\000observe",
-                  std::array<std::uint8_t, 6>{0, 5, 10, 16, 22, 30}}};
+    PackedStrings{
+        "kill\000move\000kills\000timer\000observe",
+        std::array<std::uint8_t, 6>{0, 5, 10, 16, 22, 30},
+    },
+};
 
 template <>
 struct EnumTraits<codegen_compile_fixture::groups::Priority> {
-    static constexpr std::array values{codegen_compile_fixture::groups::Priority::Three,
-                                       codegen_compile_fixture::groups::Priority::One,
-                                       codegen_compile_fixture::groups::Priority::Four,
-                                       codegen_compile_fixture::groups::Priority::Two,
-                                       codegen_compile_fixture::groups::Priority::Five,
-                                       codegen_compile_fixture::groups::Priority::Six};
+    static constexpr std::array values{
+        codegen_compile_fixture::groups::Priority::Three,
+        codegen_compile_fixture::groups::Priority::One,
+        codegen_compile_fixture::groups::Priority::Four,
+        codegen_compile_fixture::groups::Priority::Two,
+        codegen_compile_fixture::groups::Priority::Five,
+        codegen_compile_fixture::groups::Priority::Six,
+    };
 };
 
 template <>
@@ -461,12 +523,14 @@ template <>
 
 template <>
 struct EnumTraits<codegen_compile_fixture::groups::Automatic> {
-    static constexpr std::array values{codegen_compile_fixture::groups::Automatic::Three,
-                                       codegen_compile_fixture::groups::Automatic::One,
-                                       codegen_compile_fixture::groups::Automatic::Two,
-                                       codegen_compile_fixture::groups::Automatic::Six,
-                                       codegen_compile_fixture::groups::Automatic::Four,
-                                       codegen_compile_fixture::groups::Automatic::Five};
+    static constexpr std::array values{
+        codegen_compile_fixture::groups::Automatic::Three,
+        codegen_compile_fixture::groups::Automatic::One,
+        codegen_compile_fixture::groups::Automatic::Two,
+        codegen_compile_fixture::groups::Automatic::Six,
+        codegen_compile_fixture::groups::Automatic::Four,
+        codegen_compile_fixture::groups::Automatic::Five,
+    };
 };
 
 template <>
@@ -477,12 +541,14 @@ template <>
 
 template <>
 struct EnumTraits<codegen_compile_fixture::groups::Manual> {
-    static constexpr std::array values{codegen_compile_fixture::groups::Manual::One,
-                                       codegen_compile_fixture::groups::Manual::Two,
-                                       codegen_compile_fixture::groups::Manual::Three,
-                                       codegen_compile_fixture::groups::Manual::Four,
-                                       codegen_compile_fixture::groups::Manual::Five,
-                                       codegen_compile_fixture::groups::Manual::Six};
+    static constexpr std::array values{
+        codegen_compile_fixture::groups::Manual::One,
+        codegen_compile_fixture::groups::Manual::Two,
+        codegen_compile_fixture::groups::Manual::Three,
+        codegen_compile_fixture::groups::Manual::Four,
+        codegen_compile_fixture::groups::Manual::Five,
+        codegen_compile_fixture::groups::Manual::Six,
+    };
 };
 
 template <>

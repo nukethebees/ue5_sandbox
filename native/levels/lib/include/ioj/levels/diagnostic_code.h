@@ -71,5 +71,7 @@ enum class DiagnosticCode : DiagnosticCodeUnderlying {
 namespace ioj {
 template <>
 inline constexpr MinMax<levels::DiagnosticCode> enum_range<levels::DiagnosticCode>{
-    levels::DiagnosticCode::MissingLevelId, levels::DiagnosticCode::UnlockCycle};
+    levels::DiagnosticCode::MissingLevelId,
+    levels::DiagnosticCode::UnlockCycle,
+};
 } // namespace ioj

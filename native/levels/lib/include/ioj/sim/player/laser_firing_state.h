@@ -22,5 +22,7 @@ enum class LaserFiringState : LaserFiringStateUnderlying {
 namespace ioj {
 template <>
 inline constexpr MinMax<sim::LaserFiringState> enum_range<sim::LaserFiringState>{
-    sim::LaserFiringState::idle, sim::LaserFiringState::burst};
+    sim::LaserFiringState::idle,
+    sim::LaserFiringState::burst,
+};
 } // namespace ioj

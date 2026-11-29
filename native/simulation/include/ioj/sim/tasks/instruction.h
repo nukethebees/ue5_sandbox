@@ -74,7 +74,9 @@ using ioj::to_serialized_string;
 namespace ioj {
 template <>
 inline constexpr MinMax<sim::tasks::InstructionKind> enum_range<sim::tasks::InstructionKind>{
-    sim::tasks::InstructionKind::Kill, sim::tasks::InstructionKind::Jump};
+    sim::tasks::InstructionKind::Kill,
+    sim::tasks::InstructionKind::Jump,
+};
 } // namespace ioj
 
 namespace ioj::sim::tasks {

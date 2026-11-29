@@ -33,11 +33,16 @@ using ioj::to_serialized_string;
 namespace ioj {
 template <>
 inline constexpr MinMax<lispb::ProjectProperty> enum_range<lispb::ProjectProperty>{
-    lispb::ProjectProperty::language_version, lispb::ProjectProperty::targets};
+    lispb::ProjectProperty::language_version,
+    lispb::ProjectProperty::targets,
+};
 
 template <>
 inline constexpr auto enum_strings<lispb::ProjectProperty, Serialized>{
-    PackedStrings{"language-version\000project-root\000types\000sources\000output-root\000include-"
-                  "directories\000source\000artifact\000targets",
-                  std::array<std::uint8_t, 10>{0, 17, 30, 36, 44, 56, 76, 83, 92, 100}}};
+    PackedStrings{
+        "language-version\000project-root\000types\000sources\000output-root\000include-"
+        "directories\000source\000artifact\000targets",
+        std::array<std::uint8_t, 10>{0, 17, 30, 36, 44, 56, 76, 83, 92, 100},
+    },
+};
 } // namespace ioj

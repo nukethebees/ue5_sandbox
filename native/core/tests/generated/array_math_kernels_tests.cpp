@@ -405,7 +405,10 @@ void multiply_int32_array_array_raw(std::size_t const Count) {
     auto const& expected{fixture_values_10};
     auto const before{out};
     ioj::multiply(std::span<std::int32_t const>{lhs.data(), Count},
-                  std::span<std::int32_t const>{rhs.data(), Count},
+                  std::span<std::int32_t const>{
+                      rhs.data(),
+                      Count,
+                  },
                   std::span<std::int32_t>{out.data(), Count});
     expect_result(out.data(), expected.data(), before.data(), Count, out.size());
 }
@@ -419,7 +422,10 @@ void multiply_int32_array_scalar_raw(std::size_t const Count) {
     auto const before{out};
     ioj::multiply(std::span<std::int32_t const>{lhs.data(), Count},
                   rhs,
-                  std::span<std::int32_t>{out.data(), Count});
+                  std::span<std::int32_t>{
+                      out.data(),
+                      Count,
+                  });
     expect_result(out.data(), expected.data(), before.data(), Count, out.size());
 }
 
@@ -431,7 +437,10 @@ void multiply_float_array_array_raw(std::size_t const Count) {
     auto const& expected{fixture_values_13};
     auto const before{out};
     ioj::multiply(std::span<float const>{lhs.data(), Count},
-                  std::span<float const>{rhs.data(), Count},
+                  std::span<float const>{
+                      rhs.data(),
+                      Count,
+                  },
                   std::span<float>{out.data(), Count});
     expect_result(out.data(), expected.data(), before.data(), Count, out.size());
 }
@@ -443,8 +452,12 @@ void multiply_float_array_scalar_raw(std::size_t const Count) {
     out.fill(static_cast<float>(-12345));
     auto const& expected{fixture_values_14};
     auto const before{out};
-    ioj::multiply(
-        std::span<float const>{lhs.data(), Count}, rhs, std::span<float>{out.data(), Count});
+    ioj::multiply(std::span<float const>{lhs.data(), Count},
+                  rhs,
+                  std::span<float>{
+                      out.data(),
+                      Count,
+                  });
     expect_result(out.data(), expected.data(), before.data(), Count, out.size());
 }
 
@@ -456,7 +469,10 @@ void multiply_double_array_array_raw(std::size_t const Count) {
     auto const& expected{fixture_values_16};
     auto const before{out};
     ioj::multiply(std::span<double const>{lhs.data(), Count},
-                  std::span<double const>{rhs.data(), Count},
+                  std::span<double const>{
+                      rhs.data(),
+                      Count,
+                  },
                   std::span<double>{out.data(), Count});
     expect_result(out.data(), expected.data(), before.data(), Count, out.size());
 }
@@ -468,8 +484,12 @@ void multiply_double_array_scalar_raw(std::size_t const Count) {
     out.fill(static_cast<double>(-12345));
     auto const& expected{fixture_values_17};
     auto const before{out};
-    ioj::multiply(
-        std::span<double const>{lhs.data(), Count}, rhs, std::span<double>{out.data(), Count});
+    ioj::multiply(std::span<double const>{lhs.data(), Count},
+                  rhs,
+                  std::span<double>{
+                      out.data(),
+                      Count,
+                  });
     expect_result(out.data(), expected.data(), before.data(), Count, out.size());
 }
 
@@ -479,7 +499,10 @@ void multiply_int32_array_array_in_place_raw(std::size_t const Count) {
     auto const& expected{fixture_values_10};
     auto const before{lhs};
     ioj::multiply_in_place(std::span<std::int32_t>{lhs.data(), Count},
-                           std::span<std::int32_t const>{rhs.data(), Count});
+                           std::span<std::int32_t const>{
+                               rhs.data(),
+                               Count,
+                           });
     expect_result(lhs.data(), expected.data(), before.data(), Count, lhs.size());
 }
 
@@ -498,7 +521,10 @@ void multiply_float_array_array_in_place_raw(std::size_t const Count) {
     auto const& expected{fixture_values_13};
     auto const before{lhs};
     ioj::multiply_in_place(std::span<float>{lhs.data(), Count},
-                           std::span<float const>{rhs.data(), Count});
+                           std::span<float const>{
+                               rhs.data(),
+                               Count,
+                           });
     expect_result(lhs.data(), expected.data(), before.data(), Count, lhs.size());
 }
 
@@ -517,7 +543,10 @@ void multiply_double_array_array_in_place_raw(std::size_t const Count) {
     auto const& expected{fixture_values_16};
     auto const before{lhs};
     ioj::multiply_in_place(std::span<double>{lhs.data(), Count},
-                           std::span<double const>{rhs.data(), Count});
+                           std::span<double const>{
+                               rhs.data(),
+                               Count,
+                           });
     expect_result(lhs.data(), expected.data(), before.data(), Count, lhs.size());
 }
 
@@ -565,7 +594,10 @@ void add_arrays_int32_array_array_raw(std::size_t const Count) {
     auto const& expected{fixture_values_21};
     auto const before{out};
     ioj::add_arrays(std::span<std::int32_t const>{lhs.data(), Count},
-                    std::span<std::int32_t const>{rhs.data(), Count},
+                    std::span<std::int32_t const>{
+                        rhs.data(),
+                        Count,
+                    },
                     std::span<std::int32_t>{out.data(), Count});
     expect_result(out.data(), expected.data(), before.data(), Count, out.size());
 }
@@ -578,7 +610,10 @@ void add_arrays_float_array_array_raw(std::size_t const Count) {
     auto const& expected{fixture_values_22};
     auto const before{out};
     ioj::add_arrays(std::span<float const>{lhs.data(), Count},
-                    std::span<float const>{rhs.data(), Count},
+                    std::span<float const>{
+                        rhs.data(),
+                        Count,
+                    },
                     std::span<float>{out.data(), Count});
     expect_result(out.data(), expected.data(), before.data(), Count, out.size());
 }
@@ -591,7 +626,10 @@ void add_arrays_double_array_array_raw(std::size_t const Count) {
     auto const& expected{fixture_values_23};
     auto const before{out};
     ioj::add_arrays(std::span<double const>{lhs.data(), Count},
-                    std::span<double const>{rhs.data(), Count},
+                    std::span<double const>{
+                        rhs.data(),
+                        Count,
+                    },
                     std::span<double>{out.data(), Count});
     expect_result(out.data(), expected.data(), before.data(), Count, out.size());
 }
@@ -602,7 +640,10 @@ void add_arrays_int32_array_array_in_place_raw(std::size_t const Count) {
     auto const& expected{fixture_values_21};
     auto const before{lhs};
     ioj::add_arrays_in_place(std::span<std::int32_t>{lhs.data(), Count},
-                             std::span<std::int32_t const>{rhs.data(), Count});
+                             std::span<std::int32_t const>{
+                                 rhs.data(),
+                                 Count,
+                             });
     expect_result(lhs.data(), expected.data(), before.data(), Count, lhs.size());
 }
 
@@ -612,7 +653,10 @@ void add_arrays_float_array_array_in_place_raw(std::size_t const Count) {
     auto const& expected{fixture_values_22};
     auto const before{lhs};
     ioj::add_arrays_in_place(std::span<float>{lhs.data(), Count},
-                             std::span<float const>{rhs.data(), Count});
+                             std::span<float const>{
+                                 rhs.data(),
+                                 Count,
+                             });
     expect_result(lhs.data(), expected.data(), before.data(), Count, lhs.size());
 }
 
@@ -622,7 +666,10 @@ void add_arrays_double_array_array_in_place_raw(std::size_t const Count) {
     auto const& expected{fixture_values_23};
     auto const before{lhs};
     ioj::add_arrays_in_place(std::span<double>{lhs.data(), Count},
-                             std::span<double const>{rhs.data(), Count});
+                             std::span<double const>{
+                                 rhs.data(),
+                                 Count,
+                             });
     expect_result(lhs.data(), expected.data(), before.data(), Count, lhs.size());
 }
 
@@ -635,7 +682,10 @@ void lerp_float_array_array_array_raw(std::size_t const Count) {
     auto const& expected{fixture_values_25};
     auto const before{out};
     ioj::lerp_1d(std::span<float const>{from.data(), Count},
-                 std::span<float const>{to.data(), Count},
+                 std::span<float const>{
+                     to.data(),
+                     Count,
+                 },
                  std::span<float const>{alpha.data(), Count},
                  std::span<float>{out.data(), Count});
     expect_result(out.data(), expected.data(), before.data(), Count, out.size());
@@ -650,7 +700,10 @@ void lerp_float_array_array_scalar_raw(std::size_t const Count) {
     auto const& expected{fixture_values_26};
     auto const before{out};
     ioj::lerp_1d(std::span<float const>{from.data(), Count},
-                 std::span<float const>{to.data(), Count},
+                 std::span<float const>{
+                     to.data(),
+                     Count,
+                 },
                  alpha,
                  std::span<float>{out.data(), Count});
     expect_result(out.data(), expected.data(), before.data(), Count, out.size());
@@ -665,7 +718,10 @@ void lerp_double_array_array_array_raw(std::size_t const Count) {
     auto const& expected{fixture_values_28};
     auto const before{out};
     ioj::lerp_1d(std::span<double const>{from.data(), Count},
-                 std::span<double const>{to.data(), Count},
+                 std::span<double const>{
+                     to.data(),
+                     Count,
+                 },
                  std::span<double const>{alpha.data(), Count},
                  std::span<double>{out.data(), Count});
     expect_result(out.data(), expected.data(), before.data(), Count, out.size());
@@ -680,7 +736,10 @@ void lerp_double_array_array_scalar_raw(std::size_t const Count) {
     auto const& expected{fixture_values_29};
     auto const before{out};
     ioj::lerp_1d(std::span<double const>{from.data(), Count},
-                 std::span<double const>{to.data(), Count},
+                 std::span<double const>{
+                     to.data(),
+                     Count,
+                 },
                  alpha,
                  std::span<double>{out.data(), Count});
     expect_result(out.data(), expected.data(), before.data(), Count, out.size());
@@ -693,7 +752,10 @@ void lerp_float_array_array_array_in_place_raw(std::size_t const Count) {
     auto const& expected{fixture_values_25};
     auto const before{from};
     ioj::lerp_1d_in_place(std::span<float>{from.data(), Count},
-                          std::span<float const>{to.data(), Count},
+                          std::span<float const>{
+                              to.data(),
+                              Count,
+                          },
                           std::span<float const>{alpha.data(), Count});
     expect_result(from.data(), expected.data(), before.data(), Count, from.size());
 }
@@ -704,8 +766,12 @@ void lerp_float_array_array_scalar_in_place_raw(std::size_t const Count) {
     auto const alpha{static_cast<float>(1e+10f)};
     auto const& expected{fixture_values_26};
     auto const before{from};
-    ioj::lerp_1d_in_place(
-        std::span<float>{from.data(), Count}, std::span<float const>{to.data(), Count}, alpha);
+    ioj::lerp_1d_in_place(std::span<float>{from.data(), Count},
+                          std::span<float const>{
+                              to.data(),
+                              Count,
+                          },
+                          alpha);
     expect_result(from.data(), expected.data(), before.data(), Count, from.size());
 }
 
@@ -716,7 +782,10 @@ void lerp_double_array_array_array_in_place_raw(std::size_t const Count) {
     auto const& expected{fixture_values_28};
     auto const before{from};
     ioj::lerp_1d_in_place(std::span<double>{from.data(), Count},
-                          std::span<double const>{to.data(), Count},
+                          std::span<double const>{
+                              to.data(),
+                              Count,
+                          },
                           std::span<double const>{alpha.data(), Count});
     expect_result(from.data(), expected.data(), before.data(), Count, from.size());
 }
@@ -727,8 +796,12 @@ void lerp_double_array_array_scalar_in_place_raw(std::size_t const Count) {
     auto const alpha{static_cast<double>(1e+10)};
     auto const& expected{fixture_values_29};
     auto const before{from};
-    ioj::lerp_1d_in_place(
-        std::span<double>{from.data(), Count}, std::span<double const>{to.data(), Count}, alpha);
+    ioj::lerp_1d_in_place(std::span<double>{from.data(), Count},
+                          std::span<double const>{
+                              to.data(),
+                              Count,
+                          },
+                          alpha);
     expect_result(from.data(), expected.data(), before.data(), Count, from.size());
 }
 
@@ -741,7 +814,10 @@ void add_scaled_float_array_array_array_raw(std::size_t const Count) {
     auto const& expected{fixture_values_30};
     auto const before{out};
     ioj::add_scaled(std::span<float const>{base.data(), Count},
-                    std::span<float const>{value.data(), Count},
+                    std::span<float const>{
+                        value.data(),
+                        Count,
+                    },
                     std::span<float const>{scale.data(), Count},
                     std::span<float>{out.data(), Count});
     expect_result(out.data(), expected.data(), before.data(), Count, out.size());
@@ -756,7 +832,10 @@ void add_scaled_float_array_array_scalar_raw(std::size_t const Count) {
     auto const& expected{fixture_values_31};
     auto const before{out};
     ioj::add_scaled(std::span<float const>{base.data(), Count},
-                    std::span<float const>{value.data(), Count},
+                    std::span<float const>{
+                        value.data(),
+                        Count,
+                    },
                     scale,
                     std::span<float>{out.data(), Count});
     expect_result(out.data(), expected.data(), before.data(), Count, out.size());
@@ -771,7 +850,10 @@ void add_scaled_double_array_array_array_raw(std::size_t const Count) {
     auto const& expected{fixture_values_32};
     auto const before{out};
     ioj::add_scaled(std::span<double const>{base.data(), Count},
-                    std::span<double const>{value.data(), Count},
+                    std::span<double const>{
+                        value.data(),
+                        Count,
+                    },
                     std::span<double const>{scale.data(), Count},
                     std::span<double>{out.data(), Count});
     expect_result(out.data(), expected.data(), before.data(), Count, out.size());
@@ -786,7 +868,10 @@ void add_scaled_double_array_array_scalar_raw(std::size_t const Count) {
     auto const& expected{fixture_values_33};
     auto const before{out};
     ioj::add_scaled(std::span<double const>{base.data(), Count},
-                    std::span<double const>{value.data(), Count},
+                    std::span<double const>{
+                        value.data(),
+                        Count,
+                    },
                     scale,
                     std::span<double>{out.data(), Count});
     expect_result(out.data(), expected.data(), before.data(), Count, out.size());
@@ -799,7 +884,10 @@ void add_scaled_float_array_array_array_in_place_raw(std::size_t const Count) {
     auto const& expected{fixture_values_30};
     auto const before{base};
     ioj::add_scaled_in_place(std::span<float>{base.data(), Count},
-                             std::span<float const>{value.data(), Count},
+                             std::span<float const>{
+                                 value.data(),
+                                 Count,
+                             },
                              std::span<float const>{scale.data(), Count});
     expect_result(base.data(), expected.data(), before.data(), Count, base.size());
 }
@@ -810,8 +898,12 @@ void add_scaled_float_array_array_scalar_in_place_raw(std::size_t const Count) {
     auto const scale{static_cast<float>(1e+10f)};
     auto const& expected{fixture_values_31};
     auto const before{base};
-    ioj::add_scaled_in_place(
-        std::span<float>{base.data(), Count}, std::span<float const>{value.data(), Count}, scale);
+    ioj::add_scaled_in_place(std::span<float>{base.data(), Count},
+                             std::span<float const>{
+                                 value.data(),
+                                 Count,
+                             },
+                             scale);
     expect_result(base.data(), expected.data(), before.data(), Count, base.size());
 }
 
@@ -822,7 +914,10 @@ void add_scaled_double_array_array_array_in_place_raw(std::size_t const Count) {
     auto const& expected{fixture_values_32};
     auto const before{base};
     ioj::add_scaled_in_place(std::span<double>{base.data(), Count},
-                             std::span<double const>{value.data(), Count},
+                             std::span<double const>{
+                                 value.data(),
+                                 Count,
+                             },
                              std::span<double const>{scale.data(), Count});
     expect_result(base.data(), expected.data(), before.data(), Count, base.size());
 }
@@ -833,8 +928,12 @@ void add_scaled_double_array_array_scalar_in_place_raw(std::size_t const Count) 
     auto const scale{static_cast<double>(1e+10)};
     auto const& expected{fixture_values_33};
     auto const before{base};
-    ioj::add_scaled_in_place(
-        std::span<double>{base.data(), Count}, std::span<double const>{value.data(), Count}, scale);
+    ioj::add_scaled_in_place(std::span<double>{base.data(), Count},
+                             std::span<double const>{
+                                 value.data(),
+                                 Count,
+                             },
+                             scale);
     expect_result(base.data(), expected.data(), before.data(), Count, base.size());
 }
 
@@ -847,7 +946,10 @@ void subtract_scaled_float_array_array_array_raw(std::size_t const Count) {
     auto const& expected{fixture_values_34};
     auto const before{out};
     ioj::subtract_scaled(std::span<float const>{base.data(), Count},
-                         std::span<float const>{value.data(), Count},
+                         std::span<float const>{
+                             value.data(),
+                             Count,
+                         },
                          std::span<float const>{scale.data(), Count},
                          std::span<float>{out.data(), Count});
     expect_result(out.data(), expected.data(), before.data(), Count, out.size());
@@ -862,7 +964,10 @@ void subtract_scaled_float_array_array_scalar_raw(std::size_t const Count) {
     auto const& expected{fixture_values_35};
     auto const before{out};
     ioj::subtract_scaled(std::span<float const>{base.data(), Count},
-                         std::span<float const>{value.data(), Count},
+                         std::span<float const>{
+                             value.data(),
+                             Count,
+                         },
                          scale,
                          std::span<float>{out.data(), Count});
     expect_result(out.data(), expected.data(), before.data(), Count, out.size());
@@ -877,7 +982,10 @@ void subtract_scaled_double_array_array_array_raw(std::size_t const Count) {
     auto const& expected{fixture_values_36};
     auto const before{out};
     ioj::subtract_scaled(std::span<double const>{base.data(), Count},
-                         std::span<double const>{value.data(), Count},
+                         std::span<double const>{
+                             value.data(),
+                             Count,
+                         },
                          std::span<double const>{scale.data(), Count},
                          std::span<double>{out.data(), Count});
     expect_result(out.data(), expected.data(), before.data(), Count, out.size());
@@ -892,7 +1000,10 @@ void subtract_scaled_double_array_array_scalar_raw(std::size_t const Count) {
     auto const& expected{fixture_values_37};
     auto const before{out};
     ioj::subtract_scaled(std::span<double const>{base.data(), Count},
-                         std::span<double const>{value.data(), Count},
+                         std::span<double const>{
+                             value.data(),
+                             Count,
+                         },
                          scale,
                          std::span<double>{out.data(), Count});
     expect_result(out.data(), expected.data(), before.data(), Count, out.size());
@@ -905,7 +1016,10 @@ void subtract_scaled_float_array_array_array_in_place_raw(std::size_t const Coun
     auto const& expected{fixture_values_34};
     auto const before{base};
     ioj::subtract_scaled_in_place(std::span<float>{base.data(), Count},
-                                  std::span<float const>{value.data(), Count},
+                                  std::span<float const>{
+                                      value.data(),
+                                      Count,
+                                  },
                                   std::span<float const>{scale.data(), Count});
     expect_result(base.data(), expected.data(), before.data(), Count, base.size());
 }
@@ -916,8 +1030,12 @@ void subtract_scaled_float_array_array_scalar_in_place_raw(std::size_t const Cou
     auto const scale{static_cast<float>(1e+10f)};
     auto const& expected{fixture_values_35};
     auto const before{base};
-    ioj::subtract_scaled_in_place(
-        std::span<float>{base.data(), Count}, std::span<float const>{value.data(), Count}, scale);
+    ioj::subtract_scaled_in_place(std::span<float>{base.data(), Count},
+                                  std::span<float const>{
+                                      value.data(),
+                                      Count,
+                                  },
+                                  scale);
     expect_result(base.data(), expected.data(), before.data(), Count, base.size());
 }
 
@@ -928,7 +1046,10 @@ void subtract_scaled_double_array_array_array_in_place_raw(std::size_t const Cou
     auto const& expected{fixture_values_36};
     auto const before{base};
     ioj::subtract_scaled_in_place(std::span<double>{base.data(), Count},
-                                  std::span<double const>{value.data(), Count},
+                                  std::span<double const>{
+                                      value.data(),
+                                      Count,
+                                  },
                                   std::span<double const>{scale.data(), Count});
     expect_result(base.data(), expected.data(), before.data(), Count, base.size());
 }
@@ -939,8 +1060,12 @@ void subtract_scaled_double_array_array_scalar_in_place_raw(std::size_t const Co
     auto const scale{static_cast<double>(1e+10)};
     auto const& expected{fixture_values_37};
     auto const before{base};
-    ioj::subtract_scaled_in_place(
-        std::span<double>{base.data(), Count}, std::span<double const>{value.data(), Count}, scale);
+    ioj::subtract_scaled_in_place(std::span<double>{base.data(), Count},
+                                  std::span<double const>{
+                                      value.data(),
+                                      Count,
+                                  },
+                                  scale);
     expect_result(base.data(), expected.data(), before.data(), Count, base.size());
 }
 
@@ -953,7 +1078,10 @@ void size_squared_3d_float_array_array_array_raw(std::size_t const Count) {
     auto const& expected{fixture_values_38};
     auto const before{out};
     ioj::size_squared_3d(std::span<float const>{x.data(), Count},
-                         std::span<float const>{y.data(), Count},
+                         std::span<float const>{
+                             y.data(),
+                             Count,
+                         },
                          std::span<float const>{z.data(), Count},
                          std::span<float>{out.data(), Count});
     expect_result(out.data(), expected.data(), before.data(), Count, out.size());
@@ -968,7 +1096,10 @@ void size_squared_3d_double_array_array_array_raw(std::size_t const Count) {
     auto const& expected{fixture_values_39};
     auto const before{out};
     ioj::size_squared_3d(std::span<double const>{x.data(), Count},
-                         std::span<double const>{y.data(), Count},
+                         std::span<double const>{
+                             y.data(),
+                             Count,
+                         },
                          std::span<double const>{z.data(), Count},
                          std::span<double>{out.data(), Count});
     expect_result(out.data(), expected.data(), before.data(), Count, out.size());
@@ -986,10 +1117,16 @@ void distance_squared_3d_float_array_array_array_array_array_array_raw(std::size
     auto const& expected{fixture_values_41};
     auto const before{out};
     ioj::distance_squared_3d(std::span<float const>{ax.data(), Count},
-                             std::span<float const>{ay.data(), Count},
+                             std::span<float const>{
+                                 ay.data(),
+                                 Count,
+                             },
                              std::span<float const>{az.data(), Count},
                              std::span<float const>{bx.data(), Count},
-                             std::span<float const>{by.data(), Count},
+                             std::span<float const>{
+                                 by.data(),
+                                 Count,
+                             },
                              std::span<float const>{bz.data(), Count},
                              std::span<float>{out.data(), Count});
     expect_result(out.data(), expected.data(), before.data(), Count, out.size());
@@ -1007,10 +1144,16 @@ void distance_squared_3d_double_array_array_array_array_array_array_raw(std::siz
     auto const& expected{fixture_values_43};
     auto const before{out};
     ioj::distance_squared_3d(std::span<double const>{ax.data(), Count},
-                             std::span<double const>{ay.data(), Count},
+                             std::span<double const>{
+                                 ay.data(),
+                                 Count,
+                             },
                              std::span<double const>{az.data(), Count},
                              std::span<double const>{bx.data(), Count},
-                             std::span<double const>{by.data(), Count},
+                             std::span<double const>{
+                                 by.data(),
+                                 Count,
+                             },
                              std::span<double const>{bz.data(), Count},
                              std::span<double>{out.data(), Count});
     expect_result(out.data(), expected.data(), before.data(), Count, out.size());
@@ -1028,10 +1171,16 @@ void dot_product_3d_float_array_array_array_array_array_array_raw(std::size_t co
     auto const& expected{fixture_values_44};
     auto const before{out};
     ioj::dot_product_3d(std::span<float const>{ax.data(), Count},
-                        std::span<float const>{ay.data(), Count},
+                        std::span<float const>{
+                            ay.data(),
+                            Count,
+                        },
                         std::span<float const>{az.data(), Count},
                         std::span<float const>{bx.data(), Count},
-                        std::span<float const>{by.data(), Count},
+                        std::span<float const>{
+                            by.data(),
+                            Count,
+                        },
                         std::span<float const>{bz.data(), Count},
                         std::span<float>{out.data(), Count});
     expect_result(out.data(), expected.data(), before.data(), Count, out.size());
@@ -1049,10 +1198,16 @@ void dot_product_3d_double_array_array_array_array_array_array_raw(std::size_t c
     auto const& expected{fixture_values_45};
     auto const before{out};
     ioj::dot_product_3d(std::span<double const>{ax.data(), Count},
-                        std::span<double const>{ay.data(), Count},
+                        std::span<double const>{
+                            ay.data(),
+                            Count,
+                        },
                         std::span<double const>{az.data(), Count},
                         std::span<double const>{bx.data(), Count},
-                        std::span<double const>{by.data(), Count},
+                        std::span<double const>{
+                            by.data(),
+                            Count,
+                        },
                         std::span<double const>{bz.data(), Count},
                         std::span<double>{out.data(), Count});
     expect_result(out.data(), expected.data(), before.data(), Count, out.size());
@@ -1067,72 +1222,100 @@ struct KernelCase {
 };
 
 inline constexpr std::array<KernelCase, 57> cases{
-    {{"AddInt32ArrayScalarInPlaceRaw", add_int32_array_scalar_in_place_raw},
-     {"AddFloatArrayScalarInPlaceRaw", add_float_array_scalar_in_place_raw},
-     {"AddDoubleArrayScalarInPlaceRaw", add_double_array_scalar_in_place_raw},
-     {"SubtractInt32ArrayScalarInPlaceRaw", subtract_int32_array_scalar_in_place_raw},
-     {"SubtractFloatArrayScalarInPlaceRaw", subtract_float_array_scalar_in_place_raw},
-     {"SubtractDoubleArrayScalarInPlaceRaw", subtract_double_array_scalar_in_place_raw},
-     {"MultiplyInt32ArrayArrayRaw", multiply_int32_array_array_raw},
-     {"MultiplyInt32ArrayScalarRaw", multiply_int32_array_scalar_raw},
-     {"MultiplyFloatArrayArrayRaw", multiply_float_array_array_raw},
-     {"MultiplyFloatArrayScalarRaw", multiply_float_array_scalar_raw},
-     {"MultiplyDoubleArrayArrayRaw", multiply_double_array_array_raw},
-     {"MultiplyDoubleArrayScalarRaw", multiply_double_array_scalar_raw},
-     {"MultiplyInt32ArrayArrayInPlaceRaw", multiply_int32_array_array_in_place_raw},
-     {"MultiplyInt32ArrayScalarInPlaceRaw", multiply_int32_array_scalar_in_place_raw},
-     {"MultiplyFloatArrayArrayInPlaceRaw", multiply_float_array_array_in_place_raw},
-     {"MultiplyFloatArrayScalarInPlaceRaw", multiply_float_array_scalar_in_place_raw},
-     {"MultiplyDoubleArrayArrayInPlaceRaw", multiply_double_array_array_in_place_raw},
-     {"MultiplyDoubleArrayScalarInPlaceRaw", multiply_double_array_scalar_in_place_raw},
-     {"DivideInt32ArrayScalarInPlaceRaw", divide_int32_array_scalar_in_place_raw},
-     {"DivideFloatArrayScalarInPlaceRaw", divide_float_array_scalar_in_place_raw},
-     {"DivideDoubleArrayScalarInPlaceRaw", divide_double_array_scalar_in_place_raw},
-     {"AddArraysInt32ArrayArrayRaw", add_arrays_int32_array_array_raw},
-     {"AddArraysFloatArrayArrayRaw", add_arrays_float_array_array_raw},
-     {"AddArraysDoubleArrayArrayRaw", add_arrays_double_array_array_raw},
-     {"AddArraysInt32ArrayArrayInPlaceRaw", add_arrays_int32_array_array_in_place_raw},
-     {"AddArraysFloatArrayArrayInPlaceRaw", add_arrays_float_array_array_in_place_raw},
-     {"AddArraysDoubleArrayArrayInPlaceRaw", add_arrays_double_array_array_in_place_raw},
-     {"LerpFloatArrayArrayArrayRaw", lerp_float_array_array_array_raw},
-     {"LerpFloatArrayArrayScalarRaw", lerp_float_array_array_scalar_raw},
-     {"LerpDoubleArrayArrayArrayRaw", lerp_double_array_array_array_raw},
-     {"LerpDoubleArrayArrayScalarRaw", lerp_double_array_array_scalar_raw},
-     {"LerpFloatArrayArrayArrayInPlaceRaw", lerp_float_array_array_array_in_place_raw},
-     {"LerpFloatArrayArrayScalarInPlaceRaw", lerp_float_array_array_scalar_in_place_raw},
-     {"LerpDoubleArrayArrayArrayInPlaceRaw", lerp_double_array_array_array_in_place_raw},
-     {"LerpDoubleArrayArrayScalarInPlaceRaw", lerp_double_array_array_scalar_in_place_raw},
-     {"AddScaledFloatArrayArrayArrayRaw", add_scaled_float_array_array_array_raw},
-     {"AddScaledFloatArrayArrayScalarRaw", add_scaled_float_array_array_scalar_raw},
-     {"AddScaledDoubleArrayArrayArrayRaw", add_scaled_double_array_array_array_raw},
-     {"AddScaledDoubleArrayArrayScalarRaw", add_scaled_double_array_array_scalar_raw},
-     {"AddScaledFloatArrayArrayArrayInPlaceRaw", add_scaled_float_array_array_array_in_place_raw},
-     {"AddScaledFloatArrayArrayScalarInPlaceRaw", add_scaled_float_array_array_scalar_in_place_raw},
-     {"AddScaledDoubleArrayArrayArrayInPlaceRaw", add_scaled_double_array_array_array_in_place_raw},
-     {"AddScaledDoubleArrayArrayScalarInPlaceRaw",
-      add_scaled_double_array_array_scalar_in_place_raw},
-     {"SubtractScaledFloatArrayArrayArrayRaw", subtract_scaled_float_array_array_array_raw},
-     {"SubtractScaledFloatArrayArrayScalarRaw", subtract_scaled_float_array_array_scalar_raw},
-     {"SubtractScaledDoubleArrayArrayArrayRaw", subtract_scaled_double_array_array_array_raw},
-     {"SubtractScaledDoubleArrayArrayScalarRaw", subtract_scaled_double_array_array_scalar_raw},
-     {"SubtractScaledFloatArrayArrayArrayInPlaceRaw",
-      subtract_scaled_float_array_array_array_in_place_raw},
-     {"SubtractScaledFloatArrayArrayScalarInPlaceRaw",
-      subtract_scaled_float_array_array_scalar_in_place_raw},
-     {"SubtractScaledDoubleArrayArrayArrayInPlaceRaw",
-      subtract_scaled_double_array_array_array_in_place_raw},
-     {"SubtractScaledDoubleArrayArrayScalarInPlaceRaw",
-      subtract_scaled_double_array_array_scalar_in_place_raw},
-     {"SizeSquared3dFloatArrayArrayArrayRaw", size_squared_3d_float_array_array_array_raw},
-     {"SizeSquared3dDoubleArrayArrayArrayRaw", size_squared_3d_double_array_array_array_raw},
-     {"DistanceSquared3dFloatArrayArrayArrayArrayArrayArrayRaw",
-      distance_squared_3d_float_array_array_array_array_array_array_raw},
-     {"DistanceSquared3dDoubleArrayArrayArrayArrayArrayArrayRaw",
-      distance_squared_3d_double_array_array_array_array_array_array_raw},
-     {"DotProduct3dFloatArrayArrayArrayArrayArrayArrayRaw",
-      dot_product_3d_float_array_array_array_array_array_array_raw},
-     {"DotProduct3dDoubleArrayArrayArrayArrayArrayArrayRaw",
-      dot_product_3d_double_array_array_array_array_array_array_raw}}};
+    {
+        {"AddInt32ArrayScalarInPlaceRaw", add_int32_array_scalar_in_place_raw},
+        {"AddFloatArrayScalarInPlaceRaw", add_float_array_scalar_in_place_raw},
+        {"AddDoubleArrayScalarInPlaceRaw", add_double_array_scalar_in_place_raw},
+        {"SubtractInt32ArrayScalarInPlaceRaw", subtract_int32_array_scalar_in_place_raw},
+        {"SubtractFloatArrayScalarInPlaceRaw", subtract_float_array_scalar_in_place_raw},
+        {"SubtractDoubleArrayScalarInPlaceRaw", subtract_double_array_scalar_in_place_raw},
+        {"MultiplyInt32ArrayArrayRaw", multiply_int32_array_array_raw},
+        {"MultiplyInt32ArrayScalarRaw", multiply_int32_array_scalar_raw},
+        {"MultiplyFloatArrayArrayRaw", multiply_float_array_array_raw},
+        {"MultiplyFloatArrayScalarRaw", multiply_float_array_scalar_raw},
+        {"MultiplyDoubleArrayArrayRaw", multiply_double_array_array_raw},
+        {"MultiplyDoubleArrayScalarRaw", multiply_double_array_scalar_raw},
+        {"MultiplyInt32ArrayArrayInPlaceRaw", multiply_int32_array_array_in_place_raw},
+        {"MultiplyInt32ArrayScalarInPlaceRaw", multiply_int32_array_scalar_in_place_raw},
+        {"MultiplyFloatArrayArrayInPlaceRaw", multiply_float_array_array_in_place_raw},
+        {"MultiplyFloatArrayScalarInPlaceRaw", multiply_float_array_scalar_in_place_raw},
+        {"MultiplyDoubleArrayArrayInPlaceRaw", multiply_double_array_array_in_place_raw},
+        {"MultiplyDoubleArrayScalarInPlaceRaw", multiply_double_array_scalar_in_place_raw},
+        {"DivideInt32ArrayScalarInPlaceRaw", divide_int32_array_scalar_in_place_raw},
+        {"DivideFloatArrayScalarInPlaceRaw", divide_float_array_scalar_in_place_raw},
+        {"DivideDoubleArrayScalarInPlaceRaw", divide_double_array_scalar_in_place_raw},
+        {"AddArraysInt32ArrayArrayRaw", add_arrays_int32_array_array_raw},
+        {"AddArraysFloatArrayArrayRaw", add_arrays_float_array_array_raw},
+        {"AddArraysDoubleArrayArrayRaw", add_arrays_double_array_array_raw},
+        {"AddArraysInt32ArrayArrayInPlaceRaw", add_arrays_int32_array_array_in_place_raw},
+        {"AddArraysFloatArrayArrayInPlaceRaw", add_arrays_float_array_array_in_place_raw},
+        {"AddArraysDoubleArrayArrayInPlaceRaw", add_arrays_double_array_array_in_place_raw},
+        {"LerpFloatArrayArrayArrayRaw", lerp_float_array_array_array_raw},
+        {"LerpFloatArrayArrayScalarRaw", lerp_float_array_array_scalar_raw},
+        {"LerpDoubleArrayArrayArrayRaw", lerp_double_array_array_array_raw},
+        {"LerpDoubleArrayArrayScalarRaw", lerp_double_array_array_scalar_raw},
+        {"LerpFloatArrayArrayArrayInPlaceRaw", lerp_float_array_array_array_in_place_raw},
+        {"LerpFloatArrayArrayScalarInPlaceRaw", lerp_float_array_array_scalar_in_place_raw},
+        {"LerpDoubleArrayArrayArrayInPlaceRaw", lerp_double_array_array_array_in_place_raw},
+        {"LerpDoubleArrayArrayScalarInPlaceRaw", lerp_double_array_array_scalar_in_place_raw},
+        {"AddScaledFloatArrayArrayArrayRaw", add_scaled_float_array_array_array_raw},
+        {"AddScaledFloatArrayArrayScalarRaw", add_scaled_float_array_array_scalar_raw},
+        {"AddScaledDoubleArrayArrayArrayRaw", add_scaled_double_array_array_array_raw},
+        {"AddScaledDoubleArrayArrayScalarRaw", add_scaled_double_array_array_scalar_raw},
+        {"AddScaledFloatArrayArrayArrayInPlaceRaw",
+         add_scaled_float_array_array_array_in_place_raw},
+        {
+            "AddScaledFloatArrayArrayScalarInPlaceRaw",
+            add_scaled_float_array_array_scalar_in_place_raw,
+        },
+        {
+            "AddScaledDoubleArrayArrayArrayInPlaceRaw",
+            add_scaled_double_array_array_array_in_place_raw,
+        },
+        {
+            "AddScaledDoubleArrayArrayScalarInPlaceRaw",
+            add_scaled_double_array_array_scalar_in_place_raw,
+        },
+        {"SubtractScaledFloatArrayArrayArrayRaw", subtract_scaled_float_array_array_array_raw},
+        {"SubtractScaledFloatArrayArrayScalarRaw", subtract_scaled_float_array_array_scalar_raw},
+        {"SubtractScaledDoubleArrayArrayArrayRaw", subtract_scaled_double_array_array_array_raw},
+        {"SubtractScaledDoubleArrayArrayScalarRaw", subtract_scaled_double_array_array_scalar_raw},
+        {
+            "SubtractScaledFloatArrayArrayArrayInPlaceRaw",
+            subtract_scaled_float_array_array_array_in_place_raw,
+        },
+        {
+            "SubtractScaledFloatArrayArrayScalarInPlaceRaw",
+            subtract_scaled_float_array_array_scalar_in_place_raw,
+        },
+        {
+            "SubtractScaledDoubleArrayArrayArrayInPlaceRaw",
+            subtract_scaled_double_array_array_array_in_place_raw,
+        },
+        {
+            "SubtractScaledDoubleArrayArrayScalarInPlaceRaw",
+            subtract_scaled_double_array_array_scalar_in_place_raw,
+        },
+        {"SizeSquared3dFloatArrayArrayArrayRaw", size_squared_3d_float_array_array_array_raw},
+        {"SizeSquared3dDoubleArrayArrayArrayRaw", size_squared_3d_double_array_array_array_raw},
+        {
+            "DistanceSquared3dFloatArrayArrayArrayArrayArrayArrayRaw",
+            distance_squared_3d_float_array_array_array_array_array_array_raw,
+        },
+        {
+            "DistanceSquared3dDoubleArrayArrayArrayArrayArrayArrayRaw",
+            distance_squared_3d_double_array_array_array_array_array_array_raw,
+        },
+        {
+            "DotProduct3dFloatArrayArrayArrayArrayArrayArrayRaw",
+            dot_product_3d_float_array_array_array_array_array_array_raw,
+        },
+        {
+            "DotProduct3dDoubleArrayArrayArrayArrayArrayArrayRaw",
+            dot_product_3d_double_array_array_array_array_array_array_raw,
+        },
+    },
+};
 
 struct KernelParameter {
     KernelCase kernel;

@@ -12,15 +12,17 @@
 
 namespace ioj::settings {
 struct EntityOverlay {
-    static constexpr std::array<std::string_view, 9> member_names{"enabled",
-                                                                  "maximum_range",
-                                                                  "bar_size_pixels",
-                                                                  "screen_offset_pixels",
-                                                                  "minimum_bar_scale",
-                                                                  "maximum_bar_scale",
-                                                                  "inset_pixels",
-                                                                  "maximum_inset_height_ratio",
-                                                                  "soft_target"};
+    static constexpr std::array<std::string_view, 9> member_names{
+        "enabled",
+        "maximum_range",
+        "bar_size_pixels",
+        "screen_offset_pixels",
+        "minimum_bar_scale",
+        "maximum_bar_scale",
+        "inset_pixels",
+        "maximum_inset_height_ratio",
+        "soft_target",
+    };
 
     bool operator==(EntityOverlay const&) const = default;
 
@@ -40,15 +42,17 @@ template <>
 struct RecordSchema<settings::EntityOverlay> {
     static constexpr std::string_view tag{"entity-overlay"};
 
-    static constexpr std::array<std::string_view, 9> field_names{"enabled",
-                                                                 "maximum-range",
-                                                                 "bar-size-pixels",
-                                                                 "screen-offset-pixels",
-                                                                 "minimum-bar-scale",
-                                                                 "maximum-bar-scale",
-                                                                 "inset-pixels",
-                                                                 "maximum-inset-height-ratio",
-                                                                 "soft-target"};
+    static constexpr std::array<std::string_view, 9> field_names{
+        "enabled",
+        "maximum-range",
+        "bar-size-pixels",
+        "screen-offset-pixels",
+        "minimum-bar-scale",
+        "maximum-bar-scale",
+        "inset-pixels",
+        "maximum-inset-height-ratio",
+        "soft-target",
+    };
 
     static constexpr bool writable{true};
 };

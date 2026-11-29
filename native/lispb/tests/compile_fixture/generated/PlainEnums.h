@@ -47,7 +47,8 @@ template <>
 inline constexpr MinMax<codegen_compile_fixture::EPlainFixture>
     enum_range<codegen_compile_fixture::EPlainFixture>{
         codegen_compile_fixture::EPlainFixture::First,
-        codegen_compile_fixture::EPlainFixture::ReadableName};
+        codegen_compile_fixture::EPlainFixture::ReadableName,
+    };
 } // namespace ioj
 
 namespace codegen_compile_fixture {
@@ -80,7 +81,8 @@ template <>
 inline constexpr MinMax<codegen_compile_fixture::ENameOnlyFixture>
     enum_range<codegen_compile_fixture::ENameOnlyFixture>{
         codegen_compile_fixture::ENameOnlyFixture::First,
-        codegen_compile_fixture::ENameOnlyFixture::Second};
+        codegen_compile_fixture::ENameOnlyFixture::Second,
+    };
 } // namespace ioj
 
 namespace codegen_compile_fixture {
@@ -117,7 +119,8 @@ template <>
 inline constexpr MinMax<codegen_compile_fixture::EReorderedFixture>
     enum_range<codegen_compile_fixture::EReorderedFixture>{
         codegen_compile_fixture::EReorderedFixture::First,
-        codegen_compile_fixture::EReorderedFixture::Later};
+        codegen_compile_fixture::EReorderedFixture::Later,
+    };
 } // namespace ioj
 
 namespace codegen_compile_fixture {
@@ -142,12 +145,15 @@ template <>
 inline constexpr MinMax<codegen_compile_fixture::EMissingNames>
     enum_range<codegen_compile_fixture::EMissingNames>{
         codegen_compile_fixture::EMissingNames::Unnamed,
-        codegen_compile_fixture::EMissingNames::Escaped};
+        codegen_compile_fixture::EMissingNames::Escaped,
+    };
 
 template <>
 struct EnumTraits<codegen_compile_fixture::EPlainFixture> {
-    static constexpr std::array values{codegen_compile_fixture::EPlainFixture::First,
-                                       codegen_compile_fixture::EPlainFixture::ReadableName};
+    static constexpr std::array values{
+        codegen_compile_fixture::EPlainFixture::First,
+        codegen_compile_fixture::EPlainFixture::ReadableName,
+    };
 };
 
 template <>
@@ -196,21 +202,34 @@ inline constexpr auto enum_strings<codegen_compile_fixture::EReorderedFixture, S
 
 template <>
 struct EnumTraits<codegen_compile_fixture::EMissingNames> {
-    static constexpr std::array values{codegen_compile_fixture::EMissingNames::Unnamed,
-                                       codegen_compile_fixture::EMissingNames::Empty,
-                                       codegen_compile_fixture::EMissingNames::Escaped};
+    static constexpr std::array values{
+        codegen_compile_fixture::EMissingNames::Unnamed,
+        codegen_compile_fixture::EMissingNames::Empty,
+        codegen_compile_fixture::EMissingNames::Escaped,
+    };
 };
 
 template <>
-inline constexpr auto enum_strings<codegen_compile_fixture::EMissingNames, Name>{PackedStrings{
-    "Unnamed\000Empty\000Escaped\000Count", std::array<std::uint8_t, 5>{0, 8, 14, 22, 28}}};
+inline constexpr auto enum_strings<codegen_compile_fixture::EMissingNames, Name>{
+    PackedStrings{
+        "Unnamed\000Empty\000Escaped\000Count",
+        std::array<std::uint8_t, 5>{0, 8, 14, 22, 28},
+    },
+};
 
 template <>
-inline constexpr auto enum_strings<codegen_compile_fixture::EMissingNames, Display>{PackedStrings{
-    "Unnamed\000Empty\000quote\"\\line\n\000Count", std::array<std::uint8_t, 5>{0, 8, 14, 27, 33}}};
+inline constexpr auto enum_strings<codegen_compile_fixture::EMissingNames, Display>{
+    PackedStrings{
+        "Unnamed\000Empty\000quote\"\\line\n\000Count",
+        std::array<std::uint8_t, 5>{0, 8, 14, 27, 33},
+    },
+};
 
 template <>
 inline constexpr auto enum_strings<codegen_compile_fixture::EMissingNames, Serialized>{
-    PackedStrings{"unnamed\000empty\0002digits\000<invalid EMissingNames>",
-                  std::array<std::uint8_t, 5>{0, 8, 14, 22, 46}}};
+    PackedStrings{
+        "unnamed\000empty\0002digits\000<invalid EMissingNames>",
+        std::array<std::uint8_t, 5>{0, 8, 14, 22, 46},
+    },
+};
 } // namespace ioj

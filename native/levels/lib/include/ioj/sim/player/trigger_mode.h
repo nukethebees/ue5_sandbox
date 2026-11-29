@@ -38,12 +38,17 @@ using ioj::to_string;
 namespace ioj {
 template <>
 inline constexpr MinMax<sim::ShipTriggerMode> enum_range<sim::ShipTriggerMode>{
-    sim::ShipTriggerMode::Single, sim::ShipTriggerMode::FullAuto};
+    sim::ShipTriggerMode::Single,
+    sim::ShipTriggerMode::FullAuto,
+};
 
 template <>
 struct EnumTraits<sim::ShipTriggerMode> {
     static constexpr std::array values{
-        sim::ShipTriggerMode::Single, sim::ShipTriggerMode::Burst3, sim::ShipTriggerMode::FullAuto};
+        sim::ShipTriggerMode::Single,
+        sim::ShipTriggerMode::Burst3,
+        sim::ShipTriggerMode::FullAuto,
+    };
 };
 
 template <>

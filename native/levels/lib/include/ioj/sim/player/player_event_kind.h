@@ -22,5 +22,7 @@ enum class PlayerEventKind : PlayerEventKindUnderlying {
 namespace ioj {
 template <>
 inline constexpr MinMax<sim::player::PlayerEventKind> enum_range<sim::player::PlayerEventKind>{
-    sim::player::PlayerEventKind::BoostStarted, sim::player::PlayerEventKind::ShotFired};
+    sim::player::PlayerEventKind::BoostStarted,
+    sim::player::PlayerEventKind::ShotFired,
+};
 } // namespace ioj

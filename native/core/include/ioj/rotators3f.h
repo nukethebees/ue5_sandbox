@@ -46,7 +46,10 @@ struct Schema
         assert((index < self.num()));
         auto const& columns{self.view()};
         return equivalent_type{
-            columns.pitches()[index], columns.yaws()[index], columns.rolls()[index]};
+            columns.pitches()[index],
+            columns.yaws()[index],
+            columns.rolls()[index],
+        };
     }
     using writable_equivalent = equivalent_type;
     static decltype(auto) equivalent_values(equivalent_type const& value, auto&& func) {

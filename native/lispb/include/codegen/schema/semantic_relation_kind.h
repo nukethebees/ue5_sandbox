@@ -84,9 +84,11 @@ using ioj::to_string;
 }
 
 inline constexpr std::array<SemanticRelationKind, 3ULL>
-    semantic_relation_kind_unsigned_index_relation_values{SemanticRelationKind::index_into,
-                                                          SemanticRelationKind::count_of,
-                                                          SemanticRelationKind::offset_into};
+    semantic_relation_kind_unsigned_index_relation_values{
+        SemanticRelationKind::index_into,
+        SemanticRelationKind::count_of,
+        SemanticRelationKind::offset_into,
+};
 
 [[nodiscard]] constexpr auto is_unsigned_index_relation(SemanticRelationKind const value) noexcept
     -> bool {
@@ -100,19 +102,26 @@ template <>
 inline constexpr MinMax<lispb::codegen::SemanticRelationKind>
     enum_range<lispb::codegen::SemanticRelationKind>{
         lispb::codegen::SemanticRelationKind::index_into,
-        lispb::codegen::SemanticRelationKind::references};
+        lispb::codegen::SemanticRelationKind::references,
+    };
 
 template <>
 inline constexpr auto enum_strings<lispb::codegen::SemanticRelationKind, Name>{
-    PackedStrings{"index_into\000count_of\000offset_into\000discriminates\000contains\000member_"
-                  "of\000quantises\000encoded_as\000references",
-                  std::array<std::uint8_t, 10>{0, 11, 20, 32, 46, 55, 65, 75, 86, 97}}};
+    PackedStrings{
+        "index_into\000count_of\000offset_into\000discriminates\000contains\000member_"
+        "of\000quantises\000encoded_as\000references",
+        std::array<std::uint8_t, 10>{0, 11, 20, 32, 46, 55, 65, 75, 86, 97},
+    },
+};
 
 template <>
 inline constexpr auto enum_strings<lispb::codegen::SemanticRelationKind, Serialized>{
-    PackedStrings{"index_into\000count_of\000offset_into\000discriminates\000contains\000member_"
-                  "of\000quantises\000encoded_as\000references",
-                  std::array<std::uint8_t, 10>{0, 11, 20, 32, 46, 55, 65, 75, 86, 97}}};
+    PackedStrings{
+        "index_into\000count_of\000offset_into\000discriminates\000contains\000member_"
+        "of\000quantises\000encoded_as\000references",
+        std::array<std::uint8_t, 10>{0, 11, 20, 32, 46, 55, 65, 75, 86, 97},
+    },
+};
 } // namespace ioj
 namespace std {
 template <>

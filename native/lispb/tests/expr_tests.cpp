@@ -290,6 +290,43 @@ TEST_F(ExprTest, RendersCallsCastsAndInitializerLists) {
     expect_rendered(ir.init_list({ir.literal(1), ir.literal(2)}), "{1, 2}");
     expect_rendered(ir.init_list({}, types.intern("FString")), "FString{}");
     expect_rendered(ir.init_list({}), "{}");
+
+    std::vector<Syntax> numbers{8, ir.literal(1'234'567'890)};
+    numbers.push_back(ir.literal(-12345.5));
+    numbers.push_back(ir.literal(types.std.u32, "0xFFu"));
+    auto const numeric_array{
+        types.template_type(types.std.array, {types.std.f64, types.intern("10")})};
+    expect_rendered(ir.init_list(numbers, numeric_array),
+                    "std::array<double, 10>{\n    1234567890, 1234567890, 1234567890, 1234567890, "
+                    "1234567890, 1234567890, 1234567890, 1234567890,\n    -12345.5, 0xFFu\n}");
+
+    auto const long_callee{std::string(101, 'x')};
+    auto const margin{ir.init_list({ir.named("control_padding")}, types.intern("FMargin"))};
+    expect_rendered(ir.call(ir.name(long_callee), {margin}),
+                    long_callee + "(FMargin{control_padding})");
+
+    auto const text{std::string(45, 'x')};
+    auto const word{ir.scope_member(types.named("Mode"), text)};
+    auto const mode_name{"Mode::" + text};
+    expect_rendered(ir.init_list({word, word}),
+                    "{\n    " + mode_name + ",\n    " + mode_name + ",\n}");
+    expect_rendered(ir.init_list({word, ir.literal(1), word}),
+                    "{\n    " + mode_name + ",\n    1,\n    " + mode_name + ",\n}");
+
+    auto const item{ir.string_literal(text)};
+    auto const quoted{"\"" + text + "\""};
+    auto const pair{ir.init_list({item, item})};
+    expect_rendered(pair, "{" + quoted + ", " + quoted + "}");
+    auto const array_type{
+        types.template_type(types.std.array, {types.std.string_view, types.intern("2")})};
+    expect_rendered(ir.instance_member(array_type, ir.strings.intern("items"), pair),
+                    "std::array<std::string_view, 2> items{\n    " + quoted + ",\n    " + quoted +
+                        ",\n};");
+    auto const array{ir.init_list({item, item}, types.std.array)};
+    expect_rendered(ir.variable(types.intern("auto"), "items", array),
+                    "auto items{\n    std::array{\n        " + quoted + ",\n        " + quoted +
+                        ",\n    },\n};");
+
     expect_rendered(ir.static_cast_expr(types.intern("int32"),
                                         ir.scope_member(ir.types.named("Mode"), "COUNT")),
                     "static_cast<int32>(Mode::COUNT)");

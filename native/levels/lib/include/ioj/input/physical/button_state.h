@@ -19,8 +19,10 @@ enum class ButtonState : ButtonStateUnderlying {
 };
 
 template <>
-inline constexpr MinMax<ButtonState> enum_range<ButtonState>{ButtonState::Released,
-                                                             ButtonState::Pressed};
+inline constexpr MinMax<ButtonState> enum_range<ButtonState>{
+    ButtonState::Released,
+    ButtonState::Pressed,
+};
 
 using WindowFocusUnderlying = std::uint8_t;
 
@@ -31,8 +33,10 @@ enum class WindowFocus : WindowFocusUnderlying {
 };
 
 template <>
-inline constexpr MinMax<WindowFocus> enum_range<WindowFocus>{WindowFocus::Lost,
-                                                             WindowFocus::Gained};
+inline constexpr MinMax<WindowFocus> enum_range<WindowFocus>{
+    WindowFocus::Lost,
+    WindowFocus::Gained,
+};
 
 template <>
 struct EnumTraits<ButtonState> {

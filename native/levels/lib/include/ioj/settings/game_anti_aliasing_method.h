@@ -56,22 +56,34 @@ enum class GameAntiAliasingMethod : GameAntiAliasingMethodUnderlying {
 
 template <>
 inline constexpr MinMax<GameAntiAliasingMethod> enum_range<GameAntiAliasingMethod>{
-    GameAntiAliasingMethod::Off, GameAntiAliasingMethod::SMAA};
-
-template <>
-struct EnumTraits<GameAntiAliasingMethod> {
-    static constexpr std::array values{GameAntiAliasingMethod::Off,
-                                       GameAntiAliasingMethod::FXAA,
-                                       GameAntiAliasingMethod::TAA,
-                                       GameAntiAliasingMethod::TSR,
-                                       GameAntiAliasingMethod::SMAA};
+    GameAntiAliasingMethod::Off,
+    GameAntiAliasingMethod::SMAA,
 };
 
 template <>
-inline constexpr auto enum_strings<GameAntiAliasingMethod, Display>{PackedStrings{
-    "Off\000FXAA\000TAA\000TSR\000SMAA", std::array<std::uint8_t, 6>{0, 4, 9, 13, 17, 22}}};
+struct EnumTraits<GameAntiAliasingMethod> {
+    static constexpr std::array values{
+        GameAntiAliasingMethod::Off,
+        GameAntiAliasingMethod::FXAA,
+        GameAntiAliasingMethod::TAA,
+        GameAntiAliasingMethod::TSR,
+        GameAntiAliasingMethod::SMAA,
+    };
+};
 
 template <>
-inline constexpr auto enum_strings<GameAntiAliasingMethod, Serialized>{PackedStrings{
-    "off\000fxaa\000taa\000tsr\000smaa", std::array<std::uint8_t, 6>{0, 4, 9, 13, 17, 22}}};
+inline constexpr auto enum_strings<GameAntiAliasingMethod, Display>{
+    PackedStrings{
+        "Off\000FXAA\000TAA\000TSR\000SMAA",
+        std::array<std::uint8_t, 6>{0, 4, 9, 13, 17, 22},
+    },
+};
+
+template <>
+inline constexpr auto enum_strings<GameAntiAliasingMethod, Serialized>{
+    PackedStrings{
+        "off\000fxaa\000taa\000tsr\000smaa",
+        std::array<std::uint8_t, 6>{0, 4, 9, 13, 17, 22},
+    },
+};
 } // namespace ioj

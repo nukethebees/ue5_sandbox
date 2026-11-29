@@ -35,8 +35,10 @@ using ioj::to_serialized_string;
 namespace ioj {
 template <>
 inline constexpr MinMax<kernel_codegen::detail::StorageKind>
-    enum_range<kernel_codegen::detail::StorageKind>{kernel_codegen::detail::StorageKind::array,
-                                                    kernel_codegen::detail::StorageKind::scalar};
+    enum_range<kernel_codegen::detail::StorageKind>{
+        kernel_codegen::detail::StorageKind::array,
+        kernel_codegen::detail::StorageKind::scalar,
+    };
 
 template <>
 inline constexpr auto enum_strings<kernel_codegen::detail::StorageKind, Serialized>{

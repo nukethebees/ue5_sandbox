@@ -30,7 +30,9 @@ using ioj::to_serialized_string;
 namespace ioj {
 template <>
 inline constexpr MinMax<lispb::codegen::UnaryOperator> enum_range<lispb::codegen::UnaryOperator>{
-    lispb::codegen::UnaryOperator::logical_not, lispb::codegen::UnaryOperator::negate};
+    lispb::codegen::UnaryOperator::logical_not,
+    lispb::codegen::UnaryOperator::negate,
+};
 
 template <>
 inline constexpr auto enum_strings<lispb::codegen::UnaryOperator, Serialized>{PackedStrings{

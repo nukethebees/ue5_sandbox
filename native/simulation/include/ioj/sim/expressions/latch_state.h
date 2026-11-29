@@ -22,6 +22,8 @@ enum class LatchState : LatchStateUnderlying {
 
 namespace ioj {
 template <>
-inline constexpr MinMax<sim::LatchState> enum_range<sim::LatchState>{sim::LatchState::Unset,
-                                                                     sim::LatchState::True};
+inline constexpr MinMax<sim::LatchState> enum_range<sim::LatchState>{
+    sim::LatchState::Unset,
+    sim::LatchState::True,
+};
 } // namespace ioj

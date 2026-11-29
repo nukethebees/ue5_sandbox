@@ -33,8 +33,10 @@ using ioj::to_serialized_string;
 
 namespace ioj {
 template <>
-inline constexpr MinMax<lispb::PathBase> enum_range<lispb::PathBase>{lispb::PathBase::project,
-                                                                     lispb::PathBase::build};
+inline constexpr MinMax<lispb::PathBase> enum_range<lispb::PathBase>{
+    lispb::PathBase::project,
+    lispb::PathBase::build,
+};
 
 template <>
 inline constexpr auto enum_strings<lispb::PathBase, Serialized>{

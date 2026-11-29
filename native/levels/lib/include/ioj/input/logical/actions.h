@@ -53,15 +53,18 @@ inline constexpr std::array<DigitalAction, 4ULL> digital_action_repeatable_navig
     DigitalAction::MenuUp,
     DigitalAction::MenuDown,
     DigitalAction::MenuLeft,
-    DigitalAction::MenuRight};
+    DigitalAction::MenuRight,
+};
 
 [[nodiscard]] constexpr auto is_repeatable_navigation(DigitalAction const value) noexcept -> bool {
     return value >= DigitalAction::MenuUp && value <= DigitalAction::MenuRight;
 }
 
 template <>
-inline constexpr MinMax<DigitalAction> enum_range<DigitalAction>{DigitalAction::Pause,
-                                                                 DigitalAction::BenchmarkEnd};
+inline constexpr MinMax<DigitalAction> enum_range<DigitalAction>{
+    DigitalAction::Pause,
+    DigitalAction::BenchmarkEnd,
+};
 
 using Axis1DActionUnderlying = std::uint8_t;
 
@@ -71,8 +74,10 @@ enum class Axis1DAction : Axis1DActionUnderlying {
 };
 
 template <>
-inline constexpr MinMax<Axis1DAction> enum_range<Axis1DAction>{Axis1DAction::Accelerate,
-                                                               Axis1DAction::Accelerate};
+inline constexpr MinMax<Axis1DAction> enum_range<Axis1DAction>{
+    Axis1DAction::Accelerate,
+    Axis1DAction::Accelerate,
+};
 
 using Axis2DActionUnderlying = std::uint8_t;
 
@@ -83,8 +88,10 @@ enum class Axis2DAction : Axis2DActionUnderlying {
 };
 
 template <>
-inline constexpr MinMax<Axis2DAction> enum_range<Axis2DAction>{Axis2DAction::FlightTurn,
-                                                               Axis2DAction::ObserverLookDelta};
+inline constexpr MinMax<Axis2DAction> enum_range<Axis2DAction>{
+    Axis2DAction::FlightTurn,
+    Axis2DAction::ObserverLookDelta,
+};
 
 using MenuInputModeUnderlying = std::uint8_t;
 
@@ -96,8 +103,10 @@ enum class MenuInputMode : MenuInputModeUnderlying {
 };
 
 template <>
-inline constexpr MinMax<MenuInputMode> enum_range<MenuInputMode>{MenuInputMode::Navigation,
-                                                                 MenuInputMode::TextEntry};
+inline constexpr MinMax<MenuInputMode> enum_range<MenuInputMode>{
+    MenuInputMode::Navigation,
+    MenuInputMode::TextEntry,
+};
 
 using ObserverSpeedPresetUnderlying = std::uint8_t;
 
@@ -112,7 +121,9 @@ enum class ObserverSpeedPreset : ObserverSpeedPresetUnderlying {
 
 template <>
 inline constexpr MinMax<ObserverSpeedPreset> enum_range<ObserverSpeedPreset>{
-    ObserverSpeedPreset::Slowest, ObserverSpeedPreset::Fastest};
+    ObserverSpeedPreset::Slowest,
+    ObserverSpeedPreset::Fastest,
+};
 
 using InputContextUnderlying = std::uint8_t;
 
@@ -125,8 +136,10 @@ enum class InputContext : InputContextUnderlying {
 };
 
 template <>
-inline constexpr MinMax<InputContext> enum_range<InputContext>{InputContext::Menu,
-                                                               InputContext::Benchmark};
+inline constexpr MinMax<InputContext> enum_range<InputContext>{
+    InputContext::Menu,
+    InputContext::Benchmark,
+};
 
 using ObserverLookModeUnderlying = std::uint8_t;
 
@@ -137,8 +150,10 @@ enum class ObserverLookMode : ObserverLookModeUnderlying {
 };
 
 template <>
-inline constexpr MinMax<ObserverLookMode> enum_range<ObserverLookMode>{ObserverLookMode::Pointer,
-                                                                       ObserverLookMode::Camera};
+inline constexpr MinMax<ObserverLookMode> enum_range<ObserverLookMode>{
+    ObserverLookMode::Pointer,
+    ObserverLookMode::Camera,
+};
 
 using MenuCommandUnderlying = std::uint8_t;
 
@@ -154,8 +169,10 @@ enum class MenuCommand : MenuCommandUnderlying {
     Back,
 };
 
-inline constexpr std::array<MenuCommand, 2ULL> menu_command_single_press_values{MenuCommand::Accept,
-                                                                                MenuCommand::Back};
+inline constexpr std::array<MenuCommand, 2ULL> menu_command_single_press_values{
+    MenuCommand::Accept,
+    MenuCommand::Back,
+};
 
 [[nodiscard]] constexpr auto is_single_press(MenuCommand const value) noexcept -> bool {
     return value >= MenuCommand::Accept && value <= MenuCommand::Back;
@@ -190,7 +207,10 @@ enum class MenuControl : MenuControlUnderlying {
 };
 
 inline constexpr std::array<MenuControl, 3ULL> menu_control_text_entry_values{
-    MenuControl::BattleSpeed, MenuControl::BattleDuration, MenuControl::ProfileName};
+    MenuControl::BattleSpeed,
+    MenuControl::BattleDuration,
+    MenuControl::ProfileName,
+};
 
 [[nodiscard]] constexpr auto is_text_entry(MenuControl const value) noexcept -> bool {
     return (value >= MenuControl::BattleSpeed && value <= MenuControl::BattleDuration) ||
@@ -198,8 +218,10 @@ inline constexpr std::array<MenuControl, 3ULL> menu_control_text_entry_values{
 }
 
 template <>
-inline constexpr MinMax<MenuControl> enum_range<MenuControl>{MenuControl::ReturnToLevels,
-                                                             MenuControl::RevertDisplay};
+inline constexpr MinMax<MenuControl> enum_range<MenuControl>{
+    MenuControl::ReturnToLevels,
+    MenuControl::RevertDisplay,
+};
 
 using MainMenuItemUnderlying = std::uint8_t;
 
@@ -289,8 +311,10 @@ enum class MainMenuItem : MainMenuItemUnderlying {
 }
 
 template <>
-inline constexpr MinMax<MainMenuItem> enum_range<MainMenuItem>{MainMenuItem::SelectLevel,
-                                                               MainMenuItem::Quit};
+inline constexpr MinMax<MainMenuItem> enum_range<MainMenuItem>{
+    MainMenuItem::SelectLevel,
+    MainMenuItem::Quit,
+};
 
 using BindingGroupUnderlying = std::uint8_t;
 
@@ -302,8 +326,10 @@ enum class BindingGroup : BindingGroupUnderlying {
 };
 
 template <>
-inline constexpr MinMax<BindingGroup> enum_range<BindingGroup>{BindingGroup::Flight,
-                                                               BindingGroup::Utility};
+inline constexpr MinMax<BindingGroup> enum_range<BindingGroup>{
+    BindingGroup::Flight,
+    BindingGroup::Utility,
+};
 
 using InputResponseUnderlying = std::uint8_t;
 
@@ -314,8 +340,10 @@ enum class InputResponse : InputResponseUnderlying {
 };
 
 template <>
-inline constexpr MinMax<InputResponse> enum_range<InputResponse>{InputResponse::TurnPointerDelta,
-                                                                 InputResponse::GamepadTurn};
+inline constexpr MinMax<InputResponse> enum_range<InputResponse>{
+    InputResponse::TurnPointerDelta,
+    InputResponse::GamepadTurn,
+};
 
 using FlightAxisUnderlying = std::uint8_t;
 
@@ -922,32 +950,34 @@ static_assert(valid_packed_value_layout<DigitalActions>());
 
 template <>
 struct EnumTraits<DigitalAction> {
-    static constexpr std::array values{DigitalAction::Pause,
-                                       DigitalAction::Boost,
-                                       DigitalAction::Brake,
-                                       DigitalAction::EmergencyBrake,
-                                       DigitalAction::Fire,
-                                       DigitalAction::HoldToSteer,
-                                       DigitalAction::ObserverRight,
-                                       DigitalAction::ObserverLeft,
-                                       DigitalAction::ObserverForward,
-                                       DigitalAction::ObserverBackward,
-                                       DigitalAction::ObserverUp,
-                                       DigitalAction::ObserverDown,
-                                       DigitalAction::ObserverFast,
-                                       DigitalAction::ObserverToggleLook,
-                                       DigitalAction::MenuUp,
-                                       DigitalAction::MenuDown,
-                                       DigitalAction::MenuLeft,
-                                       DigitalAction::MenuRight,
-                                       DigitalAction::MenuNext,
-                                       DigitalAction::MenuPrevious,
-                                       DigitalAction::MenuAccept,
-                                       DigitalAction::MenuBack,
-                                       DigitalAction::BenchmarkNext,
-                                       DigitalAction::BenchmarkActivate,
-                                       DigitalAction::BenchmarkToggle,
-                                       DigitalAction::BenchmarkEnd};
+    static constexpr std::array values{
+        DigitalAction::Pause,
+        DigitalAction::Boost,
+        DigitalAction::Brake,
+        DigitalAction::EmergencyBrake,
+        DigitalAction::Fire,
+        DigitalAction::HoldToSteer,
+        DigitalAction::ObserverRight,
+        DigitalAction::ObserverLeft,
+        DigitalAction::ObserverForward,
+        DigitalAction::ObserverBackward,
+        DigitalAction::ObserverUp,
+        DigitalAction::ObserverDown,
+        DigitalAction::ObserverFast,
+        DigitalAction::ObserverToggleLook,
+        DigitalAction::MenuUp,
+        DigitalAction::MenuDown,
+        DigitalAction::MenuLeft,
+        DigitalAction::MenuRight,
+        DigitalAction::MenuNext,
+        DigitalAction::MenuPrevious,
+        DigitalAction::MenuAccept,
+        DigitalAction::MenuBack,
+        DigitalAction::BenchmarkNext,
+        DigitalAction::BenchmarkActivate,
+        DigitalAction::BenchmarkToggle,
+        DigitalAction::BenchmarkEnd,
+    };
 };
 
 template <>
@@ -973,16 +1003,21 @@ template <>
 template <>
 struct EnumTraits<MenuInputMode> {
     static constexpr std::array values{
-        MenuInputMode::Navigation, MenuInputMode::BindingCapture, MenuInputMode::TextEntry};
+        MenuInputMode::Navigation,
+        MenuInputMode::BindingCapture,
+        MenuInputMode::TextEntry,
+    };
 };
 
 template <>
 struct EnumTraits<ObserverSpeedPreset> {
-    static constexpr std::array values{ObserverSpeedPreset::Slowest,
-                                       ObserverSpeedPreset::Slow,
-                                       ObserverSpeedPreset::Normal,
-                                       ObserverSpeedPreset::Fast,
-                                       ObserverSpeedPreset::Fastest};
+    static constexpr std::array values{
+        ObserverSpeedPreset::Slowest,
+        ObserverSpeedPreset::Slow,
+        ObserverSpeedPreset::Normal,
+        ObserverSpeedPreset::Fast,
+        ObserverSpeedPreset::Fastest,
+    };
 };
 
 template <>
@@ -992,41 +1027,50 @@ template <>
 
 template <>
 struct EnumTraits<InputContext> {
-    static constexpr std::array values{InputContext::Menu,
-                                       InputContext::Gameplay,
-                                       InputContext::Observer,
-                                       InputContext::Benchmark};
+    static constexpr std::array values{
+        InputContext::Menu,
+        InputContext::Gameplay,
+        InputContext::Observer,
+        InputContext::Benchmark,
+    };
 };
 
 template <>
 struct EnumTraits<MenuCommand> {
-    static constexpr std::array values{MenuCommand::Up,
-                                       MenuCommand::Down,
-                                       MenuCommand::Left,
-                                       MenuCommand::Right,
-                                       MenuCommand::Next,
-                                       MenuCommand::Previous,
-                                       MenuCommand::Accept,
-                                       MenuCommand::Back};
+    static constexpr std::array values{
+        MenuCommand::Up,
+        MenuCommand::Down,
+        MenuCommand::Left,
+        MenuCommand::Right,
+        MenuCommand::Next,
+        MenuCommand::Previous,
+        MenuCommand::Accept,
+        MenuCommand::Back,
+    };
 };
 
 template <>
 struct EnumTraits<MainMenuItem> {
-    static constexpr std::array values{MainMenuItem::SelectLevel,
-                                       MainMenuItem::DataArchive,
-                                       MainMenuItem::Video,
-                                       MainMenuItem::Gameplay,
-                                       MainMenuItem::Audio,
-                                       MainMenuItem::Controls,
-                                       MainMenuItem::Accessibility,
-                                       MainMenuItem::System,
-                                       MainMenuItem::Quit};
+    static constexpr std::array values{
+        MainMenuItem::SelectLevel,
+        MainMenuItem::DataArchive,
+        MainMenuItem::Video,
+        MainMenuItem::Gameplay,
+        MainMenuItem::Audio,
+        MainMenuItem::Controls,
+        MainMenuItem::Accessibility,
+        MainMenuItem::System,
+        MainMenuItem::Quit,
+    };
 };
 
 template <>
 struct EnumTraits<BindingGroup> {
     static constexpr std::array values{
-        BindingGroup::Flight, BindingGroup::Combat, BindingGroup::Utility};
+        BindingGroup::Flight,
+        BindingGroup::Combat,
+        BindingGroup::Utility,
+    };
 };
 
 template <>

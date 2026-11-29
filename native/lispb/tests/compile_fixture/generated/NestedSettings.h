@@ -12,7 +12,10 @@
 namespace codegen_compile_fixture {
 struct SettingsTarget {
     static constexpr std::array<std::string_view, 3> member_names{
-        "first", "second", "external_value"};
+        "first",
+        "second",
+        "external_value",
+    };
 
     ActorSettings first{};
     ActorSettings second{};
@@ -25,6 +28,9 @@ struct RecordSchema<codegen_compile_fixture::SettingsTarget> {
     static constexpr std::string_view tag{"settings"};
 
     static constexpr std::array<std::string_view, 3> field_names{
-        "first", "second", "external-value"};
+        "first",
+        "second",
+        "external-value",
+    };
 };
 } // namespace ioj::s7

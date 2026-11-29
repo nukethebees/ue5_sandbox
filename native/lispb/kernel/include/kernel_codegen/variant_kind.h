@@ -37,7 +37,8 @@ template <>
 inline constexpr MinMax<kernel_codegen::detail::VariantKind>
     enum_range<kernel_codegen::detail::VariantKind>{
         kernel_codegen::detail::VariantKind::out_of_place,
-        kernel_codegen::detail::VariantKind::in_place};
+        kernel_codegen::detail::VariantKind::in_place,
+    };
 
 template <>
 inline constexpr auto enum_strings<kernel_codegen::detail::VariantKind, Serialized>{

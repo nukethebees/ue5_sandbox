@@ -303,8 +303,10 @@ using ioj::to_serialized_string;
 namespace ioj {
 template <>
 inline constexpr MinMax<codegen_compile_fixture::ReaderEnum>
-    enum_range<codegen_compile_fixture::ReaderEnum>{codegen_compile_fixture::ReaderEnum::Mixed,
-                                                    codegen_compile_fixture::ReaderEnum::Mixed};
+    enum_range<codegen_compile_fixture::ReaderEnum>{
+        codegen_compile_fixture::ReaderEnum::Mixed,
+        codegen_compile_fixture::ReaderEnum::Mixed,
+    };
 } // namespace ioj
 
 namespace codegen_compile_fixture {
@@ -345,7 +347,16 @@ struct ReadableChild {
 
 struct ReadableRecord {
     static constexpr std::array<std::string_view, 9> member_names{
-        "child", "values", "points", "enabled", "maybe", "scale", "offset", "title", "mode"};
+        "child",
+        "values",
+        "points",
+        "enabled",
+        "maybe",
+        "scale",
+        "offset",
+        "title",
+        "mode",
+    };
 
     ReadableChild child;
     std::vector<codegen_compile_fixture::ReadableChild> values{};
@@ -428,6 +439,15 @@ struct RecordSchema<codegen_compile_fixture::ReadableRecord> {
     static constexpr std::string_view tag{"record"};
 
     static constexpr std::array<std::string_view, 9> field_names{
-        "child", "values", "samples", "enabled", "maybe", "scale", "offset", "title", "mode"};
+        "child",
+        "values",
+        "samples",
+        "enabled",
+        "maybe",
+        "scale",
+        "offset",
+        "title",
+        "mode",
+    };
 };
 } // namespace ioj::s7

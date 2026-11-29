@@ -87,11 +87,15 @@ template <>
 inline constexpr MinMax<kernel_codegen::detail::OperationField>
     enum_range<kernel_codegen::detail::OperationField>{
         kernel_codegen::detail::OperationField::operand,
-        kernel_codegen::detail::OperationField::aliasing};
+        kernel_codegen::detail::OperationField::aliasing,
+    };
 
 template <>
 inline constexpr auto enum_strings<kernel_codegen::detail::OperationField, Serialized>{
-    PackedStrings{"operand\000component-"
-                  "operand\000components\000types\000output\000expression\000variants\000aliasing",
-                  std::array<std::uint8_t, 9>{0, 8, 26, 37, 43, 50, 61, 70, 79}}};
+    PackedStrings{
+        "operand\000component-"
+        "operand\000components\000types\000output\000expression\000variants\000aliasing",
+        std::array<std::uint8_t, 9>{0, 8, 26, 37, 43, 50, 61, 70, 79},
+    },
+};
 } // namespace ioj

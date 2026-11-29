@@ -26,7 +26,11 @@ enum class EntityType : EntityTypeUnderlying {
 using ioj::to_serialized_string;
 using ioj::to_string;
 inline constexpr std::array<EntityType, 4ULL> entity_type_damageable_values{
-    EntityType::PlayerShip, EntityType::Turret, EntityType::CapitalShip, EntityType::Fighter};
+    EntityType::PlayerShip,
+    EntityType::Turret,
+    EntityType::CapitalShip,
+    EntityType::Fighter,
+};
 
 [[nodiscard]] constexpr auto is_damageable(EntityType const value) noexcept -> bool {
     return value <= EntityType::Fighter;
@@ -36,16 +40,20 @@ inline constexpr std::array<EntityType, 4ULL> entity_type_damageable_values{
 
 namespace ioj {
 template <>
-inline constexpr MinMax<sim::EntityType> enum_range<sim::EntityType>{sim::EntityType::PlayerShip,
-                                                                     sim::EntityType::TubeSpinner};
+inline constexpr MinMax<sim::EntityType> enum_range<sim::EntityType>{
+    sim::EntityType::PlayerShip,
+    sim::EntityType::TubeSpinner,
+};
 
 template <>
 struct EnumTraits<sim::EntityType> {
-    static constexpr std::array values{sim::EntityType::PlayerShip,
-                                       sim::EntityType::Turret,
-                                       sim::EntityType::CapitalShip,
-                                       sim::EntityType::Fighter,
-                                       sim::EntityType::TubeSpinner};
+    static constexpr std::array values{
+        sim::EntityType::PlayerShip,
+        sim::EntityType::Turret,
+        sim::EntityType::CapitalShip,
+        sim::EntityType::Fighter,
+        sim::EntityType::TubeSpinner,
+    };
 };
 
 template <>
@@ -55,11 +63,17 @@ template <>
 
 template <>
 inline constexpr auto enum_strings<sim::EntityType, Name>{
-    PackedStrings{"PlayerShip\000Turret\000CapitalShip\000Fighter\000TubeSpinner",
-                  std::array<std::uint8_t, 6>{0, 11, 18, 30, 38, 50}}};
+    PackedStrings{
+        "PlayerShip\000Turret\000CapitalShip\000Fighter\000TubeSpinner",
+        std::array<std::uint8_t, 6>{0, 11, 18, 30, 38, 50},
+    },
+};
 
 template <>
 inline constexpr auto enum_strings<sim::EntityType, Serialized>{
-    PackedStrings{"player_ship\000turret\000capital_ship\000capital_ship_fighter\000tube_spinner",
-                  std::array<std::uint8_t, 6>{0, 12, 19, 32, 53, 66}}};
+    PackedStrings{
+        "player_ship\000turret\000capital_ship\000capital_ship_fighter\000tube_spinner",
+        std::array<std::uint8_t, 6>{0, 12, 19, 32, 53, 66},
+    },
+};
 } // namespace ioj

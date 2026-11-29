@@ -35,7 +35,9 @@ using ioj::to_serialized_string;
 namespace ioj {
 template <>
 inline constexpr MinMax<lispb::codegen::FixedPointForm> enum_range<lispb::codegen::FixedPointForm>{
-    lispb::codegen::FixedPointForm::binary_point, lispb::codegen::FixedPointForm::range};
+    lispb::codegen::FixedPointForm::binary_point,
+    lispb::codegen::FixedPointForm::range,
+};
 
 template <>
 inline constexpr auto enum_strings<lispb::codegen::FixedPointForm, Serialized>{

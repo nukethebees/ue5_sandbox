@@ -27,8 +27,10 @@ enum class InputCommandKind : InputCommandKindUnderlying {
 };
 
 template <>
-inline constexpr MinMax<InputCommandKind> enum_range<InputCommandKind>{InputCommandKind::Action,
-                                                                       InputCommandKind::Capture};
+inline constexpr MinMax<InputCommandKind> enum_range<InputCommandKind>{
+    InputCommandKind::Action,
+    InputCommandKind::Capture,
+};
 
 struct InputCommand;
 
@@ -217,7 +219,10 @@ static_assert(valid_packed_value_layout<InputCommand>());
 template <>
 struct EnumTraits<InputCommandKind> {
     static constexpr std::array values{
-        InputCommandKind::Action, InputCommandKind::Navigation, InputCommandKind::Capture};
+        InputCommandKind::Action,
+        InputCommandKind::Navigation,
+        InputCommandKind::Capture,
+    };
 };
 
 } // namespace ioj

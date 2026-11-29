@@ -31,15 +31,19 @@ enum class GameQualityLevel : GameQualityLevelUnderlying {
 }
 
 template <>
-inline constexpr MinMax<GameQualityLevel> enum_range<GameQualityLevel>{GameQualityLevel::Low,
-                                                                       GameQualityLevel::Epic};
+inline constexpr MinMax<GameQualityLevel> enum_range<GameQualityLevel>{
+    GameQualityLevel::Low,
+    GameQualityLevel::Epic,
+};
 
 template <>
 struct EnumTraits<GameQualityLevel> {
-    static constexpr std::array values{GameQualityLevel::Low,
-                                       GameQualityLevel::Medium,
-                                       GameQualityLevel::High,
-                                       GameQualityLevel::Epic};
+    static constexpr std::array values{
+        GameQualityLevel::Low,
+        GameQualityLevel::Medium,
+        GameQualityLevel::High,
+        GameQualityLevel::Epic,
+    };
 };
 
 template <>

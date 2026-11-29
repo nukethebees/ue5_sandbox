@@ -9,7 +9,13 @@
 namespace ioj::sim::player {
 struct PlayerFlightIntent {
     static constexpr std::array<std::string_view, 6> member_names{
-        "pitch", "yaw", "accelerator", "boost_held", "brake_held", "emergency_brake_held"};
+        "pitch",
+        "yaw",
+        "accelerator",
+        "boost_held",
+        "brake_held",
+        "emergency_brake_held",
+    };
 
     float pitch{};
     float yaw{};

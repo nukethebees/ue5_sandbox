@@ -13,7 +13,10 @@
 namespace ioj::sim {
 struct OverlapResponseConfig {
     static constexpr std::array<std::string_view, 3> member_names{
-        "damage_per_overlap_detection", "level_size", "cell_size"};
+        "damage_per_overlap_detection",
+        "level_size",
+        "cell_size",
+    };
 
     bool operator==(OverlapResponseConfig const&) const = default;
 
@@ -28,7 +31,10 @@ struct RecordSchema<sim::OverlapResponseConfig> {
     static constexpr std::string_view tag{"collision-grid"};
 
     static constexpr std::array<std::string_view, 3> field_names{
-        "damage-per-overlap-detection", "level-size", "cell-size"};
+        "damage-per-overlap-detection",
+        "level-size",
+        "cell-size",
+    };
 
     static constexpr bool writable{true};
 };

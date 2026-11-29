@@ -13,7 +13,11 @@
 namespace ioj::sim {
 struct LaserWeaponSimConfig {
     static constexpr std::array<std::string_view, 4> member_names{
-        "damage", "projectile_speed", "max_distance", "fire_cooldown"};
+        "damage",
+        "projectile_speed",
+        "max_distance",
+        "fire_cooldown",
+    };
 
     bool operator==(LaserWeaponSimConfig const&) const = default;
 
@@ -29,7 +33,11 @@ struct RecordSchema<sim::LaserWeaponSimConfig> {
     static constexpr std::string_view tag{"laser"};
 
     static constexpr std::array<std::string_view, 4> field_names{
-        "damage", "projectile-speed", "max-distance", "fire-cooldown"};
+        "damage",
+        "projectile-speed",
+        "max-distance",
+        "fire-cooldown",
+    };
 
     static constexpr bool writable{true};
 };

@@ -36,9 +36,15 @@ using ioj::to_serialized_string;
 namespace ioj {
 template <>
 inline constexpr MinMax<lispb::codegen::SettingDevice> enum_range<lispb::codegen::SettingDevice>{
-    lispb::codegen::SettingDevice::shared, lispb::codegen::SettingDevice::controller};
+    lispb::codegen::SettingDevice::shared,
+    lispb::codegen::SettingDevice::controller,
+};
 
 template <>
-inline constexpr auto enum_strings<lispb::codegen::SettingDevice, Serialized>{PackedStrings{
-    "shared\000keyboard-mouse\000controller", std::array<std::uint8_t, 4>{0, 7, 22, 33}}};
+inline constexpr auto enum_strings<lispb::codegen::SettingDevice, Serialized>{
+    PackedStrings{
+        "shared\000keyboard-mouse\000controller",
+        std::array<std::uint8_t, 4>{0, 7, 22, 33},
+    },
+};
 } // namespace ioj

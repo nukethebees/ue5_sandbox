@@ -34,7 +34,8 @@ struct FighterSimConfig {
         "laser",
         "health",
         "attack_retry_cooldown",
-        "los_check_buffer"};
+        "los_check_buffer",
+    };
 
     bool operator==(FighterSimConfig const&) const = default;
 
@@ -85,7 +86,8 @@ struct RecordSchema<sim::FighterSimConfig> {
         "laser",
         "health",
         "attack-retry-cooldown",
-        "los-check-buffer"};
+        "los-check-buffer",
+    };
 
     static constexpr bool writable{true};
 };

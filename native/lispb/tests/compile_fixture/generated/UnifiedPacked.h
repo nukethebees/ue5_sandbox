@@ -111,7 +111,8 @@ template <>
 inline constexpr MinMax<codegen_compile_fixture::unified::Opcode>
     enum_range<codegen_compile_fixture::unified::Opcode>{
         codegen_compile_fixture::unified::Opcode::KillEntity,
-        codegen_compile_fixture::unified::Opcode::Jump};
+        codegen_compile_fixture::unified::Opcode::Jump,
+    };
 } // namespace ioj
 
 namespace codegen_compile_fixture::unified {
@@ -1013,7 +1014,8 @@ template <>
 inline constexpr MinMax<codegen_compile_fixture::unified::SelectionKind>
     enum_range<codegen_compile_fixture::unified::SelectionKind>{
         codegen_compile_fixture::unified::SelectionKind::None,
-        codegen_compile_fixture::unified::SelectionKind::Sample};
+        codegen_compile_fixture::unified::SelectionKind::Sample,
+    };
 } // namespace ioj
 
 namespace codegen_compile_fixture::unified {
@@ -1244,7 +1246,8 @@ template <>
 inline constexpr MinMax<codegen_compile_fixture::unified::NestedKind>
     enum_range<codegen_compile_fixture::unified::NestedKind>{
         codegen_compile_fixture::unified::NestedKind::Empty,
-        codegen_compile_fixture::unified::NestedKind::Select};
+        codegen_compile_fixture::unified::NestedKind::Select,
+    };
 } // namespace ioj
 
 namespace codegen_compile_fixture::unified {
@@ -1331,7 +1334,8 @@ template <>
 inline constexpr MinMax<codegen_compile_fixture::unified::FlagKind>
     enum_range<codegen_compile_fixture::unified::FlagKind>{
         codegen_compile_fixture::unified::FlagKind::Off,
-        codegen_compile_fixture::unified::FlagKind::On};
+        codegen_compile_fixture::unified::FlagKind::On,
+    };
 } // namespace ioj
 
 namespace codegen_compile_fixture::unified {
@@ -1401,7 +1405,8 @@ template <>
 inline constexpr MinMax<codegen_compile_fixture::unified::ContainerKind>
     enum_range<codegen_compile_fixture::unified::ContainerKind>{
         codegen_compile_fixture::unified::ContainerKind::Void,
-        codegen_compile_fixture::unified::ContainerKind::Choice};
+        codegen_compile_fixture::unified::ContainerKind::Choice,
+    };
 } // namespace ioj
 
 namespace codegen_compile_fixture::unified {

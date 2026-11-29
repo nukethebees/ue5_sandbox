@@ -131,7 +131,10 @@ using ioj::to_serialized_string;
 }
 
 inline constexpr std::array<MaterialClause, 3ULL> material_clause_required_values{
-    MaterialClause::asset, MaterialClause::domain, MaterialClause::blend};
+    MaterialClause::asset,
+    MaterialClause::domain,
+    MaterialClause::blend,
+};
 
 [[nodiscard]] constexpr auto is_required(MaterialClause const value) noexcept -> bool {
     return value <= MaterialClause::blend;
@@ -146,7 +149,8 @@ inline constexpr std::array<MaterialClause, 9ULL> material_clause_singleton_valu
     MaterialClause::disable_depth_test,
     MaterialClause::usage,
     MaterialClause::adopt_existing,
-    MaterialClause::opacity_mask_clip};
+    MaterialClause::opacity_mask_clip,
+};
 
 [[nodiscard]] constexpr auto is_singleton(MaterialClause const value) noexcept -> bool {
     return value <= MaterialClause::opacity_mask_clip;
@@ -157,7 +161,8 @@ inline constexpr std::array<MaterialClause, 5ULL> material_clause_output_values{
     MaterialClause::opacity,
     MaterialClause::base_color,
     MaterialClause::opacity_mask,
-    MaterialClause::world_position_offset};
+    MaterialClause::world_position_offset,
+};
 
 [[nodiscard]] constexpr auto is_output(MaterialClause const value) noexcept -> bool {
     return value >= MaterialClause::emissive && value <= MaterialClause::world_position_offset;
@@ -168,13 +173,18 @@ inline constexpr std::array<MaterialClause, 5ULL> material_clause_output_values{
 namespace ioj {
 template <>
 inline constexpr MinMax<material_synth::MaterialClause> enum_range<material_synth::MaterialClause>{
-    material_synth::MaterialClause::asset, material_synth::MaterialClause::world_position_offset};
+    material_synth::MaterialClause::asset,
+    material_synth::MaterialClause::world_position_offset,
+};
 
 template <>
-inline constexpr auto enum_strings<material_synth::MaterialClause, Serialized>{PackedStrings{
-    "asset\000domain\000blend\000shading\000two-sided\000disable-depth-test\000usage\000adopt-"
-    "existing\000opacity-mask-clip\000parameter\000let\000emissive\000opacity\000base-"
-    "color\000opacity-mask\000world-position-offset",
-    std::array<std::uint8_t, 17>{
-        0, 6, 13, 19, 27, 37, 56, 62, 77, 95, 105, 109, 118, 126, 137, 150, 172}}};
+inline constexpr auto enum_strings<material_synth::MaterialClause, Serialized>{
+    PackedStrings{
+        "asset\000domain\000blend\000shading\000two-sided\000disable-depth-test\000usage\000adopt-"
+        "existing\000opacity-mask-clip\000parameter\000let\000emissive\000opacity\000base-"
+        "color\000opacity-mask\000world-position-offset",
+        std::array<std::uint8_t, 17>{
+            0, 6, 13, 19, 27, 37, 56, 62, 77, 95, 105, 109, 118, 126, 137, 150, 172},
+    },
+};
 } // namespace ioj

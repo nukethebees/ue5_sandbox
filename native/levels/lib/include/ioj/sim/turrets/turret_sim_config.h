@@ -15,7 +15,12 @@
 namespace ioj::sim {
 struct TurretSimConfig {
     static constexpr std::array<std::string_view, 5> member_names{
-        "detection_radius", "target_refresh_frequency", "fire_point_offset", "laser", "max_health"};
+        "detection_radius",
+        "target_refresh_frequency",
+        "fire_point_offset",
+        "laser",
+        "max_health",
+    };
 
     bool operator==(TurretSimConfig const&) const = default;
 
@@ -32,7 +37,12 @@ struct RecordSchema<sim::TurretSimConfig> {
     static constexpr std::string_view tag{"turrets"};
 
     static constexpr std::array<std::string_view, 5> field_names{
-        "detection-radius", "target-refresh-frequency", "", "laser", "max-health"};
+        "detection-radius",
+        "target-refresh-frequency",
+        "",
+        "laser",
+        "max-health",
+    };
 
     static constexpr bool writable{true};
 };

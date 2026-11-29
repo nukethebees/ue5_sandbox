@@ -33,5 +33,7 @@ enum class PlayerInputKind : PlayerInputKindUnderlying {
 namespace ioj {
 template <>
 inline constexpr MinMax<sim::player::PlayerInputKind> enum_range<sim::player::PlayerInputKind>{
-    sim::player::PlayerInputKind::BoostPressed, sim::player::PlayerInputKind::SelectFullAuto};
+    sim::player::PlayerInputKind::BoostPressed,
+    sim::player::PlayerInputKind::SelectFullAuto,
+};
 } // namespace ioj

@@ -25,17 +25,19 @@
 
 namespace ioj::levels::authoring {
 struct EntityInput {
-    static constexpr std::array<std::string_view, 11> member_names{"id",
-                                                                   "archetype",
-                                                                   "team",
-                                                                   "position",
-                                                                   "rotation",
-                                                                   "spawn_at",
-                                                                   "health",
-                                                                   "laser_damage",
-                                                                   "initial_spawn_delay",
-                                                                   "spawn_cooldown",
-                                                                   "initial_fire_point"};
+    static constexpr std::array<std::string_view, 11> member_names{
+        "id",
+        "archetype",
+        "team",
+        "position",
+        "rotation",
+        "spawn_at",
+        "health",
+        "laser_damage",
+        "initial_spawn_delay",
+        "spawn_cooldown",
+        "initial_fire_point",
+    };
 
     EntityId id{};
     EntityArchetype archetype{};
@@ -74,17 +76,19 @@ template <>
 struct RecordSchema<levels::authoring::EntityInput> {
     static constexpr std::string_view tag{"entity"};
 
-    static constexpr std::array<std::string_view, 11> field_names{"id",
-                                                                  "archetype",
-                                                                  "team",
-                                                                  "position",
-                                                                  "rotation",
-                                                                  "spawn-at",
-                                                                  "health",
-                                                                  "laser-damage",
-                                                                  "initial-spawn-delay",
-                                                                  "spawn-cooldown",
-                                                                  "initial-fire-point"};
+    static constexpr std::array<std::string_view, 11> field_names{
+        "id",
+        "archetype",
+        "team",
+        "position",
+        "rotation",
+        "spawn-at",
+        "health",
+        "laser-damage",
+        "initial-spawn-delay",
+        "spawn-cooldown",
+        "initial-fire-point",
+    };
 
     static constexpr bool writable{true};
 };
@@ -93,17 +97,19 @@ template <>
 struct RecordSchema<levels::authoring::LevelInput> {
     static constexpr std::string_view tag{"level"};
 
-    static constexpr std::array<std::string_view, 11> field_names{"id",
-                                                                  "title",
-                                                                  "description",
-                                                                  "par-time",
-                                                                  "unlock",
-                                                                  "player",
-                                                                  "camera",
-                                                                  "settings",
-                                                                  "logic",
-                                                                  "static-collision",
-                                                                  "entities"};
+    static constexpr std::array<std::string_view, 11> field_names{
+        "id",
+        "title",
+        "description",
+        "par-time",
+        "unlock",
+        "player",
+        "camera",
+        "settings",
+        "logic",
+        "static-collision",
+        "entities",
+    };
 };
 
 template <>

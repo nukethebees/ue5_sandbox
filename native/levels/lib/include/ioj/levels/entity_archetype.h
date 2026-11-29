@@ -70,15 +70,19 @@ using ioj::to_string;
 namespace ioj {
 template <>
 inline constexpr MinMax<levels::EntityArchetype> enum_range<levels::EntityArchetype>{
-    levels::EntityArchetype::PlayerFighter, levels::EntityArchetype::Fighter};
+    levels::EntityArchetype::PlayerFighter,
+    levels::EntityArchetype::Fighter,
+};
 
 template <>
 struct EnumTraits<levels::EntityArchetype> {
-    static constexpr std::array values{levels::EntityArchetype::PlayerFighter,
-                                       levels::EntityArchetype::CapitalShip,
-                                       levels::EntityArchetype::StaticTurret,
-                                       levels::EntityArchetype::TubeSpinner,
-                                       levels::EntityArchetype::Fighter};
+    static constexpr std::array values{
+        levels::EntityArchetype::PlayerFighter,
+        levels::EntityArchetype::CapitalShip,
+        levels::EntityArchetype::StaticTurret,
+        levels::EntityArchetype::TubeSpinner,
+        levels::EntityArchetype::Fighter,
+    };
 };
 
 template <>
@@ -88,13 +92,19 @@ template <>
 
 template <>
 inline constexpr auto enum_strings<levels::EntityArchetype, Name>{
-    PackedStrings{"PlayerFighter\000CapitalShip\000StaticTurret\000TubeSpinner\000Fighter",
-                  std::array<std::uint8_t, 6>{0, 14, 26, 39, 51, 59}}};
+    PackedStrings{
+        "PlayerFighter\000CapitalShip\000StaticTurret\000TubeSpinner\000Fighter",
+        std::array<std::uint8_t, 6>{0, 14, 26, 39, 51, 59},
+    },
+};
 
 template <>
 inline constexpr auto enum_strings<levels::EntityArchetype, Serialized>{
-    PackedStrings{"player-fighter\000capital-ship\000static-turret\000tube-spinner\000fighter",
-                  std::array<std::uint8_t, 6>{0, 15, 28, 42, 55, 63}}};
+    PackedStrings{
+        "player-fighter\000capital-ship\000static-turret\000tube-spinner\000fighter",
+        std::array<std::uint8_t, 6>{0, 15, 28, 42, 55, 63},
+    },
+};
 } // namespace ioj
 namespace std {
 template <>

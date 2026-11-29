@@ -143,39 +143,46 @@ using ioj::to_serialized_string;
 namespace ioj {
 template <>
 inline constexpr MinMax<lispb::codegen::SchemaProperty> enum_range<lispb::codegen::SchemaProperty>{
-    lispb::codegen::SchemaProperty::api_name, lispb::codegen::SchemaProperty::ordering};
+    lispb::codegen::SchemaProperty::api_name,
+    lispb::codegen::SchemaProperty::ordering,
+};
 
 template <>
-inline constexpr auto enum_strings<lispb::codegen::SchemaProperty, Serialized>{PackedStrings{
-    "api-name\000append-columns\000apply\000availability-provider\000backend\000bias\000bind-"
-    "access\000bit-order\000bit-width\000bits\000body\000byte-order\000category\000case\000enum-"
-    "accessor\000clipping\000comparison\000comparison-noexcept\000const\000constexpr\000constraint-"
-    "policy\000count\000custom-row\000default\000definition-in-source\000definitions-in-"
-    "source\000dependencies\000device\000description\000display-name\000encoding\000enum-"
-    "array\000equivalent-accessor\000equivalent-constructor\000equivalent-member\000equivalent-"
-    "type\000exponent-bits\000export-specifier\000field-enum-name\000field-mask-"
-    "name\000finite\000fixed-schema\000form\000format\000fractional-bits\000friend-"
-    "kind\000friends\000generate-s7-reader\000generate-s7-writer\000s7-writer-includes\000generate-"
-    "member-names\000header\000header-"
-    "include\000headers\000helpers\000initializer\000inline\000invalid-"
-    "value\000kind\000layout\000layout-only\000mask-dimensions\000mask-"
-    "field\000max\000maximum\000method-access\000min\000minimum\000namespace\000native-"
-    "api\000nested\000nodiscard\000noexcept\000nonempty\000nonnegative\000nonzero\000options-"
-    "provider\000pass-by\000positive\000prelude\000required\000requires\000reserved-"
-    "codes\000rounding\000s7-constructor\000s7-constructors\000s7-exclude\000s7-name\000s7-"
-    "positional\000s7-reader-includes\000s7-tag\000sentinel\000serialized-name\000sign-"
-    "bits\000signed\000significand-"
-    "bits\000source\000spelling\000static\000step\000storage\000suffix\000tag\000target-"
-    "name\000target-storage\000target-access\000template-parameters\000tooltip\000total-"
-    "bits\000trailing-return-type\000unit\000using-declarations\000validation\000validation-"
-    "dependencies\000value\000pack\000groups\000contiguous-groups\000ordering",
-    std::array<std::uint16_t, 120>{
-        0,    9,    24,   30,   52,   60,   65,   77,   87,   97,   102,  107,  118,  127,  132,
-        146,  155,  166,  186,  192,  202,  220,  226,  237,  245,  266,  288,  301,  308,  320,
-        333,  342,  353,  373,  396,  414,  430,  444,  461,  477,  493,  500,  513,  518,  525,
-        541,  553,  561,  580,  599,  618,  640,  647,  662,  670,  678,  690,  697,  711,  716,
-        723,  735,  751,  762,  766,  774,  788,  792,  800,  810,  821,  828,  838,  847,  856,
-        868,  876,  893,  901,  910,  918,  927,  936,  951,  960,  975,  991,  1002, 1010, 1024,
-        1043, 1050, 1059, 1075, 1085, 1092, 1109, 1116, 1125, 1132, 1137, 1145, 1152, 1156, 1168,
-        1183, 1197, 1217, 1225, 1236, 1257, 1262, 1281, 1292, 1316, 1322, 1327, 1334, 1352, 1361}}};
+inline constexpr auto enum_strings<lispb::codegen::SchemaProperty, Serialized>{
+    PackedStrings{
+        "api-name\000append-columns\000apply\000availability-provider\000backend\000bias\000bind-"
+        "access\000bit-order\000bit-width\000bits\000body\000byte-"
+        "order\000category\000case\000enum-accessor\000clipping\000comparison\000comparison-"
+        "noexcept\000const\000constexpr\000constraint-policy\000count\000custom-"
+        "row\000default\000definition-in-source\000definitions-in-"
+        "source\000dependencies\000device\000description\000display-name\000encoding\000enum-"
+        "array\000equivalent-accessor\000equivalent-constructor\000equivalent-member\000equivalent-"
+        "type\000exponent-bits\000export-specifier\000field-enum-name\000field-mask-"
+        "name\000finite\000fixed-schema\000form\000format\000fractional-bits\000friend-"
+        "kind\000friends\000generate-s7-reader\000generate-s7-writer\000s7-writer-"
+        "includes\000generate-member-names\000header\000header-"
+        "include\000headers\000helpers\000initializer\000inline\000invalid-"
+        "value\000kind\000layout\000layout-only\000mask-dimensions\000mask-"
+        "field\000max\000maximum\000method-access\000min\000minimum\000namespace\000native-"
+        "api\000nested\000nodiscard\000noexcept\000nonempty\000nonnegative\000nonzero\000options-"
+        "provider\000pass-by\000positive\000prelude\000required\000requires\000reserved-"
+        "codes\000rounding\000s7-constructor\000s7-constructors\000s7-exclude\000s7-name\000s7-"
+        "positional\000s7-reader-includes\000s7-tag\000sentinel\000serialized-name\000sign-"
+        "bits\000signed\000significand-"
+        "bits\000source\000spelling\000static\000step\000storage\000suffix\000tag\000target-"
+        "name\000target-storage\000target-access\000template-parameters\000tooltip\000total-"
+        "bits\000trailing-return-type\000unit\000using-declarations\000validation\000validation-"
+        "dependencies\000value\000pack\000groups\000contiguous-groups\000ordering",
+        std::array<std::uint16_t, 120>{
+            0,    9,    24,   30,   52,   60,   65,   77,   87,   97,   102,  107,  118,  127,
+            132,  146,  155,  166,  186,  192,  202,  220,  226,  237,  245,  266,  288,  301,
+            308,  320,  333,  342,  353,  373,  396,  414,  430,  444,  461,  477,  493,  500,
+            513,  518,  525,  541,  553,  561,  580,  599,  618,  640,  647,  662,  670,  678,
+            690,  697,  711,  716,  723,  735,  751,  762,  766,  774,  788,  792,  800,  810,
+            821,  828,  838,  847,  856,  868,  876,  893,  901,  910,  918,  927,  936,  951,
+            960,  975,  991,  1002, 1010, 1024, 1043, 1050, 1059, 1075, 1085, 1092, 1109, 1116,
+            1125, 1132, 1137, 1145, 1152, 1156, 1168, 1183, 1197, 1217, 1225, 1236, 1257, 1262,
+            1281, 1292, 1316, 1322, 1327, 1334, 1352, 1361},
+    },
+};
 } // namespace ioj

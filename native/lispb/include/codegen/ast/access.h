@@ -35,13 +35,17 @@ using ioj::to_serialized_string;
 namespace ioj {
 template <>
 inline constexpr MinMax<lispb::codegen::Access> enum_range<lispb::codegen::Access>{
-    lispb::codegen::Access::public_, lispb::codegen::Access::private_};
+    lispb::codegen::Access::public_,
+    lispb::codegen::Access::private_,
+};
 
 template <>
 struct EnumTraits<lispb::codegen::Access> {
-    static constexpr std::array values{lispb::codegen::Access::public_,
-                                       lispb::codegen::Access::protected_,
-                                       lispb::codegen::Access::private_};
+    static constexpr std::array values{
+        lispb::codegen::Access::public_,
+        lispb::codegen::Access::protected_,
+        lispb::codegen::Access::private_,
+    };
 };
 
 template <>

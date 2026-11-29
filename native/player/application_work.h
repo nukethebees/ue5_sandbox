@@ -44,7 +44,9 @@ enum class ApplicationError : ApplicationErrorUnderlying {
 
 template <>
 inline constexpr MinMax<ApplicationError> enum_range<ApplicationError>{
-    ApplicationError::LocateFiles, ApplicationError::UnexpectedException};
+    ApplicationError::LocateFiles,
+    ApplicationError::UnexpectedException,
+};
 
 struct LaunchRequestIndex;
 
@@ -138,8 +140,10 @@ enum class LoopControl : LoopControlUnderlying {
 };
 
 template <>
-inline constexpr MinMax<LoopControl> enum_range<LoopControl>{LoopControl::Launch,
-                                                             LoopControl::RecoverToMainMenu};
+inline constexpr MinMax<LoopControl> enum_range<LoopControl>{
+    LoopControl::Launch,
+    LoopControl::RecoverToMainMenu,
+};
 
 struct ApplicationWork;
 
@@ -250,12 +254,15 @@ struct ApplicationWork : detail::ApplicationWorkBase {
 static_assert(valid_packed_value_layout<ApplicationWork>());
 
 template <>
-inline constexpr auto enum_strings<ApplicationError, Name>{PackedStrings{
-    "LocateFiles\000LoadSettings\000OpenProfiles\000InitializeSdl\000ConfigureWindow\000Synchronize"
-    "Viewport\000StartEngine\000TickEngine\000ShutdownEngine\000CriticalEngineFailure\000PresentMai"
-    "nMenu\000PresentPause\000LoadCatalog\000LoadLevel\000InitializeLevel\000ReleaseLevelWorld\000A"
-    "waitReadiness\000ApplySettings\000SaveSettings\000SaveProfile\000SaveScore\000UnexpectedExcept"
-    "ion",
-    std::array<std::uint16_t, 23>{0,   12,  25,  38,  52,  68,  88,  100, 111, 126, 148, 164,
-                                  177, 189, 199, 215, 233, 248, 262, 275, 287, 297, 317}}};
+inline constexpr auto enum_strings<ApplicationError, Name>{
+    PackedStrings{
+        "LocateFiles\000LoadSettings\000OpenProfiles\000InitializeSdl\000ConfigureWindow\000Synchro"
+        "nizeViewport\000StartEngine\000TickEngine\000ShutdownEngine\000CriticalEngineFailure\000Pr"
+        "esentMainMenu\000PresentPause\000LoadCatalog\000LoadLevel\000InitializeLevel\000ReleaseLev"
+        "elWorld\000AwaitReadiness\000ApplySettings\000SaveSettings\000SaveProfile\000SaveScore\000"
+        "UnexpectedException",
+        std::array<std::uint16_t, 23>{0,   12,  25,  38,  52,  68,  88,  100, 111, 126, 148, 164,
+                                      177, 189, 199, 215, 233, 248, 262, 275, 287, 297, 317},
+    },
+};
 } // namespace ioj

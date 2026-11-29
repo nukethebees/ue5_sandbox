@@ -10,17 +10,19 @@
 
 namespace ioj::settings {
 struct Radar {
-    static constexpr std::array<std::string_view, 11> member_names{"enabled",
-                                                                   "combat_range",
-                                                                   "tactical_range",
-                                                                   "maximum_range",
-                                                                   "combat_display_radius",
-                                                                   "grid_opacity",
-                                                                   "core_cell_radius",
-                                                                   "combat_cell_radius",
-                                                                   "tactical_cell_radius",
-                                                                   "strategic_cell_radius",
-                                                                   "glyph_size_scale"};
+    static constexpr std::array<std::string_view, 11> member_names{
+        "enabled",
+        "combat_range",
+        "tactical_range",
+        "maximum_range",
+        "combat_display_radius",
+        "grid_opacity",
+        "core_cell_radius",
+        "combat_cell_radius",
+        "tactical_cell_radius",
+        "strategic_cell_radius",
+        "glyph_size_scale",
+    };
 
     bool operator==(Radar const&) const = default;
 
@@ -42,17 +44,19 @@ template <>
 struct RecordSchema<settings::Radar> {
     static constexpr std::string_view tag{"radar"};
 
-    static constexpr std::array<std::string_view, 11> field_names{"enabled",
-                                                                  "combat-range",
-                                                                  "tactical-range",
-                                                                  "maximum-range",
-                                                                  "combat-display-radius",
-                                                                  "grid-opacity",
-                                                                  "core-cell-radius",
-                                                                  "combat-cell-radius",
-                                                                  "tactical-cell-radius",
-                                                                  "strategic-cell-radius",
-                                                                  "glyph-size-scale"};
+    static constexpr std::array<std::string_view, 11> field_names{
+        "enabled",
+        "combat-range",
+        "tactical-range",
+        "maximum-range",
+        "combat-display-radius",
+        "grid-opacity",
+        "core-cell-radius",
+        "combat-cell-radius",
+        "tactical-cell-radius",
+        "strategic-cell-radius",
+        "glyph-size-scale",
+    };
 
     static constexpr bool writable{true};
 };

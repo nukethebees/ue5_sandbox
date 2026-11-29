@@ -13,6 +13,7 @@
 #include <codegen/ast/template_id.h>
 #include <lispb/indices.h>
 
+#include <cstddef>
 #include <cstdint>
 #include <optional>
 #include <span>
@@ -84,6 +85,7 @@ class CppRenderer {
                      bool equal = false);
     auto expr_precedence(Expr expr) -> int;
     auto integer_constant(Expr value) const -> std::optional<IntegerConstant>;
+    auto is_numeric_initializer(Syntax value) const -> bool;
     auto brace_integer_type(CppTypeId type, EnvironmentId scope) -> IntegerType;
     auto append_integer_constant(std::string& output,
                                  IntegerConstant value,
@@ -95,10 +97,21 @@ class CppRenderer {
                             CppTypeId destination,
                             RenderContext const& ctx,
                             int minimum = 0);
-    void append_initializer_elements(std::string& output,
-                                     ir::Range elements,
-                                     TypeDestination destination,
-                                     RenderContext const& ctx);
+    void append_initializer_list(std::string& output,
+                                 ir::Range elements,
+                                 TypeDestination destination,
+                                 RenderContext const& ctx,
+                                 bool followed_by_semicolon = false);
+    void append_wrapped_initializer(std::string& output,
+                                    Syntax value,
+                                    TypeDestination destination,
+                                    RenderContext const& ctx,
+                                    bool followed_by_semicolon);
+    void append_braced_list(std::string& output,
+                            std::span<Syntax const> values,
+                            RenderContext const& ctx,
+                            bool followed_by_semicolon,
+                            auto append_element);
     void append_initializer(std::string& output,
                             Syntax value,
                             TypeDestination destination,

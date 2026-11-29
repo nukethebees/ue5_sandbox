@@ -28,7 +28,10 @@ struct RecordSchema<profiles::ProfileSnapshot> {
     static constexpr std::string_view tag{"profile"};
 
     static constexpr std::array<std::string_view, 3> field_names{
-        "version", "metadata", "score-records"};
+        "version",
+        "metadata",
+        "score-records",
+    };
 
     static constexpr bool writable{true};
 };

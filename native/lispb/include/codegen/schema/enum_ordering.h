@@ -36,7 +36,9 @@ using ioj::to_serialized_string;
 namespace ioj {
 template <>
 inline constexpr MinMax<lispb::codegen::EnumOrdering> enum_range<lispb::codegen::EnumOrdering>{
-    lispb::codegen::EnumOrdering::manual, lispb::codegen::EnumOrdering::auto_};
+    lispb::codegen::EnumOrdering::manual,
+    lispb::codegen::EnumOrdering::auto_,
+};
 
 template <>
 inline constexpr auto enum_strings<lispb::codegen::EnumOrdering, Serialized>{

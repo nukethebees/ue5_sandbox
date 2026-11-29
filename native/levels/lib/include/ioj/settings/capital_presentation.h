@@ -12,12 +12,14 @@
 
 namespace ioj::settings {
 struct CapitalPresentation {
-    static constexpr std::array<std::string_view, 6> member_names{"n_small_explosions",
-                                                                  "time_between_explosions",
-                                                                  "min_small_explosion_range",
-                                                                  "max_small_explosion_range",
-                                                                  "large_explosion_delay",
-                                                                  "proxy_arrow_size"};
+    static constexpr std::array<std::string_view, 6> member_names{
+        "n_small_explosions",
+        "time_between_explosions",
+        "min_small_explosion_range",
+        "max_small_explosion_range",
+        "large_explosion_delay",
+        "proxy_arrow_size",
+    };
 
     bool operator==(CapitalPresentation const&) const = default;
 
@@ -34,12 +36,14 @@ template <>
 struct RecordSchema<settings::CapitalPresentation> {
     static constexpr std::string_view tag{"capital-ships-presentation"};
 
-    static constexpr std::array<std::string_view, 6> field_names{"n-small-explosions",
-                                                                 "time-between-explosions",
-                                                                 "min-small-explosion-range",
-                                                                 "max-small-explosion-range",
-                                                                 "large-explosion-delay",
-                                                                 "proxy-arrow-size"};
+    static constexpr std::array<std::string_view, 6> field_names{
+        "n-small-explosions",
+        "time-between-explosions",
+        "min-small-explosion-range",
+        "max-small-explosion-range",
+        "large-explosion-delay",
+        "proxy-arrow-size",
+    };
 
     static constexpr bool writable{true};
 };

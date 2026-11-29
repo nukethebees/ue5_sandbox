@@ -24,7 +24,8 @@ struct SoftTarget {
         "opacity",
         "pulse_opacity_boost",
         "pulse_duration",
-        "fade_out_duration"};
+        "fade_out_duration",
+    };
 
     bool operator==(SoftTarget const&) const = default;
 
@@ -61,7 +62,8 @@ struct RecordSchema<settings::SoftTarget> {
         "opacity",
         "pulse-opacity-boost",
         "pulse-duration",
-        "fade-out-duration"};
+        "fade-out-duration",
+    };
 
     static constexpr bool writable{true};
 };

@@ -39,7 +39,8 @@ template <>
 inline constexpr MinMax<kernel_codegen::detail::BinaryOperator>
     enum_range<kernel_codegen::detail::BinaryOperator>{
         kernel_codegen::detail::BinaryOperator::add,
-        kernel_codegen::detail::BinaryOperator::divide};
+        kernel_codegen::detail::BinaryOperator::divide,
+    };
 
 template <>
 inline constexpr auto enum_strings<kernel_codegen::detail::BinaryOperator, Serialized>{

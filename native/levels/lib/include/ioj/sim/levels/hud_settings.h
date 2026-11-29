@@ -11,8 +11,10 @@
 
 namespace ioj::sim {
 struct HudSettings {
-    static constexpr std::array<std::string_view, 2> member_names{"player_status_update_period",
-                                                                  "entity_count_update_period"};
+    static constexpr std::array<std::string_view, 2> member_names{
+        "player_status_update_period",
+        "entity_count_update_period",
+    };
 
     bool operator==(HudSettings const&) const = default;
 
@@ -25,8 +27,10 @@ template <>
 struct RecordSchema<sim::HudSettings> {
     static constexpr std::string_view tag{"hud"};
 
-    static constexpr std::array<std::string_view, 2> field_names{"player-status-update-period",
-                                                                 "entity-count-update-period"};
+    static constexpr std::array<std::string_view, 2> field_names{
+        "player-status-update-period",
+        "entity-count-update-period",
+    };
 
     static constexpr bool writable{true};
 };

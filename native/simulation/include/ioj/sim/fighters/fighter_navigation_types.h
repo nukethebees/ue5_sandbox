@@ -29,8 +29,10 @@ enum class NavigationRiskTier : NavigationRiskTierUnderlying {
 namespace ioj {
 template <>
 inline constexpr MinMax<sim::fighters::NavigationRiskTier>
-    enum_range<sim::fighters::NavigationRiskTier>{sim::fighters::NavigationRiskTier::Clear,
-                                                  sim::fighters::NavigationRiskTier::Immediate};
+    enum_range<sim::fighters::NavigationRiskTier>{
+        sim::fighters::NavigationRiskTier::Clear,
+        sim::fighters::NavigationRiskTier::Immediate,
+    };
 } // namespace ioj
 
 namespace ioj::sim::fighters {
@@ -163,10 +165,12 @@ static_assert(valid_packed_value_layout<AvoidanceChoice>());
 namespace ioj {
 template <>
 struct EnumTraits<sim::fighters::NavigationRiskTier> {
-    static constexpr std::array values{sim::fighters::NavigationRiskTier::Clear,
-                                       sim::fighters::NavigationRiskTier::Nearby,
-                                       sim::fighters::NavigationRiskTier::Active,
-                                       sim::fighters::NavigationRiskTier::Immediate};
+    static constexpr std::array values{
+        sim::fighters::NavigationRiskTier::Clear,
+        sim::fighters::NavigationRiskTier::Nearby,
+        sim::fighters::NavigationRiskTier::Active,
+        sim::fighters::NavigationRiskTier::Immediate,
+    };
 };
 
 template <>

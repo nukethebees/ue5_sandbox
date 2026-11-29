@@ -29,7 +29,10 @@ struct RecordSchema<settings::AttackDistanceBandValue> {
     static constexpr std::string_view tag{"attack-distance-band"};
 
     static constexpr std::array<std::string_view, 3> field_names{
-        "minimum-ratio", "desired-ratio", "maximum-ratio"};
+        "minimum-ratio",
+        "desired-ratio",
+        "maximum-ratio",
+    };
 
     static constexpr bool writable{true};
 };

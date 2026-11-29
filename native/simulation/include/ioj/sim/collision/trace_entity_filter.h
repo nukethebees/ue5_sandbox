@@ -23,5 +23,6 @@ template <>
 inline constexpr MinMax<sim::collision::TraceEntityFilter>
     enum_range<sim::collision::TraceEntityFilter>{
         sim::collision::TraceEntityFilter::None,
-        sim::collision::TraceEntityFilter::ExcludeFighters};
+        sim::collision::TraceEntityFilter::ExcludeFighters,
+    };
 } // namespace ioj

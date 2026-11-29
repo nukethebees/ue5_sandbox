@@ -35,8 +35,10 @@ using ioj::to_serialized_string;
 namespace ioj {
 template <>
 inline constexpr MinMax<lispb::codegen::QuantizationClipping>
-    enum_range<lispb::codegen::QuantizationClipping>{lispb::codegen::QuantizationClipping::reject,
-                                                     lispb::codegen::QuantizationClipping::clamp};
+    enum_range<lispb::codegen::QuantizationClipping>{
+        lispb::codegen::QuantizationClipping::reject,
+        lispb::codegen::QuantizationClipping::clamp,
+    };
 
 template <>
 inline constexpr auto enum_strings<lispb::codegen::QuantizationClipping, Serialized>{

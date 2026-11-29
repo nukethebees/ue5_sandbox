@@ -37,7 +37,8 @@ template <>
 inline constexpr MinMax<material_synth::TextureSamplerType>
     enum_range<material_synth::TextureSamplerType>{
         material_synth::TextureSamplerType::linear_color,
-        material_synth::TextureSamplerType::linear_grayscale};
+        material_synth::TextureSamplerType::linear_grayscale,
+    };
 
 template <>
 inline constexpr auto enum_strings<material_synth::TextureSamplerType, Serialized>{

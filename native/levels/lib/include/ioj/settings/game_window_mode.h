@@ -30,13 +30,18 @@ enum class GameWindowMode : GameWindowModeUnderlying {
 }
 
 template <>
-inline constexpr MinMax<GameWindowMode> enum_range<GameWindowMode>{GameWindowMode::Windowed,
-                                                                   GameWindowMode::Fullscreen};
+inline constexpr MinMax<GameWindowMode> enum_range<GameWindowMode>{
+    GameWindowMode::Windowed,
+    GameWindowMode::Fullscreen,
+};
 
 template <>
 struct EnumTraits<GameWindowMode> {
     static constexpr std::array values{
-        GameWindowMode::Windowed, GameWindowMode::Borderless, GameWindowMode::Fullscreen};
+        GameWindowMode::Windowed,
+        GameWindowMode::Borderless,
+        GameWindowMode::Fullscreen,
+    };
 };
 
 template <>

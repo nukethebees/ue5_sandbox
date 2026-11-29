@@ -8,8 +8,10 @@
 
 namespace ioj::sim::player {
 struct PlayerResourceState {
-    static constexpr std::array<std::string_view, 2> member_names{"thrust_energy",
-                                                                  "thrust_change_rate"};
+    static constexpr std::array<std::string_view, 2> member_names{
+        "thrust_energy",
+        "thrust_change_rate",
+    };
 
     float thrust_energy{1.f};
     float thrust_change_rate{};

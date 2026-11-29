@@ -29,7 +29,11 @@ using ioj::to_serialized_string;
     try_parse_serialized_run_end_reason(std::string_view const value) noexcept
     -> std::optional<RunEndReason> {
     std::array<std::string_view, 4> constexpr names{
-        "level_completed", "duration_reached", "orchestrator_reset", "world_end"};
+        "level_completed",
+        "duration_reached",
+        "orchestrator_reset",
+        "world_end",
+    };
     return try_parse_enum<RunEndReason>(value, names);
 }
 
@@ -38,18 +42,25 @@ using ioj::to_serialized_string;
 namespace ioj {
 template <>
 inline constexpr MinMax<sim::RunEndReason> enum_range<sim::RunEndReason>{
-    sim::RunEndReason::LevelCompleted, sim::RunEndReason::WorldEnd};
+    sim::RunEndReason::LevelCompleted,
+    sim::RunEndReason::WorldEnd,
+};
 
 template <>
 struct EnumTraits<sim::RunEndReason> {
-    static constexpr std::array values{sim::RunEndReason::LevelCompleted,
-                                       sim::RunEndReason::DurationReached,
-                                       sim::RunEndReason::OrchestratorReset,
-                                       sim::RunEndReason::WorldEnd};
+    static constexpr std::array values{
+        sim::RunEndReason::LevelCompleted,
+        sim::RunEndReason::DurationReached,
+        sim::RunEndReason::OrchestratorReset,
+        sim::RunEndReason::WorldEnd,
+    };
 };
 
 template <>
 inline constexpr auto enum_strings<sim::RunEndReason, Serialized>{
-    PackedStrings{"level_completed\000duration_reached\000orchestrator_reset\000world_end",
-                  std::array<std::uint8_t, 5>{0, 16, 33, 52, 62}}};
+    PackedStrings{
+        "level_completed\000duration_reached\000orchestrator_reset\000world_end",
+        std::array<std::uint8_t, 5>{0, 16, 33, 52, 62},
+    },
+};
 } // namespace ioj

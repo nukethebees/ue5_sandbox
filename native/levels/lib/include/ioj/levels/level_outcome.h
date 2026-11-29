@@ -30,13 +30,18 @@ enum class LevelOutcome : LevelOutcomeUnderlying {
 }
 
 template <>
-inline constexpr MinMax<LevelOutcome> enum_range<LevelOutcome>{LevelOutcome::Victory,
-                                                               LevelOutcome::Stopped};
+inline constexpr MinMax<LevelOutcome> enum_range<LevelOutcome>{
+    LevelOutcome::Victory,
+    LevelOutcome::Stopped,
+};
 
 template <>
 struct EnumTraits<LevelOutcome> {
     static constexpr std::array values{
-        LevelOutcome::Victory, LevelOutcome::Defeat, LevelOutcome::Stopped};
+        LevelOutcome::Victory,
+        LevelOutcome::Defeat,
+        LevelOutcome::Stopped,
+    };
 };
 
 template <>

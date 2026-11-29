@@ -37,7 +37,8 @@ template <>
 inline constexpr MinMax<kernel_codegen::detail::OperationKind>
     enum_range<kernel_codegen::detail::OperationKind>{
         kernel_codegen::detail::OperationKind::map,
-        kernel_codegen::detail::OperationKind::component_map};
+        kernel_codegen::detail::OperationKind::component_map,
+    };
 
 template <>
 inline constexpr auto enum_strings<kernel_codegen::detail::OperationKind, Serialized>{

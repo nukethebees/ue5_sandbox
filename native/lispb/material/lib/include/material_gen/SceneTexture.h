@@ -35,7 +35,9 @@ using ioj::to_serialized_string;
 namespace ioj {
 template <>
 inline constexpr MinMax<material_synth::SceneTexture> enum_range<material_synth::SceneTexture>{
-    material_synth::SceneTexture::post_process_input0, material_synth::SceneTexture::scene_depth};
+    material_synth::SceneTexture::post_process_input0,
+    material_synth::SceneTexture::scene_depth,
+};
 
 template <>
 inline constexpr auto enum_strings<material_synth::SceneTexture, Serialized>{

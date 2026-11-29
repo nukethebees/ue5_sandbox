@@ -23,8 +23,10 @@ enum class PackedState : PackedStateUnderlying {
 namespace ioj {
 template <>
 inline constexpr MinMax<codegen_compile_fixture::PackedState>
-    enum_range<codegen_compile_fixture::PackedState>{codegen_compile_fixture::PackedState::Zero,
-                                                     codegen_compile_fixture::PackedState::Max};
+    enum_range<codegen_compile_fixture::PackedState>{
+        codegen_compile_fixture::PackedState::Zero,
+        codegen_compile_fixture::PackedState::Max,
+    };
 } // namespace ioj
 
 namespace codegen_compile_fixture {
@@ -50,8 +52,10 @@ enum class TinyState : TinyStateUnderlying {
 namespace ioj {
 template <>
 inline constexpr MinMax<codegen_compile_fixture::TinyState>
-    enum_range<codegen_compile_fixture::TinyState>{codegen_compile_fixture::TinyState::Zero,
-                                                   codegen_compile_fixture::TinyState::Max};
+    enum_range<codegen_compile_fixture::TinyState>{
+        codegen_compile_fixture::TinyState::Zero,
+        codegen_compile_fixture::TinyState::Max,
+    };
 } // namespace ioj
 
 namespace codegen_compile_fixture {
@@ -68,8 +72,10 @@ enum class DomainState : DomainStateUnderlying {
 namespace ioj {
 template <>
 inline constexpr MinMax<codegen_compile_fixture::DomainState>
-    enum_range<codegen_compile_fixture::DomainState>{codegen_compile_fixture::DomainState::Zero,
-                                                     codegen_compile_fixture::DomainState::One};
+    enum_range<codegen_compile_fixture::DomainState>{
+        codegen_compile_fixture::DomainState::Zero,
+        codegen_compile_fixture::DomainState::One,
+    };
 
 template <>
 [[nodiscard]] constexpr auto enum_count<codegen_compile_fixture::DomainState>() noexcept

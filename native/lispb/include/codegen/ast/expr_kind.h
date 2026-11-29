@@ -48,7 +48,9 @@ enum class ExprKind : ExprKindUnderlying {
 namespace ioj {
 template <>
 inline constexpr MinMax<lispb::codegen::ExprKind> enum_range<lispb::codegen::ExprKind>{
-    lispb::codegen::ExprKind::invalid, lispb::codegen::ExprKind::symbol_reference};
+    lispb::codegen::ExprKind::invalid,
+    lispb::codegen::ExprKind::symbol_reference,
+};
 
 template <>
 [[nodiscard]] constexpr auto enum_count<lispb::codegen::ExprKind>() noexcept -> std::size_t {

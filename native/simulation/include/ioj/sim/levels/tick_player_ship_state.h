@@ -22,5 +22,7 @@ enum class TickPlayerShipState : TickPlayerShipStateUnderlying {
 namespace ioj {
 template <>
 inline constexpr MinMax<sim::TickPlayerShipState> enum_range<sim::TickPlayerShipState>{
-    sim::TickPlayerShipState::NotPresent, sim::TickPlayerShipState::PresentDead};
+    sim::TickPlayerShipState::NotPresent,
+    sim::TickPlayerShipState::PresentDead,
+};
 } // namespace ioj

@@ -33,6 +33,8 @@ enum class ParameterPassing : ParameterPassingUnderlying {
 namespace ioj {
 template <>
 inline constexpr MinMax<lispb::codegen::ParameterPassing>
-    enum_range<lispb::codegen::ParameterPassing>{lispb::codegen::ParameterPassing::const_reference,
-                                                 lispb::codegen::ParameterPassing::value};
+    enum_range<lispb::codegen::ParameterPassing>{
+        lispb::codegen::ParameterPassing::const_reference,
+        lispb::codegen::ParameterPassing::value,
+    };
 } // namespace ioj

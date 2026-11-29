@@ -34,7 +34,9 @@ using ioj::to_serialized_string;
 namespace ioj {
 template <>
 inline constexpr MinMax<lispb::codegen::LayoutKind> enum_range<lispb::codegen::LayoutKind>{
-    lispb::codegen::LayoutKind::native, lispb::codegen::LayoutKind::packed};
+    lispb::codegen::LayoutKind::native,
+    lispb::codegen::LayoutKind::packed,
+};
 
 template <>
 inline constexpr auto enum_strings<lispb::codegen::LayoutKind, Serialized>{

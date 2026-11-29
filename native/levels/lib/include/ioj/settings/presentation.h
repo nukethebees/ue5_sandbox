@@ -17,7 +17,13 @@
 namespace ioj::settings {
 struct Presentation {
     static constexpr std::array<std::string_view, 6> member_names{
-        "player_ship", "laser_projectiles", "capital_ships", "turrets", "entity_overlay", "radar"};
+        "player_ship",
+        "laser_projectiles",
+        "capital_ships",
+        "turrets",
+        "entity_overlay",
+        "radar",
+    };
 
     bool operator==(Presentation const&) const = default;
 
@@ -35,7 +41,13 @@ struct RecordSchema<settings::Presentation> {
     static constexpr std::string_view tag{"presentation"};
 
     static constexpr std::array<std::string_view, 6> field_names{
-        "player-ship", "laser-projectiles", "capital-ships", "turrets", "entity-overlay", "radar"};
+        "player-ship",
+        "laser-projectiles",
+        "capital-ships",
+        "turrets",
+        "entity-overlay",
+        "radar",
+    };
 
     static constexpr bool writable{true};
 };

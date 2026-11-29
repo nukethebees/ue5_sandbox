@@ -14,7 +14,10 @@
 namespace ioj::sim {
 struct SpinnerSimConfig {
     static constexpr std::array<std::string_view, 3> member_names{
-        "fire_point_offsets", "yaw_rotation_speed_degrees", "laser"};
+        "fire_point_offsets",
+        "yaw_rotation_speed_degrees",
+        "laser",
+    };
 
     bool operator==(SpinnerSimConfig const&) const = default;
 
@@ -29,7 +32,10 @@ struct RecordSchema<sim::SpinnerSimConfig> {
     static constexpr std::string_view tag{"tube-spinners"};
 
     static constexpr std::array<std::string_view, 3> field_names{
-        "", "yaw-rotation-speed-degrees", "laser"};
+        "",
+        "yaw-rotation-speed-degrees",
+        "laser",
+    };
 
     static constexpr bool writable{true};
 };

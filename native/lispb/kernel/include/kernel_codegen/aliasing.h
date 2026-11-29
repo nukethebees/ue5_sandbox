@@ -36,7 +36,8 @@ template <>
 inline constexpr MinMax<kernel_codegen::detail::Aliasing>
     enum_range<kernel_codegen::detail::Aliasing>{
         kernel_codegen::detail::Aliasing::output_disjoint,
-        kernel_codegen::detail::Aliasing::pairwise_disjoint};
+        kernel_codegen::detail::Aliasing::pairwise_disjoint,
+    };
 
 template <>
 inline constexpr auto enum_strings<kernel_codegen::detail::Aliasing, Serialized>{

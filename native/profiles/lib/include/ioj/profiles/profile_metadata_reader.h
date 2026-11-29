@@ -16,8 +16,10 @@ struct TypeReader<profiles::ProfileMetadata> : RecordReader<profiles::ProfileMet
 
     static ReadResult<value_type> construct(DecodeContext ctx) {
         return construct_record<value_type>(ctx, [](auto take) {
-            return value_type{.profile_id = take.template operator()<0ULL>(),
-                              .display_name = take.template operator()<1ULL>()};
+            return value_type{
+                .profile_id = take.template operator()<0ULL>(),
+                .display_name = take.template operator()<1ULL>(),
+            };
         });
     }
 };

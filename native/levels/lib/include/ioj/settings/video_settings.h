@@ -15,24 +15,26 @@
 
 namespace ioj {
 struct VideoSettings {
-    static constexpr std::array<std::string_view, 18> member_names{"resolution",
-                                                                   "window_mode",
-                                                                   "vsync",
-                                                                   "frame_rate_limit",
-                                                                   "resolution_scale",
-                                                                   "overall_quality",
-                                                                   "view_distance_quality",
-                                                                   "aa_method",
-                                                                   "aa_quality",
-                                                                   "shadow_quality",
-                                                                   "global_illumination_quality",
-                                                                   "reflections_quality",
-                                                                   "post_processing_quality",
-                                                                   "texture_quality",
-                                                                   "effects_quality",
-                                                                   "shading_quality",
-                                                                   "bloom",
-                                                                   "motion_blur"};
+    static constexpr std::array<std::string_view, 18> member_names{
+        "resolution",
+        "window_mode",
+        "vsync",
+        "frame_rate_limit",
+        "resolution_scale",
+        "overall_quality",
+        "view_distance_quality",
+        "aa_method",
+        "aa_quality",
+        "shadow_quality",
+        "global_illumination_quality",
+        "reflections_quality",
+        "post_processing_quality",
+        "texture_quality",
+        "effects_quality",
+        "shading_quality",
+        "bloom",
+        "motion_blur",
+    };
 
     bool operator==(VideoSettings const&) const = default;
 
@@ -61,24 +63,26 @@ template <>
 struct RecordSchema<VideoSettings> {
     static constexpr std::string_view tag{"video-settings"};
 
-    static constexpr std::array<std::string_view, 18> field_names{"resolution",
-                                                                  "window-mode",
-                                                                  "vsync",
-                                                                  "frame-rate-limit",
-                                                                  "resolution-scale",
-                                                                  "",
-                                                                  "view-distance-quality",
-                                                                  "aa-method",
-                                                                  "aa-quality",
-                                                                  "shadow-quality",
-                                                                  "global-illumination-quality",
-                                                                  "reflections-quality",
-                                                                  "post-processing-quality",
-                                                                  "texture-quality",
-                                                                  "effects-quality",
-                                                                  "shading-quality",
-                                                                  "bloom",
-                                                                  "motion-blur"};
+    static constexpr std::array<std::string_view, 18> field_names{
+        "resolution",
+        "window-mode",
+        "vsync",
+        "frame-rate-limit",
+        "resolution-scale",
+        "",
+        "view-distance-quality",
+        "aa-method",
+        "aa-quality",
+        "shadow-quality",
+        "global-illumination-quality",
+        "reflections-quality",
+        "post-processing-quality",
+        "texture-quality",
+        "effects-quality",
+        "shading-quality",
+        "bloom",
+        "motion-blur",
+    };
 
     static constexpr bool writable{true};
 };

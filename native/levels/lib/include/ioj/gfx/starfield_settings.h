@@ -20,11 +20,13 @@ struct GenerationSettings {
 };
 
 struct StarSettings {
-    static constexpr std::array<std::string_view, 5> member_names{"scale",
-                                                                  "size_multiplier",
-                                                                  "global_brightness",
-                                                                  "colour_variation_strength",
-                                                                  "parallax_strength"};
+    static constexpr std::array<std::string_view, 5> member_names{
+        "scale",
+        "size_multiplier",
+        "global_brightness",
+        "colour_variation_strength",
+        "parallax_strength",
+    };
 
     bool operator==(StarSettings const&) const = default;
 
@@ -55,7 +57,10 @@ struct StellarClusterSettings {
 
 struct DustLaneSettings {
     static constexpr std::array<std::string_view, 3> member_names{
-        "strength", "width_degrees", "irregularity"};
+        "strength",
+        "width_degrees",
+        "irregularity",
+    };
 
     bool operator==(DustLaneSettings const&) const = default;
 
@@ -66,7 +71,11 @@ struct DustLaneSettings {
 
 struct BrightStarSettings {
     static constexpr std::array<std::string_view, 4> member_names{
-        "fraction", "size_multiplier", "brightness_multiplier", "shape_strength"};
+        "fraction",
+        "size_multiplier",
+        "brightness_multiplier",
+        "shape_strength",
+    };
 
     bool operator==(BrightStarSettings const&) const = default;
 
@@ -113,16 +122,18 @@ struct NebularKnotSettings {
 };
 
 struct Settings {
-    static constexpr std::array<std::string_view, 10> member_names{"generation",
-                                                                   "star",
-                                                                   "galactic_band",
-                                                                   "stellar_cluster",
-                                                                   "dust_lane",
-                                                                   "bright_star",
-                                                                   "twinkle",
-                                                                   "galactic_haze",
-                                                                   "galactic_core",
-                                                                   "nebular_knot"};
+    static constexpr std::array<std::string_view, 10> member_names{
+        "generation",
+        "star",
+        "galactic_band",
+        "stellar_cluster",
+        "dust_lane",
+        "bright_star",
+        "twinkle",
+        "galactic_haze",
+        "galactic_core",
+        "nebular_knot",
+    };
 
     bool operator==(Settings const&) const = default;
 
@@ -152,11 +163,13 @@ template <>
 struct RecordSchema<starfield::StarSettings> {
     static constexpr std::string_view tag{"star"};
 
-    static constexpr std::array<std::string_view, 5> field_names{"scale",
-                                                                 "size-multiplier",
-                                                                 "global-brightness",
-                                                                 "colour-variation-strength",
-                                                                 "parallax-strength"};
+    static constexpr std::array<std::string_view, 5> field_names{
+        "scale",
+        "size-multiplier",
+        "global-brightness",
+        "colour-variation-strength",
+        "parallax-strength",
+    };
 
     static constexpr bool writable{true};
 };
@@ -184,7 +197,10 @@ struct RecordSchema<starfield::DustLaneSettings> {
     static constexpr std::string_view tag{"dust-lane"};
 
     static constexpr std::array<std::string_view, 3> field_names{
-        "strength", "width-degrees", "irregularity"};
+        "strength",
+        "width-degrees",
+        "irregularity",
+    };
 
     static constexpr bool writable{true};
 };
@@ -194,7 +210,11 @@ struct RecordSchema<starfield::BrightStarSettings> {
     static constexpr std::string_view tag{"bright-star"};
 
     static constexpr std::array<std::string_view, 4> field_names{
-        "fraction", "size-multiplier", "brightness-multiplier", "shape-strength"};
+        "fraction",
+        "size-multiplier",
+        "brightness-multiplier",
+        "shape-strength",
+    };
 
     static constexpr bool writable{true};
 };
@@ -239,16 +259,18 @@ template <>
 struct RecordSchema<starfield::Settings> {
     static constexpr std::string_view tag{"starfield"};
 
-    static constexpr std::array<std::string_view, 10> field_names{"generation",
-                                                                  "star",
-                                                                  "galactic-band",
-                                                                  "stellar-cluster",
-                                                                  "dust-lane",
-                                                                  "bright-star",
-                                                                  "twinkle",
-                                                                  "galactic-haze",
-                                                                  "galactic-core",
-                                                                  "nebular-knot"};
+    static constexpr std::array<std::string_view, 10> field_names{
+        "generation",
+        "star",
+        "galactic-band",
+        "stellar-cluster",
+        "dust-lane",
+        "bright-star",
+        "twinkle",
+        "galactic-haze",
+        "galactic-core",
+        "nebular-knot",
+    };
 
     static constexpr bool writable{true};
 };

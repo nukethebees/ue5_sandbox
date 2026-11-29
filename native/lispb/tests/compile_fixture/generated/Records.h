@@ -102,7 +102,10 @@ struct EmptySettings {
 
 struct WeaponSettings {
     static constexpr std::array<std::string_view, 3> member_names{
-        "damage", "turn_rate", "asset_distance"};
+        "damage",
+        "turn_rate",
+        "asset_distance",
+    };
 
     int damage{5};
     float turn_rate{2.f};
@@ -111,7 +114,10 @@ struct WeaponSettings {
 
 struct ActorSettings {
     static constexpr std::array<std::string_view, 3> member_names{
-        "max_health", "weapon", "optional_limit"};
+        "max_health",
+        "weapon",
+        "optional_limit",
+    };
 
     int max_health{100};
     WeaponSettings weapon{};
@@ -159,6 +165,9 @@ struct RecordSchema<codegen_compile_fixture::ActorSettings> {
     static constexpr std::string_view tag{"actor"};
 
     static constexpr std::array<std::string_view, 3> field_names{
-        "max-health", "weapon", "optional-limit"};
+        "max-health",
+        "weapon",
+        "optional-limit",
+    };
 };
 } // namespace ioj::s7

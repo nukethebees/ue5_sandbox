@@ -22,18 +22,20 @@
 
 namespace ioj::settings {
 struct SettingsValues {
-    static constexpr std::array<std::string_view, 12> member_names{"entity_geometry",
-                                                                   "tick",
-                                                                   "player_ship",
-                                                                   "laser_projectiles",
-                                                                   "capital_ships",
-                                                                   "fighters",
-                                                                   "turrets",
-                                                                   "tube_spinners",
-                                                                   "collision_grid",
-                                                                   "hud",
-                                                                   "presentation",
-                                                                   "starfield"};
+    static constexpr std::array<std::string_view, 12> member_names{
+        "entity_geometry",
+        "tick",
+        "player_ship",
+        "laser_projectiles",
+        "capital_ships",
+        "fighters",
+        "turrets",
+        "tube_spinners",
+        "collision_grid",
+        "hud",
+        "presentation",
+        "starfield",
+    };
 
     bool operator==(SettingsValues const&) const = default;
 
@@ -56,18 +58,20 @@ template <>
 struct RecordSchema<settings::SettingsValues> {
     static constexpr std::string_view tag{"settings"};
 
-    static constexpr std::array<std::string_view, 12> field_names{"entity-geometry",
-                                                                  "tick",
-                                                                  "player-ship",
-                                                                  "laser-projectiles",
-                                                                  "capital-ships",
-                                                                  "fighters",
-                                                                  "turrets",
-                                                                  "tube-spinners",
-                                                                  "collision-grid",
-                                                                  "hud",
-                                                                  "presentation",
-                                                                  "starfield"};
+    static constexpr std::array<std::string_view, 12> field_names{
+        "entity-geometry",
+        "tick",
+        "player-ship",
+        "laser-projectiles",
+        "capital-ships",
+        "fighters",
+        "turrets",
+        "tube-spinners",
+        "collision-grid",
+        "hud",
+        "presentation",
+        "starfield",
+    };
 
     static constexpr bool writable{true};
 };

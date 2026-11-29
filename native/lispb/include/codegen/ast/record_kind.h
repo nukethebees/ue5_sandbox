@@ -35,7 +35,9 @@ using ioj::to_serialized_string;
 namespace ioj {
 template <>
 inline constexpr MinMax<lispb::codegen::RecordKind> enum_range<lispb::codegen::RecordKind>{
-    lispb::codegen::RecordKind::struct_, lispb::codegen::RecordKind::union_};
+    lispb::codegen::RecordKind::struct_,
+    lispb::codegen::RecordKind::union_,
+};
 
 template <>
 inline constexpr auto enum_strings<lispb::codegen::RecordKind, Serialized>{

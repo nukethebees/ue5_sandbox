@@ -34,7 +34,14 @@ struct RecordSchema<profiles::ScoreRecord> {
     static constexpr std::string_view tag{"score"};
 
     static constexpr std::array<std::string_view, 7> field_names{
-        "date", "level-name", "team", "outcome", "end-reason", "kills", "time-seconds"};
+        "date",
+        "level-name",
+        "team",
+        "outcome",
+        "end-reason",
+        "kills",
+        "time-seconds",
+    };
 
     static constexpr bool writable{true};
 };

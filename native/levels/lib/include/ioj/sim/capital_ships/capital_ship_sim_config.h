@@ -14,7 +14,10 @@
 namespace ioj::sim {
 struct CapitalShipSimConfig {
     static constexpr std::array<std::string_view, 3> member_names{
-        "spawn_delay", "fighter_spawn_slots_relative_transforms", "max_health"};
+        "spawn_delay",
+        "fighter_spawn_slots_relative_transforms",
+        "max_health",
+    };
 
     bool operator==(CapitalShipSimConfig const&) const = default;
 

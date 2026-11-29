@@ -87,7 +87,8 @@ using ioj::to_serialized_string;
 inline constexpr std::array<NativeEnumHelper, 3ULL> native_enum_helper_string_conversion_values{
     NativeEnumHelper::to_string,
     NativeEnumHelper::to_display_string,
-    NativeEnumHelper::to_serialized_string};
+    NativeEnumHelper::to_serialized_string,
+};
 
 [[nodiscard]] constexpr auto is_string_conversion(NativeEnumHelper const value) noexcept -> bool {
     return value == NativeEnumHelper::to_string ||
@@ -96,7 +97,9 @@ inline constexpr std::array<NativeEnumHelper, 3ULL> native_enum_helper_string_co
 }
 
 inline constexpr std::array<NativeEnumHelper, 2ULL> native_enum_helper_parser_values{
-    NativeEnumHelper::try_parse, NativeEnumHelper::try_parse_serialized};
+    NativeEnumHelper::try_parse,
+    NativeEnumHelper::try_parse_serialized,
+};
 
 [[nodiscard]] constexpr auto is_parser(NativeEnumHelper const value) noexcept -> bool {
     return value == NativeEnumHelper::try_parse || value == NativeEnumHelper::try_parse_serialized;
@@ -107,12 +110,17 @@ inline constexpr std::array<NativeEnumHelper, 2ULL> native_enum_helper_parser_va
 namespace ioj {
 template <>
 inline constexpr MinMax<lispb::codegen::NativeEnumHelper>
-    enum_range<lispb::codegen::NativeEnumHelper>{lispb::codegen::NativeEnumHelper::to_string,
-                                                 lispb::codegen::NativeEnumHelper::cycle_previous};
+    enum_range<lispb::codegen::NativeEnumHelper>{
+        lispb::codegen::NativeEnumHelper::to_string,
+        lispb::codegen::NativeEnumHelper::cycle_previous,
+    };
 
 template <>
 inline constexpr auto enum_strings<lispb::codegen::NativeEnumHelper, Serialized>{
-    PackedStrings{"to-string\000try-parse\000to-display-string\000to-serialized-string\000try-"
-                  "parse-serialized\000traits\000formatter\000cycle-next\000cycle-previous",
-                  std::array<std::uint8_t, 10>{0, 10, 20, 38, 59, 80, 87, 97, 108, 123}}};
+    PackedStrings{
+        "to-string\000try-parse\000to-display-string\000to-serialized-string\000try-parse-"
+        "serialized\000traits\000formatter\000cycle-next\000cycle-previous",
+        std::array<std::uint8_t, 10>{0, 10, 20, 38, 59, 80, 87, 97, 108, 123},
+    },
+};
 } // namespace ioj

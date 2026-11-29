@@ -69,8 +69,10 @@ enum class Kind : KindUnderlying {
 namespace ioj {
 template <>
 inline constexpr MinMax<codegen_compile_fixture::mixed::Kind>
-    enum_range<codegen_compile_fixture::mixed::Kind>{codegen_compile_fixture::mixed::Kind::Data,
-                                                     codegen_compile_fixture::mixed::Kind::Data};
+    enum_range<codegen_compile_fixture::mixed::Kind>{
+        codegen_compile_fixture::mixed::Kind::Data,
+        codegen_compile_fixture::mixed::Kind::Data,
+    };
 } // namespace ioj
 
 namespace codegen_compile_fixture::mixed {

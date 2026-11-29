@@ -26,5 +26,7 @@ enum class PhysicalEventKind : PhysicalEventKindUnderlying {
 
 template <>
 inline constexpr MinMax<PhysicalEventKind> enum_range<PhysicalEventKind>{
-    PhysicalEventKind::Button, PhysicalEventKind::FocusLost};
+    PhysicalEventKind::Button,
+    PhysicalEventKind::FocusLost,
+};
 } // namespace ioj

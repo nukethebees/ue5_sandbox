@@ -38,7 +38,8 @@ template <>
 inline constexpr MinMax<lispb::codegen::IntegerVarintEncoding>
     enum_range<lispb::codegen::IntegerVarintEncoding>{
         lispb::codegen::IntegerVarintEncoding::unsigned_varint,
-        lispb::codegen::IntegerVarintEncoding::zigzag_varint};
+        lispb::codegen::IntegerVarintEncoding::zigzag_varint,
+    };
 
 template <>
 inline constexpr auto enum_strings<lispb::codegen::IntegerVarintEncoding, Serialized>{

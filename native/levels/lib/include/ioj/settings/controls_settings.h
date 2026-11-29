@@ -11,14 +11,16 @@
 
 namespace ioj {
 struct ControlsSettings {
-    static constexpr std::array<std::string_view, 8> member_names{"mouse_turn_sensitivity",
-                                                                  "gamepad_turn_sensitivity",
-                                                                  "gamepad_turn_dead_zone",
-                                                                  "invert_mouse_pitch",
-                                                                  "invert_mouse_yaw",
-                                                                  "invert_gamepad_pitch",
-                                                                  "invert_gamepad_yaw",
-                                                                  "bindings"};
+    static constexpr std::array<std::string_view, 8> member_names{
+        "mouse_turn_sensitivity",
+        "gamepad_turn_sensitivity",
+        "gamepad_turn_dead_zone",
+        "invert_mouse_pitch",
+        "invert_mouse_yaw",
+        "invert_gamepad_pitch",
+        "invert_gamepad_yaw",
+        "bindings",
+    };
 
     bool operator==(ControlsSettings const&) const = default;
 
@@ -37,14 +39,16 @@ template <>
 struct RecordSchema<ControlsSettings> {
     static constexpr std::string_view tag{"controls-settings"};
 
-    static constexpr std::array<std::string_view, 8> field_names{"mouse-turn-sensitivity",
-                                                                 "gamepad-turn-sensitivity",
-                                                                 "gamepad-turn-dead-zone",
-                                                                 "invert-mouse-pitch",
-                                                                 "invert-mouse-yaw",
-                                                                 "invert-gamepad-pitch",
-                                                                 "invert-gamepad-yaw",
-                                                                 "bindings"};
+    static constexpr std::array<std::string_view, 8> field_names{
+        "mouse-turn-sensitivity",
+        "gamepad-turn-sensitivity",
+        "gamepad-turn-dead-zone",
+        "invert-mouse-pitch",
+        "invert-mouse-yaw",
+        "invert-gamepad-pitch",
+        "invert-gamepad-yaw",
+        "bindings",
+    };
 
     static constexpr bool writable{true};
 };

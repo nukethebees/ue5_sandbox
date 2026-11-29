@@ -32,5 +32,7 @@ enum class LaunchDisplayMode : LaunchDisplayModeUnderlying {
 
 template <>
 inline constexpr MinMax<LaunchDisplayMode> enum_range<LaunchDisplayMode>{
-    LaunchDisplayMode::Headless, LaunchDisplayMode::Borderless};
+    LaunchDisplayMode::Headless,
+    LaunchDisplayMode::Borderless,
+};
 } // namespace ioj

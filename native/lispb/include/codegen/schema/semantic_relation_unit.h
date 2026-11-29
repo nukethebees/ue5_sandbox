@@ -35,8 +35,10 @@ using ioj::to_serialized_string;
 namespace ioj {
 template <>
 inline constexpr MinMax<lispb::codegen::SemanticRelationUnit>
-    enum_range<lispb::codegen::SemanticRelationUnit>{lispb::codegen::SemanticRelationUnit::elements,
-                                                     lispb::codegen::SemanticRelationUnit::bytes};
+    enum_range<lispb::codegen::SemanticRelationUnit>{
+        lispb::codegen::SemanticRelationUnit::elements,
+        lispb::codegen::SemanticRelationUnit::bytes,
+    };
 
 template <>
 inline constexpr auto enum_strings<lispb::codegen::SemanticRelationUnit, Serialized>{

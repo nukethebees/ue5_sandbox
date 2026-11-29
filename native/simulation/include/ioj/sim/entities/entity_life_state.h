@@ -21,8 +21,10 @@ enum class LifeState : LifeStateUnderlying {
 
 namespace ioj {
 template <>
-inline constexpr MinMax<sim::LifeState> enum_range<sim::LifeState>{sim::LifeState::Alive,
-                                                                   sim::LifeState::Combat};
+inline constexpr MinMax<sim::LifeState> enum_range<sim::LifeState>{
+    sim::LifeState::Alive,
+    sim::LifeState::Combat,
+};
 } // namespace ioj
 
 namespace ioj::sim {

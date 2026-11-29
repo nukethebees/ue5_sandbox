@@ -34,6 +34,8 @@ enum class RecordComparison : RecordComparisonUnderlying {
 namespace ioj {
 template <>
 inline constexpr MinMax<lispb::codegen::RecordComparison>
-    enum_range<lispb::codegen::RecordComparison>{lispb::codegen::RecordComparison::none,
-                                                 lispb::codegen::RecordComparison::three_way};
+    enum_range<lispb::codegen::RecordComparison>{
+        lispb::codegen::RecordComparison::none,
+        lispb::codegen::RecordComparison::three_way,
+    };
 } // namespace ioj

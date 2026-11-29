@@ -28,7 +28,9 @@ enum class PlayerAction : PlayerActionUnderlying {
 namespace ioj {
 template <>
 inline constexpr MinMax<host::PlayerAction> enum_range<host::PlayerAction>{
-    host::PlayerAction::OpenPause, host::PlayerAction::EndBenchmark};
+    host::PlayerAction::OpenPause,
+    host::PlayerAction::EndBenchmark,
+};
 } // namespace ioj
 
 namespace ioj::host {
@@ -48,7 +50,9 @@ enum class PointerAction : PointerActionUnderlying {
 namespace ioj {
 template <>
 inline constexpr MinMax<host::PointerAction> enum_range<host::PointerAction>{
-    host::PointerAction::Move, host::PointerAction::Wheel};
+    host::PointerAction::Move,
+    host::PointerAction::Wheel,
+};
 } // namespace ioj
 
 namespace ioj::host {
@@ -65,7 +69,9 @@ enum class BenchmarkAction : BenchmarkActionUnderlying {
 namespace ioj {
 template <>
 inline constexpr MinMax<host::BenchmarkAction> enum_range<host::BenchmarkAction>{
-    host::BenchmarkAction::ToggleSimulation, host::BenchmarkAction::End};
+    host::BenchmarkAction::ToggleSimulation,
+    host::BenchmarkAction::End,
+};
 } // namespace ioj
 
 namespace ioj::host {
@@ -133,7 +139,9 @@ enum class PauseMenuItem : PauseMenuItemUnderlying {
 namespace ioj {
 template <>
 inline constexpr MinMax<host::PauseMenuItem> enum_range<host::PauseMenuItem>{
-    host::PauseMenuItem::Resume, host::PauseMenuItem::Quit};
+    host::PauseMenuItem::Resume,
+    host::PauseMenuItem::Quit,
+};
 } // namespace ioj
 
 namespace ioj::host {
@@ -151,41 +159,51 @@ enum class PauseWidgetEventKind : PauseWidgetEventKindUnderlying {
 namespace ioj {
 template <>
 inline constexpr MinMax<host::PauseWidgetEventKind> enum_range<host::PauseWidgetEventKind>{
-    host::PauseWidgetEventKind::Select, host::PauseWidgetEventKind::ContentFocused};
+    host::PauseWidgetEventKind::Select,
+    host::PauseWidgetEventKind::ContentFocused,
+};
 
 template <>
 struct EnumTraits<host::PlayerAction> {
-    static constexpr std::array values{host::PlayerAction::OpenPause,
-                                       host::PlayerAction::RequestResume,
-                                       host::PlayerAction::BenchmarkNext,
-                                       host::PlayerAction::BenchmarkActivate,
-                                       host::PlayerAction::ToggleBenchmark,
-                                       host::PlayerAction::EndBenchmark};
+    static constexpr std::array values{
+        host::PlayerAction::OpenPause,
+        host::PlayerAction::RequestResume,
+        host::PlayerAction::BenchmarkNext,
+        host::PlayerAction::BenchmarkActivate,
+        host::PlayerAction::ToggleBenchmark,
+        host::PlayerAction::EndBenchmark,
+    };
 };
 
 template <>
 struct EnumTraits<host::PointerAction> {
-    static constexpr std::array values{host::PointerAction::Move,
-                                       host::PointerAction::Down,
-                                       host::PointerAction::Up,
-                                       host::PointerAction::DoubleClick,
-                                       host::PointerAction::Wheel};
+    static constexpr std::array values{
+        host::PointerAction::Move,
+        host::PointerAction::Down,
+        host::PointerAction::Up,
+        host::PointerAction::DoubleClick,
+        host::PointerAction::Wheel,
+    };
 };
 
 template <>
 struct EnumTraits<host::PauseMenuItem> {
-    static constexpr std::array values{host::PauseMenuItem::Resume,
-                                       host::PauseMenuItem::Audio,
-                                       host::PauseMenuItem::Controls,
-                                       host::PauseMenuItem::LevelSelect,
-                                       host::PauseMenuItem::Quit};
+    static constexpr std::array values{
+        host::PauseMenuItem::Resume,
+        host::PauseMenuItem::Audio,
+        host::PauseMenuItem::Controls,
+        host::PauseMenuItem::LevelSelect,
+        host::PauseMenuItem::Quit,
+    };
 };
 
 template <>
 struct EnumTraits<host::PauseWidgetEventKind> {
-    static constexpr std::array values{host::PauseWidgetEventKind::Select,
-                                       host::PauseWidgetEventKind::Activate,
-                                       host::PauseWidgetEventKind::ContentFocused};
+    static constexpr std::array values{
+        host::PauseWidgetEventKind::Select,
+        host::PauseWidgetEventKind::Activate,
+        host::PauseWidgetEventKind::ContentFocused,
+    };
 };
 
 } // namespace ioj

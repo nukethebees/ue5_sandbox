@@ -73,7 +73,9 @@ using ioj::to_serialized_string;
 namespace ioj {
 template <>
 inline constexpr MinMax<levels::EffectKind> enum_range<levels::EffectKind>{
-    levels::EffectKind::Win, levels::EffectKind::StartTimer};
+    levels::EffectKind::Win,
+    levels::EffectKind::StartTimer,
+};
 } // namespace ioj
 
 namespace ioj::levels {
@@ -207,15 +209,20 @@ static_assert(valid_packed_value_layout<EffectRef>());
 namespace ioj {
 template <>
 struct EnumTraits<levels::EffectKind> {
-    static constexpr std::array values{levels::EffectKind::Win,
-                                       levels::EffectKind::ChangePoints,
-                                       levels::EffectKind::Stop,
-                                       levels::EffectKind::Spawn,
-                                       levels::EffectKind::StartTimer};
+    static constexpr std::array values{
+        levels::EffectKind::Win,
+        levels::EffectKind::ChangePoints,
+        levels::EffectKind::Stop,
+        levels::EffectKind::Spawn,
+        levels::EffectKind::StartTimer,
+    };
 };
 
 template <>
 inline constexpr auto enum_strings<levels::EffectKind, Serialized>{
-    PackedStrings{"win\000change-points\000stop\000spawn\000start-timer",
-                  std::array<std::uint8_t, 6>{0, 4, 18, 23, 29, 41}}};
+    PackedStrings{
+        "win\000change-points\000stop\000spawn\000start-timer",
+        std::array<std::uint8_t, 6>{0, 4, 18, 23, 29, 41},
+    },
+};
 } // namespace ioj

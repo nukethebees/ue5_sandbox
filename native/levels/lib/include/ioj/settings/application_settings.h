@@ -11,7 +11,11 @@
 namespace ioj {
 struct ApplicationSettings {
     static constexpr std::array<std::string_view, 4> member_names{
-        "unlock_all_levels", "start_levels_paused", "print_save_data", "frame_log_footer"};
+        "unlock_all_levels",
+        "start_levels_paused",
+        "print_save_data",
+        "frame_log_footer",
+    };
 
     bool unlock_all_levels{};
     bool start_levels_paused{};
@@ -25,6 +29,10 @@ struct RecordSchema<ApplicationSettings> {
     static constexpr std::string_view tag{"application"};
 
     static constexpr std::array<std::string_view, 4> field_names{
-        "unlock-all-levels", "start-levels-paused", "print-save-data", "frame-log-footer"};
+        "unlock-all-levels",
+        "start-levels-paused",
+        "print-save-data",
+        "frame-log-footer",
+    };
 };
 } // namespace ioj::s7

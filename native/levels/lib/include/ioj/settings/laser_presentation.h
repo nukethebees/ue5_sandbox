@@ -10,8 +10,10 @@
 
 namespace ioj::settings {
 struct LaserPresentation {
-    static constexpr std::array<std::string_view, 2> member_names{"min_cull_distance",
-                                                                  "max_cull_distance"};
+    static constexpr std::array<std::string_view, 2> member_names{
+        "min_cull_distance",
+        "max_cull_distance",
+    };
 
     bool operator==(LaserPresentation const&) const = default;
 
@@ -24,8 +26,10 @@ template <>
 struct RecordSchema<settings::LaserPresentation> {
     static constexpr std::string_view tag{"laser-projectiles-presentation"};
 
-    static constexpr std::array<std::string_view, 2> field_names{"min-cull-distance",
-                                                                 "max-cull-distance"};
+    static constexpr std::array<std::string_view, 2> field_names{
+        "min-cull-distance",
+        "max-cull-distance",
+    };
 
     static constexpr bool writable{true};
 };

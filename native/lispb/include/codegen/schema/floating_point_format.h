@@ -26,7 +26,10 @@ enum class FloatingPointFormat : FloatingPointFormatUnderlying {
     try_parse_serialized_floating_point_format(std::string_view const value) noexcept
     -> std::optional<FloatingPointFormat> {
     std::array<std::string_view, 3> constexpr names{
-        "ieee754-binary16", "ieee754-binary32", "ieee754-binary64"};
+        "ieee754-binary16",
+        "ieee754-binary32",
+        "ieee754-binary64",
+    };
     return ioj::try_parse_enum<FloatingPointFormat>(value, names);
 }
 
@@ -37,5 +40,6 @@ template <>
 inline constexpr MinMax<lispb::codegen::FloatingPointFormat>
     enum_range<lispb::codegen::FloatingPointFormat>{
         lispb::codegen::FloatingPointFormat::ieee754_binary16,
-        lispb::codegen::FloatingPointFormat::ieee754_binary64};
+        lispb::codegen::FloatingPointFormat::ieee754_binary64,
+    };
 } // namespace ioj

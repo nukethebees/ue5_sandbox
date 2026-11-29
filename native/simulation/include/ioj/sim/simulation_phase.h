@@ -54,5 +54,7 @@ enum class SimulationPhase : SimulationPhaseUnderlying {
 namespace ioj {
 template <>
 inline constexpr MinMax<sim::SimulationPhase> enum_range<sim::SimulationPhase>{
-    sim::SimulationPhase::Preparation, sim::SimulationPhase::BetweenTicks};
+    sim::SimulationPhase::Preparation,
+    sim::SimulationPhase::BetweenTicks,
+};
 } // namespace ioj

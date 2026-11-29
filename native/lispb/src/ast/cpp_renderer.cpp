@@ -824,6 +824,31 @@ auto CppRenderer::integer_constant(Expr const value) const -> std::optional<Inte
             return std::nullopt;
     }
 }
+auto CppRenderer::is_numeric_initializer(Syntax const value) const -> bool {
+    if (value.kind() != SyntaxKind::expression) {
+        return false;
+    }
+
+    auto const expr{value.expression()};
+    auto const index{expr.index()};
+    switch (expr.kind()) {
+        case ExprKind::literal: {
+            auto const type{ir_.expression_type(expr)};
+            return type == ir_.types.std.f32 || type == ir_.types.std.f64 ||
+                   ir_.types.integer_type(type).bits != 0;
+        }
+        case ExprKind::f32_literal:
+        case ExprKind::f64_literal:
+            return true;
+        case ExprKind::parenthesized:
+            return is_numeric_initializer(ir_.parenthesized_exprs_.operand[index]);
+        case ExprKind::unary:
+            return ir_.unary_exprs_.operation[index] == UnaryOperator::negate &&
+                   is_numeric_initializer(ir_.unary_exprs_.operand[index]);
+        default:
+            return integer_constant(expr).has_value();
+    }
+}
 auto CppRenderer::append_integer_constant(std::string& output,
                                           IntegerConstant const value,
                                           IntegerEmission const emission,
@@ -1054,18 +1079,18 @@ void CppRenderer::append_initializer(std::string& output,
         }
     }
     if (value.kind() == SyntaxKind::initializer_list) {
-        output += '{';
-        append_initializer_elements(
+        append_initializer_list(
             output, ir_.initializer_exprs_.elements[value.index()], destination, ctx);
-        output += '}';
         return;
     }
     append_expr(output, value, ctx, minimum);
 }
-void CppRenderer::append_initializer_elements(std::string& output,
-                                              ir::Range const elements,
-                                              TypeDestination destination,
-                                              RenderContext const& ctx) {
+void CppRenderer::append_initializer_list(std::string& output,
+                                          ir::Range const elements,
+                                          TypeDestination destination,
+                                          RenderContext const& ctx,
+                                          bool const followed_by_semicolon) {
+    auto const values{ir_.exprs(elements)};
     destination = destination_type(destination.type, destination.scope);
     auto element_type{destination};
     if (element_type.type.value != 0) {
@@ -1080,12 +1105,8 @@ void CppRenderer::append_initializer_elements(std::string& output,
     auto const positional_members_known{std::ranges::all_of(members, [&](SymbolBinding member) {
         return ir_.types.integer_type(declaration_destination(member).type).bits != 0;
     })};
-    std::size_t member_index{};
-    bool first{true};
-    for (auto const element : ir_.exprs(elements)) {
-        if (!first) {
-            output += ", ";
-        }
+    auto append_element = [&](std::size_t member_index, RenderContext const& element_ctx) {
+        auto const element{values[member_index]};
         auto type{element_type};
         auto value{element};
         if (element.kind() == SyntaxKind::designated_initializer && !members.empty()) {
@@ -1105,10 +1126,96 @@ void CppRenderer::append_initializer_elements(std::string& output,
             element.kind() != SyntaxKind::designated_initializer) {
             type = {};
         }
-        append_initializer(output, value, type, ctx, 1);
-        ++member_index;
-        first = false;
+        append_initializer(output, value, type, element_ctx, 1);
+    };
+
+    append_braced_list(output, values, ctx, followed_by_semicolon, append_element);
+}
+void CppRenderer::append_wrapped_initializer(std::string& output,
+                                             Syntax value,
+                                             TypeDestination destination,
+                                             RenderContext const& ctx,
+                                             bool followed_by_semicolon) {
+    // Authored C++ can supply the entire contents of the braces, including a final comma.
+    if (value.kind() == SyntaxKind::authored_fragment) {
+        output += '{';
+        append_expr(output, value, ctx);
+        output += '}';
+        return;
     }
+
+    append_braced_list(output,
+                       std::span{&value, 1},
+                       ctx,
+                       followed_by_semicolon,
+                       [&](std::size_t, RenderContext const& element_ctx) {
+                           append_initializer(output, value, destination, element_ctx);
+                       });
+}
+void CppRenderer::append_braced_list(std::string& output,
+                                     std::span<Syntax const> const values,
+                                     RenderContext const& ctx,
+                                     bool const followed_by_semicolon,
+                                     auto append_element) {
+    output += '{';
+    auto const count{values.size()};
+    if (count == 0) {
+        output += '}';
+        return;
+    }
+
+    constexpr std::size_t column_limit{100};
+    auto const list_begin{output.size()};
+    auto const line_begin{output.rfind('\n') + 1};
+    auto const fixed_width{list_begin - line_begin + 1 + followed_by_semicolon};
+    auto const element_ctx{ctx.indent()};
+    auto const numeric{count > 1 && std::ranges::all_of(values, [this](Syntax value) {
+                           return is_numeric_initializer(value);
+                       })};
+    auto row_begin{list_begin};
+    std::string compact;
+    bool fits{true};
+
+    // Render each element once at its expanded indentation so nested lists fit their own lines.
+    for (std::size_t index{}; index < count; ++index) {
+        auto const separator{output.size()};
+        output += '\n';
+        append_indent(output, element_ctx);
+        auto const begin{output.size()};
+        append_element(index, element_ctx);
+
+        auto const text{std::string_view{output}.substr(begin)};
+        if (fits) {
+            if (index != 0) {
+                compact += ", ";
+            }
+            fits = !text.contains('\n') &&
+                   (count == 1 || fixed_width + compact.size() + text.size() <= column_limit);
+            if (fits) {
+                compact += text;
+            }
+        }
+
+        auto const comma{!numeric || index + 1 < count};
+        if (numeric && index != 0 &&
+            separator - row_begin + 1 + text.size() + comma <= column_limit) {
+            output.replace(separator, begin - separator, 1, ' ');
+        } else {
+            row_begin = separator + 1;
+        }
+        if (comma) {
+            output += ',';
+        }
+    }
+
+    if (fits) {
+        output.resize(list_begin);
+        output += compact;
+    } else {
+        output += '\n';
+        append_indent(output, ctx);
+    }
+    output += '}';
 }
 void CppRenderer::append_expr(
     std::string& output, Expr expr, RenderContext const& ctx, int minimum, bool equal) {
@@ -1265,13 +1372,11 @@ void CppRenderer::append_expr(
             if (auto const type{ir_.initializer_exprs_.type[index]}) {
                 append_type(output, *type, ctx);
             }
-            output += '{';
-            append_initializer_elements(
+            append_initializer_list(
                 output,
                 ir_.initializer_exprs_.elements[index],
                 {ir_.initializer_exprs_.type[index].value_or(CppTypeId{}), state_.current},
                 ctx);
-            output += '}';
             break;
         case ExprKind::lambda: {
             output += '[';
@@ -1539,18 +1644,19 @@ auto CppRenderer::signature(std::uint32_t index,
     if (!declaration && implementation.kind == FunctionImplementationKind::body) {
         auto const initializers{implementation.initializers};
         auto const count{initializers.size()};
+        auto initializer_ctx{ctx};
+        initializer_ctx.indent_level = 1;
         for (std::size_t m{}; m < count; ++m) {
             auto const row{initializers[m].value};
             output += m == 0 ? "\n    : " : "\n    , ";
             output += ir_.strings.view(ir_.initializers_.member[row]);
-            output += '{';
             auto const member{
                 state.environments.lookup_local(owner_environment, ir_.initializers_.member[row])};
             auto const type{member.status == LookupStatus::found
                                 ? declaration_destination(member.symbol)
                                 : TypeDestination{}};
-            append_initializer(output, ir_.initializers_.value[row], type, ctx);
-            output += '}';
+            append_wrapped_initializer(
+                output, ir_.initializers_.value[row], type, initializer_ctx, false);
         }
     }
     if (!template_text.empty()) {
@@ -1605,14 +1711,16 @@ void CppRenderer::append_node(std::string& output, NodeId node, RenderContext co
         output += system ? '>' : '"';
     };
     auto initialize = [&](Syntax value, CppTypeId destination) {
-        auto const direct_list{value.kind() == SyntaxKind::initializer_list};
-        if (!direct_list) {
-            output += '{';
+        if (value.kind() == SyntaxKind::initializer_list) {
+            append_initializer_list(output,
+                                    ir_.initializer_exprs_.elements[value.index()],
+                                    {destination, state_.current},
+                                    ctx,
+                                    true);
+            return;
         }
-        append_initializer(output, value, destination, ctx);
-        if (!direct_list) {
-            output += '}';
-        }
+
+        append_wrapped_initializer(output, value, {destination, state_.current}, ctx, true);
     };
     auto member = [&](auto const& members, std::string_view prefix) {
         indent();
@@ -2136,9 +2244,7 @@ void CppRenderer::append_expr(
             output += ir_.strings.view(ir_.scope_name_members_[index]);
             break;
         case SyntaxKind::initializer_list:
-            output += '{';
-            append_arguments(ir_.initializer_exprs_.elements[index]);
-            output += '}';
+            append_initializer_list(output, ir_.initializer_exprs_.elements[index], {}, ctx);
             break;
         case SyntaxKind::designated_initializer:
             output += '.';

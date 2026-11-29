@@ -23,5 +23,7 @@ enum class TimerState : TimerStateUnderlying {
 namespace ioj {
 template <>
 inline constexpr MinMax<sim::detail::TimerState> enum_range<sim::detail::TimerState>{
-    sim::detail::TimerState::NotStarted, sim::detail::TimerState::Finished};
+    sim::detail::TimerState::NotStarted,
+    sim::detail::TimerState::Finished,
+};
 } // namespace ioj

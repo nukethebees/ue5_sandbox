@@ -35,8 +35,10 @@ using ioj::to_serialized_string;
 namespace ioj {
 template <>
 inline constexpr MinMax<lispb::codegen::FixedPointRounding>
-    enum_range<lispb::codegen::FixedPointRounding>{lispb::codegen::FixedPointRounding::nearest_even,
-                                                   lispb::codegen::FixedPointRounding::toward_zero};
+    enum_range<lispb::codegen::FixedPointRounding>{
+        lispb::codegen::FixedPointRounding::nearest_even,
+        lispb::codegen::FixedPointRounding::toward_zero,
+    };
 
 template <>
 inline constexpr auto enum_strings<lispb::codegen::FixedPointRounding, Serialized>{

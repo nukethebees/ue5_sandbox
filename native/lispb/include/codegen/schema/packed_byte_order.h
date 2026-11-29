@@ -35,8 +35,10 @@ using ioj::to_serialized_string;
 namespace ioj {
 template <>
 inline constexpr MinMax<lispb::codegen::PackedByteOrder>
-    enum_range<lispb::codegen::PackedByteOrder>{lispb::codegen::PackedByteOrder::little_endian,
-                                                lispb::codegen::PackedByteOrder::big_endian};
+    enum_range<lispb::codegen::PackedByteOrder>{
+        lispb::codegen::PackedByteOrder::little_endian,
+        lispb::codegen::PackedByteOrder::big_endian,
+    };
 
 template <>
 inline constexpr auto enum_strings<lispb::codegen::PackedByteOrder, Serialized>{

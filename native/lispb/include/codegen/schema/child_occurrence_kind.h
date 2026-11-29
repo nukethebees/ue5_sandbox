@@ -35,8 +35,10 @@ using ioj::to_serialized_string;
 namespace ioj {
 template <>
 inline constexpr MinMax<lispb::codegen::ChildOccurrenceKind>
-    enum_range<lispb::codegen::ChildOccurrenceKind>{lispb::codegen::ChildOccurrenceKind::value,
-                                                    lispb::codegen::ChildOccurrenceKind::reserved};
+    enum_range<lispb::codegen::ChildOccurrenceKind>{
+        lispb::codegen::ChildOccurrenceKind::value,
+        lispb::codegen::ChildOccurrenceKind::reserved,
+    };
 
 template <>
 inline constexpr auto enum_strings<lispb::codegen::ChildOccurrenceKind, Serialized>{

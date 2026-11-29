@@ -36,7 +36,9 @@ using ioj::to_serialized_string;
 namespace ioj {
 template <>
 inline constexpr MinMax<material_synth::MaterialDomain> enum_range<material_synth::MaterialDomain>{
-    material_synth::MaterialDomain::ui, material_synth::MaterialDomain::post_process};
+    material_synth::MaterialDomain::ui,
+    material_synth::MaterialDomain::post_process,
+};
 
 template <>
 inline constexpr auto enum_strings<material_synth::MaterialDomain, Serialized>{
