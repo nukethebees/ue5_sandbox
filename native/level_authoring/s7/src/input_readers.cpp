@@ -5,7 +5,6 @@
 
 #include <array>
 #include <format>
-#include <functional>
 #include <utility>
 namespace ioj::s7 {
 using namespace levels;
@@ -106,6 +105,20 @@ static auto read_effect(LogicPayloadStore& store,
     }
     std::unreachable();
 }
+
+static auto read_effects(LogicPayloadStore& store,
+                         Reader const& reader,
+                         NodeIndex node,
+                         std::string_view path) -> ReadResult<std::vector<EffectRef>> {
+    return s7::read_vector<EffectRef>(
+        reader,
+        node,
+        path,
+        [&store](Reader const& source, NodeIndex child, std::string_view child_path) {
+            return read_effect(store, source, child, child_path);
+        });
+}
+
 template <>
 struct TypeReader<SpawnGroupDefinition> {
     static auto read(Reader const& reader, NodeIndex node, std::string_view path)
@@ -135,10 +148,7 @@ static auto
         return ReadResult<EventRule>{std::unexpect, std::move(fields.error())};
     }
     auto when{s7::read<ExprIndex>(reader, (*fields)[0].index, field_path(path, "when"))};
-    auto effects{s7::read_vector<EffectRef>(reader,
-                                            (*fields)[1].index,
-                                            field_path(path, "effects"),
-                                            std::bind_front(read_effect, std::ref(store)))};
+    auto effects{read_effects(store, reader, (*fields)[1].index, field_path(path, "effects"))};
     if (!when) {
         return ReadResult<EventRule>{std::unexpect, std::move(when.error())};
     }
@@ -177,24 +187,26 @@ auto TypeReader<levels::LogicDefinition>::read(Reader const& reader,
         return ReadResult<levels::LogicDefinition>{std::unexpect, std::move(args.error())};
     }
     LogicPayloadStore store;
-    auto expressions{
-        s7::read_vector<ExpressionRef>(reader,
-                                       (*args)[0],
-                                       field_path(path, "expressions"),
-                                       std::bind_front(read_expression, std::ref(store)))};
+    auto expressions{s7::read_vector<ExpressionRef>(
+        reader,
+        (*args)[0],
+        field_path(path, "expressions"),
+        [&store](Reader const& source, NodeIndex child, std::string_view child_path) {
+            return read_expression(store, source, child, child_path);
+        })};
     auto latches{
         s7::read<std::vector<LatchDefinition>>(reader, (*args)[1], field_path(path, "latches"))};
     auto timers{s7::read<std::uint32_t>(reader, (*args)[2], field_path(path, "timer-count"))};
     auto groups{s7::read<std::vector<SpawnGroupDefinition>>(
         reader, (*args)[3], field_path(path, "spawn-groups"))};
-    auto initial{s7::read_vector<EffectRef>(reader,
-                                            (*args)[4],
-                                            field_path(path, "initial-effects"),
-                                            std::bind_front(read_effect, std::ref(store)))};
-    auto rules{s7::read_vector<EventRule>(reader,
-                                          (*args)[5],
-                                          field_path(path, "rules"),
-                                          std::bind_front(read_rule, std::ref(store)))};
+    auto initial{read_effects(store, reader, (*args)[4], field_path(path, "initial-effects"))};
+    auto rules{s7::read_vector<EventRule>(
+        reader,
+        (*args)[5],
+        field_path(path, "rules"),
+        [&store](Reader const& source, NodeIndex child, std::string_view child_path) {
+            return read_rule(store, source, child, child_path);
+        })};
     if (!expressions) {
         return ReadResult<levels::LogicDefinition>{std::unexpect, std::move(expressions.error())};
     }
