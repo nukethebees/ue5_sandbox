@@ -341,6 +341,7 @@ TEST(SchemeInterpreter, ThrowingHostOperationReleasesGcProtection) {
     s7_int first_free_slot{-1};
     for (int iteration{}; iteration < 16; ++iteration) {
         bool caught{false};
+        // NOLINTBEGIN(custom-no-exceptions)
         try {
             detail::GcProtection const protected_value{scheme.get(),
                                                        s7_make_integer(scheme.get(), 42)};
@@ -354,6 +355,7 @@ TEST(SchemeInterpreter, ThrowingHostOperationReleasesGcProtection) {
         } catch (std::runtime_error const&) {
             caught = true;
         }
+        // NOLINTEND(custom-no-exceptions)
         EXPECT_TRUE(caught);
     }
 }
