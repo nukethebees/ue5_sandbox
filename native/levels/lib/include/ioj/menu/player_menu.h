@@ -153,7 +153,7 @@ class PlayerMenu : private MenuPresentation {
 
     auto pause_item() const -> host::PauseMenuItem;
     auto select_pause_item(host::PauseMenuItem item) -> bool;
-    auto navigate_pause(MenuCommand command, bool repeat) -> std::optional<host::PauseMenuItem>;
+    auto navigate_pause(MenuCommand command) -> std::optional<host::PauseMenuItem>;
     void open(MenuScreen next, bool content = false);
     void select_page(MainMenuItem item);
     auto request_leave(MenuTarget destination) -> bool;
@@ -161,7 +161,6 @@ class PlayerMenu : private MenuPresentation {
     void set_transaction(SettingsTransaction next);
     void select_profile_page(ProfilePage next);
     auto navigate(MenuCommand command,
-                  bool repeat,
                   PlayerSettingsView const& settings,
                   std::span<ScreenResolution const> resolutions) -> std::optional<MenuUpdate>;
     auto edit_text(MenuControl control, std::string text) -> std::optional<MenuUpdate>;

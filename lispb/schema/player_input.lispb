@@ -79,8 +79,8 @@
     (value Right)
     (value Next)
     (value Previous)
-    (value Accept)
-    (value Back)
+    (value Accept :groups (single_press))
+    (value Back :groups (single_press))
     (projections (cpp)))
   (enum MenuControl @native_int32 :native-api true :helpers ()
     (value ReturnToLevels)
@@ -363,6 +363,7 @@
 
 (module player_host_actions
   :header "native/levels/lib/include/ioj/input/input_actions.h"
+  :header-include "ioj/input/input_actions.h"
   :namespace ioj::host
   (enum PlayerAction @native_uint8 :native-api true :helpers (traits)
     (value OpenPause)
@@ -396,20 +397,16 @@
     (value ContentFocused)
     (projections (cpp))))
 
-(module input_command_bits
-  :header "native/player/include/ioj/input/input_command_bits.h"
+(module input_command
+  :header "native/player/include/ioj/input/input_command.h"
+  :header-include "ioj/input/input_command.h"
   :namespace ioj
-  (enum InputCommandKind @native_uint8 :native-api true :helpers (traits)
-    (value Action)
-    (value Navigation)
-    (value Capture)
-    (projections (cpp)))
-  (integer-scalar InputCommandPayload :signed false :bit-width 10)
-  (record InputCommandBits :layout packed :bits 16
-    (member kind @InputCommandKind :bits 2)
-    (member payload @InputCommandPayload)
-    (member repeat bool :bits 1)
-    (projections (cpp :storage std::uint16_t))))
+  (tagged-union InputCommand :layout packed
+    (tag InputCommandKind :native-api true :helpers (traits))
+    (case Action @player_host_actions/PlayerAction)
+    (case Navigation @game_input_actions/MenuCommand)
+    (case Capture @physical_key/PhysicalKey)
+    (projections (cpp))))
 
 (module physical_event_kind
   :header "native/player/include/ioj/input/physical/event_kind.h"

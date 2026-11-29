@@ -154,6 +154,13 @@ enum class MenuCommand : MenuCommandUnderlying {
     Back,
 };
 
+inline constexpr std::array<MenuCommand, 2ULL> menu_command_single_press_values{MenuCommand::Accept,
+                                                                                MenuCommand::Back};
+
+[[nodiscard]] constexpr auto is_single_press(MenuCommand const value) noexcept -> bool {
+    return value >= MenuCommand::Accept && value <= MenuCommand::Back;
+}
+
 template <>
 inline constexpr MinMax<MenuCommand> enum_range<MenuCommand>{MenuCommand::Up, MenuCommand::Back};
 

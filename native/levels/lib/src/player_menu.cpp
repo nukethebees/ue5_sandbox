@@ -133,23 +133,16 @@ auto PlayerMenu::select_pause_item(host::PauseMenuItem item) -> bool {
     focus = item;
     return true;
 }
-auto PlayerMenu::navigate_pause(MenuCommand command, bool repeat)
-    -> std::optional<host::PauseMenuItem> {
+auto PlayerMenu::navigate_pause(MenuCommand command) -> std::optional<host::PauseMenuItem> {
     if (navigation_blocked()) {
         return {};
     }
     using enum MenuCommand;
     switch (command) {
         case Back:
-            if (!repeat) {
-                return host::PauseMenuItem::Resume;
-            }
-            break;
+            return host::PauseMenuItem::Resume;
         case Accept:
-            if (!repeat) {
-                return focus.pause_item();
-            }
-            break;
+            return focus.pause_item();
         case Right:
             return pause_item();
         case Left:
@@ -441,7 +434,7 @@ auto PlayerMenu::activate(MenuTarget target,
             return MenuUpdate{target, MenuOperation::RefreshSettings};
         }
         if (row.control_kind == SettingControlKind::Choice) {
-            return navigate(MenuCommand::Right, false, settings, resolutions);
+            return navigate(MenuCommand::Right, settings, resolutions);
         }
         return {};
     }
@@ -479,13 +472,11 @@ auto PlayerMenu::activate(MenuTarget target,
 }
 
 auto PlayerMenu::navigate(MenuCommand command,
-                          bool repeat,
                           PlayerSettingsView const& settings,
                           std::span<ScreenResolution const> resolutions)
     -> std::optional<MenuUpdate> {
     using enum MenuCommand;
-    if (transaction == SettingsTransaction::Saving || screen == MenuScreen::Closed ||
-        (repeat && (command == Accept || command == Back))) {
+    if (transaction == SettingsTransaction::Saving || screen == MenuScreen::Closed) {
         return {};
     }
     if (command == Accept) {
@@ -494,7 +485,7 @@ auto PlayerMenu::navigate(MenuCommand command,
         }
         if (focus == MenuTarget{MenuControl::BattleSpeed} ||
             focus == MenuTarget{MenuControl::BattleDuration}) {
-            return navigate(Next, false, settings, resolutions);
+            return navigate(Next, settings, resolutions);
         }
         return activate(focus, settings, resolutions);
     }

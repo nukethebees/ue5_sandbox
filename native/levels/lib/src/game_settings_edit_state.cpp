@@ -338,12 +338,10 @@ void GameSettingsEditState::propose_binding(PhysicalKey key) {
     edit.prompt = BindingPrompt::Closed;
 }
 
-void GameSettingsEditState::navigate_binding(MenuCommand command, bool repeat) {
+void GameSettingsEditState::navigate_binding(MenuCommand command) {
     if (command == MenuCommand::Accept || command == MenuCommand::Back) {
-        if (!repeat) {
-            choose_binding_action(command == MenuCommand::Back ? BindingChoice::Cancel
-                                                               : binding_edit_.selected);
-        }
+        choose_binding_action(command == MenuCommand::Back ? BindingChoice::Cancel
+                                                           : binding_edit_.selected);
         return;
     }
     constexpr std::array choices{BindingChoice::Change,

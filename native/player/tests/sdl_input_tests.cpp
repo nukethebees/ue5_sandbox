@@ -1,9 +1,9 @@
-#include "player/input/input_command.h"
 #include "player/input/input_system.h"
 #include "player/native_endpoint.h"
 #include <ioj/constrained_numbers.h>
 #include <ioj/constrained_strings.h>
 #include <ioj/host/unreal_endpoint.h>
+#include <ioj/input/input_command.h>
 #include <ioj/menu/player_menu.h>
 #include <ioj/presentation/level_catalog.h>
 #include <ioj/presentation/profile_view.h>
@@ -26,6 +26,8 @@
 #include <vector>
 
 namespace ioj::host::tests {
+static_assert(InputCommand::storage.encoded_bits == 12);
+static_assert(sizeof(InputCommand) == sizeof(std::uint16_t));
 static_assert(sizeof(Modifiers) == 2);
 static_assert(sizeof(PhysicalKey) == sizeof(std::uint16_t));
 static_assert(std::to_underlying(PhysicalKey::A) == SDL_SCANCODE_A);
@@ -150,17 +152,17 @@ class SdlPlayerInput : public ::testing::Test {
                         break;
                     }
                     case InputCommandKind::Navigation: {
-                        auto const button{command.button()};
+                        auto const navigation{command.navigation()};
                         if (menu_.presentation().screen == MenuScreen::Pause) {
-                            menu_.navigate_pause(button.command, button.repeat);
+                            menu_.navigate_pause(navigation);
                             pause_focus_.push_back(menu_.presentation().focus);
                         } else {
-                            view.commands.push_back(button.command);
+                            view.commands.push_back(navigation);
                         }
                         break;
                     }
                     case InputCommandKind::Capture:
-                        view.keys.push_back(command.key());
+                        view.keys.push_back(command.capture());
                         break;
                 }
             }
@@ -291,17 +293,17 @@ TEST_F(SdlPlayerInput, RoutesQueuedInputAcrossMenuFlightViewerAndBenchmark) {
     EXPECT_EQ(view.commands.size(), 3u);
     PlayerMenu menu;
     PlayerSettingsView settings{};
-    ASSERT_TRUE(menu.navigate(MenuCommand::Up, false, settings, {}));
+    ASSERT_TRUE(menu.navigate(MenuCommand::Up, settings, {}));
     EXPECT_EQ(menu.presentation().focus, MenuTarget{MainMenuItem::Quit});
-    ASSERT_TRUE(menu.navigate(MenuCommand::Down, false, settings, {}));
+    ASSERT_TRUE(menu.navigate(MenuCommand::Down, settings, {}));
     EXPECT_EQ(menu.presentation().focus, MenuTarget{MainMenuItem::SelectLevel});
 
     using Category = levels::authoring::LevelCatalogCategory;
     menu.replace_catalog({{"battle", Category::BattleViewer, true}}, settings);
     ASSERT_TRUE(menu.activate(Category::Benchmark, settings, {}));
-    ASSERT_TRUE(menu.navigate(MenuCommand::Down, false, settings, {}));
+    ASSERT_TRUE(menu.navigate(MenuCommand::Down, settings, {}));
     EXPECT_EQ(menu.presentation().focus, (MenuTarget{MenuTarget::Kind::Level, "battle"}));
-    ASSERT_TRUE(menu.navigate(MenuCommand::Up, false, settings, {}));
+    ASSERT_TRUE(menu.navigate(MenuCommand::Up, settings, {}));
     EXPECT_EQ(menu.presentation().focus, MenuTarget{Category::Benchmark});
 
     ASSERT_TRUE(menu.activate(MainMenuItem::Audio, settings, {}));
@@ -442,9 +444,8 @@ TEST_F(LogicalPlayerInput, MenuCommandsPublishOwnedPressesAndRepeats) {
     auto const& transitions{input_->state().transitions};
     ASSERT_EQ(transitions.size(), 4u);
     for (std::size_t i{}; i < 4; ++i) {
-        auto const button{input_->commands()[i].button()};
-        EXPECT_EQ(button.command, i < 2 ? MenuCommand::Previous : MenuCommand::Down);
-        EXPECT_EQ(button.repeat, i == 1 || i == 3);
+        EXPECT_EQ(input_->commands()[i].navigation(),
+                  i < 2 ? MenuCommand::Previous : MenuCommand::Down);
         EXPECT_EQ(transitions[i].action,
                   i < 2 ? DigitalAction::MenuPrevious : DigitalAction::MenuDown);
         EXPECT_EQ(transitions[i].state, i % 2 == 0 ? Pressed : Released);
@@ -461,6 +462,22 @@ TEST_F(LogicalPlayerInput, MenuCommandsPublishOwnedPressesAndRepeats) {
     EXPECT_EQ(raw[0].modifiers, shift);
     EXPECT_TRUE(raw[1].repeat);
     EXPECT_FALSE(raw[2].down);
+}
+
+TEST_F(LogicalPlayerInput, AcceptAndBackPublishOnlyTheirInitialPress) {
+    for (auto const key : {PhysicalKey::Enter, PhysicalKey::Escape}) {
+        batch_.button(key, {}, ButtonState::Pressed);
+        map();
+        batch_.button(key, {}, ButtonState::Pressed, true);
+        map();
+        batch_.button(key, {}, ButtonState::Released);
+        map();
+    }
+
+    auto const commands{input_->commands()};
+    ASSERT_EQ(commands.size(), 2u);
+    EXPECT_EQ(commands[0].navigation(), MenuCommand::Accept);
+    EXPECT_EQ(commands[1].navigation(), MenuCommand::Back);
 }
 
 TEST_F(SdlPlayerInput, PauseReroutesTheNextEventInTheSamePoll) {
@@ -509,8 +526,8 @@ TEST_F(LogicalPlayerInput, FocusLossClearsHeldActionsAndObserverMotion) {
     map();
     input_->repeat_navigation(0.41);
     ASSERT_EQ(input_->commands().size(), 2u);
-    EXPECT_FALSE(input_->commands().front().button().repeat);
-    EXPECT_TRUE(input_->commands().back().button().repeat);
+    EXPECT_EQ(input_->commands().front().navigation(), MenuCommand::Down);
+    EXPECT_EQ(input_->commands().back().navigation(), MenuCommand::Down);
 }
 
 TEST_F(SdlPlayerInput, FocusChangesAndButtonsInOnePollRespectEventOrder) {

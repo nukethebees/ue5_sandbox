@@ -3,7 +3,6 @@
 #include "player/application_errors.h"
 #include "player/application_work.h"
 #include "player/engine.h"
-#include "player/input/input_command.h"
 #include "player/input/input_system.h"
 #include "player/level_controls.h"
 #include "player/window.h"
@@ -12,6 +11,7 @@
 #include <ioj/bridge/level_frame.h>
 #include <ioj/expected.h>
 #include <ioj/files.h>
+#include <ioj/input/input_command.h>
 #include <ioj/levels/authoring/definition_reader.h>
 #include <ioj/memory/bump_resource.h>
 #include <ioj/menu/player_menu.h>
@@ -411,36 +411,34 @@ void Application::dispatch_menu_command(InputCommand command, LevelControls* lev
         case InputCommandKind::Action:
             return;
         case InputCommandKind::Capture:
-            draft.capture_binding(command.key());
+            draft.capture_binding(command.capture());
             present_menu({draft.binding_edit().mapping, MenuOperation::BindingPrompt});
             return;
         case InputCommandKind::Navigation:
             break;
     }
 
-    auto const button{command.button()};
+    auto const navigation{command.navigation()};
     if (draft.binding_edit().prompt != BindingPrompt::Closed) {
-        draft.navigate_binding(button.command, button.repeat);
+        draft.navigate_binding(navigation);
         present_menu({draft.binding_edit().mapping, MenuOperation::BindingPrompt});
         return;
     }
 
     auto const& menu{menu_.presentation()};
     if (menu.screen == MenuScreen::Pause &&
-        (menu.focus.kind == MenuTarget::Kind::PauseItem || button.command == MenuCommand::Back) &&
+        (menu.focus.kind == MenuTarget::Kind::PauseItem || navigation == MenuCommand::Back) &&
         !menu.navigation_blocked()) {
         auto const before{menu.focus};
-        if (auto item{menu_.navigate_pause(button.command, button.repeat)}) {
+        if (auto item{menu_.navigate_pause(navigation)}) {
             choose_pause(*item, level);
             return;
         }
         if (before != menu.focus) {
             present_menu({menu.focus, MenuOperation::Focus});
         }
-    } else if (auto update{menu_.navigate(button.command,
-                                          button.repeat,
-                                          settings_.view(),
-                                          window_.supported_resolutions())}) {
+    } else if (auto update{
+                   menu_.navigate(navigation, settings_.view(), window_.supported_resolutions())}) {
         apply_menu(std::move(*update), level);
         return;
     }

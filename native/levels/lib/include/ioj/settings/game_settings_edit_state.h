@@ -48,7 +48,7 @@ class GameSettingsEditState {
     void manage_binding(FlightMapping mapping);
     void choose_binding_action(BindingChoice choice);
     void capture_binding(PhysicalKey key);
-    void navigate_binding(MenuCommand command, bool repeat);
+    void navigate_binding(MenuCommand command);
     auto binding_edit() const -> BindingEdit const& { return binding_edit_; }
     auto binding_action_available(BindingChoice choice) const -> bool;
     void reset_category(GameSettingCategory category);

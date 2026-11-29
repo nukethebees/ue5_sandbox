@@ -1,7 +1,8 @@
 #include "player/input/input_system.h"
 
-#include "player/input/input_command.h"
 #include "player/input/physical/physical_input_batch.h"
+#include <ioj/input/input_command.h>
+#include <ioj/input/logical/actions.h>
 
 #include <algorithm>
 #include <array>
@@ -206,7 +207,7 @@ void InputSystem::publish_transitions(std::size_t first) {
     for (auto const payload : std::span{state_.transitions}.subspan(first)) {
         if (auto command{menu_command(payload.action)}) {
             if (payload.state == ButtonState::Pressed) {
-                commands_.emplace_back(MenuButton{*command, false});
+                commands_.push_back(InputCommand::make_navigation(*command));
             }
             continue;
         }
@@ -214,19 +215,20 @@ void InputSystem::publish_transitions(std::size_t first) {
             using enum host::PlayerAction;
             switch (payload.action) {
                 case DigitalAction::Pause:
-                    commands_.emplace_back(route_.resume_available ? RequestResume : OpenPause);
+                    commands_.push_back(InputCommand::make_action(
+                        route_.resume_available ? RequestResume : OpenPause));
                     break;
                 case DigitalAction::BenchmarkNext:
-                    commands_.emplace_back(BenchmarkNext);
+                    commands_.push_back(InputCommand::make_action(BenchmarkNext));
                     break;
                 case DigitalAction::BenchmarkActivate:
-                    commands_.emplace_back(BenchmarkActivate);
+                    commands_.push_back(InputCommand::make_action(BenchmarkActivate));
                     break;
                 case DigitalAction::BenchmarkToggle:
-                    commands_.emplace_back(ToggleBenchmark);
+                    commands_.push_back(InputCommand::make_action(ToggleBenchmark));
                     break;
                 case DigitalAction::BenchmarkEnd:
-                    commands_.emplace_back(EndBenchmark);
+                    commands_.push_back(InputCommand::make_action(EndBenchmark));
                     break;
                 default:
                     break;
@@ -279,7 +281,7 @@ void InputSystem::button(PhysicalKey key, ButtonState edge, bool repeat) {
     auto const down{edge != ButtonState::Released};
     if (route_.context == InputContext::Menu && menu_mode_ == MenuInputMode::BindingCapture) {
         if (down && !repeat) {
-            commands_.emplace_back(key);
+            commands_.push_back(InputCommand::make_capture(key));
         }
         return;
     }
@@ -302,8 +304,9 @@ void InputSystem::button(PhysicalKey key, ButtonState edge, bool repeat) {
         auto const source{std::ranges::find(routed_buttons_, key, &RoutedButton::key)};
         if (source != routed_buttons_.end() && (!repeat || route_.context == InputContext::Menu)) {
             if (repeat) {
-                if (auto command{menu_command(source->action)}) {
-                    commands_.emplace_back(MenuButton{*command, true});
+                if (auto command{menu_command(source->action)};
+                    command && !is_single_press(*command)) {
+                    commands_.push_back(InputCommand::make_navigation(*command));
                 }
             } else {
                 routed_button(key, source->action, edge);
@@ -444,7 +447,7 @@ void InputSystem::apply_pointer_button(Vector2f position,
     if (route_.context == InputContext::Menu && menu_mode_ == MenuInputMode::BindingCapture &&
         !captured) {
         if (state == ButtonState::Pressed) {
-            commands_.emplace_back(key);
+            commands_.push_back(InputCommand::make_capture(key));
         }
         return;
     }
@@ -499,8 +502,8 @@ void InputSystem::apply_wheel(Vector2f position, float steps) {
     if (route_.context == InputContext::Menu) {
         if (menu_mode_ == MenuInputMode::BindingCapture) {
             if (steps != 0.f) {
-                commands_.emplace_back(steps > 0.f ? PhysicalKey::MouseScrollUp
-                                                   : PhysicalKey::MouseScrollDown);
+                commands_.push_back(InputCommand::make_capture(
+                    steps > 0.f ? PhysicalKey::MouseScrollUp : PhysicalKey::MouseScrollDown));
             }
             return;
         }
@@ -533,7 +536,7 @@ void InputSystem::apply_axis(PhysicalKey key, float position) {
     if (focused && route_.context == InputContext::Menu &&
         menu_mode_ == MenuInputMode::BindingCapture) {
         if (edge == ButtonState::Pressed) {
-            commands_.emplace_back(key);
+            commands_.push_back(InputCommand::make_capture(key));
         }
     } else if (focused && route_.context == InputContext::Gameplay) {
         if (edge) {
@@ -597,7 +600,7 @@ void InputSystem::repeat_navigation(double seconds) {
             if (delay <= 0.) {
                 auto const command{menu_command(digital_action_repeatable_navigation_values[i])};
                 assert(command);
-                commands_.emplace_back(MenuButton{*command, true});
+                commands_.push_back(InputCommand::make_navigation(*command));
                 delay = 0.1;
             }
         }

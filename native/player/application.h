@@ -3,10 +3,10 @@
 #include "player/application_errors.h"
 #include "player/application_queue.h"
 #include "player/engine.h"
-#include "player/input/input_command.h"
 #include "player/input/input_system.h"
 #include "player/native_endpoint.h"
 #include "player/window.h"
+#include <ioj/input/input_command.h>
 #include <ioj/levels/launch_options.h>
 #include <ioj/levels/level_definition.h>
 #include <ioj/profiles/profile_manager.h>
