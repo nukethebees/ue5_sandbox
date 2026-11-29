@@ -51,6 +51,7 @@ auto parse_cli_args(int argc, char** argv) -> CliResult {
     auto set_size = [&](std::string const& text) {
         args.initial_window_size = parse_resolution(text);
         if (!args.initial_window_size) {
+            // NOLINTNEXTLINE(custom-no-exceptions)
             throw CLI::ValidationError("--window-size", "expected positive WIDTHxHEIGHT in pixels");
         }
     };
@@ -72,12 +73,14 @@ auto parse_cli_args(int argc, char** argv) -> CliResult {
                    args.user_directory,
                    "Use this directory for Unreal saves and personal preferences");
 
+    // NOLINTNEXTLINE(custom-no-exceptions)
     try {
         app.parse(argc, argv);
         if (args.initial_window_size && args.launch_display_mode != LaunchDisplayMode::Windowed) {
+            // NOLINTNEXTLINE(custom-no-exceptions)
             throw CLI::ValidationError("--window-size", "requires --display-mode windowed");
         }
-    } catch (CLI::ParseError const& error) {
+    } catch (CLI::ParseError const& error) { // NOLINT(custom-no-exceptions)
         return CliResult{std::unexpect, app.exit(error)};
     }
 

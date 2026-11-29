@@ -40,9 +40,10 @@ auto parse_command_line(int const argc, char const* const* argv) -> CommandLineR
                        "Maximum simulated seconds allowed to reach the fighter cap")
             ->check(CLI::PositiveNumber)};
 
+    // NOLINTNEXTLINE(custom-no-exceptions)
     try {
         app.parse(argc, argv);
-    } catch (CLI::ParseError const& error) {
+    } catch (CLI::ParseError const& error) { // NOLINT(custom-no-exceptions)
         std::ostringstream standard_output;
         std::ostringstream standard_error;
         auto const exit_code{app.exit(error, standard_output, standard_error)};
