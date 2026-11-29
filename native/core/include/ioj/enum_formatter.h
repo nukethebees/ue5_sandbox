@@ -20,9 +20,11 @@ class EnumFormatter {
         if (current != context.end() && (*current == 'n' || *current == 's' || *current == 'l')) {
             auto const selected{*current++};
             if (selected == 's' && !has_serialized_) {
+                // NOLINTNEXTLINE(custom-no-exceptions)
                 throw std::format_error{"Enum has no serialized string representation"};
             }
             if (selected == 'l' && !has_display_) {
+                // NOLINTNEXTLINE(custom-no-exceptions)
                 throw std::format_error{"Enum has no display string representation"};
             }
             presentation_ = selected;
