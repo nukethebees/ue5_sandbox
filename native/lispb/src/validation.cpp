@@ -1006,7 +1006,7 @@ class Validator {
                     std::format("{} :case is only valid on union alternatives", ctx)};
             }
             if (records.layout[record] == LayoutKind::packed &&
-                (members.s7[member].minimum || members.s7[member].maximum)) {
+                (members.s7[member].minimum.value != 0 || members.s7[member].maximum.value != 0)) {
                 throw std::invalid_argument{
                     std::format("{} packed member bounds belong to its scalar definition", ctx)};
             }
@@ -1089,7 +1089,7 @@ class Validator {
                                            text(declarations_.unions.name[schema])));
             validate_type(declarations_.child_occurrences.type[alternative], ctx);
             auto const& s7{declarations_.child_occurrences.s7[alternative]};
-            if (s7.minimum || s7.maximum) {
+            if (s7.minimum.value != 0 || s7.maximum.value != 0) {
                 throw std::invalid_argument{std::format(
                     "{} union alternative bounds belong to its scalar definition", ctx)};
             }

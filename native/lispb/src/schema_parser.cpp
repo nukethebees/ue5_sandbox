@@ -1043,14 +1043,14 @@ auto SchemaParser::parse_record_member(Declarations& declarations, sexpr::FormId
 
     auto& s7{records.s7[record_index]};
     s7.name = optional_text_id(fields, P::s7_name);
-    s7.exclude = boolean_or(fields, P::s7_exclude);
-    s7.required = boolean_or(fields, P::required);
-    s7.nonzero = boolean_or(fields, P::nonzero);
-    s7.positive = boolean_or(fields, P::positive);
-    s7.nonnegative = boolean_or(fields, P::nonnegative);
-    s7.finite = boolean_or(fields, P::finite);
-    s7.nonempty = boolean_or(fields, P::nonempty);
-    auto const bound = [&](SchemaProperty const key) -> std::optional<StringId> {
+    s7.flags.set_exclude(boolean_or(fields, P::s7_exclude));
+    s7.flags.set_required(boolean_or(fields, P::required));
+    s7.flags.set_nonzero(boolean_or(fields, P::nonzero));
+    s7.flags.set_positive(boolean_or(fields, P::positive));
+    s7.flags.set_nonnegative(boolean_or(fields, P::nonnegative));
+    s7.flags.set_finite(boolean_or(fields, P::finite));
+    s7.flags.set_nonempty(boolean_or(fields, P::nonempty));
+    auto const bound = [&](SchemaProperty const key) -> StringId {
         auto const name{to_serialized_string(key)};
         auto const value{fields.optional(name)};
         if (!value) {
@@ -1079,7 +1079,7 @@ auto SchemaParser::parse_record_member(Declarations& declarations, sexpr::FormId
     };
     s7.minimum = bound(P::minimum);
     s7.maximum = bound(P::maximum);
-    if (s7.minimum && s7.maximum &&
+    if (s7.minimum.value != 0 && s7.maximum.value != 0 &&
         parser_.number(fields.required(P::minimum), "minimum") >
             parser_.number(fields.required(P::maximum), "maximum")) {
         parser_.fail(form, "S7 field minimum exceeds maximum");

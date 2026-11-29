@@ -285,7 +285,7 @@ class ModuleLowering : public CppIRBuilder {
             std::string fields;
             for (auto const field : ctx.declarations.items(records.members[row])) {
                 auto const& options{members.s7[field]};
-                if (options.exclude) {
+                if (options.flags.exclude()) {
                     continue;
                 }
                 auto key{ctx.text(options.name.value_or(members.name[field]))};

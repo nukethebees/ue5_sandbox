@@ -278,19 +278,19 @@ auto CanonicalRenderer::build_child(codegen::ChildOccurrenceId const child) -> E
     result.optional_field("default", columns.default_value[child], integer);
     auto const& s7{columns.s7[child]};
     result.optional_field("s7-name", s7.name, [this](auto value) { return ir_.string(value); });
-    result.flag("required", s7.required);
-    result.flag("nonzero", s7.nonzero);
-    result.flag("positive", s7.positive);
-    result.flag("nonnegative", s7.nonnegative);
-    result.flag("finite", s7.finite);
-    result.flag("nonempty", s7.nonempty);
-    result.flag("s7-exclude", s7.exclude);
-    if (s7.minimum) {
-        result.field("minimum", ir_.atom(*s7.minimum));
+    result.flag("required", s7.flags.required());
+    result.flag("nonzero", s7.flags.nonzero());
+    result.flag("positive", s7.flags.positive());
+    result.flag("nonnegative", s7.flags.nonnegative());
+    result.flag("finite", s7.flags.finite());
+    result.flag("nonempty", s7.flags.nonempty());
+    result.flag("s7-exclude", s7.flags.exclude());
+    if (s7.minimum.value != 0) {
+        result.field("minimum", ir_.atom(s7.minimum));
     }
 
-    if (s7.maximum) {
-        result.field("maximum", ir_.atom(*s7.maximum));
+    if (s7.maximum.value != 0) {
+        result.field("maximum", ir_.atom(s7.maximum));
     }
 
     if (columns.initializer[child]) {

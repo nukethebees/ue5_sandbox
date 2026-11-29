@@ -367,3 +367,16 @@
     :helpers (to-serialized-string try-parse-serialized)
     (value nearest_even :serialized-name "nearest-even")
     (value toward_zero :serialized-name "toward-zero")))
+
+(module s7_field_flags
+  :header "s7_field_flags.h"
+  :namespace lispb::codegen
+  (record S7FieldFlags :layout packed :bits 8
+    (member required bool :bits 1)
+    (member exclude bool :bits 1)
+    (member nonzero bool :bits 1)
+    (member positive bool :bits 1)
+    (member nonnegative bool :bits 1)
+    (member finite bool :bits 1)
+    (member nonempty bool :bits 1)
+    (projections (cpp :storage std::uint8_t))))

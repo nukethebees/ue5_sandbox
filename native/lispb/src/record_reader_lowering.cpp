@@ -65,7 +65,7 @@ class RecordCodecLowering : public CppIRBuilder {
         bool needs_construction{};
         for (auto const field : fields) {
             auto const& options{members.s7[field]};
-            if (options.exclude) {
+            if (options.flags.exclude()) {
                 names.push_back(string_literal(""));
                 continue;
             }
@@ -78,7 +78,7 @@ class RecordCodecLowering : public CppIRBuilder {
             if (!keys.insert(key).second) {
                 throw std::invalid_argument{std::format("Duplicate S7 field name: {}", key)};
             }
-            if (options.required && !positional) {
+            if (options.flags.required() && !positional) {
                 required.push_back(literal(names.size()));
             }
             names.push_back(string_literal(key));
@@ -183,26 +183,26 @@ class RecordCodecLowering : public CppIRBuilder {
                 named_type("ioj::s7::constraints::" + std::string{name}, NameOrigin::global));
         };
         auto const constraint{[&](std::string_view check) { checks.push_back(reference(check)); }};
-        if (options.nonzero) {
+        if (options.flags.nonzero()) {
             constraint("nonzero");
         }
-        if (options.positive) {
+        if (options.flags.positive()) {
             constraint("positive");
         }
-        if (options.nonnegative) {
+        if (options.flags.nonnegative()) {
             constraint("nonnegative");
         }
-        if (options.finite) {
+        if (options.flags.finite()) {
             constraint("finite");
         }
-        if (options.nonempty) {
+        if (options.flags.nonempty()) {
             constraint("nonempty");
         }
-        if (options.minimum) {
-            checks.push_back(call(reference("minimum"), {bound_literal(ctx, *options.minimum)}));
+        if (options.minimum.value != 0) {
+            checks.push_back(call(reference("minimum"), {bound_literal(ctx, options.minimum)}));
         }
-        if (options.maximum) {
-            checks.push_back(call(reference("maximum"), {bound_literal(ctx, *options.maximum)}));
+        if (options.maximum.value != 0) {
+            checks.push_back(call(reference("maximum"), {bound_literal(ctx, options.maximum)}));
         }
         return checks;
     }
@@ -225,16 +225,18 @@ class RecordCodecLowering : public CppIRBuilder {
         for (std::size_t index{}; index < count; ++index) {
             auto const field{fields[index]};
             auto const& rule{members.s7[field]};
-            if (rule.exclude) {
+            if (rule.flags.exclude()) {
                 continue;
             }
 
             auto const match{std::ranges::find_if(groups, [&](RuleGroup const& group) {
                 auto const& other{group.options};
                 return rule.minimum == other.minimum && rule.maximum == other.maximum &&
-                       rule.nonzero == other.nonzero && rule.positive == other.positive &&
-                       rule.nonnegative == other.nonnegative && rule.finite == other.finite &&
-                       rule.nonempty == other.nonempty;
+                       rule.flags.nonzero() == other.flags.nonzero() &&
+                       rule.flags.positive() == other.flags.positive() &&
+                       rule.flags.nonnegative() == other.flags.nonnegative() &&
+                       rule.flags.finite() == other.flags.finite() &&
+                       rule.flags.nonempty() == other.flags.nonempty();
             })};
             if (match != groups.end()) {
                 match->ordinals.push_back(index);
@@ -284,7 +286,7 @@ class RecordCodecLowering : public CppIRBuilder {
         for (std::size_t index{}; index < count; ++index) {
             auto const field{fields[index]};
             auto const& options{members.s7[field]};
-            if (!options.exclude && (positional || options.required)) {
+            if (!options.flags.exclude() && (positional || options.flags.required())) {
                 initializers.push_back(designated_initializer(
                     members.name[field],
                     template_call(member_name(named("take"), "template operator()"),

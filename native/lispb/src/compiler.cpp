@@ -59,7 +59,7 @@ static auto scheme_reference(schema::TypeGraph const& graph, std::span<StringId 
         result += "`\n\n| Member | Type | Enum values |\n| --- | --- | --- |\n";
         for (auto const member : store.items(store.records.members[record])) {
             auto const& options{fields.s7[member]};
-            if (options.exclude) {
+            if (options.flags.exclude()) {
                 continue;
             }
 
