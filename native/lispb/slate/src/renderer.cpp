@@ -4,9 +4,11 @@
 
 #include <codegen/ast/access.h>
 #include <codegen/ast/binary_operator.h>
+#include <codegen/ast/cpp_file_definition.h>
 #include <codegen/ast/cpp_files.h>
 #include <codegen/ast/cpp_ir.h>
 #include <codegen/ast/cpp_types.h>
+#include <codegen/ast/function_definition.h>
 #include <codegen/ast/include_style.h>
 #include <codegen/ast/indices.h>
 #include <codegen/ast/modules.h>
@@ -86,7 +88,7 @@ class Renderer {
                                    .body = {},
                                    .initializers = {ir_.member_initializer(
                                        ir_.strings.intern("self_"), ir_.named("self"))}},
-                .flags = {.define_in_header = true}};
+                .flags = lispb::codegen::FunctionDefinition::header_definition};
             children.push_back(ir_.header_function(ir_.add_function(constructor)));
         }
         auto const functions{document_.declarations.functions[index]};
@@ -114,7 +116,7 @@ class Renderer {
             ir_.files.add({.path = ir_.strings.intern(output_path(owner).generic_string()),
                            .source = ir_.strings.intern(source_path),
                            .nodes = nodes,
-                           .flags = {.format_generated = true}})};
+                           .flags = lispb::codegen::CppFileDefinition::formatted_header})};
         ir_.modules.append(document_.declarations.names[index], file);
         return file;
     }
@@ -157,7 +159,8 @@ class Renderer {
             .parameters = {cpp_parameters.begin(), cpp_parameters.end()},
             .implementation = {.kind = lispb::codegen::FunctionImplementationKind::body,
                                .body = body},
-            .flags = {.is_inline = library, .define_in_header = true}};
+            .flags = library ? lispb::codegen::FunctionDefinition::inline_header_definition
+                             : lispb::codegen::FunctionDefinition::header_definition};
         return ir_.header_function(ir_.add_function(spec));
     }
 

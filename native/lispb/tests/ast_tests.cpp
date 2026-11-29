@@ -11,6 +11,8 @@
 #include <codegen/ast/cpp_renderer.h>
 #include <codegen/ast/cpp_types.h>
 #include <codegen/ast/function_body_layout.h>
+#include <codegen/ast/function_definition.h>
+#include <codegen/ast/function_flags.h>
 #include <codegen/ast/function_formatting.h>
 #include <codegen/ast/function_opening_brace_placement.h>
 #include <codegen/ast/function_receiver.h>
@@ -174,7 +176,7 @@ TEST_F(AstTest, RendersBraceInitialisedTree) {
                                     .implementation = {.kind = FunctionImplementationKind::body,
                                                        .body = {ir.raw("return value;")}},
                                     .receiver = FunctionReceiver::const_,
-                                    .flags = {.is_inline = true, .define_in_header = true}};
+                                    .flags = FunctionDefinition::inline_header_definition};
 
     auto const value_record{ir.add_record(
         {.name = ir.name("FValue"),
@@ -243,6 +245,8 @@ TEST_F(AstTest, SortsDependencyIncludes) {
 }
 
 TEST_F(AstTest, RendersExplicitIncludesAtTheirNodeLocation) {
+    CppFileFlags file_flags;
+    file_flags.set_pragma_once(false);
     auto const file{
         ir.files.add({.path = ir.strings.intern("Example.cpp"),
                       .nodes =
@@ -251,7 +255,7 @@ TEST_F(AstTest, RendersExplicitIncludesAtTheirNodeLocation) {
                               ir.lines(2),
                               ir.raw("int value;"),
                           },
-                      .flags = {.pragma_once = false}})};
+                      .flags = file_flags})};
 
     auto const rendered{CppRenderer{ir}.render(file)};
     EXPECT_LT(rendered.find("Project/Explicit.h"), rendered.find("int value;"));
@@ -333,7 +337,7 @@ TEST_F(AstTest, RendersTemplatedConstrainedFunctions) {
         .parameters = {ir.parameter(types.intern("Other const&"), ir.strings.intern("other"))},
         .implementation = {.kind = FunctionImplementationKind::body,
                            .body = {ir.raw("append_from(other);")}},
-        .flags = {.is_inline = true, .define_in_header = true},
+        .flags = FunctionDefinition::inline_header_definition,
         .template_declaration =
             ir.template_declaration({ir.type_template_parameter(ir.strings.intern("Other"))}),
         .requires_clause = ir.reference(
@@ -355,7 +359,7 @@ TEST_F(AstTest, RendersTypedFunctionFormattingPolicies) {
             .return_type = types.std.void_,
             .implementation = {.kind = FunctionImplementationKind::body,
                                .body = {ir.raw("func();")}},
-            .flags = {.is_inline = true, .define_in_header = true},
+            .flags = FunctionDefinition::inline_header_definition,
             .template_declaration = template_declaration,
             .requires_clause = ir.reference(
                 ir.template_id(ir.name("Invocable"), {ir.type_reference(types.intern("TFunc"))}),
@@ -413,7 +417,7 @@ TEST_F(AstTest, RendersConstrainedStructuresAndSpecialMembers) {
         .return_type = types.std.void_,
         .parameters = {ir.parameter(types.intern("TFunc&&"), ir.strings.intern("func"))},
         .implementation = {.kind = FunctionImplementationKind::body, .body = {ir.raw("func();")}},
-        .flags = {.is_inline = true, .define_in_header = true},
+        .flags = FunctionDefinition::inline_header_definition,
         .template_declaration =
             ir.template_declaration({ir.type_template_parameter(ir.strings.intern("TFunc"))}),
         .formatting = FunctionFormatting{
@@ -514,11 +518,13 @@ TEST_F(AstTest, CollectsOpaqueDeclarationDependenciesWithoutIncludingTheBody) {
 }
 
 TEST_F(AstTest, RendersQualifiedTrailingReturnAndDefaultedConstructor) {
+    FunctionFlags function_flags;
+    function_flags.set_is_constexpr(true);
     FunctionDefinition const function{.name = ir.name("qualified_placeholder_return"),
                                       .return_type = types.intern("int32"),
                                       .return_syntax = ReturnSyntax::trailing,
                                       .receiver = FunctionReceiver::static_,
-                                      .flags = {.is_constexpr = true}};
+                                      .flags = function_flags};
     expect_rendered(ir.declaration(ir.add_function(function)),
                     "static constexpr auto qualified_placeholder_return() -> int32;");
 
@@ -539,7 +545,7 @@ TEST_F(AstTest, RendersQualifiedTrailingReturnAndDefaultedConstructor) {
                            .body = {},
                            .initializers = {ir.member_initializer(ir.strings.intern("value_"),
                                                                   factory)}},
-        .flags = {.define_in_header = true}};
+        .flags = FunctionDefinition::header_definition};
     auto const published_initialized{ir.add_function(initialized)};
     auto const record{ir.add_record(
         {.name = ir.name("Initialized"),
@@ -562,6 +568,9 @@ TEST_F(AstTest, RejectsOutOfLineDeletedFunction) {
 }
 
 TEST_F(AstTest, RendersForwardUsingAndFilePolicyNodes) {
+    CppFileFlags file_flags;
+    file_flags.set_pragma_once(false);
+    file_flags.set_clang_format_off(true);
     auto const file{ir.files.add(
         {.path = ir.strings.intern("Example.cpp"),
          .nodes =
@@ -570,7 +579,7 @@ TEST_F(AstTest, RendersForwardUsingAndFilePolicyNodes) {
                  ir.lines(1),
                  ir.using_declaration(ir.strings.intern("Value"), types.intern("FValue")),
              },
-         .flags = {.pragma_once = false, .clang_format_off = true},
+         .flags = file_flags,
          .prologue = {ir.strings.intern("// prologue")},
          .epilogue = {ir.strings.intern("// epilogue")}})};
 
@@ -591,7 +600,7 @@ TEST_F(AstTest, AppliesStaticAndDefaultArgumentRulesToFunctionForms) {
         .implementation = {.kind = FunctionImplementationKind::body,
                            .body = {ir.return_stmt(ir.raw_expr(types.std.int_, "value"))}},
         .receiver = FunctionReceiver::static_,
-        .flags = {.is_inline = true, .define_in_header = true}};
+        .flags = FunctionDefinition::inline_header_definition};
 
     auto const published_function{ir.add_function(function)};
     expect_rendered(ir.add_record({.name = ir.name("FValue"),

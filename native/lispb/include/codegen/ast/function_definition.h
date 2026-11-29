@@ -1,7 +1,7 @@
 #pragma once
 
-#include <codegen/ast/function_definition_flags.h>
 #include <codegen/ast/function_exception_specification.h>
+#include <codegen/ast/function_flags.h>
 #include <codegen/ast/function_formatting.h>
 #include <codegen/ast/function_implementation.h>
 #include <codegen/ast/function_kind.h>
@@ -18,6 +18,12 @@ namespace lispb::codegen {
 
 // Assemble locally, then publish an immutable function with CppIR::add_function().
 struct FunctionDefinition {
+    static constexpr FunctionFlags header_definition{false, false, false, true, false};
+    static constexpr FunctionFlags inline_header_definition{false, true, false, true, false};
+    static constexpr FunctionFlags constexpr_header_definition{true, false, false, true, false};
+    static constexpr FunctionFlags nodiscard_constexpr_header_definition{
+        true, false, true, true, false};
+
     Syntax name{};
     CppTypeId return_type{};
     ReturnSyntax return_syntax{ReturnSyntax::direct};
@@ -27,7 +33,7 @@ struct FunctionDefinition {
     FunctionImplementation implementation{};
     FunctionExceptionSpecification exception_specification{};
     FunctionReceiver receiver{FunctionReceiver::unqualified};
-    FunctionDefinitionFlags flags{};
+    FunctionFlags flags{};
     StringId export_specifier{};
     TemplateId template_declaration{};
     Expr requires_clause{};

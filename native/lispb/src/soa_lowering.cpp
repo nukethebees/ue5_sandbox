@@ -10,6 +10,7 @@
 #include <codegen/ast/cpp_ir_builder.h>
 #include <codegen/ast/cpp_types.h>
 #include <codegen/ast/function_body_layout.h>
+#include <codegen/ast/function_definition.h>
 #include <codegen/ast/indices.h>
 #include <codegen/ast/node_list_builder.h>
 #include <codegen/ast/nodes.h>
@@ -159,7 +160,7 @@ class SoaLowering : public CppIRBuilder {
                              mask_index_expression(ctx, member))))}},
                 .exception_specification = {.kind = FunctionExceptionKind::noexcept_},
                 .receiver = FunctionReceiver::static_,
-                .flags = {.is_constexpr = true, .is_nodiscard = true, .define_in_header = true},
+                .flags = FunctionDefinition::nodiscard_constexpr_header_definition,
                 .formatting = {.body_layout = FunctionBodyLayout::compact}};
             children.new_lines(1).add(header_function(add_function(function)));
         }

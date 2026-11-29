@@ -12,7 +12,11 @@ namespace lispb::codegen {
 struct CppFileFlags;
 
 namespace detail {
-using CppFileFlagsBase = ioj::PackedValueBase<CppFileFlags, ioj::PackedStorage<std::uint8_t, 8>{0}>;
+inline constexpr std::uint8_t cpp_file_flags_default_raw_value{1ULL};
+
+using CppFileFlagsBase =
+    ioj::PackedValueBase<CppFileFlags,
+                         ioj::PackedStorage<std::uint8_t, 8>{cpp_file_flags_default_raw_value}>;
 } // namespace detail
 
 struct CppFileFlags : detail::CppFileFlagsBase {

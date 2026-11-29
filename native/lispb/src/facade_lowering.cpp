@@ -9,6 +9,8 @@
 #include <codegen/ast/cpp_ir_builder.h>
 #include <codegen/ast/cpp_types.h>
 #include <codegen/ast/expr.h>
+#include <codegen/ast/function_definition.h>
+#include <codegen/ast/function_flags.h>
 #include <codegen/ast/function_receiver.h>
 #include <codegen/ast/indices.h>
 #include <codegen/ast/node_id.h>
@@ -47,6 +49,8 @@ class FacadeLowering : public CppIRBuilder {
         auto const definitions_in_source{facades.definitions_in_source[row]};
         auto const reference_target{facades.reference_target[row]};
         auto const target_name{facades.target_member_name[row]};
+        auto const flags{definitions_in_source ? FunctionFlags{}
+                                               : FunctionDefinition::inline_header_definition};
         FunctionDefinition const binding{
             .name = this->name(reference_target ? facades.name[row] : store_text("bind")),
             .return_type = reference_target ? CppTypeId{} : std_types().void_,
@@ -61,8 +65,7 @@ class FacadeLowering : public CppIRBuilder {
                                              .body = {assignment(named(target_name),
                                                                  unary(UnaryOperator::address_of,
                                                                        named("new_target")))}},
-            .flags = {.is_inline = !definitions_in_source,
-                      .define_in_header = !definitions_in_source}};
+            .flags = flags};
         std::vector<FunctionId> methods;
         for (auto const method : decls.items(facades.methods[row])) {
             auto const method_row{method_schemas.index(method)};
@@ -131,8 +134,7 @@ class FacadeLowering : public CppIRBuilder {
                                                     : FunctionExceptionKind::potentially_throwing},
                 .receiver = method_schemas.is_const[method_row] ? FunctionReceiver::const_
                                                                 : FunctionReceiver::unqualified,
-                .flags = {.is_inline = !definitions_in_source,
-                          .define_in_header = !definitions_in_source}};
+                .flags = flags};
             methods.push_back(add_function(function));
         }
 

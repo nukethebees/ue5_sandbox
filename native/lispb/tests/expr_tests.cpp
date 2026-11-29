@@ -10,6 +10,7 @@
 #include <codegen/ast/expr.h>
 #include <codegen/ast/expr_kind.h>
 #include <codegen/ast/function_body_layout.h>
+#include <codegen/ast/function_definition.h>
 #include <codegen/ast/function_receiver.h>
 #include <codegen/ast/indices.h>
 #include <codegen/ast/node_id.h>
@@ -140,7 +141,7 @@ TEST_F(ExprTest, ResolvesAliasesDefaultsReturnsAndAssignments) {
          .implementation = {.kind = FunctionImplementationKind::body,
                             .body = {ir.assignment(ir.named("count"), ir.literal(std::uint64_t{8})),
                                      ir.return_stmt(ir.literal(std::uint64_t{9}))}},
-         .flags = {.define_in_header = true}})};
+         .flags = FunctionDefinition::header_definition})};
     auto const scope{
         ir.namespace_node(ir.strings.intern("example"), {alias, ir.header_function(function)})};
     auto const output{renderer.render(scope)};
@@ -217,7 +218,7 @@ TEST_F(ExprTest, KeepsDeducedLambdaReturnsSeparateAndUsesConstructorMembers) {
          .implementation = {.kind = FunctionImplementationKind::body,
                             .initializers = {ir.member_initializer(ir.strings.intern("count"),
                                                                    ir.literal(std::uint64_t{9}))}},
-         .flags = {.define_in_header = true}})};
+         .flags = FunctionDefinition::header_definition})};
     auto const record{ir.add_record(
         {.name = ir.name("Counter"),
          .children = {ir.header_function(constructor),
@@ -414,7 +415,7 @@ TEST_F(AstTest, RendersRefQualifiedMethodsAndInlineOutOfLineConstructors) {
         .name = ir.name(ir.strings.intern("View")),
         .kind = FunctionKind::constructor,
         .implementation = {.kind = FunctionImplementationKind::body, .body = {}},
-        .flags = {.is_inline = true, .define_in_header = true},
+        .flags = FunctionDefinition::inline_header_definition,
         .formatting = {.body_layout = FunctionBodyLayout::compact}};
     auto const constructor{
         ir.definition(ir.add_function(constructor_spec), ir.types.intern("View"), {}, true)};

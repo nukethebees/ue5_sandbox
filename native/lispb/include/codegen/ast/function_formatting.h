@@ -18,7 +18,6 @@ struct FunctionFormatting {
     FunctionTrailingReturnPlacement trailing_return_placement{
         FunctionTrailingReturnPlacement::same_line};
     FunctionDispositionPlacement disposition_placement{FunctionDispositionPlacement::same_line};
-    bool export_after_return_type{false};
 };
 
 } // namespace lispb::codegen

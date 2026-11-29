@@ -8,4 +8,6 @@ function_flags.h
 node_kind.h
 parameter_passing.h
 record_kind.h
+symbol_binding_flags.h
 unary_operator.h
+variable_flags.h

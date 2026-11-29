@@ -223,8 +223,7 @@ auto CppIR::variable(CppTypeId type,
     variable_declaration_stmt_nodes_.name.push_back(name);
     variable_declaration_stmt_nodes_.initializer.push_back(initializer);
     variable_declaration_stmt_nodes_.template_declaration.push_back(options.template_declaration);
-    variable_declaration_stmt_nodes_.is_inline.push_back(options.is_inline);
-    variable_declaration_stmt_nodes_.is_constexpr.push_back(options.is_constexpr);
+    variable_declaration_stmt_nodes_.flags.push_back(options.flags);
     return ir_detail::node(NodeKind::variable_declaration_stmt, index);
 }
 
@@ -446,12 +445,7 @@ auto CppIR::add_function(FunctionDefinition const& definition) -> FunctionId {
         FunctionExceptionId{(static_cast<std::uint32_t>(exception.kind) << 24) | exception_index});
 
     functions_.receiver.push_back(definition.receiver);
-    auto const flags{definition.flags};
-    functions_.flags.emplace_back(flags.is_constexpr,
-                                  flags.is_inline,
-                                  flags.is_nodiscard,
-                                  flags.define_in_header,
-                                  flags.is_noreturn);
+    functions_.flags.push_back(definition.flags);
     functions_.export_specifier.push_back(definition.export_specifier);
     functions_.template_declaration.push_back(definition.template_declaration);
     functions_.requires_clause.push_back(definition.requires_clause);
@@ -635,8 +629,7 @@ void CppIR::clear() {
           variable_declaration_stmt_nodes_.name,
           variable_declaration_stmt_nodes_.initializer,
           variable_declaration_stmt_nodes_.template_declaration,
-          variable_declaration_stmt_nodes_.is_inline,
-          variable_declaration_stmt_nodes_.is_constexpr);
+          variable_declaration_stmt_nodes_.flags);
     clear(static_assert_nodes_.condition, static_assert_nodes_.message);
     clear(new_lines_nodes_.count);
     clear(access_specifier_nodes_.access, access_specifier_nodes_.indentation);

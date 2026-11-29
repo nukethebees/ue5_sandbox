@@ -144,9 +144,25 @@
   :header "cpp_file_flags.h"
   :namespace lispb::codegen
   (record CppFileFlags :layout packed :bits 8
-    (member pragma_once bool :bits 1)
-    (member clang_format_off bool :bits 1)
-    (member format_generated bool :bits 1)
+    (member pragma_once bool :bits 1 :default 1)
+    (member clang_format_off bool :bits 1 :default 0)
+    (member format_generated bool :bits 1 :default 0)
+    (projections (cpp :storage std::uint8_t))))
+
+(module compiler_variable_flags
+  :header "variable_flags.h"
+  :namespace lispb::codegen
+  (record VariableFlags :layout packed :bits 8
+    (member is_inline bool :bits 1)
+    (member is_constexpr bool :bits 1)
+    (projections (cpp :storage std::uint8_t))))
+
+(module compiler_symbol_binding_flags
+  :header "symbol_binding_flags.h"
+  :namespace lispb::codegen
+  (record SymbolBindingFlags :layout packed :bits 8
+    (member ambiguous bool :bits 1)
+    (member overloaded bool :bits 1)
     (projections (cpp :storage std::uint8_t))))
 
 (module access

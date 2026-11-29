@@ -10,6 +10,7 @@
 #include <codegen/ast/cpp_ir_builder.h>
 #include <codegen/ast/cpp_types.h>
 #include <codegen/ast/function_body_layout.h>
+#include <codegen/ast/function_definition.h>
 #include <codegen/ast/function_receiver.h>
 #include <codegen/ast/indices.h>
 #include <codegen/ast/node_list_builder.h>
@@ -224,7 +225,7 @@ class SoaApiLowering : public CppIRBuilder {
                                                      "columns",
                                                      member_call(named("self"), "view")),
                                             return_stmt(value)}},
-                .flags = {.define_in_header = true}};
+                .flags = FunctionDefinition::header_definition};
             result.add(header_function(add_function(function))).new_lines(1);
         }
 
@@ -268,7 +269,7 @@ class SoaApiLowering : public CppIRBuilder {
                 .implementation = {.kind = FunctionImplementationKind::body,
                                    .body = {return_stmt(call(this->name("func"), values))}},
                 .receiver = FunctionReceiver::static_,
-                .flags = {.define_in_header = true}};
+                .flags = FunctionDefinition::header_definition};
             result.add(header_function(add_function(function))).new_lines(1);
         }
         return result.build();

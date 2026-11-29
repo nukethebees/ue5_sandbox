@@ -4,12 +4,13 @@
 
 #include <codegen/ast/access.h>
 #include <codegen/ast/binary_operator.h>
+#include <codegen/ast/cpp_file_definition.h>
 #include <codegen/ast/cpp_files.h>
 #include <codegen/ast/cpp_ir_builder.h>
 #include <codegen/ast/cpp_types.h>
 #include <codegen/ast/expr.h>
 #include <codegen/ast/function_body_layout.h>
-#include <codegen/ast/function_flags.h>
+#include <codegen/ast/function_definition.h>
 #include <codegen/ast/function_receiver.h>
 #include <codegen/ast/include_style.h>
 #include <codegen/ast/indices.h>
@@ -112,7 +113,7 @@ class SettingsLowering : public CppIRBuilder {
         }
         auto const header_file{add_file({.path = settings_store.header[settings_row],
                                          .nodes = header_nodes.build(),
-                                         .flags = {.format_generated = true}})};
+                                         .flags = CppFileDefinition::formatted_header})};
         CppFileId source_file;
         if (auto const path{settings_store.source[settings_row]}) {
             auto source_nodes{node_list()};
@@ -122,7 +123,7 @@ class SettingsLowering : public CppIRBuilder {
                 .append(build_source(ctx, module, functions));
             source_file = add_file({.path = *path,
                                     .nodes = source_nodes.build(),
-                                    .flags = {.pragma_once = false, .format_generated = true}});
+                                    .flags = CppFileDefinition::formatted_source});
         }
         result.push_back(
             append_module(settings_store.name[settings_row], header_file, source_file));
@@ -325,7 +326,7 @@ class SettingsLowering : public CppIRBuilder {
                                                      ctx.declarations.settings.category[setting]),
                                        name))}},
                 .receiver = FunctionReceiver::const_,
-                .flags = {.define_in_header = true}};
+                .flags = FunctionDefinition::header_definition};
             members.add(header_function(add_function(getter)), 2);
 
             FunctionDefinition const setter{
@@ -340,7 +341,7 @@ class SettingsLowering : public CppIRBuilder {
                          "set_setting",
                          {scope_member(named_type("GameSetting"), title_case(ctx.text(name))),
                           init_list({named("value")}, intern_type("GameSettingValue"))}))}},
-                .flags = {.define_in_header = true}};
+                .flags = FunctionDefinition::header_definition};
             members.add(header_function(add_function(setter)), 2);
         }
         members.add(access(Access::private_), 1);
@@ -355,7 +356,7 @@ class SettingsLowering : public CppIRBuilder {
                                        derived_type,
                                        unary(UnaryOperator::dereference, named("this"))))}},
                 .receiver = is_const ? FunctionReceiver::const_ : FunctionReceiver::unqualified,
-                .flags = {.define_in_header = true},
+                .flags = FunctionDefinition::header_definition,
                 .formatting = {.body_layout = FunctionBodyLayout::compact}};
             members.add(header_function(add_function(function)), 1);
         }
@@ -446,7 +447,7 @@ class SettingsLowering : public CppIRBuilder {
             auto const path{output_directory / (snake_case_type_name(name) + ".h")};
             auto const file{add_file({.path = store_text(path.generic_string()),
                                       .nodes = header.build(),
-                                      .flags = {.format_generated = true}})};
+                                      .flags = CppFileDefinition::formatted_header})};
             result.push_back(append_module(store_text(name), file));
         };
         auto add_enum = [&](std::string_view const name, std::vector<std::string> const& names) {

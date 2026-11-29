@@ -4,6 +4,8 @@
 #include "lowering_utils.h"
 #include "record_reader_lowering.h"
 
+#include <codegen/ast/cpp_file_definition.h>
+#include <codegen/ast/cpp_file_flags.h>
 #include <codegen/ast/cpp_files.h>
 #include <codegen/ast/cpp_ir_builder.h>
 #include <codegen/ast/include_style.h>
@@ -139,17 +141,16 @@ class ModuleAssembler : public CppIRBuilder {
         } else {
             source.append(std::move(source_nodes));
         }
+        CppFileFlags file_flags;
+        file_flags.set_clang_format_off(!format_generated);
+        file_flags.set_format_generated(format_generated);
         auto const header_file{add_file({.path = settings_store.header[settings],
                                          .nodes = header.build(),
-                                         .flags = {.clang_format_off = !format_generated,
-                                                   .format_generated = format_generated}})};
+                                         .flags = file_flags})};
         CppFileId source_file;
         if (auto const path{settings_store.source[settings]}; path) {
-            source_file = add_file({.path = *path,
-                                    .nodes = source.build(),
-                                    .flags = {.pragma_once = false,
-                                              .clang_format_off = !format_generated,
-                                              .format_generated = format_generated}});
+            file_flags.set_pragma_once(false);
+            source_file = add_file({.path = *path, .nodes = source.build(), .flags = file_flags});
         }
         auto const result{append_module(settings_store.name[settings], header_file, source_file)};
 
@@ -167,7 +168,7 @@ class ModuleAssembler : public CppIRBuilder {
                 record_codec_header_path(ctx.text(settings_store.header[settings]), "reader")};
             auto const file{add_file({.path = store_text(reader_path),
                                       .nodes = reader.build(),
-                                      .flags = {.format_generated = true}})};
+                                      .flags = CppFileDefinition::formatted_header})};
             additional.push_back(append_module(
                 store_text(ctx.text(settings_store.name[settings]) + "Reader"), file, {}));
         }
@@ -183,7 +184,7 @@ class ModuleAssembler : public CppIRBuilder {
                 record_codec_header_path(ctx.text(settings_store.header[settings]), "writer")};
             auto const file{add_file({.path = store_text(path),
                                       .nodes = writer.build(),
-                                      .flags = {.format_generated = true}})};
+                                      .flags = CppFileDefinition::formatted_header})};
             additional.push_back(append_module(
                 store_text(ctx.text(settings_store.name[settings]) + "Writer"), file, {}));
         }

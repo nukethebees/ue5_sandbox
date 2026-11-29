@@ -4,10 +4,12 @@
 #include "lowering.h"
 #include "lowering_context.h"
 
+#include <codegen/ast/cpp_file_flags.h>
 #include <codegen/ast/cpp_files.h>
 #include <codegen/ast/cpp_ir_builder.h>
 #include <codegen/ast/cpp_renderer.h>
 #include <codegen/ast/cpp_types.h>
+#include <codegen/ast/function_definition.h>
 #include <codegen/ast/include_style.h>
 #include <codegen/ast/indices.h>
 #include <codegen/ast/modules.h>
@@ -317,7 +319,7 @@ class ModuleLowering : public CppIRBuilder {
             .return_type = std_types().string_view,
             .return_syntax = ReturnSyntax::trailing,
             .implementation = {.kind = FunctionImplementationKind::body, .body = body.build()},
-            .flags = {.is_constexpr = true, .define_in_header = true}};
+            .flags = FunctionDefinition::constexpr_header_definition};
         auto decls{node_list()};
         decls.add(header_function(add_function(function)));
         return {.header = decls.build()};
@@ -347,9 +349,10 @@ class ModuleLowering : public CppIRBuilder {
         }
         auto const& settings_store{ctx.declarations.module_settings_store};
         auto const row{settings_store.index(settings)};
-        auto const file{add_file({.path = settings_store.header[row],
-                                  .nodes = nodes.build(),
-                                  .flags = {.clang_format_off = true}})};
+        CppFileFlags file_flags;
+        file_flags.set_clang_format_off(true);
+        auto const file{add_file(
+            {.path = settings_store.header[row], .nodes = nodes.build(), .flags = file_flags})};
         return append_module(settings_store.name[row], file);
     }
 };

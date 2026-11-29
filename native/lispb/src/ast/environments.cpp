@@ -69,11 +69,12 @@ auto Environments::bind(EnvironmentId environment, StringId name, SymbolBinding 
     auto& table{symbols_[index(environment)]};
     auto const [entry, inserted]{table.try_emplace(name, symbol)};
     if (!inserted) {
-        entry->second.overloaded |=
-            symbol.overloaded ||
-            (entry->second.declaration.kind() == CppDeclarationKind::function &&
+        auto& existing{entry->second};
+        existing.flags.set_overloaded(
+            existing.flags.overloaded() || symbol.flags.overloaded() ||
+            (existing.declaration.kind() == CppDeclarationKind::function &&
              symbol.declaration.kind() == CppDeclarationKind::function &&
-             !entry->second.same_declaration(symbol));
+             !existing.same_declaration(symbol)));
     }
     if (!inserted && !symbol.introduced_scope.is_null()) {
         assert(entry->second.introduced_scope.is_null() ||
@@ -109,7 +110,7 @@ void Environments::import_symbols(EnvironmentId destination, EnvironmentId sourc
     for (auto const& [name, symbol] : symbols(source)) {
         auto const [entry, inserted]{table.emplace(name, symbol)};
         if (!inserted && !entry->second.same_declaration(symbol)) {
-            entry->second.ambiguous = true;
+            entry->second.flags.set_ambiguous(true);
         }
     }
     if (!bindings_complete_[index(source)]) {
@@ -123,7 +124,7 @@ auto Environments::lookup_local(EnvironmentId environment, StringId name) const 
         return {.status = bindings_complete_[index(environment)] ? LookupStatus::missing
                                                                  : LookupStatus::unknown};
     }
-    if (symbol.ambiguous) {
+    if (symbol.flags.ambiguous()) {
         return {.status = LookupStatus::unknown};
     }
     return {.status = LookupStatus::found, .symbol = symbol};

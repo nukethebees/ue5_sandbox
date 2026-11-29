@@ -11,8 +11,7 @@ auto CppFiles::add(CppFileDefinition const& definition) -> CppFileId {
     auto const result{CppFileId{static_cast<std::uint32_t>(path.size() + 1)}};
     path.push_back(definition.path);
     source.push_back(definition.source);
-    auto const options{definition.flags};
-    flags.emplace_back(options.pragma_once, options.clang_format_off, options.format_generated);
+    flags.push_back(definition.flags);
     nodes_.push_back(save_nodes(definition.nodes));
     prologue_.push_back(save_text(definition.prologue));
     epilogue_.push_back(save_text(definition.epilogue));

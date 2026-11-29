@@ -6,10 +6,11 @@
 #include "string_enum_parser.h"
 
 #include <codegen/ast/binary_operator.h>
+#include <codegen/ast/cpp_ir.h>
 #include <codegen/ast/cpp_ir_builder.h>
 #include <codegen/ast/cpp_types.h>
 #include <codegen/ast/expr.h>
-#include <codegen/ast/function_flags.h>
+#include <codegen/ast/function_definition.h>
 #include <codegen/ast/include_style.h>
 #include <codegen/ast/indices.h>
 #include <codegen/ast/node_id.h>
@@ -62,7 +63,7 @@ class EnumLowering : public CppIRBuilder {
             .implementation = {.kind = FunctionImplementationKind::body,
                                .body = {return_stmt(literal(count))}},
             .exception_specification = {.kind = FunctionExceptionKind::noexcept_},
-            .flags = {.is_constexpr = true, .is_nodiscard = true, .define_in_header = true},
+            .flags = FunctionDefinition::nodiscard_constexpr_header_definition,
             .template_declaration = template_specialization()};
         return header_function(add_function(function));
     }
@@ -123,8 +124,7 @@ class EnumLowering : public CppIRBuilder {
                  type_reference(named_type("ioj::" + std::string{category}, NameOrigin::global))}),
             initializer,
             {.template_declaration = template_specialization(),
-             .is_inline = true,
-             .is_constexpr = true})};
+             .flags = VariableOptions::inline_constexpr})};
         return namespace_node(store_text("ioj"), {variable_id});
     }
 
@@ -378,8 +378,7 @@ class EnumLowering : public CppIRBuilder {
                      template_id(this->name("enum_range"), {type_reference(enum_type)}),
                      init_list({enumerator_value(first), enumerator_value(last)}),
                      {.template_declaration = template_specialization(),
-                      .is_inline = true,
-                      .is_constexpr = true})};
+                      .flags = VariableOptions::inline_constexpr})};
         return {namespace_node(store_text("ioj"), {variable_id})};
     }
 
@@ -452,7 +451,7 @@ class EnumLowering : public CppIRBuilder {
             result.add(variable(array_type,
                                 this->name(array_name),
                                 init_list(array_values),
-                                {.is_inline = true, .is_constexpr = true}),
+                                {.flags = VariableOptions::inline_constexpr}),
                        2);
 
             std::vector<Expr> predicates;
@@ -485,7 +484,7 @@ class EnumLowering : public CppIRBuilder {
                                     this->name(range_name),
                                     init_list({member(range_members.front()),
                                                member(range_members.back())}),
-                                    {.is_inline = true, .is_constexpr = true}),
+                                    {.flags = VariableOptions::inline_constexpr}),
                            2);
             }
 
@@ -539,9 +538,7 @@ class EnumLowering : public CppIRBuilder {
                      .parameters = {parameter(decorate_type(enum_type, "", " const"), "value")},
                      .implementation = {.kind = FunctionImplementationKind::body, .body = body},
                      .exception_specification = {.kind = FunctionExceptionKind::noexcept_},
-                     .flags = {.is_constexpr = true,
-                               .is_nodiscard = true,
-                               .define_in_header = true}})),
+                     .flags = FunctionDefinition::nodiscard_constexpr_header_definition})),
                 2);
         }
 
@@ -652,7 +649,7 @@ class EnumLowering : public CppIRBuilder {
             .implementation = {.kind = FunctionImplementationKind::body,
                                .body = {switch_stmt(named("value"), cases)}},
             .exception_specification = {.kind = FunctionExceptionKind::noexcept_},
-            .flags = {.is_constexpr = true, .is_nodiscard = true, .define_in_header = true}};
+            .flags = FunctionDefinition::nodiscard_constexpr_header_definition};
         return header_function(add_function(function));
     }
 

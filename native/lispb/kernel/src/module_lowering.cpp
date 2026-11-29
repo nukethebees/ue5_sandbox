@@ -1,10 +1,13 @@
 #include "lowering.h"
 
 #include <codegen/ast/binary_operator.h>
+#include <codegen/ast/cpp_file_definition.h>
 #include <codegen/ast/cpp_files.h>
 #include <codegen/ast/cpp_ir.h>
 #include <codegen/ast/cpp_types.h>
 #include <codegen/ast/expr.h>
+#include <codegen/ast/function_definition.h>
+#include <codegen/ast/function_flags.h>
 #include <codegen/ast/include_style.h>
 #include <codegen/ast/indices.h>
 #include <codegen/ast/modules.h>
@@ -337,13 +340,15 @@ auto lower_module(lispb::codegen::CppIR& cpp,
     lispb::codegen::Nodes declarations;
     lispb::codegen::Nodes definitions;
     lispb::codegen::Nodes implementation;
+    lispb::codegen::FunctionFlags invariant_flags;
+    invariant_flags.set_is_noreturn(true);
     lispb::codegen::FunctionDefinition const invariant_failed{
         .name = cpp.name("invariant_failed"),
         .return_type = void_type,
         .implementation = {.kind = lispb::codegen::FunctionImplementationKind::body,
                            .body = {cpp.expr_stmt(cpp.call(cpp.types.std.abort))}},
         .exception_specification = {.kind = lispb::codegen::FunctionExceptionKind::noexcept_},
-        .flags = {.is_noreturn = true}};
+        .flags = invariant_flags};
     implementation.push_back(cpp.definition(cpp.add_function(invariant_failed)));
     lispb::codegen::FunctionDefinition const require{
         .name = cpp.name("require"),
@@ -388,9 +393,10 @@ auto lower_module(lispb::codegen::CppIR& cpp,
     lispb::codegen::NodeListBuilder header_nodes{cpp};
     header_nodes.add(cpp.include_dependencies(), 2);
     header_nodes.add(cpp.namespace_node(cpp_namespace, declarations));
-    auto const header{cpp.files.add({.path = document.emissions.header(emission),
-                                     .nodes = header_nodes.build(),
-                                     .flags = {.format_generated = true}})};
+    auto const header{
+        cpp.files.add({.path = document.emissions.header(emission),
+                       .nodes = header_nodes.build(),
+                       .flags = lispb::codegen::CppFileDefinition::formatted_header})};
 
     lispb::codegen::NodeListBuilder source_nodes{cpp};
     source_nodes.add(cpp.include(document.emissions.header_include(emission),
@@ -400,9 +406,10 @@ auto lower_module(lispb::codegen::CppIR& cpp,
     source_nodes.new_lines(2)
         .add(cpp.namespace_node(cpp.strings.intern(detail_namespace), implementation), 2)
         .add(cpp.namespace_node(cpp_namespace, definitions));
-    auto const source{cpp.files.add({.path = document.emissions.source(emission),
-                                     .nodes = source_nodes.build(),
-                                     .flags = {.pragma_once = false, .format_generated = true}})};
+    auto const source{
+        cpp.files.add({.path = document.emissions.source(emission),
+                       .nodes = source_nodes.build(),
+                       .flags = lispb::codegen::CppFileDefinition::formatted_source})};
     return cpp.modules.append(document.modules.name(module), header, source);
 }
 

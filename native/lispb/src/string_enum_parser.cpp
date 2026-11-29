@@ -6,7 +6,7 @@
 #include <codegen/ast/binary_operator.h>
 #include <codegen/ast/cpp_ir_builder.h>
 #include <codegen/ast/cpp_types.h>
-#include <codegen/ast/function_flags.h>
+#include <codegen/ast/function_definition.h>
 #include <codegen/ast/node_list_builder.h>
 #include <codegen/ast/return_syntax.h>
 #include <codegen/ast/unary_operator.h>
@@ -49,7 +49,7 @@ class StringEnumParserLowering : public CppIRBuilder {
                                          ? indexed_parser_body(input, enum_type, entries)
                                          : parser_body(input, entries)},
             .exception_specification = {.kind = FunctionExceptionKind::noexcept_},
-            .flags = {.is_constexpr = true, .is_nodiscard = true, .define_in_header = true}};
+            .flags = FunctionDefinition::nodiscard_constexpr_header_definition};
         return header_function(add_function(function));
     }
   private:

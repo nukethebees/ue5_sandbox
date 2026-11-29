@@ -3,6 +3,7 @@
 #include "lowering_context.h"
 
 #include <codegen/ast/cpp_ir_builder.h>
+#include <codegen/ast/function_definition.h>
 #include <codegen/schema/declarations.h>
 #include <lispb/schema/type_graph.h>
 
@@ -101,7 +102,7 @@ class EnumAccessorLowering : public CppIRBuilder {
                                                                      : "this auto&&",
                                                            "self")},
                                   .implementation = {.kind = FunctionImplementationKind::body},
-                                  .flags = {.is_constexpr = true, .define_in_header = true}};
+                                  .flags = FunctionDefinition::constexpr_header_definition};
         return result;
     }
 

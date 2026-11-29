@@ -8,6 +8,7 @@
 
 #include <codegen/ast/cpp_ir_builder.h>
 #include <codegen/ast/cpp_types.h>
+#include <codegen/ast/function_definition.h>
 #include <codegen/ast/node_list_builder.h>
 #include <codegen/schema/declarations.h>
 #include <codegen/schema/s7_field_options.h>
@@ -268,7 +269,7 @@ class RecordCodecLowering : public CppIRBuilder {
             .parameters = {parameter("auto&&", "check")},
             .implementation = {.kind = FunctionImplementationKind::body, .body = body.build()},
             .receiver = FunctionReceiver::static_,
-            .flags = {.define_in_header = true},
+            .flags = FunctionDefinition::header_definition,
             .template_declaration = template_declaration(
                 {value_template_parameter(std_types().size_t, store_text("I"))}),
         }));
@@ -305,7 +306,7 @@ class RecordCodecLowering : public CppIRBuilder {
             .implementation = {.kind = FunctionImplementationKind::body,
                                .body = {return_stmt(construct)}},
             .receiver = FunctionReceiver::static_,
-            .flags = {.define_in_header = true},
+            .flags = FunctionDefinition::header_definition,
         }));
     }
 };

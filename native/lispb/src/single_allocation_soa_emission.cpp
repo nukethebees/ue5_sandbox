@@ -10,6 +10,7 @@
 #include <codegen/ast/cpp_types.h>
 #include <codegen/ast/expr.h>
 #include <codegen/ast/function_body_layout.h>
+#include <codegen/ast/function_definition.h>
 #include <codegen/ast/function_receiver.h>
 #include <codegen/ast/indices.h>
 #include <codegen/ast/node_id.h>
@@ -211,7 +212,7 @@ class SingleAllocationEmitter : public CppIRBuilder {
             .parameters = {parameter("Columns const&", "source"), parameter("Func&&", "func")},
             .implementation = {.kind = FunctionImplementationKind::body, .body = body.build()},
             .receiver = FunctionReceiver::static_,
-            .flags = {.is_inline = true, .define_in_header = true},
+            .flags = FunctionDefinition::inline_header_definition,
             .template_declaration =
                 template_declaration({type_template_parameter(store_text("Columns")),
                                       type_template_parameter(store_text("Func"))})};
@@ -233,7 +234,7 @@ class SingleAllocationEmitter : public CppIRBuilder {
                     decorate_type(named_type("ColumnReceiver"), "this ", " auto&&"), "self")},
                 .implementation = {.kind = FunctionImplementationKind::body,
                                    .body = {return_stmt(access)}},
-                .flags = {.define_in_header = true},
+                .flags = FunctionDefinition::header_definition,
                 .formatting = {.body_layout = FunctionBodyLayout::compact}};
             children.add(header_function(add_function(accessor))).new_lines(1);
             ++index;

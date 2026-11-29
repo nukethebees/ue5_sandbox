@@ -635,7 +635,7 @@ auto CppRenderer::type_symbol(CppTypeId type, EnvironmentId environment) -> Symb
         auto const components{
             std::span{ir_.types.name_components_}.subspan(shape.parts.begin, shape.parts.count)};
         auto const resolved{resolve_name(components, shape.origin, environment)};
-        if (resolved.prefix_size == components.size() && !resolved.symbol.ambiguous) {
+        if (resolved.prefix_size == components.size() && !resolved.symbol.flags.ambiguous()) {
             return resolved.symbol;
         }
     } else if (shape.form == CppTypeForm::raw) {
@@ -984,7 +984,7 @@ auto CppRenderer::append_conditional_initializer(std::string& output,
 auto CppRenderer::call_destinations(Syntax callee, ir::Range arguments)
     -> std::vector<TypeDestination> {
     auto const symbol{value_symbol(callee)};
-    if (symbol.ambiguous || symbol.overloaded ||
+    if (symbol.flags.ambiguous() || symbol.flags.overloaded() ||
         symbol.declaration.kind() != CppDeclarationKind::function) {
         return {};
     }
@@ -1548,7 +1548,7 @@ auto CppRenderer::signature(std::uint32_t index,
         output += "constexpr ";
     }
     auto const export_specifier{(declaration || header) ? function.export_specifier : StringId{}};
-    if (export_specifier.value != 0 && !format.export_after_return_type) {
+    if (export_specifier.value != 0) {
         output += ir_.strings.view(export_specifier);
         output += ' ';
     }
@@ -1561,10 +1561,6 @@ auto CppRenderer::signature(std::uint32_t index,
         output += ' ';
     } else if (function.kind == FunctionKind::explicit_constructor && !owner) {
         output += "explicit ";
-    }
-    if (export_specifier.value != 0 && format.export_after_return_type) {
-        output += ir_.strings.view(export_specifier);
-        output += ' ';
     }
     if (owner) {
         append_type(output, *owner, ctx);
@@ -1883,10 +1879,11 @@ void CppRenderer::append_node(std::string& output, NodeId node, RenderContext co
             auto const& variables{ir_.variable_declaration_stmt_nodes_};
             template_prefix(variables.template_declaration[i]);
             indent();
-            if (variables.is_inline[i]) {
+            auto const flags{variables.flags[i]};
+            if (flags.is_inline()) {
                 output += "inline ";
             }
-            if (variables.is_constexpr[i]) {
+            if (flags.is_constexpr()) {
                 output += "constexpr ";
             }
             type(variables.type[i]);

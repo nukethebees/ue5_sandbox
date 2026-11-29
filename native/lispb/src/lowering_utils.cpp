@@ -5,6 +5,7 @@
 
 #include <codegen/ast/cpp_ir_builder.h>
 #include <codegen/ast/cpp_types.h>
+#include <codegen/ast/function_flags.h>
 #include <codegen/ast/function_receiver.h>
 #include <codegen/ast/function_trailing_return_placement.h>
 #include <codegen/ast/indices.h>
@@ -171,6 +172,14 @@ class FunctionLowering : public CppIRBuilder {
         auto const return_type{ctx.resolve(trailing.value_or(functions.return_type[row]))};
         auto const template_parameters{functions.template_parameters[row]};
         auto const constraint{functions.requires_clause[row]};
+        FunctionFlags flags;
+        flags.set_is_constexpr(functions.is_constexpr[schema] != 0);
+        flags.set_is_inline(inline_header_definition && !functions.definition_in_source[row]
+                                ? define_in_header
+                                : functions.is_inline[schema] != 0);
+        flags.set_is_nodiscard(functions.is_nodiscard[schema] != 0);
+        flags.set_define_in_header(define_in_header);
+
         return {
             .name = this->name(functions.name[row]),
             .return_type = return_type,
@@ -187,12 +196,7 @@ class FunctionLowering : public CppIRBuilder {
             .receiver = functions.is_static[row] ? FunctionReceiver::static_
                       : functions.is_const[row]  ? FunctionReceiver::const_
                                                  : FunctionReceiver::unqualified,
-            .flags = {.is_constexpr = functions.is_constexpr[schema] != 0,
-                      .is_inline = inline_header_definition && !functions.definition_in_source[row]
-                                     ? define_in_header
-                                     : functions.is_inline[schema] != 0,
-                      .is_nodiscard = functions.is_nodiscard[schema] != 0,
-                      .define_in_header = define_in_header},
+            .flags = flags,
             .template_declaration =
                 template_parameters ? raw_template_declaration(*template_parameters) : TemplateId{},
             .requires_clause = constraint ? raw_expr(std_types().bool_, *constraint) : Expr{}};

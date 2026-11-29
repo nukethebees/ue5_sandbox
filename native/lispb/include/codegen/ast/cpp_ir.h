@@ -84,6 +84,7 @@
 #include <codegen/ast/template_id.h>
 #include <codegen/ast/template_parameter_id.h>
 #include <codegen/ast/unary_operator.h>
+#include <codegen/ast/variable_flags.h>
 #include <lispb/indices.h>
 
 #include <array>
@@ -109,9 +110,10 @@ class CppTypes;
 class CppRenderer;
 
 struct VariableOptions {
+    static constexpr VariableFlags inline_constexpr{true, true};
+
     TemplateId template_declaration{};
-    bool is_inline{};
-    bool is_constexpr{};
+    VariableFlags flags{};
 };
 
 class CppIR {

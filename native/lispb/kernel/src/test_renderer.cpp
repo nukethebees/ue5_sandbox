@@ -4,10 +4,12 @@
 #include "reference_evaluator.h"
 
 #include <codegen/ast/binary_operator.h>
+#include <codegen/ast/cpp_file_definition.h>
 #include <codegen/ast/cpp_files.h>
 #include <codegen/ast/cpp_ir.h>
 #include <codegen/ast/cpp_types.h>
 #include <codegen/ast/expr.h>
+#include <codegen/ast/function_definition.h>
 #include <codegen/ast/include_style.h>
 #include <codegen/ast/node_list_builder.h>
 #include <codegen/ast/nodes.h>
@@ -259,7 +261,7 @@ auto lower_standard_tests(lispb::codegen::CppIR& cpp,
                                cpp.block({nan}),
                                cpp.block({equal}),
                                true)}},
-        .flags = {.define_in_header = true},
+        .flags = lispb::codegen::FunctionDefinition::header_definition,
         .template_declaration =
             cpp.template_declaration({cpp.type_template_parameter(cpp.strings.intern("T"))})};
     auto const index{cpp.named("i")};
@@ -299,7 +301,7 @@ auto lower_standard_tests(lispb::codegen::CppIR& cpp,
                                          {cpp.subscript(cpp.named("actual"), index),
                                           cpp.subscript(cpp.named("expected"), index)}))})),
                       check_untouched_storage}},
-        .flags = {.define_in_header = true},
+        .flags = lispb::codegen::FunctionDefinition::header_definition,
         .template_declaration =
             cpp.template_declaration({cpp.type_template_parameter(cpp.strings.intern("T"))})};
     lispb::codegen::Nodes cases;
@@ -327,7 +329,7 @@ auto lower_standard_tests(lispb::codegen::CppIR& cpp,
                                          "Count")},
             .implementation = {.kind = lispb::codegen::FunctionImplementationKind::body,
                                .body = body},
-            .flags = {.define_in_header = true}};
+            .flags = lispb::codegen::FunctionDefinition::header_definition};
         cases.push_back(cpp.header_function(cpp.add_function(check)));
         cases.push_back(cpp.lines(2));
         case_values.push_back(
@@ -344,7 +346,7 @@ auto lower_standard_tests(lispb::codegen::CppIR& cpp,
                              {array.type, cpp.types.intern(std::to_string(array.values->size()))}),
                          cpp.named(array.name),
                          array_initializer(cpp, array.type, *array.values),
-                         {.is_inline = true, .is_constexpr = true}));
+                         {.flags = lispb::codegen::VariableOptions::inline_constexpr}));
         declarations.push_back(cpp.lines(2));
     }
     declarations.insert(declarations.end(), cases.begin(), cases.end());
@@ -365,7 +367,7 @@ auto lower_standard_tests(lispb::codegen::CppIR& cpp,
             {cpp.types.named("KernelCase"), cpp.types.intern(std::to_string(case_values.size()))}),
         cpp.named("cases"),
         cpp.init_list({cpp.init_list(case_values)}),
-        {.is_inline = true, .is_constexpr = true}));
+        {.flags = lispb::codegen::VariableOptions::inline_constexpr}));
     declarations.push_back(cpp.lines(2));
     auto const parameter_type{cpp.types.named("KernelParameter")};
     declarations.push_back(cpp.add_record(
@@ -395,7 +397,7 @@ auto lower_standard_tests(lispb::codegen::CppIR& cpp,
                                    cpp.unary(lispb::codegen::UnaryOperator::preincrement, index),
                                    cpp.block(append_counts)),
                       cpp.return_stmt(cpp.named("parameters"))}},
-        .flags = {.define_in_header = true}};
+        .flags = lispb::codegen::FunctionDefinition::header_definition};
     declarations.push_back(cpp.header_function(cpp.add_function(make_parameters)));
     declarations.push_back(cpp.lines(2));
     declarations.push_back(cpp.using_declaration(
@@ -434,7 +436,7 @@ auto lower_standard_tests(lispb::codegen::CppIR& cpp,
     file_nodes.add(cpp.namespace_node(cpp.strings.intern(namespace_name), declarations));
     auto const file{cpp.files.add({.path = *document.emissions.tests(emission),
                                    .nodes = file_nodes.build(),
-                                   .flags = {.pragma_once = false, .format_generated = true}})};
+                                   .flags = lispb::codegen::CppFileDefinition::formatted_source})};
     return file;
 }
 
