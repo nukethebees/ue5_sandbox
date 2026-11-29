@@ -2,11 +2,13 @@
 #include "player/native_endpoint.h"
 #include <ioj/constrained_numbers.h>
 #include <ioj/constrained_strings.h>
+#include <ioj/host/messages.h>
 #include <ioj/host/unreal_endpoint.h>
 #include <ioj/input/input_command.h>
 #include <ioj/menu/player_menu.h>
 #include <ioj/presentation/level_catalog.h>
 #include <ioj/presentation/profile_view.h>
+#include <ioj/profiles/level_score.h>
 #include <ioj/profiles/profile_report.h>
 
 #include <gtest/gtest.h>
@@ -49,6 +51,31 @@ Presentation presentation;
 }
 
 namespace ioj::tests {
+TEST(CompletionMessages, ProjectsScoreStatusAndResultVisibility) {
+    host::NativeEndpoint endpoint;
+    profiles::CompletedLevel completed{
+        .metadata = {.id = levels::LevelId{"completion"}},
+        .reason = sim::RunEndReason::LevelCompleted,
+        .winner = Team::Blue,
+        .player_team = {},
+        .outcome = LevelOutcome::Victory,
+        .elapsed_time = {},
+        .player_team_kills = 0,
+    };
+    endpoint.finish_level({completed, false, true});
+    completed.player_team = Team::Blue;
+    endpoint.finish_level({completed, false, true});
+    endpoint.finish_level({completed, true, false});
+
+    auto const messages{endpoint.messages()};
+    ASSERT_EQ(messages.completions.size(), 3u);
+    EXPECT_EQ(messages.completions[0].score_status, host::ScoreStatus::Unscored);
+    EXPECT_EQ(messages.completions[1].score_status, host::ScoreStatus::Scored);
+    EXPECT_EQ(messages.completions[2].score_status, host::ScoreStatus::NewBest);
+    EXPECT_TRUE(messages.completions[0].show_results);
+    EXPECT_FALSE(messages.completions[2].show_results);
+}
+
 TEST(ProfileMessages, PublishesFilenameListAndOnlyTheSelectedReport) {
     host::NativeEndpoint endpoint;
     profiles::ProfileReport report{

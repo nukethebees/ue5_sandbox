@@ -84,14 +84,18 @@ class MessageViews {
     }
     static auto element(LevelCompletion const& message) -> LevelCompletionView {
         auto const& level{message.level};
+        auto status{ScoreStatus::Unscored};
+        if (level.score_eligible()) {
+            status = message.new_best ? ScoreStatus::NewBest : ScoreStatus::Scored;
+        }
+
         return {{levels::view(level.metadata),
                  level.reason,
                  level.winner,
                  level.outcome,
                  level.elapsed_time,
                  level.player_team_kills},
-                message.scored,
-                message.new_best,
+                status,
                 message.show_results};
     }
 

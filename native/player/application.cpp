@@ -1218,7 +1218,7 @@ void Application::finish_level(sim::LevelSim& simulation,
             menu_.open(MenuScreen::Completion);
         }
         endpoint_.present_menu(menu_.presentation());
-        endpoint_.finish_level({completed, score.has_value(), new_best_time, show_results});
+        endpoint_.finish_level({completed, new_best_time, show_results});
     }
 }
 }

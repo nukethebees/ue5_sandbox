@@ -1,7 +1,6 @@
 #pragma once
 #include <ioj/presentation/level_frame.h>
 #include <ioj/presentation/level_init.h>
-#include <SpaceGame/levels/LevelCompletion.h>
 #include <SpaceGame/levels/LevelLoader.h>
 #include <SpaceGame/simulation/SpaceGameLevelConfig.h>
 #include <SpaceGamePresentation/presentation/LevelPresentationHost.h>
@@ -14,6 +13,10 @@
 class UInstancedStaticMeshComponent;
 
 namespace ioj {
+namespace host {
+struct LevelCompletionView;
+}
+
 class UCollisionGridVisualizationComponent;
 class USandboxISMCComponent;
 class USparkRendererComponent;
@@ -36,10 +39,7 @@ class SPACEGAME_API ATestBatchOrchestrator : public AActor {
     auto initialize_level(presentation::LevelInit const& level,
                           presentation::LevelFrame const& frame) -> FLevelLoadResult;
     void release_level();
-    void finish_level(profiles::CompletedLevelView const& completed,
-                      bool scored,
-                      bool new_best,
-                      bool show_results);
+    void finish_level(host::LevelCompletionView const& result);
     void start_simulation();
     void pause_simulation();
 

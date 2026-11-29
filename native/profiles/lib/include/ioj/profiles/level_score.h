@@ -3,10 +3,16 @@
 #include <ioj/kill_count.h>
 #include <ioj/levels/level_metadata.h>
 #include <ioj/profiles/score_record.h>
+#include <ioj/sim/levels/run_end_reason.h>
 
 #include <optional>
 namespace ioj::profiles {
 struct CompletedLevel {
+    [[nodiscard]] auto score_eligible() const noexcept -> bool {
+        return player_team.has_value() && reason != sim::RunEndReason::WorldEnd &&
+               reason != sim::RunEndReason::OrchestratorReset;
+    }
+
     levels::LevelMetadata metadata;
     sim::RunEndReason reason;
     std::optional<Team> winner;

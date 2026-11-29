@@ -204,8 +204,7 @@ void host::UnrealEndpoint::receive(host::NativeMessages const& messages) {
             case Finish: {
                 auto const& result{messages.completions[index]};
                 if (level_world_ && level_world_->has_level()) {
-                    level_world_->finish_level(
-                        result.level, result.scored, result.new_best, result.show_results);
+                    level_world_->finish_level(result);
                 }
                 break;
             }

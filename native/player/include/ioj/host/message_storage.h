@@ -17,7 +17,6 @@ struct SettingsPresentation {
 };
 struct LevelCompletion {
     profiles::CompletedLevel level;
-    bool scored;
     bool new_best;
     bool show_results;
 };

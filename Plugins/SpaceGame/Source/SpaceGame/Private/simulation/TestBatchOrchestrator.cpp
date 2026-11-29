@@ -2,9 +2,10 @@
 
 #include "SpaceGame/UnrealEndpoint.h"
 #include <ioj/expected.h>
+#include <ioj/host/messages.h>
 #include <ioj/levels/launch_options.h>
-#include <ioj/profiles/level_score.h>
 #include <SandboxGameShared/utilities/actor_utils.h>
+#include <SpaceGame/levels/LevelCompletion.h>
 #include <SpaceGame/ships/player/SpaceGamePlayerController.h>
 #include <SpaceGame/ships/player/TestSpaceShip.h>
 #include <SpaceGamePresentation/audio/GameAudio.h>
@@ -310,14 +311,11 @@ void ATestBatchOrchestrator::present_level(time_type const delta_seconds,
     }
 }
 
-void ATestBatchOrchestrator::finish_level(profiles::CompletedLevelView const& completed,
-                                          bool scored,
-                                          bool new_best,
-                                          bool const show_results) {
-    auto completion{make_level_completion(completed)};
-    if (scored) {
-        completion.team_kills = completed.player_team_kills;
-        completion.new_best_time = new_best;
+void ATestBatchOrchestrator::finish_level(host::LevelCompletionView const& result) {
+    auto completion{make_level_completion(result.level)};
+    if (result.score_status != host::ScoreStatus::Unscored) {
+        completion.team_kills = result.level.player_team_kills;
+        completion.new_best_time = result.score_status == host::ScoreStatus::NewBest;
     }
 
     auto* const controller{
@@ -328,7 +326,7 @@ void ATestBatchOrchestrator::finish_level(profiles::CompletedLevelView const& co
 
     release_level();
 
-    if (show_results && IsValid(controller)) {
+    if (result.show_results && IsValid(controller)) {
         controller->show_level_completion(completion);
     }
 }

@@ -36,10 +36,10 @@ struct LevelPresentation {
     double seconds;
     presentation::LevelFrame frame;
 };
+enum class ScoreStatus : std::uint8_t { Unscored, Scored, NewBest };
 struct LevelCompletionView {
     profiles::CompletedLevelView level;
-    bool scored;
-    bool new_best;
+    ScoreStatus score_status;
     bool show_results;
 };
 enum class ViewportOperation { Show, Resize, Preview, Revert, Rollback };

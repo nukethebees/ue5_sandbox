@@ -5,8 +5,7 @@
 
 namespace ioj::profiles {
 auto make_level_score(CompletedLevel const& level, Timestamp date) -> std::optional<ScoreRecord> {
-    if (!level.player_team || level.reason == sim::RunEndReason::WorldEnd ||
-        level.reason == sim::RunEndReason::OrchestratorReset) {
+    if (!level.score_eligible()) {
         return std::nullopt;
     }
     return ScoreRecord{.date = date,
