@@ -2,6 +2,7 @@
 
 #include "player/application_errors.h"
 #include "player/application_queue.h"
+#include "player/application_work.h"
 #include "player/engine.h"
 #include "player/input/input_system.h"
 #include "player/native_endpoint.h"
@@ -14,6 +15,7 @@
 #include <ioj/settings/player_settings.h>
 
 #include <chrono>
+#include <expected>
 #include <filesystem>
 #include <string>
 #include <vector>
@@ -61,7 +63,7 @@ class Application {
                    host::UnrealMessages& incoming) -> ApplicationResult;
     auto start_presentation() -> ApplicationResult;
     auto queue_direct_launch(std::filesystem::path const& level_path) -> ApplicationResult;
-    auto dispatch_work(PlayState& state) -> ApplicationResult;
+    auto dispatch_work(PlayState& state) -> std::expected<bool, ErrorHandle>;
     auto start_level(PlayState& state, LaunchRequest request) -> ApplicationResult;
     void close_level(PlayState& state, bool completed, ApplicationResult& result);
     void prepare_level_frame(ActiveLevel& level);

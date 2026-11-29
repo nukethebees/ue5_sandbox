@@ -65,7 +65,6 @@ struct Application::PlayState {
     memory::BumpResource arena{memory::BumpResource::default_capacity_bytes,
                                *sbx::memory::mimalloc_resource()};
     std::optional<ActiveLevel> level;
-    bool exiting{};
 };
 
 namespace {
@@ -928,9 +927,15 @@ auto Application::run_turns(PlayState& state,
             }
         }
 
-        if (auto result{dispatch_work(state)}; !result || state.exiting) {
-            return result;
+        auto const should_exit{dispatch_work(state)};
+        work_.clear();
+        if (!should_exit) {
+            return std::unexpected{should_exit.error()};
         }
+        if (*should_exit) {
+            return {};
+        }
+
         startup = false;
         completed_frame = false;
         window_.queue_activations(endpoint_);
@@ -948,11 +953,11 @@ auto Application::run_turns(PlayState& state,
         }
     }
 }
-auto Application::dispatch_work(PlayState& state) -> ApplicationResult {
-    ApplicationResult result;
+auto Application::dispatch_work(PlayState& state) -> std::expected<bool, ErrorHandle> {
     // A handler can append work to this batch.
-    for (std::size_t i{}; i < work_.order.size() && result && !state.exiting; ++i) {
+    for (std::size_t i{}; i < work_.order.size(); ++i) {
         auto const item{work_.order[i]};
+        ApplicationResult result;
         switch (item.kind()) {
             case LoopControl::Launch: {
                 auto request{std::move(work_.launches[item.launch().value()])};
@@ -965,19 +970,17 @@ auto Application::dispatch_work(PlayState& state) -> ApplicationResult {
             }
             case LoopControl::ReturnToMainMenu:
                 if (run_mode_ == RunMode::ExitWhenReady) {
-                    result = std::unexpected{errors_.add(ApplicationError::AwaitReadiness,
-                                                         "Level startup was cancelled")};
-                } else {
-                    result = open_main_menu(state);
+                    return std::unexpected{errors_.add(ApplicationError::AwaitReadiness,
+                                                       "Level startup was cancelled")};
                 }
+                result = open_main_menu(state);
                 break;
             case LoopControl::RecoverToMainMenu: {
                 auto const error{item.recover_to_main_menu()};
                 if (run_mode_ == RunMode::ExitWhenReady) {
-                    result = std::unexpected{error};
-                } else {
-                    result = open_main_menu(state, errors_.message(error));
+                    return std::unexpected{error};
                 }
+                result = open_main_menu(state, errors_.message(error));
                 break;
             }
             case LoopControl::Completed:
@@ -990,19 +993,20 @@ auto Application::dispatch_work(PlayState& state) -> ApplicationResult {
                 } else {
                     std::println("Ready: MainMenu");
                 }
-                state.exiting = true;
-                break;
+                return true;
             case LoopControl::Quit:
-                state.exiting = true;
                 if (run_mode_ == RunMode::ExitWhenReady) {
-                    result = std::unexpected{errors_.add(ApplicationError::AwaitReadiness,
-                                                         "Engine exited before readiness")};
+                    return std::unexpected{errors_.add(ApplicationError::AwaitReadiness,
+                                                       "Engine exited before readiness")};
                 }
-                break;
+                return true;
+        }
+
+        if (!result) {
+            return std::unexpected{result.error()};
         }
     }
-    work_.clear();
-    return result;
+    return false;
 }
 
 /* **************************************** */
