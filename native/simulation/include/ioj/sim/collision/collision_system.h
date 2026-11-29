@@ -65,7 +65,6 @@ class CollisionSystem {
     // State
     /* **************************************** */
     CollisionUniformGrid uniform_grid_;
-
     EntityAABBs entity_aabbs_{};
 };
 }
