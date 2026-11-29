@@ -40,7 +40,6 @@
 # cppcoreguidelines-pro-type-vararg: C APIs and bounded formatting calls (5).
 # cppcoreguidelines-special-member-functions: mixed ownership/test-type policy changes (16).
 # Deferred performance/readability findings; keep this rollout bounded:
-# performance-enum-size: representation changes without demonstrated storage benefit (7).
 # performance-inefficient-string-concatenation: widespread generator/diagnostic string rewrites (52).
 # readability-avoid-nested-conditional-operator: mixed local expression/style rewrites (42).
 # readability-convert-member-functions-to-static: test fixtures and subsystem method contracts (25).
@@ -214,6 +213,7 @@ Checks:
   - modernize-raw-string-literal
   - modernize-use-scoped-lock
   - performance-avoid-endl
+  - performance-enum-size
   - performance-prefer-single-char-overloads
   - performance-inefficient-algorithm
   - performance-noexcept-destructor
@@ -276,6 +276,8 @@ Checks:
   - ioj-no-union
   - cppcoreguidelines-pro-type-union-access
   - custom-no-virtual
+  - custom-no-bool-member
+  - custom-no-optional-member
   - custom-no-union-declaration
   - custom-no-exceptions
   - custom-no-restricted-function
@@ -284,6 +286,20 @@ HeaderFilterRegex: '(^|[/\\])native[/\\]'
 # Clang can retain a relative include such as player/../third_party in diagnostics.
 ExcludeHeaderFilterRegex: '(^|[/\\])((native|\.\.)[/\\]third_party|third_party[/\\]s7)[/\\]'
 CustomChecks:
+  - Name: no-bool-member
+    Query: >-
+      match fieldDecl(unless(isImplicit()), hasParent(cxxRecordDecl(unless(isUnion()), unless(isLambda()))),
+        hasType(booleanType())).bind("field")
+    Diagnostic:
+      - BindName: field
+        Message: bool data members require explicit approval
+  - Name: no-optional-member
+    Query: >-
+      match fieldDecl(unless(isImplicit()), hasParent(cxxRecordDecl(unless(isUnion()), unless(isLambda()))),
+        hasType(qualType(hasCanonicalType(hasDeclaration(namedDecl(hasName("::std::optional"))))))).bind("field")
+    Diagnostic:
+      - BindName: field
+        Message: std::optional data members require explicit approval
   - Name: no-restricted-function
     # <cstdlib> can expose the same C library function as ::system and std::system.
     Query: |

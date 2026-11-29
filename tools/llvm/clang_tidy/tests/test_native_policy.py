@@ -20,10 +20,10 @@ class NativePolicyTests(unittest.TestCase):
         shutil.copyfile("native/.clang-tidy", self.native / ".clang-tidy")
         self.source = self.player / "input.cpp"
 
-    def audit(self, code, expected):
+    def audit(self, code, expected, extra_args=()):
         self.source.write_text(code, encoding="utf-8")
         run = subprocess.run(
-            [self.clang_tidy, "--experimental-custom-checks", str(self.source), "--",
+            [self.clang_tidy, "--experimental-custom-checks", *extra_args, str(self.source), "--",
              "--driver-mode=cl", "/std:c++latest"], capture_output=True, text=True,
             encoding="utf-8", errors="replace",
         )
@@ -56,6 +56,47 @@ class NativePolicyTests(unittest.TestCase):
             self.assertEqual(run.returncode, int(missing), run.stdout + run.stderr)
             if missing:
                 self.assertIn("unknown check 'ioj-no-missing'", run.stderr)
+
+    def test_direct_storage_members(self):
+        vendor = self.native / "third_party"
+        vendor.mkdir()
+        (vendor / "flags.h").write_text("struct Vendor { bool state; };\n", encoding="utf-8")
+        (self.player / "storage.h").write_text(
+            "#include <optional>\n"
+            "using Flag = bool;\n"
+            "using Maybe = std::optional<int>;\n"
+            "struct Record {\n"
+            "  Flag const ready;\n"
+            "  bool visible : 1;\n"
+            "  Maybe value;\n"
+            "  static bool shared;\n"
+            "  Maybe* pointer;\n"
+            "  bool& reference;\n"
+            "};\n"
+            "template<class T> class Owner { std::optional<T> payload; };\n",
+            encoding="utf-8",
+        )
+        self.audit(
+            '#include "../third_party/flags.h"\n#include "storage.h"\n'
+            "namespace app { template<class T> struct optional {}; }\n"
+            "struct Wrapped { app::optional<int> value; Maybe const& reference; };\n"
+            "bool evaluate(Maybe argument) {\n"
+            "  bool local = argument.has_value();\n"
+            "  return [local] { return local; }();\n"
+            "}\n",
+            [("storage.h", 5, "custom-no-bool-member"), ("storage.h", 6, "custom-no-bool-member"),
+             ("storage.h", 7, "custom-no-optional-member"),
+             ("storage.h", 12, "custom-no-optional-member")],
+        )
+
+    def test_enum_size_uses_range(self):
+        self.audit(
+            "enum class Small : unsigned { low = 0, high = 2 };\n"
+            "enum class Sparse : unsigned { low = 0, high = 0x10000 };\n"
+            "enum class Compact : unsigned char { low = 0, high = 2 };\n",
+            [("input.cpp", 1, "performance-enum-size")],
+            ("--warnings-as-errors=performance-enum-size",),
+        )
 
     def test_standard_types(self):
         headers = ["deque", "list", "forward_list", "memory", "functional", "variant", "queue", "stack", "vector"]
