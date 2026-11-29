@@ -8,5 +8,6 @@ namespace ioj::profiles {
 struct CreateProfileResponse {
     CreateProfileResult result{CreateProfileResult::persistence_failed};
     std::string profile_id{};
+    std::string error{};
 };
 }

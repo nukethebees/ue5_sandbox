@@ -1,12 +1,14 @@
 #include <ioj/profiles/profile_manager.h>
 
+#include <ioj/ascii.h>
+#include <ioj/constrained_strings.h>
+#include <ioj/files.h>
 #include <ioj/profiles/profile_id.h>
-#include <ioj/profiles/profile_metadata.h>
 #include <ioj/profiles/progression.h>
 #include <ioj/profiles/timestamp.h>
 
 #include <algorithm>
-#include <cctype>
+#include <format>
 #include <utility>
 
 namespace ioj::profiles {
@@ -19,318 +21,180 @@ void trim(std::string& value) {
     }
     value = value.substr(first, value.find_last_not_of(" \t\n\r") - first + 1);
 }
-auto case_insensitive_equal(std::string_view a, std::string_view b) -> bool {
-    return std::ranges::equal(a, b, [](unsigned char left, unsigned char right) {
-        return std::tolower(left) == std::tolower(right);
-    });
-}
-inline std::string const default_profile_id{"default_profile"};
-inline std::string const default_profile_name{"Default Profile"};
-inline std::string const test_profile_id{"test_profile"};
-inline std::string const test_profile_name{"Test Profile"};
+inline std::string const default_profile_id{"Default Profile"};
+inline std::string const test_profile_id{"Test Profile"};
 }
 
-/* **************************************** */
-// Lifecycle and queries
-/* **************************************** */
-ProfileManager::ProfileManager(ProfileStorage storage)
-    : storage_{std::move(storage)} {}
-
-auto ProfileManager::open(ProfileStorage storage) -> std::expected<ProfileManager, std::string> {
-    if (!storage.with_exclusive_access || !storage.load_index || !storage.save_index ||
-        !storage.load_results || !storage.save_results) {
-        return std::unexpected{"Incomplete profile storage"};
+auto ProfileManager::open(std::filesystem::path const& root)
+    -> std::expected<ProfileManager, std::string> {
+    auto storage{ProfileStorage::at(root)};
+    if (!storage) {
+        return std::unexpected{std::move(storage.error())};
+    }
+    auto selected{storage->selection()};
+    if (!selected) {
+        return std::unexpected{std::move(selected.error())};
     }
 
-    ProfileManager manager{std::move(storage)};
-    if (!manager.storage_.with_exclusive_access(
-            [&manager] { return manager.initialise_locked(); })) {
-        return std::unexpected{"Could not load or create the active profile"};
+    auto ids{storage->profile_ids()};
+    if (!ids) {
+        return std::unexpected{std::move(ids.error())};
     }
-
-    return manager;
+    if (*selected && !std::ranges::contains(*ids, **selected)) {
+        return std::unexpected{
+            std::format("Missing selected profile {} in {}", **selected, path_to_utf8(root))};
+    }
+    if (ids->empty()) {
+        ProfileSnapshot initial{
+            .metadata = {
+                .profile_id = NonEmptyString::make(save_profile_manager::default_profile_id),
+                .display_name = NonEmptyString::make(save_profile_manager::default_profile_id),
+                .created_at = current_timestamp()}};
+        if (auto saved{storage->create_and_select(initial)}; !saved) {
+            return std::unexpected{std::move(saved.error())};
+        }
+        std::vector<std::string> profile_ids{save_profile_manager::default_profile_id};
+        return ProfileManager{std::move(*storage), std::move(profile_ids), std::move(initial)};
+    }
+    if (!*selected) {
+        *selected = std::ranges::contains(*ids, save_profile_manager::default_profile_id)
+                      ? save_profile_manager::default_profile_id
+                      : ids->front();
+    }
+    auto active{storage->load(**selected)};
+    if (!active) {
+        return std::unexpected{std::move(active.error())};
+    }
+    return ProfileManager{std::move(*storage), std::move(*ids), std::move(*active)};
+}
+auto ProfileManager::refresh() -> std::expected<void, std::string> {
+    auto ids{storage_.profile_ids()};
+    if (!ids) {
+        return std::unexpected{std::move(ids.error())};
+    }
+    profile_ids_ = std::move(*ids);
+    return {};
 }
 
-bool ProfileManager::initialise_locked() {
-    ProfileIndexData loaded_index;
-    auto const index_result{storage_.load_index(loaded_index)};
-    if (index_result == LoadResult::failed) {
-        return false;
+void ProfileManager::publish(ProfileSnapshot profile) {
+    auto const& id{profile.metadata.profile_id.ref()};
+    if (!std::ranges::contains(profile_ids_, id)) {
+        profile_ids_.push_back(id);
+        std::ranges::sort(profile_ids_);
     }
-    if (index_result == LoadResult::not_found) {
-        return create_initial_profile();
+    active_ = std::move(profile);
+}
+auto ProfileManager::create_and_select(ProfileSnapshot profile)
+    -> std::expected<void, std::string> {
+    if (auto saved{storage_.create_and_select(profile)}; !saved) {
+        return saved;
     }
-    if (loaded_index.save_version != current_save_version) {
-        return false;
-    }
-    if (loaded_index.profiles.empty()) {
-        return create_initial_profile();
-    }
-    auto active{std::ranges::find(
-        loaded_index.profiles, loaded_index.active_profile_id, &ProfileMetadata::profile_id)};
-    if (active == loaded_index.profiles.end()) {
-        active = loaded_index.profiles.begin();
-        loaded_index.active_profile_id = active->profile_id;
-    }
-    ProfileResultsData results;
-    if (storage_.load_results(loaded_index.active_profile_id, results) != LoadResult::succeeded ||
-        results.save_version != current_save_version) {
-        return false;
-    }
-    update_profile_metadata(*active, results.score_records);
-    if (!storage_.save_index(loaded_index)) {
-        return false;
-    }
-    index_ = std::move(loaded_index);
-    active_profile_results_ = std::move(results);
-    return true;
+    publish(std::move(profile));
+    return {};
 }
 
-auto ProfileManager::profiles() const -> std::span<ProfileMetadata const> {
-    return index_.profiles;
-}
-
-auto ProfileManager::active_profile_id() const -> std::string const& {
-    return index_.active_profile_id;
-}
-
-auto ProfileManager::active_records() const -> std::span<ScoreRecord const> {
-    return active_profile_results_.score_records;
-}
-
-/* **************************************** */
-// Profile and result mutation
-/* **************************************** */
 auto ProfileManager::create_profile(std::string display_name) -> CreateProfileResponse {
-    CreateProfileResponse response{};
-    auto const active_profile_id{index_.active_profile_id};
-    storage_.with_exclusive_access([this, &display_name, &response, &active_profile_id] {
-        if (!reload_latest(active_profile_id)) {
-            return false;
-        }
-
-        save_profile_manager::trim(display_name);
-        auto const validation{validate_profile_name(display_name, index_.profiles)};
-        if (validation != CreateProfileResult::succeeded) {
-            response.result = validation;
-            return true;
-        }
-
-        auto const profile_id{make_profile_id()};
-        auto metadata{make_metadata(profile_id, display_name, current_timestamp(), {})};
-        if (!save_new_profile(metadata, {}, false)) {
-            return false;
-        }
-
-        response = {.result = CreateProfileResult::succeeded, .profile_id = profile_id};
-        return true;
-    });
-    return response;
-}
-
-bool ProfileManager::activate_profile(std::string const& profile_id) {
-    if (profile_id == index_.active_profile_id) {
-        return true;
-    }
-
-    return storage_.with_exclusive_access([this, &profile_id] {
-        ProfileIndexData latest_index{};
-        if (storage_.load_index(latest_index) != LoadResult::succeeded ||
-            latest_index.save_version != current_save_version) {
-            return false;
-        }
-        auto const metadata{
-            std::ranges::find(latest_index.profiles, profile_id, &ProfileMetadata::profile_id)};
-        if (metadata == latest_index.profiles.end()) {
-            return false;
-        }
-
-        ProfileResultsData loaded_results{};
-        if (storage_.load_results(profile_id, loaded_results) != LoadResult::succeeded ||
-            loaded_results.save_version != current_save_version) {
-            return false;
-        }
-
-        latest_index.active_profile_id = profile_id;
-        update_profile_metadata(*metadata, loaded_results.score_records);
-        if (!storage_.save_index(latest_index)) {
-            return false;
-        }
-
-        index_ = std::move(latest_index);
-        active_profile_results_ = std::move(loaded_results);
-        return true;
-    });
-}
-
-bool ProfileManager::load_profile_records(std::string const& profile_id,
-                                          std::vector<ScoreRecord>& records) const {
-    if (!find_profile(profile_id)) {
-        return false;
-    }
-    if (profile_id == index_.active_profile_id) {
-        records = active_profile_results_.score_records;
-        return true;
-    }
-
-    return storage_.with_exclusive_access([this, &profile_id, &records] {
-        ProfileResultsData results{};
-        if (storage_.load_results(profile_id, results) != LoadResult::succeeded ||
-            results.save_version != current_save_version) {
-            return false;
-        }
-
-        records = std::move(results.score_records);
-        return true;
-    });
-}
-
-auto ProfileManager::append_score_record(ScoreRecord const& record) -> RecordSaveResult {
-    auto const active_profile_id{index_.active_profile_id};
-    bool new_best_time{};
-    auto const persisted{
-        storage_.with_exclusive_access([this, &record, &active_profile_id, &new_best_time] {
-            if (!reload_latest(active_profile_id)) {
-                return false;
-            }
-
-            if (record.outcome == LevelOutcome::Victory) {
-                auto const progress{summarize_level_progress(
-                    levels::LevelId{record.level_name}, active_profile_results_.score_records)};
-                new_best_time = progress.best_completion_time_seconds < 0.f ||
-                                record.time_seconds < progress.best_completion_time_seconds;
-            }
-
-            active_profile_results_.score_records.push_back(record);
-            if (!storage_.save_results(active_profile_id, active_profile_results_)) {
-                active_profile_results_.score_records.pop_back();
-                return false;
-            }
-
-            auto* const metadata{find_profile(active_profile_id)};
-            update_profile_metadata(*metadata, active_profile_results_.score_records);
-            // Results are authoritative; initialization repairs stale aggregate metadata.
-            static_cast<void>(storage_.save_index(index_));
-            return true;
-        })};
-    return {.persisted = persisted, .new_best_time = persisted && new_best_time};
-}
-
-bool ProfileManager::reset_test_profile(std::span<ScoreRecord const> const records) {
-    auto const active_profile_id{index_.active_profile_id};
-    return storage_.with_exclusive_access([this, records, &active_profile_id] {
-        if (!reload_latest(active_profile_id)) {
-            return false;
-        }
-        auto const created_at{records.empty() ? current_timestamp() : records[0].date};
-        auto metadata{make_metadata(save_profile_manager::test_profile_id,
-                                    save_profile_manager::test_profile_name,
-                                    created_at,
-                                    records)};
-        ProfileResultsData results{};
-        results.score_records.assign(records.begin(), records.end());
-        return save_new_profile(metadata, std::move(results), true);
-    });
-}
-
-/* **************************************** */
-// Validation
-/* **************************************** */
-auto ProfileManager::validate_profile_name(std::string display_name,
-                                           std::span<ProfileMetadata const> const profiles)
-    -> CreateProfileResult {
     save_profile_manager::trim(display_name);
     if (display_name.empty()) {
-        return CreateProfileResult::empty_name;
+        return {.result = CreateProfileResult::empty_name};
     }
     if (display_name.size() > max_profile_name_length) {
-        return CreateProfileResult::name_too_long;
+        return {.result = CreateProfileResult::name_too_long};
     }
-    for (auto const& profile : profiles) {
-        if (save_profile_manager::case_insensitive_equal(profile.display_name, display_name)) {
-            return CreateProfileResult::duplicate_name;
+    if (std::ranges::any_of(profile_ids_, [&](auto const& id) {
+            return ioj::equals_ignore_case(profile_display_name(id), display_name);
+        })) {
+        return {.result = CreateProfileResult::duplicate_name};
+    }
+
+    auto id{std::format("{}--{}", display_name, make_profile_id())};
+    if (!valid_profile_file_id(id)) {
+        return {.result = CreateProfileResult::invalid_name};
+    }
+    if (std::ranges::contains(profile_ids_, id)) {
+        return {.error = "Profile ID already exists"};
+    }
+    auto saved{create_and_select(
+        {.metadata = {.profile_id = NonEmptyString::make(id),
+                      .display_name = NonEmptyString::make(std::move(display_name)),
+                      .created_at = current_timestamp()}})};
+    if (!saved) {
+        return {.error = std::move(saved.error())};
+    }
+    return {.result = CreateProfileResult::succeeded, .profile_id = std::move(id)};
+}
+auto ProfileManager::activate_profile(std::string const& id) -> std::expected<void, std::string> {
+    if (id == active_profile_id()) {
+        return {};
+    }
+
+    auto latest{storage_.load(id)};
+    if (!latest) {
+        return std::unexpected{std::move(latest.error())};
+    }
+    if (auto selected{storage_.select(id)}; !selected) {
+        return selected;
+    }
+    publish(std::move(*latest));
+    return {};
+}
+auto ProfileManager::load_profile(std::string const& id) const
+    -> std::expected<ProfileSnapshot, std::string> {
+    if (id == active_profile_id()) {
+        return active_;
+    }
+    return storage_.load(id);
+}
+auto ProfileManager::append_score_record(ScoreRecord const& record)
+    -> std::expected<bool, std::string> {
+    bool best{};
+    if (record.outcome == LevelOutcome::Victory) {
+        auto const progress{summarize_level_progress(levels::LevelId{record.level_name.ref()},
+                                                     active_.score_records)};
+        best = progress.best_completion_time_seconds < 0.f ||
+               record.time_seconds < progress.best_completion_time_seconds;
+    }
+
+    active_.score_records.push_back(record);
+    if (auto saved{storage_.save(active_)}; !saved) {
+        active_.score_records.pop_back();
+        return std::unexpected{std::move(saved.error())};
+    }
+
+    return best;
+}
+auto ProfileManager::reset_test_profile(std::span<ScoreRecord const> records)
+    -> std::expected<void, std::string> {
+    auto const& id{save_profile_manager::test_profile_id};
+    ProfileSnapshot profile{
+        .metadata = {.profile_id = NonEmptyString::make(id),
+                     .display_name = NonEmptyString::make(save_profile_manager::test_profile_id),
+                     .created_at = records.empty() ? current_timestamp() : records.front().date},
+        .score_records = {records.begin(), records.end()}};
+    if (id == active_profile_id()) {
+        if (auto saved{storage_.save(profile)}; !saved) {
+            return saved;
         }
+        publish(std::move(profile));
+        return {};
     }
-    return CreateProfileResult::succeeded;
-}
-
-/* **************************************** */
-// Persistence
-/* **************************************** */
-auto ProfileManager::make_metadata(std::string profile_id,
-                                   std::string display_name,
-                                   Timestamp const created_at,
-                                   std::span<ScoreRecord const> const records) -> ProfileMetadata {
-    ProfileMetadata metadata{
-        .profile_id = std::move(profile_id),
-        .display_name = std::move(display_name),
-        .created_at = created_at,
-    };
-    update_profile_metadata(metadata, records);
-    return metadata;
-}
-
-bool ProfileManager::reload_latest(std::string const& active_profile_id) {
-    ProfileIndexData latest_index;
-    if (storage_.load_index(latest_index) != LoadResult::succeeded ||
-        latest_index.save_version != current_save_version ||
-        std::ranges::find(latest_index.profiles, active_profile_id, &ProfileMetadata::profile_id) ==
-            latest_index.profiles.end()) {
-        return false;
+    if (!std::ranges::contains(profile_ids_, id)) {
+        return create_and_select(std::move(profile));
     }
-    ProfileResultsData latest_results;
-    if (storage_.load_results(active_profile_id, latest_results) != LoadResult::succeeded ||
-        latest_results.save_version != current_save_version) {
-        return false;
+    auto previous{storage_.load(id)};
+    if (!previous) {
+        return std::unexpected{std::move(previous.error())};
     }
-    latest_index.active_profile_id = active_profile_id;
-    index_ = std::move(latest_index);
-    active_profile_results_ = std::move(latest_results);
-    return true;
-}
-
-bool ProfileManager::create_initial_profile() {
-    auto metadata{make_metadata(save_profile_manager::default_profile_id,
-                                save_profile_manager::default_profile_name,
-                                current_timestamp(),
-                                {})};
-    return save_new_profile(metadata, {}, false);
-}
-
-bool ProfileManager::save_new_profile(ProfileMetadata const& metadata,
-                                      ProfileResultsData results,
-                                      bool const replace_existing) {
-    if (!storage_.save_results(metadata.profile_id, results)) {
-        return false;
+    if (auto saved{storage_.save(profile)}; !saved) {
+        return saved;
     }
-
-    auto const previous_index{index_};
-    auto* existing{find_profile(metadata.profile_id)};
-    if (existing) {
-        if (!replace_existing) {
-            return false;
+    if (auto selected{storage_.select(id)}; !selected) {
+        if (auto restored{storage_.save(*previous)}; !restored) {
+            selected.error() += "; " + restored.error();
         }
-        *existing = metadata;
-    } else {
-        index_.profiles.push_back(metadata);
+        return selected;
     }
-    index_.active_profile_id = metadata.profile_id;
-
-    if (!storage_.save_index(index_)) {
-        index_ = previous_index;
-        return false;
-    }
-
-    active_profile_results_ = std::move(results);
-    return true;
-}
-
-auto ProfileManager::find_profile(std::string const& profile_id) -> ProfileMetadata* {
-    auto const found{std::ranges::find(index_.profiles, profile_id, &ProfileMetadata::profile_id)};
-    return found == index_.profiles.end() ? nullptr : &*found;
-}
-auto ProfileManager::find_profile(std::string const& profile_id) const -> ProfileMetadata const* {
-    auto const found{std::ranges::find(index_.profiles, profile_id, &ProfileMetadata::profile_id)};
-    return found == index_.profiles.end() ? nullptr : &*found;
+    publish(std::move(profile));
+    return {};
 }
 }

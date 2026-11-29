@@ -1,12 +1,13 @@
 #pragma once
-
 #include <ioj/profiles/create_profile_response.h>
 #include <ioj/profiles/profile_storage.h>
-#include <ioj/profiles/record_save_result.h>
 
+#include <cstdint>
 #include <expected>
+#include <filesystem>
 #include <span>
 #include <string>
+#include <utility>
 #include <vector>
 
 namespace ioj::profiles {
@@ -14,39 +15,35 @@ class ProfileManager {
   public:
     static constexpr std::int32_t max_profile_name_length{32};
 
-    static auto open(ProfileStorage storage) -> std::expected<ProfileManager, std::string>;
-    auto profiles() const -> std::span<ProfileMetadata const>;
-    auto active_profile_id() const -> std::string const&;
-    auto active_records() const -> std::span<ScoreRecord const>;
+    static auto open(std::filesystem::path const& root)
+        -> std::expected<ProfileManager, std::string>;
+    auto refresh() -> std::expected<void, std::string>;
+    auto profile_ids() const -> std::span<std::string const> { return profile_ids_; }
+    auto active_profile_id() const -> std::string const& {
+        return active_.metadata.profile_id.ref();
+    }
+    auto active_records() const -> std::span<ScoreRecord const> { return active_.score_records; }
+    auto active_metadata() const -> ProfileMetadata const& { return active_.metadata; }
 
     auto create_profile(std::string display_name) -> CreateProfileResponse;
-    bool activate_profile(std::string const& profile_id);
-    bool load_profile_records(std::string const& profile_id,
-                              std::vector<ScoreRecord>& records) const;
-    auto append_score_record(ScoreRecord const& record) -> RecordSaveResult;
-    bool reset_test_profile(std::span<ScoreRecord const> records);
-
-    static auto validate_profile_name(std::string display_name,
-                                      std::span<ProfileMetadata const> profiles)
-        -> CreateProfileResult;
+    auto activate_profile(std::string const& id) -> std::expected<void, std::string>;
+    auto load_profile(std::string const& id) const -> std::expected<ProfileSnapshot, std::string>;
+    // A successful append reports whether this run set a new best completion time.
+    auto append_score_record(ScoreRecord const& record) -> std::expected<bool, std::string>;
+    auto reset_test_profile(std::span<ScoreRecord const> records)
+        -> std::expected<void, std::string>;
   private:
-    explicit ProfileManager(ProfileStorage storage);
+    explicit ProfileManager(ProfileStorage storage,
+                            std::vector<std::string> profile_ids,
+                            ProfileSnapshot active)
+        : storage_{std::move(storage)}
+        , profile_ids_{std::move(profile_ids)}
+        , active_{std::move(active)} {}
+    auto create_and_select(ProfileSnapshot profile) -> std::expected<void, std::string>;
+    void publish(ProfileSnapshot profile);
 
-    static auto make_metadata(std::string profile_id,
-                              std::string display_name,
-                              Timestamp created_at,
-                              std::span<ScoreRecord const> records) -> ProfileMetadata;
-    bool initialise_locked();
-    bool reload_latest(std::string const& active_profile_id);
-    bool create_initial_profile();
-    bool save_new_profile(ProfileMetadata const& metadata,
-                          ProfileResultsData results,
-                          bool replace_existing);
-    auto find_profile(std::string const& profile_id) -> ProfileMetadata*;
-    auto find_profile(std::string const& profile_id) const -> ProfileMetadata const*;
-
-    ProfileStorage storage_{};
-    ProfileIndexData index_{};
-    ProfileResultsData active_profile_results_;
+    ProfileStorage storage_;
+    std::vector<std::string> profile_ids_;
+    ProfileSnapshot active_;
 };
 }

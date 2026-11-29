@@ -3,7 +3,7 @@
 #include "player/cli_args.h"
 #include <ioj/build_configuration.h>
 #include <ioj/files.h>
-#include <ioj/profiles/file_profile_storage.h>
+#include <ioj/profiles/profile_manager.h>
 #include <ioj/settings/launch_display_mode.h>
 
 #include <SDL3/SDL_error.h>
@@ -52,8 +52,7 @@ auto open_profiles(std::filesystem::path const& project_directory,
     }
 
     auto const save_directory{user_root / "Saved/SaveGames"};
-    auto manager{
-        profiles::ProfileManager::open(profiles::make_file_profile_storage(save_directory))};
+    auto manager{profiles::ProfileManager::open(save_directory)};
     if (!manager) {
         return std::unexpected{
             std::format("{} in {}", manager.error(), path_to_utf8(save_directory))};
@@ -148,7 +147,7 @@ auto run_player(CliArgs args, ApplicationErrors& errors) -> ApplicationResult {
     if (settings.application().print_save_data) {
         std::println("Native save profile {}: {} profiles, {} outcomes",
                      profile_manager->active_profile_id(),
-                     profile_manager->profiles().size(),
+                     profile_manager->profile_ids().size(),
                      profile_manager->active_records().size());
     }
 
