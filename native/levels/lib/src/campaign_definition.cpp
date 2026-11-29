@@ -1,4 +1,5 @@
 #include <ioj/ascii.h>
+#include <ioj/expected.h>
 #include <ioj/levels/campaign_validation.h>
 
 #include <format>
@@ -31,7 +32,7 @@ auto validate_campaign(CampaignDefinition const& definition) -> std::expected<vo
         }
     }
     if (!errors.empty()) {
-        return std::expected<void, Diagnostics>{std::unexpect, std::move(errors)};
+        return ioj::err<std::expected<void, Diagnostics>>(std::move(errors));
     }
     return {};
 }

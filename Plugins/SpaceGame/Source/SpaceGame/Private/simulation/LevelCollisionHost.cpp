@@ -1,6 +1,7 @@
 #include "SpaceGame/simulation/LevelCollisionHost.h"
 
 #if WITH_EDITOR
+#include <ioj/expected.h>
 #include <ioj/sim/entities/entity_type.h>
 #include <SpaceGame/simulation/SpaceGameLevelConfig.h>
 #include <SpaceGameSimulation/support/logging/SandboxLogCategories.h>
@@ -135,7 +136,7 @@ auto has_unsupported_geometry(FKAggregateGeom const& geometry) -> bool {
 
 auto FLevelCollisionHost::extract_entity_bounds(EntityMeshes const& meshes)
     -> FEntityBoundsExtractionResult {
-    FEntityBoundsExtractionResult result{std::in_place};
+    auto result{ioj::ok<FEntityBoundsExtractionResult>()};
     auto& bounds{result.value()};
     FLevelStartErrors errors;
     for (auto const entity_type : EnumTraits<sim::EntityType>::values) {
@@ -143,7 +144,7 @@ auto FLevelCollisionHost::extract_entity_bounds(EntityMeshes const& meshes)
         set_mesh_aabb(bounds, entity_type, *entity_name, meshes[entity_type], errors);
     }
     if (errors.has_errors()) {
-        return FEntityBoundsExtractionResult{std::unexpect, MoveTemp(errors)};
+        return ioj::err<FEntityBoundsExtractionResult>(MoveTemp(errors));
     }
     return result;
 }

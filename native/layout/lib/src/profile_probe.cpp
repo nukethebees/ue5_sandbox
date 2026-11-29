@@ -1,5 +1,6 @@
 #include <ioj/layout/profile_probe.hpp>
 
+#include <ioj/expected.h>
 #include <ioj/format_writer.h>
 #include <ioj/layout/abi_profile.hpp>
 #include <ioj/layout/external_dependency.hpp>
@@ -132,9 +133,8 @@ auto profile_probe_source(std::span<std::string const> types, std::span<std::str
     std::set<std::string> included;
     for (auto const& header : headers) {
         if (header.empty() || header.find_first_of("\"<>\r\n") != std::string::npos) {
-            return ProbeSourceResult{
-                std::unexpect,
-                "Probe headers must be plain include paths without quotes or line breaks."};
+            return ioj::err<ProbeSourceResult>(
+                "Probe headers must be plain include paths without quotes or line breaks.");
         }
         if (included.insert(header).second) {
             source += "#include ";
@@ -177,7 +177,7 @@ int main(int argc, char** argv) {
             auto const use{lispb::codegen::classify_physical_type_use(storage.cpp_types, type)};
             if (auto error{
                     probe_error(storage.cpp_types, spelling, use.form, use.object_spelling)}) {
-                return ProbeSourceResult{std::unexpect, std::move(*error)};
+                return ioj::err<ProbeSourceResult>(std::move(*error));
             }
         }
     }

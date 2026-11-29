@@ -1,5 +1,6 @@
 #include "script_loader.h"
 
+#include <ioj/expected.h>
 #include <ioj/s7/interpreter_options.h>
 
 #include <algorithm>
@@ -34,25 +35,25 @@ auto ScriptLoader::begin_load(std::string key, std::size_t const file_size) -> L
             cycle += iterator->key;
         }
         std::format_to(std::back_inserter(cycle), " -> {}", key);
-        return LoadAdmission{std::unexpect, std::move(cycle)};
+        return ioj::err<LoadAdmission>(std::move(cycle));
     }
     auto const active_count{active_loads_.size()};
     auto const loaded_count{loaded_files_};
     if (active_count >= max_depth_) {
-        return LoadAdmission{std::unexpect, "The import-module nesting limit was exceeded."};
+        return ioj::err<LoadAdmission>("The import-module nesting limit was exceeded.");
     }
     if (loaded_count >= max_files_ || active_count >= max_files_ - loaded_count) {
-        return LoadAdmission{std::unexpect, "The import-module file count limit was exceeded."};
+        return ioj::err<LoadAdmission>("The import-module file count limit was exceeded.");
     }
 
     assert(loaded_bytes_ <= max_total_bytes_);
     assert(reserved_bytes_ <= max_total_bytes_ - loaded_bytes_);
     if (file_size > max_file_bytes_ ||
         file_size > max_total_bytes_ - loaded_bytes_ - reserved_bytes_) {
-        return LoadAdmission{std::unexpect, "The import-module source size limit was exceeded."};
+        return ioj::err<LoadAdmission>("The import-module source size limit was exceeded.");
     }
     if (next_token_.value == std::numeric_limits<std::int64_t>::max()) {
-        return LoadAdmission{std::unexpect, "The import-module identity limit was exceeded."};
+        return ioj::err<LoadAdmission>("The import-module identity limit was exceeded.");
     }
 
     auto const token{next_token_};

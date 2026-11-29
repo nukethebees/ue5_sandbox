@@ -1,6 +1,7 @@
 #include "level_processing.h"
 
 #include <ioj/enum_array.h>
+#include <ioj/expected.h>
 #include <ioj/team_array.h>
 
 #include <format>
@@ -74,7 +75,7 @@ auto detail::process_level(LevelInput input) -> LevelDefinitionReadResult {
         });
     }
     if (!errors.empty()) {
-        return LevelDefinitionReadResult{std::unexpect, std::move(errors)};
+        return ioj::err<LevelDefinitionReadResult>(std::move(errors));
     }
     assign_generated_entity_ids(result.entities);
     return LevelDefinition::make(std::move(result));

@@ -1,5 +1,6 @@
 #include <ioj/levels/authoring/input_readers.h>
 
+#include <ioj/expected.h>
 #include <ioj/levels/logic_payload_store.h>
 #include <ioj/levels/logic_payloads_reader.h>
 
@@ -25,7 +26,7 @@ static auto read_expression(LogicPayloadStore& store,
                             std::string_view path) -> ReadResult<ExpressionRef> {
     auto values{reader.list(node, path)};
     if (!values) {
-        return ReadResult<ExpressionRef>{std::unexpect, std::move(values.error())};
+        return ioj::err<ReadResult<ExpressionRef>>(std::move(values.error()));
     }
     auto const& ast{reader.ast()};
     if (values->empty() || ast.node(values->front()).kind != NodeKind::Keyword) {
@@ -41,7 +42,7 @@ static auto read_expression(LogicPayloadStore& store,
             auto index{s7::read<ExprIndex>(
                 reader, child, std::format("{}.children[{}]", path, children.size()))};
             if (!index) {
-                return ReadResult<ExpressionRef>{std::unexpect, std::move(index.error())};
+                return ioj::err<ReadResult<ExpressionRef>>(std::move(index.error()));
             }
             children.push_back(*index);
         }
@@ -81,7 +82,7 @@ static auto read_effect(LogicPayloadStore& store,
                         std::string_view path) -> ReadResult<EffectRef> {
     auto values{reader.list(node, path)};
     if (!values) {
-        return ReadResult<EffectRef>{std::unexpect, std::move(values.error())};
+        return ioj::err<ReadResult<EffectRef>>(std::move(values.error()));
     }
     auto const& ast{reader.ast()};
     if (values->empty() || ast.node(values->front()).kind != NodeKind::Keyword) {
@@ -125,19 +126,18 @@ struct TypeReader<SpawnGroupDefinition> {
         -> ReadResult<SpawnGroupDefinition> {
         auto fields{s7::read<std::array<RawNode, 2>>(reader, node, path)};
         if (!fields) {
-            return ReadResult<SpawnGroupDefinition>{std::unexpect, std::move(fields.error())};
+            return ioj::err<ReadResult<SpawnGroupDefinition>>(std::move(fields.error()));
         }
         auto name{reader.symbol((*fields)[0].index, field_path(path, "name"))};
         auto entities{s7::read<std::vector<EntityId>>(
             reader, (*fields)[1].index, field_path(path, "entities"))};
         if (!name) {
-            return ReadResult<SpawnGroupDefinition>{std::unexpect, std::move(name.error())};
+            return ioj::err<ReadResult<SpawnGroupDefinition>>(std::move(name.error()));
         }
         if (!entities) {
-            return ReadResult<SpawnGroupDefinition>{std::unexpect, std::move(entities.error())};
+            return ioj::err<ReadResult<SpawnGroupDefinition>>(std::move(entities.error()));
         }
-        return ReadResult<SpawnGroupDefinition>{
-            std::in_place, std::move(*name), std::move(*entities)};
+        return ioj::ok<ReadResult<SpawnGroupDefinition>>(std::move(*name), std::move(*entities));
     }
 };
 static auto
@@ -145,17 +145,17 @@ static auto
         -> ReadResult<EventRule> {
     auto fields{s7::read<std::array<RawNode, 2>>(reader, node, path)};
     if (!fields) {
-        return ReadResult<EventRule>{std::unexpect, std::move(fields.error())};
+        return ioj::err<ReadResult<EventRule>>(std::move(fields.error()));
     }
     auto when{s7::read<ExprIndex>(reader, (*fields)[0].index, field_path(path, "when"))};
     auto effects{read_effects(store, reader, (*fields)[1].index, field_path(path, "effects"))};
     if (!when) {
-        return ReadResult<EventRule>{std::unexpect, std::move(when.error())};
+        return ioj::err<ReadResult<EventRule>>(std::move(when.error()));
     }
     if (!effects) {
-        return ReadResult<EventRule>{std::unexpect, std::move(effects.error())};
+        return ioj::err<ReadResult<EventRule>>(std::move(effects.error()));
     }
-    return ReadResult<EventRule>{std::in_place, *when, std::move(*effects)};
+    return ioj::ok<ReadResult<EventRule>>(*when, std::move(*effects));
 }
 
 template <>
@@ -164,17 +164,17 @@ struct TypeReader<LatchDefinition> {
         -> ReadResult<LatchDefinition> {
         auto fields{s7::read<std::array<RawNode, 2>>(reader, node, path)};
         if (!fields) {
-            return ReadResult<LatchDefinition>{std::unexpect, std::move(fields.error())};
+            return ioj::err<ReadResult<LatchDefinition>>(std::move(fields.error()));
         }
         auto when{s7::read<ExprIndex>(reader, (*fields)[0].index, field_path(path, "when"))};
         auto value{s7::read<ExprIndex>(reader, (*fields)[1].index, field_path(path, "value"))};
         if (!when) {
-            return ReadResult<LatchDefinition>{std::unexpect, std::move(when.error())};
+            return ioj::err<ReadResult<LatchDefinition>>(std::move(when.error()));
         }
         if (!value) {
-            return ReadResult<LatchDefinition>{std::unexpect, std::move(value.error())};
+            return ioj::err<ReadResult<LatchDefinition>>(std::move(value.error()));
         }
-        return ReadResult<LatchDefinition>{std::in_place, *when, *value};
+        return ioj::ok<ReadResult<LatchDefinition>>(*when, *value);
     }
 };
 auto TypeReader<levels::LogicDefinition>::read(Reader const& reader,
@@ -184,7 +184,7 @@ auto TypeReader<levels::LogicDefinition>::read(Reader const& reader,
     using namespace levels;
     auto args{positional_arguments(reader, node, "logic", path, 6)};
     if (!args) {
-        return ReadResult<levels::LogicDefinition>{std::unexpect, std::move(args.error())};
+        return ioj::err<ReadResult<levels::LogicDefinition>>(std::move(args.error()));
     }
     LogicPayloadStore store;
     auto expressions{s7::read_vector<ExpressionRef>(
@@ -208,22 +208,22 @@ auto TypeReader<levels::LogicDefinition>::read(Reader const& reader,
             return read_rule(store, source, child, child_path);
         })};
     if (!expressions) {
-        return ReadResult<levels::LogicDefinition>{std::unexpect, std::move(expressions.error())};
+        return ioj::err<ReadResult<levels::LogicDefinition>>(std::move(expressions.error()));
     }
     if (!latches) {
-        return ReadResult<levels::LogicDefinition>{std::unexpect, std::move(latches.error())};
+        return ioj::err<ReadResult<levels::LogicDefinition>>(std::move(latches.error()));
     }
     if (!timers) {
-        return ReadResult<levels::LogicDefinition>{std::unexpect, std::move(timers.error())};
+        return ioj::err<ReadResult<levels::LogicDefinition>>(std::move(timers.error()));
     }
     if (!groups) {
-        return ReadResult<levels::LogicDefinition>{std::unexpect, std::move(groups.error())};
+        return ioj::err<ReadResult<levels::LogicDefinition>>(std::move(groups.error()));
     }
     if (!initial) {
-        return ReadResult<levels::LogicDefinition>{std::unexpect, std::move(initial.error())};
+        return ioj::err<ReadResult<levels::LogicDefinition>>(std::move(initial.error()));
     }
     if (!rules) {
-        return ReadResult<levels::LogicDefinition>{std::unexpect, std::move(rules.error())};
+        return ioj::err<ReadResult<levels::LogicDefinition>>(std::move(rules.error()));
     }
     return LogicDefinition{.payloads = std::move(store),
                            .expressions = std::move(*expressions),

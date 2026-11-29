@@ -1,5 +1,6 @@
 #include "player/cli_args.h"
 
+#include <ioj/expected.h>
 #include <ioj/settings/launch_display_mode.h>
 #include <ioj/settings/screen_resolution.h>
 
@@ -81,7 +82,7 @@ auto parse_cli_args(int argc, char** argv) -> CliResult {
             throw CLI::ValidationError("--window-size", "requires --display-mode windowed");
         }
     } catch (CLI::ParseError const& error) { // NOLINT(custom-no-exceptions)
-        return CliResult{std::unexpect, app.exit(error)};
+        return ioj::err<CliResult>(app.exit(error));
     }
 
     return args;

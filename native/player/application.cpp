@@ -10,6 +10,7 @@
 #include <ioj/bridge/completed_level.h>
 #include <ioj/bridge/level_catalog.h>
 #include <ioj/bridge/level_frame.h>
+#include <ioj/expected.h>
 #include <ioj/files.h>
 #include <ioj/levels/authoring/definition_reader.h>
 #include <ioj/memory/bump_resource.h>
@@ -138,8 +139,8 @@ auto Application::run(std::wstring const& engine_command_line,
     if (auto result{start_engine(
             window_, engine_command_line, settings_.launch_display_mode(), endpoint_, incoming)};
         !result) {
-        ApplicationResult failure{
-            std::unexpect, errors_.add(ApplicationError::StartEngine, std::move(result.error()))};
+        auto failure{err<ApplicationResult>(
+            errors_.add(ApplicationError::StartEngine, std::move(result.error())))};
         include_lifecycle_failures(errors_, failure, incoming);
         return failure;
     }
@@ -942,9 +943,8 @@ auto Application::run_turns(PlayState& state,
         }
 
         if (auto engine{tick_engine(endpoint_, incoming)}; !engine) {
-            ApplicationResult failure{
-                std::unexpect,
-                errors_.add(ApplicationError::TickEngine, std::move(engine.error()))};
+            auto failure{err<ApplicationResult>(
+                errors_.add(ApplicationError::TickEngine, std::move(engine.error())))};
             include_lifecycle_failures(errors_, failure, incoming);
             return failure;
         }

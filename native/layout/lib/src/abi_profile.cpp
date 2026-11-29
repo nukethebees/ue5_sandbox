@@ -1,5 +1,6 @@
 #include <ioj/layout/abi_profile.hpp>
 
+#include <ioj/expected.h>
 #include <ioj/format_writer.h>
 #include <ioj/layout/string_set.hpp>
 
@@ -598,8 +599,8 @@ auto save_abi_profile(std::filesystem::path const& path, AbiProfile const& profi
     output << contents;
     output.close();
     if (!output) {
-        return std::expected<void, std::string>{
-            std::unexpect, std::format("Unable to export target profile to '{}'.", path.string())};
+        return ioj::err<std::expected<void, std::string>>(
+            std::format("Unable to export target profile to '{}'.", path.string()));
     }
     return {};
 }

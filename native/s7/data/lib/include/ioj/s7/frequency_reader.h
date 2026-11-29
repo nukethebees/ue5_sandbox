@@ -1,5 +1,6 @@
 #pragma once
 
+#include <ioj/expected.h>
 #include <ioj/frequency.h>
 #include <ioj/s7/reader.h>
 
@@ -10,7 +11,7 @@ struct TypeReader<Frequency> {
         -> ReadResult<Frequency> {
         auto value{s7::read<double>(reader, node, path)};
         if (!value) {
-            return ReadResult<Frequency>{std::unexpect, std::move(value.error())};
+            return ioj::err<ReadResult<Frequency>>(std::move(value.error()));
         }
         if (auto frequency{Frequency::try_make(*value)}) {
             return *frequency;

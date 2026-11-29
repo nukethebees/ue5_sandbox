@@ -1,6 +1,7 @@
 #include <ioj/levels/authoring/campaign_parser.h>
 
 #include "reader_diagnostics.h"
+#include <ioj/expected.h>
 #include <ioj/levels/campaign_definition_reader.h>
 #include <ioj/levels/campaign_validation.h>
 
@@ -10,7 +11,7 @@ auto parse_campaign(s7::Ast const& ast, s7::NodeIndex const root) -> CampaignDef
                         .transform_error(detail::diagnostics)};
     if (definition) {
         if (auto valid{validate_campaign(*definition)}; !valid) {
-            return CampaignDefinitionReadResult{std::unexpect, std::move(valid.error())};
+            return ioj::err<CampaignDefinitionReadResult>(std::move(valid.error()));
         }
     }
     return definition;

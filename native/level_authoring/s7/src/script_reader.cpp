@@ -1,5 +1,6 @@
 #include "logic_dsl.h"
 #include "reader_diagnostics.h"
+#include <ioj/expected.h>
 #include <ioj/files.h>
 #include <ioj/levels/authoring/definition_reader.h>
 #include <ioj/levels/authoring/level_inputs_reader.h>
@@ -9,6 +10,7 @@
 #include <algorithm>
 #include <concepts>
 #include <format>
+#include <initializer_list>
 #include <utility>
 
 namespace ioj::levels::authoring {
@@ -39,10 +41,8 @@ auto with_interpreter(std::filesystem::path const& file_directory,
     s7::Interpreter interpreter{std::move(options)};
     auto initialized{interpreter.evaluate(dsl_source())};
     if (!initialized) {
-        return decltype(run(interpreter)){std::unexpect,
-                                          {Diagnostic{DiagnosticCode::ScriptEvaluationFailed,
-                                                      "$",
-                                                      std::move(initialized.error())}}};
+        return ioj::err<decltype(run(interpreter))>(std::initializer_list{Diagnostic{
+            DiagnosticCode::ScriptEvaluationFailed, "$", std::move(initialized.error())}});
     }
     return run(interpreter);
 }
@@ -66,17 +66,16 @@ auto read_entry(s7::Interpreter& interpreter,
                 char const* export_name,
                 Decode decode) -> DefinitionEntry<Definition> {
     if (!path) {
-        return {.definition = DefinitionReadResult<Definition>{std::unexpect,
-                                                               detail::diagnostics(path.error())}};
+        return {.definition =
+                    ioj::err<DefinitionReadResult<Definition>>(detail::diagnostics(path.error()))};
     }
     auto const relative{std::filesystem::path{std::u8string{path->begin(), path->end()}}};
     if (relative.empty() || relative.has_root_path() ||
         std::ranges::any_of(relative, [](auto const& part) { return part == ".."; })) {
-        return {.definition = DefinitionReadResult<Definition>{
-                    std::unexpect,
-                    {Diagnostic{DiagnosticCode::InvalidType,
-                                "path",
-                                "Definition paths must be relative to the root directory"}}}};
+        return {.definition = ioj::err<DefinitionReadResult<Definition>>(std::initializer_list{
+                    Diagnostic{DiagnosticCode::InvalidType,
+                               "path",
+                               "Definition paths must be relative to the root directory"}})};
     }
     auto file{root / relative};
     std::string source;
@@ -118,8 +117,8 @@ auto DefinitionReader::read_root_file(std::filesystem::path const& path) const
                                        s7::Reader{ast}, ast.root, "catalog");
                                })};
                 if (!paths) {
-                    return CatalogReadResult{std::unexpect,
-                                             detail::diagnostics(std::move(paths.error()))};
+                    return ioj::err<CatalogReadResult>(
+                        detail::diagnostics(std::move(paths.error())));
                 }
                 std::vector<DefinitionEntry<LevelDefinition>> levels;
                 std::vector<DefinitionEntry<CampaignDefinition>> campaigns;
@@ -135,7 +134,7 @@ auto DefinitionReader::read_root_file(std::filesystem::path const& path) const
                             return parse_campaign(ast, ast.root);
                         }));
                 }
-                return CatalogReadResult{std::in_place, std::move(levels), std::move(campaigns)};
+                return ioj::ok<CatalogReadResult>(std::move(levels), std::move(campaigns));
             }),
         full_path);
 }

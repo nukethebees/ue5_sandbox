@@ -1,5 +1,7 @@
 #include <ioj/files.h>
 
+#include <ioj/expected.h>
+
 #include <array>
 #include <cerrno>
 #include <fstream>
@@ -9,10 +11,8 @@ auto read_file(std::filesystem::path const& path) -> FileReadResult {
     errno = 0;
     std::ifstream input{path, std::ios::binary};
     if (!input) {
-        return FileReadResult{std::unexpect,
-                              FileReadErrorCode::OpenFailed,
-                              path,
-                              std::error_code{errno, std::generic_category()}};
+        return ioj::err<FileReadResult>(
+            FileReadErrorCode::OpenFailed, path, std::error_code{errno, std::generic_category()});
     }
 
     std::string result;
@@ -22,11 +22,10 @@ auto read_file(std::filesystem::path const& path) -> FileReadResult {
     }
     result.append(buffer.data(), static_cast<std::size_t>(input.gcount()));
     if (!input.eof() || input.bad()) {
-        return FileReadResult{std::unexpect,
-                              FileReadErrorCode::ReadFailed,
-                              path,
-                              errno ? std::error_code{errno, std::generic_category()}
-                                    : std::make_error_code(std::errc::io_error)};
+        return ioj::err<FileReadResult>(FileReadErrorCode::ReadFailed,
+                                        path,
+                                        errno ? std::error_code{errno, std::generic_category()}
+                                              : std::make_error_code(std::errc::io_error));
     }
 
     return result;

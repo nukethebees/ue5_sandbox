@@ -1,6 +1,7 @@
 #include "file_dialog.hpp"
 
 #include "sdl_headers.hpp"
+#include <ioj/expected.h>
 
 #include <nfd.h>
 
@@ -37,7 +38,7 @@ auto result_path(nfdresult_t const result, nfdu8char_t* const path) -> FileDialo
         return std::nullopt;
     }
     if (result != NFD_OKAY) {
-        return FileDialogResult{std::unexpect, NFD_GetError()};
+        return ioj::err<FileDialogResult>(NFD_GetError());
     }
     auto selected{from_utf8(path)};
     NFD_FreePathU8(path);

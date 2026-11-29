@@ -1,5 +1,6 @@
 #include "ioj/sim/collision/collision_grid_static_storage.h"
 
+#include <ioj/expected.h>
 #include <ioj/sim/profiling.h>
 
 #include <cassert>
@@ -51,11 +52,10 @@ auto CollisionGridStaticStorage::rebuild(CollisionGridSpec const spec)
         auto const max_point{max_points[aabb_index]};
         auto const [min_cell, max_cell]{to_cell_coord_bounds(spec, min_point, max_point)};
         if (!is_cell_coord_in_bounds(spec, min_cell) || !is_cell_coord_in_bounds(spec, max_cell)) {
-            return Result{std::unexpect,
-                          StaticGridBuildError{
-                              .code = StaticGridBuildErrorCode::AabbOutOfBounds,
-                              .aabb_index = StaticGeometryIndex{aabb_index},
-                          }};
+            return ioj::err<Result>(StaticGridBuildError{
+                .code = StaticGridBuildErrorCode::AabbOutOfBounds,
+                .aabb_index = StaticGeometryIndex{aabb_index},
+            });
         }
 
         auto plane_index{min_cell.x() + min_cell.y() * row_stride + min_cell.z() * plane_stride};
@@ -83,19 +83,17 @@ auto CollisionGridStaticStorage::rebuild(CollisionGridSpec const spec)
             continue;
         }
         if (count > std::numeric_limits<RangeCount>::max()) {
-            return Result{std::unexpect,
-                          StaticGridBuildError{
-                              .code = StaticGridBuildErrorCode::CellCountOverflow,
-                              .cell_index = CellIndex{cell_index},
-                              .count = count,
-                          }};
+            return ioj::err<Result>(StaticGridBuildError{
+                .code = StaticGridBuildErrorCode::CellCountOverflow,
+                .cell_index = CellIndex{cell_index},
+                .count = count,
+            });
         }
         if (membership_count + count > std::numeric_limits<CellRangeIndex>::max()) {
-            return Result{std::unexpect,
-                          StaticGridBuildError{
-                              .code = StaticGridBuildErrorCode::MembershipCountOverflow,
-                              .count = membership_count + count,
-                          }};
+            return ioj::err<Result>(StaticGridBuildError{
+                .code = StaticGridBuildErrorCode::MembershipCountOverflow,
+                .count = membership_count + count,
+            });
         }
 
         cell_range_indices_[static_cast<std::size_t>(cell_index)] =
@@ -139,11 +137,10 @@ auto CollisionGridStaticStorage::rebuild(CollisionGridSpec const spec)
     for (CellRangeIndex range_index{}; range_index < range_count; ++range_index) {
         auto const element{static_cast<std::size_t>(range_index)};
         if (write_indices[element] != range_offsets_[element] + range_counts_[element]) {
-            return Result{std::unexpect,
-                          StaticGridBuildError{
-                              .code = StaticGridBuildErrorCode::InconsistentWriteIndex,
-                              .cell_index = CellIndex{range_index},
-                          }};
+            return ioj::err<Result>(StaticGridBuildError{
+                .code = StaticGridBuildErrorCode::InconsistentWriteIndex,
+                .cell_index = CellIndex{range_index},
+            });
         }
     }
     return {};

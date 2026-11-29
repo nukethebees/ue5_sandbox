@@ -1,5 +1,7 @@
 #include <sandbox/image_lab/workflow.hpp>
 
+#include <ioj/expected.h>
+
 #include <nlohmann/json.hpp>
 
 #include <algorithm>
@@ -86,15 +88,15 @@ auto append_chunk(std::vector<std::uint8_t>& png,
 [[nodiscard]] auto encode(image::GeneratedImage const& image)
     -> WorkflowResult<std::vector<std::uint8_t>> {
     if (!image.is_valid()) {
-        return WorkflowResult<std::vector<std::uint8_t>>{
-            std::unexpect, image.error.empty() ? "Image buffer is invalid." : image.error};
+        return ioj::err<WorkflowResult<std::vector<std::uint8_t>>>(
+            image.error.empty() ? "Image buffer is invalid." : image.error);
     }
 
     auto const width{static_cast<std::size_t>(image.width)};
     auto const height{static_cast<std::size_t>(image.height)};
     if (width > (std::numeric_limits<std::size_t>::max() - height) / 4u) {
-        return WorkflowResult<std::vector<std::uint8_t>>{
-            std::unexpect, "Image dimensions are too large to encode as PNG."};
+        return ioj::err<WorkflowResult<std::vector<std::uint8_t>>>(
+            "Image dimensions are too large to encode as PNG.");
     }
 
     std::vector<std::uint8_t> scanlines;
@@ -170,7 +172,7 @@ using Json = nlohmann::json;
             return generator;
         }
     }
-    return WorkflowResult<image::GeneratorType>{std::unexpect, "Unknown generator: " + value};
+    return ioj::err<WorkflowResult<image::GeneratorType>>("Unknown generator: " + value);
 }
 
 [[nodiscard]] auto cellular_mode_to_string(image::CellularMode const value) -> char const* {
@@ -191,7 +193,7 @@ using Json = nlohmann::json;
     if (value == "borders") {
         return image::CellularMode::Borders;
     }
-    return WorkflowResult<image::CellularMode>{std::unexpect, "Unknown cellular mode: " + value};
+    return ioj::err<WorkflowResult<image::CellularMode>>("Unknown cellular mode: " + value);
 }
 
 [[nodiscard]] auto output_to_string(image::ImagePostProcessParameters::Output const value)
@@ -218,8 +220,8 @@ using Json = nlohmann::json;
     if (value == "signed_distance") {
         return image::ImagePostProcessParameters::Output::SignedDistance;
     }
-    return WorkflowResult<image::ImagePostProcessParameters::Output>{
-        std::unexpect, "Unknown post-process output: " + value};
+    return ioj::err<WorkflowResult<image::ImagePostProcessParameters::Output>>(
+        "Unknown post-process output: " + value);
 }
 
 [[nodiscard]] auto to_json(image::GenerationRequest const& request) -> Json {
@@ -328,14 +330,14 @@ auto read(Json const& object, char const* const key) -> T {
     using Result = WorkflowResult<image::GenerationRequest>;
 
     if (!document.is_object()) {
-        return Result{std::unexpect, "Request JSON must contain an object."};
+        return ioj::err<Result>("Request JSON must contain an object.");
     }
 
     try {
         image::GenerationRequest request{};
         auto generator{generator_from_string(read<std::string>(document, "generator"))};
         if (!generator) {
-            return Result{std::unexpect, std::move(generator.error())};
+            return ioj::err<Result>(std::move(generator.error()));
         }
         request.generator = *generator;
         request.output_name = read<std::string>(document, "output_name");
@@ -405,7 +407,7 @@ auto read(Json const& object, char const* const key) -> T {
         auto const& cellular{document.at("cellular_noise")};
         auto mode{cellular_mode_from_string(read<std::string>(cellular, "mode"))};
         if (!mode) {
-            return Result{std::unexpect, std::move(mode.error())};
+            return ioj::err<Result>(std::move(mode.error()));
         }
         request.cellular_noise = {read<std::int32_t>(cellular, "width"),
                                   read<std::int32_t>(cellular, "height"),
@@ -425,7 +427,7 @@ auto read(Json const& object, char const* const key) -> T {
         auto const& post_process{document.at("post_process")};
         auto output{output_from_string(read<std::string>(post_process, "output"))};
         if (!output) {
-            return Result{std::unexpect, std::move(output.error())};
+            return ioj::err<Result>(std::move(output.error()));
         }
         request.post_process = {read<bool>(post_process, "invert"),
                                 read<float>(post_process, "contrast"),
@@ -440,8 +442,7 @@ auto read(Json const& object, char const* const key) -> T {
                                 read<bool>(post_process, "distance_wrap")};
         return request;
     } catch (Json::exception const& error) {
-        return Result{std::unexpect,
-                      "Invalid request JSON structure: " + std::string{error.what()}};
+        return ioj::err<Result>("Invalid request JSON structure: " + std::string{error.what()});
     }
 }
 
@@ -449,15 +450,14 @@ auto read(Json const& object, char const* const key) -> T {
                                    std::filesystem::path const& output_directory)
     -> WorkflowResult<std::filesystem::path> {
     if (request.output_name.empty()) {
-        return WorkflowResult<std::filesystem::path>{std::unexpect,
-                                                     "Output name must not be empty."};
+        return ioj::err<WorkflowResult<std::filesystem::path>>("Output name must not be empty.");
     }
 
     auto const filename{std::filesystem::path{request.output_name}};
     if (filename.has_parent_path() || filename.filename() != filename ||
         request.output_name == "." || request.output_name == "..") {
-        return WorkflowResult<std::filesystem::path>{std::unexpect,
-                                                     "Output name must be a single file name."};
+        return ioj::err<WorkflowResult<std::filesystem::path>>(
+            "Output name must be a single file name.");
     }
     return output_directory / (request.output_name + ".png");
 }
@@ -465,14 +465,14 @@ auto read(Json const& object, char const* const key) -> T {
 [[nodiscard]] auto ensure_output_directory(std::filesystem::path const& output_directory)
     -> WorkflowResult<void> {
     if (output_directory.empty()) {
-        return WorkflowResult<void>{std::unexpect, "Output directory must not be empty."};
+        return ioj::err<WorkflowResult<void>>("Output directory must not be empty.");
     }
 
     std::error_code error;
     std::filesystem::create_directories(output_directory, error);
     if (error || !std::filesystem::is_directory(output_directory, error)) {
-        return WorkflowResult<void>{
-            std::unexpect, "Could not create output directory: " + output_directory.string()};
+        return ioj::err<WorkflowResult<void>>("Could not create output directory: " +
+                                              output_directory.string());
     }
     return {};
 }
@@ -502,8 +502,8 @@ auto find_default_request(std::string_view const output_name)
 auto describe_default_preset(std::string_view const output_name) -> WorkflowResult<std::string> {
     auto const request{find_default_request(output_name)};
     if (!request) {
-        return WorkflowResult<std::string>{std::unexpect,
-                                           "Unknown Image Lab preset: " + std::string{output_name}};
+        return ioj::err<WorkflowResult<std::string>>("Unknown Image Lab preset: " +
+                                                     std::string{output_name});
     }
     return image::describe_request(*request);
 }
@@ -517,8 +517,8 @@ auto deserialize_request_json(std::string_view const json_text)
     try {
         return from_json(Json::parse(json_text.begin(), json_text.end()));
     } catch (Json::exception const& error) {
-        return WorkflowResult<image::GenerationRequest>{
-            std::unexpect, "Malformed request JSON: " + std::string{error.what()}};
+        return ioj::err<WorkflowResult<image::GenerationRequest>>("Malformed request JSON: " +
+                                                                  std::string{error.what()});
     }
 }
 
@@ -527,22 +527,22 @@ auto write_request_json(image::GenerationRequest const& request, std::filesystem
     using Result = WorkflowResult<void>;
 
     if (path.empty()) {
-        return Result{std::unexpect, "Request JSON path must not be empty."};
+        return ioj::err<Result>("Request JSON path must not be empty.");
     }
     std::error_code error;
     if (auto const parent{path.parent_path()}; !parent.empty()) {
         std::filesystem::create_directories(parent, error);
         if (error) {
-            return Result{std::unexpect, "Could not create request directory: " + parent.string()};
+            return ioj::err<Result>("Could not create request directory: " + parent.string());
         }
     }
     std::ofstream stream{path, std::ios::binary | std::ios::trunc};
     if (!stream) {
-        return Result{std::unexpect, "Could not open request JSON: " + path.string()};
+        return ioj::err<Result>("Could not open request JSON: " + path.string());
     }
     stream << serialize_request_json(request);
     if (!stream) {
-        return Result{std::unexpect, "Could not write request JSON: " + path.string()};
+        return ioj::err<Result>("Could not write request JSON: " + path.string());
     }
     return {};
 }
@@ -551,14 +551,14 @@ auto load_request_json(std::filesystem::path const& path)
     -> WorkflowResult<image::GenerationRequest> {
     std::ifstream stream{path, std::ios::binary};
     if (!stream) {
-        return WorkflowResult<image::GenerationRequest>{
-            std::unexpect, "Could not open request JSON: " + path.string()};
+        return ioj::err<WorkflowResult<image::GenerationRequest>>("Could not open request JSON: " +
+                                                                  path.string());
     }
     std::ostringstream contents;
     contents << stream.rdbuf();
     if (!stream.good() && !stream.eof()) {
-        return WorkflowResult<image::GenerationRequest>{
-            std::unexpect, "Could not read request JSON: " + path.string()};
+        return ioj::err<WorkflowResult<image::GenerationRequest>>("Could not read request JSON: " +
+                                                                  path.string());
     }
     return deserialize_request_json(contents.str());
 }
@@ -570,31 +570,31 @@ auto generate_to_png(image::GenerationRequest const& request,
 
     auto output_path{output_path_for(request, output_directory)};
     if (!output_path) {
-        return Result{std::unexpect, std::move(output_path.error())};
+        return ioj::err<Result>(std::move(output_path.error()));
     }
     auto ensured{ensure_output_directory(output_directory)};
     if (!ensured) {
-        return Result{std::unexpect, std::move(ensured.error())};
+        return ioj::err<Result>(std::move(ensured.error()));
     }
 
     auto const valid{image::Validated<image::GenerationRequest>::try_make(request)};
     if (!valid) {
-        return Result{std::unexpect, "Invalid image generation parameters"};
+        return ioj::err<Result>("Invalid image generation parameters");
     }
     auto const encoded{png::encode(image::generate_image(*valid))};
     if (!encoded) {
-        return Result{std::unexpect,
-                      "Could not generate " + request.output_name + ": " + encoded.error()};
+        return ioj::err<Result>("Could not generate " + request.output_name + ": " +
+                                encoded.error());
     }
 
     std::ofstream stream{*output_path, std::ios::binary | std::ios::trunc};
     if (!stream) {
-        return Result{std::unexpect, "Could not open output file: " + output_path->string()};
+        return ioj::err<Result>("Could not open output file: " + output_path->string());
     }
     stream.write(reinterpret_cast<char const*>(encoded->data()),
                  static_cast<std::streamsize>(encoded->size()));
     if (!stream) {
-        return Result{std::unexpect, "Could not write PNG: " + output_path->string()};
+        return ioj::err<Result>("Could not write PNG: " + output_path->string());
     }
     return *output_path;
 }
@@ -607,8 +607,8 @@ auto generate_all_defaults_to_png(std::filesystem::path const& output_directory)
     for (auto const& request : requests) {
         auto path{generate_to_png(request, output_directory)};
         if (!path) {
-            return WorkflowResult<std::vector<std::filesystem::path>>{std::unexpect,
-                                                                      std::move(path.error())};
+            return ioj::err<WorkflowResult<std::vector<std::filesystem::path>>>(
+                std::move(path.error()));
         }
         paths.push_back(*path);
     }

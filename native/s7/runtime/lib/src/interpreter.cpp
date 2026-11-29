@@ -5,8 +5,10 @@
 #include "sandbox_policy.h"
 #include "script_bindings.h"
 #include "script_loader.h"
+#include <ioj/expected.h>
 
 #include <cstdlib>
+#include <initializer_list>
 #include <memory>
 #include <string>
 #include <utility>
@@ -100,7 +102,7 @@ auto Interpreter::import_ast(std::string_view directory,
     }
     auto result{impl_->bindings_.import_value(directory, path, export_name, source)};
     if (!result) {
-        return AstResult{std::unexpect, {std::move(result.error())}};
+        return ioj::err<AstResult>(std::initializer_list{std::move(result.error())});
     }
     return impl_->ast(impl_->unpack(*result), {});
 }
@@ -112,16 +114,15 @@ auto Interpreter::import_source_ast(std::string_view source,
     impl_->loader_.reset_import_budget();
     auto result{impl_->bindings_.import_source_value(source, label, export_name)};
     if (!result) {
-        return AstResult{std::unexpect, {std::move(result.error())}};
+        return ioj::err<AstResult>(std::initializer_list{std::move(result.error())});
     }
     return impl_->ast(impl_->unpack(*result), limits);
 }
 
 auto Interpreter::Impl::ast(ValueResult value, AstLimits limits) -> AstResult {
     if (!value) {
-        return AstResult{
-            std::unexpect,
-            {AstDiagnostic{AstErrorCode::EvaluationFailed, "$", std::move(value.error())}}};
+        return ioj::err<AstResult>(std::initializer_list{
+            AstDiagnostic{AstErrorCode::EvaluationFailed, "$", std::move(value.error())}});
     }
     detail::GcProtection const protection{scheme_.get(), *value};
     return detail::materialize_ast(*scheme_, *value, limits);
@@ -148,7 +149,7 @@ auto Interpreter::Impl::evaluate_value(std::string_view expression) -> ValueResu
 auto Interpreter::Impl::unpack(s7_pointer result) -> ValueResult {
     loader_.evaluation_ended();
     if (!s7_is_pair(result) || !s7_is_boolean(s7_car(result))) {
-        return ValueResult{std::unexpect, "s7 returned an invalid evaluation result."};
+        return ioj::err<ValueResult>("s7 returned an invalid evaluation result.");
     }
 
     bool const succeeded{s7_boolean(scheme_.get(), s7_car(result))};
@@ -157,9 +158,9 @@ auto Interpreter::Impl::unpack(s7_pointer result) -> ValueResult {
         return payload;
     }
     if (!s7_is_string(payload)) {
-        return ValueResult{std::unexpect, "s7 returned an invalid error result."};
+        return ioj::err<ValueResult>("s7 returned an invalid error result.");
     }
 
-    return ValueResult{std::unexpect, s7_string(payload)};
+    return ioj::err<ValueResult>(s7_string(payload));
 }
 }

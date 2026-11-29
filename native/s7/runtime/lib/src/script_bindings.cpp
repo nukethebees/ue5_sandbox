@@ -3,6 +3,7 @@
 #include "s7_ownership.h"
 #include "sandbox_policy.h"
 #include "script_files.h"
+#include <ioj/expected.h>
 
 #include <cassert>
 #include <limits>
@@ -139,15 +140,13 @@ auto ScriptBindings::import_source_value(std::string_view source,
                                          std::string_view label,
                                          char const* export_name) -> Resolution {
     if (source.size() > static_cast<std::size_t>(std::numeric_limits<s7_int>::max())) {
-        return Resolution{std::unexpect,
-                          AstErrorCode::LimitExceeded,
-                          "$",
-                          "The import-module source size limit was exceeded."};
+        return ioj::err<Resolution>(
+            AstErrorCode::LimitExceeded, "$", "The import-module source size limit was exceeded.");
     }
     auto admission{loader_.begin_load(path_key(std::string{label}), source.size())};
     if (!admission) {
-        return Resolution{
-            std::unexpect, AstErrorCode::EvaluationFailed, "$", std::move(admission.error())};
+        return ioj::err<Resolution>(
+            AstErrorCode::EvaluationFailed, "$", std::move(admission.error()));
     }
     return import_resolved(make_resolution(label, source, *admission), export_name);
 }
@@ -202,8 +201,7 @@ auto ScriptBindings::resolve(std::string_view directory,
                              std::string* captured_source) -> Resolution {
     auto file{open_script_file(directory, path)};
     if (!file) {
-        return Resolution{
-            std::unexpect, AstErrorCode::FileOpenFailed, "$", std::move(file.error())};
+        return ioj::err<Resolution>(AstErrorCode::FileOpenFailed, "$", std::move(file.error()));
     }
     auto const* input{options_.module_input};
     auto const replacement{input && input->draft && matches_module(*input, file->narrow_path)
@@ -211,24 +209,21 @@ auto ScriptBindings::resolve(std::string_view directory,
                                : std::nullopt};
     auto const size{replacement ? replacement->size() : file->file_size};
     if (size > static_cast<std::size_t>(std::numeric_limits<s7_int>::max())) {
-        return Resolution{std::unexpect,
-                          AstErrorCode::LimitExceeded,
-                          "$",
-                          "The import-module source size limit was exceeded."};
+        return ioj::err<Resolution>(
+            AstErrorCode::LimitExceeded, "$", "The import-module source size limit was exceeded.");
     }
 
     auto admission{loader_.begin_load(path_key(file->narrow_path), size)};
     if (!admission) {
-        return Resolution{
-            std::unexpect, AstErrorCode::EvaluationFailed, "$", std::move(admission.error())};
+        return ioj::err<Resolution>(
+            AstErrorCode::EvaluationFailed, "$", std::move(admission.error()));
     }
 
-    auto source{replacement ? ScriptSourceResult{std::in_place, *replacement}
+    auto source{replacement ? ioj::ok<ScriptSourceResult>(*replacement)
                             : read_script_source(*file)};
     if (!source) {
         loader_.abort_load(*admission);
-        return Resolution{
-            std::unexpect, AstErrorCode::FileReadFailed, "$", std::move(source.error())};
+        return ioj::err<Resolution>(AstErrorCode::FileReadFailed, "$", std::move(source.error()));
     }
     auto const resolution{make_resolution(path_key(file->narrow_path), *source, *admission)};
     if (captured_source) {

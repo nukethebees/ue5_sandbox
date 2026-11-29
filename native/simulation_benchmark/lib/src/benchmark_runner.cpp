@@ -1,5 +1,6 @@
 #include <sandbox/simulation_benchmark/benchmark_runner.hpp>
 
+#include <ioj/expected.h>
 #include <ioj/format_writer.h>
 #include <ioj/levels/authoring/definition_reader.h>
 #include <ioj/levels/authoring/level_parser.h>
@@ -85,17 +86,17 @@ auto calculate_tick_count(double const seconds, Frequency const tick_rate_hz)
     using Result = std::expected<sim::SimTick, std::string>;
 
     if (!std::isfinite(seconds) || seconds <= 0.0) {
-        return Result{std::unexpect, "seconds must be positive and finite"};
+        return ioj::err<Result>("seconds must be positive and finite");
     }
 
     auto const ticks{std::ceil(seconds * tick_rate_hz.hz())};
     auto const maximum{static_cast<double>(std::numeric_limits<sim::SimTick::value_type>::max())};
     if (!std::isfinite(ticks) || ticks >= maximum) {
-        return Result{std::unexpect, "seconds produces a tick count that is too large"};
+        return ioj::err<Result>("seconds produces a tick count that is too large");
     }
 
-    return Result{std::in_place,
-                  sim::duration_to_tick_period(tick_rate_hz, Duration::make(seconds)).get()};
+    return ioj::ok<Result>(
+        sim::duration_to_tick_period(tick_rate_hz, Duration::make(seconds)).get());
 }
 
 auto run_benchmark(BenchmarkOptions const& options, ProfilerReadyCallback const profiler_ready)
@@ -105,7 +106,7 @@ auto run_benchmark(BenchmarkOptions const& options, ProfilerReadyCallback const 
     auto level_result{levels::authoring::DefinitionReader::for_level(options.level_path)
                           .read_level_file(options.level_path)};
     if (!level_result) {
-        return Result{std::unexpect, read_error(level_result)};
+        return ioj::err<Result>(read_error(level_result));
     }
 
     auto const& level{*level_result};
@@ -113,25 +114,24 @@ auto run_benchmark(BenchmarkOptions const& options, ProfilerReadyCallback const 
     auto const tick_rate_hz{settings.tick.tick_rate};
     auto requested_ticks{calculate_tick_count(options.simulated_seconds, tick_rate_hz)};
     if (!requested_ticks) {
-        return Result{std::unexpect, std::move(requested_ticks.error())};
+        return ioj::err<Result>(std::move(requested_ticks.error()));
     }
 
     sim::SimTick warmup_ticks{};
     sim::SimTick saturation_timeout_ticks{};
     if (options.fighter_stress_cap.has_value()) {
         if (*options.fighter_stress_cap <= 0) {
-            return Result{std::unexpect, "fighter stress cap must be positive"};
+            return ioj::err<Result>("fighter stress cap must be positive");
         }
 
         if (!std::isfinite(options.warmup_seconds) || options.warmup_seconds < 0.0) {
-            return Result{std::unexpect, "warm-up seconds must be finite and non-negative"};
+            return ioj::err<Result>("warm-up seconds must be finite and non-negative");
         }
 
         if (options.warmup_seconds > 0.0) {
             auto const ticks{calculate_tick_count(options.warmup_seconds, tick_rate_hz)};
             if (!ticks) {
-                return Result{std::unexpect,
-                              std::format("invalid warm-up duration: {}", ticks.error())};
+                return ioj::err<Result>(std::format("invalid warm-up duration: {}", ticks.error()));
             }
 
             warmup_ticks = *ticks;
@@ -140,8 +140,8 @@ auto run_benchmark(BenchmarkOptions const& options, ProfilerReadyCallback const 
         auto const timeout_ticks{
             calculate_tick_count(options.saturation_timeout_seconds, tick_rate_hz)};
         if (!timeout_ticks) {
-            return Result{std::unexpect,
-                          std::format("invalid saturation timeout: {}", timeout_ticks.error())};
+            return ioj::err<Result>(
+                std::format("invalid saturation timeout: {}", timeout_ticks.error()));
         }
 
         saturation_timeout_ticks = *timeout_ticks;
@@ -149,7 +149,7 @@ auto run_benchmark(BenchmarkOptions const& options, ProfilerReadyCallback const 
 
     if (options.profiler_connection_timeout_seconds.has_value()) {
         if (!sim::profiling::available) {
-            return Result{std::unexpect, "profiler support is not enabled in this benchmark build"};
+            return ioj::err<Result>("profiler support is not enabled in this benchmark build");
         }
 
         if (profiler_ready != nullptr) {
@@ -161,7 +161,7 @@ auto run_benchmark(BenchmarkOptions const& options, ProfilerReadyCallback const 
         auto const deadline{std::chrono::steady_clock::now() + timeout};
         while (!sim::profiling::is_connected()) {
             if (std::chrono::steady_clock::now() >= deadline) {
-                return Result{std::unexpect, "timed out waiting for a profiler connection"};
+                return ioj::err<Result>("timed out waiting for a profiler connection");
             }
 
             std::this_thread::sleep_for(std::chrono::milliseconds{10});
@@ -194,15 +194,15 @@ auto run_benchmark(BenchmarkOptions const& options, ProfilerReadyCallback const 
             write("{}{}", output.empty() ? "" : "\n", error);
         }
 
-        return Result{std::unexpect, std::move(output)};
+        return ioj::err<Result>(std::move(output));
     }
 
     auto& data{*compiled};
     if (options.fighter_stress_cap.has_value()) {
         auto const team_count{data.participating_team_count};
         if (team_count == 0 || *options.fighter_stress_cap % team_count != 0) {
-            return Result{std::unexpect,
-                          "fighter stress cap must divide evenly across participating teams"};
+            return ioj::err<Result>(
+                "fighter stress cap must divide evenly across participating teams");
         }
     }
 
@@ -219,8 +219,8 @@ auto run_benchmark(BenchmarkOptions const& options, ProfilerReadyCallback const 
         simulation.advance(tick_period);
         ++advance_calls;
         if (simulation.clock().get_completed_ticks() == previous_ticks) {
-            return std::expected<void, std::string>{
-                std::unexpect, "simulation advance did not complete a deterministic tick"};
+            return ioj::err<std::expected<void, std::string>>(
+                "simulation advance did not complete a deterministic tick");
         }
 
         return {};
@@ -234,7 +234,7 @@ auto run_benchmark(BenchmarkOptions const& options, ProfilerReadyCallback const 
                saturation_ticks < saturation_timeout_ticks) {
             auto advanced{advance_one_tick()};
             if (!advanced) {
-                return Result{std::unexpect, std::move(advanced.error())};
+                return ioj::err<Result>(std::move(advanced.error()));
             }
 
             saturation_ticks.set_value(saturation_ticks.value() + 1);
@@ -242,13 +242,12 @@ auto run_benchmark(BenchmarkOptions const& options, ProfilerReadyCallback const 
 
         auto const saturated_count{simulation.fighters().num_instances()};
         if (saturated_count != cap) {
-            return Result{
-                std::unexpect,
+            return ioj::err<Result>(
                 std::format("fighter population did not reach configured cap {} within {} "
                             "simulated seconds; reached {}",
                             cap,
                             options.saturation_timeout_seconds,
-                            saturated_count)};
+                            saturated_count));
         }
 
         auto const spawned_at_saturation{
@@ -256,19 +255,18 @@ auto run_benchmark(BenchmarkOptions const& options, ProfilerReadyCallback const 
         for (sim::SimTick tick{}; tick < warmup_ticks; tick.set_value(tick.value() + 1)) {
             auto advanced{advance_one_tick()};
             if (!advanced) {
-                return Result{std::unexpect, std::move(advanced.error())};
+                return ioj::err<Result>(std::move(advanced.error()));
             }
 
             if (simulation.fighters().num_instances() != cap) {
-                return Result{std::unexpect,
-                              "fighter population changed during post-saturation warm-up"};
+                return ioj::err<Result>(
+                    "fighter population changed during post-saturation warm-up");
             }
         }
 
         if (simulation.entity_ledger().issued_counts()[sim::EntityType::Fighter] !=
             spawned_at_saturation) {
-            return Result{std::unexpect,
-                          "replacement fighters spawned during post-saturation warm-up"};
+            return ioj::err<Result>("replacement fighters spawned during post-saturation warm-up");
         }
     }
 
@@ -289,7 +287,7 @@ auto run_benchmark(BenchmarkOptions const& options, ProfilerReadyCallback const 
             auto const tick_started_at{std::chrono::steady_clock::now()};
             auto advanced{advance_one_tick()};
             if (!advanced) {
-                return Result{std::unexpect, std::move(advanced.error())};
+                return ioj::err<Result>(std::move(advanced.error()));
             }
 
             auto const tick_finished_at{std::chrono::steady_clock::now()};
@@ -303,7 +301,7 @@ auto run_benchmark(BenchmarkOptions const& options, ProfilerReadyCallback const 
             maximum_measured_fighters = std::max(maximum_measured_fighters, fighter_count);
             if (options.fighter_stress_cap.has_value() &&
                 fighter_count != static_cast<std::uint32_t>(*options.fighter_stress_cap)) {
-                return Result{std::unexpect, "fighter population changed during measured ticks"};
+                return ioj::err<Result>("fighter population changed during measured ticks");
             }
         }
     }
@@ -313,7 +311,7 @@ auto run_benchmark(BenchmarkOptions const& options, ProfilerReadyCallback const 
         simulation.entity_ledger().issued_counts()[sim::EntityType::Fighter] -
         fighters_spawned_before_measurement};
     if (options.fighter_stress_cap.has_value() && fighter_spawns_during_measurement != 0) {
-        return Result{std::unexpect, "replacement fighters spawned during measured ticks"};
+        return ioj::err<Result>("replacement fighters spawned during measured ticks");
     }
 
     simulation.stop_run(sim::RunEndReason::DurationReached);

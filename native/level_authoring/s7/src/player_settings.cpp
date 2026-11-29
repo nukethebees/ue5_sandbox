@@ -1,5 +1,6 @@
 #include <ioj/settings/player_settings.h>
 
+#include <ioj/expected.h>
 #include <ioj/levels/authoring/game_configuration.h>
 #include <ioj/settings/game_setting.h>
 #include <ioj/settings/game_setting_category.h>
@@ -30,12 +31,12 @@ auto PlayerSettings::load(std::filesystem::path const& scripts,
                           std::optional<LaunchDisplayMode> requested_mode) -> SettingsResult {
     auto app{levels::authoring::read_application_settings(scripts)};
     if (!app) {
-        return SettingsResult{std::unexpect, std::move(app.error())};
+        return ioj::err<SettingsResult>(std::move(app.error()));
     }
 
     auto preferences{levels::authoring::read_user_settings(scripts, user_settings_path, desktop)};
     if (!preferences) {
-        return SettingsResult{std::unexpect, std::move(preferences.error())};
+        return ioj::err<SettingsResult>(std::move(preferences.error()));
     }
 
     user_settings_path_ = std::move(user_settings_path);

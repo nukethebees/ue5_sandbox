@@ -1,5 +1,6 @@
 #pragma once
 
+#include <ioj/expected.h>
 #include <ioj/lock_free_mpsc_queue_enums.h>
 
 #include <atomic>
@@ -162,15 +163,14 @@ class LockFreeMPSCQueue {
     }
     [[nodiscard]] auto get_next_write_address() noexcept -> WriteAddressResult {
         if (!is_initialised()) {
-            return WriteAddressResult{std::unexpect,
-                                      ELockFreeMPSCQueueEnqueueResult::Uninitialised};
+            return ioj::err<WriteAddressResult>(ELockFreeMPSCQueueEnqueueResult::Uninitialised);
         }
 
         // Perform a compare and swap until a valid index is found
         auto i{write_index_.load(std::memory_order_relaxed)};
         for (;;) {
             if (i >= buffer_capacity()) {
-                return WriteAddressResult{std::unexpect, ELockFreeMPSCQueueEnqueueResult::Full};
+                return ioj::err<WriteAddressResult>(ELockFreeMPSCQueueEnqueueResult::Full);
             }
 
             if (write_index_.compare_exchange_weak(

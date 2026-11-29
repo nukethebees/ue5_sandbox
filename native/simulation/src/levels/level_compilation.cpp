@@ -1,6 +1,7 @@
 #include <ioj/sim/levels/level_compilation.h>
 
 #include <ioj/column_math.h>
+#include <ioj/expected.h>
 #include <ioj/rotator_math.h>
 #include <ioj/sim/expressions/expr_compilation_context.h>
 #include <ioj/sim/levels/level_event_manager.h>
@@ -32,8 +33,8 @@ auto compile_timer_duration(Duration const duration, Frequency const tick_rate)
     -> LevelCompilationResult<sim::TimerTicks> {
     auto const ticks{sim::try_duration_to_tick_period<sim::TimerTicks>(tick_rate, duration)};
     if (!ticks) {
-        return LevelCompilationResult<sim::TimerTicks>{
-            std::unexpect, 1, "Timer duration exceeds tick range"};
+        return ioj::err<LevelCompilationResult<sim::TimerTicks>>(
+            1, "Timer duration exceeds tick range");
     }
     return ticks->get();
 }
@@ -70,7 +71,7 @@ auto compile_level(LevelDefinition const& level, sim::LevelSimInitData& output)
         if (entity.archetype != EntityArchetype::PlayerFighter && !grouped.contains(entity.id)) {
             auto tick{compile_timer_duration(Duration::make(entity.spawn_time_seconds), tick_rate)};
             if (!tick) {
-                return Result{std::unexpect, std::move(tick.error())};
+                return ioj::err<Result>(std::move(tick.error()));
             }
             sources.push_back({*tick, index});
         }
@@ -235,8 +236,8 @@ auto compile_level(LevelDefinition const& level, sim::LevelSimInitData& output)
                     auto const& start{logic.payloads.timer_starts[row]};
                     auto duration{compile_timer_duration(Duration::make(start.seconds), tick_rate)};
                     if (!duration) {
-                        return LevelCompilationResult<std::vector<sim::EventHandle>>{
-                            std::unexpect, std::move(duration.error())};
+                        return ioj::err<LevelCompilationResult<std::vector<sim::EventHandle>>>(
+                            std::move(duration.error()));
                     }
                     result.push_back(
                         definitions.add_start_timer_event({timers[start.timer], *duration}));
@@ -248,7 +249,7 @@ auto compile_level(LevelDefinition const& level, sim::LevelSimInitData& output)
     }};
     auto initial{compile_effects(logic.initial_effects)};
     if (!initial) {
-        return Result{std::unexpect, std::move(initial.error())};
+        return ioj::err<Result>(std::move(initial.error()));
     }
     for (auto const event : *initial) {
         definitions.enqueue(event);
@@ -256,7 +257,7 @@ auto compile_level(LevelDefinition const& level, sim::LevelSimInitData& output)
     for (auto const& rule : logic.rules) {
         auto effects{compile_effects(rule.effects)};
         if (!effects) {
-            return Result{std::unexpect, std::move(effects.error())};
+            return ioj::err<Result>(std::move(effects.error()));
         }
         definitions.add_trigger(expressions[rule.when], *effects);
     }

@@ -1,5 +1,6 @@
 #pragma once
 
+#include <ioj/expected.h>
 #include <ioj/parse_enum.h>
 #include <ioj/s7/field_reader.h>
 
@@ -116,7 +117,7 @@ struct RecordReader {
             T value{};
             decode_field(context, value);
             if (!errors.empty()) {
-                return ReadResult<T>{std::unexpect, std::move(errors)};
+                return err<ReadResult<T>>(std::move(errors));
             }
             return value;
         } else {

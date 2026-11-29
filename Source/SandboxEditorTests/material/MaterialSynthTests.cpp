@@ -1,5 +1,6 @@
 #include "PackageTools.h"
 #include "SandboxEditor/material/MaterialEmitter.h"
+#include <ioj/expected.h>
 
 #include <lispb/indices.h>
 #include <material_gen/BlendMode.h>
@@ -55,8 +56,8 @@ auto load_compiled(TCHAR const* const filename, FString const& package_directory
                                                       FString{TEXT("MaterialGen/")} + filename)};
     TArray<uint8> bytes;
     if (!FFileHelper::LoadFileToArray(bytes, *path)) {
-        return material_synth::MaterialResult<material_synth::CompiledMaterial>{
-            std::unexpect, "unable to load compiled golden material"};
+        return ioj::err<material_synth::MaterialResult<material_synth::CompiledMaterial>>(
+            "unable to load compiled golden material");
     }
     auto compiled{material_synth::deserialize(
         std::span{bytes.GetData(), static_cast<std::size_t>(bytes.Num())})};

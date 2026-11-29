@@ -1,6 +1,7 @@
 #include "SbxMeshGenLab/MeshAssemblyRecipe.h"
 
 #include "MeshRequestInput.h"
+#include <ioj/expected.h>
 
 auto FSbxMeshAssemblyRecipePart::from_part(FSbxMeshAssemblyPart const& part,
                                            FGuid const id,
@@ -52,9 +53,9 @@ auto FSbxMeshAssemblyRecipePart::to_part(FName const output_asset_name) const
     using Result = std::expected<FSbxMeshAssemblyPart, FString>;
     auto request{SandboxMesh::try_make_mesh_request(*this, output_asset_name)};
     if (!request) {
-        return Result{std::unexpect, std::move(request.error())};
+        return ioj::err<Result>(std::move(request.error()));
     }
-    return Result{std::in_place, std::move(*request), to_transform(), visible, locked};
+    return ioj::ok<Result>(std::move(*request), to_transform(), visible, locked);
 }
 
 auto FSbxMeshAssemblyRecipePart::to_transform() const -> FSbxMeshTransform {

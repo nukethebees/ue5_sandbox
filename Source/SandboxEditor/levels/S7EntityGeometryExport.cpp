@@ -1,5 +1,6 @@
 #include "SandboxEditor/levels/S7EntityGeometryExport.h"
 
+#include <ioj/expected.h>
 #include <ioj/settings/entity_geometry_writer.h>
 #include <ioj/settings/settings.h>
 #include <ioj/sim/levels/level_validation.h>
@@ -28,8 +29,7 @@ auto export_entity_geometry(FString const& path) -> S7AuthoringResult<void> {
 
     auto const* config{s7_level_config::load_canonical()};
     if (!IsValid(config) || !config->classes.player_ship_class) {
-        return Result{std::unexpect,
-                      TEXT("Canonical level resources or player class are unavailable.")};
+        return ioj::err<Result>(TEXT("Canonical level resources or player class are unavailable."));
     }
     auto const* player{config->classes.player_ship_class.GetDefaultObject()};
     auto const mesh{player->get_presentation_resources().mesh};
@@ -42,14 +42,13 @@ auto export_entity_geometry(FString const& path) -> S7AuthoringResult<void> {
     meshes[TubeSpinner] = config->tube_spinners.mesh;
     for (auto const type : EnumTraits<sim::EntityType>::values) {
         if (!IsValid(meshes[type])) {
-            return Result{std::unexpect,
-                          FString::Printf(TEXT("Missing collision mesh for %s."),
-                                          *to_fstring(to_serialized_string(type)))};
+            return ioj::err<Result>(FString::Printf(TEXT("Missing collision mesh for %s."),
+                                                    *to_fstring(to_serialized_string(type))));
         }
     }
     auto const bounds{FLevelCollisionHost::extract_entity_bounds(meshes)};
     if (!bounds) {
-        return Result{std::unexpect, bounds.error().format()};
+        return ioj::err<Result>(bounds.error().format());
     }
     auto box = [&](sim::EntityType type) -> settings::MeshBounds {
         return {bounds->centre(type), bounds->half_extents(type)};
@@ -71,7 +70,7 @@ auto export_entity_geometry(FString const& path) -> S7AuthoringResult<void> {
     }
     auto const* gun{config->fighters.mesh->FindSocket(TEXT("Gun"))};
     if (!IsValid(gun)) {
-        return Result{std::unexpect, TEXT("The fighter mesh is missing its Gun socket.")};
+        return ioj::err<Result>(TEXT("The fighter mesh is missing its Gun socket."));
     }
     geometry.fighter_fire_point_distance = static_cast<float>(gun->RelativeLocation.Size());
     geometry.turret_fire_point = Vector3f{config->turrets.fire_point_offset.GetLocation()};
@@ -82,8 +81,8 @@ auto export_entity_geometry(FString const& path) -> S7AuthoringResult<void> {
     using Sockets = ATestSpaceShip::Sockets;
     for (auto const socket : {Sockets::left, Sockets::middle, Sockets::right}) {
         if (!mesh->DoesSocketExist(socket)) {
-            return Result{std::unexpect,
-                          FString::Printf(TEXT("Missing player socket %s."), *socket.ToString())};
+            return ioj::err<Result>(
+                FString::Printf(TEXT("Missing player socket %s."), *socket.ToString()));
         }
     }
     geometry.player_body = attachment(mesh->GetRelativeTransform());
@@ -95,7 +94,7 @@ auto export_entity_geometry(FString const& path) -> S7AuthoringResult<void> {
         attachment(mesh->GetSocketTransform(Sockets::right, RTS_Component));
 
     if (auto valid{sim::validate_entity_geometry(settings)}; !valid) {
-        return Result{std::unexpect, to_fstring(valid.error().front())};
+        return ioj::err<Result>(to_fstring(valid.error().front()));
     }
 
     auto const source{to_fstring("(export entity-geometry)\n(define entity-geometry " +
@@ -109,7 +108,7 @@ auto export_entity_geometry(FString const& path) -> S7AuthoringResult<void> {
             source, *temp, FFileHelper::EEncodingOptions::ForceUTF8WithoutBOM) ||
         !IFileManager::Get().Move(*path, *temp)) {
         IFileManager::Get().Delete(*temp);
-        return Result{std::unexpect, FString::Printf(TEXT("Cannot write geometry to %s."), *path)};
+        return ioj::err<Result>(FString::Printf(TEXT("Cannot write geometry to %s."), *path));
     }
     return {};
 }

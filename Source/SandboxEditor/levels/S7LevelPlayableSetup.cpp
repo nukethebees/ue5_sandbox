@@ -5,6 +5,7 @@
 #include "SandboxEditor/levels/S7LevelAuthoringMode.h"
 #include "SandboxEditor/levels/S7LevelAuthoringSession.h"
 #include "SandboxEditor/logging/SandboxEditorLogCategories.h"
+#include <ioj/expected.h>
 #include <ioj/levels/level_definition.h>
 #include <ioj/sim/levels/level_validation.h>
 #include <Sandbox/environment/effects/ShipPostProcessing.h>
@@ -37,7 +38,7 @@ auto validate_playable_s7_definition(levels::LevelDefinition const& definition,
     TArray<FString> errors;
     resources.get_validation_errors(errors, true, definition.settings().presentation);
     if (!errors.IsEmpty()) {
-        return Result{std::unexpect, FString::Join(errors, TEXT("\n"))};
+        return ioj::err<Result>(FString::Join(errors, TEXT("\n")));
     }
 
     auto build{sim::validate_playable_level(definition)};
@@ -45,7 +46,7 @@ auto validate_playable_s7_definition(levels::LevelDefinition const& definition,
         for (auto const& message : build.error()) {
             errors.Add(to_fstring(message));
         }
-        return Result{std::unexpect, FString::Join(errors, TEXT("\n"))};
+        return ioj::err<Result>(FString::Join(errors, TEXT("\n")));
     }
 
     return {};
@@ -59,13 +60,13 @@ auto set_up_playable_s7_level(ULevel& level, AS7LevelAuthoringDocument& document
     auto* const world_settings{IsValid(world) ? world->GetWorldSettings() : nullptr};
     if (!GEditor || !IsValid(world) || world->GetCurrentLevel() != &level ||
         !IsValid(world_settings) || document.GetLevel() != &level) {
-        return Result{std::unexpect, TEXT("The current editor level is unavailable.")};
+        return ioj::err<Result>(TEXT("The current editor level is unavailable."));
     }
 
     auto* const game_mode_class{
         LoadClass<AGameModeBase>(nullptr, s7_level_playable_setup_detail::game_mode_class_path)};
     if (!IsValid(game_mode_class)) {
-        return Result{std::unexpect, TEXT("The Space Ship game mode asset is unavailable.")};
+        return ioj::err<Result>(TEXT("The Space Ship game mode asset is unavailable."));
     }
 
     ATestBatchOrchestrator* orchestrator{};
@@ -79,23 +80,22 @@ auto set_up_playable_s7_level(ULevel& level, AS7LevelAuthoringDocument& document
 
         if (auto* const candidate{Cast<ATestBatchOrchestrator>(actor)}) {
             if (orchestrator) {
-                return Result{std::unexpect,
-                              TEXT("The level contains multiple batch orchestrators.")};
+                return ioj::err<Result>(TEXT("The level contains multiple batch orchestrators."));
             }
             orchestrator = candidate;
         }
 
         if (auto* const candidate{Cast<AGpuStarfieldActor>(actor)}) {
             if (starfield) {
-                return Result{std::unexpect, TEXT("The level contains multiple GPU starfields.")};
+                return ioj::err<Result>(TEXT("The level contains multiple GPU starfields."));
             }
             starfield = candidate;
         }
 
         if (auto* const candidate{Cast<AShipPostProcessing>(actor)}) {
             if (post_processing) {
-                return Result{std::unexpect,
-                              TEXT("The level contains multiple ship post-processing actors.")};
+                return ioj::err<Result>(
+                    TEXT("The level contains multiple ship post-processing actors."));
             }
 
             post_processing = candidate;
@@ -115,7 +115,7 @@ auto set_up_playable_s7_level(ULevel& level, AS7LevelAuthoringDocument& document
                                                            false));
         if (!IsValid(new_orchestrator)) {
             transaction.Cancel();
-            return Result{std::unexpect, TEXT("Could not create the batch orchestrator.")};
+            return ioj::err<Result>(TEXT("Could not create the batch orchestrator."));
         }
     }
 
@@ -136,7 +136,7 @@ auto set_up_playable_s7_level(ULevel& level, AS7LevelAuthoringDocument& document
         }
 
         transaction.Cancel();
-        return Result{std::unexpect, TEXT("Could not create the GPU starfield.")};
+        return ioj::err<Result>(TEXT("Could not create the GPU starfield."));
     }
 
     if (!post_processing && !IsValid(GEditor->AddActor(&level,
@@ -154,7 +154,7 @@ auto set_up_playable_s7_level(ULevel& level, AS7LevelAuthoringDocument& document
         }
 
         transaction.Cancel();
-        return Result{std::unexpect, TEXT("Could not create ship post-processing.")};
+        return ioj::err<Result>(TEXT("Could not create ship post-processing."));
     }
 
     world_settings->Modify();

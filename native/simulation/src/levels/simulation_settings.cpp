@@ -1,5 +1,6 @@
 #include <ioj/sim/levels/simulation_settings.h>
 
+#include <ioj/expected.h>
 #include <ioj/sim/collision/collision_grid.h>
 #include <ioj/sim/levels/level_sim_init_data.h>
 #include <ioj/sim/sim_time.h>
@@ -76,7 +77,7 @@ auto validate_settings(settings::Settings const& settings)
           "Expected positive grid dimensions with a representable cell count");
 
     if (!errors.empty()) {
-        return std::expected<void, levels::Diagnostics>{std::unexpect, std::move(errors)};
+        return ioj::err<std::expected<void, levels::Diagnostics>>(std::move(errors));
     }
     return {};
 }

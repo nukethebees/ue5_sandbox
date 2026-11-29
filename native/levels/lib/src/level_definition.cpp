@@ -1,5 +1,6 @@
 #include "validation.h"
 #include <ioj/ascii.h>
+#include <ioj/expected.h>
 #include <ioj/levels/logic_validation.h>
 
 #include <algorithm>
@@ -95,7 +96,7 @@ auto LevelDefinition::make(LevelDefinitionComponents definition)
                   std::make_move_iterator(logic_errors.begin()),
                   std::make_move_iterator(logic_errors.end()));
     if (!result.empty()) {
-        return std::expected<LevelDefinition, Diagnostics>{std::unexpect, std::move(result)};
+        return ioj::err<std::expected<LevelDefinition, Diagnostics>>(std::move(result));
     }
     return LevelDefinition{std::move(definition)};
 }

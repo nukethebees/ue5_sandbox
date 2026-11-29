@@ -1,6 +1,7 @@
 #include "player/windows/system.h"
 
 #include "player/engine.h"
+#include <ioj/expected.h>
 #include <ioj/system_error_message.h>
 
 #include <combaseapi.h>
@@ -19,8 +20,8 @@ auto local_app_data() -> FilesystemPathResult {
     auto const status{SHGetKnownFolderPath(FOLDERID_LocalAppData, 0, nullptr, &local)};
     std::unique_ptr<wchar_t, decltype(&CoTaskMemFree)> directory{local, CoTaskMemFree};
     if (FAILED(status)) {
-        return FilesystemPathResult{
-            std::unexpect, system_error_message("SHGetKnownFolderPath(LocalAppData)", status)};
+        return ioj::err<FilesystemPathResult>(
+            system_error_message("SHGetKnownFolderPath(LocalAppData)", status));
     }
 
     return std::filesystem::path{directory.get()};

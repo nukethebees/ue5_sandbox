@@ -1,6 +1,7 @@
 #include <ioj/levels/authoring/definition_catalog.h>
 
 #include <ioj/ascii.h>
+#include <ioj/expected.h>
 #include <ioj/files.h>
 #include <ioj/levels/level_catalog_category.h>
 
@@ -31,8 +32,7 @@ void invalidate(Entries& entries, std::vector<EntryState>& states) {
             for (auto& error : errors) {
                 error.source_path = entries[i].source_path;
             }
-            entries[i].definition =
-                decltype(entries[i].definition){std::unexpect, std::move(errors)};
+            entries[i].definition = ioj::err<decltype(entries[i].definition)>(std::move(errors));
         }
     }
 }

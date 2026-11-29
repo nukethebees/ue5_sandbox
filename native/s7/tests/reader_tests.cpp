@@ -1,5 +1,6 @@
 #include <ioj/constrained_numbers.h>
 #include <ioj/constrained_strings.h>
+#include <ioj/expected.h>
 #include <ioj/s7/field_constraints.h>
 #include <ioj/s7/field_reader.h>
 #include <ioj/s7/interpreter.h>
@@ -53,7 +54,7 @@ auto read_source(std::string_view const source, ReadMode mode = ReadMode::Create
     Interpreter interpreter;
     auto ast{interpreter.evaluate_ast(source)};
     if (!ast) {
-        return ReadResult<T>{std::unexpect, std::move(ast.error())};
+        return ioj::err<ReadResult<T>>(std::move(ast.error()));
     }
     return read<T>(Reader{*ast, mode}, ast->root, "test");
 }

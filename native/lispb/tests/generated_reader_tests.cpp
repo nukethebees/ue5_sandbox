@@ -1,3 +1,4 @@
+#include <ioj/expected.h>
 #include <ioj/s7/interpreter.h>
 #include <ioj/testing/structural_diff.h>
 
@@ -17,7 +18,7 @@ auto read_source(std::string_view const source) -> ReadResult<T> {
     Interpreter interpreter;
     auto ast{interpreter.evaluate_ast(source)};
     if (!ast) {
-        return ReadResult<T>{std::unexpect, std::move(ast.error())};
+        return ioj::err<ReadResult<T>>(std::move(ast.error()));
     }
     return read<T>(Reader{*ast}, ast->root, "record");
 }
@@ -27,7 +28,7 @@ auto override_source(std::string_view source, T initial = {}) -> ReadResult<T> {
     Interpreter interpreter;
     auto ast{interpreter.evaluate_ast(source)};
     if (!ast) {
-        return ReadResult<T>{std::unexpect, std::move(ast.error())};
+        return ioj::err<ReadResult<T>>(std::move(ast.error()));
     }
     return read_override(Reader{*ast}, ast->root, "record", std::move(initial));
 }

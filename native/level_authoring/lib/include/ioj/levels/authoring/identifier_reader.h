@@ -1,5 +1,6 @@
 #pragma once
 
+#include <ioj/expected.h>
 #include <ioj/levels/identifiers.h>
 #include <ioj/s7/reader.h>
 
@@ -10,14 +11,14 @@ struct TypeReader<Id> {
         -> ReadResult<Id> {
         auto value{reader.symbol(node, path)};
         if (!value) {
-            return ReadResult<Id>{std::unexpect, std::move(value.error())};
+            return ioj::err<ReadResult<Id>>(std::move(value.error()));
         }
         if constexpr (!std::same_as<Id, levels::CampaignId>) {
             if (value->empty()) {
                 return read_error(AstErrorCode::InvalidSymbol, path, "Symbol must not be empty");
             }
         }
-        return ReadResult<Id>{std::in_place, std::move(*value)};
+        return ioj::ok<ReadResult<Id>>(std::move(*value));
     }
 };
 

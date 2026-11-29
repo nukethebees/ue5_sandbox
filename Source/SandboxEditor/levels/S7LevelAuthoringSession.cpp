@@ -4,6 +4,7 @@
 #include "SandboxEditor/levels/S7LevelAuthoringDocument.h"
 #include "SandboxEditor/levels/S7LevelPlayableSetup.h"
 #include "SandboxEditor/levels/S7SceneActors.h"
+#include <ioj/expected.h>
 #include <ioj/levels/authoring/definition_reader.h>
 #include <ioj/levels/authoring/identifiers.h>
 #include <ioj/levels/authoring/level_definition_writer.h>
@@ -64,16 +65,16 @@ auto save_generated(FString const& path, FString const& source) -> S7AuthoringRe
     if (!FFileHelper::SaveStringToFile(
             source, *temporary, FFileHelper::EEncodingOptions::ForceUTF8WithoutBOM)) {
         IFileManager::Get().Delete(*temporary);
-        return S7AuthoringResult<void>{
-            std::unexpect, FString::Printf(TEXT("Cannot write generated level file '%s'."), *path)};
+        return ioj::err<S7AuthoringResult<void>>(
+            FString::Printf(TEXT("Cannot write generated level file '%s'."), *path));
     }
 
     std::error_code error;
     std::filesystem::rename(*temporary, *path, error);
     if (error) {
         IFileManager::Get().Delete(*temporary);
-        return S7AuthoringResult<void>{std::unexpect,
-                                       FString::Printf(TEXT("Cannot replace '%s'."), *path)};
+        return ioj::err<S7AuthoringResult<void>>(
+            FString::Printf(TEXT("Cannot replace '%s'."), *path));
     }
 
     return {};
@@ -106,7 +107,7 @@ auto decode_editor_input(s7::Ast const& ast) -> S7AuthoringResult<levels::author
             errors += to_fstring(error.node_path + ": " + error.message + "\n");
         }
 
-        return S7AuthoringResult<levels::authoring::LevelInput>{std::unexpect, MoveTemp(errors)};
+        return ioj::err<S7AuthoringResult<levels::authoring::LevelInput>>(MoveTemp(errors));
     }
 
     return std::move(*input);
@@ -124,8 +125,8 @@ auto find_level_authoring_document(ULevel const& level)
     for (auto const actor : level.Actors) {
         if (auto* document{Cast<AS7LevelAuthoringDocument>(actor.Get())}; IsValid(document)) {
             if (result) {
-                return S7AuthoringResult<AS7LevelAuthoringDocument*>{
-                    std::unexpect, TEXT("The level contains multiple S7 authoring documents.")};
+                return ioj::err<S7AuthoringResult<AS7LevelAuthoringDocument*>>(
+                    TEXT("The level contains multiple S7 authoring documents."));
             }
             result = document;
         }
@@ -146,7 +147,7 @@ auto collect_editor_scene(ULevel const& level,
     auto boxes{
         FLevelCollisionHost::export_static_collision(level, document.level_config->collision_grid)};
     if (!boxes) {
-        return Result{std::unexpect, std::move(boxes.error())};
+        return ioj::err<Result>(std::move(boxes.error()));
     }
 
     input.static_collision = std::move(*boxes);
@@ -171,11 +172,10 @@ auto collect_editor_scene(ULevel const& level,
 
             auto const name{s7_actor_script_id(actor, known)};
             if (!is_canonical_s7_level_entity_id(name) || names.Contains(name)) {
-                return Result{
-                    std::unexpect,
+                return ioj::err<Result>(
                     FString::Printf(TEXT("Invalid or duplicate entity ID '%s'. Rename the entity "
                                          "or change its Outliner label."),
-                                    *name)};
+                                    *name));
             }
 
             names.Add(name);
@@ -201,10 +201,8 @@ auto collect_editor_scene(ULevel const& level,
 
             auto const spawn_at{NonNegativeFinite<double>::try_make(time)};
             if (!spawn_at) {
-                return Result{
-                    std::unexpect,
-                    FString::Printf(TEXT("Entity '%s' requires a finite nonnegative spawn time."),
-                                    *name)};
+                return ioj::err<Result>(FString::Printf(
+                    TEXT("Entity '%s' requires a finite nonnegative spawn time."), *name));
             }
 
             Team team{Team::White};
@@ -236,9 +234,8 @@ auto collect_editor_scene(ULevel const& level,
             bool valid{true};
             if constexpr (std::is_same_v<Actor, ATestSpaceShip>) {
                 if (!document.use_observer_camera && !input.player.value.empty()) {
-                    return Result{std::unexpect,
-                                  TEXT("Multiple exported players. Export one player or "
-                                       "select an observer camera.")};
+                    return ioj::err<Result>(TEXT("Multiple exported players. Export one player or "
+                                                 "select an observer camera."));
                 }
 
                 input.player = entity_id;
@@ -263,10 +260,8 @@ auto collect_editor_scene(ULevel const& level,
             }
 
             if (!valid) {
-                return Result{std::unexpect,
-                              FString::Printf(TEXT("Entity '%s' has an invalid %s override."),
-                                              *name,
-                                              invalid_field)};
+                return ioj::err<Result>(FString::Printf(
+                    TEXT("Entity '%s' has an invalid %s override."), *name, invalid_field));
             }
 
             input.entities.push_back(std::move(entity));
@@ -285,8 +280,8 @@ auto collect_editor_scene(ULevel const& level,
         for (auto const actor : document.camera.targets) {
             auto const* entity{ids.Find(actor)};
             if (!entity) {
-                return Result{std::unexpect,
-                              TEXT("Export the camera target or select a bound level actor.")};
+                return ioj::err<Result>(
+                    TEXT("Export the camera target or select a bound level actor."));
             }
 
             input.camera->target_entity_ids.push_back(*entity);
@@ -308,7 +303,7 @@ auto s7_scene_needs_export(AS7LevelAuthoringDocument const& document) -> S7Autho
     auto definition{levels::authoring::DefinitionReader::for_level(path).read_script_file(
         path, "level-definition", &baseline)};
     if (!definition) {
-        return Result{std::unexpect, to_fstring(levels::format_diagnostics(definition.error()))};
+        return ioj::err<Result>(to_fstring(levels::format_diagnostics(definition.error())));
     }
 
     return baseline.imported;
@@ -325,27 +320,27 @@ auto prepare_export(ULevel const& level, AS7LevelAuthoringDocument const& docume
     -> S7AuthoringResult<PreparedExport> {
     using Result = S7AuthoringResult<PreparedExport>;
     if (!IsValid(document.level_config)) {
-        return Result{std::unexpect,
-                      TEXT("Shared level asset unavailable. Link the level script to restore its "
-                           "asset reference.")};
+        return ioj::err<Result>(
+            TEXT("Shared level asset unavailable. Link the level script to restore its "
+                 "asset reference."));
     }
 
     auto ast{read_editor_ast(document)};
     if (!ast) {
-        return Result{std::unexpect,
-                      TEXT("Cannot read the editor baseline. Check the linked level script and "
-                           "editor-config.scm.\n") +
-                          ast.error()};
+        return ioj::err<Result>(
+            TEXT("Cannot read the editor baseline. Check the linked level script and "
+                 "editor-config.scm.\n") +
+            ast.error());
     }
 
     auto input{decode_editor_input(*ast)};
     if (!input) {
-        return Result{std::unexpect, std::move(input.error())};
+        return ioj::err<Result>(std::move(input.error()));
     }
     TArray<FS7LevelEntityBinding> bindings;
     auto collected{collect_editor_scene(level, document, *input, bindings)};
     if (!collected) {
-        return Result{std::unexpect, std::move(collected.error())};
+        return ioj::err<Result>(std::move(collected.error()));
     }
 
     auto const source{levels::authoring::emit_editor_level_source(*input, &*ast)};
@@ -362,48 +357,46 @@ auto prepare_export(ULevel const& level, AS7LevelAuthoringDocument const& docume
                 "\nRename the duplicate entity ID or disable Export on the script-owned actor.");
         }
 
-        return Result{std::unexpect, MoveTemp(message)};
+        return ioj::err<Result>(MoveTemp(message));
     }
 
     if (!baseline.imported) {
-        return Result{
-            std::unexpect,
-            TEXT(
-                "Import the editor-config.scm scene in the linked level script before exporting.")};
+        return ioj::err<Result>(TEXT(
+            "Import the editor-config.scm scene in the linked level script before exporting."));
     }
 
     auto compiled{validate_playable_s7_definition(*definition, *document.level_config)};
     if (!compiled) {
-        return Result{std::unexpect, std::move(compiled.error())};
+        return ioj::err<Result>(std::move(compiled.error()));
     }
 
-    return Result{std::in_place, to_fstring(source), std::move(*definition), MoveTemp(bindings)};
+    return ioj::ok<Result>(to_fstring(source), std::move(*definition), MoveTemp(bindings));
 }
 }
 auto check_s7_scene(ULevel const& level, AS7LevelAuthoringDocument const& document)
     -> S7AuthoringResult<FS7SceneCheck> {
     auto prepared{prepare_export(level, document)};
     if (!prepared) {
-        return S7AuthoringResult<FS7SceneCheck>{std::unexpect, std::move(prepared.error())};
+        return ioj::err<S7AuthoringResult<FS7SceneCheck>>(std::move(prepared.error()));
     }
     TArray<FString> warnings;
     document.level_config->get_validation_warnings(warnings,
                                                    prepared->definition.settings().presentation);
-    return S7AuthoringResult<FS7SceneCheck>{
-        std::in_place, std::move(prepared->definition), MoveTemp(warnings)};
+    return ioj::ok<S7AuthoringResult<FS7SceneCheck>>(std::move(prepared->definition),
+                                                     MoveTemp(warnings));
 }
 auto export_s7_editor_config(ULevel& level, AS7LevelAuthoringDocument& document)
     -> S7AuthoringResult<void> {
     if (!document.editor_source_matches()) {
-        return S7AuthoringResult<void>{std::unexpect,
-                                       TEXT("The editor-config source changed. Import the source "
-                                            "before exporting scene edits.")};
+        return ioj::err<S7AuthoringResult<void>>(
+            TEXT("The editor-config source changed. Import the source "
+                 "before exporting scene edits."));
     }
 
     auto prepared{prepare_export(level, document)};
     if (!prepared) {
         document.set_needs_export(true);
-        return S7AuthoringResult<void>{std::unexpect, std::move(prepared.error())};
+        return ioj::err<S7AuthoringResult<void>>(std::move(prepared.error()));
     }
 
     auto saved{s7_level_authoring_session_detail::save_generated(s7_editor_config_path(document),
@@ -456,7 +449,7 @@ auto set_up_s7_level(ULevel& level, LevelSetup operation, FString source_path)
     }
 
     if (operation == LevelSetup::Create && *existing) {
-        return Result{std::unexpect, TEXT("This map already has a linked level script.")};
+        return ioj::err<Result>(TEXT("This map already has a linked level script."));
     }
 
     auto const map_name{FPackageName::GetShortName(level.GetOutermost()->GetName())};
@@ -469,18 +462,18 @@ auto set_up_s7_level(ULevel& level, LevelSetup operation, FString source_path)
     auto const project{FPaths::ConvertRelativePathToFull(FPaths::ProjectDir())};
     if (!FPaths::IsUnderDirectory(root, project) ||
         !FPaths::MakePathRelativeTo(relative, *project)) {
-        return Result{std::unexpect, TEXT("Select a level script inside this project.")};
+        return ioj::err<Result>(TEXT("Select a level script inside this project."));
     }
 
     auto* resources{s7_level_config::load_canonical()};
     if (!IsValid(resources)) {
-        return Result{std::unexpect, TEXT("Canonical level resources are unavailable.")};
+        return ioj::err<Result>(TEXT("Canonical level resources are unavailable."));
     }
 
     auto const human_exists{IFileManager::Get().FileExists(*root)};
     auto const directory{FPaths::GetPath(root)};
     if (FPaths::GetCleanFilename(directory) != FPaths::GetBaseFilename(root)) {
-        return Result{std::unexpect, TEXT("Choose a level script stored as <level>/<level>.scm.")};
+        return ioj::err<Result>(TEXT("Choose a level script stored as <level>/<level>.scm."));
     }
 
     auto const baseline_path{FPaths::Combine(directory, TEXT("editor-config.scm"))};
@@ -489,19 +482,18 @@ auto set_up_s7_level(ULevel& level, LevelSetup operation, FString source_path)
         auto definition{
             levels::authoring::DefinitionReader::for_level(*root).read_level_file(*root)};
         if (!definition) {
-            return Result{std::unexpect,
-                          to_fstring(levels::format_diagnostics(definition.error()))};
+            return ioj::err<Result>(to_fstring(levels::format_diagnostics(definition.error())));
         }
 
         auto valid{validate_playable_s7_definition(*definition, *resources)};
         if (!valid) {
-            return Result{std::unexpect, std::move(valid.error())};
+            return ioj::err<Result>(std::move(valid.error()));
         }
     } else {
         if (human_exists || baseline_existed) {
-            return Result{std::unexpect,
-                          TEXT("Level files already exist. Use Link Existing Script to select "
-                               "the level script.")};
+            return ioj::err<Result>(
+                TEXT("Level files already exist. Use Link Existing Script to select "
+                     "the level script."));
         }
 
         levels::authoring::LevelInput input{
@@ -511,7 +503,7 @@ auto set_up_s7_level(ULevel& level, LevelSetup operation, FString source_path)
         auto saved{s7_level_authoring_session_detail::save_generated(
             baseline_path, to_fstring(levels::authoring::emit_editor_level_source(input)))};
         if (!saved) {
-            return Result{std::unexpect, std::move(saved.error())};
+            return ioj::err<Result>(std::move(saved.error()));
         }
 
         auto const source{FString::Printf(
@@ -528,8 +520,8 @@ auto set_up_s7_level(ULevel& level, LevelSetup operation, FString source_path)
                                            &IFileManager::Get(),
                                            FILEWRITE_NoReplaceExisting)) {
             IFileManager::Get().Delete(*baseline_path);
-            return Result{std::unexpect,
-                          TEXT("Could not create the level script. Choose an unused name.")};
+            return ioj::err<Result>(
+                TEXT("Could not create the level script. Choose an unused name."));
         }
     }
 
@@ -580,7 +572,7 @@ auto set_up_s7_level(ULevel& level, LevelSetup operation, FString source_path)
         IFileManager::Get().Delete(*baseline_path);
     }
 
-    return Result{std::unexpect, MoveTemp(failure)};
+    return ioj::err<Result>(MoveTemp(failure));
 }
 
 auto s7_rebuild_targets(ULevel const& level, AS7LevelAuthoringDocument const& document)
@@ -613,13 +605,13 @@ auto import_s7_level(ULevel& level, AS7LevelAuthoringDocument& document, Rebuild
     auto targets{s7_rebuild_targets(level, document)};
     bool const was_pending{document.needs_export};
     if (policy == RebuildPolicy::PreserveEdits && (was_pending || !targets.unexported.IsEmpty())) {
-        return Result{std::unexpect,
-                      TEXT("There are unexported scene changes. Use Export Scene to keep them or "
-                           "Force Rebuild from Script to discard them.")};
+        return ioj::err<Result>(
+            TEXT("There are unexported scene changes. Use Export Scene to keep them or "
+                 "Force Rebuild from Script to discard them."));
     }
 
     if (!IsValid(document.level_config)) {
-        return Result{std::unexpect, TEXT("Cannot rebuild without the shared level asset.")};
+        return ioj::err<Result>(TEXT("Cannot rebuild without the shared level asset."));
     }
 
     s7::ModuleInput module{*s7_editor_config_path(document)};
@@ -627,14 +619,13 @@ auto import_s7_level(ULevel& level, AS7LevelAuthoringDocument& document, Rebuild
     auto definition{
         levels::authoring::DefinitionReader::for_level(path).read_level_file(path, &module)};
     if (!definition) {
-        return Result{std::unexpect, to_fstring(levels::format_diagnostics(definition.error()))};
+        return ioj::err<Result>(to_fstring(levels::format_diagnostics(definition.error())));
     }
 
-    auto baseline{module.imported
-                      ? read_s7_editor_input(document)
-                      : S7AuthoringResult<levels::authoring::LevelInput>{std::in_place}};
+    auto baseline{module.imported ? read_s7_editor_input(document)
+                                  : ioj::ok<S7AuthoringResult<levels::authoring::LevelInput>>()};
     if (!baseline) {
-        return Result{std::unexpect, std::move(baseline.error())};
+        return ioj::err<Result>(std::move(baseline.error()));
     }
 
     auto const& viewpoint{module.imported ? baseline->camera : definition->camera()};
@@ -642,7 +633,7 @@ auto import_s7_level(ULevel& level, AS7LevelAuthoringDocument& document, Rebuild
     std::unordered_set<levels::EntityId> ids;
     for (auto const& entity : entities) {
         if (!ids.insert(entity.id).second) {
-            return Result{std::unexpect, TEXT("Duplicate entity ID in the editor baseline.")};
+            return ioj::err<Result>(TEXT("Duplicate entity ID in the editor baseline."));
         }
     }
 
@@ -656,18 +647,16 @@ auto import_s7_level(ULevel& level, AS7LevelAuthoringDocument& document, Rebuild
     if (viewpoint) {
         for (auto const& target : viewpoint->target_entity_ids) {
             if (!ids.contains(target)) {
-                return Result{std::unexpect,
-                              FString::Printf(TEXT("Unknown camera target '%s'."),
-                                              *to_fstring(target.value))};
+                return ioj::err<Result>(FString::Printf(TEXT("Unknown camera target '%s'."),
+                                                        *to_fstring(target.value)));
             }
         }
     }
 
     for (auto const& entity : entities) {
         if (!IsValid(s7_level_actor_class(entity.archetype, *document.level_config))) {
-            return Result{
-                std::unexpect,
-                FString::Printf(TEXT("No editor class for '%s'."), *to_fstring(entity.id.value))};
+            return ioj::err<Result>(
+                FString::Printf(TEXT("No editor class for '%s'."), *to_fstring(entity.id.value)));
         }
     }
     TMap<FString, AActor*> previous_actors;
@@ -696,8 +685,7 @@ auto import_s7_level(ULevel& level, AS7LevelAuthoringDocument& document, Rebuild
 
             document.set_needs_export(was_pending);
             transaction.Cancel();
-            return Result{std::unexpect,
-                          FString::Printf(TEXT("Could not materialize '%s'."), *name)};
+            return ioj::err<Result>(FString::Printf(TEXT("Could not materialize '%s'."), *name));
         }
         actor->Modify();
         actor->bIsEditorOnlyActor = true;

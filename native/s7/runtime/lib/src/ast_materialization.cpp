@@ -1,5 +1,7 @@
 #include "ast_materialization.h"
 
+#include <ioj/expected.h>
+
 #include <s7.h>
 
 #include <format>
@@ -21,15 +23,15 @@ class Materializer {
     auto run(s7_pointer const value) -> AstResult {
         auto const root{copy(value, 0, "$")};
         if (!root) {
-            return AstResult{std::unexpect, std::move(errors_)};
+            return ioj::err<AstResult>(std::move(errors_));
         }
         ast_.root = *root;
-        return AstResult{std::in_place, std::move(ast_)};
+        return ioj::ok<AstResult>(std::move(ast_));
     }
   private:
     auto fail(AstErrorCode const code, std::string const& path, std::string message) -> NodeResult {
         errors_.push_back({code, path, std::move(message)});
-        return NodeResult{std::unexpect, code};
+        return ioj::err<NodeResult>(code);
     }
 
     auto copy(s7_pointer const value, std::uint32_t const depth, std::string const& path)

@@ -1,6 +1,7 @@
 #include <ioj/sim/levels/level_simulation_builder.h>
 
 #include <ioj/column_math.h>
+#include <ioj/expected.h>
 #include <ioj/rotator_math.h>
 #include <ioj/sim/collision/collision_grid.h>
 #include <ioj/sim/collision/entity_world_bounds.h>
@@ -57,7 +58,7 @@ auto validate_level_simulation_init_data(LevelSimInitData const& data)
         }
     }
     if (!errors.empty()) {
-        return LevelSimulationValidationResult{std::unexpect, std::move(errors)};
+        return ioj::err<LevelSimulationValidationResult>(std::move(errors));
     }
 
     auto check_spawn =
@@ -119,7 +120,7 @@ auto validate_level_simulation_init_data(LevelSimInitData const& data)
                     to_quaternion(Rotator3f{0.f, spinner_yaws[row], 0.f}));
     }
     if (!errors.empty()) {
-        return LevelSimulationValidationResult{std::unexpect, std::move(errors)};
+        return ioj::err<LevelSimulationValidationResult>(std::move(errors));
     }
     return {};
 }
@@ -134,7 +135,7 @@ auto make_level_simulation_init_data(levels::LevelDefinition const& definition,
         for (auto const& error : resolved.error()) {
             errors.push_back(std::format("{}: {}", error.node_path, error.message));
         }
-        return LevelSimulationBuildResult{std::unexpect, std::move(errors)};
+        return ioj::err<LevelSimulationBuildResult>(std::move(errors));
     }
     if (!definition.player_entity_id().empty()) {
         auto& player{inputs.player ? *inputs.player : inputs.player.emplace()};
@@ -143,8 +144,8 @@ auto make_level_simulation_init_data(levels::LevelDefinition const& definition,
         player.transform.location = entity.position;
         player.transform.rotation = to_quaternion(entity.rotation);
     } else if (inputs.player) {
-        return LevelSimulationBuildResult{
-            std::unexpect, 1, "Player input was supplied for a level without a player entity"};
+        return ioj::err<LevelSimulationBuildResult>(
+            1, "Player input was supplied for a level without a player entity");
     }
     apply_settings(settings, inputs);
     auto const grid{inputs.collision.grid_spec};
@@ -155,10 +156,8 @@ auto make_level_simulation_init_data(levels::LevelDefinition const& definition,
             auto const max{box.max[axis]};
             if (!std::isfinite(min) || !std::isfinite(max) || min > max || min < -half_size[axis] ||
                 min >= half_size[axis] || max > half_size[axis]) {
-                return LevelSimulationBuildResult{
-                    std::unexpect,
-                    1,
-                    "Static collision box is invalid or outside the collision grid"};
+                return ioj::err<LevelSimulationBuildResult>(
+                    1, "Static collision box is invalid or outside the collision grid");
             }
         }
 
@@ -177,13 +176,13 @@ auto make_level_simulation_init_data(levels::LevelDefinition const& definition,
     }
     auto compiled{levels::compile_level(definition, inputs)};
     if (!compiled) {
-        return LevelSimulationBuildResult{std::unexpect, std::move(compiled.error())};
+        return ioj::err<LevelSimulationBuildResult>(std::move(compiled.error()));
     }
     if (timing.duration) {
         auto ticks{
             levels::compile_timer_duration(*timing.duration, inputs.clock_settings.tick_rate)};
         if (!ticks) {
-            return LevelSimulationBuildResult{std::unexpect, std::move(ticks.error())};
+            return ioj::err<LevelSimulationBuildResult>(std::move(ticks.error()));
         }
         auto& events{inputs.level_events};
         auto const timer{inputs.timers.start_run_limit(*ticks)};
@@ -192,7 +191,7 @@ auto make_level_simulation_init_data(levels::LevelDefinition const& definition,
         events.add_trigger(elapsed, effects);
     }
     if (auto valid{validate_level_simulation_init_data(inputs)}; !valid) {
-        return LevelSimulationBuildResult{std::unexpect, std::move(valid.error())};
+        return ioj::err<LevelSimulationBuildResult>(std::move(valid.error()));
     }
     return inputs;
 }

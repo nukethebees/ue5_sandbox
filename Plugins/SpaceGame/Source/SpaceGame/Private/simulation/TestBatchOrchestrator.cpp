@@ -1,6 +1,7 @@
 #include "SpaceGame/simulation/TestBatchOrchestrator.h"
 
 #include "SpaceGame/UnrealEndpoint.h"
+#include <ioj/expected.h>
 #include <ioj/levels/launch_options.h>
 #include <ioj/profiles/level_score.h>
 #include <SandboxGameShared/utilities/actor_utils.h>
@@ -156,7 +157,7 @@ auto ATestBatchOrchestrator::initialize_level(presentation::LevelInit const& lev
     auto const fail{[](ELevelLoadErrorCode const code, FString message) -> FLevelLoadResult {
         FLevelLoadErrors errors;
         errors.errors.Add({.code = code, .message = MoveTemp(message)});
-        return FLevelLoadResult{std::unexpect, MoveTemp(errors)};
+        return ioj::err<FLevelLoadResult>(MoveTemp(errors));
     }};
     if (get_state() != sim::LevelState::Uninitialised) {
         return fail(ELevelLoadErrorCode::InvalidLevelState,

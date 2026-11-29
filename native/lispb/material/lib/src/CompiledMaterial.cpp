@@ -1,5 +1,7 @@
 #include <material_gen/CompiledMaterial.h>
 
+#include <ioj/expected.h>
+
 #include <lispb/indices.h>
 #include <lispb/strings.h>
 #include <material_gen/BlendMode.h>
@@ -104,7 +106,7 @@ class Reader {
 
     auto read_u8() -> MaterialResult<std::uint8_t> {
         if (offset_ == bytes_.size()) {
-            return MaterialResult<std::uint8_t>{std::unexpect, "unexpected end of artifact"};
+            return ioj::err<MaterialResult<std::uint8_t>>("unexpected end of artifact");
         }
         return bytes_[offset_++];
     }
@@ -113,7 +115,7 @@ class Reader {
         for (unsigned shift{}; shift < 32; shift += 8) {
             auto byte{read_u8()};
             if (!byte) {
-                return MaterialResult<std::uint32_t>{std::unexpect, std::move(byte.error())};
+                return ioj::err<MaterialResult<std::uint32_t>>(std::move(byte.error()));
             }
             value |= static_cast<std::uint32_t>(*byte) << shift;
         }
@@ -124,7 +126,7 @@ class Reader {
         for (unsigned shift{}; shift < 64; shift += 8) {
             auto byte{read_u8()};
             if (!byte) {
-                return MaterialResult<std::uint64_t>{std::unexpect, std::move(byte.error())};
+                return ioj::err<MaterialResult<std::uint64_t>>(std::move(byte.error()));
             }
             value |= static_cast<std::uint64_t>(*byte) << shift;
         }
@@ -134,29 +136,28 @@ class Reader {
         -> MaterialResult<std::size_t> {
         auto value{read_u64()};
         if (!value) {
-            return MaterialResult<std::size_t>{std::unexpect, std::move(value.error())};
+            return ioj::err<MaterialResult<std::size_t>>(std::move(value.error()));
         }
         if (*value > maximum || *value > std::numeric_limits<std::size_t>::max()) {
-            return MaterialResult<std::size_t>{std::unexpect,
-                                               "artifact value exceeds its supported size"};
+            return ioj::err<MaterialResult<std::size_t>>(
+                "artifact value exceeds its supported size");
         }
         return static_cast<std::size_t>(*value);
     }
     auto read_double() -> MaterialResult<double> {
         auto value{read_u64()};
         if (!value) {
-            return MaterialResult<double>{std::unexpect, std::move(value.error())};
+            return ioj::err<MaterialResult<double>>(std::move(value.error()));
         }
         return std::bit_cast<double>(*value);
     }
     auto read_string() -> MaterialResult<lispb::StringId> {
         auto size{read_size(maximum_string_size)};
         if (!size) {
-            return MaterialResult<lispb::StringId>{std::unexpect, std::move(size.error())};
+            return ioj::err<MaterialResult<lispb::StringId>>(std::move(size.error()));
         }
         if (*size > bytes_.size() - offset_) {
-            return MaterialResult<lispb::StringId>{std::unexpect,
-                                                   "unexpected end of artifact string"};
+            return ioj::err<MaterialResult<lispb::StringId>>("unexpected end of artifact string");
         }
         auto const* const begin{reinterpret_cast<char const*>(bytes_.data() + offset_)};
         offset_ += *size;
@@ -169,20 +170,19 @@ class Reader {
         auto path{read_string()};
         auto expansion{read_string()};
         if (!line || !column || !path || !expansion) {
-            return MaterialResult<SourceSpan>{std::unexpect, "malformed source span"};
+            return ioj::err<MaterialResult<SourceSpan>>("malformed source span");
         }
-        return MaterialResult<SourceSpan>{std::in_place,
-                                          static_cast<std::uint32_t>(*line),
-                                          static_cast<std::uint32_t>(*column),
-                                          *path,
-                                          *expansion};
+        return ioj::ok<MaterialResult<SourceSpan>>(static_cast<std::uint32_t>(*line),
+                                                   static_cast<std::uint32_t>(*column),
+                                                   *path,
+                                                   *expansion);
     }
     auto read_handle() -> MaterialResult<NodeHandle> {
         auto index{read_size(invalid_node_index)};
         if (!index) {
-            return MaterialResult<NodeHandle>{std::unexpect, std::move(index.error())};
+            return ioj::err<MaterialResult<NodeHandle>>(std::move(index.error()));
         }
-        return MaterialResult<NodeHandle>{std::in_place, static_cast<std::uint32_t>(*index)};
+        return ioj::ok<MaterialResult<NodeHandle>>(static_cast<std::uint32_t>(*index));
     }
     auto remaining() const -> std::size_t { return bytes_.size() - offset_; }
   private:
@@ -252,7 +252,7 @@ auto read_value_type(Reader& reader) -> MaterialResult<ValueType> {
     auto const value{reader.read_u8()};
     if (!value || *value == static_cast<std::uint8_t>(ValueType::invalid) ||
         *value > static_cast<std::uint8_t>(ValueType::texture)) {
-        return MaterialResult<ValueType>{std::unexpect, "invalid material value type"};
+        return ioj::err<MaterialResult<ValueType>>("invalid material value type");
     }
     return static_cast<ValueType>(*value);
 }
@@ -260,7 +260,7 @@ auto read_value_type(Reader& reader) -> MaterialResult<ValueType> {
 auto read_texture_sampler_type(Reader& reader) -> MaterialResult<TextureSamplerType> {
     auto const value{reader.read_u8()};
     if (!value || *value > static_cast<std::uint8_t>(TextureSamplerType::linear_grayscale)) {
-        return MaterialResult<TextureSamplerType>{std::unexpect, "invalid texture sampler type"};
+        return ioj::err<MaterialResult<TextureSamplerType>>("invalid texture sampler type");
     }
     return static_cast<TextureSamplerType>(*value);
 }
@@ -273,7 +273,7 @@ auto read_node(Reader& reader, Nodes& nodes) -> MaterialResult<void> {
     auto const input_count{reader.read_size(maximum_collection_size)};
     if (!kind || *kind > static_cast<std::uint8_t>(NodeKind::vertex_color) || !type ||
         !input_count) {
-        return Result{std::unexpect, "invalid material node header"};
+        return ioj::err<Result>("invalid material node header");
     }
 
     std::vector<NodeHandle> inputs;
@@ -281,19 +281,19 @@ auto read_node(Reader& reader, Nodes& nodes) -> MaterialResult<void> {
     for (std::size_t index{}; index < *input_count; ++index) {
         auto input{reader.read_handle()};
         if (!input) {
-            return Result{std::unexpect, std::move(input.error())};
+            return ioj::err<Result>(std::move(input.error()));
         }
         inputs.push_back(*input);
     }
     auto span{reader.read_span()};
     if (!span) {
-        return Result{std::unexpect, std::move(span.error())};
+        return ioj::err<Result>(std::move(span.error()));
     }
     std::array<double, 4> values{};
     for (double& value : values) {
         auto stored{reader.read_double()};
         if (!stored) {
-            return Result{std::unexpect, std::move(stored.error())};
+            return ioj::err<Result>(std::move(stored.error()));
         }
         value = *stored;
     }
@@ -307,7 +307,7 @@ auto read_node(Reader& reader, Nodes& nodes) -> MaterialResult<void> {
     auto const custom_input_count{reader.read_size(maximum_collection_size)};
     if (!components || !parameter || !coordinate || !instance_data || !texture_sampler ||
         !description || !code || !custom_input_count) {
-        return Result{std::unexpect, "malformed material node payload"};
+        return ioj::err<Result>("malformed material node payload");
     }
     std::vector<CustomInputId> custom_inputs;
     custom_inputs.reserve(*custom_input_count);
@@ -317,7 +317,7 @@ auto read_node(Reader& reader, Nodes& nodes) -> MaterialResult<void> {
         auto const input_node{reader.read_handle()};
         if (!name || !input_type || !input_node || index >= inputs.size() ||
             *input_node != inputs[index]) {
-            return Result{std::unexpect, "malformed custom input"};
+            return ioj::err<Result>("malformed custom input");
         }
         custom_inputs.push_back(nodes.input_declarations.append(*name, *input_type));
     }
@@ -333,7 +333,7 @@ auto read_node(Reader& reader, Nodes& nodes) -> MaterialResult<void> {
         *source_space > static_cast<std::uint8_t>(PositionSpace::local) ||
         *destination_space > static_cast<std::uint8_t>(PositionSpace::local) ||
         *scene_texture > static_cast<std::uint8_t>(SceneTexture::scene_depth)) {
-        return Result{std::unexpect, "malformed extended material node payload"};
+        return ioj::err<Result>("malformed extended material node payload");
     }
     // Consume the fixed wire payload, then retain only the active kind's columns.
     switch (static_cast<NodeKind>(*kind)) {
@@ -398,7 +398,7 @@ auto read_named_node(Reader& reader, NamedNodes& nodes) -> MaterialResult<void> 
     auto const node{reader.read_handle()};
     auto span{reader.read_span()};
     if (!name || !node || !span) {
-        return MaterialResult<void>{std::unexpect, "malformed named node"};
+        return ioj::err<MaterialResult<void>>("malformed named node");
     }
     nodes.append(*name, *node, *span);
     return {};
@@ -410,12 +410,12 @@ auto serialize(MaterialIR const& material,
                std::string_view const source_path,
                std::string_view const source_hash) -> MaterialResult<std::vector<std::uint8_t>> {
     if (source_path.empty()) {
-        return MaterialResult<std::vector<std::uint8_t>>{std::unexpect,
-                                                         "compiled material source path is empty"};
+        return ioj::err<MaterialResult<std::vector<std::uint8_t>>>(
+            "compiled material source path is empty");
     }
     if (!valid_source_hash(source_hash)) {
-        return MaterialResult<std::vector<std::uint8_t>>{
-            std::unexpect, "compiled material source hash must be a 64-digit SHA-256 hash"};
+        return ioj::err<MaterialResult<std::vector<std::uint8_t>>>(
+            "compiled material source hash must be a 64-digit SHA-256 hash");
     }
     Writer writer{*material.strings};
     for (auto const byte : artifact_magic) {
@@ -476,12 +476,12 @@ auto deserialize(std::span<std::uint8_t const> const bytes) -> MaterialResult<Co
     for (auto const expected : artifact_magic) {
         auto const actual{reader.read_u8()};
         if (!actual || *actual != expected) {
-            return Result{std::unexpect, "not a MaterialGen compiled artifact"};
+            return ioj::err<Result>("not a MaterialGen compiled artifact");
         }
     }
     auto const version{reader.read_u32()};
     if (!version || *version != compiled_material_version) {
-        return Result{std::unexpect, "unsupported MaterialGen artifact version"};
+        return ioj::err<Result>("unsupported MaterialGen artifact version");
     }
 
     auto source_path{reader.read_string()};
@@ -505,7 +505,7 @@ auto deserialize(std::span<std::uint8_t const> const bytes) -> MaterialResult<Co
         *shading_model > static_cast<std::uint8_t>(ShadingModel::unlit) || *two_sided > 1 ||
         *disable_depth_test > 1 || *used_with_instances > 1 || *used_with_particle_sprites > 1 ||
         *adopt_existing > 1) {
-        return Result{std::unexpect, "malformed compiled material settings"};
+        return ioj::err<Result>("malformed compiled material settings");
     }
     compiled.source_path = *source_path;
     compiled.source_hash = *source_hash;
@@ -522,25 +522,25 @@ auto deserialize(std::span<std::uint8_t const> const bytes) -> MaterialResult<Co
                                   .opacity_mask_clip_value = *opacity_mask_clip_value};
     if (compiled.material.text(compiled.source_path).empty() ||
         !valid_source_hash(compiled.material.text(compiled.source_hash))) {
-        return Result{std::unexpect, "invalid compiled material source metadata"};
+        return ioj::err<Result>("invalid compiled material source metadata");
     }
 
     auto parameter_count{reader.read_size(maximum_collection_size)};
     if (!parameter_count) {
-        return Result{std::unexpect, std::move(parameter_count.error())};
+        return ioj::err<Result>(std::move(parameter_count.error()));
     }
     for (std::size_t index{}; index < *parameter_count; ++index) {
         auto parameter_name{reader.read_string()};
         auto const type{read_value_type(reader)};
         auto const texture_sampler{read_texture_sampler_type(reader)};
         if (!parameter_name || !type || !texture_sampler) {
-            return Result{std::unexpect, "malformed material parameter"};
+            return ioj::err<Result>("malformed material parameter");
         }
         std::array<double, 4> parameter_defaults{};
         for (double& value : parameter_defaults) {
             auto stored{reader.read_double()};
             if (!stored) {
-                return Result{std::unexpect, std::move(stored.error())};
+                return ioj::err<Result>(std::move(stored.error()));
             }
             value = *stored;
         }
@@ -548,7 +548,7 @@ auto deserialize(std::span<std::uint8_t const> const bytes) -> MaterialResult<Co
         auto const node{reader.read_handle()};
         auto span{reader.read_span()};
         if (!texture_path || !node || !span) {
-            return Result{std::unexpect, "malformed material parameter payload"};
+            return ioj::err<Result>("malformed material parameter payload");
         }
         compiled.material.parameters.append(*parameter_name,
                                             *type,
@@ -561,55 +561,54 @@ auto deserialize(std::span<std::uint8_t const> const bytes) -> MaterialResult<Co
 
     auto node_count{reader.read_size(maximum_collection_size)};
     if (!node_count) {
-        return Result{std::unexpect, std::move(node_count.error())};
+        return ioj::err<Result>(std::move(node_count.error()));
     }
     for (std::size_t index{}; index < *node_count; ++index) {
         auto node{read_node(reader, compiled.material.nodes)};
         if (!node) {
-            return Result{std::unexpect, std::move(node.error())};
+            return ioj::err<Result>(std::move(node.error()));
         }
     }
 
     auto read_named_nodes{[&](NamedNodes& nodes) -> MaterialResult<void> {
         auto count{reader.read_size(maximum_collection_size)};
         if (!count) {
-            return MaterialResult<void>{std::unexpect, std::move(count.error())};
+            return ioj::err<MaterialResult<void>>(std::move(count.error()));
         }
         for (std::size_t index{}; index < *count; ++index) {
             auto node{read_named_node(reader, nodes)};
             if (!node) {
-                return MaterialResult<void>{std::unexpect, std::move(node.error())};
+                return ioj::err<MaterialResult<void>>(std::move(node.error()));
             }
         }
         return {};
     }};
     if (auto result{read_named_nodes(compiled.material.bindings)}; !result) {
-        return Result{std::unexpect, std::move(result.error())};
+        return ioj::err<Result>(std::move(result.error()));
     }
     if (auto result{read_named_nodes(compiled.material.outputs)}; !result) {
-        return Result{std::unexpect, std::move(result.error())};
+        return ioj::err<Result>(std::move(result.error()));
     }
 
     auto dependency_count{reader.read_size(maximum_collection_size)};
     if (!dependency_count) {
-        return Result{std::unexpect, std::move(dependency_count.error())};
+        return ioj::err<Result>(std::move(dependency_count.error()));
     }
     compiled.material.texture_dependencies.reserve(*dependency_count);
     for (std::size_t index{}; index < *dependency_count; ++index) {
         auto dependency{reader.read_string()};
         if (!dependency) {
-            return Result{std::unexpect, std::move(dependency.error())};
+            return ioj::err<Result>(std::move(dependency.error()));
         }
         compiled.material.texture_dependencies.push_back(*dependency);
     }
     if (reader.remaining() != 0) {
-        return Result{std::unexpect, "compiled material artifact has trailing data"};
+        return ioj::err<Result>("compiled material artifact has trailing data");
     }
     auto const diagnostics{validate(compiled.material)};
     if (!diagnostics.empty()) {
-        return Result{
-            std::unexpect,
-            std::format("compiled material contains invalid IR: {}", diagnostics.front().message)};
+        return ioj::err<Result>(
+            std::format("compiled material contains invalid IR: {}", diagnostics.front().message));
     }
     return compiled;
 }

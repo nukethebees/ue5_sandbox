@@ -1,5 +1,7 @@
 #include <codegen/schema/fixed_point_value.h>
 
+#include <ioj/expected.h>
+
 #include <charconv>
 #include <cmath>
 #include <system_error>
@@ -13,8 +15,8 @@ auto parse_fixed_point_endpoint(std::string_view text) -> std::expected<double, 
     double value{};
     auto const [end, error]{std::from_chars(text.data(), text.data() + text.size(), value)};
     if (error != std::errc{} || end != text.data() + text.size() || !std::isfinite(value)) {
-        return std::expected<double, std::string>{std::unexpect,
-                                                  "Expected a finite fixed-point range endpoint."};
+        return ioj::err<std::expected<double, std::string>>(
+            "Expected a finite fixed-point range endpoint.");
     }
     return value;
 }

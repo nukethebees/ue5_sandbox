@@ -1,5 +1,6 @@
 #include "SpaceGame/levels/LevelLoader.h"
 
+#include <ioj/expected.h>
 #include <SpaceGame/ships/player/SpaceGamePlayerController.h>
 #include <SpaceGame/ships/player/TestSpaceShip.h>
 #include <SpaceGame/simulation/SpaceGameLevelConfig.h>
@@ -116,7 +117,7 @@ auto FLevelLoadErrors::format(FStringView const source_path) const -> FString {
 }
 
 auto FLevelLoader::load(FLevelActorLoadRequest const& request) -> FLevelLoadResult {
-    FLevelLoadResult result{std::unexpect};
+    auto result{ioj::err<FLevelLoadResult>()};
     auto& errors{result.error()};
     auto& world{request.world};
     auto const& config{request.config};

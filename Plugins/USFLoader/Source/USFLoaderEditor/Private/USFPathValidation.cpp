@@ -1,5 +1,7 @@
 #include "USFPathValidation.h"
 
+#include <ioj/expected.h>
+
 #include "Misc/Paths.h"
 #include "ShaderCompilerCore.h"
 #include "ShaderCore.h"
@@ -31,14 +33,13 @@ auto resolve_shader_path(FString const& virtual_path) -> ShaderPathResult {
                        ? FString::Printf(TEXT("Unable to resolve virtual shader path \"%s\"."),
                                          *virtual_path)
                        : errors[0].StrippedErrorMessage};
-        return ShaderPathResult{std::unexpect, MoveTemp(error)};
+        return ioj::err<ShaderPathResult>(MoveTemp(error));
     }
     if (!FPaths::FileExists(resolved_path)) {
-        return ShaderPathResult{
-            std::unexpect,
+        return ioj::err<ShaderPathResult>(
             FString::Printf(TEXT("Virtual shader path \"%s\" resolves to missing file \"%s\"."),
                             *virtual_path,
-                            *resolved_path)};
+                            *resolved_path));
     }
     return resolved_path;
 }
@@ -52,19 +53,17 @@ auto resolve_include_paths(FString const& path_prefix, TConstArrayView<FString> 
     for (int32 path_index{}; path_index < path_count; ++path_index) {
         auto const& file_path{file_paths[path_index]};
         if (file_path.IsEmpty()) {
-            return IncludePathsResult{
-                std::unexpect,
-                FString::Printf(TEXT("USF include path at index %d is empty."), path_index)};
+            return ioj::err<IncludePathsResult>(
+                FString::Printf(TEXT("USF include path at index %d is empty."), path_index));
         }
 
         auto virtual_path{combine_virtual_path(path_prefix, file_path)};
         auto const resolved_path{resolve_shader_path(virtual_path)};
         if (!resolved_path) {
-            return IncludePathsResult{
-                std::unexpect,
+            return ioj::err<IncludePathsResult>(
                 FString::Printf(TEXT("USF include path at index %d is invalid: %s"),
                                 path_index,
-                                *resolved_path.error())};
+                                *resolved_path.error()));
         }
         include_paths.AddUnique(MoveTemp(virtual_path));
     }

@@ -3,6 +3,7 @@
 #include <ioj/ascii.h>
 #include <ioj/constrained_value.h>
 #include <ioj/enum_traits.h>
+#include <ioj/expected.h>
 #include <ioj/field_mask.h>
 #include <ioj/s7/ast_result.h>
 #include <ioj/s7/decode_context.h>
@@ -118,7 +119,7 @@ struct TypeReader<T> {
         -> ReadResult<T> {
         auto value{reader.number(node, path)};
         if (!value) {
-            return ReadResult<T>{std::unexpect, std::move(value.error())};
+            return err<ReadResult<T>>(std::move(value.error()));
         }
         if (auto const converted{try_numeric_cast<T>(*value)}) {
             return *converted;
@@ -140,13 +141,13 @@ struct TypeReader<T> {
         -> ReadResult<T> {
         auto value{s7::read<typename T::value_type>(reader, node, path)};
         if (!value) {
-            return ReadResult<T>{std::unexpect, std::move(value.error())};
+            return err<ReadResult<T>>(std::move(value.error()));
         }
         if (!T::is_valid_value(*value)) {
             return read_error(
                 AstErrorCode::InvalidNumber, path, "Integer is outside the scalar domain");
         }
-        return ReadResult<T>{std::in_place, *value};
+        return ok<ReadResult<T>>(*value);
     }
 };
 
@@ -168,7 +169,7 @@ struct TypeReader<std::string> {
         if (reader.ast().node(node).kind != NodeKind::String) {
             return read_error(AstErrorCode::InvalidType, path, "Expected a string");
         }
-        return ReadResult<std::string>{std::in_place, reader.ast().text(node)};
+        return ok<ReadResult<std::string>>(reader.ast().text(node));
     }
 };
 
@@ -184,7 +185,7 @@ struct TypeReader<T> {
         -> ReadResult<T> {
         auto name{reader.symbol(node, path)};
         if (!name) {
-            return ReadResult<T>{std::unexpect, std::move(name.error())};
+            return err<ReadResult<T>>(std::move(name.error()));
         }
         for (auto const value : EnumTraits<T>::values) {
             if (equals_ignore_case(to_serialized_string(value), *name)) {
@@ -202,7 +203,7 @@ struct TypeReader<ConstrainedValue<T, Policy>> {
         -> ReadResult<ConstrainedValue<T, Policy>> {
         auto value{s7::read<T>(reader, node, path)};
         if (!value) {
-            return ReadResult<ConstrainedValue<T, Policy>>{std::unexpect, std::move(value.error())};
+            return err<ReadResult<ConstrainedValue<T, Policy>>>(std::move(value.error()));
         }
         auto constrained{ConstrainedValue<T, Policy>::try_make(std::move(*value))};
         if (!constrained) {
@@ -222,7 +223,7 @@ auto read_vector(Reader const& reader,
                  ReadElement read_element) -> ReadResult<std::vector<T>> {
     auto children{reader.list(node, path)};
     if (!children) {
-        return ReadResult<std::vector<T>>{std::unexpect, std::move(children.error())};
+        return err<ReadResult<std::vector<T>>>(std::move(children.error()));
     }
     std::vector<T> result;
     AstDiagnostics errors;
@@ -237,7 +238,7 @@ auto read_vector(Reader const& reader,
         }
     }
     if (!errors.empty()) {
-        return ReadResult<std::vector<T>>{std::unexpect, std::move(errors)};
+        return err<ReadResult<std::vector<T>>>(std::move(errors));
     }
     return result;
 }
@@ -256,7 +257,7 @@ struct TypeReader<std::array<T, N>> {
         -> ReadResult<std::array<T, N>> {
         auto children{reader.list(node, path)};
         if (!children) {
-            return ReadResult<std::array<T, N>>{std::unexpect, std::move(children.error())};
+            return err<ReadResult<std::array<T, N>>>(std::move(children.error()));
         }
         if (children->size() != N) {
             return read_error(
@@ -273,7 +274,7 @@ struct TypeReader<std::array<T, N>> {
             }
         }
         if (!errors.empty()) {
-            return ReadResult<std::array<T, N>>{std::unexpect, std::move(errors)};
+            return err<ReadResult<std::array<T, N>>>(std::move(errors));
         }
         return [&]<std::size_t... I>(std::index_sequence<I...>) {
             return std::array<T, N>{std::move(*values[I])...};
@@ -302,13 +303,13 @@ struct TypeReader<std::optional<T>> {
         -> ReadResult<std::optional<T>> {
         if (reader.ast().node(node).kind == NodeKind::Keyword &&
             reader.ast().text(node) == "none") {
-            return ReadResult<std::optional<T>>{std::in_place};
+            return ok<ReadResult<std::optional<T>>>();
         }
         auto value{s7::read<T>(reader, node, path)};
         if (!value) {
-            return ReadResult<std::optional<T>>{std::unexpect, std::move(value.error())};
+            return err<ReadResult<std::optional<T>>>(std::move(value.error()));
         }
-        return ReadResult<std::optional<T>>{std::in_place, std::move(*value)};
+        return ok<ReadResult<std::optional<T>>>(std::move(*value));
     }
 };
 
@@ -360,7 +361,7 @@ template <typename T>
         decode_field({override.reader, override.node, override.path, ReadMode::Override, errors},
                      value);
         if (!errors.empty()) {
-            return ReadResult<T>{std::unexpect, std::move(errors)};
+            return err<ReadResult<T>>(std::move(errors));
         }
     }
     return value;

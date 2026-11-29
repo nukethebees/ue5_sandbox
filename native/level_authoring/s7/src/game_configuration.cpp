@@ -1,6 +1,7 @@
 #include <ioj/levels/authoring/game_configuration.h>
 
 #include "reader_diagnostics.h"
+#include <ioj/expected.h>
 #include <ioj/files.h>
 #include <ioj/levels/authoring/definition_reader.h>
 #include <ioj/levels/diagnostics.h>
@@ -38,19 +39,18 @@ auto read_config(DefinitionReader const& reader,
 
     auto ast{reader.read_script_file(path, export_name)};
     if (!ast) {
-        return ConfigResult{std::unexpect, format_diagnostics(ast.error())};
+        return err<ConfigResult>(format_diagnostics(ast.error()));
     }
 
     auto result{s7::read<T>(s7::Reader{*ast}, ast->root, export_name)};
     if (!result) {
-        return ConfigResult{
-            std::unexpect,
+        return err<ConfigResult>(
             std::format("{}: {}",
                         path_to_utf8(path),
-                        format_diagnostics(detail::diagnostics(std::move(result.error()))))};
+                        format_diagnostics(detail::diagnostics(std::move(result.error())))));
     }
 
-    return ConfigResult{std::in_place, std::move(*result)};
+    return ok<ConfigResult>(std::move(*result));
 }
 
 auto read_preferences(DefinitionReader const& reader,
@@ -72,16 +72,15 @@ auto write_preferences(std::filesystem::path const& path, std::string_view sourc
     std::error_code error;
     std::filesystem::create_directories(path.parent_path(), error);
     if (error) {
-        return SavePreferencesResult{std::unexpect,
-                                     std::format("{}: {}", path_to_utf8(path), error.message())};
+        return err<SavePreferencesResult>(
+            std::format("{}: {}", path_to_utf8(path), error.message()));
     }
 
     auto temporary{path};
     temporary += std::format(".{:x}.tmp", std::random_device{}());
     std::ofstream output{temporary, std::ios::binary | std::ios::noreplace};
     if (!output) {
-        return SavePreferencesResult{std::unexpect,
-                                     std::format("Cannot create {}", path_to_utf8(temporary))};
+        return err<SavePreferencesResult>(std::format("Cannot create {}", path_to_utf8(temporary)));
     }
 
     output << source;
@@ -93,10 +92,8 @@ auto write_preferences(std::filesystem::path const& path, std::string_view sourc
     std::error_code ignored;
     std::filesystem::remove(temporary, ignored);
     if (!output || error) {
-        return SavePreferencesResult{std::unexpect,
-                                     std::format("Cannot save {}: {}",
-                                                 path_to_utf8(path),
-                                                 error ? error.message() : "write failed")};
+        return err<SavePreferencesResult>(std::format(
+            "Cannot save {}: {}", path_to_utf8(path), error ? error.message() : "write failed"));
     }
 
     return {};
@@ -115,28 +112,28 @@ auto read_user_settings(std::filesystem::path const& script_root,
     DefinitionReader const reader{script_root};
     auto defaults{read_preferences(reader, script_root / "Settings/user-defaults.scm", desktop)};
     if (!defaults) {
-        return UserSettingsResult{std::unexpect, std::move(defaults.error())};
+        return err<UserSettingsResult>(std::move(defaults.error()));
     }
 
     std::error_code error;
     if (!std::filesystem::exists(personal_file, error)) {
         if (error) {
-            return UserSettingsResult{
-                std::unexpect, std::format("{}: {}", path_to_utf8(personal_file), error.message())};
+            return err<UserSettingsResult>(
+                std::format("{}: {}", path_to_utf8(personal_file), error.message()));
         }
 
         auto created{save_user_settings(personal_file, *defaults, *defaults)};
         if (!created) {
-            return UserSettingsResult{std::unexpect, std::move(created.error())};
+            return err<UserSettingsResult>(std::move(created.error()));
         }
     }
 
     auto applied{read_preferences(reader, personal_file, desktop)};
     if (!applied) {
-        return UserSettingsResult{std::unexpect, std::move(applied.error())};
+        return err<UserSettingsResult>(std::move(applied.error()));
     }
 
-    return UserSettingsResult{std::in_place, *defaults, *applied};
+    return ok<UserSettingsResult>(*defaults, *applied);
 }
 
 auto save_user_settings(std::filesystem::path const& personal_file,
