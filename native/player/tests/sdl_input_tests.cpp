@@ -4,6 +4,7 @@
 #include <ioj/constrained_strings.h>
 #include <ioj/host/messages.h>
 #include <ioj/host/unreal_endpoint.h>
+#include <ioj/input/input_actions.h>
 #include <ioj/input/input_command.h>
 #include <ioj/menu/player_menu.h>
 #include <ioj/presentation/level_catalog.h>
@@ -202,7 +203,7 @@ class SdlPlayerInput : public ::testing::Test {
         for (auto const [kind, index] : outgoing.order) {
             switch (kind) {
                 case host::NativeMessageKind::Key:
-                    if (outgoing.keys[index].down) {
+                    if (outgoing.keys[index].kind != host::MenuKeyEventKind::Released) {
                         view.keys.push_back(outgoing.keys[index].key);
                     }
                     break;
@@ -481,11 +482,10 @@ TEST_F(LogicalPlayerInput, MenuCommandsPublishOwnedPressesAndRepeats) {
     key(PhysicalKey::Left, Released);
     auto const raw{endpoint_.messages().keys};
     ASSERT_EQ(raw.size(), 3u);
-    EXPECT_TRUE(raw[0].down);
-    EXPECT_FALSE(raw[0].repeat);
+    EXPECT_EQ(raw[0].kind, host::MenuKeyEventKind::Pressed);
     EXPECT_EQ(raw[0].modifiers, shift);
-    EXPECT_TRUE(raw[1].repeat);
-    EXPECT_FALSE(raw[2].down);
+    EXPECT_EQ(raw[1].kind, host::MenuKeyEventKind::Repeated);
+    EXPECT_EQ(raw[2].kind, host::MenuKeyEventKind::Released);
 }
 
 TEST_F(LogicalPlayerInput, AcceptAndBackPublishOnlyTheirInitialPress) {

@@ -1,6 +1,7 @@
 #include "player/input/input_system.h"
 
 #include "player/input/physical/physical_input_batch.h"
+#include <ioj/input/input_actions.h>
 #include <ioj/input/input_command.h>
 #include <ioj/input/logical/actions.h>
 
@@ -297,7 +298,9 @@ void InputSystem::button(PhysicalKey key, ButtonState edge, bool repeat) {
     }
     if (editing_text() && key != PhysicalKey::Tab && key != PhysicalKey::Escape &&
         key != PhysicalKey::Enter && key != PhysicalKey::NumPadEnter && !is_gamepad_control(key)) {
-        endpoint_.send_key(host::MenuKey{key, down, repeat, physical_.modifiers});
+        using enum host::MenuKeyEventKind;
+        auto const kind{repeat ? Repeated : (down ? Pressed : Released)};
+        endpoint_.send_key(host::MenuKey{key, kind, physical_.modifiers});
         return;
     }
     if (repeat || edge == ButtonState::Released) {

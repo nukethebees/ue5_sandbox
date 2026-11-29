@@ -6,6 +6,7 @@
 
 #include <algorithm>
 #include <array>
+#include <cassert>
 #include <utility>
 
 namespace ioj {
@@ -97,6 +98,7 @@ constexpr std::array<PhysicalKey, SDL_GAMEPAD_AXIS_COUNT> axis_keys{
 
 auto PhysicalInputState::track_button(PhysicalKey key, ButtonState edge, bool repeat) -> bool {
     if (repeat) {
+        assert(edge == ButtonState::Pressed);
         return std::ranges::contains(held, key);
     }
     if (edge == ButtonState::Released) {

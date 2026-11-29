@@ -365,6 +365,11 @@
   :header "native/levels/lib/include/ioj/input/input_actions.h"
   :header-include "ioj/input/input_actions.h"
   :namespace ioj::host
+  (enum MenuKeyEventKind @native_uint8
+    (value Released)
+    (value Pressed)
+    (value Repeated)
+    (projections (cpp)))
   (enum PlayerAction @native_uint8 :native-api true :helpers (traits)
     (value OpenPause)
     (value RequestResume)

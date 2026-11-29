@@ -1,6 +1,7 @@
 #if defined(UE_LIBRARY_ENABLED) && UE_LIBRARY_ENABLED
 #include "input/HostInput.h"
 
+#include <ioj/input/input_actions.h>
 #include <SpaceGame/UnrealEndpoint.h>
 
 #include <SandboxCoreEngine/strings.h>
@@ -54,8 +55,9 @@ void present_input(MenuKey const& entry) {
     }
 
     auto const device{IPlatformInputDeviceMapper::Get().GetDefaultInputDevice()};
-    FKeyEvent const event{key, modifier_state(entry.modifiers), device, entry.repeat, 0, 0};
-    if (entry.down) {
+    auto const repeated{entry.kind == MenuKeyEventKind::Repeated};
+    FKeyEvent const event{key, modifier_state(entry.modifiers), device, repeated, 0, 0};
+    if (entry.kind != MenuKeyEventKind::Released) {
         slate.ProcessKeyDownEvent(event);
     } else {
         slate.ProcessKeyUpEvent(event);

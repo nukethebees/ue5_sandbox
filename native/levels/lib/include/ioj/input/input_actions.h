@@ -11,6 +11,26 @@
 #include <cstdint>
 
 namespace ioj::host {
+using MenuKeyEventKindUnderlying = std::uint8_t;
+
+// Logical bit width: 2.
+enum class MenuKeyEventKind : MenuKeyEventKindUnderlying {
+    Released,
+    Pressed,
+    Repeated,
+};
+
+} // namespace ioj::host
+
+namespace ioj {
+template <>
+inline constexpr MinMax<host::MenuKeyEventKind> enum_range<host::MenuKeyEventKind>{
+    host::MenuKeyEventKind::Released,
+    host::MenuKeyEventKind::Repeated,
+};
+} // namespace ioj
+
+namespace ioj::host {
 using PlayerActionUnderlying = std::uint8_t;
 
 // Logical bit width: 3.

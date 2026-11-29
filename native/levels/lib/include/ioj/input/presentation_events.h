@@ -34,8 +34,7 @@ struct ViewerMotion {
 
 struct MenuKey {
     PhysicalKey key;
-    bool down{};
-    bool repeat{};
+    MenuKeyEventKind kind{};
     Modifiers modifiers{};
 };
 struct MenuText {
