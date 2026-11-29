@@ -3,6 +3,7 @@ Unreal Engine 5.8 project.
 # Project Context
 
 * Simulation-heavy C++ space combat game with heavy SoA use. Prefer simple, explicit systems.
+* `GAME_ARCHITECTURE.md` is the canonical reference for the project's architecture. Keep it lean and concise, record enduring design decisions, and keep project history elsewhere. Prefer compact representations such as Mermaid diagrams when they communicate the design more clearly.
 * A playable level may be called a mission in player-facing text. Use level terminology in code, scripts, tools and architecture. Application owns process lifecycle and coordinates subsystems. Keep subsystem implementation with its native owner.
 * Prefer `native/` for faster builds and tests until Unreal integration is needed.
   Standalone developer tools may live under `tools/`.
