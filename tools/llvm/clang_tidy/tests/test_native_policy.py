@@ -102,12 +102,20 @@ class NativePolicyTests(unittest.TestCase):
             '#include "policy.h"\nINHERIT(External);\n'
             "void f() try {\n  RAISE();\n} catch (...) {\n  PASS(throw);\n}\n"
             "int key(Event& e) { return e.key; }\n",
-            [("policy.h", 2, "custom-no-inheritance"), ("policy.h", 3, "custom-no-inheritance"),
-             ("policy.h", 3, "custom-no-virtual"), ("policy.h", 4, "custom-no-union-declaration"),
+            [("policy.h", 3, "custom-no-virtual"), ("policy.h", 4, "custom-no-union-declaration"),
              ("policy.h", 5, "custom-no-union-declaration"), ("policy.h", 6, "ioj-no-union"),
              ("input.cpp", 3, "custom-no-exceptions"), ("input.cpp", 5, "custom-no-exceptions"),
              ("input.cpp", 6, "custom-no-exceptions"), ("input.cpp", 8, "ioj-no-union"),
              ("input.cpp", 8, "ioj-no-union"), ("input.cpp", 8, "cppcoreguidelines-pro-type-union-access")],
+        )
+
+    def test_nonvirtual_inheritance_and_virtual_methods(self):
+        self.audit(
+            "struct Data { int value; };\n"
+            "struct Derived : Data { void run(); };\n"
+            "struct Interface { virtual void run() = 0; };\n"
+            "struct Implementation : Interface { void run() override; };\n",
+            [("input.cpp", 3, "custom-no-virtual"), ("input.cpp", 4, "custom-no-virtual")],
         )
 
     def test_macro_type_ownership(self):

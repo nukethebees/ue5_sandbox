@@ -268,7 +268,6 @@ Checks:
   - ioj-no-move-only-function
   - ioj-no-union
   - cppcoreguidelines-pro-type-union-access
-  - custom-no-inheritance
   - custom-no-virtual
   - custom-no-union-declaration
   - custom-no-exceptions
@@ -277,11 +276,6 @@ HeaderFilterRegex: '(^|[/\\])native[/\\]'
 # Clang can retain a relative include such as player/../third_party in diagnostics.
 ExcludeHeaderFilterRegex: '(^|[/\\])((native|\.\.)[/\\]third_party|third_party[/\\]s7)[/\\]'
 CustomChecks:
-  - Name: no-inheritance
-    Query: match cxxRecordDecl(isDefinition(), unless(isImplicit()), unless(isTemplateInstantiation()), hasDirectBase(cxxBaseSpecifier())).bind("record")
-    Diagnostic:
-      - BindName: record
-        Message: inheritance requires explicit approval
   - Name: no-virtual
     Query: match cxxMethodDecl(isVirtual(), unless(isImplicit())).bind("method")
     Diagnostic:
