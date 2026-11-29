@@ -1,27 +1,61 @@
 #include <ioj/constrained_numbers.h>
 #include <ioj/constrained_strings.h>
 #include <ioj/s7/field_constraints.h>
+#include <ioj/s7/field_reader.h>
 #include <ioj/s7/interpreter.h>
 #include <ioj/s7/reader.h>
 #include <ioj/s7/source_format.h>
+#include <ioj/s7/writer.h>
 #include <ioj/testing/structural_diff.h>
 
 #include <gtest/gtest.h>
 
+#include <array>
 #include <cmath>
+#include <cstdint>
+#include <limits>
+#include <optional>
+#include <string>
 #include <string_view>
+#include <type_traits>
 #include <vector>
 
 namespace ioj::s7::tests {
 using ioj::testing::structurally_equal;
+
+struct MoveOnlyField {
+    MoveOnlyField() = default;
+    MoveOnlyField(MoveOnlyField const&) = delete;
+    MoveOnlyField(MoveOnlyField&&) = default;
+
+    int value{};
+};
+
+TEST(SchemeReader, TakesStagedFieldsByCopyOrMove) {
+    std::optional<int> number{7};
+    EXPECT_EQ(take_field(number), 7);
+
+    std::optional<std::optional<int>> nested{std::in_place, 8};
+    EXPECT_EQ(take_field(nested), std::optional{8});
+
+    std::optional<std::string> text{"field"};
+    EXPECT_EQ(take_field(text), "field");
+
+    static_assert(std::is_trivially_copyable_v<MoveOnlyField>);
+    static_assert(!std::is_copy_constructible_v<MoveOnlyField>);
+    std::optional<MoveOnlyField> move_only{std::in_place};
+    move_only->value = 9;
+    EXPECT_EQ(take_field(move_only).value, 9);
+}
+
 template <typename T>
-auto read_source(std::string_view const source) -> ReadResult<T> {
+auto read_source(std::string_view const source, ReadMode mode = ReadMode::Create) -> ReadResult<T> {
     Interpreter interpreter;
     auto ast{interpreter.evaluate_ast(source)};
     if (!ast) {
         return ReadResult<T>{std::unexpect, std::move(ast.error())};
     }
-    return read<T>(Reader{*ast}, ast->root, "test");
+    return read<T>(Reader{*ast, mode}, ast->root, "test");
 }
 
 template <typename T>
@@ -191,5 +225,30 @@ TEST(SchemeReader, AppliesConstraintsToValuesAndPresentOptionals) {
     EXPECT_TRUE(constraints::maximum(4.5)(4));
     EXPECT_FALSE(constraints::minimum(4.5)(4));
     EXPECT_FALSE(constraints::maximum(std::numeric_limits<double>::quiet_NaN())(0));
+}
+
+TEST(SchemeReader, SnapshotIntegersRequireExactSchemeValues) {
+    EXPECT_EQ(read_source<std::int64_t>(serialize(std::numeric_limits<std::int64_t>::min()),
+                                        ReadMode::Snapshot),
+              std::numeric_limits<std::int64_t>::min());
+    EXPECT_EQ(read_source<std::int64_t>("9007199254740993", ReadMode::Snapshot),
+              INT64_C(9007199254740993));
+    EXPECT_EQ(read_source<int>("2/1", ReadMode::Snapshot), 2);
+    EXPECT_FALSE(read_source<int>("3/2", ReadMode::Snapshot));
+    EXPECT_FALSE(read_source<int>("1.0", ReadMode::Snapshot));
+    EXPECT_FALSE(read_source<std::int64_t>("9007199254740993.0", ReadMode::Snapshot));
+    EXPECT_EQ(read_source<int>("1.0"), 1);
+}
+
+TEST(SchemeReader, RoundTripsEveryByteInStringsAndNestedLists) {
+    std::string bytes;
+    for (unsigned int value{}; value < 256; ++value) {
+        bytes.push_back(static_cast<char>(value));
+    }
+    std::vector<std::vector<std::string>> const values{{bytes, "", "quoted \" and \\"}, {}};
+    auto const encoded{serialize(values)};
+    auto const actual{read_source<std::vector<std::vector<std::string>>>(encoded)};
+    ASSERT_TRUE(actual);
+    EXPECT_EQ(*actual, values);
 }
 }

@@ -6,6 +6,7 @@
 #include <ioj/field_mask.h>
 #include <ioj/s7/ast_result.h>
 #include <ioj/s7/decode_context.h>
+#include <ioj/s7/read_mode.h>
 #include <ioj/try_numeric_cast.h>
 #include <ioj/vector.h>
 
@@ -13,6 +14,7 @@
 #include <array>
 #include <bitset>
 #include <concepts>
+#include <cstdint>
 #include <format>
 #include <initializer_list>
 #include <optional>
@@ -41,8 +43,11 @@ inline void append_errors(AstDiagnostics& destination, AstDiagnostics source) {
 
 class Reader {
   public:
-    explicit Reader(Ast const& ast)
-        : ast_{ast} {}
+    explicit Reader(Ast const& ast, ReadMode mode = ReadMode::Create)
+        : ast_{ast}
+        , mode_{mode} {}
+
+    [[nodiscard]] auto mode() const -> ReadMode { return mode_; }
 
     [[nodiscard]] auto ast() const -> Ast const& { return ast_; }
     [[nodiscard]] auto list(NodeIndex node, std::string_view path) const
@@ -52,6 +57,7 @@ class Reader {
     [[nodiscard]] auto number(NodeIndex node, std::string_view path) const -> ReadResult<double>;
   private:
     Ast const& ast_;
+    ReadMode mode_;
 };
 
 template <typename T>
@@ -96,7 +102,7 @@ struct TypeReader<T> {
             if (auto const converted{try_numeric_cast<T>(value)}) {
                 return *converted;
             }
-        } else if (kind == NodeKind::Real) {
+        } else if (kind == NodeKind::Real && reader.mode() != ReadMode::Snapshot) {
             if (auto const converted{try_numeric_cast<T>(ast.real(node))}) {
                 return *converted;
             }

@@ -133,11 +133,11 @@ struct TypeWriter<ConstrainedValue<T, Policy>> {
     static auto write(SExprIR& ir,
                       ConstrainedValue<T, Policy> const& value,
                       ConstrainedValue<T, Policy> const*) -> Expr {
-        return s7::write(ir, value.get());
+        return s7::write(ir, value.ref());
     }
     static auto equivalent(ConstrainedValue<T, Policy> const& value,
                            ConstrainedValue<T, Policy> const& base) -> bool {
-        return s7::equivalent(value.get(), base.get());
+        return s7::equivalent(value.ref(), base.ref());
     }
 };
 

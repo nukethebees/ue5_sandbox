@@ -70,7 +70,7 @@ void decode_record(DecodeContext context,
     RecordMask<Field, N> seen;
     auto const& ast{context.reader.ast()};
     auto const decode{[&](auto const& self, NodeIndex node) -> void {
-        if (ast.node(node).kind == NodeKind::List) {
+        if (context.mode != ReadMode::Snapshot && ast.node(node).kind == NodeKind::List) {
             auto const children{ast.children(node)};
             if (!children.empty() && ast.node(children.front()).kind == NodeKind::Keyword &&
                 ast.text(children.front()) == "merge-settings") {
@@ -92,7 +92,15 @@ void decode_record(DecodeContext context,
     }};
     decode(decode, context.node);
 
-    if (context.mode == ReadMode::Create) {
+    if (context.mode == ReadMode::Snapshot) {
+        RecordMask<Field, N> all;
+        for (std::size_t i{}; i < N; ++i) {
+            if (!names[i].empty()) {
+                all.set(static_cast<Field>(i));
+            }
+        }
+        require_fields<Field>(seen, all, names, context.path, context.errors);
+    } else if (context.mode == ReadMode::Create) {
         require_fields<Field>(seen, required, names, context.path, context.errors);
     }
 }
@@ -103,7 +111,7 @@ struct RecordReader {
 
     static auto read(Reader const& reader, NodeIndex node, std::string_view path) -> ReadResult<T> {
         AstDiagnostics errors;
-        DecodeContext const context{reader, node, path, ReadMode::Create, errors};
+        DecodeContext const context{reader, node, path, reader.mode(), errors};
         if constexpr (std::default_initializable<T>) {
             T value{};
             decode_field(context, value);

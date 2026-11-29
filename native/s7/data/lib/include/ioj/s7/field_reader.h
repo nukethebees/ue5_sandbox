@@ -2,7 +2,22 @@
 
 #include <ioj/s7/reader.h>
 
+#include <cassert>
+#include <optional>
+#include <type_traits>
+#include <utility>
+
 namespace ioj::s7 {
+template <typename T>
+auto take_field(std::optional<T>& staged) -> T {
+    assert(staged);
+    if constexpr (std::is_trivially_copy_constructible_v<T>) {
+        return *staged;
+    } else {
+        return std::move(*staged);
+    }
+}
+
 class FieldReader {
   public:
     explicit FieldReader(DecodeContext context)
