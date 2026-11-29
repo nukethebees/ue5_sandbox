@@ -118,6 +118,22 @@ class NativePolicyTests(unittest.TestCase):
             [("input.cpp", 3, "custom-no-virtual"), ("input.cpp", 4, "custom-no-virtual")],
         )
 
+    def test_virtuals_in_test_code(self):
+        tests = self.player / "tests"
+        tests.mkdir()
+        self.source = tests / "input.cpp"
+        support = self.player / "include" / "testing"
+        support.mkdir(parents=True)
+        (support / "fixture.h").write_text("struct Fixture { virtual void setup(); };\n", encoding="utf-8")
+        (self.player / "production.h").write_text("struct Production { virtual void run(); };\n", encoding="utf-8")
+        self.audit(
+            '#include "../include/testing/fixture.h"\n'
+            '#include "../production.h"\n'
+            "struct TestCase : Fixture { void setup() override; };\n"
+            "void fail() { throw 1; }\n",
+            [("production.h", 1, "custom-no-virtual"), ("input.cpp", 4, "custom-no-exceptions")],
+        )
+
     def test_memory_resource_virtuals(self):
         self.audit(
             "#include <memory_resource>\n"

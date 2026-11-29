@@ -277,9 +277,10 @@ HeaderFilterRegex: '(^|[/\\])native[/\\]'
 ExcludeHeaderFilterRegex: '(^|[/\\])((native|\.\.)[/\\]third_party|third_party[/\\]s7)[/\\]'
 CustomChecks:
   - Name: no-virtual
-    # Implementing the standard memory_resource interface is approved.
+    # Virtuals are approved in test code and for direct memory_resource overrides.
     Query: >-
       match cxxMethodDecl(isVirtual(), unless(isImplicit()),
+        unless(isExpansionInFileMatching("(^|[/\\])native[/\\].*[/\\](tests|testing)[/\\]([^./\\][^/\\]*[/\\])*[^/\\]+$")),
         unless(forEachOverridden(cxxMethodDecl(ofClass(hasName("::std::pmr::memory_resource")))))).bind("method")
     Diagnostic:
       - BindName: method
