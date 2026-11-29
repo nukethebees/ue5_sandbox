@@ -1,8 +1,6 @@
 #pragma once
 #include "simulation_fixture.h"
 
-#include <functional>
-
 namespace ioj::sim::tests {
 class WorldlessSimulationTest {
   public:
@@ -16,8 +14,7 @@ class WorldlessSimulationTest {
                       std::int32_t damage,
                       EntityId instigator = {});
     void queue_kills(std::span<EntityId const> targets, EntityId instigator = {});
-    void advance(time_type dt);
-    std::function<void(LevelSim&)> on_end_tick;
+    auto advance(time_type dt) -> bool;
   private:
     LevelSim simulation_;
 };

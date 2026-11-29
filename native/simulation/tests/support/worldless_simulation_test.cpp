@@ -11,14 +11,10 @@ namespace ioj::sim::tests {
 WorldlessSimulationTest::WorldlessSimulationTest(LevelSimInitData data)
     : simulation_{std::move(data), *std::pmr::new_delete_resource()} {}
 
-void WorldlessSimulationTest::advance(time_type const dt) {
+auto WorldlessSimulationTest::advance(time_type const dt) -> bool {
     auto const previous_tick{simulation_.clock().get_completed_ticks()};
     simulation_.advance(dt);
-    if (simulation_.clock().get_completed_ticks() != previous_tick) {
-        if (on_end_tick) {
-            on_end_tick(simulation_);
-        }
-    }
+    return simulation_.clock().get_completed_ticks() != previous_tick;
 }
 
 void WorldlessSimulationTest::queue_damage(std::span<EntityId const> const targets,
