@@ -150,6 +150,17 @@ def make_native_document(combinations: tuple[Combination, ...]) -> dict[str, Any
     )
     configure_presets.append(
         {
+            "name": LAYOUT_PLANNER_CONFIGURATION,
+            "displayName": "Developer tools with Layout Planner",
+            "inherits": "win-x64-clangcl-debug",
+            "cacheVariables": {
+                "IOJ_BUILD_LAYOUT_PLANNER": True,
+                "CMAKE_EXPORT_COMPILE_COMMANDS": True,
+            },
+        }
+    )
+    configure_presets.append(
+        {
             "name": MESH_GEN_CONFIGURATION,
             "displayName": "Legacy MeshGen library and tests",
             "inherits": "win-x64-clangcl-debug",
@@ -200,7 +211,7 @@ def make_native_document(combinations: tuple[Combination, ...]) -> dict[str, Any
          "targets": ["native-core", "native-simulation"]},
         {"name": "task-start", "configurePreset": DEFAULT_NATIVE_CONFIGURATION,
          "targets": ["task-start-build"]},
-        {"name": "tool-tests", "configurePreset": DEFAULT_NATIVE_CONFIGURATION,
+        {"name": "tool-tests", "configurePreset": LAYOUT_PLANNER_CONFIGURATION,
          "targets": ["developer-tools-build"]},
         {"name": MESH_GEN_CONFIGURATION, "configurePreset": MESH_GEN_CONFIGURATION,
          "targets": ["mesh-gen-tests"]},
@@ -248,7 +259,7 @@ def make_native_document(combinations: tuple[Combination, ...]) -> dict[str, Any
         },
         {
             "name": LAYOUT_PLANNER_CONFIGURATION,
-            "configurePreset": "win-x64-clangcl-debug",
+            "configurePreset": LAYOUT_PLANNER_CONFIGURATION,
             "targets": ["layout-planner", "native-layout-tests", "layout-planner-ui-tests"],
         },
     ]
@@ -262,7 +273,7 @@ def make_native_document(combinations: tuple[Combination, ...]) -> dict[str, Any
         {
             "name": "presets-check",
             "inherits": "test-base",
-            "configurePreset": DEFAULT_NATIVE_CONFIGURATION,
+            "configurePreset": LAYOUT_PLANNER_CONFIGURATION,
             "filter": {"include": {"name": "^CMake\\.Presets$"}},
         },
         {
@@ -274,7 +285,7 @@ def make_native_document(combinations: tuple[Combination, ...]) -> dict[str, Any
         {
             "name": "tool-tests",
             "inherits": "test-base",
-            "configurePreset": DEFAULT_NATIVE_CONFIGURATION,
+            "configurePreset": LAYOUT_PLANNER_CONFIGURATION,
             "filter": {"include": {"label": "^developer-tool$"}},
         },
         *(
@@ -311,7 +322,7 @@ def make_native_document(combinations: tuple[Combination, ...]) -> dict[str, Any
         {
             "name": LAYOUT_PLANNER_CONFIGURATION,
             "inherits": "test-base",
-            "configurePreset": "win-x64-clangcl-debug",
+            "configurePreset": LAYOUT_PLANNER_CONFIGURATION,
             "filter": {"include": {"label": "layout"}},
         },
         {
@@ -348,7 +359,7 @@ def make_native_document(combinations: tuple[Combination, ...]) -> dict[str, Any
             "name": "tool-tests",
             "displayName": "Run standalone developer-tool tests",
             "steps": [
-                {"type": "configure", "name": DEFAULT_NATIVE_CONFIGURATION},
+                {"type": "configure", "name": LAYOUT_PLANNER_CONFIGURATION},
                 {"type": "build", "name": "tool-tests"},
                 {"type": "test", "name": "tool-tests"},
                 {"type": "test", "name": "presets-check"},
@@ -394,7 +405,7 @@ def make_native_document(combinations: tuple[Combination, ...]) -> dict[str, Any
         {
             "name": LAYOUT_PLANNER_CONFIGURATION,
             "steps": [
-                {"type": "configure", "name": "win-x64-clangcl-debug"},
+                {"type": "configure", "name": LAYOUT_PLANNER_CONFIGURATION},
                 {"type": "build", "name": LAYOUT_PLANNER_CONFIGURATION},
                 {"type": "test", "name": LAYOUT_PLANNER_CONFIGURATION},
             ],

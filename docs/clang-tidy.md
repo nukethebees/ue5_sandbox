@@ -10,7 +10,14 @@ coj tidy --scope simulation --build-dir out/build/win-x64-clangcl-debug/clang-ti
 
 Use `--scope player` for the host and input tests, or `--scope native` for the full audit. Include consumers when shared headers change. Restricted-feature diagnostics in first-party code are errors. Simulation adds its loop checks. Use the matched project clang-tidy and batch runner for query checks. [Native policy](../native/.clang-tidy) · [LLVM setup](../tools/llvm/README.md)
 
-The bool-member and optional-member checks exempt declarations in `native/layout`, including layout headers included from other subsystems. Layout still participates in the native audit.
+## Layout Planner
+
+The default native build and audit omit Layout Planner. To audit the native layout library, configure its dedicated compilation database. The bool-member and optional-member exemptions still apply to layout declarations.
+
+```powershell
+cmake --preset layout-planner
+coj tidy --scope layout --build-dir out/build/layout-planner
+```
 
 ## Legacy MeshGen
 

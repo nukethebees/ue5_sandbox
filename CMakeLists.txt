@@ -29,6 +29,7 @@ option(IOJ_WITH_UNREAL "Configure Unreal Engine integration and targets" ON)
 option(IOJ_ENABLE_ASAN "Instrument native targets with AddressSanitizer" OFF)
 option(IOJ_ENABLE_CLANG_TIDY "Run clang-tidy for first-party native targets" OFF)
 option(IOJ_BUILD_DEVELOPER_TOOLS "Configure developer applications and their test/build dependencies" ON)
+option(IOJ_BUILD_LAYOUT_PLANNER "Build the Lispb layout tools and tests" OFF)
 option(IOJ_BUILD_MESH_GEN "Build the legacy MeshGen library and its tests" OFF)
 option(IOJ_LISPB_ONLY "Configure only the shared Lispb host build driver" OFF)
 

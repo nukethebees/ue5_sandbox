@@ -563,7 +563,7 @@ class NativeWorkflowTests(unittest.TestCase):
         self.assertEqual(
             workflows["tool-tests"]["steps"],
             [
-                {"type": "configure", "name": "native"},
+                {"type": "configure", "name": "layout-planner"},
                 {"type": "build", "name": "tool-tests"},
                 {"type": "test", "name": "tool-tests"},
                 {"type": "test", "name": "presets-check"},
@@ -721,7 +721,8 @@ cmake_language(DEFER CALL check_simulation_policy)
         self.assertTrue({"native-simulation-tests"} <= native.keys())
         self.assertFalse(native.keys() & tools.keys())
         self.assertFalse(inventory("-L", "^all$").keys() & tools.keys())
-        expected_tools = {"native-layout-tests", "layout-exported-probe", "layout-planner-ui-tests", "image-lab-tests"}
+        self.assertFalse(inventory("-L", "^layout$"))
+        expected_tools = {"image-lab-tests"}
         expected_tools.update(("benchmark-tools", "game-package-tools", "native-binary-tools"))
         expected_tools.add("coj")
         self.assertEqual(tools.keys(), expected_tools)
