@@ -123,7 +123,6 @@ Application::Application(ApplicationErrors& errors,
     , input_{*window_.sdl_window(), settings_.applied().controls, endpoint_}
     , scripts_directory_{std::move(scripts_directory)}
     , run_mode_{run_mode} {
-    profile_browser_.refresh(profiles_);
     menu_.settings_draft().begin(settings_.applied(), settings_.defaults());
 }
 
@@ -769,16 +768,22 @@ void Application::publish_settings() {
 void Application::profile_action(MenuControl action) {
     using Result = profiles::CreateProfileResult;
     auto result{Result::succeeded};
+    std::string detail;
     switch (action) {
-        case MenuControl::ConfirmCreate:
-            result = profiles_.create_profile(menu_.profile_display_name()).result;
+        case MenuControl::ConfirmCreate: {
+            auto created{profiles_.create_profile(menu_.profile_display_name())};
+            result = created.result;
+            detail = std::move(created.error);
             if (result == Result::succeeded) {
                 menu_.select_profile_page(ProfilePage::Browse);
             }
             endpoint_.profile_result(result);
             break;
+        }
         case MenuControl::ActivateProfile:
-            if (!profiles_.activate_profile(menu_.presentation().selected_profile_id)) {
+            if (auto saved{profiles_.activate_profile(menu_.presentation().selected_profile_id)};
+                !saved) {
+                detail = std::move(saved.error());
                 result = Result::persistence_failed;
             }
             break;
@@ -786,23 +791,29 @@ void Application::profile_action(MenuControl action) {
 #if IOJ_SHIPPING
             return;
 #else
-            if (!profiles_.reset_test_profile(profiles::sample_profile_records())) {
+            if (auto saved{profiles_.reset_test_profile(profiles::sample_profile_records())};
+                !saved) {
+                detail = std::move(saved.error());
                 result = Result::persistence_failed;
             }
             break;
 #endif
         case MenuControl::RefreshProfiles:
+            if (auto loaded{profiles_.refresh()}; !loaded) {
+                detail = std::move(loaded.error());
+                result = Result::persistence_failed;
+            }
             break;
         default:
             std::unreachable();
     }
     if (result == Result::succeeded) {
-        profile_browser_.refresh(profiles_);
+        profile_browser_.invalidate();
         if (action != MenuControl::RefreshProfiles) {
-            menu_.select_profile(profile_browser_.active_profile_id());
+            menu_.select_profile(profiles_.active_profile_id());
         }
     } else if (result == Result::persistence_failed) {
-        auto const error{errors_.add(ApplicationError::SaveProfile, "Profile operation failed")};
+        auto const error{errors_.add(ApplicationError::SaveProfile, std::move(detail))};
         std::println(stderr, "{}", errors_.message(error));
     }
     publish_profiles();
@@ -1056,23 +1067,27 @@ void Application::publish_catalog() {
 
 void Application::publish_profiles() {
     auto const& menu{menu_.presentation()};
-    std::vector<std::string> profile_ids;
-    for (auto const& profile : profile_browser_.summaries()) {
-        profile_ids.push_back(profile.profile_id);
-    }
-    menu_.replace_profiles(std::move(profile_ids), profile_browser_.active_profile_id());
-    if (!menu.selected_profile_id.empty()) {
-        profile_browser_.load_profile_report(profiles_, menu.selected_profile_id);
-    }
+    auto const profile_ids{profiles_.profile_ids()};
+    auto const& active_profile_id{profiles_.active_profile_id()};
+    menu_.replace_profiles(std::vector(std::from_range, profile_ids), active_profile_id);
     presentation::ProfilePresentation view{
-        std::string{profile_browser_.active_profile_id()},
-        std::vector(std::from_range, profile_browser_.summaries()),
-        {}};
+        .active_profile_id = active_profile_id,
+        .profile_ids = std::vector(std::from_range, profile_ids),
+        .report = {},
+        .error = {},
+    };
+    if (!menu.selected_profile_id.empty()) {
+        if (auto report{profile_browser_.load_profile_report(profiles_, menu.selected_profile_id)};
+            !report) {
+            std::println(stderr, "{}", report.error());
+            view.error = std::move(report.error());
+        }
+    }
     if (auto const* report{profile_browser_.loaded_profile_report()}) {
         view.report = *report;
     }
     std::vector<std::string> outcome_ids;
-    if (view.report && view.report->profile_id == menu.selected_profile_id) {
+    if (view.report && view.report->metadata.profile_id.ref() == menu.selected_profile_id) {
         for (auto const& row : view.report->outcomes) {
             outcome_ids.push_back(row.outcome_id);
         }
@@ -1176,16 +1191,15 @@ void Application::finish_level(sim::LevelSim& simulation,
     auto const result{simulation.stop_run(reason)};
     auto const completed{bridge::completed_level(simulation, result)};
     auto const score{profiles::make_level_score(completed, profiles::current_timestamp())};
-    profiles::RecordSaveResult saved{};
+    bool new_best_time{};
     if (score) {
-        saved = profiles_.append_score_record(*score);
-        if (saved.persisted) {
-            profile_browser_.refresh(profiles_);
+        auto saved{profiles_.append_score_record(*score)};
+        if (saved) {
+            new_best_time = *saved;
+            profile_browser_.invalidate();
             publish_profiles();
         } else {
-            auto const error{errors_.add(
-                ApplicationError::SaveScore,
-                std::format("Failed to save the score for {}", completed.metadata.id.value))};
+            auto const error{errors_.add(ApplicationError::SaveScore, std::move(saved.error()))};
             if (play_result) {
                 std::println(stderr, "{}", errors_.message(error));
             } else {
@@ -1200,7 +1214,7 @@ void Application::finish_level(sim::LevelSim& simulation,
             menu_.open(MenuScreen::Completion);
         }
         endpoint_.present_menu(menu_.presentation());
-        endpoint_.finish_level({completed, score.has_value(), saved.new_best_time, show_results});
+        endpoint_.finish_level({completed, score.has_value(), new_best_time, show_results});
     }
 }
 }

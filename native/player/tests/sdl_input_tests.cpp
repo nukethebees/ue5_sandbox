@@ -1,8 +1,13 @@
 #include "player/input/input_command.h"
 #include "player/input/input_system.h"
+#include "player/native_endpoint.h"
+#include <ioj/constrained_numbers.h>
+#include <ioj/constrained_strings.h>
 #include <ioj/host/unreal_endpoint.h>
 #include <ioj/menu/player_menu.h>
 #include <ioj/presentation/level_catalog.h>
+#include <ioj/presentation/profile_view.h>
+#include <ioj/profiles/profile_report.h>
 
 #include <gtest/gtest.h>
 #include <SDL3/SDL_error.h>
@@ -42,6 +47,56 @@ Presentation presentation;
 }
 
 namespace ioj::tests {
+TEST(ProfileMessages, PublishesFilenameListAndOnlyTheSelectedReport) {
+    host::NativeEndpoint endpoint;
+    profiles::ProfileReport report{
+        .metadata =
+            {
+                .profile_id = NonEmptyString::make("Pilot--id"),
+                .display_name = NonEmptyString::make("Pilot"),
+                .created_at = 10,
+            },
+        .last_played_at = 20,
+        .total_simulation_duration_seconds = 3.0,
+        .total_kills = 7,
+        .outcomes = {{.outcome_id = "battle_0", .display_name = "Battle", .kills = 7}},
+    };
+    endpoint.present_profiles({
+        .active_profile_id = "Pilot--id",
+        .profile_ids = {"Pilot--id", "Broken--id"},
+        .report = std::move(report),
+        .error = {},
+    });
+
+    auto const messages{endpoint.messages()};
+    ASSERT_EQ(messages.profiles.size(), 1u);
+    auto const& view{messages.profiles.front()};
+    ASSERT_EQ(view.profile_ids.size(), 2u);
+    EXPECT_EQ(view.profile_ids[1], "Broken--id");
+    ASSERT_TRUE(view.report);
+    EXPECT_EQ(view.report->profile_id, "Pilot--id");
+    EXPECT_EQ(view.report->display_name, "Pilot");
+    EXPECT_EQ(view.report->total_kills, 7u);
+    EXPECT_EQ(view.report->last_played_at, 20);
+    EXPECT_DOUBLE_EQ(view.report->total_simulation_duration_seconds, 3.0);
+    ASSERT_EQ(view.report->outcomes.size(), 1u);
+    EXPECT_EQ(view.report->outcomes.front().outcome_id, "battle_0");
+    EXPECT_TRUE(view.error.empty());
+
+    endpoint.clear();
+    endpoint.present_profiles({
+        .active_profile_id = "Pilot--id",
+        .profile_ids = {"Pilot--id", "Broken--id"},
+        .report = {},
+        .error = "Failed to load Broken--id.scm",
+    });
+    auto const failed{endpoint.messages()};
+    ASSERT_EQ(failed.profiles.size(), 1u);
+    EXPECT_FALSE(failed.profiles.front().report);
+    EXPECT_EQ(failed.profiles.front().error, "Failed to load Broken--id.scm");
+    EXPECT_EQ(failed.profiles.front().profile_ids.size(), 2u);
+}
+
 class SdlPlayerInput : public ::testing::Test {
   protected:
     PlayerMenu menu_;

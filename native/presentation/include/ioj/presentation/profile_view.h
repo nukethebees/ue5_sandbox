@@ -1,7 +1,8 @@
 #pragma once
 
+#include <ioj/kill_count.h>
 #include <ioj/profiles/profile_report.h>
-#include <ioj/profiles/profile_summary.h>
+#include <ioj/profiles/timestamp.h>
 
 #include <optional>
 #include <span>
@@ -12,17 +13,9 @@
 namespace ioj::presentation {
 struct ProfilePresentation {
     std::string active_profile_id;
-    std::vector<profiles::ProfileSummary> summaries;
+    std::vector<std::string> profile_ids;
     std::optional<profiles::ProfileReport> report;
-};
-struct ProfileSummaryView {
-    std::string_view profile_id;
-    std::string_view display_name;
-    profiles::Timestamp created_at;
-    profiles::Timestamp last_played_at;
-    float total_simulation_duration_seconds;
-    std::uint64_t total_kills;
-    std::int32_t outcome_count;
+    std::string error;
 };
 struct OutcomeStatisticView {
     std::string_view label;
@@ -39,11 +32,17 @@ struct LevelOutcomeView {
 };
 struct ProfileReportView {
     std::string_view profile_id;
+    std::string_view display_name;
+    profiles::Timestamp created_at;
+    profiles::Timestamp last_played_at;
+    double total_simulation_duration_seconds;
+    KillCount total_kills;
     std::span<LevelOutcomeView const> outcomes;
 };
 struct ProfileView {
     std::string_view active_profile_id;
-    std::span<ProfileSummaryView const> summaries;
+    std::span<std::string_view const> profile_ids;
     std::optional<ProfileReportView> report;
+    std::string_view error;
 };
 }

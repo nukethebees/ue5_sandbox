@@ -125,18 +125,6 @@ class MessageViews {
             catalog.directory, catalog.error, column(catalog.levels), column(catalog.campaigns)};
     }
 
-    static auto element(profiles::ProfileSummary const& profile)
-        -> presentation::ProfileSummaryView {
-        return {
-            profile.profile_id,
-            profile.display_name,
-            profile.created_at,
-            profile.last_played_at,
-            profile.total_simulation_duration_seconds,
-            profile.total_kills,
-            profile.outcome_count,
-        };
-    }
     static auto element(profiles::LevelOutcomeStatistic const& statistic)
         -> presentation::OutcomeStatisticView {
         return {statistic.label, statistic.value};
@@ -154,9 +142,18 @@ class MessageViews {
     }
     auto element(presentation::ProfilePresentation const& browser) -> presentation::ProfileView {
         auto report{browser.report.transform([&](profiles::ProfileReport const& record) {
-            return presentation::ProfileReportView{record.profile_id, column(record.outcomes)};
+            auto const& metadata{record.metadata};
+            return presentation::ProfileReportView{
+                metadata.profile_id.ref(),
+                metadata.display_name.ref(),
+                metadata.created_at,
+                record.last_played_at,
+                record.total_simulation_duration_seconds,
+                record.total_kills,
+                column(record.outcomes),
+            };
         })};
-        return {browser.active_profile_id, column(browser.summaries), report};
+        return {browser.active_profile_id, column(browser.profile_ids), report, browser.error};
     }
 
     alignas(std::max_align_t) std::array<std::byte, 1024> local_;

@@ -5,6 +5,7 @@
 #include "SpaceGameSimulation/support/logging/SandboxLogCategories.h"
 #include "SSaveGameViewerView.h"
 #include <ioj/presentation/profile_view.h>
+#include <ioj/profiles/profile_id.h>
 #include <ioj/profiles/profile_manager.h>
 #include <SpaceGamePresentation/audio/GameAudio.h>
 #include <SpaceGamePresentation/support/logging/PresentationLogCategories.h>
@@ -13,18 +14,25 @@
 #include <SandboxCoreEngine/strings.h>
 
 #include <Engine/GameInstance.h>
+#include <Internationalization/Text.h>
+
+#include <cmath>
 
 namespace ioj {
 namespace save_game_viewer_widget {
-auto format_duration(float const duration_seconds) -> FText {
-    auto const total_seconds{FMath::Max(0, FMath::RoundToInt(duration_seconds))};
-    auto const hours{total_seconds / 3600};
-    auto const minutes{total_seconds % 3600 / 60};
-    auto const seconds{total_seconds % 60};
+auto format_duration(double const duration_seconds) -> FText {
+    auto const total_seconds{std::round(duration_seconds)};
+    auto const hours{std::floor(total_seconds / 3600.0)};
+    auto const minutes{std::floor(std::fmod(total_seconds, 3600.0) / 60.0)};
+    auto const seconds{std::fmod(total_seconds, 60.0)};
+    auto whole_numbers{FNumberFormattingOptions::DefaultNoGrouping()};
+    whole_numbers.SetMaximumFractionalDigits(0);
+    auto components{whole_numbers};
+    components.SetMinimumIntegralDigits(2);
     return FText::Format(NSLOCTEXT("SaveGameViewer", "DurationValue", "{0}:{1}:{2}"),
-                         FText::AsNumber(hours, &FNumberFormattingOptions::DefaultNoGrouping()),
-                         FText::FromString(FString::Printf(TEXT("%02d"), minutes)),
-                         FText::FromString(FString::Printf(TEXT("%02d"), seconds)));
+                         FText::AsNumber(hours, &whole_numbers),
+                         FText::AsNumber(minutes, &components),
+                         FText::AsNumber(seconds, &components));
 }
 
 auto format_date(profiles::Timestamp const date) -> FText {
@@ -131,6 +139,12 @@ void USaveGameViewerWidget::show_create_result(profiles::CreateProfileResult res
                 FText::AsNumber(profiles::ProfileManager::max_profile_name_length)));
             return;
         }
+        case profiles::CreateProfileResult::invalid_name: {
+            show_create_profile_error(NSLOCTEXT("SaveGameViewer",
+                                                "InvalidProfileName",
+                                                "Choose a name that can be used as a filename."));
+            return;
+        }
         case profiles::CreateProfileResult::duplicate_name: {
             show_create_profile_error(NSLOCTEXT(
                 "SaveGameViewer", "DuplicateProfileName", "That profile already exists."));
@@ -155,22 +169,22 @@ void USaveGameViewerWidget::show_create_profile_error(FText const& error) {
 
 void USaveGameViewerWidget::present_profiles(presentation::ProfileView const& browser) {
     view_state_ = FSaveGameViewState{};
-    auto const profiles{browser.summaries};
-    if (profiles.empty()) {
+    auto const profile_ids{browser.profile_ids};
+    if (profile_ids.empty()) {
         show_empty_profiles();
         publish_all();
         return;
     }
 
-    auto const profile_count{static_cast<int32>(profiles.size())};
+    auto const profile_count{static_cast<int32>(profile_ids.size())};
     view_state_.profiles.Reserve(profile_count);
-    for (auto const& profile : profiles) {
-        auto const active{profile.profile_id == browser.active_profile_id};
+    for (auto const profile_id : profile_ids) {
+        auto const active{profile_id == browser.active_profile_id};
         auto const marker{active ? TEXT("ACTIVE // ") : TEXT("")};
         view_state_.profiles.Add(FSaveProfileViewRow{
-            .profile_id = to_fstring(profile.profile_id),
-            .text = FText::FromString(marker + to_fstring(profile.display_name).ToUpper()),
-            .active = active,
+            .profile_id = to_fstring(profile_id),
+            .text = FText::FromString(
+                marker + to_fstring(profiles::profile_display_name(profile_id)).ToUpper()),
         });
     }
 
@@ -179,15 +193,21 @@ void USaveGameViewerWidget::present_profiles(presentation::ProfileView const& br
                       FText::AsNumber(profile_count));
 
     for (int32 index{}; index < profile_count; ++index) {
-        if (profiles[index].profile_id == unreal_endpoint().menu().selected_profile_id) {
+        if (profile_ids[index] == unreal_endpoint().menu().selected_profile_id) {
             view_state_.selected_profile_index = index;
-            show_profile(profiles[index], browser.active_profile_id);
             break;
         }
     }
-    if (browser.report) {
+    if (browser.report &&
+        browser.report->profile_id == unreal_endpoint().menu().selected_profile_id) {
+        show_profile(*browser.report, browser.active_profile_id);
         rebuild_outcomes(*browser.report);
     } else {
+        if (!browser.error.empty()) {
+            view_state_.profile_name =
+                NSLOCTEXT("SaveGameViewer", "ProfileLoadFailed", "PROFILE COULD NOT BE LOADED");
+            view_state_.profile_status = FText::FromString(to_fstring(browser.error));
+        }
         rebuild_outcomes({});
     }
     publish_all();
@@ -226,7 +246,7 @@ void USaveGameViewerWidget::rebuild_outcomes(presentation::ProfileReportView con
     }
 }
 
-void USaveGameViewerWidget::show_profile(presentation::ProfileSummaryView const& profile,
+void USaveGameViewerWidget::show_profile(presentation::ProfileReportView const& profile,
                                          std::string_view const active_profile_id) {
     auto const active{profile.profile_id == active_profile_id};
     view_state_.profile_name = FText::FromString(to_fstring(profile.display_name));
@@ -247,7 +267,7 @@ void USaveGameViewerWidget::show_profile(presentation::ProfileSummaryView const&
         save_game_viewer_widget::format_duration(profile.total_simulation_duration_seconds));
     view_state_.profile_totals = FText::Format(
         NSLOCTEXT("SaveGameViewer", "ProfileTotals", "REPORTS  //  {0}    KILLS  //  {1}"),
-        FText::AsNumber(profile.outcome_count),
+        FText::AsNumber(profile.outcomes.size()),
         FText::AsNumber(profile.total_kills));
     view_state_.can_activate = !active;
 }

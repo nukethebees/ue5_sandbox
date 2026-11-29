@@ -2,7 +2,6 @@
 #include "SpaceGamePresentation/ui/style/GameUiStyle.h"
 #include <ioj/presentation/profile_view.h>
 #include <ioj/profiles/create_profile_result.h>
-#include <ioj/profiles/save_browser.h>
 
 #include "Blueprint/UserWidget.h"
 
@@ -16,7 +15,6 @@ class UGameUiStyleSubsystem;
 struct FSaveProfileViewRow {
     FString profile_id{};
     FText text{};
-    bool active{};
 };
 
 struct FSaveOutcomeViewRow {
@@ -86,7 +84,7 @@ class SPACEGAME_API USaveGameViewerWidget : public UUserWidget {
     // Data sources and selection
     /* **************************************** */
     void rebuild_outcomes(presentation::ProfileReportView const& report);
-    void show_profile(presentation::ProfileSummaryView const& profile,
+    void show_profile(presentation::ProfileReportView const& profile,
                       std::string_view active_profile_id);
     void show_outcome(presentation::LevelOutcomeView const& outcome);
     void show_empty_profiles();
