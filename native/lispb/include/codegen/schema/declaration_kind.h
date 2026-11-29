@@ -26,7 +26,6 @@ enum class DeclarationKind : DeclarationKindUnderlying {
     record,
     union_type,
     soa,
-    static_table,
     facade,
 };
 
@@ -43,9 +42,6 @@ enum class DeclarationKind : DeclarationKindUnderlying {
         case 5ULL: {
             if (value == "union") {
                 return DeclarationKind::union_type;
-            }
-            if (value == "table") {
-                return DeclarationKind::static_table;
             }
             return std::nullopt;
         }

@@ -17,7 +17,6 @@ enum class TypeDefinitionKind : std::uint8_t {
     record,
     union_type,
     soa,
-    static_table,
     facade,
 };
 

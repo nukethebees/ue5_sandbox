@@ -47,10 +47,6 @@
 #include <codegen/schema/soa_member_kind.h>
 #include <codegen/schema/soa_member_schemas.h>
 #include <codegen/schema/soa_schemas.h>
-#include <codegen/schema/static_table_column_schemas.h>
-#include <codegen/schema/static_table_group_schemas.h>
-#include <codegen/schema/static_table_row_schemas.h>
-#include <codegen/schema/static_table_schemas.h>
 #include <codegen/schema/type_refs.h>
 #include <codegen/schema/umbrella_module_schemas.h>
 #include <codegen/sexpr/source_error.h>
@@ -408,49 +404,6 @@ auto valid_optional_presence_bit_manifest(CompilerTestContext& ctx) -> Manifest 
     )")};
     manifest.modules.insert(manifest.modules.begin(), scalar);
     return manifest;
-}
-
-auto valid_static_table_module(CompilerTestContext& ctx) -> lispb::codegen::ModuleHandle {
-    auto& declarations{ctx.storage.declarations};
-    auto& normal_modules{declarations.normal_modules};
-    auto& module_settings_store{declarations.module_settings_store};
-    auto& static_tables{declarations.static_tables};
-    auto& static_table_rows{declarations.static_table_rows};
-    auto& static_table_columns{declarations.static_table_columns};
-    auto& strings{ctx.storage.strings};
-    return append_test_row(normal_modules, [&](auto const new_normal_modules) {
-        normal_modules.settings[new_normal_modules] =
-            append_test_row(module_settings_store, [&](auto const new_module_settings_store) {
-                module_settings_store.name[new_module_settings_store] = strings.intern("tables");
-                module_settings_store.header[new_module_settings_store] =
-                    strings.intern("Tables.h");
-            });
-        normal_modules.declarations[new_normal_modules] =
-            declarations.range<lispb::codegen::DeclarationHandle>(
-                {append_test_row(static_tables, [&](auto const new_static_tables) {
-                    static_tables.name[new_static_tables] = strings.intern("FValues");
-                    static_tables.rows[new_static_tables] =
-                        declarations.range<lispb::codegen::StaticTableRowId>(
-                            {append_test_row(static_table_rows,
-                                             [&](auto const new_static_table_rows) {
-                                                 static_table_rows.name[new_static_table_rows] =
-                                                     strings.intern("first");
-                                             }),
-                             append_test_row(static_table_rows,
-                                             [&](auto const new_static_table_rows) {
-                                                 static_table_rows.name[new_static_table_rows] =
-                                                     strings.intern("second");
-                                             })});
-                    static_tables.columns[new_static_tables] =
-                        declarations.range<lispb::codegen::StaticTableColumnId>({append_test_row(
-                            static_table_columns, [&](auto const new_static_table_columns) {
-                                static_table_columns.name[new_static_table_columns] =
-                                    strings.intern("ids");
-                                static_table_columns.type[new_static_table_columns] =
-                                    make_test_type_ref(ctx, "int32");
-                            })});
-                })});
-    });
 }
 
 TEST(Validation, IntegerProjectionRequiresUnsignedSufficientStorage) {
@@ -1580,219 +1533,6 @@ TEST(Validation, RequiresKnownSemanticFactsWhenEnumBackingIsDerived) {
                  std::invalid_argument);
 }
 
-TEST(Validation, RejectsInvalidStaticTableModuleConfiguration) {
-    CompilerTestContext ctx;
-    auto& declarations{ctx.storage.declarations};
-    auto& normal_modules{declarations.normal_modules};
-    auto& static_tables{declarations.static_tables};
-    auto module{valid_static_table_module(ctx)};
-    normal_modules.declarations[module] = {};
-    EXPECT_NO_THROW(lower_test_manifest(ctx, manifest_with(ctx, module)));
-
-    module = valid_static_table_module(ctx);
-    declarations.module_settings_store.source[normal_modules.settings[module]] =
-        ctx.storage.strings.intern("Tables.cpp");
-
-    EXPECT_NO_THROW(lower_test_manifest(ctx, manifest_with(ctx, module)));
-
-    module = valid_static_table_module(ctx);
-    static_tables.rows[first_item(declarations, normal_modules.declarations[module])] = {};
-
-    expect_invalid_module(ctx, module);
-
-    module = valid_static_table_module(ctx);
-    static_tables.columns[first_item(declarations, normal_modules.declarations[module])] = {};
-
-    expect_invalid_module(ctx, module);
-}
-
-TEST(Validation, RejectsInvalidStaticTableNamesAndTypes) {
-    CompilerTestContext ctx;
-    auto& declarations{ctx.storage.declarations};
-    auto& normal_modules_schemas{declarations.normal_modules};
-    auto& static_tables{declarations.static_tables};
-    auto& static_table_rows{declarations.static_table_rows};
-    auto& strings{ctx.storage.strings};
-    auto module{valid_static_table_module(ctx)};
-    normal_modules_schemas.declarations[normal_modules_schemas.index(module)] = [&] {
-        auto const original_items{declarations.items(
-            normal_modules_schemas.declarations[normal_modules_schemas.index(module)])};
-        auto rows{std::vector(original_items.begin(), original_items.end())};
-        rows.push_back(
-            declarations
-                .items(normal_modules_schemas.declarations[normal_modules_schemas.index(module)])
-                .front());
-        return declarations.range(rows);
-    }();
-    expect_invalid_module(ctx, module);
-
-    module = valid_static_table_module(ctx);
-    {
-        auto const row_0{
-            first_item(declarations,
-                       normal_modules_schemas.declarations[normal_modules_schemas.index(module)])};
-
-        static_tables.rows[row_0] = [&] {
-            auto const original_items{declarations.items(static_tables.rows[row_0])};
-            auto rows{std::vector(original_items.begin(), original_items.end())};
-            rows.push_back(
-                append_test_row(static_table_rows, [&](auto const new_static_table_rows) {
-                    static_table_rows.name[new_static_table_rows] = strings.intern("first");
-                }));
-            return declarations.range(rows);
-        }();
-    }
-    expect_invalid_module(ctx, module);
-
-    module = valid_static_table_module(ctx);
-    static_table_rows.name[first_item(
-        declarations,
-        static_tables.rows[first_item(
-            declarations,
-            normal_modules_schemas.declarations[normal_modules_schemas.index(module)])])] =
-        strings.intern("bad-name");
-
-    expect_invalid_module(ctx, module);
-
-    module = valid_static_table_module(ctx);
-    {
-        auto const row_0{
-            first_item(declarations,
-                       normal_modules_schemas.declarations[normal_modules_schemas.index(module)])};
-
-        static_tables.columns[row_0] = [&] {
-            auto const original_items{declarations.items(static_tables.columns[row_0])};
-            auto rows{std::vector(original_items.begin(), original_items.end())};
-            rows.push_back(
-                declarations
-                    .items(static_tables
-                               .columns[declarations
-                                            .items(normal_modules_schemas.declarations
-                                                       [declarations.normal_modules.index(module)])
-                                            .front()])
-                    .front());
-            return declarations.range(rows);
-        }();
-    }
-    expect_invalid_module(ctx, module);
-
-    module = valid_static_table_module(ctx);
-    declarations.static_table_columns.type[first_item(
-        declarations,
-        static_tables.columns[first_item(
-            declarations,
-            normal_modules_schemas.declarations[normal_modules_schemas.index(module)])])] =
-        make_test_type_ref(ctx, "@missing");
-
-    expect_invalid_module(ctx, module);
-}
-
-struct InvalidSchemaTextCase {
-    char const* name;
-    std::string_view value;
-};
-
-using StaticTableColumnCollision = testing::TestWithParam<InvalidSchemaTextCase>;
-
-TEST_P(StaticTableColumnCollision, RejectsGeneratedApiNames) {
-    CompilerTestContext ctx;
-    auto& declarations{ctx.storage.declarations};
-    auto const module{valid_static_table_module(ctx)};
-    auto const table{declarations.items(declarations.normal_modules.declarations[module]).front()};
-    auto const column{declarations.items(declarations.static_tables.columns[table]).front()};
-    declarations.static_table_columns.name[column] = ctx.storage.strings.intern(GetParam().value);
-
-    expect_invalid_module(ctx, module);
-}
-
-INSTANTIATE_TEST_SUITE_P(
-    Validation,
-    StaticTableColumnCollision,
-    testing::Values(InvalidSchemaTextCase{"FValues", "FValues"},
-                    InvalidSchemaTextCase{"num_rows", "num_rows"},
-                    InvalidSchemaTextCase{"num", "num"},
-                    InvalidSchemaTextCase{"apply_arrays", "apply_arrays"},
-                    InvalidSchemaTextCase{"apply_array_pairs", "apply_array_pairs"},
-                    InvalidSchemaTextCase{"first_index", "first_index"}),
-    [](testing::TestParamInfo<InvalidSchemaTextCase> const& info) { return info.param.name; });
-
-TEST(Validation, RejectsInvalidStaticTableGroups) {
-    struct Case {
-        char const* name;
-        char const* type;
-        std::vector<std::string_view> columns;
-        bool duplicate;
-        char const* diagnostic;
-    };
-    for (auto const& test :
-         {Case{"point", "FPoint", {"ids"}, true, "Duplicate static table group name"},
-          Case{"bad-name", "FPoint", {"ids"}, false, "group name"},
-          Case{"point", "@missing", {"ids"}, false, "missing"},
-          Case{"point", "FPoint", {}, false, "must have columns"},
-          Case{"point", "FPoint", {"missing"}, false, "references unknown column"},
-          Case{"point", "FPoint", {"ids", "ids"}, false, "columns contains duplicate name"}}) {
-        SCOPED_TRACE(test.diagnostic);
-        CompilerTestContext ctx;
-        auto const module{valid_static_table_module(ctx)};
-        auto& declarations{ctx.storage.declarations};
-        auto& strings{ctx.storage.strings};
-        auto const table{
-            first_item(declarations, declarations.normal_modules.declarations[module])};
-        auto const group{declarations.static_table_groups.append()};
-        auto& groups{declarations.static_table_groups};
-        groups.name[group] = strings.intern(test.name);
-        groups.type[group] = make_test_type_ref(ctx, test.type);
-        std::vector<StringId> columns;
-        for (auto const column : test.columns) {
-            columns.push_back(strings.intern(column));
-        }
-        groups.columns[group] = declarations.range(columns);
-        declarations.static_tables.groups[table] =
-            test.duplicate ? declarations.range<StaticTableGroupId>({group, group})
-                           : declarations.range<StaticTableGroupId>({group});
-        expect_invalid_module(ctx, module, test.diagnostic);
-    }
-}
-
-TEST(Validation, RejectsStaticTableGroupGetterCollisions) {
-    CompilerTestContext ctx;
-    auto& declarations{ctx.storage.declarations};
-    auto& normal_modules{declarations.normal_modules};
-    auto& static_tables{declarations.static_tables};
-    auto& static_table_columns{declarations.static_table_columns};
-
-    auto& static_table_groups{declarations.static_table_groups};
-    auto& strings{ctx.storage.strings};
-    auto module{valid_static_table_module(ctx)};
-    {
-        auto const row_0{first_item(declarations, normal_modules.declarations[module])};
-
-        static_tables.columns[row_0] = [&] {
-            auto const original_items{declarations.items(static_tables.columns[row_0])};
-            auto rows{std::vector(original_items.begin(), original_items.end())};
-            rows.push_back(
-                append_test_row(static_table_columns, [&](auto const new_static_table_columns) {
-                    static_table_columns.name[new_static_table_columns] =
-                        strings.intern("get_point");
-                    static_table_columns.type[new_static_table_columns] =
-                        make_test_type_ref(ctx, "float");
-                }));
-            return declarations.range(rows);
-        }();
-    }
-    static_tables.groups[first_item(declarations, normal_modules.declarations[module])] =
-        declarations.range<lispb::codegen::StaticTableGroupId>(
-            {append_test_row(static_table_groups, [&](auto const new_static_table_groups) {
-                static_table_groups.name[new_static_table_groups] = strings.intern("point");
-                static_table_groups.type[new_static_table_groups] =
-                    make_test_type_ref(ctx, "FPoint");
-                static_table_groups.columns[new_static_table_groups] =
-                    declarations.range<lispb::StringId>({strings.intern("ids")});
-            })});
-
-    expect_invalid_module(ctx, module);
-}
-
 TEST(Validation, RejectsEmptyModuleOutputs) {
     CompilerTestContext ctx;
     auto& declarations{ctx.storage.declarations};
@@ -2103,6 +1843,11 @@ TEST(Validation, RejectsInvalidSoaMaskDimensions) {
     }
     expect_invalid_module(ctx, module);
 }
+
+struct InvalidSchemaTextCase {
+    char const* name;
+    std::string_view value;
+};
 
 using InvalidSoaMemberName = testing::TestWithParam<InvalidSchemaTextCase>;
 
@@ -2435,13 +2180,6 @@ TEST(Validation, RejectsMalformedExportSpecifiers) {
         strings.intern("two words");
 
     EXPECT_THROW(lower_test_manifest(ctx, manifest_with(ctx, facade)), std::invalid_argument);
-
-    auto table{valid_static_table_module(ctx)};
-    declarations.static_tables
-        .export_specifier[first_item(declarations, normal_modules.declarations[table])] =
-        strings.intern("bad-specifier");
-
-    EXPECT_THROW(lower_test_manifest(ctx, manifest_with(ctx, table)), std::invalid_argument);
 }
 
 TEST(Validation, RejectsFacadesWithoutMethods) {

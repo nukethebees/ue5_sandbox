@@ -14,7 +14,6 @@
 #include <lispb/schema/record_types.h>
 #include <lispb/schema/soa_columns.h>
 #include <lispb/schema/soa_types.h>
-#include <lispb/schema/static_table_types.h>
 #include <lispb/schema/union_types.h>
 
 namespace lispb::schema {
@@ -33,7 +32,6 @@ struct TypeDefinitions {
     RecordTypes records;
     UnionTypes unions;
     SoaTypes soas;
-    StaticTableTypes static_tables;
     FacadeTypes facades;
     SoaColumns soa_columns;
 };

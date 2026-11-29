@@ -12,7 +12,6 @@
 #include <codegen/schema/record_schemas.h>
 #include <codegen/schema/settings_module_schemas.h>
 #include <codegen/schema/soa_schemas.h>
-#include <codegen/schema/static_table_schemas.h>
 #include <codegen/schema/union_schemas.h>
 #include <lispb/indices.h>
 #include <lispb/schema/indices.h>
@@ -29,7 +28,6 @@ auto assemble_module(LoweringContext& ctx,
                      std::span<DeclarationEmission> emissions) -> std::vector<ModuleId>;
 auto lower_record(LoweringContext& ctx, DeclarationHandle schema) -> DeclarationEmission;
 auto lower_union(LoweringContext& ctx, DeclarationHandle schema) -> DeclarationEmission;
-auto lower_static_table(LoweringContext& ctx, DeclarationHandle schema) -> DeclarationEmission;
 auto lower_packed_value(LoweringContext& ctx,
                         DeclarationHandle schema,
                         schema::TypeId semantic_type) -> DeclarationEmission;

@@ -53,7 +53,6 @@ class CanonicalRenderer {
     auto build_union(codegen::DeclarationHandle schema) -> Expr;
     auto build_soa_member(codegen::SoaMemberId member) -> Expr;
     auto build_soa(codegen::DeclarationHandle schema) -> Expr;
-    auto build_static_table(codegen::DeclarationHandle schema) -> Expr;
     auto build_facade(codegen::DeclarationHandle schema) -> Expr;
     auto build_declaration_schema(codegen::DeclarationHandle declaration) -> Expr;
     auto build_module(codegen::ModuleHandle module) -> Expr;

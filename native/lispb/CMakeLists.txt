@@ -97,10 +97,6 @@ target_sources(lispb-schema PRIVATE
   src/soa_mask_dimension_schemas.cpp
   src/soa_member_schemas.cpp
   src/soa_schemas.cpp
-  src/static_table_column_schemas.cpp
-  src/static_table_group_schemas.cpp
-  src/static_table_row_schemas.cpp
-  src/static_table_schemas.cpp
   src/type_refs.cpp
   src/umbrella_module_schemas.cpp
   src/union_schemas.cpp
@@ -142,7 +138,6 @@ target_sources(lispb-schema PRIVATE
   src/record_types.cpp
   src/union_types.cpp
   src/soa_types.cpp
-  src/static_table_types.cpp
   src/facade_types.cpp
   src/soa_columns.cpp
   src/type_graph.cpp
@@ -197,7 +192,6 @@ target_sources(codegen-lib PRIVATE
   src/record_reader_lowering.cpp
   src/record_writer_lowering.cpp
   src/union_lowering.cpp
-  src/static_table_lowering.cpp
 )
 set_target_properties(codegen-lib PROPERTIES UNITY_BUILD OFF)
 target_include_directories(codegen-lib PUBLIC include)
@@ -355,7 +349,6 @@ add_executable(codegen-tests
   tests/record_lowering_tests.cpp
   tests/union_lowering_tests.cpp
   tests/semantic_model_tests.cpp
-  tests/static_table_lowering_tests.cpp
   tests/validation_tests.cpp
 )
 set_target_properties(codegen-tests PROPERTIES UNITY_BUILD OFF)

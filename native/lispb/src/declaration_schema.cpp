@@ -267,18 +267,6 @@ auto traverse_references(Store& store, DeclarationHandle declaration, Visitor co
                 });
             });
             break;
-        case DeclarationKind::static_table:
-            rewrite_row(store.static_tables, declaration, [&](auto field, auto row) {
-                static_cast<void>(row);
-                field(store.static_tables.columns, [&](auto& value) {
-                    return children(
-                        store.static_table_columns, value, TypeReferenceCategory::column);
-                });
-                field(store.static_tables.groups, [&](auto& value) {
-                    return children(store.static_table_groups, value, TypeReferenceCategory::group);
-                });
-            });
-            break;
         case DeclarationKind::union_type:
             projection(store.unions);
             rewrite_row(store.unions, declaration, [&](auto field, auto row) {
@@ -388,8 +376,6 @@ auto declaration_name(Declarations const& declarations, DeclarationHandle declar
             return name(declarations.records);
         case DeclarationKind::soa:
             return name(declarations.soas);
-        case DeclarationKind::static_table:
-            return name(declarations.static_tables);
         case DeclarationKind::union_type:
             return name(declarations.unions);
     }
@@ -431,7 +417,6 @@ auto generated_cpp_names(Declarations const& declarations, DeclarationHandle dec
             return declarations.unions.layout[declaration] == LayoutKind::packed
                      ? packed_names()
                      : std::vector<StringId>{id};
-        case DeclarationKind::static_table:
         case DeclarationKind::facade:
             return {id};
         case DeclarationKind::integer_scalar:

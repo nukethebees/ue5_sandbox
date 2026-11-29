@@ -90,7 +90,6 @@ class SchemaParser {
                            std::optional<EnumUnrealProjectionId>* unreal = nullptr)
         -> std::optional<CppProjection>;
     auto parse_enum(Declarations& declarations, sexpr::FormId const form) -> DeclarationHandle;
-    auto parse_table(Declarations& declarations, sexpr::FormId const form) -> DeclarationHandle;
     auto parse_facade_target_storage(sexpr::FormId const form) -> bool;
     auto parse_facade_access(sexpr::Fields const& fields, SchemaProperty key, Access fallback)
         -> Access;

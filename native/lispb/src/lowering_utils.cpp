@@ -139,50 +139,6 @@ class FunctionLowering : public CppIRBuilder {
         }
         return template_type(std_types().array, {element, intern_type(std::to_string(*count))});
     }
-    auto column_apply_arrays_function(std::vector<std::string> const& columns) -> NodeId {
-        std::vector<Syntax> arguments;
-        arguments.reserve(columns.size());
-        for (auto const& column : columns) {
-            arguments.push_back(member_access(named("self"), column));
-        }
-        FunctionDefinition const created_function{
-            .name = this->name("apply_arrays"),
-            .return_type = intern_type("decltype(auto)"),
-            .return_syntax = ReturnSyntax::trailing,
-            .parameters = {parameter("this auto&&", "self"), parameter("TFunc&&", "func")},
-            .implementation = {.kind = FunctionImplementationKind::body,
-                               .body = {return_stmt(call_array_callback(arguments))}},
-            .flags = {.is_inline = true, .define_in_header = true},
-            .template_declaration =
-                template_declaration({type_template_parameter(store_text("TFunc"))})};
-        return header_function(add_function(created_function));
-    }
-    auto column_apply_array_pairs_function(std::vector<std::string> const& columns) -> NodeId {
-        std::vector<Syntax> arguments;
-        arguments.reserve(columns.size() * 2);
-        for (auto const& column : columns) {
-            arguments.push_back(member_access(named("self"), column));
-            arguments.push_back(member_access(named("other"), column));
-        }
-        FunctionDefinition const created_function{
-            .name = this->name("apply_array_pairs"),
-            .return_type = intern_type("decltype(auto)"),
-            .return_syntax = ReturnSyntax::trailing,
-            .parameters = {parameter("this Self&&", "self"),
-                           parameter("Other&&", "other"),
-                           parameter("TFunc&&", "func")},
-            .implementation = {.kind = FunctionImplementationKind::body,
-                               .body = {return_stmt(call_array_callback(arguments))}},
-            .flags = {.is_inline = true, .define_in_header = true},
-            .template_declaration =
-                template_declaration({type_template_parameter(store_text("Self")),
-                                      type_template_parameter(store_text("Other")),
-                                      type_template_parameter(store_text("TFunc"))}),
-            .formatting = {
-                .trailing_return_placement = FunctionTrailingReturnPlacement::next_line,
-            }};
-        return header_function(add_function(created_function));
-    }
     auto lower_schema_function(LoweringContext& ctx,
                                FunctionSchemaId schema,
                                std::optional<Nodes> body,
@@ -241,28 +197,10 @@ class FunctionLowering : public CppIRBuilder {
                 template_parameters ? raw_template_declaration(*template_parameters) : TemplateId{},
             .requires_clause = constraint ? raw_expr(std_types().bool_, *constraint) : Expr{}};
     }
-  private:
-    /* **************************************** */
-    // Construction helpers
-    /* **************************************** */
-    auto call_array_callback(std::span<Syntax const> const arguments) -> Expr {
-        auto const forwarded{template_call(type_reference(std_types().forward),
-                                           {type_reference(intern_type("TFunc"))},
-                                           {named("func")})};
-        return call(forwarded, arguments);
-    }
 };
 
 } // namespace
 
-auto column_apply_arrays_function(LoweringContext& ctx, std::vector<std::string> const& columns)
-    -> NodeId {
-    return FunctionLowering{ctx.ir}.column_apply_arrays_function(columns);
-}
-auto column_apply_array_pairs_function(LoweringContext& ctx,
-                                       std::vector<std::string> const& columns) -> NodeId {
-    return FunctionLowering{ctx.ir}.column_apply_array_pairs_function(columns);
-}
 auto lower_member_type(LoweringContext& ctx, ChildOccurrenceId member) -> CppTypeId {
     return FunctionLowering{ctx.ir}.lower_member_type(ctx, member);
 }

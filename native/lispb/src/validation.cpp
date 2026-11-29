@@ -53,10 +53,6 @@
 #include <codegen/schema/soa_member_kind.h>
 #include <codegen/schema/soa_member_schemas.h>
 #include <codegen/schema/soa_schemas.h>
-#include <codegen/schema/static_table_column_schemas.h>
-#include <codegen/schema/static_table_group_schemas.h>
-#include <codegen/schema/static_table_row_schemas.h>
-#include <codegen/schema/static_table_schemas.h>
 #include <codegen/schema/type_refs.h>
 #include <codegen/schema/type_registry.h>
 #include <codegen/schema/umbrella_module_schemas.h>
@@ -1717,84 +1713,6 @@ class Validator {
         }
     }
 
-    void validate_static_table(lispb::codegen::DeclarationHandle const& table) {
-        auto const& tables{declarations_.static_tables};
-        auto const& rows{declarations_.static_table_rows};
-        auto const& columns{declarations_.static_table_columns};
-        auto const& groups{declarations_.static_table_groups};
-        auto const table_context{std::format("Static table '{}'", text(tables.name[table]))};
-
-        require_identifier(text(tables.name[table]), "Static table name");
-
-        validate_export_specifier(tables.export_specifier[table],
-                                  std::format("{} export specifier", table_context));
-        if (tables.rows[table].empty()) {
-            throw std::invalid_argument{std::format("{} must have rows", table_context)};
-        }
-        if (tables.columns[table].empty()) {
-            throw std::invalid_argument{std::format("{} must have columns", table_context)};
-        }
-
-        std::vector<std::string> row_names;
-        std::set<std::string> generated_names{
-            text(tables.name[table]), "num_rows", "num", "apply_arrays", "apply_array_pairs"};
-        for (auto const row : declarations_.items(tables.rows[table])) {
-            require_identifier(text(rows.name[row]), std::format("{} row name", table_context));
-            row_names.push_back(text(rows.name[row]));
-            generated_names.insert(text(rows.name[row]) + "_index");
-        }
-        require_unique_names(row_names, table_context + " rows");
-
-        std::vector<std::string> column_names;
-        for (auto const column : declarations_.items(tables.columns[table])) {
-            require_identifier(text(columns.name[column]),
-                               std::format("{} column name", table_context));
-            if (generated_names.contains(text(columns.name[column]))) {
-                throw std::invalid_argument{
-                    std::format("{} column '{}' collides with generated API",
-                                table_context,
-                                text(columns.name[column]))};
-            }
-            column_names.push_back(text(columns.name[column]));
-            validate_type(columns.type[column],
-                          std::format("{} column '{}'", table_context, text(columns.name[column])));
-        }
-        require_unique_names(column_names, table_context + " columns");
-
-        std::set<std::string> column_name_set{column_names.begin(), column_names.end()};
-        std::set<std::string> member_names{generated_names};
-        member_names.insert(column_names.begin(), column_names.end());
-        std::set<std::string> group_names;
-        for (auto const group : declarations_.items(tables.groups[table])) {
-            auto const ctx{std::format("{} group '{}'", table_context, text(groups.name[group]))};
-            require_identifier(text(groups.name[group]),
-                               std::format("{} group name", table_context));
-            if (!group_names.insert(text(groups.name[group])).second) {
-                throw std::invalid_argument{
-                    std::format("Duplicate static table group name: {}", text(groups.name[group]))};
-            }
-            validate_type(groups.type[group], ctx + " type");
-            if (groups.columns[group].empty()) {
-                throw std::invalid_argument{std::format("{} must have columns", ctx)};
-            }
-
-            for (auto const column_name : declarations_.items(groups.columns[group])) {
-                require_identifier(column_name, std::format("{} column name", ctx));
-                if (!column_name_set.contains(text(column_name))) {
-                    throw std::invalid_argument{
-                        std::format("{} references unknown column '{}'", ctx, text(column_name))};
-                }
-            }
-            require_unique_names(groups.columns[group], ctx + " columns");
-
-            auto const getter_name{"get_" + text(groups.name[group])};
-            if (!member_names.insert(getter_name).second) {
-                throw std::invalid_argument{std::format(
-                    "{} getter '{}' collides with another table member", ctx, getter_name)};
-            }
-        }
-    }
-
     void validate_facade(lispb::codegen::DeclarationHandle const& facade,
                          lispb::codegen::ModuleSettingsId const& settings,
                          TypeRegistry const& types) {
@@ -2103,11 +2021,6 @@ class Validator {
                     case lispb::codegen::DeclarationKind::optional_presence_bit: {
 
                         validate_optional_presence_bit(value);
-                        break;
-                    }
-                    case lispb::codegen::DeclarationKind::static_table: {
-
-                        validate_static_table(value);
                         break;
                     }
                     case lispb::codegen::DeclarationKind::facade: {

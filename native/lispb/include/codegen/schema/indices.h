@@ -19,9 +19,6 @@ struct SettingControlSchemas;
 struct SettingSchemas;
 struct SoaMaskDimensionSchemas;
 struct SoaMemberSchemas;
-struct StaticTableColumnSchemas;
-struct StaticTableGroupSchemas;
-struct StaticTableRowSchemas;
 struct TypeRefs;
 
 using EnumUnrealProjectionId = Index<EnumUnrealProjections>;
@@ -39,9 +36,6 @@ using SettingControlId = Index<SettingControlSchemas>;
 using SettingId = Index<SettingSchemas>;
 using SoaMaskDimensionId = Index<SoaMaskDimensionSchemas>;
 using SoaMemberId = Index<SoaMemberSchemas>;
-using StaticTableColumnId = Index<StaticTableColumnSchemas>;
-using StaticTableGroupId = Index<StaticTableGroupSchemas>;
-using StaticTableRowId = Index<StaticTableRowSchemas>;
 using TypeRefId = Index<TypeRefs>;
 
 }

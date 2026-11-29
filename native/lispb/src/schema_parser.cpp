@@ -822,64 +822,6 @@ auto SchemaParser::parse_enum(Declarations& declarations, sexpr::FormId const fo
     return record_id;
 }
 
-auto SchemaParser::parse_table(Declarations& declarations, sexpr::FormId const form)
-    -> DeclarationHandle {
-    Fields const fields{parser_, form, "table", 1};
-    fields.validate({P::export_specifier}, {"row", "column", "group"});
-    std::vector<StaticTableRowId> rows;
-    std::vector<StaticTableColumnId> columns;
-    std::vector<StaticTableGroupId> groups;
-    for (auto const declaration : fields.declarations()) {
-        auto const head{syntax_.head(declaration)};
-        if (head == "row") {
-            Fields const row{parser_, declaration, "row", 1};
-            row.validate({});
-            {
-                auto& records{declarations.static_table_rows};
-                auto const record_id{records.append()};
-                auto const record_index{records.index(record_id)};
-                records.name[record_index] = parser_.identifier(row.positional(0), "row name");
-                rows.push_back(record_id);
-            }
-        } else if (head == "column") {
-            Fields const column{parser_, declaration, "column", 2};
-            column.validate({});
-            {
-                auto& records{declarations.static_table_columns};
-                auto const record_id{records.append()};
-                auto const record_index{records.index(record_id)};
-                records.name[record_index] =
-                    parser_.identifier(column.positional(0), "column name");
-                records.type[record_index] = parse_type_ref(declarations, column.positional(1));
-                columns.push_back(record_id);
-            }
-        } else if (head == "group") {
-            Fields const group{parser_, declaration, "group", 2};
-            group.validate({P::columns});
-            {
-                auto& records{declarations.static_table_groups};
-                auto const record_id{records.append()};
-                auto const record_index{records.index(record_id)};
-                records.name[record_index] = parser_.identifier(group.positional(0), "group name");
-                records.type[record_index] = parse_type_ref(declarations, group.positional(1));
-                records.columns[record_index] = declarations.range(
-                    identifier_list(group.required(P::columns), "group columns"));
-                groups.push_back(record_id);
-            }
-        }
-    }
-
-    auto& records{declarations.static_tables};
-    auto const record_id{records.append()};
-    auto const record_index{records.index(record_id)};
-    records.name[record_index] = parser_.identifier(fields.positional(0), "table name");
-    records.rows[record_index] = declarations.range(rows);
-    records.columns[record_index] = declarations.range(columns);
-    records.groups[record_index] = declarations.range(groups);
-    records.export_specifier[record_index] = parse_export_specifier(fields);
-    return record_id;
-}
-
 auto SchemaParser::parse_facade_target_storage(sexpr::FormId const form) -> bool {
     auto const value{std::string{parser_.text(form, "facade target storage")}};
     if (value == "pointer") {
@@ -1669,8 +1611,6 @@ auto SchemaParser::parse_normal_declaration(Declarations& declarations, sexpr::F
                 return parse_union(declarations, form);
             case DeclarationKind::soa:
                 return parse_soa(declarations, form);
-            case DeclarationKind::static_table:
-                return parse_table(declarations, form);
             case DeclarationKind::facade:
                 return parse_facade(declarations, form);
         }
@@ -1703,7 +1643,6 @@ auto SchemaParser::parse_module(Declarations& declarations, sexpr::FormId const 
                          "union",
                          "struct",
                          "layout",
-                         "table",
                          "facade"});
         auto& modules{declarations.normal_modules};
         auto const module{modules.append()};

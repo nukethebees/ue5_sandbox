@@ -49,10 +49,6 @@
 #include <codegen/schema/soa_member_kind.h>
 #include <codegen/schema/soa_member_schemas.h>
 #include <codegen/schema/soa_schemas.h>
-#include <codegen/schema/static_table_column_schemas.h>
-#include <codegen/schema/static_table_group_schemas.h>
-#include <codegen/schema/static_table_row_schemas.h>
-#include <codegen/schema/static_table_schemas.h>
 #include <codegen/schema/type_reference_category.h>
 #include <codegen/schema/type_reference_kind.h>
 #include <codegen/schema/type_reference_part.h>
@@ -78,7 +74,6 @@
 #include <lispb/schema/record_types.h>
 #include <lispb/schema/soa_columns.h>
 #include <lispb/schema/soa_types.h>
-#include <lispb/schema/static_table_types.h>
 #include <lispb/schema/type_definition_id.h>
 #include <lispb/schema/type_definition_kind.h>
 #include <lispb/schema/type_definitions.h>
@@ -140,7 +135,6 @@ auto forward_declaration_kind(TypeId const node, TypeGraph const& graph)
         case TypeDefinitionKind::mini_float:
         case TypeDefinitionKind::optional_sentinel:
         case TypeDefinitionKind::optional_presence_bit:
-        case TypeDefinitionKind::static_table:
             return codegen::RecordKind::struct_;
         default:
             return std::nullopt;
@@ -323,8 +317,6 @@ class TypeGraphBuilder {
                             return TypeDefinitionKind::record;
                         case codegen::DeclarationKind::union_type:
                             return TypeDefinitionKind::union_type;
-                        case codegen::DeclarationKind::static_table:
-                            return TypeDefinitionKind::static_table;
                         case codegen::DeclarationKind::facade:
                             return TypeDefinitionKind::facade;
                         case codegen::DeclarationKind::soa:
@@ -1086,12 +1078,6 @@ class TypeGraphBuilder {
                 soas.equivalent_constructor[row] = store_.soas.equivalent_constructor[source];
                 return result;
             }
-            case lispb::codegen::DeclarationKind::static_table: {
-                auto const definition{definitions.static_tables.append()};
-                definitions.static_tables.source[definitions.static_tables.index(definition)] =
-                    source;
-                return definition;
-            }
             case lispb::codegen::DeclarationKind::facade: {
                 auto const definition{definitions.facades.append()};
                 definitions.facades.source[definitions.facades.index(definition)] = source;
@@ -1198,15 +1184,6 @@ class TypeGraphBuilder {
                 break;
             }
 
-            case lispb::schema::TypeDefinitionKind::static_table: {
-                auto const source{
-                    definitions.static_tables.source[definitions.static_tables.index(definition)]};
-                for (auto const column : store_.items(store_.static_tables.columns[source])) {
-                    follow(graph_.resolved(graph_.module(type),
-                                           store_.static_table_columns.type[column]));
-                }
-                break;
-            }
             default:
                 break;
         }
@@ -1316,20 +1293,6 @@ class TypeGraphBuilder {
                     if (auto const underlying{definitions.enums.underlying_type[definition]};
                         is_valid(underlying)) {
                         add_occurrence(underlying);
-                    }
-                    break;
-                }
-                case TypeDefinitionKind::static_table: {
-                    auto const& tables{definitions.static_tables};
-                    auto const source{tables.source[tables.index(definition)]};
-                    auto const module{graph_.module(owner)};
-                    for (auto const column : store_.items(store_.static_tables.columns[source])) {
-                        add_occurrence(
-                            graph_.resolved(module, store_.static_table_columns.type[column]));
-                    }
-                    for (auto const group : store_.items(store_.static_tables.groups[source])) {
-                        add_occurrence(
-                            graph_.resolved(module, store_.static_table_groups.type[group]));
                     }
                     break;
                 }

@@ -16,7 +16,6 @@
     (value record :serialized-name "record")
     (value union_type :serialized-name "union")
     (value soa :serialized-name "struct")
-    (value static_table :serialized-name "table")
     (value facade :serialized-name "facade")))
 
 (module compiler_layout_kind
@@ -187,7 +186,6 @@
     (value case_ :serialized-name "case")
     (value enum_accessor :serialized-name "enum-accessor")
     (value clipping :serialized-name "clipping")
-    (value columns :serialized-name "columns")
     (value comparison :serialized-name "comparison")
     (value comparison_noexcept :serialized-name "comparison-noexcept")
     (value const_ :serialized-name "const")

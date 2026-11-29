@@ -18,8 +18,6 @@ enum class TypeReferenceCategory : std::uint8_t {
     discriminant,
     alternative,
     equivalent_type,
-    column,
-    group,
     target,
     method,
     validation_dependency,

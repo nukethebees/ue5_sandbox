@@ -53,12 +53,6 @@ auto type_reference_role_text(Strings const& strings, TypeReferenceRole const& r
         case TypeReferenceCategory::equivalent_type:
             result = "equivalent type";
             break;
-        case TypeReferenceCategory::column:
-            result = "column";
-            break;
-        case TypeReferenceCategory::group:
-            result = "group";
-            break;
         case TypeReferenceCategory::target:
             result = "target";
             break;

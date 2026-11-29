@@ -17,6 +17,5 @@
     (value record :display-name "record")
     (value union_ :display-name "union")
     (value soa :display-name "SoA")
-    (value static_table :display-name "table")
     (value facade :display-name "facade")
     (projections (cpp))))

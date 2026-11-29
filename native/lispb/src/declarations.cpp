@@ -29,8 +29,6 @@ auto Declarations::clone(DeclarationHandle id) -> DeclarationHandle {
             return records.clone(id);
         case DeclarationKind::soa:
             return soas.clone(id);
-        case DeclarationKind::static_table:
-            return static_tables.clone(id);
         case DeclarationKind::union_type:
             return unions.clone(id);
     }
@@ -90,10 +88,6 @@ void Declarations::clear() {
     soa_mask_dimensions.clear();
     soa_members.clear();
     soas.clear();
-    static_table_columns.clear();
-    static_table_groups.clear();
-    static_table_rows.clear();
-    static_tables.clear();
     type_refs.clear();
     umbrella_modules.clear();
     unions.clear();
@@ -110,9 +104,6 @@ void Declarations::clear() {
     setting_id_items_.clear();
     soa_mask_dimension_id_items_.clear();
     soa_member_id_items_.clear();
-    static_table_column_id_items_.clear();
-    static_table_group_id_items_.clear();
-    static_table_row_id_items_.clear();
     string_id_items_.clear();
 }
 

@@ -37,7 +37,6 @@
 #include <codegen/schema/record_schemas.h>
 #include <codegen/schema/settings_module_schemas.h>
 #include <codegen/schema/soa_schemas.h>
-#include <codegen/schema/static_table_schemas.h>
 #include <codegen/schema/type_reference_kind.h>
 #include <codegen/schema/umbrella_module_schemas.h>
 #include <codegen/schema/union_schemas.h>
@@ -61,7 +60,6 @@
 #include <lispb/schema/record_types.h>
 #include <lispb/schema/soa_columns.h>
 #include <lispb/schema/soa_types.h>
-#include <lispb/schema/static_table_types.h>
 #include <lispb/schema/type_graph.h>
 #include <lispb/schema/union_types.h>
 #include <lispb/strings.h>
@@ -418,10 +416,6 @@ auto lower_modules(CppIR& ir, Manifest& manifest, schema::TypeGraph const& graph
                                                                  store.unions.name[value]));
                                     }
                                     return detail::lower_union(ctx, value);
-                                }
-                                case lispb::codegen::DeclarationKind::static_table: {
-
-                                    return detail::lower_static_table(ctx, value);
                                 }
                                 case lispb::codegen::DeclarationKind::soa: {
 

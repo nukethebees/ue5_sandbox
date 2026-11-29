@@ -413,7 +413,6 @@ TEST(RecordLowering, ForwardDeclarationsMatchGeneratedRecordKindsAndExcludeAlias
           (projections (cpp)))
         (record Packed :layout packed :bits 8 (member value std::uint8_t :bits 8)
     (projections (cpp :storage std::uint8_t)))
-        (table Table (row row) (column value float))
         (facade Facade External target (method reset void))
         (struct Values (member xs array float) (member ys array float))
         (integer-scalar Alias :signed false :minimum 0 :maximum 255 :bit-width 8
@@ -421,7 +420,7 @@ TEST(RecordLowering, ForwardDeclarationsMatchGeneratedRecordKindsAndExcludeAlias
     auto manifest{parse_test_manifest(ctx, source)};
     auto const files{render_test_manifest(ctx, manifest)};
     auto const& output{files.front().content};
-    for (auto const name : {"Record", "Tagged", "Packed", "Table", "Values"}) {
+    for (auto const name : {"Record", "Tagged", "Packed", "Values"}) {
         EXPECT_NE(output.find(std::string{"struct "} + name + ";"), std::string::npos) << name;
     }
     expect_contains_all(output, {"union Raw;", "class Facade;"});

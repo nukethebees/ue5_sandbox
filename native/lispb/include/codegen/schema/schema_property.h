@@ -31,7 +31,6 @@ enum class SchemaProperty : SchemaPropertyUnderlying {
     case_,
     enum_accessor,
     clipping,
-    columns,
     comparison,
     comparison_noexcept,
     const_,
@@ -156,9 +155,8 @@ template <>
 inline constexpr auto enum_strings<lispb::codegen::SchemaProperty, Serialized>{PackedStrings{
     "api-name\000append-columns\000apply\000availability-provider\000backend\000bias\000bind-"
     "access\000bit-order\000bit-width\000bits\000body\000byte-order\000category\000case\000enum-"
-    "accessor\000clipping\000columns\000comparison\000comparison-"
-    "noexcept\000const\000constexpr\000constraint-policy\000conversion-"
-    "header\000conversions\000count\000custom-row\000default\000definition-in-"
+    "accessor\000clipping\000comparison\000comparison-noexcept\000const\000constexpr\000constraint-"
+    "policy\000conversion-header\000conversions\000count\000custom-row\000default\000definition-in-"
     "source\000definitions-in-source\000dependencies\000device\000description\000display-"
     "name\000encoding\000enum-array\000equivalent-accessor\000equivalent-constructor\000equivalent-"
     "member\000equivalent-type\000exponent-bits\000export-specifier\000field-enum-name\000field-"
@@ -178,14 +176,14 @@ inline constexpr auto enum_strings<lispb::codegen::SchemaProperty, Serialized>{P
     "name\000target-storage\000target-access\000template-parameters\000tooltip\000total-"
     "bits\000trailing-return-type\000unit\000using-declarations\000validation\000validation-"
     "dependencies\000value\000pack\000groups\000contiguous-groups\000ordering",
-    std::array<std::uint16_t, 127>{
-        0,    9,    24,   30,   52,   60,   65,   77,   87,   97,   102,  107,  118,  127,  132,
-        146,  155,  163,  174,  194,  200,  210,  228,  246,  258,  264,  275,  283,  304,  326,
-        339,  346,  358,  371,  380,  391,  411,  434,  452,  468,  482,  499,  515,  531,  538,
-        551,  556,  563,  579,  591,  599,  618,  637,  656,  673,  680,  695,  703,  720,  728,
-        735,  747,  754,  768,  773,  780,  792,  808,  819,  823,  831,  845,  849,  857,  867,
-        878,  900,  907,  917,  926,  935,  947,  955,  972,  980,  989,  997,  1008, 1017, 1026,
-        1041, 1050, 1065, 1081, 1092, 1100, 1114, 1133, 1140, 1149, 1165, 1175, 1182, 1199, 1206,
-        1215, 1222, 1227, 1235, 1242, 1246, 1258, 1273, 1287, 1307, 1315, 1326, 1347, 1352, 1371,
-        1382, 1406, 1412, 1417, 1424, 1442, 1451}}};
+    std::array<std::uint16_t, 126>{
+        0,    9,    24,   30,   52,   60,   65,   77,   87,   97,   102,  107,  118,  127,
+        132,  146,  155,  166,  186,  192,  202,  220,  238,  250,  256,  267,  275,  296,
+        318,  331,  338,  350,  363,  372,  383,  403,  426,  444,  460,  474,  491,  507,
+        523,  530,  543,  548,  555,  571,  583,  591,  610,  629,  648,  665,  672,  687,
+        695,  712,  720,  727,  739,  746,  760,  765,  772,  784,  800,  811,  815,  823,
+        837,  841,  849,  859,  870,  892,  899,  909,  918,  927,  939,  947,  964,  972,
+        981,  989,  1000, 1009, 1018, 1033, 1042, 1057, 1073, 1084, 1092, 1106, 1125, 1132,
+        1141, 1157, 1167, 1174, 1191, 1198, 1207, 1214, 1219, 1227, 1234, 1238, 1250, 1265,
+        1279, 1299, 1307, 1318, 1339, 1344, 1363, 1374, 1398, 1404, 1409, 1416, 1434, 1443}}};
 } // namespace ioj

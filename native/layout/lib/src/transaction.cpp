@@ -112,9 +112,6 @@ auto renamed(Declarations& store, DeclarationHandle original, std::string_view n
         case DeclarationKind::soa:
             assign(store.soas);
             break;
-        case DeclarationKind::static_table:
-            assign(store.static_tables);
-            break;
         case DeclarationKind::facade:
             assign(store.facades);
             break;

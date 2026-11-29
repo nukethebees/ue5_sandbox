@@ -44,10 +44,6 @@
 #include <codegen/schema/soa_member_kind.h>
 #include <codegen/schema/soa_member_schemas.h>
 #include <codegen/schema/soa_schemas.h>
-#include <codegen/schema/static_table_column_schemas.h>
-#include <codegen/schema/static_table_group_schemas.h>
-#include <codegen/schema/static_table_row_schemas.h>
-#include <codegen/schema/static_table_schemas.h>
 #include <codegen/schema/type_refs.h>
 #include <codegen/schema/type_registry.h>
 #include <codegen/schema/union_schemas.h>
@@ -535,32 +531,6 @@ auto CanonicalRenderer::build_soa(codegen::DeclarationHandle const schema) -> Ex
 
     return result.build();
 }
-auto CanonicalRenderer::build_static_table(codegen::DeclarationHandle const schema) -> Expr {
-    auto const& groups{store_.static_table_groups};
-    auto const& columns{store_.static_table_columns};
-    auto const& tables{store_.static_tables};
-    auto const index{tables.index(schema)};
-    auto result{ir_.form("table", {ir_.atom(tables.name[index])})};
-    add_export_specifier(result, tables.export_specifier[index]);
-    for (auto const row : items(tables.rows[index])) {
-        result.add(ir_.form("row", {ir_.atom(store_.static_table_rows.name[row])}).build());
-    }
-
-    for (auto const column : items(tables.columns[index])) {
-        result.add(ir_.form("column",
-                            {ir_.atom(columns.name[column]), build_type_ref(columns.type[column])})
-                       .build());
-    }
-
-    for (auto const group : items(tables.groups[index])) {
-        result.add(
-            ir_.form("group", {ir_.atom(groups.name[group]), build_type_ref(groups.type[group])})
-                .field("columns", string_list(items(groups.columns[group])))
-                .build());
-    }
-
-    return result.build();
-}
 auto CanonicalRenderer::build_facade(codegen::DeclarationHandle const schema) -> Expr {
     auto const string{[this](auto value) { return ir_.string(value); }};
     auto const& methods{store_.facade_methods};
@@ -658,8 +628,6 @@ auto CanonicalRenderer::build_declaration_schema(codegen::DeclarationHandle cons
             return build_union(declaration);
         case codegen::DeclarationKind::soa:
             return build_soa(declaration);
-        case codegen::DeclarationKind::static_table:
-            return build_static_table(declaration);
         case codegen::DeclarationKind::facade:
             return build_facade(declaration);
         default:

@@ -35,10 +35,6 @@
 #include <codegen/schema/soa_mask_dimension_schemas.h>
 #include <codegen/schema/soa_member_schemas.h>
 #include <codegen/schema/soa_schemas.h>
-#include <codegen/schema/static_table_column_schemas.h>
-#include <codegen/schema/static_table_group_schemas.h>
-#include <codegen/schema/static_table_row_schemas.h>
-#include <codegen/schema/static_table_schemas.h>
 #include <codegen/schema/type_refs.h>
 #include <codegen/schema/umbrella_module_schemas.h>
 #include <codegen/schema/union_schemas.h>
@@ -121,10 +117,6 @@ class Declarations {
     SoaMaskDimensionSchemas soa_mask_dimensions;
     SoaMemberSchemas soa_members;
     SoaSchemas soas;
-    StaticTableColumnSchemas static_table_columns;
-    StaticTableGroupSchemas static_table_groups;
-    StaticTableRowSchemas static_table_rows;
-    StaticTableSchemas static_tables;
     TypeRefs type_refs;
     UmbrellaModuleSchemas umbrella_modules;
     UnionSchemas unions;
@@ -159,12 +151,6 @@ class Declarations {
             return soa_mask_dimension_id_items_;
         } else if constexpr (std::same_as<Id, SoaMemberId>) {
             return soa_member_id_items_;
-        } else if constexpr (std::same_as<Id, StaticTableColumnId>) {
-            return static_table_column_id_items_;
-        } else if constexpr (std::same_as<Id, StaticTableGroupId>) {
-            return static_table_group_id_items_;
-        } else if constexpr (std::same_as<Id, StaticTableRowId>) {
-            return static_table_row_id_items_;
         } else if constexpr (std::same_as<Id, StringId>) {
             return string_id_items_;
         } else {
@@ -192,9 +178,6 @@ class Declarations {
     std::vector<SettingId> setting_id_items_;
     std::vector<SoaMaskDimensionId> soa_mask_dimension_id_items_;
     std::vector<SoaMemberId> soa_member_id_items_;
-    std::vector<StaticTableColumnId> static_table_column_id_items_;
-    std::vector<StaticTableGroupId> static_table_group_id_items_;
-    std::vector<StaticTableRowId> static_table_row_id_items_;
     std::vector<StringId> string_id_items_;
 };
 

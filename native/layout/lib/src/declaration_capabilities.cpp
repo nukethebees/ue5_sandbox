@@ -58,9 +58,6 @@ auto declaration_capabilities(lispb::schema::TypeGraph const& types,
             return physical(definition.kind() == record ? DeclarationKind::record
                                                         : DeclarationKind::union_);
         }
-        case static_table: {
-            return {.kind = DeclarationKind::static_table, .inspectable = true, .editable = true};
-        }
         case facade: {
             return {.kind = DeclarationKind::facade, .inspectable = true, .editable = true};
         }
@@ -79,8 +76,6 @@ auto declaration_capabilities(lispb::schema::TypeGraph const& types,
 auto declaration_capabilities(lispb::codegen::DeclarationHandle const declaration)
     -> DeclarationCapabilities {
     switch (declaration.kind()) {
-        case lispb::codegen::DeclarationKind::static_table:
-            return {.kind = DeclarationKind::static_table, .inspectable = true, .editable = true};
         case lispb::codegen::DeclarationKind::facade:
             return {.kind = DeclarationKind::facade, .inspectable = true, .editable = true};
         default:
