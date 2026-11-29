@@ -1,14 +1,13 @@
+#include "player/native_endpoint.h"
 #include "player/window.h"
-#include <ioj/host/game_host_api.h>
 #include <ioj/settings/game_window_mode.h>
 #include <ioj/settings/player_settings.h>
 
 #include <SDL3/SDL_error.h>
 #include <SDL3/SDL_video.h>
 
+#include <cassert>
 #include <expected>
-#include <format>
-#include <iterator>
 #include <utility>
 
 namespace ioj {
@@ -22,7 +21,8 @@ auto Window::display() const -> std::expected<WindowDisplaySettings, std::string
     return actual;
 }
 
-auto Window::synchronize(bool activate) -> ApplicationResult {
+auto Window::synchronize(host::NativeEndpoint& endpoint, host::ViewportOperation operation)
+    -> ApplicationResult {
     int x{};
     int y{};
     auto actual{display()};
@@ -32,10 +32,8 @@ auto Window::synchronize(bool activate) -> ApplicationResult {
     if (!SDL_GetWindowPosition(window_, &x, &y)) {
         return std::unexpected{std::string{SDL_GetError()}};
     }
-    if (!IojPlayer_InitializeWindow(
-            x, y, actual->resolution.width, actual->resolution.height, activate)) {
-        return std::unexpected{"Slate or Unreal viewport differs from the host client area"};
-    }
+    queue_activations(endpoint);
+    endpoint.update_viewport({operation, x, y, actual->resolution});
     return {};
 }
 
@@ -55,7 +53,8 @@ auto Window::configure(WindowDisplaySettings requested)
     return actual;
 }
 
-auto Window::preview(WindowDisplaySettings requested) -> ApplicationResult {
+auto Window::preview(WindowDisplaySettings requested, host::NativeEndpoint& endpoint)
+    -> ApplicationResult {
     auto const flags{SDL_GetWindowFlags(window_)};
     Preview previous{.maximized = (flags & SDL_WINDOW_MAXIMIZED) != 0,
                      .fullscreen = (flags & SDL_WINDOW_FULLSCREEN) != 0};
@@ -69,20 +68,11 @@ auto Window::preview(WindowDisplaySettings requested) -> ApplicationResult {
     }
     preview_ = previous;
     auto actual{configure(requested)};
-    ApplicationResult result;
-    if (actual) {
-        preview_->requested = *actual;
-        result = synchronize(false);
-    } else {
-        result = std::unexpected{std::move(actual.error())};
+    if (!actual) {
+        return std::unexpected{std::move(actual.error())};
     }
-    if (!result) {
-        if (auto rollback{revert_preview()}; !rollback) {
-            std::format_to(
-                std::back_inserter(result.error()), "; rollback failed: {}", rollback.error());
-        }
-    }
-    return result;
+    preview_->requested = *actual;
+    return synchronize(endpoint, host::ViewportOperation::Preview);
 }
 
 void Window::keep_preview(PlayerSettings& settings) {
@@ -106,10 +96,9 @@ auto Window::verify_preview() const -> ApplicationResult {
     return {};
 }
 
-auto Window::revert_preview() -> ApplicationResult {
-    if (!preview_) {
-        return {};
-    }
+auto Window::revert_preview(host::NativeEndpoint& endpoint, host::ViewportOperation operation)
+    -> ApplicationResult {
+    assert(preview_);
     auto const& previous{*preview_};
     if (!SDL_SetWindowFullscreen(window_, previous.fullscreen) ||
         (!previous.fullscreen &&
@@ -118,10 +107,6 @@ auto Window::revert_preview() -> ApplicationResult {
         (previous.maximized && !SDL_MaximizeWindow(window_)) || !SDL_SyncWindow(window_)) {
         return std::unexpected{std::string{SDL_GetError()}};
     }
-    auto result{synchronize(false)};
-    if (result) {
-        preview_.reset();
-    }
-    return result;
+    return synchronize(endpoint, operation);
 }
 }

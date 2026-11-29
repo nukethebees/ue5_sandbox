@@ -1,6 +1,5 @@
 #pragma once
 
-#include <ioj/host/game_host_api.h>
 #include <ioj/host/message_views.h>
 
 #include <cstddef>
@@ -10,15 +9,6 @@
 
 namespace ioj::host {
 struct NativeEndpoint {
-    auto publish() -> UnrealMessages const& {
-        IojPlayer_Exchange(messages(), incoming_);
-        clear();
-        return incoming_;
-    }
-    void release_replies() {
-        incoming_ = {};
-        IojPlayer_ReleaseMessages();
-    }
     auto size() const -> std::size_t { return outgoing_.order.size(); }
     auto messages() -> NativeMessages {
         return outgoing_.with_columns([this](auto const&... columns) -> NativeMessages {
@@ -84,6 +74,12 @@ struct NativeEndpoint {
     void present_capabilities(SystemCapabilities const& value) {
         append(NativeMessageKind::Capabilities, outgoing_.capabilities, value);
     }
+    void update_viewport(ViewportUpdate value) {
+        append(NativeMessageKind::Viewport, outgoing_.viewports, value);
+    }
+    void activate_window(WindowActivation value) {
+        append(NativeMessageKind::Activation, outgoing_.activations, value);
+    }
     void send(NativeMessageKind kind) { outgoing_.order.push_back({kind, 0}); }
 
   private:
@@ -92,7 +88,6 @@ struct NativeEndpoint {
         payloads.emplace_back(std::forward<decltype(values)>(values)...);
         outgoing_.order.push_back({kind, index});
     }
-    UnrealMessages incoming_{};
     NativeMessageStorage outgoing_;
     MessageViews views_;
 };

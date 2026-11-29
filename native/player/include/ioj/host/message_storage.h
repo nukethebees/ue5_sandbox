@@ -51,7 +51,9 @@ struct NativeMessageStorage {
                          self.preferences,
                          self.errors,
                          self.keyboards,
-                         self.capabilities);
+                         self.capabilities,
+                         self.viewports,
+                         self.activations);
     }
 
     std::vector<NativeMessageHandle> order;
@@ -73,6 +75,8 @@ struct NativeMessageStorage {
     std::vector<std::string> errors;
     std::vector<KeyboardLayout> keyboards;
     std::vector<SystemCapabilities> capabilities;
+    std::vector<ViewportUpdate> viewports;
+    std::vector<WindowActivation> activations;
 };
 
 struct UnrealMessageStorage {
@@ -85,7 +89,8 @@ struct UnrealMessageStorage {
                          self.edits,
                          self.simulation_modes,
                          self.settings_results,
-                         self.level_results);
+                         self.level_results,
+                         self.viewport_results);
     }
 
     std::vector<UnrealMessageHandle> order;
@@ -97,5 +102,6 @@ struct UnrealMessageStorage {
     std::vector<levels::LaunchMode> simulation_modes;
     std::vector<SettingsApplied> settings_results;
     std::vector<std::string> level_results;
+    std::vector<ViewportResult> viewport_results;
 };
 }

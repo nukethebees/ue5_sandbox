@@ -7,7 +7,7 @@
 
 #include <algorithm>
 #include <cassert>
-#include <utility>
+#include <string_view>
 #include <vector>
 
 namespace ioj::bridge {
@@ -77,12 +77,12 @@ auto player_frame(sim::player::Sim const& player, sim::LevelReadAccess const& vi
 }
 
 auto make_level_presentation_setup(levels::LevelDefinition const& definition,
-                                   std::string source_path,
+                                   std::string_view source_path,
                                    levels::LaunchOptions const& options)
     -> presentation::LevelPresentationSetup {
     auto const& settings{definition.settings()};
     presentation::LevelPresentationSetup init{
-        .source_path = std::move(source_path),
+        .source_path = source_path,
         .control_context = options.control_context,
         .presentation_mode = options.presentation_mode,
         .launch_mode = options.launch_mode,

@@ -13,12 +13,11 @@
 #include <ioj/transform3d.h>
 
 #include <optional>
-#include <string>
 #include <string_view>
 
 namespace ioj::presentation {
 struct LevelPresentationSetup {
-    std::string source_path;
+    std::string_view source_path;
     levels::ControlContext control_context;
     levels::PresentationMode presentation_mode;
     levels::LaunchMode launch_mode;

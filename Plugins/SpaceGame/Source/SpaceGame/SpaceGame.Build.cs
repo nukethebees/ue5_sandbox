@@ -56,6 +56,7 @@ public class SpaceGame : ModuleRules
         if (Target.Type == TargetType.Game)
         {
             PrivateDefinitions.Add("IOJ_PLAYER_EXPORTS");
+            PrivateDependencyModuleNames.Add("UELibrary");
         }
 
         if (Target.bBuildEditor)

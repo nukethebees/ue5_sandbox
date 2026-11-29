@@ -9,14 +9,15 @@ namespace ioj {
 #define IOJ_PLAYER_API __declspec(dllimport)
 #endif
 extern "C" {
-    // The reply borrows Unreal's outbox until the next exchange, engine tick or release.
-    IOJ_PLAYER_API void IojPlayer_Exchange(host::NativeMessages const& outgoing,
-                                           host::UnrealMessages& incoming);
-    IOJ_PLAYER_API void IojPlayer_ReleaseMessages();
-    IOJ_PLAYER_API void IojPlayer_Detach();
-    IOJ_PLAYER_API void IojPlayer_ReportEngineResult();
-    IOJ_PLAYER_API auto
-        IojPlayer_InitializeWindow(int x, int y, int width, int height, bool activate) -> bool;
+    IOJ_PLAYER_API int IojPlayer_Start(void* instance,
+                                       void* window,
+                                       wchar_t const* arguments,
+                                       host::NativeMessages const& native,
+                                       host::UnrealMessages& unreal);
+    IOJ_PLAYER_API int IojPlayer_Tick(host::NativeMessages const& native,
+                                      host::UnrealMessages& unreal);
+    IOJ_PLAYER_API int IojPlayer_Shutdown(host::NativeMessages const& native,
+                                          host::UnrealMessages& unreal);
 }
 #undef IOJ_PLAYER_API
 }

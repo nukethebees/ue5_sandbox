@@ -4,47 +4,47 @@
 
 ```mermaid
 flowchart TD
+    subgraph Native
+        A[Application] -->|owns outgoing messages| N[NativeEndpoint]
+        A -->|owns and advances| S[LevelSim]
+        S -->|borrowed frame data| A
+    end
     subgraph UE[Unreal]
         E[UnrealEndpoint] -->|dispatches frame| O[ATestBatchOrchestrator]
         O -->|owns and ticks| H[FLevelPresentationHost]
         H --> V[Level visuals and HUD]
     end
-    SDL[SDL devices] --> A[Application]
-    A -->|owns and advances| S[LevelSim]
-    S -->|borrowed frame data| A
-    A -->|ticks| UE
-    A -->|frames, menu events and viewer motion| E
-    E -->|typed requests| A
+    SDL[SDL devices] --> A
+    N -->|Unreal reads on its turn| E
+    E -->|native reads on its turn| A
 ```
 
-`Application` owns the main loop. The native player builds the simulation from the authored level and keeps the resolved presentation inputs across world travel. Once the world is ready, Unreal initializes its actors from those inputs and the first frame. The player handles an initial terminal result or starts the level in the requested mode.
+`Application::play()` owns the reusable 1 GiB arena. A menu selection or a command-line level starts one call to `run_level()`, which owns the simulation through finalization. Once the world is ready, Unreal initializes its actors from the presentation setup and the first frame. The player handles an initial terminal result or starts the level in the requested mode.
 
-Unreal borrows frame columns for each synchronous presentation call. On unload, the player publishes results, destroys the simulation, and rewinds its arena. [Unreal property categories](Plugins/SpaceGame/Categories.md)
+Unreal borrows frame columns for its turn. Native can release the simulation and rewind its arena after Unreal returns. [Unreal property categories](Plugins/SpaceGame/Categories.md)
 
 ## Native and Unreal message queues
 
-In both directions the boundary exposes only read-only views of sender-owned storage, including nested strings and collections.
+**Hard invariant**
 
-Each endpoint owns its outgoing queue. Payloads live in typed columns. A single list of `(kind, index)` entries per direction preserves enqueue order across message types.
+> Native and Unreal execute in strictly alternating, non-reentrant turns. Cross-boundary messages are consumed in order during the receiving endpoint's turn. Each endpoint exclusively owns its outgoing storage and clears it at the beginning of its turn.
+> In both directions the boundary exposes only read-only views of sender-owned storage, including nested strings and collections, valid through the receiving turn.
 
 ```mermaid
 sequenceDiagram
-    participant A as Application
-    participant N as NativeEndpoint
-    participant U as UnrealEndpoint
-    A->>N: publish()
-    N->>U: IojPlayer_Exchange (synchronous input and presentation updates)
-    U->>U: Dispatch native messages in order
-    U-->>N: Borrowed UnrealMessages (UI requests and engine events)
-    N->>N: Clear the native outbox
-    N-->>A: Return the reply view
-    A->>A: Consume replies in order
-    A->>N: release_replies()
-    N->>U: IojPlayer_ReleaseMessages() acknowledges consumption
-    U->>U: Clear the Unreal outbox
+    participant N as Native
+    participant U as Unreal
+    loop Each tick
+        N->>N: Clear native outbox, read Unreal messages
+        N->>N: Handle input, advance simulation, queue output
+        N->>U: Hand off native view
+        U->>U: Clear Unreal outbox, dispatch native messages
+        U->>U: Tick engine and queue output
+        U-->>N: Return Unreal view
+    end
 ```
 
-Several reply batches can be consumed between engine ticks. If a handler publishes more work while draining a batch, `Application::consume_replies` continues from its cursor in the refreshed view. Unreal clears the batch once native acknowledges it. Reply spans are valid until the next exchange, engine tick, or release. [Message types](native/player/include/ioj/host/messages.h) · [Host API](native/player/include/ioj/host/game_host_api.h)
+Native takes the first turn with empty input. Startup and shutdown follow the same ownership rules. Each outbox uses typed vectors and a single ordered list of `(kind, index)` entries. A view is valid until its owner begins its next turn. [Message types](native/player/include/ioj/host/messages.h) · [Host API](native/player/include/ioj/host/game_host_api.h)
 
 ## Level loading
 

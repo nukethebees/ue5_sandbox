@@ -45,6 +45,9 @@ struct UnrealEndpoint {
     void request_simulation_mode(levels::LaunchMode value) {
         append(UnrealMessageKind::SimulationMode, outgoing_.simulation_modes, value);
     }
+    void viewport_applied(ViewportResult value) {
+        append(UnrealMessageKind::ViewportApplied, outgoing_.viewport_results, value);
+    }
     void settings_applied(SettingsApplied value) {
         append(UnrealMessageKind::Applied, outgoing_.settings_results, std::move(value));
     }
@@ -54,6 +57,7 @@ struct UnrealEndpoint {
     void send(UnrealMessageKind kind) { outgoing_.order.push_back({kind, 0}); }
 
   private:
+    static auto synchronize_viewport(ViewportUpdate const& update) -> bool;
     void append(UnrealMessageKind kind, auto& payloads, auto&& value) {
         auto const index{payloads.size()};
         payloads.push_back(std::forward<decltype(value)>(value));

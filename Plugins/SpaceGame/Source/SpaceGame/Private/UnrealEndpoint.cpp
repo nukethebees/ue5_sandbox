@@ -26,7 +26,9 @@
 #include <UnrealEngine.h>
 
 #include <algorithm>
-#include <memory>
+#define UELIBRARY_DLL_EXPORT
+#include <UELibraryAPI.h>
+#undef UELIBRARY_DLL_EXPORT
 #endif
 
 namespace ioj {
@@ -212,6 +214,17 @@ void host::UnrealEndpoint::receive(host::NativeMessages const& messages) {
                 settings_applied({edit.operation, edit.category, apply_preferences(edit)});
                 break;
             }
+            case Viewport: {
+                auto const& update{messages.viewports[index]};
+                viewport_applied({update.operation, synchronize_viewport(update)});
+                break;
+            }
+            case Activation: {
+                auto const& event{messages.activations[index]};
+                UELibrary_WndProc(
+                    static_cast<HWND>(event.window), event.message, event.wp, event.lp);
+                break;
+            }
             case Error: {
                 auto const message{FText::FromString(to_fstring(messages.errors[index]))};
                 UE_LOG(LogTemp, Error, TEXT("%s"), *message.ToString());
@@ -223,25 +236,46 @@ void host::UnrealEndpoint::receive(host::NativeMessages const& messages) {
         }
     }
 }
-void IojPlayer_ReportEngineResult() {
+namespace {
+void report_engine_status(host::UnrealEndpoint& endpoint) {
     if (GIsCriticalError) {
-        unreal_endpoint().send(host::UnrealMessageKind::CriticalError);
+        endpoint.send(host::UnrealMessageKind::CriticalError);
     } else if (IsEngineExitRequested()) {
-        unreal_endpoint().send(host::UnrealMessageKind::ExitRequested);
+        endpoint.send(host::UnrealMessageKind::ExitRequested);
     }
 }
-void IojPlayer_Exchange(host::NativeMessages const& outgoing, host::UnrealMessages& incoming) {
+}
+int IojPlayer_Start(void* instance,
+                    void* window,
+                    wchar_t const* arguments,
+                    host::NativeMessages const& native,
+                    host::UnrealMessages& unreal) {
     auto& endpoint{unreal_endpoint()};
-    endpoint.receive(outgoing);
-    incoming = endpoint.messages();
+    endpoint.clear();
+    endpoint.receive(native);
+    auto const status{
+        UELibrary_InitW(static_cast<HINSTANCE>(instance), static_cast<HWND>(window), arguments)};
+    report_engine_status(endpoint);
+    unreal = endpoint.messages();
+    return status;
 }
-void IojPlayer_ReleaseMessages() {
-    unreal_endpoint().clear();
+int IojPlayer_Tick(host::NativeMessages const& native, host::UnrealMessages& unreal) {
+    auto& endpoint{unreal_endpoint()};
+    endpoint.clear();
+    endpoint.receive(native);
+    auto const status{UELibrary_Tick()};
+    report_engine_status(endpoint);
+    unreal = endpoint.messages();
+    return status;
 }
-void IojPlayer_Detach() {
-    auto* const endpoint{&unreal_endpoint()};
-    std::destroy_at(endpoint);
-    std::construct_at(endpoint);
+int IojPlayer_Shutdown(host::NativeMessages const& native, host::UnrealMessages& unreal) {
+    auto& endpoint{unreal_endpoint()};
+    endpoint.clear();
+    endpoint.receive(native);
+    auto const status{UELibrary_Shutdown()};
+    report_engine_status(endpoint);
+    unreal = endpoint.messages();
+    return status;
 }
 #endif
 }

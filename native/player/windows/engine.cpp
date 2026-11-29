@@ -2,53 +2,56 @@
 
 #include "player/window.h"
 #include "player/windows/system.h"
-#include "player/windows/unreal_library.h"
 #include "player/windows/window.h"
 #include <ioj/host/game_host_api.h>
 
 #include <expected>
 #include <format>
-#include <iterator>
 #include <string>
 
 namespace ioj {
-auto start_engine(Window& window, std::wstring const& arguments, LaunchDisplayMode mode)
-    -> ApplicationResult {
-    auto const status{UELibrary_InitW(
-        GetModuleHandleW(nullptr), native_handle(window.sdl_window()), arguments.c_str())};
-    if (status != 0) {
-        IojPlayer_Detach();
-        return ApplicationResult{std::unexpect, std::format("UELibrary_InitW failed ({})", status)};
-    }
-
-    IojPlayer_ReportEngineResult();
+auto start_engine(Window& window,
+                  std::wstring const& arguments,
+                  LaunchDisplayMode mode,
+                  host::NativeEndpoint& endpoint,
+                  host::UnrealMessages& incoming) -> ApplicationResult {
     if (mode != LaunchDisplayMode::Headless) {
-        if (auto result{connect_unreal_window(window.sdl_window())}; !result) {
-            if (auto shutdown{shutdown_engine(window)}; !shutdown) {
-                std::format_to(std::back_inserter(result.error()), "; {}", shutdown.error());
-            }
+        if (auto result{connect_unreal_window(window)}; !result) {
             return result;
         }
     }
+    auto const status{IojPlayer_Start(GetModuleHandleW(nullptr),
+                                      native_handle(window.sdl_window()),
+                                      arguments.c_str(),
+                                      endpoint.messages(),
+                                      incoming)};
+    endpoint.clear();
+    if (status != 0) {
+        disconnect_unreal_window(window.sdl_window());
+        return std::unexpected{std::format("Engine initialization failed ({})", status)};
+    }
     return {};
 }
 
-auto shutdown_engine(Window& window) -> ApplicationResult {
+auto tick_engine(host::NativeEndpoint& endpoint, host::UnrealMessages& incoming)
+    -> ApplicationResult {
+    auto const status{IojPlayer_Tick(endpoint.messages(), incoming)};
+    endpoint.clear();
+    if (status != 0) {
+        return std::unexpected{std::format("Engine tick failed ({})", status)};
+    }
+    return {};
+}
+
+auto shutdown_engine(Window& window, host::NativeEndpoint& endpoint, host::UnrealMessages& incoming)
+    -> ApplicationResult {
+    window.queue_activations(endpoint);
     disconnect_unreal_window(window.sdl_window());
-    auto const status{UELibrary_Shutdown()};
-    IojPlayer_Detach();
+    auto const status{IojPlayer_Shutdown(endpoint.messages(), incoming)};
+    endpoint.clear();
     if (status != 0) {
         return std::unexpected{std::format("Game exited with an error ({})", status)};
     }
-    return {};
-}
-
-auto tick_engine() -> ApplicationResult {
-    if (auto status{UELibrary_Tick()}; status != 0) {
-        return ApplicationResult{std::unexpect, std::format("UELibrary_Tick failed ({})", status)};
-    }
-
-    IojPlayer_ReportEngineResult();
     return {};
 }
 }

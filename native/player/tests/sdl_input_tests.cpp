@@ -64,6 +64,14 @@ class SdlPlayerInput : public ::testing::Test {
     }
     void frame() {
         auto& view{host::tests::presentation};
+        endpoint_.clear();
+        auto const replies{unreal_.messages()};
+        for (auto const [kind, index] : replies.order) {
+            ASSERT_EQ(kind, host::UnrealMessageKind::Hit);
+            ASSERT_TRUE(menu_.activate(replies.hits[index].copy(), {}, {}));
+            view.mode = menu_.input_mode();
+        }
+
         input_->poll();
         do {
             auto const route{
@@ -71,7 +79,7 @@ class SdlPlayerInput : public ::testing::Test {
                     ? InputRoute{InputContext::Menu, !menu_.presentation().navigation_blocked()}
                     : view.route};
             input_->synchronize(route, view.mode);
-            input_->map_pending_events();
+            auto const awaiting_slate{input_->map_pending_events()};
             for (auto const& command : input_->commands()) {
                 switch (command.kind) {
                     case InputCommand::Kind::Action:
@@ -97,42 +105,38 @@ class SdlPlayerInput : public ::testing::Test {
                 }
             }
             input_->clear_commands();
-            auto const outgoing{endpoint_.messages()};
-            for (auto const [kind, index] : outgoing.order) {
-                switch (kind) {
-                    case host::NativeMessageKind::Key:
-                        if (outgoing.keys[index].down) {
-                            view.keys.push_back(outgoing.keys[index].key);
-                        }
-                        break;
-                    case host::NativeMessageKind::Text:
-                        view.text += outgoing.texts[index].text;
-                        break;
-                    case host::NativeMessageKind::Pointer:
-                        view.pointer.push_back(outgoing.pointers[index].action);
-                        if (pointer_hit_ && view.pointer.back() == host::PointerAction::Down) {
-                            unreal_.hit(*pointer_hit_);
-                        }
-                        break;
-                    default:
-                        ADD_FAILURE();
-                        break;
-                }
+            if (awaiting_slate) {
+                break;
             }
-            endpoint_.clear();
-            auto const replies{unreal_.messages()};
-            for (auto const [kind, index] : replies.order) {
-                ASSERT_EQ(kind, host::UnrealMessageKind::Hit);
-                ASSERT_TRUE(menu_.activate(replies.hits[index].copy(), {}, {}));
-                view.mode = menu_.input_mode();
-            }
-            unreal_.clear();
         } while (input_->has_pending_events());
         input_->publish_viewer_step(0.016);
-        for (auto const& step : endpoint_.messages().viewer_steps) {
-            view.motion = step.motion;
+
+        unreal_.clear();
+        auto const outgoing{endpoint_.messages()};
+        for (auto const [kind, index] : outgoing.order) {
+            switch (kind) {
+                case host::NativeMessageKind::Key:
+                    if (outgoing.keys[index].down) {
+                        view.keys.push_back(outgoing.keys[index].key);
+                    }
+                    break;
+                case host::NativeMessageKind::Text:
+                    view.text += outgoing.texts[index].text;
+                    break;
+                case host::NativeMessageKind::Pointer:
+                    view.pointer.push_back(outgoing.pointers[index].action);
+                    if (pointer_hit_ && view.pointer.back() == host::PointerAction::Down) {
+                        unreal_.hit(*pointer_hit_);
+                    }
+                    break;
+                case host::NativeMessageKind::Viewer:
+                    view.motion = outgoing.viewer_steps[index].motion;
+                    break;
+                default:
+                    ADD_FAILURE();
+                    break;
+            }
         }
-        endpoint_.clear();
     }
     void key_event(SDL_Keycode key,
                    SDL_Scancode scancode,
@@ -266,6 +270,9 @@ TEST_F(SdlPlayerInput, SlateHitChangesHowTheNextKeyInThePollIsMapped) {
     pointer.button.down = true;
     ASSERT_TRUE(SDL_PushEvent(&pointer));
     key_event(SDLK_BACKSPACE, SDL_SCANCODE_BACKSPACE);
+    frame();
+    EXPECT_TRUE(host::tests::presentation.text.empty());
+    ASSERT_TRUE(input_->has_pending_events());
     frame();
     EXPECT_EQ(host::tests::presentation.text, "\b");
 }

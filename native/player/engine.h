@@ -1,5 +1,6 @@
 #pragma once
 
+#include <ioj/host/messages.h>
 #include <ioj/settings/launch_display_mode.h>
 #include <ioj/settings/screen_resolution.h>
 #include <ioj/settings/window_display_settings.h>
@@ -11,6 +12,9 @@
 
 namespace ioj {
 class Window;
+namespace host {
+struct NativeEndpoint;
+}
 
 inline constexpr ScreenResolution startup_size{1280, 720};
 
@@ -26,9 +30,14 @@ auto initial_display(LaunchDisplayMode mode,
                      std::optional<ScreenResolution> window_size,
                      WindowDisplaySettings saved) -> std::optional<WindowDisplaySettings>;
 
-auto start_engine(Window& window, std::wstring const& arguments, LaunchDisplayMode mode)
-    -> ApplicationResult;
+auto start_engine(Window& window,
+                  std::wstring const& arguments,
+                  LaunchDisplayMode mode,
+                  host::NativeEndpoint& endpoint,
+                  host::UnrealMessages& incoming) -> ApplicationResult;
 
-auto shutdown_engine(Window& window) -> ApplicationResult;
-auto tick_engine() -> ApplicationResult;
+auto shutdown_engine(Window& window, host::NativeEndpoint& endpoint, host::UnrealMessages& incoming)
+    -> ApplicationResult;
+auto tick_engine(host::NativeEndpoint& endpoint, host::UnrealMessages& incoming)
+    -> ApplicationResult;
 }

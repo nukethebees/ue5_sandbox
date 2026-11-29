@@ -18,7 +18,8 @@ Window::~Window() {
 }
 
 Window::Window(Window&& other) noexcept
-    : preview_{std::exchange(other.preview_, {})}
+    : activations_{std::move(other.activations_)}
+    , preview_{std::exchange(other.preview_, {})}
     , window_{std::exchange(other.window_, nullptr)}
     , supported_resolutions_{std::move(other.supported_resolutions_)} {}
 
@@ -26,6 +27,7 @@ auto Window::operator=(Window&& other) noexcept -> Window& {
     if (this != &other) {
         Window previous{std::move(*this)};
         window_ = std::exchange(other.window_, nullptr);
+        activations_ = std::move(other.activations_);
         preview_ = std::exchange(other.preview_, {});
         supported_resolutions_ = std::move(other.supported_resolutions_);
     }
@@ -76,7 +78,14 @@ auto Window::refresh_resolutions() -> ApplicationResult {
     return {};
 }
 
-auto Window::show(PlayerSettings& settings) -> ApplicationResult {
+void Window::queue_activations(host::NativeEndpoint& endpoint) {
+    for (auto const& event : activations_) {
+        endpoint.activate_window(event);
+    }
+    activations_.clear();
+}
+
+auto Window::show(PlayerSettings& settings, host::NativeEndpoint& endpoint) -> ApplicationResult {
     if (!SDL_ShowWindow(window_) || !SDL_SyncWindow(window_)) {
         return std::unexpected{std::string{SDL_GetError()}};
     }
@@ -86,10 +95,11 @@ auto Window::show(PlayerSettings& settings) -> ApplicationResult {
         return std::unexpected{std::move(actual.error())};
     }
     settings.set_running_display(*actual);
-    return synchronize(true);
+    return synchronize(endpoint, host::ViewportOperation::Show);
 }
 
-auto Window::synchronize_resize(PlayerSettings& settings) -> ApplicationResult {
+auto Window::synchronize_resize(PlayerSettings& settings, host::NativeEndpoint& endpoint)
+    -> ApplicationResult {
     if (SDL_GetWindowFlags(window_) & (SDL_WINDOW_HIDDEN | SDL_WINDOW_MINIMIZED)) {
         return {};
     }
@@ -101,6 +111,6 @@ auto Window::synchronize_resize(PlayerSettings& settings) -> ApplicationResult {
     if (!preview_) {
         settings.set_running_display(*actual);
     }
-    return synchronize(false);
+    return synchronize(endpoint, host::ViewportOperation::Resize);
 }
 }

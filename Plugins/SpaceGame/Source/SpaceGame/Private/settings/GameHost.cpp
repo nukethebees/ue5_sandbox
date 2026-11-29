@@ -1,5 +1,5 @@
 #if defined(UE_LIBRARY_ENABLED) && UE_LIBRARY_ENABLED
-#include <ioj/host/game_host_api.h>
+#include "SpaceGame/UnrealEndpoint.h"
 
 #include "CoreGlobals.h"
 #include "Engine/Engine.h"
@@ -11,7 +11,8 @@
 #include "Widgets/SWindow.h"
 
 namespace ioj {
-auto IojPlayer_InitializeWindow(int x, int y, int width, int height, bool activate) -> bool {
+auto host::UnrealEndpoint::synchronize_viewport(ViewportUpdate const& update) -> bool {
+    auto const [width, height]{update.size};
     auto const window{GEngine->GameViewport->GetWindow().ToSharedRef()};
     auto const native_window{window->GetNativeWindow().ToSharedRef()};
     auto* viewport{GEngine->GameViewport->GetGameViewport()};
@@ -22,14 +23,14 @@ auto IojPlayer_InitializeWindow(int x, int y, int width, int height, bool activa
     GSystemResolution.ResX = width;
     GSystemResolution.ResY = height;
 
-    slate.OnMovedWindow(native_window, x, y);
+    slate.OnMovedWindow(native_window, update.x, update.y);
     slate.OnSizeChanged(native_window, width, height);
     if (viewport && viewport->GetSizeXY() != FIntPoint{width, height}) {
         viewport->SetViewportSize(width, height);
         window->SetViewportSizeDrivenByWindow(true);
     }
 
-    if (activate) {
+    if (update.operation == ViewportOperation::Show) {
         slate.ProcessApplicationActivationEvent(native_window->IsForegroundWindow());
     }
 

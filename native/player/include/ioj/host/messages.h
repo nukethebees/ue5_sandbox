@@ -42,6 +42,23 @@ struct LevelCompletionView {
     bool new_best;
     bool show_results;
 };
+enum class ViewportOperation { Show, Resize, Preview, Revert, Rollback };
+struct ViewportUpdate {
+    ViewportOperation operation;
+    int x;
+    int y;
+    ScreenResolution size;
+};
+struct ViewportResult {
+    ViewportOperation operation;
+    bool synchronized;
+};
+struct WindowActivation {
+    void* window;
+    unsigned message;
+    std::uintptr_t wp;
+    std::intptr_t lp;
+};
 enum class PreferenceOperation { Startup, Save, Restore };
 struct ApplySettings {
     PreferenceOperation operation;
@@ -83,7 +100,9 @@ enum class NativeMessageKind {
     Error,
     Keyboard,
     Capabilities,
-    OpenLevel
+    OpenLevel,
+    Viewport,
+    Activation
 };
 struct NativeMessageHandle {
     NativeMessageKind kind;
@@ -112,6 +131,8 @@ struct NativeMessages {
     MessageSpan<std::string_view> errors;
     MessageSpan<KeyboardLayoutView> keyboards;
     MessageSpan<SystemCapabilitiesView> capabilities;
+    MessageSpan<ViewportUpdate> viewports;
+    MessageSpan<WindowActivation> activations;
 };
 enum class UnrealMessageKind {
     Hit,
@@ -121,6 +142,7 @@ enum class UnrealMessageKind {
     EditText,
     SimulationMode,
     Applied,
+    ViewportApplied,
     LevelInitialized,
     PausePresentationFailed,
     MainMenuReady,
@@ -147,5 +169,6 @@ struct UnrealMessages {
     MessageSpan<levels::LaunchMode> simulation_modes;
     MessageSpan<SettingsAppliedView> settings_results;
     MessageSpan<std::string_view> level_results;
+    MessageSpan<ViewportResult> viewport_results;
 };
 }

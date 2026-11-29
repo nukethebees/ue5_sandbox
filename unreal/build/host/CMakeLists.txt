@@ -24,7 +24,7 @@ target_sources(IojPlayer
     "${host_directory}/application.cpp"
     "${host_directory}/input/input_system.cpp"
     "${host_directory}/input/physical/physical_input_system.cpp"
-    "${host_directory}/loaded_level.cpp"
+    "${host_directory}/level_controls.cpp"
     "${host_directory}/engine.cpp"
     "${host_directory}/windows/engine.cpp"
     "${host_directory}/window.cpp"
