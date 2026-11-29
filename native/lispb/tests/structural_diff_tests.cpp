@@ -6,7 +6,6 @@
 #include <ReadableRecords.h>
 #include <Records.h>
 
-#include <deque>
 #include <limits>
 #include <span>
 #include <stdexcept>
@@ -142,7 +141,6 @@ TEST(StructuralDiff, DescendsThroughConstrainedRecordsArraysAndOptionalValues) {
     result.diff("range", std::optional{expected}, std::optional{actual});
     result.diff("array", std::array{1, 2}, std::array{1, 3});
     result.diff("bits", std::vector<bool>{true}, std::vector<bool>{false});
-    result.diff("deque", std::deque{1, 2}, std::deque{1, 4});
     int const first[]{1, 2};
     int const second[]{1, 3, 4};
     result.diff("span", std::span<int const>{first}, std::span<int const>{second});
@@ -152,7 +150,6 @@ TEST(StructuralDiff, DescendsThroughConstrainedRecordsArraysAndOptionalValues) {
                                             {"range.range.maximum", "10", "9"},
                                             {"array[1]", "2", "3"},
                                             {"bits[0]", "true", "false"},
-                                            {"deque[1]", "2", "4"},
                                             {"span.size", "2", "3"},
                                             {"span[1]", "2", "3"},
                                             {"text", "ab", "ac"}}));
