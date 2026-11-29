@@ -34,4 +34,18 @@ class BumpResource final : public std::pmr::memory_resource {
     Allocation buffer_;
     std::size_t offset_{};
 };
+
+// Declare before the objects that use the arena so they are destroyed first.
+class BumpResourceScope {
+  public:
+    explicit BumpResourceScope(BumpResource& resource)
+        : resource_{resource} {}
+    ~BumpResourceScope() { resource_.reset(); }
+
+    BumpResourceScope(BumpResourceScope const&) = delete;
+    auto operator=(BumpResourceScope const&) -> BumpResourceScope& = delete;
+
+  private:
+    BumpResource& resource_;
+};
 }

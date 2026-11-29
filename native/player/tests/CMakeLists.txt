@@ -6,7 +6,7 @@ target_sources(native-player-input-tests
     pause_menu_tests.cpp
     ../input/input_system.cpp
     ../input/physical/physical_input_system.cpp
-    ../loaded_level.cpp
+    ../level_controls.cpp
 )
 target_include_directories(native-player-input-tests PRIVATE ../.. ../include)
 target_compile_definitions(native-player-input-tests PRIVATE IOJ_PLAYER_EXPORTS SDL_MAIN_HANDLED)

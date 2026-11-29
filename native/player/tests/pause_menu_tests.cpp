@@ -1,39 +1,74 @@
-#include "player/loaded_level.h"
+#include "player/level_controls.h"
+#include <ioj/memory/bump_resource.h>
 #include <ioj/menu/player_menu.h>
+#include <ioj/sim/levels/level_sim.h>
+
+#include <sbx/memory_resource.h>
 
 #include <gtest/gtest.h>
 
+#include <stdexcept>
+#include <utility>
+
 namespace ioj::tests {
-TEST(PauseMenu, ImmediateResumeWaitsOnlyForTheQueuedSimulationPause) {
-    LevelStorage storage;
+namespace {
+auto level_data() -> sim::LevelSimInitData {
     sim::LevelSimInitData data{};
     data.collision.grid_spec = {{4, 4, 4}, {{1000.f, 1000.f, 1000.f}}};
     for (auto type : EnumTraits<sim::EntityType>::values) {
         data.collision.entity_bounds.set_half_extents(type, {{10.f, 10.f, 10.f}});
     }
-    storage.load(std::move(data), {});
-    auto& level{*storage.get()};
+    data.tick_memory_capacity_bytes = 65536;
+    data.phase_memory_capacity_bytes = 65536;
+    return data;
+}
+}
+TEST(PauseMenu, ImmediateResumeWaitsOnlyForTheQueuedSimulationPause) {
+    memory::BumpResource arena{2 * 1024 * 1024, *sbx::memory::mimalloc_resource()};
+    sim::LevelSim simulation{level_data(), arena};
+    LevelControls level{simulation, levels::ControlContext::Player, levels::LaunchMode::Running};
     using enum sim::LevelState;
     level.set_simulation_mode(levels::LaunchMode::Running);
-    level.simulation.advance(0.0);
+    simulation.advance(0.0);
     level.set_simulation_mode(levels::LaunchMode::Paused);
     level.set_simulation_mode(levels::LaunchMode::Running);
-    EXPECT_EQ(level.simulation.state(), Running);
-    auto const period{level.simulation.clock().tick_period()};
-    level.simulation.advance(period);
-    ASSERT_EQ(level.simulation.state(), Paused);
-    EXPECT_EQ(level.simulation.requested_state(), Running);
-    EXPECT_EQ(level.simulation.clock().get_completed_ticks().value(), 0u);
-    level.simulation.advance(period);
-    EXPECT_EQ(level.simulation.state(), Running);
-    EXPECT_EQ(level.simulation.clock().get_completed_ticks().value(), 1u);
+    EXPECT_EQ(simulation.state(), Running);
+    auto const period{simulation.clock().tick_period()};
+    simulation.advance(period);
+    ASSERT_EQ(simulation.state(), Paused);
+    EXPECT_EQ(simulation.requested_state(), Running);
+    EXPECT_EQ(simulation.clock().get_completed_ticks().value(), 0u);
+    simulation.advance(period);
+    EXPECT_EQ(simulation.state(), Running);
+    EXPECT_EQ(simulation.clock().get_completed_ticks().value(), 1u);
 
     level.set_simulation_mode(levels::LaunchMode::Paused);
     level.set_simulation_mode(levels::LaunchMode::Running);
-    auto const result{level.simulation.stop_run(sim::RunEndReason::WorldEnd)};
+    auto const result{simulation.stop_run(sim::RunEndReason::WorldEnd)};
     EXPECT_EQ(result.reason, sim::RunEndReason::WorldEnd);
-    EXPECT_EQ(level.simulation.state(), Stopped);
-    EXPECT_EQ(level.simulation.clock().get_completed_ticks().value(), 1u);
+    EXPECT_EQ(simulation.state(), Stopped);
+    EXPECT_EQ(simulation.clock().get_completed_ticks().value(), 1u);
+}
+TEST(LevelLifetime, ReusesArenaAcrossSuccessAndConstructionFailure) {
+    memory::BumpResource arena{2 * 1024 * 1024, *sbx::memory::mimalloc_resource()};
+    auto run = [&](sim::LevelSimInitData data) {
+        memory::BumpResourceScope const scope{arena};
+        sim::LevelSim simulation{std::move(data), arena};
+        EXPECT_EQ(simulation.state(), sim::LevelState::Paused);
+        simulation.stop_run(sim::RunEndReason::WorldEnd);
+        return arena.used_bytes();
+    };
+    auto const first{run(level_data())};
+    EXPECT_GT(first, 0u);
+    EXPECT_EQ(arena.used_bytes(), 0u);
+    EXPECT_EQ(run(level_data()), first);
+
+    auto invalid{level_data()};
+    invalid.phase_memory_capacity_bytes = 0;
+    EXPECT_THROW(run(std::move(invalid)), std::invalid_argument);
+    EXPECT_EQ(arena.used_bytes(), 0u);
+    EXPECT_EQ(run(level_data()), first);
+    EXPECT_EQ(arena.used_bytes(), 0u);
 }
 TEST(PauseMenu, PausedLaunchPointerSelectionAndOptionsLeaveConfirmation) {
     PlayerMenu menu;
