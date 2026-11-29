@@ -50,6 +50,13 @@ class IojTidyModule : public ClangTidyModule {
                           "ioj-no-weak-ptr",
                           "ioj-no-function",
                           "ioj-no-move-only-function",
+                          "ioj-no-any",
+                          "ioj-no-multimap",
+                          "ioj-no-multiset",
+                          "ioj-no-future",
+                          "ioj-no-promise",
+                          "ioj-no-packaged-task",
+                          "ioj-no-regex",
                           "ioj-no-union"}) {
             factories.registerCheck<RestrictedTypeCheck>(name);
         }

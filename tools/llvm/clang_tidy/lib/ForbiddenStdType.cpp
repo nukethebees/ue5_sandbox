@@ -10,7 +10,7 @@
 
 namespace clang::tidy::ioj {
 
-static bool is_standard_template(TemplateDecl const& declaration) {
+static bool is_standard_declaration(NamedDecl const& declaration) {
     auto const* context{declaration.getDeclContext()};
     while (context->isInlineNamespace()) {
         context = context->getParent();
@@ -23,7 +23,23 @@ static bool is_forbidden_template(TemplateDecl const* declaration, llvm::StringR
         declaration->getName() != forbidden) {
         return false;
     }
-    return is_standard_template(*declaration);
+    return is_standard_declaration(*declaration);
+}
+
+// std::regex is the narrow-character specialization with the standard traits.
+static bool is_std_regex(ClassTemplateSpecializationDecl const& record) {
+    if (!is_forbidden_template(record.getSpecializedTemplate(), "basic_regex")) {
+        return false;
+    }
+    auto const& arguments{record.getTemplateArgs()};
+    auto const& context{record.getASTContext()};
+    if (!context.hasSameType(arguments[0].getAsType(), context.CharTy)) {
+        return false;
+    }
+    auto const* traits{dyn_cast_or_null<ClassTemplateSpecializationDecl>(
+        arguments[1].getAsType()->getAsCXXRecordDecl())};
+    return traits && is_forbidden_template(traits->getSpecializedTemplate(), "regex_traits") &&
+           context.hasSameType(traits->getTemplateArgs()[0].getAsType(), context.CharTy);
 }
 
 static bool contains_type(QualType type,
@@ -111,13 +127,19 @@ static bool contains_type(QualType type,
 
     TemplateDecl const* declaration{};
     llvm::ArrayRef<TemplateArgument> arguments;
-    if (auto const* record{
-            dyn_cast_or_null<ClassTemplateSpecializationDecl>(canonical->getAsCXXRecordDecl())}) {
-        declaration = record->getSpecializedTemplate();
-        arguments = record->getTemplateArgs().asArray();
+    auto const* record{canonical->getAsCXXRecordDecl()};
+    if (auto const* specialization{dyn_cast_or_null<ClassTemplateSpecializationDecl>(record)}) {
+        if (forbidden == "regex" && is_std_regex(*specialization)) {
+            return true;
+        }
+        declaration = specialization->getSpecializedTemplate();
+        arguments = specialization->getTemplateArgs().asArray();
     } else if (auto const* specialization{dyn_cast<TemplateSpecializationType>(canonical)}) {
         declaration = specialization->getTemplateName().getAsTemplateDecl();
         arguments = specialization->template_arguments();
+    } else if (record && record->getIdentifier() && record->getName() == forbidden &&
+               is_standard_declaration(*record)) {
+        return true;
     }
     if (is_forbidden_template(declaration, forbidden)) {
         return true;
@@ -128,7 +150,7 @@ static bool contains_type(QualType type,
     auto const argument_count{arguments.size()};
     for (std::size_t index{}; index < argument_count; ++index) {
         // A map's default allocator mentions pair even when the caller never uses it.
-        if (declaration && is_standard_template(*declaration) &&
+        if (declaration && is_standard_declaration(*declaration) &&
             is_standard_allocator_argument(arguments[index])) {
             auto const* parameters{declaration->getTemplateParameters()};
             if (index < parameters->size()) {

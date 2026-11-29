@@ -85,6 +85,58 @@ class NativePolicyTests(unittest.TestCase):
         lines.append("std::stack<int, std::vector<int>> contiguous_stack;")
         self.audit("\n".join(lines), expected)
 
+    def test_restricted_library_types(self):
+        lines = ["#include <any>", "#include <future>", "#include <map>", "#include <set>",
+                 "#include <regex>", "#include <vector>", "namespace lib = std;"]
+        expected = []
+        for name, spelling in (
+            ("any", "any"), ("multimap", "multimap<int, int>"), ("multiset", "multiset<int>"),
+            ("future", "future<int>"), ("promise", "promise<int>"),
+            ("packaged_task", "packaged_task<int()>"), ("regex", "regex"),
+        ):
+            for declaration in (f"using T_{name} = lib::{spelling};",
+                                f"void nested(std::vector<std::vector<T_{name}>> const&);"):
+                lines.append(declaration)
+                expected.append(("input.cpp", len(lines), "ioj-no-" + name.replace("_", "-")))
+        for declaration, name in (
+            ("auto erased = std::make_any<int>(1);", "any"),
+            ("using SameRegex = std::basic_regex<char, std::regex_traits<char>>;", "regex"),
+            ("using PmrSet = std::pmr::multiset<int>;", "multiset"),
+        ):
+            lines.append(declaration)
+            expected.append(("input.cpp", len(lines), "ioj-no-" + name))
+        lines.extend(["struct Traits : std::regex_traits<char> {};",
+                      "std::basic_regex<char, Traits>* custom_regex;", "std::wregex* wide_regex;",
+                      "std::shared_future<int>* shared_result;", "std::map<int, int> map;",
+                      "namespace app { struct any {}; }", "app::any allowed;"])
+        self.audit("\n".join(lines), expected)
+
+    def test_restricted_function_references(self):
+        vendor = self.native / "third_party"
+        vendor.mkdir()
+        (vendor / "adapter.h").write_text(
+            "#include <cstdlib>\ninline auto vendor_system = &std::system;\n", encoding="utf-8")
+        lines = ['#include "../third_party/adapter.h"', "#include <functional>", "#include <future>",
+                 "#include <ostream>", "namespace lib = std;", "using lib::bind_front;",
+                 "int sum(int, int);", "namespace app { int system(int); void bind(); }",
+                 "int system(int);", "void check(std::ostream& out) {"]
+        expected = []
+        for use in ("std::bind(sum, 1, 2);", "bind_front(sum, 1);", "lib::bind_back(sum, 2);",
+                    "out << std::endl;", "std::endl(out);",
+                    "auto manip = &std::endl<char, std::char_traits<char>>;",
+                    "auto shell = &std::system;", '::system("");',
+                    "std::async(std::launch::deferred, sum, 1, 2);"):
+            lines.append(use)
+            expected.append(("input.cpp", len(lines), "custom-no-restricted-function"))
+        expected.append(("input.cpp", len(lines), "ioj-no-future"))
+        lines.extend(["app::bind(); app::system(1); system(1); out << '\\n';", "}",
+                      "template<class F> auto bind_callback(F f) { return lib::bind_front(f, 1); }"])
+        expected.append(("input.cpp", len(lines), "custom-no-restricted-function"))
+        lines.extend(["namespace app { struct Action {}; void bind_front(Action, int); }",
+                      "template<class T> void bind_argument(T t) { bind_front(t, 1); }",
+                      "void use_action() { bind_argument(app::Action{}); }"])
+        self.audit("\n".join(lines), expected)
+
     def test_language_and_source_ownership(self):
         vendor = self.native / "third_party"
         vendor.mkdir()

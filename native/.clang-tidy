@@ -266,16 +266,38 @@ Checks:
   - ioj-no-weak-ptr
   - ioj-no-function
   - ioj-no-move-only-function
+  - ioj-no-any
+  - ioj-no-multimap
+  - ioj-no-multiset
+  - ioj-no-future
+  - ioj-no-promise
+  - ioj-no-packaged-task
+  - ioj-no-regex
   - ioj-no-union
   - cppcoreguidelines-pro-type-union-access
   - custom-no-virtual
   - custom-no-union-declaration
   - custom-no-exceptions
+  - custom-no-restricted-function
 WarningsAsErrors: 'ioj-no-*,custom-no-*,cppcoreguidelines-pro-type-union-access,clang-tidy-config'
 HeaderFilterRegex: '(^|[/\\])native[/\\]'
 # Clang can retain a relative include such as player/../third_party in diagnostics.
 ExcludeHeaderFilterRegex: '(^|[/\\])((native|\.\.)[/\\]third_party|third_party[/\\]s7)[/\\]'
 CustomChecks:
+  - Name: no-restricted-function
+    # <cstdlib> can expose the same C library function as ::system and std::system.
+    Query: |
+      let restricted namedDecl(anyOf(
+        hasAnyName("::std::bind", "::std::bind_front", "::std::bind_back",
+                   "::std::async", "::std::endl", "::std::system"),
+        functionDecl(hasName("::system"), isExternC())))
+      match declRefExpr(to(functionDecl(restricted))).bind("use")
+      let candidate namedDecl(hasUnderlyingDecl(restricted))
+      match unresolvedLookupExpr(has(nestedNameSpecifierLoc()), hasAnyDeclaration(candidate),
+        unless(hasAnyDeclaration(namedDecl(unless(candidate))))).bind("use")
+    Diagnostic:
+      - BindName: use
+        Message: use of this standard library function requires explicit approval
   - Name: no-virtual
     # Virtuals are approved in test code and for direct memory_resource overrides.
     Query: >-
