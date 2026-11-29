@@ -2,7 +2,8 @@
 (module cpp_ir_builder
   :header "cpp_ir_builder.h"
   :namespace lispb::codegen
-  :prelude ("#include <codegen/ast/cpp_types.h>" "#include <lispb/strings.h>")
+  :prelude ("#include <codegen/ast/cpp_types.h>"
+            "#include <lispb/strings.h>")
   (facade CppIRBuilder @cpp_ir ir_
     :target-storage reference
     :target-access private
@@ -143,7 +144,7 @@
         (parameter result "std::vector<TypeDependencyId>&"))
       (method for_each_child "void" :const true
         (parameter node "NodeId")
-        (parameter visit "std::function<void(NodeId)> const&"))
+        (parameter visit "auto&&"))
       (method merge_adjacent_namespaces "void"
         (parameter file "CppFileId"))
       (method file_index "std::size_t" :target-name "files.index" :const true

@@ -11,6 +11,7 @@
 #include <codegen/ast/function_definition.h>
 #include <codegen/ast/function_flags.h>
 #include <codegen/ast/function_formatting.h>
+#include <codegen/ast/function_implementation_kind.h>
 #include <codegen/ast/function_kind.h>
 #include <codegen/ast/function_parameter_view.h>
 #include <codegen/ast/function_receiver.h>
@@ -73,6 +74,7 @@
 #include <codegen/ast/ir/variables.h>
 #include <codegen/ast/modules.h>
 #include <codegen/ast/node_id.h>
+#include <codegen/ast/node_kind.h>
 #include <codegen/ast/node_list_builder.h>
 #include <codegen/ast/record_definition.h>
 #include <codegen/ast/record_id.h>
@@ -87,7 +89,6 @@
 #include <array>
 #include <concepts>
 #include <cstdint>
-#include <functional>
 #include <initializer_list>
 #include <optional>
 #include <span>
@@ -476,7 +477,7 @@ class CppIR {
     void collect_dependencies(Syntax syntax, std::vector<TypeDependencyId>& result) const;
     void collect_dependencies(Expr expr, std::vector<TypeDependencyId>& result) const;
     void collect_dependencies(NodeId node, std::vector<TypeDependencyId>& result) const;
-    void for_each_child(NodeId node, std::function<void(NodeId)> const& visit) const;
+    void for_each_child(NodeId node, auto&& visit) const;
     // Describe all bindings introduced by raw content or inherited bases in this scope.
     // Structured declarations are collected automatically in addition to these names.
     void set_scope_bindings(NodeId node, std::span<StringId const> names);
@@ -581,6 +582,60 @@ class CppIR {
     ir::FunctionBodies function_bodies_;
     std::vector<Expr> conditional_noexcept_;
 };
+
+void CppIR::for_each_child(NodeId node, auto&& visit) const {
+    auto visit_range = [&](ir::Range range) {
+        for (auto const child : nodes(range)) {
+            visit(child);
+        }
+    };
+    auto const i{node.index()};
+    switch (node.kind()) {
+        case NodeKind::declaration_macro:
+            if (auto const body{declaration_macro_nodes_.body[i]}) {
+                visit_range(block_nodes_.children[body->index()]);
+            }
+            break;
+        case NodeKind::block:
+            visit_range(block_nodes_.children[i]);
+            break;
+        case NodeKind::struct_:
+            visit_range(struct_nodes_.children[i]);
+            break;
+        case NodeKind::namespace_:
+            visit_range(namespace_nodes_.children[i]);
+            break;
+        case NodeKind::function: {
+            auto const implementation{functions_.implementation[function_nodes_.function[i].value]};
+            if (!function_nodes_.declaration[i] &&
+                implementation.kind() == FunctionImplementationKind::body) {
+                visit_range(
+                    block_nodes_.children[function_bodies_.block[implementation.index()].index()]);
+            }
+            break;
+        }
+        case NodeKind::if_stmt:
+            visit_range(if_stmt_nodes_.then_children[i]);
+            if (auto const otherwise{if_stmt_nodes_.else_children[i]}) {
+                visit_range(*otherwise);
+            }
+            break;
+        case NodeKind::for_stmt:
+            visit(for_stmt_nodes_.initializer[i]);
+            visit_range(for_stmt_nodes_.children[i]);
+            break;
+        case NodeKind::switch_stmt: {
+            auto const range{switch_stmt_nodes_.cases[i]};
+            auto const end{range.begin + range.count};
+            for (auto c{range.begin}; c < end; ++c) {
+                visit_range(cases_.body[case_references_[c].value]);
+            }
+            break;
+        }
+        default:
+            break;
+    }
+}
 
 extern template auto CppIR::numeric_literal(std::int8_t) -> Expr;
 extern template auto CppIR::numeric_literal(std::int16_t) -> Expr;

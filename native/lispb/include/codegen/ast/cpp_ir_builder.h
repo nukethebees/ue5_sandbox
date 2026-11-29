@@ -207,8 +207,8 @@ class CppIRBuilder {
         ir_.collect_dependencies(node, result);
     }
 
-    void for_each_child(NodeId node, std::function<void(NodeId)> const& visit) const {
-        ir_.for_each_child(node, visit);
+    void for_each_child(NodeId node, auto&& visit) const {
+        ir_.for_each_child(node, std::forward<decltype(visit)>(visit));
     }
 
     void merge_adjacent_namespaces(CppFileId file) { ir_.merge_adjacent_namespaces(file); }
