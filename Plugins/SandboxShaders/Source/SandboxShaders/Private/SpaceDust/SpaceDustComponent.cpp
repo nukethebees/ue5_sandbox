@@ -302,7 +302,6 @@ class FSpaceDustSceneProxy final : public FPrimitiveSceneProxy {
 
 auto to_native_settings(ioj::FSpaceDustSettings const& settings) -> ioj::space_dust::Tuning {
     return {
-        .enabled = settings.enabled,
         .particle_count = settings.particle_count,
         .random_seed = static_cast<uint32>(FMath::Max(settings.random_seed, 0)),
         .volume_dimensions = ioj::Vector3f{static_cast<float>(settings.volume_dimensions.X),
@@ -323,7 +322,6 @@ auto to_native_settings(ioj::FSpaceDustSettings const& settings) -> ioj::space_d
 
 auto apply_native_settings(ioj::FSpaceDustSettings settings, ioj::space_dust::Tuning const& native)
     -> ioj::FSpaceDustSettings {
-    settings.enabled = native.enabled;
     settings.particle_count = native.particle_count;
     settings.random_seed = static_cast<int32>(native.random_seed);
     settings.volume_dimensions = FVector{

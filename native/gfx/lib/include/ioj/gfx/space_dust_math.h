@@ -11,7 +11,6 @@ namespace ioj::space_dust {
 inline constexpr std::int32_t maximum_particle_count{2048};
 
 struct Tuning {
-    bool enabled{true};
     std::int32_t particle_count{96};
     std::uint32_t random_seed{1337};
     Vector3f volume_dimensions{Vector3f{16000.0f, 12000.0f, 8000.0f}};
