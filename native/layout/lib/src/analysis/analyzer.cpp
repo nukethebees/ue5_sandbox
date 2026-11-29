@@ -17,6 +17,7 @@
 #include <ioj/layout/resolved_variant.hpp>
 #include <ioj/layout/variants.hpp>
 
+#include <lispb/schema/type_definition_kind.h>
 #include <lispb/schema/type_graph.h>
 #include <lispb/strings.h>
 
@@ -190,10 +191,7 @@ void Analyzer::analyze(AnalysisContext& context, std::span<AnalysisRequest const
         storage.totals.push_back(compute_element_totals(context, request, id));
         [[maybe_unused]] auto const kind{context.types.definition(request.type).kind()};
         if (request.accesses) {
-            assert(kind == lispb::schema::TypeDefinitionKind::record ||
-                   kind == lispb::schema::TypeDefinitionKind::union_type ||
-                   kind == lispb::schema::TypeDefinitionKind::tagged_union ||
-                   kind == lispb::schema::TypeDefinitionKind::soa);
+            assert(lispb::schema::is_aggregate(kind));
             run.access = analyze_access(context, request, id);
         }
         if (request.distribution_requested || !request.varint_distribution.empty() ||

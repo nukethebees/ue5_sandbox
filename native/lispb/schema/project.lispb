@@ -38,3 +38,23 @@
     (value artifact :serialized-name "artifact")
     (value targets :serialized-name "targets")
     (projections (cpp))))
+
+(module type_definition_kind
+  :header "schema/type_definition_kind.h"
+  :namespace lispb::schema
+  (enum TypeDefinitionKind std::uint8_t
+    (value external)
+    (value enumeration)
+    (value integer_scalar)
+    (value linear_quantized)
+    (value integer_varint)
+    (value fixed_point)
+    (value mini_float)
+    (value optional_sentinel)
+    (value optional_presence_bit)
+    (value record :groups (aggregate))
+    (value union_type :groups (aggregate))
+    (value soa :groups (aggregate))
+    (value facade)
+    (value tagged_union :groups (aggregate))
+    (projections (cpp))))
