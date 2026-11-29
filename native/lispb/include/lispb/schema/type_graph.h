@@ -142,6 +142,7 @@ class TypeGraph {
     std::map<TypeIdentity, TypeId> identities_;
     std::map<StringId, TypeId> registered_types_;
     std::map<ModuleDeclarationName, TypeId> declarations_by_module_name_;
+    // NOLINTNEXTLINE(ioj-no-multimap)
     std::multimap<StringId, TypeId> declarations_by_spelling_;
 };
 

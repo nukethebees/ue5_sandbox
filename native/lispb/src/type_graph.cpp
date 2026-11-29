@@ -268,13 +268,16 @@ class TypeGraphBuilder {
         graph_.declarations_by_module_name_.emplace(TypeGraph::ModuleDeclarationName{module, name},
                                                     id);
         if (physical.value) {
+            // NOLINTNEXTLINE(ioj-no-multimap)
             graph_.declarations_by_spelling_.emplace(physical, id);
             graph_.declarations_by_module_name_.emplace(
                 TypeGraph::ModuleDeclarationName{module, physical_name.value_or(name)}, id);
         }
         if (physical != logical) {
+            // NOLINTNEXTLINE(ioj-no-multimap)
             graph_.declarations_by_spelling_.emplace(logical, id);
         }
+        // NOLINTNEXTLINE(ioj-no-multimap)
         declarations_by_name_.emplace(name, id);
     }
 
@@ -430,6 +433,7 @@ class TypeGraphBuilder {
                 match = graph_.find_declared(module->second, declared_name);
             }
             if (!match) {
+                // NOLINTNEXTLINE(ioj-no-multimap)
                 auto const [begin, end]{graph_.declarations_by_spelling_.equal_range(spelling)};
                 if (begin != end) {
                     if (std::next(begin) != end) {
@@ -441,8 +445,8 @@ class TypeGraphBuilder {
                     }
                     match = begin->second;
                 } else {
-                    auto const [local_begin,
-                                local_end]{declarations_by_name_.equal_range(spelling)};
+                    auto const [local_begin, local_end]{
+                        declarations_by_name_.equal_range(spelling)}; // NOLINT(ioj-no-multimap)
                     if (local_begin != local_end && std::next(local_begin) == local_end) {
                         match = local_begin->second;
                     }
@@ -1424,6 +1428,7 @@ class TypeGraphBuilder {
     std::vector<TypeId> declarations_;
     std::map<codegen::ModuleHandle, StringId> module_headers_;
     std::map<StringId, codegen::ModuleHandle> modules_by_name_;
+    // NOLINTNEXTLINE(ioj-no-multimap)
     std::multimap<StringId, TypeId> declarations_by_name_;
     std::map<StringId, TypeId> raw_external_types_;
     std::map<ModuleRelation, RelationshipId> relationships_by_source_;
@@ -1537,6 +1542,7 @@ auto TypeGraph::find_named(StringId const identifier, codegen::ModuleHandle cons
     if (auto const local{find_declared(module, identifier)}) {
         return local;
     }
+    // NOLINTNEXTLINE(ioj-no-multimap)
     auto const [begin, end]{declarations_by_spelling_.equal_range(identifier)};
     return begin != end && std::next(begin) == end ? std::optional{begin->second} : std::nullopt;
 }
