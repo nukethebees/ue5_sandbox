@@ -208,6 +208,7 @@ void CollisionUniformGrid::rebuild_entity_grid(EntityAABBs const& entity_aabbs,
     finish_entity_grid();
 }
 void CollisionUniformGrid::begin_entity_grid() {
+    SANDBOX_PROFILE_SCOPE("CollisionUniformGrid::begin_entity_grid");
     if (!is_configured()) {
         fatal_error("Cannot rebuild an unconfigured collision grid");
     }
@@ -216,23 +217,20 @@ void CollisionUniformGrid::begin_entity_grid() {
     auto& storage{entity_storage_};
     auto const dimensions{spec.dimensions};
 
-    {
-        SANDBOX_PROFILE_SCOPE("prepare entity grid");
-
-        for (auto const encoded_cell_index : storage.non_empty_cell_indices) {
-            auto const cell_index{encoded_cell_index.value()};
-            storage.cell_counts[static_cast<std::size_t>(cell_index)] = 0;
-        }
-        storage.non_empty_cell_indices.clear();
-
-        auto const cell_count{dimensions.product<std::size_t>()};
-        if (storage.cell_counts.size() != cell_count) {
-            storage.cell_counts.assign(cell_count, CollisionGridEntityStorage::CellEntryCount{});
-        }
-        storage.cell_offsets.resize(cell_count);
-        storage.cell_write_indices.resize(cell_count);
-        storage.rebuild_entity_data.reset();
+    for (auto const encoded_cell_index : storage.non_empty_cell_indices) {
+        auto const cell_index{encoded_cell_index.value()};
+        storage.cell_counts[static_cast<std::size_t>(cell_index)] = 0;
     }
+
+    storage.non_empty_cell_indices.clear();
+    auto const cell_count{dimensions.product<std::size_t>()};
+    if (storage.cell_counts.size() != cell_count) {
+        storage.cell_counts.assign(cell_count, CollisionGridEntityStorage::CellEntryCount{});
+    }
+
+    storage.cell_offsets.resize(cell_count);
+    storage.cell_write_indices.resize(cell_count);
+    storage.rebuild_entity_data.reset();
 }
 void CollisionUniformGrid::write_entity_bounds(entity_cell_data::View const& output,
                                                EntityAabbRow const output_row,
