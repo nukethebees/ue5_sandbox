@@ -55,10 +55,9 @@ auto Window::configure(WindowDisplaySettings requested)
 
 auto Window::preview(WindowDisplaySettings requested, host::NativeEndpoint& endpoint)
     -> PlatformResult {
-    auto const flags{SDL_GetWindowFlags(window_)};
-    Preview previous{.maximized = (flags & SDL_WINDOW_MAXIMIZED) != 0,
-                     .fullscreen = (flags & SDL_WINDOW_FULLSCREEN) != 0};
-    if (previous.maximized && (!SDL_RestoreWindow(window_) || !SDL_SyncWindow(window_))) {
+    Preview previous{.flags = SDL_GetWindowFlags(window_)};
+    if ((previous.flags & SDL_WINDOW_MAXIMIZED) != 0 &&
+        (!SDL_RestoreWindow(window_) || !SDL_SyncWindow(window_))) {
         return std::unexpected{std::string{SDL_GetError()}};
     }
 
@@ -100,11 +99,13 @@ auto Window::revert_preview(host::NativeEndpoint& endpoint, host::ViewportOperat
     -> PlatformResult {
     assert(preview_);
     auto const& previous{*preview_};
-    if (!SDL_SetWindowFullscreen(window_, previous.fullscreen) ||
-        (!previous.fullscreen &&
+    auto const fullscreen{(previous.flags & SDL_WINDOW_FULLSCREEN) != 0};
+    auto const maximized{(previous.flags & SDL_WINDOW_MAXIMIZED) != 0};
+    if (!SDL_SetWindowFullscreen(window_, fullscreen) ||
+        (!fullscreen &&
          (!SDL_SetWindowSize(window_, previous.floating.w, previous.floating.h) ||
           !SDL_SetWindowPosition(window_, previous.floating.x, previous.floating.y))) ||
-        (previous.maximized && !SDL_MaximizeWindow(window_)) || !SDL_SyncWindow(window_)) {
+        (maximized && !SDL_MaximizeWindow(window_)) || !SDL_SyncWindow(window_)) {
         return std::unexpected{std::string{SDL_GetError()}};
     }
     return synchronize(endpoint, operation);

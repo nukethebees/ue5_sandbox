@@ -6,13 +6,12 @@
 #include <ioj/settings/window_display_settings.h>
 
 #include <SDL3/SDL_rect.h>
+#include <SDL3/SDL_video.h>
 
 #include <expected>
 #include <optional>
 #include <string>
 #include <vector>
-
-struct SDL_Window;
 
 namespace ioj {
 class PlayerSettings;
@@ -56,8 +55,7 @@ class Window {
     auto display() const -> std::expected<WindowDisplaySettings, std::string>;
     struct Preview {
         SDL_Rect floating;
-        bool maximized;
-        bool fullscreen;
+        SDL_WindowFlags flags;
         WindowDisplaySettings requested;
     };
     std::vector<host::WindowActivation> activations_;
