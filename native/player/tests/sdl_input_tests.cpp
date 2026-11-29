@@ -1,3 +1,4 @@
+#include "player/input/input_command.h"
 #include "player/input/input_system.h"
 #include <ioj/host/unreal_endpoint.h>
 #include <ioj/menu/player_menu.h>
@@ -81,26 +82,30 @@ class SdlPlayerInput : public ::testing::Test {
             input_->synchronize(route, view.mode);
             auto const awaiting_slate{input_->map_pending_events()};
             for (auto const& command : input_->commands()) {
-                switch (command.kind) {
-                    case InputCommand::Kind::Action:
-                        view.actions.push_back(command.action);
-                        if (command.action == host::PlayerAction::OpenPause) {
+                switch (command.kind()) {
+                    case InputCommandKind::Action: {
+                        auto const action{command.action()};
+                        view.actions.push_back(action);
+                        if (action == host::PlayerAction::OpenPause) {
                             menu_.open(MenuScreen::Pause);
                             pause_focus_.push_back(menu_.presentation().focus);
-                        } else if (command.action == host::PlayerAction::RequestResume) {
+                        } else if (action == host::PlayerAction::RequestResume) {
                             menu_.open(MenuScreen::Closed);
                         }
                         break;
-                    case InputCommand::Kind::Navigation:
+                    }
+                    case InputCommandKind::Navigation: {
+                        auto const button{command.button()};
                         if (menu_.presentation().screen == MenuScreen::Pause) {
-                            menu_.navigate_pause(command.button.command, command.button.repeat);
+                            menu_.navigate_pause(button.command, button.repeat);
                             pause_focus_.push_back(menu_.presentation().focus);
                         } else {
-                            view.commands.push_back(command.button.command);
+                            view.commands.push_back(button.command);
                         }
                         break;
-                    case InputCommand::Kind::Capture:
-                        view.keys.push_back(command.key);
+                    }
+                    case InputCommandKind::Capture:
+                        view.keys.push_back(command.key());
                         break;
                 }
             }
@@ -376,7 +381,7 @@ TEST_F(LogicalPlayerInput, MenuCommandsPublishOwnedPressesAndRepeats) {
     auto const& transitions{input_->state().transitions};
     ASSERT_EQ(transitions.size(), 4u);
     for (std::size_t i{}; i < 4; ++i) {
-        auto const& button{input_->commands()[i].button};
+        auto const button{input_->commands()[i].button()};
         EXPECT_EQ(button.command, i < 2 ? MenuCommand::Previous : MenuCommand::Down);
         EXPECT_EQ(button.repeat, i == 1 || i == 3);
         EXPECT_EQ(transitions[i].action,
@@ -443,8 +448,8 @@ TEST_F(LogicalPlayerInput, FocusLossClearsHeldActionsAndObserverMotion) {
     map();
     input_->repeat_navigation(0.41);
     ASSERT_EQ(input_->commands().size(), 2u);
-    EXPECT_FALSE(input_->commands().front().button.repeat);
-    EXPECT_TRUE(input_->commands().back().button.repeat);
+    EXPECT_FALSE(input_->commands().front().button().repeat);
+    EXPECT_TRUE(input_->commands().back().button().repeat);
 }
 
 TEST_F(SdlPlayerInput, FocusChangesAndButtonsInOnePollRespectEventOrder) {

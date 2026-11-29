@@ -1,6 +1,7 @@
 #include "player/application.h"
 
 #include "player/engine.h"
+#include "player/input/input_command.h"
 #include "player/input/input_system.h"
 #include "player/level_controls.h"
 #include "player/window.h"
@@ -386,18 +387,18 @@ auto Application::consume_commands(LevelControls* level) -> LoopResult {
     auto const& menu{menu_.presentation()};
     for (std::size_t i{}; i < input_.commands().size(); ++i) {
         auto const command{input_.commands()[i]};
-        switch (command.kind) {
-            case InputCommand::Kind::Action:
+        switch (command.kind()) {
+            case InputCommandKind::Action:
                 if (level && phase_ == PresentationPhase::Presenting) {
-                    collect_result(result, handle_action(command.action, *level), level);
+                    collect_result(result, handle_action(command.action(), *level), level);
                 }
                 break;
-            case InputCommand::Kind::Capture:
-                draft.capture_binding(command.key);
+            case InputCommandKind::Capture:
+                draft.capture_binding(command.key());
                 present_menu({draft.binding_edit().mapping, MenuOperation::BindingPrompt});
                 break;
-            case InputCommand::Kind::Navigation: {
-                auto const button{command.button};
+            case InputCommandKind::Navigation: {
+                auto const button{command.button()};
                 if (draft.binding_edit().prompt != BindingPrompt::Closed) {
                     draft.navigate_binding(button.command, button.repeat);
                     present_menu({draft.binding_edit().mapping, MenuOperation::BindingPrompt});

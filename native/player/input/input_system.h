@@ -1,5 +1,6 @@
 #pragma once
 
+#include "player/input/input_command.h"
 #include "player/input/physical/physical_input_system.h"
 #include "player/native_endpoint.h"
 #include <ioj/input/logical/flight_input.h>
@@ -20,31 +21,6 @@ struct InputRoute {
 struct ObserverInputState {
     ObserverSpeedPreset speed{ObserverSpeedPreset::Normal};
     ObserverLookMode look{ObserverLookMode::Pointer};
-};
-
-struct MenuButton {
-    MenuCommand command;
-    bool repeat;
-};
-
-struct InputCommand {
-    enum class Kind { Action, Navigation, Capture };
-    InputCommand(host::PlayerAction action)
-        : kind{Kind::Action}
-        , action{action} {}
-    InputCommand(MenuButton button)
-        : kind{Kind::Navigation}
-        , button{button} {}
-    InputCommand(PhysicalKey key)
-        : kind{Kind::Capture}
-        , key{key} {}
-
-    Kind kind;
-    union {
-        host::PlayerAction action;
-        MenuButton button;
-        PhysicalKey key;
-    };
 };
 
 class InputSystem {

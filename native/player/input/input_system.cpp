@@ -1,5 +1,6 @@
 #include "player/input/input_system.h"
 
+#include "player/input/input_command.h"
 #include "player/input/physical/physical_input_batch.h"
 
 #include <algorithm>
@@ -384,13 +385,15 @@ auto InputSystem::map_events(PhysicalInputBatch const& events, std::size_t first
         }
         auto const commands{std::span{commands_}.subspan(initial_commands)};
         auto const routing_change{std::ranges::any_of(commands, [](InputCommand const& command) {
-            switch (command.kind) {
-                case InputCommand::Kind::Capture:
-                case InputCommand::Kind::Navigation:
+            switch (command.kind()) {
+                case InputCommandKind::Capture:
+                case InputCommandKind::Navigation:
                     return true;
-                case InputCommand::Kind::Action:
-                    return command.action != host::PlayerAction::BenchmarkNext &&
-                           command.action != host::PlayerAction::ToggleBenchmark;
+                case InputCommandKind::Action: {
+                    auto const action{command.action()};
+                    return action != host::PlayerAction::BenchmarkNext &&
+                           action != host::PlayerAction::ToggleBenchmark;
+                }
             }
             std::unreachable();
         })};
