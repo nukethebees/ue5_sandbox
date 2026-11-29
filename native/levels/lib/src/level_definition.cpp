@@ -87,9 +87,9 @@ auto LevelDefinition::make(LevelDefinitionComponents definition)
                             "Level definition cannot have both a player and an initial camera");
     }
 
-    auto const entities{detail::validate_entities(definition, result)};
+    auto const entity_ids{detail::validate_entities(definition, result)};
     if (definition.camera) {
-        detail::validate_camera(*definition.camera, entities, result);
+        detail::validate_camera(*definition.camera, entity_ids, result);
     }
     auto logic_errors{validate_logic(definition.logic, definition.entities)};
     result.insert(result.end(),

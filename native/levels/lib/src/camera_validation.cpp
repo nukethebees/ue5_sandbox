@@ -5,7 +5,7 @@
 
 namespace ioj::levels::detail {
 void validate_camera(LevelCameraDefinition const& camera,
-                     EntityValidationState const& entities,
+                     IdSet const& entity_ids,
                      Diagnostics& result) {
     if (camera.target_entity_ids.empty()) {
         result.emplace_back(DiagnosticCode::MissingCameraTarget,
@@ -23,7 +23,7 @@ void validate_camera(LevelCameraDefinition const& camera,
                 std::format("Initial camera target {} duplicates entity '{}'", index, id.value));
             continue;
         }
-        if (id.empty() || !entities.by_id.contains(id)) {
+        if (id.empty() || !entity_ids.contains(id)) {
             result.emplace_back(
                 DiagnosticCode::CameraTargetNotFound,
                 "level.camera.look-at",

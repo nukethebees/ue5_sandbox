@@ -1,16 +1,16 @@
 #pragma once
 
-#include "entity_validation_state.h"
+#include <ioj/levels/identifiers.h>
 #include <ioj/levels/level_definition.h>
 
 #include <unordered_set>
 
 namespace ioj::levels::detail {
 
-auto validate_entities(LevelDefinitionComponents const& definition, Diagnostics& result)
-    -> EntityValidationState;
+using IdSet = std::unordered_set<EntityId>;
+auto validate_entities(LevelDefinitionComponents const& definition, Diagnostics& result) -> IdSet;
 void validate_camera(LevelCameraDefinition const& camera,
-                     EntityValidationState const& entities,
+                     IdSet const& entity_ids,
                      Diagnostics& result);
 void validate_collision_grid(sim::OverlapResponseConfig const& grid, Diagnostics& result);
 }

@@ -12,10 +12,9 @@ auto owner(EntitySpawnDefinition const& entity, std::size_t const index) -> std:
 }
 }
 
-auto validate_entities(LevelDefinitionComponents const& definition, Diagnostics& result)
-    -> EntityValidationState {
-    EntityValidationState state;
-    state.by_id.reserve(definition.entities.size());
+auto validate_entities(LevelDefinitionComponents const& definition, Diagnostics& result) -> IdSet {
+    IdSet entity_ids;
+    entity_ids.reserve(definition.entities.size());
     auto const entity_count{definition.entities.size()};
     for (std::size_t index{}; index < entity_count; ++index) {
         auto const& entity{definition.entities[index]};
@@ -24,18 +23,14 @@ auto validate_entities(LevelDefinitionComponents const& definition, Diagnostics&
         auto const is_player{!definition.player_entity_id.empty() &&
                              entity.id == definition.player_entity_id};
 
-        if (!entity.id.empty()) {
-            if (!state.by_id.emplace(entity.id, EntityFacts{entity.team, entity.spawn_time_seconds})
-                     .second) {
-                result.emplace_back(DiagnosticCode::DuplicateEntityId,
-                                    "level.entities.id",
-                                    std::format("{} duplicates authored entity id '{}'",
-                                                entity_owner,
-                                                entity.id.value));
-            }
+        if (!entity.id.empty() && !entity_ids.insert(entity.id).second) {
+            result.emplace_back(DiagnosticCode::DuplicateEntityId,
+                                "level.entities.id",
+                                std::format("{} duplicates authored entity id '{}'",
+                                            entity_owner,
+                                            entity.id.value));
         }
 
-        state.player_found = state.player_found || is_player;
         if (!std::ranges::contains(EnumTraits<Team>::values, entity.team)) {
             result.emplace_back(DiagnosticCode::UnsupportedTeam,
                                 "level.entities.team",
@@ -115,12 +110,12 @@ auto validate_entities(LevelDefinitionComponents const& definition, Diagnostics&
         }
     }
 
-    if (!definition.player_entity_id.empty() && !state.player_found) {
+    if (!definition.player_entity_id.empty() && !entity_ids.contains(definition.player_entity_id)) {
         result.emplace_back(
             DiagnosticCode::PlayerEntityNotFound,
             "level.player",
             std::format("Player entity '{}' is not declared", definition.player_entity_id.value));
     }
-    return state;
+    return entity_ids;
 }
 }
