@@ -46,16 +46,18 @@ namespace ioj {
 struct Application::ActiveLevel {
     ActiveLevel(memory::BumpResource& arena, LaunchRequest&& launch, sim::LevelSimInitData&& data)
         : scope{arena}
-        , request{std::move(launch)}
+        , source{std::move(launch.level)}
+        , options{std::move(launch.options)}
         , simulation{std::move(data), arena}
         , controls{simulation,
-                   request.options.presentation_mode == levels::PresentationMode::SimulationOnly
+                   options.presentation_mode == levels::PresentationMode::SimulationOnly
                        ? levels::ControlContext::Benchmark
-                       : request.options.control_context,
-                   request.options.launch_mode} {}
+                       : options.control_context,
+                   options.launch_mode} {}
 
     memory::BumpResourceScope scope;
-    LaunchRequest request;
+    AvailableLevel source;
+    levels::LaunchOptions options;
     sim::LevelSim simulation;
     LevelControls controls;
     std::chrono::steady_clock::time_point readiness_deadline{std::chrono::steady_clock::now() +
@@ -990,7 +992,7 @@ auto Application::dispatch_work(PlayState& state) -> std::expected<bool, ErrorHa
                 break;
             case LoopControl::Ready:
                 if (state.level) {
-                    std::println("Ready: {}", path_to_utf8(state.level->request.level.source_path));
+                    std::println("Ready: {}", path_to_utf8(state.level->source.source_path));
                 } else {
                     std::println("Ready: MainMenu");
                 }
@@ -1163,12 +1165,11 @@ void Application::close_level(PlayState& state, bool completed, ApplicationResul
     state.level.reset();
 }
 void Application::prepare_level_frame(ActiveLevel& level) {
-    auto const& request{level.request};
     auto& simulation{level.simulation};
     if (phase_ == PresentationPhase::Initializing) {
-        auto const source_path{path_to_utf8(request.level.source_path)};
+        auto const source_path{path_to_utf8(level.source.source_path)};
         auto const setup{bridge::make_level_presentation_setup(
-            request.level.definition, source_path, request.options)};
+            level.source.definition, source_path, level.options)};
         endpoint_.initialize_level(
             {bridge::level_init(setup, simulation), bridge::level_frame(simulation)});
     } else if (phase_ == PresentationPhase::Presenting) {
