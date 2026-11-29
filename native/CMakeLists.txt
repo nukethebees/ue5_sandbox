@@ -84,7 +84,9 @@ add_subdirectory(presentation)
 add_subdirectory(level_authoring)
 add_subdirectory(simulation_benchmark)
 add_subdirectory(image)
-add_subdirectory(mesh_gen)
+if(IOJ_BUILD_MESH_GEN)
+  add_subdirectory(mesh_gen)
+endif()
 add_subdirectory(shaders)
 
 add_custom_target(native-tests
@@ -108,7 +110,6 @@ add_custom_target(native-tests
     native-s7-ast-tests
     sbx-mimalloc-tests
     slate-codegen-tests
-    mesh-gen-tests
     check-generated-code
 )
 if(WIN32 AND TARGET SDL3::SDL3-static)

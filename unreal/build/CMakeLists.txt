@@ -19,7 +19,6 @@ set_property(TARGET unreal-native-dependencies PROPERTY FOLDER "Sandbox/Unreal/D
 
 add_custom_target(unreal-generated-inputs
   DEPENDS
-    sandbox-mesh-gen
     check-generated-code
     check-generated-slate-code
     compile-ui-glow-material

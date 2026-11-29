@@ -445,7 +445,7 @@
 		},
 		{
 			"Name": "SandboxMesh",
-			"Enabled": true
+			"Enabled": false
 		},
 		{
 			"Name": "SandboxGameShared",

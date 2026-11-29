@@ -672,6 +672,7 @@ cmake_language(DEFER CALL check_simulation_policy)
             self.assertNotRegex(dry_run, r"(?i)(?:^|[\\/\s])unreal(?:[\\/\s]|$)")
             self.assertNotIn("layout-planner-ui-tests", dry_run)
             self.assertNotIn("image-lab-tests", dry_run)
+            self.assertNotIn("mesh-gen", dry_run)
             self.assertIn("native-simulation-tests", dry_run)
             self.check_test_inventory(build_directory)
 

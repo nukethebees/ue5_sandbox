@@ -43,6 +43,7 @@ class NativePolicyTests(unittest.TestCase):
         self.assertIn(native / "player/main.cpp", player)
         self.assertFalse(player - files, player - files)
         self.assertIn(native / "lispb/src/main.cpp", files)
+        self.assertFalse(any(path.is_relative_to(native / "mesh_gen") for path in files))
 
     def test_preflight_requires_configured_checks(self):
         self.source.write_text("int main() {}\n", encoding="utf-8")

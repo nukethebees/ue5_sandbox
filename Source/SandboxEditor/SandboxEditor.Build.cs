@@ -85,7 +85,6 @@ public class SandboxEditor : ModuleRules
             "NativeProfiles",
             "SandboxUI",
             "SandboxShaders",
-            "SbxMeshGenLab",
             "SpaceGame",
             "SpaceGameSimulation",
             "SpaceGamePresentation",

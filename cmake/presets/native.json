@@ -143,6 +143,16 @@
       "inherits": "win-x64-clangcl-debug-unity"
     },
     {
+      "name": "mesh-gen",
+      "displayName": "Legacy MeshGen library and tests",
+      "inherits": "win-x64-clangcl-debug",
+      "cacheVariables": {
+        "IOJ_BUILD_MESH_GEN": true,
+        "IOJ_BUILD_DEVELOPER_TOOLS": false,
+        "CMAKE_EXPORT_COMPILE_COMMANDS": true
+      }
+    },
+    {
       "name": "native-lean",
       "displayName": "Native libraries without developer applications",
       "inherits": "native",
@@ -202,6 +212,13 @@
       "configurePreset": "native",
       "targets": [
         "developer-tools-build"
+      ]
+    },
+    {
+      "name": "mesh-gen",
+      "configurePreset": "mesh-gen",
+      "targets": [
+        "mesh-gen-tests"
       ]
     },
     {
@@ -319,6 +336,16 @@
     }
   ],
   "testPresets": [
+    {
+      "name": "mesh-gen",
+      "inherits": "test-base",
+      "configurePreset": "mesh-gen",
+      "filter": {
+        "include": {
+          "label": "^mesh-gen$"
+        }
+      }
+    },
     {
       "name": "presets-check",
       "inherits": "test-base",
@@ -484,6 +511,23 @@
     }
   ],
   "workflowPresets": [
+    {
+      "name": "mesh-gen",
+      "steps": [
+        {
+          "type": "configure",
+          "name": "mesh-gen"
+        },
+        {
+          "type": "build",
+          "name": "mesh-gen"
+        },
+        {
+          "type": "test",
+          "name": "mesh-gen"
+        }
+      ]
+    },
     {
       "name": "lispb-host",
       "steps": [
