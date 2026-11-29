@@ -45,10 +45,11 @@
 
 (module native_run_end_reason
   :header "native/levels/lib/include/ioj/sim/levels/run_end_reason.h"
+  :header-include "ioj/sim/levels/run_end_reason.h"
   :namespace ioj::sim
   (enum RunEndReason @native_uint8
     :native-api true
-    :helpers (to-serialized-string try-parse-serialized)
+    :helpers (traits to-serialized-string try-parse-serialized)
     (value LevelCompleted :value "0" :serialized-name "level_completed")
     (value DurationReached :value "1" :serialized-name "duration_reached")
     (value OrchestratorReset :value "2" :serialized-name "orchestrator_reset")

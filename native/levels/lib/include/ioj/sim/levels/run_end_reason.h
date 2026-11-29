@@ -41,6 +41,14 @@ inline constexpr MinMax<sim::RunEndReason> enum_range<sim::RunEndReason>{
     sim::RunEndReason::LevelCompleted, sim::RunEndReason::WorldEnd};
 
 template <>
+struct EnumTraits<sim::RunEndReason> {
+    static constexpr std::array values{sim::RunEndReason::LevelCompleted,
+                                       sim::RunEndReason::DurationReached,
+                                       sim::RunEndReason::OrchestratorReset,
+                                       sim::RunEndReason::WorldEnd};
+};
+
+template <>
 inline constexpr auto enum_strings<sim::RunEndReason, Serialized>{
     PackedStrings{"level_completed\000duration_reached\000orchestrator_reset\000world_end",
                   std::array<std::uint8_t, 5>{0, 16, 33, 52, 62}}};
