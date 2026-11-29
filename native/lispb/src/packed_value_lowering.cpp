@@ -11,6 +11,7 @@
 #include <codegen/schema/declaration_schema.h>
 #include <codegen/schema/declarations.h>
 #include <codegen/schema/enumerator_schemas.h>
+#include <codegen/schema/indices.h>
 #include <codegen/schema/packed_named_code_schemas.h>
 #include <codegen/schema/tagged_union_schemas.h>
 #include <lispb/schema/bit_layout.h>
@@ -727,11 +728,12 @@ class PackedEmitter : public CppIRBuilder {
             auto const& enums{context_.declarations.enums};
             if (auto const& projection{enums.cpp_projection[declaration_id]}) {
                 std::optional<std::uint32_t> underlying_bits;
-                auto const explicit_type{projection->storage
-                                             ? projection->storage
-                                             : enums.underlying_type[declaration_id]};
-                if (explicit_type) {
-                    auto const occurrence{graph_.resolved(graph_.module(logical), *explicit_type)};
+                auto const explicit_type{
+                    projection->storage.value != 0
+                        ? projection->storage
+                        : enums.underlying_type[declaration_id].value_or(TypeRefId{})};
+                if (explicit_type.value != 0) {
+                    auto const occurrence{graph_.resolved(graph_.module(logical), explicit_type)};
                     auto const& occurrences{graph_.occurrences()};
                     auto const underlying{occurrences.cpp_type[occurrence]};
                     if (auto const width{packed_unsigned_width(type_spelling(underlying))}) {

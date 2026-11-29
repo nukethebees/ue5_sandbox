@@ -23,9 +23,9 @@ class ModuleQuery {
     auto soa(std::string_view name) const -> SoaQuery;
   private:
     auto find(std::string_view name, codegen::DeclarationKind kind) const
-        -> std::optional<codegen::DeclarationHandle>;
+        -> codegen::DeclarationHandle;
     codegen::Declarations const* declarations_;
-    std::optional<codegen::ModuleHandle> module_;
+    codegen::ModuleHandle module_;
 };
 
 }

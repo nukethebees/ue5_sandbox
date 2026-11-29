@@ -12,13 +12,13 @@ namespace lispb::schema {
 
 class MemberQuery {
   public:
-    MemberQuery(codegen::Declarations const& store, std::optional<codegen::SoaMemberId> member);
+    MemberQuery(codegen::Declarations const& store, codegen::SoaMemberId member);
     auto exists() const -> bool;
     auto name() const -> std::optional<std::string_view>;
     auto type() const -> std::optional<std::string_view>;
   private:
     codegen::Declarations const* store_;
-    std::optional<codegen::SoaMemberId> member_;
+    codegen::SoaMemberId member_;
 };
 
 }

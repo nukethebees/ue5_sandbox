@@ -22,28 +22,28 @@ ModuleQuery::ModuleQuery(codegen::Declarations const& declarations,
     }
 }
 auto ModuleQuery::exists() const -> bool {
-    return module_.has_value();
+    return module_.value != 0;
 }
 ModuleQuery::ModuleQuery(codegen::Declarations const& declarations, codegen::ModuleHandle module)
     : declarations_{&declarations}
     , module_{module} {}
 auto ModuleQuery::name() const -> std::string_view {
-    if (!module_) {
+    if (!exists()) {
         return {};
     }
     auto const& store{*declarations_};
-    auto const settings{store.module_settings(*module_)};
+    auto const settings{store.module_settings(module_)};
     return store.strings().view(
         store.module_settings_store.name[store.module_settings_store.index(settings)]);
 }
 auto ModuleQuery::declarations() const -> std::vector<DeclarationQuery> {
     std::vector<DeclarationQuery> result;
-    if (!module_ || module_->kind() != codegen::ModuleKind::normal) {
+    if (!exists() || module_.kind() != codegen::ModuleKind::normal) {
         return result;
     }
     auto const& store{*declarations_};
     for (auto const declaration :
-         store.items(store.normal_modules.declarations[store.normal_modules.index(*module_)])) {
+         store.items(store.normal_modules.declarations[store.normal_modules.index(module_)])) {
         result.emplace_back(store, declaration);
     }
     return result;
@@ -54,16 +54,16 @@ auto ModuleQuery::declaration(std::string_view name) const -> DeclarationQuery {
             return declaration;
         }
     }
-    return {*declarations_, std::nullopt};
+    return {*declarations_, {}};
 }
 auto ModuleQuery::find(std::string_view name, codegen::DeclarationKind kind) const
-    -> std::optional<codegen::DeclarationHandle> {
-    if (!module_ || module_->kind() != codegen::ModuleKind::normal) {
+    -> codegen::DeclarationHandle {
+    if (!exists() || module_.kind() != codegen::ModuleKind::normal) {
         return {};
     }
     auto const& store{*declarations_};
     for (auto const declaration :
-         store.items(store.normal_modules.declarations[store.normal_modules.index(*module_)])) {
+         store.items(store.normal_modules.declarations[store.normal_modules.index(module_)])) {
         if (declaration.kind() == kind &&
             store.strings().view(codegen::declaration_name(store, declaration)) == name) {
             return declaration;

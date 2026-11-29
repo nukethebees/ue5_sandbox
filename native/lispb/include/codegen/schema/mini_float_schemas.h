@@ -7,6 +7,7 @@
 #include <lispb/indices.h>
 
 #include <cstdint>
+#include <optional>
 
 namespace lispb::codegen {
 

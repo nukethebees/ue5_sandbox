@@ -297,8 +297,8 @@ class EnumLowering : public CppIRBuilder {
     auto enum_underlying_type(LoweringContext& ctx, DeclarationHandle schema) -> CppTypeId {
         auto const& enums{ctx.declarations.enums};
         if (auto const& projection{enums.cpp_projection[schema]};
-            projection && projection->storage) {
-            return ctx.resolve(*projection->storage);
+            projection && projection->storage.value != 0) {
+            return ctx.resolve(projection->storage);
         }
 
         if (enums.underlying_type[schema].has_value()) {

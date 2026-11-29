@@ -1,5 +1,5 @@
-#include <codegen/schema/declaration_schema.h>
 #include <codegen/schema/declarations.h>
+#include <codegen/schema/type_reference_traversal.h>
 #include <lispb/indexed_column.h>
 #include <lispb/schema/indices.h>
 #include <lispb/strings.h>

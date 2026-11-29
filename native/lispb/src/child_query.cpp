@@ -6,31 +6,30 @@
 
 namespace lispb::schema {
 
-ChildQuery::ChildQuery(codegen::Declarations const& store,
-                       std::optional<codegen::ChildOccurrenceId> child)
+ChildQuery::ChildQuery(codegen::Declarations const& store, codegen::ChildOccurrenceId child)
     : store_{&store}
     , child_{child} {}
 auto ChildQuery::exists() const -> bool {
-    return child_.has_value();
+    return child_.value != 0;
 }
 auto ChildQuery::name() const -> std::optional<std::string_view> {
-    if (!child_) {
+    if (!exists()) {
         return {};
     }
     return store_->strings().view(
-        store_->child_occurrences.name[store_->child_occurrences.index(*child_)]);
+        store_->child_occurrences.name[store_->child_occurrences.index(child_)]);
 }
 auto ChildQuery::bits() const -> std::optional<std::uint32_t> {
-    if (!child_) {
+    if (!exists()) {
         return {};
     }
-    return store_->child_occurrences.bits[store_->child_occurrences.index(*child_)];
+    return store_->child_occurrences.bits[store_->child_occurrences.index(child_)];
 }
 auto ChildQuery::type() const -> std::optional<std::string_view> {
-    if (!child_) {
+    if (!exists()) {
         return {};
     }
-    auto const type{store_->child_occurrences.type[store_->child_occurrences.index(*child_)]};
+    auto const type{store_->child_occurrences.type[store_->child_occurrences.index(child_)]};
     return store_->strings().view(store_->type_refs.name[store_->type_refs.index(type)]);
 }
 

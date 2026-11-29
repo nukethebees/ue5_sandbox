@@ -248,8 +248,8 @@ void CanonicalRenderer::add_projections(codegen::sexpr::FormBuilder& owner,
 
     auto projections{ir_.form("projections", {})};
     auto projection{ir_.form("cpp", {})};
-    if (cpp->storage) {
-        projection.field("storage", build_type_ref(*cpp->storage));
+    if (cpp->storage.value != 0) {
+        projection.field("storage", build_type_ref(cpp->storage));
     }
 
     projections.add(projection.build());

@@ -7,6 +7,8 @@
 #include <lispb/indexed_column.h>
 #include <lispb/indices.h>
 
+#include <optional>
+
 namespace lispb::codegen {
 
 struct OptionalSentinelSchemas {

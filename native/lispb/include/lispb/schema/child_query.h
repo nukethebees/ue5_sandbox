@@ -12,14 +12,14 @@ namespace lispb::schema {
 
 class ChildQuery {
   public:
-    ChildQuery(codegen::Declarations const& store, std::optional<codegen::ChildOccurrenceId> child);
+    ChildQuery(codegen::Declarations const& store, codegen::ChildOccurrenceId child);
     auto exists() const -> bool;
     auto name() const -> std::optional<std::string_view>;
     auto bits() const -> std::optional<std::uint32_t>;
     auto type() const -> std::optional<std::string_view>;
   private:
     codegen::Declarations const* store_;
-    std::optional<codegen::ChildOccurrenceId> child_;
+    codegen::ChildOccurrenceId child_;
 };
 
 }

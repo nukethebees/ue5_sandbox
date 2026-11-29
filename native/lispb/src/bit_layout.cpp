@@ -108,9 +108,9 @@ class BitLayoutResolver {
                 auto underlying{defs_.enums.underlying_type[row]};
                 auto const source{graph_.source_declaration(placement.type)};
                 auto const& projection{graph_.declarations().enums.cpp_projection[source]};
-                if (projection && projection->storage) {
+                if (projection && projection->storage.value != 0) {
                     underlying =
-                        graph_.resolved(graph_.module(placement.type), *projection->storage);
+                        graph_.resolved(graph_.module(placement.type), projection->storage);
                 }
                 auto const signed_underlying{is_valid(underlying) &&
                                              codegen::detail::packed_signed_width(
@@ -195,8 +195,8 @@ class BitLayoutResolver {
                 default:
                     break;
             }
-            if (projection && projection->storage) {
-                return graph_.resolved(graph_.module(type), *projection->storage);
+            if (projection && projection->storage.value != 0) {
+                return graph_.resolved(graph_.module(type), projection->storage);
             }
         }
         return {};

@@ -623,13 +623,13 @@ class Validator {
         auto const domain{domains.find(schema)};
         auto const domain_row{domains.index(domain)};
         std::optional<EnumStorageDomain> storage_domain;
-        auto const underlying_reference{enums.cpp_projection[schema] &&
-                                                enums.cpp_projection[schema]->storage
-                                            ? enums.cpp_projection[schema]->storage
-                                            : enums.underlying_type[schema]};
-        if (underlying_reference) {
-            validate_type(*underlying_reference, enum_context + " underlying");
-            auto const underlying{resolved_type(*underlying_reference)};
+        auto const& projection{enums.cpp_projection[schema]};
+        auto const underlying_reference{projection && projection->storage.value != 0
+                                            ? projection->storage
+                                            : enums.underlying_type[schema].value_or(TypeRefId{})};
+        if (underlying_reference.value != 0) {
+            validate_type(underlying_reference, enum_context + " underlying");
+            auto const underlying{resolved_type(underlying_reference)};
             storage_domain = enum_storage_domain(std::string{types.cpp_types.spelling(underlying)});
         } else {
             auto const derived{lispb::schema::derive_enum_storage_requirement(
@@ -908,7 +908,7 @@ class Validator {
         validate_export_specifier(records.export_specifier[record],
                                   std::format("{} export specifier", record_context));
         if (records.layout[record] == LayoutKind::native && records.cpp_projection[record] &&
-            records.cpp_projection[record]->storage) {
+            records.cpp_projection[record]->storage.value != 0) {
             throw std::invalid_argument{
                 "Native record C++ projection cannot specify integer storage"};
         }
@@ -1065,7 +1065,7 @@ class Validator {
         require_identifier(text(declarations_.unions.name[schema]), "Union name");
         auto const& unions{declarations_.unions};
         if (unions.layout[schema] == LayoutKind::native && unions.cpp_projection[schema] &&
-            unions.cpp_projection[schema]->storage) {
+            unions.cpp_projection[schema]->storage.value != 0) {
             throw std::invalid_argument{
                 "Native union C++ projection cannot specify integer storage"};
         }
@@ -1246,9 +1246,9 @@ class Validator {
         }
 
         auto const projection{representations.cpp_projection[scalar]};
-        if (projection && projection->storage) {
-            validate_type(*projection->storage, ctx + " C++ storage");
-            auto const cpp_type{resolved_type(*projection->storage)};
+        if (projection && projection->storage.value != 0) {
+            validate_type(projection->storage, ctx + " C++ storage");
+            auto const cpp_type{resolved_type(projection->storage)};
             if (!packed_unsigned_width(types.cpp_types.spelling(cpp_type))) {
                 throw std::invalid_argument{
                     std::format("{} C++ storage must be an unsigned fixed-width integer", ctx)};

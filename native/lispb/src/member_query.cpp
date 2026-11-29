@@ -6,24 +6,23 @@
 
 namespace lispb::schema {
 
-MemberQuery::MemberQuery(codegen::Declarations const& store,
-                         std::optional<codegen::SoaMemberId> member)
+MemberQuery::MemberQuery(codegen::Declarations const& store, codegen::SoaMemberId member)
     : store_{&store}
     , member_{member} {}
 auto MemberQuery::exists() const -> bool {
-    return member_.has_value();
+    return member_.value != 0;
 }
 auto MemberQuery::name() const -> std::optional<std::string_view> {
-    if (!member_) {
+    if (!exists()) {
         return {};
     }
-    return store_->strings().view(store_->soa_members.name[store_->soa_members.index(*member_)]);
+    return store_->strings().view(store_->soa_members.name[store_->soa_members.index(member_)]);
 }
 auto MemberQuery::type() const -> std::optional<std::string_view> {
-    if (!member_) {
+    if (!exists()) {
         return {};
     }
-    auto const row{store_->soa_members.index(*member_)};
+    auto const row{store_->soa_members.index(member_)};
     if (store_->soa_members.kind[row] == codegen::SoaMemberKind::nested) {
         return {};
     }

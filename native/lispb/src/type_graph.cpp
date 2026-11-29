@@ -54,6 +54,7 @@
 #include <codegen/schema/type_reference_kind.h>
 #include <codegen/schema/type_reference_part.h>
 #include <codegen/schema/type_reference_role.h>
+#include <codegen/schema/type_reference_traversal.h>
 #include <codegen/schema/type_refs.h>
 #include <codegen/schema/type_registry.h>
 #include <codegen/schema/umbrella_module_schemas.h>
@@ -886,9 +887,10 @@ class TypeGraphBuilder {
                 scalars.named_codes[scalar_index] = schemas.named_codes[source];
                 scalars.relationship[scalar_index] =
                     relationship(schemas.relationship[source], module_id, "Integer scalar");
-                if (schemas.cpp_projection[source] && schemas.cpp_projection[source]->storage) {
+                if (auto const& projection{schemas.cpp_projection[source]};
+                    projection && projection->storage.value != 0) {
                     scalars.cpp_representation[scalar_index] =
-                        resolve_ref(*schemas.cpp_projection[source]->storage, module_id);
+                        resolve_ref(projection->storage, module_id);
                 }
                 return result;
             }
@@ -1051,8 +1053,8 @@ class TypeGraphBuilder {
                     types.layout[row] = schemas.layout[source];
                     types.bits[row] = schemas.bits[source];
                     auto const projection{schemas.cpp_projection[source]};
-                    if (projection && projection->storage) {
-                        types.storage_type[row] = resolve_ref(*projection->storage, module_id);
+                    if (projection && projection->storage.value != 0) {
+                        types.storage_type[row] = resolve_ref(projection->storage, module_id);
                     }
                 };
                 if (tagged) {
@@ -1076,8 +1078,9 @@ class TypeGraphBuilder {
                     }
                     auto const id{types.append(tag, resolved_children, codes)};
                     types.bits[id] = schemas.bits[source];
-                    if (auto const cpp{schemas.cpp_projection[source]}; cpp && cpp->storage) {
-                        types.storage_type[id] = resolve_ref(*cpp->storage, module_id);
+                    if (auto const cpp{schemas.cpp_projection[source]};
+                        cpp && cpp->storage.value != 0) {
+                        types.storage_type[id] = resolve_ref(cpp->storage, module_id);
                     }
                     return id;
                 }

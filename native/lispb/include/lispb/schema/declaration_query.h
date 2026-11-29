@@ -14,13 +14,13 @@ namespace lispb::schema {
 class DeclarationQuery {
   public:
     DeclarationQuery(codegen::Declarations const& declarations,
-                     std::optional<codegen::DeclarationHandle> declaration);
+                     codegen::DeclarationHandle declaration);
     auto exists() const -> bool;
     auto name() const -> std::string_view;
     auto kind() const -> std::optional<codegen::DeclarationKind>;
     auto source() const -> std::optional<std::string>;
   private:
     codegen::Declarations const* declarations_;
-    std::optional<codegen::DeclarationHandle> declaration_;
+    codegen::DeclarationHandle declaration_;
 };
 }

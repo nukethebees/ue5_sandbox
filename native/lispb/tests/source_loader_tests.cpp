@@ -52,6 +52,7 @@
 #include <codegen/schema/soa_schemas.h>
 #include <codegen/schema/type_reference_kind.h>
 #include <codegen/schema/type_reference_role.h>
+#include <codegen/schema/type_reference_traversal.h>
 #include <codegen/schema/type_refs.h>
 #include <codegen/schema/union_schemas.h>
 #include <codegen/sexpr/source_error.h>
@@ -1291,7 +1292,7 @@ TEST_F(SourceLoaderTest, ReadsPackedValueModule) {
     auto const& value{schema_at(manifest, 0)};
     auto const value_row{packed_values.index(value)};
     EXPECT_EQ(files.text(packed_values.name[value_row]), "FighterState");
-    EXPECT_EQ(files.text(type_refs.name[*packed_values.cpp_projection[value_row]->storage]),
+    EXPECT_EQ(files.text(type_refs.name[packed_values.cpp_projection[value_row]->storage]),
               "std::uint32_t");
     EXPECT_EQ(packed_values.byte_order[value_row], PackedByteOrder::big_endian);
     EXPECT_EQ(packed_values.bit_order[value_row], PackedBitOrder::most_significant_first);
@@ -1526,8 +1527,8 @@ TEST_F(SourceLoaderTest, ReadsStandaloneIntegerScalarDomain) {
     EXPECT_EQ(integer_scalars.maximum_value[scalar_row], PackedIntegerValue{10});
     EXPECT_FALSE(integer_scalars.bit_width[scalar_row].has_value());
     ASSERT_TRUE(integer_scalars.cpp_projection[scalar_row].has_value());
-    ASSERT_TRUE(integer_scalars.cpp_projection[scalar_row]->storage.has_value());
-    EXPECT_EQ(files.text(type_refs.name[*integer_scalars.cpp_projection[scalar_row]->storage]),
+    ASSERT_NE(integer_scalars.cpp_projection[scalar_row]->storage.value, 0u);
+    EXPECT_EQ(files.text(type_refs.name[integer_scalars.cpp_projection[scalar_row]->storage]),
               "std::uint8_t");
     ASSERT_EQ(integer_scalars.named_codes[scalar_row].size(), 2U);
     EXPECT_EQ(packed_named_codes.value[store.items(integer_scalars.named_codes[scalar_row])[1]],

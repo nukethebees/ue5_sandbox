@@ -6,6 +6,7 @@
 #include <codegen/ast/cpp_types.h>
 #include <codegen/schema/declaration_schema.h>
 #include <codegen/schema/declarations.h>
+#include <codegen/schema/type_reference_traversal.h>
 #include <codegen/source_loader.h>
 #include <lispb/compiler_storage.h>
 
@@ -1300,16 +1301,15 @@ void Transaction::apply(DocumentState& state, Manifest& manifest, std::size_t en
                 auto const row{schemas.index(previous)};
                 auto const& old{schemas.cpp_projection[row]};
                 if (old &&
-                    ((!old->storage && text == "auto") ||
-                     (old->storage &&
-                      strings.view(store.type_refs.name[store.type_refs.index(*old->storage)]) ==
+                    ((old->storage.value == 0 && text == "auto") ||
+                     (old->storage.value != 0 &&
+                      strings.view(store.type_refs.name[store.type_refs.index(old->storage)]) ==
                           text))) {
                     return;
                 }
                 replacement = schemas.clone(previous);
                 schemas.cpp_projection[schemas.index(replacement)] =
-                    CppProjection{.storage = text == "auto" ? std::nullopt
-                                                            : std::optional{new_type(store, text)}};
+                    CppProjection{.storage = text == "auto" ? TypeRefId{} : new_type(store, text)};
             };
             if (previous.kind() == DeclarationKind::record) {
                 edit_storage(store.records);

@@ -6,20 +6,19 @@
 
 namespace lispb::schema {
 
-SoaQuery::SoaQuery(codegen::Declarations const& store,
-                   std::optional<codegen::DeclarationHandle> declaration)
+SoaQuery::SoaQuery(codegen::Declarations const& store, codegen::DeclarationHandle declaration)
     : store_{&store}
     , declaration_{declaration} {}
 auto SoaQuery::exists() const -> bool {
-    return declaration_.has_value();
+    return declaration_.value != 0;
 }
 auto SoaQuery::members() const -> std::vector<MemberQuery> {
     std::vector<MemberQuery> result;
-    if (!declaration_) {
+    if (!exists()) {
         return result;
     }
     for (auto const member :
-         store_->items(store_->soas.members[store_->soas.index(*declaration_)])) {
+         store_->items(store_->soas.members[store_->soas.index(declaration_)])) {
         result.emplace_back(*store_, member);
     }
     return result;
