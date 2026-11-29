@@ -342,7 +342,7 @@ class FileLock {
         do {
             bool acquired{};
 #ifdef _WIN32
-            OVERLAPPED overlap{};
+            OVERLAPPED overlap{}; // NOLINT(ioj-no-union)
             acquired = LockFileEx(handle_,
                                   LOCKFILE_EXCLUSIVE_LOCK | LOCKFILE_FAIL_IMMEDIATELY,
                                   0,
@@ -368,7 +368,7 @@ class FileLock {
     ~FileLock() {
 #ifdef _WIN32
         if (handle_ != INVALID_HANDLE_VALUE) {
-            OVERLAPPED overlap{};
+            OVERLAPPED overlap{}; // NOLINT(ioj-no-union)
             UnlockFileEx(handle_, 0, 1, 0, &overlap);
             CloseHandle(handle_);
         }

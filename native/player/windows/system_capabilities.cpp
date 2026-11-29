@@ -149,8 +149,9 @@ auto physical_core_count() -> std::uint32_t {
 auto query_system_capabilities() -> SystemCapabilities {
     SystemCapabilities result;
     result.platform_name = SDL_GetPlatform();
-    SYSTEM_INFO system{};
+    SYSTEM_INFO system{}; // NOLINT(ioj-no-union)
     GetNativeSystemInfo(&system);
+    // NOLINTNEXTLINE(cppcoreguidelines-pro-type-union-access,ioj-no-union)
     switch (system.wProcessorArchitecture) {
         case PROCESSOR_ARCHITECTURE_AMD64:
             result.host_architecture = "x86_64";

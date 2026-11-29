@@ -26,9 +26,10 @@ class TFixedStorage {
     static constexpr auto capacity() noexcept -> size_type { return capacity_value; }
 
     auto data() noexcept -> value_type* {
-        return reinterpret_cast<value_type*>(std::addressof(storage_));
+        return reinterpret_cast<value_type*>(std::addressof(storage_)); // NOLINT(ioj-no-union)
     }
     auto data() const noexcept -> value_type const* {
+        // NOLINTNEXTLINE(ioj-no-union)
         return reinterpret_cast<value_type const*>(std::addressof(storage_));
     }
 
@@ -54,7 +55,7 @@ class TFixedStorage {
   private:
     static constexpr size_type storage_count{Capacity > 0 ? Capacity : 1};
 
-    union FStorage {
+    union FStorage { // NOLINT(custom-no-union-declaration)
         FStorage() noexcept {}
         ~FStorage() noexcept {}
 
@@ -67,6 +68,6 @@ class TFixedStorage {
         assert(index < capacity());
     }
 
-    FStorage storage_;
+    FStorage storage_; // NOLINT(ioj-no-union)
 };
 }
