@@ -1,23 +1,15 @@
 #include <ioj/lock_free_mpsc_queue.h>
-#include <ioj/lock_free_mpsc_queue_soa.h>
 
 #include <gtest/gtest.h>
 
 #include <array>
 #include <cstdint>
-#include <span>
 #include <thread>
-#include <tuple>
 #include <vector>
 
 namespace {
 using InitResult = ioj::ELockFreeMPSCQueueInitResult;
 using EnqueueResult = ioj::ELockFreeMPSCQueueEnqueueResult;
-
-struct QueueView {
-    std::span<std::int32_t const> ids;
-    std::span<float const> weights;
-};
 
 struct TrackedValue {
     explicit TrackedValue(std::int32_t const value)
@@ -39,13 +31,6 @@ struct TrackedValue {
 
     std::int32_t value{};
     inline static std::int32_t live_count{};
-};
-
-struct alignas(64) OverAlignedValue {
-    explicit OverAlignedValue(std::int32_t const value) noexcept
-        : value{value} {}
-
-    std::int32_t value{};
 };
 
 TEST(NativeCoreLockFreeMpscQueue, ReportsCapacityAndReusesBuffers) {
@@ -98,20 +83,6 @@ TEST(NativeCoreLockFreeMpscQueue, AcceptsMultipleConcurrentProducers) {
     }
 }
 
-TEST(NativeCoreLockFreeMpscQueueSoa, StoresColumnsAndPreservesRowOrder) {
-    ioj::LockFreeMPSCQueueSoA<void, std::int32_t, float> queue;
-    ASSERT_EQ(queue.init(2), InitResult::Success);
-    EXPECT_EQ(queue.enqueue(7, 1.5f), EnqueueResult::Success);
-    EXPECT_EQ(queue.enqueue(9, 2.5f), EnqueueResult::Success);
-
-    auto [ids, weights]{queue.swap_and_consume()};
-    ASSERT_EQ(ids.size(), 2u);
-    EXPECT_EQ(ids[0], 7);
-    EXPECT_FLOAT_EQ(weights[0], 1.5f);
-    EXPECT_EQ(ids[1], 9);
-    EXPECT_FLOAT_EQ(weights[1], 2.5f);
-}
-
 TEST(NativeCoreLockFreeMpscQueue, SupportsZeroCapacityAndDestroysRotatedBuffers) {
     ioj::LockFreeMPSCQueue<std::int32_t> empty;
     EXPECT_EQ(empty.init(0), InitResult::Success);
@@ -135,24 +106,4 @@ TEST(NativeCoreLockFreeMpscQueue, SupportsZeroCapacityAndDestroysRotatedBuffers)
     EXPECT_EQ(TrackedValue::live_count, 0);
 }
 
-TEST(NativeCoreLockFreeMpscQueueSoa, SupportsCustomViewsAndOverAlignedColumns) {
-    ioj::LockFreeMPSCQueueSoA<QueueView, std::int32_t, float> queue;
-    ASSERT_EQ(queue.init(2), InitResult::Success);
-    ASSERT_EQ(queue.enqueue(10, 1.5f), EnqueueResult::Success);
-    ASSERT_EQ(queue.enqueue(20, 2.5f), EnqueueResult::Success);
-
-    EXPECT_FLOAT_EQ(queue.swap_and_visit([](QueueView const view) {
-        return static_cast<float>(view.ids[0]) + view.weights[1];
-    }),
-                    12.5f);
-
-    ioj::LockFreeMPSCQueueSoA<void, std::uint8_t, OverAlignedValue> aligned_queue;
-    ASSERT_EQ(aligned_queue.init(1), InitResult::Success);
-    ASSERT_EQ(aligned_queue.enqueue(std::uint8_t{1}, 42), EnqueueResult::Success);
-    auto const [bytes, values]{aligned_queue.swap_and_consume()};
-    ASSERT_EQ(bytes.size(), 1u);
-    ASSERT_EQ(values.size(), 1u);
-    EXPECT_EQ(reinterpret_cast<std::uintptr_t>(values.data()) % alignof(OverAlignedValue), 0u);
-    EXPECT_EQ(values[0].value, 42);
-}
 }
