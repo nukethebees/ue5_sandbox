@@ -3,6 +3,7 @@
 #include "player/input/physical/physical_input.h"
 #include "player/input/physical/physical_input_batch.h"
 #include <ioj/input/physical/keyboard_layout.h>
+#include <ioj/input/physical/window_input_events.h>
 
 #include <SDL3/SDL_events.h>
 #include <SDL3/SDL_gamepad.h>
@@ -10,13 +11,6 @@
 struct SDL_Window;
 
 namespace ioj {
-struct WindowInputEvents {
-    bool close_requested{};
-    bool viewport_changed{};
-    bool display_changed{};
-    bool keyboard_changed{};
-};
-
 class PhysicalInputSystem {
   public:
     explicit PhysicalInputSystem(SDL_Window& window);

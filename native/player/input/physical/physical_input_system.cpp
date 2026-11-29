@@ -157,20 +157,20 @@ auto PhysicalInputSystem::poll() -> WindowInputEvents {
         switch (event.type) {
             case SDL_EVENT_KEYMAP_CHANGED:
                 refresh_keyboard_layout(layout_);
-                window.keyboard_changed = true;
+                window.set_keyboard_changed(true);
                 break;
             case SDL_EVENT_QUIT:
             case SDL_EVENT_WINDOW_CLOSE_REQUESTED:
-                window.close_requested = true;
+                window.set_close_requested(true);
                 break;
             case SDL_EVENT_WINDOW_PIXEL_SIZE_CHANGED:
             case SDL_EVENT_WINDOW_MOVED:
-                window.viewport_changed = true;
+                window.set_viewport_changed(true);
                 break;
             case SDL_EVENT_WINDOW_DISPLAY_CHANGED:
             case SDL_EVENT_DISPLAY_CURRENT_MODE_CHANGED:
             case SDL_EVENT_DISPLAY_DESKTOP_MODE_CHANGED:
-                window.display_changed = true;
+                window.set_display_changed(true);
                 break;
             default:
                 collect(event);

@@ -160,6 +160,8 @@ native/player/application_work.h
 native/player/include/ioj/input/input_command.h
 native/player/include/ioj/input/physical/event_kind.h
 native/player/include/ioj/input/physical/physical_input_tables.h
+native/player/include/ioj/input/physical/window_input_events.h
+native/presentation/lib/include/ioj/presentation/hud_changes.h
 native/profiles/lib/include/ioj/profiles/profile_metadata.h
 native/profiles/lib/include/ioj/profiles/profile_metadata_reader.h
 native/profiles/lib/include/ioj/profiles/profile_metadata_writer.h

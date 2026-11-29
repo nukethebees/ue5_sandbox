@@ -1,10 +1,13 @@
 #include "support/simulation_test_support.h"
 #include <ioj/bridge/level_frame.h>
+#include <ioj/presentation/hud_changes.h>
 #include <ioj/presentation/hud_model.h>
 #include <ioj/sim/levels/level_compilation.h>
 
 namespace ioj::sim::tests {
 namespace hud_test {
+static_assert(sizeof(presentation::HudChanges) == 1);
+
 auto data() -> SimulationScenario {
     SimulationScenario result{make_simulation_data(make_fixture())};
     result.runtime.capital_ships.fighter_spawn_slots_relative_transforms.clear();
@@ -22,6 +25,7 @@ TEST(HudModel, InitialCachesAndChangeDetectionNeedNoWidget) {
     presentation::HudModel hud;
     auto const frame = [&] { return bridge::level_frame(simulation); };
     auto const initial{frame()};
+    EXPECT_FALSE(hud.active());
     hud.initialise(initial.entity_counts, initial.player);
 
     EXPECT_TRUE(hud.active());
@@ -31,14 +35,14 @@ TEST(HudModel, InitialCachesAndChangeDetectionNeedNoWidget) {
     EXPECT_EQ((counts[Team::Blue, EntityType::CapitalShip]), 1);
     EXPECT_EQ((counts[Team::Red, EntityType::CapitalShip]), 1);
     auto const changes{hud.force_sample(initial.entity_counts, initial.player)};
-    EXPECT_FALSE(changes.entity_counts);
-    EXPECT_FALSE(changes.player_status);
-    EXPECT_FALSE(changes.player_flight);
+    EXPECT_FALSE(changes.entity_counts());
+    EXPECT_FALSE(changes.player_status());
+    EXPECT_FALSE(changes.player_flight());
 
     hud.deactivate();
     EXPECT_FALSE(hud.active());
     EXPECT_FALSE(frame().player);
-    EXPECT_FALSE(hud.tick(1, initial.entity_counts, initial.player).entity_counts);
+    EXPECT_FALSE(hud.tick(1, initial.entity_counts, initial.player).entity_counts());
 }
 
 TEST(HudModel, EntityCountsPollAtConfiguredPeriodWithoutWidgets) {
@@ -59,9 +63,12 @@ TEST(HudModel, EntityCountsPollAtConfiguredPeriodWithoutWidgets) {
     auto const team{Team::Red};
     auto const type{EntityType::CapitalShip};
     auto const updated{frame()};
-    EXPECT_FALSE(hud.tick(14, updated.entity_counts, updated.player).entity_counts);
+    EXPECT_FALSE(hud.tick(14, updated.entity_counts, updated.player).entity_counts());
     EXPECT_EQ((hud.entity_count_data()[team, type]), 1);
-    EXPECT_TRUE(hud.tick(1, updated.entity_counts, updated.player).entity_counts);
+    auto const changes{
+        hud.advance(2.5 * hud.seconds_per_tick(), updated.entity_counts, updated.player)};
+    EXPECT_TRUE(changes.entity_counts());
+    EXPECT_FALSE(changes.sampled_speed());
     EXPECT_EQ((hud.entity_count_data()[team, type]), 0);
 }
 

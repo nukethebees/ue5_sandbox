@@ -498,7 +498,7 @@ template <typename Hud>
 void FHUDManager::update_hud(std::optional<presentation::PlayerFrame> const& player,
                              Hud& hud,
                              presentation::HudChanges const& changes) {
-    if (changes.entity_counts) {
+    if (changes.entity_counts()) {
         update_entity_count_hud(hud);
     }
     if constexpr (std::same_as<Hud, UShipHudWidget>) {
@@ -506,14 +506,14 @@ void FHUDManager::update_hud(std::optional<presentation::PlayerFrame> const& pla
         if (!data) {
             return;
         }
-        if (changes.player_status) {
+        if (changes.player_status()) {
             update_player_status_hud(hud, data->status);
         }
-        if (changes.player_flight) {
+        if (changes.player_flight()) {
             update_player_flight_hud(hud, data->flight);
         }
 #if WITH_EDITOR
-        if (changes.sampled_speed) {
+        if (changes.sampled_speed()) {
             update_sampled_speed_hud(player->sampled_speed, hud);
         }
 #endif

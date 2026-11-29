@@ -118,3 +118,14 @@
     (member entity_overlay ioj::settings::EntityOverlay :initializer "")
     (member radar ioj::settings::Radar :initializer "")
     (projections (cpp))))
+
+(module hud_changes
+  :header "native/presentation/lib/include/ioj/presentation/hud_changes.h"
+  :header-include "ioj/presentation/hud_changes.h"
+  :namespace ioj::presentation
+  (record HudChanges :layout packed :bits 4
+    (member entity_counts bool :bits 1)
+    (member player_status bool :bits 1)
+    (member player_flight bool :bits 1)
+    (member sampled_speed bool :bits 1)
+    (projections (cpp :storage std::uint8_t))))

@@ -470,21 +470,21 @@ auto Application::process_input(std::chrono::steady_clock::time_point& previous_
 
     auto const window{input_.poll()};
     window_.queue_activations(endpoint_);
-    if (window.close_requested) {
+    if (window.close_requested()) {
         work_.order.push_back(ApplicationWork::make_quit());
         return {};
     }
-    if (window.keyboard_changed) {
+    if (window.keyboard_changed()) {
         endpoint_.present_keyboard(input_.keyboard());
     }
-    if (window.display_changed) {
+    if (window.display_changed()) {
         if (auto result{window_.refresh_resolutions()}; !result) {
             return std::unexpected{
                 errors_.add(ApplicationError::SynchronizeViewport, std::move(result.error()))};
         }
         publish_settings();
     }
-    if (window.viewport_changed) {
+    if (window.viewport_changed()) {
         if (auto result{window_.synchronize_resize(settings_, endpoint_)}; !result) {
             return std::unexpected{
                 errors_.add(ApplicationError::SynchronizeViewport, std::move(result.error()))};

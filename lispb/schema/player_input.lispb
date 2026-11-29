@@ -413,6 +413,17 @@
     (case Capture @physical_key/PhysicalKey)
     (projections (cpp))))
 
+(module window_input_events
+  :header "native/player/include/ioj/input/physical/window_input_events.h"
+  :header-include "ioj/input/physical/window_input_events.h"
+  :namespace ioj
+  (record WindowInputEvents :layout packed
+    (member close_requested bool :bits 1)
+    (member viewport_changed bool :bits 1)
+    (member display_changed bool :bits 1)
+    (member keyboard_changed bool :bits 1)
+    (projections (cpp :storage std::uint8_t))))
+
 (module physical_event_kind
   :header "native/player/include/ioj/input/physical/event_kind.h"
   :namespace ioj

@@ -4,6 +4,7 @@
 #include "player/native_endpoint.h"
 #include <ioj/input/input_command.h>
 #include <ioj/input/logical/flight_input.h>
+#include <ioj/input/physical/window_input_events.h>
 #include <ioj/sim/player/player_input_frame.h>
 
 #include <array>
