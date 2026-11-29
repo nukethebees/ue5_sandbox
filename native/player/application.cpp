@@ -189,7 +189,7 @@ auto Application::consume_replies(host::UnrealMessages const& incoming, LevelCon
                 }
                 break;
             case ExitRequested:
-                work_.push(LoopControl::Quit);
+                work_.order.push_back(ApplicationWork::make_quit());
                 break;
             case Hit:
                 if (auto update{menu_.activate(incoming.hits[index].copy(),
@@ -366,7 +366,7 @@ void Application::handle_action(host::PlayerAction action, LevelControls& level)
                                           : levels::LaunchMode::Running);
             break;
         case EndBenchmark:
-            work_.push(LoopControl::ReturnToMainMenu);
+            work_.order.push_back(ApplicationWork::make_return_to_main_menu());
             return;
     }
 }
@@ -392,10 +392,10 @@ void Application::choose_pause(host::PauseMenuItem item, LevelControls* level) {
             present_menu(menu_.select(menu_.primary_target(settings_.view())));
             break;
         case LevelSelect:
-            work_.push(LoopControl::ReturnToMainMenu);
+            work_.order.push_back(ApplicationWork::make_return_to_main_menu());
             return;
         case Quit:
-            work_.push(LoopControl::Quit);
+            work_.order.push_back(ApplicationWork::make_quit());
             return;
     }
 }
@@ -471,7 +471,7 @@ auto Application::process_input(std::chrono::steady_clock::time_point& previous_
     auto const window{input_.poll()};
     window_.queue_activations(endpoint_);
     if (window.close_requested) {
-        work_.push(LoopControl::Quit);
+        work_.order.push_back(ApplicationWork::make_quit());
         return {};
     }
     if (window.keyboard_changed) {
@@ -542,7 +542,7 @@ void Application::apply_menu(MenuUpdate update, LevelControls* level) {
         return;
     }
     if (target.kind == MenuTarget::Kind::Page && target.page() == MainMenuItem::Quit) {
-        work_.push(LoopControl::Quit);
+        work_.order.push_back(ApplicationWork::make_quit());
         return;
     }
     if (target.kind == MenuTarget::Kind::Profile || target.kind == MenuTarget::Kind::Outcome) {
@@ -555,7 +555,7 @@ void Application::apply_menu(MenuUpdate update, LevelControls* level) {
     using enum MenuControl;
     switch (target.control()) {
         case ReturnToLevels:
-            work_.push(LoopControl::ReturnToMainMenu);
+            work_.order.push_back(ApplicationWork::make_return_to_main_menu());
             return;
         case Launch: {
             auto const entry{
@@ -916,11 +916,11 @@ auto Application::run_turns(PlayState& state,
         }
         if (!startup && work_.order.empty()) {
             if (completed_frame) {
-                work_.push(LoopControl::Completed);
+                work_.order.push_back(ApplicationWork::make_completed());
             } else if (run_mode_ == RunMode::ExitWhenReady) {
                 if ((state.level && phase_ == PresentationPhase::Presenting) ||
                     (!state.level && phase_ == PresentationPhase::MainMenu)) {
-                    work_.push(LoopControl::Ready);
+                    work_.order.push_back(ApplicationWork::make_ready());
                 } else if (state.level &&
                            std::chrono::steady_clock::now() >= state.level->readiness_deadline) {
                     return std::unexpected{
@@ -957,7 +957,7 @@ auto Application::dispatch_work(PlayState& state) -> ApplicationResult {
         auto const item{work_.order[i]};
         switch (item.kind()) {
             case LoopControl::Launch: {
-                auto request{std::move(work_.launches[item.index()])};
+                auto request{std::move(work_.launches[item.launch().value()])};
                 close_level(state, false, result);
                 if (result) {
                     available_levels_.clear();
@@ -974,7 +974,7 @@ auto Application::dispatch_work(PlayState& state) -> ApplicationResult {
                 }
                 break;
             case LoopControl::RecoverToMainMenu: {
-                auto const error{ErrorHandle{item.index()}};
+                auto const error{item.recover_to_main_menu()};
                 if (run_mode_ == RunMode::ExitWhenReady) {
                     result = std::unexpected{error};
                 } else {

@@ -2,16 +2,6 @@
   :header "native/player/application_work.h"
   :header-include "player/application_work.h"
   :namespace ioj
-  (enum LoopControl @native_uint8
-    :bit-width 3
-    :native-api true
-    (value Launch)
-    (value ReturnToMainMenu)
-    (value Quit)
-    (value Ready)
-    (value Completed)
-    (value RecoverToMainMenu)
-    (projections (cpp)))
   (enum ApplicationError @native_uint8
     :native-api true
     :helpers (to-string)
@@ -38,8 +28,14 @@
     (value SaveScore)
     (value UnexpectedException)
     (projections (cpp)))
-  (integer-scalar WorkPayloadIndex :signed false :bit-width 29)
-  (record ApplicationWork :layout packed :bits 32
-    (member index @WorkPayloadIndex)
-    (member kind LoopControl)
-    (projections (cpp :storage std::uint32_t))))
+  (integer-scalar LaunchRequestIndex :signed false :bit-width 29 (projections (cpp)))
+  (integer-scalar ErrorHandle :signed false :bit-width 29 (projections (cpp)))
+  (tagged-union ApplicationWork :layout packed
+    (tag LoopControl :native-api true)
+    (case Launch @LaunchRequestIndex)
+    (case ReturnToMainMenu)
+    (case Quit)
+    (case Ready)
+    (case Completed)
+    (case RecoverToMainMenu @ErrorHandle)
+    (projections (cpp))))

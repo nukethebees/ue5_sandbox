@@ -2,6 +2,7 @@ add_executable(native-player-input-tests)
 ioj_stage_runtime_dependencies(native-player-input-tests)
 target_sources(native-player-input-tests
   PRIVATE
+    application_queue_tests.cpp
     sdl_input_tests.cpp
     pause_menu_tests.cpp
     ../input/input_system.cpp
