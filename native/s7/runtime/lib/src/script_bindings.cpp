@@ -132,7 +132,27 @@ auto ScriptBindings::import_value(std::string_view directory,
                                   std::string_view path,
                                   char const* export_name,
                                   std::string* source) -> Resolution {
-    auto value{resolve(directory, path, source)};
+    return import_resolved(resolve(directory, path, source), export_name);
+}
+
+auto ScriptBindings::import_source_value(std::string_view source,
+                                         std::string_view label,
+                                         char const* export_name) -> Resolution {
+    if (source.size() > static_cast<std::size_t>(std::numeric_limits<s7_int>::max())) {
+        return Resolution{std::unexpect,
+                          AstErrorCode::LimitExceeded,
+                          "$",
+                          "The import-module source size limit was exceeded."};
+    }
+    auto admission{loader_.begin_load(path_key(std::string{label}), source.size())};
+    if (!admission) {
+        return Resolution{
+            std::unexpect, AstErrorCode::EvaluationFailed, "$", std::move(admission.error())};
+    }
+    return import_resolved(make_resolution(label, source, *admission), export_name);
+}
+
+auto ScriptBindings::import_resolved(Resolution value, char const* export_name) -> Resolution {
     if (!value) {
         return value;
     }
@@ -210,19 +230,26 @@ auto ScriptBindings::resolve(std::string_view directory,
         return Resolution{
             std::unexpect, AstErrorCode::FileReadFailed, "$", std::move(source.error())};
     }
-    GcProtection const filename{scheme_,
-                                s7_make_string(scheme_, path_key(file->narrow_path).c_str())};
-    std::string_view text{*source};
-    if (text.starts_with("\xef\xbb\xbf")) {
-        text.remove_prefix(3);
-    }
-    GcProtection const contents{
-        scheme_,
-        s7_make_string_with_length(scheme_, text.data(), static_cast<s7_int>(text.size()))};
-    GcProtection const token{scheme_, s7_make_integer(scheme_, admission->value)};
+    auto const resolution{make_resolution(path_key(file->narrow_path), *source, *admission)};
     if (captured_source) {
         *captured_source = std::move(*source);
     }
+    return resolution;
+}
+
+auto ScriptBindings::make_resolution(std::string_view label,
+                                     std::string_view source,
+                                     LoadToken load) -> s7_pointer {
+    GcProtection const filename{
+        scheme_,
+        s7_make_string_with_length(scheme_, label.data(), static_cast<s7_int>(label.size()))};
+    if (source.starts_with("\xef\xbb\xbf")) {
+        source.remove_prefix(3);
+    }
+    GcProtection const contents{
+        scheme_,
+        s7_make_string_with_length(scheme_, source.data(), static_cast<s7_int>(source.size()))};
+    GcProtection const token{scheme_, s7_make_integer(scheme_, load.value)};
     return s7_list(scheme_, 3, token.get(), filename.get(), contents.get());
 }
 }

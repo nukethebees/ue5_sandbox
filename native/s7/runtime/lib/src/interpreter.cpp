@@ -105,6 +105,18 @@ auto Interpreter::import_ast(std::string_view directory,
     return impl_->ast(impl_->unpack(*result), {});
 }
 
+auto Interpreter::import_source_ast(std::string_view source,
+                                    std::string_view label,
+                                    char const* export_name,
+                                    AstLimits limits) -> AstResult {
+    impl_->loader_.reset_import_budget();
+    auto result{impl_->bindings_.import_source_value(source, label, export_name)};
+    if (!result) {
+        return AstResult{std::unexpect, {std::move(result.error())}};
+    }
+    return impl_->ast(impl_->unpack(*result), limits);
+}
+
 auto Interpreter::Impl::ast(ValueResult value, AstLimits limits) -> AstResult {
     if (!value) {
         return AstResult{

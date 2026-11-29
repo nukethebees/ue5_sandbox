@@ -31,6 +31,10 @@ class Interpreter {
                                   std::string_view path,
                                   char const* export_name,
                                   std::string* source = nullptr) -> AstResult;
+    [[nodiscard]] auto import_source_ast(std::string_view source,
+                                         std::string_view label,
+                                         char const* export_name,
+                                         AstLimits limits = {}) -> AstResult;
   private:
     struct Impl;
     std::unique_ptr<Impl> impl_;

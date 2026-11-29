@@ -30,6 +30,9 @@ class ScriptBindings {
                       std::string_view path,
                       char const* export_name,
                       std::string* source) -> Resolution;
+    auto import_source_value(std::string_view source,
+                             std::string_view label,
+                             char const* export_name) -> Resolution;
   private:
     static auto context(s7_pointer arguments) -> ScriptBindings&;
     static auto resolve_callback(s7_scheme* scheme, s7_pointer arguments) -> s7_pointer;
@@ -37,6 +40,9 @@ class ScriptBindings {
     static auto abort_callback(s7_scheme* scheme, s7_pointer arguments) -> s7_pointer;
     auto resolve(std::string_view directory, std::string_view path, std::string* source)
         -> Resolution;
+    auto make_resolution(std::string_view label, std::string_view source, LoadToken load)
+        -> s7_pointer;
+    auto import_resolved(Resolution value, char const* export_name) -> Resolution;
 
     s7_scheme* scheme_;
     ScriptLoader& loader_;

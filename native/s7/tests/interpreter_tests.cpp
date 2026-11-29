@@ -386,6 +386,77 @@ TEST(SchemeInterpreter, SourceLoadingPreservesReaderErrorsAndEmptyFiles) {
         interpreter.evaluate(R"((module-ref (import-module "reader-error.scm") 'repaired))")};
     EXPECT_EQ(repaired, "42");
 }
+
+TEST(SchemeInterpreter, ImportsCapturedModuleExportsWithoutReopeningTheLabel) {
+    Interpreter interpreter;
+    auto const ast{interpreter.import_source_ast(
+        "\xef\xbb\xbf(export (rename private snapshot)) (define private '(4 2))",
+        "captured-profile.bsave.bak",
+        "snapshot")};
+    ASSERT_TRUE(ast);
+    auto const children{ast->children(ast->root)};
+    ASSERT_EQ(children.size(), 2u);
+    EXPECT_EQ(ast->integer(children[0]), 4);
+    EXPECT_EQ(ast->integer(children[1]), 2);
+    expect_error(interpreter, "private");
+}
+
+TEST(SchemeInterpreter, CapturedModulesUseNormalExportChecksAndSandboxErrors) {
+    Interpreter interpreter;
+    for (auto const source : {
+             "(export value value) (define value 1)",
+             "(export absent)",
+             "(define value 1)",
+             "(export value) (define value (getenv \"PATH\"))",
+             "(export value) (define value 1",
+         }) {
+        SCOPED_TRACE(source);
+        auto const ast{interpreter.import_source_ast(source, "broken.bsave.bak", "value")};
+        ASSERT_FALSE(ast);
+        ASSERT_FALSE(ast.error().empty());
+        EXPECT_TRUE(ast.error().front().message.contains("broken.bsave.bak"))
+            << ast.error().front().message;
+    }
+    auto const recovered{interpreter.import_source_ast(
+        "(export value) (define value 42)", "recovered.bsave", "value")};
+    ASSERT_TRUE(recovered);
+    EXPECT_EQ(recovered->integer(recovered->root), 42);
+}
+
+TEST(SchemeInterpreter, CapturedModulesShareTheNestedImportBudget) {
+    TemporaryLibrary library;
+    std::string const inner{"(export value) (define value 42)"};
+    std::string const outer{
+        R"((export value) (define value (module-ref (import-module "inner.scm") 'value)))"};
+    library.write("inner.scm", inner);
+    auto limited{library.make_interpreter({
+        .max_total_loaded_bytes = outer.size() + inner.size() - 1,
+    })};
+    auto const rejected{limited.import_source_ast(outer, "outer.bsave", "value")};
+    ASSERT_FALSE(rejected);
+    ASSERT_FALSE(rejected.error().empty());
+    EXPECT_TRUE(rejected.error().front().message.contains("size limit"));
+    auto const retried{limited.import_source_ast(inner, "retry.bsave", "value")};
+    ASSERT_TRUE(retried);
+    EXPECT_EQ(retried->integer(retried->root), 42);
+
+    auto exact{library.make_interpreter({
+        .max_total_loaded_bytes = outer.size() + inner.size(),
+    })};
+    auto const accepted{exact.import_source_ast(outer, "outer.bsave", "value")};
+    ASSERT_TRUE(accepted);
+    EXPECT_EQ(accepted->integer(accepted->root), 42);
+}
+
+TEST(SchemeInterpreter, CapturedModulesApplyAstLimits) {
+    Interpreter interpreter;
+    auto const rejected{interpreter.import_source_ast(
+        "(export value) (define value '(1 2))", "limited.bsave", "value", {.max_nodes = 2})};
+    ASSERT_FALSE(rejected);
+    ASSERT_FALSE(rejected.error().empty());
+    EXPECT_EQ(rejected.error().front().code, AstErrorCode::LimitExceeded);
+}
+
 TEST(SchemeInterpreter, InternalHooksSurviveCollectionAfterBindingsAreRevoked) {
     Interpreter interpreter;
     for (int iteration{}; iteration < 40; ++iteration) {
