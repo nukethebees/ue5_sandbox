@@ -289,6 +289,7 @@ CustomChecks:
   - Name: no-bool-member
     Query: >-
       match fieldDecl(unless(isImplicit()), hasParent(cxxRecordDecl(unless(isUnion()), unless(isLambda()))),
+        unless(isExpansionInFileMatching("(^|[/\\])native[/\\]layout[/\\]([^./\\][^/\\]*[/\\])*[^/\\]+$")),
         hasType(booleanType())).bind("field")
     Diagnostic:
       - BindName: field
@@ -296,6 +297,7 @@ CustomChecks:
   - Name: no-optional-member
     Query: >-
       match fieldDecl(unless(isImplicit()), hasParent(cxxRecordDecl(unless(isUnion()), unless(isLambda()))),
+        unless(isExpansionInFileMatching("(^|[/\\])native[/\\]layout[/\\]([^./\\][^/\\]*[/\\])*[^/\\]+$")),
         hasType(qualType(hasCanonicalType(hasDeclaration(namedDecl(hasName("::std::optional"))))))).bind("field")
     Diagnostic:
       - BindName: field

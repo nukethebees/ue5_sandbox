@@ -58,6 +58,12 @@ class NativePolicyTests(unittest.TestCase):
                 self.assertIn("unknown check 'ioj-no-missing'", run.stderr)
 
     def test_direct_storage_members(self):
+        layout = self.native / "layout"
+        layout.mkdir()
+        (layout / "layout_record.h").write_text(
+            "#include <optional>\n#include <functional>\n"
+            "struct LayoutRecord { bool enabled; std::optional<int> value; };\n"
+            "void visit(std::function<void()> callback);\n", encoding="utf-8")
         vendor = self.native / "third_party"
         vendor.mkdir()
         (vendor / "flags.h").write_text("struct Vendor { bool state; };\n", encoding="utf-8")
@@ -77,7 +83,7 @@ class NativePolicyTests(unittest.TestCase):
             encoding="utf-8",
         )
         self.audit(
-            '#include "../third_party/flags.h"\n#include "storage.h"\n'
+            '#include "layout/layout_record.h"\n#include "../third_party/flags.h"\n#include "storage.h"\n'
             "namespace app { template<class T> struct optional {}; }\n"
             "struct Wrapped { app::optional<int> value; Maybe const& reference; };\n"
             "bool evaluate(Maybe argument) {\n"
@@ -86,7 +92,8 @@ class NativePolicyTests(unittest.TestCase):
             "}\n",
             [("storage.h", 5, "custom-no-bool-member"), ("storage.h", 6, "custom-no-bool-member"),
              ("storage.h", 7, "custom-no-optional-member"),
-             ("storage.h", 12, "custom-no-optional-member")],
+             ("storage.h", 12, "custom-no-optional-member"), ("layout_record.h", 4, "ioj-no-function")],
+            extra_args=[f"--extra-arg=/I{self.native}"],
         )
 
     def test_enum_size_uses_range(self):
