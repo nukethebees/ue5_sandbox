@@ -29,7 +29,6 @@ struct SeparationObservationParameters {
     float close_distance_squared;
     float memory_retention;
     float separation_strength;
-    std::int32_t dense_traffic_neighbour_threshold;
     std::uint32_t integral_bias;
     float float_bias;
 };
@@ -37,7 +36,6 @@ struct SeparationObservationParameters {
 struct SeparationObservation {
     Vector3f steering_memory;
     NavigationRiskTier risk_tier;
-    bool dense_direction_selected;
 };
 
 struct SeparationNeighbour {

@@ -33,6 +33,7 @@
 #include <cstdint>
 #include <limits>
 #include <span>
+#include <utility>
 
 namespace ioj::sim::fighters {
 
@@ -623,6 +624,11 @@ void Sim::update_separation_observations(NavigationScratch& scratch, ThinkingInp
                                                 0.0,
                                                 1.0))
                 : 0.f};
+        constexpr float minimum_dense_separation_strength{1.e-8f};
+        auto const dense_traffic{
+            std::cmp_greater_equal(n_nearby,
+                                   config_.settings.dense_traffic_neighbour_threshold.get()) &&
+            config_.settings.separation_strength > minimum_dense_separation_strength};
         auto const observation{fighters::observe_separation(
             fighter_location,
             entity_ids[fighter_index],
@@ -631,18 +637,17 @@ void Sim::update_separation_observations(NavigationScratch& scratch, ThinkingInp
             // Each scan produces its own neighbour set.
             // NOLINTNEXTLINE(ioj-loop-view-construction)
             {neighbours.data(), static_cast<std::size_t>(n_nearby)},
+            dense_traffic,
             {
                 .separation_radius = separation_radius,
                 .immediate_distance_squared = immediate_distance_sq,
                 .close_distance_squared = close_distance_sq,
                 .memory_retention = static_cast<float>(memory_retention),
                 .separation_strength = config_.settings.separation_strength,
-                .dense_traffic_neighbour_threshold =
-                    config_.settings.dense_traffic_neighbour_threshold,
                 .integral_bias = integral_biases[fighter_index],
                 .float_bias = float_biases[fighter_index],
             })};
-        if (observation.dense_direction_selected) {
+        if (dense_traffic) {
             ++scratch.counters.dense_direction_selection_count;
         }
         set_vector(separation_steering, fighter_index, observation.steering_memory);

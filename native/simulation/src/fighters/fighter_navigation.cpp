@@ -8,7 +8,6 @@
 #include <cassert>
 #include <cmath>
 #include <limits>
-#include <utility>
 
 namespace ioj::sim::fighters {
 using ioj::native_math::safe_normal;
@@ -208,6 +207,7 @@ auto observe_separation(Vector3f const fighter_location,
                         Vector3f const goal_direction,
                         Vector3f const previous_memory,
                         std::span<SeparationNeighbour const> const neighbours,
+                        bool const dense_traffic,
                         SeparationObservationParameters const parameters) noexcept
     -> SeparationObservation {
     assert(neighbours.size() <= static_cast<std::size_t>(separation_neighbour_limit));
@@ -242,9 +242,6 @@ auto observe_separation(Vector3f const fighter_location,
     }
 
     auto const retained_memory{previous_memory * parameters.memory_retention};
-    auto const dense_traffic{
-        std::cmp_greater_equal(neighbour_count, parameters.dense_traffic_neighbour_threshold) &&
-        parameters.separation_strength > safe_normal_tolerance};
     if (dense_traffic) {
         auto const frame{make_avoidance_frame(goal_direction, parameters.float_bias)};
         std::array<Vector3f, avoidance_direction_count> candidates;
@@ -288,7 +285,7 @@ auto observe_separation(Vector3f const fighter_location,
                                                   parameters.immediate_distance_squared,
                                                   parameters.close_distance_squared,
                                                   neighbour_count)};
-    return {steering_memory, risk_tier, dense_traffic};
+    return {steering_memory, risk_tier};
 }
 
 auto choose_navigation_alternative(Vector3f const fighter_location,

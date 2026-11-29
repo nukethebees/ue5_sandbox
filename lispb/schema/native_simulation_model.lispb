@@ -64,14 +64,12 @@
     (member close_distance_squared float)
     (member memory_retention float)
     (member separation_strength float)
-    (member dense_traffic_neighbour_threshold std::int32_t)
     (member integral_bias std::uint32_t)
     (member float_bias float)
     (projections (cpp)))
   (record SeparationObservation
     (member steering_memory @native_vector_3f)
     (member risk_tier ioj::sim::fighters::NavigationRiskTier)
-    (member dense_direction_selected bool)
     (projections (cpp)))
   (record SeparationNeighbour
     (member id @native_unique_id)

@@ -53,6 +53,7 @@ void make_avoidance_choice_order(
                                       Vector3f goal_direction,
                                       Vector3f previous_memory,
                                       std::span<SeparationNeighbour const> neighbours,
+                                      bool dense_traffic,
                                       SeparationObservationParameters parameters) noexcept
     -> SeparationObservation;
 [[nodiscard]] auto
