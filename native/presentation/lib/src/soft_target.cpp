@@ -7,14 +7,10 @@
 #include <cassert>
 #include <cmath>
 #include <limits>
+#include <optional>
 
 namespace ioj::presentation {
 namespace {
-struct ProjectedPosition {
-    Vector2f pixels{};
-    bool on_screen{false};
-};
-
 struct SoftTargetCandidate {
     static constexpr float no_candidate_distance{std::numeric_limits<float>::infinity()};
 
@@ -40,7 +36,7 @@ auto is_better_candidate(SoftTargetCandidate const& candidate, SoftTargetCandida
 
 auto project_to_overlay(OverlayView const& view,
                         Vector3f const world_position,
-                        ProjectedPosition& result) -> bool {
+                        bool const clip_to_viewport = false) -> std::optional<Vector2f> {
     auto const relative{world_position - view.camera_origin};
     auto const& matrix{view.view_projection};
     Vector<float, 4> const projected{relative.x() * matrix[0][0] + relative.y() * matrix[1][0] +
@@ -53,16 +49,15 @@ auto project_to_overlay(OverlayView const& view,
                                          relative.z() * matrix[2][3] + matrix[3][3]};
     if (!std::isfinite(projected.x()) || !std::isfinite(projected.y()) ||
         !std::isfinite(projected.w()) || projected.w() <= 1.e-8f) {
-        return false;
+        return std::nullopt;
     }
 
     auto const inverse_w{1.0f / projected.w()};
     Vector2f const ndc{projected.x() * inverse_w, projected.y() * inverse_w};
-    auto const view_min{view.minimum};
-    auto const view_size{view.size};
-    result.pixels = view_min + Vector2f{ndc.x() * 0.5f + 0.5f, 0.5f - ndc.y() * 0.5f} * view_size;
-    result.on_screen = ndc.x() >= -1.0f && ndc.x() <= 1.0f && ndc.y() >= -1.0f && ndc.y() <= 1.0f;
-    return true;
+    if (clip_to_viewport && !(std::abs(ndc.x()) <= 1.0f && std::abs(ndc.y()) <= 1.0f)) {
+        return std::nullopt;
+    }
+    return view.minimum + Vector2f{ndc.x() * 0.5f + 0.5f, 0.5f - ndc.y() * 0.5f} * view.size;
 }
 
 auto is_supported_entity_type(::ioj::sim::EntityType const type) -> bool {
@@ -245,26 +240,23 @@ auto select_soft_target(std::span<::ioj::presentation::AgentDisplayBatch const> 
                 continue;
             }
 
-            ProjectedPosition projected_entity;
-            if (!project_to_overlay(context.view, position, projected_entity) ||
-                !projected_entity.on_screen) {
+            auto const projected_entity{project_to_overlay(context.view, position, true)};
+            if (!projected_entity) {
                 continue;
             }
 
-            ProjectedPosition projected_aim;
             auto const aim_position{context.aim_origin + aim_direction * distance_along_aim};
-            if (!project_to_overlay(context.view, aim_position, projected_aim)) {
+            auto const projected_aim{project_to_overlay(context.view, aim_position)};
+            if (!projected_aim) {
                 continue;
             }
 
             float projected_radius{};
-            ProjectedPosition projected_edge;
-            if (project_to_overlay(context.view, position + right_offset, projected_edge)) {
-                projected_radius = size(projected_entity.pixels - projected_edge.pixels);
+            if (auto const edge{project_to_overlay(context.view, position + right_offset)}) {
+                projected_radius = size(*projected_entity - *edge);
             }
-            if (project_to_overlay(context.view, position + up_offset, projected_edge)) {
-                projected_radius = std::max(projected_radius,
-                                            size(projected_entity.pixels - projected_edge.pixels));
+            if (auto const edge{project_to_overlay(context.view, position + up_offset)}) {
+                projected_radius = std::max(projected_radius, size(*projected_entity - *edge));
             }
             if (!std::isfinite(projected_radius)) {
                 projected_radius = 0.0f;
@@ -273,16 +265,15 @@ auto select_soft_target(std::span<::ioj::presentation::AgentDisplayBatch const> 
             float world_units_per_pixel{};
             if (world_radius > 1.e-8f && projected_radius > 1.e-8f) {
                 world_units_per_pixel = world_radius / projected_radius;
-            } else if (project_to_overlay(
-                           context.view, position + context.camera_right, projected_edge)) {
-                auto const projected_unit_radius{
-                    size(projected_entity.pixels - projected_edge.pixels)};
+            } else if (auto const edge{
+                           project_to_overlay(context.view, position + context.camera_right)}) {
+                auto const projected_unit_radius{size(*projected_entity - *edge)};
                 if (projected_unit_radius > 1.e-8f) {
                     world_units_per_pixel = 1.0f / projected_unit_radius;
                 }
             }
 
-            auto const centre_distance{size(projected_entity.pixels - projected_aim.pixels)};
+            auto const centre_distance{size(*projected_entity - *projected_aim)};
             auto const centre_score{std::max(centre_distance - centre_tie_radius, 0.0f)};
             auto const surface_distance{
                 std::max(size(context.aim_origin - position) - world_radius, 0.0f)};
