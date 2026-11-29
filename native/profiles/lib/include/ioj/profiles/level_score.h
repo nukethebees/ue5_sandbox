@@ -20,7 +20,6 @@ struct CompletedLevelView {
     levels::LevelMetadataView metadata;
     sim::RunEndReason reason;
     std::optional<Team> winner;
-    std::optional<Team> player_team;
     LevelOutcome outcome;
     Duration elapsed_time;
     KillCount player_team_kills;

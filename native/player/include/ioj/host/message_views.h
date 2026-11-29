@@ -87,7 +87,6 @@ class MessageViews {
         return {{levels::view(level.metadata),
                  level.reason,
                  level.winner,
-                 level.player_team,
                  level.outcome,
                  level.elapsed_time,
                  level.player_team_kills},
