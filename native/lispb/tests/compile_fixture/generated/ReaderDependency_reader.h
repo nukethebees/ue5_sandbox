@@ -37,7 +37,7 @@ struct TypeReader<codegen_compile_fixture::ReaderDependency>
             return ReadResult<value_type>{std::unexpect, std::move(ctx.errors)};
         }
 
-        value_type result{.child = std::move(*value_child)};
+        value_type result{.child = take_field(value_child)};
 
         return result;
     }

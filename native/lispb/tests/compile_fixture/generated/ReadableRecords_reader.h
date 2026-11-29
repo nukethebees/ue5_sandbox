@@ -72,7 +72,7 @@ struct TypeReader<codegen_compile_fixture::PositionalChild>
             return ReadResult<value_type>{std::unexpect, std::move(ctx.errors)};
         }
 
-        value_type result{.name = std::move(*value_name), .count = std::move(*value_count)};
+        value_type result{.name = take_field(value_name), .count = take_field(value_count)};
 
         return result;
     }
@@ -160,7 +160,7 @@ struct TypeReader<codegen_compile_fixture::BoundedInteger>
             return ReadResult<value_type>{std::unexpect, std::move(ctx.errors)};
         }
 
-        value_type result{.value = std::move(*value_value)};
+        value_type result{.value = take_field(value_value)};
 
         return result;
     }
@@ -218,10 +218,10 @@ struct TypeReader<codegen_compile_fixture::ReadableChild>
             return ReadResult<value_type>{std::unexpect, std::move(ctx.errors)};
         }
 
-        value_type result{.name = std::move(*value_name)};
+        value_type result{.name = take_field(value_name)};
 
         if (value_count) {
-            result.count = std::move(*value_count);
+            result.count = take_field(value_count);
         }
         return result;
     }
@@ -317,31 +317,31 @@ struct TypeReader<codegen_compile_fixture::ReadableRecord>
             return ReadResult<value_type>{std::unexpect, std::move(ctx.errors)};
         }
 
-        value_type result{.child = std::move(*value_child)};
+        value_type result{.child = take_field(value_child)};
 
         if (value_values) {
-            result.values = std::move(*value_values);
+            result.values = take_field(value_values);
         }
         if (value_points) {
-            result.points = std::move(*value_points);
+            result.points = take_field(value_points);
         }
         if (value_enabled) {
-            result.enabled = std::move(*value_enabled);
+            result.enabled = take_field(value_enabled);
         }
         if (value_maybe) {
-            result.maybe = std::move(*value_maybe);
+            result.maybe = take_field(value_maybe);
         }
         if (value_scale) {
-            result.scale = std::move(*value_scale);
+            result.scale = take_field(value_scale);
         }
         if (value_offset) {
-            result.offset = std::move(*value_offset);
+            result.offset = take_field(value_offset);
         }
         if (value_title) {
-            result.title = std::move(*value_title);
+            result.title = take_field(value_title);
         }
         if (value_mode) {
-            result.mode = std::move(*value_mode);
+            result.mode = take_field(value_mode);
         }
         return result;
     }

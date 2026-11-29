@@ -38,7 +38,7 @@ struct TypeReader<codegen_compile_fixture::ScalarSettings>
             return ReadResult<value_type>{std::unexpect, std::move(ctx.errors)};
         }
 
-        value_type result{.health = std::move(*value_health)};
+        value_type result{.health = take_field(value_health)};
 
         return result;
     }

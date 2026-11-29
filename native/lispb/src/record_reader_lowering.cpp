@@ -336,6 +336,12 @@ class RecordReaderLowering : public CppIRBuilder {
                                              {named_type("value_type")})};
         auto const failure{
             init_list({type_reference(std_types().unexpect), move(errors)}, result_type)};
+        auto const constructed_value{[&](ChildOccurrenceId const field) {
+            auto const index{members.index(field)};
+            auto const name{ctx.text(members.name[index])};
+            return call(named_type("ioj::s7::take_field", NameOrigin::global),
+                        {named("value_" + name)});
+        }};
         auto body{node_list()};
         if (constructing) {
             for (auto const field : fields) {
@@ -447,10 +453,8 @@ class RecordReaderLowering : public CppIRBuilder {
         for (auto const field : fields) {
             auto const index{members.index(field)};
             if (positional || members.s7[index].required) {
-                auto const name{ctx.text(members.name[index])};
-                initializers.push_back(designated_initializer(
-                    members.name[index],
-                    move(unary(UnaryOperator::dereference, named("value_" + name)))));
+                initializers.push_back(
+                    designated_initializer(members.name[index], constructed_value(field)));
             }
         }
         body.add(variable("value_type", "result", init_list(initializers)), 2);
@@ -461,8 +465,7 @@ class RecordReaderLowering : public CppIRBuilder {
             if (!positional && !options.required) {
                 body.add(if_stmt(named("value_" + name),
                                  block({assignment(member_access(named("result"), name),
-                                                   move(unary(UnaryOperator::dereference,
-                                                              named("value_" + name))))})));
+                                                   constructed_value(field))})));
             }
         }
         body.add(return_stmt(named("result")));
