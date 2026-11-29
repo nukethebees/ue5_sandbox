@@ -2,7 +2,6 @@
 
 #include <ioj/enum_strings.h>
 #include <ioj/enum_traits.h>
-#include <ioj/format_writer.h>
 
 #include <algorithm>
 #include <concepts>
@@ -15,7 +14,6 @@
 #include <string_view>
 #include <type_traits>
 #include <utility>
-#include <variant>
 #include <vector>
 
 namespace ioj {
@@ -27,11 +25,9 @@ struct Difference {
     std::string actual;
 };
 
-using DiffPathComponent = std::variant<std::string_view, std::size_t>;
-
 struct DiffReport {
     template <typename T>
-    void diff(DiffPathComponent component, T const& expected, T const& actual);
+    void diff(auto const& component, T const& expected, T const& actual);
 
     [[nodiscard]] auto empty() const -> bool { return differences.empty() && omitted == 0; }
     [[nodiscard]] auto message() const -> std::string;
@@ -52,9 +48,9 @@ class DiffContext {
         : result_{result} {}
 
     template <typename T>
-    void diff(DiffPathComponent component, T const& expected, T const& actual) {
-        path_.push_back(component);
-        RestorePath const restore{path_};
+    void diff(auto const& component, T const& expected, T const& actual) {
+        RestorePath const restore{path_, path_.size()};
+        append_path(component);
         diff_value(expected, actual, *this);
     }
 
@@ -64,26 +60,26 @@ class DiffContext {
             ++result_.omitted;
             return;
         }
-        std::string path;
-        FormatWriter write{std::back_inserter(path)};
-        for (auto const& component : path_) {
-            if (auto const* name{std::get_if<std::string_view>(&component)}) {
-                if (!path.empty()) {
-                    path += '.';
-                }
-                path += *name;
-            } else {
-                write("[{}]", std::get<std::size_t>(component));
-            }
-        }
-        result_.differences.push_back({std::move(path), describe(expected), describe(actual)});
+        result_.differences.push_back({path_, describe(expected), describe(actual)});
     }
   private:
     struct RestorePath {
-        ~RestorePath() { path.pop_back(); }
+        ~RestorePath() { path.resize(length); }
 
-        std::vector<DiffPathComponent>& path;
+        std::string& path;
+        std::size_t length;
     };
+
+    void append_path(std::string_view name) {
+        if (!path_.empty()) {
+            path_ += '.';
+        }
+        path_ += name;
+    }
+
+    void append_path(std::size_t index) {
+        std::format_to(std::back_inserter(path_), "[{}]", index);
+    }
 
     template <typename T>
     static auto describe(T const& value) -> std::string {
@@ -99,11 +95,11 @@ class DiffContext {
     }
 
     DiffReport& result_;
-    std::vector<DiffPathComponent> path_;
+    std::string path_;
 };
 
 template <typename T>
-void DiffReport::diff(DiffPathComponent component, T const& expected, T const& actual) {
+void DiffReport::diff(auto const& component, T const& expected, T const& actual) {
     DiffContext{*this}.diff(component, expected, actual);
 }
 
