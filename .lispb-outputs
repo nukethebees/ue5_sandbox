@@ -11,7 +11,6 @@ native/level_authoring/lib/include/ioj/levels/authoring/level_inputs_writer.h
 native/level_authoring/lib/include/ioj/levels/authoring/positional_inputs.h
 native/level_authoring/lib/include/ioj/levels/authoring/positional_inputs_reader.h
 native/level_authoring/lib/include/ioj/levels/authoring/positional_inputs_writer.h
-native/level_authoring/lib/include/ioj/levels/authoring/record_constructors.h
 native/levels/lib/include/ioj/gfx/starfield_settings.h
 native/levels/lib/include/ioj/gfx/starfield_settings_reader.h
 native/levels/lib/include/ioj/gfx/starfield_settings_writer.h
@@ -160,6 +159,7 @@ native/player/application_work.h
 native/player/include/ioj/input/input_command_bits.h
 native/player/include/ioj/input/physical/event_kind.h
 native/player/include/ioj/input/physical/physical_input_tables.h
+native/s7/data/lib/include/ioj/s7/record_constructors.h
 native/simulation/include/ioj/sim/capital_ships/capital_entity_data.h
 native/simulation/include/ioj/sim/capital_ships/phase_interface.h
 native/simulation/include/ioj/sim/capital_ships/spawn_interface.h

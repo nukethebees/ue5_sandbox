@@ -119,6 +119,6 @@
     (projections (cpp))))
 
 (module s7_constructors
-  :header "native/level_authoring/lib/include/ioj/levels/authoring/record_constructors.h"
-  :namespace ioj::levels::authoring
+  :header "native/s7/data/lib/include/ioj/s7/record_constructors.h"
+  :namespace ioj::s7
   :s7-constructors true)

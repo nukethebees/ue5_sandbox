@@ -5,7 +5,7 @@
 
 #include <string_view>
 
-namespace ioj::levels::authoring {
+namespace ioj::s7 {
 constexpr auto s7_record_constructors() -> std::string_view {
     return R"cpp(
 (define (lispb-record? tag value)
@@ -303,4 +303,4 @@ constexpr auto s7_record_constructors() -> std::string_view {
     (else (error 'record-error "Unknown record for copy-with: ~S" value))))
 )cpp";
 }
-} // namespace ioj::levels::authoring
+} // namespace ioj::s7

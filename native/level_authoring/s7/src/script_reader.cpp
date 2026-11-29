@@ -3,8 +3,8 @@
 #include <ioj/files.h>
 #include <ioj/levels/authoring/definition_reader.h>
 #include <ioj/levels/authoring/level_inputs_reader.h>
-#include <ioj/levels/authoring/record_constructors.h>
 #include <ioj/s7/interpreter.h>
+#include <ioj/s7/record_constructors.h>
 
 #include <algorithm>
 #include <concepts>
@@ -16,7 +16,7 @@ namespace {
 
 auto dsl_source() -> std::string {
     std::string source{"(begin\n"};
-    source.append(s7_record_constructors());
+    source.append(s7::s7_record_constructors());
     source.append(logic_dsl_source);
     source.append("(define (merge-settings . layers) (cons :merge-settings layers))\n");
     source.append("\n)");
