@@ -5,7 +5,6 @@
 #include <codegen/ast/cpp_types.h>
 #include <codegen/ast/indices.h>
 #include <codegen/ast/parameter_passing.h>
-#include <codegen/ast/type_operation.h>
 #include <codegen/generator.h>
 #include <codegen/schema.h>
 #include <codegen/schema/declaration_handle.h>

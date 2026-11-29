@@ -8,5 +8,4 @@ function_flags.h
 node_kind.h
 parameter_passing.h
 record_kind.h
-type_operation.h
 unary_operator.h

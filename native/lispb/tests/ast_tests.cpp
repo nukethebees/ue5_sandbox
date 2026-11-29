@@ -24,7 +24,6 @@
 #include <codegen/ast/record_kind.h>
 #include <codegen/ast/render_context.h>
 #include <codegen/ast/return_syntax.h>
-#include <codegen/ast/type_operation.h>
 #include <codegen/ast/unary_operator.h>
 #include <codegen/schema/declarations.h>
 #include <lispb/compiler_storage.h>
@@ -566,13 +565,6 @@ TEST_F(AstTest, RejectsOutOfLineDeletedFunction) {
                  std::invalid_argument);
 }
 
-TEST_F(AstTest, TypeOperationsAreStronglyTyped) {
-    auto const type{types.add("FContainer")};
-    types.set_operation(type, TypeOperation::remove_at_swap, "remove_at_swap");
-
-    EXPECT_EQ(types.operation(type, TypeOperation::remove_at_swap), "remove_at_swap");
-}
-
 TEST_F(AstTest, RendersForwardUsingAndFilePolicyNodes) {
     auto const file{ir.files.add(
         {.path = ir.strings.intern("Example.cpp"),
@@ -737,7 +729,6 @@ TEST_F(AstTest, OmitsImportsIntoTheirOwningNamespaceAndRetainsOtherImports) {
 TEST_F(AstTest, RetainsTypeStructureAndPoliciesAcrossCompositionAndDependencies) {
     auto const dependency{types.dependency("a::Token", "Token.h")};
     auto const registered{types.add("a::Token", {dependency}, ParameterPassing::value)};
-    types.set_operation(registered, TypeOperation::remove_at_swap, "erase");
     auto const named{types.reference(registered)};
     auto const pointer{types.decorate(named, "", " const*")};
     auto const array{types.template_type(types.std.array, {pointer, types.intern("2")})};
@@ -748,7 +739,6 @@ TEST_F(AstTest, RetainsTypeStructureAndPoliciesAcrossCompositionAndDependencies)
     EXPECT_NE(emit(array).find("std::array<Token const*, 2> value{};"), std::string::npos);
     EXPECT_NE(emit(copied).find("Token const* value{};"), std::string::npos);
     EXPECT_EQ(types.spelling(array), "std::array<a::Token const*, 2>");
-    EXPECT_EQ(types.operation(copied, TypeOperation::remove_at_swap), "erase");
     EXPECT_EQ(types.parameter_passing(copied), ParameterPassing::value);
     EXPECT_EQ(collected_dependencies(ir, ir.variable(array, "value")),
               (std::vector{types.dependency("std::array", "array"), dependency}));

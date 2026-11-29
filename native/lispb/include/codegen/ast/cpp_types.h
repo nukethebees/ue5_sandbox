@@ -1,7 +1,5 @@
 #pragma once
 
-#include <ioj/enum_array.h>
-
 #include <codegen/ast/cpp_type_dependency_range.h>
 #include <codegen/ast/cpp_type_part.h>
 #include <codegen/ast/cpp_type_shape.h>
@@ -10,7 +8,6 @@
 #include <codegen/ast/ir/range.h>
 #include <codegen/ast/parameter_passing.h>
 #include <codegen/ast/standard_types.h>
-#include <codegen/ast/type_operation.h>
 #include <lispb/indices.h>
 
 #include <cstddef>
@@ -112,14 +109,6 @@ class CppTypes {
     auto parameter_passing(CppTypeId type) const -> ParameterPassing;
     // Configure only an unpublished type returned by add(), never a shared derived type.
     void set_parameter_passing(CppTypeId type, ParameterPassing passing);
-    auto operation(CppTypeId type, TypeOperation operation) const
-        -> std::optional<std::string_view>;
-    auto operation_parameter_passing(CppTypeId type, TypeOperation operation) const
-        -> ParameterPassing;
-    void set_operation(CppTypeId type,
-                       TypeOperation operation,
-                       std::string_view spelling,
-                       ParameterPassing passing = ParameterPassing::const_reference);
 
     auto dependency(std::string_view spelling,
                     std::optional<std::string_view> header = std::nullopt) -> TypeDependencyId;
@@ -144,12 +133,10 @@ class CppTypes {
     auto find(StringId spelling,
               std::span<TypeDependencyId const> dependencies,
               ParameterPassing passing,
-              std::optional<CppTypeId> operation_source,
               CppTypeShape shape) const -> std::optional<CppTypeId>;
     auto intern_shape(std::string_view spelling,
                       std::span<TypeDependencyId const> dependencies,
                       ParameterPassing passing,
-                      std::optional<CppTypeId> operation_source,
                       CppTypeShape shape) -> CppTypeId;
 
     Strings& strings_;
@@ -159,8 +146,6 @@ class CppTypes {
     std::vector<CppTypePart> parts_;
     std::vector<CppTypeDependencyRange> dependencies_;
     std::vector<ParameterPassing> passing_;
-    ioj::EnumArray<std::vector<StringId>, TypeOperation> operations_;
-    ioj::EnumArray<std::vector<ParameterPassing>, TypeOperation> operation_passing_;
     std::vector<TypeDependencyId> dependency_uses_;
     std::unordered_multimap<std::size_t, CppTypeDependencyRange> dependency_lists_;
     std::unordered_multimap<std::uint32_t, CppTypeId> types_by_spelling_;

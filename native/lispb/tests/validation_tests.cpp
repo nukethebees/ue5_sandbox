@@ -4,7 +4,6 @@
 #include <codegen/ast/cpp_ir.h>
 #include <codegen/ast/indices.h>
 #include <codegen/ast/modules.h>
-#include <codegen/ast/type_operation.h>
 #include <codegen/generator.h>
 #include <codegen/schema/child_occurrences.h>
 #include <codegen/schema/declaration_handle.h>
@@ -1923,21 +1922,13 @@ TEST(Validation, RejectsEmptyTypeSpellings) {
                  std::invalid_argument);
 }
 
-TEST(Validation, RejectsInvalidTypeDependencyAndOperationSpellings) {
+TEST(Validation, RejectsInvalidTypeDependencySpellings) {
     CompilerTestContext ctx;
     auto empty_header{
         ctx.storage.cpp_types.add("FValue", {ctx.storage.cpp_types.dependency("FValue", "")})};
     EXPECT_THROW(lower_test_manifest(
                      ctx, manifest_with(ctx, valid_soa_module(ctx), {{"value", empty_header}})),
                  std::invalid_argument);
-
-    auto const invalid_operation{ctx.storage.cpp_types.add("FValue")};
-    ctx.storage.cpp_types.set_operation(
-        invalid_operation, TypeOperation::remove_at_swap, "bad-name");
-    EXPECT_THROW(
-        lower_test_manifest(
-            ctx, manifest_with(ctx, valid_soa_module(ctx), {{"value", invalid_operation}})),
-        std::invalid_argument);
 }
 
 TEST(Validation, RejectsEmptySoaNames) {

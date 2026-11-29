@@ -3,7 +3,6 @@
 #include <codegen/ast/cpp_type_dependency_range.h>
 #include <codegen/ast/indices.h>
 #include <codegen/ast/parameter_passing.h>
-#include <codegen/ast/type_operation.h>
 #include <codegen/fixed_width_integer_types.h>
 #include <lispb/indices.h>
 #include <lispb/strings.h>
@@ -150,12 +149,6 @@ void CppTypes::clear() {
     parts_.clear();
     dependencies_.clear();
     passing_.clear();
-    for (auto& operations : operations_) {
-        operations.clear();
-    }
-    for (auto& passing : operation_passing_) {
-        passing.clear();
-    }
     dependency_uses_.clear();
     dependency_lists_.clear();
     types_by_spelling_.clear();
@@ -217,19 +210,12 @@ auto CppTypes::append(StringId const spelling,
     shapes_.push_back(shape);
     dependencies_.push_back(range);
     passing_.push_back(passing);
-    for (auto& operations : operations_) {
-        operations.emplace_back();
-    }
-    for (auto& operation_passing : operation_passing_) {
-        operation_passing.push_back(ParameterPassing::const_reference);
-    }
     types_by_spelling_.emplace(spelling.value, result);
     return result;
 }
 auto CppTypes::find(StringId const spelling,
                     std::span<TypeDependencyId const> const dependencies,
                     ParameterPassing const passing,
-                    std::optional<CppTypeId> const operation_source,
                     CppTypeShape const shape) const -> std::optional<CppTypeId> {
     auto const [begin, end]{types_by_spelling_.equal_range(spelling.value)};
     for (auto current{begin}; current != end; ++current) {
@@ -250,22 +236,7 @@ auto CppTypes::find(StringId const spelling,
             continue;
         }
 
-        bool same_operations{true};
-        for (auto const operation : ioj::EnumTraits<TypeOperation>::values) {
-            auto const name{operation_source ? operations_[operation][operation_source->value - 1]
-                                             : StringId{}};
-            auto const policy{operation_source
-                                  ? operation_passing_[operation][operation_source->value - 1]
-                                  : ParameterPassing::const_reference};
-            if (operations_[operation][index] != name ||
-                operation_passing_[operation][index] != policy) {
-                same_operations = false;
-                break;
-            }
-        }
-        if (same_operations) {
-            return candidate;
-        }
+        return candidate;
     }
     return std::nullopt;
 }
@@ -285,7 +256,7 @@ auto CppTypes::intern(std::string_view const spelling,
                       std::span<TypeDependencyId const> const dependencies,
                       std::optional<ParameterPassing> const passing) -> CppTypeId {
     auto const policy{passing.value_or(cpp_type_detail::default_parameter_passing(spelling))};
-    return intern_shape(spelling, dependencies, policy, std::nullopt, {});
+    return intern_shape(spelling, dependencies, policy, {});
 }
 auto CppTypes::intern(std::string_view const spelling,
                       std::initializer_list<TypeDependencyId> const dependencies,
@@ -301,29 +272,19 @@ auto CppTypes::derive(CppTypeId const base,
     assert(base.value != 0 && base.value <= spellings_.size());
     auto const policy{parameter_passing(base)};
     auto const shape{spelling == this->spelling(base) ? shapes_[base.value - 1] : CppTypeShape{}};
-    return intern_shape(spelling, dependencies, policy, base, shape);
+    return intern_shape(spelling, dependencies, policy, shape);
 }
 
 auto CppTypes::intern_shape(std::string_view const spelling,
                             std::span<TypeDependencyId const> const dependencies,
                             ParameterPassing const passing,
-                            std::optional<CppTypeId> const operation_source,
                             CppTypeShape const shape) -> CppTypeId {
     auto const name{strings_.intern(spelling)};
-    if (auto const found{find(name, dependencies, passing, operation_source, shape)}) {
+    if (auto const found{find(name, dependencies, passing, shape)}) {
         return *found;
     }
 
-    auto const result{append(name, dependencies, passing, shape)};
-    if (operation_source) {
-        for (auto const operation : ioj::EnumTraits<TypeOperation>::values) {
-            operations_[operation][result.value - 1] =
-                operations_[operation][operation_source->value - 1];
-            operation_passing_[operation][result.value - 1] =
-                operation_passing_[operation][operation_source->value - 1];
-        }
-    }
-    return result;
+    return append(name, dependencies, passing, shape);
 }
 
 auto CppTypes::named(std::string_view const spelling,
@@ -362,7 +323,7 @@ auto CppTypes::named(std::string_view const spelling,
         }
         begin = separator + 2;
     } while (true);
-    auto const result{intern_shape(name, dependencies, policy, {}, shape)};
+    auto const result{intern_shape(name, dependencies, policy, shape)};
     if (shapes_[result.value - 1].parts.begin != shape.parts.begin) {
         name_components_.resize(shape.parts.begin);
     }
@@ -409,7 +370,7 @@ auto CppTypes::compose(std::span<CppTypePart const> const parts,
     parts_.insert(parts_.end(), parts.begin(), parts.end());
     auto const passing{policy_source ? parameter_passing(*policy_source)
                                      : cpp_type_detail::default_parameter_passing(spelling)};
-    auto const result{intern_shape(spelling, dependencies, passing, policy_source, shape)};
+    auto const result{intern_shape(spelling, dependencies, passing, shape)};
     if (shapes_[result.value - 1].parts.begin != shape.parts.begin) {
         parts_.resize(shape.parts.begin);
     }
@@ -422,7 +383,6 @@ auto CppTypes::decltype_type(Syntax const operand,
     return intern_shape("",
                         dependencies,
                         ParameterPassing::const_reference,
-                        {},
                         {.form = CppTypeForm::decltype_, .operand = operand});
 }
 
@@ -431,7 +391,6 @@ auto CppTypes::closure_type(Expr lambda, std::span<TypeDependencyId const> depen
     return intern_shape("",
                         dependencies,
                         ParameterPassing::const_reference,
-                        {},
                         {.form = CppTypeForm::closure, .operand = lambda});
 }
 
@@ -441,7 +400,6 @@ auto CppTypes::template_type(Syntax const expression,
     return intern_shape("",
                         dependencies,
                         ParameterPassing::const_reference,
-                        {},
                         {.form = CppTypeForm::template_id, .operand = expression});
 }
 
@@ -469,7 +427,7 @@ auto CppTypes::reference(CppTypeId const type) -> CppTypeId {
     }
     auto const structured{named(name, NameOrigin::global)};
     return intern_shape(
-        name, dependencies(type), parameter_passing(type), type, shapes_[structured.value - 1]);
+        name, dependencies(type), parameter_passing(type), shapes_[structured.value - 1]);
 }
 
 auto CppTypes::decorate(CppTypeId const base,
@@ -512,7 +470,6 @@ auto CppTypes::nested_type(CppTypeId const owner, StringId const member) -> CppT
     return intern_shape(name,
                         dependencies(owner),
                         ParameterPassing::const_reference,
-                        {},
                         {.form = CppTypeForm::nested, .owner = owner, .member = member});
 }
 
@@ -535,17 +492,11 @@ auto CppTypes::with_dependencies(CppTypeId const base,
                                  std::span<TypeDependencyId const> const dependencies)
     -> CppTypeId {
     return intern_shape(
-        spelling(base), dependencies, parameter_passing(base), base, shapes_[base.value - 1]);
+        spelling(base), dependencies, parameter_passing(base), shapes_[base.value - 1]);
 }
 auto CppTypes::clone(CppTypeId const base) -> CppTypeId {
-    auto const result{append(
-        spelling_id(base), dependencies(base), parameter_passing(base), shapes_[base.value - 1])};
-    for (auto const operation : ioj::EnumTraits<TypeOperation>::values) {
-        operations_[operation][result.value - 1] = operations_[operation][base.value - 1];
-        operation_passing_[operation][result.value - 1] =
-            operation_passing_[operation][base.value - 1];
-    }
-    return result;
+    return append(
+        spelling_id(base), dependencies(base), parameter_passing(base), shapes_[base.value - 1]);
 }
 
 auto CppTypes::spelling(CppTypeId const type) const -> std::string_view {
@@ -599,26 +550,6 @@ auto CppTypes::parameter_passing(CppTypeId const type) const -> ParameterPassing
 void CppTypes::set_parameter_passing(CppTypeId const type, ParameterPassing const passing) {
     assert(type.value != 0 && type.value <= spellings_.size());
     passing_[type.value - 1] = passing;
-}
-auto CppTypes::operation(CppTypeId const type, TypeOperation const operation) const
-    -> std::optional<std::string_view> {
-    assert(type.value != 0 && type.value <= spellings_.size());
-    auto const name{operations_[operation][type.value - 1]};
-    return name.value == 0 ? std::nullopt : std::optional{strings_.view(name)};
-}
-auto CppTypes::operation_parameter_passing(CppTypeId const type,
-                                           TypeOperation const operation) const
-    -> ParameterPassing {
-    assert(type.value != 0 && type.value <= spellings_.size());
-    return operation_passing_[operation][type.value - 1];
-}
-void CppTypes::set_operation(CppTypeId const type,
-                             TypeOperation const operation,
-                             std::string_view const spelling,
-                             ParameterPassing const passing) {
-    assert(type.value != 0 && type.value <= spellings_.size());
-    operations_[operation][type.value - 1] = strings_.intern(spelling);
-    operation_passing_[operation][type.value - 1] = passing;
 }
 auto CppTypes::dependency(std::string_view const spelling,
                           std::optional<std::string_view> const header) -> TypeDependencyId {

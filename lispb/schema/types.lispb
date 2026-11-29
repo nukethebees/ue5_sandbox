@@ -5,47 +5,9 @@
   :header "ioj/sim/expressions/leaf_data_index.h"
   :pass-by value
   (integer :signed false :bit-width 24))
-(type collision_enabled
-  :spelling "ECollisionEnabled::Type"
-  :header "Engine/EngineTypes.h"
-  :pass-by value)
-
-
-
-
 (type fighter_spawn_queue_const_view
   :spelling "FighterSpawnQueue::CompactConstView"
   :header "ioj/sim/fighters/fighter_spawn_queue.h"
-  :pass-by value)
-
-
-(type fstring
-  :spelling "FString"
-  :header "CoreMinimal.h")
-
-(type entity_archetype_id
-  :spelling "ioj::FEntityArchetypeId"
-  :header "SpaceGameSimulation/levels/LevelTypes.h"
-  :pass-by value)
-
-(type level_entity_id
-  :spelling "ioj::FLevelEntityId"
-  :header "SpaceGameSimulation/levels/LevelTypes.h"
-  :pass-by value)
-
-
-
-
-
-
-(type primitive_component_ptr
-  :spelling "UPrimitiveComponent*"
-  :header "Components/PrimitiveComponent.h"
-  :pass-by value)
-
-(type primitive_component_weak_ptr
-  :spelling "TWeakObjectPtr<UPrimitiveComponent>"
-  :header "Components/PrimitiveComponent.h"
   :pass-by value)
 
 (type native_level_event_count
@@ -120,7 +82,6 @@
 
 ; The explicit constructor and private representation remain owned by C++.
 
-
 (type native_health_const_view
   :spelling "HealthConstView"
   :header "ioj/sim/entities/health_table.h"
@@ -164,32 +125,6 @@
   :header "ioj/rotator_types.h"
   :pass-by value)
 
-
-(type rotator_3d
-  :spelling "FRotator3d"
-  :header "CoreMinimal.h")
-
-(type rotators_d
-  :spelling "FRotatorsd"
-  :header "SandboxCore/soa_rotators.h"
-  (operation add-element add
-    :pass-by const-ref)
-  (operation remove-at-swap remove_at_swap)
-  (operation set-element set
-    :pass-by const-ref))
-
-(type shared_ptr_int32
-  :spelling "TSharedPtr<int32>"
-  :header "Templates/SharedPointer.h")
-
-
-
-(type vector_2f
-  :spelling "FVector2f"
-  :header "CoreMinimal.h"
-  :pass-by value)
-
-
 (type int_point
   :spelling "ioj::ScreenResolution"
   :header "ioj/settings/screen_resolution.h"
@@ -214,34 +149,6 @@
   :spelling "GameGraphicsPreset"
   :header "ioj/settings/game_graphics_preset.h"
   :pass-by value)
-
-
-(type vector_3f_value
-  :spelling "FVector3f"
-  :header "CoreMinimal.h"
-  :pass-by value)
-
-(type vector_3d
-  :spelling "FVector3d"
-  :header "CoreMinimal.h")
-
-
-
-(type quat_4f
-  :spelling "FQuat4f"
-  :header "CoreMinimal.h"
-  :pass-by value)
-
-
-(type vectors_3d
-  :spelling "FVectors3d"
-  :header "SandboxCore/soa_vectors_3d.h"
-  (operation add-element add
-    :pass-by const-ref)
-  (operation remove-at-swap remove_at_swap)
-  (operation set-element set
-    :pass-by const-ref))
-
 
 (type fighters_sim
   :spelling "Sim"
@@ -345,7 +252,6 @@
   :spelling "ResolutionInputs"
   :header "ioj/sim/player/phase_inputs.h")
 
-
 (type expression_expr_kind
   :spelling "ioj::ExprKind"
   :header "ioj/expr_kind.h"
@@ -356,7 +262,6 @@
   :header "ioj/sim/expressions/latch_state.h"
   :pass-by value)
 
-
 (type input_entity_id :spelling "ioj::levels::EntityId" :header "ioj/levels/identifiers.h")
 (type input_level_id :spelling "ioj::levels::LevelId" :header "ioj/levels/identifiers.h")
 
@@ -365,11 +270,6 @@
 (type input_optional_delay :spelling "std::optional<ioj::NonNegativeFinite<float>>" :header "ioj/constrained_numbers.h")
 (type nonnegative_double :spelling "ioj::NonNegativeFinite<double>" :header "ioj/constrained_numbers.h")
 (type input_optional_float :spelling "std::optional<float>" :header "optional")
-
-
-
-
-
 
 (type static_collision_boxes :spelling "std::vector<ioj::WorldAABB>" :header "vector")
 (type input_entities :spelling "std::vector<ioj::levels::authoring::EntityInput>" :header "vector")

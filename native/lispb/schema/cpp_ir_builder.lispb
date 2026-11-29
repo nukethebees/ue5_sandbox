@@ -94,12 +94,6 @@
         (parameter type "CppTypeId"))
       (method type_parameter_passing "ParameterPassing" :target-name "types.parameter_passing" :const true
         (parameter type "CppTypeId"))
-      (method type_operation "std::optional<std::string_view>" :target-name "types.operation" :const true
-        (parameter type "CppTypeId")
-        (parameter operation "TypeOperation"))
-      (method type_operation_parameter_passing "ParameterPassing" :target-name "types.operation_parameter_passing" :const true
-        (parameter type "CppTypeId")
-        (parameter operation "TypeOperation"))
       (method dependency "TypeDependencyId" :target-name "types.dependency"
         (parameter spelling "std::string_view")
         (parameter header "std::optional<std::string_view>" :default "std::nullopt"))
@@ -111,11 +105,6 @@
       (method set_type_parameter_passing "void" :target-name "types.set_parameter_passing"
         (parameter type "CppTypeId")
         (parameter passing "ParameterPassing"))
-      (method set_type_operation "void" :target-name "types.set_operation"
-        (parameter type "CppTypeId")
-        (parameter operation "TypeOperation")
-        (parameter spelling "std::string_view")
-        (parameter passing "ParameterPassing" :default "ParameterPassing::const_reference"))
       (method add_record "RecordId"
         (parameter definition "RecordDefinition const&"))
       (method get_view "RecordView" :const true

@@ -6,7 +6,6 @@
 
 #include <codegen/ast/cpp_types.h>
 #include <codegen/ast/indices.h>
-#include <codegen/ast/type_operation.h>
 #include <codegen/path_utils.h>
 #include <codegen/schema/declaration_schema.h>
 #include <codegen/schema/declarations.h>
@@ -2200,12 +2199,6 @@ class Validator {
             for (auto const dependency : cpp_types.dependencies(type)) {
                 validate_type_dependency(
                     cpp_types, dependency, std::format("Type '{}' dependency", name));
-            }
-            for (auto const operation : ioj::EnumTraits<TypeOperation>::values) {
-                if (auto const spelling{cpp_types.operation(type, operation)}) {
-                    require_identifier(std::string{*spelling},
-                                       std::format("Type '{}' member operation", name));
-                }
             }
         }
         for (auto const schema : manifest.modules) {

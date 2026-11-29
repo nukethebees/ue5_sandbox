@@ -138,15 +138,6 @@ class CppIRBuilder {
         return ir_.types.parameter_passing(type);
     }
 
-    std::optional<std::string_view> type_operation(CppTypeId type, TypeOperation operation) const {
-        return ir_.types.operation(type, operation);
-    }
-
-    ParameterPassing type_operation_parameter_passing(CppTypeId type,
-                                                      TypeOperation operation) const {
-        return ir_.types.operation_parameter_passing(type, operation);
-    }
-
     TypeDependencyId dependency(std::string_view spelling,
                                 std::optional<std::string_view> header = std::nullopt) {
         return ir_.types.dependency(spelling, header);
@@ -164,13 +155,6 @@ class CppIRBuilder {
 
     void set_type_parameter_passing(CppTypeId type, ParameterPassing passing) {
         ir_.types.set_parameter_passing(type, passing);
-    }
-
-    void set_type_operation(CppTypeId type,
-                            TypeOperation operation,
-                            std::string_view spelling,
-                            ParameterPassing passing = ParameterPassing::const_reference) {
-        ir_.types.set_operation(type, operation, spelling, passing);
     }
 
     RecordId add_record(RecordDefinition const& definition) { return ir_.add_record(definition); }

@@ -5,7 +5,6 @@
 #include <codegen/ast/cpp_types.h>
 #include <codegen/ast/indices.h>
 #include <codegen/ast/record_kind.h>
-#include <codegen/ast/type_operation.h>
 #include <codegen/generated_file.h>
 #include <codegen/generator.h>
 #include <codegen/schema.h>
@@ -44,7 +43,6 @@ namespace {
 auto example_manifest(CompilerTestContext& ctx) -> Manifest {
     auto const handle{ctx.storage.cpp_types.add(
         "FHandle", {ctx.storage.cpp_types.dependency("FHandle", "Project/Handle.h")})};
-    ctx.storage.cpp_types.set_operation(handle, TypeOperation::remove_at_swap, "remove_at_swap");
     return parse_test_manifest(ctx,
                                R"(
         (module example :header "Generated.h" :source "Generated.cpp"

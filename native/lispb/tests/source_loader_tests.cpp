@@ -2,7 +2,6 @@
 #include "text_expectations.h"
 
 #include <codegen/ast/indices.h>
-#include <codegen/ast/type_operation.h>
 #include <codegen/generated_file.h>
 #include <codegen/generator.h>
 #include <codegen/schema.h>
@@ -1145,10 +1144,7 @@ TEST_F(SourceLoaderTest, ReadsCommentsAndTypedSoa) {
 (type handle
   :spelling "FHandle"
   :header "Handle.h"
-  :pass-by value
-  (operation add-element add :pass-by value)
-  (operation remove-at-swap remove_at_swap)
-  (operation set-element set :pass-by value))
+  :pass-by value)
 )");
     files.write("modules.lispb", R"(
 (module example
@@ -1164,11 +1160,6 @@ TEST_F(SourceLoaderTest, ReadsCommentsAndTypedSoa) {
                   manifest.types.registered
                       .cpp_type[manifest.types.registered.index(*manifest.types.find("handle"))])),
               "FHandle");
-    EXPECT_EQ(files.ctx.storage.cpp_types.operation(
-                  manifest.types.registered
-                      .cpp_type[manifest.types.registered.index(*manifest.types.find("handle"))],
-                  TypeOperation::add_element),
-              "add");
     ASSERT_EQ(manifest.modules.size(), 1);
     auto const& schema{schema_at(manifest, 0)};
     auto const& member{store.items(store.soas.members[schema])[0]};

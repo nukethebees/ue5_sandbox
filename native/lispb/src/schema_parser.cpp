@@ -7,7 +7,6 @@
 #include <codegen/ast/indices.h>
 #include <codegen/ast/parameter_passing.h>
 #include <codegen/ast/record_kind.h>
-#include <codegen/ast/type_operation.h>
 #include <codegen/schema.h>
 #include <codegen/schema/cpp_projection.h>
 #include <codegen/schema/declaration_handle.h>
@@ -1879,8 +1878,7 @@ auto SchemaParser::parse_external_integer(RegisteredTypes& registered, sexpr::Fo
 auto SchemaParser::parse_type_definition(sexpr::FormId const form, TypeRegistry& registry)
     -> std::pair<lispb::StringId, RegisteredTypeId> {
     Fields const fields{parser_, form, "type", 1};
-    fields.validate({P::spelling, P::header, P::pass_by},
-                    {"operation", "integer", "floating-point"});
+    fields.validate({P::spelling, P::header, P::pass_by}, {"integer", "floating-point"});
     ExternalScalarId semantics;
     auto& cpp_types{registry.cpp_types};
     auto const spelling{std::string{parser_.text(fields.required(P::spelling), "type spelling")}};
@@ -1898,52 +1896,21 @@ auto SchemaParser::parse_type_definition(sexpr::FormId const form, TypeRegistry&
     }
 
     for (auto const declaration : fields.declarations()) {
-        if (syntax_.head(declaration) != "operation") {
-            if (semantics.kind() != ExternalScalarKind::none) {
-                parser_.fail(declaration, "type may have only one scalar description");
-            }
-
-            if (syntax_.head(declaration) == "integer") {
-                semantics = parse_external_integer(registry.registered, declaration);
-            } else {
-                Fields const floating{parser_, declaration, "floating-point", 0};
-                floating.validate({P::format});
-                semantics = registry.registered.add_floating(
-                    parse_keyword(parser_,
-                                  floating.required(P::format),
-                                  "floating-point format",
-                                  try_parse_serialized_floating_point_format));
-            }
-            continue;
+        if (semantics.kind() != ExternalScalarKind::none) {
+            parser_.fail(declaration, "type may have only one scalar description");
         }
 
-        Fields const operation{parser_, declaration, "operation", 2};
-        operation.validate({P::pass_by});
-        auto const kind{parse_keyword(parser_,
-                                      operation.positional(0),
-                                      "type operation",
-                                      try_parse_serialized_type_operation)};
-        if (cpp_types.operation(type, kind).has_value()) {
-            parser_.fail(declaration, std::format("duplicate type operation '{:s}'", kind));
+        if (syntax_.head(declaration) == "integer") {
+            semantics = parse_external_integer(registry.registered, declaration);
+        } else {
+            Fields const floating{parser_, declaration, "floating-point", 0};
+            floating.validate({P::format});
+            semantics = registry.registered.add_floating(
+                parse_keyword(parser_,
+                              floating.required(P::format),
+                              "floating-point format",
+                              try_parse_serialized_floating_point_format));
         }
-
-        auto passing{ParameterPassing::const_reference};
-        if (kind != TypeOperation::remove_at_swap) {
-            auto const pass_by{operation.optional(P::pass_by)};
-            if (pass_by.has_value()) {
-                passing = parse_keyword(
-                    parser_, *pass_by, "parameter passing", try_parse_serialized_parameter_passing);
-            }
-        } else if (operation.optional(P::pass_by).has_value()) {
-            parser_.fail(*operation.optional(P::pass_by),
-                         "remove-at-swap does not accept ':pass-by'");
-        }
-
-        cpp_types.set_operation(
-            type,
-            kind,
-            std::string{parser_.text(operation.positional(1), "type operation function")},
-            passing);
     }
 
     return {parser_.identifier(fields.positional(0), "type name"),
