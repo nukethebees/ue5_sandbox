@@ -103,6 +103,7 @@ Unreal Engine 5.8 project.
 # Native C++ policy
 
 * The restricted features in `native/.clang-tidy` require explicit user approval, including uses required by external APIs. Prefer named aggregates, contiguous storage, clear ownership and explicit control flow.
+* Pairs and tuples returned by APIs may be consumed and held in deduced locals. Constructing them directly or through standard factories, storing them as fields, or exposing them in project-defined interfaces requires approval.
 * Obtain user approval before adding suppressions, weakening checks, changing their scope or circumventing a restriction, including through a hand-rolled equivalent.
 
 # Coding Style

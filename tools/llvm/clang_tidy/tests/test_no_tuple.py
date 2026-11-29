@@ -58,7 +58,7 @@ inline void implementation() { auto value = std::make_tuple(1, 2.f); }
             ("braced_factory", "auto const value{std::make_tuple(1, 2.f)};", 1),
             ("reference_factory", "auto const& value = std::make_tuple(1, 2.f);", 1),
             ("standalone", "consume(std::make_tuple(1, 2.f));", 1),
-            ("discarded_factory", "std::make_tuple(1, 2.f);", 0),
+            ("discarded_factory", "std::make_tuple(1, 2.f);", 1),
             ("discarded_construction", "std::tuple{1, 2.f};", 1),
             ("explicit_expression", "consume(std::tuple<int, float>{1, 2.f});", 1),
             ("scalar_initializer", "auto value = std::get<0>(std::make_tuple(1, 2.f));", 1),
@@ -90,6 +90,8 @@ inline void implementation() { auto value = std::make_tuple(1, 2.f); }
             ("lambda_boundary", "auto value = [] { consume(std::make_tuple(1, 2.f)); return std::make_tuple(3, 4.f); }();", 3),
             ("dependent", "template<class T> void f(Holder<std::tuple<T, int>> value);", 1),
             ("dependent_expression", "template<class T> void f(T x) { consume(std::tuple<T, int>{x, 1}); }", 1),
+            ("dependent_factory", "template<class T> void f(T t) { consume(std::make_tuple(t,t)); }", 1),
+            ("factory_address", "auto maker = &std::make_tuple<int, float>;", 1),
             ("function_pointer", "void (*callback)(std::tuple<int, float>);", 1),
             ("function_pointer_alias", "using Callback = void (*)(std::tuple<int, float>);", 1),
             ("function_pointer_field", "struct S { void (*callback)(std::tuple<int, float>); };", 1),
@@ -104,11 +106,17 @@ inline void implementation() { auto value = std::make_tuple(1, 2.f); }
         with tempfile.TemporaryDirectory(prefix="ioj semantic dependency ") as directory:
             root = Path(directory)
             (root / "dependency.h").write_text(self.dependency_source, encoding="utf-8")
-            for body, warnings in (("Borrowed value;", 1), ("auto value = dependency();", 1),
-                                   ("consume(dependency());", 1), ("auto [x,y] = dependency();", 1),
+            for body, warnings in (("Borrowed value;", 1), ("auto value = dependency();", 0),
+                                   ("consume(dependency());", 0), ("auto [x,y] = dependency();", 0),
                                    ("consume(shared_value);", 1), ("dependency();", 0),
                                    ("(dependency());", 0), ("(void)dependency();", 0),
-                                   ("shared_value;", 0)):
+                                   ("shared_value;", 0),
+                                   ("auto f = [] { return std::make_tuple(1, 2.f); }; consume(f());", 1),
+                                   ("auto value = (&dependency)(); consume(value);", 0),
+                                   ("auto const& value{dependency()}; consume(value);", 0),
+                                   ("Borrowed value = dependency();", 1),
+                                   ("static auto value = dependency();", 1),
+                                   ("auto f = [] { return dependency(); };", 1)):
                 with self.subTest(body=body):
                     source = root / "input.cpp"
                     source.write_text('#include <dependency.h>\n' +
@@ -135,10 +143,10 @@ inline void implementation() { auto value = std::make_tuple(1, 2.f); }
             ("forward", "auto value = std::forward_as_tuple(1, 2.f);", 1),
             ("cat", "auto value = std::tuple_cat(std::make_tuple(1), std::make_tuple(2.f));", 1),
             ("cat_expression", "consume(std::tuple_cat(std::make_tuple(1), std::make_tuple(2.f)));", 1),
-            ("discarded_tie", "int x{}; float y{}; std::tie(x, y);", 0),
-            ("discarded_forward", "std::forward_as_tuple(1, 2.f);", 0),
-            ("discarded_cat", "std::tuple_cat();", 0),
-            ("cat_consumes_arguments", "std::tuple_cat(std::make_tuple(1), std::make_tuple(2.f));", 2),
+            ("discarded_tie", "int x{}; float y{}; std::tie(x, y);", 1),
+            ("discarded_forward", "std::forward_as_tuple(1, 2.f);", 1),
+            ("discarded_cat", "std::tuple_cat();", 1),
+            ("cat_consumes_arguments", "std::tuple_cat(std::make_tuple(1), std::make_tuple(2.f));", 1),
             ("tie_argument", "int x{}; consume(std::tie(x));", 1),
             ("forward_argument", "consume(std::forward_as_tuple(1, 2.f));", 1),
             ("pair_binding", "auto [x,y] = std::make_pair(1, 2.f);", 0),

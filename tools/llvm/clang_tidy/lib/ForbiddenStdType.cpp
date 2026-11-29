@@ -65,7 +65,11 @@ static bool is_standard_allocator_argument(TemplateArgument const& argument) {
     if (argument.getKind() != TemplateArgument::Type) {
         return false;
     }
-    auto const* record{argument.getAsType()->getAsCXXRecordDecl()};
+    auto const type{argument.getAsType().getCanonicalType()};
+    if (auto const* dependent{dyn_cast<TemplateSpecializationType>(type.getTypePtr())}) {
+        return is_forbidden_template(dependent->getTemplateName().getAsTemplateDecl(), "allocator");
+    }
+    auto const* record{type->getAsCXXRecordDecl()};
     auto const* allocator{dyn_cast_or_null<ClassTemplateSpecializationDecl>(record)};
     return allocator && is_forbidden_template(allocator->getSpecializedTemplate(), "allocator");
 }
@@ -196,11 +200,53 @@ static bool is_user_source(SourceLocation location, SourceManager const& sources
     return location.isValid() && !sources.isInSystemHeader(sources.getSpellingLoc(location));
 }
 
+static bool is_product(llvm::StringRef forbidden) {
+    return forbidden == "pair" || forbidden == "tuple";
+}
+
+static bool is_product_factory(NamedDecl const* function, llvm::StringRef forbidden) {
+    if (!function || !function->getIdentifier() || !is_standard_declaration(*function)) {
+        return false;
+    }
+    auto const name{function->getName()};
+    return (forbidden == "pair" && name == "make_pair") ||
+           (forbidden == "tuple" && (name == "make_tuple" || name == "tie" ||
+                                     name == "forward_as_tuple" || name == "tuple_cat"));
+}
+
+static bool is_direct_product(QualType type, llvm::StringRef forbidden) {
+    auto const* record{type.isNull() ? nullptr : type.getNonReferenceType()->getAsCXXRecordDecl()};
+    auto const* product{dyn_cast_or_null<ClassTemplateSpecializationDecl>(record)};
+    return product && is_forbidden_template(product->getSpecializedTemplate(), forbidden);
+}
+
+static bool deduced_product_local(VarDecl const& var, llvm::StringRef forbidden) {
+    return !isa<ParmVarDecl>(var) && var.hasLocalStorage() &&
+           var.getType()->getContainedAutoType() && is_direct_product(var.getType(), forbidden);
+}
+
 static bool owns_declaration(Decl const& declaration,
                              llvm::StringRef forbidden,
                              SourceManager const& sources) {
-    return !declaration.isImplicit() && is_user_source(declaration.getBeginLoc(), sources) &&
-           contains_forbidden_std_type(declaration_type(declaration), forbidden);
+    if (declaration.isImplicit() || !is_user_source(declaration.getBeginLoc(), sources) ||
+        !contains_forbidden_std_type(declaration_type(declaration), forbidden)) {
+        return false;
+    }
+    auto const* var{dyn_cast<VarDecl>(&declaration)};
+    if (!var || !is_product(forbidden) || !deduced_product_local(*var, forbidden)) {
+        return true;
+    }
+    // Keep a direct factory diagnostic on the declaration for line-based suppressions.
+    auto const* init{var->getInit()};
+    if (!init) {
+        return false;
+    }
+    init = init->IgnoreUnlessSpelledInSource();
+    if (auto const* list{dyn_cast<InitListExpr>(init)}; list && list->getNumInits() == 1) {
+        init = list->getInit(0)->IgnoreUnlessSpelledInSource();
+    }
+    auto const* call{dyn_cast<CallExpr>(init->IgnoreParens())};
+    return call && is_product_factory(call->getDirectCallee(), forbidden);
 }
 
 static bool is_value_expression(Expr const& expression) {
@@ -257,6 +303,18 @@ static bool
     if (!is_user_source(expression.getBeginLoc(), context.getSourceManager())) {
         return false;
     }
+    if (is_product(forbidden)) {
+        if (auto const* ref{dyn_cast<DeclRefExpr>(&expression)};
+            ref && is_product_factory(ref->getDecl(), forbidden)) {
+            return true;
+        }
+        if (auto const* lookup{dyn_cast<UnresolvedLookupExpr>(&expression)}) {
+            return lookup->getQualifierLoc() && lookup->getNumDecls() != 0 &&
+                   llvm::all_of(lookup->decls(), [&](NamedDecl const* candidate) {
+                       return is_product_factory(candidate->getUnderlyingDecl(), forbidden);
+                   });
+        }
+    }
     if (auto const* trait{dyn_cast<UnaryExprOrTypeTraitExpr>(&expression)}) {
         return trait->isArgumentType() &&
                contains_forbidden_std_type(trait->getArgumentType(), forbidden);
@@ -274,11 +332,30 @@ static bool
         !contains_forbidden_std_type(expression.getType(), forbidden)) {
         return false;
     }
-    // Insertion and tuple APIs can return incidental products solely for their side effects.
-    bool const incidental_call{isa<CallExpr>(expression) &&
-                               (forbidden == "pair" || forbidden == "tuple")};
-    if ((incidental_call || isa<DeclRefExpr, MemberExpr>(expression)) &&
-        !is_consumed(expression, context)) {
+    if (is_product(forbidden)) {
+        // A reference can bind to a returned product through a single pair of braces.
+        if (auto const* list{dyn_cast<InitListExpr>(&expression)};
+            list && list->getNumInits() == 1 && list->getInit(0) &&
+            context.hasSameUnqualifiedType(list->getType(), list->getInit(0)->getType())) {
+            return false;
+        }
+        if (auto const* call{dyn_cast<CallExpr>(&expression)}) {
+            auto const* op{dyn_cast<CXXOperatorCallExpr>(call)};
+            if ((is_direct_product(call->getType(), forbidden) ||
+                 (op && op->getOperator() == OO_Arrow &&
+                  is_direct_product(call->getType()->getPointeeType(), forbidden))) &&
+                !is_product_factory(call->getDirectCallee(), forbidden)) {
+                return false;
+            }
+        }
+        if (auto const* ref{dyn_cast<DeclRefExpr>(&expression)}) {
+            auto const* var{dyn_cast<VarDecl>(ref->getDecl())};
+            if (var && deduced_product_local(*var, forbidden)) {
+                return false;
+            }
+        }
+    }
+    if (isa<DeclRefExpr, MemberExpr>(expression) && !is_consumed(expression, context)) {
         return false;
     }
     // Clang can locate an omitted aggregate field's implicit constructor at '}'.
@@ -297,6 +374,11 @@ static bool has_owner(DynTypedNode const& node,
                       bool returning = false) {
     for (auto const& parent : context.getParents(node)) {
         if (auto const* function{parent.get<FunctionDecl>()}) {
+            if (auto const* method{dyn_cast<CXXMethodDecl>(function)};
+                returning && is_product(forbidden) && method && method->getParent()->isLambda() &&
+                contains_forbidden_std_type(method->getReturnType(), forbidden)) {
+                return true;
+            }
             // Parameters nested in a return type's function prototype belong to
             // that return type. The function's own parameters remain independent.
             if ((returning || node.get<TypeLoc>()) &&
@@ -310,6 +392,11 @@ static bool has_owner(DynTypedNode const& node,
         }
         if (auto const* lambda{parent.get<LambdaExpr>()};
             lambda && node.get<Stmt>() == lambda->getBody()) {
+            if (returning && is_product(forbidden) &&
+                contains_forbidden_std_type(lambda->getCallOperator()->getReturnType(),
+                                            forbidden)) {
+                return true;
+            }
             continue;
         }
         if (auto const* declaration{parent.get<Decl>()};
@@ -330,6 +417,8 @@ static bool has_owner(DynTypedNode const& node,
 void register_forbidden_std_type_matchers(ast_matchers::MatchFinder& finder,
                                           ast_matchers::MatchFinder::MatchCallback& callback) {
     using namespace ast_matchers;
+    finder.addMatcher(traverse(TK_IgnoreUnlessSpelledInSource, lambdaExpr().bind("lambda")),
+                      &callback);
     finder.addMatcher(
         traverse(TK_IgnoreUnlessSpelledInSource,
                  namedDecl(anyOf(varDecl(), fieldDecl(), functionDecl(), typedefNameDecl()))
@@ -341,6 +430,7 @@ void register_forbidden_std_type_matchers(ast_matchers::MatchFinder& finder,
                                           callExpr(),
                                           cxxConstructExpr(),
                                           cxxUnresolvedConstructExpr(),
+                                          unresolvedLookupExpr(),
                                           explicitCastExpr(),
                                           initListExpr(),
                                           declRefExpr(),
@@ -351,6 +441,14 @@ void register_forbidden_std_type_matchers(ast_matchers::MatchFinder& finder,
 
 SourceLocation forbidden_std_type_location(ast_matchers::MatchFinder::MatchResult const& result,
                                            llvm::StringRef forbidden) {
+    if (auto const* lambda{result.Nodes.getNodeAs<LambdaExpr>("lambda")}) {
+        auto const location{lambda->getBeginLoc()};
+        if (is_product(forbidden) && is_user_source(location, *result.SourceManager) &&
+            contains_forbidden_std_type(lambda->getCallOperator()->getReturnType(), forbidden)) {
+            return result.SourceManager->getSpellingLoc(location);
+        }
+        return {};
+    }
     if (auto const* declaration{result.Nodes.getNodeAs<NamedDecl>("declaration")}) {
         bool nested_parameter{};
         if (auto const* parameter{dyn_cast<ParmVarDecl>(declaration)}) {
