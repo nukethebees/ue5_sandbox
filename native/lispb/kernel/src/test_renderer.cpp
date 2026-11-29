@@ -375,12 +375,42 @@ auto lower_standard_tests(lispb::codegen::CppIR& cpp,
         cpp.init_list({cpp.init_list(case_values)}),
         {.is_inline = true, .is_constexpr = true}));
     declarations.push_back(cpp.lines(2));
+    auto const parameter_type{cpp.types.named("KernelParameter")};
+    declarations.push_back(cpp.add_record(
+        {.name = cpp.name("KernelParameter"),
+         .children = {
+             cpp.instance_member(cpp.types.named("KernelCase"), cpp.strings.intern("kernel")),
+             cpp.instance_member(cpp.types.std.size_t, cpp.strings.intern("count"))}}));
+    declarations.push_back(cpp.lines(2));
+    auto const parameters_type{cpp.types.template_type(cpp.types.std.vector, {parameter_type})};
+    lispb::codegen::Nodes append_counts;
+    for (auto const count : {0, 1, 7, 8, 9, 31}) {
+        append_counts.push_back(cpp.expr_stmt(cpp.member_call(
+            cpp.named("parameters"),
+            "push_back",
+            {cpp.init_list({cpp.subscript(cpp.named("cases"), index), cpp.literal(count)})})));
+    }
+    lispb::codegen::FunctionDefinition const make_parameters{
+        .name = cpp.name("kernel_parameters"),
+        .return_type = parameters_type,
+        .implementation =
+            {.kind = lispb::codegen::FunctionImplementationKind::body,
+             .body = {cpp.variable(parameters_type, "parameters"),
+                      cpp.for_stmt(cpp.variable(cpp.types.std.size_t, "i"),
+                                   cpp.binary(lispb::codegen::BinaryOperator::less,
+                                              index,
+                                              cpp.member_call(cpp.named("cases"), "size")),
+                                   cpp.unary(lispb::codegen::UnaryOperator::preincrement, index),
+                                   cpp.block(append_counts)),
+                      cpp.return_stmt(cpp.named("parameters"))}},
+        .flags = {.define_in_header = true}};
+    declarations.push_back(cpp.header_function(cpp.add_function(make_parameters)));
+    declarations.push_back(cpp.lines(2));
     declarations.push_back(cpp.using_declaration(
         cpp.strings.intern(suite),
         cpp.types.template_type(
             cpp.types.named("testing::TestWithParam", lispb::codegen::NameOrigin::global),
-            {cpp.types.template_type(cpp.types.std.tuple,
-                                     {cpp.types.named("KernelCase"), cpp.types.std.size_t})})));
+            {parameter_type})));
     declarations.push_back(cpp.lines(2));
     declarations.push_back(cpp.macro_block(
         cpp.macro_invocation(cpp.name("TEST_P"), {cpp.name(suite), cpp.name("MatchesReference")}),
@@ -406,19 +436,8 @@ auto lower_standard_tests(lispb::codegen::CppIR& cpp,
         cpp.name("INSTANTIATE_TEST_SUITE_P"),
         {cpp.name("Kernels"),
          cpp.name(suite),
-         cpp.call(
-             cpp.types.named("testing::Combine", lispb::codegen::NameOrigin::global),
-             {cpp.call(cpp.types.named("testing::ValuesIn", lispb::codegen::NameOrigin::global),
-                       {cpp.named("cases")}),
-              cpp.template_call(cpp.type_reference(cpp.types.named(
-                                    "testing::Values", lispb::codegen::NameOrigin::global)),
-                                {cpp.type_reference(cpp.types.std.size_t)},
-                                {cpp.literal(0),
-                                 cpp.literal(1),
-                                 cpp.literal(7),
-                                 cpp.literal(8),
-                                 cpp.literal(9),
-                                 cpp.literal(31)})}),
+         cpp.call(cpp.types.named("testing::ValuesIn", lispb::codegen::NameOrigin::global),
+                  {cpp.call(cpp.name("kernel_parameters"))}),
          cpp.parenthesized(test_name)}));
     file_nodes.add(cpp.namespace_node(cpp.strings.intern(namespace_name), declarations));
     auto const file{cpp.files.add({.path = *document.emissions.tests(emission),

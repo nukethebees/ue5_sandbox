@@ -59,7 +59,6 @@ struct StandardTypes {
     CppTypeId optional;
     CppTypeId unexpect;
     CppTypeId variant;
-    CppTypeId tuple;
     CppTypeId numeric_limits;
     CppTypeId conditional_t;
     CppTypeId remove_cvref_t;

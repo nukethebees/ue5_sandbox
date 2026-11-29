@@ -106,7 +106,6 @@ void CppTypes::initialise_standard_types() {
         .optional = library("std::optional", "optional"),
         .unexpect = library("std::unexpect", "expected"),
         .variant = library("std::variant", "variant"),
-        .tuple = library("std::tuple", "tuple"),
         .numeric_limits = library("std::numeric_limits", "limits"),
         .conditional_t = library("std::conditional_t", "type_traits"),
         .remove_cvref_t = library("std::remove_cvref_t", "type_traits"),

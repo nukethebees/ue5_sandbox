@@ -12,8 +12,8 @@
 #include <cstring>
 #include <span>
 #include <string>
-#include <tuple>
 #include <type_traits>
+#include <vector>
 
 namespace GeneratedArrayMathTests {
 template <typename T>
@@ -1524,7 +1524,26 @@ inline constexpr std::array<KernelCase, 57> cases{
      {"DotProduct3dDoubleArrayArrayArrayArrayArrayArrayRaw",
       dot_product_3d_double_array_array_array_array_array_array_raw}}};
 
-using GeneratedArrayMath = testing::TestWithParam<std::tuple<KernelCase, std::size_t>>;
+struct KernelParameter {
+    KernelCase kernel;
+
+    std::size_t count;
+};
+
+std::vector<KernelParameter> kernel_parameters() {
+    std::vector<KernelParameter> parameters{};
+    for (std::size_t i{}; i < cases.size(); ++i) {
+        parameters.push_back({cases[i], 0});
+        parameters.push_back({cases[i], 1});
+        parameters.push_back({cases[i], 7});
+        parameters.push_back({cases[i], 8});
+        parameters.push_back({cases[i], 9});
+        parameters.push_back({cases[i], 31});
+    }
+    return parameters;
+}
+
+using GeneratedArrayMath = testing::TestWithParam<KernelParameter>;
 
 TEST_P(GeneratedArrayMath, MatchesReference) {
     auto const& [test, count]{GetParam()};
@@ -1533,8 +1552,7 @@ TEST_P(GeneratedArrayMath, MatchesReference) {
 
 INSTANTIATE_TEST_SUITE_P(Kernels,
                          GeneratedArrayMath,
-                         testing::Combine(testing::ValuesIn(cases),
-                                          testing::Values<std::size_t>(0, 1, 7, 8, 9, 31)),
+                         testing::ValuesIn(kernel_parameters()),
                          ([](auto const& info) {
                              auto const& [test, count]{info.param};
                              return std::string{test.name} + "Count" + std::to_string(count);
