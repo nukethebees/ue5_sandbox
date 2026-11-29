@@ -38,11 +38,15 @@ void test() {
                 with self.subTest(scope=scope.name):
                     source = scope / "input.cpp"
                     source.write_text(code, encoding="utf-8")
-                    output = self.run_tidy(str(source), "--", "--driver-mode=cl", "/std:c++latest")
-                    effective = self.run_tidy(str(source), "-list-checks")
+                    output = self.run_tidy("--experimental-custom-checks", str(source), "--",
+                                           "--driver-mode=cl", "/std:c++latest", expect_errors=True)
+                    effective = self.run_tidy("--experimental-custom-checks", str(source), "-list-checks")
                     for check in checks:
-                        self.assertEqual(output.count(f"[{check}]"), expected, output)
-                        self.assertEqual(check in effective, bool(expected), effective)
+                        restricted = check in ("ioj-no-pair", "ioj-no-tuple")
+                        count = 1 if restricted else expected
+                        suffix = ",-warnings-as-errors" if restricted else ""
+                        self.assertEqual(output.count(f"[{check}{suffix}]"), count, output)
+                        self.assertEqual(check in effective, bool(count), effective)
                     self.assertIn("clang-analyzer-core.CallAndMessage", effective)
                     self.assertIn("performance-inefficient-algorithm", effective)
 

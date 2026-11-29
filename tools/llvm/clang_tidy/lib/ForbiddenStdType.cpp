@@ -1,7 +1,5 @@
 #include "ForbiddenStdType.hpp"
 
-#include "SimulationPolicy.hpp"
-
 #include <clang/AST/DeclTemplate.h>
 #include <clang/AST/ParentMapContext.h>
 #include <clang/ASTMatchers/ASTMatchers.h>
@@ -20,32 +18,16 @@ static bool is_standard_template(TemplateDecl const& declaration) {
     return context->isStdNamespace();
 }
 
-static bool is_forbidden_template(TemplateDecl const* declaration, ForbiddenStdType forbidden) {
-    auto const name{forbidden == ForbiddenStdType::Pair ? "pair" : "tuple"};
-    if (!declaration || !isa<ClassTemplateDecl>(declaration) || declaration->getName() != name) {
+static bool is_forbidden_template(TemplateDecl const* declaration, llvm::StringRef forbidden) {
+    if (!declaration || !isa<ClassTemplateDecl>(declaration) || !declaration->getIdentifier() ||
+        declaration->getName() != forbidden) {
         return false;
     }
     return is_standard_template(*declaration);
 }
 
-static bool is_forbidden_value(QualType type, ForbiddenStdType forbidden) {
-    if (type.isNull()) {
-        return false;
-    }
-    auto const* canonical{type.getNonReferenceType().getCanonicalType().getTypePtr()};
-    if (auto const* record{
-            dyn_cast_or_null<ClassTemplateSpecializationDecl>(canonical->getAsCXXRecordDecl())}) {
-        return is_forbidden_template(record->getSpecializedTemplate(), forbidden);
-    }
-    if (auto const* specialization{dyn_cast<TemplateSpecializationType>(canonical)}) {
-        return is_forbidden_template(specialization->getTemplateName().getAsTemplateDecl(),
-                                     forbidden);
-    }
-    return false;
-}
-
 static bool contains_type(QualType type,
-                          ForbiddenStdType forbidden,
+                          llvm::StringRef forbidden,
                           llvm::SmallPtrSetImpl<Type const*>& visited);
 
 static bool is_std_implementation(TemplateDecl const& declaration) {
@@ -63,11 +45,23 @@ static bool is_std_implementation(TemplateDecl const& declaration) {
     return false;
 }
 
+static bool is_standard_allocator_argument(TemplateArgument const& argument) {
+    if (argument.getKind() != TemplateArgument::Type) {
+        return false;
+    }
+    auto const* record{argument.getAsType()->getAsCXXRecordDecl()};
+    auto const* allocator{dyn_cast_or_null<ClassTemplateSpecializationDecl>(record)};
+    return allocator && is_forbidden_template(allocator->getSpecializedTemplate(), "allocator");
+}
+
 static bool contains_argument(TemplateArgument const& argument,
-                              ForbiddenStdType forbidden,
+                              llvm::StringRef forbidden,
                               llvm::SmallPtrSetImpl<Type const*>& visited) {
     if (argument.getKind() == TemplateArgument::Type) {
         return contains_type(argument.getAsType(), forbidden, visited);
+    }
+    if (argument.getKind() == TemplateArgument::Template) {
+        return is_forbidden_template(argument.getAsTemplate().getAsTemplateDecl(), forbidden);
     }
     if (argument.getKind() == TemplateArgument::Pack) {
         for (auto const& element : argument.pack_elements()) {
@@ -80,7 +74,7 @@ static bool contains_argument(TemplateArgument const& argument,
 }
 
 static bool contains_type(QualType type,
-                          ForbiddenStdType forbidden,
+                          llvm::StringRef forbidden,
                           llvm::SmallPtrSetImpl<Type const*>& visited) {
     if (type.isNull()) {
         return false;
@@ -90,6 +84,9 @@ static bool contains_type(QualType type,
         return false;
     }
 
+    if (forbidden == "union" && canonical->isUnionType()) {
+        return true;
+    }
     if (auto const pointee{canonical->getPointeeType()}; !pointee.isNull()) {
         return contains_type(pointee, forbidden, visited);
     }
@@ -130,10 +127,9 @@ static bool contains_type(QualType type,
     }
     auto const argument_count{arguments.size()};
     for (std::size_t index{}; index < argument_count; ++index) {
-        // Defaulted standard policy parameters (e.g. allocators) do not expose
-        // additional value types. Use the parameter declaration, not whichever
-        // spelling first instantiated this canonical specialization.
-        if (declaration && is_standard_template(*declaration)) {
+        // A map's default allocator mentions pair even when the caller never uses it.
+        if (declaration && is_standard_template(*declaration) &&
+            is_standard_allocator_argument(arguments[index])) {
             auto const* parameters{declaration->getTemplateParameters()};
             if (index < parameters->size()) {
                 auto const* parameter{dyn_cast<TemplateTypeParmDecl>(parameters->getParam(index))};
@@ -149,7 +145,7 @@ static bool contains_type(QualType type,
     return false;
 }
 
-bool contains_forbidden_std_type(QualType type, ForbiddenStdType forbidden) {
+static bool contains_forbidden_std_type(QualType type, llvm::StringRef forbidden) {
     llvm::SmallPtrSet<Type const*, 16> visited;
     return contains_type(type, forbidden, visited);
 }
@@ -174,10 +170,14 @@ static QualType declaration_type(Decl const& declaration) {
     return {};
 }
 
+static bool is_user_source(SourceLocation location, SourceManager const& sources) {
+    return location.isValid() && !sources.isInSystemHeader(sources.getSpellingLoc(location));
+}
+
 static bool owns_declaration(Decl const& declaration,
-                             ForbiddenStdType forbidden,
+                             llvm::StringRef forbidden,
                              SourceManager const& sources) {
-    return !declaration.isImplicit() && is_policy_source(declaration.getLocation(), sources) &&
+    return !declaration.isImplicit() && is_user_source(declaration.getBeginLoc(), sources) &&
            contains_forbidden_std_type(declaration_type(declaration), forbidden);
 }
 
@@ -188,7 +188,8 @@ static bool is_value_expression(Expr const& expression) {
     if (auto const* member{dyn_cast<MemberExpr>(&expression)}) {
         return isa<FieldDecl, VarDecl>(member->getMemberDecl());
     }
-    return isa<CallExpr,
+    return isa<CXXNewExpr,
+               CallExpr,
                CXXConstructExpr,
                CXXUnresolvedConstructExpr,
                ExplicitCastExpr,
@@ -230,13 +231,32 @@ static bool is_consumed(Expr const& expression, ASTContext& context) {
 }
 
 static bool
-    owns_expression(Expr const& expression, ForbiddenStdType forbidden, ASTContext& context) {
-    if (!is_value_expression(expression) ||
-        !is_policy_source(expression.getBeginLoc(), context.getSourceManager()) ||
-        !is_forbidden_value(expression.getType(), forbidden)) {
+    owns_expression(Expr const& expression, llvm::StringRef forbidden, ASTContext& context) {
+    if (!is_user_source(expression.getBeginLoc(), context.getSourceManager())) {
         return false;
     }
-    if (isa<CallExpr, DeclRefExpr, MemberExpr>(expression) && !is_consumed(expression, context)) {
+    if (auto const* trait{dyn_cast<UnaryExprOrTypeTraitExpr>(&expression)}) {
+        return trait->isArgumentType() &&
+               contains_forbidden_std_type(trait->getArgumentType(), forbidden);
+    }
+    if (auto const* reference{dyn_cast<DeclRefExpr>(&expression)};
+        reference && reference->hasExplicitTemplateArgs()) {
+        llvm::SmallPtrSet<Type const*, 16> visited;
+        for (auto const& argument : reference->template_arguments()) {
+            if (contains_argument(argument.getArgument(), forbidden, visited)) {
+                return true;
+            }
+        }
+    }
+    if (!is_value_expression(expression) ||
+        !contains_forbidden_std_type(expression.getType(), forbidden)) {
+        return false;
+    }
+    // Insertion and tuple APIs can return incidental products solely for their side effects.
+    bool const incidental_call{isa<CallExpr>(expression) &&
+                               (forbidden == "pair" || forbidden == "tuple")};
+    if ((incidental_call || isa<DeclRefExpr, MemberExpr>(expression)) &&
+        !is_consumed(expression, context)) {
         return false;
     }
     // Clang can locate an omitted aggregate field's implicit constructor at '}'.
@@ -250,7 +270,7 @@ static bool
 }
 
 static bool has_owner(DynTypedNode const& node,
-                      ForbiddenStdType forbidden,
+                      llvm::StringRef forbidden,
                       ASTContext& context,
                       bool returning = false) {
     for (auto const& parent : context.getParents(node)) {
@@ -294,7 +314,9 @@ void register_forbidden_std_type_matchers(ast_matchers::MatchFinder& finder,
                      .bind("declaration")),
         &callback);
     finder.addMatcher(traverse(TK_IgnoreUnlessSpelledInSource,
-                               expr(anyOf(callExpr(),
+                               expr(anyOf(unaryExprOrTypeTraitExpr(),
+                                          cxxNewExpr(),
+                                          callExpr(),
                                           cxxConstructExpr(),
                                           cxxUnresolvedConstructExpr(),
                                           explicitCastExpr(),
@@ -306,7 +328,7 @@ void register_forbidden_std_type_matchers(ast_matchers::MatchFinder& finder,
 }
 
 SourceLocation forbidden_std_type_location(ast_matchers::MatchFinder::MatchResult const& result,
-                                           ForbiddenStdType forbidden) {
+                                           llvm::StringRef forbidden) {
     if (auto const* declaration{result.Nodes.getNodeAs<NamedDecl>("declaration")}) {
         bool nested_parameter{};
         if (auto const* parameter{dyn_cast<ParmVarDecl>(declaration)}) {
@@ -316,14 +338,17 @@ SourceLocation forbidden_std_type_location(ast_matchers::MatchFinder::MatchResul
         if (owns_declaration(*declaration, forbidden, *result.SourceManager) &&
             !(nested_parameter &&
               has_owner(DynTypedNode::create(*declaration), forbidden, *result.Context))) {
-            return declaration->getLocation();
+            // A macro can supply the type while its caller supplies only the variable name.
+            auto const begin{declaration->getBeginLoc()};
+            return result.SourceManager->getSpellingLoc(
+                begin.isMacroID() ? begin : declaration->getLocation());
         }
         return {};
     }
     auto const* expression{result.Nodes.getNodeAs<Expr>("expression")};
     if (owns_expression(*expression, forbidden, *result.Context) &&
         !has_owner(DynTypedNode::create(*expression), forbidden, *result.Context)) {
-        return expression->getExprLoc();
+        return result.SourceManager->getSpellingLoc(expression->getExprLoc());
     }
     return {};
 }

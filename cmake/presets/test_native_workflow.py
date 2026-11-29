@@ -16,7 +16,8 @@ from matrix import validate_preset_references
 
 PRESET_DIRECTORY = Path(__file__).resolve().parent
 TIDY_SCOPES = {
-    "core": ("core", "profiling"),
+    "core": ("core", "profiling", "sbx_mimalloc"),
+    "player": ("player",),
     "simulation": ("simulation", "simulation_benchmark"),
     "presentation": ("presentation",),
     "profiles": ("profiles",),
@@ -41,7 +42,7 @@ class NativeWorkflowTests(unittest.TestCase):
         with tempfile.TemporaryDirectory(prefix="tidy registration ") as directory:
             root = Path(directory)
             for enabled in (False, True):
-                checks = "ioj-loop-condition-call\\n    ioj-no-tuple" if enabled else "modernize-use-nullptr"
+                checks = "ioj-loop-condition-call\\n    ioj-no-tuple\\n    ioj-no-variant" if enabled else "modernize-use-nullptr"
                 (root / "CMakeLists.txt").write_text(
                     'cmake_minimum_required(VERSION 3.25)\nproject(Tidy NONE)\nenable_testing()\n'
                     'set(IOJ_ENABLE_CLANG_TIDY ON)\nset(IOJ_IS_CLANG_CL ON)\n'
@@ -56,7 +57,7 @@ class NativeWorkflowTests(unittest.TestCase):
                 build = root / str(enabled)
                 self.run_cmake("-S", str(root), "-B", str(build), "-G", "Ninja")
                 tests = (build / "CTestTestfile.cmake").read_text()
-                for name in ("ClangTidy.LoopConditionCall", "ClangTidy.no-tuple", "ClangTidy.SimulationPolicy"):
+                for name in ("ClangTidy.LoopConditionCall", "ClangTidy.no-tuple", "ClangTidy.SimulationPolicy", "ClangTidy.NativePolicy"):
                     self.assertEqual(name in tests, enabled)
 
     def test_unreal_build_invocation_uses_coj(self) -> None:
@@ -432,6 +433,8 @@ class NativeWorkflowTests(unittest.TestCase):
             tidy_configuration["cacheVariables"],
             {
                 "IOJ_ENABLE_CLANG_TIDY": True,
+                "IOJ_WITH_UNREAL": True,
+                "UE_ROOT": "$env{UE_ROOT}",
                 "CMAKE_DISABLE_PRECOMPILE_HEADERS": True,
                 "CMAKE_CXX_SCAN_FOR_MODULES": False,
                 "CMAKE_EXPORT_COMPILE_COMMANDS": True,
@@ -458,21 +461,19 @@ class NativeWorkflowTests(unittest.TestCase):
             for scope, directories in TIDY_SCOPES.items()
             for directory in directories
         }
-        # File names containing 'generated' alone have never been excluded.
-        included["lispb/tests/generated_tests.cpp"] = "lispb"
+        included.update({
+            "player/main.cpp": "player", "player/windows/system.cpp": "player",
+            "lispb/tests/generated_tests.cpp": "lispb", "core/src/generated/example.cpp": "core",
+            "lispb/kernel/tests/standard_anchor_tests.cpp": "lispb",
+            "core/tests/rejects_invalid_input.cpp": "core",
+            "lispb/slate/tests/compile/main.cpp": "lispb", "s7/third_party/s7_sandbox.cpp": "s7",
+        })
         excluded = (
-            "player/main.cpp",  # Built only in the Unreal configuration.
             "third_party/example/src/example.cpp",
-            "sbx_mimalloc/src/example.cpp",
-            "s7/third_party/s7_sandbox.cpp",
-            "lispb/kernel/tests/standard_anchor_tests.cpp",
-            "simulation/src/lasers/phase_interface.cpp",
-            "simulation/src/fighters/phase_interface.cpp",
-            "core/src/generated/example.cpp",
-            "core/src/generated_kernels/example.cpp",
-            "core/tests/compile/example.cpp",
-            "lispb/tests/compile_fixture/example.cpp",
-            "core/tests/static_string_view_reject.cpp",
+            "s7/third_party/s7/s7.cpp",
+            "lispb/tests/compile_fixture/rejected_leaf.cpp",
+            "lispb/tests/compile_fixture/unsupported_reader.cpp",
+            "core/tests/static_string_view_reject_automatic_storage.cpp",
             "core/include/example.h",
         )
         native_root = self.source_dir / "native"

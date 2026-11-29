@@ -1,10 +1,11 @@
 # Native clang-tidy
 
-For a requested audit, configure the compilation database and select a subsystem:
+Set `UE_ROOT` to the patched source tree so the compilation database includes the player host. Configure the database and select a subsystem:
 
 ```powershell
 cmake --preset win-x64-clangcl-debug-tidy
+cmake --build out/build/win-x64-clangcl-debug/clang-tidy --target kernel-generated-standard-tests slate-generated-compile-tests sbx-mimalloc-prefix-header
 coj tidy --scope simulation --build-dir out/build/win-x64-clangcl-debug/clang-tidy
 ```
 
-Include consumers when shared headers change. Use `--scope native` for the full audit. Standard checks come from [native policy](../native/.clang-tidy). Simulation adds [its own checks](../native/simulation/.clang-tidy). [Build or update the LLVM checkers](../tools/llvm/README.md).
+Use `--scope player` for the host and input tests, or `--scope native` for the full audit. Include consumers when shared headers change. Restricted-feature diagnostics in first-party code are errors. Simulation adds its loop checks. Use the matched project clang-tidy and batch runner for query checks. [Native policy](../native/.clang-tidy) · [LLVM setup](../tools/llvm/README.md)

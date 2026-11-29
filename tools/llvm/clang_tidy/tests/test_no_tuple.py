@@ -25,6 +25,7 @@ template<size_t I> struct tuple_element<I, user::Point> { using type = int; };
 
 class NoTupleTests(TidyTest):
     check = "ioj-no-tuple"
+    dependency_include_flag = "-isystem"
     dependency_source = """#include <utility>
 #include <tuple>
 using Borrowed = std::tuple<int, float>;
@@ -110,11 +111,11 @@ inline void implementation() { auto value = std::make_tuple(1, 2.f); }
                                    ("shared_value;", 0)):
                 with self.subTest(body=body):
                     source = root / "input.cpp"
-                    source.write_text('#include "dependency.h"\n' +
+                    source.write_text('#include <dependency.h>\n' +
                                       "template<class T> void consume(T const&);\nvoid f() { " +
                                       body + " }\n", encoding="utf-8")
                     output = self.run_tidy(f"-checks=-*,{self.check}", "-header-filter=.*",
-                                           str(source), "--", "-std=c++23")
+                                           str(source), "--", "-std=c++23", "-isystem", str(root))
                     self.assertEqual(output.count(f"[{self.check}]"), warnings, output)
 
     def test_inline_namespace_identity(self) -> None:

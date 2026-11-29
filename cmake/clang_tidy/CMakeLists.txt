@@ -32,6 +32,13 @@ if(ioj_tidy_checks MATCHES "(^|[\r\n])[ \t]+ioj-loop-condition-call([\r\n]|$)")
         LABELS "clang-tidy" WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}")
     endif()
   endforeach()
+  if(ioj_tidy_checks MATCHES "(^|[\r\n])[ \t]+ioj-no-variant([\r\n]|$)")
+    add_test(NAME ClangTidy.NativePolicy
+      COMMAND "${Python3_EXECUTABLE}" "${PROJECT_SOURCE_DIR}/tools/llvm/clang_tidy/tests/test_native_policy.py"
+        --clang-tidy "${IOJ_CLANG_TIDY_EXECUTABLE}" --database "${CMAKE_BINARY_DIR}/compile_commands.json")
+    set_tests_properties(ClangTidy.NativePolicy PROPERTIES
+      LABELS "clang-tidy" WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}")
+  endif()
   if(ioj_tidy_checks MATCHES "(^|[\r\n])[ \t]+ioj-no-tuple([\r\n]|$)")
     add_test(NAME ClangTidy.SimulationPolicy
       COMMAND "${Python3_EXECUTABLE}" "${PROJECT_SOURCE_DIR}/tools/llvm/clang_tidy/tests/test_simulation_policy.py"
@@ -40,5 +47,5 @@ if(ioj_tidy_checks MATCHES "(^|[\r\n])[ \t]+ioj-loop-condition-call([\r\n]|$)")
       LABELS "clang-tidy" WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}")
   endif()
 else()
-  message(STATUS "clang-tidy has no IOJ checks; running the standard checks only")
+  message(STATUS "clang-tidy lacks the IOJ checks required for native audits")
 endif()

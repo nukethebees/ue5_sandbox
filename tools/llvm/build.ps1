@@ -108,7 +108,8 @@ Write-Host "Bootstrap LLVM: $BootstrapRoot"
 # Each patch is independently either pristine or fully applied.
 $patches = @(
     '0001-add-ioj-clang-tidy-subdirectory.patch',
-    '0002-fix-analyzer-control-dependency-lifetime.patch'
+    '0002-fix-analyzer-control-dependency-lifetime.patch',
+    '0003-enable-batch-query-checks.patch'
 )
 $applied = @()
 $pending = @()
@@ -232,7 +233,7 @@ if ($Install) {
         if ($LASTEXITCODE -ne 0) { throw "LLVM component install failed: $component" }
     }
     $installedTools = if ($TidyOnly) {
-        @('clang-tidy.exe')
+        @('clang-tidy.exe', 'run-clang-tidy')
     } else {
         @('clang.exe', 'clang-cl.exe', 'clang-format.exe', 'clang-scan-deps.exe',
             'llvm-ar.exe', 'llvm-lib.exe', 'llvm-nm.exe', 'llvm-readobj.exe', 'lld.exe', 'lld-link.exe')

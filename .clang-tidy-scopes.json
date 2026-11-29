@@ -1,10 +1,11 @@
 {
-  "source_filter": "(?!player[/\\\\])(?!third_party[/\\\\])(?!sbx_mimalloc[/\\\\])(?!s7[/\\\\]third_party[/\\\\])(?!lispb[/\\\\]kernel[/\\\\]tests[/\\\\]standard_anchor_tests\\.cpp$)(?!simulation[/\\\\]src[/\\\\](?:lasers|fighters)[/\\\\]phase_interface\\.cpp$)(?!.*[/\\\\][^/\\\\]*generated[^/\\\\]*[/\\\\])(?!.*[/\\\\]tests[/\\\\]compile(?:_fixture)?[/\\\\])(?!.*[/\\\\][^/\\\\]*reject[^/\\\\]*\\.cpp$).*\\.cpp$",
+  "source_filter": "(?!third_party[/\\\\])(?!s7[/\\\\]third_party[/\\\\]s7[/\\\\])(?!core[/\\\\]tests[/\\\\](?:static_string_view_reject_automatic_storage|structural_diff_reject_unsupported)\\.cpp$)(?!lispb[/\\\\]tests[/\\\\]compile_fixture[/\\\\](?:rejected_leaf|rejected_array_(?:scalar|short|long|wrong_type)|unsupported_reader|unsupported_enum_accessor)\\.cpp$).*\\.cpp$",
   "scopes": {
     "native": [],
     "core": [
       "core",
-      "profiling"
+      "profiling",
+      "sbx_mimalloc"
     ],
     "simulation": [
       "simulation",
@@ -43,6 +44,9 @@
     ],
     "ui": [
       "ui"
+    ],
+    "player": [
+      "player"
     ]
   }
 }

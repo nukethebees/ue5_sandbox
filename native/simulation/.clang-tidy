@@ -3,5 +3,3 @@ Checks:
   - ioj-loop-condition-call
   - ioj-loop-view-construction
   - ioj-loop-view-accessor-call
-  - ioj-no-pair
-  - ioj-no-tuple

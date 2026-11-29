@@ -3,7 +3,7 @@ Unreal Engine 5.8 project.
 # Project Context
 
 * Simulation-heavy C++ space combat game with heavy SoA use. Prefer simple, explicit systems.
-* `GAME_ARCHITECTURE.md` is the canonical reference for the project's architecture. Keep it lean and concise, record enduring design decisions, and keep project history elsewhere. Prefer compact representations such as Mermaid diagrams when they communicate the design more clearly.
+* `GAME_ARCHITECTURE.md` is the canonical reference for architectural contracts and invariants. Keep it lean and concise, record enduring design decisions, and keep project history elsewhere. Prefer compact representations such as Mermaid diagrams when they communicate the design more clearly.
 * A playable level may be called a mission in player-facing text. Use level terminology in code, scripts, tools and architecture. Application owns process lifecycle and coordinates subsystems. Keep subsystem implementation with its native owner.
 * Prefer `native/` for faster builds and tests until Unreal integration is needed.
   Standalone developer tools may live under `tools/`.
@@ -99,6 +99,11 @@ Unreal Engine 5.8 project.
   path unless the maintainer requests compatibility. Use the branch for rollback. Remove
   obsolete implementations, wrappers, fallback execution and duplicate configuration. Avoid
   speculative alternatives.
+
+# Native C++ policy
+
+* The restricted features in `native/.clang-tidy` require explicit user approval, including uses required by external APIs. Prefer named aggregates, contiguous storage, clear ownership and explicit control flow.
+* Obtain user approval before adding suppressions, weakening checks, changing their scope or circumventing a restriction, including through a hand-rolled equivalent.
 
 # Coding Style
 

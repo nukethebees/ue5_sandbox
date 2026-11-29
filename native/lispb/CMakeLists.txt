@@ -312,6 +312,24 @@ target_include_directories(codegen-generated-compile-fixture PUBLIC
 target_link_libraries(codegen-generated-compile-fixture PRIVATE sandbox::native_defaults)
 ioj_enable_warnings(codegen-generated-compile-fixture CODEGEN)
 
+# The CLI normally builds in the separate host tree. The assembly probes have no build target.
+if(IOJ_ENABLE_CLANG_TIDY)
+  add_library(lispb-tidy-sources OBJECT EXCLUDE_FROM_ALL)
+  target_sources(lispb-tidy-sources
+    PRIVATE
+      src/main.cpp
+      tests/entity_id_performance_probes.cpp
+      tests/packed_performance_probes.cpp
+  )
+  target_link_libraries(lispb-tidy-sources
+    PRIVATE
+      lispb-target-compiler
+      codegen-generated-compile-fixture
+      native-simulation
+      sandbox::native_defaults
+  )
+endif()
+
 add_executable(codegen-generated-tests)
 target_sources(codegen-generated-tests PRIVATE
   tests/generated_tests.cpp

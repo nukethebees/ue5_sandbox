@@ -166,6 +166,8 @@
       "binaryDir": "${sourceDir}/out/build/win-x64-clangcl-debug/clang-tidy",
       "cacheVariables": {
         "IOJ_ENABLE_CLANG_TIDY": true,
+        "IOJ_WITH_UNREAL": true,
+        "UE_ROOT": "$env{UE_ROOT}",
         "CMAKE_DISABLE_PRECOMPILE_HEADERS": true,
         "CMAKE_CXX_SCAN_FOR_MODULES": false,
         "CMAKE_EXPORT_COMPILE_COMMANDS": true

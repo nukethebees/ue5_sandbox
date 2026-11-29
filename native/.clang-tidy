@@ -256,8 +256,51 @@ Checks:
   - readability-inconsistent-declaration-parameter-name
   - readability-isolate-declaration
   - readability-non-const-parameter
-# Preserve the existing translation-unit audit scope; LLVM 24 defaults to all headers.
-HeaderFilterRegex: ''
+  - ioj-no-pair
+  - ioj-no-tuple
+  - ioj-no-variant
+  - ioj-no-deque
+  - ioj-no-list
+  - ioj-no-forward-list
+  - ioj-no-shared-ptr
+  - ioj-no-weak-ptr
+  - ioj-no-function
+  - ioj-no-move-only-function
+  - ioj-no-union
+  - cppcoreguidelines-pro-type-union-access
+  - custom-no-inheritance
+  - custom-no-virtual
+  - custom-no-union-declaration
+  - custom-no-exceptions
+WarningsAsErrors: 'ioj-no-*,custom-no-*,cppcoreguidelines-pro-type-union-access,clang-tidy-config'
+HeaderFilterRegex: '(^|[/\\])native[/\\]'
+# Clang can retain a relative include such as player/../third_party in diagnostics.
+ExcludeHeaderFilterRegex: '(^|[/\\])((native|\.\.)[/\\]third_party|third_party[/\\]s7)[/\\]'
+CustomChecks:
+  - Name: no-inheritance
+    Query: match cxxRecordDecl(isDefinition(), unless(isImplicit()), unless(isTemplateInstantiation()), hasDirectBase(cxxBaseSpecifier())).bind("record")
+    Diagnostic:
+      - BindName: record
+        Message: inheritance requires explicit approval
+  - Name: no-virtual
+    Query: match cxxMethodDecl(isVirtual(), unless(isImplicit())).bind("method")
+    Diagnostic:
+      - BindName: method
+        Message: virtual functions require explicit approval
+  - Name: no-union-declaration
+    Query: match recordDecl(isUnion(), unless(isImplicit())).bind("record")
+    Diagnostic:
+      - BindName: record
+        Message: unions require explicit approval
+  - Name: no-exceptions
+    Query: |
+      match cxxTryStmt().bind("site")
+      match cxxCatchStmt().bind("site")
+      match cxxThrowExpr().bind("site")
+      match callExpr(callee(functionDecl(hasAnyName("::std::rethrow_exception", "::std::throw_with_nested")))).bind("site")
+    Diagnostic:
+      - BindName: site
+        Message: exception handling requires explicit approval
 ExtraArgsBefore:
   - /EHsc
 CheckOptions:

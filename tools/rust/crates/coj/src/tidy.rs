@@ -135,7 +135,7 @@ pub fn run(arguments: &[OsString]) -> Result<i32, String> {
     let mut child = Command::new("python")
         .arg("-u")
         .arg(runner)
-        .args(["-quiet", "-clang-tidy-binary"])
+        .args(["-quiet", "-experimental-custom-checks", "-clang-tidy-binary"])
         .arg(clang_tidy)
         .arg("-p")
         .arg(build)

@@ -1,0 +1,140 @@
+import argparse
+import json
+from pathlib import Path
+import re
+import shutil
+import subprocess
+import tempfile
+import unittest
+
+
+class NativePolicyTests(unittest.TestCase):
+    clang_tidy: str
+
+    def setUp(self):
+        directory = tempfile.TemporaryDirectory(prefix="ioj native policy ")
+        self.addCleanup(directory.cleanup)
+        self.native = Path(directory.name) / "native"
+        self.player = self.native / "player"
+        self.player.mkdir(parents=True)
+        shutil.copyfile("native/.clang-tidy", self.native / ".clang-tidy")
+        self.source = self.player / "input.cpp"
+
+    def audit(self, code, expected):
+        self.source.write_text(code, encoding="utf-8")
+        run = subprocess.run(
+            [self.clang_tidy, "--experimental-custom-checks", str(self.source), "--",
+             "--driver-mode=cl", "/std:c++latest"], capture_output=True, text=True,
+            encoding="utf-8", errors="replace",
+        )
+        output = run.stdout + run.stderr
+        self.assertEqual(run.returncode, int(bool(expected)), output)
+        actual = re.findall(r"([^:/\\\n]+):(\d+):\d+: error: [^\n]*?\[([^,\]]+),-warnings-as-errors\]", output)
+        self.assertCountEqual([(name, int(line), check) for name, line, check in actual], expected, output)
+        self.assertEqual(output.count(": error:"), len(expected), output)
+        self.assertNotIn("[clang-tidy-config", output)
+
+    def test_audit_database(self):
+        if self.database is None:
+            self.skipTest("available in the configured CTest audit tree")
+        native = Path("native").resolve()
+        files = {Path(row["file"]).resolve() for row in json.loads(self.database.read_text())}
+        player = set((native / "player").rglob("*.cpp"))
+        self.assertIn(native / "player/main.cpp", player)
+        self.assertFalse(player - files, player - files)
+        self.assertIn(native / "lispb/src/main.cpp", files)
+
+    def test_preflight_requires_configured_checks(self):
+        self.source.write_text("int main() {}\n", encoding="utf-8")
+        policy = self.native / ".clang-tidy"
+        for missing in (False, True):
+            if missing:
+                text = policy.read_text().replace("  - ioj-no-deque", "  - ioj-no-missing")
+                policy.write_text(text, encoding="utf-8")
+            run = subprocess.run([self.clang_tidy, "--experimental-custom-checks", "--verify-config",
+                                  str(self.source), "--"], capture_output=True, text=True)
+            self.assertEqual(run.returncode, int(missing), run.stdout + run.stderr)
+            if missing:
+                self.assertIn("unknown check 'ioj-no-missing'", run.stderr)
+
+    def test_standard_types(self):
+        headers = ["deque", "list", "forward_list", "memory", "functional", "variant", "queue", "stack", "vector"]
+        lines = [f"#include <{header}>" for header in headers]
+        expected = []
+        for name, args in (
+            ("deque", "int"), ("list", "int"), ("forward_list", "int"),
+            ("shared_ptr", "int"), ("weak_ptr", "int"), ("function", "void()"),
+            ("move_only_function", "void()"), ("variant", "int, float"),
+        ):
+            check = "ioj-no-" + name.replace("_", "-")
+            for declaration in (f"using T_{name} = std::{name}<{args}>;",
+                                f"void use_{name}(std::vector<T_{name}> const&);"):
+                lines.append(declaration)
+                expected.append(("input.cpp", len(lines), check))
+        for declaration, name in (
+            ("auto owner = std::make_shared<int>(4);", "shared-ptr"),
+            ("void discard() { std::make_shared<int>(); }", "shared-ptr"),
+            ("auto bytes = sizeof(std::list<int>);", "list"),
+            ("template<class T> int size(); auto width = size<std::deque<int>>();", "deque"),
+            ("std::queue<int> queue;", "deque"),
+            ("std::stack<int> stack;", "deque"),
+            ("std::stack<int, std::list<int>> linked_stack;", "list"),
+        ):
+            lines.append(declaration)
+            expected.append(("input.cpp", len(lines), "ioj-no-" + name))
+        lines.append("std::stack<int, std::vector<int>> contiguous_stack;")
+        self.audit("\n".join(lines), expected)
+
+    def test_language_and_source_ownership(self):
+        vendor = self.native / "third_party"
+        vendor.mkdir()
+        (vendor / "api.h").write_text(
+            "union Event { int key; };\nstruct Base { virtual void call(); };\n"
+            "#define INHERIT(NAME) struct NAME : Base {}\n#define PASS(ARG) ARG\n"
+            "#define RAISE() throw 1\n", encoding="utf-8")
+        (self.player / "policy.h").write_text(
+            '#include "../third_party/api.h"\n'
+            "template<class T> struct Derived : T {};\n"
+            "struct Child : Base { void call(); };\n"
+            "union Local { int value; };\nstruct S { union { int i; float f; }; };\n"
+            "void read(Event const&);\n", encoding="utf-8")
+        self.audit(
+            '#include "policy.h"\nINHERIT(External);\n'
+            "void f() try {\n  RAISE();\n} catch (...) {\n  PASS(throw);\n}\n"
+            "int key(Event& e) { return e.key; }\n",
+            [("policy.h", 2, "custom-no-inheritance"), ("policy.h", 3, "custom-no-inheritance"),
+             ("policy.h", 3, "custom-no-virtual"), ("policy.h", 4, "custom-no-union-declaration"),
+             ("policy.h", 5, "custom-no-union-declaration"), ("policy.h", 6, "ioj-no-union"),
+             ("input.cpp", 3, "custom-no-exceptions"), ("input.cpp", 5, "custom-no-exceptions"),
+             ("input.cpp", 6, "custom-no-exceptions"), ("input.cpp", 8, "ioj-no-union"),
+             ("input.cpp", 8, "ioj-no-union"), ("input.cpp", 8, "cppcoreguidelines-pro-type-union-access")],
+        )
+
+    def test_macro_type_ownership(self):
+        vendor = self.native / "third_party"
+        vendor.mkdir()
+        (vendor / "bindings.h").write_text(
+            "namespace std { template<class T> struct shared_ptr {}; }\n"
+            "#define LIBRARY_FIELD(NAME) std::shared_ptr<int> NAME\n"
+            "#define USER_FIELD(TYPE) TYPE field\n", encoding="utf-8")
+        self.audit('#include "../third_party/bindings.h"\n'
+                   "struct Config {\nLIBRARY_FIELD(handle);\nUSER_FIELD(std::shared_ptr<int>);\n};\n",
+                   [("input.cpp", 4, "ioj-no-shared-ptr")])
+
+    def test_permitted_code(self):
+        self.audit("#include <memory>\n#include <vector>\n"
+                   "namespace app { template<class T> struct list {}; }\n"
+                   "struct Range { int begin; int end; };\n"
+                   "app::list<int> items; std::vector<Range> ranges;\n"
+                   "auto owner = std::make_unique<Range>();\n"
+                   "void pass(void (*callback)() noexcept) { callback(); }\n", [])
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--clang-tidy", default="clang-tidy")
+    parser.add_argument("--database", type=Path)
+    args = parser.parse_args()
+    NativePolicyTests.clang_tidy = args.clang_tidy
+    NativePolicyTests.database = args.database
+    unittest.main(argv=[__file__])

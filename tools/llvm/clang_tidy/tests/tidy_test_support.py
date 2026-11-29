@@ -33,14 +33,16 @@ class TidyTest(unittest.TestCase):
     clang_tidy: str
     source_dir: Path
     check: str
+    dependency_include_flag = "-I"
     dependency_source = VIEWS + "\ninline void dependency() { for (;;) { View v; resolve(); } }\n"
 
-    def run_tidy(self, *arguments: str) -> str:
+    def run_tidy(self, *arguments: str, expect_errors: bool = False) -> str:
         result = subprocess.run([self.clang_tidy, *arguments], capture_output=True,
                                 text=True, encoding="utf-8", errors="replace")
         output = result.stdout + result.stderr
-        self.assertEqual(result.returncode, 0, output)
-        self.assertNotIn("error:", output)
+        self.assertEqual(result.returncode, int(expect_errors), output)
+        if not expect_errors:
+            self.assertNotIn("error:", output)
         return output
 
     def test_registration(self) -> None:
@@ -64,8 +66,9 @@ class TidyTest(unittest.TestCase):
             (root / "dependency.h").write_text(
                 self.dependency_source, encoding="utf-8")
             source = root / "input.cpp"
-            source.write_text('#include "dependency.h"\n', encoding="utf-8")
-            output = self.run_tidy(f"-checks=-*,{self.check}", "-header-filter=.*", str(source), "--", "-std=c++23")
+            source.write_text('#include <dependency.h>\n', encoding="utf-8")
+            output = self.run_tidy(f"-checks=-*,{self.check}", "-header-filter=.*", str(source), "--",
+                                   "-std=c++23", self.dependency_include_flag, str(root))
             self.assertNotIn(f"[{self.check}]", output)
 
 
