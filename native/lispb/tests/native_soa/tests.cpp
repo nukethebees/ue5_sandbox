@@ -13,7 +13,6 @@
 #include <ranges>
 #include <span>
 #include <string>
-#include <tuple>
 #include <utility>
 #include <vector>
 
@@ -640,7 +639,30 @@ struct CopyRange {
     bool single_element{};
 };
 
-using CompactSelfCopy = ::testing::TestWithParam<std::tuple<CopyRange, bool>>;
+struct CopyCase {
+    CopyRange range;
+    bool sliced;
+};
+
+auto copy_cases() -> std::vector<CopyCase> {
+    std::vector<CopyCase> cases;
+    for (auto const& range : std::array{
+             CopyRange{"SourceBeforeDestination", 0, 2, 5},
+             CopyRange{"DestinationBeforeSource", 2, 0, 5},
+             CopyRange{"IdenticalRanges", 1, 1, 5},
+             CopyRange{"DisjointForward", 0, 5, 3},
+             CopyRange{"DisjointBackward", 5, 0, 3},
+             CopyRange{"OneElement", 3, 6, 1, true},
+             CopyRange{"IdenticalElement", 3, 3, 1, true},
+             CopyRange{"EmptyRange", 2, 4, 0},
+         }) {
+        cases.push_back({range, false});
+        cases.push_back({range, true});
+    }
+    return cases;
+}
+
+using CompactSelfCopy = ::testing::TestWithParam<CopyCase>;
 
 TEST_P(CompactSelfCopy, PreservesEveryColumn) {
     auto const& [range, sliced]{GetParam()};
@@ -679,22 +701,13 @@ TEST_P(CompactSelfCopy, PreservesEveryColumn) {
     EXPECT_EQ(column_index, 7);
 }
 
-INSTANTIATE_TEST_SUITE_P(
-    NativeSoa,
-    CompactSelfCopy,
-    ::testing::Combine(::testing::Values(CopyRange{"SourceBeforeDestination", 0, 2, 5},
-                                         CopyRange{"DestinationBeforeSource", 2, 0, 5},
-                                         CopyRange{"IdenticalRanges", 1, 1, 5},
-                                         CopyRange{"DisjointForward", 0, 5, 3},
-                                         CopyRange{"DisjointBackward", 5, 0, 3},
-                                         CopyRange{"OneElement", 3, 6, 1, true},
-                                         CopyRange{"IdenticalElement", 3, 3, 1, true},
-                                         CopyRange{"EmptyRange", 2, 4, 0}),
-                       ::testing::Bool()),
-    ([](auto const& info) {
-        auto const& [range, sliced]{info.param};
-        return std::string{range.name} + (sliced ? "Sliced" : "Whole");
-    }));
+INSTANTIATE_TEST_SUITE_P(NativeSoa,
+                         CompactSelfCopy,
+                         ::testing::ValuesIn(copy_cases()),
+                         ([](auto const& info) {
+                             auto const& [range, sliced]{info.param};
+                             return std::string{range.name} + (sliced ? "Sliced" : "Whole");
+                         }));
 
 TEST(NativeSoa, LayoutGrowthAndMoves) {
     SingleAlignmentRows owner{};
