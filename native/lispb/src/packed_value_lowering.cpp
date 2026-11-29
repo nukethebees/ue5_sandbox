@@ -896,11 +896,11 @@ class PackedEmitter : public CppIRBuilder {
         }
         comparison(!scalar_ || !std_types().is_signed_integer(
                                    value_type(context_, type_, *layout_.encoded_bits)));
-        std::set<std::pair<std::optional<std::uint32_t>, schema::ChildOccurrenceId>> alternatives;
+        std::set<schema::BitAlternativeKey> alternatives;
         for (std::size_t index{}; index < count; ++index) {
             auto const& placement{layout_.placements[index]};
             if (placement.alternative &&
-                alternatives.emplace(placement.parent, placement.child).second) {
+                alternatives.emplace(placement.child, placement.parent).second) {
                 build_constructor(static_cast<std::uint32_t>(index));
             }
         }

@@ -6,8 +6,8 @@
 #include <array>
 #include <cstddef>
 #include <filesystem>
+#include <initializer_list>
 #include <string>
-#include <tuple>
 
 namespace ioj::layout::physical_facts_tests {
 TEST(PhysicalFacts, GeneratedCppAgreesForPointersNestedRecordsAndAlignedExternalMembers) {
@@ -25,12 +25,18 @@ TEST(PhysicalFacts, GeneratedCppAgreesForPointersNestedRecordsAndAlignedExternal
     profile.set("Aligned32", aligned);
     AnalysisStorage storage;
     AnalysisContext context{document, storage};
+    struct ExpectedLayout {
+        char const* name;
+        std::size_t size;
+        std::size_t alignment;
+    };
+
     for (auto const& [name, size, alignment] :
-         {std::tuple{"Pair", sizeof(Pair), alignof(Pair)},
-          std::tuple{"Node", sizeof(Node), alignof(Node)},
-          std::tuple{"First", sizeof(First), alignof(First)},
-          std::tuple{"Second", sizeof(Second), alignof(Second)},
-          std::tuple{"Envelope", sizeof(Envelope), alignof(Envelope)}}) {
+         {ExpectedLayout{"Pair", sizeof(Pair), alignof(Pair)},
+          ExpectedLayout{"Node", sizeof(Node), alignof(Node)},
+          ExpectedLayout{"First", sizeof(First), alignof(First)},
+          ExpectedLayout{"Second", sizeof(Second), alignof(Second)},
+          ExpectedLayout{"Envelope", sizeof(Envelope), alignof(Envelope)}}) {
         SCOPED_TRACE(name);
         std::array<AnalysisRequest, 1> requests{
             {{.type = *document.find_type("native_soa_fixture", name), .abi = &profile}}};

@@ -2,6 +2,7 @@
 
 #include <lispb/schema/indices.h>
 
+#include <compare>
 #include <cstdint>
 #include <map>
 #include <optional>
@@ -17,6 +18,13 @@ struct BitGuard {
     std::uint32_t bits{};
     std::uint64_t value{};
     TypeId enumeration;
+};
+
+struct BitAlternativeKey {
+    auto operator<=>(BitAlternativeKey const&) const = default;
+
+    ChildOccurrenceId child;
+    std::optional<std::uint32_t> parent;
 };
 
 struct BitPlacement {

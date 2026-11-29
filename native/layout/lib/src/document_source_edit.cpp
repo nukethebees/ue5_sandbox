@@ -6,6 +6,7 @@
 
 #include <algorithm>
 #include <cassert>
+#include <compare>
 #include <format>
 #include <stdexcept>
 
@@ -60,8 +61,15 @@ void DocumentState::edit_source(std::string_view operation,
     }
     auto const previous{*found};
     if (operation == "replace") {
+        struct QualifiedDeclarationName {
+            auto operator<=>(QualifiedDeclarationName const&) const = default;
+
+            lispb::StringId module;
+            lispb::StringId declaration;
+        };
+
         auto& store{storage().declarations};
-        std::map<std::pair<lispb::StringId, lispb::StringId>, lispb::schema::DeclarationId> old_ids;
+        std::map<QualifiedDeclarationName, lispb::schema::DeclarationId> old_ids;
         auto first{candidate.modules.size()};
         auto const module_count{candidate.modules.size()};
         for (std::size_t index{}; index < module_count; ++index) {
@@ -79,7 +87,8 @@ void DocumentState::edit_source(std::string_view operation,
             for (auto const declaration : store.items(
                      store.normal_modules.declarations[store.normal_modules.index(module)])) {
                 old_ids.emplace(
-                    std::pair{module_name, lispb::codegen::declaration_name(store, declaration)},
+                    QualifiedDeclarationName{module_name,
+                                             lispb::codegen::declaration_name(store, declaration)},
                     declaration_ids.at(declaration));
             }
         }
@@ -95,8 +104,8 @@ void DocumentState::edit_source(std::string_view operation,
                 store.module_settings_store.name[store.module_settings_store.index(settings)]};
             for (auto const declaration : store.items(
                      store.normal_modules.declarations[store.normal_modules.index(module)])) {
-                auto const key{
-                    std::pair{module_name, lispb::codegen::declaration_name(store, declaration)}};
+                auto const key{QualifiedDeclarationName{
+                    module_name, lispb::codegen::declaration_name(store, declaration)}};
                 auto const prior{old_ids.find(key)};
                 if (prior == old_ids.end()) {
                     register_declaration(declaration);

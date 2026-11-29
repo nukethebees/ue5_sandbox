@@ -25,7 +25,6 @@
 #include <stdexcept>
 #include <string>
 #include <string_view>
-#include <utility>
 #include <vector>
 
 namespace kernel_codegen::detail {
@@ -438,13 +437,17 @@ TEST(KernelRenderer, PairwiseDisjointChecksEveryArray) {
 }
 
 TEST(KernelRenderer, NormalizesAndTypesFiniteDecimalLiterals) {
-    for (auto const& [literal, normalized] :
-         std::vector<std::pair<std::string_view, std::string_view>>{{"0", "0.0"},
-                                                                    {"-12", "-12.0"},
-                                                                    {"+2", "2.0"},
-                                                                    {".25", "0.25"},
-                                                                    {"1.", "1.0"},
-                                                                    {"1e-4", "1e-04"}}) {
+    struct DecimalCase {
+        std::string_view literal;
+        std::string_view normalized;
+    };
+    constexpr DecimalCase cases[]{{"0", "0.0"},
+                                  {"-12", "-12.0"},
+                                  {"+2", "2.0"},
+                                  {".25", "0.25"},
+                                  {"1.", "1.0"},
+                                  {"1e-4", "1e-04"}};
+    for (auto const& [literal, normalized] : cases) {
         auto const files{render_source(literal_source("float", literal))};
         EXPECT_TRUE(
             files[1].content.contains("static_cast<float>(" + std::string{normalized} + ")"))

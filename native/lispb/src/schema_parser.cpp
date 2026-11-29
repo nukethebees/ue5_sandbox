@@ -911,7 +911,7 @@ auto SchemaParser::resolve_settings_storage(Declarations const& declarations,
                                             sexpr::FormId form,
                                             StringId storage,
                                             std::optional<StringId> scope)
-    -> std::pair<DeclarationHandle, ModuleSettingsId> {
+    -> ResolvedSettingsStorage {
     auto const& modules{declarations.normal_modules};
     auto const count{modules.settings.size()};
     for (std::size_t i{}; i < count; ++i) {
@@ -959,7 +959,7 @@ auto SchemaParser::parse_setting(Declarations& declarations,
 
     auto const group_type{declarations.type_refs.name[children.type[*group]]};
     auto const category_record{
-        resolve_settings_storage(declarations, form, group_type, scope).first};
+        resolve_settings_storage(declarations, form, group_type, scope).record};
     auto const members{declarations.items(declarations.records.members[category_record])};
     auto const member{std::ranges::find(members,
                                         records.name[record_index],
@@ -1723,7 +1723,7 @@ auto SchemaParser::parse_external_integer(RegisteredTypes& registered, sexpr::Fo
 }
 
 auto SchemaParser::parse_type_definition(sexpr::FormId const form, TypeRegistry& registry)
-    -> std::pair<lispb::StringId, RegisteredTypeId> {
+    -> ParsedTypeDefinition {
     Fields const fields{parser_, form, "type", 1};
     fields.validate({P::spelling, P::header, P::pass_by}, {"integer", "floating-point"});
     ExternalScalarId semantics;

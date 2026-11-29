@@ -15,10 +15,19 @@
 #include <lispb/schema/source_comments.h>
 #include <lispb/schema/type_graph.h>
 
+#include <compare>
 #include <map>
 
 namespace ioj::layout {
 class EditorSession;
+
+struct DeclarationCreationSlot {
+    auto operator<=>(DeclarationCreationSlot const&) const = default;
+
+    InstructionId instruction;
+    std::uint32_t slot;
+};
+
 class DocumentState {
   public:
     DocumentState(EditorSession& owner, DocumentId identity);
@@ -47,7 +56,7 @@ class DocumentState {
     DocumentIoState io;
     std::map<lispb::codegen::DeclarationHandle, lispb::schema::DeclarationId> declaration_ids;
     lispb::schema::DeclarationId next_declaration_id{1};
-    std::map<std::pair<InstructionId, std::uint32_t>, lispb::schema::DeclarationId> creation_ids;
+    std::map<DeclarationCreationSlot, lispb::schema::DeclarationId> creation_ids;
     InstructionId next_instruction_id{1};
     InstructionId current_instruction_id{};
     std::uint32_t creation_slot{};

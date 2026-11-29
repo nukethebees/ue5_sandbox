@@ -9,7 +9,6 @@
 #include <optional>
 #include <span>
 #include <string>
-#include <utility>
 #include <vector>
 
 namespace ioj::layout::analysis_detail {
@@ -111,20 +110,24 @@ auto straddling_elements_at_offset(std::uint64_t const element_bytes,
 }
 
 auto touched_regions(std::uint64_t const stride_bytes,
-                     std::span<std::pair<std::uint64_t, std::uint64_t> const> const members,
+                     std::span<MemberByteRange const> const members,
                      std::uint64_t const element_count,
                      std::uint64_t const region_bytes,
                      std::string& error) -> std::optional<std::uint64_t> {
     if (element_count == 0 || members.empty()) {
         return 0;
     }
-    auto intervals = [&](std::uint64_t const index)
-        -> std::optional<std::vector<std::pair<std::uint64_t, std::uint64_t>>> {
+    struct RegionInterval {
+        std::uint64_t first_region;
+        std::uint64_t last_region;
+    };
+
+    auto intervals = [&](std::uint64_t const index) -> std::optional<std::vector<RegionInterval>> {
         auto const base{checked_multiply(index, stride_bytes)};
         if (!base.has_value()) {
             return std::nullopt;
         }
-        std::vector<std::pair<std::uint64_t, std::uint64_t>> result;
+        std::vector<RegionInterval> result;
         result.reserve(members.size());
         for (auto const& [offset, extent] : members) {
             auto const begin{checked_add(*base, offset)};

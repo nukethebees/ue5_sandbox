@@ -7,8 +7,6 @@
 #include <chrono>
 #include <filesystem>
 #include <string>
-#include <utility>
-#include <vector>
 
 namespace ioj::layout::document_project_serialization_tests {
 
@@ -32,10 +30,7 @@ TEST_P(DocumentProjectSerializationTest, CanonicalProjectSavesAndReloadsWithoutF
     auto document{
         editor.load(std::filesystem::path{IOJ_SOURCE_DIR} / "lispb/project.lispb", GetParam())};
     ASSERT_TRUE(document.valid()) << diagnostic_messages(editor);
-    std::vector<std::pair<std::string, std::string>> expected;
-    for (auto const& source : document.sources()) {
-        expected.emplace_back(source.path, source.text);
-    }
+    auto const expected{document.sources()};
     auto const destination{directory_ / "project.lispb"};
     ASSERT_TRUE(document.save_as(destination, GetParam())) << diagnostic_messages(editor);
     auto const reloaded{editor.load(destination, GetParam())};
@@ -44,8 +39,8 @@ TEST_P(DocumentProjectSerializationTest, CanonicalProjectSavesAndReloadsWithoutF
     ASSERT_EQ(actual.size(), expected.size());
     auto const count{actual.size()};
     for (std::size_t index{}; index < count; ++index) {
-        EXPECT_EQ(actual[index].path, expected[index].first);
-        EXPECT_EQ(actual[index].text, expected[index].second) << actual[index].path;
+        EXPECT_EQ(actual[index].path, expected[index].path);
+        EXPECT_EQ(actual[index].text, expected[index].text) << actual[index].path;
     }
     EXPECT_EQ(reloaded.types().types().size(), document.types().types().size());
 }

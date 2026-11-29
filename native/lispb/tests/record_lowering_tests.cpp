@@ -23,7 +23,6 @@
 #include <stdexcept>
 #include <string>
 #include <string_view>
-#include <utility>
 
 namespace lispb::codegen {
 using lispb::test_support::expect_contains_all;
@@ -365,12 +364,10 @@ TEST(RecordLowering, SoaPointerCyclesRetainSemanticEdgesInEitherSourceOrder) {
             R"((module pointers :header "Pointers.h" :namespace example::inner )" +
                 std::string{declarations[0]} + std::string{declarations[1]} + ")")};
         auto const graph{schema::resolve_type_graph(manifest)};
-        for (auto const& [name, other] : {std::pair{"A", "B"}, std::pair{"B", "A"}}) {
-            auto const dependencies{
-                graph.dependencies_of(*find_test_type(graph, "pointers", name))};
-            EXPECT_NE(std::ranges::find(dependencies, *find_test_type(graph, "pointers", other)),
-                      dependencies.end());
-        }
+        auto const a{*find_test_type(graph, "pointers", "A")};
+        auto const b{*find_test_type(graph, "pointers", "B")};
+        expect_dependency_edge(graph, a, b);
+        expect_dependency_edge(graph, b, a);
         auto const files{render_test_manifest(ctx, manifest)};
         auto const& output{files.front().content};
         EXPECT_LT(output.find("namespace example::inner"), output.find("struct A;"));

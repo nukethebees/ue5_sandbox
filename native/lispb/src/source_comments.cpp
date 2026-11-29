@@ -9,6 +9,7 @@
 
 #include <algorithm>
 #include <cassert>
+#include <compare>
 #include <format>
 #include <functional>
 #include <optional>
@@ -258,8 +259,15 @@ auto SourceComments::apply(CompilerStorage const& storage,
     assert(roots.size() == modules.size());
     auto const& source_syntax{storage.syntax};
     auto const& target_syntax{rendered.syntax};
+    struct ReplacementRange {
+        auto operator<=>(ReplacementRange const&) const = default;
+
+        std::size_t begin;
+        std::size_t end;
+    };
+
     std::map<FormId, FormId> mapped;
-    std::map<std::pair<std::size_t, std::size_t>, std::string> replacements;
+    std::map<ReplacementRange, std::string> replacements;
 
     auto map_forms = [&](auto&& self,
                          FormId const source,
@@ -429,7 +437,7 @@ auto SourceComments::apply(CompilerStorage const& storage,
 
     // Insert comments into freshly rendered syntax; no authored whitespace is patched.
     for (auto const& [range, replacement] : replacements | std::views::reverse) {
-        canonical.replace(range.first, range.second - range.first, replacement);
+        canonical.replace(range.begin, range.end - range.begin, replacement);
     }
     return canonical;
 }

@@ -66,6 +66,7 @@
 #include <algorithm>
 #include <cassert>
 #include <cctype>
+#include <compare>
 #include <cstddef>
 #include <cstdint>
 #include <filesystem>
@@ -950,8 +951,15 @@ class Validator {
                 require_non_blank_value(*members.s7[member].name, "S7 member name");
             }
         }
+        struct AccessorKey {
+            auto operator<=>(AccessorKey const&) const = default;
+
+            schema::TypeId enumeration;
+            std::string code;
+        };
+
         std::vector<std::string> member_names;
-        std::set<std::pair<schema::TypeId, std::string>> accessor_keys;
+        std::set<AccessorKey> accessor_keys;
         member_names.reserve(records.members[record].size());
         for (auto const member : declarations_.items(records.members[record])) {
             auto const ctx{
@@ -1116,7 +1124,8 @@ class Validator {
         auto required_minimum{minimum_value};
         auto required_maximum{maximum_value};
         std::set<StringId> code_names;
-        std::set<std::pair<bool, std::uint64_t>> code_values;
+        std::set<PackedIntegerValue, decltype(&packed_integer_less)> code_values{
+            packed_integer_less};
         auto const& codes{declarations_.packed_named_codes};
         for (auto const code : declarations_.items(named_codes)) {
             auto const name{codes.name[code]};
@@ -1128,7 +1137,7 @@ class Validator {
                 throw std::invalid_argument{
                     std::format("{} has duplicate code: {}", ctx, text(name))};
             }
-            if (!code_values.emplace(value.negative, value.magnitude).second) {
+            if (!code_values.insert(value).second) {
                 throw std::invalid_argument{std::format(
                     "{} has duplicate code value: {}", ctx, format_packed_integer(value))};
             }

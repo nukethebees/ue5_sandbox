@@ -7,7 +7,6 @@
 #include <gtest/gtest.h>
 
 #include <array>
-#include <functional>
 #include <string>
 #include <string_view>
 #include <utility>
@@ -29,8 +28,8 @@ auto health_bits(Document const& document) -> std::optional<int> {
 
 struct EditCase {
     std::string_view name;
-    std::function<void(Transaction&)> changes;
-    std::function<void(Document const&)> verify;
+    void (*changes)(Transaction&);
+    void (*verify)(Document const&);
     bool accepted{true};
 };
 class DocumentEdit : public testing::TestWithParam<EditCase> {};

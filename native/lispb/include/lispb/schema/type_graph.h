@@ -20,12 +20,12 @@
 #include <lispb/schema/type_identity.h>
 #include <lispb/schema/type_origin.h>
 
+#include <compare>
 #include <cstdint>
 #include <map>
 #include <optional>
 #include <ranges>
 #include <span>
-#include <utility>
 #include <vector>
 
 namespace lispb {
@@ -94,6 +94,20 @@ class TypeGraph {
   private:
     friend class TypeGraphBuilder;
 
+    struct ModuleTypeReference {
+        auto operator<=>(ModuleTypeReference const&) const = default;
+
+        codegen::ModuleHandle module;
+        codegen::TypeRefId reference;
+    };
+
+    struct ModuleDeclarationName {
+        auto operator<=>(ModuleDeclarationName const&) const = default;
+
+        codegen::ModuleHandle module;
+        StringId name;
+    };
+
     auto index(TypeId id) const -> std::uint32_t;
     auto index(TypeUseId id) const -> std::uint32_t;
 
@@ -124,10 +138,10 @@ class TypeGraph {
     std::vector<codegen::TypeReferenceRole> use_roles_;
     std::vector<ResolvedOccurrenceId> use_targets_;
     std::vector<codegen::TypeReferenceKind> use_kinds_;
-    std::map<std::pair<codegen::ModuleHandle, codegen::TypeRefId>, ResolvedOccurrenceId> bindings_;
+    std::map<ModuleTypeReference, ResolvedOccurrenceId> bindings_;
     std::map<TypeIdentity, TypeId> identities_;
     std::map<StringId, TypeId> registered_types_;
-    std::map<std::pair<codegen::ModuleHandle, StringId>, TypeId> declarations_by_module_name_;
+    std::map<ModuleDeclarationName, TypeId> declarations_by_module_name_;
     std::multimap<StringId, TypeId> declarations_by_spelling_;
 };
 

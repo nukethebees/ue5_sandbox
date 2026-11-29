@@ -1,6 +1,7 @@
 #pragma once
 
 #include <codegen/schema/cpp_projection.h>
+#include <codegen/schema/declaration_handle.h>
 #include <codegen/schema/indices.h>
 #include <codegen/sexpr/parser.h>
 #include <lispb/indices.h>
@@ -9,7 +10,6 @@
 #include <optional>
 #include <string>
 #include <string_view>
-#include <utility>
 #include <vector>
 
 namespace lispb::codegen::sexpr {
@@ -21,7 +21,6 @@ namespace lispb::codegen {
 class Declarations;
 class RegisteredTypes;
 struct TypeRegistry;
-struct DeclarationHandle;
 struct ModuleHandle;
 struct PackedIntegerValue;
 struct ExternalScalarId;
@@ -34,12 +33,22 @@ enum class PackedByteOrder : std::uint8_t;
 enum class SemanticRelationUnit : std::uint8_t;
 enum class SettingDevice : std::uint8_t;
 
+struct ParsedTypeDefinition {
+    lispb::StringId name;
+    RegisteredTypeId type;
+};
+
+struct ResolvedSettingsStorage {
+    DeclarationHandle record;
+    ModuleSettingsId owner;
+};
+
 class SchemaParser {
   public:
     explicit SchemaParser(sexpr::Syntax& syntax);
     auto parse_module(Declarations& declarations, sexpr::FormId const form) -> ModuleHandle;
     auto parse_type_definition(sexpr::FormId const form, TypeRegistry& registry)
-        -> std::pair<lispb::StringId, RegisteredTypeId>;
+        -> ParsedTypeDefinition;
   private:
     auto optional_text_id(sexpr::Fields const& fields, SchemaProperty const key)
         -> std::optional<lispb::StringId>;
@@ -99,8 +108,7 @@ class SchemaParser {
     auto resolve_settings_storage(Declarations const& declarations,
                                   sexpr::FormId form,
                                   StringId storage,
-                                  std::optional<StringId> scope)
-        -> std::pair<DeclarationHandle, ModuleSettingsId>;
+                                  std::optional<StringId> scope) -> ResolvedSettingsStorage;
     auto parse_setting(Declarations& declarations,
                        sexpr::FormId const form,
                        DeclarationHandle storage,

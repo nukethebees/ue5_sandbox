@@ -4,7 +4,6 @@
 
 #include <gtest/gtest.h>
 
-#include <functional>
 #include <optional>
 #include <string>
 #include <string_view>
@@ -20,7 +19,7 @@ auto rendered(Document const& document) -> std::string {
 struct SerializationCase {
     char const* name;
     std::string_view source;
-    std::function<void(std::string const&)> verify;
+    void (*verify)(std::string const&);
 };
 
 class DocumentSerializationTest : public testing::TestWithParam<SerializationCase> {};
@@ -129,8 +128,8 @@ char const* text = "; not a LispB comment";
 
 struct CommentEditCase {
     char const* name;
-    std::function<void(Transaction&)> change;
-    std::function<void(std::string const&)> verify;
+    void (*change)(Transaction&);
+    void (*verify)(std::string const&);
 };
 
 class DocumentCommentEditTest : public testing::TestWithParam<CommentEditCase> {};

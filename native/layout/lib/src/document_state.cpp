@@ -17,7 +17,7 @@ auto DocumentState::register_declaration(DeclarationHandle declaration)
         return found->second;
     }
     auto const [found, inserted]{creation_ids.emplace(
-        std::pair{current_instruction_id, creation_slot++}, next_declaration_id)};
+        DeclarationCreationSlot{current_instruction_id, creation_slot++}, next_declaration_id)};
     if (inserted) {
         ++next_declaration_id.value;
     }

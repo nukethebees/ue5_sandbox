@@ -31,7 +31,6 @@
 #include <source_location>
 #include <string>
 #include <string_view>
-#include <utility>
 #include <vector>
 
 namespace lispb::codegen {
@@ -91,16 +90,19 @@ inline auto test_items(Declarations const& declarations, SchemaRange<Id> const r
 
 auto make_test_type_ref(CompilerTestContext& ctx, std::string_view spelling) -> TypeRefId;
 
+struct TestTypeRegistration {
+    std::string_view name;
+    CppTypeId type;
+};
+
 auto make_test_registry(CompilerTestContext& ctx,
-                        std::vector<std::pair<std::string_view, CppTypeId>> const& entries = {})
-    -> TypeRegistry;
+                        std::vector<TestTypeRegistration> const& entries = {}) -> TypeRegistry;
 
 auto lower_test_manifest(CompilerTestContext& ctx, Manifest manifest) -> std::vector<ModuleId>;
 
-auto parse_test_manifest(
-    CompilerTestContext& ctx,
-    std::string_view source,
-    std::vector<std::pair<std::string_view, CppTypeId>> const& registrations = {}) -> Manifest;
+auto parse_test_manifest(CompilerTestContext& ctx,
+                         std::string_view source,
+                         std::vector<TestTypeRegistration> const& registrations = {}) -> Manifest;
 
 auto find_test_type(schema::TypeGraph const& graph, std::string_view module, std::string_view name)
     -> std::optional<schema::TypeId>;

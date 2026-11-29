@@ -90,6 +90,11 @@ using lispb::test_support::expect_contains_all;
 using lispb::test_support::expect_contains_none;
 namespace {
 
+struct ParameterDefaultCase {
+    char const* parameter_type;
+    char const* default_value;
+};
+
 TEST(CompilerStorage, RebuildsAfterFullResetWithoutRetainingSourceText) {
     CompilerStorage storage;
     auto const initial_bytes{storage.strings.byte_size()};
@@ -291,14 +296,21 @@ TEST_F(SourceLoaderTest, RecordMethodDeclarationsForwardDeclareLaterAndMutualTyp
                    PhysicalTypeForm::value;
     }));
     auto editable{store.items(normal_modules.declarations[manifest.modules.front()]).front()};
-    std::vector<std::pair<std::string, TypeReferenceKind>> const_uses;
+    struct TypeReferenceUse {
+        auto operator==(TypeReferenceUse const&) const -> bool = default;
+
+        std::string role;
+        TypeReferenceKind kind;
+    };
+
+    std::vector<TypeReferenceUse> const_uses;
     visit_type_references(store,
                           std::as_const(editable),
                           [&](TypeReferenceRole const& role, TypeRefId, TypeReferenceKind kind) {
                               const_uses.emplace_back(
                                   type_reference_role_text(files.ctx.storage.strings, role), kind);
                           });
-    std::vector<std::pair<std::string, TypeReferenceKind>> mutable_uses;
+    std::vector<TypeReferenceUse> mutable_uses;
     editable = rewrite_type_references(
         store, editable, [&](TypeReferenceRole const& role, TypeRefId id, TypeReferenceKind kind) {
             mutable_uses.emplace_back(type_reference_role_text(files.ctx.storage.strings, role),
@@ -410,9 +422,9 @@ TEST_F(SourceLoaderTest,
        RecordParameterDefaultsRequireCompleteTypesWithoutChangingOtherSignatures) {
     auto& store{files.store()};
     for (auto const& [parameter_type, default_value] :
-         {std::pair{"B", "{}"},
-          std::pair{"(type-ref B :suffix \" const&\")", "{}"},
-          std::pair{"(type-ref B :suffix \"*\")", "nullptr"}}) {
+         {ParameterDefaultCase{"B", "{}"},
+          ParameterDefaultCase{"(type-ref B :suffix \" const&\")", "{}"},
+          ParameterDefaultCase{"(type-ref B :suffix \"*\")", "nullptr"}}) {
         files.write_root(std::string{R"((module values :header "Values.h"
           (record A (projections (cpp))
             (function consume Result (parameter value )"} +
@@ -471,9 +483,9 @@ TEST_F(SourceLoaderTest,
 
 TEST_F(SourceLoaderTest, RecordParameterDefaultsRetainCrossModuleIncludes) {
     for (auto const& [parameter_type, default_value] :
-         {std::pair{"second::B", "{}"},
-          std::pair{"(type-ref second::B :suffix \" const&\")", "{}"},
-          std::pair{"(type-ref second::B :suffix \"*\")", "nullptr"}}) {
+         {ParameterDefaultCase{"second::B", "{}"},
+          ParameterDefaultCase{"(type-ref second::B :suffix \" const&\")", "{}"},
+          ParameterDefaultCase{"(type-ref second::B :suffix \"*\")", "nullptr"}}) {
         files.write_root(std::string{R"((module first :header "First.h" :namespace first
           (record A (projections (cpp)) (function consume void (parameter value )"} +
                          parameter_type + " :default \"" + default_value + R"("))))

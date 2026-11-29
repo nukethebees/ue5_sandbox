@@ -46,8 +46,6 @@
 #include <optional>
 #include <string>
 #include <string_view>
-#include <utility>
-#include <vector>
 
 namespace lispb::codegen {
 using lispb::test_support::expect_contains_all;
@@ -169,7 +167,11 @@ TEST(Lowering, EmitsStandaloneNativeEnumApi) {
     EXPECT_EQ(namespace_start, header.rfind("namespace ioj {"));
     EXPECT_FALSE(header.contains("CoreMinimal.h"));
 
-    std::vector<std::pair<NativeEnumHelper, std::string>> const selections{
+    struct HelperSelection {
+        NativeEnumHelper helper;
+        std::string_view spelling;
+    };
+    constexpr HelperSelection selections[]{
         {NativeEnumHelper::to_string, "using ioj::to_string;"},
         {NativeEnumHelper::try_parse, "auto try_parse_state("},
         {NativeEnumHelper::to_display_string, "using ioj::to_display_string;"},

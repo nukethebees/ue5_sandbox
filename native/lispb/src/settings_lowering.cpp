@@ -470,20 +470,24 @@ class SettingsLowering : public CppIRBuilder {
         }
         add_enum("GameSettingAvailabilityProvider", availability_names);
 
-        auto emit_record_header =
-            [&](std::string_view const name,
-                std::initializer_list<std::pair<CppTypeId, std::string_view>> fields,
-                std::initializer_list<std::string_view> const includes) {
-                auto members{node_list()};
-                for (auto const& [type, member] : fields) {
-                    members.add(instance_member(type, store_text(member)), 1);
-                }
-                auto const record_id{
-                    add_record({.name = this->name(store_text(name)),
-                                .children = members.build(),
-                                .export_specifier = modules.export_specifier[module_row]})};
-                emit_header(name, record_id, includes);
-            };
+        struct RecordField {
+            CppTypeId type;
+            std::string_view name;
+        };
+
+        auto emit_record_header = [&](std::string_view const name,
+                                      std::initializer_list<RecordField> fields,
+                                      std::initializer_list<std::string_view> const includes) {
+            auto members{node_list()};
+            for (auto const& [type, member] : fields) {
+                members.add(instance_member(type, store_text(member)), 1);
+            }
+            auto const record_id{
+                add_record({.name = this->name(store_text(name)),
+                            .children = members.build(),
+                            .export_specifier = modules.export_specifier[module_row]})};
+            emit_header(name, record_id, includes);
+        };
         emit_record_header(
             "GameSettingCategoryDescriptor",
             {{named_type("GameSettingCategory"), "id"}, {std_types().string_view, "label"}},

@@ -57,6 +57,7 @@
 #include <codegen/schema/type_registry.h>
 #include <codegen/schema/umbrella_module_schemas.h>
 #include <codegen/schema/union_schemas.h>
+#include <codegen/type_dependency_edge.h>
 #include <lispb/indices.h>
 #include <lispb/schema/child_occurrences.h>
 #include <lispb/schema/enum_types.h>
@@ -84,6 +85,7 @@
 
 #include <algorithm>
 #include <cassert>
+#include <compare>
 #include <cstddef>
 #include <cstdint>
 #include <filesystem>
@@ -196,6 +198,13 @@ class TypeGraphBuilder {
         return std::move(graph_);
     }
   private:
+    struct ModuleRelation {
+        auto operator<=>(ModuleRelation const&) const = default;
+
+        codegen::ModuleHandle module;
+        codegen::SemanticRelationId relation;
+    };
+
     auto str(StringId const id) const -> std::string {
         return std::string{store_.strings().view(id)};
     }
@@ -256,11 +265,12 @@ class TypeGraphBuilder {
             module,
             source)};
         declarations_.push_back(id);
-        graph_.declarations_by_module_name_.emplace(std::pair{module, name}, id);
+        graph_.declarations_by_module_name_.emplace(TypeGraph::ModuleDeclarationName{module, name},
+                                                    id);
         if (physical.value) {
             graph_.declarations_by_spelling_.emplace(physical, id);
             graph_.declarations_by_module_name_.emplace(
-                std::pair{module, physical_name.value_or(name)}, id);
+                TypeGraph::ModuleDeclarationName{module, physical_name.value_or(name)}, id);
         }
         if (physical != logical) {
             graph_.declarations_by_spelling_.emplace(logical, id);
@@ -494,7 +504,7 @@ class TypeGraphBuilder {
 
     auto bind_reference(codegen::TypeRefId const reference_id, codegen::ModuleHandle const module)
         -> ResolvedOccurrenceId {
-        auto const key{std::pair{module, reference_id}};
+        TypeGraph::ModuleTypeReference const key{module, reference_id};
         if (graph_.bindings_.contains(key)) {
             return graph_.resolved(module, reference_id);
         }
@@ -787,7 +797,7 @@ class TypeGraphBuilder {
             return {};
         }
         auto const relation{*source};
-        auto const key{std::pair{module, relation}};
+        ModuleRelation const key{module, relation};
         if (auto const found{relationships_by_source_.find(key)};
             found != relationships_by_source_.end()) {
             return found->second;
@@ -1266,7 +1276,7 @@ class TypeGraphBuilder {
     }
 
     void build_edges() {
-        std::vector<std::pair<TypeId, TypeId>> edges;
+        std::vector<codegen::detail::TypeDependencyEdge> edges;
         auto const count{graph_.types().size()};
         auto const& definitions{graph_.definitions_};
         auto const& occurrences{graph_.occurrences()};
@@ -1375,15 +1385,15 @@ class TypeGraphBuilder {
                 }
             }
         }
-        std::ranges::stable_sort(edges, {}, &std::pair<TypeId, TypeId>::first);
+        std::ranges::stable_sort(edges, {}, &codegen::detail::TypeDependencyEdge::owner);
         graph_.dependency_ranges_.resize(count);
         graph_.user_ranges_.resize(count);
         auto edge{edges.begin()};
         for (std::uint32_t index{}; index < count; ++index) {
             auto& range{graph_.dependency_ranges_[index]};
             range.begin = static_cast<std::uint32_t>(graph_.dependencies_.size());
-            while (edge != edges.end() && edge->first.value == index) {
-                auto const dependency{edge->second};
+            while (edge != edges.end() && edge->owner.value == index) {
+                auto const dependency{edge->target};
                 auto const current{std::span{graph_.dependencies_}.subspan(range.begin)};
                 if (std::ranges::find(current, dependency) == current.end()) {
                     graph_.dependencies_.push_back(dependency);
@@ -1416,8 +1426,7 @@ class TypeGraphBuilder {
     std::map<StringId, codegen::ModuleHandle> modules_by_name_;
     std::multimap<StringId, TypeId> declarations_by_name_;
     std::map<StringId, TypeId> raw_external_types_;
-    std::map<std::pair<codegen::ModuleHandle, codegen::SemanticRelationId>, RelationshipId>
-        relationships_by_source_;
+    std::map<ModuleRelation, RelationshipId> relationships_by_source_;
 };
 
 auto TypeGraph::index(TypeId const id) const -> std::uint32_t {

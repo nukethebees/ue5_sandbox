@@ -36,8 +36,7 @@ auto make_test_type_ref(CompilerTestContext& ctx, std::string_view spelling) -> 
     types.name[types.index(type)] = ctx.storage.strings.intern(spelling);
     return type;
 }
-auto make_test_registry(CompilerTestContext& ctx,
-                        std::vector<std::pair<std::string_view, CppTypeId>> const& entries)
+auto make_test_registry(CompilerTestContext& ctx, std::vector<TestTypeRegistration> const& entries)
     -> TypeRegistry {
     TypeRegistry types{ctx.storage.registered_types};
     for (auto const& [name, type] : entries) {
@@ -51,8 +50,7 @@ auto lower_test_manifest(CompilerTestContext& ctx, Manifest manifest) -> std::ve
 }
 auto parse_test_manifest(CompilerTestContext& ctx,
                          std::string_view source,
-                         std::vector<std::pair<std::string_view, CppTypeId>> const& registrations)
-    -> Manifest {
+                         std::vector<TestTypeRegistration> const& registrations) -> Manifest {
     auto& storage{ctx.storage};
     auto const file{storage.sources.add("test.lispb", source)};
     return {manifest_schema_version,

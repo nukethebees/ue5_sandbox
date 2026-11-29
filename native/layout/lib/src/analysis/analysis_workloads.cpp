@@ -14,13 +14,14 @@
 #include <format>
 #include <string>
 #include <utility>
+#include <vector>
 
 namespace ioj::layout {
 namespace workload_detail {
 
 using namespace analysis_detail;
 using Quantity = std::optional<std::uint64_t>;
-using Intervals = std::vector<std::pair<std::uint64_t, std::uint64_t>>;
+using Intervals = std::vector<MemberByteRange>;
 
 void error(AnalysisContext& context, std::string message) {
     context.report({DiagnosticSeverity::error, std::move(message)});

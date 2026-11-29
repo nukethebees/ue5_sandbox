@@ -565,7 +565,7 @@ class BitLayoutResolver {
                 }
             }
         }
-        std::set<std::pair<ChildOccurrenceId, std::optional<std::uint32_t>>> factories;
+        std::set<BitAlternativeKey> factories;
         for (auto const& value : result.placements) {
             if (value.reserved) {
                 continue;

@@ -6,12 +6,13 @@
 #include <lispb/strings.h>
 
 #include <array>
+#include <cstddef>
 #include <format>
 #include <fstream>
+#include <initializer_list>
 #include <iostream>
 #include <iterator>
 #include <string>
-#include <tuple>
 #include <vector>
 
 auto main(int argc, char** argv) -> int {
@@ -59,16 +60,22 @@ auto main(int argc, char** argv) -> int {
         return 1;
     }
     auto const facts{profile->find("std::array<float, 3>")};
+    struct ExpectedLayout {
+        char const* spelling;
+        std::size_t size;
+        std::size_t alignment;
+    };
+
     for (auto const& [spelling, size, alignment] :
-         {std::tuple{"std::array<float, 3>*",
-                     sizeof(std::array<float, 3>*),
-                     alignof(std::array<float, 3>*)},
-          std::tuple{"std::array<float, 3>**",
-                     sizeof(std::array<float, 3>**),
-                     alignof(std::array<float, 3>**)},
-          std::tuple{"std::array<float, 3> const*",
-                     sizeof(std::array<float, 3> const*),
-                     alignof(std::array<float, 3> const*)}}) {
+         {ExpectedLayout{"std::array<float, 3>*",
+                         sizeof(std::array<float, 3>*),
+                         alignof(std::array<float, 3>*)},
+          ExpectedLayout{"std::array<float, 3>**",
+                         sizeof(std::array<float, 3>**),
+                         alignof(std::array<float, 3>**)},
+          ExpectedLayout{"std::array<float, 3> const*",
+                         sizeof(std::array<float, 3> const*),
+                         alignof(std::array<float, 3> const*)}}) {
         auto const pointer{profile->find(spelling)};
         if (!pointer || pointer->size_bytes != size || pointer->alignment_bytes != alignment ||
             pointer->origin != ioj::layout::FactOrigin::compiler_probe) {

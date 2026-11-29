@@ -79,8 +79,7 @@ auto first_item(Declarations& declarations, SchemaRange<Id> const range) -> Id {
 template <typename T>
 auto manifest_with(CompilerTestContext& ctx,
                    T module,
-                   std::vector<std::pair<std::string_view, CppTypeId>> const& types = {})
-    -> Manifest {
+                   std::vector<TestTypeRegistration> const& types = {}) -> Manifest {
     return lispb::codegen::Manifest{manifest_schema_version,
                                     make_test_registry(ctx, types),
                                     ctx.storage.declarations,
@@ -467,11 +466,16 @@ TEST(Validation, RejectsInvalidEnumDefinitions) {
     expect_invalid_module(ctx, module);
 }
 
+struct EnumValueCase {
+    std::string_view name;
+    std::string_view initializer;
+};
+
 struct EnumDomainCase {
     char const* name;
     std::optional<std::uint8_t> bit_width;
     schema::EnumSignedness signedness;
-    std::vector<std::pair<std::string_view, std::string_view>> values;
+    std::vector<EnumValueCase> values;
     bool valid;
 };
 
@@ -1292,7 +1296,7 @@ TEST(Validation, SupportsSignedEnumValuesWhenTheyFitTheUnderlyingType) {
 
     enums.count[first_item(declarations, normal_modules.declarations[module])].reset();
 
-    auto const types{std::vector<std::pair<std::string_view, CppTypeId>>{
+    auto const types{std::vector<TestTypeRegistration>{
         {"native_int8",
          ctx.storage.cpp_types.add("std::int8_t",
                                    {ctx.storage.cpp_types.dependency("std::int8_t", "cstdint")})},
