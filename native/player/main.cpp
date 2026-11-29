@@ -3,6 +3,7 @@
 #include <ioj/build_configuration.h>
 #include <ioj/files.h>
 #include <ioj/profiles/file_profile_storage.h>
+#include <ioj/settings/launch_display_mode.h>
 
 #include <SDL3/SDL_error.h>
 #include <SDL3/SDL_filesystem.h>
@@ -122,15 +123,19 @@ auto run_player(CliArgs args) -> ApplicationResult {
         return Result{std::unexpect, std::move(desktop.error())};
     }
 
+    auto requested_mode{args.launch_display_mode};
+    if (!requested_mode && args.exit_when_ready) {
+        requested_mode = LaunchDisplayMode::Headless;
+    }
+
     PlayerSettings settings;
-    if (auto result{
-            settings.load(scripts_directory, settings_path, *desktop, args.launch_display_mode)};
+    if (auto result{settings.load(scripts_directory, settings_path, *desktop, requested_mode)};
         !result) {
         return result;
     }
 
-    if (auto display{initial_display(
-            settings.launch_display_mode(), args.initial_window_size, settings.saved_display())}) {
+    if (auto display{
+            initial_display(requested_mode, args.initial_window_size, settings.saved_display())}) {
         auto actual{window->configure(*display)};
         if (!actual) {
             return Result{std::unexpect, std::move(actual.error())};

@@ -5,22 +5,32 @@
 
 #include "ioj/enum_traits.h"
 #include "ioj/min_max.h"
+#include "ioj/parse_enum.h"
 
+#include <array>
 #include <cstdint>
+#include <optional>
+#include <string_view>
 
 namespace ioj {
 using LaunchDisplayModeUnderlying = std::uint8_t;
 
 // Logical bit width: 2.
-// Selects the display policy for this launch.
+// Selects the initial display mode.
 enum class LaunchDisplayMode : LaunchDisplayModeUnderlying {
-    Preferences,
+    Headless,
     Windowed,
     Borderless,
-    Headless,
 };
+
+[[nodiscard]] constexpr auto
+    try_parse_serialized_launch_display_mode(std::string_view const value) noexcept
+    -> std::optional<LaunchDisplayMode> {
+    std::array<std::string_view, 3> constexpr names{"headless", "windowed", "borderless"};
+    return try_parse_enum<LaunchDisplayMode>(value, names);
+}
 
 template <>
 inline constexpr MinMax<LaunchDisplayMode> enum_range<LaunchDisplayMode>{
-    LaunchDisplayMode::Preferences, LaunchDisplayMode::Headless};
+    LaunchDisplayMode::Headless, LaunchDisplayMode::Borderless};
 } // namespace ioj

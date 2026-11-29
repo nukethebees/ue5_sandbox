@@ -403,7 +403,7 @@ auto PlayerMenu::activate(MenuTarget target,
                 if (category) {
                     draft.reset_category(*category);
                     if (*category == GameSettingCategory::Video) {
-                        if (settings.launch_mode != LaunchDisplayMode::Preferences) {
+                        if (!settings.is_available(draft.pending(), GameSetting::WindowMode)) {
                             draft.set_setting(GameSetting::WindowMode,
                                               draft.applied().video.window_mode);
                         } else if (draft.pending().video.window_mode ==

@@ -3,12 +3,12 @@
   :header-include "ioj/settings/launch_display_mode.h"
   :namespace ioj
   (enum LaunchDisplayMode @native_uint8
-    :description "Selects the display policy for this launch."
+    :description "Selects the initial display mode."
     :native-api true
-    (value Preferences)
-    (value Windowed)
-    (value Borderless)
-    (value Headless)
+    :helpers (try-parse-serialized)
+    (value Headless :serialized-name "headless")
+    (value Windowed :serialized-name "windowed")
+    (value Borderless :serialized-name "borderless")
     (projections (cpp))))
 
 (module game_window_mode

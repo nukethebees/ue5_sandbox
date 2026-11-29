@@ -8,7 +8,6 @@
 #include <charconv>
 #include <cstdint>
 #include <expected>
-#include <map>
 #include <optional>
 #include <string>
 #include <string_view>
@@ -40,15 +39,14 @@ auto parse_cli_args(int argc, char** argv) -> CliResult {
     argv = app.ensure_utf8(argv);
 
     CliArgs args{};
-    std::map<std::string, LaunchDisplayMode> const modes{
-        {"windowed", LaunchDisplayMode::Windowed},
-        {"borderless", LaunchDisplayMode::Borderless},
-        {"headless", LaunchDisplayMode::Headless},
-    };
-    auto set_mode = [&](std::string const& name) { args.launch_display_mode = modes.at(name); };
-    app.add_option_function<std::string>(
-           "--display-mode", set_mode, "Override the saved display mode")
-        ->check(CLI::IsMember(modes));
+    app.add_option(
+           "--display-mode",
+           [&](CLI::results_t const& values) {
+               args.launch_display_mode = try_parse_serialized_launch_display_mode(values.front());
+               return args.launch_display_mode.has_value();
+           },
+           "Select the initial display mode")
+        ->type_name("{headless,windowed,borderless}");
 
     auto set_size = [&](std::string const& text) {
         args.initial_window_size = parse_resolution(text);
@@ -81,10 +79,6 @@ auto parse_cli_args(int argc, char** argv) -> CliResult {
         }
     } catch (CLI::ParseError const& error) {
         return CliResult{std::unexpect, app.exit(error)};
-    }
-
-    if (args.exit_when_ready && args.launch_display_mode == LaunchDisplayMode::Preferences) {
-        args.launch_display_mode = LaunchDisplayMode::Headless;
     }
 
     return args;

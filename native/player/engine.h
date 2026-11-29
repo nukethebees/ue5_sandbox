@@ -26,7 +26,7 @@ auto local_app_data() -> FilesystemPathResult;
 auto engine_arguments(std::filesystem::path const& project_directory,
                       LaunchDisplayMode mode,
                       std::filesystem::path const& user_directory) -> std::wstring;
-auto initial_display(LaunchDisplayMode mode,
+auto initial_display(std::optional<LaunchDisplayMode> requested_mode,
                      std::optional<ScreenResolution> window_size,
                      WindowDisplaySettings saved) -> std::optional<WindowDisplaySettings>;
 

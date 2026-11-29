@@ -8,12 +8,12 @@
 namespace ioj {
 auto PlayerSettingsView::is_available(GameSettingsState const& draft, GameSetting setting) const
     -> bool {
+    auto const display_editable{launch_mode != LaunchDisplayMode::Headless};
     switch (setting) {
         case GameSetting::WindowMode:
-            return launch_mode == LaunchDisplayMode::Preferences;
+            return display_editable;
         case GameSetting::Resolution:
-            return launch_mode != LaunchDisplayMode::Headless &&
-                   draft.video.window_mode == GameWindowMode::Windowed;
+            return display_editable && draft.video.window_mode == GameWindowMode::Windowed;
         default:
             break;
     }

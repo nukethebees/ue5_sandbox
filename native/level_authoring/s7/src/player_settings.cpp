@@ -17,6 +17,7 @@
 #include <expected>
 #include <filesystem>
 #include <format>
+#include <optional>
 #include <span>
 #include <string>
 #include <utility>
@@ -26,7 +27,7 @@ namespace ioj {
 auto PlayerSettings::load(std::filesystem::path const& scripts,
                           std::filesystem::path user_settings_path,
                           ScreenResolution desktop,
-                          LaunchDisplayMode launch_display_mode) -> SettingsResult {
+                          std::optional<LaunchDisplayMode> requested_mode) -> SettingsResult {
     auto app{levels::authoring::read_application_settings(scripts)};
     if (!app) {
         return SettingsResult{std::unexpect, std::move(app.error())};
@@ -39,10 +40,13 @@ auto PlayerSettings::load(std::filesystem::path const& scripts,
 
     user_settings_path_ = std::move(user_settings_path);
     application_settings_ = *app;
-    launch_display_mode_ = launch_display_mode;
     applied_settings_ = preferences->applied;
     saved_settings_ = preferences->applied;
     default_settings_ = preferences->defaults;
+    launch_display_mode_ =
+        requested_mode.value_or(saved_settings_.video.window_mode == GameWindowMode::Windowed
+                                    ? LaunchDisplayMode::Windowed
+                                    : LaunchDisplayMode::Borderless);
     return {};
 }
 

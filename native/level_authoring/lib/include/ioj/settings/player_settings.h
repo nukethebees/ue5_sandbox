@@ -17,6 +17,7 @@
 
 #include <expected>
 #include <filesystem>
+#include <optional>
 #include <span>
 #include <string>
 #include <vector>
@@ -27,7 +28,7 @@ class PlayerSettings {
     auto load(std::filesystem::path const& scripts,
               std::filesystem::path user_settings_path,
               ScreenResolution desktop,
-              LaunchDisplayMode launch_display_mode) -> SettingsResult;
+              std::optional<LaunchDisplayMode> requested_mode) -> SettingsResult;
 
     auto application() const -> ApplicationSettings const& { return application_settings_; }
     auto applied() const -> GameSettingsState const& { return applied_settings_; }
@@ -52,7 +53,7 @@ class PlayerSettings {
 
   private:
     std::filesystem::path user_settings_path_;
-    LaunchDisplayMode launch_display_mode_{LaunchDisplayMode::Preferences};
+    LaunchDisplayMode launch_display_mode_{};
 
     ApplicationSettings application_settings_{};
     GameSettingsState saved_settings_{};

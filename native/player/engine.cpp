@@ -33,10 +33,14 @@ auto engine_arguments(std::filesystem::path const& project_directory,
     return arguments;
 }
 
-auto initial_display(LaunchDisplayMode mode,
+auto initial_display(std::optional<LaunchDisplayMode> requested_mode,
                      std::optional<ScreenResolution> window_size,
                      WindowDisplaySettings saved) -> std::optional<WindowDisplaySettings> {
-    switch (mode) {
+    if (!requested_mode) {
+        return saved;
+    }
+
+    switch (*requested_mode) {
         case LaunchDisplayMode::Headless:
             return std::nullopt;
         case LaunchDisplayMode::Windowed: {
@@ -46,8 +50,6 @@ auto initial_display(LaunchDisplayMode mode,
         }
         case LaunchDisplayMode::Borderless:
             return WindowDisplaySettings{GameWindowMode::Borderless, {}};
-        case LaunchDisplayMode::Preferences:
-            return saved;
     }
 
     std::unreachable();

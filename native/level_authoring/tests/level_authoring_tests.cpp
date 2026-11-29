@@ -139,7 +139,7 @@ static_assert(!std::is_default_constructible_v<LevelDefinition>);
 static_assert(std::is_same_v<decltype(std::declval<LevelDefinition&>().entities()),
                              std::span<EntitySpawnDefinition const>>);
 
-TEST(NativeSettings, WindowSizeOverrideSurvivesAnUnrelatedAudioSave) {
+TEST(NativeSettings, WindowedLaunchPreservesSavedDisplayAcrossAnAudioSave) {
     TemporaryLevelDirectory directory;
     auto const path{directory.path() / "Config/preferences.scm"};
     ScreenResolution const desktop{2560, 1440};
@@ -147,15 +147,21 @@ TEST(NativeSettings, WindowSizeOverrideSurvivesAnUnrelatedAudioSave) {
     ASSERT_TRUE(config) << config.error();
 
     auto saved{config->applied};
-    saved.video.window_mode = GameWindowMode::Windowed;
+    saved.video.window_mode = GameWindowMode::Borderless;
     saved.video.resolution = {960, 540};
     ASSERT_TRUE(save_user_settings(path, saved, config->defaults));
 
     PlayerSettings first;
     PlayerSettings second;
     ASSERT_TRUE(first.load(IOJ_LEVEL_SCRIPTS, path, desktop, LaunchDisplayMode::Windowed));
-    ASSERT_TRUE(second.load(IOJ_LEVEL_SCRIPTS, path, desktop, LaunchDisplayMode::Windowed));
+    ASSERT_TRUE(second.load(IOJ_LEVEL_SCRIPTS, path, desktop, std::nullopt));
     first.set_running_display({GameWindowMode::Windowed, {800, 500}});
+    EXPECT_TRUE(first.view().is_available(first.applied(), GameSetting::WindowMode));
+    EXPECT_TRUE(first.view().is_available(first.applied(), GameSetting::Resolution));
+    EXPECT_EQ(second.launch_display_mode(), LaunchDisplayMode::Borderless);
+    EXPECT_TRUE(second.view().is_available(second.applied(), GameSetting::WindowMode));
+    EXPECT_FALSE(second.view().is_available(second.applied(), GameSetting::Resolution));
+
     auto edited{first.applied()};
     edited.audio.master_volume = saved.audio.master_volume == 0.25f ? 0.75f : 0.25f;
     auto const before{first.applied()};

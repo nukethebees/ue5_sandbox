@@ -13,7 +13,7 @@ struct CliArgs {
     std::filesystem::path level_path;
     std::filesystem::path editor_scripts_directory;
     std::filesystem::path user_directory;
-    LaunchDisplayMode launch_display_mode{LaunchDisplayMode::Preferences};
+    std::optional<LaunchDisplayMode> launch_display_mode;
     std::optional<ScreenResolution> initial_window_size;
     bool exit_when_ready{};
 };
