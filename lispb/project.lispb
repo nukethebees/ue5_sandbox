@@ -61,6 +61,7 @@
       "lispb/schema/native_simulation_model.lispb"
       "lispb/schema/native_levels.lispb"
       "lispb/schema/level_inputs.lispb"
+      "lispb/schema/profile_saves.lispb"
       "lispb/schema/expression_types.lispb"
       "lispb/schema/expression_handles.lispb"
       "lispb/schema/latch_types.lispb"

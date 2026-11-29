@@ -1,4 +1,6 @@
 #include <ioj/bridge/completed_level.h>
+#include <ioj/constrained_numbers.h>
+#include <ioj/constrained_strings.h>
 #include <ioj/profiles/level_score.h>
 #include <ioj/sim/levels/level_simulation_builder.h>
 #include <ioj/sim/testing/level_sim_test_access.h>
@@ -52,12 +54,12 @@ TEST(LevelScore, QueriesRetainedPlayerResultWithoutSideEffects) {
     auto const record{make_level_score(completed, 17)};
     ASSERT_TRUE(record);
     ScoreRecord const expected{.date = 17,
-                               .level_name = "publication",
+                               .level_name = NonEmptyString::make("publication"),
                                .team = Team::Blue,
                                .outcome = LevelOutcome::Victory,
                                .end_reason = sim::RunEndReason::LevelCompleted,
                                .kills = 2,
-                               .time_seconds = 0.2f};
+                               .time_seconds = NonNegativeFinite<float>{0.2f}};
     EXPECT_EQ(*record, expected);
     EXPECT_EQ(make_level_score(completed, 17), record);
     EXPECT_TRUE(simulation.result());
