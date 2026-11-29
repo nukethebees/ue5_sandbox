@@ -31,6 +31,7 @@ class PhysicalInputSystem {
     auto keyboard() const -> KeyboardLayout const& { return layout_; }
     auto focused() const -> bool;
   private:
+    // NOLINTNEXTLINE(ioj-no-union) -- SDL_Event is the SDL input ABI.
     void collect(SDL_Event const& event);
 
     SDL_Window& window_;

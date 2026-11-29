@@ -146,6 +146,7 @@ void PhysicalInputSystem::set_window_modes(bool relative_mouse, bool text_input)
         }
     }
 }
+// NOLINTBEGIN(ioj-no-union) -- Poll and decode SDL's tagged event union.
 auto PhysicalInputSystem::poll() -> WindowInputEvents {
     events_.clear();
     WindowInputEvents window;
@@ -264,4 +265,5 @@ void PhysicalInputSystem::collect(SDL_Event const& event) {
             break;
     }
 }
+// NOLINTEND(ioj-no-union)
 }

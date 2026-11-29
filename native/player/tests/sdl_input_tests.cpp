@@ -147,6 +147,7 @@ class SdlPlayerInput : public ::testing::Test {
                    SDL_Scancode scancode,
                    SDL_Keymod modifiers = SDL_KMOD_NONE,
                    bool down = true) {
+        // NOLINTBEGIN(ioj-no-union) -- SDL_Event
         SDL_Event event{};
         event.key.type = down ? SDL_EVENT_KEY_DOWN : SDL_EVENT_KEY_UP;
         event.key.windowID = SDL_GetWindowID(window_);
@@ -155,6 +156,7 @@ class SdlPlayerInput : public ::testing::Test {
         event.key.down = down;
         event.key.mod = modifiers;
         ASSERT_TRUE(SDL_PushEvent(&event));
+        // NOLINTEND(ioj-no-union)
     }
     ControlsSettings settings_{};
     SDL_Window* window_{};
@@ -169,11 +171,13 @@ TEST_F(SdlPlayerInput, RoutesQueuedInputAcrossMenuFlightViewerAndBenchmark) {
     key_event(SDLK_DOWN, SDL_SCANCODE_DOWN);
     frame();
     view.mode = MenuInputMode::TextEntry;
+    // NOLINTBEGIN(ioj-no-union) -- SDL_Event
     SDL_Event text{};
     text.text.type = SDL_EVENT_TEXT_INPUT;
     text.text.windowID = SDL_GetWindowID(window_);
     text.text.text = "abc";
     ASSERT_TRUE(SDL_PushEvent(&text));
+    // NOLINTEND(ioj-no-union)
     frame();
     EXPECT_EQ(view.commands, std::vector{MenuCommand::Down});
     EXPECT_EQ(view.text, "abc");
@@ -268,12 +272,14 @@ class LogicalPlayerInput : public SdlPlayerInput {
 TEST_F(SdlPlayerInput, SlateHitChangesHowTheNextKeyInThePollIsMapped) {
     ASSERT_TRUE(menu_.activate(levels::authoring::LevelCatalogCategory::BattleViewer, {}, {}));
     pointer_hit_ = MenuControl::BattleSpeed;
+    // NOLINTBEGIN(ioj-no-union) -- SDL_Event
     SDL_Event pointer{};
     pointer.button.type = SDL_EVENT_MOUSE_BUTTON_DOWN;
     pointer.button.windowID = SDL_GetWindowID(window_);
     pointer.button.button = SDL_BUTTON_LEFT;
     pointer.button.down = true;
     ASSERT_TRUE(SDL_PushEvent(&pointer));
+    // NOLINTEND(ioj-no-union)
     key_event(SDLK_BACKSPACE, SDL_SCANCODE_BACKSPACE);
     frame();
     EXPECT_TRUE(host::tests::presentation.text.empty());
@@ -456,10 +462,12 @@ TEST_F(SdlPlayerInput, FocusChangesAndButtonsInOnePollRespectEventOrder) {
     host::tests::presentation.route = {InputContext::Gameplay};
     frame();
     auto focus = [&](SDL_EventType kind) {
+        // NOLINTBEGIN(ioj-no-union) -- SDL_Event
         SDL_Event event{};
         event.window.type = kind;
         event.window.windowID = SDL_GetWindowID(window_);
         ASSERT_TRUE(SDL_PushEvent(&event));
+        // NOLINTEND(ioj-no-union)
     };
 
     focus(SDL_EVENT_WINDOW_FOCUS_LOST);
@@ -473,6 +481,7 @@ TEST_F(SdlPlayerInput, FocusChangesAndButtonsInOnePollRespectEventOrder) {
 
 TEST_F(SdlPlayerInput, PointerReleaseFollowsMenuPressAcrossContextChange) {
     auto& view{host::tests::presentation};
+    // NOLINTBEGIN(ioj-no-union) -- SDL_Event
     SDL_Event event{};
     event.button.type = SDL_EVENT_MOUSE_BUTTON_DOWN;
     event.button.windowID = SDL_GetWindowID(window_);
@@ -525,6 +534,7 @@ TEST_F(SdlPlayerInput, PointerReleaseFollowsMenuPressAcrossContextChange) {
     event.button.down = true;
     view.route.resume_available = false;
     ASSERT_TRUE(SDL_PushEvent(&event));
+    // NOLINTEND(ioj-no-union)
     frame();
     EXPECT_EQ(view.pointer.back(), host::PointerAction::Down);
     EXPECT_EQ(view.actions.size(), 2u);
