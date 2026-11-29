@@ -513,20 +513,6 @@ void SSaveGameViewerView::rebuild_statistics() {
     }
 }
 
-void SSaveGameViewerView::update_profile_selection() {
-    auto const button_count{profile_buttons_.Num()};
-    for (int32 index{}; index < button_count; ++index) {
-        profile_buttons_[index]->set_selected(index == state_.selected_profile_index);
-    }
-}
-
-void SSaveGameViewerView::update_outcome_selection() {
-    auto const button_count{outcome_buttons_.Num()};
-    for (int32 index{}; index < button_count; ++index) {
-        outcome_buttons_[index]->set_selected(index == state_.selected_outcome_index);
-    }
-}
-
 void SSaveGameViewerView::update_details() {
     profile_name_->SetText(state_.profile_name);
     profile_status_->SetText(state_.profile_status);

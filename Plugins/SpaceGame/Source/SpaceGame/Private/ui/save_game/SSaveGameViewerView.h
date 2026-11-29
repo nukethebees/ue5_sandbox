@@ -58,8 +58,6 @@ class SSaveGameViewerView final : public SCompoundWidget {
     void rebuild_profiles();
     void rebuild_outcomes();
     void rebuild_statistics();
-    void update_profile_selection();
-    void update_outcome_selection();
     void update_details();
 
     /* **************************************** */
