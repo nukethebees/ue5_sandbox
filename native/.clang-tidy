@@ -313,12 +313,12 @@ CustomChecks:
       - BindName: record
         Message: unions require explicit approval
   - Name: no-exceptions
-    # Lispb uses exceptions for diagnostics. Match the source location across translation units.
+    # Lispb and the layout editor use exceptions. Scope approval by source location.
     Query: |
       match stmt(
         anyOf(cxxTryStmt(), cxxCatchStmt(), cxxThrowExpr(),
               callExpr(callee(functionDecl(hasAnyName("::std::rethrow_exception", "::std::throw_with_nested"))))),
-        unless(isExpansionInFileMatching("(^|[/\\])native[/\\]lispb[/\\]([^./\\][^/\\]*[/\\])*[^/\\]+$"))).bind("site")
+        unless(isExpansionInFileMatching("(^|[/\\])native[/\\](lispb|layout)[/\\]([^./\\][^/\\]*[/\\])*[^/\\]+$"))).bind("site")
     Diagnostic:
       - BindName: site
         Message: exception handling requires explicit approval
