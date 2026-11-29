@@ -3,25 +3,23 @@
 
 #pragma once
 
+#include "ioj/sim/player/player_held_controls.h"
+
 #include <array>
 #include <string_view>
 
 namespace ioj::sim::player {
 struct PlayerFlightIntent {
-    static constexpr std::array<std::string_view, 6> member_names{
+    static constexpr std::array<std::string_view, 4> member_names{
         "pitch",
         "yaw",
         "accelerator",
-        "boost_held",
-        "brake_held",
-        "emergency_brake_held",
+        "held",
     };
 
     float pitch{};
     float yaw{};
     float accelerator{};
-    bool boost_held{};
-    bool brake_held{};
-    bool emergency_brake_held{};
+    PlayerHeldControls held{};
 };
 } // namespace ioj::sim::player

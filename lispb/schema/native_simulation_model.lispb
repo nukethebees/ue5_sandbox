@@ -192,6 +192,16 @@
     (member velocity @native_vector3d :initializer "")
     (projections (cpp))))
 
+(module native_player_held_controls
+  :header "native/simulation/include/ioj/sim/player/player_held_controls.h"
+  :header-include "ioj/sim/player/player_held_controls.h"
+  :namespace ioj::sim::player
+  (record PlayerHeldControls :layout packed
+    (member boost bool :bits 1)
+    (member brake bool :bits 1)
+    (member emergency_brake bool :bits 1)
+    (projections (cpp :storage std::uint8_t))))
+
 (module native_player_player_flight_intent
   :header "native/simulation/include/ioj/sim/player/player_flight_intent.h"
   :header-include "ioj/sim/player/player_flight_intent.h"
@@ -201,9 +211,7 @@
     (member pitch float :initializer "")
     (member yaw float :initializer "")
     (member accelerator float :initializer "")
-    (member boost_held bool :initializer "")
-    (member brake_held bool :initializer "")
-    (member emergency_brake_held bool :initializer "")
+    (member held @native_player_held_controls/PlayerHeldControls :initializer "")
     (projections (cpp))))
 
 (module native_player_flight_controller_state

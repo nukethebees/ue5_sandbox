@@ -154,22 +154,22 @@ void Sim::apply_inputs(PlayerSimulationState& state, PlayerEvents& events) {
                 set_laser_trigger_mode(ShipTriggerMode::FullAuto);
                 continue;
             case PlayerInputKind::BoostPressed:
-                flight_intent_.boost_held = true;
+                flight_intent_.held.set_boost(true);
                 break;
             case PlayerInputKind::BoostReleased:
-                flight_intent_.boost_held = false;
+                flight_intent_.held.set_boost(false);
                 break;
             case PlayerInputKind::BrakePressed:
-                flight_intent_.brake_held = true;
+                flight_intent_.held.set_brake(true);
                 break;
             case PlayerInputKind::BrakeReleased:
-                flight_intent_.brake_held = false;
+                flight_intent_.held.set_brake(false);
                 break;
             case PlayerInputKind::EmergencyBrakePressed:
-                flight_intent_.emergency_brake_held = true;
+                flight_intent_.held.set_emergency_brake(true);
                 break;
             case PlayerInputKind::EmergencyBrakeReleased:
-                flight_intent_.emergency_brake_held = false;
+                flight_intent_.held.set_emergency_brake(false);
                 break;
             case PlayerInputKind::FirePressed:
                 set_laser_mode(LaserFiringState::burst);
@@ -388,11 +388,11 @@ void Sim::update_propulsion_action(PlayerSimulationState& state, PlayerEvents& e
         return drain == 0.f || state.resources.thrust_energy > 0.f;
     };
     auto action{BoostBrakeState::None};
-    if (flight_intent_.emergency_brake_held && has_energy(config_.brake_energy_drain)) {
+    if (flight_intent_.held.emergency_brake() && has_energy(config_.brake_energy_drain)) {
         action = BoostBrakeState::EmergencyBrake;
-    } else if (flight_intent_.brake_held && has_energy(config_.brake_energy_drain)) {
+    } else if (flight_intent_.held.brake() && has_energy(config_.brake_energy_drain)) {
         action = BoostBrakeState::Brake;
-    } else if ((flight_intent_.boost_held || flight_intent_.accelerator > 0.f) &&
+    } else if ((flight_intent_.held.boost() || flight_intent_.accelerator > 0.f) &&
                has_energy(config_.boost_energy_drain)) {
         action = BoostBrakeState::Boost;
     }
