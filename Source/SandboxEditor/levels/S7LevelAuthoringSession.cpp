@@ -8,8 +8,7 @@
 #include <ioj/levels/authoring/definition_reader.h>
 #include <ioj/levels/authoring/identifiers.h>
 #include <ioj/levels/authoring/level_definition_writer.h>
-#include <ioj/levels/authoring/level_inputs_reader.h>
-#include <ioj/levels/authoring/level_inputs_writer.h>
+#include <ioj/levels/authoring/level_parser.h>
 #include <ioj/s7/interpreter_options.h>
 #include <SpaceGame/defences/spinners/TestTubeSpinnerProxy.h>
 #include <SpaceGame/defences/turrets/TestStaticTurretsProxy.h>
@@ -100,7 +99,7 @@ auto read_editor_ast(AS7LevelAuthoringDocument const& document) -> S7AuthoringRe
 }
 
 auto decode_editor_input(s7::Ast const& ast) -> S7AuthoringResult<levels::authoring::LevelInput> {
-    auto input{s7::read<levels::authoring::LevelInput>(s7::Reader{ast}, ast.root, "level")};
+    auto input{levels::authoring::read_level_input(ast, ast.root)};
     if (!input) {
         FString errors;
         for (auto const& error : input.error()) {

@@ -1,7 +1,7 @@
 #include "SandboxEditor/levels/S7EntityGeometryExport.h"
 
 #include <ioj/expected.h>
-#include <ioj/settings/entity_geometry_writer.h>
+#include <ioj/levels/authoring/level_definition_writer.h>
 #include <ioj/settings/settings.h>
 #include <ioj/sim/levels/level_validation.h>
 #include <SpaceGame/ships/player/TestSpaceShip.h>
@@ -98,7 +98,7 @@ auto export_entity_geometry(FString const& path) -> S7AuthoringResult<void> {
     }
 
     auto const source{to_fstring("(export entity-geometry)\n(define entity-geometry " +
-                                 s7::serialize(geometry) + ")\n")};
+                                 levels::authoring::serialize_entity_geometry(geometry) + ")\n")};
     FString existing;
     if (FFileHelper::LoadFileToString(existing, *path) && source == existing) {
         return {};

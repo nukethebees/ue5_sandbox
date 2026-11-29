@@ -56,6 +56,8 @@ Native takes the first turn with empty input. Startup and shutdown follow the sa
 
 ## Level loading
 
+Native authoring libraries own S7 record decoding and serialization. The editor passes the existing scene and geometry types to concrete native functions. C++26 aggregate traversal stays in Clang-compiled native code.
+
 ```mermaid
 flowchart TD
     S[Scheme level or campaign] -->|evaluate imports| R[sandbox-s7]

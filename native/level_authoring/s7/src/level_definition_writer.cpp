@@ -2,11 +2,21 @@
 
 #include <ioj/levels/authoring/level_inputs_writer.h>
 #include <ioj/s7/ast.h>
+#include <ioj/settings/entity_geometry_writer.h>
 #include <ioj/world_aabb_writer.h>
 
 #include <format>
 
 namespace ioj::levels::authoring {
+auto serialize_entity_geometry(settings::EntityGeometry const& geometry) -> std::string {
+    return s7::serialize(geometry);
+}
+
+auto equivalent_entities(std::vector<EntityInput> const& left,
+                         std::vector<EntityInput> const& right) -> bool {
+    return s7::equivalent(left, right);
+}
+
 auto make_entity_input(EntitySpawnDefinition const& entity) -> EntityInput {
     return {.id = entity.id,
             .archetype = entity.archetype,

@@ -1,6 +1,5 @@
 #include "authoring_spawn_observations.h"
 #include <ioj/levels/authoring/level_definition_writer.h>
-#include <ioj/levels/authoring/level_inputs_writer.h>
 #include <SandboxEditor/levels/S7EntityGeometryExport.h>
 #include <SandboxEditor/levels/S7LevelAuthoringDocument.h>
 #include <SandboxEditor/levels/S7LevelAuthoringMode.h>
@@ -805,9 +804,10 @@ TEST_CLASS(S7LevelAuthoring, "Sandbox.UnitTests")
             if (!assert_success(*TestRunner, TEXT("Read exported baseline"), saved)) {
                 return;
             }
-            TestRunner->TestTrue(TEXT("Composed values are never copied into the baseline"),
-                                 saved->title == baseline->title &&
-                                     ioj::s7::equivalent(saved->entities, baseline->entities));
+            TestRunner->TestTrue(
+                TEXT("Composed values are never copied into the baseline"),
+                saved->title == baseline->title &&
+                    authoring::equivalent_entities(saved->entities, baseline->entities));
         }
     }
 
