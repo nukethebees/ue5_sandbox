@@ -1,0 +1,26 @@
+(module cpu_simd_capabilities
+  :header "native/core/include/ioj/cpu_simd_capabilities.h"
+  :header-include "ioj/cpu_simd_capabilities.h"
+  :namespace ioj
+  (record CpuSimdCapabilities :layout packed :bits 32
+    (member available bool :bits 1)
+    (member sse bool :bits 1)
+    (member sse2 bool :bits 1)
+    (member sse3 bool :bits 1)
+    (member ssse3 bool :bits 1)
+    (member sse4_1 bool :bits 1)
+    (member sse4_2 bool :bits 1)
+    (member sse4a bool :bits 1)
+    (member avx bool :bits 1)
+    (member avx2 bool :bits 1)
+    (member avx_vnni bool :bits 1)
+    (member avx512_f bool :bits 1)
+    (member avx512_cd bool :bits 1)
+    (member avx512_bw bool :bits 1)
+    (member avx512_dq bool :bits 1)
+    (member avx512_vl bool :bits 1)
+    (member amx_tile bool :bits 1)
+    (member amx_bf16 bool :bits 1)
+    (member amx_int8 bool :bits 1)
+    (member amx_fp16 bool :bits 1)
+    (projections (cpp :storage std::uint32_t))))

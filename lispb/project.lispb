@@ -68,6 +68,7 @@
       "lispb/schema/timer_types.lispb"
       "lispb/schema/level_logic_handles.lispb"
       "lispb/schema/application_work.lispb"
+      "lispb/schema/cpu_simd_capabilities.lispb"
       "lispb/schema/simulation_settings.lispb"
       "lispb/schema/s7_starfield_settings.lispb"
       "lispb/schema/s7_presentation_settings.lispb"

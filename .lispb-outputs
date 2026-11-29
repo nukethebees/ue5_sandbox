@@ -1,5 +1,6 @@
 lispb-outputs-v1
 LevelScripts/Settings/REFERENCE.md
+native/core/include/ioj/cpu_simd_capabilities.h
 native/core/include/ioj/expr_kind.h
 native/core/include/ioj/rotators3f.h
 native/core/include/ioj/vectors3f.h
