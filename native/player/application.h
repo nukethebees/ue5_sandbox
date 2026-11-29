@@ -1,6 +1,7 @@
 #pragma once
 
 #include "player/engine.h"
+#include "player/input/input_command.h"
 #include "player/input/input_system.h"
 #include "player/native_endpoint.h"
 #include "player/window.h"
@@ -81,15 +82,18 @@ class Application {
     auto play_level(LaunchRequest const& request, LevelControls& level, Turn& turn) -> LoopResult;
     auto tick(Turn& turn, LevelControls* level = nullptr) -> LoopResult;
     static auto is_control(LoopResult const& result, LoopControl control) -> bool;
-    void collect_result(LoopResult& result, LoopResult next, LevelControls* level);
+    void apply_level_resume(LoopResult& next, LevelControls& level);
+    static void collect_result(LoopResult& result, LoopResult next);
     auto stopped_result(LoopResult result) const -> ApplicationResult;
     auto consume_replies(host::UnrealMessages const& incoming,
                          LevelControls* level,
                          LoopResult result) -> LoopResult;
     auto finish_viewport(host::ViewportResult result) -> LoopResult;
-    auto process_input(Turn& turn, LevelControls* level = nullptr) -> LoopResult;
-    auto consume_commands(LevelControls* level) -> LoopResult;
-    auto route(LevelControls const* level) const -> InputRoute;
+    auto process_input(Turn& turn, auto current_route, auto dispatch) -> LoopResult;
+    auto dispatch_menu_command(InputCommand command) -> LoopResult;
+    auto dispatch_level_command(InputCommand command, LevelControls& level) -> LoopResult;
+    auto menu_route() const -> InputRoute;
+    auto level_route(LevelControls const& level) const -> InputRoute;
     auto handle_action(host::PlayerAction action, LevelControls& level) -> LoopResult;
     auto choose_pause(host::PauseMenuItem item) -> LoopResult;
     auto finish_leave(bool accepted) -> LoopResult;

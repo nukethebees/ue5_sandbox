@@ -122,17 +122,21 @@ auto Application::is_control(LoopResult const& result, LoopControl control) -> b
     auto const* value{result ? std::get_if<LoopControl>(&*result) : nullptr};
     return value && *value == control;
 }
-void Application::collect_result(LoopResult& result, LoopResult next, LevelControls* level) {
-    if (is_control(next, LoopControl::Resume)) {
-        if (level && phase_ == PresentationPhase::Presenting) {
-            level->set_simulation_mode(levels::LaunchMode::Running);
-            menu_.open(MenuScreen::Closed);
-            endpoint_.present_menu(menu_.presentation());
-            endpoint_.send(host::NativeMessageKind::ClosePause);
-        }
+void Application::apply_level_resume(LoopResult& next, LevelControls& level) {
+    if (!is_control(next, LoopControl::Resume)) {
         return;
     }
-    if (is_control(next, LoopControl::Continue)) {
+
+    if (phase_ == PresentationPhase::Presenting) {
+        level.set_simulation_mode(levels::LaunchMode::Running);
+        menu_.open(MenuScreen::Closed);
+        endpoint_.present_menu(menu_.presentation());
+        endpoint_.send(host::NativeMessageKind::ClosePause);
+    }
+    next = LoopControl::Continue;
+}
+void Application::collect_result(LoopResult& result, LoopResult next) {
+    if (is_control(next, LoopControl::Continue) || is_control(next, LoopControl::Resume)) {
         return;
     }
     if (!result && !next) {
@@ -156,6 +160,13 @@ auto Application::consume_replies(host::UnrealMessages const& incoming,
                                   LevelControls* level,
                                   LoopResult result) -> LoopResult {
     auto const& menu{menu_.presentation()};
+    auto const collect_reply = [&](LoopResult next) {
+        if (level) {
+            apply_level_resume(next, *level);
+        }
+        collect_result(result, std::move(next));
+    };
+
     std::string world_error;
     for (auto const [kind, index] : incoming.order) {
         using enum host::UnrealMessageKind;
@@ -179,18 +190,18 @@ auto Application::consume_replies(host::UnrealMessages const& incoming,
                 }
                 break;
             case ExitRequested:
-                collect_result(result, LoopControl::Quit, level);
+                collect_reply(LoopControl::Quit);
                 break;
             case Hit:
                 if (auto update{menu_.activate(incoming.hits[index].copy(),
                                                settings_.view(),
                                                window_.supported_resolutions())}) {
-                    collect_result(result, apply_menu(std::move(*update)), level);
+                    collect_reply(apply_menu(std::move(*update)));
                 }
                 break;
             case Action:
                 if (level && phase_ == PresentationPhase::Presenting) {
-                    collect_result(result, handle_action(incoming.actions[index], *level), level);
+                    collect_reply(handle_action(incoming.actions[index], *level));
                 }
                 break;
             case PauseInteraction: {
@@ -201,7 +212,7 @@ auto Application::consume_replies(host::UnrealMessages const& incoming,
                 switch (event.kind) {
                     case host::PauseWidgetEventKind::Activate:
                         if (!menu.navigation_blocked()) {
-                            collect_result(result, choose_pause(event.item), level);
+                            collect_reply(choose_pause(event.item));
                         }
                         break;
                     case host::PauseWidgetEventKind::Select:
@@ -254,10 +265,10 @@ auto Application::consume_replies(host::UnrealMessages const& incoming,
                 }
                 break;
             case ViewportApplied:
-                collect_result(result, finish_viewport(incoming.viewport_results[index]), level);
+                collect_reply(finish_viewport(incoming.viewport_results[index]));
                 break;
             case Applied:
-                collect_result(result, finish_preferences(incoming.settings_results[index]), level);
+                collect_reply(finish_preferences(incoming.settings_results[index]));
                 break;
             case LevelInitialized: {
                 if (!level || (phase_ != PresentationPhase::Initializing &&
@@ -276,8 +287,7 @@ auto Application::consume_replies(host::UnrealMessages const& incoming,
                     level->set_simulation_mode(mode);
                 } else if (level->context == levels::ControlContext::Player ||
                            level->context == levels::ControlContext::Observer) {
-                    collect_result(
-                        result, handle_action(host::PlayerAction::OpenPause, *level), level);
+                    collect_reply(handle_action(host::PlayerAction::OpenPause, *level));
                 }
                 level->previous_frame = std::chrono::steady_clock::now();
                 break;
@@ -285,13 +295,13 @@ auto Application::consume_replies(host::UnrealMessages const& incoming,
             case MainMenuFailed:
             case CriticalError:
             case PausePresentationFailed:
-                collect_result(result, std::unexpected{lifecycle_failure(kind)}, level);
+                collect_reply(std::unexpected{lifecycle_failure(kind)});
                 break;
         }
     }
     if (!world_error.empty()) {
         if (!result || is_control(result, LoopControl::Quit)) {
-            collect_result(result, std::unexpected{std::move(world_error)}, level);
+            collect_reply(std::unexpected{std::move(world_error)});
         } else {
             return MainMenuRequest{std::move(world_error)};
         }
@@ -302,13 +312,16 @@ auto Application::consume_replies(host::UnrealMessages const& incoming,
 /* **************************************** */
 // Input and menu navigation
 /* **************************************** */
-auto Application::route(LevelControls const* level) const -> InputRoute {
+auto Application::menu_route() const -> InputRoute {
     auto const& menu{menu_.presentation()};
-    if (menu.screen != MenuScreen::Closed || phase_ != PresentationPhase::Presenting) {
-        return {InputContext::Menu, menu.screen == MenuScreen::Pause && !menu.navigation_blocked()};
+    return {InputContext::Menu, menu.screen == MenuScreen::Pause && !menu.navigation_blocked()};
+}
+auto Application::level_route(LevelControls const& level) const -> InputRoute {
+    if (menu_.presentation().screen != MenuScreen::Closed ||
+        phase_ != PresentationPhase::Presenting) {
+        return menu_route();
     }
-    assert(level);
-    return {level->input_context()};
+    return {level.input_context()};
 }
 void Application::present_menu(MenuUpdate update) {
     endpoint_.present_menu(menu_.presentation(), std::move(update));
@@ -381,51 +394,56 @@ auto Application::finish_leave(bool accepted) -> LoopResult {
     }
     return LoopControl::Continue;
 }
-auto Application::consume_commands(LevelControls* level) -> LoopResult {
-    LoopResult result{LoopControl::Continue};
+auto Application::dispatch_menu_command(InputCommand command) -> LoopResult {
     auto& draft{menu_.settings_draft()};
-    auto const& menu{menu_.presentation()};
-    for (std::size_t i{}; i < input_.commands().size(); ++i) {
-        auto const command{input_.commands()[i]};
-        switch (command.kind()) {
-            case InputCommandKind::Action:
-                if (level && phase_ == PresentationPhase::Presenting) {
-                    collect_result(result, handle_action(command.action(), *level), level);
-                }
-                break;
-            case InputCommandKind::Capture:
-                draft.capture_binding(command.key());
-                present_menu({draft.binding_edit().mapping, MenuOperation::BindingPrompt});
-                break;
-            case InputCommandKind::Navigation: {
-                auto const button{command.button()};
-                if (draft.binding_edit().prompt != BindingPrompt::Closed) {
-                    draft.navigate_binding(button.command, button.repeat);
-                    present_menu({draft.binding_edit().mapping, MenuOperation::BindingPrompt});
-                } else if (menu.screen == MenuScreen::Pause &&
-                           (menu.focus.kind == MenuTarget::Kind::PauseItem ||
-                            button.command == MenuCommand::Back) &&
-                           !menu.navigation_blocked()) {
-                    auto const before{menu.focus};
-                    if (auto item{menu_.navigate_pause(button.command, button.repeat)}) {
-                        collect_result(result, choose_pause(*item), level);
-                    } else if (before != menu.focus) {
-                        present_menu({menu.focus, MenuOperation::Focus});
-                    }
-                } else if (auto update{menu_.navigate(button.command,
-                                                      button.repeat,
-                                                      settings_.view(),
-                                                      window_.supported_resolutions())}) {
-                    collect_result(result, apply_menu(std::move(*update)), level);
-                }
-                break;
-            }
-        }
+    switch (command.kind()) {
+        case InputCommandKind::Action:
+            return LoopControl::Continue;
+        case InputCommandKind::Capture:
+            draft.capture_binding(command.key());
+            present_menu({draft.binding_edit().mapping, MenuOperation::BindingPrompt});
+            return LoopControl::Continue;
+        case InputCommandKind::Navigation:
+            break;
     }
-    input_.clear_commands();
-    return result;
+
+    auto const button{command.button()};
+    if (draft.binding_edit().prompt != BindingPrompt::Closed) {
+        draft.navigate_binding(button.command, button.repeat);
+        present_menu({draft.binding_edit().mapping, MenuOperation::BindingPrompt});
+        return LoopControl::Continue;
+    }
+
+    auto const& menu{menu_.presentation()};
+    if (menu.screen == MenuScreen::Pause &&
+        (menu.focus.kind == MenuTarget::Kind::PauseItem || button.command == MenuCommand::Back) &&
+        !menu.navigation_blocked()) {
+        auto const before{menu.focus};
+        if (auto item{menu_.navigate_pause(button.command, button.repeat)}) {
+            return choose_pause(*item);
+        }
+        if (before != menu.focus) {
+            present_menu({menu.focus, MenuOperation::Focus});
+        }
+    } else if (auto update{menu_.navigate(button.command,
+                                          button.repeat,
+                                          settings_.view(),
+                                          window_.supported_resolutions())}) {
+        return apply_menu(std::move(*update));
+    }
+    return LoopControl::Continue;
 }
-auto Application::process_input(Turn& turn, LevelControls* level) -> LoopResult {
+auto Application::dispatch_level_command(InputCommand command, LevelControls& level) -> LoopResult {
+    auto const action{command.kind() == InputCommandKind::Action};
+    if (action && phase_ != PresentationPhase::Presenting) {
+        return LoopControl::Continue;
+    }
+
+    auto next{action ? handle_action(command.action(), level) : dispatch_menu_command(command)};
+    apply_level_resume(next, level);
+    return next;
+}
+auto Application::process_input(Turn& turn, auto current_route, auto dispatch) -> LoopResult {
     if (turn.input_processed) {
         return LoopControl::Continue;
     }
@@ -458,11 +476,19 @@ auto Application::process_input(Turn& turn, LevelControls* level) -> LoopResult 
         }
         publish_settings();
     }
+
     LoopResult result{LoopControl::Continue};
+    auto const consume_commands = [&] {
+        for (std::size_t i{}; i < input_.commands().size(); ++i) {
+            collect_result(result, dispatch(input_.commands()[i]));
+        }
+        input_.clear_commands();
+    };
+
     for (;;) {
-        input_.synchronize(route(level), menu_.input_mode());
+        input_.synchronize(current_route(), menu_.input_mode());
         if (!input_.commands().empty()) {
-            collect_result(result, consume_commands(level), level);
+            consume_commands();
             if (!is_control(result, LoopControl::Continue)) {
                 return result;
             }
@@ -472,7 +498,7 @@ auto Application::process_input(Turn& turn, LevelControls* level) -> LoopResult 
             break;
         }
         auto const awaiting_slate{input_.map_pending_events()};
-        collect_result(result, consume_commands(level), level);
+        consume_commands();
         if (!is_control(result, LoopControl::Continue)) {
             return result;
         }
@@ -483,9 +509,9 @@ auto Application::process_input(Turn& turn, LevelControls* level) -> LoopResult 
     if (!input_.has_pending_events()) {
         input_.repeat_navigation(seconds);
     }
-    collect_result(result, consume_commands(level), level);
+    consume_commands();
     input_.publish_viewer_step(seconds);
-    if (route(level).context == InputContext::Gameplay) {
+    if (current_route().context == InputContext::Gameplay) {
         endpoint_.present_steering(input_.steering());
     }
     return result;
@@ -798,7 +824,7 @@ auto Application::play(std::filesystem::path const& level_path, host::UnrealMess
         publish_settings();
     }
     window_.queue_activations(endpoint_);
-    collect_result(next, tick(turn), nullptr);
+    collect_result(next, tick(turn));
     if (!next || is_control(next, LoopControl::Quit)) {
         return stopped_result(std::move(next));
     }
@@ -843,7 +869,10 @@ auto Application::play(std::filesystem::path const& level_path, host::UnrealMess
 }
 auto Application::run_menu(Turn& turn) -> LoopResult {
     for (;;) {
-        auto input{process_input(turn)};
+        auto input{process_input(
+            turn,
+            [this] { return menu_route(); },
+            [this](InputCommand command) { return dispatch_menu_command(command); })};
         if (!is_control(input, LoopControl::Continue)) {
             return input;
         }
@@ -1014,7 +1043,10 @@ auto Application::play_level(LaunchRequest const& request, LevelControls& level,
     auto const deadline{std::chrono::steady_clock::now() + std::chrono::minutes{2}};
     auto& simulation{level.simulation};
     for (;;) {
-        auto input{process_input(turn, &level)};
+        auto input{process_input(
+            turn,
+            [&] { return level_route(level); },
+            [&](InputCommand command) { return dispatch_level_command(command, level); })};
         if (!is_control(input, LoopControl::Continue)) {
             return input;
         }
