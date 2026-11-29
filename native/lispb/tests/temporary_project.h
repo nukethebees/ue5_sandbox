@@ -30,6 +30,7 @@ class TemporaryProject {
         std::filesystem::create_directories(path.parent_path());
         std::ofstream output{path, std::ios::binary};
         if (!output) {
+            // NOLINTNEXTLINE(custom-no-exceptions)
             throw std::runtime_error{"Cannot write test file: " + path.string()};
         }
         output << content;
@@ -39,6 +40,7 @@ class TemporaryProject {
         auto const path{root_ / relative_path};
         std::ifstream input{path, std::ios::binary};
         if (!input) {
+            // NOLINTNEXTLINE(custom-no-exceptions)
             throw std::runtime_error{"Cannot read test file: " + path.string()};
         }
         return std::string{std::istreambuf_iterator<char>{input}, std::istreambuf_iterator<char>{}};

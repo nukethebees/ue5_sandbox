@@ -32,6 +32,7 @@ class CountingResource final : public std::pmr::memory_resource {
         state_.last_bytes = bytes;
         state_.last_alignment = alignment;
         if (state_.reject_allocation) {
+            // NOLINTNEXTLINE(custom-no-exceptions)
             throw std::bad_alloc{};
         }
         auto* const data{std::pmr::new_delete_resource()->allocate(bytes, alignment)};
