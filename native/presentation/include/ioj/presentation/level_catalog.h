@@ -22,7 +22,6 @@ struct LevelListing {
     levels::authoring::LevelCatalogCategory category{};
     std::size_t team_count{};
     std::size_t entity_count{};
-    bool has_player{};
     profiles::LevelProgressSummary progress{};
     profiles::CompletionIndicatorState indicator{};
     profiles::UnlockStatus prerequisites{};
@@ -46,7 +45,6 @@ struct LevelListingView {
     levels::authoring::LevelCatalogCategory category;
     std::size_t team_count;
     std::size_t entity_count;
-    bool has_player;
     profiles::LevelProgressSummary progress;
     profiles::CompletionIndicatorState indicator;
     std::span<UnlockCriterionView const> prerequisites;

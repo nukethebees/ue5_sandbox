@@ -42,7 +42,8 @@ auto level_details(FLevelScriptEntry const& entry, profiles::LevelProgressSummar
                                  *to_fstring(entry.id.value),
                                  entry.team_count,
                                  entry.entity_count,
-                                 entry.has_player ? TEXT("ASSIGNED") : TEXT("NONE"),
+                                 entry.category == LevelCatalogCategory::Playable ? TEXT("ASSIGNED")
+                                                                                  : TEXT("NONE"),
                                  *progress_label(progress).ToUpper())};
     auto const par_time{entry.par_time};
     if (par_time.has_value()) {
@@ -209,7 +210,6 @@ void UScriptLevelSelectWidget::present_catalog(presentation::LevelCatalogView co
         entry.category = row.category;
         entry.team_count = static_cast<int32>(row.team_count);
         entry.entity_count = static_cast<int32>(row.entity_count);
-        entry.has_player = row.has_player;
         entry.progress = row.progress;
         entry.indicator = row.indicator;
         entry.prerequisites.criteria.reserve(row.prerequisites.size());

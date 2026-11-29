@@ -109,7 +109,6 @@ class MessageViews {
             row.category,
             row.team_count,
             row.entity_count,
-            row.has_player,
             row.progress,
             row.indicator,
             column(row.prerequisites.criteria),

@@ -33,7 +33,6 @@ auto make_catalog_rows(levels::authoring::DefinitionCatalog const& catalog,
         row.category = levels::authoring::catalog_category(definition);
         row.team_count = levels::participating_teams(definition).size();
         row.entity_count = definition.entities().size();
-        row.has_player = !definition.player_entity_id().empty();
         row.progress = profiles::summarize_level_progress(row.metadata->id, records);
         row.indicator = profiles::level_completion_indicator_state(row.progress,
                                                                    row.metadata->par_time_seconds);

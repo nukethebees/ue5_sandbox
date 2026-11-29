@@ -17,7 +17,6 @@ struct SPACEGAMES7_API FLevelScriptEntry {
     LevelCatalogCategory category{};
     int32 team_count{};
     int32 entity_count{};
-    bool has_player{};
     profiles::LevelProgressSummary progress{};
     profiles::CompletionIndicatorState indicator{};
     profiles::UnlockStatus prerequisites{};
