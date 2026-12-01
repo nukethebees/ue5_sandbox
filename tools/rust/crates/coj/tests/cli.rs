@@ -1,11 +1,11 @@
+mod support;
 use std::fs;
 use std::path::Path;
-use std::process::{Command, Output};
+use std::process::Output;
 
 fn git(root: &Path, arguments: &[&str]) {
-    let output = Command::new("git")
+    let output = support::command("git", root)
         .args(arguments)
-        .current_dir(root)
         .output()
         .unwrap();
     assert!(output.status.success(), "{output:?}");
@@ -28,14 +28,8 @@ fn fixture() -> ioj_test_support::TempDir {
     directory
 }
 
-fn tool(root: &Path, arguments: &[&str]) -> Command {
-    let mut command = Command::new(env!("CARGO_BIN_EXE_coj"));
-    command.args(arguments).current_dir(root);
-    command
-}
-
 fn invoke(root: &Path, arguments: &[&str]) -> Output {
-    tool(root, arguments).output().unwrap()
+    support::coj(root).args(arguments).output().unwrap()
 }
 
 #[test]
@@ -114,9 +108,7 @@ fn nested_linked_worktree_preserves_build_output_and_runs_preparation() {
     )
     .unwrap();
 
-    let output = tool(&root.join("nested"), &["prepare-worktree"])
-        .output()
-        .unwrap();
+    let output = invoke(&root.join("nested"), &["prepare-worktree"]);
     assert!(output.status.success(), "{output:?}");
     assert_eq!(
         fs::read_to_string(root.join("out/keep.txt")).unwrap(),
@@ -143,14 +135,6 @@ fn nested_linked_worktree_preserves_build_output_and_runs_preparation() {
     for phase in 1..=4 {
         assert!(stdout.contains(&format!("[{phase}/4]")), "{stdout}");
     }
-}
-
-#[test]
-fn missing_out_and_saved_settings_are_allowed() {
-    let directory = fixture();
-    let output = invoke(directory.path(), &["prepare-worktree"]);
-    assert!(output.status.success(), "{output:?}");
-    assert!(!directory.path().join("Saved").exists());
 }
 
 #[test]
@@ -204,6 +188,7 @@ fn failed_code_generation_returns_failure() {
     assert!(!output.status.success());
     assert!(String::from_utf8_lossy(&output.stderr).contains("cmake failed"));
     assert!(String::from_utf8_lossy(&output.stdout).contains("Generating code"));
+    assert!(!directory.path().join("Saved").exists());
     assert_eq!(
         fs::read_to_string(directory.path().join("phases.txt")).unwrap(),
         "presets\n"
