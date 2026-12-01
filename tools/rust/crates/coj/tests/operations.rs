@@ -1,7 +1,17 @@
 #[path = "support/mod.rs"]
 mod support;
 use std::{fs, path::Path, process::Command};
-use support::Repo;
+use support::coj;
+
+fn repository() -> ioj_test_support::TempDir {
+    let directory = ioj_test_support::temp_dir("coj operations ");
+    let init = support::command("git", directory.path())
+        .args(["init", "--quiet"])
+        .output()
+        .unwrap();
+    assert!(init.status.success(), "{init:?}");
+    directory
+}
 
 fn configured(root: &Path) -> std::path::PathBuf {
     fs::write(root.join("CMakeLists.txt"), r#"
@@ -29,28 +39,28 @@ endforeach()
 
 #[test]
 fn presets_run_from_nested_directory_without_cmake() {
-    let repo = Repo::new();
-    fs::create_dir_all(repo.feature.join("cmake/presets")).unwrap();
-    fs::write(repo.feature.join("cmake/presets/generate.py"),
+    let directory = repository();
+    let root = directory.path();
+    fs::create_dir_all(root.join("cmake/presets")).unwrap();
+    fs::write(root.join("cmake/presets/generate.py"),
         "import pathlib,sys\npathlib.Path('checked' if '--check' in sys.argv else 'generated').touch()\n").unwrap();
     for args in [vec!["presets"], vec!["presets", "--check"]] {
-        let output = repo
-            .tool()
+        let output = coj(root)
             .args(args)
-            .current_dir(repo.feature.join("cmake"))
+            .current_dir(root.join("cmake"))
             .output()
             .unwrap();
         assert!(output.status.success(), "{output:?}");
     }
-    assert!(repo.feature.join("checked").is_file());
-    assert!(repo.feature.join("generated").is_file());
-    assert!(!repo.feature.join("out").exists());
+    assert!(root.join("checked").is_file());
+    assert!(root.join("generated").is_file());
+    assert!(!root.join("out").exists());
 }
 
 #[test]
 fn benchmark_builds_revision_local_host_then_forwards_arguments_and_exit_code() {
-    let repo = Repo::new();
-    let root = &repo.feature;
+    let directory = repository();
+    let root = directory.path();
     fs::write(root.join("CMakePresets.json"), r#"{
         "version":6,"configurePresets":[{"name":"native","generator":"Ninja","binaryDir":"${sourceDir}/out/build/native"}],
         "buildPresets":[{"name":"native","configurePreset":"native"}]
@@ -65,19 +75,14 @@ add_custom_target(benchmark-tools-host
   COMMAND "${{CMAKE_COMMAND}}" -E copy "{executable}" "${{CMAKE_BINARY_DIR}}/rust-tools/release/benchmark-tools{suffix}"
   COMMAND "${{CMAKE_COMMAND}}" -E touch "${{CMAKE_BINARY_DIR}}/built")
 "#)).unwrap();
-    let output = repo
-        .tool()
-        .args(["benchmark", "--version"])
-        .output()
-        .unwrap();
+    let output = coj(root).args(["benchmark", "--version"]).output().unwrap();
     assert!(output.status.success(), "{output:?}");
     assert!(
         String::from_utf8_lossy(&output.stdout)
             .contains(concat!("coj ", env!("CARGO_PKG_VERSION")))
     );
     assert!(root.join("out/build/native/built").is_file());
-    let output = repo
-        .tool()
+    let output = coj(root)
         .args(["benchmark", "invalid-operation"])
         .output()
         .unwrap();
@@ -86,8 +91,8 @@ add_custom_target(benchmark-tools-host
 
 #[test]
 fn tidy_passes_policy_and_workers_without_building_checked_in_fixtures() {
-    let repo = Repo::new();
-    let root = &repo.feature;
+    let directory = repository();
+    let root = directory.path();
     let build = configured(root);
     fs::create_dir(root.join("native")).unwrap();
     fs::write(
@@ -119,8 +124,7 @@ raise SystemExit(23)
     )
     .unwrap();
     for checks in [None, Some("-clang-analyzer-*")] {
-        let output = repo
-            .tool()
+        let output = coj(root)
             .args(["tidy", "--scope", "lispb", "--jobs", "3", "--build-dir"])
             .arg(&build)
             .args(checks.map(|value| format!("--checks={value}")))
@@ -141,8 +145,8 @@ raise SystemExit(23)
 #[cfg(windows)]
 #[test]
 fn unreal_routes_builds_arguments_order_and_failure_without_engine() {
-    let repo = Repo::new();
-    let root = &repo.feature;
+    let directory = repository();
+    let root = directory.path();
     let build = configured(root);
     let editor = root.join("fake editor.cmd");
     fs::write(
@@ -169,8 +173,7 @@ fn unreal_routes_builds_arguments_order_and_failure_without_engine() {
         vec!["unreal", "generate-world-soft-target-assets"],
         vec!["unreal", "generate-space-dust-material"],
     ] {
-        let result = repo
-            .tool()
+        let result = coj(root)
             .args(arguments)
             .arg("--build-dir")
             .arg(&build)
@@ -190,16 +193,14 @@ fn unreal_routes_builds_arguments_order_and_failure_without_engine() {
     assert!(!text.contains("LocalDataCachePath"));
     assert!(build.join("compile-space-dust-material.stamp").is_file());
     fs::write(&editor, "@exit /b 29\n").unwrap();
-    let result = repo
-        .tool()
+    let result = coj(root)
         .args(["run-staged", "--build-dir"])
         .arg(&build)
         .output()
         .unwrap();
     assert_eq!(result.status.code(), Some(29));
     fs::remove_file(build.join("editor.stamp")).unwrap();
-    let result = repo
-        .tool()
+    let result = coj(root)
         .args(["run-staged", "--build-dir"])
         .arg(&build)
         .output()
@@ -211,8 +212,8 @@ fn unreal_routes_builds_arguments_order_and_failure_without_engine() {
 #[cfg(windows)]
 #[test]
 fn project_files_support_both_engine_layouts_without_configure() {
-    let repo = Repo::new();
-    let root = &repo.feature;
+    let directory = repository();
+    let root = directory.path();
     let engine = root.join("Engine Root");
     let scripts = engine.join("Engine/Build/BatchFiles");
     fs::create_dir_all(&scripts).unwrap();
@@ -226,8 +227,7 @@ fn project_files_support_both_engine_layouts_without_configure() {
         if source {
             fs::write(scripts.join("GenerateProjectFiles.bat"), &script).unwrap();
         }
-        let result = repo
-            .tool()
+        let result = coj(root)
             .args(["unreal", "project-files"])
             .env("UE_ROOT", &engine)
             .output()

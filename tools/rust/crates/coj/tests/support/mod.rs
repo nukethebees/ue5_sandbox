@@ -5,6 +5,28 @@ use std::process::Command;
 use std::sync::atomic::{AtomicUsize, Ordering};
 
 static NEXT: AtomicUsize = AtomicUsize::new(0);
+
+pub fn command(program: &str, directory: &Path) -> Command {
+    let mut command = Command::new(program);
+    // Keep temporary repositories isolated from runner-injected Git configuration.
+    command
+        .current_dir(directory)
+        .env_remove("GIT_CONFIG_COUNT")
+        .env_remove("GIT_CONFIG_PARAMETERS")
+        .env("GIT_CONFIG_NOSYSTEM", "1")
+        .env("GIT_CONFIG_GLOBAL", directory.join("empty-config"))
+        .env("GIT_TERMINAL_PROMPT", "0")
+        .env("GIT_EDITOR", "true");
+    command
+}
+
+pub fn coj(directory: &Path) -> Command {
+    command(
+        option_env!("CARGO_BIN_EXE_coj").expect("CLI test binary"),
+        directory,
+    )
+}
+
 pub struct Repo {
     pub root: PathBuf,
     pub dev: PathBuf,
@@ -46,20 +68,9 @@ impl Repo {
         repo
     }
     pub fn git(&self, cwd: &Path) -> Command {
-        let mut cmd = Command::new("git");
-        self.environment(&mut cmd);
+        let mut cmd = command("git", &self.root);
         cmd.current_dir(cwd);
         cmd
-    }
-    pub fn environment(&self, cmd: &mut Command) {
-        // Give temporary repositories their own configuration, including under test runners
-        // that inject Git configuration. Guardrail tests add explicit overrides afterward.
-        cmd.env_remove("GIT_CONFIG_COUNT")
-            .env_remove("GIT_CONFIG_PARAMETERS")
-            .env("GIT_CONFIG_NOSYSTEM", "1")
-            .env("GIT_CONFIG_GLOBAL", self.root.join("empty-config"))
-            .env("GIT_TERMINAL_PROMPT", "0")
-            .env("GIT_EDITOR", "true");
     }
     pub fn raw(&self, cwd: &Path, args: &[&str]) -> String {
         let output = self.git(cwd).args(args).output().unwrap();
@@ -70,8 +81,7 @@ impl Repo {
             .to_owned()
     }
     pub fn tool(&self) -> Command {
-        let mut cmd = Command::new(option_env!("CARGO_BIN_EXE_coj").expect("CLI test binary"));
-        self.environment(&mut cmd);
+        let mut cmd = coj(&self.root);
         cmd.current_dir(&self.feature);
         cmd
     }
