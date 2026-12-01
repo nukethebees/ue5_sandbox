@@ -85,7 +85,6 @@ auto make_level_presentation_setup(levels::LevelDefinition const& definition,
         .source_path = source_path,
         .control_context = options.control_context,
         .presentation_mode = options.presentation_mode,
-        .launch_mode = options.launch_mode,
         .presentation = settings.presentation,
         .hud = settings.hud,
         .starfield = settings.starfield,
@@ -111,7 +110,6 @@ auto level_init(presentation::LevelPresentationSetup const& setup, sim::LevelSim
     -> presentation::LevelInit {
     auto const& spatial{level.spatial_query_manager()};
     return {setup,
-            level.level_metadata().id.value,
             spatial.grid_spec(),
             spatial.entity_type_radii(),
             bounds_view(spatial.static_collision_bounds())};
@@ -128,9 +126,7 @@ auto level_frame(sim::LevelSim const& level) -> presentation::LevelFrame {
     auto const bounds{level.spatial_query_manager().entity_collision_bounds()};
     using enum sim::EntityType;
     presentation::LevelFrame frame{
-        .status = {.completed_tick = level.clock().get_completed_ticks(),
-                   .state = level.state(),
-                   .ticks_remaining = level.run_ticks_remaining()},
+        .status = {.state = level.state(), .ticks_remaining = level.run_ticks_remaining()},
         .agents = {{{CapitalShip,
                      capitals.entity_ids(),
                      vectors(capitals.view_locations()),

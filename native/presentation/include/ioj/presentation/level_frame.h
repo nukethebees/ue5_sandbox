@@ -70,7 +70,6 @@ struct FrameEvents {
 #pragma clang diagnostic ignored "-Wioj-optional-member"
 #endif
 struct LevelStatus {
-    sim::SimTick completed_tick{};
     sim::LevelState state{};
     std::optional<sim::SimTick::value_type> ticks_remaining{};
 };

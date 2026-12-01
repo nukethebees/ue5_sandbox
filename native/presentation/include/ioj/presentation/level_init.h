@@ -2,7 +2,6 @@
 
 #include <ioj/gfx/starfield_settings.h>
 #include <ioj/levels/control_context.h>
-#include <ioj/levels/launch_mode.h>
 #include <ioj/levels/presentation_mode.h>
 #include <ioj/presentation/column_views.h>
 #include <ioj/presentation/entity_overlay_health_maximums.h>
@@ -24,7 +23,6 @@ struct LevelPresentationSetup {
     std::string_view source_path;
     levels::ControlContext control_context;
     levels::PresentationMode presentation_mode;
-    levels::LaunchMode launch_mode;
     settings::Presentation presentation;
     sim::HudSettings hud;
     starfield::Settings starfield;
@@ -38,7 +36,6 @@ struct LevelPresentationSetup {
 
 struct LevelInit {
     LevelPresentationSetup setup;
-    std::string_view id;
     sim::collision::CollisionGridSpec grid;
     sim::EntityTypeRadii radii;
     world_aabbs::ConstView static_bounds;
