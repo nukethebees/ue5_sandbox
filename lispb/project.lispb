@@ -139,7 +139,6 @@
 
   (kernel kernel-standard
     :sources (
-      "Plugins/SandboxCore/Source/SandboxCore/Kernels/array_math.lispb"
       "Plugins/SandboxCore/Source/SandboxCore/Kernels/candidate_math.lispb"
       "native/lispb/kernel/tests/constants.lispb")
     :output-root (build-path "native/lispb/kernel/standard-generated"))

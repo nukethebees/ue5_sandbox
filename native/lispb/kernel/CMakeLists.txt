@@ -47,14 +47,10 @@ set_tests_properties(kernel-codegen-tests PROPERTIES LABELS "unit;all;native;cod
 set(KERNEL_PRODUCTION_ROOT
   "${PROJECT_SOURCE_DIR}/Plugins/SandboxCore/Source/SandboxCore"
 )
-set(KERNEL_PRODUCTION_DOCUMENT "${KERNEL_PRODUCTION_ROOT}/Kernels/array_math.lispb")
 set(KERNEL_CANDIDATE_DOCUMENT "${KERNEL_PRODUCTION_ROOT}/Kernels/candidate_math.lispb")
 
 set(KERNEL_STANDARD_OUTPUT "${CMAKE_CURRENT_BINARY_DIR}/standard-generated")
 set(KERNEL_STANDARD_FILES
-  "${KERNEL_STANDARD_OUTPUT}/include/ioj/generated/array_math_kernels.h"
-  "${KERNEL_STANDARD_OUTPUT}/src/generated/array_math_kernels.cpp"
-  "${KERNEL_STANDARD_OUTPUT}/tests/generated/array_math_kernels_tests.cpp"
   "${KERNEL_STANDARD_OUTPUT}/standard/candidate_math_kernels.h"
   "${KERNEL_STANDARD_OUTPUT}/standard/candidate_math_kernels.cpp"
   "${KERNEL_STANDARD_OUTPUT}/standard/candidate_math_kernels_tests.cpp"
@@ -71,7 +67,6 @@ add_custom_command(
   DEPENDS
     lispb-executable
     "${PROJECT_SOURCE_DIR}/lispb/project.lispb"
-    "${KERNEL_PRODUCTION_DOCUMENT}"
     "${KERNEL_CANDIDATE_DOCUMENT}"
     "${CMAKE_CURRENT_SOURCE_DIR}/tests/constants.lispb"
   COMMENT "Generating standard C++ kernel tests"
@@ -84,10 +79,10 @@ add_executable(kernel-generated-standard-tests
 set_target_properties(kernel-generated-standard-tests PROPERTIES UNITY_BUILD OFF)
 target_include_directories(kernel-generated-standard-tests PRIVATE
   "${KERNEL_STANDARD_OUTPUT}"
-  "${KERNEL_STANDARD_OUTPUT}/include"
 )
 target_link_libraries(kernel-generated-standard-tests
   PRIVATE
+    native-core
     GTest::gtest_main
     sandbox::native_defaults
     ioj::test_pch
