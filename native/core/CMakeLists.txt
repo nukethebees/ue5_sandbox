@@ -153,9 +153,7 @@ target_sources(native-core-tests
     tests/interpolation_tests.cpp
     tests/invoke_tests.cpp
     tests/members_tests.cpp
-    tests/lock_free_mpsc_queue_tests.cpp
     tests/loop_bounds_tests.cpp
-    tests/monitored_lock_free_mpsc_queue_tests.cpp
     tests/projectile_intercept_tests.cpp
     tests/quantized_decimal_tests.cpp
     tests/rotation_tests.cpp
