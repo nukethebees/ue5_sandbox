@@ -135,7 +135,7 @@ TEST(EntityLedger, PreservesKillCountsAfterDeath) {
     }
 
     EntityId killer;
-    ledger.record_spawns(EntityType::Turret, Team::Red, Health{1}, {&killer, 1});
+    ledger.record_spawns(EntityType::Turret, Team::Green, Health{1}, {&killer, 1});
     EXPECT_EQ(killer, (EntityId{0, EntityType::Turret}));
     EXPECT_EQ(ledger.history_index(killer), entity_identity_offsets[EntityType::Turret]);
     EXPECT_EQ(ledger.kills(killer), 0);
@@ -143,11 +143,7 @@ TEST(EntityLedger, PreservesKillCountsAfterDeath) {
     EXPECT_EQ(ledger.history_index(EntityId{1, EntityType::Turret}),
               EntityLedger::invalid_history_index);
     EntityId first_victim;
-    ledger.record_spawns(EntityType::CapitalShip, Team::Blue, Health{1}, {&first_victim, 1});
-
-    ledger.record_status(std::array{killer, first_victim},
-                         std::array{Team::Green, Team::Yellow},
-                         std::array<Health, 2>{Health{1}, Health{1}});
+    ledger.record_spawns(EntityType::CapitalShip, Team::Yellow, Health{1}, {&first_victim, 1});
 
     EntityDeathInfo deaths;
     deaths.add_defaulted(2);

@@ -71,30 +71,6 @@ void EntityLedger::record_spawns(EntityType const type,
     record_spawns_impl(
         type, std::views::repeat(team, ids.size()), std::views::repeat(health, ids.size()), ids);
 }
-void EntityLedger::record_status(std::span<EntityId const> const ids,
-                                 std::span<Team const> const teams,
-                                 std::span<Health const> const healths) {
-    auto const count{ids.size()};
-    assert(teams.size() == count && healths.size() == count);
-    auto const history{history_.view()};
-    auto const history_teams{history.teams()};
-    auto const life_states{history.life_state()};
-
-    for (std::size_t index{}; index < count; ++index) {
-        auto const id{ids[index]};
-        auto const row{require_history_index(id)};
-        auto const alive{is_alive(healths[index])};
-        auto const old_alive{life_states[row] == LifeState::Alive};
-        statistics_.apply_alive_transition(
-            history_teams[row], teams[index], id.entity_type(), old_alive, alive);
-        history_teams[row] = teams[index];
-        if (alive) {
-            life_states[row] = LifeState::Alive;
-        } else if (old_alive) {
-            life_states[row] = LifeState::Unknown;
-        }
-    }
-}
 void EntityLedger::record_deaths(EntityDeathInfo::CompactConstView const deaths,
                                  SimTick const tick) {
     auto const count{deaths.num()};
@@ -114,7 +90,7 @@ void EntityLedger::record_deaths(EntityDeathInfo::CompactConstView const deaths,
         auto const row{require_history_index(victim)};
         auto const team{teams[row]};
         auto const alive{life_states[row] == LifeState::Alive};
-        statistics_.apply_alive_transition(team, team, victim.entity_type(), alive, false);
+        statistics_.record_death(team, victim.entity_type(), alive);
         life_states[row] = static_cast<LifeState>(reasons[index]);
         death_ticks[row] = tick;
         death_locations[row] = locations[index];

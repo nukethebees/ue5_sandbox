@@ -93,7 +93,6 @@ struct Sim {
     auto flight_intent() const noexcept -> PlayerFlightIntent const& { return flight_intent_; }
     auto target_speed() const noexcept -> float;
     void set_config(PlayerSimConfig const& new_config) noexcept;
-    void set_team(Team new_team, HealthTable const& health_table, EntityLedger& ledger) noexcept;
 
     /* **************************************** */
     // Weapons

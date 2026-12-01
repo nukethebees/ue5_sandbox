@@ -251,19 +251,6 @@ void Sim::resolve_damage_events(ResolutionInputs const inputs) {
 }
 
 /* **************************************** */
-// Identity and accounting
-/* **************************************** */
-void Sim::set_team(Team const new_team,
-                   HealthTable const& health_table,
-                   EntityLedger& ledger) noexcept {
-    team = new_team;
-    if (unique_entity_id.is_valid()) {
-        auto const health{health_table.health(unique_entity_id)};
-        ledger.record_status({&unique_entity_id, 1}, {&team, 1}, {&health, 1});
-    }
-}
-
-/* **************************************** */
 // Movement
 /* **************************************** */
 auto Sim::target_speed() const noexcept -> float {

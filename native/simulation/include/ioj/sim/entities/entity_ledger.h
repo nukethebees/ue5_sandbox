@@ -30,9 +30,6 @@ class EntityLedger {
                        Health health,
                        std::span<EntityId> ids);
     void record_spawns(EntityType type, Team team, Health health, std::span<EntityId> ids);
-    void record_status(std::span<EntityId const> ids,
-                       std::span<Team const> teams,
-                       std::span<Health const> healths);
     void record_deaths(EntityDeathInfo::CompactConstView deaths, SimTick tick);
 
     // Index issued identities with history_index(). Unissued slots are unused.
