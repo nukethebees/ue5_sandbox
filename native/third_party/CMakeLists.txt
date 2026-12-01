@@ -29,7 +29,7 @@ if(IOJ_BUILD_DEVELOPER_TOOLS OR IOJ_WITH_UNREAL)
 endif()
 
 if(IOJ_BUILD_DEVELOPER_TOOLS)
-  add_library(sandbox-imgui)
+  add_library(sandbox-imgui EXCLUDE_FROM_ALL)
   target_sources(sandbox-imgui
     PRIVATE
       imgui/imgui.cpp

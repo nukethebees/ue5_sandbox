@@ -26,7 +26,6 @@ TIDY_SCOPES = {
     "gfx": ("gfx",),
     "level-authoring": ("level_authoring", "levels"),
     "s7": ("s7",),
-    "image": ("image",),
     "ui": ("ui",),
 }
 
@@ -646,7 +645,7 @@ cmake_language(DEFER CALL check_simulation_policy)
                 ("native-simulation", True), ("native-player-input-tests", True),
                 ("native-ismc-highway-avx2", True), ("kernel-generated-standard-tests", True),
                 ("sandbox-s7-third-party", True), ("gtest", False), ("sbx-mimalloc-prefix-probe", False),
-                ("sbx-mimalloc-implementation", False), ("image-lab-tests", False),
+                ("sbx-mimalloc-implementation", False),
                 ("policy-c-consumer", False), ("policy-consumer", False),
             ):
                 commands = [entry["command"] for entry in entries
@@ -668,7 +667,6 @@ cmake_language(DEFER CALL check_simulation_policy)
             )
             self.assertNotRegex(dry_run, r"coj unreal-build|UnrealEditor|RunUBT")
             self.assertNotRegex(dry_run, r"(?i)(?:^|[\\/\s])unreal(?:[\\/\s]|$)")
-            self.assertNotIn("image-lab-tests", dry_run)
             self.assertIn("native-simulation-tests", dry_run)
             self.check_test_inventory(build_directory)
 
@@ -717,10 +715,7 @@ cmake_language(DEFER CALL check_simulation_policy)
         self.assertTrue({"native-simulation-tests"} <= native.keys())
         self.assertFalse(native.keys() & tools.keys())
         self.assertFalse(inventory("-L", "^all$").keys() & tools.keys())
-        expected_tools = {"image-lab-tests"}
-        expected_tools.update(("benchmark-tools", "game-package-tools", "native-binary-tools"))
-        expected_tools.add("coj")
-        self.assertEqual(tools.keys(), expected_tools)
+        self.assertEqual(tools.keys(), {"benchmark-tools", "coj", "game-package-tools", "native-binary-tools"})
         self.assertEqual(inventory("-L", "^native-simulation$", "-LE", "soak|compile-contract").keys(),
                          {"native-simulation-tests"})
         self.assertEqual(inventory("-L", "^native-simulation$").keys(),

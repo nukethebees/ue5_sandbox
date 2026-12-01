@@ -82,7 +82,6 @@ add_subdirectory(simulation)
 add_subdirectory(presentation)
 add_subdirectory(level_authoring)
 add_subdirectory(simulation_benchmark)
-add_subdirectory(image)
 add_subdirectory(shaders)
 
 add_custom_target(native-tests
@@ -101,7 +100,6 @@ add_custom_target(native-tests
     native-level-parser-tests
     native-simulation-tests
     native-simulation-benchmark-tests
-    sandbox-image-tests
     sandbox-s7-tests
     native-s7-ast-tests
     sbx-mimalloc-tests

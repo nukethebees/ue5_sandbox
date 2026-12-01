@@ -212,15 +212,6 @@
       ]
     },
     {
-      "name": "image-lab",
-      "configurePreset": "win-x64-clangcl-debug",
-      "targets": [
-        "image-lab",
-        "image-lab-cli",
-        "image-lab-tests"
-      ]
-    },
-    {
       "name": "native-core-tests",
       "configurePreset": "native",
       "targets": [
@@ -450,16 +441,6 @@
       "filter": {
         "include": {
           "label": "codegen"
-        }
-      }
-    },
-    {
-      "name": "image-lab",
-      "inherits": "test-base",
-      "configurePreset": "win-x64-clangcl-debug",
-      "filter": {
-        "include": {
-          "label": "image-lab"
         }
       }
     }
@@ -741,23 +722,6 @@
         {
           "type": "build",
           "name": "generate-code"
-        }
-      ]
-    },
-    {
-      "name": "image-lab",
-      "steps": [
-        {
-          "type": "configure",
-          "name": "win-x64-clangcl-debug"
-        },
-        {
-          "type": "build",
-          "name": "image-lab"
-        },
-        {
-          "type": "test",
-          "name": "image-lab"
         }
       ]
     }

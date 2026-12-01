@@ -31,7 +31,6 @@ DEFAULT_NATIVE_CONFIGURATION = "native"
 CODEGEN_CONFIGURATION = DEFAULT_NATIVE_CONFIGURATION
 BENCHMARK_CONFIGURATION = "native-benchmark"
 CLANG_TIDY_CONFIGURATION = "win-x64-clangcl-debug-tidy"
-IMAGE_LAB_CONFIGURATION = "image-lab"
 
 
 def generated_header() -> dict[str, Any]:
@@ -193,11 +192,6 @@ def make_native_document(combinations: tuple[Combination, ...]) -> dict[str, Any
             "configurePreset": DEFAULT_NATIVE_CONFIGURATION,
             "targets": ["native-tests"],
         },
-        {
-            "name": IMAGE_LAB_CONFIGURATION,
-            "configurePreset": "win-x64-clangcl-debug",
-            "targets": ["image-lab", "image-lab-cli", "image-lab-tests"],
-        },
         *(
             {
                 "name": test_target,
@@ -281,12 +275,6 @@ def make_native_document(combinations: tuple[Combination, ...]) -> dict[str, Any
             "configurePreset": CODEGEN_CONFIGURATION,
             "filter": {"include": {"label": "codegen"}},
         },
-        {
-            "name": IMAGE_LAB_CONFIGURATION,
-            "inherits": "test-base",
-            "configurePreset": "win-x64-clangcl-debug",
-            "filter": {"include": {"label": "image-lab"}},
-        },
     ]
     document["workflowPresets"] = [
         {"name": "lispb-host", "steps": [
@@ -352,14 +340,6 @@ def make_native_document(combinations: tuple[Combination, ...]) -> dict[str, Any
             "steps": [
                 {"type": "configure", "name": CODEGEN_CONFIGURATION},
                 {"type": "build", "name": "generate-code"},
-            ],
-        },
-        {
-            "name": IMAGE_LAB_CONFIGURATION,
-            "steps": [
-                {"type": "configure", "name": "win-x64-clangcl-debug"},
-                {"type": "build", "name": IMAGE_LAB_CONFIGURATION},
-                {"type": "test", "name": IMAGE_LAB_CONFIGURATION},
             ],
         },
     ]

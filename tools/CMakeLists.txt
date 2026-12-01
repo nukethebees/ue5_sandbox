@@ -4,10 +4,8 @@ endif()
 
 add_subdirectory(rust)
 
-add_subdirectory(image_lab)
-
 add_custom_target(developer-tools-build
-  DEPENDS rust-tool-tests-build image-lab-tests
+  DEPENDS rust-tool-tests-build
 )
 
 add_custom_target(task-start-build
