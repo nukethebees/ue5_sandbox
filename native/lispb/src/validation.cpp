@@ -1853,7 +1853,6 @@ class Validator {
         if (!declarations_.module_settings_store.source[modules.settings[module]].has_value()) {
             throw std::invalid_argument{std::format("{} must have a source output", ctx)};
         }
-        require_identifier(text(modules.api_name[module]), std::format("{} API name", ctx));
         require_identifier(text(modules.state_name[module]), std::format("{} state name", ctx));
         validate_export_specifier(modules.export_specifier[module],
                                   std::format("{} export specifier", ctx));
@@ -1895,7 +1894,6 @@ class Validator {
                                                         text(settings.category[setting]))};
             }
             validate_type(settings.value_type[setting], setting_context + " value");
-            require_identifier(text(settings.backend[setting]), setting_context + " backend");
             if (controls.options_provider[control].has_value()) {
                 require_identifier(*controls.options_provider[control],
                                    std::format("{} options provider", setting_context));

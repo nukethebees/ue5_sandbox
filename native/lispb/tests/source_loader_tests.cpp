@@ -2060,13 +2060,10 @@ TEST_F(SourceLoaderTest, LoadsSettingsControls) {
   (record Preferences (member video VideoSettings) (projections (cpp))))
 (settings-module settings
   :header "Settings.h"
-  :api-name TSettingsAccess
   :storage Preferences
   (category video "Video")
   (setting resolution_scale "Resolution Scale"
     :category video
-    :backend engine
-    :apply deferred
     :device keyboard-mouse
     (control float-range :min 50 :max 100 :step 0.5)))
 )");
@@ -2075,8 +2072,6 @@ TEST_F(SourceLoaderTest, LoadsSettingsControls) {
     auto const module{manifest.modules.back()};
     auto const module_row{settings_modules.index(module)};
     ASSERT_EQ(settings_modules.settings_list[module_row].size(), 1);
-    EXPECT_EQ(settings.apply_mode[store.items(settings_modules.settings_list[module_row])[0]],
-              SettingApplyMode::deferred);
     EXPECT_EQ(settings.device[store.items(settings_modules.settings_list[module_row])[0]],
               SettingDevice::keyboard_mouse);
     EXPECT_EQ(
@@ -2095,9 +2090,9 @@ TEST_F(SourceLoaderTest, SettingsCanUseAPreviouslyDeclaredRecord) {
   (record VideoSettings (member vsync bool) (projections (cpp)))
   (record Preferences (member video VideoSettings) (projections (cpp))))
 (settings-module settings :header "Settings.h" :namespace game
-  :api-name SettingsAccess :storage Preferences
+  :storage Preferences
   (category video "Video")
-  (setting vsync "VSync" :category video :backend engine :apply deferred (control toggle)))
+  (setting vsync "VSync" :category video (control toggle)))
 )");
     auto const manifest{files.load()};
     auto const module{manifest.modules.back()};
@@ -2117,13 +2112,10 @@ TEST_F(SourceLoaderTest, SettingsDeviceDefaultsToShared) {
   (record Preferences (member video VideoSettings) (projections (cpp))))
 (settings-module settings
   :header "Settings.h"
-  :api-name TSettingsAccess
   :storage Preferences
   (category video "Video")
   (setting vsync "VSync"
     :category video
-    :backend engine
-    :apply deferred
     (control toggle)))
 )");
 

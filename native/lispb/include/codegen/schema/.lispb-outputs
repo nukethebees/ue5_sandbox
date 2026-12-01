@@ -19,7 +19,6 @@ s7_field_flags.h
 schema_property.h
 semantic_relation_kind.h
 semantic_relation_unit.h
-setting_apply_mode.h
 setting_control_kind.h
 setting_device.h
 soa_member_kind.h

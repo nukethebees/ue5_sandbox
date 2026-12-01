@@ -109,17 +109,6 @@
     (value integer_range :serialized-name "integer-range" :groups (range))
     (value custom :serialized-name "custom")))
 
-(module compiler_setting_apply_mode
-  :header "setting_apply_mode.h"
-  :namespace lispb::codegen
-  (enum SettingApplyMode std::uint8_t
-    (projections (cpp))
-    :native-api true
-    :helpers (try-parse-serialized)
-    (value immediate :serialized-name "immediate")
-    (value deferred :serialized-name "deferred")
-    (value confirm :serialized-name "confirm")))
-
 (module compiler_semantic_relation_kind
   :header "semantic_relation_kind.h"
   :namespace lispb::codegen
@@ -144,11 +133,8 @@
     (projections (cpp))
     :native-api true
     :helpers (to-serialized-string)
-    (value api_name :serialized-name "api-name")
     (value append_columns :serialized-name "append-columns")
-    (value apply :serialized-name "apply")
     (value availability_provider :serialized-name "availability-provider")
-    (value backend :serialized-name "backend")
     (value bias :serialized-name "bias")
     (value bind_access :serialized-name "bind-access")
     (value bit_order :serialized-name "bit-order")

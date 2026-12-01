@@ -395,9 +395,6 @@ class CppIR {
     auto scope_member(CppTypeId owner, StringId member) -> Expr;
     auto pointer_member_access(Expr object, std::string_view member) -> Expr;
     auto pointer_member_access(Expr object, StringId member) -> Expr;
-    auto this_member(std::string_view member) -> Expr {
-        return pointer_member_access(named("this"), member);
-    }
     auto member_call(Expr object, std::string_view member, std::span<Syntax const> arguments = {})
         -> Expr {
         return call(member_name(object, member), arguments);

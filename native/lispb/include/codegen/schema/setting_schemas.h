@@ -1,7 +1,6 @@
 #pragma once
 
 #include <codegen/schema/indices.h>
-#include <codegen/schema/setting_apply_mode.h>
 #include <codegen/schema/setting_device.h>
 #include <lispb/indexed_column.h>
 #include <lispb/indices.h>
@@ -16,7 +15,6 @@ struct SettingSchemas {
     using Column = IndexedColumn<T, Indexing>;
 
     [[nodiscard]] auto append() -> SettingId;
-    [[nodiscard]] auto clone(SettingId id) -> SettingId;
     [[nodiscard]] auto index(SettingId id) const -> std::uint32_t;
     void clear();
 
@@ -26,8 +24,6 @@ struct SettingSchemas {
     Column<StringId> category;
     Column<std::optional<StringId>> packed_storage;
     Column<TypeRefId> value_type;
-    Column<StringId> backend;
-    Column<SettingApplyMode> apply_mode;
     Column<SettingDevice> device;
     Column<SettingControlId> control;
 };

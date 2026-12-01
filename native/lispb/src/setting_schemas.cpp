@@ -19,37 +19,13 @@ auto SettingSchemas::append() -> SettingId {
     category.push_back({});
     packed_storage.push_back({});
     value_type.push_back({});
-    backend.push_back({});
-    apply_mode.push_back({});
     device.push_back(SettingDevice::shared);
     control.push_back({});
     return SettingId{index + 1};
 }
-auto SettingSchemas::clone(SettingId id) -> SettingId {
-    return detail::clone_schema_row(*this,
-                                    id,
-                                    name,
-                                    label,
-                                    tooltip,
-                                    category,
-                                    packed_storage,
-                                    value_type,
-                                    backend,
-                                    apply_mode,
-                                    device,
-                                    control);
-}
 void SettingSchemas::clear() {
-    detail::clear_schema_columns(name,
-                                 label,
-                                 tooltip,
-                                 category,
-                                 packed_storage,
-                                 value_type,
-                                 backend,
-                                 apply_mode,
-                                 device,
-                                 control);
+    detail::clear_schema_columns(
+        name, label, tooltip, category, packed_storage, value_type, device, control);
 }
 
 }

@@ -15,11 +15,8 @@ using SchemaPropertyUnderlying = std::uint8_t;
 
 // Logical bit width: 7.
 enum class SchemaProperty : SchemaPropertyUnderlying {
-    api_name,
     append_columns,
-    apply,
     availability_provider,
-    backend,
     bias,
     bind_access,
     bit_order,
@@ -145,16 +142,16 @@ using ioj::to_serialized_string;
 namespace ioj {
 template <>
 inline constexpr MinMax<lispb::codegen::SchemaProperty> enum_range<lispb::codegen::SchemaProperty>{
-    lispb::codegen::SchemaProperty::api_name,
+    lispb::codegen::SchemaProperty::append_columns,
     lispb::codegen::SchemaProperty::ordering,
 };
 
 template <>
 inline constexpr auto enum_strings<lispb::codegen::SchemaProperty, Serialized>{
     PackedStrings{
-        "api-name\000append-columns\000apply\000availability-provider\000backend\000bias\000bind-"
-        "access\000bit-order\000bit-width\000bits\000body\000byte-"
-        "order\000category\000case\000enum-accessor\000clipping\000comparison\000comparison-"
+        "append-columns\000availability-provider\000bias\000bind-access\000bit-order\000bit-"
+        "width\000bits\000body\000byte-order\000category\000case\000enum-"
+        "accessor\000clipping\000comparison\000comparison-"
         "noexcept\000const\000constexpr\000constraint-policy\000count\000custom-"
         "row\000default\000definition-in-source\000definitions-in-"
         "source\000dependencies\000device\000description\000display-name\000encoding\000enum-"
@@ -176,16 +173,16 @@ inline constexpr auto enum_strings<lispb::codegen::SchemaProperty, Serialized>{
         "name\000target-storage\000target-access\000template-parameters\000tooltip\000total-"
         "bits\000trailing-return-type\000unit\000using-declarations\000validation\000validation-"
         "dependencies\000value\000pack\000groups\000contiguous-groups\000ordering",
-        std::array<std::uint16_t, 122>{
-            0,    9,    24,   30,   52,   60,   65,   77,   87,   97,   102,  107,  118,  127,
-            132,  146,  155,  166,  186,  192,  202,  220,  226,  237,  245,  266,  288,  301,
-            308,  320,  333,  342,  353,  373,  396,  414,  430,  444,  461,  477,  493,  500,
-            513,  518,  525,  541,  553,  561,  580,  599,  618,  640,  647,  662,  670,  678,
-            690,  697,  712,  726,  731,  738,  750,  766,  777,  781,  789,  803,  807,  815,
-            825,  836,  843,  853,  862,  871,  883,  891,  908,  916,  925,  933,  942,  951,
-            960,  975,  984,  999,  1015, 1026, 1034, 1048, 1067, 1074, 1083, 1099, 1109, 1116,
-            1133, 1140, 1149, 1156, 1161, 1169, 1176, 1180, 1192, 1207, 1221, 1241, 1249, 1260,
-            1281, 1286, 1305, 1316, 1340, 1346, 1351, 1358, 1376, 1385},
+        std::array<std::uint16_t, 119>{
+            0,    15,   37,   42,   54,   64,   74,   79,   84,   95,   104,  109,  123,  132,
+            143,  163,  169,  179,  197,  203,  214,  222,  243,  265,  278,  285,  297,  310,
+            319,  330,  350,  373,  391,  407,  421,  438,  454,  470,  477,  490,  495,  502,
+            518,  530,  538,  557,  576,  595,  617,  624,  639,  647,  655,  667,  674,  689,
+            703,  708,  715,  727,  743,  754,  758,  766,  780,  784,  792,  802,  813,  820,
+            830,  839,  848,  860,  868,  885,  893,  902,  910,  919,  928,  937,  952,  961,
+            976,  992,  1003, 1011, 1025, 1044, 1051, 1060, 1076, 1086, 1093, 1110, 1117, 1126,
+            1133, 1138, 1146, 1153, 1157, 1169, 1184, 1198, 1218, 1226, 1237, 1258, 1263, 1282,
+            1293, 1317, 1323, 1328, 1335, 1353, 1362},
     },
 };
 } // namespace ioj

@@ -34,7 +34,6 @@
 #include <codegen/schema/semantic_relation_kind.h>
 #include <codegen/schema/semantic_relation_schemas.h>
 #include <codegen/schema/semantic_relation_unit.h>
-#include <codegen/schema/setting_apply_mode.h>
 #include <codegen/schema/setting_category_schemas.h>
 #include <codegen/schema/setting_control_kind.h>
 #include <codegen/schema/setting_control_schemas.h>
@@ -2217,9 +2216,9 @@ TEST(Validation, RejectsInvalidSettingsDefinitions) {
   (record VideoSettings (member vsync bool) (projections (cpp)))
   (record Preferences (member video VideoSettings) (projections (cpp))))
 (settings-module settings :header "Settings.h" :source "Settings.cpp"
-  :api-name TSettingsAccess :storage Preferences
+  :storage Preferences
   (category video "Video")
-  (setting vsync "VSync" :category video :backend engine :apply deferred (control toggle)))
+  (setting vsync "VSync" :category video (control toggle)))
 )")};
     auto const module{manifest.modules.back()};
     auto const setting{

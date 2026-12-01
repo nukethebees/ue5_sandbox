@@ -30,7 +30,6 @@
 #include <codegen/schema/schema_property.h>
 #include <codegen/schema/semantic_relation_kind.h>
 #include <codegen/schema/semantic_relation_unit.h>
-#include <codegen/schema/setting_apply_mode.h>
 #include <codegen/schema/setting_control_kind.h>
 #include <codegen/schema/setting_device.h>
 #include <codegen/schema/soa_member_kind.h>
@@ -933,7 +932,7 @@ auto SchemaParser::parse_setting(Declarations& declarations,
                                  DeclarationHandle storage,
                                  std::optional<StringId> scope) -> SettingId {
     Fields const fields{parser_, form, "setting", 2};
-    fields.validate({P::tooltip, P::category, P::backend, P::apply, P::device}, {"control"});
+    fields.validate({P::tooltip, P::category, P::device}, {"control"});
     if (fields.declarations().size() != 1) {
         parser_.fail(form, "setting requires exactly one control declaration");
     }
@@ -985,12 +984,6 @@ auto SchemaParser::parse_setting(Declarations& declarations,
     }
 
     records.value_type[record_index] = children.type[*member];
-    records.backend[record_index] =
-        parser_.identifier(fields.required(P::backend), "setting backend");
-    records.apply_mode[record_index] = parse_keyword(parser_,
-                                                     fields.required(P::apply),
-                                                     "settings apply mode",
-                                                     try_parse_serialized_setting_apply_mode);
     records.device[record_index] = fields.optional(P::device).has_value()
                                      ? parse_setting_device(*fields.optional(P::device))
                                      : SettingDevice::shared;
@@ -1712,7 +1705,6 @@ auto SchemaParser::parse_module(Declarations& declarations, sexpr::FormId const 
                          P::header_include,
                          P::namespace_,
                          P::prelude,
-                         P::api_name,
                          P::storage,
                          P::export_specifier},
                         {"category", "setting"});
@@ -1762,8 +1754,6 @@ auto SchemaParser::parse_module(Declarations& declarations, sexpr::FormId const 
         auto const record_id{records.append()};
         auto const record_index{records.index(record_id)};
         records.settings[record_index] = parse_module_settings(declarations, fields);
-        records.api_name[record_index] =
-            parser_.identifier(fields.required(P::api_name), "settings API name");
         records.storage_module[record_index] = owner;
         records.state_name[record_index] = storage;
         records.export_specifier[record_index] = parse_export_specifier(fields);

@@ -8,9 +8,7 @@
 #include <codegen/ast/cpp_ir_builder.h>
 #include <codegen/ast/cpp_types.h>
 #include <codegen/ast/expr.h>
-#include <codegen/ast/function_body_layout.h>
 #include <codegen/ast/function_definition.h>
-#include <codegen/ast/function_receiver.h>
 #include <codegen/ast/include_style.h>
 #include <codegen/ast/indices.h>
 #include <codegen/ast/modules.h>
@@ -19,11 +17,9 @@
 #include <codegen/ast/nodes.h>
 #include <codegen/ast/record_kind.h>
 #include <codegen/ast/return_syntax.h>
-#include <codegen/ast/unary_operator.h>
 #include <codegen/schema/declarations.h>
 #include <codegen/schema/indices.h>
 #include <codegen/schema/module_settings_store.h>
-#include <codegen/schema/setting_apply_mode.h>
 #include <codegen/schema/setting_category_schemas.h>
 #include <codegen/schema/setting_control_kind.h>
 #include <codegen/schema/setting_control_schemas.h>
@@ -165,17 +161,6 @@ class SettingsLowering : public CppIRBuilder {
         }
         flush_token();
         return result;
-    }
-    auto enum_name(SettingApplyMode const value) -> std::string_view {
-        switch (value) {
-            case SettingApplyMode::immediate:
-                return "Immediate";
-            case SettingApplyMode::deferred:
-                return "Deferred";
-            case SettingApplyMode::confirm:
-                return "Confirm";
-        }
-        return "Deferred";
     }
     auto enum_name(SettingControlKind const value) -> std::string_view {
         switch (value) {
@@ -327,70 +312,6 @@ class SettingsLowering : public CppIRBuilder {
         }
         return result;
     }
-    auto settings_api(LoweringContext& ctx,
-                      ModuleHandle module,
-                      std::span<CppTypeId const> setting_types) -> NodeId {
-        auto const& modules{ctx.declarations.settings_modules};
-        auto const module_row{modules.index(module)};
-        auto members{node_list()};
-        members.add(access(Access::public_), 1);
-        auto const settings{ctx.declarations.items(modules.settings_list[module_row])};
-        auto const setting_count{settings.size()};
-        for (std::size_t index{}; index < setting_count; ++index) {
-            auto const setting{settings[index]};
-            auto const name{ctx.declarations.settings.name[setting]};
-            FunctionDefinition const getter{
-                .name = this->name(name),
-                .return_type = setting_types[index],
-                .return_syntax = ReturnSyntax::trailing,
-                .implementation = {.kind = FunctionImplementationKind::body,
-                                   .body = {return_stmt(
-                                       read_setting(ctx.declarations.settings,
-                                                    setting,
-                                                    member_call(call(this->name("derived")),
-                                                                "settings_state")))}},
-                .receiver = FunctionReceiver::const_,
-                .flags = FunctionDefinition::header_definition};
-            members.add(header_function(add_function(getter)), 2);
-
-            FunctionDefinition const setter{
-                .name = this->name("set_" + ctx.text(name)),
-                .return_type = std_types().void_,
-                .parameters = {parameter(decorate_type(setting_types[index], "", " const"),
-                                         "value")},
-                .implementation = {.kind = FunctionImplementationKind::body,
-                                   .body = {expr_stmt(
-                                       member_call(call(this->name("derived")),
-                                                   "set_setting",
-                                                   {scope_member(named_type("GameSetting"),
-                                                                 title_case(ctx.text(name))),
-                                                    named("value")}))}},
-                .flags = FunctionDefinition::header_definition};
-            members.add(header_function(add_function(setter)), 2);
-        }
-        members.add(access(Access::private_), 1);
-        for (auto const is_const : {false, true}) {
-            auto const derived_type{intern_type(is_const ? "Derived const&" : "Derived&")};
-            FunctionDefinition const function{
-                .name = this->name("derived"),
-                .return_type = derived_type,
-                .return_syntax = ReturnSyntax::trailing,
-                .implementation = {.kind = FunctionImplementationKind::body,
-                                   .body = {return_stmt(static_cast_expr(
-                                       derived_type,
-                                       unary(UnaryOperator::dereference, named("this"))))}},
-                .receiver = is_const ? FunctionReceiver::const_ : FunctionReceiver::unqualified,
-                .flags = FunctionDefinition::header_definition,
-                .formatting = {.body_layout = FunctionBodyLayout::compact}};
-            members.add(header_function(add_function(function)), 1);
-        }
-        auto const result{add_record({.name = this->name(modules.api_name[module_row]),
-                                      .kind = RecordKind::class_,
-                                      .children = members.build(),
-                                      .template_declaration = template_declaration(
-                                          {type_template_parameter(store_text("Derived"))})})};
-        return result;
-    }
     auto build_type_headers(LoweringContext& ctx,
                             ModuleHandle const module,
                             std::span<CppTypeId const> const setting_types)
@@ -411,7 +332,6 @@ class SettingsLowering : public CppIRBuilder {
         auto const type_identity{named_type("std::type_identity",
                                             NameOrigin::global,
                                             {dependency("std::type_identity", "type_traits")})};
-        std::vector<std::string> backends;
         std::vector<std::string> option_providers;
         std::vector<std::string> availability_providers;
         auto const setting_count{setting_list.size()};
@@ -441,7 +361,6 @@ class SettingsLowering : public CppIRBuilder {
                 type_names.push_back(type_name);
             }
             setting_names.push_back(title_case(ctx.text(setting_schemas.name[row])));
-            backends.push_back(ctx.text(setting_schemas.backend[row]));
             if (auto const provider{controls.options_provider[control_row]}) {
                 option_providers.push_back(ctx.text(*provider));
             }
@@ -468,12 +387,8 @@ class SettingsLowering : public CppIRBuilder {
             auto header{node_list()};
             header.add(include_dependencies(), 1);
             for (auto const type : type_headers) {
-                auto const storage{modules.storage_module[module_row]};
                 auto const include_value{
-                    type == ctx.text(modules.state_name[module_row])
-                        ? source_include(ctx, storage)
-                        : (include_directory / (snake_case_type_name(type) + ".h"))
-                              .generic_string()};
+                    (include_directory / (snake_case_type_name(type) + ".h")).generic_string()};
                 header.add(include(store_text(include_value), IncludeStyle::quoted), 1);
             }
             header.new_lines(2);
@@ -501,7 +416,6 @@ class SettingsLowering : public CppIRBuilder {
         };
         add_enum("GameSetting", setting_names);
         add_enum("GameSettingCategory", category_names);
-        add_enum("SettingApplyMode", {"Immediate", "Deferred", "Confirm"});
         add_enum("SettingControlKind",
                  {"Toggle", "Choice", "FloatRange", "IntegerRange", "Custom"});
         add_enum("GameSettingDevice", {"Shared", "KeyboardMouse", "Controller"});
@@ -532,7 +446,6 @@ class SettingsLowering : public CppIRBuilder {
             }
             return result;
         };
-        add_enum("GameSettingBackend", provider_names(backends, {}));
         add_enum("GameSettingOptionProvider", provider_names(option_providers, {"None"}));
         add_enum("GameSettingAvailabilityProvider",
                  provider_names(availability_providers, {"Always"}));
@@ -564,13 +477,10 @@ class SettingsLowering : public CppIRBuilder {
             {{named_type("GameSetting"), "id"},
              {named_type("GameSettingCategory"), "category"},
              {named_type("GameSettingValueType"), "value_type"},
-             {named_type("GameSettingBackend"), "backend"},
-             {named_type("SettingApplyMode"), "apply_mode"},
              {named_type("GameSettingDevice"), "device"},
              {named_type("SettingControlKind"), "control_kind"},
              {named_type("GameSettingOptionProvider"), "options_provider"},
              {named_type("GameSettingAvailabilityProvider"), "availability_provider"},
-             {decorate_type(std_types().char_, "", " const*"), "name"},
              {std_types().string_view, "label"},
              {std_types().string_view, "tooltip"},
              {std_types().f64, "minimum"},
@@ -580,17 +490,11 @@ class SettingsLowering : public CppIRBuilder {
             {"GameSetting",
              "GameSettingCategory",
              "GameSettingValueType",
-             "GameSettingBackend",
-             "SettingApplyMode",
              "GameSettingDevice",
              "SettingControlKind",
              "GameSettingOptionProvider",
              "GameSettingAvailabilityProvider"});
 
-        auto const state_name{modules.state_name[module_row]};
-        emit_header(ctx.text(modules.api_name[module_row]),
-                    {settings_api(ctx, module, setting_types)},
-                    {"GameSetting", ctx.text(state_name)});
         return result;
     }
     auto build_source(LoweringContext& ctx,
@@ -626,16 +530,12 @@ class SettingsLowering : public CppIRBuilder {
                 enum_value("GameSettingCategory",
                            title_case(ctx.text(setting_schemas.category[row]))),
                 enum_value("GameSettingValueType", setting_type_name(ctx, setting)),
-                enum_value("GameSettingBackend",
-                           title_case(ctx.text(setting_schemas.backend[row]))),
-                enum_value("SettingApplyMode", enum_name(setting_schemas.apply_mode[row])),
                 enum_value("GameSettingDevice", enum_name(setting_schemas.device[row])),
                 enum_value("SettingControlKind", enum_name(controls.kind[control_row])),
                 enum_value("GameSettingOptionProvider",
                            options ? title_case(ctx.text(*options)) : "None"),
                 enum_value("GameSettingAvailabilityProvider",
                            availability ? title_case(ctx.text(*availability)) : "Always"),
-                text_literal(ctx.text(setting_schemas.name[row])),
                 text_value(ctx.text(setting_schemas.label[row])),
                 text_value(ctx.optional_text(setting_schemas.tooltip[row]).value_or("")),
                 literal(controls.minimum[control_row].value_or(0.0)),

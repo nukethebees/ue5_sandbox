@@ -245,10 +245,10 @@ TEST(Lowering, GeneratesTypedSettingsApiAndRuntimeDescriptors) {
   (record VideoSettings (member vsync bool) (member frame_limit float) (projections (cpp)))
   (record FSettingsState (member video VideoSettings) (projections (cpp))))
 (settings-module settings :namespace game :header "Settings.h" :source "Settings.cpp"
-  :api-name TSettingsAccess :storage FSettingsState
+  :storage FSettingsState
   (category video "Video")
-  (setting vsync "VSync" :category video :backend engine :apply deferred (control toggle))
-  (setting frame_limit "Frame Limit" :category video :backend engine :apply immediate
+  (setting vsync "VSync" :category video (control toggle))
+  (setting frame_limit "Frame Limit" :category video
     :device controller (control choice :options-provider "frame_limits")))
 )")};
     auto const files{render_test_manifest(ctx, manifest)};
@@ -263,17 +263,14 @@ TEST(Lowering, GeneratesTypedSettingsApiAndRuntimeDescriptors) {
 
     expect_contains_all(output("game_setting.h"),
                         {"enum class GameSetting : std::uint8_t", "VSync", "FrameLimit"});
-    EXPECT_TRUE(output("t_settings_access.h").contains("void set_vsync(bool const value)"));
     EXPECT_TRUE(output("game_setting_device.h").contains("enum class GameSettingDevice"));
     expect_contains_all(output("Settings.h"),
                         {"game_setting_descriptor.h",
                          "Preferences.h",
                          "visit_game_setting",
                          "set_game_setting_value"});
-    expect_contains_none(output("Settings.h"), {"enum class", "class TSettingsAccess"});
     expect_contains_all(output("Settings.cpp"),
-                        {"SettingApplyMode::Deferred",
-                         "GameSettingDevice::Controller",
+                        {"GameSettingDevice::Controller",
                          "GameSettingOptionProvider::FrameLimits",
                          "state.video.frame_limit = value"});
 }
