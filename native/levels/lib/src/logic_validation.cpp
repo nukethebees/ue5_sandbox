@@ -1,6 +1,7 @@
 #include <ioj/levels/logic_validation.h>
 
 #include <algorithm>
+#include <array>
 #include <format>
 #include <unordered_set>
 #include <utility>
@@ -169,18 +170,6 @@ auto validate_logic(LogicDefinition const& logic, std::span<EntitySpawnDefinitio
         ExprIndex node;
         std::size_t next{};
     };
-    std::vector<std::vector<ExprIndex>> dependencies(count);
-    for (std::size_t i{}; i < count; ++i) {
-        auto const expression{logic.expressions[i]};
-        auto const children{payloads.children(expression)};
-        dependencies[i].assign(children.begin(), children.end());
-        if (expression.kind() == ExprKind::LatchedTrue ||
-            expression.kind() == ExprKind::LatchedFalse) {
-            auto const& latch{logic.latches[payloads.latch_index(expression)]};
-            dependencies[i].push_back(latch.when);
-            dependencies[i].push_back(latch.value);
-        }
-    }
     std::vector<std::uint8_t> states(count);
     std::vector<Visit> stack;
     for (ExprIndex index{}; index < count; ++index) {
@@ -191,7 +180,15 @@ auto validate_logic(LogicDefinition const& logic, std::span<EntitySpawnDefinitio
         stack.push_back({index});
         while (!stack.empty()) {
             auto& visit{stack.back()};
-            auto const& children{dependencies[visit.node]};
+            auto const expression{logic.expressions[visit.node]};
+            auto children{payloads.children(expression)};
+            std::array<ExprIndex, 2> latch_inputs{};
+            if (expression.kind() == ExprKind::LatchedTrue ||
+                expression.kind() == ExprKind::LatchedFalse) {
+                auto const& latch{logic.latches[payloads.latch_index(expression)]};
+                latch_inputs = {latch.when, latch.value};
+                children = latch_inputs;
+            }
             if (visit.next == children.size()) {
                 states[visit.node] = 2;
                 stack.pop_back();
