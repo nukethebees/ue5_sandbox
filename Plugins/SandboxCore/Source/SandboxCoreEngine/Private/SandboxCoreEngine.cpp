@@ -1,7 +1,3 @@
-#include "SandboxCoreEngine/SandboxCoreEngine.h"
+#include "Modules/ModuleManager.h"
 
-void FSandboxCoreEngineModule::StartupModule() {}
-
-void FSandboxCoreEngineModule::ShutdownModule() {}
-
-IMPLEMENT_MODULE(FSandboxCoreEngineModule, SandboxCoreEngine)
+IMPLEMENT_MODULE(FDefaultModuleImpl, SandboxCoreEngine)

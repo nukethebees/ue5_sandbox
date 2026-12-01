@@ -1,6 +1,3 @@
-#include "SandboxEditorTests.h"
+#include "Modules/ModuleManager.h"
 
-void FSandboxEditorTestsModule::StartupModule() {}
-void FSandboxEditorTestsModule::ShutdownModule() {}
-
-IMPLEMENT_MODULE(FSandboxEditorTestsModule, SandboxEditorTests)
+IMPLEMENT_MODULE(FDefaultModuleImpl, SandboxEditorTests)
