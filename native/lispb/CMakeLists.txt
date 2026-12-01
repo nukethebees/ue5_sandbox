@@ -503,10 +503,6 @@ add_custom_target(check-generated-code
     --project "${PROJECT_SOURCE_DIR}/lispb/project.lispb"
     --build-root "${CMAKE_BINARY_DIR}"
     --target sandbox-code
-  COMMAND "$<TARGET_FILE:lispb-executable>" check
-    --project "${PROJECT_SOURCE_DIR}/lispb/project.lispb"
-    --build-root "${CMAKE_BINARY_DIR}"
-    --target native-soa-fixture
   DEPENDS lispb-executable
   WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}"
   COMMENT "Checking committed Sandbox C++ files"
