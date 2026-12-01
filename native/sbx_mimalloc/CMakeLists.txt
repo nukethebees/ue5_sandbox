@@ -58,7 +58,7 @@ target_compile_definitions(sbx-mimalloc-implementation
     SBX_MIMALLOC_PREFIXED_LINKER_INCLUDES=1
 )
 add_dependencies(sbx-mimalloc-implementation sbx-mimalloc-prefix-header)
-if(IOJ_MSVC_FRONTEND)
+if(IOJ_IS_CLANG_CL)
   target_compile_options(sbx-mimalloc-implementation
     PRIVATE
       /Zl
@@ -92,7 +92,6 @@ add_library(sandbox::mimalloc ALIAS sbx-mimalloc)
 set_target_properties(sbx-mimalloc PROPERTIES UNITY_BUILD OFF)
 target_sources(sbx-mimalloc
   PRIVATE
-    src/memory.cpp
     src/memory_resource.cpp
     $<TARGET_OBJECTS:sbx-mimalloc-implementation>
 )
