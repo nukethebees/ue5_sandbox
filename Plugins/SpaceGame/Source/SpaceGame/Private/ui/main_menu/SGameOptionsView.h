@@ -14,10 +14,6 @@ class SBox;
 class SVerticalBox;
 class SScrollBox;
 
-namespace SlateGenerated::ioj {
-struct SGameOptionsViewBuilder;
-}
-
 namespace ioj {
 class SGameButton;
 struct SystemCapabilities;
@@ -29,7 +25,6 @@ struct FControlsFocusTarget {
 
 class SGameOptionsView final : public SCompoundWidget {
     enum class PendingRebuild { None, PreserveScroll, ResetScroll };
-    friend struct ::SlateGenerated::ioj::SGameOptionsViewBuilder;
   public:
     SLATE_BEGIN_ARGS(SGameOptionsView)
         : _Capabilities(nullptr)

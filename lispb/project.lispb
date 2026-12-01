@@ -130,9 +130,6 @@
     :sources ("Plugins/SandboxExperiments/Source/SbxUIExperiments/Private/VolumeHeatmap3D/VolumeHeatmap3DShowcase.lispb")
     :include-directories ("Plugins/SandboxExperiments/Source/SbxUIExperiments/Private/Widgets")
     :output-root (project-path "Plugins/SandboxExperiments/Source/SbxUIExperiments/Private/VolumeHeatmap3D/generated"))
-  (slate slate-game-options
-    :sources ("Plugins/SpaceGame/Source/SpaceGame/Private/ui/main_menu/SGameOptionsView.lispb")
-    :output-root (project-path "Plugins/SpaceGame/Source/SpaceGame/Private/ui/main_menu/generated"))
   (slate slate-level-select
     :sources ("Plugins/SpaceGame/Source/SpaceGameS7/Private/SScriptLevelSelectView.lispb")
     :output-root (project-path "Plugins/SpaceGame/Source/SpaceGameS7/Private/generated"))
@@ -205,7 +202,6 @@
       slate-scatter
       slate-smoke
       slate-volume-heatmap
-      slate-game-options
       slate-level-select))
   (group committed-code
     :targets (compiler-models sandbox-code native-soa-fixture slate-production kernel-native-core))
