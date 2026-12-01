@@ -7,6 +7,7 @@
 #include <ioj/sim/entities/health_type.h>
 #include <ioj/sim/index_span.h>
 
+#include <cstddef>
 #include <memory_resource>
 
 namespace ioj::sim {
@@ -16,6 +17,7 @@ class DamageQueue {
     explicit DamageQueue(std::pmr::memory_resource& memory = *std::pmr::get_default_resource())
         : events_{memory} {}
 
+    void reserve_additional(std::size_t count);
     void add(EntityId recipient, Health::value_type amount, EntityId instigator) {
         events_.add(recipient, amount, instigator);
     }

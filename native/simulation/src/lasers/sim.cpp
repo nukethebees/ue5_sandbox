@@ -209,10 +209,18 @@ void Sim::handle_collisions(ActionInputs const inputs) {
     auto const hit_flags{trace_hits.hits()};
     auto const hit_entities{trace_hits.entities()};
     auto const hit_locations{trace_hits.view_locations().resolve()};
-    auto const hit_count{static_cast<std::uint32_t>(
-        std::ranges::count_if(hit_flags, [](auto const hit) { return hit.value() != 0; }))};
+    std::uint32_t hit_count{};
+    std::uint32_t damage_count{};
+    for (std::uint32_t index{}; index < n; ++index) {
+        if (hit_flags[index].value() != 0) {
+            ++hit_count;
+            damage_count += hit_entities[index].is_valid();
+        }
+    }
+
     inputs.pending_removals.reserve(inputs.pending_removals.size() + hit_count);
     inputs.impacts.reserve(inputs.impacts.num() + hit_count);
+    inputs.damage_queue.reserve_additional(damage_count);
     auto const damages{entities.damages()};
     auto const sources{entities.sources()};
 

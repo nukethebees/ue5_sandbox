@@ -1,10 +1,12 @@
 #include "../support/simulation_test_support.h"
 #include <ioj/column_math.h>
+#include <ioj/sim/damage_queue.h>
 #include <ioj/sim/lasers/sim.h>
 #include <ioj/sim/testing/entity_observations.h>
 #include <ioj/sim/testing/laser_spawns.h>
 #include <ioj/sim/testing/level_sim_test_access.h>
 
+#include <cstdint>
 #include <memory_resource>
 
 namespace ioj::sim {
@@ -120,11 +122,17 @@ TEST(WorldlessSpaceGameSimulation, LasersWorldBlockerConsumesProjectileWithoutEn
     auto const shooter{ids[0]};
     auto const target{ids[1]};
     laser_lifecycle_test::advance_to_projectile_queue_time(simulation);
-    laser_lifecycle_test::queue_projectiles(simulation, {-2000.f, 0.f, 0.f}, {1.f, 0.f, 0.f});
+    auto const& damage{LevelSimTestAccess::damage_queue(simulation).all_events()};
+    auto const initial_capacity{damage.capacity()};
+    constexpr std::uint32_t projectile_count{256};
+    ASSERT_LT(initial_capacity, projectile_count);
+    laser_lifecycle_test::queue_projectiles(
+        simulation, {-2000.f, 0.f, 0.f}, {1.f, 0.f, 0.f}, 20000.f, projectile_count);
     simulation.advance(1.5);
 
-    EXPECT_EQ(simulation.lasers().get_number_spawned(), 1u);
+    EXPECT_EQ(simulation.lasers().get_number_spawned(), projectile_count);
     EXPECT_EQ(simulation.lasers().num_instances(), 0);
+    EXPECT_EQ(damage.capacity(), initial_capacity);
     EXPECT_EQ(observe_entity(simulation, target)->health.value(), 100);
     EXPECT_EQ(simulation.entity_ledger().count_alive(), 2);
     EXPECT_EQ(simulation.entity_ledger().kills(shooter), 0);

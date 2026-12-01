@@ -6,7 +6,9 @@
 #include <ioj/memory/bump_resource.h>
 #include <ioj/presentation/hud_model.h>
 #include <ioj/sim/collision/spatial_query_manager.h>
+#include <ioj/sim/damage_queue.h>
 #include <ioj/sim/levels/level_memory_manager.h>
+#include <ioj/sim/overlap_handler.h>
 
 #include <gtest/gtest.h>
 
@@ -203,6 +205,37 @@ TEST(QueryScratch, OverlapOutputsReleaseBeforeScratchReclaim) {
         }
 
         expect_frame_reclaimed(frame.resource.stats());
+    }
+}
+
+TEST(QueryScratch, DamagingOverlapBurstAllocatesOnceAndReusesStorage) {
+    CollisionAgentStorage owners;
+    std::array<EntityId, 24> fighters;
+    for (auto& id : fighters) {
+        id = owners.spawn(EntityType::Fighter);
+    }
+
+    owners.publish();
+    SpatialQueryManager queries;
+    query_scratch_detail::initialise_queries(queries, owners);
+    query_scratch_detail::FrameBacking frame;
+    FrameScratchScope scope{frame.resource};
+    collision::EntityEntityOverlaps entities{frame.resource};
+    collision::EntityStaticOverlaps statics{frame.resource};
+    queries.detect_overlaps(
+        owners.entity_tables.lookups, fighters, entities, statics, &frame.resource);
+
+    auto const damage_count{fighters.size() * (fighters.size() - 1)};
+    ASSERT_EQ(entities.num() * 2u, damage_count);
+    query_scratch_detail::CountingResource damage_memory;
+    DamageQueue damage{damage_memory};
+    OverlapHandler handler{Positive<Health::value_type>{1}};
+    collision::DetectedOverlapsView const overlaps{entities.const_view(), statics.const_view()};
+    for (int burst{}; burst < 2; ++burst) {
+        handler.handle(overlaps, damage);
+        EXPECT_EQ(damage.all_events().num(), damage_count);
+        EXPECT_EQ(damage_memory.allocations.load(), 1u);
+        damage.reset();
     }
 }
 }

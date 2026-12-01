@@ -1,10 +1,26 @@
 #include <ioj/sim/damage_queue.h>
 
 #include <ioj/frame_array.h>
+#include <ioj/native_soa/storage.h>
 #include <ioj/sim/profiling.h>
 #include <ioj/soa_permutation.h>
 
+#include <cassert>
+#include <cstddef>
+#include <cstdint>
+
 namespace ioj::sim {
+void DamageQueue::reserve_additional(std::size_t const count) {
+    auto const size{events_.num()};
+    assert(count <= DirectDamageEvents::max_capacity - size);
+    auto const required{size + static_cast<std::uint32_t>(count)};
+    auto const capacity{events_.capacity()};
+    if (required > capacity) {
+        events_.reserve(native_soa::growth_capacity(
+            required, capacity, DirectDamageEvents::capacity_block_bound));
+    }
+}
+
 void DamageQueue::prepare(EntityLookupTables const& indexes,
                           FrameMemoryResource* const scratch_resource) {
     SANDBOX_PROFILE_SCOPE("DamageQueue::prepare");
