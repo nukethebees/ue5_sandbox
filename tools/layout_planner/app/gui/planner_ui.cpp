@@ -2,6 +2,7 @@
 
 #include "platform/file_dialog.hpp"
 #include <ioj/layout/abi_profile.hpp>
+#include <ioj/layout/access_set.hpp>
 #include <ioj/layout/analysis_settings.hpp>
 #include <ioj/layout/analyzer/access_operation.hpp>
 #include <ioj/layout/editor_session.hpp>
@@ -17,9 +18,10 @@
 
 #include <algorithm>
 #include <charconv>
-#include <set>
 #include <sstream>
+#include <string_view>
 #include <utility>
+#include <vector>
 
 namespace ioj::layout_planner {
 namespace {
@@ -665,9 +667,7 @@ void PlannerUi::draw_analysis() {
                     if (auto const found{settings.access_sets.find(*id)};
                         found != settings.access_sets.end()) {
                         auto accesses{found->second};
-                        for (auto& [name, access] : accesses) {
-                            access = static_cast<layout::AccessOperation>(operation);
-                        }
+                        accesses.set_operation(static_cast<layout::AccessOperation>(operation));
                         transaction.set_access_set(
                             selected_module_, selected_declaration_, accesses);
                     }
@@ -687,8 +687,8 @@ void PlannerUi::draw_analysis() {
             auto const id{document_->find_declaration(document_->types().identity(*selected))};
             if (id) {
                 if (auto const found{settings.access_sets.find(*id)};
-                    found != settings.access_sets.end() && !found->second.empty()) {
-                    selected_member = found->second.begin()->first;
+                    found != settings.access_sets.end() && !found->second.fields().empty()) {
+                    selected_member = found->second.fields().front().name;
                 }
             }
         }
@@ -700,7 +700,7 @@ void PlannerUi::draw_analysis() {
                     auto transaction{document_->transaction()};
                     layout::AccessSet accesses;
                     if (!name.empty()) {
-                        accesses.emplace(name, settings.access_operation);
+                        accesses.add({std::string{name}, settings.access_operation});
                     }
                     transaction.set_access_set(selected_module_, selected_declaration_, accesses);
                     controller_.submit(std::move(transaction));
@@ -1011,24 +1011,27 @@ void PlannerUi::draw_variants() {
     ImGui::BeginDisabled(selected_declaration_.empty());
     ImGui::SeparatorText("Selected declaration overrides");
     ImGui::InputText("Member path / column", &override_member_);
-    std::set<std::string> member_paths;
+    std::vector<std::string_view> member_paths;
     if (auto const type{controller_.selected_type()}) {
         for (auto const& placement : document_->types().bit_layout(*type).placements) {
             if (!placement.flags.reserved()) {
-                member_paths.insert(placement.source_path);
+                member_paths.push_back(placement.source_path);
             }
         }
     }
     if (ImGui::BeginCombo("Packed member", override_member_.c_str())) {
-        for (auto const& path : member_paths) {
-            if (ImGui::Selectable(path.c_str(), override_member_ == path)) {
+        std::ranges::sort(member_paths);
+        member_paths.erase(std::ranges::unique(member_paths).begin(), member_paths.end());
+        for (auto const path : member_paths) {
+            if (ImGui::Selectable(path.data(), override_member_ == path)) {
                 override_member_ = path;
             }
         }
         ImGui::EndCombo();
     }
     ImGui::InputInt("Width", &override_bits_);
-    ImGui::BeginDisabled(override_bits_ <= 0 || !member_paths.contains(override_member_));
+    ImGui::BeginDisabled(override_bits_ <= 0 ||
+                         !std::ranges::contains(member_paths, override_member_));
     if (ImGui::Button("Override member bit extent")) {
         auto transaction{document_->transaction()};
         transaction.set_variant_field_bits(active,

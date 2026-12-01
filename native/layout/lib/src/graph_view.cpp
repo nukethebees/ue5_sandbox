@@ -295,16 +295,20 @@ auto layout_graph(GraphProjection const& graph, std::span<GraphPoint const> size
         ranks[group] = value;
         return value;
     }};
-    std::map<std::size_t, std::vector<std::size_t>> columns;
+    std::vector<std::vector<std::size_t>> columns;
     for (std::size_t node{}; node < count; ++node) {
-        columns[rank(rank, component[node])].push_back(node);
+        auto const level{rank(rank, component[node])};
+        if (level >= columns.size()) {
+            columns.resize(level + 1);
+        }
+        columns[level].push_back(node);
     }
     auto const rows{
         std::max(std::size_t{4},
                  static_cast<std::size_t>(std::ceil(std::sqrt(static_cast<double>(count)) * 1.5)))};
     std::vector<GraphPoint> positions(count);
     float x{32.0F};
-    for (auto& [level, nodes] : columns) {
+    for (auto& nodes : columns) {
         std::ranges::stable_sort(
             nodes, [&](auto left, auto right) { return component[left] < component[right]; });
         float width{};

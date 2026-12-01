@@ -75,6 +75,7 @@ target_sources(native-layout
     src/analysis/analysis_distributions.cpp
     src/analysis/analysis_totals.cpp
     src/access_intents.cpp
+    src/access_set.cpp
     src/checked_arithmetic.cpp
     src/enum_backing.cpp
     src/integer_code_domain.cpp

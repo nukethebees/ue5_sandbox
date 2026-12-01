@@ -219,19 +219,22 @@ void AbiProfile::set_identity(AbiProfileIdentity identity) {
 }
 
 auto AbiProfile::find(std::string const& spelling) const -> std::optional<TypeFacts> {
-    StringSet visited;
-    auto current{spelling};
-    while (visited.insert(current).second) {
+    std::string_view current{spelling};
+    auto remaining_aliases{representations_.size()};
+    for (;;) {
         if (auto const found{types_.find(current)}; found != types_.end()) {
             return found->second;
+        }
+        if (remaining_aliases == 0) {
+            return std::nullopt;
         }
         auto const representation{representations_.find(current)};
         if (representation == representations_.end()) {
             return std::nullopt;
         }
         current = representation->second;
+        --remaining_aliases;
     }
-    return std::nullopt;
 }
 
 auto AbiProfile::name() const -> std::string const& {
@@ -266,10 +269,8 @@ auto parse_abi_profile(std::string_view const source)
     std::optional<std::string> object_pointer_representation;
     std::string profile_name;
     AbiProfileIdentity identity;
-    StringSet identity_fields;
     std::map<std::string, TypeFacts, std::less<>> types;
     std::map<std::string, std::string, std::less<>> representations;
-    StringSet memory_fields;
     MemoryFacts memory;
 
     while (std::getline(source_stream, line)) {
@@ -315,10 +316,6 @@ auto parse_abi_profile(std::string_view const source)
                 return parse_error(line_number,
                                    "Identity requires a field and one nonempty quoted value.");
             }
-            if (!identity_fields.insert(field).second) {
-                return parse_error(line_number,
-                                   std::format("Duplicate identity field '{}'.", field));
-            }
             auto* destination{&identity.platform};
             if (field == "architecture") {
                 destination = &identity.architecture;
@@ -330,6 +327,10 @@ auto parse_abi_profile(std::string_view const source)
                 destination = &identity.build_configuration;
             } else if (field != "platform") {
                 return parse_error(line_number, std::format("Unknown identity field '{}'.", field));
+            }
+            if (destination->has_value()) {
+                return parse_error(line_number,
+                                   std::format("Duplicate identity field '{}'.", field));
             }
             *destination = std::move(value);
             continue;
@@ -477,7 +478,7 @@ auto parse_abi_profile(std::string_view const source)
             if (require_non_zero && *value == 0) {
                 return parse_error(line_number, "Cache-line and page byte values must be nonzero.");
             }
-            if (!memory_fields.insert(field).second) {
+            if (destination->has_value()) {
                 return parse_error(line_number, std::format("Duplicate memory field '{}'.", field));
             }
             *destination = *value;

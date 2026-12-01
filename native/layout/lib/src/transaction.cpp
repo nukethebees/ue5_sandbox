@@ -1,5 +1,6 @@
 #include <ioj/layout/transaction.hpp>
 
+#include <ioj/layout/access_set.hpp>
 #include <ioj/layout/document_state.hpp>
 #include <ioj/layout/editor_session.hpp>
 
@@ -14,9 +15,9 @@
 #include <cassert>
 #include <charconv>
 #include <format>
-#include <set>
 #include <stdexcept>
 #include <type_traits>
+#include <vector>
 
 namespace ioj::layout {
 namespace {
@@ -311,12 +312,13 @@ void repair_member_metadata(DocumentState& state,
                     auto const renamed{matches && after ? std::string{*after} : name};
                     auto const child_source{join(source, name, '.')};
                     auto const renamed_child_source{join(renamed_source, renamed, '.')};
-                    std::set<std::uint64_t> elements{0};
+                    std::vector<std::uint64_t> elements{0};
                     if (children.count[child]) {
                         auto const accesses{state.analysis_settings.access_sets.find(owner)};
                         auto const prefix{join(path, soa_namespace_name(name), '_') + "_"};
                         if (accesses != state.analysis_settings.access_sets.end()) {
-                            for (auto const& [key, operation] : accesses->second) {
+                            for (auto const& field : accesses->second.fields()) {
+                                auto const& key{field.name};
                                 if (!key.starts_with(prefix)) {
                                     continue;
                                 }
@@ -327,11 +329,13 @@ void repair_member_metadata(DocumentState& state,
                                 if (parsed.ec == std::errc{} &&
                                     (parsed.ptr == end || *parsed.ptr == '_') &&
                                     element < *children.count[child]) {
-                                    elements.insert(element);
+                                    elements.push_back(element);
                                 }
                             }
                         }
                     }
+                    std::ranges::sort(elements);
+                    elements.erase(std::ranges::unique(elements).begin(), elements.end());
                     for (auto const element : elements) {
                         auto const suffix{children.count[child] ? "_" + std::to_string(element)
                                                                 : ""};
@@ -823,12 +827,13 @@ void Transaction::set_access_set(std::string_view module,
                                  AccessSet const& accesses) {
     append(TransactionKind::access_set, module, declaration, {}, {});
     auto& strings{session_->command_strings()};
-    for (auto const& [name, operation] : accesses) {
+    auto const fields{accesses.fields()};
+    for (auto const& [name, operation] : fields) {
         payload_names_.push_back(strings.intern(name));
         payload_weights_.push_back(static_cast<std::uint64_t>(operation));
         payload_values_.emplace_back();
     }
-    payload_counts_.back() = accesses.size();
+    payload_counts_.back() = fields.size();
 }
 void Transaction::set_varint_distribution(std::string_view module,
                                           std::string_view declaration,
@@ -992,12 +997,12 @@ void Transaction::apply(DocumentState& state, Manifest& manifest, std::size_t en
                     if (kind == TransactionKind::access_set) {
                         AccessSet accesses;
                         for (std::size_t entry{}; entry < count; ++entry) {
-                            accesses.emplace(
-                                std::string{durable_strings.view(payload_names_[offset + entry])},
-                                static_cast<AccessOperation>(payload_weights_[offset + entry]));
+                            accesses.add(
+                                {std::string{durable_strings.view(payload_names_[offset + entry])},
+                                 static_cast<AccessOperation>(payload_weights_[offset + entry])});
                         }
                         state.changed |= settings.access_sets[identity] != accesses;
-                        if (accesses.empty()) {
+                        if (accesses.fields().empty()) {
                             settings.access_sets.erase(identity);
                         } else {
                             settings.access_sets.insert_or_assign(identity, std::move(accesses));

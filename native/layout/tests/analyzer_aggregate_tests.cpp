@@ -1,5 +1,6 @@
 #include "analyzer_test_fixtures.hpp"
 #include <ioj/layout/abi_profile.hpp>
+#include <ioj/layout/access_set.hpp>
 #include <ioj/layout/editor_session.hpp>
 
 namespace ioj::layout::analyzer_aggregate_tests {
@@ -14,7 +15,6 @@ TEST(AggregateAnalysis, LogicalOnlyRecordsAndUnionsReportUnavailableAccessLayout
     ASSERT_TRUE(document.valid()) << diagnostic_messages(editor);
     AnalysisStorage storage;
     AnalysisContext context{document, storage};
-    // NOLINTNEXTLINE(ioj-no-pair)
     AccessSet const accesses{{"value", AccessOperation::read}};
     for (auto const name : {"LogicalRecord", "LogicalUnion"}) {
         auto const run{run_analysis(context, name, {.accesses = &accesses}, true)};
@@ -116,7 +116,6 @@ AnalysisCase const cases[]{
                    .integer_signed = false,
                    .unsigned_value_bits = 32,
                    .provenance = {}});
-         // NOLINTNEXTLINE(ioj-no-pair)
          AccessSet const accesses{{"wide", AccessOperation::read}};
          std::array<AnalysisRequest, 2> const requests{
              {{.type = type,
@@ -139,7 +138,6 @@ AnalysisCase const cases[]{
                                      .write = 0,
                                      .logical_read = 1200,
                                      .logical_write = 0}));
-         // NOLINTNEXTLINE(ioj-no-pair)
          AccessSet const missing{{"missing", AccessOperation::read}};
          run_analysis(context, "Value", {.accesses = &missing}, true);
      }},

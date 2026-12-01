@@ -265,11 +265,12 @@ void accept_sources(DocumentState& state,
 auto export_registry(DocumentState const& state) -> std::string {
     auto const& frozen{state.io.registry};
     auto const& strings{state.session->command_strings()};
-    std::set<std::size_t> emitted;
+    std::vector<bool> emitted(frozen.sources.texts.size());
     auto expand = [&](auto&& self, std::size_t row) -> std::string {
-        if (!emitted.insert(row).second) {
+        if (emitted[row]) {
             return {};
         }
+        emitted[row] = true;
         auto const original{strings.view(frozen.sources.texts[row])};
         std::string result;
         std::size_t offset{};

@@ -4,6 +4,7 @@
 #include "../checked_arithmetic.hpp"
 #include "../memory_regions.hpp"
 #include <ioj/layout/abi_profile.hpp>
+#include <ioj/layout/access_set.hpp>
 #include <ioj/layout/analysis/analysis_context.hpp>
 #include <ioj/layout/analysis/analysis_request.hpp>
 #include <ioj/layout/analysis/analysis_storage.hpp>
@@ -275,7 +276,7 @@ auto analyze_access(AnalysisContext& context, AnalysisRequest const& request, An
     }
 
     if (request.accesses != nullptr) {
-        for (auto const& [name, operation] : *request.accesses) {
+        for (auto const& [name, operation] : request.accesses->fields()) {
             auto const source{find_child(names, range, name)};
             if (!source) {
                 error(context, std::format("Selected member '{}' no longer exists.", name));

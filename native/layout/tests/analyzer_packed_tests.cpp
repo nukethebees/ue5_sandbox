@@ -1,5 +1,6 @@
 #include "analyzer_test_fixtures.hpp"
 #include <ioj/layout/abi_profile.hpp>
+#include <ioj/layout/access_set.hpp>
 #include <ioj/layout/editor_session.hpp>
 #include <ioj/layout/resolved_variant.hpp>
 #include <ioj/layout/transaction.hpp>
@@ -84,7 +85,6 @@ TEST(PackedAnalysis, UsesResolvedNestedPlacementsAndDeduplicatesOverlappingAcces
     ASSERT_TRUE(document.valid()) << diagnostic_messages(editor);
     AnalysisStorage storage;
     AnalysisContext context{document, storage};
-    // NOLINTNEXTLINE(ioj-no-pair)
     AccessSet const accesses{{"payload", AccessOperation::read},
                              {"payload_first_code", AccessOperation::read}};
     auto const run{run_analysis(context, "Value", {.element_count = 10, .accesses = &accesses})};
@@ -282,7 +282,6 @@ AnalysisCase const cases[]{
           (member kind std::uint8_t :bits 8)
     (projections (cpp :storage std::uint32_t)))))",
      [](AnalysisContext& context) {
-         // NOLINTNEXTLINE(ioj-no-pair)
          AccessSet const accesses{{"kind", AccessOperation::read}};
          auto const run{run_analysis(
              context, "Value", {.element_count = 100, .multiplicity = 3, .accesses = &accesses})};
@@ -298,7 +297,6 @@ AnalysisCase const cases[]{
          EXPECT_EQ(result.packed_waste()[row].unselected_field_bits, 2000);
          EXPECT_EQ(result.packed_waste()[row].reserved_bits, 400);
          EXPECT_EQ(result.cache()[row].count, 7);
-         // NOLINTNEXTLINE(ioj-no-pair)
          AccessSet const invalid{{"future", AccessOperation::read}};
          run_analysis(context, "Value", {.element_count = 100, .accesses = &invalid}, true);
      }}};

@@ -1,4 +1,5 @@
 #include "document_test_support.hpp"
+#include <ioj/layout/access_set.hpp>
 #include <ioj/layout/document.hpp>
 #include <ioj/layout/editor_session.hpp>
 
@@ -111,17 +112,16 @@ TEST(DocumentSettings, AllAnalysisInputsShareSchemaHistory) {
     edit.set_access_multiplicity(8);
     edit.set_abi_profile(AbiProfile{"unknown target"});
     edit.set_comparison_abi_profile(AbiProfile::host_common());
-    // NOLINTNEXTLINE(ioj-no-pair)
-    edit.set_access_set("game", "Ships", {{"values", AccessOperation::write}});
+    AccessSet const accesses{{"values", AccessOperation::write}};
+    edit.set_access_set("game", "Ships", accesses);
     ASSERT_TRUE(doc.commit(edit));
-    AnalysisSettings const expected{.abi = AbiProfile{"unknown target"},
-                                    .comparison_abi = AbiProfile::host_common(),
-                                    .element_count = 100'000,
-                                    .default_soa_capacity = 500,
-                                    .access_multiplicity = 8,
-                                    .access_operation = AccessOperation::read_write,
-                                    // NOLINTNEXTLINE(ioj-no-pair)
-                                    .access_sets = {{owner, {{"values", AccessOperation::write}}}}};
+    AnalysisSettings expected{.abi = AbiProfile{"unknown target"},
+                              .comparison_abi = AbiProfile::host_common(),
+                              .element_count = 100'000,
+                              .default_soa_capacity = 500,
+                              .access_multiplicity = 8,
+                              .access_operation = AccessOperation::read_write};
+    expected.access_sets.emplace(owner, accesses);
     EXPECT_EQ(doc.analysis_settings(), expected);
     EXPECT_FALSE(doc.dirty());
     ASSERT_TRUE(doc.undo());
@@ -172,14 +172,12 @@ TEST(WorkspaceVariants, NestedArrayPathsFollowRootMemberRenames) {
     edit.set_variant_field_bits(variant, "game", "Storage", "samples.value", 6);
     edit.set_variant_field_bits(variant, "game", "Storage", "samples_extra", 8);
     edit.set_variant_field_bits(variant, "game", "Storage", "again_payload.value", 6);
-    edit.set_access_set("game",
-                        "Storage",
-                        // NOLINTNEXTLINE(ioj-no-pair)
-                        {{"samples_0_value", AccessOperation::read},
-                         {"samples_1_value", AccessOperation::write},
-                         {"samples_0_value_extra", AccessOperation::read},
-                         {"samples_extra", AccessOperation::write},
-                         {"again_payload_value", AccessOperation::read}});
+    AccessSet const accesses_to_set{{"samples_0_value", AccessOperation::read},
+                                    {"samples_1_value", AccessOperation::write},
+                                    {"samples_0_value_extra", AccessOperation::read},
+                                    {"samples_extra", AccessOperation::write},
+                                    {"again_payload_value", AccessOperation::read}};
+    edit.set_access_set("game", "Storage", accesses_to_set);
     edit.rename_member("game", "Storage", "samples", "items");
     edit.rename_member("game", "Sample", "value", "code");
     ASSERT_TRUE(doc.commit(edit)) << diagnostic_messages(editor);
@@ -191,12 +189,12 @@ TEST(WorkspaceVariants, NestedArrayPathsFollowRootMemberRenames) {
     auto const owner{
         doc.find_declaration(doc.types().identity(*doc.find_type("game", "Storage"))).value()};
     auto const& accesses{doc.analysis_settings().access_sets.at(owner)};
-    EXPECT_TRUE(accesses.contains("items_0_code"));
-    EXPECT_TRUE(accesses.contains("items_1_code"));
-    EXPECT_TRUE(accesses.contains("items_0_value_extra"));
-    EXPECT_TRUE(accesses.contains("samples_extra"));
-    EXPECT_TRUE(accesses.contains("again_payload_code"));
-    EXPECT_EQ(accesses.size(), 5);
+    AccessSet const expected{{"again_payload_code", AccessOperation::read},
+                             {"items_0_code", AccessOperation::read},
+                             {"items_0_value_extra", AccessOperation::read},
+                             {"items_1_code", AccessOperation::write},
+                             {"samples_extra", AccessOperation::write}};
+    EXPECT_EQ(accesses, expected);
     auto invalid{doc.transaction()};
     invalid.set_variant_field_bits(variant, "game", "Storage", "items_0_value", 7);
     EXPECT_FALSE(doc.commit(invalid));
@@ -207,12 +205,12 @@ TEST(WorkspaceVariants, NestedArrayPathsFollowRootMemberRenames) {
     ASSERT_EQ(doc.variants().settings(variant).field_names.size(), 2);
     EXPECT_EQ(doc.types().strings().view(doc.variants().settings(variant).field_names[0]),
               "samples_extra");
-    EXPECT_EQ(doc.analysis_settings().access_sets.at(owner).size(), 2);
+    EXPECT_EQ(doc.analysis_settings().access_sets.at(owner).fields().size(), 2);
     auto erase_nested{doc.transaction()};
     erase_nested.delete_member("game", "Sample", "code");
     ASSERT_TRUE(doc.commit(erase_nested)) << diagnostic_messages(editor);
     EXPECT_EQ(doc.variants().settings(variant).field_names.size(), 1);
-    EXPECT_EQ(doc.analysis_settings().access_sets.at(owner).size(), 1);
+    EXPECT_EQ(doc.analysis_settings().access_sets.at(owner).fields().size(), 1);
     ASSERT_TRUE(doc.undo());
     EXPECT_EQ(doc.variants().settings(variant).field_names.size(), 2);
     ASSERT_TRUE(doc.redo());
