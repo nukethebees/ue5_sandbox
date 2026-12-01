@@ -2,7 +2,6 @@
 
 #include <algorithm>
 #include <cmath>
-#include <utility>
 
 namespace ioj::ui::stacked_bar_chart {
 namespace {
@@ -64,11 +63,4 @@ auto build_geometry(std::span<Bar const> const bars, Vector2f const plot_size, f
     return result;
 }
 
-void Data::set_bars(std::vector<Bar> bars) {
-    bars_ = std::move(bars);
-}
-
-void Data::clear_bars() {
-    bars_.clear();
-}
 }

@@ -7,17 +7,11 @@
 #include "Rendering/DrawElementTypes.h"
 #include "Styling/CoreStyle.h"
 
-struct SStackedBarChart::FData {
-    ioj::ui::stacked_bar_chart::Data native;
-};
+#include <utility>
+#include <vector>
 
 FStackedBarChartStyle::FStackedBarChartStyle()
     : label_font{FCoreStyle::GetDefaultFontStyle("Regular", 8)} {}
-
-SStackedBarChart::SStackedBarChart()
-    : data_{MakeUnique<FData>()} {}
-
-SStackedBarChart::~SStackedBarChart() = default;
 
 void SStackedBarChart::Construct(FArguments const& args) {
     style_ = args._Style;
@@ -47,7 +41,7 @@ void SStackedBarChart::set_bars(TArray<FStackedBar> bars) {
         labels.Add(MoveTemp(bar.label));
     }
 
-    data_->native.set_bars(std::move(native_bars));
+    bars_ = std::move(native_bars);
     labels_ = MoveTemp(labels);
     segment_colors_ = MoveTemp(segment_colors);
     check_invariants();
@@ -55,11 +49,11 @@ void SStackedBarChart::set_bars(TArray<FStackedBar> bars) {
 }
 
 void SStackedBarChart::clear_bars() {
-    if (data_->native.bars().empty()) {
+    if (bars_.empty()) {
         return;
     }
 
-    data_->native.clear_bars();
+    bars_.clear();
     labels_.Reset();
     segment_colors_.Reset();
     check_invariants();
@@ -76,24 +70,6 @@ bool SStackedBarChart::set_style(FStackedBarChartStyle style) {
     style_ = MoveTemp(style);
     Invalidate(EInvalidateWidgetReason::LayoutAndVolatility);
     return true;
-}
-
-auto SStackedBarChart::get_bars() const -> TArray<FStackedBar> {
-    auto const native_bars{data_->native.bars()};
-    TArray<FStackedBar> result;
-    result.Reserve(labels_.Num());
-    for (int32 bar_index{}; bar_index < labels_.Num(); ++bar_index) {
-        auto& bar{result.AddDefaulted_GetRef()};
-        bar.label = labels_[bar_index];
-        auto const& values{native_bars[static_cast<std::size_t>(bar_index)]};
-        auto const& colors{segment_colors_[bar_index]};
-        bar.segments.Reserve(colors.Num());
-        for (int32 segment_index{}; segment_index < colors.Num(); ++segment_index) {
-            bar.segments.Add({.value = values[static_cast<std::size_t>(segment_index)],
-                              .color = colors[segment_index]});
-        }
-    }
-    return result;
 }
 
 FVector2D SStackedBarChart::ComputeDesiredSize(float) const {
@@ -120,7 +96,7 @@ int32 SStackedBarChart::OnPaint(FPaintArgs const&,
         out_draw_elements, allotted_geometry, draw_effect};
     auto const inherited_tint{widget_style.GetColorAndOpacityTint()};
     auto const chart_geometry{ioj::ui::stacked_bar_chart::build_geometry(
-        data_->native.bars(), {plot_size.X, plot_size.Y}, style_.bar_gap)};
+        bars_, {plot_size.X, plot_size.Y}, style_.bar_gap)};
     auto const segment_layer{layer_id};
     if (plot_size.X > 0.0f && plot_size.Y > 0.0f) {
         auto const clip_geometry{
@@ -173,11 +149,10 @@ bool SStackedBarChart::is_valid_style(FStackedBarChartStyle const& style) {
 }
 
 void SStackedBarChart::check_invariants() const {
-    auto const bars{data_->native.bars()};
-    check(static_cast<int32>(bars.size()) == labels_.Num());
+    check(static_cast<int32>(bars_.size()) == labels_.Num());
     check(labels_.Num() == segment_colors_.Num());
     for (int32 bar_index{}; bar_index < labels_.Num(); ++bar_index) {
-        check(static_cast<int32>(bars[static_cast<std::size_t>(bar_index)].size()) ==
+        check(static_cast<int32>(bars_[static_cast<std::size_t>(bar_index)].size()) ==
               segment_colors_[bar_index].Num());
     }
 }

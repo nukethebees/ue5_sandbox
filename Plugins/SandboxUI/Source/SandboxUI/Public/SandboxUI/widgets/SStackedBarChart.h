@@ -1,16 +1,17 @@
 #pragma once
 
 #include <ioj/ui/chart_layout.h>
+#include <ioj/ui/stacked_bar_chart.h>
 
 #include "Containers/Array.h"
-#include "Containers/ArrayView.h"
 #include "Fonts/SlateFontInfo.h"
 #include "Internationalization/Text.h"
 #include "Layout/Margin.h"
 #include "Math/Color.h"
 #include "Math/Vector2D.h"
-#include "Templates/UniquePtr.h"
 #include "Widgets/SLeafWidget.h"
+
+#include <vector>
 
 struct SANDBOXUI_API FStackedBarSegment {
     float value{0.0f};
@@ -41,16 +42,12 @@ class SANDBOXUI_API SStackedBarChart : public SLeafWidget {
     SLATE_ARGUMENT(FStackedBarChartStyle, Style)
     SLATE_END_ARGS()
 
-    SStackedBarChart();
-    ~SStackedBarChart() override;
-
     void Construct(FArguments const& args);
 
     void set_bars(TArray<FStackedBar> bars);
     void clear_bars();
     [[nodiscard]] bool set_style(FStackedBarChartStyle style);
 
-    auto get_bars() const -> TArray<FStackedBar>;
     auto get_style() const noexcept -> FStackedBarChartStyle const& { return style_; }
 
     FVector2D ComputeDesiredSize(float layout_scale_multiplier) const override;
@@ -62,12 +59,10 @@ class SANDBOXUI_API SStackedBarChart : public SLeafWidget {
                   FWidgetStyle const& widget_style,
                   bool parent_enabled) const override;
   private:
-    struct FData;
-
     static bool is_valid_style(FStackedBarChartStyle const& style);
     void check_invariants() const;
 
-    TUniquePtr<FData> data_;
+    std::vector<ioj::ui::stacked_bar_chart::Bar> bars_;
     TArray<FText> labels_;
     TArray<TArray<FLinearColor>> segment_colors_;
     FStackedBarChartStyle style_;

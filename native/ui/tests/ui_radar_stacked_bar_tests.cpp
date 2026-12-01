@@ -25,19 +25,6 @@ TEST(Radar2D, MapsCentreEdgesRangesAndAspectRatios) {
     EXPECT_EQ(tall.centre, (ioj::ui::Vector2f{50.0f, 100.0f}));
 }
 
-TEST(StackedBarChart, OwnsReplacesAndClearsBars) {
-    using namespace ioj::ui::stacked_bar_chart;
-    Data data;
-    std::vector<Bar> bars{{1.0f}};
-    data.set_bars(bars);
-    bars[0][0] = 100.0f;
-    EXPECT_FLOAT_EQ(data.bars()[0][0], 1.0f);
-    data.set_bars({{2.0f}, {3.0f}});
-    EXPECT_EQ(data.bars().size(), 2);
-    data.clear_bars();
-    EXPECT_TRUE(data.bars().empty());
-}
-
 TEST(Radar2D, HandlesInvalidLayoutInputsSafely) {
     using namespace ioj::ui::radar_2d;
     auto const zero{make_layout({0.0f, 100.0f}, 10.0f)};

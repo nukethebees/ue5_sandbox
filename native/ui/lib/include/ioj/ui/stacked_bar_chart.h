@@ -30,12 +30,4 @@ using Bar = std::vector<float>;
 [[nodiscard]] auto build_geometry(std::span<Bar const> bars, Vector2f plot_size, float bar_gap)
     -> Geometry;
 
-class Data {
-  public:
-    void set_bars(std::vector<Bar> bars);
-    void clear_bars();
-    [[nodiscard]] auto bars() const noexcept -> std::span<Bar const> { return bars_; }
-  private:
-    std::vector<Bar> bars_;
-};
 }
