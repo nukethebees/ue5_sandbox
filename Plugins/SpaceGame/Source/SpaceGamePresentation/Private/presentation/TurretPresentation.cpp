@@ -61,6 +61,10 @@ void FTurretPresentation::begin_play_presentation(presentation::AgentDisplayBatc
 }
 
 void FTurretPresentation::update_visual_data(presentation::InstanceChanges const& changes) {
+    if (changes.kinds.empty()) {
+        return;
+    }
+
     auto const colours{
         UTestTeamVisualData::build_team_colour_cache(actor_config->team_visual_data)};
     auto const count{changes.kinds.size()};
@@ -77,16 +81,7 @@ void FTurretPresentation::update_visual_data(presentation::InstanceChanges const
             instances->SetCustomData(index, rgb, false);
         }
     }
-}
-
-void FTurretPresentation::commit_visual_data(presentation::AgentDisplayBatch const& entities,
-                                             presentation::TargetView const& target_view) {
-    TRACE_CPUPROFILER_EVENT_SCOPE(Sandbox::FTurretPresentation::commit_visual_data);
-
     instances->MarkRenderStateDirty();
-    if (draw_target_arrows_enabled || draw_debug_entity_info_enabled) {
-        draw_debugging_shapes(entities, target_view);
-    }
 }
 
 void FTurretPresentation::configure_ismc() {
@@ -132,7 +127,7 @@ void FTurretPresentation::add_initial_visual_instances(
     }
 
     instances->AddInstances(ismc_transforms, false);
-    instances->SetCustomData(0, n_to_add - 1, custom_data, false);
+    instances->SetCustomData(0, n_to_add - 1, custom_data, true);
 }
 
 void FTurretPresentation::trigger_death_effects(std::span<sim::EntityId const> victims,
@@ -177,6 +172,10 @@ void FTurretPresentation::validate_array_sizes(int32 count) const {
 
 void FTurretPresentation::draw_debugging_shapes(presentation::AgentDisplayBatch const& entities,
                                                 presentation::TargetView const& target_view) const {
+    if (!draw_target_arrows_enabled && !draw_debug_entity_info_enabled) {
+        return;
+    }
+
     TRACE_CPUPROFILER_EVENT_SCOPE(Sandbox::FTurretPresentation::draw_debugging_shapes);
 
     auto const n{static_cast<int32>(entities.num())};

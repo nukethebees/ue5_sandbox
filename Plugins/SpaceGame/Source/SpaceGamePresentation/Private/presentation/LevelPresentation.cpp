@@ -93,9 +93,8 @@ void FLevelPresentation::tick(float const dt, presentation::LevelFrame const& fr
     turrets.validate_array_sizes(static_cast<int32>(frame.turrets().num()));
     spinners.validate_array_sizes(static_cast<int32>(frame.spinners().num()));
     lasers.end_tick_presentation();
-    capital_ships.commit_visual_data();
     capital_ship_fighters.commit_visual_data(frame.fighters().locations, frame.fighter_targets);
-    turrets.commit_visual_data(frame.turrets(), frame.turret_targets);
+    turrets.draw_debugging_shapes(frame.turrets(), frame.turret_targets);
     spinners.commit_visual_data();
     sparks.commit(dt);
     effects.update_spawns(dt, *lasers.instances->GetWorld());

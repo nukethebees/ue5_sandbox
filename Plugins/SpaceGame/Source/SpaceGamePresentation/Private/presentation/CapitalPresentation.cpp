@@ -72,6 +72,10 @@ void FCapitalPresentation::begin_play_presentation(presentation::AgentDisplayBat
 }
 
 void FCapitalPresentation::update_visual_data(presentation::InstanceChanges const& changes) {
+    if (changes.kinds.empty()) {
+        return;
+    }
+
     auto const colours{
         UTestTeamVisualData::build_team_colour_cache(actor_config->team_visual_data)};
     auto const count{changes.kinds.size()};
@@ -88,11 +92,6 @@ void FCapitalPresentation::update_visual_data(presentation::InstanceChanges cons
             instances->SetCustomData(index, rgb, false);
         }
     }
-}
-
-void FCapitalPresentation::commit_visual_data() {
-    TRACE_CPUPROFILER_EVENT_SCOPE(Sandbox::FCapitalPresentation::commit_visual_data);
-
     instances->MarkRenderStateDirty();
 }
 
@@ -142,8 +141,7 @@ void FCapitalPresentation::add_initial_visual_instances(
     constexpr bool return_indices{false};
     constexpr bool update_navigation{false};
     instances->AddInstances(transforms, return_indices, is_world_space, update_navigation);
-    constexpr bool mark_render_state_dirty{false};
-    instances->SetCustomData(0, n_to_add - 1, custom_data, mark_render_state_dirty);
+    instances->SetCustomData(0, n_to_add - 1, custom_data, true);
 }
 
 void FCapitalPresentation::trigger_death_effects(std::span<sim::FrameEventCounts const> ticks,

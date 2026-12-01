@@ -28,8 +28,6 @@ struct SPACEGAMEPRESENTATION_API FTurretPresentation {
     void begin_play_presentation(presentation::AgentDisplayBatch const& entities,
                                  presentation::rotators3f::ConstView rotations);
     void update_visual_data(presentation::InstanceChanges const& changes);
-    void commit_visual_data(presentation::AgentDisplayBatch const& entities,
-                            presentation::TargetView const& target_view);
 
     void add_initial_visual_instances(presentation::AgentDisplayBatch const& entities,
                                       presentation::rotators3f::ConstView rotations);

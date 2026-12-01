@@ -32,7 +32,6 @@ struct SPACEGAMEPRESENTATION_API FCapitalPresentation {
     void begin_play_presentation(presentation::AgentDisplayBatch const& entities,
                                  presentation::rotators3f::ConstView rotations);
     void update_visual_data(presentation::InstanceChanges const& changes);
-    void commit_visual_data();
 
     void configure_ismc();
     void add_initial_visual_instances(presentation::AgentDisplayBatch const& entities,
