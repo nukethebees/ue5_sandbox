@@ -60,21 +60,16 @@ function(add_unreal_editor_test test_name)
 
   ioj_validate_arguments(editor_test "add_unreal_editor_test(${test_name})" ARGUMENTS LABELS TIMEOUT)
 
-  set(editor_test_common_arguments
-    -unattended
-    -nop4
-    -nosplash
-    -nosound
-    -stdout
-  )
   add_test(
     NAME "${test_name}"
     COMMAND "${UE_EDITOR_CMD_EXE}" "${IOJ_UPROJECT}"
       ${editor_test_ARGUMENTS}
-      ${editor_test_common_arguments}
+      -unattended -nop4 -nosplash -nosound -stdout
   )
 
   set_tests_properties("${test_name}" PROPERTIES
+    FAIL_REGULAR_EXPRESSION "Found 0 automation tests based on;Test Completed\\. Result=\\{Fail\\};Test Completed\\. Result=\\{Error\\};TEST COMPLETE\\. EXIT CODE: -?[1-9][0-9]*"
+    PASS_REGULAR_EXPRESSION "TEST COMPLETE\\. EXIT CODE: 0"
     LABELS "${editor_test_LABELS}"
     TIMEOUT "${editor_test_TIMEOUT}"
     WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}"
@@ -97,15 +92,5 @@ function(add_unreal_automation_test test_name)
       -nullrhi
     LABELS ${automation_test_LABELS}
     TIMEOUT 900
-  )
-
-  sandbox_set_automation_test_properties("${test_name}")
-endfunction()
-
-function(sandbox_set_automation_test_properties test_name)
-  # CTest must see Unreal's normal completion marker. Failure expressions take precedence.
-  set_tests_properties("${test_name}" PROPERTIES
-    FAIL_REGULAR_EXPRESSION "Found 0 automation tests based on;Test Completed\\. Result=\\{Fail\\};Test Completed\\. Result=\\{Error\\};TEST COMPLETE\\. EXIT CODE: -?[1-9][0-9]*"
-    PASS_REGULAR_EXPRESSION "TEST COMPLETE\\. EXIT CODE: 0"
   )
 endfunction()

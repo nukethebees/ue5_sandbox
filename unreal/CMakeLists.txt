@@ -152,8 +152,6 @@ add_unreal_editor_test(SandboxISMC.RenderTests
   LABELS level all
   TIMEOUT 900
 )
-sandbox_set_automation_test_properties(SandboxISMC.RenderTests)
-
 
 add_custom_target(unreal-unit-tests
   DEPENDS
@@ -186,7 +184,6 @@ if(experiments_enabled)
     LABELS focused-material all
     TIMEOUT 900
   )
-  sandbox_set_automation_test_properties(SandboxShaders.MaterialCompilation)
   if(IOJ_ENABLE_COLD_SHADER_TESTS)
     add_unreal_editor_test(SandboxShaders.MaterialCompilation.Cold
       ARGUMENTS
@@ -197,7 +194,6 @@ if(experiments_enabled)
       LABELS cold-compilation
       TIMEOUT 900
     )
-    sandbox_set_automation_test_properties(SandboxShaders.MaterialCompilation.Cold)
   endif()
 endif()
 
@@ -210,7 +206,6 @@ add_unreal_editor_test(USFLoader.IncludedFunctionCompilation
   LABELS usfloader
   TIMEOUT 900
 )
-sandbox_set_automation_test_properties(USFLoader.IncludedFunctionCompilation)
 if(IOJ_ENABLE_COLD_SHADER_TESTS)
   add_unreal_editor_test(USFLoader.IncludedFunctionCompilation.Cold
     ARGUMENTS
@@ -221,7 +216,6 @@ if(IOJ_ENABLE_COLD_SHADER_TESTS)
     LABELS cold-compilation
     TIMEOUT 900
   )
-  sandbox_set_automation_test_properties(USFLoader.IncludedFunctionCompilation.Cold)
 endif()
 
 sandbox_make_automation_exec_commands(material_synth_test_commands
@@ -234,7 +228,6 @@ add_unreal_editor_test(SandboxEditor.MaterialSynth
   LABELS "material-synth;all"
   TIMEOUT 900
 )
-sandbox_set_automation_test_properties(SandboxEditor.MaterialSynth)
 
 set(all_editor_automation_filters
   ${IOJ_UNIT_AUTOMATION_FILTERS}
@@ -260,4 +253,3 @@ add_unreal_editor_test(Sandbox.AllEditorTests
   LABELS unreal-all
   TIMEOUT 1800
 )
-sandbox_set_automation_test_properties(Sandbox.AllEditorTests)
