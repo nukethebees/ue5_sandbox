@@ -165,7 +165,6 @@ class Parser {
             document_.declarations.functions.push_back(functions);
             document_.declarations.kinds.push_back(library_ ? DeclarationKind::widget_library
                                                             : DeclarationKind::widget_class);
-            document_.declarations.spans.push_back(syntax_.token_span(form));
         }
     }
   private:
@@ -259,7 +258,6 @@ class Parser {
         document_.functions.parameters.push_back(parameters);
         document_.functions.bindings.push_back(bindings);
         document_.functions.roots.push_back(root);
-        document_.functions.spans.push_back(syntax_.token_span(form));
     }
 
     void parse_parameter(FormId const form) {
@@ -351,7 +349,6 @@ class Parser {
     auto plain_value(ValueKind const kind, FormId const token) -> ValueId {
         auto const id{value_id(kind, document_.values.text.size())};
         document_.values.text.push_back(syntax_.text_id(token));
-        document_.values.spans.push_back(syntax_.token_span(token));
         return id;
     }
 
@@ -377,7 +374,6 @@ class Parser {
                 document_.localized.contexts.push_back(ctx);
                 document_.localized.keys.push_back(key);
                 document_.localized.text.push_back(text);
-                document_.localized.spans.push_back(syntax_.token_span(token));
                 return id;
             }
             require_count(form, 2, "expected ')' after callable value");
@@ -444,7 +440,6 @@ class Parser {
         auto const id{value_id(ValueKind::margin, document_.margins.values.size())};
         document_.margins.values.push_back(values);
         document_.margins.bindings.push_back(binding);
-        document_.margins.spans.push_back(syntax_.token_span(form));
         return id;
     }
 

@@ -1,6 +1,5 @@
 #pragma once
 
-#include <codegen/sexpr/source_span.h>
 #include <lispb/indices.h>
 #include <slate_codegen/range.h>
 
@@ -10,7 +9,6 @@ namespace slate_codegen::detail {
 struct Margins {
     std::vector<Range> values;
     std::vector<lispb::StringId> bindings;
-    std::vector<lispb::codegen::sexpr::SourceSpan> spans;
 };
 
 }

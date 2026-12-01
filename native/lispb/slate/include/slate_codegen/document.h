@@ -41,7 +41,6 @@ struct Document {
     std::vector<lispb::StringId> margin_values;
 
     [[nodiscard]] auto child_span(ChildId const child) const -> lispb::codegen::sexpr::SourceSpan;
-    [[nodiscard]] auto value_span(ValueId const value) const -> lispb::codegen::sexpr::SourceSpan;
 };
 
 }

@@ -35,14 +35,5 @@ auto Document::child_span(ChildId const child) const -> lispb::codegen::sexpr::S
     assert(false);
     return {};
 }
-auto Document::value_span(ValueId const value) const -> lispb::codegen::sexpr::SourceSpan {
-    if (value.kind() == ValueKind::localized_text) {
-        return localized.spans[value.index()];
-    }
-    if (value.kind() == ValueKind::margin) {
-        return margins.spans[value.index()];
-    }
-    return values.spans[value.index()];
-}
 
 }
