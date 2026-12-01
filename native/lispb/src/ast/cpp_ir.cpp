@@ -636,7 +636,8 @@ void CppIR::clear() {
     clear(include_nodes_.path, include_nodes_.style);
     clear(forward_declaration_nodes_.name,
           forward_declaration_nodes_.kind,
-          forward_declaration_nodes_.template_declaration);
+          forward_declaration_nodes_.template_declaration,
+          forward_declaration_nodes_.export_specifier);
     clear(friend_declaration_nodes_.name,
           friend_declaration_nodes_.kind,
           friend_declaration_nodes_.type,
@@ -708,7 +709,7 @@ void CppIR::clear() {
     clear(parameters_.type, parameters_.name, parameters_.default_value);
     clear(initializers_.member, initializers_.value);
     clear(enumerators_.name, enumerators_.initializer);
-    clear(cases_.label, cases_.body);
+    clear(cases_.label, cases_.body, cases_.braced);
     clear(functions_.name,
           functions_.return_type,
           functions_.parameters,
