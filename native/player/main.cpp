@@ -5,9 +5,11 @@
 #include "player/startup_timings.h"
 #include <ioj/build_configuration.h>
 #include <ioj/files.h>
+#include <ioj/levels/authoring/definition_reader.h>
 #include <ioj/profiles/profile_manager.h>
 #include <ioj/settings/launch_display_mode.h>
 
+#include <oneapi/tbb/task_group.h>
 #include <SDL3/SDL_error.h>
 #include <SDL3/SDL_filesystem.h>
 #include <SDL3/SDL_hints.h>
@@ -18,6 +20,7 @@
 #include <exception>
 #include <format>
 #include <iterator>
+#include <memory>
 #include <print>
 #include <utility>
 
@@ -121,11 +124,28 @@ auto run_player(CliArgs args, ApplicationErrors& errors, StartupTimings& timings
     }
 
     timings.mark("Initialize SDL video");
-    if (!SDL_InitSubSystem(SDL_INIT_GAMEPAD)) {
+    auto requested_mode{args.launch_display_mode};
+    if (!requested_mode && args.run_mode == RunMode::ExitWhenReady) {
+        requested_mode = LaunchDisplayMode::Headless;
+    }
+    auto const needs_gamepads{args.run_mode != RunMode::ExitWhenReady ||
+                              requested_mode != LaunchDisplayMode::Headless};
+
+    std::unique_ptr<levels::authoring::CatalogReadResult> initial_catalog;
+    oneapi::tbb::task_group catalog_load;
+    catalog_load.run([&] {
+        auto const catalog_path{scripts_directory / "catalog.scm"};
+        initial_catalog = std::make_unique<levels::authoring::CatalogReadResult>(
+            levels::authoring::DefinitionReader{}.read_root_file(catalog_path));
+    });
+    auto const gamepads_ready{!needs_gamepads || SDL_InitSubSystem(SDL_INIT_GAMEPAD)};
+    catalog_load.wait();
+    if (!gamepads_ready) {
         return std::unexpected{errors.add(InitializeSdl, SDL_GetError())};
     }
 
-    timings.mark("Initialize SDL gamepads");
+    timings.mark(needs_gamepads ? "Initialize SDL gamepads and read level catalog"
+                                : "Read level catalog");
     auto window{Window::create()};
     if (!window) {
         return std::unexpected{errors.add(ConfigureWindow, std::move(window.error()))};
@@ -135,11 +155,6 @@ auto run_player(CliArgs args, ApplicationErrors& errors, StartupTimings& timings
     auto desktop{window->desktop_resolution()};
     if (!desktop) {
         return std::unexpected{errors.add(ConfigureWindow, std::move(desktop.error()))};
-    }
-
-    auto requested_mode{args.launch_display_mode};
-    if (!requested_mode && args.run_mode == RunMode::ExitWhenReady) {
-        requested_mode = LaunchDisplayMode::Headless;
     }
 
     timings.mark("Query desktop resolution");
@@ -183,6 +198,7 @@ auto run_player(CliArgs args, ApplicationErrors& errors, StartupTimings& timings
                             std::move(settings),
                             std::move(*profile_manager),
                             scripts_directory,
+                            std::move(initial_catalog),
                             args.run_mode};
     timings.mark("Prepare application and input");
     return application.run(arguments, args.level_path, timings);

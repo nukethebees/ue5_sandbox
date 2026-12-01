@@ -45,6 +45,7 @@ target_link_libraries(IojPlayer
     CLI11::CLI11
     CpuFeatures::cpu_features
     SDL3::SDL3-static
+    TBB::tbb
     advapi32
     comctl32
     native-level-authoring-s7

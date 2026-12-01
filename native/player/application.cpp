@@ -138,6 +138,7 @@ Application::Application(ApplicationErrors& errors,
                          PlayerSettings settings,
                          profiles::ProfileManager profiles,
                          std::filesystem::path scripts_directory,
+                         std::unique_ptr<levels::authoring::CatalogReadResult> initial_catalog,
                          RunMode run_mode)
     : errors_{errors}
     , window_{std::move(window)}
@@ -145,6 +146,7 @@ Application::Application(ApplicationErrors& errors,
     , profiles_{std::move(profiles)}
     , input_{*window_.sdl_window(), settings_.applied().controls, endpoint_}
     , scripts_directory_{std::move(scripts_directory)}
+    , initial_catalog_{std::move(initial_catalog)}
     , run_mode_{run_mode} {
     menu_.settings_draft().begin(settings_.applied(), settings_.defaults());
 }
@@ -957,6 +959,7 @@ auto Application::run_turns(PlayState& state,
                 std::ranges::contains(work_.order, LoopControl::Quit, &ApplicationWork::kind)};
             if (!quitting) {
                 if (startup) {
+                    initial_catalog_.reset();
                     timings.mark("Consume initial engine replies");
                 }
                 auto result{startup ? start_presentation() : queue_direct_launch(level_path)};
@@ -1097,8 +1100,10 @@ auto Application::dispatch_work(PlayState& state, bool dispatch_completion)
 void Application::publish_catalog() {
     auto const& scripts_directory{scripts_directory_};
     available_levels_.clear();
-    auto loaded{
-        levels::authoring::DefinitionReader{}.read_root_file(scripts_directory / "catalog.scm")};
+    auto initial{std::move(initial_catalog_)};
+    auto const catalog_path{scripts_directory / "catalog.scm"};
+    auto loaded{initial ? std::move(*initial)
+                        : levels::authoring::DefinitionReader{}.read_root_file(catalog_path)};
     auto const directory{path_to_utf8(scripts_directory)};
     if (!loaded) {
         menu_.clear_catalog();

@@ -140,12 +140,8 @@ void UScriptLevelSelectWidget::NativeOnInitialized() {
 auto UScriptLevelSelectWidget::RebuildWidget() -> TSharedRef<SWidget> {
     auto const* const style{IsValid(style_) ? &style_->get_ui_style() : &fallback_style_};
     auto result{SAssignNew(view_, SScriptLevelSelectView).Style(style)};
-    refresh_levels();
+    publish_catalog();
     return result;
-}
-
-void UScriptLevelSelectWidget::refresh() {
-    refresh_levels();
 }
 
 void UScriptLevelSelectWidget::ReleaseSlateResources(bool const release_children) {
@@ -182,7 +178,7 @@ void UScriptLevelSelectWidget::present(MenuUpdate const& update) {
     }
 }
 
-void UScriptLevelSelectWidget::refresh_levels() {
+void UScriptLevelSelectWidget::refresh() {
     entries_.Reset();
     campaigns_.Reset();
     catalog_directory_.Reset();

@@ -56,7 +56,6 @@ class SPACEGAMES7_API UScriptLevelSelectWidget : public ULevelSelectWidget {
     auto NativeOnFocusReceived(FGeometry const& geometry, FFocusEvent const& focus_event)
         -> FReply override;
   private:
-    void refresh_levels();
     void rebuild_catalog();
     void apply_level_selection(int32 button_index);
 

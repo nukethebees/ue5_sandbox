@@ -9,6 +9,7 @@
 #include "player/run_mode.h"
 #include "player/window.h"
 #include <ioj/input/input_command.h>
+#include <ioj/levels/authoring/definition_reader.h>
 #include <ioj/levels/launch_options.h>
 #include <ioj/levels/level_definition.h>
 #include <ioj/menu/menu_destination.h>
@@ -20,6 +21,7 @@
 #include <chrono>
 #include <expected>
 #include <filesystem>
+#include <memory>
 #include <optional>
 #include <string>
 #include <vector>
@@ -38,6 +40,7 @@ class Application {
                 PlayerSettings settings,
                 profiles::ProfileManager profiles,
                 std::filesystem::path scripts_directory,
+                std::unique_ptr<levels::authoring::CatalogReadResult> initial_catalog,
                 RunMode run_mode);
     Application(Application const&) = delete;
     Application(Application&&) = delete;
@@ -115,6 +118,7 @@ class Application {
     InputSystem input_;
     PresentationPhase phase_{PresentationPhase::Starting};
     std::filesystem::path scripts_directory_;
+    std::unique_ptr<levels::authoring::CatalogReadResult> initial_catalog_;
     std::vector<AvailableLevel> available_levels_;
     RunMode run_mode_;
 };
