@@ -162,16 +162,17 @@ add_custom_target(unreal-unit-tests
 )
 set_property(TARGET unreal-unit-tests PROPERTY FOLDER "Sandbox/Unreal/Tests")
 
-add_unreal_editor_target(validate-ui-glow-material-unreal
-  UNATTENDED
-  ARGUMENTS
-    -run=MaterialSynth
+add_custom_target(validate-ui-glow-material-unreal
+  COMMAND "${UE_EDITOR_CMD_EXE}" "${IOJ_UPROJECT}" -run=MaterialSynth
     "-Artifact=${UI_GLOW_MATERIAL_ARTIFACT}"
     -Validate -unattended -nop4 -nosplash -nullrhi -nosound -stdout
   DEPENDS editor compile-ui-glow-material
+  WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}"
   COMMENT "Validating the UI glow material in Unreal"
-  FOLDER "Sandbox/Unreal/Maintenance"
+  USES_TERMINAL
+  VERBATIM
 )
+set_property(TARGET validate-ui-glow-material-unreal PROPERTY FOLDER "Sandbox/Unreal/Maintenance")
 
 sandbox_project_enables_plugin(experiments_enabled "${IOJ_UPROJECT}" SandboxExperiments)
 option(IOJ_ENABLE_COLD_SHADER_TESTS "Register explicit fresh shader compilation tests" OFF)

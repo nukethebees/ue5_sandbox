@@ -55,32 +55,6 @@ function(add_unreal_target target_name unreal_target)
 
 endfunction()
 
-function(add_unreal_editor_target target_name)
-  cmake_parse_arguments(PARSE_ARGV 1 editor_target "UNATTENDED" "COMMENT;FOLDER" "ARGUMENTS;DEPENDS")
-
-  ioj_validate_arguments(editor_target "add_unreal_editor_target(${target_name})" COMMENT)
-
-  if(editor_target_UNATTENDED)
-    if(NOT "-unattended" IN_LIST editor_target_ARGUMENTS)
-      list(APPEND editor_target_ARGUMENTS -unattended)
-    endif()
-  endif()
-
-  add_custom_target(${target_name}
-    COMMAND "${UE_EDITOR_CMD_EXE}" "${IOJ_UPROJECT}"
-      ${editor_target_ARGUMENTS}
-    DEPENDS ${editor_target_DEPENDS}
-    WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}"
-    COMMENT "${editor_target_COMMENT}"
-    USES_TERMINAL
-    VERBATIM
-  )
-
-  if(editor_target_FOLDER)
-    set_property(TARGET ${target_name} PROPERTY FOLDER "${editor_target_FOLDER}")
-  endif()
-endfunction()
-
 function(add_unreal_editor_test test_name)
   cmake_parse_arguments(PARSE_ARGV 1 editor_test "" "TIMEOUT" "ARGUMENTS;LABELS")
 

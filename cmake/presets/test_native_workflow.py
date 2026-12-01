@@ -73,7 +73,6 @@ class NativeWorkflowTests(unittest.TestCase):
                 'set(IOJ_NATIVE_TOOLCHAIN clang-cl)\n'
                 'set(UE_PLATFORM Win64)\nset(UE_CONFIGURATION Development)\n'
                 'add_unreal_automation_test(Ordinary FILTERS Sandbox.UnitTests LABELS unit)\n'
-                'add_unreal_editor_target(material COMMENT "Material generation" ARGUMENTS -run=MaterialSynth)\n'
                 'sandbox_make_unreal_cook_arguments(cook_arguments "UnrealEditor-Cmd.exe" "cook output")\n'
                 'add_unreal_build_cook_run_target(cook COMMENT "Cooking" ARGUMENTS ${cook_arguments})\n'
                 f'configure_file("{self.source_dir.as_posix()}/cmake/unreal-paths.json.in" '
@@ -82,7 +81,7 @@ class NativeWorkflowTests(unittest.TestCase):
             build = fixture / "build"
             self.run_cmake("-S", str(fixture), "-B", str(build), "-G", "Ninja")
             tests = (build / "CTestTestfile.cmake").read_text()
-            commands = self.run_cmake("--build", str(build), "--target", "material", "cook",
+            commands = self.run_cmake("--build", str(build), "--target", "cook",
                                       "--", "-t", "commands")
             paths = json.loads((build / "unreal-paths.json").read_text())
             self.assertEqual(set(paths), {"engine_root", "native_toolchain", "editor", "editor_cmd",
@@ -95,7 +94,6 @@ class NativeWorkflowTests(unittest.TestCase):
             self.assertIn("TEST COMPLETE", tests)
             self.assertIn("IOJ_NATIVE_TOOLCHAIN=clang-cl", commands)
             self.assertIn("BuildCookRun", commands)
-            self.assertIn("-run=MaterialSynth", commands)
             if os.name == "nt":
                 engine = fixture / "Engine Root"
                 engine.mkdir()
