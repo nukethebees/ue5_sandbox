@@ -30,7 +30,7 @@ struct LevelInput {
     std::string title{};
     std::string description{};
     std::optional<float> par_time{};
-    std::optional<std::vector<ioj::levels::authoring::UnlockInput>> unlock{};
+    std::vector<ioj::levels::authoring::UnlockInput> unlock{};
     EntityId player{};
     std::optional<ioj::levels::LevelCameraDefinition> camera{};
     ioj::settings::Settings settings{};

@@ -278,7 +278,7 @@
 (type input_entities :spelling "std::vector<ioj::levels::EntitySpawnDefinition>" :header "ioj/levels/entity_spawn_definition.h")
 
 (type input_camera :spelling "std::optional<ioj::levels::LevelCameraDefinition>" :header "ioj/levels/level_camera_definition.h")
-(type input_unlocks :spelling "std::optional<std::vector<ioj::levels::authoring::UnlockInput>>" :header "ioj/levels/authoring/positional_inputs.h")
+(type input_unlocks :spelling "std::vector<ioj::levels::authoring::UnlockInput>" :header "ioj/levels/authoring/positional_inputs.h")
 (type input_settings :spelling "ioj::settings::Settings" :header "ioj/settings/settings.h")
 (type settings_vector2d :spelling "ioj::Vector<double, 2>" :header "ioj/vector.h")
 (type catalog_paths :spelling "std::vector<ioj::s7::ReadResult<std::string>>" :header "ioj/s7/ast_result.h")

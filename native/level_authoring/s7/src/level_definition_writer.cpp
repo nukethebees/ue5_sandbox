@@ -82,7 +82,9 @@ auto emit_editor_level_source(LevelInput const& level, s7::Ast const* saved_scen
     writer("description", level.description);
     auto const write_value{[&ir](auto const& value) { return s7::write(ir, value); }};
     form.optional_field("par-time", level.par_time, write_value);
-    form.optional_field("unlock", level.unlock, write_value);
+    if (!level.unlock.empty()) {
+        writer("unlock", level.unlock);
+    }
     writer("player", level.player);
     form.optional_field("camera", level.camera, write_value);
 

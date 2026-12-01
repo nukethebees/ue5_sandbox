@@ -1,7 +1,6 @@
 #include "level_processing.h"
 
 #include <ioj/enum_array.h>
-#include <ioj/expected.h>
 #include <ioj/team_array.h>
 
 #include <algorithm>
@@ -54,17 +53,8 @@ auto detail::process_level(LevelInput input) -> LevelDefinitionReadResult {
         .static_collision = std::move(input.static_collision),
         .settings = std::move(input.settings),
     };
-    if (input.unlock) {
-        if (input.unlock->empty()) {
-            Diagnostics errors;
-            errors.emplace_back(DiagnosticCode::MissingValue,
-                                "level.unlock",
-                                "Unlock requires at least one criterion");
-            return ioj::err<LevelDefinitionReadResult>(std::move(errors));
-        }
-        for (auto& criterion : *input.unlock) {
-            result.unlock_level_ids.push_back(std::move(criterion.level));
-        }
+    for (auto& criterion : input.unlock) {
+        result.unlock_level_ids.push_back(std::move(criterion.level));
     }
 
     assign_generated_entity_ids(result.entities);
