@@ -7,7 +7,6 @@
 #include <SpaceGameSimulation/support/logging/SandboxLogCategories.h>
 
 #include <SandboxCore/array_checks.h>
-#include <SandboxCore/array_utils.h>
 #include <SandboxCoreEngine/RotatorConversion.h>
 #include <SandboxCoreEngine/uobject_utils.h>
 #include <SandboxCoreEngine/VectorConversion.h>
@@ -172,9 +171,9 @@ void FTurretPresentation::trigger_death_effects(std::span<sim::EntityId const> v
 
 void FTurretPresentation::validate_array_sizes(int32 count) const {
     fatal_if_nums_not_equal({
-        SANDBOX_NAMED_NUM(count),
-        SANDBOX_NAMED_NUM(ismc_transforms),
-        SANDBOX_NAMED_NUM(instances->GetNumInstances()),
+        {count, TEXT("count")},
+        {ismc_transforms.Num(), TEXT("ismc_transforms")},
+        {instances->GetNumInstances(), TEXT("instances->GetNumInstances()")},
     });
 }
 

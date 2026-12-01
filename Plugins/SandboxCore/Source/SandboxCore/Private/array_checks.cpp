@@ -36,33 +36,4 @@ void fatal_if_nums_not_equal(std::initializer_list<NamedNum> const values) {
            expected,
            *message);
 }
-void fatal_if_nums_not_equal(std::initializer_list<int32> const values) {
-    if (values.size() <= 1) {
-        return;
-    }
-
-    auto const expected{*values.begin()};
-
-    FString message{};
-
-    int32 i{0};
-    for (auto const& value : values) {
-        if (value == expected) {
-            continue;
-        }
-
-        message += FString::Printf(TEXT("array[%d].Num() == %d, "), i, value);
-        ++i;
-    }
-
-    if (message.IsEmpty()) {
-        return;
-    }
-
-    UE_LOG(LogSandboxCore,
-           Fatal,
-           TEXT("Array size invariant failed. Expected arrays.Num() == %d. Mismatches: %s"),
-           expected,
-           *message);
-}
 }

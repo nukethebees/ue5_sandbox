@@ -9,7 +9,6 @@
 #include <SpaceGameSimulation/support/logging/SandboxLogCategories.h>
 
 #include <SandboxCore/array_checks.h>
-#include <SandboxCore/array_utils.h>
 #include <SandboxCoreEngine/RotatorConversion.h>
 #include <SandboxCoreEngine/uobject_utils.h>
 #include <SandboxCoreEngine/VectorConversion.h>
@@ -212,8 +211,8 @@ void FCapitalPresentation::trigger_death_effects(std::span<sim::FrameEventCounts
 
 void FCapitalPresentation::validate_array_sizes(int32 count) const {
     fatal_if_nums_not_equal({
-        SANDBOX_NAMED_NUM(count),
-        SANDBOX_NAMED_NUM(instances->GetNumInstances()),
+        {count, TEXT("count")},
+        {instances->GetNumInstances(), TEXT("instances->GetNumInstances()")},
     });
 }
 
