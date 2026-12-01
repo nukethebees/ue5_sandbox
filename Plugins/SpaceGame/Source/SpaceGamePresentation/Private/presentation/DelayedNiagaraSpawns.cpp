@@ -1,7 +1,6 @@
 #include "SpaceGamePresentation/presentation/DelayedNiagaraSpawns.h"
 
-#include <SandboxCore/array_utils.h>
-
+#include "Containers/AllowShrinking.h"
 #include "Engine/World.h"
 #include "NiagaraFunctionLibrary.h"
 #include "NiagaraSystem.h"
@@ -58,6 +57,9 @@ auto FDelayedNiagaraSpawns::num() const -> int32 {
 void FDelayedNiagaraSpawns::remove_spawn_at(int32 index) {
     check(systems.IsValidIndex(index));
 
-    ioj::remove_at_swap(
-        index, 1, EAllowShrinking::No, systems, locations, rotations, scales, times_remaining);
+    systems.RemoveAtSwap(index, 1, EAllowShrinking::No);
+    locations.RemoveAtSwap(index, 1, EAllowShrinking::No);
+    rotations.RemoveAtSwap(index, 1, EAllowShrinking::No);
+    scales.RemoveAtSwap(index, 1, EAllowShrinking::No);
+    times_remaining.RemoveAtSwap(index, 1, EAllowShrinking::No);
 }

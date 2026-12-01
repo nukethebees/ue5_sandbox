@@ -6,7 +6,6 @@
 #include <SpaceGame/simulation/SpaceGameLevelConfig.h>
 #include <SpaceGameSimulation/support/logging/SandboxLogCategories.h>
 
-#include <SandboxCore/container_ops.h>
 #include <SandboxCoreEngine/actor_utils.h>
 #include <SandboxCoreEngine/strings.h>
 
@@ -125,11 +124,9 @@ void set_mesh_aabb(EntityAABBs& aabbs,
 }
 
 auto has_unsupported_geometry(FKAggregateGeom const& geometry) -> bool {
-    return any_non_empty(geometry.TaperedCapsuleElems,
-                         geometry.LevelSetElems,
-                         geometry.SkinnedLevelSetElems,
-                         geometry.MLLevelSetElems,
-                         geometry.SkinnedTriangleMeshElems);
+    return !geometry.TaperedCapsuleElems.IsEmpty() || !geometry.LevelSetElems.IsEmpty() ||
+           !geometry.SkinnedLevelSetElems.IsEmpty() || !geometry.MLLevelSetElems.IsEmpty() ||
+           !geometry.SkinnedTriangleMeshElems.IsEmpty();
 }
 
 }

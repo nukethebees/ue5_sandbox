@@ -7,7 +7,6 @@
 #include <SpaceGameRendering/SparkEffects.h>
 #include <SpaceGameSimulation/support/logging/SandboxLogCategories.h>
 
-#include <SandboxCore/array_utils.h>
 #include <SandboxCoreEngine/VectorConversion.h>
 
 #include <Components/SceneComponent.h>

@@ -2,8 +2,6 @@
 
 #include <SpaceGameSimulation/support/logging/SandboxLogCategories.h>
 
-#include <SandboxCore/array_utils.h>
-
 namespace ioj {
 UTestTeamVisualData::UTestTeamVisualData() {
     ensure_all_team_colours_exist();
