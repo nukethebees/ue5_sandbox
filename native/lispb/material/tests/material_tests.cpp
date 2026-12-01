@@ -178,9 +178,6 @@ TEST(CompiledMaterial, RoundTripsDeterministically) {
 }
 
 TEST(CompiledMaterial, RejectsWrongVersionCorruptionAndTrailingData) {
-    std::vector<std::uint8_t> wrong_version{'S', 'B', 'X', 'M', 'A', 'T', 'I', 'R', 6, 0, 0, 0};
-    EXPECT_FALSE(deserialize(wrong_version).has_value());
-
     std::vector<std::uint8_t> truncated{'S', 'B', 'X'};
     EXPECT_FALSE(deserialize(truncated).has_value());
 
@@ -194,6 +191,12 @@ TEST(CompiledMaterial, RejectsWrongVersionCorruptionAndTrailingData) {
                             "source.scm",
                             "0000000000000000000000000000000000000000000000000000000000000000")};
     ASSERT_TRUE(artifact.has_value());
+    auto wrong_version{*artifact};
+    ++wrong_version[8];
+    auto const rejected{deserialize(wrong_version)};
+    ASSERT_FALSE(rejected);
+    EXPECT_EQ(rejected.error(), "unsupported MaterialGen artifact version");
+
     artifact->push_back(0);
     EXPECT_FALSE(deserialize(*artifact).has_value());
 }

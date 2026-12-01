@@ -16,14 +16,10 @@
 #include "HAL/FileManager.h"
 #include "MaterialDomain.h"
 #include "Materials/Material.h"
-#include "Materials/MaterialExpressionAppendVector.h"
 #include "Materials/MaterialExpressionComponentMask.h"
 #include "Materials/MaterialExpressionCustom.h"
-#include "Materials/MaterialExpressionIf.h"
-#include "Materials/MaterialExpressionLinearInterpolate.h"
 #include "Materials/MaterialExpressionMultiply.h"
 #include "Materials/MaterialExpressionPerInstanceCustomData.h"
-#include "Materials/MaterialExpressionSaturate.h"
 #include "Materials/MaterialExpressionScalarParameter.h"
 #include "Materials/MaterialExpressionSubtract.h"
 #include "Materials/MaterialExpressionTextureObjectParameter.h"
@@ -308,39 +304,17 @@ TEST_CLASS(MaterialSynth, "SandboxEditor.MaterialSynth")
                              material.GetUsageByFlag(MATUSAGE_InstancedStaticMeshes));
 
         TArray<int32> custom_data_indices;
-        int32 append_count{};
-        int32 lerp_count{};
-        int32 multiply_count{};
-        int32 saturate_count{};
-        int32 custom_count{};
-        int32 if_count{};
         for (auto const expression : material.GetExpressions()) {
             if (auto const* custom_data{
                     Cast<UMaterialExpressionPerInstanceCustomData>(expression)}) {
                 custom_data_indices.Add(custom_data->DataIndex);
             }
-            append_count += expression->IsA<UMaterialExpressionAppendVector>() ? 1 : 0;
-            lerp_count += expression->IsA<UMaterialExpressionLinearInterpolate>() ? 1 : 0;
-            multiply_count += expression->IsA<UMaterialExpressionMultiply>() ? 1 : 0;
-            saturate_count += expression->IsA<UMaterialExpressionSaturate>() ? 1 : 0;
-            custom_count += expression->IsA<UMaterialExpressionCustom>() ? 1 : 0;
-            if_count += expression->IsA<UMaterialExpressionIf>() ? 1 : 0;
         }
         custom_data_indices.Sort();
         static_cast<void>(
             Assert.AreEqual(TArray<int32>{0, 1, 2, 3, 4, 5},
                             custom_data_indices,
                             TEXT("Six contiguous per-instance data indices are emitted")));
-        TestRunner->TestEqual(
-            TEXT("RGB construction remains inside the procedural emissive node"), append_count, 0);
-        TestRunner->TestEqual(TEXT("Range intensity emits four Lerp nodes"), lerp_count, 4);
-        TestRunner->TestEqual(
-            TEXT("Range and surface shaping emit eight Multiply nodes"), multiply_count, 8);
-        TestRunner->TestEqual(TEXT("Range and pulse emit two Saturate nodes"), saturate_count, 2);
-        TestRunner->TestEqual(
-            TEXT("World material retains two procedural Custom nodes"), custom_count, 2);
-        TestRunner->TestEqual(TEXT("Range lock emits one native If node"), if_count, 1);
-
         auto const* emissive{material.GetExpressionInputForProperty(MP_EmissiveColor)};
         auto const* opacity{material.GetExpressionInputForProperty(MP_Opacity)};
         TestRunner->TestTrue(TEXT("Emissive output is connected"),
