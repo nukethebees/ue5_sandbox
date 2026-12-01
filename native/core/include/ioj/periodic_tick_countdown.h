@@ -117,10 +117,11 @@ class PeriodicTickCountdown {
     }
 
     void initialise_last(period_type const period, size_type const count) {
-        assert(static_cast<std::size_t>(count) <= remaining_ticks_.size());
+        auto const slot_count{remaining_ticks_.size()};
+        assert(static_cast<std::size_t>(count) <= slot_count);
 
-        auto const first{remaining_ticks_.size() - static_cast<std::size_t>(count)};
-        for (std::size_t index{first}; index < remaining_ticks_.size(); ++index) {
+        auto const first{slot_count - static_cast<std::size_t>(count)};
+        for (std::size_t index{first}; index < slot_count; ++index) {
             remaining_ticks_[index] = 0;
             periods_[index] = period;
         }

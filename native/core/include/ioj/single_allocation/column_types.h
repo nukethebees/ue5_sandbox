@@ -124,7 +124,8 @@ struct SchemaColumns {
   private:
     static consteval auto offsets(std::array<std::size_t, sizeof...(Members)> widths) {
         std::array<std::size_t, sizeof...(Members) + 1> result{};
-        for (std::size_t i{}; i < widths.size(); ++i) {
+        auto const column_count{widths.size()};
+        for (std::size_t i{}; i < column_count; ++i) {
             result[i + 1] = result[i] + widths[i];
         }
         return result;
