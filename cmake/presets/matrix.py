@@ -1,105 +1,39 @@
 from __future__ import annotations
 
 from collections.abc import Iterable, Mapping
-from dataclasses import dataclass
 from itertools import product
 from typing import Any, cast
 
 
-CacheVariables = Mapping[str, bool | str]
 Preset = dict[str, Any]
 
 
-@dataclass(frozen=True)
-class Compiler:
-    name: str
-    display_name: str
-    base_preset: str
-    toolchain_file: str
+def native_configure_presets(configurations: Iterable[str]) -> list[Preset]:
+    presets: list[Preset] = []
+    for config, asan, unity in product(configurations, (False, True), (False, True)):
+        name = f"win-x64-clangcl-{config.lower()}"
+        display_name = f"Native Windows x64 clang-cl {config}"
+        cache: dict[str, bool | str] = {}
+        if asan:
+            name += "-asan"
+            display_name += " + ASan"
+            cache["IOJ_ENABLE_ASAN"] = True
+        if unity:
+            name += "-unity"
+            display_name += " + Unity"
+            cache.update(CMAKE_UNITY_BUILD=True, CMAKE_UNITY_BUILD_BATCH_SIZE="8")
 
-
-@dataclass(frozen=True)
-class Platform:
-    name: str
-    display_name: str
-    host_system_name: str
-    ue_platform: str
-    architecture: str
-    compilers: tuple[Compiler, ...]
-
-
-@dataclass(frozen=True)
-class Configuration:
-    name: str
-    display_name: str
-    cmake_build_type: str
-
-
-@dataclass(frozen=True)
-class Feature:
-    name: str
-    display_name: str
-    cache_variables: CacheVariables
-
-
-@dataclass(frozen=True)
-class Combination:
-    platform: Platform
-    compiler: Compiler
-    configuration: Configuration
-    features: tuple[Feature, ...]
-
-    @property
-    def name(self) -> str:
-        components = [
-            self.platform.name,
-            self.platform.architecture,
-            self.compiler.name,
-            self.configuration.name,
-        ]
-        components.extend(feature.name for feature in self.features)
-        return "-".join(components)
-
-    @property
-    def display_name(self) -> str:
-        feature_names = " + ".join(feature.display_name for feature in self.features)
-        suffix = f" + {feature_names}" if feature_names else ""
-        return (
-            f"Native {self.platform.display_name} {self.platform.architecture} "
-            f"{self.compiler.display_name} {self.configuration.display_name}{suffix}"
-        )
-
-    @property
-    def cache_variables(self) -> dict[str, bool | str]:
-        values: dict[str, bool | str] = {}
-        for feature in self.features:
-            values.update(feature.cache_variables)
-        return values
-
-
-def expand_matrix(
-    platforms: Iterable[Platform],
-    configurations: Iterable[Configuration],
-    features: tuple[Feature, ...],
-) -> tuple[Combination, ...]:
-    combinations: list[Combination] = []
-
-    for platform in platforms:
-        for compiler in platform.compilers:
-            for configuration in configurations:
-                for enabled in product((False, True), repeat=len(features)):
-                    selected = tuple(
-                        feature
-                        for feature, is_enabled in zip(features, enabled, strict=True)
-                        if is_enabled
-                    )
-                    combinations.append(Combination(platform, compiler, configuration, selected))
-
-    names = [combination.name for combination in combinations]
-    if len(names) != len(set(names)):
-        raise ValueError("The native matrix generated duplicate preset names.")
-
-    return tuple(combinations)
+        preset: Preset = {
+            "name": name,
+            "displayName": display_name,
+            "inherits": ["windows-clang-cl", "native-common", f"native-config-{config.lower()}"],
+        }
+        if cache:
+            preset["cacheVariables"] = cache
+        if asan and unity:
+            preset["environment"] = {"ASAN_OPTIONS": "detect_odr_violation=0"}
+        presets.append(preset)
+    return presets
 
 
 def validate_preset_references(document: Mapping[str, Any]) -> None:

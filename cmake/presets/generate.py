@@ -7,9 +7,7 @@ from pathlib import Path
 import tempfile
 from typing import Any
 
-from features import FEATURES, environment_for
-from matrix import Configuration, Combination, expand_matrix, validate_preset_references
-from platforms import PLATFORMS
+from matrix import native_configure_presets, validate_preset_references
 
 
 PRESET_DIRECTORY = Path(__file__).resolve().parent
@@ -21,10 +19,7 @@ GENERATED_VENDOR = {
     }
 }
 
-CONFIGURATIONS = (
-    Configuration("debug", "Debug", "Debug"),
-    Configuration("release", "Release", "Release"),
-)
+CONFIGURATIONS = ("Debug", "Release")
 
 DEFAULT_NATIVE_CONFIGURATION = "native"
 CODEGEN_CONFIGURATION = DEFAULT_NATIVE_CONFIGURATION
@@ -41,47 +36,32 @@ def generated_header() -> dict[str, Any]:
 
 def make_base_document() -> dict[str, Any]:
     document = generated_header()
-    configure_presets: list[dict[str, Any]] = [
+    document["configurePresets"] = [
         {
             "name": "base",
             "hidden": True,
             "generator": "Ninja",
             "binaryDir": "${sourceDir}/out/build/${presetName}",
-        }
-    ]
-
-    for platform in PLATFORMS:
-        condition = {
-            "type": "equals",
-            "lhs": "${hostSystemName}",
-            "rhs": platform.host_system_name,
-        }
-        for compiler in platform.compilers:
-            preset: dict[str, Any] = {
-                "name": compiler.base_preset,
-                "hidden": True,
-                "inherits": "base",
-                "architecture": {
-                    "value": platform.architecture,
-                    "strategy": "external",
-                },
-                "condition": condition,
-                "toolchainFile": compiler.toolchain_file,
-                "cacheVariables": {"UE_PLATFORM": platform.ue_platform},
-            }
-            if compiler.name == "clangcl":
-                preset["cacheVariables"].update({
-                    "CMAKE_C_COMPILER_LAUNCHER": "ccache;compiler_check=content",
-                    "CMAKE_CXX_COMPILER_LAUNCHER": "ccache;compiler_check=content;sloppiness=pch_defines,time_macros",
-                })
-                preset["vendor"] = {
-                    "microsoft.com/VisualStudioSettings/CMake/1.0": {
-                        "intelliSenseMode": "windows-clang-x64",
-                    }
+        },
+        {
+            "name": "windows-clang-cl",
+            "hidden": True,
+            "inherits": "base",
+            "architecture": {"value": "x64", "strategy": "external"},
+            "condition": {"type": "equals", "lhs": "${hostSystemName}", "rhs": "Windows"},
+            "toolchainFile": "${sourceDir}/cmake/toolchains/windows-clang-cl.cmake",
+            "cacheVariables": {
+                "UE_PLATFORM": "Win64",
+                "CMAKE_C_COMPILER_LAUNCHER": "ccache;compiler_check=content",
+                "CMAKE_CXX_COMPILER_LAUNCHER": "ccache;compiler_check=content;sloppiness=pch_defines,time_macros",
+            },
+            "vendor": {
+                "microsoft.com/VisualStudioSettings/CMake/1.0": {
+                    "intelliSenseMode": "windows-clang-x64",
                 }
-            configure_presets.append(preset)
-
-    document["configurePresets"] = configure_presets
+            },
+        },
+    ]
     document["testPresets"] = [
         {
             "name": "test-base",
@@ -93,7 +73,7 @@ def make_base_document() -> dict[str, Any]:
     return document
 
 
-def make_native_document(combinations: tuple[Combination, ...]) -> dict[str, Any]:
+def make_native_document() -> dict[str, Any]:
     document = generated_header()
     document["include"] = ["base.json"]
 
@@ -112,30 +92,17 @@ def make_native_document(combinations: tuple[Combination, ...]) -> dict[str, Any
     for configuration in CONFIGURATIONS:
         configure_presets.append(
             {
-                "name": f"native-config-{configuration.name}",
+                "name": f"native-config-{configuration.lower()}",
                 "hidden": True,
                 "cacheVariables": {
-                    "CMAKE_BUILD_TYPE": configuration.cmake_build_type,
+                    "CMAKE_BUILD_TYPE": configuration,
                 },
             }
         )
 
-    for combination in combinations:
-        preset: dict[str, Any] = {
-            "name": combination.name,
-            "displayName": combination.display_name,
-            "inherits": [
-                combination.compiler.base_preset,
-                "native-common",
-                f"native-config-{combination.configuration.name}",
-            ],
-        }
-        if combination.cache_variables:
-            preset["cacheVariables"] = combination.cache_variables
-        environment = environment_for({feature.name for feature in combination.features})
-        if environment:
-            preset["environment"] = environment
-        configure_presets.append(preset)
+    variants = native_configure_presets(CONFIGURATIONS)
+    configure_presets.extend(variants)
+    variant_names = [preset["name"] for preset in variants]
 
     configure_presets.append(
         {
@@ -201,11 +168,11 @@ def make_native_document(combinations: tuple[Combination, ...]) -> dict[str, Any
         ),
         *(
             {
-                "name": combination.name,
-                "configurePreset": combination.name,
+                "name": name,
+                "configurePreset": name,
                 "targets": ["native-tests"],
             }
-            for combination in combinations
+            for name in variant_names
         ),
         {
             "name": "codegen",
@@ -261,12 +228,12 @@ def make_native_document(combinations: tuple[Combination, ...]) -> dict[str, Any
         ),
         *(
             {
-                "name": combination.name,
+                "name": name,
                 "inherits": "test-base",
-                "configurePreset": combination.name,
+                "configurePreset": name,
                 "filter": {"include": {"label": "^all$"}},
             }
-            for combination in combinations
+            for name in variant_names
         ),
         {
             "name": "codegen-tests",
@@ -317,14 +284,14 @@ def make_native_document(combinations: tuple[Combination, ...]) -> dict[str, Any
         ),
         *(
             {
-                "name": combination.name,
+                "name": name,
                 "steps": [
-                    {"type": "configure", "name": combination.name},
-                    {"type": "build", "name": combination.name},
-                    {"type": "test", "name": combination.name},
+                    {"type": "configure", "name": name},
+                    {"type": "build", "name": name},
+                    {"type": "test", "name": name},
                 ],
             }
-            for combination in combinations
+            for name in variant_names
         ),
         {
             "name": "codegen",
@@ -759,11 +726,9 @@ def main() -> int:
     )
     arguments = parser.parse_args()
 
-    combinations = expand_matrix(PLATFORMS, CONFIGURATIONS, FEATURES)
-
     documents = {
         PRESET_DIRECTORY / "base.json": make_base_document(),
-        PRESET_DIRECTORY / "native.json": make_native_document(combinations),
+        PRESET_DIRECTORY / "native.json": make_native_document(),
         PRESET_DIRECTORY / "unreal.json": make_unreal_document(),
         PRESET_DIRECTORY / "native-benchmarks.json": make_native_benchmark_document(),
     }
