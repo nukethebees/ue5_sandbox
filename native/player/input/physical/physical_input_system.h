@@ -25,8 +25,15 @@ class PhysicalInputSystem {
     auto keyboard() const -> KeyboardLayout const& { return layout_; }
     auto focused() const -> bool;
   private:
-    // NOLINTNEXTLINE(ioj-no-union) -- SDL_Event is the SDL input ABI.
+    // SDL_Event is the SDL input ABI.
+#ifdef IOJ_NATIVE_POLICY_ACTIVE
+#pragma clang diagnostic push
+#pragma clang diagnostic ignored "-Wioj-union"
+#endif
     void collect(SDL_Event const& event);
+#ifdef IOJ_NATIVE_POLICY_ACTIVE
+#pragma clang diagnostic pop
+#endif
 
     SDL_Window& window_;
     KeyboardLayout layout_;

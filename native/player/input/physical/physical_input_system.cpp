@@ -148,7 +148,12 @@ void PhysicalInputSystem::set_window_modes(bool relative_mouse, bool text_input)
         }
     }
 }
-// NOLINTBEGIN(ioj-no-union) -- Poll and decode SDL's tagged event union.
+// Poll and decode SDL's tagged event union.
+#ifdef IOJ_NATIVE_POLICY_ACTIVE
+#pragma clang diagnostic push
+#pragma clang diagnostic ignored "-Wioj-union"
+#pragma clang diagnostic ignored "-Wioj-union-access"
+#endif
 auto PhysicalInputSystem::poll() -> WindowInputEvents {
     events_.clear();
     WindowInputEvents window;
@@ -267,5 +272,7 @@ void PhysicalInputSystem::collect(SDL_Event const& event) {
             break;
     }
 }
-// NOLINTEND(ioj-no-union)
+#ifdef IOJ_NATIVE_POLICY_ACTIVE
+#pragma clang diagnostic pop
+#endif
 }

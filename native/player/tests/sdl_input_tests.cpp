@@ -40,6 +40,10 @@ static_assert(std::to_underlying(PhysicalKey::RightAlt) == SDL_SCANCODE_RALT);
 static_assert(!is_keyboard_key(static_cast<PhysicalKey>(SDL_SCANCODE_F24)));
 static_assert(!is_keyboard_key(PhysicalKey::LeftMouseButton));
 static_assert(!is_keyboard_key(PhysicalKey::GamepadLeftX));
+#ifdef IOJ_NATIVE_POLICY_ACTIVE
+#pragma clang diagnostic push
+#pragma clang diagnostic ignored "-Wioj-optional-member"
+#endif
 struct Presentation {
     InputRoute route;
     MenuInputMode mode{};
@@ -50,6 +54,9 @@ struct Presentation {
     std::optional<ViewerMotion> motion;
     std::vector<PlayerAction> actions;
 };
+#ifdef IOJ_NATIVE_POLICY_ACTIVE
+#pragma clang diagnostic pop
+#endif
 Presentation presentation;
 }
 
@@ -259,11 +266,15 @@ class SdlPlayerInput : public ::testing::Test {
             }
         }
     }
+#ifdef IOJ_NATIVE_POLICY_ACTIVE
+#pragma clang diagnostic push
+#pragma clang diagnostic ignored "-Wioj-union"
+#pragma clang diagnostic ignored "-Wioj-union-access"
+#endif
     void key_event(SDL_Keycode key,
                    SDL_Scancode scancode,
                    SDL_Keymod modifiers = SDL_KMOD_NONE,
                    bool down = true) {
-        // NOLINTBEGIN(ioj-no-union) -- SDL_Event
         SDL_Event event{};
         event.key.type = down ? SDL_EVENT_KEY_DOWN : SDL_EVENT_KEY_UP;
         event.key.windowID = SDL_GetWindowID(window_);
@@ -272,8 +283,32 @@ class SdlPlayerInput : public ::testing::Test {
         event.key.down = down;
         event.key.mod = modifiers;
         ASSERT_TRUE(SDL_PushEvent(&event));
-        // NOLINTEND(ioj-no-union)
     }
+    auto push_button(Uint8 button, bool down) -> bool {
+        SDL_Event event{};
+        event.button.type = down ? SDL_EVENT_MOUSE_BUTTON_DOWN : SDL_EVENT_MOUSE_BUTTON_UP;
+        event.button.windowID = SDL_GetWindowID(window_);
+        event.button.button = button;
+        event.button.down = down;
+        return SDL_PushEvent(&event);
+    }
+    auto push_text(char const* text) -> bool {
+        SDL_Event event{};
+        event.text.type = SDL_EVENT_TEXT_INPUT;
+        event.text.windowID = SDL_GetWindowID(window_);
+        event.text.text = text;
+        return SDL_PushEvent(&event);
+    }
+    auto push_focus(SDL_EventType kind) -> bool {
+        SDL_Event event{};
+        event.window.type = kind;
+        event.window.windowID = SDL_GetWindowID(window_);
+        return SDL_PushEvent(&event);
+    }
+#ifdef IOJ_NATIVE_POLICY_ACTIVE
+#pragma clang diagnostic pop
+#endif
+
     ControlsSettings settings_{};
     SDL_Window* window_{};
 };
@@ -286,13 +321,7 @@ TEST_F(SdlPlayerInput, RoutesQueuedInputAcrossMenuFlightViewerAndBenchmark) {
     key_event(SDLK_DOWN, SDL_SCANCODE_DOWN);
     frame(input);
     view.mode = MenuInputMode::TextEntry;
-    // NOLINTBEGIN(ioj-no-union) -- SDL_Event
-    SDL_Event text{};
-    text.text.type = SDL_EVENT_TEXT_INPUT;
-    text.text.windowID = SDL_GetWindowID(window_);
-    text.text.text = "abc";
-    ASSERT_TRUE(SDL_PushEvent(&text));
-    // NOLINTEND(ioj-no-union)
+    ASSERT_TRUE(push_text("abc"));
     frame(input);
     EXPECT_EQ(view.commands, std::vector{MenuCommand::Down});
     EXPECT_EQ(view.text, "abc");
@@ -390,14 +419,7 @@ class LogicalPlayerInput : public SdlPlayerInput {
 TEST_F(SdlPlayerInput, SlateHitChangesHowTheNextKeyInThePollIsMapped) {
     InputSystem input{*window_, settings_, endpoint_};
     ASSERT_TRUE(menu_.activate(levels::authoring::LevelCatalogCategory::BattleViewer, {}, {}));
-    // NOLINTBEGIN(ioj-no-union) -- SDL_Event
-    SDL_Event pointer{};
-    pointer.button.type = SDL_EVENT_MOUSE_BUTTON_DOWN;
-    pointer.button.windowID = SDL_GetWindowID(window_);
-    pointer.button.button = SDL_BUTTON_LEFT;
-    pointer.button.down = true;
-    ASSERT_TRUE(SDL_PushEvent(&pointer));
-    // NOLINTEND(ioj-no-union)
+    ASSERT_TRUE(push_button(SDL_BUTTON_LEFT, true));
     key_event(SDLK_BACKSPACE, SDL_SCANCODE_BACKSPACE);
     frame(input, MenuControl::BattleSpeed);
     EXPECT_TRUE(host::tests::presentation.text.empty());
@@ -598,18 +620,9 @@ TEST_F(SdlPlayerInput, FocusChangesAndButtonsInOnePollRespectEventOrder) {
     InputSystem input{*window_, settings_, endpoint_};
     host::tests::presentation.route = {InputContext::Gameplay};
     frame(input);
-    auto focus = [&](SDL_EventType kind) {
-        // NOLINTBEGIN(ioj-no-union) -- SDL_Event
-        SDL_Event event{};
-        event.window.type = kind;
-        event.window.windowID = SDL_GetWindowID(window_);
-        ASSERT_TRUE(SDL_PushEvent(&event));
-        // NOLINTEND(ioj-no-union)
-    };
-
-    focus(SDL_EVENT_WINDOW_FOCUS_LOST);
+    ASSERT_TRUE(push_focus(SDL_EVENT_WINDOW_FOCUS_LOST));
     key_event(SDLK_LSHIFT, SDL_SCANCODE_LSHIFT);
-    focus(SDL_EVENT_WINDOW_FOCUS_GAINED);
+    ASSERT_TRUE(push_focus(SDL_EVENT_WINDOW_FOCUS_GAINED));
     key_event(SDLK_S, SDL_SCANCODE_S);
     frame(input);
     EXPECT_TRUE(std::ranges::equal(input.ship_input().events,
@@ -619,28 +632,17 @@ TEST_F(SdlPlayerInput, FocusChangesAndButtonsInOnePollRespectEventOrder) {
 TEST_F(SdlPlayerInput, PointerReleaseFollowsMenuPressAcrossContextChange) {
     InputSystem input{*window_, settings_, endpoint_};
     auto& view{host::tests::presentation};
-    // NOLINTBEGIN(ioj-no-union) -- SDL_Event
-    SDL_Event event{};
-    event.button.type = SDL_EVENT_MOUSE_BUTTON_DOWN;
-    event.button.windowID = SDL_GetWindowID(window_);
-    event.button.button = SDL_BUTTON_LEFT;
-    event.button.down = true;
-    ASSERT_TRUE(SDL_PushEvent(&event));
+    ASSERT_TRUE(push_button(SDL_BUTTON_LEFT, true));
     frame(input);
     view.route = {InputContext::Gameplay, false};
-    event.button.type = SDL_EVENT_MOUSE_BUTTON_UP;
-    event.button.down = false;
-    ASSERT_TRUE(SDL_PushEvent(&event));
+    ASSERT_TRUE(push_button(SDL_BUTTON_LEFT, false));
     frame(input);
     EXPECT_EQ(
         view.pointer,
         (std::vector<host::PointerAction>{host::PointerAction::Down, host::PointerAction::Up}));
 
     view.route = {InputContext::Observer};
-    event.button.type = SDL_EVENT_MOUSE_BUTTON_DOWN;
-    event.button.button = SDL_BUTTON_RIGHT;
-    event.button.down = true;
-    ASSERT_TRUE(SDL_PushEvent(&event));
+    ASSERT_TRUE(push_button(SDL_BUTTON_RIGHT, true));
     frame(input);
     ASSERT_TRUE(view.motion);
     EXPECT_TRUE(input.relative_mouse());
@@ -648,31 +650,21 @@ TEST_F(SdlPlayerInput, PointerReleaseFollowsMenuPressAcrossContextChange) {
 
     settings_.bindings[FlightMapping::GeneralPauseKeyboardMouse] = PhysicalKey::MiddleMouseButton;
     view.route = {InputContext::Gameplay, false};
-    event.button.button = SDL_BUTTON_MIDDLE;
-    ASSERT_TRUE(SDL_PushEvent(&event));
+    ASSERT_TRUE(push_button(SDL_BUTTON_MIDDLE, true));
     frame(input);
     view.route = {InputContext::Menu, true};
-    event.button.type = SDL_EVENT_MOUSE_BUTTON_UP;
-    event.button.down = false;
-    ASSERT_TRUE(SDL_PushEvent(&event));
+    ASSERT_TRUE(push_button(SDL_BUTTON_MIDDLE, false));
     frame(input);
-    event.button.type = SDL_EVENT_MOUSE_BUTTON_DOWN;
-    event.button.down = true;
-    ASSERT_TRUE(SDL_PushEvent(&event));
+    ASSERT_TRUE(push_button(SDL_BUTTON_MIDDLE, true));
     frame(input);
     EXPECT_EQ(view.actions,
               (std::vector{host::PlayerAction::OpenPause, host::PlayerAction::RequestResume}));
     EXPECT_EQ(view.pointer.size(), 2u);
 
-    event.button.type = SDL_EVENT_MOUSE_BUTTON_UP;
-    event.button.down = false;
-    ASSERT_TRUE(SDL_PushEvent(&event));
+    ASSERT_TRUE(push_button(SDL_BUTTON_MIDDLE, false));
     frame(input);
-    event.button.type = SDL_EVENT_MOUSE_BUTTON_DOWN;
-    event.button.down = true;
     view.route.resume_available = false;
-    ASSERT_TRUE(SDL_PushEvent(&event));
-    // NOLINTEND(ioj-no-union)
+    ASSERT_TRUE(push_button(SDL_BUTTON_MIDDLE, true));
     frame(input);
     EXPECT_EQ(view.pointer.back(), host::PointerAction::Down);
     EXPECT_EQ(view.actions.size(), 2u);
