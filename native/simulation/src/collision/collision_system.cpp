@@ -75,23 +75,21 @@ void CollisionSystem::detect_overlaps(EntityLookupTables const& lookups,
     assert(std::in_range<std::uint32_t>(overlap_candidates.size()));
     auto const candidate_count{static_cast<std::uint32_t>(overlap_candidates.size())};
     FrameArray<WorldAABB> bounds{scratch_resource};
-    FrameArray<CollisionUniformGrid::OverlapCounts> counts{scratch_resource};
-    FrameArray<CollisionUniformGrid::OverlapCounts> offsets{scratch_resource};
     bounds.set_num(candidate_count);
-    counts.set_num(candidate_count);
-    offsets.set_num(candidate_count);
 
     FrameArray<std::uint32_t> order{scratch_resource};
     FrameArray<EntityInstanceHandle> handles{scratch_resource};
-    FrameArray<std::uint8_t> present{scratch_resource};
     order.set_num(candidate_count);
     handles.set_num(candidate_count);
-    present.set_num(candidate_count);
     auto const runs{lookups.lookup_handles(overlap_candidates, order, handles)};
     auto const built{uniform_grid_.entity_world_bounds()};
     auto const built_ids{built.entity_ids()};
     auto const min_points{built.view_min_points().resolve()};
     auto const max_points{built.view_max_points().resolve()};
+
+    // Compact the sorted candidate order in place, keeping one row per live collision bound.
+    std::uint32_t valid_count{};
+    EntityId previous_id{};
     for (std::uint32_t run{}; run < runs.num; ++run) {
         // Bind the row mapping once for each populated entity-type run.
 #ifdef IOJ_NATIVE_POLICY_ACTIVE
@@ -105,32 +103,39 @@ void CollisionSystem::detect_overlaps(EntityLookupTables const& lookups,
         auto const end{runs.end(run)};
         for (auto index{runs.offsets[run]}; index < end; ++index) {
             auto const candidate{order[index]};
+            auto const id{overlap_candidates[candidate]};
+            if (id == previous_id) {
+                continue;
+            }
+            previous_id = id;
             auto const handle{handles[candidate]};
             if (!handle.is_valid() || handle.index() >= rows.size()) {
                 continue;
             }
             auto const row{rows[handle.index()]};
-            if (row == invalid_entity_aabb_row || built_ids[row] != overlap_candidates[candidate]) {
+            if (row == invalid_entity_aabb_row || built_ids[row] != id) {
                 continue;
             }
-            bounds[candidate] = {min_points[row], max_points[row]};
-            present[candidate] = 1;
+            order[valid_count] = candidate;
+            bounds[valid_count] = {min_points[row], max_points[row]};
+            ++valid_count;
         }
     }
 
     // Count first so each candidate can write into a disjoint output span without allocating.
+    FrameArray<CollisionUniformGrid::OverlapCounts> counts{scratch_resource};
+    FrameArray<CollisionUniformGrid::OverlapCounts> offsets{scratch_resource};
+    counts.set_num(valid_count);
+    offsets.set_num(valid_count);
     constexpr std::uint32_t grain_size{64};
-    auto const range{oneapi::tbb::blocked_range<std::uint32_t>{0, candidate_count, grain_size}};
+    auto const range{oneapi::tbb::blocked_range<std::uint32_t>{0, valid_count, grain_size}};
     {
         SANDBOX_PROFILE_SCOPE("overlap_count");
         oneapi::tbb::parallel_for(range, [&](auto const& chunk) {
             SANDBOX_PROFILE_SCOPE("overlap_count_chunk");
             auto const end{chunk.end()};
             for (auto index{chunk.begin()}; index < end; ++index) {
-                auto const id{overlap_candidates[index]};
-                if (!present[index]) {
-                    continue;
-                }
+                auto const id{overlap_candidates[order[index]]};
                 counts[index] = uniform_grid_.count_overlaps(bounds[index], id);
             }
         });
@@ -140,7 +145,7 @@ void CollisionSystem::detect_overlaps(EntityLookupTables const& lookups,
         SANDBOX_PROFILE_SCOPE("overlap_output_setup");
         std::uint64_t entity_total{};
         std::uint64_t static_total{};
-        for (std::uint32_t index{}; index < candidate_count; ++index) {
+        for (std::uint32_t index{}; index < valid_count; ++index) {
             offsets[index] = {static_cast<OverlapEntryCount>(entity_total),
                               static_cast<OverlapEntryCount>(static_total)};
             entity_total += counts[index].entities;
@@ -168,7 +173,7 @@ void CollisionSystem::detect_overlaps(EntityLookupTables const& lookups,
                 if (count.entities == 0 && count.static_geometry == 0) {
                     continue;
                 }
-                auto const id{overlap_candidates[index]};
+                auto const id{overlap_candidates[order[index]]};
                 auto const offset{offsets[index]};
                 auto const first_entities{
                     first_entity_output.subspan(offset.entities, count.entities)};

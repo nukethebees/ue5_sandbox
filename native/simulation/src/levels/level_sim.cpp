@@ -305,7 +305,6 @@ void LevelSim::advance_tick(float const tick_period) {
                 lasers::ActionInterface lasers_phase{lasers_simulation_};
                 auto& phase_memory{memory_manager_.phase_memory()};
                 FrameScratchScope scratch_scope{phase_memory};
-                FrameArray<EntityId> fighter_overlap_candidates{&phase_memory};
 
                 SANDBOX_PROFILE_SCOPE("Action");
                 clock_.transition_to(SimulationPhase::Action);
@@ -337,7 +336,7 @@ void LevelSim::advance_tick(float const tick_period) {
                         lasers_simulation_,
                         phase_memory,
                         fighter_fire_indices,
-                        fighter_overlap_candidates,
+                        overlap_candidates_,
                     };
                     spinners::ActionInputs const spinner_inputs{lasers_simulation_,
                                                                 spinner_fire_indices};
@@ -345,7 +344,7 @@ void LevelSim::advance_tick(float const tick_period) {
                     spinners_phase.apply_movement(spinner_inputs);
                 }
 
-                detect_and_handle_overlaps(fighter_overlap_candidates, phase_memory);
+                detect_and_handle_overlaps(phase_memory);
             }
         }
 
@@ -476,17 +475,10 @@ void LevelSim::track_player_movement(EntityId const player,
         overlap_candidates_.push_back(player);
     }
 }
-void LevelSim::detect_and_handle_overlaps(std::span<EntityId const> const moved_fighters,
-                                          FrameMemoryResource& scratch) {
+void LevelSim::detect_and_handle_overlaps(FrameMemoryResource& scratch) {
     assert(is_lookup_allowed(clock_));
 
     SANDBOX_PROFILE_SCOPE("Refresh spatial index and detect overlaps");
-
-    overlap_candidates_.insert(
-        overlap_candidates_.end(), moved_fighters.begin(), moved_fighters.end());
-    std::ranges::sort(overlap_candidates_);
-    auto const duplicates{std::ranges::unique(overlap_candidates_)};
-    overlap_candidates_.erase(duplicates.begin(), duplicates.end());
 
     refresh_spatial_index();
 

@@ -3,7 +3,6 @@
 #include <ioj/column_math.h>
 #include <ioj/countdown.h>
 #include <ioj/frame_array.h>
-#include <ioj/generated/array_math_kernels.h>
 #include <ioj/periodic_tick_countdown.h>
 #include <ioj/projectile_intercept.h>
 #include <ioj/rotator_math.h>
@@ -355,31 +354,7 @@ void Sim::generate_fire_commands(ThinkingInputs const inputs) {
 void Sim::apply_movement(ActionInputs const inputs) {
     SANDBOX_PROFILE_SCOPE("fighters::Sim::apply_movement");
     auto const data{entities_.view()};
-    auto& overlap_candidates{inputs.overlap_candidates};
-    auto const count{data.num()};
-    auto const aim_directions{data.view_aim_directions().resolve()};
-    auto const planned_directions{data.view_planned_aim_directions().resolve()};
-    auto const entity_ids{data.entity_ids()};
-
-    for (std::uint32_t index{}; index < count; ++index) {
-        auto const direction{vector_at(aim_directions, index)};
-        auto const planned_direction{vector_at(planned_directions, index)};
-        if (direction.x() == planned_direction.x() && direction.y() == planned_direction.y() &&
-            direction.z() == planned_direction.z()) {
-            continue;
-        }
-        auto const before{direction_to_rotation(direction)};
-        auto const after{direction_to_rotation(planned_direction)};
-        if (before.pitch != after.pitch || before.yaw != after.yaw || before.roll != after.roll) {
-            overlap_candidates.add(entity_ids[index]);
-        }
-    }
-    copy_vectors(aim_directions, planned_directions.const_view());
     move(data, inputs);
-    std::ranges::sort(overlap_candidates);
-    auto const duplicates{std::ranges::unique(overlap_candidates)};
-    overlap_candidates.set_num(static_cast<std::uint32_t>(
-        std::ranges::distance(overlap_candidates.begin(), duplicates.begin())));
 
     auto const pending_fire_indices{inputs.pending_fire_indices};
     auto const fire_count{static_cast<std::uint32_t>(pending_fire_indices.size())};
@@ -396,6 +371,8 @@ void Sim::apply_movement(ActionInputs const inputs) {
     auto const locations{data.view_locations().resolve()};
     auto const velocities{data.view_velocities().resolve()};
     auto const teams{data.teams()};
+    auto const aim_directions{data.view_aim_directions().resolve()};
+    auto const entity_ids{data.entity_ids()};
 
     for (std::uint32_t row{}; row < fire_count; ++row) {
         auto const index{pending_fire_indices[row]};
@@ -479,13 +456,22 @@ void Sim::move(EntityStorage::CompactView fighters, ActionInputs const inputs) {
                                              1.f,
                                              count);
     auto const before_locations{previous_locations.const_view().resolve()};
+    auto const aim_directions{fighters.view_aim_directions().resolve()};
+    auto const planned_directions{fighters.view_planned_aim_directions().resolve()};
     for (std::uint32_t index{}; index < count; ++index) {
-        auto const before{before_locations[index]};
-        auto const after{vector_at(locations, index)};
-        if (before.x() != after.x() || before.y() != after.y() || before.z() != after.z()) {
-            inputs.overlap_candidates.add(entity_ids[index]);
+        if (before_locations[index] != vector_at(locations, index)) {
+            inputs.overlap_candidates.push_back(entity_ids[index]);
+            continue;
+        }
+
+        auto const direction{vector_at(aim_directions, index)};
+        auto const planned{vector_at(planned_directions, index)};
+        if (direction != planned &&
+            direction_to_rotation(direction) != direction_to_rotation(planned)) {
+            inputs.overlap_candidates.push_back(entity_ids[index]);
         }
     }
+    copy_vectors(aim_directions, planned_directions.const_view());
 }
 void Sim::update_navigation_steering(ThinkingInputs const inputs) {
     auto* const scratch_resource{&inputs.scratch_resource};
