@@ -1,7 +1,5 @@
-#include <codegen/schema/module_settings_store.h>
-#include <codegen/schema/normal_module_schemas.h>
-#include <codegen/sexpr/indices.h>
-#include <codegen/source_loader.h>
+#include "temporary_project.h"
+
 #include <lispb/compile_mode.h>
 #include <lispb/compiled_target.h>
 #include <lispb/compiler.h>
@@ -11,45 +9,13 @@
 
 #include <gtest/gtest.h>
 
-#include <cstddef>
 #include <filesystem>
-#include <fstream>
-#include <iterator>
-#include <ranges>
-#include <string>
-#include <vector>
 
 namespace lispb {
 namespace {
 
-class TemporaryProject {
-  public:
-    TemporaryProject() {
-        static int sequence{};
-        root_ = std::filesystem::temp_directory_path() /
-                ("lispb-editable-project-test-" + std::to_string(++sequence));
-        std::filesystem::create_directories(root_);
-    }
-
-    ~TemporaryProject() {
-        std::error_code ignored;
-        std::filesystem::remove_all(root_, ignored);
-    }
-
-    void write(std::string const& name, std::string const& content) const {
-        std::ofstream output{root_ / name, std::ios::binary | std::ios::trunc};
-        output << content;
-    }
-
-    [[nodiscard]] auto path(std::string const& name) const -> std::filesystem::path {
-        return root_ / name;
-    }
-  private:
-    std::filesystem::path root_;
-};
-
 TEST(Compiler, RecompilesChangedSourcesAndRetainsProjectAndOverlays) {
-    TemporaryProject files;
+    test_support::TemporaryProject files{"compiler", "recompile"};
     files.write("types.lispb", "");
     files.write("project.lispb", R"((lispb-project :language-version 1 :project-root "."
       (cpp-schema test :types "types.lispb" :sources ("values.lispb")
