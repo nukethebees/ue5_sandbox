@@ -1,5 +1,5 @@
 set(host_directory "${PROJECT_SOURCE_DIR}/native/player")
-add_executable(IojPlayer)
+add_executable(IojPlayer WIN32)
 set_target_properties(IojPlayer PROPERTIES OUTPUT_NAME ioj)
 target_include_directories(IojPlayer
   PRIVATE
@@ -19,6 +19,7 @@ target_compile_definitions(IojPlayer
 )
 target_sources(IojPlayer
   PRIVATE
+    "${UE_ROOT_ABSOLUTE}/Engine/Build/Windows/Resources/Default-Win64.manifest"
     "${host_directory}/main.cpp"
     "${host_directory}/cli_args.cpp"
     "${host_directory}/application.cpp"
@@ -32,6 +33,10 @@ target_sources(IojPlayer
     "${host_directory}/display.cpp"
     "${host_directory}/windows/system.cpp"
     "${host_directory}/windows/system_capabilities.cpp"
+)
+target_link_options(IojPlayer
+  PRIVATE
+    /ENTRY:mainCRTStartup
 )
 target_link_libraries(IojPlayer
   PRIVATE
