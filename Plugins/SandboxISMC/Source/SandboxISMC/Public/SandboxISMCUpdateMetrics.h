@@ -11,8 +11,6 @@ struct SANDBOXISMC_API FSandboxISMCUpdateMetrics {
     uint64 custom_data_submitted_bytes{0};
     uint64 submitted_bytes{0};
     uint64 uploaded_bytes{0}; // Last consumed snapshot; may lag or skip producer snapshots.
-    uint64 total_uploaded_bytes{0};
-    uint64 uploads{0};
     // Lifetime totals; render-thread counters can lag the latest submitted snapshot.
     uint64 staging_capacity_changes{0};
     uint64 gpu_buffer_allocations{0};

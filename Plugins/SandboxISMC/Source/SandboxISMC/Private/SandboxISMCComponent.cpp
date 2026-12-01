@@ -58,7 +58,6 @@ TRACE_DECLARE_INT_COUNTER(SandboxISMCRenderThreadUploadInstances,
                           TEXT("SandboxISMC/RenderThreadUploadInstances"));
 
 struct FSandboxISMCMetricsState {
-    int32 instance_count{0};
     uint64 build_cycles{0};
     uint64 submit_cycles{0};
     uint64 transform_submitted_bytes{0};
@@ -66,8 +65,6 @@ struct FSandboxISMCMetricsState {
     uint64 submitted_bytes{0};
     TAtomic<uint64> upload_cycles{0};
     TAtomic<uint64> uploaded_bytes{0};
-    TAtomic<uint64> total_uploaded_bytes{0};
-    TAtomic<uint64> uploads{0};
     uint64 staging_capacity_changes{0};
     TAtomic<uint64> gpu_buffer_allocations{0};
     uint64 staging_waits{0};
@@ -193,8 +190,6 @@ class FSandboxISMCInstanceBuffer final : public FVertexBuffer {
         TRACE_COUNTER_SET_ALWAYS(SandboxISMCRenderThreadUploadInstances, instance_count);
         metrics_->upload_cycles.Store(elapsed_cycles);
         metrics_->uploaded_bytes.Store(byte_count);
-        metrics_->total_uploaded_bytes += byte_count;
-        ++metrics_->uploads;
         SET_DWORD_STAT(STAT_SandboxISMCUploadBytes,
                        static_cast<uint32>(FMath::Min<uint64>(byte_count, MAX_uint32)));
         return resources_changed;
@@ -796,7 +791,6 @@ auto USandboxISMCComponent::finish_instance_update(int32 instance_count,
                                            static_cast<uint64>(num_custom_data_floats_) *
                                            sizeof(float)};
     auto const submitted_bytes{transform_submitted_bytes + custom_data_submitted_bytes};
-    metrics_->instance_count = instance_count;
     metrics_->build_cycles = elapsed_cycles;
     metrics_->transform_submitted_bytes = transform_submitted_bytes;
     metrics_->custom_data_submitted_bytes = custom_data_submitted_bytes;
@@ -811,7 +805,7 @@ auto USandboxISMCComponent::finish_instance_update(int32 instance_count,
 
 auto USandboxISMCComponent::get_update_metrics() const -> FSandboxISMCUpdateMetrics {
     return {
-        .instance_count = metrics_->instance_count,
+        .instance_count = instance_count_,
         .build_ms = FPlatformTime::ToMilliseconds64(metrics_->build_cycles),
         .submit_ms = FPlatformTime::ToMilliseconds64(metrics_->submit_cycles),
         .upload_ms = FPlatformTime::ToMilliseconds64(metrics_->upload_cycles.Load()),
@@ -819,8 +813,6 @@ auto USandboxISMCComponent::get_update_metrics() const -> FSandboxISMCUpdateMetr
         .custom_data_submitted_bytes = metrics_->custom_data_submitted_bytes,
         .submitted_bytes = metrics_->submitted_bytes,
         .uploaded_bytes = metrics_->uploaded_bytes.Load(),
-        .total_uploaded_bytes = metrics_->total_uploaded_bytes.Load(),
-        .uploads = metrics_->uploads.Load(),
         .staging_capacity_changes = metrics_->staging_capacity_changes,
         .gpu_buffer_allocations = metrics_->gpu_buffer_allocations.Load(),
         .staging_waits = metrics_->staging_waits,

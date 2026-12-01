@@ -23,36 +23,26 @@ TEST(SandboxISMCPacking, GoldenQuaternionsAndSignEquivalence) {
     for (auto index{0U}; index < 4; ++index) {
         auto quaternion{Quaternion4f{0, 0, 0, 0}};
         quaternion[index] = 1.0f;
-        auto const packed{pack_quat32(quaternion)};
-        ASSERT_TRUE(packed.has_value());
-        EXPECT_EQ(packed->bits, 0x80200800U | index);
-        EXPECT_EQ(pack_quat32((quaternion * -1.0f))->bits, packed->bits);
-        EXPECT_LT(angular_error(quaternion, unpack_quat32(*packed)), 0.15);
+        auto const packed{pack_normalized_quat32(quaternion)};
+        EXPECT_EQ(packed.bits, 0x80200800U | index);
+        EXPECT_EQ(pack_normalized_quat32(quaternion * -1.0f).bits, packed.bits);
+        EXPECT_LT(angular_error(quaternion, unpack_quat32(packed)), 0.15);
     }
-    auto const boundary{
-        pack_quat32(Quaternion4f{quaternion_component_limit, -quaternion_component_limit, 0, 0})};
-    ASSERT_TRUE(boundary.has_value());
-    EXPECT_EQ(boundary->bits, 0x80200000U);
-    EXPECT_EQ(pack_quat32(Quaternion4f{0.5f, 0.5f, 0.5f, 0.5f})->bits, 0xda769da4U);
+    auto const boundary{pack_normalized_quat32(
+        Quaternion4f{quaternion_component_limit, -quaternion_component_limit, 0, 0})};
+    EXPECT_EQ(boundary.bits, 0x80200000U);
+    EXPECT_EQ(pack_normalized_quat32(Quaternion4f{0.5f, 0.5f, 0.5f, 0.5f}).bits, 0xda769da4U);
 }
 
-TEST(SandboxISMCPacking, AxesNearHalfTurnsAndArbitraryRotations) {
+TEST(SandboxISMCPacking, AxesNearHalfTurns) {
     for (auto axis{0U}; axis < 3; ++axis) {
         for (auto const angle : {0.0f, 0.001f, 1.0f, 1.5707963f, 3.14158f, 3.1415927f, 3.14160f}) {
             auto quaternion{Quaternion4f{0, 0, 0, std::cos(angle * 0.5f)}};
             quaternion[axis] = std::sin(angle * 0.5f);
-            auto const packed{pack_quat32(quaternion)};
-            ASSERT_TRUE(packed.has_value());
-            EXPECT_LT(angular_error(quaternion, unpack_quat32(*packed)), 0.3);
+            auto const packed{pack_normalized_quat32(quaternion)};
+            EXPECT_LT(angular_error(quaternion, unpack_quat32(packed)), 0.3);
         }
     }
-    EXPECT_FALSE(pack_quat32(Quaternion4f{0, 0, 0, 0}).has_value());
-    EXPECT_FALSE(
-        pack_quat32(Quaternion4f{std::numeric_limits<float>::infinity(), 0, 0, 1}).has_value());
-    EXPECT_FALSE(
-        pack_quat32(Quaternion4f{0, 0, 0, std::numeric_limits<float>::quiet_NaN()}).has_value());
-    auto const nonunit{Quaternion4f{1, -2, 3, -4}};
-    EXPECT_LT(angular_error(nonunit, unpack_quat32(*pack_quat32(nonunit))), 0.3);
 }
 
 TEST(SandboxISMCPacking, RandomQuaternionRoundTrips) {
@@ -109,8 +99,6 @@ TEST(SandboxISMCPacking, NormalizedEncoderContractAndComponentEdges) {
             quantize_quaternion_component(std::nextafter(quaternion_component_limit, direction)),
             1023U);
     }
-    EXPECT_EQ(pack_normalized_quat32(Quaternion4f{0, 0, 0, 1}).bits, 0x80200803U);
-    EXPECT_EQ(pack_normalized_quat32(Quaternion4f{0.5f, 0.5f, 0.5f, 0.5f}).bits, 0xda769da4U);
 }
 
 TEST(SandboxISMCPacking, LittleEndianGpuWords) {

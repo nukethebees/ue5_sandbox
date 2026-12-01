@@ -6,7 +6,6 @@
 #include <algorithm>
 #include <cmath>
 #include <cstdint>
-#include <optional>
 
 namespace ioj::ismc {
 
@@ -49,15 +48,6 @@ inline constexpr float rotation_error_chord{0.006f};
 
 [[nodiscard]] inline auto pack_normalized_quat32(Quaternion4f quaternion) noexcept -> Quat32 {
     return pack_normalized_quat32(quaternion.x(), quaternion.y(), quaternion.z(), quaternion.w());
-}
-
-// Reference/debug entry point for arbitrary nonzero quaternions, not the render hot path.
-[[nodiscard]] inline auto pack_quat32(Quaternion4f quaternion) noexcept -> std::optional<Quat32> {
-    auto const squared{dot(quaternion, quaternion)};
-    if (!std::isfinite(squared) || squared < 1.0e-12f) {
-        return std::nullopt;
-    }
-    return pack_normalized_quat32(quaternion * (1.0f / std::sqrt(squared)));
 }
 
 [[nodiscard]] inline auto unpack_quat32(Quat32 packed) noexcept -> Quaternion4f {

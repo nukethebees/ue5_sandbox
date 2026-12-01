@@ -39,7 +39,6 @@ void FTurretPresentation::ValidateOptionalAssets() const {
 
 void FTurretPresentation::clear_runtime_state_presentation() {
     instances->ClearInstances();
-    ismc_transforms.Reset();
 }
 
 void FTurretPresentation::begin_play_presentation(presentation::AgentDisplayBatch const& entities,
@@ -57,17 +56,7 @@ void FTurretPresentation::begin_play_presentation(presentation::AgentDisplayBatc
     debug_drawer.world = instances->GetWorld();
 
     configure_ismc();
-    auto const count{static_cast<int32>(entities.num())};
-    ismc_transforms.Reserve(count);
-    auto const locations{entities.locations};
-    auto const pitches{rotations.pitches};
-    auto const yaws{rotations.yaws};
-    auto const rolls{rotations.rolls};
-    for (int32 i{}; i < count; ++i) {
-        ismc_transforms.Emplace(FRotator{to_unreal(Rotator3f{pitches[i], yaws[i], rolls[i]})},
-                                FVector{to_unreal(locations[i])});
-    }
-    add_initial_visual_instances(entities);
+    add_initial_visual_instances(entities, rotations);
     validate_array_sizes(static_cast<int32>(entities.num()));
 }
 
@@ -77,14 +66,12 @@ void FTurretPresentation::update_visual_data(presentation::InstanceChanges const
     auto const count{changes.kinds.size()};
     for (std::uint32_t row{}; row < count; ++row) {
         if (changes.kinds[row] == sim::EntityFrameChangeKind::RemoveSwap) {
-            ismc_transforms.RemoveAtSwap(changes.indices[row], EAllowShrinking::No);
             instances->RemoveInstance(changes.indices[row]);
         } else {
             FTransform const transform{FRotator{to_unreal(changes.rotations[row])},
                                        FVector{to_unreal(changes.locations[row])}};
             auto const index{instances->AddInstance(transform, is_world_space)};
             check(index == static_cast<int32>(changes.indices[row]));
-            ismc_transforms.Add(transform);
             auto const colour{colours[to_unreal(changes.teams[row])]};
             float const rgb[]{colour.R, colour.G, colour.B};
             instances->SetCustomData(index, rgb, false);
@@ -112,10 +99,22 @@ void FTurretPresentation::configure_ismc() {
 }
 
 void FTurretPresentation::add_initial_visual_instances(
-    presentation::AgentDisplayBatch const& entities) {
-    auto const n_to_add{ismc_transforms.Num()};
+    presentation::AgentDisplayBatch const& entities,
+    presentation::rotators3f::ConstView rotations) {
+    auto const n_to_add{static_cast<int32>(entities.num())};
     if (n_to_add == 0) {
         return;
+    }
+
+    TArray<FTransform> ismc_transforms;
+    ismc_transforms.Reserve(n_to_add);
+    auto const locations{entities.locations};
+    auto const pitches{rotations.pitches};
+    auto const yaws{rotations.yaws};
+    auto const rolls{rotations.rolls};
+    for (int32 i{}; i < n_to_add; ++i) {
+        ismc_transforms.Emplace(FRotator{to_unreal(Rotator3f{pitches[i], yaws[i], rolls[i]})},
+                                FVector{to_unreal(locations[i])});
     }
 
     auto const colour_cache{
@@ -172,7 +171,6 @@ void FTurretPresentation::trigger_death_effects(std::span<sim::EntityId const> v
 void FTurretPresentation::validate_array_sizes(int32 count) const {
     fatal_if_nums_not_equal({
         {count, TEXT("count")},
-        {ismc_transforms.Num(), TEXT("ismc_transforms")},
         {instances->GetNumInstances(), TEXT("instances->GetNumInstances()")},
     });
 }

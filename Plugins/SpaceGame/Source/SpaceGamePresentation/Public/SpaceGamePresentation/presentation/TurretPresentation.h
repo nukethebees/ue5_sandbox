@@ -31,7 +31,8 @@ struct SPACEGAMEPRESENTATION_API FTurretPresentation {
     void commit_visual_data(presentation::AgentDisplayBatch const& entities,
                             presentation::TargetView const& target_view);
 
-    void add_initial_visual_instances(presentation::AgentDisplayBatch const& entities);
+    void add_initial_visual_instances(presentation::AgentDisplayBatch const& entities,
+                                      presentation::rotators3f::ConstView rotations);
     void configure_ismc();
     void trigger_death_effects(std::span<sim::EntityId const> victims,
                                std::span<Vector3f const> death_locations);
@@ -43,7 +44,6 @@ struct SPACEGAMEPRESENTATION_API FTurretPresentation {
     settings::TurretPresentation const* settings_{};
 
     UInstancedStaticMeshComponent* instances{nullptr};
-    TArray<FTransform> ismc_transforms;
 
     FDrawDebugConfig debug_drawer;
     bool draw_target_arrows_enabled{false};

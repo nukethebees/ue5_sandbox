@@ -19,11 +19,6 @@ void configure_ismc(UInstancedStaticMeshComponent& instances, FIsmcConfig const&
     instances.SetReceivesDecals(false);
     instances.SetRemoveSwap();
 
-    if (config.cull_distances.IsSet()) {
-        auto const& cull_distances{config.cull_distances.GetValue()};
-        instances.SetCullDistances(cull_distances.min_distance, cull_distances.max_distance);
-    }
-
     if (config.num_custom_data_floats.IsSet()) {
         instances.SetNumCustomDataFloats(config.num_custom_data_floats.GetValue());
     }

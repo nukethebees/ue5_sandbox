@@ -117,7 +117,7 @@ TEST_CLASS(SandboxISMCComponent, "SandboxISMC.UnitTests")
                               component->get_update_metrics().staging_capacity_changes,
                               warmed);
         TestRunner->TestEqual(TEXT("Unregistered submissions have not been uploaded"),
-                              component->get_update_metrics().uploads,
+                              component->get_update_metrics().uploaded_bytes,
                               uint64{0});
     }
 
