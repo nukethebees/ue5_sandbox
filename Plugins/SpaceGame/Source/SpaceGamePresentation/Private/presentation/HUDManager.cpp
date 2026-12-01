@@ -92,18 +92,11 @@ void FHUDManager::initialise(std::span<presentation::AgentDisplayBatch const> ba
         auto* const hud{registration.hud.Get()};
         check(IsValid(hud));
         hud->set_entity_overlay_style(entity_overlay_style_);
+        hud->set_entity_overlay_frame_store(registration.entity_overlay_frame_store);
         auto* const ship_hud{registration.ship_hud.Get()};
         if (IsValid(ship_hud)) {
             ship_hud->set_radar_style(radar_style_);
-        }
-        if (entity_overlay_settings_.enabled) {
-            hud->set_entity_overlay_frame_store(registration.entity_overlay_frame_store);
-        } else {
-            hud->set_entity_overlay_frame_store({});
-        }
-        if (IsValid(ship_hud)) {
-            ship_hud->set_radar_frame_store(radar_settings_.enabled ? registration.radar_frame_store
-                                                                    : FRadarFrameStorePtr{});
+            ship_hud->set_radar_frame_store(registration.radar_frame_store);
         }
         synchronise_hud(*hud);
 #if WITH_EDITOR
@@ -171,7 +164,7 @@ void FHUDManager::register_hud(USimulationHudWidget& hud) {
     registration.entity_overlay_frame_store =
         MakeShared<FEntityOverlayFrameStore, ESPMode::ThreadSafe>();
     hud.set_entity_overlay_style(entity_overlay_style_);
-    if (model_.active() && entity_overlay_settings_.enabled) {
+    if (model_.active()) {
         hud.set_entity_overlay_frame_store(registration.entity_overlay_frame_store);
     } else {
         hud.set_entity_overlay_frame_store({});
@@ -179,9 +172,8 @@ void FHUDManager::register_hud(USimulationHudWidget& hud) {
     if (auto* const ship_hud{registration.ship_hud.Get()}; IsValid(ship_hud)) {
         registration.radar_frame_store = MakeShared<FRadarFrameStore, ESPMode::ThreadSafe>();
         ship_hud->set_radar_style(radar_style_);
-        ship_hud->set_radar_frame_store(model_.active() && radar_settings_.enabled
-                                            ? registration.radar_frame_store
-                                            : FRadarFrameStorePtr{});
+        ship_hud->set_radar_frame_store(model_.active() ? registration.radar_frame_store
+                                                        : FRadarFrameStorePtr{});
     }
     if (model_.active()) {
         synchronise_hud(hud);
@@ -206,7 +198,7 @@ void FHUDManager::update_entity_overlays(std::span<presentation::AgentDisplayBat
     TRACE_COUNTER_SET(SandboxEntityOverlayInvalidHealthCount, 0);
     TRACE_COUNTER_SET(SandboxEntityOverlayUploadBytes, 0);
     clear_world_soft_targets();
-    if (registered_huds.IsEmpty() || !entity_overlay_settings_.enabled) {
+    if (registered_huds.IsEmpty()) {
         return;
     }
     auto world_target_rendered{false};
@@ -337,15 +329,6 @@ void FHUDManager::update_entity_overlay(std::span<presentation::AgentDisplayBatc
 }
 
 void FHUDManager::configure_world_soft_target_renderer() {
-    if (!entity_overlay_settings_.enabled) {
-        if (auto* const instances{soft_target_instances_.Get()}; IsValid(instances)) {
-            instances->ClearInstances();
-            instances->SetVisibility(false);
-        }
-        soft_target_mesh_vertical_radius_ = 0.0f;
-        return;
-    }
-
     auto* const instances{soft_target_instances_.Get()};
     if (!IsValid(instances)) {
         return;
@@ -446,10 +429,6 @@ void FHUDManager::update_radars(std::span<presentation::AgentDisplayBatch const>
     TRACE_COUNTER_SET(SandboxRadarCandidateCount, 0);
     TRACE_COUNTER_SET(SandboxRadarVisibleCount, 0);
     TRACE_COUNTER_SET(SandboxRadarUploadBytes, 0);
-    if (!radar_settings_.enabled || registered_huds.IsEmpty()) {
-        return;
-    }
-
     for (auto& registration : registered_huds) {
         update_radar(batches, player, registration);
     }

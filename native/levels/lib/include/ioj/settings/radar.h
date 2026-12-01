@@ -10,8 +10,7 @@
 
 namespace ioj::settings {
 struct Radar {
-    static constexpr std::array<std::string_view, 11> member_names{
-        "enabled",
+    static constexpr std::array<std::string_view, 10> member_names{
         "combat_range",
         "tactical_range",
         "maximum_range",
@@ -26,7 +25,6 @@ struct Radar {
 
     bool operator==(Radar const&) const = default;
 
-    bool enabled{true};
     float combat_range{100000.f};
     float tactical_range{400000.f};
     float maximum_range{2000000.f};
@@ -44,8 +42,7 @@ template <>
 struct RecordSchema<settings::Radar> {
     static constexpr std::string_view tag{"radar"};
 
-    static constexpr std::array<std::string_view, 11> field_names{
-        "enabled",
+    static constexpr std::array<std::string_view, 10> field_names{
         "combat-range",
         "tactical-range",
         "maximum-range",

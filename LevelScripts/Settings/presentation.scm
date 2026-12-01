@@ -22,7 +22,6 @@
       :turrets (turrets-presentation
         :death-effect-scale 1)
       :entity-overlay (entity-overlay
-        :enabled #t
         :maximum-range 1000000
         :bar-size-pixels '(64 8)
         :screen-offset-pixels '(0 -24)
@@ -45,7 +44,6 @@
           :pulse-duration 0.15
           :fade-out-duration 0.15))
       :radar (radar
-        :enabled #t
         :combat-range 100000
         :tactical-range 400000
         :maximum-range 2000000

@@ -14,7 +14,7 @@ template <>
 struct TypeReader<settings::Radar> : RecordReader<settings::Radar> {
     template <std::size_t I>
     static void checks(auto&& check) {
-        if constexpr (I >= 1ULL && I <= 10ULL) {
+        if constexpr (I <= 9ULL) {
             check(constraints::finite);
         }
     }

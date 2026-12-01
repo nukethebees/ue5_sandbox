@@ -248,7 +248,6 @@
 
 | Member | Type | Enum values |
 | --- | --- | --- |
-| `:enabled` | `bool` | |
 | `:maximum-range` | `float` | |
 | `:bar-size-pixels` | `settings_vector2d` | |
 | `:screen-offset-pixels` | `settings_vector2d` | |
@@ -262,7 +261,6 @@
 
 | Member | Type | Enum values |
 | --- | --- | --- |
-| `:enabled` | `bool` | |
 | `:combat-range` | `float` | |
 | `:tactical-range` | `float` | |
 | `:maximum-range` | `float` | |

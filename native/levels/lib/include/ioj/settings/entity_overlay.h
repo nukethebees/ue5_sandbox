@@ -12,8 +12,7 @@
 
 namespace ioj::settings {
 struct EntityOverlay {
-    static constexpr std::array<std::string_view, 9> member_names{
-        "enabled",
+    static constexpr std::array<std::string_view, 8> member_names{
         "maximum_range",
         "bar_size_pixels",
         "screen_offset_pixels",
@@ -26,7 +25,6 @@ struct EntityOverlay {
 
     bool operator==(EntityOverlay const&) const = default;
 
-    bool enabled{true};
     float maximum_range{1000000.f};
     ioj::Vector<double, 2> bar_size_pixels{64.0, 8.0};
     ioj::Vector<double, 2> screen_offset_pixels{0.0, -24.0};
@@ -42,8 +40,7 @@ template <>
 struct RecordSchema<settings::EntityOverlay> {
     static constexpr std::string_view tag{"entity-overlay"};
 
-    static constexpr std::array<std::string_view, 9> field_names{
-        "enabled",
+    static constexpr std::array<std::string_view, 8> field_names{
         "maximum-range",
         "bar-size-pixels",
         "screen-offset-pixels",

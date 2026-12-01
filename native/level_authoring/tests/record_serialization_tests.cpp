@@ -44,7 +44,8 @@ TEST(SchemeRecords, FunctionalUpdatesPreserveOriginalAndNestedValues) {
         (and (= (tick-ref (settings-ref base :tick) :tick-rate) 60)
              (= (tick-ref (settings-ref changed :tick) :tick-rate) 90)
              (= (tick-ref (settings-ref changed :tick) :time-scale) 1))))"));
-    EXPECT_FALSE(decode_record<bool>(R"((radar-ref (radar :enabled #f) :enabled))"));
+    EXPECT_FALSE(
+        decode_record<bool>(R"((lispb-record-ref :test '(:value) #f '(:test :value #f) :value))"));
 }
 
 TEST(SchemeRecords, RejectMalformedAccessAndUpdates) {
@@ -77,12 +78,13 @@ TEST(SchemeSerialization, SettingsRoundTripWithNestedDifferencesAndFalseValues) 
     auto changed{base};
     changed.fighters.speed = 8123.456f;
     changed.fighters.attack_distance_band = settings::AttackDistanceBand::make({0.4f, 0.55f, 0.6f});
-    changed.presentation.radar.enabled = false;
+    changed.presentation.radar.combat_range = 45000.f;
     changed.collision_grid.cell_size = {123.4567f, 9876.543f, 22222.25f};
     auto const complete{s7::serialize(changed)};
     EXPECT_EQ(decode_record<settings::Settings>(complete), changed);
     auto const differences{s7::serialize(changed, base)};
     EXPECT_EQ(apply_record(base, differences), changed);
+    EXPECT_FALSE(decode_record<bool>(s7::serialize(false)));
     EXPECT_EQ(s7::serialize(base, base), "(settings)");
     auto resource_changes{base};
     resource_changes.capital_ships.fighter_spawn_slots_relative_transforms.resize(2);

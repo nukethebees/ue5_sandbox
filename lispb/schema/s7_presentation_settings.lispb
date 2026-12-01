@@ -73,7 +73,6 @@
   (record EntityOverlay :comparison equality
     :generate-member-names true
     :generate-s7-reader true :generate-s7-writer true :s7-tag "entity-overlay"
-    (member enabled bool :initializer true)
     (member maximum_range float :initializer 1000000.f :finite true)
     (member bar_size_pixels @settings_vector2d :initializer "64.0, 8.0" :finite true)
     (member screen_offset_pixels @settings_vector2d :initializer "0.0, -24.0" :finite true)
@@ -91,7 +90,6 @@
   (record Radar :comparison equality
     :generate-member-names true
     :generate-s7-reader true :generate-s7-writer true :s7-tag "radar"
-    (member enabled bool :initializer true)
     (member combat_range float :initializer 100000.f :finite true)
     (member tactical_range float :initializer 400000.f :finite true)
     (member maximum_range float :initializer 2000000.f :finite true)

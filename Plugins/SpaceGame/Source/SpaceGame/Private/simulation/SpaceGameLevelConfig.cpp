@@ -84,9 +84,8 @@ void
         REQUIRE_CONFIG(capital_ships.team_visual_data, "capital_ships.team_visual_data is null");
         REQUIRE_CONFIG(fighters.team_visual_data, "fighters.team_visual_data is null");
         REQUIRE_CONFIG(turrets.team_visual_data, "turrets.team_visual_data is null");
-        REQUIRE_CONFIG(!presentation.entity_overlay.enabled || entity_overlay.soft_target.mesh,
-                       "entity_overlay.soft_target.mesh is null");
-        REQUIRE_CONFIG(!presentation.entity_overlay.enabled || entity_overlay.soft_target.material,
+        REQUIRE_CONFIG(entity_overlay.soft_target.mesh, "entity_overlay.soft_target.mesh is null");
+        REQUIRE_CONFIG(entity_overlay.soft_target.material,
                        "entity_overlay.soft_target.material is null");
     }
     REQUIRE_CONFIG(presentation.laser_projectiles.max_cull_distance >=

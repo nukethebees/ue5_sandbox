@@ -417,7 +417,7 @@ TEST(NativeSettings, DecodesPresentationLayersIntoExistingNativeValues) {
       (merge-settings
         (settings :presentation (presentation
           :player-ship (player-ship-presentation :boost-effect-colour-intensity 80)
-          :entity-overlay (entity-overlay :enabled #f :bar-size-pixels '(32 6)
+          :entity-overlay (entity-overlay :bar-size-pixels '(32 6)
                            :soft-target (soft-target :opacity 0.5))
           :capital-ships (capital-ships-presentation :n-small-explosions 3)
           :radar (radar :combat-range 150000)))
@@ -429,7 +429,6 @@ TEST(NativeSettings, DecodesPresentationLayersIntoExistingNativeValues) {
     auto expected{initial};
     auto& presentation{expected.presentation};
     presentation.player_ship.boost_effect_colour_intensity = 75;
-    presentation.entity_overlay.enabled = false;
     presentation.entity_overlay.bar_size_pixels = {32, 6};
     presentation.entity_overlay.soft_target.opacity = 0.5f;
     presentation.entity_overlay.soft_target.pulse_duration = ioj::NonNegativeFinite<float>{0.3f};
@@ -441,14 +440,14 @@ TEST(NativeSettings, DecodesPresentationLayersIntoExistingNativeValues) {
 TEST(NativeSettings, RecordTagsRegisterConstructorsWithoutHandwrittenBindings) {
     auto const source{R"(
       (settings :presentation (presentation
-        :radar (radar :enabled #t :combat-range 150000)
-        :entity-overlay (entity-overlay :enabled #f
+        :radar (radar :combat-range 150000)
+        :entity-overlay (entity-overlay
           :soft-target (soft-target :opacity 0.5)))))"};
     DefinitionReader const reader;
     auto const settings{read_test_settings(reader, source)};
     ASSERT_TRUE(settings) << format_diagnostics(settings.error());
     settings::Settings const expected{
-        .presentation = {.entity_overlay = {.enabled = false, .soft_target = {.opacity = 0.5f}},
+        .presentation = {.entity_overlay = {.soft_target = {.opacity = 0.5f}},
                          .radar = {.combat_range = 150000}}};
     EXPECT_PRED_FORMAT2(structurally_equal, expected, *settings);
 
@@ -467,7 +466,7 @@ TEST(NativeSettings, AccumulatesStructuralAndNestedErrorsWithoutChangingTheBase)
                                          R"(
       (settings :unknown 1
         :fighters (fighters :speed 9000 :health #t :speed 1)
-        :presentation (presentation :radar (radar :enabled 1))))",
+        :presentation (presentation :radar (radar :combat-range #t))))",
                                          base)};
     ASSERT_FALSE(result);
     EXPECT_PRED_FORMAT2(structurally_equal, original, base);
@@ -477,8 +476,9 @@ TEST(NativeSettings, AccumulatesStructuralAndNestedErrorsWithoutChangingTheBase)
     EXPECT_TRUE(has_code(errors, DiagnosticCode::DuplicateProperty));
     EXPECT_TRUE(std::ranges::any_of(
         errors, [](auto const& error) { return error.node_path == "fighters.health"; }));
-    EXPECT_TRUE(std::ranges::any_of(
-        errors, [](auto const& error) { return error.node_path == "presentation.radar.enabled"; }));
+    EXPECT_TRUE(std::ranges::any_of(errors, [](auto const& error) {
+        return error.node_path == "presentation.radar.combat-range";
+    }));
 }
 
 TEST(NativeSettings, RejectsMalformedPresentationAtTheTypedDecodingBoundary) {
@@ -497,10 +497,10 @@ TEST(NativeSettings, RejectsMalformedPresentationAtTheTypedDecodingBoundary) {
          {Case{":radar (radar :unknown 3)",
                DiagnosticCode::UnknownProperty,
                "presentation.radar.unknown"},
-          Case{":radar (radar :enabled 1)",
+          Case{":radar (radar :combat-range #t)",
                DiagnosticCode::InvalidType,
-               "presentation.radar.enabled"},
-          Case{":radar (radar :enabled #t :enabled #f)",
+               "presentation.radar.combat-range"},
+          Case{":radar (radar :combat-range 1 :combat-range 2)",
                DiagnosticCode::DuplicateProperty,
                "presentation.radar[3]"},
           Case{":capital-ships (capital-ships-presentation :n-small-explosions 1.5)",
