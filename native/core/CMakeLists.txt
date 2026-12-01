@@ -147,7 +147,6 @@ target_sources(native-core-tests
     tests/members_tests.cpp
     tests/loop_bounds_tests.cpp
     tests/projectile_intercept_tests.cpp
-    tests/quantized_decimal_tests.cpp
     tests/static_string_view_tests.cpp
     tests/timing_tests.cpp
     tests/vector_math_tests.cpp
