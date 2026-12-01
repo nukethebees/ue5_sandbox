@@ -44,6 +44,8 @@ class SANDBOXSHADERS_API UGpuStarfieldComponent final : public UPrimitiveCompone
   public:
     UGpuStarfieldComponent();
 
+    auto settings() const noexcept -> starfield::Settings const& { return settings_; }
+
     // Settings must come from the validated native starfield resolver.
     void apply_settings(starfield::Settings const& settings, FGpuStarfieldColours const& colours);
 

@@ -77,8 +77,9 @@ void AGpuStarfieldBenchmarkActor::BeginPlay() {
     int32 profile_star_count{0};
     FParse::Value(FCommandLine::Get(), TEXT("GpuStarfieldCount="), profile_star_count);
     if (profile_star_count > 0) {
-        settings_.generation.star_count = FMath::Min(profile_star_count, 1000000);
-        starfield_component_->apply_settings(settings_, colours);
+        auto settings{starfield_component_->settings()};
+        settings.generation.star_count = FMath::Min(profile_star_count, 1000000);
+        set_starfield_settings(settings);
     }
 
     if (FParse::Param(FCommandLine::Get(), TEXT("GpuStarfieldBenchmark"))) {
@@ -128,12 +129,6 @@ void AGpuStarfieldBenchmarkActor::start_benchmark() {
         FPlatformMisc::RequestExitWithStatus(true, 1);
         return;
     }
-
-    auto star_size_multiplier{settings_.star.size_multiplier};
-    FParse::Value(FCommandLine::Get(),
-                  TEXT("GpuStarfieldBenchmarkStarSizeMultiplier="),
-                  star_size_multiplier);
-    settings_.star.size_multiplier = FMath::Max(star_size_multiplier, 0.0f);
 
     benchmark_warmup_frames_ = default_warmup_frames;
     benchmark_capture_frames_ = default_capture_frames;
@@ -212,8 +207,14 @@ void AGpuStarfieldBenchmarkActor::start_benchmark() {
 
 void AGpuStarfieldBenchmarkActor::begin_benchmark_phase() {
     auto const& phase{benchmark_phases_[benchmark_phase_index_]};
-    settings_.generation.star_count = phase.star_count;
-    starfield_component_->apply_settings(settings_, colours);
+    auto settings{starfield_component_->settings()};
+    settings.generation.star_count = phase.star_count;
+    if (FParse::Value(FCommandLine::Get(),
+                      TEXT("GpuStarfieldBenchmarkStarSizeMultiplier="),
+                      settings.star.size_multiplier)) {
+        settings.star.size_multiplier = FMath::Max(settings.star.size_multiplier, 0.0f);
+    }
+    set_starfield_settings(settings);
     starfield_component_->SetVisibility(phase.enabled, true);
     benchmark_camera_->SetActorLocation(benchmark_camera_origin_);
     FlushRenderingCommands();
