@@ -143,15 +143,6 @@
       "inherits": "win-x64-clangcl-debug-unity"
     },
     {
-      "name": "layout-planner",
-      "displayName": "Developer tools with Layout Planner",
-      "inherits": "win-x64-clangcl-debug",
-      "cacheVariables": {
-        "IOJ_BUILD_LAYOUT_PLANNER": true,
-        "CMAKE_EXPORT_COMPILE_COMMANDS": true
-      }
-    },
-    {
       "name": "native-lean",
       "displayName": "Native libraries without developer applications",
       "inherits": "native",
@@ -208,7 +199,7 @@
     },
     {
       "name": "tool-tests",
-      "configurePreset": "layout-planner",
+      "configurePreset": "win-x64-clangcl-debug",
       "targets": [
         "developer-tools-build"
       ]
@@ -316,22 +307,13 @@
       "targets": [
         "generate-code"
       ]
-    },
-    {
-      "name": "layout-planner",
-      "configurePreset": "layout-planner",
-      "targets": [
-        "layout-planner",
-        "native-layout-tests",
-        "layout-planner-ui-tests"
-      ]
     }
   ],
   "testPresets": [
     {
       "name": "presets-check",
       "inherits": "test-base",
-      "configurePreset": "layout-planner",
+      "configurePreset": "win-x64-clangcl-debug",
       "filter": {
         "include": {
           "name": "^CMake\\.Presets$"
@@ -351,7 +333,7 @@
     {
       "name": "tool-tests",
       "inherits": "test-base",
-      "configurePreset": "layout-planner",
+      "configurePreset": "win-x64-clangcl-debug",
       "filter": {
         "include": {
           "label": "^developer-tool$"
@@ -472,16 +454,6 @@
       }
     },
     {
-      "name": "layout-planner",
-      "inherits": "test-base",
-      "configurePreset": "layout-planner",
-      "filter": {
-        "include": {
-          "label": "layout"
-        }
-      }
-    },
-    {
       "name": "image-lab",
       "inherits": "test-base",
       "configurePreset": "win-x64-clangcl-debug",
@@ -556,7 +528,7 @@
       "steps": [
         {
           "type": "configure",
-          "name": "layout-planner"
+          "name": "win-x64-clangcl-debug"
         },
         {
           "type": "build",
@@ -769,23 +741,6 @@
         {
           "type": "build",
           "name": "generate-code"
-        }
-      ]
-    },
-    {
-      "name": "layout-planner",
-      "steps": [
-        {
-          "type": "configure",
-          "name": "layout-planner"
-        },
-        {
-          "type": "build",
-          "name": "layout-planner"
-        },
-        {
-          "type": "test",
-          "name": "layout-planner"
         }
       ]
     },

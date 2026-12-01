@@ -191,12 +191,10 @@ class PolicyVisitor final : public RecursiveASTVisitor<PolicyVisitor> {
         auto const* record{dyn_cast<CXXRecordDecl>(field->getParent())};
         if (!field->isImplicit() && record && !record->isUnion() && !record->isLambda()) {
             auto const location{field->getBeginLoc()};
-            if (!expansion_owner(location).is_layout()) {
-                if (field->getType()->isBooleanType()) {
-                    context_.report(location, diag::warn_ioj_bool_member);
-                } else if (optional_type(field->getType())) {
-                    context_.report(location, diag::warn_ioj_optional_member);
-                }
+            if (field->getType()->isBooleanType()) {
+                context_.report(location, diag::warn_ioj_bool_member);
+            } else if (optional_type(field->getType())) {
+                context_.report(location, diag::warn_ioj_optional_member);
             }
         }
         return true;
@@ -274,8 +272,7 @@ class PolicyVisitor final : public RecursiveASTVisitor<PolicyVisitor> {
     }
 
     bool exception(SourceLocation location) {
-        auto const owner{expansion_owner(location)};
-        if (!owner.is_lispb() && !owner.is_layout()) {
+        if (!expansion_owner(location).is_lispb()) {
             context_.report(location, diag::warn_ioj_exceptions);
         }
         return true;

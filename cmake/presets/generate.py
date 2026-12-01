@@ -31,7 +31,6 @@ DEFAULT_NATIVE_CONFIGURATION = "native"
 CODEGEN_CONFIGURATION = DEFAULT_NATIVE_CONFIGURATION
 BENCHMARK_CONFIGURATION = "native-benchmark"
 CLANG_TIDY_CONFIGURATION = "win-x64-clangcl-debug-tidy"
-LAYOUT_PLANNER_CONFIGURATION = "layout-planner"
 IMAGE_LAB_CONFIGURATION = "image-lab"
 
 
@@ -149,17 +148,6 @@ def make_native_document(combinations: tuple[Combination, ...]) -> dict[str, Any
     )
     configure_presets.append(
         {
-            "name": LAYOUT_PLANNER_CONFIGURATION,
-            "displayName": "Developer tools with Layout Planner",
-            "inherits": "win-x64-clangcl-debug",
-            "cacheVariables": {
-                "IOJ_BUILD_LAYOUT_PLANNER": True,
-                "CMAKE_EXPORT_COMPILE_COMMANDS": True,
-            },
-        }
-    )
-    configure_presets.append(
-        {
             "name": "native-lean",
             "displayName": "Native libraries without developer applications",
             "inherits": DEFAULT_NATIVE_CONFIGURATION,
@@ -198,7 +186,7 @@ def make_native_document(combinations: tuple[Combination, ...]) -> dict[str, Any
          "targets": ["native-core", "native-simulation"]},
         {"name": "task-start", "configurePreset": DEFAULT_NATIVE_CONFIGURATION,
          "targets": ["task-start-build"]},
-        {"name": "tool-tests", "configurePreset": LAYOUT_PLANNER_CONFIGURATION,
+        {"name": "tool-tests", "configurePreset": "win-x64-clangcl-debug",
          "targets": ["developer-tools-build"]},
         {
             "name": "native",
@@ -242,17 +230,12 @@ def make_native_document(combinations: tuple[Combination, ...]) -> dict[str, Any
             "configurePreset": CODEGEN_CONFIGURATION,
             "targets": ["generate-code"],
         },
-        {
-            "name": LAYOUT_PLANNER_CONFIGURATION,
-            "configurePreset": LAYOUT_PLANNER_CONFIGURATION,
-            "targets": ["layout-planner", "native-layout-tests", "layout-planner-ui-tests"],
-        },
     ]
     document["testPresets"] = [
         {
             "name": "presets-check",
             "inherits": "test-base",
-            "configurePreset": LAYOUT_PLANNER_CONFIGURATION,
+            "configurePreset": "win-x64-clangcl-debug",
             "filter": {"include": {"name": "^CMake\\.Presets$"}},
         },
         {
@@ -264,7 +247,7 @@ def make_native_document(combinations: tuple[Combination, ...]) -> dict[str, Any
         {
             "name": "tool-tests",
             "inherits": "test-base",
-            "configurePreset": LAYOUT_PLANNER_CONFIGURATION,
+            "configurePreset": "win-x64-clangcl-debug",
             "filter": {"include": {"label": "^developer-tool$"}},
         },
         *(
@@ -299,12 +282,6 @@ def make_native_document(combinations: tuple[Combination, ...]) -> dict[str, Any
             "filter": {"include": {"label": "codegen"}},
         },
         {
-            "name": LAYOUT_PLANNER_CONFIGURATION,
-            "inherits": "test-base",
-            "configurePreset": LAYOUT_PLANNER_CONFIGURATION,
-            "filter": {"include": {"label": "layout"}},
-        },
-        {
             "name": IMAGE_LAB_CONFIGURATION,
             "inherits": "test-base",
             "configurePreset": "win-x64-clangcl-debug",
@@ -334,7 +311,7 @@ def make_native_document(combinations: tuple[Combination, ...]) -> dict[str, Any
             "name": "tool-tests",
             "displayName": "Run standalone developer-tool tests",
             "steps": [
-                {"type": "configure", "name": LAYOUT_PLANNER_CONFIGURATION},
+                {"type": "configure", "name": "win-x64-clangcl-debug"},
                 {"type": "build", "name": "tool-tests"},
                 {"type": "test", "name": "tool-tests"},
                 {"type": "test", "name": "presets-check"},
@@ -375,14 +352,6 @@ def make_native_document(combinations: tuple[Combination, ...]) -> dict[str, Any
             "steps": [
                 {"type": "configure", "name": CODEGEN_CONFIGURATION},
                 {"type": "build", "name": "generate-code"},
-            ],
-        },
-        {
-            "name": LAYOUT_PLANNER_CONFIGURATION,
-            "steps": [
-                {"type": "configure", "name": LAYOUT_PLANNER_CONFIGURATION},
-                {"type": "build", "name": LAYOUT_PLANNER_CONFIGURATION},
-                {"type": "test", "name": LAYOUT_PLANNER_CONFIGURATION},
             ],
         },
         {

@@ -21,7 +21,6 @@ TIDY_SCOPES = {
     "simulation": ("simulation", "simulation_benchmark"),
     "presentation": ("presentation",),
     "profiles": ("profiles",),
-    "layout": ("layout",),
     "lispb": ("lispb",),
     "ismc": ("ismc",),
     "gfx": ("gfx",),
@@ -542,7 +541,7 @@ class NativeWorkflowTests(unittest.TestCase):
         self.assertEqual(
             workflows["tool-tests"]["steps"],
             [
-                {"type": "configure", "name": "layout-planner"},
+                {"type": "configure", "name": "win-x64-clangcl-debug"},
                 {"type": "build", "name": "tool-tests"},
                 {"type": "test", "name": "tool-tests"},
                 {"type": "test", "name": "presets-check"},
@@ -669,7 +668,6 @@ cmake_language(DEFER CALL check_simulation_policy)
             )
             self.assertNotRegex(dry_run, r"coj unreal-build|UnrealEditor|RunUBT")
             self.assertNotRegex(dry_run, r"(?i)(?:^|[\\/\s])unreal(?:[\\/\s]|$)")
-            self.assertNotIn("layout-planner-ui-tests", dry_run)
             self.assertNotIn("image-lab-tests", dry_run)
             self.assertIn("native-simulation-tests", dry_run)
             self.check_test_inventory(build_directory)
@@ -719,7 +717,6 @@ cmake_language(DEFER CALL check_simulation_policy)
         self.assertTrue({"native-simulation-tests"} <= native.keys())
         self.assertFalse(native.keys() & tools.keys())
         self.assertFalse(inventory("-L", "^all$").keys() & tools.keys())
-        self.assertFalse(inventory("-L", "^layout$"))
         expected_tools = {"image-lab-tests"}
         expected_tools.update(("benchmark-tools", "game-package-tools", "native-binary-tools"))
         expected_tools.add("coj")

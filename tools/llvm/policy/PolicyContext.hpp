@@ -24,7 +24,7 @@ struct PolicyOptions {
 
 enum class TranslationUnitKind : std::uint8_t { ordinary, cmake_unity };
 enum class SourceOrigin : std::uint8_t { unknown, first_party, third_party, system };
-enum class Subsystem : std::uint8_t { ordinary, simulation, layout, lispb };
+enum class Subsystem : std::uint8_t { ordinary, simulation, lispb };
 enum class SourceForm : std::uint8_t { authored, generated };
 enum class TestScope : std::uint8_t { production, test, lispb_tests };
 enum class SourceRole : std::uint8_t { header, implementation };
@@ -35,7 +35,6 @@ struct SourceOwnership {
         return origin == SourceOrigin::third_party || origin == SourceOrigin::system;
     }
     bool is_simulation() const { return subsystem == Subsystem::simulation; }
-    bool is_layout() const { return subsystem == Subsystem::layout; }
     bool is_lispb() const { return subsystem == Subsystem::lispb; }
     bool is_generated() const { return form == SourceForm::generated; }
     bool is_test() const { return test_scope != TestScope::production; }

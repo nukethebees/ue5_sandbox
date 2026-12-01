@@ -1,9 +1,0 @@
-add_executable(layout-profile-probe)
-target_sources(layout-profile-probe PRIVATE
-  main.cpp
-)
-target_link_libraries(layout-profile-probe PRIVATE
-  native-layout
-  sandbox::native_defaults
-)
-ioj_enable_warnings(layout-profile-probe)

@@ -29,10 +29,6 @@ if(IOJ_BUILD_DEVELOPER_TOOLS OR IOJ_WITH_UNREAL)
 endif()
 
 if(IOJ_BUILD_DEVELOPER_TOOLS)
-  set(NFD_BUILD_TESTS OFF CACHE BOOL "" FORCE)
-  set(NFD_INSTALL OFF CACHE BOOL "" FORCE)
-  add_subdirectory(nativefiledialog-extended EXCLUDE_FROM_ALL)
-
   add_library(sandbox-imgui)
   target_sources(sandbox-imgui
     PRIVATE

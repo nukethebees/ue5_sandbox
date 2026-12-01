@@ -10,7 +10,6 @@ cmake --build --preset native --target check-generated-code
 ```mermaid
 flowchart LR
     S[Schema] --> G[Resolved type graph]
-    G --> P[Layout Planner]
     G --> I[Typed C++ IR]
     K[Kernel operations] --> I
     W[Slate widget trees] --> I
@@ -25,7 +24,7 @@ flowchart LR
 | Slate | Declare the static widget tree and slots. Keep dynamic state and event handling in the host. |
 | Material | Edit the [source graph](../../Plugins/SandboxUI/Source/SandboxUI/Private/materials/UiGlowComposite.lispb). For UI glow, run `coj unreal generate-ui-glow-material`. See `coj unreal --help` for other assets. |
 
-Each table header contains its owner, resolved column views, layout and compact views. A resolved view can borrow columns from independent allocations. Call `.resolve()` once before a hot loop. Reacquire views after storage moves or borrowed rows are removed or reordered. Inspect physical layout with [Layout Planner](../../tools/layout_planner/README.md).
+Each table header contains its owner, resolved column views, layout and compact views. A resolved view can borrow columns from independent allocations. Call `.resolve()` once before a hot loop. Reacquire views after storage moves or borrowed rows are removed or reordered.
 
 ## S7 records and settings
 

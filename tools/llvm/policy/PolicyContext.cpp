@@ -110,9 +110,7 @@ SourceOwnership PolicyContext::classify(FileID file) const {
             source.form = SourceForm::generated;
         }
     }
-    if (relative.starts_with("layout/")) {
-        source.subsystem = Subsystem::layout;
-    } else if (relative.starts_with("lispb/")) {
+    if (relative.starts_with("lispb/")) {
         source.subsystem = Subsystem::lispb;
     } else if (relative.starts_with("simulation/")) {
         source.subsystem = Subsystem::simulation;

@@ -15,12 +15,3 @@ To apply an upstream check's fixes to one translation unit, use the same compila
 ```powershell
 clang-tidy -p out/build/win-x64-clangcl-debug/clang-tidy '-checks=-*,modernize-use-nullptr' -fix native/ismc/lib/src/packing.cpp
 ```
-
-## Layout Planner
-
-To audit the native layout library, configure Layout Planner's dedicated compilation database.
-
-```powershell
-cmake --preset layout-planner
-coj tidy --scope layout --build-dir out/build/layout-planner
-```

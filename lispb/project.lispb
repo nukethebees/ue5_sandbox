@@ -36,24 +36,6 @@
   (group compiler-models
     :targets (compiler-ir compiler-schema project-schema slate-schema kernel-schema material-schema))
 
-  (cpp-schema layout-analysis
-    :types "native/layout/schema/types.lispb"
-    :sources (
-      "native/layout/schema/code_table.lispb"
-      "native/layout/schema/component_table.lispb"
-      "native/layout/schema/declaration_kind.lispb"
-      "native/layout/schema/distribution_entry_table.lispb"
-      "native/layout/schema/distribution_table.lispb"
-      "native/layout/schema/packed_field_table.lispb"
-      "native/layout/schema/physical_fact_table.lispb"
-      "native/layout/schema/relationship_table.lispb"
-      "native/layout/schema/scalar_table.lispb"
-      "native/layout/schema/selection_table.lispb"
-      "native/layout/schema/soa_column_table.lispb"
-      "native/layout/schema/type_analysis_table.lispb"
-      "native/layout/schema/workload_table.lispb")
-    :output-root (project-path "native/layout/lib"))
-
   (cpp-schema sandbox-code
     :artifact ("LevelScripts/Settings/REFERENCE.md" (settings application user-settings))
     :types "lispb/schema/types.lispb"
@@ -226,7 +208,7 @@
       slate-game-options
       slate-level-select))
   (group committed-code
-    :targets (compiler-models layout-analysis sandbox-code native-soa-fixture slate-production kernel-native-core))
+    :targets (compiler-models sandbox-code native-soa-fixture slate-production kernel-native-core))
   (group materials
     :targets (
       ui-glow-material

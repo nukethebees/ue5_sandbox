@@ -12,10 +12,5 @@ def check_database(database: Path) -> None:
     if missing:
         raise ValueError(f"Missing native audit sources: {missing}")
 
-    unexpected = sorted(p for p in entries if p.is_relative_to(native / "layout"))
-    if unexpected:
-        raise ValueError(f"Opt-in subsystems in the default native audit database: {unexpected}")
-
-
 if __name__ == "__main__":
     check_database(Path(sys.argv[1]))

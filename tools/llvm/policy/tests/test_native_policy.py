@@ -5,15 +5,6 @@ from policy_test_support import PolicyTest
 
 class NativePolicyTests(PolicyTest):
     def test_direct_storage_members(self):
-        layout = self.native / "layout"
-        layout.mkdir()
-        (layout / "layout_record.h").write_text(
-            dedent("""\
-                #include <optional>
-                #include <functional>
-                struct LayoutRecord { bool enabled; std::optional<int> value; };
-                void visit(std::function<void()> callback);
-                """), encoding="utf-8")
         vendor = self.native / "third_party"
         vendor.mkdir()
         (vendor / "flags.h").write_text("struct Vendor { bool state; };\n", encoding="utf-8")
@@ -36,7 +27,6 @@ class NativePolicyTests(PolicyTest):
         )
         self.audit(
             dedent("""\
-                #include "layout/layout_record.h"
                 #include "../third_party/flags.h"
                 #include "storage.h"
                 namespace app { template<class T> struct optional {}; }
@@ -47,9 +37,7 @@ class NativePolicyTests(PolicyTest):
                 }
                 """),
             [("storage.h", 5, "ioj-bool-member"), ("storage.h", 6, "ioj-bool-member"),
-             ("storage.h", 7, "ioj-optional-member"),
-             ("storage.h", 12, "ioj-optional-member"), ("layout_record.h", 4, "ioj-function")],
-            extra_args=["-I", str(self.native)],
+             ("storage.h", 7, "ioj-optional-member"), ("storage.h", 12, "ioj-optional-member")],
         )
 
     def test_standard_types(self):
