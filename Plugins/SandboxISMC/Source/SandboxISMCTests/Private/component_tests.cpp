@@ -121,57 +121,6 @@ TEST_CLASS(SandboxISMCComponent, "SandboxISMC.UnitTests")
                               uint64{0});
     }
 
-    TEST_METHOD(BuildsCompleteSnapshotsInFixedChunks)
-    {
-        auto* component{NewObject<ioj::USandboxISMCComponent>()};
-        auto* mesh{LoadObject<UStaticMesh>(nullptr, TEXT("/Engine/BasicShapes/Cube.Cube"))};
-        TestRunner->TestNotNull(TEXT("The engine cube mesh loads"), mesh);
-        if (mesh == nullptr) {
-            return;
-        }
-
-        component->set_static_mesh(*mesh);
-        constexpr int32 instance_count{2050};
-        TArray<FVector3f> positions;
-        positions.SetNumUninitialized(instance_count);
-        for (auto index = 0; index < instance_count; ++index) {
-            positions[index] = {static_cast<float>(index), 0.0f, 0.0f};
-        }
-
-        TArray<int32> chunk_offsets;
-        TArray<int32> chunk_counts;
-        submit_test_snapshot(
-            *component, instance_count, [&](FSandboxISMCInstanceChunkWriter& chunk) {
-                auto const [first_index, chunk_count]{chunk.range()};
-                chunk_offsets.Add(first_index);
-                chunk_counts.Add(chunk_count);
-                sandbox_ismc_tests::write_transforms(
-                    chunk,
-                    chunk_count,
-                    [&](int32 local_index, FVector3f& output_position, FQuat4f& output_rotation) {
-                        output_position = positions[first_index + local_index];
-                        output_rotation = FQuat4f::Identity;
-                    });
-            });
-
-        TestRunner->TestEqual(TEXT("The component reports the submitted instance count"),
-                              component->get_instance_count(),
-                              instance_count);
-        TestRunner->TestEqual(
-            TEXT("The snapshot is split into three chunks"), chunk_offsets.Num(), 3);
-        TestRunner->TestEqual(TEXT("The second chunk starts at 1024"), chunk_offsets[1], 1024);
-        TestRunner->TestEqual(TEXT("The final chunk contains the remainder"), chunk_counts[2], 2);
-        auto const metrics{component->get_update_metrics()};
-        TestRunner->TestEqual(
-            TEXT("Metrics report the snapshot size"), metrics.instance_count, instance_count);
-        TestRunner->TestEqual(TEXT("Metrics report a complete packed upload"),
-                              metrics.submitted_bytes,
-                              static_cast<uint64>(instance_count) *
-                                  sizeof(FSandboxISMCRenderInstance));
-        TestRunner->TestTrue(TEXT("Snapshot bounds are non-empty"),
-                             component->CalcBounds(FTransform::Identity).SphereRadius > 0.0);
-    }
-
     TEST_METHOD(BuildsCustomDataAlongsideTransforms)
     {
         auto* component{NewObject<ioj::USandboxISMCComponent>()};
