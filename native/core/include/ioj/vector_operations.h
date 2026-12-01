@@ -3,12 +3,12 @@
 #include <ioj/generated/vector_lerp_kernels.h>
 #include <ioj/rotator_math.h>
 #include <ioj/rotators3f.h>
-#include <ioj/vector_math.h>
 #include <ioj/vectors3f.h>
 
+#include <algorithm>
 #include <cassert>
 #include <cmath>
-#include <span>
+#include <cstdint>
 
 namespace ioj {
 inline void copy_vectors(VectorColumns auto const& destination, VectorColumns auto const& source) {
@@ -98,28 +98,5 @@ inline void lerp_in_place(VectorColumns auto const& current,
                           float const alpha) {
     lerp_3d_in_place(
         current.xs(), current.ys(), current.zs(), target.xs(), target.ys(), target.zs(), alpha);
-}
-
-inline void distance_and_squared(std::span<float> const distances,
-                                 std::span<float> const squared_distances,
-                                 VectorColumns auto const& from,
-                                 VectorColumns auto const& to) {
-    auto const count{from.num()};
-    assert(to.num() == count);
-    assert(distances.size() >= static_cast<std::size_t>(count));
-    assert(squared_distances.size() >= static_cast<std::size_t>(count));
-    if (count == 0) {
-        return;
-    }
-    assert(distances.data() != squared_distances.data());
-    native_math::distance_and_squared_vector(distances.data(),
-                                             squared_distances.data(),
-                                             from.xs().data(),
-                                             from.ys().data(),
-                                             from.zs().data(),
-                                             to.xs().data(),
-                                             to.ys().data(),
-                                             to.zs().data(),
-                                             count);
 }
 }

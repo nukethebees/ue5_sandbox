@@ -1,12 +1,12 @@
 #pragma once
 
-#include <ioj/array_utils.h>
 #include <ioj/vector.h>
 #include <ioj/vector_math.h>
 
 #include <algorithm>
 #include <cmath>
 #include <concepts>
+#include <cstddef>
 #include <limits>
 #include <type_traits>
 
@@ -15,9 +15,13 @@ template <std::floating_point T, std::size_t N>
 [[nodiscard]] auto almost_equal(Vector<T, N> const& lhs,
                                 Vector<T, N> const& rhs,
                                 std::type_identity_t<T> const tolerance) -> bool {
-    static_assert(N <= std::numeric_limits<std::uint32_t>::max());
-    return kernel::almost_equal(
-        lhs.elements.data(), rhs.elements.data(), static_cast<std::uint32_t>(N), tolerance);
+    for (std::size_t index{}; index < N; ++index) {
+        if (!(std::abs(lhs[index] - rhs[index]) <= tolerance)) {
+            return false;
+        }
+    }
+
+    return true;
 }
 
 template <typename T, std::size_t N>

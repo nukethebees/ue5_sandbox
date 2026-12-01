@@ -23,7 +23,6 @@ target_sources(native-core
     include/ioj/math_types.h
     include/ioj/transform3d.h
     src/transform3d.cpp
-    include/ioj/container_ops.h
     include/ioj/memory/allocation.h
     include/ioj/memory/bump_resource.h
     include/ioj/memory/statistics.h
@@ -60,8 +59,6 @@ target_sources(native-core
     src/files.cpp
     src/require.cpp
     src/rotator3d.cpp
-    src/array_utils.cpp
-    src/arc.cpp
     src/display_name.cpp
     src/trigonometry.cpp
     src/frame_memory_resource.cpp
@@ -130,12 +127,9 @@ target_sources(native-core-tests
   PRIVATE
     tests/generated/array_math_kernels_tests.cpp
     tests/vector_lerp_tests.cpp
-    tests/array_utils_tests.cpp
-    tests/arc_tests.cpp
     tests/display_name_tests.cpp
     tests/container_tests.cpp
     tests/constrained_value_tests.cpp
-    tests/fixed_array_tests.cpp
     tests/frame_array_tests.cpp
     tests/frame_memory_resource_tests.cpp
     tests/bump_resource_tests.cpp
@@ -145,7 +139,6 @@ target_sources(native-core-tests
     tests/members_tests.cpp
     tests/loop_bounds_tests.cpp
     tests/projectile_intercept_tests.cpp
-    tests/timing_tests.cpp
     tests/vector_math_tests.cpp
     tests/vector3d_tests.cpp
 )
