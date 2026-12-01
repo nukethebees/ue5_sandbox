@@ -6,6 +6,7 @@
 #include "ioj/levels/authoring/input_readers.h"
 #include "ioj/levels/authoring/level_inputs.h"
 #include "ioj/levels/authoring/positional_inputs_reader.h"
+#include "ioj/levels/entity_spawn_definition_reader.h"
 #include "ioj/levels/level_camera_definition_reader.h"
 #include "ioj/s7/field_constraints.h"
 #include "ioj/s7/record_reader.h"
@@ -15,11 +16,6 @@
 #include <cstddef>
 
 namespace ioj::s7 {
-template <>
-struct TypeReader<levels::authoring::EntityInput> : RecordReader<levels::authoring::EntityInput> {
-    static constexpr std::array<std::size_t, 3> required{1ULL, 2ULL, 3ULL};
-};
-
 template <>
 struct TypeReader<levels::authoring::LevelInput> : RecordReader<levels::authoring::LevelInput> {
     static constexpr std::array<std::size_t, 2> required{0ULL, 1ULL};

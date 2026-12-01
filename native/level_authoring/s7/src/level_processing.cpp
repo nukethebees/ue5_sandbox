@@ -7,6 +7,7 @@
 #include <algorithm>
 #include <format>
 #include <string_view>
+#include <utility>
 #include <vector>
 
 namespace ioj::levels::authoring {
@@ -48,40 +49,24 @@ auto detail::process_level(LevelInput input) -> LevelDefinitionReadResult {
                      input.par_time},
         .player_entity_id = std::move(input.player),
         .camera = std::move(input.camera),
+        .logic = std::move(input.logic),
+        .entities = std::move(input.entities),
         .static_collision = std::move(input.static_collision),
         .settings = std::move(input.settings),
     };
-    Diagnostics errors;
     if (input.unlock) {
         if (input.unlock->empty()) {
+            Diagnostics errors;
             errors.emplace_back(DiagnosticCode::MissingValue,
                                 "level.unlock",
                                 "Unlock requires at least one criterion");
+            return ioj::err<LevelDefinitionReadResult>(std::move(errors));
         }
         for (auto& criterion : *input.unlock) {
             result.unlock_level_ids.push_back(std::move(criterion.level));
         }
     }
-    result.logic = std::move(input.logic);
-    result.entities.reserve(input.entities.size());
-    for (auto& entity : input.entities) {
-        result.entities.push_back({
-            .id = std::move(entity.id),
-            .archetype = entity.archetype,
-            .team = entity.team,
-            .position = entity.position,
-            .rotation = {entity.rotation.x(), entity.rotation.y(), entity.rotation.z()},
-            .spawn_time_seconds = entity.spawn_at,
-            .overrides = {entity.health,
-                          entity.laser_damage,
-                          entity.initial_spawn_delay,
-                          entity.spawn_cooldown,
-                          entity.initial_fire_point},
-        });
-    }
-    if (!errors.empty()) {
-        return ioj::err<LevelDefinitionReadResult>(std::move(errors));
-    }
+
     assign_generated_entity_ids(result.entities);
     return LevelDefinition::make(std::move(result));
 }

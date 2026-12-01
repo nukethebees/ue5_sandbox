@@ -384,14 +384,15 @@ TEST_CLASS(S7LevelAuthoring, "Sandbox.UnitTests")
         TestRunner->TestTrue(
             TEXT("Capital export uses persistent authoring values"),
             exported_capital.id == ioj::levels::EntityId{"capital"} &&
-                exported_capital.team == ioj::Team::Red && exported_capital.spawn_at.get() == 7.5 &&
-                exported_capital.health && exported_capital.health->get().value() == 456 &&
+                exported_capital.team == ioj::Team::Red &&
+                exported_capital.spawn_time_seconds.get() == 7.5 && exported_capital.health &&
+                exported_capital.health->get().value() == 456 &&
                 exported_capital.initial_spawn_delay &&
                 exported_capital.initial_spawn_delay->get() == 2.25f &&
                 exported_capital.spawn_cooldown && exported_capital.spawn_cooldown->get() == 3.5f);
         TestRunner->TestTrue(TEXT("Spinner export uses persistent authoring value"),
                              exported_spinner.id == ioj::levels::EntityId{"spinner"} &&
-                                 exported_spinner.spawn_at.get() == 2.5 &&
+                                 exported_spinner.spawn_time_seconds.get() == 2.5 &&
                                  exported_spinner.initial_fire_point &&
                                  exported_spinner.initial_fire_point->get() == 1);
         TestRunner->TestTrue(TEXT("Player export uses persistent authoring values"),
@@ -444,27 +445,23 @@ TEST_CLASS(S7LevelAuthoring, "Sandbox.UnitTests")
                                  FMath::IsNearlyEqual(saved_capital->rotation.pitch, 10.) &&
                                  FMath::IsNearlyEqual(saved_capital->rotation.yaw, 20.) &&
                                  FMath::IsNearlyEqual(saved_capital->rotation.roll, 30.));
-        TestRunner->TestTrue(TEXT("Capital overrides and spawn time survive"),
-                             saved_capital->spawn_time_seconds.get() == 0.1 &&
-                                 saved_capital->overrides.health &&
-                                 saved_capital->overrides.health->get().value() == 456 &&
-                                 saved_capital->overrides.initial_spawn_delay &&
-                                 saved_capital->overrides.initial_spawn_delay->get() == 7.25f &&
-                                 saved_capital->overrides.spawn_cooldown &&
-                                 saved_capital->overrides.spawn_cooldown->get() == 9.5f);
+        TestRunner->TestTrue(
+            TEXT("Capital overrides and spawn time survive"),
+            saved_capital->spawn_time_seconds.get() == 0.1 && saved_capital->health &&
+                saved_capital->health->get().value() == 456 && saved_capital->initial_spawn_delay &&
+                saved_capital->initial_spawn_delay->get() == 7.25f &&
+                saved_capital->spawn_cooldown && saved_capital->spawn_cooldown->get() == 9.5f);
         TestRunner->TestTrue(TEXT("Turret overrides survive"),
-                             saved_turret->overrides.health &&
-                                 saved_turret->overrides.health->get().value() == 789 &&
-                                 saved_turret->overrides.laser_damage &&
-                                 saved_turret->overrides.laser_damage->get() == 321);
+                             saved_turret->health && saved_turret->health->get().value() == 789 &&
+                                 saved_turret->laser_damage &&
+                                 saved_turret->laser_damage->get() == 321);
         TestRunner->TestTrue(TEXT("Spinner overrides survive"),
-                             saved_spinner->overrides.initial_fire_point &&
-                                 saved_spinner->overrides.initial_fire_point->get() == 1);
+                             saved_spinner->initial_fire_point &&
+                                 saved_spinner->initial_fire_point->get() == 1);
         TestRunner->TestTrue(TEXT("Spinner rotation survives"),
                              FMath::IsNearlyEqual(saved_spinner->rotation.yaw, 45.));
         TestRunner->TestTrue(TEXT("Player override survives"),
-                             saved_player->overrides.health &&
-                                 saved_player->overrides.health->get().value() == 123);
+                             saved_player->health && saved_player->health->get().value() == 123);
         TestRunner->TestTrue(TEXT("Human source controls its entity"),
                              saved_human->position.x() == 600000.);
 
@@ -804,10 +801,9 @@ TEST_CLASS(S7LevelAuthoring, "Sandbox.UnitTests")
             if (!assert_success(*TestRunner, TEXT("Read exported baseline"), saved)) {
                 return;
             }
-            TestRunner->TestTrue(
-                TEXT("Composed values are never copied into the baseline"),
-                saved->title == baseline->title &&
-                    authoring::equivalent_entities(saved->entities, baseline->entities));
+            TestRunner->TestTrue(TEXT("Composed values are never copied into the baseline"),
+                                 saved->title == baseline->title &&
+                                     saved->entities == baseline->entities);
         }
     }
 

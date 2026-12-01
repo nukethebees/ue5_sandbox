@@ -119,7 +119,7 @@ auto make_overlap_response_battle() -> SimulationScenario {
     data.runtime.collision.overlap_response.damage_per_overlap_detection =
         ioj::Positive<std::int32_t>{50};
     for (auto& entity : data.entities) {
-        entity.overrides.health = settings::PositiveHealth{Health{5000}};
+        entity.health = settings::PositiveHealth{Health{5000}};
     }
 
     add_player_spawn(data, {});
@@ -183,7 +183,7 @@ TEST(NativeSimulation, BuildsAndControlsAHeadlessPlayerFromNativeDefinitionAndGe
                        .archetype = levels::EntityArchetype::PlayerFighter,
                        .team = Team::Blue,
                        .position = {1200.0, 200.0, 0.0},
-                       .overrides = {.health = settings::PositiveHealth{Health{275}}}}},
+                       .health = settings::PositiveHealth{Health{275}}}},
          .settings = std::move(settings)})};
     ASSERT_TRUE(definition);
     auto const fixture{make_fixture()};
@@ -583,7 +583,7 @@ TEST(NativeSimulation, RuntimeDefinitionsAndTriggersExecuteInTheirExistingPhases
 
 TEST(NativeSimulation, KillTaskValuesMergeByTeamAndTargetAcrossDiscoveryPasses) {
     auto data{make_battle()};
-    data.entities[0].overrides.initial_spawn_delay = NonNegativeFinite<float>{0.f};
+    data.entities[0].initial_spawn_delay = NonNegativeFinite<float>{0.f};
     data.runtime.capital_ships.fighter_spawn_slots_relative_transforms = {
         {.location = {0.0, 500.0, 0.0}}};
     data.runtime.fighters.speed = 0.f;
@@ -854,7 +854,7 @@ TEST(NativeSimulation, MixedWorldRemovalAndSubsequentSpawnPreserveHealthMappings
     data.runtime.fighters.speed = 0.f;
     for (auto& entity : data.entities) {
         if (entity.archetype == levels::EntityArchetype::CapitalShip) {
-            entity.overrides.initial_spawn_delay = NonNegativeFinite<float>{0.f};
+            entity.initial_spawn_delay = NonNegativeFinite<float>{0.f};
         }
     }
 

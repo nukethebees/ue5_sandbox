@@ -5,6 +5,7 @@
 #include <ioj/enum_traits.h>
 #include <ioj/expected.h>
 #include <ioj/field_mask.h>
+#include <ioj/rotator_types.h>
 #include <ioj/s7/ast_result.h>
 #include <ioj/s7/decode_context.h>
 #include <ioj/s7/read_mode.h>
@@ -325,6 +326,16 @@ struct TypeReader<Vector<T, N>> {
         return s7::read<std::array<T, N>>(reader, node, path).transform([](auto values) {
             return Vector<T, N>{values};
         });
+    }
+};
+
+template <>
+struct TypeReader<Rotator3d> {
+    static auto read(Reader const& reader, NodeIndex node, std::string_view path)
+        -> ReadResult<Rotator3d> {
+        return s7::read<std::array<double, 3>>(reader, node, path)
+            .transform(
+                [](auto const& angles) { return Rotator3d{angles[0], angles[1], angles[2]}; });
     }
 };
 

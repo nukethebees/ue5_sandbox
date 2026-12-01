@@ -169,8 +169,8 @@ auto make_level_simulation_init_data(levels::LevelDefinition const& definition,
     }
     if (inputs.player) {
         auto const& entity{definition.entity(definition.player_entity_id())};
-        if (entity.overrides.health) {
-            auto const health{entity.overrides.health->get()};
+        if (entity.health) {
+            auto const health{entity.health->get()};
             inputs.player->health = {health, health};
         }
     }

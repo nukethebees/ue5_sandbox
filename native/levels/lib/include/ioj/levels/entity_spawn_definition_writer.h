@@ -4,7 +4,5 @@
 #pragma once
 
 #include "ioj/levels/authoring/identifier_writer.h"
-#include "ioj/levels/authoring/level_inputs.h"
-#include "ioj/levels/authoring/positional_inputs_writer.h"
-#include "ioj/levels/level_camera_definition_writer.h"
+#include "ioj/levels/entity_spawn_definition.h"
 #include <ioj/s7/writer.h>

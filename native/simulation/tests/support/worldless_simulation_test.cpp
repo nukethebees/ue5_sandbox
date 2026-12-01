@@ -121,12 +121,9 @@ auto add_capital_spawn(SimulationScenario& data,
         .archetype = levels::EntityArchetype::CapitalShip,
         .team = team,
         .position = Vector3d{location},
-        .overrides =
-            {
-                .health = health,
-                .initial_spawn_delay = NonNegativeFinite<float>::make(initial_spawn_delay),
-                .spawn_cooldown = NonNegativeFinite<float>::make(spawn_cooldown),
-            },
+        .health = health,
+        .initial_spawn_delay = NonNegativeFinite<float>::make(initial_spawn_delay),
+        .spawn_cooldown = NonNegativeFinite<float>::make(spawn_cooldown),
     });
     return index;
 }
@@ -143,7 +140,8 @@ auto add_turret_spawn(SimulationScenario& data,
         .team = team,
         .position = Vector3d{location},
         .rotation = {rotation.pitch, rotation.yaw, rotation.roll},
-        .overrides = {.health = health, .laser_damage = laser_damage},
+        .health = health,
+        .laser_damage = laser_damage,
     });
     return index;
 }
@@ -158,8 +156,7 @@ auto add_spinner_spawn(SimulationScenario& data,
         .team = Team::White,
         .position = Vector3d{location},
         .rotation = {0., yaw, 0.},
-        .overrides = {.initial_fire_point =
-                          NonNegative<std::int32_t>::make(initial_fire_point_index)},
+        .initial_fire_point = NonNegative<std::int32_t>::make(initial_fire_point_index),
     });
     return index;
 }

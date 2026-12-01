@@ -120,6 +120,8 @@
   :spelling "Rotators3f"
   :header "ioj/rotators3f.h")
 
+(type native_rotator_3d :spelling "ioj::Rotator3d" :header "ioj/rotator_types.h")
+
 (type native_rotator_3f
   :spelling "Rotator3f"
   :header "ioj/rotator_types.h"
@@ -273,7 +275,7 @@
 (type input_optional_float :spelling "std::optional<float>" :header "optional")
 
 (type static_collision_boxes :spelling "std::vector<ioj::WorldAABB>" :header "vector")
-(type input_entities :spelling "std::vector<ioj::levels::authoring::EntityInput>" :header "vector")
+(type input_entities :spelling "std::vector<ioj::levels::EntitySpawnDefinition>" :header "ioj/levels/entity_spawn_definition.h")
 
 (type input_camera :spelling "std::optional<ioj::levels::LevelCameraDefinition>" :header "ioj/levels/level_camera_definition.h")
 (type input_unlocks :spelling "std::optional<std::vector<ioj::levels::authoring::UnlockInput>>" :header "ioj/levels/authoring/positional_inputs.h")

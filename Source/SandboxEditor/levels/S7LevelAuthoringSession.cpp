@@ -209,13 +209,13 @@ auto collect_editor_scene(ULevel const& level,
                 team = to_native(actor.get_team());
             }
 
-            levels::authoring::EntityInput entity{
+            levels::EntitySpawnDefinition entity{
                 .id = entity_id,
                 .archetype = archetype,
                 .team = team,
                 .position = Vector3d{actor.GetActorLocation()},
                 .rotation = {rotation.Pitch, rotation.Yaw, rotation.Roll},
-                .spawn_at = *spawn_at};
+                .spawn_time_seconds = *spawn_at};
             TCHAR const* invalid_field{};
             auto const convert{[&]<typename T, typename U>(std::optional<T>& output,
                                                            TOptional<U> const& value,
@@ -270,7 +270,7 @@ auto collect_editor_scene(ULevel const& level,
         return collected;
     }
 
-    std::ranges::sort(input.entities, {}, &levels::authoring::EntityInput::id);
+    std::ranges::sort(input.entities, {}, &levels::EntitySpawnDefinition::id);
     if (document.use_observer_camera) {
         input.player = {};
         input.camera = levels::LevelCameraDefinition{.offset_direction =
@@ -639,7 +639,7 @@ auto import_s7_level(ULevel& level, AS7LevelAuthoringDocument& document, Rebuild
     auto const baseline_count{entities.size()};
     for (auto const& entity : definition->entities()) {
         if (ids.insert(entity.id).second) {
-            entities.push_back(levels::authoring::make_entity_input(entity));
+            entities.push_back(entity);
         }
     }
 
@@ -674,7 +674,7 @@ auto import_s7_level(ULevel& level, AS7LevelAuthoringDocument& document, Rebuild
         auto const export_entity{static_cast<size_t>(bindings.Num()) < baseline_count};
         auto* type{s7_level_actor_class(entity.archetype, *document.level_config)};
         FTransform const transform{
-            FRotator{entity.rotation.x(), entity.rotation.y(), entity.rotation.z()},
+            FRotator{entity.rotation.pitch, entity.rotation.yaw, entity.rotation.roll},
             FVector{entity.position.x(), entity.position.y(), entity.position.z()}};
         auto* actor{GEditor->AddActor(&level, type, transform, true, RF_Transactional, false)};
         if (!IsValid(actor)) {
@@ -698,7 +698,7 @@ auto import_s7_level(ULevel& level, AS7LevelAuthoringDocument& document, Rebuild
             }
 
             if constexpr (!std::is_same_v<Actor, ATestSpaceShip>) {
-                proxy.spawn_time_seconds = entity.spawn_at.get();
+                proxy.spawn_time_seconds = entity.spawn_time_seconds.get();
             }
 
             if constexpr (std::is_same_v<Actor, ATestSpaceShip>) {

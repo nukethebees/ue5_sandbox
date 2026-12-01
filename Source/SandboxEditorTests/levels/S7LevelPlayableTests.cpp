@@ -281,7 +281,7 @@ TEST_CLASS(StagedLevel, "Sandbox.StagedEditorTests")
              .team = ioj::Team::Red,
              .position = {30000., 0., 0.},
              .rotation = {10., 370., 20.},
-             .spawn_at = ioj::NonNegativeFinite<double>{5.},
+             .spawn_time_seconds = ioj::NonNegativeFinite<double>{5.},
              .initial_spawn_delay = ioj::NonNegativeFinite<float>{60.f}},
         };
         if (observer) {

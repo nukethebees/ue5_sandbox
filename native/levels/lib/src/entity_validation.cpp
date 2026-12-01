@@ -63,13 +63,12 @@ auto validate_entities(LevelDefinitionComponents const& definition, Diagnostics&
                                 "The player entity must spawn at time zero");
         }
 
-        auto const& overrides{entity.overrides};
-        if (overrides.health && entity.archetype == EntityArchetype::Fighter) {
+        if (entity.health && entity.archetype == EntityArchetype::Fighter) {
             result.emplace_back(DiagnosticCode::UnknownProperty,
                                 "level.entities.health",
                                 "Fighters use the configured fighter health");
         }
-        if (overrides.initial_fire_point && entity.archetype != EntityArchetype::TubeSpinner) {
+        if (entity.initial_fire_point && entity.archetype != EntityArchetype::TubeSpinner) {
             result.emplace_back(DiagnosticCode::UnknownProperty,
                                 "level.entities.initial-fire-point",
                                 "Initial fire point requires a tube spinner");
@@ -85,19 +84,19 @@ auto validate_entities(LevelDefinitionComponents const& definition, Diagnostics&
                                     "level.entities.rotation",
                                     "Tube spinners support yaw rotation only");
             }
-            if (overrides.health) {
+            if (entity.health) {
                 result.emplace_back(DiagnosticCode::UnknownProperty,
                                     "level.entities.health",
                                     "Tube spinners do not support health overrides");
             }
         }
-        if (overrides.laser_damage && entity.archetype != EntityArchetype::StaticTurret) {
+        if (entity.laser_damage && entity.archetype != EntityArchetype::StaticTurret) {
             result.emplace_back(DiagnosticCode::UnknownProperty,
                                 "level.entities.laser-damage",
                                 "Laser damage overrides require a static turret");
         }
         if (entity.archetype != EntityArchetype::CapitalShip &&
-            (overrides.initial_spawn_delay || overrides.spawn_cooldown)) {
+            (entity.initial_spawn_delay || entity.spawn_cooldown)) {
             result.emplace_back(DiagnosticCode::UnknownProperty,
                                 "level.entities",
                                 "Fighter spawn overrides require a capital ship");

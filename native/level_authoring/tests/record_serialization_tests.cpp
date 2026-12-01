@@ -2,7 +2,8 @@
 #include <ioj/levels/authoring/definition_reader.h>
 #include <ioj/levels/authoring/level_definition_writer.h>
 #include <ioj/levels/authoring/level_inputs_reader.h>
-#include <ioj/levels/authoring/level_inputs_writer.h>
+#include <ioj/levels/authoring/positional_inputs_writer.h>
+#include <ioj/levels/entity_spawn_definition_writer.h>
 #include <ioj/settings/settings_values_reader.h>
 #include <ioj/settings/settings_values_writer.h>
 #include <ioj/testing/files.h>
@@ -96,13 +97,14 @@ TEST(SchemeSerialization, SettingsRoundTripWithNestedDifferencesAndFalseValues) 
 }
 
 TEST(SchemeSerialization, SymbolsRemainSymbolsAndOptionalRecordsPreserveTheirBase) {
-    auto base{decode_record<EntityInput>(R"(
+    auto base{decode_record<EntitySpawnDefinition>(R"(
       (entity :id 'enemy :archetype 'static-turret :team 'red :position '(0 0 0) :health 50))")};
     for (auto const name : {"with spaces", "123", "semi;colon", "quote\"slash\\"}) {
         auto changed{base};
         changed.id = EntityId{name};
         changed.health.reset();
-        EXPECT_TRUE(s7::equivalent(decode_record<EntityInput>(s7::serialize(changed)), changed));
+        EXPECT_TRUE(
+            s7::equivalent(decode_record<EntitySpawnDefinition>(s7::serialize(changed)), changed));
         EXPECT_TRUE(s7::equivalent(apply_record(base, s7::serialize(changed, base)), changed));
     }
 }
@@ -151,8 +153,7 @@ TEST(SchemeRecords, HumanRootComposesAnIncompleteGeneratedBaseline) {
     EXPECT_EQ(level->settings().tick.tick_rate.hz(), 90.);
     EXPECT_EQ(level->settings().tick.time_scale.get(), 3.);
     ASSERT_EQ(level->entities().size(), 2u);
-    EXPECT_TRUE(
-        s7::equivalent(make_entity_input(level->entities().front()), input->entities.front()));
+    EXPECT_EQ(level->entities().front(), input->entities.front());
     EXPECT_EQ(level->player_entity_id(), EntityId{"pilot"});
     std::filesystem::remove_all(directory);
 }

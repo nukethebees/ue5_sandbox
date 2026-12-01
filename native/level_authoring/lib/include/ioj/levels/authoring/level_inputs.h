@@ -3,18 +3,14 @@
 
 #pragma once
 
-#include "ioj/constrained_numbers.h"
 #include "ioj/levels/authoring/positional_inputs.h"
-#include "ioj/levels/entity_archetype.h"
+#include "ioj/levels/entity_spawn_definition.h"
 #include "ioj/levels/identifiers.h"
 #include "ioj/levels/level_camera_definition.h"
 #include "ioj/levels/logic_definition.h"
-#include "ioj/levels/team.h"
 #include "ioj/s7/ast_result.h"
 #include "ioj/s7/record_schema.h"
 #include "ioj/settings/settings.h"
-#include "ioj/settings/simulation_constraints.h"
-#include "ioj/vector_value_math.h"
 #include <ioj/world_aabb.h>
 
 #include <array>
@@ -29,34 +25,6 @@
 #endif
 
 namespace ioj::levels::authoring {
-struct EntityInput {
-    static constexpr std::array<std::string_view, 11> member_names{
-        "id",
-        "archetype",
-        "team",
-        "position",
-        "rotation",
-        "spawn_at",
-        "health",
-        "laser_damage",
-        "initial_spawn_delay",
-        "spawn_cooldown",
-        "initial_fire_point",
-    };
-
-    EntityId id{};
-    EntityArchetype archetype{};
-    Team team{};
-    Vector3d position{};
-    Vector3d rotation{};
-    ioj::NonNegativeFinite<double> spawn_at{};
-    std::optional<ioj::settings::PositiveHealth> health{};
-    std::optional<ioj::NonNegative<std::int32_t>> laser_damage{};
-    std::optional<ioj::NonNegativeFinite<float>> initial_spawn_delay{};
-    std::optional<ioj::NonNegativeFinite<float>> spawn_cooldown{};
-    std::optional<ioj::NonNegative<std::int32_t>> initial_fire_point{};
-};
-
 struct LevelInput {
     LevelId id{};
     std::string title{};
@@ -68,7 +36,7 @@ struct LevelInput {
     ioj::settings::Settings settings{};
     LogicDefinition logic{};
     std::vector<ioj::WorldAABB> static_collision{};
-    std::vector<ioj::levels::authoring::EntityInput> entities{};
+    std::vector<ioj::levels::EntitySpawnDefinition> entities{};
 };
 
 struct CatalogInput {
@@ -77,27 +45,6 @@ struct CatalogInput {
 };
 } // namespace ioj::levels::authoring
 namespace ioj::s7 {
-template <>
-struct RecordSchema<levels::authoring::EntityInput> {
-    static constexpr std::string_view tag{"entity"};
-
-    static constexpr std::array<std::string_view, 11> field_names{
-        "id",
-        "archetype",
-        "team",
-        "position",
-        "rotation",
-        "spawn-at",
-        "health",
-        "laser-damage",
-        "initial-spawn-delay",
-        "spawn-cooldown",
-        "initial-fire-point",
-    };
-
-    static constexpr bool writable{true};
-};
-
 template <>
 struct RecordSchema<levels::authoring::LevelInput> {
     static constexpr std::string_view tag{"level"};

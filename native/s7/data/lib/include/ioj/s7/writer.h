@@ -4,6 +4,7 @@
 #include <ioj/constrained_value.h>
 #include <ioj/enum_traits.h>
 #include <ioj/frequency.h>
+#include <ioj/rotator_types.h>
 #include <ioj/s7/record_field.h>
 #include <ioj/s7/record_schema.h>
 #include <ioj/s7/source_format.h>
@@ -214,6 +215,13 @@ struct TypeWriter<Vector<T, N>> {
     static auto write(SExprIR& ir, Vector<T, N> const& value, Vector<T, N> const*) -> Expr {
         return ir.quote(
             ir.list(value.elements, [&](auto element) { return s7::write(ir, element); }));
+    }
+};
+
+template <>
+struct TypeWriter<Rotator3d> {
+    static auto write(SExprIR& ir, Rotator3d const& rotation, Rotator3d const*) -> Expr {
+        return s7::write(ir, Vector<double, 3>{rotation.pitch, rotation.yaw, rotation.roll});
     }
 };
 

@@ -639,7 +639,7 @@ TEST(NativeLevelAuthoringReader, IntegerFieldsRequireExactInt32Values) {
         SCOPED_TRACE(value);
         auto const result{read(value)};
         ASSERT_TRUE(result);
-        EXPECT_EQ(result->entities()[0].overrides.health->get().value(),
+        EXPECT_EQ(result->entities()[0].health->get().value(),
                   std::numeric_limits<std::int32_t>::max());
     }
 
@@ -731,7 +731,7 @@ TEST(NativeLevelAuthoringReader, FloatFieldsRejectNonfiniteAndUnrepresentableVal
                                                       value))};
         if (value == "0.5") {
             ASSERT_TRUE(result) << format_diagnostics(result.error());
-            EXPECT_EQ(result->entities()[1].overrides.initial_spawn_delay, 0.5f);
+            EXPECT_EQ(result->entities()[1].initial_spawn_delay, 0.5f);
         } else {
             ASSERT_FALSE(result);
             EXPECT_TRUE(has_code(result.error(), DiagnosticCode::InvalidNumber));

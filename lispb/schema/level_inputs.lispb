@@ -74,6 +74,41 @@
     (projections (cpp)))
   )
 
+(module entity_spawn_definition
+  :header "native/levels/lib/include/ioj/levels/entity_spawn_definition.h"
+  :header-include "ioj/levels/entity_spawn_definition.h"
+  :namespace ioj::levels
+  :prelude #cpp{
+#include <cstdint>
+#include <optional>
+
+#ifdef IOJ_NATIVE_POLICY_ACTIVE
+#pragma clang diagnostic push
+#pragma clang diagnostic ignored "-Wioj-optional-member"
+#endif
+}cpp#
+  :epilogue #cpp{
+#ifdef IOJ_NATIVE_POLICY_ACTIVE
+#pragma clang diagnostic pop
+#endif
+}cpp#
+  (record EntitySpawnDefinition :comparison equality :generate-s7-writer true
+    :s7-writer-includes ("ioj/levels/authoring/identifier_writer.h")
+    :generate-s7-reader true :s7-tag "entity"
+    :s7-reader-includes ("ioj/levels/authoring/identifier_reader.h")
+    (member id @input_entity_id :initializer "")
+    (member archetype ioj::levels::EntityArchetype :initializer "EntityArchetype::PlayerFighter" :required true)
+    (member team ioj::Team :initializer "" :required true)
+    (member position @native_vector3d :initializer "" :required true)
+    (member rotation @native_rotator_3d :initializer "")
+    (member spawn_time_seconds @nonnegative_double :initializer "" :s7-name "spawn-at")
+    (member health @input_optional_health :initializer "")
+    (member laser_damage @input_optional_nonnegative_int :initializer "")
+    (member initial_spawn_delay @input_optional_delay :initializer "")
+    (member spawn_cooldown @input_optional_delay :initializer "")
+    (member initial_fire_point @input_optional_nonnegative_int :initializer "")
+    (projections (cpp))))
+
 (module level_inputs
   :header "native/level_authoring/lib/include/ioj/levels/authoring/level_inputs.h"
   :header-include "ioj/levels/authoring/level_inputs.h"
@@ -91,28 +126,11 @@
 #pragma clang diagnostic pop
 #endif
 }cpp#
-  (record EntityInput :generate-s7-writer true
-    :s7-writer-includes ("ioj/levels/authoring/identifier_writer.h" "ioj/levels/authoring/positional_inputs_writer.h" "ioj/levels/level_camera_definition_writer.h")
-    :generate-member-names true :generate-s7-reader true :s7-tag "entity"
-    :s7-reader-includes ("ioj/levels/authoring/input_readers.h"
-                        "ioj/levels/authoring/positional_inputs_reader.h")
-    (member id @input_entity_id :initializer "")
-    (member archetype ioj::levels::EntityArchetype :initializer "" :required true)
-    (member team ioj::Team :initializer "" :required true)
-    (member position @native_vector3d :initializer "" :required true)
-    (member rotation @native_vector3d :initializer "")
-    (member spawn_at @nonnegative_double :initializer "")
-    (member health @input_optional_health :initializer "")
-    (member laser_damage @input_optional_nonnegative_int :initializer "")
-    (member initial_spawn_delay @input_optional_delay :initializer "")
-    (member spawn_cooldown @input_optional_delay :initializer "")
-    (member initial_fire_point @input_optional_nonnegative_int :initializer "")
-    (projections (cpp)))
-
-
   (record LevelInput
     :generate-s7-reader true :s7-tag "level"
-    :s7-reader-includes ("ioj/levels/level_camera_definition_reader.h" "ioj/world_aabb_reader.h")
+    :s7-reader-includes ("ioj/levels/authoring/input_readers.h" "ioj/levels/authoring/positional_inputs_reader.h"
+                        "ioj/levels/entity_spawn_definition_reader.h" "ioj/levels/level_camera_definition_reader.h"
+                        "ioj/world_aabb_reader.h")
     (member id @input_level_id :initializer "" :required true)
     (member title @native_string :initializer "" :required true)
     (member description @native_string :initializer "")

@@ -1,53 +1,36 @@
 #include <ioj/levels/authoring/level_definition_writer.h>
 
-#include <ioj/levels/authoring/level_inputs_writer.h>
+#include <ioj/levels/authoring/positional_inputs_writer.h>
+#include <ioj/levels/entity_spawn_definition_reader.h>
+#include <ioj/levels/entity_spawn_definition_writer.h>
 #include <ioj/s7/ast.h>
 #include <ioj/settings/entity_geometry_writer.h>
 #include <ioj/world_aabb_writer.h>
 
+#include <algorithm>
 #include <format>
+#include <string_view>
 
 namespace ioj::levels::authoring {
 auto serialize_entity_geometry(settings::EntityGeometry const& geometry) -> std::string {
     return s7::serialize(geometry);
 }
 
-auto equivalent_entities(std::vector<EntityInput> const& left,
-                         std::vector<EntityInput> const& right) -> bool {
-    return s7::equivalent(left, right);
-}
-
-auto make_entity_input(EntitySpawnDefinition const& entity) -> EntityInput {
-    return {.id = entity.id,
-            .archetype = entity.archetype,
-            .team = entity.team,
-            .position = entity.position,
-            .rotation = {entity.rotation.pitch, entity.rotation.yaw, entity.rotation.roll},
-            .spawn_at = entity.spawn_time_seconds,
-            .health = entity.overrides.health,
-            .laser_damage = entity.overrides.laser_damage,
-            .initial_spawn_delay = entity.overrides.initial_spawn_delay,
-            .spawn_cooldown = entity.overrides.spawn_cooldown,
-            .initial_fire_point = entity.overrides.initial_fire_point};
-}
-
 namespace {
-auto entity_form(s7::SExprIR& ir, EntityInput const& entity) -> s7::Expr {
-    auto form{ir.form("entity")};
+auto entity_form(s7::SExprIR& ir, EntitySpawnDefinition const& entity) -> s7::Expr {
+    using Schema = s7::RecordSchema<EntitySpawnDefinition>;
+    auto form{ir.form(Schema::tag)};
     s7::PropertyWriter writer{ir, form};
-    writer("id", entity.id);
-    writer("archetype", entity.archetype);
-    writer("team", entity.team);
-    writer("position", entity.position);
-
-    EntityInput const defaults{};
-    writer("rotation", entity.rotation, &defaults.rotation);
-    writer("spawn-at", entity.spawn_at, &defaults.spawn_at);
-    writer("health", entity.health, &defaults.health);
-    writer("laser-damage", entity.laser_damage, &defaults.laser_damage);
-    writer("initial-spawn-delay", entity.initial_spawn_delay, &defaults.initial_spawn_delay);
-    writer("spawn-cooldown", entity.spawn_cooldown, &defaults.spawn_cooldown);
-    writer("initial-fire-point", entity.initial_fire_point, &defaults.initial_fire_point);
+    EntitySpawnDefinition const defaults{};
+    s7::RecordWriter<EntitySpawnDefinition>::properties(
+        entity,
+        &defaults,
+        [&](std::string_view name, auto const& value, auto const* default_value) {
+            auto const required{std::ranges::any_of(
+                s7::TypeReader<EntitySpawnDefinition>::required,
+                [name](auto index) { return Schema::field_names[index] == name; })};
+            writer(name, value, required ? nullptr : default_value);
+        });
     return form.build();
 }
 
