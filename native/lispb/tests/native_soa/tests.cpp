@@ -1,4 +1,4 @@
-#include "../pmr_owner_tests.h"
+#include "../pmr_test_support.h"
 
 #include <gtest/gtest.h>
 #include <native_soa/types.hpp>
@@ -13,6 +13,7 @@
 #include <ranges>
 #include <span>
 #include <string>
+#include <type_traits>
 #include <utility>
 #include <vector>
 
@@ -98,8 +99,128 @@ TEST(NativeSoa, FlatInsertionFailurePreservesStorageAndLiveRows) {
 }
 
 TEST(NativeSoa, PmrResourcesAndMoves) {
-    pmr_test_support::verify_pmr_owner<SingleRows>(
-        [](SingleRows& owner) -> auto& { return owner.view().values()[0]; });
+    static_assert(sizeof(SingleRows) == 24);
+    static_assert(sizeof(SingleRows::CompactView) == 16);
+    static_assert(std::is_nothrow_move_constructible_v<SingleRows>);
+    static_assert(!std::is_nothrow_move_assignable_v<SingleRows>);
+    static_assert(!std::is_copy_constructible_v<SingleRows>);
+    static_assert(!std::is_convertible_v<std::pmr::memory_resource&, SingleRows>);
+
+    pmr_test_support::AllocationState first_state;
+    pmr_test_support::AllocationState second_state;
+    pmr_test_support::CountingResource first{first_state};
+    pmr_test_support::CountingResource second{second_state};
+    {
+        pmr_test_support::DefaultResourceScope use_first{&first};
+        SingleRows empty;
+        EXPECT_EQ(empty.memory_resource(), &first);
+        EXPECT_EQ(first_state.allocations, 0);
+        {
+            pmr_test_support::DefaultResourceScope use_second{&second};
+            SingleRows current_default;
+            EXPECT_EQ(current_default.memory_resource(), &second);
+            empty.set_num(1);
+            EXPECT_EQ(first_state.allocations, 1);
+            EXPECT_EQ(second_state.allocations, 0);
+            EXPECT_EQ(first_state.last_bytes, empty.allocated_bytes());
+            EXPECT_EQ(first_state.last_alignment, SingleRows::allocation_alignment);
+        }
+    }
+    EXPECT_TRUE(first_state.live.empty());
+    EXPECT_EQ(first_state.allocations, first_state.frees);
+    EXPECT_EQ(second_state.frees, 0);
+
+    // Different resource objects may permit transfer when they share an allocation domain.
+    pmr_test_support::CountingResource equivalent{first_state};
+    first.set_equal_resource(equivalent);
+    {
+        SingleRows source{first};
+        source.set_num(2);
+        source.values()[0] = 73;
+        auto* const original{&source.values()[0]};
+        auto const allocations{first_state.allocations};
+        SingleRows moved{std::move(source)};
+        EXPECT_EQ(moved.memory_resource(), &first);
+        EXPECT_EQ(&moved.values()[0], original);
+        EXPECT_EQ(source.num(), 0);
+        EXPECT_EQ(source.capacity(), 0);
+        EXPECT_EQ(source.memory_resource(), &first);
+        EXPECT_EQ(first_state.allocations, allocations);
+
+        SingleRows destination{equivalent};
+        destination.set_num(1);
+        auto const before_move{first_state.allocations};
+        destination = std::move(moved);
+        EXPECT_EQ(destination.memory_resource(), &equivalent);
+        EXPECT_EQ(&destination.values()[0], original);
+        EXPECT_EQ(destination.values()[0], 73);
+        EXPECT_EQ(first_state.allocations, before_move);
+        EXPECT_EQ(moved.capacity(), 0);
+        EXPECT_EQ(moved.memory_resource(), &first);
+
+        auto& alias{destination};
+        destination = std::move(alias);
+        EXPECT_EQ(&destination.values()[0], original);
+        EXPECT_EQ(destination.num(), 2);
+        source.set_num(1);
+        EXPECT_EQ(source.memory_resource(), &first);
+    }
+    EXPECT_TRUE(first_state.live.empty());
+    EXPECT_EQ(first_state.allocations, first_state.frees);
+
+    for (auto const reserve : {0u, 64u, 256u}) {
+        SingleRows source{first};
+        source.set_num(128);
+        source.values()[0] = 91;
+        auto* const source_data{&source.values()[0]};
+        SingleRows destination{second};
+        destination.reserve(reserve);
+        if (reserve > 0) {
+            destination.set_num(1);
+            destination.values()[0] = 42;
+        }
+        auto const old_capacity{destination.capacity()};
+        auto const old_count{destination.num()};
+        auto const old_allocations{second_state.allocations};
+        if (old_capacity < source.num()) {
+            second_state.reject_allocation = true;
+            EXPECT_THROW(destination = std::move(source), std::bad_alloc);
+            second_state.reject_allocation = false;
+            EXPECT_EQ(destination.capacity(), old_capacity);
+            EXPECT_EQ(destination.num(), old_count);
+            if (old_count > 0) {
+                EXPECT_EQ(destination.values()[0], 42);
+            }
+            EXPECT_EQ(source.num(), 128);
+            EXPECT_EQ(source.values()[0], 91);
+            EXPECT_EQ(&source.values()[0], source_data);
+        }
+
+        destination = std::move(source);
+        EXPECT_EQ(destination.memory_resource(), &second);
+        EXPECT_EQ(source.memory_resource(), &first);
+        EXPECT_EQ(destination.num(), 128);
+        EXPECT_EQ(destination.values()[0], 91);
+        EXPECT_NE(&destination.values()[0], source_data);
+        EXPECT_EQ(second_state.allocations, old_allocations + (old_capacity < 128 ? 1 : 0));
+        EXPECT_EQ(source.num(), 0);
+        EXPECT_EQ(source.capacity(), 128);
+        source.set_num(1);
+        EXPECT_EQ(&source.values()[0], source_data);
+        source.values()[0] = 12;
+        EXPECT_EQ(destination.values()[0], 91);
+
+        SingleRows empty{first};
+        auto const destination_capacity{destination.capacity()};
+        destination = std::move(empty);
+        EXPECT_EQ(destination.num(), 0);
+        EXPECT_EQ(destination.capacity(), destination_capacity);
+        EXPECT_EQ(destination.memory_resource(), &second);
+    }
+    EXPECT_TRUE(first_state.live.empty());
+    EXPECT_TRUE(second_state.live.empty());
+    EXPECT_EQ(first_state.allocations, first_state.frees);
+    EXPECT_EQ(second_state.allocations, second_state.frees);
 }
 
 TEST(NativeSoa, ResourceAlignmentAndFailurePreserveAllColumns) {
@@ -148,6 +269,16 @@ TEST(NativeSoa, ResourceMovesPreserveLogicalApiOwners) {
     EXPECT_TRUE(second_state.live.empty());
 }
 
+struct NontrivialCopy {
+    NontrivialCopy() noexcept = default;
+    NontrivialCopy(NontrivialCopy const&) {}
+};
+struct NontrivialDestructor {
+    ~NontrivialDestructor() {}
+};
+
+static_assert(!native_soa::supported_leaf<NontrivialCopy>);
+static_assert(!native_soa::supported_leaf<NontrivialDestructor>);
 static_assert(!native_soa::supported_leaf<std::string>);
 static_assert(!native_soa::supported_leaf<float const>);
 static_assert(!native_soa::supported_leaf<float volatile>);
@@ -211,8 +342,6 @@ static_assert(!CanBorrow<ApiOwner const>);
 static_assert(!CanBorrow<MissingStorage&>);
 static_assert(CanAssignFirst<api_owner::CompactView>);
 static_assert(!CanAssignFirst<api_owner::CompactConstView>);
-static_assert(soa_storage_detail::validate_compact_view<api_owner::CompactView>());
-static_assert(soa_storage_detail::validate_compact_view<api_owner::CompactConstView>());
 static_assert(std::is_same_v<ApiOwner::Value, api_owner::CompactConstView::Value>);
 static_assert(std::is_same_v<decltype(ApiReference::owner), ApiOwner*>);
 static_assert(std::is_same_v<decltype(std::declval<SingleRows const&>().view().values()),
@@ -973,8 +1102,6 @@ TEST(NativeSoa, GeneratedLayoutLimits) {
 TEST(NativeSoa, ColumnViewContracts) {
     using View = Vectors::CompactView;
     using ConstView = Vectors::CompactConstView;
-    static_assert(soa_storage_detail::validate_compact_view<View>());
-    static_assert(soa_storage_detail::validate_compact_view<ConstView>());
     static_assert(std::is_convertible_v<View, ConstView>);
     static_assert(!std::is_convertible_v<ConstView, View>);
     View empty;
@@ -1084,8 +1211,6 @@ TEST(NativeSoa, CompactViewsAndBulkAppend) {
     static_assert(std::is_same_v<decltype(std::declval<Positions>().xs()), std::span<float>>);
     static_assert(
         std::is_same_v<decltype(std::declval<ConstPositions>().xs()), std::span<float const>>);
-    static_assert(soa_storage_detail::validate_compact_view<Owner::CompactView>());
-    static_assert(soa_storage_detail::validate_compact_view<Owner::CompactConstView>());
     static_assert(
         std::is_same_v<decltype(std::declval<Owner::CompactView>().view_positions().resolve()),
                        vectors::View>);

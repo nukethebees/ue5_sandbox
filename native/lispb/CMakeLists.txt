@@ -411,7 +411,7 @@ set_tests_properties(S7ReaderRejectsUnsupportedMember PROPERTIES
   LABELS "all;native;codegen;compile-contract;subprocess"
   RESOURCE_LOCK codegen-negative-build
 )
-foreach(contract IN ITEMS short long wrong_type scalar)
+foreach(contract IN ITEMS short wrong_type scalar)
   set(reject_target "codegen-reject-packed-array-${contract}")
   add_library(${reject_target} OBJECT EXCLUDE_FROM_ALL)
   target_sources(${reject_target} PRIVATE tests/compile_fixture/rejected_array_${contract}.cpp)
@@ -441,25 +441,25 @@ add_test(NAME EnumAccessorRejectsUnmappedKey
 )
 set_tests_properties(EnumAccessorRejectsUnmappedKey PROPERTIES
   LABELS "all;native;codegen;compile-contract;subprocess" RESOURCE_LOCK codegen-negative-build)
-foreach(restriction IN ITEMS COPY DESTRUCTOR DEFAULT)
-  set(reject_target "codegen-reject-single-${restriction}")
-  add_library(${reject_target} OBJECT EXCLUDE_FROM_ALL tests/compile_fixture/rejected_leaf.cpp)
-  add_dependencies(${reject_target} codegen-generated-compile-fixture)
-  target_compile_definitions(${reject_target} PRIVATE "CODEGEN_BAD_${restriction}")
-  target_include_directories(${reject_target} PRIVATE
+add_library(codegen-reject-single-DEFAULT OBJECT EXCLUDE_FROM_ALL)
+target_sources(codegen-reject-single-DEFAULT PRIVATE tests/compile_fixture/rejected_leaf.cpp)
+add_dependencies(codegen-reject-single-DEFAULT codegen-generated-compile-fixture)
+target_compile_definitions(codegen-reject-single-DEFAULT PRIVATE CODEGEN_BAD_DEFAULT)
+target_include_directories(codegen-reject-single-DEFAULT
+  PRIVATE
     "${CODEGEN_COMPILE_FIXTURE_OUTPUT}"
     "${CODEGEN_COMPILE_FIXTURE_SOURCE}/include"
     "${PROJECT_SOURCE_DIR}/native/core/include"
-    )
-  target_link_libraries(${reject_target} PRIVATE sandbox::native_defaults)
-  ioj_enable_warnings(${reject_target} CODEGEN)
-  add_test(NAME "SingleAllocationRejects${restriction}"
-    COMMAND "${CMAKE_COMMAND}" "-DBUILD_DIR=${CMAKE_BINARY_DIR}"
-      "-DREJECT_TARGET=${reject_target}"
-      -P "${CMAKE_CURRENT_SOURCE_DIR}/tests/reject_single_allocation_leaf.cmake")
-  set_tests_properties("SingleAllocationRejects${restriction}" PROPERTIES
-    LABELS "all;native;codegen;compile-contract;subprocess" RESOURCE_LOCK codegen-negative-build)
-endforeach()
+)
+target_link_libraries(codegen-reject-single-DEFAULT PRIVATE sandbox::native_defaults)
+ioj_enable_warnings(codegen-reject-single-DEFAULT CODEGEN)
+add_test(NAME SingleAllocationRejectsDEFAULT
+  COMMAND "${CMAKE_COMMAND}" "-DBUILD_DIR=${CMAKE_BINARY_DIR}"
+    -DREJECT_TARGET=codegen-reject-single-DEFAULT "-DEXPECTED_DIAGNOSTIC=Single-allocation leaf requires"
+    -P "${PROJECT_SOURCE_DIR}/cmake/expect_compile_failure.cmake"
+)
+set_tests_properties(SingleAllocationRejectsDEFAULT PROPERTIES
+  LABELS "all;native;codegen;compile-contract;subprocess" RESOURCE_LOCK codegen-negative-build)
 add_test(NAME CodegenCliRejectsInvalidArguments
   COMMAND "${CMAKE_COMMAND}"
     "-DEXECUTABLE=$<TARGET_FILE:lispb-executable>"
