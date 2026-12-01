@@ -78,47 +78,6 @@ class Combination:
         return values
 
 
-@dataclass(frozen=True)
-class RejectedCombination:
-    category: str
-    value: str
-    reason: str
-
-
-EXPLICITLY_UNSUPPORTED = (
-    RejectedCombination(
-        "platform",
-        "linux",
-        "The repository has no Linux platform or toolchain definition.",
-    ),
-    RejectedCombination(
-        "architecture",
-        "arm64",
-        "The Windows toolchains and native SIMD targets are currently x64-only.",
-    ),
-    RejectedCombination(
-        "compiler",
-        "clang",
-        "Only the Windows MSVC-compatible clang-cl driver is configured.",
-    ),
-    RejectedCombination(
-        "compiler",
-        "gcc",
-        "The repository has no supported GCC toolchain definition.",
-    ),
-    RejectedCombination(
-        "feature",
-        "coverage",
-        "No native coverage instrumentation or reporting flow exists.",
-    ),
-    RejectedCombination(
-        "feature",
-        "ubsan",
-        "UndefinedBehaviorSanitizer has not been validated by the project.",
-    ),
-)
-
-
 def expand_matrix(
     platforms: Iterable[Platform],
     configurations: Iterable[Configuration],
