@@ -46,9 +46,8 @@ constexpr std::string_view kernel_source = R"(
 
 using lispb::test_support::TemporaryProject;
 
-auto compile(TemporaryProject const& project,
-             std::vector<std::filesystem::path> const& inputs,
-             bool const check = false) -> int {
+auto compile(TemporaryProject const& project, std::vector<std::filesystem::path> const& inputs)
+    -> int {
     auto const root{project.path({})};
     lispb::Strings strings;
     lispb::Diagnostics diagnostics{strings};
@@ -63,23 +62,18 @@ auto compile(TemporaryProject const& project,
         files.push_back(sources.add(input.generic_string(), project.read(input)));
     }
     kernel_codegen::compile(syntax, document, cpp, compilation, files, true);
-    return lispb::publish(
-        compilation,
-        {.path_base = root / "generated", .output_root = root / "generated", .check_only = check});
+    return lispb::publish(compilation,
+                          {.path_base = root / "generated", .output_root = root / "generated"});
 }
 
-TEST(KernelCompiler, WritesChecksAndDetectsStaleOutputs) {
-    TemporaryProject project{"kernel", "check-mode"};
+TEST(KernelCompiler, WritesKernelHeaderSourceAndInventory) {
+    TemporaryProject project{"kernel", "outputs"};
     project.write("array_math.lispb", kernel_source);
     ASSERT_EQ(compile(project, {"array_math.lispb"}), 0);
     EXPECT_TRUE(
         project.read("generated/ArrayKernels.h").contains("multiply(std::span<float const>"));
     EXPECT_TRUE(project.read("generated/ArrayKernels.cpp").contains("lhs[i] * rhs"));
     EXPECT_TRUE(project.read("generated/.lispb-outputs").contains("ArrayKernels.cpp"));
-    EXPECT_EQ(compile(project, {"array_math.lispb"}, true), 0);
-
-    project.write("generated/ArrayKernels.h", "stale\n");
-    EXPECT_EQ(compile(project, {"array_math.lispb"}, true), 1);
 }
 
 TEST(KernelCompiler, ValidationDoesNotProduceArtifacts) {

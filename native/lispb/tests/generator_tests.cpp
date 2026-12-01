@@ -1,4 +1,5 @@
 #include "compiler_test_context.h"
+#include "temporary_project.h"
 #include "test_utilities.h"
 #include "text_expectations.h"
 
@@ -149,13 +150,14 @@ TEST(Generator, WritesAndChecksOutputRoots) {
 }
 
 TEST(Generator, ReportsMissingGeneratedFilesAsStale) {
-    auto const directory{std::filesystem::temp_directory_path() / "lispb-missing-generation-test"};
-    std::error_code ignored;
-    std::filesystem::remove_all(directory, ignored);
+    test_support::TemporaryProject project{"generator", "missing-output"};
+    auto const directory{project.path({})};
+    std::vector<GeneratedFile> const files{{"Generated/Missing.h", "content\n"}};
 
-    EXPECT_EQ(generate_files(
-                  {GeneratedFile{"Generated/Missing.h", "content\n"}}, directory, directory, true),
-              1);
+    EXPECT_EQ(generate_files(files, directory, directory, true), 1);
+    ASSERT_EQ(generate_files(files, directory, directory, false), 0);
+    ASSERT_TRUE(std::filesystem::remove(directory / "Generated/Missing.h"));
+    EXPECT_EQ(generate_files(files, directory, directory, true), 1);
 }
 
 class InvalidDirectOutputPaths : public testing::TestWithParam<std::vector<GeneratedFile>> {};

@@ -85,6 +85,7 @@ TEST(SlateCompiler, WritesMultipleOwnersAndQualifiedOutputPaths) {
   (function Build
     (params)
     (SImage)))
+(widget-library Example::Images (function Build (params) (SImage)))
 )");
 
     ASSERT_EQ(compile(project, {"panels.lispb"}), 0);
@@ -95,28 +96,14 @@ TEST(SlateCompiler, WritesMultipleOwnersAndQualifiedOutputPaths) {
         qualified_output,
         {"namespace SlateGenerated::Example", "using ThisClass = ::Example::SSecondPanel;"});
 
+    EXPECT_TRUE(
+        project.read("generated/Example/Images.slate.generated.h").contains("inline auto Build()"));
+
     auto const inventory{project.read("generated/.lispb-outputs")};
-    expect_contains_all(
-        inventory, {"SFirstPanel.slate.generated.h", "Example/SSecondPanel.slate.generated.h"});
-}
-
-TEST(SlateCompiler, CheckModeDetectsStaleAndMissingOutputs) {
-    TemporaryProject project{"slate", "check-mode"};
-    project.write("panel.lispb", R"(
-(widget-class SPanel
-  (function Build
-    (params)
-    (SButton)))
-)");
-    ASSERT_EQ(compile(project, {"panel.lispb"}), 0);
-    EXPECT_EQ(compile(project, {"panel.lispb"}, {}, true), 0);
-
-    project.write("generated/SPanel.slate.generated.h", "stale\n");
-    EXPECT_EQ(compile(project, {"panel.lispb"}, {}, true), 1);
-
-    ASSERT_EQ(compile(project, {"panel.lispb"}), 0);
-    ASSERT_TRUE(std::filesystem::remove(project.path("generated/SPanel.slate.generated.h")));
-    EXPECT_EQ(compile(project, {"panel.lispb"}, {}, true), 1);
+    expect_contains_all(inventory,
+                        {"SFirstPanel.slate.generated.h",
+                         "Example/SSecondPanel.slate.generated.h",
+                         "Example/Images.slate.generated.h"});
 }
 
 TEST(SlateCompiler, RejectsDuplicateOwnersAcrossInputs) {
@@ -307,22 +294,6 @@ TEST(SlateCompiler, RestrictsIncludedFilesAndIsolatesMacrosBetweenInputs) {
     project.write("other.lispb", "(widget-class SOther (builder))");
     EXPECT_TRUE(compile_error(project, {"panel.lispb", "other.lispb"})
                     .contains("expected 'function' declaration"));
-}
-
-TEST(SlateCompiler, LibraryMigrationRemovesTheObsoleteOwnerHeader) {
-    TemporaryProject project{"slate", "library-migration"};
-    project.write("panel.lispb", "(widget-class FOwner (function Build (params) (SImage)))");
-    ASSERT_EQ(compile(project, {"panel.lispb"}), 0);
-    project.write("Common.lispb", "(defmacro image () (SImage))");
-    project.write("panel.lispb", R"(
-(include "Common.lispb")
-(widget-library Example::Images (function Build (params) (image)))
-)");
-    ASSERT_EQ(compile(project, {"panel.lispb"}), 0);
-    EXPECT_FALSE(std::filesystem::exists(project.path("generated/FOwner.slate.generated.h")));
-    EXPECT_TRUE(
-        project.read("generated/Example/Images.slate.generated.h").contains("inline auto Build()"));
-    EXPECT_EQ(compile(project, {"panel.lispb"}, {}, true), 0);
 }
 
 TEST(SlateCompiler, ExpansionResolvesIncludesAndNeverWritesGeneratedFiles) {
