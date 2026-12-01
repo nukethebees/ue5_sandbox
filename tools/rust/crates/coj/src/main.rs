@@ -94,87 +94,38 @@ fn prepare_worktree() -> Result<(), String> {
 fn main() -> ExitCode {
     let arguments = std::env::args_os().skip(1).collect::<Vec<_>>();
 
-    if arguments.first().is_some_and(|arg| {
-        matches!(
-            arg.to_str(),
-            Some(
-                "format"
-                    | "unreal-build"
-                    | "presets"
-                    | "tidy"
-                    | "policy"
-                    | "unreal"
-                    | "editor"
-                    | "run-staged"
-                    | "benchmark"
-                    | "profile-build"
-            )
-        )
-    }) {
-        let result = match arguments[0].to_str().unwrap() {
-            "format" => format::run(&arguments[1..]),
-            "presets" => presets::run(&arguments[1..]),
-            "tidy" | "policy" => tidy::run(&arguments),
-            "unreal" => unreal::run(&arguments[1..]),
-            "editor" => unreal::editor(&arguments[1..]),
-            "run-staged" => unreal::run_staged(&arguments[1..]),
-            "benchmark" => benchmark::run(&arguments[1..]),
-            "profile-build" => profile_build::run(&arguments[1..]),
-            _ => unreal_build::run(&arguments[1..]),
-        };
-        match result {
-            Ok(code) => std::process::exit(code),
-            Err(error) => {
-                eprintln!("coj: {error}");
-                return ExitCode::FAILURE;
-            }
-        }
-    }
-
-    if arguments.first().is_some_and(|arg| arg == "git") {
-        match git::run(&arguments[1..]) {
-            Ok(code) => std::process::exit(code),
-            Err(error) => {
-                eprintln!("coj: {error}");
-                return ExitCode::FAILURE;
-            }
-        }
-    }
-
-    if arguments.first().is_some_and(|arg| arg == "integrate") {
-        return match integrate::run(&arguments[1..]) {
-            Ok(()) => ExitCode::SUCCESS,
-            Err(error) => {
-                eprintln!("coj: {error}");
-                ExitCode::FAILURE
-            }
-        };
-    }
-
-    if arguments.len() == 1 && arguments[0] == "--version" {
-        println!("coj {}", env!("CARGO_PKG_VERSION"));
-        return ExitCode::SUCCESS;
-    }
-
-    if arguments.len() == 1 && (arguments[0] == "--help" || arguments[0] == "-h") {
-        println!("{USAGE}");
-        return ExitCode::SUCCESS;
-    }
-
-    if arguments.len() != 1 {
-        eprintln!("{USAGE}");
-        return ExitCode::from(2);
-    }
-
-    let result = if arguments[0] == "prepare-worktree" {
-        prepare_worktree()
-    } else {
+    let Some((command, args)) = arguments.split_first() else {
         eprintln!("{USAGE}");
         return ExitCode::from(2);
     };
-
+    let result = match command.to_str() {
+        Some("format") => format::run(args),
+        Some("presets") => presets::run(args),
+        Some("tidy" | "policy") => tidy::run(&arguments),
+        Some("unreal") => unreal::run(args),
+        Some("editor") => unreal::editor(args),
+        Some("run-staged") => unreal::run_staged(args),
+        Some("benchmark") => benchmark::run(args),
+        Some("profile-build") => profile_build::run(args),
+        Some("unreal-build") => unreal_build::run(args),
+        Some("git") => git::run(args),
+        Some("integrate") => integrate::run(args).map(|()| 0),
+        Some("prepare-worktree") if args.is_empty() => prepare_worktree().map(|()| 0),
+        Some("--version") if args.is_empty() => {
+            println!("coj {}", env!("CARGO_PKG_VERSION"));
+            return ExitCode::SUCCESS;
+        }
+        Some("--help" | "-h") if args.is_empty() => {
+            println!("{USAGE}");
+            return ExitCode::SUCCESS;
+        }
+        _ => {
+            eprintln!("{USAGE}");
+            return ExitCode::from(2);
+        }
+    };
     match result {
-        Ok(()) => ExitCode::SUCCESS,
+        Ok(code) => std::process::exit(code),
         Err(error) => {
             eprintln!("coj: {error}");
             ExitCode::FAILURE

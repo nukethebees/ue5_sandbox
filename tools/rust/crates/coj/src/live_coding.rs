@@ -1,33 +1,8 @@
-use std::error::Error;
-use std::fmt;
 use std::fs;
 use std::io;
 use std::path::Path;
 
 const TARGET_SECTION: &str = "/Script/LiveCoding.LiveCodingSettings";
-
-#[derive(Debug)]
-pub enum ToolError {
-    Io(io::Error),
-    InvalidEncoding(&'static str),
-}
-
-impl fmt::Display for ToolError {
-    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
-        match self {
-            Self::Io(error) => error.fmt(formatter),
-            Self::InvalidEncoding(message) => formatter.write_str(message),
-        }
-    }
-}
-
-impl Error for ToolError {}
-
-impl From<io::Error> for ToolError {
-    fn from(error: io::Error) -> Self {
-        Self::Io(error)
-    }
-}
 
 #[derive(Clone, Copy)]
 enum Encoding {
@@ -39,7 +14,7 @@ enum Encoding {
     Utf32Be,
 }
 
-pub fn disable(settings_path: &Path) -> Result<bool, ToolError> {
+pub fn disable(settings_path: &Path) -> io::Result<bool> {
     if !settings_path.exists() {
         return Ok(false);
     }
@@ -54,7 +29,7 @@ pub fn disable(settings_path: &Path) -> Result<bool, ToolError> {
     Ok(true)
 }
 
-fn decode(bytes: &[u8]) -> Result<(String, Encoding), ToolError> {
+fn decode(bytes: &[u8]) -> io::Result<(String, Encoding)> {
     // Check UTF-32 first to disambiguate the shared UTF-16 prefix.
     if let Some(contents) = bytes.strip_prefix(&[0xff, 0xfe, 0x00, 0x00]) {
         return decode_utf32(contents, true).map(|contents| (contents, Encoding::Utf32Le));
@@ -75,14 +50,17 @@ fn decode(bytes: &[u8]) -> Result<(String, Encoding), ToolError> {
     decode_utf8(bytes).map(|contents| (contents, Encoding::Utf8))
 }
 
-fn decode_utf8(bytes: &[u8]) -> Result<String, ToolError> {
+fn decode_utf8(bytes: &[u8]) -> io::Result<String> {
     String::from_utf8(bytes.to_vec())
-        .map_err(|_| ToolError::InvalidEncoding("Invalid UTF-8 input."))
+        .map_err(|_| io::Error::new(io::ErrorKind::InvalidData, "Invalid UTF-8 input."))
 }
 
-fn decode_utf16(bytes: &[u8], little_endian: bool) -> Result<String, ToolError> {
+fn decode_utf16(bytes: &[u8], little_endian: bool) -> io::Result<String> {
     if !bytes.len().is_multiple_of(2) {
-        return Err(ToolError::InvalidEncoding("Invalid UTF-16 input."));
+        return Err(io::Error::new(
+            io::ErrorKind::InvalidData,
+            "Invalid UTF-16 input.",
+        ));
     }
 
     let code_units = bytes
@@ -96,12 +74,16 @@ fn decode_utf16(bytes: &[u8], little_endian: bool) -> Result<String, ToolError> 
         })
         .collect::<Vec<_>>();
 
-    String::from_utf16(&code_units).map_err(|_| ToolError::InvalidEncoding("Invalid UTF-16 input."))
+    String::from_utf16(&code_units)
+        .map_err(|_| io::Error::new(io::ErrorKind::InvalidData, "Invalid UTF-16 input."))
 }
 
-fn decode_utf32(bytes: &[u8], little_endian: bool) -> Result<String, ToolError> {
+fn decode_utf32(bytes: &[u8], little_endian: bool) -> io::Result<String> {
     if !bytes.len().is_multiple_of(4) {
-        return Err(ToolError::InvalidEncoding("Invalid UTF-32 input."));
+        return Err(io::Error::new(
+            io::ErrorKind::InvalidData,
+            "Invalid UTF-32 input.",
+        ));
     }
 
     bytes
@@ -113,7 +95,8 @@ fn decode_utf32(bytes: &[u8], little_endian: bool) -> Result<String, ToolError> 
                 u32::from_be_bytes([quad[0], quad[1], quad[2], quad[3]])
             };
 
-            char::from_u32(code_point).ok_or(ToolError::InvalidEncoding("Invalid UTF-32 input."))
+            char::from_u32(code_point)
+                .ok_or_else(|| io::Error::new(io::ErrorKind::InvalidData, "Invalid UTF-32 input."))
         })
         .collect()
 }
