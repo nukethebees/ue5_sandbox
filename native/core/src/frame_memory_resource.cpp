@@ -73,11 +73,6 @@ auto FrameMemoryResource::try_allocate(std::size_t const bytes,
         if (claimed_bytes_.compare_exchange_weak(
                 current, next, std::memory_order_relaxed, std::memory_order_relaxed)) {
             padding_bytes_.fetch_add(aligned_offset - current, std::memory_order_relaxed);
-            auto frame_peak{frame_peak_claimed_bytes_.load(std::memory_order_relaxed)};
-            while (frame_peak < next &&
-                   !frame_peak_claimed_bytes_.compare_exchange_weak(
-                       frame_peak, next, std::memory_order_relaxed, std::memory_order_relaxed)) {}
-            update_peak(next);
             record_allocation(aligned_pointer, bytes);
             return aligned_pointer;
         }
@@ -92,6 +87,8 @@ auto FrameMemoryResource::try_reclaim() noexcept -> bool {
         return false;
     }
 
+    reclaimed_peak_bytes_ =
+        std::max(reclaimed_peak_bytes_, claimed_bytes_.load(std::memory_order_relaxed));
     claimed_bytes_.store(0, std::memory_order_relaxed);
     return true;
 }
@@ -106,7 +103,7 @@ void FrameMemoryResource::reset() {
                         outstanding_allocation_count_.load(std::memory_order_relaxed)));
     }
 
-    last_frame_claimed_bytes_ = frame_peak_claimed_bytes_.load(std::memory_order_relaxed);
+    last_frame_claimed_bytes_ = reclaimed_peak_bytes_;
     last_frame_payload_bytes_ = payload_bytes_.load(std::memory_order_relaxed);
     last_frame_padding_bytes_ = padding_bytes_.load(std::memory_order_relaxed);
     last_frame_root_claim_count_ = root_claim_count_.load(std::memory_order_relaxed);
@@ -114,15 +111,15 @@ void FrameMemoryResource::reset() {
     payload_bytes_.store(0, std::memory_order_relaxed);
     padding_bytes_.store(0, std::memory_order_relaxed);
     root_claim_count_.store(0, std::memory_order_relaxed);
-    frame_peak_claimed_bytes_.store(0, std::memory_order_relaxed);
+    reclaimed_peak_bytes_ = 0;
 }
 
 auto FrameMemoryResource::stats() const noexcept -> FrameMemoryStats {
+    auto const claimed_bytes{claimed_bytes_.load(std::memory_order_relaxed)};
     return {
         .capacity_bytes = backing_.size_bytes,
-        .current_claimed_bytes = claimed_bytes_.load(std::memory_order_relaxed),
-        .current_frame_peak_claimed_bytes =
-            frame_peak_claimed_bytes_.load(std::memory_order_relaxed),
+        .current_claimed_bytes = claimed_bytes,
+        .current_frame_peak_claimed_bytes = std::max(reclaimed_peak_bytes_, claimed_bytes),
         .current_payload_bytes = payload_bytes_.load(std::memory_order_relaxed),
         .current_padding_bytes = padding_bytes_.load(std::memory_order_relaxed),
         .current_root_claim_count = root_claim_count_.load(std::memory_order_relaxed),
@@ -130,7 +127,6 @@ auto FrameMemoryResource::stats() const noexcept -> FrameMemoryStats {
         .last_frame_payload_bytes = last_frame_payload_bytes_,
         .last_frame_padding_bytes = last_frame_padding_bytes_,
         .last_frame_root_claim_count = last_frame_root_claim_count_,
-        .peak_claimed_bytes = peak_claimed_bytes_.load(std::memory_order_relaxed),
         .outstanding_allocation_count =
             outstanding_allocation_count_.load(std::memory_order_relaxed),
         .overflow_count = overflow_count_.load(std::memory_order_relaxed),
@@ -182,13 +178,6 @@ void FrameMemoryResource::do_deallocate(void* const pointer,
 auto FrameMemoryResource::do_is_equal(std::pmr::memory_resource const& other) const noexcept
     -> bool {
     return this == &other;
-}
-
-void FrameMemoryResource::update_peak(std::size_t const claimed_bytes) noexcept {
-    auto peak{peak_claimed_bytes_.load(std::memory_order_relaxed)};
-    while (peak < claimed_bytes &&
-           !peak_claimed_bytes_.compare_exchange_weak(
-               peak, claimed_bytes, std::memory_order_relaxed, std::memory_order_relaxed)) {}
 }
 
 void FrameMemoryResource::record_allocation(void* const pointer, std::size_t const bytes) noexcept {

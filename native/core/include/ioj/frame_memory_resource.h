@@ -28,7 +28,6 @@ struct FrameMemoryStats {
     std::size_t last_frame_padding_bytes{};
     std::uint64_t last_frame_root_claim_count{};
 
-    std::size_t peak_claimed_bytes{};
     std::uint64_t outstanding_allocation_count{};
     std::uint64_t overflow_count{};
     FrameMemoryFailure last_failure{};
@@ -56,6 +55,7 @@ class FrameMemoryResource final : public std::pmr::memory_resource {
     // upstream.
     auto try_allocate(std::size_t bytes, std::size_t alignment) noexcept -> void*;
 
+    // The owner reclaims between joined jobs and resets after the final phase.
     auto try_reclaim() noexcept -> bool;
     void reset();
     auto stats() const noexcept -> FrameMemoryStats;
@@ -66,7 +66,6 @@ class FrameMemoryResource final : public std::pmr::memory_resource {
     void do_deallocate(void* pointer, std::size_t bytes, std::size_t alignment) override;
     auto do_is_equal(std::pmr::memory_resource const& other) const noexcept -> bool override;
 
-    void update_peak(std::size_t claimed_bytes) noexcept;
     void record_allocation(void* pointer, std::size_t bytes) noexcept;
     void record_failure(std::size_t bytes,
                         std::size_t alignment,
@@ -85,14 +84,12 @@ class FrameMemoryResource final : public std::pmr::memory_resource {
     std::atomic<std::uint64_t> root_claim_count_{};
     std::atomic<std::uint64_t> outstanding_allocation_count_{};
 
-    std::atomic<std::size_t> frame_peak_claimed_bytes_{};
-
+    std::size_t reclaimed_peak_bytes_{};
     std::size_t last_frame_claimed_bytes_{};
     std::size_t last_frame_payload_bytes_{};
     std::size_t last_frame_padding_bytes_{};
     std::uint64_t last_frame_root_claim_count_{};
 
-    std::atomic<std::size_t> peak_claimed_bytes_{};
     std::atomic<std::uint64_t> overflow_count_{};
     std::atomic<std::size_t> last_failure_requested_bytes_{};
     std::atomic<std::size_t> last_failure_alignment_{};
