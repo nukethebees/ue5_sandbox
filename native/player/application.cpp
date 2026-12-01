@@ -53,6 +53,7 @@ struct Application::ActiveLevel {
                 std::optional<sim::LevelResult>& tick_zero_end_result)
         : scope{arena}
         , source{std::move(launch.level)}
+        , source_path_utf8{path_to_utf8(source.source_path)}
         , options{std::move(launch.options)}
         , simulation{std::move(data), arena, &tick_zero_end_result}
         , controls{simulation,
@@ -63,6 +64,7 @@ struct Application::ActiveLevel {
 
     memory::BumpResourceScope scope;
     AvailableLevel source;
+    std::string source_path_utf8;
     levels::LaunchOptions options;
     sim::LevelSim simulation;
     LevelControls controls;
@@ -1074,7 +1076,7 @@ auto Application::dispatch_work(PlayState& state, bool dispatch_completion)
                 break;
             case LoopControl::Ready:
                 if (state.level) {
-                    std::println("Ready: {}", path_to_utf8(state.level->source.source_path));
+                    std::println("Ready: {}", state.level->source_path_utf8);
                 } else {
                     std::println("Ready: MainMenu");
                 }
@@ -1274,9 +1276,8 @@ void Application::close_level(PlayState& state,
 void Application::prepare_level_frame(ActiveLevel& level) {
     auto& simulation{level.simulation};
     if (phase_ == PresentationPhase::Initializing) {
-        auto const source_path{path_to_utf8(level.source.source_path)};
         auto const setup{bridge::make_level_presentation_setup(
-            level.source.definition, source_path, level.options)};
+            level.source.definition, level.source_path_utf8, level.options)};
         endpoint_.initialize_level(
             {bridge::level_init(setup, simulation), bridge::level_frame(simulation)});
     } else if (phase_ == PresentationPhase::Presenting) {

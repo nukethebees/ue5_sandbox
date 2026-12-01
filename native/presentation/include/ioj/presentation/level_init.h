@@ -37,7 +37,7 @@ struct LevelPresentationSetup {
 #endif
 
 struct LevelInit {
-    LevelPresentationSetup const& setup;
+    LevelPresentationSetup setup;
     std::string_view id;
     sim::collision::CollisionGridSpec grid;
     sim::EntityTypeRadii radii;
