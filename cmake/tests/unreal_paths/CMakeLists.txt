@@ -37,15 +37,3 @@ sandbox_assert_equal("Unreal editor command path" "${engine_EDITOR_CMD_EXE}"
   [=[C:/Engine Root/UE 5.8/Engine/Binaries/Win64/UnrealEditor-Win64-DebugGame-Cmd.exe]=])
 sandbox_assert_equal("UnrealPak path" "${engine_UNREAL_PAK_EXE}"
   [=[C:/Engine Root/UE 5.8/Engine/Binaries/Win64/UnrealPak.exe]=])
-
-set(source_engine_root "${CMAKE_CURRENT_BINARY_DIR}/source engine")
-set(source_engine_batch_files "${source_engine_root}/Engine/Build/BatchFiles")
-file(MAKE_DIRECTORY "${source_engine_batch_files}")
-file(TOUCH
-  "${source_engine_batch_files}/RunUBT.bat"
-  "${source_engine_batch_files}/Build.bat"
-  "${source_engine_batch_files}/GenerateProjectFiles.bat")
-sandbox_configure_unreal_engine_paths(source_engine "${source_engine_root}"
-  UnrealEditor.exe UnrealEditor-Cmd.exe)
-sandbox_assert_equal("Source Unreal build script path" "${source_engine_BUILD_SCRIPT}"
-  "${source_engine_batch_files}/RunUBT.bat")

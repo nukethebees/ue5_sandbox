@@ -115,26 +115,45 @@ assert [a for a in args if a.startswith('-checks=')]==(['-checks='+checks] if ch
 build=pathlib.Path(args[args.index('-p')+1])
 assert args[args.index('-j')+1]=='3'
 assert pathlib.Path.cwd().name=='native'
-assert re.search(args[-1],str(pathlib.Path.cwd()/'lispb/src/a.cpp'))
-assert not re.search(args[-1],str(pathlib.Path.cwd()/'third_party/a.cpp'))
+pattern = re.compile(args[-1])
+native = pathlib.Path.cwd().as_posix()
+full = os.environ['EXPECTED_SCOPE'] == 'native'
+for sep in ('/', '\\'):
+    def selected(relative):
+        return pattern.search(f'{native}/{relative}'.replace('/', sep)) is not None
+    for path in ('lispb/src/a.cpp', 'lispb/slate/tests/compile/main.cpp'):
+        assert selected(path), path
+    for path in ('core_extra/a.cpp', 'lispb_extra/a.cpp', 'player/main.cpp',
+                 'core/src/generated/example.cpp', 's7/third_party/s7_sandbox.cpp'):
+        assert selected(path) == full, path
+    for path in ('third_party/a.cpp', 's7/third_party/s7/s7.cpp', 'lispb/include/a.h',
+                 'lispb/tests/compile_fixture/unsupported_reader.cpp',
+                 'lispb/tests/compile_fixture/rejected_leaf.cpp',
+                 'core/tests/structural_diff_reject_unsupported.cpp'):
+        assert not selected(path), path
+    assert not pattern.search(str(pathlib.Path.cwd().parent / 'tools' / 'a.cpp').replace(os.sep, sep))
 assert not list(build.glob('*.stamp'))
 print('runner log')
 raise SystemExit(23)
 "#,
     )
     .unwrap();
-    for checks in [None, Some("-clang-analyzer-*")] {
+    for (scope, checks, log) in [
+        ("native", None, "clang-tidy.log"),
+        ("lispb", Some("-clang-analyzer-*"), "clang-tidy-lispb.log"),
+    ] {
         let output = coj(root)
-            .args(["tidy", "--scope", "lispb", "--jobs", "3", "--build-dir"])
+            .args(["tidy", "--scope", scope, "--jobs", "3", "--build-dir"])
             .arg(&build)
             .args(checks.map(|value| format!("--checks={value}")))
             .env("EXPECTED_CHECKS", checks.unwrap_or_default())
+            .env("EXPECTED_SCOPE", scope)
             .env("LLVM_ROOT", &llvm)
             .output()
             .unwrap();
         assert_eq!(output.status.code(), Some(23), "{output:?}");
         assert!(
-            fs::read_to_string(build.join("clang-tidy-lispb.log"))
+            fs::read_to_string(build.join(log))
                 .unwrap()
                 .contains("runner log")
         );

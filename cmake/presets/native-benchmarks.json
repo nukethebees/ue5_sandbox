@@ -32,7 +32,6 @@
       "configurePreset": "native-benchmark",
       "targets": [
         "native-simulation-benchmark",
-        "native-simulation-benchmark-tests",
         "benchmark-tools-host"
       ]
     },
@@ -41,7 +40,6 @@
       "configurePreset": "native-benchmark",
       "targets": [
         "native-simulation-benchmark",
-        "native-simulation-benchmark-tests",
         "benchmark-tools-host"
       ]
     }

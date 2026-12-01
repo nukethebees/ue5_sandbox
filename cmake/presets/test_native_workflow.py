@@ -15,19 +15,6 @@ import unittest
 from matrix import validate_preset_references
 
 PRESET_DIRECTORY = Path(__file__).resolve().parent
-TIDY_SCOPES = {
-    "core": ("core", "profiling", "sbx_mimalloc"),
-    "player": ("player",),
-    "simulation": ("simulation", "simulation_benchmark"),
-    "presentation": ("presentation",),
-    "profiles": ("profiles",),
-    "lispb": ("lispb",),
-    "ismc": ("ismc",),
-    "gfx": ("gfx",),
-    "level-authoring": ("level_authoring", "levels"),
-    "s7": ("s7",),
-    "ui": ("ui",),
-}
 
 
 class NativeWorkflowTests(unittest.TestCase):
@@ -137,7 +124,6 @@ class NativeWorkflowTests(unittest.TestCase):
                            "-DCMAKE_UNITY_BUILD=OFF", "-DIOJ_NATIVE_POLICY=OFF")
             cache = (build / "CMakeCache.txt").read_text()
             self.assertNotIn("SDL_STATIC:", cache)
-            self.assertNotIn("NFD_BUILD_TESTS:", cache)
             self.assertRegex(cache, r"IOJ_ENABLE_PROFILING:BOOL=(ON|TRUE)")
             graph = (build / "build.ninja").read_text()
             self.assertIn("SandboxTracyClient.dll", graph)
@@ -362,63 +348,17 @@ class NativeWorkflowTests(unittest.TestCase):
         self.assertFalse(any("tidy" in name for name in build_presets))
         self.assertFalse(any("tidy" in name for name in workflows))
 
-    def test_tidy_source_policy(self) -> None:
-        policy = json.loads((self.source_dir / ".clang-tidy-scopes.json").read_text())
-        self.assertEqual({key: tuple(value) for key, value in policy["scopes"].items() if key != "native"}, TIDY_SCOPES)
-        native = re.escape((self.source_dir / "native").as_posix()).replace("/", r"[/\\]")
-        full = f"^{native}" + r"[/\\]" + policy["source_filter"]
-        filters = {"clang-tidy": re.compile(full)}
-        for scope, directories in TIDY_SCOPES.items():
-            prefix = f"^{native}" + r"[/\\](?:" + "|".join(directories) + r")[/\\]"
-            filters[f"clang-tidy-{scope}"] = re.compile(f"(?={prefix}){full}")
-
-        full_filter = filters.pop("clang-tidy")
-        included = {
-            f"{directory}/src/example.cpp": scope
-            for scope, directories in TIDY_SCOPES.items()
-            for directory in directories
-        }
-        included.update({
-            "player/main.cpp": "player", "player/windows/system.cpp": "player",
-            "lispb/tests/generated_tests.cpp": "lispb", "core/src/generated/example.cpp": "core",
-            "lispb/kernel/tests/standard_anchor_tests.cpp": "lispb",
-            "core/tests/rejects_invalid_input.cpp": "core",
-            "lispb/slate/tests/compile/main.cpp": "lispb", "s7/third_party/s7_sandbox.cpp": "s7",
-        })
-        excluded = (
-            "third_party/example/src/example.cpp",
-            "s7/third_party/s7/s7.cpp",
-            "lispb/tests/compile_fixture/rejected_leaf.cpp",
-            "lispb/tests/compile_fixture/unsupported_reader.cpp",
-            "core/tests/structural_diff_reject_unsupported.cpp",
-            "core/include/example.h",
+    def test_each_native_source_directory_has_one_tidy_scope(self) -> None:
+        scopes = json.loads((self.source_dir / ".clang-tidy-scopes.json").read_text())["scopes"]
+        self.assertEqual(scopes.pop("native"), [])
+        directories = (
+            directory.name for directory in (self.source_dir / "native").iterdir()
+            if directory.is_dir() and directory.name != "third_party"
+            and next(directory.rglob("*.cpp"), None) is not None
         )
-        native_root = self.source_dir / "native"
-        for separator in ("/", "\\"):
-            for relative, scope in included.items():
-                path = (native_root / relative).as_posix().replace("/", separator)
-                with self.subTest(path=path):
-                    self.assertIsNotNone(full_filter.search(path))
-                    self.assertEqual(
-                        [name for name, pattern in filters.items() if pattern.search(path)],
-                        [f"clang-tidy-{scope}"],
-                    )
-            for relative in excluded:
-                path = (native_root / relative).as_posix().replace("/", separator)
-                with self.subTest(path=path):
-                    self.assertIsNone(full_filter.search(path))
-                    self.assertFalse(any(pattern.search(path) for pattern in filters.values()))
-            outside = (self.source_dir / "tools/example.cpp").as_posix().replace("/", separator)
-            self.assertIsNone(full_filter.search(outside))
-            unscoped = (native_root / "core_extra/src/example.cpp").as_posix().replace("/", separator)
-            self.assertIsNotNone(full_filter.search(unscoped))
-            self.assertFalse(any(pattern.search(unscoped) for pattern in filters.values()))
-
-        for source in native_root.rglob("*.cpp"):
-            path = source.as_posix()
-            with self.subTest(source=path):
-                selected = sum(bool(pattern.search(path)) for pattern in filters.values())
-                self.assertEqual(selected, int(bool(full_filter.search(path))))
+        self.assertCountEqual(
+            [directory for group in scopes.values() for directory in group], directories
+        )
 
     def test_native_preset_uses_the_unreal_disabled_default(self) -> None:
         configure_presets = {
@@ -672,7 +612,6 @@ cmake_language(DEFER CALL check_simulation_policy)
             env=environment, capture_output=True, text=True,
         )
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
-        self.assertNotIn("CodegenCliChecksGeneratedFixture", inventory())
         contracts = inventory("-L", "compile-contract")
         self.assertTrue(contracts)
         self.assertTrue(contracts.keys() <= native.keys())

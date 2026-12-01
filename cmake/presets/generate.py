@@ -616,7 +616,6 @@ def make_native_benchmark_document() -> dict[str, Any]:
             "configurePreset": BENCHMARK_CONFIGURATION,
             "targets": [
                 "native-simulation-benchmark",
-                "native-simulation-benchmark-tests",
                 "benchmark-tools-host",
             ],
         },
@@ -625,7 +624,6 @@ def make_native_benchmark_document() -> dict[str, Any]:
             "configurePreset": BENCHMARK_CONFIGURATION,
             "targets": [
                 "native-simulation-benchmark",
-                "native-simulation-benchmark-tests",
                 "benchmark-tools-host",
             ],
         },
