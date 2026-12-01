@@ -24,7 +24,6 @@ target_sources(native-core
     include/ioj/transform3d.h
     src/transform3d.cpp
     include/ioj/container_ops.h
-    include/ioj/monotonic_clock.h
     include/ioj/memory/allocation.h
     include/ioj/memory/bump_resource.h
     include/ioj/memory/statistics.h
