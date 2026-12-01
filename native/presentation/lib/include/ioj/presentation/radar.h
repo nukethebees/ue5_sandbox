@@ -6,21 +6,16 @@
 #include <ioj/ui/radar.h>
 #include <ioj/vector.h>
 
-#include <vector>
+#include <cstdint>
+#include <span>
 
 namespace ioj::presentation {
 auto sanitize_radar_settings(settings::Radar settings) -> settings::Radar;
 
 struct RadarContactColours {
-    ui::Color4f friendly{0.12f, 0.72f, 1.0f, 1.0f};
-    ui::Color4f hostile{1.0f, 0.08f, 0.035f, 1.0f};
-    ui::Color4f neutral{0.78f, 0.84f, 0.86f, 1.0f};
-};
-
-struct RadarFrame {
-    std::vector<ui::radar::Instance> instances;
-    float combat_display_radius{0.45f};
-    float tactical_display_radius{0.8f};
+    std::uint32_t friendly{ui::radar::pack_color({0.12f, 0.72f, 1.0f, 1.0f})};
+    std::uint32_t hostile{ui::radar::pack_color({1.0f, 0.08f, 0.035f, 1.0f})};
+    std::uint32_t neutral{ui::radar::pack_color({0.78f, 0.84f, 0.86f, 1.0f})};
 };
 
 struct RadarCollectionResult {
@@ -35,7 +30,7 @@ auto collect_radar_instances(std::span<AgentDisplayBatch const> batches,
                              sim::EntityId player_id,
                              Team player_team,
                              settings::Radar const& settings,
-                             RadarFrame& output_frame) -> RadarCollectionResult;
+                             ui::radar::Frame& output_frame) -> RadarCollectionResult;
 
 namespace radar {
 auto curve_parameter(settings::Radar const& settings) -> float;

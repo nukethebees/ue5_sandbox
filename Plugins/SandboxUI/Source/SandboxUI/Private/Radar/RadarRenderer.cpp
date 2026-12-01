@@ -262,19 +262,19 @@ void execute_graph(FRHICommandListImmediate& command_list,
                   });
 
     FRDGBufferSRVRef instances{nullptr};
-    if (!frame.instances.IsEmpty()) {
+    auto const instance_count{static_cast<int32>(frame.instances.size())};
+    if (instance_count > 0) {
         auto const buffer{
             CreateStructuredBuffer(graph,
                                    TEXT("Radar.Instances"),
                                    sizeof(ioj::ui::radar::Instance),
-                                   frame.instances.Num(),
-                                   frame.instances.GetData(),
-                                   frame.instances.Num() * sizeof(ioj::ui::radar::Instance),
+                                   instance_count,
+                                   frame.instances.data(),
+                                   frame.instances.size() * sizeof(ioj::ui::radar::Instance),
                                    ERDGInitialDataFlags::NoCopy)};
         instances = graph.CreateSRV(buffer);
     }
 
-    auto const instance_count{frame.instances.Num()};
     if (instance_count > 0) {
         auto* const stems{graph.AllocParameters<FStemPassParameters>()};
         stems->VS.OutputSize = size;

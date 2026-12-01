@@ -2,18 +2,10 @@
 
 #include <ioj/ui/radar.h>
 
-#include "Containers/Array.h"
 #include "Math/Color.h"
 #include "Math/Vector.h"
 
-#include <cstddef>
-#include <type_traits>
-
-struct SANDBOXUI_API FRadarFrame {
-    TArray<ioj::ui::radar::Instance> instances;
-    float combat_display_radius{0.45f};
-    float tactical_display_radius{0.8f};
-};
+using FRadarFrame = ioj::ui::radar::Frame;
 
 struct SANDBOXUI_API FRadarStyle {
     FLinearColor structure_color{1.0f, 0.7f, 0.12f, 1.0f};

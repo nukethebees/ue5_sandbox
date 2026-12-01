@@ -44,8 +44,8 @@ void URadar3DShowcase::populate_frame(int32 const contact_count) {
     frame.combat_display_radius = 0.45f;
     frame.tactical_display_radius = 0.8f;
     auto& instances{frame.instances};
-    instances.Reset();
-    instances.Reserve(contact_count);
+    instances.clear();
+    instances.reserve(contact_count);
     FLinearColor const colors[]{
         {0.12f, 0.72f, 1.0f, 1.0f},
         {1.0f, 0.08f, 0.035f, 1.0f},
@@ -81,7 +81,7 @@ void URadar3DShowcase::populate_frame(int32 const contact_count) {
             }
             auto const glyph{static_cast<ioj::ui::radar::Glyph>(1 + index % 6)};
             auto const heading{glyph == ioj::ui::radar::Glyph::Fighter ? angle + UE_HALF_PI : 0.0f};
-            instances.Add({
+            instances.push_back({
                 .radar_position = ioj::Vector3f{radar_position},
                 .size_scale = 1.0f,
                 .packed_color = pack_radar_color(colors[index % UE_ARRAY_COUNT(colors)]),
@@ -89,7 +89,7 @@ void URadar3DShowcase::populate_frame(int32 const contact_count) {
             });
         }
     }
-    instances.Add({
+    instances.push_back({
         .radar_position = {},
         .size_scale = 1.0f,
         .packed_color = pack_radar_color({1.0f, 0.72f, 0.18f, 1.0f}),

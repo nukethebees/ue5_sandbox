@@ -1,10 +1,10 @@
 #pragma once
 
+#include "SandboxUI/Radar/RadarTypes.h"
+
 #include "Containers/Array.h"
 #include "Containers/ArrayView.h"
 #include "Containers/UnrealString.h"
-
-struct FRadarFrame;
 
 struct FRadar3DBenchmarkOptions {
     TArray<int32> contact_counts{32, 128, 256, 512};

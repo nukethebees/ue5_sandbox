@@ -84,7 +84,8 @@ void execute_graph(FRHICommandListImmediate& rhi_command_list,
     FRDGBuilder graph_builder{rhi_command_list};
     auto const output_texture{graph_builder.RegisterExternalTexture(
         CreateRenderTarget(output_texture_rhi, TEXT("EntityOverlay.Output")))};
-    if (frame.instances.IsEmpty()) {
+    auto const instance_count{static_cast<int32>(frame.instances.size())};
+    if (instance_count == 0) {
         AddClearRenderTargetPass(graph_builder, output_texture, FLinearColor::Transparent);
         graph_builder.SetTextureAccessFinal(output_texture, ERHIAccess::SRVMask);
         graph_builder.Execute();
@@ -95,9 +96,9 @@ void execute_graph(FRHICommandListImmediate& rhi_command_list,
         CreateStructuredBuffer(graph_builder,
                                TEXT("EntityOverlay.Instances"),
                                sizeof(ioj::ui::entity_overlay::Instance),
-                               frame.instances.Num(),
-                               frame.instances.GetData(),
-                               frame.instances.Num() * sizeof(ioj::ui::entity_overlay::Instance),
+                               instance_count,
+                               frame.instances.data(),
+                               frame.instances.size() * sizeof(ioj::ui::entity_overlay::Instance),
                                ERDGInitialDataFlags::NoCopy)};
     auto* const parameters{graph_builder.AllocParameters<FEntityOverlayPassParameters>()};
     parameters->VS.ViewProjection = view.view_projection;
@@ -125,7 +126,6 @@ void execute_graph(FRHICommandListImmediate& rhi_command_list,
         TShaderMapRef<FEntityOverlayVS>{GetGlobalShaderMap(GMaxRHIFeatureLevel)}};
     auto const pixel_shader{
         TShaderMapRef<FEntityOverlayPS>{GetGlobalShaderMap(GMaxRHIFeatureLevel)}};
-    auto const instance_count{frame.instances.Num()};
     graph_builder.AddPass(
         RDG_EVENT_NAME("EntityOverlay.Draw Instances=%d", instance_count),
         parameters,

@@ -49,7 +49,7 @@ struct RadarScene {
     std::vector<EntityType> types;
     std::vector<sim::Health> healths;
     RadarContactColours colours;
-    RadarFrame frame;
+    ui::radar::Frame frame;
 };
 
 auto glyph(ui::radar::Instance const& instance) -> ui::radar::Glyph {
@@ -110,9 +110,9 @@ TEST(RadarSource, UsesPlayerRelativeContactColours) {
     scene.add({10.f, 0.f, 0.f}, Team::Blue, EntityType::Fighter);
     scene.add({20.f, 0.f, 0.f}, Team::Red, EntityType::CapitalShip);
     scene.add({30.f, 0.f, 0.f}, Team::White, EntityType::Turret);
-    scene.colours = {.friendly = {0.f, 0.f, 1.f, 1.f},
-                     .hostile = {1.f, 0.f, 0.f, 1.f},
-                     .neutral = {1.f, 1.f, 1.f, 1.f}};
+    scene.colours = {.friendly = ui::radar::pack_color({0.f, 0.f, 1.f, 1.f}),
+                     .hostile = ui::radar::pack_color({1.f, 0.f, 0.f, 1.f}),
+                     .neutral = ui::radar::pack_color({1.f, 1.f, 1.f, 1.f})};
     static_cast<void>(scene.collect(linear_settings()));
     ASSERT_EQ(scene.frame.instances.size(), 4);
     EXPECT_EQ(scene.frame.instances[0].packed_color, 0xffff0000u);

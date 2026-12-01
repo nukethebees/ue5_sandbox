@@ -76,7 +76,6 @@
         "lispb/schema/fighter_navigation_types.lispb"
         "lispb/schema/native_vectors.lispb"
         "lispb/schema/native_rotators.lispb"
-        "lispb/schema/native_radar_positions.lispb"
       "lispb/schema/level_definition.lispb"
       "lispb/schema/batch_game.lispb"
       "lispb/schema/sandbox_ismc.lispb"

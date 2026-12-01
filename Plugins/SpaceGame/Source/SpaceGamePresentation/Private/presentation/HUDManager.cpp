@@ -86,7 +86,6 @@ void FHUDManager::initialise(std::span<presentation::AgentDisplayBatch const> ba
         .fighter = native_colours(level_config.fighters.team_visual_data),
         .turret = native_colours(level_config.turrets.team_visual_data)};
     entity_overlay_maximum_health_ = level_config.health_maximums;
-    soft_target_selection_settings_ = overlay.soft_target;
 
     for (auto const& registration : registered_huds) {
         auto* const hud{registration.hud.Get()};
@@ -237,7 +236,7 @@ void FHUDManager::update_entity_overlay(std::span<presentation::AgentDisplayBatc
     FEntityOverlayView overlay_view;
     if (!hud->try_get_entity_overlay_view(overlay_view)) {
         UE_LOG(LogSandboxUI, Warning, TEXT("FHUDManager: Entity overlay view is invalid."));
-        frame.instances.Reset();
+        frame.instances.clear();
         registration.soft_targets = {};
         registration.entity_overlay_frame_store->publish();
         return;
@@ -248,7 +247,7 @@ void FHUDManager::update_entity_overlay(std::span<presentation::AgentDisplayBatc
     auto* const controller{hud->GetOwningPlayer()};
     if (!IsValid(controller)) {
         UE_LOG(LogSandboxUI, Error, TEXT("FHUDManager: Entity overlay has no player controller."));
-        frame.instances.Reset();
+        frame.instances.clear();
         registration.soft_targets = {};
         registration.entity_overlay_frame_store->publish();
         return;
@@ -271,7 +270,7 @@ void FHUDManager::update_entity_overlay(std::span<presentation::AgentDisplayBatc
                                 .player_team = to_unreal(player_ship->team),
                                 .effective_weapon_range = player_ship->weapon_range,
                                 .maximum_overlay_range = entity_overlay_settings_.maximum_range},
-                               soft_target_selection_settings_,
+                               entity_overlay_settings_.soft_target,
                                registration.soft_targets.current_target());
     }
 
@@ -279,8 +278,8 @@ void FHUDManager::update_entity_overlay(std::span<presentation::AgentDisplayBatc
         batches,
         soft_target,
         {ioj::NonNegativeFinite<float>::make(delta_seconds > 0.f ? delta_seconds : 0.f),
-         soft_target_selection_settings_.pulse_duration,
-         soft_target_selection_settings_.fade_out_duration})};
+         entity_overlay_settings_.soft_target.pulse_duration,
+         entity_overlay_settings_.soft_target.fade_out_duration})};
 
     if (render_world_target) {
         auto const neutral_color{hud->get_soft_target_neutral_colour()};
@@ -315,16 +314,13 @@ void FHUDManager::update_entity_overlay(std::span<presentation::AgentDisplayBatc
                                                        entity_overlay_maximum_health_,
                                                        Vector3f{overlay_view.camera_origin},
                                                        entity_overlay_settings_.maximum_range,
-                                                       registration.overlay_instances)};
-    frame.instances.Reset();
-    frame.instances.Append(registration.overlay_instances.data(),
-                           static_cast<int32>(registration.overlay_instances.size()));
+                                                       frame.instances)};
     registration.entity_overlay_frame_store->publish();
 
     TRACE_COUNTER_SET(SandboxEntityOverlayCandidateCount, result.candidate_count);
     TRACE_COUNTER_SET(SandboxEntityOverlayInvalidHealthCount, result.invalid_health_count);
     TRACE_COUNTER_SET(SandboxEntityOverlayUploadBytes,
-                      static_cast<int64>(registration.overlay_instances.size()) *
+                      static_cast<int64>(result.candidate_count) *
                           sizeof(ui::entity_overlay::Instance));
 }
 
@@ -372,7 +368,8 @@ void FHUDManager::configure_world_soft_target_renderer() {
 }
 
 void FHUDManager::clear_world_soft_targets() {
-    if (auto* const instances{soft_target_instances_.Get()}; IsValid(instances)) {
+    if (auto* const instances{soft_target_instances_.Get()};
+        IsValid(instances) && instances->GetInstanceCount() > 0) {
         instances->ClearInstances();
     }
 }
@@ -449,7 +446,7 @@ void FHUDManager::update_radar(std::span<presentation::AgentDisplayBatch const> 
 
     auto& frame{registration.radar_frame_store->next()};
     if (!player || !player->status.health.is_alive()) {
-        frame.instances.Reset();
+        frame.instances.clear();
         registration.radar_frame_store->publish();
         return;
     }
@@ -460,12 +457,7 @@ void FHUDManager::update_radar(std::span<presentation::AgentDisplayBatch const> 
                                                             player->id,
                                                             player->team,
                                                             radar_settings_,
-                                                            registration.radar_frame)};
-    frame.instances.Reset();
-    frame.instances.Append(registration.radar_frame.instances.data(),
-                           static_cast<int32>(registration.radar_frame.instances.size()));
-    frame.combat_display_radius = registration.radar_frame.combat_display_radius;
-    frame.tactical_display_radius = registration.radar_frame.tactical_display_radius;
+                                                            frame)};
     registration.radar_frame_store->publish();
 
     TRACE_COUNTER_SET(SandboxRadarCandidateCount, result.candidate_count);

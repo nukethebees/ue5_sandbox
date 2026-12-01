@@ -89,12 +89,11 @@ auto write_debug_frames(FString const& output_directory) -> bool {
                                   .view_rect = FIntRect{0, 0, 1280, 720},
                                   .output_size = {1280, 720}};
 
-    std::vector<ioj::ui::entity_overlay::Instance> collected;
+    auto const team_colours{make_team_colours()};
     auto frame_store{MakeShared<FEntityOverlayFrameStore, ESPMode::ThreadSafe>()};
     auto& frame{frame_store->next()};
     static_cast<void>(ioj::presentation::collect_entity_overlay_instances(
-        batches, entity_type_radii, make_team_colours(), {100, 100, 100}, {}, 10000.0f, collected));
-    frame.instances.Append(collected.data(), static_cast<int32>(collected.size()));
+        batches, entity_type_radii, team_colours, {100, 100, 100}, {}, 10000.0f, frame.instances));
     frame_store->publish();
     auto const before_path{FPaths::Combine(output_directory, TEXT("camera_plane_before.png"))};
     if (!write_entity_overlay_debug_image(frame_store, view, before_path)) {
@@ -105,9 +104,13 @@ auto write_debug_frames(FString const& output_directory) -> bool {
     ys.back() = 50.f;
     zs.back() = 50.f;
     auto& moved_frame{frame_store->next()};
-    static_cast<void>(ioj::presentation::collect_entity_overlay_instances(
-        batches, entity_type_radii, make_team_colours(), {100, 100, 100}, {}, 10000.0f, collected));
-    moved_frame.instances.Append(collected.data(), static_cast<int32>(collected.size()));
+    static_cast<void>(ioj::presentation::collect_entity_overlay_instances(batches,
+                                                                          entity_type_radii,
+                                                                          team_colours,
+                                                                          {100, 100, 100},
+                                                                          {},
+                                                                          10000.0f,
+                                                                          moved_frame.instances));
     frame_store->publish();
     auto const after_path{FPaths::Combine(output_directory, TEXT("camera_plane_after.png"))};
     if (!write_entity_overlay_debug_image(frame_store, view, after_path)) {

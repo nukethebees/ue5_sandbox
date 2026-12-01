@@ -233,4 +233,3 @@ native/simulation/include/ioj/sim/tasks/task_id.h
 native/simulation/include/ioj/sim/turrets/phase_interface.h
 native/simulation/include/ioj/sim/turrets/spawn_interface.h
 native/simulation/include/ioj/sim/turrets/turret_entity_data.h
-native/ui/lib/src/radar_positions.hpp

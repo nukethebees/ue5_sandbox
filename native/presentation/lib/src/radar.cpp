@@ -29,8 +29,8 @@ auto glyph(EntityType const type) -> ui::radar::Glyph {
     }
 }
 
-auto colour(Team const team, Team const player_team, RadarContactColours const& colours)
-    -> ui::Color4f {
+auto packed_colour(Team const team, Team const player_team, RadarContactColours const& colours)
+    -> std::uint32_t {
     if (team == Team::White) {
         return colours.neutral;
     }
@@ -109,7 +109,7 @@ auto collect_radar_instances(std::span<AgentDisplayBatch const> const batches,
                              sim::EntityId const player_id,
                              Team const player_team,
                              settings::Radar const& settings,
-                             RadarFrame& output_frame) -> RadarCollectionResult {
+                             ui::radar::Frame& output_frame) -> RadarCollectionResult {
     auto const count{display_entity_count(batches)};
     output_frame.instances.clear();
     output_frame.instances.reserve(count + 1);
@@ -161,8 +161,8 @@ auto collect_radar_instances(std::span<AgentDisplayBatch const> const batches,
             output_frame.instances.push_back(
                 {.radar_position = radar::to_radar_position(local_delta, settings, curve),
                  .size_scale = contact_size,
-                 .packed_color = ui::radar::pack_color(
-                     radar_detail::colour(batch.team(index), player_team, contact_colours)),
+                 .packed_color =
+                     radar_detail::packed_colour(batch.team(index), player_team, contact_colours),
                  .packed_glyph_and_flags =
                      ui::radar::pack_display(glyph, ui::radar::ContactFlags::None, heading)});
         }

@@ -11,8 +11,7 @@
 #include "Math/Vector.h"
 #include "Templates/SharedPointer.h"
 
-#include <cstddef>
-#include <type_traits>
+#include <vector>
 
 struct SANDBOXUI_API FEntityOverlaySourceView {
     TConstArrayView<FVector3f> positions;
@@ -51,7 +50,7 @@ struct SANDBOXUI_API FEntityOverlayView {
 };
 
 struct SANDBOXUI_API FEntityOverlayFrame {
-    TArray<ioj::ui::entity_overlay::Instance> instances;
+    std::vector<ioj::ui::entity_overlay::Instance> instances;
 };
 
 class FEntityOverlayCollector {
@@ -60,7 +59,7 @@ class FEntityOverlayCollector {
 
     SANDBOXUI_API void begin(FVector3f origin,
                              float maximum_range,
-                             TArray<ioj::ui::entity_overlay::Instance>& output_instances);
+                             std::vector<ioj::ui::entity_overlay::Instance>& output_instances);
     [[nodiscard]] SANDBOXUI_API auto append(FEntityOverlaySourceView source) -> int32;
 
     [[nodiscard]] auto invalid_health_count() const noexcept -> int32 {
@@ -68,5 +67,5 @@ class FEntityOverlayCollector {
     }
   private:
     ioj::ui::entity_overlay::Collector collector_;
-    TArray<ioj::ui::entity_overlay::Instance>* output_instances_{nullptr};
+    std::vector<ioj::ui::entity_overlay::Instance>* output_instances_{nullptr};
 };

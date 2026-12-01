@@ -5,9 +5,6 @@
 #include "Brushes/SlateColorBrush.h"
 #include "Rendering/DrawElementTypes.h"
 
-#include <utility>
-#include <vector>
-
 FRadar2DContactStyle::FRadar2DContactStyle()
     : brush{FSlateColorBrush{FLinearColor::White}} {}
 
@@ -19,28 +16,17 @@ void SRadar2D::Construct(FArguments const& args) {
     if (!is_valid_presentation(presentation_)) {
         presentation_ = FRadar2DPresentation{};
     }
-    static_cast<void>(data_.set_range(args._Range));
+    range_ = FMath::IsFinite(args._Range) && args._Range > 0.0f ? args._Range : 1.0f;
 }
 
 bool SRadar2D::set_buckets(TArray<FRadar2DStyleBucket> buckets) {
-    std::vector<ioj::ui::radar_2d::PositionList> positions;
-    positions.reserve(static_cast<std::size_t>(buckets.Num()));
-    for (auto& bucket : buckets) {
+    for (auto const& bucket : buckets) {
         if (!is_valid_style(bucket.style)) {
             return false;
         }
-        positions.push_back(std::move(bucket.positions));
     }
 
-    TArray<FRadar2DContactStyle> styles;
-    styles.Reserve(buckets.Num());
-    for (auto& bucket : buckets) {
-        styles.Add(MoveTemp(bucket.style));
-    }
-
-    data_.set_buckets(positions);
-    styles_ = MoveTemp(styles);
-    check(static_cast<int32>(data_.bucket_count()) == styles_.Num());
+    buckets_ = MoveTemp(buckets);
     Invalidate(EInvalidateWidgetReason::Paint);
     return true;
 }
@@ -57,8 +43,7 @@ int32 SRadar2D::OnPaint(FPaintArgs const&,
                         FWidgetStyle const& widget_style,
                         bool const parent_enabled) const {
     auto const widget_size{FVector2f{allotted_geometry.GetLocalSize()}};
-    auto const layout{
-        ioj::ui::radar_2d::make_layout({widget_size.X, widget_size.Y}, data_.range())};
+    auto const layout{ioj::ui::radar_2d::make_layout({widget_size.X, widget_size.Y}, range_)};
     if (layout.size.x() <= 0.0f) {
         return layer_id;
     }
@@ -80,22 +65,12 @@ int32 SRadar2D::OnPaint(FPaintArgs const&,
     auto const contact_layer{layer_id + 1};
     auto const radar_max{layout_origin + layout_size};
     out_draw_elements.PushClip(FSlateClippingZone{radar_geometry});
-    auto const bucket_count{static_cast<int32>(data_.bucket_count())};
-    for (int32 bucket_index{}; bucket_index < bucket_count; ++bucket_index) {
-        auto const positions{data_.positions(bucket_index)};
-        auto const contact_count{positions.xs.size()};
-        if (contact_count == 0) {
-            continue;
-        }
-
-        auto const& style{styles_[bucket_index]};
+    for (auto const& bucket : buckets_) {
+        auto const& style{bucket.style};
         auto const half_size{style.rendered_size * 0.5f};
         auto const tint{style.tint * inherited_tint};
-        auto const xs{positions.xs};
-        auto const ys{positions.ys};
-        for (std::uint32_t contact_index{}; contact_index < contact_count; ++contact_index) {
-            auto const native_centre{
-                ioj::ui::radar_2d::to_local({xs[contact_index], ys[contact_index]}, layout)};
+        for (auto const position : bucket.positions) {
+            auto const native_centre{ioj::ui::radar_2d::to_local(position, layout)};
             auto const local_centre{FVector2f{native_centre.x(), native_centre.y()}};
             auto const top_left{local_centre - half_size};
             auto const bottom_right{local_centre + half_size};
@@ -120,8 +95,8 @@ int32 SRadar2D::OnPaint(FPaintArgs const&,
 
 void SRadar2D::AddReferencedObjects(FReferenceCollector& collector) {
     presentation_.background_brush.AddReferencedObjects(collector);
-    for (auto& style : styles_) {
-        style.brush.AddReferencedObjects(collector);
+    for (auto& bucket : buckets_) {
+        bucket.style.brush.AddReferencedObjects(collector);
     }
 }
 

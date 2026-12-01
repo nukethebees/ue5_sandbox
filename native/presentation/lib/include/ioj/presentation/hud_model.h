@@ -29,7 +29,6 @@ struct PlayerHudData {
 class HudModel {
   public:
     void configure(sim::HudSettings settings) { settings_ = settings; }
-    auto settings() const -> sim::HudSettings const& { return settings_; }
     void initialise(sim::EntityCounts const& counts, std::optional<PlayerFrame> const& player);
     void deactivate();
     auto advance(double delta_seconds,

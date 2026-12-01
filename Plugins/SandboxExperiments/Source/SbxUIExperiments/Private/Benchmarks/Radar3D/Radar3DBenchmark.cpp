@@ -17,14 +17,14 @@ auto make_frame(int32 const contact_count) -> FRadarFrame {
     };
 
     FRadarFrame frame;
-    frame.instances.SetNumUninitialized(contact_count);
+    frame.instances.reserve(contact_count);
     for (int32 index{0}; index < contact_count; ++index) {
         auto const fraction{static_cast<float>(index) / static_cast<float>(contact_count)};
         auto const radius{0.18f + 0.68f * FMath::Fmod(index * 0.618034f, 1.0f)};
         auto const angle{fraction * 17.0f + index * 0.37f};
         auto const flags{index % 31 == 0   ? ioj::ui::radar::ContactFlags::Selected
                                            : ioj::ui::radar::ContactFlags::None};
-        frame.instances[index] = {
+        frame.instances.push_back({
             .radar_position = ioj::Vector3f{radius * FMath::Cos(angle),
                                         radius * FMath::Sin(angle),
                                         -0.9f + 1.8f * FMath::Fmod(index * 0.414214f, 1.0f)},
@@ -32,7 +32,7 @@ auto make_frame(int32 const contact_count) -> FRadarFrame {
             .packed_color = pack_radar_color(colors[index % UE_ARRAY_COUNT(colors)]),
             .packed_glyph_and_flags =
                 ioj::ui::radar::pack_display(static_cast<ioj::ui::radar::Glyph>(1 + index % 6), flags),
-        };
+        });
     }
     return frame;
 }

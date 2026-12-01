@@ -36,28 +36,6 @@ TEST(Radar2D, HandlesInvalidLayoutInputsSafely) {
     EXPECT_TRUE(is_valid_extent({6.0f, 6.0f}));
 }
 
-TEST(Radar2D, OwnsAndReplacesPositionBuckets) {
-    using namespace ioj::ui::radar_2d;
-    Data data;
-    EXPECT_FALSE(data.set_range(0.0f));
-    EXPECT_FLOAT_EQ(data.range(), 1.0f);
-
-    std::vector<PositionList> buckets{{{1.0f, 2.0f}, {3.0f, 4.0f}}, {}};
-    data.set_buckets(buckets);
-    buckets[0][0] = {100.0f, 200.0f};
-
-    ASSERT_EQ(data.bucket_count(), 2);
-    auto const first{data.positions(0)};
-    ASSERT_EQ(first.xs.size(), 2);
-    ASSERT_EQ(first.ys.size(), 2);
-    EXPECT_FLOAT_EQ(first.xs[0], 1.0f);
-    EXPECT_FLOAT_EQ(first.ys[1], 4.0f);
-    EXPECT_TRUE(data.positions(1).xs.empty());
-
-    data.set_buckets({});
-    EXPECT_EQ(data.bucket_count(), 0);
-}
-
 TEST(StackedBarChart, CalculatesPositiveTotalsAndMaximum) {
     using namespace ioj::ui::stacked_bar_chart;
     Bar first{10.0f,

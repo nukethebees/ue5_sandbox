@@ -28,28 +28,8 @@ namespace ioj {
 class USimulationHudWidget;
 class UShipHudWidget;
 
-enum class EHUDManagerState : uint8 {
-    Disabled,
-    Active,
-};
-
-inline auto LexToString(EHUDManagerState const value) -> FString {
-    switch (value) {
-        case EHUDManagerState::Active: {
-            return TEXT("Active");
-        }
-        case EHUDManagerState::Disabled: {
-            return TEXT("Disabled");
-        }
-        default:
-            break;
-    }
-    return TEXT("???");
-}
-
 struct SPACEGAMEPRESENTATION_API FHUDManager {
     void configure(sim::HudSettings settings) { model_.configure(settings); }
-    auto settings() const -> sim::HudSettings const& { return model_.settings(); }
 
     void initialise(std::span<presentation::AgentDisplayBatch const> batches,
                     sim::EntityCounts const& entity_counts,
@@ -66,9 +46,6 @@ struct SPACEGAMEPRESENTATION_API FHUDManager {
     void register_hud(USimulationHudWidget& hud);
     void unregister_hud(USimulationHudWidget& hud);
 
-    auto get_state() const noexcept -> EHUDManagerState {
-        return model_.active() ? EHUDManagerState::Active : EHUDManagerState::Disabled;
-    }
     auto get_registered_hud_count() const noexcept -> int32 { return registered_huds.Num(); }
 
   private:
@@ -79,8 +56,6 @@ struct SPACEGAMEPRESENTATION_API FHUDManager {
         TWeakObjectPtr<USimulationHudWidget> hud;
         TWeakObjectPtr<UShipHudWidget> ship_hud;
         FEntityOverlayFrameStorePtr entity_overlay_frame_store;
-        std::vector<ui::entity_overlay::Instance> overlay_instances;
-        presentation::RadarFrame radar_frame;
         FRadarFrameStorePtr radar_frame_store;
         presentation::SoftTargetState soft_targets{};
     };
@@ -133,7 +108,6 @@ struct SPACEGAMEPRESENTATION_API FHUDManager {
     FEntityOverlayStyle entity_overlay_style_;
     presentation::EntityOverlayTeamColours entity_overlay_team_colours_;
     presentation::EntityOverlayHealthMaximums entity_overlay_maximum_health_;
-    ioj::settings::SoftTarget soft_target_selection_settings_;
     TWeakObjectPtr<UInstancedStaticMeshComponent> soft_target_instances_;
     float soft_target_mesh_vertical_radius_{0.0f};
     bool warned_multiple_world_target_views_{false};

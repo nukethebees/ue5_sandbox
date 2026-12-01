@@ -1,10 +1,12 @@
 #pragma once
 
-#include <ioj/ui/radar_2d.h>
+#include <ioj/ui/types.h>
 
 #include "Styling/SlateBrush.h"
 #include "UObject/GCObject.h"
 #include "Widgets/SLeafWidget.h"
+
+#include <vector>
 
 struct SANDBOXUI_API FRadar2DContactStyle {
     FRadar2DContactStyle();
@@ -16,7 +18,7 @@ struct SANDBOXUI_API FRadar2DContactStyle {
 
 struct SANDBOXUI_API FRadar2DStyleBucket {
     FRadar2DContactStyle style;
-    ioj::ui::radar_2d::PositionList positions;
+    std::vector<ioj::ui::Vector2f> positions;
 };
 
 struct SANDBOXUI_API FRadar2DPresentation {
@@ -56,6 +58,6 @@ class SANDBOXUI_API SRadar2D
     static bool is_valid_presentation(FRadar2DPresentation const& presentation);
 
     FRadar2DPresentation presentation_;
-    TArray<FRadar2DContactStyle> styles_;
-    ioj::ui::radar_2d::Data data_;
+    TArray<FRadar2DStyleBucket> buckets_;
+    float range_{1.0f};
 };
