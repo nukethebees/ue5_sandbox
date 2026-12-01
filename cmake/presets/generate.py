@@ -434,15 +434,6 @@ def make_unreal_document() -> dict[str, Any]:
                 "filter": {"include": {"label": label}, "exclude": {"label": "^developer-tool$"}},
             }
         )
-    test_presets.insert(
-        1,
-        {
-            "name": "debug-game-input-smoke-tests",
-            "inherits": "test-base",
-            "configurePreset": "debug-game",
-            "filter": {"include": {"label": "input-smoke"}},
-        },
-            )
     test_presets.extend(
         [
             {
@@ -452,7 +443,7 @@ def make_unreal_document() -> dict[str, Any]:
                 "filter": {
                     "include": {"label": "^all$"},
                     "exclude": {
-                        "name": "^(SandboxISMC\\.RenderTests|Sandbox\\.SparkRenderTests|SandboxShaders\\.MaterialCompilation|SandboxEditor\\.MaterialSynth)$"
+                        "name": "^(SandboxISMC\\.RenderTests|SandboxShaders\\.MaterialCompilation|SandboxEditor\\.MaterialSynth)$"
                     },
                 },
             },

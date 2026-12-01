@@ -225,16 +225,6 @@
       }
     },
     {
-      "name": "debug-game-input-smoke-tests",
-      "inherits": "test-base",
-      "configurePreset": "debug-game",
-      "filter": {
-        "include": {
-          "label": "input-smoke"
-        }
-      }
-    },
-    {
       "name": "debug-game-unit-tests",
       "inherits": "test-base",
       "configurePreset": "debug-game",
@@ -256,7 +246,7 @@
           "label": "^all$"
         },
         "exclude": {
-          "name": "^(SandboxISMC\\.RenderTests|Sandbox\\.SparkRenderTests|SandboxShaders\\.MaterialCompilation|SandboxEditor\\.MaterialSynth)$"
+          "name": "^(SandboxISMC\\.RenderTests|SandboxShaders\\.MaterialCompilation|SandboxEditor\\.MaterialSynth)$"
         }
       }
     },
