@@ -2,10 +2,12 @@
 
 #include <ioj/host/message_storage.h>
 #include <ioj/host/message_views.h>
+#include <ioj/host/messages.h>
 #include <ioj/levels/control_context.h>
 
 #include <cstddef>
 #include <optional>
+#include <string>
 #include <utility>
 #include <vector>
 
@@ -85,7 +87,8 @@ struct NativeEndpoint {
     void activate_window(WindowActivation value) {
         append(NativeMessageKind::Activation, outgoing_.activations, value);
     }
-    void send(NativeMessageKind kind) { outgoing_.order.push_back({kind, 0}); }
+    void open_pause() { outgoing_.order.push_back({NativeMessageKind::OpenPause, 0}); }
+    void open_level() { outgoing_.order.push_back({NativeMessageKind::OpenLevel, 0}); }
 
   private:
     void append(NativeMessageKind kind, auto& payloads, auto&&... values) {

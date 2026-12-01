@@ -365,7 +365,7 @@ void Application::handle_action(host::PlayerAction action, LevelControls& level)
             menu_.open(MenuScreen::Pause);
             level.set_simulation_mode(levels::LaunchMode::Paused);
             endpoint_.present_menu(menu);
-            endpoint_.send(host::NativeMessageKind::OpenPause);
+            endpoint_.open_pause();
             break;
         case RequestResume:
             if (menu.screen == MenuScreen::Pause && !menu.navigation_blocked()) {
@@ -1233,7 +1233,7 @@ auto Application::start_level(PlayState& state, LaunchRequest request) -> Applic
     menu_.open(MenuScreen::Closed);
     endpoint_.present_menu(menu_.presentation());
     phase_ = PresentationPhase::AwaitingWorld;
-    endpoint_.send(host::NativeMessageKind::OpenLevel);
+    endpoint_.open_level();
     return {};
 }
 void Application::close_level(PlayState& state,

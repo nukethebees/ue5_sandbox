@@ -67,7 +67,7 @@ void USaveGameViewerWidget::NativeOnInitialized() {
         fallback_style_ = default_theme->compile();
     }
 
-    unreal_endpoint().send(host::UnrealMessageKind::RefreshProfiles);
+    unreal_endpoint().refresh_profiles();
 }
 
 auto USaveGameViewerWidget::RebuildWidget() -> TSharedRef<SWidget> {

@@ -1,7 +1,7 @@
 #pragma once
 
 #include "player/engine.h"
-#include "player/native_endpoint.h"
+#include <ioj/host/messages.h>
 #include <ioj/settings/screen_resolution.h>
 #include <ioj/settings/window_display_settings.h>
 
@@ -15,6 +15,9 @@
 
 namespace ioj {
 class PlayerSettings;
+namespace host {
+struct NativeEndpoint;
+}
 
 #ifdef IOJ_NATIVE_POLICY_ACTIVE
 #pragma clang diagnostic push

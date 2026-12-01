@@ -28,9 +28,9 @@ void AMainMenuGameMode::StartPlay() {
 #if defined(UE_LIBRARY_ENABLED) && UE_LIBRARY_ENABLED
     auto* const player{Cast<ASpaceGamePlayerController>(GetWorld()->GetFirstPlayerController())};
     if (IsValid(player) && IsValid(player->main_menu())) {
-        unreal_endpoint().send(host::UnrealMessageKind::MainMenuReady);
+        unreal_endpoint().main_menu_ready();
     } else {
-        unreal_endpoint().send(host::UnrealMessageKind::MainMenuFailed);
+        unreal_endpoint().main_menu_failed();
     }
 #endif
 

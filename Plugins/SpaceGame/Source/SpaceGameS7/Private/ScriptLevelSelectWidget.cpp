@@ -184,7 +184,7 @@ void UScriptLevelSelectWidget::refresh() {
     catalog_directory_.Reset();
     catalog_error_.Reset();
 
-    unreal_endpoint().send(host::UnrealMessageKind::RefreshCatalog);
+    unreal_endpoint().refresh_catalog();
 }
 
 void UScriptLevelSelectWidget::present_catalog(presentation::LevelCatalogView const& catalog) {

@@ -1,5 +1,6 @@
 #include "player/engine.h"
 
+#include "player/native_endpoint.h"
 #include "player/window.h"
 #include "player/windows/system.h"
 #include "player/windows/window.h"

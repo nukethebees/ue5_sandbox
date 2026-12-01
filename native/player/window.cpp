@@ -1,5 +1,6 @@
 #include "player/window.h"
 
+#include "player/native_endpoint.h"
 #include <ioj/settings/player_settings.h>
 
 #include <SDL3/SDL_error.h>

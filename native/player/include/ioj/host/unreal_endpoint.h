@@ -4,11 +4,15 @@
 #include <ioj/enum_strings.h>
 #include <ioj/host/message_storage.h>
 #include <ioj/host/message_views.h>
+#include <ioj/host/messages.h>
 #include <ioj/settings/game_setting_value_type.h>
 #include <ioj/settings/game_settings.h>
 #include <ioj/system_capabilities.h>
 
 #include <format>
+#include <span>
+#include <string>
+#include <string_view>
 #include <type_traits>
 #include <utility>
 #include <vector>
@@ -69,9 +73,16 @@ struct UnrealEndpoint {
     void level_initialized(std::string value) {
         append(UnrealMessageKind::LevelInitialized, outgoing_.level_results, std::move(value));
     }
-    void send(UnrealMessageKind kind) { outgoing_.order.push_back({.kind = kind, .index = 0}); }
+    void refresh_catalog() { send(UnrealMessageKind::RefreshCatalog); }
+    void refresh_profiles() { send(UnrealMessageKind::RefreshProfiles); }
+    void reset_test_profile() { send(UnrealMessageKind::ResetTestProfile); }
+    void main_menu_ready() { send(UnrealMessageKind::MainMenuReady); }
+    void main_menu_failed() { send(UnrealMessageKind::MainMenuFailed); }
+    void critical_error() { send(UnrealMessageKind::CriticalError); }
+    void exit_requested() { send(UnrealMessageKind::ExitRequested); }
 
   private:
+    void send(UnrealMessageKind kind) { outgoing_.order.push_back({.kind = kind, .index = 0}); }
     static auto synchronize_viewport(ViewportUpdate const& update) -> bool;
     void append(UnrealMessageKind kind, auto& payloads, auto&& value) {
         auto const index{append_message_payload(payloads, std::forward<decltype(value)>(value))};

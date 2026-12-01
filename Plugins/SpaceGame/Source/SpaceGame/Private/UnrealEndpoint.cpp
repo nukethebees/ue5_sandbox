@@ -42,8 +42,7 @@ namespace {
 FAutoConsoleCommand reset_profile_command{
     TEXT("spacegame_reset_test_profile"),
     TEXT("Replaces the dedicated Test Profile and activates it."),
-    FConsoleCommandDelegate::CreateLambda(
-        [] { unreal_endpoint().send(host::UnrealMessageKind::ResetTestProfile); })};
+    FConsoleCommandDelegate::CreateLambda([] { unreal_endpoint().reset_test_profile(); })};
 #endif
 
 auto apply_preferences(host::ApplySettings const& edit) -> std::string {
@@ -238,9 +237,9 @@ void host::UnrealEndpoint::receive(host::NativeMessages const& messages) {
 namespace {
 void report_engine_status(host::UnrealEndpoint& endpoint) {
     if (GIsCriticalError) {
-        endpoint.send(host::UnrealMessageKind::CriticalError);
+        endpoint.critical_error();
     } else if (IsEngineExitRequested()) {
-        endpoint.send(host::UnrealMessageKind::ExitRequested);
+        endpoint.exit_requested();
     }
 }
 }
