@@ -43,7 +43,6 @@ TEST(LevelProgress, SummarisesOnlyTheRequestedAuthoredLevel) {
     EXPECT_EQ(summary.best_kills, 12) << "Best kill count is retained";
     EXPECT_EQ(summary.best_completion_time_seconds, 60.0f)
         << "Fastest successful completion is retained";
-    EXPECT_EQ(summary.last_played_at, 22) << "Latest matching attempt is retained";
 }
 
 TEST(LevelProgress, DistinguishesAttemptedAndUnknownLevels) {
@@ -91,7 +90,7 @@ TEST(LevelUnlock, AllPrerequisitesMustPassAndOverridePreservesTheirStatus) {
     std::array const prerequisites{levels::LevelId{"first"}, levels::LevelId{"second"}};
     std::vector<ScoreRecord> completed{
         {.level_name = NonEmptyString::make("first"), .outcome = LevelOutcome::Victory}};
-    auto const locked{evaluate_unlock(prerequisites, completed)};
+    auto const locked{evaluate_unlock(prerequisites, summarize_all_level_progress(completed))};
     ASSERT_EQ(locked.criteria.size(), 2u);
     EXPECT_FALSE(locked.unlocked());
     EXPECT_TRUE(locked.criteria[0].satisfied);
@@ -101,7 +100,7 @@ TEST(LevelUnlock, AllPrerequisitesMustPassAndOverridePreservesTheirStatus) {
     EXPECT_FALSE(locked.criteria[1].satisfied);
     completed.push_back(
         {.level_name = NonEmptyString::make("second"), .outcome = LevelOutcome::Victory});
-    EXPECT_TRUE(evaluate_unlock(prerequisites, completed).unlocked());
+    EXPECT_TRUE(evaluate_unlock(prerequisites, summarize_all_level_progress(completed)).unlocked());
 }
 
 }

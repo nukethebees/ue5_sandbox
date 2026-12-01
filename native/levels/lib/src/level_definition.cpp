@@ -1,5 +1,6 @@
 #include "validation.h"
 #include <ioj/ascii.h>
+#include <ioj/enum_array.h>
 #include <ioj/expected.h>
 #include <ioj/levels/logic_validation.h>
 
@@ -16,15 +17,12 @@ auto LevelDefinition::entity(EntityId const& id) const -> EntitySpawnDefinition 
     return *found;
 }
 
-auto participating_teams(LevelDefinition const& definition) -> std::vector<Team> {
-    std::vector<Team> result;
+auto participating_team_count(LevelDefinition const& definition) -> std::size_t {
+    EnumArray<bool, Team> present;
     for (auto const& entity : definition.entities()) {
-        if (!std::ranges::contains(result, entity.team)) {
-            result.emplace_back(entity.team);
-        }
+        present[entity.team] = true;
     }
-    std::ranges::sort(result);
-    return result;
+    return static_cast<std::size_t>(std::ranges::count(present, true));
 }
 
 auto LevelDefinition::make(LevelDefinitionComponents definition)

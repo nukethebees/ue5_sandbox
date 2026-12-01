@@ -50,8 +50,7 @@ auto compile_level(LevelDefinition const& level, sim::LevelSimInitData& output)
     auto const& turret_config{output.turrets};
     auto& definitions{output.level_events};
     output.level_metadata = definition.metadata();
-    output.participating_team_count =
-        static_cast<TeamCount>(participating_teams(definition).size());
+    output.participating_team_count = static_cast<TeamCount>(participating_team_count(definition));
     if (!definition.player_entity_id().empty()) {
         output.player_entity_ref = entity_index(definition, definition.player_entity_id());
     }

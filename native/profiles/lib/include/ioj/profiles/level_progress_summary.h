@@ -1,7 +1,8 @@
 #pragma once
 #include <ioj/kill_count.h>
 #include <ioj/profiles/level_progress_state.h>
-#include <ioj/profiles/timestamp.h>
+
+#include <cstdint>
 
 namespace ioj::profiles {
 struct LevelProgressSummary {
@@ -13,7 +14,6 @@ struct LevelProgressSummary {
 
     std::int32_t attempt_count{};
     std::int32_t completion_count{};
-    Timestamp last_played_at{};
     float best_completion_time_seconds{-1.f};
     KillCount best_kills{};
 };

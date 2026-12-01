@@ -900,7 +900,7 @@ TEST(NativeLevelAuthoringReader, ParsesClosedVocabulariesWithoutTeamDeclarations
     auto source{minimal_source()};
     auto const result{read_test_level(DefinitionReader{}, source)};
     ASSERT_TRUE(result) << format_diagnostics(result.error());
-    EXPECT_EQ(participating_teams(*result), (std::vector{Team::Blue}));
+    EXPECT_EQ(participating_team_count(*result), 1u);
     ASSERT_EQ(result->entities().size(), 1u);
     EXPECT_EQ(result->entities().front().team, Team::Blue);
     EXPECT_EQ(result->entities().front().archetype, EntityArchetype::PlayerFighter);
@@ -1007,8 +1007,7 @@ TEST(NativeLevelAuthoringReader, DerivesDistinctTeamsIncludingScheduledSpawns) {
     definition.entities.emplace_back(EntitySpawnDefinition{
         .id = EntityId{"ally"}, .archetype = EntityArchetype::CapitalShip, .team = Team::Blue});
     EXPECT_TRUE(LevelDefinition::make(definition));
-    EXPECT_EQ(participating_teams(LevelDefinition::make(definition).value()),
-              (std::vector{Team::Red, Team::Blue}));
+    EXPECT_EQ(participating_team_count(LevelDefinition::make(definition).value()), 2u);
     definition.entities.back().team = static_cast<Team>(255);
     auto const invalid{LevelDefinition::make(definition)};
     ASSERT_FALSE(invalid);

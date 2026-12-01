@@ -17,6 +17,7 @@ auto make_catalog_rows(levels::authoring::DefinitionCatalog const& catalog,
         }
         rows.error += error;
     };
+    auto const progress{profiles::summarize_all_level_progress(records)};
     rows.levels.reserve(catalog.levels.size());
     for (auto const& entry : catalog.levels) {
         auto& row{rows.levels.emplace_back()};
@@ -31,12 +32,14 @@ auto make_catalog_rows(levels::authoring::DefinitionCatalog const& catalog,
         auto const& definition{*entry.definition};
         row.metadata = definition.metadata();
         row.category = levels::authoring::catalog_category(definition);
-        row.team_count = levels::participating_teams(definition).size();
+        row.team_count = levels::participating_team_count(definition);
         row.entity_count = definition.entities().size();
-        row.progress = profiles::summarize_level_progress(row.metadata->id, records);
+        if (auto const found{progress.find(row.metadata->id.value)}; found != progress.end()) {
+            row.progress = found->second;
+        }
         row.indicator = profiles::level_completion_indicator_state(row.progress,
                                                                    row.metadata->par_time_seconds);
-        row.prerequisites = profiles::evaluate_unlock(definition.unlock_level_ids(), records);
+        row.prerequisites = profiles::evaluate_unlock(definition.unlock_level_ids(), progress);
         row.unlocked = row.prerequisites.unlocked(unlock_all);
     }
     for (auto const& entry : catalog.campaigns) {

@@ -3,6 +3,8 @@
 #include <ioj/levels/diagnostics.h>
 #include <ioj/levels/level_definition_components.h>
 
+#include <cstddef>
+#include <expected>
 #include <optional>
 #include <span>
 #include <utility>
@@ -60,7 +62,6 @@ class LevelDefinition {
 #pragma clang diagnostic pop
 #endif
 
-// Return distinct teams from initial and scheduled entities, in enum order.
-[[nodiscard]] auto participating_teams(LevelDefinition const& definition) -> std::vector<Team>;
+[[nodiscard]] auto participating_team_count(LevelDefinition const& definition) -> std::size_t;
 
 } // namespace ioj::levels
