@@ -8,6 +8,7 @@
 
 #include <algorithm>
 #include <cassert>
+#include <cstddef>
 #include <limits>
 #include <utility>
 
@@ -106,7 +107,9 @@ void LevelEventManager::collect_ready(ConditionManager const& conditions) {
             enqueue(trigger_events_[event_index]);
         }
     }
-    active_triggers_.resize(retained);
+    // Registrations appended during dispatch become eligible on the next collection.
+    active_triggers_.erase(active_triggers_.begin() + static_cast<std::ptrdiff_t>(retained),
+                           active_triggers_.begin() + static_cast<std::ptrdiff_t>(count));
 }
 void LevelEventManager::enqueue(EventHandle const event) {
     if (is_tick_end(event.kind())) {
