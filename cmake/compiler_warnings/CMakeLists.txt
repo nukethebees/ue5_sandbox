@@ -52,9 +52,13 @@ if(IOJ_IS_CLANG_CL)
     -Wweak-vtables # Warn when a virtual table has no out-of-line key function.
     -Wzero-as-null-pointer-constant # Warn when literal zero is used as a null pointer.
   )
-  foreach(ioj_clang_warning IN LISTS ioj_clang_additional_warnings)
-    target_add_supported_compile_options(ioj_clang_strict "${ioj_clang_warning}")
-  endforeach()
+  target_add_supported_compile_options(ioj_clang_strict ${ioj_clang_additional_warnings})
+  get_property(strict_warnings_added TARGET ioj_clang_strict PROPERTY INTERFACE_COMPILE_OPTIONS SET)
+  if(NOT strict_warnings_added)
+    foreach(ioj_clang_warning IN LISTS ioj_clang_additional_warnings)
+      target_add_supported_compile_options(ioj_clang_strict "${ioj_clang_warning}")
+    endforeach()
+  endif()
 endif()
 
 
