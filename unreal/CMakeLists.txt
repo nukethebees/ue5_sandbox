@@ -84,7 +84,6 @@ set(IOJ_UNIT_AUTOMATION_FILTERS
   SandboxShaders.UnitTests
   SandboxCoreEngine.UnitTests
   SandboxISMC.UnitTests
-  SandboxMesh.UnitTests
 )
 set(IOJ_LEVEL_AUTOMATION_FILTERS
   SandboxCoreEngine.LevelTests

@@ -33,7 +33,6 @@ BENCHMARK_CONFIGURATION = "native-benchmark"
 CLANG_TIDY_CONFIGURATION = "win-x64-clangcl-debug-tidy"
 LAYOUT_PLANNER_CONFIGURATION = "layout-planner"
 IMAGE_LAB_CONFIGURATION = "image-lab"
-MESH_GEN_CONFIGURATION = "mesh-gen"
 
 
 def generated_header() -> dict[str, Any]:
@@ -161,18 +160,6 @@ def make_native_document(combinations: tuple[Combination, ...]) -> dict[str, Any
     )
     configure_presets.append(
         {
-            "name": MESH_GEN_CONFIGURATION,
-            "displayName": "Legacy MeshGen library and tests",
-            "inherits": "win-x64-clangcl-debug",
-            "cacheVariables": {
-                "IOJ_BUILD_MESH_GEN": True,
-                "IOJ_BUILD_DEVELOPER_TOOLS": False,
-                "CMAKE_EXPORT_COMPILE_COMMANDS": True,
-            },
-        }
-    )
-    configure_presets.append(
-        {
             "name": "native-lean",
             "displayName": "Native libraries without developer applications",
             "inherits": DEFAULT_NATIVE_CONFIGURATION,
@@ -213,8 +200,6 @@ def make_native_document(combinations: tuple[Combination, ...]) -> dict[str, Any
          "targets": ["task-start-build"]},
         {"name": "tool-tests", "configurePreset": LAYOUT_PLANNER_CONFIGURATION,
          "targets": ["developer-tools-build"]},
-        {"name": MESH_GEN_CONFIGURATION, "configurePreset": MESH_GEN_CONFIGURATION,
-         "targets": ["mesh-gen-tests"]},
         {
             "name": "native",
             "configurePreset": DEFAULT_NATIVE_CONFIGURATION,
@@ -264,12 +249,6 @@ def make_native_document(combinations: tuple[Combination, ...]) -> dict[str, Any
         },
     ]
     document["testPresets"] = [
-        {
-            "name": MESH_GEN_CONFIGURATION,
-            "inherits": "test-base",
-            "configurePreset": MESH_GEN_CONFIGURATION,
-            "filter": {"include": {"label": "^mesh-gen$"}},
-        },
         {
             "name": "presets-check",
             "inherits": "test-base",
@@ -333,10 +312,6 @@ def make_native_document(combinations: tuple[Combination, ...]) -> dict[str, Any
         },
     ]
     document["workflowPresets"] = [
-        {"name": MESH_GEN_CONFIGURATION, "steps": [
-            {"type": "configure", "name": MESH_GEN_CONFIGURATION},
-            {"type": "build", "name": MESH_GEN_CONFIGURATION},
-            {"type": "test", "name": MESH_GEN_CONFIGURATION}]},
         {"name": "lispb-host", "steps": [
             {"type": "configure", "name": "lispb-host"},
             {"type": "build", "name": "lispb-host"}]},

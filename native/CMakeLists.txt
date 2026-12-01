@@ -86,9 +86,6 @@ add_subdirectory(presentation)
 add_subdirectory(level_authoring)
 add_subdirectory(simulation_benchmark)
 add_subdirectory(image)
-if(IOJ_BUILD_MESH_GEN)
-  add_subdirectory(mesh_gen)
-endif()
 add_subdirectory(shaders)
 
 add_custom_target(native-tests

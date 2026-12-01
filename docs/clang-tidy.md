@@ -24,12 +24,3 @@ To audit the native layout library, configure Layout Planner's dedicated compila
 cmake --preset layout-planner
 coj tidy --scope layout --build-dir out/build/layout-planner
 ```
-
-## Legacy MeshGen
-
-The native audit and ordinary builds omit MeshGen. Its Unreal Editor plugin, SandboxMesh, and its mesh-generation commandlets are disabled. The world soft-target asset commandlet uses the checked-in hex mesh. To build and test the legacy library and audit its sources, use its dedicated compilation database.
-
-```powershell
-cmake --workflow --preset mesh-gen
-coj tidy --scope mesh-gen --build-dir out/build/mesh-gen
-```

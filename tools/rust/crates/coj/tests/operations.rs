@@ -165,9 +165,9 @@ fn unreal_routes_builds_arguments_order_and_failure_without_engine() {
     .unwrap();
     for arguments in [
         vec!["editor", "--wait-for-debugger"],
+        vec!["unreal", "generate-scripted-level-assets"],
         vec!["unreal", "generate-world-soft-target-assets"],
         vec!["unreal", "generate-space-dust-material"],
-        vec!["unreal", "generate-lab-mesh", "hex-frame"],
     ] {
         let result = repo
             .tool()
@@ -185,7 +185,6 @@ fn unreal_routes_builds_arguments_order_and_failure_without_engine() {
         text.find("SoftTargetWorld.smat").unwrap()
             < text.find("-run=GenerateWorldSoftTargetAssets").unwrap()
     );
-    assert!(text.contains("-run=GenerateSandboxMeshHexFrame"));
     assert!(text.contains("-nullrhi"));
     assert!(!text.to_ascii_lowercase().contains("-ddc"));
     assert!(!text.contains("LocalDataCachePath"));

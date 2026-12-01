@@ -1,4 +1,4 @@
-use clap::{Parser, Subcommand, ValueEnum};
+use clap::{Parser, Subcommand};
 use std::ffi::OsString;
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -28,29 +28,11 @@ enum Operation {
     ImportGameAudio(Build),
     GenerateScriptedLevelAssets(Build),
     GenerateSlateDslSmokeAsset(Build),
-    GenerateLabMesh {
-        #[arg(value_enum)]
-        shape: Mesh,
-        #[command(flatten)]
-        build: Build,
-    },
     GenerateUiGlowMaterial(Build),
     GenerateWorldSoftTargetAssets(Build),
     GenerateMigratedMaterials(Build),
     GenerateCelestialAnalyticMaterial(Build),
     GenerateSpaceDustMaterial(Build),
-}
-
-#[derive(Clone, ValueEnum)]
-enum Mesh {
-    Box,
-    Cylinder,
-    Sphere,
-    Cone,
-    HexFrame,
-    HexTile,
-    HoneycombPanel,
-    Assemblies,
 }
 
 #[derive(clap::Args)]
@@ -244,21 +226,6 @@ pub fn run(arguments: &[OsString]) -> Result<i32, String> {
         Operation::GenerateSlateDslSmokeAsset(build) => {
             (build, "GenerateSlateDslSmokeAsset", None, None)
         }
-        Operation::GenerateLabMesh { shape, build } => (
-            build,
-            match shape {
-                Mesh::Box => "GenerateSandboxMeshBox",
-                Mesh::Cylinder => "GenerateSandboxMeshCylinder",
-                Mesh::Sphere => "GenerateSandboxMeshSphere",
-                Mesh::Cone => "GenerateSandboxMeshCone",
-                Mesh::HexFrame => "GenerateSandboxMeshHexFrame",
-                Mesh::HexTile => "GenerateSandboxMeshHexTile",
-                Mesh::HoneycombPanel => "GenerateSandboxMeshHoneycombPanel",
-                Mesh::Assemblies => "GenerateSandboxMeshAssemblies",
-            },
-            None,
-            None,
-        ),
         Operation::GenerateUiGlowMaterial(build) => {
             (build, "MaterialSynth", Some("UiGlowComposite"), None)
         }
