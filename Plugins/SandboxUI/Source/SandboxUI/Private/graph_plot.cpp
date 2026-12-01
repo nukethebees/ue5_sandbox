@@ -140,7 +140,6 @@ bool FGraphRenderCache::update(FVector2f const plot_size) {
         cached.name = series_[i].name;
         cached.style = series_[i].style;
         if (valid_series_[i] == 0 || plot_size_.X <= 0.0f || plot_size_.Y <= 0.0f) {
-            cached.data_points.Reset();
             cached.render_points.Reset();
             continue;
         }
@@ -197,10 +196,6 @@ void FGraphRenderCache::build_series(int32 const series_index, FVector2f const p
                                          plot_size.Y,
                                          to_native_interpolation(source.style.interpolation))};
 
-    cached.data_points.Reset(static_cast<int32>(data_points.size()));
-    for (auto const point : data_points) {
-        cached.data_points.Emplace(point.x(), point.y());
-    }
     cached.render_points.Reset(static_cast<int32>(render_points.size()));
     for (auto const point : render_points) {
         cached.render_points.Emplace(point.x(), point.y());

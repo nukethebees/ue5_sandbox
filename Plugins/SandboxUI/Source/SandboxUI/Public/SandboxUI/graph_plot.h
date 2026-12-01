@@ -57,7 +57,6 @@ struct SANDBOXUI_API FGraphSeriesView {
 struct SANDBOXUI_API FGraphCachedSeries {
     FText name;
     FGraphSeriesStyle style;
-    TArray<FVector2d> data_points;
     TArray<FVector2f> render_points;
 };
 
