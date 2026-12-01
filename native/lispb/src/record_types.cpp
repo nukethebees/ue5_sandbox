@@ -11,7 +11,6 @@ auto RecordTypes::append() -> TypeDefinitionId {
     bits.emplace_back();
     storage_type.emplace_back();
     invalid_raw_value.emplace_back();
-    byte_order.emplace_back();
     bit_order.push_back(codegen::PackedBitOrder::least_significant_first);
     return TypeDefinitionId{(static_cast<std::uint32_t>(TypeDefinitionKind::record) << 24) | row};
 }

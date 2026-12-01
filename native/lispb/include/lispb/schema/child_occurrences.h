@@ -21,8 +21,7 @@ struct ChildOccurrences {
     IndexedColumn<StringId, Index> name;
     IndexedColumn<ResolvedOccurrenceId, Index> semantic_type;
     IndexedColumn<std::optional<std::uint64_t>, Index> count;
-    IndexedColumn<RelationshipId, Index> relationship;
-    IndexedColumn<std::optional<StringId>, Index> initializer;
+    IndexedColumn<ResolvedOccurrenceId, Index> relationship;
     IndexedColumn<std::optional<std::uint32_t>, Index> bits;
     IndexedColumn<std::optional<StringId>, Index> case_label;
     IndexedColumn<std::optional<StringId>, Index> tag;

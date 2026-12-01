@@ -22,9 +22,8 @@ struct IntegerScalarTypes {
     IndexedColumn<codegen::PackedIntegerValue, Index> minimum_value;
     IndexedColumn<codegen::PackedIntegerValue, Index> maximum_value;
     IndexedColumn<std::uint32_t, Index> bit_width;
-    IndexedColumn<std::uint8_t, Index> bit_width_auto;
     IndexedColumn<codegen::SchemaRange<codegen::PackedNamedCodeId>, Index> named_codes;
-    IndexedColumn<RelationshipId, Index> relationship;
+    IndexedColumn<ResolvedOccurrenceId, Index> relationship;
     IndexedColumn<ResolvedOccurrenceId, Index> cpp_representation;
 };
 

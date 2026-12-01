@@ -12,7 +12,6 @@ struct SoaMaskDimensionSchemas {
     using Column = IndexedColumn<T, Indexing>;
 
     [[nodiscard]] auto append() -> SoaMaskDimensionId;
-    [[nodiscard]] auto clone(SoaMaskDimensionId id) -> SoaMaskDimensionId;
     [[nodiscard]] auto index(SoaMaskDimensionId id) const -> std::uint32_t;
     void clear();
 

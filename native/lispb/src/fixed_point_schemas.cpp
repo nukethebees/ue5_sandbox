@@ -26,19 +26,6 @@ auto FixedPointSchemas::append() -> DeclarationHandle {
     return DeclarationHandle{(static_cast<std::uint32_t>(DeclarationKind::fixed_point) << 24) |
                              (index + 1)};
 }
-auto FixedPointSchemas::clone(DeclarationHandle id) -> DeclarationHandle {
-    return detail::clone_schema_row(*this,
-                                    id,
-                                    cpp_projection,
-                                    name,
-                                    form,
-                                    signedness,
-                                    total_bits,
-                                    fractional_bits,
-                                    rounding,
-                                    minimum_value,
-                                    maximum_value);
-}
 void FixedPointSchemas::clear() {
     detail::clear_schema_columns(cpp_projection,
                                  name,

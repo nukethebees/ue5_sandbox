@@ -20,19 +20,6 @@ auto ModuleSettingsStore::append() -> ModuleSettingsId {
     epilogue_lines.push_back({});
     return ModuleSettingsId{index + 1};
 }
-auto ModuleSettingsStore::clone(ModuleSettingsId id) -> ModuleSettingsId {
-    auto const source_index{index(id)};
-    auto const result{append()};
-    auto const destination{index(result)};
-    name[destination] = name[source_index];
-    header[destination] = header[source_index];
-    source[destination] = source[source_index];
-    header_include[destination] = header_include[source_index];
-    namespace_name[destination] = namespace_name[source_index];
-    prelude_lines[destination] = prelude_lines[source_index];
-    epilogue_lines[destination] = epilogue_lines[source_index];
-    return result;
-}
 void ModuleSettingsStore::clear() {
     name.clear();
     header.clear();

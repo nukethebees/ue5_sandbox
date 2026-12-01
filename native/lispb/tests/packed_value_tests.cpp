@@ -3,7 +3,6 @@
 #include "text_expectations.h"
 
 #include <lispb/schema/bit_layout.h>
-#include <lispb/schema/source_renderer.h>
 #include <lispb/schema/type_graph.h>
 
 #include <gtest/gtest.h>
@@ -179,7 +178,6 @@ TEST(PackedRecord, UnionAlternativesOverlapAndExplicitExtentPads) {
     EXPECT_EQ(placement(layout, "target_small").offset, 8U);
     EXPECT_EQ(placement(layout, "target_large").offset, 8U);
     EXPECT_EQ(placement(layout, "target").bits, 24U);
-    EXPECT_EQ(placement(layout, "target").extent, 40U);
     EXPECT_EQ(placement(layout, "tail").offset, 48U);
 }
 
@@ -264,16 +262,6 @@ TEST(TaggedUnion, ResolvesOwnedEnumSparseCasesAndNestedLogicalExtent) {
     EXPECT_EQ(&pair.placements[left_kind_parent.value], &placement(pair, "left"));
     EXPECT_FALSE(schema::is_valid(placement(pair, "left").parent));
     EXPECT_EQ(placement(pair, "right_kind").offset, 12U);
-
-    auto const source{
-        schema::render_module_source(manifest.declarations, manifest.modules.front())};
-    expect_contains_all(
-        source, {"(tagged-union Choice", "(tag Operation", "(case Empty", "serialized-name"});
-    EXPECT_EQ(source.find("(enum Operation"), std::string::npos);
-    CompilerTestContext roundtrip;
-    auto const reparsed{parse_test_manifest(roundtrip, source)};
-    EXPECT_EQ(schema::render_module_source(reparsed.declarations, reparsed.modules.front()),
-              source);
 }
 
 TEST(TaggedUnion, EmptyCaseNeedsOnlyAnInferredOneBitTag) {

@@ -99,22 +99,12 @@ target_sources(lispb-schema PRIVATE
   src/type_refs.cpp
   src/umbrella_module_schemas.cpp
   src/union_schemas.cpp
-  src/declaration_query.cpp
-  src/document_query.cpp
-  src/child_query.cpp
-  src/member_query.cpp
   src/record_fields.cpp
-  src/record_query.cpp
-  src/soa_query.cpp
-  src/module_query.cpp
   src/manifest.cpp
   src/packed_integer_value.cpp
   src/type_reference_role.cpp
   src/type_registry.cpp
   src/registered_types.cpp
-  src/source_renderer.cpp
-  src/canonical_renderer.cpp
-  src/source_comments.cpp
   src/enum_storage_requirement.cpp
   src/enum_domains.cpp
   src/fixed_point_value.cpp
@@ -141,7 +131,6 @@ target_sources(lispb-schema PRIVATE
   src/soa_columns.cpp
   src/type_graph.cpp
   src/resolved_occurrences.cpp
-  src/relationships.cpp
   src/validation.cpp
 )
 set_target_properties(lispb-schema PROPERTIES UNITY_BUILD OFF)

@@ -8,8 +8,6 @@ auto SoaTypes::append() -> TypeDefinitionId {
     auto const row{static_cast<std::uint32_t>(columns.size())};
     columns.push_back({});
     equivalent_type.push_back({});
-    layout_only.push_back({});
-    equivalent_constructor.push_back({});
     return TypeDefinitionId{(static_cast<std::uint32_t>(TypeDefinitionKind::soa) << 24) | row};
 }
 auto SoaTypes::index(TypeDefinitionId const id) const -> std::uint32_t {

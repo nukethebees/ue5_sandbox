@@ -22,17 +22,6 @@ auto SettingControlSchemas::append() -> SettingControlId {
     custom_row.push_back({});
     return SettingControlId{index + 1};
 }
-auto SettingControlSchemas::clone(SettingControlId id) -> SettingControlId {
-    return detail::clone_schema_row(*this,
-                                    id,
-                                    kind,
-                                    options_provider,
-                                    availability_provider,
-                                    minimum,
-                                    maximum,
-                                    step,
-                                    custom_row);
-}
 void SettingControlSchemas::clear() {
     detail::clear_schema_columns(
         kind, options_provider, availability_provider, minimum, maximum, step, custom_row);

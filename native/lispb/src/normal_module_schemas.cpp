@@ -19,9 +19,6 @@ auto NormalModuleSchemas::append() -> ModuleHandle {
     s7_constructors.push_back(false);
     return ModuleHandle{(static_cast<std::uint32_t>(ModuleKind::normal) << 24) | (index + 1)};
 }
-auto NormalModuleSchemas::clone(ModuleHandle id) -> ModuleHandle {
-    return detail::clone_schema_row(*this, id, settings, declarations, s7_constructors);
-}
 void NormalModuleSchemas::clear() {
     detail::clear_schema_columns(settings, declarations, s7_constructors);
 }

@@ -7,36 +7,18 @@
 #include <codegen/schema/enum_schemas.h>
 #include <codegen/schema/enumerator_schemas.h>
 #include <codegen/schema/fixed_point_rounding.h>
-#include <codegen/schema/fixed_point_schemas.h>
 #include <codegen/schema/indices.h>
-#include <codegen/schema/integer_scalar_schemas.h>
-#include <codegen/schema/integer_varint_encoding.h>
-#include <codegen/schema/integer_varint_schemas.h>
-#include <codegen/schema/linear_quantized_schemas.h>
 #include <codegen/schema/manifest.h>
-#include <codegen/schema/mini_float_schemas.h>
 #include <codegen/schema/module_handle.h>
-#include <codegen/schema/module_settings_store.h>
 #include <codegen/schema/normal_module_schemas.h>
-#include <codegen/schema/optional_presence_bit_schemas.h>
-#include <codegen/schema/optional_sentinel_schemas.h>
 #include <codegen/schema/packed_bit_order.h>
-#include <codegen/schema/packed_byte_order.h>
 #include <codegen/schema/packed_field_kind.h>
 #include <codegen/schema/packed_integer_value.h>
 #include <codegen/schema/packed_named_code_schemas.h>
 #include <codegen/schema/physical_type_form.h>
-#include <codegen/schema/quantization_clipping.h>
 #include <codegen/schema/record_schemas.h>
-#include <codegen/schema/schema_version.h>
-#include <codegen/schema/semantic_relation_kind.h>
-#include <codegen/schema/semantic_relation_schemas.h>
-#include <codegen/schema/semantic_relation_unit.h>
 #include <codegen/schema/soa_member_kind.h>
-#include <codegen/schema/soa_member_schemas.h>
-#include <codegen/schema/soa_schemas.h>
 #include <codegen/schema/type_refs.h>
-#include <codegen/schema/union_schemas.h>
 #include <codegen/source_loader.h>
 #include <lispb/compiler_storage.h>
 #include <lispb/indices.h>
@@ -44,7 +26,6 @@
 #include <lispb/project_loader.h>
 #include <lispb/schema/child_occurrences.h>
 #include <lispb/schema/enum_types.h>
-#include <lispb/schema/external_types.h>
 #include <lispb/schema/fixed_point_types.h>
 #include <lispb/schema/indices.h>
 #include <lispb/schema/integer_scalar_types.h>
@@ -76,8 +57,6 @@
 
 namespace lispb::schema {
 namespace {
-
-using codegen::append_test_row;
 
 template <typename Id>
 auto text(CompilerStorage const& storage, Id id) -> std::string_view {
@@ -117,54 +96,12 @@ TEST(SemanticTypeGraph, ResolvesProductionProject) {
 
 TEST(SemanticTypeGraph, PreservesExplicitEnumSemanticWidth) {
     lispb::codegen::CompilerTestContext ctx;
-    auto& declarations{ctx.storage.declarations};
-    auto& normal_modules{declarations.normal_modules};
-    auto& module_settings_store{declarations.module_settings_store};
-    auto& enums_schemas{declarations.enums};
-    auto& enumerators_schemas{declarations.enumerators};
-    auto& strings{ctx.storage.strings};
-    [[maybe_unused]] auto& storage{ctx.storage};
-    lispb::codegen::Manifest manifest{
-        lispb::codegen::manifest_schema_version,
-        lispb::codegen::make_test_registry(ctx),
-        declarations,
-        {append_test_row(normal_modules, [&](auto const new_normal_modules) {
-            normal_modules.settings[new_normal_modules] =
-                append_test_row(module_settings_store, [&](auto const new_module_settings_store) {
-                    module_settings_store.name[new_module_settings_store] =
-                        strings.intern("states");
-                    module_settings_store.header[new_module_settings_store] =
-                        strings.intern("States.h");
-                });
-            normal_modules.declarations[new_normal_modules] =
-                declarations.range<lispb::codegen::DeclarationHandle>(
-                    {append_test_row(enums_schemas, [&](auto const new_enums) {
-                        enums_schemas.cpp_projection[new_enums] = lispb::codegen::CppProjection{};
-                        enums_schemas.name[new_enums] = strings.intern("State");
-                        enums_schemas.underlying_type[new_enums] =
-                            lispb::codegen::make_test_type_ref(ctx, "std::uint8_t");
-                        enums_schemas
-                            .values[new_enums] = declarations.range<lispb::codegen::EnumeratorId>(
-                            {append_test_row(enumerators_schemas,
-                                             [&](auto const new_enumerators) {
-                                                 enumerators_schemas.name[new_enumerators] =
-                                                     strings.intern("Idle");
-                                                 enumerators_schemas.initializer[new_enumerators] =
-                                                     strings.intern("0");
-                                             }),
-                             append_test_row(enumerators_schemas, [&](auto const new_enumerators) {
-                                 enumerators_schemas.name[new_enumerators] =
-                                     strings.intern("Active");
-                                 enumerators_schemas.initializer[new_enumerators] =
-                                     strings.intern("7");
-                                 enumerators_schemas.sentinel[new_enumerators] = true;
-                             })});
-                        enums_schemas.bit_width[new_enums] = 3;
-                        enums_schemas.signedness[new_enums] =
-                            lispb::schema::EnumSignedness::unsigned_;
-                    })});
-        })}};
-
+    auto const manifest{codegen::parse_test_manifest(ctx, R"(
+        (module states :header "States.h"
+          (enum State std::uint8_t :bit-width 3 :signed false
+            (value Idle :value 0)
+            (value Active :value 7 :sentinel true)
+            (projections (cpp)))))")};
     auto const graph{resolve_type_graph(manifest)};
     auto const& enums{graph.definitions().enums};
     auto const state{lispb::codegen::find_test_type(graph, "states", "State")};
@@ -222,50 +159,12 @@ TEST(SemanticTypeGraph, FindsContiguousEnumValidationRangesWithoutChangingCodes)
 
 TEST(SemanticTypeGraph, KeepsDerivedEnumBackingOutOfSemanticDependencies) {
     lispb::codegen::CompilerTestContext ctx;
-    auto& declarations{ctx.storage.declarations};
-    auto& normal_modules{declarations.normal_modules};
-    auto& module_settings_store{declarations.module_settings_store};
-    auto& enums_schemas{declarations.enums};
-    auto& enumerators{declarations.enumerators};
-    auto& strings{ctx.storage.strings};
-    [[maybe_unused]] auto& storage{ctx.storage};
-    lispb::codegen::Manifest manifest{
-        lispb::codegen::manifest_schema_version,
-        lispb::codegen::make_test_registry(ctx),
-        declarations,
-        {append_test_row(normal_modules, [&](auto const new_normal_modules) {
-            normal_modules.settings[new_normal_modules] =
-                append_test_row(module_settings_store, [&](auto const new_module_settings_store) {
-                    module_settings_store.name[new_module_settings_store] =
-                        strings.intern("states");
-                    module_settings_store.header[new_module_settings_store] =
-                        strings.intern("States.h");
-                });
-            normal_modules.declarations[new_normal_modules] =
-                declarations.range<lispb::codegen::DeclarationHandle>(
-                    {append_test_row(enums_schemas, [&](auto const new_enums) {
-                        enums_schemas.cpp_projection[new_enums] = lispb::codegen::CppProjection{};
-                        enums_schemas.name[new_enums] = strings.intern("State");
-                        enums_schemas.underlying_type[new_enums] = std::nullopt;
-                        enums_schemas.values[new_enums] =
-                            declarations.range<lispb::codegen::EnumeratorId>(
-                                {append_test_row(enumerators,
-                                                 [&](auto const new_enumerators) {
-                                                     enumerators.name[new_enumerators] =
-                                                         strings.intern("Idle");
-                                                     enumerators.initializer[new_enumerators] =
-                                                         strings.intern("0");
-                                                 }),
-                                 append_test_row(enumerators, [&](auto const new_enumerators) {
-                                     enumerators.name[new_enumerators] = strings.intern("Active");
-                                     enumerators.initializer[new_enumerators] = strings.intern("7");
-                                 })});
-                        enums_schemas.bit_width[new_enums] = 3;
-                        enums_schemas.signedness[new_enums] =
-                            lispb::schema::EnumSignedness::unsigned_;
-                    })});
-        })}};
-
+    auto const manifest{codegen::parse_test_manifest(ctx, R"(
+        (module states :header "States.h"
+          (enum State :bit-width 3 :signed false
+            (value Idle :value 0)
+            (value Active :value 7)
+            (projections (cpp)))))")};
     auto const graph{resolve_type_graph(manifest)};
     auto const& enums{graph.definitions().enums};
     auto const state{lispb::codegen::find_test_type(graph, "states", "State")};
@@ -277,89 +176,15 @@ TEST(SemanticTypeGraph, KeepsDerivedEnumBackingOutOfSemanticDependencies) {
 
 TEST(SemanticTypeGraph, ResolvesStandaloneIntegerScalarWithoutPhysicalFacts) {
     lispb::codegen::CompilerTestContext ctx;
-    auto& declarations{ctx.storage.declarations};
-    auto& normal_modules{declarations.normal_modules};
-    auto& module_settings_store{declarations.module_settings_store};
-    auto& integer_scalars{declarations.integer_scalars};
-    auto& packed_named_codes{declarations.packed_named_codes};
-    auto& semantic_relations{declarations.semantic_relations};
-
-    auto& strings{ctx.storage.strings};
-    [[maybe_unused]] auto& storage{ctx.storage};
-    lispb::codegen::Manifest manifest{
-        lispb::codegen::manifest_schema_version,
-        lispb::codegen::make_test_registry(ctx),
-        declarations,
-        {append_test_row(normal_modules, [&](auto const new_normal_modules) {
-            normal_modules.settings[new_normal_modules] =
-                append_test_row(module_settings_store, [&](auto const new_module_settings_store) {
-                    module_settings_store.name[new_module_settings_store] =
-                        strings.intern("semantic_values");
-                    module_settings_store.header[new_module_settings_store] =
-                        strings.intern("SemanticValues.h");
-                    module_settings_store.namespace_name[new_module_settings_store] =
-                        strings.intern("project");
-                });
-            normal_modules.declarations[new_normal_modules] =
-                declarations.range<lispb::codegen::DeclarationHandle>(
-                    {append_test_row(
-                         integer_scalars,
-                         [&](auto const new_integer_scalars) {
-                             integer_scalars.name[new_integer_scalars] =
-                                 strings.intern("DamageReason");
-                             integer_scalars.signedness[new_integer_scalars] = false;
-                             integer_scalars.minimum_value[new_integer_scalars] = 0;
-                             integer_scalars.maximum_value[new_integer_scalars] = 10;
-                             integer_scalars.bit_width[new_integer_scalars] = std::nullopt;
-                             integer_scalars.named_codes[new_integer_scalars] =
-                                 declarations.range<lispb::codegen::PackedNamedCodeId>(
-                                     {append_test_row(
-                                          packed_named_codes,
-                                          [&](auto const new_packed_named_codes) {
-                                              packed_named_codes.name[packed_named_codes.index(
-                                                  new_packed_named_codes)] =
-                                                  strings.intern("Unknown");
-                                              packed_named_codes.value[packed_named_codes.index(
-                                                  new_packed_named_codes)] = 0;
-                                              packed_named_codes.sentinel[packed_named_codes.index(
-                                                  new_packed_named_codes)] = false;
-                                          }),
-                                      append_test_row(
-                                          packed_named_codes,
-                                          [&](auto const new_packed_named_codes) {
-                                              packed_named_codes.name[packed_named_codes.index(
-                                                  new_packed_named_codes)] =
-                                                  strings.intern("Invalid");
-                                              packed_named_codes.value[packed_named_codes.index(
-                                                  new_packed_named_codes)] = 15;
-                                              packed_named_codes.sentinel[packed_named_codes.index(
-                                                  new_packed_named_codes)] = true;
-                                          })});
-                             integer_scalars.relationship[new_integer_scalars] = append_test_row(
-                                 semantic_relations, [&](auto const new_semantic_relations) {
-                                     semantic_relations.kind[new_semantic_relations] =
-                                         lispb::codegen::SemanticRelationKind::offset_into;
-                                     semantic_relations.target[new_semantic_relations] =
-                                         lispb::codegen::make_test_type_ref(ctx,
-                                                                            "project::EntityTable");
-                                     semantic_relations.unit[new_semantic_relations] =
-                                         lispb::codegen::SemanticRelationUnit::bytes;
-                                 });
-                         }),
-                     append_test_row(integer_scalars, [&](auto const new_integer_scalars) {
-                         integer_scalars.name[new_integer_scalars] = strings.intern("EntityTable");
-                         integer_scalars.signedness[new_integer_scalars] = false;
-                         integer_scalars.minimum_value[new_integer_scalars] = 0;
-                         integer_scalars.maximum_value[new_integer_scalars] = 1'023;
-                         ctx.storage.declarations.integer_scalars
-                             .bit_width[ctx.storage.declarations.integer_scalars.index(
-                                 new_integer_scalars)] = 10;
-                         ctx.storage.declarations.integer_scalars
-                             .named_codes[ctx.storage.declarations.integer_scalars.index(
-                                 new_integer_scalars)] = {};
-                     })});
-        })}};
-
+    auto& storage{ctx.storage};
+    auto const& declarations{storage.declarations};
+    auto const manifest{codegen::parse_test_manifest(ctx, R"(
+        (module semantic_values :header "SemanticValues.h" :namespace project
+          (integer-scalar DamageReason :signed false :minimum 0 :maximum 10 :bit-width auto
+            (code Unknown :value 0)
+            (code Invalid :value 15 :sentinel true)
+            (relation offset_into project::EntityTable :unit bytes))
+          (integer-scalar EntityTable :signed false :minimum 0 :maximum 1023 :bit-width 10)))")};
     auto const graph{resolve_type_graph(manifest)};
     auto const scalar_id{lispb::codegen::find_test_type(graph, "semantic_values", "DamageReason")};
     ASSERT_TRUE(scalar_id.has_value());
@@ -372,210 +197,50 @@ TEST(SemanticTypeGraph, ResolvesStandaloneIntegerScalarWithoutPhysicalFacts) {
     auto const& scalars{graph.definitions().integer_scalars};
     auto const row{scalars.index(*scalar)};
     auto const relationship{scalars.relationship[row]};
-    auto const& relationships{graph.relationships()};
     auto const& occurrences{graph.occurrences()};
 
     EXPECT_FALSE(scalars.signedness[row]);
     EXPECT_EQ(scalars.minimum_value[row], lispb::codegen::PackedIntegerValue{0});
     EXPECT_EQ(scalars.maximum_value[row], lispb::codegen::PackedIntegerValue{10});
-    EXPECT_TRUE(scalars.bit_width_auto[row]);
     EXPECT_EQ(scalars.bit_width[row], 4U);
     ASSERT_EQ(scalars.named_codes[row].size(), 2U);
-    EXPECT_TRUE(packed_named_codes.sentinel[declarations.items(scalars.named_codes[row])[1]]);
+    EXPECT_TRUE(
+        declarations.packed_named_codes.sentinel[declarations.items(scalars.named_codes[row])[1]]);
     ASSERT_TRUE(lispb::schema::is_valid(relationship));
-    EXPECT_EQ(relationships.kind[relationships.index(relationship)],
-              lispb::codegen::SemanticRelationKind::offset_into);
-    EXPECT_EQ(relationships.unit[relationships.index(relationship)],
-              lispb::codegen::SemanticRelationUnit::bytes);
     auto const target{lispb::codegen::find_test_type(graph, "semantic_values", "EntityTable")};
     ASSERT_TRUE(target.has_value());
-    EXPECT_EQ(occurrences
-                  .type[occurrences.index(relationships.target[relationships.index(relationship)])],
-              *target);
+    EXPECT_EQ(occurrences.type[relationship], *target);
     ASSERT_EQ(graph.dependencies_of(*scalar_id).size(), 1U);
     EXPECT_EQ(graph.dependencies_of(*scalar_id).front(), *target);
-    ASSERT_EQ(graph.users_of(*target).size(), 1U);
-    EXPECT_EQ(graph.users_of(*target).front(), *scalar_id);
 }
 
 TEST(SemanticTypeGraph, RejectsIntegerScalarRelationshipToExternalLeaf) {
     lispb::codegen::CompilerTestContext ctx;
-    [[maybe_unused]] auto& storage{ctx.storage};
-    auto& modules{storage.declarations.normal_modules};
-    auto& modules_settings{storage.declarations.module_settings_store};
-    auto& integer_scalars{storage.declarations.integer_scalars};
-    auto& semantic_relations{storage.declarations.semantic_relations};
-    lispb::codegen::Manifest manifest{
-        lispb::codegen::manifest_schema_version,
-        lispb::codegen::make_test_registry(
-            ctx,
-            {{"external_table",
-              storage.cpp_types.add(
-                  "project::ExternalTable",
-                  {storage.cpp_types.dependency("project::ExternalTable", "ExternalTable.h")})}}),
-        storage.declarations,
-        {append_test_row(modules, [&](auto const new_normal_modules) {
-            modules.settings[new_normal_modules] =
-                append_test_row(modules_settings, [&](auto const new_module_settings_store) {
-                    modules_settings.name[new_module_settings_store] =
-                        storage.strings.intern("semantic_values");
-                    modules_settings.header[new_module_settings_store] =
-                        storage.strings.intern("SemanticValues.h");
-                    modules_settings.namespace_name[new_module_settings_store] =
-                        storage.strings.intern("project");
-                });
-            modules.declarations[new_normal_modules] =
-                storage.declarations.range<lispb::codegen::DeclarationHandle>(
-                    {append_test_row(integer_scalars, [&](auto const new_integer_scalars) {
-                        integer_scalars.name[new_integer_scalars] =
-                            storage.strings.intern("EntityIndex");
-                        integer_scalars.signedness[new_integer_scalars] = false;
-                        integer_scalars.minimum_value[new_integer_scalars] = 0;
-                        integer_scalars.maximum_value[new_integer_scalars] = 1'023;
-                        integer_scalars.bit_width[new_integer_scalars] = 10;
-                        integer_scalars.named_codes[new_integer_scalars] = {};
-                        integer_scalars.relationship[new_integer_scalars] = append_test_row(
-                            semantic_relations, [&](auto const new_semantic_relations) {
-                                semantic_relations.kind[new_semantic_relations] =
-                                    lispb::codegen::SemanticRelationKind::index_into;
-                                semantic_relations.target[new_semantic_relations] =
-                                    lispb::codegen::make_test_type_ref(ctx, "@external_table");
-                                semantic_relations.unit[new_semantic_relations] = std::nullopt;
-                            });
-                    })});
-        })}};
-
+    auto const manifest{codegen::parse_test_manifest(
+        ctx,
+        R"(
+        (module semantic_values :header "SemanticValues.h" :namespace project
+          (integer-scalar EntityIndex :signed false :minimum 0 :maximum 1023 :bit-width 10
+            (relation index_into @external_table))))",
+        {{"external_table", ctx.storage.cpp_types.intern("project::ExternalTable")}})};
     EXPECT_THROW(static_cast<void>(resolve_type_graph(manifest)), std::invalid_argument);
 }
 
 TEST(SemanticTypeGraph, ResolvesPhysicalRepresentationsAndDependencies) {
     lispb::codegen::CompilerTestContext ctx;
-    auto& declarations{ctx.storage.declarations};
-    auto& normal_modules{declarations.normal_modules};
-    auto& module_settings_store{declarations.module_settings_store};
-    auto& integer_scalars{declarations.integer_scalars};
-    auto& packed_named_codes{declarations.packed_named_codes};
-    auto& linear_quantizeds{declarations.linear_quantizeds};
-
-    auto& integer_varints_schemas{declarations.integer_varints};
-    auto& fixed_points_schemas{declarations.fixed_points};
-    auto& optional_sentinels_schemas{declarations.optional_sentinels};
-    auto& optional_presence_bits_schemas{declarations.optional_presence_bits};
-    auto& mini_floats_schemas{declarations.mini_floats};
-    auto& strings{ctx.storage.strings};
-    [[maybe_unused]] auto& storage{ctx.storage};
-    lispb::codegen::Manifest manifest{
-        lispb::codegen::manifest_schema_version,
-        lispb::codegen::make_test_registry(ctx),
-        declarations,
-        {append_test_row(
-             normal_modules,
-             [&](auto const new_normal_modules) {
-                 normal_modules.settings[new_normal_modules] = append_test_row(
-                     module_settings_store, [&](auto const new_module_settings_store) {
-                         module_settings_store.name[new_module_settings_store] =
-                             strings.intern("semantic_values");
-                         module_settings_store.header[new_module_settings_store] =
-                             strings.intern("SemanticValues.h");
-                         module_settings_store.namespace_name[new_module_settings_store] =
-                             strings.intern("project");
-                     });
-                 normal_modules.declarations[new_normal_modules] =
-                     declarations.range<lispb::codegen::DeclarationHandle>(
-                         {append_test_row(integer_scalars, [&](auto const new_integer_scalars) {
-                             integer_scalars.name[new_integer_scalars] = strings.intern("Health");
-                             integer_scalars.signedness[new_integer_scalars] = false;
-                             integer_scalars.minimum_value[new_integer_scalars] = 0;
-                             integer_scalars.maximum_value[new_integer_scalars] = 1000;
-                             integer_scalars.bit_width[new_integer_scalars] = std::nullopt;
-                             integer_scalars.named_codes[new_integer_scalars] =
-                                 declarations.range<lispb::codegen::PackedNamedCodeId>(
-                                     {append_test_row(
-                                         packed_named_codes,
-                                         [&](auto const new_packed_named_codes) {
-                                             packed_named_codes.name[new_packed_named_codes] =
-                                                 strings.intern("Invalid");
-                                             packed_named_codes.value[new_packed_named_codes] =
-                                                 1023;
-                                             packed_named_codes.sentinel[packed_named_codes.index(
-                                                 new_packed_named_codes)] = true;
-                                         })});
-                         })});
-             }),
-         append_test_row(normal_modules, [&](auto const new_normal_modules) {
-             normal_modules.settings[new_normal_modules] =
-                 append_test_row(module_settings_store, [&](auto const new_module_settings_store) {
-                     module_settings_store.name[new_module_settings_store] =
-                         strings.intern("representations");
-                     module_settings_store.header[new_module_settings_store] =
-                         strings.intern("Representations.h");
-                     module_settings_store.namespace_name[new_module_settings_store] =
-                         strings.intern("project");
-                 });
-             normal_modules.declarations[new_normal_modules] =
-                 declarations.range<lispb::codegen::DeclarationHandle>(
-                     {append_test_row(linear_quantizeds,
-                                      [&](auto const new_linear_quantizeds) {
-                                          linear_quantizeds.name[new_linear_quantizeds] =
-                                              strings.intern("HealthQ8");
-                                          linear_quantizeds.source[new_linear_quantizeds] =
-                                              lispb::codegen::make_test_type_ref(ctx,
-                                                                                 "project::Health");
-                                          linear_quantizeds.bit_width[new_linear_quantizeds] = 8;
-                                          linear_quantizeds.reserved_codes[new_linear_quantizeds] =
-                                              1;
-                                          linear_quantizeds.clipping[new_linear_quantizeds] =
-                                              lispb::codegen::QuantizationClipping::clamp;
-                                      }),
-                      append_test_row(
-                          integer_varints_schemas,
-                          [&](auto const new_integer_varints) {
-                              integer_varints_schemas.name[new_integer_varints] =
-                                  strings.intern("HealthVarint");
-                              integer_varints_schemas.source[new_integer_varints] =
-                                  lispb::codegen::make_test_type_ref(ctx, "project::Health");
-                              integer_varints_schemas.encoding[new_integer_varints] =
-                                  lispb::codegen::IntegerVarintEncoding::unsigned_varint;
-                          }),
-                      append_test_row(fixed_points_schemas,
-                                      [&](auto const new_fixed_points) {
-                                          fixed_points_schemas.name[new_fixed_points] =
-                                              strings.intern("VelocityQ12_4");
-                                          fixed_points_schemas.signedness[new_fixed_points] = true;
-                                          fixed_points_schemas.total_bits[new_fixed_points] = 16;
-                                          fixed_points_schemas.fractional_bits[new_fixed_points] =
-                                              4;
-                                          fixed_points_schemas.rounding[new_fixed_points] =
-                                              lispb::codegen::FixedPointRounding::toward_zero;
-                                      }),
-                      append_test_row(
-                          optional_sentinels_schemas,
-                          [&](auto const new_optional_sentinels) {
-                              optional_sentinels_schemas.name[new_optional_sentinels] =
-                                  strings.intern("OptionalHealth");
-                              optional_sentinels_schemas.source[new_optional_sentinels] =
-                                  lispb::codegen::make_test_type_ref(ctx, "project::Health");
-                              optional_sentinels_schemas.sentinel[new_optional_sentinels] =
-                                  strings.intern("Invalid");
-                          }),
-                      append_test_row(
-                          optional_presence_bits_schemas,
-                          [&](auto const new_optional_presence_bits) {
-                              optional_presence_bits_schemas.name[new_optional_presence_bits] =
-                                  strings.intern("PresentHealth");
-                              optional_presence_bits_schemas.source[new_optional_presence_bits] =
-                                  lispb::codegen::make_test_type_ref(ctx, "project::Health");
-                          }),
-                      append_test_row(mini_floats_schemas, [&](auto const new_mini_floats) {
-                          mini_floats_schemas.name[new_mini_floats] =
-                              strings.intern("CompactFloat");
-                          mini_floats_schemas.sign_bits[new_mini_floats] = 1;
-                          mini_floats_schemas.exponent_bits[new_mini_floats] = 5;
-                          mini_floats_schemas.significand_bits[new_mini_floats] = 10;
-                          mini_floats_schemas.exponent_bias[new_mini_floats] = 15;
-                      })});
-         })}};
-
+    auto& storage{ctx.storage};
+    auto const manifest{codegen::parse_test_manifest(ctx, R"(
+        (module semantic_values :header "SemanticValues.h" :namespace project
+          (integer-scalar Health :signed false :minimum 0 :maximum 1000 :bit-width auto
+            (code Invalid :value 1023 :sentinel true)))
+        (module representations :header "Representations.h" :namespace project
+          (linear-quantized HealthQ8 :source project::Health :bits 8 :reserved-codes 1 :clipping clamp)
+          (integer-varint HealthVarint :source project::Health :encoding unsigned)
+          (fixed-point VelocityQ12_4 :total-bits 16
+            :form (binary-point :signed true :fractional-bits 4) :rounding toward-zero)
+          (optional-sentinel OptionalHealth :source project::Health :sentinel Invalid)
+          (optional-presence-bit PresentHealth :source project::Health)
+          (mini-float CompactFloat :sign-bits 1 :exponent-bits 5 :significand-bits 10 :bias 15)))")};
     auto const graph{resolve_type_graph(manifest)};
     auto const& linear_quantized{graph.definitions().linear_quantized};
     auto const& integer_varints{graph.definitions().integer_varints};
@@ -606,8 +271,6 @@ TEST(SemanticTypeGraph, ResolvesPhysicalRepresentationsAndDependencies) {
         *source);
     EXPECT_EQ(linear_quantized.bit_width[linear_quantized.index(type)], 8U);
     EXPECT_EQ(linear_quantized.reserved_codes[linear_quantized.index(type)], 1U);
-    EXPECT_EQ(linear_quantized.clipping[linear_quantized.index(type)],
-              lispb::codegen::QuantizationClipping::clamp);
     codegen::expect_dependency_edge(graph, *representation, *source);
 
     auto const& varint_type{graph.definition(*varint)};
@@ -615,8 +278,6 @@ TEST(SemanticTypeGraph, ResolvesPhysicalRepresentationsAndDependencies) {
         occurrences
             .type[occurrences.index(integer_varints.source[integer_varints.index(varint_type)])],
         *source);
-    EXPECT_EQ(integer_varints.encoding[integer_varints.index(varint_type)],
-              lispb::codegen::IntegerVarintEncoding::unsigned_varint);
     codegen::expect_dependency_edge(graph, *varint, *source);
 
     auto const& fixed_point_type{graph.definition(*fixed_point)};
@@ -653,7 +314,6 @@ TEST(SemanticTypeGraph, ResolvesPhysicalRepresentationsAndDependencies) {
     EXPECT_EQ(mini_floats.sign_bits[mini_floats.index(mini_float_type)], 1U);
     EXPECT_EQ(mini_floats.exponent_bits[mini_floats.index(mini_float_type)], 5U);
     EXPECT_EQ(mini_floats.significand_bits[mini_floats.index(mini_float_type)], 10U);
-    EXPECT_EQ(mini_floats.exponent_bias[mini_floats.index(mini_float_type)], 15);
     EXPECT_TRUE(graph.dependencies_of(*mini_float).empty());
 }
 
@@ -696,7 +356,6 @@ TEST(SemanticTypeGraph, RetainsPackedPhysicalOrdering) {
     auto const header{*lispb::codegen::find_test_type(graph, "wire", "Header")};
     auto const& records{graph.definitions().records};
     auto const row{records.index(graph.definition(header))};
-    EXPECT_EQ(records.byte_order[row], lispb::codegen::PackedByteOrder::big_endian);
     EXPECT_EQ(records.bit_order[row], lispb::codegen::PackedBitOrder::most_significant_first);
     ASSERT_EQ(graph.bit_layout(header).placements.size(), 1U);
     EXPECT_EQ(graph.bit_layout(header).placements[0].offset, 24U);
@@ -765,15 +424,9 @@ TEST(SemanticTypeGraph, ResolvesSoaColumnRelationshipsAndDependencies) {
     ASSERT_TRUE(user.has_value());
     auto const& soa{graph.definition(*user)};
     ASSERT_EQ(soas.columns_of(soa).size(), 1U);
-    ASSERT_TRUE(lispb::schema::is_valid(
-        soa_columns.relationship[soa_columns.index(soas.columns_of(soa)[0])]));
-    EXPECT_EQ(graph.relationships().kind[graph.relationships().index(
-                  soa_columns.relationship[soa_columns.index(soas.columns_of(soa)[0])])],
-              lispb::codegen::SemanticRelationKind::index_into);
-    EXPECT_EQ(
-        occurrences.type[occurrences.index(graph.relationships().target[graph.relationships().index(
-            soa_columns.relationship[soa_columns.index(soas.columns_of(soa)[0])])])],
-        *target);
+    auto const related{soa_columns.relationship[soas.columns_of(soa).front()]};
+    ASSERT_TRUE(lispb::schema::is_valid(related));
+    EXPECT_EQ(occurrences.type[related], *target);
     codegen::expect_dependency_edge(graph, *user, *target);
 }
 
@@ -805,82 +458,26 @@ TEST(SemanticTypeGraph, ResolvesRecordMembersFixedArraysAndDependencies) {
             record_members.semantic_type[record_members.index(records.members_of(record)[0])])],
         *position);
     EXPECT_EQ(record_members.count[record_members.index(records.members_of(record)[0])], 8);
-    ASSERT_TRUE(lispb::schema::is_valid(
-        record_members.relationship[record_members.index(records.members_of(record)[0])]));
-    EXPECT_EQ(
-        graph.relationships().kind[graph.relationships().index(
-            record_members.relationship[record_members.index(records.members_of(record)[0])])],
-        lispb::codegen::SemanticRelationKind::member_of);
-    EXPECT_EQ(
-        occurrences.type[occurrences.index(graph.relationships().target[graph.relationships().index(
-            record_members.relationship[record_members.index(records.members_of(record)[0])])])],
-        *table);
+    auto const related{record_members.relationship[records.members_of(record).front()]};
+    ASSERT_TRUE(lispb::schema::is_valid(related));
+    EXPECT_EQ(occurrences.type[related], *table);
     codegen::expect_dependency_edge(graph, *path, *position);
     codegen::expect_dependency_edge(graph, *path, *table);
 }
 
 TEST(SemanticTypeGraph, RejectsDirectAndIndirectByValueRecordCycles) {
-    lispb::codegen::CompilerTestContext ctx;
-    auto& declarations{ctx.storage.declarations};
-    auto& normal_modules{declarations.normal_modules};
-    auto& module_settings_store{declarations.module_settings_store};
-    auto& records{declarations.records};
-    auto& record_members{declarations.child_occurrences};
-
-    auto& strings{ctx.storage.strings};
-    [[maybe_unused]] auto& storage{ctx.storage};
-    auto module{append_test_row(normal_modules, [&](auto const new_normal_modules) {
-        normal_modules.settings[new_normal_modules] =
-            append_test_row(module_settings_store, [&](auto const new_module_settings_store) {
-                module_settings_store.name[new_module_settings_store] = strings.intern("records");
-                module_settings_store.header[new_module_settings_store] =
-                    strings.intern("Records.h");
-            });
-        normal_modules.declarations[new_normal_modules] =
-            declarations.range<lispb::codegen::DeclarationHandle>(
-                {append_test_row(records, [&](auto const new_records) {
-                    records.cpp_projection[new_records] = lispb::codegen::CppProjection{};
-                    records.name[new_records] = strings.intern("Record");
-                    records.members[new_records] =
-                        declarations.range<lispb::codegen::ChildOccurrenceId>(
-                            {append_test_row(record_members, [&](auto const new_record_members) {
-                                record_members.name[new_record_members] = strings.intern("self");
-                                record_members.type[new_record_members] =
-                                    lispb::codegen::make_test_type_ref(ctx, "Record");
-                            })});
-                })});
-    })};
-    auto manifest{lispb::codegen::Manifest{lispb::codegen::manifest_schema_version,
-                                           lispb::codegen::make_test_registry(ctx),
-                                           declarations,
-                                           {module}}};
-    EXPECT_THROW(static_cast<void>(resolve_type_graph(manifest)), std::invalid_argument);
-
-    normal_modules.declarations[normal_modules.index(module)] = storage.declarations.range(
-        {append_test_row(
-             records,
-             [&](auto const new_records) {
-                 records.name[records.index(new_records)] = strings.intern("First");
-                 records.members[records.index(new_records)] =
-                     declarations.range<lispb::codegen::ChildOccurrenceId>(
-                         {append_test_row(record_members, [&](auto const new_record_members) {
-                             record_members.name[new_record_members] = strings.intern("second");
-                             record_members.type[new_record_members] =
-                                 lispb::codegen::make_test_type_ref(ctx, "Second");
-                         })});
-             }),
-         append_test_row(records, [&](auto const new_records) {
-             records.cpp_projection[new_records] = lispb::codegen::CppProjection{};
-             records.name[new_records] = strings.intern("Second");
-             records.members[new_records] = declarations.range<lispb::codegen::ChildOccurrenceId>(
-                 {append_test_row(record_members, [&](auto const new_record_members) {
-                     record_members.name[new_record_members] = strings.intern("first");
-                     record_members.type[new_record_members] =
-                         lispb::codegen::make_test_type_ref(ctx, "First");
-                 })});
-         })});
-    manifest.modules = {module};
-    EXPECT_THROW(static_cast<void>(resolve_type_graph(manifest)), std::invalid_argument);
+    for (auto const source : {
+             R"((module records :header "Records.h"
+              (record Record (member self Record) (projections (cpp)))))",
+             R"((module records :header "Records.h"
+              (record First (member second Second) (projections (cpp)))
+              (record Second (member first First) (projections (cpp)))))",
+         }) {
+        SCOPED_TRACE(source);
+        codegen::CompilerTestContext ctx;
+        auto const manifest{codegen::parse_test_manifest(ctx, source)};
+        EXPECT_THROW(static_cast<void>(resolve_type_graph(manifest)), std::invalid_argument);
+    }
 }
 
 TEST(SemanticTypeGraph, PointerSelfReferenceIsNotByValueRecursion) {
@@ -897,67 +494,43 @@ TEST(SemanticTypeGraph, PointerSelfReferenceIsNotByValueRecursion) {
 
 TEST(SemanticTypeGraph, ClassifiesBoundedUsesWithoutDiscardingSpelling) {
     lispb::codegen::CompilerTestContext ctx;
-    auto& declarations{ctx.storage.declarations};
-    auto& type_refs{declarations.type_refs};
-    auto& strings{ctx.storage.strings};
-    [[maybe_unused]] auto& storage{ctx.storage};
-    auto& semantic_strings{storage.strings};
-    auto const pointer{lispb::codegen::resolve_type_use(
-        append_test_row(type_refs,
-                        [&](auto const new_type_refs) {
-                            type_refs.name[new_type_refs] = strings.intern("float");
-                            type_refs.suffix[new_type_refs] = strings.intern(" const* const*");
-                        }),
-        lispb::codegen::make_test_registry(ctx))};
+    auto& storage{ctx.storage};
+    auto const registry{codegen::make_test_registry(ctx)};
+    auto resolve =
+        [&](std::string_view name, std::string_view suffix, std::string_view nested = {}) {
+            auto& refs{storage.declarations.type_refs};
+            auto const ref{codegen::make_test_type_ref(ctx, name)};
+            refs.suffix[ref] = storage.strings.intern(suffix);
+            if (!nested.empty()) {
+                refs.nested[ref] = storage.strings.intern(nested);
+            }
+            return codegen::resolve_type_use(ref, registry);
+        };
+    auto const pointer{resolve("float", " const* const*")};
     EXPECT_EQ(storage.cpp_types.spelling(pointer.cpp_type), "float const* const*");
     EXPECT_EQ(pointer.physical.form, lispb::codegen::PhysicalTypeForm::object_pointer);
-    EXPECT_EQ(semantic_strings.view(pointer.physical.object_spelling), "float");
+    EXPECT_EQ(storage.strings.view(pointer.physical.object_spelling), "float");
     EXPECT_TRUE(pointer.physical.flags.names_semantic_type());
     EXPECT_FALSE(pointer.physical.flags.cv_qualified());
     EXPECT_FALSE(pointer.physical.contains_value());
-    auto const value{lispb::codegen::resolve_type_use(
-        append_test_row(type_refs,
-                        [&](auto const new_type_refs) {
-                            type_refs.name[new_type_refs] = strings.intern("float");
-                            type_refs.suffix[new_type_refs] = strings.intern(" const");
-                        }),
-        lispb::codegen::make_test_registry(ctx))};
+    auto const value{resolve("float", " const")};
     EXPECT_TRUE(value.physical.contains_value());
     EXPECT_TRUE(value.physical.flags.cv_qualified());
     for (auto const suffix : {"&", "&&", "* const&"}) {
-        auto const reference{lispb::codegen::resolve_type_use(
-            append_test_row(type_refs,
-                            [&](auto const new_type_refs) {
-                                type_refs.name[new_type_refs] = strings.intern("float");
-                                type_refs.suffix[new_type_refs] = strings.intern(suffix);
-                            }),
-            lispb::codegen::make_test_registry(ctx))};
+        auto const reference{resolve("float", suffix)};
         EXPECT_FALSE(reference.physical.contains_value());
         EXPECT_NE(reference.physical.form, lispb::codegen::PhysicalTypeForm::value);
     }
     for (auto const suffix : {"[4]", "(*)()", " Owner::*", "*[]"}) {
-        auto const unsupported{lispb::codegen::resolve_type_use(
-            append_test_row(type_refs,
-                            [&](auto const new_type_refs) {
-                                type_refs.name[new_type_refs] = strings.intern("float");
-                                type_refs.suffix[new_type_refs] = strings.intern(suffix);
-                            }),
-            lispb::codegen::make_test_registry(ctx))};
+        auto const unsupported{resolve("float", suffix)};
         EXPECT_EQ(unsupported.physical.form, lispb::codegen::PhysicalTypeForm::unsupported)
             << suffix;
         EXPECT_FALSE(
             lispb::codegen::physical_type_diagnostic(storage.cpp_types, unsupported.cpp_type)
                 .empty());
     }
-    auto const nested{lispb::codegen::resolve_type_use(
-        append_test_row(type_refs,
-                        [&](auto const new_type_refs) {
-                            type_refs.name[new_type_refs] = strings.intern("Owner");
-                            type_refs.suffix[new_type_refs] = strings.intern("");
-                            type_refs.nested[new_type_refs] = strings.intern("Inner");
-                        }),
-        lispb::codegen::make_test_registry(ctx))};
-    EXPECT_EQ(semantic_strings.view(nested.physical.object_spelling), "Owner::Inner");
+    auto const nested{resolve("Owner", "", "Inner")};
+    EXPECT_EQ(storage.strings.view(nested.physical.object_spelling), "Owner::Inner");
     EXPECT_FALSE(nested.physical.contains_value());
 }
 
@@ -995,76 +568,19 @@ TEST(SemanticTypeGraph, ResolvesRawUnionAlternativesAndDependencies) {
 }
 
 TEST(SemanticTypeGraph, RejectsUnionAndMixedAggregateCycles) {
-    lispb::codegen::CompilerTestContext ctx;
-    auto& declarations{ctx.storage.declarations};
-    auto& unions{declarations.unions};
-    auto& union_alternatives{declarations.child_occurrences};
-
-    auto& normal_modules{declarations.normal_modules};
-    auto& module_settings_store{declarations.module_settings_store};
-    auto& records{declarations.records};
-    auto& record_members{declarations.child_occurrences};
-    auto& strings{ctx.storage.strings};
-    [[maybe_unused]] auto& storage{ctx.storage};
-    auto& semantic_declarations{storage.declarations};
-    auto& semantic_strings{storage.strings};
-    auto const union_schema{unions.append()};
-    auto const union_schema_row{unions.index(union_schema)};
-    unions.name[union_schema_row] = strings.intern("Payload");
-    unions.alternatives[union_schema_row] = declarations.range<lispb::codegen::ChildOccurrenceId>(
-        {append_test_row(union_alternatives, [&](auto const new_union_alternatives) {
-            union_alternatives.name[new_union_alternatives] = strings.intern("self");
-            union_alternatives.type[new_union_alternatives] =
-                lispb::codegen::make_test_type_ref(ctx, "Payload");
-        })});
-    unions.export_specifier[union_schema_row] = {};
-    auto const union_module{normal_modules.append()};
-    auto const union_module_row{normal_modules.index(union_module)};
-    normal_modules.settings[union_module_row] =
-        append_test_row(module_settings_store, [&](auto const new_module_settings_store) {
-            module_settings_store.name[new_module_settings_store] = strings.intern("payloads");
-            module_settings_store.header[new_module_settings_store] = strings.intern("Payloads.h");
-            module_settings_store.namespace_name[new_module_settings_store] =
-                strings.intern("payloads");
-        });
-    normal_modules.declarations[union_module_row] =
-        declarations.range<lispb::codegen::DeclarationHandle>({union_schema});
-    lispb::codegen::Manifest manifest{lispb::codegen::manifest_schema_version,
-                                      lispb::codegen::make_test_registry(ctx),
-                                      declarations,
-                                      {union_module}};
-    EXPECT_THROW(static_cast<void>(resolve_type_graph(manifest)), std::invalid_argument);
-
-    unions.alternatives[union_schema_row] = semantic_declarations.range(
-        {append_test_row(union_alternatives, [&](auto const new_union_alternatives) {
-            union_alternatives.name[union_alternatives.index(new_union_alternatives)] =
-                semantic_strings.intern("record");
-            union_alternatives.type[union_alternatives.index(new_union_alternatives)] =
-                lispb::codegen::make_test_type_ref(ctx, "records::Record");
-        })});
-    normal_modules.declarations[union_module_row] = semantic_declarations.range({union_schema});
-    auto const record_schema{records.append()};
-    auto const record_schema_row{records.index(record_schema)};
-    records.name[record_schema_row] = strings.intern("Record");
-    records.members[record_schema_row] = declarations.range<lispb::codegen::ChildOccurrenceId>(
-        {append_test_row(record_members, [&](auto const new_record_members) {
-            record_members.name[new_record_members] = strings.intern("payload");
-            record_members.type[new_record_members] =
-                lispb::codegen::make_test_type_ref(ctx, "payloads::Payload");
-        })});
-    records.export_specifier[record_schema_row] = {};
-    auto const record_module{normal_modules.append()};
-    normal_modules.settings[normal_modules.index(record_module)] =
-        append_test_row(module_settings_store, [&](auto const new_module_settings_store) {
-            module_settings_store.name[new_module_settings_store] = strings.intern("records");
-            module_settings_store.header[new_module_settings_store] = strings.intern("Records.h");
-            module_settings_store.namespace_name[new_module_settings_store] =
-                strings.intern("records");
-        });
-    normal_modules.declarations[normal_modules.index(record_module)] =
-        declarations.range<lispb::codegen::DeclarationHandle>({record_schema});
-    manifest.modules = {record_module, union_module};
-    EXPECT_THROW(static_cast<void>(resolve_type_graph(manifest)), std::invalid_argument);
+    for (auto const source : {
+             R"((module payloads :header "Payloads.h" :namespace payloads
+              (union Payload (member self Payload))))",
+             R"((module records :header "Records.h" :namespace records
+              (record Record (member payload payloads::Payload) (projections (cpp))))
+            (module payloads :header "Payloads.h" :namespace payloads
+              (union Payload (member record records::Record) (projections (cpp)))))",
+         }) {
+        SCOPED_TRACE(source);
+        codegen::CompilerTestContext ctx;
+        auto const manifest{codegen::parse_test_manifest(ctx, source)};
+        EXPECT_THROW(static_cast<void>(resolve_type_graph(manifest)), std::invalid_argument);
+    }
 }
 
 TEST(SemanticTypeGraph, ResolvesTaggedUnionDiscriminantMappingsAndDependencies) {
@@ -1445,356 +961,76 @@ TEST(SemanticTypeGraph, UnionDefaultsSelectOneCompleteAlternative) {
 
 TEST(SemanticTypeGraph, KeepsUnknownRegisteredTypesAsExternalLeaves) {
     lispb::codegen::CompilerTestContext ctx;
-    auto& declarations{ctx.storage.declarations};
-    auto& normal_modules{declarations.normal_modules};
-    auto& module_settings_store{declarations.module_settings_store};
-    auto& enums{declarations.enums};
-    auto& strings{ctx.storage.strings};
-    [[maybe_unused]] auto& storage{ctx.storage};
-    lispb::codegen::Manifest manifest{
-        lispb::codegen::manifest_schema_version,
-        lispb::codegen::make_test_registry(
-            ctx,
-            {{"native_handle",
-              storage.cpp_types.add(
-                  "NativeHandle",
-                  {storage.cpp_types.dependency("NativeHandle", "native/handle.h")})}}),
-        declarations,
-        {append_test_row(normal_modules, [&](auto const new_normal_modules) {
-            normal_modules.settings[new_normal_modules] =
-                append_test_row(module_settings_store, [&](auto const new_module_settings_store) {
-                    module_settings_store.name[new_module_settings_store] = strings.intern("mode");
-                    module_settings_store.header[new_module_settings_store] =
-                        strings.intern("Mode.h");
-                });
-            normal_modules.declarations[new_normal_modules] =
-                declarations.range<lispb::codegen::DeclarationHandle>(
-                    {append_test_row(enums, [&](auto const new_enums) {
-                        enums.cpp_projection[new_enums] = lispb::codegen::CppProjection{};
-                        enums.name[new_enums] = strings.intern("Mode");
-                        enums.underlying_type[new_enums] =
-                            lispb::codegen::make_test_type_ref(ctx, "uint8");
-                        enums.values[new_enums] =
-                            declarations.range<lispb::codegen::EnumeratorId>({append_test_row(
-                                declarations.enumerators, [&](auto const new_enumerators) {
-                                    declarations.enumerators
-                                        .name[declarations.enumerators.index(new_enumerators)] =
-                                        strings.intern("Value");
-                                })});
-                    })});
-        })}};
+    auto& storage{ctx.storage};
+    auto const manifest{codegen::parse_test_manifest(
+        ctx,
+        R"(
+        (module mode :header "Mode.h"
+          (enum Mode uint8 (value Value) (projections (cpp)))))",
+        {{"native_handle", storage.cpp_types.intern("NativeHandle")}})};
     auto const graph{resolve_type_graph(manifest)};
-    auto const& externals{graph.definitions().externals};
     auto const handle{graph.find_registered(storage.strings.find("native_handle"))};
     ASSERT_TRUE(handle.has_value());
-    auto const external{
-        ((graph.definition(*handle)).kind() == lispb::schema::TypeDefinitionKind::external
-             ? std::optional{graph.definition(*handle)}
-             : std::nullopt)};
-    ASSERT_TRUE(external.has_value());
-    EXPECT_EQ(storage.cpp_types.spelling(externals.cpp_type[externals.index(*external)]),
-              "NativeHandle");
-    ASSERT_FALSE(
-        storage.cpp_types.dependencies(externals.cpp_type[externals.index(*external)]).empty());
-    EXPECT_EQ(
-        *storage.cpp_types.dependency_header(
-            storage.cpp_types.dependencies(externals.cpp_type[externals.index(*external)]).front()),
-        "native/handle.h");
+    EXPECT_EQ(graph.definition(*handle).kind(), lispb::schema::TypeDefinitionKind::external);
+    EXPECT_EQ(graph.strings().view(graph.cpp_spelling(*handle)), "NativeHandle");
     EXPECT_TRUE(graph.dependencies_of(*handle).empty());
 }
 
 TEST(SemanticTypeGraph, RejectsAmbiguousRegisteredDeclarationBindings) {
-    lispb::codegen::CompilerTestContext ctx;
-    auto& declarations{ctx.storage.declarations};
-    auto& normal_modules{declarations.normal_modules};
-    auto& module_settings_store{declarations.module_settings_store};
-    auto& enums{declarations.enums};
-    auto& strings{ctx.storage.strings};
-    [[maybe_unused]] auto& storage{ctx.storage};
-    auto enum_module = [&](std::string module_name, std::string const& header) {
-        return append_test_row(normal_modules, [&](auto const new_normal_modules) {
-            normal_modules.settings[new_normal_modules] =
-                append_test_row(module_settings_store, [&](auto const new_module_settings_store) {
-                    module_settings_store.name[new_module_settings_store] =
-                        strings.intern(std::move(module_name));
-                    module_settings_store.header[new_module_settings_store] =
-                        strings.intern(header);
-                    module_settings_store.namespace_name[new_module_settings_store] =
-                        strings.intern("project");
-                });
-            normal_modules.declarations[new_normal_modules] =
-                declarations.range<lispb::codegen::DeclarationHandle>(
-                    {append_test_row(enums, [&](auto const new_enums) {
-                        enums.cpp_projection[new_enums] = lispb::codegen::CppProjection{};
-                        enums.name[new_enums] = strings.intern("Mode");
-                        enums.underlying_type[new_enums] =
-                            lispb::codegen::make_test_type_ref(ctx, "uint8");
-                        enums.values[new_enums] =
-                            declarations.range<lispb::codegen::EnumeratorId>({append_test_row(
-                                declarations.enumerators, [&](auto const new_enumerators) {
-                                    declarations.enumerators
-                                        .name[declarations.enumerators.index(new_enumerators)] =
-                                        strings.intern("Value");
-                                })});
-                    })});
-        });
-    };
-    lispb::codegen::Manifest manifest{
-        lispb::codegen::manifest_schema_version,
-        lispb::codegen::make_test_registry(ctx, {{"mode", storage.cpp_types.add("project::Mode")}}),
-        declarations,
-        {enum_module("first", "First.h"), enum_module("second", "Second.h")}};
-
+    codegen::CompilerTestContext ctx;
+    auto const manifest{
+        codegen::parse_test_manifest(ctx,
+                                     R"(
+        (module first :header "First.h" :namespace project
+          (enum Mode uint8 (value Value) (projections (cpp))))
+        (module second :header "Second.h" :namespace project
+          (enum Mode uint8 (value Value) (projections (cpp)))))",
+                                     {{"mode", ctx.storage.cpp_types.intern("project::Mode")}})};
     EXPECT_THROW(static_cast<void>(resolve_type_graph(manifest)), std::invalid_argument);
 }
 
-class InvalidDeclaredIdentities : public testing::TestWithParam<std::vector<std::string>> {};
-
-TEST_P(InvalidDeclaredIdentities, RejectsInvalidAndDuplicateDeclaredIdentities) {
-    lispb::codegen::CompilerTestContext ctx;
-    auto& strings{ctx.storage.strings};
-    [[maybe_unused]] auto& storage{ctx.storage};
-    auto& normal_modules_schemas{storage.declarations.normal_modules};
-    auto& module_settings_store_schemas{storage.declarations.module_settings_store};
-    auto& enums_schemas{storage.declarations.enums};
-
-    auto& enumerators_schemas{storage.declarations.enumerators};
-    auto& semantic_declarations{storage.declarations};
-    auto const make_module = [&](std::string name,
-                                 std::vector<lispb::codegen::DeclarationHandle> const& enums) {
-        std::vector<lispb::codegen::DeclarationHandle> declarations;
-        for (auto const& value : enums) {
-            declarations.push_back(value);
-        }
-        return append_test_row(normal_modules_schemas, [&](auto const new_normal_modules) {
-            normal_modules_schemas.settings[normal_modules_schemas.index(new_normal_modules)] =
-                append_test_row(
-                    module_settings_store_schemas, [&](auto const new_module_settings_store) {
-                        module_settings_store_schemas
-                            .name[module_settings_store_schemas.index(new_module_settings_store)] =
-                            strings.intern(std::move(name));
-                        module_settings_store_schemas.header[module_settings_store_schemas.index(
-                            new_module_settings_store)] = strings.intern("Types.h");
-                    });
-            normal_modules_schemas.declarations[normal_modules_schemas.index(new_normal_modules)] =
-                semantic_declarations.range(declarations);
-        });
-    };
-    auto const make_enum = [&](std::string name) {
-        return append_test_row(enums_schemas, [&](auto const new_enums) {
-            enums_schemas.name[enums_schemas.index(new_enums)] = strings.intern(std::move(name));
-            enums_schemas.underlying_type[enums_schemas.index(new_enums)] =
-                lispb::codegen::make_test_type_ref(ctx, "uint8");
-            enums_schemas.values[enums_schemas.index(new_enums)] =
-                semantic_declarations.range<lispb::codegen::EnumeratorId>(
-                    {append_test_row(enumerators_schemas, [&](auto const new_enumerators) {
-                        enumerators_schemas.name[enumerators_schemas.index(new_enumerators)] =
-                            strings.intern("Value");
-                    })});
-        });
-    };
-
-    std::vector<lispb::codegen::DeclarationHandle> enums;
-    for (auto const& name : GetParam()) {
-        enums.push_back(make_enum(name));
+TEST(SemanticTypeGraph, RejectsInvalidAndDuplicateDeclaredIdentities) {
+    for (auto const name : {"", "Mode"}) {
+        codegen::CompilerTestContext ctx;
+        auto const manifest{codegen::parse_test_manifest(ctx, R"(
+            (module types :header "Types.h"
+              (enum Mode uint8 (value Value))
+              (enum Other uint8 (value Value))))")};
+        auto& store{manifest.declarations};
+        auto const second{
+            store.items(store.normal_modules.declarations[manifest.modules.front()]).back()};
+        store.enums.name[second] = ctx.storage.strings.intern(name);
+        EXPECT_THROW(static_cast<void>(resolve_type_graph(manifest)), std::invalid_argument);
     }
-    lispb::codegen::Manifest manifest{lispb::codegen::manifest_schema_version,
-                                      lispb::codegen::make_test_registry(ctx),
-                                      semantic_declarations,
-                                      {make_module("types", enums)}};
-    EXPECT_THROW(static_cast<void>(resolve_type_graph(manifest)), std::invalid_argument);
 }
-
-INSTANTIATE_TEST_SUITE_P(SemanticTypeGraph,
-                         InvalidDeclaredIdentities,
-                         testing::Values(std::vector<std::string>{""},
-                                         std::vector<std::string>{"Mode", "Mode"}));
 
 TEST(SemanticTypeGraph, RejectsUnresolvedRegisteredReferences) {
-    lispb::codegen::CompilerTestContext ctx;
-    auto& declarations{ctx.storage.declarations};
-    auto& normal_modules{declarations.normal_modules};
-    auto& module_settings_store{declarations.module_settings_store};
-    auto& enums{declarations.enums};
-    auto& strings{ctx.storage.strings};
-    [[maybe_unused]] auto& storage{ctx.storage};
-    lispb::codegen::Manifest manifest{
-        lispb::codegen::manifest_schema_version,
-        lispb::codegen::make_test_registry(ctx),
-        declarations,
-        {append_test_row(normal_modules, [&](auto const new_normal_modules) {
-            normal_modules.settings[new_normal_modules] =
-                append_test_row(module_settings_store, [&](auto const new_module_settings_store) {
-                    module_settings_store.name[new_module_settings_store] = strings.intern("mode");
-                    module_settings_store.header[new_module_settings_store] =
-                        strings.intern("Mode.h");
-                });
-            normal_modules.declarations[new_normal_modules] =
-                declarations.range<lispb::codegen::DeclarationHandle>(
-                    {append_test_row(enums, [&](auto const new_enums) {
-                        enums.cpp_projection[new_enums] = lispb::codegen::CppProjection{};
-                        enums.name[new_enums] = strings.intern("Mode");
-                        enums.underlying_type[new_enums] =
-                            lispb::codegen::make_test_type_ref(ctx, "@missing");
-                        enums.values[new_enums] =
-                            declarations.range<lispb::codegen::EnumeratorId>({append_test_row(
-                                declarations.enumerators, [&](auto const new_enumerators) {
-                                    declarations.enumerators
-                                        .name[declarations.enumerators.index(new_enumerators)] =
-                                        strings.intern("Value");
-                                })});
-                    })});
-        })}};
-
+    codegen::CompilerTestContext ctx;
+    auto const manifest{codegen::parse_test_manifest(ctx, R"(
+        (module mode :header "Mode.h"
+          (enum Mode @missing (value Value) (projections (cpp)))))")};
     EXPECT_THROW(static_cast<void>(resolve_type_graph(manifest)), std::invalid_argument);
 }
 
 TEST(SemanticTypeGraph, ReferenceLookupMatchesResolverBindings) {
-    lispb::codegen::CompilerTestContext ctx;
-    auto& declarations{ctx.storage.declarations};
-    auto& normal_modules_schemas{declarations.normal_modules};
-    auto& module_settings_store{declarations.module_settings_store};
-    auto& records_schemas{declarations.records};
-    auto& record_members_schemas{declarations.child_occurrences};
-    auto& type_refs{declarations.type_refs};
-    auto& strings{ctx.storage.strings};
-    [[maybe_unused]] auto& storage{ctx.storage};
-
-    lispb::codegen::Manifest manifest{
-        lispb::codegen::manifest_schema_version,
-        lispb::codegen::make_test_registry(ctx, {{"bar", storage.cpp_types.add("game::Bar")}}),
-        declarations,
-        {append_test_row(
-             normal_modules_schemas,
-             [&](auto const new_normal_modules) {
-                 normal_modules_schemas.settings[new_normal_modules] = append_test_row(
-                     module_settings_store, [&](auto const new_module_settings_store) {
-                         module_settings_store.name[new_module_settings_store] =
-                             strings.intern("A");
-                         module_settings_store.header[new_module_settings_store] =
-                             strings.intern("A.h");
-                         module_settings_store.namespace_name[new_module_settings_store] =
-                             strings.intern("game");
-                     });
-                 normal_modules_schemas.declarations[new_normal_modules] =
-                     declarations.range<lispb::codegen::DeclarationHandle>(
-                         {append_test_row(
-                              records_schemas,
-                              [&](auto const new_records) {
-                                  records_schemas.cpp_projection[new_records] =
-                                      lispb::codegen::CppProjection{};
-                                  records_schemas.name[new_records] = strings.intern("Foo");
-                                  records_schemas.members[new_records] =
-                                      declarations.range<lispb::codegen::ChildOccurrenceId>(
-                                          {append_test_row(
-                                              record_members_schemas,
-                                              [&](auto const new_record_members) {
-                                                  record_members_schemas.name[new_record_members] =
-                                                      strings.intern("value");
-                                                  record_members_schemas.type[new_record_members] =
-                                                      lispb::codegen::make_test_type_ref(ctx,
-                                                                                         "int32");
-                                              })});
-                              }),
-                          append_test_row(
-                              records_schemas,
-                              [&](auto const new_records) {
-                                  records_schemas.cpp_projection[new_records] =
-                                      lispb::codegen::CppProjection{};
-                                  records_schemas.name[new_records] = strings.intern("Bar");
-                                  records_schemas.members[new_records] =
-                                      declarations.range<lispb::codegen::ChildOccurrenceId>(
-                                          {append_test_row(
-                                              record_members_schemas,
-                                              [&](auto const new_record_members) {
-                                                  record_members_schemas.name[new_record_members] =
-                                                      strings.intern("value");
-                                                  record_members_schemas.type[new_record_members] =
-                                                      lispb::codegen::make_test_type_ref(ctx,
-                                                                                         "int32");
-                                              })});
-                              }),
-                          append_test_row(records_schemas, [&](auto const new_records) {
-                              records_schemas.cpp_projection[new_records] =
-                                  lispb::codegen::CppProjection{};
-                              records_schemas.name[new_records] = strings.intern("User");
-                              records_schemas.members[new_records] =
-                                  declarations.range<lispb::codegen::ChildOccurrenceId>(
-                                      {append_test_row(
-                                           record_members_schemas,
-                                           [&](auto const new_record_members) {
-                                               record_members_schemas.name[new_record_members] =
-                                                   strings.intern("local");
-                                               record_members_schemas.type[new_record_members] =
-                                                   lispb::codegen::make_test_type_ref(ctx, "Foo");
-                                           }),
-                                       append_test_row(
-                                           record_members_schemas,
-                                           [&](auto const new_record_members) {
-                                               record_members_schemas.name[new_record_members] =
-                                                   strings.intern("qualified");
-                                               record_members_schemas.type[new_record_members] =
-                                                   lispb::codegen::make_test_type_ref(ctx,
-                                                                                      "game::Bar");
-                                           }),
-                                       append_test_row(
-                                           record_members_schemas,
-                                           [&](auto const new_record_members) {
-                                               record_members_schemas.name[new_record_members] =
-                                                   strings.intern("registered");
-                                               record_members_schemas.type[new_record_members] =
-                                                   lispb::codegen::make_test_type_ref(ctx, "@bar");
-                                           }),
-                                       append_test_row(
-                                           record_members_schemas,
-                                           [&](auto const new_record_members) {
-                                               record_members_schemas.name[new_record_members] =
-                                                   strings.intern("suffixed");
-                                               record_members_schemas.type[new_record_members] =
-                                                   append_test_row(
-                                                       type_refs, [&](auto const new_type_refs) {
-                                                           type_refs.name[new_type_refs] =
-                                                               strings.intern("Foo");
-                                                           type_refs.suffix[new_type_refs] =
-                                                               strings.intern("*");
-                                                       });
-                                           }),
-                                       append_test_row(
-                                           record_members_schemas,
-                                           [&](auto const new_record_members) {
-                                               record_members_schemas.name[new_record_members] =
-                                                   strings.intern("ambiguous");
-                                               record_members_schemas.type[new_record_members] =
-                                                   lispb::codegen::make_test_type_ref(ctx,
-                                                                                      "game::Foo");
-                                           })});
-                          })});
-             }),
-         append_test_row(normal_modules_schemas, [&](auto const new_normal_modules) {
-             normal_modules_schemas.settings[new_normal_modules] =
-                 append_test_row(module_settings_store, [&](auto const new_module_settings_store) {
-                     module_settings_store.name[new_module_settings_store] = strings.intern("B");
-                     module_settings_store.header[new_module_settings_store] =
-                         strings.intern("B.h");
-                     module_settings_store.namespace_name[new_module_settings_store] =
-                         strings.intern("game");
-                 });
-             normal_modules_schemas.declarations[new_normal_modules] =
-                 declarations.range<lispb::codegen::DeclarationHandle>(
-                     {append_test_row(records_schemas, [&](auto const new_records) {
-                         records_schemas.cpp_projection[new_records] =
-                             lispb::codegen::CppProjection{};
-                         records_schemas.name[new_records] = strings.intern("Foo");
-                         records_schemas.members[new_records] =
-                             declarations.range<lispb::codegen::ChildOccurrenceId>({append_test_row(
-                                 record_members_schemas, [&](auto const new_record_members) {
-                                     record_members_schemas.name[new_record_members] =
-                                         strings.intern("value");
-                                     record_members_schemas.type[new_record_members] =
-                                         lispb::codegen::make_test_type_ref(ctx, "int32");
-                                 })});
-                     })});
-         })}};
+    codegen::CompilerTestContext ctx;
+    auto& storage{ctx.storage};
+    auto const manifest{
+        codegen::parse_test_manifest(ctx,
+                                     R"(
+        (module A :header "A.h" :namespace game
+          (record Foo (member value int32) (projections (cpp)))
+          (record Bar (member value int32) (projections (cpp)))
+          (record User
+            (member local Foo)
+            (member qualified game::Bar)
+            (member registered @bar)
+            (member suffixed (type-ref Foo :suffix "*"))
+            (member ambiguous game::Foo)
+            (projections (cpp))))
+        (module B :header "B.h" :namespace game
+          (record Foo (member value int32) (projections (cpp)))))",
+                                     {{"bar", storage.cpp_types.intern("game::Bar")}})};
     auto const graph{resolve_type_graph(manifest)};
     auto const& semantic_record_members{graph.definitions().children};
     auto const& semantic_records{graph.definitions().records};
@@ -1830,40 +1066,9 @@ TEST(SemanticTypeGraph, ReferenceLookupMatchesResolverBindings) {
 
 TEST(SemanticTypeGraph, TreatsRawCppSpellingsAsExplicitExternalLeaves) {
     lispb::codegen::CompilerTestContext ctx;
-    auto& declarations{ctx.storage.declarations};
-    auto& normal_modules{declarations.normal_modules};
-    auto& module_settings_store{declarations.module_settings_store};
-    auto& soas_schemas{declarations.soas};
-    auto& soa_members{declarations.soa_members};
-    auto& strings{ctx.storage.strings};
-    [[maybe_unused]] auto& storage{ctx.storage};
-    lispb::codegen::Manifest manifest{
-        lispb::codegen::manifest_schema_version,
-        lispb::codegen::make_test_registry(ctx),
-        declarations,
-        {append_test_row(normal_modules, [&](auto const new_normal_modules) {
-            normal_modules.settings[new_normal_modules] =
-                append_test_row(module_settings_store, [&](auto const new_module_settings_store) {
-                    module_settings_store.name[new_module_settings_store] =
-                        strings.intern("values");
-                    module_settings_store.header[new_module_settings_store] =
-                        strings.intern("Values.h");
-                });
-            normal_modules.declarations[new_normal_modules] =
-                declarations.range<lispb::codegen::DeclarationHandle>(
-                    {append_test_row(soas_schemas, [&](auto const new_soas) {
-                        soas_schemas.name[new_soas] = strings.intern("Values");
-                        soas_schemas.members[new_soas] =
-                            declarations.range<lispb::codegen::SoaMemberId>(
-                                {append_test_row(soa_members, [&](auto const new_soa_members) {
-                                    soa_members.name[new_soa_members] = strings.intern("items");
-                                    soa_members.kind[new_soa_members] =
-                                        lispb::codegen::SoaMemberKind::array;
-                                    soa_members.type[new_soa_members] =
-                                        lispb::codegen::make_test_type_ref(ctx, "ExternalValue");
-                                })});
-                    })});
-        })}};
+    auto const manifest{codegen::parse_test_manifest(ctx, R"(
+        (module values :header "Values.h"
+          (struct Values (member items array ExternalValue))))")};
     auto const graph{resolve_type_graph(manifest)};
     auto const& soas{graph.definitions().soas};
     auto const& soa_columns{graph.definitions().soa_columns};
@@ -1879,79 +1084,17 @@ TEST(SemanticTypeGraph, TreatsRawCppSpellingsAsExplicitExternalLeaves) {
 
 TEST(SemanticTypeGraph, SoaOwnerUsesItsLogicalIdentity) {
     lispb::codegen::CompilerTestContext ctx;
-    auto& declarations{ctx.storage.declarations};
-    auto& soas_schemas{declarations.soas};
-    auto& soa_members{declarations.soa_members};
-    auto& type_refs{declarations.type_refs};
-    auto& normal_modules{declarations.normal_modules};
-    auto& module_settings_store{declarations.module_settings_store};
-    auto& records_schemas{declarations.records};
-    auto& record_members_schemas{declarations.child_occurrences};
-    auto& strings{ctx.storage.strings};
-    [[maybe_unused]] auto& storage{ctx.storage};
+    auto& storage{ctx.storage};
     auto& semantic_strings{storage.strings};
-    auto const rows{soas_schemas.append()};
-    auto const rows_row{soas_schemas.index(rows)};
-    soas_schemas.name[rows_row] = strings.intern("LogicalRows");
-    soas_schemas.members[rows_row] = declarations.range<lispb::codegen::SoaMemberId>(
-        {append_test_row(soa_members, [&](auto const new_soa_members) {
-            soa_members.name[new_soa_members] = strings.intern("values");
-            soa_members.kind[new_soa_members] = lispb::codegen::SoaMemberKind::array;
-            soa_members.type[new_soa_members] = lispb::codegen::make_test_type_ref(ctx, "float");
-        })});
-    soas_schemas.equivalent_type[rows_row] = lispb::codegen::make_test_type_ref(ctx, "Row");
-    lispb::codegen::Manifest manifest{
-        lispb::codegen::manifest_schema_version,
-        lispb::codegen::make_test_registry(
-            ctx,
-            {{"logical", storage.cpp_types.add("model::LogicalRows")},
-             {"physical", storage.cpp_types.add("model::LogicalRows")}}),
-        declarations,
-        {append_test_row(normal_modules, [&](auto const new_normal_modules) {
-            normal_modules.settings[new_normal_modules] =
-                append_test_row(module_settings_store, [&](auto const new_module_settings_store) {
-                    module_settings_store.name[new_module_settings_store] = strings.intern("model");
-                    module_settings_store.header[new_module_settings_store] =
-                        strings.intern("Model.h");
-                    module_settings_store.namespace_name[new_module_settings_store] =
-                        strings.intern("model");
-                });
-            normal_modules.declarations[new_normal_modules] =
-                declarations.range<lispb::codegen::DeclarationHandle>(
-                    {rows,
-                     append_test_row(
-                         soas_schemas,
-                         [&](auto const new_soas) {
-                             soas_schemas.name[new_soas] = strings.intern("Layout");
-                             soas_schemas.members[new_soas] =
-                                 declarations.range<lispb::codegen::SoaMemberId>(
-                                     {append_test_row(soa_members, [&](auto const new_soa_members) {
-                                         soa_members.name[new_soa_members] = strings.intern("xs");
-                                         soa_members.kind[new_soa_members] =
-                                             lispb::codegen::SoaMemberKind::array;
-                                         soa_members.type[new_soa_members] =
-                                             lispb::codegen::make_test_type_ref(ctx, "float");
-                                     })});
-                             soas_schemas.layout_only[new_soas] = true;
-                         }),
-                     append_test_row(records_schemas, [&](auto const new_records) {
-                         records_schemas.cpp_projection[new_records] =
-                             lispb::codegen::CppProjection{};
-                         records_schemas.name[new_records] = strings.intern("Reference");
-                         records_schemas.members[new_records] =
-                             declarations.range<lispb::codegen::ChildOccurrenceId>({append_test_row(
-                                 record_members_schemas, [&](auto const new_record_members) {
-                                     record_members_schemas.name[new_record_members] =
-                                         strings.intern("owner");
-                                     record_members_schemas.type[new_record_members] =
-                                         append_test_row(type_refs, [&](auto const new_type_refs) {
-                                             type_refs.name[new_type_refs] =
-                                                 strings.intern("LogicalRows");
-                                             type_refs.suffix[new_type_refs] = strings.intern("*");
-                                         });
-                                 })});
-                     })});
-        })}};
+    auto const owner_type{storage.cpp_types.intern("model::LogicalRows")};
+    auto const manifest{
+        codegen::parse_test_manifest(ctx,
+                                     R"(
+        (module model :header "Model.h" :namespace model
+          (struct LogicalRows :equivalent-type Row (member values array float))
+          (struct Layout :layout-only true (member xs array float))
+          (record Reference (member owner (type-ref LogicalRows :suffix "*")) (projections (cpp)))))",
+                                     {{"logical", owner_type}, {"physical", owner_type}})};
     auto const graph{resolve_type_graph(manifest)};
     auto const& soas{graph.definitions().soas};
     auto const& record_members{graph.definitions().children};

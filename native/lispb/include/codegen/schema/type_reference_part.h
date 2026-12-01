@@ -10,8 +10,7 @@ enum class TypeReferencePart : std::uint8_t {
     enum_accessor,
     return_type,
     parameter,
-    trailing_return,
-    dependency
+    trailing_return
 };
 
 } // namespace lispb::codegen

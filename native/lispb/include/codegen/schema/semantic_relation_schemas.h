@@ -15,7 +15,6 @@ struct SemanticRelationSchemas {
     using Column = IndexedColumn<T, Indexing>;
 
     [[nodiscard]] auto append() -> SemanticRelationId;
-    [[nodiscard]] auto clone(SemanticRelationId id) -> SemanticRelationId;
     [[nodiscard]] auto index(SemanticRelationId id) const -> std::uint32_t;
     void clear();
 

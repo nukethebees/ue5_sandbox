@@ -8,9 +8,6 @@
 namespace lispb::codegen {
 using PackedIntegerValue = SignedMagnitude;
 
-[[nodiscard]] auto packed_integer_as_unsigned(PackedIntegerValue const value)
-    -> std::optional<std::uint64_t>;
-
 [[nodiscard]] auto packed_integer_as_signed(PackedIntegerValue const value)
     -> std::optional<std::int64_t>;
 

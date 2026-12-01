@@ -9,7 +9,6 @@ auto LinearQuantizedTypes::append() -> TypeDefinitionId {
     source.push_back({});
     bit_width.push_back({});
     reserved_codes.push_back({});
-    clipping.push_back(codegen::QuantizationClipping::reject);
     return TypeDefinitionId{
         (static_cast<std::uint32_t>(TypeDefinitionKind::linear_quantized) << 24) | row};
 }

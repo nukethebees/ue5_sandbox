@@ -40,10 +40,6 @@ class Project {
     [[nodiscard]] auto target_ids() const -> std::span<TargetId const> { return order_; }
     [[nodiscard]] auto target_name(TargetId target) const -> std::string_view;
     [[nodiscard]] auto sources(TargetId target) const -> std::vector<std::filesystem::path>;
-    [[nodiscard]] auto source_range(TargetId target) const -> codegen::sexpr::HandleRange;
-    [[nodiscard]] auto sources(codegen::sexpr::HandleRange range) const
-        -> std::vector<std::filesystem::path>;
-    [[nodiscard]] auto source_files(TargetId target) const -> std::vector<std::filesystem::path>;
     [[nodiscard]] auto types(TargetId target) const -> std::filesystem::path;
     [[nodiscard]] auto include_directories(TargetId target) const
         -> std::vector<std::filesystem::path>;
@@ -57,7 +53,6 @@ class Project {
     void set_output(TargetId target, PathBase base, StringId path);
     void add_group(StringId name, std::span<StringId const> members);
     void resolve_groups();
-    void replace_sources(TargetId target, std::span<std::filesystem::path const> sources);
   private:
     TargetColumns cpp_schema_, slate_, kernel_, material_;
     TargetGroups groups_;
@@ -76,8 +71,6 @@ class Project {
                 std::unreachable();
         }
     }
-    [[nodiscard]] auto store_paths(std::span<std::filesystem::path const> paths)
-        -> codegen::sexpr::HandleRange;
     [[nodiscard]] auto paths(codegen::sexpr::HandleRange range) const
         -> std::vector<std::filesystem::path>;
     void

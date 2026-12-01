@@ -12,9 +12,6 @@ auto to_string(SignedMagnitude const value) -> std::string {
 }
 
 namespace lispb::codegen {
-auto packed_integer_as_unsigned(PackedIntegerValue const value) -> std::optional<std::uint64_t> {
-    return value.negative ? std::nullopt : std::optional<std::uint64_t>{value.magnitude};
-}
 auto packed_integer_as_signed(PackedIntegerValue const value) -> std::optional<std::int64_t> {
     constexpr auto minimum_magnitude{std::uint64_t{1} << 63};
     if (!value.negative) {

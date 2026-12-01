@@ -23,10 +23,6 @@ auto LinearQuantizedSchemas::append() -> DeclarationHandle {
     return DeclarationHandle{(static_cast<std::uint32_t>(DeclarationKind::linear_quantized) << 24) |
                              (index + 1)};
 }
-auto LinearQuantizedSchemas::clone(DeclarationHandle id) -> DeclarationHandle {
-    return detail::clone_schema_row(
-        *this, id, cpp_projection, name, source, bit_width, reserved_codes, clipping);
-}
 void LinearQuantizedSchemas::clear() {
     detail::clear_schema_columns(cpp_projection, name, source, bit_width, reserved_codes, clipping);
 }

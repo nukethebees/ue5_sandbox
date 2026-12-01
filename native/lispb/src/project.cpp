@@ -24,15 +24,6 @@
 
 namespace lispb {
 
-auto Project::store_paths(std::span<std::filesystem::path const> const paths)
-    -> codegen::sexpr::HandleRange {
-    codegen::sexpr::HandleRange const result{static_cast<std::uint32_t>(paths_.size()),
-                                             static_cast<std::uint32_t>(paths.size())};
-    for (auto const& path : paths) {
-        paths_.push_back(strings_->intern(path.generic_string()));
-    }
-    return result;
-}
 auto Project::paths(codegen::sexpr::HandleRange const range) const
     -> std::vector<std::filesystem::path> {
     std::vector<std::filesystem::path> result;
@@ -57,20 +48,6 @@ auto Project::target_name(TargetId const target) const -> std::string_view {
 }
 auto Project::sources(TargetId const target) const -> std::vector<std::filesystem::path> {
     return paths(columns(target).sources[target.index()]);
-}
-auto Project::source_range(TargetId const target) const -> lispb::codegen::sexpr::HandleRange {
-    return columns(target).sources[target.index()];
-}
-auto Project::sources(lispb::codegen::sexpr::HandleRange const range) const
-    -> std::vector<std::filesystem::path> {
-    return paths(range);
-}
-auto Project::source_files(TargetId const target) const -> std::vector<std::filesystem::path> {
-    auto result{sources(target)};
-    if (target.kind() == TargetKind::cpp_schema) {
-        result.push_back(types(target));
-    }
-    return result;
 }
 auto Project::types(TargetId const target) const -> std::filesystem::path {
     assert(target.kind() == TargetKind::cpp_schema);
@@ -129,11 +106,6 @@ void Project::set_output(TargetId const target, PathBase const base, StringId co
     auto& data{columns(target)};
     data.output_bases[target.index()] = base;
     data.output_paths[target.index()] = path;
-}
-void Project::replace_sources(TargetId const target,
-                              std::span<std::filesystem::path const> const sources) {
-    assert(target.kind() == TargetKind::cpp_schema);
-    columns(target).sources[target.index()] = store_paths(sources);
 }
 void Project::add_group(StringId const name, std::span<StringId const> const members) {
     auto const identifier{name};

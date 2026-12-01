@@ -5,50 +5,6 @@
 
 namespace lispb::codegen {
 
-auto Declarations::clone(DeclarationHandle id) -> DeclarationHandle {
-    switch (id.kind()) {
-        case DeclarationKind::enumeration:
-            return enums.clone(id);
-        case DeclarationKind::facade:
-            return facades.clone(id);
-        case DeclarationKind::fixed_point:
-            return fixed_points.clone(id);
-        case DeclarationKind::integer_scalar:
-            return integer_scalars.clone(id);
-        case DeclarationKind::integer_varint:
-            return integer_varints.clone(id);
-        case DeclarationKind::linear_quantized:
-            return linear_quantizeds.clone(id);
-        case DeclarationKind::mini_float:
-            return mini_floats.clone(id);
-        case DeclarationKind::optional_presence_bit:
-            return optional_presence_bits.clone(id);
-        case DeclarationKind::optional_sentinel:
-            return optional_sentinels.clone(id);
-        case DeclarationKind::record:
-            return records.clone(id);
-        case DeclarationKind::soa:
-            return soas.clone(id);
-        case DeclarationKind::union_type:
-            return unions.clone(id);
-        case DeclarationKind::tagged_union:
-            return tagged_unions.clone(id);
-    }
-    assert(false);
-    std::unreachable();
-}
-auto Declarations::clone(ModuleHandle id) -> ModuleHandle {
-    switch (id.kind()) {
-        case ModuleKind::normal:
-            return normal_modules.clone(id);
-        case ModuleKind::settings:
-            return settings_modules.clone(id);
-        case ModuleKind::umbrella:
-            return umbrella_modules.clone(id);
-    }
-    assert(false);
-    std::unreachable();
-}
 auto Declarations::module_settings(ModuleHandle id) const -> ModuleSettingsId {
     switch (id.kind()) {
         case ModuleKind::normal:

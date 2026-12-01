@@ -196,23 +196,13 @@ class TypeGraphBuilder {
         resolve_definitions(false);
         validate_aggregate_cycles();
         validate_discriminators();
-        graph_.bit_layouts_.reserve(graph_.types().size());
-        for (auto const type : graph_.types()) {
-            graph_.bit_layouts_.push_back(resolve_bit_layout(graph_, type));
-        }
+        graph_.bit_layouts_ = resolve_bit_layouts(graph_);
         build_edges();
-        codegen::detail::validate_complete_definition_cycles(
-            graph_, codegen::detail::complete_dependencies(graph_));
+        graph_.complete_dependencies_ = codegen::detail::complete_dependencies(graph_);
+        codegen::detail::validate_complete_definition_cycles(graph_, graph_.complete_dependencies_);
         return std::move(graph_);
     }
   private:
-    struct ModuleRelation {
-        auto operator<=>(ModuleRelation const&) const = default;
-
-        codegen::ModuleHandle module;
-        codegen::SemanticRelationId relation;
-    };
-
     auto str(StringId const id) const -> std::string {
         return std::string{store_.strings().view(id)};
     }
@@ -233,7 +223,7 @@ class TypeGraphBuilder {
                   TypeDefinitionId const definition,
                   codegen::ModuleHandle const module = {},
                   codegen::DeclarationHandle const source = {}) -> TypeId {
-        if (graph_.identities_.contains(identity)) {
+        if (!identities_.insert(identity).second) {
             throw std::invalid_argument{std::format("Duplicate semantic type identity: {}:{}:{}",
                                                     str(identity.module_name),
                                                     str(identity.namespace_name),
@@ -248,7 +238,6 @@ class TypeGraphBuilder {
         graph_.definitions_ids_.push_back(definition);
         graph_.modules_.push_back(module);
         graph_.source_declarations_.push_back(source);
-        graph_.identities_.emplace(identity, id);
         return id;
     }
 
@@ -388,41 +377,23 @@ class TypeGraphBuilder {
         }
     }
 
-    auto external_type(codegen::CppTypeId const cpp_type,
-                       codegen::ExternalScalarId const metadata,
-                       std::span<StringId const> const names = {}) -> TypeDefinitionId {
+    auto external_type(codegen::ExternalScalarId const metadata) -> TypeDefinitionId {
         auto& externals{graph_.definitions_.externals};
-        auto const result{externals.append()};
-        auto const external_index{externals.index(result)};
-        externals.cpp_type[external_index] = cpp_type;
-        externals.set_registered_names(result, names);
+        auto const external{externals.append()};
         if (metadata.kind() == codegen::ExternalScalarKind::integer) {
-            auto const scalar{manifest_.types.registered.integer_index(metadata)};
-            auto const new_integer_scalars_1{graph_.definitions_.integer_scalars.append()};
-            graph_.definitions_.integer_scalars
-                .signedness[graph_.definitions_.integer_scalars.index(new_integer_scalars_1)] =
-                manifest_.types.registered.integer_signedness[scalar];
-            graph_.definitions_.integer_scalars
-                .minimum_value[graph_.definitions_.integer_scalars.index(new_integer_scalars_1)] =
-                manifest_.types.registered.integer_minimums[scalar];
-            graph_.definitions_.integer_scalars
-                .maximum_value[graph_.definitions_.integer_scalars.index(new_integer_scalars_1)] =
-                manifest_.types.registered.integer_maximums[scalar];
-            graph_.definitions_.integer_scalars
-                .bit_width[graph_.definitions_.integer_scalars.index(new_integer_scalars_1)] =
-                manifest_.types.registered.integer_widths[scalar];
-            graph_.definitions_.integer_scalars
-                .bit_width_auto[graph_.definitions_.integer_scalars.index(new_integer_scalars_1)] =
-                false;
-            graph_.definitions_.integer_scalars
-                .named_codes[graph_.definitions_.integer_scalars.index(new_integer_scalars_1)] =
-                manifest_.types.registered.integer_codes[scalar];
-            externals.integer_semantics[external_index] = new_integer_scalars_1;
-        } else if (metadata.kind() == codegen::ExternalScalarKind::floating) {
-            externals.floating_semantics[external_index] =
-                manifest_.types.registered.floating(metadata);
+            auto const& registered{manifest_.types.registered};
+            auto const source{registered.integer_index(metadata)};
+            auto& scalars{graph_.definitions_.integer_scalars};
+            auto const scalar{scalars.append()};
+            scalars.signedness[scalar] = registered.integer_signedness[source];
+            scalars.minimum_value[scalar] = registered.integer_minimums[source];
+            scalars.maximum_value[scalar] = registered.integer_maximums[source];
+            scalars.bit_width[scalar] = registered.integer_widths[source];
+            scalars.named_codes[scalar] = registered.integer_codes[source];
+            externals.integer_semantics[externals.index(external)] = scalar;
         }
-        return result;
+
+        return external;
     }
 
     void bind_registered_types() {
@@ -474,10 +445,7 @@ class TypeGraphBuilder {
                     {.origin = TypeOrigin::registered_external, .name = name},
                     spelling,
                     external_type(manifest_.types.registered
-                                      .cpp_type[manifest_.types.registered.index(registered)],
-                                  manifest_.types.registered
-                                      .semantics[manifest_.types.registered.index(registered)],
-                                  std::span{&name, 1}))};
+                                      .semantics[manifest_.types.registered.index(registered)]))};
                 graph_.registered_types_.emplace(name, id);
             }
         }
@@ -490,11 +458,9 @@ class TypeGraphBuilder {
         auto const metadata{codegen::external_scalar_schema(manifest_.types, str(name))};
         // Keep occurrence qualifiers and emission dependencies on the resolved use.
         auto const spelling{codegen::native_spelling(str(name))};
-        auto const cpp_type{manifest_.types.cpp_types.intern(spelling)};
-        auto const id{
-            add_type({.origin = TypeOrigin::cpp_spelling, .name = name},
-                     text(spelling),
-                     external_type(cpp_type, metadata.value_or(codegen::ExternalScalarId{})))};
+        auto const id{add_type({.origin = TypeOrigin::cpp_spelling, .name = name},
+                               text(spelling),
+                               external_type(metadata.value_or(codegen::ExternalScalarId{})))};
         raw_external_types_.emplace(name, id);
         return id;
     }
@@ -572,11 +538,6 @@ class TypeGraphBuilder {
         -> ResolvedOccurrenceId {
         return graph_.resolved(module, reference);
     }
-    auto local_declaration(codegen::ModuleHandle const module, StringId const name) const
-        -> std::optional<TypeId> {
-        return graph_.find_declared(module, name);
-    }
-
     auto resolve_cpp_occurrence(ResolvedOccurrenceId const target,
                                 codegen::TypeRefId const reference_id,
                                 codegen::ModuleHandle const module,
@@ -634,18 +595,15 @@ class TypeGraphBuilder {
 
     void add_use(codegen::ModuleHandle const module,
                  codegen::DeclarationHandle const declaration,
-                 codegen::TypeReferenceRole const& role,
+                 codegen::TypeReferenceCategory const category,
                  ResolvedOccurrenceId const target,
-                 codegen::TypeRefId const reference = {},
                  codegen::TypeReferenceKind const kind = codegen::TypeReferenceKind::ordinary) {
         graph_.use_modules_.push_back(module);
-        graph_.use_declarations_.push_back(declaration);
         graph_.use_owners_.push_back(
             declaration.value
                 ? graph_.find_declared(module, codegen::declaration_name(store_, declaration))
                 : std::nullopt);
-        graph_.use_references_.push_back(reference);
-        graph_.use_roles_.push_back(role);
+        graph_.use_categories_.push_back(category);
         graph_.use_targets_.push_back(target);
         graph_.use_kinds_.push_back(kind);
     }
@@ -714,9 +672,9 @@ class TypeGraphBuilder {
                                     preserve_existing);
                             }
                             graph_.bindings_.at({module_id, reference}) = target;
-                            add_use(module_id, declaration, role, target, reference, kind);
+                            add_use(module_id, declaration, role.category, target, kind);
                         });
-                    auto registration = [&](codegen::TypeReferenceRole const& role,
+                    auto registration = [&](codegen::TypeReferenceCategory const category,
                                             StringId const name) {
                         auto const registered{manifest_.types.find(store_.strings().view(name))};
                         if (!registered) {
@@ -732,7 +690,7 @@ class TypeGraphBuilder {
                                                                codegen::PhysicalTypeForm::value);
                         add_use(module_id,
                                 declaration,
-                                role,
+                                category,
                                 add_occurrence(
                                     *semantic,
                                     manifest_.types.registered
@@ -742,63 +700,46 @@ class TypeGraphBuilder {
                     auto functions =
                         [&](codegen::TypeReferenceCategory const category,
                             codegen::SchemaRange<codegen::FunctionSchemaId> const methods) {
-                            std::uint32_t index{};
                             for (auto const method_id : store_.items(methods)) {
                                 auto const method{method_id};
                                 for (auto const name :
                                      store_.items(store_.functions.dependencies[method])) {
-                                    registration({.category = category,
-                                                  .part = codegen::TypeReferencePart::dependency,
-                                                  .subject = store_.functions.name[method],
-                                                  .index = index},
-                                                 name);
+                                    registration(category, name);
                                 }
-                                ++index;
                             }
                         };
-                    if (auto const facade{
-                            ((declaration).kind() == lispb::codegen::DeclarationKind::facade
-                                 ? std::optional{declaration}
-                                 : std::nullopt)}) {
-                        for (auto const name :
-                             store_.items(store_.facades.validation_dependencies[*facade])) {
-                            registration(
-                                {.category = codegen::TypeReferenceCategory::validation_dependency},
-                                name);
-                        }
-                    } else if (auto const record{
-                                   ((declaration).kind() == lispb::codegen::DeclarationKind::record
-                                        ? std::optional{declaration}
-                                        : std::nullopt)}) {
-                        functions(codegen::TypeReferenceCategory::function,
-                                  store_.records.functions[*record]);
-                    } else if (auto const soa{
-                                   ((declaration).kind() == lispb::codegen::DeclarationKind::soa
-                                        ? std::optional{declaration}
-                                        : std::nullopt)}) {
-                        functions(codegen::TypeReferenceCategory::function,
-                                  store_.soas.functions[*soa]);
-                        functions(codegen::TypeReferenceCategory::const_view_function,
-                                  store_.soas.const_view_functions[*soa]);
-                        functions(codegen::TypeReferenceCategory::view_function,
-                                  store_.soas.mutable_view_functions[*soa]);
+                    switch (declaration.kind()) {
+                        case codegen::DeclarationKind::facade:
+                            for (auto const name : store_.items(
+                                     store_.facades.validation_dependencies[declaration])) {
+                                registration(codegen::TypeReferenceCategory::validation_dependency,
+                                             name);
+                            }
+                            break;
+                        case codegen::DeclarationKind::record:
+                            functions(codegen::TypeReferenceCategory::function,
+                                      store_.records.functions[declaration]);
+                            break;
+                        case codegen::DeclarationKind::soa:
+                            functions(codegen::TypeReferenceCategory::function,
+                                      store_.soas.functions[declaration]);
+                            functions(codegen::TypeReferenceCategory::const_view_function,
+                                      store_.soas.const_view_functions[declaration]);
+                            functions(codegen::TypeReferenceCategory::view_function,
+                                      store_.soas.mutable_view_functions[declaration]);
+                            break;
+                        default:
+                            break;
                     }
                 }
             } else if (module_id.kind() == codegen::ModuleKind::settings) {
                 auto const module{module_id};
-                std::uint32_t index{};
                 for (auto const setting_id :
                      store_.items(store_.settings_modules.settings_list[module])) {
                     auto const setting{setting_id};
                     auto const target{
                         bind_reference(store_.settings.value_type[setting], module_id)};
-                    add_use(module_id,
-                            {},
-                            {.category = codegen::TypeReferenceCategory::setting,
-                             .subject = store_.settings.name[setting],
-                             .index = index++},
-                            target,
-                            store_.settings.value_type[setting]);
+                    add_use(module_id, {}, codegen::TypeReferenceCategory::setting, target);
                 }
             }
         }
@@ -806,16 +747,11 @@ class TypeGraphBuilder {
 
     auto relationship(std::optional<codegen::SemanticRelationId> const source,
                       codegen::ModuleHandle const module,
-                      std::string_view const ctx) -> RelationshipId {
+                      std::string_view const ctx) -> ResolvedOccurrenceId {
         if (!source) {
             return {};
         }
         auto const relation{*source};
-        ModuleRelation const key{module, relation};
-        if (auto const found{relationships_by_source_.find(key)};
-            found != relationships_by_source_.end()) {
-            return found->second;
-        }
         auto const target{resolve_ref(store_.semantic_relations.target[relation], module)};
         if (graph_.origin(graph_.occurrences().type[graph_.occurrences().index(target)]) !=
             TypeOrigin::declaration) {
@@ -824,14 +760,7 @@ class TypeGraphBuilder {
                 ctx,
                 str(store_.type_refs.name[store_.semantic_relations.target[relation]]))};
         }
-        auto& relationships{graph_.relationships_};
-        auto const id{relationships.append()};
-        auto const row{relationships.index(id)};
-        relationships.kind[row] = store_.semantic_relations.kind[relation];
-        relationships.target[row] = target;
-        relationships.unit[row] = store_.semantic_relations.unit[relation];
-        relationships_by_source_.emplace(key, id);
-        return id;
+        return target;
     }
 
     auto resolve_normal_definition(codegen::ModuleHandle const module_id,
@@ -881,7 +810,6 @@ class TypeGraphBuilder {
                 scalars.bit_width[scalar_index] =
                     schemas.bit_width[source].value_or(*codegen::minimum_packed_integer_bits(
                         minimum, maximum, schemas.signedness[source]));
-                scalars.bit_width_auto[scalar_index] = !schemas.bit_width[source];
                 scalars.named_codes[scalar_index] = schemas.named_codes[source];
                 scalars.relationship[scalar_index] =
                     relationship(schemas.relationship[source], module_id, "Integer scalar");
@@ -907,7 +835,6 @@ class TypeGraphBuilder {
                 types.source[row] = scalar;
                 types.bit_width[row] = schemas.bit_width[source];
                 types.reserved_codes[row] = schemas.reserved_codes[source];
-                types.clipping[row] = schemas.clipping[source];
                 return result;
             }
             case lispb::codegen::DeclarationKind::integer_varint: {
@@ -923,7 +850,6 @@ class TypeGraphBuilder {
                 auto const result{types.append()};
                 auto const row{types.index(result)};
                 types.source[row] = scalar;
-                types.encoding[row] = schemas.encoding[source];
                 return result;
             }
             case lispb::codegen::DeclarationKind::fixed_point: {
@@ -955,7 +881,6 @@ class TypeGraphBuilder {
                 floats.sign_bits[row] = schemas.sign_bits[source];
                 floats.exponent_bits[row] = schemas.exponent_bits[source];
                 floats.significand_bits[row] = schemas.significand_bits[source];
-                floats.exponent_bias[row] = schemas.exponent_bias[source];
                 return result;
             }
             case lispb::codegen::DeclarationKind::optional_sentinel: {
@@ -1039,7 +964,6 @@ class TypeGraphBuilder {
                     values.count[row] = authored.count[child];
                     values.relationship[row] =
                         relationship(authored.relationship[child], module_id, "Child occurrence");
-                    values.initializer[row] = authored.initializer[child];
                     values.bits[row] = authored.bits[child];
                     values.case_label[row] = authored.case_label[child];
                     values.tag[row] = authored.tag[child];
@@ -1091,7 +1015,6 @@ class TypeGraphBuilder {
                         store_.records.invalid_value[source];
                     definitions.records.bit_order[row] = store_.records.bit_order[source].value_or(
                         codegen::PackedBitOrder::least_significant_first);
-                    definitions.records.byte_order[row] = store_.records.byte_order[source];
                     return id;
                 }
                 auto const id{definitions.unions.append()};
@@ -1129,8 +1052,6 @@ class TypeGraphBuilder {
                     store_.soas.equivalent_type[source]
                         .transform([&](auto id) { return resolve_ref(id, module_id); })
                         .value_or(ResolvedOccurrenceId{});
-                soas.layout_only[row] = store_.soas.layout_only[source];
-                soas.equivalent_constructor[row] = store_.soas.equivalent_constructor[source];
                 return result;
             }
             case lispb::codegen::DeclarationKind::facade: {
@@ -1331,7 +1252,6 @@ class TypeGraphBuilder {
         auto const count{graph_.types().size()};
         auto const& definitions{graph_.definitions_};
         auto const& occurrences{graph_.occurrences()};
-        auto const& relationships{graph_.relationships()};
         for (std::uint32_t index{}; index < count; ++index) {
             auto const owner{TypeId{index}};
             auto const definition{graph_.definitions_ids_[index]};
@@ -1344,9 +1264,9 @@ class TypeGraphBuilder {
             auto add_occurrence = [&](ResolvedOccurrenceId occurrence) {
                 add(occurrences.type[occurrence]);
             };
-            auto add_relationship = [&](RelationshipId relationship) {
+            auto add_relationship = [&](ResolvedOccurrenceId relationship) {
                 if (is_valid(relationship)) {
-                    add_occurrence(relationships.target[relationship]);
+                    add_occurrence(relationship);
                 }
             };
             switch (definition.kind()) {
@@ -1438,7 +1358,8 @@ class TypeGraphBuilder {
         }
         for (auto const use : graph_.type_uses()) {
             auto const owner{graph_.owner(use)};
-            if (owner && graph_.role(use).category == codegen::TypeReferenceCategory::function &&
+            if (owner &&
+                graph_.use_categories_[use.value] == codegen::TypeReferenceCategory::function &&
                 graph_.definition(*owner).kind() == TypeDefinitionKind::record) {
                 auto const target{occurrences.type[graph_.target(use)]};
                 if (target != *owner) {
@@ -1448,7 +1369,6 @@ class TypeGraphBuilder {
         }
         std::ranges::stable_sort(edges, {}, &codegen::detail::TypeDependencyEdge::owner);
         graph_.dependency_ranges_.resize(count);
-        graph_.user_ranges_.resize(count);
         auto edge{edges.begin()};
         for (std::uint32_t index{}; index < count; ++index) {
             auto& range{graph_.dependency_ranges_[index]};
@@ -1459,22 +1379,8 @@ class TypeGraphBuilder {
                 if (std::ranges::find(current, dependency) == current.end()) {
                     graph_.dependencies_.push_back(dependency);
                     ++range.count;
-                    ++graph_.user_ranges_[dependency.value].count;
                 }
                 ++edge;
-            }
-        }
-        std::uint32_t offset{};
-        for (auto& range : graph_.user_ranges_) {
-            range.begin = offset;
-            offset += range.count;
-        }
-        graph_.users_.resize(offset);
-        std::vector<std::uint32_t> positions(count);
-        for (std::uint32_t index{}; index < count; ++index) {
-            for (auto const dependency : graph_.dependencies_of(TypeId{index})) {
-                auto const range{graph_.user_ranges_[dependency.value]};
-                graph_.users_[range.begin + positions[dependency.value]++] = TypeId{index};
             }
         }
     }
@@ -1483,11 +1389,11 @@ class TypeGraphBuilder {
     codegen::Declarations& store_;
     TypeGraph graph_;
     std::vector<TypeId> declarations_;
+    std::set<TypeIdentity> identities_;
     std::map<codegen::ModuleHandle, StringId> module_headers_;
     std::map<StringId, codegen::ModuleHandle> modules_by_name_;
     std::multimap<StringId, TypeId> declarations_by_name_;
     std::map<StringId, TypeId> raw_external_types_;
-    std::map<ModuleRelation, RelationshipId> relationships_by_source_;
 };
 #ifdef IOJ_NATIVE_POLICY_ACTIVE
 #pragma clang diagnostic pop
@@ -1500,10 +1406,6 @@ auto TypeGraph::index(TypeId const id) const -> std::uint32_t {
 auto TypeGraph::index(TypeUseId const id) const -> std::uint32_t {
     assert(id.value < use_modules_.size());
     return id.value;
-}
-auto TypeGraph::identity(TypeId const id) const -> TypeIdentity {
-    auto const row{index(id)};
-    return {origins_[row], module_names_[row], namespace_names_[row], names_[row]};
 }
 auto TypeGraph::origin(TypeId const id) const -> TypeOrigin {
     return origins_[index(id)];
@@ -1532,17 +1434,8 @@ auto TypeGraph::source_declaration(TypeId const id) const -> codegen::Declaratio
 auto TypeGraph::module(TypeUseId const id) const -> codegen::ModuleHandle {
     return use_modules_[index(id)];
 }
-auto TypeGraph::declaration(TypeUseId const id) const -> codegen::DeclarationHandle {
-    return use_declarations_[index(id)];
-}
 auto TypeGraph::owner(TypeUseId const id) const -> std::optional<TypeId> {
     return use_owners_[index(id)];
-}
-auto TypeGraph::reference(TypeUseId const id) const -> codegen::TypeRefId {
-    return use_references_[index(id)];
-}
-auto TypeGraph::role(TypeUseId const id) const -> codegen::TypeReferenceRole {
-    return use_roles_[index(id)];
 }
 auto TypeGraph::kind(TypeUseId const id) const -> codegen::TypeReferenceKind {
     return use_kinds_[index(id)];
@@ -1551,10 +1444,6 @@ auto TypeGraph::target(TypeUseId const id) const -> ResolvedOccurrenceId {
     return use_targets_[index(id)];
 }
 
-auto TypeGraph::find(TypeIdentity const& identity) const -> std::optional<TypeId> {
-    auto const found{identities_.find(identity)};
-    return found == identities_.end() ? std::nullopt : std::optional{found->second};
-}
 auto TypeGraph::find_declared(codegen::ModuleHandle const module, StringId const name) const
     -> std::optional<TypeId> {
     auto const found{declarations_by_module_name_.find({module, name})};
@@ -1622,21 +1511,11 @@ auto TypeGraph::dependencies_of(TypeId const id) const -> std::span<TypeId const
     auto const range{dependency_ranges_[id.value]};
     return std::span{dependencies_}.subspan(range.begin, range.count);
 }
-auto TypeGraph::users_of(TypeId const id) const -> std::span<TypeId const> {
-    assert(lispb::schema::is_valid(id) && id.value < definitions_ids_.size());
-    auto const range{user_ranges_[id.value]};
-    return std::span{users_}.subspan(range.begin, range.count);
-}
-auto TypeGraph::types_for_declaration(codegen::DeclarationHandle const declaration) const
-    -> std::vector<TypeId> {
-    std::vector<TypeId> result;
-    auto const count{source_declarations_.size()};
-    for (std::uint32_t index{}; index < count; ++index) {
-        if (source_declarations_[index] == declaration) {
-            result.push_back(TypeId{index});
-        }
-    }
-    return result;
+auto TypeGraph::declaration_module(codegen::DeclarationHandle declaration) const
+    -> codegen::ModuleHandle {
+    auto const found{std::ranges::find(source_declarations_, declaration)};
+    assert(found != source_declarations_.end());
+    return modules_[static_cast<std::size_t>(found - source_declarations_.begin())];
 }
 
 auto resolve_type_graph(codegen::Manifest const& manifest) -> TypeGraph {

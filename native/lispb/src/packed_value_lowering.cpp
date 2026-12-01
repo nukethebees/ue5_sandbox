@@ -82,10 +82,8 @@ class PackedEmitter : public CppIRBuilder {
         , layout_{graph_.bit_layout(type)}
         , name_{ctx.text(graph_.name(type))} {
         if (scalar_owner()) {
-            layout_.append_placement({.type = type_,
-                                      .path = "value",
-                                      .bits = *layout_.encoded_bits,
-                                      .extent = *layout_.encoded_bits});
+            layout_.append_placement(
+                {.type = type_, .path = "value", .bits = *layout_.encoded_bits});
         }
         field_metadata_.resize(layout_.placements.size());
     }

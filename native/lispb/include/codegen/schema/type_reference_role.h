@@ -4,7 +4,6 @@
 #include <codegen/schema/type_reference_part.h>
 #include <lispb/indices.h>
 
-#include <compare>
 #include <cstdint>
 #include <string>
 
@@ -20,9 +19,6 @@ struct TypeReferenceRole {
     StringId subject;
     StringId parameter;
     std::uint32_t index{};
-    std::uint32_t secondary_index{};
-
-    auto operator<=>(TypeReferenceRole const&) const = default;
 };
 
 auto type_reference_role_text(Strings const& strings, TypeReferenceRole const& role) -> std::string;

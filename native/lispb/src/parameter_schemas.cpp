@@ -19,9 +19,6 @@ auto ParameterSchemas::append() -> ParameterId {
     is_pack.push_back(false);
     return ParameterId{index + 1};
 }
-auto ParameterSchemas::clone(ParameterId id) -> ParameterId {
-    return detail::clone_schema_row(*this, id, type, name, default_value, is_pack);
-}
 void ParameterSchemas::clear() {
     detail::clear_schema_columns(type, name, default_value, is_pack);
 }

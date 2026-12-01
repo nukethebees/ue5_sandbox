@@ -9,7 +9,6 @@ auto MiniFloatTypes::append() -> TypeDefinitionId {
     sign_bits.push_back({});
     exponent_bits.push_back({});
     significand_bits.push_back({});
-    exponent_bias.push_back({});
     return TypeDefinitionId{(static_cast<std::uint32_t>(TypeDefinitionKind::mini_float) << 24) |
                             row};
 }

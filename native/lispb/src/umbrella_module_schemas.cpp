@@ -18,9 +18,6 @@ auto UmbrellaModuleSchemas::append() -> ModuleHandle {
     headers.push_back({});
     return ModuleHandle{(static_cast<std::uint32_t>(ModuleKind::umbrella) << 24) | (index + 1)};
 }
-auto UmbrellaModuleSchemas::clone(ModuleHandle id) -> ModuleHandle {
-    return detail::clone_schema_row(*this, id, settings, headers);
-}
 void UmbrellaModuleSchemas::clear() {
     detail::clear_schema_columns(settings, headers);
 }

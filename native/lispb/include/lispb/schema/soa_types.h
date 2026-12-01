@@ -24,8 +24,6 @@ struct SoaTypes {
     IndexedColumn<SemanticRange, Index> columns;
     std::vector<SoaColumnId> columns_values;
     IndexedColumn<ResolvedOccurrenceId, Index> equivalent_type;
-    IndexedColumn<std::uint8_t, Index> layout_only;
-    IndexedColumn<std::optional<StringId>, Index> equivalent_constructor;
 };
 
 } // namespace lispb::schema

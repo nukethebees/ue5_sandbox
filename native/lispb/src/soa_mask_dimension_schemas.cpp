@@ -17,9 +17,6 @@ auto SoaMaskDimensionSchemas::append() -> SoaMaskDimensionId {
     extent.push_back({});
     return SoaMaskDimensionId{index + 1};
 }
-auto SoaMaskDimensionSchemas::clone(SoaMaskDimensionId id) -> SoaMaskDimensionId {
-    return detail::clone_schema_row(*this, id, index_name, extent);
-}
 void SoaMaskDimensionSchemas::clear() {
     detail::clear_schema_columns(index_name, extent);
 }

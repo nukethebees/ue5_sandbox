@@ -37,11 +37,11 @@
 #include <codegen/schema/quantization_clipping.h>
 #include <codegen/schema/record_comparison.h>
 #include <codegen/schema/record_schemas.h>
+#include <codegen/schema/registered_types.h>
 #include <codegen/schema/schema_range.h>
 #include <codegen/schema/semantic_relation_kind.h>
 #include <codegen/schema/semantic_relation_schemas.h>
 #include <codegen/schema/semantic_relation_unit.h>
-#include <codegen/schema/setting_apply_mode.h>
 #include <codegen/schema/setting_control_kind.h>
 #include <codegen/schema/setting_control_schemas.h>
 #include <codegen/schema/setting_device.h>
@@ -54,6 +54,7 @@
 #include <codegen/schema/type_reference_role.h>
 #include <codegen/schema/type_reference_traversal.h>
 #include <codegen/schema/type_refs.h>
+#include <codegen/schema/type_registry.h>
 #include <codegen/schema/union_schemas.h>
 #include <codegen/sexpr/source_error.h>
 #include <codegen/source_loader.h>
@@ -64,7 +65,6 @@
 #include <lispb/schema/integer_domain.h>
 #include <lispb/schema/integer_scalar_types.h>
 #include <lispb/schema/record_types.h>
-#include <lispb/schema/source_renderer.h>
 #include <lispb/schema/type_graph.h>
 #include <lispb/schema/type_origin.h>
 
@@ -187,7 +187,7 @@ auto schema_at(Manifest const& manifest,
     return store.items(store.normal_modules.declarations[module])[declaration_index];
 }
 
-TEST_F(SourceLoaderTest, RecordValueSemanticsSurviveParsingGraphAndLowering) {
+TEST_F(SourceLoaderTest, RecordValueSemanticsSurviveParsingAndLowering) {
     auto& store{files.store()};
     auto& record_members{store.child_occurrences};
     auto& records{store.records};
@@ -210,17 +210,6 @@ TEST_F(SourceLoaderTest, RecordValueSemanticsSurviveParsingGraphAndLowering) {
     EXPECT_EQ(records.comparison[schema_row], RecordComparison::three_way);
     ASSERT_EQ(records.functions[schema_row].size(), 2U);
     EXPECT_TRUE(store.functions.is_constexpr[store.items(records.functions[schema_row])[0]]);
-    auto const graph{lispb::schema::resolve_type_graph(manifest)};
-    auto const& record{graph.definition(*find_test_type(graph, "records", "Value"))};
-    auto const& definitions{graph.definitions()};
-    auto const& semantic_members{definitions.children};
-    auto const resolved_members{definitions.records.members_of(record)};
-    EXPECT_FALSE(
-        semantic_members.initializer[semantic_members.index(resolved_members[0])].has_value());
-    EXPECT_EQ(files.text(semantic_members.initializer[semantic_members.index(resolved_members[1])]),
-              "");
-    EXPECT_EQ(files.text(semantic_members.initializer[semantic_members.index(resolved_members[2])]),
-              "7");
     auto const output{files.render(manifest).front().content};
     for (auto const expected : {"int absent;",
                                 "int zero{};",
@@ -274,7 +263,6 @@ INSTANTIATE_TEST_SUITE_P(
 TEST_F(SourceLoaderTest, RecordMethodDeclarationsForwardDeclareLaterAndMutualTypes) {
     auto& store{files.store()};
     auto& normal_modules{store.normal_modules};
-    auto& type_refs{store.type_refs};
     files.write_root(R"((module values :header "Values.h"
       (record A
         (function make B)
@@ -295,38 +283,6 @@ TEST_F(SourceLoaderTest, RecordMethodDeclarationsForwardDeclareLaterAndMutualTyp
                graph.occurrences().physical_form[graph.occurrences().index(graph.target(use))] ==
                    PhysicalTypeForm::value;
     }));
-    auto editable{store.items(normal_modules.declarations[manifest.modules.front()]).front()};
-    struct TypeReferenceUse {
-        auto operator==(TypeReferenceUse const&) const -> bool = default;
-
-        std::string role;
-        TypeReferenceKind kind;
-    };
-
-    std::vector<TypeReferenceUse> const_uses;
-    visit_type_references(store,
-                          std::as_const(editable),
-                          [&](TypeReferenceRole const& role, TypeRefId, TypeReferenceKind kind) {
-                              const_uses.emplace_back(
-                                  type_reference_role_text(files.ctx.storage.strings, role), kind);
-                          });
-    std::vector<TypeReferenceUse> mutable_uses;
-    editable = rewrite_type_references(
-        store, editable, [&](TypeReferenceRole const& role, TypeRefId id, TypeReferenceKind kind) {
-            mutable_uses.emplace_back(type_reference_role_text(files.ctx.storage.strings, role),
-                                      kind);
-            auto const reference{type_refs.clone(id)};
-            auto const reference_row{type_refs.index(reference)};
-            if (files.text(type_refs.name[reference_row]) != "B") {
-                return id;
-            }
-            type_refs.name[reference_row] = files.ctx.storage.strings.intern("Renamed");
-            return reference;
-        });
-    EXPECT_EQ(mutable_uses, const_uses);
-    EXPECT_EQ(files.text(type_refs.name[store.functions.return_type[store.items(
-                  store.records.functions[editable])[0]]]),
-              "Renamed");
     auto const output{files.render(manifest).front().content};
     EXPECT_LT(output.find("struct B;"), output.find("struct A {"));
     EXPECT_LT(output.find("struct A;"), output.find("struct B {"));
@@ -420,7 +376,6 @@ TEST_F(SourceLoaderTest, RecordMethodDeclarationsForwardDeclareMutualCrossModule
 
 TEST_F(SourceLoaderTest,
        RecordParameterDefaultsRequireCompleteTypesWithoutChangingOtherSignatures) {
-    auto& store{files.store()};
     for (auto const& [parameter_type, default_value] :
          {ParameterDefaultCase{"B", "{}"},
           ParameterDefaultCase{"(type-ref B :suffix \" const&\")", "{}"},
@@ -454,24 +409,6 @@ TEST_F(SourceLoaderTest,
                 EXPECT_EQ(graph.kind(use), TypeReferenceKind::function_declaration);
             }
         }
-        auto declaration{
-            store.items(store.normal_modules.declarations[manifest.modules.front()]).front()};
-        std::vector<TypeReferenceKind> const_kinds;
-        visit_type_references(store,
-                              std::as_const(declaration),
-                              [&](TypeReferenceRole const&, TypeRefId, TypeReferenceKind kind) {
-                                  const_kinds.push_back(kind);
-                              });
-        std::vector<TypeReferenceKind> mutable_kinds;
-        declaration = rewrite_type_references(
-            store,
-            declaration,
-            [&](TypeReferenceRole const&, TypeRefId id, TypeReferenceKind kind) {
-                mutable_kinds.push_back(kind);
-                return id;
-            });
-        EXPECT_EQ(mutable_kinds, const_kinds);
-        EXPECT_EQ(std::ranges::count(mutable_kinds, TypeReferenceKind::complete_definition), 2);
         auto const output{files.render(manifest).front().content};
         EXPECT_LT(output.find("struct B {"), output.find("struct A {"));
         EXPECT_FALSE(output.contains("struct B;"));
@@ -861,12 +798,9 @@ TEST_F(SourceLoaderTest, IncludedExternalScalarsRetainExternalIdentityAndEnrichP
     auto const registered{*graph.find_registered(graph.strings().find("signed_byte"))};
     EXPECT_EQ(graph.origin(registered), lispb::schema::TypeOrigin::registered_external);
     auto const& record{graph.definition(*find_test_type(graph, "example", "Values"))};
-    auto const& floating{graph.definition(graph.occurrences().type[graph.occurrences().index(
-        graph.definitions().children.semantic_type[graph.definitions().children.index(
-            graph.definitions().records.members_of(record)[0])])])};
-    EXPECT_EQ(graph.definitions()
-                  .externals.floating_semantics[graph.definitions().externals.index(floating)],
-              FloatingPointFormat::ieee754_binary64);
+    auto const floating{external_scalar_schema(manifest.types, "double")};
+    ASSERT_TRUE(floating);
+    EXPECT_EQ(RegisteredTypes::floating(*floating), FloatingPointFormat::ieee754_binary64);
     for (std::size_t index{1}; index < graph.definitions().records.members_of(record).size();
          ++index) {
         auto const& node{graph.occurrences().type[graph.occurrences().index(
@@ -931,8 +865,6 @@ TEST_F(SourceLoaderTest, ExternalIntegerDomainsDriveRepresentationsAndPackedWidt
       (type uint32 :spelling "uint32" (integer :signed false :bit-width 32)))");
     auto manifest{files.load()};
     auto const graph{lispb::schema::resolve_type_graph(manifest)};
-    auto const source{*graph.find_registered(graph.strings().find("index"))};
-    EXPECT_EQ(graph.users_of(source).size(), 5);
     auto const packed{*find_test_type(graph, "example", "Packed")};
     auto const& layout{graph.bit_layout(packed)};
     ASSERT_EQ(layout.placements.size(), 2U);
@@ -2020,11 +1952,6 @@ TEST_F(SourceLoaderTest, LoadsStructuredTypeReferencesAndFacadeStorage) {
     EXPECT_TRUE(facade_methods.is_const[method_row]);
     EXPECT_EQ(facade_methods.access[method_row], Access::protected_);
     EXPECT_FALSE(facade_methods.access[store.items(facades.methods[facade_row])[1]]);
-
-    auto const canonical{lispb::schema::render_module_source(store, manifest.modules.front())};
-    files.write_root(canonical);
-    auto const reloaded{files.load()};
-    EXPECT_EQ(lispb::schema::render_module_source(store, reloaded.modules.front()), canonical);
 }
 
 TEST_F(SourceLoaderTest, LoadsOpaqueCppBlocksAndKeepsQuotedBodiesCompatible) {

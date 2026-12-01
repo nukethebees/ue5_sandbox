@@ -31,24 +31,6 @@ auto FacadeSchemas::append() -> DeclarationHandle {
     return DeclarationHandle{(static_cast<std::uint32_t>(DeclarationKind::facade) << 24) |
                              (index + 1)};
 }
-auto FacadeSchemas::clone(DeclarationHandle id) -> DeclarationHandle {
-    return detail::clone_schema_row(*this,
-                                    id,
-                                    name,
-                                    target_type,
-                                    target_member_name,
-                                    methods,
-                                    validation_lines,
-                                    validation_dependencies,
-                                    export_specifier,
-                                    bind_access,
-                                    method_access,
-                                    target_access,
-                                    friends,
-                                    friend_kind,
-                                    definitions_in_source,
-                                    reference_target);
-}
 void FacadeSchemas::clear() {
     detail::clear_schema_columns(name,
                                  target_type,

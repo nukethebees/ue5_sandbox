@@ -26,25 +26,6 @@ auto ChildOccurrences::append() -> ChildOccurrenceId {
     default_value.push_back({});
     return ChildOccurrenceId{index + 1};
 }
-auto ChildOccurrences::clone(ChildOccurrenceId id) -> ChildOccurrenceId {
-    auto const source_index{index(id)};
-    auto const result{append()};
-    auto const destination{index(result)};
-    kind[destination] = kind[source_index];
-    member_visibility[destination] = member_visibility[source_index];
-    name[destination] = name[source_index];
-    type[destination] = type[source_index];
-    count[destination] = count[source_index];
-    bits[destination] = bits[source_index];
-    case_label[destination] = case_label[source_index];
-    enum_accessor[destination] = enum_accessor[source_index];
-    tag[destination] = tag[source_index];
-    relationship[destination] = relationship[source_index];
-    initializer[destination] = initializer[source_index];
-    s7[destination] = s7[source_index];
-    default_value[destination] = default_value[source_index];
-    return result;
-}
 void ChildOccurrences::clear() {
     kind.clear();
     member_visibility.clear();

@@ -11,7 +11,6 @@
 #include <codegen/sexpr/source_error.h>
 #include <lispb/compiler_storage.h>
 #include <lispb/indices.h>
-#include <lispb/schema/source_renderer.h>
 #include <lispb/schema/type_graph.h>
 #include <lispb/strings.h>
 
@@ -184,7 +183,7 @@ TEST(RecordLowering, SettingsMetadataDoesNotChangeOrdinaryRecordOutput) {
     EXPECT_EQ(render(""), render(":s7-exclude true :s7-name speed"));
 }
 
-TEST(RecordLowering, SettingsOptionsSurviveSourceRoundTrip) {
+TEST(RecordLowering, GeneratesSettingsMemberNames) {
     CompilerTestContext ctx;
     auto const manifest{parse_test_manifest(ctx, R"(
         (module records :header "Records.h"
@@ -198,18 +197,11 @@ TEST(RecordLowering, SettingsOptionsSurviveSourceRoundTrip) {
             (member maximum int :initializer 1 :required true)
     (projections (cpp)))
 ))")};
-    auto const source{
-        schema::render_module_source(manifest.declarations, manifest.modules.front())};
-    CompilerTestContext reparsed;
-    auto const round_trip{parse_test_manifest(reparsed, source)};
-    EXPECT_EQ(schema::render_module_source(round_trip.declarations, round_trip.modules.front()),
-              source);
     auto const output{render_test_manifest(ctx, manifest).front().content};
-    EXPECT_EQ(output, render_test_manifest(reparsed, round_trip).front().content);
     expect_contains_all(output, {"member_names", "\"max_speed\"", "\"asset\""});
 }
 
-TEST(RecordLowering, ReaderOptionsSurviveRoundTripAndKeepDecodingInSeparateHeader) {
+TEST(RecordLowering, ReaderOptionsKeepDecodingInSeparateHeader) {
     auto const render{[](std::string_view const options) {
         CompilerTestContext ctx;
         auto const manifest{parse_test_manifest(
@@ -218,16 +210,7 @@ TEST(RecordLowering, ReaderOptionsSurviveRoundTripAndKeepDecodingInSeparateHeade
                 (record Config {} (member max_speed float :initializer "2.f")
     (projections (cpp)))))",
                         options))};
-        auto const source{
-            schema::render_module_source(manifest.declarations, manifest.modules.front())};
-        CompilerTestContext reparsed;
-        auto const round_trip{parse_test_manifest(reparsed, source)};
         auto const output{render_test_manifest(ctx, manifest)};
-        auto const second{render_test_manifest(reparsed, round_trip)};
-        EXPECT_EQ(output.size(), second.size());
-        for (std::size_t i{}; i < output.size(); ++i) {
-            EXPECT_EQ(output[i].content, second[i].content);
-        }
         return output;
     }};
     auto const ordinary{render("")};
@@ -246,28 +229,6 @@ TEST(RecordLowering, ReaderOptionsSurviveRoundTripAndKeepDecodingInSeparateHeade
     EXPECT_TRUE(writer.front().content.contains("writable"));
     expect_contains_all(writer.back().content, {"ioj/s7/writer.h", "CustomWriter.h"});
     EXPECT_FALSE(writer.back().content.contains("struct TypeWriter"));
-}
-
-TEST(RecordLowering, RetainsReaderConstraintsInCanonicalSource) {
-    CompilerTestContext ctx;
-    auto const manifest{parse_test_manifest(ctx, R"(
-        (module records :header "Records.h"
-          (record Config :generate-s7-reader true :s7-tag config
-            :s7-reader-includes ("CustomReader.h")
-            (member value int :s7-name renamed :required true :nonzero true
-              :positive true :nonnegative true :finite true :minimum -9223372036854775808 :maximum 9)
-            (member text int :nonempty true)
-    (projections (cpp)))))")};
-    auto const source{
-        schema::render_module_source(manifest.declarations, manifest.modules.front())};
-    CompilerTestContext reparsed;
-    auto const round_trip{parse_test_manifest(reparsed, source)};
-    EXPECT_EQ(source,
-              schema::render_module_source(round_trip.declarations, round_trip.modules.front()));
-    auto const first{render_test_manifest(ctx, manifest)};
-    auto const second{render_test_manifest(reparsed, round_trip)};
-    ASSERT_EQ(first.size(), 2u);
-    EXPECT_EQ(first.back().content, second.back().content);
 }
 
 class InvalidRecordReader : public testing::TestWithParam<char const*> {};

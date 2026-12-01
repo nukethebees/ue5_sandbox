@@ -1,7 +1,6 @@
 #include "test_utilities.h"
 
 #include <lispb/schema/enum_domains.h>
-#include <lispb/schema/source_renderer.h>
 
 #include <gtest/gtest.h>
 
@@ -23,7 +22,7 @@ auto names(CompilerTestContext const& ctx, schema::TypeGraph const& graph)
     return result;
 }
 
-TEST(EnumGroups, ExplicitPrioritiesPreserveTiesAndRoundTripAuthoredOrder) {
+TEST(EnumGroups, ExplicitPrioritiesPreserveTies) {
     CompilerTestContext ctx;
     auto const manifest{parse_test_manifest(ctx, R"(
       (module test :header "Test.h"
@@ -35,13 +34,6 @@ TEST(EnumGroups, ExplicitPrioritiesPreserveTiesAndRoundTripAuthoredOrder) {
     auto const graph{schema::resolve_type_graph(manifest)};
     EXPECT_EQ(names(ctx, graph),
               (std::vector<std::string>{"Three", "One", "Seven", "Four", "Two", "Five", "Six"}));
-    auto const source{
-        schema::render_module_source(ctx.storage.declarations, manifest.modules.front())};
-    EXPECT_LT(source.find("(value One"), source.find("(value Three"));
-    EXPECT_NE(source.find(":ordering (B C A)"), std::string::npos);
-    CompilerTestContext roundtrip;
-    auto const parsed{parse_test_manifest(roundtrip, source)};
-    EXPECT_EQ(names(roundtrip, schema::resolve_type_graph(parsed)), names(ctx, graph));
 }
 
 TEST(EnumGroups, ManualAndAbsentOrderingPreserveCodesAndUngroupedEnums) {
@@ -97,10 +89,6 @@ TEST(EnumGroups, AutomaticOrderingIsDeterministicAndDoesNotIncreaseFragmentation
     CompilerTestContext second;
     auto const repeat{parse_test_manifest(second, source)};
     EXPECT_EQ(ordered, names(second, schema::resolve_type_graph(repeat)));
-    CompilerTestContext roundtrip;
-    auto const canonical{schema::render_module_source(decls, manifest.modules.front())};
-    auto const reparsed{parse_test_manifest(roundtrip, canonical)};
-    EXPECT_EQ(ordered, names(roundtrip, schema::resolve_type_graph(reparsed)));
 }
 
 TEST(EnumGroups, EmitsOneComparisonForUnsignedZeroBasedPrefixAndAcceptsMatchingExplicitValues) {
@@ -113,7 +101,7 @@ TEST(EnumGroups, EmitsOneComparisonForUnsignedZeroBasedPrefixAndAcceptsMatchingE
         << files.front().content;
 }
 
-TEST(EnumGroups, ContiguousRangesUseNumericEndpointsAndPreserveAliasesAndCanonicalSource) {
+TEST(EnumGroups, ContiguousRangesUseNumericEndpointsAndPreserveAliases) {
     CompilerTestContext ctx;
     auto const manifest{parse_test_manifest(ctx, R"(
       (module test :header "Test.h" :namespace ioj::nested
@@ -134,25 +122,6 @@ TEST(EnumGroups, ContiguousRangesUseNumericEndpointsAndPreserveAliasesAndCanonic
     EXPECT_NE(content.find("Example::Upper};"), std::string::npos);
     EXPECT_NE(content.find("example_singleton_range{Example::Only, Example::Only}"),
               std::string::npos);
-    auto const canonical{
-        schema::render_module_source(ctx.storage.declarations, manifest.modules.front())};
-    EXPECT_NE(canonical.find(":contiguous-groups (selected singleton)"), std::string::npos);
-    CompilerTestContext roundtrip;
-    auto const regenerated{
-        render_test_manifest(roundtrip, parse_test_manifest(roundtrip, canonical))};
-    EXPECT_EQ(regenerated.front().content, content);
-
-    auto& enums{ctx.storage.declarations.enums};
-    auto const original{
-        ctx.storage.declarations.normal_modules.declarations[manifest.modules.front()]};
-    auto const declaration{ctx.storage.declarations.items(original).front()};
-    auto const clone{enums.clone(declaration)};
-    EXPECT_TRUE(
-        std::ranges::equal(ctx.storage.declarations.items(enums.contiguous_groups[clone]),
-                           ctx.storage.declarations.items(enums.contiguous_groups[declaration])));
-    enums.clear();
-    auto const empty{enums.append()};
-    EXPECT_TRUE(enums.contiguous_groups[empty].empty());
 }
 
 TEST(EnumGroups, ContiguousGroupsAreCertifiedAfterPriorityAndAutomaticOrdering) {

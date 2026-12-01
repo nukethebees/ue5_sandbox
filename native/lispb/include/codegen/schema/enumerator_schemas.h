@@ -16,7 +16,6 @@ struct EnumeratorSchemas {
     using Column = IndexedColumn<T, Indexing>;
 
     [[nodiscard]] auto append() -> EnumeratorId;
-    [[nodiscard]] auto clone(EnumeratorId id) -> EnumeratorId;
     [[nodiscard]] auto index(EnumeratorId id) const -> std::uint32_t;
     void clear();
 

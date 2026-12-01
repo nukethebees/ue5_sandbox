@@ -22,7 +22,7 @@ struct SoaColumns {
     IndexedColumn<StringId, Index> name;
     IndexedColumn<ResolvedOccurrenceId, Index> semantic_type;
     IndexedColumn<codegen::SoaMemberKind, Index> kind;
-    IndexedColumn<RelationshipId, Index> relationship;
+    IndexedColumn<ResolvedOccurrenceId, Index> relationship;
 };
 
 } // namespace lispb::schema

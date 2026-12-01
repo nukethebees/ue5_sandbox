@@ -125,55 +125,6 @@ auto EnumDomains::contiguous_value_range(EnumDomainId const id) const
     }
     return ioj::MinMax<std::uint64_t>{codes.front(), maximum};
 }
-auto EnumDomains::issue_count(EnumDomainId const id) const -> std::uint32_t {
-    return issue_ranges_[index(id)].count;
-}
-auto EnumDomains::issue_severity(EnumDomainId const id, std::size_t const ordinal) const
-    -> EnumDomainIssueSeverity {
-    auto const range{issue_ranges_[index(id)]};
-    assert(ordinal < range.count);
-    switch (issue_kinds_[range.begin + ordinal]) {
-        case EnumDomainIssueKind::non_literal:
-        case EnumDomainIssueKind::implicit_unknown:
-            return EnumDomainIssueSeverity::warning;
-        default:
-            return EnumDomainIssueSeverity::error;
-    }
-}
-auto EnumDomains::issue_message(EnumDomainId const id, std::size_t const ordinal) const
-    -> std::string {
-    auto const row{index(id)};
-    auto const range{issue_ranges_[row]};
-    assert(ordinal < range.count);
-    auto const issue{range.begin + ordinal};
-    auto const& enumerators{declarations_->enumerators};
-    auto const& strings{declarations_->strings()};
-    auto const value{issue_values_[issue]};
-    auto name = [&] { return strings.view(enumerators.name[value]); };
-    switch (issue_kinds_[issue]) {
-        case EnumDomainIssueKind::non_literal:
-            return std::format("Enumerator '{}' uses non-literal initializer '{}'; "
-                               "value-domain width is unknown.",
-                               name(),
-                               strings.view(*enumerators.initializer[value]));
-        case EnumDomainIssueKind::implicit_overflow:
-            return std::format("Implicit value for enumerator '{}' overflows the supported "
-                               "64-bit analysis range.",
-                               name());
-        case EnumDomainIssueKind::implicit_unknown:
-            return std::format("Implicit value for enumerator '{}' cannot be derived after "
-                               "an unknown initializer.",
-                               name());
-        case EnumDomainIssueKind::negative_unsigned:
-            return std::format("Explicitly unsigned enum domain contains negative value {}.",
-                               lispb::to_string(*minimum_value[row]));
-        case EnumDomainIssueKind::width_overflow:
-            return "Enum value domain does not fit its signedness within the supported 64-bit "
-                   "analysis range.";
-    }
-    std::unreachable();
-}
-
 auto EnumDomains::append(codegen::DeclarationHandle const declaration) -> EnumDomainId {
     auto const& store{*declarations_};
     auto const source{store.enums.index(declaration)};
@@ -185,19 +136,13 @@ auto EnumDomains::append(codegen::DeclarationHandle const declaration) -> EnumDo
     declarations_to_domains_[source] = id;
     values_.push_back(store.enums.values[source]);
     code_offsets_.push_back(static_cast<std::uint32_t>(codes_.size()));
-    live_value_count.push_back(0);
-    reserved_value_count.push_back(0);
     distinct_code_count.push_back(0);
     minimum_value.emplace_back();
     maximum_value.emplace_back();
     signedness.push_back(store.enums.signedness[source]);
     minimum_required_bits.emplace_back();
     count_value.push_back({});
-    auto const issue_begin{static_cast<std::uint32_t>(issue_kinds_.size())};
-    auto add_issue = [&](EnumDomainIssueKind kind, codegen::EnumeratorId value = {}) {
-        issue_kinds_.push_back(kind);
-        issue_values_.push_back(value);
-    };
+    std::string error;
     std::optional<SignedMagnitude> previous;
     bool has_prior_value{};
     bool all_codes_known{true};
@@ -211,18 +156,15 @@ auto EnumDomains::append(codegen::DeclarationHandle const declaration) -> EnumDo
         std::optional<SignedMagnitude> code;
         if (auto const initializer{enumerators.initializer[value_row]}) {
             code = parse_enum_code(strings.view(*initializer));
-            if (!code) {
-                add_issue(EnumDomainIssueKind::non_literal, value);
-            }
         } else if (!has_prior_value) {
             code = SignedMagnitude{};
         } else if (previous) {
             code = next_enum_code(*previous);
-            if (!code) {
-                add_issue(EnumDomainIssueKind::implicit_overflow, value);
+            if (!code && error.empty()) {
+                error = std::format("Implicit value for enumerator '{}' overflows the supported "
+                                    "64-bit analysis range.",
+                                    strings.view(enumerators.name[value]));
             }
-        } else {
-            add_issue(EnumDomainIssueKind::implicit_unknown, value);
         }
         has_prior_value = true;
 
@@ -230,11 +172,6 @@ auto EnumDomains::append(codegen::DeclarationHandle const declaration) -> EnumDo
                             enumerators.name[value_row] == *store.enums.count[source]};
         if (is_count) {
             count_value[row] = value;
-        }
-        if (enumerators.sentinel[value_row] || is_count) {
-            ++reserved_value_count[row];
-        } else {
-            ++live_value_count[row];
         }
         if (code) {
             previous = code;
@@ -262,17 +199,20 @@ auto EnumDomains::append(codegen::DeclarationHandle const declaration) -> EnumDo
         }
         auto const is_signed{signedness[row] == EnumSignedness::signed_};
         if (!is_signed && minimum_value[row]->negative) {
-            add_issue(EnumDomainIssueKind::negative_unsigned);
+            error = std::format("Explicitly unsigned enum domain contains negative value {}.",
+                                lispb::to_string(*minimum_value[row]));
         } else {
             minimum_required_bits[row] = codegen::minimum_packed_integer_bits(
                 *minimum_value[row], *maximum_value[row], is_signed);
             if (!minimum_required_bits[row]) {
-                add_issue(EnumDomainIssueKind::width_overflow);
+                error = "Enum value domain does not fit its signedness within the supported 64-bit "
+                        "analysis range.";
             }
         }
     }
-    issue_ranges_.push_back(
-        {issue_begin, static_cast<std::uint32_t>(issue_kinds_.size()) - issue_begin});
+    if (!error.empty()) {
+        errors.emplace(id, std::move(error));
+    }
     return id;
 }
 

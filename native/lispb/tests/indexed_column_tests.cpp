@@ -1,5 +1,4 @@
 #include <codegen/schema/declarations.h>
-#include <codegen/schema/type_reference_traversal.h>
 #include <lispb/indexed_column.h>
 #include <lispb/schema/indices.h>
 #include <lispb/strings.h>
@@ -60,61 +59,6 @@ TEST(IndexedColumn, SupportsProxyReferencesAndCustomAllocators) {
     values.push_back(42);
     EXPECT_EQ(values[ChildOccurrenceId{1}], 42);
     EXPECT_EQ(values.get_allocator().resource(), &memory);
-}
-
-TEST(IndexedColumn, TaggedStoresRetainAppendCloneAndClearSemantics) {
-    RecordSchemas records;
-    auto const record{records.append()};
-    records.cpp_projection[record] = CppProjection{};
-    records.name[record] = StringId{11};
-    records.s7_positional[record] = true;
-    auto const clone{records.clone(record)};
-    records.name[clone] = StringId{12};
-    EXPECT_EQ(records.name[record], StringId{11});
-    EXPECT_EQ(records.name[clone], StringId{12});
-    EXPECT_TRUE(records.s7_positional[clone]);
-    EXPECT_EQ(records.name[records.index(clone)], records.name[clone]);
-
-    NormalModuleSchemas modules;
-    auto const module{modules.append()};
-    modules.s7_constructors[module] = true;
-    EXPECT_TRUE(modules.s7_constructors[modules.clone(module)]);
-    ChildOccurrences fields;
-    auto const field{fields.append()};
-    fields.bits[field] = 5;
-    EXPECT_EQ(fields.bits[fields.clone(field)], 5);
-    records.clear();
-    EXPECT_TRUE(records.name.empty());
-    EXPECT_FALSE(records.s7_positional[records.append()]);
-}
-
-TEST(IndexedColumn, RewritingClonesBeforeUpdatingAndPreservesHistoricalRows) {
-    Strings strings;
-    Declarations declarations{strings};
-    auto& records{declarations.records};
-    auto& members{declarations.child_occurrences};
-    auto const original_type{declarations.type_refs.append()};
-    auto const replacement_type{declarations.type_refs.append()};
-    auto const member{members.append()};
-    members.type[member] = original_type;
-    auto const original{records.append()};
-    records.cpp_projection[original] = CppProjection{};
-    records.members[original] = declarations.range<ChildOccurrenceId>({member});
-    auto const updated{rewrite_type_references(
-        declarations, original, [&](auto const&, TypeRefId, auto) { return replacement_type; })};
-    EXPECT_NE(updated, original);
-    EXPECT_EQ(members.type[member], original_type);
-    EXPECT_EQ(declarations.items(records.members[original]).front(), member);
-    auto const updated_member{declarations.items(records.members[updated]).front()};
-    EXPECT_NE(updated_member, member);
-    EXPECT_EQ(members.type[updated_member], replacement_type);
-    auto const record_count{records.name.size()};
-    auto const member_count{members.name.size()};
-    EXPECT_EQ(rewrite_type_references(
-                  declarations, updated, [](auto const&, TypeRefId id, auto) { return id; }),
-              updated);
-    EXPECT_EQ(records.name.size(), record_count);
-    EXPECT_EQ(members.name.size(), member_count);
 }
 
 #ifndef NDEBUG

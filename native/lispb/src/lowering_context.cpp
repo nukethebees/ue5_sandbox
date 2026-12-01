@@ -23,10 +23,8 @@ auto LoweringContext::resolve(TypeRefId reference) const -> CppTypeId {
 }
 
 auto LoweringContext::for_declaration(DeclarationHandle declaration) const -> LoweringContext {
-    auto const types{semantic.types_for_declaration(declaration)};
-    assert(!types.empty());
     auto result{*this};
-    result.module = semantic.module(types.front());
+    result.module = semantic.declaration_module(declaration);
     return result;
 }
 

@@ -21,9 +21,6 @@ auto IntegerVarintSchemas::append() -> DeclarationHandle {
     return DeclarationHandle{(static_cast<std::uint32_t>(DeclarationKind::integer_varint) << 24) |
                              (index + 1)};
 }
-auto IntegerVarintSchemas::clone(DeclarationHandle id) -> DeclarationHandle {
-    return detail::clone_schema_row(*this, id, cpp_projection, name, source, encoding);
-}
 void IntegerVarintSchemas::clear() {
     detail::clear_schema_columns(cpp_projection, name, source, encoding);
 }

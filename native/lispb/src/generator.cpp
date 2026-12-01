@@ -366,7 +366,7 @@ class ModuleLowering : public CppIRBuilder {
 auto lower_modules(CppIR& ir, Manifest& manifest, schema::TypeGraph const& graph)
     -> std::vector<ModuleId> {
     ModuleLowering emitter{ir};
-    auto const complete{detail::complete_dependencies(graph)};
+    auto const& complete{graph.complete_dependencies()};
     auto& store{manifest.declarations};
     std::vector<ModuleId> result;
     for (auto const module_id : manifest.modules) {

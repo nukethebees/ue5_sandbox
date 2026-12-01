@@ -25,10 +25,6 @@ auto UnionSchemas::append() -> DeclarationHandle {
     return DeclarationHandle{(static_cast<std::uint32_t>(DeclarationKind::union_type) << 24) |
                              (index + 1)};
 }
-auto UnionSchemas::clone(DeclarationHandle id) -> DeclarationHandle {
-    return detail::clone_schema_row(
-        *this, id, cpp_projection, layout, bits, name, alternatives, export_specifier);
-}
 void UnionSchemas::clear() {
     detail::clear_schema_columns(
         cpp_projection, layout, bits, name, alternatives, export_specifier);
@@ -54,19 +50,6 @@ auto TaggedUnionSchemas::append() -> DeclarationHandle {
     return DeclarationHandle{(static_cast<std::uint32_t>(DeclarationKind::tagged_union)
                               << DeclarationHandle::kind_shift) |
                              (row + 1)};
-}
-auto TaggedUnionSchemas::clone(DeclarationHandle id) -> DeclarationHandle {
-    return detail::clone_schema_row(*this,
-                                    id,
-                                    name,
-                                    tag_enum,
-                                    tag_type,
-                                    inferred_tag_name,
-                                    cases,
-                                    case_values,
-                                    bits,
-                                    cpp_projection,
-                                    export_specifier);
 }
 void TaggedUnionSchemas::clear() {
     detail::clear_schema_columns(name,

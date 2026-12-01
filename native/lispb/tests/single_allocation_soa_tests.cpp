@@ -8,7 +8,6 @@
 #include <codegen/schema/schema_version.h>
 #include <lispb/compiler_storage.h>
 #include <lispb/indices.h>
-#include <lispb/schema/source_renderer.h>
 #include <lispb/strings.h>
 
 #include <gtest/gtest.h>
@@ -59,24 +58,6 @@ TEST(SingleAllocationSoa, OrdinarySchemasGenerateNativeOwnersAndViews) {
                          "struct CompactView",
                          "struct CompactConstView"});
     EXPECT_FALSE(output.contains("struct DataPointers"));
-}
-
-TEST(SingleAllocationSoa, RowOperationsUseNestedEquivalentValues) {
-    CompilerTestContext ctx;
-    auto const files{render_test_manifest(ctx, parse_test_manifest(ctx, R"(
-        (module native :header "Native.h"
-          (struct Points :equivalent-type Point :layout-only true
-            (member xs array float :equivalent-member x) (member ys array float :equivalent-member y))
-          (struct Rows
-            (member ids array std::int32_t)
-            (member points nested Points))))"))};
-    auto const output{generated_headers(files)};
-    expect_contains_all(output,
-                        {"equivalent_values(",
-                         "func(value.x, value.y)",
-                         "NestedColumn<",
-                         "source.view_points()",
-                         "SchemaColumns<"});
 }
 
 auto schemas() -> std::string {
@@ -132,15 +113,11 @@ auto changed(std::string_view from, std::string_view to) -> std::string {
     return source;
 }
 
-class InvalidSoaDeclaration : public testing::TestWithParam<std::string> {};
-
-TEST_P(InvalidSoaDeclaration, RejectsDeclaration) {
-    EXPECT_THROW(render(GetParam()), std::invalid_argument);
+TEST(SingleAllocationSoa, RejectsEmptyDeclaration) {
+    EXPECT_THROW(render("(struct Rows)"), std::invalid_argument);
 }
 
-INSTANTIATE_TEST_SUITE_P(EmptySchema, InvalidSoaDeclaration, testing::Values("(struct Rows)"));
-
-TEST(SingleAllocationSoa, PartialAppendSurvivesCloningAndSourceRoundTrip) {
+TEST(SingleAllocationSoa, ParsesPopulatedAndEmptyAppendColumns) {
     CompilerTestContext ctx;
     auto manifest{parse_test_manifest(ctx, R"(
         (module test :header "Test.h"
@@ -148,25 +125,7 @@ TEST(SingleAllocationSoa, PartialAppendSurvivesCloningAndSourceRoundTrip) {
             (member values array float)
             (function append std::uint32_t (parameter value float) :append-columns (values))
             (function append_empty std::uint32_t :append-columns ()))))")};
-    auto& declarations{manifest.declarations};
-    auto& functions{declarations.functions};
-    auto const original{
-        lispb::schema::render_module_source(declarations, manifest.modules.front())};
-    auto& soas{declarations.soas};
-    auto const methods{declarations.items(soas.functions.front())};
-    std::vector<lispb::codegen::FunctionSchemaId> clones;
-    for (auto const method : methods) {
-        clones.push_back(functions.clone(method));
-    }
-    soas.functions.front() = declarations.range(clones);
-    EXPECT_EQ(lispb::schema::render_module_source(declarations, manifest.modules.front()),
-              original);
-    CompilerTestContext reparsed;
-    auto const round_trip{parse_test_manifest(reparsed, original)};
-    EXPECT_EQ(
-        lispb::schema::render_module_source(round_trip.declarations, round_trip.modules.front()),
-        original);
-    auto const& options{round_trip.declarations.functions.append_columns};
+    auto const& options{manifest.declarations.functions.append_columns};
     ASSERT_EQ(options.size(), 2U);
     ASSERT_TRUE(options[0]);
     ASSERT_TRUE(options[1]);
@@ -229,6 +188,12 @@ INSTANTIATE_TEST_SUITE_P(
                         "(member ids array std::int32_t)",
                         "(member ids array std::int32_t) (member nested_small array std::int32_t)"},
                     InvalidSoaMutation{"ids array", "trailing_ array"}));
+
+class InvalidSoaDeclaration : public testing::TestWithParam<std::string> {};
+
+TEST_P(InvalidSoaDeclaration, RejectsDeclaration) {
+    EXPECT_THROW(render(GetParam()), std::invalid_argument);
+}
 
 INSTANTIATE_TEST_SUITE_P(
     GeneratedNameCollisions,

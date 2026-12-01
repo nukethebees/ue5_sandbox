@@ -16,7 +16,6 @@ struct MiniFloatTypes {
     IndexedColumn<std::uint32_t, Index> sign_bits;
     IndexedColumn<std::uint32_t, Index> exponent_bits;
     IndexedColumn<std::uint32_t, Index> significand_bits;
-    IndexedColumn<std::int32_t, Index> exponent_bias;
 };
 
 } // namespace lispb::schema

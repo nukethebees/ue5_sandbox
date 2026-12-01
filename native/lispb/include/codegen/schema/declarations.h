@@ -59,9 +59,6 @@ class Declarations {
     explicit Declarations(Strings& strings)
         : strings_{&strings} {}
     auto strings() const -> Strings& { return *strings_; }
-    // Clone a version before editing; published handles remain valid for document history.
-    auto clone(DeclarationHandle id) -> DeclarationHandle;
-    auto clone(ModuleHandle id) -> ModuleHandle;
     auto module_settings(ModuleHandle id) const -> ModuleSettingsId;
     [[nodiscard]] auto expanded_declarations(ModuleHandle module) const
         -> std::vector<DeclarationHandle>;

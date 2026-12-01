@@ -17,9 +17,6 @@ auto SettingCategorySchemas::append() -> SettingCategoryId {
     label.push_back({});
     return SettingCategoryId{index + 1};
 }
-auto SettingCategorySchemas::clone(SettingCategoryId id) -> SettingCategoryId {
-    return detail::clone_schema_row(*this, id, name, label);
-}
 void SettingCategorySchemas::clear() {
     detail::clear_schema_columns(name, label);
 }

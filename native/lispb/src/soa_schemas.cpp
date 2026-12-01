@@ -29,22 +29,6 @@ auto SoaSchemas::append() -> DeclarationHandle {
     return DeclarationHandle{(static_cast<std::uint32_t>(DeclarationKind::soa) << 24) |
                              (index + 1)};
 }
-auto SoaSchemas::clone(DeclarationHandle id) -> DeclarationHandle {
-    return detail::clone_schema_row(*this,
-                                    id,
-                                    name,
-                                    members,
-                                    export_specifier,
-                                    functions,
-                                    mutable_view_functions,
-                                    using_declarations,
-                                    equivalent_type,
-                                    equivalent_constructor,
-                                    layout_only,
-                                    field_mask_name,
-                                    field_enum_name,
-                                    const_view_functions);
-}
 void SoaSchemas::clear() {
     detail::clear_schema_columns(name,
                                  members,

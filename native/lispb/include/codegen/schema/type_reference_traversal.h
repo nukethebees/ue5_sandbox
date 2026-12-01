@@ -13,218 +13,111 @@
 #include <lispb/indices.h>
 
 #include <cstdint>
-#include <functional>
 #include <optional>
-#include <type_traits>
-#include <vector>
 
 namespace lispb::codegen {
-namespace type_reference_traversal_detail {
 
-// Publish a new row only when a referenced handle changes.
-template <typename Columns, typename Id, typename Rewrite>
-auto rewrite_row(Columns& columns, Id& id, Rewrite&& rewrite) -> bool {
-    auto current{id};
-    bool changed{};
-    auto field = [&](auto& column, auto&& transform) {
-        auto value{column[current]};
-        if (!transform(value)) {
-            return;
-        }
-        changed = true;
-        if constexpr (!std::is_const_v<Columns>) {
-            if (current == id) {
-                current = columns.clone(id);
-            }
-            column[current] = value;
-        }
-    };
-    rewrite(field, columns.index(id));
-    id = current;
-    return changed;
-}
+template <typename Visitor>
+void visit_type_references(Declarations const& store,
+                           DeclarationHandle declaration,
+                           Visitor&& visit) {
+    using Category = TypeReferenceCategory;
+    using Part = TypeReferencePart;
+    using Kind = TypeReferenceKind;
 
-template <typename Store, typename Id, typename Rewrite>
-auto rewrite_range(Store& store, SchemaRange<Id>& range, Rewrite&& rewrite) -> bool {
-    std::vector<Id> updated;
-    auto const count{range.count};
-    for (std::uint32_t index{}; index < count; ++index) {
-        auto id{store.items(range)[index]};
-        if (rewrite(id, index)) {
-            if (updated.empty()) {
-                auto const original{store.items(range)};
-                updated.assign(original.begin(), original.begin() + index);
-            }
-        } else if (updated.empty()) {
-            continue;
-        }
-        updated.push_back(id);
-    }
-    if (updated.empty()) {
-        return false;
-    }
-    if constexpr (!std::is_const_v<Store>) {
-        range = store.range(updated);
-    }
-    return true;
-}
-
-template <typename Store, typename Visitor>
-auto traverse_references(Store& store, DeclarationHandle declaration, Visitor& visitor)
-    -> DeclarationHandle {
-    auto role = [](TypeReferenceCategory category, StringId subject = {}, std::uint32_t index = 0) {
-        TypeReferenceRole result{};
-        result.category = category;
-        result.subject = subject;
-        result.index = index;
-        return result;
-    };
-    auto reference = [&](TypeReferenceRole const& location,
-                         TypeRefId& id,
-                         TypeReferenceKind kind = TypeReferenceKind::ordinary) {
-        if constexpr (std::is_const_v<Store>) {
-            std::invoke(visitor, location, TypeRefId{id}, TypeReferenceKind{kind});
-            return false;
-        } else {
-            auto const updated{std::invoke_r<TypeRefId>(
-                visitor, location, TypeRefId{id}, TypeReferenceKind{kind})};
-            auto const changed{updated != id};
-            id = updated;
-            return changed;
-        }
+    auto role = [](Category category, StringId subject = {}, std::uint32_t index = 0) {
+        return TypeReferenceRole{.category = category, .subject = subject, .index = index};
     };
     auto optional = [&](TypeReferenceRole location,
-                        std::optional<TypeRefId>& id,
-                        TypeReferenceKind kind = TypeReferenceKind::ordinary) {
-        return id && reference(location, *id, kind);
+                        std::optional<TypeRefId> reference,
+                        Kind kind = Kind::ordinary) {
+        if (reference) {
+            visit(location, *reference, kind);
+        }
     };
     auto relationship = [&](TypeReferenceRole location,
-                            std::optional<SemanticRelationId>& relation) {
-        if (!relation) {
-            return false;
+                            std::optional<SemanticRelationId> relation) {
+        if (relation) {
+            location.part = Part::relationship;
+            visit(location, store.semantic_relations.target[*relation], Kind::ordinary);
         }
-        location.part = TypeReferencePart::relationship;
-        return rewrite_row(store.semantic_relations, *relation, [&](auto& field, auto) {
-            field(store.semantic_relations.target,
-                  [&](auto& value) { return reference(location, value); });
-        });
     };
-    auto functions = [&](auto& columns, TypeReferenceCategory category, auto& methods) {
-        return rewrite_range(store, methods, [&](auto& method, std::uint32_t index) {
-            return rewrite_row(columns, method, [&](auto& field, auto row) {
-                auto location{role(category, columns.name[row], index)};
-                auto kind{TypeReferenceKind::ordinary};
-                if constexpr (requires { columns.body_lines; }) {
-                    kind = (columns.body_lines[row].empty() && !columns.append_columns[row]) ||
-                                   columns.definition_in_source[row]
-                             ? TypeReferenceKind::function_declaration
-                             : TypeReferenceKind::function_definition;
-                }
-                location.part = TypeReferencePart::return_type;
-                field(columns.return_type,
-                      [&](auto& value) { return reference(location, value, kind); });
-                location.part = TypeReferencePart::parameter;
-                field(columns.parameters, [&](auto& parameters) {
-                    return rewrite_range(
-                        store, parameters, [&](auto& parameter, std::uint32_t parameter_index) {
-                            return rewrite_row(
-                                store.parameters,
-                                parameter,
-                                [&](auto& parameter_field, auto parameter_row) {
-                                    location.parameter = store.parameters.name[parameter_row];
-                                    location.secondary_index = parameter_index;
-                                    auto const parameter_kind{
-                                        kind != TypeReferenceKind::ordinary &&
-                                                store.parameters.default_value[parameter_row]
-                                            ? TypeReferenceKind::complete_definition
-                                            : kind};
-                                    parameter_field(store.parameters.type, [&](auto& value) {
-                                        return reference(location, value, parameter_kind);
-                                    });
-                                });
-                        });
-                });
-                if constexpr (requires { columns.trailing_return_type; }) {
-                    location.part = TypeReferencePart::trailing_return;
-                    location.parameter = {};
-                    location.secondary_index = {};
-                    field(columns.trailing_return_type,
-                          [&](auto& value) { return optional(location, value, kind); });
-                }
-            });
-        });
+    auto functions = [&](auto const& columns, Category category, auto methods) {
+        std::uint32_t index{};
+        for (auto const method : store.items(methods)) {
+            auto location{role(category, columns.name[method], index++)};
+            auto kind{Kind::ordinary};
+            if constexpr (requires { columns.body_lines; }) {
+                kind = (columns.body_lines[method].empty() && !columns.append_columns[method]) ||
+                               columns.definition_in_source[method]
+                         ? Kind::function_declaration
+                         : Kind::function_definition;
+            }
+            location.part = Part::return_type;
+            visit(location, columns.return_type[method], kind);
+
+            location.part = Part::parameter;
+            for (auto const parameter : store.items(columns.parameters[method])) {
+                location.parameter = store.parameters.name[parameter];
+                auto const parameter_kind{kind != Kind::ordinary &&
+                                                  store.parameters.default_value[parameter]
+                                              ? Kind::complete_definition
+                                              : kind};
+                visit(location, store.parameters.type[parameter], parameter_kind);
+            }
+            if constexpr (requires { columns.trailing_return_type; }) {
+                location.part = Part::trailing_return;
+                location.parameter = {};
+                optional(location, columns.trailing_return_type[method], kind);
+            }
+        }
     };
-    auto children = [&](auto& columns, auto& values, TypeReferenceCategory category) {
-        return rewrite_range(store, values, [&](auto& value, std::uint32_t index) {
+    auto children = [&](auto const& columns, auto items, Category category) {
+        std::uint32_t index{};
+        for (auto const child : store.items(items)) {
+            auto location{role(category, columns.name[child], index++)};
             if constexpr (requires { columns.case_label; }) {
-                if (columns.kind[value] == ChildOccurrenceKind::reserved) {
-                    return false;
+                if (columns.kind[child] == ChildOccurrenceKind::reserved) {
+                    continue;
                 }
             }
-            return rewrite_row(columns, value, [&](auto& field, auto row) {
-                auto const location{role(category, columns.name[row], index)};
-                field(columns.type, [&](auto& type) { return reference(location, type); });
-                if constexpr (requires { columns.enum_accessor; }) {
+            visit(location, columns.type[child], Kind::ordinary);
+            if constexpr (requires { columns.enum_accessor; }) {
+                if (auto const key{columns.enum_accessor[child]}) {
                     auto key_location{location};
-                    key_location.part = TypeReferencePart::enum_accessor;
-                    field(columns.enum_accessor, [&](auto& key) {
-                        return key && reference(key_location, key->enumeration);
-                    });
+                    key_location.part = Part::enum_accessor;
+                    visit(key_location, key->enumeration, Kind::ordinary);
                 }
-                if constexpr (requires { columns.relationship; }) {
-                    field(columns.relationship,
-                          [&](auto& relation) { return relationship(location, relation); });
-                }
-            });
-        });
+            }
+            if constexpr (requires { columns.relationship; }) {
+                relationship(location, columns.relationship[child]);
+            }
+        }
     };
-    auto source = [&](auto& columns) {
-        rewrite_row(columns, declaration, [&](auto& field, auto) {
-            field(columns.source, [&](auto& value) {
-                return reference(role(TypeReferenceCategory::source), value);
-            });
-        });
+    auto projection = [&](auto const& columns) {
+        if (auto const& cpp{columns.cpp_projection[declaration]}; cpp && cpp->storage.value != 0) {
+            visit(role(Category::storage), cpp->storage, Kind::ordinary);
+        }
     };
-    auto projection = [&](auto& columns) {
-        rewrite_row(columns, declaration, [&](auto& field, auto) {
-            field(columns.cpp_projection, [&](auto& value) {
-                return value && value->storage.value != 0 &&
-                       reference(role(TypeReferenceCategory::storage), value->storage);
-            });
-        });
+    auto source = [&](auto const& columns) {
+        visit(role(Category::source), columns.source[declaration], Kind::ordinary);
     };
+
     switch (declaration.kind()) {
         case DeclarationKind::enumeration:
             projection(store.enums);
-            rewrite_row(store.enums, declaration, [&](auto& field, auto row) {
-                static_cast<void>(row);
-                field(store.enums.underlying_type, [&](auto& value) {
-                    return optional(role(TypeReferenceCategory::underlying_type), value);
-                });
-            });
+            optional(role(Category::underlying_type), store.enums.underlying_type[declaration]);
             break;
         case DeclarationKind::facade:
-            rewrite_row(store.facades, declaration, [&](auto& field, auto row) {
-                static_cast<void>(row);
-                field(store.facades.target_type, [&](auto& value) {
-                    return reference(role(TypeReferenceCategory::target), value);
-                });
-                field(store.facades.methods, [&](auto& value) {
-                    return functions(store.facade_methods, TypeReferenceCategory::method, value);
-                });
-            });
+            visit(role(Category::target), store.facades.target_type[declaration], Kind::ordinary);
+            functions(store.facade_methods, Category::method, store.facades.methods[declaration]);
             break;
         case DeclarationKind::fixed_point:
             projection(store.fixed_points);
             break;
         case DeclarationKind::integer_scalar:
             projection(store.integer_scalars);
-            rewrite_row(store.integer_scalars, declaration, [&](auto& field, auto row) {
-                static_cast<void>(row);
-                field(store.integer_scalars.relationship, [&](auto& value) {
-                    return relationship(role(TypeReferenceCategory::value), value);
-                });
-            });
+            relationship(role(Category::value), store.integer_scalars.relationship[declaration]);
             break;
         case DeclarationKind::integer_varint:
             projection(store.integer_varints);
@@ -247,94 +140,42 @@ auto traverse_references(Store& store, DeclarationHandle declaration, Visitor& v
             break;
         case DeclarationKind::record:
             projection(store.records);
-            rewrite_row(store.records, declaration, [&](auto& field, auto row) {
-                static_cast<void>(row);
-                field(store.records.members, [&](auto& value) {
-                    return children(store.child_occurrences, value, TypeReferenceCategory::member);
-                });
-                field(store.records.functions, [&](auto& value) {
-                    return functions(store.functions, TypeReferenceCategory::function, value);
-                });
-            });
+            children(store.child_occurrences, store.records.members[declaration], Category::member);
+            functions(store.functions, Category::function, store.records.functions[declaration]);
             break;
         case DeclarationKind::soa:
-            rewrite_row(store.soas, declaration, [&](auto& field, auto row) {
-                static_cast<void>(row);
-                field(store.soas.members, [&](auto& value) {
-                    return children(store.soa_members, value, TypeReferenceCategory::member);
-                });
-                field(store.soas.functions, [&](auto& value) {
-                    return functions(store.functions, TypeReferenceCategory::function, value);
-                });
-                field(store.soas.equivalent_type, [&](auto& value) {
-                    return optional(role(TypeReferenceCategory::equivalent_type), value);
-                });
-                field(store.soas.const_view_functions, [&](auto& value) {
-                    return functions(
-                        store.functions, TypeReferenceCategory::const_view_function, value);
-                });
-                field(store.soas.mutable_view_functions, [&](auto& value) {
-                    return functions(store.functions, TypeReferenceCategory::view_function, value);
-                });
-            });
+            children(store.soa_members, store.soas.members[declaration], Category::member);
+            functions(store.functions, Category::function, store.soas.functions[declaration]);
+            optional(role(Category::equivalent_type), store.soas.equivalent_type[declaration]);
+            functions(store.functions,
+                      Category::const_view_function,
+                      store.soas.const_view_functions[declaration]);
+            functions(store.functions,
+                      Category::view_function,
+                      store.soas.mutable_view_functions[declaration]);
             break;
         case DeclarationKind::union_type:
             projection(store.unions);
-            rewrite_row(store.unions, declaration, [&](auto& field, auto row) {
-                static_cast<void>(row);
-                field(store.unions.alternatives, [&](auto& value) {
-                    return children(
-                        store.child_occurrences, value, TypeReferenceCategory::alternative);
-                });
-            });
+            children(store.child_occurrences,
+                     store.unions.alternatives[declaration],
+                     Category::alternative);
             break;
-        case DeclarationKind::tagged_union:
+        case DeclarationKind::tagged_union: {
             projection(store.tagged_unions);
-            rewrite_row(store.tagged_unions, declaration, [&](auto& field, auto) {
-                if constexpr (!std::is_const_v<Store>) {
-                    field(store.tagged_unions.tag_enum, [&](auto& tag) {
-                        auto const original{tag};
-                        tag = traverse_references(store, tag, visitor);
-                        return tag != original;
-                    });
+            visit(role(Category::discriminant),
+                  store.tagged_unions.tag_type[declaration],
+                  Kind::ordinary);
+            std::uint32_t index{};
+            for (auto const child : store.items(store.tagged_unions.cases[declaration])) {
+                auto const location{
+                    role(Category::alternative, store.child_occurrences.name[child], index++)};
+                if (auto const type{store.child_occurrences.type[child]}; type.value != 0) {
+                    visit(location, type, Kind::ordinary);
                 }
-                field(store.tagged_unions.tag_type, [&](auto& value) {
-                    return reference(role(TypeReferenceCategory::discriminant), value);
-                });
-                field(store.tagged_unions.cases, [&](auto& cases) {
-                    return rewrite_range(store, cases, [&](auto& child, std::uint32_t index) {
-                        auto& columns{store.child_occurrences};
-                        return rewrite_row(columns, child, [&](auto& child_field, auto row) {
-                            child_field(columns.type, [&](auto& payload) {
-                                return payload.value != 0 &&
-                                       reference(role(TypeReferenceCategory::alternative,
-                                                      columns.name[row],
-                                                      index),
-                                                 payload);
-                            });
-                        });
-                    });
-                });
-            });
+            }
             break;
+        }
     }
-    return declaration;
-}
-
-} // namespace type_reference_traversal_detail
-
-template <typename Visitor>
-void visit_type_references(Declarations const& declarations,
-                           DeclarationHandle declaration,
-                           Visitor&& visit) {
-    type_reference_traversal_detail::traverse_references(declarations, declaration, visit);
-}
-
-template <typename Rewrite>
-auto rewrite_type_references(Declarations& declarations,
-                             DeclarationHandle declaration,
-                             Rewrite&& rewrite) -> DeclarationHandle {
-    return type_reference_traversal_detail::traverse_references(declarations, declaration, rewrite);
 }
 
 } // namespace lispb::codegen

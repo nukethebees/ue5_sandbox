@@ -16,15 +16,6 @@ auto TypeRefs::append() -> TypeRefId {
     nested.push_back({});
     return TypeRefId{index + 1};
 }
-auto TypeRefs::clone(TypeRefId id) -> TypeRefId {
-    auto const source_index{index(id)};
-    auto const result{append()};
-    auto const destination{index(result)};
-    name[destination] = name[source_index];
-    suffix[destination] = suffix[source_index];
-    nested[destination] = nested[source_index];
-    return result;
-}
 void TypeRefs::clear() {
     name.clear();
     suffix.clear();

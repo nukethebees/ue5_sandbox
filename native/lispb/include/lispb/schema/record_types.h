@@ -2,7 +2,6 @@
 
 #include <codegen/schema/layout_kind.h>
 #include <codegen/schema/packed_bit_order.h>
-#include <codegen/schema/packed_byte_order.h>
 #include <lispb/indexed_column.h>
 #include <lispb/schema/indices.h>
 #include <lispb/schema/semantic_range.h>
@@ -27,7 +26,6 @@ struct RecordTypes {
     IndexedColumn<std::optional<std::uint32_t>, Index> bits;
     IndexedColumn<ResolvedOccurrenceId, Index> storage_type;
     IndexedColumn<std::optional<std::uint64_t>, Index> invalid_raw_value;
-    IndexedColumn<std::optional<codegen::PackedByteOrder>, Index> byte_order;
     IndexedColumn<codegen::PackedBitOrder, Index> bit_order;
     IndexedColumn<SemanticRange, Index> members;
     std::vector<ChildOccurrenceId> members_values;

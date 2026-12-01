@@ -17,7 +17,6 @@ struct SoaMemberSchemas {
     using Column = IndexedColumn<T, Indexing>;
 
     [[nodiscard]] auto append() -> SoaMemberId;
-    [[nodiscard]] auto clone(SoaMemberId id) -> SoaMemberId;
     [[nodiscard]] auto index(SoaMemberId id) const -> std::uint32_t;
     void clear();
 

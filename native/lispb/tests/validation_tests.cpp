@@ -138,15 +138,17 @@ TEST(Validation, FunctionQualifiersAreSharedByRecordsAndAllSoaReceivers) {
     auto& records{declarations.records};
     auto& soas{declarations.soas};
     auto& strings{ctx.storage.strings};
-    auto const valid{functions_schemas.append()};
-    auto const valid_row{functions_schemas.index(valid)};
-    functions_schemas.name[valid_row] = strings.intern("read");
-    functions_schemas.return_type[valid_row] = make_test_type_ref(ctx, "int");
-    functions_schemas.body_lines[valid_row] =
-        declarations.range<lispb::StringId>({strings.intern("return 7;")});
-    functions_schemas.is_const[valid_row] = true;
-    functions_schemas.is_constexpr[valid_row] = true;
-    functions_schemas.is_nodiscard[valid_row] = true;
+    auto make_function = [&] {
+        auto const function{functions_schemas.append()};
+        functions_schemas.name[function] = strings.intern("read");
+        functions_schemas.return_type[function] = make_test_type_ref(ctx, "int");
+        functions_schemas.body_lines[function] =
+            declarations.range<lispb::StringId>({strings.intern("return 7;")});
+        functions_schemas.is_const[function] = true;
+        functions_schemas.is_constexpr[function] = true;
+        functions_schemas.is_nodiscard[function] = true;
+        return function;
+    };
     auto check = [&](lispb::codegen::FunctionSchemaId const& function,
                      std::string_view const diagnostic) {
         for (int receiver{}; receiver < 4; ++receiver) {
@@ -184,14 +186,14 @@ TEST(Validation, FunctionQualifiersAreSharedByRecordsAndAllSoaReceivers) {
             }
         }
     };
-    check(valid, "");
-    auto function{functions_schemas.clone(valid)};
+    check(make_function(), "");
+    auto function{make_function()};
     functions_schemas.body_lines[functions_schemas.index(function)] = {};
     check(function, "constexpr function requires a generated header body");
-    function = functions_schemas.clone(valid);
+    function = make_function();
     functions_schemas.definition_in_source[functions_schemas.index(function)] = true;
     check(function, "constexpr function requires a generated header body");
-    function = functions_schemas.clone(valid);
+    function = make_function();
     functions_schemas.return_type[functions_schemas.index(function)] =
         make_test_type_ref(ctx, "void");
     functions_schemas.body_lines[functions_schemas.index(function)] =
@@ -202,10 +204,10 @@ TEST(Validation, FunctionQualifiersAreSharedByRecordsAndAllSoaReceivers) {
     functions_schemas.trailing_return_type[functions_schemas.index(function)] =
         make_test_type_ref(ctx, "void");
     check(function, "nodiscard function must not return void");
-    function = functions_schemas.clone(valid);
+    function = make_function();
     functions_schemas.is_static[functions_schemas.index(function)] = true;
     check(function, "must not be both static and const");
-    function = functions_schemas.clone(valid);
+    function = make_function();
     functions_schemas.is_constexpr[functions_schemas.index(function)] = false;
     functions_schemas.is_inline[functions_schemas.index(function)] = true;
     functions_schemas.definition_in_source[functions_schemas.index(function)] = true;
@@ -215,7 +217,7 @@ TEST(Validation, FunctionQualifiersAreSharedByRecordsAndAllSoaReceivers) {
         strings.intern("typename T");
     check(function, "function templates must be defined in the header");
 
-    function = functions_schemas.clone(valid);
+    function = make_function();
     functions_schemas.return_type[functions_schemas.index(function)] =
         append_test_row(type_refs, [&](auto const new_type_refs) {
             type_refs.name[new_type_refs] = strings.intern("void");
@@ -961,29 +963,24 @@ TEST(Validation, ValidatesMiniFloatEncodingAndEmitsNoPhysicalType) {
 
     auto invalidate = [&](auto edit) {
         auto invalid{valid_mini_float_manifest(ctx)};
-        auto const module{modules.clone(invalid.modules.front())};
-        auto const original{declarations.items(modules.declarations[module])};
-        auto rows{std::vector(original.begin(), original.end())};
-        auto value{floats.clone(rows.front())};
-        edit(value);
-        rows.front() = value;
-        modules.declarations[module] = declarations.range(rows);
-        invalid.modules.front() = module;
+        auto const declaration{
+            first_item(declarations, modules.declarations[invalid.modules.front()])};
+        edit(declaration);
         EXPECT_THROW(lower_test_manifest(ctx, invalid), std::invalid_argument);
     };
-    invalidate([&](lispb::codegen::DeclarationHandle& value) { floats.sign_bits[value] = 2; });
-    invalidate([&](lispb::codegen::DeclarationHandle& value) { floats.exponent_bits[value] = 1; });
-    invalidate([&](lispb::codegen::DeclarationHandle& value) { floats.exponent_bits[value] = 16; });
+    invalidate([&](lispb::codegen::DeclarationHandle value) { floats.sign_bits[value] = 2; });
+    invalidate([&](lispb::codegen::DeclarationHandle value) { floats.exponent_bits[value] = 1; });
+    invalidate([&](lispb::codegen::DeclarationHandle value) { floats.exponent_bits[value] = 16; });
     invalidate(
-        [&](lispb::codegen::DeclarationHandle& value) { floats.significand_bits[value] = 63; });
-    invalidate([&](lispb::codegen::DeclarationHandle& value) {
+        [&](lispb::codegen::DeclarationHandle value) { floats.significand_bits[value] = 63; });
+    invalidate([&](lispb::codegen::DeclarationHandle value) {
         floats.exponent_bits[value] = 15;
         floats.significand_bits[value] = 49;
     });
     invalidate(
-        [&](lispb::codegen::DeclarationHandle& value) { floats.exponent_bias[value] = -32'769; });
+        [&](lispb::codegen::DeclarationHandle value) { floats.exponent_bias[value] = -32'769; });
     invalidate(
-        [&](lispb::codegen::DeclarationHandle& value) { floats.exponent_bias[value] = 32'768; });
+        [&](lispb::codegen::DeclarationHandle value) { floats.exponent_bias[value] = 32'768; });
 
     manifest = valid_mini_float_manifest(ctx);
     modules.declarations[manifest.modules.front()] = [&] {
@@ -1326,20 +1323,9 @@ TEST(Validation, SupportsSignedEnumValuesWhenTheyFitTheUnderlyingType) {
     }};
 
     EXPECT_NO_THROW(static_cast<void>(lower_test_manifest(ctx, manifest_with(ctx, module, types))));
-    {
-        auto const row_2{first_item(declarations, normal_modules.declarations[module])};
-
-        enums.values[row_2] = [&] {
-            auto const original_items{declarations.items(enums.values[row_2])};
-            auto rows_1{std::vector(original_items.begin(), original_items.end())};
-            rows_1.back() = [&] {
-                auto row_0{enumerators.clone(rows_1.back())};
-                enumerators.initializer[row_0] = strings.intern("128");
-                return row_0;
-            }();
-            return declarations.range(rows_1);
-        }();
-    }
+    auto const enumeration{first_item(declarations, normal_modules.declarations[module])};
+    enumerators.initializer[declarations.items(enums.values[enumeration]).back()] =
+        strings.intern("128");
     EXPECT_THROW(static_cast<void>(lower_test_manifest(ctx, manifest_with(ctx, module, types))),
                  std::invalid_argument);
 }
@@ -1377,20 +1363,8 @@ TEST(Validation, RequiresKnownSemanticFactsWhenEnumBackingIsDerived) {
         enums.values[first_item(declarations, normal_modules.declarations[module])])] =
         strings.intern("calculate_state()");
 
-    {
-        auto const row_2{first_item(declarations, normal_modules.declarations[module])};
-
-        enums.values[row_2] = [&] {
-            auto const original_items{declarations.items(enums.values[row_2])};
-            auto rows_1{std::vector(original_items.begin(), original_items.end())};
-            rows_1.back() = [&] {
-                auto row_0{enumerators.clone(rows_1.back())};
-                enumerators.initializer[row_0].reset();
-                return row_0;
-            }();
-            return declarations.range(rows_1);
-        }();
-    }
+    auto const enumeration{first_item(declarations, normal_modules.declarations[module])};
+    enumerators.initializer[declarations.items(enums.values[enumeration]).back()].reset();
     enums.bit_width[first_item(declarations, normal_modules.declarations[module])].reset();
 
     enums.signedness[first_item(declarations, normal_modules.declarations[module])] =
@@ -1591,20 +1565,8 @@ TEST(Validation, RejectsInvalidSoaFieldMaskMembers) {
     expect_invalid_module(ctx, module);
 
     module = valid_mask_soa_module(ctx);
-    {
-        auto const row_2{first_item(declarations, normal_modules.declarations[module])};
-
-        soas.members[row_2] = [&] {
-            auto const original_items{declarations.items(soas.members[row_2])};
-            auto rows_1{std::vector(original_items.begin(), original_items.end())};
-            rows_1.back() = [&] {
-                auto row_0{soa_members.clone(rows_1.back())};
-                soa_members.mask_field[row_0] = false;
-                return row_0;
-            }();
-            return declarations.range(rows_1);
-        }();
-    }
+    auto const soa{first_item(declarations, normal_modules.declarations[module])};
+    soa_members.mask_field[declarations.items(soas.members[soa]).back()] = false;
     expect_invalid_module(ctx, module);
 
     module = valid_soa_module(ctx);
@@ -1616,99 +1578,19 @@ TEST(Validation, RejectsInvalidSoaFieldMaskMembers) {
 }
 
 TEST(Validation, RejectsInvalidSoaMaskDimensions) {
-    CompilerTestContext ctx;
-    auto& declarations{ctx.storage.declarations};
-    auto& normal_modules{declarations.normal_modules};
-    auto& soas{declarations.soas};
-    auto& soa_members{declarations.soa_members};
-    auto& soa_mask_dimensions{declarations.soa_mask_dimensions};
-    auto& strings{ctx.storage.strings};
-    auto module{valid_mask_soa_module(ctx)};
-    {
-        auto const row_2{first_item(declarations, normal_modules.declarations[module])};
-
-        soas.members[row_2] = [&] {
-            auto const original_items{declarations.items(soas.members[row_2])};
-            auto rows_1{std::vector(original_items.begin(), original_items.end())};
-            rows_1.back() = [&] {
-                auto row_0{soa_members.clone(rows_1.back())};
-
-                soa_members.mask_dimensions[row_0] = [&] {
-                    auto const original_items{
-                        declarations.items(soa_members.mask_dimensions[row_0])};
-                    auto rows{std::vector(original_items.begin(), original_items.end())};
-                    rows.push_back(append_test_row(
-                        soa_mask_dimensions, [&](auto const new_soa_mask_dimensions) {
-                            soa_mask_dimensions.index_name[new_soa_mask_dimensions] =
-                                strings.intern("field_index");
-                            soa_mask_dimensions.extent[new_soa_mask_dimensions] =
-                                strings.intern("4");
-                        }));
-                    return declarations.range(rows);
-                }();
-                return row_0;
-            }();
-            return declarations.range(rows_1);
-        }();
-    }
-    {
-        auto const row_2{first_item(declarations, normal_modules.declarations[module])};
-
-        soas.members[row_2] = [&] {
-            auto const original_items{declarations.items(soas.members[row_2])};
-            auto rows_1{std::vector(original_items.begin(), original_items.end())};
-            rows_1.back() = [&] {
-                auto row_0{soa_members.clone(rows_1.back())};
-
-                soa_members.mask_dimensions[row_0] = [&] {
-                    auto const original_items{
-                        declarations.items(soa_members.mask_dimensions[row_0])};
-                    auto rows{std::vector(original_items.begin(), original_items.end())};
-                    rows.push_back(append_test_row(
-                        soa_mask_dimensions, [&](auto const new_soa_mask_dimensions) {
-                            soa_mask_dimensions.index_name[new_soa_mask_dimensions] =
-                                strings.intern("field_index");
-                            soa_mask_dimensions.extent[new_soa_mask_dimensions] =
-                                strings.intern("2");
-                        }));
-                    return declarations.range(rows);
-                }();
-                return row_0;
-            }();
-            return declarations.range(rows_1);
-        }();
-    }
-    expect_invalid_module(ctx, module);
-
-    module = valid_mask_soa_module(ctx);
-    {
-        auto const row_2{first_item(declarations, normal_modules.declarations[module])};
-
-        soas.members[row_2] = [&] {
-            auto const original_items{declarations.items(soas.members[row_2])};
-            auto rows_1{std::vector(original_items.begin(), original_items.end())};
-            rows_1.back() = [&] {
-                auto row_0{soa_members.clone(rows_1.back())};
-
-                soa_members.mask_dimensions[row_0] = [&] {
-                    auto const original_items{
-                        declarations.items(soa_members.mask_dimensions[row_0])};
-                    auto rows{std::vector(original_items.begin(), original_items.end())};
-                    rows.push_back(append_test_row(
-                        soa_mask_dimensions, [&](auto const new_soa_mask_dimensions) {
-                            soa_mask_dimensions.index_name[new_soa_mask_dimensions] =
-                                strings.intern("bad-index");
-                            soa_mask_dimensions.extent[new_soa_mask_dimensions] =
-                                strings.intern("4");
-                        }));
-                    return declarations.range(rows);
-                }();
-                return row_0;
-            }();
-            return declarations.range(rows_1);
-        }();
-    }
-    expect_invalid_module(ctx, module);
+    auto check = [](std::string_view dimensions, std::string_view diagnostic) {
+        CompilerTestContext ctx;
+        auto const manifest{parse_test_manifest(ctx,
+                                                std::format(R"(
+            (module soa :header "Soa.h" :source "Soa.cpp"
+              (struct FData :field-mask-name FFieldMask :field-enum-name EField
+                (member masks array FFieldMask)
+                (member values array int32 :mask-field true :mask-dimensions {}))))",
+                                                            dimensions))};
+        expect_invalid_module(ctx, manifest.modules.front(), diagnostic);
+    };
+    check("((field_index 4) (field_index 2))", "duplicate dimension names");
+    check("((4index 4))", "must be a C++ identifier");
 }
 
 struct InvalidSchemaTextCase {
@@ -1757,20 +1639,11 @@ TEST(Validation, RejectsUnknownSoaTypeReferences) {
 
 TEST(Validation, RejectsCollidingGeneratedSoaTypeNames) {
     CompilerTestContext ctx;
-    auto& declarations{ctx.storage.declarations};
-    auto& normal_modules{declarations.normal_modules};
-    auto module{valid_soa_module(ctx)};
-    auto second{
-        declarations.soas.clone(declarations.items(normal_modules.declarations[module]).front())};
-    declarations.soas.name[second] = ctx.storage.strings.intern("F_Data");
-    normal_modules.declarations[module] = [&] {
-        auto const original_items{declarations.items(normal_modules.declarations[module])};
-        auto rows{std::vector(original_items.begin(), original_items.end())};
-        rows.push_back(second);
-        return declarations.range(rows);
-    }();
-
-    expect_invalid_module(ctx, module);
+    auto const manifest{parse_test_manifest(ctx, R"(
+      (module soa :header "Soa.h" :source "Soa.cpp"
+        (struct FData (member values array int32))
+        (struct F_Data (member values array int32))))")};
+    expect_invalid_module(ctx, manifest.modules.front());
 }
 
 TEST(Validation, RejectsReservedSoaNamespaceNames) {
@@ -2162,27 +2035,12 @@ TEST(Validation, RejectsDuplicateFacadeMethodSignatures) {
 
 TEST(Validation, RejectsFacadeOverloadsDifferingOnlyByNoexcept) {
     CompilerTestContext ctx;
-    auto& declarations{ctx.storage.declarations};
-    auto& facades{declarations.facades};
-    auto& normal_modules{declarations.normal_modules};
-    auto module{valid_facade_module(ctx)};
-    auto second{declarations.facade_methods.clone(
-        declarations
-            .items(facades.methods[declarations.items(normal_modules.declarations[module]).front()])
-            .front())};
-    declarations.facade_methods.is_noexcept[second] = true;
-    {
-        auto const row_0{first_item(declarations, normal_modules.declarations[module])};
-
-        facades.methods[row_0] = [&] {
-            auto const original_items{declarations.items(facades.methods[row_0])};
-            auto rows{std::vector(original_items.begin(), original_items.end())};
-            rows.push_back(second);
-            return declarations.range(rows);
-        }();
-    }
-
-    expect_invalid_module(ctx, module);
+    auto const manifest{parse_test_manifest(ctx, R"(
+      (module facade :header "Facade.h"
+        (facade FFacade FTarget target
+          (method reset void)
+          (method reset void :noexcept true))))")};
+    expect_invalid_module(ctx, manifest.modules.front());
 }
 
 TEST(Validation, RejectsFacadeMethodsCollidingWithBind) {
@@ -2496,9 +2354,8 @@ TEST(Validation, NormalModuleAppliesSourceRequirementsPerDeclaration) {
     auto module = normal_module(ctx, {facade}, "Mixed.cpp");
     EXPECT_NO_THROW(lower_test_manifest(ctx, manifest_with(ctx, module)));
 
-    auto const source_facade{facades.clone(facade)};
-    facades.definitions_in_source[source_facade] = true;
-    module = normal_module(ctx, {source_facade});
+    facades.definitions_in_source[facade] = true;
+    module = normal_module(ctx, {facade});
     expect_invalid_module(ctx, module);
 }
 

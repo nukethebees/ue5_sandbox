@@ -25,7 +25,6 @@ struct ChildOccurrences {
     using Column = IndexedColumn<T, Indexing>;
 
     [[nodiscard]] auto append() -> ChildOccurrenceId;
-    [[nodiscard]] auto clone(ChildOccurrenceId id) -> ChildOccurrenceId;
     [[nodiscard]] auto index(ChildOccurrenceId id) const -> std::uint32_t;
     void clear();
 

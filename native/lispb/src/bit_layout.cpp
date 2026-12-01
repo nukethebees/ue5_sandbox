@@ -32,11 +32,10 @@ auto mask(std::uint32_t const bits) -> std::uint64_t {
 
 class BitLayoutResolver {
   public:
-    BitLayoutResolver(TypeGraph const& graph, BitLayoutOverrides const& overrides)
+    explicit BitLayoutResolver(TypeGraph const& graph)
         : graph_{graph}
         , defs_{graph.definitions()}
         , children_{defs_.children}
-        , overrides_{overrides}
         , states_(graph.types().size())
         , widths_(graph.types().size()) {}
 
@@ -60,7 +59,7 @@ class BitLayoutResolver {
             result.storage_bits = bits <= 8 ? 8 : bits <= 16 ? 16 : bits <= 32 ? 32 : 64;
         }
         auto const storage{storage_type(type)};
-        if (is_valid(storage) && !overrides_.storage_bits) {
+        if (is_valid(storage)) {
             auto const target{graph_.occurrences().type[storage]};
             auto const specified{codegen::detail::packed_unsigned_width(
                 graph_.strings().view(graph_.cpp_spelling(target)))};
@@ -69,15 +68,6 @@ class BitLayoutResolver {
                      type);
             }
             result.storage_bits = static_cast<std::uint32_t>(*specified);
-        }
-        if (overrides_.storage_bits) {
-            auto const storage_bits{*overrides_.storage_bits};
-            if ((storage_bits != 8 && storage_bits != 16 && storage_bits != 32 &&
-                 storage_bits != 64) ||
-                storage_bits < bits) {
-                fail("Storage override cannot contain the encoding", type);
-            }
-            result.storage_bits = storage_bits;
         }
         if (is_packed_projection(graph_, type) && (bits == 0 || bits > 64)) {
             fail("Packed C++ owners require an encoding between 1 and 64 bits", type);
@@ -95,7 +85,7 @@ class BitLayoutResolver {
                 fail("Invalid value exceeds the owning storage", type);
             }
         }
-        flatten(result, type, "", "", 0, {}, {});
+        flatten(result, type, "", 0, {}, {});
         if (is_packed_projection(graph_, type)) {
             validate_names(result, type);
         }
@@ -132,11 +122,6 @@ class BitLayoutResolver {
                         fail("Logical-only packed enums require numeric codes", placement.type);
                     }
                 }
-            }
-        }
-        for (auto const& [path, bits_override] : overrides_.field_bits) {
-            if (!applied_overrides_.contains(path)) {
-                throw std::invalid_argument{std::format("Unknown packed field override: {}", path)};
             }
         }
         result.default_raw_value = default_value(type, result);
@@ -216,16 +201,10 @@ class BitLayoutResolver {
         }
         return std::nullopt;
     }
-    auto extent(ChildOccurrenceId const id, std::string const& path = {})
-        -> std::optional<std::uint32_t> {
+    auto extent(ChildOccurrenceId const id) -> std::optional<std::uint32_t> {
         auto const row{children_.index(id)};
         if (children_.reserved[row]) {
-            auto bits{children_.bits[row]};
-            if (auto const override{overrides_.field_bits.find(path)};
-                override != overrides_.field_bits.end()) {
-                bits = override->second;
-                applied_overrides_.insert(path);
-            }
+            auto const bits{children_.bits[row]};
             if (!bits || !*bits) {
                 throw std::invalid_argument{"Reserved child requires a positive bit extent"};
             }
@@ -237,7 +216,7 @@ class BitLayoutResolver {
             !graph_.occurrences().physical_flags[occurrence].names_semantic_type()) {
             return std::nullopt;
         }
-        auto const bits{width(child_type(row), path)};
+        auto const bits{width(child_type(row))};
         if (!bits) {
             return std::nullopt;
         }
@@ -249,12 +228,7 @@ class BitLayoutResolver {
         if (required > std::numeric_limits<std::uint32_t>::max()) {
             return std::nullopt;
         }
-        auto specified{children_.bits[row]};
-        if (auto const override{overrides_.field_bits.find(path)};
-            override != overrides_.field_bits.end()) {
-            specified = override->second;
-            applied_overrides_.insert(path);
-        }
+        auto const specified{children_.bits[row]};
         if (specified && *specified < required) {
             throw std::invalid_argument{
                 std::format("Child extent cannot truncate its encoding: {}",
@@ -262,13 +236,9 @@ class BitLayoutResolver {
         }
         return specified.value_or(static_cast<std::uint32_t>(required));
     }
-    auto width(TypeId const type, std::string const& prefix = {}) -> std::optional<std::uint32_t> {
+    auto width(TypeId const type) -> std::optional<std::uint32_t> {
         auto const definition{graph_.definition(type)};
-        auto const overridden_composition{!overrides_.field_bits.empty() &&
-                                          (definition.kind() == TypeDefinitionKind::record ||
-                                           definition.kind() == TypeDefinitionKind::tagged_union ||
-                                           definition.kind() == TypeDefinitionKind::union_type)};
-        if (states_[type.value] == 2 && !overridden_composition) {
+        if (states_[type.value] == 2) {
             return widths_[type.value];
         }
         if (states_[type.value] == 1) {
@@ -327,13 +297,8 @@ class BitLayoutResolver {
                     break;
                 case TypeDefinitionKind::tagged_union: {
                     auto const& tagged{defs_.tagged_unions};
-                    auto const child_path = [&](ChildOccurrenceId child) {
-                        auto const name{graph_.strings().view(children_.name[child])};
-                        return prefix.empty() ? std::string{name}
-                                              : std::format("{}.{}", prefix, name);
-                    };
                     auto const tag{tagged.tag[definition]};
-                    auto const tag_bits{extent(tag, child_path(tag))};
+                    auto const tag_bits{extent(tag)};
                     if (!tag_bits) {
                         fail("Tagged union discriminator has no fixed-width encoding", type);
                     }
@@ -342,7 +307,7 @@ class BitLayoutResolver {
                         if (!is_valid(children_.semantic_type[child])) {
                             continue;
                         }
-                        auto const bits{extent(child, child_path(child))};
+                        auto const bits{extent(child)};
                         if (!bits) {
                             fail(
                                 std::format("Tagged union payload '{}' has no fixed-width encoding",
@@ -364,9 +329,7 @@ class BitLayoutResolver {
                     std::uint64_t total{};
                     bool fixed{true};
                     for (auto const child : children_of(type)) {
-                        auto const name{std::string{graph_.strings().view(children_.name[child])}};
-                        auto const path{prefix.empty() ? name : std::format("{}.{}", prefix, name)};
-                        auto const bits{extent(child, path)};
+                        auto const bits{extent(child)};
                         if (!bits) {
                             fixed = false;
                             break;
@@ -399,7 +362,6 @@ class BitLayoutResolver {
     void flatten_tagged(BitLayout& result,
                         TypeId type,
                         std::string const& prefix,
-                        std::string const& source_prefix,
                         std::uint32_t base,
                         BitPlacementId parent,
                         std::vector<BitGuard> const& guards) {
@@ -410,23 +372,16 @@ class BitLayoutResolver {
                 codegen::soa_namespace_name(graph_.strings().view(children_.name[child]))};
             return prefix.empty() ? name : std::format("{}_{}", prefix, name);
         };
-        auto const source_path = [&](ChildOccurrenceId child) {
-            auto const name{graph_.strings().view(children_.name[child])};
-            return source_prefix.empty() ? std::string{name}
-                                         : std::format("{}.{}", source_prefix, name);
-        };
         auto const tag_type{child_type(children_.index(tag))};
         auto const tag_bits{*width(tag_type)};
         auto const tag_path{member_path(tag)};
-        auto const tag_extent{*extent(tag, source_path(tag))};
+        auto const tag_extent{*extent(tag)};
         result.append_placement({.child = tag,
                                  .type = tag_type,
                                  .path = tag_path,
-                                 .source_path = source_path(tag),
                                  .parent = parent,
                                  .offset = base,
                                  .bits = tag_bits,
-                                 .extent = tag_extent,
                                  .flags = codegen::BitPlacementFlags{false, true, false},
                                  .guards = guards});
 
@@ -443,34 +398,30 @@ class BitLayoutResolver {
 
             auto const payload_type{child_type(children_.index(child))};
             auto const path{member_path(child)};
-            auto const source{source_path(child)};
             auto case_guards{guards};
             case_guards.push_back(guard);
             auto const index{
                 result.append_placement({.child = child,
                                          .type = payload_type,
                                          .path = path,
-                                         .source_path = source,
                                          .parent = parent,
                                          .offset = base + tag_extent,
-                                         .bits = *width(payload_type, source),
-                                         .extent = *extent(child, source),
+                                         .bits = *width(payload_type),
                                          .flags = codegen::BitPlacementFlags{false, false, true},
                                          .guards = case_guards})};
-            flatten(result, payload_type, path, source, base + tag_extent, index, case_guards);
+            flatten(result, payload_type, path, base + tag_extent, index, case_guards);
         }
     }
 
     void flatten(BitLayout& result,
                  TypeId const type,
                  std::string const& prefix,
-                 std::string const& source_prefix,
                  std::uint32_t const base,
                  BitPlacementId const parent,
                  std::vector<BitGuard> const& guards) {
         auto const definition{graph_.definition(type)};
         if (definition.kind() == TypeDefinitionKind::tagged_union) {
-            flatten_tagged(result, type, prefix, source_prefix, base, parent, guards);
+            flatten_tagged(result, type, prefix, base, parent, guards);
             return;
         }
         auto const is_union{definition.kind() == TypeDefinitionKind::union_type};
@@ -484,19 +435,12 @@ class BitLayoutResolver {
             auto const name{
                 codegen::soa_namespace_name(graph_.strings().view(children_.name[row]))};
             auto const path{prefix.empty() ? name : std::format("{}_{}", prefix, name)};
-            auto const source_name{std::string{graph_.strings().view(children_.name[row])}};
-            auto const source_path{source_prefix.empty()
-                                       ? source_name
-                                       : std::format("{}.{}", source_prefix, source_name)};
-            auto const required_extent{extent(child, source_path)};
+            auto const required_extent{extent(child)};
             assert(required_extent.has_value());
             auto const child_extent{*required_extent};
-            auto const relative{is_union ? 0
-                                : msb    ? *width(type, source_prefix) - cursor - child_extent
-                                         : cursor};
+            auto const relative{is_union ? 0 : msb ? *width(type) - cursor - child_extent : cursor};
             auto const count{children_.count[row].value_or(1)};
-            auto const encoded{children_.reserved[row] ? child_extent
-                                                       : *width(child_type(row), source_path)};
+            auto const encoded{children_.reserved[row] ? child_extent : *width(child_type(row))};
             for (std::uint64_t element{}; element < count; ++element) {
                 auto const element_path{children_.count[row] ? std::format("{}_{}", path, element)
                                                              : path};
@@ -504,11 +448,9 @@ class BitLayoutResolver {
                     {.child = child,
                      .type = children_.reserved[row] ? TypeId{} : child_type(row),
                      .path = element_path,
-                     .source_path = source_path,
                      .parent = parent,
                      .offset = base + relative + static_cast<std::uint32_t>(element * encoded),
                      .bits = encoded,
-                     .extent = count == 1 ? child_extent : encoded,
                      .flags =
                          codegen::BitPlacementFlags{children_.reserved[row] != 0, false, is_union},
                      .guards = guards})};
@@ -528,7 +470,6 @@ class BitLayoutResolver {
                 flatten(result,
                         placement.type,
                         placement.path,
-                        placement.source_path,
                         placement.offset,
                         index,
                         placement.guards);
@@ -553,13 +494,8 @@ class BitLayoutResolver {
             discriminator.flags.set_discriminator(true);
             auto const tag{discriminator};
             auto const union_begin{result.placements.size()};
-            flatten(result,
-                    placement.type,
-                    placement.path,
-                    placement.source_path,
-                    placement.offset,
-                    index,
-                    placement.guards);
+            flatten(
+                result, placement.type, placement.path, placement.offset, index, placement.guards);
             auto const enum_def{graph_.definition(tag.type)};
             auto const domain{defs_.enums.domain[enum_def]};
             auto const values{graph_.enum_domains().values(domain)};
@@ -996,10 +932,8 @@ class BitLayoutResolver {
     TypeGraph const& graph_;
     TypeDefinitions const& defs_;
     ChildOccurrences const& children_;
-    BitLayoutOverrides const& overrides_;
     std::vector<std::uint8_t> states_;
     std::vector<std::optional<std::uint32_t>> widths_;
-    std::set<std::string> applied_overrides_;
 };
 
 }
@@ -1011,15 +945,17 @@ auto BitLayout::append_placement(BitPlacement placement) -> BitPlacementId {
     return id;
 }
 
-auto resolve_bit_layout(TypeGraph const& graph,
-                        TypeId const type,
-                        BitLayoutOverrides const& overrides) -> BitLayout {
-    return BitLayoutResolver{graph, overrides}.resolve(type);
+auto resolve_bit_layouts(TypeGraph const& graph) -> std::vector<BitLayout> {
+    BitLayoutResolver resolver{graph};
+    std::vector<BitLayout> layouts;
+    layouts.reserve(graph.types().size());
+    for (auto const type : graph.types()) {
+        layouts.push_back(resolver.resolve(type));
+    }
+
+    return layouts;
 }
-auto packed_storage_bits(std::string_view const spelling) -> std::optional<std::uint32_t> {
-    return codegen::detail::packed_unsigned_width(spelling).transform(
-        [](auto const bits) { return static_cast<std::uint32_t>(bits); });
-}
+
 auto is_packed_projection(TypeGraph const& graph, TypeId const type) -> bool {
     if (graph.origin(type) != TypeOrigin::declaration ||
         graph.strings().view(graph.cpp_spelling(type)).empty()) {

@@ -15,7 +15,6 @@ struct SettingControlSchemas {
     using Column = IndexedColumn<T, Indexing>;
 
     [[nodiscard]] auto append() -> SettingControlId;
-    [[nodiscard]] auto clone(SettingControlId id) -> SettingControlId;
     [[nodiscard]] auto index(SettingControlId id) const -> std::uint32_t;
     void clear();
 

@@ -10,7 +10,6 @@ auto IntegerScalarTypes::append() -> TypeDefinitionId {
     minimum_value.push_back({});
     maximum_value.push_back({});
     bit_width.push_back({});
-    bit_width_auto.push_back({});
     named_codes.push_back({});
     relationship.push_back({});
     cpp_representation.push_back({});

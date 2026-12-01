@@ -5,10 +5,8 @@
 
 #include <compare>
 #include <cstdint>
-#include <map>
 #include <optional>
 #include <string>
-#include <string_view>
 #include <vector>
 
 namespace lispb::schema {
@@ -38,11 +36,9 @@ struct BitPlacement {
     ChildOccurrenceId child;
     TypeId type;
     std::string path;
-    std::string source_path;
     BitPlacementId parent;
     std::uint32_t offset{};
     std::uint32_t bits{};
-    std::uint32_t extent{};
     codegen::BitPlacementFlags flags;
     std::vector<BitGuard> guards;
 };
@@ -64,21 +60,7 @@ struct BitLayout {
 #pragma clang diagnostic pop
 #endif
 
-#ifdef IOJ_NATIVE_POLICY_ACTIVE
-#pragma clang diagnostic push
-#pragma clang diagnostic ignored "-Wioj-optional-member"
-#endif
-struct BitLayoutOverrides {
-    std::map<std::string, std::uint32_t> field_bits;
-    std::optional<std::uint32_t> storage_bits;
-};
-#ifdef IOJ_NATIVE_POLICY_ACTIVE
-#pragma clang diagnostic pop
-#endif
-
-auto resolve_bit_layout(TypeGraph const& graph,
-                        TypeId type,
-                        BitLayoutOverrides const& overrides = {}) -> BitLayout;
+auto resolve_bit_layouts(TypeGraph const& graph) -> std::vector<BitLayout>;
 auto is_packed_projection(TypeGraph const& graph, TypeId type) -> bool;
 auto is_tagged_payload_boundary(TypeGraph const& graph,
                                 TypeId root,
@@ -92,6 +74,5 @@ auto inside_tagged_union(TypeGraph const& graph,
                          TypeId root,
                          BitLayout const& layout,
                          BitPlacement const& placement) -> bool;
-auto packed_storage_bits(std::string_view spelling) -> std::optional<std::uint32_t>;
 
 }

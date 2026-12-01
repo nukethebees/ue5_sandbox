@@ -17,9 +17,6 @@ auto type_reference_role_text(Strings const& strings, TypeReferenceRole const& r
         case TypeReferenceCategory::underlying_type:
             result = "underlying type";
             break;
-        case TypeReferenceCategory::cpp_type:
-            result = "C++ type";
-            break;
         case TypeReferenceCategory::value:
             result = "value";
             break;
@@ -28,9 +25,6 @@ auto type_reference_role_text(Strings const& strings, TypeReferenceRole const& r
             break;
         case TypeReferenceCategory::storage:
             result = "storage";
-            break;
-        case TypeReferenceCategory::field:
-            result = "field";
             break;
         case TypeReferenceCategory::member:
             result = "member";
@@ -70,10 +64,9 @@ auto type_reference_role_text(Strings const& strings, TypeReferenceRole const& r
         result += ' ';
         result += strings.view(role.subject);
     }
-    if (role.part != TypeReferencePart::dependency &&
-        (role.category == TypeReferenceCategory::function ||
-         role.category == TypeReferenceCategory::view_function ||
-         role.category == TypeReferenceCategory::method)) {
+    if (role.category == TypeReferenceCategory::function ||
+        role.category == TypeReferenceCategory::view_function ||
+        role.category == TypeReferenceCategory::method) {
         std::format_to(std::back_inserter(result), " [{}]", role.index);
     }
     switch (role.part) {
@@ -94,9 +87,6 @@ auto type_reference_role_text(Strings const& strings, TypeReferenceRole const& r
             break;
         case TypeReferencePart::trailing_return:
             result += " trailing return";
-            break;
-        case TypeReferencePart::dependency:
-            result += " dependency";
             break;
     }
     return result;

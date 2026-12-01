@@ -56,7 +56,6 @@
 #include <codegen/schema/umbrella_module_schemas.h>
 #include <codegen/schema/union_schemas.h>
 #include <lispb/indices.h>
-#include <lispb/schema/enum_domain_issue_severity.h>
 #include <lispb/schema/enum_domains.h>
 #include <lispb/schema/enum_signedness.h>
 #include <lispb/schema/enum_storage_requirement.h>
@@ -659,15 +658,10 @@ class Validator {
                     .is_unsigned = derived->signedness == lispb::schema::EnumSignedness::unsigned_};
             }
         }
-        if (enums.signedness[schema] != schema::EnumSignedness::unspecified) {
-            auto const issue_count{domains.issue_count(domain)};
-            for (std::uint32_t issue{}; issue < issue_count; ++issue) {
-                if (domains.issue_severity(domain, issue) ==
-                    schema::EnumDomainIssueSeverity::error) {
-                    throw std::invalid_argument{
-                        std::format("{}: {}", enum_context, domains.issue_message(domain, issue))};
-                }
-            }
+        if (auto const error{domains.errors.find(domain)};
+            enums.signedness[schema] != schema::EnumSignedness::unspecified &&
+            error != domains.errors.end()) {
+            throw std::invalid_argument{std::format("{}: {}", enum_context, error->second)};
         }
         if (enums.bit_width[schema].has_value()) {
             if (*enums.bit_width[schema] == 0 || *enums.bit_width[schema] > 64) {

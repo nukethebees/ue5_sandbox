@@ -25,18 +25,6 @@ auto IntegerScalarSchemas::append() -> DeclarationHandle {
     return DeclarationHandle{(static_cast<std::uint32_t>(DeclarationKind::integer_scalar) << 24) |
                              (index + 1)};
 }
-auto IntegerScalarSchemas::clone(DeclarationHandle id) -> DeclarationHandle {
-    return detail::clone_schema_row(*this,
-                                    id,
-                                    cpp_projection,
-                                    name,
-                                    signedness,
-                                    minimum_value,
-                                    maximum_value,
-                                    bit_width,
-                                    named_codes,
-                                    relationship);
-}
 void IntegerScalarSchemas::clear() {
     detail::clear_schema_columns(cpp_projection,
                                  name,

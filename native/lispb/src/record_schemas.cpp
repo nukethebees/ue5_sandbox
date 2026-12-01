@@ -38,31 +38,6 @@ auto RecordSchemas::append() -> DeclarationHandle {
     return DeclarationHandle{(static_cast<std::uint32_t>(DeclarationKind::record) << 24) |
                              (index + 1)};
 }
-auto RecordSchemas::clone(DeclarationHandle id) -> DeclarationHandle {
-    return detail::clone_schema_row(*this,
-                                    id,
-                                    cpp_projection,
-                                    layout,
-                                    bits,
-                                    invalid_value,
-                                    bit_order,
-                                    byte_order,
-                                    name,
-                                    constraint_policy,
-                                    generate_member_names,
-                                    generate_s7_writer,
-                                    s7_writer_includes,
-                                    s7_tag,
-                                    s7_positional,
-                                    s7_constructor,
-                                    s7_reader_includes,
-                                    members,
-                                    groups,
-                                    export_specifier,
-                                    comparison,
-                                    comparison_noexcept,
-                                    functions);
-}
 void RecordSchemas::clear() {
     detail::clear_schema_columns(cpp_projection,
                                  layout,

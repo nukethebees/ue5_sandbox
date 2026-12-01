@@ -21,9 +21,6 @@ auto OptionalSentinelSchemas::append() -> DeclarationHandle {
     return DeclarationHandle{
         (static_cast<std::uint32_t>(DeclarationKind::optional_sentinel) << 24) | (index + 1)};
 }
-auto OptionalSentinelSchemas::clone(DeclarationHandle id) -> DeclarationHandle {
-    return detail::clone_schema_row(*this, id, cpp_projection, name, source, sentinel);
-}
 void OptionalSentinelSchemas::clear() {
     detail::clear_schema_columns(cpp_projection, name, source, sentinel);
 }

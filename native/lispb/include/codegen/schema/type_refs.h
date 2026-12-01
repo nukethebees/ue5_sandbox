@@ -14,7 +14,6 @@ struct TypeRefs {
     using Column = IndexedColumn<T, Indexing>;
 
     [[nodiscard]] auto append() -> TypeRefId;
-    [[nodiscard]] auto clone(TypeRefId id) -> TypeRefId;
     [[nodiscard]] auto index(TypeRefId id) const -> std::uint32_t;
     void clear();
 

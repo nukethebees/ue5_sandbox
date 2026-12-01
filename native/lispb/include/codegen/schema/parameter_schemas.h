@@ -14,7 +14,6 @@ struct ParameterSchemas {
     using Column = IndexedColumn<T, Indexing>;
 
     [[nodiscard]] auto append() -> ParameterId;
-    [[nodiscard]] auto clone(ParameterId id) -> ParameterId;
     [[nodiscard]] auto index(ParameterId id) const -> std::uint32_t;
     void clear();
 

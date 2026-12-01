@@ -18,9 +18,6 @@ auto PackedNamedCodeSchemas::append() -> PackedNamedCodeId {
     sentinel.push_back({});
     return PackedNamedCodeId{index + 1};
 }
-auto PackedNamedCodeSchemas::clone(PackedNamedCodeId id) -> PackedNamedCodeId {
-    return detail::clone_schema_row(*this, id, name, value, sentinel);
-}
 void PackedNamedCodeSchemas::clear() {
     detail::clear_schema_columns(name, value, sentinel);
 }

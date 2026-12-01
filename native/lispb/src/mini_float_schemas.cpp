@@ -23,10 +23,6 @@ auto MiniFloatSchemas::append() -> DeclarationHandle {
     return DeclarationHandle{(static_cast<std::uint32_t>(DeclarationKind::mini_float) << 24) |
                              (index + 1)};
 }
-auto MiniFloatSchemas::clone(DeclarationHandle id) -> DeclarationHandle {
-    return detail::clone_schema_row(
-        *this, id, cpp_projection, name, sign_bits, exponent_bits, significand_bits, exponent_bias);
-}
 void MiniFloatSchemas::clear() {
     detail::clear_schema_columns(
         cpp_projection, name, sign_bits, exponent_bits, significand_bits, exponent_bias);

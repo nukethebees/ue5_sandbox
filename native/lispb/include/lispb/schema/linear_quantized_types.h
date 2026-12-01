@@ -1,6 +1,5 @@
 #pragma once
 
-#include <codegen/schema/quantization_clipping.h>
 #include <lispb/indexed_column.h>
 #include <lispb/schema/indices.h>
 #include <lispb/schema/type_definition_id.h>
@@ -18,7 +17,6 @@ struct LinearQuantizedTypes {
     IndexedColumn<ResolvedOccurrenceId, Index> source;
     IndexedColumn<std::uint32_t, Index> bit_width;
     IndexedColumn<std::uint64_t, Index> reserved_codes;
-    IndexedColumn<codegen::QuantizationClipping, Index> clipping;
 };
 
 } // namespace lispb::schema

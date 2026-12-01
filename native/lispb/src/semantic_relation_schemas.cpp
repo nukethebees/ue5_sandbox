@@ -18,9 +18,6 @@ auto SemanticRelationSchemas::append() -> SemanticRelationId {
     unit.push_back({});
     return SemanticRelationId{index + 1};
 }
-auto SemanticRelationSchemas::clone(SemanticRelationId id) -> SemanticRelationId {
-    return detail::clone_schema_row(*this, id, kind, target, unit);
-}
 void SemanticRelationSchemas::clear() {
     detail::clear_schema_columns(kind, target, unit);
 }

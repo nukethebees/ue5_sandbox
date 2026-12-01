@@ -161,10 +161,6 @@ auto Sources::expansion_text(SourceSpan const span) const -> std::string {
     return result;
 }
 
-void Sources::set_path(SourceFileId const file, std::string_view const path) {
-    paths_.at(file.value) = strings_->intern_retained(path);
-}
-
 void Sources::refresh() {
     for (auto const& [path, file] : loaded_files_) {
         if (states_[file.value] != SourceFileState::overlay) {

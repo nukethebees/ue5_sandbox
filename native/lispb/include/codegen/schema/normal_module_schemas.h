@@ -18,7 +18,6 @@ struct NormalModuleSchemas {
     using Column = IndexedColumn<T, Indexing>;
 
     [[nodiscard]] auto append() -> ModuleHandle;
-    [[nodiscard]] auto clone(ModuleHandle id) -> ModuleHandle;
     [[nodiscard]] auto index(ModuleHandle id) const -> std::uint32_t;
     void clear();
 

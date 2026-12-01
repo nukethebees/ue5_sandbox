@@ -23,18 +23,6 @@ auto SoaMemberSchemas::append() -> SoaMemberId {
     relationship.push_back({});
     return SoaMemberId{index + 1};
 }
-auto SoaMemberSchemas::clone(SoaMemberId id) -> SoaMemberId {
-    return detail::clone_schema_row(*this,
-                                    id,
-                                    name,
-                                    kind,
-                                    type,
-                                    equivalent_member,
-                                    equivalent_accessor,
-                                    mask_field,
-                                    mask_dimensions,
-                                    relationship);
-}
 void SoaMemberSchemas::clear() {
     detail::clear_schema_columns(name,
                                  kind,

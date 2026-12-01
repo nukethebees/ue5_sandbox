@@ -32,25 +32,6 @@ auto EnumSchemas::append() -> DeclarationHandle {
     return DeclarationHandle{(static_cast<std::uint32_t>(DeclarationKind::enumeration) << 24) |
                              (index + 1)};
 }
-auto EnumSchemas::clone(DeclarationHandle id) -> DeclarationHandle {
-    return detail::clone_schema_row(*this,
-                                    id,
-                                    cpp_projection,
-                                    name,
-                                    description,
-                                    underlying_type,
-                                    values,
-                                    declared_values,
-                                    ordering,
-                                    group_order,
-                                    contiguous_groups,
-                                    count,
-                                    bit_width,
-                                    signedness,
-                                    enum_array,
-                                    native_api,
-                                    helpers);
-}
 void EnumSchemas::clear() {
     detail::clear_schema_columns(cpp_projection,
                                  name,

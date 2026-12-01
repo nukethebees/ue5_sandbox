@@ -6,7 +6,6 @@
 #include <codegen/generated_file.h>
 #include <codegen/schema/manifest.h>
 #include <lispb/compiler_storage.h>
-#include <lispb/schema/source_renderer.h>
 
 #include <gtest/gtest.h>
 
@@ -110,7 +109,7 @@ TEST(Lowering, EmitsStandaloneNativeEnumApi) {
     }
 }
 
-TEST(Lowering, EnumFormatterOptInPreservesSourceRoundTrip) {
+TEST(Lowering, GeneratesEnumFormatterWhenEnabled) {
     for (auto const enabled : {false, true}) {
         SCOPED_TRACE(enabled);
         CompilerTestContext ctx;
@@ -125,12 +124,6 @@ TEST(Lowering, EnumFormatterOptInPreservesSourceRoundTrip) {
         EXPECT_EQ(output.contains("ioj/enum_formatter.h"), enabled);
         EXPECT_EQ(output.contains("ioj::EnumFormatter<"), enabled);
         EXPECT_EQ(output.contains("struct formatter<"), enabled);
-
-        auto const source{
-            schema::render_module_source(manifest.declarations, manifest.modules.front())};
-        CompilerTestContext reparsed;
-        auto const round_trip{parse_test_manifest(reparsed, source)};
-        EXPECT_EQ(output, render_test_manifest(reparsed, round_trip).front().content);
     }
 }
 

@@ -31,26 +31,6 @@ auto FunctionSchemas::append() -> FunctionSchemaId {
     is_nodiscard.push_back(false);
     return FunctionSchemaId{index + 1};
 }
-auto FunctionSchemas::clone(FunctionSchemaId id) -> FunctionSchemaId {
-    return detail::clone_schema_row(*this,
-                                    id,
-                                    name,
-                                    return_type,
-                                    parameters,
-                                    body_lines,
-                                    append_columns,
-                                    dependencies,
-                                    trailing_return_type,
-                                    is_const,
-                                    is_noexcept,
-                                    is_static,
-                                    is_inline,
-                                    definition_in_source,
-                                    template_parameters,
-                                    requires_clause,
-                                    is_constexpr,
-                                    is_nodiscard);
-}
 void FunctionSchemas::clear() {
     detail::clear_schema_columns(name,
                                  return_type,

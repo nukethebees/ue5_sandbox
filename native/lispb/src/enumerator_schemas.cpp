@@ -21,10 +21,6 @@ auto EnumeratorSchemas::append() -> EnumeratorId {
     groups.push_back({});
     return EnumeratorId{index + 1};
 }
-auto EnumeratorSchemas::clone(EnumeratorId id) -> EnumeratorId {
-    return detail::clone_schema_row(
-        *this, id, name, initializer, display_name, serialized_name, sentinel, groups);
-}
 void EnumeratorSchemas::clear() {
     detail::clear_schema_columns(
         name, initializer, display_name, serialized_name, sentinel, groups);
