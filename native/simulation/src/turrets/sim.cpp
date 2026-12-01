@@ -2,7 +2,6 @@
 
 #include <ioj/column_math.h>
 #include <ioj/countdown.h>
-#include <ioj/fixed_array.h>
 #include <ioj/frame_array.h>
 #include <ioj/frame_memory_resource.h>
 #include <ioj/loop_bounds.h>
@@ -29,10 +28,10 @@
 #include <algorithm>
 #include <array>
 #include <cassert>
+#include <cstddef>
 #include <cstdint>
 #include <span>
 #include <utility>
-#include <vector>
 
 namespace ioj::sim::turrets {
 /* **************************************** */
@@ -55,7 +54,7 @@ void Sim::initialise(TurretSimConfig const& new_config, SimClock const& clock) {
 /* **************************************** */
 auto Sim::register_turrets(LevelTurretSpawnEvents::CompactConstView const spawn_data,
                            SpawnContext const context,
-                           EntityFrameChanges& changes) -> std::vector<EntityId> {
+                           EntityFrameChanges& changes) -> std::span<EntityId const> {
     SANDBOX_PROFILE_SCOPE("turrets::Sim::register_turrets");
     assert(is_preparation_mutation_allowed(context.clock));
     spawn_data.validate();
@@ -112,7 +111,6 @@ auto Sim::register_turrets(LevelTurretSpawnEvents::CompactConstView const spawn_
     auto const new_entity_ids{entities_entity_ids.subspan(first_new_index, n_to_add)};
     context.ledger.record_spawns(
         EntityType::Turret, spawn_data_teams, spawn_data_healths, new_entity_ids);
-    std::vector<EntityId> new_ids{new_entity_ids.begin(), new_entity_ids.end()};
     context.tables.health.initialise_entities<EntityType::Turret>(new_entity_ids,
                                                                   spawn_data_healths);
     make_deterministic_biases(std::span<EntityId const>{entities_entity_ids}.subspan(
@@ -128,7 +126,7 @@ auto Sim::register_turrets(LevelTurretSpawnEvents::CompactConstView const spawn_
                     entities_teams[index],
                     entities_entity_ids[index]);
     }
-    return new_ids;
+    return new_entity_ids;
 }
 
 /* **************************************** */
@@ -269,10 +267,14 @@ void Sim::perform_search_on_slice(std::uint32_t const begin,
                                   ThinkingInputs const inputs) {
     auto* const scratch_resource{&inputs.scratch_resource};
 
-    std::array<float, 128> candidate_xs;
-    std::array<float, 128> candidate_ys;
-    std::array<float, 128> candidate_zs;
-    FixedArray<LineQueryResult, 128> has_line_of_sight;
+    constexpr std::size_t max_candidates{128};
+    std::array<float, max_candidates> candidate_xs;
+    std::array<float, max_candidates> candidate_ys;
+    std::array<float, max_candidates> candidate_zs;
+    std::array<LineQueryResult, max_candidates> line_of_sight_storage;
+    std::array<EntityId, max_candidates> target_storage;
+    auto const target_capacity{std::span{target_storage}};
+    auto const line_of_sight_capacity{std::span{line_of_sight_storage}};
     auto const entities{entities_.view()};
 
     PeriodicTickCountdownView<std::int16_t> const refresh_countdowns{
@@ -283,8 +285,6 @@ void Sim::perform_search_on_slice(std::uint32_t const begin,
     auto const turret_teams{entities.teams()};
     auto const fire_point_locations{entities.view_fire_point_locations().resolve()};
     auto const integral_biases{entities.integral_biases()};
-    FixedArray<EntityId, 128> target_ids;
-    auto const target_capacity{target_ids.capacity_view()};
 
     for (std::uint32_t i{begin}; i < end; ++i) {
         if (!refresh_countdowns.try_consume(i)) {
@@ -295,29 +295,26 @@ void Sim::perform_search_on_slice(std::uint32_t const begin,
             auto const turret_location{vector_at(locations, i)};
             auto const this_team{turret_teams[i]};
 
-            target_ids.set_num_uninitialised(
-                inputs.spatial_query_manager.collect_non_team_entities_in_range(
-                    inputs.tables.lookups,
-                    turret_location,
-                    this_team,
-                    radius,
-                    target_capacity,
-                    scratch_resource));
+            auto const target_count{inputs.spatial_query_manager.collect_non_team_entities_in_range(
+                inputs.tables.lookups,
+                turret_location,
+                this_team,
+                radius,
+                target_capacity,
+                scratch_resource)};
 
-            current_targets[i] = EntityId{};
-
-            auto const target_count{target_ids.num()};
-            auto const count{static_cast<std::size_t>(target_count)};
-            has_line_of_sight.set_num_uninitialised(target_count);
             // Each turret produces a differently sized candidate batch.
 #ifdef IOJ_NATIVE_POLICY_ACTIVE
 #pragma clang diagnostic push
 #pragma clang diagnostic ignored "-Wioj-loop-view-accessor-call"
 #pragma clang diagnostic ignored "-Wioj-loop-view-construction"
 #endif
-            vectors3f::View const candidate_locations_view{std::span{candidate_xs}.first(count),
-                                                           std::span{candidate_ys}.first(count),
-                                                           std::span{candidate_zs}.first(count)};
+            auto const target_ids{target_capacity.first(target_count)};
+            auto const has_line_of_sight{line_of_sight_capacity.first(target_count)};
+            vectors3f::View const candidate_locations_view{
+                std::span{candidate_xs}.first(target_count),
+                std::span{candidate_ys}.first(target_count),
+                std::span{candidate_zs}.first(target_count)};
 #ifdef IOJ_NATIVE_POLICY_ACTIVE
 #pragma clang diagnostic pop
 #endif

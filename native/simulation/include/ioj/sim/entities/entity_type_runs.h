@@ -1,24 +1,26 @@
 #pragma once
 
-#include <ioj/fixed_array.h>
 #include <ioj/sim/entities/entity_id.h>
 
 #include <algorithm>
+#include <array>
 #include <cassert>
+#include <cstdint>
 #include <numeric>
 #include <span>
+#include <utility>
 
 namespace ioj::sim {
 struct EntityTypeRuns {
     using Offset = std::uint32_t;
     using Count = std::uint32_t;
     static constexpr std::uint32_t capacity{enum_count<EntityType>()};
-    FixedArray<EntityType, capacity> types;
-    FixedArray<Offset, capacity> offsets;
-    FixedArray<Count, capacity> counts;
-    Count num{};
-
     auto end(Count const run) const -> Offset { return offsets[run] + counts[run]; }
+
+    std::array<EntityType, capacity> types{};
+    std::array<Offset, capacity> offsets{};
+    std::array<Count, capacity> counts{};
+    Count num{};
 };
 
 namespace entity_type_run_detail {
@@ -37,9 +39,9 @@ inline auto scan(EntityTypeRuns::Count const count, auto id_at) -> EntityTypeRun
         while (end < count && id_at(end).entity_type() == type) {
             ++end;
         }
-        runs.types.add(type);
-        runs.offsets.add(first);
-        runs.counts.add(end - first);
+        runs.types[runs.num] = type;
+        runs.offsets[runs.num] = first;
+        runs.counts[runs.num] = end - first;
         ++runs.num;
         first = end;
     }

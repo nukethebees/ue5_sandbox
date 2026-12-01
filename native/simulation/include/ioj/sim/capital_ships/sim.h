@@ -12,7 +12,6 @@
 #include <cstdint>
 #include <memory_resource>
 #include <span>
-#include <vector>
 
 namespace ioj::sim {
 struct SpawnContext;
@@ -63,7 +62,7 @@ struct Sim {
     /* **************************************** */
     auto register_ships(LevelCapitalSpawnEvents::CompactConstView spawn_data,
                         SpawnContext context,
-                        EntityFrameChanges& changes) -> std::vector<EntityId>;
+                        EntityFrameChanges& changes) -> std::span<EntityId const>;
     void spawn_ships(LevelCapitalSpawnEvents::CompactConstView spawn_data);
 
     /* **************************************** */

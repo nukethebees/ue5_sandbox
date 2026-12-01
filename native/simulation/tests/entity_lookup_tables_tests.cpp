@@ -1,4 +1,5 @@
 #include "support/collision_agent_storage.h"
+#include "support/simulation_clock.h"
 #include "support/simulation_test_data.h"
 #include <ioj/column_math.h>
 #include <ioj/rotator_math.h>
@@ -9,7 +10,9 @@
 
 #include <gtest/gtest.h>
 
+#include <algorithm>
 #include <array>
+#include <span>
 #include <vector>
 
 namespace ioj::sim {
@@ -50,9 +53,12 @@ TEST(EntityTypeRuns, GroupsWithoutChangingIdsAndOmitsEmptyIds) {
     }
     auto const direct{entity_type_runs(sorted)};
     ASSERT_EQ(direct.num, runs.num);
-    EXPECT_PRED_FORMAT2(structurally_equal, runs.types, direct.types);
-    EXPECT_PRED_FORMAT2(structurally_equal, runs.offsets, direct.offsets);
-    EXPECT_PRED_FORMAT2(structurally_equal, runs.counts, direct.counts);
+    EXPECT_TRUE(std::ranges::equal(std::span{runs.types}.first(runs.num),
+                                   std::span{direct.types}.first(direct.num)));
+    EXPECT_TRUE(std::ranges::equal(std::span{runs.offsets}.first(runs.num),
+                                   std::span{direct.offsets}.first(direct.num)));
+    EXPECT_TRUE(std::ranges::equal(std::span{runs.counts}.first(runs.num),
+                                   std::span{direct.counts}.first(direct.num)));
     EXPECT_EQ(group_entity_ids({}, {}).num, 0u);
 #ifndef NDEBUG
     std::array const malformed{EntityId::from_raw(0x06000000)};
@@ -206,7 +212,7 @@ TEST(EntityLookupTables, ResolutionHealthChangesBeforeHandlesRetire) {
     CollisionAgentStorage owners;
     auto const id{owners.spawn(EntityType::Fighter, {{10, 0, 0}})};
     owners.publish();
-    owners.clock.advance_to(SimulationPhase::Resolution);
+    advance_to(owners.clock, SimulationPhase::Resolution);
     owners.set(id, {{20, 0, 0}}, {}, 0);
     std::array const ids{id};
     EXPECT_EQ(owners.health_table.const_view<EntityType::Fighter>().health(id).value(), 0);

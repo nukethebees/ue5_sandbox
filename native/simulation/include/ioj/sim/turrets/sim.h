@@ -10,7 +10,6 @@
 #include <cstdint>
 #include <memory_resource>
 #include <span>
-#include <vector>
 
 namespace ioj::sim {
 struct SpawnContext;
@@ -65,7 +64,7 @@ struct Sim {
     /* **************************************** */
     auto register_turrets(LevelTurretSpawnEvents::CompactConstView const spawn_data,
                           SpawnContext context,
-                          EntityFrameChanges& changes) -> std::vector<EntityId>;
+                          EntityFrameChanges& changes) -> std::span<EntityId const>;
 
     /* **************************************** */
     // Searching

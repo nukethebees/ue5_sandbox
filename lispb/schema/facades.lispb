@@ -146,7 +146,7 @@
     :friends ("sim::LevelSpawnManager")
     :friend-kind class
     :target-storage reference
-    (method register_ships @spawned_entity_ids
+    (method register_ships @spawned_entity_span
       (parameter spawns (type-ref @capital_spawn_view :suffix " const"))
       (parameter context (type-ref @spawn_context :suffix " const"))
       (parameter changes "EntityFrameChanges&"))))
@@ -280,7 +280,7 @@
     :friends ("sim::LevelSpawnManager")
     :friend-kind class
     :target-storage reference
-    (method register_turrets @spawned_entity_ids
+    (method register_turrets @spawned_entity_span
       (parameter spawns (type-ref @turret_spawn_view :suffix " const"))
       (parameter context (type-ref @spawn_context :suffix " const"))
       (parameter changes "EntityFrameChanges&"))))

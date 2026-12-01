@@ -14,7 +14,7 @@
 
 #include <cassert>
 #include <cstdint>
-#include <vector>
+#include <span>
 
 namespace ioj::sim::capital_ships {
 
@@ -81,7 +81,7 @@ auto Sim::num_instances() const noexcept -> std::uint32_t {
 /* **************************************** */
 auto Sim::register_ships(LevelCapitalSpawnEvents::CompactConstView const spawn_data,
                          SpawnContext const context,
-                         EntityFrameChanges& changes) -> std::vector<EntityId> {
+                         EntityFrameChanges& changes) -> std::span<EntityId const> {
     SANDBOX_PROFILE_SCOPE("capital_ships::Sim::register_ships");
     auto const n_to_add{spawn_data.num()};
     if (n_to_add == 0) {
@@ -97,7 +97,6 @@ auto Sim::register_ships(LevelCapitalSpawnEvents::CompactConstView const spawn_d
     auto const new_entity_ids{entities_.right(n_to_add).entity_ids()};
     context.ledger.record_spawns(
         EntityType::CapitalShip, spawn_teams, spawn_healths, new_entity_ids);
-    std::vector<EntityId> new_ids{new_entity_ids.begin(), new_entity_ids.end()};
     context.tables.health.initialise_entities<EntityType::CapitalShip>(new_entity_ids,
                                                                        spawn_healths);
     auto const entities{entities_.const_view()};
@@ -114,7 +113,7 @@ auto Sim::register_ships(LevelCapitalSpawnEvents::CompactConstView const spawn_d
                     teams[index],
                     entity_ids[index]);
     }
-    return new_ids;
+    return new_entity_ids;
 }
 void Sim::spawn_ships(LevelCapitalSpawnEvents::CompactConstView const spawn_data) {
     SANDBOX_PROFILE_SCOPE("capital_ships::Sim::spawn_ships");

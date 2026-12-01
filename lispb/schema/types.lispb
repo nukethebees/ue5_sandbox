@@ -5,10 +5,6 @@
   :header "ioj/sim/expressions/leaf_data_index.h"
   :pass-by value
   (integer :signed false :bit-width 24))
-(type fighter_spawn_queue_const_view
-  :spelling "FighterSpawnQueue::CompactConstView"
-  :header "ioj/sim/fighters/fighter_spawn_queue.h"
-  :pass-by value)
 
 (type native_level_event_count
   :spelling "LevelEventCount"
@@ -82,10 +78,6 @@
 
 ; The explicit constructor and private representation remain owned by C++.
 
-(type native_health_const_view
-  :spelling "HealthConstView"
-  :header "ioj/sim/entities/health_table.h"
-  :pass-by value)
 
 (type native_unique_id
   :spelling "EntityId"
@@ -156,9 +148,6 @@
   :spelling "Sim"
   :header "ioj/sim/fighters/sim.h")
 
-(type player_input_events
-  :spelling "PlayerInputEvents"
-  :header "ioj/sim/player/player_events.h")
 
 (type player_sim
   :spelling "Sim"
@@ -287,9 +276,7 @@
 (type settings_positive_double :spelling "ioj::PositiveFinite<double>" :header "ioj/constrained_numbers.h")
 (type settings_positive_float :spelling "ioj::PositiveFinite<float>" :header "ioj/constrained_numbers.h")
 (type settings_positive_int :spelling "ioj::Positive<std::int32_t>" :header "ioj/constrained_numbers.h")
-(type settings_finite_float :spelling "ioj::Finite<float>" :header "ioj/constrained_numbers.h")
 (type settings_unit_open_float :spelling "ioj::OpenInterval<float, 0, 1>" :header "ioj/constrained_numbers.h")
-(type settings_unit_signed_float :spelling "ioj::Bounded<float, -1, 1>" :header "ioj/constrained_numbers.h")
 (type settings_nonnegative_float :spelling "ioj::NonNegativeFinite<float>" :header "ioj/constrained_numbers.h")
 (type hud_update_period :spelling "ioj::sim::HudUpdatePeriod" :header "ioj/sim/levels/hud_update_period.h")
 (type settings_nonnegative_int :spelling "ioj::NonNegative<std::int32_t>" :header "ioj/constrained_numbers.h")
@@ -341,9 +328,6 @@
   :spelling "ioj::sim::LevelTurretSpawnEvents::CompactConstView"
   :header "ioj/sim/levels/level_spawn_tables.h")
 
-(type spawned_entity_ids
-  :spelling "std::vector<ioj::sim::EntityId>"
-  :header "vector")
 
 (type spawned_entity_span
   :spelling "std::span<ioj::sim::EntityId const>"
@@ -357,9 +341,6 @@
   :spelling "std::span<float const>"
   :header "span")
 
-(type int32_const_span
-  :spelling "std::span<std::int32_t const>"
-  :header "span")
 (type level_event_kind
   :spelling "ioj::sim::EventKind"
   :header "ioj/sim/levels/event_kind.h"
