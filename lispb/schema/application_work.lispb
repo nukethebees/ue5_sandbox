@@ -1,3 +1,19 @@
+(module menu_destination
+  :header "native/levels/lib/include/ioj/menu/menu_destination.h"
+  :header-include "ioj/menu/menu_destination.h"
+  :namespace ioj
+  (enum SettingsPromptResult @native_uint8 :native-api true
+    (value Stay)
+    (value Discard)
+    (value Saved)
+    (projections (cpp)))
+  (tagged-union MenuDestination :layout packed
+    (tag MenuDestinationKind :native-api true)
+    (case None)
+    (case Page @game_input_actions/MainMenuItem)
+    (case PauseItem @player_host_actions/PauseMenuItem)
+    (projections (cpp))))
+
 (module application_work
   :header "native/player/application_work.h"
   :header-include "player/application_work.h"
@@ -38,4 +54,6 @@
     (case Ready)
     (case Completed)
     (case RecoverToMainMenu @ErrorHandle)
+    (case CloseSettingsPrompt @menu_destination/SettingsPromptResult)
+    (case Navigate @menu_destination/MenuDestination)
     (projections (cpp))))

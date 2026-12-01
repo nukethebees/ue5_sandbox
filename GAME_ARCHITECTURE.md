@@ -27,6 +27,8 @@ Native retains the level's control context while the pause menu is open. When na
 
 `Application` owns a FIFO for native lifecycle actions. Producers append on the player thread. Each native turn drains the FIFO before preparing the next frame. Actions appended during dispatch join the same batch. Terminal actions end the run. Fatal failure stops dispatch and triggers level and engine cleanup.
 
+The native settings prompt holds the requested menu destination through leave and display confirmation. Stay queues dismissal. Discard and a successful save queue dismissal followed by navigation when a destination was requested.
+
 `main()` owns player error reasons and messages for the lifetime of the run. An `ErrorHandle` indexes both columns. Propagate the original handle to the reporting boundary and report independent cleanup failures after the primary failure.
 
 ## Profile persistence

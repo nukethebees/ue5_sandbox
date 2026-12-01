@@ -98,12 +98,13 @@ TEST(PauseMenu, PausedLaunchPointerSelectionAndOptionsLeaveConfirmation) {
     menu.select(menu.primary_target({}));
     EXPECT_TRUE(menu.settings_draft().set_setting(GameSetting::MasterVolume, 0.4f));
     EXPECT_TRUE(menu.select_pause_item(Quit));
-    EXPECT_FALSE(menu.request_leave(Quit));
+    auto const destination{MenuDestination::make_pause_item(Quit)};
+    EXPECT_TRUE(menu.confirm_navigation(destination));
     EXPECT_TRUE(menu.presentation().navigation_blocked());
     EXPECT_FALSE(menu.select_pause_item(Resume));
-    menu.set_transaction(SettingsTransaction::Editing);
+    EXPECT_EQ(menu.dismiss_settings_prompt(), destination);
+    menu.close_settings_prompt(SettingsPromptResult::Discard);
     EXPECT_EQ(menu.presentation().focus.pause_item(), Quit);
-    menu.settings_draft().cancel();
-    EXPECT_TRUE(menu.request_leave(Quit));
+    EXPECT_FALSE(menu.confirm_navigation(destination));
 }
 }

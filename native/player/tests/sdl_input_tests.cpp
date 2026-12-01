@@ -364,14 +364,17 @@ TEST_F(SdlPlayerInput, RoutesQueuedInputAcrossMenuFlightViewerAndBenchmark) {
     ASSERT_TRUE(menu.navigate(MenuCommand::Up, settings, {}));
     EXPECT_EQ(menu.presentation().focus, MenuTarget{Category::Benchmark});
 
-    ASSERT_TRUE(menu.activate(MainMenuItem::Audio, settings, {}));
+    menu.select_page(MainMenuItem::Audio);
     ASSERT_TRUE(menu.settings_draft().set_setting(GameSetting::MasterVolume, 0.4f));
-    ASSERT_TRUE(menu.activate(MainMenuItem::Controls, settings, {}));
+    auto const target{menu.activate(MainMenuItem::Controls, settings, {})};
+    ASSERT_TRUE(target);
+    ASSERT_TRUE(menu.confirm_navigation(MenuDestination::make_page(target->target.page())));
     EXPECT_EQ(menu.presentation().page, MainMenuItem::Audio);
     EXPECT_EQ(menu.presentation().transaction, SettingsTransaction::ConfirmLeave);
     EXPECT_EQ(menu.presentation().focus, MenuTarget{MenuControl::Save});
-    menu.set_transaction(SettingsTransaction::Editing);
-    EXPECT_FALSE(menu.finish_leave(false));
+    ASSERT_TRUE(menu.navigate(MenuCommand::Back, settings, {}));
+    menu.dismiss_settings_prompt();
+    menu.close_settings_prompt(SettingsPromptResult::Stay);
     EXPECT_EQ(menu.presentation().focus, MenuTarget{MainMenuItem::Audio});
 }
 

@@ -6,6 +6,7 @@
 #include <ioj/input/physical/physical_key.h>
 #include <ioj/levels/launch_options.h>
 #include <ioj/levels/level_catalog_category.h>
+#include <ioj/menu/menu_destination.h>
 #include <ioj/settings/game_settings_edit_state.h>
 #include <ioj/settings/player_settings_view.h>
 
@@ -21,7 +22,7 @@ namespace ioj {
 auto settings_category(MainMenuItem page) -> std::optional<GameSettingCategory>;
 
 enum class MenuScreen { Main, Pause, Completion, Closed };
-enum class SettingsTransaction { Editing, ConfirmLeave, ConfirmDisplay, Saving };
+enum class SettingsTransaction { Editing, ConfirmLeave, ConfirmDisplay, Saving, Closing };
 enum class ProfilePage { Browse, Create };
 enum class MenuOperation { Focus, Activate, RefreshSettings, BindingPrompt };
 
@@ -145,10 +146,6 @@ struct MenuPresentation {
     levels::PresentationMode presentation_mode{levels::PresentationMode::Visual};
 };
 
-#ifdef IOJ_NATIVE_POLICY_ACTIVE
-#pragma clang diagnostic push
-#pragma clang diagnostic ignored "-Wioj-optional-member"
-#endif
 class PlayerMenu : private MenuPresentation {
   public:
     auto presentation() const -> MenuPresentation const& { return *this; }
@@ -167,8 +164,9 @@ class PlayerMenu : private MenuPresentation {
     auto navigate_pause(MenuCommand command) -> std::optional<host::PauseMenuItem>;
     void open(MenuScreen next, bool content = false);
     void select_page(MainMenuItem item);
-    auto request_leave(MenuTarget destination) -> bool;
-    auto finish_leave(bool accepted) -> std::optional<MenuUpdate>;
+    auto confirm_navigation(MenuDestination destination) -> bool;
+    auto dismiss_settings_prompt() -> MenuDestination;
+    auto close_settings_prompt(SettingsPromptResult result) -> MenuUpdate;
     void set_transaction(SettingsTransaction next);
     void select_profile_page(ProfilePage next);
     auto navigate(MenuCommand command,
@@ -194,15 +192,21 @@ class PlayerMenu : private MenuPresentation {
     }
 
   private:
-    MenuTarget return_focus_{MainMenuItem::SelectLevel};
+    struct SettingsPrompt {
+        MenuTarget return_focus{MainMenuItem::SelectLevel};
+        MenuDestination destination{MenuDestination::make_none()};
+    };
+
+    auto accepts_input() const -> bool {
+        return screen != MenuScreen::Closed && transaction != SettingsTransaction::Saving &&
+               transaction != SettingsTransaction::Closing;
+    }
+
+    SettingsPrompt settings_prompt_;
     std::vector<CatalogControl> levels_;
     std::vector<std::string> profile_ids_;
     std::vector<std::string> outcome_ids_;
     std::string active_profile_id_;
-    std::optional<MenuTarget> pending_destination_;
     std::string profile_display_name_;
 };
-#ifdef IOJ_NATIVE_POLICY_ACTIVE
-#pragma clang diagnostic pop
-#endif
 }

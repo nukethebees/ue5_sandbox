@@ -9,6 +9,7 @@
 #include <charconv>
 #include <string_view>
 #include <system_error>
+#include <utility>
 
 namespace ioj {
 auto settings_category(MainMenuItem page) -> std::optional<GameSettingCategory> {
@@ -168,7 +169,7 @@ void PlayerMenu::open(MenuScreen next, bool content) {
         focus = MenuTarget{MenuTarget::Kind::Level, selected_level};
     }
     category = levels::authoring::LevelCatalogCategory::Playable;
-    pending_destination_.reset();
+    settings_prompt_ = {};
     transaction = {};
     profile_page = ProfilePage::Browse;
     draft.cancel();
@@ -181,24 +182,36 @@ void PlayerMenu::select_page(MainMenuItem item) {
     }
 }
 
-auto PlayerMenu::request_leave(MenuTarget destination) -> bool {
-    if (draft.is_dirty()) {
-        pending_destination_ = std::move(destination);
-        set_transaction(SettingsTransaction::ConfirmLeave);
+auto PlayerMenu::confirm_navigation(MenuDestination destination) -> bool {
+    assert(!navigation_blocked());
+    auto const current{screen == MenuScreen::Pause ? MenuDestination::make_pause_item(pause_item())
+                                                   : MenuDestination::make_page(page)};
+    if (destination == current || !draft.is_dirty()) {
         return false;
     }
+
+    settings_prompt_.destination = destination;
+    set_transaction(SettingsTransaction::ConfirmLeave);
     return true;
 }
 
-auto PlayerMenu::finish_leave(bool accepted) -> std::optional<MenuUpdate> {
-    auto const destination{std::exchange(pending_destination_, {})};
-    if (!destination || !accepted) {
-        return {};
+auto PlayerMenu::dismiss_settings_prompt() -> MenuDestination {
+    assert(transaction == SettingsTransaction::ConfirmLeave ||
+           transaction == SettingsTransaction::Saving);
+    transaction = SettingsTransaction::Closing;
+    return std::exchange(settings_prompt_.destination, MenuDestination::make_none());
+}
+
+auto PlayerMenu::close_settings_prompt(SettingsPromptResult result) -> MenuUpdate {
+    assert(transaction == SettingsTransaction::Closing);
+    if (result == SettingsPromptResult::Discard) {
+        draft.cancel();
     }
-    if (destination->kind == MenuTarget::Kind::Page && destination->page() != MainMenuItem::Quit) {
-        select_page(destination->page());
-    }
-    return MenuUpdate{*destination, MenuOperation::Activate};
+
+    set_transaction(SettingsTransaction::Editing);
+    return {focus,
+            result == SettingsPromptResult::Saved ? MenuOperation::RefreshSettings
+                                                  : MenuOperation::Focus};
 }
 
 auto MenuPresentation::display_seconds_remaining() const -> int {
@@ -213,10 +226,11 @@ void PlayerMenu::set_transaction(SettingsTransaction next) {
         return;
     }
     if (next == SettingsTransaction::Editing) {
-        focus = return_focus_;
+        focus = settings_prompt_.return_focus;
+        settings_prompt_.destination = MenuDestination::make_none();
     } else {
         if (transaction == SettingsTransaction::Editing) {
-            return_focus_ = focus;
+            settings_prompt_.return_focus = focus;
         }
         if (next != SettingsTransaction::Saving) {
             focus = next == SettingsTransaction::ConfirmLeave ? MenuControl::Save
@@ -329,7 +343,7 @@ auto PlayerMenu::primary_target(PlayerSettingsView const& settings) const -> Men
 }
 
 auto PlayerMenu::edit_text(MenuControl control, std::string text) -> std::optional<MenuUpdate> {
-    if (screen == MenuScreen::Closed || transaction == SettingsTransaction::Saving) {
+    if (!accepts_input()) {
         return {};
     }
     if (control == MenuControl::ProfileName && profile_page == ProfilePage::Create) {
@@ -361,7 +375,7 @@ auto PlayerMenu::activate(MenuTarget target,
                           PlayerSettingsView const& settings,
                           std::span<ScreenResolution const> resolutions)
     -> std::optional<MenuUpdate> {
-    if (transaction == SettingsTransaction::Saving || screen == MenuScreen::Closed) {
+    if (!accepts_input()) {
         return {};
     }
     if (target.kind == MenuTarget::Kind::Binding) {
@@ -376,15 +390,10 @@ auto PlayerMenu::activate(MenuTarget target,
         if (screen != MenuScreen::Main || navigation_blocked()) {
             return {};
         }
-        auto const item{target.page()};
-        if (item != page && !request_leave(item)) {
-            return MenuUpdate{focus, MenuOperation::Focus};
-        }
-        if (item != MainMenuItem::Quit) {
-            select_page(item);
-        }
-    } else if (draft.binding_edit().prompt != BindingPrompt::Closed ||
-               !std::ranges::contains(content_targets(settings), target)) {
+        return MenuUpdate{std::move(target), MenuOperation::Activate};
+    }
+    if (draft.binding_edit().prompt != BindingPrompt::Closed ||
+        !std::ranges::contains(content_targets(settings), target)) {
         return {};
     }
     focus = target;
@@ -475,7 +484,7 @@ auto PlayerMenu::navigate(MenuCommand command,
                           std::span<ScreenResolution const> resolutions)
     -> std::optional<MenuUpdate> {
     using enum MenuCommand;
-    if (transaction == SettingsTransaction::Saving || screen == MenuScreen::Closed) {
+    if (!accepts_input()) {
         return {};
     }
     if (command == Accept) {

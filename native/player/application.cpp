@@ -15,6 +15,7 @@
 #include <ioj/input/input_command.h>
 #include <ioj/levels/authoring/definition_reader.h>
 #include <ioj/memory/bump_resource.h>
+#include <ioj/menu/menu_destination.h>
 #include <ioj/menu/player_menu.h>
 #include <ioj/presentation/level_catalog.h>
 #include <ioj/presentation/profile_view.h>
@@ -228,7 +229,7 @@ auto Application::consume_replies(host::UnrealMessages const& incoming, LevelCon
                 switch (event.kind) {
                     case host::PauseWidgetEventKind::Activate:
                         if (!menu.navigation_blocked()) {
-                            choose_pause(event.item, level);
+                            request_navigation(MenuDestination::make_pause_item(event.item), level);
                         }
                         break;
                     case host::PauseWidgetEventKind::Select:
@@ -294,7 +295,7 @@ auto Application::consume_replies(host::UnrealMessages const& incoming, LevelCon
                             errors_.add(ApplicationError::ApplySettings, std::string{reply.error})};
                     }
                 } else {
-                    finish_preferences(reply, level);
+                    finish_preferences(reply);
                 }
                 break;
             }
@@ -363,7 +364,8 @@ void Application::handle_action(host::PlayerAction action, LevelControls& level)
             break;
         case RequestResume:
             if (menu.screen == MenuScreen::Pause && !menu.navigation_blocked()) {
-                choose_pause(host::PauseMenuItem::Resume, &level);
+                request_navigation(MenuDestination::make_pause_item(host::PauseMenuItem::Resume),
+                                   &level);
                 return;
             }
             break;
@@ -388,13 +390,42 @@ void Application::handle_action(host::PlayerAction action, LevelControls& level)
             return;
     }
 }
-void Application::choose_pause(host::PauseMenuItem item, LevelControls* level) {
-    auto const& menu{menu_.presentation()};
-    if (item != menu_.pause_item() && !menu_.request_leave(item)) {
-        present_menu({menu.focus, MenuOperation::Focus});
+void Application::request_navigation(MenuDestination destination, LevelControls* level) {
+    if (menu_.confirm_navigation(destination)) {
+        present_menu({menu_.presentation().focus, MenuOperation::Focus});
         return;
     }
+
+    navigate_to(destination, level);
+}
+void Application::navigate_to(MenuDestination destination, LevelControls* level) {
+    auto const screen{menu_.presentation().screen};
+    switch (destination.kind()) {
+        case MenuDestinationKind::Page: {
+            if (screen != MenuScreen::Main) {
+                return;
+            }
+            auto const page{destination.page()};
+            if (page == MainMenuItem::Quit) {
+                work_.order.push_back(ApplicationWork::make_quit());
+                return;
+            }
+
+            menu_.select_page(page);
+            present_menu({page, MenuOperation::Activate});
+            return;
+        }
+        case MenuDestinationKind::PauseItem:
+            if (screen != MenuScreen::Pause) {
+                return;
+            }
+            break;
+        case MenuDestinationKind::None:
+            std::unreachable();
+    }
+
     using enum host::PauseMenuItem;
+    auto const item{destination.pause_item()};
     switch (item) {
         case Resume:
             if (level && phase_ == PresentationPhase::Presenting) {
@@ -415,12 +446,6 @@ void Application::choose_pause(host::PauseMenuItem item, LevelControls* level) {
         case Quit:
             work_.order.push_back(ApplicationWork::make_quit());
             return;
-    }
-}
-void Application::finish_leave(bool accepted, LevelControls* level) {
-    if (auto update{menu_.finish_leave(accepted)}) {
-        apply_menu(std::move(*update), level);
-        return;
     }
 }
 void Application::dispatch_menu_command(InputCommand command, LevelControls* level) {
@@ -449,7 +474,7 @@ void Application::dispatch_menu_command(InputCommand command, LevelControls* lev
         !menu.navigation_blocked()) {
         auto const before{menu.focus};
         if (auto item{menu_.navigate_pause(navigation)}) {
-            choose_pause(*item, level);
+            request_navigation(MenuDestination::make_pause_item(*item), level);
             return;
         }
         if (before != menu.focus) {
@@ -554,11 +579,11 @@ void Application::apply_menu(MenuUpdate update, LevelControls* level) {
     }
     auto const& target{update.target};
     if (target.kind == MenuTarget::Kind::PauseItem) {
-        choose_pause(target.pause_item(), level);
+        request_navigation(MenuDestination::make_pause_item(target.pause_item()), level);
         return;
     }
-    if (target.kind == MenuTarget::Kind::Page && target.page() == MainMenuItem::Quit) {
-        work_.order.push_back(ApplicationWork::make_quit());
+    if (target.kind == MenuTarget::Kind::Page) {
+        request_navigation(MenuDestination::make_page(target.page()), level);
         return;
     }
     if (target.kind == MenuTarget::Kind::Profile || target.kind == MenuTarget::Kind::Outcome) {
@@ -594,22 +619,17 @@ void Application::apply_menu(MenuUpdate update, LevelControls* level) {
         case Save:
         case Apply:
         case KeepDisplay:
-            apply_preferences(level);
+            apply_preferences();
             return;
         case RevertDisplay:
             revert_display(host::ViewportOperation::Revert);
             return;
         case Stay:
-        case Discard: {
-            bool const discard{target.control() == Discard};
-            menu_.set_transaction(SettingsTransaction::Editing);
-            if (discard) {
-                menu_.settings_draft().cancel();
-            }
-            present_menu({menu.focus, MenuOperation::Focus});
-            finish_leave(discard, level);
+        case Discard:
+            work_.close_settings_prompt(menu_,
+                                        target.control() == Discard ? SettingsPromptResult::Discard
+                                                                    : SettingsPromptResult::Stay);
             return;
-        }
         case ConfirmCreate:
         case ActivateProfile:
         case RefreshProfiles:
@@ -625,7 +645,7 @@ void Application::apply_menu(MenuUpdate update, LevelControls* level) {
 /* **************************************** */
 // Preferences and display confirmation
 /* **************************************** */
-void Application::apply_preferences(LevelControls* level) {
+void Application::apply_preferences() {
     auto& draft{menu_.settings_draft()};
     auto const& menu{menu_.presentation()};
     auto const category{settings_category(menu.page)};
@@ -642,7 +662,7 @@ void Application::apply_preferences(LevelControls* level) {
             window_.preview({values.video.window_mode, values.video.resolution}, endpoint_)};
         if (!result) {
             show_error(ApplicationError::ConfigureWindow, std::move(result.error()));
-            menu_.finish_leave(false);
+            menu_.set_transaction(SettingsTransaction::Editing);
             if (window_.has_preview()) {
                 revert_display(host::ViewportOperation::Rollback);
             }
@@ -658,7 +678,7 @@ void Application::apply_preferences(LevelControls* level) {
         endpoint_.apply_settings({host::PreferenceOperation::Save, *category, values});
         return;
     }
-    finish_preferences({host::PreferenceOperation::Save, *category, {}}, level);
+    finish_preferences({host::PreferenceOperation::Save, *category, {}});
 }
 void Application::revert_display(host::ViewportOperation operation) {
     auto result{window_.revert_preview(endpoint_, operation)};
@@ -685,7 +705,7 @@ auto Application::finish_viewport(host::ViewportResult result) -> ApplicationRes
         case Preview:
             if (!result.synchronized) {
                 show_error(ApplicationError::SynchronizeViewport, mismatch);
-                menu_.finish_leave(false);
+                menu_.set_transaction(SettingsTransaction::Editing);
                 revert_display(host::ViewportOperation::Rollback);
                 break;
             }
@@ -701,7 +721,6 @@ auto Application::finish_viewport(host::ViewportResult result) -> ApplicationRes
                     menu_.settings_draft().cancel();
                 }
                 menu_.set_transaction(SettingsTransaction::Editing);
-                menu_.finish_leave(false);
             } else {
                 show_error(ApplicationError::SynchronizeViewport, mismatch);
                 menu_.set_transaction(SettingsTransaction::ConfirmDisplay);
@@ -712,7 +731,7 @@ auto Application::finish_viewport(host::ViewportResult result) -> ApplicationRes
     }
     return {};
 }
-void Application::finish_preferences(host::SettingsAppliedView reply, LevelControls* level) {
+void Application::finish_preferences(host::SettingsAppliedView reply) {
     auto& draft{menu_.settings_draft()};
     if (reply.operation == host::PreferenceOperation::Restore) {
         if (!reply.error.empty()) {
@@ -740,8 +759,8 @@ void Application::finish_preferences(host::SettingsAppliedView reply, LevelContr
                 errors_.add(ApplicationError::SaveSettings, std::move(saved.error()))};
         }
     }
-    menu_.set_transaction(SettingsTransaction::Editing);
     if (!result) {
+        menu_.set_transaction(SettingsTransaction::Editing);
         if (category == GameSettingCategory::Video && window_.has_preview()) {
             revert_display(host::ViewportOperation::Rollback);
         }
@@ -749,6 +768,7 @@ void Application::finish_preferences(host::SettingsAppliedView reply, LevelContr
             endpoint_.apply_settings({host::PreferenceOperation::Restore, category, original});
         }
         endpoint_.show_error(errors_.message(result.error()));
+        present_menu({menu_.presentation().focus, MenuOperation::RefreshSettings});
     } else {
         switch (category) {
             case GameSettingCategory::Video:
@@ -767,9 +787,8 @@ void Application::finish_preferences(host::SettingsAppliedView reply, LevelContr
         }
         publish_settings();
         draft.begin(settings_.view().applied_values, settings_.view().defaults);
+        work_.close_settings_prompt(menu_, SettingsPromptResult::Saved);
     }
-    present_menu({menu_.presentation().focus, MenuOperation::RefreshSettings});
-    finish_leave(result.has_value(), level);
 }
 void Application::show_error(ApplicationError reason, std::string message) {
     auto const error{errors_.add(reason, std::move(message))};
@@ -978,6 +997,16 @@ auto Application::dispatch_work(PlayState& state) -> std::expected<bool, ErrorHa
         auto const item{work_.order[i]};
         ApplicationResult result;
         switch (item.kind()) {
+            case LoopControl::CloseSettingsPrompt: {
+                if (menu_.presentation().transaction != SettingsTransaction::Closing) {
+                    break;
+                }
+                present_menu(menu_.close_settings_prompt(item.close_settings_prompt()));
+                break;
+            }
+            case LoopControl::Navigate:
+                navigate_to(item.navigate(), state.level ? &state.level->controls : nullptr);
+                break;
             case LoopControl::Launch: {
                 auto request{std::move(work_.launches[item.launch().value()])};
                 close_level(state, false, result);

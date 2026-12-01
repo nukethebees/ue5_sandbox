@@ -3,6 +3,8 @@
 #include "player/application_work.h"
 #include <ioj/levels/launch_options.h>
 #include <ioj/levels/level_definition.h>
+#include <ioj/menu/menu_destination.h>
+#include <ioj/menu/player_menu.h>
 #include <ioj/require.h>
 
 #include <cstdint>
@@ -30,6 +32,15 @@ struct LaunchRequest {
 #endif
 
 struct ApplicationQueue {
+    void close_settings_prompt(PlayerMenu& menu, SettingsPromptResult result) {
+        auto const destination{menu.dismiss_settings_prompt()};
+        order.push_back(ApplicationWork::make_close_settings_prompt(result));
+        if (result != SettingsPromptResult::Stay &&
+            destination.kind() != MenuDestinationKind::None) {
+            order.push_back(ApplicationWork::make_navigate(destination));
+        }
+    }
+
     void launch(LaunchRequest request) {
         auto const index{launches.size()};
         require(index <= LaunchRequestIndex::value_layout.value_mask,

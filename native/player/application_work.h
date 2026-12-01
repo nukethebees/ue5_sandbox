@@ -5,6 +5,7 @@
 
 #include "ioj/enum_strings.h"
 #include "ioj/enum_traits.h"
+#include "ioj/menu/menu_destination.h"
 #include "ioj/min_max.h"
 #include "ioj/packed_value.h"
 
@@ -12,6 +13,7 @@
 #include <cassert>
 #include <compare>
 #include <cstdint>
+#include <utility>
 
 namespace ioj {
 using ApplicationErrorUnderlying = std::uint8_t;
@@ -137,12 +139,14 @@ enum class LoopControl : LoopControlUnderlying {
     Ready,
     Completed,
     RecoverToMainMenu,
+    CloseSettingsPrompt,
+    Navigate,
 };
 
 template <>
 inline constexpr MinMax<LoopControl> enum_range<LoopControl>{
     LoopControl::Launch,
-    LoopControl::RecoverToMainMenu,
+    LoopControl::Navigate,
 };
 
 struct ApplicationWork;
@@ -166,12 +170,23 @@ struct ApplicationWork : detail::ApplicationWorkBase {
     // recover_to_main_menu
     static constexpr PackedField<storage_type, storage_type, 3, 29> recover_to_main_menu_layout{};
 
+    // close_settings_prompt
+    static constexpr PackedField<storage_type, SettingsPromptResult, 3, 2>
+        close_settings_prompt_layout{};
+
+    // navigate
+    static constexpr PackedField<storage_type, storage_type, 3, 6> navigate_layout{};
+
     constexpr ApplicationWork() noexcept = delete;
 
     [[nodiscard]] constexpr auto operator<=>(ApplicationWork const&) const noexcept = default;
 
     [[nodiscard]] static constexpr auto is_valid_kind(LoopControl const value) noexcept -> bool {
-        return value <= kind_layout.range.max;
+        return std::to_underlying(value) <= kind_layout.value_mask;
+    }
+    [[nodiscard]] static constexpr auto
+        is_valid_close_settings_prompt(SettingsPromptResult const value) noexcept -> bool {
+        return value <= close_settings_prompt_layout.range.max;
     }
     [[nodiscard]] static constexpr auto make_launch(LaunchRequestIndex const launch_value) noexcept
         -> ApplicationWork {
@@ -190,6 +205,24 @@ struct ApplicationWork : detail::ApplicationWorkBase {
             packed_pack<decltype(kind_layout)>(LoopControl::RecoverToMainMenu) |
             packed_pack<decltype(recover_to_main_menu_layout)>(
                 static_cast<storage_type>(recover_to_main_menu_value.raw_value()))))};
+        return result;
+    }
+    [[nodiscard]] static constexpr auto
+        make_close_settings_prompt(SettingsPromptResult const close_settings_prompt_value) noexcept
+        -> ApplicationWork {
+        assert((is_valid_close_settings_prompt(close_settings_prompt_value)));
+        auto result{from_raw(static_cast<storage_type>(
+            packed_pack<decltype(kind_layout)>(LoopControl::CloseSettingsPrompt) |
+            packed_pack<decltype(close_settings_prompt_layout)>(close_settings_prompt_value)))};
+        return result;
+    }
+    [[nodiscard]] static constexpr auto make_navigate(MenuDestination const navigate_value) noexcept
+        -> ApplicationWork {
+        assert((navigate_value.is_valid()));
+        auto result{from_raw(
+            static_cast<storage_type>(packed_pack<decltype(kind_layout)>(LoopControl::Navigate) |
+                                      packed_pack<decltype(navigate_layout)>(
+                                          static_cast<storage_type>(navigate_value.raw_value()))))};
         return result;
     }
     [[nodiscard]] static constexpr auto make_return_to_main_menu() noexcept -> ApplicationWork {
@@ -229,6 +262,13 @@ struct ApplicationWork : detail::ApplicationWorkBase {
                 return ErrorHandle::from_raw(static_cast<ErrorHandle::storage_type>(
                                                  extract<decltype(recover_to_main_menu_layout)>()))
                     .is_valid();
+            case LoopControl::CloseSettingsPrompt:
+                return is_valid_close_settings_prompt(
+                    extract<decltype(close_settings_prompt_layout)>());
+            case LoopControl::Navigate:
+                return MenuDestination::from_raw(static_cast<MenuDestination::storage_type>(
+                                                     extract<decltype(navigate_layout)>()))
+                    .is_valid();
             default:
                 return false;
         }
@@ -248,6 +288,17 @@ struct ApplicationWork : detail::ApplicationWorkBase {
         assert((kind() == LoopControl::RecoverToMainMenu));
         return ErrorHandle::from_raw(static_cast<ErrorHandle::storage_type>(
             extract<decltype(recover_to_main_menu_layout)>()));
+    }
+
+    [[nodiscard]] constexpr auto close_settings_prompt() const noexcept -> SettingsPromptResult {
+        assert((kind() == LoopControl::CloseSettingsPrompt));
+        return extract<decltype(close_settings_prompt_layout)>();
+    }
+
+    [[nodiscard]] constexpr auto navigate() const noexcept -> MenuDestination {
+        assert((kind() == LoopControl::Navigate));
+        return MenuDestination::from_raw(
+            static_cast<MenuDestination::storage_type>(extract<decltype(navigate_layout)>()));
     }
 };
 

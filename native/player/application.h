@@ -11,6 +11,7 @@
 #include <ioj/input/input_command.h>
 #include <ioj/levels/launch_options.h>
 #include <ioj/levels/level_definition.h>
+#include <ioj/menu/menu_destination.h>
 #include <ioj/profiles/profile_manager.h>
 #include <ioj/profiles/save_browser.h>
 #include <ioj/settings/player_settings.h>
@@ -76,13 +77,13 @@ class Application {
     auto menu_route() const -> InputRoute;
     auto level_route(LevelControls const& level) const -> InputRoute;
     void handle_action(host::PlayerAction action, LevelControls& level);
-    void choose_pause(host::PauseMenuItem item, LevelControls* level);
-    void finish_leave(bool accepted, LevelControls* level);
+    void request_navigation(MenuDestination destination, LevelControls* level);
+    void navigate_to(MenuDestination destination, LevelControls* level);
     void apply_menu(MenuUpdate update, LevelControls* level);
     void present_menu(MenuUpdate update);
-    void apply_preferences(LevelControls* level);
+    void apply_preferences();
     void revert_display(host::ViewportOperation operation);
-    void finish_preferences(host::SettingsAppliedView reply, LevelControls* level);
+    void finish_preferences(host::SettingsAppliedView reply);
     void show_error(ApplicationError reason, std::string message);
     void publish_settings();
     void publish_catalog();
