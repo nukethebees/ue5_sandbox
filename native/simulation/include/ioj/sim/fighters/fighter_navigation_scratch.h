@@ -11,8 +11,7 @@
 
 namespace ioj::sim::fighters {
 struct NavigationScratch {
-    NavigationScratch(std::pmr::memory_resource* const scratch_resource,
-                      NavigationCounters& counters)
+    explicit NavigationScratch(std::pmr::memory_resource* const scratch_resource)
         : ready_fighter_indices{scratch_resource}
         , line_of_sight_starts{*scratch_resource}
         , line_of_sight_ends{*scratch_resource}
@@ -21,8 +20,7 @@ struct NavigationScratch {
         , blocked_fighter_indices{scratch_resource}
         , trace_fighter_indices{scratch_resource}
         , trace_choice_indices{scratch_resource}
-        , observed_risk_tiers{scratch_resource}
-        , counters{counters} {}
+        , observed_risk_tiers{scratch_resource} {}
 
     FrameArray<std::uint32_t> ready_fighter_indices;
     Vectors3f line_of_sight_starts;
@@ -33,6 +31,6 @@ struct NavigationScratch {
     FrameArray<std::uint32_t> trace_fighter_indices;
     FrameArray<std::int8_t> trace_choice_indices;
     FrameArray<std::uint8_t> observed_risk_tiers;
-    NavigationCounters& counters;
+    NavigationCounters counters{};
 };
 }

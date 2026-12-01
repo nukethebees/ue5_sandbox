@@ -66,7 +66,7 @@ static void publish_navigation_counters(NavigationCounters const& counters) {
     profiling::plot("Sandbox/FighterSeparationCandidates", counters.separation_candidate_count);
     profiling::plot("Sandbox/FighterDenseDirectionSelections",
                     counters.dense_direction_selection_count);
-    profiling::plot("Sandbox/FighterSteeringMemory", counters.steering_memory_fighter_count);
+    profiling::plot("Sandbox/FighterSteeringMemory", counters.separating_fighter_count);
     profiling::plot("Sandbox/FighterNavigationClear", counters.clear_risk_count);
     profiling::plot("Sandbox/FighterNavigationNearby", counters.nearby_risk_count);
     profiling::plot("Sandbox/FighterNavigationActive", counters.active_risk_count);
@@ -175,12 +175,10 @@ void Sim::think(ThinkingInputs const inputs) {
     assert(is_lookup_allowed(inputs.clock));
 
     SANDBOX_PROFILE_SCOPE("fighters::Sim::think");
-    inputs.navigation_counters = {};
     plan_instructions(inputs);
     refresh_target_data(inputs);
     plan_attack_positions();
     plan_movement(inputs);
-    publish_navigation_counters(inputs.navigation_counters);
 }
 void Sim::plan_instructions(ThinkingInputs const inputs) {
     auto& manager{inputs.task_manager};
@@ -285,6 +283,7 @@ void Sim::plan_movement(ThinkingInputs const inputs) {
     auto const data{entities_.view()};
     auto const count{data.num()};
     if (count == 0) {
+        publish_navigation_counters({});
         return;
     }
 
@@ -501,7 +500,7 @@ void Sim::update_navigation_steering(ThinkingInputs const inputs) {
         config_.navigation_tick_periods[NavigationRiskTier::Active] * inputs.clock.tick_period())};
     // Partial progress must leave room until the next active scan, including its margin.
     auto const safe_progress_distance{speed * (active_update_interval * 1.25f)};
-    NavigationScratch scratch{scratch_resource, inputs.navigation_counters};
+    NavigationScratch scratch{scratch_resource};
 
     // Only expired countdowns observe the world. Held steering is applied to every mover.
     collect_navigation_updates(scratch);
@@ -513,6 +512,7 @@ void Sim::update_navigation_steering(ThinkingInputs const inputs) {
     scan_alternative_navigation(scratch, clearance, scan_distance, inputs);
     select_navigation_alternatives(scratch, safe_progress_distance);
     apply_navigation_choices(scratch);
+    publish_navigation_counters(scratch.counters);
 }
 void Sim::collect_navigation_updates(NavigationScratch& scratch) {
     SANDBOX_PROFILE_SCOPE("fighters::Sim::collect_navigation_updates");
@@ -860,7 +860,7 @@ void Sim::select_navigation_alternatives(NavigationScratch& scratch,
         choices[fighter_index] = AvoidanceChoice{chosen_choice};
     }
 }
-void Sim::apply_navigation_choices(NavigationScratch const& scratch) {
+void Sim::apply_navigation_choices(NavigationScratch& scratch) {
     SANDBOX_PROFILE_SCOPE("fighters::Sim::apply_navigation_choices");
 
     auto const data{entities_.view()};
@@ -904,7 +904,6 @@ void Sim::apply_navigation_choices(NavigationScratch const& scratch) {
         auto const steering{vector_at(separation_steering, index)};
         if (!native_math::is_nearly_zero(steering.x(), steering.y(), steering.z(), 1.e-4f)) {
             ++scratch.counters.separating_fighter_count;
-            ++scratch.counters.steering_memory_fighter_count;
         }
         auto const choice{choices[element].value()};
         if (is_avoidance_direction_choice(choice)) {

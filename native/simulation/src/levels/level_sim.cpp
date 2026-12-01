@@ -273,7 +273,6 @@ void LevelSim::advance_tick(float const tick_period) {
 
                 turrets::ThinkingInputs const turret_inputs{
                     entity_tables_, clock_, spatial_queries_, lasers_simulation_, phase_memory};
-                fighters::NavigationCounters navigation_counters{};
                 fighters::ThinkingInputs const fighter_inputs{
                     .entity_tables = entity_tables_,
                     .clock = clock_,
@@ -282,7 +281,6 @@ void LevelSim::advance_tick(float const tick_period) {
                     .spatial_query_manager = spatial_queries_,
                     .scratch_resource = phase_memory,
                     .pending_fire_indices = fighter_fire_indices,
-                    .navigation_counters = navigation_counters,
                 };
 
                 turrets_phase.think(turret_inputs);

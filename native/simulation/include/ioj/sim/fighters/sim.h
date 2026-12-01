@@ -94,7 +94,7 @@ struct Sim {
                                    float clearance,
                                    ThinkingInputs const inputs);
     void select_navigation_alternatives(NavigationScratch& scratch, float safe_progress_distance);
-    void apply_navigation_choices(NavigationScratch const& scratch);
+    void apply_navigation_choices(NavigationScratch& scratch);
 
     /* **************************************** */
     // Combat

@@ -16,7 +16,6 @@ struct NavigationCounters {
     std::int32_t separation_query_count{};
     std::int32_t separation_candidate_count{};
     std::int32_t dense_direction_selection_count{};
-    std::int32_t steering_memory_fighter_count{};
     std::int32_t hard_trace_count{};
 };
 } // namespace ioj::sim::fighters

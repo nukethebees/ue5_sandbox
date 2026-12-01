@@ -296,7 +296,6 @@
     (member separation_query_count std::int32_t :initializer "")
     (member separation_candidate_count std::int32_t :initializer "")
     (member dense_direction_selection_count std::int32_t :initializer "")
-    (member steering_memory_fighter_count std::int32_t :initializer "")
     (member hard_trace_count std::int32_t :initializer "")
     (projections (cpp))))
 
