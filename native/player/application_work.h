@@ -90,45 +90,6 @@ struct LaunchRequestIndex : detail::LaunchRequestIndexBase {
 
 static_assert(valid_packed_value_layout<LaunchRequestIndex>());
 
-struct LevelResultIndex;
-
-namespace detail {
-using LevelResultIndexBase = PackedValueBase<LevelResultIndex, PackedStorage<std::uint32_t, 29>{0}>;
-} // namespace detail
-
-struct LevelResultIndex : detail::LevelResultIndexBase {
-  public:
-    // Storage
-    using Base = detail::LevelResultIndexBase;
-    using packed_integer_tag = packed::scalar_tag;
-
-    // value
-    using value_type = std::uint32_t;
-    static constexpr PackedField<storage_type, value_type, 0, storage.encoded_bits> value_layout{};
-
-    constexpr LevelResultIndex() noexcept = default;
-    constexpr explicit LevelResultIndex(value_type const value) noexcept
-        : Base{packed_pack<decltype(value_layout)>(value)} {
-        assert((is_valid_value(value)));
-    }
-
-    [[nodiscard]] constexpr auto operator<=>(LevelResultIndex const&) const noexcept = default;
-
-    [[nodiscard]] static constexpr auto is_valid_value(value_type const value) noexcept -> bool {
-        return static_cast<storage_type>(value) <= value_layout.value_mask;
-    }
-
-    [[nodiscard]] constexpr auto value() const noexcept -> value_type {
-        return extract<decltype(value_layout)>();
-    }
-    constexpr void set_value(value_type const value) noexcept {
-        assert((is_valid_value(value)));
-        insert<decltype(value_layout)>(value);
-    }
-};
-
-static_assert(valid_packed_value_layout<LevelResultIndex>());
-
 struct ErrorHandle;
 
 namespace detail {
@@ -206,9 +167,6 @@ struct ApplicationWork : detail::ApplicationWorkBase {
     // launch
     static constexpr PackedField<storage_type, storage_type, 3, 29> launch_layout{};
 
-    // completed
-    static constexpr PackedField<storage_type, storage_type, 3, 29> completed_layout{};
-
     // recover_to_main_menu
     static constexpr PackedField<storage_type, storage_type, 3, 29> recover_to_main_menu_layout{};
 
@@ -237,15 +195,6 @@ struct ApplicationWork : detail::ApplicationWorkBase {
             static_cast<storage_type>(packed_pack<decltype(kind_layout)>(LoopControl::Launch) |
                                       packed_pack<decltype(launch_layout)>(
                                           static_cast<storage_type>(launch_value.raw_value()))))};
-        return result;
-    }
-    [[nodiscard]] static constexpr auto
-        make_completed(LevelResultIndex const completed_value) noexcept -> ApplicationWork {
-        assert((completed_value.is_valid()));
-        auto result{from_raw(static_cast<storage_type>(
-            packed_pack<decltype(kind_layout)>(LoopControl::Completed) |
-            packed_pack<decltype(completed_layout)>(
-                static_cast<storage_type>(completed_value.raw_value()))))};
         return result;
     }
     [[nodiscard]] static constexpr auto
@@ -288,6 +237,10 @@ struct ApplicationWork : detail::ApplicationWorkBase {
         auto result{from_raw(packed_pack<decltype(kind_layout)>(LoopControl::Ready))};
         return result;
     }
+    [[nodiscard]] static constexpr auto make_completed() noexcept -> ApplicationWork {
+        auto result{from_raw(packed_pack<decltype(kind_layout)>(LoopControl::Completed))};
+        return result;
+    }
     [[nodiscard]] constexpr auto is_valid() const noexcept -> bool {
         if (!Base::is_valid()) {
             return false;
@@ -304,9 +257,7 @@ struct ApplicationWork : detail::ApplicationWorkBase {
             case LoopControl::Ready:
                 return true;
             case LoopControl::Completed:
-                return LevelResultIndex::from_raw(static_cast<LevelResultIndex::storage_type>(
-                                                      extract<decltype(completed_layout)>()))
-                    .is_valid();
+                return true;
             case LoopControl::RecoverToMainMenu:
                 return ErrorHandle::from_raw(static_cast<ErrorHandle::storage_type>(
                                                  extract<decltype(recover_to_main_menu_layout)>()))
@@ -331,12 +282,6 @@ struct ApplicationWork : detail::ApplicationWorkBase {
         assert((kind() == LoopControl::Launch));
         return LaunchRequestIndex::from_raw(
             static_cast<LaunchRequestIndex::storage_type>(extract<decltype(launch_layout)>()));
-    }
-
-    [[nodiscard]] constexpr auto completed() const noexcept -> LevelResultIndex {
-        assert((kind() == LoopControl::Completed));
-        return LevelResultIndex::from_raw(
-            static_cast<LevelResultIndex::storage_type>(extract<decltype(completed_layout)>()));
     }
 
     [[nodiscard]] constexpr auto recover_to_main_menu() const noexcept -> ErrorHandle {

@@ -91,13 +91,18 @@ TEST(ApplicationQueue, KeepsErrorHandlesInPublicationOrderAcrossControlEvents) {
     EXPECT_EQ(errors.reason(queue.order[2].recover_to_main_menu()), ApplicationError::OpenProfiles);
     ASSERT_EQ(queue.order.back().kind(), LoopControl::Completed);
 
+    auto const result{queue.take_pending_level_result()};
+    ASSERT_TRUE(result);
+    EXPECT_EQ(result->tick, sim::SimTick{12});
+    EXPECT_EQ(result->winner, Team::Blue);
+    queue.complete_level({sim::SimTick{}, Team::Red, sim::RunEndReason::LevelCompleted});
     queue.finish_batch();
     ASSERT_EQ(queue.order.size(), 1u);
     ASSERT_EQ(queue.order.front().kind(), LoopControl::Completed);
-    auto const result{queue.take_level_result(queue.order.front().completed())};
-    EXPECT_EQ(result.tick, sim::SimTick{12});
-    EXPECT_EQ(result.winner, Team::Blue);
-    EXPECT_EQ(result.reason, sim::RunEndReason::LevelCompleted);
+    auto const replacement{queue.take_level_result()};
+    EXPECT_EQ(replacement.tick, sim::SimTick{});
+    EXPECT_EQ(replacement.winner, Team::Red);
+    EXPECT_EQ(replacement.reason, sim::RunEndReason::LevelCompleted);
     queue.finish_batch();
     EXPECT_TRUE(queue.order.empty());
     EXPECT_FALSE(queue.take_pending_level_result());

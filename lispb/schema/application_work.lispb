@@ -45,7 +45,6 @@
     (value UnexpectedException)
     (projections (cpp)))
   (integer-scalar LaunchRequestIndex :signed false :bit-width 29 (projections (cpp)))
-  (integer-scalar LevelResultIndex :signed false :bit-width 29 (projections (cpp)))
   (integer-scalar ErrorHandle :signed false :bit-width 29 (projections (cpp)))
   (tagged-union ApplicationWork :layout packed
     (tag LoopControl :native-api true)
@@ -53,7 +52,7 @@
     (case ReturnToMainMenu)
     (case Quit)
     (case Ready)
-    (case Completed @LevelResultIndex)
+    (case Completed)
     (case RecoverToMainMenu @ErrorHandle)
     (case CloseSettingsPrompt @menu_destination/SettingsPromptResult)
     (case Navigate @menu_destination/MenuDestination)

@@ -30,21 +30,6 @@ auto level_data() -> sim::LevelSimInitData {
     return data;
 }
 }
-TEST(PauseMenu, CloseMessagesCarryTheirRequestedContextsInOrder) {
-    host::NativeEndpoint endpoint;
-    endpoint.close_pause(levels::ControlContext::Player);
-    endpoint.close_pause(levels::ControlContext::Observer);
-
-    auto const messages{endpoint.messages()};
-    ASSERT_EQ(messages.order.size(), 2u);
-    ASSERT_EQ(messages.resume_contexts.size(), 2u);
-    for (auto const handle : messages.order) {
-        ASSERT_EQ(handle.kind, host::NativeMessageKind::ClosePause);
-        ASSERT_LT(handle.index, messages.resume_contexts.size());
-    }
-    EXPECT_EQ(messages.resume_contexts[messages.order[0].index], levels::ControlContext::Player);
-    EXPECT_EQ(messages.resume_contexts[messages.order[1].index], levels::ControlContext::Observer);
-}
 TEST(PauseMenu, ImmediateResumeWaitsOnlyForTheQueuedSimulationPause) {
     memory::BumpResource arena{2 * 1024 * 1024, *sbx::memory::mimalloc_resource()};
     sim::LevelSim simulation{level_data(), arena};

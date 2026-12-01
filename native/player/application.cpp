@@ -1063,7 +1063,7 @@ auto Application::dispatch_work(PlayState& state, bool dispatch_completion)
             case LoopControl::Completed:
                 if (dispatch_completion) {
                     assert(state.level);
-                    close_level(state, work_.take_level_result(item.completed()), result);
+                    close_level(state, work_.take_level_result(), result);
                 }
                 break;
             case LoopControl::Ready:

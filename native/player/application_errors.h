@@ -16,26 +16,28 @@ namespace ioj {
 using ApplicationResult = std::expected<void, ErrorHandle>;
 
 class ApplicationErrors {
+    struct Entry {
+        ApplicationError reason;
+        std::string message;
+    };
+
   public:
     auto add(ApplicationError reason, std::string&& message) -> ErrorHandle {
-        auto const index{messages_.size()};
+        auto const index{errors_.size()};
         require(index <= ErrorHandle::value_layout.value_mask,
                 "Application error index exceeds its packed field");
 
-        if (index == reasons_.capacity()) {
-            reasons_.reserve(index * 2 + 1);
-        }
-
-        messages_.push_back(std::move(message));
-        reasons_.push_back(reason);
+        errors_.push_back({reason, std::move(message)});
         return ErrorHandle{static_cast<std::uint32_t>(index)};
     }
 
     auto message(ErrorHandle handle) const -> std::string const& {
-        return messages_[handle.value()];
+        return errors_[handle.value()].message;
     }
 
-    auto reason(ErrorHandle handle) const -> ApplicationError { return reasons_[handle.value()]; }
+    auto reason(ErrorHandle handle) const -> ApplicationError {
+        return errors_[handle.value()].reason;
+    }
 
     void include_failure(ApplicationResult& primary, ApplicationResult next) {
         if (next) {
@@ -59,8 +61,7 @@ class ApplicationErrors {
     }
 
   private:
-    std::vector<std::string> messages_;
-    std::vector<ApplicationError> reasons_;
+    std::vector<Entry> errors_;
     std::vector<ErrorHandle> additional_failures_;
 };
 }

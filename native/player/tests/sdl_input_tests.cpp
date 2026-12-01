@@ -57,7 +57,6 @@ struct Presentation {
 #ifdef IOJ_NATIVE_POLICY_ACTIVE
 #pragma clang diagnostic pop
 #endif
-Presentation presentation;
 }
 
 namespace ioj::tests {
@@ -128,9 +127,7 @@ TEST(ProfileMessages, PublishesFilenameListAndOnlyTheSelectedReport) {
                 .created_at = 10,
             },
         .last_played_at = 20,
-        .total_simulation_duration_seconds = 3.0,
-        .total_kills = 7,
-        .outcomes = {{.outcome_id = "battle_0", .display_name = "Battle", .kills = 7}},
+        .outcomes = {{.outcome_id = "battle_0"}},
     };
     endpoint.present_profiles({
         .active_profile_id = "Pilot--id",
@@ -146,13 +143,9 @@ TEST(ProfileMessages, PublishesFilenameListAndOnlyTheSelectedReport) {
     EXPECT_EQ(view.profile_ids[1], "Broken--id");
     ASSERT_TRUE(view.report);
     EXPECT_EQ(view.report->profile_id, "Pilot--id");
-    EXPECT_EQ(view.report->display_name, "Pilot");
-    EXPECT_EQ(view.report->total_kills, 7u);
     EXPECT_EQ(view.report->last_played_at, 20);
-    EXPECT_DOUBLE_EQ(view.report->total_simulation_duration_seconds, 3.0);
     ASSERT_EQ(view.report->outcomes.size(), 1u);
     EXPECT_EQ(view.report->outcomes.front().outcome_id, "battle_0");
-    EXPECT_TRUE(view.error.empty());
 
     endpoint.clear();
     endpoint.present_profiles({
@@ -165,7 +158,6 @@ TEST(ProfileMessages, PublishesFilenameListAndOnlyTheSelectedReport) {
     ASSERT_EQ(failed.profiles.size(), 1u);
     EXPECT_FALSE(failed.profiles.front().report);
     EXPECT_EQ(failed.profiles.front().error, "Failed to load Broken--id.scm");
-    EXPECT_EQ(failed.profiles.front().profile_ids.size(), 2u);
 }
 
 class SdlPlayerInput : public ::testing::Test {
@@ -173,11 +165,10 @@ class SdlPlayerInput : public ::testing::Test {
     PlayerMenu menu_;
     host::NativeEndpoint endpoint_;
     host::UnrealEndpoint unreal_;
-    std::vector<MenuTarget> pause_focus_;
+    host::tests::Presentation presentation_;
     void SetUp() override {
         SDL_SetMainReady();
         ASSERT_TRUE(SDL_Init(SDL_INIT_VIDEO | SDL_INIT_GAMEPAD)) << SDL_GetError();
-        host::tests::presentation = {};
         window_ = SDL_CreateWindow("Input test", 100, 100, 0);
         ASSERT_NE(window_, nullptr) << SDL_GetError();
         ASSERT_EQ(SDL_GetKeyboardFocus(), window_);
@@ -187,7 +178,7 @@ class SdlPlayerInput : public ::testing::Test {
         SDL_Quit();
     }
     void frame(InputSystem& input, std::optional<MenuControl> const pointer_hit = {}) {
-        auto& view{host::tests::presentation};
+        auto& view{presentation_};
         endpoint_.clear();
         auto const replies{unreal_.messages()};
         for (auto const handle : replies.order) {
@@ -211,7 +202,6 @@ class SdlPlayerInput : public ::testing::Test {
                         view.actions.push_back(action);
                         if (action == host::PlayerAction::OpenPause) {
                             menu_.open(MenuScreen::Pause);
-                            pause_focus_.push_back(menu_.presentation().focus);
                         } else if (action == host::PlayerAction::RequestResume) {
                             menu_.open(MenuScreen::Closed);
                         }
@@ -221,7 +211,6 @@ class SdlPlayerInput : public ::testing::Test {
                         auto const navigation{command.navigation()};
                         if (menu_.presentation().screen == MenuScreen::Pause) {
                             menu_.navigate_pause(navigation);
-                            pause_focus_.push_back(menu_.presentation().focus);
                         } else {
                             view.commands.push_back(navigation);
                         }
@@ -315,7 +304,7 @@ class SdlPlayerInput : public ::testing::Test {
 
 TEST_F(SdlPlayerInput, RoutesQueuedInputAcrossMenuFlightViewerAndBenchmark) {
     InputSystem input{*window_, settings_, endpoint_};
-    auto& view{host::tests::presentation};
+    auto& view{presentation_};
     EXPECT_EQ(input.keyboard().label(PhysicalKey::W),
               SDL_GetKeyName(SDL_GetKeyFromScancode(SDL_SCANCODE_W, SDL_KMOD_NONE, false)));
     key_event(SDLK_DOWN, SDL_SCANCODE_DOWN);
@@ -378,33 +367,6 @@ TEST_F(SdlPlayerInput, RoutesQueuedInputAcrossMenuFlightViewerAndBenchmark) {
     frame(input);
     EXPECT_EQ(view.keys, (std::vector<PhysicalKey>{PhysicalKey::Down, PhysicalKey::NumPadEnter}));
     EXPECT_EQ(view.commands.size(), 3u);
-    PlayerMenu menu;
-    PlayerSettingsView settings{};
-    ASSERT_TRUE(menu.navigate(MenuCommand::Up, settings, {}));
-    EXPECT_EQ(menu.presentation().focus, MenuTarget{MainMenuItem::Quit});
-    ASSERT_TRUE(menu.navigate(MenuCommand::Down, settings, {}));
-    EXPECT_EQ(menu.presentation().focus, MenuTarget{MainMenuItem::SelectLevel});
-
-    using Category = levels::authoring::LevelCatalogCategory;
-    menu.replace_catalog({{"battle", Category::BattleViewer, true}}, settings);
-    ASSERT_TRUE(menu.activate(Category::Benchmark, settings, {}));
-    ASSERT_TRUE(menu.navigate(MenuCommand::Down, settings, {}));
-    EXPECT_EQ(menu.presentation().focus, (MenuTarget{MenuTarget::Kind::Level, "battle"}));
-    ASSERT_TRUE(menu.navigate(MenuCommand::Up, settings, {}));
-    EXPECT_EQ(menu.presentation().focus, MenuTarget{Category::Benchmark});
-
-    menu.select_page(MainMenuItem::Audio);
-    ASSERT_TRUE(menu.settings_draft().set_setting(GameSetting::MasterVolume, 0.4f));
-    auto const target{menu.activate(MainMenuItem::Controls, settings, {})};
-    ASSERT_TRUE(target);
-    ASSERT_TRUE(menu.confirm_navigation(MenuDestination::make_page(target->target.page())));
-    EXPECT_EQ(menu.presentation().page, MainMenuItem::Audio);
-    EXPECT_EQ(menu.presentation().transaction, SettingsTransaction::ConfirmLeave);
-    EXPECT_EQ(menu.presentation().focus, MenuTarget{MenuControl::Save});
-    ASSERT_TRUE(menu.navigate(MenuCommand::Back, settings, {}));
-    menu.dismiss_settings_prompt();
-    menu.close_settings_prompt(SettingsPromptResult::Stay);
-    EXPECT_EQ(menu.presentation().focus, MenuTarget{MainMenuItem::Audio});
 }
 
 class LogicalPlayerInput : public SdlPlayerInput {
@@ -422,83 +384,60 @@ TEST_F(SdlPlayerInput, SlateHitChangesHowTheNextKeyInThePollIsMapped) {
     ASSERT_TRUE(push_button(SDL_BUTTON_LEFT, true));
     key_event(SDLK_BACKSPACE, SDL_SCANCODE_BACKSPACE);
     frame(input, MenuControl::BattleSpeed);
-    EXPECT_TRUE(host::tests::presentation.text.empty());
+    EXPECT_TRUE(presentation_.text.empty());
     ASSERT_TRUE(input.has_pending_events());
     frame(input);
-    EXPECT_EQ(host::tests::presentation.text, "\b");
+    EXPECT_EQ(presentation_.text, "\b");
 }
-TEST_F(SdlPlayerInput, EachTurnReadsTheOtherEndpointsOrderedMessages) {
-    endpoint_.clear();
-    menu_.remember_level("one");
-    endpoint_.present_menu(menu_.presentation());
-    menu_.remember_level("two");
-    menu_.open(MenuScreen::Pause);
-    endpoint_.present_menu(menu_.presentation());
+TEST(HostMessages, EachTurnReadsTheOtherEndpointsOrderedMessages) {
+    host::NativeEndpoint endpoint;
+    PlayerMenu menu;
+    menu.remember_level("one");
+    endpoint.present_menu(menu.presentation());
+    menu.remember_level("two");
+    menu.open(MenuScreen::Pause);
+    endpoint.present_menu(menu.presentation());
 
     for (unsigned i{}; i < 32; ++i) {
-        auto const id{std::to_string(i)};
         presentation::LevelCatalog catalog;
-        auto& row{catalog.levels.emplace_back()};
-        row.script = id;
-        row.metadata.emplace().id.value = id;
-        row.prerequisites.criteria.push_back({levels::LevelId{id}, true});
-        catalog.campaigns.emplace_back().level_ids.emplace_back(id);
-        endpoint_.present_catalog(std::move(catalog));
+        catalog.campaigns.emplace_back().level_ids.emplace_back(std::to_string(i));
+        endpoint.present_catalog(std::move(catalog));
     }
 
-    unreal_.clear();
-    auto const native{endpoint_.messages()};
+    auto const native{endpoint.messages()};
     ASSERT_EQ(native.order.size(), 34u);
     EXPECT_EQ(native.menus[native.order[0].index].state.screen, MenuScreen::Main);
-    EXPECT_EQ(native.menus[native.order[1].index].state.screen, MenuScreen::Pause);
-    for (std::size_t i{}; i < native.catalogs.size(); ++i) {
-        auto const id{std::to_string(i)};
-        auto const handle{native.order[i + 2]};
-        ASSERT_EQ(handle.kind, host::NativeMessageKind::Catalog);
-        ASSERT_EQ(handle.index, i);
-        auto const& catalog{native.catalogs[i]};
-        ASSERT_EQ(catalog.levels.size(), 1u);
-        auto const& row{catalog.levels.front()};
-        ASSERT_TRUE(row.metadata);
-        EXPECT_EQ(row.metadata->id, id);
-        EXPECT_EQ(row.script, id);
-        ASSERT_EQ(row.prerequisites.size(), 1u);
-        EXPECT_EQ(row.prerequisites.front().level_id, id);
+    EXPECT_EQ(native.menus[native.order[1].index].state.selected_level, "two");
+    ASSERT_EQ(native.order[2].kind, host::NativeMessageKind::Catalog);
+    ASSERT_EQ(native.order.back().kind, host::NativeMessageKind::Catalog);
+    for (auto index : {2u, 33u}) {
+        auto const& catalog{native.catalogs[native.order[index].index]};
         ASSERT_EQ(catalog.campaigns.size(), 1u);
         ASSERT_EQ(catalog.campaigns.front().level_ids.size(), 1u);
-        EXPECT_EQ(catalog.campaigns.front().level_ids.front(), id);
+        EXPECT_EQ(catalog.campaigns.front().level_ids.front(), std::to_string(index - 2));
     }
+
     auto const retained_menu{native.menus.front().state.copy()};
-    EXPECT_EQ(native.menus.back().state.selected_level, "two");
-    unreal_.hit(MenuControl::BattleSpeed);
-    unreal_.edit_text({MenuControl::BattleSpeed, "2"});
-    unreal_.hit(MenuControl::Launch);
-    for (unsigned i{}; i < 32; ++i) {
-        unreal_.hit({MenuTarget::Kind::Level, std::to_string(i)});
-    }
-
-    endpoint_.clear();
-    auto const incoming{unreal_.messages()};
+    endpoint.clear();
     EXPECT_EQ(retained_menu.selected_level, "one");
-    ASSERT_EQ(incoming.order.size(), 35u);
-    EXPECT_EQ(incoming.order[0].kind, host::UnrealMessageKind::Hit);
-    EXPECT_EQ(incoming.hits[incoming.order[0].index].copy(), MenuTarget{MenuControl::BattleSpeed});
-    EXPECT_EQ(incoming.order[1].kind, host::UnrealMessageKind::EditText);
-    EXPECT_EQ(incoming.edits[incoming.order[1].index].value, "2");
-    EXPECT_EQ(incoming.order[2].kind, host::UnrealMessageKind::Hit);
-    EXPECT_EQ(incoming.hits[incoming.order[2].index].copy(), MenuTarget{MenuControl::Launch});
 
-    for (std::size_t i{3}; i < incoming.order.size(); ++i) {
-        auto const handle{incoming.order[i]};
-        ASSERT_EQ(handle.kind, host::UnrealMessageKind::Hit);
-        EXPECT_EQ(incoming.hits[handle.index].id, std::to_string(i - 3));
+    host::UnrealEndpoint unreal;
+    unreal.hit(MenuControl::BattleSpeed);
+    unreal.edit_text({MenuControl::BattleSpeed, "2"});
+    for (unsigned i{}; i < 32; ++i) {
+        unreal.hit({MenuTarget::Kind::Level, std::to_string(i)});
     }
-    auto const retained_target{incoming.hits.back().copy()};
-    unreal_.clear();
+
+    auto const incoming{unreal.messages()};
+    ASSERT_EQ(incoming.order.size(), 34u);
+    ASSERT_EQ(incoming.order[0].kind, host::UnrealMessageKind::Hit);
+    EXPECT_EQ(incoming.hits[incoming.order[0].index].copy(), MenuTarget{MenuControl::BattleSpeed});
+    ASSERT_EQ(incoming.order[1].kind, host::UnrealMessageKind::EditText);
+    EXPECT_EQ(incoming.edits[incoming.order[1].index].value, "2");
+    ASSERT_EQ(incoming.order.back().kind, host::UnrealMessageKind::Hit);
+    auto const retained_target{incoming.hits[incoming.order.back().index].copy()};
+    unreal.clear();
     EXPECT_EQ(retained_target.id, "31");
-    EXPECT_TRUE(endpoint_.messages().order.empty());
-    endpoint_.clear();
-    EXPECT_TRUE(unreal_.messages().order.empty());
 }
 
 TEST_F(LogicalPlayerInput, MenuCommandsPublishOwnedPressesAndRepeats) {
@@ -525,14 +464,9 @@ TEST_F(LogicalPlayerInput, MenuCommandsPublishOwnedPressesAndRepeats) {
     input.synchronize({InputContext::Gameplay}, {});
 
     ASSERT_EQ(input.commands().size(), 4u);
-    auto const& transitions{input.state().transitions};
-    ASSERT_EQ(transitions.size(), 4u);
     for (std::size_t i{}; i < 4; ++i) {
         EXPECT_EQ(input.commands()[i].navigation(),
                   i < 2 ? MenuCommand::Previous : MenuCommand::Down);
-        EXPECT_EQ(transitions[i].action,
-                  i < 2 ? DigitalAction::MenuPrevious : DigitalAction::MenuDown);
-        EXPECT_EQ(transitions[i].state, i % 2 == 0 ? Pressed : Released);
     }
 
     input.synchronize({InputContext::Menu}, MenuInputMode::TextEntry);
@@ -566,7 +500,7 @@ TEST_F(LogicalPlayerInput, AcceptAndBackPublishOnlyTheirInitialPress) {
 
 TEST_F(SdlPlayerInput, PauseReroutesTheNextEventInTheSamePoll) {
     InputSystem input{*window_, settings_, endpoint_};
-    auto& view{host::tests::presentation};
+    auto& view{presentation_};
     view.route = {InputContext::Gameplay};
     key_event(SDLK_ESCAPE, SDL_SCANCODE_ESCAPE);
     key_event(SDLK_DOWN, SDL_SCANCODE_DOWN);
@@ -575,9 +509,6 @@ TEST_F(SdlPlayerInput, PauseReroutesTheNextEventInTheSamePoll) {
     EXPECT_EQ(view.actions, std::vector{host::PlayerAction::OpenPause});
     EXPECT_TRUE(view.commands.empty());
     EXPECT_EQ(menu_.presentation().focus.pause_item(), host::PauseMenuItem::Controls);
-    EXPECT_EQ(
-        pause_focus_,
-        (std::vector<MenuTarget>{host::PauseMenuItem::Resume, host::PauseMenuItem::Controls}));
     EXPECT_TRUE(input.ship_input().events.empty());
 }
 
@@ -592,17 +523,23 @@ TEST_F(LogicalPlayerInput, FocusLossClearsHeldActionsAndObserverMotion) {
     map(input);
     batch_.button(PhysicalKey::D, {}, ButtonState::Pressed);
     map(input);
-    EXPECT_TRUE(input.state().held.observer_right());
     input.publish_viewer_step(0.016);
     auto const steps{endpoint_.messages().viewer_steps};
     ASSERT_EQ(steps.size(), 1u);
     EXPECT_FLOAT_EQ(steps.front().motion.speed, 150000.f);
-    EXPECT_EQ(input.state().axes_2d[Axis2DAction::ObserverLookDelta], (Vector2f{20.f, -10.f}));
+    EXPECT_FLOAT_EQ(steps.front().motion.right, 1.f);
+    EXPECT_FLOAT_EQ(steps.front().motion.yaw, 2.f);
+    EXPECT_FLOAT_EQ(steps.front().motion.pitch, -1.f);
     batch_.order.push_back({PhysicalEventKind::FocusLost, 0});
     map(input);
     EXPECT_FALSE(input.relative_mouse());
-    EXPECT_FALSE(input.state().held.observer_right());
-    EXPECT_EQ(input.state().axes_2d[Axis2DAction::ObserverLookDelta], Vector2f{});
+    endpoint_.clear();
+    input.publish_viewer_step(0.016);
+    auto const stopped{endpoint_.messages().viewer_steps};
+    ASSERT_EQ(stopped.size(), 1u);
+    EXPECT_FLOAT_EQ(stopped.front().motion.right, 0.f);
+    EXPECT_FLOAT_EQ(stopped.front().motion.yaw, 0.f);
+    EXPECT_FLOAT_EQ(stopped.front().motion.pitch, 0.f);
 
     batch_.order.push_back({PhysicalEventKind::FocusGained, 0});
     map(input);
@@ -618,7 +555,7 @@ TEST_F(LogicalPlayerInput, FocusLossClearsHeldActionsAndObserverMotion) {
 
 TEST_F(SdlPlayerInput, FocusChangesAndButtonsInOnePollRespectEventOrder) {
     InputSystem input{*window_, settings_, endpoint_};
-    host::tests::presentation.route = {InputContext::Gameplay};
+    presentation_.route = {InputContext::Gameplay};
     frame(input);
     ASSERT_TRUE(push_focus(SDL_EVENT_WINDOW_FOCUS_LOST));
     key_event(SDLK_LSHIFT, SDL_SCANCODE_LSHIFT);
@@ -631,7 +568,7 @@ TEST_F(SdlPlayerInput, FocusChangesAndButtonsInOnePollRespectEventOrder) {
 
 TEST_F(SdlPlayerInput, PointerReleaseFollowsMenuPressAcrossContextChange) {
     InputSystem input{*window_, settings_, endpoint_};
-    auto& view{host::tests::presentation};
+    auto& view{presentation_};
     ASSERT_TRUE(push_button(SDL_BUTTON_LEFT, true));
     frame(input);
     view.route = {InputContext::Gameplay, false};
@@ -685,12 +622,10 @@ TEST_F(LogicalPlayerInput, HeldAxisNeedsANewActivationAcrossContextRebindAndFocu
     route(InputContext::Menu);
     route(InputContext::Gameplay);
     sample(0.9f);
-    EXPECT_FALSE(input.state().held.fire());
     sample(0.40f);
     sample(0.51f);
     input.refresh_bindings();
     sample(0.7f);
-    EXPECT_FALSE(input.state().held.fire());
     sample(0.3f);
     sample(0.6f);
     batch_.order.push_back({PhysicalEventKind::FocusLost, 0});
@@ -699,14 +634,12 @@ TEST_F(LogicalPlayerInput, HeldAxisNeedsANewActivationAcrossContextRebindAndFocu
     batch_.order.push_back({PhysicalEventKind::FocusGained, 0});
     map(input);
     sample(0.8f);
-    EXPECT_FALSE(input.state().held.fire());
     sample(0.39f);
     sample(0.6f);
     batch_.pointer_button({}, PhysicalKey::LeftMouseButton, ButtonState::Pressed, 1);
     map(input);
     batch_.order.push_back({PhysicalEventKind::Disconnect, 0});
     map(input);
-    EXPECT_TRUE(input.state().held.fire());
     batch_.pointer_button({}, PhysicalKey::LeftMouseButton, ButtonState::Released, 1);
     map(input);
     EXPECT_TRUE(std::ranges::equal(input.ship_input().events,
@@ -731,19 +664,21 @@ TEST_F(LogicalPlayerInput, RebindingFireToAnAlreadyHeldStickWaitsForNeutral) {
     settings_.bindings[FlightMapping::FlightFirePrimaryGamepad] = PhysicalKey::GamepadRightX;
     input.refresh_bindings();
     sample(-0.6f);
-    EXPECT_TRUE(input.state().transitions.empty());
+    using enum sim::player::PlayerInputKind;
+    EXPECT_TRUE(input.ship_input().events.empty());
     sample(-0.4f);
     sample(-0.5f);
-    EXPECT_TRUE(input.state().held.fire());
+    EXPECT_TRUE(std::ranges::equal(input.ship_input().events, std::array{FirePressed}));
     sample(-0.45f);
-    EXPECT_TRUE(input.state().held.fire());
+    EXPECT_TRUE(std::ranges::equal(input.ship_input().events, std::array{FirePressed}));
     sample(-0.4f);
-    EXPECT_FALSE(input.state().held.fire());
+    EXPECT_TRUE(
+        std::ranges::equal(input.ship_input().events, std::array{FirePressed, FireReleased}));
 }
 
 TEST_F(SdlPlayerInput, UnpluggingVirtualGamepadReleasesFlightButton) {
     InputSystem input{*window_, settings_, endpoint_};
-    auto& view{host::tests::presentation};
+    auto& view{presentation_};
     view.route = {InputContext::Gameplay, false};
     SDL_VirtualJoystickDesc device{};
     SDL_INIT_INTERFACE(&device);

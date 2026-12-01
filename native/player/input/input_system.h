@@ -54,7 +54,6 @@ class InputSystem {
     void repeat_navigation(double seconds);
     auto relative_mouse() const -> bool;
     auto editing_text() const -> bool;
-    auto state() const -> LogicalInputState const& { return state_; }
     void publish_viewer_step(double seconds);
   private:
     struct RoutedButton {
