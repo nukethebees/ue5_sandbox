@@ -49,7 +49,6 @@ auto Sources::add(std::string_view const path, std::string_view const text) -> S
     paths_.push_back(strings_->intern_retained(path_text));
     lines_.push_back({lines_begin, static_cast<std::uint32_t>(line_offsets_.size()) - lines_begin});
     states_.push_back(SourceFileState::current);
-    includes_.push_back({});
     return id;
 }
 
@@ -61,16 +60,6 @@ auto Sources::filesystem_path(SourceFileId const file) const -> std::filesystem:
     auto result{std::filesystem::path{path(file)}};
     return result.make_preferred();
 }
-void Sources::set_include_spans(SourceFileId const file, std::span<SourceSpan const> const spans) {
-    includes_[file.value] = {static_cast<std::uint32_t>(include_spans_.size()),
-                             static_cast<std::uint32_t>(spans.size())};
-    include_spans_.insert(include_spans_.end(), spans.begin(), spans.end());
-}
-auto Sources::include_spans(SourceFileId const file) const -> std::span<SourceSpan const> {
-    auto const range{includes_[file.value]};
-    return std::span{include_spans_}.subspan(range.offset, range.count);
-}
-
 auto Sources::load(std::filesystem::path const& path, std::string_view const display_path)
     -> SourceFileId {
     auto const absolute{std::filesystem::absolute(path).lexically_normal()};
@@ -173,17 +162,6 @@ void Sources::clear_expansions() {
     expansion_names_.resize(1);
     invocations_.resize(1);
     definitions_.resize(1);
-}
-void Sources::clear() {
-    paths_.resize(1);
-    texts_.resize(1);
-    lines_.resize(1);
-    states_.resize(1);
-    includes_.resize(1);
-    include_spans_.clear();
-    line_offsets_.clear();
-    loaded_files_.clear();
-    clear_expansions();
 }
 
 }

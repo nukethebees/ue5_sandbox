@@ -80,10 +80,6 @@ TEST(Strings, InterningAnExistingTemporaryIdRetainsItOutsideTheScope) {
     EXPECT_EQ(strings.intern(temporary), temporary);
     strings.reset_temporary();
     EXPECT_EQ(strings.view(temporary), "value");
-    strings.clear();
-    EXPECT_EQ(strings.byte_size(), 0U);
-    EXPECT_EQ(strings.slice_count(), 1U);
-    EXPECT_EQ(strings.find("value"), StringId{});
 }
 
 TEST(Strings, EmbeddedNullsArePartOfTheInternedValue) {

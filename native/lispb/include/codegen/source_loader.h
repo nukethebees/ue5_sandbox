@@ -1,11 +1,12 @@
 #pragma once
-#include <codegen/loaded_module_source.h>
 #include <codegen/loaded_type_registry.h>
 #include <codegen/schema/manifest.h>
+#include <codegen/schema/module_handle.h>
 #include <codegen/sexpr/indices.h>
 
 #include <filesystem>
 #include <span>
+#include <vector>
 
 namespace lispb {
 struct CompilerStorage;
@@ -15,12 +16,9 @@ namespace lispb::codegen {
 
 auto load_type_registry(CompilerStorage& storage, std::filesystem::path const& root)
     -> LoadedTypeRegistry;
-// Parse an existing source without reading its root path; includes resolve beside that path.
-auto parse_type_registry(CompilerStorage& storage, sexpr::SourceFileId root) -> LoadedTypeRegistry;
-auto parse_module_source(CompilerStorage& storage, sexpr::SourceFileId file) -> LoadedModuleSource;
+auto parse_module_source(CompilerStorage& storage, sexpr::SourceFileId file)
+    -> std::vector<ModuleHandle>;
 
-auto load_module_source(CompilerStorage& storage, std::filesystem::path const& path)
-    -> LoadedModuleSource;
 auto load_sources(CompilerStorage& storage,
                   LoadedTypeRegistry const& registry,
                   std::span<std::filesystem::path const> module_paths) -> Manifest;

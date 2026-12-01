@@ -56,7 +56,7 @@ auto parse_test_manifest(CompilerTestContext& ctx,
     return {manifest_schema_version,
             make_test_registry(ctx, registrations),
             storage.declarations,
-            parse_module_source(storage, file).modules};
+            parse_module_source(storage, file)};
 }
 auto find_test_type(schema::TypeGraph const& graph, std::string_view module, std::string_view name)
     -> std::optional<schema::TypeId> {

@@ -9,7 +9,6 @@
 
 #include <cstdint>
 #include <filesystem>
-#include <span>
 #include <string>
 #include <string_view>
 #include <unordered_map>
@@ -36,8 +35,6 @@ class Sources {
     [[nodiscard]] auto path_id(SourceFileId file) const -> StringId;
     [[nodiscard]] auto text_id(SourceFileId file) const -> StringId;
     [[nodiscard]] auto filesystem_path(SourceFileId file) const -> std::filesystem::path;
-    void set_include_spans(SourceFileId file, std::span<SourceSpan const> spans);
-    [[nodiscard]] auto include_spans(SourceFileId file) const -> std::span<SourceSpan const>;
     [[nodiscard]] auto span(SourceFileId file, std::uint32_t begin, std::uint32_t end) const
         -> SourceSpan;
     [[nodiscard]] auto location(SourceSpan span) const -> SourceLocation;
@@ -49,8 +46,6 @@ class Sources {
     // Recheck disk-backed files on their next load; preserve unsaved document overlays.
     void refresh();
     void clear_expansions();
-    // Discard loaded documents and lookup state without changing the owning stores.
-    void clear();
   private:
     Strings* strings_;
     Diagnostics* diagnostics_;
@@ -58,8 +53,6 @@ class Sources {
     std::vector<StringId> texts_{{}};
     std::vector<HandleRange> lines_{{}};
     std::vector<SourceFileState> states_{{}};
-    std::vector<HandleRange> includes_{{}};
-    std::vector<SourceSpan> include_spans_;
     std::vector<std::uint32_t> line_offsets_;
     std::vector<StringId> expansion_names_{{}};
     std::vector<SourceSpan> invocations_{{}};

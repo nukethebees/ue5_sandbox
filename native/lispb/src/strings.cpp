@@ -50,14 +50,6 @@ void Strings::reset_temporary() {
     }
     temporary_bytes_.clear();
 }
-void Strings::clear() {
-    assert(!temporary_);
-    interned_.clear();
-    slices_.resize(1);
-    free_slices_.clear();
-    retained_bytes_.clear();
-    temporary_bytes_.clear();
-}
 auto Strings::byte_size() const -> std::size_t {
     return retained_bytes_.size() + temporary_bytes_.size();
 }

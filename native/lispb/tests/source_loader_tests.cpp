@@ -96,29 +96,6 @@ struct ParameterDefaultCase {
     char const* default_value;
 };
 
-TEST(CompilerStorage, RebuildsAfterFullResetWithoutRetainingSourceText) {
-    CompilerStorage storage;
-    auto const initial_bytes{storage.strings.byte_size()};
-    constexpr std::string_view source{
-        "(module game :header \"Game.h\" (record Value (member count std::uint32_t)))"};
-    std::optional<std::size_t> populated_bytes;
-    for (int iteration{}; iteration < 3; ++iteration) {
-        storage.reset();
-        EXPECT_EQ(storage.strings.byte_size(), initial_bytes);
-        EXPECT_EQ(storage.diagnostics.size(), 0U);
-
-        auto const file{storage.sources.add("reset.lispb", source)};
-        auto const loaded{parse_module_source(storage, file)};
-        ASSERT_EQ(loaded.modules.size(), 1U);
-        EXPECT_EQ(storage.sources.text(file), source);
-        auto const bytes{storage.strings.byte_size()};
-        if (populated_bytes) {
-            EXPECT_EQ(bytes, *populated_bytes);
-        }
-        populated_bytes = bytes;
-    }
-}
-
 class TemporaryManifest {
   public:
     TemporaryManifest() {
@@ -153,9 +130,6 @@ class TemporaryManifest {
     }
     auto render(Manifest manifest) const -> std::vector<GeneratedFile> {
         return render_test_manifest(ctx, std::move(manifest));
-    }
-    auto lower(Manifest manifest) const -> std::vector<ModuleId> {
-        return lower_test_manifest(ctx, std::move(manifest));
     }
     auto graph() const -> lispb::schema::TypeGraph {
         auto manifest{load()};
@@ -231,10 +205,9 @@ struct InvalidSourceCase {
 class SourceLoaderInvalidRecord : public testing::TestWithParam<InvalidSourceCase> {};
 
 TEST_P(SourceLoaderInvalidRecord, RejectsInvalidDeclaration) {
-    TemporaryManifest files;
-    files.write_root(std::string{"(module records :header \"Records.h\" "} + GetParam().source +
-                     ")");
-    EXPECT_THROW(static_cast<void>(files.lower(files.load())), std::exception);
+    CompilerTestContext ctx;
+    auto const source{std::string{R"((module test :header "Test.h" )"} + GetParam().source + ")"};
+    EXPECT_THROW(lower_test_manifest(ctx, parse_test_manifest(ctx, source)), std::exception);
 }
 
 INSTANTIATE_TEST_SUITE_P(
@@ -568,10 +541,9 @@ TEST_F(SourceLoaderTest, RecordMethodSignaturesRejectLayoutOnlyTypesAndCompleteD
 class SourceLoaderInvalidDeclaration : public testing::TestWithParam<InvalidSourceCase> {};
 
 TEST_P(SourceLoaderInvalidDeclaration, RejectsInvalidSyntax) {
-    TemporaryManifest files;
-    files.write_root(std::string{R"((module invalid :header "Invalid.h" )"} + GetParam().source +
-                     ")");
-    EXPECT_THROW(files.load(), lispb::codegen::sexpr::SourceError);
+    CompilerTestContext ctx;
+    auto const source{std::string{R"((module test :header "Test.h" )"} + GetParam().source + ")"};
+    EXPECT_THROW(parse_test_manifest(ctx, source), sexpr::SourceError);
 }
 
 INSTANTIATE_TEST_SUITE_P(
@@ -789,10 +761,6 @@ TEST_F(SourceLoaderTest, IncludedExternalScalarsRetainExternalIdentityAndEnrichP
       (type real :spelling "double" (floating-point :format ieee754-binary64)))");
     auto const registry{load_type_registry(files.ctx.storage, files.path("types.lispb"))};
     ASSERT_EQ(registry.sources.size(), 3);
-    EXPECT_EQ(files.ctx.storage.syntax
-                  .span(registry.declarations.at(files.ctx.storage.strings.find("signed_byte")))
-                  .file,
-              registry.sources[2]);
     auto manifest{files.load()};
     auto const graph{lispb::schema::resolve_type_graph(manifest)};
     auto const registered{*graph.find_registered(graph.strings().find("signed_byte"))};
@@ -1831,10 +1799,10 @@ TEST_F(SourceLoaderTest, ReadsRawUnionModuleAndFixedArrayAlternatives) {
 class SourceLoaderInvalidUnion : public testing::TestWithParam<InvalidSourceCase> {};
 
 TEST_P(SourceLoaderInvalidUnion, RejectsInvalidAlternatives) {
-    TemporaryManifest files;
-    files.write_root(std::string{R"((module payloads :header "Payloads.h" )"} + GetParam().source +
-                     ")");
-    EXPECT_THROW(lispb::schema::resolve_type_graph(files.load()), std::invalid_argument);
+    CompilerTestContext ctx;
+    auto const source{std::string{R"((module test :header "Test.h" )"} + GetParam().source + ")"};
+    EXPECT_THROW(lispb::schema::resolve_type_graph(parse_test_manifest(ctx, source)),
+                 std::invalid_argument);
 }
 
 INSTANTIATE_TEST_SUITE_P(
