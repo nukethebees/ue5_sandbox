@@ -63,7 +63,14 @@ struct ThrowingValue {
   private:
     void construct(std::int32_t& operations_before_throw) {
         if (operations_before_throw == 0) {
+#ifdef IOJ_NATIVE_POLICY_ACTIVE
+#pragma clang diagnostic push
+#pragma clang diagnostic ignored "-Wioj-exceptions"
+#endif
             throw std::runtime_error{"element construction failed"};
+#ifdef IOJ_NATIVE_POLICY_ACTIVE
+#pragma clang diagnostic pop
+#endif
         }
         if (operations_before_throw > 0) {
             --operations_before_throw;

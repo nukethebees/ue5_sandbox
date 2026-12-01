@@ -25,14 +25,19 @@ auto pmr_resource_obeys_allocation_contract() -> bool {
             return false;
         }
     }
-    // NOLINTBEGIN(custom-no-exceptions)
+#ifdef IOJ_NATIVE_POLICY_ACTIVE
+#pragma clang diagnostic push
+#pragma clang diagnostic ignored "-Wioj-exceptions"
+#endif
     try {
         auto* const allocation{resource->allocate(std::numeric_limits<std::size_t>::max(), 64)};
         resource->deallocate(allocation, std::numeric_limits<std::size_t>::max(), 64);
     } catch (std::bad_alloc const&) {
         return true;
     }
-    // NOLINTEND(custom-no-exceptions)
+#ifdef IOJ_NATIVE_POLICY_ACTIVE
+#pragma clang diagnostic pop
+#endif
     return false;
 }
 

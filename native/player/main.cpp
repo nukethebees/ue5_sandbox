@@ -167,6 +167,10 @@ auto run_player(CliArgs args, ApplicationErrors& errors) -> ApplicationResult {
 auto main(int argc, char** argv) -> int {
     using namespace ioj;
     ApplicationErrors errors;
+#ifdef IOJ_NATIVE_POLICY_ACTIVE
+#pragma clang diagnostic push
+#pragma clang diagnostic ignored "-Wioj-exceptions"
+#endif
     try {
         auto cli_args{parse_cli_args(argc, argv)};
         if (!cli_args) {
@@ -183,4 +187,7 @@ auto main(int argc, char** argv) -> int {
         errors.print_fatal(errors.add(ApplicationError::UnexpectedException, error.what()));
         return 1;
     }
+#ifdef IOJ_NATIVE_POLICY_ACTIVE
+#pragma clang diagnostic pop
+#endif
 }

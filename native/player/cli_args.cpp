@@ -53,8 +53,14 @@ auto parse_cli_args(int argc, char** argv) -> CliResult {
     auto set_size = [&](std::string const& text) {
         args.initial_window_size = parse_resolution(text);
         if (!args.initial_window_size) {
-            // NOLINTNEXTLINE(custom-no-exceptions)
+#ifdef IOJ_NATIVE_POLICY_ACTIVE
+#pragma clang diagnostic push
+#pragma clang diagnostic ignored "-Wioj-exceptions"
+#endif
             throw CLI::ValidationError("--window-size", "expected positive WIDTHxHEIGHT in pixels");
+#ifdef IOJ_NATIVE_POLICY_ACTIVE
+#pragma clang diagnostic pop
+#endif
         }
     };
     app.add_option_function<std::string>(
@@ -76,16 +82,21 @@ auto parse_cli_args(int argc, char** argv) -> CliResult {
                    args.user_directory,
                    "Use this directory for Unreal saves and personal preferences");
 
-    // NOLINTNEXTLINE(custom-no-exceptions)
+#ifdef IOJ_NATIVE_POLICY_ACTIVE
+#pragma clang diagnostic push
+#pragma clang diagnostic ignored "-Wioj-exceptions"
+#endif
     try {
         app.parse(argc, argv);
         if (args.initial_window_size && args.launch_display_mode != LaunchDisplayMode::Windowed) {
-            // NOLINTNEXTLINE(custom-no-exceptions)
             throw CLI::ValidationError("--window-size", "requires --display-mode windowed");
         }
-    } catch (CLI::ParseError const& error) { // NOLINT(custom-no-exceptions)
+    } catch (CLI::ParseError const& error) {
         return ioj::err<CliResult>(app.exit(error));
     }
+#ifdef IOJ_NATIVE_POLICY_ACTIVE
+#pragma clang diagnostic pop
+#endif
 
     return args;
 }

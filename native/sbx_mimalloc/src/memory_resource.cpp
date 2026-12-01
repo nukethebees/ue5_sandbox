@@ -10,7 +10,14 @@ class MimallocResource final : public std::pmr::memory_resource {
     auto do_allocate(std::size_t const bytes, std::size_t const alignment) -> void* override {
         auto* const allocation{allocate_aligned(bytes, alignment)};
         if (allocation == nullptr) {
-            throw std::bad_alloc{}; // NOLINT(custom-no-exceptions)
+#ifdef IOJ_NATIVE_POLICY_ACTIVE
+#pragma clang diagnostic push
+#pragma clang diagnostic ignored "-Wioj-exceptions"
+#endif
+            throw std::bad_alloc{};
+#ifdef IOJ_NATIVE_POLICY_ACTIVE
+#pragma clang diagnostic pop
+#endif
         }
         return allocation;
     }

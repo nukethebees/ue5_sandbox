@@ -40,10 +40,13 @@ auto parse_command_line(int const argc, char const* const* argv) -> CommandLineR
                        "Maximum simulated seconds allowed to reach the fighter cap")
             ->check(CLI::PositiveNumber)};
 
-    // NOLINTNEXTLINE(custom-no-exceptions)
+#ifdef IOJ_NATIVE_POLICY_ACTIVE
+#pragma clang diagnostic push
+#pragma clang diagnostic ignored "-Wioj-exceptions"
+#endif
     try {
         app.parse(argc, argv);
-    } catch (CLI::ParseError const& error) { // NOLINT(custom-no-exceptions)
+    } catch (CLI::ParseError const& error) {
         std::ostringstream standard_output;
         std::ostringstream standard_error;
         auto const exit_code{app.exit(error, standard_output, standard_error)};
@@ -51,6 +54,9 @@ auto parse_command_line(int const argc, char const* const* argv) -> CommandLineR
                 .standard_error = standard_error.str(),
                 .exit_code = exit_code};
     }
+#ifdef IOJ_NATIVE_POLICY_ACTIVE
+#pragma clang diagnostic pop
+#endif
 
     if (!std::isfinite(options.simulated_seconds)) {
         return {.standard_error = "--seconds must be finite\n", .exit_code = 2};

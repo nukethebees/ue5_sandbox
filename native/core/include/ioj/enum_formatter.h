@@ -7,6 +7,10 @@
 #include <utility>
 
 namespace ioj {
+#ifdef IOJ_NATIVE_POLICY_ACTIVE
+#pragma clang diagnostic push
+#pragma clang diagnostic ignored "-Wioj-exceptions"
+#endif
 template <typename E>
     requires (std::is_enum_v<E> &&
               requires(E value) {
@@ -20,11 +24,9 @@ class EnumFormatter {
         if (current != context.end() && (*current == 'n' || *current == 's' || *current == 'l')) {
             auto const selected{*current++};
             if (selected == 's' && !has_serialized_) {
-                // NOLINTNEXTLINE(custom-no-exceptions)
                 throw std::format_error{"Enum has no serialized string representation"};
             }
             if (selected == 'l' && !has_display_) {
-                // NOLINTNEXTLINE(custom-no-exceptions)
                 throw std::format_error{"Enum has no display string representation"};
             }
             presentation_ = selected;
@@ -64,4 +66,7 @@ class EnumFormatter {
     std::formatter<std::string_view> formatter_;
     char presentation_{'n'};
 };
+#ifdef IOJ_NATIVE_POLICY_ACTIVE
+#pragma clang diagnostic pop
+#endif
 }

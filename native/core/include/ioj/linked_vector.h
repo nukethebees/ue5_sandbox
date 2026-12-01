@@ -221,7 +221,14 @@ class LinkedVector {
   private:
     [[noreturn]] static void allocation_failure() {
 #if defined(__cpp_exceptions)
-        throw std::bad_alloc{}; // NOLINT(custom-no-exceptions)
+#ifdef IOJ_NATIVE_POLICY_ACTIVE
+#pragma clang diagnostic push
+#pragma clang diagnostic ignored "-Wioj-exceptions"
+#endif
+        throw std::bad_alloc{};
+#ifdef IOJ_NATIVE_POLICY_ACTIVE
+#pragma clang diagnostic pop
+#endif
 #else
         std::terminate();
 #endif

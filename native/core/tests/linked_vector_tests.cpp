@@ -92,7 +92,14 @@ struct TrackedLinkedValue {
         : live_{live}
         , value{value} {
         if (value == 99) {
+#ifdef IOJ_NATIVE_POLICY_ACTIVE
+#pragma clang diagnostic push
+#pragma clang diagnostic ignored "-Wioj-exceptions"
+#endif
             throw std::runtime_error{"construction failure"};
+#ifdef IOJ_NATIVE_POLICY_ACTIVE
+#pragma clang diagnostic pop
+#endif
         }
         ++live_;
     }
@@ -172,14 +179,19 @@ TEST(LinkedVector, RejectsUnrepresentableReserveAndPreservesValuesOnAllocationFa
     LinkedVector<int> values{resource};
     bool exhausted{};
     for (int i{}; i < 1024; ++i) {
-        // NOLINTBEGIN(custom-no-exceptions)
+#ifdef IOJ_NATIVE_POLICY_ACTIVE
+#pragma clang diagnostic push
+#pragma clang diagnostic ignored "-Wioj-exceptions"
+#endif
         try {
             values.emplace_back(i);
         } catch (std::bad_alloc const&) {
             exhausted = true;
             break;
         }
-        // NOLINTEND(custom-no-exceptions)
+#ifdef IOJ_NATIVE_POLICY_ACTIVE
+#pragma clang diagnostic pop
+#endif
     }
 
     ASSERT_TRUE(exhausted);

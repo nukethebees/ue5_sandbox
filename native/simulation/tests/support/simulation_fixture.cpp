@@ -13,8 +13,14 @@ auto make_fixture() -> SimulationFixture {
         auto const loaded{levels::authoring::DefinitionReader{script_root}.read_settings_file(
             script_root / "Settings/level-defaults.scm")};
         if (!loaded) {
-            // NOLINTNEXTLINE(custom-no-exceptions)
+#ifdef IOJ_NATIVE_POLICY_ACTIVE
+#pragma clang diagnostic push
+#pragma clang diagnostic ignored "-Wioj-exceptions"
+#endif
             throw std::runtime_error{levels::format_diagnostics(loaded.error())};
+#ifdef IOJ_NATIVE_POLICY_ACTIVE
+#pragma clang diagnostic pop
+#endif
         }
         return *loaded;
     }()};

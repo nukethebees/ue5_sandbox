@@ -64,14 +64,25 @@ struct Application::ActiveLevel {
                                                              std::chrono::minutes{2}};
 };
 
+#ifdef IOJ_NATIVE_POLICY_ACTIVE
+#pragma clang diagnostic push
+#pragma clang diagnostic ignored "-Wioj-optional-member"
+#endif
 struct Application::PlayState {
     memory::BumpResource arena{memory::BumpResource::default_capacity_bytes,
                                *sbx::memory::mimalloc_resource()};
     std::optional<ActiveLevel> level;
 };
+#ifdef IOJ_NATIVE_POLICY_ACTIVE
+#pragma clang diagnostic pop
+#endif
 
 namespace {
 auto capture_exceptions(ApplicationErrors& errors, auto operation) -> ApplicationResult {
+#ifdef IOJ_NATIVE_POLICY_ACTIVE
+#pragma clang diagnostic push
+#pragma clang diagnostic ignored "-Wioj-exceptions"
+#endif
     try {
         return operation();
     } catch (std::exception const& error) {
@@ -80,6 +91,9 @@ auto capture_exceptions(ApplicationErrors& errors, auto operation) -> Applicatio
         return std::unexpected{errors.add(ApplicationError::UnexpectedException,
                                           "Unexpected exception while running the game")};
     }
+#ifdef IOJ_NATIVE_POLICY_ACTIVE
+#pragma clang diagnostic pop
+#endif
 }
 
 auto lifecycle_result(host::UnrealMessageKind kind, ApplicationErrors& errors)
@@ -236,7 +250,7 @@ auto Application::consume_replies(host::UnrealMessages const& incoming, LevelCon
                 if (!menu.navigation_blocked() &&
                     settings_.view().set_setting(menu_.settings_draft(),
                                                  change.setting,
-                                                 change.value, // NOLINT(ioj-no-variant)
+                                                 change.value,
                                                  window_.supported_resolutions())) {
                     menu_.select(change.setting);
                     present_menu({menu.focus, MenuOperation::RefreshSettings});
@@ -1135,11 +1149,18 @@ auto Application::start_level(PlayState& state, LaunchRequest request) -> Applic
         return launch_failure(std::move(errors));
     }
 
+#ifdef IOJ_NATIVE_POLICY_ACTIVE
+#pragma clang diagnostic push
+#pragma clang diagnostic ignored "-Wioj-exceptions"
+#endif
     try {
         state.level.emplace(state.arena, std::move(request), std::move(*built));
     } catch (std::exception const& error) {
         return launch_failure(error.what());
     }
+#ifdef IOJ_NATIVE_POLICY_ACTIVE
+#pragma clang diagnostic pop
+#endif
 
     menu_.open(MenuScreen::Closed);
     endpoint_.present_menu(menu_.presentation());

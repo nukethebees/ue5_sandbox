@@ -15,16 +15,22 @@
 #endif
 
 namespace ioj {
+#ifdef IOJ_NATIVE_POLICY_ACTIVE
+#pragma clang diagnostic push
+#pragma clang diagnostic ignored "-Wioj-exceptions"
+#endif
 FrameMemoryResource::FrameMemoryResource(std::size_t const capacity_bytes,
                                          std::pmr::memory_resource& upstream)
     : upstream_{upstream}
     , backing_{nullptr, capacity_bytes, backing_alignment} {
     if (capacity_bytes == 0) {
-        // NOLINTNEXTLINE(custom-no-exceptions)
         throw std::invalid_argument{"Frame memory capacity must be positive"};
     }
     backing_.data = static_cast<std::byte*>(upstream_.allocate(capacity_bytes, backing_alignment));
 }
+#ifdef IOJ_NATIVE_POLICY_ACTIVE
+#pragma clang diagnostic pop
+#endif
 
 FrameMemoryResource::~FrameMemoryResource() {
     if (epoch_active_ || outstanding_allocation_count_.load(std::memory_order_relaxed) != 0) {
@@ -33,6 +39,10 @@ FrameMemoryResource::~FrameMemoryResource() {
     upstream_.deallocate(backing_.data, backing_.size_bytes, backing_.alignment);
 }
 
+#ifdef IOJ_NATIVE_POLICY_ACTIVE
+#pragma clang diagnostic push
+#pragma clang diagnostic ignored "-Wioj-exceptions"
+#endif
 auto FrameMemoryResource::try_allocate(std::size_t const bytes,
                                        std::size_t const alignment) noexcept -> void* {
     if (!std::has_single_bit(alignment)) {
@@ -47,7 +57,6 @@ auto FrameMemoryResource::try_allocate(std::size_t const bytes,
         auto remaining{backing_.size_bytes - current};
         if (std::align(alignment, allocation_bytes, aligned_pointer, remaining) == nullptr) {
             overflow_count_.fetch_add(1, std::memory_order_relaxed);
-            // NOLINTBEGIN(custom-no-exceptions)
             try {
                 auto* const allocation{upstream_.allocate(bytes, alignment)};
                 record_allocation(allocation, bytes);
@@ -56,7 +65,6 @@ auto FrameMemoryResource::try_allocate(std::size_t const bytes,
                 record_failure(bytes, alignment, current);
                 return nullptr;
             }
-            // NOLINTEND(custom-no-exceptions)
         }
 
         auto* const aligned_bytes{static_cast<std::byte*>(aligned_pointer)};
@@ -75,6 +83,9 @@ auto FrameMemoryResource::try_allocate(std::size_t const bytes,
         }
     }
 }
+#ifdef IOJ_NATIVE_POLICY_ACTIVE
+#pragma clang diagnostic pop
+#endif
 
 auto FrameMemoryResource::try_reclaim() noexcept -> bool {
     if (outstanding_allocation_count_.load(std::memory_order_relaxed) != 0) {
@@ -138,13 +149,20 @@ auto FrameMemoryResource::owns(void const* const pointer) const noexcept -> bool
     return address >= begin && address < begin + backing_.size_bytes;
 }
 
+#ifdef IOJ_NATIVE_POLICY_ACTIVE
+#pragma clang diagnostic push
+#pragma clang diagnostic ignored "-Wioj-exceptions"
+#endif
 auto FrameMemoryResource::do_allocate(std::size_t const bytes, std::size_t const alignment)
     -> void* {
     if (auto* const allocation{try_allocate(bytes, alignment)}) {
         return allocation;
     }
-    throw std::bad_alloc{}; // NOLINT(custom-no-exceptions)
+    throw std::bad_alloc{};
 }
+#ifdef IOJ_NATIVE_POLICY_ACTIVE
+#pragma clang diagnostic pop
+#endif
 
 void FrameMemoryResource::do_deallocate(void* const pointer,
                                         std::size_t const bytes,

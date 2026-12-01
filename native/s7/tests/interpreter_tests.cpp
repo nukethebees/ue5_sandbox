@@ -341,7 +341,10 @@ TEST(SchemeInterpreter, ThrowingHostOperationReleasesGcProtection) {
     s7_int first_free_slot{-1};
     for (int iteration{}; iteration < 16; ++iteration) {
         bool caught{false};
-        // NOLINTBEGIN(custom-no-exceptions)
+#ifdef IOJ_NATIVE_POLICY_ACTIVE
+#pragma clang diagnostic push
+#pragma clang diagnostic ignored "-Wioj-exceptions"
+#endif
         try {
             detail::GcProtection const protected_value{scheme.get(),
                                                        s7_make_integer(scheme.get(), 42)};
@@ -355,7 +358,9 @@ TEST(SchemeInterpreter, ThrowingHostOperationReleasesGcProtection) {
         } catch (std::runtime_error const&) {
             caught = true;
         }
-        // NOLINTEND(custom-no-exceptions)
+#ifdef IOJ_NATIVE_POLICY_ACTIVE
+#pragma clang diagnostic pop
+#endif
         EXPECT_TRUE(caught);
     }
 }
