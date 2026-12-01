@@ -112,30 +112,6 @@ TEST(ProfileStorage, MergePublishesUniqueScoreRecords) {
     EXPECT_EQ(result->active_records()[1], second);
     EXPECT_FALSE(merge_profile_files(sources, {}, destination));
 }
-TEST(ProfileStorage, CloneIsPublishedOnceAndRemainsIsolated) {
-    ProfileDirectory directory;
-    auto const shared_root{directory.path / "Shared"};
-    auto const experiment_root{directory.path / "Experiment"};
-    auto shared{ProfileManager::open(shared_root)};
-    ASSERT_TRUE(shared);
-    ASSERT_TRUE(shared->append_score_record(
-        {.date = 1, .level_name = NonEmptyString::make("level"), .kills = 7}));
-    auto cloned{clone_profile_files(shared_root, experiment_root)};
-    ASSERT_TRUE(cloned) << cloned.error();
-    auto experiment{ProfileManager::open(experiment_root)};
-    ASSERT_TRUE(experiment);
-    ASSERT_TRUE(experiment->append_score_record(
-        {.date = 2, .level_name = NonEmptyString::make("level"), .kills = 3}));
-    ASSERT_TRUE(clone_profile_files(shared_root, experiment_root));
-    auto reloaded_shared{ProfileManager::open(shared_root)};
-    auto reloaded_experiment{ProfileManager::open(experiment_root)};
-    ASSERT_TRUE(reloaded_shared);
-    ASSERT_TRUE(reloaded_experiment);
-    ASSERT_EQ(reloaded_shared->active_records().size(), 1u);
-    ASSERT_EQ(reloaded_experiment->active_records().size(), 2u);
-    EXPECT_EQ(reloaded_shared->active_records()[0].kills, 7);
-    EXPECT_EQ(reloaded_experiment->active_records()[1].kills, 3);
-}
 TEST(ProfileStorage, ListsCorruptInactiveProfileAndReportsFailureWhenLoaded) {
     ProfileDirectory directory;
     auto manager{ProfileManager::open(directory.root)};
@@ -153,8 +129,6 @@ TEST(ProfileStorage, ListsCorruptInactiveProfileAndReportsFailureWhenLoaded) {
     EXPECT_EQ(reloaded->active_profile_id(), created.profile_id);
     ASSERT_TRUE(
         reloaded->append_score_record({.level_name = NonEmptyString::make("active level")}));
-    EXPECT_FALSE(clone_profile_files(directory.root, directory.path / "clone"));
-    EXPECT_FALSE(std::filesystem::exists(directory.path / "clone"));
 }
 TEST(ProfileStorage, RejectsChecksumValidIncompatibleVersion) {
     ProfileDirectory directory;
@@ -169,13 +143,6 @@ TEST(ProfileStorage, RejectsChecksumValidIncompatibleVersion) {
     ASSERT_FALSE(incompatible);
     EXPECT_NE(incompatible.error().find("selection.bsave"), std::string::npos);
     EXPECT_NE(incompatible.error().find("Unsupported save version 2"), std::string::npos);
-}
-TEST(ProfileStorage, RejectsCloneIntoEquivalentRoot) {
-    ProfileDirectory directory;
-    auto manager{ProfileManager::open(directory.root)};
-    ASSERT_TRUE(manager);
-    auto const cloned{clone_profile_files(directory.root, directory.root / ".")};
-    EXPECT_FALSE(cloned);
 }
 TEST(ProfileStorage, PersistsNegativeTimestamps) {
     ProfileDirectory directory;

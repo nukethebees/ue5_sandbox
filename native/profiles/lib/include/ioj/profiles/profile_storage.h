@@ -31,10 +31,6 @@ class ProfileStorage {
     std::filesystem::path root_;
 };
 
-auto clone_profile_files(std::filesystem::path const& source_root,
-                         std::filesystem::path const& destination_root)
-    -> std::expected<void, std::string>;
-
 auto merge_profile_files(std::span<std::filesystem::path const> sources,
                          std::span<std::string const> excluded_profiles,
                          std::filesystem::path const& destination)
