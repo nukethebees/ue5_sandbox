@@ -8,6 +8,10 @@
 
 namespace lispb::codegen::detail {
 
+#ifdef IOJ_NATIVE_POLICY_ACTIVE
+#pragma clang diagnostic push
+#pragma clang diagnostic ignored "-Wioj-bool-member"
+#endif
 struct DeclarationEmission {
     Nodes header_prefix;
     Nodes header;
@@ -20,5 +24,8 @@ struct DeclarationEmission {
     bool has_writer{};
     bool format_generated{};
 };
+#ifdef IOJ_NATIVE_POLICY_ACTIVE
+#pragma clang diagnostic pop
+#endif
 
 }

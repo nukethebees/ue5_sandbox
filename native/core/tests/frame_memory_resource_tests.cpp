@@ -31,6 +31,10 @@ struct TrackedValue {
     inline static std::int32_t live_count{};
 };
 
+#ifdef IOJ_NATIVE_POLICY_ACTIVE
+#pragma clang diagnostic push
+#pragma clang diagnostic ignored "-Wioj-bool-member"
+#endif
 class CountingResource final : public std::pmr::memory_resource {
   public:
     std::uint64_t allocation_count{};
@@ -39,7 +43,14 @@ class CountingResource final : public std::pmr::memory_resource {
   private:
     auto do_allocate(std::size_t const bytes, std::size_t const alignment) -> void* override {
         if (fail_allocations) {
-            throw std::bad_alloc{}; // NOLINT(custom-no-exceptions)
+#ifdef IOJ_NATIVE_POLICY_ACTIVE
+#pragma clang diagnostic push
+#pragma clang diagnostic ignored "-Wioj-exceptions"
+#endif
+            throw std::bad_alloc{};
+#ifdef IOJ_NATIVE_POLICY_ACTIVE
+#pragma clang diagnostic pop
+#endif
         }
         ++allocation_count;
         return std::pmr::new_delete_resource()->allocate(bytes, alignment);
@@ -56,6 +67,9 @@ class CountingResource final : public std::pmr::memory_resource {
         return this == &other;
     }
 };
+#ifdef IOJ_NATIVE_POLICY_ACTIVE
+#pragma clang diagnostic pop
+#endif
 TEST(NativeCoreFrameMemoryResource, AlignsAllocationsIncludingZeroSizedRequests) {
     ioj::FrameMemoryResource resource{4096};
 
@@ -243,7 +257,10 @@ TEST(NativeCoreFrameMemoryResource, ScratchScopesReclaimAndCleanUpDuringExceptio
         resource.deallocate(reused, 64, 16);
     }
 
-    // NOLINTBEGIN(custom-no-exceptions)
+#ifdef IOJ_NATIVE_POLICY_ACTIVE
+#pragma clang diagnostic push
+#pragma clang diagnostic ignored "-Wioj-exceptions"
+#endif
     try {
         ioj::FrameScratchScope scope{resource};
         ioj::FrameArray<std::int32_t> values{&resource};
@@ -252,7 +269,9 @@ TEST(NativeCoreFrameMemoryResource, ScratchScopesReclaimAndCleanUpDuringExceptio
     } catch (std::int32_t const value) {
         EXPECT_EQ(value, 7);
     }
-    // NOLINTEND(custom-no-exceptions)
+#ifdef IOJ_NATIVE_POLICY_ACTIVE
+#pragma clang diagnostic pop
+#endif
 
     auto const stats{resource.stats()};
     EXPECT_EQ(stats.current_claimed_bytes, 0);

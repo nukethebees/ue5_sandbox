@@ -62,6 +62,10 @@ struct ShockwaveFlipbookInput {
     float end_intensity{0.15f};
 };
 
+#ifdef IOJ_NATIVE_POLICY_ACTIVE
+#pragma clang diagnostic push
+#pragma clang diagnostic ignored "-Wioj-bool-member"
+#endif
 struct StarfieldInput {
     std::int32_t width{256};
     std::int32_t height{256};
@@ -72,7 +76,14 @@ struct StarfieldInput {
     float maximum_radius{2.1f};
     bool transparent_background{true};
 };
+#ifdef IOJ_NATIVE_POLICY_ACTIVE
+#pragma clang diagnostic pop
+#endif
 
+#ifdef IOJ_NATIVE_POLICY_ACTIVE
+#pragma clang diagnostic push
+#pragma clang diagnostic ignored "-Wioj-bool-member"
+#endif
 struct NoiseInput {
     std::int32_t width{256};
     std::int32_t height{256};
@@ -82,7 +93,14 @@ struct NoiseInput {
     float persistence{0.5f};
     bool tileable{false};
 };
+#ifdef IOJ_NATIVE_POLICY_ACTIVE
+#pragma clang diagnostic pop
+#endif
 
+#ifdef IOJ_NATIVE_POLICY_ACTIVE
+#pragma clang diagnostic push
+#pragma clang diagnostic ignored "-Wioj-bool-member"
+#endif
 struct DomainWarpedNoiseInput {
     std::int32_t width{256};
     std::int32_t height{256};
@@ -96,7 +114,14 @@ struct DomainWarpedNoiseInput {
     float persistence{0.5f};
     bool tileable{true};
 };
+#ifdef IOJ_NATIVE_POLICY_ACTIVE
+#pragma clang diagnostic pop
+#endif
 
+#ifdef IOJ_NATIVE_POLICY_ACTIVE
+#pragma clang diagnostic push
+#pragma clang diagnostic ignored "-Wioj-bool-member"
+#endif
 struct CurlNoiseFlowInput {
     std::int32_t width{256};
     std::int32_t height{256};
@@ -108,12 +133,19 @@ struct CurlNoiseFlowInput {
     float strength{1.0f};
     bool tileable{true};
 };
+#ifdef IOJ_NATIVE_POLICY_ACTIVE
+#pragma clang diagnostic pop
+#endif
 
 enum class CellularMode : std::uint8_t {
     Distance,
     Borders,
 };
 
+#ifdef IOJ_NATIVE_POLICY_ACTIVE
+#pragma clang diagnostic push
+#pragma clang diagnostic ignored "-Wioj-bool-member"
+#endif
 struct CellularNoiseInput {
     std::int32_t width{256};
     std::int32_t height{256};
@@ -125,6 +157,9 @@ struct CellularNoiseInput {
     float falloff{1.0f};
     bool tileable{true};
 };
+#ifdef IOJ_NATIVE_POLICY_ACTIVE
+#pragma clang diagnostic pop
+#endif
 
 struct HexGridInput {
     std::int32_t width{256};
@@ -155,6 +190,10 @@ enum class PreviewChannel : std::uint8_t {
     Alpha,
 };
 
+#ifdef IOJ_NATIVE_POLICY_ACTIVE
+#pragma clang diagnostic push
+#pragma clang diagnostic ignored "-Wioj-bool-member"
+#endif
 struct ImagePostProcessParameters {
     enum class Output : std::uint8_t {
         Scalar,
@@ -174,6 +213,9 @@ struct ImagePostProcessParameters {
     float distance_range{16.0f};
     bool distance_wrap{false};
 };
+#ifdef IOJ_NATIVE_POLICY_ACTIVE
+#pragma clang diagnostic pop
+#endif
 
 struct GenerationRequest {
     GeneratorType generator{GeneratorType::RadialGradient};
@@ -190,15 +232,29 @@ struct GenerationRequest {
     ImagePostProcessParameters post_process;
 };
 
+#ifdef IOJ_NATIVE_POLICY_ACTIVE
+#pragma clang diagnostic push
+#pragma clang diagnostic ignored "-Wioj-bool-member"
+#endif
 struct NormalMapInput {
     float strength{8.f};
     bool wrap{};
 };
+#ifdef IOJ_NATIVE_POLICY_ACTIVE
+#pragma clang diagnostic pop
+#endif
+#ifdef IOJ_NATIVE_POLICY_ACTIVE
+#pragma clang diagnostic push
+#pragma clang diagnostic ignored "-Wioj-bool-member"
+#endif
 struct DistanceFieldInput {
     float threshold{0.5f};
     float distance_range{16.f};
     bool wrap{};
 };
+#ifdef IOJ_NATIVE_POLICY_ACTIVE
+#pragma clang diagnostic pop
+#endif
 namespace detail {
 inline constexpr ioj::MinMax<float> normalized_range{0.f, 1.f};
 inline constexpr ioj::MinMax<std::int32_t> octave_range{1, 16};

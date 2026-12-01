@@ -16,6 +16,10 @@
 #include <string_view>
 
 namespace ioj::presentation {
+#ifdef IOJ_NATIVE_POLICY_ACTIVE
+#pragma clang diagnostic push
+#pragma clang diagnostic ignored "-Wioj-optional-member"
+#endif
 struct LevelPresentationSetup {
     std::string_view source_path;
     levels::ControlContext control_context;
@@ -28,6 +32,9 @@ struct LevelPresentationSetup {
     std::int32_t laser_reserve;
     std::optional<Transform3d> camera{};
 };
+#ifdef IOJ_NATIVE_POLICY_ACTIVE
+#pragma clang diagnostic pop
+#endif
 
 struct LevelInit {
     LevelPresentationSetup const& setup;

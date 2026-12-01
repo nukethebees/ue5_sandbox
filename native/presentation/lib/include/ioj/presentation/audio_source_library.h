@@ -5,16 +5,30 @@
 #include <vector>
 
 namespace ioj::presentation {
+#ifdef IOJ_NATIVE_POLICY_ACTIVE
+#pragma clang diagnostic push
+#pragma clang diagnostic ignored "-Wioj-bool-member"
+#endif
 struct AudioSourceRoot {
     std::filesystem::path path;
     bool valid{};
 };
+#ifdef IOJ_NATIVE_POLICY_ACTIVE
+#pragma clang diagnostic pop
+#endif
 
+#ifdef IOJ_NATIVE_POLICY_ACTIVE
+#pragma clang diagnostic push
+#pragma clang diagnostic ignored "-Wioj-bool-member"
+#endif
 struct AudioSource {
     std::filesystem::path relative_path;
     std::filesystem::path path;
     bool valid{};
 };
+#ifdef IOJ_NATIVE_POLICY_ACTIVE
+#pragma clang diagnostic pop
+#endif
 
 struct AudioLibraryResolution {
     AudioSourceRoot root;

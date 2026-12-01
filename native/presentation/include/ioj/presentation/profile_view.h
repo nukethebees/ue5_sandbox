@@ -11,12 +11,19 @@
 #include <vector>
 
 namespace ioj::presentation {
+#ifdef IOJ_NATIVE_POLICY_ACTIVE
+#pragma clang diagnostic push
+#pragma clang diagnostic ignored "-Wioj-optional-member"
+#endif
 struct ProfilePresentation {
     std::string active_profile_id;
     std::vector<std::string> profile_ids;
     std::optional<profiles::ProfileReport> report;
     std::string error;
 };
+#ifdef IOJ_NATIVE_POLICY_ACTIVE
+#pragma clang diagnostic pop
+#endif
 struct OutcomeStatisticView {
     std::string_view label;
     std::string_view value;
@@ -39,10 +46,17 @@ struct ProfileReportView {
     KillCount total_kills;
     std::span<LevelOutcomeView const> outcomes;
 };
+#ifdef IOJ_NATIVE_POLICY_ACTIVE
+#pragma clang diagnostic push
+#pragma clang diagnostic ignored "-Wioj-optional-member"
+#endif
 struct ProfileView {
     std::string_view active_profile_id;
     std::span<std::string_view const> profile_ids;
     std::optional<ProfileReportView> report;
     std::string_view error;
 };
+#ifdef IOJ_NATIVE_POLICY_ACTIVE
+#pragma clang diagnostic pop
+#endif
 }

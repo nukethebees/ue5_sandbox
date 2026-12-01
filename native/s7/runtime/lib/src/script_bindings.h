@@ -15,6 +15,10 @@
 namespace ioj::s7::detail {
 [[nodiscard]] auto prepare_loader_factory(s7_scheme* scheme) -> s7_pointer;
 
+#ifdef IOJ_NATIVE_POLICY_ACTIVE
+#pragma clang diagnostic push
+#pragma clang diagnostic ignored "-Wioj-optional-member"
+#endif
 // The runtime and loader outlive the private Scheme closure that captures this instance.
 // Serialize evaluation and destruction of each interpreter.
 class ScriptBindings {
@@ -49,4 +53,7 @@ class ScriptBindings {
     InterpreterOptions options_;
     std::optional<GcProtection> import_export_;
 };
+#ifdef IOJ_NATIVE_POLICY_ACTIVE
+#pragma clang diagnostic pop
+#endif
 }

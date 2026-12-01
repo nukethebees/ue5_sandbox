@@ -70,6 +70,10 @@ struct TrackedValue {
 
 using ioj::testing::MoveOnlyValue;
 
+#ifdef IOJ_NATIVE_POLICY_ACTIVE
+#pragma clang diagnostic push
+#pragma clang diagnostic ignored "-Wioj-bool-member"
+#endif
 class RecordingResource final : public std::pmr::memory_resource {
   public:
     struct Allocation {
@@ -84,7 +88,14 @@ class RecordingResource final : public std::pmr::memory_resource {
   private:
     auto do_allocate(std::size_t const bytes, std::size_t const alignment) -> void* override {
         if (std::exchange(fail_next, false)) {
-            throw std::bad_alloc{}; // NOLINT(custom-no-exceptions)
+#ifdef IOJ_NATIVE_POLICY_ACTIVE
+#pragma clang diagnostic push
+#pragma clang diagnostic ignored "-Wioj-exceptions"
+#endif
+            throw std::bad_alloc{};
+#ifdef IOJ_NATIVE_POLICY_ACTIVE
+#pragma clang diagnostic pop
+#endif
         }
 
         auto* const pointer{std::pmr::new_delete_resource()->allocate(bytes, alignment)};
@@ -112,12 +123,22 @@ class RecordingResource final : public std::pmr::memory_resource {
         return this == &other;
     }
 };
+#ifdef IOJ_NATIVE_POLICY_ACTIVE
+#pragma clang diagnostic pop
+#endif
 
 struct ThrowingValue {
     explicit ThrowingValue(std::int32_t const initial_value = 0)
         : value{initial_value} {
         if (constructions_before_throw == 0) {
-            throw std::runtime_error{"Element construction failed"}; // NOLINT(custom-no-exceptions)
+#ifdef IOJ_NATIVE_POLICY_ACTIVE
+#pragma clang diagnostic push
+#pragma clang diagnostic ignored "-Wioj-exceptions"
+#endif
+            throw std::runtime_error{"Element construction failed"};
+#ifdef IOJ_NATIVE_POLICY_ACTIVE
+#pragma clang diagnostic pop
+#endif
         }
         if (constructions_before_throw > 0) {
             --constructions_before_throw;

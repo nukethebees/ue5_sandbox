@@ -631,6 +631,10 @@ TEST(NativeSoa, LogicalApiAcceptsIndependentColumnsAndCompactSourcesDuringGrowth
     EXPECT_EQ(owner.const_view().first_x(), 2.0f);
 }
 
+#ifdef IOJ_NATIVE_POLICY_ACTIVE
+#pragma clang diagnostic push
+#pragma clang diagnostic ignored "-Wioj-bool-member"
+#endif
 struct CopyRange {
     char const* name;
     std::uint32_t source;
@@ -638,11 +642,21 @@ struct CopyRange {
     std::uint32_t count;
     bool single_element{};
 };
+#ifdef IOJ_NATIVE_POLICY_ACTIVE
+#pragma clang diagnostic pop
+#endif
 
+#ifdef IOJ_NATIVE_POLICY_ACTIVE
+#pragma clang diagnostic push
+#pragma clang diagnostic ignored "-Wioj-bool-member"
+#endif
 struct CopyCase {
     CopyRange range;
     bool sliced;
 };
+#ifdef IOJ_NATIVE_POLICY_ACTIVE
+#pragma clang diagnostic pop
+#endif
 
 auto copy_cases() -> std::vector<CopyCase> {
     std::vector<CopyCase> cases;

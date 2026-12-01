@@ -65,11 +65,18 @@ TEST(DefendCapital, BothTeamsLeaveTheirLaunchSlotsToAttackTheOpposingObjective) 
     auto const dt{simulation.clock().tick_period()};
     auto const tick_limit{static_cast<int>(std::round(80.0 / dt))};
 
+#ifdef IOJ_NATIVE_POLICY_ACTIVE
+#pragma clang diagnostic push
+#pragma clang diagnostic ignored "-Wioj-bool-member"
+#endif
     struct Launch {
         EntityId id;
         Vector3f position;
         bool departed{};
     };
+#ifdef IOJ_NATIVE_POLICY_ACTIVE
+#pragma clang diagnostic pop
+#endif
     std::vector<Launch> first_wave;
     std::uint32_t first_wave_issued{};
     int blue_departures{};

@@ -10,6 +10,10 @@
 #include <vector>
 namespace lispb {
 
+#ifdef IOJ_NATIVE_POLICY_ACTIVE
+#pragma clang diagnostic push
+#pragma clang diagnostic ignored "-Wioj-optional-member"
+#endif
 struct Compilation {
     std::vector<ArtifactId> artifacts;
     std::vector<std::filesystem::path> dependencies;
@@ -35,5 +39,8 @@ struct Compilation {
     std::vector<std::filesystem::path> binary_paths_;
     std::vector<std::vector<std::uint8_t>> binary_contents_;
 };
+#ifdef IOJ_NATIVE_POLICY_ACTIVE
+#pragma clang diagnostic pop
+#endif
 
 }

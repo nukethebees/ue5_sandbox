@@ -81,18 +81,29 @@ struct SphereParameters {
     std::int32_t latitude_segments{16};
 };
 
+#ifdef IOJ_NATIVE_POLICY_ACTIVE
+#pragma clang diagnostic push
+#pragma clang diagnostic ignored "-Wioj-bool-member"
+#endif
 struct HexTileParameters {
     ioj::PositiveFinite<float> outer_radius{50.0f};
     ioj::PositiveFinite<float> depth{20.0f};
     ioj::PositiveFinite<float> bevel_width{5.0f};
     bool pointy_top{};
 };
+#ifdef IOJ_NATIVE_POLICY_ACTIVE
+#pragma clang diagnostic pop
+#endif
 
 enum class HexFrameUvMode : std::uint8_t {
     per_face,
     perimeter,
 };
 
+#ifdef IOJ_NATIVE_POLICY_ACTIVE
+#pragma clang diagnostic push
+#pragma clang diagnostic ignored "-Wioj-bool-member"
+#endif
 struct HexFrameParameters {
     ioj::PositiveFinite<float> outer_radius{50.0f};
     ioj::PositiveFinite<float> wall_thickness{10.0f};
@@ -100,7 +111,14 @@ struct HexFrameParameters {
     bool pointy_top{};
     HexFrameUvMode uv_mode{HexFrameUvMode::per_face};
 };
+#ifdef IOJ_NATIVE_POLICY_ACTIVE
+#pragma clang diagnostic pop
+#endif
 
+#ifdef IOJ_NATIVE_POLICY_ACTIVE
+#pragma clang diagnostic push
+#pragma clang diagnostic ignored "-Wioj-bool-member"
+#endif
 struct HoneycombPanelParameters {
     ioj::Positive<std::int32_t> rows{3};
     ioj::Positive<std::int32_t> columns{4};
@@ -109,6 +127,9 @@ struct HoneycombPanelParameters {
     ioj::PositiveFinite<float> depth{20.0f};
     bool pointy_top{};
 };
+#ifdef IOJ_NATIVE_POLICY_ACTIVE
+#pragma clang diagnostic pop
+#endif
 
 struct GenerationRequest {
     Shape shape{Shape::box};
@@ -131,12 +152,19 @@ struct Transform {
     Vec3f scale{1.0f, 1.0f, 1.0f};
 };
 
+#ifdef IOJ_NATIVE_POLICY_ACTIVE
+#pragma clang diagnostic push
+#pragma clang diagnostic ignored "-Wioj-bool-member"
+#endif
 struct AssemblyPart {
     GenerationRequest mesh;
     Transform transform;
     bool visible{true};
     bool locked{};
 };
+#ifdef IOJ_NATIVE_POLICY_ACTIVE
+#pragma clang diagnostic pop
+#endif
 
 // Require positive dimensions and the shape-specific relationships checked by validate_request.
 [[nodiscard]] auto generate_box(BoxParameters const& parameters = {}) -> MeshData;

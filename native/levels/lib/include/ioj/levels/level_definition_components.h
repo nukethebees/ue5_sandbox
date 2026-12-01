@@ -11,6 +11,10 @@
 #include <vector>
 
 namespace ioj::levels {
+#ifdef IOJ_NATIVE_POLICY_ACTIVE
+#pragma clang diagnostic push
+#pragma clang diagnostic ignored "-Wioj-optional-member"
+#endif
 // Assemble mutable authoring inputs before LevelDefinition::make validates them.
 struct LevelDefinitionComponents {
     LevelMetadata metadata{};
@@ -22,4 +26,7 @@ struct LevelDefinitionComponents {
     std::vector<WorldAABB> static_collision{};
     settings::Settings settings{};
 };
+#ifdef IOJ_NATIVE_POLICY_ACTIVE
+#pragma clang diagnostic pop
+#endif
 }

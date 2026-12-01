@@ -94,6 +94,10 @@ struct MenuUpdate {
     MenuOperation operation;
 };
 
+#ifdef IOJ_NATIVE_POLICY_ACTIVE
+#pragma clang diagnostic push
+#pragma clang diagnostic ignored "-Wioj-bool-member"
+#endif
 struct CatalogControl {
     std::string id;
     levels::authoring::LevelCatalogCategory category;
@@ -104,6 +108,9 @@ struct CatalogControl {
         return category == (tab == Benchmark ? BattleViewer : tab);
     }
 };
+#ifdef IOJ_NATIVE_POLICY_ACTIVE
+#pragma clang diagnostic pop
+#endif
 
 struct ControlBindingRow {
     FlightControlDescriptor const& control;
@@ -138,6 +145,10 @@ struct MenuPresentation {
     levels::PresentationMode presentation_mode{levels::PresentationMode::Visual};
 };
 
+#ifdef IOJ_NATIVE_POLICY_ACTIVE
+#pragma clang diagnostic push
+#pragma clang diagnostic ignored "-Wioj-optional-member"
+#endif
 class PlayerMenu : private MenuPresentation {
   public:
     auto presentation() const -> MenuPresentation const& { return *this; }
@@ -191,4 +202,7 @@ class PlayerMenu : private MenuPresentation {
     std::optional<MenuTarget> pending_destination_;
     std::string profile_display_name_;
 };
+#ifdef IOJ_NATIVE_POLICY_ACTIVE
+#pragma clang diagnostic pop
+#endif
 }

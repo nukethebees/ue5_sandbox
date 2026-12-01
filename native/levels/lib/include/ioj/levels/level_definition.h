@@ -9,6 +9,10 @@
 #include <vector>
 
 namespace ioj::levels {
+#ifdef IOJ_NATIVE_POLICY_ACTIVE
+#pragma clang diagnostic push
+#pragma clang diagnostic ignored "-Wioj-optional-member"
+#endif
 // Own a validated definition. Construction verifies values and cross-component references.
 class LevelDefinition {
     explicit LevelDefinition(LevelDefinitionComponents components)
@@ -52,6 +56,9 @@ class LevelDefinition {
     std::vector<WorldAABB> static_collision_;
     settings::Settings settings_;
 };
+#ifdef IOJ_NATIVE_POLICY_ACTIVE
+#pragma clang diagnostic pop
+#endif
 
 // Return distinct teams from initial and scheduled entities, in enum order.
 [[nodiscard]] auto participating_teams(LevelDefinition const& definition) -> std::vector<Team>;

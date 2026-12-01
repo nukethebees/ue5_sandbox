@@ -4,6 +4,10 @@
 
 namespace lispb {
 
+#ifdef IOJ_NATIVE_POLICY_ACTIVE
+#pragma clang diagnostic push
+#pragma clang diagnostic ignored "-Wioj-bool-member"
+#endif
 class TemporaryStringScope {
   public:
     explicit TemporaryStringScope(Strings& strings)
@@ -18,5 +22,8 @@ class TemporaryStringScope {
     Strings& strings_;
     bool previous_;
 };
+#ifdef IOJ_NATIVE_POLICY_ACTIVE
+#pragma clang diagnostic pop
+#endif
 
 }

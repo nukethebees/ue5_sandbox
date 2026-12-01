@@ -40,6 +40,10 @@ class ThinkingInterface;
 class ActionInterface;
 class ResolutionInterface;
 
+#ifdef IOJ_NATIVE_POLICY_ACTIVE
+#pragma clang diagnostic push
+#pragma clang diagnostic ignored "-Wioj-bool-member"
+#endif
 struct PlayerSpawnData {
     PlayerSimConfig config;
     bool sample_speed{};
@@ -56,7 +60,14 @@ struct PlayerSpawnData {
 
     ShipHealth health{Health{1000}};
 };
+#ifdef IOJ_NATIVE_POLICY_ACTIVE
+#pragma clang diagnostic pop
+#endif
 
+#ifdef IOJ_NATIVE_POLICY_ACTIVE
+#pragma clang diagnostic push
+#pragma clang diagnostic ignored "-Wioj-bool-member"
+#endif
 // Simulate the controlled ship from player commands.
 struct Sim {
     /* **************************************** */
@@ -190,4 +201,7 @@ struct Sim {
     PlayerInputEvents input_queue_;
     std::pmr::vector<Health> health_changes_;
 };
+#ifdef IOJ_NATIVE_POLICY_ACTIVE
+#pragma clang diagnostic pop
+#endif
 } // namespace ioj::sim::player

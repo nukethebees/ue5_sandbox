@@ -13,6 +13,10 @@
 namespace lispb {
 class TemporaryStringScope;
 
+#ifdef IOJ_NATIVE_POLICY_ACTIVE
+#pragma clang diagnostic push
+#pragma clang diagnostic ignored "-Wioj-bool-member"
+#endif
 class Strings {
   public:
     Strings();
@@ -54,5 +58,8 @@ class Strings {
     std::unordered_multimap<std::size_t, StringId> interned_;
     bool temporary_{};
 };
+#ifdef IOJ_NATIVE_POLICY_ACTIVE
+#pragma clang diagnostic pop
+#endif
 
 }

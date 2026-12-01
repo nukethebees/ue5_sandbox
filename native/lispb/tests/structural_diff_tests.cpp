@@ -99,10 +99,17 @@ TEST(StructuralDiff, DescendsThroughConstrainedRecordsArraysAndOptionalValues) {
                                             {"text", "ab", "ac"}}));
 }
 
+#ifdef IOJ_NATIVE_POLICY_ACTIVE
+#pragma clang diagnostic push
+#pragma clang diagnostic ignored "-Wioj-bool-member"
+#endif
 struct CustomComparison {
     int value;
     bool fail{};
 };
+#ifdef IOJ_NATIVE_POLICY_ACTIVE
+#pragma clang diagnostic pop
+#endif
 
 void diff_members(CustomComparison const& expected,
                   CustomComparison const& actual,

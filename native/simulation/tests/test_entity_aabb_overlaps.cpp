@@ -17,12 +17,19 @@ namespace ioj::sim::tests {
 namespace {
 constexpr std::size_t overlap_frame_memory_capacity{4 * 1024 * 1024};
 
+#ifdef IOJ_NATIVE_POLICY_ACTIVE
+#pragma clang diagnostic push
+#pragma clang diagnostic ignored "-Wioj-bool-member"
+#endif
 struct EntityMove {
     EntityId id;
     Vector3f location;
     Rotator3f rotation{};
     bool alive{true};
 };
+#ifdef IOJ_NATIVE_POLICY_ACTIVE
+#pragma clang diagnostic pop
+#endif
 
 struct OverlapFixture {
     explicit OverlapFixture(Vector3f const capital_half_extents = {{10.f, 10.f, 10.f}},
@@ -45,7 +52,10 @@ struct OverlapFixture {
     void detect_overlaps(std::span<EntityId const> overlap_candidates) {
         {
             FrameScratchScope scratch_scope{frame_memory};
-            // NOLINTBEGIN(custom-no-exceptions)
+#ifdef IOJ_NATIVE_POLICY_ACTIVE
+#pragma clang diagnostic push
+#pragma clang diagnostic ignored "-Wioj-exceptions"
+#endif
             try {
                 query_manager.detect_overlaps(owners.entity_tables.lookups,
                                               overlap_candidates,
@@ -59,7 +69,9 @@ struct OverlapFixture {
                               << ", claimed: " << stats.last_failure.claimed_bytes;
                 throw;
             }
-            // NOLINTEND(custom-no-exceptions)
+#ifdef IOJ_NATIVE_POLICY_ACTIVE
+#pragma clang diagnostic pop
+#endif
         }
 
         auto const stats{frame_memory.stats()};
@@ -325,6 +337,10 @@ TEST(EntityAABBOverlaps, MovingOutOfOverlapRemovesPairFromCurrentResult) {
         << "Separated entities are absent from the current result";
 }
 
+#ifdef IOJ_NATIVE_POLICY_ACTIVE
+#pragma clang diagnostic push
+#pragma clang diagnostic ignored "-Wioj-bool-member"
+#endif
 struct StaticOverlapCase {
     char const* name;
     float half_extent;
@@ -334,6 +350,9 @@ struct StaticOverlapCase {
     Vector3f end;
     bool overlaps{true};
 };
+#ifdef IOJ_NATIVE_POLICY_ACTIVE
+#pragma clang diagnostic pop
+#endif
 
 class StaticEntityAABBOverlaps : public ::testing::TestWithParam<StaticOverlapCase> {};
 

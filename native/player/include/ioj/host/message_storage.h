@@ -7,19 +7,33 @@
 #include <vector>
 
 namespace ioj::host {
+#ifdef IOJ_NATIVE_POLICY_ACTIVE
+#pragma clang diagnostic push
+#pragma clang diagnostic ignored "-Wioj-optional-member"
+#endif
 struct MenuMessage {
     MenuPresentation state;
     std::optional<MenuUpdate> update;
 };
+#ifdef IOJ_NATIVE_POLICY_ACTIVE
+#pragma clang diagnostic pop
+#endif
 struct SettingsPresentation {
     PlayerSettingsView values;
     std::vector<ScreenResolution> resolutions;
 };
+#ifdef IOJ_NATIVE_POLICY_ACTIVE
+#pragma clang diagnostic push
+#pragma clang diagnostic ignored "-Wioj-bool-member"
+#endif
 struct LevelCompletion {
     profiles::CompletedLevel level;
     bool new_best;
     bool show_results;
 };
+#ifdef IOJ_NATIVE_POLICY_ACTIVE
+#pragma clang diagnostic pop
+#endif
 struct SettingsApplied {
     PreferenceOperation operation;
     GameSettingCategory category;

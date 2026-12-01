@@ -65,12 +65,23 @@ struct FrameEvents {
     InstanceChanges turret_changes;
 };
 
+#ifdef IOJ_NATIVE_POLICY_ACTIVE
+#pragma clang diagnostic push
+#pragma clang diagnostic ignored "-Wioj-optional-member"
+#endif
 struct LevelStatus {
     sim::SimTick completed_tick{};
     sim::LevelState state{};
     std::optional<sim::SimTick::value_type> ticks_remaining{};
 };
+#ifdef IOJ_NATIVE_POLICY_ACTIVE
+#pragma clang diagnostic pop
+#endif
 
+#ifdef IOJ_NATIVE_POLICY_ACTIVE
+#pragma clang diagnostic push
+#pragma clang diagnostic ignored "-Wioj-optional-member"
+#endif
 // All borrowed columns expire on return from the presentation call.
 struct LevelFrame {
     auto const& capitals() const { return agents[0]; }
@@ -92,4 +103,7 @@ struct LevelFrame {
     std::optional<PlayerFrame> player{};
     FrameEvents events;
 };
+#ifdef IOJ_NATIVE_POLICY_ACTIVE
+#pragma clang diagnostic pop
+#endif
 }

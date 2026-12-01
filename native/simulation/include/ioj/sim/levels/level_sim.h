@@ -37,6 +37,10 @@ namespace ioj::sim {
 
 struct LevelSimTestAccess;
 
+#ifdef IOJ_NATIVE_POLICY_ACTIVE
+#pragma clang diagnostic push
+#pragma clang diagnostic ignored "-Wioj-optional-member"
+#endif
 // Run level systems in tick-phase order.
 struct LevelSim {
     using tick_type = SimClock::tick_type;
@@ -172,4 +176,7 @@ struct LevelSim {
     LevelEventManager event_manager_;
     LevelSpawnManager spawn_manager_;
 };
+#ifdef IOJ_NATIVE_POLICY_ACTIVE
+#pragma clang diagnostic pop
+#endif
 } // namespace ioj::sim

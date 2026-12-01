@@ -21,6 +21,10 @@ using TimeScale = ConstrainedValue<double,
                                        "Requested time scale must be finite and in (0, 100]."}>;
 }
 
+#ifdef IOJ_NATIVE_POLICY_ACTIVE
+#pragma clang diagnostic push
+#pragma clang diagnostic ignored "-Wioj-optional-member"
+#endif
 struct LaunchOptions {
     LaunchMode launch_mode{LaunchMode::Running};
     launch::TimeScale requested_time_scale{launch::default_time_scale};
@@ -28,5 +32,8 @@ struct LaunchOptions {
     std::optional<PositiveFinite<double>> simulated_duration_seconds{};
     ControlContext control_context{ControlContext::Player};
 };
+#ifdef IOJ_NATIVE_POLICY_ACTIVE
+#pragma clang diagnostic pop
+#endif
 
 }

@@ -12,6 +12,10 @@
 
 namespace lispb::codegen {
 
+#ifdef IOJ_NATIVE_POLICY_ACTIVE
+#pragma clang diagnostic push
+#pragma clang diagnostic ignored "-Wioj-optional-member"
+#endif
 struct RecordDefinition {
     Syntax name{};
     RecordKind kind{RecordKind::struct_};
@@ -24,5 +28,8 @@ struct RecordDefinition {
     // An empty list declares complete binding information; absence leaves it unknown.
     std::optional<std::vector<StringId>> scope_bindings;
 };
+#ifdef IOJ_NATIVE_POLICY_ACTIVE
+#pragma clang diagnostic pop
+#endif
 
 }

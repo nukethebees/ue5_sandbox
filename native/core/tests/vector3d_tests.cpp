@@ -194,10 +194,17 @@ TEST(NativeCoreVector3d, MovesTowardsTargetWithoutOvershoot) {
     EXPECT_EQ(ioj::move_towards(current, target, 0.0), current);
 }
 
+#ifdef IOJ_NATIVE_POLICY_ACTIVE
+#pragma clang diagnostic push
+#pragma clang diagnostic ignored "-Wioj-bool-member"
+#endif
 struct VectorValidity {
     bool finite;
     bool positive_finite;
 };
+#ifdef IOJ_NATIVE_POLICY_ACTIVE
+#pragma clang diagnostic pop
+#endif
 using VectorDimensionsCase = ioj::testing::TestCase<ioj::Vector3d, VectorValidity>;
 using VectorDimensions = testing::TestWithParam<VectorDimensionsCase>;
 

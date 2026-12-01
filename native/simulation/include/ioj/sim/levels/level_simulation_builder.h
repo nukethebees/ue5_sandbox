@@ -16,10 +16,17 @@ using LevelSimulationBuildResult = std::expected<LevelSimInitData, LevelSimulati
 [[nodiscard]] auto validate_level_simulation_init_data(LevelSimInitData const& data)
     -> LevelSimulationValidationResult;
 
+#ifdef IOJ_NATIVE_POLICY_ACTIVE
+#pragma clang diagnostic push
+#pragma clang diagnostic ignored "-Wioj-optional-member"
+#endif
 struct LevelRunTiming {
     std::optional<PositiveFinite<double>> time_scale;
     std::optional<Duration> duration;
 };
+#ifdef IOJ_NATIVE_POLICY_ACTIVE
+#pragma clang diagnostic pop
+#endif
 
 [[nodiscard]] auto make_level_simulation_init_data(levels::LevelDefinition const& definition,
                                                    LevelSimInitData inputs,

@@ -13,11 +13,18 @@
 #include <vector>
 
 namespace ioj {
+#ifdef IOJ_NATIVE_POLICY_ACTIVE
+#pragma clang diagnostic push
+#pragma clang diagnostic ignored "-Wioj-bool-member"
+#endif
 struct InputRoute {
     InputContext context{};
     bool resume_available{};
     bool operator==(InputRoute const&) const = default;
 };
+#ifdef IOJ_NATIVE_POLICY_ACTIVE
+#pragma clang diagnostic pop
+#endif
 
 struct ObserverInputState {
     ObserverSpeedPreset speed{ObserverSpeedPreset::Normal};

@@ -47,6 +47,10 @@ struct BitPlacement {
     std::vector<BitGuard> guards;
 };
 
+#ifdef IOJ_NATIVE_POLICY_ACTIVE
+#pragma clang diagnostic push
+#pragma clang diagnostic ignored "-Wioj-optional-member"
+#endif
 struct BitLayout {
     auto append_placement(BitPlacement placement) -> BitPlacementId;
 
@@ -56,11 +60,21 @@ struct BitLayout {
     std::vector<BitPlacement> placements;
     std::vector<BitTaggedCase> tagged_cases;
 };
+#ifdef IOJ_NATIVE_POLICY_ACTIVE
+#pragma clang diagnostic pop
+#endif
 
+#ifdef IOJ_NATIVE_POLICY_ACTIVE
+#pragma clang diagnostic push
+#pragma clang diagnostic ignored "-Wioj-optional-member"
+#endif
 struct BitLayoutOverrides {
     std::map<std::string, std::uint32_t> field_bits;
     std::optional<std::uint32_t> storage_bits;
 };
+#ifdef IOJ_NATIVE_POLICY_ACTIVE
+#pragma clang diagnostic pop
+#endif
 
 auto resolve_bit_layout(TypeGraph const& graph,
                         TypeId type,

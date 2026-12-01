@@ -5,6 +5,10 @@
 #include <optional>
 
 namespace ioj::session {
+#ifdef IOJ_NATIVE_POLICY_ACTIVE
+#pragma clang diagnostic push
+#pragma clang diagnostic ignored "-Wioj-optional-member"
+#endif
 class ModalResumeState {
   public:
     void suspend(levels::ControlContext const context) { context_ = context; }
@@ -26,4 +30,7 @@ class ModalResumeState {
   private:
     std::optional<levels::ControlContext> context_;
 };
+#ifdef IOJ_NATIVE_POLICY_ACTIVE
+#pragma clang diagnostic pop
+#endif
 }

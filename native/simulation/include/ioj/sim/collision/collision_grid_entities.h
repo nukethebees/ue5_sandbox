@@ -9,6 +9,10 @@
 #include <optional>
 
 namespace ioj::sim::collision {
+#ifdef IOJ_NATIVE_POLICY_ACTIVE
+#pragma clang diagnostic push
+#pragma clang diagnostic ignored "-Wioj-optional-member"
+#endif
 struct CollisionGridEntities {
     CapitalEntityData::CompactConstView capitals;
     FighterEntityData::CompactConstView fighters;
@@ -17,4 +21,7 @@ struct CollisionGridEntities {
     HealthTable const& health;
     std::optional<PlayerSpatialData> player{};
 };
+#ifdef IOJ_NATIVE_POLICY_ACTIVE
+#pragma clang diagnostic pop
+#endif
 }

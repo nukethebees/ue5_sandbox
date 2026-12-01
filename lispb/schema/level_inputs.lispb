@@ -78,7 +78,19 @@
   :header "native/level_authoring/lib/include/ioj/levels/authoring/level_inputs.h"
   :header-include "ioj/levels/authoring/level_inputs.h"
   :namespace ioj::levels::authoring
-  :prelude ("#include <ioj/world_aabb.h>")
+  :prelude #cpp{
+#include <ioj/world_aabb.h>
+
+#ifdef IOJ_NATIVE_POLICY_ACTIVE
+#pragma clang diagnostic push
+#pragma clang diagnostic ignored "-Wioj-optional-member"
+#endif
+}cpp#
+  :epilogue #cpp{
+#ifdef IOJ_NATIVE_POLICY_ACTIVE
+#pragma clang diagnostic pop
+#endif
+}cpp#
   (record EntityInput :generate-s7-writer true
     :s7-writer-includes ("ioj/levels/authoring/identifier_writer.h" "ioj/levels/authoring/positional_inputs_writer.h" "ioj/levels/level_camera_definition_writer.h")
     :generate-member-names true :generate-s7-reader true :s7-tag "entity"

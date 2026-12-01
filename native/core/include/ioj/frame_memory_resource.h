@@ -34,6 +34,10 @@ struct FrameMemoryStats {
     FrameMemoryFailure last_failure{};
 };
 
+#ifdef IOJ_NATIVE_POLICY_ACTIVE
+#pragma clang diagnostic push
+#pragma clang diagnostic ignored "-Wioj-bool-member"
+#endif
 class FrameMemoryResource final : public std::pmr::memory_resource {
   public:
     static constexpr std::size_t backing_alignment{64};
@@ -95,6 +99,9 @@ class FrameMemoryResource final : public std::pmr::memory_resource {
     std::atomic<std::size_t> last_failure_claimed_bytes_{};
     bool epoch_active_{};
 };
+#ifdef IOJ_NATIVE_POLICY_ACTIVE
+#pragma clang diagnostic pop
+#endif
 
 // End the epoch after its containers are destroyed and all parallel work has completed.
 class FrameScratchScope final {

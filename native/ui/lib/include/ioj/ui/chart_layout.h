@@ -6,6 +6,10 @@
 #include <algorithm>
 
 namespace ioj::ui::chart_layout {
+#ifdef IOJ_NATIVE_POLICY_ACTIVE
+#pragma clang diagnostic push
+#pragma clang diagnostic ignored "-Wioj-bool-member"
+#endif
 struct Options {
     Insets padding{};
     float axis_thickness{1.0f};
@@ -13,6 +17,9 @@ struct Options {
     float y_label_area_width{};
     bool show_axes{true};
 };
+#ifdef IOJ_NATIVE_POLICY_ACTIVE
+#pragma clang diagnostic pop
+#endif
 
 inline constexpr auto settings_policy{ConstrainedValuePolicy{
     [](Options const& value) {

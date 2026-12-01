@@ -23,6 +23,11 @@
 #include <string_view>
 #include <vector>
 
+#ifdef IOJ_NATIVE_POLICY_ACTIVE
+#pragma clang diagnostic push
+#pragma clang diagnostic ignored "-Wioj-optional-member"
+#endif
+
 namespace ioj::levels::authoring {
 struct EntityInput {
     static constexpr std::array<std::string_view, 11> member_names{
@@ -119,3 +124,7 @@ struct RecordSchema<levels::authoring::CatalogInput> {
     static constexpr std::array<std::string_view, 2> field_names{"levels", "campaigns"};
 };
 } // namespace ioj::s7
+
+#ifdef IOJ_NATIVE_POLICY_ACTIVE
+#pragma clang diagnostic pop
+#endif

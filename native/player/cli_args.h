@@ -10,6 +10,10 @@
 #include <string>
 
 namespace ioj {
+#ifdef IOJ_NATIVE_POLICY_ACTIVE
+#pragma clang diagnostic push
+#pragma clang diagnostic ignored "-Wioj-optional-member"
+#endif
 struct CliArgs {
     std::filesystem::path level_path;
     std::filesystem::path editor_scripts_directory;
@@ -18,6 +22,9 @@ struct CliArgs {
     std::optional<ScreenResolution> initial_window_size;
     RunMode run_mode{RunMode::Play};
 };
+#ifdef IOJ_NATIVE_POLICY_ACTIVE
+#pragma clang diagnostic pop
+#endif
 
 using CliResult = std::expected<CliArgs, int>;
 

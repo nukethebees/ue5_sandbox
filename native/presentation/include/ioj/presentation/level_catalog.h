@@ -14,6 +14,11 @@
 #include <vector>
 
 namespace ioj::presentation {
+#ifdef IOJ_NATIVE_POLICY_ACTIVE
+#pragma clang diagnostic push
+#pragma clang diagnostic ignored "-Wioj-bool-member"
+#pragma clang diagnostic ignored "-Wioj-optional-member"
+#endif
 struct LevelListing {
     std::string path;
     std::string script;
@@ -27,16 +32,31 @@ struct LevelListing {
     profiles::UnlockStatus prerequisites{};
     bool unlocked{};
 };
+#ifdef IOJ_NATIVE_POLICY_ACTIVE
+#pragma clang diagnostic pop
+#endif
 struct LevelCatalog {
     std::string directory;
     std::string error;
     std::vector<LevelListing> levels;
     std::vector<levels::CampaignDefinition> campaigns;
 };
+#ifdef IOJ_NATIVE_POLICY_ACTIVE
+#pragma clang diagnostic push
+#pragma clang diagnostic ignored "-Wioj-bool-member"
+#endif
 struct UnlockCriterionView {
     std::string_view level_id;
     bool satisfied;
 };
+#ifdef IOJ_NATIVE_POLICY_ACTIVE
+#pragma clang diagnostic pop
+#endif
+#ifdef IOJ_NATIVE_POLICY_ACTIVE
+#pragma clang diagnostic push
+#pragma clang diagnostic ignored "-Wioj-bool-member"
+#pragma clang diagnostic ignored "-Wioj-optional-member"
+#endif
 struct LevelListingView {
     std::string_view path;
     std::string_view script;
@@ -50,6 +70,9 @@ struct LevelListingView {
     std::span<UnlockCriterionView const> prerequisites;
     bool unlocked;
 };
+#ifdef IOJ_NATIVE_POLICY_ACTIVE
+#pragma clang diagnostic pop
+#endif
 struct CampaignView {
     std::string_view id;
     std::string_view title;

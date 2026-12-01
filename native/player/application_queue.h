@@ -16,11 +16,18 @@ struct AvailableLevel {
     std::filesystem::path source_path;
 };
 
+#ifdef IOJ_NATIVE_POLICY_ACTIVE
+#pragma clang diagnostic push
+#pragma clang diagnostic ignored "-Wioj-bool-member"
+#endif
 struct LaunchRequest {
     AvailableLevel level;
     levels::LaunchOptions options;
     bool direct{};
 };
+#ifdef IOJ_NATIVE_POLICY_ACTIVE
+#pragma clang diagnostic pop
+#endif
 
 struct ApplicationQueue {
     void launch(LaunchRequest request) {

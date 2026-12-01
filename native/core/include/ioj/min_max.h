@@ -4,6 +4,10 @@
 #include <concepts>
 
 namespace ioj {
+#ifdef IOJ_NATIVE_POLICY_ACTIVE
+#pragma clang diagnostic push
+#pragma clang diagnostic ignored "-Wioj-bool-member"
+#endif
 template <typename T>
 struct MinMax {
     T min{};
@@ -11,6 +15,9 @@ struct MinMax {
 
     auto operator==(MinMax const&) const -> bool = default;
 };
+#ifdef IOJ_NATIVE_POLICY_ACTIVE
+#pragma clang diagnostic pop
+#endif
 
 template <std::floating_point T>
 [[nodiscard]] auto is_finite(MinMax<T> const range) noexcept -> bool {

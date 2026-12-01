@@ -88,8 +88,15 @@ inline auto view(MenuPresentation const& value) -> MenuPresentationView {
         .presentation_mode = value.presentation_mode,
     };
 }
+#ifdef IOJ_NATIVE_POLICY_ACTIVE
+#pragma clang diagnostic push
+#pragma clang diagnostic ignored "-Wioj-optional-member"
+#endif
 struct MenuMessageView {
     MenuPresentationView state;
     std::optional<MenuUpdateView> update;
 };
+#ifdef IOJ_NATIVE_POLICY_ACTIVE
+#pragma clang diagnostic pop
+#endif
 }

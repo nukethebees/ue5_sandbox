@@ -7,6 +7,10 @@
 #include <type_traits>
 
 namespace lispb {
+#ifdef IOJ_NATIVE_POLICY_ACTIVE
+#pragma clang diagnostic push
+#pragma clang diagnostic ignored "-Wioj-bool-member"
+#endif
 struct SignedMagnitude {
     constexpr SignedMagnitude() = default;
 
@@ -41,6 +45,9 @@ struct SignedMagnitude {
     std::uint64_t magnitude{};
     bool negative{};
 };
+#ifdef IOJ_NATIVE_POLICY_ACTIVE
+#pragma clang diagnostic pop
+#endif
 
 [[nodiscard]] auto to_string(SignedMagnitude value) -> std::string;
 }

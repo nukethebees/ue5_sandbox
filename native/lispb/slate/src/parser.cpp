@@ -109,6 +109,10 @@ void finish(Range& range, std::size_t const size) {
     range.count = static_cast<std::uint32_t>(size) - range.begin;
 }
 
+#ifdef IOJ_NATIVE_POLICY_ACTIVE
+#pragma clang diagnostic push
+#pragma clang diagnostic ignored "-Wioj-bool-member"
+#endif
 class Parser {
   public:
     Parser(Syntax& syntax, Document& document)
@@ -697,6 +701,9 @@ class Parser {
     std::map<StringId, ParameterState> parameter_states_;
     std::set<StringId> binding_names_;
 };
+#ifdef IOJ_NATIVE_POLICY_ACTIVE
+#pragma clang diagnostic pop
+#endif
 
 }
 

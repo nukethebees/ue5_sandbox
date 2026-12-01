@@ -22,6 +22,10 @@ struct PlayerHudData {
     PlayerFlightHudData flight;
 };
 
+#ifdef IOJ_NATIVE_POLICY_ACTIVE
+#pragma clang diagnostic push
+#pragma clang diagnostic ignored "-Wioj-optional-member"
+#endif
 class HudModel {
   public:
     void configure(sim::HudSettings settings) { settings_ = settings; }
@@ -48,4 +52,7 @@ class HudModel {
     sim::EntityCounts entity_count_data_;
     std::optional<PlayerHudData> player_data_;
 };
+#ifdef IOJ_NATIVE_POLICY_ACTIVE
+#pragma clang diagnostic pop
+#endif
 }

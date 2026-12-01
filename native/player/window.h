@@ -16,6 +16,10 @@
 namespace ioj {
 class PlayerSettings;
 
+#ifdef IOJ_NATIVE_POLICY_ACTIVE
+#pragma clang diagnostic push
+#pragma clang diagnostic ignored "-Wioj-optional-member"
+#endif
 class Window {
   public:
     ~Window();
@@ -63,4 +67,7 @@ class Window {
     SDL_Window* window_{};
     std::vector<ScreenResolution> supported_resolutions_;
 };
+#ifdef IOJ_NATIVE_POLICY_ACTIVE
+#pragma clang diagnostic pop
+#endif
 }

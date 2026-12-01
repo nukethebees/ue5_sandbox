@@ -12,6 +12,10 @@
 namespace ioj::profiles {
 class ProfileManager;
 
+#ifdef IOJ_NATIVE_POLICY_ACTIVE
+#pragma clang diagnostic push
+#pragma clang diagnostic ignored "-Wioj-optional-member"
+#endif
 class SaveGameBrowser {
   public:
     void invalidate();
@@ -21,6 +25,9 @@ class SaveGameBrowser {
   private:
     std::optional<ProfileReport> loaded_report_{};
 };
+#ifdef IOJ_NATIVE_POLICY_ACTIVE
+#pragma clang diagnostic pop
+#endif
 
 auto make_report(ProfileMetadata metadata, std::span<ScoreRecord const> records) -> ProfileReport;
 }

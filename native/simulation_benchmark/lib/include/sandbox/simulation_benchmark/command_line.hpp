@@ -7,6 +7,10 @@
 #include <vector>
 
 namespace ioj::simulation_benchmark {
+#ifdef IOJ_NATIVE_POLICY_ACTIVE
+#pragma clang diagnostic push
+#pragma clang diagnostic ignored "-Wioj-optional-member"
+#endif
 struct BenchmarkOptions {
     std::filesystem::path level_path{};
     double simulated_seconds{};
@@ -17,13 +21,23 @@ struct BenchmarkOptions {
     double warmup_seconds{5.0};
     double saturation_timeout_seconds{60.0};
 };
+#ifdef IOJ_NATIVE_POLICY_ACTIVE
+#pragma clang diagnostic pop
+#endif
 
+#ifdef IOJ_NATIVE_POLICY_ACTIVE
+#pragma clang diagnostic push
+#pragma clang diagnostic ignored "-Wioj-optional-member"
+#endif
 struct CommandLineResult {
     std::optional<BenchmarkOptions> options{};
     std::string standard_output{};
     std::string standard_error{};
     int exit_code{};
 };
+#ifdef IOJ_NATIVE_POLICY_ACTIVE
+#pragma clang diagnostic pop
+#endif
 
 [[nodiscard]] auto parse_command_line(int argc, char const* const* argv) -> CommandLineResult;
 } // namespace ioj::simulation_benchmark

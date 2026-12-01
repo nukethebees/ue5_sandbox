@@ -7,6 +7,10 @@
 
 #include <optional>
 namespace ioj::profiles {
+#ifdef IOJ_NATIVE_POLICY_ACTIVE
+#pragma clang diagnostic push
+#pragma clang diagnostic ignored "-Wioj-optional-member"
+#endif
 struct CompletedLevel {
     [[nodiscard]] auto score_eligible() const noexcept -> bool {
         return player_team.has_value() && reason != sim::RunEndReason::WorldEnd &&
@@ -21,7 +25,14 @@ struct CompletedLevel {
     Duration elapsed_time;
     KillCount player_team_kills;
 };
+#ifdef IOJ_NATIVE_POLICY_ACTIVE
+#pragma clang diagnostic pop
+#endif
 
+#ifdef IOJ_NATIVE_POLICY_ACTIVE
+#pragma clang diagnostic push
+#pragma clang diagnostic ignored "-Wioj-optional-member"
+#endif
 struct CompletedLevelView {
     levels::LevelMetadataView metadata;
     sim::RunEndReason reason;
@@ -30,6 +41,9 @@ struct CompletedLevelView {
     Duration elapsed_time;
     KillCount player_team_kills;
 };
+#ifdef IOJ_NATIVE_POLICY_ACTIVE
+#pragma clang diagnostic pop
+#endif
 
 auto make_level_score(CompletedLevel const& level, Timestamp date) -> std::optional<ScoreRecord>;
 }

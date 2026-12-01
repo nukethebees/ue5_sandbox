@@ -41,11 +41,18 @@
 namespace material_synth {
 namespace {
 
+#ifdef IOJ_NATIVE_POLICY_ACTIVE
+#pragma clang diagnostic push
+#pragma clang diagnostic ignored "-Wioj-optional-member"
+#endif
 struct AnalyzedMaterial {
     std::unique_ptr<lispb::Strings> strings;
     std::optional<MaterialIR> material;
     std::vector<Diagnostic> diagnostics;
 };
+#ifdef IOJ_NATIVE_POLICY_ACTIVE
+#pragma clang diagnostic pop
+#endif
 
 auto analyze(std::string_view path, std::string_view source, TextureResolver resolver)
     -> AnalyzedMaterial {

@@ -98,11 +98,18 @@ auto render(std::string_view declarations) -> std::string {
 }
 
 TEST(SingleAllocationSoa, AuthoredRowFunctionsSuppressAutomaticOverloads) {
+#ifdef IOJ_NATIVE_POLICY_ACTIVE
+#pragma clang diagnostic push
+#pragma clang diagnostic ignored "-Wioj-bool-member"
+#endif
     struct Case {
         std::string_view function;
         bool owner_operations;
         bool view_operations;
     };
+#ifdef IOJ_NATIVE_POLICY_ACTIVE
+#pragma clang diagnostic pop
+#endif
     for (auto const& test :
          {Case{"(function set void (parameter value float) :body (\"\"))", false, true},
           Case{"(function add void (parameter value float) :body (\"\"))", true, true},
