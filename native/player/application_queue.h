@@ -11,15 +11,15 @@
 #include <cassert>
 #include <cstddef>
 #include <cstdint>
-#include <filesystem>
 #include <optional>
+#include <string>
 #include <utility>
 #include <vector>
 
 namespace ioj {
 struct AvailableLevel {
     levels::LevelDefinition definition;
-    std::filesystem::path source_path;
+    std::string source_path;
 };
 
 #ifdef IOJ_NATIVE_POLICY_ACTIVE

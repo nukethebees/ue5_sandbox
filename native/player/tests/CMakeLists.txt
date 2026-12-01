@@ -11,7 +11,15 @@ target_sources(native-player-input-tests
 )
 target_include_directories(native-player-input-tests PRIVATE ../.. ../include)
 target_compile_definitions(native-player-input-tests PRIVATE SDL_MAIN_HANDLED)
-target_link_libraries(native-player-input-tests PRIVATE native-presentation-interface native-levels native-simulation sbx-mimalloc SDL3::SDL3-static GTest::gtest_main)
+target_link_libraries(native-player-input-tests
+  PRIVATE
+    native-presentation-bridge
+    native-levels
+    native-simulation
+    sbx-mimalloc
+    SDL3::SDL3-static
+    GTest::gtest_main
+)
 ioj_enable_warnings(native-player-input-tests)
 ioj_apply_native_abi(native-player-input-tests)
 add_test(NAME native-player-input-tests COMMAND native-player-input-tests)

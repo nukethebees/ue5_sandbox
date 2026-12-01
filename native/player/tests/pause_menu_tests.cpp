@@ -1,9 +1,11 @@
 #include "player/level_controls.h"
 #include "player/native_endpoint.h"
+#include <ioj/bridge/level_frame.h>
 #include <ioj/host/messages.h>
 #include <ioj/levels/control_context.h>
 #include <ioj/memory/bump_resource.h>
 #include <ioj/menu/player_menu.h>
+#include <ioj/presentation/level_init.h>
 #include <ioj/sim/levels/level_sim.h>
 
 #include <sbx/memory_resource.h>
@@ -11,6 +13,8 @@
 #include <gtest/gtest.h>
 
 #include <stdexcept>
+#include <string>
+#include <type_traits>
 #include <utility>
 
 namespace ioj::tests {
@@ -68,6 +72,29 @@ TEST(PauseMenu, ImmediateResumeWaitsOnlyForTheQueuedSimulationPause) {
     EXPECT_EQ(simulation.state(), Stopped);
     EXPECT_EQ(simulation.clock().get_completed_ticks().value(), 1u);
 }
+TEST(LevelLifetime, QueuedSetupSurvivesPublicationAndBorrowsTheLevelPath) {
+    static_assert(!std::is_reference_v<decltype(presentation::LevelInit::setup)>);
+    memory::BumpResource arena{2 * 1024 * 1024, *sbx::memory::mimalloc_resource()};
+    sim::LevelSim simulation{level_data(), arena};
+    std::string const source_path{"LevelScripts/Étoile/level.scm"};
+    host::NativeEndpoint endpoint;
+    auto const publish = [&] {
+        presentation::LevelPresentationSetup setup{};
+        setup.source_path = source_path;
+        setup.laser_reserve = 42;
+        endpoint.initialize_level(
+            {bridge::level_init(setup, simulation), bridge::level_frame(simulation)});
+    };
+    publish();
+
+    auto const messages{endpoint.messages()};
+    ASSERT_EQ(messages.initializations.size(), 1u);
+    auto const& setup{messages.initializations.front().level.setup};
+    EXPECT_EQ(setup.laser_reserve, 42);
+    EXPECT_EQ(setup.source_path, source_path);
+    EXPECT_EQ(setup.source_path.data(), source_path.data());
+}
+
 TEST(LevelLifetime, ReusesArenaAcrossSuccessAndConstructionFailure) {
     memory::BumpResource arena{2 * 1024 * 1024, *sbx::memory::mimalloc_resource()};
     auto run = [&](sim::LevelSimInitData data) {

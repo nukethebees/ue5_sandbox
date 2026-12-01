@@ -53,7 +53,6 @@ struct Application::ActiveLevel {
                 std::optional<sim::LevelResult>& tick_zero_end_result)
         : scope{arena}
         , source{std::move(launch.level)}
-        , source_path_utf8{path_to_utf8(source.source_path)}
         , options{std::move(launch.options)}
         , simulation{std::move(data), arena, &tick_zero_end_result}
         , controls{simulation,
@@ -64,7 +63,6 @@ struct Application::ActiveLevel {
 
     memory::BumpResourceScope scope;
     AvailableLevel source;
-    std::string source_path_utf8;
     levels::LaunchOptions options;
     sim::LevelSim simulation;
     LevelControls controls;
@@ -938,7 +936,7 @@ auto Application::queue_direct_launch(std::filesystem::path const& level_path)
     levels::LaunchOptions options;
     options.control_context =
         definition->camera() ? levels::ControlContext::Observer : levels::ControlContext::Player;
-    work_.launch({{std::move(*definition), level_path}, options, true});
+    work_.launch({{std::move(*definition), path_to_utf8(level_path)}, options, true});
     return {};
 }
 auto Application::run_turns(PlayState& state,
@@ -1076,7 +1074,7 @@ auto Application::dispatch_work(PlayState& state, bool dispatch_completion)
                 break;
             case LoopControl::Ready:
                 if (state.level) {
-                    std::println("Ready: {}", state.level->source_path_utf8);
+                    std::println("Ready: {}", state.level->source.source_path);
                 } else {
                     std::println("Ready: MainMenu");
                 }
@@ -1146,10 +1144,9 @@ void Application::publish_catalog() {
     auto const level_count{loaded->levels.size()};
     assert(rows.levels.size() == level_count);
     for (std::size_t i{}; i < level_count; ++i) {
-        if (rows.levels[i].unlocked) {
-            auto& entry{loaded->levels[i]};
-            available_levels_.emplace_back(std::move(*entry.definition),
-                                           std::move(entry.source_path));
+        auto const& row{rows.levels[i]};
+        if (row.unlocked) {
+            available_levels_.emplace_back(std::move(*loaded->levels[i].definition), row.path);
         }
     }
     rows.directory = directory;
@@ -1277,7 +1274,7 @@ void Application::prepare_level_frame(ActiveLevel& level) {
     auto& simulation{level.simulation};
     if (phase_ == PresentationPhase::Initializing) {
         auto const setup{bridge::make_level_presentation_setup(
-            level.source.definition, level.source_path_utf8, level.options)};
+            level.source.definition, level.source.source_path, level.options)};
         endpoint_.initialize_level(
             {bridge::level_init(setup, simulation), bridge::level_frame(simulation)});
     } else if (phase_ == PresentationPhase::Presenting) {
