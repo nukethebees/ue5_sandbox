@@ -3,7 +3,9 @@
 #include "radar_positions.hpp"
 
 #include <algorithm>
+#include <cassert>
 #include <cmath>
+#include <cstdint>
 #include <utility>
 
 namespace ioj::ui::radar_2d {
@@ -55,47 +57,6 @@ void Data::set_buckets(std::span<PositionList const> buckets) {
     storage_->buckets = std::move(storage);
 }
 
-auto Data::add_bucket() -> std::int32_t {
-    storage_->buckets.emplace_back();
-    return static_cast<std::int32_t>(storage_->buckets.size() - 1);
-}
-
-auto Data::set_positions(std::int32_t const index, std::span<Vector2f const> positions) -> bool {
-    if (index < 0 || static_cast<std::size_t>(index) >= storage_->buckets.size()) {
-        return false;
-    }
-
-    Positions snapshot;
-    snapshot.reserve(static_cast<std::uint32_t>(positions.size()));
-    for (auto const position : positions) {
-        snapshot.add(position.x(), position.y());
-    }
-    storage_->buckets[static_cast<std::size_t>(index)] = std::move(snapshot);
-    return true;
-}
-
-auto Data::clear_positions(std::int32_t const index) -> bool {
-    if (index < 0 || static_cast<std::size_t>(index) >= storage_->buckets.size() ||
-        storage_->buckets[static_cast<std::size_t>(index)].is_empty()) {
-        return false;
-    }
-    storage_->buckets[static_cast<std::size_t>(index)].reset();
-    return true;
-}
-
-auto Data::clear_positions() -> bool {
-    bool changed{};
-    for (auto& bucket : storage_->buckets) {
-        changed |= !bucket.is_empty();
-        bucket.reset();
-    }
-    return changed;
-}
-
-void Data::clear_buckets() {
-    storage_->buckets.clear();
-}
-
 auto Data::bucket_count() const noexcept -> std::size_t {
     return storage_->buckets.size();
 }
@@ -103,15 +64,5 @@ auto Data::positions(std::size_t index) const noexcept -> PositionView {
     assert(index < bucket_count());
     auto const view{storage_->buckets[index].const_view()};
     return {view.xs(), view.ys()};
-}
-auto Data::copy_positions(std::size_t index) const -> PositionList {
-    auto const view{positions(index)};
-    PositionList result;
-    auto const count{view.xs.size()};
-    result.reserve(count);
-    for (std::size_t i{}; i < count; ++i) {
-        result.push_back({view.xs[i], view.ys[i]});
-    }
-    return result;
 }
 }

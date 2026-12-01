@@ -25,6 +25,19 @@ TEST(Radar2D, MapsCentreEdgesRangesAndAspectRatios) {
     EXPECT_EQ(tall.centre, (ioj::ui::Vector2f{50.0f, 100.0f}));
 }
 
+TEST(StackedBarChart, OwnsReplacesAndClearsBars) {
+    using namespace ioj::ui::stacked_bar_chart;
+    Data data;
+    std::vector<Bar> bars{{1.0f}};
+    data.set_bars(bars);
+    bars[0][0] = 100.0f;
+    EXPECT_FLOAT_EQ(data.bars()[0][0], 1.0f);
+    data.set_bars({{2.0f}, {3.0f}});
+    EXPECT_EQ(data.bars().size(), 2);
+    data.clear_bars();
+    EXPECT_TRUE(data.bars().empty());
+}
+
 TEST(Radar2D, HandlesInvalidLayoutInputsSafely) {
     using namespace ioj::ui::radar_2d;
     auto const zero{make_layout({0.0f, 100.0f}, 10.0f)};
@@ -36,22 +49,25 @@ TEST(Radar2D, HandlesInvalidLayoutInputsSafely) {
     EXPECT_TRUE(is_valid_extent({6.0f, 6.0f}));
 }
 
-TEST(Radar2D, OwnsReplacesRejectsAndClearsPositionBuckets) {
+TEST(Radar2D, OwnsAndReplacesPositionBuckets) {
     using namespace ioj::ui::radar_2d;
     Data data;
     EXPECT_FALSE(data.set_range(0.0f));
     EXPECT_FLOAT_EQ(data.range(), 1.0f);
-    auto const first{data.add_bucket()};
-    EXPECT_EQ(first, 0);
-    PositionList positions{{1.0f, 2.0f}, {3.0f, 4.0f}};
-    ASSERT_TRUE(data.set_positions(first, positions));
-    positions[0] = {100.0f, 2.0f};
-    EXPECT_FLOAT_EQ(data.positions(0).xs[0], 1.0f);
-    EXPECT_FALSE(data.set_positions(1, {}));
-    EXPECT_EQ(data.positions(0).xs.size(), 2);
-    EXPECT_TRUE(data.clear_positions(first));
-    EXPECT_TRUE(data.positions(0).xs.empty());
-    data.clear_buckets();
+
+    std::vector<PositionList> buckets{{{1.0f, 2.0f}, {3.0f, 4.0f}}, {}};
+    data.set_buckets(buckets);
+    buckets[0][0] = {100.0f, 200.0f};
+
+    ASSERT_EQ(data.bucket_count(), 2);
+    auto const first{data.positions(0)};
+    ASSERT_EQ(first.xs.size(), 2);
+    ASSERT_EQ(first.ys.size(), 2);
+    EXPECT_FLOAT_EQ(first.xs[0], 1.0f);
+    EXPECT_FLOAT_EQ(first.ys[1], 4.0f);
+    EXPECT_TRUE(data.positions(1).xs.empty());
+
+    data.set_buckets({});
     EXPECT_EQ(data.bucket_count(), 0);
 }
 
@@ -100,17 +116,4 @@ TEST(StackedBarChart, SkipsInvalidSegmentsAndHandlesZeroData) {
     auto const empty_geometry{build_geometry(zero, {100.0f, 100.0f}, 8.0f)};
     EXPECT_TRUE(empty_geometry.segments.empty());
     EXPECT_FLOAT_EQ(empty_geometry.slot_width, 100.0f);
-}
-
-TEST(StackedBarChart, OwnsReplacesAndClearsBars) {
-    using namespace ioj::ui::stacked_bar_chart;
-    Data data;
-    std::vector<Bar> bars{{1.0f}};
-    data.set_bars(bars);
-    bars[0][0] = 100.0f;
-    EXPECT_FLOAT_EQ(data.bars()[0][0], 1.0f);
-    data.set_bars({{2.0f}, {3.0f}});
-    EXPECT_EQ(data.bars().size(), 2);
-    data.clear_bars();
-    EXPECT_TRUE(data.bars().empty());
 }

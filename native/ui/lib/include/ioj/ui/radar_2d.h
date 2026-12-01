@@ -2,7 +2,7 @@
 
 #include "ioj/ui/types.h"
 
-#include <cstdint>
+#include <cstddef>
 #include <memory>
 #include <span>
 #include <vector>
@@ -35,18 +35,11 @@ class Data {
     auto operator=(Data const&) -> Data& = delete;
     [[nodiscard]] auto set_range(float range) noexcept -> bool;
     void set_buckets(std::span<PositionList const> buckets);
-    [[nodiscard]] auto add_bucket() -> std::int32_t;
-    [[nodiscard]] auto set_positions(std::int32_t index, std::span<Vector2f const> positions)
-        -> bool;
-    [[nodiscard]] auto clear_positions(std::int32_t index) -> bool;
-    auto clear_positions() -> bool;
-    void clear_buckets();
 
     [[nodiscard]] auto range() const noexcept -> float { return range_; }
     [[nodiscard]] auto bucket_count() const noexcept -> std::size_t;
     // Require index < bucket_count().
     [[nodiscard]] auto positions(std::size_t index) const noexcept -> PositionView;
-    [[nodiscard]] auto copy_positions(std::size_t index) const -> PositionList;
   private:
     struct Storage;
     std::unique_ptr<Storage> storage_;

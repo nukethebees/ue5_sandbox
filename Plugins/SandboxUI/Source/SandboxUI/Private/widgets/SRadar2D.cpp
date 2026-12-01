@@ -5,9 +5,8 @@
 #include "Brushes/SlateColorBrush.h"
 #include "Rendering/DrawElementTypes.h"
 
-struct SRadar2D::FData {
-    ioj::ui::radar_2d::Data native;
-};
+#include <utility>
+#include <vector>
 
 FRadar2DContactStyle::FRadar2DContactStyle()
     : brush{FSlateColorBrush{FLinearColor::White}} {}
@@ -15,38 +14,12 @@ FRadar2DContactStyle::FRadar2DContactStyle()
 FRadar2DPresentation::FRadar2DPresentation()
     : background_brush{FSlateColorBrush{FLinearColor::White}} {}
 
-SRadar2D::SRadar2D()
-    : data_{MakeUnique<FData>()} {}
-
-SRadar2D::~SRadar2D() = default;
-
 void SRadar2D::Construct(FArguments const& args) {
     presentation_ = args._Presentation;
     if (!is_valid_presentation(presentation_)) {
         presentation_ = FRadar2DPresentation{};
     }
-    if (FMath::IsFinite(args._Range) && args._Range > 0.0f &&
-        args._Range != data_->native.range()) {
-        static_cast<void>(data_->native.set_range(args._Range));
-    }
-}
-
-bool SRadar2D::set_range(float const range) {
-    if (!data_->native.set_range(range)) {
-        return false;
-    }
-    Invalidate(EInvalidateWidgetReason::Paint);
-    return true;
-}
-
-bool SRadar2D::set_presentation(FRadar2DPresentation presentation) {
-    if (!is_valid_presentation(presentation)) {
-        return false;
-    }
-
-    presentation_ = MoveTemp(presentation);
-    Invalidate(EInvalidateWidgetReason::LayoutAndVolatility);
-    return true;
+    static_cast<void>(data_.set_range(args._Range));
 }
 
 bool SRadar2D::set_buckets(TArray<FRadar2DStyleBucket> buckets) {
@@ -65,87 +38,11 @@ bool SRadar2D::set_buckets(TArray<FRadar2DStyleBucket> buckets) {
         styles.Add(MoveTemp(bucket.style));
     }
 
-    data_->native.set_buckets(positions);
+    data_.set_buckets(positions);
     styles_ = MoveTemp(styles);
-    check_invariants();
+    check(static_cast<int32>(data_.bucket_count()) == styles_.Num());
     Invalidate(EInvalidateWidgetReason::Paint);
     return true;
-}
-
-auto SRadar2D::add_style(FRadar2DContactStyle style) -> int32 {
-    if (!is_valid_style(style)) {
-        return INDEX_NONE;
-    }
-
-    auto const style_index{styles_.Add(MoveTemp(style))};
-    auto const bucket_index{data_->native.add_bucket()};
-    check(style_index == bucket_index);
-    check_invariants();
-    Invalidate(EInvalidateWidgetReason::Paint);
-    return style_index;
-}
-
-bool SRadar2D::set_style(int32 const style_index, FRadar2DContactStyle style) {
-    if (!styles_.IsValidIndex(style_index)) {
-        return false;
-    }
-    if (!is_valid_style(style)) {
-        return false;
-    }
-
-    styles_[style_index] = MoveTemp(style);
-    Invalidate(EInvalidateWidgetReason::Paint);
-    return true;
-}
-
-bool SRadar2D::set_positions(int32 const style_index,
-                             std::span<ioj::ui::Vector2f const> positions) {
-    if (!data_->native.set_positions(style_index, positions)) {
-        return false;
-    }
-    Invalidate(EInvalidateWidgetReason::Paint);
-    return true;
-}
-
-bool SRadar2D::clear_positions(int32 const style_index) {
-    if (!data_->native.clear_positions(style_index)) {
-        return false;
-    }
-    Invalidate(EInvalidateWidgetReason::Paint);
-    return true;
-}
-
-void SRadar2D::clear_positions() {
-    if (data_->native.clear_positions()) {
-        Invalidate(EInvalidateWidgetReason::Paint);
-    }
-}
-
-void SRadar2D::clear_styles() {
-    if (styles_.IsEmpty()) {
-        return;
-    }
-
-    styles_.Reset();
-    data_->native.clear_buckets();
-    check_invariants();
-    Invalidate(EInvalidateWidgetReason::Paint);
-}
-
-auto SRadar2D::get_range() const noexcept -> float {
-    return data_->native.range();
-}
-
-auto SRadar2D::get_buckets() const -> TArray<FRadar2DStyleBucket> {
-    TArray<FRadar2DStyleBucket> result;
-    result.Reserve(styles_.Num());
-    auto const count{styles_.Num()};
-    for (int32 index{}; index < count; ++index) {
-        auto& bucket{result.AddDefaulted_GetRef()};
-        bucket.style = styles_[index];
-        bucket.positions = data_->native.copy_positions(static_cast<std::size_t>(index));
-    }
-    return result;
 }
 
 FVector2D SRadar2D::ComputeDesiredSize(float) const {
@@ -161,7 +58,7 @@ int32 SRadar2D::OnPaint(FPaintArgs const&,
                         bool const parent_enabled) const {
     auto const widget_size{FVector2f{allotted_geometry.GetLocalSize()}};
     auto const layout{
-        ioj::ui::radar_2d::make_layout({widget_size.X, widget_size.Y}, data_->native.range())};
+        ioj::ui::radar_2d::make_layout({widget_size.X, widget_size.Y}, data_.range())};
     if (layout.size.x() <= 0.0f) {
         return layer_id;
     }
@@ -183,9 +80,9 @@ int32 SRadar2D::OnPaint(FPaintArgs const&,
     auto const contact_layer{layer_id + 1};
     auto const radar_max{layout_origin + layout_size};
     out_draw_elements.PushClip(FSlateClippingZone{radar_geometry});
-    auto const bucket_count{static_cast<int32>(data_->native.bucket_count())};
+    auto const bucket_count{static_cast<int32>(data_.bucket_count())};
     for (int32 bucket_index{}; bucket_index < bucket_count; ++bucket_index) {
-        auto const positions{data_->native.positions(bucket_index)};
+        auto const positions{data_.positions(bucket_index)};
         auto const contact_count{positions.xs.size()};
         if (contact_count == 0) {
             continue;
@@ -240,8 +137,4 @@ bool SRadar2D::is_valid_presentation(FRadar2DPresentation const& presentation) {
     return FMath::IsFinite(presentation.desired_size.X) &&
            FMath::IsFinite(presentation.desired_size.Y) && presentation.desired_size.X >= 0.0f &&
            presentation.desired_size.Y >= 0.0f;
-}
-
-void SRadar2D::check_invariants() const {
-    check(static_cast<int32>(data_->native.bucket_count()) == styles_.Num());
 }
