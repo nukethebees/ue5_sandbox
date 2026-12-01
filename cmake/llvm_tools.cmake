@@ -10,12 +10,12 @@ else()
   set(LLVM_ROOT "")
 endif()
 
-function(ioj_find_llvm_tool output)
+function(ioj_find_llvm_tool output name)
   if(NOT LLVM_ROOT STREQUAL "")
-    find_program(llvm_tool NAMES ${ARGN}
+    find_program(llvm_tool NAMES "${name}"
       PATHS "${LLVM_ROOT}/bin" NO_DEFAULT_PATH NO_CACHE REQUIRED)
   else()
-    find_program(llvm_tool NAMES ${ARGN} NO_CACHE REQUIRED)
+    find_program(llvm_tool NAMES "${name}" NO_CACHE REQUIRED)
   endif()
   set(${output} "${llvm_tool}" CACHE INTERNAL "LLVM tool derived from LLVM_ROOT" FORCE)
   set(${output} "${llvm_tool}" PARENT_SCOPE)

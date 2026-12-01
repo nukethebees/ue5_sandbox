@@ -322,57 +322,6 @@ class NativeWorkflowTests(unittest.TestCase):
                     self.assertNotEqual(result.returncode, 0)
                     self.assertIn("Could not find llvm_tool", result.stdout + result.stderr)
 
-    def test_tidy_runner_tool_names_and_root_isolation(self) -> None:
-        cases = (
-            ("root_runner", "run-clang-tidy", None, True, True),
-            ("root_python", "run-clang-tidy.py", None, True, True),
-            ("missing", None, None, True, False),
-            ("isolated", None, "run-clang-tidy.py", True, False),
-            ("path_python", None, "run-clang-tidy.py", False, True),
-            ("path_missing", None, None, False, False),
-        )
-        with tempfile.TemporaryDirectory(prefix="sandbox tidy discovery ") as directory:
-            fixture = Path(directory)
-            script = fixture / "verify.cmake"
-            script.write_text(
-                'cmake_minimum_required(VERSION 4.4.2)\n'
-                # Keep the PATH-only cases independent of the machine's other LLVM installs.
-                'set(CMAKE_FIND_USE_CMAKE_SYSTEM_PATH FALSE)\n'
-                'set(CMAKE_FIND_USE_CMAKE_ENVIRONMENT_PATH FALSE)\n'
-                f'include("{self.source_dir.as_posix()}/cmake/llvm_tools.cmake")\n'
-                'ioj_find_llvm_tool(selected run-clang-tidy run-clang-tidy.py)\n'
-                'if(NOT selected STREQUAL expected_tool)\n'
-                '  message(FATAL_ERROR "Wrong tidy runner: ${selected}")\n'
-                'endif()\n', encoding="utf-8",
-            )
-            for name, root_tool, path_tool, use_root, succeeds in cases:
-                with self.subTest(case=name):
-                    llvm_root = fixture / name / "LLVM with spaces"
-                    root_bin = llvm_root / "bin"
-                    path_bin = fixture / name / "PATH with spaces"
-                    root_bin.mkdir(parents=True)
-                    path_bin.mkdir()
-                    for directory, tool in ((root_bin, root_tool), (path_bin, path_tool)):
-                        if tool:
-                            executable = directory / tool
-                            executable.touch()
-                            executable.chmod(0o755)
-                    environment = os.environ.copy()
-                    environment["LLVM_ROOT"] = str(llvm_root) if use_root else ""
-                    environment["PATH"] = str(path_bin)
-                    expected = (root_bin / root_tool if root_tool else
-                                path_bin / path_tool if path_tool else fixture / "missing")
-                    result = subprocess.run(
-                        [self.cmake, f"-Dexpected_tool={expected.as_posix()}", "-P", str(script)],
-                        env=environment, capture_output=True, text=True,
-                    )
-                    output = result.stdout + result.stderr
-                    if succeeds:
-                        self.assertEqual(result.returncode, 0, output)
-                    else:
-                        self.assertNotEqual(result.returncode, 0, output)
-                        self.assertIn("Could not find llvm_tool", output)
-
     @unittest.skipUnless(shutil.which("pwsh"), "requires PowerShell")
     def test_llvm_build_paths_follow_powershell_location(self) -> None:
         with tempfile.TemporaryDirectory(prefix="sandbox llvm paths ") as directory:
