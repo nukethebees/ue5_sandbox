@@ -204,6 +204,8 @@
       slate-level-select))
   (group committed-code
     :targets (compiler-models sandbox-code native-soa-fixture slate-production kernel-native-core))
+  (group native-code
+    :targets (compiler-models sandbox-code cpp-compile-fixture native-soa-fixture kernel-native-core))
   (group materials
     :targets (
       ui-glow-material

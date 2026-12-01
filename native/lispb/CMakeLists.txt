@@ -459,43 +459,8 @@ set_tests_properties(CodegenCliRejectsInvalidArguments PROPERTIES
   LABELS "unit;all;native;codegen"
 )
 
-add_custom_target(generate-code
-  COMMAND "$<TARGET_FILE:lispb-executable>" generate
-    --project "${PROJECT_SOURCE_DIR}/lispb/project.lispb"
-    --build-root "${CMAKE_BINARY_DIR}"
-    --target compiler-models
-  COMMAND "$<TARGET_FILE:lispb-executable>" generate
-    --project "${PROJECT_SOURCE_DIR}/lispb/project.lispb"
-    --build-root "${CMAKE_BINARY_DIR}"
-    --target sandbox-code
-  COMMAND "$<TARGET_FILE:lispb-executable>" generate
-    --project "${PROJECT_SOURCE_DIR}/lispb/project.lispb"
-    --build-root "${CMAKE_BINARY_DIR}"
-    --target native-soa-fixture
-  DEPENDS lispb-executable
-  WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}"
-  COMMENT "Generating committed Sandbox C++ files"
-  USES_TERMINAL
-  VERBATIM
-)
-
-add_custom_target(check-generated-code
-  COMMAND "$<TARGET_FILE:lispb-executable>" check
-    --project "${PROJECT_SOURCE_DIR}/lispb/project.lispb"
-    --build-root "${CMAKE_BINARY_DIR}"
-    --target compiler-models
-  COMMAND "$<TARGET_FILE:lispb-executable>" check
-    --project "${PROJECT_SOURCE_DIR}/lispb/project.lispb"
-    --build-root "${CMAKE_BINARY_DIR}"
-    --target sandbox-code
-  DEPENDS lispb-executable
-  WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}"
-  COMMENT "Checking committed Sandbox C++ files"
-  USES_TERMINAL
-  VERBATIM
-)
-add_dependencies(generate-code generate-codegen-compile-fixture)
-add_dependencies(check-generated-code check-generated-codegen-compile-fixture)
+lispb_add_manifest_target(generate-code generate native-code)
+lispb_add_manifest_target(check-generated-code check native-code)
 
 add_subdirectory(slate)
 add_subdirectory(kernel)

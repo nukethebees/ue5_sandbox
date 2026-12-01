@@ -94,6 +94,3 @@ add_dependencies(kernel-codegen-tests kernel-generated-standard-tests)
 
 lispb_add_manifest_target(generate-native-core-kernels generate kernel-native-core)
 lispb_add_manifest_target(check-generated-native-core-kernels check kernel-native-core)
-
-add_dependencies(generate-code generate-native-core-kernels)
-add_dependencies(check-generated-code check-generated-native-core-kernels)

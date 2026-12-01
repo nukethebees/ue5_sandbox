@@ -1,12 +1,4 @@
-add_custom_target(check-generated-native-soa-fixture
-  COMMAND "$<TARGET_FILE:lispb-executable>" check
-    --project "${PROJECT_SOURCE_DIR}/lispb/project.lispb"
-    --build-root "${CMAKE_BINARY_DIR}"
-    --target native-soa-fixture
-  DEPENDS lispb-executable
-  VERBATIM
-)
-add_dependencies(check-generated-code check-generated-native-soa-fixture)
+lispb_add_manifest_target(check-generated-native-soa-fixture check native-soa-fixture)
 
 add_executable(native-soa-tests)
 target_sources(native-soa-tests

@@ -363,7 +363,6 @@ def make_unreal_document() -> dict[str, Any]:
             "configurePreset": "debug-game",
             "targets": [
                 "generate-code",
-                "generate-codegen-compile-fixture",
                 "generate-slate-code",
             ],
         },
@@ -372,7 +371,6 @@ def make_unreal_document() -> dict[str, Any]:
             "configurePreset": "development",
             "targets": [
                 "generate-code",
-                "generate-codegen-compile-fixture",
                 "generate-slate-code",
             ],
         },
