@@ -178,7 +178,6 @@ void Sim::think(ThinkingInputs const inputs) {
     assert(is_lookup_allowed(inputs.clock));
 
     SANDBOX_PROFILE_SCOPE("turrets::Sim::think");
-    refresh_target_data(inputs);
     perform_search(inputs);
     refresh_target_data(inputs);
 }
@@ -291,7 +290,12 @@ void Sim::perform_search_on_slice(std::uint32_t const begin,
             continue;
         }
 
-        if (!current_targets[i].is_valid()) {
+        auto& current_target{current_targets[i]};
+        if (current_target.is_valid() && !inputs.tables.lookups.has_live_handle(current_target)) {
+            current_target = {};
+        }
+
+        if (!current_target.is_valid()) {
             auto const turret_location{vector_at(locations, i)};
             auto const this_team{turret_teams[i]};
 
@@ -341,10 +345,10 @@ void Sim::perform_search_on_slice(std::uint32_t const begin,
                         }
 
                         auto const candidate{target_ids[element]};
-                        current_targets[i] = candidate;
+                        current_target = candidate;
                         break;
                     }
-                    if (current_targets[i].is_valid()) {
+                    if (current_target.is_valid()) {
                         break;
                     }
                 }
