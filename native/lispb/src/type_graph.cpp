@@ -223,12 +223,6 @@ class TypeGraphBuilder {
                   TypeDefinitionId const definition,
                   codegen::ModuleHandle const module = {},
                   codegen::DeclarationHandle const source = {}) -> TypeId {
-        if (!identities_.insert(identity).second) {
-            throw std::invalid_argument{std::format("Duplicate semantic type identity: {}:{}:{}",
-                                                    str(identity.module_name),
-                                                    str(identity.namespace_name),
-                                                    str(identity.name))};
-        }
         auto const id{TypeId{static_cast<std::uint32_t>(graph_.definitions_ids_.size())}};
         graph_.origins_.push_back(identity.origin);
         graph_.module_names_.push_back(identity.module_name);
@@ -245,31 +239,23 @@ class TypeGraphBuilder {
                  codegen::DeclarationHandle const source,
                  StringId const name,
                  TypeDefinitionId const definition,
-                 std::optional<StringId> const physical_name = {}) {
+                 bool const has_physical_name) {
         auto const module_settings{store_.module_settings(module)};
         auto const logical{qualified_name(module_settings, name)};
-        auto const physical{physical_name && physical_name->value == 0
-                                ? StringId{}
-                                : qualified_name(module_settings, physical_name.value_or(name))};
         auto const id{add_type(
             {.origin = TypeOrigin::declaration,
              .module_name = store_.module_settings_store.name[module_settings],
              .namespace_name =
                  store_.module_settings_store.namespace_name[module_settings].value_or(StringId{}),
              .name = name},
-            physical,
+            has_physical_name ? logical : StringId{},
             definition,
             module,
             source)};
         declarations_.push_back(id);
         graph_.declarations_by_module_name_.emplace(TypeGraph::ModuleDeclarationName{module, name},
                                                     id);
-        if (physical.value) {
-            graph_.declarations_by_spelling_.emplace(physical, id);
-            graph_.declarations_by_module_name_.emplace(
-                TypeGraph::ModuleDeclarationName{module, physical_name.value_or(name)}, id);
-        }
-        if (physical != logical) {
+        if (logical.value) {
             graph_.declarations_by_spelling_.emplace(logical, id);
         }
         declarations_by_name_.emplace(name, id);
@@ -367,12 +353,7 @@ class TypeGraphBuilder {
                             return true;
                     }
                 }()};
-                auto const physical{has_physical_name ? std::optional<StringId>{} : StringId{}};
-                declare(module_id,
-                        source,
-                        codegen::declaration_name(store_, source),
-                        definition,
-                        physical);
+                declare(module_id, source, name, definition, has_physical_name);
             }
         }
     }
@@ -781,9 +762,6 @@ class TypeGraphBuilder {
                         .transform([&](auto id) { return resolve_ref(id, module_id); })
                         .value_or(ResolvedOccurrenceId{});
                 enums.bit_width[row] = schemas.bit_width[source];
-                enums.signedness[row] = schemas.signedness[source];
-                enums.count[row] = schemas.count[source];
-                enums.enum_array[row] = schemas.enum_array[source];
                 return result;
             }
             case lispb::codegen::DeclarationKind::integer_scalar: {
@@ -1033,10 +1011,7 @@ class TypeGraphBuilder {
                     auto const resolved{resolve_ref(members.type[member], module_id)};
                     auto const column{column_definitions.append()};
                     auto const row{column_definitions.index(column)};
-                    column_definitions.source[row] = member_id;
-                    column_definitions.name[row] = members.name[member];
                     column_definitions.semantic_type[row] = resolved;
-                    column_definitions.kind[row] = members.kind[member];
                     column_definitions.relationship[row] =
                         relationship(members.relationship[member],
                                      module_id,
@@ -1389,7 +1364,6 @@ class TypeGraphBuilder {
     codegen::Declarations& store_;
     TypeGraph graph_;
     std::vector<TypeId> declarations_;
-    std::set<TypeIdentity> identities_;
     std::map<codegen::ModuleHandle, StringId> module_headers_;
     std::map<StringId, codegen::ModuleHandle> modules_by_name_;
     std::multimap<StringId, TypeId> declarations_by_name_;

@@ -1,8 +1,6 @@
 #pragma once
 
 #include <lispb/indexed_column.h>
-#include <lispb/indices.h>
-#include <lispb/schema/enum_signedness.h>
 #include <lispb/schema/indices.h>
 #include <lispb/schema/type_definition_id.h>
 
@@ -20,9 +18,6 @@ struct EnumTypes {
     IndexedColumn<ResolvedOccurrenceId, Index> underlying_type;
     IndexedColumn<EnumDomainId, Index> domain;
     IndexedColumn<std::optional<std::uint8_t>, Index> bit_width;
-    IndexedColumn<EnumSignedness, Index> signedness;
-    IndexedColumn<std::optional<StringId>, Index> count;
-    IndexedColumn<std::uint8_t, Index> enum_array;
 };
 
 } // namespace lispb::schema

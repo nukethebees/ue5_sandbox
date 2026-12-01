@@ -9,9 +9,6 @@ auto EnumTypes::append() -> TypeDefinitionId {
     underlying_type.push_back({});
     domain.push_back({});
     bit_width.push_back({});
-    signedness.push_back(EnumSignedness::unsigned_);
-    count.push_back({});
-    enum_array.push_back({});
     return TypeDefinitionId{(static_cast<std::uint32_t>(TypeDefinitionKind::enumeration) << 24) |
                             row};
 }

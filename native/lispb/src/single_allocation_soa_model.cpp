@@ -10,10 +10,7 @@
 #include <lispb/indices.h>
 
 #include <cstddef>
-#include <format>
 #include <optional>
-#include <set>
-#include <stdexcept>
 #include <string>
 
 namespace lispb::codegen::detail {
@@ -29,7 +26,6 @@ auto schema_namespace(LoweringContext& ctx, DeclarationHandle schema) -> std::st
 auto build_single_allocation_model(LoweringContext& ctx, DeclarationHandle schema)
     -> SingleAllocationModel {
     SingleAllocationModel model{schema, {}};
-    std::set<std::string> names;
     auto collect = [&](auto&& self, DeclarationHandle current, std::string const& prefix) -> void {
         auto const local{ctx.for_declaration(current)};
         auto const& members{ctx.declarations.soa_members};
@@ -38,10 +34,6 @@ auto build_single_allocation_model(LoweringContext& ctx, DeclarationHandle schem
             if (members.kind[member] == SoaMemberKind::nested) {
                 self(self, local.nested_declaration(member), name + "_");
             } else {
-                if (!names.insert(name).second) {
-                    throw std::invalid_argument{
-                        std::format("Single-allocation column name collision: {}", name)};
-                }
                 model.columns.push_back({name, local.resolve(members.type[member])});
             }
         }

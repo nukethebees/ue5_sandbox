@@ -29,38 +29,17 @@
 #include <vector>
 
 namespace lispb::codegen::detail {
-auto join(std::vector<std::string> const& values, std::string_view separator) -> std::string {
-    std::string output;
-    auto const count{values.size()};
-    for (std::size_t index{0}; index < count; ++index) {
-        if (index != 0) {
-            output.append(separator);
-        }
-        output.append(values[index]);
-    }
-    return output;
-}
-
-auto join_lines(std::vector<std::string> const& values) -> std::string {
-    return join(values, "\n");
-}
-
-auto join(LoweringContext const& ctx, SchemaRange<StringId> values, std::string_view separator)
-    -> std::string {
+auto join_lines(LoweringContext const& ctx, SchemaRange<StringId> values) -> std::string {
     std::string result;
     bool first{true};
     for (auto const value : ctx.declarations.items(values)) {
         if (!first) {
-            result += separator;
+            result += '\n';
         }
         result += ctx.declarations.strings().view(value);
         first = false;
     }
     return result;
-}
-
-auto join_lines(LoweringContext const& ctx, SchemaRange<StringId> values) -> std::string {
-    return join(ctx, values, "\n");
 }
 
 auto source_include(LoweringContext const& ctx, ModuleSettingsId settings) -> std::string {

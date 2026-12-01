@@ -5,17 +5,14 @@
 namespace lispb::schema {
 
 auto SoaColumns::append() -> SoaColumnId {
-    auto const row{static_cast<std::uint32_t>(source.size())};
-    source.push_back({});
-    name.push_back({});
+    auto const row{static_cast<std::uint32_t>(semantic_type.size())};
     semantic_type.push_back({});
-    kind.push_back(codegen::SoaMemberKind::array);
     relationship.push_back({});
     return SoaColumnId{row};
 }
 auto SoaColumns::index(SoaColumnId const id) const -> std::uint32_t {
     auto const row{id.value};
-    assert(row < source.size());
+    assert(row < semantic_type.size());
     return row;
 }
 

@@ -17,7 +17,6 @@
 #include <codegen/schema/packed_named_code_schemas.h>
 #include <codegen/schema/physical_type_form.h>
 #include <codegen/schema/record_schemas.h>
-#include <codegen/schema/soa_member_kind.h>
 #include <codegen/schema/type_refs.h>
 #include <codegen/source_loader.h>
 #include <lispb/compiler_storage.h>
@@ -25,6 +24,8 @@
 #include <lispb/project.h>
 #include <lispb/project_loader.h>
 #include <lispb/schema/child_occurrences.h>
+#include <lispb/schema/enum_domains.h>
+#include <lispb/schema/enum_signedness.h>
 #include <lispb/schema/enum_types.h>
 #include <lispb/schema/fixed_point_types.h>
 #include <lispb/schema/indices.h>
@@ -108,7 +109,7 @@ TEST(SemanticTypeGraph, PreservesExplicitEnumSemanticWidth) {
     ASSERT_TRUE(state.has_value());
     auto const& type{graph.definition(*state)};
     EXPECT_EQ(enums.bit_width[enums.index(type)], 3);
-    EXPECT_EQ(enums.signedness[enums.index(type)], EnumSignedness::unsigned_);
+    EXPECT_EQ(graph.enum_domains().signedness[enums.domain[type]], EnumSignedness::unsigned_);
     ASSERT_EQ(graph.enum_domains().values(enums.domain[enums.index(type)]).size(), 2U);
     EXPECT_FALSE(graph.declarations().enumerators.sentinel[graph.declarations().enumerators.index(
         graph.enum_domains().values(enums.domain[enums.index(type)])[0])]);
@@ -400,7 +401,6 @@ TEST(SemanticTypeGraph, ResolvesNestedSoaThroughRegisteredCrossModuleType) {
     ASSERT_EQ(columns.size(), 1);
     auto const& members{graph.definitions().soa_columns};
     auto const row{members.index(columns.front())};
-    EXPECT_EQ(members.kind[row], lispb::codegen::SoaMemberKind::nested);
     auto const& occurrences{graph.occurrences()};
     EXPECT_EQ(occurrences.type[occurrences.index(members.semantic_type[row])], child);
 }
