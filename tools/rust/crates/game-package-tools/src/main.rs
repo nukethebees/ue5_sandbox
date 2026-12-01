@@ -13,9 +13,8 @@ const MAPS: [&str; 2] = [
     "/SpaceGame/Levels/GameRuntime",
 ];
 
-const ASSET_DIRECTORIES: [&str; 5] = [
+const ASSET_DIRECTORIES: [&str; 4] = [
     "Plugins/SpaceGame/Content/UI",
-    "Plugins/SpaceGame/Content/Input",
     "Plugins/SandboxShaders/Content/GpuStarfield",
     "Plugins/SandboxShaders/Content/Generated/Materials",
     "Plugins/SandboxShaders/Content/CelestialBackdrop",
