@@ -56,7 +56,7 @@ auto make_report(ProfileMetadata metadata, std::span<ScoreRecord const> records)
             .completed_at = record.date,
             .simulation_duration_seconds = record.time_seconds,
             .kills = record.kills,
-            .result = std::string{to_serialized_string(record.outcome)},
+            .outcome = record.outcome,
             .end_reason = record.end_reason,
         });
     }

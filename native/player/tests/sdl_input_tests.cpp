@@ -127,7 +127,7 @@ TEST(ProfileMessages, PublishesFilenameListAndOnlyTheSelectedReport) {
                 .created_at = 10,
             },
         .last_played_at = 20,
-        .outcomes = {{.outcome_id = "battle_0"}},
+        .outcomes = {{.outcome_id = "battle_0", .outcome = LevelOutcome::Stopped}},
     };
     endpoint.present_profiles({
         .active_profile_id = "Pilot--id",
@@ -146,6 +146,7 @@ TEST(ProfileMessages, PublishesFilenameListAndOnlyTheSelectedReport) {
     EXPECT_EQ(view.report->last_played_at, 20);
     ASSERT_EQ(view.report->outcomes.size(), 1u);
     EXPECT_EQ(view.report->outcomes.front().outcome_id, "battle_0");
+    EXPECT_EQ(view.report->outcomes.front().outcome, LevelOutcome::Stopped);
 
     endpoint.clear();
     endpoint.present_profiles({

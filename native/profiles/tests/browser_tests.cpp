@@ -78,7 +78,7 @@ TEST(ProfileAdapter, AdaptsTypedLevelResultsIntoReportOutcomes) {
     EXPECT_EQ(outcome.display_name, std::string{"Test Level 42"})
         << "Level name is formatted for display";
     EXPECT_EQ(outcome.kills, 8) << "Kills remain typed";
-    EXPECT_EQ(outcome.result, std::string{"defeat"}) << "End state is displayed";
+    EXPECT_EQ(outcome.outcome, LevelOutcome::Defeat);
     EXPECT_EQ(outcome.end_reason, sim::RunEndReason::DurationReached);
 }
 

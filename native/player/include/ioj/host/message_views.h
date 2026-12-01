@@ -135,7 +135,7 @@ class MessageViews {
             outcome.completed_at,
             outcome.simulation_duration_seconds,
             outcome.kills,
-            outcome.result,
+            outcome.outcome,
             outcome.end_reason,
         };
     }

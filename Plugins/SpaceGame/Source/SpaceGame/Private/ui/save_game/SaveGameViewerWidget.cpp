@@ -4,6 +4,7 @@
 #include "SpaceGamePresentation/ui/style/SpaceGameUiTheme.h"
 #include "SpaceGameSimulation/support/logging/SandboxLogCategories.h"
 #include "SSaveGameViewerView.h"
+#include <ioj/levels/level_outcome.h>
 #include <ioj/presentation/profile_view.h>
 #include <ioj/profiles/profile_id.h>
 #include <ioj/profiles/profile_manager.h>
@@ -275,7 +276,8 @@ void USaveGameViewerWidget::show_profile(presentation::ProfileReportView const& 
 
 void USaveGameViewerWidget::show_outcome(presentation::LevelOutcomeView const& outcome) {
     view_state_.outcome_name = FText::FromString(to_fstring(outcome.display_name));
-    view_state_.outcome_status = FText::FromString(to_fstring(outcome.result).ToUpper());
+    view_state_.outcome_status =
+        FText::FromString(to_fstring(to_serialized_string(outcome.outcome)).ToUpper());
     view_state_.outcome_completed =
         FText::Format(NSLOCTEXT("SaveGameViewer", "LevelCompleted", "COMPLETED  //  {0}"),
                       save_game_viewer_widget::format_date(outcome.completed_at));

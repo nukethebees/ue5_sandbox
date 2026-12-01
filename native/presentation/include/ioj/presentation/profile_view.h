@@ -1,6 +1,7 @@
 #pragma once
 
 #include <ioj/kill_count.h>
+#include <ioj/levels/level_outcome.h>
 #include <ioj/profiles/profile_report.h>
 #include <ioj/profiles/timestamp.h>
 #include <ioj/sim/levels/run_end_reason.h>
@@ -31,7 +32,7 @@ struct LevelOutcomeView {
     profiles::Timestamp completed_at;
     float simulation_duration_seconds;
     KillCount kills;
-    std::string_view result;
+    LevelOutcome outcome;
     sim::RunEndReason end_reason;
 };
 struct ProfileReportView {
