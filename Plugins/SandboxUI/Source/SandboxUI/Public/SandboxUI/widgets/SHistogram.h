@@ -47,16 +47,6 @@ class SANDBOXUI_API SHistogram : public SLeafWidget {
     void Construct(FArguments const& args);
 
     void set_samples(TArray<float> samples);
-    void clear_samples();
-    bool set_bin_configuration(float domain_minimum, float domain_maximum, int32 bin_count);
-    [[nodiscard]] bool set_style(FHistogramStyle style);
-
-    auto get_samples() const noexcept -> TConstArrayView<float>;
-    auto get_bins() const noexcept -> TConstArrayView<int32>;
-    auto get_domain_minimum() const noexcept -> float;
-    auto get_domain_maximum() const noexcept -> float;
-    auto get_bin_count() const noexcept -> int32;
-    auto get_style() const noexcept -> FHistogramStyle const& { return style_; }
 
     FVector2D ComputeDesiredSize(float layout_scale_multiplier) const override;
     int32 OnPaint(FPaintArgs const& args,
@@ -68,7 +58,6 @@ class SANDBOXUI_API SHistogram : public SLeafWidget {
                   bool parent_enabled) const override;
     auto OnMouseMove(FGeometry const& geometry, FPointerEvent const& event) -> FReply override;
     void OnMouseLeave(FPointerEvent const& event) override;
-    [[nodiscard]] auto get_hovered_bin() const noexcept -> int32 { return hovered_bin_; }
   private:
     struct FData;
 

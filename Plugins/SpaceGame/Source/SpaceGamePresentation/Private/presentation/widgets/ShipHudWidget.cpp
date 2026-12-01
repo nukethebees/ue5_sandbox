@@ -283,34 +283,18 @@ void UShipHudWidget::set_speed(float value) {
     RETURN_IF_NULLPTR(speed_widget);
     speed_widget->set_speed(value);
 }
-void UShipHudWidget::set_speed_widget_visibility(ESlateVisibility const new_visibility) {
-    set_widget_visibility_checked(speed_widget, new_visibility);
-}
-
 void UShipHudWidget::set_health(FShipHealth value) {
     RETURN_IF_NULLPTR(health_widget);
     health_widget->set_health(value);
 }
-void UShipHudWidget::set_health_widget_visibility(ESlateVisibility const new_visibility) {
-    set_widget_visibility_checked(health_widget, new_visibility);
-}
-
 void UShipHudWidget::set_energy(float value) {
     RETURN_IF_NULLPTR(energy_widget);
     energy_widget->set_energy(value);
 }
-void UShipHudWidget::set_energy_widget_visibility(ESlateVisibility const new_visibility) {
-    set_widget_visibility_checked(energy_widget, new_visibility);
-}
-
 void UShipHudWidget::set_points(KillCount value) {
     RETURN_IF_NULLPTR(points_widget);
     points_widget->set_points(value);
 }
-void UShipHudWidget::set_points_widget_visibility(ESlateVisibility const new_visibility) {
-    set_widget_visibility_checked(points_widget, new_visibility);
-}
-
 void UShipHudWidget::set_stopwatch_time(float const time_s) {
     check(IsValid(stopwatch_widget));
 
@@ -326,18 +310,10 @@ void UShipHudWidget::set_stopwatch_time(float const time_s) {
 
     stopwatch_widget->update(options, minutes, seconds, centiseconds);
 }
-void UShipHudWidget::set_stopwatch_widget_visibility(ESlateVisibility const new_visibility) {
-    set_widget_visibility_checked(stopwatch_widget, new_visibility);
-}
-
 void UShipHudWidget::set_trigger_mode(FStringView const value) {
     check(IsValid(fire_rate_widget));
     fire_rate_widget->update(value);
 }
-void UShipHudWidget::set_trigger_mode_visibility(ESlateVisibility const new_visibility) {
-    set_widget_visibility_checked(fire_rate_widget, new_visibility);
-}
-
 void UShipHudWidget::set_target_speed(float value) {
     check(IsValid(target_speed_widget));
     target_speed_widget->update(value);

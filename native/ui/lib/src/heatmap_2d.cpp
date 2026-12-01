@@ -88,10 +88,7 @@ auto build_cell_geometry(Data const& data,
         auto const index{static_cast<std::uint32_t>(i)};
         auto const column{index % static_cast<std::uint32_t>(grid.columns)};
         auto const row{index / static_cast<std::uint32_t>(grid.columns)};
-        result.push_back({.cell_index = index,
-                          .column = column,
-                          .row = row,
-                          .position = {static_cast<float>(column) * cell_size.x(),
+        result.push_back({.position = {static_cast<float>(column) * cell_size.x(),
                                        plot_size.y() - static_cast<float>(row + 1) * cell_size.y()},
                           .size = cell_size,
                           .color = color_lut[static_cast<std::size_t>(lut_index)]});

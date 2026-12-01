@@ -45,22 +45,16 @@ class SPACEGAMEPRESENTATION_API UShipHudWidget : public USimulationHudWidget {
 
     void set_speed(float value);
     void apply_ui_style(FGameUiStyle const& style) override;
-    void set_speed_widget_visibility(ESlateVisibility const new_visibility);
 
     void set_health(FShipHealth value);
-    void set_health_widget_visibility(ESlateVisibility const new_visibility);
 
     void set_energy(float value);
-    void set_energy_widget_visibility(ESlateVisibility const new_visibility);
 
     void set_points(KillCount value);
-    void set_points_widget_visibility(ESlateVisibility const new_visibility);
 
     void set_stopwatch_time(float const time_s);
-    void set_stopwatch_widget_visibility(ESlateVisibility const new_visibility);
 
     void set_trigger_mode(FStringView const trigger_mode);
-    void set_trigger_mode_visibility(ESlateVisibility const new_visibility);
 
     void set_mouse_steering(TOptional<FVector2D> displacement);
     void set_crosshair_positions(FVector2d near, FVector2d far);

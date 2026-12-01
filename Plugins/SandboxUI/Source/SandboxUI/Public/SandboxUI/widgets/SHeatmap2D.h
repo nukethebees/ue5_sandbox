@@ -61,15 +61,10 @@ class SANDBOXUI_API SHeatmap2D : public SLeafWidget {
     void Construct(FArguments const& args);
 
     [[nodiscard]] bool set_grid(FHeatmapGrid grid);
-    void clear_grid();
     [[nodiscard]] bool set_value_range(ioj::MinMax<float> range);
     [[nodiscard]] bool set_domain(FHeatmapDomain domain);
-    [[nodiscard]] bool set_style(FHeatmap2DStyle style);
 
-    auto get_grid() const -> FHeatmapGrid;
     auto get_value_range() const noexcept -> ioj::MinMax<float>;
-    auto get_domain() const noexcept -> FHeatmapDomain;
-    auto get_style() const noexcept -> FHeatmap2DStyle const& { return style_; }
 
     FVector2D ComputeDesiredSize(float layout_scale_multiplier) const override;
     int32 OnPaint(FPaintArgs const& args,
@@ -84,7 +79,6 @@ class SANDBOXUI_API SHeatmap2D : public SLeafWidget {
     struct FData;
 
     static bool is_valid_style(FHeatmap2DStyle const& style);
-    void invalidate_heatmap_cache(bool color_lut_changed);
 
     TUniquePtr<FData> data_;
     FHeatmap2DStyle style_;

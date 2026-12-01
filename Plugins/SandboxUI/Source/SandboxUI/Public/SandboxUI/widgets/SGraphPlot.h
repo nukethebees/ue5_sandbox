@@ -48,11 +48,8 @@ class SANDBOXUI_API SGraphPlot : public SLeafWidget {
     void Construct(FArguments const& args);
 
     void set_series(TArray<FGraphSeries> series);
-    void clear_series();
     [[nodiscard]] bool set_axis_settings(FGraphAxisSettings x_axis, FGraphAxisSettings y_axis);
     [[nodiscard]] bool set_style(FGraphPlotStyle style);
-
-    auto get_series() const noexcept -> TConstArrayView<FGraphSeries> { return series_; }
 
     FVector2D ComputeDesiredSize(float layout_scale_multiplier) const override;
     int32 OnPaint(FPaintArgs const& args,

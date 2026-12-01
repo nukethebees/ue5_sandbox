@@ -41,17 +41,6 @@ void SGraphPlot::set_series(TArray<FGraphSeries> series) {
     Invalidate(EInvalidateWidgetReason::Paint);
 }
 
-void SGraphPlot::clear_series() {
-    if (series_.IsEmpty()) {
-        return;
-    }
-
-    clear_hover();
-    series_.Reset();
-    refresh_cache_series();
-    Invalidate(EInvalidateWidgetReason::Paint);
-}
-
 bool SGraphPlot::set_axis_settings(FGraphAxisSettings const x_axis,
                                    FGraphAxisSettings const y_axis) {
     auto const changed{cache_.set_axis_settings(x_axis, y_axis)};

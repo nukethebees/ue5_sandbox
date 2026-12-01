@@ -3,7 +3,6 @@
 #include <ioj/ui/chart_layout.h>
 
 #include "Containers/Array.h"
-#include "Containers/ArrayView.h"
 #include "Fonts/SlateFontInfo.h"
 #include "Layout/Margin.h"
 #include "Math/Color.h"
@@ -36,23 +35,6 @@ struct SANDBOXUI_API FScatterPlotStyle {
     float y_label_area_width{36.0f};
 };
 
-struct SANDBOXUI_API FScatterPlotPointGeometry {
-    int32 point_index{INDEX_NONE};
-    FVector2f position{FVector2f::ZeroVector};
-    FVector2f size{FVector2f::ZeroVector};
-    FLinearColor color{FLinearColor::White};
-};
-
-SANDBOXUI_API auto is_valid_scatter_plot_domain(FScatterPlotDomain const& domain) -> bool;
-SANDBOXUI_API auto scatter_plot_to_local(FVector2f point,
-                                         FScatterPlotDomain const& domain,
-                                         FVector2f plot_size) -> FVector2f;
-SANDBOXUI_API auto build_scatter_plot_geometry(TConstArrayView<FScatterPlotPoint> points,
-                                               FScatterPlotDomain const& domain,
-                                               FVector2f plot_size,
-                                               FVector2f point_size)
-    -> TArray<FScatterPlotPointGeometry>;
-
 class SANDBOXUI_API SScatterPlot : public SLeafWidget {
   public:
     SLATE_BEGIN_ARGS(SScatterPlot) {}
@@ -63,13 +45,6 @@ class SANDBOXUI_API SScatterPlot : public SLeafWidget {
     void Construct(FArguments const& args);
 
     void set_points(TArray<FScatterPlotPoint> points);
-    void clear_points();
-    [[nodiscard]] bool set_domain(FScatterPlotDomain domain);
-    [[nodiscard]] bool set_style(FScatterPlotStyle style);
-
-    auto get_points() const noexcept -> TConstArrayView<FScatterPlotPoint> { return points_; }
-    auto get_domain() const noexcept -> FScatterPlotDomain const& { return domain_; }
-    auto get_style() const noexcept -> FScatterPlotStyle const& { return style_; }
 
     FVector2D ComputeDesiredSize(float layout_scale_multiplier) const override;
     int32 OnPaint(FPaintArgs const& args,

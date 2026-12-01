@@ -45,10 +45,6 @@ class SANDBOXUI_API SStackedBarChart : public SLeafWidget {
     void Construct(FArguments const& args);
 
     void set_bars(TArray<FStackedBar> bars);
-    void clear_bars();
-    [[nodiscard]] bool set_style(FStackedBarChartStyle style);
-
-    auto get_style() const noexcept -> FStackedBarChartStyle const& { return style_; }
 
     FVector2D ComputeDesiredSize(float layout_scale_multiplier) const override;
     int32 OnPaint(FPaintArgs const& args,

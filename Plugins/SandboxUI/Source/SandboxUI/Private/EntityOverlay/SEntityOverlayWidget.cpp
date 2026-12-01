@@ -14,7 +14,7 @@ void SEntityOverlayWidget::Construct(FArguments const&) {
     brush_.ImageType = ESlateBrushImageType::FullColor;
     brush_.Tiling = ESlateBrushTileType::NoTile;
 
-    ChildSlot[SAssignNew(core_image_, SImage).Image(&brush_)];
+    ChildSlot[SNew(SImage).Image(&brush_)];
 }
 
 SEntityOverlayWidget::~SEntityOverlayWidget() {
@@ -29,12 +29,6 @@ void SEntityOverlayWidget::set_frame_store(FEntityOverlayFrameStoreConstPtr fram
 void SEntityOverlayWidget::set_style(FEntityOverlayStyle const& style) {
     style_ = style;
 }
-
-#if WITH_EDITOR
-void SEntityOverlayWidget::set_core_visibility(bool const visible) {
-    core_image_->SetVisibility(visible ? EVisibility::HitTestInvisible : EVisibility::Hidden);
-}
-#endif
 
 void SEntityOverlayWidget::render(FEntityOverlayView const& view) {
     if (GUsingNullRHI || !frame_store_.IsValid() || !view.is_valid() ||

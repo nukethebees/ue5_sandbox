@@ -7,8 +7,6 @@
 #include "UObject/StrongObjectPtr.h"
 #include "Widgets/SCompoundWidget.h"
 
-class SImage;
-
 class SANDBOXUI_API SEntityOverlayWidget final : public SCompoundWidget {
   public:
     SLATE_BEGIN_ARGS(SEntityOverlayWidget) {}
@@ -21,9 +19,6 @@ class SANDBOXUI_API SEntityOverlayWidget final : public SCompoundWidget {
     void set_frame_store(FEntityOverlayFrameStoreConstPtr frame_store);
     void set_style(FEntityOverlayStyle const& style);
     void render(FEntityOverlayView const& view);
-#if WITH_EDITOR
-    void set_core_visibility(bool visible);
-#endif
   private:
     [[nodiscard]] auto ensure_output_texture(FIntPoint output_size) -> bool;
 
@@ -31,5 +26,4 @@ class SANDBOXUI_API SEntityOverlayWidget final : public SCompoundWidget {
     FEntityOverlayStyle style_;
     TStrongObjectPtr<UTextureRenderTarget2D> output_texture_;
     FSlateBrush brush_;
-    TSharedPtr<SImage> core_image_;
 };

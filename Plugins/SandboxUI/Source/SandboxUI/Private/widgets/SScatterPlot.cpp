@@ -20,56 +20,10 @@ auto native_layout_settings(FScatterPlotStyle const& style)
 FScatterPlotStyle::FScatterPlotStyle()
     : label_font{FCoreStyle::GetDefaultFontStyle("Regular", 8)} {}
 
-auto is_valid_scatter_plot_domain(FScatterPlotDomain const& domain) -> bool {
+static auto is_valid_scatter_plot_domain(FScatterPlotDomain const& domain) -> bool {
     return FMath::IsFinite(domain.minimum_x) && FMath::IsFinite(domain.maximum_x) &&
            FMath::IsFinite(domain.minimum_y) && FMath::IsFinite(domain.maximum_y) &&
            domain.maximum_x > domain.minimum_x && domain.maximum_y > domain.minimum_y;
-}
-
-auto scatter_plot_to_local(FVector2f const point,
-                           FScatterPlotDomain const& domain,
-                           FVector2f const plot_size) -> FVector2f {
-    if (!is_valid_scatter_plot_domain(domain) || !SandboxUI::Widgets::is_finite_vector(point) ||
-        !SandboxUI::Widgets::is_finite_vector(plot_size) || plot_size.X <= 0.0f ||
-        plot_size.Y <= 0.0f) {
-        return FVector2f::ZeroVector;
-    }
-
-    auto const normalized_x{(point.X - domain.minimum_x) / (domain.maximum_x - domain.minimum_x)};
-    auto const normalized_y{(point.Y - domain.minimum_y) / (domain.maximum_y - domain.minimum_y)};
-    return {normalized_x * plot_size.X, (1.0f - normalized_y) * plot_size.Y};
-}
-
-auto build_scatter_plot_geometry(TConstArrayView<FScatterPlotPoint> const points,
-                                 FScatterPlotDomain const& domain,
-                                 FVector2f const plot_size,
-                                 FVector2f const point_size) -> TArray<FScatterPlotPointGeometry> {
-    TArray<FScatterPlotPointGeometry> geometry;
-    if (!is_valid_scatter_plot_domain(domain) || !SandboxUI::Widgets::is_finite_vector(plot_size) ||
-        plot_size.X <= 0.0f || plot_size.Y <= 0.0f ||
-        !SandboxUI::Widgets::is_finite_vector(point_size) || point_size.X <= 0.0f ||
-        point_size.Y <= 0.0f) {
-        return geometry;
-    }
-
-    geometry.Reserve(points.Num());
-    auto const half_point_size{point_size * 0.5f};
-    auto const point_count{points.Num()};
-    for (int32 point_index{0}; point_index < point_count; ++point_index) {
-        auto const& point{points[point_index]};
-        if (!SandboxUI::Widgets::is_finite_vector(point.position) ||
-            point.position.X < domain.minimum_x || point.position.X > domain.maximum_x ||
-            point.position.Y < domain.minimum_y || point.position.Y > domain.maximum_y) {
-            continue;
-        }
-
-        auto const local_centre{scatter_plot_to_local(point.position, domain, plot_size)};
-        geometry.Add({.point_index = point_index,
-                      .position = local_centre - half_point_size,
-                      .size = point_size,
-                      .color = point.color});
-    }
-    return geometry;
 }
 
 void SScatterPlot::Construct(FArguments const& args) {
@@ -88,36 +42,6 @@ void SScatterPlot::Construct(FArguments const& args) {
 void SScatterPlot::set_points(TArray<FScatterPlotPoint> points) {
     points_ = MoveTemp(points);
     Invalidate(EInvalidateWidgetReason::Paint);
-}
-
-void SScatterPlot::clear_points() {
-    if (points_.IsEmpty()) {
-        return;
-    }
-
-    points_.Reset();
-    Invalidate(EInvalidateWidgetReason::Paint);
-}
-
-bool SScatterPlot::set_domain(FScatterPlotDomain domain) {
-    if (!is_valid_scatter_plot_domain(domain)) {
-        return false;
-    }
-
-    domain_ = domain;
-    Invalidate(EInvalidateWidgetReason::Paint);
-    return true;
-}
-
-bool SScatterPlot::set_style(FScatterPlotStyle style) {
-    if (!is_valid_style(style)) {
-        return false;
-    }
-
-    layout_settings_ = *native_layout_settings(style);
-    style_ = MoveTemp(style);
-    Invalidate(EInvalidateWidgetReason::LayoutAndVolatility);
-    return true;
 }
 
 FVector2D SScatterPlot::ComputeDesiredSize(float) const {
@@ -144,17 +68,27 @@ int32 SScatterPlot::OnPaint(FPaintArgs const&,
     SandboxUI::Widgets::FChartPainter const painter{
         out_draw_elements, allotted_geometry, draw_effect};
     auto const inherited_tint{widget_style.GetColorAndOpacityTint()};
-    auto const point_geometry{
-        build_scatter_plot_geometry(points_, domain_, plot_size, style_.point_size)};
     auto const point_layer{layer_id};
     if (plot_size.X > 0.0f && plot_size.Y > 0.0f) {
         auto const clip_geometry{
             allotted_geometry.ToPaintGeometry(plot_size, FSlateLayoutTransform{plot_origin})};
         out_draw_elements.PushClip(FSlateClippingZone{clip_geometry});
-        for (auto const& point : point_geometry) {
+        auto const half_size{style_.point_size * 0.5f};
+        for (auto const& point : points_) {
+            if (!SandboxUI::Widgets::is_finite_vector(point.position) ||
+                point.position.X < domain_.minimum_x || point.position.X > domain_.maximum_x ||
+                point.position.Y < domain_.minimum_y || point.position.Y > domain_.maximum_y) {
+                continue;
+            }
+
+            auto const x{(point.position.X - domain_.minimum_x) /
+                         (domain_.maximum_x - domain_.minimum_x)};
+            auto const y{(point.position.Y - domain_.minimum_y) /
+                         (domain_.maximum_y - domain_.minimum_y)};
+            auto const centre{FVector2f{x * plot_size.X, (1.f - y) * plot_size.Y}};
             painter.box(point_layer,
-                        plot_origin + point.position,
-                        point.size,
+                        plot_origin + centre - half_size,
+                        style_.point_size,
                         point.color * inherited_tint);
         }
         out_draw_elements.PopClip();

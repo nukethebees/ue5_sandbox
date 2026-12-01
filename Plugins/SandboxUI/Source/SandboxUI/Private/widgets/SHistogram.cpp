@@ -45,59 +45,6 @@ void SHistogram::set_samples(TArray<float> samples) {
     Invalidate(EInvalidateWidgetReason::Paint);
 }
 
-void SHistogram::clear_samples() {
-    if (data_->native.samples().empty()) {
-        return;
-    }
-
-    data_->native.clear_samples();
-    Invalidate(EInvalidateWidgetReason::Paint);
-}
-
-bool SHistogram::set_bin_configuration(float const domain_minimum,
-                                       float const domain_maximum,
-                                       int32 const bin_count) {
-    if (!data_->native.set_configuration(domain_minimum, domain_maximum, bin_count)) {
-        return false;
-    }
-    Invalidate(EInvalidateWidgetReason::Paint);
-    return true;
-}
-
-auto SHistogram::get_samples() const noexcept -> TConstArrayView<float> {
-    auto const samples{data_->native.samples()};
-    return {samples.data(), static_cast<int32>(samples.size())};
-}
-
-auto SHistogram::get_bins() const noexcept -> TConstArrayView<int32> {
-    auto const bins{data_->native.bins()};
-    return {bins.data(), static_cast<int32>(bins.size())};
-}
-
-auto SHistogram::get_domain_minimum() const noexcept -> float {
-    return data_->native.domain_minimum();
-}
-
-auto SHistogram::get_domain_maximum() const noexcept -> float {
-    return data_->native.domain_maximum();
-}
-
-auto SHistogram::get_bin_count() const noexcept -> int32 {
-    return data_->native.bin_count();
-}
-
-bool SHistogram::set_style(FHistogramStyle style) {
-    if (!is_valid_style(style)) {
-        return false;
-    }
-
-    layout_settings_ = *SandboxUI::Widgets::chart_layout_settings(
-        style.chart_padding, style.axis_thickness, style.label_area_height);
-    style_ = MoveTemp(style);
-    Invalidate(EInvalidateWidgetReason::LayoutAndVolatility);
-    return true;
-}
-
 FVector2D SHistogram::ComputeDesiredSize(float) const {
     return FVector2D{style_.desired_size};
 }

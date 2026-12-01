@@ -48,30 +48,6 @@ void SStackedBarChart::set_bars(TArray<FStackedBar> bars) {
     Invalidate(EInvalidateWidgetReason::Paint);
 }
 
-void SStackedBarChart::clear_bars() {
-    if (bars_.empty()) {
-        return;
-    }
-
-    bars_.clear();
-    labels_.Reset();
-    segment_colors_.Reset();
-    check_invariants();
-    Invalidate(EInvalidateWidgetReason::Paint);
-}
-
-bool SStackedBarChart::set_style(FStackedBarChartStyle style) {
-    if (!is_valid_style(style)) {
-        return false;
-    }
-
-    layout_settings_ = *SandboxUI::Widgets::chart_layout_settings(
-        style.chart_padding, style.axis_thickness, style.label_area_height);
-    style_ = MoveTemp(style);
-    Invalidate(EInvalidateWidgetReason::LayoutAndVolatility);
-    return true;
-}
-
 FVector2D SStackedBarChart::ComputeDesiredSize(float) const {
     return FVector2D{style_.desired_size};
 }

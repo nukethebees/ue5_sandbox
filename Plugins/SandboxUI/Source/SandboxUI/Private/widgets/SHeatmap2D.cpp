@@ -36,21 +36,8 @@ auto to_native(FHeatmapGrid const& grid) -> ioj::ui::heatmap_2d::GridData {
     return result;
 }
 
-auto to_unreal(ioj::ui::heatmap_2d::GridData const& grid) -> FHeatmapGrid {
-    FHeatmapGrid result{.columns = grid.columns, .rows = grid.rows};
-    result.values.Reserve(static_cast<int32>(grid.values.size()));
-    for (auto const value : grid.values) {
-        result.values.Add(value);
-    }
-    return result;
-}
-
 auto to_native(FHeatmapDomain const domain) -> ioj::ui::heatmap_2d::Domain {
     return {{domain.minimum_x, domain.maximum_x}, {domain.minimum_y, domain.maximum_y}};
-}
-
-auto to_unreal(ioj::ui::heatmap_2d::Domain const domain) -> FHeatmapDomain {
-    return {domain.x.min, domain.x.max, domain.y.min, domain.y.max};
 }
 
 auto native_color_stops(TConstArrayView<FHeatmapColorStop> const stops)
@@ -84,14 +71,12 @@ struct SHeatmap2D::FRenderCache {
     };
 
     std::vector<ioj::ui::Color4f> color_lut;
-    std::vector<ioj::ui::heatmap_2d::CellGeometry> cells;
     std::vector<ioj::ui::heatmap_2d::MeshBatch> local_batches;
     TArray<FTransformedBatch> transformed_batches;
     FVector2f plot_origin{FVector2f::ZeroVector};
     FVector2f plot_size{FVector2f::ZeroVector};
     FSlateRenderTransform render_transform;
     FLinearColor inherited_tint{FLinearColor::White};
-    bool color_lut_dirty{true};
     bool local_geometry_dirty{true};
     bool transformed_geometry_valid{false};
 };
@@ -121,6 +106,8 @@ void SHeatmap2D::Construct(FArguments const& args) {
         style_ = FHeatmap2DStyle{};
     }
     layout_settings_ = *native_layout_settings(style_);
+    render_cache_->color_lut = ioj::ui::heatmap_2d::build_color_lut(
+        native_color_stops(style_.color_stops), color_lut_entry_count);
 }
 
 bool SHeatmap2D::set_grid(FHeatmapGrid grid) {
@@ -129,19 +116,9 @@ bool SHeatmap2D::set_grid(FHeatmapGrid grid) {
         return false;
     }
     data_->native.set_grid(std::move(*native_grid));
-    invalidate_heatmap_cache(false);
+    render_cache_->local_geometry_dirty = true;
     Invalidate(EInvalidateWidgetReason::Paint);
     return true;
-}
-
-void SHeatmap2D::clear_grid() {
-    if (data_->native.grid().values.empty()) {
-        return;
-    }
-
-    data_->native.clear_grid();
-    invalidate_heatmap_cache(false);
-    Invalidate(EInvalidateWidgetReason::Paint);
 }
 
 bool SHeatmap2D::set_value_range(ioj::MinMax<float> const range) {
@@ -150,7 +127,7 @@ bool SHeatmap2D::set_value_range(ioj::MinMax<float> const range) {
         return false;
     }
     data_->native.set_value_range(*valid);
-    invalidate_heatmap_cache(false);
+    render_cache_->local_geometry_dirty = true;
     Invalidate(EInvalidateWidgetReason::Paint);
     return true;
 }
@@ -165,28 +142,8 @@ bool SHeatmap2D::set_domain(FHeatmapDomain const domain) {
     return true;
 }
 
-auto SHeatmap2D::get_grid() const -> FHeatmapGrid {
-    return to_unreal(data_->native.grid());
-}
-
 auto SHeatmap2D::get_value_range() const noexcept -> ioj::MinMax<float> {
     return data_->native.value_range();
-}
-
-auto SHeatmap2D::get_domain() const noexcept -> FHeatmapDomain {
-    return to_unreal(data_->native.domain());
-}
-
-bool SHeatmap2D::set_style(FHeatmap2DStyle style) {
-    if (!is_valid_style(style)) {
-        return false;
-    }
-
-    layout_settings_ = *native_layout_settings(style);
-    style_ = MoveTemp(style);
-    invalidate_heatmap_cache(true);
-    Invalidate(EInvalidateWidgetReason::LayoutAndVolatility);
-    return true;
 }
 
 FVector2D SHeatmap2D::ComputeDesiredSize(float) const {
@@ -215,18 +172,11 @@ int32 SHeatmap2D::OnPaint(FPaintArgs const&,
         layer_id, FVector2f::ZeroVector, widget_size, style_.background_color * inherited_tint);
 
     auto& cache{*render_cache_};
-    if (cache.color_lut_dirty) {
-        cache.color_lut = ioj::ui::heatmap_2d::build_color_lut(
-            native_color_stops(style_.color_stops), color_lut_entry_count);
-        cache.color_lut_dirty = false;
-        cache.local_geometry_dirty = true;
-    }
     if (cache.local_geometry_dirty || cache.plot_origin != plot_origin ||
         cache.plot_size != plot_size) {
-        cache.cells = ioj::ui::heatmap_2d::build_cell_geometry(
-            data_->native, cache.color_lut, layout.plot_size);
-        cache.local_batches =
-            ioj::ui::heatmap_2d::build_mesh_batches(cache.cells, layout.plot_origin);
+        auto const cells{ioj::ui::heatmap_2d::build_cell_geometry(
+            data_->native, cache.color_lut, layout.plot_size)};
+        cache.local_batches = ioj::ui::heatmap_2d::build_mesh_batches(cells, layout.plot_origin);
         cache.transformed_batches.SetNum(static_cast<int32>(cache.local_batches.size()));
         auto const batch_count{static_cast<int32>(cache.local_batches.size())};
         for (int32 batch_index{}; batch_index < batch_count; ++batch_index) {
@@ -364,10 +314,4 @@ bool SHeatmap2D::is_valid_style(FHeatmap2DStyle const& style) {
            is_finite_heatmap_color(style.background_color) &&
            ioj::ui::heatmap_2d::is_valid_color_stops(native_color_stops(style.color_stops)) &&
            is_finite_heatmap_color(style.axis_color) && is_finite_heatmap_color(style.label_color);
-}
-
-void SHeatmap2D::invalidate_heatmap_cache(bool const color_lut_changed) {
-    render_cache_->color_lut_dirty |= color_lut_changed;
-    render_cache_->local_geometry_dirty = true;
-    render_cache_->transformed_geometry_valid = false;
 }
