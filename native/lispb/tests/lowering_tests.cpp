@@ -3,70 +3,25 @@
 #include "text_expectations.h"
 
 #include <codegen/ast/cpp_types.h>
-#include <codegen/ast/indices.h>
-#include <codegen/ast/parameter_passing.h>
 #include <codegen/generated_file.h>
-#include <codegen/generator.h>
-#include <codegen/schema.h>
-#include <codegen/schema/declaration_handle.h>
-#include <codegen/schema/declarations.h>
-#include <codegen/schema/enum_schemas.h>
-#include <codegen/schema/enumerator_schemas.h>
-#include <codegen/schema/function_schemas.h>
-#include <codegen/schema/indices.h>
-#include <codegen/schema/integer_scalar_schemas.h>
 #include <codegen/schema/manifest.h>
-#include <codegen/schema/module_settings_store.h>
-#include <codegen/schema/native_enum_helper.h>
-#include <codegen/schema/normal_module_schemas.h>
-#include <codegen/schema/packed_integer_value.h>
-#include <codegen/schema/packed_named_code_schemas.h>
-#include <codegen/schema/schema_version.h>
-#include <codegen/schema/setting_apply_mode.h>
-#include <codegen/schema/setting_category_schemas.h>
-#include <codegen/schema/setting_control_kind.h>
-#include <codegen/schema/setting_control_schemas.h>
-#include <codegen/schema/setting_device.h>
-#include <codegen/schema/setting_schemas.h>
-#include <codegen/schema/settings_module_schemas.h>
-#include <codegen/schema/soa_member_kind.h>
-#include <codegen/schema/soa_member_schemas.h>
-#include <codegen/schema/soa_schemas.h>
-#include <codegen/schema/type_refs.h>
 #include <lispb/compiler_storage.h>
-#include <lispb/indices.h>
 #include <lispb/schema/source_renderer.h>
-#include <lispb/strings.h>
 
 #include <gtest/gtest.h>
 
 #include <algorithm>
-#include <cstdint>
 #include <filesystem>
 #include <format>
-#include <limits>
-#include <optional>
+#include <stdexcept>
 #include <string>
 #include <string_view>
+#include <vector>
 
 namespace lispb::codegen {
 using lispb::test_support::expect_contains_all;
 using lispb::test_support::expect_contains_none;
 namespace {
-
-struct RenderedModule {
-    std::string header;
-    std::string source;
-};
-
-auto render_module(CompilerTestContext& ctx, ModuleHandle module) -> RenderedModule {
-    auto const files{render_test_manifest(
-        ctx,
-        Manifest{
-            manifest_schema_version, make_test_registry(ctx), ctx.storage.declarations, {module}})};
-    EXPECT_EQ(files.size(), 2);
-    return RenderedModule{files[0].content, files[1].content};
-}
 
 TEST(Lowering, PackedEnumOffsetsUseTheSmallestStorageIncludingTheSentinel) {
     for (auto const length : {254, 255, 65534, 65535}) {
@@ -89,71 +44,19 @@ TEST(Lowering, PackedEnumOffsetsUseTheSmallestStorageIncludingTheSentinel) {
 
 TEST(Lowering, EmitsStandaloneNativeEnumApi) {
     CompilerTestContext ctx;
-    auto& store{ctx.storage.declarations};
-    auto& strings{ctx.storage.strings};
-    auto& enumerators{store.enumerators};
-    auto& enums{store.enums};
-    auto& module_settings_store{store.module_settings_store};
-    auto& normal_modules{store.normal_modules};
-    auto& type_refs{store.type_refs};
-    auto const files{render_test_manifest(
-        ctx,
-        Manifest{
-            manifest_schema_version,
-            make_test_registry(ctx,
-                               {{"native_uint8",
-                                 ctx.storage.cpp_types.add("std::uint8_t",
-                                                           {ctx.storage.cpp_types.dependency(
-                                                               "std::uint8_t", "cstdint")})}}),
-            store,
-            {append_test_row(normal_modules, [&](auto const new_normal_modules) {
-                normal_modules.settings[new_normal_modules] = append_test_row(
-                    module_settings_store, [&](auto const new_module_settings_store) {
-                        module_settings_store.name[new_module_settings_store] =
-                            strings.intern("native_enum");
-                        module_settings_store.header[new_module_settings_store] =
-                            strings.intern("NativeEnum.h");
-                        module_settings_store.namespace_name[new_module_settings_store] =
-                            strings.intern("ioj::fixture");
-                    });
-                normal_modules.declarations[new_normal_modules] = store.range<DeclarationHandle>(
-                    {append_test_row(enums, [&](auto const new_enums) {
-                        enums.cpp_projection[new_enums] = CppProjection{};
-                        enums.name[new_enums] = strings.intern("NativeState");
-                        enums.underlying_type[new_enums] =
-                            append_test_row(type_refs, [&](auto const new_type_refs) {
-                                type_refs.name[new_type_refs] = strings.intern("@native_uint8");
-                            });
-                        enums.values[new_enums] = store.range<EnumeratorId>(
-                            {append_test_row(enumerators,
-                                             [&](auto const new_enumerators) {
-                                                 enumerators.name[new_enumerators] =
-                                                     strings.intern("Idle");
-                                                 enumerators.initializer[new_enumerators] =
-                                                     strings.intern("0");
-                                                 enumerators.display_name[new_enumerators] =
-                                                     strings.intern("Idle");
-                                                 enumerators.serialized_name[new_enumerators] =
-                                                     strings.intern("idle");
-                                             }),
-                             append_test_row(enumerators, [&](auto const new_enumerators) {
-                                 enumerators.name[new_enumerators] = strings.intern("Active");
-                                 enumerators.initializer[new_enumerators] = strings.intern("1");
-                                 enumerators.display_name[new_enumerators] =
-                                     strings.intern("Active");
-                                 enumerators.serialized_name[new_enumerators] =
-                                     strings.intern("active");
-                             })});
-                        enums.native_api[new_enums] = true;
-                        enums.helpers[new_enums] =
-                            store.range<NativeEnumHelper>({NativeEnumHelper::to_string,
-                                                           NativeEnumHelper::try_parse,
-                                                           NativeEnumHelper::to_display_string,
-                                                           NativeEnumHelper::to_serialized_string,
-                                                           NativeEnumHelper::try_parse_serialized,
-                                                           NativeEnumHelper::traits});
-                    })});
-            })}})};
+    auto& types{ctx.storage.cpp_types};
+    auto const native_uint8{
+        types.add("std::uint8_t", {types.dependency("std::uint8_t", "cstdint")})};
+    auto const manifest{parse_test_manifest(ctx,
+                                            R"(
+      (module native_enum :header NativeEnum.h :namespace ioj::fixture
+        (enum NativeState @native_uint8 :native-api true
+          :helpers (to-string try-parse to-display-string to-serialized-string try-parse-serialized traits)
+          (value Idle :value 0 :display-name "Idle" :serialized-name "idle")
+          (value Active :value 1 :display-name "Active" :serialized-name "active")
+          (projections (cpp)))))",
+                                            {{"native_uint8", native_uint8}})};
+    auto const files{render_test_manifest(ctx, manifest)};
 
     ASSERT_EQ(files.size(), 1);
     auto const& header{files.front().content};
@@ -170,58 +73,29 @@ TEST(Lowering, EmitsStandaloneNativeEnumApi) {
     EXPECT_FALSE(header.contains("CoreMinimal.h"));
 
     struct HelperSelection {
-        NativeEnumHelper helper;
+        std::string_view helper;
         std::string_view spelling;
     };
     constexpr HelperSelection selections[]{
-        {NativeEnumHelper::to_string, "using ioj::to_string;"},
-        {NativeEnumHelper::try_parse, "auto try_parse_state("},
-        {NativeEnumHelper::to_display_string, "using ioj::to_display_string;"},
-        {NativeEnumHelper::to_serialized_string, "using ioj::to_serialized_string;"},
-        {NativeEnumHelper::try_parse_serialized, "auto try_parse_serialized_state("},
-        {NativeEnumHelper::traits, "struct EnumTraits<"},
-        {NativeEnumHelper::cycle_next, "auto cycle_next("},
-        {NativeEnumHelper::cycle_previous, "auto cycle_previous("},
+        {"to-string", "using ioj::to_string;"},
+        {"try-parse", "auto try_parse_state("},
+        {"to-display-string", "using ioj::to_display_string;"},
+        {"to-serialized-string", "using ioj::to_serialized_string;"},
+        {"try-parse-serialized", "auto try_parse_serialized_state("},
+        {"traits", "struct EnumTraits<"},
+        {"cycle-next", "auto cycle_next("},
+        {"cycle-previous", "auto cycle_previous("},
     };
     for (auto const& [helper, spelling] : selections) {
+        CompilerTestContext selected_ctx;
+        auto const source{std::format(R"(
+          (module selected :header Selected.h
+            (enum State :native-api true :enum-array true :helpers ({})
+              (value Idle :value 0 :serialized-name "idle")
+              (projections (cpp)))))",
+                                      helper)};
         auto const selected{
-            render_test_manifest(
-                ctx,
-                Manifest{
-                    manifest_schema_version,
-                    make_test_registry(ctx),
-                    store,
-                    {append_test_row(
-                        normal_modules,
-                        [&](auto const new_normal_modules) {
-                            normal_modules.settings[new_normal_modules] = append_test_row(
-                                module_settings_store, [&](auto const new_module_settings_store) {
-                                    module_settings_store.name[new_module_settings_store] =
-                                        strings.intern("selected");
-                                    module_settings_store.header[new_module_settings_store] =
-                                        strings.intern("Selected.h");
-                                });
-                            normal_modules.declarations[new_normal_modules] =
-                                store.range<DeclarationHandle>(
-                                    {append_test_row(enums, [&](auto const new_enums) {
-                                        enums.cpp_projection[new_enums] = CppProjection{};
-                                        enums.name[new_enums] = strings.intern("State");
-                                        enums.values[new_enums] =
-                                            store.range<EnumeratorId>({append_test_row(
-                                                enumerators, [&](auto const new_enumerators) {
-                                                    enumerators.name[new_enumerators] =
-                                                        strings.intern("Idle");
-                                                    enumerators.initializer[new_enumerators] =
-                                                        strings.intern("0");
-                                                    enumerators.serialized_name[new_enumerators] =
-                                                        strings.intern("idle");
-                                                })});
-                                        enums.enum_array[new_enums] = true;
-                                        enums.native_api[new_enums] = true;
-                                        enums.helpers[new_enums] =
-                                            store.range<NativeEnumHelper>({helper});
-                                    })});
-                        })}})
+            render_test_manifest(selected_ctx, parse_test_manifest(selected_ctx, source))
                 .front()
                 .content};
         for (auto const& [candidate, candidate_spelling] : selections) {
@@ -231,8 +105,7 @@ TEST(Lowering, EmitsStandaloneNativeEnumApi) {
         EXPECT_TRUE(selected.contains("enum_count<"));
         EXPECT_FALSE(selected.contains("std::array names"));
         EXPECT_EQ(selected.contains("<string_view>"),
-                  helper == NativeEnumHelper::try_parse ||
-                      helper == NativeEnumHelper::try_parse_serialized);
+                  helper == "try-parse" || helper == "try-parse-serialized");
         EXPECT_FALSE(selected.contains("<unordered_map>"));
     }
 }
@@ -278,50 +151,12 @@ TEST(Lowering, EnumFormatterRequiresNameConversion) {
 
 TEST(Lowering, DerivesNativeEnumBackingFromSemanticWidthAndSignedness) {
     CompilerTestContext ctx;
-    auto& store{ctx.storage.declarations};
-    auto& strings{ctx.storage.strings};
-    auto& enumerators{store.enumerators};
-    auto& enums{store.enums};
-    auto& module_settings_store{store.module_settings_store};
-    auto& normal_modules{store.normal_modules};
-    auto const files{render_test_manifest(
-        ctx,
-        Manifest{
-            manifest_schema_version,
-            make_test_registry(ctx),
-            store,
-            {append_test_row(normal_modules, [&](auto const new_normal_modules) {
-                normal_modules.settings[new_normal_modules] = append_test_row(
-                    module_settings_store, [&](auto const new_module_settings_store) {
-                        module_settings_store.name[new_module_settings_store] =
-                            strings.intern("native_enum");
-                        module_settings_store.header[new_module_settings_store] =
-                            strings.intern("NativeEnum.h");
-                        module_settings_store.namespace_name[new_module_settings_store] =
-                            strings.intern("fixture");
-                    });
-                normal_modules.declarations[new_normal_modules] = store.range<DeclarationHandle>(
-                    {append_test_row(enums, [&](auto const new_enums) {
-                        enums.cpp_projection[new_enums] = CppProjection{};
-                        enums.name[new_enums] = strings.intern("SignedState");
-                        enums.underlying_type[new_enums] = std::nullopt;
-                        enums.values[new_enums] = store.range<EnumeratorId>(
-                            {append_test_row(enumerators,
-                                             [&](auto const new_enumerators) {
-                                                 enumerators.name[new_enumerators] =
-                                                     strings.intern("Below");
-                                                 enumerators.initializer[new_enumerators] =
-                                                     strings.intern("-1");
-                                             }),
-                             append_test_row(enumerators, [&](auto const new_enumerators) {
-                                 enumerators.name[new_enumerators] = strings.intern("Above");
-                                 enumerators.initializer[new_enumerators] = strings.intern("1");
-                             })});
-                        enums.bit_width[new_enums] = 12;
-                        enums.signedness[new_enums] = lispb::schema::EnumSignedness::signed_;
-                        enums.native_api[new_enums] = true;
-                    })});
-            })}})};
+    auto const files{render_test_manifest(ctx, parse_test_manifest(ctx, R"(
+      (module native_enum :header NativeEnum.h :namespace fixture
+        (enum SignedState :bit-width 12 :signed true :native-api true
+          (value Below :value -1)
+          (value Above :value 1)
+          (projections (cpp)))))"))};
 
     ASSERT_EQ(files.size(), 1);
     auto const& header{files.front().content};
@@ -335,49 +170,19 @@ TEST(Lowering, DerivesNativeEnumBackingFromSemanticWidthAndSignedness) {
 
 TEST(Lowering, DerivesFixedWidthEnumBackingWithoutNativeHelpers) {
     CompilerTestContext ctx;
-    auto& store{ctx.storage.declarations};
-    auto& strings{ctx.storage.strings};
-    auto& enumerators{store.enumerators};
-    auto& enums{store.enums};
-    auto& module_settings_store{store.module_settings_store};
-    auto& normal_modules{store.normal_modules};
-    auto const output{render_module(
-        ctx, append_test_row(normal_modules, [&](auto const new_normal_modules) {
-            normal_modules.settings[new_normal_modules] =
-                append_test_row(module_settings_store, [&](auto const new_module_settings_store) {
-                    module_settings_store.name[new_module_settings_store] =
-                        strings.intern("states");
-                    module_settings_store.header[new_module_settings_store] =
-                        strings.intern("States.h");
-                    module_settings_store.source[new_module_settings_store] =
-                        strings.intern("States.cpp");
-                });
-            normal_modules.declarations[new_normal_modules] =
-                store.range<DeclarationHandle>({append_test_row(enums, [&](auto const new_enums) {
-                    enums.cpp_projection[new_enums] = CppProjection{};
-                    enums.name[new_enums] = strings.intern("EState");
-                    enums.underlying_type[new_enums] = std::nullopt;
-                    enums.values[new_enums] = store.range<EnumeratorId>(
-                        {append_test_row(enumerators,
-                                         [&](auto const new_enumerators) {
-                                             enumerators.name[new_enumerators] =
-                                                 strings.intern("Idle");
-                                             enumerators.initializer[new_enumerators] =
-                                                 strings.intern("0");
-                                         }),
-                         append_test_row(enumerators, [&](auto const new_enumerators) {
-                             enumerators.name[new_enumerators] = strings.intern("Maximum");
-                             enumerators.initializer[new_enumerators] = strings.intern("4095");
-                         })});
-                    enums.bit_width[new_enums] = 12;
-                    enums.signedness[new_enums] = lispb::schema::EnumSignedness::unsigned_;
-                })});
-        }))};
+    auto const files{render_test_manifest(ctx, parse_test_manifest(ctx, R"(
+      (module states :header States.h :source States.cpp
+        (enum EState :bit-width 12 :signed false
+          (value Idle :value 0)
+          (value Maximum :value 4095)
+          (projections (cpp)))))"))};
+    ASSERT_EQ(files.size(), 2);
+    auto const& header{files.front().content};
 
-    EXPECT_TRUE(output.header.contains("#include <cstdint>"));
-    EXPECT_FALSE(output.header.contains("#include \"CoreMinimal.h\""));
+    EXPECT_TRUE(header.contains("#include <cstdint>"));
+    EXPECT_FALSE(header.contains("#include \"CoreMinimal.h\""));
     expect_contains_all(
-        output.header,
+        header,
         {"using EStateUnderlying = std::uint16_t;", "enum class EState : EStateUnderlying"});
 }
 
@@ -400,42 +205,13 @@ TEST(Lowering, EmitsOwningIntegerScalarWithInferredStorage) {
 
 TEST(Lowering, EmitsPlainEnumsInTheirNamespace) {
     CompilerTestContext ctx;
-    auto& store{ctx.storage.declarations};
-    auto& strings{ctx.storage.strings};
-    auto& enumerators{store.enumerators};
-    auto& enums{store.enums};
-    auto& module_settings_store{store.module_settings_store};
-    auto& normal_modules{store.normal_modules};
-    auto& type_refs{store.type_refs};
-    auto const output{render_module(
-        ctx, append_test_row(normal_modules, [&](auto const new_normal_modules) {
-            normal_modules.settings[new_normal_modules] =
-                append_test_row(module_settings_store, [&](auto const new_module_settings_store) {
-                    module_settings_store.name[new_module_settings_store] =
-                        strings.intern("states");
-                    module_settings_store.header[new_module_settings_store] =
-                        strings.intern("States.h");
-                    module_settings_store.source[new_module_settings_store] =
-                        strings.intern("States.cpp");
-                    module_settings_store.namespace_name[new_module_settings_store] =
-                        strings.intern("project::states");
-                });
-            normal_modules.declarations[new_normal_modules] =
-                store.range<DeclarationHandle>({append_test_row(enums, [&](auto const new_enums) {
-                    enums.cpp_projection[new_enums] = CppProjection{};
-                    enums.name[new_enums] = strings.intern("EState");
-                    enums.underlying_type[new_enums] =
-                        append_test_row(type_refs, [&](auto const new_type_refs) {
-                            type_refs.name[new_type_refs] = strings.intern("int");
-                        });
-                    enums.values[new_enums] = store.range<EnumeratorId>(
-                        {append_test_row(enumerators, [&](auto const new_enumerators) {
-                            enumerators.name[new_enumerators] = strings.intern("Ready");
-                        })});
-                })});
-        }))};
+    auto const files{render_test_manifest(ctx, parse_test_manifest(ctx, R"(
+      (module states :header States.h :source States.cpp :namespace project::states
+        (enum EState int (value Ready) (projections (cpp)))))"))};
+    ASSERT_EQ(files.size(), 2);
+    auto const& header{files.front().content};
 
-    expect_contains_all(output.header,
+    expect_contains_all(header,
                         {"namespace project::states {\nusing EStateUnderlying = int;\n\n"
                          "// Logical bit width: 1.\nenum class EState : EStateUnderlying",
                          "using EStateUnderlying = int;"});
@@ -443,92 +219,25 @@ TEST(Lowering, EmitsPlainEnumsInTheirNamespace) {
 
 TEST(Lowering, EmitsCountsForEnumArrays) {
     CompilerTestContext ctx;
-    auto& store{ctx.storage.declarations};
-    auto& strings{ctx.storage.strings};
-    auto& enumerators{store.enumerators};
-    auto& enums{store.enums};
-    auto& module_settings_store{store.module_settings_store};
-    auto& normal_modules{store.normal_modules};
-    auto& type_refs{store.type_refs};
-    auto const output{render_module(
-        ctx, append_test_row(normal_modules, [&](auto const new_normal_modules) {
-            normal_modules.settings[new_normal_modules] =
-                append_test_row(module_settings_store, [&](auto const new_module_settings_store) {
-                    module_settings_store.name[new_module_settings_store] = strings.intern("modes");
-                    module_settings_store.header[new_module_settings_store] =
-                        strings.intern("Modes.h");
-                    module_settings_store.source[new_module_settings_store] =
-                        strings.intern("Modes.cpp");
-                });
-            normal_modules.declarations[new_normal_modules] =
-                store.range<DeclarationHandle>({append_test_row(enums, [&](auto const new_enums) {
-                    enums.cpp_projection[new_enums] = CppProjection{};
-                    enums.name[new_enums] = strings.intern("EMode");
-                    enums.underlying_type[new_enums] =
-                        append_test_row(type_refs, [&](auto const new_type_refs) {
-                            type_refs.name[new_type_refs] = strings.intern("uint8");
-                        });
-                    enums.values[new_enums] = store.range<EnumeratorId>(
-                        {append_test_row(enumerators,
-                                         [&](auto const new_enumerators) {
-                                             enumerators.name[new_enumerators] =
-                                                 strings.intern("First");
-                                         }),
-                         append_test_row(enumerators, [&](auto const new_enumerators) {
-                             enumerators.name[new_enumerators] = strings.intern("Second");
-                         })});
-                    enums.enum_array[new_enums] = true;
-                })});
-        }))};
+    auto const files{render_test_manifest(ctx, parse_test_manifest(ctx, R"(
+      (module modes :header Modes.h :source Modes.cpp
+        (enum EMode uint8 :enum-array true (value First) (value Second) (projections (cpp)))))"))};
+    ASSERT_EQ(files.size(), 2);
+    auto const& header{files.front().content};
 
     expect_contains_all(
-        output.header,
+        header,
         {"#include \"ioj/enum_traits.h\"",
          "constexpr auto enum_count<::EMode>() noexcept -> std::size_t {\n    return 2ULL;\n}"});
-    EXPECT_FALSE(output.header.contains("COUNT"));
+    EXPECT_FALSE(header.contains("COUNT"));
 }
 
-TEST(Lowering, EnumCountsUseMlNamespaceForQualifiedHeaderOnlyEnums) {
+TEST(Lowering, EnumCountsUseIojNamespaceForQualifiedHeaderOnlyEnums) {
     CompilerTestContext ctx;
-    auto& store{ctx.storage.declarations};
-    auto& strings{ctx.storage.strings};
-    auto& enumerators{store.enumerators};
-    auto& enums{store.enums};
-    auto& module_settings_store{store.module_settings_store};
-    auto& normal_modules{store.normal_modules};
-    auto& type_refs{store.type_refs};
-    auto const files{render_test_manifest(
-        ctx,
-        Manifest{manifest_schema_version,
-                 make_test_registry(ctx),
-                 store,
-                 {append_test_row(normal_modules, [&](auto const new_normal_modules) {
-                     normal_modules.settings[new_normal_modules] = append_test_row(
-                         module_settings_store, [&](auto const new_module_settings_store) {
-                             module_settings_store.name[new_module_settings_store] =
-                                 strings.intern("states");
-                             module_settings_store.header[new_module_settings_store] =
-                                 strings.intern("States.h");
-                             module_settings_store.namespace_name[new_module_settings_store] =
-                                 strings.intern("project::states");
-                         });
-                     normal_modules.declarations[new_normal_modules] =
-                         store.range<DeclarationHandle>(
-                             {append_test_row(enums, [&](auto const new_enums) {
-                                 enums.cpp_projection[new_enums] = CppProjection{};
-                                 enums.name[new_enums] = strings.intern("EState");
-                                 enums.underlying_type[new_enums] =
-                                     append_test_row(type_refs, [&](auto const new_type_refs) {
-                                         type_refs.name[new_type_refs] = strings.intern("int");
-                                     });
-                                 enums.values[new_enums] = store.range<EnumeratorId>(
-                                     {append_test_row(enumerators, [&](auto const new_enumerators) {
-                                         enumerators.name[new_enumerators] =
-                                             strings.intern("Ready");
-                                     })});
-                                 enums.enum_array[new_enums] = true;
-                             })});
-                 })}})};
+    auto const files{render_test_manifest(ctx, parse_test_manifest(ctx, R"(
+      (module states :header States.h :namespace project::states
+        (enum EState int :enum-array true (value Ready) (projections (cpp)))))"))};
+
     ASSERT_EQ(files.size(), 1);
     expect_contains_all(
         files.front().content,
