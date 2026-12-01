@@ -2,6 +2,7 @@
 
 #include <ioj/diagnostics.h>
 #include <ioj/enum_strings.h>
+#include <ioj/host/message_storage.h>
 #include <ioj/host/message_views.h>
 #include <ioj/settings/game_setting_value_type.h>
 #include <ioj/settings/game_settings.h>
@@ -53,9 +54,7 @@ struct UnrealEndpoint {
                                     to_string(received)));
         }
 
-        auto& values{outgoing_.setting_values(value)};
-        auto const index{values.size()};
-        values.push_back(value);
+        auto const index{append_message_payload(outgoing_.setting_values(value), value)};
         outgoing_.order.push_back({UnrealMessageKind::Setting, setting, index});
     }
     void edit_text(MenuTextEdit value) {
@@ -78,8 +77,7 @@ struct UnrealEndpoint {
   private:
     static auto synchronize_viewport(ViewportUpdate const& update) -> bool;
     void append(UnrealMessageKind kind, auto& payloads, auto&& value) {
-        auto const index{payloads.size()};
-        payloads.push_back(std::forward<decltype(value)>(value));
+        auto const index{append_message_payload(payloads, std::forward<decltype(value)>(value))};
         outgoing_.order.push_back({.kind = kind, .index = index});
     }
 

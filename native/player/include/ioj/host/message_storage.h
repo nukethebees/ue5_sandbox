@@ -1,12 +1,26 @@
 #pragma once
 
+#include <ioj/diagnostics.h>
 #include <ioj/host/messages.h>
+#include <ioj/try_numeric_cast.h>
 
+#include <cstdint>
 #include <optional>
 #include <string>
+#include <utility>
 #include <vector>
 
 namespace ioj::host {
+inline auto append_message_payload(auto& payloads, auto&&... values) -> std::uint16_t {
+    auto const index{try_numeric_cast<std::uint16_t>(payloads.size())};
+    if (!index) {
+        fatal_error("Cannot enqueue message: payload vector exceeds the 16-bit index range");
+    }
+
+    payloads.emplace_back(std::forward<decltype(values)>(values)...);
+    return *index;
+}
+
 #ifdef IOJ_NATIVE_POLICY_ACTIVE
 #pragma clang diagnostic push
 #pragma clang diagnostic ignored "-Wioj-optional-member"

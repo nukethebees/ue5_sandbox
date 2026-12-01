@@ -1,5 +1,6 @@
 #pragma once
 
+#include <ioj/host/message_storage.h>
 #include <ioj/host/message_views.h>
 
 #include <cstddef>
@@ -84,8 +85,8 @@ struct NativeEndpoint {
 
   private:
     void append(NativeMessageKind kind, auto& payloads, auto&&... values) {
-        auto const index{payloads.size()};
-        payloads.emplace_back(std::forward<decltype(values)>(values)...);
+        auto const index{
+            append_message_payload(payloads, std::forward<decltype(values)>(values)...)};
         outgoing_.order.push_back({kind, index});
     }
     NativeMessageStorage outgoing_;

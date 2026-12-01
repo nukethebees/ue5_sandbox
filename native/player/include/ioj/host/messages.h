@@ -15,7 +15,6 @@
 #include <ioj/system_capabilities.h>
 
 #include <cassert>
-#include <cstddef>
 #include <cstdint>
 #include <optional>
 #include <span>
@@ -52,7 +51,7 @@ struct LevelCompletionView {
 #ifdef IOJ_NATIVE_POLICY_ACTIVE
 #pragma clang diagnostic pop
 #endif
-enum class ViewportOperation { Show, Resize, Preview, Revert, Rollback };
+enum class ViewportOperation : std::uint8_t { Show, Resize, Preview, Revert, Rollback };
 struct ViewportUpdate {
     ViewportOperation operation;
     int x;
@@ -76,7 +75,7 @@ struct WindowActivation {
     std::uintptr_t wp;
     std::intptr_t lp;
 };
-enum class PreferenceOperation { Startup, Save, Restore };
+enum class PreferenceOperation : std::uint8_t { Startup, Save, Restore };
 struct ApplySettings {
     PreferenceOperation operation;
     GameSettingCategory category;
@@ -91,7 +90,7 @@ struct MenuTextEditView {
     MenuControl control;
     std::string_view value;
 };
-enum class NativeMessageKind {
+enum class NativeMessageKind : std::uint8_t {
     Key,
     Text,
     Pointer,
@@ -119,7 +118,7 @@ enum class NativeMessageKind {
 };
 struct NativeMessageHandle {
     NativeMessageKind kind;
-    std::size_t index;
+    std::uint16_t index;
 };
 template <typename T>
 using MessageSpan = std::span<T const>;
@@ -147,7 +146,7 @@ struct NativeMessages {
     MessageSpan<ViewportUpdate> viewports;
     MessageSpan<WindowActivation> activations;
 };
-enum class UnrealMessageKind {
+enum class UnrealMessageKind : std::uint8_t {
     Hit,
     PauseInteraction,
     Action,
@@ -171,7 +170,7 @@ enum class UnrealMessageKind {
 struct UnrealMessageHandle {
     UnrealMessageKind kind;
     GameSetting setting{};
-    std::size_t index;
+    std::uint16_t index;
 };
 struct UnrealMessages {
     auto with_setting_value(UnrealMessageHandle handle, auto operation) const {
