@@ -35,9 +35,6 @@ class HudModel {
     auto advance(double delta_seconds,
                  sim::EntityCounts const& counts,
                  std::optional<PlayerFrame> const& player) -> HudChanges;
-    auto tick(PeriodicTickCountdown8::counter_type num_ticks,
-              sim::EntityCounts const& counts,
-              std::optional<PlayerFrame> const& player) -> HudChanges;
     auto force_sample(sim::EntityCounts const& counts, std::optional<PlayerFrame> const& player)
         -> HudChanges;
 
@@ -46,6 +43,9 @@ class HudModel {
     auto player_data() const -> std::optional<PlayerHudData> const& { return player_data_; }
     auto seconds_per_tick() const -> float;
   private:
+    auto tick(sim::EntityCounts const& counts, std::optional<PlayerFrame> const& player)
+        -> HudChanges;
+
     sim::HudSettings settings_;
     FixedTickLoop tick_loop_{.tick_rate = sim::hud_tick_rate};
     PeriodicTickCountdown8 update_timers_;

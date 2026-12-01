@@ -42,25 +42,20 @@ auto HudModel::advance(double const delta_seconds,
     }
     tick_loop_.add_time(delta_seconds);
     while (tick_loop_.try_tick()) {
-        auto const next{tick(1, counts, player)};
+        auto const next{tick(counts, player)};
         changes = HudChanges::from_raw(changes.raw_value() | next.raw_value());
     }
     return changes;
 }
-auto HudModel::tick(PeriodicTickCountdown8::counter_type const num_ticks,
-                    sim::EntityCounts const& counts,
-                    std::optional<PlayerFrame> const& player) -> HudChanges {
-    assert(num_ticks >= 0);
+auto HudModel::tick(sim::EntityCounts const& counts, std::optional<PlayerFrame> const& player)
+    -> HudChanges {
     HudChanges changes{};
-    if (!active()) {
-        return changes;
-    }
     assert(player_data_.has_value() == player.has_value());
-    update_timers_.tick(num_ticks);
+    update_timers_.tick(1);
     auto const sample_status{update_timers_.try_consume(0)};
     if (player) {
         changes.set_player_flight(hud_detail::replace(player_data_->flight, player->flight));
-        changes.set_sampled_speed(num_ticks > 0);
+        changes.set_sampled_speed(true);
         if (sample_status) {
             changes.set_player_status(hud_detail::replace(player_data_->status, player->status));
         }

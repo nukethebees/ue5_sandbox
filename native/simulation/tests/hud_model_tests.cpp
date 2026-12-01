@@ -2,71 +2,51 @@
 #include <ioj/bridge/level_frame.h>
 #include <ioj/presentation/hud_changes.h>
 #include <ioj/presentation/hud_model.h>
-#include <ioj/sim/levels/level_compilation.h>
+#include <ioj/sim/entities/team_entity_array.h>
+
+#include <optional>
 
 namespace ioj::sim::tests {
-namespace hud_test {
 static_assert(sizeof(presentation::HudChanges) == 1);
 
-auto data() -> SimulationScenario {
-    SimulationScenario result{make_simulation_data(make_fixture())};
-    result.runtime.capital_ships.fighter_spawn_slots_relative_transforms.clear();
-    return result;
-}
-}
-
 TEST(HudModel, InitialCachesAndChangeDetectionNeedNoWidget) {
-    auto data{hud_test::data()};
-    add_capital_spawn(data, {0.f, 0.f, 0.f}, Team::Blue, 60.f);
-    add_capital_spawn(data, {20000.f, 0.f, 0.f}, Team::Red, 60.f);
-    WorldlessSimulationTest harness{std::move(data).compile()};
+    EntityCounts initial{};
+    initial[Team::Blue, EntityType::CapitalShip] = 1;
+    initial[Team::Red, EntityType::CapitalShip] = 1;
 
-    auto const& simulation{harness.simulation()};
     presentation::HudModel hud;
-    auto const frame = [&] { return bridge::level_frame(simulation); };
-    auto const initial{frame()};
     EXPECT_FALSE(hud.active());
-    hud.initialise(initial.entity_counts, initial.player);
+    hud.initialise(initial, std::nullopt);
 
     EXPECT_TRUE(hud.active());
     EXPECT_FALSE(hud.player_data());
-    EXPECT_FALSE(frame().player);
     auto const& counts{hud.entity_count_data()};
     EXPECT_EQ((counts[Team::Blue, EntityType::CapitalShip]), 1);
     EXPECT_EQ((counts[Team::Red, EntityType::CapitalShip]), 1);
-    auto const changes{hud.force_sample(initial.entity_counts, initial.player)};
+    auto const changes{hud.force_sample(initial, std::nullopt)};
     EXPECT_FALSE(changes.entity_counts());
     EXPECT_FALSE(changes.player_status());
     EXPECT_FALSE(changes.player_flight());
 
     hud.deactivate();
     EXPECT_FALSE(hud.active());
-    EXPECT_FALSE(frame().player);
-    EXPECT_FALSE(hud.tick(1, initial.entity_counts, initial.player).entity_counts());
+    EXPECT_FALSE(hud.player_data());
+    EXPECT_FALSE(hud.advance(hud.seconds_per_tick(), initial, std::nullopt).entity_counts());
 }
 
 TEST(HudModel, EntityCountsPollAtConfiguredPeriodWithoutWidgets) {
-    auto data{hud_test::data()};
-    add_capital_spawn(data, {20000.f, 0.f, 0.f}, Team::Red, 60.f);
-    WorldlessSimulationTest harness{std::move(data).compile()};
-
-    auto& simulation{harness.simulation()};
+    EntityCounts initial{};
+    initial[Team::Red, EntityType::CapitalShip] = 1;
     presentation::HudModel hud;
-    auto const frame = [&] { return bridge::level_frame(simulation); };
-    auto const initial{frame()};
-    hud.initialise(initial.entity_counts, initial.player);
-    auto const victim{simulation.capital_ships().get_entities().entity_ids()[0]};
-    harness.queue_kills(std::array{victim});
-    simulation.start();
-    harness.advance(0.05);
+    hud.initialise(initial, std::nullopt);
 
     auto const team{Team::Red};
     auto const type{EntityType::CapitalShip};
-    auto const updated{frame()};
-    EXPECT_FALSE(hud.tick(14, updated.entity_counts, updated.player).entity_counts());
+    EntityCounts const updated{};
+    EXPECT_FALSE(
+        hud.advance(14.25 * hud.seconds_per_tick(), updated, std::nullopt).entity_counts());
     EXPECT_EQ((hud.entity_count_data()[team, type]), 1);
-    auto const changes{
-        hud.advance(2.5 * hud.seconds_per_tick(), updated.entity_counts, updated.player)};
+    auto const changes{hud.advance(2.5 * hud.seconds_per_tick(), updated, std::nullopt)};
     EXPECT_TRUE(changes.entity_counts());
     EXPECT_FALSE(changes.sampled_speed());
     EXPECT_EQ((hud.entity_count_data()[team, type]), 0);
@@ -74,7 +54,8 @@ TEST(HudModel, EntityCountsPollAtConfiguredPeriodWithoutWidgets) {
 
 TEST(HudModel, PlayerStatusAndFlightRetainPayloads) {
     auto const fixture{make_fixture()};
-    auto data{hud_test::data()};
+    SimulationScenario data{make_simulation_data(fixture)};
+    data.runtime.capital_ships.fighter_spawn_slots_relative_transforms.clear();
     auto player{make_player_spawn(fixture)};
     player.team = Team::Blue;
     player.sample_speed = true;
