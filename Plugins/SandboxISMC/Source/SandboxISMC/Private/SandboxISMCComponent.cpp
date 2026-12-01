@@ -1,5 +1,6 @@
 #include "SandboxISMCComponent.h"
 
+#include "Components.h"
 #include "SandboxISMCStagingBuffer.h"
 #include "SandboxISMCStagingState.h"
 
@@ -19,6 +20,7 @@
 #include "ProfilingDebugging/CountersTrace.h"
 #include "ProfilingDebugging/CpuProfilerTrace.h"
 #include "Rendering/ColorVertexBuffer.h"
+#include "Rendering/PositionVertexBuffer.h"
 #include "RenderingThread.h"
 #include "RenderResource.h"
 #include "RHICommandList.h"
@@ -281,20 +283,18 @@ class FSandboxISMCVertexFactory final : public FLocalVertexFactory {
 #endif
     }
 
-    void bind_static_mesh_data() {
-        check(lod_ != nullptr);
-        auto const& lod{*lod_};
-        lod.VertexBuffers.PositionVertexBuffer.BindPositionVertexBuffer(this, Data);
-        lod.VertexBuffers.StaticMeshVertexBuffer.BindTangentVertexBuffer(this, Data);
-        lod.VertexBuffers.StaticMeshVertexBuffer.BindPackedTexCoordVertexBuffer(this, Data);
-        if (lod.bHasColorVertexData) {
-            lod.VertexBuffers.ColorVertexBuffer.BindColorVertexBuffer(this, Data);
+    void bind_static_mesh_data(FStaticMeshVertexBuffers const& buffers, bool has_color) {
+        buffers.PositionVertexBuffer.BindPositionVertexBuffer(this, Data);
+        buffers.StaticMeshVertexBuffer.BindTangentVertexBuffer(this, Data);
+        buffers.StaticMeshVertexBuffer.BindPackedTexCoordVertexBuffer(this, Data);
+        if (has_color) {
+            buffers.ColorVertexBuffer.BindColorVertexBuffer(this, Data);
         } else {
             FColorVertexBuffer::BindDefaultColorVertexBuffer(
                 this, Data, FColorVertexBuffer::NullBindStride::ZeroForDefaultBufferBind);
         }
-        if (lod.VertexBuffers.StaticMeshVertexBuffer.GetNumTexCoords() > 0) {
-            lod.VertexBuffers.StaticMeshVertexBuffer.BindLightMapVertexBuffer(this, Data, 0);
+        if (buffers.StaticMeshVertexBuffer.GetNumTexCoords() > 0) {
+            buffers.StaticMeshVertexBuffer.BindLightMapVertexBuffer(this, Data, 0);
         }
     }
 
@@ -338,8 +338,28 @@ class FSandboxISMCVertexFactory final : public FLocalVertexFactory {
                  "#include \"/SandboxISMC/Private/PackedInstanceInput.ush\"\n"));
     }
 
-    void build_vertex_declaration(FVertexDeclarationElementList& elements) {
-        bind_static_mesh_data();
+    static void GetPSOPrecacheVertexFetchElements(EVertexInputStreamType stream_type,
+                                                  FVertexDeclarationElementList& elements) {
+        check(stream_type == EVertexInputStreamType::Default);
+        // Material-only precaching has no LOD. Describe the mesh streams without allocating vertex
+        // data.
+        FStaticMeshVertexBuffers buffers;
+        buffers.PositionVertexBuffer.SetMetaData(sizeof(FPositionVertex), 0);
+        buffers.StaticMeshVertexBuffer.SetMetaData(MAX_STATIC_TEXCOORDS, 0, false, false);
+        FSandboxISMCVertexFactory factory{GMaxRHIFeatureLevel, nullptr};
+        factory.build_vertex_declaration(buffers, false, elements);
+    }
+
+    void build_mesh_vertex_declaration(FVertexDeclarationElementList& elements) {
+        check(lod_ != nullptr);
+        build_vertex_declaration(lod_->VertexBuffers, lod_->bHasColorVertexData, elements);
+    }
+
+  private:
+    void build_vertex_declaration(FStaticMeshVertexBuffers const& buffers,
+                                  bool has_color,
+                                  FVertexDeclarationElementList& elements) {
+        bind_static_mesh_data(buffers, has_color);
         Streams.Reset();
         GetVertexElements(GetFeatureLevel(),
                           EVertexInputStreamType::Default,
@@ -375,7 +395,7 @@ class FSandboxISMCVertexFactory final : public FLocalVertexFactory {
         check(instance_buffer_ != nullptr);
 
         FVertexDeclarationElementList elements;
-        build_vertex_declaration(elements);
+        build_mesh_vertex_declaration(elements);
         if (!Data.PositionComponent.VertexBuffer->VertexBufferRHI.IsValid() ||
             !lod_->IndexBuffer.IndexBufferRHI.IsValid() ||
             (RHISupportsManualVertexFetch(GMaxRHIShaderPlatform) &&
@@ -395,7 +415,6 @@ class FSandboxISMCVertexFactory final : public FLocalVertexFactory {
         instance_uniform_buffer_.SafeRelease();
         FLocalVertexFactory::ReleaseRHI();
     }
-  private:
     FStaticMeshLODResources const* lod_{nullptr};
     FSandboxISMCInstanceBuffer const* instance_buffer_{nullptr};
     TUniformBufferRef<FInstancedStaticMeshVertexFactoryUniformShaderParameters>
@@ -861,7 +880,7 @@ auto USandboxISMCComponent::CollectPSOPrecacheData(
         GetWorld() != nullptr ? GetWorld()->GetFeatureLevel() : GMaxRHIFeatureLevel, nullptr};
     factory.set_static_mesh_data(lod, static_mesh_);
     FVertexDeclarationElementList elements;
-    factory.build_vertex_declaration(elements);
+    factory.build_mesh_vertex_declaration(elements);
     for (auto const& section : lod.Sections) {
         FMaterialInterfacePSOPrecacheParams params;
         params.MaterialInterface = resolve_material(*this, section.MaterialIndex);
