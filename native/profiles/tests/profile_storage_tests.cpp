@@ -12,6 +12,7 @@
 #include <filesystem>
 #include <fstream>
 #include <iterator>
+#include <limits>
 #include <string>
 
 namespace ioj::profiles {
@@ -50,7 +51,10 @@ TEST(ProfileStorage, RecoversValidBackupAfterChecksumValidModuleFailure) {
     ASSERT_TRUE(manager->append_score_record(original));
     ASSERT_TRUE(manager->append_score_record({.level_name = NonEmptyString::make("second")}));
     std::ofstream{directory.root / "Default Profile.bsave", std::ios::binary}
-        << "; crc32 384899e3\n(define saved-value (profile";
+        << "; crc32 9870ba17\n"
+           "(define saved-value (profile :version 1 :metadata (profile-metadata "
+           ":profile-id \"Default Profile\") :score-records (list)))\n"
+           "(export (rename saved-value profile))";
     auto const recovered{ProfileManager::open(directory.root)};
     ASSERT_TRUE(recovered);
     ASSERT_EQ(recovered->active_records().size(), 1u);
@@ -144,20 +148,26 @@ TEST(ProfileStorage, RejectsChecksumValidIncompatibleVersion) {
     EXPECT_NE(incompatible.error().find("selection.bsave"), std::string::npos);
     EXPECT_NE(incompatible.error().find("Unsupported save version 2"), std::string::npos);
 }
-TEST(ProfileStorage, PersistsNegativeTimestamps) {
+TEST(ProfileStorage, RoundTripsNestedRecordsAndTimestampBoundaries) {
     ProfileDirectory directory;
-    auto manager{ProfileManager::open(directory.root)};
-    ASSERT_TRUE(manager);
-    ASSERT_TRUE(
-        manager->append_score_record({.date = -100, .level_name = NonEmptyString::make("first")}));
-    ASSERT_TRUE(
-        manager->append_score_record({.date = -200, .level_name = NonEmptyString::make("second")}));
-    auto const reloaded{ProfileManager::open(directory.root)};
-    ASSERT_TRUE(reloaded);
-    ASSERT_EQ(reloaded->active_records().size(), 2u);
-    EXPECT_EQ(reloaded->active_records()[0].date, -100);
-    EXPECT_EQ(reloaded->active_records()[1].date, -200);
-    ASSERT_EQ(reloaded->profile_ids().size(), 1u);
+    auto const storage{ProfileStorage::at(directory.root)};
+    ASSERT_TRUE(storage) << storage.error();
+    ProfileSnapshot const original{
+        .metadata = {.profile_id = NonEmptyString::make("fixture"),
+                     .display_name =
+                         NonEmptyString::make("Quote \" slash \\ newline\n\t\x01 UTF-8 \xc3\xa9"),
+                     .created_at = std::numeric_limits<Timestamp>::min()},
+        .score_records = {{.date = std::numeric_limits<Timestamp>::max(),
+                           .level_name = NonEmptyString::make("synthetic"),
+                           .team = Team::White,
+                           .outcome = LevelOutcome::Defeat,
+                           .end_reason = sim::RunEndReason::DurationReached,
+                           .kills = 7,
+                           .time_seconds = NonNegativeFinite<float>{0.125f}}}};
+    ASSERT_TRUE(storage->save(original));
+    auto const loaded{storage->load("fixture")};
+    ASSERT_TRUE(loaded) << loaded.error();
+    EXPECT_EQ(*loaded, original);
 }
 TEST(ProfileStorage, FailedSelectionRemovesNewProfileAndPreservesActiveProfile) {
     ProfileDirectory directory;

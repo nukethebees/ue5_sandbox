@@ -38,10 +38,10 @@ auto summarize_level_progress(levels::LevelId const& level_id, std::span<ScoreRe
     }
     return summary;
 }
-auto evaluate_unlock(levels::LevelDefinition const& definition,
+auto evaluate_unlock(std::span<levels::LevelId const> const prerequisites,
                      std::span<ScoreRecord const> records) -> UnlockStatus {
     UnlockStatus status;
-    for (auto const& id : definition.unlock_level_ids()) {
+    for (auto const& id : prerequisites) {
         auto const satisfied{std::ranges::any_of(records, [&](ScoreRecord const& record) {
             return record.level_name.ref() == id.value && record.outcome == LevelOutcome::Victory;
         })};

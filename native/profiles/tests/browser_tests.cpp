@@ -59,7 +59,7 @@ TEST(SaveGameBrowser, ReportsAreLoadedLazilyAndInvalidationClearsTheCache) {
 
 TEST(ProfileAdapter, AdaptsTypedLevelResultsIntoReportOutcomes) {
 
-    std::vector<ScoreRecord> const records{{.date = test_date(2026, 4, 3, 12, 30),
+    std::vector<ScoreRecord> const records{{.date = 1,
                                             .level_name = NonEmptyString::make("test_level_42"),
                                             .outcome = LevelOutcome::Defeat,
                                             .end_reason = sim::RunEndReason::DurationReached,

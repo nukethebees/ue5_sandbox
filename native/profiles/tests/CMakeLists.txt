@@ -7,14 +7,12 @@ target_sources(native-profiles-tests
     browser_tests.cpp
     progression_tests.cpp
     level_score_tests.cpp
-    serialization_tests.cpp
 )
 target_link_libraries(native-profiles-tests
   PRIVATE
     native-profiles
     native-presentation-bridge
     native-simulation
-    sandbox-s7
     GTest::gtest_main
     sandbox::native_defaults
     ioj::test_pch

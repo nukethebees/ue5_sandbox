@@ -36,7 +36,7 @@ auto make_catalog_rows(levels::authoring::DefinitionCatalog const& catalog,
         row.progress = profiles::summarize_level_progress(row.metadata->id, records);
         row.indicator = profiles::level_completion_indicator_state(row.progress,
                                                                    row.metadata->par_time_seconds);
-        row.prerequisites = profiles::evaluate_unlock(definition, records);
+        row.prerequisites = profiles::evaluate_unlock(definition.unlock_level_ids(), records);
         row.unlocked = row.prerequisites.unlocked(unlock_all);
     }
     for (auto const& entry : catalog.campaigns) {

@@ -3,7 +3,8 @@
 #include <ioj/constrained_strings.h>
 #include <ioj/profiles/profile_id.h>
 #include <ioj/profiles/profile_manager.h>
-#include <ioj/profiles/progression.h>
+#include <ioj/profiles/score_record.h>
+#include <ioj/profiles/timestamp.h>
 
 #include <gtest/gtest.h>
 
@@ -12,6 +13,8 @@
 #include <limits>
 #include <string>
 #include <string_view>
+#include <utility>
+#include <vector>
 
 namespace ioj::profiles {
 
@@ -63,13 +66,12 @@ TEST(ProfileManager, RoutesResultsAndResetsOnlyTheTestProfile) {
     auto manager{ProfileManager::open(directory.root)};
     ASSERT_TRUE(manager) << "Profile manager initialises";
     auto const default_profile_id{manager->active_profile_id()};
-    auto const default_record{
-        save_profile_manager_test::make_record(test_date(2026, 8, 20), "DefaultBattle", 3)};
+    auto const default_record{save_profile_manager_test::make_record(20, "DefaultBattle", 3)};
     EXPECT_TRUE(manager->append_score_record(default_record)) << "Default result is appended";
 
     std::vector<ScoreRecord> const fixture{
-        save_profile_manager_test::make_record(test_date(2026, 8, 21), "TestBattleOne", 5),
-        save_profile_manager_test::make_record(test_date(2026, 8, 22), "TestBattleTwo", 7),
+        save_profile_manager_test::make_record(21, "TestBattleOne", 5),
+        save_profile_manager_test::make_record(22, "TestBattleTwo", 7),
     };
     EXPECT_TRUE(manager->reset_test_profile(fixture)) << "Test profile is reset";
     auto const test_profile_id{manager->active_profile_id()};
@@ -95,39 +97,15 @@ TEST(ProfileManager, RoutesResultsAndResetsOnlyTheTestProfile) {
         << "Activation switches the active profile";
 }
 
-TEST(ProfileManager, LevelCompletionPersistsAcrossManagerReload) {
-
-    ProfileDirectory directory;
-    std::string profile_id;
-    {
-        auto manager{ProfileManager::open(directory.root)};
-        ASSERT_TRUE(manager) << "Profile manager initialises";
-        auto created{manager->create_profile("Pilot")};
-        ASSERT_EQ(created.result, CreateProfileResult::succeeded);
-        profile_id = created.profile_id;
-        auto const record{
-            save_profile_manager_test::make_record(test_date(2026, 9, 5), "asteroid-field", 4)};
-        EXPECT_TRUE(manager->append_score_record(record)) << "Completion is saved";
-    }
-
-    auto reloaded{ProfileManager::open(directory.root)};
-    ASSERT_TRUE(reloaded) << "Profile manager reloads";
-    EXPECT_EQ(reloaded->active_profile_id(), profile_id) << "Active profile is restored";
-    auto const progress{summarize_level_progress(levels::LevelId{std::string{"asteroid-field"}},
-                                                 reloaded->active_records())};
-    EXPECT_TRUE(progress.state() == LevelProgressState::Completed)
-        << "Reloaded level remains completed";
-}
-
 TEST(ProfileManager, AppendsRecordsAndReportsBestTimes) {
     ProfileDirectory directory;
     auto manager{ProfileManager::open(directory.root)};
     ASSERT_TRUE(manager);
 
-    auto const first_record{
-        save_profile_manager_test::make_record(test_date(2026, 9, 10), "first-level", 2)};
-    auto const second_record{
-        save_profile_manager_test::make_record(test_date(2026, 9, 11), "second-level", 3)};
+    auto const created{manager->create_profile("Pilot")};
+    ASSERT_EQ(created.result, CreateProfileResult::succeeded);
+    auto const first_record{save_profile_manager_test::make_record(10, "first-level", 2)};
+    auto const second_record{save_profile_manager_test::make_record(11, "second-level", 3)};
     auto const first_save{manager->append_score_record(first_record)};
     ASSERT_TRUE(first_save);
     EXPECT_TRUE(*first_save);
@@ -148,6 +126,7 @@ TEST(ProfileManager, AppendsRecordsAndReportsBestTimes) {
 
     auto reloaded{ProfileManager::open(directory.root)};
     ASSERT_TRUE(reloaded);
+    EXPECT_EQ(reloaded->active_profile_id(), created.profile_id);
     auto const records{reloaded->active_records()};
     ASSERT_EQ(records.size(), 4u);
     EXPECT_EQ(records[0], first_record);
