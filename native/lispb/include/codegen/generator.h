@@ -26,8 +26,4 @@ void compile_schema(CompilerStorage& storage,
                     std::filesystem::path const& types,
                     std::span<std::filesystem::path const> modules,
                     bool emit);
-auto generate_files(std::vector<GeneratedFile> const& files,
-                    std::filesystem::path const& project_root,
-                    std::filesystem::path const& output_root,
-                    bool check_only) -> int;
 }

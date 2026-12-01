@@ -16,12 +16,14 @@
 #include <codegen/schema/schema_version.h>
 #include <codegen/schema/soa_schemas.h>
 #include <codegen/source_loader.h>
+#include <lispb/compilation.h>
 #include <lispb/compiler.h>
 #include <lispb/compiler_storage.h>
 #include <lispb/indices.h>
 #include <lispb/output.h>
 #include <lispb/project.h>
 #include <lispb/project_loader.h>
+#include <lispb/publication_options.h>
 #include <lispb/strings.h>
 
 #include <gtest/gtest.h>
@@ -39,6 +41,19 @@ namespace lispb::codegen {
 using lispb::test_support::expect_contains_all;
 using lispb::test_support::expect_contains_none;
 namespace {
+
+auto generate_files(std::vector<GeneratedFile> const& files,
+                    std::filesystem::path const& project_root,
+                    std::filesystem::path const& output_root,
+                    bool const check_only) -> int {
+    Compilation compilation;
+    for (auto const& file : files) {
+        compilation.add_text(file.path, file.content, file.format_generated);
+    }
+    return publish(
+        compilation,
+        {.path_base = project_root, .output_root = output_root, .check_only = check_only});
+}
 
 auto example_manifest(CompilerTestContext& ctx) -> Manifest {
     auto const handle{ctx.storage.cpp_types.add(

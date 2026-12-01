@@ -48,8 +48,6 @@
 #include <lispb/compilation.h>
 #include <lispb/compiler_storage.h>
 #include <lispb/indices.h>
-#include <lispb/output.h>
-#include <lispb/publication_options.h>
 #include <lispb/schema/enum_types.h>
 #include <lispb/schema/external_types.h>
 #include <lispb/schema/facade_types.h>
@@ -578,19 +576,6 @@ void compile_schema(CompilerStorage& storage,
     for (auto& file : files) {
         output.add_text(std::move(file.path), std::move(file.content), file.format_generated);
     }
-}
-
-auto generate_files(std::vector<GeneratedFile> const& files,
-                    std::filesystem::path const& project_root,
-                    std::filesystem::path const& output_root,
-                    bool check_only) -> int {
-    lispb::Compilation compilation;
-    for (auto const& file : files) {
-        compilation.add_text(file.path, file.content, file.format_generated);
-    }
-    return lispb::publish(
-        compilation,
-        {.path_base = project_root, .output_root = output_root, .check_only = check_only});
 }
 
 } // namespace lispb::codegen
