@@ -77,12 +77,6 @@ void FSparkEffects::commit(float const delta_seconds) {
     queue_.clear_pending();
 }
 
-void FSparkEffects::clear() {
-    queue_.clear();
-    expanded_particles_.clear();
-    renderer_->clear_sparks();
-}
-
 namespace SpaceGame::Sparks::Private {
 void emit_debug_burst(TArray<FString> const& arguments, UWorld* const world) {
     if (!IsValid(world)) {

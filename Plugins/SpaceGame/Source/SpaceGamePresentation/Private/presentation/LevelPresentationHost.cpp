@@ -38,6 +38,7 @@ void FLevelPresentationHost::initialise(FLevelVisualConfig config,
     check(!presentation_.IsSet());
     check(components_.is_valid());
 
+    components_.sparks->initialise(config.sparks);
     presentation_.Emplace(components_, MoveTemp(config), MoveTemp(player), frame, audio);
     components_.collision_grid->set_static_bounds(static_bounds);
     components_.collision_grid->update_entity_bounds(frame.entity_bounds);

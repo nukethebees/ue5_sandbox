@@ -302,11 +302,6 @@ void SparkQueue::advance(float const delta_seconds) {
 void SparkQueue::clear_pending() {
     bursts_.clear();
 }
-void SparkQueue::clear() {
-    clear_pending();
-    effect_time_ = 0.f;
-    dropped_bursts_ = 0;
-}
 auto SparkQueue::bursts() -> std::span<SparkBurst> {
     return bursts_;
 }

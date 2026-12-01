@@ -13,7 +13,6 @@ class SPACEGAMERENDERING_API FSparkEffects {
 
     void queue_burst(ioj::presentation::SparkBurst const& burst);
     void commit(float dt);
-    void clear();
   private:
     ioj::USparkRendererComponent* renderer_;
     ioj::presentation::SparkQueue queue_;

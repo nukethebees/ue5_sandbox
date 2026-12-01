@@ -162,7 +162,7 @@ TEST(NativeSparks, GpuPlansContainSelectionIndicesAndBoundedAllocations) {
     pending.clear();
     EXPECT_EQ(storage.append_bursts(bursts, 0.f, pending).replaced_slots, 0);
 }
-TEST(NativeSparks, PendingQueueIsBoundedAndResetClearsTimeAndDrops) {
+TEST(NativeSparks, BoundedQueueAdvancesTimeAndDrainsPendingBursts) {
     SparkQueue queue{2};
     auto burst{make_burst()};
     queue.queue(burst);
@@ -180,9 +180,6 @@ TEST(NativeSparks, PendingQueueIsBoundedAndResetClearsTimeAndDrops) {
     queue.clear_pending();
     EXPECT_TRUE(queue.bursts().empty());
     EXPECT_EQ(queue.effect_time(), 2.f);
-    queue.clear();
-    EXPECT_EQ(queue.effect_time(), 0.f);
-    EXPECT_EQ(queue.dropped_bursts(), 0);
 }
 
 TEST(NativeSparks, RendererSettingsClampLimitsAndRejectNonfiniteValues) {

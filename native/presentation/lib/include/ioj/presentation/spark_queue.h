@@ -13,7 +13,6 @@ class SparkQueue {
     void queue(SparkBurst const& burst);
     void advance(float delta_seconds);
     void clear_pending();
-    void clear();
     auto bursts() -> std::span<SparkBurst>;
     auto effect_time() const -> float;
     auto dropped_bursts() const -> std::int64_t;

@@ -1,7 +1,6 @@
 #include <SpaceGamePresentation/presentation/LevelPresentation.h>
 
 #include <SpaceGamePresentation/entities/TestTeamVisualData.h>
-#include <SpaceGameRendering/SparkRendererComponent.h>
 
 #include <SandboxCoreEngine/VectorConversion.h>
 
@@ -21,8 +20,6 @@ FLevelPresentation::FLevelPresentation(FLevelPresentationComponents const& compo
     , capital_ship_fighters{*components.fighters}
     , turrets{*components.turrets}
     , spinners{*components.spinners} {
-    components.sparks->initialise(config.sparks);
-    sparks.clear();
     check(player_resources.IsSet() == frame.player.has_value());
     if (player_resources.IsSet()) {
         player_.Emplace(player_resources.GetValue(),
