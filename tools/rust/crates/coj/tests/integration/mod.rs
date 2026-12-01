@@ -182,7 +182,7 @@ fn atomic_update_rejects_moved_dev_without_retry() {
 fn nonpersistent_worktree_detaches_for_deletion_and_keeps_when_requested() {
     for keep in [false, true] {
         let repo = Repo::new();
-        let temporary = repo.root.join("temporary");
+        let temporary = repo.root.path().join("temporary");
         repo.raw(
             &repo.dev,
             &[
@@ -217,7 +217,7 @@ fn nonpersistent_worktree_detaches_for_deletion_and_keeps_when_requested() {
 #[test]
 fn cleanup_failure_reports_promotion_and_preserves_feature() {
     let repo = Repo::new();
-    let other = repo.root.join("home-holder");
+    let other = repo.root.path().join("home-holder");
     repo.raw(
         &repo.dev,
         &["worktree", "add", other.to_str().unwrap(), "dev1"],

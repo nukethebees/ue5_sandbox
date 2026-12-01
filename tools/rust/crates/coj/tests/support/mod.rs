@@ -2,9 +2,6 @@
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::Command;
-use std::sync::atomic::{AtomicUsize, Ordering};
-
-static NEXT: AtomicUsize = AtomicUsize::new(0);
 
 pub fn command(program: &str, directory: &Path) -> Command {
     let mut command = Command::new(program);
@@ -28,19 +25,15 @@ pub fn coj(directory: &Path) -> Command {
 }
 
 pub struct Repo {
-    pub root: PathBuf,
+    pub root: ioj_test_support::TempDir,
     pub dev: PathBuf,
     pub feature: PathBuf,
 }
 impl Repo {
     pub fn new() -> Self {
-        let root = ioj_test_support::temp_root().join(format!(
-            "coj git {}-{}",
-            std::process::id(),
-            NEXT.fetch_add(1, Ordering::Relaxed)
-        ));
-        let dev = root.join("dev");
-        let feature = root.join("dev1");
+        let root = ioj_test_support::temp_dir("coj git ");
+        let dev = root.path().join("dev");
+        let feature = root.path().join("dev1");
         fs::create_dir_all(&dev).unwrap();
         let repo = Self { root, dev, feature };
         repo.raw(&repo.dev, &["init", "-q", "-b", "dev"]);
@@ -68,7 +61,7 @@ impl Repo {
         repo
     }
     pub fn git(&self, cwd: &Path) -> Command {
-        let mut cmd = command("git", &self.root);
+        let mut cmd = command("git", self.root.path());
         cmd.current_dir(cwd);
         cmd
     }
@@ -81,7 +74,7 @@ impl Repo {
             .to_owned()
     }
     pub fn tool(&self) -> Command {
-        let mut cmd = coj(&self.root);
+        let mut cmd = coj(self.root.path());
         cmd.current_dir(&self.feature);
         cmd
     }
@@ -96,10 +89,5 @@ impl Repo {
             String::from_utf8_lossy(&output.stderr).contains("coj:"),
             "{args:?}: {output:?}"
         );
-    }
-}
-impl Drop for Repo {
-    fn drop(&mut self) {
-        let _ = fs::remove_dir_all(&self.root);
     }
 }

@@ -1,27 +1,6 @@
 use std::fs;
-use std::path::{Path, PathBuf};
+use std::path::Path;
 use std::process::{Command, Output};
-use std::sync::atomic::{AtomicUsize, Ordering};
-
-static NEXT_DIRECTORY: AtomicUsize = AtomicUsize::new(0);
-
-struct TemporaryDirectory(PathBuf);
-
-impl TemporaryDirectory {
-    fn new() -> Self {
-        let sequence = NEXT_DIRECTORY.fetch_add(1, Ordering::Relaxed);
-        let path = ioj_test_support::temp_root()
-            .join(format!("coj test {}-{sequence}", std::process::id()));
-        fs::create_dir(&path).unwrap();
-        Self(path)
-    }
-}
-
-impl Drop for TemporaryDirectory {
-    fn drop(&mut self) {
-        let _ = fs::remove_dir_all(&self.0);
-    }
-}
 
 fn git(root: &Path, arguments: &[&str]) {
     let output = Command::new("git")
@@ -32,17 +11,17 @@ fn git(root: &Path, arguments: &[&str]) {
     assert!(output.status.success(), "{output:?}");
 }
 
-fn fixture() -> TemporaryDirectory {
-    let directory = TemporaryDirectory::new();
-    git(&directory.0, &["init", "--quiet"]);
-    fs::create_dir_all(directory.0.join("cmake/presets")).unwrap();
+fn fixture() -> ioj_test_support::TempDir {
+    let directory = ioj_test_support::temp_dir("coj test ");
+    git(directory.path(), &["init", "--quiet"]);
+    fs::create_dir_all(directory.path().join("cmake/presets")).unwrap();
     fs::write(
-        directory.0.join("cmake/presets/generate.py"),
+        directory.path().join("cmake/presets/generate.py"),
         include_str!("fixtures/generate.py"),
     )
     .unwrap();
     fs::write(
-        directory.0.join("CMakeLists.txt"),
+        directory.path().join("CMakeLists.txt"),
         include_str!("fixtures/CMakeLists.txt"),
     )
     .unwrap();
@@ -61,14 +40,14 @@ fn invoke(root: &Path, arguments: &[&str]) -> Output {
 
 #[test]
 fn help_and_invalid_arguments_do_not_start_initialization() {
-    let directory = TemporaryDirectory::new();
-    let version = invoke(&directory.0, &["--version"]);
+    let directory = ioj_test_support::temp_dir("coj test ");
+    let version = invoke(directory.path(), &["--version"]);
     assert!(version.status.success());
     assert_eq!(
         String::from_utf8_lossy(&version.stdout).trim(),
         concat!("coj ", env!("CARGO_PKG_VERSION"))
     );
-    let help = invoke(&directory.0, &["--help"]);
+    let help = invoke(directory.path(), &["--help"]);
     assert!(help.status.success());
     let help = String::from_utf8_lossy(&help.stdout);
     assert!(help.contains("prepare-worktree"));
@@ -78,7 +57,7 @@ fn help_and_invalid_arguments_do_not_start_initialization() {
         vec!["start"],
         vec!["prepare-worktree", "--skip-build"],
     ] {
-        let output = invoke(&directory.0, &arguments);
+        let output = invoke(directory.path(), &arguments);
         assert_eq!(output.status.code(), Some(2));
         assert!(output.stdout.is_empty());
     }
@@ -86,20 +65,20 @@ fn help_and_invalid_arguments_do_not_start_initialization() {
 
 #[test]
 fn outside_worktree_fails_without_removing_out() {
-    let directory = TemporaryDirectory::new();
-    fs::create_dir(directory.0.join("out")).unwrap();
-    let output = invoke(&directory.0, &["prepare-worktree"]);
+    let directory = ioj_test_support::temp_dir("coj test ");
+    fs::create_dir(directory.path().join("out")).unwrap();
+    let output = invoke(directory.path(), &["prepare-worktree"]);
     assert!(!output.status.success());
     assert!(String::from_utf8_lossy(&output.stderr).contains("run inside a Git worktree"));
-    assert!(directory.0.join("out").is_dir());
+    assert!(directory.path().join("out").is_dir());
 }
 
 #[test]
 fn nested_linked_worktree_preserves_build_output_and_runs_preparation() {
     let directory = fixture();
-    git(&directory.0, &["add", "."]);
+    git(directory.path(), &["add", "."]);
     git(
-        &directory.0,
+        directory.path(),
         &[
             "-c",
             "user.name=Test",
@@ -114,12 +93,12 @@ fn nested_linked_worktree_preserves_build_output_and_runs_preparation() {
         ],
     );
     git(
-        &directory.0,
+        directory.path(),
         &["worktree", "add", "--detach", "linked worktree"],
     );
-    let root = directory.0.join("linked worktree");
+    let root = directory.path().join("linked worktree");
     for path in [
-        directory.0.join("out"),
+        directory.path().join("out"),
         root.join("out"),
         root.join("nested/out"),
     ] {
@@ -147,7 +126,7 @@ fn nested_linked_worktree_preserves_build_output_and_runs_preparation() {
         fs::read_to_string(settings).unwrap(),
         "[/Script/LiveCoding.LiveCodingSettings]\r\nbEnabled=False ; keep\r\n"
     );
-    assert!(directory.0.join("out/keep.txt").is_file());
+    assert!(directory.path().join("out/keep.txt").is_file());
     assert!(root.join("nested/out/keep.txt").is_file());
     assert_eq!(
         fs::read_to_string(root.join("untracked.txt")).unwrap(),
@@ -169,27 +148,27 @@ fn nested_linked_worktree_preserves_build_output_and_runs_preparation() {
 #[test]
 fn missing_out_and_saved_settings_are_allowed() {
     let directory = fixture();
-    let output = invoke(&directory.0, &["prepare-worktree"]);
+    let output = invoke(directory.path(), &["prepare-worktree"]);
     assert!(output.status.success(), "{output:?}");
-    assert!(!directory.0.join("Saved").exists());
+    assert!(!directory.path().join("Saved").exists());
 }
 
 #[test]
 fn invalid_saved_settings_warn_and_allow_code_generation() {
     let directory = fixture();
     let settings = directory
-        .0
+        .path()
         .join("Saved/Config/WindowsEditor/EditorPerProjectUserSettings.ini");
     fs::create_dir_all(settings.parent().unwrap()).unwrap();
     fs::write(&settings, [0xff]).unwrap();
 
-    let output = invoke(&directory.0, &["prepare-worktree"]);
+    let output = invoke(directory.path(), &["prepare-worktree"]);
     assert!(output.status.success(), "{output:?}");
     assert!(
         String::from_utf8_lossy(&output.stderr).contains("warning: Could not disable Live Coding")
     );
     assert_eq!(
-        fs::read_to_string(directory.0.join("phases.txt"))
+        fs::read_to_string(directory.path().join("phases.txt"))
             .unwrap()
             .lines()
             .collect::<Vec<_>>(),
@@ -202,31 +181,31 @@ fn invalid_saved_settings_warn_and_allow_code_generation() {
 fn failed_preset_generation_stops_before_cmake() {
     let directory = fixture();
     fs::write(
-        directory.0.join("cmake/presets/generate.py"),
+        directory.path().join("cmake/presets/generate.py"),
         "raise SystemExit(23)\n",
     )
     .unwrap();
-    let output = invoke(&directory.0, &["prepare-worktree"]);
+    let output = invoke(directory.path(), &["prepare-worktree"]);
     assert!(!output.status.success());
     assert!(String::from_utf8_lossy(&output.stderr).contains("python failed"));
     assert!(!String::from_utf8_lossy(&output.stdout).contains("Generating code"));
-    assert!(!directory.0.join("phases.txt").exists());
+    assert!(!directory.path().join("phases.txt").exists());
 }
 
 #[test]
 fn failed_code_generation_returns_failure() {
     let directory = fixture();
     fs::write(
-        directory.0.join("CMakeLists.txt"),
+        directory.path().join("CMakeLists.txt"),
         "message(FATAL_ERROR \"fixture failure\")\n",
     )
     .unwrap();
-    let output = invoke(&directory.0, &["prepare-worktree"]);
+    let output = invoke(directory.path(), &["prepare-worktree"]);
     assert!(!output.status.success());
     assert!(String::from_utf8_lossy(&output.stderr).contains("cmake failed"));
     assert!(String::from_utf8_lossy(&output.stdout).contains("Generating code"));
     assert_eq!(
-        fs::read_to_string(directory.0.join("phases.txt")).unwrap(),
+        fs::read_to_string(directory.path().join("phases.txt")).unwrap(),
         "presets\n"
     );
 }

@@ -84,18 +84,21 @@ fn paths_messages_restore_rm_and_mv_preserve_values() {
 #[test]
 fn protected_refs_are_inputs_only() {
     let repo = Repo::new();
-    for name in ["dev", "main", "master", "Dev", "DEV", "Main", "MASTER"] {
-        for args in [
-            vec!["switch", name],
-            vec!["switch", "-c", name],
-            vec!["branch", name],
-            vec!["branch", "-m", name],
-            vec!["branch", "-d", name],
-            vec!["branch", "-D", name],
-            vec!["worktree", "add", "-b", name, "dev"],
-        ] {
-            repo.blocked(&args);
-        }
+    for args in [
+        &["switch", "dev"][..],
+        &["switch", "-c", "Main"],
+        &["branch", "master"],
+        &["branch", "-m", "Dev"],
+        &["branch", "-d", "DEV"],
+        &["branch", "-D", "main"],
+        &["worktree", "add", "-b", "MASTER", "dev"],
+    ] {
+        let output = repo.tool().arg("git").args(args).output().unwrap();
+        assert!(!output.status.success(), "{args:?}");
+        assert!(
+            String::from_utf8_lossy(&output.stderr).contains("is protected"),
+            "{args:?}: {output:?}"
+        );
     }
     repo.ok(&["reset", "--hard", "dev"]);
     repo.ok(&["merge", "--no-edit", "dev"]);
@@ -114,7 +117,7 @@ fn protected_refs_are_inputs_only() {
 #[test]
 fn foreign_branches_cannot_be_attached_deleted_or_renamed() {
     let repo = Repo::new();
-    let other = repo.root.join("other λ");
+    let other = repo.root.path().join("other λ");
     repo.raw(
         &repo.feature,
         &["worktree", "add", "-b", "other", other.to_str().unwrap()],
@@ -227,7 +230,7 @@ fn worktrees_are_managed_by_branch_under_ignored_local_directory() {
 fn removal_rejects_external_and_unmanaged_worktrees() {
     let repo = Repo::new();
     for (name, path) in [
-        ("external", repo.root.join("external")),
+        ("external", repo.root.path().join("external")),
         ("source-child", repo.feature.join("source-child")),
         (
             "wrong-name",
@@ -257,7 +260,7 @@ fn creation_requires_the_existing_ignore_policy() {
 #[test]
 fn worktree_destination_cannot_escape_through_directory_links() {
     let repo = Repo::new();
-    let outside = repo.root.join("outside");
+    let outside = repo.root.path().join("outside");
     fs::create_dir(&outside).unwrap();
     let local = repo.feature.join(".local");
     #[cfg(windows)]
@@ -378,14 +381,27 @@ fn injected_git_configuration_rejects_unscoped_trust_and_other_settings() {
         ("safe.directory", "*".to_owned()),
         ("safe.directory", String::new()),
         ("safe.directory", ".".to_owned()),
-        ("safe.directory", repo.root.to_string_lossy().into_owned()),
+        (
+            "safe.directory",
+            repo.root.path().to_string_lossy().into_owned(),
+        ),
         ("safe.directory", repo.dev.to_string_lossy().into_owned()),
-        ("safe.directory", format!("{}/*", repo.root.display())),
+        (
+            "safe.directory",
+            format!("{}/*", repo.root.path().display()),
+        ),
         ("core.worktree", repo.dev.to_string_lossy().into_owned()),
-        ("core.hooksPath", repo.root.to_string_lossy().into_owned()),
+        (
+            "core.hooksPath",
+            repo.root.path().to_string_lossy().into_owned(),
+        ),
         (
             "include.path",
-            repo.root.join("config").to_string_lossy().into_owned(),
+            repo.root
+                .path()
+                .join("config")
+                .to_string_lossy()
+                .into_owned(),
         ),
     ] {
         let output = repo

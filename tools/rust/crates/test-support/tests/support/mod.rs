@@ -3,7 +3,7 @@ use std::{env, fs, path::PathBuf};
 pub use tempfile::TempDir;
 
 /// Create the shared temporary directory for the checkout containing the current directory.
-pub fn temp_root() -> PathBuf {
+fn temp_root() -> PathBuf {
     let ioj_root = env::var_os("IOJ_ROOT")
         .map(PathBuf::from)
         .filter(|path| path.is_absolute())
