@@ -43,6 +43,12 @@ sequenceDiagram
     end
 ```
 
+Native consumes Unreal replies, handles input, and dispatches queued work before preparing the next frame. Work appended during dispatch runs in the same batch. Frame and initialization descriptors borrow active level storage through the presentation call. Receivers copy any data they retain.
+
+Normal completion keeps the level alive until Unreal has received its final frame. A return, replacement launch, or shutdown consumes any pending terminal result before releasing that level. An unfinished run closes with `WorldEnd`.
+
+Application owns failure details. Interactive level launch or world-readiness failures recover to the main menu. Direct-launch construction errors and readiness probes return failures to the caller. A failed menu recovery terminates the run. Cleanup retains the first failure and reports further failures in order.
+
 [Host API](native/player/include/ioj/host/game_host_api.h)
 
 ## Memory Hierarchy
@@ -124,5 +130,9 @@ flowchart TD
     C -->|row handles expire| B
     B -->|terminal result| Stop[Stopped]
 ```
+
+An issued entity ID identifies one incarnation for the lifetime of the level, including after death. Current row handles expire at resolution commit, where swap removal can move survivors. Borrowed column views expire on structural mutation.
+
+Tick-zero initialization can complete the level. Each advance dispatches tick-end events before adding simulation time, including while paused, and after each completed tick. A queued pause remains observable for one advance before a following resume. The first terminal event fixes the result at the current completed tick.
 
 Native can advance several fixed ticks before Unreal receives the next presentation frame. [Level timing](LevelScripts/docs/logic.md)
