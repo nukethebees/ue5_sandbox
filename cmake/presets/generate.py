@@ -195,10 +195,10 @@ def make_native_document(combinations: tuple[Combination, ...]) -> dict[str, Any
             "binaryDir": "${sourceDir}/out/build/win-x64-clangcl-debug/clang-tidy",
             "cacheVariables": {
                 "IOJ_ENABLE_CLANG_TIDY": True,
+                "IOJ_NATIVE_POLICY": "OFF",
                 "IOJ_WITH_UNREAL": True,
                 "UE_ROOT": "$env{UE_ROOT}",
                 "CMAKE_DISABLE_PRECOMPILE_HEADERS": True,
-                "CMAKE_CXX_SCAN_FOR_MODULES": False,
                 "CMAKE_EXPORT_COMPILE_COMMANDS": True,
             },
         }

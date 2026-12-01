@@ -1,0 +1,14 @@
+diff --git a/clang/cmake/modules/AddClang.cmake b/clang/cmake/modules/AddClang.cmake
+--- a/clang/cmake/modules/AddClang.cmake
++++ b/clang/cmake/modules/AddClang.cmake
+@@ -22,6 +22,10 @@ function(clang_tablegen)
+ 
+   set( CLANG_TABLEGEN_ARGUMENTS "" )
+   set( LLVM_TARGET_DEFINITIONS ${CTG_SOURCE} )
++  if(IOJ_POLICY_SOURCE_DIR AND CTG_SOURCE STREQUAL "Diagnostic.td")
++    set(LLVM_TARGET_DEFINITIONS "${IOJ_POLICY_SOURCE_DIR}/IojDiagnosticFrontendKinds.td")
++    list(APPEND CLANG_TABLEGEN_ARGUMENTS EXTRA_INCLUDES "${IOJ_POLICY_SOURCE_DIR}")
++  endif()
+   tablegen(CLANG ${CTG_UNPARSED_ARGUMENTS} ${CLANG_TABLEGEN_ARGUMENTS})
+ 
+   if(CTG_TARGET)

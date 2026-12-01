@@ -10,6 +10,7 @@ foreach(variable IN ITEMS
     CMAKE_MAKE_PROGRAM
     CMAKE_C_COMPILER_LAUNCHER
     CMAKE_CXX_COMPILER_LAUNCHER
+    IOJ_NATIVE_POLICY
     IOJ_ENABLE_BUILD_PROFILING
 )
   string(APPEND lispb_host_cache "set(${variable} [==[${${variable}}]==] CACHE STRING \"\" FORCE)\n")
@@ -20,6 +21,7 @@ else()
   set(lispb_host_warnings_as_errors ON)
 endif()
 string(APPEND lispb_host_cache
+  "set(IOJ_NATIVE_POLICY_WARNINGS_AS_ERRORS ${IOJ_NATIVE_POLICY_WARNINGS_AS_ERRORS} CACHE BOOL \"\" FORCE)\n"
   "set(CMAKE_COMPILE_WARNING_AS_ERROR ${lispb_host_warnings_as_errors} CACHE BOOL \"\" FORCE)\n"
   "set(CMAKE_BUILD_TYPE ${IOJ_HOST_TOOLS_CONFIGURATION} CACHE STRING \"\" FORCE)\n"
   "set(IOJ_LISPB_HOST_BUILD ON CACHE INTERNAL \"\" FORCE)\n"

@@ -7,6 +7,7 @@ foreach(language IN ITEMS C CXX)
       set(pch_compiler "${CMAKE_${language}_COMPILER}")
       file(SHA256 "${pch_compiler}" pch_compiler_hash)
     endif()
+    set(ioj_${language}_compiler_sha256 "${pch_compiler_hash}")
     # Replacing the compiler at the same path must invalidate its serialized PCH format.
     list(APPEND CMAKE_${language}_COMPILE_OPTIONS_CREATE_PCH
       "-DIOJ_PCH_COMPILER_SHA256=${pch_compiler_hash}"

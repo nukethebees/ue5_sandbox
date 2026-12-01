@@ -25,7 +25,7 @@ mod unreal_build;
 
 mod workspace;
 
-const USAGE: &str = "Usage: coj <command>\n\nCommands:\n  presets [--check]      Generate/check CMake presets\n  tidy [options]        Run LLVM analysis\n  unreal <operation>    Generate project files or authored assets\n  editor [options]      Build and launch the editor\n  run-staged [options]  Launch an existing staged game\n  benchmark <operation> Delegate to revision-local benchmark-tools\n  profile-build <profile> Time builds and analyze Clang traces\n  format [options]      Format sources using revision-local policy\n  unreal-build [options] Invoke the Unreal build script\n  prepare-worktree       Initialize the current worktree, retaining builds\n  git <command>          Run supported feature Git operations (coj git --help)\n  integrate [--keep-branch]  Privileged dev transaction; explicit user authorization required";
+const USAGE: &str = "Usage: coj <command>\n\nCommands:\n  presets [--check]      Generate/check CMake presets\n  policy [options]      Audit native C++ policy using syntax-only compilation\n  tidy [options]        Run LLVM analysis\n  unreal <operation>    Generate project files or authored assets\n  editor [options]      Build and launch the editor\n  run-staged [options]  Launch an existing staged game\n  benchmark <operation> Delegate to revision-local benchmark-tools\n  profile-build <profile> Time builds and analyze Clang traces\n  format [options]      Format sources using revision-local policy\n  unreal-build [options] Invoke the Unreal build script\n  prepare-worktree       Initialize the current worktree, retaining builds\n  git <command>          Run supported feature Git operations (coj git --help)\n  integrate [--keep-branch]  Privileged dev transaction; explicit user authorization required";
 
 fn worktree_root() -> Result<PathBuf, String> {
     let output = Command::new("git")
@@ -102,6 +102,7 @@ fn main() -> ExitCode {
                     | "unreal-build"
                     | "presets"
                     | "tidy"
+                    | "policy"
                     | "unreal"
                     | "editor"
                     | "run-staged"
@@ -113,7 +114,7 @@ fn main() -> ExitCode {
         let result = match arguments[0].to_str().unwrap() {
             "format" => format::run(&arguments[1..]),
             "presets" => presets::run(&arguments[1..]),
-            "tidy" => tidy::run(&arguments[1..]),
+            "tidy" | "policy" => tidy::run(&arguments),
             "unreal" => unreal::run(&arguments[1..]),
             "editor" => unreal::editor(&arguments[1..]),
             "run-staged" => unreal::run_staged(&arguments[1..]),

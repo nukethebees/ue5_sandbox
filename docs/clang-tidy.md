@@ -8,11 +8,17 @@ cmake --build out/build/win-x64-clangcl-debug/clang-tidy --target kernel-generat
 coj tidy --scope simulation --build-dir out/build/win-x64-clangcl-debug/clang-tidy
 ```
 
-Use `--scope player` for the host and input tests, or `--scope native` for the full audit. Include consumers when shared headers change. Restricted-feature diagnostics in first-party code are errors. Simulation adds its loop checks. Use the matched project clang-tidy and batch runner for query checks. [Native policy](../native/.clang-tidy) · [LLVM setup](../tools/llvm/README.md)
+Use `--scope player` for the host and input tests, or `--scope native` for the full audit. Include consumers when shared headers change. The upstream quality checks are selected in `native/.clang-tidy`. Use `coj policy` to audit the restrictions enforced during ordinary compilation. [Native policy](native-policy.md) · [LLVM setup](../tools/llvm/README.md)
+
+To apply an upstream check's fixes to one translation unit, use the same compilation database and review the resulting diff.
+
+```powershell
+clang-tidy -p out/build/win-x64-clangcl-debug/clang-tidy '-checks=-*,modernize-use-nullptr' -fix native/ismc/lib/src/packing.cpp
+```
 
 ## Layout Planner
 
-The default native build and audit omit Layout Planner. To audit the native layout library, configure its dedicated compilation database. The bool-member and optional-member exemptions still apply to layout declarations.
+To audit the native layout library, configure Layout Planner's dedicated compilation database.
 
 ```powershell
 cmake --preset layout-planner

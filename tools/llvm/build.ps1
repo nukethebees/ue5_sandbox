@@ -10,6 +10,8 @@ param(
     [int]$Jobs = 24,
     [switch]$TidyOnly,
     [switch]$CompilerOnly,
+    [switch]$PolicyDev,
+    [switch]$SkipPolicyTests,
     [switch]$Install
 )
 
@@ -19,6 +21,10 @@ $revision = '3c3e1eeb0ae7030396f01080b4ce520b181406a8'
 if ($TidyOnly -and $CompilerOnly) {
     throw '-TidyOnly and -CompilerOnly cannot be combined.'
 }
+if ($PolicyDev -and ($TidyOnly -or $Install)) {
+    throw '-PolicyDev builds and checks the compiler in its development directory. Use the production build for installation.'
+}
+$ltoMode = if ($PolicyDev) { 'OFF' } else { 'Thin' }
 $invocationDirectory = (Get-Location -PSProvider FileSystem).ProviderPath
 if ([string]::IsNullOrWhiteSpace($LLVMRoot)) {
     $installedClang = Get-Command clang-cl.exe -CommandType Application -ErrorAction SilentlyContinue
@@ -36,8 +42,11 @@ if ([string]::IsNullOrWhiteSpace($LLVMSource)) {
     $LLVMSource = Join-Path (Split-Path $LLVMRoot -Parent) 'llvm-project'
 }
 $LLVMSource = (Resolve-Path -LiteralPath ([System.IO.Path]::GetFullPath($LLVMSource, $invocationDirectory))).Path
+$workspace = if ($LLVMRoot) { Split-Path $LLVMRoot -Parent } else { Split-Path $LLVMSource -Parent }
+if ($PolicyDev -and [string]::IsNullOrWhiteSpace($BuildDir)) {
+    $BuildDir = Join-Path $workspace 'build-policy-dev'
+}
 if ([string]::IsNullOrWhiteSpace($BuildDir)) {
-    $workspace = if ($LLVMRoot) { Split-Path $LLVMRoot -Parent } else { Split-Path $LLVMSource -Parent }
     $matchingBuilds = @(foreach ($directory in Get-ChildItem -LiteralPath $workspace -Directory) {
         $cache = Join-Path $directory.FullName 'CMakeCache.txt'
         if (-not (Test-Path -LiteralPath $cache -PathType Leaf)) { continue }
@@ -61,11 +70,16 @@ if ([string]::IsNullOrWhiteSpace($BuildDir)) {
     $BuildDir = if ($matchingBuilds.Count -eq 1) { $matchingBuilds[0] } else { Join-Path $workspace 'build' }
 }
 $BuildDir = [System.IO.Path]::GetFullPath($BuildDir, $invocationDirectory)
+$cacheFile = Join-Path $BuildDir 'CMakeCache.txt'
+if ((Test-Path -LiteralPath $cacheFile) -and
+    -not (Select-String -LiteralPath $cacheFile -Pattern "^LLVM_ENABLE_LTO:[^=]+=$ltoMode$" -Quiet)) {
+    throw "Select a separate -BuildDir for LLVM_ENABLE_LTO=$ltoMode. The existing cache at $cacheFile uses a different mode."
+}
 if ($Install -and [string]::IsNullOrWhiteSpace($LLVMRoot)) {
     throw '-Install requires -LLVMRoot, LLVM_ROOT, or an installed clang-cl on PATH.'
 }
 Write-Host "LLVM source: $LLVMSource"
-Write-Host "LLVM build: $BuildDir"
+Write-Host "LLVM build: $BuildDir (LTO=$ltoMode)"
 Write-Host "LLVM installation: $LLVMRoot"
 $actualRevision = & git -C $LLVMSource rev-parse HEAD
 if ($LASTEXITCODE -ne 0 -or $actualRevision -ne $revision) {
@@ -107,9 +121,10 @@ foreach ($tool in @('clang-cl.exe', 'lld-link.exe', 'llvm-lib.exe', 'llvm-ranlib
 Write-Host "Bootstrap LLVM: $BootstrapRoot"
 # Each patch is independently either pristine or fully applied.
 $patches = @(
-    '0001-add-ioj-clang-tidy-subdirectory.patch',
     '0002-fix-analyzer-control-dependency-lifetime.patch',
-    '0003-enable-batch-query-checks.patch'
+    '0004-add-ioj-clang-policy.patch',
+    '0005-add-ioj-diagnostic-tables.patch',
+    '0006-define-ioj-policy-preprocessor-marker.patch'
 )
 $applied = @()
 $pending = @()
@@ -129,7 +144,13 @@ foreach ($name in $patches) {
 # Compare against an index containing only HEAD and the already-applied owned
 # patches. This also rejects unrelated edits within a patched file.
 $previousIndex = $env:GIT_INDEX_FILE
-$temporaryIndex = Join-Path ([System.IO.Path]::GetTempPath()) ([System.IO.Path]::GetRandomFileName())
+$projectSource = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '../..')).Path
+if (-not [System.IO.Path]::IsPathFullyQualified([string]$env:IOJ_ROOT)) {
+    throw 'Set IOJ_ROOT to the absolute shared tools and temporary files root.'
+}
+$worktreeTemp = Join-Path $env:IOJ_ROOT "tmp/$(Split-Path -Leaf $projectSource)"
+$null = New-Item -ItemType Directory -Path $worktreeTemp -Force
+$temporaryIndex = Join-Path $worktreeTemp ([System.IO.Path]::GetRandomFileName())
 try {
     $env:GIT_INDEX_FILE = $temporaryIndex
     & git -C $LLVMSource read-tree HEAD
@@ -151,7 +172,7 @@ foreach ($patch in $pending) {
     if ($LASTEXITCODE -ne 0) { throw "Failed to apply $patch." }
 }
 
-$checkerSource = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot 'clang_tidy')).Path
+$policySource = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot 'policy')).Path
 $runtimeTools = @(
     "-DCMAKE_LINKER:FILEPATH=$(Join-Path $env:VCToolsInstallDir 'bin/Hostx64/x64/link.exe')",
     "-DCMAKE_MT:FILEPATH=$(Join-Path $env:WindowsSdkDir 'bin/10.0.22621.0/x64/mt.exe')"
@@ -165,7 +186,7 @@ $configureArgs = @(
     "-DCMAKE_AR:FILEPATH=$(Join-Path $BootstrapRoot 'bin/llvm-lib.exe')",
     "-DCMAKE_RANLIB:FILEPATH=$(Join-Path $BootstrapRoot 'bin/llvm-ranlib.exe')",
     '-DCMAKE_C_FLAGS_INIT=/clang:-march=native', '-DCMAKE_CXX_FLAGS_INIT=/clang:-march=native',
-    '-DLLVM_ENABLE_LTO=Thin', '-DLLVM_PARALLEL_LINK_JOBS=1',
+    "-DLLVM_ENABLE_LTO=$ltoMode", '-DLLVM_PARALLEL_LINK_JOBS=1',
     '-DLLVM_ENABLE_PROJECTS=clang;clang-tools-extra;lld', '-DLLVM_TARGETS_TO_BUILD=X86',
     '-DCLANG_ENABLE_CIR=OFF',
     '-DLLVM_ENABLE_RUNTIMES=compiler-rt', '-DLLVM_ENABLE_PER_TARGET_RUNTIME_DIR=OFF',
@@ -181,7 +202,7 @@ $configureArgs = @(
     '-DLLVM_ENABLE_PLUGINS=OFF', '-DLLVM_EXPORT_SYMBOLS_FOR_PLUGINS=OFF',
     '-DCLANG_PLUGIN_SUPPORT=OFF', '-DCLANG_TOOLS_EXTRA_INCLUDE_TESTS=OFF',
     '-DLLVM_INCLUDE_EXAMPLES=OFF', '-DLLVM_INCLUDE_BENCHMARKS=OFF',
-    "-DIOJ_TIDY_SOURCE_DIR:PATH=$checkerSource"
+    "-DIOJ_POLICY_SOURCE_DIR:PATH=$policySource"
 )
 if (-not [string]::IsNullOrWhiteSpace($LLVMRoot)) {
     $configureArgs += "-DCMAKE_INSTALL_PREFIX=$LLVMRoot"
@@ -189,7 +210,9 @@ if (-not [string]::IsNullOrWhiteSpace($LLVMRoot)) {
 & cmake @configureArgs
 if ($LASTEXITCODE -ne 0) { throw 'LLVM configure failed.' }
 
-[string[]]$buildTargets = if ($TidyOnly) {
+[string[]]$buildTargets = if ($PolicyDev) {
+    @('clang')
+} elseif ($TidyOnly) {
     @('clang-tidy')
 } else {
     @('clang', 'clang-format', 'clang-scan-deps', 'llvm-ar', 'llvm-lib', 'llvm-nm', 'llvm-readobj', 'lld')
@@ -198,26 +221,26 @@ if ($LASTEXITCODE -ne 0) { throw 'LLVM configure failed.' }
 & cmake --build $BuildDir --target @buildTargets --parallel $Jobs
 if ($LASTEXITCODE -ne 0) { throw 'LLVM toolchain build failed.' }
 
-if (-not $CompilerOnly) {
-    $checks = & (Join-Path $BuildDir 'bin/clang-tidy.exe') '-checks=-*,ioj-*' -list-checks
-    if ($LASTEXITCODE -ne 0) { throw 'Cannot query the built clang-tidy checks.' }
-    foreach ($check in @('ioj-loop-condition-call', 'ioj-loop-view-construction',
-            'ioj-loop-view-accessor-call', 'ioj-no-pair', 'ioj-no-tuple')) {
-        if (($checks -join "`n") -notmatch "(?m)^\s+$check\s*$") {
-            throw "The built clang-tidy did not register $check."
-        }
-    }
-    $checks
-    $projectSource = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '../..')).Path
-    Push-Location -LiteralPath $projectSource
+if (-not $TidyOnly -and -not $SkipPolicyTests) {
+    $previousTemp = $env:TEMP
+    $previousTmp = $env:TMP
     try {
-        foreach ($test in Get-ChildItem -LiteralPath (Join-Path $checkerSource 'tests') -Filter 'test_*.py') {
-            & python $test.FullName --clang-tidy (Join-Path $BuildDir 'bin/clang-tidy.exe')
-            if ($LASTEXITCODE -ne 0) { throw "IOJ clang-tidy test $($test.Name) failed; installation is blocked." }
-        }
+        $env:TEMP = $worktreeTemp
+        $env:TMP = $worktreeTemp
+        & python (Join-Path $policySource 'audit.py') --build-dir $BuildDir --self-check-compiler (Join-Path $BuildDir 'bin/clang-cl.exe')
+        if ($LASTEXITCODE -ne 0) { throw 'IOJ compiler policy self-audit failed; installation is blocked.' }
+        & python (Join-Path $policySource 'tests/run.py') --compiler (Join-Path $BuildDir 'bin/clang.exe')
+        if ($LASTEXITCODE -ne 0) { throw 'IOJ compiler policy regression tests failed; installation is blocked.' }
     } finally {
-        Pop-Location
+        $env:TEMP = $previousTemp
+        $env:TMP = $previousTmp
     }
+}
+
+if (-not $CompilerOnly -and -not $PolicyDev) {
+    $tidy = Join-Path $BuildDir 'bin/clang-tidy.exe'
+    & $tidy --verify-config "--config-file=$(Join-Path $projectSource 'native/.clang-tidy')"
+    if ($LASTEXITCODE -ne 0) { throw 'Upstream clang-tidy rejected the native audit configuration.' }
 }
 
 if ($Install) {
@@ -243,9 +266,13 @@ if ($Install) {
         if (-not (Test-Path -LiteralPath (Join-Path $LLVMRoot "bin/$tool") -PathType Leaf)) {
             throw "Installed toolchain is missing $tool."
         }
-        if ($tool.EndsWith('.exe') -and
-            (Get-FileHash -LiteralPath (Join-Path $LLVMRoot "bin/$tool")).Hash -ne
-            (Get-FileHash -LiteralPath (Join-Path $BuildDir "bin/$tool")).Hash) {
+        $builtTool = if ($tool -eq 'run-clang-tidy') {
+            Join-Path $LLVMSource 'clang-tools-extra/clang-tidy/tool/run-clang-tidy.py'
+        } else {
+            Join-Path $BuildDir "bin/$tool"
+        }
+        if ((Get-FileHash -LiteralPath (Join-Path $LLVMRoot "bin/$tool")).Hash -ne
+            (Get-FileHash -LiteralPath $builtTool).Hash) {
             throw "Installed $tool does not match the newly built executable."
         }
     }

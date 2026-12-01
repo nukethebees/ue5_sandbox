@@ -35,6 +35,7 @@ target_sources(IojPlayer
 )
 target_link_libraries(IojPlayer
   PRIVATE
+    ioj::native_policy
     "${game_import_library}"
     CLI11::CLI11
     CpuFeatures::cpu_features

@@ -1,0 +1,34 @@
+# Native C++ policy
+
+First-party native C++ requires maintainer approval for the following features.
+
+| Feature | Scope or exemption |
+| --- | --- |
+| Standard types `pair`, `tuple`, `variant`, `any`, `deque`, `list`, `forward_list`, `multimap`, `multiset`, `shared_ptr`, `weak_ptr`, `function`, `move_only_function`, `future`, `promise`, `packaged_task`, `regex` | Includes explicit construction, factories, aliases, fields and project-defined return or parameter types |
+| Standard functions `bind`, `bind_front`, `bind_back`, `async`, `endl`, `system` and C `::system` | Includes taking the function's address |
+| `bool` and `std::optional` fields | Except Layout, union members and lambda captures |
+| Virtual functions | Except tests and direct overrides of `std::pmr::memory_resource` |
+| Exceptions | Except Lispb and Layout |
+| Union declarations, union types and member access | Except Lispb tests |
+
+Simulation also warns about calls in C-style `for` conditions and constructing views or calling view accessors inside loops.
+
+**External APIs.** Deduced locals may consume a restricted value supplied by a library. Permission follows copies, moves, references, member access and structured bindings. Storing the value in a field or returning it from a project function requires approval.
+
+```cpp
+auto result = vendor::get_result();
+auto copy = result;
+auto const& ref = copy;
+auto [x, y] = ref;
+```
+
+**Ordinary builds.** `IOJ_NATIVE_POLICY=AUTO` enables enforcement when the compiler supports it. Use `ON` to require it or `OFF` to disable it. The native targets enable `-Wioj-policy`. Architecture violations are errors by default. To collect them as warnings during a build, configure with `-DIOJ_NATIVE_POLICY_WARNINGS_AS_ERRORS=OFF`. Simulation diagnostics are warnings in both modes.
+
+```powershell
+cmake --preset native -DIOJ_NATIVE_POLICY=ON
+cmake --build --preset native
+```
+
+**Approved exceptions.** For data members, put one diagnostic push before the class or struct (including its template declaration) and pop after its closing semicolon. For other approvals, wrap the smallest approved declaration or statement. Ignore only the warning names approved for that scope and guard the pragmas with `#ifdef IOJ_NATIVE_POLICY_ACTIVE` in shared code. Search for `clang diagnostic ignored "-Wioj-` to review approvals.
+
+To check a subsystem without building it, run `coj policy --scope simulation --build-dir out/build/win-x64-clangcl-debug/clang-tidy`. [Audit database setup](clang-tidy.md) · [Rebuild Clang](../tools/llvm/README.md) · [Plugin architecture](../tools/llvm/policy/ARCHITECTURE.md)

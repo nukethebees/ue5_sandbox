@@ -28,17 +28,59 @@ class CompilerCacheTests(unittest.TestCase):
                 self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
                 return result.stdout + result.stderr
 
-            (root / "pch.hpp").write_text("#pragma once\nstruct Value { int number; };\n")
-            (root / "probe.cpp").write_text("int read(Value const& value) { return value.number; }\n")
+            def build_with_violation():
+                failed = subprocess.run([self.cmake, "--build", str(build)], env=environment,
+                                        capture_output=True, text=True)
+                self.assertNotEqual(failed.returncode, 0, failed.stdout + failed.stderr)
+                self.assertIn("-Wioj-bool-member]", failed.stdout + failed.stderr)
+
+            source = root / "native"
+            source.mkdir()
+            (source / "system.hpp").write_text("""\
+#pragma clang system_header
+struct External { bool value; };
+""")
+            suppressed_field = """\
+#ifdef IOJ_NATIVE_POLICY_ACTIVE
+#pragma clang diagnostic push
+#pragma clang diagnostic ignored "-Wioj-bool-member"
+#endif
+struct HeaderStatus { bool value; };
+#ifdef IOJ_NATIVE_POLICY_ACTIVE
+#pragma clang diagnostic pop
+#endif
+"""
+            header = source / "pch.hpp"
+            header.write_text("""\
+#pragma once
+#include "system.hpp"
+struct Value { int number; };
+""" + suppressed_field)
+            (source / "probe.cpp").write_text("int read(Value const& value) { return value.number; }\n")
             module = self.source_dir / "cmake/compiler_cache.cmake"
-            (root / "CMakeLists.txt").write_text(
-                'cmake_minimum_required(VERSION 4.4.2)\n'
-                'project(PchCache LANGUAGES CXX)\n'
-                f'set(msvc_cl "{msvc_compiler.as_posix()}")\n'
-                f'include("{module.as_posix()}")\n'
-                'add_library(probe OBJECT probe.cpp)\n'
-                'target_precompile_headers(probe PRIVATE pch.hpp)\n'
-            )
+            plain = source / "plain.cpp"
+            plain.write_text(suppressed_field)
+            (root / "CMakeLists.txt").write_text(f'''\
+cmake_minimum_required(VERSION 4.4.2)
+project(PchCache LANGUAGES CXX)
+set(msvc_cl "{msvc_compiler.as_posix()}")
+include("{module.as_posix()}")
+set(CMAKE_CXX_SCAN_FOR_MODULES OFF)
+set(IOJ_NATIVE_POLICY {"ON" if self.policy else "OFF"} CACHE STRING "")
+include("{self.source_dir.as_posix()}/cmake/native_policy.cmake")
+add_subdirectory(native)
+''')
+            (source / "CMakeLists.txt").write_text('''\
+add_library(probe OBJECT probe.cpp)
+target_precompile_headers(probe PRIVATE pch.hpp)
+if(IOJ_NATIVE_POLICY_AVAILABLE)
+  add_library(plain OBJECT plain.cpp)
+  foreach(target IN ITEMS plain probe)
+    target_link_libraries(${target} PRIVATE ioj::native_policy)
+    target_compile_features(${target} PRIVATE cxx_std_20)
+  endforeach()
+endif()
+''')
             build = root / "build"
             run(self.cmake, "-S", str(root), "-B", str(build), "-G", "Ninja",
                 f"-DCMAKE_CXX_COMPILER={compiler}", f"-DCMAKE_AR={self.archiver}",
@@ -47,6 +89,7 @@ class CompilerCacheTests(unittest.TestCase):
             run(self.cmake, "--build", str(build))
             pch = next(build.rglob("*.pch"))
             timestamp = pch.stat().st_mtime_ns
+            expected_objects = 3 if self.policy else 2
             run(self.cmake, "--build", str(build))
             self.assertEqual(pch.stat().st_mtime_ns, timestamp)
 
@@ -56,7 +99,16 @@ class CompilerCacheTests(unittest.TestCase):
             run(self.cmake, "--build", str(build))
             cached = log.read_text()[offset:]
             hits = cached.count("Result: direct_cache_hit") + cached.count("Result: preprocessed_cache_hit")
-            self.assertEqual(hits, 2, cached)
+            self.assertEqual(hits, expected_objects, cached)
+
+            if self.policy:
+                # A pragma-only edit must invalidate both an ordinary object and the PCH.
+                for path in (plain, header):
+                    original = path.read_text()
+                    path.write_text(original.replace('#pragma clang diagnostic ignored "-Wioj-bool-member"\n', ""))
+                    build_with_violation()
+                    path.write_text(original)
+                    run(self.cmake, "--build", str(build))
 
             old_hash = hashlib.sha256(compiler.read_bytes()).hexdigest()
             version = run(str(compiler), "--version")
@@ -71,9 +123,12 @@ class CompilerCacheTests(unittest.TestCase):
             rules = (build / "build.ninja").read_text()
             self.assertIn(f"IOJ_PCH_COMPILER_SHA256={new_hash}", rules)
             self.assertNotIn(f"IOJ_PCH_COMPILER_SHA256={old_hash}", rules)
+            if self.policy:
+                self.assertIn(f"IOJ_POLICY_COMPILER_SHA256={new_hash}", rules)
+                self.assertNotIn(f"IOJ_POLICY_COMPILER_SHA256={old_hash}", rules)
             self.assertGreater(pch.stat().st_mtime_ns, timestamp)
             replaced = log.read_text()[offset:]
-            self.assertEqual(replaced.count("Result: cache_miss"), 2, replaced)
+            self.assertEqual(replaced.count("Result: cache_miss"), expected_objects, replaced)
             self.assertNotIn("Result: direct_cache_hit", replaced)
 
             timestamp = pch.stat().st_mtime_ns
@@ -95,6 +150,17 @@ class CompilerCacheTests(unittest.TestCase):
             run(self.cmake, "--build", str(build))
             self.assertEqual(pch.stat().st_mtime_ns, timestamp)
 
+            if self.policy:
+                (source / "probe.cpp").write_text("struct PchConsumer { bool value; };\n")
+                run(self.cmake, "-S", str(root), "-B", str(build), "-DIOJ_NATIVE_POLICY=OFF")
+                run(self.cmake, "--build", str(build))
+                run(self.cmake, "-S", str(root), "-B", str(build), "-DIOJ_NATIVE_POLICY=AUTO")
+                build_with_violation()
+                run(self.cmake, "-S", str(root), "-B", str(build), "-DIOJ_NATIVE_POLICY_WARNINGS_AS_ERRORS=OFF",
+                    "-DCMAKE_COMPILE_WARNING_AS_ERROR=ON")
+                output = run(self.cmake, "--build", str(build))
+                self.assertRegex(output, r"warning: [^\n]*\[-Wioj-bool-member\]")
+
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
@@ -103,10 +169,12 @@ if __name__ == "__main__":
     parser.add_argument("--compiler", required=True)
     parser.add_argument("--msvc-compiler", required=True)
     parser.add_argument("--archiver", required=True)
+    parser.add_argument("--policy", action="store_true")
     arguments = parser.parse_args()
     CompilerCacheTests.source_dir = arguments.source_dir.resolve()
     CompilerCacheTests.cmake = arguments.cmake
     CompilerCacheTests.compiler = arguments.compiler
     CompilerCacheTests.msvc_compiler = arguments.msvc_compiler
     CompilerCacheTests.archiver = arguments.archiver
+    CompilerCacheTests.policy = arguments.policy
     unittest.main(argv=[__file__])

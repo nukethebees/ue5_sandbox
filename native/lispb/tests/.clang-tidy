@@ -1,5 +1,0 @@
-InheritParentConfig: true
-Checks:
-  - '-ioj-no-union'
-  - '-custom-no-union-declaration'
-  - '-cppcoreguidelines-pro-type-union-access'

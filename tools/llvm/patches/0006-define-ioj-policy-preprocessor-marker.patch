@@ -1,0 +1,21 @@
+diff --git a/clang/lib/Frontend/InitPreprocessor.cpp b/clang/lib/Frontend/InitPreprocessor.cpp
+--- a/clang/lib/Frontend/InitPreprocessor.cpp
++++ b/clang/lib/Frontend/InitPreprocessor.cpp
+@@ -25,6 +25,7 @@
+ #include "clang/Lex/PreprocessorOptions.h"
+ #include "clang/Serialization/ASTReader.h"
+ #include "llvm/ADT/APFloat.h"
++#include "llvm/ADT/STLExtras.h"
+ #include "llvm/IR/DataLayout.h"
+ #include "llvm/IR/DerivedTypes.h"
+ using namespace clang;
+@@ -1592,6 +1593,9 @@ void clang::InitializePreprocessor(Preprocessor &PP,
+   // the same macro is defined multiple times.
+   Builder.append("# 1 \"<built-in>\" 3");
+ 
++  if (llvm::is_contained(FEOpts.AddPluginActions, "ioj-policy"))
++    Builder.defineMacro("IOJ_NATIVE_POLICY_ACTIVE");
++
+   // Install things like __POWERPC__, __GNUC__, etc into the macro table.
+   if (InitOpts.UsePredefines) {
+     // FIXME: This will create multiple definitions for most of the predefined

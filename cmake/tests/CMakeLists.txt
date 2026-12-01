@@ -1,6 +1,10 @@
 include("${CMAKE_CURRENT_LIST_DIR}/assertions.cmake")
 
 if(WIN32 AND CMAKE_CXX_COMPILER_ID MATCHES "Clang")
+  set(cache_test_options)
+  if(IOJ_NATIVE_POLICY_AVAILABLE)
+    list(APPEND cache_test_options --policy)
+  endif()
   add_test(NAME CMake.CompilerCache
     COMMAND "${Python3_EXECUTABLE}" "${PROJECT_SOURCE_DIR}/cmake/tests/test_compiler_cache.py"
       --source-dir "${PROJECT_SOURCE_DIR}"
@@ -8,6 +12,7 @@ if(WIN32 AND CMAKE_CXX_COMPILER_ID MATCHES "Clang")
       --compiler "${CMAKE_CXX_COMPILER}"
       --msvc-compiler "${msvc_cl}"
       --archiver "${CMAKE_AR}"
+      ${cache_test_options}
   )
   set_tests_properties(CMake.CompilerCache PROPERTIES
     LABELS "integration;subprocess;all;cmake;compiler-cache"

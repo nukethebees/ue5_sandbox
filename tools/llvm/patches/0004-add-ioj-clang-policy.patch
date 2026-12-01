@@ -1,0 +1,14 @@
+diff --git a/clang/tools/driver/CMakeLists.txt b/clang/tools/driver/CMakeLists.txt
+--- a/clang/tools/driver/CMakeLists.txt
++++ b/clang/tools/driver/CMakeLists.txt
+@@ -54,6 +54,10 @@ add_clang_tool(clang
+   GENERATE_DRIVER
+   )
+
++if(IOJ_POLICY_SOURCE_DIR)
++  add_subdirectory("${IOJ_POLICY_SOURCE_DIR}" "${CMAKE_CURRENT_BINARY_DIR}/ioj-policy")
++endif()
++
+ setup_host_tool(clang CLANG clang_exe clang_target)
+
+ clang_target_link_libraries(clang

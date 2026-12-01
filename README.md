@@ -72,4 +72,4 @@ ctest --test-dir out/build/native -L '^native-simulation$' -LE 'soak|compile-con
 
 [Native libraries](native/README.md) · [Unreal plugins](Plugins/README.md) · [Material sources](FabAssets.md)
 
-[Build ownership](cmake/ARCHITECTURE.md) · [CMake style](cmake/STYLE.md) · [Clang-tidy](docs/clang-tidy.md)
+[Build ownership](cmake/ARCHITECTURE.md) · [CMake style](cmake/STYLE.md) · [Native C++ policy](docs/native-policy.md) · [Clang-tidy](docs/clang-tidy.md)

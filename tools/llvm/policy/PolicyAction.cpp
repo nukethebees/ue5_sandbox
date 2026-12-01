@@ -1,0 +1,390 @@
+#include "PolicyAction.hpp"
+
+#include "PolicyContext.hpp"
+#include "RestrictedTypes.hpp"
+#include "SimulationPolicy.hpp"
+
+#include <clang/AST/ASTConsumer.h>
+#include <clang/AST/ASTContext.h>
+#include <clang/AST/DeclCXX.h>
+#include <clang/AST/DeclGroup.h>
+#include <clang/AST/DeclTemplate.h>
+#include <clang/AST/Expr.h>
+#include <clang/AST/ExprCXX.h>
+#include <clang/AST/RecursiveASTVisitor.h>
+#include <clang/AST/StmtCXX.h>
+#include <clang/Basic/Diagnostic.h>
+#include <clang/Basic/DiagnosticFrontend.h>
+#include <clang/Basic/SourceManager.h>
+#include <clang/Frontend/CompilerInstance.h>
+#include <clang/Frontend/FrontendPluginRegistry.h>
+#include <clang/Lex/MacroInfo.h>
+#include <clang/Lex/PPCallbacks.h>
+#include <clang/Lex/Preprocessor.h>
+#include <llvm/ADT/DenseSet.h>
+#include <llvm/ADT/SetVector.h>
+#include <llvm/ADT/SmallVector.h>
+#include <llvm/ADT/STLExtras.h>
+#include <llvm/ADT/StringSwitch.h>
+#include <llvm/Support/SaveAndRestore.h>
+#include <llvm/Support/TimeProfiler.h>
+
+#include <memory>
+#include <string>
+#include <utility>
+#include <vector>
+
+namespace clang::ioj {
+
+// An external header can contain first-party declarations through an include or a
+// macro. Record the few such files while Clang still has the include/expansion chain.
+class SourceBoundaries final : public PPCallbacks {
+  public:
+    explicit SourceBoundaries(PolicyContext& context)
+        : context_{context}
+        , sources_{context.ast().getSourceManager()} {}
+
+#ifdef IOJ_NATIVE_POLICY_ACTIVE
+#pragma clang diagnostic push
+#pragma clang diagnostic ignored "-Wioj-virtual"
+#endif
+    void LexedFileChanged(FileID file,
+                          LexedFileChangeReason reason,
+                          SrcMgr::CharacteristicKind,
+                          FileID,
+                          SourceLocation) override {
+        if (reason == LexedFileChangeReason::EnterFile &&
+            context_.is_first_party(sources_.getLocForStartOfFile(file))) {
+            mark_enclosing_files(sources_.getIncludeLoc(file));
+        }
+    }
+
+    void MacroExpands(Token const&,
+                      MacroDefinition const& definition,
+                      SourceRange range,
+                      MacroArgs const*) override {
+        auto const* macro{definition.getMacroInfo()};
+        if (macro && context_.is_first_party(macro->getDefinitionLoc())) {
+            mark_enclosing_files(range.getBegin());
+        }
+    }
+#ifdef IOJ_NATIVE_POLICY_ACTIVE
+#pragma clang diagnostic pop
+#endif
+
+    bool can_prune(Decl const& declaration) {
+        auto const location{declaration.getBeginLoc()};
+        if (location.isInvalid() || context_.is_first_party(location)) {
+            return false;
+        }
+        auto const expansion{sources_.getExpansionLoc(location)};
+        if (location.isMacroID() && context_.is_first_party(expansion)) {
+            return false;
+        }
+        return !mixed_files_.contains(sources_.getFileID(expansion));
+    }
+
+  private:
+    void mark_enclosing_files(SourceLocation location) {
+        while (location.isValid()) {
+            location = sources_.getExpansionLoc(location);
+            if (context_.is_first_party(location)) {
+                break;
+            }
+            auto const file{sources_.getFileID(location)};
+            if (!mixed_files_.insert(file).second) {
+                break;
+            }
+            location = sources_.getIncludeLoc(file);
+        }
+    }
+
+    PolicyContext& context_;
+    SourceManager& sources_;
+    llvm::DenseSet<FileID> mixed_files_;
+};
+
+static bool restricted_function(NamedDecl const* declaration) {
+    declaration = declaration->getUnderlyingDecl();
+    if (auto const* templated{dyn_cast<FunctionTemplateDecl>(declaration)}) {
+        declaration = templated->getTemplatedDecl();
+    }
+    auto const* function{dyn_cast<FunctionDecl>(declaration)};
+    if (!function || !function->getIdentifier()) {
+        return false;
+    }
+    auto const name{function->getName()};
+    if (!llvm::StringSwitch<bool>(name)
+             .Cases({"bind", "bind_front", "bind_back", "async", "endl", "system"}, true)
+             .Default(false)) {
+        return false;
+    }
+    auto const* scope{function->getDeclContext()->getRedeclContext()};
+    return scope->isStdNamespace() ||
+           (name == "system" && scope->isTranslationUnit() && function->isExternC());
+}
+
+static bool optional_type(QualType type) {
+    auto const canonical{type.getCanonicalType()};
+    NamedDecl const* declaration{};
+    if (auto const* record{canonical->getAsCXXRecordDecl()}) {
+        declaration = record;
+    } else if (auto const* specialization{
+                   dyn_cast<TemplateSpecializationType>(canonical.getTypePtr())}) {
+        declaration = specialization->getTemplateName().getAsTemplateDecl();
+    }
+    return declaration && declaration->getIdentifier() && declaration->getName() == "optional" &&
+           declaration->getDeclContext()->isStdNamespace();
+}
+
+static bool memory_resource_override(CXXMethodDecl const* method) {
+    auto const* record{method->getParent()};
+    if (!record->getIdentifier() || record->getName() != "memory_resource") {
+        return false;
+    }
+    auto const* pmr{dyn_cast<NamespaceDecl>(record->getDeclContext())};
+    return pmr && pmr->getIdentifier() && pmr->getName() == "pmr" &&
+           pmr->getDeclContext()->isStdNamespace();
+}
+
+class PolicyVisitor final : public RecursiveASTVisitor<PolicyVisitor> {
+  public:
+    PolicyVisitor(PolicyContext& context, SourceBoundaries& boundaries)
+        : context_{context}
+        , boundaries_{boundaries}
+        , types_{context}
+        , simulation_{context} {}
+
+    bool shouldVisitTemplateInstantiations() const { return true; }
+
+    bool TraverseDecl(Decl* declaration) {
+        if (!declaration || boundaries_.can_prune(*declaration)) {
+            return true;
+        }
+        llvm::SaveAndRestore restore(loop_region_);
+        if (isa<FunctionDecl, RecordDecl>(declaration)) {
+            loop_region_ = LoopRegion::non_repeating;
+        }
+        types_.enter(*declaration);
+        auto const result{RecursiveASTVisitor::TraverseDecl(declaration)};
+        types_.leave();
+        return result;
+    }
+
+    bool dataTraverseStmtPre(Stmt* statement) {
+        auto const* parent{statements_.empty() ? nullptr : statements_.back().statement};
+        statements_.push_back({statement, loop_region_});
+        loop_region_ = SimulationPolicy::child_region(parent, *statement, loop_region_);
+        types_.enter(*statement);
+        simulation_.check(*statement, loop_region_);
+        return true;
+    }
+
+    bool dataTraverseStmtPost(Stmt*) {
+        types_.leave();
+        loop_region_ = statements_.back().parent_region;
+        statements_.pop_back();
+        return true;
+    }
+
+    bool VisitFieldDecl(FieldDecl* field) {
+        auto const* record{dyn_cast<CXXRecordDecl>(field->getParent())};
+        if (!field->isImplicit() && record && !record->isUnion() && !record->isLambda()) {
+            auto const location{field->getBeginLoc()};
+            if (!expansion_owner(location).is_layout()) {
+                if (field->getType()->isBooleanType()) {
+                    context_.report(location, diag::warn_ioj_bool_member);
+                } else if (optional_type(field->getType())) {
+                    context_.report(location, diag::warn_ioj_optional_member);
+                }
+            }
+        }
+        return true;
+    }
+
+    bool VisitCXXMethodDecl(CXXMethodDecl* method) {
+        auto const location{method->getBeginLoc()};
+        if (!method->isImplicit() && method->isVirtual() && !expansion_owner(location).is_test() &&
+            !llvm::any_of(method->overridden_methods(), memory_resource_override)) {
+            context_.report(location, diag::warn_ioj_virtual);
+        }
+        return true;
+    }
+
+    bool VisitRecordDecl(RecordDecl* record) {
+        if (record->isUnion() && !record->isImplicit()) {
+            context_.report(record->getBeginLoc(), diag::warn_ioj_union_declaration);
+        }
+        return true;
+    }
+
+    bool VisitMemberExpr(MemberExpr* member) {
+        auto type{member->getBase()->getType()};
+        if (member->isArrow() && type->isPointerType()) {
+            type = type->getPointeeType();
+        }
+        if (type->isUnionType()) {
+            auto const location{member->getMemberLoc().isValid() ? member->getMemberLoc()
+                                                                 : member->getBeginLoc()};
+            context_.report(location, diag::warn_ioj_union_access);
+        }
+        return true;
+    }
+
+    bool VisitDeclRefExpr(DeclRefExpr* reference) {
+        if (restricted_function(reference->getDecl())) {
+            report_function(reference->getBeginLoc());
+        }
+        return true;
+    }
+
+    bool VisitUnresolvedLookupExpr(UnresolvedLookupExpr* lookup) {
+        if (lookup->getQualifier() && lookup->getNumDecls() &&
+            llvm::all_of(lookup->decls(), restricted_function)) {
+            report_function(lookup->getBeginLoc());
+        }
+        return true;
+    }
+
+    bool VisitCXXTryStmt(CXXTryStmt* statement) { return exception(statement->getTryLoc()); }
+    bool VisitCXXCatchStmt(CXXCatchStmt* statement) { return exception(statement->getCatchLoc()); }
+    bool VisitCXXThrowExpr(CXXThrowExpr* expression) {
+        return exception(expression->getThrowLoc());
+    }
+
+    bool VisitCallExpr(CallExpr* call) {
+        auto const* callee{call->getDirectCallee()};
+        if (callee && callee->getIdentifier() &&
+            (callee->getName() == "rethrow_exception" ||
+             callee->getName() == "throw_with_nested") &&
+            callee->getDeclContext()->isStdNamespace()) {
+            return exception(call->getBeginLoc());
+        }
+        return true;
+    }
+
+  private:
+    struct StatementFrame {
+        Stmt const* statement;
+        LoopRegion parent_region;
+    };
+
+    SourceOwnership expansion_owner(SourceLocation location) {
+        return context_.ownership(context_.ast().getSourceManager().getExpansionLoc(location));
+    }
+
+    bool exception(SourceLocation location) {
+        auto const owner{expansion_owner(location)};
+        if (!owner.is_lispb() && !owner.is_layout()) {
+            context_.report(location, diag::warn_ioj_exceptions);
+        }
+        return true;
+    }
+
+    void report_function(SourceLocation location) {
+        context_.report(location, diag::warn_ioj_restricted_function);
+    }
+
+    PolicyContext& context_;
+    SourceBoundaries& boundaries_;
+    RestrictedTypes types_;
+    SimulationPolicy simulation_;
+    llvm::SmallVector<StatementFrame, 32> statements_;
+    LoopRegion loop_region_{LoopRegion::non_repeating};
+};
+
+class PolicyConsumer final : public ASTConsumer {
+  public:
+    PolicyConsumer(CompilerInstance& compiler, PolicyOptions const& options)
+        : context_{compiler.getASTContext(), options} {
+        auto boundaries{std::make_unique<SourceBoundaries>(context_)};
+        boundaries_ = boundaries.get();
+        compiler.getPreprocessor().addPPCallbacks(std::move(boundaries));
+    }
+
+#ifdef IOJ_NATIVE_POLICY_ACTIVE
+#pragma clang diagnostic push
+#pragma clang diagnostic ignored "-Wioj-virtual"
+#endif
+    void HandleTranslationUnit(ASTContext& ast) override {
+        if (ast.getDiagnostics().hasErrorOccurred()) {
+            return;
+        }
+        llvm::TimeTraceScope trace{"IOJ policy traversal"};
+        PolicyVisitor visitor{context_, *boundaries_};
+        // PCH declarations were checked when serialised. Examine local roots and
+        // specializations used by this TU without loading the whole external AST.
+        for (auto* declaration : ast.getTranslationUnitDecl()->noload_decls()) {
+            visitor.TraverseDecl(declaration);
+        }
+        for (auto* declaration : imported_instantiations_) {
+            visitor.TraverseDecl(declaration);
+        }
+    }
+
+    // Sema reports instantiated record definitions here.
+    void HandleTagDeclDefinition(TagDecl* declaration) override {
+        remember_imported_instantiation(declaration);
+    }
+
+    // Sema reports instantiated functions here.
+    bool HandleTopLevelDecl(DeclGroupRef group) override {
+        for (auto* declaration : group) {
+            remember_imported_instantiation(declaration);
+        }
+        return true;
+    }
+#ifdef IOJ_NATIVE_POLICY_ACTIVE
+#pragma clang diagnostic pop
+#endif
+
+  private:
+    void remember_imported_instantiation(Decl* declaration) {
+        auto const location{declaration->getBeginLoc()};
+        if (location.isValid() && !declaration->isFromASTFile() &&
+            context_.ast().getSourceManager().isLoadedSourceLocation(location) &&
+            context_.is_first_party(location)) {
+            imported_instantiations_.insert(declaration);
+        }
+    }
+
+    PolicyContext context_;
+    SourceBoundaries* boundaries_{};
+    llvm::SmallSetVector<Decl*, 8> imported_instantiations_;
+};
+
+#ifdef IOJ_NATIVE_POLICY_ACTIVE
+#pragma clang diagnostic push
+#pragma clang diagnostic ignored "-Wioj-virtual"
+#endif
+bool PolicyAction::ParseArgs(CompilerInstance const& compiler,
+                             std::vector<std::string> const& arguments) {
+    for (auto const& argument : arguments) {
+        llvm::StringRef value{argument};
+        if (options_.native_root.empty() && value.consume_front("native-root=") && !value.empty()) {
+            options_.native_root = value.str();
+        } else if (value.consume_front("generated-root=") && !value.empty()) {
+            options_.generated_roots.push_back(value.str());
+        } else {
+            auto& diagnostics{compiler.getDiagnostics()};
+            auto const id{diagnostics.getCustomDiagID(DiagnosticsEngine::Error,
+                                                      "invalid ioj-policy argument '%0'")};
+            diagnostics.Report(id) << argument;
+            return false;
+        }
+    }
+    return true;
+}
+
+std::unique_ptr<ASTConsumer> PolicyAction::CreateASTConsumer(CompilerInstance& compiler,
+                                                             llvm::StringRef) {
+    return std::make_unique<PolicyConsumer>(compiler, options_);
+}
+#ifdef IOJ_NATIVE_POLICY_ACTIVE
+#pragma clang diagnostic pop
+#endif
+
+static FrontendPluginRegistry::Add<PolicyAction> registration{"ioj-policy",
+                                                              "enforce native C++ policy"};
+
+}

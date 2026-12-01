@@ -29,7 +29,6 @@ function(configure_sbx_mimalloc_object target)
       MI_STATIC_LIB=1
       MI_WIN_NOREDIRECT=1
   )
-  set_property(TARGET ${target} PROPERTY CXX_SCAN_FOR_MODULES OFF)
   ioj_apply_native_abi(${target})
   set_property(TARGET ${target} PROPERTY POSITION_INDEPENDENT_CODE ON)
 endfunction()

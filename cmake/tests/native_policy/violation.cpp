@@ -1,0 +1,3 @@
+struct NativePolicyProbe {
+    bool value;
+};

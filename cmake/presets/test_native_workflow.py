@@ -38,28 +38,6 @@ class NativeWorkflowTests(unittest.TestCase):
     cmake: str
     llvm_root: str
 
-    def test_tidy_registers_available_custom_check_tests(self) -> None:
-        with tempfile.TemporaryDirectory(prefix="tidy registration ") as directory:
-            root = Path(directory)
-            for enabled in (False, True):
-                checks = "ioj-loop-condition-call\\n    ioj-no-tuple\\n    ioj-no-variant" if enabled else "modernize-use-nullptr"
-                (root / "CMakeLists.txt").write_text(
-                    'cmake_minimum_required(VERSION 3.25)\nproject(Tidy NONE)\nenable_testing()\n'
-                    'set(IOJ_ENABLE_CLANG_TIDY ON)\nset(IOJ_IS_CLANG_CL ON)\n'
-                    f'set(PROJECT_SOURCE_DIR "{self.source_dir.as_posix()}")\n'
-                    f'set(Python3_EXECUTABLE "{Path(sys.executable).as_posix()}")\n'
-                    'function(ioj_find_llvm_tool output)\n  set(${output} unused PARENT_SCOPE)\nendfunction()\n'
-                    'function(execute_process)\n'
-                    '  cmake_parse_arguments(query "" "OUTPUT_VARIABLE;RESULT_VARIABLE" "" ${ARGN})\n'
-                    f'  set(${{query_OUTPUT_VARIABLE}} "Enabled checks:\\n    {checks}\\n" PARENT_SCOPE)\n'
-                    '  set(${query_RESULT_VARIABLE} 0 PARENT_SCOPE)\nendfunction()\n'
-                    'include("${PROJECT_SOURCE_DIR}/cmake/clang_tidy/CMakeLists.txt")\n', encoding="utf-8")
-                build = root / str(enabled)
-                self.run_cmake("-S", str(root), "-B", str(build), "-G", "Ninja")
-                tests = (build / "CTestTestfile.cmake").read_text()
-                for name in ("ClangTidy.LoopConditionCall", "ClangTidy.no-tuple", "ClangTidy.SimulationPolicy", "ClangTidy.NativePolicy"):
-                    self.assertEqual(name in tests, enabled)
-
     def test_unreal_build_invocation_uses_coj(self) -> None:
         with tempfile.TemporaryDirectory(prefix="sandbox unreal invocation ") as directory:
             fixture = Path(directory)
@@ -163,11 +141,12 @@ class NativeWorkflowTests(unittest.TestCase):
             self.run_cmake("-S", str(fixture), "-B", str(fixture / "build"), "-G", "Ninja",
                            f"-DCMAKE_TOOLCHAIN_FILE={self.source_dir.as_posix()}/cmake/toolchains/windows-clang-cl.cmake")
 
-    def test_lean_configuration_keeps_native_policy_and_required_generators(self) -> None:
+    def test_lean_non_unity_configuration_and_required_generators(self) -> None:
         with tempfile.TemporaryDirectory(prefix="sandbox lean native ") as directory:
             build = Path(directory) / "build"
             self.run_cmake("--preset", "native-lean", "-S", str(self.source_dir), "-B", str(build),
-                           "-DUE_CONFIGURATION=Shipping", "-DCMAKE_COMPILE_WARNING_AS_ERROR=OFF")
+                           "-DUE_CONFIGURATION=Shipping", "-DCMAKE_COMPILE_WARNING_AS_ERROR=OFF",
+                           "-DCMAKE_UNITY_BUILD=OFF", "-DIOJ_NATIVE_POLICY=OFF")
             cache = (build / "CMakeCache.txt").read_text()
             self.assertNotIn("SDL_STATIC:", cache)
             self.assertNotIn("NFD_BUILD_TESTS:", cache)
@@ -176,6 +155,7 @@ class NativeWorkflowTests(unittest.TestCase):
             self.assertIn("SandboxTracyClient.dll", graph)
             self.assertNotIn("cargo test", graph)
             commands = self.run_cmake("--build", str(build), "--target", "native-core", "--", "-t", "commands")
+            self.assertNotIn("clang-scan-deps", commands)
             self.assertNotIn(" /WX", commands)
             self.assertNotIn(" /O2", commands)
             self.assertNotIn("-DNDEBUG", commands)
@@ -284,7 +264,7 @@ class NativeWorkflowTests(unittest.TestCase):
             fixture = Path(directory)
             llvm_root = fixture / "LLVM with spaces"
             (llvm_root / "bin").mkdir(parents=True)
-            names = ("clang-cl", "clang", "clang-tidy", "clang-format", "clang-scan-deps", "run-clang-tidy",
+            names = ("clang-cl", "clang", "clang-tidy", "clang-format", "run-clang-tidy",
                      "llvm-lib", "llvm-nm", "llvm-readobj")
             suffix = ".exe" if sys.platform == "win32" else ""
             for name in names:
@@ -433,10 +413,10 @@ class NativeWorkflowTests(unittest.TestCase):
             tidy_configuration["cacheVariables"],
             {
                 "IOJ_ENABLE_CLANG_TIDY": True,
+                "IOJ_NATIVE_POLICY": "OFF",
                 "IOJ_WITH_UNREAL": True,
                 "UE_ROOT": "$env{UE_ROOT}",
                 "CMAKE_DISABLE_PRECOMPILE_HEADERS": True,
-                "CMAKE_CXX_SCAN_FOR_MODULES": False,
                 "CMAKE_EXPORT_COMPILE_COMMANDS": True,
             },
         )
@@ -611,6 +591,10 @@ function(check_simulation_policy)
   file(WRITE "${CMAKE_BINARY_DIR}/policy_fixture.cpp" "void policy_fixture() {}\n")
   add_library(policy-consumer OBJECT EXCLUDE_FROM_ALL "${CMAKE_BINARY_DIR}/policy_fixture.cpp")
   target_link_libraries(policy-consumer PRIVATE native-simulation)
+  file(WRITE "${CMAKE_BINARY_DIR}/policy_fixture.c" "void policy_fixture(void) {}\n")
+  add_library(policy-c-consumer OBJECT EXCLUDE_FROM_ALL "${CMAKE_BINARY_DIR}/policy_fixture.c")
+  target_link_libraries(policy-c-consumer PRIVATE ioj::native_policy)
+  file(WRITE "${CMAKE_BINARY_DIR}/policy-available" "${IOJ_NATIVE_POLICY_AVAILABLE}")
   file(GENERATE OUTPUT "${CMAKE_BINARY_DIR}/consumer-policy.txt" CONTENT
     "$<TARGET_PROPERTY:policy-consumer,COMPILE_OPTIONS>\n$<TARGET_PROPERTY:policy-consumer,COMPILE_DEFINITIONS>\n$<TARGET_PROPERTY:policy-consumer,COMPILE_FEATURES>"
     CONDITION "$<COMPILE_LANGUAGE:CXX>")
@@ -627,6 +611,7 @@ cmake_language(DEFER CALL check_simulation_policy)
                 "Ninja",
                 "-DCMAKE_BUILD_TYPE=Debug",
                 "-DCMAKE_UNITY_BUILD=ON",
+                "-DCMAKE_EXPORT_COMPILE_COMMANDS=ON",
                 "-DIOJ_WITH_UNREAL=OFF",
                 f"-DCMAKE_PROJECT_TOP_LEVEL_INCLUDES={policy_check.as_posix()}",
             )
@@ -642,9 +627,6 @@ cmake_language(DEFER CALL check_simulation_policy)
                 archiver = re.search(r"^CMAKE_AR:[^=]+=(.+)$", cache, re.MULTILINE)
                 assert archiver is not None
                 self.assertEqual(Path(archiver[1]), Path(self.llvm_root) / "bin/llvm-lib.exe")
-                scanner = re.search(r"^CMAKE_CXX_COMPILER_CLANG_SCAN_DEPS:[^=]+=(.+)$", cache, re.MULTILINE)
-                assert scanner is not None
-                self.assertEqual(Path(scanner[1]), Path(self.llvm_root) / "bin/clang-scan-deps.exe")
             for variable, name in (("SBX_LLVM_NM", "llvm-nm"), ("SBX_LLVM_READOBJ", "llvm-readobj")):
                 selected = re.search(rf"^{variable}:[^=]+=(.+)$", cache, re.MULTILINE)
                 assert selected is not None
@@ -658,6 +640,24 @@ cmake_language(DEFER CALL check_simulation_policy)
             self.assertIn("_ITERATOR_DEBUG_LEVEL=0", consumer_policy)
             self.assertIn("/permissive-", consumer_policy)
             self.assertNotRegex(consumer_policy, r"/W4|/WX|-Werror|-Wpedantic")
+            self.assertNotIn("ioj-policy", consumer_policy)
+
+            policy_available = (build_directory / "policy-available").read_text() == "TRUE"
+            entries = json.loads((build_directory / "compile_commands.json").read_text())
+            for target, first_party_cpp in (
+                ("native-simulation", True), ("native-player-input-tests", True),
+                ("native-ismc-highway-avx2", True), ("kernel-generated-standard-tests", True),
+                ("sandbox-s7-third-party", True), ("gtest", False), ("sbx-mimalloc-prefix-probe", False),
+                ("sbx-mimalloc-implementation", False), ("image-lab-tests", False),
+                ("policy-c-consumer", False), ("policy-consumer", False),
+            ):
+                commands = [entry["command"] for entry in entries
+                            if f"CMakeFiles/{target}.dir/" in entry["output"].replace("\\", "/")]
+                with self.subTest(target=target):
+                    self.assertTrue(commands, target)
+                    for command in commands:
+                        self.assertEqual("-add-plugin" in command, policy_available and first_party_cpp, command)
+                        self.assertEqual("-Wioj-policy" in command, policy_available and first_party_cpp, command)
 
             dry_run = self.run_cmake(
                 "--build",

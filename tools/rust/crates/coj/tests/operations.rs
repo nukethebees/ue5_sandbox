@@ -104,7 +104,7 @@ fn tidy_passes_policy_and_workers_without_building_checked_in_fixtures() {
         r#"
 import pathlib,sys,re,os
 args=sys.argv[1:]
-assert '-experimental-custom-checks' in args
+assert args[:2] == ['-quiet', '-clang-tidy-binary']
 checks=os.environ['EXPECTED_CHECKS']
 assert [a for a in args if a.startswith('-checks=')]==(['-checks='+checks] if checks else [])
 build=pathlib.Path(args[args.index('-p')+1])
