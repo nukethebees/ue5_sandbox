@@ -98,8 +98,14 @@ TEST(FighterLiveCap, TeamPartitionsAndRemainders) {
     auto const team_view{std::span<Team const>{all_teams}};
     for (auto const team_count : {1, 2, 4, 6}) {
         // Each test case selects a different participant count.
-        // NOLINTNEXTLINE(ioj-loop-view-accessor-call)
+#ifdef IOJ_NATIVE_POLICY_ACTIVE
+#pragma clang diagnostic push
+#pragma clang diagnostic ignored "-Wioj-loop-view-accessor-call"
+#endif
         auto const participants{team_view.first(team_count)};
+#ifdef IOJ_NATIVE_POLICY_ACTIVE
+#pragma clang diagnostic pop
+#endif
         auto const remainder{team_count > 1 ? team_count - 1 : 0};
         auto data{make_cap_battle(participants, team_count * 3 + remainder, 4)};
         LevelSim simulation{std::move(data).compile(), *std::pmr::new_delete_resource()};

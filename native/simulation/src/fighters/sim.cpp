@@ -143,8 +143,15 @@ auto Sim::spawn(FighterSpawnQueue::CompactConstView const spawns, PreparationInp
             ++end;
         }
 
-        // NOLINTNEXTLINE(ioj-loop-view-accessor-call) -- register this run of same-team fighters.
+        // register this run of same-team fighters.
+#ifdef IOJ_NATIVE_POLICY_ACTIVE
+#pragma clang diagnostic push
+#pragma clang diagnostic ignored "-Wioj-loop-view-accessor-call"
+#endif
         inputs.task_manager.register_entities(team, entity_ids.subspan(first, end - first));
+#ifdef IOJ_NATIVE_POLICY_ACTIVE
+#pragma clang diagnostic pop
+#endif
         first = end;
     }
 
@@ -603,10 +610,16 @@ void Sim::update_separation_observations(NavigationScratch& scratch, ThinkingInp
         scratch.counters.separation_candidate_count += n_nearby;
 
         // Bind the varying result count returned by this fighter's scan.
-        // NOLINTBEGIN(ioj-loop-view-construction,ioj-loop-view-accessor-call)
+#ifdef IOJ_NATIVE_POLICY_ACTIVE
+#pragma clang diagnostic push
+#pragma clang diagnostic ignored "-Wioj-loop-view-accessor-call"
+#pragma clang diagnostic ignored "-Wioj-loop-view-construction"
+#endif
         fighter_lookup.lookup_handles(std::span{nearby_fighters}.first(n_nearby),
                                       std::span{nearby_handles}.first(n_nearby));
-        // NOLINTEND(ioj-loop-view-construction,ioj-loop-view-accessor-call)
+#ifdef IOJ_NATIVE_POLICY_ACTIVE
+#pragma clang diagnostic pop
+#endif
         for (std::uint32_t index{}; index < n_nearby; ++index) {
             auto const local_index{nearby_handles[index].index()};
             neighbours[index] = {entity_ids[local_index], vector_at(locations, local_index)};
@@ -629,13 +642,16 @@ void Sim::update_separation_observations(NavigationScratch& scratch, ThinkingInp
             std::cmp_greater_equal(n_nearby,
                                    config_.settings.dense_traffic_neighbour_threshold.get()) &&
             config_.settings.separation_strength > minimum_dense_separation_strength};
+#ifdef IOJ_NATIVE_POLICY_ACTIVE
+#pragma clang diagnostic push
+#pragma clang diagnostic ignored "-Wioj-loop-view-construction"
+#endif
         auto const observation{fighters::observe_separation(
             fighter_location,
             entity_ids[fighter_index],
             goal_direction,
             previous_memory,
             // Each scan produces its own neighbour set.
-            // NOLINTNEXTLINE(ioj-loop-view-construction)
             {neighbours.data(), static_cast<std::size_t>(n_nearby)},
             dense_traffic,
             {
@@ -647,6 +663,9 @@ void Sim::update_separation_observations(NavigationScratch& scratch, ThinkingInp
                 .integral_bias = integral_biases[fighter_index],
                 .float_bias = float_biases[fighter_index],
             })};
+#ifdef IOJ_NATIVE_POLICY_ACTIVE
+#pragma clang diagnostic pop
+#endif
         if (dense_traffic) {
             ++scratch.counters.dense_direction_selection_count;
         }
@@ -847,7 +866,11 @@ void Sim::select_navigation_alternatives(NavigationScratch& scratch,
 
         auto const candidate_count{static_cast<std::size_t>(n_avoidance_choices_)};
         // Each fighter owns a distinct candidate subrange.
-        // NOLINTBEGIN(ioj-loop-view-construction,ioj-loop-view-accessor-call)
+#ifdef IOJ_NATIVE_POLICY_ACTIVE
+#pragma clang diagnostic push
+#pragma clang diagnostic ignored "-Wioj-loop-view-accessor-call"
+#pragma clang diagnostic ignored "-Wioj-loop-view-construction"
+#endif
         auto const chosen_choice{fighters::choose_navigation_alternative(
             fighter_location,
             safe_progress_distance,
@@ -856,7 +879,9 @@ void Sim::select_navigation_alternatives(NavigationScratch& scratch,
             hits.subspan(candidate_begin, candidate_count),
             hit_locations.slice(candidate_begin, n_avoidance_choices_),
             AvoidanceChoice::StopMovement)};
-        // NOLINTEND(ioj-loop-view-construction,ioj-loop-view-accessor-call)
+#ifdef IOJ_NATIVE_POLICY_ACTIVE
+#pragma clang diagnostic pop
+#endif
 
         choices[fighter_index] = AvoidanceChoice{chosen_choice};
     }

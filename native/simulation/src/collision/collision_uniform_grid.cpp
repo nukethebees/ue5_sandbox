@@ -418,9 +418,15 @@ auto CollisionUniformGrid::overlaps_impl(
                 auto const entity_count{static_cast<std::uint32_t>(count)};
                 if (entity_count > 0) {
                     // Each cell selects a distinct entity range.
-                    // NOLINTNEXTLINE(ioj-loop-view-accessor-call)
+#ifdef IOJ_NATIVE_POLICY_ACTIVE
+#pragma clang diagnostic push
+#pragma clang diagnostic ignored "-Wioj-loop-view-accessor-call"
+#endif
                     auto const entities{entity_storage_view.subspan(
                         static_cast<std::size_t>(entity_storage_.cell_offsets[element]), count)};
+#ifdef IOJ_NATIVE_POLICY_ACTIVE
+#pragma clang diagnostic pop
+#endif
                     auto const aabb_offset{entity_storage_.cell_offsets[element]};
 
                     for (std::uint32_t entity_index{}; entity_index < entity_count;
@@ -443,9 +449,16 @@ auto CollisionUniformGrid::overlaps_impl(
                     }
                 }
 
-                // NOLINTNEXTLINE(ioj-loop-view-accessor-call) -- per-cell geometry.
+                // per-cell geometry.
+#ifdef IOJ_NATIVE_POLICY_ACTIVE
+#pragma clang diagnostic push
+#pragma clang diagnostic ignored "-Wioj-loop-view-accessor-call"
+#endif
                 auto const static_indices{static_storage_.aabb_indices_for_cell(
                     CellIndex{static_cast<CellIndex::value_type>(cell_index)})};
+#ifdef IOJ_NATIVE_POLICY_ACTIVE
+#pragma clang diagnostic pop
+#endif
                 for (auto const static_index : static_indices) {
                     auto const static_aabb_index{
                         static_cast<StaticGeometryIndex::value_type>(static_index)};

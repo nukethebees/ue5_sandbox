@@ -55,19 +55,32 @@ TEST(CollisionGrid, ValidatesDimensionsCellSizeAndCellCount) {
 
 TEST(NativeSoa, SwapRemovalKeepsTraceHitColumnsAligned) {
     TraceHits hits;
-    // NOLINTBEGIN(ioj-loop-view-accessor-call) -- Refresh columns after each owner resize.
+    // Refresh columns after each owner resize.
     for (std::int32_t index{}; index < 6; ++index) {
         hits.add_defaulted(1);
         auto const columns{hits.view()};
+#ifdef IOJ_NATIVE_POLICY_ACTIVE
+#pragma clang diagnostic push
+#pragma clang diagnostic ignored "-Wioj-loop-view-accessor-call"
+#endif
         columns.view_locations().xs()[index] = static_cast<float>(index);
         columns.view_locations().ys()[index] = static_cast<float>(index + 10);
         columns.view_locations().zs()[index] = static_cast<float>(index + 20);
         columns.entities()[index] = EntityId::from_raw(static_cast<std::uint32_t>(index + 100));
         columns.static_geometry_indices()[index] = collision::StaticGeometryIndex{
+#ifdef IOJ_NATIVE_POLICY_ACTIVE
+#pragma clang diagnostic pop
+#endif
             static_cast<collision::StaticGeometryIndex::value_type>(index + 200)};
+#ifdef IOJ_NATIVE_POLICY_ACTIVE
+#pragma clang diagnostic push
+#pragma clang diagnostic ignored "-Wioj-loop-view-accessor-call"
+#endif
         columns.hits()[index] = TraceHit{static_cast<TraceHit::value_type>(index % 2)};
+#ifdef IOJ_NATIVE_POLICY_ACTIVE
+#pragma clang diagnostic pop
+#endif
     }
-    // NOLINTEND(ioj-loop-view-accessor-call)
 
     hits.remove_at_swap(2, 3);
 

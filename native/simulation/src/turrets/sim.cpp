@@ -310,10 +310,17 @@ void Sim::perform_search_on_slice(std::uint32_t const begin,
             auto const count{static_cast<std::size_t>(target_count)};
             has_line_of_sight.set_num_uninitialised(target_count);
             // Each turret produces a differently sized candidate batch.
-            // NOLINTBEGIN(ioj-loop-view-construction,ioj-loop-view-accessor-call)
+#ifdef IOJ_NATIVE_POLICY_ACTIVE
+#pragma clang diagnostic push
+#pragma clang diagnostic ignored "-Wioj-loop-view-accessor-call"
+#pragma clang diagnostic ignored "-Wioj-loop-view-construction"
+#endif
             vectors3f::View const candidate_locations_view{std::span{candidate_xs}.first(count),
                                                            std::span{candidate_ys}.first(count),
                                                            std::span{candidate_zs}.first(count)};
+#ifdef IOJ_NATIVE_POLICY_ACTIVE
+#pragma clang diagnostic pop
+#endif
             inputs.spatial_query_manager.copy_entity_locations(
                 inputs.tables.lookups, target_ids, candidate_locations_view, scratch_resource);
 
@@ -323,7 +330,6 @@ void Sim::perform_search_on_slice(std::uint32_t const begin,
                 target_ids,
                 has_line_of_sight,
                 scratch_resource);
-            // NOLINTEND(ioj-loop-view-construction,ioj-loop-view-accessor-call)
 
             if (target_count > 0) {
                 auto const target_offset{static_cast<std::uint32_t>(

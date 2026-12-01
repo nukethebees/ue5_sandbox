@@ -193,8 +193,14 @@ void collect_live_targets(ExprHandle const condition,
             case ExprKind::All:
             case ExprKind::Any: {
                 // Each popped expression selects its own children.
-                // NOLINTNEXTLINE(ioj-loop-view-accessor-call)
+#ifdef IOJ_NATIVE_POLICY_ACTIVE
+#pragma clang diagnostic push
+#pragma clang diagnostic ignored "-Wioj-loop-view-accessor-call"
+#endif
                 auto const children{ctx.conditions.children(expression)};
+#ifdef IOJ_NATIVE_POLICY_ACTIVE
+#pragma clang diagnostic pop
+#endif
                 pending_exprs.insert(pending_exprs.end(), children.rbegin(), children.rend());
                 break;
             }

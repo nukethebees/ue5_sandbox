@@ -158,8 +158,14 @@ auto collect_entities_in_range(collision::CollisionUniformGrid const& grid,
     EnumArray<std::span<EntityInstanceHandle const>, EntityType> handles;
     for (auto const type : EnumTraits<EntityType>::values) {
         // Bind each type's table once before scanning.
-        // NOLINTNEXTLINE(ioj-loop-view-accessor-call)
+#ifdef IOJ_NATIVE_POLICY_ACTIVE
+#pragma clang diagnostic push
+#pragma clang diagnostic ignored "-Wioj-loop-view-accessor-call"
+#endif
         handles[type] = lookups.for_type(type).entries();
+#ifdef IOJ_NATIVE_POLICY_ACTIVE
+#pragma clang diagnostic pop
+#endif
     }
     std::uint32_t count{};
     auto const max_x{max_coord.x()};
@@ -170,11 +176,16 @@ auto collect_entities_in_range(collision::CollisionUniformGrid const& grid,
         for (auto y{min_coord.y()}; y <= max_y; ++y) {
             for (auto z{min_coord.z()}; z <= max_z; ++z) {
                 // Each grid coordinate selects a different cell.
-                // NOLINTNEXTLINE(ioj-loop-view-accessor-call)
+#ifdef IOJ_NATIVE_POLICY_ACTIVE
+#pragma clang diagnostic push
+#pragma clang diagnostic ignored "-Wioj-loop-view-accessor-call"
+#endif
                 for (auto const id : grid.cell_entities({x, y, z})) {
                     // Select the candidate type's already-bound lookup span.
-                    // NOLINTNEXTLINE(ioj-loop-view-accessor-call)
                     auto const handle{handles[id.entity_type()][id.index()]};
+#ifdef IOJ_NATIVE_POLICY_ACTIVE
+#pragma clang diagnostic pop
+#endif
                     if (!include_entity(id, handle.team())) {
                         continue;
                     }
@@ -187,7 +198,6 @@ auto collect_entities_in_range(collision::CollisionUniformGrid const& grid,
                     visited[entity_index] = 1;
 
                     // Select the candidate type's already-bound location view.
-                    // NOLINTNEXTLINE(ioj-loop-view-accessor-call)
                     if (size_squared(locations[id.entity_type()][local_index] - origin) <=
                         radius_squared) {
                         out_entities[count++] = id;
@@ -386,7 +396,6 @@ void SpatialQueryManager::copy_entity_locations(EntityLookupTables const& lookup
     }
     for (std::uint32_t run{}; run < runs.num; ++run) {
         // Bind locations once for each populated entity-type run.
-        // NOLINTNEXTLINE(ioj-loop-view-accessor-call)
         auto const locations{locations_[runs.types[run]]};
         auto const end{runs.end(run)};
         for (auto index{runs.offsets[run]}; index < end; ++index) {
@@ -414,10 +423,8 @@ void SpatialQueryManager::copy_entity_motion(EntityLookupTables const& lookups,
     }
     for (std::uint32_t run{}; run < runs.num; ++run) {
         // Bind motion once for each populated entity-type run.
-        // NOLINTBEGIN(ioj-loop-view-accessor-call)
         auto const locations{locations_[runs.types[run]]};
         auto const velocities{velocities_[runs.types[run]]};
-        // NOLINTEND(ioj-loop-view-accessor-call)
         auto const end{runs.end(run)};
         for (auto index{runs.offsets[run]}; index < end; ++index) {
             auto const row{order[index]};

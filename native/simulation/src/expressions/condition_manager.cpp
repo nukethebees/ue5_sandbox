@@ -42,8 +42,15 @@ auto expression_order(levels::LogicPayloadStore const& payloads,
 
         while (!stack.empty()) {
             auto& [node, next_child]{stack.back()};
-            // NOLINTNEXTLINE(ioj-loop-view-accessor-call) -- select the current traversal node.
+            // select the current traversal node.
+#ifdef IOJ_NATIVE_POLICY_ACTIVE
+#pragma clang diagnostic push
+#pragma clang diagnostic ignored "-Wioj-loop-view-accessor-call"
+#endif
             auto const children{payloads.children(expressions[node])};
+#ifdef IOJ_NATIVE_POLICY_ACTIVE
+#pragma clang diagnostic pop
+#endif
             if (next_child == children.size()) {
                 order.push_back(node);
                 stack.pop_back();
@@ -92,8 +99,15 @@ void ConditionManager::append(levels::LogicPayloadStore const& payloads,
             composites.results.push_back(false);
             composites.kinds.push_back(kind);
 
-            // NOLINTNEXTLINE(ioj-loop-view-accessor-call) -- select this expression's children.
+            // select this expression's children.
+#ifdef IOJ_NATIVE_POLICY_ACTIVE
+#pragma clang diagnostic push
+#pragma clang diagnostic ignored "-Wioj-loop-view-accessor-call"
+#endif
             auto const children{payloads.children(expression)};
+#ifdef IOJ_NATIVE_POLICY_ACTIVE
+#pragma clang diagnostic pop
+#endif
             composites.child_ranges.push_back({size(composites.children), size(children)});
             for (auto const child : children) {
                 composites.children.push_back(references[child]);

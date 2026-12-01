@@ -59,8 +59,15 @@ void DamageQueue::prepare(EntityLookupTables const& indexes,
     for (auto const type : EnumTraits<EntityType>::values) {
         auto const source{spans_[type]};
         auto const end{source.end()};
-        // NOLINTNEXTLINE(ioj-loop-view-accessor-call) -- bind a different table for each type run.
+        // bind a different table for each type run.
+#ifdef IOJ_NATIVE_POLICY_ACTIVE
+#pragma clang diagnostic push
+#pragma clang diagnostic ignored "-Wioj-loop-view-accessor-call"
+#endif
         auto const handles{indexes.for_type(type).entries()};
+#ifdef IOJ_NATIVE_POLICY_ACTIVE
+#pragma clang diagnostic pop
+#endif
         auto const handle_count{handles.size()};
         auto const first{destination};
         for (auto row{source.offset}; row < end; ++row) {

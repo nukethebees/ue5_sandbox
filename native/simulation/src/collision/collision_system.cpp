@@ -93,8 +93,14 @@ void CollisionSystem::detect_overlaps(EntityLookupTables const& lookups,
     auto const max_points{built.view_max_points().resolve()};
     for (std::uint32_t run{}; run < runs.num; ++run) {
         // Bind the row mapping once for each populated entity-type run.
-        // NOLINTNEXTLINE(ioj-loop-view-accessor-call)
+#ifdef IOJ_NATIVE_POLICY_ACTIVE
+#pragma clang diagnostic push
+#pragma clang diagnostic ignored "-Wioj-loop-view-accessor-call"
+#endif
         auto const rows{uniform_grid_.entity_row_to_aabb_row(runs.types[run])};
+#ifdef IOJ_NATIVE_POLICY_ACTIVE
+#pragma clang diagnostic pop
+#endif
         auto const end{runs.end(run)};
         for (auto index{runs.offsets[run]}; index < end; ++index) {
             auto const candidate{order[index]};

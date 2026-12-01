@@ -298,8 +298,15 @@ auto count_memberships(collision::CollisionUniformGrid const& grid,
     for (std::int32_t x{min_coord.x()}; x <= max_x; ++x) {
         for (std::int32_t y{min_coord.y()}; y <= max_y; ++y) {
             for (std::int32_t z{min_coord.z()}; z <= max_z; ++z) {
-                // NOLINTNEXTLINE(ioj-loop-view-accessor-call) -- per-cell membership.
+                // per-cell membership.
+#ifdef IOJ_NATIVE_POLICY_ACTIVE
+#pragma clang diagnostic push
+#pragma clang diagnostic ignored "-Wioj-loop-view-accessor-call"
+#endif
                 count += count_id(grid.cell_entities({x, y, z}), id);
+#ifdef IOJ_NATIVE_POLICY_ACTIVE
+#pragma clang diagnostic pop
+#endif
             }
         }
     }
@@ -1081,7 +1088,6 @@ TEST(WorldlessSpaceGameSimulation, CollisionUniformGridTraceDeterministicReferen
 
         auto const hits{run_traces(fixture, starts, ends)};
         // Resolve the newly generated batch for this seed.
-        // NOLINTNEXTLINE(ioj-loop-view-accessor-call)
         auto const hit_flags{hits.const_view().hits()};
         std::int32_t expected_hit_count{};
         for (std::int32_t i_trace{}; i_trace < trace_count; ++i_trace) {

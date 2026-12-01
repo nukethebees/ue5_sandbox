@@ -450,7 +450,6 @@ TEST(TickPhases, ShortLivedProjectileSweepsItsRemainingLifetimeFromTheMuzzle) {
 
 TEST(TickPhases, CapitalDeathIsPublishedBeforeLogicEvaluation) {
     // Independent scenario worlds mutate storage and publish new views during each run.
-    // NOLINTBEGIN(ioj-loop-view-accessor-call)
     for (auto const kill_tick : {1, 2}) {
         auto data{make_world()};
 
@@ -503,8 +502,15 @@ TEST(TickPhases, CapitalDeathIsPublishedBeforeLogicEvaluation) {
                       capitals.get_entities().entity_ids()[0]);
         }
 
+#ifdef IOJ_NATIVE_POLICY_ACTIVE
+#pragma clang diagnostic push
+#pragma clang diagnostic ignored "-Wioj-loop-view-accessor-call"
+#endif
         auto const victim{capitals.get_entities().entity_ids()[0]};
         auto const killer{capitals.get_entities().entity_ids()[1]};
+#ifdef IOJ_NATIVE_POLICY_ACTIVE
+#pragma clang diagnostic pop
+#endif
 
         DirectDamageEvents damage{};
         damage.add(victim, 100, killer);
@@ -538,8 +544,6 @@ TEST(TickPhases, CapitalDeathIsPublishedBeforeLogicEvaluation) {
             EXPECT_EQ(simulation.points(Team::White), 10);
         }
     }
-
-    // NOLINTEND(ioj-loop-view-accessor-call)
 }
 
 TEST(TickPhases, RemovalEventsReplaySwapRemovalAcrossTheCompleteFrame) {
