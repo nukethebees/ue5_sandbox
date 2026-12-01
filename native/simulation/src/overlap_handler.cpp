@@ -16,10 +16,14 @@ void OverlapHandler::handle(collision::DetectedOverlapsView const overlaps,
     auto const second_entities{overlaps.entity_entity_overlaps.second_entities()};
     auto const static_entities{overlaps.entity_static_overlaps.entities()};
     auto const damageable = [](EntityId id) { return is_damageable(id.entity_type()); };
-    auto const damage_count{std::ranges::count_if(first_entities, damageable) +
-                            std::ranges::count_if(second_entities, damageable) +
-                            std::ranges::count_if(static_entities, damageable)};
-    events.reserve_additional(static_cast<std::size_t>(damage_count));
+    auto const recipient_count{first_entities.size() + second_entities.size() +
+                               static_entities.size()};
+    if (recipient_count > events.remaining_capacity()) {
+        auto const damage_count{std::ranges::count_if(first_entities, damageable) +
+                                std::ranges::count_if(second_entities, damageable) +
+                                std::ranges::count_if(static_entities, damageable)};
+        events.reserve_additional(static_cast<std::size_t>(damage_count));
+    }
 
     auto const append_damage = [&](EntityId id) {
         if (damageable(id)) {
