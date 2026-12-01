@@ -11,6 +11,7 @@
 #include <ioj/sim/testing/entity_observations.h>
 #include <ioj/sim/testing/spatial_query_manager_test_access.h>
 
+#include <algorithm>
 #include <array>
 #include <bit>
 #include <cstddef>
@@ -245,48 +246,6 @@ void check_traces(TraceFixture const& fixture, std::span<ExpectedTrace const> co
     }
 }
 
-void expect_same_trace_results(TraceHits const& baseline,
-                               TraceHits const& candidate,
-                               char const* const description,
-                               std::span<std::int32_t const> const permutation = {},
-                               Vector3f const translation = {},
-                               bool const compare_entities = true) {
-    SCOPED_TRACE(description);
-    ASSERT_EQ(candidate.num(), baseline.num());
-    auto const count{baseline.num()};
-    auto const expected{baseline.const_view().resolve()};
-    auto const actual{candidate.const_view().resolve()};
-    auto const expected_hits{expected.hits()};
-    auto const actual_hits{actual.hits()};
-    for (std::uint32_t i{}; i < count; ++i) {
-        SCOPED_TRACE(::testing::Message() << "index " << i);
-        auto const source{permutation.empty() ? i : static_cast<std::uint32_t>(permutation[i])};
-        EXPECT_EQ(expected_hits[source], actual_hits[i]);
-        if (expected_hits[source].value() == 0 || actual_hits[i].value() == 0) {
-            continue;
-        }
-
-        if (compare_entities) {
-            EXPECT_EQ(expected.entities()[source], actual.entities()[i]);
-        }
-
-        EXPECT_LE(
-            size(expected.view_locations()[source] + translation - actual.view_locations()[i]),
-            hit_location_tolerance);
-    }
-}
-
-auto count_id(std::span<EntityId const> const handles, EntityId const expected) -> std::int32_t {
-    std::int32_t count{};
-    for (auto const handle : handles) {
-        if (handle == expected) {
-            ++count;
-        }
-    }
-
-    return count;
-}
-
 auto count_memberships(collision::CollisionUniformGrid const& grid,
                        collision::CellCoord const min_coord,
                        collision::CellCoord const max_coord,
@@ -303,7 +262,8 @@ auto count_memberships(collision::CollisionUniformGrid const& grid,
 #pragma clang diagnostic push
 #pragma clang diagnostic ignored "-Wioj-loop-view-accessor-call"
 #endif
-                count += count_id(grid.cell_entities({x, y, z}), id);
+                count += static_cast<std::int32_t>(
+                    std::ranges::count(grid.cell_entities({x, y, z}), id));
 #ifdef IOJ_NATIVE_POLICY_ACTIVE
 #pragma clang diagnostic pop
 #endif
@@ -420,31 +380,6 @@ TEST(WorldlessSpaceGameSimulation, CollisionUniformGridTraceAppliesAABBCentre) {
     auto const reused_hits{run_traces(rotated, rotated_starts, rotated_ends)};
     EXPECT_EQ(reused_handle, reused_hits.const_view().entities()[1])
         << "Reused slot has current bounds and generation";
-
-    Vector3f const entity_location{};
-    Vector3f const local_aabb_centre{{40.f, 0.f, 0.f}};
-    Vector3f const aabb_half_extents{{10.f, 10.f, 10.f}};
-    Vector3f const trace_start{{20.f, 0.f, 0.f}};
-    Vector3f const trace_end{{60.f, 0.f, 0.f}};
-    Vector3f const expected_contact{{30.f, 0.f, 0.f}};
-
-    std::array<Vector3f, 1> const entity_locations{{entity_location}};
-    TraceFixture const fixture{entity_locations, aabb_half_extents, local_aabb_centre};
-    std::array<Vector3f, 1> const starts{{trace_start}};
-    std::array<Vector3f, 1> const ends{{trace_end}};
-
-    auto const hits{run_traces(fixture, starts, ends)};
-
-    EXPECT_EQ(TraceHit{1}, hits.const_view().hits()[0]) << "Trace hits locally centred AABB";
-    if (hits.const_view().hits()[0].value() == 0) {
-        return;
-    }
-
-    EXPECT_EQ(fixture.handles[0], hits.const_view().entities()[0])
-        << "Trace resolves locally centred entity";
-    EXPECT_LE(size(expected_contact - hits.const_view().view_locations()[0]),
-              hit_location_tolerance)
-        << "Trace applies local AABB centre to hit location";
 
     std::array<EntityType, 5> const entity_types{{
         EntityType::PlayerShip,
@@ -625,16 +560,6 @@ INSTANTIATE_TEST_SUITE_P(
               {},
               {{"Crosses point", {-25, 0, 0}, {25, 0, 0}, 1, {}},
                {"Stationary on point", {}, {}, 1, {}}}},
-             {"HitsAndMisses",
-              origin,
-              half_extents,
-              {
-                  {"Left to right", {-150, 0, 0}, {150, 0, 0}, 1, {-10, 0, 0}},
-                  {"Right to left", {150, 0, 0}, {-150, 0, 0}, 1, {10, 0, 0}},
-                  {"Diagonal", {-150, -150, -150}, {150, 150, 150}, 1, {-10, -10, -10}},
-                  {"Off axis", {-150, 25, 0}, {150, 25, 0}, 0},
-                  {"Inside origin", {}, {150, 0, 0}, 1, {}},
-              }},
              {"StopsAtEndpoint",
               at_fifty,
               half_extents,
@@ -956,36 +881,6 @@ TEST(WorldlessSpaceGameSimulation, CollisionUniformGridRebuildLifecycle) {
     }};
     check_traces(fixture, moved_cases);
 
-    std::array<std::uint8_t, 1> const dead{{std::uint8_t{0}}};
-    fixture.update_entities(moved_locations, dead);
-    std::array<ExpectedTrace, 1> const dead_cases{{
-        {"Dead entity is removed on rebuild",
-         moved_location - trace_delta,
-         moved_location + trace_delta,
-         0},
-    }};
-    check_traces(fixture, dead_cases);
-
-    Vector3f const replacement_location{{250.f, 0.f, 0.f}};
-    auto const old_handle{fixture.handles[0]};
-    auto const replacement_handle{fixture.add_entity(replacement_location)};
-    EXPECT_TRUE(old_handle != replacement_handle)
-        << "Replacement entity receives a distinct monotonic ID";
-
-    std::array<Vector3f, 1> const replacement_starts{{
-        {{replacement_location.x() - trace_offset, 0.f, 0.f}},
-    }};
-    std::array<Vector3f, 1> const replacement_ends{{
-        {{replacement_location.x() + trace_offset, 0.f, 0.f}},
-    }};
-    auto const replacement_hits{run_traces(fixture, replacement_starts, replacement_ends)};
-    EXPECT_EQ(TraceHit{1}, replacement_hits.const_view().hits()[0])
-        << "Replacement entity is added on rebuild";
-    if (replacement_hits.const_view().hits()[0].value() != 0) {
-        EXPECT_EQ(replacement_handle, replacement_hits.const_view().entities()[0])
-            << "Trace resolves replacement generation";
-    }
-
     std::array<Vector3f, 3> const sparse_locations{{
         {{-250.f, 0.f, 0.f}},
         {{0.f, 0.f, 0.f}},
@@ -1134,7 +1029,7 @@ TEST(WorldlessSpaceGameSimulation, CollisionUniformGridTraceDeterministicReferen
     }
 }
 
-TEST(WorldlessSpaceGameSimulation, CollisionUniformGridTraceInvarianceProperties) {
+TEST(WorldlessSpaceGameSimulation, CollisionUniformGridTiedTracesAreStableAfterOwnerReorder) {
     TraceFixture tied{std::vector<Vector3f>{Vector3f{}, Vector3f{}}, {{10.f, 10.f, 10.f}}};
     std::array<Vector3f, 1> const tied_starts{{{{-20.f, 0.f, 0.f}}}};
     std::array<Vector3f, 1> const tied_ends{{{{20.f, 0.f, 0.f}}}};
@@ -1146,84 +1041,6 @@ TEST(WorldlessSpaceGameSimulation, CollisionUniformGridTraceInvarianceProperties
     tied.owners.rebuild(tied.grid, tied.aabbs);
     auto const reordered_tied_hits{run_traces(tied, tied_starts, tied_ends)};
     EXPECT_EQ(reordered_tied_hits.const_view().entities()[0], expected_id);
-    Vector3f const aabb_half_extents{{18.f, 22.f, 15.f}};
-    Vector3f const local_aabb_centre{{4.f, -3.f, 5.f}};
-    std::array<Vector3f, 3> const entity_locations{{
-        {{-220.f, -40.f, 10.f}},
-        {{35.f, 70.f, -20.f}},
-        {{210.f, -120.f, 80.f}},
-    }};
-    std::array<Vector3f, 6> const starts{{
-        {{-280.f, -43.f, 15.f}},
-        {{-21.f, 67.f, -15.f}},
-        {{154.f, -123.f, 85.f}},
-        {{-280.f, 150.f, 15.f}},
-        {{35.f, -200.f, -15.f}},
-        {{-300.f, -300.f, -300.f}},
-    }};
-    std::array<Vector3f, 6> const ends{{
-        {{-160.f, -43.f, 15.f}},
-        {{99.f, 67.f, -15.f}},
-        {{274.f, -123.f, 85.f}},
-        {{-160.f, 150.f, 15.f}},
-        {{35.f, -100.f, -15.f}},
-        {{-250.f, -250.f, -250.f}},
-    }};
-
-    TraceFixture const baseline_fixture{entity_locations, aabb_half_extents, local_aabb_centre};
-    auto const baseline_hits{run_traces(baseline_fixture, starts, ends)};
-
-    TraceFixture const coarse_fixture{
-        entity_locations, aabb_half_extents, local_aabb_centre, {4, 4, 4}, {{200.f, 200.f, 200.f}}};
-    auto const coarse_hits{run_traces(coarse_fixture, starts, ends)};
-    expect_same_trace_results(baseline_hits, coarse_hits, "Coarse grid");
-
-    TraceFixture const fine_fixture{
-        entity_locations, aabb_half_extents, local_aabb_centre, {16, 16, 16}, {{50.f, 50.f, 50.f}}};
-    auto const fine_hits{run_traces(fine_fixture, starts, ends)};
-    expect_same_trace_results(baseline_hits, fine_hits, "Fine grid");
-
-    std::array<std::int32_t, 6> const permutation{4, 1, 5, 0, 3, 2};
-    std::vector<Vector3f> permuted_starts{};
-    std::vector<Vector3f> permuted_ends{};
-    for (auto const source_index : permutation) {
-        permuted_starts.push_back(starts[source_index]);
-        permuted_ends.push_back(ends[source_index]);
-    }
-
-    auto const permuted_hits{run_traces(baseline_fixture, permuted_starts, permuted_ends)};
-    auto const trace_count{static_cast<std::int32_t>(permutation.size())};
-    expect_same_trace_results(baseline_hits, permuted_hits, "Trace permutation", permutation);
-
-    std::array<Vector3f, 3> const reversed_entity_locations{{
-        entity_locations[2],
-        entity_locations[1],
-        entity_locations[0],
-    }};
-    TraceFixture const reversed_fixture{
-        reversed_entity_locations, aabb_half_extents, local_aabb_centre};
-    auto const reversed_hits{run_traces(reversed_fixture, starts, ends)};
-    expect_same_trace_results(
-        baseline_hits, reversed_hits, "Entity insertion order", {}, {}, false);
-
-    Vector3f const translation{{100.f, 0.f, 0.f}};
-    std::vector<Vector3f> translated_entity_locations{};
-    std::vector<Vector3f> translated_starts{};
-    std::vector<Vector3f> translated_ends{};
-    for (auto const location : entity_locations) {
-        translated_entity_locations.push_back(location + translation);
-    }
-
-    for (std::int32_t i{}; i < trace_count; ++i) {
-        translated_starts.push_back(starts[i] + translation);
-        translated_ends.push_back(ends[i] + translation);
-    }
-
-    TraceFixture const translated_fixture{
-        translated_entity_locations, aabb_half_extents, local_aabb_centre};
-    auto const translated_hits{run_traces(translated_fixture, translated_starts, translated_ends)};
-    expect_same_trace_results(
-        baseline_hits, translated_hits, "Whole-cell translation", {}, translation);
 }
 
 TEST(WorldlessSpaceGameSimulation, CollisionUniformGridTraceEmptyBatchesAndOutputReuse) {

@@ -96,16 +96,6 @@ TEST(WorldlessSpaceGameSimulation, TurretsKillEnemy) {
     ASSERT_EQ(survivors.num(), 1);
     EXPECT_EQ(survivors.teams()[0], Team::Blue);
     EXPECT_EQ(simulation.entity_ledger().count_kills(Team::Blue), 1);
-}
-
-TEST(WorldlessSpaceGameSimulation, TurretsClearTargetsAfterEnemyDies) {
-    LevelSim simulation{make_turret_duel(100), *std::pmr::new_delete_resource()};
-    simulation.start();
-    simulation.advance(3.0);
-
-    ASSERT_EQ(simulation.entity_ledger().count_kills(Team::Blue), 1);
-    auto const survivors{simulation.turrets().get_entities()};
-    ASSERT_EQ(survivors.num(), 1);
     EXPECT_FALSE(survivors.target_ids()[0].is_valid());
 }
 

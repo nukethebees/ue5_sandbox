@@ -210,18 +210,6 @@ TEST(SimulationBenchmarkRunner, RejectsPlayerBoundsOutsideTheCollisionGrid) {
     EXPECT_TRUE(result.error().contains("outside the collision grid")) << result.error();
 }
 
-TEST(SimulationBenchmarkRunner, LoadsCompilesAndAdvancesExistingLevel) {
-    auto const level_path{std::filesystem::path{IOJ_PROJECT_SOURCE_DIR} / "LevelScripts" /
-                          "DevThreeSecondFailure/DevThreeSecondFailure.scm"};
-    auto const result{run_benchmark({.level_path = level_path, .simulated_seconds = 0.01})};
-
-    ASSERT_TRUE(result.has_value()) << result.error();
-    EXPECT_EQ(result->level_id, "dev-three-second-failure");
-    EXPECT_EQ(result->requested_ticks.value(), 1);
-    EXPECT_EQ(result->completed_ticks.value(), 1);
-    EXPECT_EQ(result->alive_entities, 1);
-}
-
 TEST(SimulationBenchmarkRunner, AdvancesOneTickPerCallAtAnyRequestedGameSpeed) {
     auto const level_path{std::filesystem::path{IOJ_PROJECT_SOURCE_DIR} / "LevelScripts" /
                           "DevThreeSecondFailure/DevThreeSecondFailure.scm"};
@@ -229,6 +217,8 @@ TEST(SimulationBenchmarkRunner, AdvancesOneTickPerCallAtAnyRequestedGameSpeed) {
         run_benchmark({.level_path = level_path, .simulated_seconds = 0.05, .game_speed = 2})};
 
     ASSERT_TRUE(result.has_value()) << result.error();
+    EXPECT_EQ(result->level_id, "dev-three-second-failure");
+    EXPECT_EQ(result->alive_entities, 1);
     EXPECT_EQ(result->requested_ticks.value(), 3);
     EXPECT_EQ(result->completed_ticks.value(), 3);
     EXPECT_EQ(result->advance_calls, 3u);

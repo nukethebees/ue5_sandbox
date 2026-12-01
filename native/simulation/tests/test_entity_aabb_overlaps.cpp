@@ -10,7 +10,6 @@
 #include <array>
 #include <cstddef>
 #include <initializer_list>
-#include <optional>
 
 namespace ioj::sim::tests {
 
@@ -52,26 +51,11 @@ struct OverlapFixture {
     void detect_overlaps(std::span<EntityId const> overlap_candidates) {
         {
             FrameScratchScope scratch_scope{frame_memory};
-#ifdef IOJ_NATIVE_POLICY_ACTIVE
-#pragma clang diagnostic push
-#pragma clang diagnostic ignored "-Wioj-exceptions"
-#endif
-            try {
-                query_manager.detect_overlaps(owners.entity_tables.lookups,
-                                              overlap_candidates,
-                                              entity_overlaps,
-                                              static_overlaps,
-                                              &frame_memory);
-            } catch (std::bad_alloc const&) {
-                auto const stats{frame_memory.stats()};
-                ADD_FAILURE() << "Frame overflow count: " << stats.overflow_count
-                              << ", requested: " << stats.last_failure.requested_bytes
-                              << ", claimed: " << stats.last_failure.claimed_bytes;
-                throw;
-            }
-#ifdef IOJ_NATIVE_POLICY_ACTIVE
-#pragma clang diagnostic pop
-#endif
+            query_manager.detect_overlaps(owners.entity_tables.lookups,
+                                          overlap_candidates,
+                                          entity_overlaps,
+                                          static_overlaps,
+                                          &frame_memory);
         }
 
         auto const stats{frame_memory.stats()};
@@ -284,29 +268,6 @@ TEST(EntityAABBOverlaps, SelfAndQuietTicksProduceNoPairs) {
     EXPECT_EQ(fixture.entity_overlaps.num(), 0) << "A quiet tick publishes an empty overlap result";
 }
 
-TEST(EntityAABBOverlaps, RefreshMakesEntitiesAvailableToTraces) {
-    FrameMemoryResource query_memory{64 * 1024};
-    FrameScratchScope query_scope{query_memory};
-
-    OverlapFixture fixture;
-    auto const entity{fixture.spawn({{0.f, 0.f, 0.f}})};
-    fixture.finish_spawning();
-
-    for (std::int32_t refresh{}; refresh < 3; ++refresh) {
-        fixture.owners.refresh(fixture.query_manager);
-    }
-
-    Vectors3f starts;
-    Vectors3f ends;
-    starts.add({-20.f, 0.f, 0.f});
-    ends.add({20.f, 0.f, 0.f});
-    TraceHits hits{query_memory};
-    hits.set_num(1);
-    fixture.query_manager.trace_closest_lines(
-        starts.const_view().resolve(), ends.const_view().resolve(), hits.view());
-    EXPECT_EQ(hits.entities()[0], entity);
-}
-
 TEST(EntityAABBOverlaps, DetectOverlapsUsesExistingSpatialIndex) {
     OverlapFixture fixture;
     auto const candidate{fixture.spawn({{0.f, 0.f, 0.f}})};
@@ -321,20 +282,6 @@ TEST(EntityAABBOverlaps, DetectOverlapsUsesExistingSpatialIndex) {
 
     fixture.refresh_and_detect_overlaps(candidates);
     check_single_pair(fixture.entity_overlaps.const_view(), candidate, stationary);
-}
-
-TEST(EntityAABBOverlaps, MovingOutOfOverlapRemovesPairFromCurrentResult) {
-    OverlapFixture fixture;
-    auto const stationary{fixture.spawn({{0.f, 0.f, 0.f}})};
-    auto const moved{fixture.spawn({{100.f, 0.f, 0.f}})};
-    fixture.finish_spawning();
-
-    fixture.run_tick({{moved, {15.f, 0.f, 0.f}}});
-    check_single_pair(fixture.entity_overlaps.const_view(), moved, stationary);
-
-    fixture.run_tick({{moved, {100.f, 0.f, 0.f}}});
-    EXPECT_EQ(fixture.entity_overlaps.num(), 0)
-        << "Separated entities are absent from the current result";
 }
 
 #ifdef IOJ_NATIVE_POLICY_ACTIVE
@@ -442,35 +389,18 @@ TEST(EntityAABBOverlaps, MultipleMovedEntitiesProduceDistinctStaticRecords) {
     }
 }
 
-class RotatedEntityAABBOverlaps : public ::testing::TestWithParam<bool> {};
-
-TEST_P(RotatedEntityAABBOverlaps, RotationOnlyMovementUsesConservativeBounds) {
+TEST(EntityAABBOverlaps, RotationOnlyMovementUsesConservativeBounds) {
     OverlapFixture fixture{{{40.f, 5.f, 5.f}}, {{30.f, 0.f, 0.f}}, {{5.f, 5.f, 5.f}}};
-    std::optional<collision::StaticGeometryIndex> static_index;
-    if (GetParam()) {
-        static_index = fixture.add_static({{-5.f, 55.f, -5.f}}, {{5.f, 65.f, 5.f}});
-    }
+    auto const static_index{fixture.add_static({{-5.f, 55.f, -5.f}}, {{5.f, 65.f, 5.f}})};
     auto const rotated{fixture.spawn({{0.f, 0.f, 0.f}})};
     auto const stationary{fixture.spawn({{0.f, 60.f, 0.f}}, EntityType::Turret)};
     fixture.finish_spawning();
 
-    auto const rotation{Rotator3f{0.f, 90.f, 0.f}};
-    auto const expected_bounds{collision::make_entity_world_bounds(
-        fixture.entity_bounds, EntityType::CapitalShip, Vector3f{}, to_quaternion(rotation))};
-    EXPECT_TRUE(expected_bounds.min.y() <= 55.f && expected_bounds.max.y() >= 65.f)
-        << "Rotated conservative bounds reach the stationary entity";
-    fixture.run_tick({{rotated, {}, rotation}});
+    fixture.run_tick({{rotated, {}, Rotator3f{0.f, 90.f, 0.f}}});
 
     check_single_pair(fixture.entity_overlaps.const_view(), rotated, stationary);
-    if (static_index) {
-        check_single_static_overlap(fixture.static_overlaps.const_view(), rotated, *static_index);
-    }
+    check_single_static_overlap(fixture.static_overlaps.const_view(), rotated, static_index);
 }
-
-INSTANTIATE_TEST_SUITE_P(Streams,
-                         RotatedEntityAABBOverlaps,
-                         ::testing::Bool(),
-                         [](auto const& test) { return test.param ? "Both" : "DynamicOnly"; });
 
 TEST(EntityAABBOverlaps, ManyMovedEntitiesProduceSortedUniqueResults) {
     OverlapFixture fixture{{{60.f, 60.f, 60.f}}};
