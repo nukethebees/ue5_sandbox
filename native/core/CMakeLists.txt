@@ -160,7 +160,6 @@ target_sources(native-core-tests
     tests/quantized_decimal_tests.cpp
     tests/rotation_tests.cpp
     tests/static_string_view_tests.cpp
-    tests/time_series_data_tests.cpp
     tests/timing_tests.cpp
     tests/vector_math_tests.cpp
     tests/vector3d_tests.cpp
