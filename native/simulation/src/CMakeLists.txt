@@ -122,7 +122,6 @@ set(tasks_headers
   instruction.h
   instruction_handle.h
   task_allocation_context.h
-  task_entity_count.h
   task_id.h
   task_manager.h
 )

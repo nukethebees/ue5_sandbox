@@ -25,6 +25,13 @@ class EntityLookupTables {
         return tables_[type];
     }
 
+    [[nodiscard]] auto has_live_handle(EntityId id) const noexcept -> bool {
+        assert(id.is_valid());
+        auto const handles{for_type(id.entity_type()).entries()};
+        assert(id.index() < handles.size());
+        return handles[id.index()].is_valid();
+    }
+
     // Require ascending type runs, with optional null IDs only at the end.
     // Exclude the null tail from lookup and leave its output handles invalid.
     void lookup_handles(std::span<EntityId const> const ids,

@@ -5,7 +5,6 @@
 #include <ioj/sim/expressions/expr_handle.h>
 #include <ioj/sim/tasks/instruction.h>
 #include <ioj/sim/tasks/instruction_handle.h>
-#include <ioj/sim/tasks/task_entity_count.h>
 #include <ioj/sim/tasks/task_id.h>
 #include <ioj/team_array.h>
 
@@ -22,17 +21,14 @@ class EntityLedger;
 }
 
 namespace ioj::sim::tasks {
-struct ExecutorConstView;
 struct TaskAllocationContext;
 
 // Store task programs. Allocate them to entities.
 class TaskManager {
   public:
-    using Counts = std::pmr::vector<TaskEntityCount>;
     using AllocationCountdown = std::uint32_t;
     using TaskValue = std::int64_t;
 
-    static constexpr TaskId idle_task{0};
     static constexpr InstructionHandle idle_instruction{0};
     static constexpr Instruction jump_to_idle{Instruction::make_jump(idle_instruction)};
     static constexpr AllocationCountdown allocation_period_ticks{60};
@@ -55,11 +51,9 @@ class TaskManager {
     // Entity registration
     /* **************************************** */
     void register_entities(Team team, std::span<EntityId const> ids);
-    void finish_task(Team team, EntityId entity, TaskId task);
-    // Publish the whole death batch to the ledger before unregistering its executors.
-    void unregister_dead_entities(std::span<EntityId const> victims,
-                                  ExecutorConstView executors,
-                                  EntityLedger const& ledger);
+    void finish_task(Team team, EntityId entity);
+    // Publish the whole death batch to the ledger before pruning the free lists.
+    void unregister_dead_fighters(EntityLedger const& ledger);
 
     /* **************************************** */
     // Accessors
@@ -84,8 +78,6 @@ class TaskManager {
     void allocate(TaskAllocationContext ctx);
 
   private:
-    void release_assignment(Team team, EntityId entity, TaskId task);
-
     std::pmr::vector<Instruction> instructions_;
 
     std::pmr::vector<InstructionHandle> task_entries_;
@@ -93,7 +85,6 @@ class TaskManager {
 
     AllocationCountdown allocation_countdown_{initial_allocation_countdown};
     TeamArray<std::pmr::vector<TaskId>> active_tasks_;
-    TeamEntityArray<Counts> task_entity_allocations_;
     TeamEntityArray<std::pmr::vector<EntityId>> free_entities_;
 
     std::size_t next_trigger_definition_{};

@@ -16,14 +16,12 @@
 namespace ioj::sim::tasks {
 struct ExecutorConstView {
     EntityType entity_type{};
-    std::span<TaskId const> current_tasks;
     std::span<TaskId const> pending_tasks;
     std::span<InstructionHandle const> current_instructions;
 };
 
 struct ExecutorView {
     EntityType entity_type{};
-    std::span<TaskId> current_tasks;
     std::span<TaskId> pending_tasks;
     std::span<InstructionHandle> current_instructions;
 };
@@ -48,8 +46,7 @@ struct ExecutorTable : EntityTableOperations {
     template <typename Self, typename Func>
     decltype(auto) with_columns(this Self& self, EntityType const type, Func&& func) {
         auto const subspan{subspan_for(type)};
-        return std::forward<Func>(func)(subspan(self.current_tasks),
-                                        subspan(self.pending_tasks),
+        return std::forward<Func>(func)(subspan(self.pending_tasks),
                                         subspan(self.current_instructions));
     }
 
@@ -61,7 +58,6 @@ struct ExecutorTable : EntityTableOperations {
 
   public:
     // Keep lifetime slots allocated; index each type's view with EntityId::index().
-    std::pmr::vector<TaskId> current_tasks;
     std::pmr::vector<TaskId> pending_tasks;
     std::pmr::vector<InstructionHandle> current_instructions;
 };

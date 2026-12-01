@@ -396,10 +396,9 @@ void LevelSim::advance_tick(float const tick_period) {
                     auto const count{deaths.num() - first_death};
                     auto const tick{clock_.get_completed_ticks()};
                     entity_ledger_.record_deaths(deaths.const_view(first_death, count), tick);
-                    task_manager_.unregister_dead_entities(
-                        deaths.victims().subspan(first_fighter, fighter_count),
-                        entity_tables_.executors.const_view<EntityType::Fighter>(),
-                        entity_ledger_);
+                    if (fighter_count != 0) {
+                        task_manager_.unregister_dead_fighters(entity_ledger_);
+                    }
                 }
 
                 // Evaluate final health and deaths before invalidating row mappings.

@@ -37,13 +37,6 @@
 
 namespace ioj::sim::fighters {
 
-static auto is_target_alive(EntityId const target, EntityLookupTables const& lookups) -> bool {
-    assert(target.is_valid());
-    auto const handles{lookups.for_type(target.entity_type()).entries()};
-    assert(target.index() < handles.size());
-    return handles[target.index()].is_valid();
-}
-
 static auto is_instruction_complete(tasks::Instruction const instruction,
                                     EntityLookupTables const& lookups) -> bool {
     switch (instruction.kind()) {
@@ -53,7 +46,7 @@ static auto is_instruction_complete(tasks::Instruction const instruction,
             // TODO: Check MoveTo arrival; keep Idle incomplete.
             return false;
         case tasks::InstructionKind::Kill:
-            return !is_target_alive(instruction.kill(), lookups);
+            return !lookups.has_live_handle(instruction.kill());
         default:
             assert(false && "Invalid instruction kind");
             break;
@@ -200,7 +193,7 @@ void Sim::plan_instructions(ThinkingInputs const inputs) {
     auto const count{data.num()};
     for (std::uint32_t row{}; row < count; ++row) {
         if (target_ids[row].is_valid() &&
-            !is_target_alive(target_ids[row], inputs.entity_tables.lookups)) {
+            !inputs.entity_tables.lookups.has_live_handle(target_ids[row])) {
             target_ids[row] = {};
         }
 
@@ -233,9 +226,7 @@ void Sim::plan_instructions(ThinkingInputs const inputs) {
                 clear_task_intent(row);
                 current_instruction = instruction.jump();
                 if (current_instruction == tasks::TaskManager::idle_instruction) {
-                    auto& task{executors.current_tasks[index]};
-                    manager.finish_task(teams[row], entity_ids[row], task);
-                    task = tasks::TaskManager::idle_task;
+                    manager.finish_task(teams[row], entity_ids[row]);
                 }
                 break;
             default:
@@ -251,7 +242,6 @@ void Sim::change_task(std::uint32_t const row,
 
     auto const executors{inputs.entity_tables.executors.view<EntityType::Fighter>()};
     auto const index{entities_.const_view().entity_ids()[row].index()};
-    executors.current_tasks[index] = task;
     executors.current_instructions[index] = inputs.task_manager.first_instruction(task);
     executors.pending_tasks[index] = {};
 }

@@ -624,14 +624,14 @@ TEST(NativeSimulation, KillTaskValuesMergeByTeamAndTargetAcrossDiscoveryPasses) 
     ASSERT_EQ(fighters.num(), 1);
     auto const index{fighters.entity_ids()[0].index()};
     auto const executors{simulation.entity_tables().executors.const_view<EntityType::Fighter>()};
-    EXPECT_EQ(executors.current_tasks[index], tasks::TaskManager::idle_task);
+    EXPECT_EQ(executors.current_instructions[index], tasks::TaskManager::idle_instruction);
     EXPECT_FALSE(executors.pending_tasks[index].is_valid());
 
     events.add_trigger(root, std::array{bonus, bonus});
     advance_to_next_allocation();
     EXPECT_EQ(manager.task_value(green), 20);
     EXPECT_EQ(manager.task_value(blue), 3005);
-    EXPECT_EQ(executors.current_tasks[index], green);
+    EXPECT_EQ(executors.current_instructions[index], manager.first_instruction(green));
 }
 
 TEST(NativeSimulation, RunsWithoutACompletionOrDurationEvent) {

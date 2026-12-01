@@ -39,7 +39,6 @@ TEST(EntityTables, PreservesLifetimeSlotsWhenOwnerRowsMove) {
         executors.initialise_entities<EntityType::Fighter>(owners);
         auto const executor_view{executors.view<EntityType::Fighter>()};
         for (auto const id : owners) {
-            executor_view.current_tasks[id.index()] = tasks::TaskId{id.index()};
             executor_view.current_instructions[id.index()] =
                 tasks::InstructionHandle{id.index() + 10};
         }
@@ -51,15 +50,12 @@ TEST(EntityTables, PreservesLifetimeSlotsWhenOwnerRowsMove) {
         auto const count{owners.size()};
         for (std::uint32_t row{}; row < count; ++row) {
             EXPECT_EQ(view.health(owners[row]), values[owners[row].index()]);
-            EXPECT_EQ(executor_view.current_tasks[owners[row].index()],
-                      tasks::TaskId{owners[row].index()});
             EXPECT_FALSE(executor_view.pending_tasks[owners[row].index()].is_valid());
             EXPECT_EQ(executor_view.current_instructions[owners[row].index()],
                       tasks::InstructionHandle{owners[row].index() + 10});
         }
         for (std::uint32_t index{}; index < value_count; ++index) {
             EXPECT_EQ(view.health(EntityId{index, EntityType::Fighter}), values[index]);
-            EXPECT_EQ(executor_view.current_tasks[index], tasks::TaskId{index});
         }
     };
     run_case({});
