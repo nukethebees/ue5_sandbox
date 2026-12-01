@@ -27,7 +27,6 @@ target_sources(native-core
     include/ioj/monotonic_clock.h
     include/ioj/memory/allocation.h
     include/ioj/memory/bump_resource.h
-    include/ioj/linked_vector.h
     include/ioj/memory/statistics.h
     include/ioj/speed_response.h
     include/ioj/diagnostics.h
@@ -148,7 +147,6 @@ target_sources(native-core-tests
     tests/frame_array_tests.cpp
     tests/frame_memory_resource_tests.cpp
     tests/bump_resource_tests.cpp
-    tests/linked_vector_tests.cpp
     tests/countdown_tests.cpp
     tests/enum_array_tests.cpp
     tests/enum_range_tests.cpp
