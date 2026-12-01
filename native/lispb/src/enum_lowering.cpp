@@ -407,9 +407,9 @@ class EnumLowering : public CppIRBuilder {
 
         auto const underlying{type_spelling(enum_underlying_type(ctx, schema))};
         auto const unsigned_storage{
-            std::ranges::any_of(fixed_width_integer_types, [&](auto const& type) {
-                return !type.is_signed &&
-                       (underlying == type.name || underlying == type.native_name);
+            std::ranges::any_of(fixed_width_integer_types, [&](auto const& entry) {
+                return !entry.type.is_signed() &&
+                       (underlying == entry.name || underlying == entry.native_name);
             })};
         auto code = [&](std::size_t const ordinal) { return *domains.code(domain, ordinal); };
         auto member = [&](std::size_t const ordinal) {

@@ -515,20 +515,20 @@ auto CppTypes::integer_type(CppTypeId const type) const -> IntegerType {
     auto const name{spelling(base)};
     for (auto const& integer : fixed_width_integer_types) {
         if (name == integer.native_name) {
-            return {static_cast<unsigned>(integer.width), integer.is_signed};
+            return integer.type;
         }
     }
     if (name == "int" || name == "signed int" || name == "signed") {
-        return {32, true};
+        return IntegerType{IntegerWidth::bits_32, true};
     }
     if (name == "unsigned" || name == "unsigned int") {
-        return {32, false};
+        return IntegerType{IntegerWidth::bits_32, false};
     }
     if (name == "signed char") {
-        return {8, true};
+        return IntegerType{IntegerWidth::bits_8, true};
     }
     if (name == "unsigned char") {
-        return {8, false};
+        return IntegerType{IntegerWidth::bits_8, false};
     }
     return {};
 }

@@ -5,6 +5,7 @@ cpp_file_flags.h
 cpp_ir_builder.h
 expr_kind.h
 function_flags.h
+integer_type.h
 node_kind.h
 parameter_passing.h
 record_kind.h

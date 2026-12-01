@@ -129,6 +129,20 @@
     (value declaration_macro)
     (projections (cpp))))
 
+(module compiler_integer_type
+  :header "integer_type.h"
+  :namespace lispb::codegen
+  (enum IntegerWidth std::uint8_t :bit-width 7
+    (value bits_8 :value 3)
+    (value bits_16 :value 4)
+    (value bits_32 :value 5)
+    (value bits_64 :value 6)
+    (projections (cpp)))
+  (record IntegerType :layout packed :bits 8 :invalid-value 0xff
+    (member width @IntegerWidth)
+    (member is_signed bool :bits 1)
+    (projections (cpp :storage std::uint8_t))))
+
 (module compiler_function_flags
   :header "function_flags.h"
   :namespace lispb::codegen

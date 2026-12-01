@@ -35,6 +35,7 @@
 #include <codegen/ast/template_parameter_kind.h>
 #include <codegen/ast/unary_operator.h>
 #include <codegen/cpp_string.h>
+#include <codegen/fixed_width_integer_types.h>
 #include <lispb/indices.h>
 #include <lispb/strings.h>
 
@@ -702,7 +703,7 @@ auto CppRenderer::declaration_destination(SymbolBinding symbol) -> TypeDestinati
 }
 auto CppRenderer::destination_type(CppTypeId type, EnvironmentId environment) -> TypeDestination {
     type = ir_.types.unqualified_type(type);
-    if (type.value == 0 || ir_.types.integer_type(type).bits != 0) {
+    if (type.value == 0 || ir_.types.integer_type(type).is_valid()) {
         return {type, environment};
     }
     auto const symbol{type_symbol(type, environment)};
@@ -749,12 +750,33 @@ auto CppRenderer::expr_precedence(Expr expr) -> int {
             return 12;
     }
 }
+namespace {
+auto integer_maximum(IntegerType type) -> std::uint64_t {
+    auto const value_bits{bit_count(type.width()) - type.is_signed()};
+    return value_bits == 64 ? std::numeric_limits<std::uint64_t>::max()
+                            : (std::uint64_t{1} << value_bits) - 1;
+}
+
+auto integer_contains(IntegerType type, SignedMagnitude value) -> bool {
+    if (!type.is_valid()) {
+        return false;
+    }
+    auto const maximum{integer_maximum(type)};
+    return value.negative ? type.is_signed() && value.magnitude <= maximum + 1
+                          : value.magnitude <= maximum;
+}
+
+auto promoted_integer_type(IntegerType type) -> IntegerType {
+    return type.width() < IntegerWidth::bits_32 ? IntegerType{IntegerWidth::bits_32, true} : type;
+}
+}
+
 auto CppRenderer::brace_integer_type(CppTypeId type, EnvironmentId scope) -> IntegerType {
     auto const shape{ir_.types.shapes_[type.value - 1]};
     if (shape.unqualified_type.value != 0) {
         return {};
     }
-    if (auto const integer{ir_.types.integer_type(type)}; integer.bits != 0) {
+    if (auto const integer{ir_.types.integer_type(type)}; integer.is_valid()) {
         return integer;
     }
     auto const symbol{type_symbol(type, scope)};
@@ -796,9 +818,9 @@ auto CppRenderer::integer_constant(Expr const value) const -> std::optional<Inte
             if (!result) {
                 return std::nullopt;
             }
-            result->type = result->type.promoted();
+            result->type = promoted_integer_type(result->type);
             result->number.negative = !result->number.negative && result->number.magnitude != 0;
-            if (!result->type.is_signed || !result->type.contains(result->number)) {
+            if (!result->type.is_signed() || !integer_contains(result->type, result->number)) {
                 return std::nullopt;
             }
             return result;
@@ -810,9 +832,10 @@ auto CppRenderer::integer_constant(Expr const value) const -> std::optional<Inte
             }
             auto result{integer_constant(ir_.binary_exprs_.left[index])};
             auto const right{integer_constant(ir_.binary_exprs_.right[index])};
-            if (!result || !right || !result->number.negative || !result->type.is_signed ||
-                result->number.magnitude != result->type.maximum() || right->number.negative ||
-                right->number.magnitude != 1 || right->type != IntegerType{32, true}) {
+            if (!result || !right || !result->number.negative || !result->type.is_signed() ||
+                result->number.magnitude != integer_maximum(result->type) ||
+                right->number.negative || right->number.magnitude != 1 ||
+                right->type != IntegerType{IntegerWidth::bits_32, true}) {
                 return std::nullopt;
             }
             ++result->number.magnitude;
@@ -833,7 +856,7 @@ auto CppRenderer::is_numeric_initializer(Syntax const value) const -> bool {
         case ExprKind::literal: {
             auto const type{ir_.expression_type(expr)};
             return type == ir_.types.std.f32 || type == ir_.types.std.f64 ||
-                   ir_.types.integer_type(type).bits != 0;
+                   ir_.types.integer_type(type).is_valid();
         }
         case ExprKind::f32_literal:
         case ExprKind::f64_literal:
@@ -853,17 +876,17 @@ auto CppRenderer::append_integer_constant(std::string& output,
                                           TypeDestination const destination,
                                           RenderContext const& ctx) -> bool {
     auto const resolved{destination_type(destination.type, destination.scope)};
-    auto const fits{ir_.types.integer_type(resolved.type).contains(value.number)};
+    auto const fits{integer_contains(ir_.types.integer_type(resolved.type), value.number)};
     if (emission == IntegerEmission::initializer && !fits) {
         return false;
     }
 
     auto const preserve_type{emission == IntegerEmission::preserve_type || !fits};
-    bool const small{preserve_type && value.type.bits < 32};
+    bool const small{preserve_type && value.type.width() < IntegerWidth::bits_32};
     bool const conversion{emission == IntegerEmission::conversion};
     bool const braces{
         conversion &&
-        brace_integer_type(destination.type, destination.scope).contains(value.number) &&
+        integer_contains(brace_integer_type(destination.type, destination.scope), value.number) &&
         ir_.types.spelling(destination.type).find_first_of(" \t\r\n*&") == std::string_view::npos};
     if (conversion) {
         if (!braces) {
@@ -874,16 +897,17 @@ auto CppRenderer::append_integer_constant(std::string& output,
     }
     if (small) {
         auto const& types{ir_.types.std};
-        auto const type{value.type.is_signed ? (value.type.bits == 8 ? types.i8 : types.i16)
-                                             : (value.type.bits == 8 ? types.u8 : types.u16)};
+        auto const type{value.type.is_signed()
+                            ? (value.type.width() == IntegerWidth::bits_8 ? types.i8 : types.i16)
+                            : (value.type.width() == IntegerWidth::bits_8 ? types.u8 : types.u16)};
         append_type(output, type, ctx);
         output += '{';
     }
 
     std::string_view suffix;
     if (preserve_type && !small) {
-        if (value.type.bits == 64) {
-            if (value.type.is_signed) {
+        if (value.type.width() == IntegerWidth::bits_64) {
+            if (value.type.is_signed()) {
                 if constexpr (std::same_as<std::int64_t, long>) {
                     suffix = "L";
                 } else {
@@ -896,7 +920,7 @@ auto CppRenderer::append_integer_constant(std::string& output,
                     suffix = "ULL";
                 }
             }
-        } else if (!value.type.is_signed) {
+        } else if (!value.type.is_signed()) {
             suffix = "U";
         }
     } else if (!value.number.negative &&
@@ -904,9 +928,10 @@ auto CppRenderer::append_integer_constant(std::string& output,
         suffix = "ULL";
     }
 
-    bool const signed_minimum{value.number.negative && value.type.bits >= 32 &&
-                              value.number.magnitude == value.type.maximum() + 1 &&
-                              (preserve_type || value.type.bits == 64)};
+    bool const signed_minimum{value.number.negative &&
+                              value.type.width() >= IntegerWidth::bits_32 &&
+                              value.number.magnitude == integer_maximum(value.type) + 1 &&
+                              (preserve_type || value.type.width() == IntegerWidth::bits_64)};
     if (signed_minimum) {
         output += '(';
     }
@@ -946,16 +971,16 @@ auto CppRenderer::append_conditional_initializer(std::string& output,
         return false;
     }
 
-    auto const left{when_true->type.promoted()};
-    auto const right{when_false->type.promoted()};
-    auto const common{left.bits > right.bits ? left
-                      : right.bits > left.bits
+    auto const left{promoted_integer_type(when_true->type)};
+    auto const right{promoted_integer_type(when_false->type)};
+    auto const common{left.width() > right.width() ? left
+                      : right.width() > left.width()
                           ? right
-                          : IntegerType{left.bits, left.is_signed && right.is_signed}};
+                          : IntegerType{left.width(), left.is_signed() && right.is_signed()}};
     auto convert = [&](IntegerConstant& constant) {
-        if (!common.is_signed && constant.number.negative) {
+        if (!common.is_signed() && constant.number.negative) {
             constant.number.magnitude =
-                (std::uint64_t{0} - constant.number.magnitude) & common.maximum();
+                (std::uint64_t{0} - constant.number.magnitude) & integer_maximum(common);
             constant.number.negative = false;
         }
         constant.type = common;
@@ -963,7 +988,7 @@ auto CppRenderer::append_conditional_initializer(std::string& output,
     convert(*when_true);
     convert(*when_false);
     auto const type{ir_.types.integer_type(destination)};
-    if (!type.contains(when_true->number) || !type.contains(when_false->number)) {
+    if (!integer_contains(type, when_true->number) || !integer_contains(type, when_false->number)) {
         return false;
     }
 
@@ -998,7 +1023,7 @@ auto CppRenderer::call_destinations(Syntax callee, ir::Range arguments)
     for (auto const argument : ir_.exprs(arguments)) {
         if (argument.kind() != SyntaxKind::expression ||
             (!integer_constant(argument.expression()) &&
-             ir_.types.integer_type(value_destination(argument.expression()).type).bits == 0)) {
+             !ir_.types.integer_type(value_destination(argument.expression()).type).is_valid())) {
             return {};
         }
     }
@@ -1101,7 +1126,7 @@ void CppRenderer::append_initializer_list(std::string& output,
     auto const members{aggregate_members(destination)};
     // Brace elision can consume several values for one non-scalar member.
     auto const positional_members_known{std::ranges::all_of(members, [&](SymbolBinding member) {
-        return ir_.types.integer_type(declaration_destination(member).type).bits != 0;
+        return ir_.types.integer_type(declaration_destination(member).type).is_valid();
     })};
     auto append_element = [&](std::size_t member_index, RenderContext const& element_ctx) {
         auto const element{values[member_index]};

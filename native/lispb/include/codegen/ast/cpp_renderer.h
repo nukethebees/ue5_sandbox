@@ -12,6 +12,7 @@
 #include <codegen/ast/syntax.h>
 #include <codegen/ast/template_id.h>
 #include <lispb/indices.h>
+#include <lispb/signed_magnitude.h>
 
 #include <cstddef>
 #include <cstdint>
@@ -38,6 +39,10 @@ class CppRenderer {
         -> std::string;
   private:
     enum class IntegerEmission { preserve_type, initializer, conversion };
+    struct IntegerConstant {
+        SignedMagnitude number;
+        IntegerType type;
+    };
 
     /* **************************************** */
     // Formatting

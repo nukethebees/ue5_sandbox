@@ -41,7 +41,8 @@ auto resolve_type_use(TypeRefId const reference_id, TypeRegistry const& types)
         if (auto const integer{std::ranges::find(
                 fixed_width_integer_types, spelling, &FixedWidthIntegerType::native_name)};
             integer != fixed_width_integer_types.end()) {
-            result = cpp_types.std.integer(integer->width, integer->is_signed);
+            result =
+                cpp_types.std.integer(bit_count(integer->type.width()), integer->type.is_signed());
         } else if (spelling == "std::size_t") {
             result = cpp_types.std.size_t;
         } else if (spelling == "std::ptrdiff_t") {
