@@ -14,9 +14,13 @@
 #include <algorithm>
 #include <array>
 #include <bit>
+#include <cmath>
 #include <cstddef>
+#include <cstdint>
+#include <limits>
 #include <memory_resource>
 #include <string>
+#include <vector>
 
 namespace ioj::sim {
 namespace {
@@ -942,8 +946,8 @@ TEST(WorldlessSpaceGameSimulation, CollisionUniformGridTraceDeterministicReferen
     Vector3f const local_aabb_centre{{3.f, -5.f, 7.f}};
     Vector3f const aabb_half_extents{{7.f, 11.f, 13.f}};
 
-    auto const run_sweep{[local_aabb_centre, aabb_half_extents, targeted_trace_extent](
-                             std::int32_t const seed, std::int32_t const case_offset) {
+    for (auto const seed : seeds) {
+        SCOPED_TRACE(::testing::Message() << "seed " << seed);
         std::uint32_t random_state{static_cast<std::uint32_t>(seed)};
         auto const random_range{[&random_state](float const extent) {
             // Preserve the original Unreal test stream and its double-precision range scaling.
@@ -951,81 +955,70 @@ TEST(WorldlessSpaceGameSimulation, CollisionUniformGridTraceDeterministicReferen
             auto const fraction{std::bit_cast<float>(0x3f800000u | (random_state >> 9)) - 1.f};
             return static_cast<float>(-static_cast<double>(extent) + 2.0 * extent * fraction);
         }};
+        auto const random_point{[&random_range](float extent) -> Vector3f {
+            return {random_range(extent), random_range(extent), random_range(extent)};
+        }};
+
         std::vector<Vector3f> entity_locations{};
         entity_locations.reserve(entity_count);
         for (std::int32_t i{}; i < entity_count; ++i) {
-            entity_locations.push_back({{random_range(entity_extent),
-                                         random_range(entity_extent),
-                                         random_range(entity_extent)}});
+            entity_locations.push_back(random_point(entity_extent));
         }
 
-        TraceFixture const fixture{entity_locations, aabb_half_extents, local_aabb_centre};
-        std::vector<Vector3f> starts{};
-        std::vector<Vector3f> ends{};
-        starts.reserve(trace_count);
-        ends.reserve(trace_count);
-        for (std::int32_t i{}; i < entity_count; ++i) {
-            auto const entity_location{entity_locations[i]};
-            auto const world_centre{entity_location + local_aabb_centre};
-            auto const start_offset{i % 2 == 0 ? -targeted_trace_extent : targeted_trace_extent};
-            starts.push_back(world_centre + start_offset);
-            ends.push_back(world_centre - start_offset);
-        }
-
-        for (std::int32_t i{entity_count}; i < trace_count; ++i) {
-            starts.push_back({{random_range(trace_extent),
-                               random_range(trace_extent),
-                               random_range(trace_extent)}});
-            ends.push_back({{random_range(trace_extent),
-                             random_range(trace_extent),
-                             random_range(trace_extent)}});
-        }
-
-        auto const hits{run_traces(fixture, starts, ends)};
-        // Resolve the newly generated batch for this seed.
-        auto const hit_flags{hits.const_view().hits()};
+        std::vector<ExpectedTrace> traces(trace_count);
         std::int32_t expected_hit_count{};
-        for (std::int32_t i_trace{}; i_trace < trace_count; ++i_trace) {
+        for (std::int32_t i{}; i < trace_count; ++i) {
+            auto& trace{traces[i]};
+            trace.name = std::to_string(i);
+            if (i < entity_count) {
+                auto const centre{entity_locations[i] + local_aabb_centre};
+                auto const offset{i % 2 == 0 ? -targeted_trace_extent : targeted_trace_extent};
+                trace.start = centre + offset;
+                trace.end = centre - offset;
+            } else {
+                trace.start = random_point(trace_extent);
+                trace.end = random_point(trace_extent);
+            }
+
             auto nearest_t{std::numeric_limits<float>::infinity()};
-            std::uint32_t nearest_entity{std::numeric_limits<std::uint32_t>::max()};
             for (std::int32_t i_entity{}; i_entity < entity_count; ++i_entity) {
                 auto const world_centre{entity_locations[i_entity] + local_aabb_centre};
-                auto const hit_t{reference_trace_aabb(starts[i_trace],
-                                                      ends[i_trace],
+                auto const hit_t{reference_trace_aabb(trace.start,
+                                                      trace.end,
                                                       world_centre - aabb_half_extents,
                                                       world_centre + aabb_half_extents)};
                 if (hit_t < nearest_t) {
                     nearest_t = hit_t;
-                    nearest_entity = i_entity;
+                    trace.expected_entity_index = i_entity;
                 }
             }
 
-            auto const expected_hit{TraceHit{std::isfinite(nearest_t)}};
-            expected_hit_count += expected_hit.value();
-            auto const case_index{case_offset + i_trace};
-            SCOPED_TRACE(::testing::Message() << "index " << case_index);
-            EXPECT_EQ(expected_hit, hit_flags[i_trace])
-                << "Reference sweep trace has expected hit flag";
-            if (expected_hit.value() == 0 || hit_flags[i_trace].value() == 0) {
-                continue;
+            trace.expected_hit = std::isfinite(nearest_t);
+            if (trace.expected_hit != 0) {
+                ++expected_hit_count;
+                trace.expected_location = trace.start + (trace.end - trace.start) * nearest_t;
             }
-
-            EXPECT_EQ(fixture.handles[nearest_entity], hits.const_view().entities()[i_trace])
-                << "Reference sweep trace resolves nearest entity";
-            auto const expected_location{
-                (starts[i_trace] + (ends[i_trace] - starts[i_trace]) * nearest_t)};
-            EXPECT_LE(size(expected_location - hits.const_view().view_locations()[i_trace]),
-                      hit_location_tolerance)
-                << "Reference sweep trace resolves nearest location";
         }
 
-        EXPECT_TRUE(expected_hit_count >= entity_count) << "Reference sweep contains targeted hits";
-        EXPECT_TRUE(expected_hit_count < trace_count) << "Reference sweep contains misses";
-    }};
+        EXPECT_GE(expected_hit_count, entity_count);
+        EXPECT_LT(expected_hit_count, trace_count);
 
-    auto const seed_count{static_cast<std::int32_t>(seeds.size())};
-    for (std::int32_t i{}; i < seed_count; ++i) {
-        run_sweep(seeds[i], i * trace_count);
+        TraceFixture fixture{entity_locations, aabb_half_extents, local_aabb_centre};
+        check_traces(fixture, traces);
+
+        // Keep the original IDs and contacts when changing both batch and grid insertion order.
+        std::ranges::reverse(traces);
+        fixture.owners.capitals.view().each_column(
+            [](auto column) { std::ranges::reverse(column); });
+        fixture.owners.publish();
+        for (auto const cells_per_axis : {4, 16}) {
+            SCOPED_TRACE(::testing::Message() << "cells per axis " << cells_per_axis);
+            auto const cell_width{800.f / static_cast<float>(cells_per_axis)};
+            fixture.grid.set_spec({{cells_per_axis, cells_per_axis, cells_per_axis},
+                                   {cell_width, cell_width, cell_width}});
+            fixture.owners.rebuild(fixture.grid, fixture.aabbs);
+            check_traces(fixture, traces);
+        }
     }
 }
 
