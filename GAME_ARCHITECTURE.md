@@ -23,6 +23,8 @@ flowchart TD
 
 Unreal borrows frame columns for its turn. Native can release the simulation and rewind its arena after Unreal returns. [Unreal property categories](Plugins/SpaceGame/Categories.md)
 
+Native retains the level's control context while the pause menu is open. When native accepts Resume, it sends that context with `ClosePause` and Unreal applies it to the gameplay presentation.
+
 `Application` owns a FIFO for native lifecycle actions. Producers append on the player thread. Each native turn drains the FIFO before preparing the next frame. Actions appended during dispatch join the same batch. Terminal actions end the run. Fatal failure stops dispatch and triggers level and engine cleanup.
 
 `main()` owns player error reasons and messages for the lifetime of the run. An `ErrorHandle` indexes both columns. Propagate the original handle to the reporting boundary and report independent cleanup failures after the primary failure.

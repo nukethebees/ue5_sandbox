@@ -1,5 +1,4 @@
 #include <ioj/levels/launch_options.h>
-#include <ioj/session/modal_resume_state.h>
 
 #include <gtest/gtest.h>
 
@@ -32,22 +31,4 @@ TEST(LaunchOptions, ValidatesTimeScaleAndOptionalDuration) {
     }
 }
 
-TEST(ModalResumeState, PreservesObserverContextAndTracksPlayerAvailabilityDuringSuspension) {
-    ModalResumeState state;
-    EXPECT_EQ(state.context(ControlContext::Player), ControlContext::Player);
-    state.suspend(ControlContext::Observer);
-    state.on_player_changed(false);
-    EXPECT_EQ(state.context(ControlContext::Player), ControlContext::Observer);
-    state.on_player_changed(true);
-    EXPECT_EQ(state.context(ControlContext::Observer), ControlContext::Player);
-    state.on_player_changed(false);
-    EXPECT_EQ(state.context(ControlContext::Observer), ControlContext::None);
-    state.clear();
-    EXPECT_FALSE(state.pending());
-    state.on_player_changed(true);
-    EXPECT_EQ(state.context(ControlContext::Benchmark), ControlContext::Benchmark);
-    state.suspend(ControlContext::None);
-    EXPECT_TRUE(state.pending());
-    EXPECT_EQ(state.context(ControlContext::Benchmark), ControlContext::None);
-}
 }

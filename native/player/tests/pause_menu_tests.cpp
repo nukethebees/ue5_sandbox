@@ -1,4 +1,7 @@
 #include "player/level_controls.h"
+#include "player/native_endpoint.h"
+#include <ioj/host/messages.h>
+#include <ioj/levels/control_context.h>
 #include <ioj/memory/bump_resource.h>
 #include <ioj/menu/player_menu.h>
 #include <ioj/sim/levels/level_sim.h>
@@ -22,6 +25,21 @@ auto level_data() -> sim::LevelSimInitData {
     data.phase_memory_capacity_bytes = 65536;
     return data;
 }
+}
+TEST(PauseMenu, CloseMessagesCarryTheirRequestedContextsInOrder) {
+    host::NativeEndpoint endpoint;
+    endpoint.close_pause(levels::ControlContext::Player);
+    endpoint.close_pause(levels::ControlContext::Observer);
+
+    auto const messages{endpoint.messages()};
+    ASSERT_EQ(messages.order.size(), 2u);
+    ASSERT_EQ(messages.resume_contexts.size(), 2u);
+    for (auto const handle : messages.order) {
+        ASSERT_EQ(handle.kind, host::NativeMessageKind::ClosePause);
+        ASSERT_LT(handle.index, messages.resume_contexts.size());
+    }
+    EXPECT_EQ(messages.resume_contexts[messages.order[0].index], levels::ControlContext::Player);
+    EXPECT_EQ(messages.resume_contexts[messages.order[1].index], levels::ControlContext::Observer);
 }
 TEST(PauseMenu, ImmediateResumeWaitsOnlyForTheQueuedSimulationPause) {
     memory::BumpResource arena{2 * 1024 * 1024, *sbx::memory::mimalloc_resource()};

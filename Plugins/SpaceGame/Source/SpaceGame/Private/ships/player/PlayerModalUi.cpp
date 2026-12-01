@@ -131,7 +131,6 @@ void FPlayerModalUi::clear_modals(ASpaceGamePlayerController& owner) {
 
     pause_menu_ = nullptr;
     completion_menu_ = nullptr;
-    clear_resume();
 }
 void FPlayerModalUi::clear_menus(ASpaceGamePlayerController& owner) {
     clear_modals(owner);
@@ -161,23 +160,6 @@ auto FPlayerModalUi::has_completion() const -> bool {
 }
 auto FPlayerModalUi::is_completion_active() const -> bool {
     return IsValid(completion_menu_) && completion_menu_->GetParent() != nullptr;
-}
-
-/* **************************************** */
-// Gameplay restoration
-/* **************************************** */
-void FPlayerModalUi::begin_suspend(levels::ControlContext const context) {
-    resume_.suspend(context);
-}
-void FPlayerModalUi::clear_resume() {
-    resume_.clear();
-}
-void FPlayerModalUi::on_ship_changed(bool const has_ship) {
-    resume_.on_player_changed(has_ship);
-}
-auto FPlayerModalUi::resume_context(levels::ControlContext const fallback) const
-    -> levels::ControlContext {
-    return resume_.context(fallback);
 }
 
 } // namespace ioj

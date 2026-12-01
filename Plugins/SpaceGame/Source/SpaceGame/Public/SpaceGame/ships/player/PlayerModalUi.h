@@ -1,8 +1,5 @@
 #pragma once
 
-#include <ioj/levels/control_context.h>
-#include <ioj/session/modal_resume_state.h>
-
 #include <CoreMinimal.h>
 
 #include "PlayerModalUi.generated.h"
@@ -48,14 +45,6 @@ struct SPACEGAME_API FPlayerModalUi {
     auto has_completion() const -> bool;
     auto is_completion_active() const -> bool;
 
-    /* **************************************** */
-    // Gameplay restoration
-    /* **************************************** */
-    void begin_suspend(levels::ControlContext context);
-    void clear_resume();
-    void on_ship_changed(bool has_ship);
-    auto resume_context(levels::ControlContext fallback) const -> levels::ControlContext;
-    auto is_resume_pending() const -> bool { return resume_.pending(); }
   private:
     UPROPERTY(Transient)
     TObjectPtr<UGameUiRootLayout> root_{nullptr};
@@ -63,7 +52,6 @@ struct SPACEGAME_API FPlayerModalUi {
     TObjectPtr<UPauseMenuWidget> pause_menu_{nullptr};
     UPROPERTY(Transient)
     TObjectPtr<ULevelCompletionWidget> completion_menu_{nullptr};
-    session::ModalResumeState resume_;
 };
 
 } // namespace ioj

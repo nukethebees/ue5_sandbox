@@ -107,7 +107,6 @@ void ASpaceGamePlayerController::OnPossess(APawn* const in_pawn) {
 }
 void ASpaceGamePlayerController::attach_ship(Pawn& ship) {
     ship.on_player_ship_died.BindUObject(this, &ThisClass::on_player_ship_died);
-    modal_ui_.on_ship_changed(true);
 
     auto* const game_instance{GetGameInstance()};
     auto* const game{IsValid(game_instance) ? game_instance->GetSubsystem<UGameAudio>() : nullptr};
@@ -152,7 +151,6 @@ void ASpaceGamePlayerController::detach_ship() {
     if (control_context_ == levels::ControlContext::Player) {
         set_control_context(levels::ControlContext::None);
     }
-    modal_ui_.on_ship_changed(false);
 }
 void ASpaceGamePlayerController::on_player_ship_died() {
     UnPossess();
@@ -313,15 +311,6 @@ void ASpaceGamePlayerController::set_observer_movement_speed(float const speed) 
 /* **************************************** */
 // Modal and simulation transitions
 /* **************************************** */
-auto ASpaceGamePlayerController::close_pause() -> bool {
-    auto* widget{modal_ui_.pause_menu()};
-    if (!IsValid(widget)) {
-        UE_LOG(LogSandboxController, Error, TEXT("Cannot close a missing pause menu."));
-        return false;
-    }
-    widget->close();
-    return true;
-}
 auto ASpaceGamePlayerController::open_pause() -> bool {
     if (!is_gameplay_mode() || modal_ui_.has_modal()) {
         UE_LOG(
@@ -329,63 +318,56 @@ auto ASpaceGamePlayerController::open_pause() -> bool {
         return false;
     }
 
-    auto const restore_context{get_active_control_context() == levels::ControlContext::None &&
-                                       IsValid(Cast<Pawn>(GetPawn()))
-                                   ? levels::ControlContext::Player
-                                   : get_active_control_context()};
-    modal_ui_.begin_suspend(restore_context);
-    if (!set_control_context(levels::ControlContext::None)) {
-        modal_ui_.clear_resume();
+    if (!modal_ui_.show_pause(*this)) {
         return false;
     }
 
     hud_.hide_for_modal();
-    if (!modal_ui_.show_pause(*this)) {
-        restore_gameplay_presentation();
+    return set_control_context(levels::ControlContext::None);
+}
+auto ASpaceGamePlayerController::close_pause(levels::ControlContext const context) -> bool {
+    auto* const widget{modal_ui_.pause_menu()};
+    if (!IsValid(widget)) {
+        UE_LOG(LogSandboxController, Error, TEXT("Cannot close a missing pause menu."));
         return false;
     }
-    return true;
-}
-void ASpaceGamePlayerController::restore_gameplay_presentation() {
+    widget->close();
+
     if (!is_gameplay_mode()) {
-        return;
+        UE_LOG(LogSandboxController, Error, TEXT("Cannot resume gameplay in the current view."));
+        return false;
     }
 
     auto* const orchestrator{orchestrator_.Get()};
     if (!IsValid(orchestrator)) {
         UE_LOG(LogSandboxController,
                Error,
-               TEXT("ASpaceGamePlayerController::restore_gameplay_presentation: Orchestrator is "
-                    "invalid."));
-        return;
+               TEXT("Cannot resume gameplay presentation without an orchestrator."));
+        return false;
     }
 
     if (orchestrator->get_state() == sim::LevelState::Stopped) {
         UE_LOG(LogSandboxController,
                Error,
-               TEXT("ASpaceGamePlayerController::restore_gameplay_presentation: Orchestrator is "
-                    "stopped."));
-        return;
+               TEXT("Cannot resume gameplay presentation for a stopped level."));
+        return false;
     }
 
-    auto const target_context{modal_ui_.resume_context(IsValid(Cast<Pawn>(GetPawn()))
-                                                           ? levels::ControlContext::Player
-                                                           : levels::ControlContext::None)};
-    if (!set_control_context(target_context)) {
-        return;
+    if (!set_control_context(context)) {
+        UE_LOG(
+            LogSandboxController, Error, TEXT("Cannot apply the requested pause resume context."));
+        return false;
     }
 
     hud_.restore_after_modal();
-    modal_ui_.clear_resume();
-    if (target_context == levels::ControlContext::Player) {
-        hud_.initialise(*this, orchestrator, ui_data, target_context, viewer_speed_);
+    if (context == levels::ControlContext::Player) {
+        return hud_.initialise(*this, orchestrator, ui_data, context, viewer_speed_);
     }
+
+    return true;
 }
 void ASpaceGamePlayerController::on_pause_menu_deactivated() {
     modal_ui_.close_pause(*this);
-    if (is_gameplay_mode()) {
-        restore_gameplay_presentation();
-    }
 }
 void ASpaceGamePlayerController::on_completion_menu_deactivated() {
     modal_ui_.close_completion(*this);

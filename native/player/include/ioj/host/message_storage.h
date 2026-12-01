@@ -2,6 +2,7 @@
 
 #include <ioj/diagnostics.h>
 #include <ioj/host/messages.h>
+#include <ioj/levels/control_context.h>
 #include <ioj/try_numeric_cast.h>
 
 #include <cstdint>
@@ -65,6 +66,7 @@ struct NativeMessageStorage {
                          self.texts,
                          self.pointers,
                          self.menus,
+                         self.resume_contexts,
                          self.benchmark_selections,
                          self.viewer_steps,
                          self.steering,
@@ -88,6 +90,7 @@ struct NativeMessageStorage {
     std::vector<MenuText> texts;
     std::vector<MenuPointer> pointers;
     std::vector<MenuMessage> menus;
+    std::vector<levels::ControlContext> resume_contexts;
     std::vector<BenchmarkAction> benchmark_selections;
     std::vector<ViewerStep> viewer_steps;
     std::vector<std::optional<Vector2d>> steering;

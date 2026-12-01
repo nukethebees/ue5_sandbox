@@ -3,6 +3,7 @@
 #include <ioj/host/device_views.h>
 #include <ioj/host/menu_view.h>
 #include <ioj/input/presentation_events.h>
+#include <ioj/levels/control_context.h>
 #include <ioj/menu/player_menu.h>
 #include <ioj/presentation/level_catalog.h>
 #include <ioj/presentation/level_frame.h>
@@ -129,6 +130,7 @@ struct NativeMessages {
     MessageSpan<MenuTextView> texts;
     MessageSpan<MenuPointer> pointers;
     MessageSpan<MenuMessageView> menus;
+    MessageSpan<levels::ControlContext> resume_contexts;
     MessageSpan<BenchmarkAction> benchmark_selections;
     MessageSpan<ViewerStep> viewer_steps;
     MessageSpan<std::optional<Vector2d>> steering;

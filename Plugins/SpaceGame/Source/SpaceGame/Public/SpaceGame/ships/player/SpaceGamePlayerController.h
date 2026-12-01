@@ -34,7 +34,7 @@ class SPACEGAME_API ASpaceGamePlayerController : public APlayerController {
     using Pawn = ATestSpaceShip;
     ASpaceGamePlayerController();
     auto open_pause() -> bool;
-    auto close_pause() -> bool;
+    auto close_pause(levels::ControlContext context) -> bool;
     void present_menu(host::MenuMessageView const& message);
     auto main_menu() const -> UMainMenuWidget* { return modal_ui_.main_menu(); }
     void present_viewer_motion(host::ViewerMotion const& motion, double dt);
@@ -43,9 +43,6 @@ class SPACEGAME_API ASpaceGamePlayerController : public APlayerController {
     void show_main_menu();
     auto activate_playerless_camera(ACameraActor& camera, levels::ControlContext context) -> bool;
     auto activate_run_controls() -> bool;
-    [[nodiscard]] auto get_active_control_context() const noexcept -> levels::ControlContext {
-        return control_context_;
-    }
     [[nodiscard]] auto get_active_hud() const -> USimulationHudWidget const* {
         return hud_.get_hud();
     }
@@ -72,7 +69,7 @@ class SPACEGAME_API ASpaceGamePlayerController : public APlayerController {
     }
 
     auto can_activate_gameplay_control() const -> bool {
-        return is_gameplay_mode() && !modal_ui_.has_modal() && !modal_ui_.is_resume_pending();
+        return is_gameplay_mode() && !modal_ui_.has_modal();
     }
 
     void initialise_gameplay();
@@ -91,7 +88,6 @@ class SPACEGAME_API ASpaceGamePlayerController : public APlayerController {
     /* **************************************** */
     // Modal and simulation transitions
     /* **************************************** */
-    void restore_gameplay_presentation();
     void on_pause_menu_deactivated();
     void on_completion_menu_deactivated();
     void finish_level();

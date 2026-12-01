@@ -105,7 +105,7 @@ void host::UnrealEndpoint::receive(host::NativeMessages const& messages) {
                 }
                 break;
             case ClosePause:
-                if (!player || !player->close_pause()) {
+                if (!player || !player->close_pause(messages.resume_contexts[index])) {
                     send(UnrealMessageKind::PausePresentationFailed);
                 }
                 break;

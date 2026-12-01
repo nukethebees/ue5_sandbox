@@ -110,7 +110,7 @@ auto lifecycle_result(host::UnrealMessageKind kind, ApplicationErrors& errors)
         case PausePresentationFailed:
             return std::unexpected{
                 errors.add(ApplicationError::PresentPause,
-                           "Could not present the pause menu. See the game log.")};
+                           "Could not update the pause presentation. See the game log.")};
         default:
             return {};
     }
@@ -401,7 +401,7 @@ void Application::choose_pause(host::PauseMenuItem item, LevelControls* level) {
                 level->set_simulation_mode(levels::LaunchMode::Running);
                 menu_.open(MenuScreen::Closed);
                 endpoint_.present_menu(menu_.presentation());
-                endpoint_.send(host::NativeMessageKind::ClosePause);
+                endpoint_.close_pause(level->context);
             }
             return;
         case Controls:

@@ -2,6 +2,7 @@
 
 #include <ioj/host/message_storage.h>
 #include <ioj/host/message_views.h>
+#include <ioj/levels/control_context.h>
 
 #include <cstddef>
 #include <optional>
@@ -29,6 +30,9 @@ struct NativeEndpoint {
     }
     void present_menu(MenuPresentation const& state, std::optional<MenuUpdate> update = {}) {
         append(NativeMessageKind::Menu, outgoing_.menus, state, std::move(update));
+    }
+    void close_pause(levels::ControlContext context) {
+        append(NativeMessageKind::ClosePause, outgoing_.resume_contexts, context);
     }
     void select_benchmark(BenchmarkAction value) {
         append(NativeMessageKind::Benchmark, outgoing_.benchmark_selections, value);
