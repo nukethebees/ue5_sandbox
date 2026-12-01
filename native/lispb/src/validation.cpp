@@ -121,16 +121,13 @@ class Validator {
     void require_qualified_identifier(lispb::StringId id, std::string const& ctx) {
         require_qualified_identifier(view(id), ctx);
     }
-    template <typename Id>
-    void require_unique_names(SchemaRange<Id> names, std::string const& ctx) {
-        std::set<lispb::StringId> unique;
+    void require_unique_names(SchemaRange<StringId> names, std::string const& ctx) {
+        std::vector<std::string_view> spellings;
+        spellings.reserve(names.size());
         for (auto const name : declarations_.items(names)) {
-            require_value(name, ctx);
-            if (!unique.insert(name).second) {
-                throw std::invalid_argument{
-                    std::format("{} contains duplicate name: {}", ctx, text(name))};
-            }
+            spellings.push_back(view(name));
         }
+        require_unique_names(std::move(spellings), ctx);
     }
     void require_value(std::string_view value, std::string const& ctx) {
         if (value.empty()) {
@@ -154,7 +151,7 @@ class Validator {
     }
 
     auto is_cpp_keyword(std::string_view const value) -> bool {
-        static std::set<std::string_view> const keywords{
+        static constexpr std::string_view keywords[]{
             "alignas",
             "alignof",
             "and",
@@ -168,21 +165,21 @@ class Validator {
             "case",
             "catch",
             "char",
-            "char8_t",
             "char16_t",
             "char32_t",
+            "char8_t",
             "class",
-            "compl",
-            "concept",
-            "const",
-            "consteval",
-            "constexpr",
-            "constinit",
-            "const_cast",
-            "continue",
             "co_await",
             "co_return",
             "co_yield",
+            "compl",
+            "concept",
+            "const",
+            "const_cast",
+            "consteval",
+            "constexpr",
+            "constinit",
+            "continue",
             "decltype",
             "default",
             "delete",
@@ -250,7 +247,8 @@ class Validator {
             "xor",
             "xor_eq",
         };
-        return keywords.contains(value);
+        static_assert(std::ranges::is_sorted(keywords));
+        return std::ranges::binary_search(keywords, value);
     }
 
     auto is_reserved_identifier(std::string_view const value) -> bool {
@@ -259,48 +257,49 @@ class Validator {
     }
 
     auto is_generated_storage_member_name(std::string_view const value) -> bool {
-        static std::set<std::string_view> const names{
+        static constexpr std::string_view names[]{
+            "allocated_bytes",
             "apply_permutation",
+            "capacity",
+            "column_at",
+            "column_count",
+            "column_types",
+            "columns",
+            "compact_view_for",
+            "const_view",
             "copy_element",
             "copy_elements",
             "data",
-            "const_view",
-            "view",
+            "each_column",
+            "equivalent_values",
+            "generated_set",
+            "has_strided_columns",
+            "implementation_type",
             "is_empty",
             "left",
+            "memory_resource",
+            "nested_at",
             "num",
+            "physical_pointers",
+            "resolve",
+            "resolved_view_for",
+            "resolved_view_type",
             "right",
             "slice",
+            "soa_schema",
             "sort",
             "stable_sort",
-            "resolve",
             "validate",
-            "capacity",
-            "allocated_bytes",
-            "memory_resource",
-            "each_column",
-            "soa_schema",
-            "resolved_view_type",
-            "column_count",
-            "column_at",
-            "nested_at",
-            "physical_pointers",
-            "columns",
-            "writable_equivalent",
-            "column_types",
-            "generated_set",
-            "equivalent_values",
+            "view",
             "with_columns",
-            "implementation_type",
-            "has_strided_columns",
-            "resolved_view_for",
-            "compact_view_for",
+            "writable_equivalent",
         };
-        return names.contains(value);
+        static_assert(std::ranges::is_sorted(names));
+        return std::ranges::binary_search(names, value);
     }
 
     auto is_generated_mutation_name(std::string_view const value) -> bool {
-        static std::set<std::string_view> const names{
+        static constexpr std::string_view names[]{
             "add",
             "add_defaulted",
             "add_uninitialised",
@@ -312,7 +311,8 @@ class Validator {
             "set_num",
             "set_num_uninitialised",
         };
-        return names.contains(value);
+        static_assert(std::ranges::is_sorted(names));
+        return std::ranges::binary_search(names, value);
     }
 
     void reject_generated_name_collision(std::string_view const value,
@@ -356,13 +356,18 @@ class Validator {
     }
 
     void require_unique_names(std::vector<std::string> const& names, std::string const& ctx) {
-        std::set<std::string> unique;
-        for (auto const& name : names) {
-            require_value(name, ctx);
-            if (!unique.insert(name).second) {
-                throw std::invalid_argument{
-                    std::format("{} contains duplicate name: {}", ctx, name)};
-            }
+        require_unique_names(std::vector<std::string_view>{names.begin(), names.end()}, ctx);
+    }
+
+    void require_unique_names(std::vector<std::string_view> names, std::string const& ctx) {
+        if (names.empty()) {
+            return;
+        }
+        std::ranges::sort(names);
+        require_value(names.front(), ctx);
+        if (auto const duplicate{std::ranges::adjacent_find(names)}; duplicate != names.end()) {
+            throw std::invalid_argument{
+                std::format("{} contains duplicate name: {}", ctx, *duplicate)};
         }
     }
 
@@ -674,17 +679,18 @@ class Validator {
         if (!enums.native_api[schema] && !enums.helpers[schema].empty()) {
             throw std::invalid_argument{std::format("{} helpers require native-api", enum_context)};
         }
-        std::set<NativeEnumHelper> helpers;
+        auto const helpers{declarations_.items(enums.helpers[schema])};
         auto const helper_count{
             ioj::enum_strings<NativeEnumHelper, ioj::Serialized>.offsets.size() - 1};
-        for (auto const helper : declarations_.items(enums.helpers[schema])) {
-            if (std::to_underlying(helper) >= helper_count || !helpers.insert(helper).second) {
+        for (auto const helper : helpers) {
+            if (std::to_underlying(helper) >= helper_count ||
+                std::ranges::count(helpers, helper) != 1) {
                 throw std::invalid_argument{
                     std::format("{} has an invalid or duplicate helper", enum_context)};
             }
         }
-        if (helpers.contains(NativeEnumHelper::formatter) &&
-            !helpers.contains(NativeEnumHelper::to_string)) {
+        if (std::ranges::contains(helpers, NativeEnumHelper::formatter) &&
+            !std::ranges::contains(helpers, NativeEnumHelper::to_string)) {
             throw std::invalid_argument{
                 std::format("Enum '{}' formatter requires the to-string helper", name)};
         }
@@ -695,8 +701,8 @@ class Validator {
         std::vector<std::string> serialized_names;
         auto const enum_values{declarations_.items(enums.values[schema])};
         auto const value_count{enum_values.size()};
-        if (helpers.contains(NativeEnumHelper::cycle_next) ||
-            helpers.contains(NativeEnumHelper::cycle_previous)) {
+        if (std::ranges::contains(helpers, NativeEnumHelper::cycle_next) ||
+            std::ranges::contains(helpers, NativeEnumHelper::cycle_previous)) {
             if (value_count == (enums.count[schema] ? 1u : 0u) ||
                 domains.distinct_code_count[domain_row] != value_count) {
                 throw std::invalid_argument{std::format(
@@ -709,9 +715,10 @@ class Validator {
                 }
             }
         }
-        auto const has_string_lookup{helpers.contains(NativeEnumHelper::to_string) ||
-                                     helpers.contains(NativeEnumHelper::to_display_string) ||
-                                     helpers.contains(NativeEnumHelper::to_serialized_string)};
+        auto const has_string_lookup{
+            std::ranges::contains(helpers, NativeEnumHelper::to_string) ||
+            std::ranges::contains(helpers, NativeEnumHelper::to_display_string) ||
+            std::ranges::contains(helpers, NativeEnumHelper::to_serialized_string)};
         if (has_string_lookup) {
             auto const valid_codes{domains.distinct_code_count[domain_row] == value_count && [&] {
                 for (std::size_t index{}; index < value_count; ++index) {
@@ -728,8 +735,8 @@ class Validator {
             }
         }
         auto const has_serialized_conversion{
-            helpers.contains(NativeEnumHelper::to_serialized_string) ||
-            helpers.contains(NativeEnumHelper::try_parse_serialized)};
+            std::ranges::contains(helpers, NativeEnumHelper::to_serialized_string) ||
+            std::ranges::contains(helpers, NativeEnumHelper::try_parse_serialized)};
         for (std::size_t index{}; index < value_count; ++index) {
             auto const value{enum_values[index]};
             require_identifier(text(enumerators.name[value]),
@@ -1528,24 +1535,22 @@ class Validator {
                                         schema_name,
                                         text(members.name[member]))};
                     }
-                    std::set<std::string> dimension_names;
-                    for (auto const dimension_id :
+                    std::vector<StringId> dimension_names;
+                    for (auto const dimension :
                          declarations_.items(members.mask_dimensions[member])) {
-                        auto const dimension{dimension_id};
+                        auto const index_name{
+                            declarations_.soa_mask_dimensions.index_name[dimension]};
                         require_identifier(
-                            text(declarations_.soa_mask_dimensions.index_name[dimension]),
-                            std::format("SOA '{}' mask dimension index", schema_name));
+                            index_name, std::format("SOA '{}' mask dimension index", schema_name));
                         require_value(text(declarations_.soa_mask_dimensions.extent[dimension]),
                                       std::format("SOA '{}' mask dimension extent", schema_name));
-                        if (!dimension_names
-                                 .insert(
-                                     text(declarations_.soa_mask_dimensions.index_name[dimension]))
-                                 .second) {
+                        if (std::ranges::contains(dimension_names, index_name)) {
                             throw std::invalid_argument{std::format(
                                 "SOA '{}' mask field '{}' has duplicate dimension names",
                                 schema_name,
                                 text(members.name[member]))};
                         }
+                        dimension_names.push_back(index_name);
                     }
                 }
             }

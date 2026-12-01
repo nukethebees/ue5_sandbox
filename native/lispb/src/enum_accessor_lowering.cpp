@@ -10,13 +10,16 @@
 #include <algorithm>
 #include <cassert>
 #include <cstdint>
-#include <map>
 #include <ranges>
 #include <string>
 #include <vector>
 
 namespace lispb::codegen::detail {
 namespace {
+#ifdef IOJ_NATIVE_POLICY_ACTIVE
+#pragma clang diagnostic push
+#pragma clang diagnostic ignored "-Wioj-bool-member"
+#endif
 class EnumAccessorLowering : public CppIRBuilder {
   public:
     EnumAccessorLowering(LoweringContext& context,
@@ -27,7 +30,9 @@ class EnumAccessorLowering : public CppIRBuilder {
         for (auto const& field : fields) {
             auto const type{
                 *context.semantic.find_reference(field.key.enumeration, context.module)};
-            auto& group{groups_[type]};
+            auto const existing{std::ranges::find(groups_, type, &Group::enumeration)};
+            auto& group{existing == groups_.end() ? groups_.emplace_back(Group{.enumeration = type})
+                                                  : *existing};
             group.type = context.resolve(field.key.enumeration);
             auto const& domains{context.semantic.enum_domains()};
             auto const domain{domains.find(context.semantic.source_declaration(type))};
@@ -51,6 +56,7 @@ class EnumAccessorLowering : public CppIRBuilder {
             }
             group.fields.push_back(field);
         }
+        std::ranges::sort(groups_, {}, &Group::enumeration);
     }
 
     auto emit() -> Nodes {
@@ -60,7 +66,7 @@ class EnumAccessorLowering : public CppIRBuilder {
         }
         functions.add(keyed_function(false), 2);
         functions.add(keyed_function(true), 2);
-        for (auto const& [type, group] : groups_) {
+        for (auto const& group : groups_) {
             auto const value_type{group.fields.front().value_type};
             if (std::ranges::all_of(group.fields, [&](auto const& field) {
                     return type_spelling(field.value_type) == type_spelling(value_type);
@@ -73,6 +79,7 @@ class EnumAccessorLowering : public CppIRBuilder {
     }
   private:
     struct Group {
+        schema::TypeId enumeration;
         CppTypeId type;
         std::vector<EnumAccessorMember> fields;
         std::vector<StringId> symbolic_keys;
@@ -156,7 +163,7 @@ class EnumAccessorLowering : public CppIRBuilder {
         auto const unsupported{
             static_assertion(literal(false), store_text("Unsupported enum accessor key"))};
         auto types{unsupported};
-        for (auto const& [type, group] : groups_ | std::views::reverse) {
+        for (auto const& group : groups_ | std::views::reverse) {
             auto values{unsupported};
             for (auto const& field : group.fields | std::views::reverse) {
                 auto const equal{binary(BinaryOperator::equal,
@@ -202,10 +209,13 @@ class EnumAccessorLowering : public CppIRBuilder {
         result.implementation.body = {switch_stmt(named("key"), cases)};
         return header_function(add_function(result));
     }
-    std::map<schema::TypeId, Group> groups_;
+    std::vector<Group> groups_;
     Nodes alias_checks_;
     bool packed_;
 };
+#ifdef IOJ_NATIVE_POLICY_ACTIVE
+#pragma clang diagnostic pop
+#endif
 }
 
 auto lower_enum_accessors(LoweringContext& context,

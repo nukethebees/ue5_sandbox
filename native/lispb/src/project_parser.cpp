@@ -106,10 +106,9 @@ auto ProjectParser::parse(codegen::sexpr::SourceFileId file,
                             "Expected a documentation path and a list of root record tags");
                     }
                     auto const parts{syntax_.children(*artifact)};
-                    project.documentation.emplace(
-                        target,
-                        Project::Documentation{parser_.text(parts[0], "documentation path"),
-                                               names(parts[1], "root record tags")});
+                    project.documentation.push_back({target,
+                                                     parser_.text(parts[0], "documentation path"),
+                                                     names(parts[1], "root record tags")});
                 }
                 project.set_types(target, parser_.text_id(fields.required(P::types), "types path"));
                 project.set_sources(target, paths(project, fields.required(P::sources), "sources"));

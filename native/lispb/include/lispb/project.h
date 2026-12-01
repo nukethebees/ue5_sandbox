@@ -29,10 +29,11 @@ class Project {
     auto operator=(Project&&) noexcept -> Project& = default;
 
     struct Documentation {
+        TargetId target;
         std::filesystem::path path;
         std::vector<StringId> roots;
     };
-    std::map<TargetId, Documentation> documentation;
+    std::vector<Documentation> documentation;
     std::filesystem::path root;
     [[nodiscard]] auto strings() const -> Strings& { return *strings_; }
     [[nodiscard]] auto find_target(std::string_view name) const -> std::optional<TargetId>;

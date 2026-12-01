@@ -182,7 +182,8 @@ class Analyzer {
         }
         material_.settings.name = syntax_.identifier(syntax_.children(form)[1]);
 
-        std::set<MaterialClause> clauses;
+        std::vector<MaterialClause> clauses;
+        clauses.reserve(material_clause_singleton_values.size());
         auto const count{syntax_.children(form).size()};
         for (std::size_t index{2}; index < count; ++index) {
             auto const& clause{syntax_.children(form)[index]};
@@ -197,10 +198,13 @@ class Analyzer {
                 fail(syntax_.token_span(clause), std::format("unknown material clause '{}'", head));
                 continue;
             }
-            if (is_singleton(*kind) && !clauses.insert(*kind).second) {
-                fail(syntax_.token_span(clause),
-                     std::format("duplicate material setting '{}'", head));
-                continue;
+            if (is_singleton(*kind)) {
+                if (std::ranges::contains(clauses, *kind)) {
+                    fail(syntax_.token_span(clause),
+                         std::format("duplicate material setting '{}'", head));
+                    continue;
+                }
+                clauses.push_back(*kind);
             }
             switch (*kind) {
                 case MaterialClause::asset:
@@ -245,7 +249,7 @@ class Analyzer {
             }
         }
         for (auto const required : material_clause_required_values) {
-            if (!clauses.contains(required)) {
+            if (!std::ranges::contains(clauses, required)) {
                 fail(syntax_.token_span(form),
                      std::format("missing material setting '{}'", to_serialized_string(required)));
             }

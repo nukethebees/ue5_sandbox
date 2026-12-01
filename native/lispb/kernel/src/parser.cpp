@@ -53,11 +53,18 @@ struct DecimalLiteral {
     double value;
 };
 
+#ifdef IOJ_NATIVE_POLICY_ACTIVE
+#pragma clang diagnostic push
+#pragma clang diagnostic ignored "-Wioj-optional-member"
+#endif
 struct VariantShape {
     VariantKind kind;
     std::optional<OperandId> target;
     auto operator<=>(VariantShape const&) const = default;
 };
+#ifdef IOJ_NATIVE_POLICY_ACTIVE
+#pragma clang diagnostic pop
+#endif
 
 auto parse_decimal_literal(std::string_view const source) -> std::optional<DecimalLiteral> {
     if (source.empty()) {
@@ -455,7 +462,7 @@ class Parser {
 
         auto const result{document_.operations.add(
             *kind, syntax_.identifier(syntax_.children(form)[1]), syntax_.token_span(form))};
-        std::set<lispb::StringId> fields;
+        std::vector<lispb::StringId> fields;
         std::set<lispb::StringId> operand_names;
         std::optional<lispb::codegen::sexpr::FormId> expression_form;
         std::optional<lispb::codegen::sexpr::FormId> variants_form;
@@ -487,10 +494,12 @@ class Parser {
                 document_.operations.append_operands(result, operand);
                 continue;
             }
-            if (!fields.insert(syntax_.identifier(syntax_.children(field).front())).second) {
+            auto const field_id{syntax_.identifier(syntax_.children(field).front())};
+            if (std::ranges::contains(fields, field_id)) {
                 fail(syntax_.token_span(field),
                      std::format("duplicate map field '{}'", field_name));
             }
+            fields.push_back(field_id);
             if (field_kind == OperationField::components) {
                 if (!is_component_map || syntax_.children(field).size() < 3) {
                     fail(syntax_.token_span(field),
@@ -666,10 +675,9 @@ class Parser {
         }
         auto const result{document_.type_sets.add(syntax_.identifier(syntax_.children(form)[1]),
                                                   syntax_.token_span(form))};
-        std::set<ScalarType> types;
         for (std::size_t index{2}; index < syntax_.children(form).size(); ++index) {
             auto const type{parse_scalar_type(syntax_.children(form)[index])};
-            if (!types.insert(type).second) {
+            if (std::ranges::contains(document_.type_sets.types(result), type)) {
                 fail(syntax_.token_span(syntax_.children(form)[index]),
                      std::format("duplicate concrete type '{}'", to_serialized_string(type)));
             }
@@ -688,14 +696,16 @@ class Parser {
 
     auto parse_emission(FormId const form) const -> EmissionId {
         auto const result{document_.emissions.add(syntax_.token_span(form))};
-        std::set<lispb::StringId> fields;
+        std::vector<lispb::StringId> fields;
         for (std::size_t index{1}; index < syntax_.children(form).size(); ++index) {
             auto const& field{syntax_.children(form)[index]};
             auto const& field_name{head(field, "emission field")};
-            if (!fields.insert(syntax_.identifier(syntax_.children(field).front())).second) {
+            auto const field_id{syntax_.identifier(syntax_.children(field).front())};
+            if (std::ranges::contains(fields, field_id)) {
                 fail(syntax_.token_span(field),
                      std::format("duplicate emission field '{}'", field_name));
             }
+            fields.push_back(field_id);
             require_size(field, 2, "single-value emission field");
             auto const field_kind{try_parse_serialized_emission_field(field_name)};
             if (field_kind == EmissionField::header) {
@@ -752,7 +762,6 @@ class Parser {
         }
         auto const result{document_.modules.add(syntax_.identifier(syntax_.children(form)[1]),
                                                 syntax_.token_span(form))};
-        std::set<lispb::StringId> fields;
         std::set<lispb::StringId> type_sets;
         std::set<lispb::StringId> operation_names;
         auto const field_count{syntax_.children(form).size()};
@@ -790,10 +799,6 @@ class Parser {
                 }
                 document_.modules.emission(result) = parse_emission(field);
                 continue;
-            }
-            if (!fields.insert(syntax_.identifier(syntax_.children(field).front())).second) {
-                fail(syntax_.token_span(field),
-                     std::format("duplicate kernel module field '{}'", field_name));
             }
             fail(syntax_.token_span(field),
                  std::format("unknown kernel module field '{}'", field_name));

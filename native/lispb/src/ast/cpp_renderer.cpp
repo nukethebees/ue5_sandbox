@@ -47,7 +47,6 @@
 #include <iterator>
 #include <limits>
 #include <optional>
-#include <set>
 #include <span>
 #include <stdexcept>
 #include <string>
@@ -163,17 +162,20 @@ auto CppRenderer::render(CppFileId file) -> std::string {
     for (auto const node : file_nodes) {
         ir_.collect_dependencies(node, dependencies);
     }
-    std::set<std::string> paths;
+    std::vector<std::string_view> paths;
     for (auto const dependency : dependencies) {
         if (auto const header{ir_.types.dependency_header(dependency)}) {
-            paths.emplace(*header);
+            auto const place{std::ranges::lower_bound(paths, *header)};
+            if (place == paths.end() || *place != *header) {
+                paths.insert(place, *header);
+            }
         }
     }
     std::vector<std::vector<std::string>> include_groups;
     std::vector<std::string> quoted;
     std::vector<std::string> system;
-    for (auto const& path : paths) {
-        (include_is_system(path) ? system : quoted).push_back(path);
+    for (auto const path : paths) {
+        (include_is_system(path) ? system : quoted).emplace_back(path);
     }
     if (!quoted.empty()) {
         include_groups.push_back(std::move(quoted));

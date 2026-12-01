@@ -35,13 +35,13 @@
 #include <lispb/indices.h>
 #include <lispb/strings.h>
 
+#include <algorithm>
 #include <array>
 #include <cctype>
 #include <cstddef>
 #include <filesystem>
 #include <format>
 #include <initializer_list>
-#include <set>
 #include <span>
 #include <string>
 #include <string_view>
@@ -382,31 +382,32 @@ class SettingsLowering : public CppIRBuilder {
         std::vector<std::string> category_names;
         std::vector<CppTypeId> value_types;
         std::vector<std::string> type_names;
-        std::set<StringId> unique_types;
-        std::set<std::string> unique_type_names;
-        std::set<std::string> backends;
-        std::set<std::string> option_providers;
-        std::set<std::string> availability_providers;
+        std::vector<std::string> backends;
+        std::vector<std::string> option_providers;
+        std::vector<std::string> availability_providers;
         auto const setting_count{setting_list.size()};
         for (std::size_t index{}; index < setting_count; ++index) {
             auto const setting{setting_list[index]};
             auto const row{setting_schemas.index(setting)};
             auto const control_row{controls.index(setting_schemas.control[row])};
             auto const type{setting_types[index]};
-            if (unique_types.insert(type_spelling_id(type)).second) {
+            if (!std::ranges::contains(
+                    value_types, type_spelling_id(type), [this](CppTypeId value) {
+                        return type_spelling_id(value);
+                    })) {
                 value_types.push_back(type);
             }
             auto const type_name{setting_type_name(ctx, setting)};
-            if (unique_type_names.insert(type_name).second) {
+            if (!std::ranges::contains(type_names, type_name)) {
                 type_names.push_back(type_name);
             }
             setting_names.push_back(title_case(ctx.text(setting_schemas.name[row])));
-            backends.insert(ctx.text(setting_schemas.backend[row]));
+            backends.push_back(ctx.text(setting_schemas.backend[row]));
             if (auto const provider{controls.options_provider[control_row]}) {
-                option_providers.insert(ctx.text(*provider));
+                option_providers.push_back(ctx.text(*provider));
             }
             if (auto const provider{controls.availability_provider[control_row]}) {
-                availability_providers.insert(ctx.text(*provider));
+                availability_providers.push_back(ctx.text(*provider));
             }
         }
         for (auto const category : decls.items(modules.categories[module_row])) {
@@ -464,21 +465,20 @@ class SettingsLowering : public CppIRBuilder {
                  {"Toggle", "Choice", "FloatRange", "IntegerRange", "Custom"});
         add_enum("GameSettingDevice", {"Shared", "KeyboardMouse", "Controller"});
         add_enum("GameSettingValueType", type_names);
-        std::vector<std::string> backend_names;
-        for (auto const& backend : backends) {
-            backend_names.push_back(title_case(backend));
-        }
-        add_enum("GameSettingBackend", backend_names);
-        std::vector<std::string> option_names{"None"};
-        for (auto const& provider : option_providers) {
-            option_names.push_back(title_case(provider));
-        }
-        add_enum("GameSettingOptionProvider", option_names);
-        std::vector<std::string> availability_names{"Always"};
-        for (auto const& provider : availability_providers) {
-            availability_names.push_back(title_case(provider));
-        }
-        add_enum("GameSettingAvailabilityProvider", availability_names);
+        auto provider_names = [this](std::vector<std::string>& names,
+                                     std::vector<std::string> result) {
+            std::ranges::sort(names);
+            auto const duplicates{std::ranges::unique(names)};
+            names.erase(duplicates.begin(), duplicates.end());
+            for (auto const& name : names) {
+                result.push_back(title_case(name));
+            }
+            return result;
+        };
+        add_enum("GameSettingBackend", provider_names(backends, {}));
+        add_enum("GameSettingOptionProvider", provider_names(option_providers, {"None"}));
+        add_enum("GameSettingAvailabilityProvider",
+                 provider_names(availability_providers, {"Always"}));
 
         struct RecordField {
             CppTypeId type;

@@ -147,11 +147,11 @@ auto Compiler::compile(Project const& project,
                                            project.root / project.types(target),
                                            sources,
                                            emit);
-            auto const documentation{project.documentation.find(target)};
+            auto const documentation{
+                std::ranges::find(project.documentation, target, &Project::Documentation::target)};
             if (emit && documentation != project.documentation.end()) {
-                compilation.add_text(documentation->second.path,
-                                     scheme_reference(types_, documentation->second.roots),
-                                     false);
+                compilation.add_text(
+                    documentation->path, scheme_reference(types_, documentation->roots), false);
             }
 
             output_.publication = {.path_base = project.root, .output_root = output};

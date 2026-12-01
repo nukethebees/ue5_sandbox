@@ -6,13 +6,13 @@
 #include <lispb/project.h>
 #include <lispb/project_loader.h>
 
+#include <algorithm>
 #include <cstdint>
 #include <exception>
 #include <filesystem>
 #include <format>
 #include <iostream>
 #include <optional>
-#include <set>
 #include <stdexcept>
 #include <string>
 #include <string_view>
@@ -24,6 +24,10 @@ namespace fs = std::filesystem;
 
 enum class Action : std::uint8_t { generate, check, validate, expand, dump_ir };
 
+#ifdef IOJ_NATIVE_POLICY_ACTIVE
+#pragma clang diagnostic push
+#pragma clang diagnostic ignored "-Wioj-optional-member"
+#endif
 struct Arguments {
     Action action;
     std::string target;
@@ -31,6 +35,9 @@ struct Arguments {
     fs::path build_root{fs::current_path()};
     std::optional<fs::path> depfile;
 };
+#ifdef IOJ_NATIVE_POLICY_ACTIVE
+#pragma clang diagnostic pop
+#endif
 
 void print_usage(std::ostream& stream) {
     stream << "usage: lispb <generate|check|validate|expand|dump-ir> --target <name>\n"
@@ -62,12 +69,14 @@ auto parse_arguments(int const argc, char const* const* const argv) -> Arguments
     }
 
     Arguments result{.action = parse_action(argv[1])};
-    std::set<std::string> seen;
+    std::vector<std::string_view> seen;
     for (int index{2}; index < argc; ++index) {
-        std::string const argument{argv[index]};
-        if (!seen.insert(argument).second) {
+        std::string_view const argument{argv[index]};
+        if (std::ranges::contains(seen, argument)) {
             throw std::invalid_argument{std::format("Duplicate argument: {}", argument)};
         }
+        seen.push_back(argument);
+
         ++index;
         if (index >= argc || std::string_view{argv[index]}.starts_with("--")) {
             throw std::invalid_argument{std::format("Missing value after {}", argument)};

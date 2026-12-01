@@ -1159,16 +1159,18 @@ class TypeGraphBuilder {
     void validate_nested_soa_types() const {
         auto const& members{store_.soa_members};
         auto const& occurrences{graph_.occurrences()};
-        std::set<TypeId> active;
-        std::set<TypeId> visited;
+        enum class VisitState : std::uint8_t { unvisited, active, complete };
+        std::vector<VisitState> states(graph_.types().size(), VisitState::unvisited);
         auto visit = [&](auto&& self, TypeId const type) -> void {
-            if (visited.contains(type)) {
+            auto& state{states[type.value]};
+            if (state == VisitState::complete) {
                 return;
             }
-            if (!active.insert(type).second) {
+            if (state == VisitState::active) {
                 throw std::invalid_argument{
                     std::format("Cyclic nested SOA: {}", str(graph_.name(type)))};
             }
+            state = VisitState::active;
             auto const schema{graph_.source_declaration(type)};
             auto const module{graph_.module(type)};
             for (auto const member : store_.items(store_.soas.members[schema])) {
@@ -1189,8 +1191,7 @@ class TypeGraphBuilder {
                 }
                 self(self, nested);
             }
-            active.erase(type);
-            visited.insert(type);
+            state = VisitState::complete;
         };
         for (auto const type : graph_.types()) {
             if (graph_.origin(type) == TypeOrigin::declaration &&

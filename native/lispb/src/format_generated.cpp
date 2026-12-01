@@ -1,5 +1,6 @@
 #include "format_generated.h"
 
+#include <algorithm>
 #include <atomic>
 #include <chrono>
 #include <cstddef>
@@ -8,7 +9,6 @@
 #include <fstream>
 #include <ios>
 #include <iterator>
-#include <map>
 #include <memory>
 #include <span>
 #include <stdexcept>
@@ -168,13 +168,24 @@ void run_formatter(std::filesystem::path const& file_list, std::filesystem::path
 }
 
 auto format_generated(std::span<FormatInput const> files) -> std::vector<std::string> {
+    struct FormatBatch {
+        std::filesystem::path style;
+        std::vector<std::size_t> indices;
+    };
+
     std::vector<std::unique_ptr<FormatTemporary>> temporaries;
-    std::map<std::filesystem::path, std::vector<std::size_t>> batches;
+    std::vector<FormatBatch> batches;
     auto const file_count{files.size()};
     temporaries.reserve(file_count);
     for (std::size_t index{}; index < file_count; ++index) {
         auto const& file{files[index]};
-        batches[style_path(file.destination)].push_back(index);
+        auto const style{style_path(file.destination)};
+        auto const batch{std::ranges::find(batches, style, &FormatBatch::style)};
+        if (batch == batches.end()) {
+            batches.push_back({style, {index}});
+        } else {
+            batch->indices.push_back(index);
+        }
         // Preserve the basename so clang-format recognizes the source's matching header.
         auto& temporary{
             temporaries.emplace_back(std::make_unique<FormatTemporary>(file.destination))};
@@ -186,6 +197,7 @@ auto format_generated(std::span<FormatInput const> files) -> std::vector<std::st
             throw std::runtime_error{"Cannot write temporary clang-format input"};
         }
     }
+    std::ranges::sort(batches, {}, &FormatBatch::style);
     for (auto const& [style, indices] : batches) {
         FormatTemporary file_list{"files.txt"};
         std::ofstream output{file_list.path(), std::ios::binary};

@@ -13,6 +13,7 @@
 #include <lispb/compiler_storage.h>
 #include <lispb/diagnostics.h>
 
+#include <algorithm>
 #include <cstdint>
 #include <format>
 #include <optional>
@@ -39,9 +40,9 @@ auto parse_type_registry(CompilerStorage& storage,
     LoadedTypeRegistry result{
         .types = TypeRegistry{storage.registered_types}, .sources = {}, .declarations = {}};
     std::set<sexpr::SourceFileId> loaded;
-    std::set<sexpr::SourceFileId> active;
+    std::vector<sexpr::SourceFileId> active;
     auto parse = [&](auto&& self, sexpr::SourceFileId const file) -> void {
-        if (active.contains(file)) {
+        if (std::ranges::contains(active, file)) {
             sexpr::SourceSpan span{};
             span.file = file;
             storage.diagnostics.fail(
@@ -53,7 +54,7 @@ auto parse_type_registry(CompilerStorage& storage,
             return;
         }
 
-        active.insert(file);
+        active.push_back(file);
         syntax.sources().set_kind(file, sexpr::SourceFileKind::type_registry);
         auto const forms{sexpr::read_forms(syntax, file)};
         result.sources.push_back(file);
@@ -81,7 +82,7 @@ auto parse_type_registry(CompilerStorage& storage,
         }
 
         syntax.sources().set_includes(file, include_targets, include_spans);
-        active.erase(file);
+        active.pop_back();
     };
     parse(parse, root);
     return result;

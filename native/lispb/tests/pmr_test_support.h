@@ -2,25 +2,34 @@
 
 #include <gtest/gtest.h>
 
+#include <algorithm>
 #include <cstddef>
-#include <map>
 #include <memory_resource>
+#include <vector>
 
 namespace pmr_test_support {
 
 struct Allocation {
+    void* address{};
     std::size_t bytes{};
     std::size_t alignment{};
 };
 
+#ifdef IOJ_NATIVE_POLICY_ACTIVE
+#pragma clang diagnostic push
+#pragma clang diagnostic ignored "-Wioj-bool-member"
+#endif
 struct AllocationState {
     int allocations{};
     int frees{};
     std::size_t last_bytes{};
     std::size_t last_alignment{};
     bool reject_allocation{};
-    std::map<void*, Allocation> live;
+    std::vector<Allocation> live;
 };
+#ifdef IOJ_NATIVE_POLICY_ACTIVE
+#pragma clang diagnostic pop
+#endif
 
 class CountingResource final : public std::pmr::memory_resource {
   public:
@@ -32,23 +41,21 @@ class CountingResource final : public std::pmr::memory_resource {
         state_.last_bytes = bytes;
         state_.last_alignment = alignment;
         if (state_.reject_allocation) {
-            // NOLINTNEXTLINE(custom-no-exceptions)
             throw std::bad_alloc{};
         }
         auto* const data{std::pmr::new_delete_resource()->allocate(bytes, alignment)};
-        state_.live.emplace(data, Allocation{bytes, alignment});
+        state_.live.push_back({data, bytes, alignment});
         ++state_.allocations;
         return data;
     }
     void do_deallocate(void* const data,
                        std::size_t const bytes,
                        std::size_t const alignment) override {
-        auto const found{state_.live.find(data)};
+        auto const found{std::ranges::find(state_.live, data, &Allocation::address)};
         ASSERT_NE(found, state_.live.end());
-        EXPECT_EQ(found->second.bytes, bytes);
-        EXPECT_EQ(found->second.alignment, alignment);
-        std::pmr::new_delete_resource()->deallocate(
-            data, found->second.bytes, found->second.alignment);
+        EXPECT_EQ(found->bytes, bytes);
+        EXPECT_EQ(found->alignment, alignment);
+        std::pmr::new_delete_resource()->deallocate(data, found->bytes, found->alignment);
         state_.live.erase(found);
         ++state_.frees;
     }

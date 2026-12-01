@@ -5,6 +5,7 @@
 #include <codegen/ast/cpp_types.h>
 #include <codegen/ast/indices.h>
 #include <codegen/ast/parameter_passing.h>
+#include <codegen/generated_file.h>
 #include <codegen/generator.h>
 #include <codegen/schema.h>
 #include <codegen/schema/declaration_handle.h>
@@ -39,10 +40,11 @@
 
 #include <gtest/gtest.h>
 
+#include <algorithm>
 #include <cstdint>
+#include <filesystem>
 #include <format>
 #include <limits>
-#include <map>
 #include <optional>
 #include <string>
 #include <string_view>
@@ -548,21 +550,25 @@ TEST(Lowering, GeneratesTypedSettingsApiAndRuntimeDescriptors) {
     :device controller (control choice :options-provider "frame_limits")))
 )")};
     auto const files{render_test_manifest(ctx, manifest)};
-    std::map<std::string, std::string_view> output;
-    for (auto const& file : files) {
-        output.emplace(file.path.generic_string(), file.content);
-    }
+    auto output = [&](std::filesystem::path const& path) -> std::string_view {
+        auto const file{std::ranges::find(files, path, &GeneratedFile::path)};
+        if (file == files.end()) {
+            ADD_FAILURE() << "Missing generated file " << path;
+            return {};
+        }
+        return file->content;
+    };
 
-    expect_contains_all(output.at("game_setting.h"),
+    expect_contains_all(output("game_setting.h"),
                         {"enum class GameSetting : std::uint8_t", "VSync", "FrameLimit"});
-    EXPECT_TRUE(output.at("game_setting_value.h")
+    EXPECT_TRUE(output("game_setting_value.h")
                     .contains("using GameSettingValue = std::variant<bool, float>"));
-    EXPECT_TRUE(output.at("t_settings_access.h").contains("void set_vsync(bool const value)"));
-    EXPECT_TRUE(output.at("game_setting_device.h").contains("enum class GameSettingDevice"));
-    expect_contains_all(output.at("Settings.h"),
+    EXPECT_TRUE(output("t_settings_access.h").contains("void set_vsync(bool const value)"));
+    EXPECT_TRUE(output("game_setting_device.h").contains("enum class GameSettingDevice"));
+    expect_contains_all(output("Settings.h"),
                         {"game_setting_descriptor.h", "Preferences.h", "game_setting_value"});
-    expect_contains_none(output.at("Settings.h"), {"enum class", "class TSettingsAccess"});
-    expect_contains_all(output.at("Settings.cpp"),
+    expect_contains_none(output("Settings.h"), {"enum class", "class TSettingsAccess"});
+    expect_contains_all(output("Settings.cpp"),
                         {"SettingApplyMode::Deferred",
                          "GameSettingDevice::Controller",
                          "GameSettingOptionProvider::FrameLimits",
