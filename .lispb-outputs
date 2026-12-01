@@ -22,7 +22,6 @@ native/levels/lib/include/ioj/input/physical/modifiers.h
 native/levels/lib/include/ioj/input/physical/physical_key.h
 native/levels/lib/include/ioj/levels/campaign_definition.h
 native/levels/lib/include/ioj/levels/campaign_definition_reader.h
-native/levels/lib/include/ioj/levels/campaign_definition_writer.h
 native/levels/lib/include/ioj/levels/diagnostic_code.h
 native/levels/lib/include/ioj/levels/entity_archetype.h
 native/levels/lib/include/ioj/levels/entity_spawn_definition.h

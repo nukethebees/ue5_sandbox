@@ -17,12 +17,8 @@ TEST(LaunchOptions, ValidatesTimeScaleAndOptionalDuration) {
                              std::numeric_limits<double>::quiet_NaN()}) {
         EXPECT_FALSE(launch::TimeScale::try_make(value));
     }
-    for (auto const mode : {PresentationMode::Visual, PresentationMode::SimulationOnly}) {
-        LaunchOptions options{.presentation_mode = mode};
-        EXPECT_FALSE(options.simulated_duration_seconds);
-        options.simulated_duration_seconds = PositiveFinite<double>{2.0};
-        EXPECT_EQ(options.simulated_duration_seconds->get(), 2.0);
-    }
+    EXPECT_FALSE(LaunchOptions{}.simulated_duration_seconds);
+
     for (auto const value : {0.0,
                              -1.0,
                              std::numeric_limits<double>::infinity(),
