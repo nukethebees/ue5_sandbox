@@ -15,7 +15,4 @@ struct ObserverCameraTransform {
 auto make_observer_camera_transform(std::span<Vector3d const> target_positions,
                                     Vector3d offset_direction,
                                     double distance) -> std::optional<ObserverCameraTransform>;
-
-auto orbit_camera_transform(Vector3d pivot, double angle_degrees, double radius, double height)
-    -> std::optional<Transform3d>;
 }

@@ -50,10 +50,6 @@ void FLaserPresentation::begin_play_presentation(presentation::LaserView const& 
     visible_indices_.Reserve(reserve);
     instances->reserve_instances(reserve);
 
-#if WITH_EDITOR
-    debug_drawer.world = instances->GetWorld();
-#endif
-
     update_ismc(lasers);
 }
 

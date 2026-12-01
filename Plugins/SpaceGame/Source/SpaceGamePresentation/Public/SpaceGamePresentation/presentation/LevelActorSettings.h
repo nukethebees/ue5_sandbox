@@ -155,8 +155,6 @@ struct SPACEGAMEPRESENTATION_API FLevelVisualConfig {
     ioj::FFighterConfig fighters;
     ioj::FTurretConfig turrets;
     ioj::FTubeSpinnerConfig tube_spinners;
-    ioj::FDrawDebugConfig laser_debug_drawer;
-    bool laser_debug_shapes{};
     bool fighter_debug_targets{};
     bool fighter_debug_locations{};
     bool turret_debug_targets{};

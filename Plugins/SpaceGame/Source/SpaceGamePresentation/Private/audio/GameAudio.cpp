@@ -1,6 +1,7 @@
 #include <SpaceGamePresentation/audio/GameAudio.h>
 
 #include <ioj/files.h>
+#include <ioj/presentation/audio_source_library.h>
 #include <SpaceGamePresentation/audio/AudioSourceLibrary.h>
 #include <SpaceGamePresentation/support/logging/PresentationLogCategories.h>
 
@@ -79,20 +80,20 @@ void UGameAudio::Deinitialize() {
 }
 void UGameAudio::Initialize(FSubsystemCollectionBase& collection) {
     Super::Initialize(collection);
-    external_audio_ = resolve_audio_source_library(get_configured_audio_root());
-    if (external_audio_.root.path.empty()) {
+    auto const external_audio{resolve_audio_source_library(get_configured_audio_root())};
+    if (external_audio.root.path.empty()) {
         UE_LOG(LogSandboxAudio,
                Warning,
                TEXT("BEE_AUDIO_ROOT is unset. External audio sources are unavailable."));
-    } else if (!external_audio_.root.valid) {
+    } else if (!external_audio.root.valid) {
         UE_LOG(LogSandboxAudio,
                Warning,
                TEXT("BEE_AUDIO_ROOT is not an existing directory: \"%s\". External audio "
                     "sources are unavailable."),
-               *ioj::to_fstring(ioj::path_to_utf8(external_audio_.root.path)));
+               *ioj::to_fstring(ioj::path_to_utf8(external_audio.root.path)));
     } else {
         auto all_directories_valid{true};
-        for (auto const& directory : external_audio_.directories) {
+        for (auto const& directory : external_audio.directories) {
             if (directory.valid) {
                 continue;
             }
@@ -106,41 +107,41 @@ void UGameAudio::Initialize(FSubsystemCollectionBase& collection) {
                    *ioj::to_fstring(ioj::path_to_utf8(directory.relative_path)));
         }
 
-        if (all_directories_valid && !external_audio_.menu_ambience_source.valid) {
+        if (all_directories_valid && !external_audio.menu_ambience_source.valid) {
             UE_LOG(LogSandboxAudio,
                    Warning,
                    TEXT("Expected menu ambience source file is missing: \"%s\" (relative path "
                         "\"%s\")."),
-                   *ioj::to_fstring(ioj::path_to_utf8(external_audio_.menu_ambience_source.path)),
+                   *ioj::to_fstring(ioj::path_to_utf8(external_audio.menu_ambience_source.path)),
                    *ioj::to_fstring(
-                       ioj::path_to_utf8(external_audio_.menu_ambience_source.relative_path)));
+                       ioj::path_to_utf8(external_audio.menu_ambience_source.relative_path)));
         }
 
-        if (all_directories_valid && !external_audio_.menu_button_pressed_source.valid) {
-            UE_LOG(LogSandboxAudio,
-                   Warning,
-                   TEXT("Expected menu button source file is missing: \"%s\" (relative path "
-                        "\"%s\")."),
-                   *ioj::to_fstring(
-                       ioj::path_to_utf8(external_audio_.menu_button_pressed_source.path)),
-                   *ioj::to_fstring(ioj::path_to_utf8(
-                       external_audio_.menu_button_pressed_source.relative_path)));
+        if (all_directories_valid && !external_audio.menu_button_pressed_source.valid) {
+            UE_LOG(
+                LogSandboxAudio,
+                Warning,
+                TEXT("Expected menu button source file is missing: \"%s\" (relative path "
+                     "\"%s\")."),
+                *ioj::to_fstring(ioj::path_to_utf8(external_audio.menu_button_pressed_source.path)),
+                *ioj::to_fstring(
+                    ioj::path_to_utf8(external_audio.menu_button_pressed_source.relative_path)));
         }
 
-        if (all_directories_valid && !external_audio_.player_ship_ambience_source.valid) {
+        if (all_directories_valid && !external_audio.player_ship_ambience_source.valid) {
             UE_LOG(LogSandboxAudio,
                    Warning,
                    TEXT("Expected player ship ambience source file is missing: \"%s\" (relative "
                         "path \"%s\")."),
                    *ioj::to_fstring(
-                       ioj::path_to_utf8(external_audio_.player_ship_ambience_source.path)),
+                       ioj::path_to_utf8(external_audio.player_ship_ambience_source.path)),
                    *ioj::to_fstring(ioj::path_to_utf8(
-                       external_audio_.player_ship_ambience_source.relative_path)));
+                       external_audio.player_ship_ambience_source.relative_path)));
         }
     }
 
     death_impact_sounds_.Reset();
-    auto const impact_count{static_cast<int32>(external_audio_.death_impact_sources.size())};
+    auto const impact_count{static_cast<int32>(external_audio.death_impact_sources.size())};
     for (int32 index{}; index < impact_count; ++index) {
         auto const path{FString::Printf(
             TEXT("/SpaceGame/Audio/Generated/A_EntityDeathImpact_%d.A_EntityDeathImpact_%d"),
@@ -408,26 +409,4 @@ auto UGameAudio::facade() -> FGameAudioFacade {
     return FGameAudioFacade{*this};
 }
 
-auto UGameAudio::external_audio_available() const noexcept -> bool {
-    if (!external_audio_.root.valid || !external_audio_.menu_ambience_source.valid ||
-        !external_audio_.menu_button_pressed_source.valid ||
-        !external_audio_.player_ship_ambience_source.valid ||
-        !external_audio_.player_laser_source.valid) {
-        return false;
-    }
-
-    for (auto const& source : external_audio_.death_impact_sources) {
-        if (!source.valid) {
-            return false;
-        }
-    }
-
-    for (auto const& directory : external_audio_.directories) {
-        if (!directory.valid) {
-            return false;
-        }
-    }
-
-    return true;
-}
 }

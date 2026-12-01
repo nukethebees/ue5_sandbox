@@ -29,11 +29,3 @@ TEST(NativeObserverCamera, RejectsMissingOrDegenerateInputs) {
     targets[0].z() = std::numeric_limits<double>::quiet_NaN();
     EXPECT_FALSE(make({1., 0., 0.}, 1.));
 }
-
-TEST(NativeObserverCamera, OrbitUsesTheNewPositionToLookAtThePivot) {
-    auto const camera{ioj::presentation::orbit_camera_transform({10., 20., 30.}, 90., 100., 0.)};
-    ASSERT_TRUE(camera);
-    EXPECT_TRUE(ioj::almost_equal(camera->location, ioj::Vector3d{10., 120., 30.}, 1.e-12));
-    EXPECT_TRUE(ioj::almost_equal(camera->forward(), ioj::Vector3d{0., -1., 0.}, 1.e-12));
-    EXPECT_FALSE(ioj::presentation::orbit_camera_transform({}, 0., -1., 0.));
-}

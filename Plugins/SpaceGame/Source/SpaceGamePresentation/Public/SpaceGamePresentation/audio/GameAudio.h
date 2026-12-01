@@ -1,7 +1,5 @@
 #pragma once
 
-#include <ioj/presentation/audio_source_library.h>
-
 #include <Components/AudioComponent.h>
 #include <CoreMinimal.h>
 #include <Sound/SoundAttenuation.h>
@@ -9,6 +7,10 @@
 #include <Subsystems/GameInstanceSubsystem.h>
 #include <UObject/StrongObjectPtr.h>
 #include <UObject/WeakObjectPtr.h>
+
+#include <array>
+#include <cstddef>
+#include <cstdint>
 
 #include "GameAudio.generated.h"
 
@@ -48,7 +50,6 @@ class SPACEGAMEPRESENTATION_API UGameAudio : public UGameInstanceSubsystem {
 
     [[nodiscard]] auto facade() -> FGameAudioFacade;
 
-    [[nodiscard]] auto external_audio_available() const noexcept -> bool;
   private:
     friend FGameAudioFacade;
 
@@ -56,7 +57,6 @@ class SPACEGAMEPRESENTATION_API UGameAudio : public UGameInstanceSubsystem {
     void play_player_laser();
     void play_entity_death(FVector location);
 
-    presentation::AudioLibraryResolution external_audio_;
     TArray<TStrongObjectPtr<USoundWave>> death_impact_sounds_;
     TStrongObjectPtr<USoundAttenuation> death_attenuation_;
     std::array<std::uint8_t, 10000> death_impact_indices_{};

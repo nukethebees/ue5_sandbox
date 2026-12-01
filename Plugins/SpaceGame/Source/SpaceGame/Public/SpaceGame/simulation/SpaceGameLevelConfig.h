@@ -89,8 +89,6 @@ class SPACEGAME_API USpaceGameLevelConfig : public UDataAsset {
                 fighters,
                 turrets,
                 tube_spinners,
-                laser_debug_drawer,
-                laser_debug_shapes,
                 fighter_debug_targets,
                 fighter_debug_locations,
                 turret_debug_targets,

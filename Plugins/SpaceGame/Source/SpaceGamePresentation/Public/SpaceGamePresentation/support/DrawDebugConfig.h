@@ -15,41 +15,9 @@ struct SPACEGAMEPRESENTATION_API FDrawDebugConfig {
 
     FDrawDebugConfig() = default;
 
-    auto get_length() const -> float;
-    auto get_length(TOptional<float> c) const -> float;
-    auto get_colour() const -> FColor;
-    auto get_colour(TOptional<FColor> c) const -> FColor;
-    auto get_thickness() const -> float;
-    auto get_thickness(TOptional<float> t) const -> float;
-    auto get_segments() const -> int32;
-    auto get_segments(TOptional<int32> t) const -> int32;
-
-    void draw_line(FVector const& start, FVector const& end, FColor draw_colour) const;
     void draw_line(FVector const& start, FVector const& end) const;
-    void draw_line(FVector const& start, FRotator const& fwd) const;
-
-    void draw_point(FVector const& location) const;
-
-    void draw_arrow(FVector const& start, FVector const& end) const;
-
-    void draw_box(FVector const& start, FVector const& extent) const;
-
-    void draw_circle(FTransform const& transform, float const circle_r) const;
-    void draw_circle(FTransform const& transform) const;
-    auto get_circle_xy_rotation() const -> FRotator;
-
-    void draw_circle_arc(FVector const& start,
-                         float const arc_radius,
-                         float const half_angle_rad,
-                         FQuat const& rotation) const;
-
-    void draw_sphere(FVector const& start, float const radius) const;
     void draw_sphere(FVector const& start) const;
-
     void draw_string(FVector const& text_location, FString const& msg) const;
-
-    void draw_cone(FVector const& start, FVector const& direction, float const length) const;
-    void draw_cone(FVector const& start, FVector const& direction) const;
 
     // General
     UPROPERTY(EditAnywhere, Category = "Debug")
@@ -175,11 +143,8 @@ struct SPACEGAMEPRESENTATION_API FDrawDebugConfig {
     float capsule_half_height{1000.f};
     UPROPERTY(EditAnywhere, Category = "Debug|Capsule")
     TOptional<FColor> capsule_colour{};
-  protected:
-    auto check_world_valid() const -> bool;
   private:
-    template <typename T>
-    auto get_optional(TOptional<T> value, T const& default_value) const -> T;
+    auto check_world_valid() const -> bool;
 };
 
 } // namespace ioj

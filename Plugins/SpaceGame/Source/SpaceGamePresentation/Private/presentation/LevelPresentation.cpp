@@ -30,10 +30,6 @@ FLevelPresentation::FLevelPresentation(FLevelPresentationComponents const& compo
                         config.presentation.player_ship,
                         *frame.player);
     }
-#if WITH_EDITORONLY_DATA
-    lasers.debug_drawer = config.laser_debug_drawer;
-    lasers.debugging_shapes_enabled = config.laser_debug_shapes;
-#endif
     capital_ship_fighters.enable_target_debug_drawing = config.fighter_debug_targets;
     capital_ship_fighters.enable_ship_location_debug_drawing = config.fighter_debug_locations;
     turrets.draw_target_arrows_enabled = config.turret_debug_targets;

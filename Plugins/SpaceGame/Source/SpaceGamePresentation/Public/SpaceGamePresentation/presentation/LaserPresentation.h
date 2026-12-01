@@ -3,7 +3,6 @@
 #include <ioj/presentation/level_frame.h>
 #include <SpaceGamePresentation/entities/TeamColours.h>
 #include <SpaceGamePresentation/presentation/LevelActorSettings.h>
-#include <SpaceGamePresentation/support/DrawDebugConfig.h>
 
 #include <CoreMinimal.h>
 
@@ -12,13 +11,11 @@ class USandboxISMCComponent;
 struct FLevelPresentation;
 } // namespace ioj
 class FSandboxISMCInstanceChunkWriter;
-class FLaserPresentationIndexingTest;
 class FSparkEffects;
 
 namespace ioj {
 struct SPACEGAMEPRESENTATION_API FLaserPresentation {
     friend struct FLevelPresentation;
-    friend class ::FLaserPresentationIndexingTest;
   public:
     static constexpr int32 n_custom_ismc_floats{5};
 
@@ -48,12 +45,6 @@ struct SPACEGAMEPRESENTATION_API FLaserPresentation {
     TArray<int32> visible_indices_;
 
     FSparkEffects* spark_effects_{nullptr};
-
-#if WITH_EDITORONLY_DATA
-    FDrawDebugConfig debug_drawer;
-
-    bool debugging_shapes_enabled{false};
-#endif
 
     FTeamColours player_colours_;
     FTeamColours fighter_colours_;
