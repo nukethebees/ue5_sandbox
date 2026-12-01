@@ -43,11 +43,10 @@ FrameMemoryResource::~FrameMemoryResource() {
 #pragma clang diagnostic push
 #pragma clang diagnostic ignored "-Wioj-exceptions"
 #endif
-auto FrameMemoryResource::try_allocate(std::size_t const bytes,
-                                       std::size_t const alignment) noexcept -> void* {
+auto FrameMemoryResource::do_allocate(std::size_t const bytes, std::size_t const alignment)
+    -> void* {
     if (!std::has_single_bit(alignment)) {
-        record_failure(bytes, alignment, claimed_bytes_.load(std::memory_order_relaxed));
-        return nullptr;
+        throw std::bad_alloc{};
     }
 
     auto const allocation_bytes{std::max<std::size_t>(bytes, 1)};
@@ -57,14 +56,9 @@ auto FrameMemoryResource::try_allocate(std::size_t const bytes,
         auto remaining{backing_.size_bytes - current};
         if (std::align(alignment, allocation_bytes, aligned_pointer, remaining) == nullptr) {
             overflow_count_.fetch_add(1, std::memory_order_relaxed);
-            try {
-                auto* const allocation{upstream_.allocate(bytes, alignment)};
-                record_allocation(allocation, bytes);
-                return allocation;
-            } catch (std::bad_alloc const&) {
-                record_failure(bytes, alignment, current);
-                return nullptr;
-            }
+            auto* const allocation{upstream_.allocate(bytes, alignment)};
+            record_allocation(allocation, bytes);
+            return allocation;
         }
 
         auto* const aligned_bytes{static_cast<std::byte*>(aligned_pointer)};
@@ -130,12 +124,6 @@ auto FrameMemoryResource::stats() const noexcept -> FrameMemoryStats {
         .outstanding_allocation_count =
             outstanding_allocation_count_.load(std::memory_order_relaxed),
         .overflow_count = overflow_count_.load(std::memory_order_relaxed),
-        .last_failure =
-            {
-                .requested_bytes = last_failure_requested_bytes_.load(std::memory_order_relaxed),
-                .alignment = last_failure_alignment_.load(std::memory_order_relaxed),
-                .claimed_bytes = last_failure_claimed_bytes_.load(std::memory_order_relaxed),
-            },
     };
 }
 
@@ -144,21 +132,6 @@ auto FrameMemoryResource::owns(void const* const pointer) const noexcept -> bool
     auto const begin{reinterpret_cast<std::uintptr_t>(backing_.data)};
     return address >= begin && address < begin + backing_.size_bytes;
 }
-
-#ifdef IOJ_NATIVE_POLICY_ACTIVE
-#pragma clang diagnostic push
-#pragma clang diagnostic ignored "-Wioj-exceptions"
-#endif
-auto FrameMemoryResource::do_allocate(std::size_t const bytes, std::size_t const alignment)
-    -> void* {
-    if (auto* const allocation{try_allocate(bytes, alignment)}) {
-        return allocation;
-    }
-    throw std::bad_alloc{};
-}
-#ifdef IOJ_NATIVE_POLICY_ACTIVE
-#pragma clang diagnostic pop
-#endif
 
 void FrameMemoryResource::do_deallocate(void* const pointer,
                                         std::size_t const bytes,
@@ -189,14 +162,6 @@ void FrameMemoryResource::record_allocation(void* const pointer, std::size_t con
 #else
     static_cast<void>(pointer);
 #endif
-}
-
-void FrameMemoryResource::record_failure(std::size_t const bytes,
-                                         std::size_t const alignment,
-                                         std::size_t const claimed_bytes) noexcept {
-    last_failure_requested_bytes_.store(bytes, std::memory_order_relaxed);
-    last_failure_alignment_.store(alignment, std::memory_order_relaxed);
-    last_failure_claimed_bytes_.store(claimed_bytes, std::memory_order_relaxed);
 }
 
 void FrameMemoryResource::begin_epoch() {

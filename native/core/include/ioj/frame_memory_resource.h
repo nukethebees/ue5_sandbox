@@ -8,12 +8,6 @@
 #include <memory_resource>
 
 namespace ioj {
-struct FrameMemoryFailure {
-    std::size_t requested_bytes{};
-    std::size_t alignment{};
-    std::size_t claimed_bytes{};
-};
-
 struct FrameMemoryStats {
     std::size_t capacity_bytes{};
 
@@ -30,7 +24,6 @@ struct FrameMemoryStats {
 
     std::uint64_t outstanding_allocation_count{};
     std::uint64_t overflow_count{};
-    FrameMemoryFailure last_failure{};
 };
 
 #ifdef IOJ_NATIVE_POLICY_ACTIVE
@@ -51,10 +44,6 @@ class FrameMemoryResource final : public std::pmr::memory_resource {
     auto operator=(FrameMemoryResource const&) -> FrameMemoryResource& = delete;
     auto operator=(FrameMemoryResource&&) -> FrameMemoryResource& = delete;
 
-    // Forward exhausted-buffer requests upstream. Concurrent callers require a thread-safe
-    // upstream.
-    auto try_allocate(std::size_t bytes, std::size_t alignment) noexcept -> void*;
-
     // The owner reclaims between joined jobs and resets after the final phase.
     auto try_reclaim() noexcept -> bool;
     void reset();
@@ -67,9 +56,6 @@ class FrameMemoryResource final : public std::pmr::memory_resource {
     auto do_is_equal(std::pmr::memory_resource const& other) const noexcept -> bool override;
 
     void record_allocation(void* pointer, std::size_t bytes) noexcept;
-    void record_failure(std::size_t bytes,
-                        std::size_t alignment,
-                        std::size_t claimed_bytes) noexcept;
     void begin_epoch();
     void end_epoch() noexcept;
 
@@ -91,9 +77,6 @@ class FrameMemoryResource final : public std::pmr::memory_resource {
     std::uint64_t last_frame_root_claim_count_{};
 
     std::atomic<std::uint64_t> overflow_count_{};
-    std::atomic<std::size_t> last_failure_requested_bytes_{};
-    std::atomic<std::size_t> last_failure_alignment_{};
-    std::atomic<std::size_t> last_failure_claimed_bytes_{};
     bool epoch_active_{};
 };
 #ifdef IOJ_NATIVE_POLICY_ACTIVE

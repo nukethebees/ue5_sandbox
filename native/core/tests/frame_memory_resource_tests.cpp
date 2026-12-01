@@ -100,7 +100,6 @@ TEST(NativeCoreFrameMemoryResource, ForwardsOverflowWithoutClaimingLocalMemory) 
 
         auto const stats{resource.stats()};
         EXPECT_EQ(stats.overflow_count, 1);
-        EXPECT_EQ(stats.last_failure.requested_bytes, 0);
         EXPECT_EQ(stats.current_claimed_bytes, 0);
         EXPECT_EQ(stats.current_payload_bytes, 128);
         EXPECT_FALSE(resource.try_reclaim());
@@ -118,11 +117,9 @@ TEST(NativeCoreFrameMemoryResource, RecordsExactBoundaryOverflowAndFrameStatisti
     auto* const exact{resource.allocate(256, 1)};
 
     upstream.fail_allocations = true;
-    EXPECT_EQ(resource.try_allocate(1, 1), nullptr);
+    EXPECT_THROW(static_cast<void>(resource.allocate(1, 1)), std::bad_alloc);
     auto const overflow{resource.stats()};
     EXPECT_EQ(overflow.overflow_count, 1);
-    EXPECT_EQ(overflow.last_failure.requested_bytes, 1);
-    EXPECT_EQ(overflow.last_failure.claimed_bytes, 256);
     EXPECT_EQ(overflow.outstanding_allocation_count, 1);
 
     upstream.fail_allocations = false;
