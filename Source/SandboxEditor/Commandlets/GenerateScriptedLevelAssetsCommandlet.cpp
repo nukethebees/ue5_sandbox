@@ -11,7 +11,6 @@
 #include <SpaceGame/ui/main_menu/MainMenuWidget.h>
 #include <SpaceGame/ui/main_menu/OptionsWidget.h>
 #include <SpaceGame/ui/PauseMenuWidget.h>
-#include <SpaceGame/ui/save_game/SaveGameViewerWidget.h>
 #include <SpaceGamePresentation/presentation/widgets/BattleViewerHudWidget.h>
 #include <SpaceGamePresentation/presentation/widgets/BenchmarkHudWidget.h>
 #include <SpaceGamePresentation/presentation/widgets/ForceStatusWidget.h>
@@ -73,9 +72,6 @@ constexpr TCHAR menu_button_object_path[]{
 constexpr TCHAR root_layout_package_name[]{TEXT("/SpaceGame/UI/Common/WBP_GameUiRoot")};
 constexpr TCHAR root_layout_object_path[]{
     TEXT("/SpaceGame/UI/Common/WBP_GameUiRoot.WBP_GameUiRoot")};
-constexpr TCHAR save_game_viewer_object_path[]{
-    TEXT("/SpaceGame/UI/SaveGame/WBP_SaveGameViewer.WBP_SaveGameViewer")};
-constexpr TCHAR save_game_viewer_package_name[]{TEXT("/SpaceGame/UI/SaveGame/WBP_SaveGameViewer")};
 constexpr TCHAR battle_viewer_widget_object_path[]{
     TEXT("/SpaceGame/UI/InGame/WBP_BattleViewerHud.WBP_BattleViewerHud")};
 constexpr TCHAR battle_viewer_widget_package_name[]{
@@ -481,20 +477,6 @@ auto generate_level_select_widget() -> UClass* {
     return compile_and_save(*blueprint) ? blueprint->GeneratedClass.Get() : nullptr;
 }
 
-auto generate_save_game_viewer_widget() -> UClass* {
-    auto* const blueprint{
-        load_or_create_widget_blueprint(save_game_viewer_object_path,
-                                        save_game_viewer_package_name,
-                                        TEXT("WBP_SaveGameViewer"),
-                                        *ioj::USaveGameViewerWidget::StaticClass())};
-    if (!IsValid(blueprint)) {
-        return nullptr;
-    }
-
-    blueprint->WidgetTree->RootWidget = nullptr;
-    return compile_and_save(*blueprint) ? blueprint->GeneratedClass.Get() : nullptr;
-}
-
 auto controller_blueprint_is_input_free(UBlueprint& blueprint) -> bool {
     if (blueprint.ParentClass != ioj::ASpaceGamePlayerController::StaticClass()) {
         return false;
@@ -729,13 +711,12 @@ int32 UGenerateScriptedLevelAssetsCommandlet::Main(FString const&) {
     auto* const pause_class{IsValid(button_class) ? generate_pause_menu_widget(*button_class)
                                                   : nullptr};
     auto* const completion_class{generate_level_completion_widget()};
-    auto const save_viewer_generated{IsValid(generate_save_game_viewer_widget())};
     auto* const main_class{generate_main_menu_widget()};
     auto* const level_class{generate_level_select_widget()};
     auto* const battle_viewer_class{generate_battle_viewer_widget()};
     auto* const benchmark_class{IsValid(button_class) ? generate_benchmark_widget(*button_class)
                                                       : nullptr};
-    auto const ui_generated{save_viewer_generated && IsValid(root_class) && IsValid(button_class) &&
+    auto const ui_generated{IsValid(root_class) && IsValid(button_class) &&
                             IsValid(main_class) && IsValid(level_class) && IsValid(pause_class) &&
                             IsValid(completion_class) && IsValid(battle_viewer_class) &&
                             IsValid(benchmark_class) &&
