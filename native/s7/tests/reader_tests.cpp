@@ -8,6 +8,7 @@
 #include <ioj/s7/source_format.h>
 #include <ioj/s7/writer.h>
 #include <ioj/testing/structural_diff.h>
+#include <ioj/vector.h>
 
 #include <gtest/gtest.h>
 
@@ -92,13 +93,17 @@ INSTANTIATE_TEST_SUITE_P(
         NumericReaderCase{"Int32",
                           read_numeric<std::int32_t>,
                           {"2147483648",
+                           "2147483648.0",
                            "-2147483649",
                            "1.5",
                            "3/2",
                            literals::nan,
                            literals::positive_infinity,
-                           literals::true_value}},
-        NumericReaderCase{"Int64", read_numeric<std::int64_t>, {"9223372036854775808.0"}},
+                           literals::true_value,
+                           "\"123\""}},
+        NumericReaderCase{"Int64",
+                          read_numeric<std::int64_t>,
+                          {"9223372036854775808.0", "-9223372036854777856.0"}},
         NumericReaderCase{"UInt64", read_numeric<std::uint64_t>, {"18446744073709551616.0", "-1"}},
         NumericReaderCase{"Float", read_numeric<float>, {"1e100"}},
         NumericReaderCase{
@@ -106,6 +111,8 @@ INSTANTIATE_TEST_SUITE_P(
     [](auto const& info) { return info.param.name; });
 
 TEST(SchemeReader, PreservesNumericValues) {
+    EXPECT_EQ(read_source<std::int64_t>("9223372036854775807"),
+              std::numeric_limits<std::int64_t>::max());
     EXPECT_EQ(read_source<std::int64_t>("9007199254740993"), INT64_C(9007199254740993));
     EXPECT_EQ(read_source<std::int64_t>("-9223372036854775808"),
               std::numeric_limits<std::int64_t>::min());
@@ -188,6 +195,11 @@ TEST(SchemeReader, ComposesContainersAndDistinguishesAbsence) {
     EXPECT_TRUE(read_source<std::vector<int>>("'()")->empty());
     EXPECT_TRUE((read_source<std::array<int, 0>>("'()")));
     EXPECT_FALSE((read_source<std::array<int, 2>>("'(1)")));
+    auto const overflow{read_source<Vector3f>("'(4 5 1e100)")};
+    ASSERT_FALSE(overflow);
+    ASSERT_EQ(overflow.error().size(), 1u);
+    EXPECT_EQ(overflow.error().front().code, AstErrorCode::InvalidNumber);
+    EXPECT_EQ(overflow.error().front().node_path, "test[2]");
     auto const boolean{read_source<std::optional<bool>>(literals::false_value)};
     ASSERT_TRUE(boolean);
     EXPECT_PRED_FORMAT2(structurally_equal, std::optional{false}, *boolean);

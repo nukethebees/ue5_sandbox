@@ -23,7 +23,6 @@
 #include <ioj/levels/team.h>
 #include <ioj/s7/interpreter.h>
 #include <ioj/s7/reader.h>
-#include <ioj/s7/source_format.h>
 #include <ioj/s7/writer.h>
 #include <ioj/settings/game_setting.h>
 #include <ioj/settings/game_settings.h>
@@ -92,25 +91,6 @@ auto minimal_source() -> std::string {
       :entities (list (entity :id 'player :archetype 'player-fighter :team 'blue
         :position '(0 0 0) :rotation '(0 0 0)))))";
 }
-
-class OverrideReader {
-  public:
-    template <typename T>
-    auto assign(std::string_view const source, T& target, std::string_view const path = "value")
-        -> bool {
-        auto result{interpreter_.evaluate_ast(source).and_then([&](s7::Ast const& ast) {
-            return s7::read_override(s7::Reader{ast}, ast.root, path, target);
-        })};
-        if (!result) {
-            return false;
-        }
-        target = *result;
-        return true;
-    }
-
-  private:
-    s7::Interpreter interpreter_;
-};
 
 class TemporaryLevelDirectory {
   public:
@@ -339,55 +319,6 @@ TEST(NativeSettings, SavedPreferencesInheritNewDefaultsUntilOverridden) {
     auto const reset{read()};
     ASSERT_TRUE(reset) << reset.error();
     EXPECT_EQ(reset->applied, updated->defaults);
-}
-
-TEST(NativeSettings, PreservesExactIntegersAndRejectsOutOfRangeConversions) {
-    OverrideReader reader;
-    auto const maximum{std::numeric_limits<std::int64_t>::max()};
-    std::int64_t integer{};
-    ASSERT_TRUE(reader.assign(std::to_string(maximum), integer));
-    EXPECT_EQ(integer, maximum);
-    ASSERT_TRUE(reader.assign("9007199254740993", integer));
-    EXPECT_EQ(integer, 9007199254740993);
-
-    constexpr std::string_view invalid_sources[]{"9223372036854775808.0",
-                                                 "-9223372036854777856.0",
-                                                 "1.5",
-                                                 s7::literals::positive_infinity,
-                                                 s7::literals::nan};
-    for (auto const invalid : invalid_sources) {
-        SCOPED_TRACE(invalid);
-        EXPECT_FALSE(reader.assign(invalid, integer));
-        EXPECT_EQ(integer, 9007199254740993);
-    }
-
-    ASSERT_TRUE(reader.assign("-9223372036854775808", integer));
-    EXPECT_EQ(integer, std::numeric_limits<std::int64_t>::min());
-
-    std::uint64_t unsigned_integer{7};
-    EXPECT_FALSE(reader.assign("18446744073709551616.0", unsigned_integer));
-    EXPECT_FALSE(reader.assign("-1", unsigned_integer));
-    EXPECT_EQ(unsigned_integer, 7u);
-    PositiveFinite<float> real{3.f};
-    EXPECT_FALSE(reader.assign("1e100", real));
-    EXPECT_FALSE(reader.assign(s7::literals::positive_infinity, real));
-    EXPECT_EQ(real.get(), 3.f);
-}
-
-TEST(NativeSettings, AssignsWholeVectorsOnlyAfterEveryComponentConverts) {
-    Vector2d size{1., 2.};
-    OverrideReader reader;
-    ASSERT_TRUE(reader.assign("'(3 4)", size));
-    EXPECT_EQ(size, (Vector2d{3., 4.}));
-    EXPECT_FALSE(reader.assign("'(5 6 7)", size));
-    EXPECT_EQ(size, (Vector2d{3., 4.}));
-
-    Vector3f target{1.f, 2.f, 3.f};
-    EXPECT_FALSE(reader.assign("'(4 5)", target, "vector"));
-    EXPECT_FALSE(reader.assign("'(4 5 1e100)", target, "vector"));
-    EXPECT_EQ(target, (Vector3f{1.f, 2.f, 3.f}));
-    ASSERT_TRUE(reader.assign("'(4 5 6)", target, "vector"));
-    EXPECT_EQ(target, (Vector3f{4.f, 5.f, 6.f}));
 }
 
 TEST(NativeSettings, DerivesStarfieldBindingsAndPreservesSparseLayers) {
@@ -639,28 +570,13 @@ TEST(NativeLevelAuthoringReader, IntegerFieldsRequireExactInt32Values) {
                                    value));
     }};
 
-    for (auto const value : {"2147483647", "2147483647.0", "4294967294/2"}) {
-        SCOPED_TRACE(value);
-        auto const result{read(value)};
-        ASSERT_TRUE(result);
-        EXPECT_EQ(result->entities()[0].health->get().value(),
-                  std::numeric_limits<std::int32_t>::max());
-    }
+    auto const valid{read("2147483647.0")};
+    ASSERT_TRUE(valid) << format_diagnostics(valid.error());
+    EXPECT_EQ(valid->entities()[0].health->get().value(), std::numeric_limits<std::int32_t>::max());
 
-    constexpr std::string_view invalid_sources[]{"2147483648",
-                                                 "2147483648.0",
-                                                 "-2147483649",
-                                                 "3/2",
-                                                 "1.5",
-                                                 s7::literals::nan,
-                                                 s7::literals::positive_infinity,
-                                                 "\"123\""};
-    for (auto const value : invalid_sources) {
-        SCOPED_TRACE(value);
-        auto const result{read(value)};
-        ASSERT_FALSE(result);
-        EXPECT_TRUE(has_code(result.error(), DiagnosticCode::InvalidNumber));
-    }
+    auto const invalid{read("2147483648")};
+    ASSERT_FALSE(invalid);
+    EXPECT_TRUE(has_code(invalid.error(), DiagnosticCode::InvalidNumber));
 }
 
 TEST(NativeLevelAuthoringReader, GeneratedRecordsCoexistWithLogicAndSparseSettings) {
@@ -720,27 +636,24 @@ TEST(NativeLevelAuthoringReader, RejectsForeignHandlesAndRestoresLogicScope) {
     EXPECT_TRUE(read_test_level(reader, minimal_source()));
 }
 
-TEST(NativeLevelAuthoringReader, FloatFieldsRejectNonfiniteAndUnrepresentableValues) {
-    constexpr std::string_view sources[]{
-        "0.5", "1e100", s7::literals::positive_infinity, s7::literals::nan};
-    for (auto const value : sources) {
-        SCOPED_TRACE(value);
-        auto const result{read_test_level(DefinitionReader{},
-                                          std::format(R"(
+TEST(NativeLevelAuthoringReader, FloatFieldsRequireRepresentableValues) {
+    auto const read{[](std::string_view value) {
+        return read_test_level(DefinitionReader{},
+                               std::format(R"(
           (level :id 'floats :title "Floats" :player 'player
             :entities (list
               (entity :id 'player :archetype 'player-fighter :team 'blue :position '(0 0 0))
               (entity :id 'capital :archetype 'capital-ship :team 'blue :position '(100 0 0)
                       :initial-spawn-delay {}))))",
-                                                      value))};
-        if (value == "0.5") {
-            ASSERT_TRUE(result) << format_diagnostics(result.error());
-            EXPECT_EQ(result->entities()[1].initial_spawn_delay, 0.5f);
-        } else {
-            ASSERT_FALSE(result);
-            EXPECT_TRUE(has_code(result.error(), DiagnosticCode::InvalidNumber));
-        }
-    }
+                                           value));
+    }};
+
+    auto const valid{read("0.5")};
+    ASSERT_TRUE(valid) << format_diagnostics(valid.error());
+    EXPECT_EQ(valid->entities()[1].initial_spawn_delay, 0.5f);
+    auto const invalid{read("1e100")};
+    ASSERT_FALSE(invalid);
+    EXPECT_TRUE(has_code(invalid.error(), DiagnosticCode::InvalidNumber));
 }
 
 TEST(NativeLevelAuthoringReader, RejectsInvalidLogicNumbersAndReferences) {
