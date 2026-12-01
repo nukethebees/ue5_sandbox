@@ -49,17 +49,8 @@ target_link_libraries(ioj_unreal_avx2 INTERFACE
   ioj::release_optimization
 )
 
-add_library(ioj_arch_avx512 INTERFACE)
-add_library(ioj::arch_avx512 ALIAS ioj_arch_avx512)
-
 add_library(ioj_fp_precise INTERFACE)
 add_library(ioj::fp_precise ALIAS ioj_fp_precise)
-
-add_library(ioj_fp_strict INTERFACE)
-add_library(ioj::fp_strict ALIAS ioj_fp_strict)
-
-add_library(ioj_fp_fast INTERFACE)
-add_library(ioj::fp_fast ALIAS ioj_fp_fast)
 
 add_library(ioj_debug_symbols INTERFACE)
 add_library(ioj::debug_symbols ALIAS ioj_debug_symbols)
@@ -72,11 +63,8 @@ if(IOJ_MSVC_FRONTEND)
   )
 
   target_compile_options(ioj_arch_avx2 INTERFACE /arch:AVX2)
-  target_compile_options(ioj_arch_avx512 INTERFACE /arch:AVX512)
 
   target_compile_options(ioj_fp_precise INTERFACE "SHELL:-Xclang -ffp-contract=off")
-  target_compile_options(ioj_fp_strict INTERFACE /fp:strict)
-  target_compile_options(ioj_fp_fast INTERFACE /fp:fast)
 
   target_compile_options(ioj_debug_symbols INTERFACE /Zi)
   target_link_options(ioj_debug_symbols INTERFACE /DEBUG)
@@ -86,23 +74,8 @@ else()
   )
 
   target_compile_options(ioj_arch_avx2 INTERFACE -mavx2)
-  target_compile_options(ioj_arch_avx512 INTERFACE
-    -mavx2
-    -mavx512f
-    -mavx512cd
-    -mavx512bw
-    -mavx512dq
-    -mavx512vl
-  )
 
   target_compile_options(ioj_fp_precise INTERFACE -ffp-contract=off)
-  target_compile_options(ioj_fp_strict INTERFACE -ffp-contract=off)
-  target_compile_options(ioj_fp_fast INTERFACE
-    -fno-signed-zeros
-    -fno-trapping-math
-    -fassociative-math
-    -ffp-contract=off
-  )
 
   target_compile_options(ioj_debug_symbols INTERFACE -g)
   if(WIN32)

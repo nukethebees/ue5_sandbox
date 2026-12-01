@@ -35,11 +35,29 @@ target_link_libraries(native-ismc
     ioj::fp_precise
     native-ismc-highway-avx2
 )
+target_compile_definitions(native-ismc-highway-avx2 PRIVATE HWY_COMPILE_ONLY_STATIC)
 target_link_libraries(native-ismc-highway-avx2
   PRIVATE
     native-core-headers
+    hwy
+    sandbox::native_defaults
+    ioj::fp_precise
+    ioj::arch_avx2
 )
-ioj_configure_highway_target(native-ismc-highway-avx2 avx2)
+if(MSVC)
+  target_compile_options(native-ismc-highway-avx2
+    PRIVATE
+      /clang:-maes /clang:-mpclmul /clang:-mbmi2 /clang:-mfma /clang:-mf16c
+  )
+else()
+  target_compile_options(native-ismc-highway-avx2
+    PRIVATE
+      -maes -mpclmul -mbmi2 -mfma -mf16c
+  )
+endif()
+ioj_apply_native_abi(native-ismc-highway-avx2)
+ioj_enable_warnings(native-ismc-highway-avx2)
+
 ioj_apply_native_abi(native-ismc)
 ioj_enable_warnings(native-ismc)
 set_target_properties(native-ismc PROPERTIES OUTPUT_NAME SandboxNativeISMC)

@@ -74,33 +74,6 @@ target_link_libraries(hwy
 )
 ioj_apply_native_abi(hwy)
 
-# Keep static SIMD targets isolated from baseline callers and unity builds.
-function(ioj_configure_highway_target target isa)
-  set_target_properties(${target} PROPERTIES UNITY_BUILD OFF)
-  target_compile_definitions(${target}
-    PRIVATE
-      HWY_COMPILE_ONLY_STATIC
-  )
-  target_link_libraries(${target}
-    PRIVATE
-      hwy sandbox::native_defaults ioj::fp_precise
-      "$<IF:$<STREQUAL:${isa},avx512>,ioj::arch_avx512,ioj::arch_avx2>"
-  )
-  if(CMAKE_CXX_COMPILER_ID MATCHES "Clang" AND MSVC)
-    target_compile_options(${target}
-      PRIVATE
-        /clang:-maes /clang:-mpclmul /clang:-mbmi2 /clang:-mfma /clang:-mf16c
-    )
-  elseif(NOT MSVC)
-    target_compile_options(${target}
-      PRIVATE
-        -maes -mpclmul -mbmi2 -mfma -mf16c
-    )
-  endif()
-  ioj_apply_native_abi(${target})
-  ioj_enable_warnings(${target})
-endfunction()
-
 if(IOJ_WITH_UNREAL)
   set_target_properties(hwy PROPERTIES
     ARCHIVE_OUTPUT_DIRECTORY
