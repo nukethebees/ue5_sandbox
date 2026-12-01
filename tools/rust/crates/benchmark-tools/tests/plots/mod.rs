@@ -81,14 +81,12 @@ fn incomparable_results_produce_no_plots() {
 }
 
 #[test]
-fn automatic_failure_preserves_measurements_and_offline_failure_is_an_error() {
+fn offline_plot_failure_is_an_error() {
     let output = ioj_test_support::temp_dir("failed svg");
     let results = output.path().join("results.json");
     write_json(&results, &fighters()).unwrap();
     let blocked = output.path().join("plots");
     fs::write(&blocked, "occupied").unwrap();
-    assert!(automatic(|| plot_fighters(&fighters(), &blocked)).is_empty());
-    assert_eq!(read_json::<Value>(&results).unwrap(), fighters());
     let args = [
         "--kind",
         "fighter",

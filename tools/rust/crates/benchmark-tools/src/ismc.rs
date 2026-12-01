@@ -411,6 +411,13 @@ pub fn run_ismc_benchmark(
         } else {
             None
         };
+        let verify_sources = |candidate: &Source, baseline: &Source| -> Result<()> {
+            revision::verify_source_unchanged(candidate)?;
+            if comparison {
+                revision::verify_source_unchanged(baseline)?;
+            }
+            Ok(())
+        };
         let operation = (|| -> Result<()> {
             let candidate = if let Some(revisions) = &revisions {
                 revisions.candidate.clone()
@@ -441,8 +448,7 @@ pub fn run_ismc_benchmark(
                     build_editor(&baseline.root, &settings.editor)?;
                 }
             }
-            revision::verify_source_unchanged(&candidate)?;
-            revision::verify_source_unchanged(&baseline)?;
+            verify_sources(&candidate, &baseline)?;
             if prepare {
                 context.expect_artifact("preparation.json")?;
                 write_json(
@@ -484,11 +490,9 @@ pub fn run_ismc_benchmark(
             write_json(&context.path("measurement-plan.json"), &plan)?;
             context.expect_artifact("captures.json")?;
             context.set_status("measuring")?;
-            revision::verify_source_unchanged(&plan.candidate)?;
-            revision::verify_source_unchanged(&plan.baseline)?;
+            verify_sources(&plan.candidate, &plan.baseline)?;
             let captures = collect_measurement_captures(&plan, timeout_seconds)?;
-            revision::verify_source_unchanged(&plan.candidate)?;
-            revision::verify_source_unchanged(&plan.baseline)?;
+            verify_sources(&plan.candidate, &plan.baseline)?;
             context.validate_artifacts()?;
             context.manifest["comparability"] = json!(captures[0].conditions);
             if comparison {
