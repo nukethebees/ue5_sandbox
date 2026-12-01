@@ -748,71 +748,12 @@ TEST(SemanticTypeGraph, ResolvesNestedSoaThroughRegisteredCrossModuleType) {
 
 TEST(SemanticTypeGraph, ResolvesSoaColumnRelationshipsAndDependencies) {
     lispb::codegen::CompilerTestContext ctx;
-    auto& declarations{ctx.storage.declarations};
-    auto& normal_modules{declarations.normal_modules};
-    auto& module_settings_store{declarations.module_settings_store};
-    auto& soas_schemas{declarations.soas};
-    auto& soa_members{declarations.soa_members};
-
-    auto& semantic_relations{declarations.semantic_relations};
-    auto& strings{ctx.storage.strings};
-    [[maybe_unused]] auto& storage{ctx.storage};
-    lispb::codegen::Manifest manifest{
-        lispb::codegen::manifest_schema_version,
-        lispb::codegen::make_test_registry(ctx),
-        declarations,
-        {append_test_row(normal_modules, [&](auto const new_normal_modules) {
-            normal_modules.settings[new_normal_modules] =
-                append_test_row(module_settings_store, [&](auto const new_module_settings_store) {
-                    module_settings_store.name[new_module_settings_store] =
-                        strings.intern("tables");
-                    module_settings_store.header[new_module_settings_store] =
-                        strings.intern("Tables.h");
-                });
-            normal_modules.declarations[new_normal_modules] =
-                declarations.range<lispb::codegen::DeclarationHandle>(
-                    {append_test_row(
-                         soas_schemas,
-                         [&](auto const new_soas) {
-                             soas_schemas.name[new_soas] = strings.intern("Target");
-                             soas_schemas.members[new_soas] =
-                                 declarations.range<lispb::codegen::SoaMemberId>(
-                                     {append_test_row(soa_members, [&](auto const new_soa_members) {
-                                         soa_members.name[new_soa_members] =
-                                             strings.intern("values");
-                                         soa_members.kind[new_soa_members] =
-                                             lispb::codegen::SoaMemberKind::array;
-                                         soa_members.type[new_soa_members] =
-                                             lispb::codegen::make_test_type_ref(ctx, "float");
-                                         soa_members.relationship[new_soa_members] = std::nullopt;
-                                     })});
-                         }),
-                     append_test_row(soas_schemas, [&](auto const new_soas) {
-                         soas_schemas.name[new_soas] = strings.intern("User");
-                         soas_schemas.members[new_soas] =
-                             declarations.range<lispb::codegen::SoaMemberId>(
-                                 {append_test_row(soa_members, [&](auto const new_soa_members) {
-                                     soa_members.name[new_soa_members] =
-                                         strings.intern("identifiers");
-                                     soa_members.kind[new_soa_members] =
-                                         lispb::codegen::SoaMemberKind::array;
-                                     soa_members.type[new_soa_members] =
-                                         lispb::codegen::make_test_type_ref(ctx, "std::uint32_t");
-                                     soa_members.relationship[new_soa_members] = append_test_row(
-                                         semantic_relations,
-                                         [&](auto const new_semantic_relations) {
-                                             semantic_relations.kind[semantic_relations.index(
-                                                 new_semantic_relations)] =
-                                                 lispb::codegen::SemanticRelationKind::index_into;
-                                             semantic_relations.target[semantic_relations.index(
-                                                 new_semantic_relations)] =
-                                                 lispb::codegen::make_test_type_ref(ctx, "Target");
-                                             semantic_relations.unit[semantic_relations.index(
-                                                 new_semantic_relations)] = std::nullopt;
-                                         });
-                                 })});
-                     })});
-        })}};
+    auto const manifest{codegen::parse_test_manifest(ctx, R"(
+        (module tables :header "Tables.h"
+          (struct Target (member values array float))
+          (struct User
+            (member identifiers array std::uint32_t (relation index_into Target))))
+    )")};
 
     auto const graph{resolve_type_graph(manifest)};
     auto const& soas{graph.definitions().soas};
@@ -838,87 +779,14 @@ TEST(SemanticTypeGraph, ResolvesSoaColumnRelationshipsAndDependencies) {
 
 TEST(SemanticTypeGraph, ResolvesRecordMembersFixedArraysAndDependencies) {
     lispb::codegen::CompilerTestContext ctx;
-    auto& declarations{ctx.storage.declarations};
-    auto& normal_modules{declarations.normal_modules};
-    auto& module_settings_store{declarations.module_settings_store};
-    auto& records_schemas{declarations.records};
-    auto& record_members_schemas{declarations.child_occurrences};
-
-    auto& semantic_relations{declarations.semantic_relations};
-    auto& strings{ctx.storage.strings};
-    [[maybe_unused]] auto& storage{ctx.storage};
-    lispb::codegen::Manifest manifest{
-        lispb::codegen::manifest_schema_version,
-        lispb::codegen::make_test_registry(ctx),
-        declarations,
-        {append_test_row(normal_modules, [&](auto const new_normal_modules) {
-            normal_modules.settings[new_normal_modules] =
-                append_test_row(module_settings_store, [&](auto const new_module_settings_store) {
-                    module_settings_store.name[new_module_settings_store] =
-                        strings.intern("records");
-                    module_settings_store.header[new_module_settings_store] =
-                        strings.intern("Records.h");
-                });
-            normal_modules.declarations[new_normal_modules] = declarations.range<
-                lispb::codegen::DeclarationHandle>(
-                {append_test_row(
-                     records_schemas,
-                     [&](auto const new_records) {
-                         records_schemas.cpp_projection[new_records] =
-                             lispb::codegen::CppProjection{};
-                         records_schemas.name[new_records] = strings.intern("Position");
-                         records_schemas.members[new_records] =
-                             declarations.range<lispb::codegen::ChildOccurrenceId>({append_test_row(
-                                 record_members_schemas, [&](auto const new_record_members) {
-                                     record_members_schemas.name[new_record_members] =
-                                         strings.intern("x");
-                                     record_members_schemas.type[new_record_members] =
-                                         lispb::codegen::make_test_type_ref(ctx, "float");
-                                 })});
-                     }),
-                 append_test_row(
-                     records_schemas,
-                     [&](auto const new_records) {
-                         records_schemas.cpp_projection[new_records] =
-                             lispb::codegen::CppProjection{};
-                         records_schemas.name[new_records] = strings.intern("Table");
-                         records_schemas.members[new_records] =
-                             declarations.range<lispb::codegen::ChildOccurrenceId>({append_test_row(
-                                 record_members_schemas, [&](auto const new_record_members) {
-                                     record_members_schemas.name[new_record_members] =
-                                         strings.intern("value");
-                                     record_members_schemas.type[new_record_members] =
-                                         lispb::codegen::make_test_type_ref(ctx, "float");
-                                 })});
-                     }),
-                 append_test_row(records_schemas, [&](auto const new_records) {
-                     records_schemas.cpp_projection[new_records] = lispb::codegen::CppProjection{};
-                     records_schemas.name[new_records] = strings.intern("Path");
-                     records_schemas.members[new_records] =
-                         declarations.range<lispb::codegen::ChildOccurrenceId>({append_test_row(
-                             record_members_schemas, [&](auto const new_record_members) {
-                                 record_members_schemas.name[new_record_members] =
-                                     strings.intern("points");
-                                 record_members_schemas.type[new_record_members] =
-                                     lispb::codegen::make_test_type_ref(ctx, "Position");
-                                 record_members_schemas.count[new_record_members] = 8;
-                                 record_members_schemas.relationship[record_members_schemas.index(
-                                     new_record_members)] =
-                                     append_test_row(
-                                         semantic_relations,
-                                         [&](auto const new_semantic_relations) {
-                                             semantic_relations.kind[semantic_relations.index(
-                                                 new_semantic_relations)] =
-                                                 lispb::codegen::SemanticRelationKind::member_of;
-                                             semantic_relations.target[semantic_relations.index(
-                                                 new_semantic_relations)] =
-                                                 lispb::codegen::make_test_type_ref(ctx, "Table");
-                                             semantic_relations.unit[semantic_relations.index(
-                                                 new_semantic_relations)] = std::nullopt;
-                                         });
-                             })});
-                 })});
-        })}};
+    auto const manifest{codegen::parse_test_manifest(ctx, R"(
+        (module records :header "Records.h"
+          (record Position (member x float) (projections (cpp)))
+          (record Table (member value float) (projections (cpp)))
+          (record Path
+            (member points Position :count 8 (relation member_of Table))
+            (projections (cpp))))
+    )")};
 
     auto const graph{resolve_type_graph(manifest)};
     auto const& records{graph.definitions().records};
@@ -1017,44 +885,13 @@ TEST(SemanticTypeGraph, RejectsDirectAndIndirectByValueRecordCycles) {
 
 TEST(SemanticTypeGraph, PointerSelfReferenceIsNotByValueRecursion) {
     lispb::codegen::CompilerTestContext ctx;
-    auto& declarations{ctx.storage.declarations};
-    auto& normal_modules{declarations.normal_modules};
-    auto& module_settings_store{declarations.module_settings_store};
-    auto& records{declarations.records};
-    auto& record_members{declarations.child_occurrences};
-    auto& type_refs{declarations.type_refs};
-    auto& strings{ctx.storage.strings};
-    [[maybe_unused]] auto& storage{ctx.storage};
-    lispb::codegen::Manifest manifest{
-        lispb::codegen::manifest_schema_version,
-        lispb::codegen::make_test_registry(ctx),
-        declarations,
-        {append_test_row(normal_modules, [&](auto const new_normal_modules) {
-            normal_modules.settings[new_normal_modules] =
-                append_test_row(module_settings_store, [&](auto const new_module_settings_store) {
-                    module_settings_store.name[new_module_settings_store] =
-                        strings.intern("records");
-                    module_settings_store.header[new_module_settings_store] =
-                        strings.intern("Records.h");
-                });
-            normal_modules.declarations[new_normal_modules] =
-                declarations.range<lispb::codegen::DeclarationHandle>(
-                    {append_test_row(records, [&](auto const new_records) {
-                        records.cpp_projection[new_records] = lispb::codegen::CppProjection{};
-                        records.name[new_records] = strings.intern("Node");
-                        records.members[new_records] =
-                            declarations.range<lispb::codegen::ChildOccurrenceId>({append_test_row(
-                                record_members, [&](auto const new_record_members) {
-                                    record_members.name[new_record_members] =
-                                        strings.intern("next");
-                                    record_members.type[new_record_members] =
-                                        append_test_row(type_refs, [&](auto const new_type_refs) {
-                                            type_refs.name[new_type_refs] = strings.intern("Node");
-                                            type_refs.suffix[new_type_refs] = strings.intern("*");
-                                        });
-                                })});
-                    })});
-        })}};
+    auto const manifest{codegen::parse_test_manifest(ctx, R"(
+        (module records :header "Records.h"
+          (record Node
+            (member next (type-ref Node :suffix "*"))
+            (projections (cpp))))
+    )")};
+
     EXPECT_NO_THROW(static_cast<void>(resolve_type_graph(manifest)));
 }
 
@@ -1126,56 +963,13 @@ TEST(SemanticTypeGraph, ClassifiesBoundedUsesWithoutDiscardingSpelling) {
 
 TEST(SemanticTypeGraph, ResolvesRawUnionAlternativesAndDependencies) {
     lispb::codegen::CompilerTestContext ctx;
-    auto& declarations{ctx.storage.declarations};
-    auto& normal_modules{declarations.normal_modules};
-    auto& module_settings_store{declarations.module_settings_store};
-    auto& unions_schemas{declarations.unions};
-    auto& union_alternatives_schemas{declarations.child_occurrences};
-
-    auto& strings{ctx.storage.strings};
-    [[maybe_unused]] auto& storage{ctx.storage};
-    lispb::codegen::Manifest manifest{
-        lispb::codegen::manifest_schema_version,
-        lispb::codegen::make_test_registry(ctx),
-        declarations,
-        {append_test_row(normal_modules, [&](auto const new_normal_modules) {
-            normal_modules.settings[new_normal_modules] =
-                append_test_row(module_settings_store, [&](auto const new_module_settings_store) {
-                    module_settings_store.name[new_module_settings_store] =
-                        strings.intern("payloads");
-                    module_settings_store.header[new_module_settings_store] =
-                        strings.intern("Payloads.h");
-                });
-            normal_modules.declarations[new_normal_modules] =
-                declarations.range<lispb::codegen::DeclarationHandle>(
-                    {append_test_row(unions_schemas, [&](auto const new_unions) {
-                        unions_schemas.cpp_projection[new_unions] = lispb::codegen::CppProjection{};
-                        unions_schemas.name[new_unions] = strings.intern("Payload");
-                        unions_schemas.alternatives[new_unions] =
-                            declarations.range<lispb::codegen::ChildOccurrenceId>(
-                                {append_test_row(
-                                     union_alternatives_schemas,
-                                     [&](auto const new_union_alternatives) {
-                                         union_alternatives_schemas.name[new_union_alternatives] =
-                                             strings.intern("identifier");
-                                         union_alternatives_schemas.type[new_union_alternatives] =
-                                             lispb::codegen::make_test_type_ref(ctx,
-                                                                                "std::uint32_t");
-                                     }),
-                                 append_test_row(
-                                     union_alternatives_schemas,
-                                     [&](auto const new_union_alternatives) {
-                                         union_alternatives_schemas.name[new_union_alternatives] =
-                                             strings.intern("bytes");
-                                         union_alternatives_schemas.type[new_union_alternatives] =
-                                             lispb::codegen::make_test_type_ref(ctx,
-                                                                                "std::uint8_t");
-                                         union_alternatives_schemas.count[new_union_alternatives] =
-                                             12;
-                                     })});
-                        unions_schemas.export_specifier[new_unions] = {};
-                    })});
-        })}};
+    auto const manifest{codegen::parse_test_manifest(ctx, R"(
+        (module payloads :header "Payloads.h"
+          (union Payload
+            (member identifier std::uint32_t)
+            (member bytes std::uint8_t :count 12)
+            (projections (cpp))))
+    )")};
 
     auto const graph{resolve_type_graph(manifest)};
     auto const& unions{graph.definitions().unions};
@@ -1185,11 +979,11 @@ TEST(SemanticTypeGraph, ResolvesRawUnionAlternativesAndDependencies) {
     ASSERT_TRUE(payload.has_value());
     auto const& union_type{graph.definition(*payload)};
     ASSERT_EQ(unions.alternatives_of(union_type).size(), 2U);
-    EXPECT_EQ(text(storage,
+    EXPECT_EQ(text(ctx.storage,
                    union_alternatives
                        .name[union_alternatives.index(unions.alternatives_of(union_type)[0])]),
               "identifier");
-    EXPECT_EQ(text(storage,
+    EXPECT_EQ(text(ctx.storage,
                    graph.cpp_spelling(occurrences.type[occurrences.index(
                        union_alternatives.semantic_type[union_alternatives.index(
                            unions.alternatives_of(union_type)[0])])])),
