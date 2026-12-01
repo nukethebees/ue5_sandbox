@@ -9,14 +9,10 @@ endif()
 set(CMAKE_CXX_SCAN_FOR_MODULES OFF)
 include(cmake/compiler_cache.cmake)
 include(cmake/native_policy.cmake)
-enable_testing()
-include(cmake/test_environment.cmake)
-include(cmake/runtime_dependencies.cmake)
 
 set_property(GLOBAL PROPERTY USE_FOLDERS ON)
 
 include(cmake/llvm_tools.cmake)
-include(cmake/rust_host_tools.cmake)
 include(cmake/ue_cache_vars.cmake)
 
 if(CMAKE_CXX_COMPILER_FRONTEND_VARIANT STREQUAL "MSVC")
@@ -37,6 +33,10 @@ if(IOJ_LISPB_ONLY)
   return()
 endif()
 
+enable_testing()
+include(cmake/test_environment.cmake)
+include(cmake/runtime_dependencies.cmake)
+include(cmake/rust_host_tools.cmake)
 find_package(Python3 REQUIRED COMPONENTS Interpreter)
 add_subdirectory(cmake)
 
