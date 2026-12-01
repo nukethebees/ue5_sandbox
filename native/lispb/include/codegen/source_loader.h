@@ -29,13 +29,4 @@ auto load_sources(CompilerStorage& storage,
                   std::filesystem::path const& types_path,
                   std::span<std::filesystem::path const> module_paths) -> Manifest;
 
-namespace detail {
-
-using ModuleSourceReadHook = void (*)(std::filesystem::path const&);
-
-auto set_module_source_read_hook_for_testing(ModuleSourceReadHook hook) noexcept
-    -> ModuleSourceReadHook;
-
-} // namespace detail
-
 } // namespace lispb::codegen

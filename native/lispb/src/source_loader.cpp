@@ -25,15 +25,6 @@
 
 namespace lispb::codegen {
 namespace detail {
-namespace {
-thread_local ModuleSourceReadHook module_source_read_hook{};
-}
-
-auto set_module_source_read_hook_for_testing(ModuleSourceReadHook const hook) noexcept
-    -> ModuleSourceReadHook {
-    return std::exchange(module_source_read_hook, hook);
-}
-
 auto parse_registry_form(sexpr::Parser const& parser,
                          sexpr::FormId form,
                          LoadedTypeRegistry& result) -> std::optional<std::string_view> {
@@ -97,11 +88,7 @@ auto parse_module_source(lispb::CompilerStorage& storage, sexpr::SourceFileId co
 
 auto load_module_source(lispb::CompilerStorage& storage, std::filesystem::path const& path)
     -> LoadedModuleSource {
-    auto const file{storage.sources.load(path)};
-    if (detail::module_source_read_hook != nullptr) {
-        detail::module_source_read_hook(path);
-    }
-    return parse_module_source(storage, file);
+    return parse_module_source(storage, storage.sources.load(path));
 }
 
 auto load_sources(lispb::CompilerStorage& storage,
