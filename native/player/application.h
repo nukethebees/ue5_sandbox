@@ -26,6 +26,7 @@
 
 namespace ioj {
 struct LevelControls;
+class StartupTimings;
 namespace sim {
 struct LevelSim;
 }
@@ -42,8 +43,9 @@ class Application {
     Application(Application&&) = delete;
     auto operator=(Application const&) -> Application& = delete;
     auto operator=(Application&&) -> Application& = delete;
-    auto run(std::wstring const& engine_command_line, std::filesystem::path const& level_path)
-        -> ApplicationResult;
+    auto run(std::wstring const& engine_command_line,
+             std::filesystem::path const& level_path,
+             StartupTimings& timings) -> ApplicationResult;
   private:
     struct ActiveLevel;
     struct PlayState;
@@ -58,11 +60,13 @@ class Application {
         Returning
     };
 
-    auto play(std::filesystem::path const& level_path, host::UnrealMessages& incoming)
-        -> ApplicationResult;
+    auto play(std::filesystem::path const& level_path,
+              host::UnrealMessages& incoming,
+              StartupTimings& timings) -> ApplicationResult;
     auto run_turns(PlayState& state,
                    std::filesystem::path const& level_path,
-                   host::UnrealMessages& incoming) -> ApplicationResult;
+                   host::UnrealMessages& incoming,
+                   StartupTimings& timings) -> ApplicationResult;
     auto start_presentation() -> ApplicationResult;
     auto queue_direct_launch(std::filesystem::path const& level_path) -> ApplicationResult;
     auto dispatch_work(PlayState& state, bool dispatch_completion)

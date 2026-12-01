@@ -6,6 +6,7 @@
 #include "player/input/input_system.h"
 #include "player/level_controls.h"
 #include "player/run_mode.h"
+#include "player/startup_timings.h"
 #include "player/window.h"
 #include <ioj/bridge/completed_level.h>
 #include <ioj/bridge/level_catalog.h>
@@ -149,14 +150,17 @@ Application::Application(ApplicationErrors& errors,
 }
 
 auto Application::run(std::wstring const& engine_command_line,
-                      std::filesystem::path const& level_path) -> ApplicationResult {
+                      std::filesystem::path const& level_path,
+                      StartupTimings& timings) -> ApplicationResult {
     endpoint_.clear();
     auto const capabilities{query_system_capabilities()};
+    timings.mark("Query system capabilities");
     endpoint_.present_capabilities(capabilities);
     endpoint_.present_keyboard(input_.keyboard());
     endpoint_.present_menu(menu_.presentation());
     publish_settings();
     host::UnrealMessages incoming{};
+    timings.mark("Publish initial presentation state");
     if (auto result{start_engine(
             window_, engine_command_line, settings_.launch_display_mode(), endpoint_, incoming)};
         !result) {
@@ -166,7 +170,8 @@ auto Application::run(std::wstring const& engine_command_line,
         return failure;
     }
 
-    auto result{capture_exceptions(errors_, [&] { return play(level_path, incoming); })};
+    timings.mark("Start Unreal");
+    auto result{capture_exceptions(errors_, [&] { return play(level_path, incoming, timings); })};
     incoming = {};
     auto shutdown{capture_exceptions(errors_, [&]() -> ApplicationResult {
         if (auto status{shutdown_engine(window_, endpoint_, incoming)}; !status) {
@@ -878,11 +883,14 @@ auto Application::open_main_menu(PlayState& state, std::string error) -> Applica
 /* **************************************** */
 // Game loop
 /* **************************************** */
-auto Application::play(std::filesystem::path const& level_path, host::UnrealMessages& incoming)
-    -> ApplicationResult {
+auto Application::play(std::filesystem::path const& level_path,
+                       host::UnrealMessages& incoming,
+                       StartupTimings& timings) -> ApplicationResult {
     PlayState state;
-    auto result{
-        capture_exceptions(errors_, [&] { return run_turns(state, level_path, incoming); })};
+    timings.mark("Allocate level play state");
+
+    auto result{capture_exceptions(
+        errors_, [&] { return run_turns(state, level_path, incoming, timings); })};
     close_level(state, {}, result);
     return result;
 }
@@ -922,7 +930,8 @@ auto Application::queue_direct_launch(std::filesystem::path const& level_path)
 }
 auto Application::run_turns(PlayState& state,
                             std::filesystem::path const& level_path,
-                            host::UnrealMessages& incoming) -> ApplicationResult {
+                            host::UnrealMessages& incoming,
+                            StartupTimings& timings) -> ApplicationResult {
     auto previous_input{std::chrono::steady_clock::now()};
     bool startup{true};
     bool direct_launch_pending{!level_path.empty()};
@@ -938,6 +947,9 @@ auto Application::run_turns(PlayState& state,
             auto const quitting{
                 std::ranges::contains(work_.order, LoopControl::Quit, &ApplicationWork::kind)};
             if (!quitting) {
+                if (startup) {
+                    timings.mark("Consume initial engine replies");
+                }
                 auto result{startup ? start_presentation() : queue_direct_launch(level_path)};
                 if (!result) {
                     return result;
@@ -977,7 +989,9 @@ auto Application::run_turns(PlayState& state,
             return {};
         }
 
-        startup = false;
+        if (startup) {
+            timings.mark("Prepare initial menu presentation");
+        }
         completed_frame = false;
         window_.queue_activations(endpoint_);
         if (state.level) {
@@ -990,6 +1004,12 @@ auto Application::run_turns(PlayState& state,
                 errors_.add(ApplicationError::TickEngine, std::move(engine.error())))};
             include_lifecycle_failures(errors_, failure, incoming);
             return failure;
+        }
+
+        if (startup) {
+            timings.mark("First Unreal tick");
+            timings.report();
+            startup = false;
         }
     }
 }

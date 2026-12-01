@@ -2,6 +2,7 @@
 #include "player/application_errors.h"
 #include "player/cli_args.h"
 #include "player/run_mode.h"
+#include "player/startup_timings.h"
 #include <ioj/build_configuration.h>
 #include <ioj/files.h>
 #include <ioj/profiles/profile_manager.h>
@@ -16,6 +17,7 @@
 #include <cstdio>
 #include <exception>
 #include <format>
+#include <iterator>
 #include <print>
 #include <utility>
 
@@ -62,7 +64,8 @@ auto open_profiles(std::filesystem::path const& project_directory,
     return manager;
 }
 
-auto run_player(CliArgs args, ApplicationErrors& errors) -> ApplicationResult {
+auto run_player(CliArgs args, ApplicationErrors& errors, StartupTimings& timings)
+    -> ApplicationResult {
     using enum ApplicationError;
 
     auto const base{SDL_GetBasePath()};
@@ -103,22 +106,37 @@ auto run_player(CliArgs args, ApplicationErrors& errors) -> ApplicationResult {
     auto const settings_path{
         user_settings_path(args.user_directory, args.editor_scripts_directory, *local_data)};
 
+    timings.mark("Locate player files");
     auto profile_manager{open_profiles(project_directory, args.user_directory, *local_data)};
     if (!profile_manager) {
         return std::unexpected{errors.add(OpenProfiles, std::move(profile_manager.error()))};
     }
 
+    timings.mark("Open profiles");
     SDL_SetMainReady();
     SDL_SetHint(SDL_HINT_JOYSTICK_ALLOW_BACKGROUND_EVENTS, "1");
     SdlLifetime const sdl;
-    if (!SDL_Init(SDL_INIT_VIDEO | SDL_INIT_GAMEPAD)) {
+    if (!SDL_Init(SDL_INIT_VIDEO)) {
         return std::unexpected{errors.add(InitializeSdl, SDL_GetError())};
     }
+
+    timings.mark("Initialize SDL video");
+    if (!SDL_InitSubSystem(SDL_INIT_GAMEPAD)) {
+        return std::unexpected{errors.add(InitializeSdl, SDL_GetError())};
+    }
+
+    timings.mark("Initialize SDL gamepads");
     auto window{Window::create()};
     if (!window) {
         return std::unexpected{errors.add(ConfigureWindow, std::move(window.error()))};
     }
 
+    timings.mark("Create hidden window");
+    if (auto refreshed{window->refresh_resolutions()}; !refreshed) {
+        return std::unexpected{errors.add(ConfigureWindow, std::move(refreshed.error()))};
+    }
+
+    timings.mark("Enumerate fullscreen display modes");
     auto desktop{window->desktop_resolution()};
     if (!desktop) {
         return std::unexpected{errors.add(ConfigureWindow, std::move(desktop.error()))};
@@ -129,12 +147,14 @@ auto run_player(CliArgs args, ApplicationErrors& errors) -> ApplicationResult {
         requested_mode = LaunchDisplayMode::Headless;
     }
 
+    timings.mark("Query desktop resolution");
     PlayerSettings settings;
     if (auto result{settings.load(scripts_directory, settings_path, *desktop, requested_mode)};
         !result) {
         return std::unexpected{errors.add(LoadSettings, std::move(result.error()))};
     }
 
+    timings.mark("Load settings");
     if (auto display{
             initial_display(requested_mode, args.initial_window_size, settings.saved_display())}) {
         auto actual{window->configure(*display)};
@@ -145,6 +165,7 @@ auto run_player(CliArgs args, ApplicationErrors& errors) -> ApplicationResult {
         settings.set_running_display(*actual);
     }
 
+    timings.mark("Configure display");
     if (settings.application().print_save_data()) {
         std::println("Native save profile {}: {} profiles, {} outcomes",
                      profile_manager->active_profile_id(),
@@ -152,20 +173,31 @@ auto run_player(CliArgs args, ApplicationErrors& errors) -> ApplicationResult {
                      profile_manager->active_records().size());
     }
 
-    auto const arguments{
+    auto arguments{
         engine_arguments(project_directory, settings.launch_display_mode(), args.user_directory)};
+    if constexpr (!shipping) {
+        if (!args.startup_trace.empty()) {
+            std::format_to(std::back_inserter(arguments),
+                           L" -trace=cpu,frame,bookmark,loadtime,file -tracefile=\"{}\"",
+                           std::filesystem::absolute(args.startup_trace).native());
+        }
+    }
+
     Application application{errors,
                             std::move(*window),
                             std::move(settings),
                             std::move(*profile_manager),
                             scripts_directory,
                             args.run_mode};
-    return application.run(arguments, args.level_path);
+    timings.mark("Prepare application and input");
+    return application.run(arguments, args.level_path, timings);
 }
 }
 }
 auto main(int argc, char** argv) -> int {
     using namespace ioj;
+    auto const main_entry{shipping ? StartupTimings::Clock::time_point{}
+                                   : StartupTimings::Clock::now()};
     ApplicationErrors errors;
 #ifdef IOJ_NATIVE_POLICY_ACTIVE
 #pragma clang diagnostic push
@@ -177,7 +209,9 @@ auto main(int argc, char** argv) -> int {
             return cli_args.error();
         }
 
-        if (auto result{run_player(std::move(*cli_args), errors)}; !result) {
+        StartupTimings timings{main_entry, !cli_args->startup_trace.empty()};
+        timings.mark("Parse command line");
+        if (auto result{run_player(std::move(*cli_args), errors, timings)}; !result) {
             errors.print_fatal(result.error());
             return 1;
         }

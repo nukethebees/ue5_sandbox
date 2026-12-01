@@ -18,6 +18,7 @@ struct CliArgs {
     std::filesystem::path level_path;
     std::filesystem::path editor_scripts_directory;
     std::filesystem::path user_directory;
+    std::filesystem::path startup_trace;
     std::optional<LaunchDisplayMode> launch_display_mode;
     std::optional<ScreenResolution> initial_window_size;
     RunMode run_mode{RunMode::Play};

@@ -1,6 +1,7 @@
 #include "player/cli_args.h"
 
 #include "player/run_mode.h"
+#include <ioj/build_configuration.h>
 #include <ioj/expected.h>
 #include <ioj/settings/launch_display_mode.h>
 #include <ioj/settings/screen_resolution.h>
@@ -81,6 +82,11 @@ auto parse_cli_args(int argc, char** argv) -> CliResult {
     app.add_option("--user-dir",
                    args.user_directory,
                    "Use this directory for Unreal saves and personal preferences");
+    if constexpr (!shipping) {
+        app.add_option("--startup-trace",
+                       args.startup_trace,
+                       "Write an Unreal Insights startup trace to this .utrace file");
+    }
 
 #ifdef IOJ_NATIVE_POLICY_ACTIVE
 #pragma clang diagnostic push

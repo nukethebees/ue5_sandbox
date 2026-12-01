@@ -43,9 +43,6 @@ auto Window::create() -> std::expected<Window, std::string> {
     if (!result.window_) {
         return std::unexpected{std::string{SDL_GetError()}};
     }
-    if (auto refreshed{result.refresh_resolutions()}; !refreshed) {
-        return std::unexpected{std::move(refreshed.error())};
-    }
     return result;
 }
 
