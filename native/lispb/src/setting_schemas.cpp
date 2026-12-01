@@ -17,6 +17,7 @@ auto SettingSchemas::append() -> SettingId {
     label.push_back({});
     tooltip.push_back({});
     category.push_back({});
+    packed_storage.push_back({});
     value_type.push_back({});
     backend.push_back({});
     apply_mode.push_back({});
@@ -31,6 +32,7 @@ auto SettingSchemas::clone(SettingId id) -> SettingId {
                                     label,
                                     tooltip,
                                     category,
+                                    packed_storage,
                                     value_type,
                                     backend,
                                     apply_mode,
@@ -38,8 +40,16 @@ auto SettingSchemas::clone(SettingId id) -> SettingId {
                                     control);
 }
 void SettingSchemas::clear() {
-    detail::clear_schema_columns(
-        name, label, tooltip, category, value_type, backend, apply_mode, device, control);
+    detail::clear_schema_columns(name,
+                                 label,
+                                 tooltip,
+                                 category,
+                                 packed_storage,
+                                 value_type,
+                                 backend,
+                                 apply_mode,
+                                 device,
+                                 control);
 }
 
 }

@@ -213,6 +213,14 @@ class SettingsLowering : public CppIRBuilder {
     }
     auto text_literal(std::string_view const value) -> Expr { return string_literal(value); }
     auto text_value(std::string_view const value) -> Expr { return string_literal(value); }
+    auto read_setting(SettingSchemas const& settings, SettingId setting, Expr state) -> Expr {
+        auto const group{member_access(state, settings.category[setting])};
+        auto const name{settings.name[setting]};
+        if (auto const storage{settings.packed_storage[setting]}) {
+            return member_call(member_access(group, *storage), name);
+        }
+        return member_access(group, name);
+    }
     auto build_functions(LoweringContext& ctx,
                          ModuleHandle const module,
                          std::span<CppTypeId const> const setting_types) -> SettingsFunctions {
@@ -261,9 +269,8 @@ class SettingsLowering : public CppIRBuilder {
             auto const name{decls.settings.name[setting]};
             getter_cases.push_back(switch_case(
                 scope_member(named_type("GameSetting"), title_case(ctx.text(name))),
-                block({return_stmt(init_list(
-                    {member_access(member_access(state, decls.settings.category[setting]), name)},
-                    intern_type("GameSettingValue")))})));
+                block({return_stmt(init_list({read_setting(decls.settings, setting, state)},
+                                             intern_type("GameSettingValue")))})));
         }
         auto const getter{create("game_setting_value",
                                  named_type("GameSettingValue"),
@@ -278,6 +285,13 @@ class SettingsLowering : public CppIRBuilder {
             auto const setting{settings[index]};
             auto const name{decls.settings.name[setting]};
             auto const typed_value{named("typed_value")};
+            auto const group{member_access(state, decls.settings.category[setting])};
+            auto const assigned_value{unary(UnaryOperator::dereference, typed_value)};
+            auto const storage{decls.settings.packed_storage[setting]};
+            auto const write{storage ? expr_stmt(member_call(member_access(group, *storage),
+                                                             "set_" + ctx.text(name),
+                                                             {assigned_value}))
+                                     : assignment(member_access(group, name), assigned_value)};
             setter_cases.push_back(switch_case(
                 scope_member(named_type("GameSetting"), title_case(ctx.text(name))),
                 block({
@@ -288,9 +302,7 @@ class SettingsLowering : public CppIRBuilder {
                                            {unary(UnaryOperator::address_of, value)})),
                     if_stmt(binary(BinaryOperator::equal, typed_value, literal(nullptr)),
                             block({return_stmt(literal(false))})),
-                    assignment(
-                        member_access(member_access(state, decls.settings.category[setting]), name),
-                        unary(UnaryOperator::dereference, typed_value)),
+                    write,
                     return_stmt(literal(true)),
                 })));
         }
@@ -320,11 +332,11 @@ class SettingsLowering : public CppIRBuilder {
                 .return_type = setting_types[index],
                 .return_syntax = ReturnSyntax::trailing,
                 .implementation = {.kind = FunctionImplementationKind::body,
-                                   .body = {return_stmt(member_access(
-                                       member_access(member_call(call(this->name("derived")),
-                                                                 "settings_state"),
-                                                     ctx.declarations.settings.category[setting]),
-                                       name))}},
+                                   .body = {return_stmt(
+                                       read_setting(ctx.declarations.settings,
+                                                    setting,
+                                                    member_call(call(this->name("derived")),
+                                                                "settings_state")))}},
                 .receiver = FunctionReceiver::const_,
                 .flags = FunctionDefinition::header_definition};
             members.add(header_function(add_function(getter)), 2);

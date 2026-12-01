@@ -306,18 +306,28 @@ TEST(NativeSettings, SavedPreferencesInheritNewDefaultsUntilOverridden) {
     ASSERT_TRUE(initial) << initial.error();
     auto personal{initial->applied};
     personal.controls.mouse_turn_sensitivity = 2.f;
+    auto const invert_pitch{!initial->defaults.controls.bit_options.invert_mouse_pitch()};
+    personal.controls.bit_options.set_invert_mouse_pitch(invert_pitch);
     ASSERT_TRUE(save_user_settings(path, personal, initial->defaults));
+    auto const saved_source{read_file(path)};
+    ASSERT_TRUE(saved_source);
+    EXPECT_TRUE(saved_source->contains(":invert-mouse-pitch"));
+    EXPECT_FALSE(saved_source->contains(":invert-mouse-yaw"));
+    EXPECT_FALSE(saved_source->contains(":bit-options"));
 
     std::filesystem::rename(defaults, settings / "original.scm");
     ASSERT_TRUE(write_files({{defaults, module_source("preferences", R"(
         (let ((base (module-ref (import-module "Settings/original.scm") 'preferences)))
           (copy-with base
             :audio (copy-with (user-settings-ref base :audio) :music-volume 0.375)
-            :controls (copy-with (user-settings-ref base :controls) :mouse-turn-sensitivity 1))))")}}));
+            :controls (copy-with (user-settings-ref base :controls)
+                                 :mouse-turn-sensitivity 1 :invert-mouse-yaw #t))))")}}));
     auto const updated{read()};
     ASSERT_TRUE(updated) << updated.error();
     EXPECT_EQ(updated->applied.audio.music_volume, 0.375f);
     EXPECT_EQ(updated->applied.controls.mouse_turn_sensitivity, 2.f);
+    EXPECT_EQ(updated->applied.controls.bit_options.invert_mouse_pitch(), invert_pitch);
+    EXPECT_TRUE(updated->applied.controls.bit_options.invert_mouse_yaw());
     ASSERT_TRUE(save_user_settings(path, updated->defaults, updated->defaults));
     auto const reset_source{read_file(path)};
     ASSERT_TRUE(reset_source);

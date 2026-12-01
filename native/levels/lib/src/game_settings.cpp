@@ -580,7 +580,7 @@ auto game_setting_value(GameSettingsState const& state, GameSetting const id) ->
             return GameSettingValue{state.video.window_mode};
         }
         case GameSetting::VSync: {
-            return GameSettingValue{state.video.vsync};
+            return GameSettingValue{state.video.bit_options.vsync()};
         }
         case GameSetting::FrameRateLimit: {
             return GameSettingValue{state.video.frame_rate_limit};
@@ -622,10 +622,10 @@ auto game_setting_value(GameSettingsState const& state, GameSetting const id) ->
             return GameSettingValue{state.video.shading_quality};
         }
         case GameSetting::Bloom: {
-            return GameSettingValue{state.video.bloom};
+            return GameSettingValue{state.video.bit_options.bloom()};
         }
         case GameSetting::MotionBlur: {
-            return GameSettingValue{state.video.motion_blur};
+            return GameSettingValue{state.video.bit_options.motion_blur()};
         }
         case GameSetting::MasterVolume: {
             return GameSettingValue{state.audio.master_volume};
@@ -649,16 +649,16 @@ auto game_setting_value(GameSettingsState const& state, GameSetting const id) ->
             return GameSettingValue{state.controls.gamepad_turn_dead_zone};
         }
         case GameSetting::InvertMousePitch: {
-            return GameSettingValue{state.controls.invert_mouse_pitch};
+            return GameSettingValue{state.controls.bit_options.invert_mouse_pitch()};
         }
         case GameSetting::InvertMouseYaw: {
-            return GameSettingValue{state.controls.invert_mouse_yaw};
+            return GameSettingValue{state.controls.bit_options.invert_mouse_yaw()};
         }
         case GameSetting::InvertGamepadPitch: {
-            return GameSettingValue{state.controls.invert_gamepad_pitch};
+            return GameSettingValue{state.controls.bit_options.invert_gamepad_pitch()};
         }
         case GameSetting::InvertGamepadYaw: {
-            return GameSettingValue{state.controls.invert_gamepad_yaw};
+            return GameSettingValue{state.controls.bit_options.invert_gamepad_yaw()};
         }
     }
     assert((false));
@@ -690,7 +690,7 @@ auto set_game_setting_value(GameSettingsState& state,
             if (typed_value == nullptr) {
                 return false;
             }
-            state.video.vsync = *typed_value;
+            state.video.bit_options.set_vsync(*typed_value);
             return true;
         }
         case GameSetting::FrameRateLimit: {
@@ -802,7 +802,7 @@ auto set_game_setting_value(GameSettingsState& state,
             if (typed_value == nullptr) {
                 return false;
             }
-            state.video.bloom = *typed_value;
+            state.video.bit_options.set_bloom(*typed_value);
             return true;
         }
         case GameSetting::MotionBlur: {
@@ -810,7 +810,7 @@ auto set_game_setting_value(GameSettingsState& state,
             if (typed_value == nullptr) {
                 return false;
             }
-            state.video.motion_blur = *typed_value;
+            state.video.bit_options.set_motion_blur(*typed_value);
             return true;
         }
         case GameSetting::MasterVolume: {
@@ -874,7 +874,7 @@ auto set_game_setting_value(GameSettingsState& state,
             if (typed_value == nullptr) {
                 return false;
             }
-            state.controls.invert_mouse_pitch = *typed_value;
+            state.controls.bit_options.set_invert_mouse_pitch(*typed_value);
             return true;
         }
         case GameSetting::InvertMouseYaw: {
@@ -882,7 +882,7 @@ auto set_game_setting_value(GameSettingsState& state,
             if (typed_value == nullptr) {
                 return false;
             }
-            state.controls.invert_mouse_yaw = *typed_value;
+            state.controls.bit_options.set_invert_mouse_yaw(*typed_value);
             return true;
         }
         case GameSetting::InvertGamepadPitch: {
@@ -890,7 +890,7 @@ auto set_game_setting_value(GameSettingsState& state,
             if (typed_value == nullptr) {
                 return false;
             }
-            state.controls.invert_gamepad_pitch = *typed_value;
+            state.controls.bit_options.set_invert_gamepad_pitch(*typed_value);
             return true;
         }
         case GameSetting::InvertGamepadYaw: {
@@ -898,7 +898,7 @@ auto set_game_setting_value(GameSettingsState& state,
             if (typed_value == nullptr) {
                 return false;
             }
-            state.controls.invert_gamepad_yaw = *typed_value;
+            state.controls.bit_options.set_invert_gamepad_yaw(*typed_value);
             return true;
         }
     }

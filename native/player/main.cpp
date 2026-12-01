@@ -145,7 +145,7 @@ auto run_player(CliArgs args, ApplicationErrors& errors) -> ApplicationResult {
         settings.set_running_display(*actual);
     }
 
-    if (settings.application().print_save_data) {
+    if (settings.application().print_save_data()) {
         std::println("Native save profile {}: {} profiles, {} outcomes",
                      profile_manager->active_profile_id(),
                      profile_manager->profile_ids().size(),

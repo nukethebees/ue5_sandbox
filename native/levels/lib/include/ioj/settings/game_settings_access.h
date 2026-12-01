@@ -32,7 +32,7 @@ class GameSettingsAccess {
         derived().set_setting(GameSetting::WindowMode, GameSettingValue{value});
     }
 
-    auto vsync() const -> bool { return derived().settings_state().video.vsync; }
+    auto vsync() const -> bool { return derived().settings_state().video.bit_options.vsync(); }
 
     void set_vsync(bool const value) {
         derived().set_setting(GameSetting::VSync, GameSettingValue{value});
@@ -142,13 +142,15 @@ class GameSettingsAccess {
         derived().set_setting(GameSetting::ShadingQuality, GameSettingValue{value});
     }
 
-    auto bloom() const -> bool { return derived().settings_state().video.bloom; }
+    auto bloom() const -> bool { return derived().settings_state().video.bit_options.bloom(); }
 
     void set_bloom(bool const value) {
         derived().set_setting(GameSetting::Bloom, GameSettingValue{value});
     }
 
-    auto motion_blur() const -> bool { return derived().settings_state().video.motion_blur; }
+    auto motion_blur() const -> bool {
+        return derived().settings_state().video.bit_options.motion_blur();
+    }
 
     void set_motion_blur(bool const value) {
         derived().set_setting(GameSetting::MotionBlur, GameSettingValue{value});
@@ -203,7 +205,7 @@ class GameSettingsAccess {
     }
 
     auto invert_mouse_pitch() const -> bool {
-        return derived().settings_state().controls.invert_mouse_pitch;
+        return derived().settings_state().controls.bit_options.invert_mouse_pitch();
     }
 
     void set_invert_mouse_pitch(bool const value) {
@@ -211,7 +213,7 @@ class GameSettingsAccess {
     }
 
     auto invert_mouse_yaw() const -> bool {
-        return derived().settings_state().controls.invert_mouse_yaw;
+        return derived().settings_state().controls.bit_options.invert_mouse_yaw();
     }
 
     void set_invert_mouse_yaw(bool const value) {
@@ -219,7 +221,7 @@ class GameSettingsAccess {
     }
 
     auto invert_gamepad_pitch() const -> bool {
-        return derived().settings_state().controls.invert_gamepad_pitch;
+        return derived().settings_state().controls.bit_options.invert_gamepad_pitch();
     }
 
     void set_invert_gamepad_pitch(bool const value) {
@@ -227,7 +229,7 @@ class GameSettingsAccess {
     }
 
     auto invert_gamepad_yaw() const -> bool {
-        return derived().settings_state().controls.invert_gamepad_yaw;
+        return derived().settings_state().controls.bit_options.invert_gamepad_yaw();
     }
 
     void set_invert_gamepad_yaw(bool const value) {

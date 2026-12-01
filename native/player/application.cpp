@@ -1044,7 +1044,7 @@ void Application::publish_catalog() {
     }
 
     auto rows{bridge::make_catalog_rows(
-        *loaded, profiles_.active_records(), settings_.application().unlock_all_levels)};
+        *loaded, profiles_.active_records(), settings_.application().unlock_all_levels())};
     std::vector<CatalogControl> entries;
     auto append = [&](presentation::LevelListing const& row) {
         auto const& id{row.metadata ? row.metadata->id.value : row.path};
@@ -1130,7 +1130,7 @@ auto Application::start_level(PlayState& state, LaunchRequest request) -> Applic
         return {};
     };
     auto& options{request.options};
-    if (settings_.application().start_levels_paused) {
+    if (settings_.application().start_levels_paused()) {
         options.launch_mode = levels::LaunchMode::Paused;
     }
 

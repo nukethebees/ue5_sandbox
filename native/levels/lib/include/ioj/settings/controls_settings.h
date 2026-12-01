@@ -4,21 +4,216 @@
 #pragma once
 
 #include "ioj/input/logical/flight_bindings.h"
+#include "ioj/packed_value.h"
+#include "ioj/s7/record_projection.h"
 #include "ioj/s7/record_schema.h"
 
 #include <array>
+#include <compare>
+#include <cstdint>
 #include <string_view>
 
 namespace ioj {
+struct ControlSettingsBitOptions;
+
+namespace detail {
+using ControlSettingsBitOptionsBase =
+    PackedValueBase<ControlSettingsBitOptions, PackedStorage<std::uint8_t, 8>{0}>;
+} // namespace detail
+
+struct ControlSettingsBitOptions : detail::ControlSettingsBitOptionsBase {
+  public:
+    // Storage
+    using Base = detail::ControlSettingsBitOptionsBase;
+    using packed_integer_tag = packed::integer_tag;
+
+    // invert_mouse_pitch
+    static constexpr PackedField<storage_type, bool, 0, 1> invert_mouse_pitch_layout{};
+
+    // invert_mouse_yaw
+    static constexpr PackedField<storage_type, bool, 1, 1> invert_mouse_yaw_layout{};
+
+    // invert_gamepad_pitch
+    static constexpr PackedField<storage_type, bool, 2, 1> invert_gamepad_pitch_layout{};
+
+    // invert_gamepad_yaw
+    static constexpr PackedField<storage_type, bool, 3, 1> invert_gamepad_yaw_layout{};
+
+    constexpr ControlSettingsBitOptions() noexcept = default;
+    constexpr explicit ControlSettingsBitOptions(bool const invert_mouse_pitch_value,
+                                                 bool const invert_mouse_yaw_value,
+                                                 bool const invert_gamepad_pitch_value,
+                                                 bool const invert_gamepad_yaw_value) noexcept
+        : Base{static_cast<storage_type>(
+              packed_pack<decltype(invert_mouse_pitch_layout)>(invert_mouse_pitch_value) |
+              packed_pack<decltype(invert_mouse_yaw_layout)>(invert_mouse_yaw_value) |
+              packed_pack<decltype(invert_gamepad_pitch_layout)>(invert_gamepad_pitch_value) |
+              packed_pack<decltype(invert_gamepad_yaw_layout)>(invert_gamepad_yaw_value))} {}
+
+    [[nodiscard]] constexpr auto
+        operator<=>(ControlSettingsBitOptions const&) const noexcept = default;
+
+    [[nodiscard]] constexpr auto invert_mouse_pitch() const noexcept -> bool {
+        return extract<decltype(invert_mouse_pitch_layout)>();
+    }
+    constexpr void set_invert_mouse_pitch(bool const value) noexcept {
+        insert<decltype(invert_mouse_pitch_layout)>(value);
+    }
+
+    [[nodiscard]] constexpr auto invert_mouse_yaw() const noexcept -> bool {
+        return extract<decltype(invert_mouse_yaw_layout)>();
+    }
+    constexpr void set_invert_mouse_yaw(bool const value) noexcept {
+        insert<decltype(invert_mouse_yaw_layout)>(value);
+    }
+
+    [[nodiscard]] constexpr auto invert_gamepad_pitch() const noexcept -> bool {
+        return extract<decltype(invert_gamepad_pitch_layout)>();
+    }
+    constexpr void set_invert_gamepad_pitch(bool const value) noexcept {
+        insert<decltype(invert_gamepad_pitch_layout)>(value);
+    }
+
+    [[nodiscard]] constexpr auto invert_gamepad_yaw() const noexcept -> bool {
+        return extract<decltype(invert_gamepad_yaw_layout)>();
+    }
+    constexpr void set_invert_gamepad_yaw(bool const value) noexcept {
+        insert<decltype(invert_gamepad_yaw_layout)>(value);
+    }
+};
+
+static_assert(valid_packed_value_layout<ControlSettingsBitOptions>());
+
 struct ControlsSettings {
-    static constexpr std::array<std::string_view, 8> member_names{
+    struct Inversions {
+        PackedFieldRef<ControlSettingsBitOptions,
+                       &ControlSettingsBitOptions::invert_mouse_pitch,
+                       &ControlSettingsBitOptions::set_invert_mouse_pitch>
+            invert_mouse_pitch;
+        PackedFieldRef<ControlSettingsBitOptions,
+                       &ControlSettingsBitOptions::invert_mouse_yaw,
+                       &ControlSettingsBitOptions::set_invert_mouse_yaw>
+            invert_mouse_yaw;
+        PackedFieldRef<ControlSettingsBitOptions,
+                       &ControlSettingsBitOptions::invert_gamepad_pitch,
+                       &ControlSettingsBitOptions::set_invert_gamepad_pitch>
+            invert_gamepad_pitch;
+        PackedFieldRef<ControlSettingsBitOptions,
+                       &ControlSettingsBitOptions::invert_gamepad_yaw,
+                       &ControlSettingsBitOptions::set_invert_gamepad_yaw>
+            invert_gamepad_yaw;
+    };
+
+    [[nodiscard]] constexpr Inversions unpack_inversions() & noexcept {
+        return {
+            PackedFieldRef<ControlSettingsBitOptions,
+                           &ControlSettingsBitOptions::invert_mouse_pitch,
+                           &ControlSettingsBitOptions::set_invert_mouse_pitch>{bit_options},
+            PackedFieldRef<ControlSettingsBitOptions,
+                           &ControlSettingsBitOptions::invert_mouse_yaw,
+                           &ControlSettingsBitOptions::set_invert_mouse_yaw>{bit_options},
+            PackedFieldRef<ControlSettingsBitOptions,
+                           &ControlSettingsBitOptions::invert_gamepad_pitch,
+                           &ControlSettingsBitOptions::set_invert_gamepad_pitch>{bit_options},
+            PackedFieldRef<ControlSettingsBitOptions,
+                           &ControlSettingsBitOptions::invert_gamepad_yaw,
+                           &ControlSettingsBitOptions::set_invert_gamepad_yaw>{bit_options},
+        };
+    }
+
+    struct ConstInversions {
+        PackedFieldRef<ControlSettingsBitOptions const,
+                       &ControlSettingsBitOptions::invert_mouse_pitch,
+                       &ControlSettingsBitOptions::set_invert_mouse_pitch>
+            invert_mouse_pitch;
+        PackedFieldRef<ControlSettingsBitOptions const,
+                       &ControlSettingsBitOptions::invert_mouse_yaw,
+                       &ControlSettingsBitOptions::set_invert_mouse_yaw>
+            invert_mouse_yaw;
+        PackedFieldRef<ControlSettingsBitOptions const,
+                       &ControlSettingsBitOptions::invert_gamepad_pitch,
+                       &ControlSettingsBitOptions::set_invert_gamepad_pitch>
+            invert_gamepad_pitch;
+        PackedFieldRef<ControlSettingsBitOptions const,
+                       &ControlSettingsBitOptions::invert_gamepad_yaw,
+                       &ControlSettingsBitOptions::set_invert_gamepad_yaw>
+            invert_gamepad_yaw;
+    };
+
+    [[nodiscard]] constexpr ConstInversions unpack_inversions() const& noexcept {
+        return {
+            PackedFieldRef<ControlSettingsBitOptions const,
+                           &ControlSettingsBitOptions::invert_mouse_pitch,
+                           &ControlSettingsBitOptions::set_invert_mouse_pitch>{bit_options},
+            PackedFieldRef<ControlSettingsBitOptions const,
+                           &ControlSettingsBitOptions::invert_mouse_yaw,
+                           &ControlSettingsBitOptions::set_invert_mouse_yaw>{bit_options},
+            PackedFieldRef<ControlSettingsBitOptions const,
+                           &ControlSettingsBitOptions::invert_gamepad_pitch,
+                           &ControlSettingsBitOptions::set_invert_gamepad_pitch>{bit_options},
+            PackedFieldRef<ControlSettingsBitOptions const,
+                           &ControlSettingsBitOptions::invert_gamepad_yaw,
+                           &ControlSettingsBitOptions::set_invert_gamepad_yaw>{bit_options},
+        };
+    }
+
+    void unpack_inversions() const&& = delete;
+
+    struct Mouse {
+        float& mouse_turn_sensitivity;
+        PackedFieldRef<ControlSettingsBitOptions,
+                       &ControlSettingsBitOptions::invert_mouse_pitch,
+                       &ControlSettingsBitOptions::set_invert_mouse_pitch>
+            invert_mouse_pitch;
+        PackedFieldRef<ControlSettingsBitOptions,
+                       &ControlSettingsBitOptions::invert_mouse_yaw,
+                       &ControlSettingsBitOptions::set_invert_mouse_yaw>
+            invert_mouse_yaw;
+    };
+
+    [[nodiscard]] constexpr Mouse unpack_mouse() & noexcept {
+        return {
+            mouse_turn_sensitivity,
+            PackedFieldRef<ControlSettingsBitOptions,
+                           &ControlSettingsBitOptions::invert_mouse_pitch,
+                           &ControlSettingsBitOptions::set_invert_mouse_pitch>{bit_options},
+            PackedFieldRef<ControlSettingsBitOptions,
+                           &ControlSettingsBitOptions::invert_mouse_yaw,
+                           &ControlSettingsBitOptions::set_invert_mouse_yaw>{bit_options},
+        };
+    }
+
+    struct ConstMouse {
+        float const& mouse_turn_sensitivity;
+        PackedFieldRef<ControlSettingsBitOptions const,
+                       &ControlSettingsBitOptions::invert_mouse_pitch,
+                       &ControlSettingsBitOptions::set_invert_mouse_pitch>
+            invert_mouse_pitch;
+        PackedFieldRef<ControlSettingsBitOptions const,
+                       &ControlSettingsBitOptions::invert_mouse_yaw,
+                       &ControlSettingsBitOptions::set_invert_mouse_yaw>
+            invert_mouse_yaw;
+    };
+
+    [[nodiscard]] constexpr ConstMouse unpack_mouse() const& noexcept {
+        return {
+            mouse_turn_sensitivity,
+            PackedFieldRef<ControlSettingsBitOptions const,
+                           &ControlSettingsBitOptions::invert_mouse_pitch,
+                           &ControlSettingsBitOptions::set_invert_mouse_pitch>{bit_options},
+            PackedFieldRef<ControlSettingsBitOptions const,
+                           &ControlSettingsBitOptions::invert_mouse_yaw,
+                           &ControlSettingsBitOptions::set_invert_mouse_yaw>{bit_options},
+        };
+    }
+
+    void unpack_mouse() const&& = delete;
+
+    static constexpr std::array<std::string_view, 5> member_names{
         "mouse_turn_sensitivity",
         "gamepad_turn_sensitivity",
         "gamepad_turn_dead_zone",
-        "invert_mouse_pitch",
-        "invert_mouse_yaw",
-        "invert_gamepad_pitch",
-        "invert_gamepad_yaw",
+        "bit_options",
         "bindings",
     };
 
@@ -27,16 +222,29 @@ struct ControlsSettings {
     float mouse_turn_sensitivity{};
     float gamepad_turn_sensitivity{};
     float gamepad_turn_dead_zone{};
-    bool invert_mouse_pitch{};
-    bool invert_mouse_yaw{};
-    bool invert_gamepad_pitch{};
-    bool invert_gamepad_yaw{};
+    ControlSettingsBitOptions bit_options{};
     FlightBindings bindings{default_flight_bindings()};
 };
 } // namespace ioj
 namespace ioj::s7 {
 template <>
-struct RecordSchema<ControlsSettings> {
+struct RecordSchema<ControlsSettings>
+    : RecordProjection<DirectField<&ControlsSettings::mouse_turn_sensitivity>,
+                       DirectField<&ControlsSettings::gamepad_turn_sensitivity>,
+                       DirectField<&ControlsSettings::gamepad_turn_dead_zone>,
+                       PackedFieldAccess<&ControlSettingsBitOptions::invert_mouse_pitch,
+                                         &ControlSettingsBitOptions::set_invert_mouse_pitch,
+                                         &ControlsSettings::bit_options>,
+                       PackedFieldAccess<&ControlSettingsBitOptions::invert_mouse_yaw,
+                                         &ControlSettingsBitOptions::set_invert_mouse_yaw,
+                                         &ControlsSettings::bit_options>,
+                       PackedFieldAccess<&ControlSettingsBitOptions::invert_gamepad_pitch,
+                                         &ControlSettingsBitOptions::set_invert_gamepad_pitch,
+                                         &ControlsSettings::bit_options>,
+                       PackedFieldAccess<&ControlSettingsBitOptions::invert_gamepad_yaw,
+                                         &ControlSettingsBitOptions::set_invert_gamepad_yaw,
+                                         &ControlsSettings::bit_options>,
+                       DirectField<&ControlsSettings::bindings>> {
     static constexpr std::string_view tag{"controls-settings"};
 
     static constexpr std::array<std::string_view, 8> field_names{

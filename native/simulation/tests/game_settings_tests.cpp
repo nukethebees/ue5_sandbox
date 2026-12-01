@@ -24,7 +24,7 @@ TEST(GameSettings, TracksCategoryResetCommitAndCancellation) {
     GameSettingsState applied;
     applied.audio.master_volume = 0.25f;
     auto defaults{applied};
-    defaults.video.vsync = true;
+    defaults.video.bit_options.set_vsync(true);
     defaults.audio.master_volume = 1.f;
     GameSettingsEditState state;
     state.begin(applied, defaults);
@@ -40,17 +40,17 @@ TEST(GameSettings, TracksCategoryResetCommitAndCancellation) {
     EXPECT_FALSE(state.is_dirty());
     ASSERT_TRUE(state.set_setting(GameSetting::MotionBlur, true));
     state.cancel();
-    EXPECT_FALSE(state.pending().video.motion_blur);
+    EXPECT_FALSE(state.pending().video.bit_options.motion_blur());
     ASSERT_TRUE(state.set_setting(GameSetting::InvertGamepadPitch, true));
     EXPECT_TRUE(state.is_dirty(GameSettingCategory::Controls));
     state.reset_category(GameSettingCategory::Controls);
-    EXPECT_FALSE(state.pending().controls.invert_gamepad_pitch);
+    EXPECT_FALSE(state.pending().controls.bit_options.invert_gamepad_pitch());
 }
 
 TEST(GameSettings, GraphicsPresetUpdatesOnlyQualityGroups) {
     GameSettingsState applied;
     applied.video.resolution_scale = 73.f;
-    applied.video.motion_blur = true;
+    applied.video.bit_options.set_motion_blur(true);
     GameSettingsEditState state;
     state.begin(applied, applied);
     ASSERT_TRUE(state.set_setting(GameSetting::OverallQuality, GameGraphicsPreset::High));

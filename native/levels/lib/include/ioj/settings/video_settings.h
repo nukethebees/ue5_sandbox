@@ -3,6 +3,8 @@
 
 #pragma once
 
+#include "ioj/packed_value.h"
+#include "ioj/s7/record_projection.h"
 #include "ioj/s7/record_schema.h"
 #include "ioj/settings/game_anti_aliasing_method.h"
 #include "ioj/settings/game_graphics_preset.h"
@@ -11,14 +13,70 @@
 #include "ioj/settings/screen_resolution.h"
 
 #include <array>
+#include <compare>
+#include <cstdint>
 #include <string_view>
 
 namespace ioj {
+struct VideoSettingsBitOptions;
+
+namespace detail {
+using VideoSettingsBitOptionsBase =
+    PackedValueBase<VideoSettingsBitOptions, PackedStorage<std::uint8_t, 8>{0}>;
+} // namespace detail
+
+struct VideoSettingsBitOptions : detail::VideoSettingsBitOptionsBase {
+  public:
+    // Storage
+    using Base = detail::VideoSettingsBitOptionsBase;
+    using packed_integer_tag = packed::integer_tag;
+
+    // vsync
+    static constexpr PackedField<storage_type, bool, 0, 1> vsync_layout{};
+
+    // bloom
+    static constexpr PackedField<storage_type, bool, 1, 1> bloom_layout{};
+
+    // motion_blur
+    static constexpr PackedField<storage_type, bool, 2, 1> motion_blur_layout{};
+
+    constexpr VideoSettingsBitOptions() noexcept = default;
+    constexpr explicit VideoSettingsBitOptions(bool const vsync_value,
+                                               bool const bloom_value,
+                                               bool const motion_blur_value) noexcept
+        : Base{static_cast<storage_type>(
+              packed_pack<decltype(vsync_layout)>(vsync_value) |
+              packed_pack<decltype(bloom_layout)>(bloom_value) |
+              packed_pack<decltype(motion_blur_layout)>(motion_blur_value))} {}
+
+    [[nodiscard]] constexpr auto
+        operator<=>(VideoSettingsBitOptions const&) const noexcept = default;
+
+    [[nodiscard]] constexpr auto vsync() const noexcept -> bool {
+        return extract<decltype(vsync_layout)>();
+    }
+    constexpr void set_vsync(bool const value) noexcept { insert<decltype(vsync_layout)>(value); }
+
+    [[nodiscard]] constexpr auto bloom() const noexcept -> bool {
+        return extract<decltype(bloom_layout)>();
+    }
+    constexpr void set_bloom(bool const value) noexcept { insert<decltype(bloom_layout)>(value); }
+
+    [[nodiscard]] constexpr auto motion_blur() const noexcept -> bool {
+        return extract<decltype(motion_blur_layout)>();
+    }
+    constexpr void set_motion_blur(bool const value) noexcept {
+        insert<decltype(motion_blur_layout)>(value);
+    }
+};
+
+static_assert(valid_packed_value_layout<VideoSettingsBitOptions>());
+
 struct VideoSettings {
-    static constexpr std::array<std::string_view, 18> member_names{
+    static constexpr std::array<std::string_view, 16> member_names{
         "resolution",
         "window_mode",
-        "vsync",
+        "bit_options",
         "frame_rate_limit",
         "resolution_scale",
         "overall_quality",
@@ -32,15 +90,13 @@ struct VideoSettings {
         "texture_quality",
         "effects_quality",
         "shading_quality",
-        "bloom",
-        "motion_blur",
     };
 
     bool operator==(VideoSettings const&) const = default;
 
     ScreenResolution resolution{};
     GameWindowMode window_mode{};
-    bool vsync{};
+    VideoSettingsBitOptions bit_options{};
     float frame_rate_limit{};
     float resolution_scale{};
     GameGraphicsPreset overall_quality{};
@@ -54,19 +110,43 @@ struct VideoSettings {
     GameQualityLevel texture_quality{};
     GameQualityLevel effects_quality{};
     GameQualityLevel shading_quality{};
-    bool bloom{};
-    bool motion_blur{};
 };
 } // namespace ioj
 namespace ioj::s7 {
 template <>
-struct RecordSchema<VideoSettings> {
+struct RecordSchema<VideoSettings>
+    : RecordProjection<DirectField<&VideoSettings::resolution>,
+                       DirectField<&VideoSettings::window_mode>,
+                       PackedFieldAccess<&VideoSettingsBitOptions::vsync,
+                                         &VideoSettingsBitOptions::set_vsync,
+                                         &VideoSettings::bit_options>,
+                       PackedFieldAccess<&VideoSettingsBitOptions::bloom,
+                                         &VideoSettingsBitOptions::set_bloom,
+                                         &VideoSettings::bit_options>,
+                       PackedFieldAccess<&VideoSettingsBitOptions::motion_blur,
+                                         &VideoSettingsBitOptions::set_motion_blur,
+                                         &VideoSettings::bit_options>,
+                       DirectField<&VideoSettings::frame_rate_limit>,
+                       DirectField<&VideoSettings::resolution_scale>,
+                       DirectField<&VideoSettings::overall_quality>,
+                       DirectField<&VideoSettings::view_distance_quality>,
+                       DirectField<&VideoSettings::aa_method>,
+                       DirectField<&VideoSettings::aa_quality>,
+                       DirectField<&VideoSettings::shadow_quality>,
+                       DirectField<&VideoSettings::global_illumination_quality>,
+                       DirectField<&VideoSettings::reflections_quality>,
+                       DirectField<&VideoSettings::post_processing_quality>,
+                       DirectField<&VideoSettings::texture_quality>,
+                       DirectField<&VideoSettings::effects_quality>,
+                       DirectField<&VideoSettings::shading_quality>> {
     static constexpr std::string_view tag{"video-settings"};
 
     static constexpr std::array<std::string_view, 18> field_names{
         "resolution",
         "window-mode",
         "vsync",
+        "bloom",
+        "motion-blur",
         "frame-rate-limit",
         "resolution-scale",
         "",
@@ -80,8 +160,6 @@ struct RecordSchema<VideoSettings> {
         "texture-quality",
         "effects-quality",
         "shading-quality",
-        "bloom",
-        "motion-blur",
     };
 
     static constexpr bool writable{true};

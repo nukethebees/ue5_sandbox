@@ -78,23 +78,29 @@
   :header "native/levels/lib/include/ioj/settings/application_settings.h"
   :header-include "ioj/settings/application_settings.h"
   :namespace ioj
-  (record ApplicationSettings :generate-member-names true :generate-s7-reader true :s7-tag "application"
-    (member unlock_all_levels bool :initializer "" :required true)
-    (member start_levels_paused bool :initializer "" :required true)
-    (member print_save_data bool :initializer "" :required true)
-    (member frame_log_footer bool :initializer "" :required true)
-    (projections (cpp))))
+  (record ApplicationSettings :layout packed :bits 8 :generate-s7-reader true :s7-tag "application"
+    (member unlock_all_levels bool :bits 1 :required true)
+    (member start_levels_paused bool :bits 1 :required true)
+    (member print_save_data bool :bits 1 :required true)
+    (member frame_log_footer bool :bits 1 :required true)
+    (projections (cpp :storage std::uint8_t))))
+
 (module video_settings
   :header "native/levels/lib/include/ioj/settings/video_settings.h"
   :header-include "ioj/settings/video_settings.h"
   :namespace ioj
+  (record VideoSettingsBitOptions :layout packed :bits 8
+    (member vsync bool :bits 1 :required true)
+    (member bloom bool :bits 1 :required true)
+    (member motion_blur bool :bits 1 :required true)
+    (projections (cpp :storage std::uint8_t)))
   (record VideoSettings :comparison equality :generate-member-names true
     :generate-s7-reader true :generate-s7-writer true :s7-tag "video-settings"
     :s7-reader-includes ("ioj/settings/screen_resolution_reader.h")
     :s7-writer-includes ("ioj/settings/screen_resolution_writer.h")
     (member resolution @int_point :initializer "")
     (member window_mode @game_window_mode :initializer "" :required true)
-    (member vsync bool :initializer "" :required true)
+    (member bit_options @VideoSettingsBitOptions :inline-members true :initializer "")
     (member frame_rate_limit float :initializer "" :required true :finite true :minimum 0)
     (member resolution_scale float :initializer "" :required true :finite true :minimum 50 :maximum 100)
     (member overall_quality @game_graphics_preset :initializer "" :s7-exclude true)
@@ -108,8 +114,6 @@
     (member texture_quality @game_quality_level :initializer "" :required true)
     (member effects_quality @game_quality_level :initializer "" :required true)
     (member shading_quality @game_quality_level :initializer "" :required true)
-    (member bloom bool :initializer "" :required true)
-    (member motion_blur bool :initializer "" :required true)
     (projections (cpp))))
 
 (module audio_settings
@@ -128,6 +132,12 @@
   :header "native/levels/lib/include/ioj/settings/controls_settings.h"
   :header-include "ioj/settings/controls_settings.h"
   :namespace ioj
+  (record ControlSettingsBitOptions :layout packed :bits 8
+    (member invert_mouse_pitch bool :bits 1 :required true)
+    (member invert_mouse_yaw bool :bits 1 :required true)
+    (member invert_gamepad_pitch bool :bits 1 :required true)
+    (member invert_gamepad_yaw bool :bits 1 :required true)
+    (projections (cpp :storage std::uint8_t)))
   (record ControlsSettings :comparison equality :generate-member-names true
     :generate-s7-reader true :generate-s7-writer true :s7-tag "controls-settings"
     :s7-reader-includes ("ioj/settings/binding_value_reader.h")
@@ -135,11 +145,10 @@
     (member mouse_turn_sensitivity float :initializer "" :required true :finite true :minimum 0.01 :maximum 2.0)
     (member gamepad_turn_sensitivity float :initializer "" :required true :finite true :minimum 0.25 :maximum 2.0)
     (member gamepad_turn_dead_zone float :initializer "" :required true :finite true :minimum 0.0 :maximum 0.5)
-    (member invert_mouse_pitch bool :initializer "" :required true)
-    (member invert_mouse_yaw bool :initializer "" :required true)
-    (member invert_gamepad_pitch bool :initializer "" :required true)
-    (member invert_gamepad_yaw bool :initializer "" :required true)
+    (member bit_options @ControlSettingsBitOptions :inline-members true :initializer "")
     (member bindings @flight_bindings :initializer "default_flight_bindings()")
+    (group Inversions invert_mouse_pitch invert_mouse_yaw invert_gamepad_pitch invert_gamepad_yaw)
+    (group Mouse mouse_turn_sensitivity invert_mouse_pitch invert_mouse_yaw)
     (projections (cpp))))
 
 (module game_settings_state

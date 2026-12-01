@@ -46,7 +46,7 @@ auto FGameVideoSettings::user_settings() const -> USpaceGameUserSettings* {
 
 void FGameVideoSettings::write_non_display(USpaceGameUserSettings& settings,
                                            VideoSettings const& state) const {
-    settings.SetVSyncEnabled(state.vsync);
+    settings.SetVSyncEnabled(state.bit_options.vsync());
     settings.SetFrameRateLimit(state.frame_rate_limit);
     settings.SetResolutionScaleValueEx(state.resolution_scale);
     settings.set_anti_aliasing_method(state.aa_method);
@@ -59,8 +59,8 @@ void FGameVideoSettings::write_non_display(USpaceGameUserSettings& settings,
     settings.SetTextureQuality(static_cast<int32>(state.texture_quality));
     settings.SetVisualEffectQuality(static_cast<int32>(state.effects_quality));
     settings.SetShadingQuality(static_cast<int32>(state.shading_quality));
-    settings.set_bloom_enabled(state.bloom);
-    settings.set_motion_blur_enabled(state.motion_blur);
+    settings.set_bloom_enabled(state.bit_options.bloom());
+    settings.set_motion_blur_enabled(state.bit_options.motion_blur());
 }
 
 } // namespace ioj

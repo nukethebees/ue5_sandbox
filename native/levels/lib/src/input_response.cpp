@@ -12,18 +12,18 @@ auto inverted(InputResponse const response,
     if (response == InputResponse::TurnPointerDelta) {
         switch (axis) {
             case FlightAxis::Pitch:
-                return settings.invert_mouse_pitch;
+                return settings.bit_options.invert_mouse_pitch();
             case FlightAxis::Yaw:
-                return settings.invert_mouse_yaw;
+                return settings.bit_options.invert_mouse_yaw();
             default:
                 return false;
         }
     }
     switch (axis) {
         case FlightAxis::Pitch:
-            return settings.invert_gamepad_pitch;
+            return settings.bit_options.invert_gamepad_pitch();
         case FlightAxis::Yaw:
-            return settings.invert_gamepad_yaw;
+            return settings.bit_options.invert_gamepad_yaw();
         case FlightAxis::None:
             return false;
     }

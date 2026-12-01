@@ -906,6 +906,10 @@ auto SchemaParser::resolve_settings_storage(Declarations const& declarations,
                                             StringId storage,
                                             std::optional<StringId> scope)
     -> ResolvedSettingsStorage {
+    auto const spelling{declarations.strings().view(storage)};
+    if (spelling.starts_with('@')) {
+        storage = declarations.strings().find(spelling.substr(1));
+    }
     auto const& modules{declarations.normal_modules};
     auto const count{modules.settings.size()};
     for (std::size_t i{}; i < count; ++i) {
@@ -954,11 +958,29 @@ auto SchemaParser::parse_setting(Declarations& declarations,
     auto const group_type{declarations.type_refs.name[children.type[*group]]};
     auto const category_record{
         resolve_settings_storage(declarations, form, group_type, scope).record};
-    auto const members{declarations.items(declarations.records.members[category_record])};
-    auto const member{std::ranges::find(members,
-                                        records.name[record_index],
-                                        [&](ChildOccurrenceId id) { return children.name[id]; })};
-    if (member == members.end()) {
+    std::optional<ChildOccurrenceId> member;
+    auto bind = [&](ChildOccurrenceId field, std::optional<StringId> packed_storage) {
+        if (children.name[field] != records.name[record_index]) {
+            return;
+        }
+        if (member) {
+            parser_.fail(form, "Setting matches multiple state record members");
+        }
+        member = field;
+        records.packed_storage[record_index] = packed_storage;
+    };
+    for (auto const field : declarations.items(declarations.records.members[category_record])) {
+        if (children.member_visibility[field] == MemberVisibility::inline_members) {
+            auto const type{declarations.type_refs.name[children.type[field]]};
+            auto const nested{resolve_settings_storage(declarations, form, type, scope).record};
+            for (auto const logical : declarations.items(declarations.records.members[nested])) {
+                bind(logical, children.name[field]);
+            }
+        } else {
+            bind(field, std::nullopt);
+        }
+    }
+    if (!member) {
         parser_.fail(form, "Setting has no matching state record member");
     }
 

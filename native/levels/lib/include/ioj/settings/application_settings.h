@@ -3,29 +3,96 @@
 
 #pragma once
 
+#include "ioj/packed_value.h"
+#include "ioj/s7/record_projection.h"
 #include "ioj/s7/record_schema.h"
 
 #include <array>
+#include <compare>
+#include <cstdint>
 #include <string_view>
 
 namespace ioj {
-struct ApplicationSettings {
-    static constexpr std::array<std::string_view, 4> member_names{
-        "unlock_all_levels",
-        "start_levels_paused",
-        "print_save_data",
-        "frame_log_footer",
-    };
+struct ApplicationSettings;
 
-    bool unlock_all_levels{};
-    bool start_levels_paused{};
-    bool print_save_data{};
-    bool frame_log_footer{};
+namespace detail {
+using ApplicationSettingsBase =
+    PackedValueBase<ApplicationSettings, PackedStorage<std::uint8_t, 8>{0}>;
+} // namespace detail
+
+struct ApplicationSettings : detail::ApplicationSettingsBase {
+  public:
+    // Storage
+    using Base = detail::ApplicationSettingsBase;
+    using packed_integer_tag = packed::integer_tag;
+
+    // unlock_all_levels
+    static constexpr PackedField<storage_type, bool, 0, 1> unlock_all_levels_layout{};
+
+    // start_levels_paused
+    static constexpr PackedField<storage_type, bool, 1, 1> start_levels_paused_layout{};
+
+    // print_save_data
+    static constexpr PackedField<storage_type, bool, 2, 1> print_save_data_layout{};
+
+    // frame_log_footer
+    static constexpr PackedField<storage_type, bool, 3, 1> frame_log_footer_layout{};
+
+    constexpr ApplicationSettings() noexcept = default;
+    constexpr explicit ApplicationSettings(bool const unlock_all_levels_value,
+                                           bool const start_levels_paused_value,
+                                           bool const print_save_data_value,
+                                           bool const frame_log_footer_value) noexcept
+        : Base{static_cast<storage_type>(
+              packed_pack<decltype(unlock_all_levels_layout)>(unlock_all_levels_value) |
+              packed_pack<decltype(start_levels_paused_layout)>(start_levels_paused_value) |
+              packed_pack<decltype(print_save_data_layout)>(print_save_data_value) |
+              packed_pack<decltype(frame_log_footer_layout)>(frame_log_footer_value))} {}
+
+    [[nodiscard]] constexpr auto operator<=>(ApplicationSettings const&) const noexcept = default;
+
+    [[nodiscard]] constexpr auto unlock_all_levels() const noexcept -> bool {
+        return extract<decltype(unlock_all_levels_layout)>();
+    }
+    constexpr void set_unlock_all_levels(bool const value) noexcept {
+        insert<decltype(unlock_all_levels_layout)>(value);
+    }
+
+    [[nodiscard]] constexpr auto start_levels_paused() const noexcept -> bool {
+        return extract<decltype(start_levels_paused_layout)>();
+    }
+    constexpr void set_start_levels_paused(bool const value) noexcept {
+        insert<decltype(start_levels_paused_layout)>(value);
+    }
+
+    [[nodiscard]] constexpr auto print_save_data() const noexcept -> bool {
+        return extract<decltype(print_save_data_layout)>();
+    }
+    constexpr void set_print_save_data(bool const value) noexcept {
+        insert<decltype(print_save_data_layout)>(value);
+    }
+
+    [[nodiscard]] constexpr auto frame_log_footer() const noexcept -> bool {
+        return extract<decltype(frame_log_footer_layout)>();
+    }
+    constexpr void set_frame_log_footer(bool const value) noexcept {
+        insert<decltype(frame_log_footer_layout)>(value);
+    }
 };
+
+static_assert(valid_packed_value_layout<ApplicationSettings>());
 } // namespace ioj
 namespace ioj::s7 {
 template <>
-struct RecordSchema<ApplicationSettings> {
+struct RecordSchema<ApplicationSettings>
+    : RecordProjection<PackedFieldAccess<&ApplicationSettings::unlock_all_levels,
+                                         &ApplicationSettings::set_unlock_all_levels>,
+                       PackedFieldAccess<&ApplicationSettings::start_levels_paused,
+                                         &ApplicationSettings::set_start_levels_paused>,
+                       PackedFieldAccess<&ApplicationSettings::print_save_data,
+                                         &ApplicationSettings::set_print_save_data>,
+                       PackedFieldAccess<&ApplicationSettings::frame_log_footer,
+                                         &ApplicationSettings::set_frame_log_footer>> {
     static constexpr std::string_view tag{"application"};
 
     static constexpr std::array<std::string_view, 4> field_names{
