@@ -1,41 +1,16 @@
 #include <codegen/sexpr/sexpr_ir.h>
 
 #include <codegen/sexpr/form_builder.h>
-#include <lispb/strings.h>
 
 #include <cassert>
 
 namespace lispb::codegen::sexpr {
 
-SExprIR::SExprIR(Strings const& strings)
-    : strings_{strings} {
-    atoms = {text_expr(ExprKind::atom, "true"),
-             text_expr(ExprKind::atom, "false"),
-             text_expr(ExprKind::atom, "auto")};
-}
 auto SExprIR::atom(std::string_view value) -> Expr {
-    if (value == "true") {
-        return atoms.true_value;
-    }
-    if (value == "false") {
-        return atoms.false_value;
-    }
-    if (value == "auto") {
-        return atoms.automatic;
-    }
-    return text_expr(ExprKind::atom, value);
-}
-auto SExprIR::atom(StringId value) -> Expr {
     return text_expr(ExprKind::atom, value);
 }
 auto SExprIR::string(std::string_view value) -> Expr {
     return text_expr(ExprKind::string, value);
-}
-auto SExprIR::string(StringId value) -> Expr {
-    return text_expr(ExprKind::string, value);
-}
-auto SExprIR::comment(std::string_view value) -> Expr {
-    return text_expr(ExprKind::comment, value);
 }
 auto SExprIR::quote(Expr value) -> Expr {
     assert(value);
@@ -52,30 +27,18 @@ auto SExprIR::list(std::initializer_list<Expr> values) -> Expr {
 auto SExprIR::form(std::string_view head, std::initializer_list<Expr> positional) -> FormBuilder {
     return FormBuilder{*this, atom(head), positional};
 }
-auto SExprIR::text_expr(ExprKind kind, StringId value) -> Expr {
-    auto const id{TextId{static_cast<std::uint32_t>(texts_.source.size())}};
-    texts_.source.push_back(value);
-    texts_.begin.push_back(0);
-    texts_.size.push_back(0);
-    return handle(kind, id.value);
-}
-
 auto SExprIR::handle(ExprKind kind, std::size_t index) -> Expr {
     assert(index < 0x01000000U);
     return Expr{(static_cast<std::uint32_t>(kind) << 24) | static_cast<std::uint32_t>(index)};
 }
 auto SExprIR::text_expr(ExprKind kind, std::string_view value) -> Expr {
     auto const id{TextId{static_cast<std::uint32_t>(texts_.begin.size())}};
-    texts_.source.push_back({});
     texts_.begin.push_back(static_cast<std::uint32_t>(texts_.bytes.size()));
     texts_.size.push_back(static_cast<std::uint32_t>(value.size()));
     texts_.bytes.append(value);
     return handle(kind, id.value);
 }
 auto SExprIR::text(TextId id) const -> std::string_view {
-    if (auto const source{texts_.source[id.value]}; source.value != 0) {
-        return strings_.view(source);
-    }
     return std::string_view{texts_.bytes}.substr(texts_.begin[id.value], texts_.size[id.value]);
 }
 auto SExprIR::save_children(std::span<Expr const> values) -> Range {

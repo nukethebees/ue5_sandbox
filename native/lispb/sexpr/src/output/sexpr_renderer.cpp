@@ -6,25 +6,10 @@
 
 namespace lispb::codegen::sexpr {
 
-SExprRenderer::SExprRenderer(SExprIR const& ir, Dialect dialect)
-    : ir_{ir}
-    , dialect_{dialect} {}
-
 auto SExprRenderer::render(Expr value) const -> std::string {
     std::string result;
     append(result, value, 0);
     return result;
-}
-auto SExprRenderer::render_document(std::span<Expr const> roots) const -> std::string {
-    std::string result;
-    for (auto const root : roots) {
-        append(result, root, 0);
-        result += '\n';
-    }
-    return result;
-}
-auto SExprRenderer::render_document(std::initializer_list<Expr> roots) const -> std::string {
-    return render_document(std::span<Expr const>{roots});
 }
 void SExprRenderer::append_string(std::string& output, std::string_view value) const {
     output += '"';
@@ -46,7 +31,7 @@ void SExprRenderer::append_string(std::string& output, std::string_view value) c
                 output += "\\t";
                 break;
             default:
-                if (dialect_ == Dialect::scheme && static_cast<unsigned char>(character) < 32) {
+                if (static_cast<unsigned char>(character) < 32) {
                     constexpr std::string_view hex{"0123456789abcdef"};
                     auto const byte{static_cast<unsigned char>(character)};
                     output += "\\x";
@@ -81,10 +66,6 @@ void SExprRenderer::append(std::string& output, Expr value, std::size_t depth) c
         case ExprKind::string:
             append_string(output, ir_.text(output_detail::TextId{value.index()}));
             break;
-        case ExprKind::comment:
-            output += ";; ";
-            output += ir_.text(output_detail::TextId{value.index()});
-            break;
         case ExprKind::quote:
             output += '\'';
             append(output, ir_.quotes_[value.index()], depth);
@@ -99,10 +80,6 @@ void SExprRenderer::append(std::string& output, Expr value, std::size_t depth) c
                 output += '\n';
                 output.append((depth + 1) * 2, ' ');
                 append_values(output, ir_.children(row), depth + 1);
-            }
-            if (!rows.empty() && ir_.children(rows.back()).back().kind() == ExprKind::comment) {
-                output += '\n';
-                output.append(depth * 2, ' ');
             }
             output += ')';
             break;

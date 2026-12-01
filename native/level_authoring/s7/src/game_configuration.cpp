@@ -14,9 +14,7 @@
 #include <ioj/settings/game_settings_state_writer.h>
 #include <ioj/settings/screen_resolution.h>
 
-#include <codegen/sexpr/dialect.h>
 #include <codegen/sexpr/sexpr_renderer.h>
-#include <lispb/strings.h>
 
 #include <expected>
 #include <filesystem>
@@ -139,8 +137,7 @@ auto read_user_settings(std::filesystem::path const& script_root,
 auto save_user_settings(std::filesystem::path const& personal_file,
                         GameSettingsState const& state,
                         GameSettingsState const& defaults) -> SavePreferencesResult {
-    lispb::Strings strings;
-    s7::SExprIR ir{strings};
+    s7::SExprIR ir;
     auto form{ir.form("copy-with", {ir.atom("defaults")})};
     auto write_category{[&]<typename T>(std::string_view key, T const& category, T const* base) {
         if (s7::equivalent(category, *base)) {
@@ -155,7 +152,7 @@ auto save_user_settings(std::filesystem::path const& personal_file,
         form.field(key, overrides.build());
     }};
     s7::TypeWriter<GameSettingsState>::properties(state, &defaults, write_category);
-    lispb::codegen::sexpr::SExprRenderer renderer{ir, lispb::codegen::sexpr::Dialect::scheme};
+    lispb::codegen::sexpr::SExprRenderer renderer{ir};
     return write_preferences(
         personal_file,
         std::format("(export preferences)\n(define defaults (module-ref (import-module "

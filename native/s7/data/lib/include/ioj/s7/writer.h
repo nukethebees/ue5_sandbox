@@ -12,7 +12,6 @@
 
 #include <codegen/sexpr/form_builder.h>
 #include <codegen/sexpr/sexpr_renderer.h>
-#include <lispb/strings.h>
 
 #include <algorithm>
 #include <array>
@@ -234,11 +233,9 @@ struct TypeWriter<Frequency> {
 
 template <typename T>
 auto serialize(T const& value, T const* base = nullptr) -> std::string {
-    lispb::Strings strings;
-    SExprIR ir{strings};
+    SExprIR ir;
     auto const expression{write(ir, value, base)};
-    return lispb::codegen::sexpr::SExprRenderer{ir, lispb::codegen::sexpr::Dialect::scheme}.render(
-        expression);
+    return lispb::codegen::sexpr::SExprRenderer{ir}.render(expression);
 }
 
 template <typename T>

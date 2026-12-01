@@ -45,7 +45,6 @@ target_link_libraries(native-level-authoring-s7
   PRIVATE
     sandbox-s7
     lispb-sexpr-output
-    lispb-strings
     ioj::codegen_pch
 )
 ioj_enable_warnings(native-level-authoring-s7)

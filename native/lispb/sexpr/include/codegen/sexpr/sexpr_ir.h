@@ -1,5 +1,5 @@
 #pragma once
-#include <codegen/sexpr/common_atoms.h>
+#include <codegen/sexpr/expr.h>
 #include <codegen/sexpr/output/indices.h>
 #include <codegen/sexpr/output/lists.h>
 #include <codegen/sexpr/output/texts.h>
@@ -18,14 +18,10 @@ namespace lispb::codegen::sexpr {
 class FormBuilder;
 class SExprRenderer;
 
-// Handles belong to this IR and remain valid as it grows. The source string store must outlive
-// the IR and retain referenced IDs. New spellings are owned by the IR, without growing that store.
-// Atoms must be valid tokens; single-line comments belong to form rows or document roots.
+// Expression handles remain valid while the IR grows. It owns all text spellings.
 class SExprIR {
   public:
-    explicit SExprIR(Strings const& strings);
     auto atom(std::string_view value) -> Expr;
-    auto atom(StringId value) -> Expr;
     template <Serialized T>
     auto atom(T value) -> Expr {
         return atom(to_serialized_string(value));
@@ -36,8 +32,6 @@ class SExprIR {
         return atom(std::format("{}", value));
     }
     auto string(std::string_view value) -> Expr;
-    auto string(StringId value) -> Expr;
-    auto comment(std::string_view value) -> Expr;
     auto quote(Expr value) -> Expr;
     auto quote(std::string_view value) -> Expr { return quote(atom(value)); }
     template <Serialized T>
@@ -61,7 +55,6 @@ class SExprIR {
     template <Serialized T>
     auto form(T head, std::initializer_list<Expr> positional = {}) -> FormBuilder;
 
-    CommonAtoms atoms;
   private:
     friend class FormBuilder;
     friend class SExprRenderer;
@@ -71,7 +64,6 @@ class SExprIR {
 
     static auto handle(ExprKind kind, std::size_t index) -> Expr;
     auto text_expr(ExprKind kind, std::string_view value) -> Expr;
-    auto text_expr(ExprKind kind, StringId value) -> Expr;
     auto text(TextId id) const -> std::string_view;
     auto save_children(std::span<Expr const> values) -> Range;
     auto children(Range range) const -> std::span<Expr const>;
@@ -79,7 +71,6 @@ class SExprIR {
                    std::span<Expr const> values,
                    std::span<Range const> rows) -> Expr;
 
-    Strings const& strings_;
     output_detail::Texts texts_;
     output_detail::Lists lists_;
     std::vector<Expr> children_;
