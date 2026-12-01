@@ -375,7 +375,7 @@ class FGpuStarfieldBuffer final : public FRenderResource {
         buffer_ = rhi_command_list.CreateBuffer(description);
         srv_ = rhi_command_list.CreateShaderResourceView(
             buffer_, FRHIViewDesc::CreateBufferSRV().SetTypeFromBuffer(buffer_));
-        initial_data_.Reset();
+        initial_data_.Empty();
     }
 
     void ReleaseRHI() override {

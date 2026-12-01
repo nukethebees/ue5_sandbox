@@ -76,7 +76,7 @@ void FSparkParticleBuffer::InitRHI(FRHICommandListBase& rhi_command_list) {
                                           rdg_description,
                                           static_cast<uint32>(initial_data_.Num()),
                                           TEXT("Sparks.ParticleData")};
-    initial_data_.Reset();
+    initial_data_.Empty();
 }
 
 void FSparkParticleBuffer::ReleaseRHI() {
