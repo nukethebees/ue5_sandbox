@@ -46,6 +46,7 @@
 # Local CMake configuration
 CMakeUserPresets.json
 out/
+/dist/
 
 # Generated native benchmark results and plots
 temp_notes/

@@ -8,7 +8,7 @@ For a rendered Development startup profile, launch `ioj.exe --startup-trace C:\p
 
 ## Shipping installer
 
-Build a current cook with `cmake --workflow --preset development-cook`. With NSIS 3 installed on the build machine, run `cmake --workflow --preset shipping-installer`. This rebuilds the Shipping player, replaces the Shipping stage and archive, verifies the archive, and writes `IOJ-<version>-Win64-Setup.exe` under `out/game-package/Win64/Shipping/installer` (or the configured `IOJ_GAME_ARTIFACT_ROOT`). Set the release version with `cmake --preset shipping -DIOJ_RELEASE_VERSION=1.2.3` before running the workflow.
+Build a current cook with `cmake --workflow --preset development-cook`. With NSIS 3 installed on the build machine, run `cmake --workflow --preset shipping-installer`. This rebuilds the Shipping player, replaces the Shipping stage and archive, verifies the archive, and copies the finished installer to `dist/` at the repository root. Set the release version with `cmake --preset shipping -DIOJ_RELEASE_VERSION=1.2.3` before running the workflow.
 
 For a local copy of the verified runtime, run `cmake --install out/build/shipping --component Game --prefix "C:/path/to/empty/directory"` after building the Shipping package.
 
