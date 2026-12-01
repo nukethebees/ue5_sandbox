@@ -48,7 +48,6 @@ set(KERNEL_PRODUCTION_ROOT
   "${PROJECT_SOURCE_DIR}/Plugins/SandboxCore/Source/SandboxCore"
 )
 set(KERNEL_PRODUCTION_DOCUMENT "${KERNEL_PRODUCTION_ROOT}/Kernels/array_math.lispb")
-set(KERNEL_NATIVE_VECTOR_LERP_DOCUMENT "${PROJECT_SOURCE_DIR}/native/core/Kernels/vector_lerp.lispb")
 set(KERNEL_CANDIDATE_DOCUMENT "${KERNEL_PRODUCTION_ROOT}/Kernels/candidate_math.lispb")
 
 set(KERNEL_STANDARD_OUTPUT "${CMAKE_CURRENT_BINARY_DIR}/standard-generated")
@@ -98,37 +97,8 @@ add_test(NAME kernel-generated-standard-tests COMMAND kernel-generated-standard-
 set_tests_properties(kernel-generated-standard-tests PROPERTIES LABELS "unit;all;native;codegen")
 add_dependencies(kernel-codegen-tests kernel-generated-standard-tests)
 
-add_custom_target(generate-native-core-kernels
-  COMMAND "$<TARGET_FILE:lispb-executable>" generate
-    --project "${PROJECT_SOURCE_DIR}/lispb/project.lispb"
-    --build-root "${CMAKE_BINARY_DIR}"
-    --target kernel-native-core
-  DEPENDS
-    lispb-executable
-    "${PROJECT_SOURCE_DIR}/lispb/project.lispb"
-    "${KERNEL_PRODUCTION_DOCUMENT}"
-    "${KERNEL_NATIVE_VECTOR_LERP_DOCUMENT}"
-  WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}"
-  COMMENT "Generating committed native-core kernels"
-  USES_TERMINAL
-  VERBATIM
-)
-
-add_custom_target(check-generated-native-core-kernels
-  COMMAND "$<TARGET_FILE:lispb-executable>" check
-    --project "${PROJECT_SOURCE_DIR}/lispb/project.lispb"
-    --build-root "${CMAKE_BINARY_DIR}"
-    --target kernel-native-core
-  DEPENDS
-    lispb-executable
-    "${PROJECT_SOURCE_DIR}/lispb/project.lispb"
-    "${KERNEL_PRODUCTION_DOCUMENT}"
-    "${KERNEL_NATIVE_VECTOR_LERP_DOCUMENT}"
-  WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}"
-  COMMENT "Checking committed native-core kernels"
-  USES_TERMINAL
-  VERBATIM
-)
+lispb_add_manifest_target(generate-native-core-kernels generate kernel-native-core)
+lispb_add_manifest_target(check-generated-native-core-kernels check kernel-native-core)
 
 add_dependencies(generate-code generate-native-core-kernels)
 add_dependencies(check-generated-code check-generated-native-core-kernels)

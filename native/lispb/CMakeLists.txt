@@ -276,28 +276,24 @@ set(CODEGEN_COMPILE_FIXTURE_SOURCES
   "${CODEGEN_COMPILE_FIXTURE_OUTPUT}/SourceFacade.cpp"
   "${CODEGEN_COMPILE_FIXTURE_OUTPUT}/PlainEnums.cpp"
 )
-add_custom_target(generate-codegen-compile-fixture
-  COMMAND "$<TARGET_FILE:lispb-executable>" generate
-    --project "${PROJECT_SOURCE_DIR}/lispb/project.lispb"
-    --build-root "${CMAKE_BINARY_DIR}"
-    --target cpp-compile-fixture
-  DEPENDS lispb-executable
-  WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}"
-  COMMENT "Generating committed C++ codegen fixture"
-  USES_TERMINAL
-  VERBATIM
-)
-add_custom_target(check-generated-codegen-compile-fixture
-  COMMAND "$<TARGET_FILE:lispb-executable>" check
-    --project "${PROJECT_SOURCE_DIR}/lispb/project.lispb"
-    --build-root "${CMAKE_BINARY_DIR}"
-    --target cpp-compile-fixture
-  DEPENDS lispb-executable
-  WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}"
-  COMMENT "Checking committed C++ codegen fixture"
-  USES_TERMINAL
-  VERBATIM
-)
+
+function(lispb_add_manifest_target target operation manifest_target)
+  add_custom_target(${target}
+    COMMAND "$<TARGET_FILE:lispb-executable>" ${operation}
+      --project "${PROJECT_SOURCE_DIR}/lispb/project.lispb"
+      --build-root "${CMAKE_BINARY_DIR}"
+      --target ${manifest_target}
+    DEPENDS lispb-executable
+    WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}"
+    COMMENT "Lispb ${operation} ${manifest_target}"
+    USES_TERMINAL
+    VERBATIM
+  )
+endfunction()
+
+lispb_add_manifest_target(generate-codegen-compile-fixture generate cpp-compile-fixture)
+lispb_add_manifest_target(check-generated-codegen-compile-fixture check cpp-compile-fixture)
+
 add_library(codegen-generated-compile-fixture OBJECT)
 target_sources(codegen-generated-compile-fixture PRIVATE
   ${CODEGEN_COMPILE_FIXTURE_HEADERS}

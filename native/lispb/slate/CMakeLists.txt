@@ -75,54 +75,5 @@ add_test(NAME SlateExpandCli
 )
 set_tests_properties(SlateExpandCli PROPERTIES LABELS "unit;all;native;codegen")
 
-set(SLATE_CODEGEN_DOCUMENTS
-  "Source/SandboxEditor/levels/S7LevelAuthoringModeToolkit.lispb"
-  "Plugins/SandboxUI/Source/SandboxUI/Private/widgets/CoreWidgets.lispb"
-  "Plugins/SandboxExperiments/Source/SandboxUIExamples/Private/SandboxUIShowcase.lispb"
-  "Plugins/SandboxExperiments/Source/SbxUIExperiments/Private/Benchmarks/Heatmap/HeatmapBenchmarkSlate.lispb"
-  "Plugins/SandboxExperiments/Source/SbxUIExperiments/Private/Radar3D/Radar3DShowcase.lispb"
-  "Plugins/SandboxExperiments/Source/SbxUIExperiments/Private/HeatmapRDG/HeatmapRDGShowcase.lispb"
-  "Plugins/SandboxExperiments/Source/SbxUIExperiments/Private/Scatter3D/Scatter3DShowcase.lispb"
-  "Plugins/SandboxExperiments/Source/SbxUIExperiments/Private/SlateDslSmoke/SlateDslSmokeWidget.lispb"
-  "Plugins/SandboxExperiments/Source/SbxUIExperiments/Private/VolumeHeatmap3D/VolumeHeatmap3DShowcase.lispb"
-  "Plugins/SandboxExperiments/Source/SbxUIExperiments/Private/Widgets/ExperimentPanels.lispb"
-  "Plugins/SpaceGame/Source/SpaceGame/Private/ui/main_menu/SGameOptionsView.lispb"
-  "Plugins/SpaceGame/Source/SpaceGameS7/Private/SScriptLevelSelectView.lispb"
-)
-
-set(SLATE_CODEGEN_DEPENDENCIES)
-foreach(document IN LISTS SLATE_CODEGEN_DOCUMENTS)
-  list(APPEND SLATE_CODEGEN_DEPENDENCIES
-    "${PROJECT_SOURCE_DIR}/${document}"
-  )
-endforeach()
-
-add_custom_target(generate-slate-code
-  COMMAND "$<TARGET_FILE:lispb-executable>" generate
-    --project "${PROJECT_SOURCE_DIR}/lispb/project.lispb"
-    --build-root "${CMAKE_BINARY_DIR}"
-    --target slate-production
-  DEPENDS
-    lispb-executable
-    "${PROJECT_SOURCE_DIR}/lispb/project.lispb"
-    ${SLATE_CODEGEN_DEPENDENCIES}
-  WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}"
-  COMMENT "Generating experimental Slate DSL outputs"
-  USES_TERMINAL
-  VERBATIM
-)
-
-add_custom_target(check-generated-slate-code
-  COMMAND "$<TARGET_FILE:lispb-executable>" check
-    --project "${PROJECT_SOURCE_DIR}/lispb/project.lispb"
-    --build-root "${CMAKE_BINARY_DIR}"
-    --target slate-production
-  DEPENDS
-    lispb-executable
-    "${PROJECT_SOURCE_DIR}/lispb/project.lispb"
-    ${SLATE_CODEGEN_DEPENDENCIES}
-  WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}"
-  COMMENT "Checking experimental Slate DSL outputs"
-  USES_TERMINAL
-  VERBATIM
-)
+lispb_add_manifest_target(generate-slate-code generate slate-production)
+lispb_add_manifest_target(check-generated-slate-code check slate-production)
