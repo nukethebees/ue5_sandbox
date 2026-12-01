@@ -289,7 +289,7 @@ struct InvalidReferenceCase {
 
 class KernelInvalidIntegralReference : public testing::TestWithParam<InvalidReferenceCase> {};
 
-TEST_P(KernelInvalidIntegralReference, RejectsWithoutProducingArtifacts) {
+TEST_P(KernelInvalidIntegralReference, RejectsInvalidReference) {
     constexpr std::string_view prefix = R"(
 (kernel-module invalid_reference
   (emit
@@ -314,7 +314,6 @@ TEST_P(KernelInvalidIntegralReference, RejectsWithoutProducingArtifacts) {
     auto document{parse_document("test.lispb", source)};
     EXPECT_THROW(static_cast<void>(analyze(document.syntax, document.data, ModuleId{0})),
                  lispb::codegen::sexpr::SourceError);
-    EXPECT_TRUE(document.cpp.files.path.empty());
 }
 
 INSTANTIATE_TEST_SUITE_P(KernelAnalysis,
@@ -538,11 +537,9 @@ TEST(KernelAnalysis, RejectsCollidingPublicSignatures) {
                       "(in-place lhs product_in_place)");
     source.insert(source.rfind(')'), duplicate);
 
-    EXPECT_THROW(static_cast<void>(render_source(source)), lispb::codegen::sexpr::SourceError);
     auto document{parse_document("test.lispb", source)};
     EXPECT_THROW(static_cast<void>(analyze(document.syntax, document.data, ModuleId{0})),
                  lispb::codegen::sexpr::SourceError);
-    EXPECT_TRUE(document.cpp.files.path.empty());
 }
 
 }

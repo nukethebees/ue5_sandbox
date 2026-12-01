@@ -1,0 +1,68 @@
+(kernel-module arithmetic
+  (emit
+    (header "arithmetic.h")
+    (source "arithmetic.cpp")
+    (tests "arithmetic_tests.cpp")
+    (header-include "arithmetic.h")
+    (namespace kernel_tests))
+
+  (type-set floating float double)
+  (type-set integral int32 uint32)
+
+  (map half_difference
+    (types integral)
+    (operand lhs array)
+    (operand rhs array)
+    (output out)
+    (expression (/ (- lhs rhs) 2))
+    (variants
+      (out-of-place half_difference)
+      (in-place lhs half_difference_in_place)))
+
+  (map grouped_sum
+    (types floating)
+    (operand a array)
+    (operand b array)
+    (operand c array)
+    (output out)
+    (aliasing pairwise-disjoint)
+    (expression (+ (+ a b) c))
+    (variants (out-of-place grouped_sum)))
+
+  (map add_nan
+    (types floating)
+    (operand data array)
+    (output out)
+    (expression (+ data (constant nan)))
+    (variants (out-of-place add_nan)))
+
+  (map add_infinity
+    (types floating)
+    (operand data array)
+    (output out)
+    (expression (+ data (constant infinity)))
+    (variants (out-of-place add_infinity)))
+
+  (map add_negative_infinity
+    (types floating)
+    (operand data array)
+    (output out)
+    (expression (+ data (constant negative-infinity)))
+    (variants (out-of-place add_negative_infinity))))
+
+(kernel-module components
+  (emit
+    (header "components.h")
+    (source "components.cpp")
+    (header-include "components.h")
+    (namespace kernel_tests))
+  (type-set floating float)
+  (component-map lerp
+    (components x y)
+    (types floating)
+    (component-operand from array)
+    (component-operand to array)
+    (operand alpha (array scalar))
+    (output out)
+    (expression (+ from (* alpha (- to from))))
+    (variants (out-of-place lerp) (in-place from lerp_in_place))))

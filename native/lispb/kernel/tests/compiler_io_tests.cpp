@@ -93,10 +93,17 @@ TEST(KernelCompiler, ValidationDoesNotProduceArtifacts) {
 TEST(KernelCompiler, RejectsOutputCollisionsAcrossInputs) {
     TemporaryProject project{"kernel", "duplicate-outputs"};
     project.write("first.lispb", kernel_source);
-    project.write("second.lispb", kernel_source);
+    auto other{std::string{kernel_source}};
+    other.replace(other.find("arithmetic"), std::string_view{"arithmetic"}.size(), "second");
+    project.write("second.lispb", other);
 
-    EXPECT_THROW(static_cast<void>(compile(project, {"first.lispb", "second.lispb"})),
-                 lispb::codegen::sexpr::SourceError);
+    try {
+        static_cast<void>(compile(project, {"first.lispb", "second.lispb"}));
+        FAIL() << "Expected an output path collision";
+    } catch (lispb::codegen::sexpr::SourceError const& error) {
+        EXPECT_TRUE(std::string_view{error.what()}.contains(
+            "duplicate generated output path 'ArrayKernels.h'"));
+    }
 }
 
 TEST(KernelCompiler, EmitsReferenceTestsWhenRequested) {
@@ -107,7 +114,7 @@ TEST(KernelCompiler, EmitsReferenceTestsWhenRequested) {
 
     ASSERT_EQ(compile(project, {"array_math.lispb"}), 0);
     EXPECT_TRUE(project.read("generated/ArrayKernels.h").contains("std::span<float const>"));
-    EXPECT_TRUE(project.read("generated/ArrayKernelsTests.cpp").contains("TEST_P("));
+    EXPECT_TRUE(project.read("generated/ArrayKernelsTests.cpp").contains("TEST("));
     EXPECT_TRUE(project.read("generated/.lispb-outputs").contains("ArrayKernelsTests.cpp"));
 }
 

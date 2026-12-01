@@ -54,8 +54,6 @@ target_sources(native-core
     include/ioj/periodic_tick_countdown.h
     include/ioj/tick_countdown.h
     include/ioj/vector_normalization.h
-    src/generated/array_math_kernels.cpp
-    src/generated/vector_lerp_kernels.cpp
     src/files.cpp
     src/require.cpp
     src/rotator3d.cpp
@@ -125,8 +123,6 @@ ioj_stage_runtime_dependencies(native-core-tests)
 
 target_sources(native-core-tests
   PRIVATE
-    tests/generated/array_math_kernels_tests.cpp
-    tests/vector_lerp_tests.cpp
     tests/display_name_tests.cpp
     tests/container_tests.cpp
     tests/constrained_value_tests.cpp

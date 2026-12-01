@@ -1,14 +1,8 @@
 #pragma once
 #include <ioj/column_math.h>
-#include <ioj/generated/vector_lerp_kernels.h>
-#include <ioj/rotator_math.h>
-#include <ioj/rotators3f.h>
-#include <ioj/vectors3f.h>
 
 #include <algorithm>
 #include <cassert>
-#include <cmath>
-#include <cstdint>
 
 namespace ioj {
 inline void copy_vectors(VectorColumns auto const& destination, VectorColumns auto const& source) {
@@ -16,87 +10,5 @@ inline void copy_vectors(VectorColumns auto const& destination, VectorColumns au
     std::ranges::copy(source.xs(), destination.xs().begin());
     std::ranges::copy(source.ys(), destination.ys().begin());
     std::ranges::copy(source.zs(), destination.zs().begin());
-}
-inline void assign_from(Vectors3f& dst, VectorColumns auto const& src) {
-    dst.set_num(src.num());
-    copy_vectors(dst.view().resolve(), src);
-}
-
-inline void fill(VectorColumns auto const& vectors, float const value) {
-    std::ranges::fill(vectors.xs(), value);
-    std::ranges::fill(vectors.ys(), value);
-    std::ranges::fill(vectors.zs(), value);
-}
-
-inline void multiply_in_place(VectorColumns auto const& vectors, float const scale) {
-    auto const xs{vectors.xs()};
-    auto const ys{vectors.ys()};
-    auto const zs{vectors.zs()};
-    auto const count{vectors.num()};
-    for (std::uint32_t i{}; i < count; ++i) {
-        xs[i] *= scale;
-        ys[i] *= scale;
-        zs[i] *= scale;
-    }
-}
-
-inline void add_scaled_in_place(VectorColumns auto const& dst,
-                                VectorColumns auto const& src,
-                                float const scale) {
-    assert(dst.num() == src.num());
-    auto const dst_xs{dst.xs()};
-    auto const dst_ys{dst.ys()};
-    auto const dst_zs{dst.zs()};
-    auto const src_xs{src.xs()};
-    auto const src_ys{src.ys()};
-    auto const src_zs{src.zs()};
-    auto const count{dst.num()};
-    for (std::uint32_t i{}; i < count; ++i) {
-        dst_xs[i] += src_xs[i] * scale;
-        dst_ys[i] += src_ys[i] * scale;
-        dst_zs[i] += src_zs[i] * scale;
-    }
-}
-
-inline void direction(VectorColumns auto const& out,
-                      VectorColumns auto const& from,
-                      VectorColumns auto const& to) {
-    assert(out.num() == from.num());
-    assert(from.num() == to.num());
-    auto const out_xs{out.xs()};
-    auto const out_ys{out.ys()};
-    auto const out_zs{out.zs()};
-    auto const from_xs{from.xs()};
-    auto const from_ys{from.ys()};
-    auto const from_zs{from.zs()};
-    auto const to_xs{to.xs()};
-    auto const to_ys{to.ys()};
-    auto const to_zs{to.zs()};
-    auto const count{out.num()};
-    for (std::uint32_t i{}; i < count; ++i) {
-        auto const x{to_xs[i] - from_xs[i]};
-        auto const y{to_ys[i] - from_ys[i]};
-        auto const z{to_zs[i] - from_zs[i]};
-        auto const length{std::sqrt(x * x + y * y + z * z)};
-        out_xs[i] = length == 0.0f ? 0.0f : x / length;
-        out_ys[i] = length == 0.0f ? 0.0f : y / length;
-        out_zs[i] = length == 0.0f ? 0.0f : z / length;
-    }
-}
-
-inline void to_rotations(Rotators3f& out, VectorColumns auto const& directions) {
-    out.set_num(directions.num());
-    auto const rotations{out.view().resolve()};
-    auto const direction_count{directions.num()};
-    for (std::uint32_t i{}; i < direction_count; ++i) {
-        rotations.set(i, direction_to_rotation(vector_at(directions, i)));
-    }
-}
-
-inline void lerp_in_place(VectorColumns auto const& current,
-                          VectorColumns auto const& target,
-                          float const alpha) {
-    lerp_3d_in_place(
-        current.xs(), current.ys(), current.zs(), target.xs(), target.ys(), target.zs(), alpha);
 }
 }

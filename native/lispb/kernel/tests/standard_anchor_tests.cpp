@@ -1,128 +1,86 @@
-#include "standard/candidate_math_kernels.h"
-#include <ioj/generated/array_math_kernels.h>
+#include "arithmetic.h"
+#include "components.h"
 
 #include <gtest/gtest.h>
 
 #include <array>
 #include <cstdint>
-#include <span>
 
 TEST(KernelStandardAnchors, PreservesNonCommutativeOperandOrder) {
-    std::array<std::int32_t, 3> values{12, 18, 24};
+    std::array<std::int32_t, 3> values{12, -9, 3};
+    std::array<std::int32_t, 3> const rhs{2, 4, 8};
 
-    ioj::subtract_in_place(values, 2);
-    ioj::divide_in_place(values, 2);
+    kernel_tests::half_difference_in_place(values, rhs);
 
-    EXPECT_EQ(values, (std::array<std::int32_t, 3>{5, 8, 11}));
-}
-
-TEST(KernelStandardAnchors, LerpsAndExtrapolates) {
-    std::array<float, 3> from{0.0f, 10.0f, -4.0f};
-    std::array<float, 3> to{8.0f, 2.0f, 4.0f};
-    std::array<float, 3> alpha{0.0f, 1.0f, 1.5f};
-    std::array<float, 3> out{};
-
-    ioj::kernel_lab::lerp(from, to, alpha, out);
-
-    EXPECT_EQ(out, (std::array<float, 3>{0.0f, 2.0f, 8.0f}));
-}
-
-TEST(KernelStandardAnchors, ComputesScaledArithmetic) {
-    std::array<double, 3> base{1.0, 2.0, 3.0};
-    std::array<double, 3> value{4.0, 5.0, 6.0};
-    std::array<double, 3> out{};
-
-    ioj::kernel_lab::add_scaled(base, value, 0.5, out);
-    EXPECT_EQ(out, (std::array<double, 3>{3.0, 4.5, 6.0}));
-
-    ioj::kernel_lab::subtract_scaled_in_place(base, value, 0.5);
-    EXPECT_EQ(base, (std::array<double, 3>{-1.0, -0.5, 0.0}));
+    EXPECT_EQ(values, (std::array<std::int32_t, 3>{5, -6, -2}));
 }
 
 TEST(KernelStandardAnchors, SupportsFixedWidthUnsignedTypes) {
-    std::array<std::uint32_t, 3> values{2, 3, 4};
-    std::array<std::uint32_t, 3> out{};
+    std::array<std::uint32_t, 2> const lhs{1, 8};
+    std::array<std::uint32_t, 2> const rhs{2, 2};
+    std::array<std::uint32_t, 2> out{};
 
-    ioj::kernel_lab::square(values, out);
+    kernel_tests::half_difference(lhs, rhs, out);
 
-    EXPECT_EQ(out, (std::array<std::uint32_t, 3>{4, 9, 16}));
-}
-
-TEST(KernelStandardAnchors, ComputesVectorComponentExpressions) {
-    std::array<float, 2> ax{1.0f, 2.0f};
-    std::array<float, 2> ay{2.0f, 3.0f};
-    std::array<float, 2> az{3.0f, 4.0f};
-    std::array<float, 2> bx{4.0f, 5.0f};
-    std::array<float, 2> by{5.0f, 6.0f};
-    std::array<float, 2> bz{6.0f, 7.0f};
-    std::array<float, 2> out{};
-
-    ioj::kernel_lab::dot_product_3d(ax, ay, az, bx, by, bz, out);
-    EXPECT_EQ(out, (std::array<float, 2>{32.0f, 56.0f}));
-
-    ioj::kernel_lab::distance_squared_3d(ax, ay, az, bx, by, bz, out);
-    EXPECT_EQ(out, (std::array<float, 2>{27.0f, 27.0f}));
-
-    ioj::kernel_lab::size_squared_3d(ax, ay, az, out);
-    EXPECT_EQ(out, (std::array<float, 2>{14.0f, 29.0f}));
+    EXPECT_EQ(out, (std::array<std::uint32_t, 2>{0x7fffffffu, 3u}));
 }
 
 TEST(KernelStandardAnchors, PreservesFloatingPointGrouping) {
-    std::array<float, 1> ax{1.0e20f};
-    std::array<float, 1> ay{-1.0e20f};
-    std::array<float, 1> az{3.0f};
-    std::array<float, 1> unit{1.0f};
+    std::array<float, 1> const a{1.0e20f};
+    std::array<float, 1> const b{-1.0e20f};
+    std::array<float, 1> const c{3.0f};
     std::array<float, 1> out{};
 
-    ioj::kernel_lab::dot_product_3d(ax, ay, az, unit, unit, unit, out);
+    kernel_tests::grouped_sum(a, b, c, out);
 
     EXPECT_EQ(out[0], 3.0f);
 }
 
+TEST(KernelStandardAnchors, LerpsEachComponentWithScalarAndArrayAlpha) {
+    std::array<float, 3> x{0.f, 10.f, -4.f};
+    std::array<float, 3> y{5.f, 10.f, 4.f};
+    std::array<float, 3> const target_x{8.f, 2.f, 4.f};
+    std::array<float, 3> const target_y{15.f, 0.f, 12.f};
+    std::array<float, 3> out_x{};
+    std::array<float, 3> out_y{};
+
+    kernel_tests::lerp(x, y, target_x, target_y, .5f, out_x, out_y);
+    EXPECT_EQ(out_x, (std::array<float, 3>{4.f, 6.f, 0.f}));
+    EXPECT_EQ(out_y, (std::array<float, 3>{10.f, 5.f, 8.f}));
+
+    std::array<float, 3> const alpha{0.f, .5f, 1.5f};
+    kernel_tests::lerp_in_place(x, y, target_x, target_y, alpha);
+    EXPECT_EQ(x, (std::array<float, 3>{0.f, 6.f, 8.f}));
+    EXPECT_EQ(y, (std::array<float, 3>{5.f, 5.f, 16.f}));
+}
+
 TEST(KernelStandardInvariants, AcceptsAliasedReadOnlyInputs) {
-    std::array<float, 2> input{2.0f, 4.0f};
-    std::array<float, 2> out{};
-
-    ioj::kernel_lab::lerp(input, input, 0.5f, out);
-
-    EXPECT_EQ(out, input);
+    std::array<std::int32_t, 2> const input{2, 4};
+    std::array<std::int32_t, 2> out{1, 1};
+    kernel_tests::half_difference(input, input, out);
+    EXPECT_EQ(out, (std::array<std::int32_t, 2>{0, 0}));
 }
 
 TEST(KernelStandardInvariants, RejectsAliasedReadOnlyInputsWhenPairwiseDisjoint) {
-    EXPECT_DEATH_IF_SUPPORTED(([] {
-                                  std::array<float, 2> input{2.0f, 4.0f};
-                                  std::array<float, 2> out{};
-                                  ioj::kernel_lab::add_scaled(input, input, 0.5f, out);
-                              }()),
-                              "");
+    std::array<float, 2> input{};
+    std::array<float, 2> other{};
+    std::array<float, 2> out{};
+    EXPECT_DEATH_IF_SUPPORTED(kernel_tests::grouped_sum(input, input, other, out), "");
 }
 
 TEST(KernelStandardInvariants, RejectsUnequalLengths) {
-    EXPECT_DEATH_IF_SUPPORTED(([] {
-                                  std::array<float, 2> from{};
-                                  std::array<float, 1> to{};
-                                  std::array<float, 2> out{};
-                                  ioj::kernel_lab::lerp(from, to, 0.5f, out);
-                              }()),
-                              "");
+    std::array<std::int32_t, 2> lhs{};
+    std::array<std::int32_t, 1> rhs{};
+    EXPECT_DEATH_IF_SUPPORTED(kernel_tests::half_difference_in_place(lhs, rhs), "");
 }
 
 TEST(KernelStandardInvariants, RejectsOverlappingOutput) {
-    EXPECT_DEATH_IF_SUPPORTED(([] {
-                                  std::array<float, 2> storage{};
-                                  std::array<float, 2> to{};
-                                  ioj::kernel_lab::lerp(
-                                      storage, to, 0.5f, std::span<float>{storage});
-                              }()),
-                              "");
+    std::array<std::int32_t, 2> lhs{};
+    std::array<std::int32_t, 2> rhs{};
+    EXPECT_DEATH_IF_SUPPORTED(kernel_tests::half_difference(lhs, rhs, lhs), "");
 }
 
 TEST(KernelStandardInvariants, RejectsOverlappingInPlaceInput) {
-    EXPECT_DEATH_IF_SUPPORTED(([] {
-                                  std::array<float, 2> storage{};
-                                  ioj::kernel_lab::lerp_in_place(std::span<float>{storage},
-                                                                 std::span<float const>{storage},
-                                                                 0.5f);
-                              }()),
-                              "");
+    std::array<std::int32_t, 2> storage{};
+    EXPECT_DEATH_IF_SUPPORTED(kernel_tests::half_difference_in_place(storage, storage), "");
 }

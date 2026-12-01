@@ -137,16 +137,8 @@
     :output-root (build-path "native/lispb/slate/compile-generated"))
 
   (kernel kernel-standard
-    :sources (
-      "Plugins/SandboxCore/Source/SandboxCore/Kernels/candidate_math.lispb"
-      "native/lispb/kernel/tests/constants.lispb")
+    :sources ("native/lispb/kernel/tests/kernels.lispb")
     :output-root (build-path "native/lispb/kernel/standard-generated"))
-
-  (kernel kernel-native-core
-    :sources (
-      "Plugins/SandboxCore/Source/SandboxCore/Kernels/array_math.lispb"
-      "native/core/Kernels/vector_lerp.lispb")
-    :output-root (project-path "native/core"))
 
   (material ui-glow-material
     :source "Plugins/SandboxUI/Source/SandboxUI/Private/materials/UiGlowComposite.lispb"
@@ -202,9 +194,9 @@
       slate-volume-heatmap
       slate-level-select))
   (group committed-code
-    :targets (compiler-models sandbox-code native-soa-fixture slate-production kernel-native-core))
+    :targets (compiler-models sandbox-code native-soa-fixture slate-production))
   (group native-code
-    :targets (compiler-models sandbox-code cpp-compile-fixture native-soa-fixture kernel-native-core))
+    :targets (compiler-models sandbox-code cpp-compile-fixture native-soa-fixture))
   (group materials
     :targets (
       ui-glow-material

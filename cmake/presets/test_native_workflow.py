@@ -553,13 +553,10 @@ cmake_language(DEFER CALL check_simulation_policy)
             test_file = (build_directory / "native/core/CTestTestfile.cmake").read_text(encoding="utf-8")
             self.assertIn('native-core-tests.exe"', test_file)
 
-            for report, executable in (
-                ("native-core-vector-lerp-benchmark-report", "native/core/benchmarks/native-core-benchmarks.exe"),
-                ("native-soa-production-report", "native/lispb/benchmarks/soa/native-soa-benchmarks.exe"),
-            ):
-                commands = self.run_cmake("--build", str(build_directory), "--target", report,
-                                          "--", "-t", "commands").replace("\\", "/")
-                self.assertIn(f'"{(build_directory / executable).as_posix()}"', commands)
+            commands = self.run_cmake("--build", str(build_directory), "--target", "native-soa-production-report",
+                                      "--", "-t", "commands").replace("\\", "/")
+            executable = build_directory / "native/lispb/benchmarks/soa/native-soa-benchmarks.exe"
+            self.assertIn(f'"{executable.as_posix()}"', commands)
 
             host_tool = (
                 build_directory

@@ -44,19 +44,13 @@ ioj_enable_warnings(kernel-codegen-tests CODEGEN)
 add_test(NAME kernel-codegen-tests COMMAND kernel-codegen-tests)
 set_tests_properties(kernel-codegen-tests PROPERTIES LABELS "unit;all;native;codegen")
 
-set(KERNEL_PRODUCTION_ROOT
-  "${PROJECT_SOURCE_DIR}/Plugins/SandboxCore/Source/SandboxCore"
-)
-set(KERNEL_CANDIDATE_DOCUMENT "${KERNEL_PRODUCTION_ROOT}/Kernels/candidate_math.lispb")
-
 set(KERNEL_STANDARD_OUTPUT "${CMAKE_CURRENT_BINARY_DIR}/standard-generated")
 set(KERNEL_STANDARD_FILES
-  "${KERNEL_STANDARD_OUTPUT}/standard/candidate_math_kernels.h"
-  "${KERNEL_STANDARD_OUTPUT}/standard/candidate_math_kernels.cpp"
-  "${KERNEL_STANDARD_OUTPUT}/standard/candidate_math_kernels_tests.cpp"
-  "${KERNEL_STANDARD_OUTPUT}/constants.h"
-  "${KERNEL_STANDARD_OUTPUT}/constants.cpp"
-  "${KERNEL_STANDARD_OUTPUT}/constants_tests.cpp"
+  "${KERNEL_STANDARD_OUTPUT}/arithmetic.h"
+  "${KERNEL_STANDARD_OUTPUT}/arithmetic.cpp"
+  "${KERNEL_STANDARD_OUTPUT}/arithmetic_tests.cpp"
+  "${KERNEL_STANDARD_OUTPUT}/components.h"
+  "${KERNEL_STANDARD_OUTPUT}/components.cpp"
 )
 add_custom_command(
   OUTPUT ${KERNEL_STANDARD_FILES}
@@ -67,8 +61,7 @@ add_custom_command(
   DEPENDS
     lispb-executable
     "${PROJECT_SOURCE_DIR}/lispb/project.lispb"
-    "${KERNEL_CANDIDATE_DOCUMENT}"
-    "${CMAKE_CURRENT_SOURCE_DIR}/tests/constants.lispb"
+    "${CMAKE_CURRENT_SOURCE_DIR}/tests/kernels.lispb"
   COMMENT "Generating standard C++ kernel tests"
   VERBATIM
 )
@@ -82,7 +75,6 @@ target_include_directories(kernel-generated-standard-tests PRIVATE
 )
 target_link_libraries(kernel-generated-standard-tests
   PRIVATE
-    native-core
     GTest::gtest_main
     sandbox::native_defaults
     ioj::test_pch
@@ -91,6 +83,3 @@ ioj_enable_warnings(kernel-generated-standard-tests CODEGEN)
 add_test(NAME kernel-generated-standard-tests COMMAND kernel-generated-standard-tests)
 set_tests_properties(kernel-generated-standard-tests PROPERTIES LABELS "unit;all;native;codegen")
 add_dependencies(kernel-codegen-tests kernel-generated-standard-tests)
-
-lispb_add_manifest_target(generate-native-core-kernels generate kernel-native-core)
-lispb_add_manifest_target(check-generated-native-core-kernels check kernel-native-core)
