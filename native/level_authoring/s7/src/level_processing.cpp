@@ -4,19 +4,24 @@
 #include <ioj/expected.h>
 #include <ioj/team_array.h>
 
+#include <algorithm>
 #include <format>
-#include <unordered_set>
+#include <string_view>
+#include <vector>
 
 namespace ioj::levels::authoring {
 namespace {
 void assign_generated_entity_ids(std::vector<EntitySpawnDefinition>& entities) {
-    std::unordered_set<EntityId> used_ids;
-    used_ids.reserve(entities.size());
+    std::vector<std::string_view> explicit_ids;
     for (auto const& entity : entities) {
         if (!entity.id.empty()) {
-            used_ids.insert(entity.id);
+            explicit_ids.push_back(entity.id.value);
         }
     }
+    if (explicit_ids.size() == entities.size()) {
+        return;
+    }
+    std::ranges::sort(explicit_ids);
 
     TeamArray<EnumArray<std::size_t, EntityArchetype>> next_indices{};
     for (auto& entity : entities) {
@@ -25,11 +30,11 @@ void assign_generated_entity_ids(std::vector<EntitySpawnDefinition>& entities) {
         }
 
         auto& index{next_indices[entity.team][entity.archetype]};
-        // Reserve explicit IDs before generating names, including IDs on later entities.
+        // Each team/archetype counter produces unique names. Only authored IDs can collide.
         do {
             entity.id =
                 EntityId{std::format("{:s}-{:s}-{}", entity.team, entity.archetype, index++)};
-        } while (!used_ids.insert(entity.id).second);
+        } while (std::ranges::binary_search(explicit_ids, entity.id.value));
     }
 }
 

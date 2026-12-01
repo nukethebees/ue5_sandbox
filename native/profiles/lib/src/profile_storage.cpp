@@ -27,8 +27,8 @@
 #include <fstream>
 #include <limits>
 #include <map>
-#include <set>
 #include <utility>
+#include <vector>
 #ifdef _WIN32
 #ifndef NOMINMAX
 #define NOMINMAX
@@ -350,7 +350,7 @@ auto ProfileStorage::at(std::filesystem::path const& root)
     return ProfileStorage{std::move(path)};
 }
 auto ProfileStorage::profile_ids() const -> std::expected<std::vector<std::string>, std::string> {
-    std::set<std::string> ids;
+    std::vector<std::string> ids;
     std::error_code ec;
     std::filesystem::directory_iterator it{root_, ec};
     if (ec == std::errc::no_such_file_or_directory) {
@@ -375,12 +375,14 @@ auto ProfileStorage::profile_ids() const -> std::expected<std::vector<std::strin
             }
             continue;
         }
-        ids.emplace(id);
+        ids.emplace_back(id);
     }
     if (ec) {
         return profile_files::failure(root_, ec.message());
     }
-    return std::vector<std::string>{ids.begin(), ids.end()};
+    std::ranges::sort(ids);
+    ids.erase(std::ranges::unique(ids).begin(), ids.end());
+    return ids;
 }
 auto ProfileStorage::load(std::string const& id) const
     -> std::expected<ProfileSnapshot, std::string> {

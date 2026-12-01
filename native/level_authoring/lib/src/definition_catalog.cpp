@@ -6,8 +6,9 @@
 #include <ioj/levels/level_catalog_category.h>
 
 #include <algorithm>
+#include <string_view>
 #include <unordered_map>
-#include <unordered_set>
+#include <vector>
 
 namespace ioj::levels::authoring {
 namespace {
@@ -130,12 +131,14 @@ void validate_levels(std::vector<DefinitionEntry<LevelDefinition>>& entries) {
 }
 void validate_campaigns(std::vector<DefinitionEntry<CampaignDefinition>>& campaigns,
                         std::vector<DefinitionEntry<LevelDefinition>> const& levels) {
-    std::unordered_set<LevelId> available;
+    std::vector<std::string_view> available;
+    available.reserve(levels.size());
     for (auto const& level : levels) {
         if (level.definition) {
-            available.insert(level.definition->metadata().id);
+            available.push_back(level.definition->metadata().id.value);
         }
     }
+    std::ranges::sort(available);
     std::unordered_map<CampaignId, std::size_t> indices;
     std::vector<EntryState> states(campaigns.size());
     auto const count{campaigns.size()};
@@ -152,7 +155,7 @@ void validate_campaigns(std::vector<DefinitionEntry<CampaignDefinition>>& campai
             add_issue(states[found->second], DiagnosticCode::DuplicateCampaignId, message);
         }
         for (auto const& id : campaign.level_ids) {
-            if (!available.contains(id)) {
+            if (!std::ranges::binary_search(available, id.value)) {
                 add_issue(states[index],
                           DiagnosticCode::UnavailableLevel,
                           std::format("Campaign references unavailable level '{}'", id.value));

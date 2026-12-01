@@ -6,9 +6,8 @@
 #include <array>
 #include <cmath>
 #include <cstdint>
-#include <string>
 #include <string_view>
-#include <unordered_set>
+#include <vector>
 
 namespace sandbox::image::tests {
 template <typename T>
@@ -84,11 +83,18 @@ auto pixel_checksum(GeneratedImage const& image) -> std::uint32_t {
     return checksum;
 }
 
+#ifdef IOJ_NATIVE_POLICY_ACTIVE
+#pragma clang diagnostic push
+#pragma clang diagnostic ignored "-Wioj-bool-member"
+#endif
 struct GenerationCase {
     char const* name;
     GeneratedImage (*generate)();
     bool valid{true};
 };
+#ifdef IOJ_NATIVE_POLICY_ACTIVE
+#pragma clang diagnostic pop
+#endif
 
 auto const generation_cases{[] {
     constexpr std::int32_t w{48};
@@ -206,14 +212,16 @@ TEST(GenerationRequests, DefaultRequestsAreNamedUniqueAndGenerateValidImages) {
     auto const requests{default_generation_requests()};
     EXPECT_EQ(requests.size(), 18);
 
-    std::unordered_set<std::string> output_names;
+    std::vector<std::string_view> output_names;
+    output_names.reserve(requests.size());
     for (auto const& request : requests) {
         EXPECT_FALSE(request.output_name.empty());
-        output_names.insert(request.output_name);
+        output_names.push_back(request.output_name);
         EXPECT_TRUE(generate_image(request).is_valid());
         EXPECT_TRUE(describe_request(request).starts_with("version=6;"));
     }
-    EXPECT_EQ(output_names.size(), requests.size());
+    std::ranges::sort(output_names);
+    EXPECT_EQ(std::ranges::adjacent_find(output_names), output_names.end());
 }
 
 TEST(GenerationRequests, SeedChangesFlowThroughUnifiedRequests) {
