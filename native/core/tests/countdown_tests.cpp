@@ -1,15 +1,10 @@
 #include "ioj/countdown.h"
 #include "ioj/periodic_tick_countdown.h"
-#include "ioj/tick_countdown.h"
 
 #include <gtest/gtest.h>
 
 #include <array>
 #include <cstdint>
-#include <ranges>
-#include <vector>
-
-using std::ranges::to;
 
 TEST(NativeCountdown, DecrementsAndPeriodicallyClamps) {
     std::array<std::int8_t, 3> counters{1, 0, -1};
@@ -29,100 +24,16 @@ TEST(NativeCountdown, PeriodicCountdownSaturatesAtZero) {
     EXPECT_EQ(counters, (std::array<std::int16_t, 3>{0, 2, 0}));
 }
 
-TEST(NativeCountdown, RestartsReadyCounters) {
-    std::array<std::int32_t, 4> counters{-1, 0, 1, 2};
-
-    ioj::consume_ready_countdowns<std::int32_t>(counters, 10);
-
-    EXPECT_EQ(counters, (std::array<std::int32_t, 4>{10, 10, 1, 2}));
-}
-
-TEST(NativeCountdown, DecrementsFloatingPointTimers) {
-    std::array counters{2.0f, 1.0f};
-
-    ioj::tick_countdowns(counters, 0.25f);
-
-    EXPECT_EQ(counters, (std::array{1.75f, 0.75f}));
-}
-
-TEST(NativeTickCountdown, OwnsAndMutatesNativeStorage) {
-    ioj::TickCountdown<std::int16_t> countdown{3, ioj::NonNegative<std::int16_t>::make(5)};
-
-    countdown.set_counter(0, ioj::NonNegative<std::int16_t>::make(2));
-    countdown.set_counter(1, ioj::NonNegative<std::int16_t>::make(1));
-    countdown.zero_counter(2);
-    countdown.tick();
-
-    EXPECT_EQ(to<std::vector>(countdown.counters()), (std::vector<std::int16_t>{1, 0, -1}));
-    EXPECT_FALSE(countdown.try_consume(0));
-    EXPECT_TRUE(countdown.try_consume(1));
-    EXPECT_TRUE(countdown.try_consume(2));
-    EXPECT_EQ(to<std::vector>(countdown.counters()), (std::vector<std::int16_t>{1, 5, 5}));
-}
-
-TEST(NativeTickCountdown, CleanerAndResetSemanticsArePreserved) {
-    ioj::TickCountdown<std::int8_t> countdown{1, ioj::NonNegative<std::int8_t>::make(0)};
-
-    for (int index{}; index < 32; ++index) {
-        countdown.tick();
-    }
-
-    countdown.reset();
-    countdown.add_zeroed(1);
-    for (int index{}; index < 63; ++index) {
-        countdown.tick();
-    }
-    EXPECT_EQ(countdown.counters()[0], -63);
-
-    countdown.tick();
-    EXPECT_EQ(countdown.counters()[0], 0);
-}
-
-TEST(NativeTickCountdown, SupportsSoaRemovalAndPermutation) {
-    ioj::TickCountdown<std::int16_t> countdown{3, ioj::NonNegative<std::int16_t>::make(6)};
-    countdown.set_counter(0, ioj::NonNegative<std::int16_t>::make(1));
-    countdown.set_counter(1, ioj::NonNegative<std::int16_t>::make(2));
-    countdown.set_counter(2, ioj::NonNegative<std::int16_t>::make(3));
-
-    std::array<std::int32_t, 3> indices{2, 0, 1};
-    countdown.apply_permutation(indices);
-    EXPECT_EQ(to<std::vector>(countdown.counters()), (std::vector<std::int16_t>{3, 1, 2}));
-    EXPECT_EQ(indices, (std::array<std::int32_t, 3>{2, 0, 1}));
-
-    countdown.remove_at_swap(0, 1);
-    EXPECT_EQ(to<std::vector>(countdown.counters()), (std::vector<std::int16_t>{2, 1}));
-}
-
 TEST(NativePeriodicTickCountdown, UsesIndividualPeriods) {
-    ioj::PeriodicTickCountdown<std::int8_t> countdown;
+    ioj::PeriodicTickCountdown8 countdown;
     countdown.add_started(ioj::Positive<std::int8_t>::make(2));
     countdown.add_started(ioj::Positive<std::int8_t>::make(4));
 
-    countdown.tick();
-    countdown.tick();
+    countdown.tick(2);
     EXPECT_TRUE(countdown.try_consume(0));
     EXPECT_FALSE(countdown.try_consume(1));
-    EXPECT_EQ(to<std::vector>(countdown.remaining_ticks()), (std::vector<std::int8_t>{2, 2}));
-    EXPECT_EQ(to<std::vector>(countdown.periods()), (std::vector<std::int8_t>{2, 4}));
-}
 
-TEST(NativePeriodicTickCountdown, PreservesPairsAcrossSoaOperations) {
-    ioj::PeriodicTickCountdown<std::int16_t> source;
-    source.add_started(ioj::Positive<std::int16_t>::make(10));
-    source.add_started(ioj::Positive<std::int16_t>::make(20));
-    source.add_started(ioj::Positive<std::int16_t>::make(30));
-    source.tick(3);
-
-    ioj::PeriodicTickCountdown<std::int16_t> destination;
-    destination.add_zeroed(ioj::Positive<std::int16_t>::make(1), 3);
-    destination.copy_element(0, source, 2);
-    destination.copy_elements(1, source, 0, 2);
-
-    EXPECT_EQ(to<std::vector>(destination.remaining_ticks()),
-              (std::vector<std::int16_t>{27, 7, 17}));
-    EXPECT_EQ(to<std::vector>(destination.periods()), (std::vector<std::int16_t>{30, 10, 20}));
-
-    destination.remove_at_swap(1, 1);
-    EXPECT_EQ(to<std::vector>(destination.remaining_ticks()), (std::vector<std::int16_t>{27, 17}));
-    EXPECT_EQ(to<std::vector>(destination.periods()), (std::vector<std::int16_t>{30, 20}));
+    countdown.tick(2);
+    EXPECT_TRUE(countdown.try_consume(0));
+    EXPECT_TRUE(countdown.try_consume(1));
 }

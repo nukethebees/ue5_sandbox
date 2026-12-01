@@ -36,16 +36,4 @@ void tick_periodic_countdowns(std::span<Counter> const remaining_ticks,
             remaining <= num_ticks ? Counter{0} : static_cast<Counter>(remaining - num_ticks);
     }
 }
-
-template <std::signed_integral Counter>
-void consume_ready_countdowns(std::span<Counter> const counters,
-                              Counter const restart_value) noexcept {
-    for (auto& counter : counters) {
-        if (counter <= 0) {
-            counter = restart_value;
-        }
-    }
-}
-
-void tick_countdowns(std::span<float> remaining_times, float dt) noexcept;
 }

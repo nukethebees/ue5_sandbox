@@ -63,7 +63,6 @@ target_sources(native-core
     src/array_utils.cpp
     src/arc.cpp
     src/display_name.cpp
-    src/countdown.cpp
     src/trigonometry.cpp
     src/frame_memory_resource.cpp
     src/bump_resource.cpp

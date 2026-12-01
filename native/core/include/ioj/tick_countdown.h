@@ -1,20 +1,12 @@
 #pragma once
 
 #include "ioj/constrained_numbers.h"
-#include "ioj/container_ops.h"
-#include "ioj/countdown.h"
-#include "ioj/soa_permutation.h"
 
-#include <algorithm>
 #include <cassert>
 #include <concepts>
 #include <cstddef>
-#include <cstdint>
-#include <limits>
 #include <span>
 #include <type_traits>
-#include <utility>
-#include <vector>
 
 namespace ioj {
 template <std::signed_integral Counter>
@@ -71,121 +63,5 @@ class TickCountdownView {
   private:
     std::span<Counter> counters_;
     NonNegative<counter_type> restart_value_{};
-};
-
-template <std::signed_integral Counter>
-class TickCountdown {
-  public:
-    using size_type = std::uint32_t;
-    using counter_type = Counter;
-    using View = TickCountdownView<counter_type>;
-    using ConstView = TickCountdownView<counter_type const>;
-
-    TickCountdown() = default;
-
-    TickCountdown(size_type const count, NonNegative<counter_type> const initial_tick_value)
-        : tick_value_{initial_tick_value} {
-        counters_.resize(static_cast<std::size_t>(count), tick_value_);
-    }
-
-    void tick() noexcept {
-        tick_countdowns<counter_type>(counters(), cleaner_counter_, clean_interval_);
-    }
-
-    [[nodiscard]] auto is_ready(size_type const index) const noexcept -> bool {
-        return view().is_ready(to_index(index));
-    }
-
-    [[nodiscard]] auto try_consume(size_type const index) noexcept -> bool {
-        return view().try_consume(to_index(index));
-    }
-
-    void consume(size_type const index) noexcept { (void)try_consume(index); }
-
-    void consume() noexcept { consume_ready_countdowns<counter_type>(counters(), tick_value_); }
-
-    void reset() {
-        counters_.clear();
-        cleaner_counter_ = 0;
-    }
-
-    void reserve(size_type const count) { counters_.reserve(static_cast<std::size_t>(count)); }
-
-    void add_zeroed(size_type const count) {
-        counters_.resize(counters_.size() + static_cast<std::size_t>(count));
-    }
-
-    void add_defaulted(size_type const count) { add_zeroed(count); }
-
-    void add_uninitialised(size_type const count) { add_zeroed(count); }
-
-    void remove_at_swap(size_type const index, size_type const count) {
-        ioj::remove_at_swap(counters_, index, count);
-    }
-
-    void set_num(size_type const count) { counters_.resize(static_cast<std::size_t>(count)); }
-
-    void copy_element(size_type const destination,
-                      TickCountdown const& source,
-                      size_type const source_index) {
-        counters_[to_index(destination)] = source.counters_[source.to_index(source_index)];
-    }
-
-    void apply_permutation(std::span<std::int32_t> const indices) {
-        ioj::apply_permutation(counters(), indices);
-    }
-
-    [[nodiscard]] auto num() const noexcept -> size_type {
-        return static_cast<size_type>(counters_.size());
-    }
-
-    [[nodiscard]] auto tick_value() const noexcept -> NonNegative<counter_type> {
-        return tick_value_;
-    }
-
-    void set_tick_value(NonNegative<counter_type> const value) noexcept { tick_value_ = value; }
-
-    void restart_counter(size_type const index) noexcept {
-        view().restart_counter(to_index(index));
-    }
-
-    void set_counter(size_type const index, NonNegative<counter_type> const value) noexcept {
-        view().set_counter(to_index(index), value);
-    }
-
-    void zero_counter(size_type const index) noexcept { view().zero_counter(to_index(index)); }
-
-    void zero_last(size_type const count) noexcept {
-        assert(static_cast<std::size_t>(count) <= counters_.size());
-
-        auto const first{counters_.size() - static_cast<std::size_t>(count)};
-        for (auto& counter : std::span{counters_}.subspan(first)) {
-            counter = 0;
-        }
-    }
-
-    [[nodiscard]] auto counters() noexcept -> std::span<counter_type> {
-        return {counters_.data(), counters_.size()};
-    }
-
-    [[nodiscard]] auto counters() const noexcept -> std::span<counter_type const> {
-        return {counters_.data(), counters_.size()};
-    }
-
-    [[nodiscard]] auto view() noexcept -> View { return {counters(), tick_value_}; }
-
-    [[nodiscard]] auto view() const noexcept -> ConstView { return {counters(), tick_value_}; }
-  private:
-    [[nodiscard]] auto to_index(size_type const index) const noexcept -> std::size_t {
-        assert(static_cast<std::size_t>(index) < counters_.size());
-        return static_cast<std::size_t>(index);
-    }
-
-    static constexpr counter_type clean_interval_{
-        static_cast<counter_type>(std::numeric_limits<counter_type>::max() / 2 + 1)};
-
-    NonNegative<counter_type> tick_value_{};
-    counter_type cleaner_counter_{0};
-    std::vector<counter_type> counters_;
 };
 }

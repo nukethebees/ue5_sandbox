@@ -41,7 +41,7 @@ class HudModel {
     auto force_sample(sim::EntityCounts const& counts, std::optional<PlayerFrame> const& player)
         -> HudChanges;
 
-    auto active() const -> bool { return update_timers_.periods().size() == 2; }
+    auto active() const -> bool { return update_timers_.num() == 2; }
     auto entity_count_data() const -> sim::EntityCounts const& { return entity_count_data_; }
     auto player_data() const -> std::optional<PlayerHudData> const& { return player_data_; }
     auto seconds_per_tick() const -> float;
