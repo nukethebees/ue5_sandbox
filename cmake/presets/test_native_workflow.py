@@ -390,7 +390,7 @@ class NativeWorkflowTests(unittest.TestCase):
             "s7/third_party/s7/s7.cpp",
             "lispb/tests/compile_fixture/rejected_leaf.cpp",
             "lispb/tests/compile_fixture/unsupported_reader.cpp",
-            "core/tests/static_string_view_reject_automatic_storage.cpp",
+            "core/tests/structural_diff_reject_unsupported.cpp",
             "core/include/example.h",
         )
         native_root = self.source_dir / "native"

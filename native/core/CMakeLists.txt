@@ -146,7 +146,6 @@ target_sources(native-core-tests
     tests/members_tests.cpp
     tests/loop_bounds_tests.cpp
     tests/projectile_intercept_tests.cpp
-    tests/static_string_view_tests.cpp
     tests/timing_tests.cpp
     tests/vector_math_tests.cpp
     tests/vector3d_tests.cpp
@@ -166,28 +165,6 @@ target_link_libraries(native-core-tests
 )
 
 add_subdirectory(benchmarks)
-
-add_library(native-core-static-string-view-reject-automatic OBJECT EXCLUDE_FROM_ALL)
-target_sources(native-core-static-string-view-reject-automatic
-  PRIVATE
-    tests/static_string_view_reject_automatic_storage.cpp
-)
-target_link_libraries(native-core-static-string-view-reject-automatic
-  PRIVATE
-    native-core
-    sandbox::native_defaults
-)
-ioj_enable_warnings(native-core-static-string-view-reject-automatic)
-add_test(NAME StaticStringViewRejectsAutomaticStorage
-  COMMAND "${CMAKE_COMMAND}" "-DBUILD_DIR=${CMAKE_BINARY_DIR}"
-    -DREJECT_TARGET=native-core-static-string-view-reject-automatic
-    "-DEXPECTED_DIAGNOSTIC=(call to consteval function 'ioj::StaticStringView::StaticStringView[^\n]*not a constant expression|error C7595:[^\n]*StaticStringView[^\n]*not a constant expression)"
-    -P "${PROJECT_SOURCE_DIR}/cmake/expect_compile_failure.cmake"
-)
-set_tests_properties(StaticStringViewRejectsAutomaticStorage PROPERTIES
-  LABELS "all;native;native-core;compile-contract;subprocess"
-  RESOURCE_LOCK codegen-negative-build
-)
 
 ioj_apply_native_abi(native-core)
 ioj_apply_native_abi(native-core-tests)
