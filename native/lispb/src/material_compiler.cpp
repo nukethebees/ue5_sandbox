@@ -220,7 +220,9 @@ auto kind_name(material_synth::NodeKind const kind) -> std::string_view {
     return "unknown";
 }
 
-auto dump_ir(material_synth::MaterialIR const& material) -> std::string {
+} // namespace
+
+auto lispb::dump_material_ir(material_synth::MaterialIR const& material) -> std::string {
     std::string result;
     ioj::FormatWriter write{std::back_inserter(result)};
     auto const& settings{material.settings};
@@ -239,26 +241,14 @@ auto dump_ir(material_synth::MaterialIR const& material) -> std::string {
         result += '"';
     };
 
-    auto const domain{settings.domain == material_synth::MaterialDomain::ui ? "ui"
-                      : settings.domain == material_synth::MaterialDomain::surface
-                          ? "surface"
-                          : "post-process"};
-    auto const blend{settings.blend_mode == material_synth::BlendMode::additive      ? "additive"
-                     : settings.blend_mode == material_synth::BlendMode::translucent ? "translucent"
-                     : settings.blend_mode == material_synth::BlendMode::opaque      ? "opaque"
-                     : settings.blend_mode == material_synth::BlendMode::masked
-                         ? "masked"
-                         : "alpha-composite"};
-    auto const shading{
-        settings.shading_model == material_synth::ShadingModel::unlit ? "unlit" : "default-lit"};
     write("material {}\nasset {}\ndomain {}\nblend {}\nshading {}\n"
           "two-sided {:d}\ndisable-depth-test {:d}\nused-with-instanced-static-meshes {:d}\n"
           "used-with-particle-sprites {:d}\nadopt-existing {:d}\nopacity-mask-clip {:.6g}\n",
           material.text(settings.name),
           material.text(settings.package_path),
-          domain,
-          blend,
-          shading,
+          material_synth::to_serialized_string(settings.domain),
+          material_synth::to_serialized_string(settings.blend_mode),
+          material_synth::to_serialized_string(settings.shading_model),
           settings.flags.two_sided(),
           settings.flags.disable_depth_test(),
           settings.flags.used_with_instanced_static_meshes(),
@@ -276,11 +266,9 @@ auto dump_ir(material_synth::MaterialIR const& material) -> std::string {
               type_name(type),
               parameters.node[index].value);
         if (type == material_synth::ValueType::texture) {
-            auto const sampler{parameters.texture_sampler_type[index] ==
-                                       material_synth::TextureSamplerType::linear_grayscale
-                                   ? "linear-grayscale"
-                                   : "linear-color"};
-            write(" default={} sampler={}", material.text(parameters.texture_path[index]), sampler);
+            write(" default={} sampler={}",
+                  material.text(parameters.texture_path[index]),
+                  material_synth::to_serialized_string(parameters.texture_sampler_type[index]));
         } else {
             result += " default=[";
             auto const components{material_synth::component_count(type)};
@@ -365,8 +353,6 @@ auto dump_ir(material_synth::MaterialIR const& material) -> std::string {
     return result;
 }
 
-} // namespace
-
 void lispb::compile_material(lispb::codegen::sexpr::Syntax& syntax,
                              lispb::codegen::sexpr::SourceFileId const source,
                              material_synth::MaterialIR& material,
@@ -398,8 +384,6 @@ void lispb::compile_material(lispb::codegen::sexpr::Syntax& syntax,
     if (!emit) {
         return;
     }
-
-    result.debug_dump = dump_ir(material);
 
     auto const source_text{syntax.sources().text(source)};
     auto const source_bytes{

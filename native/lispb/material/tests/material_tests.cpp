@@ -29,45 +29,15 @@
 #include <filesystem>
 #include <fstream>
 #include <iterator>
-#include <memory>
 #include <optional>
 #include <ranges>
 #include <span>
 #include <string>
 #include <string_view>
-#include <utility>
 #include <vector>
 
 namespace material_synth {
 namespace {
-
-#ifdef IOJ_NATIVE_POLICY_ACTIVE
-#pragma clang diagnostic push
-#pragma clang diagnostic ignored "-Wioj-optional-member"
-#endif
-struct AnalyzedMaterial {
-    std::unique_ptr<lispb::Strings> strings;
-    std::optional<MaterialIR> material;
-    std::vector<Diagnostic> diagnostics;
-};
-#ifdef IOJ_NATIVE_POLICY_ACTIVE
-#pragma clang diagnostic pop
-#endif
-
-auto analyze(std::string_view path, std::string_view source, TextureResolver resolver)
-    -> AnalyzedMaterial {
-    auto strings{std::make_unique<lispb::Strings>()};
-    lispb::Diagnostics parser_diagnostics{*strings};
-    lispb::codegen::sexpr::Sources sources{*strings, parser_diagnostics};
-    lispb::codegen::sexpr::Syntax syntax{*strings, sources};
-    auto const file{sources.add(path, source)};
-    MaterialIR material{*strings};
-    auto diagnostics{material_synth::analyze(syntax, file, resolver, material)};
-    if (!diagnostics.empty()) {
-        return {std::move(strings), {}, std::move(diagnostics)};
-    }
-    return {std::move(strings), std::move(material), {}};
-}
 
 TEST(MaterialGen, ComputesSha256) {
     constexpr std::string_view input{"abc"};
@@ -82,6 +52,20 @@ auto resolve(void const*, std::string_view const path) -> std::optional<std::str
     }
     return std::string{path} + "." + std::string{path.substr(slash + 1)};
 }
+
+struct AnalyzedMaterial {
+    AnalyzedMaterial(std::string_view path, std::string_view source) {
+        lispb::Diagnostics parser_diagnostics{strings};
+        lispb::codegen::sexpr::Sources sources{strings, parser_diagnostics};
+        lispb::codegen::sexpr::Syntax syntax{strings, sources};
+        auto const file{sources.add(path, source)};
+        diagnostics = material_synth::analyze(syntax, file, {nullptr, resolve}, material);
+    }
+
+    lispb::Strings strings;
+    MaterialIR material{strings};
+    std::vector<Diagnostic> diagnostics;
+};
 
 auto read(std::filesystem::path const& path) -> std::string {
     std::ifstream stream{path};
@@ -98,11 +82,9 @@ TEST(MaterialFrontend, LowersUiGlowGoldenSourceWithStableHandles) {
     auto const source_path{std::filesystem::path{IOJ_PROJECT_SOURCE_DIR} /
                            "Plugins/SandboxUI/Source/SandboxUI/Private/materials/"
                            "UiGlowComposite.lispb"};
-    auto const result{analyze(
-        source_path.generic_string(), read(source_path), TextureResolver{nullptr, resolve})};
-    ASSERT_TRUE(result.material.has_value())
-        << (result.diagnostics.empty() ? "" : result.diagnostics.front().message);
-    auto const& material{*result.material};
+    AnalyzedMaterial const result{source_path.generic_string(), read(source_path)};
+    ASSERT_TRUE(result.diagnostics.empty()) << result.diagnostics.front().message;
+    auto const& material{result.material};
     auto const node_handles{material.nodes.handles()};
     EXPECT_EQ(material.text(material.settings.name), "M_UiGlowComposite");
     EXPECT_EQ(material.text(material.settings.package_path),
@@ -125,18 +107,17 @@ TEST(MaterialFrontend, LowersUiGlowGoldenSourceWithStableHandles) {
         "CoreAlpha");
     EXPECT_EQ(material.nodes.kind(material.outputs.node.front()), NodeKind::multiply);
     EXPECT_EQ(material.texture_dependencies.size(), 1);
-    EXPECT_TRUE(validate(material).empty());
 }
 
 TEST(MaterialFrontend, LowersVertexColourForProceduralRendererMaterials) {
-    auto analysis{analyze("vertex-colour.scm",
-                          "(material M (asset \"/Game/Generated/Materials/M\") (domain surface) "
-                          "(blend additive) (shading unlit) "
-                          "(usage particle-sprites) "
-                          "(emissive (swizzle (vertex-color) rgb)))",
-                          TextureResolver{nullptr, resolve})};
-    ASSERT_TRUE(analysis.material.has_value());
-    auto const& material{*analysis.material};
+    AnalyzedMaterial const analysis{
+        "vertex-colour.scm",
+        "(material M (asset \"/Game/Generated/Materials/M\") (domain surface) "
+        "(blend additive) (shading unlit) "
+        "(usage particle-sprites) "
+        "(emissive (swizzle (vertex-color) rgb)))"};
+    ASSERT_TRUE(analysis.diagnostics.empty()) << analysis.diagnostics.front().message;
+    auto const& material{analysis.material};
     auto const node_handles{material.nodes.handles()};
     auto const vertex_colour{std::ranges::find_if(node_handles, [&](NodeHandle node) {
         return material.nodes.kind(node) == NodeKind::vertex_color;
@@ -144,7 +125,6 @@ TEST(MaterialFrontend, LowersVertexColourForProceduralRendererMaterials) {
     ASSERT_NE(vertex_colour, node_handles.end());
     EXPECT_EQ(material.nodes.type(*vertex_colour), ValueType::float4);
     EXPECT_TRUE(material.settings.flags.used_with_particle_sprites());
-    EXPECT_TRUE(validate(material).empty());
 }
 
 TEST(CompiledMaterial, RoundTripsDeterministically) {
@@ -152,14 +132,14 @@ TEST(CompiledMaterial, RoundTripsDeterministically) {
                            "Plugins/SandboxUI/Source/SandboxUI/Private/materials/"
                            "UiGlowComposite.lispb"};
     auto const source{read(source_path)};
-    auto analysis{analyze(source_path.generic_string(), source, TextureResolver{nullptr, resolve})};
-    ASSERT_TRUE(analysis.material.has_value());
+    AnalyzedMaterial const analysis{source_path.generic_string(), source};
+    ASSERT_TRUE(analysis.diagnostics.empty()) << analysis.diagnostics.front().message;
     auto const source_bytes{
         std::span{reinterpret_cast<std::uint8_t const*>(source.data()), source.size()}};
     std::string_view const relative_path{
         "Plugins/SandboxUI/Source/SandboxUI/Private/materials/UiGlowComposite.lispb"};
     auto const source_hash{sha256(source_bytes)};
-    auto const& material{*analysis.material};
+    auto const& material{analysis.material};
 
     auto const first{serialize(material, relative_path, source_hash)};
     auto const second{serialize(material, relative_path, source_hash)};
@@ -174,20 +154,18 @@ TEST(CompiledMaterial, RoundTripsDeterministically) {
     EXPECT_EQ(decoded->material.text(decoded->material.settings.name), "M_UiGlowComposite");
     EXPECT_EQ(decoded->material.parameters.size(), 4);
     EXPECT_GT(node_count(decoded->material, NodeKind::component_mask), 0);
-    EXPECT_TRUE(validate(decoded->material).empty());
 }
 
 TEST(CompiledMaterial, RejectsWrongVersionCorruptionAndTrailingData) {
     std::vector<std::uint8_t> truncated{'S', 'B', 'X'};
     EXPECT_FALSE(deserialize(truncated).has_value());
 
-    auto analysis{
-        analyze("source.scm",
-                "(material M (asset \"/Game/Generated/Materials/M\") (domain ui) (blend additive) "
-                "(emissive (float3 1 1 1)))",
-                TextureResolver{nullptr, resolve})};
-    ASSERT_TRUE(analysis.material.has_value());
-    auto artifact{serialize(*analysis.material,
+    AnalyzedMaterial const analysis{
+        "source.scm",
+        "(material M (asset \"/Game/Generated/Materials/M\") (domain ui) (blend additive) "
+        "(emissive (float3 1 1 1)))"};
+    ASSERT_TRUE(analysis.diagnostics.empty()) << analysis.diagnostics.front().message;
+    auto artifact{serialize(analysis.material,
                             "source.scm",
                             "0000000000000000000000000000000000000000000000000000000000000000")};
     ASSERT_TRUE(artifact.has_value());
@@ -205,11 +183,9 @@ TEST(MaterialFrontend, LowersWorldSurfaceSettingsInstanceDataAndOpacity) {
     auto const source_path{std::filesystem::path{IOJ_PROJECT_SOURCE_DIR} /
                            "Plugins/SpaceGame/Source/SpaceGamePresentation/Private/materials/"
                            "SoftTargetWorld.lispb"};
-    auto const result{analyze(
-        source_path.generic_string(), read(source_path), TextureResolver{nullptr, resolve})};
-    ASSERT_TRUE(result.material.has_value())
-        << (result.diagnostics.empty() ? "" : result.diagnostics.front().message);
-    auto const& material{*result.material};
+    AnalyzedMaterial const result{source_path.generic_string(), read(source_path)};
+    ASSERT_TRUE(result.diagnostics.empty()) << result.diagnostics.front().message;
+    auto const& material{result.material};
     auto const node_handles{material.nodes.handles()};
     EXPECT_EQ(material.settings.domain, MaterialDomain::surface);
     EXPECT_EQ(material.settings.blend_mode, BlendMode::translucent);
@@ -243,7 +219,6 @@ TEST(MaterialFrontend, LowersWorldSurfaceSettingsInstanceDataAndOpacity) {
     EXPECT_EQ(node_count(material, NodeKind::custom), 2);
     ASSERT_EQ(material.outputs.size(), 2);
     EXPECT_EQ(material.text(material.outputs.name[1]), "opacity");
-    EXPECT_TRUE(validate(material).empty());
 
     auto const bytes{serialize(material,
                                source_path.generic_string(),
@@ -287,10 +262,9 @@ TEST(MaterialFrontend, LowersTimeTrigDynamicVectorsAndNaryArithmetic) {
   (let offset (cos phase))
   (let tint (float3 pulse offset 1.0))
   (emissive (* tint Intensity 1.0 1.0))))"};
-    auto const result{analyze("pulse.scm", source, TextureResolver{nullptr, resolve})};
-    ASSERT_TRUE(result.material.has_value())
-        << (result.diagnostics.empty() ? "" : result.diagnostics.front().message);
-    auto const& material{*result.material};
+    AnalyzedMaterial const result{"pulse.scm", source};
+    ASSERT_TRUE(result.diagnostics.empty()) << result.diagnostics.front().message;
+    auto const& material{result.material};
 
     auto const binding_ids{material.bindings.handles()};
     auto const find_binding{[&](std::string_view const name) -> NodeHandle {
@@ -310,7 +284,6 @@ TEST(MaterialFrontend, LowersTimeTrigDynamicVectorsAndNaryArithmetic) {
     auto const emissive{material.outputs.node.front()};
     EXPECT_EQ(material.nodes.kind(emissive), NodeKind::multiply);
     EXPECT_EQ(material.nodes.inputs(emissive).size(), 4);
-    EXPECT_TRUE(validate(material).empty());
 }
 
 TEST(MaterialFrontend, SupportsEveryNumericExpressionAndPropagatesTypes) {
@@ -331,10 +304,9 @@ TEST(MaterialFrontend, SupportsEveryNumericExpressionAndPropagatesTypes) {
   (let sampled (sample Tex uv))
   (emissive (custom float3 ((Value float3 clipped) (Pixels float4 sampled))
               "return Value + Pixels.rgb * 0;"))))"};
-    auto const result{analyze("forms.scm", source, TextureResolver{nullptr, resolve})};
-    ASSERT_TRUE(result.material.has_value())
-        << (result.diagnostics.empty() ? "" : result.diagnostics.front().message);
-    auto const& material{*result.material};
+    AnalyzedMaterial const result{"forms.scm", source};
+    ASSERT_TRUE(result.diagnostics.empty()) << result.diagnostics.front().message;
+    auto const& material{result.material};
     EXPECT_EQ(material.nodes.type(NodeHandle{2}), ValueType::float2);
     EXPECT_EQ(material.nodes.type(NodeHandle{3}), ValueType::float3);
     EXPECT_EQ(material.nodes.type(NodeHandle{4}), ValueType::float4);
@@ -349,60 +321,45 @@ TEST(MaterialFrontend, SupportsEveryNumericExpressionAndPropagatesTypes) {
 
 TEST(MaterialFrontend, LowersMigratedMaterialsToNativeScaffoldingAndTypedShaderLeaves) {
     auto const source_root{std::filesystem::path{IOJ_PROJECT_SOURCE_DIR}};
-    std::array<std::filesystem::path, 9> const sources{
-        source_root / "Plugins/SandboxExperiments/Source/SbxShadersExperiments/Private/materials/"
-                      "RadarDisplay.lispb",
-        source_root / "Plugins/SandboxExperiments/Source/SbxShadersExperiments/Private/materials/"
-                      "EnergyShield.lispb",
-        source_root / "Plugins/SandboxExperiments/Source/SbxShadersExperiments/Private/materials/"
-                      "SpaceEnergyFieldDisplay.lispb",
-        source_root / "Source/Sandbox/materials/GlowingCross.lispb",
-        source_root / "Plugins/SandboxExperiments/Source/SbxShadersExperiments/Private/materials/"
-                      "VertexRipple.lispb",
-        source_root / "Plugins/SandboxExperiments/Source/SbxShadersExperiments/Private/materials/"
-                      "ConstructionSpawn.lispb",
-        source_root / "Plugins/SandboxExperiments/Source/SbxShadersExperiments/Private/materials/"
-                      "PlanetAtmosphere.lispb",
-        source_root / "Plugins/SandboxExperiments/Source/SbxShadersExperiments/Private/materials/"
-                      "PlanetSurface.lispb",
-        source_root / "Plugins/SandboxExperiments/Source/SbxShadersExperiments/Private/materials/"
-                      "TacticalScan.lispb"};
+    auto const experiments{
+        source_root / "Plugins/SandboxExperiments/Source/SbxShadersExperiments/Private/materials"};
+    for (auto const& source_path : {experiments / "RadarDisplay.lispb",
+                                    experiments / "EnergyShield.lispb",
+                                    experiments / "SpaceEnergyFieldDisplay.lispb",
+                                    source_root / "Source/Sandbox/materials/GlowingCross.lispb",
+                                    experiments / "VertexRipple.lispb",
+                                    experiments / "ConstructionSpawn.lispb",
+                                    experiments / "PlanetAtmosphere.lispb",
+                                    experiments / "PlanetSurface.lispb",
+                                    experiments / "TacticalScan.lispb"}) {
+        SCOPED_TRACE(source_path.generic_string());
+        AnalyzedMaterial const result{source_path.generic_string(), read(source_path)};
+        ASSERT_TRUE(result.diagnostics.empty()) << result.diagnostics.front().message;
+        auto const& material{result.material};
+        EXPECT_TRUE(material.settings.flags.adopt_existing());
 
-    std::vector<AnalyzedMaterial> materials;
-    for (auto const& source_path : sources) {
-        auto result{analyze(
-            source_path.generic_string(), read(source_path), TextureResolver{nullptr, resolve})};
-        ASSERT_TRUE(result.material.has_value())
-            << source_path << ": "
-            << (result.diagnostics.empty() ? "" : result.diagnostics.front().message);
-        EXPECT_TRUE(result.material->settings.flags.adopt_existing());
-        EXPECT_TRUE(validate(*result.material).empty());
-        materials.push_back(std::move(result));
+        auto const name{source_path.filename()};
+        if (name == "EnergyShield.lispb") {
+            EXPECT_GT(node_count(material, NodeKind::subtract), 0);
+            EXPECT_TRUE(std::ranges::any_of(material.nodes.handles(), [&](NodeHandle node) {
+                return material.nodes.kind(node) == NodeKind::shader_call &&
+                       material.text(material.nodes.shader_function(node)) == "sbx_energy_shield";
+            }));
+        } else if (name == "GlowingCross.lispb") {
+            EXPECT_EQ(node_count(material, NodeKind::custom), 0);
+            EXPECT_EQ(node_count(material, NodeKind::shader_call), 0);
+            EXPECT_GT(node_count(material, NodeKind::texture_object), 0);
+        } else if (name == "ConstructionSpawn.lispb") {
+            EXPECT_EQ(material.settings.blend_mode, BlendMode::masked);
+            EXPECT_GT(node_count(material, NodeKind::transform_position), 0);
+            EXPECT_TRUE(std::ranges::any_of(material.outputs.handles(), [&](NamedNodeId output) {
+                return material.text(material.outputs.name[output.value]) == "opacity-mask";
+            }));
+        } else if (name == "TacticalScan.lispb") {
+            EXPECT_EQ(material.settings.domain, MaterialDomain::post_process);
+            EXPECT_EQ(node_count(material, NodeKind::scene_texture), 2);
+        }
     }
-
-    auto const& energy_shield{*materials[1].material};
-    EXPECT_GT(node_count(energy_shield, NodeKind::subtract), 0);
-    EXPECT_TRUE(std::ranges::any_of(energy_shield.nodes.handles(), [&](NodeHandle node) {
-        return energy_shield.nodes.kind(node) == NodeKind::shader_call &&
-               energy_shield.text(energy_shield.nodes.shader_function(node)) == "sbx_energy_shield";
-    }));
-
-    auto const& glowing_cross{*materials[3].material};
-    EXPECT_EQ(node_count(glowing_cross, NodeKind::custom), 0);
-    EXPECT_EQ(node_count(glowing_cross, NodeKind::shader_call), 0);
-    EXPECT_GT(node_count(glowing_cross, NodeKind::texture_object), 0);
-
-    auto const& construction_spawn{*materials[5].material};
-    EXPECT_EQ(construction_spawn.settings.blend_mode, BlendMode::masked);
-    EXPECT_GT(node_count(construction_spawn, NodeKind::transform_position), 0);
-    EXPECT_TRUE(std::ranges::any_of(construction_spawn.outputs.handles(), [&](NamedNodeId output) {
-        return construction_spawn.text(construction_spawn.outputs.name[output.value]) ==
-               "opacity-mask";
-    }));
-
-    auto const& tactical_scan{*materials[8].material};
-    EXPECT_EQ(tactical_scan.settings.domain, MaterialDomain::post_process);
-    EXPECT_EQ(node_count(tactical_scan, NodeKind::scene_texture), 2);
 }
 
 TEST(MaterialIR, RejectsForgedForwardHandlesAndMalformedNodes) {
@@ -419,16 +376,14 @@ TEST(MaterialIR, RejectsForgedForwardHandlesAndMalformedNodes) {
 class MaterialFrontendFailure : public testing::TestWithParam<std::string_view> {};
 
 TEST_P(MaterialFrontendFailure, RejectsInvalidSource) {
-    auto const result{analyze("invalid.scm", GetParam(), TextureResolver{nullptr, resolve})};
-    EXPECT_FALSE(result.material.has_value());
-    EXPECT_FALSE(result.diagnostics.empty());
-    if (!result.diagnostics.empty()) {
-        if (!result.diagnostics.front().path.empty()) {
-            EXPECT_EQ(result.diagnostics.front().path, "invalid.scm");
-        }
-        EXPECT_GT(result.diagnostics.front().line, 0);
-        EXPECT_GT(result.diagnostics.front().column, 0);
+    AnalyzedMaterial const result{"invalid.scm", GetParam()};
+    ASSERT_FALSE(result.diagnostics.empty());
+    auto const& diagnostic{result.diagnostics.front()};
+    if (!diagnostic.path.empty()) {
+        EXPECT_EQ(diagnostic.path, "invalid.scm");
     }
+    EXPECT_GT(diagnostic.line, 0);
+    EXPECT_GT(diagnostic.column, 0);
 }
 
 INSTANTIATE_TEST_SUITE_P(

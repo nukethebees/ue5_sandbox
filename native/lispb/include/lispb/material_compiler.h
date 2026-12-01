@@ -3,6 +3,7 @@
 #include <codegen/sexpr/indices.h>
 
 #include <filesystem>
+#include <string>
 
 namespace material_synth {
 struct MaterialIR;
@@ -22,5 +23,6 @@ void compile_material(codegen::sexpr::Syntax& syntax,
                       std::filesystem::path const& project_root,
                       std::filesystem::path output,
                       bool emit);
+auto dump_material_ir(material_synth::MaterialIR const& material) -> std::string;
 
 } // namespace lispb

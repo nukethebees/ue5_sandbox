@@ -952,6 +952,67 @@ class Analyzer {
         return std::nullopt;
     }
 
+    struct TypedInputs {
+        std::vector<NodeHandle> nodes;
+        std::vector<CustomInputId> declarations;
+    };
+
+    auto typed_inputs(FormId list, NodeKind kind) -> TypedInputs {
+        auto const shader{kind == NodeKind::shader_call};
+        auto const label{shader ? "shader-call" : "custom"};
+        auto const declarations{syntax_.children(list)};
+        TypedInputs result;
+        result.nodes.reserve(declarations.size());
+        result.declarations.reserve(declarations.size());
+        std::set<lispb::StringId> names;
+        for (auto const declaration : declarations) {
+            if (!syntax_.is_list(declaration) || syntax_.children(declaration).size() != 3) {
+                fail(syntax_.token_span(declaration),
+                     std::format("{} input must be (name type expression)", label));
+                continue;
+            }
+
+            auto const fields{syntax_.children(declaration)};
+            auto const name{
+                atom(fields[0], shader ? "shader-call input name" : "custom input name")};
+            auto const type_name{
+                atom(fields[1], shader ? "shader-call input type" : "custom input type")};
+            auto const type{type_name ? parse_type(*type_name) : ValueType::invalid};
+            if (!name || !valid_identifier(*name) || type == ValueType::invalid) {
+                fail(syntax_.token_span(declaration),
+                     shader ? "invalid or duplicate shader-call input declaration"
+                            : "invalid custom input declaration");
+                continue;
+            }
+
+            auto const name_id{syntax_.identifier(fields[0])};
+            if (!names.insert(name_id).second) {
+                if (shader) {
+                    fail(syntax_.token_span(declaration),
+                         "invalid or duplicate shader-call input declaration");
+                } else {
+                    fail(syntax_.token_span(fields[0]),
+                         std::format("duplicate custom input '{}'", *name));
+                }
+                continue;
+            }
+
+            auto const input{expression(fields[2])};
+            if (!input) {
+                continue;
+            }
+            if (material_.nodes.type(*input) != type) {
+                fail(syntax_.token_span(declaration),
+                     std::format("{} input expression does not match its declared type", label));
+                continue;
+            }
+
+            result.nodes.push_back(*input);
+            result.declarations.push_back(material_.nodes.input_declarations.append(name_id, type));
+        }
+        return result;
+    }
+
     auto shader_call(FormId const form) -> std::optional<NodeHandle> {
         if (syntax_.children(form).size() != 5) {
             fail(syntax_.token_span(form),
@@ -985,48 +1046,16 @@ class Analyzer {
             return std::nullopt;
         }
 
-        std::vector<NodeHandle> inputs;
-        std::vector<CustomInputId> custom_inputs;
-        inputs.reserve(syntax_.children(decls).size());
-        custom_inputs.reserve(syntax_.children(decls).size());
-        std::set<lispb::StringId> input_names;
-        for (auto const& declaration : syntax_.children(decls)) {
-            if (!syntax_.is_list(declaration) || syntax_.children(declaration).size() != 3) {
-                fail(syntax_.token_span(declaration),
-                     "shader-call input must be (name type expression)");
-                continue;
-            }
-            auto const name{atom(syntax_.children(declaration)[0], "shader-call input name")};
-            auto const type_name{atom(syntax_.children(declaration)[1], "shader-call input type")};
-            auto const type{type_name ? parse_type(*type_name) : ValueType::invalid};
-            if (!name || !valid_identifier(*name) || type == ValueType::invalid ||
-                !input_names.insert(syntax_.identifier(syntax_.children(declaration)[0])).second) {
-                fail(syntax_.token_span(declaration),
-                     "invalid or duplicate shader-call input declaration");
-                continue;
-            }
-            auto const input{expression(syntax_.children(declaration)[2])};
-            if (!input) {
-                continue;
-            }
-            if (material_.nodes.type(*input) != type) {
-                fail(syntax_.token_span(declaration),
-                     "shader-call input expression does not match its declared type");
-                continue;
-            }
-            inputs.push_back(*input);
-            custom_inputs.push_back(material_.nodes.input_declarations.append(
-                syntax_.identifier(syntax_.children(declaration)[0]), type));
-        }
-        if (custom_inputs.size() != syntax_.children(decls).size()) {
+        auto const inputs{typed_inputs(decls, NodeKind::shader_call)};
+        if (inputs.nodes.size() != syntax_.children(decls).size()) {
             return std::nullopt;
         }
         return material_.nodes.add_shader_call(result_type,
                                                material_span(syntax_.token_span(form)),
-                                               inputs,
+                                               inputs.nodes,
                                                syntax_.text_id(path_form),
                                                syntax_.identifier(syntax_.children(form)[3]),
-                                               custom_inputs);
+                                               inputs.declarations);
     }
 
     auto per_instance_custom_data(FormId const form) -> std::optional<NodeHandle> {
@@ -1065,43 +1094,8 @@ class Analyzer {
             fail(syntax_.token_span(decls), "custom inputs must be a list");
             return std::nullopt;
         }
-        std::vector<NodeHandle> inputs;
-        std::vector<CustomInputId> custom_inputs;
-        inputs.reserve(syntax_.children(decls).size());
-        custom_inputs.reserve(syntax_.children(decls).size());
+        auto const inputs{typed_inputs(decls, NodeKind::custom)};
         lispb::StringId description;
-        std::set<lispb::StringId> input_names;
-        for (auto const& declaration : syntax_.children(decls)) {
-            if (!syntax_.is_list(declaration) || syntax_.children(declaration).size() != 3) {
-                fail(syntax_.token_span(declaration),
-                     "custom input must be (name type expression)");
-                continue;
-            }
-            auto const name{atom(syntax_.children(declaration)[0], "custom input name")};
-            auto const type_name{atom(syntax_.children(declaration)[1], "custom input type")};
-            auto const type{type_name ? parse_type(*type_name) : ValueType::invalid};
-            if (!name || !valid_identifier(*name) || !type_name || type == ValueType::invalid) {
-                fail(syntax_.token_span(declaration), "invalid custom input declaration");
-                continue;
-            }
-            if (!input_names.insert(syntax_.identifier(syntax_.children(declaration)[0])).second) {
-                fail(syntax_.token_span(syntax_.children(declaration)[0]),
-                     std::format("duplicate custom input '{}'", *name));
-                continue;
-            }
-            auto const input{expression(syntax_.children(declaration)[2])};
-            if (!input) {
-                continue;
-            }
-            if (material_.nodes.type(*input) != type) {
-                fail(syntax_.token_span(declaration),
-                     "custom input expression does not match its declared type");
-                continue;
-            }
-            inputs.push_back(*input);
-            custom_inputs.push_back(material_.nodes.input_declarations.append(
-                syntax_.identifier(syntax_.children(declaration)[0]), type));
-        }
 
         std::size_t index{3};
         if (index < syntax_.children(form).size() &&
@@ -1131,10 +1125,10 @@ class Analyzer {
         }
         return material_.nodes.add_custom(result_type,
                                           material_span(syntax_.token_span(form)),
-                                          inputs,
+                                          inputs.nodes,
                                           description,
                                           material_.strings->intern(code),
-                                          custom_inputs);
+                                          inputs.declarations);
     }
 
     lispb::codegen::sexpr::Syntax& syntax_;

@@ -4,20 +4,14 @@
 
 #include <cstdint>
 #include <filesystem>
-#include <optional>
 #include <span>
 #include <string>
 #include <vector>
 namespace lispb {
 
-#ifdef IOJ_NATIVE_POLICY_ACTIVE
-#pragma clang diagnostic push
-#pragma clang diagnostic ignored "-Wioj-optional-member"
-#endif
 struct Compilation {
     std::vector<ArtifactId> artifacts;
     std::vector<std::filesystem::path> dependencies;
-    std::optional<std::string> debug_dump;
 
     void add_text(std::filesystem::path path, std::string content, bool format_generated = false);
 
@@ -39,8 +33,5 @@ struct Compilation {
     std::vector<std::filesystem::path> binary_paths_;
     std::vector<std::vector<std::uint8_t>> binary_contents_;
 };
-#ifdef IOJ_NATIVE_POLICY_ACTIVE
-#pragma clang diagnostic pop
-#endif
 
 }

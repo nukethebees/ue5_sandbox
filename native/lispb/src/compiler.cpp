@@ -213,6 +213,17 @@ auto Compiler::compile(Project const& project,
     return output_;
 }
 
+auto Compiler::dump_material(Project const& project,
+                             TargetId const target,
+                             std::filesystem::path const& build_root) -> std::string {
+    if (target.kind() != TargetKind::material) {
+        throw std::invalid_argument{"dump-ir is only supported for Material targets"};
+    }
+
+    compile(project, target, build_root, CompileMode::validate);
+    return dump_material_ir(material_);
+}
+
 auto Compiler::expand(Project const& project, TargetId const target) -> std::string {
     reset_compilation();
     TemporaryStringScope temporary_strings{storage_.strings};

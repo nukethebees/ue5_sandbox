@@ -128,10 +128,16 @@ auto main(int const argc, char const* const* const argv) -> int {
             return 0;
         }
 
+        auto const build_root{fs::absolute(arguments.build_root).lexically_normal()};
+        if (arguments.action == Action::dump_ir) {
+            std::cout << compiler.dump_material(project, targets.front(), build_root);
+            return 0;
+        }
+
         for (auto const target : targets) {
             auto& compiled{compiler.compile(project,
                                             target,
-                                            fs::absolute(arguments.build_root).lexically_normal(),
+                                            build_root,
                                             arguments.action == Action::validate
                                                 ? lispb::CompileMode::validate
                                                 : lispb::CompileMode::generate)};
@@ -139,13 +145,6 @@ auto main(int const argc, char const* const* const argv) -> int {
                 fs::absolute(arguments.project).lexically_normal());
 
             if (arguments.action == Action::validate) {
-                continue;
-            }
-            if (arguments.action == Action::dump_ir) {
-                if (!compiled.compilation.debug_dump) {
-                    throw std::invalid_argument{"dump-ir is only supported for Material targets"};
-                }
-                std::cout << *compiled.compilation.debug_dump;
                 continue;
             }
 

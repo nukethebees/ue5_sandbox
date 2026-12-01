@@ -21,18 +21,18 @@ class Compiler {
     Compiler();
 
     auto storage() -> CompilerStorage& { return storage_; }
-    auto cpp() -> codegen::CppIR& { return cpp_; }
-    auto manifest() const -> codegen::Manifest const& { return manifest_; }
-    auto types() const -> schema::TypeGraph const& { return types_; }
-
-    // Reset semantic, generated and output stores; retain loaded source documents.
-    void reset_compilation();
     auto compile(Project const& project,
                  TargetId target,
                  std::filesystem::path const& build_root,
                  CompileMode mode = CompileMode::generate) -> CompiledTarget&;
     auto expand(Project const& project, TargetId target) -> std::string;
+    auto dump_material(Project const& project,
+                       TargetId target,
+                       std::filesystem::path const& build_root) -> std::string;
   private:
+    // Retain loaded sources and overlays for the next compilation.
+    void reset_compilation();
+
     CompilerStorage storage_;
     codegen::Manifest manifest_;
     schema::TypeGraph types_;

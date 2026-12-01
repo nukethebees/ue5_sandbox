@@ -56,6 +56,30 @@ auto valid_handle(MaterialIR const& material, NodeHandle const handle) -> bool {
     return handle.value < material.nodes.size();
 }
 
+void validate_typed_inputs(MaterialIR const& material,
+                           NodeHandle node,
+                           std::vector<Diagnostic>& diagnostics) {
+    auto const& nodes{material.nodes};
+    auto const inputs{nodes.inputs(node)};
+    auto const declarations{nodes.custom_inputs(node)};
+    auto const input_count{declarations.size()};
+    std::set<std::string_view> names;
+    for (std::size_t index{}; index < input_count; ++index) {
+        auto const declaration{declarations[index]};
+        auto const name{material.text(nodes.input_declarations.name[declaration.value])};
+        auto const type{nodes.input_declarations.type[declaration.value]};
+        if (!valid_identifier(name) || !names.insert(name).second || type == ValueType::invalid ||
+            index >= inputs.size() || !valid_handle(material, inputs[index]) ||
+            nodes.type(inputs[index]) != type) {
+            auto const label{nodes.kind(node) == NodeKind::custom ? "custom" : "shader-call"};
+            report(material,
+                   diagnostics,
+                   nodes.span(node),
+                   std::format("malformed {} input '{}'", label, name));
+        }
+    }
+}
+
 auto valid_asset_path(MaterialIR const& material) -> bool {
     auto const& settings{material.settings};
     auto const path{material.text(settings.package_path)};
@@ -337,33 +361,12 @@ auto validate(MaterialIR const& material) -> std::vector<Diagnostic> {
                        "malformed texture sample node");
             }
         } else if (material.nodes.kind(node) == NodeKind::custom) {
-            std::set<std::string_view> input_names;
             if (!is_numeric(material.nodes.type(node)) ||
                 material.text(material.nodes.code(node)).empty() ||
                 material.nodes.custom_inputs(node).size() != material.nodes.inputs(node).size()) {
                 report(material, diagnostics, material.nodes.span(node), "malformed custom node");
             }
-            for (std::size_t input_index{}; input_index < material.nodes.custom_inputs(node).size();
-                 ++input_index) {
-                auto const& input{material.nodes.custom_inputs(node)[input_index]};
-                if (!valid_identifier(
-                        material.text(material.nodes.input_declarations.name[input.value])) ||
-                    !input_names
-                         .insert(material.text(material.nodes.input_declarations.name[input.value]))
-                         .second ||
-                    material.nodes.input_declarations.type[input.value] == ValueType::invalid ||
-                    input_index >= material.nodes.inputs(node).size() ||
-                    !valid_handle(material, material.nodes.inputs(node)[input_index]) ||
-                    material.nodes.type(material.nodes.inputs(node)[input_index]) !=
-                        material.nodes.input_declarations.type[input.value]) {
-                    report(material,
-                           diagnostics,
-                           material.nodes.span(node),
-                           std::format(
-                               "malformed custom input '{}'",
-                               material.text(material.nodes.input_declarations.name[input.value])));
-                }
-            }
+            validate_typed_inputs(material, node, diagnostics);
         } else if (material.nodes.kind(node) == NodeKind::vector_constructor) {
             if (material.nodes.type(node) == ValueType::float1 ||
                 !is_numeric(material.nodes.type(node)) ||
@@ -479,7 +482,6 @@ auto validate(MaterialIR const& material) -> std::vector<Diagnostic> {
                        "malformed scene-texture node");
             }
         } else if (material.nodes.kind(node) == NodeKind::shader_call) {
-            std::set<std::string_view> input_names;
             auto const valid_path{
                 !material.text(material.nodes.shader_path(node)).empty() &&
                 material.text(material.nodes.shader_path(node)).front() == '/' &&
@@ -491,27 +493,7 @@ auto validate(MaterialIR const& material) -> std::vector<Diagnostic> {
                 report(
                     material, diagnostics, material.nodes.span(node), "malformed shader-call node");
             }
-            for (std::size_t input_index{}; input_index < material.nodes.custom_inputs(node).size();
-                 ++input_index) {
-                auto const& input{material.nodes.custom_inputs(node)[input_index]};
-                if (!valid_identifier(
-                        material.text(material.nodes.input_declarations.name[input.value])) ||
-                    !input_names
-                         .insert(material.text(material.nodes.input_declarations.name[input.value]))
-                         .second ||
-                    material.nodes.input_declarations.type[input.value] == ValueType::invalid ||
-                    input_index >= material.nodes.inputs(node).size() ||
-                    !valid_handle(material, material.nodes.inputs(node)[input_index]) ||
-                    material.nodes.type(material.nodes.inputs(node)[input_index]) !=
-                        material.nodes.input_declarations.type[input.value]) {
-                    report(material,
-                           diagnostics,
-                           material.nodes.span(node),
-                           std::format(
-                               "malformed shader-call input '{}'",
-                               material.text(material.nodes.input_declarations.name[input.value])));
-                }
-            }
+            validate_typed_inputs(material, node, diagnostics);
         }
     }
 
