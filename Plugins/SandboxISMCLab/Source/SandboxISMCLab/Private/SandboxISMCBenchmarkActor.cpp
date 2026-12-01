@@ -465,7 +465,11 @@ bool ASandboxISMCBenchmarkActor::create_instances() {
         terminate_benchmark(TEXT("Benchmark static mesh is null or invalid"));
         return false;
     }
-    if (uses_custom_data() && !IsValid(custom_data_material_.Get())) {
+
+    auto const custom_enabled{runs_custom()};
+    auto const engine_enabled{runs_engine_ismc()};
+    auto const has_colours{uses_custom_data()};
+    if (has_colours && !IsValid(custom_data_material_.Get())) {
         terminate_benchmark(TEXT("Custom-data benchmark material is null or invalid"));
         return false;
     }
@@ -480,8 +484,8 @@ bool ASandboxISMCBenchmarkActor::create_instances() {
     auto const grid_width{static_cast<float>(width - 1) * grid_spacing_};
     auto const grid_height{static_cast<float>(height - 1) * grid_spacing_};
     auto const origin{FVector3f{-grid_width * 0.5f, -grid_height * 0.5f, 0.0f}};
-    auto const paired_width{runs_custom() && runs_engine_ismc() ? grid_width * 2.0f + grid_gap_
-                                                                : grid_width};
+    auto const paired{custom_enabled && engine_enabled};
+    auto const paired_width{paired ? grid_width * 2.0f + grid_gap_ : grid_width};
     auto const view_extent{FMath::Max(paired_width, grid_height)};
     auto const visible_count{visibility_ == ESandboxISMCBenchmarkVisibility::All ? count
                              : visibility_ == ESandboxISMCBenchmarkVisibility::Half
@@ -490,9 +494,10 @@ bool ASandboxISMCBenchmarkActor::create_instances() {
     auto const hidden_offset{FVector3f{0.0f, -view_extent * 4.0f, 0.0f}};
 
     base_positions_.SetNumUninitialized(count);
-    base_colours_.SetNumUninitialized(count);
-    engine_update_transforms_.SetNumUninitialized(count);
-    engine_custom_data_.SetNumUninitialized(uses_custom_data() ? count * 3 : 0);
+    base_colours_.SetNumUninitialized(has_colours ? count : 0);
+    engine_update_transforms_.SetNumUninitialized(engine_enabled ? count : 0);
+    engine_custom_data_.SetNumUninitialized(engine_enabled && has_colours ? count * 3 : 0);
+
     for (auto instance_index = 0; instance_index < count; ++instance_index) {
         auto const x{instance_index % width};
         auto const y{instance_index / width};
@@ -503,40 +508,42 @@ bool ASandboxISMCBenchmarkActor::create_instances() {
             position += hidden_offset;
         }
         base_positions_[instance_index] = position;
-        auto const red{width > 1 ? static_cast<float>(x) / static_cast<float>(width - 1) : 0.5f};
-        auto const green{height > 1 ? static_cast<float>(y) / static_cast<float>(height - 1)
-                                    : 0.5f};
-        auto const colour{FVector3f{red, green, 1.0f - red * 0.75f}};
-        base_colours_[instance_index] = colour;
-        engine_update_transforms_[instance_index] =
-            FTransform{FQuat::Identity, FVector{position}, FVector::OneVector};
-        if (uses_custom_data()) {
-            auto const custom_data_offset{instance_index * 3};
-            engine_custom_data_[custom_data_offset] = colour.X;
-            engine_custom_data_[custom_data_offset + 1] = colour.Y;
-            engine_custom_data_[custom_data_offset + 2] = colour.Z;
+        if (engine_enabled) {
+            engine_update_transforms_[instance_index] =
+                FTransform{FQuat::Identity, FVector{position}, FVector::OneVector};
+        }
+
+        if (has_colours) {
+            auto const red{width > 1 ? static_cast<float>(x) / static_cast<float>(width - 1) : 0.5f};
+            auto const green{height > 1 ? static_cast<float>(y) / static_cast<float>(height - 1) : 0.5f};
+            auto const colour{FVector3f{red, green, 1.0f - red * 0.75f}};
+            base_colours_[instance_index] = colour;
+            if (engine_enabled) {
+                auto const offset{instance_index * 3};
+                engine_custom_data_[offset] = colour.X;
+                engine_custom_data_[offset + 1] = colour.Y;
+                engine_custom_data_[offset + 2] = colour.Z;
+            }
         }
     }
 
-    supplied_local_bounds_ = FBox3f{ForceInit};
-    for (auto const& position : base_positions_) {
-        supplied_local_bounds_ += position;
+    if (custom_enabled && use_supplied_bounds_) {
+        auto const mesh_bounds{static_mesh_->GetBounds()};
+        auto const mesh_radius{
+            static_cast<float>(mesh_bounds.SphereRadius + mesh_bounds.Origin.Size())};
+        supplied_local_bounds_ = FBox3f{base_positions_}.ExpandBy(FVector3f{
+            mesh_radius, mesh_radius, mesh_radius + FMath::Abs(vertical_movement_amplitude_)});
     }
-    auto const mesh_bounds{static_mesh_->GetBounds()};
-    auto const mesh_radius{
-        static_cast<float>(mesh_bounds.SphereRadius + mesh_bounds.Origin.Size())};
-    supplied_local_bounds_ = supplied_local_bounds_.ExpandBy(FVector3f{
-        mesh_radius, mesh_radius, mesh_radius + FMath::Abs(vertical_movement_amplitude_)});
 
-    auto const separation{runs_custom() && runs_engine_ismc() ? grid_width + grid_gap_ : 0.0f};
+    auto const separation{paired ? grid_width + grid_gap_ : 0.0f};
     custom_ismc_->SetRelativeLocation(FVector{-separation * 0.5f, 0.0, 0.0});
     engine_ismc_->SetRelativeLocation(FVector{separation * 0.5f, 0.0, 0.0});
     auto const camera_location{FVector{0.0, -view_extent * 1.1, view_extent * 0.7}};
     camera_->SetRelativeLocation(camera_location);
     camera_->SetRelativeRotation((FVector::ZeroVector - camera_location).Rotation());
 
-    auto* const material{uses_custom_data() ? custom_data_material_.Get()
-                                            : UMaterial::GetDefaultMaterial(MD_Surface)};
+    auto* const material{has_colours ? custom_data_material_.Get()
+                                     : UMaterial::GetDefaultMaterial(MD_Surface)};
     if (!IsValid(material)) {
         terminate_benchmark(TEXT("Benchmark material is null or invalid"));
         return false;
@@ -544,10 +551,10 @@ bool ASandboxISMCBenchmarkActor::create_instances() {
     custom_ismc_->SetMaterial(0, material);
     engine_ismc_->SetMaterial(0, material);
 
-    if (runs_custom()) {
+    if (custom_enabled) {
         auto const custom_start{FPlatformTime::Cycles64()};
         {
-            custom_ismc_->set_num_custom_data_floats(uses_custom_data() ? 3 : 0);
+            custom_ismc_->set_num_custom_data_floats(has_colours ? 3 : 0);
             custom_ismc_->set_static_mesh(*static_mesh_);
             auto const fill{[&](FSandboxISMCInstanceChunkWriter& chunk) {
                 auto const [first_index, chunk_count]{chunk.range()};
@@ -559,7 +566,7 @@ bool ASandboxISMCBenchmarkActor::create_instances() {
                     auto const instance_index{first_index + local_index};
                     transform_positions[local_index] = base_positions_[instance_index];
                     transform_rotations[local_index] = FQuat4f::Identity;
-                    if (uses_custom_data()) {
+                    if (has_colours) {
                         auto custom_data{chunk.custom_data(local_index)};
                         custom_data[0] = base_colours_[instance_index].X;
                         custom_data[1] = base_colours_[instance_index].Y;
@@ -588,14 +595,14 @@ bool ASandboxISMCBenchmarkActor::create_instances() {
             FPlatformTime::ToMilliseconds64(FPlatformTime::Cycles64() - custom_start);
     }
 
-    if (runs_engine_ismc()) {
+    if (engine_enabled) {
         auto const engine_start{FPlatformTime::Cycles64()};
         {
             engine_ismc_->ClearInstances();
-            engine_ismc_->SetNumCustomDataFloats(uses_custom_data() ? 3 : 0);
+            engine_ismc_->SetNumCustomDataFloats(has_colours ? 3 : 0);
             engine_ismc_->SetStaticMesh(static_mesh_);
             engine_ismc_->AddInstances(engine_update_transforms_, false, false, false);
-            if (uses_custom_data()) {
+            if (has_colours) {
                 engine_ismc_->SetCustomData(0, count - 1, engine_custom_data_, true);
             }
         }
@@ -603,14 +610,14 @@ bool ASandboxISMCBenchmarkActor::create_instances() {
             FPlatformTime::ToMilliseconds64(FPlatformTime::Cycles64() - engine_start);
     }
 
-    if ((runs_custom() && custom_ismc_->get_instance_count() != count) ||
-        (runs_engine_ismc() && engine_ismc_->GetInstanceCount() != count)) {
+    if ((custom_enabled && custom_ismc_->get_instance_count() != count) ||
+        (engine_enabled && engine_ismc_->GetInstanceCount() != count)) {
         terminate_benchmark(
             TEXT("Benchmark instance creation did not produce the requested population"));
         return false;
     }
-    custom_ismc_->SetVisibility(runs_custom());
-    engine_ismc_->SetVisibility(runs_engine_ismc());
+    custom_ismc_->SetVisibility(custom_enabled);
+    engine_ismc_->SetVisibility(engine_enabled);
     TRACE_COUNTER_SET(BenchmarkCustomCreationMs, custom_creation_ms_);
     TRACE_COUNTER_SET(BenchmarkEngineCreationMs, engine_creation_ms_);
     UE_LOG(LogSandboxISMCBenchmark,
@@ -641,10 +648,12 @@ auto ASandboxISMCBenchmarkActor::advance_churn() -> void {
     replacement_remainder_ -= replaced_count;
     retained_count_ = survivors - replaced_count;
 
-    // Replace a contiguous tail; survivors retain their indices in both renderers.
-    for (auto index = retained_count_; index < live_count_; ++index) {
-        auto const colour{base_colours_[index]};
-        base_colours_[index] = FVector3f{colour.Y, colour.Z, colour.X};
+    if (uses_custom_data()) {
+        // Replace a contiguous tail; survivors retain their indices in both renderers.
+        for (auto index = retained_count_; index < live_count_; ++index) {
+            auto const colour{base_colours_[index]};
+            base_colours_[index] = FVector3f{colour.Y, colour.Z, colour.X};
+        }
     }
 }
 
