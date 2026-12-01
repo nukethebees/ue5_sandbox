@@ -154,7 +154,6 @@ enum class UnrealMessageKind : std::uint8_t {
     Action,
     Setting,
     EditText,
-    SimulationMode,
     Applied,
     ViewportApplied,
     LevelInitialized,
@@ -209,7 +208,6 @@ struct UnrealMessages {
     MessageSpan<GameQualityLevel> setting_quality_levels;
     MessageSpan<GameAntiAliasingMethod> setting_aa_methods;
     MessageSpan<MenuTextEditView> edits;
-    MessageSpan<levels::LaunchMode> simulation_modes;
     MessageSpan<SettingsAppliedView> settings_results;
     MessageSpan<std::string_view> level_results;
     MessageSpan<ViewportResult> viewport_results;

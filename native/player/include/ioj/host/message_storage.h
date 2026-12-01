@@ -131,7 +131,6 @@ struct UnrealMessageStorage {
                          self.setting_quality_levels,
                          self.setting_aa_methods,
                          self.edits,
-                         self.simulation_modes,
                          self.settings_results,
                          self.level_results,
                          self.viewport_results);
@@ -149,7 +148,6 @@ struct UnrealMessageStorage {
     std::vector<GameQualityLevel> setting_quality_levels;
     std::vector<GameAntiAliasingMethod> setting_aa_methods;
     std::vector<MenuTextEdit> edits;
-    std::vector<levels::LaunchMode> simulation_modes;
     std::vector<SettingsApplied> settings_results;
     std::vector<std::string> level_results;
     std::vector<ViewportResult> viewport_results;

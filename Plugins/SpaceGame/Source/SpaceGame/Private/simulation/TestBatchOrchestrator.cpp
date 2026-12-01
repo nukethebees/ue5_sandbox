@@ -92,17 +92,6 @@ void ATestBatchOrchestrator::release_level() {
     presentation_host_.reset();
     status_ = {};
 }
-void ATestBatchOrchestrator::start_simulation() {
-    if (has_level()) {
-        unreal_endpoint().request_simulation_mode(levels::LaunchMode::Running);
-    }
-}
-void ATestBatchOrchestrator::pause_simulation() {
-    if (has_level()) {
-        unreal_endpoint().request_simulation_mode(levels::LaunchMode::Paused);
-    }
-}
-
 /* **************************************** */
 // Level configuration
 /* **************************************** */
@@ -136,9 +125,6 @@ auto ATestBatchOrchestrator::set_level_config(USpaceGameLevelConfig& config) -> 
 /* **************************************** */
 // Player actor
 /* **************************************** */
-auto ATestBatchOrchestrator::get_player_ship() const -> ATestSpaceShip const* {
-    return player_ship.Get();
-}
 void ATestBatchOrchestrator::clear_player_ship() {
     if (IsValid(player_ship)) {
         player_ship->clear_player_frame();

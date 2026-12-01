@@ -40,8 +40,6 @@ class SPACEGAME_API ATestBatchOrchestrator : public AActor {
                           presentation::LevelFrame const& frame) -> FLevelLoadResult;
     void release_level();
     void finish_level(host::LevelCompletionView const& result);
-    void start_simulation();
-    void pause_simulation();
 
     /* **************************************** */
     // Level configuration
@@ -63,7 +61,6 @@ class SPACEGAME_API ATestBatchOrchestrator : public AActor {
     /* **************************************** */
     // Player actor
     /* **************************************** */
-    auto get_player_ship() const -> ATestSpaceShip const*;
     void clear_player_ship();
 
     /* **************************************** */

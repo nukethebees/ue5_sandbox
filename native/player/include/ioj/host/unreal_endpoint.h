@@ -60,9 +60,6 @@ struct UnrealEndpoint {
     void edit_text(MenuTextEdit value) {
         append(UnrealMessageKind::EditText, outgoing_.edits, std::move(value));
     }
-    void request_simulation_mode(levels::LaunchMode value) {
-        append(UnrealMessageKind::SimulationMode, outgoing_.simulation_modes, value);
-    }
     void viewport_applied(ViewportResult value) {
         append(UnrealMessageKind::ViewportApplied, outgoing_.viewport_results, value);
     }

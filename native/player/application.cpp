@@ -287,12 +287,6 @@ auto Application::consume_replies(host::UnrealMessages const& incoming, LevelCon
             case ResetTestProfile:
                 profile_action(MenuControl::ResetProfile);
                 break;
-            case SimulationMode:
-                if (level && phase_ == PresentationPhase::Presenting &&
-                    menu.screen != MenuScreen::Pause) {
-                    level->set_simulation_mode(incoming.simulation_modes[index]);
-                }
-                break;
             case ViewportApplied:
                 if (auto result{finish_viewport(incoming.viewport_results[index])}; !result) {
                     return result;
