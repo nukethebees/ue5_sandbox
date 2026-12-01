@@ -28,32 +28,6 @@ if(IOJ_BUILD_DEVELOPER_TOOLS OR IOJ_WITH_UNREAL)
   add_subdirectory(sdl EXCLUDE_FROM_ALL)
 endif()
 
-if(IOJ_BUILD_DEVELOPER_TOOLS)
-  add_library(sandbox-imgui EXCLUDE_FROM_ALL)
-  target_sources(sandbox-imgui
-    PRIVATE
-      imgui/imgui.cpp
-      imgui/imgui_draw.cpp
-      imgui/imgui_tables.cpp
-      imgui/imgui_widgets.cpp
-      imgui/misc/cpp/imgui_stdlib.cpp
-      imgui/backends/imgui_impl_sdl3.cpp
-      imgui/backends/imgui_impl_sdlgpu3.cpp
-  )
-  target_include_directories(sandbox-imgui SYSTEM
-    PUBLIC
-      "${CMAKE_CURRENT_SOURCE_DIR}/imgui"
-      "${CMAKE_CURRENT_SOURCE_DIR}/imgui/backends"
-  )
-  target_link_libraries(sandbox-imgui
-    PUBLIC
-      ioj::cxx_standard
-      SDL3::SDL3-static
-      ioj::asan
-  )
-  ioj_apply_native_abi(sandbox-imgui)
-endif()
-
 foreach(google_test_target IN ITEMS gtest gtest_main)
   target_link_libraries(${google_test_target}
     PRIVATE

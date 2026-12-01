@@ -28,10 +28,6 @@
 	path = native/third_party/sdl
 	url = https://github.com/libsdl-org/SDL.git
 	shallow = true
-[submodule "native/third_party/imgui"]
-	path = native/third_party/imgui
-	url = https://github.com/ocornut/imgui.git
-	shallow = true
 [submodule "native/third_party/highway"]
 	path = native/third_party/highway
 	url = https://github.com/google/highway.git

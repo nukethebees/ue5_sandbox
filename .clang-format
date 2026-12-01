@@ -81,7 +81,7 @@ IncludeCategories:
   - Regex: '^["<][Ww]indows\.h[">]$'
     Priority: 3
   # Third-party libraries and platform APIs, regardless of include delimiters.
-  - Regex: '^["<](benchmark/|gtest/|gmock/|CLI/|nlohmann/|SDL3/|tracy/|sys/|wrl/|imgui[^/]*\.h|mimalloc\.h|cpuinfo_[^/]*\.h|nfd\.h|s7\.h|HandmadeMath\.h|CQTest\.h|[Ww]indows\.h|winsock2\.h|unistd\.h|malloc\.h|DbgHelp\.h|Psapi\.h|sddl\.h|taskschd\.h|tlhelp32\.h|unknwn\.h)'
+  - Regex: '^["<](benchmark/|gtest/|gmock/|CLI/|nlohmann/|SDL3/|tracy/|sys/|wrl/|mimalloc\.h|cpuinfo_[^/]*\.h|s7\.h|HandmadeMath\.h|CQTest\.h|[Ww]indows\.h|winsock2\.h|unistd\.h|malloc\.h|DbgHelp\.h|Psapi\.h|sddl\.h|taskschd\.h|tlhelp32\.h|unknwn\.h)'
     Priority: 4
   # Unreal Engine directories and public headers without a module prefix.
   - Regex: '^["<](AI/|Algo/|Application/|AssetRegistry/|Async/|BehaviorTree/|Blueprint/|Brushes/|Camera/|Commandlets/|Commands/|Components/|Containers/|Curves/|Delegates/|Dom/|DragAndDrop/|EdGraph/|Editor/|Engine/|Factories/|Fonts/|Framework/|GameFramework/|GenericPlatform/|Slate/|HAL/|Input/|Interfaces/|Internationalization/|Kismet2?/|Layout/|Logging/|MaterialEditor/|MaterialGraph/|Materials/|Math/|Microsoft/|Misc/|Modules/|Navigation/|Particles/|Perception/|PhysicsEngine/|Policies/|ProfilingDebugging/|Rendering/|Runtime[/\\]|Serialization/|Settings/|Sound/|Stats/|Styling/|Subsystems/|Templates/|Textures/|Toolkits/|UObject/|UserSettings/|Widgets/|Windows/)'
