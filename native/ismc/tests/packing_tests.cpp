@@ -2,9 +2,14 @@
 
 #include <gtest/gtest.h>
 
+#include <algorithm>
 #include <array>
+#include <cmath>
+#include <cstddef>
 #include <cstring>
+#include <limits>
 #include <random>
+#include <span>
 #include <vector>
 
 namespace ioj::ismc::packing_tests {
@@ -38,71 +43,66 @@ struct Inputs {
 
 auto compare(Inputs const& inputs, PackingParameters const& parameters) -> void {
     auto const count{inputs.positions.size()};
-    std::vector<PackedTransform> scalar(count + 2);
-    for (auto& packed : scalar) {
-        packed = {{-1234, 2345, -3456}, {0xabcdef01}};
-    }
-    auto simd{scalar};
-    auto separate{scalar};
-    auto const scalar_output{std::span{scalar}.subspan(1, count)};
-    auto const simd_output{std::span{simd}.subspan(1, count)};
-    auto const separate_output{std::span{separate}.subspan(1, count)};
-    TransformBounds scalar_bounds{};
-    TransformBounds simd_bounds{};
-    scalar_bounds =
-        ismc::TransformPacker{parameters, ismc::BoundsMode::Calculate, ismc::PackingBackend::Scalar}
-            .pack_transforms(inputs.view(), scalar_output);
-    simd_bounds = ismc::TransformPacker{parameters, ismc::BoundsMode::Calculate}.pack_transforms(
-        inputs.view(), simd_output);
-    ASSERT_EQ(std::memcmp(scalar.data(), simd.data(), scalar.size() * sizeof(PackedTransform)), 0);
-    EXPECT_EQ(!scalar_bounds.empty(), count != 0);
-    EXPECT_EQ(!simd_bounds.empty(), !scalar_bounds.empty());
-    EXPECT_EQ(scalar_bounds.minimum, simd_bounds.minimum);
-    EXPECT_EQ(scalar_bounds.maximum, simd_bounds.maximum);
-    ismc::TransformPacker{{}, ismc::BoundsMode::Skip}.pack_positions(inputs.view().positions,
-                                                                     separate_output);
-    for (auto const& packed : separate_output) {
-        EXPECT_EQ(packed.rotation.bits, 0xabcdef01U);
-    }
-    ismc::TransformPacker{{}, ismc::BoundsMode::Skip}.pack_rotations(inputs.view().rotations,
-                                                                     separate_output);
-    EXPECT_EQ(std::memcmp(scalar.data(), separate.data(), scalar.size() * sizeof(PackedTransform)),
-              0);
-    ismc::TransformPacker{{}, ismc::BoundsMode::Skip, ismc::PackingBackend::Scalar}.pack_positions(
-        inputs.view().positions, separate_output);
-    ismc::TransformPacker{{}, ismc::BoundsMode::Skip, ismc::PackingBackend::Scalar}.pack_rotations(
-        inputs.view().rotations, separate_output);
-    EXPECT_EQ(std::memcmp(scalar.data(), separate.data(), scalar.size() * sizeof(PackedTransform)),
-              0);
-    ismc::TransformPacker{parameters, ismc::BoundsMode::Skip}.pack_transforms(inputs.view(),
-                                                                              simd_output);
-    EXPECT_EQ(std::memcmp(scalar.data(), simd.data(), scalar.size() * sizeof(PackedTransform)), 0);
-    ismc::TransformPacker{parameters, ismc::BoundsMode::Skip, ismc::PackingBackend::Scalar}
-        .pack_transforms(inputs.view(), separate_output);
-    EXPECT_EQ(std::memcmp(scalar.data(), separate.data(), scalar.size() * sizeof(PackedTransform)),
-              0);
+    auto const view{inputs.view()};
+    PackedTransform const sentinel{{-1234, 2345, -3456}, {0xabcdef01U}};
+    std::vector<PackedTransform> const blank(count + 2, sentinel);
+    auto expected_transforms{blank};
+    auto expected_positions{blank};
+    auto expected_rotations{blank};
     for (std::size_t index{}; index < count; ++index) {
         auto const& q{inputs.rotations[index]};
-        EXPECT_EQ(scalar_output[index].rotation.bits,
-                  pack_normalized_quat32(q[0], q[1], q[2], q[3]).bits);
-        for (auto axis{0U}; axis < 3; ++axis) {
-            EXPECT_EQ(scalar_output[index].position[axis], inputs.positions[index][axis]);
-        }
+        auto const position{Vector3f{inputs.positions[index]}};
+        auto const rotation{pack_normalized_quat32(q[0], q[1], q[2], q[3])};
+        expected_transforms[index + 1] = {position, rotation};
+        expected_positions[index + 1].position = position;
+        expected_rotations[index + 1].rotation = rotation;
     }
 
-    // The adapter accepts object representations, with no alignment requirement.
-    auto const view{inputs.view()};
+    auto const check_transforms{[&](TransformPacker const& packer, TransformInput input) {
+        auto output{blank};
+        auto const bounds{packer.pack_transforms(input, std::span{output}.subspan(1, count))};
+        EXPECT_EQ(std::memcmp(output.data(),
+                              expected_transforms.data(),
+                              output.size() * sizeof(PackedTransform)),
+                  0);
+        return bounds;
+    }};
+    auto const scalar_bounds{check_transforms(
+        TransformPacker{parameters, BoundsMode::Calculate, PackingBackend::Scalar}, view)};
+    auto const production_bounds{check_transforms(
+        TransformPacker{parameters, BoundsMode::Calculate, PackingBackend::Production}, view)};
+    EXPECT_EQ(scalar_bounds.empty(), count == 0);
+    EXPECT_EQ(scalar_bounds.minimum, production_bounds.minimum);
+    EXPECT_EQ(scalar_bounds.maximum, production_bounds.maximum);
+
+    // Offset both byte streams independently to exercise unaligned reads.
     std::vector<std::byte> bytes(view.positions.size() + view.rotations.size() + 2);
-    if (count != 0) {
-        std::memcpy(bytes.data() + 1, view.positions.data(), view.positions.size());
-        std::memcpy(
-            bytes.data() + 2 + view.positions.size(), view.rotations.data(), view.rotations.size());
+    auto const position_bytes{std::span{bytes}.subspan(1, view.positions.size())};
+    auto const rotation_bytes{
+        std::span{bytes}.subspan(2 + view.positions.size(), view.rotations.size())};
+    std::ranges::copy(view.positions, position_bytes.begin());
+    std::ranges::copy(view.rotations, rotation_bytes.begin());
+
+    for (auto const backend : {PackingBackend::Scalar, PackingBackend::Production}) {
+        SCOPED_TRACE(static_cast<int>(backend));
+        TransformPacker const packer{parameters, BoundsMode::Skip, backend};
+        EXPECT_TRUE(check_transforms(packer, view).empty());
+        EXPECT_TRUE(check_transforms(packer, {position_bytes, rotation_bytes}).empty());
+
+        auto positions{blank};
+        packer.pack_positions(view.positions, std::span{positions}.subspan(1, count));
+        EXPECT_EQ(std::memcmp(positions.data(),
+                              expected_positions.data(),
+                              positions.size() * sizeof(PackedTransform)),
+                  0);
+
+        auto rotations{blank};
+        packer.pack_rotations(view.rotations, std::span{rotations}.subspan(1, count));
+        EXPECT_EQ(std::memcmp(rotations.data(),
+                              expected_rotations.data(),
+                              rotations.size() * sizeof(PackedTransform)),
+                  0);
     }
-    ismc::TransformPacker{parameters, ismc::BoundsMode::Skip}.pack_transforms(
-        {std::span{bytes}.subspan(1, view.positions.size()),
-         std::span{bytes}.subspan(2 + view.positions.size(), view.rotations.size())},
-        simd_output);
-    EXPECT_EQ(std::memcmp(scalar.data(), simd.data(), scalar.size() * sizeof(PackedTransform)), 0);
 }
 
 TEST(SandboxISMCBatchPacking, RandomBatchesAndEveryTailMatchExactly) {
