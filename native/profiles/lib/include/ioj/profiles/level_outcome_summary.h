@@ -1,9 +1,9 @@
 #pragma once
 #include <ioj/kill_count.h>
-#include <ioj/profiles/level_outcome_statistic.h>
 #include <ioj/profiles/timestamp.h>
+#include <ioj/sim/levels/run_end_reason.h>
 
-#include <vector>
+#include <string>
 
 namespace ioj::profiles {
 struct LevelOutcomeSummary {
@@ -13,6 +13,6 @@ struct LevelOutcomeSummary {
     float simulation_duration_seconds{};
     KillCount kills{};
     std::string result{};
-    std::vector<LevelOutcomeStatistic> statistics{};
+    sim::RunEndReason end_reason{};
 };
 }

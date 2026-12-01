@@ -79,9 +79,7 @@ TEST(ProfileAdapter, AdaptsTypedLevelResultsIntoReportOutcomes) {
         << "Level name is formatted for display";
     EXPECT_EQ(outcome.kills, 8) << "Kills remain typed";
     EXPECT_EQ(outcome.result, std::string{"defeat"}) << "End state is displayed";
-    EXPECT_EQ(outcome.statistics.size(), 1) << "Terminal reason becomes a display statistic";
-    EXPECT_EQ(outcome.statistics.back().value, std::string{"duration_reached"})
-        << "Failure reason is included";
+    EXPECT_EQ(outcome.end_reason, sim::RunEndReason::DurationReached);
 }
 
 TEST(ProfileAdapter, EmptyHistoryHasZeroTotals) {

@@ -22,15 +22,9 @@ struct FSaveOutcomeViewRow {
     FText text{};
 };
 
-struct FSaveStatisticViewRow {
-    FText label{};
-    FText value{};
-};
-
 struct FSaveGameViewState {
     TArray<FSaveProfileViewRow> profiles{};
     TArray<FSaveOutcomeViewRow> outcomes{};
-    TArray<FSaveStatisticViewRow> statistics{};
     FText archive_status{};
     FText profile_name{};
     FText profile_status{};
@@ -44,6 +38,7 @@ struct FSaveGameViewState {
     FText outcome_completed{};
     FText outcome_duration{};
     FText outcome_kills{};
+    FText outcome_end_reason{};
     int32 selected_profile_index{INDEX_NONE};
     int32 selected_outcome_index{INDEX_NONE};
     bool can_activate{};

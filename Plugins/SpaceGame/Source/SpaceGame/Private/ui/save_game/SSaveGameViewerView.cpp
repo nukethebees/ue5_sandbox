@@ -13,6 +13,7 @@
 #include <Widgets/Layout/SBorder.h>
 #include <Widgets/Layout/SBox.h>
 #include <Widgets/Layout/SScrollBox.h>
+#include <Widgets/Layout/SWidgetSwitcher.h>
 #include <Widgets/SBoxPanel.h>
 #include <Widgets/SOverlay.h>
 #include <Widgets/Text/STextBlock.h>
@@ -72,7 +73,6 @@ void SSaveGameViewerView::replace_state(FSaveGameViewState const& state) {
     state_ = state;
     rebuild_profiles();
     rebuild_outcomes();
-    rebuild_statistics();
     update_details();
 }
 
@@ -259,6 +259,22 @@ auto SSaveGameViewerView::build_report() -> TSharedRef<SWidget> {
                 FOnClicked::CreateSP(
                     this, &SSaveGameViewerView::handle_action, MenuControl::ActivateProfile))]};
 
+    auto const metrics{
+        SAssignNew(outcome_metrics_, SWidgetSwitcher) +
+        SWidgetSwitcher::Slot()
+            [SNew(STextBlock)
+                 .Text(NSLOCTEXT("SaveGameViewer", "NoMetrics", "No additional metrics recorded."))
+                 .TextStyle(&style_->text(EGameTextStyle::BodySecondary))] +
+        SWidgetSwitcher::Slot().Padding(FMargin{
+            0.0f, 5.0f})[SNew(SHorizontalBox) +
+                         SHorizontalBox::Slot().FillWidth(
+                             1.0f)[SNew(STextBlock)
+                                       .Text(NSLOCTEXT("SaveGameViewer", "EndReason", "END REASON"))
+                                       .TextStyle(&style_->text(EGameTextStyle::Caption))] +
+                         SHorizontalBox::Slot()
+                             .AutoWidth()[SAssignNew(outcome_end_reason_, STextBlock)
+                                              .TextStyle(&style_->text(EGameTextStyle::Body))]]};
+
     auto const report_panel{
         SNew(SBorder)
             .BorderImage(&style_->chrome().frame_border)
@@ -285,9 +301,9 @@ auto SSaveGameViewerView::build_report() -> TSharedRef<SWidget> {
                                                             .Text(NSLOCTEXT("SaveGameViewer",
                                                                             "Statistics",
                                                                             "RECORDED METRICS"))] +
-                          SVerticalBox::Slot().FillHeight(1.0f)
-                              [SNew(SScrollBox).ScrollBarStyle(&style_->chrome().scroll_bar) +
-                               SScrollBox::Slot()[SAssignNew(statistic_rows_, SVerticalBox)]]]]};
+                          SVerticalBox::Slot().FillHeight(
+                              1.0f)[SNew(SScrollBox).ScrollBarStyle(&style_->chrome().scroll_bar) +
+                                    SScrollBox::Slot()[metrics]]]]};
 
     return SNew(SBorder)
         .BorderImage(&style_->chrome().body_background)
@@ -488,31 +504,6 @@ void SSaveGameViewerView::rebuild_outcomes() {
     }
 }
 
-void SSaveGameViewerView::rebuild_statistics() {
-    statistic_rows_->ClearChildren();
-    if (state_.statistics.IsEmpty()) {
-        statistic_rows_->AddSlot()
-            .AutoHeight()[SNew(STextBlock)
-                              .Text(NSLOCTEXT(
-                                  "SaveGameViewer", "NoMetrics", "No additional metrics recorded."))
-                              .TextStyle(&style_->text(EGameTextStyle::BodySecondary))];
-        return;
-    }
-
-    for (auto const& statistic : state_.statistics) {
-        statistic_rows_->AddSlot().AutoHeight().Padding(FMargin{
-            0.0f, 5.0f})[SNew(SHorizontalBox) +
-                         SHorizontalBox::Slot().FillWidth(
-                             1.0f)[SNew(STextBlock)
-                                       .Text(statistic.label)
-                                       .TextStyle(&style_->text(EGameTextStyle::Caption))] +
-                         SHorizontalBox::Slot()
-                             .AutoWidth()[SNew(STextBlock)
-                                              .Text(statistic.value)
-                                              .TextStyle(&style_->text(EGameTextStyle::Body))]];
-    }
-}
-
 void SSaveGameViewerView::update_details() {
     profile_name_->SetText(state_.profile_name);
     profile_status_->SetText(state_.profile_status);
@@ -525,6 +516,8 @@ void SSaveGameViewerView::update_details() {
                                     state_.profile_totals)));
     outcome_name_->SetText(state_.outcome_name);
     outcome_status_->SetText(state_.outcome_status);
+    outcome_metrics_->SetActiveWidgetIndex(state_.selected_outcome_index == INDEX_NONE ? 0 : 1);
+    outcome_end_reason_->SetText(state_.outcome_end_reason);
     outcome_metadata_->SetText(metadata_text(state_.outcome_completed,
                                              state_.outcome_duration,
                                              state_.outcome_kills,

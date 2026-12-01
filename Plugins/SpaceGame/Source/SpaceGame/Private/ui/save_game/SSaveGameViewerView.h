@@ -9,6 +9,7 @@ class SEditableText;
 class SBox;
 class STextBlock;
 class SVerticalBox;
+class SWidgetSwitcher;
 
 namespace ioj {
 enum class MenuControl;
@@ -57,7 +58,6 @@ class SSaveGameViewerView final : public SCompoundWidget {
     void handle_name_committed(FText const& text, ETextCommit::Type commit_type);
     void rebuild_profiles();
     void rebuild_outcomes();
-    void rebuild_statistics();
     void update_details();
 
     /* **************************************** */
@@ -69,7 +69,8 @@ class SSaveGameViewerView final : public SCompoundWidget {
 
     TSharedPtr<SVerticalBox> profile_rows_{};
     TSharedPtr<SVerticalBox> outcome_rows_{};
-    TSharedPtr<SVerticalBox> statistic_rows_{};
+    TSharedPtr<SWidgetSwitcher> outcome_metrics_{};
+    TSharedPtr<STextBlock> outcome_end_reason_{};
     TSharedPtr<STextBlock> archive_status_{};
     TSharedPtr<STextBlock> profile_name_{};
     TSharedPtr<STextBlock> profile_status_{};

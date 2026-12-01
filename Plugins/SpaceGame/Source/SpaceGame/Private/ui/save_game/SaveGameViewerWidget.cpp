@@ -7,6 +7,7 @@
 #include <ioj/presentation/profile_view.h>
 #include <ioj/profiles/profile_id.h>
 #include <ioj/profiles/profile_manager.h>
+#include <ioj/sim/levels/run_end_reason.h>
 #include <SpaceGamePresentation/audio/GameAudio.h>
 #include <SpaceGamePresentation/support/logging/PresentationLogCategories.h>
 #include <SpaceGamePresentation/ui/style/GameUiStyleSubsystem.h>
@@ -215,7 +216,6 @@ void USaveGameViewerWidget::present_profiles(presentation::ProfileView const& br
 
 void USaveGameViewerWidget::rebuild_outcomes(presentation::ProfileReportView const& report) {
     view_state_.outcomes.Reset();
-    view_state_.statistics.Reset();
     view_state_.selected_outcome_index = INDEX_NONE;
     view_state_.outcome_name = NSLOCTEXT("SaveGameViewer", "NoOperations", "NO OPERATIONS LOGGED");
     view_state_.outcome_status = NSLOCTEXT(
@@ -223,6 +223,7 @@ void USaveGameViewerWidget::rebuild_outcomes(presentation::ProfileReportView con
     view_state_.outcome_completed = FText::GetEmpty();
     view_state_.outcome_duration = FText::GetEmpty();
     view_state_.outcome_kills = FText::GetEmpty();
+    view_state_.outcome_end_reason = FText::GetEmpty();
 
     if (report.outcomes.empty()) {
         return;
@@ -284,13 +285,8 @@ void USaveGameViewerWidget::show_outcome(presentation::LevelOutcomeView const& o
     view_state_.outcome_kills =
         FText::Format(NSLOCTEXT("SaveGameViewer", "LevelKills", "CONFIRMED KILLS  //  {0}"),
                       FText::AsNumber(outcome.kills));
-    view_state_.statistics.Reset(static_cast<int32>(outcome.statistics.size()));
-    for (auto const& statistic : outcome.statistics) {
-        view_state_.statistics.Add(FSaveStatisticViewRow{
-            .label = FText::FromString(to_fstring(statistic.label).ToUpper()),
-            .value = FText::FromString(to_fstring(statistic.value)),
-        });
-    }
+    view_state_.outcome_end_reason =
+        FText::FromString(to_fstring(to_serialized_string(outcome.end_reason)));
 }
 
 void USaveGameViewerWidget::show_empty_profiles() {

@@ -127,11 +127,8 @@ class MessageViews {
             catalog.directory, catalog.error, column(catalog.levels), column(catalog.campaigns)};
     }
 
-    static auto element(profiles::LevelOutcomeStatistic const& statistic)
-        -> presentation::OutcomeStatisticView {
-        return {statistic.label, statistic.value};
-    }
-    auto element(profiles::LevelOutcomeSummary const& outcome) -> presentation::LevelOutcomeView {
+    static auto element(profiles::LevelOutcomeSummary const& outcome)
+        -> presentation::LevelOutcomeView {
         return {
             outcome.outcome_id,
             outcome.display_name,
@@ -139,7 +136,7 @@ class MessageViews {
             outcome.simulation_duration_seconds,
             outcome.kills,
             outcome.result,
-            column(outcome.statistics),
+            outcome.end_reason,
         };
     }
     auto element(presentation::ProfilePresentation const& browser) -> presentation::ProfileView {

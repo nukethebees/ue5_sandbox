@@ -3,6 +3,7 @@
 #include <ioj/kill_count.h>
 #include <ioj/profiles/profile_report.h>
 #include <ioj/profiles/timestamp.h>
+#include <ioj/sim/levels/run_end_reason.h>
 
 #include <optional>
 #include <span>
@@ -24,10 +25,6 @@ struct ProfilePresentation {
 #ifdef IOJ_NATIVE_POLICY_ACTIVE
 #pragma clang diagnostic pop
 #endif
-struct OutcomeStatisticView {
-    std::string_view label;
-    std::string_view value;
-};
 struct LevelOutcomeView {
     std::string_view outcome_id;
     std::string_view display_name;
@@ -35,7 +32,7 @@ struct LevelOutcomeView {
     float simulation_duration_seconds;
     KillCount kills;
     std::string_view result;
-    std::span<OutcomeStatisticView const> statistics;
+    sim::RunEndReason end_reason;
 };
 struct ProfileReportView {
     std::string_view profile_id;
