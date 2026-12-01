@@ -68,6 +68,10 @@ void Application::profile_action(MenuControl action) {
         if (action != MenuControl::RefreshProfiles) {
             menu_.select_profile(profiles_.active_profile_id());
         }
+    } else if (result == Result::persistence_failed && action != MenuControl::ConfirmCreate) {
+        auto const reason{action == MenuControl::RefreshProfiles ? ApplicationError::OpenProfiles
+                                                                 : ApplicationError::SaveProfile};
+        show_error(reason, std::move(detail));
     } else if (result == Result::persistence_failed) {
         auto const error{errors_.add(ApplicationError::SaveProfile, std::move(detail))};
         std::println(stderr, "{}", errors_.message(error));
