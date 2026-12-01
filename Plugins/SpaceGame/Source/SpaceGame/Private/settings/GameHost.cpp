@@ -23,6 +23,7 @@ auto host::UnrealEndpoint::synchronize_viewport(ViewportUpdate const& update) ->
     GSystemResolution.ResX = width;
     GSystemResolution.ResY = height;
 
+    native_window->ReshapeWindow(update.x, update.y, width, height);
     slate.OnMovedWindow(native_window, update.x, update.y);
     slate.OnSizeChanged(native_window, width, height);
     if (viewport && viewport->GetSizeXY() != FIntPoint{width, height}) {
