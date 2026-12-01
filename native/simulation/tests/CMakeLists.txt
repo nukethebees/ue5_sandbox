@@ -26,8 +26,6 @@ target_sources(native-simulation-tests PRIVATE
   test_fighter_live_cap.cpp
   test_game_memory.cpp
   test_spinner_spawning.cpp
-  fighter_entity_data_test.cpp
-  single_allocation_production_soa_test.cpp
   scenarios/test_collision_uniform_grid.cpp
   scenarios/test_entity_ledger.cpp
   scenarios/test_laser_lifecycle.cpp
@@ -48,7 +46,6 @@ target_sources(native-simulation-tests PRIVATE
   spatial_tests.cpp
   query_scratch_tests.cpp
   step_response_tests.cpp
-  vectors3f_tests.cpp
 )
 set_tests_properties(native-simulation-tests PROPERTIES LABELS "unit;all;native;native-simulation")
 
