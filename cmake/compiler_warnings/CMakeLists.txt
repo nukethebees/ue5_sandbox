@@ -8,20 +8,20 @@ add_library(ioj_clang_strict INTERFACE)
 add_library(ioj::clang_strict ALIAS ioj_clang_strict)
 
 if(IOJ_MSVC_FRONTEND)
-  target_add_supported_options(ioj_warning_level COMPILE /W4 /wd4324)
+  target_add_supported_compile_options(ioj_warning_level /W4 /wd4324)
   if(CMAKE_CXX_COMPILER_ID MATCHES "Clang")
-    target_add_supported_options(ioj_codegen_warning_exceptions COMPILE
+    target_add_supported_compile_options(ioj_codegen_warning_exceptions
       -Wno-missing-designated-field-initializers
       -Wno-missing-field-initializers
     )
   endif()
 else()
-  target_add_supported_options(ioj_warning_level COMPILE
+  target_add_supported_compile_options(ioj_warning_level
     -Wall
     -Wextra
     -Wpedantic
   )
-  target_add_supported_options(ioj_codegen_warning_exceptions COMPILE
+  target_add_supported_compile_options(ioj_codegen_warning_exceptions
     -Wno-missing-designated-field-initializers
     -Wno-missing-field-initializers
   )
@@ -59,9 +59,7 @@ if(IOJ_IS_CLANG_CL)
     -Wzero-as-null-pointer-constant # Warn when literal zero is used as a null pointer.
   )
   foreach(ioj_clang_warning IN LISTS ioj_clang_additional_warnings)
-    target_add_supported_options(ioj_clang_strict COMPILE
-      "${ioj_clang_warning}"
-    )
+    target_add_supported_compile_options(ioj_clang_strict "${ioj_clang_warning}")
   endforeach()
 endif()
 
