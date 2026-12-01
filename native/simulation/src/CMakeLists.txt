@@ -33,7 +33,6 @@ set(collision_headers
   entity_world_bounds.h
   line_trace_batch.h
   line_traces.h
-  spatial.h
   spatial_query_manager.h
   trace_hits.h
 )
@@ -164,7 +163,6 @@ target_sources(native-simulation
     overlap_handler.cpp
     sim_time.cpp
     collision/spatial_query_manager.cpp
-    collision/spatial.cpp
     step_response.cpp
     tasks/task_manager.cpp
     tasks/executor_table.cpp
