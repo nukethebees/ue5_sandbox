@@ -112,7 +112,6 @@ auto Sim::spawn(FighterSpawnQueue::CompactConstView const spawns, PreparationInp
     copy_vectors(new_data.view_locations().resolve(), spawns.view_locations().resolve());
     copy_vectors(new_data.view_desired_move_locations().resolve(),
                  spawns.view_locations().resolve());
-    std::ranges::fill(new_data.speeds(), config_.settings.speed);
     std::ranges::copy(spawns.teams(), new_data.teams().begin());
     std::ranges::fill(new_data.navigation_risk_tiers(),
                       NavigationRiskCode{
@@ -333,9 +332,8 @@ void Sim::plan_movement(ThinkingInputs const inputs) {
     auto const desired_aim{data.view_desired_aiming_directions().resolve()};
     auto const planned_aim{data.view_planned_aim_directions().resolve()};
     auto const move_distances{data.move_distances()};
-    auto const speeds{data.speeds()};
+    auto const max_move_distance{config_.settings.speed * dt};
     auto const target_distance_sq{data.target_distance_sq()};
-    auto const target_distances{data.target_distances()};
     for (std::uint32_t index{}; index < count; ++index) {
         auto const current_aim{vector_at(aim_directions, index)};
         auto desired_direction{current_aim};
@@ -352,12 +350,11 @@ void Sim::plan_movement(ThinkingInputs const inputs) {
         }
         set_vector(
             planned_aim, index, current_aim + (desired_direction - current_aim) * turn_fraction);
-        move_distances[index] = std::min(move_distances[index], speeds[index] * dt);
+        move_distances[index] = std::min(move_distances[index], max_move_distance);
         auto const next_location{vector_at(locations, index) +
                                  vector_at(movement_directions, index) * move_distances[index]};
-        auto const distance_sq{size_squared(next_location - vector_at(target_locations, index))};
-        target_distance_sq[index] = distance_sq;
-        target_distances[index] = std::sqrt(distance_sq);
+        target_distance_sq[index] =
+            size_squared(next_location - vector_at(target_locations, index));
     }
 }
 void Sim::generate_fire_commands(ThinkingInputs const inputs) {
@@ -388,8 +385,6 @@ void Sim::apply_movement(ActionInputs const inputs) {
             overlap_candidates.add(entity_ids[index]);
         }
     }
-    data.view_velocities().resolve().each_column(
-        [](auto column) { std::ranges::fill(column, 0.f); });
     copy_vectors(aim_directions, planned_directions.const_view());
     move(data, inputs);
     std::ranges::sort(overlap_candidates);
@@ -509,11 +504,13 @@ void Sim::update_navigation_steering(ThinkingInputs const inputs) {
     SANDBOX_PROFILE_SCOPE("fighters::Sim::update_navigation_steering");
 
     auto const clearance{inputs.collision_radius + config_.settings.avoidance_clearance_buffer};
-    auto const minimum_lookahead_distance{inputs.collision_radius * 2.f};
-    auto const avoidance_lookahead_time{config_.navigation_lookahead_time};
+    auto const speed{config_.settings.speed};
+    auto const scan_distance{
+        std::max(speed * config_.navigation_lookahead_time, inputs.collision_radius * 2.f)};
     auto const active_update_interval{static_cast<float>(
         config_.navigation_tick_periods[NavigationRiskTier::Active] * inputs.clock.tick_period())};
-    auto const safe_progress_time{active_update_interval * 1.25f};
+    // Partial progress must leave room until the next active scan, including its margin.
+    auto const safe_progress_distance{speed * (active_update_interval * 1.25f)};
     NavigationScratch scratch{scratch_resource, inputs.navigation_counters};
 
     // Only expired countdowns observe the world. Held steering is applied to every mover.
@@ -522,11 +519,9 @@ void Sim::update_navigation_steering(ThinkingInputs const inputs) {
     apply_separation_steering();
 
     // Hard sweeps have final authority over the traffic-biased preferred direction.
-    scan_preferred_navigation(
-        scratch, clearance, avoidance_lookahead_time, minimum_lookahead_distance, inputs);
-    scan_alternative_navigation(
-        scratch, clearance, avoidance_lookahead_time, minimum_lookahead_distance, inputs);
-    select_navigation_alternatives(scratch, safe_progress_time);
+    scan_preferred_navigation(scratch, clearance, scan_distance, inputs);
+    scan_alternative_navigation(scratch, clearance, scan_distance, inputs);
+    select_navigation_alternatives(scratch, safe_progress_distance);
     apply_navigation_choices(scratch);
 }
 void Sim::collect_navigation_updates(NavigationScratch& scratch) {
@@ -699,8 +694,7 @@ void Sim::apply_separation_steering() {
 }
 void Sim::scan_preferred_navigation(NavigationScratch& scratch,
                                     float const clearance,
-                                    float const avoidance_lookahead_time,
-                                    float const minimum_lookahead_distance,
+                                    float const scan_distance,
                                     ThinkingInputs const inputs) {
     SANDBOX_PROFILE_SCOPE("fighters::Sim::scan_preferred_navigation");
 
@@ -713,7 +707,6 @@ void Sim::scan_preferred_navigation(NavigationScratch& scratch,
 
     auto const movement_directions{data.view_movement_directions().resolve()};
     auto const move_distances{data.move_distances()};
-    auto const speeds{data.speeds()};
     auto const locations{data.view_locations().resolve()};
 
     for (auto const index : scratch.ready_fighter_indices) {
@@ -725,9 +718,7 @@ void Sim::scan_preferred_navigation(NavigationScratch& scratch,
             continue;
         }
 
-        auto const speed_distance{speeds[element] * avoidance_lookahead_time};
-        auto const requested_distance{std::max(speed_distance, minimum_lookahead_distance)};
-        auto const distance{std::min(move_distance, requested_distance)};
+        auto const distance{std::min(move_distance, scan_distance)};
         auto const start{vector_at(locations, index)};
         scratch.line_of_sight_starts.add(start);
         scratch.line_of_sight_ends.add(start + direction * distance);
@@ -768,8 +759,7 @@ void Sim::scan_preferred_navigation(NavigationScratch& scratch,
 }
 void Sim::scan_alternative_navigation(NavigationScratch& scratch,
                                       float const clearance,
-                                      float const avoidance_lookahead_time,
-                                      float const minimum_lookahead_distance,
+                                      float const scan_distance,
                                       ThinkingInputs const inputs) {
     SANDBOX_PROFILE_SCOPE("fighters::Sim::scan_alternative_navigation");
 
@@ -785,7 +775,6 @@ void Sim::scan_alternative_navigation(NavigationScratch& scratch,
     scratch.line_of_sight_starts.reserve(count);
     scratch.line_of_sight_ends.reserve(count);
     scratch.trace_choice_indices.reserve(count);
-    auto const speeds{data.speeds()};
     auto const move_distances{data.move_distances()};
     auto const locations{data.view_locations().resolve()};
     auto const movement_directions{data.view_movement_directions().resolve()};
@@ -795,9 +784,7 @@ void Sim::scan_alternative_navigation(NavigationScratch& scratch,
 
     for (auto const index : scratch.blocked_fighter_indices) {
         auto const element{static_cast<std::size_t>(index)};
-        auto const speed_distance{speeds[element] * avoidance_lookahead_time};
-        auto const requested_distance{std::max(speed_distance, minimum_lookahead_distance)};
-        auto const lookahead_distance{std::min(move_distances[element], requested_distance)};
+        auto const lookahead_distance{std::min(move_distances[element], scan_distance)};
         auto const start{vector_at(locations, index)};
         auto const frame{
             make_avoidance_frame(vector_at(movement_directions, index), float_biases[element])};
@@ -843,13 +830,12 @@ void Sim::execute_navigation_sweeps(NavigationScratch& scratch,
     scratch.counters.hard_trace_count += trace_count;
 }
 void Sim::select_navigation_alternatives(NavigationScratch& scratch,
-                                         float const safe_progress_time) {
+                                         float const safe_progress_distance) {
     SANDBOX_PROFILE_SCOPE("fighters::Sim::select_navigation_alternatives");
 
     auto const data{entities_.view()};
     auto const n_blocked_fighters{scratch.blocked_fighter_indices.num()};
     auto const locations{data.view_locations().resolve()};
-    auto const speeds{data.speeds()};
     auto const choices{data.avoidance_choice_indices()};
     auto const trace_results{scratch.trace_hits.const_view()};
     auto const hits{trace_results.hits()};
@@ -859,8 +845,6 @@ void Sim::select_navigation_alternatives(NavigationScratch& scratch,
     for (std::uint32_t blocked_index{}; blocked_index < n_blocked_fighters; ++blocked_index) {
         auto const fighter_index{scratch.blocked_fighter_indices[blocked_index]};
         auto const fighter_location{vector_at(locations, fighter_index)};
-        // Partial progress must leave room until the next active scan, including its margin.
-        auto const safe_progress_distance{speeds[fighter_index] * safe_progress_time};
 
         auto const candidate_begin{blocked_index * n_avoidance_choices_};
 
@@ -996,10 +980,6 @@ void Sim::refresh_target_data(ThinkingInputs const inputs) {
         target_radii[index] =
             id.is_valid() ? inputs.spatial_query_manager.entity_type_radius(id.entity_type()) : 0.f;
     }
-    distance_and_squared(data.target_distances(),
-                         data.target_distance_sq(),
-                         data.view_locations().const_view().resolve(),
-                         data.view_target_locations().const_view().resolve());
 }
 
 /* **************************************** */

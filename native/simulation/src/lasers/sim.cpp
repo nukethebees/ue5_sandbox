@@ -17,7 +17,6 @@
 #include <cassert>
 #include <cmath>
 #include <cstdint>
-#include <functional>
 #include <numbers>
 #include <span>
 #include <vector>
@@ -57,7 +56,6 @@ void Sim::simulate(ActionInputs const inputs) {
     SANDBOX_PROFILE_SCOPE("lasers::Sim::simulate");
 
     handle_collisions(inputs);
-    update_locations(dt);
     expire_instances(dt, inputs.pending_removals);
 }
 
@@ -65,7 +63,6 @@ void Sim::simulate(ActionInputs const inputs) {
 void Sim::cleanup_entities(ResolutionCommitInputs const inputs) {
     auto& pending_removals{inputs.pending_removals};
     assert(inputs.clock.phase() == SimulationPhase::ResolutionCommit);
-    std::ranges::sort(pending_removals, std::greater{});
     remove_instances(pending_removals);
 }
 void Sim::finish_action() {
@@ -163,26 +160,9 @@ void Sim::expire_instances(float const dt, std::pmr::vector<LaserIndex>& pending
     auto const count{entities.num()};
     for (auto remaining{count}; remaining > 0; --remaining) {
         auto const index{remaining - 1};
-        if (active[index] != 0 && lifetimes[index] <= 0.f) {
+        if (active[index] == 0 || lifetimes[index] <= 0.f) {
             active[index] = 0;
             pending_removals.push_back(index);
-        }
-    }
-}
-void Sim::update_locations(float const dt) {
-    auto const entities{entities_.view()};
-    auto const count{entities.num()};
-    auto const active{entities.active()};
-    auto const lifetimes{entities.lifetimes_remaining()};
-    auto const locations{entities.view_locations().resolve()};
-    auto const velocities{entities.view_velocities().resolve()};
-
-    for (std::uint32_t index{}; index < count; ++index) {
-        if (active[index] != 0) {
-            auto const step{std::min(dt, std::max(0.f, lifetimes[index]))};
-            set_vector(locations,
-                       index,
-                       vector_at(locations, index) + vector_at(velocities, index) * step);
         }
     }
 }
@@ -245,17 +225,22 @@ void Sim::handle_collisions(ActionInputs const inputs) {
     auto const damages{entities.damages()};
     auto const sources{entities.sources()};
 
-    auto const active{entities_.view().active()};
+    auto const writable{entities_.view()};
+    auto const active{writable.active()};
+    auto const output_locations{writable.view_locations().resolve()};
 
     constexpr float safe_normal_tolerance{1.e-8f};
     for (std::uint32_t entity_index{}; entity_index < n; ++entity_index) {
         auto const element{static_cast<std::size_t>(entity_index)};
-        if (active_rows[element] == 0 || hit_flags[element].value() == 0) {
+        if (active[element] == 0) {
+            continue;
+        }
+        if (hit_flags[element].value() == 0) {
+            set_vector(output_locations, entity_index, vector_at(trace_ends, entity_index));
             continue;
         }
 
         active[element] = 0;
-        inputs.pending_removals.push_back(entity_index);
         auto const damaged_entity{hit_entities[element]};
         if (damaged_entity.is_valid()) {
             auto const instigator{instigator_ids[element]};

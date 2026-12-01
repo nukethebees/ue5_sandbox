@@ -69,7 +69,6 @@ struct Sim {
     // Movement and collision
     /* **************************************** */
     void expire_instances(float dt, std::pmr::vector<LaserIndex>& pending_removals);
-    void update_locations(float dt);
     void handle_collisions(ActionInputs const inputs);
     void remove_instances(std::span<LaserIndex const> indices);
 

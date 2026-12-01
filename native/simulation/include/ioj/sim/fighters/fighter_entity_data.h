@@ -43,7 +43,6 @@ using Columns =
                                       soa_storage_detail::NestedColumn<vectors3f::Schema>,
                                       soa_storage_detail::NestedColumn<vectors3f::Schema>,
                                       float,
-                                      float,
                                       ::ioj::Team,
                                       std::int16_t,
                                       std::int16_t,
@@ -56,7 +55,6 @@ using Columns =
                                       EntityId,
                                       soa_storage_detail::NestedColumn<vectors3f::Schema>,
                                       soa_storage_detail::NestedColumn<vectors3f::Schema>,
-                                      float,
                                       float,
                                       float,
                                       float,
@@ -102,7 +100,6 @@ struct Schema
                     velocities_view.ys(),
                     velocities_view.zs(),
                     source.move_distances(),
-                    source.speeds(),
                     source.teams(),
                     source.navigation_update_countdowns_remaining_ticks(),
                     source.navigation_update_countdowns_periods(),
@@ -123,7 +120,6 @@ struct Schema
                     target_velocities_view.zs(),
                     source.intercept_times(),
                     source.target_distance_sq(),
-                    source.target_distances(),
                     source.target_radii(),
                     source.carrier_launched());
     }
@@ -140,32 +136,30 @@ struct Schema
     auto view_movement_directions(this ColumnReceiver auto&& self) { return column_at<8>(self); }
     auto view_velocities(this ColumnReceiver auto&& self) { return column_at<9>(self); }
     auto move_distances(this ColumnReceiver auto&& self) { return column_at<10>(self); }
-    auto speeds(this ColumnReceiver auto&& self) { return column_at<11>(self); }
-    auto teams(this ColumnReceiver auto&& self) { return column_at<12>(self); }
+    auto teams(this ColumnReceiver auto&& self) { return column_at<11>(self); }
     auto navigation_update_countdowns_remaining_ticks(this ColumnReceiver auto&& self) {
-        return column_at<13>(self);
+        return column_at<12>(self);
     }
     auto navigation_update_countdowns_periods(this ColumnReceiver auto&& self) {
-        return column_at<14>(self);
+        return column_at<13>(self);
     }
-    auto view_separation_steering(this ColumnReceiver auto&& self) { return column_at<15>(self); }
-    auto navigation_risk_tiers(this ColumnReceiver auto&& self) { return column_at<16>(self); }
+    auto view_separation_steering(this ColumnReceiver auto&& self) { return column_at<14>(self); }
+    auto navigation_risk_tiers(this ColumnReceiver auto&& self) { return column_at<15>(self); }
     auto navigation_lower_risk_scan_counts(this ColumnReceiver auto&& self) {
-        return column_at<17>(self);
+        return column_at<16>(self);
     }
-    auto avoidance_choice_indices(this ColumnReceiver auto&& self) { return column_at<18>(self); }
+    auto avoidance_choice_indices(this ColumnReceiver auto&& self) { return column_at<17>(self); }
     auto avoidance_clear_scan_counts(this ColumnReceiver auto&& self) {
-        return column_at<19>(self);
+        return column_at<18>(self);
     }
-    auto attack_cooldowns(this ColumnReceiver auto&& self) { return column_at<20>(self); }
-    auto target_ids(this ColumnReceiver auto&& self) { return column_at<21>(self); }
-    auto view_target_locations(this ColumnReceiver auto&& self) { return column_at<22>(self); }
-    auto view_target_velocities(this ColumnReceiver auto&& self) { return column_at<23>(self); }
-    auto intercept_times(this ColumnReceiver auto&& self) { return column_at<24>(self); }
-    auto target_distance_sq(this ColumnReceiver auto&& self) { return column_at<25>(self); }
-    auto target_distances(this ColumnReceiver auto&& self) { return column_at<26>(self); }
-    auto target_radii(this ColumnReceiver auto&& self) { return column_at<27>(self); }
-    auto carrier_launched(this ColumnReceiver auto&& self) { return column_at<28>(self); }
+    auto attack_cooldowns(this ColumnReceiver auto&& self) { return column_at<19>(self); }
+    auto target_ids(this ColumnReceiver auto&& self) { return column_at<20>(self); }
+    auto view_target_locations(this ColumnReceiver auto&& self) { return column_at<21>(self); }
+    auto view_target_velocities(this ColumnReceiver auto&& self) { return column_at<22>(self); }
+    auto intercept_times(this ColumnReceiver auto&& self) { return column_at<23>(self); }
+    auto target_distance_sq(this ColumnReceiver auto&& self) { return column_at<24>(self); }
+    auto target_radii(this ColumnReceiver auto&& self) { return column_at<25>(self); }
+    auto carrier_launched(this ColumnReceiver auto&& self) { return column_at<26>(self); }
 };
 
 /* **************************************** */
@@ -208,30 +202,28 @@ struct Layout : Pointers::apply<single_allocation_layout::ColumnLayouts> {
     static constexpr std::size_t velocities_ys_column{22ULL};
     static constexpr std::size_t velocities_zs_column{23ULL};
     static constexpr std::size_t move_distances_column{24ULL};
-    static constexpr std::size_t speeds_column{25ULL};
-    static constexpr std::size_t teams_column{26ULL};
-    static constexpr std::size_t navigation_update_countdowns_remaining_ticks_column{27ULL};
-    static constexpr std::size_t navigation_update_countdowns_periods_column{28ULL};
-    static constexpr std::size_t separation_steering_xs_column{29ULL};
-    static constexpr std::size_t separation_steering_ys_column{30ULL};
-    static constexpr std::size_t separation_steering_zs_column{31ULL};
-    static constexpr std::size_t navigation_risk_tiers_column{32ULL};
-    static constexpr std::size_t navigation_lower_risk_scan_counts_column{33ULL};
-    static constexpr std::size_t avoidance_choice_indices_column{34ULL};
-    static constexpr std::size_t avoidance_clear_scan_counts_column{35ULL};
-    static constexpr std::size_t attack_cooldowns_column{36ULL};
-    static constexpr std::size_t target_ids_column{37ULL};
-    static constexpr std::size_t target_locations_xs_column{38ULL};
-    static constexpr std::size_t target_locations_ys_column{39ULL};
-    static constexpr std::size_t target_locations_zs_column{40ULL};
-    static constexpr std::size_t target_velocities_xs_column{41ULL};
-    static constexpr std::size_t target_velocities_ys_column{42ULL};
-    static constexpr std::size_t target_velocities_zs_column{43ULL};
-    static constexpr std::size_t intercept_times_column{44ULL};
-    static constexpr std::size_t target_distance_sq_column{45ULL};
-    static constexpr std::size_t target_distances_column{46ULL};
-    static constexpr std::size_t target_radii_column{47ULL};
-    static constexpr std::size_t carrier_launched_column{48ULL};
+    static constexpr std::size_t teams_column{25ULL};
+    static constexpr std::size_t navigation_update_countdowns_remaining_ticks_column{26ULL};
+    static constexpr std::size_t navigation_update_countdowns_periods_column{27ULL};
+    static constexpr std::size_t separation_steering_xs_column{28ULL};
+    static constexpr std::size_t separation_steering_ys_column{29ULL};
+    static constexpr std::size_t separation_steering_zs_column{30ULL};
+    static constexpr std::size_t navigation_risk_tiers_column{31ULL};
+    static constexpr std::size_t navigation_lower_risk_scan_counts_column{32ULL};
+    static constexpr std::size_t avoidance_choice_indices_column{33ULL};
+    static constexpr std::size_t avoidance_clear_scan_counts_column{34ULL};
+    static constexpr std::size_t attack_cooldowns_column{35ULL};
+    static constexpr std::size_t target_ids_column{36ULL};
+    static constexpr std::size_t target_locations_xs_column{37ULL};
+    static constexpr std::size_t target_locations_ys_column{38ULL};
+    static constexpr std::size_t target_locations_zs_column{39ULL};
+    static constexpr std::size_t target_velocities_xs_column{40ULL};
+    static constexpr std::size_t target_velocities_ys_column{41ULL};
+    static constexpr std::size_t target_velocities_zs_column{42ULL};
+    static constexpr std::size_t intercept_times_column{43ULL};
+    static constexpr std::size_t target_distance_sq_column{44ULL};
+    static constexpr std::size_t target_radii_column{45ULL};
+    static constexpr std::size_t carrier_launched_column{46ULL};
 };
 
 /* **************************************** */
@@ -279,7 +271,6 @@ static_assert(soa_storage_detail::validate_compact_view<CompactView>());
 // velocities_ys: float
 // velocities_zs: float
 // move_distances: float
-// speeds: float
 // teams: ::ioj::Team
 // navigation_update_countdowns_remaining_ticks: std::int16_t
 // navigation_update_countdowns_periods: std::int16_t
@@ -300,7 +291,6 @@ static_assert(soa_storage_detail::validate_compact_view<CompactView>());
 // target_velocities_zs: float
 // intercept_times: float
 // target_distance_sq: float
-// target_distances: float
 // target_radii: float
 // carrier_launched: std::uint8_t
 struct FighterEntityData

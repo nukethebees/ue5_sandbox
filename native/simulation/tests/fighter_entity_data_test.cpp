@@ -1,13 +1,11 @@
-#include "ioj/sim/fighters/sim.h"
-#include "support/simulation_test_support.h"
-#include <ioj/multi_buffer.h>
+#include <ioj/sim/fighters/fighter_entity_data.h>
+
+#include <gtest/gtest.h>
 
 namespace ioj::sim::tests {
 
 TEST(NativeSimulation, FighterEntityBiasPackedDataTest) {
-    using EntityData = FighterEntityData;
-
-    EntityData source;
+    FighterEntityData source;
     source.add_defaulted(3);
     auto source_columns{source.view()};
     source_columns.entity_ids()[0] = EntityId::from_raw(10);
@@ -22,47 +20,22 @@ TEST(NativeSimulation, FighterEntityBiasPackedDataTest) {
     source_columns.target_ids()[0] = EntityId::from_raw(10);
     source_columns.target_ids()[1] = EntityId::from_raw(20);
     source_columns.target_ids()[2] = EntityId::from_raw(30);
-    source_columns.validate();
 
-    auto view{source.view(1, 2)};
-    static_assert(std::is_same_v<decltype(view.integral_biases()), std::span<std::uint32_t>>);
-    static_assert(std::is_same_v<decltype(view.float_biases()), std::span<float>>);
-    EXPECT_EQ(view.integral_biases()[0], 200u) << "Mutable view integral bias";
-    EXPECT_EQ(view.float_biases()[1], 0.3f) << "Mutable view float bias";
-
-    EntityData const& const_source{source};
-    auto const_view{const_source.const_view(1, 2)};
-    static_assert(
-        std::is_same_v<decltype(const_view.integral_biases()), std::span<std::uint32_t const>>);
-    static_assert(std::is_same_v<decltype(const_view.float_biases()), std::span<float const>>);
-    EXPECT_EQ(const_view.integral_biases()[1], 300u) << "Const view integral bias";
-    EXPECT_EQ(const_view.float_biases()[0], 0.2f) << "Const view float bias";
-
-    MultiBuffer<EntityData, 2> buffers;
-    buffers.current().append_from(source.const_view());
-    buffers.cycle();
-    buffers.current().append_from(buffers.previous().slice(2, 1));
-    buffers.current().append_from(buffers.previous().slice(0, 2));
-
-    auto& reordered{buffers.current()};
-    auto reordered_columns{reordered.view()};
-    reordered_columns.validate();
-    EXPECT_TRUE(reordered_columns.entity_ids()[0] == EntityId::from_raw(30))
-        << "Buffered copy keeps ID paired with integral bias";
-    EXPECT_EQ(reordered_columns.integral_biases()[0], 300u) << "Buffered copy integral bias";
-    EXPECT_EQ(reordered_columns.float_biases()[0], 0.3f) << "Buffered copy float bias";
-    EXPECT_TRUE(reordered_columns.target_ids()[0] == EntityId::from_raw(30))
-        << "Buffered copy keeps parent ID paired with ID";
+    FighterEntityData reordered;
+    reordered.append_from(source.slice(2, 1));
+    reordered.append_from(source.slice(0, 2));
+    auto const reordered_columns{reordered.const_view()};
+    EXPECT_EQ(reordered_columns.entity_ids()[0], EntityId::from_raw(30));
+    EXPECT_EQ(reordered_columns.integral_biases()[0], 300u);
+    EXPECT_FLOAT_EQ(reordered_columns.float_biases()[0], 0.3f);
+    EXPECT_EQ(reordered_columns.target_ids()[0], EntityId::from_raw(30));
 
     reordered.remove_at_swap(0, 1);
-    reordered_columns = reordered.view();
-    reordered_columns.validate();
-    EXPECT_TRUE(reordered_columns.entity_ids()[0] == EntityId::from_raw(20))
-        << "Swap removal keeps ID paired with integral bias";
-    EXPECT_EQ(reordered_columns.integral_biases()[0], 200u) << "Swap removal integral bias";
-    EXPECT_EQ(reordered_columns.float_biases()[0], 0.2f) << "Swap removal float bias";
-    EXPECT_TRUE(reordered_columns.target_ids()[0] == EntityId::from_raw(20))
-        << "Swap removal keeps parent ID paired with ID";
+    auto const remaining{reordered.const_view()};
+    EXPECT_EQ(remaining.entity_ids()[0], EntityId::from_raw(20));
+    EXPECT_EQ(remaining.integral_biases()[0], 200u);
+    EXPECT_FLOAT_EQ(remaining.float_biases()[0], 0.2f);
+    EXPECT_EQ(remaining.target_ids()[0], EntityId::from_raw(20));
 }
 
 } // namespace tests

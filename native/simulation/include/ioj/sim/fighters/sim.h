@@ -84,18 +84,16 @@ struct Sim {
     void apply_separation_steering();
     void scan_preferred_navigation(NavigationScratch& scratch,
                                    float clearance,
-                                   float avoidance_lookahead_time,
-                                   float minimum_lookahead_distance,
+                                   float scan_distance,
                                    ThinkingInputs const inputs);
     void scan_alternative_navigation(NavigationScratch& scratch,
                                      float clearance,
-                                     float avoidance_lookahead_time,
-                                     float minimum_lookahead_distance,
+                                     float scan_distance,
                                      ThinkingInputs const inputs);
     void execute_navigation_sweeps(NavigationScratch& scratch,
                                    float clearance,
                                    ThinkingInputs const inputs);
-    void select_navigation_alternatives(NavigationScratch& scratch, float safe_progress_time);
+    void select_navigation_alternatives(NavigationScratch& scratch, float safe_progress_distance);
     void apply_navigation_choices(NavigationScratch const& scratch);
 
     /* **************************************** */
