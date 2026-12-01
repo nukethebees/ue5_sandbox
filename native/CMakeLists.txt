@@ -51,11 +51,7 @@ if(IOJ_WITH_TRACY)
   ioj_apply_native_abi(TracyClient)
   target_link_libraries(TracyClient PRIVATE "$<BUILD_LOCAL_INTERFACE:ioj::asan>")
 
-  if(CMAKE_CXX_COMPILER_ID MATCHES "Clang")
-    target_compile_options(TracyClient PRIVATE -Wno-format -Wno-unused-value)
-  elseif(MSVC)
-    target_compile_options(TracyClient PRIVATE /wd4477 /wd4552)
-  endif()
+  target_compile_options(TracyClient PRIVATE -Wno-format -Wno-unused-value)
   set_target_properties(TracyClient PROPERTIES OUTPUT_NAME SandboxTracyClient)
 
   if(IOJ_WITH_UNREAL)

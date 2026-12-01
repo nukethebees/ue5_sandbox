@@ -53,9 +53,17 @@ if(IOJ_WITH_UNREAL)
     ARCHIVE_OUTPUT_DIRECTORY
       "${IOJ_NATIVE_OUTPUT_ROOT}/Highway/${IOJ_NATIVE_TOOLCHAIN}/${UE_PLATFORM}/${UE_CONFIGURATION}"
   )
-  set(IOJ_CPU_FEATURES_SOURCE_DIRECTORY "${CMAKE_CURRENT_LIST_DIR}/cpu_features")
-  add_subdirectory(cpu_features_integration EXCLUDE_FROM_ALL)
-  unset(IOJ_CPU_FEATURES_SOURCE_DIRECTORY)
+  add_library(cpu_features STATIC EXCLUDE_FROM_ALL)
+  add_library(CpuFeatures::cpu_features ALIAS cpu_features)
+  target_sources(cpu_features
+    PRIVATE
+      cpu_features/src/impl_x86_windows.c
+  )
+  set_property(TARGET cpu_features PROPERTY C_STANDARD 99)
+  target_include_directories(cpu_features
+    PUBLIC
+      "${CMAKE_CURRENT_SOURCE_DIR}/cpu_features/include"
+  )
   ioj_apply_native_abi(cpu_features)
 endif()
 

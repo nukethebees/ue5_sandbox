@@ -7,25 +7,19 @@ add_library(ioj::codegen_warning_exceptions ALIAS ioj_codegen_warning_exceptions
 add_library(ioj_clang_strict INTERFACE)
 add_library(ioj::clang_strict ALIAS ioj_clang_strict)
 
-if(IOJ_MSVC_FRONTEND)
+if(IOJ_IS_CLANG_CL)
   target_add_supported_compile_options(ioj_warning_level /W4 /wd4324)
-  if(CMAKE_CXX_COMPILER_ID MATCHES "Clang")
-    target_add_supported_compile_options(ioj_codegen_warning_exceptions
-      -Wno-missing-designated-field-initializers
-      -Wno-missing-field-initializers
-    )
-  endif()
 else()
   target_add_supported_compile_options(ioj_warning_level
     -Wall
     -Wextra
     -Wpedantic
   )
-  target_add_supported_compile_options(ioj_codegen_warning_exceptions
-    -Wno-missing-designated-field-initializers
-    -Wno-missing-field-initializers
-  )
 endif()
+target_add_supported_compile_options(ioj_codegen_warning_exceptions
+  -Wno-missing-designated-field-initializers
+  -Wno-missing-field-initializers
+)
 
 if(IOJ_IS_CLANG_CL)
   set(ioj_clang_additional_warnings

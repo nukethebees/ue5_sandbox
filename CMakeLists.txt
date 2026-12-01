@@ -15,13 +15,15 @@ include(cmake/runtime_dependencies.cmake)
 
 set_property(GLOBAL PROPERTY USE_FOLDERS ON)
 
-include(cmake/compiler_detection.cmake)
 include(cmake/llvm_tools.cmake)
 include(cmake/rust_host_tools.cmake)
 include(cmake/ue_cache_vars.cmake)
 
-ioj_is_msvc_frontend(IOJ_MSVC_FRONTEND)
-ioj_is_clang_cl(IOJ_IS_CLANG_CL)
+if(CMAKE_CXX_COMPILER_FRONTEND_VARIANT STREQUAL "MSVC")
+  set(IOJ_IS_CLANG_CL TRUE)
+else()
+  set(IOJ_IS_CLANG_CL FALSE)
+endif()
 
 option(IOJ_WITH_UNREAL "Configure Unreal Engine integration and targets" ON)
 option(IOJ_ENABLE_ASAN "Instrument native targets with AddressSanitizer" OFF)
@@ -41,8 +43,6 @@ add_subdirectory(cmake)
 if(IOJ_ENABLE_ASAN)
   set(CMAKE_RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/bin")
 endif()
-
-set(IOJ_HAS_PYTHON ${Python3_Interpreter_FOUND})
 
 sandbox_add_rust_host_tool(
   benchmark-tools

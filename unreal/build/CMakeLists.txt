@@ -1,19 +1,11 @@
-set(sandbox_unreal_native_dependency_targets
-  sbx-mimalloc
-  native-core
-  native-ismc
-  native-ui
-  native-presentation
-  native-profiles
-)
-set(sandbox_unreal_native_dependencies)
-foreach(sandbox_unreal_dependency IN LISTS sandbox_unreal_native_dependency_targets)
-  if(TARGET ${sandbox_unreal_dependency})
-    list(APPEND sandbox_unreal_native_dependencies ${sandbox_unreal_dependency})
-  endif()
-endforeach()
 add_custom_target(unreal-native-dependencies
-  DEPENDS ${sandbox_unreal_native_dependencies}
+  DEPENDS
+    sbx-mimalloc
+    native-core
+    native-ismc
+    native-ui
+    native-presentation
+    native-profiles
 )
 set_property(TARGET unreal-native-dependencies PROPERTY FOLDER "Sandbox/Unreal/Dependencies")
 

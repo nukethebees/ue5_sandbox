@@ -27,7 +27,7 @@ endfunction()
 
 add_library(ioj_cxx_conformance INTERFACE)
 add_library(ioj::cxx_conformance ALIAS ioj_cxx_conformance)
-if(IOJ_MSVC_FRONTEND)
+if(IOJ_IS_CLANG_CL)
   target_compile_options(ioj_cxx_conformance INTERFACE "$<$<COMPILE_LANGUAGE:CXX>:/permissive->")
 endif()
 
@@ -55,7 +55,7 @@ add_library(ioj::fp_precise ALIAS ioj_fp_precise)
 add_library(ioj_debug_symbols INTERFACE)
 add_library(ioj::debug_symbols ALIAS ioj_debug_symbols)
 
-if(IOJ_MSVC_FRONTEND)
+if(IOJ_IS_CLANG_CL)
   target_compile_options(ioj_release_optimization INTERFACE
     "$<${ioj_release_configuration}:/O2>"
     "$<${ioj_release_configuration}:/Ot>"
