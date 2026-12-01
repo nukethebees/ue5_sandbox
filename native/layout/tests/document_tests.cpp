@@ -424,10 +424,16 @@ INSTANTIATE_TEST_SUITE_P(
 
 TEST(DocumentEdit, EnumAndRecordChildrenUseNamedOperations) {
     EditorSession editor;
-    auto doc{editor.from_source(R"((module game :header "Game.h"
+    auto doc{editor.from_source(R"((module flags :header "Flags.h"
+        (record Options :layout packed (member locked bool :bits 1)
+            (group Flags locked)
+            (projections (cpp :storage std::uint8_t))))
+    (module game :header "Game.h"
         (enum State std::uint8_t (value Idle) (value Running)
     (projections (cpp)))
         (record Position (member x float) (member y float)
+            (member options @flags/Options :inline-members true)
+            (group Horizontal x locked)
     (projections (cpp)))))")};
     ASSERT_TRUE(doc.valid()) << diagnostic_messages(editor);
     auto tx{doc.transaction()};
@@ -437,6 +443,8 @@ TEST(DocumentEdit, EnumAndRecordChildrenUseNamedOperations) {
     tx.reorder_enumerator("game", "State", "Done", 0);
     tx.delete_enumerator("game", "State", "Idle");
     tx.set_member_count("game", "Position", "x", 3);
+    tx.rename_member("game", "Position", "x", "offset");
+    tx.rename_member("flags", "Options", "locked", "fixed");
     tx.set_member_type("game", "Position", "y", "double");
     tx.add_member("game", "Position", "z", "float");
     tx.rename_member("game", "Position", "z", "height");
@@ -447,9 +455,16 @@ TEST(DocumentEdit, EnumAndRecordChildrenUseNamedOperations) {
     EXPECT_FALSE(enumeration.contains("Idle"));
     EXPECT_NE(enumeration.find('4'), std::string::npos);
     auto const record{doc.declaration_source("game", "Position").value()};
-    EXPECT_LT(record.find("height"), record.find("member x"));
+    EXPECT_LT(record.find("height"), record.find("member offset"));
     EXPECT_TRUE(record.contains(":count 3"));
     EXPECT_TRUE(record.contains("double"));
+    EXPECT_TRUE(record.contains("(group Horizontal offset fixed)"));
+    EXPECT_TRUE(doc.declaration_source("flags", "Options").value().contains("(group Flags fixed)"));
+    ASSERT_TRUE(doc.undo());
+    EXPECT_TRUE(
+        doc.declaration_source("game", "Position").value().contains("(group Horizontal x locked)"));
+    ASSERT_TRUE(doc.redo());
+    EXPECT_EQ(doc.declaration_source("game", "Position").value(), record);
 }
 
 TEST(DocumentHistory, ReplaysCoordinatedEditsAcrossSeveralTransactions) {

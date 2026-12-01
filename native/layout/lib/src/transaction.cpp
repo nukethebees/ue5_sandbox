@@ -5,8 +5,10 @@
 #include <ioj/layout/editor_session.hpp>
 
 #include <codegen/ast/cpp_types.h>
+#include <codegen/schema/child_occurrences.h>
 #include <codegen/schema/declaration_schema.h>
 #include <codegen/schema/declarations.h>
+#include <codegen/schema/record_schemas.h>
 #include <codegen/schema/type_reference_traversal.h>
 #include <codegen/source_loader.h>
 #include <lispb/compiler_storage.h>
@@ -367,6 +369,65 @@ void repair_member_metadata(DocumentState& state,
                 active.pop_back();
             };
             walk(walk, {module, root}, {}, {}, {}, {}, false);
+        }
+    }
+}
+
+void rename_group_field(DocumentState& state,
+                        Manifest& manifest,
+                        ModuleHandle field_module,
+                        DeclarationHandle field_record,
+                        lispb::StringId before,
+                        lispb::StringId after) {
+    auto& store{manifest.declarations};
+    auto const& children{store.child_occurrences};
+    auto const module_count{manifest.modules.size()};
+    for (std::size_t index{}; index < module_count; ++index) {
+        auto const module{manifest.modules[index]};
+        if (module.kind() != ModuleKind::normal) {
+            continue;
+        }
+
+        auto declarations{declarations_of(store, module)};
+        bool changed{};
+        for (auto& record : declarations) {
+            if (record.kind() != DeclarationKind::record || store.records.groups[record].empty()) {
+                continue;
+            }
+
+            if (record != field_record &&
+                !std::ranges::any_of(store.items(store.records.members[record]), [&](auto member) {
+                    return children.member_visibility[member] == MemberVisibility::inline_members &&
+                           references_declaration(
+                               manifest, module, children.type[member], field_module, field_record);
+                })) {
+                continue;
+            }
+
+            auto const groups{store.items(store.records.groups[record])};
+            std::vector<RecordGroup> updated{groups.begin(), groups.end()};
+            bool renamed{};
+            for (auto& group : updated) {
+                auto const members{store.items(group.members)};
+                if (std::ranges::contains(members, before)) {
+                    std::vector<lispb::StringId> names{members.begin(), members.end()};
+                    std::ranges::replace(names, before, after);
+                    group.members = store.range(names);
+                    renamed = true;
+                }
+            }
+
+            if (renamed) {
+                auto const previous{record};
+                record = store.records.clone(previous);
+                store.records.groups[record] = store.range(updated);
+                state.inherit_declaration(previous, record);
+                changed = true;
+            }
+        }
+
+        if (changed) {
+            publish_module(state, manifest, index, declarations);
         }
     }
 }
@@ -1298,6 +1359,7 @@ void Transaction::apply(DocumentState& state, Manifest& manifest, std::size_t en
             continue;
         }
         auto replacement{previous};
+        bool renamed_visible_field{};
         if (kind == TransactionKind::packed_storage) {
             if (!packed_declaration(store, previous)) {
                 throw std::invalid_argument{"Expected a packed record or union declaration"};
@@ -1476,6 +1538,11 @@ void Transaction::apply(DocumentState& state, Manifest& manifest, std::size_t en
                 }
                 if constexpr (std::is_same_v<Id, ChildOccurrenceId>) {
                     if (kind == TransactionKind::rename_member) {
+                        auto const original{range[position]};
+                        renamed_visible_field =
+                            previous.kind() == DeclarationKind::record &&
+                            columns.kind[original] != ChildOccurrenceKind::reserved &&
+                            columns.member_visibility[original] == MemberVisibility::named;
                         for (auto& child : children) {
                             auto const tag{columns.tag[columns.index(child)]};
                             if (tag && strings.view(*tag) == child_name) {
@@ -1518,6 +1585,14 @@ void Transaction::apply(DocumentState& state, Manifest& manifest, std::size_t en
             }
             values[index] = replacement;
             publish_module(state, manifest, module, values);
+            if (renamed_visible_field) {
+                rename_group_field(state,
+                                   manifest,
+                                   manifest.modules[module],
+                                   replacement,
+                                   strings.intern(child_name),
+                                   strings.intern(text));
+            }
             if (kind == TransactionKind::rename_enumerator) {
                 rename_discriminator_case(
                     state, manifest, manifest.modules[module], replacement, child_name, text);
