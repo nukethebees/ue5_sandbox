@@ -153,20 +153,20 @@ struct LevelSim {
     SimClock clock_;
 
     LevelMemoryManager memory_manager_;
-    SimulationFrameEvents frame_events_{memory_manager_.game_memory()};
-    EntityLedger entity_ledger_{memory_manager_.game_memory()};
-    DamageQueue damage_queue_;
-    EntityTables entity_tables_{memory_manager_.game_memory()};
-    SpatialQueryManager spatial_queries_;
+    SimulationFrameEvents frame_events_{memory_manager_.level_memory()};
+    EntityLedger entity_ledger_{memory_manager_.level_memory()};
+    DamageQueue damage_queue_{memory_manager_.level_memory()};
+    EntityTables entity_tables_{memory_manager_.level_memory()};
+    SpatialQueryManager spatial_queries_{memory_manager_.level_memory()};
     OverlapHandler overlap_handler_;
     std::pmr::vector<EntityId> overlap_candidates_;
 
-    lasers::Sim lasers_simulation_;
+    lasers::Sim lasers_simulation_{memory_manager_.level_memory()};
     std::optional<player::Sim> player_ship_simulation_;
-    fighters::Sim fighters_simulation_;
-    capital_ships::Sim capital_ships_simulation_;
-    turrets::Sim turrets_simulation_;
-    spinners::Sim spinners_simulation_;
+    fighters::Sim fighters_simulation_{memory_manager_.level_memory()};
+    capital_ships::Sim capital_ships_simulation_{memory_manager_.level_memory()};
+    turrets::Sim turrets_simulation_{memory_manager_.level_memory()};
+    spinners::Sim spinners_simulation_{memory_manager_.level_memory()};
 
     tasks::TaskManager task_manager_;
     ConditionManager conditions_;

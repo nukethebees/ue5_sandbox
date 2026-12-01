@@ -6,10 +6,15 @@
 #include <ioj/sim/entities/entity_lookup_tables.h>
 #include <ioj/sim/index_span.h>
 
+#include <memory_resource>
+
 namespace ioj::sim {
 // Collect damage events for resolution by entity type.
 class DamageQueue {
   public:
+    explicit DamageQueue(std::pmr::memory_resource& memory = *std::pmr::get_default_resource())
+        : events_{memory} {}
+
     void append(DirectDamageEvents::CompactConstView events) { events_.append_from(events); }
     void reset() {
         events_.reset();

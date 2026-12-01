@@ -40,4 +40,13 @@ class EnumArray {
 
     std::array<T, count> elements_{};
 };
+
+template <typename... Enums, typename Factory>
+auto make_enum_array(Factory&& factory) {
+    return [&factory]<std::size_t... Indices>(std::index_sequence<Indices...>) {
+        using Value = decltype(factory());
+        return EnumArray<Value, Enums...>{
+            std::array<Value, sizeof...(Indices)>{(static_cast<void>(Indices), factory())...}};
+    }(std::make_index_sequence<(enum_count<Enums>() * ...)>{});
+}
 }

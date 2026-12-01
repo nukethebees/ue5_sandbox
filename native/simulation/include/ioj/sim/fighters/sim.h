@@ -13,6 +13,7 @@
 #include <cassert>
 #include <cstddef>
 #include <cstdint>
+#include <memory_resource>
 #include <span>
 
 namespace ioj::sim {
@@ -33,7 +34,8 @@ class ResolutionCommitInterface;
 struct Sim {
     using EntityStorage = FighterEntityData;
 
-    Sim() = default;
+    explicit Sim(std::pmr::memory_resource& memory = *std::pmr::get_default_resource())
+        : entities_{memory} {}
     Sim(Sim const&) = delete;
     Sim(Sim&&) = delete;
     auto operator=(Sim const&) -> Sim& = delete;

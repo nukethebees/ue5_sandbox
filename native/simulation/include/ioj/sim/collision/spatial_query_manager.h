@@ -12,6 +12,7 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <memory_resource>
 #include <span>
 #include <utility>
 
@@ -36,7 +37,9 @@ struct SpatialQueryManager {
     /* **************************************** */
     // Construction and setup
     /* **************************************** */
-    SpatialQueryManager() = default;
+    explicit SpatialQueryManager(
+        std::pmr::memory_resource& memory = *std::pmr::get_default_resource())
+        : collision_system_{memory} {}
     SpatialQueryManager(SpatialQueryManager const&) = delete;
     SpatialQueryManager(SpatialQueryManager&&) = delete;
     auto operator=(SpatialQueryManager const&) -> SpatialQueryManager& = delete;
@@ -118,7 +121,9 @@ struct SpatialQueryManager {
     /* **************************************** */
     // Collision and spatial-index lifecycle
     /* **************************************** */
-    void set_static_collision(collision::WorldAABBs bounds);
+    void set_static_collision(
+        collision::WorldAABBs bounds,
+        std::pmr::memory_resource& scratch = *std::pmr::get_default_resource());
     void refresh_spatial_index(LevelReadAccess const& level);
     void detect_overlaps(EntityLookupTables const& lookups,
                          std::span<EntityId const> overlap_candidates,

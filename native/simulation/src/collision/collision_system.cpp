@@ -19,6 +19,7 @@
 #include <oneapi/tbb/parallel_for.h>
 
 #include <algorithm>
+#include <memory_resource>
 #include <numeric>
 #include <utility>
 
@@ -31,8 +32,8 @@ void CollisionSystem::initialise(CollisionGridSpec const grid_spec,
     uniform_grid_.set_spec(grid_spec);
     entity_aabbs_ = bounds;
 }
-void CollisionSystem::set_static_collision(WorldAABBs bounds) {
-    uniform_grid_.set_static_aabbs(std::move(bounds));
+void CollisionSystem::set_static_collision(WorldAABBs bounds, std::pmr::memory_resource& scratch) {
+    uniform_grid_.set_static_aabbs(std::move(bounds), scratch);
 }
 
 /* **************************************** */

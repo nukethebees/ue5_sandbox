@@ -6,7 +6,9 @@
 #include <cassert>
 #include <cstddef>
 #include <limits>
+#include <memory_resource>
 #include <utility>
+#include <vector>
 
 namespace ioj::sim::collision {
 /* **************************************** */
@@ -19,10 +21,11 @@ void CollisionGridStaticStorage::reset() noexcept {
     range_counts_.clear();
     aabb_indices_.clear();
 }
-void CollisionGridStaticStorage::set_aabbs(WorldAABBs aabbs) noexcept {
+void CollisionGridStaticStorage::set_aabbs(WorldAABBs aabbs) {
     aabbs_ = std::move(aabbs);
 }
-auto CollisionGridStaticStorage::rebuild(CollisionGridSpec const spec)
+auto CollisionGridStaticStorage::rebuild(CollisionGridSpec const spec,
+                                         std::pmr::memory_resource& scratch)
     -> std::expected<void, StaticGridBuildError> {
     using Result = std::expected<void, StaticGridBuildError>;
 
@@ -34,11 +37,17 @@ auto CollisionGridStaticStorage::rebuild(CollisionGridSpec const spec)
     range_counts_.clear();
     aabb_indices_.clear();
 
+    if (aabbs_.is_empty()) {
+        cell_range_indices_.clear();
+        return {};
+    }
+
     auto const cell_count{num_cells(spec).value()};
     auto const row_stride{spec.dimensions.x()};
     auto const plane_stride{row_stride * spec.dimensions.y()};
     cell_range_indices_.assign(static_cast<std::size_t>(cell_count), invalid_cell_range_index);
-    std::vector<CellMembershipCount> cell_counts(static_cast<std::size_t>(cell_count));
+    std::pmr::vector<CellMembershipCount> cell_counts(static_cast<std::size_t>(cell_count),
+                                                      &scratch);
 
     auto const aabbs{aabbs_.const_view()};
     assert(aabbs.num() <= invalid_aabb_index);
@@ -105,7 +114,7 @@ auto CollisionGridStaticStorage::rebuild(CollisionGridSpec const spec)
 
     // Fill packed AABB indices using range offsets as write cursors.
     aabb_indices_.resize(static_cast<std::size_t>(membership_count));
-    auto write_indices{range_offsets_};
+    std::pmr::vector<RangeOffset> write_indices{range_offsets_, &scratch};
     for (StaticGeometryIndex::value_type aabb_index{}; aabb_index < aabb_count; ++aabb_index) {
         auto const min_point{min_points[aabb_index]};
         auto const max_point{max_points[aabb_index]};

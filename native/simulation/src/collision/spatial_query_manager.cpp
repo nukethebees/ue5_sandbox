@@ -20,6 +20,7 @@
 #include <cmath>
 #include <cstddef>
 #include <format>
+#include <memory_resource>
 #include <utility>
 
 namespace {
@@ -442,8 +443,9 @@ void SpatialQueryManager::copy_entity_motion(EntityLookupTables const& lookups,
 /* **************************************** */
 // Collision and spatial-index lifecycle
 /* **************************************** */
-void SpatialQueryManager::set_static_collision(collision::WorldAABBs bounds) {
-    collision_system_.set_static_collision(std::move(bounds));
+void SpatialQueryManager::set_static_collision(collision::WorldAABBs bounds,
+                                               std::pmr::memory_resource& scratch) {
+    collision_system_.set_static_collision(std::move(bounds), scratch);
 }
 void SpatialQueryManager::refresh_spatial_index(LevelReadAccess const& level) {
     SANDBOX_PROFILE_SCOPE("SpatialQueryManager::refresh_spatial_index");

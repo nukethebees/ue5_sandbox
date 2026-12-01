@@ -7,6 +7,7 @@
 #include <cstdint>
 #include <expected>
 #include <limits>
+#include <memory_resource>
 #include <span>
 #include <vector>
 
@@ -44,9 +45,17 @@ class CollisionGridStaticStorage {
     /* **************************************** */
     // Storage lifecycle and building
     /* **************************************** */
+    explicit CollisionGridStaticStorage(std::pmr::memory_resource& memory)
+        : aabbs_{memory}
+        , cell_range_indices_{&memory}
+        , range_offsets_{&memory}
+        , range_counts_{&memory}
+        , aabb_indices_{&memory} {}
+
     void reset() noexcept;
-    void set_aabbs(WorldAABBs aabbs) noexcept;
-    [[nodiscard]] auto rebuild(CollisionGridSpec spec) -> std::expected<void, StaticGridBuildError>;
+    void set_aabbs(WorldAABBs aabbs);
+    [[nodiscard]] auto rebuild(CollisionGridSpec spec, std::pmr::memory_resource& scratch)
+        -> std::expected<void, StaticGridBuildError>;
 
     /* **************************************** */
     // Accessors
@@ -62,9 +71,9 @@ class CollisionGridStaticStorage {
     // Range -> range_offsets_/range_counts_ -> aabb_indices_ slice -> aabbs_.
     // Empty cells map to invalid_cell_range_index.
     WorldAABBs aabbs_;
-    std::vector<CellRangeIndex> cell_range_indices_;
-    std::vector<RangeOffset> range_offsets_;
-    std::vector<RangeCount> range_counts_;
-    std::vector<AabbIndex> aabb_indices_;
+    std::pmr::vector<CellRangeIndex> cell_range_indices_;
+    std::pmr::vector<RangeOffset> range_offsets_;
+    std::pmr::vector<RangeCount> range_counts_;
+    std::pmr::vector<AabbIndex> aabb_indices_;
 };
 } // namespace ioj::sim::collision

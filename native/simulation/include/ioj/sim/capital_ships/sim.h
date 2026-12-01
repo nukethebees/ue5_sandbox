@@ -10,6 +10,7 @@
 #include <ioj/sim/levels/level_spawn_tables.h>
 
 #include <cstdint>
+#include <memory_resource>
 #include <span>
 #include <vector>
 
@@ -29,7 +30,8 @@ class SpawnInterface;
 struct Sim {
     using EntityStorage = CapitalEntityData;
 
-    Sim() = default;
+    explicit Sim(std::pmr::memory_resource& memory = *std::pmr::get_default_resource())
+        : entities_{memory} {}
     Sim(Sim const&) = delete;
     Sim(Sim&&) = delete;
     auto operator=(Sim const&) -> Sim& = delete;

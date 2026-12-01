@@ -7,12 +7,15 @@
 #include <ioj/sim/entities/health_type.h>
 
 #include <cstdint>
+#include <memory_resource>
 
 namespace ioj::sim {
 class DamageQueue;
 
 struct OverlapHandler {
-    explicit OverlapHandler(Positive<Health::value_type> damage_per_overlap_detection) noexcept;
+    explicit OverlapHandler(
+        Positive<Health::value_type> damage_per_overlap_detection,
+        std::pmr::memory_resource& memory = *std::pmr::get_default_resource()) noexcept;
 
     void handle(collision::DetectedOverlapsView overlaps, DamageQueue& events);
   private:

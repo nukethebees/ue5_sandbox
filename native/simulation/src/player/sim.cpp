@@ -87,7 +87,8 @@ void Sim::set_config(PlayerSimConfig const& new_config) noexcept {
 }
 
 Sim::Sim(std::pmr::memory_resource& memory)
-    : input_queue_{memory}
+    : speed_samples{&memory}
+    , input_queue_{memory}
     , health_changes_{&memory} {}
 
 /* **************************************** */

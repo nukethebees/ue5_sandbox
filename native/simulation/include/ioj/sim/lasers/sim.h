@@ -7,6 +7,7 @@
 #include <ioj/sim/lasers/phase_inputs.h>
 
 #include <cstdint>
+#include <memory_resource>
 #include <span>
 #include <vector>
 
@@ -30,7 +31,9 @@ struct Sim {
     /* **************************************** */
     // Construction and access
     /* **************************************** */
-    Sim() = default;
+    explicit Sim(std::pmr::memory_resource& memory = *std::pmr::get_default_resource())
+        : entities_{memory}
+        , pending_spawns_{memory} {}
     Sim(Sim const&) = delete;
     Sim(Sim&&) = delete;
     auto operator=(Sim const&) -> Sim& = delete;

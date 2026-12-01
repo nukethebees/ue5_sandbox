@@ -2,10 +2,13 @@
 
 #include <ioj/sim/damage_queue.h>
 
+#include <memory_resource>
+
 namespace ioj::sim {
-OverlapHandler::OverlapHandler(
-    Positive<Health::value_type> const damage_per_overlap_detection) noexcept
-    : damage_per_overlap_detection_{damage_per_overlap_detection} {}
+OverlapHandler::OverlapHandler(Positive<Health::value_type> const damage_per_overlap_detection,
+                               std::pmr::memory_resource& memory) noexcept
+    : damage_per_overlap_detection_{damage_per_overlap_detection}
+    , damage_events_{memory} {}
 
 void OverlapHandler::handle(collision::DetectedOverlapsView const overlaps, DamageQueue& events) {
     overlaps.entity_static_overlaps.validate();

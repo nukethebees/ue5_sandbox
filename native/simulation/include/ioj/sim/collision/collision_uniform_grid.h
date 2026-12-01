@@ -12,6 +12,7 @@
 #include <cassert>
 #include <cstddef>
 #include <cstdint>
+#include <memory_resource>
 #include <optional>
 #include <span>
 #include <string>
@@ -24,7 +25,10 @@ struct CollisionUniformGrid {
     /* **************************************** */
     // Construction and lifecycle
     /* **************************************** */
-    CollisionUniformGrid() = default;
+    explicit CollisionUniformGrid(
+        std::pmr::memory_resource& memory = *std::pmr::get_default_resource())
+        : entity_storage_{memory}
+        , static_storage_{memory} {}
     CollisionUniformGrid(CollisionUniformGrid const&) = delete;
     CollisionUniformGrid(CollisionUniformGrid&&) = delete;
     auto operator=(CollisionUniformGrid const&) -> CollisionUniformGrid& = delete;
@@ -53,7 +57,8 @@ struct CollisionUniformGrid {
     /* **************************************** */
     // Static collision
     /* **************************************** */
-    void set_static_aabbs(WorldAABBs static_aabbs);
+    void set_static_aabbs(WorldAABBs static_aabbs,
+                          std::pmr::memory_resource& scratch = *std::pmr::get_default_resource());
     auto static_aabbs() const noexcept -> WorldAABBs const& { return static_storage_.aabbs(); }
 
     /* **************************************** */
@@ -122,7 +127,7 @@ struct CollisionUniformGrid {
     /* **************************************** */
     // Static-grid building
     /* **************************************** */
-    void rebuild_static_grid();
+    void rebuild_static_grid(std::pmr::memory_resource& scratch);
 
     /* **************************************** */
     // Tracing

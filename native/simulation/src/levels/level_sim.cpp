@@ -31,9 +31,9 @@ LevelSim::LevelSim(LevelSimInitData data, std::pmr::memory_resource& memory,
           data.tick_memory_capacity_bytes,
           data.phase_memory_capacity_bytes,
       }
-    , overlap_handler_{data.collision.overlap_response.damage_per_overlap_detection}
-    , overlap_candidates_{&memory_manager_.game_memory()}
-    , task_manager_{memory_manager_.game_memory()}
+    , overlap_handler_{data.collision.overlap_response.damage_per_overlap_detection, memory_manager_.level_memory()}
+    , overlap_candidates_{&memory_manager_.level_memory()}
+    , task_manager_{memory_manager_.level_memory()}
     , conditions_{std::move(data.conditions)}
     , timers_{std::move(data.timers)}
     , level_metadata_{std::move(data.level_metadata)}
@@ -43,11 +43,16 @@ LevelSim::LevelSim(LevelSimInitData data, std::pmr::memory_resource& memory,
           data.fighters.max_live_auto_spawned_fighters.get(),
           data.participating_team_count,
           data.fighters.avoidance_clearance_buffer,
-          memory_manager_.game_memory(),
+          memory_manager_.level_memory(),
       }
     {
     spatial_queries_.initialise(data.collision.grid_spec, data.collision.entity_bounds);
-    spatial_queries_.set_static_collision(std::move(data.collision.static_bounds));
+    {
+        auto& scratch{memory_manager_.phase_memory()};
+        FrameScratchScope scope{scratch};
+        spatial_queries_.set_static_collision(std::move(data.collision.static_bounds), scratch);
+    }
+
     initialise_subsystems(data);
 
     spawn_manager_.initialise(event_manager_.spawn_count() +
@@ -133,7 +138,7 @@ auto LevelSim::level_spawn_context() -> LevelSpawnContext {
 }
 void LevelSim::initialise_subsystems(LevelSimInitData const& data) {
     if (data.player) {
-        auto& simulation{player_ship_simulation_.emplace(memory_manager_.game_memory())};
+        auto& simulation{player_ship_simulation_.emplace(memory_manager_.level_memory())};
         player::InitialisationInterface{simulation}.initialise(
             *data.player, entity_tables_, entity_ledger_, clock_);
     }

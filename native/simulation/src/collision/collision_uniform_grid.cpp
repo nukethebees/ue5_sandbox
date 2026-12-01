@@ -18,6 +18,7 @@
 #include <cstddef>
 #include <format>
 #include <limits>
+#include <memory_resource>
 #include <utility>
 
 namespace ioj::sim::collision {
@@ -35,7 +36,9 @@ void CollisionUniformGrid::reset() {
     storage.aabbs.reset();
     storage.cell_write_indices.clear();
     storage.rebuild_entity_data.reset();
-    storage.entity_row_to_aabb_row = {};
+    for (auto& rows : storage.entity_row_to_aabb_row) {
+        rows.clear();
+    }
 
     static_storage_.reset();
 }
@@ -90,7 +93,8 @@ auto CollisionUniformGrid::to_string(collision::CellCoord const value) -> std::s
 /* **************************************** */
 // Static collision
 /* **************************************** */
-void CollisionUniformGrid::set_static_aabbs(WorldAABBs static_aabbs) {
+void CollisionUniformGrid::set_static_aabbs(WorldAABBs static_aabbs,
+                                            std::pmr::memory_resource& scratch) {
     SANDBOX_PROFILE_SCOPE("CollisionUniformGrid::set_static_aabbs");
 
     if (!is_configured()) {
@@ -98,12 +102,12 @@ void CollisionUniformGrid::set_static_aabbs(WorldAABBs static_aabbs) {
     }
 
     static_storage_.set_aabbs(std::move(static_aabbs));
-    rebuild_static_grid();
+    rebuild_static_grid(scratch);
 }
-void CollisionUniformGrid::rebuild_static_grid() {
+void CollisionUniformGrid::rebuild_static_grid(std::pmr::memory_resource& scratch) {
     SANDBOX_PROFILE_SCOPE("CollisionUniformGrid::rebuild_static_grid");
 
-    auto const result{static_storage_.rebuild(spec_)};
+    auto const result{static_storage_.rebuild(spec_, scratch)};
     if (!result) {
         auto const error{result.error()};
         fatal_error(

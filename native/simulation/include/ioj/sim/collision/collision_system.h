@@ -6,6 +6,7 @@
 #include <ioj/sim/entities/entity_id.h>
 
 #include <cstdint>
+#include <memory_resource>
 #include <span>
 
 namespace ioj {
@@ -29,14 +30,15 @@ class CollisionSystem {
     /* **************************************** */
     // Construction and setup
     /* **************************************** */
-    CollisionSystem() = default;
+    explicit CollisionSystem(std::pmr::memory_resource& memory)
+        : uniform_grid_{memory} {}
     CollisionSystem(CollisionSystem const&) = delete;
     CollisionSystem(CollisionSystem&&) = delete;
     auto operator=(CollisionSystem const&) -> CollisionSystem& = delete;
     auto operator=(CollisionSystem&&) -> CollisionSystem& = delete;
 
     void initialise(CollisionGridSpec grid_spec, EntityAABBs const& bounds);
-    void set_static_collision(WorldAABBs bounds);
+    void set_static_collision(WorldAABBs bounds, std::pmr::memory_resource& scratch);
 
     /* **************************************** */
     // Spatial-index lifecycle

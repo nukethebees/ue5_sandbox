@@ -10,6 +10,7 @@
 
 #include <cassert>
 #include <cstdint>
+#include <memory_resource>
 #include <span>
 #include <vector>
 
@@ -30,7 +31,8 @@ class SpawnInterface;
 struct Sim {
     using EntityStorage = SpinnerEntityData;
 
-    Sim() = default;
+    explicit Sim(std::pmr::memory_resource& memory = *std::pmr::get_default_resource())
+        : entities_{memory} {}
     Sim(Sim const&) = delete;
     Sim(Sim&&) = delete;
     auto operator=(Sim const&) -> Sim& = delete;

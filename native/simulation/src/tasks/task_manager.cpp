@@ -10,21 +10,9 @@
 #include <ioj/sim/tasks/task_allocation_context.h>
 
 #include <algorithm>
-#include <array>
 #include <cassert>
-#include <utility>
 
 namespace ioj::sim::tasks {
-namespace task_manager_detail {
-template <typename... Enums, typename Factory>
-auto make_array(Factory&& factory) {
-    return [&factory]<std::size_t... Indices>(std::index_sequence<Indices...>) {
-        using Value = decltype(factory());
-        return EnumArray<Value, Enums...>{
-            std::array<Value, sizeof...(Indices)>{(static_cast<void>(Indices), factory())...}};
-    }(std::make_index_sequence<(enum_count<Enums>() * ...)>{});
-}
-}
 
 [[nodiscard]] constexpr auto fits_instruction_range(std::size_t const first,
                                                     std::size_t const count) noexcept -> bool {
@@ -44,11 +32,11 @@ TaskManager::TaskManager(std::pmr::memory_resource& resource)
     , instruction_data_{resource}
     , task_entries_{&resource}
     , task_values_{&resource}
-    , active_tasks_{task_manager_detail::make_array<Team>(
+    , active_tasks_{make_enum_array<Team>(
           [&resource] { return std::pmr::vector<TaskId>{&resource}; })}
-    , task_entity_allocations_{task_manager_detail::make_array<Team, EntityType>(
+    , task_entity_allocations_{make_enum_array<Team, EntityType>(
           [&resource] { return Counts{&resource}; })}
-    , free_entities_{task_manager_detail::make_array<Team, EntityType>(
+    , free_entities_{make_enum_array<Team, EntityType>(
           [&resource] { return std::pmr::vector<EntityId>{&resource}; })}
     , checked_trigger_ranges_{&resource} {
     reset();

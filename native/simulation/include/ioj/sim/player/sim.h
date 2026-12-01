@@ -24,6 +24,7 @@
 #include <ioj/vector_value_math.h>
 
 #include <cstdint>
+#include <memory_resource>
 #include <span>
 #include <vector>
 
@@ -136,7 +137,7 @@ struct Sim {
     std::uint32_t speed_sample_max{0};
     std::int32_t speed_sample_ticks_remaining{0};
     std::int32_t speed_sample_tick_period{1};
-    std::vector<Vector2d> speed_samples;
+    std::pmr::vector<Vector2d> speed_samples;
   private:
     /* **************************************** */
     // Tick phases
