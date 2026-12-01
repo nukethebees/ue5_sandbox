@@ -132,11 +132,6 @@ auto run_player(CliArgs args, ApplicationErrors& errors, StartupTimings& timings
     }
 
     timings.mark("Create hidden window");
-    if (auto refreshed{window->refresh_resolutions()}; !refreshed) {
-        return std::unexpected{errors.add(ConfigureWindow, std::move(refreshed.error()))};
-    }
-
-    timings.mark("Enumerate fullscreen display modes");
     auto desktop{window->desktop_resolution()};
     if (!desktop) {
         return std::unexpected{errors.add(ConfigureWindow, std::move(desktop.error()))};

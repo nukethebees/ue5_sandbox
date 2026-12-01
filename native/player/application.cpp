@@ -420,6 +420,14 @@ void Application::navigate_to(MenuDestination destination, LevelControls* level)
                 return;
             }
 
+            if (page == MainMenuItem::Video) {
+                if (auto result{window_.refresh_resolutions()}; !result) {
+                    show_error(ApplicationError::SynchronizeViewport, std::move(result.error()));
+                    return;
+                }
+                publish_settings();
+            }
+
             menu_.select_page(page);
             present_menu({page, MenuOperation::Activate});
             return;
@@ -527,7 +535,8 @@ auto Application::process_input(std::chrono::steady_clock::time_point& previous_
     if (window.keyboard_changed()) {
         endpoint_.present_keyboard(input_.keyboard());
     }
-    if (window.display_changed()) {
+    if (window.display_changed() && menu_.presentation().screen == MenuScreen::Main &&
+        menu_.presentation().page == MainMenuItem::Video) {
         if (auto result{window_.refresh_resolutions()}; !result) {
             return std::unexpected{
                 errors_.add(ApplicationError::SynchronizeViewport, std::move(result.error()))};
