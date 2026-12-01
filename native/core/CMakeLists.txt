@@ -72,7 +72,6 @@ target_sources(native-core
     src/frame_memory_resource.cpp
     src/bump_resource.cpp
     src/projectile_intercept.cpp
-    src/rotation.cpp
     src/structural_diff.cpp
 )
 target_include_directories(native-core
@@ -156,7 +155,6 @@ target_sources(native-core-tests
     tests/loop_bounds_tests.cpp
     tests/projectile_intercept_tests.cpp
     tests/quantized_decimal_tests.cpp
-    tests/rotation_tests.cpp
     tests/static_string_view_tests.cpp
     tests/timing_tests.cpp
     tests/vector_math_tests.cpp
