@@ -2,7 +2,6 @@
 
 #include <codegen/sexpr/handle_range.h>
 #include <codegen/sexpr/indices.h>
-#include <codegen/sexpr/source_file_kind.h>
 #include <codegen/sexpr/source_file_state.h>
 #include <codegen/sexpr/source_location.h>
 #include <codegen/sexpr/source_span.h>
@@ -37,12 +36,7 @@ class Sources {
     [[nodiscard]] auto path_id(SourceFileId file) const -> StringId;
     [[nodiscard]] auto text_id(SourceFileId file) const -> StringId;
     [[nodiscard]] auto filesystem_path(SourceFileId file) const -> std::filesystem::path;
-    [[nodiscard]] auto kind(SourceFileId file) const -> SourceFileKind;
-    void set_kind(SourceFileId file, SourceFileKind kind);
-    void set_includes(SourceFileId file,
-                      std::span<SourceFileId const> targets,
-                      std::span<SourceSpan const> spans);
-    [[nodiscard]] auto include_targets(SourceFileId file) const -> std::span<SourceFileId const>;
+    void set_include_spans(SourceFileId file, std::span<SourceSpan const> spans);
     [[nodiscard]] auto include_spans(SourceFileId file) const -> std::span<SourceSpan const>;
     [[nodiscard]] auto span(SourceFileId file, std::uint32_t begin, std::uint32_t end) const
         -> SourceSpan;
@@ -65,10 +59,8 @@ class Sources {
     std::vector<StringId> paths_{{}};
     std::vector<StringId> texts_{{}};
     std::vector<HandleRange> lines_{{}};
-    std::vector<SourceFileKind> kinds_{{}};
     std::vector<SourceFileState> states_{{}};
     std::vector<HandleRange> includes_{{}};
-    std::vector<SourceFileId> include_targets_;
     std::vector<SourceSpan> include_spans_;
     std::vector<std::uint32_t> line_offsets_;
     std::vector<StringId> expansion_names_{{}};

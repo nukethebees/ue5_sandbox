@@ -111,7 +111,6 @@ TEST(CompilerStorage, RebuildsAfterFullResetWithoutRetainingSourceText) {
         auto const loaded{parse_module_source(storage, file)};
         ASSERT_EQ(loaded.modules.size(), 1U);
         EXPECT_EQ(storage.sources.text(file), source);
-        EXPECT_TRUE(storage.sources.include_targets(file).empty());
         auto const bytes{storage.strings.byte_size()};
         if (populated_bytes) {
             EXPECT_EQ(bytes, *populated_bytes);

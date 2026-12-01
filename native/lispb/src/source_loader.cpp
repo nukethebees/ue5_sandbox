@@ -65,7 +65,6 @@ auto parse_type_registry(lispb::CompilerStorage& storage, sexpr::SourceFileId co
 auto parse_module_source(lispb::CompilerStorage& storage, sexpr::SourceFileId const file)
     -> LoadedModuleSource {
     auto& syntax{storage.syntax};
-    syntax.sources().set_kind(file, sexpr::SourceFileKind::module);
     SchemaParser parser{syntax};
     LoadedModuleSource result{.file = file, .forms = {}, .modules = {}};
     auto const forms{sexpr::read_forms(storage.syntax, file)};

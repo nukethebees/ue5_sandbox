@@ -6,7 +6,6 @@
 #include <codegen/sexpr/parser.h>
 #include <codegen/sexpr/reader.h>
 #include <codegen/sexpr/source_error.h>
-#include <codegen/sexpr/source_file_kind.h>
 #include <codegen/sexpr/source_span.h>
 #include <codegen/sexpr/sources.h>
 #include <codegen/sexpr/syntax.h>
@@ -55,10 +54,8 @@ auto parse_type_registry(CompilerStorage& storage,
         }
 
         active.push_back(file);
-        syntax.sources().set_kind(file, sexpr::SourceFileKind::type_registry);
         auto const forms{sexpr::read_forms(syntax, file)};
         result.sources.push_back(file);
-        std::vector<sexpr::SourceFileId> include_targets;
         std::vector<sexpr::SourceSpan> include_spans;
         for (std::uint32_t index{}; index < forms.count; ++index) {
             auto const form{syntax.forms(forms)[index]};
@@ -70,7 +67,6 @@ auto parse_type_registry(CompilerStorage& storage,
             try {
                 auto const target{resolve_include(file, *include)};
                 self(self, target);
-                include_targets.push_back(target);
                 include_spans.push_back(syntax.span(form));
             } catch (sexpr::SourceError const&) {
                 throw;
@@ -81,7 +77,7 @@ auto parse_type_registry(CompilerStorage& storage,
             }
         }
 
-        syntax.sources().set_includes(file, include_targets, include_spans);
+        syntax.sources().set_include_spans(file, include_spans);
         active.pop_back();
     };
     parse(parse, root);
