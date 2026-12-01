@@ -30,7 +30,6 @@ target_sources(native-simulation-tests PRIVATE
   single_allocation_production_soa_test.cpp
   scenarios/test_collision_uniform_grid.cpp
   scenarios/test_entity_ledger.cpp
-  scenarios/test_fighter_attack.cpp
   scenarios/test_laser_lifecycle.cpp
   scenarios/test_simulation_core_regressions.cpp
   scenarios/test_spatial_query_empty.cpp

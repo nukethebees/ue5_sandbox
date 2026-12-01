@@ -170,8 +170,7 @@ auto LevelSim::stop_run(RunEndReason const reason) -> std::optional<LevelResult>
 /* **************************************** */
 // Simulation
 /* **************************************** */
-auto LevelSim::advance(time_type const dt, fighters::NavigationCounters* const navigation_output)
-    -> std::optional<LevelResult> {
+auto LevelSim::advance(time_type const dt) -> std::optional<LevelResult> {
     SANDBOX_PROFILE_SCOPE("LevelSim::advance");
     frame_events_.clear(clock_.get_completed_ticks());
     auto result{event_manager_.dispatch_tick_end(timers_, clock_, state_, points_)};
@@ -184,11 +183,11 @@ auto LevelSim::advance(time_type const dt, fighters::NavigationCounters* const n
     while (clock_.try_tick()) {
         auto const tick_period{static_cast<float>(clock_.tick_period())};
         if (!player_ship_simulation_) {
-            advance_tick<TickPlayerShipState::NotPresent>(tick_period, navigation_output);
+            advance_tick<TickPlayerShipState::NotPresent>(tick_period);
         } else if (player_ship_simulation_->is_alive(entity_tables_.health)) {
-            advance_tick<TickPlayerShipState::PresentAlive>(tick_period, navigation_output);
+            advance_tick<TickPlayerShipState::PresentAlive>(tick_period);
         } else {
-            advance_tick<TickPlayerShipState::PresentDead>(tick_period, navigation_output);
+            advance_tick<TickPlayerShipState::PresentDead>(tick_period);
         }
 
         frame_events_.ticks.push_back({frame_events_.deaths.num(),
@@ -208,8 +207,7 @@ auto LevelSim::advance(time_type const dt, fighters::NavigationCounters* const n
 // Tick phases
 /* **************************************** */
 template <TickPlayerShipState PlayerState>
-void LevelSim::advance_tick(float const tick_period,
-                            fighters::NavigationCounters* const navigation_output) {
+void LevelSim::advance_tick(float const tick_period) {
     {
         capital_ships::PreparationInterface capital_ships_phase{capital_ships_simulation_};
         fighters::PreparationInterface fighters_phase{fighters_simulation_};
@@ -292,9 +290,6 @@ void LevelSim::advance_tick(float const tick_period,
 
                 turrets_phase.think(turret_inputs);
                 fighters_phase.think(fighter_inputs);
-                if (navigation_output) {
-                    *navigation_output = navigation_counters;
-                }
                 if constexpr (PlayerState == TickPlayerShipState::PresentAlive) {
                     player::ThinkingInterface{*player_ship_simulation_}.think(tick_period,
                                                                               frame_events_.player);

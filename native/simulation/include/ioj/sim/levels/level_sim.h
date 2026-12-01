@@ -66,9 +66,8 @@ struct LevelSim {
     /* **************************************** */
     // Simulation
     /* **************************************** */
-    // Only the transition to Stopped produces a result. Counters describe the last executed tick.
-    auto advance(time_type dt, fighters::NavigationCounters* navigation_output = nullptr)
-        -> std::optional<LevelResult>;
+    // Only the transition to Stopped produces a result.
+    auto advance(time_type dt) -> std::optional<LevelResult>;
     auto read_access() const -> LevelReadAccess { return LevelReadAccess{*this}; }
 
     /* **************************************** */
@@ -136,7 +135,7 @@ struct LevelSim {
     // Tick phases
     /* **************************************** */
     template <TickPlayerShipState PlayerState>
-    void advance_tick(float tick_period, fighters::NavigationCounters* navigation_output);
+    void advance_tick(float tick_period);
 
     void collect_spawn_candidates(EntityTypeSizes const& previous_issued_counts);
     void
