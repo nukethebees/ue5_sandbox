@@ -29,7 +29,6 @@ namespace ioj::sim::tasks {
 /* **************************************** */
 TaskManager::TaskManager(std::pmr::memory_resource& resource)
     : instructions_{&resource}
-    , instruction_data_{resource}
     , task_entries_{&resource}
     , task_values_{&resource}
     , active_tasks_{make_enum_array<Team>(
@@ -44,7 +43,6 @@ TaskManager::TaskManager(std::pmr::memory_resource& resource)
 void TaskManager::reset() {
     allocation_countdown_ = initial_allocation_countdown;
     instructions_.clear();
-    instruction_data_.locations.clear();
     task_entries_.clear();
     task_values_.clear();
     for (auto& tasks : active_tasks_) {
@@ -66,10 +64,6 @@ void TaskManager::reset() {
 /* **************************************** */
 // Task registration
 /* **************************************** */
-void TaskManager::reserve_instructions(std::size_t const count) {
-    assert(fits_instruction_range(0, count));
-    instructions_.reserve(count);
-}
 auto TaskManager::add_task(std::span<Instruction const> const instructions) -> TaskId {
     require(!instructions.empty() && instructions.back() == jump_to_idle,
             "Task instructions must end with Jump 0");

@@ -4,7 +4,6 @@
 #include <ioj/sim/entities/team_entity_array.h>
 #include <ioj/sim/expressions/expr_handle.h>
 #include <ioj/sim/tasks/instruction.h>
-#include <ioj/sim/tasks/instruction_data.h>
 #include <ioj/sim/tasks/instruction_handle.h>
 #include <ioj/sim/tasks/task_entity_count.h>
 #include <ioj/sim/tasks/task_id.h>
@@ -57,7 +56,6 @@ class TaskManager {
     /* **************************************** */
     // Task registration
     /* **************************************** */
-    void reserve_instructions(std::size_t count);
     // Task instructions must end with jump_to_idle. Registration is independent of team activation.
     [[nodiscard]] auto add_task(std::span<Instruction const> instructions) -> TaskId;
     [[nodiscard]] auto add_task(std::initializer_list<Instruction> instructions) -> TaskId;
@@ -78,9 +76,6 @@ class TaskManager {
     [[nodiscard]] auto instruction(InstructionHandle const handle) const -> Instruction {
         assert(handle.index() < instructions_.size());
         return instructions_[handle.index()];
-    }
-    [[nodiscard]] auto instruction_data() const noexcept -> InstructionData const& {
-        return instruction_data_;
     }
     [[nodiscard]] auto first_instruction(TaskId const task) const -> InstructionHandle {
         assert(task.index() < task_entries_.size());
@@ -103,7 +98,6 @@ class TaskManager {
     void mark_trigger_checked(std::uint32_t index);
 
     std::pmr::vector<Instruction> instructions_;
-    InstructionData instruction_data_;
 
     std::pmr::vector<InstructionHandle> task_entries_;
     std::pmr::vector<TaskValue> task_values_;
