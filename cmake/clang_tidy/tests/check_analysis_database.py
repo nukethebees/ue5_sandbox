@@ -12,5 +12,6 @@ def check_database(database: Path) -> None:
     if missing:
         raise ValueError(f"Missing native audit sources: {missing}")
 
+
 if __name__ == "__main__":
     check_database(Path(sys.argv[1]))
