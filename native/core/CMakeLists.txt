@@ -47,7 +47,6 @@ target_sources(native-core
     include/ioj/field_mask.h
     include/ioj/packed_value.h
     include/ioj/parallel_for.h
-    include/ioj/countdown_timers.h
     include/ioj/vector.h
     include/ioj/component_sources.h
     include/ioj/vector_value_math.h

@@ -1,5 +1,4 @@
 #include "ioj/countdown.h"
-#include "ioj/countdown_timers.h"
 #include "ioj/periodic_tick_countdown.h"
 #include "ioj/tick_countdown.h"
 
@@ -126,59 +125,4 @@ TEST(NativePeriodicTickCountdown, PreservesPairsAcrossSoaOperations) {
     destination.remove_at_swap(1, 1);
     EXPECT_EQ(to<std::vector>(destination.remaining_ticks()), (std::vector<std::int16_t>{27, 17}));
     EXPECT_EQ(to<std::vector>(destination.periods()), (std::vector<std::int16_t>{30, 20}));
-}
-
-TEST(NativeCountdownTimers, TicksAndSupportsNativeStorageOperations) {
-    ioj::CountdownTimers timers;
-    timers.add_defaulted(3);
-    timers[0] = 1.f;
-    timers[1] = 2.f;
-    timers[2] = 3.f;
-
-    timers.tick(0.5f);
-    EXPECT_EQ(to<std::vector>(timers.remaining_times()), (std::vector<float>{0.5f, 1.5f, 2.5f}));
-
-    timers.remove_at_swap(0, 1);
-    EXPECT_EQ(to<std::vector>(timers.remaining_times()), (std::vector<float>{2.5f, 1.5f}));
-
-    std::array<std::int32_t, 2> indices{1, 0};
-    timers.apply_permutation(indices);
-    EXPECT_EQ(to<std::vector>(timers.remaining_times()), (std::vector<float>{1.5f, 2.5f}));
-    EXPECT_EQ(indices, (std::array<std::int32_t, 2>{1, 0}));
-}
-
-TEST(NativeCountdownTimers, SortsUsingAndRestoresScratchIndices) {
-    ioj::CountdownTimers timers;
-    static_cast<void>(timers.add(3.f));
-    static_cast<void>(timers.add(1.f));
-    static_cast<void>(timers.add(4.f));
-    static_cast<void>(timers.add(2.f));
-    std::array<std::int32_t, 4> scratch{};
-
-    timers.sort([](ioj::CountdownTimers const& values,
-                   auto const lhs,
-                   auto const rhs) { return values[lhs] < values[rhs]; },
-                scratch);
-
-    EXPECT_EQ(to<std::vector>(timers.remaining_times()), (std::vector<float>{1.f, 2.f, 3.f, 4.f}));
-    EXPECT_EQ(scratch, (std::array<std::int32_t, 4>{1, 3, 0, 2}));
-}
-
-TEST(NativePeriodicCountdownTimers, ConsumesAndPreservesPeriods) {
-    ioj::PeriodicCountdownTimers timers;
-    timers.add_started(ioj::PositiveFinite<float>::make(1.f));
-    timers.add_started(ioj::PositiveFinite<float>::make(0.5f));
-    timers.add_zeroed(ioj::PositiveFinite<float>::make(2.f));
-
-    timers.tick(0.5f);
-
-    EXPECT_FALSE(timers.expired(0));
-    EXPECT_TRUE(timers.try_consume(1));
-    EXPECT_TRUE(timers.try_consume(2));
-    EXPECT_EQ(to<std::vector>(timers.remaining_times()), (std::vector<float>{0.5f, 0.5f, 2.f}));
-    EXPECT_EQ(to<std::vector>(timers.periods()), (std::vector<float>{1.f, 0.5f, 2.f}));
-
-    timers.tick(2.5f);
-    EXPECT_TRUE(timers.try_consume(0));
-    EXPECT_EQ(timers[0], 1.f);
 }
