@@ -71,4 +71,4 @@ A record may map keys from several enums and may use a subset of each enum. Keys
 
 ## Enum helpers
 
-Use `:helpers` for identifiers, serialized names, display labels, and formatting. String tables require unique dense values starting at zero. Mark enum members with groups to generate membership predicates and ordered value arrays. [Simulation enums](../../lispb/schema/native_simulation_enums.lispb)
+Use `:helpers` for identifiers, serialized names, display labels, and formatting. String conversions require known, unique enum values. Mark enum members with groups to generate membership predicates and ordered value arrays. [Simulation enums](../../lispb/schema/native_simulation_enums.lispb)
