@@ -64,34 +64,3 @@ TEST(NativeCoreSpaceDustMath, WrapsLargeNegativeAndPeriodicLocations) {
     EXPECT_EQ(phase, (ioj::Vector3f{125.0f, 11750.0f, 999.0f}));
     EXPECT_EQ(repeated_phase, phase);
 }
-
-TEST(NativeCoreSpaceDustMath, ProducesStableSeededPositionsInsideTheUnitCube) {
-    auto const first{ioj::space_dust::make_random_position(42u, 1337u)};
-    auto const repeated{ioj::space_dust::make_random_position(42u, 1337u)};
-    auto const different_seed{ioj::space_dust::make_random_position(42u, 1338u)};
-
-    EXPECT_EQ(first, repeated);
-    EXPECT_NE(first, different_seed);
-    for (auto const component : first.elements) {
-        EXPECT_GE(component, 0.0f);
-        EXPECT_LT(component, 1.0f);
-    }
-}
-
-TEST(NativeCoreSpaceDustMath, ProducesStableBoundedParticleVariation) {
-    auto const first{ioj::space_dust::make_particle_variation(42u, 1337u)};
-    auto const repeated{ioj::space_dust::make_particle_variation(42u, 1337u)};
-    auto const different_particle{ioj::space_dust::make_particle_variation(43u, 1337u)};
-
-    EXPECT_EQ(first.size_scale, repeated.size_scale);
-    EXPECT_EQ(first.intensity_scale, repeated.intensity_scale);
-    EXPECT_NE(first.size_scale, different_particle.size_scale);
-
-    for (std::uint32_t instance_id{}; instance_id < 256u; ++instance_id) {
-        auto const variation{ioj::space_dust::make_particle_variation(instance_id, 1337u)};
-        EXPECT_GE(variation.size_scale, 0.8f);
-        EXPECT_LE(variation.size_scale, 1.2f);
-        EXPECT_GE(variation.intensity_scale, 0.65f);
-        EXPECT_LE(variation.intensity_scale, 1.0f);
-    }
-}

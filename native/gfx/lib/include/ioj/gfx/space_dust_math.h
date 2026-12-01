@@ -28,11 +28,6 @@ struct Tuning {
 
 using WorldLocation = Vector<double, 3>;
 
-struct ParticleVariation {
-    float size_scale{};
-    float intensity_scale{};
-};
-
 [[nodiscard]] inline auto normalise_tuning(Tuning tuning) noexcept -> Tuning {
     tuning.particle_count = std::clamp(tuning.particle_count, 0, maximum_particle_count);
     tuning.volume_dimensions.x() = std::max(tuning.volume_dimensions.x(), 1.0f);
@@ -72,36 +67,5 @@ struct ParticleVariation {
     return Vector3f{positive_modulo(world_location.x(), volume_dimensions.x()),
                     positive_modulo(world_location.y(), volume_dimensions.y()),
                     positive_modulo(world_location.z(), volume_dimensions.z())};
-}
-
-[[nodiscard]] constexpr auto hash(std::uint32_t value) noexcept -> std::uint32_t {
-    value ^= value >> 16;
-    value *= 0x7feb352du;
-    value ^= value >> 15;
-    value *= 0x846ca68bu;
-    value ^= value >> 16;
-    return value;
-}
-
-[[nodiscard]] constexpr auto random_unit(std::uint32_t const value) noexcept -> float {
-    return static_cast<float>(hash(value) & 0x00ffffffu) / 16777216.0f;
-}
-
-[[nodiscard]] constexpr auto make_random_position(std::uint32_t const instance_id,
-                                                  std::uint32_t const random_seed) noexcept
-    -> Vector3f {
-    auto const seed{instance_id ^ random_seed};
-    return Vector3f{
-        random_unit(seed), random_unit(seed ^ 0x68bc21ebu), random_unit(seed ^ 0x02e5be93u)};
-}
-
-[[nodiscard]] constexpr auto make_particle_variation(std::uint32_t const instance_id,
-                                                     std::uint32_t const random_seed) noexcept
-    -> ParticleVariation {
-    auto const seed{instance_id ^ random_seed};
-    return {
-        .size_scale = 0.8f + random_unit(seed ^ 0xa511e9b3u) * 0.4f,
-        .intensity_scale = 0.65f + random_unit(seed ^ 0x63d83595u) * 0.35f,
-    };
 }
 }
