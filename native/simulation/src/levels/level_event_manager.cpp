@@ -106,9 +106,7 @@ void LevelEventManager::collect_ready(ConditionManager const& conditions) {
             enqueue(trigger_events_[event_index]);
         }
     }
-    // Preserve registrations after the pass boundary for the following pass.
-    active_triggers_.erase(active_triggers_.begin() + static_cast<std::ptrdiff_t>(retained),
-                           active_triggers_.begin() + static_cast<std::ptrdiff_t>(count));
+    active_triggers_.resize(retained);
 }
 void LevelEventManager::enqueue(EventHandle const event) {
     if (is_tick_end(event.kind())) {

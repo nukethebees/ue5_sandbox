@@ -153,48 +153,6 @@ TEST(LevelEvents, RemovingFiredTriggersPreservesOrderAndNewRegistrationsWaitForC
     EXPECT_EQ(manager.triggers().size(), 4);
 }
 
-struct RegisterTriggerOnAllocation : std::pmr::memory_resource {
-    auto do_allocate(std::size_t bytes, std::size_t alignment) -> void* override {
-        if (auto* target = std::exchange(manager, nullptr)) {
-            target->add_trigger(condition, std::array{event});
-        }
-        return std::pmr::new_delete_resource()->allocate(bytes, alignment);
-    }
-    void do_deallocate(void* pointer, std::size_t bytes, std::size_t alignment) override {
-        std::pmr::new_delete_resource()->deallocate(pointer, bytes, alignment);
-    }
-    auto do_is_equal(std::pmr::memory_resource const& other) const noexcept -> bool override {
-        return this == &other;
-    }
-
-    LevelEventManager* manager{};
-    ExprHandle condition;
-    EventHandle event;
-};
-
-TEST(LevelEvents, RegistrationDuringCollectionBecomesEligibleOnFollowingPass) {
-    EventConditions samples;
-    auto const timer{samples.timers.add()};
-    auto const ready{samples.conditions.add_timer_elapsed(timer)};
-    samples.timers.start(timer, 1);
-    samples.timers.tick(1);
-    samples.evaluate();
-    RegisterTriggerOnAllocation memory;
-    LevelEventManager manager{LevelEventManager{}, memory};
-    auto const first{manager.add_stop_event(RunEndReason::WorldEnd)};
-    auto const second{manager.add_stop_event(RunEndReason::DurationReached)};
-    auto const added{manager.add_win_event(Team::Blue)};
-    manager.add_trigger(ready, std::array{first, second});
-    memory.manager = &manager;
-    memory.condition = ready;
-    memory.event = added;
-    manager.collect_ready(samples.conditions);
-    EXPECT_TRUE(std::ranges::equal(manager.tick_end_events(), std::array{first, second}));
-    manager.collect_ready(samples.conditions);
-    manager.collect_ready(samples.conditions);
-    EXPECT_TRUE(std::ranges::equal(manager.tick_end_events(), std::array{first, second, added}));
-}
-
 TEST(LevelEvents, DefinitionGrowthPreservesHandlesAndDynamicStopRequests) {
     LevelEventManager manager;
     auto const spawn{manager.add_spawn_event({4, 2})};

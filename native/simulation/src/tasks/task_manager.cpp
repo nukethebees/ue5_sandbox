@@ -36,31 +36,10 @@ TaskManager::TaskManager(std::pmr::memory_resource& resource)
     , task_entity_allocations_{make_enum_array<Team, EntityType>(
           [&resource] { return Counts{&resource}; })}
     , free_entities_{make_enum_array<Team, EntityType>(
-          [&resource] { return std::pmr::vector<EntityId>{&resource}; })}
-    , checked_trigger_ranges_{&resource} {
-    reset();
-}
-void TaskManager::reset() {
-    allocation_countdown_ = initial_allocation_countdown;
-    instructions_.clear();
-    task_entries_.clear();
-    task_values_.clear();
-    for (auto& tasks : active_tasks_) {
-        tasks.clear();
-    }
-
-    for (auto& counts : task_entity_allocations_) {
-        counts.clear();
-    }
-
-    for (auto& entities : free_entities_) {
-        entities.clear();
-    }
-
-    checked_trigger_ranges_.clear();
-
+          [&resource] { return std::pmr::vector<EntityId>{&resource}; })} {
     static_cast<void>(add_task({Instruction::make_idle(), jump_to_idle}));
 }
+
 /* **************************************** */
 // Task registration
 /* **************************************** */
@@ -242,11 +221,10 @@ void TaskManager::allocate(TaskAllocationContext const ctx) {
     auto const active_triggers{ctx.events.active_triggers()};
     auto const triggers{ctx.events.triggers()};
     auto const trigger_events{ctx.events.trigger_events()};
-    for (auto const index : active_triggers) {
-        if (is_trigger_checked(index)) {
-            continue;
-        }
-
+    auto const first_new{std::ranges::lower_bound(active_triggers, next_trigger_definition_)};
+    auto const active_end{active_triggers.end()};
+    for (auto current{first_new}; current != active_end; ++current) {
+        auto const index{*current};
         auto const trigger{triggers[index]};
         std::size_t const begin{trigger.events.offset};
         auto const end{begin + trigger.events.count};
@@ -280,10 +258,9 @@ void TaskManager::allocate(TaskAllocationContext const ctx) {
                 break;
             }
         }
-
-        // Discovery is one-shot, including targets that have not spawned yet.
-        mark_trigger_checked(index);
     }
+
+    next_trigger_definition_ = triggers.size();
 
     // Merge contributions by team and target.
     std::pmr::vector<ExprHandle> pending_exprs{scratch};
@@ -379,43 +356,6 @@ void TaskManager::allocate(TaskAllocationContext const ctx) {
                 free_entities.clear();
             }
         }
-    }
-}
-auto TaskManager::is_trigger_checked(std::uint32_t const index) const -> bool {
-    for (auto const range : checked_trigger_ranges_) {
-        if (index < range.start) {
-            return false;
-        }
-
-        if (index < range.end) {
-            return true;
-        }
-    }
-
-    return false;
-}
-void TaskManager::mark_trigger_checked(std::uint32_t const index) {
-    TriggerIndexRange range{index, index + 1};
-    assert(range.start < range.end);
-
-    auto const end{checked_trigger_ranges_.end()};
-    auto first{checked_trigger_ranges_.begin()};
-    while (first != end && first->end < range.start) {
-        ++first;
-    }
-
-    auto last{first};
-    while (last != end && last->start <= range.end) {
-        range.start = std::min(range.start, last->start);
-        range.end = std::max(range.end, last->end);
-        ++last;
-    }
-
-    if (first == last) {
-        checked_trigger_ranges_.insert(first, range);
-    } else {
-        *first = range;
-        checked_trigger_ranges_.erase(first + 1, last);
     }
 }
 }

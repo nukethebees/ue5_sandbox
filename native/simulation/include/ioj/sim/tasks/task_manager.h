@@ -27,11 +27,6 @@ struct TaskAllocationContext;
 
 // Store task programs. Allocate them to entities.
 class TaskManager {
-    struct TriggerIndexRange {
-        std::uint32_t start;
-        std::uint32_t end;
-    };
-
   public:
     using Counts = std::pmr::vector<TaskEntityCount>;
     using AllocationCountdown = std::uint32_t;
@@ -48,10 +43,6 @@ class TaskManager {
     /* **************************************** */
     // Keep the resource alive until after this manager and its storage are destroyed.
     explicit TaskManager(std::pmr::memory_resource& resource = *std::pmr::new_delete_resource());
-
-    // Clears free entities and checked triggers, invalidating custom task/instruction handles.
-    // Retains allocated storage.
-    void reset();
 
     /* **************************************** */
     // Task registration
@@ -94,8 +85,6 @@ class TaskManager {
 
   private:
     void release_assignment(Team team, EntityId entity, TaskId task);
-    auto is_trigger_checked(std::uint32_t index) const -> bool;
-    void mark_trigger_checked(std::uint32_t index);
 
     std::pmr::vector<Instruction> instructions_;
 
@@ -107,7 +96,6 @@ class TaskManager {
     TeamEntityArray<Counts> task_entity_allocations_;
     TeamEntityArray<std::pmr::vector<EntityId>> free_entities_;
 
-    // Sorted half-open ranges of trigger definition indices, with overlap and adjacency merged.
-    std::pmr::vector<TriggerIndexRange> checked_trigger_ranges_;
+    std::size_t next_trigger_definition_{};
 };
 }
