@@ -48,11 +48,6 @@ void destroy_components_at_array_end(TArray<T>& components, int32 const count) {
     components.RemoveAt(first_index, count, EAllowShrinking::No);
 };
 
-template <typename... Components>
-auto register_components(Components*... components) -> void {
-    ((components ? components->RegisterComponent() : void()), ...);
-}
-
 template <typename TComponent>
 auto create_attached_instance_component(AActor& owner, FName const name, USceneComponent& parent)
     -> TComponent* {
