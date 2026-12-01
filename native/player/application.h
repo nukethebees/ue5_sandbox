@@ -50,6 +50,8 @@ class Application {
              std::filesystem::path const& level_path,
              StartupTimings& timings) -> ApplicationResult;
   private:
+    static constexpr std::chrono::minutes readiness_timeout{2};
+
     struct ActiveLevel;
     struct PlayState;
 
@@ -72,6 +74,8 @@ class Application {
                    StartupTimings& timings) -> ApplicationResult;
     auto start_presentation() -> ApplicationResult;
     auto queue_direct_launch(std::filesystem::path const& level_path) -> ApplicationResult;
+    auto check_readiness(PlayState& state) -> ApplicationResult;
+    auto recover_to_main_menu(PlayState& state, ErrorHandle error) -> ApplicationResult;
     auto dispatch_work(PlayState& state, bool dispatch_completion)
         -> std::expected<bool, ErrorHandle>;
     auto start_level(PlayState& state, LaunchRequest request) -> ApplicationResult;
@@ -117,6 +121,7 @@ class Application {
     host::NativeEndpoint endpoint_;
     InputSystem input_;
     PresentationPhase phase_{PresentationPhase::Starting};
+    std::chrono::steady_clock::time_point readiness_deadline_{};
     std::filesystem::path scripts_directory_;
     std::unique_ptr<levels::authoring::CatalogReadResult> initial_catalog_;
     std::vector<AvailableLevel> available_levels_;

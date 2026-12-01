@@ -62,8 +62,6 @@ struct Application::ActiveLevel {
     levels::LaunchOptions options;
     sim::LevelSim simulation;
     LevelControls controls;
-    std::chrono::steady_clock::time_point readiness_deadline{std::chrono::steady_clock::now() +
-                                                             std::chrono::minutes{2}};
 };
 
 #ifdef IOJ_NATIVE_POLICY_ACTIVE
@@ -349,6 +347,7 @@ auto Application::open_main_menu(PlayState& state, std::string error) -> Applica
 
     menu_.open(MenuScreen::Main, !menu_.presentation().selected_level.empty());
     endpoint_.present_menu(menu_.presentation());
+    readiness_deadline_ = std::chrono::steady_clock::now() + readiness_timeout;
     phase_ = PresentationPhase::Returning;
     endpoint_.open_menu(std::move(error));
     return {};
@@ -447,11 +446,6 @@ auto Application::run_turns(PlayState& state,
             if ((state.level && phase_ == PresentationPhase::Presenting) ||
                 (!state.level && phase_ == PresentationPhase::MainMenu)) {
                 work_.order.push_back(ApplicationWork::make_ready());
-            } else if (state.level &&
-                       std::chrono::steady_clock::now() >= state.level->readiness_deadline) {
-                return std::unexpected{
-                    errors_.add(ApplicationError::AwaitReadiness,
-                                "Timed out waiting for level readiness. See the game log.")};
             }
         }
 
@@ -462,6 +456,10 @@ auto Application::run_turns(PlayState& state,
         }
         if (*should_exit) {
             return {};
+        }
+
+        if (auto readiness{check_readiness(state)}; !readiness) {
+            return readiness;
         }
 
         if (startup) {
@@ -487,6 +485,35 @@ auto Application::run_turns(PlayState& state,
             startup = false;
         }
     }
+}
+auto Application::check_readiness(PlayState& state) -> ApplicationResult {
+    switch (phase_) {
+        case PresentationPhase::AwaitingWorld:
+        case PresentationPhase::Initializing:
+        case PresentationPhase::Returning:
+            break;
+        default:
+            return {};
+    }
+    if (std::chrono::steady_clock::now() < readiness_deadline_) {
+        return {};
+    }
+
+    if (phase_ == PresentationPhase::Returning) {
+        return std::unexpected{
+            errors_.add(ApplicationError::PresentMainMenu,
+                        "Timed out waiting to return to the main menu. See the game log.")};
+    }
+
+    auto const error{errors_.add(ApplicationError::AwaitReadiness,
+                                 "Timed out waiting for level readiness. See the game log.")};
+    return recover_to_main_menu(state, error);
+}
+auto Application::recover_to_main_menu(PlayState& state, ErrorHandle error) -> ApplicationResult {
+    if (run_mode_ == RunMode::ExitWhenReady) {
+        return std::unexpected{error};
+    }
+    return open_main_menu(state, errors_.message(error));
 }
 auto Application::dispatch_work(PlayState& state, bool dispatch_completion)
     -> std::expected<bool, ErrorHandle> {
@@ -521,14 +548,9 @@ auto Application::dispatch_work(PlayState& state, bool dispatch_completion)
                 }
                 result = open_main_menu(state);
                 break;
-            case LoopControl::RecoverToMainMenu: {
-                auto const error{item.recover_to_main_menu()};
-                if (run_mode_ == RunMode::ExitWhenReady) {
-                    return std::unexpected{error};
-                }
-                result = open_main_menu(state, errors_.message(error));
+            case LoopControl::RecoverToMainMenu:
+                result = recover_to_main_menu(state, item.recover_to_main_menu());
                 break;
-            }
             case LoopControl::Completed:
                 if (dispatch_completion) {
                     assert(state.level);
@@ -610,6 +632,7 @@ auto Application::start_level(PlayState& state, LaunchRequest request) -> Applic
 
     menu_.open(MenuScreen::Closed);
     endpoint_.present_menu(menu_.presentation());
+    readiness_deadline_ = std::chrono::steady_clock::now() + readiness_timeout;
     phase_ = PresentationPhase::AwaitingWorld;
     endpoint_.open_level();
     return {};
