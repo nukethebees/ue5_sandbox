@@ -321,7 +321,7 @@ TEST(TickPhases, DelayedEntityDeathTriggersAfterResolutionWithoutDuplicateOverla
     simulation.start();
     simulation.advance(clk_period);
     EXPECT_EQ(simulation.read_access().frame_events().turret_changes.num(), 0u);
-    simulation.advance(clk_period);
+    auto const result{simulation.advance(clk_period)};
 
     EXPECT_EQ(simulation.turrets().num_instances(), 0);
     auto const& events{simulation.read_access().frame_events()};
@@ -339,14 +339,13 @@ TEST(TickPhases, DelayedEntityDeathTriggersAfterResolutionWithoutDuplicateOverla
                   .health(capitals.get_entities().entity_ids()[0])
                   .value(),
               900);
-    ASSERT_TRUE(simulation.result());
-    EXPECT_EQ(simulation.result()->winner, Team::Green);
+    ASSERT_TRUE(result);
+    EXPECT_EQ(result->winner, Team::Green);
 
-    simulation.advance(clk_period);
+    EXPECT_FALSE(simulation.advance(clk_period));
     EXPECT_EQ(simulation.turrets().num_instances(), 0);
     expect_entity_unregistered(simulation, dead_id);
-    ASSERT_TRUE(simulation.result());
-    EXPECT_EQ(simulation.result()->winner, Team::Green);
+    EXPECT_EQ(simulation.state(), LevelState::Stopped);
 }
 
 TEST(TickPhases, ExistingProjectilesUsePreMovementTargetsAndBoundsAdvanceAfterward) {
@@ -520,7 +519,7 @@ TEST(TickPhases, CapitalDeathIsPublishedBeforeLogicEvaluation) {
         EXPECT_TRUE(entity_is_alive(simulation, victim));
         EXPECT_EQ(observe_entity(simulation, victim)->health.value(), 100);
 
-        simulation.advance(period);
+        auto const result{simulation.advance(period)};
 
         EXPECT_FALSE(entity_is_alive(simulation, victim));
         EXPECT_EQ(fighter_sim.num_instances(), kill_tick == 1 ? 0 : 2);
@@ -534,10 +533,10 @@ TEST(TickPhases, CapitalDeathIsPublishedBeforeLogicEvaluation) {
         EXPECT_EQ(observe_entity_row(simulation, killer), 0);
         EXPECT_EQ(ledger.count_alive(), kill_tick == 1 ? 1 : 3);
         if (kill_tick == 1) {
-            ASSERT_TRUE(simulation.result());
-            EXPECT_EQ(simulation.result()->winner, Team::White);
+            ASSERT_TRUE(result);
+            EXPECT_EQ(result->winner, Team::White);
         } else {
-            EXPECT_FALSE(simulation.result());
+            EXPECT_FALSE(result);
             EXPECT_EQ(simulation.points(Team::White), 10);
             EXPECT_EQ(simulation.points(Team::Green), -3);
             simulation.advance(period);

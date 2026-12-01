@@ -15,10 +15,12 @@
 #include <ioj/profiles/profile_manager.h>
 #include <ioj/profiles/save_browser.h>
 #include <ioj/settings/player_settings.h>
+#include <ioj/sim/levels/level_result.h>
 
 #include <chrono>
 #include <expected>
 #include <filesystem>
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -63,9 +65,12 @@ class Application {
                    host::UnrealMessages& incoming) -> ApplicationResult;
     auto start_presentation() -> ApplicationResult;
     auto queue_direct_launch(std::filesystem::path const& level_path) -> ApplicationResult;
-    auto dispatch_work(PlayState& state) -> std::expected<bool, ErrorHandle>;
+    auto dispatch_work(PlayState& state, bool dispatch_completion)
+        -> std::expected<bool, ErrorHandle>;
     auto start_level(PlayState& state, LaunchRequest request) -> ApplicationResult;
-    void close_level(PlayState& state, bool completed, ApplicationResult& result);
+    void close_level(PlayState& state,
+                     std::optional<sim::LevelResult> completed,
+                     ApplicationResult& result);
     void prepare_level_frame(ActiveLevel& level);
     auto consume_replies(host::UnrealMessages const& incoming, LevelControls* level)
         -> ApplicationResult;
@@ -90,7 +95,10 @@ class Application {
     void publish_profiles();
     void profile_action(MenuControl action);
     auto open_main_menu(PlayState& state, std::string error = {}) -> ApplicationResult;
-    void finish_level(sim::LevelSim& simulation, bool show_results, ApplicationResult& play_result);
+    void finish_level(sim::LevelSim& simulation,
+                      sim::LevelResult const& result,
+                      bool show_results,
+                      ApplicationResult& play_result);
 
     ApplicationErrors& errors_;
     ApplicationQueue work_;

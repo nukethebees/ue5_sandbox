@@ -30,7 +30,7 @@ TEST(ApplicationQueue, ResolvesLeavePromptOnceAndQueuesNavigationAfterDiscard) {
             ASSERT_EQ(queue.order.back().kind(), LoopControl::Navigate);
             EXPECT_EQ(queue.order.back().navigate(), destination);
         }
-        queue.clear();
+        queue.finish_batch();
     }
 }
 
@@ -81,12 +81,25 @@ TEST(ApplicationQueue, KeepsErrorHandlesInPublicationOrderAcrossControlEvents) {
     queue.recover_to_main_menu(second);
     queue.order.push_back(ApplicationWork::make_ready());
     queue.recover_to_main_menu(first);
+    queue.complete_level({sim::SimTick{12}, Team::Blue, sim::RunEndReason::LevelCompleted});
 
-    ASSERT_EQ(queue.order.size(), 3u);
+    ASSERT_EQ(queue.order.size(), 4u);
     ASSERT_EQ(queue.order[0].kind(), LoopControl::RecoverToMainMenu);
     EXPECT_EQ(errors.message(queue.order[0].recover_to_main_menu()), "level");
     EXPECT_EQ(queue.order[1].kind(), LoopControl::Ready);
     ASSERT_EQ(queue.order[2].kind(), LoopControl::RecoverToMainMenu);
     EXPECT_EQ(errors.reason(queue.order[2].recover_to_main_menu()), ApplicationError::OpenProfiles);
+    ASSERT_EQ(queue.order.back().kind(), LoopControl::Completed);
+
+    queue.finish_batch();
+    ASSERT_EQ(queue.order.size(), 1u);
+    ASSERT_EQ(queue.order.front().kind(), LoopControl::Completed);
+    auto const result{queue.take_level_result(queue.order.front().completed())};
+    EXPECT_EQ(result.tick, sim::SimTick{12});
+    EXPECT_EQ(result.winner, Team::Blue);
+    EXPECT_EQ(result.reason, sim::RunEndReason::LevelCompleted);
+    queue.finish_batch();
+    EXPECT_TRUE(queue.order.empty());
+    EXPECT_FALSE(queue.take_pending_level_result());
 }
 }

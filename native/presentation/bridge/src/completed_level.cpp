@@ -16,8 +16,7 @@ auto completed_level(sim::LevelSim const& simulation, sim::LevelResult const& re
         result.winner,
         player ? std::optional{player->team} : std::nullopt,
         outcome,
-        Duration::make(
-            sim::simulation_time(result.terminal.tick, simulation.clock().tick_period())),
+        Duration::make(sim::simulation_time(result.tick, simulation.clock().tick_period())),
         player ? simulation.entity_ledger().count_kills(player->team) : 0};
 }
 

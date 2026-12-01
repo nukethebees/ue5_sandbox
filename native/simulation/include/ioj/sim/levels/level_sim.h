@@ -49,7 +49,9 @@ struct LevelSim {
     /* **************************************** */
     // Construction and lifecycle
     /* **************************************** */
-    explicit LevelSim(LevelSimInitData data, std::pmr::memory_resource& memory);
+    explicit LevelSim(LevelSimInitData data,
+                      std::pmr::memory_resource& memory,
+                      std::optional<LevelResult>* tick_zero_end_result = nullptr);
 
     LevelSim(LevelSim const&) = delete;
     LevelSim(LevelSim&&) = delete;
@@ -64,8 +66,9 @@ struct LevelSim {
     /* **************************************** */
     // Simulation
     /* **************************************** */
-    // Return the last executed tick's counters; leave the output unchanged if no tick runs.
-    void advance(time_type dt, fighters::NavigationCounters* navigation_output = nullptr);
+    // Only the transition to Stopped produces a result. Counters describe the last executed tick.
+    auto advance(time_type dt, fighters::NavigationCounters* navigation_output = nullptr)
+        -> std::optional<LevelResult>;
     auto read_access() const -> LevelReadAccess { return LevelReadAccess{*this}; }
 
     /* **************************************** */
@@ -91,8 +94,7 @@ struct LevelSim {
     /* **************************************** */
     // Level results
     /* **************************************** */
-    auto stop_run(RunEndReason reason) -> LevelResult;
-    auto result() const -> std::optional<LevelResult>;
+    auto stop_run(RunEndReason reason) -> std::optional<LevelResult>;
 
     /* **************************************** */
     // Accessors
@@ -146,8 +148,6 @@ struct LevelSim {
     void detect_and_handle_overlaps(std::span<EntityId const> moved_fighters,
                                     FrameMemoryResource& scratch);
 
-    auto level_result(TerminalEvent terminal) const -> LevelResult;
-
     LevelState state_{LevelState::Uninitialised};
     TeamArray<TeamPoints> points_{};
     SimClock clock_;
@@ -169,7 +169,6 @@ struct LevelSim {
     spinners::Sim spinners_simulation_;
 
     tasks::TaskManager task_manager_;
-    std::optional<TerminalEvent> terminal_;
     ConditionManager conditions_;
     Timers timers_;
     levels::LevelMetadata level_metadata_;

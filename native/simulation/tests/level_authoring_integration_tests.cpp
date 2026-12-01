@@ -104,11 +104,10 @@ TEST(LevelAuthoringIntegration, ExplicitGroupsSpawnOnceAndPreserveDeathReference
     damage.add(simulation.capital_ships().get_entities().entity_ids()[1], 100000, {});
     damage.add(simulation.turrets().get_entities().entity_ids()[0], 100000, {});
     LevelSimTestAccess::queue_direct_damage_events(simulation, damage.const_view());
-    simulation.advance(dt);
-    EXPECT_FALSE(simulation.result());
-    simulation.advance(dt);
-    ASSERT_TRUE(simulation.result());
-    EXPECT_EQ(simulation.result()->winner, Team::Blue);
+    EXPECT_FALSE(simulation.advance(dt));
+    auto const result{simulation.advance(dt)};
+    ASSERT_TRUE(result);
+    EXPECT_EQ(result->winner, Team::Blue);
     EXPECT_EQ(simulation.capital_ships().num_instances(), 1);
     EXPECT_EQ(simulation.turrets().num_instances(), 0);
     auto const& issued_counts{simulation.entity_ledger().issued_counts()};
@@ -119,7 +118,7 @@ TEST(LevelAuthoringIntegration, ExplicitGroupsSpawnOnceAndPreserveDeathReference
     ASSERT_TRUE(fresh);
     LevelSim second{std::move(*fresh), *std::pmr::new_delete_resource()};
 
-    EXPECT_FALSE(second.result());
+    EXPECT_EQ(second.state(), LevelState::Paused);
     second.start();
     second.advance(2 * dt);
     EXPECT_EQ(second.capital_ships().num_instances(), 2);
@@ -171,20 +170,17 @@ TEST(LevelAuthoringIntegration, SpawnEventsPreserveOverridesAndResolveDelayedEnt
 
     simulation.start();
     auto const dt{simulation.clock().tick_period()};
-    simulation.advance(dt);
-    EXPECT_FALSE(simulation.result().has_value());
-    simulation.advance(0.15);
+    EXPECT_FALSE(simulation.advance(dt));
+    EXPECT_FALSE(simulation.advance(0.15));
     ASSERT_EQ(simulation.turrets().num_instances(), 1);
-    EXPECT_FALSE(simulation.result().has_value());
 
     auto const victim{simulation.turrets().get_entities().entity_ids()[0]};
     auto const instigator{simulation.capital_ships().get_entities().entity_ids()[0]};
     DirectDamageEvents damage;
     damage.add(victim, 234, instigator);
     LevelSimTestAccess::queue_direct_damage_events(simulation, damage.const_view());
-    simulation.advance(dt);
+    EXPECT_TRUE(simulation.advance(dt));
     EXPECT_EQ(simulation.turrets().num_instances(), 0);
-    EXPECT_TRUE(simulation.result().has_value());
     EXPECT_TRUE(simulation.entity_ledger().is_valid_unique_id(victim));
 }
 }

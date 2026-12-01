@@ -21,6 +21,7 @@
 #include <ioj/presentation/profile_view.h>
 #include <ioj/profiles/level_score.h>
 #include <ioj/profiles/sample_profile_records.h>
+#include <ioj/sim/levels/level_result.h>
 #include <ioj/sim/levels/level_sim.h>
 #include <ioj/sim/levels/level_sim_init_data.h>
 #include <ioj/sim/levels/level_simulation_builder.h>
@@ -45,11 +46,14 @@
 
 namespace ioj {
 struct Application::ActiveLevel {
-    ActiveLevel(memory::BumpResource& arena, LaunchRequest&& launch, sim::LevelSimInitData&& data)
+    ActiveLevel(memory::BumpResource& arena,
+                LaunchRequest&& launch,
+                sim::LevelSimInitData&& data,
+                std::optional<sim::LevelResult>& tick_zero_end_result)
         : scope{arena}
         , source{std::move(launch.level)}
         , options{std::move(launch.options)}
-        , simulation{std::move(data), arena}
+        , simulation{std::move(data), arena, &tick_zero_end_result}
         , controls{simulation,
                    options.presentation_mode == levels::PresentationMode::SimulationOnly
                        ? levels::ControlContext::Benchmark
@@ -858,7 +862,7 @@ auto Application::open_main_menu(PlayState& state, std::string error) -> Applica
     if (state.level) {
         menu_.remember_level(state.level->simulation.level_metadata().id.value);
         ApplicationResult result;
-        close_level(state, false, result);
+        close_level(state, {}, result);
         if (!result) {
             return result;
         }
@@ -879,7 +883,7 @@ auto Application::play(std::filesystem::path const& level_path, host::UnrealMess
     PlayState state;
     auto result{
         capture_exceptions(errors_, [&] { return run_turns(state, level_path, incoming); })};
-    close_level(state, false, result);
+    close_level(state, {}, result);
     return result;
 }
 auto Application::start_presentation() -> ApplicationResult {
@@ -949,24 +953,23 @@ auto Application::run_turns(PlayState& state,
                 return result;
             }
         }
-        if (!startup && work_.order.empty()) {
-            if (completed_frame) {
-                work_.order.push_back(ApplicationWork::make_completed());
-            } else if (run_mode_ == RunMode::ExitWhenReady) {
-                if ((state.level && phase_ == PresentationPhase::Presenting) ||
-                    (!state.level && phase_ == PresentationPhase::MainMenu)) {
-                    work_.order.push_back(ApplicationWork::make_ready());
-                } else if (state.level &&
-                           std::chrono::steady_clock::now() >= state.level->readiness_deadline) {
-                    return std::unexpected{
-                        errors_.add(ApplicationError::AwaitReadiness,
-                                    "Timed out waiting for level readiness. See the game log.")};
-                }
+        auto const only_completion{work_.order.size() == 1 &&
+                                   work_.order.front().kind() == LoopControl::Completed};
+        if (!startup && !completed_frame && (work_.order.empty() || only_completion) &&
+            run_mode_ == RunMode::ExitWhenReady) {
+            if ((state.level && phase_ == PresentationPhase::Presenting) ||
+                (!state.level && phase_ == PresentationPhase::MainMenu)) {
+                work_.order.push_back(ApplicationWork::make_ready());
+            } else if (state.level &&
+                       std::chrono::steady_clock::now() >= state.level->readiness_deadline) {
+                return std::unexpected{
+                    errors_.add(ApplicationError::AwaitReadiness,
+                                "Timed out waiting for level readiness. See the game log.")};
             }
         }
 
-        auto const should_exit{dispatch_work(state)};
-        work_.clear();
+        auto const should_exit{dispatch_work(state, completed_frame && only_completion)};
+        work_.finish_batch();
         if (!should_exit) {
             return std::unexpected{should_exit.error()};
         }
@@ -979,8 +982,7 @@ auto Application::run_turns(PlayState& state,
         window_.queue_activations(endpoint_);
         if (state.level) {
             prepare_level_frame(*state.level);
-            completed_frame = phase_ == PresentationPhase::Presenting &&
-                              state.level->simulation.state() == sim::LevelState::Stopped;
+            completed_frame = phase_ == PresentationPhase::Presenting && work_.has_level_result();
         }
 
         if (auto engine{tick_engine(endpoint_, incoming)}; !engine) {
@@ -991,7 +993,8 @@ auto Application::run_turns(PlayState& state,
         }
     }
 }
-auto Application::dispatch_work(PlayState& state) -> std::expected<bool, ErrorHandle> {
+auto Application::dispatch_work(PlayState& state, bool dispatch_completion)
+    -> std::expected<bool, ErrorHandle> {
     // A handler can append work to this batch.
     for (std::size_t i{}; i < work_.order.size(); ++i) {
         auto const item{work_.order[i]};
@@ -1009,7 +1012,7 @@ auto Application::dispatch_work(PlayState& state) -> std::expected<bool, ErrorHa
                 break;
             case LoopControl::Launch: {
                 auto request{std::move(work_.launches[item.launch().value()])};
-                close_level(state, false, result);
+                close_level(state, {}, result);
                 if (result) {
                     available_levels_.clear();
                     result = start_level(state, std::move(request));
@@ -1032,8 +1035,10 @@ auto Application::dispatch_work(PlayState& state) -> std::expected<bool, ErrorHa
                 break;
             }
             case LoopControl::Completed:
-                assert(state.level);
-                close_level(state, true, result);
+                if (dispatch_completion) {
+                    assert(state.level);
+                    close_level(state, work_.take_level_result(item.completed()), result);
+                }
                 break;
             case LoopControl::Ready:
                 if (state.level) {
@@ -1185,7 +1190,12 @@ auto Application::start_level(PlayState& state, LaunchRequest request) -> Applic
 #pragma clang diagnostic ignored "-Wioj-exceptions"
 #endif
     try {
-        state.level.emplace(state.arena, std::move(request), std::move(*built));
+        std::optional<sim::LevelResult> tick_zero_end_result;
+        state.level.emplace(
+            state.arena, std::move(request), std::move(*built), tick_zero_end_result);
+        if (tick_zero_end_result) {
+            work_.complete_level(*tick_zero_end_result);
+        }
     } catch (std::exception const& error) {
         return launch_failure(error.what());
     }
@@ -1199,7 +1209,9 @@ auto Application::start_level(PlayState& state, LaunchRequest request) -> Applic
     endpoint_.send(host::NativeMessageKind::OpenLevel);
     return {};
 }
-void Application::close_level(PlayState& state, bool completed, ApplicationResult& result) {
+void Application::close_level(PlayState& state,
+                              std::optional<sim::LevelResult> completed,
+                              ApplicationResult& result) {
     if (!state.level) {
         return;
     }
@@ -1207,7 +1219,16 @@ void Application::close_level(PlayState& state, bool completed, ApplicationResul
         endpoint_.clear();
     }
     auto finalized{capture_exceptions(errors_, [&]() -> ApplicationResult {
-        finish_level(state.level->simulation, completed, result);
+        auto& simulation{state.level->simulation};
+        auto const show_results{completed.has_value()};
+        if (!completed) {
+            completed = work_.take_pending_level_result();
+        }
+        if (!completed) {
+            completed = simulation.stop_run(sim::RunEndReason::WorldEnd);
+        }
+        assert(completed);
+        finish_level(simulation, *completed, show_results, result);
         return {};
     })};
     if (!finalized) {
@@ -1231,7 +1252,9 @@ void Application::prepare_level_frame(ActiveLevel& level) {
             0.1,
             std::chrono::duration<double>{now - std::exchange(level.controls.previous_frame, now)}
                 .count())};
-        simulation.advance(seconds);
+        if (auto result{simulation.advance(seconds)}) {
+            work_.complete_level(*result);
+        }
         auto const frame{bridge::level_frame(simulation)};
         auto const visual_seconds{
             simulation.state() == sim::LevelState::Running || !frame.events.ticks.empty() ? seconds
@@ -1240,11 +1263,9 @@ void Application::prepare_level_frame(ActiveLevel& level) {
     }
 }
 void Application::finish_level(sim::LevelSim& simulation,
+                               sim::LevelResult const& result,
                                bool show_results,
                                ApplicationResult& play_result) {
-    auto const reason{show_results ? sim::RunEndReason::LevelCompleted
-                                   : sim::RunEndReason::WorldEnd};
-    auto const result{simulation.stop_run(reason)};
     auto const completed{bridge::completed_level(simulation, result)};
     auto const score{profiles::make_level_score(completed, profiles::current_timestamp())};
     bool new_best_time{};

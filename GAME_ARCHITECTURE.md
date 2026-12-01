@@ -101,6 +101,8 @@ flowchart TD
 
 `LevelSim::advance` dispatches pending tick-end events on entry to a live level and after each completed tick. A paused level can therefore consume a resume request without advancing simulation time. A running level can complete several fixed ticks before Unreal receives the next frame.
 
+The first win or stop emits the final tick, reason and winner, including when a level ends at tick zero. The player queues that outcome until Unreal receives the final frame. If the level closes earlier, teardown consumes the queued outcome for scoring.
+
 | Phase            | Work and data lifetime                                                                                                 |
 | ---------------- | ---------------------------------------------------------------------------------------------------------------------- |
 | Preparation      | Commit spawns. Publish lookup rows and the spatial index.                                                              |

@@ -23,7 +23,8 @@ namespace ioj::sim {
 /* **************************************** */
 // Construction and lifecycle
 /* **************************************** */
-LevelSim::LevelSim(LevelSimInitData data, std::pmr::memory_resource& memory)
+LevelSim::LevelSim(LevelSimInitData data, std::pmr::memory_resource& memory,
+                   std::optional<LevelResult>* tick_zero_end_result)
     : clock_{data.clock_settings}
     , memory_manager_{
           memory,
@@ -77,7 +78,10 @@ LevelSim::LevelSim(LevelSimInitData data, std::pmr::memory_resource& memory)
 
     clock_.reset();
     state_ = LevelState::Paused;
-    event_manager_.dispatch_tick_end(timers_, clock_, state_, terminal_, points_);
+    auto const result{event_manager_.dispatch_tick_end(timers_, clock_, state_, points_)};
+    if (tick_zero_end_result) {
+        *tick_zero_end_result = result;
+    }
 }
 void LevelSim::start() {
     assert(state_ == LevelState::Paused);
@@ -145,40 +149,29 @@ void LevelSim::initialise_subsystems(LevelSimInitData const& data) {
 /* **************************************** */
 // Level results
 /* **************************************** */
-auto LevelSim::stop_run(RunEndReason const reason) -> LevelResult {
-    if (!terminal_) {
-        event_manager_.enqueue_stop(reason);
-        do {
-            event_manager_.dispatch_tick_end(timers_, clock_, state_, terminal_, points_);
-        } while (!terminal_);
+auto LevelSim::stop_run(RunEndReason const reason) -> std::optional<LevelResult> {
+    if (state_ == LevelState::Stopped) {
+        return {};
     }
-    return level_result(terminal_.value());
-}
-auto LevelSim::result() const -> std::optional<LevelResult> {
-    return terminal_.transform([this](TerminalEvent terminal) { return level_result(terminal); });
-}
-auto LevelSim::level_result(TerminalEvent terminal) const -> LevelResult {
-    auto const event{terminal.event};
-    if (event.kind() == EventKind::Win) {
-        return LevelResult{
-            terminal, event_manager_.win_event(event).winner, RunEndReason::LevelCompleted};
+
+    event_manager_.enqueue_stop(reason);
+    for (;;) {
+        if (auto result{event_manager_.dispatch_tick_end(timers_, clock_, state_, points_)}) {
+            return result;
+        }
     }
-    return LevelResult{terminal, std::nullopt, event_manager_.stop_event(event)};
 }
 
 /* **************************************** */
 // Simulation
 /* **************************************** */
-void LevelSim::advance(time_type const dt, fighters::NavigationCounters* const navigation_output) {
+auto LevelSim::advance(time_type const dt, fighters::NavigationCounters* const navigation_output)
+    -> std::optional<LevelResult> {
     SANDBOX_PROFILE_SCOPE("LevelSim::advance");
     frame_events_.clear(clock_.get_completed_ticks());
-    if (state_ == LevelState::Stopped) {
-        return;
-    }
-
-    event_manager_.dispatch_tick_end(timers_, clock_, state_, terminal_, points_);
+    auto result{event_manager_.dispatch_tick_end(timers_, clock_, state_, points_)};
     if (state_ != LevelState::Running) {
-        return;
+        return result;
     }
 
     clock_.add_time(dt);
@@ -198,11 +191,12 @@ void LevelSim::advance(time_type const dt, fighters::NavigationCounters* const n
                                        frame_events_.capital_changes.num(),
                                        frame_events_.turret_changes.num()});
         profiling::mark_frame("Simulation");
-        event_manager_.dispatch_tick_end(timers_, clock_, state_, terminal_, points_);
+        result = event_manager_.dispatch_tick_end(timers_, clock_, state_, points_);
         if (state_ != LevelState::Running) {
             break;
         }
     }
+    return result;
 }
 
 /* **************************************** */

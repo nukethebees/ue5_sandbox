@@ -121,7 +121,7 @@ TEST(DefendCapital, BothTeamsLeaveTheirLaunchSlotsToAttackTheOpposingObjective) 
 
     simulation.start();
     for (int tick{}; tick < tick_limit; ++tick) {
-        if (simulation.result()) {
+        if (simulation.state() == LevelState::Stopped) {
             break;
         }
 
@@ -141,7 +141,8 @@ TEST(DefendCapital, BothTeamsLeaveTheirLaunchSlotsToAttackTheOpposingObjective) 
     EXPECT_TRUE(red_departed) << "A Red fighter clears its launch slot targeting capitalship-blue."
                               << first_wave_history(
                                      simulation.entity_ledger(), first_wave_issued, Team::Red);
-    EXPECT_TRUE(simulation.result()) << "The level finishes within 80 simulated seconds";
+    EXPECT_EQ(simulation.state(), LevelState::Stopped)
+        << "The level finishes within 80 simulated seconds";
 }
 
 struct OutcomeCase {
@@ -173,8 +174,7 @@ TEST_P(DefendCapitalOutcome, AwardsVictoryOnTheDecidingTick) {
     WorldlessSimulationTest harness{std::move(*built)};
     auto& simulation{harness.simulation()};
     simulation.start();
-    simulation.advance(scenario.seconds_before_decision);
-    ASSERT_FALSE(simulation.result());
+    ASSERT_FALSE(simulation.advance(scenario.seconds_before_decision));
 
     std::vector<EntityId> victims;
     for (auto const team : scenario.destroyed_capitals) {
@@ -183,9 +183,9 @@ TEST_P(DefendCapitalOutcome, AwardsVictoryOnTheDecidingTick) {
     }
 
     harness.queue_kills(victims, {});
-    simulation.advance(simulation.clock().tick_period());
-    ASSERT_TRUE(simulation.result());
-    EXPECT_EQ(simulation.result()->winner, scenario.winner);
+    auto const result{simulation.advance(simulation.clock().tick_period())};
+    ASSERT_TRUE(result);
+    EXPECT_EQ(result->winner, scenario.winner);
 }
 
 INSTANTIATE_TEST_SUITE_P(

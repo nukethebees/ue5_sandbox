@@ -137,19 +137,19 @@ auto LevelEventManager::consume_tick_end_event() -> std::optional<EventHandle> {
     return tick_end_events_[tick_end_read_cursor_++];
 }
 
-void LevelEventManager::dispatch_tick_end(Timers& timers,
+auto LevelEventManager::dispatch_tick_end(Timers& timers,
                                           SimClock const& clock,
                                           LevelState& state,
-                                          std::optional<TerminalEvent>& terminal,
-                                          TeamArray<TeamPoints>& points) {
+                                          TeamArray<TeamPoints>& points)
+    -> std::optional<LevelResult> {
     if (state == LevelState::Stopped) {
-        return;
+        return {};
     }
     bool paused_this_dispatch{};
     for (auto const event : pending_tick_end_events()) {
         // Expose the pause for one advance before consuming a subsequent resume.
         if (paused_this_dispatch && event.kind() == EventKind::Resume) {
-            return;
+            return {};
         }
         ++tick_end_read_cursor_;
 
@@ -160,10 +160,13 @@ void LevelEventManager::dispatch_tick_end(Timers& timers,
                 break;
             }
             case EventKind::Win:
-            case EventKind::StopRun:
-                terminal = TerminalEvent{event, clock.get_completed_ticks()};
                 state = LevelState::Stopped;
-                return;
+                return LevelResult{clock.get_completed_ticks(),
+                                   win_event(event).winner,
+                                   RunEndReason::LevelCompleted};
+            case EventKind::StopRun:
+                state = LevelState::Stopped;
+                return LevelResult{clock.get_completed_ticks(), std::nullopt, stop_event(event)};
             case EventKind::ChangePoints: {
                 auto const change{change_points_event(event)};
                 points[change.team] += change.delta;
@@ -180,6 +183,7 @@ void LevelEventManager::dispatch_tick_end(Timers& timers,
                 fatal_error("Invalid tick-end event kind");
         }
     }
+    return {};
 }
 void LevelEventManager::dispatch_preparation(LevelSpawnManager& spawns,
                                              LevelSpawnContext const& context) {

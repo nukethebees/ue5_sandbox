@@ -1,7 +1,7 @@
 #pragma once
 #include <ioj/levels/team.h>
 #include <ioj/sim/levels/run_end_reason.h>
-#include <ioj/sim/levels/terminal_event.h>
+#include <ioj/sim/sim_tick.h>
 
 #include <optional>
 namespace ioj::sim {
@@ -10,7 +10,7 @@ namespace ioj::sim {
 #pragma clang diagnostic ignored "-Wioj-optional-member"
 #endif
 struct LevelResult {
-    TerminalEvent terminal;
+    SimTick tick;
     std::optional<Team> winner;
     RunEndReason reason;
 };

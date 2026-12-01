@@ -63,7 +63,8 @@ TEST(PauseMenu, ImmediateResumeWaitsOnlyForTheQueuedSimulationPause) {
     level.set_simulation_mode(levels::LaunchMode::Paused);
     level.set_simulation_mode(levels::LaunchMode::Running);
     auto const result{simulation.stop_run(sim::RunEndReason::WorldEnd)};
-    EXPECT_EQ(result.reason, sim::RunEndReason::WorldEnd);
+    ASSERT_TRUE(result);
+    EXPECT_EQ(result->reason, sim::RunEndReason::WorldEnd);
     EXPECT_EQ(simulation.state(), Stopped);
     EXPECT_EQ(simulation.clock().get_completed_ticks().value(), 1u);
 }

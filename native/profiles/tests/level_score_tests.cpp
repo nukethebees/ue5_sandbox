@@ -61,7 +61,7 @@ TEST(LevelScore, QueriesRetainedPlayerResultWithoutSideEffects) {
     auto built{sim::make_level_simulation_init_data(*definition, {}, {})};
     ASSERT_TRUE(built) << built.error().front();
     sim::LevelSim simulation{std::move(*built), *std::pmr::new_delete_resource()};
-    EXPECT_FALSE(simulation.result());
+    EXPECT_EQ(simulation.state(), sim::LevelState::Paused);
 
     auto const player{simulation.player_ship_simulation()->unique_entity_id};
     sim::DirectDamageEvents damage;
@@ -69,8 +69,7 @@ TEST(LevelScore, QueriesRetainedPlayerResultWithoutSideEffects) {
     damage.add(simulation.turrets().get_entities().entity_ids()[0], 100000, player);
     sim::LevelSimTestAccess::queue_direct_damage_events(simulation, damage.const_view());
     simulation.start();
-    simulation.advance(0.4);
-    auto const result{simulation.result()};
+    auto const result{simulation.advance(0.4)};
     ASSERT_TRUE(result);
     auto const completed{bridge::completed_level(simulation, *result)};
     auto const record{make_level_score(completed, 17)};
@@ -84,6 +83,6 @@ TEST(LevelScore, QueriesRetainedPlayerResultWithoutSideEffects) {
                                .time_seconds = NonNegativeFinite<float>{0.2f}};
     EXPECT_EQ(*record, expected);
     EXPECT_EQ(make_level_score(completed, 17), record);
-    EXPECT_TRUE(simulation.result());
+    EXPECT_FALSE(simulation.stop_run(sim::RunEndReason::WorldEnd));
 }
 }

@@ -6,6 +6,7 @@
 #include <ioj/sim/collision/world_aabbs.h>
 #include <ioj/sim/levels/fighter_launch_column.h>
 #include <ioj/sim/levels/level_compilation.h>
+#include <ioj/sim/levels/level_result.h>
 #include <ioj/sim/levels/level_simulation_builder.h>
 #include <ioj/sim/testing/entity_observations.h>
 #include <ioj/sim/testing/laser_spawns.h>
@@ -15,6 +16,7 @@
 #include <array>
 #include <functional>
 #include <memory_resource>
+#include <optional>
 #include <type_traits>
 #include <utility>
 
@@ -350,12 +352,11 @@ TEST(NativeSimulation, FirstDispatchedWinDeterminesResultAndStrandsOtherEffects)
     LevelSim simulation{std::move(data).compile(), *std::pmr::new_delete_resource()};
 
     simulation.start();
-    simulation.advance(1.0);
-    auto const result{simulation.result()};
+    auto const result{simulation.advance(1.0)};
     ASSERT_TRUE(result);
     EXPECT_EQ(result->winner, Team::White);
-    EXPECT_EQ(result->terminal.tick, SimTick{1});
-    EXPECT_EQ(result->terminal.event.kind(), EventKind::Win);
+    EXPECT_EQ(result->tick, SimTick{1});
+    EXPECT_EQ(result->reason, RunEndReason::LevelCompleted);
     EXPECT_EQ(simulation.events().tick_end_events().size(), 3);
     EXPECT_EQ(simulation.events().pending_tick_end_events().size(), 2);
     simulation.advance(1.0);
@@ -409,25 +410,22 @@ TEST(NativeSimulation, QuantizedTerminalEventsDispatchInFifoOrderAndRetainPendin
     EXPECT_EQ(simulation.state(), LevelState::Running);
     EXPECT_EQ(simulation.clock().get_completed_ticks(), SimTick{2});
 
-    simulation.advance(0.225);
+    auto const record{simulation.advance(0.225)};
     EXPECT_EQ(simulation.state(), LevelState::Stopped);
     EXPECT_EQ(simulation.clock().get_completed_ticks(), SimTick{3});
     EXPECT_EQ(simulation.capital_ships().num_instances(), 1);
-    ASSERT_TRUE(simulation.result());
-    EXPECT_FALSE(simulation.result()->winner);
-    auto const record{simulation.result()};
     ASSERT_TRUE(record);
+    EXPECT_FALSE(record->winner);
     EXPECT_EQ(record->reason, RunEndReason::DurationReached);
-    EXPECT_EQ(record->terminal.tick, SimTick{3});
-    EXPECT_TRUE(simulation.result());
+    EXPECT_EQ(record->tick, SimTick{3});
     EXPECT_TRUE(std::ranges::equal(simulation.events().tick_end_events(), expected_history));
     EXPECT_TRUE(std::ranges::equal(simulation.events().pending_tick_end_events(),
                                    std::array{second, pause}));
     ASSERT_EQ(simulation.events().pending_preparation_events().size(), 1);
     EXPECT_EQ(simulation.events().preparation_events().size(), 2);
 
-    simulation.advance(1.0);
-    simulation.advance(0.0);
+    EXPECT_FALSE(simulation.advance(1.0));
+    EXPECT_FALSE(simulation.advance(0.0));
     EXPECT_EQ(simulation.state(), LevelState::Stopped);
     EXPECT_EQ(simulation.clock().get_completed_ticks(), SimTick{3});
     EXPECT_EQ(simulation.capital_ships().num_instances(), 1);
@@ -435,7 +433,7 @@ TEST(NativeSimulation, QuantizedTerminalEventsDispatchInFifoOrderAndRetainPendin
     EXPECT_TRUE(std::ranges::equal(simulation.events().pending_tick_end_events(),
                                    std::array{second, pause}));
     EXPECT_EQ(simulation.events().pending_preparation_events().size(), 1);
-    EXPECT_TRUE(simulation.result());
+    EXPECT_FALSE(simulation.stop_run(RunEndReason::WorldEnd));
 }
 
 TEST(NativeSimulation, PlayerlessVictoryStopsAtTheTimerDeadline) {
@@ -450,15 +448,12 @@ TEST(NativeSimulation, PlayerlessVictoryStopsAtTheTimerDeadline) {
     LevelSim simulation{std::move(compiled), *std::pmr::new_delete_resource()};
 
     simulation.start();
-    simulation.advance(1.0);
-    ASSERT_TRUE(simulation.result());
-    EXPECT_EQ(simulation.result()->winner, Team::Blue);
-    EXPECT_EQ(simulation.result()->terminal.tick, SimTick{2});
+    auto const record{simulation.advance(1.0)};
     EXPECT_EQ(simulation.capital_ships().num_instances(), 1);
-    auto const record{simulation.result()};
     ASSERT_TRUE(record);
+    EXPECT_EQ(record->winner, Team::Blue);
     EXPECT_EQ(record->reason, RunEndReason::LevelCompleted);
-    EXPECT_EQ(record->terminal.tick, SimTick{2});
+    EXPECT_EQ(record->tick, SimTick{2});
 }
 
 TEST(NativeSimulation, ZeroDurationStopsOnFirstTick) {
@@ -525,7 +520,8 @@ TEST(NativeSimulation, InitialEventsPublishSpawnsAndRetainStrandedEventsAfterTer
         definitions.enqueue(event);
     }
 
-    LevelSim simulation{std::move(data), *std::pmr::new_delete_resource()};
+    std::optional<LevelResult> tick_zero_end_result;
+    LevelSim simulation{std::move(data), *std::pmr::new_delete_resource(), &tick_zero_end_result};
 
     EXPECT_EQ(simulation.state(), LevelState::Stopped);
     EXPECT_EQ(simulation.clock().get_completed_ticks(), SimTick{});
@@ -543,11 +539,10 @@ TEST(NativeSimulation, InitialEventsPublishSpawnsAndRetainStrandedEventsAfterTer
                                    std::array{start, stop, stranded}));
     EXPECT_TRUE(
         std::ranges::equal(simulation.events().pending_tick_end_events(), std::array{stranded}));
-    auto const record{simulation.result()};
-    ASSERT_TRUE(record);
-    EXPECT_EQ(record->reason, RunEndReason::WorldEnd);
-    EXPECT_EQ(record->terminal.tick, SimTick{});
-    simulation.advance(1.0);
+    ASSERT_TRUE(tick_zero_end_result);
+    EXPECT_EQ(tick_zero_end_result->reason, RunEndReason::WorldEnd);
+    EXPECT_EQ(tick_zero_end_result->tick, SimTick{});
+    EXPECT_FALSE(simulation.advance(1.0));
     EXPECT_EQ(simulation.clock().get_completed_ticks(), SimTick{});
     EXPECT_TRUE(
         std::ranges::equal(simulation.events().pending_tick_end_events(), std::array{stranded}));
@@ -573,11 +568,11 @@ TEST(NativeSimulation, RuntimeDefinitionsAndTriggersExecuteInTheirExistingPhases
     auto const win{events.add_win_event(Team::Green)};
     EventHandle const pause{0, EventKind::Pause};
     events.add_trigger(elapsed, std::array{pause, win});
-    EXPECT_FALSE(simulation.result());
-    simulation.advance(dt);
-    ASSERT_TRUE(simulation.result());
-    EXPECT_EQ(simulation.result()->winner, Team::Green);
-    EXPECT_EQ(simulation.result()->terminal.tick, SimTick{2});
+    EXPECT_EQ(simulation.state(), LevelState::Running);
+    auto const result{simulation.advance(dt)};
+    ASSERT_TRUE(result);
+    EXPECT_EQ(result->winner, Team::Green);
+    EXPECT_EQ(result->tick, SimTick{2});
     EXPECT_TRUE(std::ranges::equal(events.tick_end_events(), std::array{start, pause, win}));
 }
 
@@ -657,13 +652,12 @@ TEST(NativeSimulation, QueuedPausePreservesPendingSpawnsUntilResume) {
     LevelSim simulation{std::move(data), *std::pmr::new_delete_resource()};
 
     simulation.start();
-    simulation.advance(0.425);
+    EXPECT_FALSE(simulation.advance(0.425));
 
     EXPECT_EQ(simulation.state(), LevelState::Paused);
     EXPECT_EQ(simulation.clock().phase(), SimulationPhase::BetweenTicks);
     EXPECT_EQ(simulation.clock().get_completed_ticks(), SimTick{3});
     EXPECT_EQ(simulation.capital_ships().num_instances(), 1);
-    EXPECT_FALSE(simulation.result());
 
     simulation.pause();
     simulation.pause();
@@ -680,16 +674,14 @@ TEST(NativeSimulation, QueuedPausePreservesPendingSpawnsUntilResume) {
 
     simulation.pause();
     EXPECT_EQ(simulation.state(), LevelState::Running);
-    simulation.advance(0.0);
+    EXPECT_FALSE(simulation.advance(0.0));
     EXPECT_EQ(simulation.state(), LevelState::Paused);
     EXPECT_EQ(simulation.clock().get_completed_ticks(), SimTick{5});
-    EXPECT_FALSE(simulation.result());
 
-    simulation.stop_run(RunEndReason::WorldEnd);
-    auto const record{simulation.result()};
+    auto const record{simulation.stop_run(RunEndReason::WorldEnd)};
     ASSERT_TRUE(record);
     EXPECT_EQ(record->reason, RunEndReason::WorldEnd);
-    EXPECT_EQ(record->terminal.tick, SimTick{5});
+    EXPECT_EQ(record->tick, SimTick{5});
 }
 
 TEST(NativeSimulation, LaserFrameOutputsTest) {

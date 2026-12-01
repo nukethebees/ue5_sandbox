@@ -6,11 +6,11 @@
 #include <ioj/sim/levels/change_points_events.h>
 #include <ioj/sim/levels/event_handle.h>
 #include <ioj/sim/levels/event_trigger.h>
+#include <ioj/sim/levels/level_result.h>
 #include <ioj/sim/levels/level_spawn_tables.h>
 #include <ioj/sim/levels/level_state.h>
 #include <ioj/sim/levels/run_end_reason.h>
 #include <ioj/sim/levels/start_timer_event.h>
-#include <ioj/sim/levels/terminal_event.h>
 #include <ioj/team_array.h>
 
 #include <memory_resource>
@@ -87,11 +87,10 @@ class LevelEventManager {
     void enqueue(EventHandle event);
     void enqueue_stop(RunEndReason reason);
     void dispatch_preparation(LevelSpawnManager& spawns, LevelSpawnContext const& context);
-    void dispatch_tick_end(Timers& timers,
+    auto dispatch_tick_end(Timers& timers,
                            SimClock const& clock,
                            LevelState& state,
-                           std::optional<TerminalEvent>& terminal,
-                           TeamArray<TeamPoints>& points);
+                           TeamArray<TeamPoints>& points) -> std::optional<LevelResult>;
 
     auto consume_preparation_event() -> std::optional<EventHandle>;
     auto preparation_events() const -> std::span<EventHandle const> { return preparation_events_; }
