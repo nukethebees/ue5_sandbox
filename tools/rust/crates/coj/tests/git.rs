@@ -3,101 +3,22 @@ use std::fs;
 use support::Repo;
 
 #[test]
-fn grammar_is_closed_and_help_is_available_without_a_repository() {
-    let temp = ioj_test_support::temp_root();
-    for args in [
-        vec!["update-ref", "refs/heads/dev", "HEAD"],
-        vec!["bisect", "reset", "master"],
-        vec!["checkout", "feature"],
-        vec!["fetch"],
-        vec!["log"],
-        vec!["unknown"],
-        vec!["status", "--porcelain"],
-        vec!["switch", "--force-crea=master"],
-        vec!["branch", "--mov", "feature", "master"],
-        vec!["rebase", "--roo"],
-        vec!["rebase", "--update-ref", "dev"],
-        vec!["rebase", "--update-refs", "dev"],
-        vec!["rebase", "--rebase-merges", "dev"],
-        vec!["rebase", "dev", "feature"],
-        vec!["rebase", "--continue", "dev"],
-        vec!["rebase", "--onto", "dev", "--abort"],
-        vec!["switch", "-C", "feature"],
-        vec!["switch", "--track", "origin/feature"],
-        vec!["branch", "-f", "feature", "dev"],
-        vec!["branch", "-m", "old", "new"],
-        vec!["worktree", "move", "a", "b"],
-        vec!["worktree", "add", "child", "dev"],
-        vec!["worktree", "add", "-b", "child", "../outside", "dev"],
-        vec!["worktree", "add", "-b", "child", "--path", "outside"],
-        vec!["worktree", "prune"],
-        vec!["worktree", "remove", "--force", "child"],
-        vec!["clean", "-fx"],
-        vec!["clean", "-nd"],
-        vec!["commit", "-a", "-m", "message"],
-        vec!["commit", "--author", "someone"],
-        vec!["add", "--unknown"],
-        vec!["stash"],
-        vec!["reset", "--hard", "--soft", "dev"],
-        vec!["merge", "--abort", "--continue"],
-        vec!["-C", ".", "status"],
-        vec!["--git-dir=.git", "status"],
-        vec!["--work-tree=.", "status"],
-        vec!["-c", "key=value", "status"],
-    ] {
-        let output = std::process::Command::new(env!("CARGO_BIN_EXE_coj"))
-            .current_dir(&temp)
-            .arg("git")
-            .args(&args)
-            .output()
-            .unwrap();
-        assert_eq!(output.status.code(), Some(2), "{args:?}: {output:?}");
-        assert!(
-            String::from_utf8_lossy(&output.stderr).contains("--help"),
-            "{output:?}"
-        );
-    }
-    for command in [
-        "status",
-        "add",
-        "commit",
-        "restore",
-        "reset",
-        "clean",
-        "rm",
-        "mv",
-        "switch",
-        "branch",
-        "merge",
-        "rebase",
-        "cherry-pick",
-        "revert",
-        "worktree",
-    ] {
-        let output = std::process::Command::new(env!("CARGO_BIN_EXE_coj"))
-            .current_dir(&temp)
-            .args(["git", command, "--unsupported-option"])
-            .output()
-            .unwrap();
-        assert_eq!(output.status.code(), Some(2), "{command}: {output:?}");
-    }
-    for args in [
-        vec!["--help"],
-        vec!["rebase", "--help"],
-        vec!["switch", "--help"],
-        vec!["worktree", "--help"],
-    ] {
-        let output = std::process::Command::new(env!("CARGO_BIN_EXE_coj"))
-            .current_dir(&temp)
-            .arg("git")
-            .args(args)
-            .output()
-            .unwrap();
-        assert!(output.status.success(), "{output:?}");
-        assert!(String::from_utf8_lossy(&output.stdout).contains("Usage:"));
-    }
-}
+fn help_and_invalid_arguments_report_before_workspace_discovery() {
+    let directory = ioj_test_support::temp_dir("coj git grammar ");
+    let help = support::coj(directory.path())
+        .args(["git", "--help"])
+        .output()
+        .unwrap();
+    assert!(help.status.success(), "{help:?}");
+    assert!(String::from_utf8_lossy(&help.stdout).contains("Usage:"));
 
+    let invalid = support::coj(directory.path())
+        .args(["git", "unknown"])
+        .output()
+        .unwrap();
+    assert_eq!(invalid.status.code(), Some(2), "{invalid:?}");
+    assert!(String::from_utf8_lossy(&invalid.stderr).contains("--help"));
+}
 #[test]
 fn feature_commit_amend_reset_clean_and_branch_lifecycle() {
     let repo = Repo::new();

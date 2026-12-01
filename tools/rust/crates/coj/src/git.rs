@@ -460,3 +460,7 @@ pub fn run(arguments: &[OsString]) -> Result<i32, String> {
         .map(|s| s.code().unwrap_or(1))
         .map_err(|e| format!("Could not run Git: {e}"))
 }
+
+#[cfg(test)]
+#[path = "../tests/git_grammar/mod.rs"]
+mod tests;
