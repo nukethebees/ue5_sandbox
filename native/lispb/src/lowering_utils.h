@@ -5,6 +5,7 @@
 
 #include <codegen/ast/cpp_ir.h>
 #include <codegen/ast/node_id.h>
+#include <codegen/schema/declaration_schema.h>
 #include <codegen/schema/function_schemas.h>
 #include <codegen/schema/module_settings_store.h>
 #include <codegen/schema/schema_range.h>
@@ -41,7 +42,5 @@ auto source_include(LoweringContext const& ctx, ModuleSettingsId settings) -> st
 void append_type_dependencies(std::vector<TypeDependencyId>& result,
                               std::string const& key,
                               TypeRegistry const& types);
-auto title_case_identifier(std::string_view const identifier) -> std::string;
-auto snake_case_type_name(std::string_view name, bool strip_unreal_prefix = true) -> std::string;
 
 } // namespace lispb::codegen::detail

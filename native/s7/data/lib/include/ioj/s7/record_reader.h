@@ -3,6 +3,7 @@
 #include <ioj/aggregate_fields.h>
 #include <ioj/expected.h>
 #include <ioj/s7/field_reader.h>
+#include <ioj/s7/record_field.h>
 #include <ioj/s7/record_schema.h>
 
 #include <algorithm>
@@ -194,16 +195,24 @@ auto read_staged_record(DecodeContext context, Make make, std::optional<Fields>.
     }
 
     auto result{make([&]<std::size_t index> { return take_field(staged...[index]); })};
-    if constexpr (!requires { requires Schema::positional; }) {
-        constexpr auto required{required_record_fields<T>()};
-        for_each_aggregate_field(result, [&]<std::size_t index>(auto& member) {
-            if constexpr (!Schema::field_names[index].empty() && !required.has(index)) {
-                auto& field{staged...[index]};
+    static constexpr auto const& [... indices]{field_indices<sizeof...(Fields)>};
+    constexpr auto required{required_record_fields<T>()};
+    template for (constexpr auto index : {indices...}) {
+        if constexpr (!Schema::field_names[index].empty()) {
+            auto& field{staged...[index]};
+            if constexpr (requires {
+                              Schema::template field<index>::set(result, take_field(field));
+                          }) {
                 if (field) {
-                    member = take_field(field);
+                    Schema::template field<index>::set(result, take_field(field));
+                }
+            } else if constexpr (!requires { requires Schema::positional; } &&
+                                 !required.has(index)) {
+                if (field) {
+                    record_field<index>(result) = take_field(field);
                 }
             }
-        });
+        }
     }
     return result;
 }
@@ -215,7 +224,7 @@ auto construct_record(DecodeContext context, Make make) -> ReadResult<T> {
         context,
         make,
         std::optional<
-            std::remove_cvref_t<decltype(aggregate_field<indices>(std::declval<T&>()))>>{}...);
+            std::remove_cvref_t<decltype(record_field<indices>(std::declval<T&>()))>>{}...);
 }
 
 template <typename T>
@@ -223,10 +232,16 @@ struct RecordReader {
     using value_type = T;
 
     static void decode(DecodeContext context, T& value) {
-        auto& [... fields]{value};
-        static_assert(sizeof...(fields) == RecordSchema<T>::field_names.size());
+        using Schema = RecordSchema<T>;
         decode_record<T>(context, [&]<std::size_t index>(DecodeContext field) {
-            read_record_field<T, index>(field, fields...[index]);
+            auto&& member{record_field<index>(value)};
+            auto const error_count{field.errors.size()};
+            read_record_field<T, index>(field, member);
+            if constexpr (requires { Schema::template field<index>::set(value, member); }) {
+                if (field.errors.size() == error_count) {
+                    Schema::template field<index>::set(value, member);
+                }
+            }
         });
     }
 

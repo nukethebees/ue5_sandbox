@@ -277,6 +277,8 @@ auto CanonicalRenderer::build_child(codegen::ChildOccurrenceId const child) -> E
     }
     result.optional_field("default", columns.default_value[child], integer);
     auto const& s7{columns.s7[child]};
+    result.flag("inline-members",
+                columns.member_visibility[child] == codegen::MemberVisibility::inline_members);
     result.optional_field("s7-name", s7.name, [this](auto value) { return ir_.string(value); });
     result.flag("required", s7.flags.required());
     result.flag("nonzero", s7.flags.nonzero());
@@ -441,6 +443,14 @@ auto CanonicalRenderer::build_record(codegen::DeclarationHandle const schema) ->
                       [this](auto value) { return ir_.string(value); });
     for (auto const member : items(records.members[schema])) {
         result.add(build_child(member));
+    }
+
+    for (auto const& group : items(records.groups[schema])) {
+        std::vector<Expr> words{ir_.atom("group"), ir_.atom(group.name)};
+        for (auto const member : items(group.members)) {
+            words.push_back(ir_.atom(member));
+        }
+        result.add(ir_.list(words));
     }
 
     for (auto const function : items(records.functions[schema])) {

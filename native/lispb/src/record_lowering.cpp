@@ -3,6 +3,7 @@
 #include "lowering.h"
 #include "lowering_context.h"
 #include "lowering_utils.h"
+#include "record_group_lowering.h"
 #include "record_reader_lowering.h"
 
 #include <codegen/ast/cpp_ir_builder.h>
@@ -56,6 +57,7 @@ class RecordLowering : public CppIRBuilder {
         auto const name{ctx.text(records.name[row]) +
                         (records.constraint_policy[row] ? "Value" : "")};
         auto members{node_list()};
+        members.append(lower_record_groups(ctx, record_id, named_type(name)));
         if (records.generate_member_names[row]) {
             std::vector<Syntax> names;
             for (auto const field : ctx.declarations.items(records.members[row])) {

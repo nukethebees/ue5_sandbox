@@ -30,6 +30,7 @@ auto RecordSchemas::append() -> DeclarationHandle {
     s7_constructor.push_back(true);
     s7_reader_includes.push_back({});
     members.push_back({});
+    groups.push_back({});
     export_specifier.push_back({});
     comparison.push_back(RecordComparison::none);
     comparison_noexcept.push_back(false);
@@ -56,6 +57,7 @@ auto RecordSchemas::clone(DeclarationHandle id) -> DeclarationHandle {
                                     s7_constructor,
                                     s7_reader_includes,
                                     members,
+                                    groups,
                                     export_specifier,
                                     comparison,
                                     comparison_noexcept,
@@ -78,6 +80,7 @@ void RecordSchemas::clear() {
                                  s7_constructor,
                                  s7_reader_includes,
                                  members,
+                                 groups,
                                  export_specifier,
                                  comparison,
                                  comparison_noexcept,

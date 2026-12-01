@@ -4,6 +4,7 @@
 #include <ioj/constrained_value.h>
 #include <ioj/enum_traits.h>
 #include <ioj/frequency.h>
+#include <ioj/s7/record_field.h>
 #include <ioj/s7/record_schema.h>
 #include <ioj/s7/source_format.h>
 #include <ioj/vector.h>
@@ -70,13 +71,13 @@ struct RecordWriter {
     using Schema = RecordSchema<T>;
 
     static void properties(T const& value, T const* base, auto&& visit) {
-        auto const& [... fields]{value};
-        static_assert(sizeof...(fields) == Schema::field_names.size());
-        static constexpr auto const& [... indices]{field_indices<sizeof...(fields)>};
+        static constexpr auto const& [... indices]{field_indices<Schema::field_names.size()>};
         template for (constexpr auto index : {indices...}) {
             constexpr auto name{Schema::field_names[index]};
             if constexpr (!name.empty()) {
-                visit(name, fields...[index], base ? &aggregate_field<index>(*base) : nullptr);
+                auto const& field{record_field<index>(value)};
+                auto const& original{record_field<index>(base ? *base : value)};
+                visit(name, field, base ? &original : nullptr);
             }
         }
     }

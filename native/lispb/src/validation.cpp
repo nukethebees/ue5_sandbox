@@ -61,6 +61,7 @@
 #include <lispb/schema/enum_signedness.h>
 #include <lispb/schema/enum_storage_requirement.h>
 #include <lispb/schema/integer_scalar_types.h>
+#include <lispb/schema/record_fields.h>
 #include <lispb/schema/type_graph.h>
 #include <lispb/signed_magnitude.h>
 #include <lispb/strings.h>
@@ -98,10 +99,17 @@ class Validator {
         , declarations_{manifest.declarations}
         , strings_{declarations_.strings()} {}
 
+#ifdef IOJ_NATIVE_POLICY_ACTIVE
+#pragma clang diagnostic push
+#pragma clang diagnostic ignored "-Wioj-bool-member"
+#endif
     struct EnumStorageDomain {
         std::uint32_t bit_width{};
         bool is_unsigned{};
     };
+#ifdef IOJ_NATIVE_POLICY_ACTIVE
+#pragma clang diagnostic pop
+#endif
 
     auto text(lispb::StringId id) const -> std::string { return std::string{strings_.view(id)}; }
 
@@ -904,6 +912,58 @@ class Validator {
         }
     }
 
+    void validate_record_groups(DeclarationHandle record) {
+        auto const& records{declarations_.records};
+        auto const& children{declarations_.child_occurrences};
+        auto const members{declarations_.items(records.members[record])};
+        auto const groups{declarations_.items(records.groups[record])};
+        if (groups.empty()) {
+            if (std::ranges::any_of(members, [&](auto member) {
+                    return children.member_visibility[member] == MemberVisibility::inline_members;
+                })) {
+                schema::record_fields(graph_, module_, record);
+            }
+            return;
+        }
+
+        auto const record_name{text(records.name[record])};
+        std::vector<std::string> cpp_names{record_name};
+        if (records.layout[record] == LayoutKind::packed) {
+            cpp_names.emplace_back("Base");
+        }
+        if (records.constraint_policy[record]) {
+            cpp_names.push_back(record_name + "Value");
+        }
+        for (auto const member : members) {
+            cpp_names.push_back(text(children.name[member]));
+        }
+        for (auto const function : declarations_.items(records.functions[record])) {
+            cpp_names.push_back(text(declarations_.functions.name[function]));
+        }
+
+        for (auto const& group : groups) {
+            auto const name{text(group.name)};
+            auto const context{std::format("Record '{}' group '{}'", record_name, name)};
+            require_identifier(name, context);
+            auto const title{title_case_identifier(name)};
+            for (auto const& generated :
+                 {title, "Const" + title, "unpack_" + snake_case_type_name(title, false)}) {
+                require_identifier(generated, context);
+                if (std::ranges::contains(cpp_names, generated)) {
+                    throw std::invalid_argument{std::format(
+                        "{} conflicts with generated or declared name '{}'", context, generated)};
+                }
+                cpp_names.push_back(generated);
+            }
+
+            if (group.members.empty()) {
+                throw std::invalid_argument{
+                    std::format("{} must select at least one field", context)};
+            }
+            schema::record_group_fields(graph_, module_, record, group);
+        }
+    }
+
     void validate_record(lispb::codegen::DeclarationHandle const& record,
                          TypeRegistry const& types) {
         auto const& records{declarations_.records};
@@ -920,11 +980,27 @@ class Validator {
                 "Native record C++ projection cannot specify integer storage"};
         }
         if (records.layout[record] == LayoutKind::packed &&
-            (records.generate_member_names[record] || records.s7_tag[record] ||
-             records.constraint_policy[record] || !records.functions[record].empty())) {
+            (records.generate_member_names[record] || records.constraint_policy[record] ||
+             !records.functions[record].empty())) {
             throw std::invalid_argument{
                 "Packed record does not support native record member names, "
-                "constraints, readers, or methods"};
+                "constraints, or methods"};
+        }
+        if (records.s7_tag[record]) {
+            for (auto const path : schema::record_fields(graph_, module_, record)) {
+                if ((records.layout[record] == LayoutKind::packed || path.storage.value) &&
+                    !members.s7[path.member].flags.exclude()) {
+                    auto const occurrence{graph_.resolved(path.module, members.type[path.member])};
+                    if (members.count[path.member] ||
+                        types.cpp_types.spelling(graph_.occurrences().cpp_type[occurrence]) !=
+                            "bool") {
+                        throw std::invalid_argument{
+                            std::format("{} packed S7 member '{}' must be a single boolean",
+                                        record_context,
+                                        text(members.name[path.member]))};
+                    }
+                }
+            }
         }
         if (records.generate_member_names[record]) {
             auto const record_name{text(records.name[record]) +
@@ -1025,6 +1101,7 @@ class Validator {
             }
         }
         require_unique_names(member_names, record_context + " members");
+        validate_record_groups(record);
         if (!accessor_keys.empty()) {
             for (auto const name : {"get", "set"}) {
                 if (view(records.name[record]) == name ||

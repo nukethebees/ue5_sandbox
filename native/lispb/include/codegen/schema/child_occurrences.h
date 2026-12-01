@@ -12,6 +12,8 @@
 
 namespace lispb::codegen {
 
+enum class MemberVisibility : std::uint8_t { named, inline_members };
+
 struct EnumAccessorKey {
     TypeRefId enumeration;
     StringId enumerator;
@@ -28,6 +30,7 @@ struct ChildOccurrences {
     void clear();
 
     Column<ChildOccurrenceKind> kind;
+    Column<MemberVisibility> member_visibility;
     Column<StringId> name;
     Column<TypeRefId> type;
     Column<std::optional<std::uint64_t>> count;

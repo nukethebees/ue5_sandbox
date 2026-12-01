@@ -114,6 +114,7 @@ void Declarations::clear() {
     native_enum_helper_items_.clear();
     packed_named_code_id_items_.clear();
     parameter_id_items_.clear();
+    record_group_items_.clear();
     setting_category_id_items_.clear();
     setting_id_items_.clear();
     soa_mask_dimension_id_items_.clear();

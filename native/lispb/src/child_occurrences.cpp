@@ -12,6 +12,7 @@ auto ChildOccurrences::index(ChildOccurrenceId id) const -> std::uint32_t {
 auto ChildOccurrences::append() -> ChildOccurrenceId {
     auto const index{static_cast<std::uint32_t>(name.size())};
     kind.push_back(ChildOccurrenceKind::value);
+    member_visibility.push_back(MemberVisibility::named);
     name.push_back({});
     type.push_back({});
     count.push_back({});
@@ -30,6 +31,7 @@ auto ChildOccurrences::clone(ChildOccurrenceId id) -> ChildOccurrenceId {
     auto const result{append()};
     auto const destination{index(result)};
     kind[destination] = kind[source_index];
+    member_visibility[destination] = member_visibility[source_index];
     name[destination] = name[source_index];
     type[destination] = type[source_index];
     count[destination] = count[source_index];
@@ -45,6 +47,7 @@ auto ChildOccurrences::clone(ChildOccurrenceId id) -> ChildOccurrenceId {
 }
 void ChildOccurrences::clear() {
     kind.clear();
+    member_visibility.clear();
     name.clear();
     type.clear();
     count.clear();

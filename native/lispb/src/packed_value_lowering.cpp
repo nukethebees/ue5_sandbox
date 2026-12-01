@@ -3,6 +3,7 @@
 #include "lowering.h"
 #include "lowering_context.h"
 #include "packed_value_internal.h"
+#include "record_group_lowering.h"
 #include <ioj/min_max_formatter.h>
 
 #include <codegen/ast/cpp_ir_builder.h>
@@ -162,6 +163,9 @@ class PackedEmitter : public CppIRBuilder {
                 }
             }
             append(functions_, lower_enum_accessors(context_, keyed_members, true));
+            append(functions_,
+                   lower_record_groups(
+                       context_, graph_.source_declaration(type_), type(name_), type_));
         }
         Nodes members{access()};
         members.push_back(lines(1));
@@ -278,10 +282,18 @@ class PackedEmitter : public CppIRBuilder {
         dependencies.insert(dependencies.end(), required.begin(), required.end());
     }
     using Predicate = std::optional<Expr>;
+#ifdef IOJ_NATIVE_POLICY_ACTIVE
+#pragma clang diagnostic push
+#pragma clang diagnostic ignored "-Wioj-bool-member"
+#pragma clang diagnostic ignored "-Wioj-optional-member"
+#endif
     struct Validation {
         bool input_required{};
         std::optional<std::string> stored_helper;
     };
+#ifdef IOJ_NATIVE_POLICY_ACTIVE
+#pragma clang diagnostic pop
+#endif
 
     void append(Nodes& target, Nodes const& source) {
         bool first{true};
@@ -1503,6 +1515,28 @@ class PackedEmitter : public CppIRBuilder {
 };
 
 } // namespace
+
+auto packed_group_field(LoweringContext& ctx, schema::TypeId owner, ChildOccurrenceId member)
+    -> PackedGroupField {
+    auto const& graph{ctx.semantic};
+    auto const& layout{graph.bit_layout(owner)};
+    for (auto const& placement : layout.placements) {
+        if (schema::is_valid(placement.parent) ||
+            graph.definitions().children.source[placement.child] != member) {
+            continue;
+        }
+        if (placement.bits == 0 || placement.flags.reserved() || placement.flags.discriminator() ||
+            ctx.declarations.child_occurrences.count[member] ||
+            (composite(graph.definition(placement.type).kind()) &&
+             !schema::is_packed_projection(graph, placement.type))) {
+            break;
+        }
+        return {accessor_name(ctx, placement), placement.type};
+    }
+    throw std::invalid_argument{
+        std::format("group field '{}' has no independent packed accessor",
+                    ctx.text(ctx.declarations.child_occurrences.name[member]))};
+}
 
 auto lower_packed_value(LoweringContext& ctx, DeclarationHandle, schema::TypeId type)
     -> DeclarationEmission {

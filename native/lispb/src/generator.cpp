@@ -3,6 +3,7 @@
 #include "declaration_emission.h"
 #include "lowering.h"
 #include "lowering_context.h"
+#include "record_reader_lowering.h"
 
 #include <codegen/ast/cpp_file_flags.h>
 #include <codegen/ast/cpp_files.h>
@@ -60,6 +61,7 @@
 #include <lispb/schema/mini_float_types.h>
 #include <lispb/schema/optional_presence_bit_types.h>
 #include <lispb/schema/optional_sentinel_types.h>
+#include <lispb/schema/record_fields.h>
 #include <lispb/schema/record_types.h>
 #include <lispb/schema/soa_columns.h>
 #include <lispb/schema/soa_types.h>
@@ -190,14 +192,15 @@ class ModuleLowering : public CppIRBuilder {
     }
     auto lower_s7_constructors(detail::LoweringContext& ctx) -> detail::DeclarationEmission {
         auto const& records{ctx.declarations.records};
-        std::map<std::string, std::size_t> tags;
+        std::map<std::string, schema::TypeId> tags;
         std::set<std::string> functions{"copy-with"};
-        auto const count{records.s7_tag.size()};
-        for (std::size_t row{}; row < count; ++row) {
-            if (!records.s7_tag[row]) {
+        for (auto const type : ctx.semantic.types()) {
+            auto const record{ctx.semantic.source_declaration(type)};
+            if (!record.value || record.kind() != DeclarationKind::record ||
+                !records.s7_tag[record]) {
                 continue;
             }
-            auto const tag{ctx.text(*records.s7_tag[row])};
+            auto const tag{ctx.text(*records.s7_tag[record])};
             if (tag.empty() ||
                 tag.find_first_not_of(
                     "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-_?!") !=
@@ -205,10 +208,10 @@ class ModuleLowering : public CppIRBuilder {
                 (tag.front() >= '0' && tag.front() <= '9')) {
                 throw std::invalid_argument{std::format("Invalid S7 constructor tag '{}'", tag)};
             }
-            if (!tags.emplace(tag, row).second) {
+            if (!tags.emplace(tag, type).second) {
                 throw std::invalid_argument{std::format("Duplicate S7 record tag '{}'", tag)};
             }
-            if (records.s7_constructor[row]) {
+            if (records.s7_constructor[record]) {
                 for (auto const suffix : {"", "?", "-ref"}) {
                     auto const function{tag + suffix};
                     if (!functions.insert(function).second) {
@@ -278,12 +281,15 @@ class ModuleLowering : public CppIRBuilder {
         std::string updates{"(define (copy-with value . overrides)\n"
                             "  (case (and (pair? value) (car value))\n"};
         auto const& members{ctx.declarations.child_occurrences};
-        for (auto const& [tag, row] : tags) {
-            if (!records.s7_constructor[row]) {
+        for (auto const& [tag, type] : tags) {
+            auto const record{ctx.semantic.source_declaration(type)};
+            if (!records.s7_constructor[record]) {
                 continue;
             }
             std::string fields;
-            for (auto const field : ctx.declarations.items(records.members[row])) {
+            for (auto const path :
+                 schema::record_fields(ctx.semantic, ctx.semantic.module(type), record)) {
+                auto const field{path.member};
                 auto const& options{members.s7[field]};
                 if (options.flags.exclude()) {
                     continue;
@@ -294,7 +300,7 @@ class ModuleLowering : public CppIRBuilder {
                 }
                 std::format_to(std::back_inserter(fields), ":{} ", key);
             }
-            auto const positional{records.s7_positional[row] ? "#t" : "#f"};
+            auto const positional{records.s7_positional[record] ? "#t" : "#f"};
             std::format_to(
                 std::back_inserter(source),
                 "(define ({0} . arguments) (cons :{0} arguments))\n"
@@ -399,11 +405,15 @@ auto lower_modules(CppIR& ir, Manifest& manifest, schema::TypeGraph const& graph
                                         return {};
                                     }
                                     if (store.records.layout[value] == LayoutKind::packed) {
-                                        return detail::lower_packed_value(
+                                        auto result{detail::lower_packed_value(
                                             ctx,
                                             value,
                                             *graph.find_declared(module_id,
-                                                                 store.records.name[value]));
+                                                                 store.records.name[value]))};
+                                        if (store.records.s7_tag[value]) {
+                                            detail::lower_record_codecs(ctx, value, result);
+                                        }
+                                        return result;
                                     }
                                     return detail::lower_record(ctx, value);
                                 }

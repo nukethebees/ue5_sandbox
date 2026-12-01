@@ -181,6 +181,33 @@ template <typename Field>
     return static_cast<Storage>(cleared | packed_pack<Field>(value));
 }
 
+// Read and write through the packed type's accessors to retain its encoding and range checks.
+template <typename Owner, auto Read, auto Write>
+class PackedFieldRef {
+  public:
+    using value_type = std::invoke_result_t<decltype(Read), Owner const&>;
+
+    constexpr explicit PackedFieldRef(Owner& owner) noexcept
+        : owner_{owner} {}
+    constexpr PackedFieldRef(PackedFieldRef const&) noexcept = default;
+
+    constexpr auto operator=(PackedFieldRef const& other) noexcept -> PackedFieldRef&
+        requires (!std::is_const_v<Owner>)
+    {
+        return *this = static_cast<value_type>(other);
+    }
+    constexpr auto operator=(value_type value) noexcept -> PackedFieldRef&
+        requires (!std::is_const_v<Owner>)
+    {
+        (owner_.*Write)(value);
+        return *this;
+    }
+    [[nodiscard]] constexpr operator value_type() const noexcept { return (owner_.*Read)(); }
+
+  private:
+    Owner& owner_;
+};
+
 template <typename Derived, auto Layout>
 struct PackedValueBase {
     using storage_type = typename decltype(Layout)::storage_type;

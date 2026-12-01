@@ -17,6 +17,11 @@
 
 namespace lispb::codegen {
 
+struct RecordGroup {
+    StringId name;
+    SchemaRange<StringId> members;
+};
+
 struct RecordSchemas {
     using Indexing = TaggedIndex<DeclarationHandle, DeclarationKind::record>;
     template <typename T>
@@ -43,6 +48,7 @@ struct RecordSchemas {
     Column<StringId> name;
     Column<std::optional<CppProjection>> cpp_projection;
     Column<SchemaRange<ChildOccurrenceId>> members;
+    Column<SchemaRange<RecordGroup>> groups;
     Column<StringId> export_specifier;
     Column<RecordComparison> comparison;
     Column<std::uint8_t> comparison_noexcept;

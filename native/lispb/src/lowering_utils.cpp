@@ -1,7 +1,6 @@
 #include "lowering_utils.h"
 
 #include "lowering_context.h"
-#include <ioj/ascii.h>
 
 #include <codegen/ast/cpp_ir_builder.h>
 #include <codegen/ast/cpp_types.h>
@@ -21,7 +20,6 @@
 #include <lispb/indices.h>
 #include <lispb/strings.h>
 
-#include <cctype>
 #include <cstddef>
 #include <filesystem>
 #include <optional>
@@ -31,26 +29,6 @@
 #include <vector>
 
 namespace lispb::codegen::detail {
-auto snake_case_type_name(std::string_view const name, bool const strip_unreal_prefix)
-    -> std::string {
-    auto const begin{strip_unreal_prefix && name.size() > 1 && name.front() == 'E' &&
-                             ioj::isupper(name[1])
-                         ? std::size_t{1}
-                         : std::size_t{0}};
-    std::string result;
-    for (auto index{begin}; index < name.size(); ++index) {
-        auto const character{name[index]};
-        auto const upper{ioj::isupper(character)};
-        auto const previous_lower{index > begin && ioj::islower(name[index - 1])};
-        auto const next_lower{index + 1 < name.size() && ioj::islower(name[index + 1])};
-        if (upper && !result.empty() && (previous_lower || next_lower)) {
-            result += '_';
-        }
-        result += ioj::tolower(character);
-    }
-    return result;
-}
-
 auto join(std::vector<std::string> const& values, std::string_view separator) -> std::string {
     std::string output;
     auto const count{values.size()};
@@ -101,23 +79,6 @@ void append_type_dependencies(std::vector<TypeDependencyId>& result,
     auto const dependencies{
         types.cpp_types.dependencies(types.registered.cpp_type[types.registered.index(*found)])};
     result.insert(result.end(), dependencies.begin(), dependencies.end());
-}
-
-auto title_case_identifier(std::string_view const identifier) -> std::string {
-    std::string result;
-    result.reserve(identifier.size());
-    bool capitalize{true};
-    for (auto const character : identifier) {
-        if (character == '_') {
-            capitalize = true;
-            continue;
-        }
-        result.push_back(
-            capitalize ? static_cast<char>(std::toupper(static_cast<unsigned char>(character)))
-                       : character);
-        capitalize = false;
-    }
-    return result;
 }
 
 namespace {

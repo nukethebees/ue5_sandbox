@@ -103,6 +103,7 @@ target_sources(lispb-schema PRIVATE
   src/document_query.cpp
   src/child_query.cpp
   src/member_query.cpp
+  src/record_fields.cpp
   src/record_query.cpp
   src/soa_query.cpp
   src/module_query.cpp
@@ -185,6 +186,7 @@ target_sources(codegen-lib PRIVATE
   src/single_allocation_soa_lowering.cpp
   src/single_allocation_soa_model.cpp
   src/packed_value_lowering.cpp
+  src/record_group_lowering.cpp
   src/record_lowering.cpp
   src/enum_accessor_lowering.cpp
   src/record_reader_lowering.cpp

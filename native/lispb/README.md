@@ -38,6 +38,18 @@ Each table header contains its owner, resolved column views, layout and compact 
 
 Reading `(:weapon :count 2)` keeps the default damage of 5. A fresh read requires `count`. `read_override` starts from an existing record. Required fields may be omitted in an override. Omitted fields retain their values, nested records merge, and collections replace the whole field. Unknown and duplicate names fail validation. Use `:s7-exclude true` for C++-only fields and `:generate-s7-writer true` for serialization. [Level inputs](../../lispb/schema/level_inputs.lispb) · [Settings](../../lispb/schema/settings.lispb)
 
+## Record groups
+
+`(group Mouse mouse_turn_sensitivity invert_mouse_pitch invert_mouse_yaw)` generates `unpack_mouse()`. List existing fields in binding order. Groups may overlap. Each field keeps its original storage.
+
+```cpp
+auto [sensitivity, pitch, yaw]{controls.unpack_mouse()};
+sensitivity = 0.75f;
+pitch = true;
+```
+
+An ordinary field binds by reference. A mutable packed flag binds through a proxy that reads and writes its bit. Keep the bindings within the record’s lifetime. Use `:inline-members true` on a packed options member to expose its flags by name in parent groups and Scheme settings. [Controls settings](../../lispb/schema/settings.lispb)
+
 ## Packed tagged unions
 
 A packed `tagged-union` owns its discriminator. Declare each case once, with an optional payload and the usual enum value metadata:

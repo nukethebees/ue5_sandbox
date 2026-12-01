@@ -8,6 +8,7 @@
 #include <codegen/ast/parameter_passing.h>
 #include <codegen/ast/record_kind.h>
 #include <codegen/schema.h>
+#include <codegen/schema/child_occurrences.h>
 #include <codegen/schema/cpp_projection.h>
 #include <codegen/schema/declaration_handle.h>
 #include <codegen/schema/declarations.h>
@@ -24,6 +25,7 @@
 #include <codegen/schema/packed_integer_value.h>
 #include <codegen/schema/quantization_clipping.h>
 #include <codegen/schema/record_comparison.h>
+#include <codegen/schema/record_schemas.h>
 #include <codegen/schema/registered_types.h>
 #include <codegen/schema/schema_property.h>
 #include <codegen/schema/semantic_relation_kind.h>
@@ -984,6 +986,7 @@ auto SchemaParser::parse_record_member(Declarations& declarations, sexpr::FormId
                      P::case_,
                      P::default_,
                      P::initializer,
+                     P::inline_members,
                      P::s7_exclude,
                      P::s7_name,
                      P::required,
@@ -1043,6 +1046,10 @@ auto SchemaParser::parse_record_member(Declarations& declarations, sexpr::FormId
     }
 
     auto& s7{records.s7[record_index]};
+    if (boolean_or(fields, P::inline_members)) {
+        records.member_visibility[record_index] = MemberVisibility::inline_members;
+    }
+
     s7.name = optional_text_id(fields, P::s7_name);
     s7.flags.set_exclude(boolean_or(fields, P::s7_exclude));
     s7.flags.set_required(boolean_or(fields, P::required));
@@ -1109,7 +1116,7 @@ auto SchemaParser::parse_record(Declarations& declarations, sexpr::FormId const 
                      P::s7_positional,
                      P::s7_constructor,
                      P::s7_reader_includes},
-                    {"member", "function", "reserved", "projections"});
+                    {"member", "group", "function", "reserved", "projections"});
     auto comparison{RecordComparison::none};
     if (auto const value{fields.optional(P::comparison)}) {
         comparison = parse_keyword(
@@ -1121,6 +1128,7 @@ auto SchemaParser::parse_record(Declarations& declarations, sexpr::FormId const 
 
     std::vector<FunctionSchemaId> functions;
     std::vector<ChildOccurrenceId> members;
+    std::vector<RecordGroup> groups;
     members.reserve(fields.declarations().size());
     for (auto const declaration : fields.declarations()) {
         if (syntax_.head(declaration) == "function") {
@@ -1129,6 +1137,18 @@ auto SchemaParser::parse_record(Declarations& declarations, sexpr::FormId const 
             members.push_back(parse_reserved(declarations, declaration));
         } else if (syntax_.head(declaration) == "member") {
             members.push_back(parse_record_member(declarations, declaration));
+        } else if (syntax_.head(declaration) == "group") {
+            auto const parts{syntax_.children(declaration)};
+            if (parts.size() < 3) {
+                parser_.fail(declaration, "expected (group Name member ...)");
+            }
+
+            std::vector<StringId> names;
+            for (auto const member : parts.subspan(2)) {
+                names.push_back(parser_.identifier(member, "record group member"));
+            }
+            groups.push_back(
+                {parser_.identifier(parts[1], "record group name"), declarations.range(names)});
         }
     }
 
@@ -1137,6 +1157,7 @@ auto SchemaParser::parse_record(Declarations& declarations, sexpr::FormId const 
     auto const record_index{records.index(record_id)};
     records.name[record_index] = parser_.identifier(fields.positional(0), "record name");
     records.members[record_index] = declarations.range(members);
+    records.groups[record_index] = declarations.range(groups);
     records.cpp_projection[record_index] = parse_projections(declarations, fields);
     if (auto const layout{fields.optional(P::layout)}) {
         records.layout[record_index] =

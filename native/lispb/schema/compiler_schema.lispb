@@ -201,6 +201,7 @@
     (value helpers :serialized-name "helpers")
     (value initializer :serialized-name "initializer")
     (value inline_ :serialized-name "inline")
+    (value inline_members :serialized-name "inline-members")
     (value invalid_value :serialized-name "invalid-value")
     (value kind :serialized-name "kind")
     (value layout :serialized-name "layout")

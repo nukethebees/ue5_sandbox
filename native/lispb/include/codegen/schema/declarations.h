@@ -142,6 +142,8 @@ class Declarations {
             return packed_named_code_id_items_;
         } else if constexpr (std::same_as<Id, ParameterId>) {
             return parameter_id_items_;
+        } else if constexpr (std::same_as<Id, RecordGroup>) {
+            return record_group_items_;
         } else if constexpr (std::same_as<Id, SettingCategoryId>) {
             return setting_category_id_items_;
         } else if constexpr (std::same_as<Id, SettingId>) {
@@ -172,6 +174,7 @@ class Declarations {
     std::vector<NativeEnumHelper> native_enum_helper_items_;
     std::vector<PackedNamedCodeId> packed_named_code_id_items_;
     std::vector<ParameterId> parameter_id_items_;
+    std::vector<RecordGroup> record_group_items_;
     std::vector<SettingCategoryId> setting_category_id_items_;
     std::vector<SettingId> setting_id_items_;
     std::vector<SoaMaskDimensionId> soa_mask_dimension_id_items_;

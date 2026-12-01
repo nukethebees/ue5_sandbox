@@ -9,6 +9,7 @@
 #include <lispb/material_compiler.h>
 #include <lispb/project.h>
 #include <lispb/project_loader.h>
+#include <lispb/schema/record_fields.h>
 #include <lispb/schema/type_graph.h>
 #include <lispb/target_id.h>
 #include <lispb/target_kind.h>
@@ -57,7 +58,8 @@ static auto scheme_reference(schema::TypeGraph const& graph, std::span<StringId 
         result += "\n## `";
         result += strings.view(*store.records.s7_tag[record]);
         result += "`\n\n| Member | Type | Enum values |\n| --- | --- | --- |\n";
-        for (auto const member : store.items(store.records.members[record])) {
+        for (auto const path : schema::record_fields(graph, graph.module(type), record)) {
+            auto const member{path.member};
             auto const& options{fields.s7[member]};
             if (options.flags.exclude()) {
                 continue;
@@ -68,7 +70,7 @@ static auto scheme_reference(schema::TypeGraph const& graph, std::span<StringId 
                 std::replace(key.begin(), key.end(), '_', '-');
             }
 
-            auto const occurrence{graph.resolved(graph.module(type), fields.type[member])};
+            auto const occurrence{graph.resolved(path.module, fields.type[member])};
             auto const member_type{graph.occurrences().type[occurrence]};
             result += store.records.s7_positional[record] ? "| `" : "| `:";
             result += key + "` | `";
