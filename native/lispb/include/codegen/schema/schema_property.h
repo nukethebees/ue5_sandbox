@@ -95,6 +95,7 @@ enum class SchemaProperty : SchemaPropertyUnderlying {
     pass_by,
     positive,
     prelude,
+    epilogue,
     required,
     requires_,
     reserved_codes,
@@ -165,7 +166,8 @@ inline constexpr auto enum_strings<lispb::codegen::SchemaProperty, Serialized>{
         "value\000kind\000layout\000layout-only\000mask-dimensions\000mask-"
         "field\000max\000maximum\000method-access\000min\000minimum\000namespace\000native-"
         "api\000nested\000nodiscard\000noexcept\000nonempty\000nonnegative\000nonzero\000options-"
-        "provider\000pass-by\000positive\000prelude\000required\000requires\000reserved-"
+        "provider\000pass-"
+        "by\000positive\000prelude\000epilogue\000required\000requires\000reserved-"
         "codes\000rounding\000s7-constructor\000s7-constructors\000s7-exclude\000s7-name\000s7-"
         "positional\000s7-reader-includes\000s7-tag\000sentinel\000serialized-name\000sign-"
         "bits\000signed\000significand-"
@@ -173,16 +175,16 @@ inline constexpr auto enum_strings<lispb::codegen::SchemaProperty, Serialized>{
         "name\000target-storage\000target-access\000template-parameters\000tooltip\000total-"
         "bits\000trailing-return-type\000unit\000using-declarations\000validation\000validation-"
         "dependencies\000value\000pack\000groups\000contiguous-groups\000ordering",
-        std::array<std::uint16_t, 120>{
+        std::array<std::uint16_t, 121>{
             0,    9,    24,   30,   52,   60,   65,   77,   87,   97,   102,  107,  118,  127,
             132,  146,  155,  166,  186,  192,  202,  220,  226,  237,  245,  266,  288,  301,
             308,  320,  333,  342,  353,  373,  396,  414,  430,  444,  461,  477,  493,  500,
             513,  518,  525,  541,  553,  561,  580,  599,  618,  640,  647,  662,  670,  678,
             690,  697,  711,  716,  723,  735,  751,  762,  766,  774,  788,  792,  800,  810,
-            821,  828,  838,  847,  856,  868,  876,  893,  901,  910,  918,  927,  936,  951,
-            960,  975,  991,  1002, 1010, 1024, 1043, 1050, 1059, 1075, 1085, 1092, 1109, 1116,
-            1125, 1132, 1137, 1145, 1152, 1156, 1168, 1183, 1197, 1217, 1225, 1236, 1257, 1262,
-            1281, 1292, 1316, 1322, 1327, 1334, 1352, 1361},
+            821,  828,  838,  847,  856,  868,  876,  893,  901,  910,  918,  927,  936,  945,
+            960,  969,  984,  1000, 1011, 1019, 1033, 1052, 1059, 1068, 1084, 1094, 1101, 1118,
+            1125, 1134, 1141, 1146, 1154, 1161, 1165, 1177, 1192, 1206, 1226, 1234, 1245, 1266,
+            1271, 1290, 1301, 1325, 1331, 1336, 1343, 1361, 1370},
     },
 };
 } // namespace ioj

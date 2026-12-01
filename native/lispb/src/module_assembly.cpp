@@ -133,6 +133,10 @@ class ModuleAssembler : public CppIRBuilder {
         auto source_nodes{source_definitions.build()};
         header.append(header_sections.build());
         header.append(header_global.build());
+        if (!settings_store.epilogue_lines[settings].empty()) {
+            header.add(raw_lines(ctx.declarations.items(settings_store.epilogue_lines[settings])),
+                       2);
+        }
         if (settings_store.namespace_name[settings]) {
             if (!source_nodes.empty()) {
                 source.add(namespace_node(*settings_store.namespace_name[settings],

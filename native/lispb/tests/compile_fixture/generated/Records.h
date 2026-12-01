@@ -16,6 +16,12 @@
 #include <optional>
 #include <string_view>
 
+#ifdef IOJ_NATIVE_POLICY_ACTIVE
+#pragma clang diagnostic push
+#pragma clang diagnostic ignored "-Wioj-bool-member"
+#pragma clang diagnostic ignored "-Wioj-optional-member"
+#endif
+
 namespace codegen_compile_fixture {
 struct ReaderHealth;
 
@@ -171,3 +177,7 @@ struct RecordSchema<codegen_compile_fixture::ActorSettings> {
     };
 };
 } // namespace ioj::s7
+
+#ifdef IOJ_NATIVE_POLICY_ACTIVE
+#pragma clang diagnostic pop
+#endif

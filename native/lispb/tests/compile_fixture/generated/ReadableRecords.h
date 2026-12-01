@@ -6,7 +6,6 @@
 #include "GroupedEnums.h"
 #include "ioj/constrained_strings.h"
 #include "ioj/enum_strings.h"
-#include "ioj/enum_traits.h"
 #include "ioj/min_max.h"
 #include "ioj/packed_value.h"
 #include "ioj/s7/record_schema.h"
@@ -22,6 +21,14 @@
 #include <string_view>
 #include <utility>
 #include <vector>
+
+#ifdef IOJ_NATIVE_POLICY_ACTIVE
+#pragma clang diagnostic push
+#pragma clang diagnostic ignored "-Wioj-bool-member"
+#pragma clang diagnostic ignored "-Wioj-optional-member"
+#endif
+
+#include "ioj/enum_traits.h"
 
 namespace codegen_compile_fixture {
 struct KeyedFields {
@@ -451,3 +458,7 @@ struct RecordSchema<codegen_compile_fixture::ReadableRecord> {
     };
 };
 } // namespace ioj::s7
+
+#ifdef IOJ_NATIVE_POLICY_ACTIVE
+#pragma clang diagnostic pop
+#endif

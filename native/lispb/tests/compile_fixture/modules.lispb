@@ -61,6 +61,18 @@
 (module readers_fixture
   :header "ReadableRecords.h"
   :namespace codegen_compile_fixture
+  :prelude #cpp{
+#ifdef IOJ_NATIVE_POLICY_ACTIVE
+#pragma clang diagnostic push
+#pragma clang diagnostic ignored "-Wioj-bool-member"
+#pragma clang diagnostic ignored "-Wioj-optional-member"
+#endif
+}cpp#
+  :epilogue #cpp{
+#ifdef IOJ_NATIVE_POLICY_ACTIVE
+#pragma clang diagnostic pop
+#endif
+}cpp#
   (record KeyedFields
     (member count int :enum-accessor (@grouped_enum_fixture/Sparse Negative))
     (member enabled bool :enum-accessor (@grouped_enum_fixture/Priority One))
@@ -129,7 +141,20 @@
 (module records_fixture
   :header "Records.h"
   :namespace codegen_compile_fixture
-  :prelude ("#include <compile_fixture/range_policy.hpp>")
+  :prelude #cpp{
+#include <compile_fixture/range_policy.hpp>
+
+#ifdef IOJ_NATIVE_POLICY_ACTIVE
+#pragma clang diagnostic push
+#pragma clang diagnostic ignored "-Wioj-bool-member"
+#pragma clang diagnostic ignored "-Wioj-optional-member"
+#endif
+}cpp#
+  :epilogue #cpp{
+#ifdef IOJ_NATIVE_POLICY_ACTIVE
+#pragma clang diagnostic pop
+#endif
+}cpp#
   (integer-scalar ReaderHealth :bit-width 8 :minimum 0 :maximum 100
     (projections (cpp)))
   (record ScalarSettings :generate-s7-reader true :s7-tag "scalar"

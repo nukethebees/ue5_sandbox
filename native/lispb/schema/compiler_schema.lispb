@@ -224,6 +224,7 @@
     (value pass_by :serialized-name "pass-by")
     (value positive :serialized-name "positive")
     (value prelude :serialized-name "prelude")
+    (value epilogue :serialized-name "epilogue")
     (value required :serialized-name "required")
     (value requires_ :serialized-name "requires")
     (value reserved_codes :serialized-name "reserved-codes")

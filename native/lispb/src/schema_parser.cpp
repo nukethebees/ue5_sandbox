@@ -508,6 +508,7 @@ auto SchemaParser::parse_module_settings(Declarations& declarations, sexpr::Fiel
     records.header_include[record_index] = optional_text_id(fields, P::header_include);
     records.namespace_name[record_index] = optional_identifier(fields, P::namespace_);
     records.prelude_lines[record_index] = declarations.range(cpp_lines_or(fields, P::prelude));
+    records.epilogue_lines[record_index] = declarations.range(cpp_lines_or(fields, P::epilogue));
     return record_id;
 }
 
@@ -1618,6 +1619,7 @@ auto SchemaParser::parse_module(Declarations& declarations, sexpr::FormId const 
                          P::header_include,
                          P::namespace_,
                          P::prelude,
+                         P::epilogue,
                          P::s7_constructors},
                         {"enum",
                          "integer-scalar",

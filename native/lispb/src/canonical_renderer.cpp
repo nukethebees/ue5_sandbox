@@ -643,6 +643,7 @@ auto CanonicalRenderer::build_module(codegen::ModuleHandle const module) -> Expr
     result.optional_field("header-include", settings_store.header_include[index], string);
     result.optional_field("namespace", settings_store.namespace_name[index], atom);
     result.list_field("prelude", items(settings_store.prelude_lines[index]), string);
+    result.list_field("epilogue", items(settings_store.epilogue_lines[index]), string);
 
     if (module.kind() == codegen::ModuleKind::umbrella) {
         auto const& modules{store_.umbrella_modules};
