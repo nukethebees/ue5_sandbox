@@ -81,11 +81,6 @@ void Sim::initialise(PlayerSpawnData const& spawn,
     }
     planned_state_ = state_;
 }
-void Sim::set_config(PlayerSimConfig const& new_config) noexcept {
-    config_ = new_config;
-    reset_speed_responses(state_);
-}
-
 Sim::Sim(std::pmr::memory_resource& memory)
     : speed_samples{&memory}
     , input_queue_{memory}
@@ -533,10 +528,6 @@ auto Sim::is_alive(HealthTable const& health_table) const -> bool {
 
 auto Sim::speed() const noexcept -> float {
     return static_cast<float>(size(state_.physical.velocity));
-}
-
-auto Sim::energy_is_full() const -> bool {
-    return state_.resources.thrust_energy == config_.thrust_energy_max;
 }
 
 auto Sim::energy() const -> float {

@@ -1,9 +1,9 @@
-#include <ioj/sim/entities/entity_tables.h>
 #pragma once
 #include <ioj/frame_memory_resource.h>
 #include <ioj/kill_count.h>
 #include <ioj/levels/team.h>
 #include <ioj/sim/entities/entity_id.h>
+#include <ioj/sim/entities/entity_tables.h>
 #include <ioj/sim/entities/health_table.h>
 #include <ioj/sim/entities/ship_health.h>
 #include <ioj/sim/player/flight_controller_state.h>
@@ -13,7 +13,6 @@
 #include <ioj/sim/player/player_events.h>
 #include <ioj/sim/player/player_flight_intent.h>
 #include <ioj/sim/player/player_presentation_state.h>
-#include <ioj/sim/player/player_resource_state.h>
 #include <ioj/sim/player/player_sim_config.h>
 #include <ioj/sim/player/player_simulation_state.h>
 #include <ioj/sim/player/ship_laser_mode.h>
@@ -31,7 +30,6 @@
 namespace ioj::sim {
 struct LevelSim;
 class EntityLedger;
-struct PlayerSimTestAccess;
 }
 
 namespace ioj::sim::player {
@@ -85,14 +83,12 @@ struct Sim {
         return state_.controller;
     }
 
-    auto resource_state() const noexcept -> PlayerResourceState const& { return state_.resources; }
     auto presentation_state() const noexcept -> PlayerPresentationState const& {
         return state_.presentation;
     }
 
     auto flight_intent() const noexcept -> PlayerFlightIntent const& { return flight_intent_; }
     auto target_speed() const noexcept -> float;
-    void set_config(PlayerSimConfig const& new_config) noexcept;
 
     /* **************************************** */
     // Weapons
@@ -111,7 +107,6 @@ struct Sim {
 
     auto speed() const noexcept -> float;
     auto energy() const -> float;
-    auto energy_is_full() const -> bool;
     auto get_middle_socket() const -> Transform3d;
     auto laser_effective_range() const noexcept -> float;
 
@@ -190,7 +185,6 @@ struct Sim {
     friend class ActionInterface;
     friend class ResolutionInterface;
     friend struct sim::LevelSim;
-    friend struct sim::PlayerSimTestAccess;
 
     PlayerSimulationState state_{};
     PlayerSimulationState planned_state_{};

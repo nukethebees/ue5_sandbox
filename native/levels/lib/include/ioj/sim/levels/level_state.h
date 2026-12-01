@@ -10,10 +10,9 @@
 namespace ioj::sim {
 using LevelStateUnderlying = std::uint8_t;
 
-// Logical bit width: 3.
+// Logical bit width: 2.
 enum class LevelState : LevelStateUnderlying {
     Uninitialised,
-    StableSetup,
     Paused,
     Running,
     Stopped,

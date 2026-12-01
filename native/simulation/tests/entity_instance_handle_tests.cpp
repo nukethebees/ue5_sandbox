@@ -1,5 +1,4 @@
 #include <ioj/sim/entities/entity_instance_handle.h>
-#include <ioj/sim/phase_checks.h>
 #include <ioj/sim/sim_clock.h>
 
 #include <gtest/gtest.h>
@@ -39,60 +38,6 @@ TEST(SimulationPhases, RejectsBackwardsTransitionsAndSkippedStages) {
         SimClock::permits_transition(SimulationPhase::Thinking, SimulationPhase::Resolution));
     EXPECT_FALSE(
         SimClock::permits_transition(SimulationPhase::BetweenTicks, SimulationPhase::Thinking));
-}
-
-TEST(SimulationPhases, AllowsStableSetupAndSuccessiveTicks) {
-    LevelState level_state{LevelState::Uninitialised};
-    SimClock clock;
-    EXPECT_FALSE(is_lookup_allowed(clock.phase(), level_state));
-    EXPECT_TRUE(is_preparation_mutation_allowed(clock));
-    EXPECT_EQ(clock.phase(), SimulationPhase::Preparation);
-    level_state = LevelState::StableSetup;
-    EXPECT_TRUE(is_lookup_allowed(clock.phase(), level_state));
-    clock.advance_to(SimulationPhase::Thinking);
-    EXPECT_TRUE(is_lookup_allowed(clock));
-    clock.add_time(1.0);
-    for (int tick{}; tick < 17; ++tick) {
-        clock.advance_to(SimulationPhase::ResolutionCommit);
-        clock.complete_tick();
-    }
-    clock.reset();
-    EXPECT_EQ(clock.phase(), SimulationPhase::BetweenTicks);
-    EXPECT_EQ(clock.get_completed_ticks(), SimTick{});
-    EXPECT_EQ(clock.interpolation_alpha(), 0.0);
-    level_state = LevelState::Paused;
-    EXPECT_FALSE(is_lookup_allowed(clock.phase(), level_state));
-    EXPECT_FALSE(is_structural_mutation_allowed(clock));
-    level_state = LevelState::Running;
-    for (int tick{}; tick < 2; ++tick) {
-        clock.transition_to(SimulationPhase::Preparation);
-        EXPECT_FALSE(is_lookup_allowed(clock));
-        EXPECT_TRUE(is_preparation_mutation_allowed(clock));
-        clock.transition_to(SimulationPhase::Thinking);
-        EXPECT_TRUE(is_lookup_allowed(clock));
-        EXPECT_FALSE(is_structural_mutation_allowed(clock));
-        clock.transition_to(SimulationPhase::Action);
-        EXPECT_TRUE(is_lookup_allowed(clock));
-        EXPECT_FALSE(is_structural_mutation_allowed(clock));
-        clock.transition_to(SimulationPhase::Resolution);
-        EXPECT_TRUE(is_lookup_allowed(clock));
-        EXPECT_FALSE(is_structural_mutation_allowed(clock));
-        clock.transition_to(SimulationPhase::ResolutionCommit);
-        EXPECT_FALSE(is_lookup_allowed(clock));
-        EXPECT_TRUE(is_structural_mutation_allowed(clock));
-        clock.transition_to(SimulationPhase::BetweenTicks);
-        EXPECT_FALSE(is_lookup_allowed(clock));
-        EXPECT_FALSE(is_structural_mutation_allowed(clock));
-    }
-
-    clock.advance_to(SimulationPhase::Thinking);
-    clock.advance_to(SimulationPhase::Thinking);
-    EXPECT_EQ(clock.phase(), SimulationPhase::Thinking);
-    EXPECT_EQ(clock.get_completed_ticks(), SimTick{});
-    level_state = LevelState::Paused;
-    EXPECT_FALSE(is_lookup_allowed(clock.phase(), level_state));
-    level_state = LevelState::Stopped;
-    EXPECT_FALSE(is_lookup_allowed(clock.phase(), level_state));
 }
 
 }

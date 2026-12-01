@@ -4,7 +4,6 @@
   :namespace ioj::sim
   (enum LevelState std::uint8_t
     (value Uninitialised)
-    (value StableSetup)
     (value Paused)
     (value Running)
     (value Stopped)

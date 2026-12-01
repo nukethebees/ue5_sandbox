@@ -1,9 +1,10 @@
 #include "support/simulation_test_support.h"
 #include <ioj/sim/levels/level_sim.h>
+#include <ioj/sim/player/player_input_kind.h>
 #include <ioj/sim/testing/level_sim_test_access.h>
 #include <ioj/testing/math_diff.h>
 #include <ioj/testing/structural_diff.h>
-#include <ioj/testing/vector_comparison.h>
+#include <ioj/vector_value_math.h>
 
 #include <gtest/gtest.h>
 
@@ -57,12 +58,11 @@ TEST(PlayerFlight, WeaponModeCommandsAreConsumedInOrderByTheNextFixedTick) {
     LevelSim simulation{make_data().compile(), *std::pmr::new_delete_resource()};
     simulation.start();
     auto const& ship{player_sim(simulation)};
-    player::PlayerInputEvents input{*std::pmr::new_delete_resource()};
     auto const original{ship.laser_trigger_mode};
-    input.select_previous_laser_trigger_mode();
-    input.set_laser_trigger_mode(ShipTriggerMode::Burst3);
-    input.select_next_laser_trigger_mode();
-    simulation.append_player_input(input.view());
+    constexpr std::array commands{player::PlayerInputKind::PreviousTriggerMode,
+                                  player::PlayerInputKind::SelectBurst3,
+                                  player::PlayerInputKind::NextTriggerMode};
+    simulation.append_player_input({.events = commands});
     simulation.advance(0.0);
     EXPECT_EQ(ship.laser_trigger_mode, original);
     advance_ticks(simulation, 1);
@@ -72,13 +72,12 @@ TEST(PlayerFlight, WeaponModeCommandsAreConsumedInOrderByTheNextFixedTick) {
 TEST(PlayerFlight, QueuedTapProducesOrderedTransitionsOnOneTick) {
     LevelSim simulation{make_data().compile(), *std::pmr::new_delete_resource()};
     simulation.start();
-    player::PlayerInputEvents input{*std::pmr::new_delete_resource()};
-    input.start_boost();
-    input.start_boost();
-    input.stop_boost();
-    input.start_fire_laser();
-    input.stop_fire_laser();
-    simulation.append_player_input(input.view());
+    constexpr std::array commands{player::PlayerInputKind::BoostPressed,
+                                  player::PlayerInputKind::BoostPressed,
+                                  player::PlayerInputKind::BoostReleased,
+                                  player::PlayerInputKind::FirePressed,
+                                  player::PlayerInputKind::FireReleased};
+    simulation.append_player_input({.events = commands});
     simulation.advance(0.0);
     auto const& events{simulation.read_access().frame_events().player};
     EXPECT_TRUE(events.empty());
@@ -95,13 +94,10 @@ TEST(PlayerFlight, QueuedTapProducesOrderedTransitionsOnOneTick) {
 TEST(PlayerFlight, ReleaseAfter255InputsIsConsumedInOrder) {
     LevelSim simulation{make_data().compile(), *std::pmr::new_delete_resource()};
     simulation.start();
-    player::PlayerInputEvents input{*std::pmr::new_delete_resource()};
-    for (int index{}; index < 255; ++index) {
-        input.start_boost();
-    }
-
-    input.stop_boost();
-    simulation.append_player_input(input.view());
+    std::array<player::PlayerInputKind, 256> commands;
+    commands.fill(player::PlayerInputKind::BoostPressed);
+    commands.back() = player::PlayerInputKind::BoostReleased;
+    simulation.append_player_input({.events = commands});
     advance_ticks(simulation, 1);
     auto const& events{simulation.read_access().frame_events().player};
     ASSERT_EQ(events.size(), 2u);
@@ -141,17 +137,15 @@ TEST(PlayerFlight, LethalCommandPublishesAtResolutionAndStoppedAdvanceClearsDeat
 TEST(PlayerFlight, HeldBoostStartsOnlyWhenBrakeReleases) {
     LevelSim simulation{make_data().compile(), *std::pmr::new_delete_resource()};
     simulation.start();
-    player::PlayerInputEvents input{*std::pmr::new_delete_resource()};
     auto const& events{simulation.read_access().frame_events().player};
-    input.start_brake();
-    input.start_boost();
-    simulation.append_player_input(input.view());
+    constexpr std::array pressed{player::PlayerInputKind::BrakePressed,
+                                 player::PlayerInputKind::BoostPressed};
+    simulation.append_player_input({.events = pressed});
     advance_ticks(simulation, 1);
     EXPECT_TRUE(events.empty());
 
-    player::PlayerInputEvents release{*std::pmr::new_delete_resource()};
-    release.stop_brake();
-    simulation.append_player_input(release.view());
+    constexpr std::array released{player::PlayerInputKind::BrakeReleased};
+    simulation.append_player_input({.events = released});
     advance_ticks(simulation, 1);
     ASSERT_EQ(events.size(), 1u);
     EXPECT_EQ(events.front(), player::PlayerEventKind::BoostStarted);
@@ -171,22 +165,18 @@ TEST(PlayerFlight, FlightConvergesToCruiseAndSupportsBoostAndBrake) {
     EXPECT_NEAR(velocity(simulation).y(), 0.0, 1.e-6);
     EXPECT_NEAR(velocity(simulation).z(), 0.0, 1.e-6);
 
-    player::PlayerInputEvents throttle_input{*std::pmr::new_delete_resource()};
-    throttle_input.set_accelerator(1.f);
-    simulation.append_player_input(throttle_input.view());
+    simulation.append_player_input({.accelerator = 1.f});
     EXPECT_EQ(controller.effective_action, player::BoostBrakeState::None);
     advance_ticks(simulation, 180);
     EXPECT_EQ(controller.effective_action, player::BoostBrakeState::Boost);
     EXPECT_GT(size(velocity(simulation)), cruise_speed);
     EXPECT_LT(player_sim(simulation).energy(), 1.f);
 
-    throttle_input.set_accelerator(0.f);
-    simulation.append_player_input(throttle_input.view());
+    simulation.append_player_input({});
     advance_ticks(simulation, 1);
     auto const energy_before_brake{player_sim(simulation).energy()};
-    player::PlayerInputEvents brake_input{*std::pmr::new_delete_resource()};
-    brake_input.start_brake();
-    simulation.append_player_input(brake_input.view());
+    constexpr std::array brake{player::PlayerInputKind::BrakePressed};
+    simulation.append_player_input({.events = brake});
     advance_ticks(simulation, 180);
     EXPECT_LT(size(velocity(simulation)), cruise_speed);
     EXPECT_LT(player_sim(simulation).energy(), energy_before_brake);
@@ -200,12 +190,10 @@ TEST(PlayerFlight, FlightEmergencyBrakeIsStrongerThanNormalBrake) {
     advance_ticks(normal, 600);
     advance_ticks(emergency, 600);
 
-    player::PlayerInputEvents brake_input{*std::pmr::new_delete_resource()};
-    brake_input.start_brake();
-    normal.append_player_input(brake_input.view());
-    player::PlayerInputEvents emergency_brake_input{*std::pmr::new_delete_resource()};
-    emergency_brake_input.start_emergency_brake();
-    emergency.append_player_input(emergency_brake_input.view());
+    constexpr std::array brake{player::PlayerInputKind::BrakePressed};
+    normal.append_player_input({.events = brake});
+    constexpr std::array emergency_brake{player::PlayerInputKind::EmergencyBrakePressed};
+    emergency.append_player_input({.events = emergency_brake});
     advance_ticks(normal, 30);
     advance_ticks(emergency, 30);
 
@@ -215,12 +203,9 @@ TEST(PlayerFlight, FlightEmergencyBrakeIsStrongerThanNormalBrake) {
 TEST(PlayerFlight, FlightTurnsLevelsRollAndRecoversBoostEnergy) {
     LevelSim simulation{make_data({0.0, 0.0, 30.0}).compile(), *std::pmr::new_delete_resource()};
     simulation.start();
-    player::PlayerInputEvents input{*std::pmr::new_delete_resource()};
     auto const& ship{player_sim(simulation)};
     auto const& physical{ship.physical_state()};
-    input.set_pitch_input(0.25f);
-    input.set_yaw_input(0.5f);
-    simulation.append_player_input(input.view());
+    simulation.append_player_input({.pitch = 0.25f, .yaw = 0.5f});
     advance_ticks(simulation, 30);
     auto const turn{physical.transform.rotator()};
     EXPECT_NEAR(turn.pitch, -0.986, 0.01);
@@ -229,10 +214,8 @@ TEST(PlayerFlight, FlightTurnsLevelsRollAndRecoversBoostEnergy) {
     EXPECT_NEAR(
         dot(physical.velocity, physical.transform.forward()), size(physical.velocity), 0.01);
 
-    input.set_pitch_input(0.f);
-    input.set_yaw_input(0.f);
-    input.start_boost();
-    simulation.append_player_input(input.view());
+    constexpr std::array boost{player::PlayerInputKind::BoostPressed};
+    simulation.append_player_input({.events = boost});
     advance_ticks(simulation, 120);
     EXPECT_NEAR(ship.energy(), 0.5f, 0.001f);
     EXPECT_NEAR(physical.transform.rotator().roll, 14.655, 0.01);
@@ -240,9 +223,8 @@ TEST(PlayerFlight, FlightTurnsLevelsRollAndRecoversBoostEnergy) {
 
     advance_ticks(simulation, 120);
     EXPECT_NEAR(ship.energy(), 0.f, 0.005f);
-    player::PlayerInputEvents release{*std::pmr::new_delete_resource()};
-    release.stop_boost();
-    simulation.append_player_input(release.view());
+    constexpr std::array release{player::PlayerInputKind::BoostReleased};
+    simulation.append_player_input({.events = release});
     advance_ticks(simulation, 420);
     EXPECT_NEAR(ship.energy(), 1.f, 0.001f);
     EXPECT_NEAR(size(physical.velocity), 11941.77, 1.0);

@@ -29,8 +29,8 @@ class FrameMemoryResource;
 
 namespace ioj::sim {
 // Query published entity motion through the collision grid.
-// Entity queries require published lookup rows and a current grid: LevelState::StableSetup,
-// Thinking, Action, or pre-compaction Resolution. Neither is valid between ticks.
+// Query after publishing lookup rows and refreshing the grid, during Thinking, Action,
+// or pre-compaction Resolution.
 // Supplied lookups must correspond to the current grid and borrowed motion views.
 struct SpatialQueryManager {
   public:

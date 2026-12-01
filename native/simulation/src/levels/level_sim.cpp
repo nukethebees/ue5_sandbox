@@ -13,8 +13,8 @@
 #include <ioj/sim/turrets/phase_interface.h>
 
 #include <algorithm>
-#include <array>
 #include <cassert>
+#include <initializer_list>
 #include <optional>
 #include <utility>
 
@@ -78,8 +78,6 @@ LevelSim::LevelSim(LevelSimInitData data, std::pmr::memory_resource& memory,
     refresh_spatial_index();
 
     frame_events_.clear(clock_.get_completed_ticks());
-    state_ = LevelState::StableSetup;
-    clock_.advance_to(SimulationPhase::Thinking);
 
     clock_.reset();
     state_ = LevelState::Paused;
@@ -225,7 +223,6 @@ void LevelSim::advance_tick(float const tick_period) {
 
         lasers_phase.commit_spawns({clock_});
 
-        // Borrow fresh owner views after all spawn commits.
         collect_spawn_candidates(previous_issued_counts);
 
         if constexpr (PlayerState == TickPlayerShipState::PresentAlive) {
@@ -462,15 +459,12 @@ void LevelSim::refresh_spatial_index() {
     spatial_queries_.refresh_spatial_index(read_access());
 }
 void LevelSim::collect_spawn_candidates(EntityTypeSizes const& previous_issued_counts) {
-    auto const capitals{capital_ships_simulation_.get_entities().entity_ids()};
-    auto const fighters{fighters_simulation_.entities().entity_ids()};
-    auto const turrets{turrets_simulation_.get_entities().entity_ids()};
+    auto const& issued_counts{entity_ledger_.issued_counts()};
     overlap_candidates_.clear();
-    for (auto const ids : std::array{capitals, fighters, turrets}) {
-        for (auto const id : ids) {
-            if (id.index() >= previous_issued_counts[id.entity_type()]) {
-                overlap_candidates_.push_back(id);
-            }
+    for (auto const type : {EntityType::CapitalShip, EntityType::Fighter, EntityType::Turret}) {
+        auto const end{issued_counts[type]};
+        for (auto index{previous_issued_counts[type]}; index < end; ++index) {
+            overlap_candidates_.emplace_back(index, type);
         }
     }
 }

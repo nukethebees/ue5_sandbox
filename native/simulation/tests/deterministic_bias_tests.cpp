@@ -12,19 +12,6 @@ TEST(DeterministicBias, StableGeneration) {
 
     EXPECT_EQ(biases.integral, 2'408'474'220u);
     EXPECT_FLOAT_EQ(biases.floating, 0.85223466f);
-
-    std::array const first_values{42, 43};
-    std::array const second_values{7, 8};
-    std::array<std::uint32_t, 2> integral_out{};
-    std::array<float, 2> floating_out{};
-    ASSERT_TRUE(make_deterministic_biases(first_values, second_values, integral_out, floating_out));
-
-    auto const value_count{first_values.size()};
-    for (std::size_t i{0}; i < value_count; ++i) {
-        auto const expected{make_deterministic_biases(first_values[i], second_values[i])};
-        EXPECT_EQ(integral_out[i], expected.integral);
-        EXPECT_FLOAT_EQ(floating_out[i], expected.floating);
-    }
 }
 
 TEST(DeterministicBias, ValidFloatRange) {
@@ -61,14 +48,6 @@ TEST(DeterministicBias, BothInputsAffectResults) {
     EXPECT_NE(changed_second.floating, base.floating);
 }
 
-TEST(DeterministicBias, AcceptsEmptyBatches) {
-    std::array<std::int32_t, 0> const inputs{};
-    std::array<std::uint32_t, 0> integral_out{};
-    std::array<float, 0> floating_out{};
-
-    EXPECT_TRUE(make_deterministic_biases(inputs, inputs, integral_out, floating_out));
-}
-
 TEST(DeterministicBias, GeneratesIntegralBiasesFromEntityIds) {
     std::array const ids{EntityId(42, EntityType::Fighter), EntityId(43, EntityType::Fighter)};
     std::array<std::uint32_t, 2> integral_out{};
@@ -78,15 +57,6 @@ TEST(DeterministicBias, GeneratesIntegralBiasesFromEntityIds) {
               make_deterministic_integral_bias(static_cast<std::int32_t>(ids[0].raw_value()), 0));
     EXPECT_EQ(integral_out[1],
               make_deterministic_integral_bias(static_cast<std::int32_t>(ids[1].raw_value()), 0));
-}
-
-TEST(DeterministicBias, RejectsMismatchedBatchSizes) {
-    std::array const first{1, 2};
-    std::array const second{3};
-    std::array<std::uint32_t, 2> integral{};
-    std::array<float, 2> floating{};
-
-    EXPECT_FALSE(make_deterministic_biases(first, second, integral, floating));
 }
 
 } // namespace tests

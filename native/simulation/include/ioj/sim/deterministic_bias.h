@@ -57,10 +57,6 @@ constexpr auto make_deterministic_biases(std::int32_t const first,
     return {integral, floating};
 }
 
-auto make_deterministic_biases(std::span<std::int32_t const> first,
-                               std::span<std::int32_t const> second,
-                               std::span<std::uint32_t> integral_out,
-                               std::span<float> floating_out) noexcept -> bool;
 auto make_deterministic_biases(std::span<EntityId const> ids,
                                std::span<std::uint32_t> integral_out) noexcept -> bool;
 auto make_deterministic_biases(std::span<EntityId const> ids,

@@ -7,7 +7,7 @@
 
 #include <algorithm>
 #include <cassert>
-#include <utility>
+#include <concepts>
 
 namespace ioj::sim {
 
@@ -18,12 +18,6 @@ struct SimClock {
 
     explicit SimClock(settings::TickSettings const& settings = {})
         : tick_loop_{.tick_rate = settings.tick_rate, .time_scale = settings.time_scale} {}
-
-    void initialise(settings::TickSettings const& settings) {
-        tick_loop_ = {.tick_rate = settings.tick_rate, .time_scale = settings.time_scale};
-        completed_ticks_ = SimTick{};
-        phase_ = SimulationPhase::Preparation;
-    }
 
     // Finish setup by resetting tick progress while retaining the configured timing.
     void reset() noexcept {
@@ -57,7 +51,6 @@ struct SimClock {
     }
     auto tick_rate() const noexcept -> Frequency { return tick_loop_.tick_rate; }
     auto tick_period() const noexcept -> time_type { return tick_loop_.get_tick_period(); }
-    auto time_scale() const noexcept -> PositiveFinite<time_type> { return tick_loop_.time_scale; }
 
     [[nodiscard]] auto phase() const noexcept -> SimulationPhase { return phase_; }
 
@@ -70,15 +63,6 @@ struct SimClock {
     void transition_to(SimulationPhase const next) noexcept {
         assert(permits_transition(phase_, next));
         phase_ = next;
-    }
-
-    // Advances phase state only; revisiting the current phase traverses a full cycle.
-    void advance_to(SimulationPhase const next) noexcept {
-        assert(std::to_underlying(next) <= std::to_underlying(SimulationPhase::BetweenTicks));
-
-        do {
-            phase_ = cycle_next(phase_);
-        } while (phase_ != next);
     }
 
   private:

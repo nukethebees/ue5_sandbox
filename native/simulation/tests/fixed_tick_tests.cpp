@@ -1,6 +1,7 @@
 #include "ioj/fixed_tick.h"
 #include "ioj/fixed_tick_loop.h"
 #include "ioj/sim/sim_time.h"
+#include "support/simulation_clock.h"
 #include <ioj/sim/levels/simulation_settings.h>
 #include <ioj/sim/sim_clock.h>
 
@@ -71,33 +72,23 @@ TEST(SimulationClock, ConvertsDurationsAndFrequencies) {
     EXPECT_DOUBLE_EQ(simulation_time(SimTick{12}, 0.25), 3.0);
 }
 
-TEST(SimulationClock, InitialisesRuntimeStateFromStaticSettings) {
-    SimClock clock;
-    clock.add_time(1.0);
-    for (int tick{}; tick < 17; ++tick) {
-        clock.advance_to(SimulationPhase::ResolutionCommit);
-        clock.complete_tick();
-    }
-    clock.initialise(
-        {.tick_rate = Frequency::make(10.0), .time_scale = PositiveFinite<double>::make(2.0)});
+TEST(SimulationClock, ResetKeepsTimingAndClearsProgress) {
+    SimClock clock{
+        {.tick_rate = Frequency::make(10.0), .time_scale = PositiveFinite<double>::make(2.0)}};
+    clock.add_time(0.075);
+    ASSERT_TRUE(clock.try_tick());
+    advance_to(clock, SimulationPhase::ResolutionCommit);
+    clock.complete_tick();
+    EXPECT_EQ(clock.get_completed_ticks(), SimTick{1});
+    EXPECT_NEAR(clock.interpolation_alpha(), 0.5, 1.e-12);
 
-    EXPECT_DOUBLE_EQ(clock.tick_period(), 0.1);
-    EXPECT_DOUBLE_EQ(clock.time_scale().get(), 2.0);
-    EXPECT_DOUBLE_EQ(clock.interpolation_alpha(), 0.0);
-    EXPECT_EQ(clock.get_completed_ticks().value(), 0);
-
-    clock.add_time(0.25);
-    for (int tick{}; tick < 3; ++tick) {
-        clock.advance_to(SimulationPhase::ResolutionCommit);
-        clock.complete_tick();
-    }
-    clock.advance_to(SimulationPhase::Resolution);
     clock.reset();
     EXPECT_EQ(clock.phase(), SimulationPhase::BetweenTicks);
     EXPECT_EQ(clock.get_completed_ticks(), SimTick{});
     EXPECT_DOUBLE_EQ(clock.interpolation_alpha(), 0.0);
     EXPECT_DOUBLE_EQ(clock.tick_period(), 0.1);
-    EXPECT_DOUBLE_EQ(clock.time_scale().get(), 2.0);
+    clock.add_time(0.05);
+    EXPECT_TRUE(clock.try_tick());
 }
 
 TEST(SimulationSettings, AcceptsFrequenciesAboveTickRate) {

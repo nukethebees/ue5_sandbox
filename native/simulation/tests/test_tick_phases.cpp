@@ -1,6 +1,7 @@
 #include "support/simulation_checks.h"
 #include "support/simulation_test_support.h"
 #include <ioj/column_math.h>
+#include <ioj/sim/player/player_input_kind.h>
 #include <ioj/sim/tasks/instruction.h>
 #include <ioj/sim/testing/entity_observations.h>
 #include <ioj/sim/testing/laser_spawns.h>
@@ -85,9 +86,8 @@ TEST(TickPhases, CompletedBurstsStopUntilTheNextFirePress) {
         LevelSim simulation{std::move(data).compile(), *std::pmr::new_delete_resource()};
 
         simulation.start();
-        player::PlayerInputEvents fire_input{*std::pmr::new_delete_resource()};
-        fire_input.start_fire_laser();
-        simulation.append_player_input(fire_input.view());
+        constexpr std::array fire_input{player::PlayerInputKind::FirePressed};
+        simulation.append_player_input({.events = fire_input});
         simulation.advance(1.0);
 
         auto const shots{rate == ShipTriggerMode::Single ? 1u : 3u};
@@ -97,7 +97,7 @@ TEST(TickPhases, CompletedBurstsStopUntilTheNextFirePress) {
         simulation.advance(1.0);
         EXPECT_EQ(simulation.lasers().get_number_spawned(), shots);
 
-        simulation.append_player_input(fire_input.view());
+        simulation.append_player_input({.events = fire_input});
         simulation.advance(1.0);
         EXPECT_EQ(simulation.lasers().get_number_spawned(), shots * 2);
     }
@@ -112,16 +112,14 @@ TEST(TickPhases, AutomaticFireContinuesUntilReleased) {
     LevelSim simulation{std::move(data).compile(), *std::pmr::new_delete_resource()};
 
     simulation.start();
-    player::PlayerInputEvents fire_input{*std::pmr::new_delete_resource()};
-    fire_input.start_fire_laser();
-    simulation.append_player_input(fire_input.view());
+    constexpr std::array fire_input{player::PlayerInputKind::FirePressed};
+    simulation.append_player_input({.events = fire_input});
     simulation.advance(1.0);
     EXPECT_GT(simulation.lasers().get_number_spawned(), 3u);
     EXPECT_EQ(simulation.player_ship_simulation()->laser_firing_mode, LaserFiringState::burst);
 
-    player::PlayerInputEvents release_input{*std::pmr::new_delete_resource()};
-    release_input.stop_fire_laser();
-    simulation.append_player_input(release_input.view());
+    constexpr std::array release_input{player::PlayerInputKind::FireReleased};
+    simulation.append_player_input({.events = release_input});
     simulation.advance(1.0);
     auto const shots{simulation.lasers().get_number_spawned()};
     simulation.advance(1.0);
@@ -219,9 +217,8 @@ TEST(TickPhases, ThinkingFireIsDeferredWithActionMovementSnapshot) {
 
     auto const clk_period{simulation.clock().tick_period()};
 
-    player::PlayerInputEvents fire_input{*std::pmr::new_delete_resource()};
-    fire_input.start_fire_laser();
-    simulation.append_player_input(fire_input.view());
+    constexpr std::array fire_input{player::PlayerInputKind::FirePressed};
+    simulation.append_player_input({.events = fire_input});
 
     auto const& player{*simulation.player_ship_simulation()};
 
@@ -397,9 +394,8 @@ TEST(TickPhases, AcceptedFireSurvivesShooterDeathAndDeathCannotBeHealed) {
 
     auto const clk_period{simulation.clock().tick_period()};
     auto const* player{simulation.player_ship_simulation()};
-    player::PlayerInputEvents fire_input{*std::pmr::new_delete_resource()};
-    fire_input.start_fire_laser();
-    simulation.append_player_input(fire_input.view());
+    constexpr std::array fire_input{player::PlayerInputKind::FirePressed};
+    simulation.append_player_input({.events = fire_input});
     DirectDamageEvents damage;
     damage.add(player->unique_entity_id, 100, {});
     LevelSimTestAccess::queue_direct_damage_events(simulation, damage.const_view());
