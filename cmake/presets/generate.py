@@ -4,7 +4,6 @@ import argparse
 import json
 import os
 from pathlib import Path
-import re
 import tempfile
 from typing import Any
 
@@ -265,7 +264,7 @@ def make_native_document(combinations: tuple[Combination, ...]) -> dict[str, Any
                 "name": combination.name,
                 "inherits": "test-base",
                 "configurePreset": combination.name,
-                "filter": test_filter(combination),
+                "filter": {"include": {"label": "^all$"}},
             }
             for combination in combinations
         ),
@@ -346,19 +345,6 @@ def make_native_document(combinations: tuple[Combination, ...]) -> dict[str, Any
 
     validate_preset_references(document)
     return document
-
-
-def test_filter(combination: Combination) -> dict[str, Any]:
-    test_filter: dict[str, Any] = {"include": {"label": "^all$"}}
-    exclusions = tuple(
-        test_name
-        for feature in combination.features
-        for test_name in feature.excluded_tests
-    )
-    if exclusions:
-        names = "|".join(re.escape(test_name) for test_name in exclusions)
-        test_filter["exclude"] = {"name": f"^({names})$"}
-    return test_filter
 
 
 def make_unreal_document() -> dict[str, Any]:

@@ -40,7 +40,6 @@ class Feature:
     name: str
     display_name: str
     cache_variables: CacheVariables
-    excluded_tests: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True)
