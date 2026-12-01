@@ -18,14 +18,12 @@ TEST(GraphPlot, ResolvesRangesAndTransformsImplicitSeries) {
     EXPECT_EQ(x_range, (ioj::ui::graph::Range{0.0, 2.0}));
     EXPECT_EQ(y_range, (ioj::ui::graph::Range{10.0, 30.0}));
 
-    bool decimated{false};
-    auto const points{ioj::ui::graph::build_data_points(series[0], x_range, 100.0f, decimated)};
+    auto const points{ioj::ui::graph::build_data_points(series[0], x_range, 100.0f)};
     auto const rendered{ioj::ui::graph::transform_points(
         points, x_range, y_range, 100.0f, 50.0f, ioj::ui::graph::Interpolation::Linear)};
     ASSERT_EQ(rendered.size(), 3);
     EXPECT_EQ(rendered.front(), (ioj::Point2f{0.0f, 50.0f}));
     EXPECT_EQ(rendered.back(), (ioj::Point2f{100.0f, 0.0f}));
-    EXPECT_FALSE(decimated);
 }
 
 TEST(GraphPlot, StepAfterAddsTransitionPoints) {
@@ -45,9 +43,7 @@ TEST(GraphPlot, DecimationPreservesNarrowSpike) {
     }
     y[501] = 100.0f;
 
-    bool decimated{false};
-    auto const points{ioj::ui::graph::build_data_points({x, y}, {0.0, 999.0}, 32.0f, decimated)};
-    EXPECT_TRUE(decimated);
+    auto const points{ioj::ui::graph::build_data_points({x, y}, {0.0, 999.0}, 32.0f)};
     EXPECT_LE(points.size(), 66);
     EXPECT_NE(std::ranges::find(points, ioj::ui::graph::Point2d{501.0, 100.0}), points.end());
 }
@@ -85,12 +81,10 @@ TEST(GraphPlot, HandlesConstantIncludeZeroAndInvalidRanges) {
 TEST(GraphPlot, RetainsNeighboursAcrossFixedWindowEdges) {
     std::array const x{0.0f, 1.0f, 2.0f, 3.0f};
     std::array const y{0.0f, 1.0f, 2.0f, 3.0f};
-    bool decimated{false};
 
-    auto const points{ioj::ui::graph::build_data_points({x, y}, {1.25, 1.75}, 100.0f, decimated)};
+    auto const points{ioj::ui::graph::build_data_points({x, y}, {1.25, 1.75}, 100.0f)};
 
     EXPECT_EQ(points, (std::vector<ioj::ui::graph::Point2d>{{1.0, 1.0}, {2.0, 2.0}}));
-    EXPECT_FALSE(decimated);
 }
 
 TEST(GraphPlot, FindsNearestVisibleXAcrossSeries) {

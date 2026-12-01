@@ -53,7 +53,6 @@ class SANDBOXUI_API SGraphPlot : public SLeafWidget {
     [[nodiscard]] bool set_style(FGraphPlotStyle style);
 
     auto get_series() const noexcept -> TConstArrayView<FGraphSeries> { return series_; }
-    auto get_cache_stats() const noexcept -> FGraphCacheStats const& { return cache_.get_stats(); }
 
     FVector2D ComputeDesiredSize(float layout_scale_multiplier) const override;
     int32 OnPaint(FPaintArgs const& args,
@@ -85,7 +84,6 @@ class SANDBOXUI_API SGraphPlot : public SLeafWidget {
     mutable TArray<FTick> y_ticks_;
     mutable FVector2f plot_origin_{0.0f, 0.0f};
     mutable FVector2f plot_size_{0.0f, 0.0f};
-    uint64 data_revision_{0};
     mutable bool ticks_dirty_{true};
     TOptional<double> hovered_x_{};
 };

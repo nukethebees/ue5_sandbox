@@ -36,8 +36,6 @@ struct SANDBOXUI_API FGraphSeriesStyle {
     float thickness{1.0f};
     bool antialias{false};
     EGraphSeriesInterpolation interpolation{EGraphSeriesInterpolation::Linear};
-
-    bool operator==(FGraphSeriesStyle const&) const = default;
 };
 
 /**
@@ -60,18 +58,9 @@ struct SANDBOXUI_API FGraphCachedSeries {
     TArray<FVector2f> render_points;
 };
 
-struct SANDBOXUI_API FGraphCacheStats {
-    uint64 rebuild_count{0};
-    int64 source_sample_count{0};
-    int32 emitted_point_count{0};
-    bool decimated{false};
-};
-
-/** Resolution-bounded data/range cache shared by Slate consumers and benchmarks. */
 class SANDBOXUI_API FGraphRenderCache {
   public:
-    /** Copies series descriptors and metadata, but never copies source sample arrays. */
-    [[nodiscard]] bool set_series(TConstArrayView<FGraphSeriesView> series, uint64 data_revision);
+    void set_series(TArray<FGraphSeriesView> series);
     [[nodiscard]] bool set_axis_settings(FGraphAxisSettings x_axis, FGraphAxisSettings y_axis);
 
     /** Rebuilds dirty cache data for the supplied plot-local size. */
@@ -82,7 +71,6 @@ class SANDBOXUI_API FGraphRenderCache {
     }
     auto get_x_range() const noexcept -> FGraphRange { return x_range_; }
     auto get_y_range() const noexcept -> FGraphRange { return y_range_; }
-    auto get_stats() const noexcept -> FGraphCacheStats const& { return stats_; }
   private:
     bool validate_series(FGraphSeriesView const& series, int32 series_index) const;
     void resolve_ranges(TConstArrayView<uint8> valid_series);
@@ -95,9 +83,6 @@ class SANDBOXUI_API FGraphRenderCache {
     FGraphAxisSettings y_axis_;
     FGraphRange x_range_;
     FGraphRange y_range_;
-    FGraphCacheStats stats_;
     FVector2f plot_size_{0.0f, 0.0f};
-    uint64 data_revision_{0};
-    bool has_data_revision_{false};
     bool dirty_{true};
 };

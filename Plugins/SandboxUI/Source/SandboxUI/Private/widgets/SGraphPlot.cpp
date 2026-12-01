@@ -374,6 +374,5 @@ void SGraphPlot::refresh_cache_series() {
             {.name = series.name, .x = series.x, .y = series.y, .style = series.style});
     }
 
-    ++data_revision_;
-    (void)cache_.set_series(series_views, data_revision_);
+    cache_.set_series(MoveTemp(series_views));
 }

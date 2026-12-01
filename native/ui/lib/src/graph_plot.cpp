@@ -239,10 +239,8 @@ auto resolve_y_range(std::span<SeriesView const> const series,
     return expanded_auto_range(min_y, max_y);
 }
 
-auto build_data_points(SeriesView const series,
-                       Range const x_range,
-                       float const plot_width,
-                       bool& decimated) -> std::vector<Point2d> {
+auto build_data_points(SeriesView const series, Range const x_range, float const plot_width)
+    -> std::vector<Point2d> {
     std::vector<Point2d> result;
     if (series.y.empty()) {
         return result;
@@ -271,7 +269,6 @@ auto build_data_points(SeriesView const series,
         return result;
     }
 
-    decimated = true;
     result.reserve(bucket_count * 2 + 2);
     if (first_inside > 0) {
         append_sample(first_inside - 1);

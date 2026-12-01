@@ -44,52 +44,12 @@ auto to_unreal_range(ioj::ui::graph::Range const range) -> FGraphRange {
     return {.min = range.min, .max = range.max};
 }
 
-bool text_equal(FText const& lhs, FText const& rhs) {
-    return lhs.IdenticalTo(rhs, ETextIdenticalModeFlags::None);
 }
 
-template <typename T>
-bool views_equal(TConstArrayView<T> const lhs, TConstArrayView<T> const rhs) {
-    return lhs.GetData() == rhs.GetData() && lhs.Num() == rhs.Num();
-}
-
-bool descriptors_equal(FGraphSeriesView const& lhs, FGraphSeriesView const& rhs) {
-    return views_equal(lhs.x, rhs.x) && views_equal(lhs.y, rhs.y) && lhs.style == rhs.style &&
-           text_equal(lhs.name, rhs.name);
-}
-}
-
-bool FGraphRenderCache::set_series(TConstArrayView<FGraphSeriesView> const series,
-                                   uint64 const data_revision) {
-    if (has_data_revision_ && data_revision < data_revision_) {
-        ensureMsgf(false,
-                   TEXT("Graph data revision must be monotonically increasing (%llu < %llu)."),
-                   data_revision,
-                   data_revision_);
-        return false;
-    }
-
-    auto const revision_changed{!has_data_revision_ || data_revision != data_revision_};
-    bool descriptors_changed{false};
-    if (!revision_changed) {
-        descriptors_changed = series_.Num() != series.Num();
-        auto const count{series.Num()};
-        for (int32 i{0}; i < count && !descriptors_changed; ++i) {
-            descriptors_changed = !descriptors_equal(series_[i], series[i]);
-        }
-    }
-
-    if (!descriptors_changed && !revision_changed) {
-        return false;
-    }
-
-    series_.Reset(series.Num());
-    series_.Append(series.GetData(), series.Num());
-    cached_series_.SetNum(series.Num());
-    data_revision_ = data_revision;
-    has_data_revision_ = true;
+void FGraphRenderCache::set_series(TArray<FGraphSeriesView> series) {
+    series_ = MoveTemp(series);
+    cached_series_.SetNum(series_.Num());
     dirty_ = true;
-    return true;
 }
 
 bool FGraphRenderCache::set_axis_settings(FGraphAxisSettings const x_axis,
@@ -121,16 +81,10 @@ bool FGraphRenderCache::update(FVector2f const plot_size) {
     }
 
     valid_series_.SetNumZeroed(series_.Num());
-    stats_.source_sample_count = 0;
-    stats_.emitted_point_count = 0;
-    stats_.decimated = false;
 
     auto const series_count{series_.Num()};
     for (int32 i{0}; i < series_count; ++i) {
         valid_series_[i] = validate_series(series_[i], i) ? 1 : 0;
-        if (valid_series_[i] != 0) {
-            stats_.source_sample_count += series_[i].y.Num();
-        }
     }
 
     resolve_ranges(valid_series_);
@@ -144,10 +98,8 @@ bool FGraphRenderCache::update(FVector2f const plot_size) {
             continue;
         }
         build_series(i, plot_size_);
-        stats_.emitted_point_count += cached.render_points.Num();
     }
 
-    ++stats_.rebuild_count;
     dirty_ = false;
     return true;
 }
@@ -185,9 +137,8 @@ void FGraphRenderCache::build_series(int32 const series_index, FVector2f const p
     auto const x_range{ioj::ui::graph::Range{x_range_.min, x_range_.max}};
     auto const y_range{ioj::ui::graph::Range{y_range_.min, y_range_.max}};
 
-    bool decimated{false};
-    auto const data_points{ioj::ui::graph::build_data_points(
-        to_native_series(source), x_range, plot_size.X, decimated)};
+    auto const data_points{
+        ioj::ui::graph::build_data_points(to_native_series(source), x_range, plot_size.X)};
     auto const render_points{
         ioj::ui::graph::transform_points(data_points,
                                          x_range,
@@ -200,5 +151,4 @@ void FGraphRenderCache::build_series(int32 const series_index, FVector2f const p
     for (auto const point : render_points) {
         cached.render_points.Emplace(point.x(), point.y());
     }
-    stats_.decimated |= decimated;
 }
