@@ -1,4 +1,3 @@
-#include "authoring_spawn_observations.h"
 #include <ioj/levels/authoring/level_definition_writer.h>
 #include <SandboxEditor/levels/S7EntityGeometryExport.h>
 #include <SandboxEditor/levels/S7LevelAuthoringDocument.h>
@@ -37,15 +36,12 @@
 #include <PropertyEditorModule.h>
 #include <PropertyHandle.h>
 #include <ScopedTransaction.h>
-#include <Serialization/MemoryReader.h>
-#include <Serialization/MemoryWriter.h>
-#include <Serialization/ObjectAndNameAsStringProxyArchive.h>
 #include <Tests/AutomationEditorCommon.h>
 #include <UnrealEdGlobals.h>
 #include <UObject/ObjectSaveContext.h>
+#include <UObject/UObjectGlobals.h>
 
 #include <algorithm>
-#include <array>
 #include <expected>
 #include <optional>
 
@@ -201,9 +197,7 @@ auto make_composed_fixture(FAutomationTestBase& test, FTemporarySourceDirectory 
         return std::nullopt;
     }
 
-    auto definition{ioj::editor::read_s7_authored_level(document)};
-    if (!assert_success(test, TEXT("Read composed level"), definition) ||
-        !assert_success(test,
+    if (!assert_success(test,
                         TEXT("Materialize composed level"),
                         ioj::editor::import_s7_level(level, document))) {
         return std::nullopt;
@@ -271,137 +265,6 @@ auto make_composed_fixture(FAutomationTestBase& test, FTemporarySourceDirectory 
 
 TEST_CLASS(S7LevelAuthoring, "Sandbox.UnitTests")
 {
-    TEST_METHOD(ProxiesPersistAuthoredTeamsAndOverrides)
-    {
-        using namespace s7_level_authoring_tests;
-        FTemporarySourceDirectory directory;
-        auto* const world{FAutomationEditorCommonUtils::CreateNewMap()};
-        auto created{ioj::editor::set_up_s7_level(
-            *world->GetCurrentLevel(), ioj::editor::LevelSetup::Create, directory.root())};
-        if (!assert_success(*TestRunner, TEXT("Create authoring document"), created)) {
-            return;
-        }
-
-        auto* const document{*created};
-        auto* const capital_actor{world->SpawnActor<ioj::ATestCapitalShipProxy>()};
-        auto* const turret_actor{world->SpawnActor<ioj::ATestStaticTurretsProxy>()};
-        auto* const spinner_actor{world->SpawnActor<ioj::ATestTubeSpinnerProxy>()};
-        auto* const player_actor{world->SpawnActor<ioj::ATestSpaceShip>()};
-        capital_actor->set_team(ioj::ETestTeam::Red);
-        capital_actor->spawn_time_seconds = 7.5;
-        capital_actor->health = 456;
-        capital_actor->initial_spawn_delay = 2.25f;
-        capital_actor->spawn_cooldown = 3.5f;
-        turret_actor->set_team(ioj::ETestTeam::Blue);
-        turret_actor->export_to_script = false;
-        turret_actor->spawn_time_seconds = 1.5;
-        turret_actor->health = 789;
-        turret_actor->laser_damage = 321;
-        spinner_actor->spawn_time_seconds = 2.5;
-        spinner_actor->initial_fire_point = 1;
-        player_actor->set_team(ioj::ETestTeam::Green);
-        player_actor->health_override = 123;
-        capital_actor->SetActorLabel(TEXT("capital"));
-        spinner_actor->SetActorLabel(TEXT("spinner"));
-        player_actor->SetActorLabel(TEXT("player"));
-        document->entities = {
-            {.id = TEXT("old-capital"), .actor = capital_actor},
-            {.id = TEXT("turret"), .actor = turret_actor},
-            {.id = TEXT("spinner"), .actor = spinner_actor},
-            {.id = TEXT("player"), .actor = player_actor},
-        };
-        std::array<AActor*, 5> const actors{
-            document, capital_actor, turret_actor, spinner_actor, player_actor};
-        TArray<uint8> data;
-        {
-            FMemoryWriter memory{data, true};
-            FObjectAndNameAsStringProxyArchive archive{memory, false};
-            for (auto* actor : actors) {
-                actor->Serialize(archive);
-            }
-        }
-        document->entities.Reset();
-        capital_actor->set_team(ioj::ETestTeam::White);
-        capital_actor->spawn_time_seconds = 0.;
-        capital_actor->health.Reset();
-        capital_actor->initial_spawn_delay.Reset();
-        capital_actor->spawn_cooldown.Reset();
-        turret_actor->set_team(ioj::ETestTeam::White);
-        turret_actor->export_to_script = true;
-        turret_actor->spawn_time_seconds = 0.;
-        turret_actor->health.Reset();
-        turret_actor->laser_damage.Reset();
-        spinner_actor->spawn_time_seconds = 0.;
-        spinner_actor->initial_fire_point.Reset();
-        player_actor->set_team(ioj::ETestTeam::White);
-        player_actor->health_override.Reset();
-        {
-            FMemoryReader memory{data, true};
-            FObjectAndNameAsStringProxyArchive archive{memory, false};
-            for (auto* actor : actors) {
-                actor->Serialize(archive);
-            }
-        }
-
-        if (!TestRunner->TestEqual(
-                TEXT("Persistent bindings restored"), document->entities.Num(), 4)) {
-            return;
-        }
-        TestRunner->TestTrue(TEXT("Capital authoring data persists"),
-                             capital_actor->get_team() == ioj::ETestTeam::Red &&
-                                 capital_actor->spawn_time_seconds == 7.5 &&
-                                 capital_actor->health == 456 &&
-                                 capital_actor->initial_spawn_delay == 2.25f &&
-                                 capital_actor->spawn_cooldown == 3.5f);
-        TestRunner->TestTrue(TEXT("Turret authoring and ownership persist"),
-                             !turret_actor->export_to_script &&
-                                 turret_actor->get_team() == ioj::ETestTeam::Blue &&
-                                 turret_actor->spawn_time_seconds == 1.5 &&
-                                 turret_actor->health == 789 && turret_actor->laser_damage == 321);
-        TestRunner->TestTrue(TEXT("Spinner authoring data persists"),
-                             spinner_actor->spawn_time_seconds == 2.5 &&
-                                 spinner_actor->initial_fire_point == 1);
-        TestRunner->TestTrue(TEXT("Player authoring data persists"),
-                             player_actor->get_team() == ioj::ETestTeam::Green &&
-                                 player_actor->health_override == 123);
-        if (!assert_success(
-                *TestRunner,
-                TEXT("Export after persistent reload"),
-                ioj::editor::export_s7_editor_config(*world->GetCurrentLevel(), *document))) {
-            return;
-        }
-
-        auto exported{ioj::editor::read_s7_editor_input(*document)};
-        if (!assert_success(*TestRunner, TEXT("Read reloaded export"), exported) ||
-            !TestRunner->TestEqual(
-                TEXT("Reload preserves output ownership"), exported->entities.size(), size_t{3})) {
-            return;
-        }
-
-        auto const& exported_capital{exported->entities[0]};
-        auto const& exported_player{exported->entities[1]};
-        auto const& exported_spinner{exported->entities[2]};
-        TestRunner->TestTrue(
-            TEXT("Capital export uses persistent authoring values"),
-            exported_capital.id == ioj::levels::EntityId{"capital"} &&
-                exported_capital.team == ioj::Team::Red &&
-                exported_capital.spawn_time_seconds.get() == 7.5 && exported_capital.health &&
-                exported_capital.health->get().value() == 456 &&
-                exported_capital.initial_spawn_delay &&
-                exported_capital.initial_spawn_delay->get() == 2.25f &&
-                exported_capital.spawn_cooldown && exported_capital.spawn_cooldown->get() == 3.5f);
-        TestRunner->TestTrue(TEXT("Spinner export uses persistent authoring value"),
-                             exported_spinner.id == ioj::levels::EntityId{"spinner"} &&
-                                 exported_spinner.spawn_time_seconds.get() == 2.5 &&
-                                 exported_spinner.initial_fire_point &&
-                                 exported_spinner.initial_fire_point->get() == 1);
-        TestRunner->TestTrue(TEXT("Player export uses persistent authoring values"),
-                             exported_player.id == ioj::levels::EntityId{"player"} &&
-                                 exported_player.team == ioj::Team::Green &&
-                                 exported_player.health &&
-                                 exported_player.health->get().value() == 123);
-    }
-
     TEST_METHOD(ExportComposesWithHumanSourceAndPreservesPrecision)
     {
         using namespace s7_level_authoring_tests;
@@ -699,34 +562,6 @@ TEST_CLASS(S7LevelAuthoring, "Sandbox.UnitTests")
         TestRunner->TestTrue(TEXT("Redo requests export"), document.needs_export);
     }
 
-    TEST_METHOD(ExportedDefinitionSpawnsRuntimeEntities)
-    {
-        using namespace s7_level_authoring_tests;
-        FTemporarySourceDirectory directory;
-        auto fixture{make_composed_fixture(*TestRunner, directory)};
-        if (!fixture) {
-            return;
-        }
-
-        auto& document{*fixture->document};
-        auto compiled{ioj::editor::validate_playable_s7_definition(fixture->definition,
-                                                                   *document.level_config)};
-        if (!assert_success(
-                *TestRunner, TEXT("Compile composed level and expression references"), compiled)) {
-            return;
-        }
-
-        auto const observed{
-            ioj::sim::tests::observe_validated_level_spawns(fixture->definition, 0.2)};
-
-        TestRunner->TestEqual(
-            TEXT("Only human capital spawns at time zero"), observed.initial_capitals, uint32{1});
-        TestRunner->TestEqual(
-            TEXT("Spinner spawns through authored events"), observed.initial_spinners, uint32{1});
-        TestRunner->TestEqual(
-            TEXT("Delayed exported capital spawns"), observed.capitals, uint32{2});
-    }
-
     TEST_METHOD(ImportEditsTheBaselineWithoutCompoundingHumanTransforms)
     {
         using namespace s7_level_authoring_tests;
@@ -835,6 +670,7 @@ TEST_CLASS(S7LevelAuthoring, "Sandbox.UnitTests")
 
         auto* turret{
             CastChecked<ioj::ATestStaticTurretsProxy>(binding(document, TEXT("turret"))->actor)};
+        auto const turret_name{turret->GetFName()};
         turret->export_to_script = false;
         FPropertyChangedEvent toggle{FindFProperty<FProperty>(
             turret->GetClass(),
@@ -902,6 +738,34 @@ TEST_CLASS(S7LevelAuthoring, "Sandbox.UnitTests")
         if (!reopened || !TestRunner->TestNotNull(TEXT("Saved document"), *reopened)) {
             return;
         }
+
+        auto const* saved_player{binding(**reopened, TEXT("player"))};
+        auto const* saved_capital{binding(**reopened, TEXT("capital"))};
+        auto const* saved_spinner{binding(**reopened, TEXT("spinner"))};
+        if (!TestRunner->TestTrue(TEXT("Reopened map has its authored bindings"),
+                                  saved_player && saved_capital && saved_spinner)) {
+            return;
+        }
+
+        auto const* player_proxy{Cast<ioj::ATestSpaceShip>(saved_player->actor)};
+        auto const* capital_proxy{Cast<ioj::ATestCapitalShipProxy>(saved_capital->actor)};
+        auto const* spinner_proxy{Cast<ioj::ATestTubeSpinnerProxy>(saved_spinner->actor)};
+        auto const* turret_proxy{
+            FindObjectFast<ioj::ATestStaticTurretsProxy>(world->PersistentLevel, turret_name)};
+        TestRunner->TestTrue(TEXT("Player team and health survive save"),
+                             player_proxy && player_proxy->get_team() == ioj::ETestTeam::Blue &&
+                                 player_proxy->health_override == 123);
+        TestRunner->TestTrue(TEXT("Capital spawn timing and health survive save"),
+                             capital_proxy && capital_proxy->get_team() == ioj::ETestTeam::Red &&
+                                 capital_proxy->spawn_time_seconds == 0.1 &&
+                                 capital_proxy->health == 456 &&
+                                 capital_proxy->initial_spawn_delay == 7.25f &&
+                                 capital_proxy->spawn_cooldown == 9.5f);
+        TestRunner->TestTrue(TEXT("Spinner fire point survives save"),
+                             spinner_proxy && spinner_proxy->initial_fire_point == 1);
+        TestRunner->TestTrue(TEXT("Excluded turret and its overrides survive save"),
+                             turret_proxy && !turret_proxy->export_to_script &&
+                                 turret_proxy->health == 789 && turret_proxy->laser_damage == 321);
 
         auto* bound{binding(**reopened, TEXT("outpost"))};
         if (!TestRunner->TestTrue(TEXT("Binding survives reopen"),
@@ -1105,17 +969,11 @@ TEST_CLASS(S7LevelAuthoring, "Sandbox.UnitTests")
             return;
         }
 
-        auto const observed{ioj::sim::tests::observe_validated_level_spawns(*definition, 0.)};
-        if (!TestRunner->TestEqual(TEXT("Fighter starts without a carrier"),
-                                   observed.fighter_teams.size(),
-                                   std::size_t{1})) {
-            return;
-        }
-        TestRunner->TestTrue(TEXT("Spawned fighter has the authored team"),
-                             observed.fighter_teams[0] == ioj::Team::Red);
-        TestRunner->TestTrue(TEXT("Export drops fighter roll"),
-                             definition->entity(ioj::levels::EntityId{"wing"}).rotation.roll ==
-                                 0.0);
+        auto const& exported_wing{definition->entity(ioj::levels::EntityId{"wing"})};
+        TestRunner->TestTrue(TEXT("Export resolves the placed red fighter"),
+                             exported_wing.archetype == ioj::levels::EntityArchetype::Fighter &&
+                                 exported_wing.team == ioj::Team::Red);
+        TestRunner->TestTrue(TEXT("Export drops fighter roll"), exported_wing.rotation.roll == 0.0);
 
         FString standalone;
         if (!TestRunner->TestTrue(TEXT("Read exported scene"),

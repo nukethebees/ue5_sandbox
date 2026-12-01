@@ -52,6 +52,7 @@ public class SandboxEditor : ModuleRules
             "SandboxCore",
             "NativeLevelAuthoring",
             "NativePresentation",
+            "NativeSimulation",
             "Core",
             "CoreUObject",
             "Engine",
@@ -81,7 +82,6 @@ public class SandboxEditor : ModuleRules
             "RHI",
             "Sandbox", // Reference to runtime module
             "SandboxGameShared",
-            "NativeSimulation",
             "NativeProfiles",
             "SandboxUI",
             "SandboxShaders",

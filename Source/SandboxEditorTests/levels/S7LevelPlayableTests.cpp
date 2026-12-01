@@ -325,9 +325,7 @@ TEST_CLASS(StagedLevel, "Sandbox.StagedEditorTests")
             return;
         }
 
-        auto definition{ioj::editor::read_s7_authored_level(*document)};
-        if (!assert_success(*TestRunner, TEXT("Evaluate human entry point"), definition) ||
-            !assert_success(*TestRunner,
+        if (!assert_success(*TestRunner,
                             TEXT("Materialize editor proxies"),
                             ioj::editor::import_s7_level(editor_level, *document))) {
             return;

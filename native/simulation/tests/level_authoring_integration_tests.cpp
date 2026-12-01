@@ -129,14 +129,15 @@ TEST(LevelAuthoringIntegration, SpawnEventsPreserveOverridesAndResolveDelayedEnt
     auto definition{ioj::levels::authoring::tests::read_test_level(level_reader(), R"(
       (level :id 'authored-spawns :title "Authored spawns"
         :settings (module-ref (import-module "Settings/level-defaults.scm") 'game-settings)
-        :camera (camera :look-at '(capital) :offset-direction '(-1 0 0) :distance 1000)
+        :camera (camera :look-at '(spinner) :offset-direction '(-1 0 0) :distance 1000)
         :entities (list
           (entity :id 'capital :archetype 'capital-ship :team 'blue
-            :position '(-20000 0 0) :health 345 :initial-spawn-delay 60 :spawn-cooldown 75)
+            :position '(-20000 0 0) :spawn-at 0.1 :health 345 :initial-spawn-delay 60 :spawn-cooldown 75)
           (entity :id 'spinner :archetype 'tube-spinner :team 'white
             :position '(0 30000 0) :rotation '(0 45 0) :initial-fire-point 1)
           (entity :id 'target :archetype 'static-turret :team 'red
-            :position '(20000 0 0) :spawn-at 0.1 :health 234 :laser-damage 17))
+            :position '(20000 0 0) :spawn-at 0.1 :health 234 :laser-damage 17)
+          (entity :id 'wing :archetype 'fighter :team 'red :position '(0 -30000 0)))
         :logic (logic
           (on :when (entity-destroyed 'target) :do (win 'blue)))))")};
     ASSERT_TRUE(definition) << levels::format_diagnostics(definition.error());
@@ -162,7 +163,10 @@ TEST(LevelAuthoringIntegration, SpawnEventsPreserveOverridesAndResolveDelayedEnt
 
     LevelSim simulation{std::move(*built), *std::pmr::new_delete_resource()};
 
-    EXPECT_EQ(simulation.capital_ships().num_instances(), 1);
+    EXPECT_EQ(simulation.capital_ships().num_instances(), 0);
+    auto const fighters{simulation.fighters().entities()};
+    ASSERT_EQ(fighters.num(), 1u);
+    EXPECT_EQ(fighters.teams()[0], Team::Red);
     ASSERT_EQ(simulation.spinners().num_instances(), 1);
     EXPECT_EQ(simulation.spinners().get_entities().yaws()[0], 45.f);
     EXPECT_EQ(simulation.spinners().get_entities().next_fire_point_indices()[0], 1);
@@ -172,6 +176,7 @@ TEST(LevelAuthoringIntegration, SpawnEventsPreserveOverridesAndResolveDelayedEnt
     auto const dt{simulation.clock().tick_period()};
     EXPECT_FALSE(simulation.advance(dt));
     EXPECT_FALSE(simulation.advance(0.15));
+    ASSERT_EQ(simulation.capital_ships().num_instances(), 1);
     ASSERT_EQ(simulation.turrets().num_instances(), 1);
 
     auto const victim{simulation.turrets().get_entities().entity_ids()[0]};
