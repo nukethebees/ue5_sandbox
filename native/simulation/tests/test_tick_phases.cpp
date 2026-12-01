@@ -396,9 +396,8 @@ TEST(TickPhases, AcceptedFireSurvivesShooterDeathAndDeathCannotBeHealed) {
     auto const* player{simulation.player_ship_simulation()};
     constexpr std::array fire_input{player::PlayerInputKind::FirePressed};
     simulation.append_player_input({.events = fire_input});
-    DirectDamageEvents damage;
+    auto& damage{LevelSimTestAccess::damage_queue(simulation)};
     damage.add(player->unique_entity_id, 100, {});
-    LevelSimTestAccess::queue_direct_damage_events(simulation, damage.const_view());
     simulation.start();
     simulation.advance(clk_period);
     EXPECT_TRUE(is_dead(player->health(simulation.entity_tables().health).health));
@@ -507,10 +506,8 @@ TEST(TickPhases, CapitalDeathIsPublishedBeforeLogicEvaluation) {
 #pragma clang diagnostic pop
 #endif
 
-        DirectDamageEvents damage{};
+        auto& damage{LevelSimTestAccess::damage_queue(simulation)};
         damage.add(victim, 100, killer);
-
-        LevelSimTestAccess::queue_direct_damage_events(simulation, damage.const_view());
 
         EXPECT_TRUE(entity_is_alive(simulation, victim));
         EXPECT_EQ(observe_entity(simulation, victim)->health.value(), 100);
@@ -558,10 +555,9 @@ TEST(TickPhases, RemovalEventsReplaySwapRemovalAcrossTheCompleteFrame) {
     std::vector<EntityId> visual_ids{initial.entity_ids().begin(), initial.entity_ids().end()};
     auto const clk_period{simulation.clock().tick_period()};
     auto const survivor_id{initial.entity_ids()[2]};
-    DirectDamageEvents damage;
+    auto& damage{LevelSimTestAccess::damage_queue(simulation)};
     damage.add(initial.entity_ids()[0], 100, {});
     damage.add(initial.entity_ids()[1], 100, {});
-    LevelSimTestAccess::queue_direct_damage_events(simulation, damage.const_view());
     simulation.start();
     simulation.advance(clk_period * 2.0);
     auto const& final{simulation.read_access().capitals()};

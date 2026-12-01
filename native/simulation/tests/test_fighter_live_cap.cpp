@@ -1,6 +1,6 @@
 #include "support/simulation_checks.h"
 #include "support/simulation_test_support.h"
-#include <ioj/sim/direct_damage_events.h>
+#include <ioj/sim/damage_queue.h>
 #include <ioj/sim/entities/health.h>
 #include <ioj/sim/levels/level_sim.h>
 #include <ioj/sim/testing/entity_observations.h>
@@ -73,9 +73,8 @@ TEST(FighterLiveCap, FirstQueuedCarrierGetsSlotFreedDuringResolution) {
 
     auto const issued{simulation.entity_ledger().issued_counts()[EntityType::Fighter]};
     auto const victim{simulation.fighters().entities().entity_ids().front()};
-    DirectDamageEvents damage;
+    auto& damage{LevelSimTestAccess::damage_queue(simulation)};
     damage.add(victim, 10000, {});
-    LevelSimTestAccess::queue_direct_damage_events(simulation, damage.const_view());
 
     auto const dt{simulation.clock().tick_period()};
     simulation.advance(dt);
@@ -160,9 +159,8 @@ TEST(FighterLiveCap, TeamPartitionsAndRemainders) {
     ASSERT_EQ(mixed_sim.fighters().num_instances(), 5);
     auto const launched_id{mixed_sim.fighters().entities().entity_ids()[3]};
     auto const kill_and_advance{[&](EntityId id) {
-        DirectDamageEvents damage;
+        auto& damage{LevelSimTestAccess::damage_queue(mixed_sim)};
         damage.add(id, 10000, {});
-        LevelSimTestAccess::queue_direct_damage_events(mixed_sim, damage.const_view());
         auto const dt{mixed_sim.clock().tick_period()};
         for (int tick{}; tick < 4; ++tick) {
             mixed_sim.advance(dt);

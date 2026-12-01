@@ -31,7 +31,7 @@ LevelSim::LevelSim(LevelSimInitData data, std::pmr::memory_resource& memory,
           data.tick_memory_capacity_bytes,
           data.phase_memory_capacity_bytes,
       }
-    , overlap_handler_{data.collision.overlap_response.damage_per_overlap_detection, memory_manager_.level_memory()}
+    , overlap_handler_{data.collision.overlap_response.damage_per_overlap_detection}
     , overlap_candidates_{&memory_manager_.level_memory()}
     , task_manager_{memory_manager_.level_memory()}
     , conditions_{std::move(data.conditions)}

@@ -100,10 +100,9 @@ TEST(LevelAuthoringIntegration, ExplicitGroupsSpawnOnceAndPreserveDeathReference
     simulation.advance(dt);
     ASSERT_EQ(simulation.capital_ships().num_instances(), 2);
     ASSERT_EQ(simulation.turrets().num_instances(), 1);
-    DirectDamageEvents damage;
+    auto& damage{LevelSimTestAccess::damage_queue(simulation)};
     damage.add(simulation.capital_ships().get_entities().entity_ids()[1], 100000, {});
     damage.add(simulation.turrets().get_entities().entity_ids()[0], 100000, {});
-    LevelSimTestAccess::queue_direct_damage_events(simulation, damage.const_view());
     EXPECT_FALSE(simulation.advance(dt));
     auto const result{simulation.advance(dt)};
     ASSERT_TRUE(result);
@@ -181,9 +180,8 @@ TEST(LevelAuthoringIntegration, SpawnEventsPreserveOverridesAndResolveDelayedEnt
 
     auto const victim{simulation.turrets().get_entities().entity_ids()[0]};
     auto const instigator{simulation.capital_ships().get_entities().entity_ids()[0]};
-    DirectDamageEvents damage;
+    auto& damage{LevelSimTestAccess::damage_queue(simulation)};
     damage.add(victim, 234, instigator);
-    LevelSimTestAccess::queue_direct_damage_events(simulation, damage.const_view());
     EXPECT_TRUE(simulation.advance(dt));
     EXPECT_EQ(simulation.turrets().num_instances(), 0);
     EXPECT_TRUE(simulation.entity_ledger().is_valid_unique_id(victim));

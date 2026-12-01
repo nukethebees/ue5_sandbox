@@ -159,7 +159,6 @@ auto level_frame(sim::LevelSim const& level) -> presentation::LevelFrame {
         .spinner_yaws = spinners.yaws(),
         .lasers = {vectors(lasers.view_locations()),
                    rotations(lasers.view_rotations()),
-                   lasers.active(),
                    lasers.sources(),
                    lasers.initial_lifetimes(),
                    lasers.spawn_times()},

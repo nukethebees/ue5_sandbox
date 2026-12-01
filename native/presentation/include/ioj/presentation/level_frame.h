@@ -40,7 +40,6 @@ struct TargetView {
 struct LaserView {
     vectors3f::ConstView locations;
     rotators3f::ConstView rotations;
-    std::span<std::uint8_t const> active;
     std::span<sim::LaserSource const> sources;
     std::span<float const> initial_lifetimes;
     std::span<float const> spawn_times;

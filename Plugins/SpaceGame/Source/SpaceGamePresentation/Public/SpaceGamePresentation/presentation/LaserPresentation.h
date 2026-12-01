@@ -42,7 +42,6 @@ struct SPACEGAMEPRESENTATION_API FLaserPresentation {
     FLaserProjectileConfig const* actor_config{nullptr};
 
     USandboxISMCComponent* instances{nullptr};
-    TArray<int32> visible_indices_;
 
     FSparkEffects* spark_effects_{nullptr};
 

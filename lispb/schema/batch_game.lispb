@@ -59,7 +59,6 @@
   :header "native/simulation/include/ioj/sim/lasers/laser_entities.h"
   :namespace ioj::sim::lasers
   (struct LaserEntities
-    (member active array uint8)
     (member sources array @laser_source)
     (member locations nested @native_vectors_3f)
     (member rotations nested @native_rotators_3f)

@@ -133,11 +133,10 @@ auto make_overlap_response_battle() -> SimulationScenario {
 }
 
 void kill_enemy(LevelSim& simulation) {
-    DirectDamageEvents events;
+    auto& events{LevelSimTestAccess::damage_queue(simulation)};
     events.add(simulation.capital_ships().get_entities().entity_ids()[1],
                100,
                simulation.capital_ships().get_entities().entity_ids()[0]);
-    LevelSimTestAccess::queue_direct_damage_events(simulation, events.const_view());
 }
 
 void expect_health_mappings(LevelSim const& simulation) {
@@ -333,9 +332,8 @@ TEST(NativeSimulation, PositionSamplesCanBecomeFalseWhileLatchRemembersArrival) 
     auto const dt{simulation.clock().tick_period()};
     simulation.advance(dt);
     EXPECT_TRUE(simulation.events().pending_tick_end_events().empty());
-    DirectDamageEvents damage;
+    auto& damage{LevelSimTestAccess::damage_queue(simulation)};
     damage.add(simulation.capital_ships().get_entities().entity_ids()[0], 100, {});
-    LevelSimTestAccess::queue_direct_damage_events(simulation, damage.const_view());
     simulation.advance(dt);
     EXPECT_EQ(simulation.events().tick_end_events().size(), 2);
     EXPECT_TRUE(simulation.conditions().result(arrived));
@@ -888,12 +886,10 @@ TEST(NativeSimulation, MixedWorldRemovalAndSubsequentSpawnPreserveHealthMappings
         };
     }
 
-    DirectDamageEvents damage;
+    auto& damage{LevelSimTestAccess::damage_queue(simulation)};
     for (auto const victim : victims) {
         damage.add(victim, 10000, surviving_capital);
     }
-
-    LevelSimTestAccess::queue_direct_damage_events(simulation, damage.const_view());
 
     simulation.advance(tick_period);
     expect_health_mappings(simulation);

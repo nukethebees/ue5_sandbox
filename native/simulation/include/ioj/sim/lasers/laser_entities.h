@@ -32,8 +32,7 @@ using soa_storage_detail::ColumnReceiver;
 // Columns
 /* **************************************** */
 using Columns =
-    soa_storage_detail::SchemaColumns<std::uint8_t,
-                                      LaserSource,
+    soa_storage_detail::SchemaColumns<LaserSource,
                                       soa_storage_detail::NestedColumn<vectors3f::Schema>,
                                       soa_storage_detail::NestedColumn<rotators3f::Schema>,
                                       soa_storage_detail::NestedColumn<vectors3f::Schema>,
@@ -51,8 +50,7 @@ struct Schema
         auto const& locations_view{source.view_locations()};
         auto const& rotations_view{source.view_rotations()};
         auto const& velocities_view{source.view_velocities()};
-        return func(source.active(),
-                    source.sources(),
+        return func(source.sources(),
                     locations_view.xs(),
                     locations_view.ys(),
                     locations_view.zs(),
@@ -68,16 +66,15 @@ struct Schema
                     source.initial_lifetimes(),
                     source.spawn_times());
     }
-    auto active(this ColumnReceiver auto&& self) { return column_at<0>(self); }
-    auto sources(this ColumnReceiver auto&& self) { return column_at<1>(self); }
-    auto view_locations(this ColumnReceiver auto&& self) { return column_at<2>(self); }
-    auto view_rotations(this ColumnReceiver auto&& self) { return column_at<3>(self); }
-    auto view_velocities(this ColumnReceiver auto&& self) { return column_at<4>(self); }
-    auto damages(this ColumnReceiver auto&& self) { return column_at<5>(self); }
-    auto lifetimes_remaining(this ColumnReceiver auto&& self) { return column_at<6>(self); }
-    auto instigator_ids(this ColumnReceiver auto&& self) { return column_at<7>(self); }
-    auto initial_lifetimes(this ColumnReceiver auto&& self) { return column_at<8>(self); }
-    auto spawn_times(this ColumnReceiver auto&& self) { return column_at<9>(self); }
+    auto sources(this ColumnReceiver auto&& self) { return column_at<0>(self); }
+    auto view_locations(this ColumnReceiver auto&& self) { return column_at<1>(self); }
+    auto view_rotations(this ColumnReceiver auto&& self) { return column_at<2>(self); }
+    auto view_velocities(this ColumnReceiver auto&& self) { return column_at<3>(self); }
+    auto damages(this ColumnReceiver auto&& self) { return column_at<4>(self); }
+    auto lifetimes_remaining(this ColumnReceiver auto&& self) { return column_at<5>(self); }
+    auto instigator_ids(this ColumnReceiver auto&& self) { return column_at<6>(self); }
+    auto initial_lifetimes(this ColumnReceiver auto&& self) { return column_at<7>(self); }
+    auto spawn_times(this ColumnReceiver auto&& self) { return column_at<8>(self); }
 };
 
 /* **************************************** */
@@ -95,22 +92,21 @@ struct View
 // Layout
 /* **************************************** */
 struct Layout : Pointers::apply<single_allocation_layout::ColumnLayouts> {
-    static constexpr std::size_t active_column{0ULL};
-    static constexpr std::size_t sources_column{1ULL};
-    static constexpr std::size_t locations_xs_column{2ULL};
-    static constexpr std::size_t locations_ys_column{3ULL};
-    static constexpr std::size_t locations_zs_column{4ULL};
-    static constexpr std::size_t rotations_pitches_column{5ULL};
-    static constexpr std::size_t rotations_yaws_column{6ULL};
-    static constexpr std::size_t rotations_rolls_column{7ULL};
-    static constexpr std::size_t velocities_xs_column{8ULL};
-    static constexpr std::size_t velocities_ys_column{9ULL};
-    static constexpr std::size_t velocities_zs_column{10ULL};
-    static constexpr std::size_t damages_column{11ULL};
-    static constexpr std::size_t lifetimes_remaining_column{12ULL};
-    static constexpr std::size_t instigator_ids_column{13ULL};
-    static constexpr std::size_t initial_lifetimes_column{14ULL};
-    static constexpr std::size_t spawn_times_column{15ULL};
+    static constexpr std::size_t sources_column{0ULL};
+    static constexpr std::size_t locations_xs_column{1ULL};
+    static constexpr std::size_t locations_ys_column{2ULL};
+    static constexpr std::size_t locations_zs_column{3ULL};
+    static constexpr std::size_t rotations_pitches_column{4ULL};
+    static constexpr std::size_t rotations_yaws_column{5ULL};
+    static constexpr std::size_t rotations_rolls_column{6ULL};
+    static constexpr std::size_t velocities_xs_column{7ULL};
+    static constexpr std::size_t velocities_ys_column{8ULL};
+    static constexpr std::size_t velocities_zs_column{9ULL};
+    static constexpr std::size_t damages_column{10ULL};
+    static constexpr std::size_t lifetimes_remaining_column{11ULL};
+    static constexpr std::size_t instigator_ids_column{12ULL};
+    static constexpr std::size_t initial_lifetimes_column{13ULL};
+    static constexpr std::size_t spawn_times_column{14ULL};
 };
 
 /* **************************************** */
@@ -133,7 +129,6 @@ static_assert(soa_storage_detail::validate_compact_view<CompactView>());
 // Owner
 /* **************************************** */
 // Columns:
-// active: std::uint8_t
 // sources: ioj::sim::LaserSource
 // locations_xs: float
 // locations_ys: float

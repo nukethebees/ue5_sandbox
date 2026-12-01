@@ -31,7 +31,6 @@ FLaserPresentation::FLaserPresentation(USandboxISMCComponent& component)
 
 void FLaserPresentation::clear_runtime_state_presentation() {
     instances->clear_instances();
-    visible_indices_.Reset();
 }
 
 void FLaserPresentation::begin_play_presentation(presentation::LaserView const& lasers,
@@ -47,7 +46,6 @@ void FLaserPresentation::begin_play_presentation(presentation::LaserView const& 
     }
 
     configure_ismc();
-    visible_indices_.Reserve(reserve);
     instances->reserve_instances(reserve);
 
     update_ismc(lasers);
@@ -86,16 +84,8 @@ auto FLaserPresentation::source_colour(sim::LaserSource const source) const -> F
 }
 void FLaserPresentation::update_ismc(presentation::LaserView const& lasers) {
     TRACE_CPUPROFILER_EVENT_SCOPE(Sandbox::FLaserPresentation::update_ismc);
-    auto const active{lasers.active};
-    auto const count{static_cast<int32>(lasers.active.size())};
-    visible_indices_.Reset();
-    for (int32 index{}; index < count; ++index) {
-        if (active[index] != 0) {
-            visible_indices_.Add(index);
-        }
-    }
     instances->set_instances(
-        visible_indices_.Num(),
+        static_cast<int32>(lasers.locations.num()),
         ESandboxISMCParallelism::Auto,
         [this, &lasers](FSandboxISMCInstanceChunkWriter& chunk) { fill_chunk(lasers, chunk); });
 }
@@ -117,7 +107,7 @@ void FLaserPresentation::fill_chunk(presentation::LaserView const& lasers,
     TArray<FQuat4f, TInlineAllocator<1024>> transform_rotations;
     transform_rotations.SetNumUninitialized(chunk.num());
     for (int32 local_index{}; local_index < chunk_count; ++local_index) {
-        auto const index{visible_indices_[first_index + local_index]};
+        auto const index{first_index + local_index};
         auto const location{
             FVector3f{locations.xs[index], locations.ys[index], locations.zs[index]}};
         auto const rotation{FRotator3f{pitches[index], yaws[index], rolls[index]}.Quaternion()};

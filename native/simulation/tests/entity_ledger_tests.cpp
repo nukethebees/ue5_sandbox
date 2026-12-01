@@ -30,17 +30,11 @@ TEST(DamageQueue, GroupsMixedOwnerEventsAndFiltersRetiredRecipients) {
     indexes.for_type(EntityType::Turret).publish_rows(turrets, {});
     indexes.for_type(EntityType::CapitalShip).publish_rows(capitals, {});
 
-    DirectDamageEvents first;
-    first.add(capital, 5, turret);
-    first.add(turret, 8, {});
-    DirectDamageEvents second;
-    second.add(capital, 13, turret);
-    second.add(retired_fighter, 21, capital);
-
     DamageQueue queue;
-    queue.append(first.const_view());
-    queue.append(second.const_view());
-    first.view().damage_amounts()[0] = 999;
+    queue.add(capital, 5, turret);
+    queue.add(turret, 8, {});
+    queue.add(capital, 13, turret);
+    queue.add(retired_fighter, 21, capital);
 
     FrameMemoryResource frame_memory{4096};
     {
@@ -83,14 +77,11 @@ TEST(DamageResolution, SkipsRetiredAndAlreadyDeadRecipients) {
     std::array const fighters{victim};
     indexes.for_type(EntityType::Fighter).publish_rows(fighters, {});
 
-    DirectDamageEvents queued;
-    queued.add(retired, 100, attacker);
-    queued.add(victim, 6, attacker);
-    queued.add(victim, 10, attacker);
-    queued.add(victim, 100, attacker);
-
     DamageQueue events;
-    events.append(queued.const_view());
+    events.add(retired, 100, attacker);
+    events.add(victim, 6, attacker);
+    events.add(victim, 10, attacker);
+    events.add(victim, 100, attacker);
 
     FrameMemoryResource frame_memory{4096};
     {

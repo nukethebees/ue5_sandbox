@@ -4,6 +4,7 @@
 #include <ioj/frame_memory_resource.h>
 #include <ioj/sim/direct_damage_events.h>
 #include <ioj/sim/entities/entity_lookup_tables.h>
+#include <ioj/sim/entities/health_type.h>
 #include <ioj/sim/index_span.h>
 
 #include <memory_resource>
@@ -15,7 +16,9 @@ class DamageQueue {
     explicit DamageQueue(std::pmr::memory_resource& memory = *std::pmr::get_default_resource())
         : events_{memory} {}
 
-    void append(DirectDamageEvents::CompactConstView events) { events_.append_from(events); }
+    void add(EntityId recipient, Health::value_type amount, EntityId instigator) {
+        events_.add(recipient, amount, instigator);
+    }
     void reset() {
         events_.reset();
         spans_ = {};

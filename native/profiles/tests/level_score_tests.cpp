@@ -64,10 +64,9 @@ TEST(LevelScore, QueriesRetainedPlayerResultWithoutSideEffects) {
     EXPECT_EQ(simulation.state(), sim::LevelState::Paused);
 
     auto const player{simulation.player_ship_simulation()->unique_entity_id};
-    sim::DirectDamageEvents damage;
+    auto& damage{sim::LevelSimTestAccess::damage_queue(simulation)};
     damage.add(simulation.capital_ships().get_entities().entity_ids()[0], 100000, player);
     damage.add(simulation.turrets().get_entities().entity_ids()[0], 100000, player);
-    sim::LevelSimTestAccess::queue_direct_damage_events(simulation, damage.const_view());
     simulation.start();
     auto const result{simulation.advance(0.4)};
     ASSERT_TRUE(result);
