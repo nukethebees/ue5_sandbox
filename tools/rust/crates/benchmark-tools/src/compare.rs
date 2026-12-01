@@ -304,12 +304,15 @@ pub fn run_native_comparison(args: &CompareOptions, arguments: &[String]) -> Res
             let operation = (|| {
                 record_comparison_inputs(&mut run, &config, baseline, candidate)?;
 
-                for source in [baseline, candidate] {
-                    if !args.skip_build {
-                        prepare_native_benchmark(&root, &source.root)?;
-                    }
-                    revision::verify_source_unchanged(source)?;
+                if !args.skip_build {
+                    native::prepare_comparison(
+                        &baseline_input,
+                        candidate_input.as_ref(),
+                        "native-simulation-benchmark",
+                    )?;
                 }
+                revision::verify_source_unchanged(baseline)?;
+                revision::verify_source_unchanged(candidate)?;
 
                 write_source_diffs(&run, baseline, candidate)?;
 
@@ -494,38 +497,6 @@ fn collect_native_captures(
     }
 
     Ok(captures)
-}
-
-fn prepare_native_benchmark(root: &Path, target: &Path) -> Result<()> {
-    // Derive dependencies from each commit so historical revisions need only their pinned modules.
-    let tree = revision::run_git_capture(
-        target,
-        &["ls-tree", "-r", "-z", "HEAD", "--", "native/third_party"],
-    )?;
-    let modules: Vec<_> = tree
-        .split('\0')
-        .filter(|entry| entry.starts_with("160000 "))
-        .filter_map(|entry| entry.split_once('\t').map(|(_, path)| path))
-        .collect();
-    if !modules.is_empty() {
-        revision::initialize_submodules(
-            target,
-            if target == root { None } else { Some(root) },
-            Some(&modules),
-        )?;
-    }
-    run_process_inherited(target, "cmake", &["--preset", "native-benchmark"])?;
-    run_process_inherited(
-        target,
-        "cmake",
-        &[
-            "--build",
-            "--preset",
-            "native-simulation-benchmark",
-            "--target",
-            "native-simulation-benchmark",
-        ],
-    )
 }
 
 fn write_native_comparison_reports(run: &mut Run, captures: &[Capture]) -> Result<bool> {

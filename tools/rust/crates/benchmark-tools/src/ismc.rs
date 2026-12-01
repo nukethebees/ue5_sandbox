@@ -437,7 +437,9 @@ pub fn run_ismc_benchmark(
             }
             if !parsed.skip_build {
                 build_editor(&candidate.root, &settings.editor)?;
-                if let Some(revisions) = &revisions {
+                if let Some(revisions) = &revisions
+                    && !revision::paths_equal(&baseline.root, &candidate.root)
+                {
                     if revisions.owned {
                         revision::initialize_submodules(
                             &baseline.root,

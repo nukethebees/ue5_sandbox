@@ -1,7 +1,55 @@
 use crate::cli::{FighterOptions, FrameMemoryOptions, SimulationOptions};
+use crate::revision::{self, Revisions};
 use crate::support::*;
 use serde_json::Value;
 use std::path::Path;
+
+pub fn prepare_comparison(
+    baseline: &Revisions,
+    explicit_candidate: Option<&Revisions>,
+    build_preset: &str,
+) -> Result<()> {
+    let root = &baseline.candidate.root;
+    let candidate = explicit_candidate.map_or(&baseline.candidate, |input| &input.baseline);
+    let same_worktree = revision::paths_equal(&candidate.root, &baseline.baseline.root);
+    let candidate_owned =
+        explicit_candidate.is_some_and(|input| input.owned) || (same_worktree && baseline.owned);
+    prepare_revision(root, &candidate.root, candidate_owned, build_preset)?;
+    if !same_worktree {
+        prepare_revision(root, &baseline.baseline.root, baseline.owned, build_preset)?;
+    }
+    Ok(())
+}
+
+fn prepare_revision(root: &Path, target: &Path, owned: bool, build_preset: &str) -> Result<()> {
+    if owned || revision::paths_equal(root, target) {
+        // Historical revisions use their own pinned native submodules.
+        let tree = revision::run_git_capture(
+            target,
+            &["ls-tree", "-r", "-z", "HEAD", "--", "native/third_party"],
+        )?;
+        let modules: Vec<_> = tree
+            .split('\0')
+            .filter(|entry| entry.starts_with("160000 "))
+            .filter_map(|entry| entry.split_once('\t').map(|(_, path)| path))
+            .collect();
+        if !modules.is_empty() {
+            revision::initialize_submodules(target, owned.then_some(root), Some(&modules))?;
+        }
+    }
+    run_process_inherited(target, "cmake", &["--preset", "native-benchmark"])?;
+    run_process_inherited(
+        target,
+        "cmake",
+        &[
+            "--build",
+            "--preset",
+            build_preset,
+            "--target",
+            "native-simulation-benchmark",
+        ],
+    )
+}
 
 pub fn run_simulation_benchmark(root: &Path, args: &SimulationOptions) -> Result<String> {
     capture_simulation_output(root, args, None)

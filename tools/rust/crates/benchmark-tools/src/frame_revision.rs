@@ -45,7 +45,9 @@ pub fn run_frame_memory_comparison(
         "",
         true,
     )?;
-    run.manifest["purpose"] = json!(if validate {
+    run.manifest["purpose"] = json!(if parsed.prepare_only {
+        "preparation"
+    } else if validate {
         "validation"
     } else {
         "measurement"
@@ -56,7 +58,7 @@ pub fn run_frame_memory_comparison(
         println!("Validation only: one smoke A/B pair; no performance conclusions.");
     }
     let result = (|| {
-        let revisions = Revisions::new(
+        let mut revisions = Revisions::new(
             root,
             &parsed.baseline,
             supplied,
@@ -68,26 +70,13 @@ pub fn run_frame_memory_comparison(
                 "orchestrator":std::env::current_exe()?,"effectiveArguments":args});
             run.write_manifest()?;
             if !parsed.skip_build {
-                let modules = [
-                    "native/third_party/googletest",
-                    "native/third_party/cpu_features",
-                    "native/third_party/tracy",
-                    "native/third_party/cli11",
-                ];
-                revision::initialize_submodules(root, None, Some(&modules))?;
-                build_frame_memory_benchmark(root)?;
-                if revisions.owned {
-                    revision::initialize_submodules(
-                        &revisions.baseline.root,
-                        Some(root),
-                        Some(&modules),
-                    )?;
-                }
-                build_frame_memory_benchmark(&revisions.baseline.root)?;
+                native::prepare_comparison(&revisions, None, "frame-memory-level-benchmark")?;
             }
             revision::verify_source_unchanged(&revisions.candidate)?;
             revision::verify_source_unchanged(&revisions.baseline)?;
             if parsed.prepare_only {
+                revisions.keep = true;
+                println!("Prepared baseline: {}", revisions.baseline.root.display());
                 return Ok(());
             }
             let sequence = revision::balanced_repetitions(iterations, warmups);
@@ -235,18 +224,4 @@ pub fn run_frame_memory_comparison(
         revisions.cleanup_worktrees(operation)
     })();
     run.finish_run(result)
-}
-fn build_frame_memory_benchmark(root: &Path) -> Result<()> {
-    run_process_inherited(root, "cmake", &["--preset", "native-benchmark"])?;
-    run_process_inherited(
-        root,
-        "cmake",
-        &[
-            "--build",
-            "--preset",
-            "frame-memory-level-benchmark",
-            "--target",
-            "native-simulation-benchmark",
-        ],
-    )
 }
