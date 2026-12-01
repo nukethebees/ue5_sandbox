@@ -1,6 +1,6 @@
 #include "SpaceGamePresentation/presentation/widgets/ForceStatusWidget.h"
 
-#include <SandboxCoreEngine/enums.h>
+#include <ioj/enum_traits.h>
 
 #include <Styling/CoreStyle.h>
 #include <Widgets/Layout/SBorder.h>

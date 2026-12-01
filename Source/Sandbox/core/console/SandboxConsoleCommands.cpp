@@ -68,27 +68,11 @@ static void cmd_sandbox_log(TArray<FString> const& args) {
 
     if (valid_verbosity) {
         set(LogSandboxFrameCount,
-            // Systems
             LogSandbox,
             LogSandboxUI,
-            LogSandboxMassEntity,
-            LogSandboxCharacter,
             LogSandboxController,
-            LogSandboxAI,
-            LogSandboxActor,
-            LogSandboxActorComponent,
             LogSandboxSubsystem,
             LogSandboxGameMode,
-            // Gameplay
-            LogSandboxWeapon,
-            LogSandboxInput,
-            LogSandboxInventory,
-            LogSandboxHealth,
-            LogSandboxEntities,
-            LogSandboxNavigation,
-            LogSandboxTargeting,
-            LogSandboxCombat,
-            // Misc
             LogSandboxLearning);
 
         UE_LOG(

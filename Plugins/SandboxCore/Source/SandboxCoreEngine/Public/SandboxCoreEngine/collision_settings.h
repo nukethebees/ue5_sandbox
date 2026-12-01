@@ -6,8 +6,6 @@
 
 #include "collision_settings.generated.h"
 
-class UPrimitiveComponent;
-
 namespace ioj {
 USTRUCT(BlueprintType)
 struct FCollisionSettings {
@@ -31,9 +29,4 @@ struct FCollisionSettings {
     UPROPERTY(EditAnywhere, BlueprintReadOnly)
     uint8 notify_rigid_body_collision{0u};
 };
-
-auto SANDBOXCOREENGINE_API copy_collision_settings(UPrimitiveComponent const& component)
-    -> FCollisionSettings;
-void SANDBOXCOREENGINE_API apply_collision_settings(UPrimitiveComponent& component,
-                                                    FCollisionSettings const& settings);
 }
