@@ -60,7 +60,6 @@ target_sources(native-core
     src/files.cpp
     src/require.cpp
     src/rotator3d.cpp
-    src/array_math.cpp
     src/array_utils.cpp
     src/arc.cpp
     src/display_name.cpp
@@ -131,7 +130,6 @@ ioj_stage_runtime_dependencies(native-core-tests)
 target_sources(native-core-tests
   PRIVATE
     tests/generated/array_math_kernels_tests.cpp
-    tests/array_math_tests.cpp
     tests/vector_lerp_tests.cpp
     tests/array_utils_tests.cpp
     tests/arc_tests.cpp
