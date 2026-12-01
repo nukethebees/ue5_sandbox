@@ -150,10 +150,17 @@ auto physical_core_count() -> std::uint32_t {
 auto query_system_capabilities() -> SystemCapabilities {
     SystemCapabilities result;
     result.platform_name = SDL_GetPlatform();
-    SYSTEM_INFO system{}; // NOLINT(ioj-no-union)
+    SYSTEM_INFO system{};
     GetNativeSystemInfo(&system);
-    // NOLINTNEXTLINE(cppcoreguidelines-pro-type-union-access,ioj-no-union)
+#ifdef IOJ_NATIVE_POLICY_ACTIVE
+#pragma clang diagnostic push
+#pragma clang diagnostic ignored "-Wioj-union"
+#pragma clang diagnostic ignored "-Wioj-union-access"
+#endif
     switch (system.wProcessorArchitecture) {
+#ifdef IOJ_NATIVE_POLICY_ACTIVE
+#pragma clang diagnostic pop
+#endif
         case PROCESSOR_ARCHITECTURE_AMD64:
             result.host_architecture = "x86_64";
             break;

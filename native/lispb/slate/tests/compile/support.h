@@ -9,6 +9,10 @@ struct HostBuilder;
 
 namespace CompileSmoke {
 
+#ifdef IOJ_NATIVE_POLICY_ACTIVE
+#pragma clang diagnostic push
+#pragma clang diagnostic ignored "-Wioj-move-only-function"
+#endif
 // Only the construction surface used by the fixtures; this does not emulate Slate ownership.
 class Widget {
   public:
@@ -32,6 +36,9 @@ class Widget {
   private:
     std::move_only_function<int()> callback_;
 };
+#ifdef IOJ_NATIVE_POLICY_ACTIVE
+#pragma clang diagnostic pop
+#endif
 
 class Host {
     friend struct SlateGenerated::CompileSmoke::HostBuilder;

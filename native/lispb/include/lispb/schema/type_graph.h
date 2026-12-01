@@ -40,6 +40,10 @@ struct Manifest;
 namespace lispb::schema {
 class TypeGraphBuilder;
 
+#ifdef IOJ_NATIVE_POLICY_ACTIVE
+#pragma clang diagnostic push
+#pragma clang diagnostic ignored "-Wioj-multimap"
+#endif
 class TypeGraph {
   public:
     TypeGraph() = default;
@@ -142,9 +146,11 @@ class TypeGraph {
     std::map<TypeIdentity, TypeId> identities_;
     std::map<StringId, TypeId> registered_types_;
     std::map<ModuleDeclarationName, TypeId> declarations_by_module_name_;
-    // NOLINTNEXTLINE(ioj-no-multimap)
     std::multimap<StringId, TypeId> declarations_by_spelling_;
 };
+#ifdef IOJ_NATIVE_POLICY_ACTIVE
+#pragma clang diagnostic pop
+#endif
 
 auto resolve_type_graph(codegen::Manifest const& manifest) -> TypeGraph;
 auto forward_declaration_kind(TypeId node, TypeGraph const& graph)

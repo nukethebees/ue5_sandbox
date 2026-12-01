@@ -7,6 +7,11 @@
 #include <utility>
 
 namespace ioj {
+#ifdef IOJ_NATIVE_POLICY_ACTIVE
+#pragma clang diagnostic push
+#pragma clang diagnostic ignored "-Wioj-union"
+#pragma clang diagnostic ignored "-Wioj-union-declaration"
+#endif
 // Raw fixed-capacity storage. The owner is responsible for tracking which elements are alive.
 template <typename T, std::uint32_t Capacity>
 class TFixedStorage {
@@ -26,10 +31,9 @@ class TFixedStorage {
     static constexpr auto capacity() noexcept -> size_type { return capacity_value; }
 
     auto data() noexcept -> value_type* {
-        return reinterpret_cast<value_type*>(std::addressof(storage_)); // NOLINT(ioj-no-union)
+        return reinterpret_cast<value_type*>(std::addressof(storage_));
     }
     auto data() const noexcept -> value_type const* {
-        // NOLINTNEXTLINE(ioj-no-union)
         return reinterpret_cast<value_type const*>(std::addressof(storage_));
     }
 
@@ -55,7 +59,7 @@ class TFixedStorage {
   private:
     static constexpr size_type storage_count{Capacity > 0 ? Capacity : 1};
 
-    union FStorage { // NOLINT(custom-no-union-declaration)
+    union FStorage {
         FStorage() noexcept {}
         ~FStorage() noexcept {}
 
@@ -68,6 +72,9 @@ class TFixedStorage {
         assert(index < capacity());
     }
 
-    FStorage storage_; // NOLINT(ioj-no-union)
+    FStorage storage_;
 };
+#ifdef IOJ_NATIVE_POLICY_ACTIVE
+#pragma clang diagnostic pop
+#endif
 }

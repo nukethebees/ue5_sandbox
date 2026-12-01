@@ -59,8 +59,15 @@ class PlannerController {
     EditorSession& editor_;
     std::optional<Document> document_;
     AnalysisStorage analysis_;
-    // NOLINTNEXTLINE(ioj-no-move-only-function) -- Queued editor actions own their captures.
+    // Queued editor actions own their captures.
+#ifdef IOJ_NATIVE_POLICY_ACTIVE
+#pragma clang diagnostic push
+#pragma clang diagnostic ignored "-Wioj-move-only-function"
+#endif
     std::vector<std::move_only_function<void()>> pending_;
+#ifdef IOJ_NATIVE_POLICY_ACTIVE
+#pragma clang diagnostic pop
+#endif
     std::string module_;
     std::string declaration_;
     std::optional<lispb::schema::DeclarationId> declaration_id_;

@@ -173,6 +173,10 @@ auto uses_cross_module_signature_forward_declaration(ResolvedOccurrenceId const 
            uses_forward_declaration(reference, graph, kind);
 }
 
+#ifdef IOJ_NATIVE_POLICY_ACTIVE
+#pragma clang diagnostic push
+#pragma clang diagnostic ignored "-Wioj-multimap"
+#endif
 class TypeGraphBuilder {
   public:
     explicit TypeGraphBuilder(codegen::Manifest const& manifest)
@@ -272,16 +276,13 @@ class TypeGraphBuilder {
         graph_.declarations_by_module_name_.emplace(TypeGraph::ModuleDeclarationName{module, name},
                                                     id);
         if (physical.value) {
-            // NOLINTNEXTLINE(ioj-no-multimap)
             graph_.declarations_by_spelling_.emplace(physical, id);
             graph_.declarations_by_module_name_.emplace(
                 TypeGraph::ModuleDeclarationName{module, physical_name.value_or(name)}, id);
         }
         if (physical != logical) {
-            // NOLINTNEXTLINE(ioj-no-multimap)
             graph_.declarations_by_spelling_.emplace(logical, id);
         }
-        // NOLINTNEXTLINE(ioj-no-multimap)
         declarations_by_name_.emplace(name, id);
     }
 
@@ -441,7 +442,6 @@ class TypeGraphBuilder {
                 match = graph_.find_declared(module->second, declared_name);
             }
             if (!match) {
-                // NOLINTNEXTLINE(ioj-no-multimap)
                 auto const [begin, end]{graph_.declarations_by_spelling_.equal_range(spelling)};
                 if (begin != end) {
                     if (std::next(begin) != end) {
@@ -453,8 +453,8 @@ class TypeGraphBuilder {
                     }
                     match = begin->second;
                 } else {
-                    auto const [local_begin, local_end]{
-                        declarations_by_name_.equal_range(spelling)}; // NOLINT(ioj-no-multimap)
+                    auto const [local_begin,
+                                local_end]{declarations_by_name_.equal_range(spelling)};
                     if (local_begin != local_end && std::next(local_begin) == local_end) {
                         match = local_begin->second;
                     }
@@ -1484,11 +1484,13 @@ class TypeGraphBuilder {
     std::vector<TypeId> declarations_;
     std::map<codegen::ModuleHandle, StringId> module_headers_;
     std::map<StringId, codegen::ModuleHandle> modules_by_name_;
-    // NOLINTNEXTLINE(ioj-no-multimap)
     std::multimap<StringId, TypeId> declarations_by_name_;
     std::map<StringId, TypeId> raw_external_types_;
     std::map<ModuleRelation, RelationshipId> relationships_by_source_;
 };
+#ifdef IOJ_NATIVE_POLICY_ACTIVE
+#pragma clang diagnostic pop
+#endif
 
 auto TypeGraph::index(TypeId const id) const -> std::uint32_t {
     assert(lispb::schema::is_valid(id) && id.value < definitions_ids_.size());
@@ -1598,8 +1600,14 @@ auto TypeGraph::find_named(StringId const identifier, codegen::ModuleHandle cons
     if (auto const local{find_declared(module, identifier)}) {
         return local;
     }
-    // NOLINTNEXTLINE(ioj-no-multimap)
+#ifdef IOJ_NATIVE_POLICY_ACTIVE
+#pragma clang diagnostic push
+#pragma clang diagnostic ignored "-Wioj-multimap"
+#endif
     auto const [begin, end]{declarations_by_spelling_.equal_range(identifier)};
+#ifdef IOJ_NATIVE_POLICY_ACTIVE
+#pragma clang diagnostic pop
+#endif
     return begin != end && std::next(begin) == end ? std::optional{begin->second} : std::nullopt;
 }
 auto TypeGraph::resolved(codegen::ModuleHandle const module,
