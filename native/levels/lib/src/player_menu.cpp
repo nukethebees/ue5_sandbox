@@ -429,8 +429,7 @@ auto PlayerMenu::activate(MenuTarget target,
         auto const setting{target.setting()};
         auto const& row{game_setting_descriptor(setting)};
         if (row.control_kind == SettingControlKind::Toggle) {
-            settings.set_setting(
-                draft, setting, !std::get<bool>(draft.value(setting)), resolutions);
+            settings.set_setting(draft, setting, !draft.value<bool>(setting), resolutions);
             return MenuUpdate{target, MenuOperation::RefreshSettings};
         }
         if (row.control_kind == SettingControlKind::Choice) {
@@ -523,28 +522,50 @@ auto PlayerMenu::navigate(MenuCommand command,
         if (focus.kind == MenuTarget::Kind::Setting) {
             auto const setting{focus.setting()};
             auto const& row{game_setting_descriptor(setting)};
-            // NOLINTBEGIN(ioj-no-variant)
-            auto value{draft.value(setting)};
-            if (row.control_kind == SettingControlKind::FloatRange) {
-                value = static_cast<float>(
-                    std::clamp(std::get<float>(value) + (backward ? -row.step : row.step),
-                               row.minimum,
-                               row.maximum));
-            } else if (row.control_kind == SettingControlKind::Choice) {
-                auto const choices{
-                    settings.choices(draft.pending(), row.options_provider, resolutions)};
-                auto it{std::ranges::find(choices, value, &GameSettingChoice::value)};
-                if (choices.empty()) {
-                    return {};
+            switch (row.control_kind) {
+                case SettingControlKind::FloatRange: {
+                    auto const current{draft.value<float>(setting)};
+                    auto const value{std::clamp(
+                        current + (backward ? -row.step : row.step), row.minimum, row.maximum)};
+                    settings.set_setting(draft, setting, static_cast<float>(value), resolutions);
+                    break;
                 }
-                auto const index{it == choices.end() ? 0 : it - choices.begin()};
-                value =
-                    choices[(index + choices.size() + (backward ? -1 : 1)) % choices.size()].value;
-            } else if (row.control_kind == SettingControlKind::Toggle) {
-                value = !backward;
+                case SettingControlKind::Choice: {
+                    bool has_choices{};
+                    settings.visit_choices(
+                        draft.pending(),
+                        setting,
+                        resolutions,
+                        [&](auto current, auto const& choices) {
+                            if (choices.empty()) {
+                                return;
+                            }
+                            has_choices = true;
+                            auto const it{std::ranges::find(
+                                choices, current, &GameSettingChoice<decltype(current)>::value)};
+                            auto const index{it == choices.end() ? 0 : it - choices.begin()};
+                            auto const count{choices.size()};
+                            auto const next{(index + count + (backward ? -1 : 1)) % count};
+                            settings.set_setting(draft, setting, choices[next].value, resolutions);
+                        });
+                    if (!has_choices) {
+                        return {};
+                    }
+                    break;
+                }
+                case SettingControlKind::Toggle:
+                    settings.set_setting(draft, setting, !backward, resolutions);
+                    break;
+                default:
+                    visit_game_setting(
+                        setting,
+                        [&](auto value) {
+                            settings.set_setting(draft, setting, value, resolutions);
+                        },
+                        draft.pending());
+                    break;
             }
-            settings.set_setting(draft, setting, value, resolutions);
-            // NOLINTEND(ioj-no-variant)
+
             return MenuUpdate{focus, MenuOperation::RefreshSettings};
         }
         using Category = levels::authoring::LevelCatalogCategory;

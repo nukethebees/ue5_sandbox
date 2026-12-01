@@ -2,9 +2,16 @@
 
 #include <ioj/input/logical/actions.h>
 #include <ioj/settings/game_setting_choice.h>
+#include <ioj/settings/game_setting_value_type.h>
 #include <ioj/settings/game_settings.h>
 
+#include <algorithm>
+#include <cassert>
+#include <cmath>
+#include <concepts>
 #include <optional>
+#include <type_traits>
+#include <utility>
 #include <vector>
 
 namespace ioj {
@@ -13,16 +20,36 @@ auto graphics_preset(GameSettingsState const& state) -> GameGraphicsPreset;
 auto game_audio_volume(float value) -> float;
 auto game_setting_is_available(GameSettingAvailabilityProvider provider,
                                GameSettingsState const& state) -> bool;
-// NOLINTBEGIN(ioj-no-variant)
-auto normalize_game_setting_value(GameSettingDescriptor const& descriptor,
-                                  GameSettingValue const& value,
-                                  std::span<GameSettingValue const> choices = {},
-                                  bool restrict_choices = false) -> std::optional<GameSettingValue>;
-// NOLINTEND(ioj-no-variant)
 
-auto game_setting_choices(GameSettingOptionProvider provider,
-                          std::span<ScreenResolution const> resolutions = {})
-    -> std::vector<GameSettingChoice>;
+template <typename T>
+auto normalize_game_setting_value(GameSettingDescriptor const& descriptor, T value)
+    -> std::optional<T> {
+    if (descriptor.value_type != game_setting_value_type(std::type_identity<T>{})) {
+        return {};
+    }
+
+    if constexpr (std::same_as<T, float>) {
+        if (!std::isfinite(value)) {
+            return {};
+        }
+        if (descriptor.control_kind == SettingControlKind::FloatRange) {
+            return std::clamp(value,
+                              static_cast<float>(descriptor.minimum),
+                              static_cast<float>(descriptor.maximum));
+        }
+    }
+
+    if constexpr (!std::same_as<T, bool> && !std::same_as<T, ScreenResolution>) {
+        if (descriptor.control_kind == SettingControlKind::Choice &&
+            descriptor.options_provider != GameSettingOptionProvider::None) {
+            auto const choices{game_setting_choices<T>(descriptor.options_provider)};
+            if (!std::ranges::contains(choices, value, &GameSettingChoice<T>::value)) {
+                return {};
+            }
+        }
+    }
+    return value;
+}
 
 enum class BindingPrompt { Closed, Manage, Capture, Unsupported, Conflict };
 
@@ -40,8 +67,24 @@ class GameSettingsEditState {
     void begin(GameSettingsState applied, GameSettingsState defaults);
     void cancel();
     void commit_all();
-    // NOLINTNEXTLINE(ioj-no-variant)
-    auto set_setting(GameSetting setting, GameSettingValue const& value) -> bool;
+    template <typename T>
+    auto set_setting(GameSetting setting, T value) -> bool {
+        auto const normalized{
+            normalize_game_setting_value(game_setting_descriptor(setting), value)};
+        if (!normalized) {
+            return false;
+        }
+
+        if constexpr (std::same_as<T, GameGraphicsPreset>) {
+            apply_graphics_preset(*normalized);
+        } else {
+            set_game_setting_value(pending_, setting, *normalized);
+            if constexpr (std::same_as<T, GameQualityLevel>) {
+                pending_.video.overall_quality = graphics_preset(pending_);
+            }
+        }
+        return true;
+    }
     auto binding_conflicts(FlightMapping mapping, PhysicalKey key) const
         -> std::vector<FlightMapping>;
     auto set_binding(FlightMapping mapping, PhysicalKey key, bool replace_conflicts) -> bool;
@@ -56,11 +99,25 @@ class GameSettingsEditState {
     auto applied() const -> GameSettingsState const&;
     auto pending() const -> GameSettingsState const&;
     auto defaults() const -> GameSettingsState const&;
-    auto value(GameSetting setting) const -> GameSettingValue; // NOLINT(ioj-no-variant)
+    template <typename T>
+    auto value(GameSetting setting) const -> T {
+        return visit_game_setting(
+            setting,
+            [](auto field) -> T {
+                if constexpr (std::same_as<decltype(field), T>) {
+                    return field;
+                } else {
+                    assert(false && "Incorrect setting field type");
+                    std::unreachable();
+                }
+            },
+            pending_);
+    }
     auto is_dirty() const -> bool;
     auto is_dirty(GameSettingCategory category) const -> bool;
     auto is_at_defaults(GameSettingCategory category) const -> bool;
   private:
+    void apply_graphics_preset(GameGraphicsPreset preset);
     void propose_binding(PhysicalKey key);
 
     BindingEdit binding_edit_;

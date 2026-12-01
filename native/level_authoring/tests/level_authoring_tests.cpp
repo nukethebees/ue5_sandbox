@@ -45,6 +45,7 @@
 
 #include <algorithm>
 #include <chrono>
+#include <concepts>
 #include <cstddef>
 #include <cstdint>
 #include <expected>
@@ -58,7 +59,6 @@
 #include <system_error>
 #include <type_traits>
 #include <utility>
-#include <variant>
 #include <vector>
 
 namespace ioj::levels::authoring::tests {
@@ -225,28 +225,32 @@ TEST(NativeSettings, PersonalPreferencesRoundTripEveryEditableScalar) {
         }
 
         SCOPED_TRACE(descriptor.name);
-        // NOLINTBEGIN(ioj-no-variant)
-        auto const original{game_setting_value(changed, descriptor.id)};
-        auto replacement{original};
-        if (auto* toggle{std::get_if<bool>(&replacement)}) {
-            *toggle = !*toggle;
-        } else if (descriptor.id == GameSetting::Resolution) {
-            replacement = ScreenResolution{1280, 720};
-        } else if (descriptor.control_kind == SettingControlKind::FloatRange) {
-            auto& number{std::get<float>(replacement)};
-            number = static_cast<float>(number == descriptor.minimum ? descriptor.maximum
-                                                                     : descriptor.minimum);
-        } else {
-            auto const choices{game_setting_choices(descriptor.options_provider)};
-            auto const alternative{std::ranges::find_if(
-                choices, [&](auto const& option) { return option.value != original; })};
-            ASSERT_NE(alternative, choices.end());
-            replacement = alternative->value;
-        }
+        visit_game_setting(
+            descriptor.id,
+            [&]<typename T>(T original) {
+                auto replacement{original};
+                if constexpr (std::same_as<T, bool>) {
+                    replacement = !original;
+                } else if constexpr (std::same_as<T, ScreenResolution>) {
+                    replacement = {1280, 720};
+                } else {
+                    if (descriptor.control_kind == SettingControlKind::Choice) {
+                        auto const choices{game_setting_choices<T>(descriptor.options_provider)};
+                        auto const alternative{std::ranges::find_if(
+                            choices, [&](auto const& option) { return option.value != original; })};
+                        ASSERT_NE(alternative, choices.end());
+                        replacement = alternative->value;
+                    } else if constexpr (std::same_as<T, float>) {
+                        replacement =
+                            static_cast<float>(original == descriptor.minimum ? descriptor.maximum
+                                                                              : descriptor.minimum);
+                    }
+                }
 
-        ASSERT_NE(original, replacement);
-        ASSERT_TRUE(set_game_setting_value(changed, descriptor.id, replacement));
-        // NOLINTEND(ioj-no-variant)
+                ASSERT_NE(original, replacement);
+                ASSERT_TRUE(set_game_setting_value(changed, descriptor.id, replacement));
+            },
+            changed);
     }
 
     changed.video.overall_quality = graphics_preset(changed);

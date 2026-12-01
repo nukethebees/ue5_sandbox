@@ -67,7 +67,6 @@ native/levels/lib/include/ioj/settings/game_setting_category_descriptor.h
 native/levels/lib/include/ioj/settings/game_setting_descriptor.h
 native/levels/lib/include/ioj/settings/game_setting_device.h
 native/levels/lib/include/ioj/settings/game_setting_option_provider.h
-native/levels/lib/include/ioj/settings/game_setting_value.h
 native/levels/lib/include/ioj/settings/game_setting_value_type.h
 native/levels/lib/include/ioj/settings/game_settings.h
 native/levels/lib/include/ioj/settings/game_settings_access.h

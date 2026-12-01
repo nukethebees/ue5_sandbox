@@ -9,6 +9,7 @@
 #include <ioj/settings/game_settings.h>
 #include <ioj/settings/game_settings_edit_state.h>
 #include <ioj/settings/game_settings_state.h>
+#include <ioj/settings/player_settings_view.h>
 #include <ioj/settings/screen_resolution.h>
 
 #include <gtest/gtest.h>
@@ -80,32 +81,31 @@ TEST(GameSettings, NormalizesRangesAndChecksSuppliedCapabilities) {
     state.video.aa_method = GameAntiAliasingMethod::TAA;
     EXPECT_TRUE(game_setting_is_available(GameSettingAvailabilityProvider::AAQuality, state));
     auto const& volume{game_setting_descriptor(GameSetting::MasterVolume)};
-    // NOLINTBEGIN(ioj-no-variant)
-    EXPECT_EQ(normalize_game_setting_value(volume, 4.f), GameSettingValue{1.f});
+    EXPECT_EQ(normalize_game_setting_value(volume, 4.f), 1.f);
     EXPECT_FALSE(normalize_game_setting_value(volume, true));
     EXPECT_FALSE(normalize_game_setting_value(volume, std::numeric_limits<float>::quiet_NaN()));
-    // NOLINTEND(ioj-no-variant)
     EXPECT_EQ(game_audio_volume(std::numeric_limits<float>::quiet_NaN()), 1.f);
     EXPECT_EQ(game_audio_volume(-1.f), 0.f);
     EXPECT_EQ(game_audio_volume(3.f), 1.f);
-    // NOLINTBEGIN(ioj-no-variant)
     EXPECT_FALSE(normalize_game_setting_value(game_setting_descriptor(GameSetting::AAQuality),
                                               static_cast<GameQualityLevel>(100)));
-    std::array<GameSettingValue, 2> const supported{ScreenResolution{1920, 1080},
+    std::array<ScreenResolution, 2> const supported{ScreenResolution{1920, 1080},
                                                     ScreenResolution{1280, 720}};
-    auto const& resolution{game_setting_descriptor(GameSetting::Resolution)};
-    EXPECT_TRUE(normalize_game_setting_value(resolution, supported.front(), supported, true));
-    EXPECT_FALSE(normalize_game_setting_value(resolution, ScreenResolution{1, 1}, supported, true));
-    // NOLINTEND(ioj-no-variant)
+    PlayerSettingsView view{};
+    view.launch_mode = LaunchDisplayMode::Windowed;
+    GameSettingsEditState draft;
+    state.video.window_mode = GameWindowMode::Windowed;
+    draft.begin(state, state);
+    EXPECT_TRUE(view.set_setting(draft, GameSetting::Resolution, supported.front(), supported));
+    EXPECT_FALSE(
+        view.set_setting(draft, GameSetting::Resolution, ScreenResolution{1, 1}, supported));
     std::array<ScreenResolution, 4> const resolutions{
         {{1920, 1080}, {1280, 720}, {1920, 1080}, {0, 0}}};
-    auto const choices{
-        game_setting_choices(GameSettingOptionProvider::SupportedResolutions, resolutions)};
+    auto const choices{game_setting_choices<ScreenResolution>(
+        GameSettingOptionProvider::SupportedResolutions, resolutions)};
     ASSERT_EQ(choices.size(), 2);
-    // NOLINTBEGIN(ioj-no-variant)
-    EXPECT_EQ(choices[0].value, (GameSettingValue{ScreenResolution{1280, 720}}));
-    EXPECT_EQ(choices[1].value, (GameSettingValue{ScreenResolution{1920, 1080}}));
-    // NOLINTEND(ioj-no-variant)
+    EXPECT_EQ(choices[0].value, (ScreenResolution{1280, 720}));
+    EXPECT_EQ(choices[1].value, (ScreenResolution{1920, 1080}));
     EXPECT_EQ(game_setting_descriptor(GameSetting::MouseTurnSensitivity).device,
               GameSettingDevice::KeyboardMouse);
     EXPECT_EQ(game_setting_descriptor(GameSetting::GamepadTurnDeadZone).device,

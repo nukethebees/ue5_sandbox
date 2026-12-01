@@ -7,7 +7,6 @@
 #include "ioj/settings/game_graphics_preset.h"
 #include "ioj/settings/game_quality_level.h"
 #include "ioj/settings/game_setting.h"
-#include "ioj/settings/game_setting_value.h"
 #include "ioj/settings/game_settings_state.h"
 #include "ioj/settings/game_window_mode.h"
 #include "ioj/settings/screen_resolution.h"
@@ -21,7 +20,7 @@ class GameSettingsAccess {
     }
 
     void set_resolution(ScreenResolution const value) {
-        derived().set_setting(GameSetting::Resolution, GameSettingValue{value});
+        derived().set_setting(GameSetting::Resolution, value);
     }
 
     auto window_mode() const -> GameWindowMode {
@@ -29,21 +28,19 @@ class GameSettingsAccess {
     }
 
     void set_window_mode(GameWindowMode const value) {
-        derived().set_setting(GameSetting::WindowMode, GameSettingValue{value});
+        derived().set_setting(GameSetting::WindowMode, value);
     }
 
     auto vsync() const -> bool { return derived().settings_state().video.bit_options.vsync(); }
 
-    void set_vsync(bool const value) {
-        derived().set_setting(GameSetting::VSync, GameSettingValue{value});
-    }
+    void set_vsync(bool const value) { derived().set_setting(GameSetting::VSync, value); }
 
     auto frame_rate_limit() const -> float {
         return derived().settings_state().video.frame_rate_limit;
     }
 
     void set_frame_rate_limit(float const value) {
-        derived().set_setting(GameSetting::FrameRateLimit, GameSettingValue{value});
+        derived().set_setting(GameSetting::FrameRateLimit, value);
     }
 
     auto resolution_scale() const -> float {
@@ -51,7 +48,7 @@ class GameSettingsAccess {
     }
 
     void set_resolution_scale(float const value) {
-        derived().set_setting(GameSetting::ResolutionScale, GameSettingValue{value});
+        derived().set_setting(GameSetting::ResolutionScale, value);
     }
 
     auto overall_quality() const -> GameGraphicsPreset {
@@ -59,7 +56,7 @@ class GameSettingsAccess {
     }
 
     void set_overall_quality(GameGraphicsPreset const value) {
-        derived().set_setting(GameSetting::OverallQuality, GameSettingValue{value});
+        derived().set_setting(GameSetting::OverallQuality, value);
     }
 
     auto view_distance_quality() const -> GameQualityLevel {
@@ -67,7 +64,7 @@ class GameSettingsAccess {
     }
 
     void set_view_distance_quality(GameQualityLevel const value) {
-        derived().set_setting(GameSetting::ViewDistanceQuality, GameSettingValue{value});
+        derived().set_setting(GameSetting::ViewDistanceQuality, value);
     }
 
     auto aa_method() const -> GameAntiAliasingMethod {
@@ -75,7 +72,7 @@ class GameSettingsAccess {
     }
 
     void set_aa_method(GameAntiAliasingMethod const value) {
-        derived().set_setting(GameSetting::AAMethod, GameSettingValue{value});
+        derived().set_setting(GameSetting::AAMethod, value);
     }
 
     auto aa_quality() const -> GameQualityLevel {
@@ -83,7 +80,7 @@ class GameSettingsAccess {
     }
 
     void set_aa_quality(GameQualityLevel const value) {
-        derived().set_setting(GameSetting::AAQuality, GameSettingValue{value});
+        derived().set_setting(GameSetting::AAQuality, value);
     }
 
     auto shadow_quality() const -> GameQualityLevel {
@@ -91,7 +88,7 @@ class GameSettingsAccess {
     }
 
     void set_shadow_quality(GameQualityLevel const value) {
-        derived().set_setting(GameSetting::ShadowQuality, GameSettingValue{value});
+        derived().set_setting(GameSetting::ShadowQuality, value);
     }
 
     auto global_illumination_quality() const -> GameQualityLevel {
@@ -99,7 +96,7 @@ class GameSettingsAccess {
     }
 
     void set_global_illumination_quality(GameQualityLevel const value) {
-        derived().set_setting(GameSetting::GlobalIlluminationQuality, GameSettingValue{value});
+        derived().set_setting(GameSetting::GlobalIlluminationQuality, value);
     }
 
     auto reflections_quality() const -> GameQualityLevel {
@@ -107,7 +104,7 @@ class GameSettingsAccess {
     }
 
     void set_reflections_quality(GameQualityLevel const value) {
-        derived().set_setting(GameSetting::ReflectionsQuality, GameSettingValue{value});
+        derived().set_setting(GameSetting::ReflectionsQuality, value);
     }
 
     auto post_processing_quality() const -> GameQualityLevel {
@@ -115,7 +112,7 @@ class GameSettingsAccess {
     }
 
     void set_post_processing_quality(GameQualityLevel const value) {
-        derived().set_setting(GameSetting::PostProcessingQuality, GameSettingValue{value});
+        derived().set_setting(GameSetting::PostProcessingQuality, value);
     }
 
     auto texture_quality() const -> GameQualityLevel {
@@ -123,7 +120,7 @@ class GameSettingsAccess {
     }
 
     void set_texture_quality(GameQualityLevel const value) {
-        derived().set_setting(GameSetting::TextureQuality, GameSettingValue{value});
+        derived().set_setting(GameSetting::TextureQuality, value);
     }
 
     auto effects_quality() const -> GameQualityLevel {
@@ -131,7 +128,7 @@ class GameSettingsAccess {
     }
 
     void set_effects_quality(GameQualityLevel const value) {
-        derived().set_setting(GameSetting::EffectsQuality, GameSettingValue{value});
+        derived().set_setting(GameSetting::EffectsQuality, value);
     }
 
     auto shading_quality() const -> GameQualityLevel {
@@ -139,53 +136,47 @@ class GameSettingsAccess {
     }
 
     void set_shading_quality(GameQualityLevel const value) {
-        derived().set_setting(GameSetting::ShadingQuality, GameSettingValue{value});
+        derived().set_setting(GameSetting::ShadingQuality, value);
     }
 
     auto bloom() const -> bool { return derived().settings_state().video.bit_options.bloom(); }
 
-    void set_bloom(bool const value) {
-        derived().set_setting(GameSetting::Bloom, GameSettingValue{value});
-    }
+    void set_bloom(bool const value) { derived().set_setting(GameSetting::Bloom, value); }
 
     auto motion_blur() const -> bool {
         return derived().settings_state().video.bit_options.motion_blur();
     }
 
     void set_motion_blur(bool const value) {
-        derived().set_setting(GameSetting::MotionBlur, GameSettingValue{value});
+        derived().set_setting(GameSetting::MotionBlur, value);
     }
 
     auto master_volume() const -> float { return derived().settings_state().audio.master_volume; }
 
     void set_master_volume(float const value) {
-        derived().set_setting(GameSetting::MasterVolume, GameSettingValue{value});
+        derived().set_setting(GameSetting::MasterVolume, value);
     }
 
     auto music_volume() const -> float { return derived().settings_state().audio.music_volume; }
 
     void set_music_volume(float const value) {
-        derived().set_setting(GameSetting::MusicVolume, GameSettingValue{value});
+        derived().set_setting(GameSetting::MusicVolume, value);
     }
 
     auto sfx_volume() const -> float { return derived().settings_state().audio.sfx_volume; }
 
-    void set_sfx_volume(float const value) {
-        derived().set_setting(GameSetting::SfxVolume, GameSettingValue{value});
-    }
+    void set_sfx_volume(float const value) { derived().set_setting(GameSetting::SfxVolume, value); }
 
     auto ui_volume() const -> float { return derived().settings_state().audio.ui_volume; }
 
-    void set_ui_volume(float const value) {
-        derived().set_setting(GameSetting::UIVolume, GameSettingValue{value});
-    }
+    void set_ui_volume(float const value) { derived().set_setting(GameSetting::UIVolume, value); }
 
     auto mouse_turn_sensitivity() const -> float {
         return derived().settings_state().controls.mouse_turn_sensitivity;
     }
 
     void set_mouse_turn_sensitivity(float const value) {
-        derived().set_setting(GameSetting::MouseTurnSensitivity, GameSettingValue{value});
+        derived().set_setting(GameSetting::MouseTurnSensitivity, value);
     }
 
     auto gamepad_turn_sensitivity() const -> float {
@@ -193,7 +184,7 @@ class GameSettingsAccess {
     }
 
     void set_gamepad_turn_sensitivity(float const value) {
-        derived().set_setting(GameSetting::GamepadTurnSensitivity, GameSettingValue{value});
+        derived().set_setting(GameSetting::GamepadTurnSensitivity, value);
     }
 
     auto gamepad_turn_dead_zone() const -> float {
@@ -201,7 +192,7 @@ class GameSettingsAccess {
     }
 
     void set_gamepad_turn_dead_zone(float const value) {
-        derived().set_setting(GameSetting::GamepadTurnDeadZone, GameSettingValue{value});
+        derived().set_setting(GameSetting::GamepadTurnDeadZone, value);
     }
 
     auto invert_mouse_pitch() const -> bool {
@@ -209,7 +200,7 @@ class GameSettingsAccess {
     }
 
     void set_invert_mouse_pitch(bool const value) {
-        derived().set_setting(GameSetting::InvertMousePitch, GameSettingValue{value});
+        derived().set_setting(GameSetting::InvertMousePitch, value);
     }
 
     auto invert_mouse_yaw() const -> bool {
@@ -217,7 +208,7 @@ class GameSettingsAccess {
     }
 
     void set_invert_mouse_yaw(bool const value) {
-        derived().set_setting(GameSetting::InvertMouseYaw, GameSettingValue{value});
+        derived().set_setting(GameSetting::InvertMouseYaw, value);
     }
 
     auto invert_gamepad_pitch() const -> bool {
@@ -225,7 +216,7 @@ class GameSettingsAccess {
     }
 
     void set_invert_gamepad_pitch(bool const value) {
-        derived().set_setting(GameSetting::InvertGamepadPitch, GameSettingValue{value});
+        derived().set_setting(GameSetting::InvertGamepadPitch, value);
     }
 
     auto invert_gamepad_yaw() const -> bool {
@@ -233,7 +224,7 @@ class GameSettingsAccess {
     }
 
     void set_invert_gamepad_yaw(bool const value) {
-        derived().set_setting(GameSetting::InvertGamepadYaw, GameSettingValue{value});
+        derived().set_setting(GameSetting::InvertGamepadYaw, value);
     }
 
   private:

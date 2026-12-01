@@ -11,6 +11,8 @@
 #include <ioj/presentation/profile_view.h>
 #include <ioj/profiles/level_score.h>
 #include <ioj/profiles/profile_report.h>
+#include <ioj/settings/game_settings_edit_state.h>
+#include <ioj/settings/player_settings_view.h>
 
 #include <gtest/gtest.h>
 #include <SDL3/SDL_error.h>
@@ -52,6 +54,38 @@ Presentation presentation;
 }
 
 namespace ioj::tests {
+TEST(SettingMessages, AppliesEditsInArrivalOrderUsingTypeLocalIndices) {
+    host::UnrealEndpoint endpoint;
+    endpoint.edit_setting(GameSetting::VSync, true);
+    endpoint.edit_setting(GameSetting::MasterVolume, 0.5f);
+    endpoint.edit_setting(GameSetting::VSync, false);
+
+    auto const messages{endpoint.messages()};
+    ASSERT_EQ(messages.order.size(), 3u);
+    EXPECT_EQ(messages.order[0].index, 0u);
+    EXPECT_EQ(messages.order[1].index, 0u);
+    EXPECT_EQ(messages.order[2].index, 1u);
+
+    PlayerSettingsView view{};
+    GameSettingsEditState draft;
+    draft.begin({}, {});
+    for (auto const handle : messages.order) {
+        ASSERT_TRUE(messages.with_setting_value(handle, [&](auto value) {
+            return view.set_setting(draft, handle.setting, value, {});
+        }));
+        if (handle.setting == GameSetting::VSync) {
+            EXPECT_EQ(draft.pending().video.bit_options.vsync(), handle.index == 0);
+        }
+    }
+    EXPECT_FLOAT_EQ(draft.pending().audio.master_volume, 0.5f);
+}
+
+TEST(SettingMessagesDeathTest, RejectsFloatForVSyncAtEnqueue) {
+    host::UnrealEndpoint endpoint;
+    EXPECT_DEATH(endpoint.edit_setting(GameSetting::VSync, 1.0f),
+                 "Cannot enqueue VSync: expected Bool, received Float");
+}
+
 TEST(CompletionMessages, ProjectsScoreStatusAndResultVisibility) {
     host::NativeEndpoint endpoint;
     profiles::CompletedLevel completed{
@@ -149,9 +183,9 @@ class SdlPlayerInput : public ::testing::Test {
         auto& view{host::tests::presentation};
         endpoint_.clear();
         auto const replies{unreal_.messages()};
-        for (auto const [kind, index] : replies.order) {
-            ASSERT_EQ(kind, host::UnrealMessageKind::Hit);
-            ASSERT_TRUE(menu_.activate(replies.hits[index].copy(), {}, {}));
+        for (auto const handle : replies.order) {
+            ASSERT_EQ(handle.kind, host::UnrealMessageKind::Hit);
+            ASSERT_TRUE(menu_.activate(replies.hits[handle.index].copy(), {}, {}));
             view.mode = menu_.input_mode();
         }
 

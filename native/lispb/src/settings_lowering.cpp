@@ -3,7 +3,6 @@
 #include "lowering_utils.h"
 
 #include <codegen/ast/access.h>
-#include <codegen/ast/binary_operator.h>
 #include <codegen/ast/cpp_file_definition.h>
 #include <codegen/ast/cpp_files.h>
 #include <codegen/ast/cpp_ir_builder.h>
@@ -54,7 +53,8 @@ namespace {
 class SettingsLowering : public CppIRBuilder {
     struct SettingsFunctions {
         std::array<FunctionId, 3> descriptors;
-        std::array<FunctionId, 2> value_accessors;
+        FunctionId visitor;
+        std::vector<FunctionId> setters;
     };
 
   public:
@@ -83,8 +83,7 @@ class SettingsLowering : public CppIRBuilder {
         auto const include_directory{
             std::filesystem::path{source_include(ctx, settings)}.parent_path()};
         auto header_nodes{node_list()};
-        for (auto const type :
-             {"GameSettingCategoryDescriptor", "GameSettingDescriptor", "GameSettingValue"}) {
+        for (auto const type : {"GameSettingCategoryDescriptor", "GameSettingDescriptor"}) {
             auto const include_value{
                 (include_directory / (snake_case_type_name(type) + ".h")).generic_string()};
             header_nodes.add(include(store_text(include_value), IncludeStyle::quoted), 1);
@@ -101,11 +100,10 @@ class SettingsLowering : public CppIRBuilder {
         for (auto function_id : functions.descriptors) {
             declarations.add(declaration(function_id), 1);
         }
-        declarations.add(line_comment("NOLINTBEGIN(ioj-no-variant)"), 1);
-        for (auto function_id : functions.value_accessors) {
-            declarations.add(declaration(function_id), 1);
+        declarations.add(header_function(functions.visitor), 2);
+        for (auto const setter : functions.setters) {
+            declarations.add(declaration(setter), 1);
         }
-        declarations.add(line_comment("NOLINTEND(ioj-no-variant)"), 1);
         if (auto const scope{settings_store.namespace_name[settings_row]}) {
             header_nodes.add(namespace_node(*scope, declarations.build()));
         } else {
@@ -264,56 +262,70 @@ class SettingsLowering : public CppIRBuilder {
                    {return_stmt(subscript(named("descriptors"),
                                           static_cast_expr(std_types().size_t, id)))})};
 
-        std::vector<SwitchCaseId> getter_cases;
-        for (auto const setting : settings) {
-            auto const name{decls.settings.name[setting]};
-            getter_cases.push_back(switch_case(
-                scope_member(named_type("GameSetting"), title_case(ctx.text(name))),
-                block({return_stmt(init_list({read_setting(decls.settings, setting, state)},
-                                             intern_type("GameSettingValue")))})));
-        }
-        auto const getter{create("game_setting_value",
-                                 named_type("GameSettingValue"),
-                                 {parameter(state_name + " const&", "state"), id_parameter},
-                                 {switch_stmt(id, getter_cases),
-                                  assertion(literal(false)),
-                                  expr_stmt(call(std_types().unreachable))})};
-
-        std::vector<SwitchCaseId> setter_cases;
+        std::vector<SwitchCaseId> visitor_cases;
+        std::vector<CppTypeId> value_types;
         auto const setting_count{settings.size()};
         for (std::size_t index{}; index < setting_count; ++index) {
             auto const setting{settings[index]};
-            auto const name{decls.settings.name[setting]};
-            auto const typed_value{named("typed_value")};
-            auto const group{member_access(state, decls.settings.category[setting])};
-            auto const assigned_value{unary(UnaryOperator::dereference, typed_value)};
-            auto const storage{decls.settings.packed_storage[setting]};
-            auto const write{storage ? expr_stmt(member_call(member_access(group, *storage),
-                                                             "set_" + ctx.text(name),
-                                                             {assigned_value}))
-                                     : assignment(member_access(group, name), assigned_value)};
-            setter_cases.push_back(switch_case(
-                scope_member(named_type("GameSetting"), title_case(ctx.text(name))),
-                block({
-                    variable("auto const*",
-                             "typed_value",
-                             template_call(type_reference(std_types().get_if),
-                                           {type_reference(setting_types[index])},
-                                           {unary(UnaryOperator::address_of, value)})),
-                    if_stmt(binary(BinaryOperator::equal, typed_value, literal(nullptr)),
-                            block({return_stmt(literal(false))})),
-                    write,
-                    return_stmt(literal(true)),
-                })));
-        }
-        auto const setter{create("set_game_setting_value",
-                                 std_types().bool_,
-                                 {parameter(state_name + "&", "state"),
-                                  id_parameter,
-                                  parameter("GameSettingValue const&", "value")},
-                                 {switch_stmt(id, setter_cases), return_stmt(literal(false))})};
+            auto const field{read_setting(decls.settings, setting, state)};
+            auto const other_fields{read_setting(decls.settings, setting, named("other_states"))};
+            auto const label{scope_member(named_type("GameSetting"),
+                                          title_case(ctx.text(decls.settings.name[setting])))};
+            visitor_cases.push_back(
+                switch_case(label,
+                            block({return_stmt(call(this->name("operation"),
+                                                    {field, pack_expansion(other_fields)}))}),
+                            false));
 
-        return {add_functions(categories, descriptors, descriptor), add_functions(getter, setter)};
+            auto const type{setting_types[index]};
+            if (!std::ranges::contains(value_types, type_spelling_id(type), [this](auto t) {
+                    return type_spelling_id(t);
+                })) {
+                value_types.push_back(type);
+            }
+        }
+        FunctionDefinition const visitor{
+            .name = this->name("visit_game_setting"),
+            .return_type = intern_type("auto"),
+            .parameters = {id_parameter,
+                           parameter("auto", "operation"),
+                           parameter(state_name + " const&", "state"),
+                           parameter("auto const&...", "other_states")},
+            .implementation = {.kind = FunctionImplementationKind::body,
+                               .body = {switch_stmt(id, visitor_cases),
+                                        assertion(literal(false)),
+                                        expr_stmt(call(std_types().unreachable))}},
+            .flags = FunctionDefinition::header_definition};
+
+        SettingsFunctions result{
+            add_functions(categories, descriptors, descriptor), add_function(visitor), {}};
+        for (auto const type : value_types) {
+            std::vector<SwitchCaseId> cases;
+            for (std::size_t index{}; index < setting_count; ++index) {
+                if (type_spelling_id(setting_types[index]) != type_spelling_id(type)) {
+                    continue;
+                }
+                auto const setting{settings[index]};
+                auto const name{decls.settings.name[setting]};
+                auto const group{member_access(state, decls.settings.category[setting])};
+                auto const storage{decls.settings.packed_storage[setting]};
+                auto const write{storage ? expr_stmt(member_call(member_access(group, *storage),
+                                                                 "set_" + ctx.text(name),
+                                                                 {value}))
+                                         : assignment(member_access(group, name), value)};
+                cases.push_back(
+                    switch_case(scope_member(named_type("GameSetting"), title_case(ctx.text(name))),
+                                block({write, return_stmt(literal(true))}),
+                                false));
+            }
+            cases.push_back(switch_case({}, block({return_stmt(literal(false))}), false));
+            result.setters.push_back(add_function(create(
+                "set_game_setting_value",
+                std_types().bool_,
+                {parameter(state_name + "&", "state"), id_parameter, parameter(type, "value")},
+                {switch_stmt(id, cases)})));
+        }
+        return result;
     }
     auto settings_api(LoweringContext& ctx,
                       ModuleHandle module,
@@ -346,13 +358,13 @@ class SettingsLowering : public CppIRBuilder {
                 .return_type = std_types().void_,
                 .parameters = {parameter(decorate_type(setting_types[index], "", " const"),
                                          "value")},
-                .implementation =
-                    {.kind = FunctionImplementationKind::body,
-                     .body = {expr_stmt(member_call(
-                         call(this->name("derived")),
-                         "set_setting",
-                         {scope_member(named_type("GameSetting"), title_case(ctx.text(name))),
-                          init_list({named("value")}, intern_type("GameSettingValue"))}))}},
+                .implementation = {.kind = FunctionImplementationKind::body,
+                                   .body = {expr_stmt(
+                                       member_call(call(this->name("derived")),
+                                                   "set_setting",
+                                                   {scope_member(named_type("GameSetting"),
+                                                                 title_case(ctx.text(name))),
+                                                    named("value")}))}},
                 .flags = FunctionDefinition::header_definition};
             members.add(header_function(add_function(setter)), 2);
         }
@@ -394,6 +406,11 @@ class SettingsLowering : public CppIRBuilder {
         std::vector<std::string> category_names;
         std::vector<CppTypeId> value_types;
         std::vector<std::string> type_names;
+        auto payload_types{node_list()};
+        auto const value_type_enum{named_type("GameSettingValueType")};
+        auto const type_identity{named_type("std::type_identity",
+                                            NameOrigin::global,
+                                            {dependency("std::type_identity", "type_traits")})};
         std::vector<std::string> backends;
         std::vector<std::string> option_providers;
         std::vector<std::string> availability_providers;
@@ -403,13 +420,23 @@ class SettingsLowering : public CppIRBuilder {
             auto const row{setting_schemas.index(setting)};
             auto const control_row{controls.index(setting_schemas.control[row])};
             auto const type{setting_types[index]};
+            auto const type_name{setting_type_name(ctx, setting)};
             if (!std::ranges::contains(
                     value_types, type_spelling_id(type), [this](CppTypeId value) {
                         return type_spelling_id(value);
                     })) {
                 value_types.push_back(type);
+                FunctionDefinition const payload_type{
+                    .name = this->name("game_setting_value_type"),
+                    .return_type = value_type_enum,
+                    .return_syntax = ReturnSyntax::trailing,
+                    .parameters = {parameter(template_type(type_identity, {type}))},
+                    .implementation = {.kind = FunctionImplementationKind::body,
+                                       .body = {return_stmt(
+                                           scope_member(value_type_enum, type_name))}},
+                    .flags = FunctionDefinition::constexpr_header_definition};
+                payload_types.add(header_function(add_function(payload_type)), 2);
             }
-            auto const type_name{setting_type_name(ctx, setting)};
             if (!std::ranges::contains(type_names, type_name)) {
                 type_names.push_back(type_name);
             }
@@ -436,7 +463,8 @@ class SettingsLowering : public CppIRBuilder {
         std::vector<ModuleId> result;
         auto emit_header = [&](std::string_view const name,
                                Nodes const& declarations,
-                               std::initializer_list<std::string_view> const type_headers) {
+                               std::initializer_list<std::string_view> const type_headers,
+                               Nodes const& global = {}) {
             auto header{node_list()};
             header.add(include_dependencies(), 1);
             for (auto const type : type_headers) {
@@ -457,6 +485,7 @@ class SettingsLowering : public CppIRBuilder {
             } else {
                 header.append(declarations);
             }
+            header.append(global);
             auto const path{output_directory / (snake_case_type_name(name) + ".h")};
             auto const file{add_file({.path = store_text(path.generic_string()),
                                       .nodes = header.build(),
@@ -476,7 +505,23 @@ class SettingsLowering : public CppIRBuilder {
         add_enum("SettingControlKind",
                  {"Toggle", "Choice", "FloatRange", "IntegerRange", "Custom"});
         add_enum("GameSettingDevice", {"Shared", "KeyboardMouse", "Controller"});
-        add_enum("GameSettingValueType", type_names);
+        std::vector<EnumValueId> value_type_enumerators;
+        for (auto const& name : type_names) {
+            value_type_enumerators.push_back(enumerator(store_text(name)));
+        }
+        auto value_type_nodes{node_list()};
+        value_type_nodes
+            .add(enumeration(
+                     store_text("GameSettingValueType"), std_types().u8, value_type_enumerators),
+                 2)
+            .append(payload_types.build());
+        auto const scope{settings_store.namespace_name[settings_row]};
+        auto const qualified_type{scope ? ctx.text(*scope) + "::GameSettingValueType"
+                                        : "::GameSettingValueType"};
+        emit_header("GameSettingValueType",
+                    value_type_nodes.build(),
+                    {},
+                    {enum_strings_specialization(ctx, qualified_type, "Name", type_names)});
         auto provider_names = [this](std::vector<std::string>& names,
                                      std::vector<std::string> result) {
             std::ranges::sort(names);
@@ -543,16 +588,9 @@ class SettingsLowering : public CppIRBuilder {
              "GameSettingAvailabilityProvider"});
 
         auto const state_name{modules.state_name[module_row]};
-        emit_header("GameSettingValue",
-                    node_list()
-                        .add(line_comment("NOLINTNEXTLINE(ioj-no-variant)"), 1)
-                        .add(using_declaration(store_text("GameSettingValue"),
-                                               template_type(std_types().variant, value_types)))
-                        .build(),
-                    {});
         emit_header(ctx.text(modules.api_name[module_row]),
                     {settings_api(ctx, module, setting_types)},
-                    {"GameSetting", ctx.text(state_name), "GameSettingValue"});
+                    {"GameSetting", ctx.text(state_name)});
         return result;
     }
     auto build_source(LoweringContext& ctx,
@@ -628,11 +666,9 @@ class SettingsLowering : public CppIRBuilder {
         for (auto function_id : functions.descriptors) {
             source.add(definition(function_id), 2);
         }
-        source.add(line_comment("NOLINTBEGIN(ioj-no-variant)"), 1);
-        for (auto function_id : functions.value_accessors) {
-            source.add(definition(function_id), 2);
+        for (auto const setter : functions.setters) {
+            source.add(definition(setter), 2);
         }
-        source.add(line_comment("NOLINTEND(ioj-no-variant)"));
 
         auto nodes{source.build()};
         if (auto const namespace_name{decls.module_settings_store.namespace_name[settings]}) {

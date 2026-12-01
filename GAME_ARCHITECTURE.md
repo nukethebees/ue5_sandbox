@@ -52,7 +52,7 @@ sequenceDiagram
     end
 ```
 
-Native takes the first turn with empty input. Startup and shutdown follow the same ownership rules. Each outbox uses typed vectors and a single ordered list of `(kind, index)` entries. A view is valid until its owner begins its next turn. [Message types](native/player/include/ioj/host/messages.h) · [Host API](native/player/include/ioj/host/game_host_api.h)
+Native takes the first turn with empty input. Startup and shutdown follow the same ownership rules. Each outbox uses typed vectors and a single ordered list of handles. A setting edit handle carries the setting ID and an index into the vector for its declared value type. A view is valid until its owner begins its next turn. [Message types](native/player/include/ioj/host/messages.h) · [Host API](native/player/include/ioj/host/game_host_api.h)
 
 ## Level loading
 

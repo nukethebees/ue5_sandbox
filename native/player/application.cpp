@@ -181,9 +181,10 @@ auto Application::run(std::wstring const& engine_command_line,
 auto Application::consume_replies(host::UnrealMessages const& incoming, LevelControls* level)
     -> ApplicationResult {
     auto const& menu{menu_.presentation()};
-    for (auto const [kind, index] : incoming.order) {
+    for (auto const handle : incoming.order) {
+        auto const index{handle.index};
         using enum host::UnrealMessageKind;
-        switch (kind) {
+        switch (handle.kind) {
             case MainMenuReady:
                 if (phase_ == PresentationPhase::Starting ||
                     phase_ == PresentationPhase::Returning) {
@@ -246,13 +247,14 @@ auto Application::consume_replies(host::UnrealMessages const& incoming, LevelCon
                 break;
             }
             case Setting: {
-                auto const& change{incoming.settings[index]};
                 if (!menu.navigation_blocked() &&
-                    settings_.view().set_setting(menu_.settings_draft(),
-                                                 change.setting,
-                                                 change.value,
-                                                 window_.supported_resolutions())) {
-                    menu_.select(change.setting);
+                    incoming.with_setting_value(handle, [&](auto value) {
+                        return settings_.view().set_setting(menu_.settings_draft(),
+                                                            handle.setting,
+                                                            value,
+                                                            window_.supported_resolutions());
+                    })) {
+                    menu_.select(handle.setting);
                     present_menu({menu.focus, MenuOperation::RefreshSettings});
                 }
                 break;
@@ -322,7 +324,7 @@ auto Application::consume_replies(host::UnrealMessages const& incoming, LevelCon
             case MainMenuFailed:
             case CriticalError:
             case PausePresentationFailed:
-                return lifecycle_result(kind, errors_);
+                return lifecycle_result(handle.kind, errors_);
         }
     }
     return {};

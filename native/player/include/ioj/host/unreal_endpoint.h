@@ -1,8 +1,14 @@
 #pragma once
 
+#include <ioj/diagnostics.h>
+#include <ioj/enum_strings.h>
 #include <ioj/host/message_views.h>
+#include <ioj/settings/game_setting_value_type.h>
+#include <ioj/settings/game_settings.h>
 #include <ioj/system_capabilities.h>
 
+#include <format>
+#include <type_traits>
 #include <utility>
 #include <vector>
 
@@ -36,8 +42,21 @@ struct UnrealEndpoint {
     void player_action(PlayerAction value) {
         append(UnrealMessageKind::Action, outgoing_.actions, value);
     }
-    void edit_setting(SettingChange value) {
-        append(UnrealMessageKind::Setting, outgoing_.settings, value);
+    template <typename T>
+    void edit_setting(GameSetting setting, T value) {
+        auto const& descriptor{game_setting_descriptor(setting)};
+        constexpr auto received{game_setting_value_type(std::type_identity<T>{})};
+        if (descriptor.value_type != received) {
+            fatal_error(std::format("Cannot enqueue {}: expected {}, received {}",
+                                    descriptor.label,
+                                    to_string(descriptor.value_type),
+                                    to_string(received)));
+        }
+
+        auto& values{outgoing_.setting_values(value)};
+        auto const index{values.size()};
+        values.push_back(value);
+        outgoing_.order.push_back({UnrealMessageKind::Setting, setting, index});
     }
     void edit_text(MenuTextEdit value) {
         append(UnrealMessageKind::EditText, outgoing_.edits, std::move(value));
@@ -54,14 +73,14 @@ struct UnrealEndpoint {
     void level_initialized(std::string value) {
         append(UnrealMessageKind::LevelInitialized, outgoing_.level_results, std::move(value));
     }
-    void send(UnrealMessageKind kind) { outgoing_.order.push_back({kind, 0}); }
+    void send(UnrealMessageKind kind) { outgoing_.order.push_back({.kind = kind, .index = 0}); }
 
   private:
     static auto synchronize_viewport(ViewportUpdate const& update) -> bool;
     void append(UnrealMessageKind kind, auto& payloads, auto&& value) {
         auto const index{payloads.size()};
         payloads.push_back(std::forward<decltype(value)>(value));
-        outgoing_.order.push_back({kind, index});
+        outgoing_.order.push_back({.kind = kind, .index = index});
     }
 
     UnrealMessageStorage outgoing_;

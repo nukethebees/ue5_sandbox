@@ -10,14 +10,17 @@
 #include <ioj/presentation/profile_view.h>
 #include <ioj/profiles/create_profile_result.h>
 #include <ioj/profiles/level_score.h>
+#include <ioj/settings/game_settings.h>
 #include <ioj/settings/player_settings_view.h>
 #include <ioj/system_capabilities.h>
 
+#include <cassert>
 #include <cstddef>
 #include <cstdint>
 #include <optional>
 #include <span>
 #include <string_view>
+#include <utility>
 
 namespace ioj::host {
 struct MenuTextView {
@@ -37,11 +40,18 @@ struct LevelPresentation {
     presentation::LevelFrame frame;
 };
 enum class ScoreStatus : std::uint8_t { Unscored, Scored, NewBest };
+#ifdef IOJ_NATIVE_POLICY_ACTIVE
+#pragma clang diagnostic push
+#pragma clang diagnostic ignored "-Wioj-bool-member"
+#endif
 struct LevelCompletionView {
     profiles::CompletedLevelView level;
     ScoreStatus score_status;
     bool show_results;
 };
+#ifdef IOJ_NATIVE_POLICY_ACTIVE
+#pragma clang diagnostic pop
+#endif
 enum class ViewportOperation { Show, Resize, Preview, Revert, Rollback };
 struct ViewportUpdate {
     ViewportOperation operation;
@@ -49,10 +59,17 @@ struct ViewportUpdate {
     int y;
     ScreenResolution size;
 };
+#ifdef IOJ_NATIVE_POLICY_ACTIVE
+#pragma clang diagnostic push
+#pragma clang diagnostic ignored "-Wioj-bool-member"
+#endif
 struct ViewportResult {
     ViewportOperation operation;
     bool synchronized;
 };
+#ifdef IOJ_NATIVE_POLICY_ACTIVE
+#pragma clang diagnostic pop
+#endif
 struct WindowActivation {
     void* window;
     unsigned message;
@@ -69,10 +86,6 @@ struct SettingsAppliedView {
     PreferenceOperation operation;
     GameSettingCategory category;
     std::string_view error;
-};
-struct SettingChange {
-    GameSetting setting;
-    GameSettingValue value; // NOLINT(ioj-no-variant)
 };
 struct MenuTextEditView {
     MenuControl control;
@@ -157,14 +170,43 @@ enum class UnrealMessageKind {
 };
 struct UnrealMessageHandle {
     UnrealMessageKind kind;
+    GameSetting setting{};
     std::size_t index;
 };
 struct UnrealMessages {
+    auto with_setting_value(UnrealMessageHandle handle, auto operation) const {
+        assert(handle.kind == UnrealMessageKind::Setting);
+        auto const index{handle.index};
+        switch (game_setting_descriptor(handle.setting).value_type) {
+            case GameSettingValueType::IntPoint:
+                return operation(setting_resolutions[index]);
+            case GameSettingValueType::GameWindowMode:
+                return operation(setting_window_modes[index]);
+            case GameSettingValueType::Bool:
+                return operation(setting_bools[index] != 0);
+            case GameSettingValueType::Float:
+                return operation(setting_floats[index]);
+            case GameSettingValueType::GameGraphicsPreset:
+                return operation(setting_graphics_presets[index]);
+            case GameSettingValueType::GameQualityLevel:
+                return operation(setting_quality_levels[index]);
+            case GameSettingValueType::GameAntiAliasingMethod:
+                return operation(setting_aa_methods[index]);
+        }
+        std::unreachable();
+    }
+
     MessageSpan<UnrealMessageHandle> order;
     MessageSpan<MenuTargetView> hits;
     MessageSpan<PauseWidgetEvent> pause_events;
     MessageSpan<PlayerAction> actions;
-    MessageSpan<SettingChange> settings;
+    MessageSpan<ScreenResolution> setting_resolutions;
+    MessageSpan<GameWindowMode> setting_window_modes;
+    MessageSpan<std::uint8_t> setting_bools;
+    MessageSpan<float> setting_floats;
+    MessageSpan<GameGraphicsPreset> setting_graphics_presets;
+    MessageSpan<GameQualityLevel> setting_quality_levels;
+    MessageSpan<GameAntiAliasingMethod> setting_aa_methods;
     MessageSpan<MenuTextEditView> edits;
     MessageSpan<levels::LaunchMode> simulation_modes;
     MessageSpan<SettingsAppliedView> settings_results;

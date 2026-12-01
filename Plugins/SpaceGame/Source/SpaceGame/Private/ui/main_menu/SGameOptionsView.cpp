@@ -1,11 +1,11 @@
 #include "SGameOptionsView.h"
 
-#include "SpaceGame/settings/GameSettingOption.h"
 #include "SpaceGame/settings/GameVideoSettings.h"
 #include "SpaceGame/ui/common/HiveWidgets.h"
 #include "SpaceGame/ui/common/SGameButton.h"
 #include "SpaceGame/UnrealEndpoint.h"
 #include <ioj/input/logical/flight_controls.h>
+#include <ioj/settings/game_setting_choice.h>
 #include <ioj/system_capabilities.h>
 
 #include "SandboxUI/slate/SlateSlots.h"
@@ -26,6 +26,9 @@
 #include "Widgets/Text/STextBlock.h"
 
 #include <algorithm>
+#include <concepts>
+#include <cstddef>
+#include <utility>
 
 namespace ioj {
 namespace {
@@ -36,24 +39,6 @@ auto setting_descriptors(GameSettingCategory const category)
         if (descriptor.category == category) {
             result.Add(&descriptor);
         }
-    }
-
-    return result;
-}
-
-auto setting_options(GameSetting const setting) -> TArray<FGameSettingOption> {
-    auto const provider{game_setting_descriptor(setting).options_provider};
-
-    auto const choices{unreal_endpoint().settings().choices(
-        unreal_endpoint().menu().draft.pending(), provider, unreal_endpoint().resolutions())};
-    TArray<FGameSettingOption> result;
-    result.Reserve(static_cast<int32>(choices.size()));
-    for (auto const& choice : choices) {
-        auto const* number{std::get_if<float>(&choice.value)};
-        auto label{provider == GameSettingOptionProvider::FrameRateLimits && number && *number > 0.f
-                       ? FText::AsNumber(static_cast<int32>(*number))
-                       : FText::FromString(to_fstring(choice.label))};
-        result.Add({choice.value, MoveTemp(label)});
     }
 
     return result;
@@ -707,9 +692,7 @@ auto SGameOptionsView::build_setting_row(GameSettingDescriptor const& descriptor
         case SettingControlKind::Toggle: {
             TSharedPtr<SSettingsToggle> control;
             auto checked{TAttribute<bool>::CreateLambda([setting = descriptor.id] {
-                auto const value{unreal_endpoint().menu().draft.value(setting)};
-                auto const* const typed{std::get_if<bool>(&value)};
-                return typed != nullptr && *typed;
+                return unreal_endpoint().menu().draft.value<bool>(setting);
             })};
 
             auto row{SAssignNew(control, SSettingsToggle)
@@ -720,8 +703,8 @@ auto SGameOptionsView::build_setting_row(GameSettingDescriptor const& descriptor
                          .ControlEnabled(available)
                          .OnCheckStateChanged_Lambda(
                              [setting = descriptor.id](ECheckBoxState const state) {
-                                 unreal_endpoint().edit_setting(
-                                     {setting, GameSettingValue{state == ECheckBoxState::Checked}});
+                                 unreal_endpoint().edit_setting(setting,
+                                                                state == ECheckBoxState::Checked);
                              })};
 
             setting_focus_.Add(descriptor.id, [control] { control->focus(); });
@@ -729,42 +712,53 @@ auto SGameOptionsView::build_setting_row(GameSettingDescriptor const& descriptor
         }
         case SettingControlKind::Choice: {
             TSharedPtr<SSettingsChoice> control;
-            auto const options{setting_options(descriptor.id)};
-            TArray<FText> labels;
-            labels.Reserve(options.Num());
-            for (auto const& option : options) {
-                labels.Add(option.label);
-            }
-
-            auto selected{TAttribute<int32>::CreateLambda([setting = descriptor.id, options] {
-                auto const value{unreal_endpoint().menu().draft.value(setting)};
-                return options.IndexOfByPredicate(
-                    [&value](FGameSettingOption const& option) { return option.value == value; });
-            })};
-
-            auto row{SAssignNew(control, SSettingsChoice)
-                         .Style(&style_->settings())
-                         .Label(FText::FromString(UTF8_TO_TCHAR(descriptor.label.data())))
-                         .ToolTipText(FText::FromString(UTF8_TO_TCHAR(descriptor.tooltip.data())))
-                         .Options(MoveTemp(labels))
-                         .SelectedIndex(selected)
-                         .ControlEnabled(available)
-                         .OnSelectionChanged_Lambda([setting = descriptor.id,
-                                                     options](int32 const index) {
-                             if (options.IsValidIndex(index)) {
-                                 unreal_endpoint().edit_setting({setting, options[index].value});
-                             }
-                         })};
-
+            unreal_endpoint().settings().visit_choices(
+                unreal_endpoint().menu().draft.pending(),
+                descriptor.id,
+                unreal_endpoint().resolutions(),
+                [&]<typename T>(T, auto options) {
+                    TArray<FText> labels;
+                    labels.Reserve(static_cast<int32>(options.size()));
+                    for (auto const& option : options) {
+                        if constexpr (std::same_as<T, float>) {
+                            if (descriptor.options_provider ==
+                                    GameSettingOptionProvider::FrameRateLimits &&
+                                option.value > 0.f) {
+                                labels.Add(FText::AsNumber(static_cast<int32>(option.value)));
+                                continue;
+                            }
+                        }
+                        labels.Add(FText::FromString(to_fstring(option.label)));
+                    }
+                    auto selected{
+                        TAttribute<int32>::CreateLambda([setting = descriptor.id, options] {
+                            auto const current{unreal_endpoint().menu().draft.value<T>(setting)};
+                            auto const it{
+                                std::ranges::find(options, current, &GameSettingChoice<T>::value)};
+                            return it == options.end() ? INDEX_NONE
+                                                       : static_cast<int32>(it - options.begin());
+                        })};
+                    SAssignNew(control, SSettingsChoice)
+                        .Style(&style_->settings())
+                        .Label(FText::FromString(UTF8_TO_TCHAR(descriptor.label.data())))
+                        .ToolTipText(FText::FromString(UTF8_TO_TCHAR(descriptor.tooltip.data())))
+                        .Options(MoveTemp(labels))
+                        .SelectedIndex(selected)
+                        .ControlEnabled(available)
+                        .OnSelectionChanged_Lambda([setting = descriptor.id,
+                                                    options = std::move(options)](int32 index) {
+                            if (index >= 0 && static_cast<std::size_t>(index) < options.size()) {
+                                unreal_endpoint().edit_setting(setting, options[index].value);
+                            }
+                        });
+                });
             setting_focus_.Add(descriptor.id, [control] { control->focus(); });
-            return row;
+            return control.ToSharedRef();
         }
         case SettingControlKind::FloatRange: {
             TSharedPtr<SSettingsSlider> control;
             auto value{TAttribute<float>::CreateLambda([setting = descriptor.id] {
-                auto const current{unreal_endpoint().menu().draft.value(setting)};
-                auto const* const typed{std::get_if<float>(&current)};
-                return typed != nullptr ? *typed : 0.0f;
+                return unreal_endpoint().menu().draft.value<float>(setting);
             })};
 
             auto value_text{TAttribute<FText>::CreateLambda(
@@ -781,7 +775,7 @@ auto SGameOptionsView::build_setting_row(GameSettingDescriptor const& descriptor
                          .Step(static_cast<float>(descriptor.step))
                          .ControlEnabled(available)
                          .OnValueChanged_Lambda([setting = descriptor.id](float const next) {
-                             unreal_endpoint().edit_setting({setting, GameSettingValue{next}});
+                             unreal_endpoint().edit_setting(setting, next);
                          })};
 
             setting_focus_.Add(descriptor.id, [control] { control->focus(); });
@@ -1140,9 +1134,7 @@ auto SGameOptionsView::build_modal(TAttribute<FText> title,
 // Formatting and focus helpers
 /* **************************************** */
 auto SGameOptionsView::setting_float(GameSetting const setting) const -> float {
-    auto const value{unreal_endpoint().menu().draft.value(setting)};
-    auto const* const typed{std::get_if<float>(&value)};
-    return typed != nullptr ? *typed : 0.0f;
+    return unreal_endpoint().menu().draft.value<float>(setting);
 }
 
 auto SGameOptionsView::format_range_value(GameSettingDescriptor const& descriptor) const -> FText {

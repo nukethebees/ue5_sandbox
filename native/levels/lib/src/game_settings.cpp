@@ -10,11 +10,8 @@
 #include "ioj/settings/screen_resolution.h"
 
 #include <array>
-#include <cassert>
 #include <cstddef>
 #include <span>
-#include <utility>
-#include <variant>
 
 namespace ioj {
 namespace {
@@ -570,340 +567,147 @@ auto game_setting_descriptor(GameSetting const id) -> GameSettingDescriptor cons
     return descriptors[static_cast<std::size_t>(id)];
 }
 
-// NOLINTBEGIN(ioj-no-variant)
-auto game_setting_value(GameSettingsState const& state, GameSetting const id) -> GameSettingValue {
+auto set_game_setting_value(GameSettingsState& state, GameSetting const id, ScreenResolution value)
+    -> bool {
     switch (id) {
-        case GameSetting::Resolution: {
-            return GameSettingValue{state.video.resolution};
-        }
-        case GameSetting::WindowMode: {
-            return GameSettingValue{state.video.window_mode};
-        }
-        case GameSetting::VSync: {
-            return GameSettingValue{state.video.bit_options.vsync()};
-        }
-        case GameSetting::FrameRateLimit: {
-            return GameSettingValue{state.video.frame_rate_limit};
-        }
-        case GameSetting::ResolutionScale: {
-            return GameSettingValue{state.video.resolution_scale};
-        }
-        case GameSetting::OverallQuality: {
-            return GameSettingValue{state.video.overall_quality};
-        }
-        case GameSetting::ViewDistanceQuality: {
-            return GameSettingValue{state.video.view_distance_quality};
-        }
-        case GameSetting::AAMethod: {
-            return GameSettingValue{state.video.aa_method};
-        }
-        case GameSetting::AAQuality: {
-            return GameSettingValue{state.video.aa_quality};
-        }
-        case GameSetting::ShadowQuality: {
-            return GameSettingValue{state.video.shadow_quality};
-        }
-        case GameSetting::GlobalIlluminationQuality: {
-            return GameSettingValue{state.video.global_illumination_quality};
-        }
-        case GameSetting::ReflectionsQuality: {
-            return GameSettingValue{state.video.reflections_quality};
-        }
-        case GameSetting::PostProcessingQuality: {
-            return GameSettingValue{state.video.post_processing_quality};
-        }
-        case GameSetting::TextureQuality: {
-            return GameSettingValue{state.video.texture_quality};
-        }
-        case GameSetting::EffectsQuality: {
-            return GameSettingValue{state.video.effects_quality};
-        }
-        case GameSetting::ShadingQuality: {
-            return GameSettingValue{state.video.shading_quality};
-        }
-        case GameSetting::Bloom: {
-            return GameSettingValue{state.video.bit_options.bloom()};
-        }
-        case GameSetting::MotionBlur: {
-            return GameSettingValue{state.video.bit_options.motion_blur()};
-        }
-        case GameSetting::MasterVolume: {
-            return GameSettingValue{state.audio.master_volume};
-        }
-        case GameSetting::MusicVolume: {
-            return GameSettingValue{state.audio.music_volume};
-        }
-        case GameSetting::SfxVolume: {
-            return GameSettingValue{state.audio.sfx_volume};
-        }
-        case GameSetting::UIVolume: {
-            return GameSettingValue{state.audio.ui_volume};
-        }
-        case GameSetting::MouseTurnSensitivity: {
-            return GameSettingValue{state.controls.mouse_turn_sensitivity};
-        }
-        case GameSetting::GamepadTurnSensitivity: {
-            return GameSettingValue{state.controls.gamepad_turn_sensitivity};
-        }
-        case GameSetting::GamepadTurnDeadZone: {
-            return GameSettingValue{state.controls.gamepad_turn_dead_zone};
-        }
-        case GameSetting::InvertMousePitch: {
-            return GameSettingValue{state.controls.bit_options.invert_mouse_pitch()};
-        }
-        case GameSetting::InvertMouseYaw: {
-            return GameSettingValue{state.controls.bit_options.invert_mouse_yaw()};
-        }
-        case GameSetting::InvertGamepadPitch: {
-            return GameSettingValue{state.controls.bit_options.invert_gamepad_pitch()};
-        }
-        case GameSetting::InvertGamepadYaw: {
-            return GameSettingValue{state.controls.bit_options.invert_gamepad_yaw()};
-        }
+        case GameSetting::Resolution:
+            state.video.resolution = value;
+            return true;
+        default:
+            return false;
     }
-    assert((false));
-    std::unreachable();
+}
+
+auto set_game_setting_value(GameSettingsState& state, GameSetting const id, GameWindowMode value)
+    -> bool {
+    switch (id) {
+        case GameSetting::WindowMode:
+            state.video.window_mode = value;
+            return true;
+        default:
+            return false;
+    }
+}
+
+auto set_game_setting_value(GameSettingsState& state, GameSetting const id, bool value) -> bool {
+    switch (id) {
+        case GameSetting::VSync:
+            state.video.bit_options.set_vsync(value);
+            return true;
+        case GameSetting::Bloom:
+            state.video.bit_options.set_bloom(value);
+            return true;
+        case GameSetting::MotionBlur:
+            state.video.bit_options.set_motion_blur(value);
+            return true;
+        case GameSetting::InvertMousePitch:
+            state.controls.bit_options.set_invert_mouse_pitch(value);
+            return true;
+        case GameSetting::InvertMouseYaw:
+            state.controls.bit_options.set_invert_mouse_yaw(value);
+            return true;
+        case GameSetting::InvertGamepadPitch:
+            state.controls.bit_options.set_invert_gamepad_pitch(value);
+            return true;
+        case GameSetting::InvertGamepadYaw:
+            state.controls.bit_options.set_invert_gamepad_yaw(value);
+            return true;
+        default:
+            return false;
+    }
+}
+
+auto set_game_setting_value(GameSettingsState& state, GameSetting const id, float value) -> bool {
+    switch (id) {
+        case GameSetting::FrameRateLimit:
+            state.video.frame_rate_limit = value;
+            return true;
+        case GameSetting::ResolutionScale:
+            state.video.resolution_scale = value;
+            return true;
+        case GameSetting::MasterVolume:
+            state.audio.master_volume = value;
+            return true;
+        case GameSetting::MusicVolume:
+            state.audio.music_volume = value;
+            return true;
+        case GameSetting::SfxVolume:
+            state.audio.sfx_volume = value;
+            return true;
+        case GameSetting::UIVolume:
+            state.audio.ui_volume = value;
+            return true;
+        case GameSetting::MouseTurnSensitivity:
+            state.controls.mouse_turn_sensitivity = value;
+            return true;
+        case GameSetting::GamepadTurnSensitivity:
+            state.controls.gamepad_turn_sensitivity = value;
+            return true;
+        case GameSetting::GamepadTurnDeadZone:
+            state.controls.gamepad_turn_dead_zone = value;
+            return true;
+        default:
+            return false;
+    }
 }
 
 auto set_game_setting_value(GameSettingsState& state,
                             GameSetting const id,
-                            GameSettingValue const& value) -> bool {
+                            GameGraphicsPreset value) -> bool {
     switch (id) {
-        case GameSetting::Resolution: {
-            auto const* typed_value{std::get_if<ScreenResolution>(&value)};
-            if (typed_value == nullptr) {
-                return false;
-            }
-            state.video.resolution = *typed_value;
+        case GameSetting::OverallQuality:
+            state.video.overall_quality = value;
             return true;
-        }
-        case GameSetting::WindowMode: {
-            auto const* typed_value{std::get_if<GameWindowMode>(&value)};
-            if (typed_value == nullptr) {
-                return false;
-            }
-            state.video.window_mode = *typed_value;
-            return true;
-        }
-        case GameSetting::VSync: {
-            auto const* typed_value{std::get_if<bool>(&value)};
-            if (typed_value == nullptr) {
-                return false;
-            }
-            state.video.bit_options.set_vsync(*typed_value);
-            return true;
-        }
-        case GameSetting::FrameRateLimit: {
-            auto const* typed_value{std::get_if<float>(&value)};
-            if (typed_value == nullptr) {
-                return false;
-            }
-            state.video.frame_rate_limit = *typed_value;
-            return true;
-        }
-        case GameSetting::ResolutionScale: {
-            auto const* typed_value{std::get_if<float>(&value)};
-            if (typed_value == nullptr) {
-                return false;
-            }
-            state.video.resolution_scale = *typed_value;
-            return true;
-        }
-        case GameSetting::OverallQuality: {
-            auto const* typed_value{std::get_if<GameGraphicsPreset>(&value)};
-            if (typed_value == nullptr) {
-                return false;
-            }
-            state.video.overall_quality = *typed_value;
-            return true;
-        }
-        case GameSetting::ViewDistanceQuality: {
-            auto const* typed_value{std::get_if<GameQualityLevel>(&value)};
-            if (typed_value == nullptr) {
-                return false;
-            }
-            state.video.view_distance_quality = *typed_value;
-            return true;
-        }
-        case GameSetting::AAMethod: {
-            auto const* typed_value{std::get_if<GameAntiAliasingMethod>(&value)};
-            if (typed_value == nullptr) {
-                return false;
-            }
-            state.video.aa_method = *typed_value;
-            return true;
-        }
-        case GameSetting::AAQuality: {
-            auto const* typed_value{std::get_if<GameQualityLevel>(&value)};
-            if (typed_value == nullptr) {
-                return false;
-            }
-            state.video.aa_quality = *typed_value;
-            return true;
-        }
-        case GameSetting::ShadowQuality: {
-            auto const* typed_value{std::get_if<GameQualityLevel>(&value)};
-            if (typed_value == nullptr) {
-                return false;
-            }
-            state.video.shadow_quality = *typed_value;
-            return true;
-        }
-        case GameSetting::GlobalIlluminationQuality: {
-            auto const* typed_value{std::get_if<GameQualityLevel>(&value)};
-            if (typed_value == nullptr) {
-                return false;
-            }
-            state.video.global_illumination_quality = *typed_value;
-            return true;
-        }
-        case GameSetting::ReflectionsQuality: {
-            auto const* typed_value{std::get_if<GameQualityLevel>(&value)};
-            if (typed_value == nullptr) {
-                return false;
-            }
-            state.video.reflections_quality = *typed_value;
-            return true;
-        }
-        case GameSetting::PostProcessingQuality: {
-            auto const* typed_value{std::get_if<GameQualityLevel>(&value)};
-            if (typed_value == nullptr) {
-                return false;
-            }
-            state.video.post_processing_quality = *typed_value;
-            return true;
-        }
-        case GameSetting::TextureQuality: {
-            auto const* typed_value{std::get_if<GameQualityLevel>(&value)};
-            if (typed_value == nullptr) {
-                return false;
-            }
-            state.video.texture_quality = *typed_value;
-            return true;
-        }
-        case GameSetting::EffectsQuality: {
-            auto const* typed_value{std::get_if<GameQualityLevel>(&value)};
-            if (typed_value == nullptr) {
-                return false;
-            }
-            state.video.effects_quality = *typed_value;
-            return true;
-        }
-        case GameSetting::ShadingQuality: {
-            auto const* typed_value{std::get_if<GameQualityLevel>(&value)};
-            if (typed_value == nullptr) {
-                return false;
-            }
-            state.video.shading_quality = *typed_value;
-            return true;
-        }
-        case GameSetting::Bloom: {
-            auto const* typed_value{std::get_if<bool>(&value)};
-            if (typed_value == nullptr) {
-                return false;
-            }
-            state.video.bit_options.set_bloom(*typed_value);
-            return true;
-        }
-        case GameSetting::MotionBlur: {
-            auto const* typed_value{std::get_if<bool>(&value)};
-            if (typed_value == nullptr) {
-                return false;
-            }
-            state.video.bit_options.set_motion_blur(*typed_value);
-            return true;
-        }
-        case GameSetting::MasterVolume: {
-            auto const* typed_value{std::get_if<float>(&value)};
-            if (typed_value == nullptr) {
-                return false;
-            }
-            state.audio.master_volume = *typed_value;
-            return true;
-        }
-        case GameSetting::MusicVolume: {
-            auto const* typed_value{std::get_if<float>(&value)};
-            if (typed_value == nullptr) {
-                return false;
-            }
-            state.audio.music_volume = *typed_value;
-            return true;
-        }
-        case GameSetting::SfxVolume: {
-            auto const* typed_value{std::get_if<float>(&value)};
-            if (typed_value == nullptr) {
-                return false;
-            }
-            state.audio.sfx_volume = *typed_value;
-            return true;
-        }
-        case GameSetting::UIVolume: {
-            auto const* typed_value{std::get_if<float>(&value)};
-            if (typed_value == nullptr) {
-                return false;
-            }
-            state.audio.ui_volume = *typed_value;
-            return true;
-        }
-        case GameSetting::MouseTurnSensitivity: {
-            auto const* typed_value{std::get_if<float>(&value)};
-            if (typed_value == nullptr) {
-                return false;
-            }
-            state.controls.mouse_turn_sensitivity = *typed_value;
-            return true;
-        }
-        case GameSetting::GamepadTurnSensitivity: {
-            auto const* typed_value{std::get_if<float>(&value)};
-            if (typed_value == nullptr) {
-                return false;
-            }
-            state.controls.gamepad_turn_sensitivity = *typed_value;
-            return true;
-        }
-        case GameSetting::GamepadTurnDeadZone: {
-            auto const* typed_value{std::get_if<float>(&value)};
-            if (typed_value == nullptr) {
-                return false;
-            }
-            state.controls.gamepad_turn_dead_zone = *typed_value;
-            return true;
-        }
-        case GameSetting::InvertMousePitch: {
-            auto const* typed_value{std::get_if<bool>(&value)};
-            if (typed_value == nullptr) {
-                return false;
-            }
-            state.controls.bit_options.set_invert_mouse_pitch(*typed_value);
-            return true;
-        }
-        case GameSetting::InvertMouseYaw: {
-            auto const* typed_value{std::get_if<bool>(&value)};
-            if (typed_value == nullptr) {
-                return false;
-            }
-            state.controls.bit_options.set_invert_mouse_yaw(*typed_value);
-            return true;
-        }
-        case GameSetting::InvertGamepadPitch: {
-            auto const* typed_value{std::get_if<bool>(&value)};
-            if (typed_value == nullptr) {
-                return false;
-            }
-            state.controls.bit_options.set_invert_gamepad_pitch(*typed_value);
-            return true;
-        }
-        case GameSetting::InvertGamepadYaw: {
-            auto const* typed_value{std::get_if<bool>(&value)};
-            if (typed_value == nullptr) {
-                return false;
-            }
-            state.controls.bit_options.set_invert_gamepad_yaw(*typed_value);
-            return true;
-        }
+        default:
+            return false;
     }
-    return false;
 }
 
-// NOLINTEND(ioj-no-variant)
+auto set_game_setting_value(GameSettingsState& state, GameSetting const id, GameQualityLevel value)
+    -> bool {
+    switch (id) {
+        case GameSetting::ViewDistanceQuality:
+            state.video.view_distance_quality = value;
+            return true;
+        case GameSetting::AAQuality:
+            state.video.aa_quality = value;
+            return true;
+        case GameSetting::ShadowQuality:
+            state.video.shadow_quality = value;
+            return true;
+        case GameSetting::GlobalIlluminationQuality:
+            state.video.global_illumination_quality = value;
+            return true;
+        case GameSetting::ReflectionsQuality:
+            state.video.reflections_quality = value;
+            return true;
+        case GameSetting::PostProcessingQuality:
+            state.video.post_processing_quality = value;
+            return true;
+        case GameSetting::TextureQuality:
+            state.video.texture_quality = value;
+            return true;
+        case GameSetting::EffectsQuality:
+            state.video.effects_quality = value;
+            return true;
+        case GameSetting::ShadingQuality:
+            state.video.shading_quality = value;
+            return true;
+        default:
+            return false;
+    }
+}
+
+auto set_game_setting_value(GameSettingsState& state,
+                            GameSetting const id,
+                            GameAntiAliasingMethod value) -> bool {
+    switch (id) {
+        case GameSetting::AAMethod:
+            state.video.aa_method = value;
+            return true;
+        default:
+            return false;
+    }
+}
+
 } // namespace ioj
