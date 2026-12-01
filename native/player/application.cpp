@@ -701,7 +701,6 @@ void Application::finish_level(sim::LevelSim& simulation,
         if (saved) {
             new_best_time = *saved;
             profile_browser_.invalidate();
-            publish_profiles();
         } else {
             auto const error{errors_.add(ApplicationError::SaveScore, std::move(saved.error()))};
             if (play_result) {
