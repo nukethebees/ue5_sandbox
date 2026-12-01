@@ -201,6 +201,13 @@
       "targets": [
         "verify-package"
       ]
+    },
+    {
+      "name": "shipping-installer",
+      "configurePreset": "shipping",
+      "targets": [
+        "shipping-installer"
+      ]
     }
   ],
   "testPresets": [
@@ -508,6 +515,28 @@
         {
           "type": "build",
           "name": "shipping-verify-package"
+        }
+      ]
+    },
+    {
+      "name": "shipping-installer",
+      "description": "Build a Win64 setup executable using the existing Development cook",
+      "steps": [
+        {
+          "type": "configure",
+          "name": "shipping"
+        },
+        {
+          "type": "build",
+          "name": "shipping-stage"
+        },
+        {
+          "type": "build",
+          "name": "shipping-archive"
+        },
+        {
+          "type": "build",
+          "name": "shipping-installer"
         }
       ]
     }

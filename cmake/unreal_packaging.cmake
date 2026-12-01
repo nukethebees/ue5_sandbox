@@ -3,11 +3,20 @@ include("${CMAKE_CURRENT_LIST_DIR}/validate_arguments.cmake")
 include("${CMAKE_CURRENT_LIST_DIR}/unreal_arguments.cmake")
 
 function(add_unreal_build_cook_run_target target_name)
-  cmake_parse_arguments(PARSE_ARGV 1 uat "" "COMMENT" "ARGUMENTS")
+  cmake_parse_arguments(PARSE_ARGV 1 uat "" "COMMENT;SHIPPING_OUTPUT" "ARGUMENTS")
 
   ioj_validate_arguments(uat "add_unreal_build_cook_run_target(${target_name})" COMMENT)
 
+  set(clean_output)
+  if(UE_CONFIGURATION STREQUAL "Shipping" AND uat_SHIPPING_OUTPUT)
+    set(clean_output COMMAND "${CMAKE_COMMAND}"
+      "-Dconfiguration_root=${IOJ_GAME_CONFIGURATION_ROOT}"
+      "-Doutput=${uat_SHIPPING_OUTPUT}"
+      -P "${CMAKE_CURRENT_FUNCTION_LIST_DIR}/clean_shipping_output.cmake")
+  endif()
+
   add_custom_target(${target_name}
+    ${clean_output}
     COMMAND
       "${CMAKE_COMMAND}" -E env
       "IOJ_NATIVE_TOOLCHAIN=${IOJ_NATIVE_TOOLCHAIN}"
@@ -56,6 +65,7 @@ function(add_unreal_packaging_targets)
     "${IOJ_GAME_COOK_ROOT}" "${IOJ_GAME_STAGE_ROOT}")
 
   add_unreal_build_cook_run_target(stage
+    SHIPPING_OUTPUT "${IOJ_GAME_STAGE_DIRECTORY}"
     COMMENT "Staging Sandbox ${UE_PLATFORM} ${UE_CONFIGURATION}"
     ARGUMENTS
       -skipcook
@@ -90,6 +100,7 @@ function(add_unreal_packaging_targets)
   endif()
 
   add_unreal_build_cook_run_target(archive
+    SHIPPING_OUTPUT "${IOJ_GAME_ARCHIVE_DIRECTORY}"
     COMMENT "Archiving Sandbox ${UE_PLATFORM} ${UE_CONFIGURATION}"
     ARGUMENTS
       -skipcook
@@ -100,25 +111,28 @@ function(add_unreal_packaging_targets)
       "-archivedirectory=${IOJ_GAME_ARCHIVE_ROOT}"
   )
 
-  # UAT updates archives in place. Retire the two executables from an older stock package.
-  cmake_path(REPLACE_EXTENSION IOJ_GAME_DLL_NAME ".exe" OUTPUT_VARIABLE stock_game_executable)
-  add_custom_command(TARGET archive POST_BUILD
-    COMMAND "${CMAKE_COMMAND}" -E rm -f "${IOJ_GAME_ARCHIVE_DIRECTORY}/Sandbox.exe"
-      "${IOJ_GAME_ARCHIVE_DIRECTORY}/Sandbox/Binaries/Win64/${stock_game_executable}"
-    VERBATIM
-  )
+  # Non-Shipping archives are updated in place and may contain the older stock launcher.
+  if(NOT UE_CONFIGURATION STREQUAL "Shipping")
+    cmake_path(REPLACE_EXTENSION IOJ_GAME_DLL_NAME ".exe" OUTPUT_VARIABLE stock_game_executable)
+    add_custom_command(TARGET archive POST_BUILD
+      COMMAND "${CMAKE_COMMAND}" -E rm -f "${IOJ_GAME_ARCHIVE_DIRECTORY}/Sandbox.exe"
+        "${IOJ_GAME_ARCHIVE_DIRECTORY}/Sandbox/Binaries/Win64/${stock_game_executable}"
+      VERBATIM
+    )
+  endif()
 
+  set(verify_script "${CMAKE_CURRENT_BINARY_DIR}/verify-package.cmake")
+  configure_file("${CMAKE_CURRENT_FUNCTION_LIST_DIR}/verify_package.cmake.in" "${verify_script}.in" @ONLY)
+  file(GENERATE OUTPUT "${verify_script}" INPUT "${verify_script}.in")
   add_custom_target(verify-package
-    COMMAND "${IOJ_GAME_PACKAGE_TOOLS}"
-      --project-root "${PROJECT_SOURCE_DIR}"
-      --package-root "${IOJ_GAME_ARCHIVE_DIRECTORY}"
-      --unreal-pak "${UE_UNREAL_PAK_EXE}"
-      --verification-directory "${IOJ_GAME_VERIFICATION_ROOT}"
-      --configuration "${UE_CONFIGURATION}"
+    COMMAND "${CMAKE_COMMAND}" -P "${verify_script}"
     DEPENDS game-package-tools-host
     WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}"
     COMMENT "Verifying archived Sandbox ${UE_PLATFORM} ${UE_CONFIGURATION}"
     USES_TERMINAL
     VERBATIM
   )
+  if(UE_CONFIGURATION STREQUAL "Shipping")
+    include("${CMAKE_CURRENT_FUNCTION_LIST_DIR}/shipping_installer.cmake")
+  endif()
 endfunction()

@@ -1,0 +1,6 @@
+file(REAL_PATH "${configuration_root}" root)
+file(REAL_PATH "${output}" destination)
+if(NOT destination STREQUAL "${root}/stage/Windows" AND NOT destination STREQUAL "${root}/archive")
+  message(FATAL_ERROR "Unexpected Shipping output directory: ${destination}")
+endif()
+file(REMOVE_RECURSE "${destination}")

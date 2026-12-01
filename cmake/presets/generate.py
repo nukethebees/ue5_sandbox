@@ -533,6 +533,7 @@ def make_unreal_document() -> dict[str, Any]:
         ("shipping-stage", "shipping", "stage"),
         ("shipping-archive", "shipping", "archive"),
         ("shipping-verify-package", "shipping", "verify-package"),
+        ("shipping-installer", "shipping", "shipping-installer"),
     )
     build_presets.extend(
         {
@@ -699,6 +700,16 @@ def make_unreal_document() -> dict[str, Any]:
                     {"type": "build", "name": "shipping-stage"},
                     {"type": "build", "name": "shipping-archive"},
                     {"type": "build", "name": "shipping-verify-package"},
+                ],
+            },
+            {
+                "name": "shipping-installer",
+                "description": "Build a Win64 setup executable using the existing Development cook",
+                "steps": [
+                    {"type": "configure", "name": "shipping"},
+                    {"type": "build", "name": "shipping-stage"},
+                    {"type": "build", "name": "shipping-archive"},
+                    {"type": "build", "name": "shipping-installer"},
                 ],
             },
         ]
