@@ -41,7 +41,7 @@ auto parse_resolution(std::string_view text) -> std::optional<ioj::ScreenResolut
 
 // Parse UTF-8 arguments before starting the engine.
 auto parse_cli_args(int argc, char** argv) -> CliResult {
-    CLI::App app{"Isle of Jebbers player"};
+    CLI::App app{"Isle of Jebbers"};
     argv = app.ensure_utf8(argv);
     app.set_version_flag("--version", std::string{game_version()});
 
