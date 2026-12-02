@@ -1,0 +1,30 @@
+# Package the identity in the archive, including when packaging an earlier build.
+set(player "@IOJ_GAME_ARCHIVE_DIRECTORY@/Sandbox/Binaries/Win64/ioj.exe")
+execute_process(
+  COMMAND "${player}" --version
+  OUTPUT_VARIABLE version OUTPUT_STRIP_TRAILING_WHITESPACE
+  COMMAND_ERROR_IS_FATAL ANY
+)
+execute_process(
+  COMMAND pwsh -NoLogo -NoProfile -NonInteractive -CommandWithArgs
+    "[Diagnostics.FileVersionInfo]::GetVersionInfo($args[0]).ProductVersion" "${player}"
+  OUTPUT_VARIABLE resource_version OUTPUT_STRIP_TRAILING_WHITESPACE
+  COMMAND_ERROR_IS_FATAL ANY
+)
+if(NOT version STREQUAL resource_version OR
+    NOT version MATCHES "^([0-9]+)\\.([0-9]+)\\.([0-9]+)(-dev\\+(unknown|g[0-9a-f]+)(\\.dirty)?)?$")
+  message(FATAL_ERROR "Invalid archived game version: CLI '${version}', resource '${resource_version}'")
+endif()
+
+set(CPACK_PACKAGE_VERSION_MAJOR "${CMAKE_MATCH_1}")
+set(CPACK_PACKAGE_VERSION_MINOR "${CMAKE_MATCH_2}")
+set(CPACK_PACKAGE_VERSION_PATCH "${CMAKE_MATCH_3}")
+set(CPACK_PACKAGE_VERSION "${version}")
+set(CPACK_PACKAGE_FILE_NAME "IOJ-${version}-Win64-Setup")
+string(APPEND CPACK_NSIS_DEFINES "
+VIProductVersion \"${CPACK_PACKAGE_VERSION_MAJOR}.${CPACK_PACKAGE_VERSION_MINOR}.${CPACK_PACKAGE_VERSION_PATCH}.0\"
+VIAddVersionKey /LANG=1033 \"CompanyName\" \"${CPACK_PACKAGE_VENDOR}\"
+VIAddVersionKey /LANG=1033 \"ProductName\" \"${CPACK_PACKAGE_NAME}\"
+VIAddVersionKey /LANG=1033 \"FileDescription\" \"${CPACK_PACKAGE_NAME} Setup\"
+VIAddVersionKey /LANG=1033 \"FileVersion\" \"${version}\"
+VIAddVersionKey /LANG=1033 \"ProductVersion\" \"${version}\"")
