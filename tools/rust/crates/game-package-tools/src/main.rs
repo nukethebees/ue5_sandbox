@@ -35,6 +35,8 @@ struct Request {
     #[arg(long)]
     project_root: PathBuf,
     #[arg(long)]
+    level_scripts: PathBuf,
+    #[arg(long)]
     package_root: PathBuf,
     #[arg(long)]
     unreal_pak: PathBuf,
@@ -307,7 +309,7 @@ fn verify(
             return Err(format!("Personal {} was staged", path.display()).into());
         }
     }
-    let source = project.join("LevelScripts");
+    let source = std::path::absolute(&request.level_scripts)?;
     let mut count = 0;
     for script in files(&source, "scm", true)? {
         let relative = script.strip_prefix(&source)?;

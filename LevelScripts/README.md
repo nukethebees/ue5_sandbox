@@ -14,7 +14,7 @@ Run a saved level headlessly:
 coj benchmark native-simulation --level LevelScripts/BorderSkirmish/BorderSkirmish.scm --seconds 10
 ```
 
-[Level logic](docs/logic.md) · [Edit a map in Unreal](../Source/SandboxEditor/levels/README.md) · [Loading pipeline](../GAME_ARCHITECTURE.md#level-loading)
+[Level logic](docs/logic.md) · [Edit a map in Unreal](../unreal/Source/SandboxEditor/levels/README.md) · [Loading pipeline](../GAME_ARCHITECTURE.md#level-loading)
 
 ## Settings
 

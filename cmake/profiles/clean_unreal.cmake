@@ -6,7 +6,7 @@ if(NOT EXISTS "$ENV{UE_ROOT}/Engine/Build/BatchFiles/Clean.bat")
 endif()
 execute_process(
   COMMAND "$ENV{UE_ROOT}/Engine/Build/BatchFiles/Clean.bat"
-    SandboxEditor Win64 DebugGame "-Project=${workspace}/Sandbox.uproject" -WaitMutex
+    SandboxEditor Win64 DebugGame "-Project=${workspace}/unreal/Sandbox.uproject" -WaitMutex
   WORKING_DIRECTORY "${workspace}"
   COMMAND_ERROR_IS_FATAL ANY
 )

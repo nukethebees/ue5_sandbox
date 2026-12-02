@@ -1,13 +1,13 @@
 # Space combat sandbox
 
-An Unreal Engine 5.8 space combat game with a C++ simulation that also runs outside the editor.
+A C++ space combat game. The [native player](native/player/README.md) runs the simulation and loads the Unreal Engine 5.8 game DLL. The [Unreal project](unreal/Sandbox.uproject) contains the editor, presentation code, and assets.
 
 ## Setup
 
 Prerequisites:
 
 - Windows with Developer Mode enabled. Win64 game builds use the [patched Unreal Engine 5.8.4 source tree](unreal/engine/README.md).
-- Visual Studio C++ tools with MSVC 14.50.35717 and Windows SDK 10.0.22621.0 ([project pins](Config/DefaultEngine.ini))
+- Visual Studio C++ tools with MSVC 14.50.35717 and Windows SDK 10.0.22621.0 ([project pins](unreal/Config/DefaultEngine.ini))
 - Clang 24 with `clang-cl` and `clang-format`, plus DirectX Shader Compiler (`dxc`)
 - CMake 4.4.2+, Ninja, ccache, Git, Python 3, and PowerShell 7
 - Rust via rustup, which selects the project's pinned toolchain
@@ -67,10 +67,10 @@ ctest --test-dir out/build/native -L '^native-simulation$' -LE 'soak|compile-con
 - [Game architecture](GAME_ARCHITECTURE.md)
 - [Author a level](LevelScripts/README.md)
 - [Regenerate C++ or assets](native/lispb/README.md)
-- [Open a shader or UI showcase](Plugins/SandboxExperiments/README.md)
+- [Open a shader or UI showcase](unreal/Plugins/SandboxExperiments/README.md)
 - [Compare revisions or capture a trace](docs/benchmarks.md)
 - [Run the developer tools](tools/README.md)
 
-[Native libraries](native/README.md) · [Unreal plugins](Plugins/README.md) · [Material sources](FabAssets.md)
+[Native libraries](native/README.md) · [Unreal plugins](unreal/Plugins/README.md) · [Material sources](unreal/FabAssets.md)
 
 [Build ownership](cmake/ARCHITECTURE.md) · [CMake style](cmake/STYLE.md) · [Native C++ policy](docs/native-policy.md) · [Clang-tidy](docs/clang-tidy.md)

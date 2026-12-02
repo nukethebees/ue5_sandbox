@@ -10,7 +10,7 @@ Use this skill for authored-level work: designing encounters, modifying level la
 ## Workflow
 
 1. Inspect the level DSL before changing S7 scripts. Use the [level guide](../../../LevelScripts/README.md) for examples and the [S7 input schema](../../../lispb/schema/level_inputs.lispb) for record fields.
-2. Inspect relevant existing levels in `LevelScripts/` and, when applicable, authored maps in `Content/Levels/`.
+2. Inspect relevant existing levels in `LevelScripts/` and, when applicable, authored maps in `unreal/Content/Levels/`.
 3. Understand the requested gameplay goal, including the intended player experience and success conditions.
 4. Make the smallest coherent level change that achieves that goal.
 5. Use the `native-level-authoring` CTest label for DSL and catalog changes. Use `debug-game-level-tests` for Unreal level loading.

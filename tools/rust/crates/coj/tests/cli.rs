@@ -100,7 +100,7 @@ fn nested_linked_worktree_preserves_build_output_and_runs_preparation() {
         fs::write(path.join("keep.txt"), "original").unwrap();
     }
     fs::write(root.join("untracked.txt"), "source").unwrap();
-    let settings = root.join("Saved/Config/WindowsEditor/EditorPerProjectUserSettings.ini");
+    let settings = root.join("unreal/Saved/Config/WindowsEditor/EditorPerProjectUserSettings.ini");
     fs::create_dir_all(settings.parent().unwrap()).unwrap();
     fs::write(
         &settings,
@@ -142,7 +142,7 @@ fn invalid_saved_settings_warn_and_allow_code_generation() {
     let directory = fixture();
     let settings = directory
         .path()
-        .join("Saved/Config/WindowsEditor/EditorPerProjectUserSettings.ini");
+        .join("unreal/Saved/Config/WindowsEditor/EditorPerProjectUserSettings.ini");
     fs::create_dir_all(settings.parent().unwrap()).unwrap();
     fs::write(&settings, [0xff]).unwrap();
 
@@ -188,7 +188,7 @@ fn failed_code_generation_returns_failure() {
     assert!(!output.status.success());
     assert!(String::from_utf8_lossy(&output.stderr).contains("cmake failed"));
     assert!(String::from_utf8_lossy(&output.stdout).contains("Generating code"));
-    assert!(!directory.path().join("Saved").exists());
+    assert!(!directory.path().join("unreal/Saved").exists());
     assert_eq!(
         fs::read_to_string(directory.path().join("phases.txt")).unwrap(),
         "presets\n"

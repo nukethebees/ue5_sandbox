@@ -15,7 +15,8 @@ impl Fixture {
     fn new() -> Self {
         let root = ioj_test_support::temp_dir("package tools ");
         let request = Request {
-            project_root: root.path().join("project root"),
+            project_root: root.path().join("unreal"),
+            level_scripts: root.path().join("LevelScripts"),
             package_root: root.path().join("package root"),
             unreal_pak: root.path().join("tool with spaces.exe"),
             verification_directory: root.path().join("artifacts"),
@@ -38,8 +39,8 @@ impl Fixture {
         ] {
             write(&request.package_root.join(path));
         }
+        write(&request.level_scripts.join("Nested/Scenario.scm"));
         for path in [
-            "LevelScripts/Nested/Scenario.scm",
             "Content/UI/DA_ui_data.uasset",
             "Plugins/SpaceGame/SpaceGame.uplugin",
             "Plugins/SandboxShaders/SandboxShaders.uplugin",
@@ -163,10 +164,10 @@ fn missing_files_and_containers_are_rejected() {
 fn personal_script_is_never_shipped_and_factory_scripts_are_loose() {
     let fixture = Fixture::new();
     for filename in ["user-settings.scm", "preferences.scm"] {
-        let personal = Path::new("LevelScripts/Settings").join(filename);
-        write(&fixture.request.project_root.join(&personal));
+        let personal = Path::new("Settings").join(filename);
+        write(&fixture.request.level_scripts.join(&personal));
         assert_eq!(fixture.verify().unwrap(), 1);
-        let staged = fixture.request.package_root.join("Sandbox").join(personal);
+        let staged = fixture.request.package_root.join("Sandbox/LevelScripts").join(personal);
         write(&staged);
         assert!(fixture.verify().unwrap_err().to_string().contains(filename));
         fs::remove_file(staged).unwrap();
@@ -299,6 +300,8 @@ fn cli_requires_all_paths_and_known_configuration() {
         "game-package-tools",
         "--project-root",
         "project",
+        "--level-scripts",
+        "LevelScripts",
         "--package-root",
         "package",
         "--unreal-pak",

@@ -35,6 +35,7 @@ class Project {
     };
     std::vector<Documentation> documentation;
     std::filesystem::path root;
+    std::filesystem::path unreal_project_root;
     [[nodiscard]] auto strings() const -> Strings& { return *strings_; }
     [[nodiscard]] auto find_target(std::string_view name) const -> std::optional<TargetId>;
     [[nodiscard]] auto target_ids() const -> std::span<TargetId const> { return order_; }

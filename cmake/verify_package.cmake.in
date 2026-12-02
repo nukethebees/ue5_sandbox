@@ -1,6 +1,7 @@
 execute_process(
   COMMAND "@IOJ_GAME_PACKAGE_TOOLS@"
-    --project-root "@PROJECT_SOURCE_DIR@"
+    --project-root "@IOJ_UNREAL_PROJECT_DIR@"
+    --level-scripts "@PROJECT_SOURCE_DIR@/LevelScripts"
     --package-root "@IOJ_GAME_ARCHIVE_DIRECTORY@"
     --unreal-pak "@UE_UNREAL_PAK_EXE@"
     --verification-directory "@IOJ_GAME_VERIFICATION_ROOT@"

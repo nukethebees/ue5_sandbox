@@ -48,7 +48,7 @@ if(NOT EXISTS "${UE_UNREAL_PAK_EXE}")
     "Expected to find '${UE_UNREAL_PAK_EXE}'.")
 endif()
 
-set(IOJ_UPROJECT "${PROJECT_SOURCE_DIR}/Sandbox.uproject")
+set(IOJ_UPROJECT "${IOJ_UNREAL_PROJECT_DIR}/Sandbox.uproject")
 if(DEFINED ENV{IOJ_GAME_ARTIFACT_ROOT} AND
     NOT "$ENV{IOJ_GAME_ARTIFACT_ROOT}" STREQUAL "")
   set(sandbox_game_artifact_root_default "$ENV{IOJ_GAME_ARTIFACT_ROOT}")
@@ -74,7 +74,7 @@ configure_file("${PROJECT_SOURCE_DIR}/cmake/unreal-paths.json.in"
 include("${PROJECT_SOURCE_DIR}/cmake/unreal.cmake")
 include("${PROJECT_SOURCE_DIR}/cmake/unreal_packaging.cmake")
 
-add_subdirectory(build)
+add_subdirectory(cmake)
 
 set(IOJ_UNIT_AUTOMATION_FILTERS
   SandboxEditor.Authoring

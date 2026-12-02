@@ -35,9 +35,9 @@ function(sandbox_add_dxc_shader_test)
   )
 endfunction()
 
-set(sandbox_ui_shader_root "${PROJECT_SOURCE_DIR}/Plugins/SandboxUI/Shaders/Private")
-set(sandbox_shaders_root "${PROJECT_SOURCE_DIR}/Plugins/SandboxShaders/Shaders")
-set(space_game_shader_root "${PROJECT_SOURCE_DIR}/Plugins/SpaceGame/Shaders/Private")
+set(sandbox_ui_shader_root "${IOJ_UNREAL_PROJECT_DIR}/Plugins/SandboxUI/Shaders/Private")
+set(sandbox_shaders_root "${IOJ_UNREAL_PROJECT_DIR}/Plugins/SandboxShaders/Shaders")
+set(space_game_shader_root "${IOJ_UNREAL_PROJECT_DIR}/Plugins/SpaceGame/Shaders/Private")
 
 set(heatmap_rdg_shader "${sandbox_ui_shader_root}/HeatmapRDG/HeatmapRDG.usf")
 sandbox_add_dxc_shader_test(

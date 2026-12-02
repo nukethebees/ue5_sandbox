@@ -76,7 +76,7 @@ auto ProjectParser::parse(codegen::sexpr::SourceFileId file,
     }
 
     Fields const project_fields{parser_, syntax_.forms(forms).front(), "lispb-project", 0};
-    project_fields.validate({P::language_version, P::project_root},
+    project_fields.validate({P::language_version, P::project_root, P::unreal_project_root},
                             {"cpp-schema", "slate", "kernel", "material", "group"});
     if (parser_.text(project_fields.required(P::language_version), "language version") != "1") {
         parser_.fail(project_fields.required(P::language_version),
@@ -87,6 +87,12 @@ auto ProjectParser::parse(codegen::sexpr::SourceFileId file,
     project.root = (project_path.parent_path() /
                     parser_.text(project_fields.required(P::project_root), "project root"))
                        .lexically_normal();
+    auto const unreal_root{project_fields.optional(P::unreal_project_root)};
+    project.unreal_project_root =
+        unreal_root
+            ? (project.root / parser_.text(*unreal_root, "Unreal project root")).lexically_normal()
+            : project.root;
+
     std::optional<DiagnosticId> first_error;
     for (auto const declaration : project_fields.declarations()) {
         try {

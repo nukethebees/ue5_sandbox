@@ -22,7 +22,7 @@ Replace the placeholder with the path printed by preparation. For two commits, p
 | Frame memory | `coj benchmark frame-memory-level --seconds 20` |
 | Unreal instances | `coj benchmark sandbox-ismc --instances 1000 --warmup-seconds 1 --seconds 2` |
 
-For Unreal instance runs, enable `SandboxISMCLab` in `Sandbox.uproject` and rebuild the editor in each revision. Use `sandbox-ismc-revision-ab` for comparisons. Inspect `metrics.csv`, `result.json`, and the Insights `capture.utrace` in the printed directory.
+For Unreal instance runs, enable `SandboxISMCLab` in the [Unreal project](../unreal/Sandbox.uproject) and rebuild the editor in each revision. Use `sandbox-ismc-revision-ab` for comparisons. Inspect `metrics.csv`, `result.json`, and the Insights `capture.utrace` in the printed directory.
 
 ## Capture a native Tracy trace
 

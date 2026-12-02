@@ -252,9 +252,9 @@ pub enum CameraMode {
 pub struct GpuOptions {
     #[arg(long)]
     pub editor: Option<PathBuf>,
-    #[arg(long, default_value = "Sandbox.uproject")]
+    #[arg(long, default_value = "unreal/Sandbox.uproject")]
     pub project: PathBuf,
-    #[arg(long, default_value = "Saved/Benchmarks/GpuStarfield")]
+    #[arg(long, default_value = "unreal/Saved/Benchmarks/GpuStarfield")]
     pub output: PathBuf,
     #[arg(long, default_value = "10000,100000,1000000")]
     pub counts: String,

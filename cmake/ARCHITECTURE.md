@@ -7,7 +7,10 @@ flowchart TD
     C --> G[Generated inputs]
     N --> U[UnrealBuildTool]
     G --> U
-    U --> E[Editor and game]
+    U --> E[Editor]
+    U --> D[Unreal game DLL]
+    C --> H[Native player executable]
+    D -->|linked by| H
 ```
 
 Regenerate presets with `coj presets` and verify with `coj presets --check`. Edit Unreal modules in their `.Build.cs` files and targets in `.Target.cs` files. [Build and play](../README.md#build-and-play) · [Tests](../README.md#tests) · [CMake style](STYLE.md)

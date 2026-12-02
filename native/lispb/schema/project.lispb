@@ -30,6 +30,7 @@
     :helpers (to-serialized-string)
     (value language_version :serialized-name "language-version")
     (value project_root :serialized-name "project-root")
+    (value unreal_project_root :serialized-name "unreal-project-root")
     (value types :serialized-name "types")
     (value sources :serialized-name "sources")
     (value output_root :serialized-name "output-root")

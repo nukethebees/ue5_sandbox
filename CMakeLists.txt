@@ -52,6 +52,7 @@ sandbox_add_rust_host_tool(
   IOJ_BENCHMARK_TOOLS
 )
 
+set(IOJ_UNREAL_PROJECT_DIR "${PROJECT_SOURCE_DIR}/unreal")
 add_subdirectory(native)
 add_subdirectory(tools)
 add_subdirectory(lispb/materials)

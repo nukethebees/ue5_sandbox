@@ -158,7 +158,16 @@ pub fn run_staged(arguments: &[OsString]) -> Result<i32, String> {
     )
 }
 
-fn project_files(root: &Path, engine: &Path, toolchain: &str) -> Result<i32, String> {
+// The installed command also operates on worktrees from before the project moved.
+pub fn project_directory(root: &Path) -> PathBuf {
+    if root.join("Sandbox.uproject").is_file() {
+        root.to_owned()
+    } else {
+        root.join("unreal")
+    }
+}
+
+fn project_files(root: &Path, project: &Path, engine: &Path, toolchain: &str) -> Result<i32, String> {
     let directory = root.join(engine).join("Engine/Build/BatchFiles");
     let generate = directory.join("GenerateProjectFiles.bat");
     let mut command = if generate.is_file() {
@@ -170,10 +179,7 @@ fn project_files(root: &Path, engine: &Path, toolchain: &str) -> Result<i32, Str
     };
     status(
         command
-            .arg(format!(
-                "-Project={}",
-                root.join("Sandbox.uproject").display()
-            ))
+            .arg(format!("-Project={}", project.display()))
             .args(["-Game", "-WaitMutex"])
             .env("IOJ_NATIVE_TOOLCHAIN", toolchain)
             .current_dir(root),
@@ -192,9 +198,10 @@ pub fn run(arguments: &[OsString]) -> Result<i32, String> {
         native_toolchain,
     } = args.operation
     {
-        let (engine, configured_toolchain) = if let Some(build) = build_dir {
+        let (project, engine, configured_toolchain) = if let Some(build) = build_dir {
             let settings = settings(&build)?;
             (
+                PathBuf::from(value(&settings, "project")?),
                 PathBuf::from(value(&settings, "engine_root")?),
                 value(&settings, "native_toolchain")?.to_owned(),
             )
@@ -207,12 +214,14 @@ pub fn run(arguments: &[OsString]) -> Result<i32, String> {
                 })
                 .ok_or("Set UE_ROOT or pass --ue-root for project-file generation")?;
             (
+                project_directory(&root).join("Sandbox.uproject"),
                 engine,
                 std::env::var("IOJ_NATIVE_TOOLCHAIN").unwrap_or_else(|_| "clang-cl".into()),
             )
         };
         return project_files(
             &root,
+            &project,
             &engine,
             native_toolchain.as_deref().unwrap_or(&configured_toolchain),
         );
@@ -260,24 +269,26 @@ pub fn run(arguments: &[OsString]) -> Result<i32, String> {
         return Ok(code);
     }
     let settings = settings(&build)?;
-    let base = || -> Result<Command, String> {
-        let mut command = Command::new(value(&settings, "editor_cmd")?);
-        command.arg(value(&settings, "project")?).current_dir(&root);
-        Ok(command)
+    let project = Path::new(value(&settings, "project")?);
+    let editor = value(&settings, "editor_cmd")?;
+    let base = || {
+        let mut command = Command::new(editor);
+        command.arg(project).current_dir(&root);
+        command
     };
     if let Some(artifact) = artifact {
-        let mut command = base()?;
+        let artifacts = project.with_file_name("Intermediate").join("MaterialGen");
+        let mut command = base();
         command.arg("-run=MaterialSynth");
         if artifact == "all" {
-            command.arg(format!("-ArtifactDirectory={}", root.join("Intermediate/MaterialGen").display()))
+            command.arg(format!("-ArtifactDirectory={}", artifacts.display()))
                 .arg("-ArtifactList=UiGlowComposite,RadarDisplay,EnergyShield,SpaceEnergyField,GlowingCross,VertexRipple,ConstructionSpawn,PlanetAtmosphere,PlanetSurface,TacticalScan,CelestialAnalytic")
                 .arg("-GenerateAll");
         } else {
             command
                 .arg(format!(
                     "-Artifact={}",
-                    root.join(format!("Intermediate/MaterialGen/{artifact}.smat"))
-                        .display()
+                    artifacts.join(format!("{artifact}.smat")).display()
                 ))
                 .arg("-Generate");
         }
@@ -295,7 +306,7 @@ pub fn run(arguments: &[OsString]) -> Result<i32, String> {
             return Ok(code);
         }
     }
-    let mut command = base()?;
+    let mut command = base();
     command.arg(format!("-run={commandlet}"));
     if commandlet == "ResavePackages" {
         command.args(["-projectonly", "-fixupredirects", "-unattended"]);

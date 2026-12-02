@@ -18,7 +18,7 @@ Compare the release commit and patched tree with the IDs above. Register the che
 The game configuration requires the engine's Development UnrealPak executable. If it is missing after setting up the Epic source checkout, build it from the game repository before configuring.
 
 ```powershell
-cmake -E env coj unreal-build --build-script "$engine/Engine/Build/BatchFiles/RunUBT.bat" --target UnrealPak --platform Win64 --configuration Development --project Sandbox.uproject --native-toolchain clang-cl
+cmake -E env coj unreal-build --build-script "$engine/Engine/Build/BatchFiles/RunUBT.bat" --target UnrealPak --platform Win64 --configuration Development --project unreal/Sandbox.uproject --native-toolchain clang-cl
 ```
 
 When migrating a worktree that built against an older engine, move the project's and plugins' generated `Intermediate/Build/Win64` directories aside while builds are stopped. Unreal can otherwise reuse precompiled headers that reference the old checkout. Reconfigure each Unreal CMake build directory with `-DUE_ROOT=C:/dev/UE5.8.4`, then regenerate IDE files with `coj unreal project-files --build-dir out/build/debug-game`.

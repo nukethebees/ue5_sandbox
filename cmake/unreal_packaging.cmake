@@ -81,20 +81,20 @@ function(add_unreal_packaging_targets)
   add_custom_command(TARGET stage POST_BUILD
     COMMAND "${CMAKE_COMMAND}" -E copy_if_different
       "$<TARGET_FILE:IojPlayer>" "${staged_host_directory}/"
+    COMMAND "${CMAKE_COMMAND}" -E compare_files
+      "$<TARGET_FILE:ioj::unreal_game>" "${staged_host_directory}/${IOJ_GAME_DLL_NAME}"
     COMMAND "${CMAKE_COMMAND}"
       "-Druntime_dlls=$<TARGET_RUNTIME_DLLS:IojPlayer>"
       "-Ddestination=${staged_host_directory}"
       -P "${PROJECT_SOURCE_DIR}/cmake/stage_runtime_dependencies.cmake"
-    COMMAND "${CMAKE_COMMAND}" -E compare_files
-      "${PROJECT_SOURCE_DIR}/Binaries/Win64/${IOJ_GAME_DLL_NAME}" "${staged_host_directory}/${IOJ_GAME_DLL_NAME}"
     VERBATIM
   )
 
   if(UE_CONFIGURATION STREQUAL "Development")
     add_custom_command(TARGET stage POST_BUILD
-      COMMAND "${CMAKE_COMMAND}" -E make_directory "${PROJECT_SOURCE_DIR}/Saved"
+      COMMAND "${CMAKE_COMMAND}" -E make_directory "${IOJ_UNREAL_PROJECT_DIR}/Saved"
       COMMAND "${CMAKE_COMMAND}" -E copy_if_different
-        "${CMAKE_CURRENT_BINARY_DIR}/IojPlayer.path" "${PROJECT_SOURCE_DIR}/Saved/IojPlayer.path"
+        "${CMAKE_CURRENT_BINARY_DIR}/IojPlayer.path" "${IOJ_UNREAL_PROJECT_DIR}/Saved/IojPlayer.path"
       VERBATIM
     )
   endif()

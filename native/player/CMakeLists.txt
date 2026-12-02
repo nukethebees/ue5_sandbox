@@ -1,0 +1,61 @@
+add_executable(IojPlayer WIN32)
+add_dependencies(IojPlayer game-version)
+set_target_properties(IojPlayer PROPERTIES OUTPUT_NAME ioj)
+target_include_directories(IojPlayer
+  PRIVATE
+    "${PROJECT_SOURCE_DIR}/native"
+    "${CMAKE_CURRENT_SOURCE_DIR}/include"
+    "$<$<COMPILE_LANGUAGE:RC>:${CMAKE_C_STANDARD_INCLUDE_DIRECTORIES}>"
+)
+target_compile_definitions(IojPlayer
+  PRIVATE
+    SDL_MAIN_HANDLED
+)
+target_sources(IojPlayer
+  PRIVATE
+    "${IOJ_GAME_VERSION_DIR}/ioj.rc"
+    main.cpp
+    cli_args.cpp
+    application.cpp
+    application_menu.cpp
+    application_profiles.cpp
+    application_settings.cpp
+    input/input_system.cpp
+    input/physical/physical_input_system.cpp
+    level_controls.cpp
+    engine.cpp
+    windows/engine.cpp
+    window.cpp
+    windows/window.cpp
+    display.cpp
+    windows/system.cpp
+    windows/system_capabilities.cpp
+)
+target_link_options(IojPlayer
+  PRIVATE
+    /ENTRY:mainCRTStartup
+)
+target_link_libraries(IojPlayer
+  PRIVATE
+    ioj::unreal_game
+    CLI11::CLI11
+    CpuFeatures::cpu_features
+    SDL3::SDL3-static
+    TBB::tbb
+    advapi32
+    comctl32
+    native-level-authoring-s7
+    native-profiles
+    native-presentation-bridge
+    native-simulation
+    sbx-mimalloc
+    native-levels
+    native-core
+    ioj_build_configuration
+    shell32
+    ole32
+    uuid
+    user32
+)
+# FSandboxCoreModule owns the game process's profiler lifetime.
+ioj_copy_runtime_dependencies(IojPlayer)

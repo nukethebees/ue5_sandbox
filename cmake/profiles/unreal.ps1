@@ -7,11 +7,12 @@ param(
 
 $ErrorActionPreference = 'Stop'
 $workspace = (Resolve-Path (Join-Path $PSScriptRoot '../..')).Path
-$configuration = Join-Path $workspace 'Saved/UnrealBuildTool/BuildConfiguration.xml'
+$project = Join-Path $workspace 'unreal'
+$configuration = Join-Path $project 'Saved/UnrealBuildTool/BuildConfiguration.xml'
 
 if ($Operation -eq 'Clean') {
-    $roots = @($workspace)
-    foreach ($plugin in Get-ChildItem -LiteralPath (Join-Path $workspace 'Plugins') -Directory) {
+    $roots = @($project)
+    foreach ($plugin in Get-ChildItem -LiteralPath (Join-Path $project 'Plugins') -Directory) {
         $roots += $plugin.FullName
     }
     $targets = @()
@@ -20,8 +21,8 @@ if ($Operation -eq 'Clean') {
             $candidate = Join-Path $root $relative
             if (Test-Path -LiteralPath $candidate) {
                 $resolved = (Resolve-Path -LiteralPath $candidate).Path
-                if (-not $resolved.StartsWith($workspace + '\', [StringComparison]::OrdinalIgnoreCase)) {
-                    throw "Clean target outside workspace: $resolved"
+                if (-not $resolved.StartsWith($project + '\', [StringComparison]::OrdinalIgnoreCase)) {
+                    throw "Clean target outside Unreal project: $resolved"
                 }
                 $targets += $resolved
             }

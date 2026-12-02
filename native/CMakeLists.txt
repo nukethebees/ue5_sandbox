@@ -1,4 +1,4 @@
-set(IOJ_NATIVE_OUTPUT_ROOT "${PROJECT_SOURCE_DIR}/Binaries/Native")
+set(IOJ_NATIVE_OUTPUT_ROOT "${PROJECT_SOURCE_DIR}/out/native-libs")
 
 add_library(sandbox_native_no_rtti INTERFACE)
 add_library(sandbox::native_no_rtti ALIAS sandbox_native_no_rtti)
@@ -79,6 +79,9 @@ add_subdirectory(presentation)
 add_subdirectory(level_authoring)
 add_subdirectory(simulation_benchmark)
 add_subdirectory(shaders)
+if(IOJ_WITH_UNREAL)
+  add_subdirectory(player)
+endif()
 
 add_custom_target(native-tests
   DEPENDS

@@ -190,13 +190,14 @@ auto Compiler::compile(Project const& project,
             auto const paths{project.sources(target)};
             assert(paths.size() == 1);
             auto const source{project.root / paths.front()};
-            auto const file{storage_.sources.load(source, paths.front().generic_string())};
+            auto const unreal_path{source.lexically_relative(project.unreal_project_root)};
+            auto const file{storage_.sources.load(source, unreal_path.generic_string())};
             compile_material(storage_.syntax,
                              file,
                              material_,
                              compilation,
                              source,
-                             project.root,
+                             project.unreal_project_root,
                              output.filename(),
                              emit);
             output_.publication = {.path_base = output.parent_path(),

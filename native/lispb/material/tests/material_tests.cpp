@@ -79,9 +79,8 @@ auto node_count(MaterialIR const& material, NodeKind const kind) -> std::ptrdiff
 }
 
 TEST(MaterialFrontend, LowersUiGlowGoldenSourceWithStableHandles) {
-    auto const source_path{std::filesystem::path{IOJ_PROJECT_SOURCE_DIR} /
-                           "Plugins/SandboxUI/Source/SandboxUI/Private/materials/"
-                           "UiGlowComposite.lispb"};
+    std::filesystem::path const source_path{
+        "Plugins/SandboxUI/Source/SandboxUI/Private/materials/UiGlowComposite.lispb"};
     AnalyzedMaterial const result{source_path.generic_string(), read(source_path)};
     ASSERT_TRUE(result.diagnostics.empty()) << result.diagnostics.front().message;
     auto const& material{result.material};
@@ -128,16 +127,14 @@ TEST(MaterialFrontend, LowersVertexColourForProceduralRendererMaterials) {
 }
 
 TEST(CompiledMaterial, RoundTripsDeterministically) {
-    auto const source_path{std::filesystem::path{IOJ_PROJECT_SOURCE_DIR} /
-                           "Plugins/SandboxUI/Source/SandboxUI/Private/materials/"
-                           "UiGlowComposite.lispb"};
+    std::filesystem::path const source_path{
+        "Plugins/SandboxUI/Source/SandboxUI/Private/materials/UiGlowComposite.lispb"};
     auto const source{read(source_path)};
     AnalyzedMaterial const analysis{source_path.generic_string(), source};
     ASSERT_TRUE(analysis.diagnostics.empty()) << analysis.diagnostics.front().message;
     auto const source_bytes{
         std::span{reinterpret_cast<std::uint8_t const*>(source.data()), source.size()}};
-    std::string_view const relative_path{
-        "Plugins/SandboxUI/Source/SandboxUI/Private/materials/UiGlowComposite.lispb"};
+    auto const relative_path{source_path.generic_string()};
     auto const source_hash{sha256(source_bytes)};
     auto const& material{analysis.material};
 
@@ -180,9 +177,8 @@ TEST(CompiledMaterial, RejectsWrongVersionCorruptionAndTrailingData) {
 }
 
 TEST(MaterialFrontend, LowersWorldSurfaceSettingsInstanceDataAndOpacity) {
-    auto const source_path{std::filesystem::path{IOJ_PROJECT_SOURCE_DIR} /
-                           "Plugins/SpaceGame/Source/SpaceGamePresentation/Private/materials/"
-                           "SoftTargetWorld.lispb"};
+    std::filesystem::path const source_path{
+        "Plugins/SpaceGame/Source/SpaceGamePresentation/Private/materials/SoftTargetWorld.lispb"};
     AnalyzedMaterial const result{source_path.generic_string(), read(source_path)};
     ASSERT_TRUE(result.diagnostics.empty()) << result.diagnostics.front().message;
     auto const& material{result.material};
@@ -320,18 +316,18 @@ TEST(MaterialFrontend, SupportsEveryNumericExpressionAndPropagatesTypes) {
 }
 
 TEST(MaterialFrontend, LowersMigratedMaterialsToNativeScaffoldingAndTypedShaderLeaves) {
-    auto const source_root{std::filesystem::path{IOJ_PROJECT_SOURCE_DIR}};
-    auto const experiments{
-        source_root / "Plugins/SandboxExperiments/Source/SbxShadersExperiments/Private/materials"};
-    for (auto const& source_path : {experiments / "RadarDisplay.lispb",
-                                    experiments / "EnergyShield.lispb",
-                                    experiments / "SpaceEnergyFieldDisplay.lispb",
-                                    source_root / "Source/Sandbox/materials/GlowingCross.lispb",
-                                    experiments / "VertexRipple.lispb",
-                                    experiments / "ConstructionSpawn.lispb",
-                                    experiments / "PlanetAtmosphere.lispb",
-                                    experiments / "PlanetSurface.lispb",
-                                    experiments / "TacticalScan.lispb"}) {
+    std::filesystem::path const experiments{
+        "Plugins/SandboxExperiments/Source/SbxShadersExperiments/Private/materials"};
+    for (auto const& source_path :
+         {experiments / "RadarDisplay.lispb",
+          experiments / "EnergyShield.lispb",
+          experiments / "SpaceEnergyFieldDisplay.lispb",
+          std::filesystem::path{"Source/Sandbox/materials/GlowingCross.lispb"},
+          experiments / "VertexRipple.lispb",
+          experiments / "ConstructionSpawn.lispb",
+          experiments / "PlanetAtmosphere.lispb",
+          experiments / "PlanetSurface.lispb",
+          experiments / "TacticalScan.lispb"}) {
         SCOPED_TRACE(source_path.generic_string());
         AnalyzedMaterial const result{source_path.generic_string(), read(source_path)};
         ASSERT_TRUE(result.diagnostics.empty()) << result.diagnostics.front().message;

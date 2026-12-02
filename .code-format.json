@@ -2,15 +2,15 @@
   "Roots": [
     "native",
     "tools",
-    "Source",
-    "Plugins/USFLoader",
-    "Plugins/SandboxCore",
-    "Plugins/SandboxEditorTools",
-    "Plugins/SandboxISMC",
-    "Plugins/SandboxMaterialExprs",
-    "Plugins/SandboxShaders",
-    "Plugins/SandboxUI",
-    "Plugins/SpaceGame"
+    "unreal/Source",
+    "unreal/Plugins/USFLoader",
+    "unreal/Plugins/SandboxCore",
+    "unreal/Plugins/SandboxEditorTools",
+    "unreal/Plugins/SandboxISMC",
+    "unreal/Plugins/SandboxMaterialExprs",
+    "unreal/Plugins/SandboxShaders",
+    "unreal/Plugins/SandboxUI",
+    "unreal/Plugins/SpaceGame"
   ],
   "Extensions": [
     ".cpp",

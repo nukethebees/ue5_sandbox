@@ -180,7 +180,7 @@ fn unreal_routes_builds_arguments_order_and_failure_without_engine() {
     fs::write(
         build.join("unreal-paths.json"),
         serde_json::to_vec(&serde_json::json!({
-            "editor":editor,"editor_cmd":editor,"project":root.join("Sandbox.uproject"),
+            "editor":editor,"editor_cmd":editor,"project":root.join("unreal/Sandbox.uproject"),
             "staged_executable":editor,"staged_directory":root,
         }))
         .unwrap(),
@@ -203,6 +203,7 @@ fn unreal_routes_builds_arguments_order_and_failure_without_engine() {
     let text = fs::read_to_string(root.join("invocations.txt")).unwrap();
     assert!(text.contains("bEnabled=False"));
     assert!(text.contains("-WaitForDebugger"));
+    assert!(text.replace('\\', "/").contains("unreal/Intermediate/MaterialGen/SoftTargetWorld.smat"));
     assert!(
         text.find("SoftTargetWorld.smat").unwrap()
             < text.find("-run=GenerateWorldSoftTargetAssets").unwrap()
@@ -243,6 +244,13 @@ fn project_files_support_both_engine_layouts_without_configure() {
     );
     fs::write(scripts.join("Build.bat"), &script).unwrap();
     for source in [false, true] {
+        let project = if source {
+            root.join("unreal/Sandbox.uproject")
+        } else {
+            root.join("Sandbox.uproject")
+        };
+        fs::create_dir_all(project.parent().unwrap()).unwrap();
+        fs::write(&project, "{}").unwrap();
         if source {
             fs::write(scripts.join("GenerateProjectFiles.bat"), &script).unwrap();
         }
@@ -254,8 +262,10 @@ fn project_files_support_both_engine_layouts_without_configure() {
         assert!(result.status.success(), "{result:?}");
         let text = fs::read_to_string(root.join("args.txt")).unwrap();
         assert_eq!(text.contains("-ProjectFiles"), !source);
+        assert!(text.replace('\\', "/").contains(&project.to_string_lossy().replace('\\', "/")));
         assert!(text.contains("-Game -WaitMutex"));
         assert!(text.contains("clang-cl"));
         assert!(!root.join("out").exists());
+        fs::remove_file(project).unwrap();
     }
 }

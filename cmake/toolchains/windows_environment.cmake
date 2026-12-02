@@ -1,7 +1,7 @@
 include_guard(GLOBAL)
 include("${CMAKE_CURRENT_LIST_DIR}/../msvc_environment.cmake")
 
-set(windows_settings_file "${CMAKE_CURRENT_LIST_DIR}/../../Config/DefaultEngine.ini")
+set(windows_settings_file "${CMAKE_CURRENT_LIST_DIR}/../../unreal/Config/DefaultEngine.ini")
 set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${windows_settings_file}")
 file(STRINGS "${windows_settings_file}" windows_settings_lines)
 set(in_windows_settings FALSE)

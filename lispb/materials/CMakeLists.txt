@@ -1,13 +1,13 @@
 function(add_material_ir name target source artifact_name artifacts_variable)
-  set(source_path "${PROJECT_SOURCE_DIR}/${source}")
+  set(source_path "${IOJ_UNREAL_PROJECT_DIR}/${source}")
   set(artifact_path
-    "${PROJECT_SOURCE_DIR}/Intermediate/MaterialGen/${artifact_name}.smat"
+    "${IOJ_UNREAL_PROJECT_DIR}/Intermediate/MaterialGen/${artifact_name}.smat"
   )
   set(depfile_path "${PROJECT_BINARY_DIR}/${artifact_name}.smat.d")
   add_custom_command(
     OUTPUT "${artifact_path}"
     COMMAND "${CMAKE_COMMAND}" -E make_directory
-      "${PROJECT_SOURCE_DIR}/Intermediate/MaterialGen"
+      "${IOJ_UNREAL_PROJECT_DIR}/Intermediate/MaterialGen"
     COMMAND "$<TARGET_FILE:lispb-executable>" generate
       --project "${PROJECT_SOURCE_DIR}/lispb/project.lispb"
       --build-root "${CMAKE_BINARY_DIR}"

@@ -1,6 +1,7 @@
 (lispb-project
   :language-version 1
   :project-root ".."
+  :unreal-project-root "unreal"
 
   (cpp-schema compiler-ir
     :types "native/lispb/schema/compiler_types.lispb"
@@ -95,43 +96,43 @@
     :output-root (project-path "native/lispb/tests/native_soa"))
 
   (slate slate-core-widgets
-    :sources ("Plugins/SandboxUI/Source/SandboxUI/Private/widgets/CoreWidgets.lispb")
-    :output-root (project-path "Plugins/SandboxUI/Source/SandboxUI/Private/widgets/generated"))
+    :sources ("unreal/Plugins/SandboxUI/Source/SandboxUI/Private/widgets/CoreWidgets.lispb")
+    :output-root (project-path "unreal/Plugins/SandboxUI/Source/SandboxUI/Private/widgets/generated"))
 
   (slate slate-s7-script-editor
-    :sources ("Source/SandboxEditor/levels/S7LevelAuthoringModeToolkit.lispb")
-    :output-root (project-path "Source/SandboxEditor/levels/generated"))
+    :sources ("unreal/Source/SandboxEditor/levels/S7LevelAuthoringModeToolkit.lispb")
+    :output-root (project-path "unreal/Source/SandboxEditor/levels/generated"))
   (slate slate-ui-showcase
-    :sources ("Plugins/SandboxExperiments/Source/SandboxUIExamples/Private/SandboxUIShowcase.lispb")
-    :output-root (project-path "Plugins/SandboxExperiments/Source/SandboxUIExamples/Private/generated"))
+    :sources ("unreal/Plugins/SandboxExperiments/Source/SandboxUIExamples/Private/SandboxUIShowcase.lispb")
+    :output-root (project-path "unreal/Plugins/SandboxExperiments/Source/SandboxUIExamples/Private/generated"))
   (slate slate-heatmap-benchmark
-    :sources ("Plugins/SandboxExperiments/Source/SbxUIExperiments/Private/Benchmarks/Heatmap/HeatmapBenchmarkSlate.lispb")
-    :output-root (project-path "Plugins/SandboxExperiments/Source/SbxUIExperiments/Private/Benchmarks/Heatmap/generated"))
+    :sources ("unreal/Plugins/SandboxExperiments/Source/SbxUIExperiments/Private/Benchmarks/Heatmap/HeatmapBenchmarkSlate.lispb")
+    :output-root (project-path "unreal/Plugins/SandboxExperiments/Source/SbxUIExperiments/Private/Benchmarks/Heatmap/generated"))
   (slate slate-experiment-widgets
-    :sources ("Plugins/SandboxExperiments/Source/SbxUIExperiments/Private/Widgets/ExperimentPanels.lispb")
-    :output-root (project-path "Plugins/SandboxExperiments/Source/SbxUIExperiments/Private/Widgets/generated"))
+    :sources ("unreal/Plugins/SandboxExperiments/Source/SbxUIExperiments/Private/Widgets/ExperimentPanels.lispb")
+    :output-root (project-path "unreal/Plugins/SandboxExperiments/Source/SbxUIExperiments/Private/Widgets/generated"))
   (slate slate-radar
-    :sources ("Plugins/SandboxExperiments/Source/SbxUIExperiments/Private/Radar3D/Radar3DShowcase.lispb")
-    :include-directories ("Plugins/SandboxExperiments/Source/SbxUIExperiments/Private/Widgets")
-    :output-root (project-path "Plugins/SandboxExperiments/Source/SbxUIExperiments/Private/Radar3D/generated"))
+    :sources ("unreal/Plugins/SandboxExperiments/Source/SbxUIExperiments/Private/Radar3D/Radar3DShowcase.lispb")
+    :include-directories ("unreal/Plugins/SandboxExperiments/Source/SbxUIExperiments/Private/Widgets")
+    :output-root (project-path "unreal/Plugins/SandboxExperiments/Source/SbxUIExperiments/Private/Radar3D/generated"))
   (slate slate-heatmap-rdg
-    :sources ("Plugins/SandboxExperiments/Source/SbxUIExperiments/Private/HeatmapRDG/HeatmapRDGShowcase.lispb")
-    :include-directories ("Plugins/SandboxExperiments/Source/SbxUIExperiments/Private/Widgets")
-    :output-root (project-path "Plugins/SandboxExperiments/Source/SbxUIExperiments/Private/HeatmapRDG/generated"))
+    :sources ("unreal/Plugins/SandboxExperiments/Source/SbxUIExperiments/Private/HeatmapRDG/HeatmapRDGShowcase.lispb")
+    :include-directories ("unreal/Plugins/SandboxExperiments/Source/SbxUIExperiments/Private/Widgets")
+    :output-root (project-path "unreal/Plugins/SandboxExperiments/Source/SbxUIExperiments/Private/HeatmapRDG/generated"))
   (slate slate-scatter
-    :sources ("Plugins/SandboxExperiments/Source/SbxUIExperiments/Private/Scatter3D/Scatter3DShowcase.lispb")
-    :include-directories ("Plugins/SandboxExperiments/Source/SbxUIExperiments/Private/Widgets")
-    :output-root (project-path "Plugins/SandboxExperiments/Source/SbxUIExperiments/Private/Scatter3D/generated"))
+    :sources ("unreal/Plugins/SandboxExperiments/Source/SbxUIExperiments/Private/Scatter3D/Scatter3DShowcase.lispb")
+    :include-directories ("unreal/Plugins/SandboxExperiments/Source/SbxUIExperiments/Private/Widgets")
+    :output-root (project-path "unreal/Plugins/SandboxExperiments/Source/SbxUIExperiments/Private/Scatter3D/generated"))
   (slate slate-smoke
-    :sources ("Plugins/SandboxExperiments/Source/SbxUIExperiments/Private/SlateDslSmoke/SlateDslSmokeWidget.lispb")
-    :output-root (project-path "Plugins/SandboxExperiments/Source/SbxUIExperiments/Private/SlateDslSmoke/generated"))
+    :sources ("unreal/Plugins/SandboxExperiments/Source/SbxUIExperiments/Private/SlateDslSmoke/SlateDslSmokeWidget.lispb")
+    :output-root (project-path "unreal/Plugins/SandboxExperiments/Source/SbxUIExperiments/Private/SlateDslSmoke/generated"))
   (slate slate-volume-heatmap
-    :sources ("Plugins/SandboxExperiments/Source/SbxUIExperiments/Private/VolumeHeatmap3D/VolumeHeatmap3DShowcase.lispb")
-    :include-directories ("Plugins/SandboxExperiments/Source/SbxUIExperiments/Private/Widgets")
-    :output-root (project-path "Plugins/SandboxExperiments/Source/SbxUIExperiments/Private/VolumeHeatmap3D/generated"))
+    :sources ("unreal/Plugins/SandboxExperiments/Source/SbxUIExperiments/Private/VolumeHeatmap3D/VolumeHeatmap3DShowcase.lispb")
+    :include-directories ("unreal/Plugins/SandboxExperiments/Source/SbxUIExperiments/Private/Widgets")
+    :output-root (project-path "unreal/Plugins/SandboxExperiments/Source/SbxUIExperiments/Private/VolumeHeatmap3D/generated"))
   (slate slate-level-select
-    :sources ("Plugins/SpaceGame/Source/SpaceGameS7/Private/SScriptLevelSelectView.lispb")
-    :output-root (project-path "Plugins/SpaceGame/Source/SpaceGameS7/Private/generated"))
+    :sources ("unreal/Plugins/SpaceGame/Source/SpaceGameS7/Private/SScriptLevelSelectView.lispb")
+    :output-root (project-path "unreal/Plugins/SpaceGame/Source/SpaceGameS7/Private/generated"))
   (slate slate-compile-fixture
     :sources ("native/lispb/slate/tests/compile/widgets.lispb")
     :output-root (build-path "native/lispb/slate/compile-generated"))
@@ -141,44 +142,44 @@
     :output-root (build-path "native/lispb/kernel/standard-generated"))
 
   (material ui-glow-material
-    :source "Plugins/SandboxUI/Source/SandboxUI/Private/materials/UiGlowComposite.lispb"
-    :artifact (project-path "Intermediate/MaterialGen/UiGlowComposite.smat"))
+    :source "unreal/Plugins/SandboxUI/Source/SandboxUI/Private/materials/UiGlowComposite.lispb"
+    :artifact (project-path "unreal/Intermediate/MaterialGen/UiGlowComposite.smat"))
   (material world-soft-target-material
-    :source "Plugins/SpaceGame/Source/SpaceGamePresentation/Private/materials/SoftTargetWorld.lispb"
-    :artifact (project-path "Intermediate/MaterialGen/SoftTargetWorld.smat"))
+    :source "unreal/Plugins/SpaceGame/Source/SpaceGamePresentation/Private/materials/SoftTargetWorld.lispb"
+    :artifact (project-path "unreal/Intermediate/MaterialGen/SoftTargetWorld.smat"))
   (material radar-display-material
-    :source "Plugins/SandboxExperiments/Source/SbxShadersExperiments/Private/materials/RadarDisplay.lispb"
-    :artifact (project-path "Intermediate/MaterialGen/RadarDisplay.smat"))
+    :source "unreal/Plugins/SandboxExperiments/Source/SbxShadersExperiments/Private/materials/RadarDisplay.lispb"
+    :artifact (project-path "unreal/Intermediate/MaterialGen/RadarDisplay.smat"))
   (material energy-shield-material
-    :source "Plugins/SandboxExperiments/Source/SbxShadersExperiments/Private/materials/EnergyShield.lispb"
-    :artifact (project-path "Intermediate/MaterialGen/EnergyShield.smat"))
+    :source "unreal/Plugins/SandboxExperiments/Source/SbxShadersExperiments/Private/materials/EnergyShield.lispb"
+    :artifact (project-path "unreal/Intermediate/MaterialGen/EnergyShield.smat"))
   (material space-energy-field-material
-    :source "Plugins/SandboxExperiments/Source/SbxShadersExperiments/Private/materials/SpaceEnergyFieldDisplay.lispb"
-    :artifact (project-path "Intermediate/MaterialGen/SpaceEnergyField.smat"))
+    :source "unreal/Plugins/SandboxExperiments/Source/SbxShadersExperiments/Private/materials/SpaceEnergyFieldDisplay.lispb"
+    :artifact (project-path "unreal/Intermediate/MaterialGen/SpaceEnergyField.smat"))
   (material glowing-cross-material
-    :source "Source/Sandbox/materials/GlowingCross.lispb"
-    :artifact (project-path "Intermediate/MaterialGen/GlowingCross.smat"))
+    :source "unreal/Source/Sandbox/materials/GlowingCross.lispb"
+    :artifact (project-path "unreal/Intermediate/MaterialGen/GlowingCross.smat"))
   (material vertex-ripple-material
-    :source "Plugins/SandboxExperiments/Source/SbxShadersExperiments/Private/materials/VertexRipple.lispb"
-    :artifact (project-path "Intermediate/MaterialGen/VertexRipple.smat"))
+    :source "unreal/Plugins/SandboxExperiments/Source/SbxShadersExperiments/Private/materials/VertexRipple.lispb"
+    :artifact (project-path "unreal/Intermediate/MaterialGen/VertexRipple.smat"))
   (material construction-spawn-material
-    :source "Plugins/SandboxExperiments/Source/SbxShadersExperiments/Private/materials/ConstructionSpawn.lispb"
-    :artifact (project-path "Intermediate/MaterialGen/ConstructionSpawn.smat"))
+    :source "unreal/Plugins/SandboxExperiments/Source/SbxShadersExperiments/Private/materials/ConstructionSpawn.lispb"
+    :artifact (project-path "unreal/Intermediate/MaterialGen/ConstructionSpawn.smat"))
   (material planet-atmosphere-material
-    :source "Plugins/SandboxExperiments/Source/SbxShadersExperiments/Private/materials/PlanetAtmosphere.lispb"
-    :artifact (project-path "Intermediate/MaterialGen/PlanetAtmosphere.smat"))
+    :source "unreal/Plugins/SandboxExperiments/Source/SbxShadersExperiments/Private/materials/PlanetAtmosphere.lispb"
+    :artifact (project-path "unreal/Intermediate/MaterialGen/PlanetAtmosphere.smat"))
   (material planet-surface-material
-    :source "Plugins/SandboxExperiments/Source/SbxShadersExperiments/Private/materials/PlanetSurface.lispb"
-    :artifact (project-path "Intermediate/MaterialGen/PlanetSurface.smat"))
+    :source "unreal/Plugins/SandboxExperiments/Source/SbxShadersExperiments/Private/materials/PlanetSurface.lispb"
+    :artifact (project-path "unreal/Intermediate/MaterialGen/PlanetSurface.smat"))
   (material tactical-scan-material
-    :source "Plugins/SandboxExperiments/Source/SbxShadersExperiments/Private/materials/TacticalScan.lispb"
-    :artifact (project-path "Intermediate/MaterialGen/TacticalScan.smat"))
+    :source "unreal/Plugins/SandboxExperiments/Source/SbxShadersExperiments/Private/materials/TacticalScan.lispb"
+    :artifact (project-path "unreal/Intermediate/MaterialGen/TacticalScan.smat"))
   (material celestial-analytic-material
-    :source "Plugins/SandboxShaders/Source/SandboxCelestials/Private/materials/CelestialAnalytic.lispb"
-    :artifact (project-path "Intermediate/MaterialGen/CelestialAnalytic.smat"))
+    :source "unreal/Plugins/SandboxShaders/Source/SandboxCelestials/Private/materials/CelestialAnalytic.lispb"
+    :artifact (project-path "unreal/Intermediate/MaterialGen/CelestialAnalytic.smat"))
   (material space-dust-material
-    :source "Plugins/SandboxShaders/Source/SandboxShaders/Private/materials/SpaceDust.lispb"
-    :artifact (project-path "Intermediate/MaterialGen/SpaceDust.smat"))
+    :source "unreal/Plugins/SandboxShaders/Source/SandboxShaders/Private/materials/SpaceDust.lispb"
+    :artifact (project-path "unreal/Intermediate/MaterialGen/SpaceDust.smat"))
 
   (group slate-production
     :targets (

@@ -17,6 +17,7 @@ using ProjectPropertyUnderlying = std::uint8_t;
 enum class ProjectProperty : ProjectPropertyUnderlying {
     language_version,
     project_root,
+    unreal_project_root,
     types,
     sources,
     output_root,
@@ -40,9 +41,9 @@ inline constexpr MinMax<lispb::ProjectProperty> enum_range<lispb::ProjectPropert
 template <>
 inline constexpr auto enum_strings<lispb::ProjectProperty, Serialized>{
     PackedStrings{
-        "language-version\000project-root\000types\000sources\000output-root\000include-"
-        "directories\000source\000artifact\000targets",
-        std::array<std::uint8_t, 10>{0, 17, 30, 36, 44, 56, 76, 83, 92, 100},
+        "language-version\000project-root\000unreal-project-root\000types\000sources\000output-"
+        "root\000include-directories\000source\000artifact\000targets",
+        std::array<std::uint8_t, 11>{0, 17, 30, 50, 56, 64, 76, 96, 103, 112, 120},
     },
 };
 } // namespace ioj

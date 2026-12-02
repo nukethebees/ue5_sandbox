@@ -6,9 +6,8 @@ target_link_libraries(material-gen-tests PRIVATE
   sandbox::native_defaults
 )
 ioj_enable_warnings(material-gen-tests CODEGEN)
-target_compile_definitions(material-gen-tests PRIVATE
-  IOJ_PROJECT_SOURCE_DIR="${PROJECT_SOURCE_DIR}"
-)
 
-add_test(NAME MaterialGenTests COMMAND material-gen-tests)
+add_test(NAME MaterialGenTests COMMAND material-gen-tests
+  WORKING_DIRECTORY "${IOJ_UNREAL_PROJECT_DIR}"
+)
 set_tests_properties(MaterialGenTests PROPERTIES LABELS "unit;all;native;codegen")

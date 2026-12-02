@@ -82,7 +82,7 @@ fn prepare_worktree() -> Result<(), String> {
 
     println!("[3/4] Disabling Live Coding if saved settings exist");
     if let Err(error) = live_coding::disable(
-        &root.join("Saved/Config/WindowsEditor/EditorPerProjectUserSettings.ini"),
+        &unreal::project_directory(&root).join("Saved/Config/WindowsEditor/EditorPerProjectUserSettings.ini"),
     ) {
         eprintln!("coj: warning: Could not disable Live Coding in saved settings: {error}");
     }

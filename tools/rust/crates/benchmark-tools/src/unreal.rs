@@ -234,13 +234,14 @@ pub fn run_unreal_benchmark(root: &Path, benchmark: Benchmark) -> Result<()> {
         },
         options.skip_build,
     )?;
+    let project = read_build_path(&settings, "project")?;
     let mut command = Command::new(read_build_path(&settings, "editor_cmd")?);
     command
-        .arg(read_build_path(&settings, "project")?)
+        .arg(&project)
         .args(arguments)
         .args(["-unattended", "-nop4", "-nosplash", "-nosound", "-stdout"])
         .current_dir(root);
-    let log = root.join(format!("Saved/Benchmarks/{}.log", benchmark.name()));
+    let log = project.with_file_name("Saved").join("Benchmarks").join(format!("{}.log", benchmark.name()));
     let output = require_process_success(run_editor_with_timeout(
         &mut command,
         &log,
