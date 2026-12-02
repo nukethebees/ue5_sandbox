@@ -1,8 +1,10 @@
 cmake_minimum_required(VERSION 4.4.2)
 
+project(IsleOfJebbers
+  VERSION 0.1.0
+  LANGUAGES C CXX
+)
 
-
-project(SandboxUnrealBuild LANGUAGES C CXX)
 if(NOT CMAKE_CXX_COMPILER_ID STREQUAL "Clang" OR CMAKE_CXX_COMPILER_VERSION VERSION_LESS 24)
   message(FATAL_ERROR "Native targets require Clang 24 or later.")
 endif()
@@ -34,6 +36,7 @@ if(IOJ_LISPB_ONLY)
 endif()
 
 enable_testing()
+include(cmake/game_version.cmake)
 include(cmake/test_environment.cmake)
 include(cmake/runtime_dependencies.cmake)
 include(cmake/rust_host_tools.cmake)

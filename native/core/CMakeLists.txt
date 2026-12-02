@@ -5,6 +5,7 @@ if(WIN32 AND
 endif()
 
 add_library(native-core STATIC)
+add_dependencies(native-core game-version)
 add_library(native-core-headers INTERFACE)
 target_include_directories(native-core-headers
   INTERFACE
@@ -19,6 +20,7 @@ target_sources(native-core
     include/ioj/rotators3f.h
     include/ioj/rotator_math.h
     src/fixed_tick.cpp
+    "${IOJ_GAME_VERSION_DIR}/game_version.cpp"
     src/rotator_math.cpp
     include/ioj/math_types.h
     include/ioj/transform3d.h

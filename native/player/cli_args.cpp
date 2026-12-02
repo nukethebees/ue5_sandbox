@@ -1,8 +1,10 @@
 #include "player/cli_args.h"
 
+#include "player/cli.h"
 #include "player/run_mode.h"
 #include <ioj/build_configuration.h>
 #include <ioj/expected.h>
+#include <ioj/game_version.h>
 #include <ioj/settings/launch_display_mode.h>
 #include <ioj/settings/screen_resolution.h>
 
@@ -11,6 +13,7 @@
 #include <charconv>
 #include <cstdint>
 #include <expected>
+#include <iostream>
 #include <optional>
 #include <string>
 #include <string_view>
@@ -40,6 +43,7 @@ auto parse_resolution(std::string_view text) -> std::optional<ioj::ScreenResolut
 auto parse_cli_args(int argc, char** argv) -> CliResult {
     CLI::App app{"Isle of Jebbers player"};
     argv = app.ensure_utf8(argv);
+    app.set_version_flag("--version", std::string{game_version()});
 
     CliArgs args{};
     app.add_option(
@@ -98,7 +102,13 @@ auto parse_cli_args(int argc, char** argv) -> CliResult {
             throw CLI::ValidationError("--window-size", "requires --display-mode windowed");
         }
     } catch (CLI::ParseError const& error) {
-        return ioj::err<CliResult>(app.exit(error));
+        if (error.get_exit_code() == 0) {
+            prepare_cli_stdout();
+        }
+
+        auto const exit_code{app.exit(error)};
+        std::cout.flush();
+        return ioj::err<CliResult>(exit_code);
     }
 #ifdef IOJ_NATIVE_POLICY_ACTIVE
 #pragma clang diagnostic pop

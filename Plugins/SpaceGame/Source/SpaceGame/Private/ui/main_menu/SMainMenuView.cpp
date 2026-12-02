@@ -1,7 +1,10 @@
 #include "SMainMenuView.h"
 
 #include "SpaceGame/ui/common/HiveWidgets.h"
+#include <ioj/game_version.h>
 #include <SpaceGame/UnrealEndpoint.h>
+
+#include <SandboxCoreEngine/strings.h>
 
 #include "InputCoreTypes.h"
 #include "Widgets/Images/SImage.h"
@@ -188,10 +191,10 @@ auto SMainMenuView::build_footer() const -> TSharedRef<SWidget> {
                  [SNew(STextBlock)
                       .Text(NSLOCTEXT("MainMenu", "FooterContext", "HIVE // COMMAND INTERFACE"))
                       .TextStyle(&style_->text(EGameTextStyle::Caption))] +
-             SHorizontalBox::Slot().AutoWidth()
-                 [SNew(STextBlock)
-                      .Text(NSLOCTEXT("MainMenu", "FooterStatus", "SYSTEM STATUS // ONLINE"))
-                      .TextStyle(&style_->text(EGameTextStyle::Caption))]];
+             SHorizontalBox::Slot()
+                 .AutoWidth()[SNew(STextBlock)
+                                  .Text(FText::AsCultureInvariant(to_fstring(game_version())))
+                                  .TextStyle(&style_->text(EGameTextStyle::Caption))]];
 }
 
 void SMainMenuView::add_section(TSharedRef<SVerticalBox> const& navigation, FText text) const {

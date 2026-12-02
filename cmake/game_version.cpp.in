@@ -1,0 +1,10 @@
+#include <ioj/game_version.h>
+
+#include <string_view>
+
+namespace ioj {
+auto game_version() -> std::string_view {
+    using namespace std::string_view_literals;
+    return "@full_version@"sv;
+}
+}

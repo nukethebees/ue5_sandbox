@@ -1,10 +1,12 @@
 set(host_directory "${PROJECT_SOURCE_DIR}/native/player")
 add_executable(IojPlayer WIN32)
+add_dependencies(IojPlayer game-version)
 set_target_properties(IojPlayer PROPERTIES OUTPUT_NAME ioj)
 target_include_directories(IojPlayer
   PRIVATE
     "${PROJECT_SOURCE_DIR}/native"
     "${host_directory}/include"
+    "$<$<COMPILE_LANGUAGE:RC>:${CMAKE_C_STANDARD_INCLUDE_DIRECTORIES}>"
 )
 set(agility_sdk "${UE_ROOT_ABSOLUTE}/Engine/Source/ThirdParty/Windows/AgilitySDK")
 target_include_directories(IojPlayer SYSTEM
@@ -19,6 +21,7 @@ target_compile_definitions(IojPlayer
 )
 target_sources(IojPlayer
   PRIVATE
+    "${IOJ_GAME_VERSION_DIR}/ioj.rc"
     "${UE_ROOT_ABSOLUTE}/Engine/Build/Windows/Resources/Default-Win64.manifest"
     "${host_directory}/main.cpp"
     "${host_directory}/cli_args.cpp"
