@@ -87,6 +87,7 @@ void FInfluenceHeatmap::draw(UGameViewportClient* viewport,
         return;
     }
     SlateIM::FViewportParams params{};
+    params.Layout.ZOrder = 10001;
     params.Layout.Anchors = FAnchors{0.f, 1.f};
     params.Layout.Alignment = {0.f, 1.f};
     params.Layout.Offset = {12.f, -12.f};
