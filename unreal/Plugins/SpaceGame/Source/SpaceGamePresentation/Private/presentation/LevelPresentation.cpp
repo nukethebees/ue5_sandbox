@@ -70,9 +70,9 @@ static void draw_team_kills(UGameViewportClient* viewport, presentation::LevelFr
     }
 
     SlateIM::FViewportParams params{};
-    params.Layout.Anchors = FAnchors{1.f, 0.5f};
-    params.Layout.Alignment = {1.f, 0.5f};
-    params.Layout.Offset = {-16.f, 0.f};
+    params.Layout.Anchors = FAnchors{1.f, 0.f};
+    params.Layout.Alignment = {1.f, 0.f};
+    params.Layout.Offset = {-16.f, 16.f};
     if (SlateIM::BeginViewportRoot(TEXT("SpaceGame.TeamKills"), viewport, params)) {
         static FSlateColorBrush const background{FLinearColor{0.02f, 0.02f, 0.02f, 0.85f}};
         SlateIM::BeginBorder(&background, {.bAbsorbMouse = false, .ContentPadding = FMargin{8.f}});

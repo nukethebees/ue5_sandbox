@@ -88,9 +88,9 @@ void FInfluenceHeatmap::draw(UGameViewportClient* viewport,
     }
     SlateIM::FViewportParams params{};
     params.Layout.ZOrder = 10001;
-    params.Layout.Anchors = FAnchors{0.f, 1.f};
-    params.Layout.Alignment = {0.f, 1.f};
-    params.Layout.Offset = {12.f, -12.f};
+    params.Layout.Anchors = FAnchors{1.f, 1.f};
+    params.Layout.Alignment = {1.f, 1.f};
+    params.Layout.Offset = {-12.f, -12.f};
     if (SlateIM::BeginViewportRoot(TEXT("SpaceGame.InfluenceGrid"), viewport, params)) {
         if (!chart_) {
             FHeatmap2DStyle style;
