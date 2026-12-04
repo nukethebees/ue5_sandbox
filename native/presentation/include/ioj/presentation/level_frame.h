@@ -1,5 +1,6 @@
 #pragma once
 
+#include <ioj/kill_count.h>
 #include <ioj/presentation/agent_display_batch.h>
 #include <ioj/presentation/column_views.h>
 #include <ioj/presentation/player_flight_hud_data.h>
@@ -102,6 +103,7 @@ struct LevelFrame {
     sim::EntityCounts const& entity_counts;
     std::optional<PlayerFrame> player{};
     FrameEvents events;
+    TeamArray<KillCount> kills_by_team{};
 };
 #ifdef IOJ_NATIVE_POLICY_ACTIVE
 #pragma clang diagnostic pop

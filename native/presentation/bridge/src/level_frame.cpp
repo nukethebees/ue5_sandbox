@@ -1,5 +1,6 @@
 #include <ioj/bridge/level_frame.h>
 
+#include <ioj/enum_traits.h>
 #include <ioj/levels/launch_options.h>
 #include <ioj/levels/level_definition.h>
 #include <ioj/presentation/observer_camera.h>
@@ -166,6 +167,11 @@ auto level_frame(sim::LevelSim const& level) -> presentation::LevelFrame {
         .entity_bounds = bounds_view(bounds),
         .entity_counts = view.entity_ledger().count_alive_per_team_and_type(),
         .events = frame_events(view.frame_events())};
+    auto const& ledger{view.entity_ledger()};
+    for (auto const team : EnumTraits<Team>::values) {
+        frame.kills_by_team[team] = ledger.count_kills(team);
+    }
+
     if (auto const* player{view.player()}) {
         frame.player = player_frame(*player, view);
         frame.player->kill_values_by_team = level.task_manager().player_kill_values();

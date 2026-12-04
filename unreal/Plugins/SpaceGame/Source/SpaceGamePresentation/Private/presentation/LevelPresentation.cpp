@@ -16,8 +16,7 @@
 #include <SlateIM.h>
 
 namespace ioj {
-static void draw_player_kill_values(UGameViewportClient* viewport,
-                                    presentation::PlayerFrame const& player) {
+static void draw_team_kills(UGameViewportClient* viewport, presentation::LevelFrame const& frame) {
     if (!viewport || !SlateIM::CanUpdateSlateIM()) {
         return;
     }
@@ -26,20 +25,40 @@ static void draw_player_kill_values(UGameViewportClient* viewport,
     params.Layout.Anchors = FAnchors{1.f, 0.5f};
     params.Layout.Alignment = {1.f, 0.5f};
     params.Layout.Offset = {-16.f, 0.f};
-    if (SlateIM::BeginViewportRoot(TEXT("SpaceGame.PlayerKillValues"), viewport, params)) {
+    if (SlateIM::BeginViewportRoot(TEXT("SpaceGame.TeamKills"), viewport, params)) {
         static FSlateColorBrush const background{FLinearColor{0.02f, 0.02f, 0.02f, 0.85f}};
         SlateIM::BeginBorder(&background, {.bAbsorbMouse = false, .ContentPadding = FMargin{8.f}});
-        SlateIM::Text(TEXT("Player kill value"));
+        SlateIM::BeginHorizontalStack();
+        SlateIM::BeginVerticalStack();
+        SlateIM::Text(TEXT("Team"));
         for (auto const team : EnumTraits<Team>::values) {
-            auto const name{to_fstring(to_string(team))};
-            auto const row{
-                team == player.team
-                    ? FString::Printf(TEXT("%s   Friendly"), *name)
-                    : FString::Printf(TEXT("%s   %lld"),
-                                      *name,
-                                      static_cast<long long>(player.kill_values_by_team[team]))};
-            SlateIM::Text(row);
+            SlateIM::Text(to_fstring(to_string(team)));
         }
+        SlateIM::EndVerticalStack();
+
+        SlateIM::Padding(FMargin{12.f, 0.f, 0.f, 0.f});
+        SlateIM::BeginVerticalStack();
+        SlateIM::Text(TEXT("Team kills"));
+        for (auto const team : EnumTraits<Team>::values) {
+            SlateIM::Text(FString::Printf(TEXT("%u"), frame.kills_by_team[team]));
+        }
+        SlateIM::EndVerticalStack();
+
+        if (frame.player && frame.player->status.health.is_alive()) {
+            SlateIM::Padding(FMargin{12.f, 0.f, 0.f, 0.f});
+            SlateIM::BeginVerticalStack();
+            SlateIM::Text(TEXT("Player kill value"));
+            for (auto const team : EnumTraits<Team>::values) {
+                SlateIM::Text(team == frame.player->team
+                                  ? FString{TEXT("Friendly")}
+                                  : FString::Printf(TEXT("%lld"),
+                                                    static_cast<long long>(
+                                                        frame.player->kill_values_by_team[team])));
+            }
+            SlateIM::EndVerticalStack();
+        }
+
+        SlateIM::EndHorizontalStack();
         SlateIM::EndBorder();
     }
     SlateIM::EndRoot();
@@ -124,9 +143,7 @@ FLevelPresentation::FLevelPresentation(FLevelPresentationComponents const& compo
 
 void FLevelPresentation::tick(float const dt, presentation::LevelFrame const& frame) {
     auto* const world{lasers.instances->GetWorld()};
-    if (frame.player && frame.player->status.health.is_alive()) {
-        draw_player_kill_values(world->GetGameViewport(), *frame.player);
-    }
+    draw_team_kills(world->GetGameViewport(), frame);
     if (config.show_player_target_lines) {
         draw_player_target_lines(world, frame);
     }
