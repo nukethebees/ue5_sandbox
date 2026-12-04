@@ -310,6 +310,7 @@ void FLevelPresentation::play_death_effects(presentation::FrameEvents const& eve
 void FLevelPresentation::tick(float const dt, presentation::LevelFrame const& frame) {
     auto* const world{lasers.instances->GetWorld()};
     draw_team_kills(world->GetGameViewport(), frame);
+    influence_heatmap_.draw(world->GetGameViewport(), frame.influence_grid);
     if (config.show_player_target_lines) {
         draw_player_target_lines(world, frame);
     }

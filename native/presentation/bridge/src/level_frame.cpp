@@ -7,6 +7,7 @@
 #include <ioj/levels/level_definition.h>
 #include <ioj/presentation/observer_camera.h>
 #include <ioj/sim/levels/level_sim.h>
+#include <ioj/sim/tasks/influence_grid.h>
 #include <ioj/sim/tasks/task_manager.h>
 
 #include <algorithm>
@@ -134,6 +135,7 @@ auto level_frame(sim::LevelSim const& level) -> presentation::LevelFrame {
     auto const lasers{view.lasers().get_entities()};
     auto const& health{view.entity_tables().health};
     auto const bounds{level.spatial_query_manager().entity_collision_bounds()};
+    auto const& influence{level.task_manager().influence_grid()};
     using enum sim::EntityType;
     presentation::LevelFrame frame{
         .status = {.state = level.state(), .ticks_remaining = level.run_ticks_remaining()},
@@ -183,7 +185,14 @@ auto level_frame(sim::LevelSim const& level) -> presentation::LevelFrame {
                    lasers.spawn_times()},
         .entity_bounds = bounds_view(bounds),
         .entity_counts = view.entity_ledger().count_alive_per_team_and_type(),
-        .events = frame_events(view.frame_events())};
+        .events = frame_events(view.frame_events()),
+        .influence_grid = {.values = influence.raw_values(),
+                           .cell_count = influence.cell_count(),
+                           .dimensions = influence.dimensions(),
+                           .origin = influence.origin(),
+                           .cell_size = influence.cell_size(),
+                           .revision = influence.revision(),
+                           .out_of_volume_count = influence.out_of_volume_count()}};
     auto const& ledger{view.entity_ledger()};
     for (auto const team : EnumTraits<Team>::values) {
         frame.kills_by_team[team] = ledger.count_kills(team);

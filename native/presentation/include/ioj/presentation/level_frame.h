@@ -16,8 +16,10 @@
 #include <ioj/sim/sim_tick.h>
 #include <ioj/team_array.h>
 #include <ioj/transform3d.h>
+#include <ioj/vector.h>
 
 #include <array>
+#include <cstddef>
 #include <cstdint>
 #include <optional>
 #include <span>
@@ -68,6 +70,16 @@ struct FrameEvents {
     InstanceChanges turret_changes;
 };
 
+struct InfluenceGridView {
+    std::span<float const> values;
+    std::size_t cell_count{};
+    Vector<std::int32_t, 3> dimensions;
+    Vector3d origin;
+    Vector3d cell_size;
+    std::uint64_t revision{};
+    std::uint32_t out_of_volume_count{};
+};
+
 #ifdef IOJ_NATIVE_POLICY_ACTIVE
 #pragma clang diagnostic push
 #pragma clang diagnostic ignored "-Wioj-optional-member"
@@ -109,6 +121,7 @@ struct LevelFrame {
     std::optional<PlayerFrame> player{};
     FrameEvents events;
     TeamArray<KillCount> kills_by_team{};
+    InfluenceGridView influence_grid{};
 };
 #ifdef IOJ_NATIVE_POLICY_ACTIVE
 #pragma clang diagnostic pop
