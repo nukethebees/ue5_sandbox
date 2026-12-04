@@ -883,23 +883,23 @@
       :team 'blue
       :position '(837670.0 501000.0 110450.0))
     (entity
-      :id 'repaircraft-yellow-0
+      :id 'repaircraft-orange-0
       :archetype 'repair-craft
-      :team 'yellow
+      :team 'orange
       :position '(734580.0 -683310.0 110450.0))
     (entity
-      :id 'repaircraft-yellow-1
+      :id 'repaircraft-orange-1
       :archetype 'repair-craft
-      :team 'yellow
+      :team 'orange
       :position '(691090.0 -786590.0 110450.0))
     (entity
-      :id 'repaircraft-yellow-2
+      :id 'repaircraft-orange-2
       :archetype 'repair-craft
-      :team 'yellow
+      :team 'orange
       :position '(858530.0 -781790.0 110450.0))
     (entity
-      :id 'repaircraft-yellow-3
+      :id 'repaircraft-orange-3
       :archetype 'repair-craft
-      :team 'yellow
+      :team 'orange
       :position '(758550.0 -683260.0 110450.0)))
   :settings (settings)))
