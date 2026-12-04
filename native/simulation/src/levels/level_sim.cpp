@@ -362,7 +362,10 @@ void LevelSim::advance_tick(float const tick_period) {
                     {tick_period,
                      entity_tables_,
                      frame_events_.capital_changes,
-                     overlap_candidates_});
+                     overlap_candidates_,
+                     task_manager_.capital_cohesion(),
+                     spatial_queries_.local_entity_bounds(),
+                     spatial_queries_.grid_spec()});
                 repair_craft_simulation_.apply_movement(tick_period,
                                                         entity_tables_,
                                                         capital_ships_simulation_.get_entities(),

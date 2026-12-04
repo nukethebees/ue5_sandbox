@@ -46,6 +46,7 @@ TaskManager::TaskManager(std::pmr::memory_resource& resource)
           [&resource] { return std::pmr::vector<TaskId>{&resource}; })}
     , squads_{resource}
     , influence_grid_{resource}
+    , capital_cohesion_{resource}
     , squad_orders_{&resource}
     , capital_repair_tasks_{&resource} {
     static_cast<void>(add_task({Instruction::make_idle(), jump_to_idle}));
@@ -482,6 +483,7 @@ void TaskManager::allocate(TaskAllocationContext const ctx) {
     auto const& locations{ctx.level.entity_tables().locations};
     influence_grid_.measure(ledger, ctx.level.entity_tables());
     influence_grid_.calculate_influence();
+    capital_cohesion_.plan(ctx.level, influence_grid_);
     squads_.reconcile(ledger, locations);
     auto const squads{squads_.squads()};
     auto const squad_count{squads.size()};

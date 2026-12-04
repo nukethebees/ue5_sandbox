@@ -1,8 +1,10 @@
 #include "ioj/sim/capital_ships/sim.h"
 
 #include <ioj/column_math.h>
+#include <ioj/levels/collision_grid_geometry.h>
 #include <ioj/rotator_math.h>
 #include <ioj/sim/batch_operations.h>
+#include <ioj/sim/collision/entity_world_bounds.h>
 #include <ioj/sim/damage_queue.h>
 #include <ioj/sim/entities/entity_death_info.h>
 #include <ioj/sim/entities/entity_ledger.h>
@@ -11,9 +13,12 @@
 #include <ioj/sim/phase_checks.h>
 #include <ioj/sim/profiling.h>
 #include <ioj/sim/sim_clock.h>
+#include <ioj/sim/tasks/capital_cohesion.h>
+#include <ioj/vector_value_math.h>
 
 #include <cassert>
 #include <cstdint>
+#include <limits>
 #include <span>
 
 namespace ioj::sim::capital_ships {
@@ -49,24 +54,39 @@ void Sim::apply_movement(ActionInputs inputs) {
     auto const teams{rows.teams()};
     auto const rotations{rows.view_rotations().resolve()};
     auto const locations{inputs.tables.locations.view<EntityType::CapitalShip>()};
-    auto const velocities{inputs.tables.velocities.const_view<EntityType::CapitalShip>()};
+    auto const velocities{inputs.tables.velocities.view<EntityType::CapitalShip>()};
+    auto const half_size{collision::grid_half_size(inputs.grid)};
+    // The grid rebuild rounds the translated hull centre and its extents separately to float.
+    auto const inset{half_size * (4.f * std::numeric_limits<float>::epsilon())};
+    auto const dt{static_cast<double>(inputs.dt)};
+    auto const step{inputs.cohesion.speed() * dt};
     auto const count{rows.num()};
     for (std::uint32_t row{}; row < count; ++row) {
         auto const id{ids[row]};
-        auto const velocity{velocities[id]};
-        if (velocity == Vector3d{}) {
+        auto& location{locations[id]};
+        auto& velocity{velocities[id]};
+        auto const goal{inputs.cohesion.goal(id, location)};
+        velocity = {};
+        if (goal == location || step <= 0.) {
             continue;
         }
 
-        auto& location{locations[id]};
-        location += velocity * static_cast<double>(inputs.dt);
+        auto const rotation{rotation_at(rotations, row)};
+        auto const hull{collision::make_entity_world_bounds(
+            inputs.local_bounds, EntityType::CapitalShip, {}, to_quaternion(rotation))};
+        auto const lower{component_min(location, Vector3d{-half_size - hull.min + inset})};
+        auto const upper{component_max(location, Vector3d{half_size - hull.max - inset})};
+        auto const bounded_goal{clamped(goal, lower, upper)};
+        auto const next{move_towards(location, bounded_goal, step)};
+        if (next == location) {
+            continue;
+        }
+
+        velocity = (next - location) / dt;
+        location = next;
         inputs.overlap_candidates.push_back(id);
-        inputs.changes.add(EntityFrameChangeKind::Move,
-                           row,
-                           Vector3f{location},
-                           rotation_at(rotations, row),
-                           teams[row],
-                           id);
+        inputs.changes.add(
+            EntityFrameChangeKind::Move, row, Vector3f{location}, rotation, teams[row], id);
     }
 }
 
