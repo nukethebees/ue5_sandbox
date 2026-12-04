@@ -1,7 +1,7 @@
 #pragma once
 
 #include <ioj/sim/entities/entity_id.h>
-#include <ioj/sim/entities/team_entity_array.h>
+#include <ioj/sim/tasks/fighter_squads.h>
 #include <ioj/sim/tasks/instruction.h>
 #include <ioj/sim/tasks/instruction_handle.h>
 #include <ioj/sim/tasks/task_id.h>
@@ -15,12 +15,15 @@
 #include <span>
 #include <vector>
 
-namespace ioj::sim {
-class EntityLedger;
-}
-
 namespace ioj::sim::tasks {
 struct TaskAllocationContext;
+
+struct KillObjectiveId {
+    bool operator==(KillObjectiveId const&) const = default;
+
+    EntityId entity{};
+    std::size_t squad{std::dynamic_extent};
+};
 
 // Store task programs. Allocate them to entities.
 class TaskManager {
@@ -45,14 +48,6 @@ class TaskManager {
     // Task instructions must end with jump_to_idle. Registration is independent of team activation.
     [[nodiscard]] auto add_task(std::span<Instruction const> instructions) -> TaskId;
     [[nodiscard]] auto add_task(std::initializer_list<Instruction> instructions) -> TaskId;
-
-    /* **************************************** */
-    // Entity registration
-    /* **************************************** */
-    void register_entities(Team team, std::span<EntityId const> ids);
-    void finish_task(Team team, EntityId entity);
-    // Publish the whole death batch to the ledger before pruning the free lists.
-    void unregister_dead_fighters(EntityLedger const& ledger);
 
     /* **************************************** */
     // Accessors
@@ -88,6 +83,7 @@ class TaskManager {
 
     AllocationCountdown allocation_countdown_{initial_allocation_countdown};
     TeamArray<std::pmr::vector<TaskId>> active_tasks_;
-    TeamEntityArray<std::pmr::vector<EntityId>> free_entities_;
+    FighterSquads squads_;
+    std::pmr::vector<KillObjectiveId> squad_orders_;
 };
 }

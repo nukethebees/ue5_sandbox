@@ -131,25 +131,6 @@ auto Sim::spawn(FighterSpawnQueue::CompactConstView const spawns, PreparationInp
                                                                          config_.settings.health);
     inputs.entity_tables.executors.initialise_entities<EntityType::Fighter>(entity_ids);
 
-    for (std::uint32_t first{}; first < n_new;) {
-        auto const team{teams[first]};
-        auto end{first + 1};
-        while (end < n_new && teams[end] == team) {
-            ++end;
-        }
-
-        // register this run of same-team fighters.
-#ifdef IOJ_NATIVE_POLICY_ACTIVE
-#pragma clang diagnostic push
-#pragma clang diagnostic ignored "-Wioj-loop-view-accessor-call"
-#endif
-        inputs.task_manager.register_entities(team, entity_ids.subspan(first, end - first));
-#ifdef IOJ_NATIVE_POLICY_ACTIVE
-#pragma clang diagnostic pop
-#endif
-        first = end;
-    }
-
     make_deterministic_biases(
         std::span<EntityId const>{data.entity_ids()}.subspan(n_cur, n_new),
         std::span<std::uint32_t>{data.integral_biases()}.subspan(n_cur, n_new),
@@ -188,7 +169,6 @@ void Sim::plan_instructions(ThinkingInputs const inputs) {
     auto const data{entities_.view()};
     auto const executors{inputs.entity_tables.executors.view<EntityType::Fighter>()};
     auto const entity_ids{data.entity_ids()};
-    auto const teams{data.teams()};
     auto const target_ids{data.target_ids()};
 
     auto const count{data.num()};
@@ -226,9 +206,6 @@ void Sim::plan_instructions(ThinkingInputs const inputs) {
             case Jump:
                 clear_task_intent(row);
                 current_instruction = instruction.jump();
-                if (current_instruction == tasks::TaskManager::idle_instruction) {
-                    manager.finish_task(teams[row], entity_ids[row]);
-                }
                 break;
             default:
                 assert(false && "Invalid instruction kind");

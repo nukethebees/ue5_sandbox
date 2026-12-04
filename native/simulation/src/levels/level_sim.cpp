@@ -132,7 +132,7 @@ auto LevelSim::level_spawn_context() -> LevelSpawnContext {
             turrets_simulation_,
             spinners_simulation_,
             fighters_simulation_,
-            {entity_tables_, clock_, entity_ledger_, task_manager_}};
+            {entity_tables_, clock_, entity_ledger_}};
 }
 void LevelSim::initialise_subsystems(LevelSimInitData const& data) {
     if (data.player) {
@@ -391,9 +391,7 @@ void LevelSim::advance_tick(float const tick_period) {
                         inputs);
                 }
                 capital_ships_phase.resolve_damage_events(capital_inputs);
-                auto const first_fighter{deaths.num()};
                 fighters_phase.resolve_damage_events(fighter_inputs);
-                auto const fighter_count{deaths.num() - first_fighter};
                 turrets_phase.resolve_damage_events(turret_inputs);
 
                 {
@@ -401,9 +399,6 @@ void LevelSim::advance_tick(float const tick_period) {
                     auto const count{deaths.num() - first_death};
                     auto const tick{clock_.get_completed_ticks()};
                     entity_ledger_.record_deaths(deaths.const_view(first_death, count), tick);
-                    if (fighter_count != 0) {
-                        task_manager_.unregister_dead_fighters(entity_ledger_);
-                    }
                 }
 
                 // Evaluate final health and deaths before invalidating row mappings.

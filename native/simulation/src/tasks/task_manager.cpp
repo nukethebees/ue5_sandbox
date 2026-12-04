@@ -5,13 +5,16 @@
 #include <ioj/require.h>
 #include <ioj/sim/entities/entity_identity_layout.h>
 #include <ioj/sim/entities/entity_ledger.h>
+#include <ioj/sim/entities/entity_tables.h>
 #include <ioj/sim/expressions/condition_manager.h>
 #include <ioj/sim/expressions/expr_handle.h>
 #include <ioj/sim/levels/level_event_manager.h>
 #include <ioj/sim/tasks/executor_table.h>
 #include <ioj/sim/tasks/task_allocation_context.h>
+#include <ioj/vector_value_math.h>
 
 #include <algorithm>
+#include <array>
 #include <cassert>
 #include <memory_resource>
 #include <span>
@@ -38,8 +41,8 @@ TaskManager::TaskManager(std::pmr::memory_resource& resource)
     , task_values_{&resource}
     , active_tasks_{make_enum_array<Team>(
           [&resource] { return std::pmr::vector<TaskId>{&resource}; })}
-    , free_entities_{make_enum_array<Team, EntityType>(
-          [&resource] { return std::pmr::vector<EntityId>{&resource}; })} {
+    , squads_{resource}
+    , squad_orders_{&resource} {
     static_cast<void>(add_task({Instruction::make_idle(), jump_to_idle}));
 }
 
@@ -67,32 +70,6 @@ auto TaskManager::add_task(std::initializer_list<Instruction> const instructions
 }
 
 /* **************************************** */
-// Entity registration
-/* **************************************** */
-void TaskManager::register_entities(Team const team, std::span<EntityId const> const ids) {
-    for (auto const id : ids) {
-        free_entities_[team, id.entity_type()].push_back(id);
-    }
-}
-void TaskManager::finish_task(Team const team, EntityId const entity) {
-    free_entities_[team, entity.entity_type()].push_back(entity);
-}
-void TaskManager::unregister_dead_fighters(EntityLedger const& ledger) {
-    constexpr auto type{EntityType::Fighter};
-    auto const offset{entity_identity_offsets[type]};
-    auto const issued{ledger.issued_counts()[type]};
-    auto const history{ledger.history()};
-    auto const life_states{history.life_state().subspan(offset, issued)};
-
-    for (auto const team : EnumTraits<Team>::values) {
-        auto& free{free_entities_[team, type]};
-        std::erase_if(free, [life_states](EntityId const id) {
-            return life_states[id.index()] != LifeState::Alive;
-        });
-    }
-}
-
-/* **************************************** */
 // Planning and allocation
 /* **************************************** */
 namespace task_manager_detail {
@@ -106,6 +83,16 @@ inline constexpr auto kill_points{[] {
     points[EntityType::Fighter] = 1;
     points[EntityType::TubeSpinner] = 0;
     return points;
+}()};
+
+inline constexpr auto entity_force{[] {
+    EnumArray<std::uint32_t, EntityType> force;
+    force[EntityType::CapitalShip] = 16;
+    force[EntityType::Turret] = 4;
+    force[EntityType::PlayerShip] = 8;
+    force[EntityType::Fighter] = 1;
+    force[EntityType::TubeSpinner] = 1;
+    return force;
 }()};
 
 struct KillTarget {
@@ -132,8 +119,8 @@ struct KillTarget {
     TeamArray<TaskId> tasks{};
     TeamArray<TaskValue> objective_values{};
     TeamArray<TaskValue> retaliation_values{};
-    TeamArray<std::uint32_t> committed{};
-    TeamArray<std::uint32_t> new_assignments{};
+    TeamArray<bool> assigned{};
+    TeamArray<TaskValue> assigned_values{};
 };
 
 auto discover_targets(EntityLedger const& ledger, std::pmr::memory_resource& scratch)
@@ -287,54 +274,133 @@ auto value_objectives(TaskAllocationContext const ctx, std::span<KillTarget> con
     return has_objective;
 }
 
-void count_committed_fighters(std::span<KillTarget> const targets,
-                              ExecutorConstView const fighters,
-                              TaskManager const& manager) {
-    for (auto const& fighter : targets) {
-        if (fighter.id.entity_type() != EntityType::Fighter) {
+struct KillObjective {
+    auto needs_force(Team team) const -> bool {
+        return owner != team && values[team] > 0 && committed[team] < 2 * force;
+    }
+
+    void add(KillTarget& target, TeamArray<bool> const& has_objective) {
+        members[count++] = &target;
+        force += entity_force[target.id.entity_type()];
+        for (auto const team : EnumTraits<Team>::values) {
+            values[team] += target.value_for(team, has_objective[team]);
+        }
+    }
+
+    KillObjectiveId id;
+    Team owner;
+    std::array<KillTarget*, FighterSquad::capacity> members{};
+    std::uint32_t count{};
+    std::uint32_t force{};
+    TeamArray<TaskValue> values{};
+    TeamArray<std::uint32_t> committed{};
+};
+
+auto group_objectives(std::span<KillTarget> const targets,
+                      std::span<FighterSquad const> const squads,
+                      TeamArray<bool> const& has_objective,
+                      std::pmr::memory_resource& scratch) -> std::pmr::vector<KillObjective> {
+    auto const squad_count{squads.size()};
+    std::pmr::vector<KillObjective> objectives{&scratch};
+    for (auto& target : targets) {
+        if (target.id.entity_type() != EntityType::Fighter) {
+            objectives.emplace_back(KillObjectiveId{.entity = target.id}, target.owner)
+                .add(target, has_objective);
+        }
+    }
+
+    for (std::size_t index{}; index < squad_count; ++index) {
+        auto const& squad{squads[index]};
+        if (squad.count == 0) {
             continue;
         }
 
-        auto const index{fighter.id.index()};
-        auto const pending{fighters.pending_tasks[index]};
-        auto const handle{pending.is_valid() ? manager.first_instruction(pending)
-                                             : fighters.current_instructions[index]};
-        auto const order{manager.instruction(handle)};
-        if (order.kind() == InstructionKind::Kill) {
-            if (auto* const target{find_target(targets, order.kill())}) {
-                ++target->committed[fighter.owner];
-            }
+        auto& objective{objectives.emplace_back(KillObjectiveId{.squad = index}, squad.team)};
+        for (auto const member : squad.live_members()) {
+            auto* const target{find_target(targets, member)};
+            assert(target);
+            objective.add(*target, has_objective);
         }
     }
+    return objectives;
 }
 
-void plan_assignments(std::span<KillTarget> const targets,
-                      Team const team,
-                      bool const has_objective,
-                      std::size_t const free_fighters) {
-    for (std::size_t fighter{}; fighter < free_fighters; ++fighter) {
-        KillTarget* best{};
+auto plan_squad_orders(std::span<FighterSquad const> const squads,
+                       std::span<KillObjectiveId const> const previous,
+                       std::span<KillObjective> const objectives,
+                       std::pmr::memory_resource& scratch) -> std::pmr::vector<KillObjective*> {
+    auto const squad_count{squads.size()};
+    std::pmr::vector<KillObjective*> plan(squad_count, nullptr, &scratch);
+    for (std::size_t index{}; index < squad_count; ++index) {
+        auto const& squad{squads[index]};
+        if (squad.count == 0 || previous[index] == KillObjectiveId{}) {
+            continue;
+        }
+
+        auto const objective{std::ranges::find(objectives, previous[index], &KillObjective::id)};
+        if (objective != objectives.end() && objective->needs_force(squad.team)) {
+            plan[index] = &*objective;
+            objective->committed[squad.team] += squad.count * entity_force[EntityType::Fighter];
+        }
+    }
+
+    for (std::size_t index{}; index < squad_count; ++index) {
+        auto const& squad{squads[index]};
+        if (squad.count == 0 || plan[index]) {
+            continue;
+        }
+
         double best_priority{};
-        for (auto& target : targets) {
-            if (target.owner == team) {
+        for (auto& objective : objectives) {
+            if (!objective.needs_force(squad.team)) {
                 continue;
             }
 
-            auto const value{target.value_for(team, has_objective)};
-            auto const force{target.committed[team] + target.new_assignments[team]};
-            auto const priority{static_cast<double>(value) / (force + 1)};
+            auto const priority{static_cast<double>(objective.values[squad.team]) /
+                                (1 + objective.committed[squad.team])};
             if (priority > best_priority) {
-                best = &target;
                 best_priority = priority;
+                plan[index] = &objective;
             }
         }
 
-        if (best == nullptr) {
-            break;
+        if (auto* const best{plan[index]}) {
+            best->committed[squad.team] += squad.count * entity_force[EntityType::Fighter];
+        }
+    }
+    return plan;
+}
+
+auto select_member(KillObjective const& objective,
+                   FighterSquad const& attackers,
+                   bool has_objective,
+                   LocationTable::const_view_type const locations) -> KillTarget& {
+    if (objective.id.entity.is_valid()) {
+        return *objective.members.front();
+    }
+
+    KillTarget* best{};
+    TaskValue best_value{};
+    double best_distance{};
+    for (std::uint32_t i{}; i < objective.count; ++i) {
+        auto* const member{objective.members[i]};
+        auto const value{member->value_for(attackers.team, has_objective)};
+        if (value <= 0) {
+            continue;
         }
 
-        ++best->new_assignments[team];
+        auto const distance{size_squared(locations[member->id] - attackers.centre)};
+        if (value > best_value ||
+            (value == best_value &&
+             (distance < best_distance || (distance == best_distance && member->id < best->id)))) {
+            best = member;
+            best_value = value;
+            best_distance = distance;
+        }
     }
+
+    assert(best);
+    return *best;
 }
 }
 
@@ -346,21 +412,37 @@ void TaskManager::allocate(TaskAllocationContext const ctx) {
 
     allocation_countdown_ = allocation_period_ticks;
     auto const& ledger{ctx.level.entity_ledger()};
+    auto const& locations{ctx.level.entity_tables().locations};
+    squads_.reconcile(ledger, locations);
+    auto const squads{squads_.squads()};
+    auto const squad_count{squads.size()};
+
     auto targets{task_manager_detail::discover_targets(ledger, ctx.scratch_resource)};
     task_manager_detail::value_retaliation(ledger, targets);
     auto const has_objective{task_manager_detail::value_objectives(ctx, targets)};
+    auto objectives{task_manager_detail::group_objectives(
+        targets, squads, has_objective, ctx.scratch_resource)};
 
-    constexpr auto fighter_type{EntityType::Fighter};
-    task_manager_detail::count_committed_fighters(
-        targets, ctx.executors.const_view<fighter_type>(), *this);
-    for (auto const team : EnumTraits<Team>::values) {
-        task_manager_detail::plan_assignments(
-            targets, team, has_objective[team], free_entities_[team, fighter_type].size());
+    squad_orders_.resize(squad_count);
+    auto const plan{task_manager_detail::plan_squad_orders(
+        squads, squad_orders_, objectives, ctx.scratch_resource)};
+    std::pmr::vector<task_manager_detail::KillTarget*> selected(
+        squad_count, nullptr, &ctx.scratch_resource);
+    auto const fighter_locations{locations.const_view<EntityType::Fighter>()};
+    for (std::size_t index{}; index < squad_count; ++index) {
+        auto const* objective{plan[index]};
+        if (objective) {
+            auto const& squad{squads[index]};
+            auto& target{task_manager_detail::select_member(
+                *objective, squad, has_objective[squad.team], fighter_locations)};
+            target.assigned[squad.team] = true;
+            target.assigned_values[squad.team] = objective->values[squad.team];
+            selected[index] = &target;
+        }
     }
 
-    // Publish the completed plan through the fighter executors.
+    // Publish the completed plan through individual fighter executors.
     player_kill_values_.fill(0);
-    auto const pending{ctx.executors.view<fighter_type>().pending_tasks};
     for (auto const team : EnumTraits<Team>::values) {
         auto& tasks{active_tasks_[team]};
         for (auto const task : tasks) {
@@ -371,19 +453,15 @@ void TaskManager::allocate(TaskAllocationContext const ctx) {
         }
 
         tasks.clear();
-
-        auto& free{free_entities_[team, fighter_type]};
-        std::size_t assigned{};
-        for (auto const& target : targets) {
+        for (auto& target : targets) {
             auto const value{target.value_for(team, has_objective[team])};
             if (target.id.entity_type() == EntityType::PlayerShip && target.owner != team) {
                 player_kill_values_[team] = value;
             }
 
-            auto const count{target.new_assignments[team]};
-            auto task{target.tasks[team]};
+            auto& task{target.tasks[team]};
             if (!task.is_valid()) {
-                if (count == 0 && target.objective_values[team] == 0) {
+                if (!target.assigned[team] && target.objective_values[team] == 0) {
                     continue;
                 }
 
@@ -391,15 +469,23 @@ void TaskManager::allocate(TaskAllocationContext const ctx) {
             }
 
             tasks.push_back(task);
-            task_values_[task.index()] = value;
-            for (std::uint32_t i{}; i < count; ++i) {
-                pending[free[assigned++].index()] = task;
-            }
+            task_values_[task.index()] =
+                target.assigned[team] ? target.assigned_values[team] : value;
         }
+    }
 
-        if (assigned != 0) {
-            assert(assigned == free.size());
-            free.clear();
+    auto const executors{ctx.executors.view<EntityType::Fighter>()};
+    for (std::size_t index{}; index < squad_count; ++index) {
+        auto const& squad{squads[index]};
+        squad_orders_[index] = plan[index] ? plan[index]->id : KillObjectiveId{};
+        auto const task{selected[index] ? selected[index]->tasks[squad.team] : TaskId{0}};
+        auto const instruction{first_instruction(task)};
+        for (auto const member : squad.live_members()) {
+            auto const row{member.index()};
+            if (executors.current_instructions[row] != instruction ||
+                executors.pending_tasks[row].is_valid()) {
+                executors.pending_tasks[row] = task;
+            }
         }
     }
 }
