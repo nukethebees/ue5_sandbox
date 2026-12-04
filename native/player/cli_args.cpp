@@ -5,13 +5,17 @@
 #include <ioj/build_configuration.h>
 #include <ioj/expected.h>
 #include <ioj/game_version.h>
+#include <ioj/levels/launch_options.h>
 #include <ioj/settings/launch_display_mode.h>
 #include <ioj/settings/screen_resolution.h>
 
 #include <CLI/CLI.hpp>
 #include <SDL3/SDL_rect.h>
 
+#include <algorithm>
+#include <array>
 #include <charconv>
+#include <cmath>
 #include <cstdint>
 #include <expected>
 #include <iostream>
@@ -108,8 +112,16 @@ auto parse_cli_args(int argc, char** argv) -> CliResult {
         [&] { args.run_mode = RunMode::ExitWhenReady; },
         "Exit after the menu or level is ready (headless by default)");
 
-    app.add_option(
-        "--level", args.level_path, "S7 level (absolute or relative to the staged project)");
+    auto* const level{app.add_option(
+        "--level", args.level.path, "S7 level (absolute or relative to the staged project)")};
+    std::array<double, 6> pose{};
+    auto* const view_from{
+        app.add_option(
+               "--view-from",
+               pose,
+               "Watch without a player ship from this world position and rotation (degrees)")
+            ->type_name("X Y Z PITCH YAW ROLL")
+            ->needs(level)};
     app.add_option("--editor-scripts",
                    args.editor_scripts_directory,
                    "Read settings and preferences from this LevelScripts directory")
@@ -129,6 +141,14 @@ auto parse_cli_args(int argc, char** argv) -> CliResult {
 #endif
     try {
         app.parse(argc, argv);
+        if (view_from->count()) {
+            if (!std::ranges::all_of(pose, [](double value) { return std::isfinite(value); })) {
+                throw CLI::ValidationError("--view-from", "requires six finite coordinates");
+            }
+            args.level.options.observer_view =
+                levels::ObserverView{{pose[0], pose[1], pose[2]}, {pose[3], pose[4], pose[5]}};
+        }
+
         if (position_option->count() != 0) {
             args.initial_window_position = parse_position(window_position);
             if (!args.initial_window_position) {

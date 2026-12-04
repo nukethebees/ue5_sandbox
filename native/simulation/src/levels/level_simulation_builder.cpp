@@ -138,7 +138,9 @@ auto validate_level_simulation_init_data(LevelSimInitData const& data)
 auto make_level_simulation_init_data(levels::LevelDefinition const& definition,
                                      LevelSimInitData inputs,
                                      settings::Settings const& settings,
-                                     LevelRunTiming timing) -> LevelSimulationBuildResult {
+                                     LevelRunTiming timing,
+                                     PlayerParticipation player_participation)
+    -> LevelSimulationBuildResult {
     auto resolved{validate_settings(settings)};
     if (!resolved) {
         LevelSimulationBuildErrors errors;
@@ -147,7 +149,9 @@ auto make_level_simulation_init_data(levels::LevelDefinition const& definition,
         }
         return ioj::err<LevelSimulationBuildResult>(std::move(errors));
     }
-    if (!definition.player_entity_id().empty()) {
+    if (player_participation == PlayerParticipation::Omit) {
+        inputs.player.reset();
+    } else if (!definition.player_entity_id().empty()) {
         auto& player{inputs.player ? *inputs.player : inputs.player.emplace()};
         auto const& entity{definition.entity(definition.player_entity_id())};
         player.team = entity.team;

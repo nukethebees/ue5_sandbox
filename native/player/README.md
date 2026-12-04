@@ -6,6 +6,8 @@ From the staged Win64 binaries directory, run `ioj.exe --level LevelScripts/Flee
 
 Windowed launches restore the last game window position from `%LOCALAPPDATA%\IsleOfJebbers\Config\main-window.txt`. With `--user-dir`, the file lives under that directory's `Config` folder. Use `--window-position=-1600,80` to choose desktop coordinates for this launch. Add `--no-remember-window-position` to skip reading and writing the saved position.
 
+Use **View Mission** in the editor to watch from the editor camera, or pass `--view-from X Y Z PITCH YAW ROLL` with `--level`. Coordinates are world centimetres and rotations are degrees. For example, `--view-from -20000 0 5000 -14 0 0` looks toward the origin. This launches the free camera, omits the player ship, and leaves your score history untouched.
+
 For a rendered Development startup profile, launch `ioj.exe --startup-trace C:\path\to\startup.utrace` with a new filename in an existing directory. After the first tick the player prints native phase durations to standard error. Close the game to finish the Unreal Insights recording.
 
 ## Shipping installer

@@ -30,6 +30,7 @@
 #include <vector>
 
 namespace ioj {
+struct DirectLevelLaunch;
 struct LevelControls;
 class StartupTimings;
 namespace sim {
@@ -51,7 +52,7 @@ class Application {
     auto operator=(Application const&) -> Application& = delete;
     auto operator=(Application&&) -> Application& = delete;
     auto run(std::wstring const& engine_command_line,
-             std::filesystem::path const& level_path,
+             DirectLevelLaunch const& direct_level,
              StartupTimings& timings) -> ApplicationResult;
   private:
     static constexpr std::chrono::minutes readiness_timeout{2};
@@ -69,15 +70,15 @@ class Application {
         Returning
     };
 
-    auto play(std::filesystem::path const& level_path,
+    auto play(DirectLevelLaunch const& direct_level,
               host::UnrealMessages& incoming,
               StartupTimings& timings) -> ApplicationResult;
     auto run_turns(PlayState& state,
-                   std::filesystem::path const& level_path,
+                   DirectLevelLaunch const& direct_level,
                    host::UnrealMessages& incoming,
                    StartupTimings& timings) -> ApplicationResult;
     auto start_presentation() -> ApplicationResult;
-    auto queue_direct_launch(std::filesystem::path const& level_path) -> ApplicationResult;
+    auto queue_direct_launch(DirectLevelLaunch const& direct_level) -> ApplicationResult;
     auto check_readiness(PlayState& state) -> ApplicationResult;
     auto recover_to_main_menu(PlayState& state, ErrorHandle error) -> ApplicationResult;
     auto dispatch_work(PlayState& state, bool dispatch_completion)

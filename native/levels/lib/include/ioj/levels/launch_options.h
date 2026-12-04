@@ -4,6 +4,8 @@
 #include <ioj/levels/control_context.h>
 #include <ioj/levels/launch_mode.h>
 #include <ioj/levels/presentation_mode.h>
+#include <ioj/rotator_types.h>
+#include <ioj/vector.h>
 
 #include <optional>
 
@@ -21,6 +23,11 @@ using TimeScale = ConstrainedValue<double,
                                        "Requested time scale must be finite and in (0, 100]."}>;
 }
 
+struct ObserverView {
+    Vector3d position;
+    Rotator3d rotation;
+};
+
 #ifdef IOJ_NATIVE_POLICY_ACTIVE
 #pragma clang diagnostic push
 #pragma clang diagnostic ignored "-Wioj-optional-member"
@@ -31,6 +38,7 @@ struct LaunchOptions {
     PresentationMode presentation_mode{PresentationMode::Visual};
     std::optional<PositiveFinite<double>> simulated_duration_seconds{};
     ControlContext control_context{ControlContext::Player};
+    std::optional<ObserverView> observer_view{};
 };
 #ifdef IOJ_NATIVE_POLICY_ACTIVE
 #pragma clang diagnostic pop

@@ -7,6 +7,7 @@
 #include <ioj/sim/levels/level_event_manager.h>
 #include <ioj/sim/sim_time.h>
 #include <ioj/sim/turrets/turret_weapon.h>
+#include <ioj/team_array.h>
 #include <ioj/transform3d.h>
 
 #include <algorithm>
@@ -51,7 +52,6 @@ auto compile_level(LevelDefinition const& level, sim::LevelSimInitData& output)
     auto const& turret_config{output.turrets};
     auto& definitions{output.level_events};
     output.level_metadata = definition.metadata();
-    output.participating_team_count = static_cast<TeamCount>(participating_team_count(definition));
     if (!definition.player_entity_id().empty()) {
         output.player_entity_ref = entity_index(definition, definition.player_entity_id());
     }
@@ -87,12 +87,19 @@ auto compile_level(LevelDefinition const& level, sim::LevelSimInitData& output)
     std::int32_t turret_count{};
     std::int32_t spinner_count{};
     std::int32_t repair_craft_count{};
+    TeamArray<bool> participating_teams{};
     for (auto const& entity : level_entities) {
+        if (entity.archetype != EntityArchetype::PlayerFighter || output.player) {
+            participating_teams[entity.team] = true;
+        }
         capital_count += entity.archetype == EntityArchetype::CapitalShip ? 1 : 0;
         turret_count += entity.archetype == EntityArchetype::StaticTurret ? 1 : 0;
         spinner_count += entity.archetype == EntityArchetype::TubeSpinner ? 1 : 0;
         repair_craft_count += entity.archetype == EntityArchetype::RepairCraft ? 1 : 0;
     }
+    output.participating_team_count =
+        static_cast<TeamCount>(std::ranges::count(participating_teams, true));
+
     definitions.capital_spawns().add_uninitialised(capital_count);
     definitions.turret_spawns().add_uninitialised(turret_count);
     definitions.spinner_spawns().add_uninitialised(spinner_count);

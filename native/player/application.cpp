@@ -2,6 +2,7 @@
 
 #include "player/application_errors.h"
 #include "player/application_work.h"
+#include "player/cli_args.h"
 #include "player/engine.h"
 #include "player/input/input_system.h"
 #include "player/level_controls.h"
@@ -148,7 +149,7 @@ Application::Application(ApplicationErrors& errors,
 }
 
 auto Application::run(std::wstring const& engine_command_line,
-                      std::filesystem::path const& level_path,
+                      DirectLevelLaunch const& direct_level,
                       StartupTimings& timings) -> ApplicationResult {
     endpoint_.clear();
     auto const capabilities{query_system_capabilities()};
@@ -169,7 +170,7 @@ auto Application::run(std::wstring const& engine_command_line,
     }
 
     timings.mark("Start Unreal");
-    auto result{capture_exceptions(errors_, [&] { return play(level_path, incoming, timings); })};
+    auto result{capture_exceptions(errors_, [&] { return play(direct_level, incoming, timings); })};
     window_.finish_placement();
     incoming = {};
     auto shutdown{capture_exceptions(errors_, [&]() -> ApplicationResult {
@@ -359,14 +360,14 @@ auto Application::open_main_menu(PlayState& state, std::string error) -> Applica
 /* **************************************** */
 // Game loop
 /* **************************************** */
-auto Application::play(std::filesystem::path const& level_path,
+auto Application::play(DirectLevelLaunch const& direct_level,
                        host::UnrealMessages& incoming,
                        StartupTimings& timings) -> ApplicationResult {
     PlayState state;
     timings.mark("Allocate level play state");
 
     auto result{capture_exceptions(
-        errors_, [&] { return run_turns(state, level_path, incoming, timings); })};
+        errors_, [&] { return run_turns(state, direct_level, incoming, timings); })};
     close_level(state, {}, result);
     return result;
 }
@@ -390,27 +391,28 @@ auto Application::start_presentation() -> ApplicationResult {
     }
     return {};
 }
-auto Application::queue_direct_launch(std::filesystem::path const& level_path)
-    -> ApplicationResult {
+auto Application::queue_direct_launch(DirectLevelLaunch const& direct_level) -> ApplicationResult {
+    auto const& level_path{direct_level.path};
     auto definition{
         levels::authoring::DefinitionReader::for_level(level_path).read_level_file(level_path)};
     if (!definition) {
         return std::unexpected{errors_.add(ApplicationError::LoadLevel,
                                            levels::format_diagnostics(definition.error()))};
     }
-    levels::LaunchOptions options;
-    options.control_context =
-        definition->camera() ? levels::ControlContext::Observer : levels::ControlContext::Player;
+    auto options{direct_level.options};
+    if (options.observer_view || definition->camera()) {
+        options.control_context = levels::ControlContext::Observer;
+    }
     work_.launch({{std::move(*definition), path_to_utf8(level_path)}, options, true});
     return {};
 }
 auto Application::run_turns(PlayState& state,
-                            std::filesystem::path const& level_path,
+                            DirectLevelLaunch const& direct_level,
                             host::UnrealMessages& incoming,
                             StartupTimings& timings) -> ApplicationResult {
     auto previous_input{std::chrono::steady_clock::now()};
     bool startup{true};
-    bool direct_launch_pending{!level_path.empty()};
+    bool direct_launch_pending{!direct_level.path.empty()};
     bool completed_frame{};
 
     for (;;) {
@@ -427,7 +429,7 @@ auto Application::run_turns(PlayState& state,
                     initial_catalog_.reset();
                     timings.mark("Consume initial engine replies");
                 }
-                auto result{startup ? start_presentation() : queue_direct_launch(level_path)};
+                auto result{startup ? start_presentation() : queue_direct_launch(direct_level)};
                 if (!result) {
                     return result;
                 }
@@ -605,7 +607,11 @@ auto Application::start_level(PlayState& state, LaunchRequest request) -> Applic
         .duration = options.simulated_duration_seconds.transform(
             [](auto value) { return Duration::make(value); }),
     };
-    auto built{sim::make_level_simulation_init_data(request.level.definition, {}, timing)};
+    auto const& definition{request.level.definition};
+    auto const participation{options.observer_view ? sim::PlayerParticipation::Omit
+                                                   : sim::PlayerParticipation::Include};
+    auto built{sim::make_level_simulation_init_data(
+        definition, {}, definition.settings(), timing, participation)};
     if (!built) {
         std::string errors;
         for (auto const& message : built.error()) {
