@@ -5,4 +5,5 @@
     :id 'development
     :title "Development"
     :levels '(dev-three-second-failure
-      space-dust-flight-lab)))
+      space-dust-flight-lab
+      beam-showcase)))

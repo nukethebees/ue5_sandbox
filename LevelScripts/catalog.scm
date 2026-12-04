@@ -4,6 +4,7 @@
 (define catalog-data
   (catalog
     :levels '(
+      "BeamShowcase/BeamShowcase.scm"
       "BenchmarkFleet_01/BenchmarkFleet_01.scm"
       "BenchmarkFleet_02/BenchmarkFleet_02.scm"
       "BenchmarkFleet_03/BenchmarkFleet_03.scm"
