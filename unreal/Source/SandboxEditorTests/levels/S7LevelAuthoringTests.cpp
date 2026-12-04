@@ -807,6 +807,20 @@ TEST_CLASS(S7LevelAuthoring, "Sandbox.UnitTests")
                 escort->actor->GetActorLabel() == TEXT("escort"));
         TestRunner->TestFalse(TEXT("Reopening keeps the export current"),
                               (*reopened)->needs_export);
+
+        auto* const package{world->GetOutermost()};
+        package->SetDirtyFlag(false);
+        CastChecked<ioj::ATestCapitalShipProxy>(bound->actor)->health = 321;
+        if (!assert_success(
+                *TestRunner,
+                TEXT("Explicitly export a changed value from a clean map"),
+                ioj::editor::export_s7_editor_config(*world->PersistentLevel, **reopened))) {
+            return;
+        }
+        TestRunner->TestTrue(TEXT("A new source fingerprint marks the map for saving"),
+                             package->IsDirty());
+        FFileHelper::LoadFileToString(saved, *fixture->generated_path);
+
         auto* duplicate{world->SpawnActor<ioj::ATestStaticTurretsProxy>()};
         set_custom_name(*duplicate, TEXT("outpost"));
         TestRunner->AddExpectedMessage(TEXT("Scene export failed: Invalid or duplicate entity ID"),

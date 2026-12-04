@@ -58,7 +58,7 @@ class SANDBOXEDITOR_API AS7LevelAuthoringDocument final : public AInfo {
 
     void PostLoad() override;
     void set_needs_export(bool value);
-    void remember_editor_source();
+    bool remember_editor_source();
     bool editor_source_matches() const;
 
     UPROPERTY()

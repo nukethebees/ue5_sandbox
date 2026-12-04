@@ -22,9 +22,14 @@ void AS7LevelAuthoringDocument::PostLoad() {
         remember_editor_source();
     }
 }
-void AS7LevelAuthoringDocument::remember_editor_source() {
-    editor_source_hash =
-        LexToString(FMD5Hash::HashFile(*ioj::editor::s7_editor_config_path(*this)));
+bool AS7LevelAuthoringDocument::remember_editor_source() {
+    auto hash{LexToString(FMD5Hash::HashFile(*ioj::editor::s7_editor_config_path(*this)))};
+    if (editor_source_hash == hash) {
+        return false;
+    }
+
+    editor_source_hash = MoveTemp(hash);
+    return true;
 }
 bool AS7LevelAuthoringDocument::editor_source_matches() const {
     auto const hash{FMD5Hash::HashFile(*ioj::editor::s7_editor_config_path(*this))};

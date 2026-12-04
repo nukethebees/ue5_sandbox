@@ -552,7 +552,7 @@ void US7LevelAuthoringMode::export_scene() {
     if (exported) {
         UE_LOG(LogS7LevelAuthoring,
                Display,
-               TEXT("Exported scene to %s."),
+               TEXT("Exported scene to %s. Save the map to keep its authoring state."),
                *s7_editor_config_path(*document_));
     } else {
         UE_LOG(LogS7LevelAuthoring, Error, TEXT("Export Scene: %s"), *exported.error());

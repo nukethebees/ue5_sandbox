@@ -398,9 +398,10 @@ auto check_s7_scene(ULevel const& level, AS7LevelAuthoringDocument const& docume
 auto export_s7_editor_config(ULevel& level, AS7LevelAuthoringDocument& document)
     -> S7AuthoringResult<void> {
     if (!document.editor_source_matches()) {
-        return ioj::err<S7AuthoringResult<void>>(
-            TEXT("The editor-config source changed. Import the source "
-                 "before exporting scene edits."));
+        return ioj::err<S7AuthoringResult<void>>(FString::Printf(
+            TEXT("Cannot export: %s is missing or differs from the version remembered by this "
+                 "map. Compare the saved script with your scene before choosing which to keep."),
+            *s7_editor_config_path(document)));
     }
 
     auto prepared{prepare_export(level, document)};
@@ -432,8 +433,8 @@ auto export_s7_editor_config(ULevel& level, AS7LevelAuthoringDocument& document)
         }
     }
 
-    if (saved) {
-        document.remember_editor_source();
+    if (saved && document.remember_editor_source()) {
+        document.MarkPackageDirty();
     }
 
     document.set_needs_export(!saved);
