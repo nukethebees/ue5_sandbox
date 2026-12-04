@@ -133,6 +133,8 @@ flowchart TD
 
 An issued entity ID identifies one incarnation for the lifetime of the level, including after death. Current row handles expire at resolution commit, where swap removal can move survivors. Borrowed column views expire on structural mutation.
 
+Location and velocity tables use the same stable IDs as health. All entity types have locations. Players, fighters and capitals also have velocities. Dense motion columns for presentation and batch processing follow current live-row order. Lasers use their own projectile pool.
+
 Tick-zero initialization can complete the level. Each advance dispatches tick-end events before adding simulation time, including while paused, and after each completed tick. A queued pause remains observable for one advance before a following resume. The first terminal event fixes the result at the current completed tick.
 
 Native can advance several fixed ticks before Unreal receives the next presentation frame. [Level timing](LevelScripts/docs/logic.md)

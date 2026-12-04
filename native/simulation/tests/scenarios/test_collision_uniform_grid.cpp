@@ -843,7 +843,8 @@ TEST(WorldlessSpaceGameSimulation, CollisionUniformGridRebuildLifecycle) {
     {
         TraceFixture authoritative{initial_locations, aabb_half_extents};
         auto owner{authoritative.owners.capitals.view()};
-        set_vector(owner.view_locations(), 0, moved_location);
+        authoritative.owners.entity_tables.locations
+            .view<EntityType::CapitalShip>()[owner.entity_ids()[0]] = Vector3d{moved_location};
         check_traces(authoritative, initial_cases);
         authoritative.owners.rebuild(authoritative.grid, authoritative.aabbs);
         std::array<ExpectedTrace, 1> const owner_cases{{

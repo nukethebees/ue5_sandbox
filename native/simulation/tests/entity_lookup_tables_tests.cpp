@@ -148,8 +148,10 @@ TEST(EntityMotion, CopiesMixedTypesAndReportsMissingEntitiesWithoutChangingIds) 
     auto const capital{owners.spawn(EntityType::CapitalShip, {{40, 50, 60}}, {}, 95, Team::Red)};
     auto const player{owners.spawn(EntityType::PlayerShip, {{70, 80, 90}})};
     auto const dead{owners.spawn(EntityType::Fighter, {}, {}, 0)};
-    owners.fighters.view().view_velocities().set(0, {{1, 2, 3}});
-    owners.player_velocity = {4, 5, 6};
+    owners.entity_tables.velocities
+        .view<EntityType::Fighter>()[owners.fighters.const_view().entity_ids()[0]] = {1, 2, 3};
+    owners.entity_tables.velocities.view<EntityType::PlayerShip>()[owners.player_ids[0]] = {
+        4, 5, 6};
     owners.publish();
     std::array ids{
         fighter, EntityId{}, capital, fighter, EntityId{99, EntityType::Fighter}, player, dead};

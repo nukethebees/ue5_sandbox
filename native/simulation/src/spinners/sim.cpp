@@ -98,22 +98,12 @@ auto Sim::spawn_instances(vectors3f::ConstView const new_locations,
 
     entities_.add_uninitialised(n);
     auto const appended{entities_.right(n)};
-    auto const locations{appended.view_locations().resolve()};
-    auto const xs{locations.xs()};
-    auto const ys{locations.ys()};
-    auto const zs{locations.zs()};
-    auto const new_xs{new_locations.xs()};
-    auto const new_ys{new_locations.ys()};
-    auto const new_zs{new_locations.zs()};
     auto const yaws{appended.yaws()};
     auto const laser_cooldowns{appended.laser_cooldowns()};
     auto const next_fire_point_indices{appended.next_fire_point_indices()};
     auto const entity_ids{appended.entity_ids()};
 
     for (std::uint32_t i{}; i < n; ++i) {
-        xs[i] = new_xs[i];
-        ys[i] = new_ys[i];
-        zs[i] = new_zs[i];
         yaws[i] = new_yaws[i];
         laser_cooldowns[i] = 0;
         next_fire_point_indices[i] = new_fire_point_indices[i];
@@ -121,6 +111,9 @@ auto Sim::spawn_instances(vectors3f::ConstView const new_locations,
 
     context.ledger.record_spawns(EntityType::TubeSpinner, Team::White, Health{1}, entity_ids);
 
+    for (std::uint32_t i{}; i < n; ++i) {
+        context.tables.locations.initialise(entity_ids[i], Vector3d{new_locations[i]});
+    }
     return entity_ids;
 }
 
@@ -151,7 +144,7 @@ void Sim::materialize_fire_commands(ActionInputs const inputs) {
     auto const fire_point_count{static_cast<std::uint32_t>(config_.fire_point_offsets.size())};
     auto const new_lasers{inputs.laser_simulation.append_spawn_requests(ready_count)};
     auto const next_fire_points{entity_columns.next_fire_point_indices()};
-    auto const locations{entity_columns.view_locations().resolve()};
+    auto const locations{tables_.locations.rows(EntityType::TubeSpinner)};
     auto const yaws{entity_columns.yaws()};
     auto const entity_ids{entity_columns.entity_ids()};
 

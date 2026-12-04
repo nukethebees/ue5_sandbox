@@ -86,7 +86,7 @@ TEST(DefendCapital, BothTeamsLeaveTheirLaunchSlotsToAttackTheOpposingObjective) 
         auto const fighters{simulation.fighters().entities()};
         auto const count{fighters.num()};
         auto const ids{fighters.entity_ids()};
-        auto const positions{fighters.view_locations().resolve()};
+        auto const positions{simulation.entity_tables().locations.rows(EntityType::Fighter)};
 
         if (first_wave_issued == 0) {
             first_wave_issued = issued;

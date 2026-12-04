@@ -87,7 +87,8 @@ TEST(FighterLiveCap, FirstQueuedCarrierGetsSlotFreedDuringResolution) {
         std::ranges::find_if(ids, [issued](EntityId id) { return id.index() == issued; })};
     ASSERT_NE(replacement, ids.end());
     auto const row{static_cast<std::uint32_t>(replacement - ids.begin())};
-    EXPECT_NEAR(vector_at(fighters.view_locations(), row).x(), 0.f, 100.f);
+    EXPECT_NEAR(
+        simulation.entity_tables().locations.rows(EntityType::Fighter)[row].x(), 0.f, 100.f);
 }
 
 TEST(FighterLiveCap, TeamPartitionsAndRemainders) {
@@ -152,7 +153,8 @@ TEST(FighterLiveCap, TeamPartitionsAndRemainders) {
     auto const placed{mixed_sim.fighters().entities()};
     ASSERT_EQ(placed.num(), 3);
     EXPECT_EQ(placed.entity_ids()[0], LevelSimTestAccess::level_entity_ids(mixed_sim)[1]);
-    EXPECT_EQ(vector_at(placed.view_locations(), 1), (Vector3f{2000.f, 1000.f, 0.f}));
+    EXPECT_EQ(mixed_sim.entity_tables().locations.rows(EntityType::Fighter)[1],
+              (Vector3f{2000.f, 1000.f, 0.f}));
     EXPECT_NEAR(vector_at(placed.view_aim_directions(), 0).y(), 1.f, 1e-5f);
     auto const placed_id{placed.entity_ids()[0]};
     start_and_tick(mixed_sim);

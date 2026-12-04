@@ -62,7 +62,7 @@ inline auto observe_entity(LevelSim const& simulation, EntityId const id)
             return observe_entity_columns(
                 id,
                 entities.entity_ids(),
-                entities.view_locations().resolve(),
+                access.entity_tables().locations.rows(id.entity_type()),
                 {},
                 access.entity_tables().health.const_view<EntityType::CapitalShip>(),
                 entities.teams());
@@ -73,8 +73,8 @@ inline auto observe_entity(LevelSim const& simulation, EntityId const id)
             return observe_entity_columns(
                 id,
                 entities.entity_ids(),
-                entities.view_locations().resolve(),
-                entities.view_velocities().resolve(),
+                access.entity_tables().locations.rows(id.entity_type()),
+                access.entity_tables().velocities.rows(id.entity_type()),
                 simulation.entity_tables().health.const_view<EntityType::Fighter>(),
                 entities.teams());
         }
@@ -84,7 +84,7 @@ inline auto observe_entity(LevelSim const& simulation, EntityId const id)
             return observe_entity_columns(
                 id,
                 entities.entity_ids(),
-                entities.view_locations().resolve(),
+                access.entity_tables().locations.rows(id.entity_type()),
                 {},
                 access.entity_tables().health.const_view<EntityType::Turret>(),
                 entities.teams());
@@ -92,8 +92,12 @@ inline auto observe_entity(LevelSim const& simulation, EntityId const id)
         case EntityType::TubeSpinner: {
             auto const& view{access.spinners()};
             auto const entities{view.get_entities()};
-            return observe_entity_columns(
-                id, entities.entity_ids(), entities.view_locations().resolve(), {}, {}, {});
+            return observe_entity_columns(id,
+                                          entities.entity_ids(),
+                                          access.entity_tables().locations.rows(id.entity_type()),
+                                          {},
+                                          {},
+                                          {});
         }
         default:
             return {};

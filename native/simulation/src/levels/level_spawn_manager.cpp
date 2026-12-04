@@ -127,13 +127,13 @@ void LevelSpawnManager::spawn_capitals(LevelCapitalSpawnEvents::CompactConstView
 void LevelSpawnManager::queue_fighter_spawns(
     float const dt,
     CapitalEntityData::CompactConstView const capitals,
+    vectors3f::ConstView const locations,
     std::span<EntityInstanceHandle const> const capital_handles,
     collision::EntityAABBs const& bounds) {
     std::erase_if(fighter_spawn_sources_, [capital_handles](FighterSpawnSource const& source) {
         return !capital_handles[source.capital_id.index()].is_valid();
     });
 
-    auto const locations{capitals.view_locations().resolve()};
     auto const rotations{capitals.view_rotations().resolve()};
 
     for (auto& source : fighter_spawn_sources_) {

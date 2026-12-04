@@ -72,19 +72,17 @@ struct Sim {
     /* **************************************** */
     // Construction and configuration
     /* **************************************** */
-    Sim(std::pmr::memory_resource& memory);
+    Sim(EntityTables& tables, std::pmr::memory_resource& memory);
     Sim(Sim const&) = delete;
     Sim(Sim&&) = delete;
     auto operator=(Sim const&) -> Sim& = delete;
     auto operator=(Sim&&) -> Sim& = delete;
 
-    auto physical_state() const noexcept -> PhysicalMovementState const& { return state_.physical; }
-    auto controller_state() const noexcept -> FlightControllerState const& {
-        return state_.controller;
-    }
+    auto physical_state() const noexcept -> PhysicalMovementState;
+    auto controller_state() const noexcept -> FlightControllerState const& { return controller_; }
 
     auto presentation_state() const noexcept -> PlayerPresentationState const& {
-        return state_.presentation;
+        return presentation_;
     }
 
     auto flight_intent() const noexcept -> PlayerFlightIntent const& { return flight_intent_; }
@@ -186,7 +184,12 @@ struct Sim {
     friend class ResolutionInterface;
     friend struct sim::LevelSim;
 
-    PlayerSimulationState state_{};
+    EntityTables& tables_;
+    Quaternion4d rotation_{};
+    Vector3d scale_{};
+    FlightControllerState controller_{};
+    PlayerResourceState resources_{};
+    PlayerPresentationState presentation_{};
     PlayerSimulationState planned_state_{};
     PlayerFlightIntent flight_intent_{};
     bool fire_requested_{};

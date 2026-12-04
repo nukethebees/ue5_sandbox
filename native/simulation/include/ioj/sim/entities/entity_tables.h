@@ -2,6 +2,7 @@
 
 #include <ioj/sim/entities/entity_lookup_tables.h>
 #include <ioj/sim/entities/health_table.h>
+#include <ioj/sim/entities/motion_table.h>
 #include <ioj/sim/tasks/executor_table.h>
 
 namespace ioj::sim {
@@ -10,6 +11,8 @@ struct EntityTables {
     explicit EntityTables(std::pmr::memory_resource& memory = *std::pmr::get_default_resource())
         : lookups{memory}
         , health{memory}
+        , locations{memory}
+        , velocities{memory}
         , executors{memory} {}
 
     template <EntityType Type>
@@ -25,8 +28,17 @@ struct EntityTables {
         }
     }
 
+    void gather_motion(EntityType type, std::span<EntityId const> ids) {
+        locations.gather(type, ids);
+        if (VelocityTable::is_supported_type(type)) {
+            velocities.gather(type, ids);
+        }
+    }
+
     EntityLookupTables lookups;
     HealthTable health;
+    LocationTable locations;
+    VelocityTable velocities;
     tasks::ExecutorTable executors;
 };
 }

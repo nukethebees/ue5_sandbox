@@ -127,7 +127,7 @@ void CollisionUniformGrid::rebuild_entity_grid(EntityAABBs const& entity_aabbs,
     SANDBOX_PROFILE_SCOPE("CollisionUniformGrid::rebuild_entity_grid");
     begin_entity_grid();
     auto& storage{entity_storage_};
-    auto const& [capitals, fighters, turrets, spinners, health, player]{entities};
+    auto const& [capitals, fighters, turrets, spinners, health, location_table, player]{entities};
     auto const max_entity_count{static_cast<std::uint64_t>(capitals.num()) + fighters.num() +
                                 turrets.num() + spinners.num() + (player ? 1u : 0u)};
     assert(max_entity_count <= EntityCellData::max_capacity);
@@ -137,9 +137,9 @@ void CollisionUniformGrid::rebuild_entity_grid(EntityAABBs const& entity_aabbs,
 
     auto const append_batch{[&](EntityType const type,
                                 std::span<EntityId const> const ids,
-                                vectors3f::ConstView const locations,
                                 HealthConstView const healths,
                                 auto orientation_at) {
+        auto const locations{location_table.const_view(type)};
         auto& rows{storage.entity_row_to_aabb_row[type]};
         rows.assign(ids.size(), invalid_entity_aabb_row);
         auto const count{static_cast<std::uint32_t>(ids.size())};
@@ -149,7 +149,8 @@ void CollisionUniformGrid::rebuild_entity_grid(EntityAABBs const& entity_aabbs,
                 output,
                 output_row++,
                 ids[row],
-                make_entity_world_bounds(entity_aabbs, type, locations[row], orientation_at(row)));
+                make_entity_world_bounds(
+                    entity_aabbs, type, Vector3f{locations[ids[row]]}, orientation_at(row)));
         }};
         if (healths.is_empty()) {
             for (std::uint32_t row{}; row < count; ++row) {
@@ -178,7 +179,6 @@ void CollisionUniformGrid::rebuild_entity_grid(EntityAABBs const& entity_aabbs,
     auto const capital_rotations{capitals.view_rotations().resolve()};
     append_batch(EntityType::CapitalShip,
                  capitals.entity_ids(),
-                 capitals.view_locations().resolve(),
                  health.const_view<EntityType::CapitalShip>(),
                  [capital_rotations](std::uint32_t row) {
                      return to_quaternion(rotation_at(capital_rotations, row));
@@ -186,7 +186,6 @@ void CollisionUniformGrid::rebuild_entity_grid(EntityAABBs const& entity_aabbs,
     auto const turret_rotations{turrets.view_rotations().resolve()};
     append_batch(EntityType::Turret,
                  turrets.entity_ids(),
-                 turrets.view_locations().resolve(),
                  health.const_view<EntityType::Turret>(),
                  [turret_rotations](std::uint32_t row) {
                      return to_quaternion(rotation_at(turret_rotations, row));
@@ -194,19 +193,15 @@ void CollisionUniformGrid::rebuild_entity_grid(EntityAABBs const& entity_aabbs,
     auto const fighter_directions{fighters.view_aim_directions().resolve()};
     append_batch(EntityType::Fighter,
                  fighters.entity_ids(),
-                 fighters.view_locations().resolve(),
                  health.const_view<EntityType::Fighter>(),
                  [fighter_directions](std::uint32_t row) {
                      return to_quaternion(direction_to_rotation(fighter_directions[row]));
                  });
     auto const spinner_yaws{spinners.yaws()};
-    append_batch(EntityType::TubeSpinner,
-                 spinners.entity_ids(),
-                 spinners.view_locations().resolve(),
-                 {},
-                 [spinner_yaws](std::uint32_t row) {
-                     return to_quaternion(Rotator3f{0.f, spinner_yaws[row], 0.f});
-                 });
+    append_batch(
+        EntityType::TubeSpinner, spinners.entity_ids(), {}, [spinner_yaws](std::uint32_t row) {
+            return to_quaternion(Rotator3f{0.f, spinner_yaws[row], 0.f});
+        });
 
     storage.rebuild_entity_data.set_num(output_row);
     finish_entity_grid();

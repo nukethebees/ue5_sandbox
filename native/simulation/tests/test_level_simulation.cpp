@@ -34,9 +34,9 @@ static_assert(requires(LevelSim& simulation) {
 });
 
 static_assert(
-    std::is_const_v<std::remove_reference_t<
-        decltype(std::declval<capital_ships::Sim const&>().get_entities().view_locations().xs()
-                     [0])>>);
+    std::is_const_v<std::remove_reference_t<decltype(std::declval<EntityTables const&>()
+                                                         .locations.rows(EntityType::CapitalShip)
+                                                         .xs()[0])>>);
 static_assert(std::is_const_v<std::remove_reference_t<
                   decltype(std::declval<fighters::Sim const&>().entities().teams()[0])>>);
 static_assert(std::is_const_v<std::remove_reference_t<

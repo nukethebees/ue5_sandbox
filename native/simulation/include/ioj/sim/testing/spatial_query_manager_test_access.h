@@ -4,16 +4,8 @@
 
 namespace ioj::sim {
 struct SpatialQueryManagerTestAccess {
-    static void set_motion(SpatialQueryManager& manager,
-                           EntityType type,
-                           vectors3f::ConstView locations,
-                           vectors3f::ConstView velocities = {}) {
-        manager.locations_[type] = locations;
-        manager.velocities_[type] = velocities;
-    }
-    static void
-        set_player_motion(SpatialQueryManager& manager, Vector3f location, Vector3f velocity) {
-        manager.set_player_motion(location, velocity);
+    static void bind_motion(SpatialQueryManager& manager, EntityTables const& tables) {
+        manager.bind_motion(tables);
     }
     static auto uniform_grid(SpatialQueryManager& manager) noexcept
         -> collision::CollisionUniformGrid& {

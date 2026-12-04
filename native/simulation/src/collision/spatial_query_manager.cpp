@@ -121,7 +121,7 @@ namespace {
 template <typename IncludeEntity>
 auto collect_entities_in_range(collision::CollisionUniformGrid const& grid,
                                EntityLookupTables const& lookups,
-                               EnumArray<vectors3f::ConstView, EntityType> const& locations,
+                               LocationTable const& locations,
                                FrameMemoryResource* const scratch_resource,
                                Vector3f const origin,
                                float const radius,
@@ -199,8 +199,8 @@ auto collect_entities_in_range(collision::CollisionUniformGrid const& grid,
                     visited[entity_index] = 1;
 
                     // Select the candidate type's already-bound location view.
-                    if (size_squared(locations[id.entity_type()][local_index] - origin) <=
-                        radius_squared) {
+                    if (size_squared(Vector3f{locations.const_view(id.entity_type())[id]} -
+                                     origin) <= radius_squared) {
                         out_entities[count++] = id;
                         if (count == out_entities.size()) {
                             return count;
@@ -328,7 +328,7 @@ auto SpatialQueryManager::collect_non_team_entities_in_range(
         return collect_entities_in_range(
             grid,
             lookups,
-            locations_,
+            tables_->locations,
             scratch_resource,
             origin,
             radius,
@@ -355,7 +355,7 @@ auto SpatialQueryManager::collect_entities_of_type_in_range(
     validate_grid_for_range_query(grid, origin, radius);
     return collect_entities_in_range(grid,
                                      lookups,
-                                     locations_,
+                                     tables_->locations,
                                      scratch_resource,
                                      origin,
                                      radius,
@@ -397,12 +397,12 @@ void SpatialQueryManager::copy_entity_locations(EntityLookupTables const& lookup
     }
     for (std::uint32_t run{}; run < runs.num; ++run) {
         // Bind locations once for each populated entity-type run.
-        auto const locations{locations_[runs.types[run]]};
+        auto const locations{tables_->locations.const_view(runs.types[run])};
         auto const end{runs.end(run)};
         for (auto index{runs.offsets[run]}; index < end; ++index) {
             auto const row{order[index]};
             if (handles[row].is_valid()) {
-                output.set(row, locations[handles[row].index()]);
+                output.set(row, Vector3f{locations[ids[row]]});
             }
         }
     }
@@ -424,16 +424,18 @@ void SpatialQueryManager::copy_entity_motion(EntityLookupTables const& lookups,
     }
     for (std::uint32_t run{}; run < runs.num; ++run) {
         // Bind motion once for each populated entity-type run.
-        auto const locations{locations_[runs.types[run]]};
-        auto const velocities{velocities_[runs.types[run]]};
+        auto const locations{tables_->locations.const_view(runs.types[run])};
+        auto const moving{VelocityTable::is_supported_type(runs.types[run])};
+        auto const velocities{moving ? tables_->velocities.const_view(runs.types[run])
+                                     : VelocityTable::const_view_type{}};
         auto const end{runs.end(run)};
         for (auto index{runs.offsets[run]}; index < end; ++index) {
             auto const row{order[index]};
             auto const handle{handles[row]};
             if (handle.is_valid()) {
-                output_locations.set(row, locations[handle.index()]);
-                if (!velocities.is_empty()) {
-                    output_velocities.set(row, velocities[handle.index()]);
+                output_locations.set(row, Vector3f{locations[ids[row]]});
+                if (moving) {
+                    output_velocities.set(row, Vector3f{velocities[ids[row]]});
                 }
             }
         }
@@ -449,29 +451,11 @@ void SpatialQueryManager::set_static_collision(collision::WorldAABBs bounds,
 }
 void SpatialQueryManager::refresh_spatial_index(LevelReadAccess const& level) {
     SANDBOX_PROFILE_SCOPE("SpatialQueryManager::refresh_spatial_index");
-    locations_ = {};
-    velocities_ = {};
-    locations_[EntityType::CapitalShip] =
-        level.capitals().get_entities().view_locations().resolve();
-    locations_[EntityType::Fighter] = level.fighters().entities().view_locations().resolve();
-    locations_[EntityType::Turret] = level.turrets().get_entities().view_locations().resolve();
-    locations_[EntityType::TubeSpinner] =
-        level.spinners().get_entities().view_locations().resolve();
-    velocities_[EntityType::Fighter] = level.fighters().entities().view_velocities().resolve();
-    if (auto const* player{level.player()}) {
-        auto const& physical{player->physical_state()};
-        set_player_motion(Vector3f{physical.transform.location}, Vector3f{physical.velocity});
-    }
-
+    bind_motion(level.entity_tables());
     collision_system_.refresh_spatial_index(level);
 }
-void SpatialQueryManager::set_player_motion(Vector3f location, Vector3f velocity) {
-    player_location_ = location;
-    player_velocity_ = velocity;
-    locations_[EntityType::PlayerShip] = {
-        {&player_location_.x(), 1}, {&player_location_.y(), 1}, {&player_location_.z(), 1}};
-    velocities_[EntityType::PlayerShip] = {
-        {&player_velocity_.x(), 1}, {&player_velocity_.y(), 1}, {&player_velocity_.z(), 1}};
+void SpatialQueryManager::bind_motion(EntityTables const& tables) {
+    tables_ = &tables;
 }
 void SpatialQueryManager::detect_overlaps(EntityLookupTables const& lookups,
                                           std::span<EntityId const> const overlap_candidates,

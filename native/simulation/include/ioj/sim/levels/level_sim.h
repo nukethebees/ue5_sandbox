@@ -157,10 +157,10 @@ struct LevelSim {
 
     lasers::Sim lasers_simulation_{memory_manager_.level_memory()};
     std::optional<player::Sim> player_ship_simulation_;
-    fighters::Sim fighters_simulation_{memory_manager_.level_memory()};
+    fighters::Sim fighters_simulation_{entity_tables_, memory_manager_.level_memory()};
     capital_ships::Sim capital_ships_simulation_{memory_manager_.level_memory()};
     turrets::Sim turrets_simulation_{memory_manager_.level_memory()};
-    spinners::Sim spinners_simulation_{memory_manager_.level_memory()};
+    spinners::Sim spinners_simulation_{entity_tables_, memory_manager_.level_memory()};
 
     tasks::TaskManager task_manager_;
     ConditionManager conditions_;

@@ -1,6 +1,7 @@
 #pragma once
 #include <ioj/frame_memory_resource.h>
 #include <ioj/sim/collision/trace_hits.h>
+#include <ioj/sim/entities/entity_tables.h>
 #include <ioj/sim/entities/team_entity_array.h>
 #include <ioj/sim/fighters/fighter_entity_data.h>
 #include <ioj/sim/fighters/fighter_navigation.h>
@@ -34,8 +35,9 @@ class ResolutionCommitInterface;
 struct Sim {
     using EntityStorage = FighterEntityData;
 
-    explicit Sim(std::pmr::memory_resource& memory = *std::pmr::get_default_resource())
-        : entities_{memory} {}
+    Sim(EntityTables& tables, std::pmr::memory_resource& memory)
+        : tables_{tables}
+        , entities_{memory} {}
     Sim(Sim const&) = delete;
     Sim(Sim&&) = delete;
     auto operator=(Sim const&) -> Sim& = delete;
@@ -129,6 +131,7 @@ struct Sim {
     RuntimeConfig config_{};
     TeamCounts live_carrier_fighters_{};
     std::int16_t attack_cleaner_{};
+    EntityTables& tables_;
     EntityStorage entities_{};
 };
 } // namespace ioj::sim::fighters

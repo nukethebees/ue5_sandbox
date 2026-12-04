@@ -71,7 +71,6 @@ auto Sim::register_turrets(LevelTurretSpawnEvents::CompactConstView const spawn_
     entities_.add_defaulted(n_to_add);
     auto const entities{entities_.view()};
     auto const spawn_count{static_cast<std::size_t>(n_to_add)};
-    auto const entities_locations{entities.view_locations().resolve()};
     auto const entities_fire_point_locations{entities.view_fire_point_locations().resolve()};
     auto const entities_teams{entities.teams()};
     auto const entities_laser_damages{entities.laser_damages()};
@@ -91,7 +90,6 @@ auto Sim::register_turrets(LevelTurretSpawnEvents::CompactConstView const spawn_
     for (std::uint32_t local_index{}; local_index < n_to_add; ++local_index) {
         auto const index{first_new_index + local_index};
         auto const location{vector_at(spawn_data_locations, local_index)};
-        set_vector(entities_locations, index, location);
         set_vector(entities_fire_point_locations, index, location + config_.fire_point_offset);
         entities_teams[index] = spawn_data_teams[local_index];
         entities_laser_damages[index] = spawn_data_laser_damages[local_index];
@@ -119,9 +117,11 @@ auto Sim::register_turrets(LevelTurretSpawnEvents::CompactConstView const spawn_
                                   static_cast<std::size_t>(first_new_index), spawn_count));
     for (std::uint32_t i{}; i < n_to_add; ++i) {
         auto const index{first_new_index + i};
+        context.tables.locations.initialise(entities_entity_ids[index],
+                                            Vector3d{spawn_data_locations[i]});
         changes.add(EntityFrameChangeKind::Spawn,
                     index,
-                    vector_at(entities_locations, index),
+                    spawn_data_locations[i],
                     rotation_at(entities_rotations, index),
                     entities_teams[index],
                     entities_entity_ids[index]);
@@ -152,6 +152,7 @@ void Sim::handle_dead_entities(ResolutionCommitInputs const inputs) {
     inputs.tables.lookups.for_type(EntityType::Turret)
         .retire_rows(entity_ids, inputs.local_indices_to_remove);
     entities_.remove_at_swap(inputs.local_indices_to_remove);
+    inputs.tables.gather_motion(EntityType::Turret, entities_.const_view().entity_ids());
 }
 
 /* **************************************** */
@@ -212,11 +213,10 @@ void Sim::resolve_damage_events(ResolutionInputs const inputs) {
 
     SANDBOX_PROFILE_SCOPE("turrets::Sim::resolve_damage_events");
 
-    auto const entities{entities_.view()};
     auto const healths{inputs.tables.health.view<EntityType::Turret>()};
     sim::resolve_damage_events(inputs.damage_queue.events_for(EntityType::Turret),
                                inputs.tables.lookups.for_type(EntityType::Turret),
-                               entities.view_locations().const_view().resolve(),
+                               inputs.tables.locations.rows(EntityType::Turret),
                                healths,
                                inputs.local_indices_to_remove,
                                inputs.entity_death_info);
@@ -280,7 +280,7 @@ void Sim::perform_search_on_slice(std::uint32_t const begin,
         entities.target_refresh_countdowns_remaining_ticks(),
         entities.target_refresh_countdowns_periods()};
     auto const current_targets{entities.target_ids()};
-    auto const locations{entities.view_locations().resolve()};
+    auto const locations{inputs.tables.locations.rows(EntityType::Turret)};
     auto const turret_teams{entities.teams()};
     auto const fire_point_locations{entities.view_fire_point_locations().resolve()};
     auto const integral_biases{entities.integral_biases()};
@@ -380,7 +380,7 @@ void Sim::fire_at_enemies(ThinkingInputs const inputs) {
     auto cooldowns{
         TickCountdownView<std::int16_t>{entities.laser_cooldowns(), cooldown_restart_ticks_}};
     auto const target_ids{entities.target_ids()};
-    auto const locations{entities.view_locations().resolve()};
+    auto const locations{inputs.tables.locations.rows(EntityType::Turret)};
     auto const target_locations{entities.view_target_locations().resolve()};
     auto const fire_point_locations{entities.view_fire_point_locations().resolve()};
 

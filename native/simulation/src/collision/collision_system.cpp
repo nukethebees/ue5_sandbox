@@ -45,7 +45,8 @@ void CollisionSystem::refresh_spatial_index(LevelReadAccess const& level) {
                                    level.fighters().entities(),
                                    level.turrets().get_entities(),
                                    level.spinners().get_entities(),
-                                   level.entity_tables().health};
+                                   level.entity_tables().health,
+                                   level.entity_tables().locations};
     if (auto const* player{level.player()}) {
         auto const& transform{player->physical_state().transform};
         entities.player =

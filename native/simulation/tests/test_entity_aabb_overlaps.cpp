@@ -177,8 +177,10 @@ TEST(EntityAABBOverlaps, MovedEntityOverlapsStationaryEntity) {
         << "A dynamic-only overlap produces no static record";
 
     auto owner{fixture.owners.capitals.view()};
-    set_vector(owner.view_locations(), 0, {{300.f, 0.f, 0.f}});
-    set_vector(owner.view_locations(), 1, {{315.f, 0.f, 0.f}});
+    fixture.owners.entity_tables.locations
+        .view<EntityType::CapitalShip>()[owner.entity_ids()[0]] = {300, 0, 0};
+    fixture.owners.entity_tables.locations
+        .view<EntityType::CapitalShip>()[owner.entity_ids()[1]] = {315, 0, 0};
     fixture.refresh_and_detect_overlaps(handles);
     check_single_pair(fixture.entity_overlaps.const_view(), moved, stationary);
     auto const& queries{fixture.query_manager};

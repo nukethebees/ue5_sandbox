@@ -10,7 +10,6 @@
 #include "ioj/single_allocation/layout.h"
 #include "ioj/single_allocation/operations.h"
 #include "ioj/single_allocation/view.h"
-#include "ioj/vectors3f.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -29,32 +28,22 @@ using soa_storage_detail::ColumnReceiver;
 /* **************************************** */
 // Columns
 /* **************************************** */
-using Columns =
-    soa_storage_detail::SchemaColumns<EntityId,
-                                      soa_storage_detail::NestedColumn<vectors3f::Schema>,
-                                      float,
-                                      std::int16_t,
-                                      std::int32_t>;
+using Columns = soa_storage_detail::SchemaColumns<EntityId, float, std::int16_t, std::int32_t>;
 using Pointers = Columns::pointers;
 
 struct Schema
     : soa_storage_detail::ViewTypes<View, ConstView, CompactView, CompactConstView, Columns> {
     template <typename Columns, typename Func>
     static auto with_columns(Columns const& source, Func&& func) {
-        auto const& locations_view{source.view_locations()};
         return func(source.entity_ids(),
-                    locations_view.xs(),
-                    locations_view.ys(),
-                    locations_view.zs(),
                     source.yaws(),
                     source.laser_cooldowns(),
                     source.next_fire_point_indices());
     }
     auto entity_ids(this ColumnReceiver auto&& self) { return column_at<0>(self); }
-    auto view_locations(this ColumnReceiver auto&& self) { return column_at<1>(self); }
-    auto yaws(this ColumnReceiver auto&& self) { return column_at<2>(self); }
-    auto laser_cooldowns(this ColumnReceiver auto&& self) { return column_at<3>(self); }
-    auto next_fire_point_indices(this ColumnReceiver auto&& self) { return column_at<4>(self); }
+    auto yaws(this ColumnReceiver auto&& self) { return column_at<1>(self); }
+    auto laser_cooldowns(this ColumnReceiver auto&& self) { return column_at<2>(self); }
+    auto next_fire_point_indices(this ColumnReceiver auto&& self) { return column_at<3>(self); }
 };
 
 /* **************************************** */
@@ -73,12 +62,9 @@ struct View
 /* **************************************** */
 struct Layout : Pointers::apply<single_allocation_layout::ColumnLayouts> {
     static constexpr std::size_t entity_ids_column{0ULL};
-    static constexpr std::size_t locations_xs_column{1ULL};
-    static constexpr std::size_t locations_ys_column{2ULL};
-    static constexpr std::size_t locations_zs_column{3ULL};
-    static constexpr std::size_t yaws_column{4ULL};
-    static constexpr std::size_t laser_cooldowns_column{5ULL};
-    static constexpr std::size_t next_fire_point_indices_column{6ULL};
+    static constexpr std::size_t yaws_column{1ULL};
+    static constexpr std::size_t laser_cooldowns_column{2ULL};
+    static constexpr std::size_t next_fire_point_indices_column{3ULL};
 };
 
 /* **************************************** */
@@ -102,9 +88,6 @@ static_assert(soa_storage_detail::validate_compact_view<CompactView>());
 /* **************************************** */
 // Columns:
 // entity_ids: EntityId
-// locations_xs: float
-// locations_ys: float
-// locations_zs: float
 // yaws: float
 // laser_cooldowns: std::int16_t
 // next_fire_point_indices: std::int32_t

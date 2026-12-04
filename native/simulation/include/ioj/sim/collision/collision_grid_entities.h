@@ -1,6 +1,7 @@
 #pragma once
 #include <ioj/sim/capital_ships/capital_entity_data.h>
 #include <ioj/sim/entities/health_table.h>
+#include <ioj/sim/entities/motion_table.h>
 #include <ioj/sim/fighters/fighter_entity_data.h>
 #include <ioj/sim/player/player_spatial_data.h>
 #include <ioj/sim/spinners/spinner_entity_data.h>
@@ -19,6 +20,7 @@ struct CollisionGridEntities {
     TurretEntityData::CompactConstView turrets;
     SpinnerEntityData::CompactConstView spinners;
     HealthTable const& health;
+    LocationTable const& locations;
     std::optional<PlayerSpatialData> player{};
 };
 #ifdef IOJ_NATIVE_POLICY_ACTIVE

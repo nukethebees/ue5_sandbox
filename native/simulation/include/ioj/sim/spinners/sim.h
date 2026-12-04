@@ -31,8 +31,10 @@ class SpawnInterface;
 struct Sim {
     using EntityStorage = SpinnerEntityData;
 
-    explicit Sim(std::pmr::memory_resource& memory = *std::pmr::get_default_resource())
-        : entities_{memory} {}
+    explicit Sim(EntityTables const& tables,
+                 std::pmr::memory_resource& memory = *std::pmr::get_default_resource())
+        : tables_{tables}
+        , entities_{memory} {}
     Sim(Sim const&) = delete;
     Sim(Sim&&) = delete;
     auto operator=(Sim const&) -> Sim& = delete;
@@ -85,6 +87,7 @@ struct Sim {
     NonNegative<std::int16_t> cooldown_restart_ticks_{};
     std::int16_t cooldown_cleaner_{};
 
+    EntityTables const& tables_;
     EntityStorage entities_{};
 };
 } // namespace ioj::sim::spinners

@@ -46,7 +46,7 @@ TEST(SpinnerSpawning, RepeatedAppendsPreserveRowsAndCooldowns) {
     EntityLedger ledger;
     EntityTables tables{};
     lasers::Sim lasers;
-    spinners::Sim simulation{};
+    spinners::Sim simulation{tables};
     SpawnContext const spawn_context{tables, ledger, clock};
     auto& entity_storage{Access::entities(simulation)};
     Access::set_cooldown(simulation, 23);
@@ -95,9 +95,8 @@ TEST(SpinnerSpawning, RepeatedAppendsPreserveRowsAndCooldowns) {
         auto const source_index{i % 3};
         ASSERT_TRUE((yaws[source_index] == entities.yaws()[i]));
         ASSERT_EQ((fire_points[source_index]), (entities.next_fire_point_indices()[i]));
-        ASSERT_TRUE((locations.xs()[source_index] == entities.view_locations().xs()[i]));
-        ASSERT_TRUE((locations.ys()[source_index] == entities.view_locations().ys()[i]));
-        ASSERT_TRUE((locations.zs()[source_index] == entities.view_locations().zs()[i]));
+        EXPECT_EQ(Vector3d{locations.const_view()[source_index]},
+                  tables.locations.const_view<EntityType::TubeSpinner>()[entities.entity_ids()[i]]);
         ASSERT_TRUE((ledger.is_valid_unique_id(entities.entity_ids()[i])));
         for (std::uint32_t j{}; j < i; ++j) {
             ASSERT_TRUE((entities.entity_ids()[i] != entities.entity_ids()[j]));

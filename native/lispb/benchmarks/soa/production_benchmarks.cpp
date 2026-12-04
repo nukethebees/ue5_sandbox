@@ -42,11 +42,11 @@ void laser_hit_accumulation(benchmark::State& state) {
 }
 
 __declspec(noinline) void fighter_narrow_kernel(sim::FighterEntityData::CompactView const view) {
-    auto const locations{view.view_locations().xs()};
-    auto const velocities{view.view_velocities().xs()};
+    auto const destinations{view.view_desired_move_locations().xs()};
+    auto const target_velocities{view.view_target_velocities().xs()};
     auto const count{view.num()};
     for (std::uint32_t index{}; index < count; ++index) {
-        locations[index] += velocities[index] + 1.f;
+        destinations[index] += target_velocities[index] + 1.f;
     }
 }
 

@@ -5,13 +5,11 @@
     (member entity_ids array @native_unique_id)
     (member integral_biases array uint32)
     (member float_biases array float)
-    (member locations nested @native_vectors_3f)
     (member desired_move_locations nested @native_vectors_3f)
     (member aim_directions nested @native_vectors_3f)
     (member planned_aim_directions nested @native_vectors_3f)
     (member desired_aiming_directions nested @native_vectors_3f)
     (member movement_directions nested @native_vectors_3f)
-    (member velocities nested @native_vectors_3f)
     (member move_distances array float)
     (member teams array @native_team)
     (member navigation_update_countdowns_remaining_ticks array int16)
@@ -36,7 +34,6 @@
   :namespace ioj::sim
   (struct CapitalEntityData
     (member entity_ids array @native_unique_id)
-    (member locations nested @native_vectors_3f)
     (member rotations nested @native_rotators_3f)
     (member teams array @native_team)
 ))
@@ -86,7 +83,6 @@
   (struct TurretEntityData
     (member entity_ids array @native_unique_id)
     (member integral_biases array uint32)
-    (member locations nested @native_vectors_3f)
     (member fire_point_locations nested @native_vectors_3f)
     (member rotations nested @native_rotators_3f)
     (member teams array @native_team)
@@ -104,7 +100,6 @@
   :namespace ioj::sim
   (struct SpinnerEntityData
     (member entity_ids array @native_unique_id)
-    (member locations nested @native_vectors_3f)
     (member yaws array float)
     (member laser_cooldowns array int16)
     (member next_fire_point_indices array int32)

@@ -81,6 +81,7 @@ class LevelSpawnManager {
                        LevelSpawnContext const& level);
     void queue_fighter_spawns(float dt,
                               CapitalEntityData::CompactConstView capitals,
+                              vectors3f::ConstView locations,
                               std::span<EntityInstanceHandle const> capital_handles,
                               collision::EntityAABBs const& bounds);
     void commit_carrier_launches(LevelSpawnContext const& level);

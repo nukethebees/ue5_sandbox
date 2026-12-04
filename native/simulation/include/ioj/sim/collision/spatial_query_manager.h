@@ -18,6 +18,7 @@
 
 namespace ioj::sim {
 class EntityLookupTables;
+struct EntityTables;
 class LevelReadAccess;
 struct SpatialQueryManager;
 struct SpatialQueryManagerTestAccess;
@@ -136,16 +137,13 @@ struct SpatialQueryManager {
   private:
     friend struct SpatialQueryManagerTestAccess;
 
-    void set_player_motion(Vector3f location, Vector3f velocity);
+    void bind_motion(EntityTables const& tables);
 
     /* **************************************** */
     // State
     /* **************************************** */
     collision::CollisionSystem collision_system_;
     EntityTypeRadii entity_radii_{};
-    EnumArray<vectors3f::ConstView, EntityType> locations_;
-    EnumArray<vectors3f::ConstView, EntityType> velocities_;
-    Vector3f player_location_{};
-    Vector3f player_velocity_{};
+    EntityTables const* tables_{};
 };
 }

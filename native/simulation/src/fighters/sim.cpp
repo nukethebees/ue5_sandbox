@@ -101,7 +101,6 @@ auto Sim::spawn(FighterSpawnQueue::CompactConstView const spawns, PreparationInp
     auto const data{entities_.view()};
     auto const new_data{data.view(n_cur, n_new)};
     auto const navigation_period{config_.navigation_tick_periods[NavigationRiskTier::Nearby]};
-    copy_vectors(new_data.view_locations().resolve(), spawns.view_locations().resolve());
     copy_vectors(new_data.view_desired_move_locations().resolve(),
                  spawns.view_locations().resolve());
     std::ranges::copy(spawns.teams(), new_data.teams().begin());
@@ -123,6 +122,11 @@ auto Sim::spawn(FighterSpawnQueue::CompactConstView const spawns, PreparationInp
 
     auto const entity_ids{new_data.entity_ids()};
     inputs.ledger.record_spawns(EntityType::Fighter, teams, config_.settings.health, entity_ids);
+    auto const spawn_locations{spawns.view_locations().resolve()};
+    for (std::uint32_t i{}; i < n_new; ++i) {
+        tables_.locations.initialise(entity_ids[i], Vector3d{spawn_locations[i]});
+        tables_.velocities.initialise(entity_ids[i]);
+    }
     inputs.entity_tables.health.initialise_entities<EntityType::Fighter>(entity_ids,
                                                                          config_.settings.health);
     inputs.entity_tables.executors.initialise_entities<EntityType::Fighter>(entity_ids);
@@ -244,7 +248,7 @@ void Sim::change_task(std::uint32_t const row,
 }
 void Sim::clear_task_intent(std::uint32_t const row) {
     auto const data{entities_.view()};
-    auto const locations{data.view_locations().resolve()};
+    auto const locations{tables_.locations.rows(EntityType::Fighter)};
     auto const destinations{data.view_desired_move_locations().resolve()};
     data.target_ids()[row] = {};
     set_vector(destinations, row, vector_at(locations, row));
@@ -252,7 +256,7 @@ void Sim::clear_task_intent(std::uint32_t const row) {
 void Sim::plan_attack_positions() {
     auto const data{entities_.view()};
     auto const target_ids{data.target_ids()};
-    auto const locations{data.view_locations().resolve()};
+    auto const locations{tables_.locations.rows(EntityType::Fighter)};
     auto const target_locations{data.view_target_locations().resolve()};
     auto const destinations{data.view_desired_move_locations().resolve()};
     auto const laser_range{config_.settings.laser.max_distance.get()};
@@ -286,7 +290,7 @@ void Sim::plan_movement(ThinkingInputs const inputs) {
         return;
     }
 
-    auto const locations{data.view_locations().resolve()};
+    auto const locations{tables_.locations.rows(EntityType::Fighter)};
     auto const destinations{data.view_desired_move_locations().resolve()};
     auto const movement_directions{data.view_movement_directions().resolve()};
     native_math::direction_and_distance(movement_directions.xs().data(),
@@ -355,6 +359,7 @@ void Sim::apply_movement(ActionInputs const inputs) {
     SANDBOX_PROFILE_SCOPE("fighters::Sim::apply_movement");
     auto const data{entities_.view()};
     move(data, inputs);
+    tables_.gather_motion(EntityType::Fighter, data.entity_ids());
 
     auto const pending_fire_indices{inputs.pending_fire_indices};
     auto const fire_count{static_cast<std::uint32_t>(pending_fire_indices.size())};
@@ -368,8 +373,8 @@ void Sim::apply_movement(ActionInputs const inputs) {
     std::ranges::fill(requests.speeds(), config_.settings.laser.projectile_speed);
     std::ranges::fill(requests.max_distances(), config_.settings.laser.max_distance);
 
-    auto const locations{data.view_locations().resolve()};
-    auto const velocities{data.view_velocities().resolve()};
+    auto const locations{tables_.locations.rows(EntityType::Fighter)};
+    auto const velocities{tables_.velocities.rows(EntityType::Fighter)};
     auto const teams{data.teams()};
     auto const aim_directions{data.view_aim_directions().resolve()};
     auto const entity_ids{data.entity_ids()};
@@ -392,12 +397,11 @@ void Sim::resolve_damage_events(ResolutionInputs const inputs) {
 
     SANDBOX_PROFILE_SCOPE("fighters::Sim::resolve_damage_events");
 
-    auto const data{entities_.view()};
     auto const healths{inputs.entity_tables.health.view<EntityType::Fighter>()};
     auto const damage_events{inputs.damage_queue.events_for(EntityType::Fighter)};
     sim::resolve_damage_events(damage_events,
                                inputs.entity_tables.lookups.for_type(EntityType::Fighter),
-                               data.view_locations().const_view().resolve(),
+                               tables_.locations.rows(EntityType::Fighter),
                                healths,
                                inputs.local_indices_to_remove,
                                inputs.entity_death_info);
@@ -424,42 +428,21 @@ void Sim::move(EntityStorage::CompactView fighters, ActionInputs const inputs) {
     assert(dt > 0.f);
     auto const count{fighters.num()};
     auto const directions{fighters.view_movement_directions().const_view().resolve()};
-    Vectors3f previous_locations{inputs.scratch_resource};
-    previous_locations.set_num(count);
-    copy_vectors(previous_locations.view().resolve(),
-                 fighters.view_locations().const_view().resolve());
     auto const move_distances{fighters.move_distances()};
-    auto const velocities{fighters.view_velocities().resolve()};
-    auto const locations{fighters.view_locations().resolve()};
+    auto const velocities{tables_.velocities.view<EntityType::Fighter>()};
+    auto const locations{tables_.locations.view<EntityType::Fighter>()};
     auto const entity_ids{fighters.entity_ids()};
-    auto const direction_xs{directions.xs()};
-    auto const direction_ys{directions.ys()};
-    auto const direction_zs{directions.zs()};
-    auto const velocity_xs{velocities.xs()};
-    auto const velocity_ys{velocities.ys()};
-    auto const velocity_zs{velocities.zs()};
-
-    for (std::uint32_t index{}; index < count; ++index) {
-        auto const move_distance{move_distances[index]};
-        auto const velocity_scale{move_distance / dt};
-        velocity_xs[index] = direction_xs[index] * velocity_scale;
-        velocity_ys[index] = direction_ys[index] * velocity_scale;
-        velocity_zs[index] = direction_zs[index] * velocity_scale;
-    }
-    native_math::add_scaled_product_in_place(locations.xs().data(),
-                                             locations.ys().data(),
-                                             locations.zs().data(),
-                                             directions.xs().data(),
-                                             directions.ys().data(),
-                                             directions.zs().data(),
-                                             move_distances.data(),
-                                             1.f,
-                                             count);
-    auto const before_locations{previous_locations.const_view().resolve()};
     auto const aim_directions{fighters.view_aim_directions().resolve()};
     auto const planned_directions{fighters.view_planned_aim_directions().resolve()};
     for (std::uint32_t index{}; index < count; ++index) {
-        if (before_locations[index] != vector_at(locations, index)) {
+        auto const id{entity_ids[index]};
+        auto const distance{move_distances[index]};
+        auto const move_direction{directions[index]};
+        velocities[id] = Vector3d{move_direction * (distance / dt)};
+        auto const before{Vector3f{locations[id]}};
+        auto const after{before + move_direction * distance};
+        locations[id] = Vector3d{after};
+        if (before != after) {
             inputs.overlap_candidates.push_back(entity_ids[index]);
             continue;
         }
@@ -549,7 +532,7 @@ void Sim::update_separation_observations(NavigationScratch& scratch, ThinkingInp
     auto const separation_steering{data.view_separation_steering().resolve()};
     auto const choices{data.avoidance_choice_indices()};
     auto const clear_scan_counts{data.avoidance_clear_scan_counts()};
-    auto const locations{data.view_locations().resolve()};
+    auto const locations{tables_.locations.rows(EntityType::Fighter)};
     auto const entity_ids{data.entity_ids()};
     auto const risk_tiers{data.navigation_risk_tiers()};
     auto const integral_biases{data.integral_biases()};
@@ -683,7 +666,7 @@ void Sim::scan_preferred_navigation(NavigationScratch& scratch,
 
     auto const movement_directions{data.view_movement_directions().resolve()};
     auto const move_distances{data.move_distances()};
-    auto const locations{data.view_locations().resolve()};
+    auto const locations{tables_.locations.rows(EntityType::Fighter)};
 
     for (auto const index : scratch.ready_fighter_indices) {
         auto const element{static_cast<std::size_t>(index)};
@@ -752,7 +735,7 @@ void Sim::scan_alternative_navigation(NavigationScratch& scratch,
     scratch.line_of_sight_ends.reserve(count);
     scratch.trace_choice_indices.reserve(count);
     auto const move_distances{data.move_distances()};
-    auto const locations{data.view_locations().resolve()};
+    auto const locations{tables_.locations.rows(EntityType::Fighter)};
     auto const movement_directions{data.view_movement_directions().resolve()};
     auto const float_biases{data.float_biases()};
     auto const integral_biases{data.integral_biases()};
@@ -811,7 +794,7 @@ void Sim::select_navigation_alternatives(NavigationScratch& scratch,
 
     auto const data{entities_.view()};
     auto const n_blocked_fighters{scratch.blocked_fighter_indices.num()};
-    auto const locations{data.view_locations().resolve()};
+    auto const locations{tables_.locations.rows(EntityType::Fighter)};
     auto const choices{data.avoidance_choice_indices()};
     auto const trace_results{scratch.trace_hits.const_view()};
     auto const hits{trace_results.hits()};
@@ -975,6 +958,7 @@ void Sim::remove_dead_entities(std::span<std::uint32_t const> const local_indice
 
     lookups.for_type(EntityType::Fighter).retire_rows(entity_ids, local_indices_to_remove);
     data.remove_at_swap(local_indices_to_remove);
+    tables_.gather_motion(EntityType::Fighter, data.const_view().entity_ids());
 }
 
 /* **************************************** */
@@ -985,7 +969,7 @@ void Sim::handle_firing(EntityStorage::CompactView data, ThinkingInputs const in
 
     SANDBOX_PROFILE_SCOPE("fighters::Sim::handle_firing");
 
-    auto const locations{data.view_locations().resolve()};
+    auto const locations{tables_.locations.rows(EntityType::Fighter)};
     auto const movement_directions{data.view_movement_directions().resolve()};
     auto const move_distances{data.move_distances()};
 

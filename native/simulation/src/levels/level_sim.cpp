@@ -136,7 +136,8 @@ auto LevelSim::level_spawn_context() -> LevelSpawnContext {
 }
 void LevelSim::initialise_subsystems(LevelSimInitData const& data) {
     if (data.player) {
-        auto& simulation{player_ship_simulation_.emplace(memory_manager_.level_memory())};
+        auto& simulation{
+            player_ship_simulation_.emplace(entity_tables_, memory_manager_.level_memory())};
         player::InitialisationInterface{simulation}.initialise(
             *data.player, entity_tables_, entity_ledger_, clock_);
     }
@@ -268,6 +269,7 @@ void LevelSim::advance_tick(float const tick_period) {
                 spawn_manager_.queue_fighter_spawns(
                     tick_period,
                     capital_ships_simulation_.get_entities(),
+                    entity_tables_.locations.rows(EntityType::CapitalShip),
                     entity_tables_.lookups.for_type(EntityType::CapitalShip).entries(),
                     spatial_queries_.local_entity_bounds());
 
@@ -452,6 +454,13 @@ void LevelSim::advance_tick(float const tick_period) {
 /* **************************************** */
 
 void LevelSim::refresh_spatial_index() {
+    entity_tables_.gather_motion(EntityType::CapitalShip,
+                                 capital_ships_simulation_.get_entities().entity_ids());
+    entity_tables_.gather_motion(EntityType::Fighter, fighters_simulation_.entities().entity_ids());
+    entity_tables_.gather_motion(EntityType::Turret,
+                                 turrets_simulation_.get_entities().entity_ids());
+    entity_tables_.gather_motion(EntityType::TubeSpinner,
+                                 spinners_simulation_.get_entities().entity_ids());
     spatial_queries_.refresh_spatial_index(read_access());
 }
 void LevelSim::collect_spawn_candidates(EntityTypeSizes const& previous_issued_counts) {
