@@ -93,7 +93,7 @@ bool refresh_scheme_previews(UWorld& world) {
             }
         });
     }
-    if (GEditor && GEditor->GetEditorWorldContext().World() == &world) {
+    if (!IsRunningCommandlet() && GEditor && GEditor->GetEditorWorldContext().World() == &world) {
         if (auto* mode{Cast<US7LevelAuthoringMode>(
                 GLevelEditorModeTools().GetActiveScriptableMode(US7LevelAuthoringMode::mode_id))}) {
             mode->refresh_collision_preview();
