@@ -63,7 +63,7 @@ inline auto observe_entity(LevelSim const& simulation, EntityId const id)
                 id,
                 entities.entity_ids(),
                 access.entity_tables().locations.rows(id.entity_type()),
-                {},
+                access.entity_tables().velocities.rows(EntityType::CapitalShip),
                 access.entity_tables().health.const_view<EntityType::CapitalShip>(),
                 entities.teams());
         }

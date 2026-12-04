@@ -131,7 +131,7 @@ auto level_frame(sim::LevelSim const& level) -> presentation::LevelFrame {
         .agents = {{{CapitalShip,
                      capitals.entity_ids(),
                      vectors(view.entity_tables().locations.rows(CapitalShip)),
-                     {},
+                     vectors(view.entity_tables().velocities.rows(CapitalShip)),
                      health.const_view<CapitalShip>(),
                      capitals.teams()},
                     {Fighter,
