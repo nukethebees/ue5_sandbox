@@ -1,9 +1,12 @@
 #include <SpaceGamePresentation/presentation/LevelPresentation.h>
 
+#include <ioj/enum_array.h>
 #include <ioj/enum_strings.h>
 #include <ioj/enum_traits.h>
 #include <ioj/levels/team.h>
+#include <ioj/sim/entities/entity_type.h>
 #include <ioj/sim/entities/health.h>
+#include <ioj/sim/entities/team_entity_array.h>
 #include <SpaceGamePresentation/entities/TestBatchActorCore.h>
 #include <SpaceGamePresentation/entities/TestTeamConversion.h>
 #include <SpaceGamePresentation/entities/TestTeamVisualData.h>
@@ -20,6 +23,46 @@
 #include <SlateIM.h>
 
 namespace ioj {
+static void draw_live_entity_counts(sim::EntityCounts const& counts) {
+    SlateIM::Padding(FMargin{0.f, 8.f, 0.f, 0.f});
+    SlateIM::BeginHorizontalStack();
+    SlateIM::BeginVerticalStack();
+    SlateIM::Text(TEXT("Live entities"));
+    for (auto const type : EnumTraits<sim::EntityType>::values) {
+        SlateIM::Text(FName::NameToDisplayString(to_fstring(to_string(type)), false));
+    }
+    SlateIM::Text(TEXT("Total"));
+    SlateIM::EndVerticalStack();
+
+    EnumArray<sim::EntityCount, sim::EntityType> type_totals{};
+    for (auto const team : EnumTraits<Team>::values) {
+        SlateIM::Padding(FMargin{8.f, 0.f, 0.f, 0.f});
+        SlateIM::BeginVerticalStack();
+        SlateIM::Text(to_fstring(to_string(team)));
+        sim::EntityCount team_total{};
+        for (auto const type : EnumTraits<sim::EntityType>::values) {
+            auto const count{counts[team, type]};
+            SlateIM::Text(FString::FromInt(count));
+            type_totals[type] += count;
+            team_total += count;
+        }
+        SlateIM::Text(FString::FromInt(team_total));
+        SlateIM::EndVerticalStack();
+    }
+
+    SlateIM::Padding(FMargin{8.f, 0.f, 0.f, 0.f});
+    SlateIM::BeginVerticalStack();
+    SlateIM::Text(TEXT("Total"));
+    sim::EntityCount total{};
+    for (auto const count : type_totals) {
+        SlateIM::Text(FString::FromInt(count));
+        total += count;
+    }
+    SlateIM::Text(FString::FromInt(total));
+    SlateIM::EndVerticalStack();
+    SlateIM::EndHorizontalStack();
+}
+
 static void draw_team_kills(UGameViewportClient* viewport, presentation::LevelFrame const& frame) {
     if (!viewport || !SlateIM::CanUpdateSlateIM()) {
         return;
@@ -32,6 +75,7 @@ static void draw_team_kills(UGameViewportClient* viewport, presentation::LevelFr
     if (SlateIM::BeginViewportRoot(TEXT("SpaceGame.TeamKills"), viewport, params)) {
         static FSlateColorBrush const background{FLinearColor{0.02f, 0.02f, 0.02f, 0.85f}};
         SlateIM::BeginBorder(&background, {.bAbsorbMouse = false, .ContentPadding = FMargin{8.f}});
+        SlateIM::BeginVerticalStack();
         SlateIM::BeginHorizontalStack();
         SlateIM::BeginVerticalStack();
         SlateIM::Text(TEXT("Team"));
@@ -63,6 +107,8 @@ static void draw_team_kills(UGameViewportClient* viewport, presentation::LevelFr
         }
 
         SlateIM::EndHorizontalStack();
+        draw_live_entity_counts(frame.entity_counts);
+        SlateIM::EndVerticalStack();
         SlateIM::EndBorder();
     }
     SlateIM::EndRoot();
