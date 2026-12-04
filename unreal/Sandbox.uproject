@@ -34,7 +34,8 @@
 		},
 		{
 			"Name": "SandboxExperiments",
-			"Enabled": false
+			"Enabled": true,
+			"TargetAllowList": [ "Editor" ]
 		},
 		{
 			"Name": "ModelingToolsEditorMode",

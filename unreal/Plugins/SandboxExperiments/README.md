@@ -1,6 +1,8 @@
 # Open a showcase
 
-Enable `SandboxExperiments` in the [Unreal project](../../Sandbox.uproject), rebuild with `cmake --build --preset debug-game`, and open the editor.
+`SandboxExperiments` is enabled for editor targets. Open the Unreal Editor to browse its showcases.
+
+**Energy bomb.** Open `/SandboxExperiments/ShaderShowcase/EnergyBombShowcase` and press **Play**. Select **Energy Bomb** in the Outliner to tune its radius, duration, colour and intensity. Each burst uses the current settings.
 
 **Shaders.** Choose **Window → Sandbox Shaders → Open Shader Showcase**. Select an actor to edit its settings. [Effects catalog](../SandboxShaders/README.md#shader-experiments)
 
