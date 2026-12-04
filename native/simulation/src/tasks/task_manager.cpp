@@ -111,17 +111,27 @@ inline constexpr auto kill_points{[] {
 struct KillTarget {
     auto value_for(Team const team, bool const has_objective) const -> TaskValue {
         auto const objective{objective_values[team]};
-        if (objective != 0 || has_objective) {
+        if (objective < 0) {
             return objective;
         }
 
-        return kill_points[id.entity_type()];
+        auto const retaliation{retaliation_values[team]};
+        if (objective > 0) {
+            return objective + retaliation;
+        }
+
+        if (has_objective && retaliation == 0) {
+            return 0;
+        }
+
+        return kill_points[id.entity_type()] + retaliation;
     }
 
     EntityId id;
     Team owner;
     TeamArray<TaskId> tasks{};
     TeamArray<TaskValue> objective_values{};
+    TeamArray<TaskValue> retaliation_values{};
     TeamArray<std::uint32_t> committed{};
     TeamArray<std::uint32_t> new_assignments{};
 };
@@ -153,6 +163,21 @@ auto discover_targets(EntityLedger const& ledger, std::pmr::memory_resource& scr
 auto find_target(std::span<KillTarget> const targets, EntityId const id) -> KillTarget* {
     auto const it{std::ranges::lower_bound(targets, id, {}, &KillTarget::id)};
     return it != targets.end() && it->id == id ? &*it : nullptr;
+}
+
+void value_retaliation(EntityLedger const& ledger, std::span<KillTarget> const targets) {
+    auto const teams{ledger.history().teams()};
+    for (auto const kill : ledger.combat_kills()) {
+        auto* const attacker{find_target(targets, kill.killer)};
+        if (attacker == nullptr) {
+            continue;
+        }
+
+        auto const victim_team{teams[ledger.history_index(kill.victim)]};
+        if (attacker->owner != victim_team) {
+            attacker->retaliation_values[victim_team] += kill_points[kill.victim.entity_type()];
+        }
+    }
 }
 
 void collect_objective_targets(ExprHandle const condition,
@@ -322,6 +347,7 @@ void TaskManager::allocate(TaskAllocationContext const ctx) {
     allocation_countdown_ = allocation_period_ticks;
     auto const& ledger{ctx.level.entity_ledger()};
     auto targets{task_manager_detail::discover_targets(ledger, ctx.scratch_resource)};
+    task_manager_detail::value_retaliation(ledger, targets);
     auto const has_objective{task_manager_detail::value_objectives(ctx, targets)};
 
     constexpr auto fighter_type{EntityType::Fighter};

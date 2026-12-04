@@ -4,14 +4,21 @@
 #include <ioj/sim/combat_statistics.h>
 #include <ioj/sim/entities/entity_death_info.h>
 #include <ioj/sim/entities/entity_history.h>
+#include <ioj/sim/entities/entity_id.h>
 #include <ioj/sim/entities/entity_identity_layout.h>
 #include <ioj/sim/entities/health.h>
 
 #include <limits>
 #include <memory_resource>
+#include <span>
 #include <vector>
 
 namespace ioj::sim {
+struct CombatKill {
+    EntityId killer;
+    EntityId victim;
+};
+
 // Record lifetime identities. Accumulate combat history.
 class EntityLedger {
   public:
@@ -46,6 +53,7 @@ class EntityLedger {
     }
     auto issued_counts() const noexcept -> EntityTypeSizes const& { return issued_counts_; }
     auto kills(EntityId id) const -> KillCount;
+    auto combat_kills() const noexcept -> std::span<CombatKill const> { return combat_kills_; }
     auto count_alive() const noexcept -> std::int32_t { return statistics_.alive_count(); }
     auto count_alive_per_team_and_type() const noexcept -> EntityCounts const& {
         return statistics_.count_alive_per_team_and_type();
@@ -61,6 +69,7 @@ class EntityLedger {
 
     // Entity ID -> type offset + ordinal -> fixed history row.
     EntityHistory history_;
+    std::pmr::vector<CombatKill> combat_kills_;
     EntityTypeSizes issued_counts_{};
     CombatStatistics statistics_;
 };

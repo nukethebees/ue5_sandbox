@@ -1,6 +1,7 @@
 #include <ioj/sim/entities/entity_ledger.h>
 
 #include <ioj/diagnostics.h>
+#include <ioj/sim/entities/entity_life_state.h>
 
 #include <cassert>
 #include <format>
@@ -8,7 +9,8 @@
 
 namespace ioj::sim {
 EntityLedger::EntityLedger(std::pmr::memory_resource& memory)
-    : history_{memory} {
+    : history_{memory}
+    , combat_kills_{&memory} {
     history_.set_num(entity_identity_capacity);
 }
 
@@ -101,6 +103,10 @@ void EntityLedger::record_deaths(EntityDeathInfo::CompactConstView const deaths,
         auto const killer_row{require_history_index(killer)};
         ++kills[killer_row];
         statistics_.record_kill(teams[killer_row]);
+
+        if (alive && reasons[index] == DeathReason::Combat) {
+            combat_kills_.push_back({killer, victim});
+        }
     }
 }
 
