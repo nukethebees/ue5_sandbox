@@ -348,7 +348,7 @@ using Columns =
                                       Health,
                                       ioj::NonNegative<std::int32_t>,
                                       TurretWeapon,
-                                      std::int32_t,
+                                      float,
                                       float,
                                       float>;
 using Pointers = Columns::pointers;
@@ -370,7 +370,7 @@ struct Schema
                     source.healths(),
                     source.laser_damages(),
                     source.weapons(),
-                    source.beam_damage_per_tick(),
+                    source.beam_damage_per_second(),
                     source.beam_max_distances(),
                     source.beam_radii());
     }
@@ -381,7 +381,7 @@ struct Schema
     auto healths(this ColumnReceiver auto&& self) { return column_at<4>(self); }
     auto laser_damages(this ColumnReceiver auto&& self) { return column_at<5>(self); }
     auto weapons(this ColumnReceiver auto&& self) { return column_at<6>(self); }
-    auto beam_damage_per_tick(this ColumnReceiver auto&& self) { return column_at<7>(self); }
+    auto beam_damage_per_second(this ColumnReceiver auto&& self) { return column_at<7>(self); }
     auto beam_max_distances(this ColumnReceiver auto&& self) { return column_at<8>(self); }
     auto beam_radii(this ColumnReceiver auto&& self) { return column_at<9>(self); }
 };
@@ -412,7 +412,7 @@ struct Layout : Pointers::apply<single_allocation_layout::ColumnLayouts> {
     static constexpr std::size_t healths_column{8ULL};
     static constexpr std::size_t laser_damages_column{9ULL};
     static constexpr std::size_t weapons_column{10ULL};
-    static constexpr std::size_t beam_damage_per_tick_column{11ULL};
+    static constexpr std::size_t beam_damage_per_second_column{11ULL};
     static constexpr std::size_t beam_max_distances_column{12ULL};
     static constexpr std::size_t beam_radii_column{13ULL};
 };
@@ -448,7 +448,7 @@ static_assert(soa_storage_detail::validate_compact_view<CompactView>());
 // healths: Health
 // laser_damages: ioj::NonNegative<std::int32_t>
 // weapons: ioj::sim::TurretWeapon
-// beam_damage_per_tick: std::int32_t
+// beam_damage_per_second: float
 // beam_max_distances: float
 // beam_radii: float
 struct LevelTurretSpawnEvents

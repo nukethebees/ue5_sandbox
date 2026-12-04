@@ -263,7 +263,7 @@ auto collect_editor_scene(ULevel const& level,
                 auto const previous{std::ranges::find(
                     previous_entities, source_id, &levels::EntitySpawnDefinition::id)};
                 if (previous != previous_entities.end() && previous->archetype == archetype) {
-                    entity.beam_damage_per_tick = previous->beam_damage_per_tick;
+                    entity.beam_damage_per_second = previous->beam_damage_per_second;
                     entity.beam_max_distance = previous->beam_max_distance;
                     entity.beam_radius = previous->beam_radius;
                 }

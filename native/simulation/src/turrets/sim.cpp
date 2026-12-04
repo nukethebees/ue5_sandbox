@@ -33,8 +33,10 @@
 #include <algorithm>
 #include <array>
 #include <cassert>
+#include <cmath>
 #include <cstddef>
 #include <cstdint>
+#include <limits>
 #include <span>
 #include <utility>
 
@@ -91,7 +93,7 @@ auto Sim::register_turrets(LevelTurretSpawnEvents::CompactConstView const spawn_
     std::ranges::copy(spawn_data.weapons(), added.weapons().begin());
     std::ranges::copy(spawn_data.beam_max_distances(), added.beam_max_distances().begin());
     std::ranges::copy(spawn_data.beam_radii(), added.beam_radii().begin());
-    std::ranges::copy(spawn_data.beam_damage_per_tick(), added.beam_damage_per_tick().begin());
+    std::ranges::copy(spawn_data.beam_damage_per_second(), added.beam_damage_per_second().begin());
     auto const weapons{entities.weapons()};
 
     for (std::uint32_t local_index{}; local_index < n_to_add; ++local_index) {
@@ -542,7 +544,9 @@ void Sim::fire_beams(ThinkingInputs const inputs, std::span<std::uint32_t const>
     inputs.spatial_query_manager.trace_closest_lines(
         starts.const_view().resolve(), ends.const_view().resolve(), hits.view(), emitters.view());
     auto const hit_ids{hits.const_view().entities()};
-    auto const damages{entities.beam_damage_per_tick()};
+    auto const damage_rates{entities.beam_damage_per_second()};
+    auto const remainders{entities.beam_damage_remainders()};
+    auto const tick_rate{inputs.clock.tick_rate().hz()};
     auto const radii{entities.beam_radii()};
     auto const teams{entities.teams()};
     for (std::uint32_t i{}; i < count; ++i) {
@@ -552,9 +556,19 @@ void Sim::fire_beams(ThinkingInputs const inputs, std::span<std::uint32_t const>
             continue;
         }
 
-        inputs.damage.add(targets[row], damages[row], ids[row]);
         beam_segments_.push_back(
             {vector_at(muzzles, row), vector_at(locations, row), teams[row], radii[row]});
+        // Keep the numerator of damage / tick rate so 30 hits at 1 DPS and 30 Hz pay exactly 1 HP.
+        auto& pending{remainders[row]};
+        pending += damage_rates[row];
+        if (pending >= tick_rate) {
+            auto const whole{std::floor(pending / tick_rate)};
+            pending = std::fmod(pending, tick_rate);
+            constexpr auto max_damage{
+                static_cast<double>(std::numeric_limits<std::int32_t>::max())};
+            inputs.damage.add(
+                targets[row], static_cast<std::int32_t>(std::min(whole, max_damage)), ids[row]);
+        }
     }
 }
 auto Sim::disengage_radius() const -> float {

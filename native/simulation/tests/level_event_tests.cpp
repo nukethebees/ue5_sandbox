@@ -275,7 +275,7 @@ TEST(NativeSimulation, LevelEventSingleAllocationStoragePreservesOrderAcrossMove
                                    Health{1000},
                                    NonNegative<std::int32_t>::make(index * 2),
                                    TurretWeapon::Beam,
-                                   index,
+                                   static_cast<float>(index) + 0.5f,
                                    40000.f,
                                    50.f);
         events.spinner_spawns().add(LevelEntityRef{static_cast<std::uint32_t>(index + 200)},
@@ -297,7 +297,7 @@ TEST(NativeSimulation, LevelEventSingleAllocationStoragePreservesOrderAcrossMove
     EXPECT_EQ(turrets.entity_indices()[64].index(), 164) << "Scheduled turret order is unchanged";
     EXPECT_EQ(turrets.laser_damages()[64], 128) << "Scheduled turret payloads survive moves";
     EXPECT_EQ(turrets.weapons()[64], TurretWeapon::Beam);
-    EXPECT_EQ(turrets.beam_damage_per_tick()[64], 64);
+    EXPECT_EQ(turrets.beam_damage_per_second()[64], 64.5f);
     EXPECT_EQ(turrets.beam_max_distances()[64], 40000.f);
     EXPECT_EQ(turrets.beam_radii()[64], 50.f);
     EXPECT_EQ(spinners.entity_indices()[64].index(), 264) << "Spinner event order survives growth";

@@ -24,6 +24,64 @@ void add_worldless_turrets(tests::SimulationScenario& data,
                                 ioj::NonNegative<std::int32_t>::make(laser_damage));
     }
 }
+
+void check_beam_damage(int tick_rate, float damage_per_second) {
+    SCOPED_TRACE(::testing::Message{} << damage_per_second << " DPS at " << tick_rate << " Hz");
+    tests::SimulationScenario data{tests::make_simulation_data(tests::make_fixture())};
+    data.runtime.clock_settings.tick_rate = Frequency::make(tick_rate);
+    data.runtime.turrets.fire_point_offset = {};
+    for (auto const x : {0.f, 8000.f, -8000.f}) {
+        tests::add_turret_spawn(data,
+                                {x, 0.f, 0.f},
+                                {},
+                                x == 0.f ? Team::Blue : Team::Red,
+                                settings::PositiveHealth{Health{200}});
+        auto& turret{data.entities.back()};
+        turret.weapon = TurretWeapon::Beam;
+        turret.beam_damage_per_second = NonNegativeFinite<float>::make(damage_per_second);
+        turret.beam_max_distance = NonNegativeFinite<float>::make(x == 0.f ? 10000.f : 0.f);
+    }
+
+    LevelSim simulation{std::move(data).compile(), *std::pmr::new_delete_resource()};
+    simulation.start();
+    auto const dt{simulation.clock().tick_period()};
+    auto const& turrets{simulation.turrets()};
+    auto const ids{turrets.get_entities().entity_ids()};
+    auto const& health{simulation.entity_tables().health};
+    int hits{};
+    for (int tick{}; tick < tick_rate * 4 && hits < tick_rate * 2; ++tick) {
+        simulation.advance(dt);
+        auto const segments{turrets.beam_segments()};
+        if (segments.empty()) {
+            continue;
+        }
+
+        ASSERT_EQ(segments.size(), 1u);
+        ++hits;
+        auto const damage{
+            static_cast<int>(hits * static_cast<double>(damage_per_second) / tick_rate)};
+        EXPECT_EQ(health.health(ids[1]).value() + health.health(ids[2]).value(), 400 - damage);
+        if (hits == 3) {
+            // Interrupt fractional contact and force the emitter to acquire the other target.
+            collision::WorldAABBs blockers;
+            blockers.add({-4100.f, -2000.f, -2000.f}, {-3900.f, 2000.f, 2000.f});
+            blockers.add({3900.f, -2000.f, -2000.f}, {4100.f, 2000.f, 2000.f});
+            auto const old_target_x{segments.front().end.x()};
+            auto& spatial{LevelSimTestAccess::spatial_queries(simulation)};
+            spatial.set_static_collision(std::move(blockers));
+            for (int blocked{}; blocked < tick_rate; ++blocked) {
+                simulation.advance(dt);
+                EXPECT_TRUE(turrets.beam_segments().empty());
+            }
+
+            collision::WorldAABBs remaining;
+            auto const wall_x{old_target_x * 0.5f};
+            remaining.add({wall_x - 100.f, -2000.f, -2000.f}, {wall_x + 100.f, 2000.f, 2000.f});
+            spatial.set_static_collision(std::move(remaining));
+        }
+    }
+    EXPECT_EQ(hits, tick_rate * 2);
+}
 }
 
 auto make_turret_duel(std::int32_t const laser_damage) -> LevelSimInitData {
@@ -97,6 +155,11 @@ TEST(WorldlessSpaceGameSimulation, TurretsKillEnemy) {
     EXPECT_EQ(survivors.teams()[0], Team::Blue);
     EXPECT_EQ(simulation.entity_ledger().count_kills(Team::Blue), 1);
     EXPECT_FALSE(survivors.target_ids()[0].is_valid());
+
+    check_beam_damage(30, 7.5f);
+    check_beam_damage(60, 7.5f);
+    check_beam_damage(30, 1.f);
+    check_beam_damage(60, 60.f);
 }
 
 TEST(WorldlessSpaceGameSimulation, TurretsZeroDamage) {
@@ -123,6 +186,8 @@ TEST(WorldlessSpaceGameSimulation, TurretsZeroDamage) {
               blue_health);
     EXPECT_EQ(simulation.entity_tables().health.const_view<EntityType::Turret>().health(red),
               red_health);
+
+    check_beam_damage(60, 0.f);
 }
 
 }

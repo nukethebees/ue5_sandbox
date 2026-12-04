@@ -3,12 +3,12 @@
 (define (emitter id team x y radius reach)
   (entity :id id :archetype 'static-turret :team team
     :position (list x y 0) :rotation '(-90 0 0)
-    :weapon 'beam :beam-radius radius :beam-max-distance reach :beam-damage-per-tick 0))
+    :weapon 'beam :beam-radius radius :beam-max-distance reach :beam-damage-per-second 0))
 
 (define (target id x y)
   (entity :id id :archetype 'static-turret :team 'white
     :position (list x y 0) :rotation '(90 0 0)
-    :weapon 'beam :beam-max-distance 0 :beam-damage-per-tick 0))
+    :weapon 'beam :beam-max-distance 0 :beam-damage-per-second 0))
 
 (define level-definition
   (level :settings (module-ref (import-module "Settings/level-defaults.scm") 'game-settings)

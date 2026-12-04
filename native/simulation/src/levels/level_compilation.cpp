@@ -150,8 +150,8 @@ auto compile_level(LevelDefinition const& level, sim::LevelSimInitData& output)
             turret_events.laser_damages()[row] = entity.laser_damage.value_or(
                 NonNegative<std::int32_t>::make(turret_config.laser.damage));
             turret_events.weapons()[row] = entity.weapon.value_or(sim::TurretWeapon::Projectile);
-            turret_events.beam_damage_per_tick()[row] =
-                entity.beam_damage_per_tick.value_or(turret_config.beam_damage_per_tick).get();
+            turret_events.beam_damage_per_second()[row] =
+                entity.beam_damage_per_second.value_or(turret_config.beam_damage_per_second).get();
             turret_events.beam_max_distances()[row] =
                 entity.beam_max_distance.value_or(turret_config.beam_max_distance).get();
             turret_events.beam_radii()[row] = entity.beam_radius ? entity.beam_radius->get() : 0.f;

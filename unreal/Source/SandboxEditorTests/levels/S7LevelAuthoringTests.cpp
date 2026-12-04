@@ -173,7 +173,7 @@ auto make_composed_fixture(FAutomationTestBase& test, FTemporarySourceDirectory 
          .archetype = EntityArchetype::StaticTurret,
          .team = Team::Blue,
          .position = {-100000., 0., 0.},
-         .beam_damage_per_tick = ioj::NonNegative<int32>{17},
+         .beam_damage_per_second = ioj::NonNegativeFinite<float>{7.5f},
          .beam_max_distance = ioj::NonNegativeFinite<float>{2300.f},
          .beam_radius = ioj::PositiveFinite<float>{12.5f}},
         {.id = EntityId{"spinner"},
@@ -329,8 +329,8 @@ TEST_CLASS(S7LevelAuthoring, "Sandbox.UnitTests")
             saved_turret->health && saved_turret->health->get().value() == 789 &&
                 saved_turret->laser_damage && saved_turret->laser_damage->get() == 321 &&
                 saved_turret->weapon == ioj::sim::TurretWeapon::Beam &&
-                saved_turret->beam_damage_per_tick &&
-                saved_turret->beam_damage_per_tick->get() == 17 &&
+                saved_turret->beam_damage_per_second &&
+                saved_turret->beam_damage_per_second->get() == 7.5f &&
                 saved_turret->beam_max_distance &&
                 saved_turret->beam_max_distance->get() == 2300.f && saved_turret->beam_radius &&
                 saved_turret->beam_radius->get() == 12.5f);

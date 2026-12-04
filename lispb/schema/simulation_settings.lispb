@@ -72,7 +72,7 @@
   (record TurretSimConfig :comparison equality :generate-member-names true
     :generate-s7-reader true :generate-s7-writer true :s7-tag "turrets"
     (member detection_radius float :initializer 3000.f :finite true)
-    (member beam_damage_per_tick @settings_nonnegative_int :initializer 1)
+    (member beam_damage_per_second @settings_nonnegative_float :initializer 60.f)
     (member beam_max_distance @settings_nonnegative_float :initializer "40000.f")
     (member target_refresh_frequency @settings_positive_float :initializer 5.f)
     (member fire_point_offset @native_vector_3f :initializer "" :s7-exclude true)

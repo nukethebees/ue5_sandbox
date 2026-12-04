@@ -36,7 +36,7 @@ struct EntitySpawnDefinition {
     std::optional<ioj::settings::PositiveHealth> health{};
     std::optional<ioj::NonNegative<std::int32_t>> laser_damage{};
     std::optional<ioj::sim::TurretWeapon> weapon{};
-    std::optional<ioj::NonNegative<std::int32_t>> beam_damage_per_tick{};
+    std::optional<ioj::NonNegativeFinite<float>> beam_damage_per_second{};
     std::optional<ioj::NonNegativeFinite<float>> beam_max_distance{};
     std::optional<ioj::PositiveFinite<float>> beam_radius{};
     std::optional<ioj::NonNegativeFinite<float>> initial_spawn_delay{};
@@ -59,7 +59,7 @@ struct RecordSchema<levels::EntitySpawnDefinition> {
         "health",
         "laser-damage",
         "weapon",
-        "beam-damage-per-tick",
+        "beam-damage-per-second",
         "beam-max-distance",
         "beam-radius",
         "initial-spawn-delay",

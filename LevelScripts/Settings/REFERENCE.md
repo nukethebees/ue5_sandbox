@@ -143,7 +143,7 @@
 | Member | Type | Enum values |
 | --- | --- | --- |
 | `:detection-radius` | `float` | |
-| `:beam-damage-per-tick` | `settings_nonnegative_int` | |
+| `:beam-damage-per-second` | `settings_nonnegative_float` | |
 | `:beam-max-distance` | `settings_nonnegative_float` | |
 | `:target-refresh-frequency` | `settings_positive_float` | |
 | `:laser` | `LaserWeaponSimConfig` | |
