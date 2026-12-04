@@ -7,7 +7,6 @@
 
 #include <imgui.h>
 #include <implot.h>
-#include <implot3d.h>
 
 #include <algorithm>
 #include <array>
@@ -22,7 +21,7 @@ namespace influence_diagnostics {
 using sim::tasks::InfluenceField;
 using sim::tasks::InfluenceGrid;
 
-enum class Projection { Volume, Maximum, Sum, Slice };
+enum class Projection { Lattice, Maximum, Sum, Slice };
 
 inline constexpr char const* fields[]{"Population",
                                       "Capital strength",
@@ -32,37 +31,56 @@ inline constexpr char const* fields[]{"Population",
                                       "Protection deficit",
                                       "Committed defence"};
 static_assert(std::size(fields) == sim::tasks::influence_field_count);
-inline constexpr char const* projections[]{"3D cells", "XY maximum", "XY sum", "Z slice"};
+inline constexpr char const* projections[]{"3D lattice", "XY maximum", "XY sum", "Z slice"};
 inline constexpr double cm_per_km{100000.};
 
-auto project(std::span<float const> values,
-             InfluenceGrid::Coordinates dims,
-             Projection projection,
-             int slice) -> std::vector<float> {
-    auto const layer_size{static_cast<std::size_t>(dims.x()) * dims.y()};
-    std::vector<float> result(layer_size);
-    auto const first_z{projection == Projection::Slice ? slice : 0};
-    auto const end_z{projection == Projection::Slice ? slice + 1 : dims.z()};
-    for (auto z{first_z}; z < end_z; ++z) {
-        auto const layer{values.subspan(static_cast<std::size_t>(z) * layer_size, layer_size)};
-        for (int y{}; y < dims.y(); ++y) {
-            // ImPlot's first heatmap row is at the top. Grid row zero is at minimum world Y.
-            auto const src{static_cast<std::size_t>(y) * dims.x()};
-            auto const dst{layer_size - src - dims.x()};
-            for (int x{}; x < dims.x(); ++x) {
-                auto& cell{result[dst + x]};
-                auto const value{layer[src + x]};
-                if (z == first_z) {
-                    cell = value;
-                } else if (projection == Projection::Maximum) {
-                    cell = std::max(cell, value);
-                } else {
-                    cell += value;
+auto clipped_cell(double cell, int count) -> int {
+    return static_cast<int>(std::clamp(cell, 0., static_cast<double>(count)));
+}
+
+auto strongest(float a, float b) -> float {
+    return std::abs(a) >= std::abs(b) ? a : b;
+}
+
+void cache_lattice(std::vector<DiagnosticsLatticeEdge>& edges,
+                   InfluenceGrid const& grid,
+                   std::span<float const> values,
+                   InfluenceGrid::Coordinates first,
+                   InfluenceGrid::Coordinates end) {
+    auto const origin{grid.origin() / cm_per_km};
+    auto const step{grid.cell_size() / cm_per_km};
+    Vector3d const along_x{step.x(), 0., 0.};
+    Vector3d const along_y{0., step.y(), 0.};
+    auto const stride{static_cast<std::size_t>(grid.dimensions().x())};
+    auto const append{[&](Vector3d start, Vector3d delta, float value) {
+        if (value != 0.f) {
+            edges.push_back({Vector3f{start}, Vector3f{start + delta}, value});
+        }
+    }};
+    for (auto z{first.z()}; z < end.z(); ++z) {
+        for (auto y{first.y()}; y < end.y(); ++y) {
+            auto index{grid.index_at({first.x(), y, z})};
+            for (auto x{first.x()}; x < end.x(); ++x, ++index) {
+                auto const value{values[index]};
+                auto const below{y == first.y() ? 0.f : values[index - stride]};
+                auto const left{x == first.x() ? 0.f : values[index - 1]};
+                if (value == 0.f && below == 0.f && left == 0.f) {
+                    continue;
+                }
+
+                // Each cell owns its lower X/Y boundaries. Close the two outer sides once.
+                auto const corner{origin + Vector3d{x, y, z + 0.5} * step};
+                append(corner, along_x, strongest(below, value));
+                append(corner, along_y, strongest(left, value));
+                if (x + 1 == end.x()) {
+                    append(corner + along_x, along_y, value);
+                }
+                if (y + 1 == end.y()) {
+                    append(corner + along_y, along_x, value);
                 }
             }
         }
     }
-    return result;
 }
 
 auto colour_map(InfluenceField field) -> ImPlotColormap {
@@ -79,53 +97,66 @@ void DiagnosticsInfluence::rebuild(sim::tasks::InfluenceGrid const& grid) {
     if (team_ > 0) {
         team = EnumTraits<Team>::values[team_ - 1];
     }
-    auto values{grid.field_values(field, team)};
-    if (projection != Projection::Volume) {
-        plane_ = project(values, grid.dimensions(), projection, slice_);
-        values = plane_;
+    auto const values{grid.field_values(field, team)};
+    auto const local_dims{end_cell_ - first_cell_};
+    edges_.clear();
+    plane_.clear();
+    revision_ = grid.revision();
+    float minimum{};
+    float maximum{};
+    if (local_dims.x() > 0 && local_dims.y() > 0 && local_dims.z() > 0) {
+        if (projection == Projection::Lattice) {
+            cache_lattice(edges_, grid, values, first_cell_, end_cell_);
+            if (auto_range_) {
+                for (auto const& edge : edges_) {
+                    if (std::abs(edge.value) >= threshold_) {
+                        minimum = std::min(minimum, edge.value);
+                        maximum = std::max(maximum, edge.value);
+                    }
+                }
+            }
+        } else {
+            plane_.resize(static_cast<std::size_t>(local_dims.x()) * local_dims.y());
+            auto const first_z{projection == Projection::Slice ? slice_ : first_cell_.z()};
+            auto const end_z{projection == Projection::Slice ? slice_ + 1 : end_cell_.z()};
+            for (auto z{first_z}; z < end_z; ++z) {
+                for (auto y{first_cell_.y()}; y < end_cell_.y(); ++y) {
+                    auto index{grid.index_at({first_cell_.x(), y, z})};
+                    // ImPlot's top row corresponds to the highest world Y.
+                    auto xy{static_cast<std::size_t>(end_cell_.y() - 1 - y) * local_dims.x()};
+                    for (auto x{first_cell_.x()}; x < end_cell_.x(); ++x, ++xy, ++index) {
+                        auto const value{values[index]};
+                        if (z == first_z) {
+                            plane_[xy] = value;
+                        } else if (projection == Projection::Maximum) {
+                            plane_[xy] = std::max(plane_[xy], value);
+                        } else {
+                            plane_[xy] += value;
+                        }
+                    }
+                }
+            }
+            if (auto_range_) {
+                auto const range{std::ranges::minmax(plane_)};
+                minimum = std::min(0.f, range.min);
+                maximum = std::max(0.f, range.max);
+            }
+        }
     }
 
     if (auto_range_) {
-        auto const range{std::ranges::minmax(values)};
-        colour_range_[0] = std::min(range.min, 0.f);
-        colour_range_[1] = std::max(range.max, 0.f);
         if (field == InfluenceField::ProtectionDeficit) {
-            auto const magnitude{std::max(-colour_range_[0], colour_range_[1])};
-            colour_range_[0] = -magnitude;
-            colour_range_[1] = magnitude;
+            maximum = std::max(-minimum, maximum);
+            minimum = -maximum;
         }
-        if (colour_range_[0] == colour_range_[1]) {
-            colour_range_[1] = 1.f;
-        }
-    }
-
-    revision_ = grid.revision();
-    if (projection != Projection::Volume || !(colour_range_[0] < colour_range_[1]) ||
-        !std::isfinite(colour_range_[0]) || !std::isfinite(colour_range_[1])) {
-        return;
-    }
-    xs_.clear();
-    ys_.clear();
-    zs_.clear();
-    colours_.clear();
-    auto const map{colour_map(field)};
-    auto const count{values.size()};
-    for (std::size_t index{}; index < count; ++index) {
-        auto const value{values[index]};
-        if (value == 0.f || std::abs(value) < threshold_) {
-            continue;
-        }
-        auto const position{grid.cell_centre(index) / cm_per_km};
-        xs_.push_back(static_cast<float>(position.x()));
-        ys_.push_back(static_cast<float>(position.y()));
-        zs_.push_back(static_cast<float>(position.z()));
-        auto const t{std::clamp(
-            (value - colour_range_[0]) / (colour_range_[1] - colour_range_[0]), 0.f, 1.f)};
-        colours_.push_back(ImGui::ColorConvertFloat4ToU32(ImPlot::SampleColormap(t, map)));
+        colour_range_[0] = minimum;
+        colour_range_[1] = minimum == maximum ? 1.f : maximum;
     }
 }
 
-void DiagnosticsInfluence::draw(sim::tasks::InfluenceGrid const& grid) {
+void DiagnosticsInfluence::draw(sim::tasks::InfluenceGrid const& grid,
+                                std::optional<Vector3d> player_position_cm,
+                                Vector3d view_size_km) {
     using namespace influence_diagnostics;
     if (grid.cell_count() == 0) {
         ImGui::TextUnformatted("Waiting for the influence grid");
@@ -147,13 +178,52 @@ void DiagnosticsInfluence::draw(sim::tasks::InfluenceGrid const& grid) {
         ImGui::Combo("View", &projection_, projections, static_cast<int>(std::size(projections)));
 
     auto const dims{grid.dimensions()};
+    auto const origin{grid.origin()};
+    auto const cell_size{grid.cell_size()};
+    auto low_cm{origin};
+    auto high_cm{origin + Vector3d{dims} * cell_size};
+    InfluenceGrid::Coordinates first{};
+    auto end{dims};
+    if (player_position_cm) {
+        for (auto extent : view_size_km.elements) {
+            if (!std::isfinite(extent) || extent <= 0.) {
+                ImGui::TextUnformatted(
+                    "Each influence view dimension must be positive and finite.");
+                return;
+            }
+        }
+        auto const half_size{view_size_km * (0.5 * cm_per_km)};
+        low_cm = *player_position_cm - half_size;
+        high_cm = *player_position_cm + half_size;
+        for (std::size_t axis{}; axis < 3; ++axis) {
+            first[axis] = clipped_cell(std::floor((low_cm[axis] - origin[axis]) / cell_size[axis]),
+                                       dims[axis]);
+            end[axis] = clipped_cell(std::ceil((high_cm[axis] - origin[axis]) / cell_size[axis]),
+                                     dims[axis]);
+        }
+    }
+    changed |= first != first_cell_ || end != end_cell_;
+    first_cell_ = first;
+    end_cell_ = end;
+    auto const local_dims{end - first};
+    auto const has_cells{local_dims.x() > 0 && local_dims.y() > 0 && local_dims.z() > 0};
+
     auto const projection{static_cast<Projection>(projection_)};
-    if (projection == Projection::Volume) {
+    if (projection == Projection::Lattice) {
         changed |= ImGui::InputFloat("Minimum absolute value", &threshold_, 0.1f, 1.f, "%.3g");
         threshold_ = std::max(0.f, threshold_);
-    } else if (projection == Projection::Slice) {
-        slice_ = std::clamp(slice_, 0, dims.z() - 1);
-        changed |= ImGui::SliderInt("Z slice", &slice_, 0, dims.z() - 1);
+    } else if (projection == Projection::Slice && has_cells) {
+        auto const base{
+            player_position_cm
+                ? clipped_cell(std::floor((player_position_cm->z() - origin.z()) / cell_size.z()),
+                               dims.z() - 1)
+                : 0};
+        auto selected{std::clamp(base + slice_offset_, first.z(), end.z() - 1)};
+        if (ImGui::SliderInt("Z slice", &selected, first.z(), end.z() - 1)) {
+            slice_offset_ = selected - base;
+        }
+        changed |= slice_ != selected;
+        slice_ = selected;
     }
     changed |= ImGui::Checkbox("Auto colour range", &auto_range_);
     if (!auto_range_) {
@@ -162,10 +232,10 @@ void DiagnosticsInfluence::draw(sim::tasks::InfluenceGrid const& grid) {
     if (changed) {
         rebuild(grid);
     }
-    ImGui::Text("Grid %d x %d x %d   Outside grid: %u",
-                dims.x(),
-                dims.y(),
-                dims.z(),
+    ImGui::Text("Visible cells %d x %d x %d   Outside grid: %u",
+                local_dims.x(),
+                local_dims.y(),
+                local_dims.z(),
                 grid.out_of_volume_count());
     auto const minimum{colour_range_[0]};
     auto const maximum{colour_range_[1]};
@@ -174,55 +244,56 @@ void DiagnosticsInfluence::draw(sim::tasks::InfluenceGrid const& grid) {
         return;
     }
 
-    auto const low{grid.origin() / cm_per_km};
-    auto const high{low + Vector3d{dims} * grid.cell_size() / cm_per_km};
+    auto const low{low_cm / cm_per_km};
+    auto const high{high_cm / cm_per_km};
     auto const map{colour_map(static_cast<InfluenceField>(field_))};
     auto const available{ImGui::GetContentRegionAvail()};
-    ImVec2 const plot_size{std::max(120.f, available.x - 85.f), std::max(120.f, available.y)};
-    if (projection == Projection::Volume) {
-        if (ImPlot3D::BeginPlot("##Influence3D", plot_size, ImPlot3DFlags_NoLegend)) {
-            ImPlot3D::SetupAxes("X (km)", "Y (km)", "Z (km)");
-            ImPlot3D::SetupAxesLimits(low.x(), high.x(), low.y(), high.y(), low.z(), high.z());
-            auto const extent{high - low};
-            auto const longest{std::max({extent.x(), extent.y(), extent.z()})};
-            ImPlot3D::SetupBoxScale(
-                extent.x() / longest, extent.y() / longest, extent.z() / longest);
-            if (!xs_.empty()) {
-                ImPlot3DSpec style;
-                style.Marker = ImPlot3DMarker_Square;
-                style.MarkerSize = 3.f;
-                style.MarkerLineColors = colours_.data();
-                style.MarkerFillColors = colours_.data();
-                ImPlot3D::PlotScatter("Cells",
-                                      xs_.data(),
-                                      ys_.data(),
-                                      zs_.data(),
-                                      static_cast<int>(xs_.size()),
-                                      style);
-            }
-            ImPlot3D::EndPlot();
-        }
+    ImVec2 const plot_size{std::max(120.f, available.x - 85.f), std::max(320.f, available.y)};
+    ImGui::PushID(static_cast<int>(plot_epoch_));
+    ImGui::PushID(player_position_cm ? "player" : "observer");
+    auto const cell_low{(origin + Vector3d{first} * cell_size) / cm_per_km};
+    auto const cell_high{(origin + Vector3d{end} * cell_size) / cm_per_km};
+    if (projection == Projection::Lattice) {
+        lattice_.draw(edges_,
+                      low,
+                      high,
+                      cell_low,
+                      cell_high,
+                      local_dims.elements,
+                      threshold_,
+                      minimum,
+                      maximum,
+                      map);
     } else {
         ImPlot::PushColormap(map);
-        if (ImPlot::BeginPlot(
-                "##Influence2D", plot_size, ImPlotFlags_NoLegend | ImPlotFlags_Equal)) {
+        if (ImPlot::BeginPlot("##Influence2D", plot_size, ImPlotFlags_NoLegend)) {
             ImPlot::SetupAxes("X (km)", "Y (km)");
-            ImPlot::SetupAxesLimits(low.x(), high.x(), low.y(), high.y());
-            ImPlot::PlotHeatmap("Cells",
-                                plane_.data(),
-                                dims.y(),
-                                dims.x(),
-                                minimum,
-                                maximum,
-                                nullptr,
-                                {low.x(), low.y()},
-                                {high.x(), high.y()});
+            ImPlot::SetupAxesLimits(low.x(),
+                                    high.x(),
+                                    low.y(),
+                                    high.y(),
+                                    player_position_cm ? ImPlotCond_Always : ImPlotCond_Once);
+            if (has_cells) {
+                ImPlot::PlotHeatmap("Cells",
+                                    plane_.data(),
+                                    local_dims.y(),
+                                    local_dims.x(),
+                                    minimum,
+                                    maximum,
+                                    nullptr,
+                                    {cell_low.x(), cell_low.y()},
+                                    {cell_high.x(), cell_high.y()});
+            }
             ImPlot::EndPlot();
         }
         ImPlot::PopColormap();
     }
+    auto const scale_height{projection == Projection::Lattice ? ImGui::GetItemRectSize().y
+                                                              : plot_size.y};
     ImGui::SameLine();
     ImPlot::ColormapScale(
-        "##InfluenceScale", minimum, maximum, {76.f, plot_size.y}, "%.2g", 0, map);
+        "##InfluenceScale", minimum, maximum, {76.f, scale_height}, "%.2g", 0, map);
+    ImGui::PopID();
+    ImGui::PopID();
 }
 }

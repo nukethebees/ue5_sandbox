@@ -60,15 +60,11 @@ if(IOJ_WITH_UNREAL)
       imgui/backends/imgui_impl_sdlrenderer3.cpp
       implot/implot.cpp
       implot/implot_items.cpp
-      implot3d/implot3d.cpp
-      implot3d/implot3d_items.cpp
-      implot3d/implot3d_meshes.cpp
   )
   target_include_directories(player-diagnostics-gui SYSTEM
     PUBLIC
       "${CMAKE_CURRENT_SOURCE_DIR}/imgui"
       "${CMAKE_CURRENT_SOURCE_DIR}/implot"
-      "${CMAKE_CURRENT_SOURCE_DIR}/implot3d"
   )
   target_link_libraries(player-diagnostics-gui
     PRIVATE

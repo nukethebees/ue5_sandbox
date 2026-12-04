@@ -7,6 +7,9 @@
 #include <memory>
 #include <string>
 
+namespace ioj::settings {
+struct DebugWindow;
+}
 namespace ioj::sim {
 struct LevelSim;
 }
@@ -31,7 +34,7 @@ class DiagnosticsWindow {
 #ifdef IOJ_NATIVE_POLICY_ACTIVE
 #pragma clang diagnostic pop
 #endif
-    void draw(sim::LevelSim const& level);
+    void draw(sim::LevelSim const& level, settings::DebugWindow const& settings);
 
   private:
     struct State;

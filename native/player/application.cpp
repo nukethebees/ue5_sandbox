@@ -709,7 +709,7 @@ void Application::prepare_level_frame(ActiveLevel& level) {
         endpoint_.present_frame({visual_seconds, frame});
 #if !IOJ_SHIPPING
         if (diagnostics_.visible()) {
-            diagnostics_.draw(simulation);
+            diagnostics_.draw(simulation, level.source.definition.settings().debug_window);
         }
 #endif
     }

@@ -23,6 +23,7 @@ target_sources(IojPlayer
     diagnostics_window.cpp
     diagnostics_stats.cpp
     diagnostics_influence.cpp
+    diagnostics_lattice.cpp
     input/input_system.cpp
     input/physical/physical_input_system.cpp
     level_controls.cpp

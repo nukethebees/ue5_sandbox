@@ -3,14 +3,15 @@
 #include "player/diagnostics_influence.h"
 #include "player/diagnostics_stats.h"
 #include "player/windows/window.h"
+#include <ioj/settings/debug_window.h>
 #include <ioj/sim/levels/level_sim.h>
+#include <ioj/sim/player/sim.h>
 #include <ioj/sim/tasks/task_manager.h>
 
 #include <backends/imgui_impl_sdl3.h>
 #include <backends/imgui_impl_sdlrenderer3.h>
 #include <imgui.h>
 #include <implot.h>
-#include <implot3d.h>
 #include <SDL3/SDL_error.h>
 #include <SDL3/SDL_events.h>
 #include <SDL3/SDL_log.h>
@@ -24,6 +25,7 @@
 #include <cstdint>
 #include <format>
 #include <fstream>
+#include <optional>
 #include <system_error>
 #include <utility>
 
@@ -87,7 +89,6 @@ struct DiagnosticsWindow::State {
             if (platform_ready) {
                 ImGui_ImplSDL3_Shutdown();
             }
-            ImPlot3D::DestroyContext(plot3d);
             ImPlot::DestroyContext(plot);
             ImGui::DestroyContext(imgui);
         }
@@ -105,7 +106,6 @@ struct DiagnosticsWindow::State {
     void make_current() const {
         ImGui::SetCurrentContext(imgui);
         ImPlot::SetCurrentContext(plot);
-        ImPlot3D::SetCurrentContext(plot3d);
     }
 
     void save_placement() {
@@ -132,7 +132,6 @@ struct DiagnosticsWindow::State {
     SDL_Renderer* renderer{};
     ImGuiContext* imgui{};
     ImPlotContext* plot{};
-    ImPlot3DContext* plot3d{};
 #ifdef IOJ_NATIVE_POLICY_ACTIVE
 #pragma clang diagnostic push
 #pragma clang diagnostic ignored "-Wioj-bool-member"
@@ -182,7 +181,6 @@ auto DiagnosticsWindow::show(std::filesystem::path const& local_directory, bool 
         state->imgui = ImGui::CreateContext();
         ImGui::SetCurrentContext(state->imgui);
         state->plot = ImPlot::CreateContext();
-        state->plot3d = ImPlot3D::CreateContext();
         auto& io{ImGui::GetIO()};
         io.IniFilename = nullptr;
         io.ConfigFlags |= ImGuiConfigFlags_NavEnableKeyboard;
@@ -252,7 +250,7 @@ auto DiagnosticsWindow::process_event(SDL_Event const& event) -> bool {
 #pragma clang diagnostic pop
 #endif
 
-void DiagnosticsWindow::draw(sim::LevelSim const& level) {
+void DiagnosticsWindow::draw(sim::LevelSim const& level, settings::DebugWindow const& settings) {
     if (!visible() || (SDL_GetWindowFlags(state_->window) & SDL_WINDOW_MINIMIZED)) {
         return;
     }
@@ -279,7 +277,13 @@ void DiagnosticsWindow::draw(sim::LevelSim const& level) {
         ImGui::SeparatorText("Statistics");
         draw_diagnostics_stats(level);
         ImGui::SeparatorText("Influence");
-        state_->influence.draw(level.task_manager().influence_grid());
+        std::optional<Vector3d> player_position;
+        if (auto const* player{level.player_ship_simulation()}) {
+            player_position = player->physical_state().transform.location;
+        }
+        state_->influence.draw(level.task_manager().influence_grid(),
+                               player_position,
+                               Vector3d{settings.influence_view_size_km});
     }
     ImGui::End();
     ImGui::Render();
