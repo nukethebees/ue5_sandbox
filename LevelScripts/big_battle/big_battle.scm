@@ -11,8 +11,9 @@
 (define game-settings 
   (module-ref level-defaults-module 'game-settings))
 
-(define (k x) (* x 1000))
-(define (M x) (* x 1000000))
+(define common (import-module "Libraries/common.scm"))
+(define k (module-ref common 'k))
+(define M (module-ref common 'M))
 
 (define level-definition
   (copy-with scene

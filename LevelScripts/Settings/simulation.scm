@@ -1,5 +1,9 @@
 (export simulation-settings)
 
+(define common (import-module "Libraries/common.scm"))
+(define k (module-ref common 'k))
+(define M (module-ref common 'M))
+
 (define player-cruise 30000)
 (define default-laser-speed (* 3 player-cruise))
 (define player-boost (* player-cruise 2))
@@ -38,7 +42,7 @@
       :laser (laser
         :damage 50
         :projectile-speed default-laser-speed
-        :max-distance 100000
+        :max-distance (k 40)
         :rounds-per-minute 400))
     :laser-projectiles (laser-projectiles
       :n-preallocated-instances 50000)
