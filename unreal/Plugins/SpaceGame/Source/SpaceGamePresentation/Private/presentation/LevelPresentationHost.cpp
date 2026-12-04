@@ -7,8 +7,41 @@
 
 #include <Components/InstancedStaticMeshComponent.h>
 #include <SandboxISMCComponent.h>
+#include <SceneView.h>
+#include <SceneViewExtension.h>
 
 namespace ioj {
+class FExplosionGlareViewExtension final : public FWorldSceneViewExtension {
+  public:
+    FExplosionGlareViewExtension(FAutoRegister const& registration,
+                                 UEnergyBombRendererComponent& bombs)
+        : FWorldSceneViewExtension{registration, bombs.GetWorld()}
+        , bombs_{&bombs} {}
+
+    void SetupView(FSceneViewFamily& family, FSceneView& view) override {
+        auto const* bombs{bombs_.Get()};
+        if (!bombs || !view.bIsGameView) {
+            return;
+        }
+
+        auto const glare{bombs->glare_for_view(view.ViewLocation, view.GetViewDirection())};
+        if (glare <= 0.f) {
+            return;
+        }
+
+        // Composite the existing camera fade over the glare in the scene colour grade.
+        auto& overlay{view.OverlayColor};
+        auto const glare_weight{(1.f - overlay.A) * glare};
+        auto const opacity{overlay.A + glare_weight};
+        FLinearColor const veil{0.78f, 0.88f, 1.f};
+        overlay = (overlay * overlay.A + veil * glare_weight) / opacity;
+        overlay.A = opacity;
+    }
+
+  private:
+    TWeakObjectPtr<UEnergyBombRendererComponent> bombs_;
+};
+
 auto FLevelPresentationComponents::is_valid() const -> bool {
     return IsValid(lasers) && IsValid(beams) && IsValid(bombs) && IsValid(capital_ships) &&
            IsValid(dying_capital_ships) && IsValid(fighters) && IsValid(repair_craft) &&
@@ -43,6 +76,8 @@ void FLevelPresentationHost::initialise(FLevelVisualConfig config,
     check(components_.is_valid());
 
     components_.sparks->initialise(config.sparks);
+    explosion_glare_ =
+        FSceneViewExtensions::NewExtension<FExplosionGlareViewExtension>(*components_.bombs);
     presentation_.Emplace(components_, MoveTemp(config), MoveTemp(player), frame, audio);
     components_.collision_grid->set_static_bounds(static_bounds);
     components_.collision_grid->update_entity_bounds(frame.entity_bounds);
@@ -55,6 +90,7 @@ void FLevelPresentationHost::initialise(FLevelVisualConfig config,
 }
 
 void FLevelPresentationHost::reset() {
+    explosion_glare_.Reset();
     hud_manager_.deactivate();
     presentation_.Reset();
 

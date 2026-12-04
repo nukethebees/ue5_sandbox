@@ -5,6 +5,10 @@
 #include <SpaceGamePresentation/presentation/LevelPresentation.h>
 #include <SpaceGamePresentation/simulation/CollisionGridVisualizationComponent.h>
 
+#include <Templates/SharedPointer.h>
+
+class ISceneViewExtension;
+
 namespace ioj {
 // The actor retains reflected component ownership. Initialise after the native level finishes
 // initialisation, and reset before destroying that level or the components.
@@ -37,6 +41,7 @@ class SPACEGAMEPRESENTATION_API FLevelPresentationHost {
     FLevelPresentationComponents components_;
     FHUDManager hud_manager_;
     TOptional<FLevelPresentation> presentation_;
+    TSharedPtr<ISceneViewExtension, ESPMode::ThreadSafe> explosion_glare_;
 };
 
 } // namespace ioj
