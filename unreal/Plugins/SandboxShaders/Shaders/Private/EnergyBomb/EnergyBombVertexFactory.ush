@@ -45,21 +45,26 @@ FVertexFactoryIntermediates GetVertexFactoryIntermediates(FVertexFactoryInput in
         TransformLocalToTranslatedWorld(centre_radius.xyz, primitive.LocalToWorld);
     uint const shell_start =
         EnergyBombFlashVertices + EnergyBombSpikeVertices * EnergyBombSpikeCount;
+    uint const shockwave_start = shell_start + EnergyBombShellColumns * EnergyBombShellRows * 6u;
 
     FEnergyBombVertex vertex;
     if (input.VertexId < EnergyBombFlashVertices) {
         vertex = energy_bomb_flash(input.VertexId, t, ResolvedView.ViewRight, ResolvedView.ViewUp);
     } else if (input.VertexId < shell_start) {
         vertex = energy_bomb_spike(input.VertexId - EnergyBombFlashVertices, t, tint);
-    } else {
+    } else if (input.VertexId < shockwave_start) {
         float3 const to_camera = ResolvedView.TranslatedWorldCameraOrigin - centre.xyz;
         float3 const direction = IsOrthoProjection(ResolvedView.ViewToClip)
                                    ? -ResolvedView.ViewForward
                                    : to_camera * rsqrt(max(dot(to_camera, to_camera), 0.0001));
         vertex = energy_bomb_shell(input.VertexId - shell_start, t, tint, direction);
+    } else {
+        vertex = energy_bomb_shockwave(
+            input.VertexId - shockwave_start, t, tint, ResolvedView.ViewRight, ResolvedView.ViewUp);
     }
 
-    float3 const offset = vertex.Offset * centre_radius.w;
+    float const radius = input.VertexId < shockwave_start ? centre_radius.w * 0.5 : centre_radius.w;
+    float3 const offset = vertex.Offset * radius;
     result.WorldPosition = float4(centre.xyz + offset, 1.0);
     result.PositionInstanceSpace =
         centre_radius.xyz + mul(offset, DFToFloat3x3(primitive.WorldToLocal));

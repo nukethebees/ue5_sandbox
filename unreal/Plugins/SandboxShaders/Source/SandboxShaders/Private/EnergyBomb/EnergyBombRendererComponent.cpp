@@ -18,8 +18,8 @@
 
 namespace SandboxShaders::EnergyBomb {
 
-// Keep in step with the flash quad, twelve crystals and sphere in EnergyBomb.ush.
-inline constexpr uint32 vertices_per_bomb{6 + 12 * 4 * 6 + 20 * 12 * 6};
+// Flash, crystals, shell and shockwave in EnergyBomb.ush.
+inline constexpr uint32 vertices_per_bomb{6 + 12 * 4 * 6 + 20 * 12 * 6 + 64 * 6};
 inline constexpr int32 rows_per_bomb{3};
 
 struct FBatchData final : public FOneFrameResource {

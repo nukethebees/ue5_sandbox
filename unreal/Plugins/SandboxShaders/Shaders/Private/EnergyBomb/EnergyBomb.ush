@@ -1,12 +1,12 @@
 #ifndef SANDBOX_ENERGY_BOMB
 #define SANDBOX_ENERGY_BOMB
 
-// Each bomb draws a flash quad, twelve four-sided crystals and a 20 x 12 sphere.
 static uint const EnergyBombFlashVertices = 6;
 static uint const EnergyBombSpikeVertices = 24;
 static uint const EnergyBombSpikeCount = 12;
 static uint const EnergyBombShellColumns = 20;
 static uint const EnergyBombShellRows = 12;
+static uint const EnergyBombShockwaveSegments = 64;
 
 struct FEnergyBombVertex {
     float3 Offset;
@@ -29,6 +29,28 @@ FEnergyBombVertex energy_bomb_flash(uint vertex, float t, float3 view_right, flo
     return result;
 }
 
+FEnergyBombVertex
+    energy_bomb_shockwave(uint vertex, float t, float3 tint, float3 view_right, float3 view_up) {
+    FEnergyBombVertex result = (FEnergyBombVertex)0;
+    if (t >= 0.208) {
+        return result;
+    }
+
+    float2 const corner = energy_bomb_quad_corner(vertex % 6u);
+    float const angle = 6.2831853 * (float(vertex / 6u) + corner.x) / EnergyBombShockwaveSegments;
+    float sine;
+    float cosine;
+    sincos(angle, sine, cosine);
+
+    float const remaining = saturate(1.0 - t / 0.15);
+    float const front = 1.0 - remaining * remaining * remaining;
+    float const radius = front * lerp(0.94, 1.0, corner.y);
+    result.Offset = (view_right * cosine + view_up * sine) * radius;
+    result.FlashCorner = float2(0.0, corner.y * 2.0 - 1.0);
+    result.Colour = float4(lerp(tint, 1.0, 0.45), 1.0 - smoothstep(0.065, 0.208, t));
+    return result;
+}
+
 float3 energy_bomb_crystal_axis(uint index) {
     // Vertices of an icosahedron space the twelve spikes evenly in three dimensions.
     float const x = (index & 1u) != 0u ? -1.0 : 1.0;
@@ -44,7 +66,7 @@ FEnergyBombVertex energy_bomb_spike(uint vertex, float t, float3 tint) {
     float const variation = frac((float(spike) + 1.0) * 0.618034);
     float const delay = 0.015 + 0.075 * variation;
     float const grow = smoothstep(delay, delay + 0.23, t);
-    float const fade = 1.0 - smoothstep(0.56 + 0.13 * variation, 1.0, t);
+    float const fade = 1.0 - smoothstep(delay + 0.23, 0.85 + 0.10 * variation, t);
     float3 const axis = energy_bomb_crystal_axis(spike);
     float3 const right = normalize(cross(float3(0, 0, 1), axis));
     float3 const up = cross(axis, right);
@@ -64,7 +86,8 @@ FEnergyBombVertex energy_bomb_spike(uint vertex, float t, float3 tint) {
     float const facet = saturate(
         dot(normalize(ring[side] + ring[(side + 1u) % 4u]), float3(0.36, -0.48, 0.8)) * 0.5 + 0.5);
     float const glint = saturate(facet * facet * 0.78 + (corner == 3u ? 0.22 : 0.0));
-    result.Colour = float4(lerp(tint * 0.42, 1.0, glint), fade * grow * lerp(0.25, 0.85, facet));
+    result.Colour =
+        float4(lerp(tint * 0.42, 1.0, glint), fade * fade * grow * lerp(0.25, 0.85, facet));
     return result;
 }
 

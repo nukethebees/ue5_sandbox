@@ -15,7 +15,7 @@ struct SANDBOXSHADERS_API FEnergyBombSettings {
               BlueprintReadWrite,
               Category = "Energy Bomb",
               meta = (ClampMin = "0", Units = "cm"))
-    float radius{1000.0f};
+    float radius{6000.0f};
 
     UPROPERTY(EditAnywhere,
               BlueprintReadWrite,
