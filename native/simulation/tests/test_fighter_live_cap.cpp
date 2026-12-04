@@ -66,8 +66,9 @@ auto count_team(LevelSim const& simulation, Team const team) -> std::int32_t {
 
 TEST(FighterLiveCap, FirstQueuedCarrierGetsSlotFreedDuringResolution) {
     std::array const carriers{Team::Blue, Team::Blue};
-    LevelSim simulation{make_cap_battle(carriers, 3, 2, 0.f).compile(),
-                        *std::pmr::new_delete_resource()};
+    auto data{make_cap_battle(carriers, 3, 2, 0.f)};
+    data.runtime.influence_grid.capital_speed = 0.f;
+    LevelSim simulation{std::move(data).compile(), *std::pmr::new_delete_resource()};
     start_and_tick(simulation);
     ASSERT_EQ(simulation.fighters().num_instances(), 3u);
 

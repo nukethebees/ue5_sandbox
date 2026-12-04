@@ -65,9 +65,12 @@ void Sim::apply_movement(ActionInputs inputs) {
         auto const id{ids[row]};
         auto& location{locations[id]};
         auto& velocity{velocities[id]};
-        auto const goal{inputs.cohesion.goal(id, location)};
-        velocity = {};
-        if (goal == location || step <= 0.) {
+        auto const goal{inputs.cohesion.goal(id)};
+        if (goal && (*goal == location || step <= 0.)) {
+            velocity = {};
+            continue;
+        }
+        if (!goal && velocity == Vector3d{}) {
             continue;
         }
 
@@ -76,13 +79,16 @@ void Sim::apply_movement(ActionInputs inputs) {
             inputs.local_bounds, EntityType::CapitalShip, {}, to_quaternion(rotation))};
         auto const lower{component_min(location, Vector3d{-half_size - hull.min + inset})};
         auto const upper{component_max(location, Vector3d{half_size - hull.max - inset})};
-        auto const bounded_goal{clamped(goal, lower, upper)};
-        auto const next{move_towards(location, bounded_goal, step)};
+        auto const destination{goal.value_or(location + velocity * dt)};
+        auto const bounded_goal{clamped(destination, lower, upper)};
+        auto const next{goal ? move_towards(location, bounded_goal, step) : bounded_goal};
+        if (goal || next != destination) {
+            velocity = (next - location) / dt;
+        }
         if (next == location) {
             continue;
         }
 
-        velocity = (next - location) / dt;
         location = next;
         inputs.overlap_candidates.push_back(id);
         inputs.changes.add(

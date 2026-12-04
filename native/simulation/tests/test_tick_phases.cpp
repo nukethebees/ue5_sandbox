@@ -591,6 +591,7 @@ TEST(TickPhases, CapitalDeathIsPublishedBeforeLogicEvaluation) {
 
 TEST(TickPhases, RemovalEventsReplaySwapRemovalAcrossTheCompleteFrame) {
     auto data{make_world()};
+    data.runtime.influence_grid.capital_speed = 0.f;
     for (auto const x : {-2000.f, 0.f, 2000.f}) {
         add_capital_spawn(data,
                           {{x, 0.f, 0.f}},

@@ -118,7 +118,8 @@ void CapitalCohesion::plan(LevelReadAccess const& level, InfluenceGrid const& in
         auto const team{capitals.teams[row]};
         auto const capital_strength{influence.field_values(InfluenceField::CapitalStrength, team)};
         auto& goal{goals_[id.index()]};
-        goal = current;
+        // Stop an earlier regrouping order before returning control to ordinary velocity.
+        goal = {current, goal.order == Order::Regroup ? Order::Stop : Order::None};
         auto nearest{row};
         auto anchor{row};
         auto nearest_distance{std::numeric_limits<double>::max()};
@@ -158,10 +159,10 @@ void CapitalCohesion::plan(LevelReadAccess const& level, InfluenceGrid const& in
             auto const distance{std::sqrt(nearest_distance)};
             auto const away{distance > 0.0 ? (current - capitals.positions[other]) / distance
                                            : coincident_direction(id, other)};
-            goal = current + away * ((spacing - distance) * 0.5);
+            goal = {current + away * ((spacing - distance) * 0.5), Order::Regroup};
         } else if (nearest_distance > maximum * maximum) {
             auto const point{approach_position(capitals, row, anchor, spacing, minimum)};
-            goal = (current + point) * 0.5;
+            goal = {(current + point) * 0.5, Order::Regroup};
         }
     }
 }
