@@ -7,15 +7,20 @@
 #include "ioj/s7/record_schema.h"
 
 #include <array>
+#include <cstdint>
 #include <string_view>
 
 namespace ioj::settings {
 struct DebugWindow {
-    static constexpr std::array<std::string_view, 1> member_names{"influence_view_size_km"};
+    static constexpr std::array<std::string_view, 2> member_names{
+        "influence_view_size_km",
+        "influence_slice_count",
+    };
 
     bool operator==(DebugWindow const&) const = default;
 
     Vector3f influence_view_size_km{4.f, 4.f, 4.f};
+    std::int32_t influence_slice_count{6};
 };
 } // namespace ioj::settings
 namespace ioj::s7 {
@@ -23,7 +28,10 @@ template <>
 struct RecordSchema<settings::DebugWindow> {
     static constexpr std::string_view tag{"debug-window"};
 
-    static constexpr std::array<std::string_view, 1> field_names{"influence-view-size-km"};
+    static constexpr std::array<std::string_view, 2> field_names{
+        "influence-view-size-km",
+        "influence-slice-count",
+    };
 
     static constexpr bool writable{true};
 };

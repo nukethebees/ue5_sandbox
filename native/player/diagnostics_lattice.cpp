@@ -13,6 +13,8 @@
 
 namespace ioj {
 void DiagnosticsLattice::draw(std::span<DiagnosticsLatticeEdge const> edges,
+                              std::span<std::size_t const> layer_offsets,
+                              std::span<int const> sampled_layers,
                               Vector3d view_low_km,
                               Vector3d view_high_km,
                               Vector3d grid_low_km,
@@ -61,7 +63,7 @@ void DiagnosticsLattice::draw(std::span<DiagnosticsLatticeEdge const> edges,
     auto const label_width{ImGui::CalcTextSize("Z -00.00 km").x + 8.f};
     auto const plot_width{std::max(1.f, size.x - label_width - 12.f)};
     auto const plot_height{size.y - ImGui::GetTextLineHeight() - 10.f};
-    auto const plane_fraction{dimensions[2] == 1 ? 1. : 0.33};
+    auto const plane_fraction{sampled_layers.size() == 1 ? 1. : 0.33};
     auto const xy_scale{std::min(plot_width / plane_width,
                                  plot_height * plane_fraction / std::max(plane_height, 1.e-12))};
     auto const z_scale{separation_ * std::cos(pitch) * (plot_height - xy_scale * plane_height) /
@@ -88,11 +90,14 @@ void DiagnosticsLattice::draw(std::span<DiagnosticsLatticeEdge const> edges,
     list->PushClipRect(low, high, true);
     constexpr auto empty_colour{IM_COL32(125, 149, 171, 45)};
     auto last_label_y{std::numeric_limits<float>::max()};
-    for (int layer{}; layer < dimensions[2]; ++layer) {
-        auto const z{grid_low_km.z() + (layer + 0.5) * step.z()};
-        if (z < view_low_km.z() || z > view_high_km.z()) {
+    auto const strength_scale{std::max(std::abs(minimum), std::abs(maximum))};
+    auto const slice_spacing{extent.z() / static_cast<double>(sampled_layers.size())};
+    for (std::size_t i{}; i < sampled_layers.size(); ++i) {
+        auto const layer{sampled_layers[i]};
+        if (layer < 0) {
             continue;
         }
+        auto const z{view_low_km.z() + (static_cast<double>(i) + 0.5) * slice_spacing};
         for (int column{}; column <= dimensions[0]; ++column) {
             auto const x{grid_low_km.x() + column * step.x()};
             if (x >= x0 && x <= x1) {
@@ -115,28 +120,26 @@ void DiagnosticsLattice::draw(std::span<DiagnosticsLatticeEdge const> edges,
             list->AddText({label_x, label_y}, ImGui::GetColorU32(ImGuiCol_TextDisabled), label);
             last_label_y = label_y;
         }
-    }
-
-    auto const strength_scale{std::max(std::abs(minimum), std::abs(maximum))};
-    for (auto const& edge : edges) {
-        auto const& a{edge.start_km};
-        auto const& b{edge.end_km};
-        if (std::abs(edge.value) < threshold || a.z() < view_low_km.z() ||
-            a.z() > view_high_km.z() || std::max(a.x(), b.x()) < x0 ||
-            std::min(a.x(), b.x()) > x1 || std::max(a.y(), b.y()) < y0 ||
-            std::min(a.y(), b.y()) > y1) {
-            continue;
+        auto const first_edge{layer_offsets[layer]};
+        for (auto const& edge : edges.subspan(first_edge, layer_offsets[layer + 1] - first_edge)) {
+            auto const& a{edge.start_km};
+            auto const& b{edge.end_km};
+            if (std::abs(edge.value) < threshold || std::max(a.x(), b.x()) < x0 ||
+                std::min(a.x(), b.x()) > x1 || std::max(a.y(), b.y()) < y0 ||
+                std::min(a.y(), b.y()) > y1) {
+                continue;
+            }
+            auto const t{std::clamp((edge.value - minimum) / (maximum - minimum), 0.f, 1.f)};
+            auto const strength{std::min(1.f, std::abs(edge.value) / strength_scale)};
+            auto tint{ImPlot::SampleColormap(t, colormap)};
+            tint.w *= 0.18f + 0.82f * std::sqrt(strength);
+            auto const colour{ImGui::ColorConvertFloat4ToU32(tint)};
+            auto const start{
+                project(std::clamp<double>(a.x(), x0, x1), std::clamp<double>(a.y(), y0, y1), z)};
+            auto const end{
+                project(std::clamp<double>(b.x(), x0, x1), std::clamp<double>(b.y(), y0, y1), z)};
+            list->AddLine(start, end, colour, 1.3f + strength * 1.5f);
         }
-        auto const t{std::clamp((edge.value - minimum) / (maximum - minimum), 0.f, 1.f)};
-        auto const strength{std::min(1.f, std::abs(edge.value) / strength_scale)};
-        auto tint{ImPlot::SampleColormap(t, colormap)};
-        tint.w *= 0.18f + 0.82f * std::sqrt(strength);
-        auto const colour{ImGui::ColorConvertFloat4ToU32(tint)};
-        auto const start{
-            project(std::clamp<double>(a.x(), x0, x1), std::clamp<double>(a.y(), y0, y1), a.z())};
-        auto const end{
-            project(std::clamp<double>(b.x(), x0, x1), std::clamp<double>(b.y(), y0, y1), b.z())};
-        list->AddLine(start, end, colour, 1.3f + strength * 1.5f);
     }
     list->PopClipRect();
 }

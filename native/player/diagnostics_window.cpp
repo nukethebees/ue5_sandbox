@@ -401,7 +401,8 @@ void Panel::draw(sim::LevelSim const& level,
             }
             influence.draw(level.task_manager().influence_grid(),
                            player_position,
-                           Vector3d{config.influence_view_size_km});
+                           Vector3d{config.influence_view_size_km},
+                           config.influence_slice_count);
         }
     }
     ImGui::End();

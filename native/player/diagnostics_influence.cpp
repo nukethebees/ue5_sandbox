@@ -43,21 +43,23 @@ auto strongest(float a, float b) -> float {
 }
 
 void cache_lattice(std::vector<DiagnosticsLatticeEdge>& edges,
+                   std::vector<std::size_t>& layer_offsets,
                    InfluenceGrid const& grid,
                    std::span<float const> values,
                    InfluenceGrid::Coordinates first,
                    InfluenceGrid::Coordinates end) {
     auto const origin{grid.origin() / cm_per_km};
     auto const step{grid.cell_size() / cm_per_km};
-    Vector3d const along_x{step.x(), 0., 0.};
-    Vector3d const along_y{0., step.y(), 0.};
+    Vector2d const along_x{step.x(), 0.};
+    Vector2d const along_y{0., step.y()};
     auto const stride{static_cast<std::size_t>(grid.dimensions().x())};
-    auto const append{[&](Vector3d start, Vector3d delta, float value) {
+    auto const append{[&](Vector2d start, Vector2d delta, float value) {
         if (value != 0.f) {
-            edges.push_back({Vector3f{start}, Vector3f{start + delta}, value});
+            edges.push_back({Vector2f{start}, Vector2f{start + delta}, value});
         }
     }};
     for (auto z{first.z()}; z < end.z(); ++z) {
+        layer_offsets.push_back(edges.size());
         for (auto y{first.y()}; y < end.y(); ++y) {
             auto index{grid.index_at({first.x(), y, z})};
             for (auto x{first.x()}; x < end.x(); ++x, ++index) {
@@ -69,7 +71,7 @@ void cache_lattice(std::vector<DiagnosticsLatticeEdge>& edges,
                 }
 
                 // Each cell owns its lower X/Y boundaries. Close the two outer sides once.
-                auto const corner{origin + Vector3d{x, y, z + 0.5} * step};
+                Vector2d const corner{origin.x() + x * step.x(), origin.y() + y * step.y()};
                 append(corner, along_x, strongest(below, value));
                 append(corner, along_y, strongest(left, value));
                 if (x + 1 == end.x()) {
@@ -81,6 +83,7 @@ void cache_lattice(std::vector<DiagnosticsLatticeEdge>& edges,
             }
         }
     }
+    layer_offsets.push_back(edges.size());
 }
 
 auto colour_map(InfluenceField field) -> ImPlotColormap {
@@ -100,18 +103,27 @@ void DiagnosticsInfluence::rebuild(sim::tasks::InfluenceGrid const& grid) {
     auto const values{grid.field_values(field, team)};
     auto const local_dims{end_cell_ - first_cell_};
     edges_.clear();
+    layer_offsets_.clear();
     plane_.clear();
     revision_ = grid.revision();
     float minimum{};
     float maximum{};
     if (local_dims.x() > 0 && local_dims.y() > 0 && local_dims.z() > 0) {
         if (projection == Projection::Lattice) {
-            cache_lattice(edges_, grid, values, first_cell_, end_cell_);
+            cache_lattice(edges_, layer_offsets_, grid, values, first_cell_, end_cell_);
             if (auto_range_) {
-                for (auto const& edge : edges_) {
-                    if (std::abs(edge.value) >= threshold_) {
-                        minimum = std::min(minimum, edge.value);
-                        maximum = std::max(maximum, edge.value);
+                int previous{-1};
+                for (int layer : sampled_layers_) {
+                    if (layer < 0 || layer == previous) {
+                        continue;
+                    }
+                    previous = layer;
+                    for (auto i{layer_offsets_[layer]}; i < layer_offsets_[layer + 1]; ++i) {
+                        auto const value{edges_[i].value};
+                        if (std::abs(value) >= threshold_) {
+                            minimum = std::min(minimum, value);
+                            maximum = std::max(maximum, value);
+                        }
                     }
                 }
             }
@@ -156,7 +168,8 @@ void DiagnosticsInfluence::rebuild(sim::tasks::InfluenceGrid const& grid) {
 
 void DiagnosticsInfluence::draw(sim::tasks::InfluenceGrid const& grid,
                                 std::optional<Vector3d> player_position_cm,
-                                Vector3d view_size_km) {
+                                Vector3d view_size_km,
+                                int default_slice_count) {
     using namespace influence_diagnostics;
     if (grid.cell_count() == 0) {
         ImGui::TextUnformatted("Waiting for the influence grid");
@@ -210,6 +223,22 @@ void DiagnosticsInfluence::draw(sim::tasks::InfluenceGrid const& grid,
 
     auto const projection{static_cast<Projection>(projection_)};
     if (projection == Projection::Lattice) {
+        if (slice_count_ == 0) {
+            slice_count_ = default_slice_count;
+        }
+        changed |= ImGui::SliderInt(
+            "Displayed Z slices", &slice_count_, 1, 64, "%d", ImGuiSliderFlags_AlwaysClamp);
+        auto const slice_spacing{(high_cm.z() - low_cm.z()) / slice_count_};
+        ImGui::Text("Slice spacing %.3g km", slice_spacing / cm_per_km);
+        sampled_layers_.resize(slice_count_, -1);
+        for (int i{}; i < slice_count_; ++i) {
+            auto const z{low_cm.z() + (i + 0.5) * slice_spacing};
+            auto const cell{std::floor((z - origin.z()) / cell_size.z())};
+            auto const layer{
+                cell >= first.z() && cell < end.z() ? static_cast<int>(cell) - first.z() : -1};
+            changed |= sampled_layers_[i] != layer;
+            sampled_layers_[i] = layer;
+        }
         changed |= ImGui::InputFloat("Minimum absolute value", &threshold_, 0.1f, 1.f, "%.3g");
         threshold_ = std::max(0.f, threshold_);
     } else if (projection == Projection::Slice && has_cells) {
@@ -255,6 +284,8 @@ void DiagnosticsInfluence::draw(sim::tasks::InfluenceGrid const& grid,
     auto const cell_high{(origin + Vector3d{end} * cell_size) / cm_per_km};
     if (projection == Projection::Lattice) {
         lattice_.draw(edges_,
+                      layer_offsets_,
+                      sampled_layers_,
                       low,
                       high,
                       cell_low,

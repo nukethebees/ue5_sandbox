@@ -3,18 +3,21 @@
 #include <ioj/vector.h>
 
 #include <array>
+#include <cstddef>
 #include <span>
 
 namespace ioj {
 struct DiagnosticsLatticeEdge {
-    Vector3f start_km;
-    Vector3f end_km;
+    Vector2f start_km;
+    Vector2f end_km;
     float value{};
 };
 
 class DiagnosticsLattice {
   public:
     void draw(std::span<DiagnosticsLatticeEdge const> edges,
+              std::span<std::size_t const> layer_offsets,
+              std::span<int const> sampled_layers,
               Vector3d view_low_km,
               Vector3d view_high_km,
               Vector3d grid_low_km,

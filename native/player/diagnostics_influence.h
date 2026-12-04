@@ -3,6 +3,7 @@
 #include "player/diagnostics_lattice.h"
 #include <ioj/vector.h>
 
+#include <cstddef>
 #include <cstdint>
 #include <limits>
 #include <optional>
@@ -19,10 +20,12 @@ class DiagnosticsInfluence {
 
     void draw(sim::tasks::InfluenceGrid const& grid,
               std::optional<Vector3d> player_position_cm,
-              Vector3d view_size_km);
+              Vector3d view_size_km,
+              int default_slice_count);
     void reset_cache() {
         revision_ = invalid_revision;
         slice_offset_ = 0;
+        slice_count_ = 0;
         ++plot_epoch_;
     }
 
@@ -34,6 +37,7 @@ class DiagnosticsInfluence {
     int projection_{};
     int slice_{};
     int slice_offset_{};
+    int slice_count_{};
     float threshold_{};
 #ifdef IOJ_NATIVE_POLICY_ACTIVE
 #pragma clang diagnostic push
@@ -51,5 +55,7 @@ class DiagnosticsInfluence {
     std::vector<float> plane_;
     DiagnosticsLattice lattice_;
     std::vector<DiagnosticsLatticeEdge> edges_;
+    std::vector<std::size_t> layer_offsets_;
+    std::vector<int> sampled_layers_;
 };
 }

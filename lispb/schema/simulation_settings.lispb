@@ -159,6 +159,7 @@
   (record DebugWindow :comparison equality :generate-member-names true
     :generate-s7-reader true :generate-s7-writer true :s7-tag "debug-window"
     (member influence_view_size_km @native_vector_3f :initializer "4.f, 4.f, 4.f" :finite true)
+    (member influence_slice_count std::int32_t :initializer 6 :minimum 1 :maximum 64)
     (projections (cpp))))
 
 (module settings_values

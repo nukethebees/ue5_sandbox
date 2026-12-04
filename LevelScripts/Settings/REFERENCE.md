@@ -180,6 +180,7 @@
 | Member | Type | Enum values |
 | --- | --- | --- |
 | `:influence-view-size-km` | `native_vector_3f` | |
+| `:influence-slice-count` | `std::int32_t` | |
 
 ## `hud`
 

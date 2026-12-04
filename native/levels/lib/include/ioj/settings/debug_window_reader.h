@@ -17,6 +17,9 @@ struct TypeReader<settings::DebugWindow> : RecordReader<settings::DebugWindow> {
         if constexpr (I == 0ULL) {
             check(constraints::finite);
         }
+        if constexpr (I == 1ULL) {
+            check(constraints::minimum(1ULL), constraints::maximum(64ULL));
+        }
     }
 };
 
