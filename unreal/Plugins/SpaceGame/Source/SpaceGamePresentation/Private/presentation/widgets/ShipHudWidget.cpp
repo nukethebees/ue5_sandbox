@@ -1,22 +1,12 @@
 #include "SpaceGamePresentation/presentation/widgets/ShipHudWidget.h"
 
-#include "ioj/sim/entities/team_entity_array.h"
-#include "SandboxGameShared/ui/widgets/ValueWidget.h"
 #include "SandboxGameShared/utilities/macros/null_checks.hpp"
-#include "SpaceGamePresentation/presentation/widgets/DebugGraphWidget.h"
-#include "SpaceGamePresentation/presentation/widgets/ForceStatusWidget.h"
 #include "SpaceGamePresentation/presentation/widgets/ShipHealthWidget.h"
-#include "SpaceGamePresentation/presentation/widgets/ShipPointsWidget.h"
-#include "SpaceGamePresentation/presentation/widgets/ShipSpeedWidget.h"
-#include "SpaceGamePresentation/presentation/widgets/ShipThrusterEnergyWidget.h"
-#include "SpaceGamePresentation/presentation/widgets/Vector2DWidget.h"
 #include "SpaceGamePresentation/ui/style/GameUiStyle.h"
 #include "SpaceGameSimulation/support/logging/SandboxLogCategories.h"
-#include <ioj/presentation/flight_vector_debug_data.h>
 #include <SpaceGamePresentation/support/logging/PresentationLogCategories.h>
 
 #include "SandboxUI/Radar/SRadarWidget.h"
-#include <SandboxCoreEngine/VectorConversion.h>
 
 #include <Blueprint/WidgetTree.h>
 #include <Brushes/SlateRoundedBoxBrush.h>
@@ -24,30 +14,11 @@
 #include <Components/CanvasPanelSlot.h>
 #include <Components/Image.h>
 #include <Components/NativeWidgetHost.h>
-#include <Components/PanelWidget.h>
 #include <Components/TextBlock.h>
 #include <Components/Widget.h>
 #include <Materials/MaterialInstanceDynamic.h>
 #include <Materials/MaterialInterface.h>
 #include <Rendering/DrawElements.h>
-
-namespace {
-template <typename... WidgetTypes>
-void set_font_size_on_widgets(int32 const font_size, WidgetTypes* const... widgets) {
-    auto const set_font_size{[font_size](auto* const widget) {
-        if (IsValid(widget)) {
-            widget->set_font_size(font_size);
-            return;
-        }
-
-        UE_LOG(LogSandboxUI,
-               Error,
-               TEXT("UShipHudWidget::set_common_widget_properties: Widget is invalid: %s"),
-               *GetNameSafe(widget));
-    }};
-    (set_font_size(widgets), ...);
-}
-}
 
 namespace ioj {
 auto UShipHudWidget::RebuildWidget() -> TSharedRef<SWidget> {
@@ -146,12 +117,11 @@ void UShipHudWidget::set_radar_style(FRadarStyle const& style) {
 void UShipHudWidget::NativeConstruct() {
     Super::NativeConstruct();
     SetVisibility(ESlateVisibility::HitTestInvisible);
-    set_common_widget_properties();
+    set_font_size(font_size);
 
     RETURN_IF_NULLPTR(crosshair_material);
     RETURN_IF_NULLPTR(far_crosshair_widget);
     RETURN_IF_NULLPTR(near_crosshair_widget);
-    RETURN_IF_NULLPTR(force_status_widget);
 
     near_crosshair_material_instance = UMaterialInstanceDynamic::Create(crosshair_material, this);
     far_crosshair_material_instance = UMaterialInstanceDynamic::Create(crosshair_material, this);
@@ -167,28 +137,7 @@ void UShipHudWidget::NativeConstruct() {
 void UShipHudWidget::NativePreConstruct() {
     Super::NativePreConstruct();
 
-    if (IsValid(turn_input_widget)) {
-        turn_input_widget->set_label(INVTEXT("Turning"));
-    }
-    if (IsValid(local_velocity_widget)) {
-        local_velocity_widget->set_label(INVTEXT("Local velocity"));
-    }
-
-    set_common_widget_properties();
-}
-
-void UShipHudWidget::set_common_widget_properties() {
-    set_font_size_on_widgets(font_size,
-                             health_widget,
-                             points_widget,
-                             stopwatch_widget,
-                             fire_rate_widget,
-                             target_speed_widget,
-                             turn_input_widget,
-                             local_velocity_widget,
-                             ship_velocity_widget,
-                             target_velocity_widget,
-                             flight_mode_widget);
+    set_font_size(font_size);
 }
 
 void UShipHudWidget::apply_ui_style(FGameUiStyle const& style) {
@@ -199,48 +148,9 @@ void UShipHudWidget::apply_ui_style(FGameUiStyle const& style) {
     reticle_warning_colour_ = hud_style.reticle_warning;
     reticle_danger_colour_ = hud_style.reticle_danger;
 
-    if (speed_widget) {
-        speed_widget->apply_hud_style(hud_style);
-    }
     if (health_widget) {
         health_widget->apply_hud_style(hud_style);
     }
-    if (energy_widget) {
-        energy_widget->apply_hud_style(hud_style);
-    }
-    if (points_widget) {
-        points_widget->apply_hud_style(hud_style);
-    }
-
-    auto apply_value_style{[](UValueWidget* const widget, FTextBlockStyle const& text_style) {
-        if (widget) {
-            widget->set_text_style(text_style);
-        }
-    }};
-    apply_value_style(stopwatch_widget, hud_style.secondary_text);
-    apply_value_style(fire_rate_widget, hud_style.secondary_text);
-    apply_value_style(target_speed_widget, hud_style.secondary_text);
-    apply_value_style(ship_velocity_widget, hud_style.secondary_text);
-    apply_value_style(target_velocity_widget, hud_style.secondary_text);
-    apply_value_style(flight_mode_widget, hud_style.secondary_text);
-
-    stopwatch_widget->set_format_spec(TEXT("MISSION TIME // {0}:{1}:{2}"));
-    fire_rate_widget->set_format_spec(TEXT("TRIGGER MODE // {0}"));
-    target_speed_widget->set_format_spec(TEXT("TARGET SPEED // {0}"));
-    ship_velocity_widget->set_format_spec(TEXT("VELOCITY // {0}"));
-    target_velocity_widget->set_format_spec(TEXT("TARGET VELOCITY // {0} ({1})"));
-    flight_mode_widget->set_format_spec(TEXT("FLIGHT STATE // THROTTLE {0} // {1}"));
-
-    for (auto* const widget : {turn_input_widget, local_velocity_widget}) {
-        if (IsValid(widget)) {
-            widget->apply_hud_style(hud_style);
-        }
-    }
-#if WITH_EDITORONLY_DATA
-    if (speed_graph) {
-        speed_graph->apply_hud_style(hud_style);
-    }
-#endif
 
     if (WidgetTree) {
         WidgetTree->ForEachWidget([&hud_style](UWidget* const widget) {
@@ -256,80 +166,14 @@ void UShipHudWidget::apply_ui_style(FGameUiStyle const& style) {
 
 void UShipHudWidget::set_font_size(int32 const new_font_size) {
     font_size = new_font_size;
-    set_common_widget_properties();
+    RETURN_IF_NULLPTR(health_widget);
+    health_widget->set_font_size(font_size);
 }
 
-void UShipHudWidget::set_speed(float value) {
-    RETURN_IF_NULLPTR(speed_widget);
-    speed_widget->set_speed(value);
-}
 void UShipHudWidget::set_health(FShipHealth value) {
     RETURN_IF_NULLPTR(health_widget);
     health_widget->set_health(value);
 }
-void UShipHudWidget::set_energy(float value) {
-    RETURN_IF_NULLPTR(energy_widget);
-    energy_widget->set_energy(value);
-}
-void UShipHudWidget::set_points(KillCount value) {
-    RETURN_IF_NULLPTR(points_widget);
-    points_widget->set_points(value);
-}
-void UShipHudWidget::set_stopwatch_time(float const time_s) {
-    check(IsValid(stopwatch_widget));
-
-    auto const total_seconds{static_cast<int32>(time_s)};
-    auto const minutes{total_seconds / 60};
-    auto const seconds{total_seconds % 60};
-
-    auto const frac_part{time_s - FMath::Floor(time_s)};
-    auto const centiseconds{static_cast<int32>(frac_part * 100.f)};
-
-    FNumberFormattingOptions options;
-    options.MinimumIntegralDigits = 2;
-
-    stopwatch_widget->update(options, minutes, seconds, centiseconds);
-}
-void UShipHudWidget::set_trigger_mode(FStringView const value) {
-    check(IsValid(fire_rate_widget));
-    fire_rate_widget->update(value);
-}
-void UShipHudWidget::set_target_speed(float value) {
-    check(IsValid(target_speed_widget));
-    target_speed_widget->update(value);
-}
-
-void UShipHudWidget::set_flight_vector_debug(presentation::FlightVectorDebugData const& value) {
-    check(IsValid(turn_input_widget));
-    check(IsValid(local_velocity_widget));
-
-    turn_input_widget->update(to_unreal(Vector2d{value.turn_input}));
-    local_velocity_widget->update(to_unreal(Vector2d{value.local_velocity}));
-}
-
-void UShipHudWidget::set_ship_velocity(FVector value) {
-    check(IsValid(ship_velocity_widget));
-    ship_velocity_widget->update(value.ToCompactString());
-}
-
-void UShipHudWidget::set_target_velocity(FVector value) {
-    check(IsValid(target_velocity_widget));
-    target_velocity_widget->update(value.ToCompactString(), value.Size());
-}
-
-void UShipHudWidget::set_flight_action(float const throttle, FStringView const action) {
-    check(IsValid(flight_mode_widget));
-    flight_mode_widget->update(throttle, action);
-}
-
-#if WITH_EDITOR
-void UShipHudWidget::update_sampled_speed(std::span<Vector2d const> const samples,
-                                          std::uint32_t const oldest_index) {
-    RETURN_IF_NULLPTR(speed_graph);
-    speed_graph->set_samples(samples, oldest_index);
-}
-#endif
-
 void UShipHudWidget::set_crosshair_positions(FVector2d near, FVector2d far) {
     RETURN_IF_NULLPTR(far_crosshair_widget);
     RETURN_IF_NULLPTR(near_crosshair_widget);

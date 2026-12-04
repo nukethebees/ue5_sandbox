@@ -1,6 +1,5 @@
 #include <SpaceGamePresentation/presentation/widgets/SimulationHudWidget.h>
 
-#include <SpaceGamePresentation/presentation/widgets/ForceStatusWidget.h>
 #include <SpaceGamePresentation/ui/style/GameUiStyle.h>
 
 #include <SandboxUI/EntityOverlay/SEntityOverlayWidget.h>
@@ -82,27 +81,10 @@ void USimulationHudWidget::set_entity_overlay_style(FEntityOverlayStyle const& s
 }
 
 void USimulationHudWidget::apply_ui_style(FGameUiStyle const& style) {
-    auto const& hud_style{style.hud()};
     auto const& palette{style.palette()};
     has_ui_style_ = true;
     entity_overlay_soft_target_neutral_colour_ = palette.text_secondary;
     entity_overlay_soft_target_in_range_colour_ = palette.honey;
-
-    if (force_status_widget) {
-        force_status_widget->apply_hud_style(hud_style);
-    }
-}
-
-void USimulationHudWidget::set_entity_counts(sim::EntityCounts const& counts) {
-    if (force_status_widget) {
-        force_status_widget->set_entity_counts(counts);
-    }
-}
-
-void USimulationHudWidget::set_entity_colours(TeamArray<FLinearColor> const& colours) {
-    if (force_status_widget) {
-        force_status_widget->set_team_colours(colours);
-    }
 }
 
 } // namespace ioj

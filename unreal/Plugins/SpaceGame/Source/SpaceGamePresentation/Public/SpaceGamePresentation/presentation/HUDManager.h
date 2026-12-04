@@ -82,22 +82,12 @@ struct SPACEGAMEPRESENTATION_API FHUDManager {
                       std::optional<presentation::PlayerFrame> const& player,
                       FRegisteredHud& registration);
 
-    template <typename Hud>
-    void update_hud(std::optional<presentation::PlayerFrame> const& player,
-                    Hud& hud,
-                    presentation::HudChanges const& changes);
-    void update_huds(std::optional<presentation::PlayerFrame> const& player,
-                     presentation::HudChanges const& changes);
+    void update_huds(presentation::HudChanges const& changes);
     void synchronise_hud(USimulationHudWidget& hud) const;
-    void update_entity_count_hud(USimulationHudWidget& hud) const;
     void update_player_status_hud(UShipHudWidget& hud,
                                   presentation::PlayerStatusHudData const& status) const;
     void update_player_flight_hud(UShipHudWidget& hud,
                                   presentation::PlayerFlightHudData const& flight) const;
-#if WITH_EDITOR
-    void update_sampled_speed_hud(presentation::SampledSpeedHudView const& speed,
-                                  UShipHudWidget& hud) const;
-#endif
 
     presentation::HudModel model_;
     TArray<FRegisteredHud> registered_huds;

@@ -1,6 +1,7 @@
 #include "SpaceGamePresentation/presentation/HUDManager.h"
 
 #include "SpaceGamePresentation/presentation/TeamColours.h"
+#include "SpaceGamePresentation/presentation/widgets/BattleViewerHudWidget.h"
 #include "SpaceGamePresentation/presentation/widgets/ShipHudWidget.h"
 #include "SpaceGamePresentation/presentation/widgets/SimulationHudWidget.h"
 #include <ioj/sim/entities/entity_type.h>
@@ -10,7 +11,6 @@
 #include <SpaceGamePresentation/support/logging/PresentationLogCategories.h>
 
 #include <SandboxCoreEngine/ColourConversion.h>
-#include <SandboxCoreEngine/strings.h>
 #include <SandboxCoreEngine/VectorConversion.h>
 
 #include <Blueprint/WidgetLayoutLibrary.h>
@@ -20,7 +20,6 @@
 #include <Materials/MaterialInterface.h>
 #include <ProfilingDebugging/CountersTrace.h>
 
-#include <concepts>
 #include <span>
 
 TRACE_DECLARE_INT_COUNTER(SandboxEntityOverlayCandidateCount,
@@ -89,11 +88,6 @@ void FHUDManager::initialise(std::span<presentation::AgentDisplayBatch const> ba
             ship_hud->set_radar_frame_store(registration.radar_frame_store);
         }
         synchronise_hud(*hud);
-#if WITH_EDITOR
-        if (IsValid(ship_hud) && player) {
-            update_sampled_speed_hud(player->sampled_speed, *ship_hud);
-        }
-#endif
     }
     for (auto& registration : registered_huds) {
         registration.soft_targets = {};
@@ -138,7 +132,7 @@ void FHUDManager::advance(double const dt,
     auto const changes{sample_on_next_frame_ ? model_.force_sample(entity_counts, player)
                                              : model_.advance(dt, entity_counts, player)};
     sample_on_next_frame_ = false;
-    update_huds(player, changes);
+    update_huds(changes);
     update_entity_overlays(batches, player, static_cast<float>(dt));
     update_radars(batches, player);
 }
@@ -456,41 +450,22 @@ void FHUDManager::update_radar(std::span<presentation::AgentDisplayBatch const> 
     TRACE_COUNTER_SET(SandboxRadarUploadBytes,
                       static_cast<int64>(result.visible_count) * sizeof(ui::radar::Instance));
 }
-template <typename Hud>
-void FHUDManager::update_hud(std::optional<presentation::PlayerFrame> const& player,
-                             Hud& hud,
-                             presentation::HudChanges const& changes) {
-    if (changes.entity_counts()) {
-        update_entity_count_hud(hud);
-    }
-    if constexpr (std::same_as<Hud, UShipHudWidget>) {
-        auto const& data{model_.player_data()};
-        if (!data) {
-            return;
-        }
-        if (changes.player_status()) {
-            update_player_status_hud(hud, data->status);
-        }
-        if (changes.player_flight()) {
-            update_player_flight_hud(hud, data->flight);
-        }
-#if WITH_EDITOR
-        if (changes.sampled_speed()) {
-            update_sampled_speed_hud(player->sampled_speed, hud);
-        }
-#endif
-    }
-}
-void FHUDManager::update_huds(std::optional<presentation::PlayerFrame> const& player,
-                              presentation::HudChanges const& changes) {
+void FHUDManager::update_huds(presentation::HudChanges const& changes) {
     TRACE_CPUPROFILER_EVENT_SCOPE(Sandbox::FHUDManager::update_huds);
+    auto const& data{model_.player_data()};
     for (auto const& registration : registered_huds) {
         auto* const hud{registration.hud.Get()};
         check(IsValid(hud));
         if (auto* const ship_hud{registration.ship_hud.Get()}) {
-            update_hud(player, *ship_hud, changes);
-        } else {
-            update_hud(player, *hud, changes);
+            if (data && changes.player_status()) {
+                update_player_status_hud(*ship_hud, data->status);
+            }
+            if (data && changes.player_flight()) {
+                update_player_flight_hud(*ship_hud, data->flight);
+            }
+        } else if (auto* const viewer{Cast<UBattleViewerHudWidget>(hud)};
+                   viewer && changes.entity_counts()) {
+            viewer->set_entity_counts(model_.entity_count_data());
         }
     }
 }
@@ -498,8 +473,11 @@ void FHUDManager::synchronise_hud(USimulationHudWidget& hud) const {
     TRACE_CPUPROFILER_EVENT_SCOPE(Sandbox::FHUDManager::synchronise_hud);
     check(IsValid(&hud));
 
-    hud.set_entity_colours(team_colours_);
-    update_entity_count_hud(hud);
+    if (auto* const viewer{Cast<UBattleViewerHudWidget>(&hud)}) {
+        viewer->set_entity_colours(team_colours_);
+        viewer->set_entity_counts(model_.entity_count_data());
+        return;
+    }
     auto* const ship_hud{Cast<UShipHudWidget>(&hud)};
     if (!IsValid(ship_hud)) {
         return;
@@ -512,29 +490,15 @@ void FHUDManager::synchronise_hud(USimulationHudWidget& hud) const {
     }
 }
 
-void FHUDManager::update_entity_count_hud(USimulationHudWidget& hud) const {
-    TRACE_CPUPROFILER_EVENT_SCOPE(Sandbox::FHUDManager::update_entity_count_hud);
-    hud.set_entity_counts(model_.entity_count_data());
-}
 void FHUDManager::update_player_status_hud(UShipHudWidget& hud,
                                            presentation::PlayerStatusHudData const& status) const {
     TRACE_CPUPROFILER_EVENT_SCOPE(Sandbox::FHUDManager::update_player_status_hud);
     hud.set_health({status.health.health.value(), status.health.max_health.value()});
-    hud.set_speed(status.speed);
-    hud.set_target_speed(status.target_speed);
-    hud.set_energy(status.energy);
-    hud.set_points(status.points);
-    hud.set_trigger_mode(to_fstring(sim::to_string(status.trigger_mode)));
 }
 void FHUDManager::update_player_flight_hud(UShipHudWidget& hud,
                                            presentation::PlayerFlightHudData const& flight) const {
     TRACE_CPUPROFILER_EVENT_SCOPE(Sandbox::FHUDManager::update_player_flight_hud);
     hud.set_crosshair_widget_visibility(ESlateVisibility::Visible);
-    hud.set_flight_vector_debug(flight.flight_vector_debug);
-    hud.set_ship_velocity(to_unreal(flight.ship_velocity));
-    hud.set_target_velocity(to_unreal(flight.target_velocity));
-    hud.set_flight_action(flight.throttle,
-                          to_fstring(sim::player::to_string(flight.boost_brake_state)));
 
     auto* const controller{hud.GetOwningPlayer()};
     check(IsValid(controller));
@@ -563,12 +527,5 @@ void FHUDManager::update_player_flight_hud(UShipHudWidget& hud,
     }
     hud.set_crosshair_positions(near_screen_position, far_screen_position);
 }
-#if WITH_EDITOR
-void FHUDManager::update_sampled_speed_hud(presentation::SampledSpeedHudView const& speed,
-                                           UShipHudWidget& hud) const {
-    TRACE_CPUPROFILER_EVENT_SCOPE(Sandbox::FHUDManager::update_sampled_speed_hud);
-    hud.update_sampled_speed(speed.samples, speed.oldest_index);
-}
-#endif
 
 }

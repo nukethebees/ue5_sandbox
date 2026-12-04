@@ -1,8 +1,5 @@
 #pragma once
 
-#include "ioj/sim/entities/team_entity_array.h"
-#include <ioj/team_array.h>
-
 #include "SandboxUI/EntityOverlay/EntityOverlayFrameStore.h"
 #include "SandboxUI/EntityOverlay/EntityOverlayTypes.h"
 
@@ -15,7 +12,6 @@
 class SEntityOverlayWidget;
 
 namespace ioj {
-class UForceStatusWidget;
 class FGameUiStyle;
 
 UCLASS(Abstract)
@@ -23,8 +19,6 @@ class SPACEGAMEPRESENTATION_API USimulationHudWidget : public UUserWidget {
     GENERATED_BODY()
   public:
     virtual void apply_ui_style(FGameUiStyle const& style);
-    void set_entity_counts(sim::EntityCounts const& counts);
-    void set_entity_colours(TeamArray<FLinearColor> const& colours);
 
     void set_entity_overlay_frame_store(FEntityOverlayFrameStoreConstPtr frame_store);
     void set_entity_overlay_style(FEntityOverlayStyle const& style);
@@ -39,9 +33,6 @@ class SPACEGAMEPRESENTATION_API USimulationHudWidget : public UUserWidget {
     auto RebuildWidget() -> TSharedRef<SWidget> override;
     void ReleaseSlateResources(bool release_children) override;
     void NativeTick(FGeometry const& geometry, float delta_time) override;
-
-    UPROPERTY(meta = (BindWidget))
-    UForceStatusWidget* force_status_widget{nullptr};
 
     [[nodiscard]] auto has_ui_style() const -> bool { return has_ui_style_; }
   private:
