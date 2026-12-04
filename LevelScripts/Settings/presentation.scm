@@ -39,7 +39,7 @@
         :large-explosion-delay 0.15
         :small-death-bomb (energy-bomb :radius 1600 :duration 0.45 :colour '(0.18 0.65 1)
                                        :intensity 20 :outer-wave-multiplier 2 :glare-strength 0.12)
-        :main-death-bomb (energy-bomb :radius 24000 :duration 2.8 :colour '(0.18 0.65 1)
+        :main-death-bomb (energy-bomb :radius 24000 :duration 10 :colour '(0.18 0.65 1)
                                       :intensity 20 :outer-wave-multiplier 2 :glare-strength 1)
         :proxy-arrow-size 5)
       :turrets (turrets-presentation
