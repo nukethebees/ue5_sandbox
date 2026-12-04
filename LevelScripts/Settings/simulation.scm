@@ -42,7 +42,7 @@
     :fighters (fighters
       :max-live-auto-spawned-fighters 2000
       :fire-dot-product-threshold 0.95
-      :speed 4500
+      :speed 10000
       :turn-speed-unitless 1
       :avoidance-clear-update-frequency 2
       :avoidance-update-frequency 5
@@ -59,7 +59,7 @@
       :los-check-buffer 100
       :laser (laser
         :damage 10
-        :projectile-speed 10000
+        :projectile-speed 20000
         :max-distance 40000
         :fire-cooldown 0.33))
     :turrets (turrets
