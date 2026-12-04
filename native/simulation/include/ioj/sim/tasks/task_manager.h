@@ -69,6 +69,9 @@ class TaskManager {
         assert(task.index() < task_values_.size());
         return task_values_[task.index()];
     }
+    [[nodiscard]] auto player_kill_values() const -> TeamArray<TaskValue> const& {
+        return player_kill_values_;
+    }
 
     /* **************************************** */
     // Planning and allocation
@@ -81,6 +84,7 @@ class TaskManager {
 
     std::pmr::vector<InstructionHandle> task_entries_;
     std::pmr::vector<TaskValue> task_values_;
+    TeamArray<TaskValue> player_kill_values_{};
 
     AllocationCountdown allocation_countdown_{initial_allocation_countdown};
     TeamArray<std::pmr::vector<TaskId>> active_tasks_;

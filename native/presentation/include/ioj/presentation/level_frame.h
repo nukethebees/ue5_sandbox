@@ -12,6 +12,7 @@
 #include <ioj/sim/levels/level_state.h>
 #include <ioj/sim/player/player_event_kind.h>
 #include <ioj/sim/sim_tick.h>
+#include <ioj/team_array.h>
 #include <ioj/transform3d.h>
 
 #include <array>
@@ -30,6 +31,7 @@ struct PlayerFrame {
     PlayerStatusHudData status;
     PlayerFlightHudData flight;
     SampledSpeedHudView sampled_speed;
+    TeamArray<std::int64_t> kill_values_by_team{};
 };
 
 struct TargetView {

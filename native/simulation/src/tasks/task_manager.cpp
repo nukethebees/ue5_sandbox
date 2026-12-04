@@ -359,6 +359,7 @@ void TaskManager::allocate(TaskAllocationContext const ctx) {
     }
 
     // Publish the completed plan through the fighter executors.
+    player_kill_values_.fill(0);
     auto const pending{ctx.executors.view<fighter_type>().pending_tasks};
     for (auto const team : EnumTraits<Team>::values) {
         auto& tasks{active_tasks_[team]};
@@ -374,6 +375,11 @@ void TaskManager::allocate(TaskAllocationContext const ctx) {
         auto& free{free_entities_[team, fighter_type]};
         std::size_t assigned{};
         for (auto const& target : targets) {
+            auto const value{target.value_for(team, has_objective[team])};
+            if (target.id.entity_type() == EntityType::PlayerShip && target.owner != team) {
+                player_kill_values_[team] = value;
+            }
+
             auto const count{target.new_assignments[team]};
             auto task{target.tasks[team]};
             if (!task.is_valid()) {
@@ -385,7 +391,7 @@ void TaskManager::allocate(TaskAllocationContext const ctx) {
             }
 
             tasks.push_back(task);
-            task_values_[task.index()] = target.value_for(team, has_objective[team]);
+            task_values_[task.index()] = value;
             for (std::uint32_t i{}; i < count; ++i) {
                 pending[free[assigned++].index()] = task;
             }

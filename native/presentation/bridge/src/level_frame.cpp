@@ -4,6 +4,7 @@
 #include <ioj/levels/level_definition.h>
 #include <ioj/presentation/observer_camera.h>
 #include <ioj/sim/levels/level_sim.h>
+#include <ioj/sim/tasks/task_manager.h>
 
 #include <algorithm>
 #include <cassert>
@@ -167,6 +168,7 @@ auto level_frame(sim::LevelSim const& level) -> presentation::LevelFrame {
         .events = frame_events(view.frame_events())};
     if (auto const* player{view.player()}) {
         frame.player = player_frame(*player, view);
+        frame.player->kill_values_by_team = level.task_manager().player_kill_values();
     }
     return frame;
 }
