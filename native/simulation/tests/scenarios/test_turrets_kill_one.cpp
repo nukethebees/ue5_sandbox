@@ -102,7 +102,7 @@ TEST(WorldlessSpaceGameSimulation, TurretsKillEnemy) {
 TEST(WorldlessSpaceGameSimulation, TurretsZeroDamage) {
     auto data{make_turret_duel(0)};
     data.clock_settings.tick_rate = Frequency::make(60.0);
-    data.turrets.laser.fire_cooldown = NonNegativeFinite<float>::make(1.f / 240.f);
+    data.turrets.laser.rounds_per_minute = PositiveFinite<float>{14400.f};
     LevelSim simulation{std::move(data), *std::pmr::new_delete_resource()};
     auto const& turrets{simulation.turrets()};
     auto const ids{turrets.get_entities().entity_ids()};

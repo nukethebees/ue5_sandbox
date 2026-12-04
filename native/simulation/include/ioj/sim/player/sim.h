@@ -143,7 +143,7 @@ struct Sim {
     void prepare_tick(float dt, EntityTables& tables, SimClock const& clock);
     void think(float dt, PlayerEvents& events);
     void apply_movement(ActionInputs const inputs);
-    void generate_fire_commands(float dt);
+    void generate_fire_commands(double dt);
     void resolve_damage_events(ResolutionInputs const inputs);
 
     /* **************************************** */

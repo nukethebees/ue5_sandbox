@@ -16,15 +16,19 @@ struct LaserWeaponSimConfig {
         "damage",
         "projectile_speed",
         "max_distance",
-        "fire_cooldown",
+        "rounds_per_minute",
     };
 
     bool operator==(LaserWeaponSimConfig const&) const = default;
 
+    [[nodiscard]] double seconds_between_rounds() const noexcept {
+        return 60.0 / rounds_per_minute.get();
+    }
+
     std::int32_t damage{5};
     ioj::PositiveFinite<float> projectile_speed{10000.f};
     ioj::PositiveFinite<float> max_distance{10000.f};
-    ioj::NonNegativeFinite<float> fire_cooldown{0.33f};
+    ioj::PositiveFinite<float> rounds_per_minute{60.f / 0.33f};
 };
 } // namespace ioj::sim
 namespace ioj::s7 {
@@ -36,7 +40,7 @@ struct RecordSchema<sim::LaserWeaponSimConfig> {
         "damage",
         "projectile-speed",
         "max-distance",
-        "fire-cooldown",
+        "rounds-per-minute",
     };
 
     static constexpr bool writable{true};

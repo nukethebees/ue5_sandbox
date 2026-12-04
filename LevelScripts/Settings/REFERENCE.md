@@ -217,7 +217,7 @@
 | `:damage` | `std::int32_t` | |
 | `:projectile-speed` | `settings_positive_float` | |
 | `:max-distance` | `settings_positive_float` | |
-| `:fire-cooldown` | `settings_nonnegative_float` | |
+| `:rounds-per-minute` | `settings_positive_float` | |
 
 ## `attack-distance-band`
 

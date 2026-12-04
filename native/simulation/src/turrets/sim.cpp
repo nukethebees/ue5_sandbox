@@ -419,7 +419,7 @@ void Sim::fire_projectiles(ThinkingInputs const inputs, std::span<std::uint32_t 
     auto const entities{entities_.view()};
     auto const disengage_radius{this->disengage_radius()};
     auto const disengage_radius_squared{disengage_radius * disengage_radius};
-    auto const dt{static_cast<float>(inputs.clock.tick_period())};
+    auto const dt{inputs.clock.tick_period()};
     auto const cooldowns{entities.laser_cooldowns()};
     auto const target_ids{entities.target_ids()};
     auto const locations{inputs.tables.locations.rows(EntityType::Turret)};
@@ -465,7 +465,8 @@ void Sim::fire_projectiles(ThinkingInputs const inputs, std::span<std::uint32_t 
 
     for (std::uint32_t candidate{}; candidate < candidate_count; ++candidate) {
         auto const index{candidate_indices[candidate]};
-        auto const volleys{schedule_volleys(cooldowns[index], dt, config_.laser.fire_cooldown)};
+        auto const volleys{
+            schedule_volleys(cooldowns[index], dt, config_.laser.seconds_between_rounds())};
         if (hit_ids[candidate] != target_ids[index]) {
             continue;
         }

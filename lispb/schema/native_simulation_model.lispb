@@ -127,7 +127,9 @@
     (member damage std::int32_t :initializer "5")
     (member projectile_speed @settings_positive_float :initializer "10000.f")
     (member max_distance @settings_positive_float :initializer "10000.f")
-    (member fire_cooldown @settings_nonnegative_float :initializer "0.33f")
+    (member rounds_per_minute @settings_positive_float :initializer "60.f / 0.33f")
+    (function seconds_between_rounds double :const true :noexcept true :nodiscard true
+      :body ("return 60.0 / rounds_per_minute.get();"))
     (projections (cpp))))
 
 (module native_base_sim_config_laser_sim_config

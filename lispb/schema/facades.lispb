@@ -34,7 +34,7 @@
       (parameter dt "float const")
       (parameter events "PlayerEvents&"))
     (method generate_fire_commands void
-      (parameter dt "float const")))
+      (parameter dt "double const")))
 
   (facade ActionInterface @player_sim simulation
     :bind-access private

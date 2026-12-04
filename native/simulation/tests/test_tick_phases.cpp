@@ -82,8 +82,7 @@ TEST(TickPhases, CompletedBurstsStopUntilTheNextFirePress) {
         data.runtime.clock_settings.tick_rate = Frequency::make(60.0);
         add_moving_player(data);
         data.runtime.player->laser_trigger_mode = rate;
-        data.runtime.player->config.laser.fire_cooldown =
-            ::ioj::NonNegativeFinite<float>::make(1.f / 240.f);
+        data.runtime.player->config.laser.rounds_per_minute = PositiveFinite<float>{14400.f};
 
         LevelSim simulation{std::move(data).compile(), *std::pmr::new_delete_resource()};
         auto const tick_period{simulation.clock().tick_period()};
@@ -115,7 +114,7 @@ TEST(TickPhases, AutomaticFireContinuesUntilReleased) {
     add_moving_player(data);
     data.runtime.player->laser_trigger_mode = ShipTriggerMode::FullAuto;
     data.runtime.player->laser_mode = ShipLaserMode::Double;
-    data.runtime.player->config.laser.fire_cooldown = NonNegativeFinite<float>::make(1.f / 240.f);
+    data.runtime.player->config.laser.rounds_per_minute = PositiveFinite<float>{14400.f};
 
     LevelSim simulation{std::move(data).compile(), *std::pmr::new_delete_resource()};
     auto const tick_period{simulation.clock().tick_period()};
@@ -243,7 +242,7 @@ TEST(TickPhases, ThinkingFireIsDeferredWithActionMovementSnapshot) {
     data.runtime.player->laser_trigger_mode = ShipTriggerMode::FullAuto;
     constexpr float cooldown{1.f / 240.f};
     constexpr float projectile_speed{2400.f};
-    data.runtime.player->config.laser.fire_cooldown = NonNegativeFinite<float>::make(cooldown);
+    data.runtime.player->config.laser.rounds_per_minute = PositiveFinite<float>{14400.f};
     data.runtime.player->config.laser.projectile_speed = PositiveFinite<float>{projectile_speed};
 
     LevelSim simulation{std::move(data).compile(), *std::pmr::new_delete_resource()};

@@ -33,7 +33,7 @@
         :damage 50
         :projectile-speed 40000
         :max-distance 100000
-        :fire-cooldown 0.15))
+        :rounds-per-minute 400))
     :laser-projectiles (laser-projectiles
       :n-preallocated-instances 50000)
     :capital-ships (capital-ships
@@ -61,7 +61,7 @@
         :damage 10
         :projectile-speed 20000
         :max-distance 40000
-        :fire-cooldown 0.33))
+        :rounds-per-minute 181.81818))
     :repair-craft (repair-craft
       :health 100
       :speed 20000
@@ -77,14 +77,14 @@
         :damage 5
         :projectile-speed 15000
         :max-distance 40000
-        :fire-cooldown 0.33))
+        :rounds-per-minute 181.81818))
     :tube-spinners (tube-spinners
       :yaw-rotation-speed-degrees 66
       :laser (laser
         :damage 2
         :projectile-speed 10000
         :max-distance 10000
-        :fire-cooldown 0.3))
+        :rounds-per-minute 200))
     :collision-grid (collision-grid
       :level-size '(2000000 2000000 100000)
       :cell-size '(5000 5000 20000)

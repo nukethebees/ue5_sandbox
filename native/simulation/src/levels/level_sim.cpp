@@ -304,7 +304,7 @@ void LevelSim::advance_tick(float const tick_period) {
 
                 if constexpr (PlayerState == TickPlayerShipState::PresentAlive) {
                     player::ThinkingInterface{*player_ship_simulation_}.generate_fire_commands(
-                        tick_period);
+                        clock_.tick_period());
                 }
                 fighters_phase.generate_fire_commands(fighter_inputs);
                 turrets_phase.generate_fire_commands(turret_inputs);

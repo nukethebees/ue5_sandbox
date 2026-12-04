@@ -1,7 +1,6 @@
 #pragma once
 
 #include <algorithm>
-#include <cassert>
 #include <cmath>
 #include <cstdint>
 #include <limits>
@@ -17,8 +16,8 @@ struct VolleySchedule {
 
 // Schedule the half-open interval [0, dt). The remainder is relative to the next tick.
 inline auto schedule_volleys(double& remaining,
-                             float dt,
-                             float interval,
+                             double dt,
+                             double interval,
                              std::uint32_t limit = std::numeric_limits<std::uint32_t>::max())
     -> VolleySchedule {
     auto const first{remaining};
@@ -26,10 +25,6 @@ inline auto schedule_volleys(double& remaining,
     if (limit == 0 || first >= dt) {
         return {};
     }
-    if (interval == 0.f) {
-        return {first, 0.0, 1};
-    }
-
     auto const due{std::ceil((dt - first) / interval)};
     auto const count{static_cast<std::uint32_t>(std::min(due, static_cast<double>(limit)))};
     VolleySchedule const schedule{first, interval, count};

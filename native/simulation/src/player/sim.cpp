@@ -196,7 +196,7 @@ void Sim::apply_inputs(PlayerSimulationState& state, PlayerEvents& events) {
 
     input_queue_.clear_events();
 }
-void Sim::generate_fire_commands(float const dt) {
+void Sim::generate_fire_commands(double const dt) {
     SANDBOX_PROFILE_SCOPE("PlayerShipSim::generate_fire_commands");
     if (laser_firing_mode == LaserFiringState::idle) {
         fire_volleys_ = {};
@@ -206,7 +206,8 @@ void Sim::generate_fire_commands(float const dt) {
     auto const full_auto{laser_trigger_mode == ShipTriggerMode::FullAuto};
     auto const remaining{lasers_per_burst - std::min(lasers_fired_this_burst, lasers_per_burst)};
     auto const limit{full_auto ? std::numeric_limits<std::uint32_t>::max() : remaining};
-    fire_volleys_ = schedule_volleys(laser_shot_cooldown, dt, config_.laser.fire_cooldown, limit);
+    fire_volleys_ =
+        schedule_volleys(laser_shot_cooldown, dt, config_.laser.seconds_between_rounds(), limit);
     lasers_fired_this_burst += std::min(fire_volleys_.count, remaining);
     if (!full_auto && lasers_fired_this_burst >= lasers_per_burst) {
         set_laser_mode(LaserFiringState::idle);

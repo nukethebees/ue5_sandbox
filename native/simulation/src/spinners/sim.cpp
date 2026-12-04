@@ -32,8 +32,8 @@ void Sim::initialise(SpinnerSimConfig const& new_config, SimClock const& clock) 
 
     SANDBOX_PROFILE_SCOPE("spinners::Sim::initialise");
 
-    cooldown_restart_ticks_ =
-        clock.duration_to_tick_period<std::int16_t>(Duration::make(config_.laser.fire_cooldown));
+    cooldown_restart_ticks_ = clock.duration_to_tick_period<std::int16_t>(
+        Duration::make(config_.laser.seconds_between_rounds()));
     cooldown_cleaner_ = 0;
 }
 

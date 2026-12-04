@@ -129,28 +129,30 @@ TEST(SimulationSettings, ChecksCountdownFrequencyBoundsBeforeNarrowing) {
         },
         std::numeric_limits<std::int16_t>::max(),
         "turrets.target-refresh-frequency");
+    check_boundary(
+        [](auto& s, float hz) {
+            s.fighters.laser.rounds_per_minute = PositiveFinite<float>::make(60.f * hz);
+        },
+        std::numeric_limits<std::int16_t>::max(),
+        "fighters.laser.rounds-per-minute");
+    check_boundary(
+        [](auto& s, float hz) {
+            s.tube_spinners.laser.rounds_per_minute = PositiveFinite<float>::make(60.f * hz);
+        },
+        std::numeric_limits<std::int16_t>::max(),
+        "tube-spinners.laser.rounds-per-minute");
 }
 
 TEST(SimulationSettings, ChecksCountdownDurationBoundsBeforeNarrowing) {
-    auto check_boundary = [](auto assign) {
-        settings::Settings settings;
-        settings.tick.tick_rate = Frequency::make(1.0);
-        assign(settings, static_cast<float>(std::numeric_limits<std::int16_t>::max()));
-        EXPECT_TRUE(validate_settings(settings));
-        assign(settings, 32767.5f);
-        EXPECT_FALSE(validate_settings(settings));
-        assign(settings, 0.f);
-        EXPECT_TRUE(validate_settings(settings));
-    };
-    check_boundary([](auto& s, float value) {
-        s.fighters.laser.fire_cooldown = ::ioj::NonNegativeFinite<float>::make(value);
-    });
-    check_boundary([](auto& s, float value) {
-        s.fighters.attack_retry_cooldown = ::ioj::NonNegativeFinite<float>::make(value);
-    });
-    check_boundary([](auto& s, float value) {
-        s.tube_spinners.laser.fire_cooldown = ::ioj::NonNegativeFinite<float>::make(value);
-    });
+    settings::Settings settings;
+    settings.tick.tick_rate = Frequency::make(1.0);
+    settings.fighters.attack_retry_cooldown =
+        NonNegativeFinite<float>{static_cast<float>(std::numeric_limits<std::int16_t>::max())};
+    EXPECT_TRUE(validate_settings(settings));
+    settings.fighters.attack_retry_cooldown = NonNegativeFinite<float>{32767.5f};
+    EXPECT_FALSE(validate_settings(settings));
+    settings.fighters.attack_retry_cooldown = NonNegativeFinite<float>{0.f};
+    EXPECT_TRUE(validate_settings(settings));
 }
 
 } // namespace tests

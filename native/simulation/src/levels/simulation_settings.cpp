@@ -46,11 +46,10 @@ auto validate_settings(settings::Settings const& settings)
               path,
               "Tick period is outside the countdown range");
     };
-    auto cooldown = [&](NonNegativeFinite<float> value, std::string_view path) {
-        check(
-            try_duration_to_tick_period<std::int16_t>(tick_rate, Duration::make(value)).has_value(),
-            path,
-            "Tick period is outside the countdown range");
+    auto cooldown = [&](Duration value, std::string_view path) {
+        check(try_duration_to_tick_period<std::int16_t>(tick_rate, value).has_value(),
+              path,
+              "Tick period is outside the countdown range");
     };
 
     auto const& fighters{settings.fighters};
@@ -68,9 +67,11 @@ auto validate_settings(settings::Settings const& settings)
                   fighters.avoidance_immediate_update_frequency,
           "fighters.avoidance-update-frequency",
           "Avoidance frequencies must increase with risk");
-    cooldown(fighters.attack_retry_cooldown, "fighters.attack-retry-cooldown");
-    cooldown(fighters.laser.fire_cooldown, "fighters.laser.fire-cooldown");
-    cooldown(settings.tube_spinners.laser.fire_cooldown, "tube-spinners.laser.fire-cooldown");
+    cooldown(Duration::make(fighters.attack_retry_cooldown), "fighters.attack-retry-cooldown");
+    cooldown(Duration::make(fighters.laser.seconds_between_rounds()),
+             "fighters.laser.rounds-per-minute");
+    cooldown(Duration::make(settings.tube_spinners.laser.seconds_between_rounds()),
+             "tube-spinners.laser.rounds-per-minute");
 
     check(collision::is_configured(make_grid_spec(settings.collision_grid)),
           "collision-grid",
