@@ -2,7 +2,6 @@
 
 #include <ioj/sim/entities/entity_id.h>
 #include <ioj/sim/entities/team_entity_array.h>
-#include <ioj/sim/expressions/expr_handle.h>
 #include <ioj/sim/tasks/instruction.h>
 #include <ioj/sim/tasks/instruction_handle.h>
 #include <ioj/sim/tasks/task_id.h>
@@ -86,7 +85,5 @@ class TaskManager {
     AllocationCountdown allocation_countdown_{initial_allocation_countdown};
     TeamArray<std::pmr::vector<TaskId>> active_tasks_;
     TeamEntityArray<std::pmr::vector<EntityId>> free_entities_;
-
-    std::size_t next_trigger_definition_{};
 };
 }

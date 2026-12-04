@@ -3,14 +3,19 @@
 #include <ioj/enum_array.h>
 #include <ioj/enum_traits.h>
 #include <ioj/require.h>
+#include <ioj/sim/entities/entity_identity_layout.h>
 #include <ioj/sim/entities/entity_ledger.h>
 #include <ioj/sim/expressions/condition_manager.h>
+#include <ioj/sim/expressions/expr_handle.h>
 #include <ioj/sim/levels/level_event_manager.h>
 #include <ioj/sim/tasks/executor_table.h>
 #include <ioj/sim/tasks/task_allocation_context.h>
 
 #include <algorithm>
 #include <cassert>
+#include <memory_resource>
+#include <span>
+#include <vector>
 
 namespace ioj::sim::tasks {
 
@@ -91,32 +96,79 @@ void TaskManager::unregister_dead_fighters(EntityLedger const& ledger) {
 // Planning and allocation
 /* **************************************** */
 namespace task_manager_detail {
-void collect_live_targets(ExprHandle const condition,
-                          TaskAllocationContext const ctx,
-                          std::pmr::vector<ExprHandle>& pending_exprs,
-                          std::pmr::vector<ExprHandle>& visited_exprs,
-                          std::pmr::vector<EntityId>& targets) {
-    auto const& ledger{ctx.level.entity_ledger()};
-    auto const life_states{ledger.history().life_state()};
+using TaskValue = TaskManager::TaskValue;
+
+inline constexpr auto kill_points{[] {
+    EnumArray<TaskValue, EntityType> points;
+    points[EntityType::CapitalShip] = 8;
+    points[EntityType::Turret] = 3;
+    points[EntityType::PlayerShip] = 2;
+    points[EntityType::Fighter] = 1;
+    points[EntityType::TubeSpinner] = 0;
+    return points;
+}()};
+
+struct KillTarget {
+    auto value_for(Team const team, bool const has_objective) const -> TaskValue {
+        auto const objective{objective_values[team]};
+        if (objective != 0 || has_objective) {
+            return objective;
+        }
+
+        return kill_points[id.entity_type()];
+    }
+
+    EntityId id;
+    Team owner;
+    TeamArray<TaskId> tasks{};
+    TeamArray<TaskValue> objective_values{};
+    TeamArray<std::uint32_t> committed{};
+    TeamArray<std::uint32_t> new_assignments{};
+};
+
+auto discover_targets(EntityLedger const& ledger, std::pmr::memory_resource& scratch)
+    -> std::pmr::vector<KillTarget> {
+    std::pmr::vector<KillTarget> targets{&scratch};
+    targets.reserve(static_cast<std::size_t>(ledger.count_alive()));
+    auto const history{ledger.history()};
+    auto const life_states{history.life_state()};
+    auto const teams{history.teams()};
+    auto const& issued{ledger.issued_counts()};
+
+    // Type then ordinal is the packed EntityId order, also used to break allocation ties.
+    for (auto const type : entity_type_damageable_values) {
+        auto const offset{entity_identity_offsets[type]};
+        auto const count{issued[type]};
+        for (std::uint32_t index{}; index < count; ++index) {
+            auto const row{offset + index};
+            if (life_states[row] == LifeState::Alive) {
+                targets.emplace_back(EntityId{index, type}, teams[row]);
+            }
+        }
+    }
+
+    return targets;
+}
+
+auto find_target(std::span<KillTarget> const targets, EntityId const id) -> KillTarget* {
+    auto const it{std::ranges::lower_bound(targets, id, {}, &KillTarget::id)};
+    return it != targets.end() && it->id == id ? &*it : nullptr;
+}
+
+void collect_objective_targets(ExprHandle const condition,
+                               TaskAllocationContext const ctx,
+                               std::pmr::vector<ExprHandle>& pending_exprs,
+                               std::pmr::vector<ExprHandle>& visited_exprs,
+                               std::pmr::vector<EntityId>& targets) {
     pending_exprs.clear();
     visited_exprs.clear();
     targets.clear();
     pending_exprs.push_back(condition);
 
-    auto const already_visited{[&visited_exprs](ExprHandle const expression) {
-        for (auto const visited : visited_exprs) {
-            if (visited == expression) {
-                return true;
-            }
-        }
-
-        return false;
-    }};
-
     while (!pending_exprs.empty()) {
         auto const expression{pending_exprs.back()};
         pending_exprs.pop_back();
-        if (already_visited(expression)) {
+        if (std::ranges::contains(visited_exprs, expression)) {
             continue;
         }
 
@@ -143,24 +195,7 @@ void collect_live_targets(ExprHandle const condition,
             case ExprKind::EntityDestroyed: {
                 auto const entity{ctx.conditions.destroyed_entity(expression)};
                 auto const target{ctx.entities[entity.index()]};
-                if (!target.is_valid()) {
-                    break;
-                }
-
-                auto const row{ledger.history_index(target)};
-                if (life_states[row] != LifeState::Alive) {
-                    break;
-                }
-
-                bool already_collected{};
-                for (auto const collected : targets) {
-                    if (collected == target) {
-                        already_collected = true;
-                        break;
-                    }
-                }
-
-                if (!already_collected) {
+                if (target.is_valid() && !std::ranges::contains(targets, target)) {
                     targets.push_back(target);
                 }
                 break;
@@ -168,6 +203,112 @@ void collect_live_targets(ExprHandle const condition,
             default:
                 break;
         }
+    }
+}
+
+auto value_objectives(TaskAllocationContext const ctx, std::span<KillTarget> const targets)
+    -> TeamArray<bool> {
+    auto* const scratch{&ctx.scratch_resource};
+    std::pmr::vector<ExprHandle> pending_exprs{scratch};
+    std::pmr::vector<ExprHandle> visited_exprs{scratch};
+    std::pmr::vector<EntityId> objective_targets{scratch};
+    auto const triggers{ctx.events.triggers()};
+    auto const trigger_events{ctx.events.trigger_events()};
+
+    for (auto const index : ctx.events.active_triggers()) {
+        auto const trigger{triggers[index]};
+        TeamArray<TaskValue> contributions{};
+        auto const end{trigger.events.offset + trigger.events.count};
+        for (auto i{trigger.events.offset}; i < end; ++i) {
+            auto const event{trigger_events[i]};
+            auto const kind{event.kind()};
+            if (kind == EventKind::Win) {
+                constexpr TaskValue win_value{1000};
+                contributions[ctx.events.win_event(event).winner] += win_value;
+            } else if (kind == EventKind::ChangePoints) {
+                auto const change{ctx.events.change_points_event(event)};
+                contributions[change.team] += change.delta;
+            }
+
+            if (is_terminal(kind)) {
+                break;
+            }
+        }
+
+        if (std::ranges::all_of(contributions, [](TaskValue value) { return value == 0; })) {
+            continue;
+        }
+
+        collect_objective_targets(
+            trigger.condition, ctx, pending_exprs, visited_exprs, objective_targets);
+        for (auto const id : objective_targets) {
+            if (auto* const target{find_target(targets, id)}) {
+                for (auto const team : EnumTraits<Team>::values) {
+                    target->objective_values[team] += contributions[team];
+                }
+            }
+        }
+    }
+
+    TeamArray<bool> has_objective{};
+    for (auto const& target : targets) {
+        for (auto const team : EnumTraits<Team>::values) {
+            if (target.owner != team && target.objective_values[team] > 0) {
+                has_objective[team] = true;
+            }
+        }
+    }
+
+    return has_objective;
+}
+
+void count_committed_fighters(std::span<KillTarget> const targets,
+                              ExecutorConstView const fighters,
+                              TaskManager const& manager) {
+    for (auto const& fighter : targets) {
+        if (fighter.id.entity_type() != EntityType::Fighter) {
+            continue;
+        }
+
+        auto const index{fighter.id.index()};
+        auto const pending{fighters.pending_tasks[index]};
+        auto const handle{pending.is_valid() ? manager.first_instruction(pending)
+                                             : fighters.current_instructions[index]};
+        auto const order{manager.instruction(handle)};
+        if (order.kind() == InstructionKind::Kill) {
+            if (auto* const target{find_target(targets, order.kill())}) {
+                ++target->committed[fighter.owner];
+            }
+        }
+    }
+}
+
+void plan_assignments(std::span<KillTarget> const targets,
+                      Team const team,
+                      bool const has_objective,
+                      std::size_t const free_fighters) {
+    for (std::size_t fighter{}; fighter < free_fighters; ++fighter) {
+        KillTarget* best{};
+        double best_priority{};
+        for (auto& target : targets) {
+            if (target.owner == team) {
+                continue;
+            }
+
+            auto const value{target.value_for(team, has_objective)};
+            auto const force{target.committed[team] + target.new_assignments[team]};
+            auto const priority{static_cast<double>(value) / (force + 1)};
+            if (priority > best_priority) {
+                best = &target;
+                best_priority = priority;
+            }
+        }
+
+        if (best == nullptr) {
+            break;
+        }
+
+        ++best->new_assignments[team];
     }
 }
 }
@@ -179,152 +320,54 @@ void TaskManager::allocate(TaskAllocationContext const ctx) {
     }
 
     allocation_countdown_ = allocation_period_ticks;
+    auto const& ledger{ctx.level.entity_ledger()};
+    auto targets{task_manager_detail::discover_targets(ledger, ctx.scratch_resource)};
+    auto const has_objective{task_manager_detail::value_objectives(ctx, targets)};
 
-    auto* const scratch{&ctx.scratch_resource};
+    constexpr auto fighter_type{EntityType::Fighter};
+    task_manager_detail::count_committed_fighters(
+        targets, ctx.executors.const_view<fighter_type>(), *this);
+    for (auto const team : EnumTraits<Team>::values) {
+        task_manager_detail::plan_assignments(
+            targets, team, has_objective[team], free_entities_[team, fighter_type].size());
+    }
 
-    // Sum team contributions by condition.
-    struct RootTaskValues {
-        ExprHandle condition;
-        TeamArray<TaskValue> task_values{};
-    };
-
-    std::pmr::vector<RootTaskValues> roots{scratch};
-
-    auto const active_triggers{ctx.events.active_triggers()};
-    auto const triggers{ctx.events.triggers()};
-    auto const trigger_events{ctx.events.trigger_events()};
-    auto const first_new{std::ranges::lower_bound(active_triggers, next_trigger_definition_)};
-    auto const active_end{active_triggers.end()};
-    for (auto current{first_new}; current != active_end; ++current) {
-        auto const index{*current};
-        auto const trigger{triggers[index]};
-        std::size_t const begin{trigger.events.offset};
-        auto const end{begin + trigger.events.count};
-        for (auto event_index{begin}; event_index < end; ++event_index) {
-            auto const trigger_event{trigger_events[event_index]};
-            auto const event_kind{trigger_event.kind()};
-
-            if (is_task_value_event(event_kind)) {
-                RootTaskValues* root{};
-                for (auto& candidate : roots) {
-                    if (candidate.condition == trigger.condition) {
-                        root = &candidate;
-                        break;
-                    }
-                }
-
-                if (root == nullptr) {
-                    root = &roots.emplace_back(trigger.condition);
-                }
-
-                if (event_kind == EventKind::Win) {
-                    constexpr TaskValue win_value{1000};
-                    root->task_values[ctx.events.win_event(trigger_event).winner] += win_value;
-                } else {
-                    auto const change{ctx.events.change_points_event(trigger_event)};
-                    root->task_values[change.team] += change.delta;
-                }
-            }
-
-            if (is_terminal(event_kind)) {
-                break;
+    // Publish the completed plan through the fighter executors.
+    auto const pending{ctx.executors.view<fighter_type>().pending_tasks};
+    for (auto const team : EnumTraits<Team>::values) {
+        auto& tasks{active_tasks_[team]};
+        for (auto const task : tasks) {
+            auto const id{instruction(first_instruction(task)).kill()};
+            if (auto* const target{task_manager_detail::find_target(targets, id)}) {
+                target->tasks[team] = task;
             }
         }
-    }
 
-    next_trigger_definition_ = triggers.size();
+        tasks.clear();
 
-    // Merge contributions by team and target.
-    std::pmr::vector<ExprHandle> pending_exprs{scratch};
-    std::pmr::vector<ExprHandle> visited_exprs{scratch};
-    std::pmr::vector<EntityId> targets{scratch};
-    if (!roots.empty()) {
-        constexpr std::size_t initial_capacity{8};
-        pending_exprs.reserve(initial_capacity);
-        visited_exprs.reserve(initial_capacity);
-        targets.reserve(initial_capacity);
-    }
-
-    for (auto const& root : roots) {
-        task_manager_detail::collect_live_targets(
-            root.condition, ctx, pending_exprs, visited_exprs, targets);
-        // Apply each team's nonzero contribution once per target.
-        for (auto const target : targets) {
-            for (auto const team : EnumTraits<Team>::values) {
-                auto const contribution{root.task_values[team]};
-                if (contribution == 0) {
+        auto& free{free_entities_[team, fighter_type]};
+        std::size_t assigned{};
+        for (auto const& target : targets) {
+            auto const count{target.new_assignments[team]};
+            auto task{target.tasks[team]};
+            if (!task.is_valid()) {
+                if (count == 0 && target.objective_values[team] == 0) {
                     continue;
                 }
 
-                auto& team_tasks{active_tasks_[team]};
-                TaskId matching_task{};
-                for (auto const candidate_task : team_tasks) {
-                    if (instruction(first_instruction(candidate_task)).kill() == target) {
-                        matching_task = candidate_task;
-                        break;
-                    }
-                }
+                task = add_task({Instruction::make_kill(target.id), jump_to_idle});
+            }
 
-                if (!matching_task.is_valid()) {
-                    matching_task = add_task({Instruction::make_kill(target), jump_to_idle});
-                    team_tasks.push_back(matching_task);
-                }
-
-                task_values_[matching_task.index()] += contribution;
+            tasks.push_back(task);
+            task_values_[task.index()] = target.value_for(team, has_objective[team]);
+            for (std::uint32_t i{}; i < count; ++i) {
+                pending[free[assigned++].index()] = task;
             }
         }
-    }
 
-    // Assign free entities by team.
-    auto const& ledger{ctx.level.entity_ledger()};
-    auto const life_states{ledger.history().life_state()};
-    for (auto const team : EnumTraits<Team>::values) {
-        auto& team_tasks{active_tasks_[team]};
-
-        // Retire tasks whose targets died since discovery.
-        std::erase_if(team_tasks, [&](TaskId const task) {
-            auto const target{instruction(first_instruction(task)).kill()};
-            return life_states[ledger.history_index(target)] != LifeState::Alive;
-        });
-
-        if (team_tasks.empty()) {
-            continue;
-        }
-
-        // Assign each entity type independently in round-robin order.
-        for (auto const entity_type : EnumTraits<EntityType>::values) {
-            auto& free_entities{free_entities_[team, entity_type]};
-            if (free_entities.empty()) {
-                continue;
-            }
-
-            auto const pending_tasks{ctx.executors.view(entity_type).pending_tasks};
-
-            auto const free_entity_count{free_entities.size()};
-            std::size_t entities_assigned{};
-            while (entities_assigned < free_entity_count) {
-                auto const entities_assigned_before_lap{entities_assigned};
-                for (auto const task : team_tasks) {
-                    if (task_value(task) <= 0) {
-                        continue;
-                    }
-
-                    auto const entity{free_entities[entities_assigned]};
-                    pending_tasks[entity.index()] = task;
-                    ++entities_assigned;
-                    if (entities_assigned == free_entity_count) {
-                        break;
-                    }
-                }
-
-                if (entities_assigned == entities_assigned_before_lap) {
-                    break;
-                }
-            }
-
-            if (entities_assigned == free_entity_count) {
-                free_entities.clear();
-            }
+        if (assigned != 0) {
+            assert(assigned == free.size());
+            free.clear();
         }
     }
 }
