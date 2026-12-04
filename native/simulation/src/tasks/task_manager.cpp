@@ -51,7 +51,7 @@ TaskManager::TaskManager(std::pmr::memory_resource& resource)
     , squad_orders_{&resource}
     , squad_defence_cells_{&resource}
     , defence_tasks_{make_enum_array<Team>(
-          [&resource] { return std::pmr::unordered_map<std::size_t, TaskId>{&resource}; })}
+          [&resource] { return std::pmr::vector<DefenceTask>{&resource}; })}
     , capital_repair_tasks_{&resource} {
     static_cast<void>(add_task({Instruction::make_idle(), jump_to_idle}));
 }
@@ -76,10 +76,15 @@ auto TaskManager::add_task(std::span<Instruction const> const instructions) -> T
     return TaskId{static_cast<TaskId::storage_type>(index)};
 }
 auto TaskManager::defence_task(Team const team, std::size_t const cell) -> TaskId {
-    auto& task{defence_tasks_[team][cell]};
-    if (!task.is_valid()) {
+    auto& tasks{defence_tasks_[team]};
+    auto const existing{std::ranges::find(tasks, cell, &DefenceTask::cell)};
+    TaskId task;
+    if (existing == tasks.end()) {
         task = add_task(
             {Instruction::make_move_to(MoveTo{static_cast<std::uint32_t>(cell)}), jump_to_idle});
+        tasks.push_back({cell, task});
+    } else {
+        task = existing->id;
     }
     auto const deficit{influence_grid_.field_values(InfluenceField::ProtectionDeficit, team)[cell]};
     task_values_[task.index()] = static_cast<TaskValue>(std::max(1.f, deficit));

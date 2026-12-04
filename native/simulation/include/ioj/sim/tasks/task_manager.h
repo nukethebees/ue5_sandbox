@@ -15,7 +15,6 @@
 #include <initializer_list>
 #include <memory_resource>
 #include <span>
-#include <unordered_map>
 #include <vector>
 
 namespace ioj::sim::tasks {
@@ -85,6 +84,11 @@ class TaskManager {
     void allocate(TaskAllocationContext ctx);
 
   private:
+    struct DefenceTask {
+        std::size_t cell;
+        TaskId id;
+    };
+
     auto defence_task(Team team, std::size_t cell) -> TaskId;
 
     std::pmr::vector<Instruction> instructions_;
@@ -100,7 +104,7 @@ class TaskManager {
     CapitalCohesion capital_cohesion_;
     std::pmr::vector<KillObjectiveId> squad_orders_;
     std::pmr::vector<std::size_t> squad_defence_cells_;
-    TeamArray<std::pmr::unordered_map<std::size_t, TaskId>> defence_tasks_;
+    TeamArray<std::pmr::vector<DefenceTask>> defence_tasks_;
     std::pmr::vector<TaskId> capital_repair_tasks_;
 };
 }

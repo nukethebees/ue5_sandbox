@@ -133,7 +133,7 @@ void plan_squad_defence(InfluenceGrid& grid,
         }
         find_peaks(grid, team, deficits, peaks, blocked);
         auto const reserve{[&](std::size_t index, std::size_t cell) {
-            float const force{squads[index].count * fighter_force};
+            float const force{static_cast<float>(squads[index].count) * fighter_force};
             squad_cells[index] = cell;
             grid.commit_force(cell, team, force);
             adjust_force(grid, deficits, cell, force);
@@ -169,8 +169,8 @@ void plan_squad_defence(InfluenceGrid& grid,
                         continue;
                     }
                     auto const d{size_squared(squad.centre - destination)};
-                    if (d < distance && squad.count * fighter_force >
-                                            present_force(grid, squad, fighter_locations, cell)) {
+                    if (d<distance&& static_cast<float>(squad.count) * fighter_force> present_force(
+                            grid, squad, fighter_locations, cell)) {
                         nearest = index;
                         distance = d;
                     }
