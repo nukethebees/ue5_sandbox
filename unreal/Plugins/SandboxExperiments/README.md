@@ -4,6 +4,8 @@
 
 **Energy bomb.** Open `/SandboxExperiments/ShaderShowcase/EnergyBombShowcase` and press **Play**. A fixed camera shows a 60 m central burst and four smaller variants on a two-second loop. Select **Energy Bomb** in the Outliner to edit the central burst under **Settings** or expand **Variants** to change a sample's offset, radius, duration, colour, intensity and start delay. Start delays take effect when Play begins. Select **Showcase Exposure and Bloom** to tune bloom under fixed exposure.
 
+**Lasers.** Open `/SandboxExperiments/ShaderShowcase/LaserShowcase` to see the static gameplay turret beams in the editor. From left to right, blue, green and red have radii of 25, 80 and 180 cm. Press **Play** for the fixed camera view.
+
 **Shaders.** Choose **Window → Sandbox Shaders → Open Shader Showcase**. Select an actor to edit its settings. [Effects catalog](../SandboxShaders/README.md#shader-experiments)
 
 **UI.** In `/SandboxExperiments/UIExamples`, right-click a widget and choose **Run Editor Utility Widget**. For a command-line benchmark, run `cmake --build --preset debug-game --target <target>`.
