@@ -1,5 +1,11 @@
 (export simulation-settings)
 
+(define player-cruise 30000)
+(define default-laser-speed (* 3 player-cruise))
+(define player-boost (* player-cruise 2))
+
+(define fighter-speed (* player-cruise 0.9))
+
 (define simulation-settings
   (settings
     :tick (tick
@@ -7,11 +13,11 @@
       :time-scale 1)
     :player-ship (player-ship
       :health 1000
-      :laser-mode 'single
+      :laser-mode 'double
       :laser-trigger-mode 'full-auto
       :thrust-energy-max 1
-      :cruise-speed 15000
-      :boost-speed 30000
+      :cruise-speed player-cruise
+      :boost-speed player-boost
       :brake-speed 1000
       :brake-deceleration 14000
       :emergency-brake-deceleration 32000
@@ -31,7 +37,7 @@
       :turn-bank-speed 2
       :laser (laser
         :damage 50
-        :projectile-speed 40000
+        :projectile-speed default-laser-speed
         :max-distance 100000
         :rounds-per-minute 400))
     :laser-projectiles (laser-projectiles
@@ -42,8 +48,8 @@
     :fighters (fighters
       :max-live-auto-spawned-fighters 2000
       :fire-dot-product-threshold 0.95
-      :speed 10000
-      :turn-speed-unitless 1
+      :speed fighter-speed
+      :turn-speed-unitless 2
       :avoidance-clear-update-frequency 2
       :avoidance-update-frequency 5
       :avoidance-active-update-frequency 12
@@ -59,7 +65,7 @@
       :los-check-buffer 100
       :laser (laser
         :damage 10
-        :projectile-speed 20000
+        :projectile-speed default-laser-speed
         :max-distance 40000
         :rounds-per-minute 181.81818))
     :repair-craft (repair-craft
@@ -75,7 +81,7 @@
       :max-health 20
       :laser (laser
         :damage 5
-        :projectile-speed 15000
+        :projectile-speed default-laser-speed
         :max-distance 40000
         :rounds-per-minute 181.81818))
     :tube-spinners (tube-spinners

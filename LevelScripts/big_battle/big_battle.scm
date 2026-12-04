@@ -11,6 +11,9 @@
 (define game-settings 
   (module-ref level-defaults-module 'game-settings))
 
+(define (k x) (* x 1000))
+(define (M x) (* x 1000000))
+
 (define level-definition
   (copy-with scene
     :settings (merge-settings
@@ -18,7 +21,7 @@
       (level-ref scene :settings)
       (settings
         :collision-grid (collision-grid
-          :level-size '(5000000 5000000 500000))))
+          :level-size (list (M 10) (M 10) (M 10)))))
 
     :logic (logic
       (define blue-flagship-destroyed 
