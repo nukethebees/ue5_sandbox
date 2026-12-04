@@ -14,6 +14,7 @@
 (define common (import-module "Libraries/common.scm"))
 (define k (module-ref common 'k))
 (define M (module-ref common 'M))
+(define battle-extent (list (M 10) (M 10) (M 10)))
 
 (define level-definition
   (copy-with scene
@@ -22,7 +23,10 @@
       (level-ref scene :settings)
       (settings
         :collision-grid (collision-grid
-          :level-size (list (M 10) (M 10) (M 10)))))
+          :level-size battle-extent)
+        :influence-grid (influence-grid
+          :level-size battle-extent
+          :cell-size (list (k 100) (k 100) (k 200)))))
 
     :logic (logic
       (define blue-flagship-destroyed 
