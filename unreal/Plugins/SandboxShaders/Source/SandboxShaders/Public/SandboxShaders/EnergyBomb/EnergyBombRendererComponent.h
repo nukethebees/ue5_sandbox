@@ -15,13 +15,13 @@ struct SANDBOXSHADERS_API FEnergyBombSettings {
               BlueprintReadWrite,
               Category = "Energy Bomb",
               meta = (ClampMin = "0", Units = "cm"))
-    float radius{6000.0f};
+    float radius{12000.0f};
 
     UPROPERTY(EditAnywhere,
               BlueprintReadWrite,
               Category = "Energy Bomb",
               meta = (ClampMin = "0", Units = "s"))
-    float duration{1.2f};
+    float duration{2.8f};
 
     UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Energy Bomb")
     FLinearColor colour{0.18f, 0.65f, 1.0f, 1.0f};

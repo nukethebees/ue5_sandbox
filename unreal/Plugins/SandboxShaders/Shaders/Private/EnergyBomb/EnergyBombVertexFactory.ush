@@ -17,12 +17,14 @@ struct FVertexFactoryInput {
 struct FVertexFactoryInterpolantsVSToPS {
     float2 FlashCorner : TEXCOORD0;
     float4 Colour      : TEXCOORD1;
+    float ShellFacing  : TEXCOORD2;
 };
 
 struct FVertexFactoryIntermediates {
     float4 WorldPosition;
     float3 PositionInstanceSpace;
     float2 FlashCorner;
+    float ShellFacing;
     float4 Colour;
     FSceneDataIntermediates SceneData;
 };
@@ -45,30 +47,24 @@ FVertexFactoryIntermediates GetVertexFactoryIntermediates(FVertexFactoryInput in
         TransformLocalToTranslatedWorld(centre_radius.xyz, primitive.LocalToWorld);
     uint const shell_start =
         EnergyBombFlashVertices + EnergyBombSpikeVertices * EnergyBombSpikeCount;
-    uint const shockwave_start = shell_start + EnergyBombShellColumns * EnergyBombShellRows * 6u;
 
     FEnergyBombVertex vertex;
     if (input.VertexId < EnergyBombFlashVertices) {
         vertex = energy_bomb_flash(input.VertexId, t, ResolvedView.ViewRight, ResolvedView.ViewUp);
     } else if (input.VertexId < shell_start) {
         vertex = energy_bomb_spike(input.VertexId - EnergyBombFlashVertices, t, tint);
-    } else if (input.VertexId < shockwave_start) {
-        float3 const to_camera = ResolvedView.TranslatedWorldCameraOrigin - centre.xyz;
-        float3 const direction = IsOrthoProjection(ResolvedView.ViewToClip)
-                                   ? -ResolvedView.ViewForward
-                                   : to_camera * rsqrt(max(dot(to_camera, to_camera), 0.0001));
-        vertex = energy_bomb_shell(input.VertexId - shell_start, t, tint, direction);
     } else {
-        vertex = energy_bomb_shockwave(
-            input.VertexId - shockwave_start, t, tint, ResolvedView.ViewRight, ResolvedView.ViewUp);
+        float3 const to_camera = ResolvedView.TranslatedWorldCameraOrigin - centre.xyz;
+        vertex =
+            energy_bomb_shell(input.VertexId - shell_start, t, tint, to_camera, centre_radius.w);
     }
 
-    float const radius = input.VertexId < shockwave_start ? centre_radius.w * 0.5 : centre_radius.w;
-    float3 const offset = vertex.Offset * radius;
+    float3 const offset = vertex.Offset * centre_radius.w;
     result.WorldPosition = float4(centre.xyz + offset, 1.0);
     result.PositionInstanceSpace =
         centre_radius.xyz + mul(offset, DFToFloat3x3(primitive.WorldToLocal));
     result.FlashCorner = vertex.FlashCorner;
+    result.ShellFacing = vertex.ShellFacing;
     result.Colour = float4(vertex.Colour.rgb * timing.z, vertex.Colour.a);
     if (age < 0.0 || age >= timing.y) {
         result.Colour.a = 0.0;
@@ -86,7 +82,8 @@ FMaterialPixelParameters GetMaterialPixelParameters(FVertexFactoryInterpolantsVS
     }
 #endif
     float const coverage = interpolants.Colour.a * energy_bomb_flash_mask(interpolants.FlashCorner);
-    result.VertexColor = float4(interpolants.Colour.rgb * coverage, 1.0);
+    float const soft_edge = smoothstep(0.05, 0.46, abs(interpolants.ShellFacing));
+    result.VertexColor = float4(interpolants.Colour.rgb * coverage * soft_edge, 1.0);
     result.TwoSidedSign = 1.0;
     return result;
 }
@@ -141,6 +138,7 @@ FVertexFactoryInterpolantsVSToPS
                                        FMaterialVertexParameters vertex_parameters) {
     FVertexFactoryInterpolantsVSToPS result;
     result.FlashCorner = intermediates.FlashCorner;
+    result.ShellFacing = intermediates.ShellFacing;
     result.Colour = intermediates.Colour;
     return result;
 }

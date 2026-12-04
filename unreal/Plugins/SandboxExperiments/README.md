@@ -2,7 +2,7 @@
 
 `SandboxExperiments` is enabled for editor targets. Open the Unreal Editor to browse its showcases.
 
-**Energy bomb.** Open `/SandboxExperiments/ShaderShowcase/EnergyBombShowcase` and press **Play**. A fixed camera shows a 60 m central burst and four smaller variants on a two-second loop. Select **Energy Bomb** in the Outliner to edit the central burst under **Settings** or expand **Variants** to change a sample's offset, radius, duration, colour, intensity and start delay. Start delays take effect when Play begins. Select **Showcase Exposure and Bloom** to tune bloom under fixed exposure.
+**Energy bomb.** Open `/SandboxExperiments/ShaderShowcase/EnergyBombShowcase` and press **Play**. A spherical shockwave expands to a 120 m radius as the crystal facets drift apart and fade. The central burst and four smaller variants repeat every 3.8 seconds. Select **Energy Bomb** in the Outliner to edit the central burst under **Settings** or change the surrounding bursts under **Variants**. Start delays take effect when Play begins. Select **Showcase Exposure and Bloom** to tune bloom under fixed exposure.
 
 **Lasers.** Open `/SandboxExperiments/ShaderShowcase/LaserShowcase` to see the static gameplay turret beams in the editor. From left to right, blue, green and red have radii of 25, 80 and 180 cm. Press **Play** for the fixed camera view.
 
