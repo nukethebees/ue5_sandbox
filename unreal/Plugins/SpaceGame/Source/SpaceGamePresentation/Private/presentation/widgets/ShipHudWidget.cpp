@@ -49,30 +49,11 @@ void set_font_size_on_widgets(int32 const font_size, WidgetTypes* const... widge
 }
 }
 
-namespace ioj::ship_hud {
-inline constexpr float radar_display_dimension{640.0f};
-inline constexpr float radar_viewport_margin{32.0f};
-
-void configure_radar_canvas_slot(UWidget* const widget) {
-    auto* const slot{Cast<UCanvasPanelSlot>(widget->Slot)};
-    if (slot == nullptr) {
-        return;
-    }
-
-    slot->SetAnchors(FAnchors{1.0f, 1.0f});
-    slot->SetAlignment(FVector2D{1.0, 1.0});
-    slot->SetPosition(FVector2D{-radar_viewport_margin, -radar_viewport_margin});
-    slot->SetSize(FVector2D{radar_display_dimension, radar_display_dimension});
-    slot->SetAutoSize(false);
-}
-} // namespace ioj::ship_hud
-
 namespace ioj {
 auto UShipHudWidget::RebuildWidget() -> TSharedRef<SWidget> {
     auto const hud_content{Super::RebuildWidget()};
     if (IsValid(radar_background)) {
         radar_background->SetBrushColor(FLinearColor::Transparent);
-        ship_hud::configure_radar_canvas_slot(radar_background);
     } else {
         UE_LOG(LogSandboxUI, Error, TEXT("Ship HUD has no radar background."));
     }
@@ -82,7 +63,6 @@ auto UShipHudWidget::RebuildWidget() -> TSharedRef<SWidget> {
     radar_widget_->SetVisibility(radar_frame_store_.IsValid() ? EVisibility::HitTestInvisible
                                                               : EVisibility::Collapsed);
     if (IsValid(radar_host)) {
-        ship_hud::configure_radar_canvas_slot(radar_host);
         radar_host->SetContent(radar);
     } else {
         UE_LOG(LogSandboxUI, Error, TEXT("Ship HUD has no radar NativeWidgetHost."));
