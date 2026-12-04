@@ -84,6 +84,11 @@ void Window::queue_activations(host::NativeEndpoint& endpoint) {
 }
 
 auto Window::show(PlayerSettings& settings, host::NativeEndpoint& endpoint) -> PlatformResult {
+    if (!(SDL_GetWindowFlags(window_) & SDL_WINDOW_FULLSCREEN) &&
+        !SDL_SetWindowPosition(window_, SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED)) {
+        return std::unexpected{std::string{SDL_GetError()}};
+    }
+
     if (!SDL_ShowWindow(window_) || !SDL_SyncWindow(window_)) {
         return std::unexpected{std::string{SDL_GetError()}};
     }
