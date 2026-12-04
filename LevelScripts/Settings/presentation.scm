@@ -15,7 +15,7 @@
         :green (colour "#00FF00")
         :blue (colour "#0000FF")
         :orange (colour "#B18300")
-        :yellow (colour "#FFFF00"))
+        :yellow (colour "#A855F7"))
       :sparks (spark-renderer
         :capacity 100000
         :maximum-draw-distance 200000
