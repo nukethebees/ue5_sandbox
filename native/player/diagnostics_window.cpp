@@ -276,17 +276,10 @@ void DiagnosticsWindow::draw(sim::LevelSim const& level) {
     constexpr auto flags{ImGuiWindowFlags_NoTitleBar | ImGuiWindowFlags_NoMove |
                          ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoSavedSettings};
     if (ImGui::Begin("Diagnostics", nullptr, flags)) {
-        if (ImGui::BeginTabBar("diagnostic_views")) {
-            if (ImGui::BeginTabItem("Statistics")) {
-                draw_diagnostics_stats(level);
-                ImGui::EndTabItem();
-            }
-            if (ImGui::BeginTabItem("Influence")) {
-                state_->influence.draw(level.task_manager().influence_grid());
-                ImGui::EndTabItem();
-            }
-            ImGui::EndTabBar();
-        }
+        ImGui::SeparatorText("Statistics");
+        draw_diagnostics_stats(level);
+        ImGui::SeparatorText("Influence");
+        state_->influence.draw(level.task_manager().influence_grid());
     }
     ImGui::End();
     ImGui::Render();
