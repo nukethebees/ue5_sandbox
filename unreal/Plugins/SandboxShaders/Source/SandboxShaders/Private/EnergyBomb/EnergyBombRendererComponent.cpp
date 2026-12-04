@@ -208,6 +208,17 @@ void UEnergyBombRendererComponent::spawn_bomb(FVector const& world_location,
     MarkRenderStateDirty();
 }
 
+void UEnergyBombRendererComponent::clear_bombs() {
+    if (instances_.IsEmpty()) {
+        return;
+    }
+
+    instances_.Reset();
+    SetComponentTickEnabled(false);
+    UpdateBounds();
+    MarkRenderStateDirty();
+}
+
 void UEnergyBombRendererComponent::TickComponent(float delta_time,
                                                  ELevelTick tick_type,
                                                  FActorComponentTickFunction* tick_function) {

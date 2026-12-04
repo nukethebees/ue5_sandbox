@@ -38,6 +38,7 @@ class SANDBOXSHADERS_API UEnergyBombRendererComponent final : public UPrimitiveC
 
     UFUNCTION(BlueprintCallable, Category = "Energy Bomb")
     void spawn_bomb(FVector const& world_location, FEnergyBombSettings const& settings);
+    void clear_bombs();
 
     void TickComponent(float delta_time,
                        ELevelTick tick_type,
