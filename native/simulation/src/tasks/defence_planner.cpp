@@ -121,6 +121,10 @@ void plan_squad_defence(InfluenceGrid& grid,
     std::pmr::vector<std::uint8_t> blocked(cell_count, &scratch);
     std::pmr::vector<std::size_t> peaks{&scratch};
     for (auto team : EnumTraits<Team>::values) {
+        if (std::ranges::none_of(spare_indices,
+                                 [&](auto index) { return squads[index].team == team; })) {
+            continue;
+        }
         std::ranges::copy(grid.field_values(InfluenceField::ProtectionDeficit, team),
                           deficits.begin());
 
@@ -168,11 +172,12 @@ void plan_squad_defence(InfluenceGrid& grid,
                     if (squad.team != team || squad_cells[index] != std::dynamic_extent) {
                         continue;
                     }
-                    auto const d{size_squared(squad.centre - destination)};
-                    if (d<distance&& static_cast<float>(squad.count) * fighter_force> present_force(
-                            grid, squad, fighter_locations, cell)) {
+                    auto const distance_squared{size_squared(squad.centre - destination)};
+                    auto const force{static_cast<float>(squad.count) * fighter_force};
+                    if (distance_squared < distance &&
+                        force > present_force(grid, squad, fighter_locations, cell)) {
                         nearest = index;
-                        distance = d;
+                        distance = distance_squared;
                     }
                 }
                 if (nearest == std::dynamic_extent) {
