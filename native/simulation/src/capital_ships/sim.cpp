@@ -42,6 +42,34 @@ void Sim::prepare_tick(EntityTables& tables, SimClock const& clock) {
     update_entity_lookup_table(tables, clock);
 }
 
+// Action
+void Sim::apply_movement(ActionInputs inputs) {
+    auto const rows{entities_.const_view()};
+    auto const ids{rows.entity_ids()};
+    auto const teams{rows.teams()};
+    auto const rotations{rows.view_rotations().resolve()};
+    auto const locations{inputs.tables.locations.view<EntityType::CapitalShip>()};
+    auto const velocities{inputs.tables.velocities.const_view<EntityType::CapitalShip>()};
+    auto const count{rows.num()};
+    for (std::uint32_t row{}; row < count; ++row) {
+        auto const id{ids[row]};
+        auto const velocity{velocities[id]};
+        if (velocity == Vector3d{}) {
+            continue;
+        }
+
+        auto& location{locations[id]};
+        location += velocity * static_cast<double>(inputs.dt);
+        inputs.overlap_candidates.push_back(id);
+        inputs.changes.add(EntityFrameChangeKind::Move,
+                           row,
+                           Vector3f{location},
+                           rotation_at(rotations, row),
+                           teams[row],
+                           id);
+    }
+}
+
 // Resolution
 void Sim::resolve_damage_events(ResolutionInputs const inputs) {
 

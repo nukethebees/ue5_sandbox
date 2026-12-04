@@ -127,7 +127,6 @@ void LevelSpawnManager::spawn_capitals(LevelCapitalSpawnEvents::CompactConstView
 void LevelSpawnManager::queue_fighter_spawns(
     float const dt,
     CapitalEntityData::CompactConstView const capitals,
-    vectors3f::ConstView const locations,
     std::span<EntityInstanceHandle const> const capital_handles,
     collision::EntityAABBs const& bounds) {
     std::erase_if(fighter_spawn_sources_, [capital_handles](FighterSpawnSource const& source) {
@@ -150,10 +149,11 @@ void LevelSpawnManager::queue_fighter_spawns(
         }
 
         auto const index{handle.index()};
-        auto const location{vector_at(locations, index)};
         auto const rotation{rotation_at(rotations, index)};
         carrier_launches_.push_back(
-            {team, fighter_launch_column(bounds, location, rotation, clearance_buffer_)});
+            {team,
+             source.capital_id,
+             fighter_launch_column(bounds, {}, rotation, clearance_buffer_)});
     }
 }
 
@@ -178,10 +178,15 @@ void LevelSpawnManager::spawn_carrier_fighters(CarrierLaunch const& launch,
                                                LevelSpawnContext const& level) {
     launch_placements_.add_uninitialised(count);
     auto const placements{launch_placements_.view()};
-    auto const direction{forward_direction(launch.column.heading)};
+    auto const origin{Vector3f{level.fighter_inputs.entity_tables.locations
+                                   .const_view<EntityType::CapitalShip>()[launch.carrier]}};
+    auto const direction{forward_direction(launch.relative_column.heading)};
     for (SpawnRequestCount slot{}; slot < count; ++slot) {
-        placements.set(
-            slot, LevelEntityRef{}, launch.column.position(slot), direction, launch.team);
+        placements.set(slot,
+                       LevelEntityRef{},
+                       origin + launch.relative_column.position(slot),
+                       direction,
+                       launch.team);
     }
     level.fighters.spawn(launch_placements_.const_view(), level.fighter_inputs);
     launch_placements_.reset();

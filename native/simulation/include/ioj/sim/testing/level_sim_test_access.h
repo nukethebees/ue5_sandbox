@@ -22,6 +22,9 @@ struct LevelSimTestAccess {
     static auto player_simulation(LevelSim& simulation) -> player::Sim& {
         return simulation.player_ship_simulation_.value();
     }
+    static auto velocities(LevelSim& simulation) -> VelocityTable& {
+        return simulation.entity_tables_.velocities;
+    }
     static auto damage_queue(LevelSim& simulation) -> DamageQueue& {
         return simulation.damage_queue_;
     }

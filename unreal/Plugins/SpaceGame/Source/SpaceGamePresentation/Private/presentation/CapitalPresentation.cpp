@@ -85,6 +85,11 @@ void FCapitalPresentation::update_visual_data(presentation::InstanceChanges cons
         } else {
             FTransform const transform{FRotator{to_unreal(changes.rotations[row])},
                                        FVector{to_unreal(changes.locations[row])}};
+            if (changes.kinds[row] == sim::EntityFrameChangeKind::Move) {
+                instances->UpdateInstanceTransform(
+                    changes.indices[row], transform, is_world_space, false, true);
+                continue;
+            }
             auto const index{instances->AddInstance(transform, is_world_space)};
             check(index == static_cast<int32>(changes.indices[row]));
             auto const colour{colours[to_unreal(changes.teams[row])]};
@@ -98,6 +103,7 @@ void FCapitalPresentation::update_visual_data(presentation::InstanceChanges cons
 void FCapitalPresentation::configure_ismc() {
     batch::configure_ismc(*instances,
                           {
+                              .mobility = EComponentMobility::Movable,
                               .mesh = actor_config->mesh.Get(),
                               .material = actor_config->material.Get(),
                               .num_custom_data_floats = n_custom_ismc_floats,

@@ -118,6 +118,15 @@
       (parameter tables (type-ref @entity_tables :suffix "&"))
       (parameter clock (type-ref @sim_clock :suffix " const&"))))
 
+  (facade ActionInterface @capital_ships_sim simulation
+    :bind-access private
+    :method-access private
+    :friends ("sim::LevelSim")
+    :friend-kind struct
+    :target-storage reference
+    (method apply_movement void
+      (parameter inputs (type-ref @capital_ships_action_inputs :suffix " const"))))
+
   (facade ResolutionInterface @capital_ships_sim simulation
     :bind-access private
     :method-access private

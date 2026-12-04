@@ -269,7 +269,6 @@ void LevelSim::advance_tick(float const tick_period) {
                 spawn_manager_.queue_fighter_spawns(
                     tick_period,
                     capital_ships_simulation_.get_entities(),
-                    entity_tables_.locations.rows(EntityType::CapitalShip),
                     entity_tables_.lookups.for_type(EntityType::CapitalShip).entries(),
                     spatial_queries_.local_entity_bounds());
 
@@ -346,6 +345,11 @@ void LevelSim::advance_tick(float const tick_period) {
                     spinners_phase.apply_movement(spinner_inputs);
                 }
 
+                capital_ships::ActionInterface{capital_ships_simulation_}.apply_movement(
+                    {tick_period,
+                     entity_tables_,
+                     frame_events_.capital_changes,
+                     overlap_candidates_});
                 detect_and_handle_overlaps(phase_memory);
             }
         }

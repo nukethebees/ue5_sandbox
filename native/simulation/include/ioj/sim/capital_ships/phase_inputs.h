@@ -1,5 +1,6 @@
 #pragma once
 
+#include <ioj/sim/entities/entity_id.h>
 #include <ioj/sim/sim_tick.h>
 
 #include <cstdint>
@@ -20,6 +21,13 @@ struct SimClock;
 }
 
 namespace ioj::sim::capital_ships {
+struct ActionInputs {
+    float dt;
+    EntityTables& tables;
+    EntityFrameChanges& changes;
+    std::pmr::vector<EntityId>& overlap_candidates;
+};
+
 struct ResolutionInputs {
     EntityTables& tables;
     DamageQueue const& damage_queue;

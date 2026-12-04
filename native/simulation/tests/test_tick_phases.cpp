@@ -192,6 +192,11 @@ TEST(TickPhases, CarrierSpawnIsDeferredAndClearsTheCarrier) {
 
     auto const clk_period{simulation.clock().tick_period()};
 
+    auto const parent{simulation.capital_ships().get_entities().entity_ids()[0]};
+    auto const velocities{
+        LevelSimTestAccess::velocities(simulation).view<EntityType::CapitalShip>()};
+    EXPECT_EQ(velocities[parent], Vector3d{});
+    velocities[parent] = {200.0, 0.0, 0.0};
     simulation.start();
     simulation.advance(clk_period);
 
@@ -202,10 +207,11 @@ TEST(TickPhases, CarrierSpawnIsDeferredAndClearsTheCarrier) {
     auto const& fighters{view.fighters().entities()};
     ASSERT_EQ(fighters.num(), 1);
     auto const fighter{fighters.entity_ids()[0]};
+    EXPECT_FLOAT_EQ(observe_entity(simulation, fighter)->location.x(), 20.f);
+    EXPECT_FLOAT_EQ(observe_entity(simulation, parent)->location.x(), 40.f);
     EXPECT_TRUE(entity_is_alive(simulation, fighter));
     EXPECT_EQ(observe_entity(simulation, fighter)->health.value(), 100);
 
-    auto const parent{simulation.capital_ships().get_entities().entity_ids()[0]};
     EXPECT_EQ(observe_entity(simulation, parent)->health.value(), 100);
 }
 
