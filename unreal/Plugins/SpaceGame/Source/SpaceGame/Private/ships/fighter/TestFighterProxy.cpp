@@ -1,7 +1,7 @@
 #include "SpaceGame/ships/fighter/TestFighterProxy.h"
 
-#include <SpaceGame/simulation/SpaceGameLevelConfig.h>
 #include <SpaceGame/editor/SchemePreviewSettings.h>
+#include <SpaceGame/simulation/SpaceGameLevelConfig.h>
 #include <SpaceGamePresentation/entities/TestTeamConversion.h>
 #include <SpaceGamePresentation/presentation/TeamColours.h>
 #include <SpaceGameSimulation/support/logging/SandboxLogCategories.h>
@@ -58,7 +58,8 @@ void ATestFighterProxy::refresh_preview() {
     if (auto const* settings{editor::scheme_preview_settings(GetWorld())}) {
         auto const colour{team_colour(settings->presentation.team_colours, to_native(team))};
         float const rgb[]{colour.R, colour.G, colour.B};
-        mesh->SetCustomData(0, rgb, true);
+        mesh->SetCustomData(0, rgb, false);
+        mesh->MarkRenderStateDirty();
     }
 #endif
 }

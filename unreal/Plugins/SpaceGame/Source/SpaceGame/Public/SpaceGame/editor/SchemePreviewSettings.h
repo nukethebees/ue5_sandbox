@@ -2,6 +2,7 @@
 
 #if WITH_EDITOR
 #include <ioj/settings/settings.h>
+
 #include <Delegates/Delegate.h>
 
 class UWorld;

@@ -19,6 +19,7 @@ class SPACEGAME_API ATestFighterProxy : public AActor {
   public:
     ATestFighterProxy();
 
+    void refresh_preview();
     auto get_team() const noexcept { return team; }
     void set_team(ETestTeam const value) noexcept { team = value; }
 
@@ -43,8 +44,6 @@ class SPACEGAME_API ATestFighterProxy : public AActor {
 #if WITH_EDITOR
     void PostRegisterAllComponents() override;
 #endif
-    void refresh_preview();
-
     UPROPERTY()
     TObjectPtr<UInstancedStaticMeshComponent> mesh;
 

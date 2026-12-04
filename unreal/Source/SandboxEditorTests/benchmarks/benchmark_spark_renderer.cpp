@@ -147,10 +147,10 @@ TEST_CLASS(SparkRendererBenchmark, "SandboxBenchmarks.SparkBenchmark")
         renderer_ = NewObject<ioj::USparkRendererComponent>(actor);
         actor->SetRootComponent(renderer_);
         actor->AddInstanceComponent(renderer_);
-        ioj::FSparkRendererSettings settings;
+        ioj::presentation::SparkRendererSettings settings;
         settings.capacity = capacity_;
         settings.maximum_draw_distance = 1000000.0f;
-        settings.acceleration = FVector3f::ZeroVector;
+        settings.acceleration = {};
         renderer_->initialise(settings);
         prefill_particle_pool();
 

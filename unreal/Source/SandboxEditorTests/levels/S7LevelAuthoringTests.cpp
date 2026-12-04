@@ -7,12 +7,12 @@
 #include <SandboxEditor/levels/S7LevelPlayableSetup.h>
 #include <SpaceGame/defences/spinners/TestTubeSpinnerProxy.h>
 #include <SpaceGame/defences/turrets/TestStaticTurretsProxy.h>
+#include <SpaceGame/editor/SchemePreviewSettings.h>
 #include <SpaceGame/ships/capital/TestCapitalShipProxy.h>
 #include <SpaceGame/ships/fighter/TestFighterProxy.h>
 #include <SpaceGame/ships/player/TestSpaceShip.h>
 #include <SpaceGame/ships/repair_craft/RepairCraftProxy.h>
 #include <SpaceGame/simulation/SpaceGameLevelConfig.h>
-#include <SpaceGame/editor/SchemePreviewSettings.h>
 #include <SpaceGamePresentation/entities/TestTeamConversion.h>
 #include <SpaceGamePresentation/presentation/TeamColours.h>
 
@@ -702,7 +702,8 @@ TEST_CLASS(S7LevelAuthoring, "Sandbox.UnitTests")
             auto const& values{mesh->GetCustomPrimitiveData().Data};
             auto const* settings{ioj::editor::scheme_preview_settings(actor.GetWorld())};
             check(settings);
-            auto const colour{ioj::team_colour(settings->presentation.team_colours, ioj::to_native(expected))};
+            auto const colour{
+                ioj::team_colour(settings->presentation.team_colours, ioj::to_native(expected))};
             TestRunner->TestTrue(
                 TEXT("Capital preview uses the shared mesh and team colour"),
                 mesh->GetStaticMesh() == config->capital_ships.mesh && values.Num() >= 3 &&

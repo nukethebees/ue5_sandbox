@@ -3,22 +3,28 @@
 
 #pragma once
 
+#include "ioj/math_types.h"
 #include "ioj/s7/record_schema.h"
 #include "ioj/settings/energy_bomb.h"
+#include "ioj/settings/space_dust.h"
 
 #include <array>
 #include <string_view>
 
 namespace ioj::settings {
 struct PlayerPresentation {
-    static constexpr std::array<std::string_view, 2> member_names{
+    static constexpr std::array<std::string_view, 4> member_names{
         "boost_effect_colour_intensity",
+        "engine_colour",
+        "space_dust",
         "death_bomb",
     };
 
     bool operator==(PlayerPresentation const&) const = default;
 
     float boost_effect_colour_intensity{75.f};
+    Vector3f engine_colour{0., 0., 1.};
+    SpaceDust space_dust{};
     EnergyBomb death_bomb{2500.f, 1.2f};
 };
 } // namespace ioj::settings
@@ -27,8 +33,10 @@ template <>
 struct RecordSchema<settings::PlayerPresentation> {
     static constexpr std::string_view tag{"player-ship-presentation"};
 
-    static constexpr std::array<std::string_view, 2> field_names{
+    static constexpr std::array<std::string_view, 4> field_names{
         "boost-effect-colour-intensity",
+        "engine-colour",
+        "space-dust",
         "death-bomb",
     };
 

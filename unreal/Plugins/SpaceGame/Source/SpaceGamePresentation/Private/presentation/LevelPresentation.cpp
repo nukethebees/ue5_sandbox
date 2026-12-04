@@ -190,15 +190,16 @@ FLevelPresentation::FLevelPresentation(FLevelPresentationComponents const& compo
     , repair_craft_{*components.repair_craft} {
     check(player_resources.IsSet() == frame.player.has_value());
     if (player_resources.IsSet()) {
-        player_.Emplace(player_resources.GetValue(),
-                        config.player_ship,
-                        config.presentation.player_ship,
-                        *frame.player);
+        player_.Emplace(
+            player_resources.GetValue(), config.presentation.player_ship, *frame.player);
     }
-    capital_ship_fighters.enable_target_debug_drawing = config.fighter_debug_targets;
-    capital_ship_fighters.enable_ship_location_debug_drawing = config.fighter_debug_locations;
-    turrets.draw_target_arrows_enabled = config.turret_debug_targets;
-    turrets.draw_debug_entity_info_enabled = config.turret_debug_entities;
+    auto const& debug{config.presentation.debug};
+    capital_ship_fighters.enable_target_debug_drawing = debug.fighter_debug_targets();
+    capital_ship_fighters.enable_ship_location_debug_drawing = debug.fighter_debug_locations();
+    turrets.draw_target_arrows_enabled = debug.turret_debug_targets();
+    turrets.draw_debug_entity_info_enabled = debug.turret_debug_entities();
+    turrets.debug_status_text_offset =
+        to_unreal(config.presentation.turrets.debug_status_text_offset);
     lasers.set_actor_config(&config.laser_projectiles);
     lasers.set_spark_effects(sparks);
     capital_ships.set_actor_config(&config.capital_ships, config.presentation.capital_ships);
@@ -295,7 +296,8 @@ void FLevelPresentation::play_death_effects(presentation::FrameEvents const& eve
                 bombs_.spawn_bomb(location, to_unreal(config.presentation.repair_craft.death_bomb));
                 break;
             case sim::EntityType::Turret:
-                bombs_.spawn_bomb(location + config.turrets.death_effect_offset,
+                bombs_.spawn_bomb(location +
+                                      to_unreal(config.presentation.turrets.death_effect_offset),
                                   to_unreal(config.presentation.turrets.death_bomb));
                 break;
             case sim::EntityType::CapitalShip:

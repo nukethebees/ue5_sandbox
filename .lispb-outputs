@@ -47,6 +47,9 @@ native/levels/lib/include/ioj/settings/audio_settings_writer.h
 native/levels/lib/include/ioj/settings/capital_presentation.h
 native/levels/lib/include/ioj/settings/capital_presentation_reader.h
 native/levels/lib/include/ioj/settings/capital_presentation_writer.h
+native/levels/lib/include/ioj/settings/collision_grid_style.h
+native/levels/lib/include/ioj/settings/collision_grid_style_reader.h
+native/levels/lib/include/ioj/settings/collision_grid_style_writer.h
 native/levels/lib/include/ioj/settings/controls_settings.h
 native/levels/lib/include/ioj/settings/controls_settings_reader.h
 native/levels/lib/include/ioj/settings/controls_settings_writer.h
@@ -89,6 +92,9 @@ native/levels/lib/include/ioj/settings/player_presentation.h
 native/levels/lib/include/ioj/settings/player_presentation_reader.h
 native/levels/lib/include/ioj/settings/player_presentation_writer.h
 native/levels/lib/include/ioj/settings/presentation.h
+native/levels/lib/include/ioj/settings/presentation_debug.h
+native/levels/lib/include/ioj/settings/presentation_debug_reader.h
+native/levels/lib/include/ioj/settings/presentation_debug_writer.h
 native/levels/lib/include/ioj/settings/presentation_reader.h
 native/levels/lib/include/ioj/settings/presentation_writer.h
 native/levels/lib/include/ioj/settings/radar.h
@@ -107,6 +113,15 @@ native/levels/lib/include/ioj/settings/settings_values_writer.h
 native/levels/lib/include/ioj/settings/soft_target.h
 native/levels/lib/include/ioj/settings/soft_target_reader.h
 native/levels/lib/include/ioj/settings/soft_target_writer.h
+native/levels/lib/include/ioj/settings/space_dust.h
+native/levels/lib/include/ioj/settings/space_dust_reader.h
+native/levels/lib/include/ioj/settings/space_dust_writer.h
+native/levels/lib/include/ioj/settings/spark_burst.h
+native/levels/lib/include/ioj/settings/spark_burst_reader.h
+native/levels/lib/include/ioj/settings/spark_burst_writer.h
+native/levels/lib/include/ioj/settings/spark_renderer.h
+native/levels/lib/include/ioj/settings/spark_renderer_reader.h
+native/levels/lib/include/ioj/settings/spark_renderer_writer.h
 native/levels/lib/include/ioj/settings/team_colours.h
 native/levels/lib/include/ioj/settings/team_colours_reader.h
 native/levels/lib/include/ioj/settings/team_colours_writer.h

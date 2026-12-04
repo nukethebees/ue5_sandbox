@@ -3,27 +3,85 @@
 
 #pragma once
 
+#include "ioj/packed_value.h"
+#include "ioj/s7/record_projection.h"
 #include "ioj/s7/record_schema.h"
 #include "ioj/settings/energy_bomb.h"
+#include "ioj/vector_value_math.h"
 
 #include <array>
+#include <compare>
+#include <cstdint>
 #include <string_view>
 
 namespace ioj::settings {
+struct TurretPresentationBitOptions;
+
+namespace detail {
+using TurretPresentationBitOptionsBase =
+    PackedValueBase<TurretPresentationBitOptions, PackedStorage<std::uint8_t, 8>{0}>;
+} // namespace detail
+
+struct TurretPresentationBitOptions : detail::TurretPresentationBitOptionsBase {
+  public:
+    // Storage
+    using Base = detail::TurretPresentationBitOptionsBase;
+    using packed_integer_tag = packed::integer_tag;
+
+    // show_collision
+    static constexpr PackedField<storage_type, bool, 0, 1> show_collision_layout{};
+
+    constexpr TurretPresentationBitOptions() noexcept = default;
+    constexpr explicit TurretPresentationBitOptions(bool const show_collision_value) noexcept
+        : Base{packed_pack<decltype(show_collision_layout)>(show_collision_value)} {}
+
+    [[nodiscard]] constexpr auto
+        operator<=>(TurretPresentationBitOptions const&) const noexcept = default;
+
+    [[nodiscard]] constexpr auto show_collision() const noexcept -> bool {
+        return extract<decltype(show_collision_layout)>();
+    }
+    constexpr void set_show_collision(bool const value) noexcept {
+        insert<decltype(show_collision_layout)>(value);
+    }
+};
+
+static_assert(valid_packed_value_layout<TurretPresentationBitOptions>());
+
 struct TurretPresentation {
-    static constexpr std::array<std::string_view, 1> member_names{"death_bomb"};
+    static constexpr std::array<std::string_view, 4> member_names{
+        "death_bomb",
+        "death_effect_offset",
+        "debug_status_text_offset",
+        "bit_options",
+    };
 
     bool operator==(TurretPresentation const&) const = default;
 
     EnergyBomb death_bomb{2000.f, 1.f};
+    Vector3d death_effect_offset{0., 0., 500.};
+    Vector3d debug_status_text_offset{0., 0., 500.};
+    TurretPresentationBitOptions bit_options{};
 };
 } // namespace ioj::settings
 namespace ioj::s7 {
 template <>
-struct RecordSchema<settings::TurretPresentation> {
+struct RecordSchema<settings::TurretPresentation>
+    : RecordProjection<
+          DirectField<&settings::TurretPresentation::death_bomb>,
+          DirectField<&settings::TurretPresentation::death_effect_offset>,
+          DirectField<&settings::TurretPresentation::debug_status_text_offset>,
+          PackedFieldAccess<&settings::TurretPresentationBitOptions::show_collision,
+                            &settings::TurretPresentationBitOptions::set_show_collision,
+                            &settings::TurretPresentation::bit_options>> {
     static constexpr std::string_view tag{"turrets-presentation"};
 
-    static constexpr std::array<std::string_view, 1> field_names{"death-bomb"};
+    static constexpr std::array<std::string_view, 4> field_names{
+        "death-bomb",
+        "death-effect-offset",
+        "debug-status-text-offset",
+        "show-collision",
+    };
 
     static constexpr bool writable{true};
 };

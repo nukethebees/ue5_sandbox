@@ -16,8 +16,39 @@
         :blue (colour "#0000FF")
         :orange (colour "#B18300")
         :yellow (colour "#FFFF00"))
+      :sparks (spark-renderer
+        :capacity 100000
+        :maximum-draw-distance 200000
+        :acceleration '(0 0 -980)
+        :minimum-thickness-pixels 2
+        :maximum-thickness-pixels 24
+        :maximum-length-pixels 128)
+      :debug (presentation-debug
+        :fighter-debug-targets #f
+        :fighter-debug-locations #f
+        :turret-debug-targets #f
+        :turret-debug-entities #f)
+      :collision-grid (collision-grid-style
+        :line-colour (colour "#00FFFF")
+        :line-thickness 1)
       :player-ship (player-ship-presentation
         :boost-effect-colour-intensity 75
+        :engine-colour (colour "#0000FF")
+        :space-dust (space-dust
+          :enabled #t
+          :particle-count 96
+          :random-seed 1337
+          :volume-dimensions '(16000 12000 8000)
+          :particle-size 8
+          :brightness 0.35
+          :colour (colour "#EAF3FF")
+          :minimum-visible-speed 100
+          :full-visible-speed 2000
+          :streak-seconds 0.0125
+          :minimum-motion-pixels 0.75
+          :full-motion-pixels 4
+          :maximum-streak-pixels 24
+          :volume-edge-fade-fraction 0.15)
         :death-bomb (energy-bomb :radius 2500 :duration 1.2 :colour (colour "#76D3FF")
                                  :intensity 20 :outer-wave-multiplier 1 :glare-strength 0.2))
       :fighters (fighters-presentation
@@ -34,7 +65,15 @@
         :turret-beam-radius 15
         :turret-beam-brightness 1
         :repair-beam-radius 30
-        :repair-beam-brightness 1)
+        :repair-beam-brightness 1
+        :impact-sparks (spark-burst
+          :count 16
+          :speed '(3000 10000)
+          :lifetime '(0.08 0.25)
+          :size '(4 12)
+          :intensity 20
+          :spread-angle-degrees 90
+          :streak-time 0.025))
       :capital-ships (capital-ships-presentation
         :n-small-explosions 18
         :time-between-explosions (/ 0.5 17)
@@ -47,9 +86,14 @@
                                       :intensity 20 :outer-wave-multiplier 2 :glare-strength 1)
         :proxy-arrow-size 5)
       :turrets (turrets-presentation
+        :death-effect-offset '(0 0 500)
+        :debug-status-text-offset '(0 0 500)
+        :show-collision #f
         :death-bomb (energy-bomb :radius 2000 :duration 1 :colour (colour "#76D3FF")
                                  :intensity 20 :outer-wave-multiplier 1 :glare-strength 0.2))
       :entity-overlay (entity-overlay
+        :background-colour (colour "#171914EB")
+        :fill-colour (colour "#7E9E62FF")
         :maximum-range 1000000
         :bar-size-pixels '(64 8)
         :screen-offset-pixels '(0 -24)

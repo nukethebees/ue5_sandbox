@@ -174,6 +174,9 @@
 | Member | Type | Enum values |
 | --- | --- | --- |
 | `:team-colours` | `TeamColours` | |
+| `:sparks` | `SparkRenderer` | |
+| `:debug` | `PresentationDebug` | |
+| `:collision-grid` | `CollisionGridStyle` | |
 | `:player-ship` | `PlayerPresentation` | |
 | `:laser-projectiles` | `LaserPresentation` | |
 | `:fighters` | `FighterPresentation` | |
@@ -234,18 +237,47 @@
 
 | Member | Type | Enum values |
 | --- | --- | --- |
-| `:white` | `native_vector3d` | |
-| `:red` | `native_vector3d` | |
-| `:green` | `native_vector3d` | |
-| `:blue` | `native_vector3d` | |
-| `:orange` | `native_vector3d` | |
-| `:yellow` | `native_vector3d` | |
+| `:white` | `native_vector_3f` | |
+| `:red` | `native_vector_3f` | |
+| `:green` | `native_vector_3f` | |
+| `:blue` | `native_vector_3f` | |
+| `:orange` | `native_vector_3f` | |
+| `:yellow` | `native_vector_3f` | |
+
+## `spark-renderer`
+
+| Member | Type | Enum values |
+| --- | --- | --- |
+| `:capacity` | `std::int32_t` | |
+| `:maximum-draw-distance` | `float` | |
+| `:acceleration` | `native_vector3d` | |
+| `:minimum-thickness-pixels` | `float` | |
+| `:maximum-thickness-pixels` | `float` | |
+| `:maximum-length-pixels` | `float` | |
+
+## `presentation-debug`
+
+| Member | Type | Enum values |
+| --- | --- | --- |
+| `:fighter-debug-targets` | `bool` | |
+| `:fighter-debug-locations` | `bool` | |
+| `:turret-debug-targets` | `bool` | |
+| `:turret-debug-entities` | `bool` | |
+
+## `collision-grid-style`
+
+| Member | Type | Enum values |
+| --- | --- | --- |
+| `:line-colour` | `native_vector_3f` | |
+| `:line-thickness` | `float` | |
 
 ## `player-ship-presentation`
 
 | Member | Type | Enum values |
 | --- | --- | --- |
 | `:boost-effect-colour-intensity` | `float` | |
+| `:engine-colour` | `native_vector_3f` | |
+| `:space-dust` | `SpaceDust` | |
 | `:death-bomb` | `EnergyBomb` | |
 
 ## `laser-projectiles-presentation`
@@ -260,6 +292,7 @@
 | `:turret-beam-brightness` | `float` | |
 | `:repair-beam-radius` | `float` | |
 | `:repair-beam-brightness` | `float` | |
+| `:impact-sparks` | `SparkBurst` | |
 
 ## `fighters-presentation`
 
@@ -289,6 +322,9 @@
 | Member | Type | Enum values |
 | --- | --- | --- |
 | `:death-bomb` | `EnergyBomb` | |
+| `:death-effect-offset` | `native_vector3d` | |
+| `:debug-status-text-offset` | `native_vector3d` | |
+| `:show-collision` | `bool` | |
 
 ## `entity-overlay`
 
@@ -301,6 +337,8 @@
 | `:maximum-bar-scale` | `float` | |
 | `:inset-pixels` | `float` | |
 | `:maximum-inset-height-ratio` | `float` | |
+| `:background-colour` | `settings_rgba` | |
+| `:fill-colour` | `settings_rgba` | |
 | `:soft-target` | `SoftTarget` | |
 
 ## `radar`
@@ -394,6 +432,25 @@
 | `:strength` | `float` | |
 | `:size-degrees` | `float` | |
 
+## `space-dust`
+
+| Member | Type | Enum values |
+| --- | --- | --- |
+| `:enabled` | `bool` | |
+| `:particle-count` | `std::int32_t` | |
+| `:random-seed` | `std::int32_t` | |
+| `:volume-dimensions` | `native_vector3d` | |
+| `:particle-size` | `float` | |
+| `:brightness` | `float` | |
+| `:colour` | `native_vector_3f` | |
+| `:minimum-visible-speed` | `float` | |
+| `:full-visible-speed` | `float` | |
+| `:streak-seconds` | `float` | |
+| `:minimum-motion-pixels` | `float` | |
+| `:full-motion-pixels` | `float` | |
+| `:maximum-streak-pixels` | `float` | |
+| `:volume-edge-fade-fraction` | `float` | |
+
 ## `energy-bomb`
 
 | Member | Type | Enum values |
@@ -404,8 +461,20 @@
 | `:glare-strength` | `float` | |
 | `:inner-size-multiplier` | `float` | |
 | `:inner-expansion-speed` | `float` | |
-| `:colour` | `native_vector3d` | |
+| `:colour` | `native_vector_3f` | |
 | `:intensity` | `float` | |
+
+## `spark-burst`
+
+| Member | Type | Enum values |
+| --- | --- | --- |
+| `:count` | `std::int32_t` | |
+| `:speed` | `settings_vector2d` | |
+| `:lifetime` | `settings_vector2d` | |
+| `:size` | `settings_vector2d` | |
+| `:intensity` | `float` | |
+| `:spread-angle-degrees` | `float` | |
+| `:streak-time` | `float` | |
 
 ## `soft-target`
 

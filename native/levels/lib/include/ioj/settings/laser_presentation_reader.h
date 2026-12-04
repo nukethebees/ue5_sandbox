@@ -6,6 +6,7 @@
 #include "ioj/s7/field_constraints.h"
 #include "ioj/s7/record_reader.h"
 #include "ioj/settings/laser_presentation.h"
+#include "ioj/settings/spark_burst_reader.h"
 
 #include <cstddef>
 

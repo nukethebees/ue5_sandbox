@@ -18,15 +18,12 @@ class ATestCapitalShipProxy : public AActor {
   public:
     ATestCapitalShipProxy();
 
+    SPACEGAME_API void refresh_preview();
     auto get_team() const noexcept { return team; }
 
     void set_team(ETestTeam const new_team) noexcept { team = new_team; }
 
 #if WITH_EDITOR
-    void set_preview_settings(settings::Settings const& settings) {
-        preview_clearance_ = settings.fighters.avoidance_clearance_buffer;
-        preview_arrow_size_ = settings.presentation.capital_ships.proxy_arrow_size;
-    }
     void Tick(float delta_seconds) override;
     auto ShouldTickIfViewportsOnly() const -> bool override { return true; }
     void PostRegisterAllComponents() override;
@@ -44,8 +41,6 @@ class ATestCapitalShipProxy : public AActor {
 
   protected:
     void OnConstruction(FTransform const& transform) override;
-
-    void refresh_mesh();
 
     UPROPERTY(EditAnywhere, Category = "Ship")
     TObjectPtr<UStaticMeshComponent> mesh{nullptr};

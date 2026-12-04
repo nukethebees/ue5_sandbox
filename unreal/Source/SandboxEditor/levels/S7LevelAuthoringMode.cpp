@@ -11,10 +11,12 @@
 #include <ioj/rotator_math.h>
 #include <ioj/sim/collision/entity_world_bounds.h>
 #include <ioj/sim/levels/simulation_settings.h>
+#include <SpaceGame/editor/SchemePreviewSettings.h>
 #include <SpaceGame/simulation/SpaceGameLevelConfig.h>
 #include <SpaceGame/simulation/TestBatchOrchestrator.h>
 #include <SpaceGameS7/level_script_catalog.h>
 
+#include <SandboxCoreEngine/ColourConversion.h>
 #include <SandboxCoreEngine/strings.h>
 #include <SandboxCoreEngine/VectorConversion.h>
 
@@ -285,12 +287,9 @@ void US7LevelAuthoringMode::refresh_collision_preview() {
         return;
     }
 
-    auto definition{read_s7_authored_level(*document_)};
-    if (!definition) {
-        UE_LOG(LogS7LevelAuthoring, Warning, TEXT("Collision preview: %s"), *definition.error());
-        return;
+    if (auto const* settings{scheme_preview_settings(document_->GetWorld())}) {
+        apply_collision_preview(*settings);
     }
-    apply_collision_preview(definition->settings());
 }
 
 void US7LevelAuthoringMode::apply_collision_preview(ioj::settings::Settings const& settings) {
@@ -311,13 +310,16 @@ void US7LevelAuthoringMode::apply_collision_preview(ioj::settings::Settings cons
 
 void US7LevelAuthoringMode::draw_collision_preview(FPrimitiveDrawInterface& pdi,
                                                    ULevel const& level) const {
-    auto const* config{document_->level_config.Get()};
-    if (!IsValid(config)) {
+    auto const* settings{scheme_preview_settings(level.GetWorld())};
+    if (!settings) {
         return;
     }
-    auto const& style{config->collision_grid};
-    ioj::draw_collision_grid_lines(
-        pdi, grid_lines_, style.line_colour, style.line_thickness, SDPG_World);
+    auto const& style{settings->presentation.collision_grid};
+    ioj::draw_collision_grid_lines(pdi,
+                                   grid_lines_,
+                                   ioj::to_linear_colour(style.line_colour),
+                                   style.line_thickness,
+                                   SDPG_World);
 
     if (!entity_bounds_) {
         return;

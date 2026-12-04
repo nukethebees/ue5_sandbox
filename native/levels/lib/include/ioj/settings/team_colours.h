@@ -3,8 +3,8 @@
 
 #pragma once
 
+#include "ioj/math_types.h"
 #include "ioj/s7/record_schema.h"
-#include "ioj/vector_value_math.h"
 
 #include <array>
 #include <string_view>
@@ -22,12 +22,12 @@ struct TeamColours {
 
     bool operator==(TeamColours const&) const = default;
 
-    Vector3d white{1., 1., 1.};
-    Vector3d red{1., 0., 0.};
-    Vector3d green{0., 1., 0.};
-    Vector3d blue{0., 0., 1.};
-    Vector3d orange{0.4396571738409188, 0.22696587351009836, 0.};
-    Vector3d yellow{1., 1., 0.};
+    Vector3f white{1., 1., 1.};
+    Vector3f red{1., 0., 0.};
+    Vector3f green{0., 1., 0.};
+    Vector3f blue{0., 0., 1.};
+    Vector3f orange{0.43965717f, 0.22696587f, 0.f};
+    Vector3f yellow{1., 1., 0.};
 };
 } // namespace ioj::settings
 namespace ioj::s7 {

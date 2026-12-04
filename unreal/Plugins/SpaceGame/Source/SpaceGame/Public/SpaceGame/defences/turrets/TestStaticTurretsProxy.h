@@ -28,25 +28,19 @@ class ATestStaticTurretsProxy : public AActor {
 
     ATestStaticTurretsProxy();
 
+    SPACEGAME_API void refresh_preview();
     auto get_team() const { return team; }
     void set_level_config_asset(USpaceGameLevelConfig* const config) noexcept {
         level_config_asset = config;
     }
-    void set_preview_ranges(float detection_radius, float beam_distance) {
-        preview_radius_ = detection_radius;
-        preview_beam_distance_ = beam_distance;
-    }
     void set_team(ETestTeam const new_team) noexcept { team = new_team; }
 
   protected:
-    float preview_radius_{sim::TurretSimConfig{}.detection_radius};
-    float preview_beam_distance_{sim::TurretSimConfig{}.beam_max_distance.get()};
-
     void OnConstruction(FTransform const& transform) override;
     void configure_component(UPrimitiveComponent& component);
-    void apply_actor_configuration();
 
 #if WITH_EDITOR
+    void PostRegisterAllComponents() override;
     UFUNCTION(CallInEditor, Category = "Proxy")
     void apply_asset_configuration();
     UFUNCTION(CallInEditor, Category = "Proxy")

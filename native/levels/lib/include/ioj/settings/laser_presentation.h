@@ -4,13 +4,14 @@
 #pragma once
 
 #include "ioj/s7/record_schema.h"
+#include "ioj/settings/spark_burst.h"
 
 #include <array>
 #include <string_view>
 
 namespace ioj::settings {
 struct LaserPresentation {
-    static constexpr std::array<std::string_view, 8> member_names{
+    static constexpr std::array<std::string_view, 9> member_names{
         "min_cull_distance",
         "max_cull_distance",
         "bolt_scale",
@@ -19,6 +20,7 @@ struct LaserPresentation {
         "turret_beam_brightness",
         "repair_beam_radius",
         "repair_beam_brightness",
+        "impact_sparks",
     };
 
     bool operator==(LaserPresentation const&) const = default;
@@ -31,6 +33,7 @@ struct LaserPresentation {
     float turret_beam_brightness{1.f};
     float repair_beam_radius{30.f};
     float repair_beam_brightness{1.f};
+    SparkBurst impact_sparks{};
 };
 } // namespace ioj::settings
 namespace ioj::s7 {
@@ -38,7 +41,7 @@ template <>
 struct RecordSchema<settings::LaserPresentation> {
     static constexpr std::string_view tag{"laser-projectiles-presentation"};
 
-    static constexpr std::array<std::string_view, 8> field_names{
+    static constexpr std::array<std::string_view, 9> field_names{
         "min-cull-distance",
         "max-cull-distance",
         "bolt-scale",
@@ -47,6 +50,7 @@ struct RecordSchema<settings::LaserPresentation> {
         "turret-beam-brightness",
         "repair-beam-radius",
         "repair-beam-brightness",
+        "impact-sparks",
     };
 
     static constexpr bool writable{true};

@@ -4,4 +4,5 @@
 #pragma once
 
 #include "ioj/settings/laser_presentation.h"
+#include "ioj/settings/spark_burst_writer.h"
 #include <ioj/s7/writer.h>

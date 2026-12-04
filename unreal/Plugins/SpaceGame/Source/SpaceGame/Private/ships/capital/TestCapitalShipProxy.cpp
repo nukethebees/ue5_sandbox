@@ -1,9 +1,9 @@
 #include "SpaceGame/ships/capital/TestCapitalShipProxy.h"
 
+#include "SpaceGameSimulation/support/logging/SandboxLogCategories.h"
 #include <SpaceGame/editor/SchemePreviewSettings.h>
 #include <SpaceGamePresentation/entities/TestTeamConversion.h>
 #include <SpaceGamePresentation/presentation/TeamColours.h>
-#include "SpaceGameSimulation/support/logging/SandboxLogCategories.h"
 
 #include <SandboxCoreEngine/actor_components.h>
 #include <SandboxCoreEngine/actor_utils.h>
@@ -43,10 +43,10 @@ ATestCapitalShipProxy::ATestCapitalShipProxy()
 void ATestCapitalShipProxy::OnConstruction(FTransform const& transform) {
     Super::OnConstruction(transform);
 
-    refresh_mesh();
+    refresh_preview();
 }
 
-void ATestCapitalShipProxy::refresh_mesh() {
+void ATestCapitalShipProxy::refresh_preview() {
     auto const* config{s7_level_config::load_canonical()};
     if (!IsValid(config)) {
         UE_LOG(LogSandbox, Warning, TEXT("Capital preview requires the shared level asset."));
@@ -81,9 +81,18 @@ void ATestCapitalShipProxy::refresh_mesh() {
     mesh->SetStaticMesh(actor_config->mesh);
 
 #if WITH_EDITOR
-    if (auto const* settings{editor::scheme_preview_settings(GetWorld())}; settings && is_valid(team)) {
-        auto const colour{team_colour(settings->presentation.team_colours, to_native(team))};
-        mesh->SetCustomPrimitiveDataVector3f(0, FVector3f{colour});
+    if (auto const* settings{editor::scheme_preview_settings(GetWorld())}) {
+        preview_clearance_ = settings->fighters.avoidance_clearance_buffer;
+        preview_arrow_size_ = settings->presentation.capital_ships.proxy_arrow_size;
+        for (auto const slot : fighter_spawn_slots) {
+            if (IsValid(slot)) {
+                slot->SetArrowSize(preview_arrow_size_);
+            }
+        }
+        if (is_valid(team)) {
+            auto const colour{team_colour(settings->presentation.team_colours, to_native(team))};
+            mesh->SetCustomPrimitiveDataVector3f(0, FVector3f{colour});
+        }
     }
 #endif
 }
@@ -95,7 +104,7 @@ void ATestCapitalShipProxy::PostRegisterAllComponents() {
     bool const editor_world{IsValid(world) && world->WorldType == EWorldType::Editor};
     SetActorTickEnabled(editor_world);
     if (editor_world && HasAnyFlags(RF_WasLoaded)) {
-        refresh_mesh();
+        refresh_preview();
     }
     for (auto const slot : fighter_spawn_slots) {
         if (IsValid(slot)) {

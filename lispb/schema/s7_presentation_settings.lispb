@@ -1,3 +1,83 @@
+(module presentation_spark_renderer
+  :header "native/levels/lib/include/ioj/settings/spark_renderer.h"
+  :header-include "ioj/settings/spark_renderer.h"
+  :namespace ioj::settings
+  (record SparkRenderer :comparison equality
+    :generate-member-names true
+    :generate-s7-reader true :generate-s7-writer true :s7-tag "spark-renderer"
+    (member capacity std::int32_t :initializer 100000 :positive true)
+    (member maximum_draw_distance float :initializer 200000.f :finite true :nonnegative true)
+    (member acceleration @native_vector3d :initializer "0., 0., -980." :finite true)
+    (member minimum_thickness_pixels float :initializer 2.f :finite true :nonnegative true)
+    (member maximum_thickness_pixels float :initializer 24.f :finite true :nonnegative true)
+    (member maximum_length_pixels float :initializer 128.f :finite true :nonnegative true)
+    (projections (cpp))))
+
+(module presentation_spark_burst
+  :header "native/levels/lib/include/ioj/settings/spark_burst.h"
+  :header-include "ioj/settings/spark_burst.h"
+  :namespace ioj::settings
+  (record SparkBurst :comparison equality
+    :generate-member-names true
+    :generate-s7-reader true :generate-s7-writer true :s7-tag "spark-burst"
+    (member count std::int32_t :initializer 16 :nonnegative true)
+    (member speed @settings_vector2d :initializer "3000., 10000." :finite true)
+    (member lifetime @settings_vector2d :initializer "0.08, 0.25" :finite true)
+    (member size @settings_vector2d :initializer "4., 12." :finite true)
+    (member intensity float :initializer 20.f :finite true :nonnegative true)
+    (member spread_angle_degrees float :initializer 90.f :finite true :minimum 0 :maximum 180)
+    (member streak_time float :initializer 0.025f :finite true :nonnegative true)
+    (projections (cpp))))
+
+(module presentation_space_dust
+  :header "native/levels/lib/include/ioj/settings/space_dust.h"
+  :header-include "ioj/settings/space_dust.h"
+  :namespace ioj::settings
+  (record SpaceDustBitOptions :layout packed :bits 8
+    (member enabled bool :bits 1)
+    (projections (cpp :storage std::uint8_t)))
+  (record SpaceDust :comparison equality
+    :generate-member-names true
+    :generate-s7-reader true :generate-s7-writer true :s7-tag "space-dust"
+    (member bit_options @SpaceDustBitOptions :inline-members true :initializer "true")
+    (member particle_count std::int32_t :initializer 96 :minimum 0 :maximum 2048)
+    (member random_seed std::int32_t :initializer 1337 :nonnegative true)
+    (member volume_dimensions @native_vector3d :initializer "16000., 12000., 8000." :finite true)
+    (member particle_size float :initializer 8.f :finite true :nonnegative true)
+    (member brightness float :initializer 0.35f :finite true :nonnegative true)
+    (member colour @native_vector_3f :initializer "0.82278575f, 0.89626935f, 1.f" :finite true)
+    (member minimum_visible_speed float :initializer 100.f :finite true :nonnegative true)
+    (member full_visible_speed float :initializer 2000.f :finite true :nonnegative true)
+    (member streak_seconds float :initializer 0.0125f :finite true :nonnegative true)
+    (member minimum_motion_pixels float :initializer 0.75f :finite true :nonnegative true)
+    (member full_motion_pixels float :initializer 4.f :finite true :nonnegative true)
+    (member maximum_streak_pixels float :initializer 24.f :finite true :nonnegative true)
+    (member volume_edge_fade_fraction float :initializer 0.15f :finite true :minimum 0 :maximum 0.49)
+    (projections (cpp))))
+
+(module presentation_presentation_debug
+  :header "native/levels/lib/include/ioj/settings/presentation_debug.h"
+  :header-include "ioj/settings/presentation_debug.h"
+  :namespace ioj::settings
+  (record PresentationDebug :layout packed :bits 8
+    :generate-s7-reader true :generate-s7-writer true :s7-tag "presentation-debug"
+    (member fighter_debug_targets bool :bits 1)
+    (member fighter_debug_locations bool :bits 1)
+    (member turret_debug_targets bool :bits 1)
+    (member turret_debug_entities bool :bits 1)
+    (projections (cpp :storage std::uint8_t))))
+
+(module presentation_collision_grid_style
+  :header "native/levels/lib/include/ioj/settings/collision_grid_style.h"
+  :header-include "ioj/settings/collision_grid_style.h"
+  :namespace ioj::settings
+  (record CollisionGridStyle :comparison equality
+    :generate-member-names true
+    :generate-s7-reader true :generate-s7-writer true :s7-tag "collision-grid-style"
+    (member line_colour @native_vector_3f :initializer "0., 1., 1." :finite true)
+    (member line_thickness float :initializer 1.f :finite true :positive true)
+    (projections (cpp))))
+
 (module presentation_energy_bomb
   :header "native/levels/lib/include/ioj/settings/energy_bomb.h"
   :header-include "ioj/settings/energy_bomb.h"
@@ -11,7 +91,7 @@
     (member glare_strength float :initializer 0.2f :finite true :nonnegative true)
     (member inner_size_multiplier float :initializer 1.f :finite true :positive true)
     (member inner_expansion_speed float :initializer 1.f :finite true :positive true)
-    (member colour @native_vector3d :initializer "0.18116424424986022, 0.6514056374198242, 1." :finite true)
+    (member colour @native_vector_3f :initializer "0.18116424f, 0.65140564f, 1.f" :finite true)
     (member intensity float :initializer 20.f :finite true :nonnegative true)
     (projections (cpp))))
 
@@ -23,6 +103,8 @@
     :generate-member-names true
     :generate-s7-reader true :generate-s7-writer true :s7-tag "player-ship-presentation"
     (member boost_effect_colour_intensity float :initializer 75.f :finite true)
+    (member engine_colour @native_vector_3f :initializer "0., 0., 1." :finite true)
+    (member space_dust ioj::settings::SpaceDust :initializer "")
     (member death_bomb ioj::settings::EnergyBomb :initializer "2500.f, 1.2f")
     (projections (cpp))))
 
@@ -53,12 +135,12 @@
   (record TeamColours :comparison equality
     :generate-member-names true
     :generate-s7-reader true :generate-s7-writer true :s7-tag "team-colours"
-    (member white @native_vector3d :initializer "1., 1., 1." :finite true)
-    (member red @native_vector3d :initializer "1., 0., 0." :finite true)
-    (member green @native_vector3d :initializer "0., 1., 0." :finite true)
-    (member blue @native_vector3d :initializer "0., 0., 1." :finite true)
-    (member orange @native_vector3d :initializer "0.4396571738409188, 0.22696587351009836, 0." :finite true)
-    (member yellow @native_vector3d :initializer "1., 1., 0." :finite true)
+    (member white @native_vector_3f :initializer "1., 1., 1." :finite true)
+    (member red @native_vector_3f :initializer "1., 0., 0." :finite true)
+    (member green @native_vector_3f :initializer "0., 1., 0." :finite true)
+    (member blue @native_vector_3f :initializer "0., 0., 1." :finite true)
+    (member orange @native_vector_3f :initializer "0.43965717f, 0.22696587f, 0.f" :finite true)
+    (member yellow @native_vector_3f :initializer "1., 1., 0." :finite true)
     (projections (cpp))))
 
 (module presentation_lasers
@@ -76,6 +158,7 @@
     (member turret_beam_brightness float :initializer 1.f :finite true :nonnegative true)
     (member repair_beam_radius float :initializer 30.f :finite true :positive true)
     (member repair_beam_brightness float :initializer 1.f :finite true :nonnegative true)
+    (member impact_sparks ioj::settings::SparkBurst :initializer "")
     (projections (cpp))))
 
 (module presentation_capitals
@@ -97,10 +180,16 @@
   :header "native/levels/lib/include/ioj/settings/turret_presentation.h"
   :header-include "ioj/settings/turret_presentation.h"
   :namespace ioj::settings
+  (record TurretPresentationBitOptions :layout packed :bits 8
+    (member show_collision bool :bits 1)
+    (projections (cpp :storage std::uint8_t)))
   (record TurretPresentation :comparison equality
     :generate-member-names true
     :generate-s7-reader true :generate-s7-writer true :s7-tag "turrets-presentation"
     (member death_bomb ioj::settings::EnergyBomb :initializer "2000.f, 1.f")
+    (member death_effect_offset @native_vector3d :initializer "0., 0., 500." :finite true)
+    (member debug_status_text_offset @native_vector3d :initializer "0., 0., 500." :finite true)
+    (member bit_options @TurretPresentationBitOptions :inline-members true :initializer "")
     (projections (cpp))))
 
 (module presentation_soft_target
@@ -139,6 +228,8 @@
     (member maximum_bar_scale float :initializer 2.f :finite true)
     (member inset_pixels float :initializer 1.f :finite true)
     (member maximum_inset_height_ratio float :initializer 0.4f :finite true)
+    (member background_colour @settings_rgba :initializer "0.008568126f, 0.009721217f, 0.006995410f, 235.f / 255.f" :finite true)
+    (member fill_colour @settings_rgba :initializer "0.20863687f, 0.34191442f, 0.12213877f, 1.f" :finite true)
     (member soft_target ioj::settings::SoftTarget :initializer "")
     (projections (cpp))))
 
@@ -169,6 +260,9 @@
     :generate-member-names true
     :generate-s7-reader true :generate-s7-writer true :s7-tag "presentation"
     (member team_colours ioj::settings::TeamColours :initializer "")
+    (member sparks ioj::settings::SparkRenderer :initializer "")
+    (member debug ioj::settings::PresentationDebug :initializer "")
+    (member collision_grid ioj::settings::CollisionGridStyle :initializer "")
     (member player_ship ioj::settings::PlayerPresentation :initializer "")
     (member laser_projectiles ioj::settings::LaserPresentation :initializer "")
     (member fighters ioj::settings::FighterPresentation :initializer "")

@@ -4,6 +4,7 @@
 #include "SandboxEditor/levels/S7LevelAuthoringDocument.h"
 #include "SandboxEditor/levels/S7LevelPlayableSetup.h"
 #include "SandboxEditor/levels/S7SceneActors.h"
+#include "SandboxEditor/levels/S7SchemePreviews.h"
 #include <ioj/expected.h>
 #include <ioj/levels/authoring/definition_reader.h>
 #include <ioj/levels/authoring/identifiers.h>
@@ -562,6 +563,7 @@ auto set_up_s7_level(ULevel& level, LevelSetup operation, FString source_path)
                 document->set_needs_export(false);
             }
             document->remember_editor_source();
+            refresh_scheme_previews(*level.GetWorld());
             return document;
         }
         failure = setup.error();
@@ -673,6 +675,7 @@ auto import_s7_level(ULevel& level, AS7LevelAuthoringDocument& document, Rebuild
     }
 
     FScopedTransaction transaction{NSLOCTEXT("S7LevelAuthoring", "Rebuild", "Rebuild S7 Scene")};
+    cache_scheme_preview_settings(*level.GetWorld(), definition->settings());
     TGuardValue<ULevel const*> const rebuilding{rebuilding_level, &level};
     level.Modify();
     TArray<FS7LevelEntityBinding> bindings;
@@ -711,15 +714,11 @@ auto import_s7_level(ULevel& level, AS7LevelAuthoringDocument& document, Rebuild
             if constexpr (std::is_same_v<Actor, ATestSpaceShip>) {
                 proxy.health_override = optional(entity.health);
             } else if constexpr (std::is_same_v<Actor, ATestCapitalShipProxy>) {
-                proxy.set_preview_settings(definition->settings());
                 proxy.health = optional(entity.health);
                 proxy.initial_spawn_delay = optional(entity.initial_spawn_delay);
                 proxy.spawn_cooldown = optional(entity.spawn_cooldown);
             } else if constexpr (std::is_same_v<Actor, ATestStaticTurretsProxy>) {
                 proxy.set_level_config_asset(&config);
-                auto const& settings{definition->settings().turrets};
-                proxy.set_preview_ranges(settings.detection_radius,
-                                         settings.beam_max_distance.get());
                 proxy.health = optional(entity.health);
                 proxy.laser_damage = optional(entity.laser_damage);
                 proxy.weapon = entity.weapon == sim::TurretWeapon::Beam ? ETurretWeapon::Beam

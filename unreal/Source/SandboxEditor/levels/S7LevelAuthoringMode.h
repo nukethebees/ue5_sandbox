@@ -47,12 +47,12 @@ class SANDBOXEDITOR_API US7LevelAuthoringMode final : public UBaseLegacyWidgetEd
     void force_rebuild_scene();
     void export_scene();
     void check_scene();
+    void refresh_collision_preview();
   private:
     void rebuild_scene(ioj::editor::RebuildPolicy policy);
     auto current_level() const -> ULevel*;
     auto selected_binding() const -> FS7LevelEntityBinding*;
     void refresh_document();
-    void refresh_collision_preview();
     void apply_collision_preview(ioj::settings::Settings const& settings);
     void draw_collision_preview(FPrimitiveDrawInterface& pdi, ULevel const& level) const;
     void notify_changed();

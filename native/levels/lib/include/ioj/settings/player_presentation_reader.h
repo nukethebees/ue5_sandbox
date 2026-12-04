@@ -7,6 +7,7 @@
 #include "ioj/s7/record_reader.h"
 #include "ioj/settings/energy_bomb_reader.h"
 #include "ioj/settings/player_presentation.h"
+#include "ioj/settings/space_dust_reader.h"
 
 #include <cstddef>
 
@@ -15,7 +16,7 @@ template <>
 struct TypeReader<settings::PlayerPresentation> : RecordReader<settings::PlayerPresentation> {
     template <std::size_t I>
     static void checks(auto&& check) {
-        if constexpr (I == 0ULL) {
+        if constexpr (I <= 1ULL) {
             check(constraints::finite);
         }
     }

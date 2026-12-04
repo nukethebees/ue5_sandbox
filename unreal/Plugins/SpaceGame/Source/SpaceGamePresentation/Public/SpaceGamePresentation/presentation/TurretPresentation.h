@@ -42,6 +42,7 @@ struct SPACEGAMEPRESENTATION_API FTurretPresentation {
     TeamArray<FLinearColor> const& team_colours_;
 
     FDrawDebugConfig debug_drawer;
+    FVector debug_status_text_offset{};
     bool draw_target_arrows_enabled{false};
     bool draw_debug_entity_info_enabled{false};
 };

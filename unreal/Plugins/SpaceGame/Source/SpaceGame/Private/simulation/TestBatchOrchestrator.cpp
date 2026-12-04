@@ -13,6 +13,7 @@
 #include <SpaceGameRendering/SparkRendererComponent.h>
 #include <SpaceGameSimulation/support/logging/SandboxLogCategories.h>
 
+#include <SandboxCoreEngine/ColourConversion.h>
 #include <SandboxCoreEngine/strings.h>
 #include <SandboxShaders/EnergyBomb/EnergyBombRendererComponent.h>
 #include <SandboxShaders/GpuStarfield/GpuStarfieldActor.h>
@@ -235,7 +236,10 @@ auto ATestBatchOrchestrator::initialize_level(presentation::LevelInit const& lev
     auto* const audio{GetGameInstance()->GetSubsystem<UGameAudio>()};
     check(audio);
     status_ = frame.status;
-    grid_ = level.grid;
+    auto const& collision_grid{level.setup.presentation.collision_grid};
+    collision_grid_settings_.grid = level.grid;
+    collision_grid_settings_.line_colour = to_linear_colour(collision_grid.line_colour);
+    collision_grid_settings_.line_thickness = collision_grid.line_thickness;
     refresh_collision_grid_visualization();
     if (is_presentation_enabled()) {
         presentation_host_.initialise(
@@ -283,21 +287,14 @@ void ATestBatchOrchestrator::bind_presentation_components() {
                                         .collision_grid = collision_grid_visualization});
 }
 void ATestBatchOrchestrator::set_collision_overlays(FCollisionOverlayVisibility const visibility) {
-    collision_overlays_ = visibility;
+    collision_grid_settings_.visibility = visibility;
     refresh_collision_grid_visualization();
 }
 void ATestBatchOrchestrator::refresh_collision_grid_visualization() {
     TOptional<FCollisionGridVisualizationSettings> settings;
-    if ((collision_overlays_.grid || collision_overlays_.bounds) && is_presentation_enabled() &&
-        IsValid(level_config) && has_level()) {
-        auto const grid{grid_};
-        auto const& collision_grid{level_config->collision_grid};
-        settings.Emplace(FCollisionGridVisualizationSettings{
-            .grid = grid,
-            .line_colour = collision_grid.line_colour,
-            .line_thickness = collision_grid.line_thickness,
-            .visibility = collision_overlays_,
-        });
+    auto const visibility{collision_grid_settings_.visibility};
+    if ((visibility.grid || visibility.bounds) && is_presentation_enabled() && has_level()) {
+        settings.Emplace(collision_grid_settings_);
     }
 
     presentation_host_.configure_collision_grid(MoveTemp(settings));

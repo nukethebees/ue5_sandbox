@@ -127,7 +127,6 @@ void FTurretPresentation::draw_debugging_shapes(presentation::AgentDisplayBatch 
     TRACE_CPUPROFILER_EVENT_SCOPE(Sandbox::FTurretPresentation::draw_debugging_shapes);
 
     auto const n{static_cast<int32>(entities.num())};
-    auto const text_offset{actor_config->debug_status_text_offset};
 
     auto& drawer{debug_drawer};
     auto const locations{entities.locations};
@@ -153,7 +152,7 @@ void FTurretPresentation::draw_debugging_shapes(presentation::AgentDisplayBatch 
             auto const msg{FString::Printf(TEXT("[%u] HP=%d"),
                                            entity_id.raw_value(),
                                            entities.healths.health(entity_id).value())};
-            auto const msg_location{turret_location + text_offset};
+            auto const msg_location{turret_location + debug_status_text_offset};
             drawer.draw_string(msg_location, msg);
         }
     }

@@ -2,7 +2,6 @@
 
 #include <ioj/presentation/spark_renderer_settings.h>
 #include <ioj/presentation/spark_storage.h>
-#include <SpaceGameRendering/SparkRendererSettings.h>
 
 #include <Components/PrimitiveComponent.h>
 #include <CoreMinimal.h>
@@ -21,7 +20,7 @@ class SPACEGAMERENDERING_API USparkRendererComponent final : public UPrimitiveCo
     USparkRendererComponent();
     ~USparkRendererComponent() override;
 
-    void initialise(FSparkRendererSettings const& settings);
+    void initialise(presentation::SparkRendererSettings const& settings);
     void clear_sparks();
     auto submit_bursts(std::span<presentation::SparkBurst const> bursts, float effect_time)
         -> presentation::SparkSubmissionResult;

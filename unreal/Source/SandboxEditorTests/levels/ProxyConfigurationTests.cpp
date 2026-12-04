@@ -1,5 +1,6 @@
 #include <SpaceGame/defences/spinners/TestTubeSpinnerProxy.h>
 #include <SpaceGame/defences/turrets/TestStaticTurretsProxy.h>
+#include <SpaceGame/editor/SchemePreviewSettings.h>
 #include <SpaceGame/ships/capital/TestCapitalShipProxy.h>
 #include <SpaceGame/simulation/SpaceGameLevelConfig.h>
 
@@ -167,7 +168,8 @@ TEST_CLASS(ProxyConfiguration, "SandboxEditor.Authoring")
         auto* const first{world->SpawnActor<ioj::ATestStaticTurretsProxy>()};
         auto* const second{world->SpawnActor<ioj::ATestStaticTurretsProxy>()};
         first->set_level_config_asset(config);
-        first->set_preview_ranges(4321.f, 2300.f);
+        auto const* settings{ioj::editor::scheme_preview_settings(world)};
+        check(settings);
         second->weapon = ioj::ETurretWeapon::Beam;
         second->beam_max_distance = 1850.f;
         config->turrets.fire_point_offset = FTransform{FVector{100., 200., 300.}};
@@ -176,7 +178,7 @@ TEST_CLASS(ProxyConfiguration, "SandboxEditor.Authoring")
             auto const* preview{proxy->FindComponentByClass<USphereComponent>()};
             TestRunner->TestEqual(TEXT("Turret preview uses its selected weapon range"),
                                   preview->GetUnscaledSphereRadius(),
-                                  proxy == second ? 1850.f : 4321.f);
+                                  proxy == second ? 1850.f : settings->turrets.detection_radius);
             TestRunner->TestTrue(TEXT("Beam range is measured from the muzzle"),
                                  preview->GetRelativeLocation().Equals(
                                      proxy == second

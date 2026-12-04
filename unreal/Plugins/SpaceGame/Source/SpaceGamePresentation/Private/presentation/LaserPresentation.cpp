@@ -1,6 +1,7 @@
 #include "SpaceGamePresentation/presentation/LaserPresentation.h"
 
 #include <ioj/column_math.h>
+#include <ioj/presentation/spark_burst_style.h>
 #include <ioj/sim/lasers/laser_source.h>
 #include <SpaceGameRendering/SparkEffects.h>
 #include <SpaceGameSimulation/support/logging/SandboxLogCategories.h>
@@ -122,11 +123,23 @@ void FLaserPresentation::fill_chunk(presentation::LaserView const& lasers,
 void FLaserPresentation::queue_hit_sparks(presentation::laser_hit_details::ConstView impacts,
                                           sim::SimTick tick,
                                           std::span<sim::FrameEventCounts const> ticks) {
-    if (actor_config->impact_sparks.count <= 0) {
+    auto const& sparks{settings_.impact_sparks};
+    if (sparks.count <= 0 || impacts.sources.empty()) {
         return;
     }
 
-    auto const& style{actor_config->impact_sparks};
+    auto const range{[](Vector2d value) -> presentation::SparkScalarRange {
+        return {static_cast<float>(value.x()), static_cast<float>(value.y())};
+    }};
+    presentation::SparkBurstStyle const style{
+        .count = sparks.count,
+        .speed = range(sparks.speed),
+        .lifetime = range(sparks.lifetime),
+        .size = range(sparks.size),
+        .intensity = sparks.intensity,
+        .spread_angle_degrees = sparks.spread_angle_degrees,
+        .streak_time = sparks.streak_time,
+    };
     auto const locations{impacts.locations};
     auto const sources{impacts.sources};
     auto const directions{impacts.emission_directions};
@@ -145,7 +158,7 @@ void FLaserPresentation::queue_hit_sparks(presentation::laser_hit_details::Const
                         .seed = SpaceGame::LaserPresentation::Private::make_seed(
                             tick, location, static_cast<int32>(index - first)),
                     },
-                .style = style.to_native(),
+                .style = style,
             });
         }
         first = counts.impacts;

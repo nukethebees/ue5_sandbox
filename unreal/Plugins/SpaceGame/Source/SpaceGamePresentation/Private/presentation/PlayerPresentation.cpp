@@ -2,7 +2,9 @@
 
 #include <SpaceGameSimulation/support/logging/SandboxLogCategories.h>
 
+#include <SandboxCoreEngine/ColourConversion.h>
 #include <SandboxCoreEngine/TransformConversion.h>
+#include <SandboxCoreEngine/VectorConversion.h>
 #include <SandboxShaders/SpaceDust/SpaceDustComponent.h>
 
 #include <Components/SceneComponent.h>
@@ -12,7 +14,6 @@
 
 namespace ioj {
 FPlayerPresentation::FPlayerPresentation(FPlayerPresentationResources resources,
-                                         FPlayerShipConfig const& config,
                                          settings::PlayerPresentation const& settings,
                                          presentation::PlayerFrame const& state)
     : resources_{MoveTemp(resources)} {
@@ -21,15 +22,32 @@ FPlayerPresentation::FPlayerPresentation(FPlayerPresentationResources resources,
         UE_LOG(LogSandbox, Error, TEXT("Player visual resources are incomplete"));
         return;
     }
-    resources_.pulse->SetColorParameter(TEXT("colour"), config.engine_colour);
+    auto const engine_colour{to_linear_colour(settings.engine_colour)};
+    resources_.pulse->SetColorParameter(TEXT("colour"), engine_colour);
     resources_.pulse->SetFloatParameter(TEXT("ring_colour_intensity"),
                                         settings.boost_effect_colour_intensity);
     resources_.pulse->SetFloatParameter(TEXT("sparks_colour_intensity"),
                                         settings.boost_effect_colour_intensity);
-    resources_.engine->SetColorParameter(TEXT("colour"), config.engine_colour);
+    resources_.engine->SetColorParameter(TEXT("colour"), engine_colour);
     resources_.engine->SetFloatParameter(TEXT("sparks_colour_intensity"),
                                          settings.boost_effect_colour_intensity);
-    resources_.space_dust->apply_settings(config.space_dust);
+    auto const& dust{settings.space_dust};
+    resources_.space_dust->apply_settings({
+        .enabled = dust.bit_options.enabled(),
+        .particle_count = dust.particle_count,
+        .random_seed = dust.random_seed,
+        .volume_dimensions = to_unreal(dust.volume_dimensions),
+        .particle_size = dust.particle_size,
+        .brightness = dust.brightness,
+        .colour = to_linear_colour(dust.colour),
+        .minimum_visible_speed = dust.minimum_visible_speed,
+        .full_visible_speed = dust.full_visible_speed,
+        .streak_seconds = dust.streak_seconds,
+        .minimum_motion_pixels = dust.minimum_motion_pixels,
+        .full_motion_pixels = dust.full_motion_pixels,
+        .maximum_streak_pixels = dust.maximum_streak_pixels,
+        .volume_edge_fade_fraction = dust.volume_edge_fade_fraction,
+    });
     tick(state, {});
 }
 void FPlayerPresentation::tick(presentation::PlayerFrame const& state,

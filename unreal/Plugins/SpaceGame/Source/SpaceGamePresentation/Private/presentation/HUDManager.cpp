@@ -9,6 +9,7 @@
 #include <SpaceGamePresentation/presentation/LevelActorSettings.h>
 #include <SpaceGamePresentation/support/logging/PresentationLogCategories.h>
 
+#include <SandboxCoreEngine/ColourConversion.h>
 #include <SandboxCoreEngine/strings.h>
 #include <SandboxCoreEngine/VectorConversion.h>
 
@@ -42,8 +43,7 @@ void FHUDManager::initialise(std::span<presentation::AgentDisplayBatch const> ba
     TRACE_CPUPROFILER_EVENT_SCOPE(Sandbox::FHUDManager::initialise);
     model_.initialise(entity_counts, player);
     entity_radii_ = radii;
-    auto const& entity_overlay_settings{level_config.entity_overlay};
-    entity_overlay_resources_ = entity_overlay_settings;
+    entity_overlay_resources_ = level_config.entity_overlay;
     entity_overlay_settings_ =
         presentation::sanitize_entity_overlay_settings(level_config.presentation.entity_overlay);
     auto const& overlay{entity_overlay_settings_};
@@ -68,8 +68,8 @@ void FHUDManager::initialise(std::span<presentation::AgentDisplayBatch const> ba
         .maximum_bar_scale = overlay.maximum_bar_scale,
         .inset_pixels = overlay.inset_pixels,
         .maximum_inset_height_ratio = overlay.maximum_inset_height_ratio,
-        .background_color = entity_overlay_settings.background_color,
-        .fill_color = entity_overlay_settings.fill_color,
+        .background_color = to_linear_colour(overlay.background_colour),
+        .fill_color = to_linear_colour(overlay.fill_colour),
     };
     team_colours_ = make_team_colour_cache(level_config.presentation.team_colours);
     for (auto const team : EnumTraits<Team>::values) {

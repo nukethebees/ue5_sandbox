@@ -2,13 +2,13 @@
 
 #include "ioj/sim/entities/team_entity_array.h"
 #include <ioj/team_array.h>
-#include <Math/Color.h>
 
 #include "SandboxUI/EntityOverlay/EntityOverlayFrameStore.h"
 #include "SandboxUI/EntityOverlay/EntityOverlayTypes.h"
 
 #include <Blueprint/UserWidget.h>
 #include <CoreMinimal.h>
+#include <Math/Color.h>
 
 #include "SimulationHudWidget.generated.h"
 
@@ -45,13 +45,9 @@ class SPACEGAMEPRESENTATION_API USimulationHudWidget : public UUserWidget {
 
     [[nodiscard]] auto has_ui_style() const -> bool { return has_ui_style_; }
   private:
-    void apply_entity_overlay_colours();
-
     FEntityOverlayFrameStoreConstPtr entity_overlay_frame_store_;
     FEntityOverlayStyle entity_overlay_style_;
     TSharedPtr<SEntityOverlayWidget> entity_overlay_widget_;
-    FLinearColor entity_overlay_background_colour_{};
-    FLinearColor entity_overlay_fill_colour_{};
     FLinearColor entity_overlay_soft_target_neutral_colour_{};
     FLinearColor entity_overlay_soft_target_in_range_colour_{};
     bool has_ui_style_{};

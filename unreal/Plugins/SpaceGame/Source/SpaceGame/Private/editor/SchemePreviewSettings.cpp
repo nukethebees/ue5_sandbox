@@ -11,8 +11,9 @@ auto scheme_preview_settings_query() -> FSchemePreviewSettingsQuery& {
 
 auto scheme_preview_settings(UWorld* world) -> settings::Settings const* {
     auto& query{scheme_preview_settings_query()};
-    return world && world->WorldType == EWorldType::Editor && query.IsBound() ? query.Execute(*world)
-                                                                              : nullptr;
+    return world && world->WorldType == EWorldType::Editor && query.IsBound()
+             ? query.Execute(*world)
+             : nullptr;
 }
 }
 #endif

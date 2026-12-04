@@ -75,7 +75,15 @@ void FLevelPresentationHost::initialise(FLevelVisualConfig config,
     check(!presentation_.IsSet());
     check(components_.is_valid());
 
-    components_.sparks->initialise(config.sparks);
+    auto const& sparks{config.presentation.sparks};
+    components_.sparks->initialise({
+        .capacity = sparks.capacity,
+        .maximum_draw_distance = sparks.maximum_draw_distance,
+        .acceleration = Vector3f{sparks.acceleration},
+        .minimum_thickness_pixels = sparks.minimum_thickness_pixels,
+        .maximum_thickness_pixels = sparks.maximum_thickness_pixels,
+        .maximum_length_pixels = sparks.maximum_length_pixels,
+    });
     explosion_glare_ =
         FSceneViewExtensions::NewExtension<FExplosionGlareViewExtension>(*components_.bombs);
     presentation_.Emplace(components_, MoveTemp(config), MoveTemp(player), frame, audio);

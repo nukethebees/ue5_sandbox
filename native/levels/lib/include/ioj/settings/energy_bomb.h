@@ -3,8 +3,8 @@
 
 #pragma once
 
+#include "ioj/math_types.h"
 #include "ioj/s7/record_schema.h"
-#include "ioj/vector_value_math.h"
 
 #include <array>
 #include <string_view>
@@ -30,7 +30,7 @@ struct EnergyBomb {
     float glare_strength{0.2f};
     float inner_size_multiplier{1.f};
     float inner_expansion_speed{1.f};
-    Vector3d colour{0.18116424424986022, 0.6514056374198242, 1.};
+    Vector3f colour{0.18116424f, 0.65140564f, 1.f};
     float intensity{20.f};
 };
 } // namespace ioj::settings

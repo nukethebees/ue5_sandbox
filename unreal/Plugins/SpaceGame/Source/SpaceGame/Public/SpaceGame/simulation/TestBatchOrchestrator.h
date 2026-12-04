@@ -126,10 +126,9 @@ class SPACEGAME_API ATestBatchOrchestrator : public AActor {
     UPROPERTY(EditAnywhere, Category = "Sandbox|Assets")
     TObjectPtr<USpaceGameLevelConfig> level_config{nullptr};
 
-    FCollisionOverlayVisibility collision_overlays_{};
+    FCollisionGridVisualizationSettings collision_grid_settings_{};
     FLevelPresentationHost presentation_host_;
     presentation::LevelStatus status_{};
-    sim::collision::CollisionGridSpec grid_{};
     levels::PresentationMode presentation_mode_{levels::PresentationMode::Visual};
 
     UPROPERTY(VisibleAnywhere, Category = "Sandbox")

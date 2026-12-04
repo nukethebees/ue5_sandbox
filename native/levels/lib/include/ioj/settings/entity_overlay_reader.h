@@ -15,7 +15,7 @@ template <>
 struct TypeReader<settings::EntityOverlay> : RecordReader<settings::EntityOverlay> {
     template <std::size_t I>
     static void checks(auto&& check) {
-        if constexpr (I <= 6ULL) {
+        if constexpr (I <= 8ULL) {
             check(constraints::finite);
         }
     }

@@ -7,6 +7,7 @@
 #include <ioj/settings/settings_values_reader.h>
 #include <ioj/settings/settings_values_writer.h>
 #include <ioj/testing/files.h>
+#include <ioj/testing/structural_diff.h>
 
 #include <gtest/gtest.h>
 
@@ -82,7 +83,8 @@ TEST(SchemeSerialization, SettingsRoundTripWithNestedDifferencesAndFalseValues) 
     changed.presentation.radar.combat_range = 45000.f;
     changed.collision_grid.cell_size = {123.4567f, 9876.543f, 22222.25f};
     auto const complete{s7::serialize(changed)};
-    EXPECT_EQ(decode_record<settings::Settings>(complete), changed);
+    EXPECT_PRED_FORMAT2(
+        ioj::testing::structurally_equal, changed, decode_record<settings::Settings>(complete));
     auto const differences{s7::serialize(changed, base)};
     EXPECT_EQ(apply_record(base, differences), changed);
     EXPECT_FALSE(decode_record<bool>(s7::serialize(false)));

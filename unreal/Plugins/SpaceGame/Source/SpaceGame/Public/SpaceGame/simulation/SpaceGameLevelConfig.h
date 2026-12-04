@@ -5,10 +5,6 @@
 #include <SpaceGamePresentation/presentation/LevelActorSettings.h>
 #include <SpaceGamePresentation/presentation/LevelPresentationSettings.h>
 #include <SpaceGamePresentation/support/DrawDebugConfig.h>
-#include <SpaceGameRendering/SparkBurstStyle.h>
-#include <SpaceGameRendering/SparkRendererSettings.h>
-
-#include <SandboxCoreEngine/collision_settings.h>
 
 #include <CoreMinimal.h>
 #include <Engine/DataAsset.h>
@@ -67,12 +63,6 @@ struct SPACEGAME_API FCollisionGridConfig {
 
     UPROPERTY(EditAnywhere, Category = "Collision|Static Geometry")
     TArray<TSubclassOf<AActor>> omitted_collision_actor_classes;
-
-    UPROPERTY(EditAnywhere, Category = "Collision|Visualization", meta = (ClampMin = "0.1"))
-    float line_thickness{1.f};
-
-    UPROPERTY(EditAnywhere, Category = "Collision|Visualization")
-    FLinearColor line_colour{0.f, 1.f, 1.f, 1.f};
 };
 
 UCLASS(BlueprintType)
@@ -81,23 +71,17 @@ class SPACEGAME_API USpaceGameLevelConfig : public UDataAsset {
   public:
     auto get_visual_config(presentation::LevelPresentationSetup const& setup) const
         -> FLevelVisualConfig {
-        return {player_ship,
-                laser_projectiles,
+        return {laser_projectiles,
                 capital_ships,
                 fighters,
                 repair_craft,
                 turrets,
                 tube_spinners,
-                fighter_debug_targets,
-                fighter_debug_locations,
-                turret_debug_targets,
-                turret_debug_entities,
                 setup.video_options.show_player_target_lines(),
                 entity_overlay,
                 setup.presentation,
                 setup.health_maximums,
-                setup.laser_reserve,
-                sparks};
+                setup.laser_reserve};
     }
     [[nodiscard]] auto is_valid(bool require_presentation = true) const noexcept -> bool;
     void get_validation_errors(TArray<FString>& errors,
@@ -111,9 +95,6 @@ class SPACEGAME_API USpaceGameLevelConfig : public UDataAsset {
 
     UPROPERTY(EditAnywhere, Category = "Level")
     FScenarioClassConfig classes;
-
-    UPROPERTY(EditAnywhere, Category = "Level")
-    FPlayerShipConfig player_ship;
 
     UPROPERTY(EditAnywhere, Category = "Level")
     FLaserProjectileConfig laser_projectiles;
@@ -139,26 +120,8 @@ class SPACEGAME_API USpaceGameLevelConfig : public UDataAsset {
     UPROPERTY(EditAnywhere, Category = "Debug")
     FDrawDebugConfig laser_debug_drawer;
 
-    UPROPERTY(EditAnywhere, Category = "Debug")
-    bool laser_debug_shapes{false};
-
-    UPROPERTY(EditAnywhere, Category = "Debug")
-    bool fighter_debug_targets{false};
-
-    UPROPERTY(EditAnywhere, Category = "Debug")
-    bool fighter_debug_locations{false};
-
-    UPROPERTY(EditAnywhere, Category = "Debug")
-    bool turret_debug_targets{false};
-
-    UPROPERTY(EditAnywhere, Category = "Debug")
-    bool turret_debug_entities{false};
-
     UPROPERTY(EditAnywhere, Category = "UI", meta = (ShowOnlyInnerProperties))
     FEntityOverlaySettings entity_overlay;
-
-    UPROPERTY(EditAnywhere, Category = "Sparks", meta = (ShowOnlyInnerProperties))
-    FSparkRendererSettings sparks;
 };
 
 } // namespace ioj

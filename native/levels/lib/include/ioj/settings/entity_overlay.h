@@ -12,7 +12,7 @@
 
 namespace ioj::settings {
 struct EntityOverlay {
-    static constexpr std::array<std::string_view, 8> member_names{
+    static constexpr std::array<std::string_view, 10> member_names{
         "maximum_range",
         "bar_size_pixels",
         "screen_offset_pixels",
@@ -20,6 +20,8 @@ struct EntityOverlay {
         "maximum_bar_scale",
         "inset_pixels",
         "maximum_inset_height_ratio",
+        "background_colour",
+        "fill_colour",
         "soft_target",
     };
 
@@ -32,6 +34,9 @@ struct EntityOverlay {
     float maximum_bar_scale{2.f};
     float inset_pixels{1.f};
     float maximum_inset_height_ratio{0.4f};
+    ioj::Vector<float, 4> background_colour{
+        0.008568126f, 0.009721217f, 0.006995410f, 235.f / 255.f};
+    ioj::Vector<float, 4> fill_colour{0.20863687f, 0.34191442f, 0.12213877f, 1.f};
     SoftTarget soft_target{};
 };
 } // namespace ioj::settings
@@ -40,7 +45,7 @@ template <>
 struct RecordSchema<settings::EntityOverlay> {
     static constexpr std::string_view tag{"entity-overlay"};
 
-    static constexpr std::array<std::string_view, 8> field_names{
+    static constexpr std::array<std::string_view, 10> field_names{
         "maximum-range",
         "bar-size-pixels",
         "screen-offset-pixels",
@@ -48,6 +53,8 @@ struct RecordSchema<settings::EntityOverlay> {
         "maximum-bar-scale",
         "inset-pixels",
         "maximum-inset-height-ratio",
+        "background-colour",
+        "fill-colour",
         "soft-target",
     };
 

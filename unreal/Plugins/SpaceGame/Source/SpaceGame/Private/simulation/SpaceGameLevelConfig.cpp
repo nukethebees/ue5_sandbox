@@ -91,9 +91,6 @@ void USpaceGameLevelConfig::get_validation_errors(TArray<FString>& errors,
     REQUIRE_CONFIG(presentation.laser_projectiles.max_cull_distance >=
                        presentation.laser_projectiles.min_cull_distance,
                    "laser_projectiles cull distance range is invalid");
-    REQUIRE_CONFIG(FMath::IsFinite(collision_grid.line_thickness) &&
-                       collision_grid.line_thickness > 0.f,
-                   "collision_grid.line_thickness must be finite and positive");
     REQUIRE_CONFIG(collision_class_lists_are_valid(collision_grid),
                    "collision_grid static collision actor class lists are invalid or overlap");
 

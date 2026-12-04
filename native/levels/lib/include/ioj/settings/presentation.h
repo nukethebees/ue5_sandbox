@@ -5,12 +5,15 @@
 
 #include "ioj/s7/record_schema.h"
 #include "ioj/settings/capital_presentation.h"
+#include "ioj/settings/collision_grid_style.h"
 #include "ioj/settings/entity_overlay.h"
 #include "ioj/settings/fighter_presentation.h"
 #include "ioj/settings/laser_presentation.h"
 #include "ioj/settings/player_presentation.h"
+#include "ioj/settings/presentation_debug.h"
 #include "ioj/settings/radar.h"
 #include "ioj/settings/repair_craft_presentation.h"
+#include "ioj/settings/spark_renderer.h"
 #include "ioj/settings/team_colours.h"
 #include "ioj/settings/turret_presentation.h"
 
@@ -19,8 +22,11 @@
 
 namespace ioj::settings {
 struct Presentation {
-    static constexpr std::array<std::string_view, 9> member_names{
+    static constexpr std::array<std::string_view, 12> member_names{
         "team_colours",
+        "sparks",
+        "debug",
+        "collision_grid",
         "player_ship",
         "laser_projectiles",
         "fighters",
@@ -34,6 +40,9 @@ struct Presentation {
     bool operator==(Presentation const&) const = default;
 
     TeamColours team_colours{};
+    SparkRenderer sparks{};
+    PresentationDebug debug{};
+    CollisionGridStyle collision_grid{};
     PlayerPresentation player_ship{};
     LaserPresentation laser_projectiles{};
     FighterPresentation fighters{};
@@ -49,8 +58,11 @@ template <>
 struct RecordSchema<settings::Presentation> {
     static constexpr std::string_view tag{"presentation"};
 
-    static constexpr std::array<std::string_view, 9> field_names{
+    static constexpr std::array<std::string_view, 12> field_names{
         "team-colours",
+        "sparks",
+        "debug",
+        "collision-grid",
         "player-ship",
         "laser-projectiles",
         "fighters",
