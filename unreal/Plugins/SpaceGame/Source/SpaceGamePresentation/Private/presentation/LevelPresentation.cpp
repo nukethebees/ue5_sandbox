@@ -23,9 +23,9 @@ static void draw_player_kill_values(UGameViewportClient* viewport,
     }
 
     SlateIM::FViewportParams params{};
-    params.Layout.Anchors = FAnchors{0.f, 0.5f};
-    params.Layout.Alignment = {0.f, 0.5f};
-    params.Layout.Offset = {16.f, 0.f};
+    params.Layout.Anchors = FAnchors{1.f, 0.5f};
+    params.Layout.Alignment = {1.f, 0.5f};
+    params.Layout.Offset = {-16.f, 0.f};
     if (SlateIM::BeginViewportRoot(TEXT("SpaceGame.PlayerKillValues"), viewport, params)) {
         static FSlateColorBrush const background{FLinearColor{0.02f, 0.02f, 0.02f, 0.85f}};
         SlateIM::BeginBorder(&background, {.bAbsorbMouse = false, .ContentPadding = FMargin{8.f}});
