@@ -579,6 +579,23 @@ TEST_F(SdlPlayerInput, PointerReleaseFollowsMenuPressAcrossContextChange) {
         view.pointer,
         (std::vector<host::PointerAction>{host::PointerAction::Down, host::PointerAction::Up}));
 
+    EXPECT_FALSE(input.relative_mouse());
+    ASSERT_TRUE(push_button(SDL_BUTTON_LEFT, true));
+    frame(input);
+    EXPECT_TRUE(std::ranges::equal(input.ship_input().events,
+                                   std::array{sim::player::PlayerInputKind::FirePressed}));
+    ASSERT_TRUE(push_button(SDL_BUTTON_LEFT, false));
+    frame(input);
+    EXPECT_EQ(view.pointer.size(), 2u);
+
+    ASSERT_TRUE(push_button(SDL_BUTTON_RIGHT, true));
+    frame(input);
+    EXPECT_TRUE(input.relative_mouse());
+    ASSERT_TRUE(push_button(SDL_BUTTON_RIGHT, false));
+    frame(input);
+    EXPECT_FALSE(input.relative_mouse());
+    EXPECT_EQ(view.pointer.size(), 2u);
+
     view.route = {InputContext::Observer};
     ASSERT_TRUE(push_button(SDL_BUTTON_RIGHT, true));
     frame(input);

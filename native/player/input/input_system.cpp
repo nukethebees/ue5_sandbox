@@ -143,7 +143,8 @@ InputSystem::InputSystem(SDL_Window& window,
     flight_.reset(state_);
 }
 auto InputSystem::relative_mouse() const -> bool {
-    return route_.context == InputContext::Gameplay || observer_.look == ObserverLookMode::Camera;
+    return route_.context == InputContext::Gameplay ? state_.held.hold_to_steer()
+                                                    : observer_.look == ObserverLookMode::Camera;
 }
 auto InputSystem::editing_text() const -> bool {
     return route_.context == InputContext::Menu && menu_mode_ == MenuInputMode::TextEntry;
@@ -351,6 +352,7 @@ auto InputSystem::map_events(PhysicalInputBatch const& events, std::size_t first
     auto const motions{events.motions.view()};
     auto const wheels{events.wheels.view()};
     while (first < count) {
+        auto const was_relative{relative_mouse()};
         auto const initial_commands{commands_.size()};
         auto const initial_messages{endpoint_.size()};
         auto const [kind, row]{events.order[first++]};
@@ -389,6 +391,10 @@ auto InputSystem::map_events(PhysicalInputBatch const& events, std::size_t first
                 apply_disconnect();
                 break;
         }
+        if (relative_mouse() != was_relative) {
+            devices_.set_window_modes(relative_mouse(), editing_text());
+        }
+
         auto const commands{std::span{commands_}.subspan(initial_commands)};
         auto const routing_change{std::ranges::any_of(commands, [](InputCommand const& command) {
             switch (command.kind()) {
@@ -460,10 +466,10 @@ void InputSystem::apply_pointer_button(Vector2f position,
         return;
     }
     auto const down{state == ButtonState::Pressed};
-    auto const visible{!relative_mouse()};
+    auto const ui_pointer{route_.context != InputContext::Gameplay && !relative_mouse()};
     auto const camera_toggle{route_.context == InputContext::Observer &&
                              key == PhysicalKey::RightMouseButton};
-    if ((down && visible && !camera_toggle) || (!down && captured)) {
+    if ((down && ui_pointer && !camera_toggle) || (!down && captured)) {
         auto action{host::PointerAction::Up};
         if (down) {
             pointer_capture_ |= mask;
