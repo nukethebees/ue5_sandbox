@@ -854,6 +854,23 @@ TEST_CLASS(S7LevelAuthoring, "Sandbox.UnitTests")
                              ioj::editor::s7_scene_needs_export(document) == true);
         player->export_to_script = true;
         auto* const ignored{world->SpawnActor<ioj::ATestStaticTurretsProxy>()};
+        auto set_weapon = [&](ioj::ETurretWeapon weapon) {
+            ignored->weapon = weapon;
+            FPropertyChangedEvent change{
+                FindFProperty<FProperty>(ignored->GetClass(), TEXT("weapon"))};
+            ignored->PostEditChangeProperty(change);
+        };
+        TestRunner->TestEqual(TEXT("New projectile turret label"),
+                              ignored->GetActorLabel(),
+                              FString{TEXT("staticturret-white-0")});
+        set_weapon(ioj::ETurretWeapon::Beam);
+        TestRunner->TestEqual(TEXT("Switching to beam updates the turret label"),
+                              ignored->GetActorLabel(),
+                              FString{TEXT("beam-turret-white-0")});
+        set_weapon(ioj::ETurretWeapon::Projectile);
+        TestRunner->TestEqual(TEXT("Switching back restores the projectile label"),
+                              ignored->GetActorLabel(),
+                              FString{TEXT("staticturret-white-0")});
         ignored->export_to_script = false;
         bool const was_editor_only{ignored->bIsEditorOnlyActor != 0};
         document.camera.targets.Add(ignored);

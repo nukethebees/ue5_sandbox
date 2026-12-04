@@ -16,14 +16,23 @@
 #include <Engine/Level.h>
 
 #include <algorithm>
+#include <type_traits>
 #include <utility>
 
 namespace ioj::editor {
 
 namespace {
-auto proxy_label_prefix(levels::EntityArchetype archetype, ETestTeam team) -> FString {
-    auto const team_name{StaticEnum<ETestTeam>()->GetNameStringByValue(static_cast<int64>(team))};
-    return (to_fstring(levels::to_string(archetype)) + TEXT("-") + team_name + TEXT("-")).ToLower();
+auto proxy_label_prefix(levels::EntityArchetype archetype, auto const& proxy) -> FString {
+    auto kind{to_fstring(levels::to_string(archetype))};
+    if constexpr (std::is_same_v<std::remove_cvref_t<decltype(proxy)>, ATestStaticTurretsProxy>) {
+        if (proxy.weapon == ETurretWeapon::Beam) {
+            kind = TEXT("beam-turret");
+        }
+    }
+
+    auto const team_name{
+        StaticEnum<ETestTeam>()->GetNameStringByValue(static_cast<int64>(proxy.get_team()))};
+    return (kind + TEXT("-") + team_name + TEXT("-")).ToLower();
 }
 
 bool has_indexed_label(FString const& label, FString const& prefix) {
@@ -58,7 +67,7 @@ void assign_proxy_labels(ULevel const& level, TSet<AActor*> const* selected) {
         if constexpr (requires { actor.custom_name; }) {
             if (!selected || selected->Contains(&actor)) {
                 if (actor.custom_name.IsNone()) {
-                    pending.Add(Candidate{&actor, proxy_label_prefix(archetype, actor.get_team())});
+                    pending.Add(Candidate{&actor, proxy_label_prefix(archetype, actor)});
                     return;
                 }
                 actor.SetActorLabel(actor.custom_name.ToString());
@@ -133,7 +142,7 @@ void restore_s7_actor_name(AActor& actor, FString const& id, AActor const* previ
                     id) {
                 proxy.custom_name = prior->custom_name;
                 label = prior->custom_name.ToString();
-            } else if (!has_indexed_label(id, proxy_label_prefix(archetype, proxy.get_team()))) {
+            } else if (!has_indexed_label(id, proxy_label_prefix(archetype, proxy))) {
                 proxy.custom_name = FName{*label};
             }
         }

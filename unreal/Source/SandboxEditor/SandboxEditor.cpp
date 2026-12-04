@@ -271,7 +271,8 @@ void mark_s7_edit(UObject* object, FName property = NAME_None) {
         return;
     }
 
-    if ((property == TEXT("team") || property == TEXT("custom_name")) &&
+    if ((property == TEXT("team") || property == TEXT("custom_name") ||
+         property == TEXT("weapon")) &&
         !ioj::editor::is_rebuilding_s7_level(*actor->GetLevel())) {
         ioj::editor::name_placed_s7_proxies(*actor->GetLevel(), {actor});
     }
