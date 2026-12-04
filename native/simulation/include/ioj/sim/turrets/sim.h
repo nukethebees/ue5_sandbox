@@ -50,7 +50,7 @@ struct Sim {
     /* **************************************** */
     // Sim phases
     /* **************************************** */
-    void initialise(TurretSimConfig const& new_config, SimClock const& clock);
+    void initialise(TurretSimConfig const& new_config);
     void update_entity_lookup_table(EntityTables& tables, SimClock const& clock);
     void prepare_tick(EntityTables& tables, SimClock const& clock);
     void think(ThinkingInputs const inputs);
@@ -98,7 +98,5 @@ struct Sim {
 
     EntityStorage entities_{};
     std::int32_t target_refresh_next_offset_{0};
-    NonNegative<std::int16_t> cooldown_restart_ticks_{};
-    std::int16_t cooldown_cleaner_{};
 };
 } // namespace ioj::sim::turrets

@@ -33,7 +33,8 @@
     (method think void
       (parameter dt "float const")
       (parameter events "PlayerEvents&"))
-    (method generate_fire_commands void))
+    (method generate_fire_commands void
+      (parameter dt "float const")))
 
   (facade ActionInterface @player_sim simulation
     :bind-access private
@@ -234,8 +235,7 @@
     :friend-kind struct
     :target-storage reference
     (method initialise void
-      (parameter config (type-ref ioj::sim::TurretSimConfig :suffix " const&"))
-      (parameter clock (type-ref @sim_clock :suffix " const&")))
+      (parameter config (type-ref ioj::sim::TurretSimConfig :suffix " const&")))
     (method update_entity_lookup_table void
       (parameter tables (type-ref @entity_tables :suffix "&"))
       (parameter clock (type-ref @sim_clock :suffix " const&"))))

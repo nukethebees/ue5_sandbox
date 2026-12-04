@@ -145,7 +145,7 @@ void LevelSim::initialise_subsystems(LevelSimInitData const& data) {
     capital_ships::InitialisationInterface{capital_ships_simulation_}.initialise(
         data.capital_ships.max_health);
     fighters::InitialisationInterface{fighters_simulation_}.initialise(data.fighters, clock_);
-    turrets::InitialisationInterface{turrets_simulation_}.initialise(data.turrets, clock_);
+    turrets::InitialisationInterface{turrets_simulation_}.initialise(data.turrets);
     spinners::InitialisationInterface{spinners_simulation_}.initialise(data.spinners, clock_);
     lasers::InitialisationInterface{lasers_simulation_}.initialise(data.lasers);
 }
@@ -293,7 +293,8 @@ void LevelSim::advance_tick(float const tick_period) {
                 spinners_phase.think(tick_period);
 
                 if constexpr (PlayerState == TickPlayerShipState::PresentAlive) {
-                    player::ThinkingInterface{*player_ship_simulation_}.generate_fire_commands();
+                    player::ThinkingInterface{*player_ship_simulation_}.generate_fire_commands(
+                        tick_period);
                 }
                 fighters_phase.generate_fire_commands(fighter_inputs);
                 turrets_phase.generate_fire_commands(turret_inputs);
@@ -324,7 +325,8 @@ void LevelSim::advance_tick(float const tick_period) {
 
                 if constexpr (PlayerState == TickPlayerShipState::PresentAlive) {
                     auto const before{player_ship_simulation_->physical_state().transform};
-                    player::ActionInputs const inputs{lasers_simulation_, frame_events_.player};
+                    player::ActionInputs const inputs{
+                        tick_period, lasers_simulation_, frame_events_.player};
                     player::ActionInterface{*player_ship_simulation_}.apply_movement(inputs);
                     track_player_movement(player_ship_simulation_->unique_entity_id,
                                           before,

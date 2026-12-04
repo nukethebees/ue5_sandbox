@@ -42,6 +42,7 @@
   :header "native/simulation/include/ioj/sim/lasers/laser_spawn_requests.h"
   :namespace ioj::sim::lasers
   (struct LaserSpawnRequests
+    (member fire_offsets array float)
     (member locations nested @native_vectors_3f)
     (member rotations nested @native_rotators_3f)
     (member base_velocities nested @native_vectors_3f)
@@ -56,6 +57,7 @@
   :header "native/simulation/include/ioj/sim/lasers/laser_entities.h"
   :namespace ioj::sim::lasers
   (struct LaserEntities
+    (member first_tick_delays array float)
     (member sources array @laser_source)
     (member locations nested @native_vectors_3f)
     (member rotations nested @native_rotators_3f)
@@ -86,7 +88,7 @@
     (member fire_point_locations nested @native_vectors_3f)
     (member rotations nested @native_rotators_3f)
     (member teams array @native_team)
-    (member laser_cooldowns array int16)
+    (member laser_cooldowns array double)
     (member laser_damages array int32)
     (member target_refresh_countdowns_periods array int16)
     (member target_refresh_countdowns_remaining_ticks array int16)

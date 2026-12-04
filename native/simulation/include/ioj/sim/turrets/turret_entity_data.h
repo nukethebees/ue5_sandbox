@@ -37,7 +37,7 @@ using Columns =
                                       soa_storage_detail::NestedColumn<vectors3f::Schema>,
                                       soa_storage_detail::NestedColumn<rotators3f::Schema>,
                                       ::ioj::Team,
-                                      std::int16_t,
+                                      double,
                                       std::int32_t,
                                       std::int16_t,
                                       std::int16_t,
@@ -159,7 +159,7 @@ static_assert(soa_storage_detail::validate_compact_view<CompactView>());
 // rotations_yaws: float
 // rotations_rolls: float
 // teams: ::ioj::Team
-// laser_cooldowns: std::int16_t
+// laser_cooldowns: double
 // laser_damages: std::int32_t
 // target_refresh_countdowns_periods: std::int16_t
 // target_refresh_countdowns_remaining_ticks: std::int16_t

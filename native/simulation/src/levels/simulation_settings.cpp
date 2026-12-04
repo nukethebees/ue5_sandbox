@@ -69,7 +69,6 @@ auto validate_settings(settings::Settings const& settings)
           "Avoidance frequencies must increase with risk");
     cooldown(fighters.attack_retry_cooldown, "fighters.attack-retry-cooldown");
     cooldown(fighters.laser.fire_cooldown, "fighters.laser.fire-cooldown");
-    cooldown(settings.turrets.laser.fire_cooldown, "turrets.laser.fire-cooldown");
     cooldown(settings.tube_spinners.laser.fire_cooldown, "tube-spinners.laser.fire-cooldown");
 
     check(collision::is_configured(make_grid_spec(settings.collision_grid)),

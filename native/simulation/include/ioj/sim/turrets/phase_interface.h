@@ -15,9 +15,7 @@ class InitialisationInterface {
     InitialisationInterface(Sim& new_target)
         : simulation{new_target} {}
 
-    void initialise(TurretSimConfig const& config, SimClock const& clock) {
-        simulation.initialise(config, clock);
-    }
+    void initialise(TurretSimConfig const& config) { simulation.initialise(config); }
 
     void update_entity_lookup_table(EntityTables& tables, SimClock const& clock) {
         simulation.update_entity_lookup_table(tables, clock);

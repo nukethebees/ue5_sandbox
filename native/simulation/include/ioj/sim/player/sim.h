@@ -6,6 +6,7 @@
 #include <ioj/sim/entities/entity_tables.h>
 #include <ioj/sim/entities/health_table.h>
 #include <ioj/sim/entities/ship_health.h>
+#include <ioj/sim/lasers/volley_schedule.h>
 #include <ioj/sim/player/flight_controller_state.h>
 #include <ioj/sim/player/laser_firing_state.h>
 #include <ioj/sim/player/phase_inputs.h>
@@ -119,9 +120,9 @@ struct Sim {
     Transform3d middle_socket{Transform3d{}};
 
     ShipLaserMode laser_mode{ShipLaserMode::Single};
-    float laser_shot_cooldown{0.f};
-    std::int32_t lasers_fired_this_burst{0};
-    std::int32_t lasers_per_burst{3};
+    double laser_shot_cooldown{};
+    std::uint32_t lasers_fired_this_burst{};
+    std::uint32_t lasers_per_burst{3};
     LaserFiringState laser_firing_mode{LaserFiringState::idle};
     ShipTriggerMode laser_trigger_mode{ShipTriggerMode::Burst3};
 
@@ -142,7 +143,7 @@ struct Sim {
     void prepare_tick(float dt, EntityTables& tables, SimClock const& clock);
     void think(float dt, PlayerEvents& events);
     void apply_movement(ActionInputs const inputs);
-    void generate_fire_commands();
+    void generate_fire_commands(float dt);
     void resolve_damage_events(ResolutionInputs const inputs);
 
     /* **************************************** */
@@ -158,10 +159,7 @@ struct Sim {
     // Weapons
     /* **************************************** */
     void set_laser_mode(LaserFiringState mode) noexcept;
-    void update_laser_firing();
-    void fire_laser();
-    void materialize_fire_command(ActionInputs const inputs);
-    void fire_lasers_from(ActionInputs const inputs, std::span<Transform3d const> fire_points);
+    void materialize_fire_commands(ActionInputs inputs, std::span<Transform3d const> sockets);
 
     /* **************************************** */
     // Health
@@ -192,7 +190,7 @@ struct Sim {
     PlayerPresentationState presentation_{};
     PlayerSimulationState planned_state_{};
     PlayerFlightIntent flight_intent_{};
-    bool fire_requested_{};
+    VolleySchedule fire_volleys_{};
     PlayerSimConfig config_{};
     Health max_health_{1000};
     PlayerInputEvents input_queue_;

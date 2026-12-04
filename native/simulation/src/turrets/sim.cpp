@@ -8,19 +8,21 @@
 #include <ioj/parallel_for.h>
 #include <ioj/periodic_tick_countdown.h>
 #include <ioj/projectile_intercept.h>
+#include <ioj/rotator_math.h>
 #include <ioj/sim/batch_operations.h>
 #include <ioj/sim/collision/spatial_query_manager.h>
 #include <ioj/sim/damage_queue.h>
 #include <ioj/sim/deterministic_bias.h>
 #include <ioj/sim/entities/entity_death_info.h>
 #include <ioj/sim/entities/entity_ledger.h>
+#include <ioj/sim/lasers/laser_source.h>
 #include <ioj/sim/lasers/sim.h>
+#include <ioj/sim/lasers/volley_schedule.h>
 #include <ioj/sim/levels/spawn_context.h>
 #include <ioj/sim/phase_checks.h>
 #include <ioj/sim/profiling.h>
 #include <ioj/sim/sim_clock.h>
 #include <ioj/sim/turrets/turret_sim_config.h>
-#include <ioj/tick_countdown.h>
 #include <ioj/vector_math.h>
 #include <ioj/vector_normalization.h>
 #include <ioj/vectors3f.h>
@@ -38,15 +40,11 @@ namespace ioj::sim::turrets {
 // Configuration
 /* **************************************** */
 // Level initialisation
-void Sim::initialise(TurretSimConfig const& new_config, SimClock const& clock) {
+void Sim::initialise(TurretSimConfig const& new_config) {
     config_ = new_config;
 
     SANDBOX_PROFILE_SCOPE("turrets::Sim::initialise");
     profiling::plot("Sandbox/TurretCount", 0);
-
-    cooldown_restart_ticks_ =
-        clock.duration_to_tick_period<std::int16_t>(Duration::make(config_.laser.fire_cooldown));
-    cooldown_cleaner_ = 0;
 }
 
 /* **************************************** */
@@ -169,7 +167,6 @@ void Sim::prepare_tick(EntityTables& tables, SimClock const& clock) {
     SANDBOX_PROFILE_SCOPE("turrets::Sim::prepare_tick");
 
     auto const entities{entities_.view()};
-    tick_countdowns<std::int16_t>(entities.laser_cooldowns(), cooldown_cleaner_, 16384);
     tick_periodic_countdowns<std::int16_t>(entities.target_refresh_countdowns_remaining_ticks());
     update_entity_lookup_table(tables, clock);
 }
@@ -377,8 +374,8 @@ void Sim::fire_at_enemies(ThinkingInputs const inputs) {
     auto const entities{entities_.view()};
     auto const disengage_radius{this->disengage_radius()};
     auto const disengage_radius_squared{disengage_radius * disengage_radius};
-    auto cooldowns{
-        TickCountdownView<std::int16_t>{entities.laser_cooldowns(), cooldown_restart_ticks_}};
+    auto const dt{static_cast<float>(inputs.clock.tick_period())};
+    auto const cooldowns{entities.laser_cooldowns()};
     auto const target_ids{entities.target_ids()};
     auto const locations{inputs.tables.locations.rows(EntityType::Turret)};
     auto const target_locations{entities.view_target_locations().resolve()};
@@ -387,22 +384,22 @@ void Sim::fire_at_enemies(ThinkingInputs const inputs) {
     for (std::uint32_t index{}; index < count; ++index) {
         auto const element{static_cast<std::size_t>(index)};
         auto& target{target_ids[element]};
-        if (!target.is_valid()) {
+        auto& remaining{cooldowns[element]};
+        if (!target.is_valid() || remaining >= dt) {
+            remaining = std::max(0.0, remaining - dt);
             continue;
         }
-        if (!cooldowns.is_ready(element)) {
-            continue;
-        }
+
         if (size_squared(vector_at(locations, index) - vector_at(target_locations, index)) >=
             disengage_radius_squared) {
             target = {};
+            remaining = 0.0;
             continue;
         }
 
         candidate_indices.add(index);
         starts.add(vector_at(fire_point_locations, index));
         ends.add(vector_at(target_locations, index));
-        cooldowns.restart_counter(element);
     }
 
     auto const candidate_count{candidate_indices.num()};
@@ -417,54 +414,44 @@ void Sim::fire_at_enemies(ThinkingInputs const inputs) {
         {hit_ids.data(), static_cast<std::size_t>(candidate_count)},
         scratch_resource);
 
-    std::uint32_t accepted_count{};
-    for (std::uint32_t candidate{}; candidate < candidate_count; ++candidate) {
-        auto const index{candidate_indices[candidate]};
-        if (hit_ids[candidate] == target_ids[index]) {
-            candidate_indices[accepted_count++] = index;
-        }
-    }
-
-    auto const new_lasers{inputs.laser_simulation.append_spawn_requests(accepted_count)};
-    auto const laser_locations{new_lasers.view_locations().resolve()};
-    auto const laser_rotations{new_lasers.view_rotations().resolve()};
-    auto const laser_velocities{new_lasers.view_base_velocities().resolve()};
-    auto const damages{new_lasers.damages()};
-    auto const laser_ids{new_lasers.instigator_ids()};
-    auto const laser_sources{new_lasers.sources()};
-    std::ranges::fill(new_lasers.speeds(), config_.laser.projectile_speed);
-    std::ranges::fill(new_lasers.max_distances(), config_.laser.max_distance);
-
     auto const target_velocities{entities.view_target_velocities().resolve()};
     auto const laser_damages{entities.laser_damages()};
     auto const entity_ids{entities.entity_ids()};
     auto const teams{entities.teams()};
 
-    for (std::uint32_t candidate{}; candidate < accepted_count; ++candidate) {
+    for (std::uint32_t candidate{}; candidate < candidate_count; ++candidate) {
         auto const index{candidate_indices[candidate]};
-        auto const element{static_cast<std::size_t>(index)};
+        auto const volleys{schedule_volleys(cooldowns[index], dt, config_.laser.fire_cooldown)};
+        if (hit_ids[candidate] != target_ids[index]) {
+            continue;
+        }
+
+        auto const requests{inputs.laser_simulation.append_spawn_requests(volleys.count)};
+        auto const laser_locations{requests.view_locations().resolve()};
+        auto const laser_rotations{requests.view_rotations().resolve()};
+        auto const laser_velocities{requests.view_base_velocities().resolve()};
+        auto const offsets{requests.fire_offsets()};
+        std::ranges::fill(requests.speeds(), config_.laser.projectile_speed);
+        std::ranges::fill(requests.max_distances(), config_.laser.max_distance);
+        std::ranges::fill(requests.damages(), laser_damages[index]);
+        std::ranges::fill(requests.instigator_ids(), entity_ids[index]);
+        std::ranges::fill(requests.sources(), LaserSource{teams[index], EntityType::Turret});
 
         auto const location{vector_at(fire_point_locations, index)};
         auto const target_location{vector_at(target_locations, index)};
         auto const target_velocity{vector_at(target_velocities, index)};
-        auto const intercept_time{solve_intercept_time(
-            location, target_location, target_velocity, config_.laser.projectile_speed)};
-        auto const direction{native_math::safe_normal(
-            target_location + target_velocity * intercept_time - location, 1.e-8f)};
-        Rotator3f rotation{};
-        native_math::to_rotations(&rotation.pitch,
-                                  &rotation.yaw,
-                                  &rotation.roll,
-                                  &direction.x(),
-                                  &direction.y(),
-                                  &direction.z(),
-                                  1);
-        set_vector(laser_locations, candidate, location);
-        set_rotation(laser_rotations, candidate, rotation);
-        set_vector(laser_velocities, candidate, Vector3f{0.f, 0.f, 0.f});
-        damages[candidate] = laser_damages[element];
-        laser_ids[candidate] = entity_ids[element];
-        laser_sources[candidate] = {teams[element], EntityType::Turret};
+        for (std::uint32_t volley{}; volley < volleys.count; ++volley) {
+            auto const offset{static_cast<float>(volleys.offset(volley))};
+            auto const target_at_fire{target_location + target_velocity * offset};
+            auto const intercept_time{solve_intercept_time(
+                location, target_at_fire, target_velocity, config_.laser.projectile_speed)};
+            auto const direction{native_math::safe_normal(
+                target_at_fire + target_velocity * intercept_time - location, 1.e-8f)};
+            offsets[volley] = offset;
+            set_vector(laser_locations, volley, location);
+            set_rotation(laser_rotations, volley, direction_to_rotation(direction));
+            set_vector(laser_velocities, volley, Vector3f{0.f, 0.f, 0.f});
+        }
     }
 }
 auto Sim::disengage_radius() const -> float {

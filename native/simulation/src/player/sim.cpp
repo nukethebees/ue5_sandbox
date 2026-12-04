@@ -3,6 +3,7 @@
 #include <ioj/column_math.h>
 #include <ioj/diagnostics.h>
 #include <ioj/frame_array.h>
+#include <ioj/quaternion.h>
 #include <ioj/rotator_math.h>
 #include <ioj/sim/damage_queue.h>
 #include <ioj/sim/direct_damage_events.h>
@@ -37,6 +38,16 @@ auto interpolate_to(double const current, double const target, float const dt, d
     }
 
     return current + distance * std::clamp(static_cast<double>(dt) * speed, 0.0, 1.0);
+}
+
+auto interpolate_pose(Transform3d const& start, Transform3d const& end, double const fraction)
+    -> Transform3d {
+    auto const end_weight{dot(start.rotation, end.rotation) < 0.0 ? -fraction : fraction};
+    auto const rotation{start.rotation.components * (1.0 - fraction) +
+                        end.rotation.components * end_weight};
+    return {normalized(Quaternion4d{rotation}),
+            start.location + (end.location - start.location) * fraction,
+            start.scale};
 }
 
 }
@@ -102,7 +113,6 @@ void Sim::update_entity_lookup_table(EntityTables& tables, [[maybe_unused]] SimC
 void Sim::prepare_tick(float const dt, EntityTables& tables, SimClock const& clock) {
     SANDBOX_PROFILE_SCOPE("PlayerShipSim::prepare_tick");
 
-    laser_shot_cooldown -= dt;
     controller_.elapsed_since_spawn += dt;
 
     if (!speed_samples.empty()) {
@@ -186,14 +196,42 @@ void Sim::apply_inputs(PlayerSimulationState& state, PlayerEvents& events) {
 
     input_queue_.clear_events();
 }
-void Sim::generate_fire_commands() {
+void Sim::generate_fire_commands(float const dt) {
     SANDBOX_PROFILE_SCOPE("PlayerShipSim::generate_fire_commands");
-    update_laser_firing();
+    if (laser_firing_mode == LaserFiringState::idle) {
+        fire_volleys_ = {};
+        return;
+    }
+
+    auto const full_auto{laser_trigger_mode == ShipTriggerMode::FullAuto};
+    auto const remaining{lasers_per_burst - std::min(lasers_fired_this_burst, lasers_per_burst)};
+    auto const limit{full_auto ? std::numeric_limits<std::uint32_t>::max() : remaining};
+    fire_volleys_ = schedule_volleys(laser_shot_cooldown, dt, config_.laser.fire_cooldown, limit);
+    lasers_fired_this_burst += std::min(fire_volleys_.count, remaining);
+    if (!full_auto && lasers_fired_this_burst >= lasers_per_burst) {
+        set_laser_mode(LaserFiringState::idle);
+    }
 }
 
 // Action
 void Sim::apply_movement(ActionInputs const inputs) {
     SANDBOX_PROFILE_SCOPE("PlayerShipSim::apply_movement");
+    if (fire_volleys_.count > 0) {
+        switch (laser_mode) {
+            case ShipLaserMode::Single:
+                materialize_fire_commands(inputs, {&middle_socket, 1});
+                break;
+            case ShipLaserMode::Double:
+            case ShipLaserMode::Hyper: {
+                std::array const sockets{left_socket, right_socket};
+                materialize_fire_commands(inputs, sockets);
+                break;
+            }
+            default:
+                fatal_error("Unhandled player laser mode.");
+        }
+    }
+
     tables_.locations.view<EntityType::PlayerShip>()[unique_entity_id] =
         planned_state_.physical.transform.location;
     tables_.velocities.view<EntityType::PlayerShip>()[unique_entity_id] =
@@ -203,10 +241,6 @@ void Sim::apply_movement(ActionInputs const inputs) {
     presentation_ = planned_state_.presentation;
     controller_ = planned_state_.controller;
     tables_.gather_motion(EntityType::PlayerShip, {&unique_entity_id, 1});
-    if (std::exchange(fire_requested_, false)) {
-        materialize_fire_command(inputs);
-        inputs.events.push_back(PlayerEventKind::ShotFired);
-    }
 }
 
 // Resolution
@@ -414,66 +448,42 @@ void Sim::set_laser_mode(LaserFiringState const mode) noexcept {
     laser_firing_mode = mode;
 }
 
-void Sim::update_laser_firing() {
-    auto const cooldown_finished{laser_shot_cooldown <= 0.f};
-    switch (laser_firing_mode) {
-        case LaserFiringState::idle: {
-            break;
-        }
-        case LaserFiringState::burst: {
-            if (cooldown_finished) {
-                fire_laser();
-                laser_shot_cooldown = config_.laser.fire_cooldown;
-
-                if (lasers_fired_this_burst >= lasers_per_burst) {
-                    set_laser_mode(LaserFiringState::idle);
-                }
-            }
-            break;
-        }
-    }
-}
-
-void Sim::fire_laser() {
-    fire_requested_ = true;
-    ++lasers_fired_this_burst;
-    laser_shot_cooldown = config_.laser.fire_cooldown;
-}
-
-void Sim::materialize_fire_command(ActionInputs const inputs) {
-    switch (laser_mode) {
-        case ShipLaserMode::Single: {
-            std::array<Transform3d, 1> const fire_points{
-                (middle_socket * presentation_.body_transform * physical_state().transform)};
-            fire_lasers_from(inputs, fire_points);
-            break;
-        }
-        case ShipLaserMode::Double:
-        case ShipLaserMode::Hyper: {
-            std::array<Transform3d, 2> const fire_points{
-                left_socket * presentation_.body_transform * physical_state().transform,
-                right_socket * presentation_.body_transform * physical_state().transform};
-            fire_lasers_from(inputs, fire_points);
-            break;
-        }
-        default: {
-            fatal_error("Unhandled player laser mode.");
-        }
-    }
-}
-
-void Sim::fire_lasers_from(ActionInputs const inputs,
-                           std::span<Transform3d const> const fire_points) {
-    auto const laser_count{static_cast<std::uint32_t>(fire_points.size())};
-    auto const laser_columns{inputs.laser_simulation.append_spawn_requests(laser_count)};
+void Sim::materialize_fire_commands(ActionInputs const inputs,
+                                    std::span<Transform3d const> const sockets) {
+    auto const volley_count{fire_volleys_.count};
+    auto const laser_count{static_cast<std::uint64_t>(volley_count) * sockets.size()};
+    assert(std::in_range<std::uint32_t>(laser_count));
+    auto const laser_columns{
+        inputs.laser_simulation.append_spawn_requests(static_cast<std::uint32_t>(laser_count))};
     auto const locations{laser_columns.view_locations().resolve()};
     auto const rotations{laser_columns.view_rotations().resolve()};
     auto const base_velocities{laser_columns.view_base_velocities().resolve()};
+    auto const fire_offsets{laser_columns.fire_offsets()};
 
-    for (std::uint32_t i{}; i < laser_count; ++i) {
-        set_vector(locations, i, Vector3f{fire_points[i].location});
-        set_rotation(rotations, i, Rotator3f{fire_points[i].rotator()});
-        set_vector(base_velocities, i, Vector3f{physical_state().velocity});
+    auto const start_ship{physical_state().transform};
+    auto const velocity{Vector3f{planned_state_.physical.velocity}};
+    auto const last_offset{std::nextafter(inputs.dt, 0.f)};
+    std::uint32_t row{};
+    for (std::uint32_t volley{}; volley < volley_count; ++volley) {
+        auto const offset{std::min(static_cast<float>(fire_volleys_.offset(volley)), last_offset)};
+        auto const fraction{static_cast<double>(offset) / inputs.dt};
+        auto const ship{player_movement::interpolate_pose(
+            start_ship, planned_state_.physical.transform, fraction)};
+        auto const body{
+            player_movement::interpolate_pose(presentation_.body_transform,
+                                              planned_state_.presentation.body_transform,
+                                              fraction) *
+            ship};
+        for (auto const& socket : sockets) {
+            auto const muzzle{socket * body};
+            set_vector(locations, row, Vector3f{muzzle.location});
+            set_rotation(rotations, row, Rotator3f{muzzle.rotator()});
+            set_vector(base_velocities, row, velocity);
+            fire_offsets[row] = offset;
+            ++row;
+        }
+
+        inputs.events.push_back(PlayerEventKind::ShotFired);
     }
 
     std::ranges::fill(laser_columns.damages(), config_.laser.damage);

@@ -43,6 +43,7 @@ struct LevelSimTestAccess {
         std::ranges::copy(requests.max_distances(), destination.max_distances().begin());
         std::ranges::copy(requests.instigator_ids(), destination.instigator_ids().begin());
         std::ranges::copy(requests.sources(), destination.sources().begin());
+        std::ranges::copy(requests.fire_offsets(), destination.fire_offsets().begin());
     }
 };
 

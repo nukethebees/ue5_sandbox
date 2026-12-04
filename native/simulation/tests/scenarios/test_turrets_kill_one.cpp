@@ -100,7 +100,10 @@ TEST(WorldlessSpaceGameSimulation, TurretsKillEnemy) {
 }
 
 TEST(WorldlessSpaceGameSimulation, TurretsZeroDamage) {
-    LevelSim simulation{make_turret_duel(0), *std::pmr::new_delete_resource()};
+    auto data{make_turret_duel(0)};
+    data.clock_settings.tick_rate = Frequency::make(60.0);
+    data.turrets.laser.fire_cooldown = NonNegativeFinite<float>::make(1.f / 240.f);
+    LevelSim simulation{std::move(data), *std::pmr::new_delete_resource()};
     auto const& turrets{simulation.turrets()};
     auto const ids{turrets.get_entities().entity_ids()};
     auto const blue{ids[0]};
@@ -111,6 +114,9 @@ TEST(WorldlessSpaceGameSimulation, TurretsZeroDamage) {
         simulation.entity_tables().health.const_view<EntityType::Turret>().health(red)};
     simulation.start();
     simulation.advance(3.0);
+    auto const previous_shots{simulation.lasers().get_number_spawned()};
+    simulation.advance(simulation.clock().tick_period());
+    EXPECT_EQ(simulation.lasers().get_number_spawned(), previous_shots + 8u);
 
     ASSERT_EQ(turrets.num_instances(), 2);
     EXPECT_EQ(simulation.entity_tables().health.const_view<EntityType::Turret>().health(blue),

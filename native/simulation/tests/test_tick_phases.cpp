@@ -1,6 +1,7 @@
 #include "support/simulation_checks.h"
 #include "support/simulation_test_support.h"
 #include <ioj/column_math.h>
+#include <ioj/sim/player/player_event_kind.h>
 #include <ioj/sim/player/player_input_kind.h>
 #include <ioj/sim/tasks/instruction.h>
 #include <ioj/sim/testing/entity_observations.h>
@@ -78,52 +79,72 @@ void queue_capital_laser(LevelSim& simulation) {
 TEST(TickPhases, CompletedBurstsStopUntilTheNextFirePress) {
     for (auto const rate : {ShipTriggerMode::Single, ShipTriggerMode::Burst3}) {
         auto data{make_world()};
+        data.runtime.clock_settings.tick_rate = Frequency::make(60.0);
         add_moving_player(data);
         data.runtime.player->laser_trigger_mode = rate;
         data.runtime.player->config.laser.fire_cooldown =
-            ::ioj::NonNegativeFinite<float>::make(0.05f);
+            ::ioj::NonNegativeFinite<float>::make(1.f / 240.f);
 
         LevelSim simulation{std::move(data).compile(), *std::pmr::new_delete_resource()};
+        auto const tick_period{simulation.clock().tick_period()};
 
         simulation.start();
         constexpr std::array fire_input{player::PlayerInputKind::FirePressed};
         simulation.append_player_input({.events = fire_input});
-        simulation.advance(1.0);
+        simulation.advance(tick_period);
 
         auto const shots{rate == ShipTriggerMode::Single ? 1u : 3u};
         EXPECT_EQ(simulation.read_access().frame_events().player.size(), shots);
-        EXPECT_EQ(simulation.lasers().get_number_spawned(), shots);
+        EXPECT_EQ(simulation.lasers().get_number_spawned(), 0u);
         EXPECT_EQ(simulation.player_ship_simulation()->laser_firing_mode, LaserFiringState::idle);
-        simulation.advance(1.0);
+        simulation.advance(tick_period);
         EXPECT_EQ(simulation.lasers().get_number_spawned(), shots);
+        EXPECT_TRUE(simulation.read_access().frame_events().player.empty());
 
         simulation.append_player_input({.events = fire_input});
-        simulation.advance(1.0);
+        simulation.advance(tick_period);
+        EXPECT_EQ(simulation.read_access().frame_events().player.size(), shots);
+        simulation.advance(tick_period);
         EXPECT_EQ(simulation.lasers().get_number_spawned(), shots * 2);
     }
 }
 
 TEST(TickPhases, AutomaticFireContinuesUntilReleased) {
     auto data{make_world()};
+    data.runtime.clock_settings.tick_rate = Frequency::make(60.0);
     add_moving_player(data);
     data.runtime.player->laser_trigger_mode = ShipTriggerMode::FullAuto;
-    data.runtime.player->config.laser.fire_cooldown = ::ioj::NonNegativeFinite<float>::make(0.05f);
+    data.runtime.player->laser_mode = ShipLaserMode::Double;
+    data.runtime.player->config.laser.fire_cooldown = NonNegativeFinite<float>::make(1.f / 240.f);
 
     LevelSim simulation{std::move(data).compile(), *std::pmr::new_delete_resource()};
+    auto const tick_period{simulation.clock().tick_period()};
 
     simulation.start();
     constexpr std::array fire_input{player::PlayerInputKind::FirePressed};
     simulation.append_player_input({.events = fire_input});
-    simulation.advance(1.0);
-    EXPECT_GT(simulation.lasers().get_number_spawned(), 3u);
+    simulation.advance(tick_period);
+    EXPECT_EQ(simulation.lasers().get_number_spawned(), 0u);
+    simulation.advance(tick_period);
+    EXPECT_EQ(simulation.lasers().get_number_spawned(), 8u);
+    auto const& events{simulation.read_access().frame_events().player};
+    ASSERT_EQ(events.size(), 4u);
+    for (auto const event : events) {
+        EXPECT_EQ(event, player::PlayerEventKind::ShotFired);
+    }
+
     EXPECT_EQ(simulation.player_ship_simulation()->laser_firing_mode, LaserFiringState::burst);
 
     constexpr std::array release_input{player::PlayerInputKind::FireReleased};
     simulation.append_player_input({.events = release_input});
+    simulation.advance(tick_period);
+    EXPECT_TRUE(simulation.read_access().frame_events().player.empty());
+    EXPECT_EQ(simulation.lasers().get_number_spawned(), 16u);
     simulation.advance(1.0);
-    auto const shots{simulation.lasers().get_number_spawned()};
-    simulation.advance(1.0);
-    EXPECT_EQ(simulation.lasers().get_number_spawned(), shots);
+    EXPECT_EQ(simulation.lasers().get_number_spawned(), 16u);
+    simulation.append_player_input({.events = fire_input});
+    simulation.advance(tick_period);
+    EXPECT_EQ(simulation.read_access().frame_events().player.size(), 4u);
 }
 
 TEST(TickPhases, AuthoredSpawnHasPhysicalPresenceBeforeItsFirstThinking) {
@@ -217,7 +238,13 @@ TEST(TickPhases, CarrierSpawnIsDeferredAndClearsTheCarrier) {
 
 TEST(TickPhases, ThinkingFireIsDeferredWithActionMovementSnapshot) {
     auto data{make_world()};
+    data.runtime.clock_settings.tick_rate = Frequency::make(60.0);
     add_moving_player(data, {}, 1000.f);
+    data.runtime.player->laser_trigger_mode = ShipTriggerMode::FullAuto;
+    constexpr float cooldown{1.f / 240.f};
+    constexpr float projectile_speed{2400.f};
+    data.runtime.player->config.laser.fire_cooldown = NonNegativeFinite<float>::make(cooldown);
+    data.runtime.player->config.laser.projectile_speed = PositiveFinite<float>{projectile_speed};
 
     LevelSim simulation{std::move(data).compile(), *std::pmr::new_delete_resource()};
 
@@ -234,15 +261,24 @@ TEST(TickPhases, ThinkingFireIsDeferredWithActionMovementSnapshot) {
     simulation.start();
     simulation.advance(clk_period);
 
-    EXPECT_NEAR(player.physical_state().transform.location.y(), 100.0, 0.001);
+    auto const first_tick_y{player.physical_state().transform.location.y()};
+    EXPECT_GT(first_tick_y, 0.0);
 
     EXPECT_EQ(simulation.read_access().lasers().get_entities().num(), 0);
     simulation.advance(clk_period);
 
     auto const lasers{simulation.read_access().lasers().get_entities()};
-    ASSERT_EQ(lasers.num(), 1);
-    EXPECT_NEAR(lasers.view_locations().ys()[0], 200.f, 0.001f);
-    EXPECT_FLOAT_EQ(lasers.view_velocities().ys()[0], 1000.f);
+    ASSERT_EQ(lasers.num(), 4u);
+    for (std::uint32_t row{}; row < 4u; ++row) {
+        auto const offset{static_cast<float>(row) * cooldown};
+        auto const age{static_cast<float>(clk_period) - offset};
+        EXPECT_NEAR(lasers.view_locations().xs()[row], 10.f + projectile_speed * age, 0.001f);
+        EXPECT_NEAR(lasers.view_locations().ys()[row], first_tick_y, 0.001f);
+        EXPECT_NEAR(lasers.view_velocities().ys()[row], first_tick_y / clk_period, 0.001f);
+        EXPECT_NEAR(lasers.spawn_times()[row] - lasers.spawn_times()[0], offset, 0.000001f);
+        EXPECT_NEAR(
+            lasers.lifetimes_remaining()[row], lasers.initial_lifetimes()[row] - age, 0.000001f);
+    }
 }
 
 TEST(TickPhases, ActionMovementIsVisibleToSameTickOverlapDetection) {
@@ -433,19 +469,29 @@ TEST(TickPhases, ShortLivedProjectileSweepsItsRemainingLifetimeFromTheMuzzle) {
     lasers::LaserSpawnRequests shot;
     tests::add_laser_spawn(
         shot, {}, {}, {}, 25, 1000.f, 50.f, {}, {Team::Green, EntityType::PlayerShip});
+    tests::add_laser_spawn(
+        shot, {}, {}, {}, 25, 1000.f, 50.f, {}, {Team::Green, EntityType::PlayerShip}, 0.09f);
     LevelSimTestAccess::queue_laser_spawns(simulation, shot.const_view());
+    auto const target{simulation.capital_ships().get_entities().entity_ids()[0]};
+    auto const target_health{[&] {
+        return simulation.entity_tables().health.const_view<EntityType::CapitalShip>().health(
+            target);
+    }};
     simulation.start();
     simulation.advance(clk_period);
-    EXPECT_EQ(simulation.read_access()
-                  .entity_tables()
-                  .health.const_view<EntityType::CapitalShip>()
-                  .health(simulation.read_access().capitals().get_entities().entity_ids()[0])
-                  .value(),
-              75);
-    EXPECT_EQ(simulation.lasers().num_instances(), 0);
-    EXPECT_EQ(simulation.read_access().lasers().get_entities().num(), 0);
+    EXPECT_EQ(target_health().value(), 75);
+    {
+        auto const lasers{simulation.lasers().get_entities()};
+        ASSERT_EQ(lasers.num(), 1u);
+        EXPECT_NEAR(lasers.view_locations().xs()[0], 20.f, 0.001f);
+        EXPECT_NEAR(lasers.lifetimes_remaining()[0], 0.04f, 0.000001f);
+    }
+
     simulation.advance(clk_period);
-    EXPECT_EQ(simulation.read_access().lasers().get_entities().num(), 0);
+    EXPECT_EQ(target_health().value(), 50);
+    EXPECT_EQ(simulation.lasers().num_instances(), 0u);
+    simulation.advance(clk_period);
+    EXPECT_EQ(target_health().value(), 50);
 }
 
 TEST(TickPhases, CapitalDeathIsPublishedBeforeLogicEvaluation) {
