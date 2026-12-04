@@ -36,7 +36,8 @@ auto native_handle(SDL_Window* window) -> HWND {
         SDL_GetWindowProperties(window), SDL_PROP_WINDOW_WIN32_HWND_POINTER, nullptr));
 }
 
-auto set_diagnostics_taskbar_entry(SDL_Window* window, bool const enabled) -> PlatformResult {
+auto set_diagnostics_taskbar_entry(SDL_Window* window, bool const enabled, wchar_t const* app_id)
+    -> PlatformResult {
     auto const hwnd{native_handle(window)};
     if (enabled) {
         // A non-activating window needs WS_EX_APPWINDOW to appear on the taskbar at first show.
@@ -53,7 +54,7 @@ auto set_diagnostics_taskbar_entry(SDL_Window* window, bool const enabled) -> Pl
     if (SUCCEEDED(result)) {
         PROPVARIANT identity{};
         if (enabled) {
-            result = InitPropVariantFromString(L"NukeTheBees.IsleOfJebbers.Diagnostics", &identity);
+            result = InitPropVariantFromString(app_id, &identity);
         }
         if (SUCCEEDED(result)) {
             // An empty value releases the window property before SDL destroys its HWND.
