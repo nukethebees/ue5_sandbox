@@ -4,17 +4,22 @@
 #pragma once
 
 #include "ioj/s7/record_schema.h"
+#include "ioj/settings/energy_bomb.h"
 
 #include <array>
 #include <string_view>
 
 namespace ioj::settings {
 struct PlayerPresentation {
-    static constexpr std::array<std::string_view, 1> member_names{"boost_effect_colour_intensity"};
+    static constexpr std::array<std::string_view, 2> member_names{
+        "boost_effect_colour_intensity",
+        "death_bomb",
+    };
 
     bool operator==(PlayerPresentation const&) const = default;
 
     float boost_effect_colour_intensity{75.f};
+    EnergyBomb death_bomb{2500.f, 1.2f};
 };
 } // namespace ioj::settings
 namespace ioj::s7 {
@@ -22,7 +27,10 @@ template <>
 struct RecordSchema<settings::PlayerPresentation> {
     static constexpr std::string_view tag{"player-ship-presentation"};
 
-    static constexpr std::array<std::string_view, 1> field_names{"boost-effect-colour-intensity"};
+    static constexpr std::array<std::string_view, 2> field_names{
+        "boost-effect-colour-intensity",
+        "death-bomb",
+    };
 
     static constexpr bool writable{true};
 };

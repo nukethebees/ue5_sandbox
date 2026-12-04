@@ -245,7 +245,10 @@ FPrimitiveSceneProxy* UEnergyBombRendererComponent::CreateSceneProxy() {
     for (auto const& instance : instances_) {
         auto const& settings{instance.settings};
         rows.Emplace(FVector3f{instance.local_centre}, settings.radius);
-        rows.Emplace(instance.start_time, settings.duration, settings.intensity, 0.0f);
+        rows.Emplace(instance.start_time,
+                     settings.duration,
+                     settings.intensity,
+                     settings.outer_wave_multiplier);
         rows.Emplace(settings.colour.R, settings.colour.G, settings.colour.B, 0.0f);
     }
     return new SandboxShaders::EnergyBomb::FSceneProxy{this, material_, MoveTemp(rows)};
@@ -259,7 +262,8 @@ FBoxSphereBounds UEnergyBombRendererComponent::CalcBounds(FTransform const& loca
     FBox box{ForceInit};
     for (auto const& instance : instances_) {
         auto const centre{local_to_world.TransformPosition(instance.local_centre)};
-        auto const extent{FVector{instance.settings.radius}};
+        auto const extent{FVector{instance.settings.radius *
+                                  FMath::Max(1.f, instance.settings.outer_wave_multiplier)}};
         box += centre - extent;
         box += centre + extent;
     }

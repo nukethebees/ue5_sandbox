@@ -49,17 +49,18 @@ FVertexFactoryIntermediates GetVertexFactoryIntermediates(FVertexFactoryInput in
         EnergyBombFlashVertices + EnergyBombSpikeVertices * EnergyBombSpikeCount;
 
     FEnergyBombVertex vertex;
+    float vertex_radius = centre_radius.w;
     if (input.VertexId < EnergyBombFlashVertices) {
         vertex = energy_bomb_flash(input.VertexId, t, ResolvedView.ViewRight, ResolvedView.ViewUp);
     } else if (input.VertexId < shell_start) {
         vertex = energy_bomb_spike(input.VertexId - EnergyBombFlashVertices, t, tint);
     } else {
         float3 const to_camera = ResolvedView.TranslatedWorldCameraOrigin - centre.xyz;
-        vertex =
-            energy_bomb_shell(input.VertexId - shell_start, t, tint, to_camera, centre_radius.w);
+        vertex_radius *= timing.w;
+        vertex = energy_bomb_shell(input.VertexId - shell_start, t, tint, to_camera, vertex_radius);
     }
 
-    float3 const offset = vertex.Offset * centre_radius.w;
+    float3 const offset = vertex.Offset * vertex_radius;
     result.WorldPosition = float4(centre.xyz + offset, 1.0);
     result.PositionInstanceSpace =
         centre_radius.xyz + mul(offset, DFToFloat3x3(primitive.WorldToLocal));

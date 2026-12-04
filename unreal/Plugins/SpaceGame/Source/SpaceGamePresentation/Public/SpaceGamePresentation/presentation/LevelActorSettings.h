@@ -7,7 +7,6 @@
 #include <SpaceGameRendering/SparkRendererSettings.h>
 
 #include <SandboxCoreEngine/collision_settings.h>
-#include <SandboxShaders/EnergyBomb/EnergyBombRendererComponent.h>
 #include <SandboxShaders/SpaceDust/SpaceDustComponent.h>
 
 #include <CoreMinimal.h>
@@ -25,9 +24,6 @@ struct SPACEGAMEPRESENTATION_API FPlayerShipConfig {
 
     UPROPERTY(EditAnywhere, Category = "Visuals")
     FLinearColor engine_colour{FLinearColor::Blue};
-
-    UPROPERTY(EditAnywhere, Category = "Visuals")
-    FEnergyBombSettings death_bomb{2500.f, 1.2f};
 
     UPROPERTY(EditAnywhere, Category = "Visuals", meta = (ShowOnlyInnerProperties))
     FSpaceDustSettings space_dust;
@@ -61,12 +57,6 @@ struct SPACEGAMEPRESENTATION_API FCapitalShipConfig {
     TObjectPtr<UMaterialInterface> material{nullptr};
 
     UPROPERTY(EditAnywhere, Category = "Visuals")
-    FEnergyBombSettings small_death_bomb{800.f, 0.45f};
-
-    UPROPERTY(EditAnywhere, Category = "Visuals")
-    FEnergyBombSettings main_death_bomb{};
-
-    UPROPERTY(EditAnywhere, Category = "Visuals")
     TObjectPtr<UTestTeamVisualData> team_visual_data{nullptr};
 
     UPROPERTY(EditAnywhere, Category = "Collision")
@@ -90,9 +80,6 @@ struct SPACEGAMEPRESENTATION_API FFighterConfig {
     TObjectPtr<UStaticMesh> mesh{nullptr};
 
     UPROPERTY(EditAnywhere, Category = "Visuals")
-    FEnergyBombSettings death_bomb{1200.f, 0.8f};
-
-    UPROPERTY(EditAnywhere, Category = "Visuals")
     TObjectPtr<UTestTeamVisualData> team_visual_data{nullptr};
 
     UPROPERTY(EditAnywhere, Category = "Debug")
@@ -108,9 +95,6 @@ struct SPACEGAMEPRESENTATION_API FRepairCraftConfig {
 
     UPROPERTY(EditAnywhere, Category = "Visuals", meta = (ClampMin = "0.1", Units = "cm"))
     float beam_radius{30.f};
-
-    UPROPERTY(EditAnywhere, Category = "Visuals")
-    FEnergyBombSettings death_bomb{1600.f, 1.f};
 };
 
 USTRUCT(BlueprintType)
@@ -122,9 +106,6 @@ struct SPACEGAMEPRESENTATION_API FTurretConfig {
 
     UPROPERTY(EditAnywhere, Category = "Visuals", meta = (ClampMin = "0.1", Units = "cm"))
     float beam_radius{15.f};
-
-    UPROPERTY(EditAnywhere, Category = "Visuals")
-    FEnergyBombSettings death_bomb{2000.f, 1.f};
 
     UPROPERTY(EditAnywhere, Category = "Visuals")
     FVector death_effect_offset{FVector::ZeroVector};

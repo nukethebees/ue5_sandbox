@@ -4,17 +4,18 @@
 #pragma once
 
 #include "ioj/s7/record_schema.h"
+#include "ioj/settings/energy_bomb.h"
 
 #include <array>
 #include <string_view>
 
 namespace ioj::settings {
 struct TurretPresentation {
-    static constexpr std::array<std::string_view, 1> member_names{"death_effect_scale"};
+    static constexpr std::array<std::string_view, 1> member_names{"death_bomb"};
 
     bool operator==(TurretPresentation const&) const = default;
 
-    float death_effect_scale{1.f};
+    EnergyBomb death_bomb{2000.f, 1.f};
 };
 } // namespace ioj::settings
 namespace ioj::s7 {
@@ -22,7 +23,7 @@ template <>
 struct RecordSchema<settings::TurretPresentation> {
     static constexpr std::string_view tag{"turrets-presentation"};
 
-    static constexpr std::array<std::string_view, 1> field_names{"death-effect-scale"};
+    static constexpr std::array<std::string_view, 1> field_names{"death-bomb"};
 
     static constexpr bool writable{true};
 };

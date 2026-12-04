@@ -4,6 +4,7 @@
 #pragma once
 
 #include "ioj/s7/record_schema.h"
+#include "ioj/settings/energy_bomb.h"
 
 #include <array>
 #include <cstdint>
@@ -11,18 +12,22 @@
 
 namespace ioj::settings {
 struct CapitalPresentation {
-    static constexpr std::array<std::string_view, 4> member_names{
+    static constexpr std::array<std::string_view, 6> member_names{
         "n_small_explosions",
         "time_between_explosions",
         "large_explosion_delay",
+        "small_death_bomb",
+        "main_death_bomb",
         "proxy_arrow_size",
     };
 
     bool operator==(CapitalPresentation const&) const = default;
 
-    std::int32_t n_small_explosions{6};
-    float time_between_explosions{0.1f};
+    std::int32_t n_small_explosions{18};
+    float time_between_explosions{0.5f / 17.f};
     float large_explosion_delay{0.15f};
+    EnergyBomb small_death_bomb{1600.f, 0.45f, 2.f, 0.12f};
+    EnergyBomb main_death_bomb{24000.f, 2.8f, 2.f, 1.f};
     float proxy_arrow_size{5.f};
 };
 } // namespace ioj::settings
@@ -31,10 +36,12 @@ template <>
 struct RecordSchema<settings::CapitalPresentation> {
     static constexpr std::string_view tag{"capital-ships-presentation"};
 
-    static constexpr std::array<std::string_view, 4> field_names{
+    static constexpr std::array<std::string_view, 6> field_names{
         "n-small-explosions",
         "time-between-explosions",
         "large-explosion-delay",
+        "small-death-bomb",
+        "main-death-bomb",
         "proxy-arrow-size",
     };
 

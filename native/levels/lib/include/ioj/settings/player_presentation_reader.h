@@ -5,6 +5,7 @@
 
 #include "ioj/s7/field_constraints.h"
 #include "ioj/s7/record_reader.h"
+#include "ioj/settings/energy_bomb_reader.h"
 #include "ioj/settings/player_presentation.h"
 
 #include <cstddef>

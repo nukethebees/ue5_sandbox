@@ -1,5 +1,6 @@
 #include "SpaceGamePresentation/presentation/CapitalPresentation.h"
 
+#include "EnergyBombConversion.h"
 #include <ioj/column_math.h>
 #include <ioj/presentation/capital_explosion_timing.h>
 #include <SpaceGamePresentation/entities/TestBatchActorCore.h>
@@ -161,6 +162,18 @@ void FCapitalPresentation::tick_death_sequences(float dt) {
         {-1.0, -0.1, -0.25},
         {0.40, -1.0, 0.20},
         {-0.25, 0.25, -1.0},
+        {0.88, 1.0, -0.15},
+        {-0.42, -0.80, 1.0},
+        {1.0, -0.45, -0.30},
+        {-0.72, -1.0, -0.15},
+        {0.65, 0.30, -1.0},
+        {-1.0, 0.60, 0.25},
+        {0.15, 1.0, 0.55},
+        {0.10, 0.65, 1.0},
+        {1.0, 0.15, -0.70},
+        {-0.10, -1.0, 0.55},
+        {-0.80, -0.10, -1.0},
+        {-1.0, -0.65, 0.40},
         {1.0, 0.20, 0.15},
     };
     presentation::CapitalExplosionTiming const timing{
@@ -179,15 +192,15 @@ void FCapitalPresentation::tick_death_sequences(float dt) {
                 hull_points[sequence.small_bombs_spawned % UE_ARRAY_COUNT(hull_points)]};
             auto const local_position{bounds.Origin + bounds.BoxExtent * point};
             bombs_.spawn_bomb(transform.TransformPosition(local_position),
-                              actor_config->small_death_bomb);
+                              to_unreal(settings_->small_death_bomb));
             ++sequence.small_bombs_spawned;
         }
 
         if (sequence.elapsed >= timing.main_delay()) {
-            auto finale{actor_config->main_death_bomb};
+            auto finale{to_unreal(settings_->main_death_bomb)};
             auto const world_extent{bounds.BoxExtent * transform.GetScale3D().GetAbs()};
             finale.radius =
-                FMath::Max(finale.radius, static_cast<float>(2.0 * world_extent.GetMax()));
+                FMath::Max(finale.radius, static_cast<float>(4.0 * world_extent.GetMax()));
             bombs_.spawn_bomb(transform.TransformPosition(bounds.Origin), finale);
             dying_hulls_.RemoveInstance(index);
             death_sequences_.RemoveAtSwap(index);

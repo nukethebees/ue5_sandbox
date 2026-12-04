@@ -28,6 +28,12 @@ struct SANDBOXSHADERS_API FEnergyBombSettings {
 
     UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Energy Bomb", meta = (ClampMin = "0"))
     float intensity{20.0f};
+
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Energy Bomb", meta = (ClampMin = "0"))
+    float outer_wave_multiplier{1.0f};
+
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Energy Bomb", meta = (ClampMin = "0"))
+    float glare_strength{0.0f};
 };
 
 UCLASS(ClassGroup = (Rendering), meta = (BlueprintSpawnableComponent))

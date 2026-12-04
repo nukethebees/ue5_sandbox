@@ -6,9 +6,11 @@
 #include "ioj/s7/record_schema.h"
 #include "ioj/settings/capital_presentation.h"
 #include "ioj/settings/entity_overlay.h"
+#include "ioj/settings/fighter_presentation.h"
 #include "ioj/settings/laser_presentation.h"
 #include "ioj/settings/player_presentation.h"
 #include "ioj/settings/radar.h"
+#include "ioj/settings/repair_craft_presentation.h"
 #include "ioj/settings/turret_presentation.h"
 
 #include <array>
@@ -16,9 +18,11 @@
 
 namespace ioj::settings {
 struct Presentation {
-    static constexpr std::array<std::string_view, 6> member_names{
+    static constexpr std::array<std::string_view, 8> member_names{
         "player_ship",
         "laser_projectiles",
+        "fighters",
+        "repair_craft",
         "capital_ships",
         "turrets",
         "entity_overlay",
@@ -29,6 +33,8 @@ struct Presentation {
 
     PlayerPresentation player_ship{};
     LaserPresentation laser_projectiles{};
+    FighterPresentation fighters{};
+    RepairCraftPresentation repair_craft{};
     CapitalPresentation capital_ships{};
     TurretPresentation turrets{};
     EntityOverlay entity_overlay{};
@@ -40,9 +46,11 @@ template <>
 struct RecordSchema<settings::Presentation> {
     static constexpr std::string_view tag{"presentation"};
 
-    static constexpr std::array<std::string_view, 6> field_names{
+    static constexpr std::array<std::string_view, 8> field_names{
         "player-ship",
         "laser-projectiles",
+        "fighters",
+        "repair-craft",
         "capital-ships",
         "turrets",
         "entity-overlay",

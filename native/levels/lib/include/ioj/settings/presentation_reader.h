@@ -6,10 +6,12 @@
 #include "ioj/s7/record_reader.h"
 #include "ioj/settings/capital_presentation_reader.h"
 #include "ioj/settings/entity_overlay_reader.h"
+#include "ioj/settings/fighter_presentation_reader.h"
 #include "ioj/settings/laser_presentation_reader.h"
 #include "ioj/settings/player_presentation_reader.h"
 #include "ioj/settings/presentation.h"
 #include "ioj/settings/radar_reader.h"
+#include "ioj/settings/repair_craft_presentation_reader.h"
 #include "ioj/settings/turret_presentation_reader.h"
 
 namespace ioj::s7 {

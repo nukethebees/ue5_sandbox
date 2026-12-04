@@ -6,6 +6,7 @@
 #include "ioj/s7/field_constraints.h"
 #include "ioj/s7/record_reader.h"
 #include "ioj/settings/capital_presentation.h"
+#include "ioj/settings/energy_bomb_reader.h"
 
 #include <cstddef>
 
@@ -14,7 +15,13 @@ template <>
 struct TypeReader<settings::CapitalPresentation> : RecordReader<settings::CapitalPresentation> {
     template <std::size_t I>
     static void checks(auto&& check) {
-        if constexpr (I >= 1ULL && I <= 3ULL) {
+        if constexpr (I == 0ULL) {
+            check(constraints::nonnegative);
+        }
+        if constexpr (I >= 1ULL && I <= 2ULL) {
+            check(constraints::nonnegative, constraints::finite);
+        }
+        if constexpr (I == 5ULL) {
             check(constraints::finite);
         }
     }

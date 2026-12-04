@@ -8,17 +8,30 @@
 
     :presentation (presentation
       :player-ship (player-ship-presentation
-        :boost-effect-colour-intensity 75)
+        :boost-effect-colour-intensity 75
+        :death-bomb (energy-bomb :radius 2500 :duration 1.2 :colour '(0.18 0.65 1)
+                                 :intensity 20 :outer-wave-multiplier 1 :glare-strength 0.2))
+      :fighters (fighters-presentation
+        :death-bomb (energy-bomb :radius 2400 :duration 0.8 :colour '(0.18 0.65 1)
+                                 :intensity 20 :outer-wave-multiplier 1 :glare-strength 0.2))
+      :repair-craft (repair-craft-presentation
+        :death-bomb (energy-bomb :radius 1600 :duration 1 :colour '(0.18 0.65 1)
+                                 :intensity 20 :outer-wave-multiplier 1 :glare-strength 0.2))
       :laser-projectiles (laser-projectiles-presentation
         :min-cull-distance 0
         :max-cull-distance 50000)
       :capital-ships (capital-ships-presentation
-        :n-small-explosions 6
-        :time-between-explosions 0.1
+        :n-small-explosions 18
+        :time-between-explosions (/ 0.5 17)
         :large-explosion-delay 0.15
+        :small-death-bomb (energy-bomb :radius 1600 :duration 0.45 :colour '(0.18 0.65 1)
+                                       :intensity 20 :outer-wave-multiplier 2 :glare-strength 0.12)
+        :main-death-bomb (energy-bomb :radius 24000 :duration 2.8 :colour '(0.18 0.65 1)
+                                      :intensity 20 :outer-wave-multiplier 2 :glare-strength 1)
         :proxy-arrow-size 5)
       :turrets (turrets-presentation
-        :death-effect-scale 1)
+        :death-bomb (energy-bomb :radius 2000 :duration 1 :colour '(0.18 0.65 1)
+                                 :intensity 20 :outer-wave-multiplier 1 :glare-strength 0.2))
       :entity-overlay (entity-overlay
         :maximum-range 1000000
         :bar-size-pixels '(64 8)

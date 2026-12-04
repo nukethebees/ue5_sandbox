@@ -175,6 +175,8 @@
 | --- | --- | --- |
 | `:player-ship` | `PlayerPresentation` | |
 | `:laser-projectiles` | `LaserPresentation` | |
+| `:fighters` | `FighterPresentation` | |
+| `:repair-craft` | `RepairCraftPresentation` | |
 | `:capital-ships` | `CapitalPresentation` | |
 | `:turrets` | `TurretPresentation` | |
 | `:entity-overlay` | `EntityOverlay` | |
@@ -232,6 +234,7 @@
 | Member | Type | Enum values |
 | --- | --- | --- |
 | `:boost-effect-colour-intensity` | `float` | |
+| `:death-bomb` | `EnergyBomb` | |
 
 ## `laser-projectiles-presentation`
 
@@ -240,6 +243,18 @@
 | `:min-cull-distance` | `float` | |
 | `:max-cull-distance` | `float` | |
 
+## `fighters-presentation`
+
+| Member | Type | Enum values |
+| --- | --- | --- |
+| `:death-bomb` | `EnergyBomb` | |
+
+## `repair-craft-presentation`
+
+| Member | Type | Enum values |
+| --- | --- | --- |
+| `:death-bomb` | `EnergyBomb` | |
+
 ## `capital-ships-presentation`
 
 | Member | Type | Enum values |
@@ -247,13 +262,15 @@
 | `:n-small-explosions` | `std::int32_t` | |
 | `:time-between-explosions` | `float` | |
 | `:large-explosion-delay` | `float` | |
+| `:small-death-bomb` | `EnergyBomb` | |
+| `:main-death-bomb` | `EnergyBomb` | |
 | `:proxy-arrow-size` | `float` | |
 
 ## `turrets-presentation`
 
 | Member | Type | Enum values |
 | --- | --- | --- |
-| `:death-effect-scale` | `float` | |
+| `:death-bomb` | `EnergyBomb` | |
 
 ## `entity-overlay`
 
@@ -358,6 +375,17 @@
 | --- | --- | --- |
 | `:strength` | `float` | |
 | `:size-degrees` | `float` | |
+
+## `energy-bomb`
+
+| Member | Type | Enum values |
+| --- | --- | --- |
+| `:radius` | `float` | |
+| `:duration` | `float` | |
+| `:outer-wave-multiplier` | `float` | |
+| `:glare-strength` | `float` | |
+| `:colour` | `native_vector3d` | |
+| `:intensity` | `float` | |
 
 ## `soft-target`
 

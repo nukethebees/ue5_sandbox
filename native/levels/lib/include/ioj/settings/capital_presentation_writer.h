@@ -4,4 +4,5 @@
 #pragma once
 
 #include "ioj/settings/capital_presentation.h"
+#include "ioj/settings/energy_bomb_writer.h"
 #include <ioj/s7/writer.h>

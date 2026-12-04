@@ -1,5 +1,6 @@
 #include <SpaceGamePresentation/presentation/LevelPresentation.h>
 
+#include "EnergyBombConversion.h"
 #include <ioj/enum_array.h>
 #include <ioj/enum_strings.h>
 #include <ioj/enum_traits.h>
@@ -289,20 +290,18 @@ void FLevelPresentation::play_death_effects(presentation::FrameEvents const& eve
         audio_.play_entity_death(location);
         switch (events.victims[row].entity_type()) {
             case sim::EntityType::PlayerShip:
-                bombs_.spawn_bomb(location, config.player_ship.death_bomb);
+                bombs_.spawn_bomb(location, to_unreal(config.presentation.player_ship.death_bomb));
                 break;
             case sim::EntityType::Fighter:
-                bombs_.spawn_bomb(location, config.fighters.death_bomb);
+                bombs_.spawn_bomb(location, to_unreal(config.presentation.fighters.death_bomb));
                 break;
             case sim::EntityType::RepairCraft:
-                bombs_.spawn_bomb(location, config.repair_craft.death_bomb);
+                bombs_.spawn_bomb(location, to_unreal(config.presentation.repair_craft.death_bomb));
                 break;
-            case sim::EntityType::Turret: {
-                auto bomb{config.turrets.death_bomb};
-                bomb.radius *= config.presentation.turrets.death_effect_scale;
-                bombs_.spawn_bomb(location + config.turrets.death_effect_offset, bomb);
+            case sim::EntityType::Turret:
+                bombs_.spawn_bomb(location + config.turrets.death_effect_offset,
+                                  to_unreal(config.presentation.turrets.death_bomb));
                 break;
-            }
             case sim::EntityType::CapitalShip:
             case sim::EntityType::TubeSpinner:
                 break;

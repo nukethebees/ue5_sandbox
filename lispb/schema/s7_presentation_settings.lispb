@@ -1,3 +1,18 @@
+(module presentation_energy_bomb
+  :header "native/levels/lib/include/ioj/settings/energy_bomb.h"
+  :header-include "ioj/settings/energy_bomb.h"
+  :namespace ioj::settings
+  (record EnergyBomb :comparison equality
+    :generate-member-names true
+    :generate-s7-reader true :generate-s7-writer true :s7-tag "energy-bomb"
+    (member radius float :initializer 2400.f :finite true :positive true)
+    (member duration float :initializer 0.8f :finite true :positive true)
+    (member outer_wave_multiplier float :initializer 1.f :finite true :positive true)
+    (member glare_strength float :initializer 0.2f :finite true :nonnegative true)
+    (member colour @native_vector3d :initializer "0.18, 0.65, 1." :finite true)
+    (member intensity float :initializer 20.f :finite true :nonnegative true)
+    (projections (cpp))))
+
 (module presentation_player
   :header "native/levels/lib/include/ioj/settings/player_presentation.h"
   :header-include "ioj/settings/player_presentation.h"
@@ -6,6 +21,27 @@
     :generate-member-names true
     :generate-s7-reader true :generate-s7-writer true :s7-tag "player-ship-presentation"
     (member boost_effect_colour_intensity float :initializer 75.f :finite true)
+    (member death_bomb ioj::settings::EnergyBomb :initializer "2500.f, 1.2f")
+    (projections (cpp))))
+
+(module presentation_fighters
+  :header "native/levels/lib/include/ioj/settings/fighter_presentation.h"
+  :header-include "ioj/settings/fighter_presentation.h"
+  :namespace ioj::settings
+  (record FighterPresentation :comparison equality
+    :generate-member-names true
+    :generate-s7-reader true :generate-s7-writer true :s7-tag "fighters-presentation"
+    (member death_bomb ioj::settings::EnergyBomb :initializer "")
+    (projections (cpp))))
+
+(module presentation_repair_craft
+  :header "native/levels/lib/include/ioj/settings/repair_craft_presentation.h"
+  :header-include "ioj/settings/repair_craft_presentation.h"
+  :namespace ioj::settings
+  (record RepairCraftPresentation :comparison equality
+    :generate-member-names true
+    :generate-s7-reader true :generate-s7-writer true :s7-tag "repair-craft-presentation"
+    (member death_bomb ioj::settings::EnergyBomb :initializer "1600.f, 1.f")
     (projections (cpp))))
 
 (module presentation_lasers
@@ -26,9 +62,11 @@
   (record CapitalPresentation :comparison equality
     :generate-member-names true
     :generate-s7-reader true :generate-s7-writer true :s7-tag "capital-ships-presentation"
-    (member n_small_explosions std::int32_t :initializer 6)
-    (member time_between_explosions float :initializer 0.1f :finite true)
-    (member large_explosion_delay float :initializer 0.15f :finite true)
+    (member n_small_explosions std::int32_t :initializer 18 :nonnegative true)
+    (member time_between_explosions float :initializer "0.5f / 17.f" :finite true :nonnegative true)
+    (member large_explosion_delay float :initializer 0.15f :finite true :nonnegative true)
+    (member small_death_bomb ioj::settings::EnergyBomb :initializer "1600.f, 0.45f, 2.f, 0.12f")
+    (member main_death_bomb ioj::settings::EnergyBomb :initializer "24000.f, 2.8f, 2.f, 1.f")
     (member proxy_arrow_size float :initializer 5.f :finite true)
     (projections (cpp))))
 
@@ -39,7 +77,7 @@
   (record TurretPresentation :comparison equality
     :generate-member-names true
     :generate-s7-reader true :generate-s7-writer true :s7-tag "turrets-presentation"
-    (member death_effect_scale float :initializer 1.f :finite true)
+    (member death_bomb ioj::settings::EnergyBomb :initializer "2000.f, 1.f")
     (projections (cpp))))
 
 (module presentation_soft_target
@@ -109,6 +147,8 @@
     :generate-s7-reader true :generate-s7-writer true :s7-tag "presentation"
     (member player_ship ioj::settings::PlayerPresentation :initializer "")
     (member laser_projectiles ioj::settings::LaserPresentation :initializer "")
+    (member fighters ioj::settings::FighterPresentation :initializer "")
+    (member repair_craft ioj::settings::RepairCraftPresentation :initializer "")
     (member capital_ships ioj::settings::CapitalPresentation :initializer "")
     (member turrets ioj::settings::TurretPresentation :initializer "")
     (member entity_overlay ioj::settings::EntityOverlay :initializer "")
