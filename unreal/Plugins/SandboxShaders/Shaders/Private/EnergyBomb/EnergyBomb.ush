@@ -52,8 +52,9 @@ FEnergyBombVertex energy_bomb_spike(uint vertex, float t, float3 tint) {
     float3 const ring[4] = {right, up, -right, -up};
     float const reach = lerp(0.83, 1.0, variation) * (0.25 * grow + 0.59 * age);
     float const width = (0.04 + 0.08 * age) * grow;
-    float3 const root = axis * reach * lerp(0.04, 0.56, age);
-    float3 const shoulder = axis * reach * lerp(0.36, 0.74, age);
+    // Let the bases overlap at the blast centre as the tips grow outward.
+    float3 const root = -axis * width * 0.5;
+    float3 const shoulder = axis * reach * 0.30;
     float3 const a = shoulder + ring[side] * width;
     float3 const b = shoulder + ring[(side + 1u) % 4u] * width;
     float3 const tip = axis * reach;
