@@ -3,6 +3,7 @@
 #include <ioj/column_math.h>
 #include <ioj/countdown.h>
 #include <ioj/frame_array.h>
+#include <ioj/levels/collision_grid_geometry.h>
 #include <ioj/periodic_tick_countdown.h>
 #include <ioj/projectile_intercept.h>
 #include <ioj/rotator_math.h>
@@ -19,6 +20,7 @@
 #include <ioj/sim/phase_checks.h>
 #include <ioj/sim/profiling.h>
 #include <ioj/sim/sim_clock.h>
+#include <ioj/sim/tasks/influence_grid.h>
 #include <ioj/sim/tasks/task_manager.h>
 #include <ioj/tick_countdown.h>
 #include <ioj/vector_math.h>
@@ -42,7 +44,6 @@ static auto is_instruction_complete(tasks::Instruction const instruction,
         case tasks::InstructionKind::Idle:
         case tasks::InstructionKind::MoveTo:
         case tasks::InstructionKind::Jump:
-            // TODO: Check MoveTo arrival; keep Idle incomplete.
             return false;
         case tasks::InstructionKind::Kill:
             return !lookups.has_live_handle(instruction.kill());
@@ -51,6 +52,25 @@ static auto is_instruction_complete(tasks::Instruction const instruction,
             break;
     }
     return false;
+}
+
+static auto defence_position(tasks::InfluenceGrid const& grid,
+                             std::uint32_t const cell_index,
+                             std::uint32_t const fighter_bias,
+                             Vector3f const world_half_size,
+                             float const clearance) -> Vector3f {
+    auto const centre{grid.cell_centre(cell_index)};
+    auto const cell_size{grid.cell_size()};
+    // Keep each fighter's station within the middle half of the defended cell.
+    Vector3f station{};
+    for (unsigned axis{}; axis < 3; ++axis) {
+        auto const byte{(fighter_bias >> (axis * 8)) & 255U};
+        auto const offset{static_cast<double>(byte) / 510.0 - 0.25};
+        auto const position{static_cast<float>(centre[axis] + cell_size[axis] * offset)};
+        auto const limit{std::max(0.f, world_half_size[axis] - clearance)};
+        station[axis] = std::clamp(position, -limit, limit);
+    }
+    return station;
 }
 
 static void advance_instruction(tasks::InstructionHandle& instruction) {
@@ -170,6 +190,10 @@ void Sim::plan_instructions(ThinkingInputs const inputs) {
     auto const executors{inputs.entity_tables.executors.view<EntityType::Fighter>()};
     auto const entity_ids{data.entity_ids()};
     auto const target_ids{data.target_ids()};
+    auto const destinations{data.view_desired_move_locations().resolve()};
+    auto const fighter_biases{data.integral_biases()};
+    auto const world_half_size{collision::grid_half_size(inputs.spatial_query_manager.grid_spec())};
+    auto const clearance{inputs.collision_radius + config_.settings.avoidance_clearance_buffer};
 
     auto const count{data.num()};
     for (std::uint32_t row{}; row < count; ++row) {
@@ -197,8 +221,15 @@ void Sim::plan_instructions(ThinkingInputs const inputs) {
         switch (instruction.kind()) {
             using enum tasks::InstructionKind;
             case Idle:
+                break;
             case MoveTo:
-                // TODO: Plan MoveTo movement.
+                set_vector(destinations,
+                           row,
+                           defence_position(manager.influence_grid(),
+                                            instruction.move_to().location_index(),
+                                            fighter_biases[row],
+                                            world_half_size,
+                                            clearance));
                 break;
             case Kill:
                 target_ids[row] = instruction.kill();

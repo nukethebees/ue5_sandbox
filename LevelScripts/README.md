@@ -20,6 +20,8 @@ coj benchmark native-simulation --level LevelScripts/BorderSkirmish/BorderSkirmi
 
 Browse the [Scheme settings reference](Settings/REFERENCE.md) for field types and enum values.
 
+Tune the TaskManager grid, capital spacing and fighter protection in [influence.scm](Settings/influence.scm). The in-game heatmap shows one Z slice or an XY projection. [Big Battle](big_battle/big_battle.scm) shares one world extent between its collision and influence grids and sets its tactical cell size independently.
+
 - Set process and debug flags in [application.scm](Settings/application.scm).
 - Tune gameplay and flight in [simulation.scm](Settings/simulation.scm) and visuals in [presentation.scm](Settings/presentation.scm). Use **Tools → Export Entity Geometry** after changing shared meshes, sockets, or fighter wave size.
 - Set factory preferences in [user-defaults.scm](Settings/user-defaults.scm). Edit personal overrides in `Settings/preferences.scm` or use **Options → Apply**. Packaged games store overrides under the local application settings directory in `IsleOfJebbers/Config/`.

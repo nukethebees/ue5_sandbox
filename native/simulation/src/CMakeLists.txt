@@ -119,6 +119,7 @@ list(TRANSFORM spinners_headers PREPEND "../include/ioj/sim/spinners/")
 
 set(tasks_headers
   capital_cohesion.h
+  defence_planner.h
   entity_force.h
   executor_table.h
   fighter_squads.h
@@ -170,6 +171,7 @@ target_sources(native-simulation
     collision/spatial_query_manager.cpp
     step_response.cpp
     tasks/capital_cohesion.cpp
+    tasks/defence_planner.cpp
     tasks/fighter_squads.cpp
     tasks/influence_grid.cpp
     tasks/task_manager.cpp

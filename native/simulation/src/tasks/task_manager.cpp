@@ -10,6 +10,7 @@
 #include <ioj/sim/expressions/condition_manager.h>
 #include <ioj/sim/expressions/expr_handle.h>
 #include <ioj/sim/levels/level_event_manager.h>
+#include <ioj/sim/tasks/defence_planner.h>
 #include <ioj/sim/tasks/entity_force.h>
 #include <ioj/sim/tasks/executor_table.h>
 #include <ioj/sim/tasks/task_allocation_context.h>
@@ -48,6 +49,9 @@ TaskManager::TaskManager(std::pmr::memory_resource& resource)
     , influence_grid_{resource}
     , capital_cohesion_{resource}
     , squad_orders_{&resource}
+    , squad_defence_cells_{&resource}
+    , defence_tasks_{make_enum_array<Team>(
+          [&resource] { return std::pmr::unordered_map<std::size_t, TaskId>{&resource}; })}
     , capital_repair_tasks_{&resource} {
     static_cast<void>(add_task({Instruction::make_idle(), jump_to_idle}));
 }
@@ -71,6 +75,17 @@ auto TaskManager::add_task(std::span<Instruction const> const instructions) -> T
 
     return TaskId{static_cast<TaskId::storage_type>(index)};
 }
+auto TaskManager::defence_task(Team const team, std::size_t const cell) -> TaskId {
+    auto& task{defence_tasks_[team][cell]};
+    if (!task.is_valid()) {
+        task = add_task(
+            {Instruction::make_move_to(MoveTo{static_cast<std::uint32_t>(cell)}), jump_to_idle});
+    }
+    auto const deficit{influence_grid_.field_values(InfluenceField::ProtectionDeficit, team)[cell]};
+    task_values_[task.index()] = static_cast<TaskValue>(std::max(1.f, deficit));
+    return task;
+}
+
 auto TaskManager::add_task(std::initializer_list<Instruction> const instructions) -> TaskId {
     return add_task(std::span<Instruction const>{instructions.begin(), instructions.size()});
 }
@@ -501,6 +516,19 @@ void TaskManager::allocate(TaskAllocationContext const ctx) {
     std::pmr::vector<task_manager_detail::KillTarget*> selected(
         squad_count, nullptr, &ctx.scratch_resource);
     auto const fighter_locations{locations.const_view<EntityType::Fighter>()};
+    std::pmr::vector<std::size_t> spare_squads{&ctx.scratch_resource};
+    for (std::size_t index{}; index < squad_count; ++index) {
+        if (squads[index].count && !plan[index]) {
+            spare_squads.push_back(index);
+        }
+    }
+    plan_squad_defence(influence_grid_,
+                       squads,
+                       spare_squads,
+                       fighter_locations,
+                       squad_defence_cells_,
+                       ctx.scratch_resource);
+
     for (std::size_t index{}; index < squad_count; ++index) {
         auto const* objective{plan[index]};
         if (objective) {
@@ -550,7 +578,10 @@ void TaskManager::allocate(TaskAllocationContext const ctx) {
     for (std::size_t index{}; index < squad_count; ++index) {
         auto const& squad{squads[index]};
         squad_orders_[index] = plan[index] ? plan[index]->id : KillObjectiveId{};
-        auto const task{selected[index] ? selected[index]->tasks[squad.team] : TaskId{0}};
+        auto task{selected[index] ? selected[index]->tasks[squad.team] : TaskId{0}};
+        if (squad_defence_cells_[index] != std::dynamic_extent) {
+            task = defence_task(squad.team, squad_defence_cells_[index]);
+        }
         auto const instruction{first_instruction(task)};
         for (auto const member : squad.live_members()) {
             auto const row{member.index()};
