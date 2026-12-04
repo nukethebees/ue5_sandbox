@@ -10,8 +10,8 @@
 #include <vector>
 
 namespace ioj::levels::authoring {
-namespace {
-void assign_generated_entity_ids(std::vector<EntitySpawnDefinition>& entities) {
+void assign_generated_entity_ids(LevelInput& input) {
+    auto& entities{input.entities};
     std::vector<std::string_view> explicit_ids;
     for (auto const& entity : entities) {
         if (!entity.id.empty()) {
@@ -38,9 +38,8 @@ void assign_generated_entity_ids(std::vector<EntitySpawnDefinition>& entities) {
     }
 }
 
-}
-
 auto detail::process_level(LevelInput input) -> LevelDefinitionReadResult {
+    assign_generated_entity_ids(input);
     LevelDefinitionComponents result{
         .metadata = {std::move(input.id),
                      std::move(input.title),
@@ -57,7 +56,6 @@ auto detail::process_level(LevelInput input) -> LevelDefinitionReadResult {
         result.unlock_level_ids.push_back(std::move(criterion.level));
     }
 
-    assign_generated_entity_ids(result.entities);
     return LevelDefinition::make(std::move(result));
 }
 

@@ -6,6 +6,7 @@
 #include "SandboxEditor/levels/S7SceneActors.h"
 #include "SandboxEditor/logging/SandboxEditorLogCategories.h"
 #include <ioj/levels/authoring/definition_reader.h>
+#include <ioj/levels/authoring/level_parser.h>
 #include <SpaceGame/defences/turrets/TestStaticTurretsProxy.h>
 #include <SpaceGame/editor/SchemePreviewSettings.h>
 
@@ -17,6 +18,7 @@
 #include <Engine/World.h>
 
 #include <filesystem>
+#include <utility>
 
 namespace ioj::editor {
 struct FWorldSchemePreview {
@@ -33,9 +35,10 @@ static auto read_preview_settings(UWorld& world) -> S7AuthoringResult<settings::
             return std::unexpected{document.error()};
         }
         if (*document && !(*document)->source_path.IsEmpty()) {
-            return read_s7_authored_level(**document).transform([&](auto const& definition) {
+            return read_s7_authored_input(**document).transform([&](auto&& input) {
+                levels::authoring::assign_generated_entity_ids(input);
                 TMap<FString, float> beam_ranges;
-                for (auto const& entity : definition.entities()) {
+                for (auto const& entity : input.entities) {
                     if (entity.beam_max_distance) {
                         beam_ranges.Add(to_fstring(entity.id.value),
                                         entity.beam_max_distance->get());
@@ -50,7 +53,7 @@ static auto read_preview_settings(UWorld& world) -> S7AuthoringResult<settings::
                     }
                 }
 
-                return definition.settings();
+                return std::move(input.settings);
             });
         }
     }

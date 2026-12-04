@@ -93,15 +93,15 @@ auto s7_editor_config_path(AS7LevelAuthoringDocument const& document) -> FString
 }
 
 namespace {
-auto read_editor_ast(AS7LevelAuthoringDocument const& document) -> S7AuthoringResult<s7::Ast> {
-    std::filesystem::path const path{*s7_editor_config_path(document)};
+auto read_level_ast(FString const& file, char const* export_name) -> S7AuthoringResult<s7::Ast> {
+    std::filesystem::path const path{*file};
     return levels::authoring::DefinitionReader::for_level(path)
-        .read_script_file(path, "scene")
+        .read_script_file(path, export_name)
         .transform_error(
             [](auto const& errors) { return to_fstring(levels::format_diagnostics(errors)); });
 }
 
-auto decode_editor_input(s7::Ast const& ast) -> S7AuthoringResult<levels::authoring::LevelInput> {
+auto decode_level_input(s7::Ast const& ast) -> S7AuthoringResult<levels::authoring::LevelInput> {
     auto input{levels::authoring::read_level_input(ast, ast.root)};
     if (!input) {
         FString errors;
@@ -118,7 +118,12 @@ auto decode_editor_input(s7::Ast const& ast) -> S7AuthoringResult<levels::author
 
 auto read_s7_editor_input(AS7LevelAuthoringDocument const& document)
     -> S7AuthoringResult<levels::authoring::LevelInput> {
-    return read_editor_ast(document).and_then(decode_editor_input);
+    return read_level_ast(s7_editor_config_path(document), "scene").and_then(decode_level_input);
+}
+
+auto read_s7_authored_input(AS7LevelAuthoringDocument const& document)
+    -> S7AuthoringResult<levels::authoring::LevelInput> {
+    return read_level_ast(s7_level_path(document), "level-definition").and_then(decode_level_input);
 }
 
 auto find_level_authoring_document(ULevel const& level)
@@ -340,7 +345,7 @@ auto prepare_export(ULevel const& level, AS7LevelAuthoringDocument const& docume
                  "asset reference."));
     }
 
-    auto ast{read_editor_ast(document)};
+    auto ast{read_level_ast(s7_editor_config_path(document), "scene")};
     if (!ast) {
         return ioj::err<Result>(
             TEXT("Cannot read the editor baseline. Check the linked level script and "
@@ -348,7 +353,7 @@ auto prepare_export(ULevel const& level, AS7LevelAuthoringDocument const& docume
             ast.error());
     }
 
-    auto input{decode_editor_input(*ast)};
+    auto input{decode_level_input(*ast)};
     if (!input) {
         return ioj::err<Result>(std::move(input.error()));
     }
