@@ -10,7 +10,8 @@
 - **Rebuild Scene from Script** reloads placements and the viewpoint from disk. Pending scene edits block rebuild and produce an Output Log warning. Use **Export Scene** to keep them.
 - **Force Rebuild from Script** asks for confirmation, replaces bound actors and removes newly placed actors with **Export** enabled. Unbound actors with **Export** off stay in the map. You can undo a rebuild. Edit script-only placements in Scheme.
 - If export reports a source mismatch, compare the linked `editor-config.scm` with the scene first. To keep the current placements, back up the script, choose **Link Existing Script** with the same `<level>/<level>.scm`, then **Export Scene** and save the map. To use the script’s placements, use **Rebuild Scene from Script**, or **Force Rebuild from Script** if you intend to discard pending scene edits.
-- Open **Level → Shared Level Assets** to change meshes, palettes, effects or collision class lists for all linked levels.
+- Open **Level → Shared Level Assets** to change meshes, materials or collision class lists for all linked levels.
+- After editing Scheme settings, use **Tools → Refresh Scheme Previews** to update the open map. The Output Log command is `ioj.RefreshSchemePreviews`.
 - Use **Tools → Export Entity Geometry** after changing shared meshes, sockets or fighter wave size.
 
 See [Level scripts](../../../../LevelScripts/README.md) for Scheme examples.

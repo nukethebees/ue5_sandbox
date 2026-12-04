@@ -74,7 +74,7 @@ class SANDBOXEDITOR_API AS7LevelAuthoringDocument final : public AInfo {
         VisibleAnywhere,
         Category = "Level",
         meta = (DisplayName = "Shared Level Assets",
-                ToolTip = "Meshes, palettes, effects and collision classes shared by levels."))
+                ToolTip = "Meshes, materials, effects and collision classes shared by levels."))
     TObjectPtr<ioj::USpaceGameLevelConfig> level_config{nullptr};
 
     UPROPERTY()

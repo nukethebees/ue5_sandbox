@@ -20,6 +20,7 @@
 #include "Editor/UnrealEdEngine.h"
 #include "EditorModeManager.h"
 #include "GenericPlatform/GenericPlatformMisc.h"
+#include "HAL/IConsoleManager.h"
 #include "HAL/Platform.h"
 #include "HAL/PlatformProcess.h"
 #include "Internationalization/Internationalization.h"
@@ -42,6 +43,28 @@
 DEFINE_LOG_CATEGORY_STATIC(LogMissionPlayer, Log, All);
 
 namespace ioj::editor {
+static void refresh_current_world_scheme_previews() {
+    auto* const world{GEditor ? GEditor->GetEditorWorldContext().World() : nullptr};
+    if (!world) {
+        UE_LOG(LogS7LevelAuthoring,
+               Warning,
+               TEXT("Refresh Scheme Previews requires an editor world."));
+        return;
+    }
+
+    if (refresh_scheme_previews(*world)) {
+        UE_LOG(LogS7LevelAuthoring,
+               Display,
+               TEXT("Refreshed Scheme previews in %s."),
+               *world->GetName());
+    }
+}
+
+static FAutoConsoleCommand refresh_scheme_previews_command{
+    TEXT("ioj.RefreshSchemePreviews"),
+    TEXT("Reload Scheme settings and refresh previews in the current editor world."),
+    FConsoleCommandDelegate::CreateStatic(&refresh_current_world_scheme_previews)};
+
 static auto current_level_document() -> AS7LevelAuthoringDocument* {
     auto* const world{GEditor ? GEditor->GetEditorWorldContext().World() : nullptr};
     auto* const level{world ? world->GetCurrentLevel() : nullptr};
@@ -345,6 +368,7 @@ void FSandboxEditorModule::on_actors_pasted(TArray<AActor*> const& actors) {
 void FSandboxEditorModule::on_map_opened(FString const&, bool) {
     auto* world{GEditor->GetEditorWorldContext().World()};
     if (IsValid(world)) {
+        ioj::editor::on_scheme_preview_map_opened(*world);
         for (auto* level : world->GetLevels()) {
             ioj::editor::refresh_s7_proxy_labels(*level);
         }
@@ -497,6 +521,13 @@ void FSandboxEditorModule::register_menu_extensions() {
 
     auto& resource_tools{tool_menus->ExtendMenu("LevelEditor.MainMenu.Tools")
                              ->FindOrAddSection("SandboxTools", LOCTEXT("Tools", "Space Game"))};
+    resource_tools.AddMenuEntry(
+        "RefreshSchemePreviews",
+        LOCTEXT("RefreshSchemePreviews", "Refresh Scheme Previews"),
+        LOCTEXT("RefreshSchemePreviewsTip", "Reload Scheme settings for previews in this world."),
+        FSlateIcon{},
+        FUIAction{
+            FExecuteAction::CreateStatic(&ioj::editor::refresh_current_world_scheme_previews)});
     resource_tools.AddMenuEntry(
         "ExportEntityGeometry",
         LOCTEXT("Geometry", "Export Entity Geometry"),

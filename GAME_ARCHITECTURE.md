@@ -83,9 +83,12 @@ flowchart TD
     Local -->|later values win per field| Level[Resolved level definition]
     Level --> Sim[Simulation setup]
     Level --> View[Presentation setup]
+    Level --> Preview[Editor proxy previews]
     Sim --> Run
     View --> Run
 ```
+
+Gameplay and editor previews use the resolved level's presentation settings, including a shared faction palette. Unreal owns mesh, material and class references. The entity geometry export supplies mesh-derived bounds, sockets and attachment layouts.
 
 [Settings guide](LevelScripts/README.md#settings)
 
