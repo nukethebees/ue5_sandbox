@@ -6,6 +6,7 @@
 #include "SandboxEditor/levels/S7LevelAuthoringMode.h"
 #include "SandboxEditor/levels/S7LevelAuthoringSession.h"
 #include "SandboxEditor/levels/S7LevelPlayableSetup.h"
+#include "SandboxEditor/levels/S7SchemePreviews.h"
 #include "SandboxEditor/logging/SandboxEditorLogCategories.h"
 #include "SandboxGameShared/utilities/macros/null_checks.hpp"
 #include <SpaceGame/simulation/LevelCollisionHost.h>
@@ -192,6 +193,7 @@ bool FSandboxEditorModule::poll_players(float) {
 }
 
 void FSandboxEditorModule::StartupModule() {
+    ioj::editor::register_scheme_previews();
     if (GEditor) {
         register_actor_events();
     } else {
@@ -211,6 +213,7 @@ void FSandboxEditorModule::StartupModule() {
         this, &FSandboxEditorModule::register_menu_extensions));
 }
 void FSandboxEditorModule::ShutdownModule() {
+    ioj::editor::unregister_scheme_previews();
     FCoreDelegates::GetOnPostEngineInit().RemoveAll(this);
     FEditorDelegates::OnNewActorsPlaced.RemoveAll(this);
     FEditorDelegates::OnMapOpened.RemoveAll(this);

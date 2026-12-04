@@ -1,6 +1,6 @@
 #include "SpaceGamePresentation/presentation/HUDManager.h"
 
-#include "SpaceGamePresentation/entities/TestTeamVisualData.h"
+#include "SpaceGamePresentation/presentation/TeamColours.h"
 #include "SpaceGamePresentation/presentation/widgets/ShipHudWidget.h"
 #include "SpaceGamePresentation/presentation/widgets/SimulationHudWidget.h"
 #include <ioj/sim/entities/entity_type.h>
@@ -71,20 +71,11 @@ void FHUDManager::initialise(std::span<presentation::AgentDisplayBatch const> ba
         .background_color = entity_overlay_settings.background_color,
         .fill_color = entity_overlay_settings.fill_color,
     };
-    auto native_colours = [](UTestTeamVisualData const* data) {
-        auto const colours{UTestTeamVisualData::build_team_colour_cache(data)};
-        TeamArray<ui::Color4f> result;
-        constexpr auto count{enum_count<Team>()};
-        for (std::size_t index{}; index < count; ++index) {
-            auto const colour{colours[static_cast<ETestTeam>(index)]};
-            result[static_cast<Team>(index)] = {colour.R, colour.G, colour.B, colour.A};
-        }
-        return result;
-    };
-    entity_overlay_team_colours_ = {
-        .capital_ship = native_colours(level_config.capital_ships.team_visual_data),
-        .fighter = native_colours(level_config.fighters.team_visual_data),
-        .turret = native_colours(level_config.turrets.team_visual_data)};
+    team_colours_ = make_team_colour_cache(level_config.presentation.team_colours);
+    for (auto const team : EnumTraits<Team>::values) {
+        auto const colour{team_colours_[team]};
+        entity_overlay_team_colours_[team] = {colour.R, colour.G, colour.B, colour.A};
+    }
     entity_overlay_maximum_health_ = level_config.health_maximums;
 
     for (auto const& registration : registered_huds) {
@@ -507,6 +498,7 @@ void FHUDManager::synchronise_hud(USimulationHudWidget& hud) const {
     TRACE_CPUPROFILER_EVENT_SCOPE(Sandbox::FHUDManager::synchronise_hud);
     check(IsValid(&hud));
 
+    hud.set_entity_colours(team_colours_);
     update_entity_count_hud(hud);
     auto* const ship_hud{Cast<UShipHudWidget>(&hud)};
     if (!IsValid(ship_hud)) {

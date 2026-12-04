@@ -1,7 +1,7 @@
 #pragma once
 
 #include <ioj/presentation/level_frame.h>
-#include <SpaceGamePresentation/entities/TeamColours.h>
+#include <ioj/team_array.h>
 #include <SpaceGamePresentation/presentation/LevelActorSettings.h>
 #include <SpaceGamePresentation/support/DrawDebugConfig.h>
 
@@ -18,7 +18,8 @@ struct SPACEGAMEPRESENTATION_API FFighterPresentation {
   public:
     static constexpr int32 n_custom_ismc_floats{3};
 
-    explicit FFighterPresentation(USandboxISMCComponent& component);
+    FFighterPresentation(USandboxISMCComponent& component,
+                         TeamArray<FLinearColor> const& team_colours);
 
     void set_actor_config(FFighterConfig const* new_config) noexcept;
   private:
@@ -40,7 +41,7 @@ struct SPACEGAMEPRESENTATION_API FFighterPresentation {
     USandboxISMCComponent* instances{nullptr};
 
     FFighterConfig const* actor_config{nullptr};
-    FTeamColours team_colours_;
+    TeamArray<FLinearColor> const& team_colours_;
     TArray<int32> visible_indices_;
 
     FDrawDebugConfig debug_drawer;

@@ -2,12 +2,12 @@
 
 #include <ioj/presentation/entity_overlay.h>
 #include <ioj/presentation/entity_overlay_health_maximums.h>
-#include <ioj/presentation/entity_overlay_team_colours.h>
 #include <ioj/presentation/hud_model.h>
 #include <ioj/presentation/radar.h>
 #include <ioj/presentation/soft_target.h>
 #include <ioj/settings/entity_overlay.h>
 #include <ioj/sim/entities/entity_type_radii.h>
+#include <ioj/team_array.h>
 #include <SpaceGamePresentation/presentation/EntityOverlaySource.h>
 #include <SpaceGamePresentation/presentation/LevelPresentationSettings.h>
 #include <SpaceGamePresentation/presentation/WorldSoftTargetMaterialData.h>
@@ -106,7 +106,8 @@ struct SPACEGAMEPRESENTATION_API FHUDManager {
     FEntityOverlaySettings entity_overlay_resources_;
     ioj::settings::EntityOverlay entity_overlay_settings_;
     FEntityOverlayStyle entity_overlay_style_;
-    presentation::EntityOverlayTeamColours entity_overlay_team_colours_;
+    TeamArray<FLinearColor> team_colours_;
+    TeamArray<ui::Color4f> entity_overlay_team_colours_;
     presentation::EntityOverlayHealthMaximums entity_overlay_maximum_health_;
     TWeakObjectPtr<UInstancedStaticMeshComponent> soft_target_instances_;
     float soft_target_mesh_vertical_radius_{0.0f};

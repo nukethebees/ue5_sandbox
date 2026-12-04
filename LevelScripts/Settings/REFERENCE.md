@@ -173,6 +173,7 @@
 
 | Member | Type | Enum values |
 | --- | --- | --- |
+| `:team-colours` | `TeamColours` | |
 | `:player-ship` | `PlayerPresentation` | |
 | `:laser-projectiles` | `LaserPresentation` | |
 | `:fighters` | `FighterPresentation` | |
@@ -229,6 +230,17 @@
 | `:desired-ratio` | `float` | |
 | `:maximum-ratio` | `float` | |
 
+## `team-colours`
+
+| Member | Type | Enum values |
+| --- | --- | --- |
+| `:white` | `native_vector3d` | |
+| `:red` | `native_vector3d` | |
+| `:green` | `native_vector3d` | |
+| `:blue` | `native_vector3d` | |
+| `:orange` | `native_vector3d` | |
+| `:yellow` | `native_vector3d` | |
+
 ## `player-ship-presentation`
 
 | Member | Type | Enum values |
@@ -248,7 +260,6 @@
 | `:turret-beam-brightness` | `float` | |
 | `:repair-beam-radius` | `float` | |
 | `:repair-beam-brightness` | `float` | |
-| `:team-colours` | `LaserTeamColours` | |
 
 ## `fighters-presentation`
 
@@ -395,17 +406,6 @@
 | `:inner-expansion-speed` | `float` | |
 | `:colour` | `native_vector3d` | |
 | `:intensity` | `float` | |
-
-## `laser-team-colours`
-
-| Member | Type | Enum values |
-| --- | --- | --- |
-| `:white` | `native_vector3d` | |
-| `:red` | `native_vector3d` | |
-| `:green` | `native_vector3d` | |
-| `:blue` | `native_vector3d` | |
-| `:orange` | `native_vector3d` | |
-| `:yellow` | `native_vector3d` | |
 
 ## `soft-target`
 

@@ -27,6 +27,13 @@ Browse the [Scheme settings reference](Settings/REFERENCE.md) for field types an
 
 For editor playtests, set the video preference `:show-player-target-lines` to `#t` in `Settings/preferences.scm`. Relaunch **Play Mission** to see a red line from each fighter or turret currently targeting your ship.
 
+Edit faction colours, GPU sparks and space dust in [presentation.scm](Settings/presentation.scm). The `colour` helper accepts an sRGB hex string and returns linear RGB. Add two hex digits for opacity in fields that take RGBA.
+
+```scheme
+(define colour (module-ref (import-module "Libraries/common.scm") 'colour))
+(define rose (colour "#FFAABB"))
+```
+
 To override one preference, copy its category from the defaults.
 
 ```scheme

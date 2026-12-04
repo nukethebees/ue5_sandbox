@@ -12,7 +12,9 @@
 #include <SpaceGame/ships/player/TestSpaceShip.h>
 #include <SpaceGame/ships/repair_craft/RepairCraftProxy.h>
 #include <SpaceGame/simulation/SpaceGameLevelConfig.h>
-#include <SpaceGamePresentation/entities/TestTeamVisualData.h>
+#include <SpaceGame/editor/SchemePreviewSettings.h>
+#include <SpaceGamePresentation/entities/TestTeamConversion.h>
+#include <SpaceGamePresentation/presentation/TeamColours.h>
 
 #include <SandboxCoreEngine/strings.h>
 
@@ -698,7 +700,9 @@ TEST_CLASS(S7LevelAuthoring, "Sandbox.UnitTests")
                                     ioj::ATestCapitalShipProxy& actor, ioj::ETestTeam expected) {
             auto const* mesh{actor.FindComponentByClass<UStaticMeshComponent>()};
             auto const& values{mesh->GetCustomPrimitiveData().Data};
-            auto const colour{config->capital_ships.team_visual_data->get_colour(expected)};
+            auto const* settings{ioj::editor::scheme_preview_settings(actor.GetWorld())};
+            check(settings);
+            auto const colour{ioj::team_colour(settings->presentation.team_colours, ioj::to_native(expected))};
             TestRunner->TestTrue(
                 TEXT("Capital preview uses the shared mesh and team colour"),
                 mesh->GetStaticMesh() == config->capital_ships.mesh && values.Num() >= 3 &&
@@ -798,8 +802,9 @@ TEST_CLASS(S7LevelAuthoring, "Sandbox.UnitTests")
         auto const* preview{
             CastChecked<UInstancedStaticMeshComponent>(escort->actor->GetRootComponent())};
         auto const& rgb{preview->PerInstanceSMCustomData};
-        auto const green{(*reopened)->level_config->fighters.team_visual_data->get_colour(
-            ioj::ETestTeam::Green)};
+        auto const* settings{ioj::editor::scheme_preview_settings(escort->actor->GetWorld())};
+        check(settings);
+        auto const green{ioj::team_colour(settings->presentation.team_colours, ioj::Team::Green)};
         TestRunner->TestTrue(
             TEXT("Reopening restores one fighter instance with its saved colour and label"),
             preview->GetInstanceCount() == 1 && rgb.Num() == 3 &&
@@ -923,8 +928,9 @@ TEST_CLASS(S7LevelAuthoring, "Sandbox.UnitTests")
                               wing->GetActorLabel(),
                               FString{TEXT("wing")});
         auto* mesh{CastChecked<UInstancedStaticMeshComponent>(wing->GetRootComponent())};
-        auto const colour{
-            document.level_config->fighters.team_visual_data->get_colour(ioj::ETestTeam::Red)};
+        auto const* settings{ioj::editor::scheme_preview_settings(wing->GetWorld())};
+        check(settings);
+        auto const colour{ioj::team_colour(settings->presentation.team_colours, ioj::Team::Red)};
         auto const& rgb{mesh->PerInstanceSMCustomData};
         TestRunner->TestTrue(TEXT("Fighter preview supplies the runtime material its team RGB"),
                              mesh->GetInstanceCount() == 1 && rgb.Num() == 3 &&

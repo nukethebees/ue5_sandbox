@@ -21,7 +21,8 @@ struct SPACEGAMEPRESENTATION_API FLaserPresentation {
     static constexpr int32 n_custom_ismc_floats{5};
 
     FLaserPresentation(USandboxISMCComponent& component,
-                       settings::LaserPresentation const& settings);
+                       settings::LaserPresentation const& settings,
+                       TeamArray<FLinearColor> const& team_colours);
 
     auto get_config() const noexcept -> FLaserProjectileConfig const* { return actor_config; }
     void set_actor_config(FLaserProjectileConfig const* new_config) noexcept {
@@ -48,7 +49,7 @@ struct SPACEGAMEPRESENTATION_API FLaserPresentation {
     FSparkEffects* spark_effects_{nullptr};
 
     settings::LaserPresentation const& settings_;
-    TeamArray<FLinearColor> team_colours_{};
+    TeamArray<FLinearColor> const& team_colours_;
 };
 
 } // namespace ioj

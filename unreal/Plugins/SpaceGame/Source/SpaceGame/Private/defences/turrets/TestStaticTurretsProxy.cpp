@@ -1,6 +1,8 @@
 #include "SpaceGame/defences/turrets/TestStaticTurretsProxy.h"
 
-#include "SpaceGamePresentation/entities/TestTeamVisualData.h"
+#include <SpaceGame/editor/SchemePreviewSettings.h>
+#include <SpaceGamePresentation/entities/TestTeamConversion.h>
+#include <SpaceGamePresentation/presentation/TeamColours.h>
 #include "SpaceGameSimulation/support/logging/SandboxLogCategories.h"
 
 #include <SandboxCoreEngine/actor_utils.h>
@@ -65,12 +67,12 @@ void ATestStaticTurretsProxy::apply_actor_configuration() {
     fire_point->SetRelativeTransform(actor_config->fire_point_offset);
     detection->SetVisibility(actor_config->show_collision);
 
-    if (IsValid(actor_config->team_visual_data) && is_valid(team)) {
-        actor_config->team_visual_data->ensure_all_team_colours_exist();
-        auto const colour_cache{
-            UTestTeamVisualData::build_team_colour_cache(actor_config->team_visual_data)};
-        mesh->SetCustomPrimitiveDataVector3f(0, FVector3f{colour_cache[team]});
+#if WITH_EDITOR
+    if (auto const* settings{editor::scheme_preview_settings(GetWorld())}; settings && is_valid(team)) {
+        auto const colour{team_colour(settings->presentation.team_colours, to_native(team))};
+        mesh->SetCustomPrimitiveDataVector3f(0, FVector3f{colour});
     }
+#endif
 }
 
 #if WITH_EDITOR

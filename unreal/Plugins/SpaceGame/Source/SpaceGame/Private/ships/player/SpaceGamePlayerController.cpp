@@ -10,7 +10,6 @@
 #include <SpaceGame/ui/PauseMenuWidget.h>
 #include <SpaceGame/UnrealEndpoint.h>
 #include <SpaceGamePresentation/audio/GameAudio.h>
-#include <SpaceGamePresentation/entities/TestTeamVisualData.h>
 #include <SpaceGameSimulation/support/logging/SandboxLogCategories.h>
 
 #include <SandboxCoreEngine/actor_utils.h>

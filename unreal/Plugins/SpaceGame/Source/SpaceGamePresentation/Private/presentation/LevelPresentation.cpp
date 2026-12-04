@@ -9,8 +9,7 @@
 #include <ioj/sim/entities/health.h>
 #include <ioj/sim/entities/team_entity_array.h>
 #include <SpaceGamePresentation/entities/TestBatchActorCore.h>
-#include <SpaceGamePresentation/entities/TestTeamConversion.h>
-#include <SpaceGamePresentation/entities/TestTeamVisualData.h>
+#include <SpaceGamePresentation/presentation/TeamColours.h>
 
 #include <SandboxCoreEngine/strings.h>
 #include <SandboxCoreEngine/VectorConversion.h>
@@ -118,7 +117,7 @@ static void draw_team_kills(UGameViewportClient* viewport, presentation::LevelFr
 
 static void update_repair_craft(UInstancedStaticMeshComponent& instances,
                                 presentation::LevelFrame const& frame,
-                                UTestTeamVisualData const& team_visuals) {
+                                TeamArray<FLinearColor> const& colours) {
     auto const& craft{frame.repair_craft()};
     auto const count{static_cast<int32>(craft.num())};
     auto const previous_count{instances.GetInstanceCount()};
@@ -129,7 +128,6 @@ static void update_repair_craft(UInstancedStaticMeshComponent& instances,
     for (auto index{previous_count - 1}; index >= count; --index) {
         instances.RemoveInstance(index);
     }
-    auto const colours{team_visuals.build_team_colour_cache()};
     auto const rotations{frame.repair_craft_rotations};
     for (int32 index{}; index < count; ++index) {
         FTransform const transform{
@@ -141,7 +139,7 @@ static void update_repair_craft(UInstancedStaticMeshComponent& instances,
             instances.AddInstance(transform, true);
         }
 
-        auto const colour{colours[to_unreal(craft.teams[index])]};
+        auto const colour{colours[craft.teams[index]]};
         float const rgb[]{colour.R, colour.G, colour.B};
         instances.SetCustomData(index, rgb, false);
     }
@@ -177,11 +175,15 @@ FLevelPresentation::FLevelPresentation(FLevelPresentationComponents const& compo
                                        FGameAudioFacade audio)
     : config{MoveTemp(visual_config)}
     , audio_{audio}
+    , team_colours_{make_team_colour_cache(config.presentation.team_colours)}
     , sparks{*components.sparks}
-    , lasers{*components.lasers, config.presentation.laser_projectiles}
-    , capital_ships{*components.capital_ships, *components.dying_capital_ships, *components.bombs}
-    , capital_ship_fighters{*components.fighters}
-    , turrets{*components.turrets}
+    , lasers{*components.lasers, config.presentation.laser_projectiles, team_colours_}
+    , capital_ships{*components.capital_ships,
+                    *components.dying_capital_ships,
+                    *components.bombs,
+                    team_colours_}
+    , capital_ship_fighters{*components.fighters, team_colours_}
+    , turrets{*components.turrets, team_colours_}
     , spinners{*components.spinners}
     , bombs_{*components.bombs}
     , beams_{*components.beams}
@@ -216,7 +218,7 @@ FLevelPresentation::FLevelPresentation(FLevelPresentationComponents const& compo
                           {.mobility = EComponentMobility::Movable,
                            .mesh = config.repair_craft.mesh.Get(),
                            .num_custom_data_floats = 3});
-    update_repair_craft(repair_craft_, frame, *config.fighters.team_visual_data);
+    update_repair_craft(repair_craft_, frame, team_colours_);
     capital_ships.begin_play_presentation(frame.capitals(), frame.capital_rotations);
     capital_ship_fighters.begin_play_presentation(
         frame.fighters(), frame.fighter_aim, frame.fighter_targets);
@@ -261,7 +263,7 @@ void FLevelPresentation::update_beams(presentation::LevelFrame const& frame) {
                     beams_.AddInstance(transform, true);
                 }
 
-                auto const colour{lasers.team_colours_[segment.team] * brightness};
+                auto const colour{team_colours_[segment.team] * brightness};
                 float const rgb[]{colour.R, colour.G, colour.B};
                 beams_.SetCustomData(index, rgb, false);
                 ++index;
@@ -332,7 +334,7 @@ void FLevelPresentation::tick(float const dt, presentation::LevelFrame const& fr
     }
     auto const& events{frame.events};
     update_beams(frame);
-    update_repair_craft(repair_craft_, frame, *config.fighters.team_visual_data);
+    update_repair_craft(repair_craft_, frame, team_colours_);
     turrets.update_visual_data(events.turret_changes);
     capital_ship_fighters.update_visual_data(frame.fighters(), frame.fighter_aim);
     spinners.update_visual_data(frame.spinners().locations, frame.spinner_yaws);

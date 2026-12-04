@@ -5,13 +5,13 @@
 
 #include "ioj/s7/field_constraints.h"
 #include "ioj/s7/record_reader.h"
-#include "ioj/settings/laser_team_colours.h"
+#include "ioj/settings/team_colours.h"
 
 #include <cstddef>
 
 namespace ioj::s7 {
 template <>
-struct TypeReader<settings::LaserTeamColours> : RecordReader<settings::LaserTeamColours> {
+struct TypeReader<settings::TeamColours> : RecordReader<settings::TeamColours> {
     template <std::size_t I>
     static void checks(auto&& check) {
         if constexpr (I <= 5ULL) {

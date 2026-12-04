@@ -10,7 +10,7 @@
 #include <string_view>
 
 namespace ioj::settings {
-struct LaserTeamColours {
+struct TeamColours {
     static constexpr std::array<std::string_view, 6> member_names{
         "white",
         "red",
@@ -20,20 +20,20 @@ struct LaserTeamColours {
         "yellow",
     };
 
-    bool operator==(LaserTeamColours const&) const = default;
+    bool operator==(TeamColours const&) const = default;
 
     Vector3d white{1., 1., 1.};
     Vector3d red{1., 0., 0.};
     Vector3d green{0., 1., 0.};
     Vector3d blue{0., 0., 1.};
-    Vector3d orange{0.4375, 0.225416005, 0.};
+    Vector3d orange{0.4396571738409188, 0.22696587351009836, 0.};
     Vector3d yellow{1., 1., 0.};
 };
 } // namespace ioj::settings
 namespace ioj::s7 {
 template <>
-struct RecordSchema<settings::LaserTeamColours> {
-    static constexpr std::string_view tag{"laser-team-colours"};
+struct RecordSchema<settings::TeamColours> {
+    static constexpr std::string_view tag{"team-colours"};
 
     static constexpr std::array<std::string_view, 6> field_names{
         "white",

@@ -30,7 +30,7 @@ struct EnergyBomb {
     float glare_strength{0.2f};
     float inner_size_multiplier{1.f};
     float inner_expansion_speed{1.f};
-    Vector3d colour{0.18, 0.65, 1.};
+    Vector3d colour{0.18116424424986022, 0.6514056374198242, 1.};
     float intensity{20.f};
 };
 } // namespace ioj::settings

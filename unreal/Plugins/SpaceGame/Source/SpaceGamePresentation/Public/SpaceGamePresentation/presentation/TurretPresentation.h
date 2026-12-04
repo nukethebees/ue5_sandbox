@@ -1,5 +1,6 @@
 #pragma once
 #include <ioj/presentation/level_frame.h>
+#include <ioj/team_array.h>
 #include <SpaceGamePresentation/presentation/LevelActorSettings.h>
 #include <SpaceGamePresentation/support/DrawDebugConfig.h>
 
@@ -19,7 +20,8 @@ struct SPACEGAMEPRESENTATION_API FTurretPresentation {
     static constexpr bool is_world_space{false};
     static constexpr int32 n_custom_ismc_floats{3};
 
-    explicit FTurretPresentation(UInstancedStaticMeshComponent& component);
+    FTurretPresentation(UInstancedStaticMeshComponent& component,
+                        TeamArray<FLinearColor> const& team_colours);
     void set_actor_config(FTurretConfig const* new_config) noexcept;
   private:
     void clear_runtime_state_presentation();
@@ -37,6 +39,7 @@ struct SPACEGAMEPRESENTATION_API FTurretPresentation {
     FTurretConfig const* actor_config{nullptr};
 
     UInstancedStaticMeshComponent* instances{nullptr};
+    TeamArray<FLinearColor> const& team_colours_;
 
     FDrawDebugConfig debug_drawer;
     bool draw_target_arrows_enabled{false};

@@ -84,9 +84,6 @@ native/levels/lib/include/ioj/settings/geometry_shapes_writer.h
 native/levels/lib/include/ioj/settings/laser_presentation.h
 native/levels/lib/include/ioj/settings/laser_presentation_reader.h
 native/levels/lib/include/ioj/settings/laser_presentation_writer.h
-native/levels/lib/include/ioj/settings/laser_team_colours.h
-native/levels/lib/include/ioj/settings/laser_team_colours_reader.h
-native/levels/lib/include/ioj/settings/laser_team_colours_writer.h
 native/levels/lib/include/ioj/settings/launch_display_mode.h
 native/levels/lib/include/ioj/settings/player_presentation.h
 native/levels/lib/include/ioj/settings/player_presentation_reader.h
@@ -110,6 +107,9 @@ native/levels/lib/include/ioj/settings/settings_values_writer.h
 native/levels/lib/include/ioj/settings/soft_target.h
 native/levels/lib/include/ioj/settings/soft_target_reader.h
 native/levels/lib/include/ioj/settings/soft_target_writer.h
+native/levels/lib/include/ioj/settings/team_colours.h
+native/levels/lib/include/ioj/settings/team_colours_reader.h
+native/levels/lib/include/ioj/settings/team_colours_writer.h
 native/levels/lib/include/ioj/settings/tick_settings.h
 native/levels/lib/include/ioj/settings/tick_settings_reader.h
 native/levels/lib/include/ioj/settings/tick_settings_writer.h

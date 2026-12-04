@@ -1,5 +1,6 @@
 #pragma once
 #include <ioj/presentation/level_frame.h>
+#include <ioj/team_array.h>
 #include <SpaceGamePresentation/audio/GameAudio.h>
 #include <SpaceGamePresentation/presentation/CapitalPresentation.h>
 #include <SpaceGamePresentation/presentation/FighterPresentation.h>
@@ -47,6 +48,7 @@ struct SPACEGAMEPRESENTATION_API FLevelPresentation {
     FLevelVisualConfig const config;
   private:
     FGameAudioFacade audio_;
+    TeamArray<FLinearColor> const team_colours_;
   public:
     FSparkEffects sparks;
     FLaserPresentation lasers;

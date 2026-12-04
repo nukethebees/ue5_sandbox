@@ -11,5 +11,6 @@
 #include "ioj/settings/presentation.h"
 #include "ioj/settings/radar_writer.h"
 #include "ioj/settings/repair_craft_presentation_writer.h"
+#include "ioj/settings/team_colours_writer.h"
 #include "ioj/settings/turret_presentation_writer.h"
 #include <ioj/s7/writer.h>

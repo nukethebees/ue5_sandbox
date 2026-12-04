@@ -1,5 +1,7 @@
 (export presentation-settings)
 
+(define colour (module-ref (import-module "Libraries/common.scm") 'colour))
+
 (define presentation-settings
   (settings
     :hud (hud
@@ -7,15 +9,22 @@
       :entity-count-update-period 0.25)
 
     :presentation (presentation
+      :team-colours (team-colours
+        :white (colour "#FFFFFF")
+        :red (colour "#FF0000")
+        :green (colour "#00FF00")
+        :blue (colour "#0000FF")
+        :orange (colour "#B18300")
+        :yellow (colour "#FFFF00"))
       :player-ship (player-ship-presentation
         :boost-effect-colour-intensity 75
-        :death-bomb (energy-bomb :radius 2500 :duration 1.2 :colour '(0.18 0.65 1)
+        :death-bomb (energy-bomb :radius 2500 :duration 1.2 :colour (colour "#76D3FF")
                                  :intensity 20 :outer-wave-multiplier 1 :glare-strength 0.2))
       :fighters (fighters-presentation
-        :death-bomb (energy-bomb :radius 2400 :duration 0.8 :colour '(0.18 0.65 1)
+        :death-bomb (energy-bomb :radius 2400 :duration 0.8 :colour (colour "#76D3FF")
                                  :intensity 20 :outer-wave-multiplier 1 :glare-strength 0.2))
       :repair-craft (repair-craft-presentation
-        :death-bomb (energy-bomb :radius 1600 :duration 1 :colour '(0.18 0.65 1)
+        :death-bomb (energy-bomb :radius 1600 :duration 1 :colour (colour "#76D3FF")
                                  :intensity 20 :outer-wave-multiplier 1 :glare-strength 0.2))
       :laser-projectiles (laser-projectiles-presentation
         :min-cull-distance 0
@@ -25,27 +34,20 @@
         :turret-beam-radius 15
         :turret-beam-brightness 1
         :repair-beam-radius 30
-        :repair-beam-brightness 1
-        :team-colours (laser-team-colours
-          :white '(1 1 1)
-          :red '(1 0 0)
-          :green '(0 1 0)
-          :blue '(0 0 1)
-          :orange '(0.4375 0.225416005 0)
-          :yellow '(1 1 0)))
+        :repair-beam-brightness 1)
       :capital-ships (capital-ships-presentation
         :n-small-explosions 18
         :time-between-explosions (/ 0.5 17)
         :large-explosion-delay 0.15
-        :small-death-bomb (energy-bomb :radius 1600 :duration 0.45 :colour '(0.18 0.65 1)
+        :small-death-bomb (energy-bomb :radius 1600 :duration 0.45 :colour (colour "#76D3FF")
                                        :inner-size-multiplier 2 :inner-expansion-speed 1
                                        :intensity 20 :outer-wave-multiplier 2 :glare-strength 0.12)
-        :main-death-bomb (energy-bomb :radius 24000 :duration 10 :colour '(0.18 0.65 1)
+        :main-death-bomb (energy-bomb :radius 24000 :duration 10 :colour (colour "#76D3FF")
                                       :inner-size-multiplier 2 :inner-expansion-speed 1
                                       :intensity 20 :outer-wave-multiplier 2 :glare-strength 1)
         :proxy-arrow-size 5)
       :turrets (turrets-presentation
-        :death-bomb (energy-bomb :radius 2000 :duration 1 :colour '(0.18 0.65 1)
+        :death-bomb (energy-bomb :radius 2000 :duration 1 :colour (colour "#76D3FF")
                                  :intensity 20 :outer-wave-multiplier 1 :glare-strength 0.2))
       :entity-overlay (entity-overlay
         :maximum-range 1000000

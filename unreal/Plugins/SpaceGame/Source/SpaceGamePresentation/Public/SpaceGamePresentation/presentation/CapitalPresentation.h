@@ -1,5 +1,6 @@
 #pragma once
 #include <ioj/presentation/level_frame.h>
+#include <ioj/team_array.h>
 #include <SpaceGamePresentation/presentation/LevelActorSettings.h>
 
 #include <Components/InstancedStaticMeshComponent.h>
@@ -21,7 +22,8 @@ struct SPACEGAMEPRESENTATION_API FCapitalPresentation {
 
     FCapitalPresentation(UInstancedStaticMeshComponent& live_hulls,
                          UInstancedStaticMeshComponent& dying_hulls,
-                         UEnergyBombRendererComponent& bombs);
+                         UEnergyBombRendererComponent& bombs,
+                         TeamArray<FLinearColor> const& team_colours);
 
     void set_actor_config(FCapitalShipConfig const* new_config,
                           settings::CapitalPresentation const& settings) noexcept;
@@ -50,6 +52,7 @@ struct SPACEGAMEPRESENTATION_API FCapitalPresentation {
     UInstancedStaticMeshComponent* instances{nullptr};
     UInstancedStaticMeshComponent& dying_hulls_;
     UEnergyBombRendererComponent& bombs_;
+    TeamArray<FLinearColor> const& team_colours_;
     TArray<FDeathSequence> death_sequences_;
 };
 

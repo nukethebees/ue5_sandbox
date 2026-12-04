@@ -12,6 +12,7 @@
 #include "ioj/settings/presentation.h"
 #include "ioj/settings/radar_reader.h"
 #include "ioj/settings/repair_craft_presentation_reader.h"
+#include "ioj/settings/team_colours_reader.h"
 #include "ioj/settings/turret_presentation_reader.h"
 
 namespace ioj::s7 {

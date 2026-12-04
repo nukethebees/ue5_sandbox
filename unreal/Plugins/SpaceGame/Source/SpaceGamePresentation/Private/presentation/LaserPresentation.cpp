@@ -25,23 +25,11 @@ auto make_seed(::ioj::sim::SimTick const tick, FVector3f const location, int32 c
 
 namespace ioj {
 FLaserPresentation::FLaserPresentation(USandboxISMCComponent& component,
-                                       settings::LaserPresentation const& settings)
+                                       settings::LaserPresentation const& settings,
+                                       TeamArray<FLinearColor> const& team_colours)
     : instances{&component}
-    , settings_{settings} {
-    auto const linear_colour{[](Vector3d rgb) {
-        return FLinearColor{static_cast<float>(rgb.x()),
-                            static_cast<float>(rgb.y()),
-                            static_cast<float>(rgb.z()),
-                            1.f};
-    }};
-    auto const& colours{settings.team_colours};
-    team_colours_[Team::White] = linear_colour(colours.white);
-    team_colours_[Team::Red] = linear_colour(colours.red);
-    team_colours_[Team::Green] = linear_colour(colours.green);
-    team_colours_[Team::Blue] = linear_colour(colours.blue);
-    team_colours_[Team::Orange] = linear_colour(colours.orange);
-    team_colours_[Team::Yellow] = linear_colour(colours.yellow);
-}
+    , settings_{settings}
+    , team_colours_{team_colours} {}
 
 void FLaserPresentation::clear_runtime_state_presentation() {
     instances->clear_instances();

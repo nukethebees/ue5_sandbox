@@ -34,7 +34,7 @@ void UForceStatusWidget::set_entity_counts(sim::EntityCounts const& counts) {
     refresh_content();
 }
 
-void UForceStatusWidget::set_team_colours(UTestTeamVisualData::FColourArray const& colours) {
+void UForceStatusWidget::set_team_colours(TeamArray<FLinearColor> const& colours) {
     team_colours_ = colours;
     refresh_content();
 }
@@ -70,7 +70,7 @@ auto UForceStatusWidget::build_content() const -> TSharedRef<SWidget> {
     for (int32 category_index{}; category_index < category_count; ++category_index) {
         auto const& category{categories[category_index]};
         int32 total{};
-        constexpr int32 team_count{enum_count<ETestTeam>()};
+        constexpr int32 team_count{enum_count<Team>()};
         for (int32 team_index{}; team_index < team_count; ++team_index) {
             total += entity_counts_[static_cast<Team>(team_index), category.type];
         }
@@ -83,7 +83,7 @@ auto UForceStatusWidget::build_content() const -> TSharedRef<SWidget> {
                     continue;
                 }
 
-                auto const team{static_cast<ETestTeam>(team_index)};
+                auto const team{static_cast<Team>(team_index)};
                 segments->AddSlot().FillHeight(
                     static_cast<float>(count))[SNew(SBorder)
                                                    .BorderImage(white_brush)

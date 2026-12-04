@@ -11,7 +11,7 @@
     (member glare_strength float :initializer 0.2f :finite true :nonnegative true)
     (member inner_size_multiplier float :initializer 1.f :finite true :positive true)
     (member inner_expansion_speed float :initializer 1.f :finite true :positive true)
-    (member colour @native_vector3d :initializer "0.18, 0.65, 1." :finite true)
+    (member colour @native_vector3d :initializer "0.18116424424986022, 0.6514056374198242, 1." :finite true)
     (member intensity float :initializer 20.f :finite true :nonnegative true)
     (projections (cpp))))
 
@@ -46,18 +46,18 @@
     (member death_bomb ioj::settings::EnergyBomb :initializer "1600.f, 1.f")
     (projections (cpp))))
 
-(module presentation_laser_team_colours
-  :header "native/levels/lib/include/ioj/settings/laser_team_colours.h"
-  :header-include "ioj/settings/laser_team_colours.h"
+(module presentation_team_colours
+  :header "native/levels/lib/include/ioj/settings/team_colours.h"
+  :header-include "ioj/settings/team_colours.h"
   :namespace ioj::settings
-  (record LaserTeamColours :comparison equality
+  (record TeamColours :comparison equality
     :generate-member-names true
-    :generate-s7-reader true :generate-s7-writer true :s7-tag "laser-team-colours"
+    :generate-s7-reader true :generate-s7-writer true :s7-tag "team-colours"
     (member white @native_vector3d :initializer "1., 1., 1." :finite true)
     (member red @native_vector3d :initializer "1., 0., 0." :finite true)
     (member green @native_vector3d :initializer "0., 1., 0." :finite true)
     (member blue @native_vector3d :initializer "0., 0., 1." :finite true)
-    (member orange @native_vector3d :initializer "0.4375, 0.225416005, 0." :finite true)
+    (member orange @native_vector3d :initializer "0.4396571738409188, 0.22696587351009836, 0." :finite true)
     (member yellow @native_vector3d :initializer "1., 1., 0." :finite true)
     (projections (cpp))))
 
@@ -76,7 +76,6 @@
     (member turret_beam_brightness float :initializer 1.f :finite true :nonnegative true)
     (member repair_beam_radius float :initializer 30.f :finite true :positive true)
     (member repair_beam_brightness float :initializer 1.f :finite true :nonnegative true)
-    (member team_colours ioj::settings::LaserTeamColours :initializer "")
     (projections (cpp))))
 
 (module presentation_capitals
@@ -169,6 +168,7 @@
   (record Presentation :comparison equality
     :generate-member-names true
     :generate-s7-reader true :generate-s7-writer true :s7-tag "presentation"
+    (member team_colours ioj::settings::TeamColours :initializer "")
     (member player_ship ioj::settings::PlayerPresentation :initializer "")
     (member laser_projectiles ioj::settings::LaserPresentation :initializer "")
     (member fighters ioj::settings::FighterPresentation :initializer "")

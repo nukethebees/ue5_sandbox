@@ -1,6 +1,8 @@
 #include "SpaceGame/ships/capital/TestCapitalShipProxy.h"
 
-#include "SpaceGamePresentation/entities/TestTeamVisualData.h"
+#include <SpaceGame/editor/SchemePreviewSettings.h>
+#include <SpaceGamePresentation/entities/TestTeamConversion.h>
+#include <SpaceGamePresentation/presentation/TeamColours.h>
 #include "SpaceGameSimulation/support/logging/SandboxLogCategories.h"
 
 #include <SandboxCoreEngine/actor_components.h>
@@ -64,7 +66,6 @@ void ATestCapitalShipProxy::refresh_mesh() {
 
     if (auto const msg{report_invalid_uobject_ptrs({
             SANDBOX_NAMED_UOBJECT_PTR(actor_config->mesh),
-            SANDBOX_NAMED_UOBJECT_PTR(actor_config->team_visual_data),
         })}) {
         UE_LOG(LogSandbox,
                Warning,
@@ -79,8 +80,12 @@ void ATestCapitalShipProxy::refresh_mesh() {
 
     mesh->SetStaticMesh(actor_config->mesh);
 
-    auto const colour{actor_config->team_visual_data->get_colour(team)};
-    mesh->SetCustomPrimitiveDataVector3f(0, FVector3f{colour});
+#if WITH_EDITOR
+    if (auto const* settings{editor::scheme_preview_settings(GetWorld())}; settings && is_valid(team)) {
+        auto const colour{team_colour(settings->presentation.team_colours, to_native(team))};
+        mesh->SetCustomPrimitiveDataVector3f(0, FVector3f{colour});
+    }
+#endif
 }
 
 #if WITH_EDITOR
