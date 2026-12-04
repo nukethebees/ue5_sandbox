@@ -85,5 +85,6 @@ class TaskManager {
     TeamArray<std::pmr::vector<TaskId>> active_tasks_;
     FighterSquads squads_;
     std::pmr::vector<KillObjectiveId> squad_orders_;
+    std::pmr::vector<TaskId> capital_repair_tasks_;
 };
 }

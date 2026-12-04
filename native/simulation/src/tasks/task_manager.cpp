@@ -3,6 +3,7 @@
 #include <ioj/enum_array.h>
 #include <ioj/enum_traits.h>
 #include <ioj/require.h>
+#include <ioj/sim/capital_ships/sim.h>
 #include <ioj/sim/entities/entity_identity_layout.h>
 #include <ioj/sim/entities/entity_ledger.h>
 #include <ioj/sim/entities/entity_tables.h>
@@ -16,6 +17,7 @@
 #include <algorithm>
 #include <array>
 #include <cassert>
+#include <limits>
 #include <memory_resource>
 #include <span>
 #include <vector>
@@ -42,7 +44,8 @@ TaskManager::TaskManager(std::pmr::memory_resource& resource)
     , active_tasks_{make_enum_array<Team>(
           [&resource] { return std::pmr::vector<TaskId>{&resource}; })}
     , squads_{resource}
-    , squad_orders_{&resource} {
+    , squad_orders_{&resource}
+    , capital_repair_tasks_{&resource} {
     static_cast<void>(add_task({Instruction::make_idle(), jump_to_idle}));
 }
 
@@ -82,6 +85,7 @@ inline constexpr auto kill_points{[] {
     points[EntityType::PlayerShip] = 2;
     points[EntityType::Fighter] = 1;
     points[EntityType::TubeSpinner] = 0;
+    points[EntityType::RepairCraft] = 2;
     return points;
 }()};
 
@@ -92,6 +96,7 @@ inline constexpr auto entity_force{[] {
     force[EntityType::PlayerShip] = 8;
     force[EntityType::Fighter] = 1;
     force[EntityType::TubeSpinner] = 1;
+    force[EntityType::RepairCraft] = 1;
     return force;
 }()};
 
@@ -150,6 +155,77 @@ auto discover_targets(EntityLedger const& ledger, std::pmr::memory_resource& scr
 auto find_target(std::span<KillTarget> const targets, EntityId const id) -> KillTarget* {
     auto const it{std::ranges::lower_bound(targets, id, {}, &KillTarget::id)};
     return it != targets.end() && it->id == id ? &*it : nullptr;
+}
+
+struct RepairAssignment {
+    EntityId craft;
+    Team team;
+    EntityId capital{};
+};
+
+struct DamagedCapital {
+    EntityId id;
+    Team team;
+    Health health;
+};
+
+auto plan_repairs(TaskAllocationContext const ctx, std::span<KillTarget const> const live_targets)
+    -> std::pmr::vector<RepairAssignment> {
+    std::pmr::vector<RepairAssignment> assignments{&ctx.scratch_resource};
+    std::pmr::vector<DamagedCapital> capitals{&ctx.scratch_resource};
+    auto const& tables{ctx.level.entity_tables()};
+    auto const capital_health{tables.health.const_view<EntityType::CapitalShip>()};
+    auto const ceiling{ctx.level.capitals().repair_ceiling()};
+    for (auto const& target : live_targets) {
+        switch (target.id.entity_type()) {
+            case EntityType::RepairCraft:
+                assignments.push_back({target.id, target.owner});
+                break;
+            case EntityType::CapitalShip: {
+                auto const health{capital_health.health(target.id)};
+                if (health < ceiling) {
+                    capitals.push_back({target.id, target.owner, health});
+                }
+                break;
+            }
+            default:
+                break;
+        }
+    }
+
+    // Capitals share one configured maximum, so raw health orders their percentages.
+    std::ranges::sort(capitals, [](DamagedCapital const& lhs, DamagedCapital const& rhs) {
+        return lhs.health == rhs.health ? lhs.id < rhs.id : lhs.health < rhs.health;
+    });
+
+    auto const craft_positions{tables.locations.const_view<EntityType::RepairCraft>()};
+    auto const capital_positions{tables.locations.const_view<EntityType::CapitalShip>()};
+    bool assigned{};
+    do {
+        assigned = false;
+        for (auto const& capital : capitals) {
+            auto const position{capital_positions[capital.id]};
+            RepairAssignment* nearest{};
+            auto best_distance{std::numeric_limits<double>::infinity()};
+            for (auto& candidate : assignments) {
+                if (candidate.team != capital.team || candidate.capital.is_valid()) {
+                    continue;
+                }
+
+                auto const distance{size_squared(craft_positions[candidate.craft] - position)};
+                if (distance < best_distance) {
+                    // Discovery visits craft in stable ID order, breaking equal-distance ties.
+                    nearest = &candidate;
+                    best_distance = distance;
+                }
+            }
+            if (nearest) {
+                nearest->capital = capital.id;
+                assigned = true;
+            }
+        }
+    } while (assigned);
+    return assignments;
 }
 
 void value_retaliation(EntityLedger const& ledger, std::span<KillTarget> const targets) {
@@ -426,6 +502,7 @@ void TaskManager::allocate(TaskAllocationContext const ctx) {
     squad_orders_.resize(squad_count);
     auto const plan{task_manager_detail::plan_squad_orders(
         squads, squad_orders_, objectives, ctx.scratch_resource)};
+    auto const repairs{task_manager_detail::plan_repairs(ctx, targets)};
     std::pmr::vector<task_manager_detail::KillTarget*> selected(
         squad_count, nullptr, &ctx.scratch_resource);
     auto const fighter_locations{locations.const_view<EntityType::Fighter>()};
@@ -486,6 +563,28 @@ void TaskManager::allocate(TaskAllocationContext const ctx) {
                 executors.pending_tasks[row].is_valid()) {
                 executors.pending_tasks[row] = task;
             }
+        }
+    }
+
+    auto const repair_executors{ctx.executors.view<EntityType::RepairCraft>()};
+    for (auto const& repair : repairs) {
+        TaskId task{0};
+        if (repair.capital.is_valid()) {
+            auto const capital_index{repair.capital.index()};
+            if (capital_repair_tasks_.size() <= capital_index) {
+                capital_repair_tasks_.resize(capital_index + 1);
+            }
+            auto& capital_task{capital_repair_tasks_[capital_index]};
+            if (!capital_task.is_valid()) {
+                capital_task = add_task({Instruction::make_repair(repair.capital), jump_to_idle});
+            }
+            task = capital_task;
+        }
+
+        auto const index{repair.craft.index()};
+        if (repair_executors.current_instructions[index] != first_instruction(task) ||
+            repair_executors.pending_tasks[index].is_valid()) {
+            repair_executors.pending_tasks[index] = task;
         }
     }
 }
