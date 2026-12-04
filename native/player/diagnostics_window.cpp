@@ -2,6 +2,7 @@
 
 #include "player/diagnostics_influence.h"
 #include "player/diagnostics_stats.h"
+#include "player/windows/window.h"
 #include <ioj/sim/levels/level_sim.h>
 #include <ioj/sim/tasks/task_manager.h>
 
@@ -94,6 +95,9 @@ struct DiagnosticsWindow::State {
             SDL_DestroyRenderer(renderer);
         }
         if (window) {
+            if (auto result{set_diagnostics_taskbar_entry(window, false)}; !result) {
+                SDL_LogWarn(SDL_LOG_CATEGORY_APPLICATION, "%s", result.error().c_str());
+            }
             SDL_DestroyWindow(window);
         }
     }
@@ -164,6 +168,9 @@ auto DiagnosticsWindow::show(std::filesystem::path const& local_directory, bool 
                                          focus ? flags : flags | SDL_WINDOW_NOT_FOCUSABLE);
         if (!state->window || !SDL_SetWindowPosition(state->window, placement.x, placement.y)) {
             return std::unexpected{std::format("Creating diagnostics window: {}", SDL_GetError())};
+        }
+        if (auto result{set_diagnostics_taskbar_entry(state->window, true)}; !result) {
+            SDL_LogWarn(SDL_LOG_CATEGORY_APPLICATION, "%s", result.error().c_str());
         }
         state->renderer = SDL_CreateRenderer(state->window, nullptr);
         if (!state->renderer) {
