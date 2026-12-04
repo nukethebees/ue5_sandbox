@@ -6,6 +6,7 @@
 #include "SandboxEditor/levels/S7SceneActors.h"
 #include "SandboxEditor/logging/SandboxEditorLogCategories.h"
 #include <ioj/levels/authoring/definition_reader.h>
+#include <SpaceGame/defences/turrets/TestStaticTurretsProxy.h>
 #include <SpaceGame/editor/SchemePreviewSettings.h>
 
 #include <SandboxCore/editor_paths.h>
@@ -32,7 +33,23 @@ static auto read_preview_settings(UWorld& world) -> S7AuthoringResult<settings::
             return std::unexpected{document.error()};
         }
         if (*document && !(*document)->source_path.IsEmpty()) {
-            return read_s7_authored_level(**document).transform([](auto const& definition) {
+            return read_s7_authored_level(**document).transform([&](auto const& definition) {
+                TMap<FString, float> beam_ranges;
+                for (auto const& entity : definition.entities()) {
+                    if (entity.beam_max_distance) {
+                        beam_ranges.Add(to_fstring(entity.id.value),
+                                        entity.beam_max_distance->get());
+                    }
+                }
+
+                for (auto const& binding : (*document)->entities) {
+                    if (auto* turret{Cast<ATestStaticTurretsProxy>(binding.actor)}) {
+                        auto const* range{beam_ranges.Find(binding.id)};
+                        turret->set_script_preview_range(range ? TOptional<float>{*range}
+                                                               : TOptional<float>{});
+                    }
+                }
+
                 return definition.settings();
             });
         }

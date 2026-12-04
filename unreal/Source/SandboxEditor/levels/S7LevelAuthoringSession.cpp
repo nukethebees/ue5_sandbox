@@ -35,6 +35,7 @@
 
 #include <algorithm>
 #include <unordered_set>
+#include <utility>
 
 namespace ioj::editor {
 namespace s7_level_authoring_session_detail {
@@ -152,7 +153,7 @@ auto collect_editor_scene(ULevel const& level,
     }
 
     input.static_collision = std::move(*boxes);
-    input.entities.clear();
+    auto const previous_entities{std::exchange(input.entities, {})};
     input.player = {};
     input.camera.reset();
     TMap<AActor const*, FString> bound;
@@ -252,15 +253,18 @@ auto collect_editor_scene(ULevel const& level,
                 if (actor.weapon == ETurretWeapon::Beam) {
                     entity.weapon = sim::TurretWeapon::Beam;
                 }
+
+                auto const source_id{known ? id(*known) : entity_id};
+                auto const previous{std::ranges::find(
+                    previous_entities, source_id, &levels::EntitySpawnDefinition::id)};
+                if (previous != previous_entities.end() && previous->archetype == archetype) {
+                    entity.beam_damage_per_tick = previous->beam_damage_per_tick;
+                    entity.beam_max_distance = previous->beam_max_distance;
+                    entity.beam_radius = previous->beam_radius;
+                }
+
                 valid = convert(entity.health, actor.health, TEXT("health")) &&
-                        convert(entity.laser_damage, actor.laser_damage, TEXT("laser damage")) &&
-                        convert(entity.beam_damage_per_tick,
-                                actor.beam_damage_per_tick,
-                                TEXT("beam damage per tick")) &&
-                        convert(entity.beam_max_distance,
-                                actor.beam_max_distance,
-                                TEXT("beam max distance")) &&
-                        convert(entity.beam_radius, actor.beam_radius, TEXT("beam radius"));
+                        convert(entity.laser_damage, actor.laser_damage, TEXT("laser damage"));
             } else if constexpr (std::is_same_v<Actor, ATestTubeSpinnerProxy>) {
                 valid = convert(entity.initial_fire_point,
                                 actor.initial_fire_point,
@@ -723,9 +727,7 @@ auto import_s7_level(ULevel& level, AS7LevelAuthoringDocument& document, Rebuild
                 proxy.laser_damage = optional(entity.laser_damage);
                 proxy.weapon = entity.weapon == sim::TurretWeapon::Beam ? ETurretWeapon::Beam
                                                                         : ETurretWeapon::Projectile;
-                proxy.beam_damage_per_tick = optional(entity.beam_damage_per_tick);
-                proxy.beam_max_distance = optional(entity.beam_max_distance);
-                proxy.beam_radius = optional(entity.beam_radius);
+                proxy.set_script_preview_range(optional(entity.beam_max_distance));
             } else if constexpr (std::is_same_v<Actor, ATestTubeSpinnerProxy>) {
                 proxy.set_level_config_asset(&config);
                 proxy.initial_fire_point = optional(entity.initial_fire_point);

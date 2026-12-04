@@ -34,6 +34,9 @@ class ATestStaticTurretsProxy : public AActor {
         level_config_asset = config;
     }
     void set_team(ETestTeam const new_team) noexcept { team = new_team; }
+#if WITH_EDITOR
+    void set_script_preview_range(TOptional<float> range) { script_preview_range_ = range; }
+#endif
 
   protected:
     void OnConstruction(FTransform const& transform) override;
@@ -93,24 +96,10 @@ class ATestStaticTurretsProxy : public AActor {
               meta = (ClampMin = "0", EditCondition = "weapon == ETurretWeapon::Projectile"))
     TOptional<int32> laser_damage;
 
-    UPROPERTY(EditAnywhere,
-              Category = "Level Authoring",
-              meta = (ClampMin = "0", EditCondition = "weapon == ETurretWeapon::Beam"))
-    TOptional<int32> beam_damage_per_tick;
-
-    UPROPERTY(EditAnywhere,
-              Category = "Level Authoring",
-              meta = (ClampMin = "0",
-                      DisplayName = "Beam Max Distance (cm)",
-                      EditCondition = "weapon == ETurretWeapon::Beam"))
-    TOptional<float> beam_max_distance;
-
-    UPROPERTY(EditAnywhere,
-              Category = "Level Authoring",
-              meta = (UIMin = "0.1",
-                      DisplayName = "Beam Radius (cm)",
-                      EditCondition = "weapon == ETurretWeapon::Beam"))
-    TOptional<float> beam_radius;
+#if WITH_EDITOR
+  private:
+    TOptional<float> script_preview_range_;
+#endif
 };
 
 } // namespace ioj

@@ -1,3 +1,4 @@
+#include <ioj/constrained_numbers.h>
 #include <ioj/levels/authoring/level_definition_writer.h>
 #include <ioj/sim/turrets/turret_weapon.h>
 #include <SandboxEditor/levels/S7EntityGeometryExport.h>
@@ -20,6 +21,7 @@
 
 #include <Components/InstancedStaticMeshComponent.h>
 #include <Components/SceneComponent.h>
+#include <Components/SphereComponent.h>
 #include <Components/StaticMeshComponent.h>
 #include <CQTest.h>
 #include <Editor.h>
@@ -170,7 +172,10 @@ auto make_composed_fixture(FAutomationTestBase& test, FTemporarySourceDirectory 
         {.id = EntityId{"turret"},
          .archetype = EntityArchetype::StaticTurret,
          .team = Team::Blue,
-         .position = {-100000., 0., 0.}},
+         .position = {-100000., 0., 0.},
+         .beam_damage_per_tick = ioj::NonNegative<int32>{17},
+         .beam_max_distance = ioj::NonNegativeFinite<float>{2300.f},
+         .beam_radius = ioj::PositiveFinite<float>{12.5f}},
         {.id = EntityId{"spinner"},
          .archetype = EntityArchetype::TubeSpinner,
          .team = Team::White,
@@ -247,9 +252,6 @@ auto make_composed_fixture(FAutomationTestBase& test, FTemporarySourceDirectory 
     turret->health = 789;
     turret->laser_damage = 321;
     turret->weapon = ioj::ETurretWeapon::Beam;
-    turret->beam_damage_per_tick = 17;
-    turret->beam_max_distance = 2300.f;
-    turret->beam_radius = 12.5f;
     spinner->SetActorRotation(FRotator{0., 45., 0.});
     spinner->initial_fire_point = 1;
     human_binding->actor->SetActorLocation(FVector{700000., 0., 0.});
@@ -323,7 +325,7 @@ TEST_CLASS(S7LevelAuthoring, "Sandbox.UnitTests")
                 saved_capital->initial_spawn_delay->get() == 7.25f &&
                 saved_capital->spawn_cooldown && saved_capital->spawn_cooldown->get() == 9.5f);
         TestRunner->TestTrue(
-            TEXT("Turret overrides survive"),
+            TEXT("Turret properties and script-authored beam overrides survive export"),
             saved_turret->health && saved_turret->health->get().value() == 789 &&
                 saved_turret->laser_damage && saved_turret->laser_damage->get() == 321 &&
                 saved_turret->weapon == ioj::sim::TurretWeapon::Beam &&
@@ -412,9 +414,10 @@ TEST_CLASS(S7LevelAuthoring, "Sandbox.UnitTests")
         TestRunner->TestTrue(TEXT("Import restores turret and spinner properties on the proxies"),
                              turret->health == 789 && turret->laser_damage == 321 &&
                                  turret->weapon == ioj::ETurretWeapon::Beam &&
-                                 turret->beam_damage_per_tick == 17 &&
-                                 turret->beam_max_distance == 2300.f &&
-                                 turret->beam_radius == 12.5f && spinner->initial_fire_point == 1);
+                                 spinner->initial_fire_point == 1);
+        auto const* preview{turret->FindComponentByClass<USphereComponent>()};
+        TestRunner->TestTrue(TEXT("Imported beam range preview uses the script override"),
+                             preview && preview->GetUnscaledSphereRadius() == 2300.f);
         TestRunner->TestTrue(
             TEXT("Import restores the player authoring override"),
             CastChecked<ioj::ATestSpaceShip>(binding(document, TEXT("player"))->actor)
