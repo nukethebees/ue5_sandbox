@@ -85,20 +85,25 @@ auto compile_level(LevelDefinition const& level, sim::LevelSimInitData& output)
     std::int32_t capital_count{};
     std::int32_t turret_count{};
     std::int32_t spinner_count{};
+    std::int32_t repair_craft_count{};
     for (auto const& entity : level_entities) {
         capital_count += entity.archetype == EntityArchetype::CapitalShip ? 1 : 0;
         turret_count += entity.archetype == EntityArchetype::StaticTurret ? 1 : 0;
         spinner_count += entity.archetype == EntityArchetype::TubeSpinner ? 1 : 0;
+        repair_craft_count += entity.archetype == EntityArchetype::RepairCraft ? 1 : 0;
     }
     definitions.capital_spawns().add_uninitialised(capital_count);
     definitions.turret_spawns().add_uninitialised(turret_count);
     definitions.spinner_spawns().add_uninitialised(spinner_count);
+    definitions.repair_craft_spawns().add_uninitialised(repair_craft_count);
     auto const capital_events{definitions.capital_spawns().view()};
     auto const turret_events{definitions.turret_spawns().view()};
     auto const spinner_events{definitions.spinner_spawns().view()};
+    auto const repair_craft_events{definitions.repair_craft_spawns().view()};
     std::int32_t capital_end{};
     std::int32_t turret_end{};
     std::int32_t spinner_end{};
+    std::int32_t repair_craft_end{};
 
     auto const append_entity = [&, capital_events, turret_events](
                                    sim::LevelEntityRef const entity_index_value) {
@@ -108,6 +113,14 @@ auto compile_level(LevelDefinition const& level, sim::LevelSimInitData& output)
                                Vector3f{entity.position},
                                forward_direction(Rotator3f{entity.rotation}),
                                entity.team);
+        } else if (entity.archetype == EntityArchetype::RepairCraft) {
+            auto const row{repair_craft_end++};
+            repair_craft_events.entity_indices()[row] = entity_index_value;
+            set_vector(repair_craft_events.view_locations(), row, Vector3f{entity.position});
+            set_rotation(repair_craft_events.view_rotations(), row, Rotator3f{entity.rotation});
+            repair_craft_events.teams()[row] = entity.team;
+            repair_craft_events.healths()[row] =
+                entity.health.value_or(output.repair_craft.health).get();
         } else if (entity.archetype == EntityArchetype::CapitalShip) {
             auto const row{capital_end++};
             capital_events.entity_indices()[row] = entity_index_value;
@@ -146,6 +159,7 @@ auto compile_level(LevelDefinition const& level, sim::LevelSimInitData& output)
         auto const capital_offset{capital_end};
         auto const turret_offset{turret_end};
         auto const spinner_offset{spinner_end};
+        auto const repair_craft_offset{repair_craft_end};
         auto end{first};
         while (end < source_count && sources[end].execution_tick == tick) {
             append_entity(sim::LevelEntityRef{sources[end].source_index});
@@ -163,6 +177,9 @@ auto compile_level(LevelDefinition const& level, sim::LevelSimInitData& output)
             sim::EntityType::Turret, turret_offset, turret_end - turret_offset);
         definitions.add_spawn_group(
             sim::EntityType::TubeSpinner, spinner_offset, spinner_end - spinner_offset);
+        definitions.add_spawn_group(sim::EntityType::RepairCraft,
+                                    repair_craft_offset,
+                                    repair_craft_end - repair_craft_offset);
         auto const spawn{definitions.add_spawn_event(
             {group_offset, definitions.spawn_groups().num() - group_offset})};
         if (tick == 0) {
@@ -181,6 +198,7 @@ auto compile_level(LevelDefinition const& level, sim::LevelSimInitData& output)
         auto const capital_offset{capital_end};
         auto const turret_offset{turret_end};
         auto const spinner_offset{spinner_end};
+        auto const repair_craft_offset{repair_craft_end};
         for (auto const& id : group.entities) {
             append_entity(entity_index(definition, id));
         }
@@ -195,6 +213,9 @@ auto compile_level(LevelDefinition const& level, sim::LevelSimInitData& output)
             sim::EntityType::Turret, turret_offset, turret_end - turret_offset);
         definitions.add_spawn_group(
             sim::EntityType::TubeSpinner, spinner_offset, spinner_end - spinner_offset);
+        definitions.add_spawn_group(sim::EntityType::RepairCraft,
+                                    repair_craft_offset,
+                                    repair_craft_end - repair_craft_offset);
         spawn_effects.push_back(definitions.add_spawn_event(
             {first_group, definitions.spawn_groups().num() - first_group}));
     }

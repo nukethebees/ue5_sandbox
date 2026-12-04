@@ -10,6 +10,9 @@ auto LevelReadAccess::capitals() const -> capital_ships::Sim const& {
 auto LevelReadAccess::fighters() const -> fighters::Sim const& {
     return level_.fighters();
 }
+auto LevelReadAccess::repair_craft() const -> repair_craft::Sim const& {
+    return level_.repair_craft();
+}
 auto LevelReadAccess::turrets() const -> turrets::Sim const& {
     return level_.turrets();
 }

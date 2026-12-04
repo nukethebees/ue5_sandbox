@@ -32,6 +32,10 @@ namespace ioj::sim::fighters {
 struct Sim;
 }
 
+namespace ioj::sim::repair_craft {
+struct Sim;
+}
+
 namespace ioj::sim {
 class LevelEventManager;
 struct EntityInstanceHandle;
@@ -46,6 +50,7 @@ struct LevelSpawnContext {
     spinners::Sim& spinners;
     fighters::Sim& fighters;
     fighters::PreparationInputs fighter_inputs;
+    repair_craft::Sim& repair_craft;
 };
 
 // Spawn authored entities. Schedule carrier fighter waves.
@@ -90,6 +95,9 @@ class LevelSpawnManager {
   private:
     void spawn_fighters(FighterSpawnQueue::CompactConstView placements,
                         LevelSpawnContext const& level);
+    void spawn_repair_craft(LevelRepairCraftSpawnEvents::CompactConstView events,
+                            repair_craft::Sim& craft,
+                            SpawnContext context);
     void spawn_carrier_fighters(CarrierLaunch const& launch,
                                 SpawnRequestCount count,
                                 LevelSpawnContext const& level);

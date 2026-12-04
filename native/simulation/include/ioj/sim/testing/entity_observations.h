@@ -89,6 +89,16 @@ inline auto observe_entity(LevelSim const& simulation, EntityId const id)
                 access.entity_tables().health.const_view<EntityType::Turret>(),
                 entities.teams());
         }
+        case EntityType::RepairCraft: {
+            auto const entities{access.repair_craft().get_entities()};
+            return observe_entity_columns(
+                id,
+                entities.entity_ids(),
+                access.entity_tables().locations.rows(id.entity_type()),
+                access.entity_tables().velocities.rows(id.entity_type()),
+                access.entity_tables().health.const_view<EntityType::RepairCraft>(),
+                entities.teams());
+        }
         case EntityType::TubeSpinner: {
             auto const& view{access.spinners()};
             auto const entities{view.get_entities()};

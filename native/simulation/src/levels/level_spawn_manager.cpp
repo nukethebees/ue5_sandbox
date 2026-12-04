@@ -9,6 +9,7 @@
 #include <ioj/sim/levels/level_entity_ref.h>
 #include <ioj/sim/levels/level_event_manager.h>
 #include <ioj/sim/levels/spawn_context.h>
+#include <ioj/sim/repair_craft/sim.h>
 #include <ioj/sim/spinners/spawn_interface.h>
 #include <ioj/sim/turrets/spawn_interface.h>
 
@@ -84,6 +85,11 @@ void LevelSpawnManager::process_event(EventHandle const event,
                 spawn_spinners(
                     events.spinner_spawns().const_view(offset, count), level.spinners, context);
                 break;
+            case EntityType::RepairCraft:
+                spawn_repair_craft(events.repair_craft_spawns().const_view(offset, count),
+                                   level.repair_craft,
+                                   context);
+                break;
             default:
                 fatal_error("Unsupported level spawn entity type");
         }
@@ -121,6 +127,22 @@ void LevelSpawnManager::spawn_capitals(LevelCapitalSpawnEvents::CompactConstView
     for (std::uint32_t i{}; i < count; ++i) {
         set_entity_id(entity_indices[i], ids[i]);
         fighter_spawn_sources_.push_back({ids[i], initial_delays[i], cooldowns[i]});
+    }
+}
+
+void LevelSpawnManager::spawn_repair_craft(
+    LevelRepairCraftSpawnEvents::CompactConstView const events,
+    repair_craft::Sim& craft,
+    SpawnContext const context) {
+    auto const refs{events.entity_indices()};
+    if (entity_ids_[refs.front().index()].is_valid()) {
+        return;
+    }
+
+    auto const ids{craft.spawn(events, context)};
+    auto const count{events.num()};
+    for (std::uint32_t row{}; row < count; ++row) {
+        set_entity_id(refs[row], ids[row]);
     }
 }
 

@@ -12,6 +12,7 @@
 #include <ioj/sim/lasers/laser_sim_config.h>
 #include <ioj/sim/levels/level_event_manager.h>
 #include <ioj/sim/player/sim.h>
+#include <ioj/sim/repair_craft/repair_craft_sim_config.h>
 #include <ioj/sim/spinners/spinner_sim_config.h>
 #include <ioj/sim/turrets/turret_sim_config.h>
 #include <ioj/team_array.h>
@@ -31,6 +32,7 @@ struct LevelSimInitData {
     LaserSimConfig lasers;
     CapitalShipSimConfig capital_ships;
     FighterSimConfig fighters;
+    RepairCraftSimConfig repair_craft;
     TurretSimConfig turrets;
     SpinnerSimConfig spinners;
 

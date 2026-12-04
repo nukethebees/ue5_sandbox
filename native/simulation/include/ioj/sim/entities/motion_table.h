@@ -39,7 +39,8 @@ class MotionTable : public EntityTableOperations {
 
     static constexpr auto is_supported_type(EntityType type) -> bool {
         return Field == MotionField::Location || type == EntityType::PlayerShip ||
-               type == EntityType::CapitalShip || type == EntityType::Fighter;
+               type == EntityType::CapitalShip || type == EntityType::Fighter ||
+               type == EntityType::RepairCraft;
     }
 
     void initialise(EntityId id, Vector3d value = {}) {

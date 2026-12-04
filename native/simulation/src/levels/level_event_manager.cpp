@@ -24,6 +24,7 @@ LevelEventManager::LevelEventManager(LevelEventManager&& other, std::pmr::memory
     , capital_spawns_{std::move(other.capital_spawns_)}
     , turret_spawns_{std::move(other.turret_spawns_)}
     , spinner_spawns_{std::move(other.spinner_spawns_)}
+    , repair_craft_spawns_{std::move(other.repair_craft_spawns_)}
     , spawn_events_{std::move(other.spawn_events_)}
     , stop_events_{std::move(other.stop_events_)}
     , start_timer_events_{std::move(other.start_timer_events_)}

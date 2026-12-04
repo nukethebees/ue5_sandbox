@@ -4,6 +4,7 @@
 #include <ioj/sim/entities/motion_table.h>
 #include <ioj/sim/fighters/fighter_entity_data.h>
 #include <ioj/sim/player/player_spatial_data.h>
+#include <ioj/sim/repair_craft/repair_craft_entity_data.h>
 #include <ioj/sim/spinners/spinner_entity_data.h>
 #include <ioj/sim/turrets/turret_entity_data.h>
 
@@ -22,6 +23,7 @@ struct CollisionGridEntities {
     HealthTable const& health;
     LocationTable const& locations;
     std::optional<PlayerSpatialData> player{};
+    RepairCraftEntityData::CompactConstView repair_craft{};
 };
 #ifdef IOJ_NATIVE_POLICY_ACTIVE
 #pragma clang diagnostic pop

@@ -46,6 +46,10 @@ struct Sim {
     // Accessors
     /* **************************************** */
     auto num_instances() const noexcept -> std::uint32_t;
+    [[nodiscard]] auto repair_ceiling() const noexcept -> Health {
+        auto const maximum{static_cast<std::int64_t>(max_health_.get().value())};
+        return Health{static_cast<Health::value_type>(maximum * 9 / 10)};
+    }
 
   private:
     /* **************************************** */

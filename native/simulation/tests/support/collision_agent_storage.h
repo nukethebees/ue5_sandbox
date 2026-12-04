@@ -48,6 +48,9 @@ struct CollisionAgentStorage {
             case EntityType::Turret:
                 append.operator()<EntityType::Turret>(turrets);
                 break;
+            case EntityType::RepairCraft:
+                append.operator()<EntityType::RepairCraft>(repair_craft);
+                break;
             case EntityType::TubeSpinner: {
                 auto const row{spinners.num()};
                 spinners.add_defaulted(1);
@@ -96,6 +99,12 @@ struct CollisionAgentStorage {
                 health_table.view<EntityType::Turret>().set_health(id, health);
                 break;
             }
+            case EntityType::RepairCraft: {
+                auto out{repair_craft.view()};
+                set_rotation(out.view_rotations(), row, rotation);
+                health_table.view<EntityType::RepairCraft>().set_health(id, health);
+                break;
+            }
             case EntityType::TubeSpinner: {
                 auto out{spinners.view()};
                 out.yaws()[row] = rotation.yaw;
@@ -128,6 +137,9 @@ struct CollisionAgentStorage {
             case EntityType::Turret:
                 turrets.remove_at_swap(row, 1);
                 break;
+            case EntityType::RepairCraft:
+                repair_craft.remove_at_swap(row, 1);
+                break;
             case EntityType::TubeSpinner:
                 spinners.remove_at_swap(row, 1);
                 break;
@@ -145,12 +157,15 @@ struct CollisionAgentStorage {
         auto const capital_rows{capitals.const_view()};
         auto const fighter_rows{fighters.const_view()};
         auto const turret_rows{turrets.const_view()};
+        auto const repair_rows{repair_craft.const_view()};
         entity_tables.publish<EntityType::CapitalShip>(
             capital_rows.entity_ids(), capital_rows.teams(), Health{100});
         entity_tables.publish<EntityType::Fighter>(
             fighter_rows.entity_ids(), fighter_rows.teams(), Health{100});
         entity_tables.publish<EntityType::Turret>(
             turret_rows.entity_ids(), turret_rows.teams(), Health{100});
+        entity_tables.publish<EntityType::RepairCraft>(
+            repair_rows.entity_ids(), repair_rows.teams(), Health{100});
         entity_tables.publish<EntityType::TubeSpinner>(
             spinners.const_view().entity_ids(), {}, Health{1});
         entity_tables.publish<EntityType::PlayerShip>(
@@ -173,6 +188,8 @@ struct CollisionAgentStorage {
                 return find(fighters.const_view().entity_ids());
             case EntityType::Turret:
                 return find(turrets.const_view().entity_ids());
+            case EntityType::RepairCraft:
+                return find(repair_craft.const_view().entity_ids());
             case EntityType::TubeSpinner:
                 return find(spinners.const_view().entity_ids());
             case EntityType::PlayerShip:
@@ -205,7 +222,8 @@ struct CollisionAgentStorage {
                                   spinners.const_view(),
                                   health_table,
                                   entity_tables.locations,
-                                  player_spatial()});
+                                  player_spatial(),
+                                  repair_craft.const_view()});
     }
 
     SimClock clock;
@@ -217,6 +235,7 @@ struct CollisionAgentStorage {
     FighterEntityData fighters;
     TurretEntityData turrets;
     SpinnerEntityData spinners;
+    RepairCraftEntityData repair_craft;
     std::vector<EntityId> player_ids;
     Transform3d player_transform;
     Team player_team{};
@@ -260,6 +279,9 @@ inline auto observe_entity(CollisionAgentStorage const& owners, EntityId const i
             break;
         case EntityType::Turret:
             team = owners.turrets.const_view().teams()[row];
+            break;
+        case EntityType::RepairCraft:
+            team = owners.repair_craft.const_view().teams()[row];
             break;
         case EntityType::TubeSpinner:
             break;

@@ -33,6 +33,7 @@ LevelSim::LevelSim(LevelSimInitData data, std::pmr::memory_resource& memory,
       }
     , overlap_handler_{data.collision.overlap_response.damage_per_overlap_detection}
     , overlap_candidates_{&memory_manager_.level_memory()}
+    , repair_craft_simulation_{data.repair_craft, memory_manager_.level_memory()}
     , task_manager_{memory_manager_.level_memory()}
     , conditions_{std::move(data.conditions)}
     , timers_{std::move(data.timers)}
@@ -75,6 +76,7 @@ LevelSim::LevelSim(LevelSimInitData data, std::pmr::memory_resource& memory,
                                                                                      clock_);
     spinners::InitialisationInterface{spinners_simulation_}.update_entity_lookup_table(
         entity_tables_, clock_);
+    repair_craft_simulation_.publish(entity_tables_);
     refresh_spatial_index();
 
     frame_events_.clear(clock_.get_completed_ticks());
@@ -132,7 +134,8 @@ auto LevelSim::level_spawn_context() -> LevelSpawnContext {
             turrets_simulation_,
             spinners_simulation_,
             fighters_simulation_,
-            {entity_tables_, clock_, entity_ledger_}};
+            {entity_tables_, clock_, entity_ledger_},
+            repair_craft_simulation_};
 }
 void LevelSim::initialise_subsystems(LevelSimInitData const& data) {
     if (data.player) {
@@ -234,6 +237,7 @@ void LevelSim::advance_tick(float const tick_period) {
         }
         capital_ships_phase.prepare_tick(entity_tables_, clock_);
         fighters_phase.prepare_tick(spawn_context.fighter_inputs);
+        repair_craft_simulation_.publish(entity_tables_);
         turrets_phase.prepare_tick(entity_tables_, clock_);
         spinners_phase.prepare_tick(tick_period, entity_tables_, clock_);
 
@@ -286,6 +290,8 @@ void LevelSim::advance_tick(float const tick_period) {
 
                 turrets_phase.think(turret_inputs);
                 fighters_phase.think(fighter_inputs);
+                repair_craft_simulation_.think(
+                    entity_tables_, task_manager_, capital_ships_simulation_.repair_ceiling());
                 if constexpr (PlayerState == TickPlayerShipState::PresentAlive) {
                     player::ThinkingInterface{*player_ship_simulation_}.think(tick_period,
                                                                               frame_events_.player);
@@ -352,6 +358,11 @@ void LevelSim::advance_tick(float const tick_period) {
                      entity_tables_,
                      frame_events_.capital_changes,
                      overlap_candidates_});
+                repair_craft_simulation_.apply_movement(tick_period,
+                                                        entity_tables_,
+                                                        capital_ships_simulation_.get_entities(),
+                                                        spatial_queries_.local_entity_bounds(),
+                                                        overlap_candidates_);
                 detect_and_handle_overlaps(phase_memory);
             }
         }
@@ -364,6 +375,7 @@ void LevelSim::advance_tick(float const tick_period) {
             std::pmr::vector<std::uint32_t> fighter_removal_indices{&memory_manager_.tick_memory()};
             std::pmr::vector<std::uint32_t> capital_removal_indices{&memory_manager_.tick_memory()};
             std::pmr::vector<std::uint32_t> turret_removal_indices{&memory_manager_.tick_memory()};
+            std::pmr::vector<std::uint32_t> repair_removal_indices{&memory_manager_.tick_memory()};
 
             SANDBOX_PROFILE_SCOPE("Resolution");
             clock_.transition_to(SimulationPhase::Resolution);
@@ -393,6 +405,11 @@ void LevelSim::advance_tick(float const tick_period) {
                 capital_ships_phase.resolve_damage_events(capital_inputs);
                 fighters_phase.resolve_damage_events(fighter_inputs);
                 turrets_phase.resolve_damage_events(turret_inputs);
+                repair_craft_simulation_.resolve(entity_tables_,
+                                                 damage_queue_,
+                                                 capital_ships_simulation_.repair_ceiling(),
+                                                 repair_removal_indices,
+                                                 deaths);
 
                 {
                     SANDBOX_PROFILE_SCOPE("LevelSim::advance::publish_entity_deaths");
@@ -435,6 +452,7 @@ void LevelSim::advance_tick(float const tick_period) {
                 capital_ships_commit.remove_entities(capital_inputs);
                 fighters_commit.remove_entities(fighter_inputs);
                 turrets_commit.remove_entities(turret_inputs);
+                repair_craft_simulation_.remove_entities(entity_tables_, repair_removal_indices);
                 lasers_commit.cleanup_entities({laser_removal_indices, clock_});
             }
 
@@ -458,6 +476,8 @@ void LevelSim::refresh_spatial_index() {
     entity_tables_.gather_motion(EntityType::CapitalShip,
                                  capital_ships_simulation_.get_entities().entity_ids());
     entity_tables_.gather_motion(EntityType::Fighter, fighters_simulation_.entities().entity_ids());
+    entity_tables_.gather_motion(EntityType::RepairCraft,
+                                 repair_craft_simulation_.get_entities().entity_ids());
     entity_tables_.gather_motion(EntityType::Turret,
                                  turrets_simulation_.get_entities().entity_ids());
     entity_tables_.gather_motion(EntityType::TubeSpinner,
@@ -467,7 +487,10 @@ void LevelSim::refresh_spatial_index() {
 void LevelSim::collect_spawn_candidates(EntityTypeSizes const& previous_issued_counts) {
     auto const& issued_counts{entity_ledger_.issued_counts()};
     overlap_candidates_.clear();
-    for (auto const type : {EntityType::CapitalShip, EntityType::Fighter, EntityType::Turret}) {
+    for (auto const type : {EntityType::CapitalShip,
+                            EntityType::Fighter,
+                            EntityType::Turret,
+                            EntityType::RepairCraft}) {
         auto const end{issued_counts[type]};
         for (auto index{previous_issued_counts[type]}; index < end; ++index) {
             overlap_candidates_.emplace_back(index, type);

@@ -99,6 +99,16 @@ auto validate_level_simulation_init_data(LevelSimInitData const& data)
                     vector_at(capitals.view_locations(), row),
                     to_quaternion(rotation_at(capitals.view_rotations(), row)));
     }
+    auto const repair_craft{data.level_events.repair_craft_spawns().const_view()};
+    auto const repair_locations{repair_craft.view_locations().resolve()};
+    auto const repair_rotations{repair_craft.view_rotations().resolve()};
+    auto const repair_count{repair_craft.num()};
+    for (std::uint32_t row{}; row < repair_count; ++row) {
+        check_spawn(EntityType::RepairCraft,
+                    vector_at(repair_locations, row),
+                    to_quaternion(rotation_at(repair_rotations, row)));
+    }
+
     auto const turrets{data.level_events.turret_spawns().const_view()};
     auto const turret_count{turrets.num()};
     for (std::uint32_t row{}; row < turret_count; ++row) {

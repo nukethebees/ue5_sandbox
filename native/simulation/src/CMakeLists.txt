@@ -160,6 +160,9 @@ target_sources(native-simulation
     expressions/condition_manager.cpp
     expressions/timers.cpp
     overlap_handler.cpp
+    repair_craft/sim.cpp
+    ../include/ioj/sim/repair_craft/sim.h
+    ../include/ioj/sim/repair_craft/repair_craft_entity_data.h
     sim_time.cpp
     collision/spatial_query_manager.cpp
     step_response.cpp

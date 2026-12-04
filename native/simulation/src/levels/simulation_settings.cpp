@@ -25,6 +25,7 @@ auto make_entity_bounds(settings::EntityGeometry const& geometry) -> collision::
     set_bounds(EntityType::Fighter, geometry.fighter);
     set_bounds(EntityType::Turret, geometry.turret);
     set_bounds(EntityType::TubeSpinner, geometry.tube_spinner);
+    set_bounds(EntityType::RepairCraft, geometry.repair_craft);
     return result;
 }
 
@@ -96,6 +97,7 @@ void apply_settings(settings::Settings const& settings, LevelSimInitData& target
     target.capital_ships = settings.capital_ships;
     target.turrets = settings.turrets;
     target.spinners = settings.tube_spinners;
+    target.repair_craft = settings.repair_craft;
 
     auto const& geometry{settings.entity_geometry};
     target.collision.entity_bounds = make_entity_bounds(geometry);
