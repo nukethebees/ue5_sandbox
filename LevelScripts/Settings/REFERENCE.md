@@ -391,6 +391,8 @@
 | `:duration` | `float` | |
 | `:outer-wave-multiplier` | `float` | |
 | `:glare-strength` | `float` | |
+| `:inner-size-multiplier` | `float` | |
+| `:inner-expansion-speed` | `float` | |
 | `:colour` | `native_vector3d` | |
 | `:intensity` | `float` | |
 

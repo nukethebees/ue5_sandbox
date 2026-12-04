@@ -14,13 +14,13 @@ template <>
 struct TypeReader<settings::EnergyBomb> : RecordReader<settings::EnergyBomb> {
     template <std::size_t I>
     static void checks(auto&& check) {
-        if constexpr (I <= 2ULL) {
+        if constexpr (I <= 2ULL || (I >= 4ULL && I <= 5ULL)) {
             check(constraints::positive, constraints::finite);
         }
-        if constexpr (I == 3ULL || I == 5ULL) {
+        if constexpr (I == 3ULL || I == 7ULL) {
             check(constraints::nonnegative, constraints::finite);
         }
-        if constexpr (I == 4ULL) {
+        if constexpr (I == 6ULL) {
             check(constraints::finite);
         }
     }

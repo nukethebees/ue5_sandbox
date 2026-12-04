@@ -40,7 +40,7 @@ FVertexFactoryIntermediates GetVertexFactoryIntermediates(FVertexFactoryInput in
     uint const record = GetInstanceId(input.InstanceId) * 3u;
     float4 const centre_radius = EnergyBombData[record];
     float4 const timing = EnergyBombData[record + 1u];
-    float3 const tint = EnergyBombData[record + 2u].rgb;
+    float4 const tint_speed = EnergyBombData[record + 2u];
     float const age = EnergyBombTime - timing.x;
     float const t = saturate(age / max(timing.y, 0.0001));
     float4 const centre =
@@ -51,13 +51,16 @@ FVertexFactoryIntermediates GetVertexFactoryIntermediates(FVertexFactoryInput in
     FEnergyBombVertex vertex;
     float vertex_radius = centre_radius.w;
     if (input.VertexId < EnergyBombFlashVertices) {
-        vertex = energy_bomb_flash(input.VertexId, t, ResolvedView.ViewRight, ResolvedView.ViewUp);
+        vertex = energy_bomb_flash(
+            input.VertexId, t, tint_speed.w, ResolvedView.ViewRight, ResolvedView.ViewUp);
     } else if (input.VertexId < shell_start) {
-        vertex = energy_bomb_spike(input.VertexId - EnergyBombFlashVertices, t, tint);
+        vertex = energy_bomb_spike(
+            input.VertexId - EnergyBombFlashVertices, t, tint_speed.w, tint_speed.rgb);
     } else {
         float3 const to_camera = ResolvedView.TranslatedWorldCameraOrigin - centre.xyz;
-        vertex_radius *= timing.w;
-        vertex = energy_bomb_shell(input.VertexId - shell_start, t, tint, to_camera, vertex_radius);
+        vertex_radius = timing.w;
+        vertex = energy_bomb_shell(
+            input.VertexId - shell_start, t, tint_speed.rgb, to_camera, vertex_radius);
     }
 
     float3 const offset = vertex.Offset * vertex_radius;

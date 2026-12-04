@@ -11,11 +11,13 @@
 
 namespace ioj::settings {
 struct EnergyBomb {
-    static constexpr std::array<std::string_view, 6> member_names{
+    static constexpr std::array<std::string_view, 8> member_names{
         "radius",
         "duration",
         "outer_wave_multiplier",
         "glare_strength",
+        "inner_size_multiplier",
+        "inner_expansion_speed",
         "colour",
         "intensity",
     };
@@ -26,6 +28,8 @@ struct EnergyBomb {
     float duration{0.8f};
     float outer_wave_multiplier{1.f};
     float glare_strength{0.2f};
+    float inner_size_multiplier{1.f};
+    float inner_expansion_speed{1.f};
     Vector3d colour{0.18, 0.65, 1.};
     float intensity{20.f};
 };
@@ -35,11 +39,13 @@ template <>
 struct RecordSchema<settings::EnergyBomb> {
     static constexpr std::string_view tag{"energy-bomb"};
 
-    static constexpr std::array<std::string_view, 6> field_names{
+    static constexpr std::array<std::string_view, 8> field_names{
         "radius",
         "duration",
         "outer-wave-multiplier",
         "glare-strength",
+        "inner-size-multiplier",
+        "inner-expansion-speed",
         "colour",
         "intensity",
     };

@@ -20,11 +20,12 @@ float2 energy_bomb_quad_corner(uint vertex) {
     return Corners[vertex];
 }
 
-FEnergyBombVertex energy_bomb_flash(uint vertex, float t, float3 view_right, float3 view_up) {
+FEnergyBombVertex
+    energy_bomb_flash(uint vertex, float t, float speed, float3 view_right, float3 view_up) {
     FEnergyBombVertex result;
     result.FlashCorner = energy_bomb_quad_corner(vertex) * 2.0 - 1.0;
     result.ShellFacing = 1.0;
-    float const radius = lerp(0.045, 0.12, smoothstep(0.0, 0.065, t));
+    float const radius = lerp(0.045, 0.12, smoothstep(0.0, 0.065, t * speed));
     result.Offset = (view_right * result.FlashCorner.x + view_up * result.FlashCorner.y) * radius;
     result.Colour = float4(1.0, 0.98, 0.95, exp2(-18.0 * t) * (1.0 - smoothstep(0.12, 0.3, t)));
     return result;
@@ -38,20 +39,22 @@ float3 energy_bomb_crystal_axis(uint index) {
     return index < 4u ? axis : (index < 8u ? axis.yzx : axis.zxy);
 }
 
-FEnergyBombVertex energy_bomb_spike(uint vertex, float t, float3 tint) {
+FEnergyBombVertex energy_bomb_spike(uint vertex, float t, float speed, float3 tint) {
     uint const spike = vertex / EnergyBombSpikeVertices;
     uint const side = (vertex % EnergyBombSpikeVertices) / 6u;
     uint const corner = vertex % 6u;
     float const variation = frac((float(spike) + 1.0) * 0.618034);
     float const age = saturate((t - 0.055 * variation) / (1.0 - 0.055 * variation));
-    float const grow = 1.0 - exp2(-12.0 * age);
-    float const fade = exp2(-2.8 * age) * (1.0 - smoothstep(0.55, 1.0, age));
+    float const growth_age = saturate(age * speed);
+    float const grow = 1.0 - exp2(-12.0 * growth_age);
+    float const fade =
+        (1.0 - exp2(-12.0 * age)) * exp2(-2.8 * age) * (1.0 - smoothstep(0.55, 1.0, age));
     float3 const axis = energy_bomb_crystal_axis(spike);
     float3 const right = normalize(cross(float3(0, 0, 1), axis));
     float3 const up = cross(axis, right);
     float3 const ring[4] = {right, up, -right, -up};
-    float const reach = lerp(0.83, 1.0, variation) * (0.25 * grow + 0.59 * age);
-    float const width = (0.04 + 0.08 * age) * grow;
+    float const reach = lerp(0.83, 1.0, variation) * (0.25 * grow + 0.59 * growth_age);
+    float const width = (0.04 + 0.08 * growth_age) * grow;
     // Let the bases overlap at the blast centre as the tips grow outward.
     float3 const root = -axis * width * 0.5;
     float3 const shoulder = axis * reach * 0.30;
@@ -68,7 +71,7 @@ FEnergyBombVertex energy_bomb_spike(uint vertex, float t, float3 tint) {
         dot(normalize(ring[side] + ring[(side + 1u) % 4u]), float3(0.36, -0.48, 0.8)) * 0.5 + 0.5);
     float const glint = saturate(facet * facet * 0.78 + (corner == 3u ? 0.22 : 0.0));
     float3 const colour = lerp(lerp(tint * 0.55, 1.0, glint), tint, 0.7 * age);
-    result.Colour = float4(colour, fade * grow * lerp(0.15, 0.60, facet));
+    result.Colour = float4(colour, fade * lerp(0.15, 0.60, facet));
     return result;
 }
 

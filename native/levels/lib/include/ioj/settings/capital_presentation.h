@@ -26,8 +26,8 @@ struct CapitalPresentation {
     std::int32_t n_small_explosions{18};
     float time_between_explosions{0.5f / 17.f};
     float large_explosion_delay{0.15f};
-    EnergyBomb small_death_bomb{1600.f, 0.45f, 2.f, 0.12f};
-    EnergyBomb main_death_bomb{24000.f, 2.8f, 2.f, 1.f};
+    EnergyBomb small_death_bomb{1600.f, 0.45f, 2.f, 0.12f, 2.f};
+    EnergyBomb main_death_bomb{24000.f, 10.f, 2.f, 1.f, 2.f};
     float proxy_arrow_size{5.f};
 };
 } // namespace ioj::settings
