@@ -1,0 +1,60 @@
+#pragma once
+
+#include "Components/PrimitiveComponent.h"
+#include "CoreMinimal.h"
+
+#include "EnergyBombRendererComponent.generated.h"
+
+class UMaterialInterface;
+
+USTRUCT(BlueprintType)
+struct SANDBOXSHADERS_API FEnergyBombSettings {
+    GENERATED_BODY()
+
+    UPROPERTY(EditAnywhere,
+              BlueprintReadWrite,
+              Category = "Energy Bomb",
+              meta = (ClampMin = "0", Units = "cm"))
+    float radius{1000.0f};
+
+    UPROPERTY(EditAnywhere,
+              BlueprintReadWrite,
+              Category = "Energy Bomb",
+              meta = (ClampMin = "0", Units = "s"))
+    float duration{1.2f};
+
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Energy Bomb")
+    FLinearColor colour{0.18f, 0.65f, 1.0f, 1.0f};
+
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Energy Bomb", meta = (ClampMin = "0"))
+    float intensity{20.0f};
+};
+
+UCLASS(ClassGroup = (Rendering), meta = (BlueprintSpawnableComponent))
+class SANDBOXSHADERS_API UEnergyBombRendererComponent final : public UPrimitiveComponent {
+    GENERATED_BODY()
+  public:
+    UEnergyBombRendererComponent();
+
+    UFUNCTION(BlueprintCallable, Category = "Energy Bomb")
+    void spawn_bomb(FVector const& world_location, FEnergyBombSettings const& settings);
+
+    void TickComponent(float delta_time,
+                       ELevelTick tick_type,
+                       FActorComponentTickFunction* tick_function) override;
+    FPrimitiveSceneProxy* CreateSceneProxy() override;
+    FBoxSphereBounds CalcBounds(FTransform const& local_to_world) const override;
+    void GetUsedMaterials(TArray<UMaterialInterface*>& out_materials,
+                          bool get_debug_materials = false) const override;
+  private:
+    struct FInstance {
+        FVector local_centre;
+        FEnergyBombSettings settings;
+        float start_time;
+    };
+
+    UPROPERTY()
+    TObjectPtr<UMaterialInterface> material_;
+
+    TArray<FInstance> instances_;
+};

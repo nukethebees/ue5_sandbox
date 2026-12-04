@@ -1,0 +1,96 @@
+#ifndef SANDBOX_ENERGY_BOMB
+#define SANDBOX_ENERGY_BOMB
+
+// Each bomb draws a flash quad, twelve four-sided crystals and a 20 x 12 sphere.
+static uint const EnergyBombFlashVertices = 6;
+static uint const EnergyBombSpikeVertices = 24;
+static uint const EnergyBombSpikeCount = 12;
+static uint const EnergyBombShellColumns = 20;
+static uint const EnergyBombShellRows = 12;
+
+struct FEnergyBombVertex {
+    float3 Offset;
+    float2 FlashCorner;
+    float4 Colour;
+};
+
+float2 energy_bomb_quad_corner(uint vertex) {
+    static float2 const Corners[6] = {
+        float2(0, 0), float2(1, 0), float2(1, 1), float2(0, 0), float2(1, 1), float2(0, 1)};
+    return Corners[vertex];
+}
+
+FEnergyBombVertex energy_bomb_flash(uint vertex, float t, float3 view_right, float3 view_up) {
+    FEnergyBombVertex result;
+    result.FlashCorner = energy_bomb_quad_corner(vertex) * 2.0 - 1.0;
+    float const radius = lerp(0.13, 0.34, smoothstep(0.0, 0.13, t));
+    result.Offset = (view_right * result.FlashCorner.x + view_up * result.FlashCorner.y) * radius;
+    result.Colour = float4(1.0, 0.98, 0.95, 1.0 - smoothstep(0.025, 0.23, t));
+    return result;
+}
+
+float3 energy_bomb_crystal_axis(uint index) {
+    // Vertices of an icosahedron space the twelve spikes evenly in three dimensions.
+    float const x = (index & 1u) != 0u ? -1.0 : 1.0;
+    float const y = (index & 2u) != 0u ? -1.618034 : 1.618034;
+    float3 const axis = float3(0, x, y) * 0.5257311;
+    return index < 4u ? axis : (index < 8u ? axis.yzx : axis.zxy);
+}
+
+FEnergyBombVertex energy_bomb_spike(uint vertex, float t, float3 tint) {
+    uint const spike = vertex / EnergyBombSpikeVertices;
+    uint const side = (vertex % EnergyBombSpikeVertices) / 6u;
+    uint const corner = vertex % 6u;
+    float const variation = frac((float(spike) + 1.0) * 0.618034);
+    float const delay = 0.015 + 0.075 * variation;
+    float const grow = smoothstep(delay, delay + 0.23, t);
+    float const fade = 1.0 - smoothstep(0.56 + 0.13 * variation, 1.0, t);
+    float3 const axis = energy_bomb_crystal_axis(spike);
+    float3 const right = normalize(cross(float3(0, 0, 1), axis));
+    float3 const up = cross(axis, right);
+    float3 const ring[4] = {right, up, -right, -up};
+    float const reach = lerp(0.83, 1.0, variation) * grow;
+    float const width = 0.095 * grow;
+    float3 const root = axis * reach * 0.065;
+    float3 const shoulder = axis * reach * 0.36;
+    float3 const a = shoulder + ring[side] * width;
+    float3 const b = shoulder + ring[(side + 1u) % 4u] * width;
+    float3 const tip = axis * reach;
+    FEnergyBombVertex result;
+    result.Offset = corner == 0u ? root
+                  : corner == 3u ? tip
+                                 : (corner == 2u || corner == 4u ? a : b);
+    result.FlashCorner = 0.0;
+    float const facet = saturate(
+        dot(normalize(ring[side] + ring[(side + 1u) % 4u]), float3(0.36, -0.48, 0.8)) * 0.5 + 0.5);
+    float const glint = saturate(facet * facet * 0.78 + (corner == 3u ? 0.22 : 0.0));
+    result.Colour = float4(lerp(tint * 0.42, 1.0, glint), fade * grow * lerp(0.25, 0.85, facet));
+    return result;
+}
+
+FEnergyBombVertex energy_bomb_shell(uint vertex, float t, float3 tint, float3 view_direction) {
+    uint const cell = vertex / 6u;
+    float2 const corner = energy_bomb_quad_corner(vertex % 6u);
+    float const u = (float(cell % EnergyBombShellColumns) + corner.x) / EnergyBombShellColumns;
+    float const v = (float(cell / EnergyBombShellColumns) + corner.y) / EnergyBombShellRows;
+    float longitude_sin, longitude_cos, latitude_sin, latitude_cos;
+    sincos(6.2831853 * u, longitude_sin, longitude_cos);
+    sincos(3.1415927 * (v - 0.5), latitude_sin, latitude_cos);
+    float3 const normal =
+        float3(latitude_cos * longitude_cos, latitude_cos * longitude_sin, latitude_sin);
+    float const radius = 0.035 + 0.73 * (1.0 - pow(1.0 - t, 4.0));
+    float const fade = 1.0 - smoothstep(0.22, 0.77, t);
+    float const rim = pow(saturate(1.0 - abs(dot(normal, view_direction))), 2.5);
+    FEnergyBombVertex result;
+    result.Offset = normal * radius;
+    result.FlashCorner = 0.0;
+    result.Colour = float4(lerp(tint, 1.0, rim * 0.67), fade * (0.023 + rim * 0.62));
+    return result;
+}
+
+float energy_bomb_flash_mask(float2 corner) {
+    float const r2 = dot(corner, corner);
+    return exp2(-4.5 * r2) * (1.0 - smoothstep(0.5, 1.0, r2));
+}
+
+#endif
