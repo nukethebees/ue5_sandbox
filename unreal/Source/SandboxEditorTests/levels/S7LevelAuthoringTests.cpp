@@ -247,6 +247,7 @@ auto make_composed_fixture(FAutomationTestBase& test, FTemporarySourceDirectory 
     turret->weapon = ioj::ETurretWeapon::Beam;
     turret->beam_damage_per_tick = 17;
     turret->beam_max_distance = 2300.f;
+    turret->beam_radius = 12.5f;
     spinner->SetActorRotation(FRotator{0., 45., 0.});
     spinner->initial_fire_point = 1;
     human_binding->actor->SetActorLocation(FVector{700000., 0., 0.});
@@ -319,15 +320,16 @@ TEST_CLASS(S7LevelAuthoring, "Sandbox.UnitTests")
                 saved_capital->health->get().value() == 456 && saved_capital->initial_spawn_delay &&
                 saved_capital->initial_spawn_delay->get() == 7.25f &&
                 saved_capital->spawn_cooldown && saved_capital->spawn_cooldown->get() == 9.5f);
-        TestRunner->TestTrue(TEXT("Turret overrides survive"),
-                             saved_turret->health && saved_turret->health->get().value() == 789 &&
-                                 saved_turret->laser_damage &&
-                                 saved_turret->laser_damage->get() == 321 &&
-                                 saved_turret->weapon == ioj::sim::TurretWeapon::Beam &&
-                                 saved_turret->beam_damage_per_tick &&
-                                 saved_turret->beam_damage_per_tick->get() == 17 &&
-                                 saved_turret->beam_max_distance &&
-                                 saved_turret->beam_max_distance->get() == 2300.f);
+        TestRunner->TestTrue(
+            TEXT("Turret overrides survive"),
+            saved_turret->health && saved_turret->health->get().value() == 789 &&
+                saved_turret->laser_damage && saved_turret->laser_damage->get() == 321 &&
+                saved_turret->weapon == ioj::sim::TurretWeapon::Beam &&
+                saved_turret->beam_damage_per_tick &&
+                saved_turret->beam_damage_per_tick->get() == 17 &&
+                saved_turret->beam_max_distance &&
+                saved_turret->beam_max_distance->get() == 2300.f && saved_turret->beam_radius &&
+                saved_turret->beam_radius->get() == 12.5f);
         TestRunner->TestTrue(TEXT("Spinner overrides survive"),
                              saved_spinner->initial_fire_point &&
                                  saved_spinner->initial_fire_point->get() == 1);
@@ -405,11 +407,12 @@ TEST_CLASS(S7LevelAuthoring, "Sandbox.UnitTests")
                              capital->health == 456 && capital->initial_spawn_delay == 7.25f &&
                                  capital->spawn_cooldown == 9.5f &&
                                  capital->spawn_time_seconds == 0.1);
-        TestRunner->TestTrue(
-            TEXT("Import restores turret and spinner properties on the proxies"),
-            turret->health == 789 && turret->laser_damage == 321 &&
-                turret->weapon == ioj::ETurretWeapon::Beam && turret->beam_damage_per_tick == 17 &&
-                turret->beam_max_distance == 2300.f && spinner->initial_fire_point == 1);
+        TestRunner->TestTrue(TEXT("Import restores turret and spinner properties on the proxies"),
+                             turret->health == 789 && turret->laser_damage == 321 &&
+                                 turret->weapon == ioj::ETurretWeapon::Beam &&
+                                 turret->beam_damage_per_tick == 17 &&
+                                 turret->beam_max_distance == 2300.f &&
+                                 turret->beam_radius == 12.5f && spinner->initial_fire_point == 1);
         TestRunner->TestTrue(
             TEXT("Import restores the player authoring override"),
             CastChecked<ioj::ATestSpaceShip>(binding(document, TEXT("player"))->actor)

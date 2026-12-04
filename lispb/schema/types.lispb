@@ -265,6 +265,7 @@
 (type input_optional_turret_weapon :spelling "std::optional<ioj::sim::TurretWeapon>" :header "ioj/sim/turrets/turret_weapon.h")
 (type input_optional_nonnegative_int :spelling "std::optional<ioj::NonNegative<std::int32_t>>" :header "ioj/constrained_numbers.h")
 (type input_optional_delay :spelling "std::optional<ioj::NonNegativeFinite<float>>" :header "ioj/constrained_numbers.h")
+(type input_optional_positive_float :spelling "std::optional<ioj::PositiveFinite<float>>" :header "ioj/constrained_numbers.h")
 (type nonnegative_double :spelling "ioj::NonNegativeFinite<double>" :header "ioj/constrained_numbers.h")
 (type input_optional_float :spelling "std::optional<float>" :header "optional")
 

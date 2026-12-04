@@ -43,6 +43,7 @@
     (member weapons array ioj::sim::TurretWeapon)
     (member beam_damage_per_tick array int32)
     (member beam_max_distances array float)
+    (member beam_radii array float)
 )
 
   (struct LevelSpinnerSpawnEvents

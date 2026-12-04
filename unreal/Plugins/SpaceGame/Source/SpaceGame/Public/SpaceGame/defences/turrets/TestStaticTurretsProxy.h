@@ -110,6 +110,13 @@ class ATestStaticTurretsProxy : public AActor {
                       DisplayName = "Beam Max Distance (cm)",
                       EditCondition = "weapon == ETurretWeapon::Beam"))
     TOptional<float> beam_max_distance;
+
+    UPROPERTY(EditAnywhere,
+              Category = "Level Authoring",
+              meta = (UIMin = "0.1",
+                      DisplayName = "Beam Radius (cm)",
+                      EditCondition = "weapon == ETurretWeapon::Beam"))
+    TOptional<float> beam_radius;
 };
 
 } // namespace ioj

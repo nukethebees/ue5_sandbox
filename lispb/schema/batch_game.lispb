@@ -103,6 +103,7 @@
     (member weapons array ioj::sim::TurretWeapon)
     (member beam_damage_per_tick array int32)
     (member beam_max_distances array float)
+    (member beam_radii array float)
     (member target_refresh_countdowns_periods array int16)
     (member target_refresh_countdowns_remaining_ticks array int16)
     (member target_ids array @native_unique_id)

@@ -38,6 +38,7 @@ struct EntitySpawnDefinition {
     std::optional<ioj::sim::TurretWeapon> weapon{};
     std::optional<ioj::NonNegative<std::int32_t>> beam_damage_per_tick{};
     std::optional<ioj::NonNegativeFinite<float>> beam_max_distance{};
+    std::optional<ioj::PositiveFinite<float>> beam_radius{};
     std::optional<ioj::NonNegativeFinite<float>> initial_spawn_delay{};
     std::optional<ioj::NonNegativeFinite<float>> spawn_cooldown{};
     std::optional<ioj::NonNegative<std::int32_t>> initial_fire_point{};
@@ -48,7 +49,7 @@ template <>
 struct RecordSchema<levels::EntitySpawnDefinition> {
     static constexpr std::string_view tag{"entity"};
 
-    static constexpr std::array<std::string_view, 14> field_names{
+    static constexpr std::array<std::string_view, 15> field_names{
         "id",
         "archetype",
         "team",
@@ -60,6 +61,7 @@ struct RecordSchema<levels::EntitySpawnDefinition> {
         "weapon",
         "beam-damage-per-tick",
         "beam-max-distance",
+        "beam-radius",
         "initial-spawn-delay",
         "spawn-cooldown",
         "initial-fire-point",

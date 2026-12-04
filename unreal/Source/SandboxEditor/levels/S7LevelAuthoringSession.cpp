@@ -258,7 +258,8 @@ auto collect_editor_scene(ULevel const& level,
                                 TEXT("beam damage per tick")) &&
                         convert(entity.beam_max_distance,
                                 actor.beam_max_distance,
-                                TEXT("beam max distance"));
+                                TEXT("beam max distance")) &&
+                        convert(entity.beam_radius, actor.beam_radius, TEXT("beam radius"));
             } else if constexpr (std::is_same_v<Actor, ATestTubeSpinnerProxy>) {
                 valid = convert(entity.initial_fire_point,
                                 actor.initial_fire_point,
@@ -728,6 +729,7 @@ auto import_s7_level(ULevel& level, AS7LevelAuthoringDocument& document, Rebuild
                                                                         : ETurretWeapon::Projectile;
                 proxy.beam_damage_per_tick = optional(entity.beam_damage_per_tick);
                 proxy.beam_max_distance = optional(entity.beam_max_distance);
+                proxy.beam_radius = optional(entity.beam_radius);
             } else if constexpr (std::is_same_v<Actor, ATestTubeSpinnerProxy>) {
                 proxy.set_level_config_asset(&config);
                 proxy.initial_fire_point = optional(entity.initial_fire_point);

@@ -349,6 +349,7 @@ using Columns =
                                       ioj::NonNegative<std::int32_t>,
                                       TurretWeapon,
                                       std::int32_t,
+                                      float,
                                       float>;
 using Pointers = Columns::pointers;
 
@@ -370,7 +371,8 @@ struct Schema
                     source.laser_damages(),
                     source.weapons(),
                     source.beam_damage_per_tick(),
-                    source.beam_max_distances());
+                    source.beam_max_distances(),
+                    source.beam_radii());
     }
     auto entity_indices(this ColumnReceiver auto&& self) { return column_at<0>(self); }
     auto view_locations(this ColumnReceiver auto&& self) { return column_at<1>(self); }
@@ -381,6 +383,7 @@ struct Schema
     auto weapons(this ColumnReceiver auto&& self) { return column_at<6>(self); }
     auto beam_damage_per_tick(this ColumnReceiver auto&& self) { return column_at<7>(self); }
     auto beam_max_distances(this ColumnReceiver auto&& self) { return column_at<8>(self); }
+    auto beam_radii(this ColumnReceiver auto&& self) { return column_at<9>(self); }
 };
 
 /* **************************************** */
@@ -411,6 +414,7 @@ struct Layout : Pointers::apply<single_allocation_layout::ColumnLayouts> {
     static constexpr std::size_t weapons_column{10ULL};
     static constexpr std::size_t beam_damage_per_tick_column{11ULL};
     static constexpr std::size_t beam_max_distances_column{12ULL};
+    static constexpr std::size_t beam_radii_column{13ULL};
 };
 
 /* **************************************** */
@@ -446,6 +450,7 @@ static_assert(soa_storage_detail::validate_compact_view<CompactView>());
 // weapons: ioj::sim::TurretWeapon
 // beam_damage_per_tick: std::int32_t
 // beam_max_distances: float
+// beam_radii: float
 struct LevelTurretSpawnEvents
     : soa_storage_detail::OwnerRowOperations<
           LevelTurretSpawnEvents,

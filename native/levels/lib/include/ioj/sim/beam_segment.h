@@ -8,5 +8,6 @@ struct BeamSegment {
     Vector3f start;
     Vector3f end;
     Team team;
+    float radius{};
 };
 }

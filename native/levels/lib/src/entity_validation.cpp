@@ -111,6 +111,11 @@ auto validate_entities(LevelDefinitionComponents const& definition, Diagnostics&
                                     "level.entities.beam-max-distance",
                                     "Beam distance overrides require a static turret");
             }
+            if (entity.beam_radius) {
+                result.emplace_back(DiagnosticCode::UnknownProperty,
+                                    "level.entities.beam-radius",
+                                    "Beam radius overrides require a static turret");
+            }
         }
         if (entity.archetype != EntityArchetype::CapitalShip &&
             (entity.initial_spawn_delay || entity.spawn_cooldown)) {

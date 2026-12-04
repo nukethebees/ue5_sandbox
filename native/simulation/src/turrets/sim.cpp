@@ -90,6 +90,7 @@ auto Sim::register_turrets(LevelTurretSpawnEvents::CompactConstView const spawn_
     auto const added{entities.view(first_new_index, n_to_add)};
     std::ranges::copy(spawn_data.weapons(), added.weapons().begin());
     std::ranges::copy(spawn_data.beam_max_distances(), added.beam_max_distances().begin());
+    std::ranges::copy(spawn_data.beam_radii(), added.beam_radii().begin());
     std::ranges::copy(spawn_data.beam_damage_per_tick(), added.beam_damage_per_tick().begin());
     auto const weapons{entities.weapons()};
 
@@ -542,6 +543,7 @@ void Sim::fire_beams(ThinkingInputs const inputs, std::span<std::uint32_t const>
         starts.const_view().resolve(), ends.const_view().resolve(), hits.view(), emitters.view());
     auto const hit_ids{hits.const_view().entities()};
     auto const damages{entities.beam_damage_per_tick()};
+    auto const radii{entities.beam_radii()};
     auto const teams{entities.teams()};
     for (std::uint32_t i{}; i < count; ++i) {
         auto const row{firing_rows[i]};
@@ -551,7 +553,8 @@ void Sim::fire_beams(ThinkingInputs const inputs, std::span<std::uint32_t const>
         }
 
         inputs.damage.add(targets[row], damages[row], ids[row]);
-        beam_segments_.push_back({vector_at(muzzles, row), vector_at(locations, row), teams[row]});
+        beam_segments_.push_back(
+            {vector_at(muzzles, row), vector_at(locations, row), teams[row], radii[row]});
     }
 }
 auto Sim::disengage_radius() const -> float {

@@ -147,6 +147,7 @@ auto compile_level(LevelDefinition const& level, sim::LevelSimInitData& output)
                 entity.beam_damage_per_tick.value_or(turret_config.beam_damage_per_tick).get();
             turret_events.beam_max_distances()[row] =
                 entity.beam_max_distance.value_or(turret_config.beam_max_distance).get();
+            turret_events.beam_radii()[row] = entity.beam_radius ? entity.beam_radius->get() : 0.f;
         } else if (entity.archetype == EntityArchetype::TubeSpinner) {
             auto const row{spinner_end++};
             spinner_events.entity_indices()[row] = entity_index_value;
