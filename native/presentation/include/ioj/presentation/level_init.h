@@ -12,6 +12,7 @@
 #include <ioj/sim/levels/hud_settings.h>
 #include <ioj/transform3d.h>
 
+#include <cstddef>
 #include <optional>
 #include <string_view>
 
@@ -31,6 +32,7 @@ struct LevelPresentationSetup {
     EntityOverlayHealthMaximums health_maximums;
     std::int32_t laser_reserve;
     std::optional<Transform3d> camera{};
+    std::size_t authored_repair_craft_count{};
 };
 #ifdef IOJ_NATIVE_POLICY_ACTIVE
 #pragma clang diagnostic pop

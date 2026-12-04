@@ -14,6 +14,7 @@ auto glyph(EntityType const type) -> ui::radar::Glyph {
         case EntityType::PlayerShip: {
             return ui::radar::Glyph::Player;
         }
+        case EntityType::RepairCraft:
         case EntityType::Fighter: {
             return ui::radar::Glyph::Fighter;
         }
@@ -43,6 +44,7 @@ auto size_scale(EntityType const type) -> float {
             return 1.1f;
         }
         case EntityType::Turret:
+        case EntityType::RepairCraft:
         case EntityType::Fighter: {
             return 1.0f;
         }
@@ -148,7 +150,7 @@ auto collect_radar_instances(std::span<AgentDisplayBatch const> const batches,
             auto const local_delta{
                 Vector3f{unrotate_vector(no_roll_rotation, Vector3d{world_delta})}};
             float heading{};
-            if (type == EntityType::Fighter) {
+            if (type == EntityType::Fighter || type == EntityType::RepairCraft) {
                 auto const local_velocity{
                     unrotate_vector(no_roll_rotation, Vector3d{batch.velocity(index)})};
                 if (local_velocity.x() * local_velocity.x() +

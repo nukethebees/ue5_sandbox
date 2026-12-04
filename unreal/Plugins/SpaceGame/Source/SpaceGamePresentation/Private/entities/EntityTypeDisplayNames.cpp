@@ -6,7 +6,8 @@ auto get_entity_name(sim::EntityType const type,
                      TCHAR const* const turret,
                      TCHAR const* const capital_ship,
                      TCHAR const* const capital_ship_fighter,
-                     TCHAR const* const tube_spinner) -> FString const& {
+                     TCHAR const* const tube_spinner,
+                     TCHAR const* const repair_craft) -> FString const& {
     switch (type) {
         case ::ioj::sim::EntityType::PlayerShip: {
             static FString const name{player_ship};
@@ -28,6 +29,10 @@ auto get_entity_name(sim::EntityType const type,
             static FString const name{tube_spinner};
             return name;
         }
+        case ::ioj::sim::EntityType::RepairCraft: {
+            static FString const name{repair_craft};
+            return name;
+        }
         default: {
             static FString const name{TEXT("Unhandled")};
             return name;
@@ -43,7 +48,8 @@ auto get_entity_display_name(sim::EntityType const type) -> FString const& {
                                                                TEXT("Turret"),
                                                                TEXT("Capital Ship"),
                                                                TEXT("Capital Ship Fighter"),
-                                                               TEXT("Tube Spinner"));
+                                                               TEXT("Tube Spinner"),
+                                                               TEXT("Repair Craft"));
 }
 
 auto get_entity_class_name(sim::EntityType const type) -> FString const& {
@@ -52,11 +58,17 @@ auto get_entity_class_name(sim::EntityType const type) -> FString const& {
                                                                TEXT("Turret"),
                                                                TEXT("CapitalShip"),
                                                                TEXT("Fighter"),
-                                                               TEXT("TubeSpinner"));
+                                                               TEXT("TubeSpinner"),
+                                                               TEXT("RepairCraft"));
 }
 
 auto get_entity_short_name(sim::EntityType const type) -> FString const& {
-    return entity_type_display_names::Private::get_entity_name(
-        type, TEXT("Player"), TEXT("Turret"), TEXT("Capital"), TEXT("Fighter"), TEXT("Spinner"));
+    return entity_type_display_names::Private::get_entity_name(type,
+                                                               TEXT("Player"),
+                                                               TEXT("Turret"),
+                                                               TEXT("Capital"),
+                                                               TEXT("Fighter"),
+                                                               TEXT("Spinner"),
+                                                               TEXT("Repair"));
 }
 }

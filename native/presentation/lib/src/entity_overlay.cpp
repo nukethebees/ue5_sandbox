@@ -26,6 +26,10 @@ auto inverse_maximum_health(EntityType const type, EntityOverlayHealthMaximums c
             maximum = maximums.fighter;
             break;
         }
+        case EntityType::RepairCraft: {
+            maximum = maximums.repair_craft;
+            break;
+        }
         case EntityType::Turret: {
             maximum = maximums.turret;
             break;
@@ -43,6 +47,7 @@ auto team_colour(EntityType const type, Team const team, EntityOverlayTeamColour
         case EntityType::CapitalShip: {
             return colours.capital_ship[team];
         }
+        case EntityType::RepairCraft:
         case EntityType::Fighter: {
             return colours.fighter[team];
         }

@@ -1,6 +1,8 @@
 #include <ioj/bridge/level_frame.h>
 
 #include <ioj/enum_traits.h>
+#include <ioj/levels/entity_archetype.h>
+#include <ioj/levels/entity_spawn_definition.h>
 #include <ioj/levels/launch_options.h>
 #include <ioj/levels/level_definition.h>
 #include <ioj/presentation/observer_camera.h>
@@ -92,8 +94,13 @@ auto make_level_presentation_setup(levels::LevelDefinition const& definition,
         .starfield = settings.starfield,
         .health_maximums = {settings.capital_ships.max_health.get().value(),
                             settings.fighters.health.get().value(),
-                            settings.turrets.max_health.get().value()},
-        .laser_reserve = settings.laser_projectiles.n_preallocated_instances.get()};
+                            settings.turrets.max_health.get().value(),
+                            settings.repair_craft.health.get().value()},
+        .laser_reserve = settings.laser_projectiles.n_preallocated_instances.get(),
+        .authored_repair_craft_count = static_cast<std::size_t>(
+            std::ranges::count(definition.entities(),
+                               levels::EntityArchetype::RepairCraft,
+                               &levels::EntitySpawnDefinition::archetype))};
     if (auto const& camera{definition.camera()}) {
         std::vector<Vector3d> positions;
         positions.reserve(camera->target_entity_ids.size());
@@ -122,6 +129,7 @@ auto level_frame(sim::LevelSim const& level) -> presentation::LevelFrame {
     auto const capitals{view.capitals().get_entities()};
     auto const fighters{view.fighters().entities()};
     auto const turrets{view.turrets().get_entities()};
+    auto const repairs{view.repair_craft().get_entities()};
     auto const spinners{view.spinners().get_entities()};
     auto const lasers{view.lasers().get_entities()};
     auto const& health{view.entity_tables().health};
@@ -152,13 +160,20 @@ auto level_frame(sim::LevelSim const& level) -> presentation::LevelFrame {
                      vectors(view.entity_tables().locations.rows(TubeSpinner)),
                      {},
                      {},
-                     {}}}},
+                     {}},
+                    {RepairCraft,
+                     repairs.entity_ids(),
+                     vectors(view.entity_tables().locations.rows(RepairCraft)),
+                     vectors(view.entity_tables().velocities.rows(RepairCraft)),
+                     health.const_view<RepairCraft>(),
+                     repairs.teams()}}},
         .capital_rotations = rotations(capitals.view_rotations()),
         .fighter_aim = vectors(fighters.view_aim_directions()),
         .fighter_targets = {fighters.target_ids(), vectors(fighters.view_target_locations())},
         .turret_rotations = rotations(turrets.view_rotations()),
         .turret_targets = {turrets.target_ids(), vectors(turrets.view_target_locations())},
         .spinner_yaws = spinners.yaws(),
+        .repair_craft_rotations = rotations(repairs.view_rotations()),
         .lasers = {vectors(lasers.view_locations()),
                    rotations(lasers.view_rotations()),
                    lasers.sources(),

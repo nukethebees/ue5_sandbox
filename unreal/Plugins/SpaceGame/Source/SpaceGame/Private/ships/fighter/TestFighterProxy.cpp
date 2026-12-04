@@ -35,6 +35,10 @@ void ATestFighterProxy::PostRegisterAllComponents() {
 }
 #endif
 
+auto ATestFighterProxy::preview_mesh(USpaceGameLevelConfig const& config) const -> UStaticMesh* {
+    return config.fighters.mesh;
+}
+
 void ATestFighterProxy::refresh_preview() {
     auto const* config{s7_level_config::load_canonical()};
     if (!IsValid(config) || !IsValid(config->fighters.team_visual_data)) {
@@ -42,7 +46,7 @@ void ATestFighterProxy::refresh_preview() {
         return;
     }
 
-    mesh->SetStaticMesh(config->fighters.mesh);
+    mesh->SetStaticMesh(preview_mesh(*config));
     mesh->SetNumCustomDataFloats(3);
     if (mesh->GetInstanceCount() == 0) {
         mesh->AddInstance(FTransform::Identity);

@@ -9,6 +9,7 @@
 #include <SpaceGame/ships/capital/TestCapitalShipProxy.h>
 #include <SpaceGame/ships/fighter/TestFighterProxy.h>
 #include <SpaceGame/ships/player/TestSpaceShip.h>
+#include <SpaceGame/ships/repair_craft/RepairCraftProxy.h>
 #include <SpaceGame/simulation/SpaceGameLevelConfig.h>
 #include <SpaceGamePresentation/entities/TestTeamVisualData.h>
 
@@ -1084,6 +1085,33 @@ TEST_CLASS(S7LevelAuthoring, "Sandbox.UnitTests")
                              !placement &&
                                  placement.error().Contains(TEXT("outside the collision grid")));
         capital->SetActorLocation(location);
+
+        document.level_config = assets;
+        assets->capital_ships.mesh = shared->capital_ships.mesh;
+        assets->repair_craft.mesh = nullptr;
+        auto* const repair{fixture->world->SpawnActor<ioj::ARepairCraftProxy>()};
+        repair->set_team(ioj::ETestTeam::Red);
+        repair->spawn_time_seconds = 3.5;
+        set_custom_name(*repair, TEXT("medic"));
+        auto const missing_repair{ioj::editor::check_s7_scene(level, document)};
+        TestRunner->TestTrue(TEXT("A placed repair craft identifies its missing mesh slot"),
+                             !missing_repair &&
+                                 missing_repair.error().Contains(TEXT("Repair Craft > Mesh")));
+
+        assets->repair_craft.mesh = shared->fighters.mesh;
+        if (!assert_success(*TestRunner,
+                            TEXT("Export the placed repair craft"),
+                            ioj::editor::export_s7_editor_config(level, document)) ||
+            !assert_success(*TestRunner,
+                            TEXT("Reimport the repair craft"),
+                            ioj::editor::import_s7_level(level, document))) {
+            return;
+        }
+        auto* const medic{binding(document, TEXT("medic"))};
+        auto* const restored{medic ? Cast<ioj::ARepairCraftProxy>(medic->actor) : nullptr};
+        TestRunner->TestTrue(TEXT("Repair craft name, class, team and spawn time round trip"),
+                             restored && restored->get_team() == ioj::ETestTeam::Red &&
+                                 restored->spawn_time_seconds == 3.5);
 
         if (!TestRunner->TestTrue(TEXT("Remove entry point"),
                                   IFileManager::Get().Delete(*directory.root()))) {

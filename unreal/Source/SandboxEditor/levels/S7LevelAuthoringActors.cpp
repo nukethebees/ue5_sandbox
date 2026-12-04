@@ -174,7 +174,7 @@ auto s7_level_actor_class(levels::EntityArchetype const archetype,
         } else if constexpr (std::is_same_v<Actor, ATestStaticTurretsProxy>) {
             type = config.classes.static_turret_proxy_class.Get();
         } else {
-            static_assert(std::is_same_v<Actor, ATestFighterProxy> ||
+            static_assert(std::is_base_of_v<ATestFighterProxy, Actor> ||
                           std::is_same_v<Actor, ATestTubeSpinnerProxy>);
             type = Actor::StaticClass();
         }

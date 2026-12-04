@@ -104,6 +104,14 @@ struct SPACEGAMEPRESENTATION_API FFighterConfig {
 };
 
 USTRUCT(BlueprintType)
+struct SPACEGAMEPRESENTATION_API FRepairCraftConfig {
+    GENERATED_BODY()
+
+    UPROPERTY(EditAnywhere, Category = "Visuals")
+    TObjectPtr<UStaticMesh> mesh{nullptr};
+};
+
+USTRUCT(BlueprintType)
 struct SPACEGAMEPRESENTATION_API FTurretConfig {
     GENERATED_BODY()
 
@@ -153,6 +161,7 @@ struct SPACEGAMEPRESENTATION_API FLevelVisualConfig {
     ioj::FLaserProjectileConfig laser_projectiles;
     ioj::FCapitalShipConfig capital_ships;
     ioj::FFighterConfig fighters;
+    ioj::FRepairCraftConfig repair_craft;
     ioj::FTurretConfig turrets;
     ioj::FTubeSpinnerConfig tube_spinners;
     bool fighter_debug_targets{};

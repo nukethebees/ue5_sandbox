@@ -254,7 +254,7 @@ auto collect_editor_scene(ULevel const& level,
                                 actor.initial_fire_point,
                                 TEXT("initial fire point"));
             } else {
-                static_assert(std::is_same_v<Actor, ATestFighterProxy>,
+                static_assert(std::is_base_of_v<ATestFighterProxy, Actor>,
                               "Handle this actor's export overrides.");
             }
 
@@ -716,7 +716,7 @@ auto import_s7_level(ULevel& level, AS7LevelAuthoringDocument& document, Rebuild
                 proxy.set_level_config_asset(&config);
                 proxy.initial_fire_point = optional(entity.initial_fire_point);
             } else {
-                static_assert(std::is_same_v<Actor, ATestFighterProxy>,
+                static_assert(std::is_base_of_v<ATestFighterProxy, Actor>,
                               "Handle this actor's import overrides.");
             }
         });

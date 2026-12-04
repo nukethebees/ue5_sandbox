@@ -39,10 +39,11 @@ auto export_entity_geometry(FString const& path) -> S7AuthoringResult<void> {
     meshes[PlayerShip] = player->get_collision_mesh();
     meshes[CapitalShip] = config->capital_ships.mesh;
     meshes[Fighter] = config->fighters.mesh;
+    meshes[RepairCraft] = config->repair_craft.mesh;
     meshes[Turret] = config->turrets.mesh;
     meshes[TubeSpinner] = config->tube_spinners.mesh;
     for (auto const type : EnumTraits<sim::EntityType>::values) {
-        if (!IsValid(meshes[type])) {
+        if (type != RepairCraft && !IsValid(meshes[type])) {
             return ioj::err<Result>(FString::Printf(TEXT("Missing collision mesh for %s."),
                                                     *to_fstring(to_serialized_string(type))));
         }
@@ -63,6 +64,7 @@ auto export_entity_geometry(FString const& path) -> S7AuthoringResult<void> {
     geometry.player_ship = box(PlayerShip);
     geometry.capital_ship = box(CapitalShip);
     geometry.fighter = box(Fighter);
+    geometry.repair_craft = box(RepairCraft);
     geometry.turret = box(Turret);
     geometry.tube_spinner = box(TubeSpinner);
 

@@ -64,10 +64,10 @@ auto USpaceGameLevelConfig::is_valid(bool const require_presentation) const noex
     return errors.IsEmpty();
 }
 
-void
-    USpaceGameLevelConfig::get_validation_errors(TArray<FString>& errors,
-                                                 bool const require_presentation,
-                                                 settings::Presentation const& presentation) const {
+void USpaceGameLevelConfig::get_validation_errors(TArray<FString>& errors,
+                                                  bool const require_presentation,
+                                                  settings::Presentation const& presentation,
+                                                  bool const uses_repair_craft) const {
 #define REQUIRE_CONFIG(condition, message) \
     if (!(condition)) {                    \
         errors.Emplace(TEXT(message));     \
@@ -76,6 +76,9 @@ void
     if (require_presentation) {
         REQUIRE_CONFIG(capital_ships.mesh, "capital_ships.mesh is null");
         REQUIRE_CONFIG(fighters.mesh, "fighters.mesh is null");
+        REQUIRE_CONFIG(!uses_repair_craft || repair_craft.mesh,
+                       "This level uses repair craft. Assign Repair Craft > Mesh on "
+                       "DA_GameRuntimeLevelConfig.");
         REQUIRE_CONFIG(turrets.mesh, "turrets.mesh is null");
         REQUIRE_CONFIG(tube_spinners.mesh, "tube_spinners.mesh is null");
         REQUIRE_CONFIG(classes.player_controller_class, "classes.player_controller_class is null");

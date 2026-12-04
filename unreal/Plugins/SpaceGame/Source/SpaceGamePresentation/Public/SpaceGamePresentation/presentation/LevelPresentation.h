@@ -20,6 +20,7 @@ struct SPACEGAMEPRESENTATION_API FLevelPresentationComponents {
     USandboxISMCComponent* lasers{};
     UInstancedStaticMeshComponent* capital_ships{};
     USandboxISMCComponent* fighters{};
+    UInstancedStaticMeshComponent* repair_craft{};
     UInstancedStaticMeshComponent* turrets{};
     UInstancedStaticMeshComponent* spinners{};
     USparkRendererComponent* sparks{};
@@ -51,6 +52,7 @@ struct SPACEGAMEPRESENTATION_API FLevelPresentation {
     FSpinnerPresentation spinners;
     FDelayedNiagaraSpawns effects;
   private:
+    UInstancedStaticMeshComponent& repair_craft_;
     TOptional<FPlayerPresentation> player_;
 };
 

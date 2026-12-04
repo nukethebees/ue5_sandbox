@@ -4,13 +4,17 @@
 #include <ioj/enum_traits.h>
 #include <ioj/levels/team.h>
 #include <ioj/sim/entities/health.h>
+#include <SpaceGamePresentation/entities/TestBatchActorCore.h>
+#include <SpaceGamePresentation/entities/TestTeamConversion.h>
 #include <SpaceGamePresentation/entities/TestTeamVisualData.h>
 
 #include <SandboxCoreEngine/strings.h>
 #include <SandboxCoreEngine/VectorConversion.h>
 
 #include <Brushes/SlateColorBrush.h>
+#include <Components/InstancedStaticMeshComponent.h>
 #include <DrawDebugHelpers.h>
+#include <Engine/StaticMesh.h>
 #include <Engine/World.h>
 #include <SandboxISMCComponent.h>
 #include <SlateIM.h>
@@ -64,6 +68,38 @@ static void draw_team_kills(UGameViewportClient* viewport, presentation::LevelFr
     SlateIM::EndRoot();
 }
 
+static void update_repair_craft(UInstancedStaticMeshComponent& instances,
+                                presentation::LevelFrame const& frame,
+                                UTestTeamVisualData const& team_visuals) {
+    auto const& craft{frame.repair_craft()};
+    auto const count{static_cast<int32>(craft.num())};
+    auto const previous_count{instances.GetInstanceCount()};
+    if (count == 0 && previous_count == 0) {
+        return;
+    }
+
+    for (auto index{previous_count - 1}; index >= count; --index) {
+        instances.RemoveInstance(index);
+    }
+    auto const colours{team_visuals.build_team_colour_cache()};
+    auto const rotations{frame.repair_craft_rotations};
+    for (int32 index{}; index < count; ++index) {
+        FTransform const transform{
+            FRotator{rotations.pitches[index], rotations.yaws[index], rotations.rolls[index]},
+            FVector{to_unreal(craft.locations[index])}};
+        if (index < previous_count) {
+            instances.UpdateInstanceTransform(index, transform, true, false, true);
+        } else {
+            instances.AddInstance(transform, true);
+        }
+
+        auto const colour{colours[to_unreal(craft.teams[index])]};
+        float const rgb[]{colour.R, colour.G, colour.B};
+        instances.SetCustomData(index, rgb, false);
+    }
+    instances.MarkRenderStateDirty();
+}
+
 static void draw_player_target_lines(UWorld const* world, presentation::LevelFrame const& frame) {
     if (!frame.player || !frame.player->status.health.is_alive()) {
         return;
@@ -98,7 +134,8 @@ FLevelPresentation::FLevelPresentation(FLevelPresentationComponents const& compo
     , capital_ships{*components.capital_ships}
     , capital_ship_fighters{*components.fighters}
     , turrets{*components.turrets}
-    , spinners{*components.spinners} {
+    , spinners{*components.spinners}
+    , repair_craft_{*components.repair_craft} {
     check(player_resources.IsSet() == frame.player.has_value());
     if (player_resources.IsSet()) {
         player_.Emplace(player_resources.GetValue(),
@@ -133,6 +170,12 @@ FLevelPresentation::FLevelPresentation(FLevelPresentationComponents const& compo
     capital_ship_fighters.clear_runtime_state_presentation();
     turrets.clear_runtime_state_presentation();
     spinners.clear_runtime_state_presentation();
+    repair_craft_.ClearInstances();
+    batch::configure_ismc(repair_craft_,
+                          {.mobility = EComponentMobility::Movable,
+                           .mesh = config.repair_craft.mesh.Get(),
+                           .num_custom_data_floats = 3});
+    update_repair_craft(repair_craft_, frame, *config.fighters.team_visual_data);
     capital_ships.begin_play_presentation(frame.capitals(), frame.capital_rotations);
     capital_ship_fighters.begin_play_presentation(
         frame.fighters(), frame.fighter_aim, frame.fighter_targets);
@@ -166,6 +209,7 @@ void FLevelPresentation::tick(float const dt, presentation::LevelFrame const& fr
         player_->tick(*frame.player, frame.events.player);
     }
     auto const& events{frame.events};
+    update_repair_craft(repair_craft_, frame, *config.fighters.team_visual_data);
     capital_ships.update_visual_data(events.capital_changes);
     capital_ships.trigger_death_effects(events.ticks, events.victims, events.death_locations);
     turrets.update_visual_data(events.turret_changes);

@@ -47,6 +47,9 @@ ATestBatchOrchestrator::ATestBatchOrchestrator() {
     capital_instances_->SetupAttachment(RootComponent);
     fighter_instances_ = CreateDefaultSubobject<USandboxISMCComponent>(TEXT("Fighters"));
     fighter_instances_->SetupAttachment(RootComponent);
+    repair_craft_instances_ =
+        CreateDefaultSubobject<UInstancedStaticMeshComponent>(TEXT("RepairCraft"));
+    repair_craft_instances_->SetupAttachment(RootComponent);
     turret_instances_ = CreateDefaultSubobject<UInstancedStaticMeshComponent>(TEXT("Turrets"));
     turret_instances_->SetupAttachment(RootComponent);
     spinner_instances_ = CreateDefaultSubobject<UInstancedStaticMeshComponent>(TEXT("Spinners"));
@@ -58,6 +61,7 @@ ATestBatchOrchestrator::ATestBatchOrchestrator() {
     set_actor_component_mobility(*this, EComponentMobility::Static);
     laser_instances_->SetMobility(EComponentMobility::Movable);
     fighter_instances_->SetMobility(EComponentMobility::Movable);
+    repair_craft_instances_->SetMobility(EComponentMobility::Movable);
     soft_target_instances_->SetMobility(EComponentMobility::Movable);
     bind_presentation_components();
 }
@@ -191,8 +195,10 @@ auto ATestBatchOrchestrator::initialize_level(presentation::LevelInit const& lev
     }
 
     TArray<FString> messages;
-    level_config->get_validation_errors(
-        messages, is_presentation_enabled(), level.setup.presentation);
+    level_config->get_validation_errors(messages,
+                                        is_presentation_enabled(),
+                                        level.setup.presentation,
+                                        level.setup.authored_repair_craft_count != 0);
     if (!messages.IsEmpty()) {
         return fail(ELevelLoadErrorCode::InvalidLevelConfig, FString::Join(messages, TEXT("\n")));
     }
@@ -249,6 +255,7 @@ void ATestBatchOrchestrator::bind_presentation_components() {
     presentation_host_.bind_components({.lasers = laser_instances_,
                                         .capital_ships = capital_instances_,
                                         .fighters = fighter_instances_,
+                                        .repair_craft = repair_craft_instances_,
                                         .turrets = turret_instances_,
                                         .spinners = spinner_instances_,
                                         .sparks = spark_renderer_,

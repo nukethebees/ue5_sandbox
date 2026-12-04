@@ -7,8 +7,11 @@
 #include "TestFighterProxy.generated.h"
 
 class UInstancedStaticMeshComponent;
+class UStaticMesh;
 
 namespace ioj {
+class USpaceGameLevelConfig;
+
 UCLASS(meta = (DisplayName = "Fighter Proxy"))
 class SPACEGAME_API ATestFighterProxy : public AActor {
     GENERATED_BODY()
@@ -35,6 +38,7 @@ class SPACEGAME_API ATestFighterProxy : public AActor {
     double spawn_time_seconds{};
 
   private:
+    virtual auto preview_mesh(USpaceGameLevelConfig const& config) const -> UStaticMesh*;
     void OnConstruction(FTransform const& transform) override;
 #if WITH_EDITOR
     void PostRegisterAllComponents() override;

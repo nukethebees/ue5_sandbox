@@ -7,6 +7,7 @@
 #include <SpaceGame/ships/capital/TestCapitalShipProxy.h>
 #include <SpaceGame/ships/fighter/TestFighterProxy.h>
 #include <SpaceGame/ships/player/TestSpaceShip.h>
+#include <SpaceGame/ships/repair_craft/RepairCraftProxy.h>
 
 #include <Engine/Level.h>
 
@@ -95,6 +96,7 @@ class SceneActorCollection : private Groups... {
 
 using SceneActors = SceneActorCollection<
     SceneActorGroup<ATestSpaceShip, levels::EntityArchetype::PlayerFighter>,
+    SceneActorGroup<ARepairCraftProxy, levels::EntityArchetype::RepairCraft>,
     SceneActorGroup<ATestFighterProxy, levels::EntityArchetype::Fighter>,
     SceneActorGroup<ATestCapitalShipProxy, levels::EntityArchetype::CapitalShip>,
     SceneActorGroup<ATestStaticTurretsProxy, levels::EntityArchetype::StaticTurret>,

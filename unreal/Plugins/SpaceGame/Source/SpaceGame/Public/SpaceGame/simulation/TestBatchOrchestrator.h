@@ -103,6 +103,9 @@ class SPACEGAME_API ATestBatchOrchestrator : public AActor {
     TObjectPtr<USandboxISMCComponent> fighter_instances_;
 
     UPROPERTY(VisibleAnywhere, Category = "Sandbox|Presentation")
+    TObjectPtr<UInstancedStaticMeshComponent> repair_craft_instances_;
+
+    UPROPERTY(VisibleAnywhere, Category = "Sandbox|Presentation")
     TObjectPtr<UInstancedStaticMeshComponent> turret_instances_;
 
     UPROPERTY(VisibleAnywhere, Category = "Sandbox|Presentation")

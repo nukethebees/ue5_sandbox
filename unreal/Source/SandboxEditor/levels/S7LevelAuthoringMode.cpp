@@ -348,6 +348,9 @@ void US7LevelAuthoringMode::draw_collision_preview(FPrimitiveDrawInterface& pdi,
                 type = EntityType::Fighter;
                 rotation.roll = 0.f;
                 break;
+            case RepairCraft:
+                type = EntityType::RepairCraft;
+                break;
             case TubeSpinner:
                 type = EntityType::TubeSpinner;
                 rotation.pitch = 0.f;

@@ -87,6 +87,7 @@ class SPACEGAME_API USpaceGameLevelConfig : public UDataAsset {
                 laser_projectiles,
                 capital_ships,
                 fighters,
+                repair_craft,
                 turrets,
                 tube_spinners,
                 fighter_debug_targets,
@@ -103,7 +104,8 @@ class SPACEGAME_API USpaceGameLevelConfig : public UDataAsset {
     [[nodiscard]] auto is_valid(bool require_presentation = true) const noexcept -> bool;
     void get_validation_errors(TArray<FString>& errors,
                                bool require_presentation = true,
-                               settings::Presentation const& presentation = {}) const;
+                               settings::Presentation const& presentation = {},
+                               bool uses_repair_craft = false) const;
     void get_validation_warnings(TArray<FString>& warnings,
                                  settings::Presentation const& presentation = {}) const;
 
@@ -125,6 +127,9 @@ class SPACEGAME_API USpaceGameLevelConfig : public UDataAsset {
 
     UPROPERTY(EditAnywhere, Category = "Level")
     FFighterConfig fighters;
+
+    UPROPERTY(EditAnywhere, Category = "Level")
+    FRepairCraftConfig repair_craft;
 
     UPROPERTY(EditAnywhere, Category = "Level")
     FTurretConfig turrets;
