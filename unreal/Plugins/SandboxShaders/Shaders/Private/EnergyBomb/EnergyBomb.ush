@@ -83,7 +83,8 @@ FEnergyBombVertex energy_bomb_shell(
     float3 const normal =
         float3(latitude_cos * longitude_cos, latitude_cos * longitude_sin, latitude_sin);
     float const radius = 0.72 * (1.0 - exp2(-38.0 * t)) + 0.28 * t;
-    float const fade = exp2(-4.0 * t) * (1.0 - smoothstep(0.65, 1.0, t));
+    float const remaining = 1.0 - t;
+    float const fade = (0.94 * exp2(-14.0 * t) + 0.06) * remaining * remaining;
     FEnergyBombVertex result;
     result.Offset = normal * radius;
     result.FlashCorner = 0.0;
