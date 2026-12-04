@@ -24,6 +24,7 @@ enum class EntityArchetype : EntityArchetypeUnderlying {
     StaticTurret,
     TubeSpinner,
     Fighter,
+    RepairCraft,
 };
 
 using ioj::to_serialized_string;
@@ -44,6 +45,9 @@ using ioj::to_string;
             }
             if (value == "tube-spinner") {
                 return EntityArchetype::TubeSpinner;
+            }
+            if (value == "repair-craft") {
+                return EntityArchetype::RepairCraft;
             }
             return std::nullopt;
         }
@@ -71,7 +75,7 @@ namespace ioj {
 template <>
 inline constexpr MinMax<levels::EntityArchetype> enum_range<levels::EntityArchetype>{
     levels::EntityArchetype::PlayerFighter,
-    levels::EntityArchetype::Fighter,
+    levels::EntityArchetype::RepairCraft,
 };
 
 template <>
@@ -82,27 +86,29 @@ struct EnumTraits<levels::EntityArchetype> {
         levels::EntityArchetype::StaticTurret,
         levels::EntityArchetype::TubeSpinner,
         levels::EntityArchetype::Fighter,
+        levels::EntityArchetype::RepairCraft,
     };
 };
 
 template <>
 [[nodiscard]] constexpr auto enum_count<levels::EntityArchetype>() noexcept -> std::size_t {
-    return 5ULL;
+    return 6ULL;
 }
 
 template <>
 inline constexpr auto enum_strings<levels::EntityArchetype, Name>{
     PackedStrings{
-        "PlayerFighter\000CapitalShip\000StaticTurret\000TubeSpinner\000Fighter",
-        std::array<std::uint8_t, 6>{0, 14, 26, 39, 51, 59},
+        "PlayerFighter\000CapitalShip\000StaticTurret\000TubeSpinner\000Fighter\000RepairCraft",
+        std::array<std::uint8_t, 7>{0, 14, 26, 39, 51, 59, 71},
     },
 };
 
 template <>
 inline constexpr auto enum_strings<levels::EntityArchetype, Serialized>{
     PackedStrings{
-        "player-fighter\000capital-ship\000static-turret\000tube-spinner\000fighter",
-        std::array<std::uint8_t, 6>{0, 15, 28, 42, 55, 63},
+        "player-fighter\000capital-ship\000static-turret\000tube-spinner\000fighter\000repair-"
+        "craft",
+        std::array<std::uint8_t, 7>{0, 15, 28, 42, 55, 63, 76},
     },
 };
 } // namespace ioj

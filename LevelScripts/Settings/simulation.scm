@@ -62,6 +62,11 @@
         :projectile-speed 20000
         :max-distance 40000
         :fire-cooldown 0.33))
+    :repair-craft (repair-craft
+      :health 100
+      :speed 20000
+      :repair-range 10000
+      :repair-per-tick 5)
     :turrets (turrets
       :detection-radius 50000
       :target-refresh-frequency 5

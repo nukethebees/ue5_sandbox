@@ -25,6 +25,14 @@
     (member fighter_spawn_cooldowns array @settings_nonnegative_float)
 )
 
+  (struct LevelRepairCraftSpawnEvents
+    (member entity_indices array ioj::sim::LevelEntityRef)
+    (member locations nested @native_vectors_3f)
+    (member rotations nested @native_rotators_3f)
+    (member teams array @native_team)
+    (member healths array @native_health)
+)
+
   (struct LevelTurretSpawnEvents
     (member entity_indices array ioj::sim::LevelEntityRef)
     (member locations nested @native_vectors_3f)

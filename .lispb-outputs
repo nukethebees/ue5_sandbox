@@ -143,6 +143,9 @@ native/levels/lib/include/ioj/sim/player/player_sim_config_writer.h
 native/levels/lib/include/ioj/sim/player/ship_laser_mode.h
 native/levels/lib/include/ioj/sim/player/space_ship_common.h
 native/levels/lib/include/ioj/sim/player/trigger_mode.h
+native/levels/lib/include/ioj/sim/repair_craft/repair_craft_sim_config.h
+native/levels/lib/include/ioj/sim/repair_craft/repair_craft_sim_config_reader.h
+native/levels/lib/include/ioj/sim/repair_craft/repair_craft_sim_config_writer.h
 native/levels/lib/include/ioj/sim/sim_tick.h
 native/levels/lib/include/ioj/sim/spinners/spinner_sim_config.h
 native/levels/lib/include/ioj/sim/spinners/spinner_sim_config_reader.h
@@ -223,6 +226,7 @@ native/simulation/include/ioj/sim/player/player_held_controls.h
 native/simulation/include/ioj/sim/player/player_presentation_state.h
 native/simulation/include/ioj/sim/player/player_resource_state.h
 native/simulation/include/ioj/sim/player/player_simulation_state.h
+native/simulation/include/ioj/sim/repair_craft/repair_craft_entity_data.h
 native/simulation/include/ioj/sim/simulation_phase.h
 native/simulation/include/ioj/sim/spinners/phase_interface.h
 native/simulation/include/ioj/sim/spinners/spawn_interface.h

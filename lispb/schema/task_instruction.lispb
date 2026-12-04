@@ -10,4 +10,5 @@
     (case Idle :value 1 :serialized-name "idle")
     (case MoveTo @MoveTo :value 2 :serialized-name "move-to")
     (case Jump @task_instruction_handle :value 3 :serialized-name "jump")
+    (case Repair @native_unique_id :value 4 :serialized-name "repair")
     (projections (cpp))))

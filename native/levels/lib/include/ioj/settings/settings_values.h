@@ -14,6 +14,7 @@
 #include "ioj/sim/lasers/laser_sim_config.h"
 #include "ioj/sim/levels/hud_settings.h"
 #include "ioj/sim/player/player_sim_config.h"
+#include "ioj/sim/repair_craft/repair_craft_sim_config.h"
 #include "ioj/sim/spinners/spinner_sim_config.h"
 #include "ioj/sim/turrets/turret_sim_config.h"
 
@@ -22,13 +23,14 @@
 
 namespace ioj::settings {
 struct SettingsValues {
-    static constexpr std::array<std::string_view, 12> member_names{
+    static constexpr std::array<std::string_view, 13> member_names{
         "entity_geometry",
         "tick",
         "player_ship",
         "laser_projectiles",
         "capital_ships",
         "fighters",
+        "repair_craft",
         "turrets",
         "tube_spinners",
         "collision_grid",
@@ -45,6 +47,7 @@ struct SettingsValues {
     sim::LaserSimConfig laser_projectiles{};
     sim::CapitalShipSimConfig capital_ships{};
     sim::FighterSimConfig fighters{};
+    sim::RepairCraftSimConfig repair_craft{};
     sim::TurretSimConfig turrets{};
     sim::SpinnerSimConfig tube_spinners{};
     sim::OverlapResponseConfig collision_grid{};
@@ -58,13 +61,14 @@ template <>
 struct RecordSchema<settings::SettingsValues> {
     static constexpr std::string_view tag{"settings"};
 
-    static constexpr std::array<std::string_view, 12> field_names{
+    static constexpr std::array<std::string_view, 13> field_names{
         "entity-geometry",
         "tick",
         "player-ship",
         "laser-projectiles",
         "capital-ships",
         "fighters",
+        "repair-craft",
         "turrets",
         "tube-spinners",
         "collision-grid",

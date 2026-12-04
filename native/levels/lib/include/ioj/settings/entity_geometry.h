@@ -13,10 +13,11 @@
 
 namespace ioj::settings {
 struct EntityGeometry {
-    static constexpr std::array<std::string_view, 13> member_names{
+    static constexpr std::array<std::string_view, 14> member_names{
         "player_ship",
         "capital_ship",
         "fighter",
+        "repair_craft",
         "turret",
         "tube_spinner",
         "fighter_launch_slots",
@@ -34,6 +35,7 @@ struct EntityGeometry {
     MeshBounds player_ship{};
     MeshBounds capital_ship{};
     MeshBounds fighter{};
+    MeshBounds repair_craft{};
     MeshBounds turret{};
     MeshBounds tube_spinner{};
     std::vector<ioj::settings::AttachmentTransform> fighter_launch_slots{};
@@ -51,10 +53,11 @@ template <>
 struct RecordSchema<settings::EntityGeometry> {
     static constexpr std::string_view tag{"entity-geometry"};
 
-    static constexpr std::array<std::string_view, 13> field_names{
+    static constexpr std::array<std::string_view, 14> field_names{
         "player-ship",
         "capital-ship",
         "fighter",
+        "repair-craft",
         "turret",
         "tube-spinner",
         "fighter-launch-slots",

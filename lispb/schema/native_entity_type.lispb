@@ -12,4 +12,5 @@
     (value CapitalShip :value "2" :display-name "Capital Ship" :serialized-name "capital_ship" :groups (damageable))
     (value Fighter :value "3" :display-name "Capital Ship Fighter" :serialized-name "capital_ship_fighter" :groups (damageable))
     (value TubeSpinner :value "4" :display-name "Tube Spinner" :serialized-name "tube_spinner")
+    (value RepairCraft :value "5" :display-name "Repair Craft" :serialized-name "repair_craft" :groups (damageable))
     (projections (cpp))))

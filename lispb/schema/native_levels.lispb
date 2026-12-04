@@ -54,6 +54,7 @@
     (value StaticTurret :serialized-name "static-turret")
     (value TubeSpinner :serialized-name "tube-spinner")
     (value Fighter :serialized-name "fighter")
+    (value RepairCraft :serialized-name "repair-craft")
     (projections (cpp))))
 
 (module native_levels_diagnostic_code

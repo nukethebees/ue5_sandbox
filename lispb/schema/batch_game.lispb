@@ -29,6 +29,16 @@
     (member carrier_launched array uint8)
 ))
 
+(module repair_craft_soa
+  :header "native/simulation/include/ioj/sim/repair_craft/repair_craft_entity_data.h"
+  :namespace ioj::sim
+  (struct RepairCraftEntityData
+    (member entity_ids array @native_unique_id)
+    (member rotations nested @native_rotators_3f)
+    (member teams array @native_team)
+    (member target_ids array @native_unique_id)
+))
+
 (module capital_ships_soa
   :header "native/simulation/include/ioj/sim/capital_ships/capital_entity_data.h"
   :namespace ioj::sim

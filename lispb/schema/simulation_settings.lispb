@@ -53,6 +53,18 @@
     (member max_health @settings_positive_health :initializer "Health{5000}")
     (projections (cpp))))
 
+(module repair_craft_sim_config
+  :header "native/levels/lib/include/ioj/sim/repair_craft/repair_craft_sim_config.h"
+  :header-include "ioj/sim/repair_craft/repair_craft_sim_config.h"
+  :namespace ioj::sim
+  (record RepairCraftSimConfig :comparison equality :generate-member-names true
+    :generate-s7-reader true :generate-s7-writer true :s7-tag "repair-craft"
+    (member health @settings_positive_health :initializer "Health{100}")
+    (member speed @settings_nonnegative_float :initializer "20000.f")
+    (member repair_range @settings_nonnegative_float :initializer "10000.f")
+    (member repair_per_tick @settings_nonnegative_int :initializer 5)
+    (projections (cpp))))
+
 (module turret_sim_config
   :header "native/levels/lib/include/ioj/sim/turrets/turret_sim_config.h"
   :header-include "ioj/sim/turrets/turret_sim_config.h"
@@ -111,6 +123,7 @@
     (member player_ship ioj::settings::MeshBounds :initializer "")
     (member capital_ship ioj::settings::MeshBounds :initializer "")
     (member fighter ioj::settings::MeshBounds :initializer "")
+    (member repair_craft ioj::settings::MeshBounds :initializer "")
     (member turret ioj::settings::MeshBounds :initializer "")
     (member tube_spinner ioj::settings::MeshBounds :initializer "")
     (member fighter_launch_slots @geometry_transforms :initializer "")
@@ -135,6 +148,7 @@
     (member laser_projectiles ioj::sim::LaserSimConfig :initializer "")
     (member capital_ships ioj::sim::CapitalShipSimConfig :initializer "")
     (member fighters ioj::sim::FighterSimConfig :initializer "")
+    (member repair_craft ioj::sim::RepairCraftSimConfig :initializer "")
     (member turrets ioj::sim::TurretSimConfig :initializer "")
     (member tube_spinners ioj::sim::SpinnerSimConfig :initializer "")
     (member collision_grid ioj::sim::OverlapResponseConfig :initializer "")

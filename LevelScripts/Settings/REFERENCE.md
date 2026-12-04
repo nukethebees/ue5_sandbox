@@ -10,6 +10,7 @@
 | `:laser-projectiles` | `LaserSimConfig` | |
 | `:capital-ships` | `CapitalShipSimConfig` | |
 | `:fighters` | `FighterSimConfig` | |
+| `:repair-craft` | `RepairCraftSimConfig` | |
 | `:turrets` | `TurretSimConfig` | |
 | `:tube-spinners` | `SpinnerSimConfig` | |
 | `:collision-grid` | `OverlapResponseConfig` | |
@@ -41,6 +42,7 @@
 | `:player-ship` | `MeshBounds` | |
 | `:capital-ship` | `MeshBounds` | |
 | `:fighter` | `MeshBounds` | |
+| `:repair-craft` | `MeshBounds` | |
 | `:turret` | `MeshBounds` | |
 | `:tube-spinner` | `MeshBounds` | |
 | `:fighter-launch-slots` | `geometry_transforms` | |
@@ -124,6 +126,15 @@
 | `:health` | `settings_positive_health` | |
 | `:attack-retry-cooldown` | `settings_nonnegative_float` | |
 | `:los-check-buffer` | `float` | |
+
+## `repair-craft`
+
+| Member | Type | Enum values |
+| --- | --- | --- |
+| `:health` | `settings_positive_health` | |
+| `:speed` | `settings_nonnegative_float` | |
+| `:repair-range` | `settings_nonnegative_float` | |
+| `:repair-per-tick` | `settings_nonnegative_int` | |
 
 ## `turrets`
 

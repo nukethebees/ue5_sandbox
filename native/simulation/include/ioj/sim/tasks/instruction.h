@@ -7,7 +7,6 @@
 #include "ioj/enum_traits.h"
 #include "ioj/min_max.h"
 #include "ioj/packed_value.h"
-#include "ioj/parse_enum.h"
 #include "ioj/sim/entities/entity_id.h"
 #include "ioj/sim/tasks/instruction_handle.h"
 
@@ -17,7 +16,6 @@
 #include <cstdint>
 #include <optional>
 #include <string_view>
-#include <utility>
 
 namespace ioj::sim::tasks {
 struct MoveTo;
@@ -53,20 +51,48 @@ static_assert(valid_packed_value_layout<MoveTo>());
 
 using InstructionKindUnderlying = std::uint8_t;
 
-// Logical bit width: 2.
+// Logical bit width: 3.
 enum class InstructionKind : InstructionKindUnderlying {
     Kill = 0,
     Idle = 1,
     MoveTo = 2,
     Jump = 3,
+    Repair = 4,
 };
 
 using ioj::to_serialized_string;
 [[nodiscard]] constexpr auto
     try_parse_serialized_instruction_kind(std::string_view const value) noexcept
     -> std::optional<InstructionKind> {
-    std::array<std::string_view, 4> constexpr names{"kill", "idle", "move-to", "jump"};
-    return try_parse_enum<InstructionKind>(value, names);
+    switch (value.size()) {
+        case 4ULL: {
+            if (value == "kill") {
+                return InstructionKind::Kill;
+            }
+            if (value == "idle") {
+                return InstructionKind::Idle;
+            }
+            if (value == "jump") {
+                return InstructionKind::Jump;
+            }
+            return std::nullopt;
+        }
+        case 6ULL: {
+            if (value == "repair") {
+                return InstructionKind::Repair;
+            }
+            return std::nullopt;
+        }
+        case 7ULL: {
+            if (value == "move-to") {
+                return InstructionKind::MoveTo;
+            }
+            return std::nullopt;
+        }
+        default: {
+            return std::nullopt;
+        }
+    }
 }
 
 } // namespace ioj::sim::tasks
@@ -75,7 +101,7 @@ namespace ioj {
 template <>
 inline constexpr MinMax<sim::tasks::InstructionKind> enum_range<sim::tasks::InstructionKind>{
     sim::tasks::InstructionKind::Kill,
-    sim::tasks::InstructionKind::Jump,
+    sim::tasks::InstructionKind::Repair,
 };
 } // namespace ioj
 
@@ -83,7 +109,7 @@ namespace ioj::sim::tasks {
 struct Instruction;
 
 namespace detail {
-using InstructionBase = PackedValueBase<Instruction, PackedStorage<std::uint64_t, 34>{0}>;
+using InstructionBase = PackedValueBase<Instruction, PackedStorage<std::uint64_t, 35>{0}>;
 } // namespace detail
 
 struct Instruction : detail::InstructionBase {
@@ -93,16 +119,19 @@ struct Instruction : detail::InstructionBase {
     using packed_integer_tag = packed::integer_tag;
 
     // kind
-    static constexpr PackedField<storage_type, InstructionKind, 0, 2> kind_layout{};
+    static constexpr PackedField<storage_type, InstructionKind, 0, 3> kind_layout{};
 
     // kill
-    static constexpr PackedField<storage_type, storage_type, 2, 32> kill_layout{};
+    static constexpr PackedField<storage_type, storage_type, 3, 32> kill_layout{};
 
     // move_to
-    static constexpr PackedField<storage_type, storage_type, 2, 32> move_to_layout{};
+    static constexpr PackedField<storage_type, storage_type, 3, 32> move_to_layout{};
 
     // jump
-    static constexpr PackedField<storage_type, storage_type, 2, 32> jump_layout{};
+    static constexpr PackedField<storage_type, storage_type, 3, 32> jump_layout{};
+
+    // repair
+    static constexpr PackedField<storage_type, storage_type, 3, 32> repair_layout{};
 
     constexpr Instruction() noexcept = delete;
 
@@ -110,7 +139,7 @@ struct Instruction : detail::InstructionBase {
 
     [[nodiscard]] static constexpr auto is_valid_kind(InstructionKind const value) noexcept
         -> bool {
-        return std::to_underlying(value) <= kind_layout.value_mask;
+        return value <= kind_layout.range.max;
     }
     [[nodiscard]] static constexpr auto make_kill(EntityId const kill_value) noexcept
         -> Instruction {
@@ -139,6 +168,15 @@ struct Instruction : detail::InstructionBase {
                                           static_cast<storage_type>(jump_value.raw_value()))))};
         return result;
     }
+    [[nodiscard]] static constexpr auto make_repair(EntityId const repair_value) noexcept
+        -> Instruction {
+        assert((repair_value.is_valid()));
+        auto result{from_raw(
+            static_cast<storage_type>(packed_pack<decltype(kind_layout)>(InstructionKind::Repair) |
+                                      packed_pack<decltype(repair_layout)>(
+                                          static_cast<storage_type>(repair_value.raw_value()))))};
+        return result;
+    }
     [[nodiscard]] static constexpr auto make_idle() noexcept -> Instruction {
         auto result{from_raw(packed_pack<decltype(kind_layout)>(InstructionKind::Idle))};
         return result;
@@ -161,6 +199,10 @@ struct Instruction : detail::InstructionBase {
             case InstructionKind::Jump:
                 return InstructionHandle::from_raw(static_cast<InstructionHandle::storage_type>(
                                                        extract<decltype(jump_layout)>()))
+                    .is_valid();
+            case InstructionKind::Repair:
+                return EntityId::from_raw(
+                           static_cast<EntityId::storage_type>(extract<decltype(repair_layout)>()))
                     .is_valid();
             default:
                 return false;
@@ -188,12 +230,22 @@ struct Instruction : detail::InstructionBase {
         return InstructionHandle::from_raw(
             static_cast<InstructionHandle::storage_type>(extract<decltype(jump_layout)>()));
     }
+
+    [[nodiscard]] constexpr auto repair() const noexcept -> EntityId {
+        assert((kind() == InstructionKind::Repair));
+        return EntityId::from_raw(
+            static_cast<EntityId::storage_type>(extract<decltype(repair_layout)>()));
+    }
 };
 
 static_assert(valid_packed_value_layout<Instruction>());
 } // namespace ioj::sim::tasks
 namespace ioj {
 template <>
-inline constexpr auto enum_strings<sim::tasks::InstructionKind, Serialized>{PackedStrings{
-    "kill\000idle\000move-to\000jump", std::array<std::uint8_t, 5>{0, 5, 10, 18, 23}}};
+inline constexpr auto enum_strings<sim::tasks::InstructionKind, Serialized>{
+    PackedStrings{
+        "kill\000idle\000move-to\000jump\000repair",
+        std::array<std::uint8_t, 6>{0, 5, 10, 18, 23, 30},
+    },
+};
 } // namespace ioj

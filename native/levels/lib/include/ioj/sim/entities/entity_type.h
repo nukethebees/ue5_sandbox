@@ -21,19 +21,21 @@ enum class EntityType : EntityTypeUnderlying {
     CapitalShip = 2,
     Fighter = 3,
     TubeSpinner = 4,
+    RepairCraft = 5,
 };
 
 using ioj::to_serialized_string;
 using ioj::to_string;
-inline constexpr std::array<EntityType, 4ULL> entity_type_damageable_values{
+inline constexpr std::array<EntityType, 5ULL> entity_type_damageable_values{
     EntityType::PlayerShip,
     EntityType::Turret,
     EntityType::CapitalShip,
     EntityType::Fighter,
+    EntityType::RepairCraft,
 };
 
 [[nodiscard]] constexpr auto is_damageable(EntityType const value) noexcept -> bool {
-    return value <= EntityType::Fighter;
+    return value <= EntityType::Fighter || value == EntityType::RepairCraft;
 }
 
 } // namespace ioj::sim
@@ -42,7 +44,7 @@ namespace ioj {
 template <>
 inline constexpr MinMax<sim::EntityType> enum_range<sim::EntityType>{
     sim::EntityType::PlayerShip,
-    sim::EntityType::TubeSpinner,
+    sim::EntityType::RepairCraft,
 };
 
 template <>
@@ -53,27 +55,29 @@ struct EnumTraits<sim::EntityType> {
         sim::EntityType::CapitalShip,
         sim::EntityType::Fighter,
         sim::EntityType::TubeSpinner,
+        sim::EntityType::RepairCraft,
     };
 };
 
 template <>
 [[nodiscard]] constexpr auto enum_count<sim::EntityType>() noexcept -> std::size_t {
-    return 5ULL;
+    return 6ULL;
 }
 
 template <>
 inline constexpr auto enum_strings<sim::EntityType, Name>{
     PackedStrings{
-        "PlayerShip\000Turret\000CapitalShip\000Fighter\000TubeSpinner",
-        std::array<std::uint8_t, 6>{0, 11, 18, 30, 38, 50},
+        "PlayerShip\000Turret\000CapitalShip\000Fighter\000TubeSpinner\000RepairCraft",
+        std::array<std::uint8_t, 7>{0, 11, 18, 30, 38, 50, 62},
     },
 };
 
 template <>
 inline constexpr auto enum_strings<sim::EntityType, Serialized>{
     PackedStrings{
-        "player_ship\000turret\000capital_ship\000capital_ship_fighter\000tube_spinner",
-        std::array<std::uint8_t, 6>{0, 12, 19, 32, 53, 66},
+        "player_ship\000turret\000capital_ship\000capital_ship_fighter\000tube_spinner\000repair_"
+        "craft",
+        std::array<std::uint8_t, 7>{0, 12, 19, 32, 53, 66, 79},
     },
 };
 } // namespace ioj
