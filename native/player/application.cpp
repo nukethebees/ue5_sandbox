@@ -668,8 +668,9 @@ void Application::close_level(PlayState& state,
 void Application::prepare_level_frame(ActiveLevel& level) {
     auto& simulation{level.simulation};
     if (phase_ == PresentationPhase::Initializing) {
-        auto const setup{bridge::make_level_presentation_setup(
+        auto setup{bridge::make_level_presentation_setup(
             level.source.definition, level.source.source_path, level.options)};
+        setup.video_options = settings_.applied().video.bit_options;
         endpoint_.initialize_level(
             {bridge::level_init(setup, simulation), bridge::level_frame(simulation)});
     } else if (phase_ == PresentationPhase::Presenting) {

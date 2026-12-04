@@ -261,7 +261,7 @@ constexpr auto s7_record_constructors() -> std::string_view {
   (lambda (value key) (lispb-record-ref :user-settings fields #f value key))))
 (define (video-settings . arguments) (cons :video-settings arguments))
 (define (video-settings? value) (lispb-record? :video-settings value))
-(define video-settings-ref (let ((fields '(:resolution :window-mode :vsync :bloom :motion-blur :frame-rate-limit :resolution-scale :view-distance-quality :aa-method :aa-quality :shadow-quality :global-illumination-quality :reflections-quality :post-processing-quality :texture-quality :effects-quality :shading-quality )))
+(define video-settings-ref (let ((fields '(:resolution :window-mode :vsync :bloom :motion-blur :show-player-target-lines :frame-rate-limit :resolution-scale :view-distance-quality :aa-method :aa-quality :shadow-quality :global-illumination-quality :reflections-quality :post-processing-quality :texture-quality :effects-quality :shading-quality )))
   (lambda (value key) (lispb-record-ref :video-settings fields #f value key))))
 (define (world-aabb . arguments) (cons :world-aabb arguments))
 (define (world-aabb? value) (lispb-record? :world-aabb value))
@@ -318,7 +318,7 @@ constexpr auto s7_record_constructors() -> std::string_view {
     ((:turrets-presentation) (lispb-record-with :turrets-presentation '(:death-effect-scale ) #f value overrides))
     ((:twinkle) (lispb-record-with :twinkle '(:strength :speed ) #f value overrides))
     ((:user-settings) (lispb-record-with :user-settings '(:video :audio :controls ) #f value overrides))
-    ((:video-settings) (lispb-record-with :video-settings '(:resolution :window-mode :vsync :bloom :motion-blur :frame-rate-limit :resolution-scale :view-distance-quality :aa-method :aa-quality :shadow-quality :global-illumination-quality :reflections-quality :post-processing-quality :texture-quality :effects-quality :shading-quality ) #f value overrides))
+    ((:video-settings) (lispb-record-with :video-settings '(:resolution :window-mode :vsync :bloom :motion-blur :show-player-target-lines :frame-rate-limit :resolution-scale :view-distance-quality :aa-method :aa-quality :shadow-quality :global-illumination-quality :reflections-quality :post-processing-quality :texture-quality :effects-quality :shading-quality ) #f value overrides))
     ((:world-aabb) (lispb-record-with :world-aabb '(:min :max ) #f value overrides))
     (else (error 'record-error "Unknown record for copy-with: ~S" value))))
 )cpp";

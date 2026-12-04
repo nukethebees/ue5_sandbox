@@ -1,12 +1,36 @@
 #include <SpaceGamePresentation/presentation/LevelPresentation.h>
 
+#include <ioj/sim/entities/health.h>
 #include <SpaceGamePresentation/entities/TestTeamVisualData.h>
 
 #include <SandboxCoreEngine/VectorConversion.h>
 
+#include <DrawDebugHelpers.h>
 #include <SandboxISMCComponent.h>
 
 namespace ioj {
+static void draw_player_target_lines(UWorld const* world, presentation::LevelFrame const& frame) {
+    if (!frame.player || !frame.player->status.health.is_alive()) {
+        return;
+    }
+
+    auto const player_id{frame.player->id};
+    auto const end{to_unreal(frame.player->transform.location)};
+    auto const draw_attackers{[&](presentation::AgentDisplayBatch const& attackers,
+                                  presentation::TargetView const& targets) {
+        auto const count{attackers.num()};
+        for (std::uint32_t i{}; i < count; ++i) {
+            if (targets.ids[i] == player_id && sim::is_alive(attackers.health(i))) {
+                FVector const start{to_unreal(attackers.locations[i])};
+                DrawDebugLine(world, start, end, FColor::Red, false, 0.f, 0, 10.f);
+            }
+        }
+    }};
+
+    draw_attackers(frame.fighters(), frame.fighter_targets);
+    draw_attackers(frame.turrets(), frame.turret_targets);
+}
+
 FLevelPresentation::FLevelPresentation(FLevelPresentationComponents const& components,
                                        FLevelVisualConfig visual_config,
                                        TOptional<FPlayerPresentationResources> player_resources,
@@ -63,6 +87,10 @@ FLevelPresentation::FLevelPresentation(FLevelPresentationComponents const& compo
 }
 
 void FLevelPresentation::tick(float const dt, presentation::LevelFrame const& frame) {
+    if (config.show_player_target_lines) {
+        draw_player_target_lines(lasers.instances->GetWorld(), frame);
+    }
+
     if (frame.events.ticks.empty()) {
         sparks.commit(dt);
         effects.update_spawns(dt, *lasers.instances->GetWorld());

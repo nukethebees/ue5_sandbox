@@ -159,6 +159,7 @@ struct SPACEGAMEPRESENTATION_API FLevelVisualConfig {
     bool fighter_debug_locations{};
     bool turret_debug_targets{};
     bool turret_debug_entities{};
+    bool show_player_target_lines{};
     ioj::FEntityOverlaySettings entity_overlay;
     ioj::settings::Presentation presentation;
     ioj::presentation::EntityOverlayHealthMaximums health_maximums;

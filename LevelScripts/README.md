@@ -25,6 +25,8 @@ Browse the [Scheme settings reference](Settings/REFERENCE.md) for field types an
 - Set factory preferences in [user-defaults.scm](Settings/user-defaults.scm). Edit personal overrides in `Settings/preferences.scm` or use **Options → Apply**. Packaged games store overrides under the local application settings directory in `IsleOfJebbers/Config/`.
 - Reset a category in **Options**, then **Apply**. Controls saves key overrides in the same preferences file.
 
+For editor playtests, set the video preference `:show-player-target-lines` to `#t` in `Settings/preferences.scm`. Relaunch **Play Mission** to see a red line from each fighter or turret currently targeting your ship.
+
 To override one preference, copy its category from the defaults.
 
 ```scheme

@@ -93,6 +93,7 @@ class SPACEGAME_API USpaceGameLevelConfig : public UDataAsset {
                 fighter_debug_locations,
                 turret_debug_targets,
                 turret_debug_entities,
+                setup.video_options.show_player_target_lines(),
                 entity_overlay,
                 setup.presentation,
                 setup.health_maximums,

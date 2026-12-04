@@ -6,6 +6,7 @@
 #include <ioj/presentation/column_views.h>
 #include <ioj/presentation/entity_overlay_health_maximums.h>
 #include <ioj/settings/presentation.h>
+#include <ioj/settings/video_settings.h>
 #include <ioj/sim/collision/collision_grid_spec.h>
 #include <ioj/sim/entities/entity_type_radii.h>
 #include <ioj/sim/levels/hud_settings.h>
@@ -24,6 +25,7 @@ struct LevelPresentationSetup {
     levels::ControlContext control_context;
     levels::PresentationMode presentation_mode;
     settings::Presentation presentation;
+    VideoSettingsBitOptions video_options{};
     sim::HudSettings hud;
     starfield::Settings starfield;
     EntityOverlayHealthMaximums health_maximums;
