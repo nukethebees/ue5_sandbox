@@ -119,6 +119,7 @@ list(TRANSFORM spinners_headers PREPEND "../include/ioj/sim/spinners/")
 
 set(tasks_headers
   executor_table.h
+  fighter_squads.h
   instruction.h
   instruction_handle.h
   task_allocation_context.h
@@ -162,6 +163,7 @@ target_sources(native-simulation
     sim_time.cpp
     collision/spatial_query_manager.cpp
     step_response.cpp
+    tasks/fighter_squads.cpp
     tasks/task_manager.cpp
     tasks/executor_table.cpp
 
