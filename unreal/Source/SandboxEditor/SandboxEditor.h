@@ -11,11 +11,17 @@ struct FPropertyChangedEvent;
 class UWorld;
 class FTransactionObjectEvent;
 
+namespace ioj::levels {
+struct ObserverView;
+}
+
 class SANDBOXEDITOR_API FSandboxEditorModule : public IModuleInterface {
   public:
     virtual void StartupModule() override;
     virtual void ShutdownModule() override;
   private:
+    enum class LevelAction { Play, View, RefreshAndPlay };
+
     void register_menu_extensions();
     void register_actor_events();
     void on_actor_added(AActor* actor);
@@ -27,10 +33,11 @@ class SANDBOXEDITOR_API FSandboxEditorModule : public IModuleInterface {
     void on_property_changed(UObject* object, FPropertyChangedEvent& change);
     void on_transacted(UObject* object, FTransactionObjectEvent const& change);
     void on_pre_save_world(UWorld* world, FObjectPreSaveContext context);
-    void play_level(bool refresh);
-    void launch_level(FString const& level);
+    void play_level(LevelAction action);
+    void launch_level(FString const& level, ioj::levels::ObserverView const* view = nullptr);
     bool poll_players(float delta_seconds);
     bool can_play_level() const;
+    bool can_view_level() const;
     bool poll_refresh(float delta_seconds);
 
     struct PlayerProcess {
