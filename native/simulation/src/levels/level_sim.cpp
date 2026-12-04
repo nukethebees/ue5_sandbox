@@ -54,6 +54,7 @@ LevelSim::LevelSim(LevelSimInitData data, std::pmr::memory_resource& memory,
         spatial_queries_.set_static_collision(std::move(data.collision.static_bounds), scratch);
     }
 
+    task_manager_.initialise_influence_grid(data.influence_grid);
     initialise_subsystems(data);
 
     spawn_manager_.initialise(event_manager_.spawn_count() +

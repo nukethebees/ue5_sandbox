@@ -10,6 +10,7 @@
 #include <ioj/sim/expressions/condition_manager.h>
 #include <ioj/sim/expressions/expr_handle.h>
 #include <ioj/sim/levels/level_event_manager.h>
+#include <ioj/sim/tasks/entity_force.h>
 #include <ioj/sim/tasks/executor_table.h>
 #include <ioj/sim/tasks/task_allocation_context.h>
 #include <ioj/vector_value_math.h>
@@ -44,6 +45,7 @@ TaskManager::TaskManager(std::pmr::memory_resource& resource)
     , active_tasks_{make_enum_array<Team>(
           [&resource] { return std::pmr::vector<TaskId>{&resource}; })}
     , squads_{resource}
+    , influence_grid_{resource}
     , squad_orders_{&resource}
     , capital_repair_tasks_{&resource} {
     static_cast<void>(add_task({Instruction::make_idle(), jump_to_idle}));
@@ -87,17 +89,6 @@ inline constexpr auto kill_points{[] {
     points[EntityType::TubeSpinner] = 0;
     points[EntityType::RepairCraft] = 2;
     return points;
-}()};
-
-inline constexpr auto entity_force{[] {
-    EnumArray<std::uint32_t, EntityType> force;
-    force[EntityType::CapitalShip] = 16;
-    force[EntityType::Turret] = 4;
-    force[EntityType::PlayerShip] = 8;
-    force[EntityType::Fighter] = 1;
-    force[EntityType::TubeSpinner] = 1;
-    force[EntityType::RepairCraft] = 1;
-    return force;
 }()};
 
 struct KillTarget {
@@ -489,6 +480,8 @@ void TaskManager::allocate(TaskAllocationContext const ctx) {
     allocation_countdown_ = allocation_period_ticks;
     auto const& ledger{ctx.level.entity_ledger()};
     auto const& locations{ctx.level.entity_tables().locations};
+    influence_grid_.measure(ledger, ctx.level.entity_tables());
+    influence_grid_.calculate_influence();
     squads_.reconcile(ledger, locations);
     auto const squads{squads_.squads()};
     auto const squad_count{squads.size()};

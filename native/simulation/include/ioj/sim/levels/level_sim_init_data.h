@@ -1,6 +1,7 @@
 #pragma once
 
 #include <ioj/levels/level_metadata.h>
+#include <ioj/settings/influence_grid.h>
 #include <ioj/settings/tick_settings.h>
 #include <ioj/sim/capital_ships/capital_ship_sim_config.h>
 #include <ioj/sim/collision/cell_coord.h>
@@ -45,6 +46,7 @@ struct LevelSimInitData {
     levels::LevelMetadata level_metadata;
 
     CollisionInitData collision;
+    settings::InfluenceGrid influence_grid;
 
     std::size_t tick_memory_capacity_bytes{256 * 1024 * 1024};
     std::size_t phase_memory_capacity_bytes{256 * 1024 * 1024};

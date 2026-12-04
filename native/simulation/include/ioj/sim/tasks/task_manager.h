@@ -2,6 +2,7 @@
 
 #include <ioj/sim/entities/entity_id.h>
 #include <ioj/sim/tasks/fighter_squads.h>
+#include <ioj/sim/tasks/influence_grid.h>
 #include <ioj/sim/tasks/instruction.h>
 #include <ioj/sim/tasks/instruction_handle.h>
 #include <ioj/sim/tasks/task_id.h>
@@ -41,6 +42,9 @@ class TaskManager {
     /* **************************************** */
     // Keep the resource alive until after this manager and its storage are destroyed.
     explicit TaskManager(std::pmr::memory_resource& resource = *std::pmr::new_delete_resource());
+    void initialise_influence_grid(settings::InfluenceGrid const& config) {
+        influence_grid_.initialise(config);
+    }
 
     /* **************************************** */
     // Task registration
@@ -67,6 +71,7 @@ class TaskManager {
     [[nodiscard]] auto player_kill_values() const -> TeamArray<TaskValue> const& {
         return player_kill_values_;
     }
+    [[nodiscard]] auto influence_grid() const -> InfluenceGrid const& { return influence_grid_; }
 
     /* **************************************** */
     // Planning and allocation
@@ -84,6 +89,7 @@ class TaskManager {
     AllocationCountdown allocation_countdown_{initial_allocation_countdown};
     TeamArray<std::pmr::vector<TaskId>> active_tasks_;
     FighterSquads squads_;
+    InfluenceGrid influence_grid_;
     std::pmr::vector<KillObjectiveId> squad_orders_;
     std::pmr::vector<TaskId> capital_repair_tasks_;
 };

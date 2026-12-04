@@ -76,6 +76,15 @@ auto validate_settings(settings::Settings const& settings)
     check(collision::is_configured(make_grid_spec(settings.collision_grid)),
           "collision-grid",
           "Expected positive grid dimensions with a representable cell count");
+    auto const& influence{settings.influence_grid};
+    check(collision::is_configured(
+              {collision::calculate_grid_dimensions(influence.level_size, influence.cell_size),
+               influence.cell_size}),
+          "influence-grid",
+          "Expected positive grid dimensions with a representable cell count");
+    check(influence.capital_minimum_spacing <= influence.capital_maximum_spacing,
+          "influence-grid.capital-maximum-spacing",
+          "Maximum capital spacing must be at least the minimum spacing");
 
     if (!errors.empty()) {
         return ioj::err<std::expected<void, levels::Diagnostics>>(std::move(errors));
@@ -93,6 +102,7 @@ void apply_settings(settings::Settings const& settings, LevelSimInitData& target
     target.clock_settings = settings.tick;
     target.lasers = settings.laser_projectiles;
     target.collision.overlap_response = settings.collision_grid;
+    target.influence_grid = settings.influence_grid;
 
     target.fighters = settings.fighters;
     target.capital_ships = settings.capital_ships;
