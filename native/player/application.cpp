@@ -603,7 +603,8 @@ auto Application::start_level(PlayState& state, LaunchRequest request) -> Applic
     }
 
     sim::LevelRunTiming const timing{
-        .time_scale = PositiveFinite<double>::make(options.requested_time_scale.get()),
+        .time_scale = options.requested_time_scale.transform(
+            [](auto value) { return PositiveFinite<double>::make(value.get()); }),
         .duration = options.simulated_duration_seconds.transform(
             [](auto value) { return Duration::make(value); }),
     };

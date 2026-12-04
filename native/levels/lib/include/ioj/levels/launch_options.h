@@ -12,7 +12,6 @@
 namespace ioj::levels {
 
 namespace launch {
-inline constexpr double default_time_scale{1.0};
 inline constexpr double maximum_time_scale{100.0};
 
 using TimeScale = ConstrainedValue<double,
@@ -34,7 +33,7 @@ struct ObserverView {
 #endif
 struct LaunchOptions {
     LaunchMode launch_mode{LaunchMode::Running};
-    launch::TimeScale requested_time_scale{launch::default_time_scale};
+    std::optional<launch::TimeScale> requested_time_scale{};
     PresentationMode presentation_mode{PresentationMode::Visual};
     std::optional<PositiveFinite<double>> simulated_duration_seconds{};
     ControlContext control_context{ControlContext::Player};
