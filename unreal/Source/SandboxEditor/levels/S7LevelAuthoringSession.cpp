@@ -384,15 +384,12 @@ auto prepare_export(ULevel const& level, AS7LevelAuthoringDocument const& docume
 }
 }
 auto check_s7_scene(ULevel const& level, AS7LevelAuthoringDocument const& document)
-    -> S7AuthoringResult<FS7SceneCheck> {
+    -> S7AuthoringResult<levels::LevelDefinition> {
     auto prepared{prepare_export(level, document)};
     if (!prepared) {
-        return ioj::err<S7AuthoringResult<FS7SceneCheck>>(std::move(prepared.error()));
+        return ioj::err<S7AuthoringResult<levels::LevelDefinition>>(std::move(prepared.error()));
     }
-    TArray<FString> warnings;
-    document.level_config->get_validation_warnings(warnings);
-    return ioj::ok<S7AuthoringResult<FS7SceneCheck>>(std::move(prepared->definition),
-                                                     MoveTemp(warnings));
+    return std::move(prepared->definition);
 }
 auto export_s7_editor_config(ULevel& level, AS7LevelAuthoringDocument& document)
     -> S7AuthoringResult<void> {

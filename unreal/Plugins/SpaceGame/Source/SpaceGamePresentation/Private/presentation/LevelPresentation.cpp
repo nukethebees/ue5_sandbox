@@ -178,7 +178,7 @@ FLevelPresentation::FLevelPresentation(FLevelPresentationComponents const& compo
     : config{MoveTemp(visual_config)}
     , audio_{audio}
     , sparks{*components.sparks}
-    , lasers{*components.lasers}
+    , lasers{*components.lasers, config.presentation.laser_projectiles}
     , capital_ships{*components.capital_ships, *components.dying_capital_ships, *components.bombs}
     , capital_ship_fighters{*components.fighters}
     , turrets{*components.turrets}
@@ -204,12 +204,6 @@ FLevelPresentation::FLevelPresentation(FLevelPresentationComponents const& compo
     turrets.set_actor_config(&config.turrets);
     spinners.set_actor_config(&config.tube_spinners);
 
-    lasers.player_colours_ =
-        UTestTeamVisualData::build_team_colour_cache(config.player_ship.team_visual_data);
-    lasers.fighter_colours_ =
-        UTestTeamVisualData::build_team_colour_cache(config.fighters.team_visual_data);
-    lasers.turret_colours_ =
-        UTestTeamVisualData::build_team_colour_cache(config.turrets.team_visual_data);
     update_beams(frame);
     bombs_.clear_bombs();
     lasers.clear_runtime_state_presentation();
@@ -242,40 +236,40 @@ void FLevelPresentation::update_beams(presentation::LevelFrame const& frame) {
 
     auto const mesh_bounds{beams_.GetStaticMesh()->GetBounds()};
     int32 index{};
-    auto const write_beams{[&](std::span<sim::BeamSegment const> segments,
-                               float default_radius,
-                               FTeamColours const& colours) {
-        for (auto const& segment : segments) {
-            auto const radius{segment.radius > 0.f ? segment.radius : default_radius};
-            FVector const start{to_unreal(segment.start)};
-            FVector const end{to_unreal(segment.end)};
-            auto const delta{end - start};
-            auto const length{delta.Size()};
-            if (length <= UE_SMALL_NUMBER) {
-                continue;
-            }
+    auto const write_beams{
+        [&](std::span<sim::BeamSegment const> segments, float default_radius, float brightness) {
+            for (auto const& segment : segments) {
+                auto const radius{segment.radius > 0.f ? segment.radius : default_radius};
+                FVector const start{to_unreal(segment.start)};
+                FVector const end{to_unreal(segment.end)};
+                auto const delta{end - start};
+                auto const length{delta.Size()};
+                if (length <= UE_SMALL_NUMBER) {
+                    continue;
+                }
 
-            auto const rotation{FQuat::FindBetweenNormals(FVector::UpVector, delta / length)};
-            FVector const scale{radius / mesh_bounds.BoxExtent.X,
-                                radius / mesh_bounds.BoxExtent.Y,
-                                length / (2.0 * mesh_bounds.BoxExtent.Z)};
-            auto const centre{(start + end) * 0.5};
-            FTransform const transform{
-                rotation, centre - rotation.RotateVector(mesh_bounds.Origin * scale), scale};
-            if (index < previous_count) {
-                beams_.UpdateInstanceTransform(index, transform, true, false, true);
-            } else {
-                beams_.AddInstance(transform, true);
-            }
+                auto const rotation{FQuat::FindBetweenNormals(FVector::UpVector, delta / length)};
+                FVector const scale{radius / mesh_bounds.BoxExtent.X,
+                                    radius / mesh_bounds.BoxExtent.Y,
+                                    length / (2.0 * mesh_bounds.BoxExtent.Z)};
+                auto const centre{(start + end) * 0.5};
+                FTransform const transform{
+                    rotation, centre - rotation.RotateVector(mesh_bounds.Origin * scale), scale};
+                if (index < previous_count) {
+                    beams_.UpdateInstanceTransform(index, transform, true, false, true);
+                } else {
+                    beams_.AddInstance(transform, true);
+                }
 
-            auto const colour{colours[to_unreal(segment.team)]};
-            float const rgb[]{colour.R, colour.G, colour.B};
-            beams_.SetCustomData(index, rgb, false);
-            ++index;
-        }
-    }};
-    write_beams(frame.turret_beams, config.turrets.beam_radius, lasers.turret_colours_);
-    write_beams(frame.repair_beams, config.repair_craft.beam_radius, lasers.fighter_colours_);
+                auto const colour{lasers.team_colours_[segment.team] * brightness};
+                float const rgb[]{colour.R, colour.G, colour.B};
+                beams_.SetCustomData(index, rgb, false);
+                ++index;
+            }
+        }};
+    auto const& settings{config.presentation.laser_projectiles};
+    write_beams(frame.turret_beams, settings.turret_beam_radius, settings.turret_beam_brightness);
+    write_beams(frame.repair_beams, settings.repair_beam_radius, settings.repair_beam_brightness);
     for (auto tail{previous_count - 1}; tail >= index; --tail) {
         beams_.RemoveInstance(tail);
     }

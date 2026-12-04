@@ -1,9 +1,7 @@
 #include "SpaceGamePresentation/presentation/LaserPresentation.h"
 
 #include <ioj/column_math.h>
-#include <ioj/sim/entities/entity_type.h>
 #include <ioj/sim/lasers/laser_source.h>
-#include <SpaceGamePresentation/entities/TestTeamConversion.h>
 #include <SpaceGameRendering/SparkEffects.h>
 #include <SpaceGameSimulation/support/logging/SandboxLogCategories.h>
 
@@ -26,8 +24,24 @@ auto make_seed(::ioj::sim::SimTick const tick, FVector3f const location, int32 c
 } // namespace SpaceGame::LaserPresentation::Private
 
 namespace ioj {
-FLaserPresentation::FLaserPresentation(USandboxISMCComponent& component)
-    : instances{&component} {}
+FLaserPresentation::FLaserPresentation(USandboxISMCComponent& component,
+                                       settings::LaserPresentation const& settings)
+    : instances{&component}
+    , settings_{settings} {
+    auto const linear_colour{[](Vector3d rgb) {
+        return FLinearColor{static_cast<float>(rgb.x()),
+                            static_cast<float>(rgb.y()),
+                            static_cast<float>(rgb.z()),
+                            1.f};
+    }};
+    auto const& colours{settings.team_colours};
+    team_colours_[Team::White] = linear_colour(colours.white);
+    team_colours_[Team::Red] = linear_colour(colours.red);
+    team_colours_[Team::Green] = linear_colour(colours.green);
+    team_colours_[Team::Blue] = linear_colour(colours.blue);
+    team_colours_[Team::Orange] = linear_colour(colours.orange);
+    team_colours_[Team::Yellow] = linear_colour(colours.yellow);
+}
 
 void FLaserPresentation::clear_runtime_state_presentation() {
     instances->clear_instances();
@@ -58,6 +72,7 @@ void FLaserPresentation::end_tick_presentation() {
 
 void FLaserPresentation::configure_ismc() {
     instances->SetMobility(EComponentMobility::Movable);
+    instances->SetRelativeScale3D(FVector{settings_.bolt_scale});
     instances->set_static_mesh(*actor_config->mesh);
     instances->SetMaterial(0, actor_config->material);
 
@@ -70,22 +85,10 @@ void FLaserPresentation::configure_ismc() {
     instances->set_num_custom_data_floats(n_custom_ismc_floats);
 }
 
-auto FLaserPresentation::source_colour(sim::LaserSource const source) const -> FLinearColor {
-    switch (source.type) {
-        case sim::EntityType::PlayerShip:
-            return player_colours_[to_unreal(source.team)];
-        case sim::EntityType::Fighter:
-            return fighter_colours_[to_unreal(source.team)];
-        case sim::EntityType::Turret:
-            return turret_colours_[to_unreal(source.team)];
-        default:
-            return FLinearColor::White;
-    }
-}
 void FLaserPresentation::update_ismc(presentation::LaserView const& lasers) {
     TRACE_CPUPROFILER_EVENT_SCOPE(Sandbox::FLaserPresentation::update_ismc);
     instances->set_instances(
-        static_cast<int32>(lasers.locations.num()),
+        settings_.bolt_scale > 0.f ? static_cast<int32>(lasers.locations.num()) : 0,
         ESandboxISMCParallelism::Auto,
         [this, &lasers](FSandboxISMCInstanceChunkWriter& chunk) { fill_chunk(lasers, chunk); });
 }
@@ -102,6 +105,8 @@ void FLaserPresentation::fill_chunk(presentation::LaserView const& lasers,
     auto const sources{lasers.sources};
     auto const initial_lifetimes{lasers.initial_lifetimes};
     auto const spawn_times{lasers.spawn_times};
+    // The packed instance format has unit scale. Undo the component's mesh scale on positions.
+    auto const inverse_scale{1.f / settings_.bolt_scale};
     TArray<FVector3f, TInlineAllocator<1024>> transform_positions;
     transform_positions.SetNumUninitialized(chunk.num());
     TArray<FQuat4f, TInlineAllocator<1024>> transform_rotations;
@@ -111,10 +116,10 @@ void FLaserPresentation::fill_chunk(presentation::LaserView const& lasers,
         auto const location{
             FVector3f{locations.xs[index], locations.ys[index], locations.zs[index]}};
         auto const rotation{FRotator3f{pitches[index], yaws[index], rolls[index]}.Quaternion()};
-        transform_positions[local_index] = location;
+        transform_positions[local_index] = location * inverse_scale;
         transform_rotations[local_index] = rotation;
 
-        auto const colour{source_colour(sources[index])};
+        auto const colour{team_colours_[sources[index].team] * settings_.bolt_brightness};
         auto custom_data{chunk.custom_data(local_index)};
         custom_data[0] = colour.R;
         custom_data[1] = colour.G;
@@ -142,7 +147,7 @@ void FLaserPresentation::queue_hit_sparks(presentation::laser_hit_details::Const
     for (auto const counts : ticks) {
         for (auto index{first}; index < counts.impacts; ++index) {
             auto const location{to_unreal(locations[index])};
-            auto const colour{source_colour(sources[index])};
+            auto const colour{team_colours_[sources[index].team]};
             spark_effects_->queue_burst({
                 .emission =
                     {

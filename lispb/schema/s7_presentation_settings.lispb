@@ -44,6 +44,21 @@
     (member death_bomb ioj::settings::EnergyBomb :initializer "1600.f, 1.f")
     (projections (cpp))))
 
+(module presentation_laser_team_colours
+  :header "native/levels/lib/include/ioj/settings/laser_team_colours.h"
+  :header-include "ioj/settings/laser_team_colours.h"
+  :namespace ioj::settings
+  (record LaserTeamColours :comparison equality
+    :generate-member-names true
+    :generate-s7-reader true :generate-s7-writer true :s7-tag "laser-team-colours"
+    (member white @native_vector3d :initializer "1., 1., 1." :finite true)
+    (member red @native_vector3d :initializer "1., 0., 0." :finite true)
+    (member green @native_vector3d :initializer "0., 1., 0." :finite true)
+    (member blue @native_vector3d :initializer "0., 0., 1." :finite true)
+    (member orange @native_vector3d :initializer "0.4375, 0.225416005, 0." :finite true)
+    (member yellow @native_vector3d :initializer "1., 1., 0." :finite true)
+    (projections (cpp))))
+
 (module presentation_lasers
   :header "native/levels/lib/include/ioj/settings/laser_presentation.h"
   :header-include "ioj/settings/laser_presentation.h"
@@ -53,6 +68,13 @@
     :generate-s7-reader true :generate-s7-writer true :s7-tag "laser-projectiles-presentation"
     (member min_cull_distance float :initializer 0.f :finite true)
     (member max_cull_distance float :initializer 50000.f :finite true)
+    (member bolt_scale float :initializer 1.f :finite true :positive true)
+    (member bolt_brightness float :initializer 1.f :finite true :nonnegative true)
+    (member turret_beam_radius float :initializer 15.f :finite true :positive true)
+    (member turret_beam_brightness float :initializer 1.f :finite true :nonnegative true)
+    (member repair_beam_radius float :initializer 30.f :finite true :positive true)
+    (member repair_beam_brightness float :initializer 1.f :finite true :nonnegative true)
+    (member team_colours ioj::settings::LaserTeamColours :initializer "")
     (projections (cpp))))
 
 (module presentation_capitals

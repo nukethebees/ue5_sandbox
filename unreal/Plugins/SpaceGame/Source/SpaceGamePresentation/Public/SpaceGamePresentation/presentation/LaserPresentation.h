@@ -1,7 +1,8 @@
 #pragma once
 
 #include <ioj/presentation/level_frame.h>
-#include <SpaceGamePresentation/entities/TeamColours.h>
+#include <ioj/settings/laser_presentation.h>
+#include <ioj/team_array.h>
 #include <SpaceGamePresentation/presentation/LevelActorSettings.h>
 
 #include <CoreMinimal.h>
@@ -19,7 +20,8 @@ struct SPACEGAMEPRESENTATION_API FLaserPresentation {
   public:
     static constexpr int32 n_custom_ismc_floats{5};
 
-    explicit FLaserPresentation(USandboxISMCComponent& component);
+    FLaserPresentation(USandboxISMCComponent& component,
+                       settings::LaserPresentation const& settings);
 
     auto get_config() const noexcept -> FLaserProjectileConfig const* { return actor_config; }
     void set_actor_config(FLaserProjectileConfig const* new_config) noexcept {
@@ -45,10 +47,8 @@ struct SPACEGAMEPRESENTATION_API FLaserPresentation {
 
     FSparkEffects* spark_effects_{nullptr};
 
-    FTeamColours player_colours_;
-    FTeamColours fighter_colours_;
-    FTeamColours turret_colours_;
-    auto source_colour(sim::LaserSource source) const -> FLinearColor;
+    settings::LaserPresentation const& settings_;
+    TeamArray<FLinearColor> team_colours_{};
 };
 
 } // namespace ioj

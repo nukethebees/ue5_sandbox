@@ -532,11 +532,8 @@ void US7LevelAuthoringMode::check_scene() {
                Warning,
                TEXT("Create or link a level script before checking the scene."));
     } else if (auto checked{check_s7_scene(*level, *document_)}) {
-        apply_collision_preview(checked->definition.settings());
+        apply_collision_preview(checked->settings());
         UE_LOG(LogS7LevelAuthoring, Display, TEXT("Scene passes export checks."));
-        for (auto const& warning : checked->warnings) {
-            UE_LOG(LogS7LevelAuthoring, Warning, TEXT("Shared Level Assets: %s"), *warning);
-        }
     } else {
         refresh_collision_preview();
         UE_LOG(LogS7LevelAuthoring, Error, TEXT("Check Scene: %s"), *checked.error());

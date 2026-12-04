@@ -6,6 +6,7 @@
 #include "ioj/s7/field_constraints.h"
 #include "ioj/s7/record_reader.h"
 #include "ioj/settings/laser_presentation.h"
+#include "ioj/settings/laser_team_colours_reader.h"
 
 #include <cstddef>
 
@@ -16,6 +17,12 @@ struct TypeReader<settings::LaserPresentation> : RecordReader<settings::LaserPre
     static void checks(auto&& check) {
         if constexpr (I <= 1ULL) {
             check(constraints::finite);
+        }
+        if constexpr (I == 2ULL || I == 4ULL || I == 6ULL) {
+            check(constraints::positive, constraints::finite);
+        }
+        if constexpr (I == 3ULL || I == 5ULL || I == 7ULL) {
+            check(constraints::nonnegative, constraints::finite);
         }
     }
 };

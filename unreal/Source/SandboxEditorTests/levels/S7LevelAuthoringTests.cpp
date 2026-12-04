@@ -1107,12 +1107,6 @@ TEST_CLASS(S7LevelAuthoring, "Sandbox.UnitTests")
         auto* const shared{document.level_config.Get()};
         auto* const assets{DuplicateObject(shared, &document)};
         document.level_config = assets;
-        assets->player_ship.team_visual_data = nullptr;
-        auto const warnings{ioj::editor::check_s7_scene(level, document)};
-        TestRunner->TestTrue(
-            TEXT("Missing optional player team visuals gives an actionable warning"),
-            warnings && FString::Join(warnings->warnings, TEXT("\n"))
-                            .Contains(TEXT("player_ship.team_visual_data")));
         assets->capital_ships.mesh = nullptr;
         auto const errors{ioj::editor::check_s7_scene(level, document)};
         TestRunner->TestTrue(TEXT("Missing required mesh fails validation"),

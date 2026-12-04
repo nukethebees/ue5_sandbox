@@ -27,9 +27,6 @@ struct SPACEGAMEPRESENTATION_API FPlayerShipConfig {
 
     UPROPERTY(EditAnywhere, Category = "Visuals", meta = (ShowOnlyInnerProperties))
     FSpaceDustSettings space_dust;
-
-    UPROPERTY(EditAnywhere, Category = "Visuals")
-    TObjectPtr<UTestTeamVisualData> team_visual_data{nullptr};
 };
 
 USTRUCT(BlueprintType)
@@ -92,9 +89,6 @@ struct SPACEGAMEPRESENTATION_API FRepairCraftConfig {
 
     UPROPERTY(EditAnywhere, Category = "Visuals")
     TObjectPtr<UStaticMesh> mesh{nullptr};
-
-    UPROPERTY(EditAnywhere, Category = "Visuals", meta = (ClampMin = "0.1", Units = "cm"))
-    float beam_radius{30.f};
 };
 
 USTRUCT(BlueprintType)
@@ -103,9 +97,6 @@ struct SPACEGAMEPRESENTATION_API FTurretConfig {
 
     UPROPERTY(EditAnywhere, Category = "Visuals")
     TObjectPtr<UStaticMesh> mesh{nullptr};
-
-    UPROPERTY(EditAnywhere, Category = "Visuals", meta = (ClampMin = "0.1", Units = "cm"))
-    float beam_radius{15.f};
 
     UPROPERTY(EditAnywhere, Category = "Visuals")
     FVector death_effect_offset{FVector::ZeroVector};

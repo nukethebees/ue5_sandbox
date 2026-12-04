@@ -103,12 +103,6 @@ void USpaceGameLevelConfig::get_validation_errors(TArray<FString>& errors,
 #undef REQUIRE_CONFIG
 }
 
-void USpaceGameLevelConfig::get_validation_warnings(TArray<FString>& warnings) const {
-    if (!player_ship.team_visual_data) {
-        warnings.Emplace(TEXT("player_ship.team_visual_data is null"));
-    }
-}
-
 #if WITH_EDITOR
 EDataValidationResult USpaceGameLevelConfig::IsDataValid(FDataValidationContext& context) const {
     auto result{Super::IsDataValid(context)};
@@ -117,12 +111,6 @@ EDataValidationResult USpaceGameLevelConfig::IsDataValid(FDataValidationContext&
     get_validation_errors(errors);
     for (auto const& error : errors) {
         context.AddError(FText::FromString(error));
-    }
-
-    TArray<FString> warnings;
-    get_validation_warnings(warnings);
-    for (auto const& warning : warnings) {
-        context.AddWarning(FText::FromString(warning));
     }
 
     if (!errors.IsEmpty()) {

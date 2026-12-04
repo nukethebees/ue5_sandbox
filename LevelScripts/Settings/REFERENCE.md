@@ -242,6 +242,13 @@
 | --- | --- | --- |
 | `:min-cull-distance` | `float` | |
 | `:max-cull-distance` | `float` | |
+| `:bolt-scale` | `float` | |
+| `:bolt-brightness` | `float` | |
+| `:turret-beam-radius` | `float` | |
+| `:turret-beam-brightness` | `float` | |
+| `:repair-beam-radius` | `float` | |
+| `:repair-beam-brightness` | `float` | |
+| `:team-colours` | `LaserTeamColours` | |
 
 ## `fighters-presentation`
 
@@ -386,6 +393,17 @@
 | `:glare-strength` | `float` | |
 | `:colour` | `native_vector3d` | |
 | `:intensity` | `float` | |
+
+## `laser-team-colours`
+
+| Member | Type | Enum values |
+| --- | --- | --- |
+| `:white` | `native_vector3d` | |
+| `:red` | `native_vector3d` | |
+| `:green` | `native_vector3d` | |
+| `:blue` | `native_vector3d` | |
+| `:orange` | `native_vector3d` | |
+| `:yellow` | `native_vector3d` | |
 
 ## `soft-target`
 

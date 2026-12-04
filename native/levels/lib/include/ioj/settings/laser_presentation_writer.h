@@ -4,4 +4,5 @@
 #pragma once
 
 #include "ioj/settings/laser_presentation.h"
+#include "ioj/settings/laser_team_colours_writer.h"
 #include <ioj/s7/writer.h>
