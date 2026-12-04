@@ -876,15 +876,15 @@ TEST_CLASS(S7LevelAuthoring, "Sandbox.UnitTests")
         };
         TestRunner->TestEqual(TEXT("New projectile turret label"),
                               ignored->GetActorLabel(),
-                              FString{TEXT("staticturret-white-0")});
+                              FString{TEXT("turret-laser-white-0")});
         set_weapon(ioj::ETurretWeapon::Beam);
         TestRunner->TestEqual(TEXT("Switching to beam updates the turret label"),
                               ignored->GetActorLabel(),
-                              FString{TEXT("beam-turret-white-0")});
+                              FString{TEXT("turret-beam-white-0")});
         set_weapon(ioj::ETurretWeapon::Projectile);
         TestRunner->TestEqual(TEXT("Switching back restores the projectile label"),
                               ignored->GetActorLabel(),
-                              FString{TEXT("staticturret-white-0")});
+                              FString{TEXT("turret-laser-white-0")});
         ignored->export_to_script = false;
         bool const was_editor_only{ignored->bIsEditorOnlyActor != 0};
         document.camera.targets.Add(ignored);

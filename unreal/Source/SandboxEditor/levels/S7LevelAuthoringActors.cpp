@@ -25,9 +25,7 @@ namespace {
 auto proxy_label_prefix(levels::EntityArchetype archetype, auto const& proxy) -> FString {
     auto kind{to_fstring(levels::to_string(archetype))};
     if constexpr (std::is_same_v<std::remove_cvref_t<decltype(proxy)>, ATestStaticTurretsProxy>) {
-        if (proxy.weapon == ETurretWeapon::Beam) {
-            kind = TEXT("beam-turret");
-        }
+        kind = proxy.weapon == ETurretWeapon::Beam ? TEXT("turret-beam") : TEXT("turret-laser");
     }
 
     auto const team_name{
