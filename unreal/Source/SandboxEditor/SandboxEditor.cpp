@@ -38,6 +38,8 @@
 #include <UObject/ObjectSaveContext.h>
 #define LOCTEXT_NAMESPACE "FSandboxEditorModule"
 
+DEFINE_LOG_CATEGORY_STATIC(LogMissionPlayer, Log, All);
+
 namespace ioj::editor {
 static auto current_level_document() -> AS7LevelAuthoringDocument* {
     auto* const world{GEditor ? GEditor->GetEditorWorldContext().World() : nullptr};
@@ -83,7 +85,7 @@ auto refresh_staged_player() -> FProcHandle {
                                         *repository,
                                         nullptr);
 }
-auto launch_staged_level(FString const& level, bool exit_when_ready)
+auto launch_staged_level(FString const& level, bool exit_when_ready, void* output_pipe)
     -> S7AuthoringResult<FProcHandle> {
     FString executable;
     auto const marker{FPaths::ProjectSavedDir() / TEXT("IojPlayer.path")};
@@ -103,8 +105,17 @@ auto launch_staged_level(FString const& level, bool exit_when_ready)
 
     auto const directory{FPaths::GetPath(executable)};
 
-    auto process{FPlatformProcess::CreateProc(
-        *executable, *args, true, false, false, nullptr, 0, *directory, nullptr)};
+    auto process{FPlatformProcess::CreateProc(*executable,
+                                              *args,
+                                              true,
+                                              false,
+                                              false,
+                                              nullptr,
+                                              0,
+                                              *directory,
+                                              output_pipe,
+                                              nullptr,
+                                              output_pipe)};
     if (!process.IsValid()) {
         return std::unexpected{FString::Printf(TEXT("Could not launch %s"), *executable)};
     }
@@ -112,15 +123,72 @@ auto launch_staged_level(FString const& level, bool exit_when_ready)
     return process;
 }
 
-static void launch_level(FString const& level) {
-    auto process{launch_staged_level(level)};
+}
+
+void FSandboxEditorModule::launch_level(FString const& level) {
+    void* reader{};
+    void* writer{};
+    if (!FPlatformProcess::CreatePipe(reader, writer)) {
+        FMessageDialog::Open(
+            EAppMsgType::Ok,
+            LOCTEXT("PlayerPipeFailed", "Could not open the mission player's output pipe."));
+        return;
+    }
+
+    auto process{ioj::editor::launch_staged_level(level, false, writer)};
+    FPlatformProcess::ClosePipe(nullptr, writer);
     if (!process) {
+        FPlatformProcess::ClosePipe(reader, nullptr);
         FMessageDialog::Open(EAppMsgType::Ok, FText::FromString(process.error()));
         return;
     }
 
-    FPlatformProcess::CloseProc(*process);
+    UE_LOG(LogMissionPlayer, Display, TEXT("Launched %s"), *level);
+    players_.Add(PlayerProcess{*process, reader, {}});
+    if (players_.Num() == 1) {
+        player_ticker_ = FTSTicker::GetCoreTicker().AddTicker(
+            FTickerDelegate::CreateRaw(this, &FSandboxEditorModule::poll_players), 0.05f);
+    }
 }
+
+bool FSandboxEditorModule::poll_players(float) {
+    for (int32 index{players_.Num() - 1}; index >= 0; --index) {
+        auto& player{players_[index]};
+        auto const running{FPlatformProcess::IsProcRunning(player.process)};
+        player.pending_line += FPlatformProcess::ReadPipe(player.output);
+        int32 newline{};
+        while (player.pending_line.FindChar(TEXT('\n'), newline)) {
+            auto line{player.pending_line.Left(newline)};
+            line.RemoveFromEnd(TEXT("\r"));
+            UE_LOG(LogMissionPlayer, Display, TEXT("%s"), *line);
+            player.pending_line.RightChopInline(newline + 1, EAllowShrinking::No);
+        }
+        if (running) {
+            continue;
+        }
+
+        if (!player.pending_line.IsEmpty()) {
+            UE_LOG(LogMissionPlayer, Display, TEXT("%s"), *player.pending_line);
+        }
+
+        int32 code{};
+        if (!FPlatformProcess::GetProcReturnCode(player.process, &code)) {
+            UE_LOG(LogMissionPlayer, Warning, TEXT("Could not read mission player exit code"));
+        } else if (code != 0) {
+            UE_LOG(LogMissionPlayer,
+                   Error,
+                   TEXT("Mission player exited with code %d (0x%08X)"),
+                   code,
+                   static_cast<uint32>(code));
+        } else {
+            UE_LOG(LogMissionPlayer, Display, TEXT("Mission player exited normally"));
+        }
+
+        FPlatformProcess::ClosePipe(player.output, nullptr);
+        FPlatformProcess::CloseProc(player.process);
+        players_.RemoveAtSwap(index);
+    }
+    return !players_.IsEmpty();
 }
 
 void FSandboxEditorModule::StartupModule() {
@@ -160,6 +228,12 @@ void FSandboxEditorModule::ShutdownModule() {
     FCoreUObjectDelegates::OnObjectTransacted.RemoveAll(this);
     FEditorDelegates::PreSaveWorldWithContext.RemoveAll(this);
     FTSTicker::GetCoreTicker().RemoveTicker(refresh_ticker_);
+    FTSTicker::GetCoreTicker().RemoveTicker(player_ticker_);
+    for (auto& player : players_) {
+        FPlatformProcess::ClosePipe(player.output, nullptr);
+        FPlatformProcess::CloseProc(player.process);
+    }
+    players_.Reset();
     if (refresh_process_.IsValid()) {
         FPlatformProcess::CloseProc(refresh_process_);
     }
@@ -342,7 +416,7 @@ void FSandboxEditorModule::play_level(bool refresh) {
     }
 
     if (!refresh) {
-        ioj::editor::launch_level(*level);
+        launch_level(*level);
         return;
     }
 
@@ -369,7 +443,7 @@ bool FSandboxEditorModule::poll_refresh(float) {
     FPlatformProcess::CloseProc(refresh_process_);
     refresh_process_.Reset();
     if (success) {
-        ioj::editor::launch_level(refresh_level_);
+        launch_level(refresh_level_);
     } else {
         FMessageDialog::Open(
             EAppMsgType::Ok,

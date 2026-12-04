@@ -220,6 +220,11 @@ auto main(int argc, char** argv) -> int {
             return cli_args.error();
         }
 
+        if (!cli_args->editor_scripts_directory.empty()) {
+            std::setvbuf(stdout, nullptr, _IONBF, 0);
+            std::setvbuf(stderr, nullptr, _IONBF, 0);
+        }
+
         StartupTimings timings{main_entry, !cli_args->startup_trace.empty()};
         timings.mark("Parse command line");
         if (auto result{run_player(std::move(*cli_args), errors, timings)}; !result) {

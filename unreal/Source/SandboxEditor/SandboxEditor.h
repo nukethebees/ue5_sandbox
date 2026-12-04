@@ -28,9 +28,19 @@ class SANDBOXEDITOR_API FSandboxEditorModule : public IModuleInterface {
     void on_transacted(UObject* object, FTransactionObjectEvent const& change);
     void on_pre_save_world(UWorld* world, FObjectPreSaveContext context);
     void play_level(bool refresh);
+    void launch_level(FString const& level);
+    bool poll_players(float delta_seconds);
     bool can_play_level() const;
     bool poll_refresh(float delta_seconds);
 
+    struct PlayerProcess {
+        FProcHandle process;
+        void* output{};
+        FString pending_line;
+    };
+
+    TArray<PlayerProcess> players_;
+    FTSTicker::FDelegateHandle player_ticker_;
     FProcHandle refresh_process_;
     FTSTicker::FDelegateHandle refresh_ticker_;
     FString refresh_level_;
