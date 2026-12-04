@@ -8,6 +8,9 @@
 #include "player/native_endpoint.h"
 #include "player/run_mode.h"
 #include "player/window.h"
+#if !IOJ_SHIPPING
+#include "player/diagnostics_window.h"
+#endif
 #include <ioj/input/input_command.h>
 #include <ioj/levels/authoring/definition_reader.h>
 #include <ioj/levels/launch_options.h>
@@ -40,6 +43,7 @@ class Application {
                 PlayerSettings settings,
                 profiles::ProfileManager profiles,
                 std::filesystem::path scripts_directory,
+                std::filesystem::path user_config_directory,
                 std::unique_ptr<levels::authoring::CatalogReadResult> initial_catalog,
                 RunMode run_mode);
     Application(Application const&) = delete;
@@ -83,6 +87,17 @@ class Application {
                      std::optional<sim::LevelResult> completed,
                      ApplicationResult& result);
     void prepare_level_frame(ActiveLevel& level);
+#if !IOJ_SHIPPING
+    void show_diagnostics(bool focus);
+#ifdef IOJ_NATIVE_POLICY_ACTIVE
+#pragma clang diagnostic push
+#pragma clang diagnostic ignored "-Wioj-union"
+#endif
+    static auto SDLCALL filter_diagnostics_event(void* application, SDL_Event* event) -> bool;
+#ifdef IOJ_NATIVE_POLICY_ACTIVE
+#pragma clang diagnostic pop
+#endif
+#endif
     auto consume_replies(host::UnrealMessages const& incoming, LevelControls* level)
         -> ApplicationResult;
     auto finish_viewport(host::ViewportResult result) -> ApplicationResult;
@@ -123,6 +138,19 @@ class Application {
     PresentationPhase phase_{PresentationPhase::Starting};
     std::chrono::steady_clock::time_point readiness_deadline_{};
     std::filesystem::path scripts_directory_;
+    std::filesystem::path user_config_directory_;
+#if !IOJ_SHIPPING
+    DiagnosticsWindow diagnostics_;
+#ifdef IOJ_NATIVE_POLICY_ACTIVE
+#pragma clang diagnostic push
+#pragma clang diagnostic ignored "-Wioj-bool-member"
+#endif
+    bool diagnostics_available_{};
+    bool show_diagnostics_on_launch_{true};
+#ifdef IOJ_NATIVE_POLICY_ACTIVE
+#pragma clang diagnostic pop
+#endif
+#endif
     std::unique_ptr<levels::authoring::CatalogReadResult> initial_catalog_;
     std::vector<AvailableLevel> available_levels_;
     RunMode run_mode_;

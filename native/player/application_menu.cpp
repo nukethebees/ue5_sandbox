@@ -204,6 +204,19 @@ void Application::dispatch_level_command(InputCommand command, LevelControls& le
         dispatch_menu_command(command, &level);
     }
 }
+#if !IOJ_SHIPPING
+#ifdef IOJ_NATIVE_POLICY_ACTIVE
+#pragma clang diagnostic push
+#pragma clang diagnostic ignored "-Wioj-union"
+#endif
+auto SDLCALL Application::filter_diagnostics_event(void* application, SDL_Event* event) -> bool {
+    auto& app{*static_cast<Application*>(application)};
+    return !app.diagnostics_.process_event(*event);
+}
+#ifdef IOJ_NATIVE_POLICY_ACTIVE
+#pragma clang diagnostic pop
+#endif
+#endif
 auto Application::process_input(std::chrono::steady_clock::time_point& previous_input,
                                 LevelControls* level) -> ApplicationResult {
     auto const current_route = [&] { return level ? level_route(*level) : menu_route(); };
@@ -215,7 +228,15 @@ auto Application::process_input(std::chrono::steady_clock::time_point& previous_
         revert_display(host::ViewportOperation::Revert);
     }
 
+#if !IOJ_SHIPPING
+    PhysicalInputSystem::EventRoute const route{
+        filter_diagnostics_event, this, [](void* application) {
+            static_cast<Application*>(application)->show_diagnostics(true);
+        }};
+    auto const window{input_.poll(diagnostics_available_ ? &route : nullptr)};
+#else
     auto const window{input_.poll()};
+#endif
     window_.queue_activations(endpoint_);
     if (window.close_requested()) {
         work_.order.push_back(ApplicationWork::make_quit());

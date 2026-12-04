@@ -118,6 +118,10 @@ auto run_player(CliArgs args, ApplicationErrors& errors, StartupTimings& timings
     timings.mark("Open profiles");
     SDL_SetMainReady();
     SDL_SetHint(SDL_HINT_JOYSTICK_ALLOW_BACKGROUND_EVENTS, "1");
+    if constexpr (!shipping) {
+        // The player handles the game window close explicitly; closing diagnostics only hides it.
+        SDL_SetHint(SDL_HINT_QUIT_ON_LAST_WINDOW_CLOSE, "0");
+    }
     SdlLifetime const sdl;
     if (!SDL_Init(SDL_INIT_VIDEO)) {
         return std::unexpected{errors.add(InitializeSdl, SDL_GetError())};
@@ -198,6 +202,7 @@ auto run_player(CliArgs args, ApplicationErrors& errors, StartupTimings& timings
                             std::move(settings),
                             std::move(*profile_manager),
                             scripts_directory,
+                            user_settings_path(args.user_directory, {}, *local_data).parent_path(),
                             std::move(initial_catalog),
                             args.run_mode};
     timings.mark("Prepare application and input");

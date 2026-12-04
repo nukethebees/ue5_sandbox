@@ -36,7 +36,7 @@ class InputSystem {
     InputSystem(SDL_Window& window,
                 ControlsSettings const& controls,
                 host::NativeEndpoint& endpoint);
-    auto poll() -> WindowInputEvents;
+    auto poll(PhysicalInputSystem::EventRoute const* route = nullptr) -> WindowInputEvents;
     auto has_pending_events() const -> bool { return next_event_ < devices_.events().order.size(); }
     auto map_pending_events() -> bool;
     auto commands() const -> std::span<InputCommand const> { return commands_; }

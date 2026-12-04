@@ -148,14 +148,14 @@ auto InputSystem::relative_mouse() const -> bool {
 auto InputSystem::editing_text() const -> bool {
     return route_.context == InputContext::Menu && menu_mode_ == MenuInputMode::TextEntry;
 }
-auto InputSystem::poll() -> WindowInputEvents {
+auto InputSystem::poll(PhysicalInputSystem::EventRoute const* const route) -> WindowInputEvents {
     state_.begin_frame();
     commands_.clear();
     if (has_pending_events()) {
         return {};
     }
     next_event_ = 0;
-    return devices_.poll();
+    return devices_.poll(route);
 }
 auto InputSystem::map_pending_events() -> bool {
     auto const before{endpoint_.size()};

@@ -132,6 +132,7 @@ Application::Application(ApplicationErrors& errors,
                          PlayerSettings settings,
                          profiles::ProfileManager profiles,
                          std::filesystem::path scripts_directory,
+                         std::filesystem::path user_config_directory,
                          std::unique_ptr<levels::authoring::CatalogReadResult> initial_catalog,
                          RunMode run_mode)
     : errors_{errors}
@@ -140,6 +141,7 @@ Application::Application(ApplicationErrors& errors,
     , profiles_{std::move(profiles)}
     , input_{*window_.sdl_window(), settings_.applied().controls, endpoint_}
     , scripts_directory_{std::move(scripts_directory)}
+    , user_config_directory_{std::move(user_config_directory)}
     , initial_catalog_{std::move(initial_catalog)}
     , run_mode_{run_mode} {
     menu_.settings_draft().begin(settings_.applied(), settings_.defaults());
@@ -635,6 +637,15 @@ auto Application::start_level(PlayState& state, LaunchRequest request) -> Applic
     readiness_deadline_ = std::chrono::steady_clock::now() + readiness_timeout;
     phase_ = PresentationPhase::AwaitingWorld;
     endpoint_.open_level();
+#if !IOJ_SHIPPING
+    diagnostics_available_ =
+        run_mode_ == RunMode::Play &&
+        settings_.launch_display_mode() != LaunchDisplayMode::Headless &&
+        state.level->options.presentation_mode != levels::PresentationMode::SimulationOnly;
+    if (diagnostics_available_ && show_diagnostics_on_launch_) {
+        show_diagnostics(false);
+    }
+#endif
     return {};
 }
 void Application::close_level(PlayState& state,
@@ -643,6 +654,13 @@ void Application::close_level(PlayState& state,
     if (!state.level) {
         return;
     }
+#if !IOJ_SHIPPING
+    if (diagnostics_available_) {
+        show_diagnostics_on_launch_ = diagnostics_.visible();
+        diagnostics_.hide();
+        diagnostics_available_ = false;
+    }
+#endif
     if (!result) {
         endpoint_.clear();
     }
@@ -688,8 +706,20 @@ void Application::prepare_level_frame(ActiveLevel& level) {
             simulation.state() == sim::LevelState::Running || !frame.events.ticks.empty() ? seconds
                                                                                           : 0.0};
         endpoint_.present_frame({visual_seconds, frame});
+#if !IOJ_SHIPPING
+        if (diagnostics_.visible()) {
+            diagnostics_.draw(simulation);
+        }
+#endif
     }
 }
+#if !IOJ_SHIPPING
+void Application::show_diagnostics(bool const focus) {
+    if (auto result{diagnostics_.show(user_config_directory_, focus)}; !result) {
+        std::println(stderr, "Could not open mission diagnostics: {}", result.error());
+    }
+}
+#endif
 void Application::finish_level(sim::LevelSim& simulation,
                                sim::LevelResult const& result,
                                bool show_results,

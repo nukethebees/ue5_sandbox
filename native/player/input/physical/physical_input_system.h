@@ -13,23 +13,29 @@ struct SDL_Window;
 namespace ioj {
 class PhysicalInputSystem {
   public:
+    struct EventRoute;
     explicit PhysicalInputSystem(SDL_Window& window);
     ~PhysicalInputSystem();
     PhysicalInputSystem(PhysicalInputSystem const&) = delete;
     auto operator=(PhysicalInputSystem const&) -> PhysicalInputSystem& = delete;
 
     void set_window_modes(bool relative_mouse, bool text_input);
-    auto poll() -> WindowInputEvents;
+    auto poll(EventRoute const* route = nullptr) -> WindowInputEvents;
     auto events() const -> PhysicalInputBatch const& { return events_; }
     auto state() -> PhysicalInputState& { return state_; }
     auto keyboard() const -> KeyboardLayout const& { return layout_; }
     auto focused() const -> bool;
-  private:
     // SDL_Event is the SDL input ABI.
 #ifdef IOJ_NATIVE_POLICY_ACTIVE
 #pragma clang diagnostic push
 #pragma clang diagnostic ignored "-Wioj-union"
 #endif
+    struct EventRoute {
+        SDL_EventFilter filter;
+        void* context;
+        void (*open_diagnostics)(void*);
+    };
+  private:
     void collect(SDL_Event const& event);
 #ifdef IOJ_NATIVE_POLICY_ACTIVE
 #pragma clang diagnostic pop

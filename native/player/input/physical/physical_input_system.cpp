@@ -154,19 +154,38 @@ void PhysicalInputSystem::set_window_modes(bool relative_mouse, bool text_input)
 #pragma clang diagnostic ignored "-Wioj-union"
 #pragma clang diagnostic ignored "-Wioj-union-access"
 #endif
-auto PhysicalInputSystem::poll() -> WindowInputEvents {
+auto PhysicalInputSystem::poll(EventRoute const* const route) -> WindowInputEvents {
     events_.clear();
     WindowInputEvents window;
     SDL_Event event;
     while (SDL_PollEvent(&event)) {
+        if (route && !route->filter(route->context, &event)) {
+            continue;
+        }
+        auto const* target{SDL_GetWindowFromEvent(&event)};
+        if (target && target != &window_) {
+            continue;
+        }
+        if (route && target == &window_ &&
+            (event.type == SDL_EVENT_KEY_DOWN || event.type == SDL_EVENT_KEY_UP) &&
+            event.key.scancode == SDL_SCANCODE_F10) {
+            if (event.key.down && !event.key.repeat) {
+                route->open_diagnostics(route->context);
+            }
+            continue;
+        }
         switch (event.type) {
             case SDL_EVENT_KEYMAP_CHANGED:
                 refresh_keyboard_layout(layout_);
                 window.set_keyboard_changed(true);
                 break;
             case SDL_EVENT_QUIT:
-            case SDL_EVENT_WINDOW_CLOSE_REQUESTED:
                 window.set_close_requested(true);
+                break;
+            case SDL_EVENT_WINDOW_CLOSE_REQUESTED:
+                if (target == &window_) {
+                    window.set_close_requested(true);
+                }
                 break;
             case SDL_EVENT_WINDOW_PIXEL_SIZE_CHANGED:
             case SDL_EVENT_WINDOW_MOVED:
@@ -205,10 +224,6 @@ void PhysicalInputSystem::collect(SDL_Event const& event) {
         if (removed) {
             events_.order.push_back({PhysicalEventKind::Disconnect, 0});
         }
-        return;
-    }
-    auto const* target{SDL_GetWindowFromEvent(&event)};
-    if (target && target != &window_) {
         return;
     }
     switch (event.type) {

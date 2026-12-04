@@ -49,6 +49,35 @@ target_link_libraries(hwy
 ioj_apply_native_abi(hwy)
 
 if(IOJ_WITH_UNREAL)
+  add_library(player-diagnostics-gui STATIC EXCLUDE_FROM_ALL)
+  target_sources(player-diagnostics-gui
+    PRIVATE
+      imgui/imgui.cpp
+      imgui/imgui_draw.cpp
+      imgui/imgui_tables.cpp
+      imgui/imgui_widgets.cpp
+      imgui/backends/imgui_impl_sdl3.cpp
+      imgui/backends/imgui_impl_sdlrenderer3.cpp
+      implot/implot.cpp
+      implot/implot_items.cpp
+      implot3d/implot3d.cpp
+      implot3d/implot3d_items.cpp
+      implot3d/implot3d_meshes.cpp
+  )
+  target_include_directories(player-diagnostics-gui SYSTEM
+    PUBLIC
+      "${CMAKE_CURRENT_SOURCE_DIR}/imgui"
+      "${CMAKE_CURRENT_SOURCE_DIR}/implot"
+      "${CMAKE_CURRENT_SOURCE_DIR}/implot3d"
+  )
+  target_link_libraries(player-diagnostics-gui
+    PRIVATE
+      SDL3::SDL3-static
+      ioj::asan
+  )
+  set_target_properties(player-diagnostics-gui PROPERTIES UNITY_BUILD OFF)
+  ioj_apply_native_abi(player-diagnostics-gui)
+
   set_target_properties(hwy PROPERTIES
     ARCHIVE_OUTPUT_DIRECTORY
       "${IOJ_NATIVE_OUTPUT_ROOT}/Highway/${IOJ_NATIVE_TOOLCHAIN}/${UE_PLATFORM}/${UE_CONFIGURATION}"

@@ -20,6 +20,9 @@ target_sources(IojPlayer
     application_menu.cpp
     application_profiles.cpp
     application_settings.cpp
+    diagnostics_window.cpp
+    diagnostics_stats.cpp
+    diagnostics_influence.cpp
     input/input_system.cpp
     input/physical/physical_input_system.cpp
     level_controls.cpp
@@ -51,6 +54,7 @@ target_link_libraries(IojPlayer
     sbx-mimalloc
     native-levels
     native-core
+    player-diagnostics-gui
     ioj_build_configuration
     shell32
     ole32
