@@ -5,6 +5,7 @@
 
 #include "ioj/gfx/starfield_settings.h"
 #include "ioj/s7/record_schema.h"
+#include "ioj/settings/debug_window.h"
 #include "ioj/settings/entity_geometry.h"
 #include "ioj/settings/influence_grid.h"
 #include "ioj/settings/presentation.h"
@@ -24,7 +25,7 @@
 
 namespace ioj::settings {
 struct SettingsValues {
-    static constexpr std::array<std::string_view, 14> member_names{
+    static constexpr std::array<std::string_view, 15> member_names{
         "entity_geometry",
         "tick",
         "player_ship",
@@ -36,6 +37,7 @@ struct SettingsValues {
         "tube_spinners",
         "collision_grid",
         "influence_grid",
+        "debug_window",
         "hud",
         "presentation",
         "starfield",
@@ -54,6 +56,7 @@ struct SettingsValues {
     sim::SpinnerSimConfig tube_spinners{};
     sim::OverlapResponseConfig collision_grid{};
     InfluenceGrid influence_grid{};
+    DebugWindow debug_window{};
     sim::HudSettings hud{};
     Presentation presentation{};
     ioj::starfield::Settings starfield{};
@@ -64,7 +67,7 @@ template <>
 struct RecordSchema<settings::SettingsValues> {
     static constexpr std::string_view tag{"settings"};
 
-    static constexpr std::array<std::string_view, 14> field_names{
+    static constexpr std::array<std::string_view, 15> field_names{
         "entity-geometry",
         "tick",
         "player-ship",
@@ -76,6 +79,7 @@ struct RecordSchema<settings::SettingsValues> {
         "tube-spinners",
         "collision-grid",
         "influence-grid",
+        "debug-window",
         "hud",
         "presentation",
         "starfield",

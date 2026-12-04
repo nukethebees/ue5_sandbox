@@ -5,6 +5,7 @@
 
 #include "ioj/gfx/starfield_settings_reader.h"
 #include "ioj/s7/record_reader.h"
+#include "ioj/settings/debug_window_reader.h"
 #include "ioj/settings/entity_geometry_reader.h"
 #include "ioj/settings/influence_grid_reader.h"
 #include "ioj/settings/presentation_reader.h"

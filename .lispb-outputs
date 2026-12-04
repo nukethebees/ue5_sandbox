@@ -53,6 +53,9 @@ native/levels/lib/include/ioj/settings/collision_grid_style_writer.h
 native/levels/lib/include/ioj/settings/controls_settings.h
 native/levels/lib/include/ioj/settings/controls_settings_reader.h
 native/levels/lib/include/ioj/settings/controls_settings_writer.h
+native/levels/lib/include/ioj/settings/debug_window.h
+native/levels/lib/include/ioj/settings/debug_window_reader.h
+native/levels/lib/include/ioj/settings/debug_window_writer.h
 native/levels/lib/include/ioj/settings/energy_bomb.h
 native/levels/lib/include/ioj/settings/energy_bomb_reader.h
 native/levels/lib/include/ioj/settings/energy_bomb_writer.h

@@ -15,6 +15,7 @@
 | `:tube-spinners` | `SpinnerSimConfig` | |
 | `:collision-grid` | `OverlapResponseConfig` | |
 | `:influence-grid` | `InfluenceGrid` | |
+| `:debug-window` | `DebugWindow` | |
 | `:hud` | `HudSettings` | |
 | `:presentation` | `Presentation` | |
 | `:starfield` | `Settings` | |
@@ -173,6 +174,12 @@
 | `:capital-maximum-spacing` | `float` | |
 | `:capital-speed` | `float` | |
 | `:fighter-protection-ratio` | `float` | |
+
+## `debug-window`
+
+| Member | Type | Enum values |
+| --- | --- | --- |
+| `:influence-view-size-km` | `native_vector_3f` | |
 
 ## `hud`
 

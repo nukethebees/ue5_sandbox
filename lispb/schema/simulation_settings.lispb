@@ -152,6 +152,15 @@
     (member fighter_protection_ratio float :initializer 0.5f :finite true :nonnegative true)
     (projections (cpp))))
 
+(module debug_window_settings
+  :header "native/levels/lib/include/ioj/settings/debug_window.h"
+  :header-include "ioj/settings/debug_window.h"
+  :namespace ioj::settings
+  (record DebugWindow :comparison equality :generate-member-names true
+    :generate-s7-reader true :generate-s7-writer true :s7-tag "debug-window"
+    (member influence_view_size_km @native_vector_3f :initializer "4.f, 4.f, 4.f" :finite true)
+    (projections (cpp))))
+
 (module settings_values
   :header "native/levels/lib/include/ioj/settings/settings_values.h"
   :header-include "ioj/settings/settings_values.h"
@@ -169,6 +178,7 @@
     (member tube_spinners ioj::sim::SpinnerSimConfig :initializer "")
     (member collision_grid ioj::sim::OverlapResponseConfig :initializer "")
     (member influence_grid ioj::settings::InfluenceGrid :initializer "")
+    (member debug_window ioj::settings::DebugWindow :initializer "")
     (member hud ioj::sim::HudSettings :initializer "")
     (member presentation ioj::settings::Presentation :initializer "")
     (member starfield ioj::starfield::Settings :initializer "")
