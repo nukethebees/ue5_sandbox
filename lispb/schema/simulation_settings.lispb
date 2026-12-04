@@ -138,6 +138,20 @@
     (member player_right_socket ioj::settings::AttachmentTransform :initializer "")
     (projections (cpp))))
 
+(module influence_grid_settings
+  :header "native/levels/lib/include/ioj/settings/influence_grid.h"
+  :header-include "ioj/settings/influence_grid.h"
+  :namespace ioj::settings
+  (record InfluenceGrid :comparison equality :generate-member-names true
+    :generate-s7-reader true :generate-s7-writer true :s7-tag "influence-grid"
+    (member level_size @native_vector_3f :initializer "2000000.f, 2000000.f, 600000.f" :finite true)
+    (member cell_size @native_vector_3f :initializer "50000.f, 50000.f, 25000.f" :finite true)
+    (member capital_minimum_spacing float :initializer 50000.f :finite true :nonnegative true)
+    (member capital_maximum_spacing float :initializer 100000.f :finite true :nonnegative true)
+    (member capital_speed float :initializer 5000.f :finite true :nonnegative true)
+    (member fighter_protection_ratio float :initializer 0.5f :finite true :nonnegative true)
+    (projections (cpp))))
+
 (module settings_values
   :header "native/levels/lib/include/ioj/settings/settings_values.h"
   :header-include "ioj/settings/settings_values.h"
@@ -154,6 +168,7 @@
     (member turrets ioj::sim::TurretSimConfig :initializer "")
     (member tube_spinners ioj::sim::SpinnerSimConfig :initializer "")
     (member collision_grid ioj::sim::OverlapResponseConfig :initializer "")
+    (member influence_grid ioj::settings::InfluenceGrid :initializer "")
     (member hud ioj::sim::HudSettings :initializer "")
     (member presentation ioj::settings::Presentation :initializer "")
     (member starfield ioj::starfield::Settings :initializer "")

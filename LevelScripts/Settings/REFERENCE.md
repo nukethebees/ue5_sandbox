@@ -14,6 +14,7 @@
 | `:turrets` | `TurretSimConfig` | |
 | `:tube-spinners` | `SpinnerSimConfig` | |
 | `:collision-grid` | `OverlapResponseConfig` | |
+| `:influence-grid` | `InfluenceGrid` | |
 | `:hud` | `HudSettings` | |
 | `:presentation` | `Presentation` | |
 | `:starfield` | `Settings` | |
@@ -161,6 +162,17 @@
 | `:damage-per-overlap-detection` | `settings_positive_int` | |
 | `:level-size` | `native_vector_3f` | |
 | `:cell-size` | `native_vector_3f` | |
+
+## `influence-grid`
+
+| Member | Type | Enum values |
+| --- | --- | --- |
+| `:level-size` | `native_vector_3f` | |
+| `:cell-size` | `native_vector_3f` | |
+| `:capital-minimum-spacing` | `float` | |
+| `:capital-maximum-spacing` | `float` | |
+| `:capital-speed` | `float` | |
+| `:fighter-protection-ratio` | `float` | |
 
 ## `hud`
 

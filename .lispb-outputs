@@ -84,6 +84,9 @@ native/levels/lib/include/ioj/settings/game_window_mode.h
 native/levels/lib/include/ioj/settings/geometry_shapes.h
 native/levels/lib/include/ioj/settings/geometry_shapes_reader.h
 native/levels/lib/include/ioj/settings/geometry_shapes_writer.h
+native/levels/lib/include/ioj/settings/influence_grid.h
+native/levels/lib/include/ioj/settings/influence_grid_reader.h
+native/levels/lib/include/ioj/settings/influence_grid_writer.h
 native/levels/lib/include/ioj/settings/laser_presentation.h
 native/levels/lib/include/ioj/settings/laser_presentation_reader.h
 native/levels/lib/include/ioj/settings/laser_presentation_writer.h
