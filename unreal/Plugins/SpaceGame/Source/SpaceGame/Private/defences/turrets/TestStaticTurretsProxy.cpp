@@ -2,6 +2,7 @@
 
 #include "SpaceGameSimulation/support/logging/SandboxLogCategories.h"
 #include <SpaceGame/editor/SchemePreviewSettings.h>
+#include <SpaceGamePresentation/entities/TeamColours.h>
 #include <SpaceGamePresentation/entities/TestTeamConversion.h>
 #include <SpaceGamePresentation/presentation/TeamColours.h>
 

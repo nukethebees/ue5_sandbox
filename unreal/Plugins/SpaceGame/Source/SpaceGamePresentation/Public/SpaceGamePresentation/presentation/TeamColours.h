@@ -19,6 +19,7 @@ inline auto make_team_colour_cache(settings::TeamColours const& colours)
 }
 
 inline auto team_colour(settings::TeamColours const& colours, Team team) -> FLinearColor {
-    return make_team_colour_cache(colours)[team];
+    auto const palette{make_team_colour_cache(colours)};
+    return palette[team];
 }
 }
