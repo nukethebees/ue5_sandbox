@@ -84,7 +84,14 @@ void draw_ship_telemetry(sim::LevelSim const& level, sim::player::Sim const& pla
 
 void draw_live_counts(sim::EntityCounts const& counts) {
     constexpr auto columns{static_cast<int>(enum_count<Team>()) + 2};
-    if (!ImGui::BeginTable("live-entity-counts", columns, ImGuiTableFlags_SizingFixedFit)) {
+    constexpr auto rows{static_cast<float>(enum_count<sim::EntityType>() + 2)};
+    auto const& style{ImGui::GetStyle()};
+    auto const row_height{ImGui::GetTextLineHeight() + 2.f * style.CellPadding.y};
+    auto const table_height{rows * row_height + style.ScrollbarSize + 2.f};
+    if (!ImGui::BeginTable("live-entity-counts",
+                           columns,
+                           ImGuiTableFlags_SizingFixedFit | ImGuiTableFlags_ScrollX,
+                           {0.f, table_height})) {
         return;
     }
 
@@ -126,18 +133,36 @@ void draw_live_counts(sim::EntityCounts const& counts) {
 }
 
 void draw_diagnostics_stats(sim::LevelSim const& level) {
+    auto* storage{ImGui::GetStateStorage()};
+    auto const size_id{ImGui::GetID("stats-text-size-percent")};
+    auto size_percent{storage->GetInt(size_id, 150)};
+    if (ImGui::SliderInt(
+            "Text size", &size_percent, 100, 200, "%d%%", ImGuiSliderFlags_AlwaysClamp)) {
+        storage->SetInt(size_id, size_percent);
+    }
+
+    auto const& style{ImGui::GetStyle()};
+    ImGui::PushFont(nullptr, style.FontSizeBase * (static_cast<float>(size_percent) / 100.f));
+    auto const available_width{ImGui::GetContentRegionAvail().x};
     auto const* player{level.player_ship_simulation()};
     ImGui::BeginGroup();
     draw_team_kills(level, player);
     ImGui::EndGroup();
     if (player) {
-        ImGui::SameLine();
+        auto const team_width{ImGui::GetItemRectSize().x};
+        auto const minimum_ship_width{20.f * ImGui::GetFontSize()};
+        if (team_width + style.ItemSpacing.x + minimum_ship_width <= available_width) {
+            ImGui::SameLine();
+        }
         ImGui::BeginGroup();
+        ImGui::PushTextWrapPos(0.f);
         draw_ship_telemetry(level, *player);
+        ImGui::PopTextWrapPos();
         ImGui::EndGroup();
     }
 
     ImGui::Spacing();
     draw_live_counts(level.entity_ledger().count_alive_per_team_and_type());
+    ImGui::PopFont();
 }
 }
