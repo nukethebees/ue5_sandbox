@@ -2,7 +2,6 @@
 #include <ioj/presentation/level_frame.h>
 #include <SpaceGamePresentation/audio/GameAudio.h>
 #include <SpaceGamePresentation/presentation/CapitalPresentation.h>
-#include <SpaceGamePresentation/presentation/DelayedNiagaraSpawns.h>
 #include <SpaceGamePresentation/presentation/FighterPresentation.h>
 #include <SpaceGamePresentation/presentation/LaserPresentation.h>
 #include <SpaceGamePresentation/presentation/LevelPresentationSettings.h>
@@ -10,6 +9,8 @@
 #include <SpaceGamePresentation/presentation/SpinnerPresentation.h>
 #include <SpaceGamePresentation/presentation/TurretPresentation.h>
 #include <SpaceGameRendering/SparkEffects.h>
+
+class UEnergyBombRendererComponent;
 
 namespace ioj {
 class UCollisionGridVisualizationComponent;
@@ -19,7 +20,9 @@ struct SPACEGAMEPRESENTATION_API FLevelPresentationComponents {
 
     USandboxISMCComponent* lasers{};
     UInstancedStaticMeshComponent* beams{};
+    UEnergyBombRendererComponent* bombs{};
     UInstancedStaticMeshComponent* capital_ships{};
+    UInstancedStaticMeshComponent* dying_capital_ships{};
     USandboxISMCComponent* fighters{};
     UInstancedStaticMeshComponent* repair_craft{};
     UInstancedStaticMeshComponent* turrets{};
@@ -51,9 +54,10 @@ struct SPACEGAMEPRESENTATION_API FLevelPresentation {
     FFighterPresentation capital_ship_fighters;
     FTurretPresentation turrets;
     FSpinnerPresentation spinners;
-    FDelayedNiagaraSpawns effects;
   private:
+    void play_death_effects(presentation::FrameEvents const& events);
     void update_beams(presentation::LevelFrame const& frame);
+    UEnergyBombRendererComponent& bombs_;
     UInstancedStaticMeshComponent& beams_;
     UInstancedStaticMeshComponent& repair_craft_;
     TOptional<FPlayerPresentation> player_;

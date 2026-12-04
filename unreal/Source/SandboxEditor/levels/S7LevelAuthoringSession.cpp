@@ -390,8 +390,7 @@ auto check_s7_scene(ULevel const& level, AS7LevelAuthoringDocument const& docume
         return ioj::err<S7AuthoringResult<FS7SceneCheck>>(std::move(prepared.error()));
     }
     TArray<FString> warnings;
-    document.level_config->get_validation_warnings(warnings,
-                                                   prepared->definition.settings().presentation);
+    document.level_config->get_validation_warnings(warnings);
     return ioj::ok<S7AuthoringResult<FS7SceneCheck>>(std::move(prepared->definition),
                                                      MoveTemp(warnings));
 }

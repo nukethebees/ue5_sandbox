@@ -20,10 +20,8 @@ struct SPACEGAMEPRESENTATION_API FTurretPresentation {
     static constexpr int32 n_custom_ismc_floats{3};
 
     explicit FTurretPresentation(UInstancedStaticMeshComponent& component);
-    void set_actor_config(FTurretConfig const* new_config,
-                          settings::TurretPresentation const& settings) noexcept;
+    void set_actor_config(FTurretConfig const* new_config) noexcept;
   private:
-    void ValidateOptionalAssets() const;
     void clear_runtime_state_presentation();
     void begin_play_presentation(presentation::AgentDisplayBatch const& entities,
                                  presentation::rotators3f::ConstView rotations);
@@ -32,14 +30,11 @@ struct SPACEGAMEPRESENTATION_API FTurretPresentation {
     void add_initial_visual_instances(presentation::AgentDisplayBatch const& entities,
                                       presentation::rotators3f::ConstView rotations);
     void configure_ismc();
-    void trigger_death_effects(std::span<sim::EntityId const> victims,
-                               std::span<Vector3f const> death_locations);
     void draw_debugging_shapes(presentation::AgentDisplayBatch const& entities,
                                presentation::TargetView const& target_view) const;
     void validate_array_sizes(int32 count) const;
 
     FTurretConfig const* actor_config{nullptr};
-    settings::TurretPresentation const* settings_{};
 
     UInstancedStaticMeshComponent* instances{nullptr};
 

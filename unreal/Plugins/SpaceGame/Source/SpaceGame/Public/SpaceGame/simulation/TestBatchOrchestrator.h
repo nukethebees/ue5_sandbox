@@ -10,6 +10,7 @@
 
 #include "TestBatchOrchestrator.generated.h"
 
+class UEnergyBombRendererComponent;
 class UInstancedStaticMeshComponent;
 
 namespace ioj {
@@ -97,10 +98,16 @@ class SPACEGAME_API ATestBatchOrchestrator : public AActor {
     TObjectPtr<UInstancedStaticMeshComponent> beam_instances_;
 
     UPROPERTY(VisibleAnywhere, Category = "Sandbox|Presentation")
+    TObjectPtr<UEnergyBombRendererComponent> bomb_renderer_;
+
+    UPROPERTY(VisibleAnywhere, Category = "Sandbox|Presentation")
     TObjectPtr<USparkRendererComponent> spark_renderer_;
 
     UPROPERTY(VisibleAnywhere, Category = "Sandbox|Presentation")
     TObjectPtr<UInstancedStaticMeshComponent> capital_instances_;
+
+    UPROPERTY(VisibleAnywhere, Category = "Sandbox|Presentation")
+    TObjectPtr<UInstancedStaticMeshComponent> dying_capital_instances_;
 
     UPROPERTY(VisibleAnywhere, Category = "Sandbox|Presentation")
     TObjectPtr<USandboxISMCComponent> fighter_instances_;

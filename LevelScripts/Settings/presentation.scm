@@ -15,9 +15,7 @@
       :capital-ships (capital-ships-presentation
         :n-small-explosions 6
         :time-between-explosions 0.1
-        :min-small-explosion-range '(0 0 0)
-        :max-small-explosion-range '(1 1 1)
-        :large-explosion-delay 0
+        :large-explosion-delay 0.15
         :proxy-arrow-size 5)
       :turrets (turrets-presentation
         :death-effect-scale 1)

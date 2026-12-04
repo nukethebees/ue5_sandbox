@@ -1,12 +1,11 @@
 #pragma once
 #include <ioj/presentation/level_frame.h>
 #include <SpaceGamePresentation/presentation/LevelActorSettings.h>
-#include <SpaceGamePresentation/support/DrawDebugConfig.h>
 
 #include <Components/InstancedStaticMeshComponent.h>
 #include <CoreMinimal.h>
 
-struct FDelayedNiagaraSpawns;
+class UEnergyBombRendererComponent;
 class UInstancedStaticMeshComponent;
 
 namespace ioj {
@@ -20,13 +19,18 @@ struct SPACEGAMEPRESENTATION_API FCapitalPresentation {
     static constexpr bool is_world_space{false};
     static constexpr int32 n_custom_ismc_floats{3};
 
-    explicit FCapitalPresentation(UInstancedStaticMeshComponent& component);
+    FCapitalPresentation(UInstancedStaticMeshComponent& live_hulls,
+                         UInstancedStaticMeshComponent& dying_hulls,
+                         UEnergyBombRendererComponent& bombs);
 
     void set_actor_config(FCapitalShipConfig const* new_config,
                           settings::CapitalPresentation const& settings) noexcept;
   private:
-    void set_niagara_spawner(FDelayedNiagaraSpawns& spawner);
-    void ValidateOptionalAssets() const;
+    struct FDeathSequence {
+        FTransform hull_transform;
+        float elapsed{};
+        int32 small_bombs_spawned{};
+    };
 
     void clear_runtime_state_presentation();
     void begin_play_presentation(presentation::AgentDisplayBatch const& entities,
@@ -36,16 +40,17 @@ struct SPACEGAMEPRESENTATION_API FCapitalPresentation {
     void configure_ismc();
     void add_initial_visual_instances(presentation::AgentDisplayBatch const& entities,
                                       presentation::rotators3f::ConstView rotations);
-    void trigger_death_effects(std::span<sim::FrameEventCounts const> ticks,
-                               std::span<sim::EntityId const> victims,
-                               std::span<Vector3f const> death_locations);
+    void start_death_sequence(int32 live_index);
+    void tick_death_sequences(float dt);
     void validate_array_sizes(int32 count) const;
 
     FCapitalShipConfig const* actor_config{nullptr};
     settings::CapitalPresentation const* settings_{};
 
     UInstancedStaticMeshComponent* instances{nullptr};
-    FDelayedNiagaraSpawns* niagara_spawner{nullptr};
+    UInstancedStaticMeshComponent& dying_hulls_;
+    UEnergyBombRendererComponent& bombs_;
+    TArray<FDeathSequence> death_sequences_;
 };
 
 } // namespace ioj

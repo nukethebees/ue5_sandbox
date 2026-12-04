@@ -3,15 +3,16 @@
 #include <gtest/gtest.h>
 
 namespace ioj::presentation {
-TEST(CapitalExplosionTiming, EachCapitalUsesItsOwnLastSmallExplosion) {
-    CapitalExplosionTiming const first{0.f, 0.25f, 3};
-    CapitalExplosionTiming const second{first.last_small_delay(), 0.25f, 3};
-    EXPECT_FLOAT_EQ(first.main_delay(2.f, true), 2.5f);
-    EXPECT_FLOAT_EQ(second.small_delay(0), 0.5f);
-    EXPECT_FLOAT_EQ(second.main_delay(2.f, true), 3.f);
-    EXPECT_FLOAT_EQ(second.main_delay(2.f, false), 2.f);
+TEST(CapitalExplosionTiming, FinaleFollowsTheLastSmallBlast) {
+    CapitalExplosionTiming const timing{6, 0.1f, 0.15f};
+    EXPECT_FLOAT_EQ(timing.small_delay(0), 0.f);
+    EXPECT_FLOAT_EQ(timing.small_delay(1), 0.1f);
+    EXPECT_FLOAT_EQ(timing.small_delay(5), 0.5f);
+    EXPECT_FLOAT_EQ(timing.main_delay(), 0.65f);
+}
 
-    CapitalExplosionTiming const no_small_effects{0.f, 0.25f, 0};
-    EXPECT_FLOAT_EQ(no_small_effects.main_delay(2.f, true), 2.f);
+TEST(CapitalExplosionTiming, NoSmallBlastsStartsFinaleImmediately) {
+    CapitalExplosionTiming const timing{0, 0.1f, 0.15f};
+    EXPECT_FLOAT_EQ(timing.main_delay(), 0.f);
 }
 }

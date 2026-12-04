@@ -246,8 +246,6 @@
 | --- | --- | --- |
 | `:n-small-explosions` | `std::int32_t` | |
 | `:time-between-explosions` | `float` | |
-| `:min-small-explosion-range` | `native_vector_3f` | |
-| `:max-small-explosion-range` | `native_vector_3f` | |
 | `:large-explosion-delay` | `float` | |
 | `:proxy-arrow-size` | `float` | |
 

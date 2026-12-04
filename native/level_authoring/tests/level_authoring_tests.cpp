@@ -445,10 +445,9 @@ TEST(NativeSettings, RejectsMalformedPresentationAtTheTypedDecodingBoundary) {
           Case{":capital-ships (capital-ships-presentation :n-small-explosions 1.5)",
                DiagnosticCode::InvalidNumber,
                "presentation.capital-ships.n-small-explosions"},
-          Case{
-              ":capital-ships (capital-ships-presentation :min-small-explosion-range '(1 2 1e100))",
-              DiagnosticCode::InvalidNumber,
-              "presentation.capital-ships.min-small-explosion-range[2]"},
+          Case{":capital-ships (capital-ships-presentation :large-explosion-delay 1e100)",
+               DiagnosticCode::InvalidNumber,
+               "presentation.capital-ships.large-explosion-delay"},
           Case{":entity-overlay (entity-overlay :bar-size-pixels '(1 +inf.0))",
                DiagnosticCode::InvalidNumber,
                "presentation.entity-overlay.bar-size-pixels"}}) {

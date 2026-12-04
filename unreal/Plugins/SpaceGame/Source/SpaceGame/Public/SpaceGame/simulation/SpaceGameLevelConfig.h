@@ -18,7 +18,6 @@
 
 class AActor;
 class UMaterialInterface;
-class UNiagaraSystem;
 class UStaticMesh;
 namespace ioj {
 class ATestCapitalShipProxy;
@@ -106,8 +105,7 @@ class SPACEGAME_API USpaceGameLevelConfig : public UDataAsset {
                                bool require_presentation = true,
                                settings::Presentation const& presentation = {},
                                bool uses_repair_craft = false) const;
-    void get_validation_warnings(TArray<FString>& warnings,
-                                 settings::Presentation const& presentation = {}) const;
+    void get_validation_warnings(TArray<FString>& warnings) const;
 
 #if WITH_EDITOR
     EDataValidationResult IsDataValid(FDataValidationContext& context) const override;

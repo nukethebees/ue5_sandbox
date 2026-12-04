@@ -3,7 +3,6 @@
 
 #pragma once
 
-#include "ioj/math_types.h"
 #include "ioj/s7/record_schema.h"
 
 #include <array>
@@ -12,11 +11,9 @@
 
 namespace ioj::settings {
 struct CapitalPresentation {
-    static constexpr std::array<std::string_view, 6> member_names{
+    static constexpr std::array<std::string_view, 4> member_names{
         "n_small_explosions",
         "time_between_explosions",
-        "min_small_explosion_range",
-        "max_small_explosion_range",
         "large_explosion_delay",
         "proxy_arrow_size",
     };
@@ -25,9 +22,7 @@ struct CapitalPresentation {
 
     std::int32_t n_small_explosions{6};
     float time_between_explosions{0.1f};
-    Vector3f min_small_explosion_range{};
-    Vector3f max_small_explosion_range{1.f, 1.f, 1.f};
-    float large_explosion_delay{0.f};
+    float large_explosion_delay{0.15f};
     float proxy_arrow_size{5.f};
 };
 } // namespace ioj::settings
@@ -36,11 +31,9 @@ template <>
 struct RecordSchema<settings::CapitalPresentation> {
     static constexpr std::string_view tag{"capital-ships-presentation"};
 
-    static constexpr std::array<std::string_view, 6> field_names{
+    static constexpr std::array<std::string_view, 4> field_names{
         "n-small-explosions",
         "time-between-explosions",
-        "min-small-explosion-range",
-        "max-small-explosion-range",
         "large-explosion-delay",
         "proxy-arrow-size",
     };

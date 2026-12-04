@@ -13,6 +13,7 @@
 
 #include <SandboxCoreEngine/strings.h>
 #include <SandboxCoreEngine/VectorConversion.h>
+#include <SandboxShaders/EnergyBomb/EnergyBombRendererComponent.h>
 
 #include <Brushes/SlateColorBrush.h>
 #include <Components/InstancedStaticMeshComponent.h>
@@ -177,10 +178,11 @@ FLevelPresentation::FLevelPresentation(FLevelPresentationComponents const& compo
     , audio_{audio}
     , sparks{*components.sparks}
     , lasers{*components.lasers}
-    , capital_ships{*components.capital_ships}
+    , capital_ships{*components.capital_ships, *components.dying_capital_ships, *components.bombs}
     , capital_ship_fighters{*components.fighters}
     , turrets{*components.turrets}
     , spinners{*components.spinners}
+    , bombs_{*components.bombs}
     , beams_{*components.beams}
     , repair_craft_{*components.repair_craft} {
     check(player_resources.IsSet() == frame.player.has_value());
@@ -198,12 +200,8 @@ FLevelPresentation::FLevelPresentation(FLevelPresentationComponents const& compo
     lasers.set_spark_effects(sparks);
     capital_ships.set_actor_config(&config.capital_ships, config.presentation.capital_ships);
     capital_ship_fighters.set_actor_config(&config.fighters);
-    turrets.set_actor_config(&config.turrets, config.presentation.turrets);
+    turrets.set_actor_config(&config.turrets);
     spinners.set_actor_config(&config.tube_spinners);
-
-    auto const ValidateOptionalAssets{
-        [](auto const&... systems) { (systems.ValidateOptionalAssets(), ...); }};
-    ValidateOptionalAssets(capital_ships, turrets);
 
     lasers.player_colours_ =
         UTestTeamVisualData::build_team_colour_cache(config.player_ship.team_visual_data);
@@ -212,7 +210,7 @@ FLevelPresentation::FLevelPresentation(FLevelPresentationComponents const& compo
     lasers.turret_colours_ =
         UTestTeamVisualData::build_team_colour_cache(config.turrets.team_visual_data);
     update_beams(frame);
-    capital_ships.set_niagara_spawner(effects);
+    bombs_.clear_bombs();
     lasers.clear_runtime_state_presentation();
     capital_ships.clear_runtime_state_presentation();
     capital_ship_fighters.clear_runtime_state_presentation();
@@ -283,6 +281,35 @@ void FLevelPresentation::update_beams(presentation::LevelFrame const& frame) {
     beams_.MarkRenderStateDirty();
 }
 
+void FLevelPresentation::play_death_effects(presentation::FrameEvents const& events) {
+    auto const count{events.victims.size()};
+    check(count == events.death_locations.size());
+    for (std::size_t row{}; row < count; ++row) {
+        FVector const location{to_unreal(events.death_locations[row])};
+        audio_.play_entity_death(location);
+        switch (events.victims[row].entity_type()) {
+            case sim::EntityType::PlayerShip:
+                bombs_.spawn_bomb(location, config.player_ship.death_bomb);
+                break;
+            case sim::EntityType::Fighter:
+                bombs_.spawn_bomb(location, config.fighters.death_bomb);
+                break;
+            case sim::EntityType::RepairCraft:
+                bombs_.spawn_bomb(location, config.repair_craft.death_bomb);
+                break;
+            case sim::EntityType::Turret: {
+                auto bomb{config.turrets.death_bomb};
+                bomb.radius *= config.presentation.turrets.death_effect_scale;
+                bombs_.spawn_bomb(location + config.turrets.death_effect_offset, bomb);
+                break;
+            }
+            case sim::EntityType::CapitalShip:
+            case sim::EntityType::TubeSpinner:
+                break;
+        }
+    }
+}
+
 void FLevelPresentation::tick(float const dt, presentation::LevelFrame const& frame) {
     auto* const world{lasers.instances->GetWorld()};
     draw_team_kills(world->GetGameViewport(), frame);
@@ -290,9 +317,14 @@ void FLevelPresentation::tick(float const dt, presentation::LevelFrame const& fr
         draw_player_target_lines(world, frame);
     }
 
-    if (frame.events.ticks.empty()) {
+    auto const simulation_advanced{!frame.events.ticks.empty()};
+    if (simulation_advanced) {
+        capital_ships.update_visual_data(frame.events.capital_changes);
+    }
+
+    capital_ships.tick_death_sequences(dt);
+    if (!simulation_advanced) {
         sparks.commit(dt);
-        effects.update_spawns(dt, *lasers.instances->GetWorld());
         return;
     }
 
@@ -301,19 +333,14 @@ void FLevelPresentation::tick(float const dt, presentation::LevelFrame const& fr
             audio_.play_player_laser();
         }
     }
-    for (auto const location : frame.events.death_locations) {
-        audio_.play_entity_death(FVector{to_unreal(location)});
-    }
+    play_death_effects(frame.events);
     if (player_.IsSet()) {
         player_->tick(*frame.player, frame.events.player);
     }
     auto const& events{frame.events};
     update_beams(frame);
     update_repair_craft(repair_craft_, frame, *config.fighters.team_visual_data);
-    capital_ships.update_visual_data(events.capital_changes);
-    capital_ships.trigger_death_effects(events.ticks, events.victims, events.death_locations);
     turrets.update_visual_data(events.turret_changes);
-    turrets.trigger_death_effects(events.victims, events.death_locations);
     capital_ship_fighters.update_visual_data(frame.fighters(), frame.fighter_aim);
     spinners.update_visual_data(frame.spinners().locations, frame.spinner_yaws);
     lasers.update_ismc(frame.lasers);
@@ -326,7 +353,6 @@ void FLevelPresentation::tick(float const dt, presentation::LevelFrame const& fr
     turrets.draw_debugging_shapes(frame.turrets(), frame.turret_targets);
     spinners.commit_visual_data();
     sparks.commit(dt);
-    effects.update_spawns(dt, *lasers.instances->GetWorld());
 }
 
 } // namespace ioj

@@ -28,9 +28,7 @@
     :generate-s7-reader true :generate-s7-writer true :s7-tag "capital-ships-presentation"
     (member n_small_explosions std::int32_t :initializer 6)
     (member time_between_explosions float :initializer 0.1f :finite true)
-    (member min_small_explosion_range @native_vector_3f :initializer "" :finite true)
-    (member max_small_explosion_range @native_vector_3f :initializer "1.f, 1.f, 1.f" :finite true)
-    (member large_explosion_delay float :initializer 0.f :finite true)
+    (member large_explosion_delay float :initializer 0.15f :finite true)
     (member proxy_arrow_size float :initializer 5.f :finite true)
     (projections (cpp))))
 

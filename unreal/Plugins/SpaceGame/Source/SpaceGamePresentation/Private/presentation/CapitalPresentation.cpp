@@ -5,22 +5,24 @@
 #include <SpaceGamePresentation/entities/TestBatchActorCore.h>
 #include <SpaceGamePresentation/entities/TestTeamConversion.h>
 #include <SpaceGamePresentation/entities/TestTeamVisualData.h>
-#include <SpaceGamePresentation/presentation/DelayedNiagaraSpawns.h>
 #include <SpaceGameSimulation/support/logging/SandboxLogCategories.h>
 
 #include <SandboxCore/array_checks.h>
 #include <SandboxCoreEngine/RotatorConversion.h>
 #include <SandboxCoreEngine/uobject_utils.h>
 #include <SandboxCoreEngine/VectorConversion.h>
+#include <SandboxShaders/EnergyBomb/EnergyBombRendererComponent.h>
 
 #include <Components/InstancedStaticMeshComponent.h>
-#include <Components/SceneComponent.h>
 #include <Engine/StaticMesh.h>
-#include <NiagaraSystem.h>
 
 namespace ioj {
-FCapitalPresentation::FCapitalPresentation(UInstancedStaticMeshComponent& component)
-    : instances{&component} {}
+FCapitalPresentation::FCapitalPresentation(UInstancedStaticMeshComponent& live_hulls,
+                                           UInstancedStaticMeshComponent& dying_hulls,
+                                           UEnergyBombRendererComponent& bombs)
+    : instances{&live_hulls}
+    , dying_hulls_{dying_hulls}
+    , bombs_{bombs} {}
 
 void
     FCapitalPresentation::set_actor_config(FCapitalShipConfig const* const new_config,
@@ -29,27 +31,10 @@ void
     settings_ = &settings;
 }
 
-void FCapitalPresentation::set_niagara_spawner(FDelayedNiagaraSpawns& spawner) {
-    niagara_spawner = &spawner;
-}
-
-void FCapitalPresentation::ValidateOptionalAssets() const {
-    check(actor_config);
-
-    if (settings_->n_small_explosions > 0 && !IsValid(actor_config->small_death_explosion)) {
-        UE_LOG(LogSandbox,
-               Warning,
-               TEXT("FCapitalPresentation optional asset is missing: small_death_explosion"));
-    }
-    if (!IsValid(actor_config->main_death_explosion)) {
-        UE_LOG(LogSandbox,
-               Warning,
-               TEXT("FCapitalPresentation optional asset is missing: main_death_explosion"));
-    }
-}
-
 void FCapitalPresentation::clear_runtime_state_presentation() {
     instances->ClearInstances();
+    dying_hulls_.ClearInstances();
+    death_sequences_.Reset();
 }
 
 void FCapitalPresentation::begin_play_presentation(presentation::AgentDisplayBatch const& entities,
@@ -81,6 +66,7 @@ void FCapitalPresentation::update_visual_data(presentation::InstanceChanges cons
     auto const count{changes.kinds.size()};
     for (std::uint32_t row{}; row < count; ++row) {
         if (changes.kinds[row] == sim::EntityFrameChangeKind::RemoveSwap) {
+            start_death_sequence(changes.indices[row]);
             instances->RemoveInstance(changes.indices[row]);
         } else {
             FTransform const transform{FRotator{to_unreal(changes.rotations[row])},
@@ -101,13 +87,14 @@ void FCapitalPresentation::update_visual_data(presentation::InstanceChanges cons
 }
 
 void FCapitalPresentation::configure_ismc() {
-    batch::configure_ismc(*instances,
-                          {
-                              .mobility = EComponentMobility::Movable,
-                              .mesh = actor_config->mesh.Get(),
-                              .material = actor_config->material.Get(),
-                              .num_custom_data_floats = n_custom_ismc_floats,
-                          });
+    batch::FIsmcConfig const config{
+        .mobility = EComponentMobility::Movable,
+        .mesh = actor_config->mesh.Get(),
+        .material = actor_config->material.Get(),
+        .num_custom_data_floats = n_custom_ismc_floats,
+    };
+    batch::configure_ismc(*instances, config);
+    batch::configure_ismc(dying_hulls_, config);
 }
 
 void FCapitalPresentation::add_initial_visual_instances(
@@ -150,66 +137,61 @@ void FCapitalPresentation::add_initial_visual_instances(
     instances->SetCustomData(0, n_to_add - 1, custom_data, true);
 }
 
-void FCapitalPresentation::trigger_death_effects(std::span<sim::FrameEventCounts const> ticks,
-                                                 std::span<sim::EntityId const> victims,
-                                                 std::span<Vector3f const> death_locations) {
-    auto* const small_death_explosion{actor_config->small_death_explosion.Get()};
-    auto* const main_death_explosion{actor_config->main_death_explosion.Get()};
-    auto const has_small_death_explosion{IsValid(small_death_explosion)};
-    auto const has_main_death_explosion{IsValid(main_death_explosion)};
+void FCapitalPresentation::start_death_sequence(int32 live_index) {
+    FTransform world_transform;
+    bool const found{instances->GetInstanceTransform(live_index, world_transform, true)};
+    check(found);
+    auto const dying_index{dying_hulls_.AddInstance(world_transform, true)};
+    auto const rgb{MakeArrayView(instances->PerInstanceSMCustomData)
+                       .Slice(live_index * n_custom_ismc_floats, n_custom_ismc_floats)};
+    dying_hulls_.SetCustomData(dying_index, rgb, true);
 
-    if ((!has_small_death_explosion || settings_->n_small_explosions <= 0) &&
-        !has_main_death_explosion) {
+    auto const sequence_index{death_sequences_.Add(FDeathSequence{world_transform})};
+    check(dying_index == sequence_index);
+}
+
+void FCapitalPresentation::tick_death_sequences(float dt) {
+    if (death_sequences_.IsEmpty()) {
         return;
     }
 
-    auto const n_small_explosions{settings_->n_small_explosions};
-    auto const time_between_explosions{settings_->time_between_explosions};
-    auto const min_range{settings_->min_small_explosion_range};
-    auto const max_range{settings_->max_small_explosion_range};
-    auto const after_small_explosions{actor_config->main_explosion_delay_mode ==
-                                      ECapitalShipMainExplosionDelayMode::AfterSmallExplosions};
-
-    std::uint32_t first{};
-    for (auto const counts : ticks) {
-        float current_delay{};
-        for (auto row{first}; row < counts.deaths; ++row) {
-            if (victims[row].entity_type() != sim::EntityType::CapitalShip) {
-                continue;
-            }
-            presentation::CapitalExplosionTiming const timing{
-                current_delay,
-                time_between_explosions,
-                has_small_death_explosion ? n_small_explosions : 0};
-            FVector const base_location{to_unreal(death_locations[row])};
-            if (has_small_death_explosion) {
-                for (int32 explosion_index{0}; explosion_index < n_small_explosions;
-                     ++explosion_index) {
-                    auto const offset{FVector{
-                        FMath::FRandRange(min_range.x(), max_range.x()),
-                        FMath::FRandRange(min_range.y(), max_range.y()),
-                        FMath::FRandRange(min_range.z(), max_range.z()),
-                    }};
-                    niagara_spawner->add_spawn(small_death_explosion,
-                                               base_location + offset,
-                                               FRotator::ZeroRotator,
-                                               FVector::OneVector,
-                                               timing.small_delay(explosion_index));
-                }
-            }
-
-            current_delay = timing.last_small_delay();
-            if (has_main_death_explosion) {
-                niagara_spawner->add_spawn(
-                    main_death_explosion,
-                    base_location,
-                    FRotator::ZeroRotator,
-                    FVector::OneVector,
-                    timing.main_delay(settings_->large_explosion_delay, after_small_explosions));
-            }
+    static FVector const hull_points[]{
+        {-0.65, 1.0, 0.15},
+        {0.72, -0.15, 1.0},
+        {-1.0, -0.1, -0.25},
+        {0.40, -1.0, 0.20},
+        {-0.25, 0.25, -1.0},
+        {1.0, 0.20, 0.15},
+    };
+    presentation::CapitalExplosionTiming const timing{
+        .small_count = settings_->n_small_explosions,
+        .interval = settings_->time_between_explosions,
+        .finale_delay = settings_->large_explosion_delay,
+    };
+    auto const bounds{actor_config->mesh->GetBounds()};
+    for (auto index{death_sequences_.Num() - 1}; index >= 0; --index) {
+        auto& sequence{death_sequences_[index]};
+        sequence.elapsed += dt;
+        auto const& transform{sequence.hull_transform};
+        while (sequence.small_bombs_spawned < timing.small_count &&
+               sequence.elapsed >= timing.small_delay(sequence.small_bombs_spawned)) {
+            auto const point{
+                hull_points[sequence.small_bombs_spawned % UE_ARRAY_COUNT(hull_points)]};
+            auto const local_position{bounds.Origin + bounds.BoxExtent * point};
+            bombs_.spawn_bomb(transform.TransformPosition(local_position),
+                              actor_config->small_death_bomb);
+            ++sequence.small_bombs_spawned;
         }
 
-        first = counts.deaths;
+        if (sequence.elapsed >= timing.main_delay()) {
+            auto finale{actor_config->main_death_bomb};
+            auto const world_extent{bounds.BoxExtent * transform.GetScale3D().GetAbs()};
+            finale.radius =
+                FMath::Max(finale.radius, static_cast<float>(2.0 * world_extent.GetMax()));
+            bombs_.spawn_bomb(transform.TransformPosition(bounds.Origin), finale);
+            dying_hulls_.RemoveInstance(index);
+            death_sequences_.RemoveAtSwap(index);
+        }
     }
 }
 

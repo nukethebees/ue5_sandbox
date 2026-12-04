@@ -14,27 +14,13 @@
 #include <Components/InstancedStaticMeshComponent.h>
 #include <Components/SceneComponent.h>
 #include <Engine/StaticMesh.h>
-#include <NiagaraFunctionLibrary.h>
-#include <NiagaraSystem.h>
 
 namespace ioj {
 FTurretPresentation::FTurretPresentation(UInstancedStaticMeshComponent& component)
     : instances{&component} {}
 
-void FTurretPresentation::set_actor_config(FTurretConfig const* const new_config,
-                                           settings::TurretPresentation const& settings) noexcept {
+void FTurretPresentation::set_actor_config(FTurretConfig const* const new_config) noexcept {
     actor_config = new_config;
-    settings_ = &settings;
-}
-
-void FTurretPresentation::ValidateOptionalAssets() const {
-    check(actor_config);
-
-    if (!IsValid(actor_config->death_effect)) {
-        UE_LOG(LogSandbox,
-               Warning,
-               TEXT("FTurretPresentation optional asset is missing: death_effect"));
-    }
 }
 
 void FTurretPresentation::clear_runtime_state_presentation() {
@@ -128,39 +114,6 @@ void FTurretPresentation::add_initial_visual_instances(
 
     instances->AddInstances(ismc_transforms, false);
     instances->SetCustomData(0, n_to_add - 1, custom_data, true);
-}
-
-void FTurretPresentation::trigger_death_effects(std::span<sim::EntityId const> victims,
-                                                std::span<Vector3f const> death_locations) {
-    auto const n{static_cast<int32>(death_locations.size())};
-    auto* world{instances->GetWorld()};
-    auto* explosion_system{actor_config->death_effect.Get()};
-
-    if (!IsValid(explosion_system)) {
-        return;
-    }
-
-    FVector const scale{settings_->death_effect_scale};
-    FVector const location_offset{actor_config->death_effect_offset};
-
-    for (int32 i{0}; i < n; ++i) {
-
-        if (victims[i].entity_type() != sim::EntityType::Turret) {
-            continue;
-        }
-        constexpr bool auto_destroy{true};
-        constexpr bool auto_activate{true};
-
-        UNiagaraFunctionLibrary::SpawnSystemAtLocation(world,
-                                                       explosion_system,
-                                                       FVector{to_unreal(death_locations[i])} +
-                                                           location_offset,
-                                                       FRotator::ZeroRotator,
-                                                       scale,
-                                                       auto_destroy,
-                                                       auto_activate,
-                                                       ENCPoolMethod::AutoRelease);
-    }
 }
 
 void FTurretPresentation::validate_array_sizes(int32 count) const {
