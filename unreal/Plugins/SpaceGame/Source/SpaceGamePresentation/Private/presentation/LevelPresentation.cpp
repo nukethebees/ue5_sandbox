@@ -8,6 +8,8 @@
 #include <ioj/sim/entities/entity_type.h>
 #include <ioj/sim/entities/health.h>
 #include <ioj/sim/entities/team_entity_array.h>
+#include <ioj/sim/player/space_ship_common.h>
+#include <ioj/sim/player/trigger_mode.h>
 #include <SpaceGamePresentation/entities/TestBatchActorCore.h>
 #include <SpaceGamePresentation/presentation/TeamColours.h>
 
@@ -64,6 +66,43 @@ static void draw_live_entity_counts(sim::EntityCounts const& counts) {
     SlateIM::EndHorizontalStack();
 }
 
+static void draw_ship_telemetry(presentation::PlayerFrame const& player, double elapsed_seconds) {
+    auto const& status{player.status};
+    auto const& flight{player.flight};
+    auto const time{static_cast<int64>(elapsed_seconds * 100.0)};
+    auto const mode{to_fstring(sim::to_string(status.trigger_mode))};
+    auto const action{to_fstring(sim::player::to_string(flight.boost_brake_state))};
+    auto const turn{flight.flight_vector_debug.turn_input};
+
+    SlateIM::Padding(FMargin{16.f, 0.f, 0.f, 0.f});
+    SlateIM::BeginVerticalStack();
+    SlateIM::Text(FString::Printf(TEXT("Ship   Score %u   Time %lld:%02lld.%02lld"),
+                                  status.points,
+                                  time / 6000,
+                                  time / 100 % 60,
+                                  time % 100));
+    SlateIM::Text(FString::Printf(TEXT("Hull %d/%d   Energy %.0f%%   Fire %s"),
+                                  status.health.health.value(),
+                                  status.health.max_health.value(),
+                                  100.f * status.energy,
+                                  *mode));
+    SlateIM::Text(
+        FString::Printf(TEXT("Speed %.0f   Target %.0f cm/s"), status.speed, status.target_speed));
+    SlateIM::Text(FString::Printf(TEXT("Throttle %.2f   Action %s"), flight.throttle, *action));
+    SlateIM::Text(FString::Printf(TEXT("Turn   Yaw %.2f   Pitch %.2f"), turn.x(), turn.y()));
+
+    auto const velocity_row{[](TCHAR const* label, Vector3d velocity) {
+        SlateIM::Text(FString::Printf(
+            TEXT("%s   %.0f, %.0f, %.0f"), label, velocity.x(), velocity.y(), velocity.z()));
+    }};
+    SlateIM::Text(TEXT("Velocity (X, Y, Z in cm/s)"));
+    velocity_row(TEXT("Local"),
+                 player.transform.inverse_transform_vector_no_scale(flight.ship_velocity));
+    velocity_row(TEXT("World"), flight.ship_velocity);
+    velocity_row(TEXT("Target"), flight.target_velocity);
+    SlateIM::EndVerticalStack();
+}
+
 static void draw_team_kills(UGameViewportClient* viewport, presentation::LevelFrame const& frame) {
     if (!viewport || !SlateIM::CanUpdateSlateIM()) {
         return;
@@ -107,6 +146,9 @@ static void draw_team_kills(UGameViewportClient* viewport, presentation::LevelFr
             SlateIM::EndVerticalStack();
         }
 
+        if (frame.player) {
+            draw_ship_telemetry(*frame.player, frame.status.elapsed_seconds);
+        }
         SlateIM::EndHorizontalStack();
         draw_live_entity_counts(frame.entity_counts);
         SlateIM::EndVerticalStack();

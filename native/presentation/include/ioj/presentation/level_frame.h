@@ -87,6 +87,7 @@ struct InfluenceGridView {
 struct LevelStatus {
     sim::LevelState state{};
     std::optional<sim::SimTick::value_type> ticks_remaining{};
+    double elapsed_seconds{};
 };
 #ifdef IOJ_NATIVE_POLICY_ACTIVE
 #pragma clang diagnostic pop

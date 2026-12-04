@@ -138,7 +138,9 @@ auto level_frame(sim::LevelSim const& level) -> presentation::LevelFrame {
     auto const& influence{level.task_manager().influence_grid()};
     using enum sim::EntityType;
     presentation::LevelFrame frame{
-        .status = {.state = level.state(), .ticks_remaining = level.run_ticks_remaining()},
+        .status = {.state = level.state(),
+                   .ticks_remaining = level.run_ticks_remaining(),
+                   .elapsed_seconds = view.clock().simulation_time()},
         .agents = {{{CapitalShip,
                      capitals.entity_ids(),
                      vectors(view.entity_tables().locations.rows(CapitalShip)),
