@@ -33,3 +33,12 @@
 	path = native/third_party/oneTBB
 	url = https://github.com/uxlfoundation/oneTBB.git
 	shallow = true
+[submodule "native/third_party/imgui"]
+	path = native/third_party/imgui
+	url = https://github.com/ocornut/imgui.git
+[submodule "native/third_party/implot"]
+	path = native/third_party/implot
+	url = https://github.com/epezent/implot.git
+[submodule "native/third_party/implot3d"]
+	path = native/third_party/implot3d
+	url = https://github.com/brenocq/implot3d.git
