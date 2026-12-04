@@ -1,11 +1,10 @@
 #pragma once
 
-#include <ioj/kill_count.h>
+#include <ioj/levels/team.h>
 #include <ioj/presentation/agent_display_batch.h>
 #include <ioj/presentation/column_views.h>
 #include <ioj/presentation/player_flight_hud_data.h>
 #include <ioj/presentation/player_status_hud_data.h>
-#include <ioj/presentation/sampled_speed_hud_view.h>
 #include <ioj/sim/beam_segment.h>
 #include <ioj/sim/entities/entity_frame_change.h>
 #include <ioj/sim/entities/team_entity_array.h>
@@ -14,12 +13,10 @@
 #include <ioj/sim/levels/level_state.h>
 #include <ioj/sim/player/player_event_kind.h>
 #include <ioj/sim/sim_tick.h>
-#include <ioj/team_array.h>
 #include <ioj/transform3d.h>
 #include <ioj/vector.h>
 
 #include <array>
-#include <cstddef>
 #include <cstdint>
 #include <optional>
 #include <span>
@@ -34,8 +31,6 @@ struct PlayerFrame {
     float weapon_range;
     PlayerStatusHudData status;
     PlayerFlightHudData flight;
-    SampledSpeedHudView sampled_speed;
-    TeamArray<std::int64_t> kill_values_by_team{};
 };
 
 struct TargetView {
@@ -70,16 +65,6 @@ struct FrameEvents {
     InstanceChanges turret_changes;
 };
 
-struct InfluenceGridView {
-    std::span<float const> values;
-    std::size_t cell_count{};
-    Vector<std::int32_t, 3> dimensions;
-    Vector3d origin;
-    Vector3d cell_size;
-    std::uint64_t revision{};
-    std::uint32_t out_of_volume_count{};
-};
-
 #ifdef IOJ_NATIVE_POLICY_ACTIVE
 #pragma clang diagnostic push
 #pragma clang diagnostic ignored "-Wioj-optional-member"
@@ -87,7 +72,6 @@ struct InfluenceGridView {
 struct LevelStatus {
     sim::LevelState state{};
     std::optional<sim::SimTick::value_type> ticks_remaining{};
-    double elapsed_seconds{};
 };
 #ifdef IOJ_NATIVE_POLICY_ACTIVE
 #pragma clang diagnostic pop
@@ -121,8 +105,6 @@ struct LevelFrame {
     sim::EntityCounts const& entity_counts;
     std::optional<PlayerFrame> player{};
     FrameEvents events;
-    TeamArray<KillCount> kills_by_team{};
-    InfluenceGridView influence_grid{};
 };
 #ifdef IOJ_NATIVE_POLICY_ACTIVE
 #pragma clang diagnostic pop

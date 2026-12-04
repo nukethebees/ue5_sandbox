@@ -1,162 +1,22 @@
 #include <SpaceGamePresentation/presentation/LevelPresentation.h>
 
 #include "EnergyBombConversion.h"
-#include <ioj/enum_array.h>
-#include <ioj/enum_strings.h>
-#include <ioj/enum_traits.h>
-#include <ioj/levels/team.h>
 #include <ioj/sim/entities/entity_type.h>
 #include <ioj/sim/entities/health.h>
-#include <ioj/sim/entities/team_entity_array.h>
-#include <ioj/sim/player/space_ship_common.h>
-#include <ioj/sim/player/trigger_mode.h>
+#include <ioj/team_array.h>
 #include <SpaceGamePresentation/entities/TestBatchActorCore.h>
 #include <SpaceGamePresentation/presentation/TeamColours.h>
 
-#include <SandboxCoreEngine/strings.h>
 #include <SandboxCoreEngine/VectorConversion.h>
 #include <SandboxShaders/EnergyBomb/EnergyBombRendererComponent.h>
 
-#include <Brushes/SlateColorBrush.h>
 #include <Components/InstancedStaticMeshComponent.h>
 #include <DrawDebugHelpers.h>
 #include <Engine/StaticMesh.h>
 #include <Engine/World.h>
 #include <SandboxISMCComponent.h>
-#include <SlateIM.h>
 
 namespace ioj {
-static void draw_live_entity_counts(sim::EntityCounts const& counts) {
-    SlateIM::Padding(FMargin{0.f, 8.f, 0.f, 0.f});
-    SlateIM::BeginHorizontalStack();
-    SlateIM::BeginVerticalStack();
-    SlateIM::Text(TEXT("Live entities"));
-    for (auto const type : EnumTraits<sim::EntityType>::values) {
-        SlateIM::Text(FName::NameToDisplayString(to_fstring(to_string(type)), false));
-    }
-    SlateIM::Text(TEXT("Total"));
-    SlateIM::EndVerticalStack();
-
-    EnumArray<sim::EntityCount, sim::EntityType> type_totals{};
-    for (auto const team : EnumTraits<Team>::values) {
-        SlateIM::Padding(FMargin{8.f, 0.f, 0.f, 0.f});
-        SlateIM::BeginVerticalStack();
-        SlateIM::Text(to_fstring(to_string(team)));
-        sim::EntityCount team_total{};
-        for (auto const type : EnumTraits<sim::EntityType>::values) {
-            auto const count{counts[team, type]};
-            SlateIM::Text(FString::FromInt(count));
-            type_totals[type] += count;
-            team_total += count;
-        }
-        SlateIM::Text(FString::FromInt(team_total));
-        SlateIM::EndVerticalStack();
-    }
-
-    SlateIM::Padding(FMargin{8.f, 0.f, 0.f, 0.f});
-    SlateIM::BeginVerticalStack();
-    SlateIM::Text(TEXT("Total"));
-    sim::EntityCount total{};
-    for (auto const count : type_totals) {
-        SlateIM::Text(FString::FromInt(count));
-        total += count;
-    }
-    SlateIM::Text(FString::FromInt(total));
-    SlateIM::EndVerticalStack();
-    SlateIM::EndHorizontalStack();
-}
-
-static void draw_ship_telemetry(presentation::PlayerFrame const& player, double elapsed_seconds) {
-    auto const& status{player.status};
-    auto const& flight{player.flight};
-    auto const time{static_cast<int64>(elapsed_seconds * 100.0)};
-    auto const mode{to_fstring(sim::to_string(status.trigger_mode))};
-    auto const action{to_fstring(sim::player::to_string(flight.boost_brake_state))};
-    auto const turn{flight.flight_vector_debug.turn_input};
-
-    SlateIM::Padding(FMargin{16.f, 0.f, 0.f, 0.f});
-    SlateIM::BeginVerticalStack();
-    SlateIM::Text(FString::Printf(TEXT("Ship   Score %u   Time %lld:%02lld.%02lld"),
-                                  status.points,
-                                  time / 6000,
-                                  time / 100 % 60,
-                                  time % 100));
-    SlateIM::Text(FString::Printf(TEXT("Hull %d/%d   Energy %.0f%%   Fire %s"),
-                                  status.health.health.value(),
-                                  status.health.max_health.value(),
-                                  100.f * status.energy,
-                                  *mode));
-    SlateIM::Text(
-        FString::Printf(TEXT("Speed %.0f   Target %.0f cm/s"), status.speed, status.target_speed));
-    SlateIM::Text(FString::Printf(TEXT("Throttle %.2f   Action %s"), flight.throttle, *action));
-    SlateIM::Text(FString::Printf(TEXT("Turn   Yaw %.2f   Pitch %.2f"), turn.x(), turn.y()));
-
-    auto const velocity_row{[](TCHAR const* label, Vector3d velocity) {
-        SlateIM::Text(FString::Printf(
-            TEXT("%s   %.0f, %.0f, %.0f"), label, velocity.x(), velocity.y(), velocity.z()));
-    }};
-    SlateIM::Text(TEXT("Velocity (X, Y, Z in cm/s)"));
-    velocity_row(TEXT("Local"),
-                 player.transform.inverse_transform_vector_no_scale(flight.ship_velocity));
-    velocity_row(TEXT("World"), flight.ship_velocity);
-    velocity_row(TEXT("Target"), flight.target_velocity);
-    SlateIM::EndVerticalStack();
-}
-
-static void draw_team_kills(UGameViewportClient* viewport, presentation::LevelFrame const& frame) {
-    if (!viewport || !SlateIM::CanUpdateSlateIM()) {
-        return;
-    }
-
-    SlateIM::FViewportParams params{};
-    params.Layout.Anchors = FAnchors{1.f, 0.f};
-    params.Layout.Alignment = {1.f, 0.f};
-    params.Layout.Offset = {-16.f, 16.f};
-    if (SlateIM::BeginViewportRoot(TEXT("SpaceGame.TeamKills"), viewport, params)) {
-        static FSlateColorBrush const background{FLinearColor{0.02f, 0.02f, 0.02f, 0.85f}};
-        SlateIM::BeginBorder(&background, {.bAbsorbMouse = false, .ContentPadding = FMargin{8.f}});
-        SlateIM::BeginVerticalStack();
-        SlateIM::BeginHorizontalStack();
-        SlateIM::BeginVerticalStack();
-        SlateIM::Text(TEXT("Team"));
-        for (auto const team : EnumTraits<Team>::values) {
-            SlateIM::Text(to_fstring(to_string(team)));
-        }
-        SlateIM::EndVerticalStack();
-
-        SlateIM::Padding(FMargin{12.f, 0.f, 0.f, 0.f});
-        SlateIM::BeginVerticalStack();
-        SlateIM::Text(TEXT("Team kills"));
-        for (auto const team : EnumTraits<Team>::values) {
-            SlateIM::Text(FString::Printf(TEXT("%u"), frame.kills_by_team[team]));
-        }
-        SlateIM::EndVerticalStack();
-
-        if (frame.player && frame.player->status.health.is_alive()) {
-            SlateIM::Padding(FMargin{12.f, 0.f, 0.f, 0.f});
-            SlateIM::BeginVerticalStack();
-            SlateIM::Text(TEXT("Player kill value"));
-            for (auto const team : EnumTraits<Team>::values) {
-                SlateIM::Text(team == frame.player->team
-                                  ? FString{TEXT("Friendly")}
-                                  : FString::Printf(TEXT("%lld"),
-                                                    static_cast<long long>(
-                                                        frame.player->kill_values_by_team[team])));
-            }
-            SlateIM::EndVerticalStack();
-        }
-
-        if (frame.player) {
-            draw_ship_telemetry(*frame.player, frame.status.elapsed_seconds);
-        }
-        SlateIM::EndHorizontalStack();
-        draw_live_entity_counts(frame.entity_counts);
-        SlateIM::EndVerticalStack();
-        SlateIM::EndBorder();
-    }
-    SlateIM::EndRoot();
-}
-
 static void update_repair_craft(UInstancedStaticMeshComponent& instances,
                                 presentation::LevelFrame const& frame,
                                 TeamArray<FLinearColor> const& colours) {
@@ -350,11 +210,8 @@ void FLevelPresentation::play_death_effects(presentation::FrameEvents const& eve
 }
 
 void FLevelPresentation::tick(float const dt, presentation::LevelFrame const& frame) {
-    auto* const world{lasers.instances->GetWorld()};
-    draw_team_kills(world->GetGameViewport(), frame);
-    influence_heatmap_.draw(world->GetGameViewport(), frame.influence_grid);
     if (config.show_player_target_lines) {
-        draw_player_target_lines(world, frame);
+        draw_player_target_lines(lasers.instances->GetWorld(), frame);
     }
 
     auto const simulation_advanced{!frame.events.ticks.empty()};

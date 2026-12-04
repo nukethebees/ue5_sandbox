@@ -12,6 +12,6 @@ public class SpaceGamePresentation : ModuleRules
         bAllowUETypesInNamespaces = true;
         MinCpuArchX64 = MinimumCpuArchitectureX64.AVX2;
         PublicDependencyModuleNames.AddRange(new string[] { "Core", "CoreUObject", "Engine", "NativeLevels", "NativePresentation", "SpaceGameSimulation", "SandboxCore", "SandboxCoreEngine", "SandboxGameShared", "SandboxISMC", "SandboxShaders", "SandboxUI", "SpaceGameRendering", "SlateCore", "UMG", "DeveloperSettings" });
-        PrivateDependencyModuleNames.AddRange(new string[] { "GameplayTags", "Niagara", "Slate", "SlateIM", "RenderCore", "Projects", "InputCore" });
+        PrivateDependencyModuleNames.AddRange(new string[] { "GameplayTags", "Niagara", "Slate", "RenderCore", "Projects", "InputCore" });
     }
 }

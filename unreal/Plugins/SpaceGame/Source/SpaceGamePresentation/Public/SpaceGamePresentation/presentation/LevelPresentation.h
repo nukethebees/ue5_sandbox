@@ -4,7 +4,6 @@
 #include <SpaceGamePresentation/audio/GameAudio.h>
 #include <SpaceGamePresentation/presentation/CapitalPresentation.h>
 #include <SpaceGamePresentation/presentation/FighterPresentation.h>
-#include <SpaceGamePresentation/presentation/InfluenceHeatmap.h>
 #include <SpaceGamePresentation/presentation/LaserPresentation.h>
 #include <SpaceGamePresentation/presentation/LevelPresentationSettings.h>
 #include <SpaceGamePresentation/presentation/PlayerPresentation.h>
@@ -60,7 +59,6 @@ struct SPACEGAMEPRESENTATION_API FLevelPresentation {
   private:
     void play_death_effects(presentation::FrameEvents const& events);
     void update_beams(presentation::LevelFrame const& frame);
-    FInfluenceHeatmap influence_heatmap_;
     UEnergyBombRendererComponent& bombs_;
     UInstancedStaticMeshComponent& beams_;
     UInstancedStaticMeshComponent& repair_craft_;

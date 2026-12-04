@@ -1,14 +1,11 @@
 #include <ioj/bridge/level_frame.h>
 
-#include <ioj/enum_traits.h>
 #include <ioj/levels/entity_archetype.h>
 #include <ioj/levels/entity_spawn_definition.h>
 #include <ioj/levels/launch_options.h>
 #include <ioj/levels/level_definition.h>
 #include <ioj/presentation/observer_camera.h>
 #include <ioj/sim/levels/level_sim.h>
-#include <ioj/sim/tasks/influence_grid.h>
-#include <ioj/sim/tasks/task_manager.h>
 
 #include <algorithm>
 #include <cassert>
@@ -53,31 +50,17 @@ auto player_frame(sim::player::Sim const& player, sim::LevelReadAccess const& vi
     -> presentation::PlayerFrame {
     auto const socket{player.get_middle_socket()};
     auto const& physical{player.physical_state()};
-    auto const local{physical.transform.inverse_transform_vector_no_scale(physical.velocity)};
-    auto const& intent{player.flight_intent()};
-    auto const speed_limit{std::max(player.target_speed(), 1.f)};
     return {.id = player.unique_entity_id,
             .team = player.team,
             .transform = physical.transform,
             .body_transform = player.presentation_state().body_transform,
             .middle_socket = socket,
             .weapon_range = player.laser_effective_range(),
-            .status = {player.health(view.entity_tables().health),
-                       player.speed(),
-                       player.target_speed(),
-                       player.energy(),
-                       view.entity_ledger().kills(player.unique_entity_id),
-                       player.laser_trigger_mode},
-            .flight = {.flight_vector_debug = {{intent.yaw, intent.pitch},
-                                               {static_cast<float>(local.y() / speed_limit),
-                                                static_cast<float>(local.x() / speed_limit)}},
-                       .ship_velocity = physical.velocity,
-                       .target_velocity = physical.transform.forward() * player.target_speed(),
-                       .throttle = intent.accelerator,
+            .status = {player.health(view.entity_tables().health)},
+            .flight = {.ship_velocity = physical.velocity,
                        .boost_brake_state = player.controller_state().effective_action,
                        .crosshair_origin = socket.location,
-                       .crosshair_direction = socket.forward()},
-            .sampled_speed = {player.speed_samples, player.speed_sample_index}};
+                       .crosshair_direction = socket.forward()}};
 }
 }
 
@@ -135,12 +118,9 @@ auto level_frame(sim::LevelSim const& level) -> presentation::LevelFrame {
     auto const lasers{view.lasers().get_entities()};
     auto const& health{view.entity_tables().health};
     auto const bounds{level.spatial_query_manager().entity_collision_bounds()};
-    auto const& influence{level.task_manager().influence_grid()};
     using enum sim::EntityType;
     presentation::LevelFrame frame{
-        .status = {.state = level.state(),
-                   .ticks_remaining = level.run_ticks_remaining(),
-                   .elapsed_seconds = view.clock().simulation_time()},
+        .status = {.state = level.state(), .ticks_remaining = level.run_ticks_remaining()},
         .agents = {{{CapitalShip,
                      capitals.entity_ids(),
                      vectors(view.entity_tables().locations.rows(CapitalShip)),
@@ -187,22 +167,10 @@ auto level_frame(sim::LevelSim const& level) -> presentation::LevelFrame {
                    lasers.spawn_times()},
         .entity_bounds = bounds_view(bounds),
         .entity_counts = view.entity_ledger().count_alive_per_team_and_type(),
-        .events = frame_events(view.frame_events()),
-        .influence_grid = {.values = influence.raw_values(),
-                           .cell_count = influence.cell_count(),
-                           .dimensions = influence.dimensions(),
-                           .origin = influence.origin(),
-                           .cell_size = influence.cell_size(),
-                           .revision = influence.revision(),
-                           .out_of_volume_count = influence.out_of_volume_count()}};
-    auto const& ledger{view.entity_ledger()};
-    for (auto const team : EnumTraits<Team>::values) {
-        frame.kills_by_team[team] = ledger.count_kills(team);
-    }
+        .events = frame_events(view.frame_events())};
 
     if (auto const* player{view.player()}) {
         frame.player = player_frame(*player, view);
-        frame.player->kill_values_by_team = level.task_manager().player_kill_values();
     }
     return frame;
 }

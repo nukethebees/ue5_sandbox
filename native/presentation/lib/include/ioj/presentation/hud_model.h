@@ -6,7 +6,6 @@
 #include <ioj/presentation/level_frame.h>
 #include <ioj/presentation/player_flight_hud_data.h>
 #include <ioj/presentation/player_status_hud_data.h>
-#include <ioj/presentation/sampled_speed_hud_view.h>
 #include <ioj/sim/entities/team_entity_array.h>
 #include <ioj/sim/levels/hud_settings.h>
 #include <ioj/sim/levels/hud_update_period.h>

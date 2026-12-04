@@ -277,9 +277,8 @@
   :header "native/presentation/lib/include/ioj/presentation/hud_changes.h"
   :header-include "ioj/presentation/hud_changes.h"
   :namespace ioj::presentation
-  (record HudChanges :layout packed :bits 4
+  (record HudChanges :layout packed :bits 3
     (member entity_counts bool :bits 1)
     (member player_status bool :bits 1)
     (member player_flight bool :bits 1)
-    (member sampled_speed bool :bits 1)
     (projections (cpp :storage std::uint8_t))))

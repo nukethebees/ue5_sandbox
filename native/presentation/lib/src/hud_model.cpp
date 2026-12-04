@@ -55,7 +55,6 @@ auto HudModel::tick(sim::EntityCounts const& counts, std::optional<PlayerFrame> 
     auto const sample_status{update_timers_.try_consume(0)};
     if (player) {
         changes.set_player_flight(hud_detail::replace(player_data_->flight, player->flight));
-        changes.set_sampled_speed(true);
         if (sample_status) {
             changes.set_player_status(hud_detail::replace(player_data_->status, player->status));
         }
@@ -81,7 +80,6 @@ auto HudModel::force_sample(sim::EntityCounts const& counts,
             changes.set_player_status(hud_detail::replace(player_data_->status, player->status));
             changes.set_player_flight(hud_detail::replace(player_data_->flight, player->flight));
         }
-        changes.set_sampled_speed(true);
     }
     return changes;
 }

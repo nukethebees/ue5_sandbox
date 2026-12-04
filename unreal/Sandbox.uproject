@@ -161,10 +161,6 @@
 			"Enabled": false
 		},
 		{
-			"Name": "SlateIM",
-			"Enabled": true
-		},
-		{
 			"Name": "SlateInsights",
 			"Enabled": true
 		},
