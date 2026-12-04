@@ -108,6 +108,8 @@ auto run_player(CliArgs args, ApplicationErrors& errors, StartupTimings& timings
 
     auto const settings_path{
         user_settings_path(args.user_directory, args.editor_scripts_directory, *local_data)};
+    auto const user_config_directory{
+        user_settings_path(args.user_directory, {}, *local_data).parent_path()};
 
     timings.mark("Locate player files");
     auto profile_manager{open_profiles(project_directory, args.user_directory, *local_data)};
@@ -169,6 +171,9 @@ auto run_player(CliArgs args, ApplicationErrors& errors, StartupTimings& timings
     }
 
     timings.mark("Load settings");
+    window->set_placement(user_config_directory,
+                          args.initial_window_position,
+                          args.window_position_memory == WindowPositionMemory::Remember);
     if (auto display{
             initial_display(requested_mode, args.initial_window_size, settings.saved_display())}) {
         auto actual{window->configure(*display)};
@@ -202,7 +207,7 @@ auto run_player(CliArgs args, ApplicationErrors& errors, StartupTimings& timings
                             std::move(settings),
                             std::move(*profile_manager),
                             scripts_directory,
-                            user_settings_path(args.user_directory, {}, *local_data).parent_path(),
+                            user_config_directory,
                             std::move(initial_catalog),
                             args.run_mode};
     timings.mark("Prepare application and input");

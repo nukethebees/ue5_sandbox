@@ -170,6 +170,7 @@ auto Application::run(std::wstring const& engine_command_line,
 
     timings.mark("Start Unreal");
     auto result{capture_exceptions(errors_, [&] { return play(level_path, incoming, timings); })};
+    window_.finish_placement();
     incoming = {};
     auto shutdown{capture_exceptions(errors_, [&]() -> ApplicationResult {
         if (auto status{shutdown_engine(window_, endpoint_, incoming)}; !status) {

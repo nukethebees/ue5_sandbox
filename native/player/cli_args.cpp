@@ -9,6 +9,7 @@
 #include <ioj/settings/screen_resolution.h>
 
 #include <CLI/CLI.hpp>
+#include <SDL3/SDL_rect.h>
 
 #include <charconv>
 #include <cstdint>
@@ -21,21 +22,42 @@
 
 namespace ioj {
 namespace {
-auto dimension(std::string_view text, std::int32_t& value) -> bool {
+auto parse_integer(std::string_view text, std::int32_t& value) -> bool {
     auto const end{text.data() + text.size()};
     auto const result{std::from_chars(text.data(), end, value)};
-    return result.ec == std::errc{} && result.ptr == end && value > 0;
+    return result.ec == std::errc{} && result.ptr == end;
 }
 
 auto parse_resolution(std::string_view text) -> std::optional<ioj::ScreenResolution> {
     auto const separator{text.find('x')};
     ioj::ScreenResolution size{};
-    if (separator == text.npos || !dimension(text.substr(0, separator), size.width) ||
-        !dimension(text.substr(separator + 1), size.height)) {
+    if (separator == text.npos || !parse_integer(text.substr(0, separator), size.width) ||
+        !parse_integer(text.substr(separator + 1), size.height) || size.width <= 0 ||
+        size.height <= 0) {
         return {};
     }
 
     return size;
+}
+
+auto parse_position(std::string_view text) -> std::optional<SDL_Point> {
+    auto const coordinate = [](std::string_view component, int& value) {
+        if (component.starts_with('+')) {
+            component.remove_prefix(1);
+            return !component.starts_with('-') && parse_integer(component, value);
+        }
+
+        return parse_integer(component, value);
+    };
+
+    auto const separator{text.find(',')};
+    SDL_Point position{};
+    if (separator == text.npos || !coordinate(text.substr(0, separator), position.x) ||
+        !coordinate(text.substr(separator + 1), position.y)) {
+        return {};
+    }
+
+    return position;
 }
 }
 
@@ -72,6 +94,15 @@ auto parse_cli_args(int argc, char** argv) -> CliResult {
            "--window-size", set_size, "Initial client size for windowed mode")
         ->type_name("WIDTHxHEIGHT");
 
+    std::string window_position;
+    auto const* position_option{
+        app.add_option("--window-position", window_position, "Initial game window desktop position")
+            ->type_name("X,Y")};
+    app.add_flag_callback(
+        "--no-remember-window-position",
+        [&] { args.window_position_memory = WindowPositionMemory::Ignore; },
+        "Skip loading and saving the game window position");
+
     app.add_flag_callback(
         "--exit-when-ready",
         [&] { args.run_mode = RunMode::ExitWhenReady; },
@@ -98,6 +129,14 @@ auto parse_cli_args(int argc, char** argv) -> CliResult {
 #endif
     try {
         app.parse(argc, argv);
+        if (position_option->count() != 0) {
+            args.initial_window_position = parse_position(window_position);
+            if (!args.initial_window_position) {
+                throw CLI::ValidationError("--window-position",
+                                           "expected signed X,Y desktop coordinates");
+            }
+        }
+
         if (args.initial_window_size && args.launch_display_mode != LaunchDisplayMode::Windowed) {
             throw CLI::ValidationError("--window-size", "requires --display-mode windowed");
         }

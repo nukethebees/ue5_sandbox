@@ -4,6 +4,8 @@ Set `UE_ROOT` to the [patched UE 5.8.4 source build](../../unreal/engine/README.
 
 From the staged Win64 binaries directory, run `ioj.exe --level LevelScripts/FleetOverview/FleetOverview.scm`. Add `--exit-when-ready` for a headless launch or `--display-mode windowed --window-size 1280x720` for a window.
 
+Windowed launches restore the last game window position from `%LOCALAPPDATA%\IsleOfJebbers\Config\main-window.txt`. With `--user-dir`, the file lives under that directory's `Config` folder. Use `--window-position=-1600,80` to choose desktop coordinates for this launch. Add `--no-remember-window-position` to skip reading and writing the saved position.
+
 For a rendered Development startup profile, launch `ioj.exe --startup-trace C:\path\to\startup.utrace` with a new filename in an existing directory. After the first tick the player prints native phase durations to standard error. Close the game to finish the Unreal Insights recording.
 
 ## Shipping installer

@@ -8,7 +8,9 @@
 #include <SDL3/SDL_rect.h>
 #include <SDL3/SDL_video.h>
 
+#include <chrono>
 #include <expected>
+#include <filesystem>
 #include <optional>
 #include <string>
 #include <vector>
@@ -38,6 +40,11 @@ class Window {
         return supported_resolutions_;
     }
     auto refresh_resolutions() -> PlatformResult;
+    void set_placement(std::filesystem::path const& local_config_directory,
+                       std::optional<SDL_Point> position,
+                       bool remember);
+    void update_placement(bool viewport_changed);
+    void finish_placement();
     auto show(PlayerSettings& settings, host::NativeEndpoint& endpoint) -> PlatformResult;
     auto synchronize_resize(PlayerSettings& settings, host::NativeEndpoint& endpoint)
         -> PlatformResult;
@@ -60,13 +67,23 @@ class Window {
         -> PlatformResult;
 
     auto display() const -> std::expected<WindowDisplaySettings, std::string>;
+    auto place_window() -> PlatformResult;
+    void capture_placement();
+    void write_placement();
     struct Preview {
         SDL_Rect floating;
         SDL_WindowFlags flags;
         WindowDisplaySettings requested;
     };
+    struct Placement {
+        std::filesystem::path file;
+        std::optional<SDL_Point> requested;
+        std::optional<SDL_Point> last_normal;
+        std::optional<std::chrono::steady_clock::time_point> save_deadline;
+    };
     std::vector<host::WindowActivation> activations_;
     std::optional<Preview> preview_;
+    Placement placement_;
     SDL_Window* window_{};
     std::vector<ScreenResolution> supported_resolutions_;
 };

@@ -238,6 +238,7 @@ auto Application::process_input(std::chrono::steady_clock::time_point& previous_
     auto const window{input_.poll()};
 #endif
     window_.queue_activations(endpoint_);
+    window_.update_placement(window.viewport_changed());
     if (window.close_requested()) {
         work_.order.push_back(ApplicationWork::make_quit());
         return {};
