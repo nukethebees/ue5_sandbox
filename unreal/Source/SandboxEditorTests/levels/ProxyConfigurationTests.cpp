@@ -167,14 +167,21 @@ TEST_CLASS(ProxyConfiguration, "SandboxEditor.Authoring")
         auto* const first{world->SpawnActor<ioj::ATestStaticTurretsProxy>()};
         auto* const second{world->SpawnActor<ioj::ATestStaticTurretsProxy>()};
         first->set_level_config_asset(config);
-        first->set_preview_radius(4321.f);
+        first->set_preview_ranges(4321.f, 2300.f);
+        second->weapon = ioj::ETurretWeapon::Beam;
+        second->beam_max_distance = 1850.f;
         config->turrets.fire_point_offset = FTransform{FVector{100., 200., 300.}};
         invoke(*first, TEXT("apply_asset_configuration_to_all_instances"));
         for (auto* const proxy : {first, second}) {
-            TestRunner->TestEqual(
-                TEXT("Current turret detection radius applied"),
-                proxy->FindComponentByClass<USphereComponent>()->GetUnscaledSphereRadius(),
-                4321.f);
+            auto const* preview{proxy->FindComponentByClass<USphereComponent>()};
+            TestRunner->TestEqual(TEXT("Turret preview uses its selected weapon range"),
+                                  preview->GetUnscaledSphereRadius(),
+                                  proxy == second ? 1850.f : 4321.f);
+            TestRunner->TestTrue(TEXT("Beam range is measured from the muzzle"),
+                                 preview->GetRelativeLocation().Equals(
+                                     proxy == second
+                                         ? config->turrets.fire_point_offset.GetLocation()
+                                         : FVector::ZeroVector));
             TestRunner->TestTrue(
                 TEXT("Current turret fire point applied"),
                 proxy->FindComponentByClass<UArrowComponent>()->GetRelativeTransform().Equals(

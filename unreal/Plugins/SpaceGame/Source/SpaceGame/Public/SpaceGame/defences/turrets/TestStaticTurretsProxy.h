@@ -15,6 +15,12 @@ class USceneComponent;
 class UArrowComponent;
 
 namespace ioj {
+UENUM()
+enum class ETurretWeapon : uint8 {
+    Projectile,
+    Beam,
+};
+
 UCLASS()
 class ATestStaticTurretsProxy : public AActor {
   public:
@@ -26,11 +32,15 @@ class ATestStaticTurretsProxy : public AActor {
     void set_level_config_asset(USpaceGameLevelConfig* const config) noexcept {
         level_config_asset = config;
     }
-    void set_preview_radius(float radius) { preview_radius_ = radius; }
+    void set_preview_ranges(float detection_radius, float beam_distance) {
+        preview_radius_ = detection_radius;
+        preview_beam_distance_ = beam_distance;
+    }
     void set_team(ETestTeam const new_team) noexcept { team = new_team; }
 
   protected:
     float preview_radius_{sim::TurretSimConfig{}.detection_radius};
+    float preview_beam_distance_{sim::TurretSimConfig{}.beam_max_distance.get()};
 
     void OnConstruction(FTransform const& transform) override;
     void configure_component(UPrimitiveComponent& component);
@@ -81,8 +91,25 @@ class ATestStaticTurretsProxy : public AActor {
     UPROPERTY(EditAnywhere, Category = "Level Authoring", meta = (ClampMin = "1"))
     TOptional<int32> health;
 
-    UPROPERTY(EditAnywhere, Category = "Level Authoring", meta = (ClampMin = "0"))
+    UPROPERTY(EditAnywhere, Category = "Level Authoring")
+    ETurretWeapon weapon{ETurretWeapon::Projectile};
+
+    UPROPERTY(EditAnywhere,
+              Category = "Level Authoring",
+              meta = (ClampMin = "0", EditCondition = "weapon == ETurretWeapon::Projectile"))
     TOptional<int32> laser_damage;
+
+    UPROPERTY(EditAnywhere,
+              Category = "Level Authoring",
+              meta = (ClampMin = "0", EditCondition = "weapon == ETurretWeapon::Beam"))
+    TOptional<int32> beam_damage_per_tick;
+
+    UPROPERTY(EditAnywhere,
+              Category = "Level Authoring",
+              meta = (ClampMin = "0",
+                      DisplayName = "Beam Max Distance (cm)",
+                      EditCondition = "weapon == ETurretWeapon::Beam"))
+    TOptional<float> beam_max_distance;
 };
 
 } // namespace ioj

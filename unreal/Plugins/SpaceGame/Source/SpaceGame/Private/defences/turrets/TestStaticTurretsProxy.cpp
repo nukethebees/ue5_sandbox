@@ -56,7 +56,12 @@ void ATestStaticTurretsProxy::apply_actor_configuration() {
     auto const* actor_config{&level_config_asset->turrets};
 
     mesh->SetStaticMesh(actor_config->mesh);
-    detection->SetSphereRadius(preview_radius_);
+    auto const radius{weapon == ETurretWeapon::Beam ? beam_max_distance.Get(preview_beam_distance_)
+                                                    : preview_radius_};
+    detection->SetSphereRadius(radius);
+    detection->SetRelativeLocation(weapon == ETurretWeapon::Beam
+                                       ? actor_config->fire_point_offset.GetLocation()
+                                       : FVector::ZeroVector);
     fire_point->SetRelativeTransform(actor_config->fire_point_offset);
     detection->SetVisibility(actor_config->show_collision);
 
@@ -90,12 +95,14 @@ void ATestStaticTurretsProxy::apply_asset_configuration_to_all_instances() {
     auto* const config{level_config_asset.Get()};
     FScopedTransaction const transaction{
         NSLOCTEXT("TurretProxy", "ApplyAll", "Apply configuration to all turrets")};
-    for_each_instance(*this, [config, radius = preview_radius_](ThisClass& proxy) {
-        proxy.Modify();
-        proxy.set_level_config_asset(config);
-        proxy.set_preview_radius(radius);
-        proxy.apply_asset_configuration();
-    });
+    for_each_instance(
+        *this,
+        [config, radius = preview_radius_, beam_radius = preview_beam_distance_](ThisClass& proxy) {
+            proxy.Modify();
+            proxy.set_level_config_asset(config);
+            proxy.set_preview_ranges(radius, beam_radius);
+            proxy.apply_asset_configuration();
+        });
 }
 
 #endif
