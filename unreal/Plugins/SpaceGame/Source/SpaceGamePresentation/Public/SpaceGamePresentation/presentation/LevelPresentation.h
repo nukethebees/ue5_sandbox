@@ -18,6 +18,7 @@ struct SPACEGAMEPRESENTATION_API FLevelPresentationComponents {
     auto is_valid() const -> bool;
 
     USandboxISMCComponent* lasers{};
+    UInstancedStaticMeshComponent* beams{};
     UInstancedStaticMeshComponent* capital_ships{};
     USandboxISMCComponent* fighters{};
     UInstancedStaticMeshComponent* repair_craft{};
@@ -52,6 +53,8 @@ struct SPACEGAMEPRESENTATION_API FLevelPresentation {
     FSpinnerPresentation spinners;
     FDelayedNiagaraSpawns effects;
   private:
+    void update_beams(presentation::LevelFrame const& frame);
+    UInstancedStaticMeshComponent& beams_;
     UInstancedStaticMeshComponent& repair_craft_;
     TOptional<FPlayerPresentation> player_;
 };

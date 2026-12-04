@@ -109,6 +109,9 @@ struct SPACEGAMEPRESENTATION_API FRepairCraftConfig {
 
     UPROPERTY(EditAnywhere, Category = "Visuals")
     TObjectPtr<UStaticMesh> mesh{nullptr};
+
+    UPROPERTY(EditAnywhere, Category = "Visuals", meta = (ClampMin = "0.1", Units = "cm"))
+    float beam_radius{30.f};
 };
 
 USTRUCT(BlueprintType)
@@ -117,6 +120,9 @@ struct SPACEGAMEPRESENTATION_API FTurretConfig {
 
     UPROPERTY(EditAnywhere, Category = "Visuals")
     TObjectPtr<UStaticMesh> mesh{nullptr};
+
+    UPROPERTY(EditAnywhere, Category = "Visuals", meta = (ClampMin = "0.1", Units = "cm"))
+    float beam_radius{15.f};
 
     UPROPERTY(EditAnywhere, Category = "Visuals")
     TObjectPtr<UNiagaraSystem> death_effect{nullptr};

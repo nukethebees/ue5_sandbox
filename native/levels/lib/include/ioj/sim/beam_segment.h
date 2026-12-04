@@ -3,10 +3,10 @@
 #include <ioj/levels/team.h>
 #include <ioj/math_types.h>
 
-namespace ioj::sim::turrets {
+namespace ioj::sim {
 struct BeamSegment {
-    Vector3f muzzle;
-    Vector3f target;
+    Vector3f start;
+    Vector3f end;
     Team team;
 };
 }

@@ -1,9 +1,9 @@
 #pragma once
 #include <ioj/frame_memory_resource.h>
+#include <ioj/sim/beam_segment.h>
 #include <ioj/sim/entities/entity_frame_changes.h>
 #include <ioj/sim/entities/entity_tables.h>
 #include <ioj/sim/levels/level_spawn_tables.h>
-#include <ioj/sim/turrets/beam_segment.h>
 #include <ioj/sim/turrets/phase_inputs.h>
 #include <ioj/sim/turrets/turret_entity_data.h>
 #include <ioj/sim/turrets/turret_sim_config.h>

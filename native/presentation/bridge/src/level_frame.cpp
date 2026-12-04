@@ -172,6 +172,8 @@ auto level_frame(sim::LevelSim const& level) -> presentation::LevelFrame {
         .fighter_targets = {fighters.target_ids(), vectors(fighters.view_target_locations())},
         .turret_rotations = rotations(turrets.view_rotations()),
         .turret_targets = {turrets.target_ids(), vectors(turrets.view_target_locations())},
+        .turret_beams = view.turrets().beam_segments(),
+        .repair_beams = view.repair_craft().beam_segments(),
         .spinner_yaws = spinners.yaws(),
         .repair_craft_rotations = rotations(repairs.view_rotations()),
         .lasers = {vectors(lasers.view_locations()),

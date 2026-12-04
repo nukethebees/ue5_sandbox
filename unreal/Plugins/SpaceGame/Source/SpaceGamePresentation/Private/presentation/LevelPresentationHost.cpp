@@ -8,7 +8,7 @@
 
 namespace ioj {
 auto FLevelPresentationComponents::is_valid() const -> bool {
-    return IsValid(lasers) && IsValid(capital_ships) && IsValid(fighters) &&
+    return IsValid(lasers) && IsValid(beams) && IsValid(capital_ships) && IsValid(fighters) &&
            IsValid(repair_craft) && IsValid(turrets) && IsValid(spinners) && IsValid(sparks) &&
            IsValid(soft_targets) && IsValid(collision_grid);
 }
@@ -60,7 +60,8 @@ void FLevelPresentationHost::reset() {
     components_.lasers->clear_instances();
     components_.fighters->clear_instances();
     components_.sparks->clear_sparks();
-    for (auto* const component : {components_.capital_ships,
+    for (auto* const component : {components_.beams,
+                                  components_.capital_ships,
                                   components_.turrets,
                                   components_.repair_craft,
                                   components_.spinners,

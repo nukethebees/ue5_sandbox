@@ -9,6 +9,7 @@
 #include <SpaceGame/ships/player/SpaceGamePlayerController.h>
 #include <SpaceGame/ships/player/TestSpaceShip.h>
 #include <SpaceGamePresentation/audio/GameAudio.h>
+#include <SpaceGamePresentation/entities/TestBatchActorCore.h>
 #include <SpaceGameRendering/SparkRendererComponent.h>
 #include <SpaceGameSimulation/support/logging/SandboxLogCategories.h>
 
@@ -19,11 +20,14 @@
 #include <Components/InstancedStaticMeshComponent.h>
 #include <CoreGlobals.h>
 #include <Engine/GameInstance.h>
+#include <Engine/StaticMesh.h>
 #include <Engine/World.h>
 #include <EngineUtils.h>
 #include <Kismet/GameplayStatics.h>
+#include <Materials/MaterialInterface.h>
 #include <Misc/Paths.h>
 #include <SandboxISMCComponent.h>
+#include <UObject/ConstructorHelpers.h>
 
 #include <expected>
 #include <optional>
@@ -40,6 +44,8 @@ ATestBatchOrchestrator::ATestBatchOrchestrator() {
     RootComponent = collision_grid_visualization;
     laser_instances_ = CreateDefaultSubobject<USandboxISMCComponent>(TEXT("Lasers"));
     laser_instances_->SetupAttachment(RootComponent);
+    beam_instances_ = CreateDefaultSubobject<UInstancedStaticMeshComponent>(TEXT("Beams"));
+    beam_instances_->SetupAttachment(RootComponent);
     spark_renderer_ = CreateDefaultSubobject<USparkRendererComponent>(TEXT("Sparks"));
     spark_renderer_->SetupAttachment(RootComponent);
     capital_instances_ =
@@ -59,6 +65,15 @@ ATestBatchOrchestrator::ATestBatchOrchestrator() {
     soft_target_instances_->SetupAttachment(RootComponent);
 
     set_actor_component_mobility(*this, EComponentMobility::Static);
+    static ConstructorHelpers::FObjectFinder<UStaticMesh> const cylinder{
+        TEXT("/Engine/BasicShapes/Cylinder.Cylinder")};
+    static ConstructorHelpers::FObjectFinder<UMaterialInterface> const beam_material{
+        TEXT("/SpaceGame/Generated/Materials/M_TurretBeam.M_TurretBeam")};
+    batch::configure_ismc(*beam_instances_,
+                          {.mobility = EComponentMobility::Movable,
+                           .mesh = cylinder.Object.Get(),
+                           .material = beam_material.Object.Get(),
+                           .num_custom_data_floats = 3});
     laser_instances_->SetMobility(EComponentMobility::Movable);
     fighter_instances_->SetMobility(EComponentMobility::Movable);
     repair_craft_instances_->SetMobility(EComponentMobility::Movable);
@@ -253,6 +268,7 @@ auto ATestBatchOrchestrator::initialize_level(presentation::LevelInit const& lev
 /* **************************************** */
 void ATestBatchOrchestrator::bind_presentation_components() {
     presentation_host_.bind_components({.lasers = laser_instances_,
+                                        .beams = beam_instances_,
                                         .capital_ships = capital_instances_,
                                         .fighters = fighter_instances_,
                                         .repair_craft = repair_craft_instances_,

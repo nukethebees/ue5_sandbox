@@ -94,6 +94,9 @@ class SPACEGAME_API ATestBatchOrchestrator : public AActor {
     TObjectPtr<USandboxISMCComponent> laser_instances_;
 
     UPROPERTY(VisibleAnywhere, Category = "Sandbox|Presentation")
+    TObjectPtr<UInstancedStaticMeshComponent> beam_instances_;
+
+    UPROPERTY(VisibleAnywhere, Category = "Sandbox|Presentation")
     TObjectPtr<USparkRendererComponent> spark_renderer_;
 
     UPROPERTY(VisibleAnywhere, Category = "Sandbox|Presentation")

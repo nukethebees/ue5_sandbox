@@ -1,5 +1,6 @@
 #pragma once
 
+#include <ioj/sim/beam_segment.h>
 #include <ioj/sim/capital_ships/capital_entity_data.h>
 #include <ioj/sim/entities/entity_id.h>
 #include <ioj/sim/levels/level_spawn_tables.h>
@@ -31,10 +32,14 @@ struct Sim {
     Sim(RepairCraftSimConfig config, std::pmr::memory_resource& memory)
         : config_{config}
         , entities_{memory}
-        , pulses_{&memory} {}
+        , pulses_{&memory}
+        , beam_segments_{&memory} {}
 
     [[nodiscard]] auto get_entities() const -> RepairCraftEntityData::CompactConstView {
         return entities_.const_view();
+    }
+    [[nodiscard]] auto beam_segments() const noexcept -> std::span<BeamSegment const> {
+        return beam_segments_;
     }
 
     auto spawn(LevelRepairCraftSpawnEvents::CompactConstView spawns, SpawnContext context)
@@ -57,10 +62,12 @@ struct Sim {
     struct RepairPulse {
         EntityId craft;
         EntityId capital;
+        BeamSegment beam;
     };
 
     RepairCraftSimConfig config_;
     RepairCraftEntityData entities_;
     std::pmr::vector<RepairPulse> pulses_;
+    std::pmr::vector<BeamSegment> beam_segments_;
 };
 }

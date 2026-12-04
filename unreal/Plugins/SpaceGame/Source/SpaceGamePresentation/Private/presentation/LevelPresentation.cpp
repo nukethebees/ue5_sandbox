@@ -135,6 +135,7 @@ FLevelPresentation::FLevelPresentation(FLevelPresentationComponents const& compo
     , capital_ship_fighters{*components.fighters}
     , turrets{*components.turrets}
     , spinners{*components.spinners}
+    , beams_{*components.beams}
     , repair_craft_{*components.repair_craft} {
     check(player_resources.IsSet() == frame.player.has_value());
     if (player_resources.IsSet()) {
@@ -164,6 +165,7 @@ FLevelPresentation::FLevelPresentation(FLevelPresentationComponents const& compo
         UTestTeamVisualData::build_team_colour_cache(config.fighters.team_visual_data);
     lasers.turret_colours_ =
         UTestTeamVisualData::build_team_colour_cache(config.turrets.team_visual_data);
+    update_beams(frame);
     capital_ships.set_niagara_spawner(effects);
     lasers.clear_runtime_state_presentation();
     capital_ships.clear_runtime_state_presentation();
@@ -182,6 +184,55 @@ FLevelPresentation::FLevelPresentation(FLevelPresentationComponents const& compo
     turrets.begin_play_presentation(frame.turrets(), frame.turret_rotations);
     spinners.begin_play_presentation(frame.spinners().locations, frame.spinner_yaws);
     lasers.begin_play_presentation(frame.lasers, config.laser_instance_reserve);
+}
+
+void FLevelPresentation::update_beams(presentation::LevelFrame const& frame) {
+    auto const previous_count{beams_.GetInstanceCount()};
+    if (frame.turret_beams.empty() && frame.repair_beams.empty()) {
+        if (previous_count > 0) {
+            beams_.ClearInstances();
+        }
+        return;
+    }
+
+    auto const mesh_bounds{beams_.GetStaticMesh()->GetBounds()};
+    int32 index{};
+    auto const write_beams{
+        [&](std::span<sim::BeamSegment const> segments, float radius, FTeamColours const& colours) {
+            for (auto const& segment : segments) {
+                FVector const start{to_unreal(segment.start)};
+                FVector const end{to_unreal(segment.end)};
+                auto const delta{end - start};
+                auto const length{delta.Size()};
+                if (length <= UE_SMALL_NUMBER) {
+                    continue;
+                }
+
+                auto const rotation{FQuat::FindBetweenNormals(FVector::UpVector, delta / length)};
+                FVector const scale{radius / mesh_bounds.BoxExtent.X,
+                                    radius / mesh_bounds.BoxExtent.Y,
+                                    length / (2.0 * mesh_bounds.BoxExtent.Z)};
+                auto const centre{(start + end) * 0.5};
+                FTransform const transform{
+                    rotation, centre - rotation.RotateVector(mesh_bounds.Origin * scale), scale};
+                if (index < previous_count) {
+                    beams_.UpdateInstanceTransform(index, transform, true, false, true);
+                } else {
+                    beams_.AddInstance(transform, true);
+                }
+
+                auto const colour{colours[to_unreal(segment.team)]};
+                float const rgb[]{colour.R, colour.G, colour.B};
+                beams_.SetCustomData(index, rgb, false);
+                ++index;
+            }
+        }};
+    write_beams(frame.turret_beams, config.turrets.beam_radius, lasers.turret_colours_);
+    write_beams(frame.repair_beams, config.repair_craft.beam_radius, lasers.fighter_colours_);
+    for (auto tail{previous_count - 1}; tail >= index; --tail) {
+        beams_.RemoveInstance(tail);
+    }
+    beams_.MarkRenderStateDirty();
 }
 
 void FLevelPresentation::tick(float const dt, presentation::LevelFrame const& frame) {
@@ -209,6 +260,7 @@ void FLevelPresentation::tick(float const dt, presentation::LevelFrame const& fr
         player_->tick(*frame.player, frame.events.player);
     }
     auto const& events{frame.events};
+    update_beams(frame);
     update_repair_craft(repair_craft_, frame, *config.fighters.team_visual_data);
     capital_ships.update_visual_data(events.capital_changes);
     capital_ships.trigger_death_effects(events.ticks, events.victims, events.death_locations);

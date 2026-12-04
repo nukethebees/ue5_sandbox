@@ -1,0 +1,12 @@
+(material M_TurretBeam
+  (asset "/SpaceGame/Generated/Materials/M_TurretBeam")
+  (domain surface)
+  (blend opaque)
+  (shading unlit)
+  (usage instanced-static-meshes)
+
+  (parameter scalar EmissiveStrength 25.0)
+  (let red (per-instance-custom-data 0))
+  (let green (per-instance-custom-data 1))
+  (let blue (per-instance-custom-data 2))
+  (emissive (* (float3 red green blue) EmissiveStrength)))

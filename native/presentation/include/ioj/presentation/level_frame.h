@@ -6,6 +6,7 @@
 #include <ioj/presentation/player_flight_hud_data.h>
 #include <ioj/presentation/player_status_hud_data.h>
 #include <ioj/presentation/sampled_speed_hud_view.h>
+#include <ioj/sim/beam_segment.h>
 #include <ioj/sim/entities/entity_frame_change.h>
 #include <ioj/sim/entities/team_entity_array.h>
 #include <ioj/sim/lasers/laser_source.h>
@@ -98,6 +99,8 @@ struct LevelFrame {
     TargetView fighter_targets;
     rotators3f::ConstView turret_rotations;
     TargetView turret_targets;
+    std::span<sim::BeamSegment const> turret_beams;
+    std::span<sim::BeamSegment const> repair_beams;
     std::span<float const> spinner_yaws;
     rotators3f::ConstView repair_craft_rotations;
     LaserView lasers;

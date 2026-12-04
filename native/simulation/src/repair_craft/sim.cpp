@@ -94,6 +94,7 @@ void Sim::apply_movement(float const dt,
     auto const targets{rows.target_ids()};
     auto const headings{rows.view_rotations().resolve()};
     auto const positions{tables.locations.view<type>()};
+    auto const teams{rows.teams()};
     auto const velocities{tables.velocities.view<type>()};
     auto const cap_positions{tables.locations.const_view<EntityType::CapitalShip>()};
     auto const cap_handles{tables.lookups.for_type(EntityType::CapitalShip).entries()};
@@ -139,7 +140,10 @@ void Sim::apply_movement(float const dt,
             }
         }
 
-        pulses_.push_back({id, target});
+        auto const start{Vector3f{position}};
+        auto const nearest{clamped(start, capital.min, capital.max)};
+        auto const end{nearest == start ? (capital.min + capital.max) * 0.5f : nearest};
+        pulses_.push_back({id, target, {start, end, teams[row]}});
     }
 }
 
@@ -155,16 +159,22 @@ void Sim::resolve(EntityTables& tables,
                           healths,
                           removals,
                           deaths);
+    beam_segments_.clear();
+    auto const repair_amount{config_.repair_per_tick.get()};
+    if (repair_amount == 0) {
+        return;
+    }
+
     auto const capital_health{tables.health.view<EntityType::CapitalShip>()};
-    for (auto const pulse : pulses_) {
+    for (auto const& pulse : pulses_) {
         auto const health{capital_health.health(pulse.capital)};
         if (is_dead(healths.health(pulse.craft)) || is_dead(health) || health >= ceiling) {
             continue;
         }
 
-        auto const amount{
-            std::min(config_.repair_per_tick.get(), ceiling.value() - health.value())};
+        auto const amount{std::min(repair_amount, ceiling.value() - health.value())};
         capital_health.set_health(pulse.capital, Health{health.value() + amount});
+        beam_segments_.push_back(pulse.beam);
     }
 }
 
