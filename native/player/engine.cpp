@@ -5,7 +5,6 @@
 #include <ioj/settings/screen_resolution.h>
 #include <ioj/settings/window_display_settings.h>
 
-#include <algorithm>
 #include <filesystem>
 #include <format>
 #include <iterator>
@@ -43,11 +42,9 @@ auto initial_display(std::optional<LaunchDisplayMode> requested_mode,
     switch (*requested_mode) {
         case LaunchDisplayMode::Headless:
             return std::nullopt;
-        case LaunchDisplayMode::Windowed: {
-            ScreenResolution const capped{std::min(saved.resolution.width, startup_size.width),
-                                          std::min(saved.resolution.height, startup_size.height)};
-            return WindowDisplaySettings{GameWindowMode::Windowed, window_size.value_or(capped)};
-        }
+        case LaunchDisplayMode::Windowed:
+            return WindowDisplaySettings{GameWindowMode::Windowed,
+                                         window_size.value_or(saved.resolution)};
         case LaunchDisplayMode::Borderless:
             return WindowDisplaySettings{GameWindowMode::Borderless, {}};
     }
