@@ -3,6 +3,7 @@
 #include <ioj/sim/entities/entity_frame_changes.h>
 #include <ioj/sim/entities/entity_tables.h>
 #include <ioj/sim/levels/level_spawn_tables.h>
+#include <ioj/sim/turrets/beam_segment.h>
 #include <ioj/sim/turrets/phase_inputs.h>
 #include <ioj/sim/turrets/turret_entity_data.h>
 #include <ioj/sim/turrets/turret_sim_config.h>
@@ -10,6 +11,7 @@
 #include <cstdint>
 #include <memory_resource>
 #include <span>
+#include <vector>
 
 namespace ioj::sim {
 struct SpawnContext;
@@ -30,7 +32,8 @@ struct Sim {
     using EntityStorage = TurretEntityData;
 
     explicit Sim(std::pmr::memory_resource& memory = *std::pmr::get_default_resource())
-        : entities_{memory} {}
+        : entities_{memory}
+        , beam_segments_{&memory} {}
     Sim(Sim const&) = delete;
     Sim(Sim&&) = delete;
     auto operator=(Sim const&) -> Sim& = delete;
@@ -45,6 +48,7 @@ struct Sim {
     // Accessors
     /* **************************************** */
     auto num_instances() const noexcept -> std::uint32_t;
+    auto beam_segments() const noexcept -> std::span<BeamSegment const> { return beam_segments_; }
 
   private:
     /* **************************************** */
@@ -79,7 +83,8 @@ struct Sim {
     /* **************************************** */
     // Attacking
     /* **************************************** */
-    void fire_at_enemies(ThinkingInputs const inputs);
+    void fire_projectiles(ThinkingInputs inputs, std::span<std::uint32_t const> rows);
+    void fire_beams(ThinkingInputs inputs, std::span<std::uint32_t const> rows);
     auto disengage_radius() const -> float;
 
     /* **************************************** */
@@ -97,6 +102,7 @@ struct Sim {
     TurretSimConfig config_{};
 
     EntityStorage entities_{};
+    std::pmr::vector<BeamSegment> beam_segments_;
     std::int32_t target_refresh_next_offset_{0};
 };
 } // namespace ioj::sim::turrets

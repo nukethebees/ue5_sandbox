@@ -11,6 +11,7 @@
 #include "ioj/sim/entities/health.h"
 #include "ioj/sim/levels/level_entity_ref.h"
 #include "ioj/sim/levels/level_event_count.h"
+#include "ioj/sim/turrets/turret_weapon.h"
 #include "ioj/single_allocation/column_types.h"
 #include "ioj/single_allocation/compact_view.h"
 #include "ioj/single_allocation/layout.h"
@@ -345,7 +346,10 @@ using Columns =
                                       soa_storage_detail::NestedColumn<rotators3f::Schema>,
                                       ::ioj::Team,
                                       Health,
-                                      ioj::NonNegative<std::int32_t>>;
+                                      ioj::NonNegative<std::int32_t>,
+                                      TurretWeapon,
+                                      std::int32_t,
+                                      float>;
 using Pointers = Columns::pointers;
 
 struct Schema
@@ -363,7 +367,10 @@ struct Schema
                     rotations_view.rolls(),
                     source.teams(),
                     source.healths(),
-                    source.laser_damages());
+                    source.laser_damages(),
+                    source.weapons(),
+                    source.beam_damage_per_tick(),
+                    source.beam_max_distances());
     }
     auto entity_indices(this ColumnReceiver auto&& self) { return column_at<0>(self); }
     auto view_locations(this ColumnReceiver auto&& self) { return column_at<1>(self); }
@@ -371,6 +378,9 @@ struct Schema
     auto teams(this ColumnReceiver auto&& self) { return column_at<3>(self); }
     auto healths(this ColumnReceiver auto&& self) { return column_at<4>(self); }
     auto laser_damages(this ColumnReceiver auto&& self) { return column_at<5>(self); }
+    auto weapons(this ColumnReceiver auto&& self) { return column_at<6>(self); }
+    auto beam_damage_per_tick(this ColumnReceiver auto&& self) { return column_at<7>(self); }
+    auto beam_max_distances(this ColumnReceiver auto&& self) { return column_at<8>(self); }
 };
 
 /* **************************************** */
@@ -398,6 +408,9 @@ struct Layout : Pointers::apply<single_allocation_layout::ColumnLayouts> {
     static constexpr std::size_t teams_column{7ULL};
     static constexpr std::size_t healths_column{8ULL};
     static constexpr std::size_t laser_damages_column{9ULL};
+    static constexpr std::size_t weapons_column{10ULL};
+    static constexpr std::size_t beam_damage_per_tick_column{11ULL};
+    static constexpr std::size_t beam_max_distances_column{12ULL};
 };
 
 /* **************************************** */
@@ -430,6 +443,9 @@ static_assert(soa_storage_detail::validate_compact_view<CompactView>());
 // teams: ::ioj::Team
 // healths: Health
 // laser_damages: ioj::NonNegative<std::int32_t>
+// weapons: ioj::sim::TurretWeapon
+// beam_damage_per_tick: std::int32_t
+// beam_max_distances: float
 struct LevelTurretSpawnEvents
     : soa_storage_detail::OwnerRowOperations<
           LevelTurretSpawnEvents,

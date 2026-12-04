@@ -262,6 +262,7 @@
 (type input_level_id :spelling "ioj::levels::LevelId" :header "ioj/levels/identifiers.h")
 
 (type input_optional_health :spelling "std::optional<ioj::settings::PositiveHealth>" :header "ioj/settings/simulation_constraints.h")
+(type input_optional_turret_weapon :spelling "std::optional<ioj::sim::TurretWeapon>" :header "ioj/sim/turrets/turret_weapon.h")
 (type input_optional_nonnegative_int :spelling "std::optional<ioj::NonNegative<std::int32_t>>" :header "ioj/constrained_numbers.h")
 (type input_optional_delay :spelling "std::optional<ioj::NonNegativeFinite<float>>" :header "ioj/constrained_numbers.h")
 (type nonnegative_double :spelling "ioj::NonNegativeFinite<double>" :header "ioj/constrained_numbers.h")

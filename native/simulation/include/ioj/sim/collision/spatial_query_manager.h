@@ -64,7 +64,8 @@ struct SpatialQueryManager {
                                       vectors3f::ConstView end_locations,
                                       std::span<EntityId const> targets,
                                       std::span<LineQueryResult> has_los,
-                                      FrameMemoryResource* scratch_resource) const;
+                                      FrameMemoryResource* scratch_resource,
+                                      std::span<EntityId const> ignored_entities = {}) const;
     void have_clear_lines(vectors3f::ConstView start_locations,
                           vectors3f::ConstView end_locations,
                           std::span<LineQueryResult> clear_lines,

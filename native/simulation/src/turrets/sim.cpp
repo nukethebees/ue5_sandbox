@@ -8,9 +8,11 @@
 #include <ioj/parallel_for.h>
 #include <ioj/periodic_tick_countdown.h>
 #include <ioj/projectile_intercept.h>
+#include <ioj/quaternion.h>
 #include <ioj/rotator_math.h>
 #include <ioj/sim/batch_operations.h>
 #include <ioj/sim/collision/spatial_query_manager.h>
+#include <ioj/sim/collision/trace_hits.h>
 #include <ioj/sim/damage_queue.h>
 #include <ioj/sim/deterministic_bias.h>
 #include <ioj/sim/entities/entity_death_info.h>
@@ -23,6 +25,7 @@
 #include <ioj/sim/profiling.h>
 #include <ioj/sim/sim_clock.h>
 #include <ioj/sim/turrets/turret_sim_config.h>
+#include <ioj/sim/turrets/turret_weapon.h>
 #include <ioj/vector_math.h>
 #include <ioj/vector_normalization.h>
 #include <ioj/vectors3f.h>
@@ -84,11 +87,21 @@ auto Sim::register_turrets(LevelTurretSpawnEvents::CompactConstView const spawn_
     auto const spawn_data_laser_damages{spawn_data.laser_damages()};
     auto const spawn_data_rotations{spawn_data.view_rotations().resolve()};
     auto const spawn_data_healths{spawn_data.healths()};
+    auto const added{entities.view(first_new_index, n_to_add)};
+    std::ranges::copy(spawn_data.weapons(), added.weapons().begin());
+    std::ranges::copy(spawn_data.beam_max_distances(), added.beam_max_distances().begin());
+    std::ranges::copy(spawn_data.beam_damage_per_tick(), added.beam_damage_per_tick().begin());
+    auto const weapons{entities.weapons()};
 
     for (std::uint32_t local_index{}; local_index < n_to_add; ++local_index) {
         auto const index{first_new_index + local_index};
         auto const location{vector_at(spawn_data_locations, local_index)};
-        set_vector(entities_fire_point_locations, index, location + config_.fire_point_offset);
+        auto const offset{
+            weapons[index] == TurretWeapon::Beam
+                ? rotate_vector(to_quaternion(rotation_at(spawn_data_rotations, local_index)),
+                                config_.fire_point_offset)
+                : config_.fire_point_offset};
+        set_vector(entities_fire_point_locations, index, location + offset);
         entities_teams[index] = spawn_data_teams[local_index];
         entities_laser_damages[index] = spawn_data_laser_damages[local_index];
         entities_target_refresh_countdowns_periods[index] = target_refresh_tick_period;
@@ -202,7 +215,24 @@ void Sim::refresh_target_data(ThinkingInputs const inputs) {
 void Sim::generate_fire_commands(ThinkingInputs const inputs) {
     SANDBOX_PROFILE_SCOPE("turrets::Sim::generate_fire_commands");
 
-    fire_at_enemies(inputs);
+    beam_segments_.clear();
+    FrameArray<std::uint32_t> projectile_rows{&inputs.scratch_resource};
+    FrameArray<std::uint32_t> beam_rows{&inputs.scratch_resource};
+    auto const weapons{entities_.const_view().weapons()};
+    auto const count{num_instances()};
+    for (std::uint32_t row{}; row < count; ++row) {
+        switch (weapons[row]) {
+            case TurretWeapon::Projectile:
+                projectile_rows.add(row);
+                break;
+            case TurretWeapon::Beam:
+                beam_rows.add(row);
+                break;
+        }
+    }
+
+    fire_projectiles(inputs, projectile_rows.view());
+    fire_beams(inputs, beam_rows.view());
 }
 
 // Resolution
@@ -269,6 +299,7 @@ void Sim::perform_search_on_slice(std::uint32_t const begin,
     std::array<float, max_candidates> candidate_zs;
     std::array<LineQueryResult, max_candidates> line_of_sight_storage;
     std::array<EntityId, max_candidates> target_storage;
+    std::array<EntityId, max_candidates> ignored_emitters;
     auto const target_capacity{std::span{target_storage}};
     auto const line_of_sight_capacity{std::span{line_of_sight_storage}};
     auto const entities{entities_.view()};
@@ -281,6 +312,9 @@ void Sim::perform_search_on_slice(std::uint32_t const begin,
     auto const turret_teams{entities.teams()};
     auto const fire_point_locations{entities.view_fire_point_locations().resolve()};
     auto const integral_biases{entities.integral_biases()};
+    auto const ids{entities.entity_ids()};
+    auto const weapons{entities.weapons()};
+    auto const beam_ranges{entities.beam_max_distances()};
 
     for (std::uint32_t i{begin}; i < end; ++i) {
         if (!refresh_countdowns.try_consume(i)) {
@@ -295,12 +329,14 @@ void Sim::perform_search_on_slice(std::uint32_t const begin,
         if (!current_target.is_valid()) {
             auto const turret_location{vector_at(locations, i)};
             auto const this_team{turret_teams[i]};
+            auto const muzzle{vector_at(fire_point_locations, i)};
+            auto const beam{weapons[i] == TurretWeapon::Beam};
 
             auto const target_count{inputs.spatial_query_manager.collect_non_team_entities_in_range(
                 inputs.tables.lookups,
-                turret_location,
+                beam ? muzzle : turret_location,
                 this_team,
-                radius,
+                beam ? beam_ranges[i] : radius,
                 target_capacity,
                 scratch_resource)};
 
@@ -322,12 +358,18 @@ void Sim::perform_search_on_slice(std::uint32_t const begin,
             inputs.spatial_query_manager.copy_entity_locations(
                 inputs.tables.lookups, target_ids, candidate_locations_view, scratch_resource);
 
+            std::span<EntityId const> ignored;
+            if (beam) {
+                std::fill_n(ignored_emitters.begin(), target_count, ids[i]);
+                ignored = {ignored_emitters.data(), target_count};
+            }
             inputs.spatial_query_manager.has_line_of_sight_to_targets(
-                vector_at(fire_point_locations, i),
+                muzzle,
                 candidate_locations_view.const_view(),
                 target_ids,
                 has_line_of_sight,
-                scratch_resource);
+                scratch_resource,
+                ignored);
 
             if (target_count > 0) {
                 auto const target_offset{static_cast<std::uint32_t>(
@@ -342,6 +384,9 @@ void Sim::perform_search_on_slice(std::uint32_t const begin,
                         }
 
                         auto const candidate{target_ids[element]};
+                        if (beam && !is_damageable(candidate.entity_type())) {
+                            continue;
+                        }
                         current_target = candidate;
                         break;
                     }
@@ -357,12 +402,12 @@ void Sim::perform_search_on_slice(std::uint32_t const begin,
 /* **************************************** */
 // Attacking
 /* **************************************** */
-void Sim::fire_at_enemies(ThinkingInputs const inputs) {
+void Sim::fire_projectiles(ThinkingInputs const inputs, std::span<std::uint32_t const> rows) {
     auto* const scratch_resource{&inputs.scratch_resource};
 
-    SANDBOX_PROFILE_SCOPE("turrets::Sim::fire_at_enemies");
+    SANDBOX_PROFILE_SCOPE("turrets::Sim::fire_projectiles");
 
-    auto const count{num_instances()};
+    auto const count{static_cast<std::uint32_t>(rows.size())};
     FrameArray<std::uint32_t> candidate_indices{scratch_resource};
     FrameArray<EntityId> hit_ids{scratch_resource};
     Vectors3f starts{*scratch_resource};
@@ -381,7 +426,7 @@ void Sim::fire_at_enemies(ThinkingInputs const inputs) {
     auto const target_locations{entities.view_target_locations().resolve()};
     auto const fire_point_locations{entities.view_fire_point_locations().resolve()};
 
-    for (std::uint32_t index{}; index < count; ++index) {
+    for (auto const index : rows) {
         auto const element{static_cast<std::size_t>(index)};
         auto& target{target_ids[element]};
         auto& remaining{cooldowns[element]};
@@ -408,11 +453,10 @@ void Sim::fire_at_enemies(ThinkingInputs const inputs) {
     }
     hit_ids.set_num(candidate_count);
 
-    inputs.spatial_query_manager.trace_line_of_sight(
-        starts.const_view().resolve(),
-        ends.const_view().resolve(),
-        {hit_ids.data(), static_cast<std::size_t>(candidate_count)},
-        scratch_resource);
+    inputs.spatial_query_manager.trace_line_of_sight(starts.const_view().resolve(),
+                                                     ends.const_view().resolve(),
+                                                     hit_ids.view(),
+                                                     scratch_resource);
 
     auto const target_velocities{entities.view_target_velocities().resolve()};
     auto const laser_damages{entities.laser_damages()};
@@ -452,6 +496,61 @@ void Sim::fire_at_enemies(ThinkingInputs const inputs) {
             set_rotation(laser_rotations, volley, direction_to_rotation(direction));
             set_vector(laser_velocities, volley, Vector3f{0.f, 0.f, 0.f});
         }
+    }
+}
+void Sim::fire_beams(ThinkingInputs const inputs, std::span<std::uint32_t const> rows) {
+    SANDBOX_PROFILE_SCOPE("turrets::Sim::fire_beams");
+    auto& scratch{inputs.scratch_resource};
+    FrameArray<std::uint32_t> firing_rows{&scratch};
+    FrameArray<EntityId> emitters{&scratch};
+    Vectors3f starts{scratch};
+    Vectors3f ends{scratch};
+    auto const entities{entities_.view()};
+    auto const targets{entities.target_ids()};
+    auto const muzzles{entities.view_fire_point_locations().resolve()};
+    auto const locations{entities.view_target_locations().resolve()};
+    auto const ranges{entities.beam_max_distances()};
+    auto const ids{entities.entity_ids()};
+
+    for (auto const row : rows) {
+        if (!targets[row].is_valid()) {
+            continue;
+        }
+
+        auto const muzzle{vector_at(muzzles, row)};
+        auto const target{vector_at(locations, row)};
+        if (size_squared(muzzle - target) > ranges[row] * ranges[row]) {
+            targets[row] = {};
+            continue;
+        }
+
+        firing_rows.add(row);
+        emitters.add(ids[row]);
+        starts.add(muzzle);
+        ends.add(target);
+    }
+
+    auto const count{firing_rows.num()};
+    if (count == 0) {
+        return;
+    }
+
+    TraceHits hits{scratch};
+    hits.set_num(count);
+    inputs.spatial_query_manager.trace_closest_lines(
+        starts.const_view().resolve(), ends.const_view().resolve(), hits.view(), emitters.view());
+    auto const hit_ids{hits.const_view().entities()};
+    auto const damages{entities.beam_damage_per_tick()};
+    auto const teams{entities.teams()};
+    for (std::uint32_t i{}; i < count; ++i) {
+        auto const row{firing_rows[i]};
+        if (hit_ids[i] != targets[row]) {
+            targets[row] = {};
+            continue;
+        }
+
+        inputs.damage.add(targets[row], damages[row], ids[row]);
+        beam_segments_.push_back({vector_at(muzzles, row), vector_at(locations, row), teams[row]});
     }
 }
 auto Sim::disengage_radius() const -> float {

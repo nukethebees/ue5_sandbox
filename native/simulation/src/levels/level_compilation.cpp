@@ -6,6 +6,7 @@
 #include <ioj/sim/expressions/expr_compilation_context.h>
 #include <ioj/sim/levels/level_event_manager.h>
 #include <ioj/sim/sim_time.h>
+#include <ioj/sim/turrets/turret_weapon.h>
 #include <ioj/transform3d.h>
 
 #include <algorithm>
@@ -141,6 +142,11 @@ auto compile_level(LevelDefinition const& level, sim::LevelSimInitData& output)
             turret_events.healths()[row] = entity.health.value_or(turret_config.max_health).get();
             turret_events.laser_damages()[row] = entity.laser_damage.value_or(
                 NonNegative<std::int32_t>::make(turret_config.laser.damage));
+            turret_events.weapons()[row] = entity.weapon.value_or(sim::TurretWeapon::Projectile);
+            turret_events.beam_damage_per_tick()[row] =
+                entity.beam_damage_per_tick.value_or(turret_config.beam_damage_per_tick).get();
+            turret_events.beam_max_distances()[row] =
+                entity.beam_max_distance.value_or(turret_config.beam_max_distance).get();
         } else if (entity.archetype == EntityArchetype::TubeSpinner) {
             auto const row{spinner_end++};
             spinner_events.entity_indices()[row] = entity_index_value;

@@ -248,7 +248,8 @@ void SpatialQueryManager::has_line_of_sight_to_targets(
     vectors3f::ConstView const end_locations,
     std::span<EntityId const> const targets,
     std::span<LineQueryResult> const has_los,
-    FrameMemoryResource* const scratch_resource) const {
+    FrameMemoryResource* const scratch_resource,
+    std::span<EntityId const> const ignored_entities) const {
     SANDBOX_PROFILE_SCOPE("SpatialQueryManager::has_line_of_sight_to_targets");
 
     trace_impl<QueryMode::TargetLineOfSight>(collision_system_.uniform_grid_,
@@ -256,6 +257,7 @@ void SpatialQueryManager::has_line_of_sight_to_targets(
                                              {.end_locations = end_locations,
                                               .scalar_start = start_location,
                                               .targets = targets,
+                                              .ignored_entities = ignored_entities,
                                               .out_flags = has_los});
 }
 

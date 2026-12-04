@@ -6,6 +6,7 @@
 #include <ioj/sim/expressions/expr_evaluation_context.h>
 #include <ioj/sim/expressions/timers.h>
 #include <ioj/sim/levels/level_event_manager.h>
+#include <ioj/sim/turrets/turret_weapon.h>
 
 #include <gtest/gtest.h>
 
@@ -272,7 +273,10 @@ TEST(NativeSimulation, LevelEventSingleAllocationStoragePreservesOrderAcrossMove
                                    {},
                                    Team::Green,
                                    Health{1000},
-                                   NonNegative<std::int32_t>::make(index * 2));
+                                   NonNegative<std::int32_t>::make(index * 2),
+                                   TurretWeapon::Beam,
+                                   index,
+                                   40000.f);
         events.spinner_spawns().add(LevelEntityRef{static_cast<std::uint32_t>(index + 200)},
                                     {static_cast<float>(index), 5.f, 6.f},
                                     static_cast<float>(index * 3),
@@ -291,6 +295,9 @@ TEST(NativeSimulation, LevelEventSingleAllocationStoragePreservesOrderAcrossMove
     EXPECT_EQ(capitals.view_locations().xs()[64], 64.f) << "Capital nested values survive moves";
     EXPECT_EQ(turrets.entity_indices()[64].index(), 164) << "Scheduled turret order is unchanged";
     EXPECT_EQ(turrets.laser_damages()[64], 128) << "Scheduled turret payloads survive moves";
+    EXPECT_EQ(turrets.weapons()[64], TurretWeapon::Beam);
+    EXPECT_EQ(turrets.beam_damage_per_tick()[64], 64);
+    EXPECT_EQ(turrets.beam_max_distances()[64], 40000.f);
     EXPECT_EQ(spinners.entity_indices()[64].index(), 264) << "Spinner event order survives growth";
     EXPECT_EQ(spinners.yaws()[64], 192.f) << "Spinner payloads survive moves";
 }

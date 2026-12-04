@@ -276,8 +276,12 @@ void LevelSim::advance_tick(float const tick_period) {
                     entity_tables_.lookups.for_type(EntityType::CapitalShip).entries(),
                     spatial_queries_.local_entity_bounds());
 
-                turrets::ThinkingInputs const turret_inputs{
-                    entity_tables_, clock_, spatial_queries_, lasers_simulation_, phase_memory};
+                turrets::ThinkingInputs const turret_inputs{entity_tables_,
+                                                            clock_,
+                                                            spatial_queries_,
+                                                            lasers_simulation_,
+                                                            damage_queue_,
+                                                            phase_memory};
                 fighters::ThinkingInputs const fighter_inputs{
                     .entity_tables = entity_tables_,
                     .clock = clock_,

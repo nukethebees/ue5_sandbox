@@ -7,6 +7,7 @@
 #include "ioj/native_soa/storage.h"
 #include "ioj/rotators3f.h"
 #include "ioj/sim/entities/entity_id.h"
+#include "ioj/sim/turrets/turret_weapon.h"
 #include "ioj/single_allocation/column_types.h"
 #include "ioj/single_allocation/compact_view.h"
 #include "ioj/single_allocation/layout.h"
@@ -39,6 +40,9 @@ using Columns =
                                       ::ioj::Team,
                                       double,
                                       std::int32_t,
+                                      TurretWeapon,
+                                      std::int32_t,
+                                      float,
                                       std::int16_t,
                                       std::int16_t,
                                       EntityId,
@@ -65,6 +69,9 @@ struct Schema
                     source.teams(),
                     source.laser_cooldowns(),
                     source.laser_damages(),
+                    source.weapons(),
+                    source.beam_damage_per_tick(),
+                    source.beam_max_distances(),
                     source.target_refresh_countdowns_periods(),
                     source.target_refresh_countdowns_remaining_ticks(),
                     source.target_ids(),
@@ -82,15 +89,18 @@ struct Schema
     auto teams(this ColumnReceiver auto&& self) { return column_at<4>(self); }
     auto laser_cooldowns(this ColumnReceiver auto&& self) { return column_at<5>(self); }
     auto laser_damages(this ColumnReceiver auto&& self) { return column_at<6>(self); }
+    auto weapons(this ColumnReceiver auto&& self) { return column_at<7>(self); }
+    auto beam_damage_per_tick(this ColumnReceiver auto&& self) { return column_at<8>(self); }
+    auto beam_max_distances(this ColumnReceiver auto&& self) { return column_at<9>(self); }
     auto target_refresh_countdowns_periods(this ColumnReceiver auto&& self) {
-        return column_at<7>(self);
+        return column_at<10>(self);
     }
     auto target_refresh_countdowns_remaining_ticks(this ColumnReceiver auto&& self) {
-        return column_at<8>(self);
+        return column_at<11>(self);
     }
-    auto target_ids(this ColumnReceiver auto&& self) { return column_at<9>(self); }
-    auto view_target_locations(this ColumnReceiver auto&& self) { return column_at<10>(self); }
-    auto view_target_velocities(this ColumnReceiver auto&& self) { return column_at<11>(self); }
+    auto target_ids(this ColumnReceiver auto&& self) { return column_at<12>(self); }
+    auto view_target_locations(this ColumnReceiver auto&& self) { return column_at<13>(self); }
+    auto view_target_velocities(this ColumnReceiver auto&& self) { return column_at<14>(self); }
 };
 
 /* **************************************** */
@@ -119,15 +129,18 @@ struct Layout : Pointers::apply<single_allocation_layout::ColumnLayouts> {
     static constexpr std::size_t teams_column{8ULL};
     static constexpr std::size_t laser_cooldowns_column{9ULL};
     static constexpr std::size_t laser_damages_column{10ULL};
-    static constexpr std::size_t target_refresh_countdowns_periods_column{11ULL};
-    static constexpr std::size_t target_refresh_countdowns_remaining_ticks_column{12ULL};
-    static constexpr std::size_t target_ids_column{13ULL};
-    static constexpr std::size_t target_locations_xs_column{14ULL};
-    static constexpr std::size_t target_locations_ys_column{15ULL};
-    static constexpr std::size_t target_locations_zs_column{16ULL};
-    static constexpr std::size_t target_velocities_xs_column{17ULL};
-    static constexpr std::size_t target_velocities_ys_column{18ULL};
-    static constexpr std::size_t target_velocities_zs_column{19ULL};
+    static constexpr std::size_t weapons_column{11ULL};
+    static constexpr std::size_t beam_damage_per_tick_column{12ULL};
+    static constexpr std::size_t beam_max_distances_column{13ULL};
+    static constexpr std::size_t target_refresh_countdowns_periods_column{14ULL};
+    static constexpr std::size_t target_refresh_countdowns_remaining_ticks_column{15ULL};
+    static constexpr std::size_t target_ids_column{16ULL};
+    static constexpr std::size_t target_locations_xs_column{17ULL};
+    static constexpr std::size_t target_locations_ys_column{18ULL};
+    static constexpr std::size_t target_locations_zs_column{19ULL};
+    static constexpr std::size_t target_velocities_xs_column{20ULL};
+    static constexpr std::size_t target_velocities_ys_column{21ULL};
+    static constexpr std::size_t target_velocities_zs_column{22ULL};
 };
 
 /* **************************************** */
@@ -161,6 +174,9 @@ static_assert(soa_storage_detail::validate_compact_view<CompactView>());
 // teams: ::ioj::Team
 // laser_cooldowns: double
 // laser_damages: std::int32_t
+// weapons: ioj::sim::TurretWeapon
+// beam_damage_per_tick: std::int32_t
+// beam_max_distances: float
 // target_refresh_countdowns_periods: std::int16_t
 // target_refresh_countdowns_remaining_ticks: std::int16_t
 // target_ids: EntityId

@@ -43,6 +43,17 @@
     (value FullAuto :value "2" :display-name "Full Auto" :serialized-name "full-auto")
     (projections (cpp))))
 
+(module native_turret_weapon
+  :header "native/levels/lib/include/ioj/sim/turrets/turret_weapon.h"
+  :header-include "ioj/sim/turrets/turret_weapon.h"
+  :namespace ioj::sim
+  (enum TurretWeapon @native_uint8
+    :native-api true
+    :helpers (traits to-serialized-string try-parse-serialized)
+    (value Projectile :value "0" :serialized-name "projectile")
+    (value Beam :value "1" :serialized-name "beam")
+    (projections (cpp))))
+
 (module native_run_end_reason
   :header "native/levels/lib/include/ioj/sim/levels/run_end_reason.h"
   :header-include "ioj/sim/levels/run_end_reason.h"

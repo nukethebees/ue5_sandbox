@@ -10,6 +10,7 @@
 #include "ioj/rotator_types.h"
 #include "ioj/s7/record_schema.h"
 #include "ioj/settings/simulation_constraints.h"
+#include "ioj/sim/turrets/turret_weapon.h"
 #include "ioj/vector_value_math.h"
 
 #include <array>
@@ -34,6 +35,9 @@ struct EntitySpawnDefinition {
     ioj::NonNegativeFinite<double> spawn_time_seconds{};
     std::optional<ioj::settings::PositiveHealth> health{};
     std::optional<ioj::NonNegative<std::int32_t>> laser_damage{};
+    std::optional<ioj::sim::TurretWeapon> weapon{};
+    std::optional<ioj::NonNegative<std::int32_t>> beam_damage_per_tick{};
+    std::optional<ioj::NonNegativeFinite<float>> beam_max_distance{};
     std::optional<ioj::NonNegativeFinite<float>> initial_spawn_delay{};
     std::optional<ioj::NonNegativeFinite<float>> spawn_cooldown{};
     std::optional<ioj::NonNegative<std::int32_t>> initial_fire_point{};
@@ -44,7 +48,7 @@ template <>
 struct RecordSchema<levels::EntitySpawnDefinition> {
     static constexpr std::string_view tag{"entity"};
 
-    static constexpr std::array<std::string_view, 11> field_names{
+    static constexpr std::array<std::string_view, 14> field_names{
         "id",
         "archetype",
         "team",
@@ -53,6 +57,9 @@ struct RecordSchema<levels::EntitySpawnDefinition> {
         "spawn-at",
         "health",
         "laser-damage",
+        "weapon",
+        "beam-damage-per-tick",
+        "beam-max-distance",
         "initial-spawn-delay",
         "spawn-cooldown",
         "initial-fire-point",

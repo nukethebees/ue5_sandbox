@@ -30,6 +30,7 @@ struct ThinkingInputs {
     SimClock const& clock;
     SpatialQueryManager const& spatial_query_manager;
     lasers::Sim& laser_simulation;
+    DamageQueue& damage;
     FrameMemoryResource& scratch_resource;
 };
 
