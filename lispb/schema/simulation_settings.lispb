@@ -128,6 +128,17 @@
     (member repair_craft ioj::settings::MeshBounds :initializer "")
     (member turret ioj::settings::MeshBounds :initializer "")
     (member tube_spinner ioj::settings::MeshBounds :initializer "")
+    (member mine ioj::settings::MeshBounds :initializer "")
+    (member asteroid ioj::settings::MeshBounds :initializer "")
+    (member power_node ioj::settings::MeshBounds :initializer "")
+    (member points_factory ioj::settings::MeshBounds :initializer "")
+    (member resource_building ioj::settings::MeshBounds :initializer "")
+    (member transport ioj::settings::MeshBounds :initializer "")
+    (member turret_power_socket ioj::settings::AttachmentTransform :initializer "")
+    (member power_node_power_socket ioj::settings::AttachmentTransform :initializer "")
+    (member points_factory_power_socket ioj::settings::AttachmentTransform :initializer "")
+    (member resource_building_power_socket ioj::settings::AttachmentTransform :initializer "")
+    (member resource_building_dock_socket ioj::settings::AttachmentTransform :initializer "")
     (member fighter_launch_slots @geometry_transforms :initializer "")
     (member fighter_fire_point_distance float :initializer "")
     (member turret_fire_point @native_vector_3f :initializer "")
@@ -162,6 +173,40 @@
     (member influence_slice_count std::int32_t :initializer 6 :minimum 1 :maximum 64)
     (projections (cpp))))
 
+(module ordnance_settings
+  :header "native/levels/lib/include/ioj/sim/ordnance/settings.h"
+  :header-include "ioj/sim/ordnance/settings.h"
+  :namespace ioj::sim::ordnance
+  (record Settings :comparison equality :generate-member-names true
+    :generate-s7-reader true :generate-s7-writer true :s7-tag "ordnance"
+    (member bomb_speed float :initializer "30000.f" :finite true :nonnegative true)
+    (member bomb_fuse float :initializer "2.f" :finite true :nonnegative true)
+    (member bomb_radius float :initializer "15000.f" :finite true :nonnegative true)
+    (member mine_radius float :initializer "8000.f" :finite true :nonnegative true)
+    (member bomb_damage std::int32_t :initializer 300 :minimum 0)
+    (member mine_damage std::int32_t :initializer 150 :minimum 0)
+    (projections (cpp))))
+
+(module economy_settings
+  :header "native/levels/lib/include/ioj/sim/infrastructure/economy_settings.h"
+  :header-include "ioj/sim/infrastructure/economy_settings.h"
+  :namespace ioj::sim
+  (record EconomySettings :comparison equality :generate-member-names true
+    :generate-s7-reader true :generate-s7-writer true :s7-tag "economy"
+    (member connection_range float :initializer "100000.f" :finite true :nonnegative true)
+    (member supply_range float :initializer "40000.f" :finite true :nonnegative true)
+    (member link_radius float :initializer "1000.f" :finite true :nonnegative true)
+    (member production_period float :initializer "5.f" :finite true :nonnegative true)
+    (member transport_speed float :initializer "10000.f" :finite true :nonnegative true)
+    (member transfer_range float :initializer "1500.f" :finite true :nonnegative true)
+    (member link_damage_per_tick std::int32_t :initializer 250 :minimum 0)
+    (member building_guard_force float :initializer "8.f" :finite true :nonnegative true)
+    (member supplied_guard_force float :initializer "2.f" :finite true :nonnegative true)
+    (member factory_points std::int32_t :initializer 5 :minimum 0)
+    (member pickup_points std::int32_t :initializer 1 :minimum 0)
+    (member delivery_points std::int32_t :initializer 3 :minimum 0)
+    (projections (cpp))))
+
 (module settings_values
   :header "native/levels/lib/include/ioj/settings/settings_values.h"
   :header-include "ioj/settings/settings_values.h"
@@ -170,6 +215,8 @@
     :generate-s7-reader true :generate-s7-writer true :s7-tag "settings"
     (member entity_geometry ioj::settings::EntityGeometry :initializer "")
     (member tick ioj::settings::TickSettings :initializer "")
+    (member ordnance ioj::sim::ordnance::Settings :initializer "")
+    (member economy ioj::sim::EconomySettings :initializer "")
     (member player_ship ioj::sim::PlayerSimConfig :initializer "")
     (member laser_projectiles ioj::sim::LaserSimConfig :initializer "")
     (member capital_ships ioj::sim::CapitalShipSimConfig :initializer "")

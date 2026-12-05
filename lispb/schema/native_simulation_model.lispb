@@ -91,6 +91,7 @@
   (record CollisionGridSpec
     (member dimensions @native_cell_coord)
     (member cell_dimensions @native_vector_3f)
+    (member chunk_side std::uint32_t :initializer 16)
     (projections (cpp))))
 
 (module native_collision_world_aabb
@@ -152,6 +153,7 @@
     (member damage_per_overlap_detection @settings_positive_int :initializer 50)
     (member level_size @native_vector_3f :initializer "2000000.f, 2000000.f, 100000.f" :finite true)
     (member cell_size @native_vector_3f :initializer "5000.f, 5000.f, 20000.f" :finite true)
+    (member chunk_side std::uint32_t :initializer 16)
     (projections (cpp))))
 
 (module native_base_sim_config_fighter_sim_config
@@ -320,6 +322,7 @@
     (value SelectSingle)
     (value SelectBurst3)
     (value SelectFullAuto)
+    (value BombPressed)
     (projections (cpp))))
 
 (module native_player_event_kind

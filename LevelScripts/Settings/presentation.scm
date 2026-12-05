@@ -57,6 +57,12 @@
       :repair-craft (repair-craft-presentation
         :death-bomb (energy-bomb :radius 1600 :duration 1 :colour (colour "#76D3FF")
                                  :intensity 20 :outer-wave-multiplier 1 :glare-strength 0.2))
+      :mine-blast (energy-bomb :duration 0.6 :colour (colour "#FF843D")
+                               :intensity 20 :outer-wave-multiplier 1 :glare-strength 0.2)
+      :player-bomb-blast (energy-bomb :duration 1.2 :colour (colour "#76D3FF")
+                                      :intensity 20 :outer-wave-multiplier 1 :glare-strength 0.2)
+      :asteroid-spin-degrees-per-second 12
+      :power-link-brightness 1
       :laser-projectiles (laser-projectiles-presentation
         :min-cull-distance 0
         :max-cull-distance 50000

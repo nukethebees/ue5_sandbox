@@ -25,7 +25,8 @@ class LevelDefinition {
         , logic_{std::move(components.logic)}
         , entities_{std::move(components.entities)}
         , static_collision_{std::move(components.static_collision)}
-        , settings_{std::move(components.settings)} {}
+        , settings_{std::move(components.settings)}
+        , relationships_{components.relationships} {}
   public:
     [[nodiscard]] static auto make(LevelDefinitionComponents definition)
         -> std::expected<LevelDefinition, Diagnostics>;
@@ -46,6 +47,7 @@ class LevelDefinition {
         return static_collision_;
     }
     [[nodiscard]] auto settings() const -> settings::Settings const& { return settings_; }
+    [[nodiscard]] auto relationships() const -> TeamRelationships const& { return relationships_; }
     // Require an entity ID belonging to this definition.
     [[nodiscard]] auto entity(EntityId const& id) const -> EntitySpawnDefinition const&;
   private:
@@ -57,6 +59,7 @@ class LevelDefinition {
     std::vector<EntitySpawnDefinition> entities_;
     std::vector<WorldAABB> static_collision_;
     settings::Settings settings_;
+    TeamRelationships relationships_;
 };
 #ifdef IOJ_NATIVE_POLICY_ACTIVE
 #pragma clang diagnostic pop

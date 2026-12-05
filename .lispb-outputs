@@ -154,6 +154,11 @@ native/levels/lib/include/ioj/sim/entities/health_type.h
 native/levels/lib/include/ioj/sim/fighters/fighter_sim_config.h
 native/levels/lib/include/ioj/sim/fighters/fighter_sim_config_reader.h
 native/levels/lib/include/ioj/sim/fighters/fighter_sim_config_writer.h
+native/levels/lib/include/ioj/sim/infrastructure/economy_settings.h
+native/levels/lib/include/ioj/sim/infrastructure/economy_settings_reader.h
+native/levels/lib/include/ioj/sim/infrastructure/economy_settings_writer.h
+native/levels/lib/include/ioj/sim/infrastructure/power_node_mode.h
+native/levels/lib/include/ioj/sim/infrastructure/resource_building_mode.h
 native/levels/lib/include/ioj/sim/lasers/laser_hit_details.h
 native/levels/lib/include/ioj/sim/lasers/laser_sim_config.h
 native/levels/lib/include/ioj/sim/lasers/laser_sim_config_reader.h
@@ -167,6 +172,9 @@ native/levels/lib/include/ioj/sim/levels/hud_settings_reader.h
 native/levels/lib/include/ioj/sim/levels/hud_settings_writer.h
 native/levels/lib/include/ioj/sim/levels/level_state.h
 native/levels/lib/include/ioj/sim/levels/run_end_reason.h
+native/levels/lib/include/ioj/sim/ordnance/settings.h
+native/levels/lib/include/ioj/sim/ordnance/settings_reader.h
+native/levels/lib/include/ioj/sim/ordnance/settings_writer.h
 native/levels/lib/include/ioj/sim/player/laser_firing_state.h
 native/levels/lib/include/ioj/sim/player/player_event_kind.h
 native/levels/lib/include/ioj/sim/player/player_input_kind.h
@@ -187,6 +195,9 @@ native/levels/lib/include/ioj/sim/turrets/turret_sim_config.h
 native/levels/lib/include/ioj/sim/turrets/turret_sim_config_reader.h
 native/levels/lib/include/ioj/sim/turrets/turret_sim_config_writer.h
 native/levels/lib/include/ioj/sim/turrets/turret_weapon.h
+native/levels/lib/include/ioj/team_pair.h
+native/levels/lib/include/ioj/team_pair_reader.h
+native/levels/lib/include/ioj/team_relation.h
 native/levels/lib/include/ioj/world_aabb.h
 native/levels/lib/include/ioj/world_aabb_reader.h
 native/levels/lib/include/ioj/world_aabb_writer.h
@@ -226,7 +237,7 @@ native/simulation/include/ioj/sim/direct_damage_events.h
 native/simulation/include/ioj/sim/entities/entity_death_info.h
 native/simulation/include/ioj/sim/entities/entity_frame_changes.h
 native/simulation/include/ioj/sim/entities/entity_history.h
-native/simulation/include/ioj/sim/entities/entity_instance_handle.h
+native/simulation/include/ioj/sim/entities/entity_instance_handle_storage.h
 native/simulation/include/ioj/sim/entities/entity_life_state.h
 native/simulation/include/ioj/sim/expressions/detail/timer_state.h
 native/simulation/include/ioj/sim/expressions/expr_handle.h

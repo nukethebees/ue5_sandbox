@@ -19,11 +19,12 @@ void validate_collision_grid(sim::OverlapResponseConfig const& grid, Diagnostics
         auto const x{levels::grid_axis_count(grid.level_size.x(), grid.cell_size.x())};
         auto const y{levels::grid_axis_count(grid.level_size.y(), grid.cell_size.y())};
         auto const z{levels::grid_axis_count(grid.level_size.z(), grid.cell_size.z())};
-        if (!levels::grid_cell_count_fits(x, y, z)) {
+        if (!levels::chunk_directory_fits(x, y, z, grid.chunk_side)) {
             result.emplace_back(
                 DiagnosticCode::InvalidGridDimensions,
                 "level.settings.collision-grid",
-                "Collision-grid dimensions and cell count must fit in 32-bit integers");
+                "Collision grid requires positive int32 axis counts, a power-of-two chunk side "
+                "from 2 to 64 and at most 256 MiB for both chunk directories");
         }
     }
 }

@@ -272,6 +272,8 @@
 
 (type static_collision_boxes :spelling "std::vector<ioj::WorldAABB>" :header "vector")
 (type input_entities :spelling "std::vector<ioj::levels::EntitySpawnDefinition>" :header "ioj/levels/entity_spawn_definition.h")
+(type input_optional_team :spelling "std::optional<ioj::Team>" :header "ioj/levels/team.h")
+(type input_team_pairs :spelling "std::vector<ioj::TeamPair>" :header "ioj/team_pair.h")
 
 (type input_camera :spelling "std::optional<ioj::levels::LevelCameraDefinition>" :header "ioj/levels/level_camera_definition.h")
 (type input_unlocks :spelling "std::vector<ioj::levels::authoring::UnlockInput>" :header "ioj/levels/authoring/positional_inputs.h")

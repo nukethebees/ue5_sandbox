@@ -10,6 +10,7 @@
 #include "ioj/levels/level_camera_definition_reader.h"
 #include "ioj/s7/field_constraints.h"
 #include "ioj/s7/record_reader.h"
+#include "ioj/team_pair_reader.h"
 #include "ioj/world_aabb_reader.h"
 
 #include <array>

@@ -13,8 +13,10 @@
 #include "ioj/sim/capital_ships/capital_ship_sim_config.h"
 #include "ioj/sim/collision/overlap_response_config.h"
 #include "ioj/sim/fighters/fighter_sim_config.h"
+#include "ioj/sim/infrastructure/economy_settings.h"
 #include "ioj/sim/lasers/laser_sim_config.h"
 #include "ioj/sim/levels/hud_settings.h"
+#include "ioj/sim/ordnance/settings.h"
 #include "ioj/sim/player/player_sim_config.h"
 #include "ioj/sim/repair_craft/repair_craft_sim_config.h"
 #include "ioj/sim/spinners/spinner_sim_config.h"
@@ -25,9 +27,11 @@
 
 namespace ioj::settings {
 struct SettingsValues {
-    static constexpr std::array<std::string_view, 15> member_names{
+    static constexpr std::array<std::string_view, 17> member_names{
         "entity_geometry",
         "tick",
+        "ordnance",
+        "economy",
         "player_ship",
         "laser_projectiles",
         "capital_ships",
@@ -47,6 +51,8 @@ struct SettingsValues {
 
     EntityGeometry entity_geometry{};
     TickSettings tick{};
+    sim::ordnance::Settings ordnance{};
+    sim::EconomySettings economy{};
     sim::PlayerSimConfig player_ship{};
     sim::LaserSimConfig laser_projectiles{};
     sim::CapitalShipSimConfig capital_ships{};
@@ -67,9 +73,11 @@ template <>
 struct RecordSchema<settings::SettingsValues> {
     static constexpr std::string_view tag{"settings"};
 
-    static constexpr std::array<std::string_view, 15> field_names{
+    static constexpr std::array<std::string_view, 17> field_names{
         "entity-geometry",
         "tick",
+        "ordnance",
+        "economy",
         "player-ship",
         "laser-projectiles",
         "capital-ships",

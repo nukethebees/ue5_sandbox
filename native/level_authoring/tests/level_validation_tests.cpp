@@ -63,6 +63,15 @@ TEST(LevelDefinition, ValidatesResolvedCollisionGridSettings) {
         definition = camera_level();
     }
 
+    definition.settings.collision_grid.level_size = {4097.f, 2051.f, 513.f};
+    definition.settings.collision_grid.cell_size = {1.f, 1.f, 1.f};
+    for (auto const side : {16u, 32u}) {
+        definition.settings.collision_grid.chunk_side = side;
+        EXPECT_TRUE(LevelDefinition::make(definition));
+    }
+    definition.settings.collision_grid.chunk_side = 17;
+    expect_error(definition, DiagnosticCode::InvalidGridDimensions);
+    definition.settings.collision_grid.chunk_side = 16;
     definition.settings.collision_grid.level_size = {100000.f, 100000.f, 100000.f};
     definition.settings.collision_grid.cell_size = {1.f, 1.f, 1.f};
     expect_error(definition, DiagnosticCode::InvalidGridDimensions);

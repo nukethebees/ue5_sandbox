@@ -576,6 +576,7 @@ TEST(NativeLevelAuthoringReader, GeneratedRecordsCoexistWithLogicAndSparseSettin
     auto const level{read_test_level(DefinitionReader{}, R"(
       (let ((distance (* 2 500)))
         (level :id 'generated-records :title "Generated records"
+          :relationships (team-relationships (enemies '(blue red)) (friends '(blue green)))
           :camera (camera :look-at '(capital) :distance distance :offset-direction '(-1 0 1))
           :entities (list (entity :id 'capital :archetype 'capital-ship :team 'blue :position '(0 0 0)))
           :settings (merge-settings
@@ -587,6 +588,9 @@ TEST(NativeLevelAuthoringReader, GeneratedRecordsCoexistWithLogicAndSparseSettin
             (initially (start-timer delay 1))
             (on :when (timer-elapsed delay) :do (list (change-points 'red -3) (win 'blue)))))))")};
     ASSERT_TRUE(level) << format_diagnostics(level.error());
+    EXPECT_TRUE(level->relationships().hostile(Team::Red, Team::Blue));
+    EXPECT_EQ(level->relationships().relation(Team::Green, Team::Blue), TeamRelation::Friendly);
+    EXPECT_EQ(level->relationships().relation(Team::Green, Team::Red), TeamRelation::Neutral);
     std::optional<LevelCameraDefinition> const camera{{{EntityId{"capital"}}, {-1, 0, 1}, 1000}};
     settings::Settings const expected{.collision_grid = {.cell_size = {5000, 5000, 5000}}};
     EXPECT_PRED_FORMAT2(structurally_equal, camera, level->camera());

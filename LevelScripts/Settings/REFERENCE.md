@@ -6,6 +6,8 @@
 | --- | --- | --- |
 | `:entity-geometry` | `EntityGeometry` | |
 | `:tick` | `TickSettings` | |
+| `:ordnance` | `Settings` | |
+| `:economy` | `EconomySettings` | |
 | `:player-ship` | `PlayerSimConfig` | |
 | `:laser-projectiles` | `LaserSimConfig` | |
 | `:capital-ships` | `CapitalShipSimConfig` | |
@@ -47,6 +49,17 @@
 | `:repair-craft` | `MeshBounds` | |
 | `:turret` | `MeshBounds` | |
 | `:tube-spinner` | `MeshBounds` | |
+| `:mine` | `MeshBounds` | |
+| `:asteroid` | `MeshBounds` | |
+| `:power-node` | `MeshBounds` | |
+| `:points-factory` | `MeshBounds` | |
+| `:resource-building` | `MeshBounds` | |
+| `:transport` | `MeshBounds` | |
+| `:turret-power-socket` | `AttachmentTransform` | |
+| `:power-node-power-socket` | `AttachmentTransform` | |
+| `:points-factory-power-socket` | `AttachmentTransform` | |
+| `:resource-building-power-socket` | `AttachmentTransform` | |
+| `:resource-building-dock-socket` | `AttachmentTransform` | |
 | `:fighter-launch-slots` | `geometry_transforms` | |
 | `:fighter-fire-point-distance` | `float` | |
 | `:turret-fire-point` | `native_vector_3f` | |
@@ -62,6 +75,34 @@
 | --- | --- | --- |
 | `:tick-rate` | `settings_frequency` | |
 | `:time-scale` | `settings_positive_double` | |
+
+## `ordnance`
+
+| Member | Type | Enum values |
+| --- | --- | --- |
+| `:bomb-speed` | `float` | |
+| `:bomb-fuse` | `float` | |
+| `:bomb-radius` | `float` | |
+| `:mine-radius` | `float` | |
+| `:bomb-damage` | `std::int32_t` | |
+| `:mine-damage` | `std::int32_t` | |
+
+## `economy`
+
+| Member | Type | Enum values |
+| --- | --- | --- |
+| `:connection-range` | `float` | |
+| `:supply-range` | `float` | |
+| `:link-radius` | `float` | |
+| `:production-period` | `float` | |
+| `:transport-speed` | `float` | |
+| `:transfer-range` | `float` | |
+| `:link-damage-per-tick` | `std::int32_t` | |
+| `:building-guard-force` | `float` | |
+| `:supplied-guard-force` | `float` | |
+| `:factory-points` | `std::int32_t` | |
+| `:pickup-points` | `std::int32_t` | |
+| `:delivery-points` | `std::int32_t` | |
 
 ## `player-ship`
 
@@ -163,6 +204,7 @@
 | `:damage-per-overlap-detection` | `settings_positive_int` | |
 | `:level-size` | `native_vector_3f` | |
 | `:cell-size` | `native_vector_3f` | |
+| `:chunk-side` | `std::uint32_t` | |
 
 ## `influence-grid`
 
@@ -201,6 +243,10 @@
 | `:laser-projectiles` | `LaserPresentation` | |
 | `:fighters` | `FighterPresentation` | |
 | `:repair-craft` | `RepairCraftPresentation` | |
+| `:mine-blast` | `EnergyBomb` | |
+| `:player-bomb-blast` | `EnergyBomb` | |
+| `:asteroid-spin-degrees-per-second` | `float` | |
+| `:power-link-brightness` | `float` | |
 | `:capital-ships` | `CapitalPresentation` | |
 | `:turrets` | `TurretPresentation` | |
 | `:entity-overlay` | `EntityOverlay` | |
@@ -325,6 +371,19 @@
 | Member | Type | Enum values |
 | --- | --- | --- |
 | `:death-bomb` | `EnergyBomb` | |
+
+## `energy-bomb`
+
+| Member | Type | Enum values |
+| --- | --- | --- |
+| `:radius` | `float` | |
+| `:duration` | `float` | |
+| `:outer-wave-multiplier` | `float` | |
+| `:glare-strength` | `float` | |
+| `:inner-size-multiplier` | `float` | |
+| `:inner-expansion-speed` | `float` | |
+| `:colour` | `native_vector_3f` | |
+| `:intensity` | `float` | |
 
 ## `capital-ships-presentation`
 
@@ -470,19 +529,6 @@
 | `:full-motion-pixels` | `float` | |
 | `:maximum-streak-pixels` | `float` | |
 | `:volume-edge-fade-fraction` | `float` | |
-
-## `energy-bomb`
-
-| Member | Type | Enum values |
-| --- | --- | --- |
-| `:radius` | `float` | |
-| `:duration` | `float` | |
-| `:outer-wave-multiplier` | `float` | |
-| `:glare-strength` | `float` | |
-| `:inner-size-multiplier` | `float` | |
-| `:inner-expansion-speed` | `float` | |
-| `:colour` | `native_vector_3f` | |
-| `:intensity` | `float` | |
 
 ## `spark-burst`
 

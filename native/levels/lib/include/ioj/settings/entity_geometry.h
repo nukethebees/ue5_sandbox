@@ -13,13 +13,24 @@
 
 namespace ioj::settings {
 struct EntityGeometry {
-    static constexpr std::array<std::string_view, 14> member_names{
+    static constexpr std::array<std::string_view, 25> member_names{
         "player_ship",
         "capital_ship",
         "fighter",
         "repair_craft",
         "turret",
         "tube_spinner",
+        "mine",
+        "asteroid",
+        "power_node",
+        "points_factory",
+        "resource_building",
+        "transport",
+        "turret_power_socket",
+        "power_node_power_socket",
+        "points_factory_power_socket",
+        "resource_building_power_socket",
+        "resource_building_dock_socket",
         "fighter_launch_slots",
         "fighter_fire_point_distance",
         "turret_fire_point",
@@ -38,6 +49,17 @@ struct EntityGeometry {
     MeshBounds repair_craft{};
     MeshBounds turret{};
     MeshBounds tube_spinner{};
+    MeshBounds mine{};
+    MeshBounds asteroid{};
+    MeshBounds power_node{};
+    MeshBounds points_factory{};
+    MeshBounds resource_building{};
+    MeshBounds transport{};
+    AttachmentTransform turret_power_socket{};
+    AttachmentTransform power_node_power_socket{};
+    AttachmentTransform points_factory_power_socket{};
+    AttachmentTransform resource_building_power_socket{};
+    AttachmentTransform resource_building_dock_socket{};
     std::vector<ioj::settings::AttachmentTransform> fighter_launch_slots{};
     float fighter_fire_point_distance{};
     Vector3f turret_fire_point{};
@@ -53,13 +75,24 @@ template <>
 struct RecordSchema<settings::EntityGeometry> {
     static constexpr std::string_view tag{"entity-geometry"};
 
-    static constexpr std::array<std::string_view, 14> field_names{
+    static constexpr std::array<std::string_view, 25> field_names{
         "player-ship",
         "capital-ship",
         "fighter",
         "repair-craft",
         "turret",
         "tube-spinner",
+        "mine",
+        "asteroid",
+        "power-node",
+        "points-factory",
+        "resource-building",
+        "transport",
+        "turret-power-socket",
+        "power-node-power-socket",
+        "points-factory-power-socket",
+        "resource-building-power-socket",
+        "resource-building-dock-socket",
         "fighter-launch-slots",
         "fighter-fire-point-distance",
         "turret-fire-point",

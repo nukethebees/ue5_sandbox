@@ -5,7 +5,6 @@
 
 #include "ioj/levels/team.h"
 #include "ioj/native_soa/storage.h"
-#include "ioj/rotators3f.h"
 #include "ioj/sim/entities/entity_id.h"
 #include "ioj/single_allocation/column_types.h"
 #include "ioj/single_allocation/compact_view.h"
@@ -29,29 +28,18 @@ using soa_storage_detail::ColumnReceiver;
 /* **************************************** */
 // Columns
 /* **************************************** */
-using Columns =
-    soa_storage_detail::SchemaColumns<EntityId,
-                                      soa_storage_detail::NestedColumn<rotators3f::Schema>,
-                                      ::ioj::Team,
-                                      EntityId>;
+using Columns = soa_storage_detail::SchemaColumns<EntityId, ::ioj::Team, EntityId>;
 using Pointers = Columns::pointers;
 
 struct Schema
     : soa_storage_detail::ViewTypes<View, ConstView, CompactView, CompactConstView, Columns> {
     template <typename Columns, typename Func>
     static auto with_columns(Columns const& source, Func&& func) {
-        auto const& rotations_view{source.view_rotations()};
-        return func(source.entity_ids(),
-                    rotations_view.pitches(),
-                    rotations_view.yaws(),
-                    rotations_view.rolls(),
-                    source.teams(),
-                    source.target_ids());
+        return func(source.entity_ids(), source.teams(), source.target_ids());
     }
     auto entity_ids(this ColumnReceiver auto&& self) { return column_at<0>(self); }
-    auto view_rotations(this ColumnReceiver auto&& self) { return column_at<1>(self); }
-    auto teams(this ColumnReceiver auto&& self) { return column_at<2>(self); }
-    auto target_ids(this ColumnReceiver auto&& self) { return column_at<3>(self); }
+    auto teams(this ColumnReceiver auto&& self) { return column_at<1>(self); }
+    auto target_ids(this ColumnReceiver auto&& self) { return column_at<2>(self); }
 };
 
 /* **************************************** */
@@ -70,11 +58,8 @@ struct View
 /* **************************************** */
 struct Layout : Pointers::apply<single_allocation_layout::ColumnLayouts> {
     static constexpr std::size_t entity_ids_column{0ULL};
-    static constexpr std::size_t rotations_pitches_column{1ULL};
-    static constexpr std::size_t rotations_yaws_column{2ULL};
-    static constexpr std::size_t rotations_rolls_column{3ULL};
-    static constexpr std::size_t teams_column{4ULL};
-    static constexpr std::size_t target_ids_column{5ULL};
+    static constexpr std::size_t teams_column{1ULL};
+    static constexpr std::size_t target_ids_column{2ULL};
 };
 
 /* **************************************** */
@@ -98,9 +83,6 @@ static_assert(soa_storage_detail::validate_compact_view<CompactView>());
 /* **************************************** */
 // Columns:
 // entity_ids: EntityId
-// rotations_pitches: float
-// rotations_yaws: float
-// rotations_rolls: float
 // teams: ::ioj::Team
 // target_ids: EntityId
 struct RepairCraftEntityData

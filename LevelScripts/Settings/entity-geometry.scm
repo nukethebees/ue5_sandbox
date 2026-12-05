@@ -15,6 +15,16 @@
   :tube-spinner (mesh-bounds
     :centre '(0.0 0.0 250.0)
     :half-extents '(50.0 50.0 250.0))
+  :mine (mesh-bounds :half-extents '(400 400 400))
+  :asteroid (mesh-bounds :half-extents '(1800 1400 1200))
+  :power-node (mesh-bounds :half-extents '(800 800 600))
+  :points-factory (mesh-bounds :half-extents '(1400 1000 700))
+  :resource-building (mesh-bounds :half-extents '(1200 1200 700))
+  :transport (mesh-bounds :half-extents '(800 300 220))
+  :power-node-power-socket (attachment-transform :location '(0 0 600))
+  :points-factory-power-socket (attachment-transform :location '(0 0 700))
+  :resource-building-power-socket (attachment-transform :location '(0 0 700))
+  :resource-building-dock-socket (attachment-transform :location '(1500 0 0))
   :fighter-launch-slots (list
     (attachment-transform
       :location '(-300.0 7000.0 -2900.0)

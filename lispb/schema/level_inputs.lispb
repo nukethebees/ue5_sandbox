@@ -98,7 +98,7 @@
     :s7-reader-includes ("ioj/levels/authoring/identifier_reader.h")
     (member id @input_entity_id :initializer "")
     (member archetype ioj::levels::EntityArchetype :initializer "EntityArchetype::PlayerFighter" :required true)
-    (member team ioj::Team :initializer "" :required true)
+    (member team @input_optional_team :initializer "")
     (member position @native_vector3d :initializer "" :required true)
     (member rotation @native_rotator_3d :initializer "")
     (member spawn_time_seconds @nonnegative_double :initializer "" :s7-name "spawn-at")
@@ -111,6 +111,10 @@
     (member initial_spawn_delay @input_optional_nonnegative_float :initializer "")
     (member spawn_cooldown @input_optional_nonnegative_float :initializer "")
     (member initial_fire_point @input_optional_nonnegative_int :initializer "")
+    (member power_node_mode ioj::sim::PowerNodeMode :initializer "sim::PowerNodeMode::Generator")
+    (member resource_building_mode ioj::sim::ResourceBuildingMode :initializer "sim::ResourceBuildingMode::Consumer")
+    (member connection_range @input_optional_nonnegative_float :initializer "")
+    (member supply_range @input_optional_nonnegative_float :initializer "")
     (projections (cpp))))
 
 (module level_inputs
@@ -134,12 +138,13 @@
     :generate-s7-reader true :s7-tag "level"
     :s7-reader-includes ("ioj/levels/authoring/input_readers.h" "ioj/levels/authoring/positional_inputs_reader.h"
                         "ioj/levels/entity_spawn_definition_reader.h" "ioj/levels/level_camera_definition_reader.h"
-                        "ioj/world_aabb_reader.h")
+                        "ioj/team_pair_reader.h" "ioj/world_aabb_reader.h")
     (member id @input_level_id :initializer "" :required true)
     (member title @native_string :initializer "" :required true)
     (member description @native_string :initializer "")
     (member par_time @input_optional_float :initializer "" :finite true)
     (member unlock @input_unlocks :initializer "")
+    (member relationships @input_team_pairs :initializer "")
     (member player @input_entity_id :initializer "")
     (member camera @input_camera :initializer "")
     (member settings @input_settings :initializer "")

@@ -5,6 +5,7 @@
 
 #include "ioj/settings/capital_presentation_writer.h"
 #include "ioj/settings/collision_grid_style_writer.h"
+#include "ioj/settings/energy_bomb_writer.h"
 #include "ioj/settings/entity_overlay_writer.h"
 #include "ioj/settings/fighter_presentation_writer.h"
 #include "ioj/settings/laser_presentation_writer.h"

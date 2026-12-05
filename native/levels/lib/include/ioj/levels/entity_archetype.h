@@ -17,7 +17,7 @@
 namespace ioj::levels {
 using EntityArchetypeUnderlying = std::uint8_t;
 
-// Logical bit width: 3.
+// Logical bit width: 4.
 enum class EntityArchetype : EntityArchetypeUnderlying {
     PlayerFighter,
     CapitalShip,
@@ -25,6 +25,12 @@ enum class EntityArchetype : EntityArchetypeUnderlying {
     TubeSpinner,
     Fighter,
     RepairCraft,
+    Mine,
+    Asteroid,
+    PowerNode,
+    PointsFactory,
+    ResourceBuilding,
+    Transport,
 };
 
 using ioj::to_serialized_string;
@@ -33,9 +39,33 @@ using ioj::to_string;
     try_parse_serialized_entity_archetype(std::string_view const value) noexcept
     -> std::optional<EntityArchetype> {
     switch (value.size()) {
+        case 4ULL: {
+            if (value == "mine") {
+                return EntityArchetype::Mine;
+            }
+            return std::nullopt;
+        }
         case 7ULL: {
             if (value == "fighter") {
                 return EntityArchetype::Fighter;
+            }
+            return std::nullopt;
+        }
+        case 8ULL: {
+            if (value == "asteroid") {
+                return EntityArchetype::Asteroid;
+            }
+            return std::nullopt;
+        }
+        case 9ULL: {
+            if (value == "transport") {
+                return EntityArchetype::Transport;
+            }
+            return std::nullopt;
+        }
+        case 10ULL: {
+            if (value == "power-node") {
+                return EntityArchetype::PowerNode;
             }
             return std::nullopt;
         }
@@ -61,6 +91,15 @@ using ioj::to_string;
             if (value == "player-fighter") {
                 return EntityArchetype::PlayerFighter;
             }
+            if (value == "points-factory") {
+                return EntityArchetype::PointsFactory;
+            }
+            return std::nullopt;
+        }
+        case 17ULL: {
+            if (value == "resource-building") {
+                return EntityArchetype::ResourceBuilding;
+            }
             return std::nullopt;
         }
         default: {
@@ -69,13 +108,22 @@ using ioj::to_string;
     }
 }
 
+inline constexpr std::array<EntityArchetype, 2ULL> entity_archetype_unowned_values{
+    EntityArchetype::Mine,
+    EntityArchetype::Asteroid,
+};
+
+[[nodiscard]] constexpr auto is_unowned(EntityArchetype const value) noexcept -> bool {
+    return value >= EntityArchetype::Mine && value <= EntityArchetype::Asteroid;
+}
+
 } // namespace ioj::levels
 
 namespace ioj {
 template <>
 inline constexpr MinMax<levels::EntityArchetype> enum_range<levels::EntityArchetype>{
     levels::EntityArchetype::PlayerFighter,
-    levels::EntityArchetype::RepairCraft,
+    levels::EntityArchetype::Transport,
 };
 
 template <>
@@ -87,19 +135,26 @@ struct EnumTraits<levels::EntityArchetype> {
         levels::EntityArchetype::TubeSpinner,
         levels::EntityArchetype::Fighter,
         levels::EntityArchetype::RepairCraft,
+        levels::EntityArchetype::Mine,
+        levels::EntityArchetype::Asteroid,
+        levels::EntityArchetype::PowerNode,
+        levels::EntityArchetype::PointsFactory,
+        levels::EntityArchetype::ResourceBuilding,
+        levels::EntityArchetype::Transport,
     };
 };
 
 template <>
 [[nodiscard]] constexpr auto enum_count<levels::EntityArchetype>() noexcept -> std::size_t {
-    return 6ULL;
+    return 12ULL;
 }
 
 template <>
 inline constexpr auto enum_strings<levels::EntityArchetype, Name>{
     PackedStrings{
-        "PlayerFighter\000CapitalShip\000StaticTurret\000TubeSpinner\000Fighter\000RepairCraft",
-        std::array<std::uint8_t, 7>{0, 14, 26, 39, 51, 59, 71},
+        "PlayerFighter\000CapitalShip\000StaticTurret\000TubeSpinner\000Fighter\000RepairCraft\000M"
+        "ine\000Asteroid\000PowerNode\000PointsFactory\000ResourceBuilding\000Transport",
+        std::array<std::uint8_t, 13>{0, 14, 26, 39, 51, 59, 71, 76, 85, 95, 109, 126, 136},
     },
 };
 
@@ -107,8 +162,9 @@ template <>
 inline constexpr auto enum_strings<levels::EntityArchetype, Serialized>{
     PackedStrings{
         "player-fighter\000capital-ship\000static-turret\000tube-spinner\000fighter\000repair-"
-        "craft",
-        std::array<std::uint8_t, 7>{0, 15, 28, 42, 55, 63, 76},
+        "craft\000mine\000asteroid\000power-node\000points-factory\000resource-"
+        "building\000transport",
+        std::array<std::uint8_t, 13>{0, 15, 28, 42, 55, 63, 76, 81, 90, 101, 116, 134, 144},
     },
 };
 } // namespace ioj

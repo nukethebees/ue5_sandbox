@@ -41,6 +41,27 @@
 
 
 
+(module team_relation
+  :header "native/levels/lib/include/ioj/team_relation.h"
+  :header-include "ioj/team_relation.h"
+  :namespace ioj
+  (enum TeamRelation std::uint8_t
+    :native-api true :helpers (to-string traits to-serialized-string try-parse-serialized)
+    (value Neutral :serialized-name "neutral")
+    (value Friendly :serialized-name "friendly")
+    (value Hostile :serialized-name "hostile")
+    (projections (cpp))))
+
+(module team_pair
+  :header "native/levels/lib/include/ioj/team_pair.h"
+  :header-include "ioj/team_pair.h"
+  :namespace ioj
+  (record TeamPair :comparison equality :generate-s7-reader true :s7-tag "team-pair"
+    (member first ioj::Team :initializer "" :required true)
+    (member second ioj::Team :initializer "" :required true)
+    (member relation ioj::TeamRelation :initializer "" :required true)
+    (projections (cpp))))
+
 (module native_levels_entity_archetype
   :header "native/levels/lib/include/ioj/levels/entity_archetype.h"
   :header-include "ioj/levels/entity_archetype.h"
@@ -55,6 +76,12 @@
     (value TubeSpinner :serialized-name "tube-spinner")
     (value Fighter :serialized-name "fighter")
     (value RepairCraft :serialized-name "repair-craft")
+    (value Mine :serialized-name "mine" :groups (unowned))
+    (value Asteroid :serialized-name "asteroid" :groups (unowned))
+    (value PowerNode :serialized-name "power-node")
+    (value PointsFactory :serialized-name "points-factory")
+    (value ResourceBuilding :serialized-name "resource-building")
+    (value Transport :serialized-name "transport")
     (projections (cpp))))
 
 (module native_levels_diagnostic_code

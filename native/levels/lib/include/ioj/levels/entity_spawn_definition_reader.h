@@ -13,7 +13,7 @@
 namespace ioj::s7 {
 template <>
 struct TypeReader<levels::EntitySpawnDefinition> : RecordReader<levels::EntitySpawnDefinition> {
-    static constexpr std::array<std::size_t, 3> required{1ULL, 2ULL, 3ULL};
+    static constexpr std::array<std::size_t, 2> required{1ULL, 3ULL};
 };
 
 } // namespace ioj::s7

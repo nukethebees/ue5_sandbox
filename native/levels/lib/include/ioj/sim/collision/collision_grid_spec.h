@@ -6,9 +6,12 @@
 #include "ioj/math_types.h"
 #include "ioj/sim/collision/cell_coord.h"
 
+#include <cstdint>
+
 namespace ioj::sim::collision {
 struct CollisionGridSpec {
     CellCoord dimensions;
     Vector3f cell_dimensions;
+    std::uint32_t chunk_side{16};
 };
 } // namespace ioj::sim::collision

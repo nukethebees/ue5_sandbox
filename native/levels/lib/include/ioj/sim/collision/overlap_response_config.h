@@ -8,14 +8,16 @@
 #include "ioj/s7/record_schema.h"
 
 #include <array>
+#include <cstdint>
 #include <string_view>
 
 namespace ioj::sim {
 struct OverlapResponseConfig {
-    static constexpr std::array<std::string_view, 3> member_names{
+    static constexpr std::array<std::string_view, 4> member_names{
         "damage_per_overlap_detection",
         "level_size",
         "cell_size",
+        "chunk_side",
     };
 
     bool operator==(OverlapResponseConfig const&) const = default;
@@ -23,6 +25,7 @@ struct OverlapResponseConfig {
     ioj::Positive<std::int32_t> damage_per_overlap_detection{50};
     Vector3f level_size{2000000.f, 2000000.f, 100000.f};
     Vector3f cell_size{5000.f, 5000.f, 20000.f};
+    std::uint32_t chunk_side{16};
 };
 } // namespace ioj::sim
 namespace ioj::s7 {
@@ -30,10 +33,11 @@ template <>
 struct RecordSchema<sim::OverlapResponseConfig> {
     static constexpr std::string_view tag{"collision-grid"};
 
-    static constexpr std::array<std::string_view, 3> field_names{
+    static constexpr std::array<std::string_view, 4> field_names{
         "damage-per-overlap-detection",
         "level-size",
         "cell-size",
+        "chunk-side",
     };
 
     static constexpr bool writable{true};

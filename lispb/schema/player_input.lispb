@@ -21,6 +21,7 @@
     (value Brake)
     (value EmergencyBrake)
     (value Fire)
+    (value Bomb)
     (value HoldToSteer)
     (value ObserverRight)
     (value ObserverLeft)
@@ -135,6 +136,7 @@
     (member brake bool :bits 1 :enum-accessor (@DigitalAction Brake))
     (member emergency_brake bool :bits 1 :enum-accessor (@DigitalAction EmergencyBrake))
     (member fire bool :bits 1 :enum-accessor (@DigitalAction Fire))
+    (member bomb bool :bits 1 :enum-accessor (@DigitalAction Bomb))
     (member hold_to_steer bool :bits 1 :enum-accessor (@DigitalAction HoldToSteer))
     (member observer_right bool :bits 1 :enum-accessor (@DigitalAction ObserverRight))
     (member observer_left bool :bits 1 :enum-accessor (@DigitalAction ObserverLeft))
@@ -344,6 +346,8 @@
     (value FlightEmergencyBrakeGamepad :serialized-name "Flight.EmergencyBrake.Gamepad" :groups (gamepad_mapping))
     (value FlightFirePrimaryKeyboardMouse :serialized-name "Flight.FirePrimary.KeyboardMouse")
     (value FlightFirePrimaryGamepad :serialized-name "Flight.FirePrimary.Gamepad" :groups (gamepad_mapping))
+    (value FlightBombKeyboardMouse :serialized-name "Flight.Bomb.KeyboardMouse")
+    (value FlightBombGamepad :serialized-name "Flight.Bomb.Gamepad" :groups (gamepad_mapping))
     (projections (cpp))))
 
 (module input_modifiers

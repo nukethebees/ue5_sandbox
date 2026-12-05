@@ -6,6 +6,7 @@
 #include "ioj/s7/record_schema.h"
 #include "ioj/settings/capital_presentation.h"
 #include "ioj/settings/collision_grid_style.h"
+#include "ioj/settings/energy_bomb.h"
 #include "ioj/settings/entity_overlay.h"
 #include "ioj/settings/fighter_presentation.h"
 #include "ioj/settings/laser_presentation.h"
@@ -22,7 +23,7 @@
 
 namespace ioj::settings {
 struct Presentation {
-    static constexpr std::array<std::string_view, 12> member_names{
+    static constexpr std::array<std::string_view, 16> member_names{
         "team_colours",
         "sparks",
         "debug",
@@ -31,6 +32,10 @@ struct Presentation {
         "laser_projectiles",
         "fighters",
         "repair_craft",
+        "mine_blast",
+        "player_bomb_blast",
+        "asteroid_spin_degrees_per_second",
+        "power_link_brightness",
         "capital_ships",
         "turrets",
         "entity_overlay",
@@ -47,6 +52,10 @@ struct Presentation {
     LaserPresentation laser_projectiles{};
     FighterPresentation fighters{};
     RepairCraftPresentation repair_craft{};
+    EnergyBomb mine_blast{2500.f, 0.6f};
+    EnergyBomb player_bomb_blast{5000.f, 1.2f};
+    float asteroid_spin_degrees_per_second{12.f};
+    float power_link_brightness{1.f};
     CapitalPresentation capital_ships{};
     TurretPresentation turrets{};
     EntityOverlay entity_overlay{};
@@ -58,7 +67,7 @@ template <>
 struct RecordSchema<settings::Presentation> {
     static constexpr std::string_view tag{"presentation"};
 
-    static constexpr std::array<std::string_view, 12> field_names{
+    static constexpr std::array<std::string_view, 16> field_names{
         "team-colours",
         "sparks",
         "debug",
@@ -67,6 +76,10 @@ struct RecordSchema<settings::Presentation> {
         "laser-projectiles",
         "fighters",
         "repair-craft",
+        "mine-blast",
+        "player-bomb-blast",
+        "asteroid-spin-degrees-per-second",
+        "power-link-brightness",
         "capital-ships",
         "turrets",
         "entity-overlay",

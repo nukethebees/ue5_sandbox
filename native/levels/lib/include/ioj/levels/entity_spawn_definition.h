@@ -10,6 +10,8 @@
 #include "ioj/rotator_types.h"
 #include "ioj/s7/record_schema.h"
 #include "ioj/settings/simulation_constraints.h"
+#include "ioj/sim/infrastructure/power_node_mode.h"
+#include "ioj/sim/infrastructure/resource_building_mode.h"
 #include "ioj/sim/turrets/turret_weapon.h"
 #include "ioj/vector_value_math.h"
 
@@ -29,7 +31,7 @@ struct EntitySpawnDefinition {
 
     EntityId id{};
     EntityArchetype archetype{EntityArchetype::PlayerFighter};
-    Team team{};
+    std::optional<ioj::Team> team{};
     Vector3d position{};
     Rotator3d rotation{};
     ioj::NonNegativeFinite<double> spawn_time_seconds{};
@@ -42,6 +44,10 @@ struct EntitySpawnDefinition {
     std::optional<ioj::NonNegativeFinite<float>> initial_spawn_delay{};
     std::optional<ioj::NonNegativeFinite<float>> spawn_cooldown{};
     std::optional<ioj::NonNegative<std::int32_t>> initial_fire_point{};
+    sim::PowerNodeMode power_node_mode{sim::PowerNodeMode::Generator};
+    sim::ResourceBuildingMode resource_building_mode{sim::ResourceBuildingMode::Consumer};
+    std::optional<ioj::NonNegativeFinite<float>> connection_range{};
+    std::optional<ioj::NonNegativeFinite<float>> supply_range{};
 };
 } // namespace ioj::levels
 namespace ioj::s7 {
@@ -49,7 +55,7 @@ template <>
 struct RecordSchema<levels::EntitySpawnDefinition> {
     static constexpr std::string_view tag{"entity"};
 
-    static constexpr std::array<std::string_view, 15> field_names{
+    static constexpr std::array<std::string_view, 19> field_names{
         "id",
         "archetype",
         "team",
@@ -65,6 +71,10 @@ struct RecordSchema<levels::EntitySpawnDefinition> {
         "initial-spawn-delay",
         "spawn-cooldown",
         "initial-fire-point",
+        "power-node-mode",
+        "resource-building-mode",
+        "connection-range",
+        "supply-range",
     };
 
     static constexpr bool writable{true};

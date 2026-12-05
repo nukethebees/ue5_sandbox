@@ -43,6 +43,26 @@
     (value FullAuto :value "2" :display-name "Full Auto" :serialized-name "full-auto")
     (projections (cpp))))
 
+(module power_node_mode
+  :header "native/levels/lib/include/ioj/sim/infrastructure/power_node_mode.h"
+  :header-include "ioj/sim/infrastructure/power_node_mode.h"
+  :namespace ioj::sim
+  (enum PowerNodeMode std::uint8_t
+    :native-api true :helpers (to-string traits to-serialized-string try-parse-serialized formatter)
+    (value Generator :serialized-name "generator")
+    (value Relay :serialized-name "relay")
+    (projections (cpp))))
+
+(module resource_building_mode
+  :header "native/levels/lib/include/ioj/sim/infrastructure/resource_building_mode.h"
+  :header-include "ioj/sim/infrastructure/resource_building_mode.h"
+  :namespace ioj::sim
+  (enum ResourceBuildingMode std::uint8_t
+    :native-api true :helpers (to-string traits to-serialized-string try-parse-serialized formatter)
+    (value Consumer :serialized-name "consumer")
+    (value Producer :serialized-name "producer")
+    (projections (cpp))))
+
 (module native_turret_weapon
   :header "native/levels/lib/include/ioj/sim/turrets/turret_weapon.h"
   :header-include "ioj/sim/turrets/turret_weapon.h"

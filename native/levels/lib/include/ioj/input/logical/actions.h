@@ -26,6 +26,7 @@ enum class DigitalAction : DigitalActionUnderlying {
     Brake,
     EmergencyBrake,
     Fire,
+    Bomb,
     HoldToSteer,
     ObserverRight,
     ObserverLeft,
@@ -384,68 +385,71 @@ struct DigitalActions : detail::DigitalActionsBase {
     // fire
     static constexpr PackedField<storage_type, bool, 4, 1> fire_layout{};
 
+    // bomb
+    static constexpr PackedField<storage_type, bool, 5, 1> bomb_layout{};
+
     // hold_to_steer
-    static constexpr PackedField<storage_type, bool, 5, 1> hold_to_steer_layout{};
+    static constexpr PackedField<storage_type, bool, 6, 1> hold_to_steer_layout{};
 
     // observer_right
-    static constexpr PackedField<storage_type, bool, 6, 1> observer_right_layout{};
+    static constexpr PackedField<storage_type, bool, 7, 1> observer_right_layout{};
 
     // observer_left
-    static constexpr PackedField<storage_type, bool, 7, 1> observer_left_layout{};
+    static constexpr PackedField<storage_type, bool, 8, 1> observer_left_layout{};
 
     // observer_forward
-    static constexpr PackedField<storage_type, bool, 8, 1> observer_forward_layout{};
+    static constexpr PackedField<storage_type, bool, 9, 1> observer_forward_layout{};
 
     // observer_backward
-    static constexpr PackedField<storage_type, bool, 9, 1> observer_backward_layout{};
+    static constexpr PackedField<storage_type, bool, 10, 1> observer_backward_layout{};
 
     // observer_up
-    static constexpr PackedField<storage_type, bool, 10, 1> observer_up_layout{};
+    static constexpr PackedField<storage_type, bool, 11, 1> observer_up_layout{};
 
     // observer_down
-    static constexpr PackedField<storage_type, bool, 11, 1> observer_down_layout{};
+    static constexpr PackedField<storage_type, bool, 12, 1> observer_down_layout{};
 
     // observer_fast
-    static constexpr PackedField<storage_type, bool, 12, 1> observer_fast_layout{};
+    static constexpr PackedField<storage_type, bool, 13, 1> observer_fast_layout{};
 
     // observer_toggle_look
-    static constexpr PackedField<storage_type, bool, 13, 1> observer_toggle_look_layout{};
+    static constexpr PackedField<storage_type, bool, 14, 1> observer_toggle_look_layout{};
 
     // menu_up
-    static constexpr PackedField<storage_type, bool, 14, 1> menu_up_layout{};
+    static constexpr PackedField<storage_type, bool, 15, 1> menu_up_layout{};
 
     // menu_down
-    static constexpr PackedField<storage_type, bool, 15, 1> menu_down_layout{};
+    static constexpr PackedField<storage_type, bool, 16, 1> menu_down_layout{};
 
     // menu_left
-    static constexpr PackedField<storage_type, bool, 16, 1> menu_left_layout{};
+    static constexpr PackedField<storage_type, bool, 17, 1> menu_left_layout{};
 
     // menu_right
-    static constexpr PackedField<storage_type, bool, 17, 1> menu_right_layout{};
+    static constexpr PackedField<storage_type, bool, 18, 1> menu_right_layout{};
 
     // menu_next
-    static constexpr PackedField<storage_type, bool, 18, 1> menu_next_layout{};
+    static constexpr PackedField<storage_type, bool, 19, 1> menu_next_layout{};
 
     // menu_previous
-    static constexpr PackedField<storage_type, bool, 19, 1> menu_previous_layout{};
+    static constexpr PackedField<storage_type, bool, 20, 1> menu_previous_layout{};
 
     // menu_accept
-    static constexpr PackedField<storage_type, bool, 20, 1> menu_accept_layout{};
+    static constexpr PackedField<storage_type, bool, 21, 1> menu_accept_layout{};
 
     // menu_back
-    static constexpr PackedField<storage_type, bool, 21, 1> menu_back_layout{};
+    static constexpr PackedField<storage_type, bool, 22, 1> menu_back_layout{};
 
     // benchmark_next
-    static constexpr PackedField<storage_type, bool, 22, 1> benchmark_next_layout{};
+    static constexpr PackedField<storage_type, bool, 23, 1> benchmark_next_layout{};
 
     // benchmark_activate
-    static constexpr PackedField<storage_type, bool, 23, 1> benchmark_activate_layout{};
+    static constexpr PackedField<storage_type, bool, 24, 1> benchmark_activate_layout{};
 
     // benchmark_toggle
-    static constexpr PackedField<storage_type, bool, 24, 1> benchmark_toggle_layout{};
+    static constexpr PackedField<storage_type, bool, 25, 1> benchmark_toggle_layout{};
 
     // benchmark_end
-    static constexpr PackedField<storage_type, bool, 25, 1> benchmark_end_layout{};
+    static constexpr PackedField<storage_type, bool, 26, 1> benchmark_end_layout{};
 
     constexpr DigitalActions() noexcept = default;
     constexpr explicit DigitalActions(bool const pause_value,
@@ -453,6 +457,7 @@ struct DigitalActions : detail::DigitalActionsBase {
                                       bool const brake_value,
                                       bool const emergency_brake_value,
                                       bool const fire_value,
+                                      bool const bomb_value,
                                       bool const hold_to_steer_value,
                                       bool const observer_right_value,
                                       bool const observer_left_value,
@@ -480,6 +485,7 @@ struct DigitalActions : detail::DigitalActionsBase {
               packed_pack<decltype(brake_layout)>(brake_value) |
               packed_pack<decltype(emergency_brake_layout)>(emergency_brake_value) |
               packed_pack<decltype(fire_layout)>(fire_value) |
+              packed_pack<decltype(bomb_layout)>(bomb_value) |
               packed_pack<decltype(hold_to_steer_layout)>(hold_to_steer_value) |
               packed_pack<decltype(observer_right_layout)>(observer_right_value) |
               packed_pack<decltype(observer_left_layout)>(observer_left_value) |
@@ -530,6 +536,11 @@ struct DigitalActions : detail::DigitalActionsBase {
         return extract<decltype(fire_layout)>();
     }
     constexpr void set_fire(bool const value) noexcept { insert<decltype(fire_layout)>(value); }
+
+    [[nodiscard]] constexpr auto bomb() const noexcept -> bool {
+        return extract<decltype(bomb_layout)>();
+    }
+    constexpr void set_bomb(bool const value) noexcept { insert<decltype(bomb_layout)>(value); }
 
     [[nodiscard]] constexpr auto hold_to_steer() const noexcept -> bool {
         return extract<decltype(hold_to_steer_layout)>();
@@ -691,6 +702,8 @@ struct DigitalActions : detail::DigitalActionsBase {
             return self.emergency_brake();
         } else if constexpr (Key == DigitalAction::Fire) {
             return self.fire();
+        } else if constexpr (Key == DigitalAction::Bomb) {
+            return self.bomb();
         } else if constexpr (Key == DigitalAction::HoldToSteer) {
             return self.hold_to_steer();
         } else if constexpr (Key == DigitalAction::ObserverRight) {
@@ -752,6 +765,8 @@ struct DigitalActions : detail::DigitalActionsBase {
             self.set_emergency_brake(static_cast<decltype(value)&&>(value));
         } else if constexpr (Key == DigitalAction::Fire) {
             self.set_fire(static_cast<decltype(value)&&>(value));
+        } else if constexpr (Key == DigitalAction::Bomb) {
+            self.set_bomb(static_cast<decltype(value)&&>(value));
         } else if constexpr (Key == DigitalAction::HoldToSteer) {
             self.set_hold_to_steer(static_cast<decltype(value)&&>(value));
         } else if constexpr (Key == DigitalAction::ObserverRight) {
@@ -811,6 +826,8 @@ struct DigitalActions : detail::DigitalActionsBase {
                 return self.template get<DigitalAction::EmergencyBrake>();
             case DigitalAction::Fire:
                 return self.template get<DigitalAction::Fire>();
+            case DigitalAction::Bomb:
+                return self.template get<DigitalAction::Bomb>();
             case DigitalAction::HoldToSteer:
                 return self.template get<DigitalAction::HoldToSteer>();
             case DigitalAction::ObserverRight:
@@ -875,6 +892,9 @@ struct DigitalActions : detail::DigitalActionsBase {
                     static_cast<decltype(value)&&>(value));
             case DigitalAction::Fire:
                 return self.template set<DigitalAction::Fire>(
+                    static_cast<decltype(value)&&>(value));
+            case DigitalAction::Bomb:
+                return self.template set<DigitalAction::Bomb>(
                     static_cast<decltype(value)&&>(value));
             case DigitalAction::HoldToSteer:
                 return self.template set<DigitalAction::HoldToSteer>(
@@ -956,6 +976,7 @@ struct EnumTraits<DigitalAction> {
         DigitalAction::Brake,
         DigitalAction::EmergencyBrake,
         DigitalAction::Fire,
+        DigitalAction::Bomb,
         DigitalAction::HoldToSteer,
         DigitalAction::ObserverRight,
         DigitalAction::ObserverLeft,

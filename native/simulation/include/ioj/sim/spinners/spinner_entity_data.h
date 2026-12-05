@@ -28,22 +28,19 @@ using soa_storage_detail::ColumnReceiver;
 /* **************************************** */
 // Columns
 /* **************************************** */
-using Columns = soa_storage_detail::SchemaColumns<EntityId, float, std::int16_t, std::int32_t>;
+using Columns = soa_storage_detail::SchemaColumns<EntityId, std::int16_t, std::int32_t>;
 using Pointers = Columns::pointers;
 
 struct Schema
     : soa_storage_detail::ViewTypes<View, ConstView, CompactView, CompactConstView, Columns> {
     template <typename Columns, typename Func>
     static auto with_columns(Columns const& source, Func&& func) {
-        return func(source.entity_ids(),
-                    source.yaws(),
-                    source.laser_cooldowns(),
-                    source.next_fire_point_indices());
+        return func(
+            source.entity_ids(), source.laser_cooldowns(), source.next_fire_point_indices());
     }
     auto entity_ids(this ColumnReceiver auto&& self) { return column_at<0>(self); }
-    auto yaws(this ColumnReceiver auto&& self) { return column_at<1>(self); }
-    auto laser_cooldowns(this ColumnReceiver auto&& self) { return column_at<2>(self); }
-    auto next_fire_point_indices(this ColumnReceiver auto&& self) { return column_at<3>(self); }
+    auto laser_cooldowns(this ColumnReceiver auto&& self) { return column_at<1>(self); }
+    auto next_fire_point_indices(this ColumnReceiver auto&& self) { return column_at<2>(self); }
 };
 
 /* **************************************** */
@@ -62,9 +59,8 @@ struct View
 /* **************************************** */
 struct Layout : Pointers::apply<single_allocation_layout::ColumnLayouts> {
     static constexpr std::size_t entity_ids_column{0ULL};
-    static constexpr std::size_t yaws_column{1ULL};
-    static constexpr std::size_t laser_cooldowns_column{2ULL};
-    static constexpr std::size_t next_fire_point_indices_column{3ULL};
+    static constexpr std::size_t laser_cooldowns_column{1ULL};
+    static constexpr std::size_t next_fire_point_indices_column{2ULL};
 };
 
 /* **************************************** */
@@ -88,7 +84,6 @@ static_assert(soa_storage_detail::validate_compact_view<CompactView>());
 /* **************************************** */
 // Columns:
 // entity_ids: EntityId
-// yaws: float
 // laser_cooldowns: std::int16_t
 // next_fire_point_indices: std::int32_t
 struct SpinnerEntityData

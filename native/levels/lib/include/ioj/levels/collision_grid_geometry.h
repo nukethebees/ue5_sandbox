@@ -11,8 +11,8 @@ namespace ioj::sim::collision {
         return false;
     }
 
-    return levels::grid_cell_count_fits(
-        spec.dimensions.x(), spec.dimensions.y(), spec.dimensions.z());
+    return levels::chunk_directory_fits(
+        spec.dimensions.x(), spec.dimensions.y(), spec.dimensions.z(), spec.chunk_side);
 }
 
 [[nodiscard]] inline auto grid_half_size(CollisionGridSpec const spec) noexcept -> Vector3f {
