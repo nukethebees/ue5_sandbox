@@ -1,6 +1,9 @@
 (export level-definition)
 
 (define defaults (module-ref (import-module "Settings/level-defaults.scm") 'game-settings))
+(define units (import-module "Libraries/units.scm"))
+(define q (module-ref units 'q))
+(define m (module-ref units 'm))
 (define level-definition
   (level :id 'relay-raid :title "Relay Raid"
     :description "Bomb the red relay straight ahead to disable its turret and missile platform. The platform overlooks the guarded blue depots to the west. The red factory to the east has an independent supply."
@@ -15,10 +18,10 @@
 
       (entity :id 'red-generator :archetype 'power-node :team 'red
         :position '(80000 0 5000) :power-node-mode 'generator
-        :connection-range 85000 :supply-range 30000)
+        :connection-range (q 850 m) :supply-range (q 300 m))
       (entity :id 'red-relay :archetype 'power-node :team 'red
         :position '(0 0 5000) :power-node-mode 'relay :health 300
-        :connection-range 85000 :supply-range 40000)
+        :connection-range (q 850 m) :supply-range (q 400 m))
       (entity :id 'red-battery :archetype 'static-turret :team 'red
         :position '(-30000 0 5000) :rotation '(0 -90 0))
       (entity :id 'red-launcher :archetype 'missile-platform :team 'red
@@ -27,7 +30,7 @@
         :position '(80000 22000 5000))
 
       (entity :id 'blue-generator :archetype 'power-node :team 'blue
-        :position '(-100000 -90000 10000) :power-node-mode 'generator :supply-range 65000)
+        :position '(-100000 -90000 10000) :power-node-mode 'generator :supply-range (q 650 m))
       (entity :id 'blue-producer :archetype 'resource-building :team 'blue
         :position '(-125000 -125000 10000) :resource-building-mode 'producer)
       (entity :id 'blue-consumer :archetype 'resource-building :team 'blue

@@ -1,5 +1,9 @@
 (export level-definition)
 
+(define units (import-module "Libraries/units.scm"))
+(define q (module-ref units 'q))
+(define s (module-ref units 's))
+
 (define with-turret-power
   (module-ref (import-module "Libraries/turret-power.scm") 'with-turret-power))
 
@@ -27,12 +31,12 @@
     :logic (logic
       (win-race 'blue 'red
       (all-of
-        (level-delay 150)
+        (level-delay (q 150 s))
         (destroy-all '(red-flagship)))
       (any-of
         (destroy-any
           '(player blue-capital-0 blue-capital-1))
-        (level-delay 150))))
+        (level-delay (q 150 s)))))
 
     :entities (with-turret-power (append
       (list
@@ -61,4 +65,4 @@
         (entity :archetype 'capital-ship :team 'red
           :position '(0 165000 -5000)
           :rotation '(0 -90 0)
-          :spawn-at 75))))))
+          :spawn-at (q 75 s)))))))

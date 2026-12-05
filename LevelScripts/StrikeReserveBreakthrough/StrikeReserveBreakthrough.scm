@@ -1,5 +1,9 @@
 (export level-definition)
 
+(define units (import-module "Libraries/units.scm"))
+(define q (module-ref units 'q))
+(define minute (module-ref units 'minute))
+
 (define logic-library (import-module "Libraries/logic.scm"))
 (define destroy-all (module-ref logic-library 'destroy-all))
 (define destroy-any (module-ref logic-library 'destroy-any))
@@ -8,7 +12,7 @@
 
 (define level-definition
   (let ((reserve-id 'red-capital-2)
-        (reserve-time 60))
+        (reserve-time (q 1 minute)))
     (level :settings (module-ref (import-module "Settings/level-defaults.scm") 'game-settings)
       :relationships (team-relationships (enemies '(blue red)))
       :id 'strike-reserve-breakthrough

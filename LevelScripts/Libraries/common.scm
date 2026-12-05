@@ -1,7 +1,4 @@
-(export k M colour)
-
-(define (k x) (* x 1000))
-(define (M x) (* x 1000000))
+(export colour)
 
 ;; Convert an sRGB hex colour to linear RGB. An optional alpha byte stays linear.
 (define (colour text)

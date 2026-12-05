@@ -1,5 +1,9 @@
 (export level-definition)
 
+(define units (import-module "Libraries/units.scm"))
+(define q (module-ref units 'q))
+(define s (module-ref units 's))
+
 (define turret-trial (module-ref (import-module "Libraries/turret-trials.scm") 'turret-trial))
 
 (define level-definition
@@ -16,4 +20,4 @@
       (4000 10000 2500)
       (0 13000 2500)
       (0 16000 2500))
-    :time-limit 105))
+    :time-limit (q 105 s)))

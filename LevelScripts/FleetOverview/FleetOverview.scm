@@ -1,5 +1,9 @@
 (export level-definition)
 
+(define units (import-module "Libraries/units.scm"))
+(define q (module-ref units 'q))
+(define m (module-ref units 'm))
+
 (define with-turret-power
   (module-ref (import-module "Libraries/turret-power.scm") 'with-turret-power))
 
@@ -12,7 +16,7 @@
 
     :camera (camera
       :look-at '(blue-capital red-capital)
-      :distance 180000
+      :distance (q 1800 m)
       :offset-direction '(-1 -1 0.6))
 
     :entities (with-turret-power (list

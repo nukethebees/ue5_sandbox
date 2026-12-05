@@ -1,5 +1,9 @@
 (export level-definition)
 
+(define units (import-module "Libraries/units.scm"))
+(define q (module-ref units 'q))
+(define s (module-ref units 's))
+
 (define logic-library (import-module "Libraries/logic.scm"))
 (define destroy-any (module-ref logic-library 'destroy-any))
 (define level-delay (module-ref logic-library 'level-delay))
@@ -18,7 +22,7 @@
 
     :logic (logic
       (win-race 'blue 'red
-      (level-delay 120)
+      (level-delay (q 120 s))
       (destroy-any '(player))))
 
     :entities (list
@@ -33,9 +37,9 @@
       (entity :archetype 'capital-ship :team 'red
         :position '(-85000 175000 6000)
         :rotation '(0 -90 0)
-        :spawn-at 35)
+        :spawn-at (q 35 s))
 
       (entity :archetype 'capital-ship :team 'red
         :position '(85000 175000 -6000)
         :rotation '(0 -90 0)
-        :spawn-at 75))))
+        :spawn-at (q 75 s)))))

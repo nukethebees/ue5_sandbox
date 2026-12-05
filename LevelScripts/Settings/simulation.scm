@@ -1,10 +1,20 @@
 (export simulation-settings)
 
-(define common (import-module "Libraries/common.scm"))
-(define k (module-ref common 'k))
-(define M (module-ref common 'M))
+(define units (import-module "Libraries/units.scm"))
+(define q (module-ref units 'q))
+(define m (module-ref units 'm))
+(define km (module-ref units 'km))
+(define s (module-ref units 's))
+(define ms (module-ref units 'ms))
+(define m/s (module-ref units 'm/s))
+(define m/s^2 (module-ref units 'm/s^2))
+(define deg (module-ref units 'deg))
+(define deg/s (module-ref units 'deg/s))
+(define Hz (module-ref units 'Hz))
+(define dps (module-ref units 'dps))
+(define k (module-ref units 'k))
 
-(define player-cruise 30000)
+(define player-cruise (q 300 m/s))
 (define default-laser-speed (* 3 player-cruise))
 (define player-boost (* player-cruise 2))
 
@@ -13,7 +23,7 @@
 (define simulation-settings
   (settings
     :tick (tick
-      :tick-rate 60
+      :tick-rate (q 60 Hz)
       :time-scale 1)
     :player-ship (player-ship
       :health 1000
@@ -22,81 +32,81 @@
       :thrust-energy-max 1
       :cruise-speed player-cruise
       :boost-speed player-boost
-      :brake-speed 1000
-      :brake-deceleration 14000
-      :emergency-brake-deceleration 32000
-      :turn-rate 60
-      :roll-level-delay 1
-      :roll-level-rate 10
-      :response-settling-time 3
+      :brake-speed (q 10 m/s)
+      :brake-deceleration (q 140 m/s^2)
+      :emergency-brake-deceleration (q 320 m/s^2)
+      :turn-rate (q 60 deg/s)
+      :roll-level-delay (q 1 s)
+      :roll-level-rate (q 10 deg/s)
+      :response-settling-time (q 3 s)
       :response-damping-ratio 0.5
       :boost-energy-drain 0.25
       :brake-energy-drain 1/6
       :energy-recharge 1/7
-      :pitch-angle-max 30
+      :pitch-angle-max (q 30 deg)
       :pitch-speed 3
-      :yaw-angle-max 30
+      :yaw-angle-max (q 30 deg)
       :yaw-speed 3
-      :turn-bank-angle-max 30
+      :turn-bank-angle-max (q 30 deg)
       :turn-bank-speed 2
       :laser (laser
         :damage 50
         :projectile-speed default-laser-speed
-        :max-distance (k 40)
+        :max-distance (q 400 m)
         :rounds-per-minute 400))
     :laser-projectiles (laser-projectiles
-      :n-preallocated-instances 50000)
+      :n-preallocated-instances (q 50 k))
     :capital-ships (capital-ships
-      :spawn-delay 5
+      :spawn-delay (q 5 s)
       :max-health 5000)
     :fighters (fighters
-      :max-live-auto-spawned-fighters 2000
+      :max-live-auto-spawned-fighters (q 2 k)
       :fire-dot-product-threshold 0.95
       :speed fighter-speed
       :turn-speed-unitless 2
-      :avoidance-clear-update-frequency 2
-      :avoidance-update-frequency 5
-      :avoidance-active-update-frequency 12
-      :avoidance-immediate-update-frequency 30
-      :avoidance-lookahead-time 1
-      :avoidance-clearance-buffer 100
-      :separation-radius 2000
+      :avoidance-clear-update-frequency (q 2 Hz)
+      :avoidance-update-frequency (q 5 Hz)
+      :avoidance-active-update-frequency (q 12 Hz)
+      :avoidance-immediate-update-frequency (q 30 Hz)
+      :avoidance-lookahead-time (q 1 s)
+      :avoidance-clearance-buffer (q 1 m)
+      :separation-radius (q 20 m)
       :separation-strength 1
-      :steering-memory-duration 0.75
+      :steering-memory-duration (q 750 ms)
       :dense-traffic-neighbour-threshold 4
       :health 50
-      :attack-retry-cooldown 0.15
-      :los-check-buffer 100
+      :attack-retry-cooldown (q 150 ms)
+      :los-check-buffer (q 1 m)
       :laser (laser
         :damage 10
         :projectile-speed default-laser-speed
-        :max-distance 40000
+        :max-distance (q 400 m)
         :rounds-per-minute 181.81818))
     :repair-craft (repair-craft
       :health 100
-      :speed 20000
-      :repair-range 10000
+      :speed (q 200 m/s)
+      :repair-range (q 100 m)
       :repair-per-tick 5)
     :turrets (turrets
-      :beam (beam-weapon :damage-per-second 60 :max-distance 40000)
-      :detection-radius 50000
-      :target-refresh-frequency 5
-      :beam-burst-seconds 3
-      :beam-cooldown-seconds 2
+      :beam (beam-weapon :damage-per-second (q 60 dps) :max-distance (q 400 m))
+      :detection-radius (q 500 m)
+      :target-refresh-frequency (q 5 Hz)
+      :beam-burst-seconds (q 3 s)
+      :beam-cooldown-seconds (q 2 s)
       :max-health 20
       :laser (laser
         :damage 5
         :projectile-speed default-laser-speed
-        :max-distance 40000
+        :max-distance (q 400 m)
         :rounds-per-minute 181.81818))
     :tube-spinners (tube-spinners
-      :yaw-rotation-speed-degrees 66
+      :yaw-rotation-speed-degrees (q 66 deg/s)
       :laser (laser
         :damage 2
-        :projectile-speed 10000
-        :max-distance 10000
+        :projectile-speed (q 100 m/s)
+        :max-distance (q 100 m)
         :rounds-per-minute 200))
     :collision-grid (collision-grid
-      :level-size '(2000000 2000000 100000)
-      :cell-size '(5000 5000 20000)
+      :level-size (list (q 20 km) (q 20 km) (q 1 km))
+      :cell-size (list (q 50 m) (q 50 m) (q 200 m))
       :damage-per-overlap-detection 50)))

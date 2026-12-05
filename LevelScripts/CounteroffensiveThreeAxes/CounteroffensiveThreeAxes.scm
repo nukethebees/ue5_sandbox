@@ -1,5 +1,9 @@
 (export level-definition)
 
+(define units (import-module "Libraries/units.scm"))
+(define q (module-ref units 'q))
+(define s (module-ref units 's))
+
 (define logic-library (import-module "Libraries/logic.scm"))
 (define destroy-all (module-ref logic-library 'destroy-all))
 (define destroy-any (module-ref logic-library 'destroy-any))
@@ -9,7 +13,7 @@
 
 (define level-definition
   (let ((reserve-id 'red-capital-4)
-        (reserve-time 75))
+        (reserve-time (q 75 s)))
     (level :settings (module-ref (import-module "Settings/level-defaults.scm") 'game-settings)
       :relationships (team-relationships (enemies '(blue red)))
       :id 'counteroffensive-three-axes
@@ -33,7 +37,7 @@
               (list reserve-id))))
         (any-of
           (destroy-any '(player))
-          (level-delay 270))))
+          (level-delay (q 270 s)))))
 
       :entities (append
         (list

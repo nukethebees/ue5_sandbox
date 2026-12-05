@@ -2,11 +2,21 @@
 
 (define colour (module-ref (import-module "Libraries/common.scm") 'colour))
 
+(define units (import-module "Libraries/units.scm"))
+(define q (module-ref units 'q))
+(define cm (module-ref units 'cm))
+(define m (module-ref units 'm))
+(define km (module-ref units 'km))
+(define ms (module-ref units 'ms))
+(define s (module-ref units 's))
+(define m/s (module-ref units 'm/s))
+(define deg/s (module-ref units 'deg/s))
+
 (define presentation-settings
   (settings
     :hud (hud
-      :player-status-update-period 0.25
-      :entity-count-update-period 0.25)
+      :player-status-update-period (q 250 ms)
+      :entity-count-update-period (q 250 ms))
 
     :presentation (presentation
       :team-colours (team-colours
@@ -18,7 +28,7 @@
         :yellow (colour "#A855F7"))
       :sparks (spark-renderer
         :capacity 100000
-        :maximum-draw-distance 200000
+        :maximum-draw-distance (q 2 km)
         :acceleration '(0 0 -980)
         :minimum-thickness-pixels 2
         :maximum-thickness-pixels 24
@@ -39,70 +49,70 @@
           :enabled #t
           :particle-count 96
           :random-seed 1337
-          :volume-dimensions '(16000 12000 8000)
-          :particle-size 8
+          :volume-dimensions (list (q 160 m) (q 120 m) (q 80 m))
+          :particle-size (q 8 cm)
           :brightness 0.35
           :colour (colour "#EAF3FF")
-          :minimum-visible-speed 100
-          :full-visible-speed 2000
-          :streak-seconds 0.0125
+          :minimum-visible-speed (q 1 m/s)
+          :full-visible-speed (q 20 m/s)
+          :streak-seconds (q 12.5 ms)
           :minimum-motion-pixels 0.75
           :full-motion-pixels 4
           :maximum-streak-pixels 24
           :volume-edge-fade-fraction 0.15)
-        :death-bomb (energy-bomb :radius 2500 :duration 1.2 :colour (colour "#76D3FF")
+        :death-bomb (energy-bomb :radius (q 25 m) :duration (q 1.2 s) :colour (colour "#76D3FF")
                                  :intensity 20 :outer-wave-multiplier 1 :glare-strength 0.2))
       :fighters (fighters-presentation
-        :death-bomb (energy-bomb :radius 2400 :duration 0.8 :colour (colour "#76D3FF")
+        :death-bomb (energy-bomb :radius (q 24 m) :duration (q 800 ms) :colour (colour "#76D3FF")
                                  :intensity 20 :outer-wave-multiplier 1 :glare-strength 0.2))
       :repair-craft (repair-craft-presentation
-        :death-bomb (energy-bomb :radius 1600 :duration 1 :colour (colour "#76D3FF")
+        :death-bomb (energy-bomb :radius (q 16 m) :duration (q 1 s) :colour (colour "#76D3FF")
                                  :intensity 20 :outer-wave-multiplier 1 :glare-strength 0.2))
-      :mine-blast (energy-bomb :duration 0.6 :colour (colour "#FF843D")
+      :mine-blast (energy-bomb :duration (q 600 ms) :colour (colour "#FF843D")
                                :intensity 20 :outer-wave-multiplier 1 :glare-strength 0.2)
-      :player-bomb-blast (energy-bomb :duration 1.2 :colour (colour "#76D3FF")
+      :player-bomb-blast (energy-bomb :duration (q 1.2 s) :colour (colour "#76D3FF")
                                       :intensity 20 :outer-wave-multiplier 1 :glare-strength 0.2)
-      :missile-blast (energy-bomb :duration 0.8 :colour (colour "#FFA44F")
+      :missile-blast (energy-bomb :duration (q 800 ms) :colour (colour "#FFA44F")
                                  :intensity 20 :outer-wave-multiplier 1 :glare-strength 0.2)
-      :asteroid-spin-degrees-per-second 12
+      :asteroid-spin-degrees-per-second (q 12 deg/s)
       :attack-beam (beam-presentation :radius 15 :brightness 1)
       :repair-beam (beam-presentation :radius 30 :brightness 1)
-      :power-beam (beam-presentation :radius 1000 :brightness 1)
-      :turret-supply-beam (beam-presentation :radius 10 :brightness 0.15)
+      :power-beam (beam-presentation :radius (q 10 m) :brightness 1)
+      :turret-supply-beam (beam-presentation :radius (q 10 cm) :brightness 0.15)
       :laser-projectiles (laser-projectiles-presentation
         :min-cull-distance 0
-        :max-cull-distance 50000
+        :max-cull-distance (q 500 m)
         :bolt-scale 1
         :bolt-brightness 1
         :impact-sparks (spark-burst
           :count 16
-          :speed '(3000 10000)
-          :lifetime '(0.08 0.25)
+          :speed (list (q 30 m/s) (q 100 m/s))
+          :lifetime (list (q 80 ms) (q 250 ms))
           :size '(4 12)
           :intensity 20
           :spread-angle-degrees 90
-          :streak-time 0.025))
+          :streak-time (q 25 ms)))
       :capital-ships (capital-ships-presentation
         :n-small-explosions 18
-        :time-between-explosions (/ 0.5 17)
-        :large-explosion-delay 0.15
-        :small-death-bomb (energy-bomb :radius 1600 :duration 0.45 :colour (colour "#76D3FF")
+        :time-between-explosions (/ (q 500 ms) 17)
+        :large-explosion-delay (q 150 ms)
+        :small-death-bomb (energy-bomb :radius (q 16 m) :duration (q 450 ms) :colour (colour "#76D3FF")
                                        :inner-size-multiplier 2 :inner-expansion-speed 1
                                        :intensity 20 :outer-wave-multiplier 2 :glare-strength 0.12)
-        :main-death-bomb (energy-bomb :radius 24000 :duration 10 :colour (colour "#76D3FF")
+        :main-death-bomb (energy-bomb :radius (q 240 m) :duration (q 10 s) :colour (colour "#76D3FF")
                                       :inner-size-multiplier 2 :inner-expansion-speed 1
                                       :intensity 20 :outer-wave-multiplier 2 :glare-strength 1)
         :proxy-arrow-size 5)
       :turrets (turrets-presentation
-        :death-effect-offset '(0 0 500)
-        :debug-status-text-offset '(0 0 500)
+        :death-effect-offset (list 0 0 (q 5 m))
+        :debug-status-text-offset (list 0 0 (q 5 m))
         :show-collision #f
-        :death-bomb (energy-bomb :radius 2000 :duration 1 :colour (colour "#76D3FF")
+        :death-bomb (energy-bomb :radius (q 20 m) :duration (q 1 s) :colour (colour "#76D3FF")
                                  :intensity 20 :outer-wave-multiplier 1 :glare-strength 0.2))
       :entity-overlay (entity-overlay
         :background-colour (colour "#171914EB")
         :fill-colour (colour "#7E9E62FF")
-        :maximum-range 1000000
+        :maximum-range (q 10 km)
         :bar-size-pixels '(64 8)
         :screen-offset-pixels '(0 -24)
         :minimum-bar-scale 0.5
@@ -121,12 +131,12 @@
           :bracket-start-radius-multiplier 2.5
           :opacity 0.7
           :pulse-opacity-boost 0.08
-          :pulse-duration 0.15
-          :fade-out-duration 0.15))
+          :pulse-duration (q 150 ms)
+          :fade-out-duration (q 150 ms)))
       :radar (radar
-        :combat-range 100000
-        :tactical-range 400000
-        :maximum-range 2000000
+        :combat-range (q 1 km)
+        :tactical-range (q 4 km)
+        :maximum-range (q 20 km)
         :combat-display-radius 0.45
         :grid-opacity 0.55
         :core-cell-radius 0.18

@@ -1,5 +1,9 @@
 (export level-definition)
 
+(define units (import-module "Libraries/units.scm"))
+(define q (module-ref units 'q))
+(define s (module-ref units 's))
+
 (define with-turret-power
   (module-ref (import-module "Libraries/turret-power.scm") 'with-turret-power))
 
@@ -23,7 +27,7 @@
 
     :logic (logic
       (win-race 'blue 'red
-      (level-delay 90)
+      (level-delay (q 90 s))
       (destroy-any '(player blue-capital))))
 
     :entities (with-turret-power (append

@@ -1,5 +1,10 @@
 (export level-definition)
 
+(define units (import-module "Libraries/units.scm"))
+(define q (module-ref units 'q))
+(define km (module-ref units 'km))
+(define s (module-ref units 's))
+
 (define with-turret-power
   (module-ref (import-module "Libraries/turret-power.scm") 'with-turret-power))
 
@@ -20,11 +25,11 @@
         ;; Commit the carrier's first wing to the flagship objective.
         :economy (economy :building-guard-force 0 :supplied-guard-force 0)
         :collision-grid (collision-grid
-          :level-size '(2000000 2000000 500000))))
+          :level-size (list (q 20 km) (q 20 km) (q 5 km)))))
 
     :logic (logic
       (win-race 'blue 'red
         (entity-destroyed 'capitalship-red2)
         (any-of
           (entity-destroyed 'capitalship-blue)
-          (level-delay 60))))))
+          (level-delay (q 60 s)))))))

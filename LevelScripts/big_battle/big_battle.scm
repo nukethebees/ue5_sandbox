@@ -14,10 +14,10 @@
 (define game-settings 
   (module-ref level-defaults-module 'game-settings))
 
-(define common (import-module "Libraries/common.scm"))
-(define k (module-ref common 'k))
-(define M (module-ref common 'M))
-(define battle-extent (list (M 10) (M 10) (M 10)))
+(define units (import-module "Libraries/units.scm"))
+(define q (module-ref units 'q))
+(define km (module-ref units 'km))
+(define battle-extent (list (q 100 km) (q 100 km) (q 100 km)))
 
 (define level-definition
   (copy-with scene
@@ -36,7 +36,7 @@
           :level-size battle-extent)
         :influence-grid (influence-grid
           :level-size battle-extent
-          :cell-size (list (k 100) (k 100) (k 200)))))
+          :cell-size (list (q 1 km) (q 1 km) (q 2 km)))))
 
     :logic (logic
       (define blue-flagship-destroyed 

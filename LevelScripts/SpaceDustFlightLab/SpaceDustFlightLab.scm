@@ -1,5 +1,9 @@
 (export level-definition)
 
+(define units (import-module "Libraries/units.scm"))
+(define q (module-ref units 'q))
+(define hour (module-ref units 'hour))
+
 (define logic-library (import-module "Libraries/logic.scm"))
 (define destroy-any (module-ref logic-library 'destroy-any))
 (define level-delay (module-ref logic-library 'level-delay))
@@ -14,7 +18,7 @@
 
     :logic (logic
       (win-race 'blue 'red
-      (level-delay 3600)
+      (level-delay (q 1 hour))
       (destroy-any '(player))))
 
     :entities (list

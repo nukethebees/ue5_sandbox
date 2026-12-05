@@ -1,20 +1,29 @@
 (export ordnance-settings)
 
+(define units (import-module "Libraries/units.scm"))
+(define q (module-ref units 'q))
+(define m (module-ref units 'm))
+(define km (module-ref units 'km))
+(define s (module-ref units 's))
+(define m/s (module-ref units 'm/s))
+(define deg (module-ref units 'deg))
+(define deg/s (module-ref units 'deg/s))
+
 (define ordnance-settings
   (settings :ordnance (ordnance
-    :bomb-speed 30000
-    :bomb-fuse 2
-    :bomb-radius 15000
+    :bomb-speed (q 300 m/s)
+    :bomb-fuse (q 2 s)
+    :bomb-radius (q 150 m)
     :bomb-damage 300
-    :mine-radius 8000
+    :mine-radius (q 80 m)
     :mine-damage 150
     :missile-health 5
-    :missile-speed 50000
-    :missile-lifetime 8
+    :missile-speed (q 500 m/s)
+    :missile-lifetime (q 8 s)
     :missile-damage 300
-    :missile-radius 10000
-    :platform-cooldown 30
-    :platform-start-stagger 5
-    :platform-turn-degrees-per-second 60
-    :platform-aim-tolerance-degrees 5
-    :platform-range 200000)))
+    :missile-radius (q 100 m)
+    :platform-cooldown (q 30 s)
+    :platform-start-stagger (q 5 s)
+    :platform-turn-degrees-per-second (q 60 deg/s)
+    :platform-aim-tolerance-degrees (q 5 deg)
+    :platform-range (q 2 km))))

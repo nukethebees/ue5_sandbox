@@ -1,5 +1,9 @@
 (export with-turret-power target-turrets turret-ids)
 
+(define quantities (import-module "Libraries/units.scm"))
+(define q (module-ref quantities 'q))
+(define m (module-ref quantities 'm))
+
 (define (target-turrets team rotation positions)
   (let loop ((remaining positions) (index 1) (units '()))
     (if (null? remaining)
@@ -14,7 +18,7 @@
 
 ;; Append a local generator for each battery outside existing same-team generator coverage.
 (define (with-turret-power entities)
-  (define supply-range 20000)
+  (define supply-range (q 200 m))
   (define (covered? position team sites)
     (and (pair? sites)
          (let* ((site (car sites))
@@ -31,7 +35,7 @@
                     (team (entity-ref unit :team)))
                 (if (covered? position team sites)
                     (loop (cdr remaining) sites generators)
-                    (let ((site (map + position '(0 0 3000))))
+                    (let ((site (map + position (list 0 0 (q 30 m)))))
                       (loop (cdr remaining) (cons (cons team site) sites)
                         (cons (entity :archetype 'power-node :team team :position site
                                 :power-node-mode 'generator :connection-range 0 :supply-range supply-range)

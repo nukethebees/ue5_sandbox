@@ -1,5 +1,10 @@
 (export level-definition)
 
+(define units (import-module "Libraries/units.scm"))
+(define q (module-ref units 'q))
+(define cm (module-ref units 'cm))
+(define m (module-ref units 'm))
+
 (define with-turret-power
   (module-ref (import-module "Libraries/turret-power.scm") 'with-turret-power))
 
@@ -23,13 +28,13 @@
     ; Offset the focus toward the red lane to leave space for the right-side HUD.
     :camera (camera
       :look-at '(blue-target red-emitter red-target)
-      :distance 15000
+      :distance (q 150 m)
       :offset-direction '(-1 0 1.8))
 
     :entities (with-turret-power (list
-      (emitter 'blue-emitter 'blue -2280 -8000 25 3500)
+      (emitter 'blue-emitter 'blue -2280 -8000 (q 25 cm) (q 35 m))
       (target 'blue-target 2280 -8000)
-      (emitter 'green-emitter 'green -3280 0 80 5500)
+      (emitter 'green-emitter 'green -3280 0 (q 80 cm) (q 55 m))
       (target 'green-target 3280 0)
-      (emitter 'red-emitter 'red -4280 8000 180 7500)
+      (emitter 'red-emitter 'red -4280 8000 (q 180 cm) (q 75 m))
       (target 'red-target 4280 8000)))))
