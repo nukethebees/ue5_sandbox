@@ -71,7 +71,9 @@ ATestBatchOrchestrator::ATestBatchOrchestrator() {
                              TEXT("PointsFactories"),
                              TEXT("Consumers"),
                              TEXT("Producers"),
-                             TEXT("Transports")}) {
+                             TEXT("Transports"),
+                             TEXT("MissilePlatforms"),
+                             TEXT("Missiles")}) {
         auto* instances{CreateDefaultSubobject<UInstancedStaticMeshComponent>(name)};
         instances->SetupAttachment(RootComponent);
         instances->SetMobility(EComponentMobility::Movable);

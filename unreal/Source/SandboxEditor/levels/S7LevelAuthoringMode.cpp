@@ -372,6 +372,9 @@ void US7LevelAuthoringMode::draw_collision_preview(FPrimitiveDrawInterface& pdi,
             case Transport:
                 type = EntityType::Transport;
                 break;
+            case MissilePlatform:
+                type = EntityType::MissilePlatform;
+                break;
             case TubeSpinner:
                 type = EntityType::TubeSpinner;
                 rotation.pitch = 0.f;

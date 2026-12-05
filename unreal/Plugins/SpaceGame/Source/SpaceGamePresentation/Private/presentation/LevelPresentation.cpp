@@ -161,6 +161,10 @@ static auto world_mesh_slot(sim::EntityType type, sim::InfrastructureEntity cons
                      : EWorldMesh::Consumer;
         case sim::EntityType::Transport:
             return EWorldMesh::Transport;
+        case sim::EntityType::MissilePlatform:
+            return EWorldMesh::MissilePlatform;
+        case sim::EntityType::Missile:
+            return EWorldMesh::Missile;
         default:
             checkNoEntry();
             return EWorldMesh::Count;
@@ -301,6 +305,8 @@ void FLevelPresentation::play_death_effects(presentation::FrameEvents const& eve
             case sim::EntityType::PointsFactory:
             case sim::EntityType::ResourceBuilding:
             case sim::EntityType::Transport:
+            case sim::EntityType::MissilePlatform:
+            case sim::EntityType::Missile:
                 break;
         }
     }
@@ -331,9 +337,18 @@ void FLevelPresentation::tick(float const dt, presentation::LevelFrame const& fr
     }
     play_death_effects(frame.events);
     for (auto const& blast : frame.events.blasts) {
-        auto settings{to_unreal(blast.kind == sim::ordnance::BlastKind::Mine
-                                    ? config.presentation.mine_blast
-                                    : config.presentation.player_bomb_blast)};
+        FEnergyBombSettings settings;
+        switch (blast.kind) {
+            case sim::ordnance::BlastKind::Mine:
+                settings = to_unreal(config.presentation.mine_blast);
+                break;
+            case sim::ordnance::BlastKind::PlayerBomb:
+                settings = to_unreal(config.presentation.player_bomb_blast);
+                break;
+            case sim::ordnance::BlastKind::Missile:
+                settings = to_unreal(config.presentation.missile_blast);
+                break;
+        }
         settings.radius = blast.radius;
         bombs_.spawn_bomb(FVector{to_unreal(blast.location)}, settings);
     }

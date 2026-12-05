@@ -25,7 +25,9 @@ From the staged Win64 binaries directory, launch either mission directly.
 .\ioj.exe --level LevelScripts/SparseFrontier/SparseFrontier.scm
 ```
 
-In **Relay Raid**, approach the red relay straight ahead and detonate a bomb within 150 m. The relay has 300 health. Destroying it cuts power to the turret on its flank while the red generator continues supplying the points factory. On the blue side, the transport docks on the south face of each depot, clear of the power cables. The mine pair sits east of the approach.
+In **Relay Raid**, the red missile platform sits 270 m behind and to the left of the relay as you approach. Leave the relay intact for about 37 seconds of game time to see the first launch toward the blue depots. You can shoot the missile down. The platform uses the points-factory mesh and the missile uses the player-bomb mesh.
+
+To disable the platform and the nearby turret, aim at the relay. Press **B** or the controller's **right face button** to launch a bomb, then press again when it is within 150 m of the relay. One bomb destroys it. The red factory keeps scoring on its own supply. Blue transports dock on the south side of the depots, and the mine pair sits east of the approach.
 
 In **Sparse Frontier**, open the Statistics window to inspect the occupied chunks of a 2,048 × 2,048 × 1,024 collision grid. Two distant asteroids exercise dynamic storage. Two static boxes occupy opposite corners.
 

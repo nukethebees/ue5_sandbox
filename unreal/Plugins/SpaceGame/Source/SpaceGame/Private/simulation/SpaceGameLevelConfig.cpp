@@ -91,6 +91,8 @@ USpaceGameLevelConfig::USpaceGameLevelConfig() {
                                 TEXT("/SpaceGame/Entities/Prototype/SM_Transport.SM_Transport"),
                                 nullptr,
                                 LOAD_NoWarn);
+    world_meshes.missile_platform = world_meshes.points_factory;
+    world_meshes.missile = world_meshes.player_bomb;
 }
 
 FCollisionGridConfig::FCollisionGridConfig()

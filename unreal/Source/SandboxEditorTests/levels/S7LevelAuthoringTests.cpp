@@ -10,6 +10,7 @@
 #include <SpaceGame/defences/spinners/TestTubeSpinnerProxy.h>
 #include <SpaceGame/defences/turrets/TestStaticTurretsProxy.h>
 #include <SpaceGame/editor/SchemePreviewSettings.h>
+#include <SpaceGame/infrastructure/WorldEntityProxies.h>
 #include <SpaceGame/ships/capital/TestCapitalShipProxy.h>
 #include <SpaceGame/ships/fighter/TestFighterProxy.h>
 #include <SpaceGame/ships/player/TestSpaceShip.h>
@@ -181,6 +182,11 @@ auto make_composed_fixture(FAutomationTestBase& test, FTemporarySourceDirectory 
          .archetype = EntityArchetype::TubeSpinner,
          .team = Team::White,
          .position = {300000., 0., 0.}},
+        {.id = EntityId{"launcher"},
+         .archetype = EntityArchetype::MissilePlatform,
+         .team = Team::Red,
+         .position = {0., 100000., 0.},
+         .rotation = {5., 30., 10.}},
     };
     auto const generated_path{ioj::editor::s7_editor_config_path(document)};
     auto const human_source{FString{TEXT(R"scm(; Human-owned source must survive editor export.
@@ -298,20 +304,31 @@ TEST_CLASS(S7LevelAuthoring, "Sandbox.UnitTests")
         if (!assert_success(*TestRunner, TEXT("Read exported data"), exported)) {
             return;
         }
+        TestRunner->TestEqual(TEXT("Only the five editor-owned entities are exported"),
+                              exported->entities.size(),
+                              size_t{5});
         TestRunner->TestEqual(
-            TEXT("Only four entities are exported"), exported->entities.size(), size_t{4});
-        TestRunner->TestEqual(
-            TEXT("Human entity appears once"), definition.entities().size(), size_t{5});
+            TEXT("Human entity appears once"), definition.entities().size(), size_t{6});
         auto const* saved_capital{entity(definition, "capital")};
         auto const* saved_turret{entity(definition, "turret")};
         auto const* saved_spinner{entity(definition, "spinner")};
         auto const* saved_player{entity(definition, "player")};
         auto const* saved_human{entity(definition, "human")};
+        auto const* launcher{entity(definition, "launcher")};
         if (!TestRunner->TestTrue(TEXT("Stable authored IDs survive export"),
                                   saved_capital && saved_turret && saved_spinner && saved_player &&
-                                      saved_human)) {
+                                      saved_human && launcher)) {
             return;
         }
+        auto const* launcher_binding{binding(document, TEXT("launcher"))};
+        TestRunner->TestTrue(
+            TEXT("Missile platform preserves its proxy, team, and launch transform"),
+            launcher_binding && Cast<ioj::AMissilePlatformProxy>(launcher_binding->actor) &&
+                launcher->archetype == ioj::levels::EntityArchetype::MissilePlatform &&
+                launcher->team == ioj::Team::Red && launcher->position.y() == 100000. &&
+                FMath::IsNearlyEqual(launcher->rotation.pitch, 5.) &&
+                FMath::IsNearlyEqual(launcher->rotation.yaw, 30.) &&
+                FMath::IsNearlyEqual(launcher->rotation.roll, 10.));
         TestRunner->TestTrue(TEXT("Capital transform retains precision"),
                              saved_capital->position.x() == 100000.123456789 &&
                                  saved_capital->position.y() == 42.125 &&

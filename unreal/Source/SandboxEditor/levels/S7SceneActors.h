@@ -104,6 +104,7 @@ using SceneActors = SceneActorCollection<
     SceneActorGroup<APointsFactoryProxy, levels::EntityArchetype::PointsFactory>,
     SceneActorGroup<AResourceBuildingProxy, levels::EntityArchetype::ResourceBuilding>,
     SceneActorGroup<ATransportProxy, levels::EntityArchetype::Transport>,
+    SceneActorGroup<AMissilePlatformProxy, levels::EntityArchetype::MissilePlatform>,
     SceneActorGroup<ATestFighterProxy, levels::EntityArchetype::Fighter>,
     SceneActorGroup<ATestCapitalShipProxy, levels::EntityArchetype::CapitalShip>,
     SceneActorGroup<ATestStaticTurretsProxy, levels::EntityArchetype::StaticTurret>,

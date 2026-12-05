@@ -48,6 +48,8 @@ auto export_entity_geometry(FString const& path) -> S7AuthoringResult<void> {
     meshes[PointsFactory] = config->world_meshes.points_factory;
     meshes[ResourceBuilding] = config->world_meshes.consumer;
     meshes[Transport] = config->world_meshes.transport;
+    meshes[MissilePlatform] = config->world_meshes.missile_platform;
+    meshes[Missile] = config->world_meshes.missile;
     for (auto const type : EnumTraits<sim::EntityType>::values) {
         if ((type == PlayerShip || type == CapitalShip || type == Fighter || type == Turret ||
              type == TubeSpinner) &&
@@ -81,18 +83,26 @@ auto export_entity_geometry(FString const& path) -> S7AuthoringResult<void> {
     geometry.points_factory = box(PointsFactory);
     geometry.resource_building = box(ResourceBuilding);
     geometry.transport = box(Transport);
+    geometry.missile_platform = box(MissilePlatform);
+    geometry.missile = box(Missile);
 
-    auto socket = [&](UStaticMesh const* source, FName name) {
-        auto const* point{source ? source->FindSocket(name) : nullptr};
-        return point ? attachment(FTransform{
+    auto socket =
+        [&](UStaticMesh const* source, FName name, settings::AttachmentTransform fallback = {}) {
+            auto const* point{source ? source->FindSocket(name) : nullptr};
+            return point
+                     ? attachment(FTransform{
                            point->RelativeRotation, point->RelativeLocation, point->RelativeScale})
-                     : settings::AttachmentTransform{};
-    };
+                     : fallback;
+        };
     geometry.turret_power_socket = socket(config->turrets.mesh, TEXT("Power"));
     geometry.power_node_power_socket = socket(meshes[PowerNode], TEXT("Power"));
     geometry.points_factory_power_socket = socket(meshes[PointsFactory], TEXT("Power"));
     geometry.resource_building_power_socket = socket(meshes[ResourceBuilding], TEXT("Power"));
     geometry.resource_building_dock_socket = socket(meshes[ResourceBuilding], TEXT("Dock"));
+    geometry.missile_platform_fire_socket =
+        socket(meshes[MissilePlatform], TEXT("Fire"), geometry.missile_platform_fire_socket);
+    geometry.missile_platform_power_socket =
+        socket(meshes[MissilePlatform], TEXT("Power"), geometry.missile_platform_power_socket);
 
     for (auto const& slot : config->capital_ships.fighter_spawn_slots_relative_transforms) {
         geometry.fighter_launch_slots.push_back(attachment(slot));

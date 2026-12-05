@@ -7,6 +7,7 @@
 #include <ioj/presentation/player_status_hud_data.h>
 #include <ioj/sim/beam_segment.h>
 #include <ioj/sim/entities/entity_frame_change.h>
+#include <ioj/sim/entities/entity_type.h>
 #include <ioj/sim/entities/team_entity_array.h>
 #include <ioj/sim/infrastructure/entity.h>
 #include <ioj/sim/lasers/laser_source.h>
@@ -112,7 +113,7 @@ struct LevelFrame {
     std::span<sim::BeamSegment const> repair_beams;
     QuaternionColumns spinner_rotations;
     QuaternionColumns repair_craft_rotations;
-    std::array<InfrastructureBatch, 6> infrastructure;
+    std::array<InfrastructureBatch, sim::entity_type_infrastructure_values.size()> infrastructure;
     std::span<sim::BeamSegment const> power_links;
     std::span<sim::BeamSegment const> turret_supply_links;
     LaserView lasers;

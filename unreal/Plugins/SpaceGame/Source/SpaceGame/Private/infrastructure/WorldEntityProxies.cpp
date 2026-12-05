@@ -45,4 +45,9 @@ auto ATransportProxy::preview_mesh(USpaceGameLevelConfig const& config) const ->
     return config.world_meshes.transport;
 }
 
+auto AMissilePlatformProxy::preview_mesh(USpaceGameLevelConfig const& config) const
+    -> UStaticMesh* {
+    return config.world_meshes.missile_platform;
+}
+
 }

@@ -17,6 +17,8 @@ enum class EWorldMesh : uint8 {
     Consumer,
     Producer,
     Transport,
+    MissilePlatform,
+    Missile,
     Count
 };
 
@@ -52,5 +54,11 @@ struct SPACEGAMEPRESENTATION_API FWorldEntityMeshes {
 
     UPROPERTY(EditAnywhere, Category = "Meshes")
     TObjectPtr<UStaticMesh> transport{};
+
+    UPROPERTY(EditAnywhere, Category = "Meshes")
+    TObjectPtr<UStaticMesh> missile_platform{};
+
+    UPROPERTY(EditAnywhere, Category = "Meshes")
+    TObjectPtr<UStaticMesh> missile{};
 };
 }

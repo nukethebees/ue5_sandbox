@@ -73,4 +73,12 @@ class SPACEGAME_API ATransportProxy : public ATestFighterProxy {
   private:
     auto preview_mesh(USpaceGameLevelConfig const& config) const -> UStaticMesh* override;
 };
+
+UCLASS(meta = (DisplayName = "Missile Platform Proxy"))
+class SPACEGAME_API AMissilePlatformProxy : public ATestFighterProxy {
+    GENERATED_BODY()
+
+  private:
+    auto preview_mesh(USpaceGameLevelConfig const& config) const -> UStaticMesh* override;
+};
 }

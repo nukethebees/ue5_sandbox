@@ -3,7 +3,7 @@
 (define defaults (module-ref (import-module "Settings/level-defaults.scm") 'game-settings))
 (define level-definition
   (level :id 'relay-raid :title "Relay Raid"
-    :description "Bomb the red relay straight ahead to disable its turret. The factory to the east has an independent supply. A blue transport runs between the guarded depots to the west."
+    :description "Bomb the red relay straight ahead to disable its turret and missile platform. The platform overlooks the guarded blue depots to the west. The red factory to the east has an independent supply."
     :player 'pilot
     :relationships (team-relationships (enemies '(blue red)))
     :settings (merge-settings defaults
@@ -21,6 +21,8 @@
         :connection-range 85000 :supply-range 40000)
       (entity :id 'red-battery :archetype 'static-turret :team 'red
         :position '(-30000 0 5000) :rotation '(0 -90 0))
+      (entity :id 'red-launcher :archetype 'missile-platform :team 'red
+        :position '(-20000 18000 5000) :rotation '(0 -125 0))
       (entity :id 'red-factory :archetype 'points-factory :team 'red
         :position '(80000 22000 5000))
 

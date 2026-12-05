@@ -23,6 +23,10 @@ UStaticMesh* FWorldEntityMeshes::mesh(EWorldMesh slot) const {
             return producer;
         case EWorldMesh::Transport:
             return transport;
+        case EWorldMesh::MissilePlatform:
+            return missile_platform;
+        case EWorldMesh::Missile:
+            return missile;
         case EWorldMesh::Count:
             break;
     }

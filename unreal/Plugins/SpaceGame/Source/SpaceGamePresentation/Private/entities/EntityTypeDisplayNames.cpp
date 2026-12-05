@@ -57,6 +57,14 @@ auto get_entity_name(sim::EntityType const type,
             static FString const name{TEXT("Transport")};
             return name;
         }
+        case sim::EntityType::MissilePlatform: {
+            static FString const name{TEXT("Missile Platform")};
+            return name;
+        }
+        case sim::EntityType::Missile: {
+            static FString const name{TEXT("Missile")};
+            return name;
+        }
         default: {
             static FString const name{TEXT("Unhandled")};
             return name;

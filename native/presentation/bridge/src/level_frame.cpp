@@ -176,12 +176,7 @@ auto level_frame(sim::LevelSim const& level) -> presentation::LevelFrame {
         .repair_beams = view.repair_craft().beam_segments(),
         .spinner_rotations = tables.orientations.rows(TubeSpinner),
         .repair_craft_rotations = tables.orientations.rows(RepairCraft),
-        .infrastructure = {batch(Mine),
-                           batch(Asteroid),
-                           batch(PowerNode),
-                           batch(PointsFactory),
-                           batch(ResourceBuilding),
-                           batch(Transport)},
+        .infrastructure = {},
         .power_links = view.economy().network_links(),
         .turret_supply_links = view.economy().turret_supply_links(),
         .lasers = {vectors(lasers.view_locations()),
@@ -194,6 +189,8 @@ auto level_frame(sim::LevelSim const& level) -> presentation::LevelFrame {
         .bomb_location = view.ordnance().bomb_location(),
         .events = frame_events(view.frame_events())};
 
+    std::ranges::transform(
+        sim::entity_type_infrastructure_values, frame.infrastructure.begin(), batch);
     if (auto const* player{view.player()}) {
         frame.player = player_frame(*player, view);
     }
