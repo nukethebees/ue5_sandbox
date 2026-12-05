@@ -2,6 +2,7 @@
 #include <ioj/presentation/entity_overlay_health_maximums.h>
 #include <ioj/settings/settings.h>
 #include <SpaceGamePresentation/presentation/LevelPresentationSettings.h>
+#include <SpaceGamePresentation/presentation/WorldEntityMeshes.h>
 #include <SpaceGamePresentation/support/DrawDebugConfig.h>
 
 #include <CoreMinimal.h>
@@ -95,6 +96,7 @@ struct SPACEGAMEPRESENTATION_API FLevelVisualConfig {
     ioj::FRepairCraftConfig repair_craft;
     ioj::FTurretConfig turrets;
     ioj::FTubeSpinnerConfig tube_spinners;
+    ioj::FWorldEntityMeshes world_meshes;
     bool show_player_target_lines{};
     ioj::FEntityOverlaySettings entity_overlay;
     ioj::settings::Presentation presentation;

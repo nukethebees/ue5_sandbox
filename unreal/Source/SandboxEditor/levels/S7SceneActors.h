@@ -4,6 +4,7 @@
 #include <ioj/levels/entity_archetype.h>
 #include <SpaceGame/defences/spinners/TestTubeSpinnerProxy.h>
 #include <SpaceGame/defences/turrets/TestStaticTurretsProxy.h>
+#include <SpaceGame/infrastructure/WorldEntityProxies.h>
 #include <SpaceGame/ships/capital/TestCapitalShipProxy.h>
 #include <SpaceGame/ships/fighter/TestFighterProxy.h>
 #include <SpaceGame/ships/player/TestSpaceShip.h>
@@ -97,6 +98,12 @@ class SceneActorCollection : private Groups... {
 using SceneActors = SceneActorCollection<
     SceneActorGroup<ATestSpaceShip, levels::EntityArchetype::PlayerFighter>,
     SceneActorGroup<ARepairCraftProxy, levels::EntityArchetype::RepairCraft>,
+    SceneActorGroup<AMineProxy, levels::EntityArchetype::Mine>,
+    SceneActorGroup<AAsteroidProxy, levels::EntityArchetype::Asteroid>,
+    SceneActorGroup<APowerNodeProxy, levels::EntityArchetype::PowerNode>,
+    SceneActorGroup<APointsFactoryProxy, levels::EntityArchetype::PointsFactory>,
+    SceneActorGroup<AResourceBuildingProxy, levels::EntityArchetype::ResourceBuilding>,
+    SceneActorGroup<ATransportProxy, levels::EntityArchetype::Transport>,
     SceneActorGroup<ATestFighterProxy, levels::EntityArchetype::Fighter>,
     SceneActorGroup<ATestCapitalShipProxy, levels::EntityArchetype::CapitalShip>,
     SceneActorGroup<ATestStaticTurretsProxy, levels::EntityArchetype::StaticTurret>,

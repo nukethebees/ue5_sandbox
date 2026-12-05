@@ -28,6 +28,11 @@ auto proxy_label_prefix(levels::EntityArchetype archetype, auto const& proxy) ->
         kind = proxy.weapon == ETurretWeapon::Beam ? TEXT("turret-beam") : TEXT("turret-laser");
     }
 
+    if (archetype == levels::EntityArchetype::Mine ||
+        archetype == levels::EntityArchetype::Asteroid) {
+        return (kind + TEXT("-")).ToLower();
+    }
+
     auto const team_name{
         StaticEnum<ETestTeam>()->GetNameStringByValue(static_cast<int64>(proxy.get_team()))};
     return (kind + TEXT("-") + team_name + TEXT("-")).ToLower();

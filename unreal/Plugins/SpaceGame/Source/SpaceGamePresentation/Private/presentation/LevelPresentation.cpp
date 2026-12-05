@@ -1,6 +1,7 @@
 #include <SpaceGamePresentation/presentation/LevelPresentation.h>
 
 #include "EnergyBombConversion.h"
+#include "InstanceOrientation.h"
 #include <ioj/sim/entities/entity_type.h>
 #include <ioj/sim/entities/health.h>
 #include <ioj/team_array.h>
@@ -14,6 +15,7 @@
 #include <DrawDebugHelpers.h>
 #include <Engine/StaticMesh.h>
 #include <Engine/World.h>
+#include <Math/RandomStream.h>
 #include <SandboxISMCComponent.h>
 
 namespace ioj {
@@ -32,9 +34,8 @@ static void update_repair_craft(UInstancedStaticMeshComponent& instances,
     }
     auto const rotations{frame.repair_craft_rotations};
     for (int32 index{}; index < count; ++index) {
-        FTransform const transform{
-            FRotator{rotations.pitches[index], rotations.yaws[index], rotations.rolls[index]},
-            FVector{to_unreal(craft.locations[index])}};
+        FTransform const transform{instance_orientation(rotations, index),
+                                   FVector{to_unreal(craft.locations[index])}};
         if (index < previous_count) {
             instances.UpdateInstanceTransform(index, transform, true, false, true);
         } else {
@@ -89,7 +90,8 @@ FLevelPresentation::FLevelPresentation(FLevelPresentationComponents const& compo
     , spinners{*components.spinners}
     , bombs_{*components.bombs}
     , beams_{*components.beams}
-    , repair_craft_{*components.repair_craft} {
+    , repair_craft_{*components.repair_craft}
+    , world_meshes_{components.world_meshes} {
     check(player_resources.IsSet() == frame.player.has_value());
     if (player_resources.IsSet()) {
         player_.Emplace(
@@ -122,17 +124,100 @@ FLevelPresentation::FLevelPresentation(FLevelPresentationComponents const& compo
                            .mesh = config.repair_craft.mesh.Get(),
                            .num_custom_data_floats = 3});
     update_repair_craft(repair_craft_, frame, team_colours_);
+    for (int32 slot{}; slot < world_meshes_.Num(); ++slot) {
+        auto& instances{*world_meshes_[slot]};
+        instances.ClearInstances();
+        batch::configure_ismc(instances,
+                              {.mobility = EComponentMobility::Movable,
+                               .mesh = config.world_meshes.mesh(static_cast<EWorldMesh>(slot)),
+                               .num_custom_data_floats = 3});
+    }
+    update_world_meshes(frame);
+    update_beams(frame);
     capital_ships.begin_play_presentation(frame.capitals(), frame.capital_rotations);
     capital_ship_fighters.begin_play_presentation(
         frame.fighters(), frame.fighter_aim, frame.fighter_targets);
     turrets.begin_play_presentation(frame.turrets(), frame.turret_rotations);
-    spinners.begin_play_presentation(frame.spinners().locations, frame.spinner_yaws);
+    spinners.begin_play_presentation(frame.spinners().locations, frame.spinner_rotations);
     lasers.begin_play_presentation(frame.lasers, config.laser_instance_reserve);
+}
+
+static auto world_mesh_slot(sim::EntityType type, sim::InfrastructureEntity const& entity)
+    -> EWorldMesh {
+    switch (type) {
+        case sim::EntityType::Mine:
+            return EWorldMesh::Mine;
+        case sim::EntityType::Asteroid:
+            return EWorldMesh::Asteroid;
+        case sim::EntityType::PowerNode:
+            return entity.power_node_mode == sim::PowerNodeMode::Generator ? EWorldMesh::Generator
+                                                                           : EWorldMesh::Relay;
+        case sim::EntityType::PointsFactory:
+            return EWorldMesh::PointsFactory;
+        case sim::EntityType::ResourceBuilding:
+            return entity.resource_building_mode == sim::ResourceBuildingMode::Producer
+                     ? EWorldMesh::Producer
+                     : EWorldMesh::Consumer;
+        case sim::EntityType::Transport:
+            return EWorldMesh::Transport;
+        default:
+            checkNoEntry();
+            return EWorldMesh::Count;
+    }
+}
+
+void FLevelPresentation::update_world_meshes(presentation::LevelFrame const& frame) {
+    std::array<int32, static_cast<std::size_t>(EWorldMesh::Count)> counts{};
+    auto write = [&](EWorldMesh slot, FTransform const& transform, FLinearColor colour) {
+        auto const index{static_cast<int32>(slot)};
+        auto& instances{*world_meshes_[index]};
+        auto const instance{counts[index]++};
+        if (instance < instances.GetInstanceCount()) {
+            instances.UpdateInstanceTransform(instance, transform, true, false, true);
+        } else {
+            instances.AddInstance(transform, true);
+        }
+        float const rgb[]{colour.R, colour.G, colour.B};
+        instances.SetCustomData(instance, rgb, false);
+    };
+
+    for (auto const& batch : frame.infrastructure) {
+        for (std::size_t row{}; row < batch.rows.size(); ++row) {
+            auto rotation{instance_orientation(batch.orientations, row)};
+            if (batch.type == sim::EntityType::Asteroid) {
+                FRandomStream random{static_cast<int32>(batch.ids[row].index())};
+                auto const axis{random.VRand()};
+                auto const speed{config.presentation.asteroid_spin_degrees_per_second *
+                                 random.FRandRange(0.5f, 1.f)};
+                rotation *= FQuat{axis, FMath::DegreesToRadians(spin_seconds_ * speed)};
+            }
+            auto const colour{batch.teams.empty() ? FLinearColor::White
+                                                  : team_colours_[batch.teams[row]]};
+            write(world_mesh_slot(batch.type, batch.rows[row]),
+                  FTransform{rotation, FVector{to_unreal(batch.locations[row])}},
+                  colour);
+        }
+    }
+    if (frame.bomb_location) {
+        write(EWorldMesh::PlayerBomb,
+              FTransform{FVector{to_unreal(*frame.bomb_location)}},
+              frame.player ? team_colours_[frame.player->team] : FLinearColor::White);
+    }
+    for (int32 slot{}; slot < world_meshes_.Num(); ++slot) {
+        auto& instances{*world_meshes_[slot]};
+        auto const previous{instances.GetInstanceCount()};
+        for (int32 row{previous - 1}; row >= counts[slot]; --row) {
+            instances.RemoveInstance(row);
+        }
+        if (previous != 0) {
+            instances.MarkRenderStateDirty();
+        }
+    }
 }
 
 void FLevelPresentation::update_beams(presentation::LevelFrame const& frame) {
     auto const previous_count{beams_.GetInstanceCount()};
-    if (frame.turret_beams.empty() && frame.repair_beams.empty()) {
+    if (frame.turret_beams.empty() && frame.repair_beams.empty() && frame.power_links.empty()) {
         if (previous_count > 0) {
             beams_.ClearInstances();
         }
@@ -175,6 +260,7 @@ void FLevelPresentation::update_beams(presentation::LevelFrame const& frame) {
     auto const& settings{config.presentation.laser_projectiles};
     write_beams(frame.turret_beams, settings.turret_beam_radius, settings.turret_beam_brightness);
     write_beams(frame.repair_beams, settings.repair_beam_radius, settings.repair_beam_brightness);
+    write_beams(frame.power_links, 0.f, config.presentation.power_link_brightness);
     for (auto tail{previous_count - 1}; tail >= index; --tail) {
         beams_.RemoveInstance(tail);
     }
@@ -204,6 +290,12 @@ void FLevelPresentation::play_death_effects(presentation::FrameEvents const& eve
                 break;
             case sim::EntityType::CapitalShip:
             case sim::EntityType::TubeSpinner:
+            case sim::EntityType::Mine:
+            case sim::EntityType::Asteroid:
+            case sim::EntityType::PowerNode:
+            case sim::EntityType::PointsFactory:
+            case sim::EntityType::ResourceBuilding:
+            case sim::EntityType::Transport:
                 break;
         }
     }
@@ -220,6 +312,8 @@ void FLevelPresentation::tick(float const dt, presentation::LevelFrame const& fr
     }
 
     capital_ships.tick_death_sequences(dt);
+    spin_seconds_ += dt;
+    update_world_meshes(frame);
     if (!simulation_advanced) {
         sparks.commit(dt);
         return;
@@ -231,6 +325,13 @@ void FLevelPresentation::tick(float const dt, presentation::LevelFrame const& fr
         }
     }
     play_death_effects(frame.events);
+    for (auto const& blast : frame.events.blasts) {
+        auto settings{to_unreal(blast.kind == sim::ordnance::BlastKind::Mine
+                                    ? config.presentation.mine_blast
+                                    : config.presentation.player_bomb_blast)};
+        settings.radius = blast.radius;
+        bombs_.spawn_bomb(FVector{to_unreal(blast.location)}, settings);
+    }
     if (player_.IsSet()) {
         player_->tick(*frame.player, frame.events.player);
     }
@@ -239,7 +340,7 @@ void FLevelPresentation::tick(float const dt, presentation::LevelFrame const& fr
     update_repair_craft(repair_craft_, frame, team_colours_);
     turrets.update_visual_data(events.turret_changes);
     capital_ship_fighters.update_visual_data(frame.fighters(), frame.fighter_aim);
-    spinners.update_visual_data(frame.spinners().locations, frame.spinner_yaws);
+    spinners.update_visual_data(frame.spinners().locations, frame.spinner_rotations);
     lasers.update_ismc(frame.lasers);
     lasers.queue_hit_sparks(events.impacts, events.base_tick, events.ticks);
     capital_ships.validate_array_sizes(static_cast<int32>(frame.capitals().num()));

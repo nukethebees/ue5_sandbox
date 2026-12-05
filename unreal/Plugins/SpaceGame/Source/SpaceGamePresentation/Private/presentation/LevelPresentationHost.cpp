@@ -46,7 +46,8 @@ auto FLevelPresentationComponents::is_valid() const -> bool {
     return IsValid(lasers) && IsValid(beams) && IsValid(bombs) && IsValid(capital_ships) &&
            IsValid(dying_capital_ships) && IsValid(fighters) && IsValid(repair_craft) &&
            IsValid(turrets) && IsValid(spinners) && IsValid(sparks) && IsValid(soft_targets) &&
-           IsValid(collision_grid);
+           IsValid(collision_grid) && world_meshes.Num() == static_cast<int32>(EWorldMesh::Count) &&
+           !world_meshes.ContainsByPredicate([](auto const& mesh) { return !IsValid(mesh.Get()); });
 }
 
 void FLevelPresentationHost::bind_components(FLevelPresentationComponents const components) {
@@ -108,6 +109,9 @@ void FLevelPresentationHost::reset() {
     components_.fighters->clear_instances();
     components_.sparks->clear_sparks();
     components_.bombs->clear_bombs();
+    for (auto const& mesh : components_.world_meshes) {
+        mesh->ClearInstances();
+    }
     for (auto* const component : {components_.beams,
                                   components_.capital_ships,
                                   components_.dying_capital_ships,

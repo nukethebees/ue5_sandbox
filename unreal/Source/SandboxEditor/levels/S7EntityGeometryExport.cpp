@@ -42,8 +42,16 @@ auto export_entity_geometry(FString const& path) -> S7AuthoringResult<void> {
     meshes[RepairCraft] = config->repair_craft.mesh;
     meshes[Turret] = config->turrets.mesh;
     meshes[TubeSpinner] = config->tube_spinners.mesh;
+    meshes[Mine] = config->world_meshes.mine;
+    meshes[Asteroid] = config->world_meshes.asteroid;
+    meshes[PowerNode] = config->world_meshes.generator;
+    meshes[PointsFactory] = config->world_meshes.points_factory;
+    meshes[ResourceBuilding] = config->world_meshes.consumer;
+    meshes[Transport] = config->world_meshes.transport;
     for (auto const type : EnumTraits<sim::EntityType>::values) {
-        if (type != RepairCraft && !IsValid(meshes[type])) {
+        if ((type == PlayerShip || type == CapitalShip || type == Fighter || type == Turret ||
+             type == TubeSpinner) &&
+            !IsValid(meshes[type])) {
             return ioj::err<Result>(FString::Printf(TEXT("Missing collision mesh for %s."),
                                                     *to_fstring(to_serialized_string(type))));
         }
@@ -67,6 +75,24 @@ auto export_entity_geometry(FString const& path) -> S7AuthoringResult<void> {
     geometry.repair_craft = box(RepairCraft);
     geometry.turret = box(Turret);
     geometry.tube_spinner = box(TubeSpinner);
+    geometry.mine = box(Mine);
+    geometry.asteroid = box(Asteroid);
+    geometry.power_node = box(PowerNode);
+    geometry.points_factory = box(PointsFactory);
+    geometry.resource_building = box(ResourceBuilding);
+    geometry.transport = box(Transport);
+
+    auto socket = [&](UStaticMesh const* source, FName name) {
+        auto const* point{source ? source->FindSocket(name) : nullptr};
+        return point ? attachment(FTransform{
+                           point->RelativeRotation, point->RelativeLocation, point->RelativeScale})
+                     : settings::AttachmentTransform{};
+    };
+    geometry.turret_power_socket = socket(config->turrets.mesh, TEXT("Power"));
+    geometry.power_node_power_socket = socket(meshes[PowerNode], TEXT("Power"));
+    geometry.points_factory_power_socket = socket(meshes[PointsFactory], TEXT("Power"));
+    geometry.resource_building_power_socket = socket(meshes[ResourceBuilding], TEXT("Power"));
+    geometry.resource_building_dock_socket = socket(meshes[ResourceBuilding], TEXT("Dock"));
 
     for (auto const& slot : config->capital_ships.fighter_spawn_slots_relative_transforms) {
         geometry.fighter_launch_slots.push_back(attachment(slot));

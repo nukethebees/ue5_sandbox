@@ -1,5 +1,6 @@
 #include "SpaceGamePresentation/presentation/TurretPresentation.h"
 
+#include "InstanceOrientation.h"
 #include <ioj/column_math.h>
 #include <SpaceGamePresentation/entities/TestBatchActorCore.h>
 #include <SpaceGameSimulation/support/logging/SandboxLogCategories.h>
@@ -27,8 +28,9 @@ void FTurretPresentation::clear_runtime_state_presentation() {
     instances->ClearInstances();
 }
 
-void FTurretPresentation::begin_play_presentation(presentation::AgentDisplayBatch const& entities,
-                                                  presentation::rotators3f::ConstView rotations) {
+void
+    FTurretPresentation::begin_play_presentation(presentation::AgentDisplayBatch const& entities,
+                                                 presentation::QuaternionColumns const& rotations) {
     TRACE_CPUPROFILER_EVENT_SCOPE(Sandbox::FTurretPresentation::begin_play_presentation);
     if (!actor_config) {
         UE_LOG(LogSandbox, Fatal, TEXT("FTurretPresentation actor_config is nullptr."));
@@ -78,7 +80,7 @@ void FTurretPresentation::configure_ismc() {
 
 void FTurretPresentation::add_initial_visual_instances(
     presentation::AgentDisplayBatch const& entities,
-    presentation::rotators3f::ConstView rotations) {
+    presentation::QuaternionColumns const& rotations) {
     auto const n_to_add{static_cast<int32>(entities.num())};
     if (n_to_add == 0) {
         return;
@@ -87,11 +89,8 @@ void FTurretPresentation::add_initial_visual_instances(
     TArray<FTransform> ismc_transforms;
     ismc_transforms.Reserve(n_to_add);
     auto const locations{entities.locations};
-    auto const pitches{rotations.pitches};
-    auto const yaws{rotations.yaws};
-    auto const rolls{rotations.rolls};
     for (int32 i{}; i < n_to_add; ++i) {
-        ismc_transforms.Emplace(FRotator{to_unreal(Rotator3f{pitches[i], yaws[i], rolls[i]})},
+        ismc_transforms.Emplace(instance_orientation(rotations, i),
                                 FVector{to_unreal(locations[i])});
     }
 

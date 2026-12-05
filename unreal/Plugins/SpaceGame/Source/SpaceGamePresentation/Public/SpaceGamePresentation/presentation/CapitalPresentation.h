@@ -36,12 +36,12 @@ struct SPACEGAMEPRESENTATION_API FCapitalPresentation {
 
     void clear_runtime_state_presentation();
     void begin_play_presentation(presentation::AgentDisplayBatch const& entities,
-                                 presentation::rotators3f::ConstView rotations);
+                                 presentation::QuaternionColumns const& rotations);
     void update_visual_data(presentation::InstanceChanges const& changes);
 
     void configure_ismc();
     void add_initial_visual_instances(presentation::AgentDisplayBatch const& entities,
-                                      presentation::rotators3f::ConstView rotations);
+                                      presentation::QuaternionColumns const& rotations);
     void start_death_sequence(int32 live_index);
     void tick_death_sequences(float dt);
     void validate_array_sizes(int32 count) const;

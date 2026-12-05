@@ -63,6 +63,20 @@ ATestBatchOrchestrator::ATestBatchOrchestrator() {
     repair_craft_instances_ =
         CreateDefaultSubobject<UInstancedStaticMeshComponent>(TEXT("RepairCraft"));
     repair_craft_instances_->SetupAttachment(RootComponent);
+    for (auto const* name : {TEXT("Mines"),
+                             TEXT("PlayerBombs"),
+                             TEXT("Asteroids"),
+                             TEXT("Generators"),
+                             TEXT("Relays"),
+                             TEXT("PointsFactories"),
+                             TEXT("Consumers"),
+                             TEXT("Producers"),
+                             TEXT("Transports")}) {
+        auto* instances{CreateDefaultSubobject<UInstancedStaticMeshComponent>(name)};
+        instances->SetupAttachment(RootComponent);
+        instances->SetMobility(EComponentMobility::Movable);
+        world_mesh_instances_.Add(instances);
+    }
     turret_instances_ = CreateDefaultSubobject<UInstancedStaticMeshComponent>(TEXT("Turrets"));
     turret_instances_->SetupAttachment(RootComponent);
     spinner_instances_ = CreateDefaultSubobject<UInstancedStaticMeshComponent>(TEXT("Spinners"));
@@ -280,6 +294,7 @@ void ATestBatchOrchestrator::bind_presentation_components() {
                                         .dying_capital_ships = dying_capital_instances_,
                                         .fighters = fighter_instances_,
                                         .repair_craft = repair_craft_instances_,
+                                        .world_meshes = world_mesh_instances_,
                                         .turrets = turret_instances_,
                                         .spinners = spinner_instances_,
                                         .sparks = spark_renderer_,

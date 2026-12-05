@@ -353,6 +353,24 @@ void US7LevelAuthoringMode::draw_collision_preview(FPrimitiveDrawInterface& pdi,
             case RepairCraft:
                 type = EntityType::RepairCraft;
                 break;
+            case Mine:
+                type = EntityType::Mine;
+                break;
+            case Asteroid:
+                type = EntityType::Asteroid;
+                break;
+            case PowerNode:
+                type = EntityType::PowerNode;
+                break;
+            case PointsFactory:
+                type = EntityType::PointsFactory;
+                break;
+            case ResourceBuilding:
+                type = EntityType::ResourceBuilding;
+                break;
+            case Transport:
+                type = EntityType::Transport;
+                break;
             case TubeSpinner:
                 type = EntityType::TubeSpinner;
                 rotation.pitch = 0.f;

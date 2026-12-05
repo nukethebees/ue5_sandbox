@@ -11,9 +11,12 @@
 #include <ioj/levels/authoring/level_definition_writer.h>
 #include <ioj/levels/authoring/level_parser.h>
 #include <ioj/s7/interpreter_options.h>
+#include <ioj/sim/infrastructure/power_node_mode.h>
+#include <ioj/sim/infrastructure/resource_building_mode.h>
 #include <ioj/sim/turrets/turret_weapon.h>
 #include <SpaceGame/defences/spinners/TestTubeSpinnerProxy.h>
 #include <SpaceGame/defences/turrets/TestStaticTurretsProxy.h>
+#include <SpaceGame/infrastructure/WorldEntityProxies.h>
 #include <SpaceGame/ships/capital/TestCapitalShipProxy.h>
 #include <SpaceGame/ships/fighter/TestFighterProxy.h>
 #include <SpaceGame/ships/player/TestSpaceShip.h>
@@ -34,6 +37,7 @@
 #include <ScopedTransaction.h>
 
 #include <algorithm>
+#include <optional>
 #include <unordered_set>
 #include <utility>
 
@@ -212,8 +216,11 @@ auto collect_editor_scene(ULevel const& level,
                     TEXT("Entity '%s' requires a finite nonnegative spawn time."), *name));
             }
 
-            Team team{Team::White};
-            if constexpr (!std::is_same_v<Actor, ATestTubeSpinnerProxy>) {
+            std::optional<Team> team;
+            if constexpr (std::is_same_v<Actor, ATestTubeSpinnerProxy>) {
+                team = Team::White;
+            } else if constexpr (!std::is_same_v<Actor, AMineProxy> &&
+                                 !std::is_same_v<Actor, AAsteroidProxy>) {
                 team = to_native(actor.get_team());
             }
 
@@ -238,6 +245,15 @@ auto collect_editor_scene(ULevel const& level,
 
                 return output.has_value();
             }};
+            auto const previous_entity{[&]() -> levels::EntitySpawnDefinition const* {
+                auto const source_id{known ? id(*known) : entity_id};
+                auto const previous{std::ranges::find(
+                    previous_entities, source_id, &levels::EntitySpawnDefinition::id)};
+                return previous != previous_entities.end() && previous->archetype == archetype
+                         ? &*previous
+                         : nullptr;
+            }};
+
             bool valid{true};
             if constexpr (std::is_same_v<Actor, ATestSpaceShip>) {
                 if (!document.use_observer_camera && !input.player.value.empty()) {
@@ -259,10 +275,7 @@ auto collect_editor_scene(ULevel const& level,
                     entity.weapon = sim::TurretWeapon::Beam;
                 }
 
-                auto const source_id{known ? id(*known) : entity_id};
-                auto const previous{std::ranges::find(
-                    previous_entities, source_id, &levels::EntitySpawnDefinition::id)};
-                if (previous != previous_entities.end() && previous->archetype == archetype) {
+                if (auto const* previous{previous_entity()}) {
                     entity.beam_damage_per_second = previous->beam_damage_per_second;
                     entity.beam_max_distance = previous->beam_max_distance;
                     entity.beam_radius = previous->beam_radius;
@@ -270,6 +283,19 @@ auto collect_editor_scene(ULevel const& level,
 
                 valid = convert(entity.health, actor.health, TEXT("health")) &&
                         convert(entity.laser_damage, actor.laser_damage, TEXT("laser damage"));
+            } else if constexpr (std::is_same_v<Actor, APowerNodeProxy>) {
+                entity.power_node_mode = actor.power_node_mode == EPowerNodeMode::Relay
+                                           ? sim::PowerNodeMode::Relay
+                                           : sim::PowerNodeMode::Generator;
+                valid = convert(entity.connection_range,
+                                actor.connection_range,
+                                TEXT("connection range")) &&
+                        convert(entity.supply_range, actor.supply_range, TEXT("supply range"));
+            } else if constexpr (std::is_same_v<Actor, AResourceBuildingProxy>) {
+                entity.resource_building_mode =
+                    actor.resource_building_mode == EResourceBuildingMode::Producer
+                        ? sim::ResourceBuildingMode::Producer
+                        : sim::ResourceBuildingMode::Consumer;
             } else if constexpr (std::is_same_v<Actor, ATestTubeSpinnerProxy>) {
                 valid = convert(entity.initial_fire_point,
                                 actor.initial_fire_point,
@@ -277,6 +303,12 @@ auto collect_editor_scene(ULevel const& level,
             } else {
                 static_assert(std::is_base_of_v<ATestFighterProxy, Actor>,
                               "Handle this actor's export overrides.");
+            }
+
+            if constexpr (std::is_base_of_v<ATestFighterProxy, Actor>) {
+                if (auto const* previous{previous_entity()}) {
+                    entity.health = previous->health;
+                }
             }
 
             if (!valid) {
@@ -707,7 +739,7 @@ auto import_s7_level(ULevel& level, AS7LevelAuthoringDocument& document, Rebuild
         }
         actor->Modify();
         actor->bIsEditorOnlyActor = true;
-        auto const team{to_unreal(entity.team)};
+        auto const team{to_unreal(entity.team.value_or(Team::White))};
         auto& config{*document.level_config};
         SceneActors::visit_archetype(entity.archetype, [&]<typename Actor>() {
             auto& proxy{*CastChecked<Actor>(actor)};
@@ -733,6 +765,17 @@ auto import_s7_level(ULevel& level, AS7LevelAuthoringDocument& document, Rebuild
                 proxy.weapon = entity.weapon == sim::TurretWeapon::Beam ? ETurretWeapon::Beam
                                                                         : ETurretWeapon::Projectile;
                 proxy.set_script_preview_range(optional(entity.beam_max_distance));
+            } else if constexpr (std::is_same_v<Actor, APowerNodeProxy>) {
+                proxy.power_node_mode = entity.power_node_mode == sim::PowerNodeMode::Relay
+                                          ? EPowerNodeMode::Relay
+                                          : EPowerNodeMode::Generator;
+                proxy.connection_range = optional(entity.connection_range);
+                proxy.supply_range = optional(entity.supply_range);
+            } else if constexpr (std::is_same_v<Actor, AResourceBuildingProxy>) {
+                proxy.resource_building_mode =
+                    entity.resource_building_mode == sim::ResourceBuildingMode::Producer
+                        ? EResourceBuildingMode::Producer
+                        : EResourceBuildingMode::Consumer;
             } else if constexpr (std::is_same_v<Actor, ATestTubeSpinnerProxy>) {
                 proxy.set_level_config_asset(&config);
                 proxy.initial_fire_point = optional(entity.initial_fire_point);
@@ -745,8 +788,9 @@ auto import_s7_level(ULevel& level, AS7LevelAuthoringDocument& document, Rebuild
         actor->RerunConstructionScripts();
         actor->PostEditMove(true);
         restore_s7_actor_name(*actor, name, previous_actors.FindRef(name));
-        actor->SetFolderPath(
-            FName{StaticEnum<ETestTeam>()->GetNameStringByValue(std::to_underlying(team))});
+        actor->SetFolderPath(entity.team ? FName{StaticEnum<ETestTeam>()->GetNameStringByValue(
+                                               std::to_underlying(team))}
+                                         : FName{TEXT("Unowned")});
         bindings.Add({.id = name, .actor = actor});
     }
 

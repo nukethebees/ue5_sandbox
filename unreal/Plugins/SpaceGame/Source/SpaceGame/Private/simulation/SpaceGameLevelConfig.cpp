@@ -7,6 +7,7 @@
 
 #include <SandboxCoreEngine/VectorConversion.h>
 
+#include <Engine/StaticMesh.h>
 #include <Engine/StaticMeshActor.h>
 
 #if WITH_EDITOR
@@ -49,6 +50,48 @@ auto collision_class_lists_are_valid(FCollisionGridConfig const& config) -> bool
 
 FScenarioClassConfig::FScenarioClassConfig()
     : static_turret_proxy_class{ATestStaticTurretsProxy::StaticClass()} {}
+
+USpaceGameLevelConfig::USpaceGameLevelConfig() {
+    world_meshes.mine = LoadObject<UStaticMesh>(
+        nullptr, TEXT("/SpaceGame/Entities/Prototype/SM_Mine.SM_Mine"), nullptr, LOAD_NoWarn);
+    world_meshes.player_bomb =
+        LoadObject<UStaticMesh>(nullptr,
+                                TEXT("/SpaceGame/Entities/Prototype/SM_PlayerBomb.SM_PlayerBomb"),
+                                nullptr,
+                                LOAD_NoWarn);
+    world_meshes.asteroid =
+        LoadObject<UStaticMesh>(nullptr,
+                                TEXT("/SpaceGame/Entities/Prototype/SM_Asteroid.SM_Asteroid"),
+                                nullptr,
+                                LOAD_NoWarn);
+    world_meshes.generator =
+        LoadObject<UStaticMesh>(nullptr,
+                                TEXT("/SpaceGame/Entities/Prototype/SM_Generator.SM_Generator"),
+                                nullptr,
+                                LOAD_NoWarn);
+    world_meshes.relay = LoadObject<UStaticMesh>(
+        nullptr, TEXT("/SpaceGame/Entities/Prototype/SM_Relay.SM_Relay"), nullptr, LOAD_NoWarn);
+    world_meshes.points_factory = LoadObject<UStaticMesh>(
+        nullptr,
+        TEXT("/SpaceGame/Entities/Prototype/SM_PointsFactory.SM_PointsFactory"),
+        nullptr,
+        LOAD_NoWarn);
+    world_meshes.consumer =
+        LoadObject<UStaticMesh>(nullptr,
+                                TEXT("/SpaceGame/Entities/Prototype/SM_Consumer.SM_Consumer"),
+                                nullptr,
+                                LOAD_NoWarn);
+    world_meshes.producer =
+        LoadObject<UStaticMesh>(nullptr,
+                                TEXT("/SpaceGame/Entities/Prototype/SM_Producer.SM_Producer"),
+                                nullptr,
+                                LOAD_NoWarn);
+    world_meshes.transport =
+        LoadObject<UStaticMesh>(nullptr,
+                                TEXT("/SpaceGame/Entities/Prototype/SM_Transport.SM_Transport"),
+                                nullptr,
+                                LOAD_NoWarn);
+}
 
 FCollisionGridConfig::FCollisionGridConfig()
     : harvested_collision_actor_classes{AStaticMeshActor::StaticClass()}

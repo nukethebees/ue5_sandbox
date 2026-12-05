@@ -69,6 +69,8 @@ UCLASS(BlueprintType)
 class SPACEGAME_API USpaceGameLevelConfig : public UDataAsset {
     GENERATED_BODY()
   public:
+    USpaceGameLevelConfig();
+
     auto get_visual_config(presentation::LevelPresentationSetup const& setup) const
         -> FLevelVisualConfig {
         return {laser_projectiles,
@@ -77,6 +79,7 @@ class SPACEGAME_API USpaceGameLevelConfig : public UDataAsset {
                 repair_craft,
                 turrets,
                 tube_spinners,
+                world_meshes,
                 setup.video_options.show_player_target_lines(),
                 entity_overlay,
                 setup.presentation,
@@ -113,6 +116,9 @@ class SPACEGAME_API USpaceGameLevelConfig : public UDataAsset {
 
     UPROPERTY(EditAnywhere, Category = "Level")
     FTubeSpinnerConfig tube_spinners;
+
+    UPROPERTY(EditAnywhere, Category = "Level")
+    FWorldEntityMeshes world_meshes;
 
     UPROPERTY(EditAnywhere, Category = "Level")
     FCollisionGridConfig collision_grid;

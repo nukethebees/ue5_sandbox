@@ -33,6 +33,30 @@ auto get_entity_name(sim::EntityType const type,
             static FString const name{repair_craft};
             return name;
         }
+        case sim::EntityType::Mine: {
+            static FString const name{TEXT("Mine")};
+            return name;
+        }
+        case sim::EntityType::Asteroid: {
+            static FString const name{TEXT("Asteroid")};
+            return name;
+        }
+        case sim::EntityType::PowerNode: {
+            static FString const name{TEXT("Power Node")};
+            return name;
+        }
+        case sim::EntityType::PointsFactory: {
+            static FString const name{TEXT("Points Factory")};
+            return name;
+        }
+        case sim::EntityType::ResourceBuilding: {
+            static FString const name{TEXT("Resource Building")};
+            return name;
+        }
+        case sim::EntityType::Transport: {
+            static FString const name{TEXT("Transport")};
+            return name;
+        }
         default: {
             static FString const name{TEXT("Unhandled")};
             return name;

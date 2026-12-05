@@ -1,5 +1,6 @@
 #include "SpaceGamePresentation/presentation/SpinnerPresentation.h"
 
+#include "InstanceOrientation.h"
 #include <ioj/column_math.h>
 #include <SpaceGamePresentation/entities/TestBatchActorCore.h>
 #include <SpaceGameSimulation/support/logging/SandboxLogCategories.h>
@@ -25,8 +26,9 @@ void FSpinnerPresentation::clear_runtime_state_presentation() {
     ismc_transforms.Reset();
 }
 
-void FSpinnerPresentation::begin_play_presentation(presentation::vectors3f::ConstView locations,
-                                                   std::span<float const> yaws) {
+void FSpinnerPresentation::begin_play_presentation(
+    presentation::vectors3f::ConstView locations,
+    presentation::QuaternionColumns const& orientations) {
     TRACE_CPUPROFILER_EVENT_SCOPE(Sandbox::FSpinnerPresentation::begin_play_presentation);
     if (!actor_config) {
         UE_LOG(LogSandbox, Fatal, TEXT("FSpinnerPresentation actor_config is nullptr."));
@@ -37,7 +39,7 @@ void FSpinnerPresentation::begin_play_presentation(presentation::vectors3f::Cons
     });
 
     configure_ismc();
-    update_ismc_transforms(locations, yaws);
+    update_ismc_transforms(locations, orientations);
     if (!ismc_transforms.IsEmpty()) {
         instances->AddInstances(ismc_transforms, false, is_world_space, false);
     }
@@ -45,9 +47,9 @@ void FSpinnerPresentation::begin_play_presentation(presentation::vectors3f::Cons
 }
 
 void FSpinnerPresentation::update_visual_data(presentation::vectors3f::ConstView locations,
-                                              std::span<float const> yaws) {
+                                              presentation::QuaternionColumns const& orientations) {
     TRACE_CPUPROFILER_EVENT_SCOPE(Sandbox::FSpinnerPresentation::update_visual_data);
-    update_ismc(locations, yaws);
+    update_ismc(locations, orientations);
 }
 
 void FSpinnerPresentation::commit_visual_data() {
@@ -59,8 +61,9 @@ void FSpinnerPresentation::configure_ismc() {
     batch::configure_ismc(*instances, {.mesh = actor_config->mesh.Get()});
 }
 
-void FSpinnerPresentation::update_ismc_transforms(presentation::vectors3f::ConstView locations,
-                                                  std::span<float const> yaws) {
+void FSpinnerPresentation::update_ismc_transforms(
+    presentation::vectors3f::ConstView locations,
+    presentation::QuaternionColumns const& orientations) {
     TRACE_CPUPROFILER_EVENT_SCOPE(Sandbox::FSpinnerPresentation::update_ismc_transforms);
 
     auto const n{static_cast<int32>(locations.num())};
@@ -69,17 +72,17 @@ void FSpinnerPresentation::update_ismc_transforms(presentation::vectors3f::Const
 
     for (int32 i{0}; i < n; ++i) {
         ismc_transforms[i] = FTransform{
-            FRotator{0.0, static_cast<double>(yaws[i]), 0.0},
+            instance_orientation(orientations, i),
             FVector{to_unreal(locations[i])},
         };
     }
 }
 
 void FSpinnerPresentation::update_ismc(presentation::vectors3f::ConstView locations,
-                                       std::span<float const> yaws) {
+                                       presentation::QuaternionColumns const& orientations) {
     TRACE_CPUPROFILER_EVENT_SCOPE(Sandbox::FSpinnerPresentation::update_ismc);
 
-    update_ismc_transforms(locations, yaws);
+    update_ismc_transforms(locations, orientations);
     auto const previous_count{instances->GetNumInstances()};
     auto const count{ismc_transforms.Num()};
     check(count >= previous_count);

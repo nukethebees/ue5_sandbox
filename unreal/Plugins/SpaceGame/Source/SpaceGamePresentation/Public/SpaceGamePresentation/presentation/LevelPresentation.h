@@ -26,6 +26,7 @@ struct SPACEGAMEPRESENTATION_API FLevelPresentationComponents {
     UInstancedStaticMeshComponent* dying_capital_ships{};
     USandboxISMCComponent* fighters{};
     UInstancedStaticMeshComponent* repair_craft{};
+    TArray<TObjectPtr<UInstancedStaticMeshComponent>> world_meshes;
     UInstancedStaticMeshComponent* turrets{};
     UInstancedStaticMeshComponent* spinners{};
     USparkRendererComponent* sparks{};
@@ -59,9 +60,12 @@ struct SPACEGAMEPRESENTATION_API FLevelPresentation {
   private:
     void play_death_effects(presentation::FrameEvents const& events);
     void update_beams(presentation::LevelFrame const& frame);
+    void update_world_meshes(presentation::LevelFrame const& frame);
     UEnergyBombRendererComponent& bombs_;
     UInstancedStaticMeshComponent& beams_;
     UInstancedStaticMeshComponent& repair_craft_;
+    TArray<TObjectPtr<UInstancedStaticMeshComponent>> world_meshes_;
+    double spin_seconds_{};
     TOptional<FPlayerPresentation> player_;
 };
 
