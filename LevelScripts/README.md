@@ -4,6 +4,22 @@ Copy [Border Skirmish](BorderSkirmish/BorderSkirmish.scm), give the level a uniq
 
 Keep level logic in `LevelName/LevelName.scm` beside its `editor-config.scm`. Save the linked map or use **Export Scene** to write placements, viewpoint and static collision to that file. Script-only levels can supply the same boxes, for example `:static-collision (list (world-aabb :min '(0 0 0) :max '(100 200 80)))`. Both corners use world coordinates.
 
+Import the quantities you use from [units.scm](Libraries/units.scm). `q` multiplies its arguments. Lengths resolve to centimetres, times to seconds, and prefixes from milli through mega are exact numbers.
+
+```scheme
+(define units (import-module "Libraries/units.scm"))
+(define q (module-ref units 'q))
+(define km (module-ref units 'km))
+(define ms (module-ref units 'ms))
+(define m/s (module-ref units 'm/s))
+
+(define scanner-range (q 100 km))
+(define pulse-duration (q 250 ms))
+(define cruise-speed (q 600 m/s))
+```
+
+Use `m` for metres and `milli` for the prefix. For instance, `(q 100 k m)` and `(q 100 km)` give the same distance. Fields named for a specific unit, such as `:rounds-per-minute` and `:influence-view-size-km`, already take values in that unit.
+
 Use `(merge-settings game-settings scene-settings level-settings)` to combine [level defaults](Settings/level-defaults.scm), editor settings, and level overrides. Settings merge field by field, including nested fields. When two arguments set the same field, the later value wins.
 
 Place a **Fighter Proxy** to set its position, heading, and team. Export actors with **Details → Level Authoring → Export**. Carrier launches share `:max-live-auto-spawned-fighters` across authored teams, including teams with future spawns. Placed fighters bypass the cap.
