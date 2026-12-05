@@ -185,6 +185,7 @@ struct Panel {
               DiagnosticsInfluence& influence);
 
     PanelSettings description;
+    DiagnosticsStats stats;
     SDL_Window* window{};
     SDL_Renderer* renderer{};
     ImGuiContext* imgui{};
@@ -297,6 +298,7 @@ void DiagnosticsWindow::hide() {
         for (auto& panel : state_->panels) {
             if (panel) {
                 panel->hide();
+                panel->stats.sampled_at = {};
             }
         }
     }
@@ -349,6 +351,9 @@ void Panel::draw(sim::LevelSim const& level,
                  settings::DebugWindow const& config,
                  DiagnosticsInfluence& influence) {
     if (!visible() || (SDL_GetWindowFlags(window) & SDL_WINDOW_MINIMIZED)) {
+        if (description.kind == PanelKind::Statistics) {
+            stats.suspend(level);
+        }
         return;
     }
     auto const now{std::chrono::steady_clock::now()};
@@ -393,7 +398,7 @@ void Panel::draw(sim::LevelSim const& level,
                          ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoSavedSettings};
     if (ImGui::Begin(description.title, nullptr, flags)) {
         if (description.kind == PanelKind::Statistics) {
-            draw_diagnostics_stats(level);
+            stats.draw(level, now);
         } else {
             std::optional<Vector3d> player_position;
             if (auto const* player{level.player_ship_simulation()}) {

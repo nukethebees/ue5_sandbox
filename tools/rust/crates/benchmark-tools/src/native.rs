@@ -88,6 +88,12 @@ fn capture_simulation_output(
     if let Some(cap) = parsed.fighter_stress_cap {
         command.extend(["--fighter-stress-cap".into(), cap.to_string()]);
     }
+    if let Some(side) = parsed.chunk_side {
+        command.extend(["--chunk-side".into(), side.to_string()]);
+    }
+    if parsed.time_grid_queries {
+        command.push("--time-grid-queries".into());
+    }
     if let Some(caps) = &parsed.fighter_stress_caps {
         command.push("--fighter-stress-caps".into());
         command.extend(parse_fighter_caps(caps)?.iter().map(u32::to_string));
@@ -168,6 +174,8 @@ pub fn run_fighter_benchmark(root: &Path, parsed: &FighterOptions) -> Result<()>
         level: root.join("LevelScripts/FighterSchedulingBenchmark/FighterSchedulingBenchmark.scm"),
         seconds,
         game_speed: 1,
+        chunk_side: None,
+        time_grid_queries: false,
         fighter_stress_cap: None,
         fighter_stress_caps: Some(parsed.fighter_caps.clone()),
         warmup_seconds: parsed.warmup_seconds,
@@ -288,6 +296,8 @@ pub fn frame_memory_options(root: &Path, seconds: f64) -> SimulationOptions {
         level: root.join("LevelScripts/Batch_benchmark/Batch_benchmark.scm"),
         seconds,
         game_speed: 100,
+        chunk_side: None,
+        time_grid_queries: false,
         build_preset: "frame-memory-level-benchmark".into(),
         fighter_stress_cap: None,
         fighter_stress_caps: None,

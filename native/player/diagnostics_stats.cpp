@@ -15,18 +15,22 @@
 
 #include <imgui.h>
 
+#include <chrono>
+#include <cstdint>
+
 namespace ioj {
 namespace {
 void draw_team_kills(sim::LevelSim const& level, sim::player::Sim const* player) {
     auto const show_value{player && player->is_alive(level.entity_tables().health)};
     if (!ImGui::BeginTable("team-kill-counts",
-                           show_value ? 3 : 2,
+                           show_value ? 4 : 3,
                            ImGuiTableFlags_SizingFixedFit | ImGuiTableFlags_NoHostExtendX)) {
         return;
     }
 
     ImGui::TableSetupColumn("Team");
     ImGui::TableSetupColumn("Team kills");
+    ImGui::TableSetupColumn("Points");
     if (show_value) {
         ImGui::TableSetupColumn("Player kill value");
     }
@@ -39,6 +43,8 @@ void draw_team_kills(sim::LevelSim const& level, sim::player::Sim const* player)
         ImGui::TextUnformatted(to_string(team).data());
         ImGui::TableNextColumn();
         ImGui::Text("%u", ledger.count_kills(team));
+        ImGui::TableNextColumn();
+        ImGui::Text("%lld", static_cast<long long>(level.points(team)));
         if (show_value) {
             ImGui::TableNextColumn();
             if (team == player->team) {
@@ -82,8 +88,9 @@ void draw_ship_telemetry(sim::LevelSim const& level, sim::player::Sim const& pla
     velocity_row("Target", state.transform.forward() * target_speed);
 }
 
-void draw_live_counts(sim::EntityCounts const& counts) {
-    constexpr auto columns{static_cast<int>(enum_count<Team>()) + 2};
+void draw_live_counts(sim::EntityLedger const& ledger) {
+    auto const& counts{ledger.count_alive_per_team_and_type()};
+    constexpr auto columns{static_cast<int>(enum_count<Team>()) + 3};
     constexpr auto rows{static_cast<float>(enum_count<sim::EntityType>() + 2)};
     auto const& style{ImGui::GetStyle()};
     auto const row_height{ImGui::GetTextLineHeight() + 2.f * style.CellPadding.y};
@@ -99,10 +106,12 @@ void draw_live_counts(sim::EntityCounts const& counts) {
     for (auto const team : EnumTraits<Team>::values) {
         ImGui::TableSetupColumn(to_string(team).data());
     }
+    ImGui::TableSetupColumn("Unowned");
     ImGui::TableSetupColumn("Total");
     ImGui::TableHeadersRow();
 
     sim::TeamCounts team_totals{};
+    sim::EntityCount unowned_total{};
     sim::EntityCount total{};
     for (auto const type : EnumTraits<sim::EntityType>::values) {
         ImGui::TableNextColumn();
@@ -115,6 +124,11 @@ void draw_live_counts(sim::EntityCounts const& counts) {
             team_totals[team] += count;
             type_total += count;
         }
+        auto const unowned{ledger.count_unowned(type)};
+        ImGui::TableNextColumn();
+        ImGui::Text("%d", unowned);
+        type_total += unowned;
+        unowned_total += unowned;
         ImGui::TableNextColumn();
         ImGui::Text("%d", type_total);
         total += type_total;
@@ -127,12 +141,113 @@ void draw_live_counts(sim::EntityCounts const& counts) {
         ImGui::Text("%d", count);
     }
     ImGui::TableNextColumn();
+    ImGui::Text("%d", unowned_total);
+    ImGui::TableNextColumn();
     ImGui::Text("%d", total);
     ImGui::EndTable();
 }
+
+auto begin_stats_table(char const* id, char const* first, char const* second, char const* third)
+    -> bool {
+    if (!ImGui::BeginTable(id, 3, ImGuiTableFlags_SizingFixedFit)) {
+        return false;
+    }
+    ImGui::TableSetupColumn(first);
+    ImGui::TableSetupColumn(second);
+    ImGui::TableSetupColumn(third);
+    ImGui::TableHeadersRow();
+    return true;
 }
 
-void draw_diagnostics_stats(sim::LevelSim const& level) {
+void count_row(char const* label, std::uint64_t left, std::uint64_t right) {
+    ImGui::TableNextColumn();
+    ImGui::TextUnformatted(label);
+    ImGui::TableNextColumn();
+    ImGui::Text("%llu", static_cast<unsigned long long>(left));
+    ImGui::TableNextColumn();
+    ImGui::Text("%llu", static_cast<unsigned long long>(right));
+}
+
+void draw_memory_stats(DiagnosticsStats const& stats) {
+    ImGui::SeparatorText("Simulation memory");
+    if (begin_stats_table("game-allocator", "Game allocator", "Live", "Peak")) {
+        count_row("Bytes", stats.game.live_bytes, stats.game.peak_live_bytes);
+        count_row(
+            "Allocations", stats.game.live_allocation_count, stats.game.peak_live_allocation_count);
+        ImGui::EndTable();
+    }
+    ImGui::Text("Level arena   %zu / %zu bytes", stats.level_used, stats.level_capacity);
+    if (begin_stats_table("scratch-allocators", "Scratch", "Tick", "Phase")) {
+        count_row("Capacity (bytes)", stats.tick.capacity_bytes, stats.phase.capacity_bytes);
+        count_row("Last tick peak (bytes)",
+                  stats.tick.last_frame_claimed_bytes,
+                  stats.phase.last_frame_claimed_bytes);
+        count_row("Last tick payload (bytes)",
+                  stats.tick.last_frame_payload_bytes,
+                  stats.phase.last_frame_payload_bytes);
+        count_row("Last tick padding (bytes)",
+                  stats.tick.last_frame_padding_bytes,
+                  stats.phase.last_frame_padding_bytes);
+        count_row("Last tick root claims",
+                  stats.tick.last_frame_root_claim_count,
+                  stats.phase.last_frame_root_claim_count);
+        count_row("Lifetime overflows", stats.tick.overflow_count, stats.phase.overflow_count);
+        ImGui::EndTable();
+    }
+}
+
+void draw_grid_stats(DiagnosticsStats const& stats, bool query_timing) {
+    auto const& grid{stats.interval};
+    ImGui::Text("Logical cells   %llu", static_cast<unsigned long long>(grid.logical_cells));
+    ImGui::Text("Directory entries per grid   %llu",
+                static_cast<unsigned long long>(grid.directory_entries));
+    ImGui::Text("Cells per chunk side   %llu", static_cast<unsigned long long>(grid.chunk_side));
+    ImGui::Text("Static builds since load   %llu (%.3f ms)",
+                static_cast<unsigned long long>(stats.previous.static_build_count),
+                static_cast<double>(stats.previous.static_build_nanoseconds) / 1'000'000.0);
+    if (begin_stats_table("collision-grid", "Storage", "Dynamic", "Static")) {
+        count_row("Active chunks", grid.dynamic_active_chunks, grid.static_active_chunks);
+        count_row("Allocated chunks", grid.dynamic_allocated_chunks, grid.static_allocated_chunks);
+        count_row("Occupied cells", grid.dynamic_occupied_cells, grid.static_occupied_cells);
+        count_row("Memberships", grid.dynamic_memberships, grid.static_memberships);
+        count_row("Directory bytes", grid.dynamic_directory_bytes, grid.static_directory_bytes);
+        count_row("Chunk bytes", grid.dynamic_chunk_bytes, grid.static_chunk_bytes);
+        count_row("Membership bytes", grid.dynamic_membership_bytes, grid.static_membership_bytes);
+        ImGui::EndTable();
+    }
+
+    ImGui::Text("Activity over %.2f s", stats.interval_seconds);
+    if (begin_stats_table("grid-activity", "Operation", "Count", "Total ms")) {
+        auto const activity_row{
+            [](char const* label, std::uint64_t count, std::uint64_t nanoseconds) {
+                ImGui::TableNextColumn();
+                ImGui::TextUnformatted(label);
+                ImGui::TableNextColumn();
+                ImGui::Text("%llu", static_cast<unsigned long long>(count));
+                ImGui::TableNextColumn();
+                ImGui::Text("%.3f", static_cast<double>(nanoseconds) / 1'000'000.0);
+            }};
+        activity_row("Dynamic rebuild", grid.rebuild_count, grid.rebuild_nanoseconds);
+        activity_row("Static build", grid.static_build_count, grid.static_build_nanoseconds);
+        if (query_timing) {
+            activity_row("Line traces", grid.line_queries, grid.line_nanoseconds);
+            activity_row("Sweeps", grid.sweep_queries, grid.sweep_nanoseconds);
+            activity_row("Range queries", grid.range_queries, grid.range_nanoseconds);
+            activity_row("Overlap passes", grid.overlap_queries, grid.overlap_nanoseconds);
+        }
+        ImGui::EndTable();
+    }
+}
+}
+
+void DiagnosticsStats::suspend(sim::LevelSim const& level) {
+    if (sampled_at != Clock::time_point{}) {
+        level.spatial_query_manager().set_grid_instrumentation(false);
+        sampled_at = {};
+    }
+}
+
+void DiagnosticsStats::draw(sim::LevelSim const& level, Clock::time_point now) {
     auto* storage{ImGui::GetStateStorage()};
     auto const size_id{ImGui::GetID("stats-text-size-percent")};
     auto size_percent{storage->GetInt(size_id, 150)};
@@ -162,7 +277,38 @@ void draw_diagnostics_stats(sim::LevelSim const& level) {
     }
 
     ImGui::Spacing();
-    draw_live_counts(level.entity_ledger().count_alive_per_team_and_type());
+    draw_live_counts(level.entity_ledger());
+
+    auto const timing_id{ImGui::GetID("grid-query-timing")};
+    bool query_timing{storage->GetBool(timing_id)};
+    auto const& grid{level.spatial_query_manager()};
+    ImGui::SeparatorText("Collision grid");
+    if (ImGui::Checkbox("Measure spatial queries", &query_timing)) {
+        storage->SetBool(timing_id, query_timing);
+        sampled_at = {};
+    }
+
+    auto const first_sample{sampled_at == Clock::time_point{}};
+    if (first_sample || now - sampled_at >= std::chrono::seconds{1}) {
+        if (first_sample) {
+            grid.set_grid_instrumentation(query_timing);
+        }
+        auto const current{grid.grid_statistics()};
+        interval = current.activity_since(first_sample ? current : previous);
+        previous = current;
+        interval_seconds =
+            first_sample ? 0.0 : std::chrono::duration<double>{now - sampled_at}.count();
+        sampled_at = now;
+        auto const& memory{level.memory_manager()};
+        game = memory.game_memory().stats();
+        level_used = memory.level_memory().used_bytes();
+        level_capacity = memory.level_memory().capacity_bytes();
+        tick = memory.tick_memory().stats();
+        phase = memory.phase_memory().stats();
+    }
+
+    draw_grid_stats(*this, query_timing);
+    draw_memory_stats(*this);
     ImGui::PopFont();
 }
 }

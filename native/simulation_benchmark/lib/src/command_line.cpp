@@ -9,6 +9,7 @@
 namespace ioj::simulation_benchmark {
 auto parse_command_line(int const argc, char const* const* argv) -> CommandLineResult {
     BenchmarkOptions options;
+    bool time_grid_queries{};
     CLI::App app{"Run a Lisp-authored level through the deterministic native simulation."};
     app.add_option("--level", options.level_path, "Lisp level file")
         ->required()
@@ -18,6 +19,11 @@ auto parse_command_line(int const argc, char const* const* argv) -> CommandLineR
         ->check(CLI::PositiveNumber);
     app.add_option("--game-speed", options.game_speed, "Requested initial simulation time scale")
         ->check(CLI::PositiveNumber);
+    app.add_option(
+           "--chunk-side", options.chunk_side, "Override collision chunk side in logical cells")
+        ->check(CLI::IsMember({16, 32}));
+    app.add_flag(
+        "--time-grid-queries", time_grid_queries, "Record collision query counts and time");
     app.add_option("--wait-for-profiler",
                    options.profiler_connection_timeout_seconds,
                    "Wait for a profiler connection before timing, up to this many seconds")
@@ -89,6 +95,8 @@ auto parse_command_line(int const argc, char const* const* argv) -> CommandLineR
                                   "--fighter-stress-cap or --fighter-stress-caps\n",
                 .exit_code = 2};
     }
+    options.grid_query_timing =
+        time_grid_queries ? GridQueryTiming::Enabled : GridQueryTiming::Disabled;
     return {.options = std::move(options)};
 }
 } // namespace ioj::simulation_benchmark

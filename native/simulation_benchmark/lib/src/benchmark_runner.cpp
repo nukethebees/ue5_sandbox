@@ -111,6 +111,9 @@ auto run_benchmark(BenchmarkOptions const& options, ProfilerReadyCallback const 
 
     auto const& level{*level_result};
     auto settings{level.settings()};
+    if (options.chunk_side) {
+        settings.collision_grid.chunk_side = *options.chunk_side;
+    }
     auto const tick_rate_hz{settings.tick.tick_rate};
     auto requested_ticks{calculate_tick_count(options.simulated_seconds, tick_rate_hz)};
     if (!requested_ticks) {
@@ -207,6 +210,7 @@ auto run_benchmark(BenchmarkOptions const& options, ProfilerReadyCallback const 
     }
 
     sim::LevelSim simulation{std::move(data), *std::pmr::new_delete_resource()};
+    auto const constructed_grid{simulation.spatial_query_manager().grid_statistics()};
 
     auto const initial_capital_ships{simulation.capital_ships().num_instances()};
     auto const initial_turrets{simulation.turrets().num_instances()};
@@ -280,6 +284,9 @@ auto run_benchmark(BenchmarkOptions const& options, ProfilerReadyCallback const 
     std::vector<double> tick_microseconds;
     tick_microseconds.reserve(static_cast<std::size_t>(requested_ticks->value()));
 
+    auto const& spatial_queries{simulation.spatial_query_manager()};
+    spatial_queries.set_grid_instrumentation(options.grid_query_timing == GridQueryTiming::Enabled);
+    auto const initial_grid{spatial_queries.grid_statistics()};
     auto const started_at{std::chrono::steady_clock::now()};
     {
         SANDBOX_PROFILE_SCOPE("Benchmark measured ticks");
@@ -307,6 +314,7 @@ auto run_benchmark(BenchmarkOptions const& options, ProfilerReadyCallback const 
     }
 
     auto const finished_at{std::chrono::steady_clock::now()};
+    auto const grid{spatial_queries.grid_statistics().activity_since(initial_grid)};
     auto const fighter_spawns_during_measurement{
         simulation.entity_ledger().issued_counts()[sim::EntityType::Fighter] -
         fighters_spawned_before_measurement};
@@ -366,6 +374,13 @@ auto run_benchmark(BenchmarkOptions const& options, ProfilerReadyCallback const 
         .frame_memory_total_padding_bytes = frame_summary.total_padding_bytes,
         .frame_memory_total_root_claims = frame_summary.total_root_claims,
         .frame_memory_overflow_count = tick_memory.overflow_count + phase_memory.overflow_count,
+        .game_memory = memory.game_memory().stats(),
+        .level_used_bytes = memory.level_memory().used_bytes(),
+        .level_capacity_bytes = memory.level_memory().capacity_bytes(),
+        .grid_query_timing = options.grid_query_timing,
+        .grid = grid,
+        .initial_dynamic_build_nanoseconds = constructed_grid.rebuild_nanoseconds,
+        .initial_static_build_nanoseconds = constructed_grid.static_build_nanoseconds,
         .hardware_threads = std::thread::hardware_concurrency(),
         .compiler = IOJ_BENCHMARK_COMPILER_ID,
         .build_type = IOJ_BENCHMARK_BUILD_TYPE,
@@ -442,13 +457,57 @@ auto to_json(BenchmarkResult const& result) -> std::string {
           result.peak_fighters);
     write(R"(,"memory":{{"frame_capacity_bytes":{},"frame_peak_claimed_bytes":{},)"
           R"("frame_peak_payload_bytes":{},"frame_total_padding_bytes":{},)"
-          R"("frame_total_root_claims":{},"frame_overflow_count":{}}})",
+          R"("frame_total_root_claims":{},"frame_overflow_count":{},)"
+          R"("game_live_bytes":{},"game_peak_bytes":{},"game_live_allocations":{},)"
+          R"("game_peak_allocations":{},"level_used_bytes":{},"level_capacity_bytes":{}}})",
           result.frame_memory_capacity_bytes,
           result.frame_memory_peak_claimed_bytes,
           result.frame_memory_peak_payload_bytes,
           result.frame_memory_total_padding_bytes,
           result.frame_memory_total_root_claims,
-          result.frame_memory_overflow_count);
+          result.frame_memory_overflow_count,
+          result.game_memory.live_bytes,
+          result.game_memory.peak_live_bytes,
+          result.game_memory.live_allocation_count,
+          result.game_memory.peak_live_allocation_count,
+          result.level_used_bytes,
+          result.level_capacity_bytes);
+    auto const& grid{result.grid};
+    nlohmann::json const grid_json{
+        {"query_timing_enabled", result.grid_query_timing == GridQueryTiming::Enabled},
+        {"initial_dynamic_build_nanoseconds", result.initial_dynamic_build_nanoseconds},
+        {"initial_static_build_nanoseconds", result.initial_static_build_nanoseconds},
+        {"chunk_side", grid.chunk_side},
+        {"logical_cells", grid.logical_cells},
+        {"directory_entries", grid.directory_entries},
+        {"dynamic_active_chunks", grid.dynamic_active_chunks},
+        {"static_active_chunks", grid.static_active_chunks},
+        {"dynamic_allocated_chunks", grid.dynamic_allocated_chunks},
+        {"static_allocated_chunks", grid.static_allocated_chunks},
+        {"dynamic_occupied_cells", grid.dynamic_occupied_cells},
+        {"static_occupied_cells", grid.static_occupied_cells},
+        {"dynamic_memberships", grid.dynamic_memberships},
+        {"static_memberships", grid.static_memberships},
+        {"dynamic_directory_bytes", grid.dynamic_directory_bytes},
+        {"static_directory_bytes", grid.static_directory_bytes},
+        {"dynamic_chunk_bytes", grid.dynamic_chunk_bytes},
+        {"static_chunk_bytes", grid.static_chunk_bytes},
+        {"dynamic_membership_bytes", grid.dynamic_membership_bytes},
+        {"static_membership_bytes", grid.static_membership_bytes},
+        {"rebuild_count", grid.rebuild_count},
+        {"rebuild_nanoseconds", grid.rebuild_nanoseconds},
+        {"static_build_count", grid.static_build_count},
+        {"static_build_nanoseconds", grid.static_build_nanoseconds},
+        {"line_queries", grid.line_queries},
+        {"line_nanoseconds", grid.line_nanoseconds},
+        {"sweep_queries", grid.sweep_queries},
+        {"sweep_nanoseconds", grid.sweep_nanoseconds},
+        {"range_queries", grid.range_queries},
+        {"range_nanoseconds", grid.range_nanoseconds},
+        {"overlap_queries", grid.overlap_queries},
+        {"overlap_nanoseconds", grid.overlap_nanoseconds},
+    };
+    write(R"(,"collision_grid":{})", grid_json.dump());
     write(
         R"(,"environment":{{"hardware_threads":{},"compiler":{},"build_type":{},"tracy_enabled":{}}}}})",
         result.hardware_threads,

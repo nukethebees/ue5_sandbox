@@ -7,6 +7,8 @@
 #include <vector>
 
 namespace ioj::simulation_benchmark {
+enum class GridQueryTiming { Disabled, Enabled };
+
 #ifdef IOJ_NATIVE_POLICY_ACTIVE
 #pragma clang diagnostic push
 #pragma clang diagnostic ignored "-Wioj-optional-member"
@@ -20,6 +22,8 @@ struct BenchmarkOptions {
     std::vector<std::int32_t> fighter_stress_caps{};
     double warmup_seconds{5.0};
     double saturation_timeout_seconds{60.0};
+    std::optional<std::uint32_t> chunk_side{};
+    GridQueryTiming grid_query_timing{};
 };
 #ifdef IOJ_NATIVE_POLICY_ACTIVE
 #pragma clang diagnostic pop

@@ -86,6 +86,14 @@ pub struct PlotOptions {
     pub output_dir: PathBuf,
 }
 
+fn chunk_side(text: &str) -> Result<u32, String> {
+    match text {
+        "16" => Ok(16),
+        "32" => Ok(32),
+        _ => Err("expected 16 or 32 logical cells".into()),
+    }
+}
+
 #[derive(Clone, Debug, Parser)]
 pub struct SimulationOptions {
     #[arg(long)]
@@ -94,6 +102,10 @@ pub struct SimulationOptions {
     pub seconds: f64,
     #[arg(long, default_value_t = 1, value_parser = clap::value_parser!(u32).range(1..))]
     pub game_speed: u32,
+    #[arg(long, value_parser = chunk_side)]
+    pub chunk_side: Option<u32>,
+    #[arg(long)]
+    pub time_grid_queries: bool,
     #[arg(long, conflicts_with = "fighter_stress_caps", value_parser = clap::value_parser!(u32).range(1..))]
     pub fighter_stress_cap: Option<u32>,
     #[arg(long)]
@@ -187,6 +199,10 @@ pub struct CompareOptions {
     /// Native simulation speed (default: 1).
     #[arg(long, value_parser = clap::value_parser!(u32).range(1..))]
     pub game_speed: Option<u32>,
+    #[arg(long, value_parser = chunk_side)]
+    pub baseline_chunk_side: Option<u32>,
+    #[arg(long, value_parser = chunk_side)]
+    pub candidate_chunk_side: Option<u32>,
     /// Complete pairs alternating AB/BA (default: 2).
     #[arg(long, conflicts_with = "order", value_parser = clap::value_parser!(u32).range(1..=100))]
     pub repetitions: Option<u32>,

@@ -72,6 +72,14 @@ TEST_F(SimulationBenchmarkCommandLine, ParsesFighterStressOptions) {
     EXPECT_DOUBLE_EQ(result.options->saturation_timeout_seconds, 30.0);
 }
 
+TEST_F(SimulationBenchmarkCommandLine, ParsesGridMeasurementOptions) {
+    auto const result{parse({"--seconds", "0.05", "--chunk-side", "32", "--time-grid-queries"})};
+    ASSERT_TRUE(result.options) << result.standard_error;
+    EXPECT_EQ(result.options->chunk_side, 32u);
+    EXPECT_EQ(result.options->grid_query_timing, GridQueryTiming::Enabled);
+    EXPECT_FALSE(parse({"--seconds", "0.05", "--chunk-side", "24"}).options);
+}
+
 TEST_F(SimulationBenchmarkCommandLine, ParsesOrderedCommaSeparatedFighterStressCaps) {
     auto const result{parse({"--seconds",
                              "10",
@@ -242,6 +250,27 @@ TEST(SimulationBenchmarkRunner, SaturatesAndMeasuresFighterStressScenario) {
     EXPECT_EQ(result->fighter_spawns_during_measurement, 0);
     EXPECT_EQ(result->measured_ticks.value(), 1);
     EXPECT_GT(result->total_simulation_ticks, result->measured_ticks);
+}
+
+TEST(SimulationBenchmarkRunner, SparseChunkSizesPreserveOccupancyAndFleetOutcome) {
+    auto const level_path{std::filesystem::path{IOJ_PROJECT_SOURCE_DIR} / "LevelScripts" /
+                          "BenchmarkFleet_01/BenchmarkFleet_01.scm"};
+    BenchmarkOptions options{.level_path = level_path, .simulated_seconds = 0.05, .chunk_side = 16};
+    auto const small{run_benchmark(options)};
+    ASSERT_TRUE(small) << small.error();
+    options.chunk_side = 32;
+    options.grid_query_timing = GridQueryTiming::Enabled;
+    auto const large{run_benchmark(options)};
+    ASSERT_TRUE(large) << large.error();
+
+    EXPECT_EQ(small->grid.chunk_side, 16u);
+    EXPECT_EQ(large->grid.chunk_side, 32u);
+    EXPECT_GT(small->grid.directory_entries, large->grid.directory_entries);
+    EXPECT_GT(small->grid.dynamic_occupied_cells, 0u);
+    EXPECT_EQ(small->grid.dynamic_occupied_cells, large->grid.dynamic_occupied_cells);
+    EXPECT_EQ(small->grid.dynamic_memberships, large->grid.dynamic_memberships);
+    EXPECT_EQ(small->alive_entities, large->alive_entities);
+    EXPECT_EQ(small->lasers_spawned, large->lasers_spawned);
 }
 } // namespace
 } // namespace ioj::simulation_benchmark::tests

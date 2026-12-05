@@ -1,6 +1,8 @@
 #pragma once
 
 #include <ioj/frequency.h>
+#include <ioj/memory/statistics.h>
+#include <ioj/sim/collision/chunk_directory.h>
 #include <ioj/sim/sim_tick.h>
 
 #include <sandbox/simulation_benchmark/command_line.hpp>
@@ -57,6 +59,13 @@ struct BenchmarkResult {
     std::uint64_t frame_memory_total_padding_bytes{};
     std::uint64_t frame_memory_total_root_claims{};
     std::uint64_t frame_memory_overflow_count{};
+    memory::Statistics game_memory{};
+    std::size_t level_used_bytes{};
+    std::size_t level_capacity_bytes{};
+    GridQueryTiming grid_query_timing{};
+    sim::collision::CollisionGridStatistics grid{};
+    std::uint64_t initial_dynamic_build_nanoseconds{};
+    std::uint64_t initial_static_build_nanoseconds{};
     unsigned int hardware_threads{};
     std::string compiler{};
     std::string build_type{};
