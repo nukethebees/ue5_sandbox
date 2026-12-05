@@ -114,6 +114,7 @@ struct LevelFrame {
     QuaternionColumns repair_craft_rotations;
     std::array<InfrastructureBatch, 6> infrastructure;
     std::span<sim::BeamSegment const> power_links;
+    std::span<sim::BeamSegment const> turret_supply_links;
     LaserView lasers;
     world_aabbs::ConstView entity_bounds;
     sim::EntityCounts const& entity_counts;

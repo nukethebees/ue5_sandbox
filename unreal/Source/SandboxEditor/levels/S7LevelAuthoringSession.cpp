@@ -276,8 +276,7 @@ auto collect_editor_scene(ULevel const& level,
                 }
 
                 if (auto const* previous{previous_entity()}) {
-                    entity.beam_damage_per_second = previous->beam_damage_per_second;
-                    entity.beam_max_distance = previous->beam_max_distance;
+                    entity.beam = previous->beam;
                     entity.beam_radius = previous->beam_radius;
                 }
 
@@ -764,7 +763,8 @@ auto import_s7_level(ULevel& level, AS7LevelAuthoringDocument& document, Rebuild
                 proxy.laser_damage = optional(entity.laser_damage);
                 proxy.weapon = entity.weapon == sim::TurretWeapon::Beam ? ETurretWeapon::Beam
                                                                         : ETurretWeapon::Projectile;
-                proxy.set_script_preview_range(optional(entity.beam_max_distance));
+                proxy.set_script_preview_range(entity.beam ? optional(entity.beam->max_distance)
+                                                           : TOptional<float>{});
             } else if constexpr (std::is_same_v<Actor, APowerNodeProxy>) {
                 proxy.power_node_mode = entity.power_node_mode == sim::PowerNodeMode::Relay
                                           ? EPowerNodeMode::Relay

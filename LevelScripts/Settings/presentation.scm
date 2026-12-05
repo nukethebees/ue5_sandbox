@@ -63,16 +63,15 @@
       :player-bomb-blast (energy-bomb :duration 1.2 :colour (colour "#76D3FF")
                                       :intensity 20 :outer-wave-multiplier 1 :glare-strength 0.2)
       :asteroid-spin-degrees-per-second 12
-      :power-link-brightness 1
+      :attack-beam (beam-presentation :radius 15 :brightness 1)
+      :repair-beam (beam-presentation :radius 30 :brightness 1)
+      :power-beam (beam-presentation :radius 1000 :brightness 1)
+      :turret-supply-beam (beam-presentation :radius 10 :brightness 0.15)
       :laser-projectiles (laser-projectiles-presentation
         :min-cull-distance 0
         :max-cull-distance 50000
         :bolt-scale 1
         :bolt-brightness 1
-        :turret-beam-radius 15
-        :turret-beam-brightness 1
-        :repair-beam-radius 30
-        :repair-beam-brightness 1
         :impact-sparks (spark-burst
           :count 16
           :speed '(3000 10000)

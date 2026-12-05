@@ -7,6 +7,7 @@
 #include "ioj/math_types.h"
 #include "ioj/s7/record_schema.h"
 #include "ioj/settings/simulation_constraints.h"
+#include "ioj/sim/beam_weapon_settings.h"
 #include "ioj/sim/lasers/laser_weapon_sim_config.h"
 
 #include <array>
@@ -14,10 +15,9 @@
 
 namespace ioj::sim {
 struct TurretSimConfig {
-    static constexpr std::array<std::string_view, 7> member_names{
+    static constexpr std::array<std::string_view, 6> member_names{
         "detection_radius",
-        "beam_damage_per_second",
-        "beam_max_distance",
+        "beam",
         "target_refresh_frequency",
         "fire_point_offset",
         "laser",
@@ -27,8 +27,7 @@ struct TurretSimConfig {
     bool operator==(TurretSimConfig const&) const = default;
 
     float detection_radius{3000.f};
-    ioj::NonNegativeFinite<float> beam_damage_per_second{60.f};
-    ioj::NonNegativeFinite<float> beam_max_distance{40000.f};
+    BeamWeaponSettings beam{};
     ioj::PositiveFinite<float> target_refresh_frequency{5.f};
     Vector3f fire_point_offset{};
     LaserWeaponSimConfig laser{};
@@ -40,10 +39,9 @@ template <>
 struct RecordSchema<sim::TurretSimConfig> {
     static constexpr std::string_view tag{"turrets"};
 
-    static constexpr std::array<std::string_view, 7> field_names{
+    static constexpr std::array<std::string_view, 6> field_names{
         "detection-radius",
-        "beam-damage-per-second",
-        "beam-max-distance",
+        "beam",
         "target-refresh-frequency",
         "",
         "laser",

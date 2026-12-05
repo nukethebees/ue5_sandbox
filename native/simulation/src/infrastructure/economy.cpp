@@ -175,7 +175,9 @@ auto Economy::turret_power_changed(EntityId turret) const -> bool {
 void Economy::connect(
     EntityId source, EntityId destination, Team team, Vector3f start, Vector3f end) {
     links_.push_back({source, destination});
-    beams_.push_back({start, end, team, settings_.link_radius});
+    auto const radius{destination.entity_type() == EntityType::Turret ? settings_.turret_link_radius
+                                                                      : settings_.link_radius};
+    beams_.push_back({start, end, team, radius});
 }
 
 void Economy::prepare(LevelReadAccess level, SpatialQueryManager const& spatial) {
@@ -311,6 +313,14 @@ void Economy::rebuild_power(LevelReadAccess level) {
             connect(nodes[nearest].id, id, team, node_positions_[nearest], end);
         }
     };
+    for (auto type : {EntityType::PointsFactory, EntityType::ResourceBuilding}) {
+        auto const positions{tables.locations.const_view(type)};
+        auto const orientations{tables.orientations.const_view(type)};
+        for (auto const& entity : storage.rows(type)) {
+            supply(entity.id, entity.team, orientations[entity.id], positions[entity.id]);
+        }
+    }
+    network_link_count_ = beams_.size();
     auto const turrets{level.turrets().get_entities()};
     auto const ids{turrets.entity_ids()};
     auto const teams{turrets.teams()};
@@ -318,13 +328,6 @@ void Economy::rebuild_power(LevelReadAccess level) {
     auto const locations{tables.locations.const_view(EntityType::Turret)};
     for (std::uint32_t row{}; row < turrets.num(); ++row) {
         supply(ids[row], teams[row], rotations[ids[row]], locations[ids[row]]);
-    }
-    for (auto type : {EntityType::PointsFactory, EntityType::ResourceBuilding}) {
-        auto const positions{tables.locations.const_view(type)};
-        auto const orientations{tables.orientations.const_view(type)};
-        for (auto const& entity : storage.rows(type)) {
-            supply(entity.id, entity.team, orientations[entity.id], positions[entity.id]);
-        }
     }
 
     auto const& current{powered_[EntityType::Turret]};

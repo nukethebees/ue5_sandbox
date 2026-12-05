@@ -92,6 +92,11 @@
 #pragma clang diagnostic pop
 #endif
 }cpp#
+  (record BeamWeaponOverrides :comparison equality :generate-s7-reader true :generate-s7-writer true
+    :s7-tag "beam-weapon-override"
+    (member damage_per_second @input_optional_nonnegative_float :initializer "")
+    (member max_distance @input_optional_nonnegative_float :initializer "")
+    (projections (cpp)))
   (record EntitySpawnDefinition :comparison equality :generate-s7-writer true
     :s7-writer-includes ("ioj/levels/authoring/identifier_writer.h")
     :generate-s7-reader true :s7-tag "entity"
@@ -105,8 +110,7 @@
     (member health @input_optional_health :initializer "")
     (member laser_damage @input_optional_nonnegative_int :initializer "")
     (member weapon @input_optional_turret_weapon :initializer "")
-    (member beam_damage_per_second @input_optional_nonnegative_float :initializer "")
-    (member beam_max_distance @input_optional_nonnegative_float :initializer "")
+    (member beam @input_optional_beam_weapon_overrides :initializer "")
     (member beam_radius @input_optional_positive_float :initializer "")
     (member initial_spawn_delay @input_optional_nonnegative_float :initializer "")
     (member spawn_cooldown @input_optional_nonnegative_float :initializer "")

@@ -12,6 +12,9 @@
 
 namespace ioj::s7 {
 template <>
+struct TypeReader<levels::BeamWeaponOverrides> : RecordReader<levels::BeamWeaponOverrides> {};
+
+template <>
 struct TypeReader<levels::EntitySpawnDefinition> : RecordReader<levels::EntitySpawnDefinition> {
     static constexpr std::array<std::size_t, 2> required{1ULL, 3ULL};
 };

@@ -18,10 +18,10 @@ struct TypeReader<settings::LaserPresentation> : RecordReader<settings::LaserPre
         if constexpr (I <= 1ULL) {
             check(constraints::finite);
         }
-        if constexpr (I == 2ULL || I == 4ULL || I == 6ULL) {
+        if constexpr (I == 2ULL) {
             check(constraints::positive, constraints::finite);
         }
-        if constexpr (I == 3ULL || I == 5ULL || I == 7ULL) {
+        if constexpr (I == 3ULL) {
             check(constraints::nonnegative, constraints::finite);
         }
     }

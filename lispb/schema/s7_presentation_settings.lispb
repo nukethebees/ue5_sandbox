@@ -144,6 +144,16 @@
     (member yellow @native_vector_3f :initializer "1., 1., 0." :finite true)
     (projections (cpp))))
 
+(module beam_presentation
+  :header "native/levels/lib/include/ioj/settings/beam_presentation.h"
+  :header-include "ioj/settings/beam_presentation.h"
+  :namespace ioj::settings
+  (record BeamPresentation :comparison equality :generate-member-names true
+    :generate-s7-reader true :generate-s7-writer true :s7-tag "beam-presentation"
+    (member radius float :initializer 15.f :finite true :positive true)
+    (member brightness float :initializer 1.f :finite true :nonnegative true)
+    (projections (cpp))))
+
 (module presentation_lasers
   :header "native/levels/lib/include/ioj/settings/laser_presentation.h"
   :header-include "ioj/settings/laser_presentation.h"
@@ -155,10 +165,6 @@
     (member max_cull_distance float :initializer 50000.f :finite true)
     (member bolt_scale float :initializer 1.f :finite true :positive true)
     (member bolt_brightness float :initializer 1.f :finite true :nonnegative true)
-    (member turret_beam_radius float :initializer 15.f :finite true :positive true)
-    (member turret_beam_brightness float :initializer 1.f :finite true :nonnegative true)
-    (member repair_beam_radius float :initializer 30.f :finite true :positive true)
-    (member repair_beam_brightness float :initializer 1.f :finite true :nonnegative true)
     (member impact_sparks ioj::settings::SparkBurst :initializer "")
     (projections (cpp))))
 
@@ -271,7 +277,10 @@
     (member mine_blast ioj::settings::EnergyBomb :initializer "2500.f, 0.6f")
     (member player_bomb_blast ioj::settings::EnergyBomb :initializer "5000.f, 1.2f")
     (member asteroid_spin_degrees_per_second float :initializer 12.f :finite true :nonnegative true)
-    (member power_link_brightness float :initializer 1.f :finite true :nonnegative true)
+    (member attack_beam ioj::settings::BeamPresentation :initializer "15.f, 1.f")
+    (member repair_beam ioj::settings::BeamPresentation :initializer "30.f, 1.f")
+    (member power_beam ioj::settings::BeamPresentation :initializer "1000.f, 1.f")
+    (member turret_supply_beam ioj::settings::BeamPresentation :initializer "10.f, 0.15f")
     (member capital_ships ioj::settings::CapitalPresentation :initializer "")
     (member turrets ioj::settings::TurretPresentation :initializer "")
     (member entity_overlay ioj::settings::EntityOverlay :initializer "")

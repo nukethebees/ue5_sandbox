@@ -22,6 +22,9 @@ auto LevelReadAccess::spinners() const -> spinners::Sim const& {
 auto LevelReadAccess::lasers() const -> lasers::Sim const& {
     return level_.lasers();
 }
+auto LevelReadAccess::beams() const -> beams::Sim const& {
+    return level_.beams_;
+}
 auto LevelReadAccess::player() const -> player::Sim const* {
     return level_.player_ship_simulation();
 }

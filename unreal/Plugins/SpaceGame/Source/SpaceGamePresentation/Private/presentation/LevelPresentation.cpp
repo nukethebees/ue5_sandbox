@@ -2,6 +2,7 @@
 
 #include "EnergyBombConversion.h"
 #include "InstanceOrientation.h"
+#include <ioj/settings/beam_presentation.h>
 #include <ioj/sim/entities/entity_type.h>
 #include <ioj/sim/entities/health.h>
 #include <ioj/team_array.h>
@@ -217,7 +218,8 @@ void FLevelPresentation::update_world_meshes(presentation::LevelFrame const& fra
 
 void FLevelPresentation::update_beams(presentation::LevelFrame const& frame) {
     auto const previous_count{beams_.GetInstanceCount()};
-    if (frame.turret_beams.empty() && frame.repair_beams.empty() && frame.power_links.empty()) {
+    if (frame.turret_beams.empty() && frame.repair_beams.empty() && frame.power_links.empty() &&
+        frame.turret_supply_links.empty()) {
         if (previous_count > 0) {
             beams_.ClearInstances();
         }
@@ -226,41 +228,44 @@ void FLevelPresentation::update_beams(presentation::LevelFrame const& frame) {
 
     auto const mesh_bounds{beams_.GetStaticMesh()->GetBounds()};
     int32 index{};
-    auto const write_beams{
-        [&](std::span<sim::BeamSegment const> segments, float default_radius, float brightness) {
-            for (auto const& segment : segments) {
-                auto const radius{segment.radius > 0.f ? segment.radius : default_radius};
-                FVector const start{to_unreal(segment.start)};
-                FVector const end{to_unreal(segment.end)};
-                auto const delta{end - start};
-                auto const length{delta.Size()};
-                if (length <= UE_SMALL_NUMBER) {
-                    continue;
-                }
-
-                auto const rotation{FQuat::FindBetweenNormals(FVector::UpVector, delta / length)};
-                FVector const scale{radius / mesh_bounds.BoxExtent.X,
-                                    radius / mesh_bounds.BoxExtent.Y,
-                                    length / (2.0 * mesh_bounds.BoxExtent.Z)};
-                auto const centre{(start + end) * 0.5};
-                FTransform const transform{
-                    rotation, centre - rotation.RotateVector(mesh_bounds.Origin * scale), scale};
-                if (index < previous_count) {
-                    beams_.UpdateInstanceTransform(index, transform, true, false, true);
-                } else {
-                    beams_.AddInstance(transform, true);
-                }
-
-                auto const colour{team_colours_[segment.team] * brightness};
-                float const rgb[]{colour.R, colour.G, colour.B};
-                beams_.SetCustomData(index, rgb, false);
-                ++index;
+    auto const write_beams{[&](std::span<sim::BeamSegment const> segments,
+                               settings::BeamPresentation const& style,
+                               bool use_emitter_radius = false) {
+        for (auto const& segment : segments) {
+            auto const radius{use_emitter_radius && segment.radius > 0.f ? segment.radius
+                                                                         : style.radius};
+            FVector const start{to_unreal(segment.start)};
+            FVector const end{to_unreal(segment.end)};
+            auto const delta{end - start};
+            auto const length{delta.Size()};
+            if (length <= UE_SMALL_NUMBER) {
+                continue;
             }
-        }};
-    auto const& settings{config.presentation.laser_projectiles};
-    write_beams(frame.turret_beams, settings.turret_beam_radius, settings.turret_beam_brightness);
-    write_beams(frame.repair_beams, settings.repair_beam_radius, settings.repair_beam_brightness);
-    write_beams(frame.power_links, 0.f, config.presentation.power_link_brightness);
+
+            auto const rotation{FQuat::FindBetweenNormals(FVector::UpVector, delta / length)};
+            FVector const scale{radius / mesh_bounds.BoxExtent.X,
+                                radius / mesh_bounds.BoxExtent.Y,
+                                length / (2.0 * mesh_bounds.BoxExtent.Z)};
+            auto const centre{(start + end) * 0.5};
+            FTransform const transform{
+                rotation, centre - rotation.RotateVector(mesh_bounds.Origin * scale), scale};
+            if (index < previous_count) {
+                beams_.UpdateInstanceTransform(index, transform, true, false, true);
+            } else {
+                beams_.AddInstance(transform, true);
+            }
+
+            auto const colour{team_colours_[segment.team] * style.brightness};
+            float const rgb[]{colour.R, colour.G, colour.B};
+            beams_.SetCustomData(index, rgb, false);
+            ++index;
+        }
+    }};
+    auto const& styles{config.presentation};
+    write_beams(frame.turret_beams, styles.attack_beam, true);
+    write_beams(frame.repair_beams, styles.repair_beam);
+    write_beams(frame.power_links, styles.power_beam);
+    write_beams(frame.turret_supply_links, styles.turret_supply_beam);
     for (auto tail{previous_count - 1}; tail >= index; --tail) {
         beams_.RemoveInstance(tail);
     }

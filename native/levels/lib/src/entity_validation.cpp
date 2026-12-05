@@ -113,15 +113,10 @@ auto validate_entities(LevelDefinitionComponents const& definition, Diagnostics&
                                     "level.entities.weapon",
                                     "Weapon selection requires a static turret");
             }
-            if (entity.beam_damage_per_second) {
+            if (entity.beam) {
                 result.emplace_back(DiagnosticCode::UnknownProperty,
-                                    "level.entities.beam-damage-per-second",
-                                    "Beam damage overrides require a static turret");
-            }
-            if (entity.beam_max_distance) {
-                result.emplace_back(DiagnosticCode::UnknownProperty,
-                                    "level.entities.beam-max-distance",
-                                    "Beam distance overrides require a static turret");
+                                    "level.entities.beam",
+                                    "Beam weapon overrides require a static turret");
             }
             if (entity.beam_radius) {
                 result.emplace_back(DiagnosticCode::UnknownProperty,

@@ -2,6 +2,7 @@
 #include <ioj/column_math.h>
 #include <ioj/frame_memory_resource.h>
 #include <ioj/rotator_math.h>
+#include <ioj/sim/beams/sim.h>
 #include <ioj/sim/capital_ships/sim.h>
 #include <ioj/sim/collision/spatial_query_manager.h>
 #include <ioj/sim/damage_queue.h>
@@ -165,6 +166,7 @@ struct LevelSim {
     std::pmr::vector<EntityId> overlap_candidates_;
 
     lasers::Sim lasers_simulation_{memory_manager_.level_memory()};
+    beams::Sim beams_{memory_manager_.level_memory()};
     std::optional<player::Sim> player_ship_simulation_;
     fighters::Sim fighters_simulation_{entity_tables_, memory_manager_.level_memory()};
     repair_craft::Sim repair_craft_simulation_;

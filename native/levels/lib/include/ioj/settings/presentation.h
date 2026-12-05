@@ -4,6 +4,7 @@
 #pragma once
 
 #include "ioj/s7/record_schema.h"
+#include "ioj/settings/beam_presentation.h"
 #include "ioj/settings/capital_presentation.h"
 #include "ioj/settings/collision_grid_style.h"
 #include "ioj/settings/energy_bomb.h"
@@ -23,7 +24,7 @@
 
 namespace ioj::settings {
 struct Presentation {
-    static constexpr std::array<std::string_view, 16> member_names{
+    static constexpr std::array<std::string_view, 19> member_names{
         "team_colours",
         "sparks",
         "debug",
@@ -35,7 +36,10 @@ struct Presentation {
         "mine_blast",
         "player_bomb_blast",
         "asteroid_spin_degrees_per_second",
-        "power_link_brightness",
+        "attack_beam",
+        "repair_beam",
+        "power_beam",
+        "turret_supply_beam",
         "capital_ships",
         "turrets",
         "entity_overlay",
@@ -55,7 +59,10 @@ struct Presentation {
     EnergyBomb mine_blast{2500.f, 0.6f};
     EnergyBomb player_bomb_blast{5000.f, 1.2f};
     float asteroid_spin_degrees_per_second{12.f};
-    float power_link_brightness{1.f};
+    BeamPresentation attack_beam{15.f, 1.f};
+    BeamPresentation repair_beam{30.f, 1.f};
+    BeamPresentation power_beam{1000.f, 1.f};
+    BeamPresentation turret_supply_beam{10.f, 0.15f};
     CapitalPresentation capital_ships{};
     TurretPresentation turrets{};
     EntityOverlay entity_overlay{};
@@ -67,7 +74,7 @@ template <>
 struct RecordSchema<settings::Presentation> {
     static constexpr std::string_view tag{"presentation"};
 
-    static constexpr std::array<std::string_view, 16> field_names{
+    static constexpr std::array<std::string_view, 19> field_names{
         "team-colours",
         "sparks",
         "debug",
@@ -79,7 +86,10 @@ struct RecordSchema<settings::Presentation> {
         "mine-blast",
         "player-bomb-blast",
         "asteroid-spin-degrees-per-second",
-        "power-link-brightness",
+        "attack-beam",
+        "repair-beam",
+        "power-beam",
+        "turret-supply-beam",
         "capital-ships",
         "turrets",
         "entity-overlay",

@@ -26,6 +26,13 @@
 #endif
 
 namespace ioj::levels {
+struct BeamWeaponOverrides {
+    bool operator==(BeamWeaponOverrides const&) const = default;
+
+    std::optional<ioj::NonNegativeFinite<float>> damage_per_second{};
+    std::optional<ioj::NonNegativeFinite<float>> max_distance{};
+};
+
 struct EntitySpawnDefinition {
     bool operator==(EntitySpawnDefinition const&) const = default;
 
@@ -38,8 +45,7 @@ struct EntitySpawnDefinition {
     std::optional<ioj::settings::PositiveHealth> health{};
     std::optional<ioj::NonNegative<std::int32_t>> laser_damage{};
     std::optional<ioj::sim::TurretWeapon> weapon{};
-    std::optional<ioj::NonNegativeFinite<float>> beam_damage_per_second{};
-    std::optional<ioj::NonNegativeFinite<float>> beam_max_distance{};
+    std::optional<ioj::levels::BeamWeaponOverrides> beam{};
     std::optional<ioj::PositiveFinite<float>> beam_radius{};
     std::optional<ioj::NonNegativeFinite<float>> initial_spawn_delay{};
     std::optional<ioj::NonNegativeFinite<float>> spawn_cooldown{};
@@ -52,10 +58,22 @@ struct EntitySpawnDefinition {
 } // namespace ioj::levels
 namespace ioj::s7 {
 template <>
+struct RecordSchema<levels::BeamWeaponOverrides> {
+    static constexpr std::string_view tag{"beam-weapon-override"};
+
+    static constexpr std::array<std::string_view, 2> field_names{
+        "damage-per-second",
+        "max-distance",
+    };
+
+    static constexpr bool writable{true};
+};
+
+template <>
 struct RecordSchema<levels::EntitySpawnDefinition> {
     static constexpr std::string_view tag{"entity"};
 
-    static constexpr std::array<std::string_view, 19> field_names{
+    static constexpr std::array<std::string_view, 18> field_names{
         "id",
         "archetype",
         "team",
@@ -65,8 +83,7 @@ struct RecordSchema<levels::EntitySpawnDefinition> {
         "health",
         "laser-damage",
         "weapon",
-        "beam-damage-per-second",
-        "beam-max-distance",
+        "beam",
         "beam-radius",
         "initial-spawn-delay",
         "spawn-cooldown",

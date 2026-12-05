@@ -11,10 +11,11 @@
 
 namespace ioj::sim {
 struct EconomySettings {
-    static constexpr std::array<std::string_view, 12> member_names{
+    static constexpr std::array<std::string_view, 13> member_names{
         "connection_range",
         "supply_range",
         "link_radius",
+        "turret_link_radius",
         "production_period",
         "transport_speed",
         "transfer_range",
@@ -31,6 +32,7 @@ struct EconomySettings {
     float connection_range{100000.f};
     float supply_range{40000.f};
     float link_radius{1000.f};
+    float turret_link_radius{10.f};
     float production_period{5.f};
     float transport_speed{10000.f};
     float transfer_range{1500.f};
@@ -47,10 +49,11 @@ template <>
 struct RecordSchema<sim::EconomySettings> {
     static constexpr std::string_view tag{"economy"};
 
-    static constexpr std::array<std::string_view, 12> field_names{
+    static constexpr std::array<std::string_view, 13> field_names{
         "connection-range",
         "supply-range",
         "link-radius",
+        "turret-link-radius",
         "production-period",
         "transport-speed",
         "transfer-range",

@@ -4,6 +4,7 @@
 
 #include <cstdint>
 #include <memory_resource>
+#include <span>
 #include <vector>
 
 namespace ioj {
@@ -25,13 +26,18 @@ namespace ioj::sim::lasers {
 struct Sim;
 }
 
+namespace ioj::sim::beams {
+class Sim;
+struct FireResult;
+}
+
 namespace ioj::sim::turrets {
 struct ThinkingInputs {
     EntityTables const& tables;
     SimClock const& clock;
     SpatialQueryManager const& spatial_query_manager;
     lasers::Sim& laser_simulation;
-    DamageQueue& damage;
+    beams::Sim& beams;
     FrameMemoryResource& scratch_resource;
     Economy const& economy;
 };
@@ -41,6 +47,7 @@ struct ResolutionInputs {
     DamageQueue const& damage_queue;
     std::pmr::vector<std::uint32_t>& local_indices_to_remove;
     EntityDeathInfo& entity_death_info;
+    std::span<beams::FireResult const> beam_results;
 };
 
 struct ResolutionCommitInputs {

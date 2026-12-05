@@ -1,4 +1,5 @@
 #include "../support/simulation_test_support.h"
+#include <ioj/levels/entity_spawn_definition.h>
 #include <ioj/sim/collision/world_aabbs.h>
 #include <ioj/sim/lasers/sim.h>
 #include <ioj/sim/testing/entity_observations.h>
@@ -46,8 +47,10 @@ void check_beam_damage(int tick_rate, float damage_per_second) {
                                 settings::PositiveHealth{Health{200}});
         auto& turret{data.entities.back()};
         turret.weapon = TurretWeapon::Beam;
-        turret.beam_damage_per_second = NonNegativeFinite<float>::make(damage_per_second);
-        turret.beam_max_distance = NonNegativeFinite<float>::make(x == 0.f ? 10000.f : 0.f);
+        turret.beam = levels::BeamWeaponOverrides{
+            .damage_per_second = NonNegativeFinite<float>::make(damage_per_second),
+            .max_distance = NonNegativeFinite<float>::make(x == 0.f ? 10000.f : 0.f),
+        };
     }
     power_turret_duel(data);
 
@@ -60,7 +63,7 @@ void check_beam_damage(int tick_rate, float damage_per_second) {
     int hits{};
     for (int tick{}; tick < tick_rate * 4 && hits < tick_rate * 2; ++tick) {
         simulation.advance(dt);
-        auto const segments{turrets.beam_segments()};
+        auto const segments{simulation.read_access().beams().segments()};
         if (segments.empty()) {
             continue;
         }
@@ -80,7 +83,7 @@ void check_beam_damage(int tick_rate, float damage_per_second) {
             spatial.set_static_collision(std::move(blockers));
             for (int blocked{}; blocked < tick_rate; ++blocked) {
                 simulation.advance(dt);
-                EXPECT_TRUE(turrets.beam_segments().empty());
+                EXPECT_TRUE(simulation.read_access().beams().segments().empty());
             }
 
             collision::WorldAABBs remaining;

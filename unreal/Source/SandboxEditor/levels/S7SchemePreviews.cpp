@@ -39,9 +39,9 @@ static auto read_preview_settings(UWorld& world) -> S7AuthoringResult<settings::
                 levels::authoring::assign_generated_entity_ids(input);
                 TMap<FString, float> beam_ranges;
                 for (auto const& entity : input.entities) {
-                    if (entity.beam_max_distance) {
+                    if (entity.beam && entity.beam->max_distance) {
                         beam_ranges.Add(to_fstring(entity.id.value),
-                                        entity.beam_max_distance->get());
+                                        entity.beam->max_distance->get());
                     }
                 }
 

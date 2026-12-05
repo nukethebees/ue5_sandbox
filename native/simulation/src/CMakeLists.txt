@@ -153,6 +153,8 @@ target_sources(native-simulation
     entities/entity_ledger.cpp
     damage_queue.cpp
     batch_operations.cpp
+    beams/sim.cpp
+    ../include/ioj/sim/beams/sim.h
     collision/collision_grid_static_storage.cpp
     collision/collision_grid.cpp
     deterministic_bias.cpp

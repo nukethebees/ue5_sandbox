@@ -72,7 +72,7 @@ void ATestStaticTurretsProxy::refresh_preview() {
     if (auto const* settings{editor::scheme_preview_settings(GetWorld())}) {
         auto const& ranges{settings->turrets};
         auto const radius{weapon == ETurretWeapon::Beam
-                              ? script_preview_range_.Get(ranges.beam_max_distance.get())
+                              ? script_preview_range_.Get(ranges.beam.max_distance.get())
                               : ranges.detection_radius};
         detection->SetSphereRadius(radius);
         detection->SetVisibility(settings->presentation.turrets.bit_options.show_collision());

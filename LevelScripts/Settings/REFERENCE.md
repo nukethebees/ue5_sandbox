@@ -94,6 +94,7 @@
 | `:connection-range` | `float` | |
 | `:supply-range` | `float` | |
 | `:link-radius` | `float` | |
+| `:turret-link-radius` | `float` | |
 | `:production-period` | `float` | |
 | `:transport-speed` | `float` | |
 | `:transfer-range` | `float` | |
@@ -184,8 +185,7 @@
 | Member | Type | Enum values |
 | --- | --- | --- |
 | `:detection-radius` | `float` | |
-| `:beam-damage-per-second` | `settings_nonnegative_float` | |
-| `:beam-max-distance` | `settings_nonnegative_float` | |
+| `:beam` | `BeamWeaponSettings` | |
 | `:target-refresh-frequency` | `settings_positive_float` | |
 | `:laser` | `LaserWeaponSimConfig` | |
 | `:max-health` | `settings_positive_health` | |
@@ -246,7 +246,10 @@
 | `:mine-blast` | `EnergyBomb` | |
 | `:player-bomb-blast` | `EnergyBomb` | |
 | `:asteroid-spin-degrees-per-second` | `float` | |
-| `:power-link-brightness` | `float` | |
+| `:attack-beam` | `BeamPresentation` | |
+| `:repair-beam` | `BeamPresentation` | |
+| `:power-beam` | `BeamPresentation` | |
+| `:turret-supply-beam` | `BeamPresentation` | |
 | `:capital-ships` | `CapitalPresentation` | |
 | `:turrets` | `TurretPresentation` | |
 | `:entity-overlay` | `EntityOverlay` | |
@@ -298,6 +301,13 @@
 | `:minimum-ratio` | `float` | |
 | `:desired-ratio` | `float` | |
 | `:maximum-ratio` | `float` | |
+
+## `beam-weapon`
+
+| Member | Type | Enum values |
+| --- | --- | --- |
+| `:damage-per-second` | `settings_nonnegative_float` | |
+| `:max-distance` | `settings_nonnegative_float` | |
 
 ## `team-colours`
 
@@ -355,10 +365,6 @@
 | `:max-cull-distance` | `float` | |
 | `:bolt-scale` | `float` | |
 | `:bolt-brightness` | `float` | |
-| `:turret-beam-radius` | `float` | |
-| `:turret-beam-brightness` | `float` | |
-| `:repair-beam-radius` | `float` | |
-| `:repair-beam-brightness` | `float` | |
 | `:impact-sparks` | `SparkBurst` | |
 
 ## `fighters-presentation`
@@ -385,6 +391,13 @@
 | `:inner-expansion-speed` | `float` | |
 | `:colour` | `native_vector_3f` | |
 | `:intensity` | `float` | |
+
+## `beam-presentation`
+
+| Member | Type | Enum values |
+| --- | --- | --- |
+| `:radius` | `float` | |
+| `:brightness` | `float` | |
 
 ## `capital-ships-presentation`
 

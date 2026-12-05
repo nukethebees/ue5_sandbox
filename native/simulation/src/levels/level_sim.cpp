@@ -292,7 +292,7 @@ void LevelSim::advance_tick(float const tick_period) {
                                                             clock_,
                                                             spatial_queries_,
                                                             lasers_simulation_,
-                                                            damage_queue_,
+                                                            beams_,
                                                             phase_memory,
                                                             economy_};
                 fighters::ThinkingInputs const fighter_inputs{
@@ -334,6 +334,8 @@ void LevelSim::advance_tick(float const tick_period) {
                 SANDBOX_PROFILE_SCOPE("Action");
                 clock_.transition_to(SimulationPhase::Action);
 
+                beams_.simulate(
+                    spatial_queries_, clock_.tick_rate().hz(), damage_queue_, phase_memory);
                 {
                     lasers::ActionInputs const inputs{
                         frame_events_.laser_impacts,
@@ -428,8 +430,11 @@ void LevelSim::advance_tick(float const tick_period) {
                     entity_tables_, damage_queue_, capital_removal_indices, deaths};
                 fighters::ResolutionInputs const fighter_inputs{
                     entity_tables_, damage_queue_, fighter_removal_indices, deaths};
-                turrets::ResolutionInputs const turret_inputs{
-                    entity_tables_, damage_queue_, turret_removal_indices, deaths};
+                turrets::ResolutionInputs const turret_inputs{entity_tables_,
+                                                              damage_queue_,
+                                                              turret_removal_indices,
+                                                              deaths,
+                                                              beams_.results()};
 
                 if constexpr (PlayerState == TickPlayerShipState::PresentAlive) {
                     player::ResolutionInputs const inputs{

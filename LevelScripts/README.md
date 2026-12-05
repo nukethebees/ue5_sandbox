@@ -33,6 +33,12 @@ In **Sparse Frontier**, open the Statistics window to inspect the occupied chunk
 
 Browse the [Scheme settings reference](Settings/REFERENCE.md) for field types and enum values.
 
+Set a turret's default weapon with `:beam (beam-weapon :damage-per-second 60 :max-distance 40000)` in [simulation.scm](Settings/simulation.scm). An individual turret can override either field, for example `:beam (beam-weapon-override :max-distance 80000)`.
+
+Attack, repair, power network and turret supply beams each take a `beam-presentation` record in [presentation.scm](Settings/presentation.scm). For example, `:turret-supply-beam (beam-presentation :radius 10 :brightness 0.15)` draws a thin, dim team-coloured cable. Radius and distance use centimetres. The physical cable radii are in [economy.scm](Settings/economy.scm).
+
+In `collision-grid-style`, `:max-divisions-per-axis` limits the grid drawn in the editor and game. The default of 32 keeps the boundary visible on large levels.
+
 Tune the TaskManager grid, capital spacing and fighter protection in [influence.scm](Settings/influence.scm). The in-game heatmap shows one Z slice or an XY projection. [Big Battle](big_battle/big_battle.scm) shares one world extent between its collision and influence grids and sets its tactical cell size independently.
 
 - Set process and debug flags in [application.scm](Settings/application.scm).

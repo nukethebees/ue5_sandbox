@@ -65,6 +65,16 @@
     (member repair_per_tick @settings_nonnegative_int :initializer 5)
     (projections (cpp))))
 
+(module beam_weapon_settings
+  :header "native/levels/lib/include/ioj/sim/beam_weapon_settings.h"
+  :header-include "ioj/sim/beam_weapon_settings.h"
+  :namespace ioj::sim
+  (record BeamWeaponSettings :comparison equality :generate-member-names true
+    :generate-s7-reader true :generate-s7-writer true :s7-tag "beam-weapon"
+    (member damage_per_second @settings_nonnegative_float :initializer 60.f)
+    (member max_distance @settings_nonnegative_float :initializer "40000.f")
+    (projections (cpp))))
+
 (module turret_sim_config
   :header "native/levels/lib/include/ioj/sim/turrets/turret_sim_config.h"
   :header-include "ioj/sim/turrets/turret_sim_config.h"
@@ -72,8 +82,7 @@
   (record TurretSimConfig :comparison equality :generate-member-names true
     :generate-s7-reader true :generate-s7-writer true :s7-tag "turrets"
     (member detection_radius float :initializer 3000.f :finite true)
-    (member beam_damage_per_second @settings_nonnegative_float :initializer 60.f)
-    (member beam_max_distance @settings_nonnegative_float :initializer "40000.f")
+    (member beam ioj::sim::BeamWeaponSettings :initializer "")
     (member target_refresh_frequency @settings_positive_float :initializer 5.f)
     (member fire_point_offset @native_vector_3f :initializer "" :s7-exclude true)
     (member laser ioj::sim::LaserWeaponSimConfig :initializer "")
@@ -196,6 +205,7 @@
     (member connection_range float :initializer "100000.f" :finite true :nonnegative true)
     (member supply_range float :initializer "40000.f" :finite true :nonnegative true)
     (member link_radius float :initializer "1000.f" :finite true :nonnegative true)
+    (member turret_link_radius float :initializer 10.f :finite true :nonnegative true)
     (member production_period float :initializer "5.f" :finite true :nonnegative true)
     (member transport_speed float :initializer "10000.f" :finite true :nonnegative true)
     (member transfer_range float :initializer "1500.f" :finite true :nonnegative true)

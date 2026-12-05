@@ -78,8 +78,7 @@
       :repair-range 10000
       :repair-per-tick 5)
     :turrets (turrets
-      :beam-damage-per-second 60
-      :beam-max-distance 40000
+      :beam (beam-weapon :damage-per-second 60 :max-distance 40000)
       :detection-radius 50000
       :target-refresh-frequency 5
       :max-health 20

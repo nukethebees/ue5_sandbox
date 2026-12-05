@@ -60,7 +60,7 @@ TEST(Economy, RelayChainPowersOneTeamAndStopsAfterGeneratorDeath) {
     data.runtime.relationships.set(Team::Green, Team::Blue, TeamRelation::Friendly);
     LevelSim simulation{std::move(data).compile(), *std::pmr::new_delete_resource()};
     auto const& economy{simulation.read_access().economy()};
-    EXPECT_EQ(economy.links().size(), count);
+    EXPECT_EQ(economy.network_links().size(), count);
     EXPECT_TRUE(economy.powered(EntityId{0, EntityType::PointsFactory}));
     EXPECT_FALSE(economy.powered(EntityId{1, EntityType::PointsFactory}));
     simulation.start();
@@ -70,7 +70,7 @@ TEST(Economy, RelayChainPowersOneTeamAndStopsAfterGeneratorDeath) {
     LevelSimTestAccess::damage_queue(simulation)
         .add(EntityId{0, EntityType::PowerNode}, 1000000, {});
     simulation.advance(1.);
-    EXPECT_TRUE(economy.links().empty());
+    EXPECT_TRUE(economy.network_links().empty());
     EXPECT_EQ(simulation.points(Team::Blue), 5);
 }
 
@@ -160,6 +160,55 @@ TEST(Economy, FastFriendlyTransportCrossingCableTakesOneHit) {
     auto const& tables{simulation.entity_tables()};
     EXPECT_GT(tables.locations.const_view<EntityType::Transport>()[ship].y(), 380.);
     EXPECT_EQ(tables.health.const_view<EntityType::Transport>().health(ship), Health{91});
+}
+
+TEST(Economy, TurretSupplyHasNarrowerCollisionThanNetworkAndFactoryLinks) {
+    auto data{economic_scenario()};
+    data.runtime.economy.link_radius = 50.f;
+    data.runtime.economy.turret_link_radius = 10.f;
+    data.runtime.economy.link_damage_per_tick = 9;
+    data.runtime.economy.connection_range = 410.f;
+    data.runtime.economy.supply_range = 410.f;
+    place(data, Archetype::PowerNode, Team::Blue, {});
+    place(data, Archetype::PowerNode, Team::Blue, {-400., 0., 0.}).power_node_mode =
+        PowerNodeMode::Relay;
+    place(data, Archetype::PointsFactory, Team::Blue, {0., 400., 0.});
+    add_turret_spawn(data, {400.f, 0.f, 0.f}, {}, Team::Blue);
+    for (auto position : {Vector3d{200., 5., 0.},
+                          Vector3d{200., 30., 0.},
+                          Vector3d{30., 200., 0.},
+                          Vector3d{-200., 30., 0.}}) {
+        place(data, Archetype::Transport, Team::Blue, position).health =
+            settings::PositiveHealth{Health{100}};
+    }
+
+    LevelSim simulation{std::move(data).compile(), *std::pmr::new_delete_resource()};
+    auto const& economy{simulation.read_access().economy()};
+    ASSERT_EQ(economy.network_links().size(), 2u);
+    EXPECT_EQ(economy.network_links()[0].radius, 50.f);
+    EXPECT_EQ(economy.network_links()[1].radius, 50.f);
+    ASSERT_EQ(economy.turret_supply_links().size(), 1u);
+    EXPECT_EQ(economy.turret_supply_links().front().radius, 10.f);
+
+    simulation.start();
+    auto const dt{simulation.clock().tick_period()};
+    simulation.advance(dt);
+    auto const health{simulation.entity_tables().health.const_view<EntityType::Transport>()};
+    auto const ship_health{
+        [&](std::uint32_t slot) { return health.health(EntityId{slot, EntityType::Transport}); }};
+    EXPECT_EQ(ship_health(0), Health{91});
+    EXPECT_EQ(ship_health(1), Health{100});
+    EXPECT_EQ(ship_health(2), Health{91});
+    EXPECT_EQ(ship_health(3), Health{91});
+
+    LevelSimTestAccess::damage_queue(simulation)
+        .add(EntityId{0, EntityType::PowerNode}, 1000000, {});
+    simulation.advance(dt);
+    auto const last_powered_health{ship_health(0)};
+    simulation.advance(dt);
+    EXPECT_TRUE(economy.turret_supply_links().empty());
+    EXPECT_TRUE(economy.network_links().empty());
+    EXPECT_EQ(ship_health(0), last_powered_health);
 }
 
 TEST(Economy, DefenceReservesNearestSquadBeforeSendingDistantSquadToAttack) {

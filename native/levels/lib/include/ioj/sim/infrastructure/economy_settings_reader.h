@@ -14,10 +14,10 @@ template <>
 struct TypeReader<sim::EconomySettings> : RecordReader<sim::EconomySettings> {
     template <std::size_t I>
     static void checks(auto&& check) {
-        if constexpr (I <= 5ULL || (I >= 7ULL && I <= 8ULL)) {
+        if constexpr (I <= 6ULL || (I >= 8ULL && I <= 9ULL)) {
             check(constraints::nonnegative, constraints::finite);
         }
-        if constexpr (I == 6ULL || (I >= 9ULL && I <= 11ULL)) {
+        if constexpr (I == 7ULL || (I >= 10ULL && I <= 12ULL)) {
             check(constraints::minimum(0ULL));
         }
     }

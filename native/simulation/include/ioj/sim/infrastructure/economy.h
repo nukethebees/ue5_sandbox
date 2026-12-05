@@ -10,6 +10,7 @@
 #include <ioj/team_array.h>
 #include <ioj/world_aabb.h>
 
+#include <cstddef>
 #include <cstdint>
 #include <memory_resource>
 #include <span>
@@ -36,7 +37,12 @@ class Economy {
         return supplied_counts_[node.index()];
     }
     auto settings() const -> EconomySettings const& { return settings_; }
-    auto links() const -> std::span<BeamSegment const> { return beams_; }
+    auto network_links() const -> std::span<BeamSegment const> {
+        return std::span{beams_}.first(network_link_count_);
+    }
+    auto turret_supply_links() const -> std::span<BeamSegment const> {
+        return std::span{beams_}.subspan(network_link_count_);
+    }
 
   private:
     struct Link {
@@ -62,6 +68,7 @@ class Economy {
     Vector3f dock_{};
     std::pmr::vector<Link> links_;
     std::pmr::vector<BeamSegment> beams_;
+    std::size_t network_link_count_{};
     std::pmr::vector<std::uint32_t> supplied_counts_;
     EnumArray<std::pmr::vector<std::uint64_t>, EntityType> powered_;
     EntityTypeSizes graph_issued_{};

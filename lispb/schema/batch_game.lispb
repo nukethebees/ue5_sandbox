@@ -99,7 +99,6 @@
     (member laser_damages array int32)
     (member weapons array ioj::sim::TurretWeapon)
     (member beam_damage_per_second array float)
-    (member beam_damage_remainders array double)
     (member beam_max_distances array float)
     (member beam_radii array float)
     (member target_refresh_countdowns_periods array int16)

@@ -177,7 +177,7 @@ TEST_CLASS(ProxyConfiguration, "SandboxEditor.Authoring")
             auto const* preview{proxy->FindComponentByClass<USphereComponent>()};
             TestRunner->TestEqual(TEXT("Turret preview uses its selected weapon range"),
                                   preview->GetUnscaledSphereRadius(),
-                                  proxy == second ? settings->turrets.beam_max_distance.get()
+                                  proxy == second ? settings->turrets.beam.max_distance.get()
                                                   : settings->turrets.detection_radius);
             TestRunner->TestTrue(TEXT("Beam range is measured from the muzzle"),
                                  preview->GetRelativeLocation().Equals(

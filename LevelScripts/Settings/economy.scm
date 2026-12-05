@@ -5,6 +5,7 @@
     :connection-range 100000
     :supply-range 40000
     :link-radius 1000
+    :turret-link-radius 10
     :link-damage-per-tick 250
     :production-period 5
     :factory-points 5
