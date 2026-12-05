@@ -108,10 +108,10 @@ auto export_entity_geometry(FString const& path) -> S7AuthoringResult<void> {
     }
 
     using Sockets = ATestSpaceShip::Sockets;
-    for (auto const socket : {Sockets::left, Sockets::middle, Sockets::right}) {
-        if (!mesh->DoesSocketExist(socket)) {
+    for (auto const player_socket : {Sockets::left, Sockets::middle, Sockets::right}) {
+        if (!mesh->DoesSocketExist(player_socket)) {
             return ioj::err<Result>(
-                FString::Printf(TEXT("Missing player socket %s."), *socket.ToString()));
+                FString::Printf(TEXT("Missing player socket %s."), *player_socket.ToString()));
         }
     }
     geometry.player_body = attachment(mesh->GetRelativeTransform());
