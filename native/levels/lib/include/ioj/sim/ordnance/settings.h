@@ -11,13 +11,23 @@
 
 namespace ioj::sim::ordnance {
 struct Settings {
-    static constexpr std::array<std::string_view, 6> member_names{
+    static constexpr std::array<std::string_view, 16> member_names{
         "bomb_speed",
         "bomb_fuse",
         "bomb_radius",
         "mine_radius",
         "bomb_damage",
         "mine_damage",
+        "missile_health",
+        "missile_speed",
+        "missile_lifetime",
+        "missile_damage",
+        "missile_radius",
+        "platform_cooldown",
+        "platform_start_stagger",
+        "platform_turn_degrees_per_second",
+        "platform_aim_tolerance_degrees",
+        "platform_range",
     };
 
     bool operator==(Settings const&) const = default;
@@ -28,6 +38,16 @@ struct Settings {
     float mine_radius{8000.f};
     std::int32_t bomb_damage{300};
     std::int32_t mine_damage{150};
+    std::int32_t missile_health{5};
+    float missile_speed{50000.f};
+    float missile_lifetime{8.f};
+    std::int32_t missile_damage{300};
+    float missile_radius{10000.f};
+    float platform_cooldown{30.f};
+    float platform_start_stagger{5.f};
+    float platform_turn_degrees_per_second{60.f};
+    float platform_aim_tolerance_degrees{5.f};
+    float platform_range{200000.f};
 };
 } // namespace ioj::sim::ordnance
 namespace ioj::s7 {
@@ -35,13 +55,23 @@ template <>
 struct RecordSchema<sim::ordnance::Settings> {
     static constexpr std::string_view tag{"ordnance"};
 
-    static constexpr std::array<std::string_view, 6> field_names{
+    static constexpr std::array<std::string_view, 16> field_names{
         "bomb-speed",
         "bomb-fuse",
         "bomb-radius",
         "mine-radius",
         "bomb-damage",
         "mine-damage",
+        "missile-health",
+        "missile-speed",
+        "missile-lifetime",
+        "missile-damage",
+        "missile-radius",
+        "platform-cooldown",
+        "platform-start-stagger",
+        "platform-turn-degrees-per-second",
+        "platform-aim-tolerance-degrees",
+        "platform-range",
     };
 
     static constexpr bool writable{true};

@@ -14,11 +14,21 @@ template <>
 struct TypeReader<sim::ordnance::Settings> : RecordReader<sim::ordnance::Settings> {
     template <std::size_t I>
     static void checks(auto&& check) {
-        if constexpr (I <= 3ULL) {
+        if constexpr (I <= 3ULL || (I >= 7ULL && I <= 8ULL) || I == 10ULL ||
+                      (I >= 12ULL && I <= 13ULL) || I == 15ULL) {
             check(constraints::nonnegative, constraints::finite);
         }
-        if constexpr (I >= 4ULL && I <= 5ULL) {
+        if constexpr ((I >= 4ULL && I <= 5ULL) || I == 9ULL) {
             check(constraints::minimum(0ULL));
+        }
+        if constexpr (I == 6ULL) {
+            check(constraints::minimum(1ULL));
+        }
+        if constexpr (I == 11ULL) {
+            check(constraints::positive, constraints::finite);
+        }
+        if constexpr (I == 14ULL) {
+            check(constraints::nonnegative, constraints::finite, constraints::maximum(180ULL));
         }
     }
 };

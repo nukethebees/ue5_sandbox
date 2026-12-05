@@ -31,6 +31,7 @@ enum class EntityArchetype : EntityArchetypeUnderlying {
     PointsFactory,
     ResourceBuilding,
     Transport,
+    MissilePlatform,
 };
 
 using ioj::to_serialized_string;
@@ -96,6 +97,12 @@ using ioj::to_string;
             }
             return std::nullopt;
         }
+        case 16ULL: {
+            if (value == "missile-platform") {
+                return EntityArchetype::MissilePlatform;
+            }
+            return std::nullopt;
+        }
         case 17ULL: {
             if (value == "resource-building") {
                 return EntityArchetype::ResourceBuilding;
@@ -123,7 +130,7 @@ namespace ioj {
 template <>
 inline constexpr MinMax<levels::EntityArchetype> enum_range<levels::EntityArchetype>{
     levels::EntityArchetype::PlayerFighter,
-    levels::EntityArchetype::Transport,
+    levels::EntityArchetype::MissilePlatform,
 };
 
 template <>
@@ -141,20 +148,22 @@ struct EnumTraits<levels::EntityArchetype> {
         levels::EntityArchetype::PointsFactory,
         levels::EntityArchetype::ResourceBuilding,
         levels::EntityArchetype::Transport,
+        levels::EntityArchetype::MissilePlatform,
     };
 };
 
 template <>
 [[nodiscard]] constexpr auto enum_count<levels::EntityArchetype>() noexcept -> std::size_t {
-    return 12ULL;
+    return 13ULL;
 }
 
 template <>
 inline constexpr auto enum_strings<levels::EntityArchetype, Name>{
     PackedStrings{
         "PlayerFighter\000CapitalShip\000StaticTurret\000TubeSpinner\000Fighter\000RepairCraft\000M"
-        "ine\000Asteroid\000PowerNode\000PointsFactory\000ResourceBuilding\000Transport",
-        std::array<std::uint8_t, 13>{0, 14, 26, 39, 51, 59, 71, 76, 85, 95, 109, 126, 136},
+        "ine\000Asteroid\000PowerNode\000PointsFactory\000ResourceBuilding\000Transport\000MissileP"
+        "latform",
+        std::array<std::uint8_t, 14>{0, 14, 26, 39, 51, 59, 71, 76, 85, 95, 109, 126, 136, 152},
     },
 };
 
@@ -163,8 +172,8 @@ inline constexpr auto enum_strings<levels::EntityArchetype, Serialized>{
     PackedStrings{
         "player-fighter\000capital-ship\000static-turret\000tube-spinner\000fighter\000repair-"
         "craft\000mine\000asteroid\000power-node\000points-factory\000resource-"
-        "building\000transport",
-        std::array<std::uint8_t, 13>{0, 15, 28, 42, 55, 63, 76, 81, 90, 101, 116, 134, 144},
+        "building\000transport\000missile-platform",
+        std::array<std::uint8_t, 14>{0, 15, 28, 42, 55, 63, 76, 81, 90, 101, 116, 134, 144, 161},
     },
 };
 } // namespace ioj

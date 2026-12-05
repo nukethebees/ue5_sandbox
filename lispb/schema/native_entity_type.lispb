@@ -19,4 +19,6 @@
     (value PointsFactory :value "9" :display-name "Points Factory" :serialized-name "points_factory" :groups (infrastructure damageable))
     (value ResourceBuilding :value "10" :display-name "Resource Building" :serialized-name "resource_building" :groups (infrastructure damageable))
     (value Transport :value "11" :serialized-name "transport" :groups (infrastructure damageable))
+    (value MissilePlatform :value "12" :display-name "Missile Platform" :serialized-name "missile_platform" :groups (infrastructure damageable))
+    (value Missile :value "13" :serialized-name "missile" :groups (infrastructure damageable))
     (projections (cpp))))

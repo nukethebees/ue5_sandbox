@@ -55,6 +55,10 @@
 | `:points-factory` | `MeshBounds` | |
 | `:resource-building` | `MeshBounds` | |
 | `:transport` | `MeshBounds` | |
+| `:missile-platform` | `MeshBounds` | |
+| `:missile` | `MeshBounds` | |
+| `:missile-platform-fire-socket` | `AttachmentTransform` | |
+| `:missile-platform-power-socket` | `AttachmentTransform` | |
 | `:turret-power-socket` | `AttachmentTransform` | |
 | `:power-node-power-socket` | `AttachmentTransform` | |
 | `:points-factory-power-socket` | `AttachmentTransform` | |
@@ -86,6 +90,16 @@
 | `:mine-radius` | `float` | |
 | `:bomb-damage` | `std::int32_t` | |
 | `:mine-damage` | `std::int32_t` | |
+| `:missile-health` | `std::int32_t` | |
+| `:missile-speed` | `float` | |
+| `:missile-lifetime` | `float` | |
+| `:missile-damage` | `std::int32_t` | |
+| `:missile-radius` | `float` | |
+| `:platform-cooldown` | `float` | |
+| `:platform-start-stagger` | `float` | |
+| `:platform-turn-degrees-per-second` | `float` | |
+| `:platform-aim-tolerance-degrees` | `float` | |
+| `:platform-range` | `float` | |
 
 ## `economy`
 
@@ -186,6 +200,8 @@
 | --- | --- | --- |
 | `:detection-radius` | `float` | |
 | `:beam` | `BeamWeaponSettings` | |
+| `:beam-burst-seconds` | `settings_positive_float` | |
+| `:beam-cooldown-seconds` | `settings_positive_float` | |
 | `:target-refresh-frequency` | `settings_positive_float` | |
 | `:laser` | `LaserWeaponSimConfig` | |
 | `:max-health` | `settings_positive_health` | |
@@ -245,6 +261,7 @@
 | `:repair-craft` | `RepairCraftPresentation` | |
 | `:mine-blast` | `EnergyBomb` | |
 | `:player-bomb-blast` | `EnergyBomb` | |
+| `:missile-blast` | `EnergyBomb` | |
 | `:asteroid-spin-degrees-per-second` | `float` | |
 | `:attack-beam` | `BeamPresentation` | |
 | `:repair-beam` | `BeamPresentation` | |

@@ -62,6 +62,8 @@
                                :intensity 20 :outer-wave-multiplier 1 :glare-strength 0.2)
       :player-bomb-blast (energy-bomb :duration 1.2 :colour (colour "#76D3FF")
                                       :intensity 20 :outer-wave-multiplier 1 :glare-strength 0.2)
+      :missile-blast (energy-bomb :duration 0.8 :colour (colour "#FFA44F")
+                                 :intensity 20 :outer-wave-multiplier 1 :glare-strength 0.2)
       :asteroid-spin-degrees-per-second 12
       :attack-beam (beam-presentation :radius 15 :brightness 1)
       :repair-beam (beam-presentation :radius 30 :brightness 1)

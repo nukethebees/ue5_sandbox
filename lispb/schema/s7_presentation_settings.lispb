@@ -276,6 +276,7 @@
     (member repair_craft ioj::settings::RepairCraftPresentation :initializer "")
     (member mine_blast ioj::settings::EnergyBomb :initializer "2500.f, 0.6f")
     (member player_bomb_blast ioj::settings::EnergyBomb :initializer "5000.f, 1.2f")
+    (member missile_blast ioj::settings::EnergyBomb :initializer "10000.f, 0.8f")
     (member asteroid_spin_degrees_per_second float :initializer 12.f :finite true :nonnegative true)
     (member attack_beam ioj::settings::BeamPresentation :initializer "15.f, 1.f")
     (member repair_beam ioj::settings::BeamPresentation :initializer "30.f, 1.f")

@@ -5,7 +5,7 @@
 #include <cstdint>
 
 namespace ioj::sim::ordnance {
-enum class BlastKind : std::uint8_t { Mine, PlayerBomb };
+enum class BlastKind : std::uint8_t { Mine, PlayerBomb, Missile };
 
 struct BlastEvent {
     Vector3f location;

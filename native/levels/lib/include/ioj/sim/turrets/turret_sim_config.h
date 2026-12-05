@@ -15,9 +15,11 @@
 
 namespace ioj::sim {
 struct TurretSimConfig {
-    static constexpr std::array<std::string_view, 6> member_names{
+    static constexpr std::array<std::string_view, 8> member_names{
         "detection_radius",
         "beam",
+        "beam_burst_seconds",
+        "beam_cooldown_seconds",
         "target_refresh_frequency",
         "fire_point_offset",
         "laser",
@@ -28,6 +30,8 @@ struct TurretSimConfig {
 
     float detection_radius{3000.f};
     BeamWeaponSettings beam{};
+    ioj::PositiveFinite<float> beam_burst_seconds{3.f};
+    ioj::PositiveFinite<float> beam_cooldown_seconds{2.f};
     ioj::PositiveFinite<float> target_refresh_frequency{5.f};
     Vector3f fire_point_offset{};
     LaserWeaponSimConfig laser{};
@@ -39,9 +43,11 @@ template <>
 struct RecordSchema<sim::TurretSimConfig> {
     static constexpr std::string_view tag{"turrets"};
 
-    static constexpr std::array<std::string_view, 6> field_names{
+    static constexpr std::array<std::string_view, 8> field_names{
         "detection-radius",
         "beam",
+        "beam-burst-seconds",
+        "beam-cooldown-seconds",
         "target-refresh-frequency",
         "",
         "laser",

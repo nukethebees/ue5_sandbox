@@ -13,7 +13,7 @@
 
 namespace ioj::settings {
 struct EntityGeometry {
-    static constexpr std::array<std::string_view, 25> member_names{
+    static constexpr std::array<std::string_view, 29> member_names{
         "player_ship",
         "capital_ship",
         "fighter",
@@ -26,6 +26,10 @@ struct EntityGeometry {
         "points_factory",
         "resource_building",
         "transport",
+        "missile_platform",
+        "missile",
+        "missile_platform_fire_socket",
+        "missile_platform_power_socket",
         "turret_power_socket",
         "power_node_power_socket",
         "points_factory_power_socket",
@@ -55,6 +59,10 @@ struct EntityGeometry {
     MeshBounds points_factory{};
     MeshBounds resource_building{};
     MeshBounds transport{};
+    MeshBounds missile_platform{{}, {1400.f, 1000.f, 700.f}};
+    MeshBounds missile{{}, {150.f, 100.f, 100.f}};
+    AttachmentTransform missile_platform_fire_socket{{1500., 0., 0.}};
+    AttachmentTransform missile_platform_power_socket{{0., 0., 700.}};
     AttachmentTransform turret_power_socket{};
     AttachmentTransform power_node_power_socket{};
     AttachmentTransform points_factory_power_socket{};
@@ -75,7 +83,7 @@ template <>
 struct RecordSchema<settings::EntityGeometry> {
     static constexpr std::string_view tag{"entity-geometry"};
 
-    static constexpr std::array<std::string_view, 25> field_names{
+    static constexpr std::array<std::string_view, 29> field_names{
         "player-ship",
         "capital-ship",
         "fighter",
@@ -88,6 +96,10 @@ struct RecordSchema<settings::EntityGeometry> {
         "points-factory",
         "resource-building",
         "transport",
+        "missile-platform",
+        "missile",
+        "missile-platform-fire-socket",
+        "missile-platform-power-socket",
         "turret-power-socket",
         "power-node-power-socket",
         "points-factory-power-socket",

@@ -82,6 +82,7 @@
     (value PointsFactory :serialized-name "points-factory")
     (value ResourceBuilding :serialized-name "resource-building")
     (value Transport :serialized-name "transport")
+    (value MissilePlatform :serialized-name "missile-platform")
     (projections (cpp))))
 
 (module native_levels_diagnostic_code

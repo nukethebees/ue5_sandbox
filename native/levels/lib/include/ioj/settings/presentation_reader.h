@@ -28,7 +28,7 @@ template <>
 struct TypeReader<settings::Presentation> : RecordReader<settings::Presentation> {
     template <std::size_t I>
     static void checks(auto&& check) {
-        if constexpr (I == 10ULL) {
+        if constexpr (I == 11ULL) {
             check(constraints::nonnegative, constraints::finite);
         }
     }
