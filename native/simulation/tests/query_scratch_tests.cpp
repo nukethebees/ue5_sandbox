@@ -67,6 +67,9 @@ void initialise_queries(SpatialQueryManager& manager, CollisionAgentStorage cons
     }
 
     manager.initialise({{10, 10, 10}, {{10.f, 10.f, 10.f}}}, bounds);
+    TeamRelationships relationships;
+    relationships.set(Team::Green, Team::Blue, TeamRelation::Hostile);
+    manager.set_relationships(relationships);
     owners.refresh(manager);
 }
 }

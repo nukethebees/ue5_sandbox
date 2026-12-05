@@ -31,6 +31,9 @@ LevelSim::LevelSim(LevelSimInitData data, std::pmr::memory_resource& memory,
           data.tick_memory_capacity_bytes,
           data.phase_memory_capacity_bytes,
       }
+    , relationships_{data.relationships}
+    , economy_{data.economy, data.entity_geometry, memory_manager_.level_memory()}
+    , ordnance_{data.ordnance, memory_manager_.level_memory()}
     , overlap_handler_{data.collision.overlap_response.damage_per_overlap_detection}
     , overlap_candidates_{&memory_manager_.level_memory()}
     , repair_craft_simulation_{data.repair_craft, memory_manager_.level_memory()}
@@ -48,6 +51,7 @@ LevelSim::LevelSim(LevelSimInitData data, std::pmr::memory_resource& memory,
       }
     {
     spatial_queries_.initialise(data.collision.grid_spec, data.collision.entity_bounds);
+    spatial_queries_.set_relationships(relationships_);
     {
         auto& scratch{memory_manager_.phase_memory()};
         FrameScratchScope scope{scratch};
@@ -78,7 +82,9 @@ LevelSim::LevelSim(LevelSimInitData data, std::pmr::memory_resource& memory,
     spinners::InitialisationInterface{spinners_simulation_}.update_entity_lookup_table(
         entity_tables_, clock_);
     repair_craft_simulation_.publish(entity_tables_);
+    infrastructure_.publish(entity_tables_);
     refresh_spatial_index();
+    economy_.prepare(read_access(), spatial_queries_);
 
     frame_events_.clear(clock_.get_completed_ticks());
 
@@ -136,7 +142,8 @@ auto LevelSim::level_spawn_context() -> LevelSpawnContext {
             spinners_simulation_,
             fighters_simulation_,
             {entity_tables_, clock_, entity_ledger_},
-            repair_craft_simulation_};
+            repair_craft_simulation_,
+            infrastructure_};
 }
 void LevelSim::initialise_subsystems(LevelSimInitData const& data) {
     if (data.player) {
@@ -196,7 +203,8 @@ auto LevelSim::advance(time_type const dt) -> std::optional<LevelResult> {
         frame_events_.ticks.push_back({frame_events_.deaths.num(),
                                        frame_events_.laser_impacts.num(),
                                        frame_events_.capital_changes.num(),
-                                       frame_events_.turret_changes.num()});
+                                       frame_events_.turret_changes.num(),
+                                       static_cast<std::uint32_t>(frame_events_.blasts.size())});
         profiling::mark_frame("Simulation");
         result = event_manager_.dispatch_tick_end(timers_, clock_, state_, points_);
         if (state_ != LevelState::Running) {
@@ -239,14 +247,17 @@ void LevelSim::advance_tick(float const tick_period) {
         capital_ships_phase.prepare_tick(entity_tables_, clock_);
         fighters_phase.prepare_tick(spawn_context.fighter_inputs);
         repair_craft_simulation_.publish(entity_tables_);
+        infrastructure_.publish(entity_tables_);
         turrets_phase.prepare_tick(entity_tables_, clock_);
         spinners_phase.prepare_tick(tick_period, entity_tables_, clock_);
 
         refresh_spatial_index();
+        economy_.prepare(read_access(), spatial_queries_);
     }
 
     {
         std::pmr::vector<lasers::LaserIndex> laser_removal_indices{&memory_manager_.tick_memory()};
+        std::pmr::vector<EntityId> detonated_mines{&memory_manager_.tick_memory()};
         {
             FrameArray<std::uint32_t> fighter_fire_indices{&memory_manager_.tick_memory()};
             FrameArray<std::uint32_t> spinner_fire_indices{&memory_manager_.tick_memory()};
@@ -273,7 +284,7 @@ void LevelSim::advance_tick(float const tick_period) {
 
                 spawn_manager_.queue_fighter_spawns(
                     tick_period,
-                    capital_ships_simulation_.get_entities(),
+                    entity_tables_.orientations,
                     entity_tables_.lookups.for_type(EntityType::CapitalShip).entries(),
                     spatial_queries_.local_entity_bounds());
 
@@ -282,7 +293,8 @@ void LevelSim::advance_tick(float const tick_period) {
                                                             spatial_queries_,
                                                             lasers_simulation_,
                                                             damage_queue_,
-                                                            phase_memory};
+                                                            phase_memory,
+                                                            economy_};
                 fighters::ThinkingInputs const fighter_inputs{
                     .entity_tables = entity_tables_,
                     .clock = clock_,
@@ -334,14 +346,12 @@ void LevelSim::advance_tick(float const tick_period) {
                     lasers_phase.simulate(inputs);
                 }
 
+                Transform3d player_start{};
                 if constexpr (PlayerState == TickPlayerShipState::PresentAlive) {
-                    auto const before{player_ship_simulation_->physical_state().transform};
+                    player_start = player_ship_simulation_->physical_state().transform;
                     player::ActionInputs const inputs{
-                        tick_period, lasers_simulation_, frame_events_.player};
+                        tick_period, lasers_simulation_, frame_events_.player, ordnance_};
                     player::ActionInterface{*player_ship_simulation_}.apply_movement(inputs);
-                    track_player_movement(player_ship_simulation_->unique_entity_id,
-                                          before,
-                                          player_ship_simulation_->physical_state().transform);
                 }
 
                 {
@@ -368,10 +378,27 @@ void LevelSim::advance_tick(float const tick_period) {
                      spatial_queries_.grid_spec()});
                 repair_craft_simulation_.apply_movement(tick_period,
                                                         entity_tables_,
-                                                        capital_ships_simulation_.get_entities(),
                                                         spatial_queries_.local_entity_bounds(),
                                                         overlap_candidates_);
+                economy_.act(read_access(), tick_period, entity_tables_, points_);
+                auto const transports{infrastructure_.ids(EntityType::Transport)};
+                overlap_candidates_.insert(
+                    overlap_candidates_.end(), transports.begin(), transports.end());
+                integrate_motion(entity_tables_, tick_period);
+                if constexpr (PlayerState == TickPlayerShipState::PresentAlive) {
+                    track_player_movement(player_ship_simulation_->unique_entity_id,
+                                          player_start,
+                                          player_ship_simulation_->physical_state().transform);
+                }
                 detect_and_handle_overlaps(phase_memory);
+                economy_.damage_links(spatial_queries_, damage_queue_);
+                ordnance_.simulate_bomb(tick_period, spatial_queries_, phase_memory);
+                ordnance_.resolve_blasts(spatial_queries_,
+                                         entity_tables_,
+                                         damage_queue_,
+                                         frame_events_.blasts,
+                                         detonated_mines,
+                                         phase_memory);
             }
         }
 
@@ -413,6 +440,7 @@ void LevelSim::advance_tick(float const tick_period) {
                 capital_ships_phase.resolve_damage_events(capital_inputs);
                 fighters_phase.resolve_damage_events(fighter_inputs);
                 turrets_phase.resolve_damage_events(turret_inputs);
+                infrastructure_.resolve(entity_tables_, damage_queue_, detonated_mines, deaths);
                 repair_craft_simulation_.resolve(entity_tables_,
                                                  damage_queue_,
                                                  capital_ships_simulation_.repair_ceiling(),
@@ -461,6 +489,7 @@ void LevelSim::advance_tick(float const tick_period) {
                 fighters_commit.remove_entities(fighter_inputs);
                 turrets_commit.remove_entities(turret_inputs);
                 repair_craft_simulation_.remove_entities(entity_tables_, repair_removal_indices);
+                infrastructure_.remove_entities(entity_tables_);
                 lasers_commit.cleanup_entities({laser_removal_indices, clock_});
             }
 
@@ -481,6 +510,13 @@ void LevelSim::advance_tick(float const tick_period) {
 /* **************************************** */
 
 void LevelSim::refresh_spatial_index() {
+    if (player_ship_simulation_) {
+        entity_tables_.gather_motion(EntityType::PlayerShip,
+                                     {&player_ship_simulation_->unique_entity_id, 1});
+    }
+    for (auto type : entity_type_infrastructure_values) {
+        entity_tables_.gather_motion(type, infrastructure_.ids(type));
+    }
     entity_tables_.gather_motion(EntityType::CapitalShip,
                                  capital_ships_simulation_.get_entities().entity_ids());
     entity_tables_.gather_motion(EntityType::Fighter, fighters_simulation_.entities().entity_ids());
@@ -495,12 +531,15 @@ void LevelSim::refresh_spatial_index() {
 void LevelSim::collect_spawn_candidates(EntityTypeSizes const& previous_issued_counts) {
     auto const& issued_counts{entity_ledger_.issued_counts()};
     overlap_candidates_.clear();
-    for (auto const type : {EntityType::CapitalShip,
-                            EntityType::Fighter,
-                            EntityType::Turret,
-                            EntityType::RepairCraft}) {
+    for (auto const type : EnumTraits<EntityType>::values) {
+        if (type == EntityType::PlayerShip || type == EntityType::TubeSpinner) {
+            continue;
+        }
         auto const end{issued_counts[type]};
-        for (auto index{previous_issued_counts[type]}; index < end; ++index) {
+        auto const first{type == EntityType::Mine && clock_.get_completed_ticks() == SimTick{}
+                             ? 0u
+                             : previous_issued_counts[type]};
+        for (auto index{first}; index < end; ++index) {
             overlap_candidates_.emplace_back(index, type);
         }
     }
@@ -527,8 +566,10 @@ void LevelSim::detect_and_handle_overlaps(FrameMemoryResource& scratch) {
     collision::EntityStaticOverlaps static_overlaps{scratch};
     spatial_queries_.detect_overlaps(
         entity_tables_.lookups, overlap_candidates_, entity_overlaps, static_overlaps, &scratch);
-    overlap_handler_.handle({entity_overlaps.const_view(), static_overlaps.const_view()},
-                            damage_queue_);
+    collision::DetectedOverlapsView const contacts{entity_overlaps.const_view(),
+                                                   static_overlaps.const_view()};
+    ordnance_.collect_contacts(contacts);
+    overlap_handler_.handle(contacts, damage_queue_);
 }
 
 } // namespace ioj::sim

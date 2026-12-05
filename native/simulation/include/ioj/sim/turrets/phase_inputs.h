@@ -12,6 +12,7 @@ class FrameMemoryResource;
 
 namespace ioj::sim {
 class DamageQueue;
+class Economy;
 class EntityLedger;
 struct EntityTables;
 struct EntityDeathInfo;
@@ -32,6 +33,7 @@ struct ThinkingInputs {
     lasers::Sim& laser_simulation;
     DamageQueue& damage;
     FrameMemoryResource& scratch_resource;
+    Economy const& economy;
 };
 
 struct ResolutionInputs {

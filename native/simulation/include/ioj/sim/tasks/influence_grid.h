@@ -29,6 +29,7 @@ class InfluenceGrid {
     void measure(EntityLedger const& ledger, EntityTables const& tables);
     void calculate_influence();
     void commit_force(std::size_t index, Team team, float force);
+    void add_guard_demand(std::size_t index, Team team, float force);
 
     auto settings() const -> settings::InfluenceGrid const& { return settings_; }
     auto cell_count() const -> std::size_t { return cell_count_; }

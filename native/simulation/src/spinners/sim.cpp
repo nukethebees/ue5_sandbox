@@ -68,10 +68,12 @@ void Sim::generate_fire_commands(ThinkingInputs const inputs) {
 // Action
 void Sim::apply_movement(ActionInputs const inputs) {
     SANDBOX_PROFILE_SCOPE("spinners::Sim::apply_movement");
-    for (auto& yaw : entities_.view().yaws()) {
-        yaw += planned_yaw_delta_;
+    auto const orientations{tables_.orientations.const_view<EntityType::TubeSpinner>()};
+    auto const delta{to_quaternion(Rotator3d{0., planned_yaw_delta_, 0.})};
+    for (auto const id : entities_.const_view().entity_ids()) {
+        tables_.orientations.plan(id, normalized(orientations[id] * delta));
     }
-    materialize_fire_commands(inputs);
+    materialize_fire_commands(inputs, delta);
 }
 
 /* **************************************** */
@@ -98,13 +100,11 @@ auto Sim::spawn_instances(vectors3f::ConstView const new_locations,
 
     entities_.add_uninitialised(n);
     auto const appended{entities_.right(n)};
-    auto const yaws{appended.yaws()};
     auto const laser_cooldowns{appended.laser_cooldowns()};
     auto const next_fire_point_indices{appended.next_fire_point_indices()};
     auto const entity_ids{appended.entity_ids()};
 
     for (std::uint32_t i{}; i < n; ++i) {
-        yaws[i] = new_yaws[i];
         laser_cooldowns[i] = 0;
         next_fire_point_indices[i] = new_fire_point_indices[i];
     }
@@ -113,6 +113,8 @@ auto Sim::spawn_instances(vectors3f::ConstView const new_locations,
 
     for (std::uint32_t i{}; i < n; ++i) {
         context.tables.locations.initialise(entity_ids[i], Vector3d{new_locations[i]});
+        context.tables.orientations.initialise(entity_ids[i],
+                                               to_quaternion(Rotator3d{0., new_yaws[i], 0.}));
     }
     return entity_ids;
 }
@@ -138,14 +140,14 @@ void Sim::fire_lasers(ThinkingInputs const inputs) {
         }
     }
 }
-void Sim::materialize_fire_commands(ActionInputs const inputs) {
+void Sim::materialize_fire_commands(ActionInputs const inputs, Quaternion4d const delta) {
     auto const entity_columns{entities_.view()};
     auto const ready_count{static_cast<std::uint32_t>(inputs.pending_fire_indices.size())};
     auto const fire_point_count{static_cast<std::uint32_t>(config_.fire_point_offsets.size())};
     auto const new_lasers{inputs.laser_simulation.append_spawn_requests(ready_count)};
     auto const next_fire_points{entity_columns.next_fire_point_indices()};
     auto const locations{tables_.locations.rows(EntityType::TubeSpinner)};
-    auto const yaws{entity_columns.yaws()};
+    auto const orientations{tables_.orientations.const_view<EntityType::TubeSpinner>()};
     auto const entity_ids{entity_columns.entity_ids()};
 
     auto const laser_locations{new_lasers.view_locations().resolve()};
@@ -165,12 +167,9 @@ void Sim::materialize_fire_commands(ActionInputs const inputs) {
                static_cast<std::uint32_t>(next_fire_point) < fire_point_count);
         auto const& fire_point{
             config_.fire_point_offsets[static_cast<std::size_t>(next_fire_point)]};
-        auto const heading{forward_direction({0.f, yaws[element], 0.f})};
-        auto const rotate_offset{[heading](Vector3f const local) {
-            return Vector3f{heading.x() * local.x() - heading.y() * local.y(),
-                            heading.y() * local.x() + heading.x() * local.y(),
-                            local.z()};
-        }};
+        auto const orientation{Quaternion4f{normalized(orientations[entity_ids[element]] * delta)}};
+        auto const rotate_offset{
+            [orientation](Vector3f const local) { return rotate_vector(orientation, local); }};
         set_vector(laser_locations,
                    request_index,
                    vector_at(locations, index) + rotate_offset(fire_point.location));

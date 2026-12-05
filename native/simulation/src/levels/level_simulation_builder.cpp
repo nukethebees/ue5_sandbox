@@ -10,6 +10,7 @@
 
 #include <cmath>
 #include <format>
+#include <limits>
 #include <utility>
 
 namespace ioj::sim {
@@ -110,6 +111,17 @@ auto validate_level_simulation_init_data(LevelSimInitData const& data)
     }
 
     auto const turrets{data.level_events.turret_spawns().const_view()};
+    auto const infrastructure{data.level_events.infrastructure_spawns()};
+    auto const groups{data.level_events.spawn_groups().const_view()};
+    for (std::uint32_t group{}; group < groups.num(); ++group) {
+        auto const type{groups.types()[group]};
+        if (is_infrastructure(type)) {
+            for (auto const& spawn :
+                 infrastructure.subspan(groups.offsets()[group], groups.counts()[group].value())) {
+                check_spawn(type, Vector3f{spawn.position}, to_quaternion(spawn.entity.rotation));
+            }
+        }
+    }
     auto const turret_count{turrets.num()};
     for (std::uint32_t row{}; row < turret_count; ++row) {
         check_spawn(EntityType::Turret,
@@ -154,7 +166,7 @@ auto make_level_simulation_init_data(levels::LevelDefinition const& definition,
     } else if (!definition.player_entity_id().empty()) {
         auto& player{inputs.player ? *inputs.player : inputs.player.emplace()};
         auto const& entity{definition.entity(definition.player_entity_id())};
-        player.team = entity.team;
+        player.team = *entity.team;
         player.transform.location = entity.position;
         player.transform.rotation = to_quaternion(entity.rotation);
     } else if (inputs.player) {
@@ -164,7 +176,13 @@ auto make_level_simulation_init_data(levels::LevelDefinition const& definition,
     apply_settings(settings, inputs);
     auto const grid{inputs.collision.grid_spec};
     auto const half_size{collision::grid_half_size(grid)};
-    for (auto const& box : definition.static_collision()) {
+    auto const boxes{definition.static_collision()};
+    if (boxes.size() > std::numeric_limits<std::uint16_t>::max()) {
+        return ioj::err<LevelSimulationBuildResult>(1,
+                                                    "Static geometry exceeds 65535 indexed boxes");
+    }
+    std::uint64_t static_memberships{};
+    for (auto const& box : boxes) {
         for (std::size_t axis{}; axis < 3; ++axis) {
             auto const min{box.min[axis]};
             auto const max{box.max[axis]};
@@ -175,6 +193,12 @@ auto make_level_simulation_init_data(levels::LevelDefinition const& definition,
             }
         }
 
+        auto const cells{collision::to_cell_coord_bounds(grid, box.min, box.max)};
+        static_memberships += collision::covered_cell_count(cells.min, cells.max);
+        if (static_memberships > std::numeric_limits<std::uint32_t>::max()) {
+            return ioj::err<LevelSimulationBuildResult>(
+                1, "Static collision box memberships exceed uint32 capacity");
+        }
         inputs.collision.static_bounds.add(box.min, box.max);
     }
 

@@ -9,6 +9,8 @@
 #include <ioj/sim/entities/entity_tables.h>
 #include <ioj/sim/expressions/timer_ticks.h>
 #include <ioj/sim/fighters/sim.h>
+#include <ioj/sim/infrastructure/economy.h>
+#include <ioj/sim/infrastructure/entities.h>
 #include <ioj/sim/lasers/sim.h>
 #include <ioj/sim/levels/level_event_manager.h>
 #include <ioj/sim/levels/level_memory_manager.h>
@@ -18,6 +20,7 @@
 #include <ioj/sim/levels/level_spawn_manager.h>
 #include <ioj/sim/levels/level_state.h>
 #include <ioj/sim/levels/tick_player_ship_state.h>
+#include <ioj/sim/ordnance/sim.h>
 #include <ioj/sim/overlap_handler.h>
 #include <ioj/sim/player/player_events.h>
 #include <ioj/sim/player/sim.h>
@@ -153,6 +156,10 @@ struct LevelSim {
     EntityLedger entity_ledger_{memory_manager_.level_memory()};
     DamageQueue damage_queue_{memory_manager_.level_memory()};
     EntityTables entity_tables_{memory_manager_.level_memory()};
+    InfrastructureEntities infrastructure_{memory_manager_.level_memory()};
+    TeamRelationships relationships_;
+    Economy economy_;
+    ordnance::Sim ordnance_;
     SpatialQueryManager spatial_queries_{memory_manager_.level_memory()};
     OverlapHandler overlap_handler_;
     std::pmr::vector<EntityId> overlap_candidates_;

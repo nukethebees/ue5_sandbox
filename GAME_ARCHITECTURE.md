@@ -137,7 +137,11 @@ flowchart TD
 
 An issued entity ID identifies one incarnation for the lifetime of the level, including after death. Current row handles expire at resolution commit, where swap removal can move survivors. Borrowed column views expire on structural mutation.
 
-Location and velocity tables use the same stable IDs as health. All entity types have locations. Players, fighters and capitals also have velocities. Dense motion columns for presentation and batch processing follow current live-row order. Lasers use their own projectile pool.
+All entities have a location. Moving ships share live-row velocity and quaternion orientation columns. One Action pass integrates translations before overlap detection. Projectile sweeps handle the partial tick up to an impact or fuse. Mines and asteroids have stable IDs and no team.
+
+The collision index has separate static and dynamic chunk directories. Each directory maps a logical chunk coordinate to a reusable pool slot. Dynamic rebuilds clear active entries. Queries only read storage. The tactical influence grid has its own bounds and resolution.
+
+Level-authored relationships determine intentional aggression. Power and trade use ownership. Generators energise connected same-team relays. Their active supply links provide boolean power to nearby turrets and economic buildings. Physical hazards can damage any faction.
 
 On its allocation tick, TaskManager measures living entities into its own tactical grid, smooths the fields, values tasks and allocates squads. Capital cohesion and spare-squad defence consume the completed influence fields. The native player's diagnostics window reads the latest allocation's X-fastest float planes directly from TaskManager.
 

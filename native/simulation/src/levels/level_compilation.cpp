@@ -1,9 +1,12 @@
 #include <ioj/sim/levels/level_compilation.h>
 
 #include <ioj/column_math.h>
+#include <ioj/diagnostics.h>
 #include <ioj/expected.h>
 #include <ioj/rotator_math.h>
+#include <ioj/sim/entities/unowned_entity_team.h>
 #include <ioj/sim/expressions/expr_compilation_context.h>
+#include <ioj/sim/infrastructure/entities.h>
 #include <ioj/sim/levels/level_event_manager.h>
 #include <ioj/sim/sim_time.h>
 #include <ioj/sim/turrets/turret_weapon.h>
@@ -23,6 +26,25 @@ struct EventSource {
     sim::TimerTicks execution_tick{};
     std::uint32_t source_index{};
 };
+
+auto infrastructure_type(EntityArchetype const archetype) -> sim::EntityType {
+    switch (archetype) {
+        case EntityArchetype::Mine:
+            return sim::EntityType::Mine;
+        case EntityArchetype::Asteroid:
+            return sim::EntityType::Asteroid;
+        case EntityArchetype::PowerNode:
+            return sim::EntityType::PowerNode;
+        case EntityArchetype::PointsFactory:
+            return sim::EntityType::PointsFactory;
+        case EntityArchetype::ResourceBuilding:
+            return sim::EntityType::ResourceBuilding;
+        case EntityArchetype::Transport:
+            return sim::EntityType::Transport;
+        default:
+            fatal_error("Unsupported infrastructure archetype");
+    }
+}
 
 auto entity_index(LevelDefinition const& definition, EntityId const& id) -> sim::LevelEntityRef {
     auto const& entity{definition.entity(id)};
@@ -52,6 +74,7 @@ auto compile_level(LevelDefinition const& level, sim::LevelSimInitData& output)
     auto const& turret_config{output.turrets};
     auto& definitions{output.level_events};
     output.level_metadata = definition.metadata();
+    output.relationships = definition.relationships();
     if (!definition.player_entity_id().empty()) {
         output.player_entity_ref = entity_index(definition, definition.player_entity_id());
     }
@@ -89,8 +112,8 @@ auto compile_level(LevelDefinition const& level, sim::LevelSimInitData& output)
     std::int32_t repair_craft_count{};
     TeamArray<bool> participating_teams{};
     for (auto const& entity : level_entities) {
-        if (entity.archetype != EntityArchetype::PlayerFighter || output.player) {
-            participating_teams[entity.team] = true;
+        if (entity.team && (entity.archetype != EntityArchetype::PlayerFighter || output.player)) {
+            participating_teams[*entity.team] = true;
         }
         capital_count += entity.archetype == EntityArchetype::CapitalShip ? 1 : 0;
         turret_count += entity.archetype == EntityArchetype::StaticTurret ? 1 : 0;
@@ -120,13 +143,13 @@ auto compile_level(LevelDefinition const& level, sim::LevelSimInitData& output)
             fighter_spawns.add(entity_index_value,
                                Vector3f{entity.position},
                                forward_direction(Rotator3f{entity.rotation}),
-                               entity.team);
+                               *entity.team);
         } else if (entity.archetype == EntityArchetype::RepairCraft) {
             auto const row{repair_craft_end++};
             repair_craft_events.entity_indices()[row] = entity_index_value;
             set_vector(repair_craft_events.view_locations(), row, Vector3f{entity.position});
             set_rotation(repair_craft_events.view_rotations(), row, Rotator3f{entity.rotation});
-            repair_craft_events.teams()[row] = entity.team;
+            repair_craft_events.teams()[row] = *entity.team;
             repair_craft_events.healths()[row] =
                 entity.health.value_or(output.repair_craft.health).get();
         } else if (entity.archetype == EntityArchetype::CapitalShip) {
@@ -134,7 +157,7 @@ auto compile_level(LevelDefinition const& level, sim::LevelSimInitData& output)
             capital_events.entity_indices()[row] = entity_index_value;
             set_vector(capital_events.view_locations(), row, Vector3f{entity.position});
             set_rotation(capital_events.view_rotations(), row, Rotator3f{entity.rotation});
-            capital_events.teams()[row] = entity.team;
+            capital_events.teams()[row] = *entity.team;
             capital_events.healths()[row] = entity.health.value_or(capital_config.max_health).get();
             capital_events.initial_fighter_spawn_delays()[row] =
                 entity.initial_spawn_delay.value_or(NonNegativeFinite<float>{});
@@ -145,7 +168,7 @@ auto compile_level(LevelDefinition const& level, sim::LevelSimInitData& output)
             turret_events.entity_indices()[row] = entity_index_value;
             set_vector(turret_events.view_locations(), row, Vector3f{entity.position});
             set_rotation(turret_events.view_rotations(), row, Rotator3f{entity.rotation});
-            turret_events.teams()[row] = entity.team;
+            turret_events.teams()[row] = *entity.team;
             turret_events.healths()[row] = entity.health.value_or(turret_config.max_health).get();
             turret_events.laser_damages()[row] = entity.laser_damage.value_or(
                 NonNegative<std::int32_t>::make(turret_config.laser.damage));
@@ -162,6 +185,26 @@ auto compile_level(LevelDefinition const& level, sim::LevelSimInitData& output)
             spinner_events.yaws()[row] = static_cast<float>(entity.rotation.yaw);
             spinner_events.initial_fire_point_indices()[row] =
                 entity.initial_fire_point.value_or(NonNegative<std::int32_t>{});
+        } else {
+            auto const type{infrastructure_type(entity.archetype)};
+            auto const health{!sim::is_unowned(type) && entity.health
+                                  ? entity.health->get()
+                                  : sim::InfrastructureEntities::default_health(type)};
+            definitions.add_infrastructure_spawn(
+                type,
+                {.reference = entity_index_value,
+                 .entity = {.id = {},
+                            .team = entity.team.value_or(sim::unowned_entity_team),
+                            .rotation = Rotator3f{entity.rotation},
+                            .power_node_mode = entity.power_node_mode,
+                            .resource_building_mode = entity.resource_building_mode,
+                            .connection_range = entity.connection_range
+                                                  ? entity.connection_range->get()
+                                                  : output.economy.connection_range,
+                            .supply_range = entity.supply_range ? entity.supply_range->get()
+                                                                : output.economy.supply_range},
+                 .position = entity.position,
+                 .health = health});
         }
     };
 
@@ -174,13 +217,13 @@ auto compile_level(LevelDefinition const& level, sim::LevelSimInitData& output)
         auto const turret_offset{turret_end};
         auto const spinner_offset{spinner_end};
         auto const repair_craft_offset{repair_craft_end};
+        auto const group_offset{definitions.spawn_groups().num()};
         auto end{first};
         while (end < source_count && sources[end].execution_tick == tick) {
             append_entity(sim::LevelEntityRef{sources[end].source_index});
             ++end;
         }
 
-        auto const group_offset{definitions.spawn_groups().num()};
         definitions.add_spawn_group(sim::EntityType::Fighter,
                                     fighter_offset,
                                     static_cast<std::int32_t>(fighter_spawns.num()) -
@@ -213,10 +256,10 @@ auto compile_level(LevelDefinition const& level, sim::LevelSimInitData& output)
         auto const turret_offset{turret_end};
         auto const spinner_offset{spinner_end};
         auto const repair_craft_offset{repair_craft_end};
+        auto const first_group{definitions.spawn_groups().num()};
         for (auto const& id : group.entities) {
             append_entity(entity_index(definition, id));
         }
-        auto const first_group{definitions.spawn_groups().num()};
         definitions.add_spawn_group(sim::EntityType::Fighter,
                                     fighter_offset,
                                     static_cast<std::int32_t>(fighter_spawns.num()) -

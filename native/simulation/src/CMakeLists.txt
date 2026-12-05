@@ -21,6 +21,7 @@ set(capital_ships_headers
 list(TRANSFORM capital_ships_headers PREPEND "../include/ioj/sim/capital_ships/")
 
 set(collision_headers
+  chunk_directory.h
   cell_coords.h
   collision_events.h
   collision_grid.h
@@ -164,6 +165,11 @@ target_sources(native-simulation
     expressions/condition_manager.cpp
     expressions/timers.cpp
     overlap_handler.cpp
+    infrastructure/economy.cpp
+    ordnance/sim.cpp
+    infrastructure/entities.cpp
+    ../include/ioj/sim/infrastructure/entities.h
+    ../include/ioj/sim/ordnance/sim.h
     repair_craft/sim.cpp
     ../include/ioj/sim/repair_craft/sim.h
     ../include/ioj/sim/repair_craft/repair_craft_entity_data.h

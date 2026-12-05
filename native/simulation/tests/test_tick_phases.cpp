@@ -216,7 +216,7 @@ TEST(TickPhases, CarrierSpawnIsDeferredAndClearsTheCarrier) {
     auto const velocities{
         LevelSimTestAccess::velocities(simulation).view<EntityType::CapitalShip>()};
     EXPECT_EQ(velocities[parent], Vector3d{});
-    velocities[parent] = {200.0, 0.0, 0.0};
+    velocities.set(parent, {200.0, 0.0, 0.0});
     simulation.start();
     simulation.advance(clk_period);
 
@@ -497,6 +497,7 @@ TEST(TickPhases, CapitalDeathIsPublishedBeforeLogicEvaluation) {
     // Independent scenario worlds mutate storage and publish new views during each run.
     for (auto const kill_tick : {1, 2}) {
         auto data{make_world()};
+        data.runtime.relationships.set(Team::White, Team::Green, TeamRelation::Hostile);
 
         auto const first{
             add_capital_spawn(data,

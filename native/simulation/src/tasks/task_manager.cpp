@@ -9,11 +9,14 @@
 #include <ioj/sim/entities/entity_tables.h>
 #include <ioj/sim/expressions/condition_manager.h>
 #include <ioj/sim/expressions/expr_handle.h>
+#include <ioj/sim/infrastructure/economy.h>
+#include <ioj/sim/infrastructure/entities.h>
 #include <ioj/sim/levels/level_event_manager.h>
 #include <ioj/sim/tasks/defence_planner.h>
 #include <ioj/sim/tasks/entity_force.h>
 #include <ioj/sim/tasks/executor_table.h>
 #include <ioj/sim/tasks/task_allocation_context.h>
+#include <ioj/team_relationships.h>
 #include <ioj/vector_value_math.h>
 
 #include <algorithm>
@@ -109,6 +112,10 @@ inline constexpr auto kill_points{[] {
     points[EntityType::Fighter] = 1;
     points[EntityType::TubeSpinner] = 0;
     points[EntityType::RepairCraft] = 2;
+    points[EntityType::PowerNode] = 6;
+    points[EntityType::PointsFactory] = 12;
+    points[EntityType::ResourceBuilding] = 8;
+    points[EntityType::Transport] = 4;
     return points;
 }()};
 
@@ -151,6 +158,9 @@ auto discover_targets(EntityLedger const& ledger, std::pmr::memory_resource& scr
 
     // Type then ordinal is the packed EntityId order, also used to break allocation ties.
     for (auto const type : entity_type_damageable_values) {
+        if (is_unowned(type)) {
+            continue;
+        }
         auto const offset{entity_identity_offsets[type]};
         auto const count{issued[type]};
         for (std::uint32_t index{}; index < count; ++index) {
@@ -240,16 +250,18 @@ auto plan_repairs(TaskAllocationContext const ctx, std::span<KillTarget const> c
     return assignments;
 }
 
-void value_retaliation(EntityLedger const& ledger, std::span<KillTarget> const targets) {
+void value_retaliation(EntityLedger const& ledger,
+                       TeamRelationships const& relationships,
+                       std::span<KillTarget> const targets) {
     auto const teams{ledger.history().teams()};
     for (auto const kill : ledger.combat_kills()) {
         auto* const attacker{find_target(targets, kill.killer)};
-        if (attacker == nullptr) {
+        if (attacker == nullptr || is_unowned(kill.victim.entity_type())) {
             continue;
         }
 
         auto const victim_team{teams[ledger.history_index(kill.victim)]};
-        if (attacker->owner != victim_team) {
+        if (relationships.hostile(attacker->owner, victim_team)) {
             attacker->retaliation_values[victim_team] += kill_points[kill.victim.entity_type()];
         }
     }
@@ -353,7 +365,8 @@ auto value_objectives(TaskAllocationContext const ctx, std::span<KillTarget> con
     TeamArray<bool> has_objective{};
     for (auto const& target : targets) {
         for (auto const team : EnumTraits<Team>::values) {
-            if (target.owner != team && target.objective_values[team] > 0) {
+            if (ctx.level.relationships().hostile(target.owner, team) &&
+                target.objective_values[team] > 0) {
                 has_objective[team] = true;
             }
         }
@@ -363,8 +376,9 @@ auto value_objectives(TaskAllocationContext const ctx, std::span<KillTarget> con
 }
 
 struct KillObjective {
-    auto needs_force(Team team) const -> bool {
-        return owner != team && values[team] > 0 && committed[team] < 2 * force;
+    auto needs_force(Team team, TeamRelationships const& relationships) const -> bool {
+        return relationships.hostile(team, owner) && values[team] > 0 &&
+               committed[team] < 2 * force;
     }
 
     void add(KillTarget& target, TeamArray<bool> const& has_objective) {
@@ -413,20 +427,129 @@ auto group_objectives(std::span<KillTarget> const targets,
     return objectives;
 }
 
+struct GuardSite {
+    Team team;
+    std::size_t cell;
+    Vector3d position;
+    float demand;
+    float committed{};
+};
+
+struct GuardOrder {
+    std::size_t cell{std::dynamic_extent};
+    KillTarget* threat{};
+};
+
+auto plan_economic_guards(TaskAllocationContext ctx,
+                          InfluenceGrid const& grid,
+                          std::span<FighterSquad const> squads,
+                          std::span<KillTarget> targets,
+                          std::pmr::vector<GuardSite>& sites) -> std::pmr::vector<GuardOrder> {
+    auto const& economy{ctx.level.economy()};
+    auto const& settings{economy.settings()};
+    auto const& locations{ctx.level.entity_tables().locations};
+    for (auto type :
+         {EntityType::PointsFactory, EntityType::ResourceBuilding, EntityType::PowerNode}) {
+        auto const positions{locations.const_view(type)};
+        for (auto const& entity : ctx.level.infrastructure().rows(type)) {
+            auto const position{positions[entity.id]};
+            auto const cell{grid.cell_index(position)};
+            if (!cell) {
+                continue;
+            }
+            auto demand{settings.building_guard_force};
+            if (type == EntityType::PointsFactory ||
+                (type == EntityType::ResourceBuilding &&
+                 entity.resource_building_mode == ResourceBuildingMode::Producer)) {
+                demand *= 2.f;
+            } else if (type == EntityType::PowerNode) {
+                demand += static_cast<float>(economy.supplied_count(entity.id)) *
+                          settings.supplied_guard_force;
+            }
+            auto const existing{std::ranges::find_if(sites, [&](GuardSite const& site) {
+                return site.cell == *cell && site.team == entity.team;
+            })};
+            if (existing == sites.end()) {
+                sites.push_back({entity.team, *cell, position, demand});
+            } else {
+                existing->demand += demand;
+            }
+        }
+    }
+
+    std::pmr::vector<GuardOrder> orders(squads.size(), GuardOrder{}, &ctx.scratch_resource);
+    auto const cell_size{grid.cell_size()};
+    auto const radius{std::max({cell_size.x(), cell_size.y(), cell_size.z()})};
+    for (auto team : EnumTraits<Team>::values) {
+        auto const living{std::ranges::count_if(
+            squads, [team](auto const& squad) { return squad.count && squad.team == team; })};
+        auto const budget{(living + 1) / 2};
+        for (std::ptrdiff_t guard{}; guard < budget; ++guard) {
+            GuardSite* best{};
+            for (auto& site : sites) {
+                if (site.team == team && site.demand > site.committed &&
+                    (!best || (site.demand - site.committed) > (best->demand - best->committed))) {
+                    best = &site;
+                }
+            }
+            if (!best) {
+                break;
+            }
+            auto distance{std::numeric_limits<double>::infinity()};
+            auto nearest{std::dynamic_extent};
+            for (std::size_t i{}; i < squads.size(); ++i) {
+                if (squads[i].count && squads[i].team == team &&
+                    orders[i].cell == std::dynamic_extent) {
+                    auto const squared{size_squared(squads[i].centre - best->position)};
+                    if (squared < distance) {
+                        nearest = i;
+                        distance = squared;
+                    }
+                }
+            }
+            assert(nearest != std::dynamic_extent);
+            best->committed +=
+                static_cast<float>(squads[nearest].count * entity_force[EntityType::Fighter]);
+            auto& order{orders[nearest]};
+            order.cell = best->cell;
+            auto nearest_threat{radius * radius};
+            for (auto& target : targets) {
+                auto const type{target.id.entity_type()};
+                if ((type != EntityType::Fighter && type != EntityType::Turret &&
+                     type != EntityType::PlayerShip) ||
+                    !ctx.level.relationships().hostile(team, target.owner) ||
+                    (type == EntityType::Turret && !economy.powered(target.id))) {
+                    continue;
+                }
+                auto const squared{
+                    size_squared(locations.const_view(type)[target.id] - best->position)};
+                if (squared < nearest_threat) {
+                    nearest_threat = squared;
+                    order.threat = &target;
+                }
+            }
+        }
+    }
+    return orders;
+}
+
 auto plan_squad_orders(std::span<FighterSquad const> const squads,
                        std::span<KillObjectiveId const> const previous,
                        std::span<KillObjective> const objectives,
+                       std::span<GuardOrder const> guards,
+                       TeamRelationships const& relationships,
                        std::pmr::memory_resource& scratch) -> std::pmr::vector<KillObjective*> {
     auto const squad_count{squads.size()};
     std::pmr::vector<KillObjective*> plan(squad_count, nullptr, &scratch);
     for (std::size_t index{}; index < squad_count; ++index) {
         auto const& squad{squads[index]};
-        if (squad.count == 0 || previous[index] == KillObjectiveId{}) {
+        if (squad.count == 0 || guards[index].cell != std::dynamic_extent ||
+            previous[index] == KillObjectiveId{}) {
             continue;
         }
 
         auto const objective{std::ranges::find(objectives, previous[index], &KillObjective::id)};
-        if (objective != objectives.end() && objective->needs_force(squad.team)) {
+        if (objective != objectives.end() && objective->needs_force(squad.team, relationships)) {
             plan[index] = &*objective;
             objective->committed[squad.team] += squad.count * entity_force[EntityType::Fighter];
         }
@@ -434,13 +557,13 @@ auto plan_squad_orders(std::span<FighterSquad const> const squads,
 
     for (std::size_t index{}; index < squad_count; ++index) {
         auto const& squad{squads[index]};
-        if (squad.count == 0 || plan[index]) {
+        if (squad.count == 0 || guards[index].cell != std::dynamic_extent || plan[index]) {
             continue;
         }
 
         double best_priority{};
         for (auto& objective : objectives) {
-            if (!objective.needs_force(squad.team)) {
+            if (!objective.needs_force(squad.team, relationships)) {
                 continue;
             }
 
@@ -509,21 +632,25 @@ void TaskManager::allocate(TaskAllocationContext const ctx) {
     auto const squad_count{squads.size()};
 
     auto targets{task_manager_detail::discover_targets(ledger, ctx.scratch_resource)};
-    task_manager_detail::value_retaliation(ledger, targets);
+    auto const& relationships{ctx.level.relationships()};
+    task_manager_detail::value_retaliation(ledger, relationships, targets);
     auto const has_objective{task_manager_detail::value_objectives(ctx, targets)};
     auto objectives{task_manager_detail::group_objectives(
         targets, squads, has_objective, ctx.scratch_resource)};
 
     squad_orders_.resize(squad_count);
+    std::pmr::vector<task_manager_detail::GuardSite> guard_sites{&ctx.scratch_resource};
+    auto const guards{task_manager_detail::plan_economic_guards(
+        ctx, influence_grid_, squads, targets, guard_sites)};
     auto const plan{task_manager_detail::plan_squad_orders(
-        squads, squad_orders_, objectives, ctx.scratch_resource)};
+        squads, squad_orders_, objectives, guards, relationships, ctx.scratch_resource)};
     auto const repairs{task_manager_detail::plan_repairs(ctx, targets)};
     std::pmr::vector<task_manager_detail::KillTarget*> selected(
         squad_count, nullptr, &ctx.scratch_resource);
     auto const fighter_locations{locations.const_view<EntityType::Fighter>()};
     std::pmr::vector<std::size_t> spare_squads{&ctx.scratch_resource};
     for (std::size_t index{}; index < squad_count; ++index) {
-        if (squads[index].count && !plan[index]) {
+        if (squads[index].count && !plan[index] && guards[index].cell == std::dynamic_extent) {
             spare_squads.push_back(index);
         }
     }
@@ -533,10 +660,20 @@ void TaskManager::allocate(TaskAllocationContext const ctx) {
                        fighter_locations,
                        squad_defence_cells_,
                        ctx.scratch_resource);
+    for (auto const& site : guard_sites) {
+        influence_grid_.add_guard_demand(site.cell, site.team, site.demand);
+        influence_grid_.commit_force(site.cell, site.team, site.committed);
+    }
 
     for (std::size_t index{}; index < squad_count; ++index) {
         auto const* objective{plan[index]};
-        if (objective) {
+        if (auto* const threat{guards[index].threat}) {
+            auto const team{squads[index].team};
+            selected[index] = threat;
+            threat->assigned[team] = true;
+            threat->assigned_values[team] =
+                std::max<TaskValue>(1, threat->value_for(team, has_objective[team]));
+        } else if (objective) {
             auto const& squad{squads[index]};
             auto& target{task_manager_detail::select_member(
                 *objective, squad, has_objective[squad.team], fighter_locations)};
@@ -559,8 +696,11 @@ void TaskManager::allocate(TaskAllocationContext const ctx) {
 
         tasks.clear();
         for (auto& target : targets) {
+            if (!relationships.hostile(team, target.owner)) {
+                continue;
+            }
             auto const value{target.value_for(team, has_objective[team])};
-            if (target.id.entity_type() == EntityType::PlayerShip && target.owner != team) {
+            if (target.id.entity_type() == EntityType::PlayerShip) {
                 player_kill_values_[team] = value;
             }
 
@@ -584,7 +724,9 @@ void TaskManager::allocate(TaskAllocationContext const ctx) {
         auto const& squad{squads[index]};
         squad_orders_[index] = plan[index] ? plan[index]->id : KillObjectiveId{};
         auto task{selected[index] ? selected[index]->tasks[squad.team] : TaskId{0}};
-        if (squad_defence_cells_[index] != std::dynamic_extent) {
+        if (guards[index].cell != std::dynamic_extent && !guards[index].threat) {
+            task = defence_task(squad.team, guards[index].cell);
+        } else if (squad_defence_cells_[index] != std::dynamic_extent) {
             task = defence_task(squad.team, squad_defence_cells_[index]);
         }
         auto const instruction{first_instruction(task)};

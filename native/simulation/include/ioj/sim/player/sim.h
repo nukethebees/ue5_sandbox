@@ -183,7 +183,6 @@ struct Sim {
     friend struct sim::LevelSim;
 
     EntityTables& tables_;
-    Quaternion4d rotation_{};
     Vector3d scale_{};
     FlightControllerState controller_{};
     PlayerResourceState resources_{};
@@ -191,6 +190,7 @@ struct Sim {
     PlayerSimulationState planned_state_{};
     PlayerFlightIntent flight_intent_{};
     VolleySchedule fire_volleys_{};
+    std::uint32_t bomb_presses_{};
     PlayerSimConfig config_{};
     Health max_health_{1000};
     PlayerInputEvents input_queue_;

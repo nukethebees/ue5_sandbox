@@ -31,7 +31,7 @@ class SpawnInterface;
 struct Sim {
     using EntityStorage = SpinnerEntityData;
 
-    explicit Sim(EntityTables const& tables,
+    explicit Sim(EntityTables& tables,
                  std::pmr::memory_resource& memory = *std::pmr::get_default_resource())
         : tables_{tables}
         , entities_{memory} {}
@@ -60,7 +60,7 @@ struct Sim {
     void think(float dt);
     void apply_movement(ActionInputs const inputs);
     void generate_fire_commands(ThinkingInputs const inputs);
-    void materialize_fire_commands(ActionInputs const inputs);
+    void materialize_fire_commands(ActionInputs const inputs, Quaternion4d delta);
 
     /* **************************************** */
     // Spawning
@@ -87,7 +87,7 @@ struct Sim {
     NonNegative<std::int16_t> cooldown_restart_ticks_{};
     std::int16_t cooldown_cleaner_{};
 
-    EntityTables const& tables_;
+    EntityTables& tables_;
     EntityStorage entities_{};
 };
 } // namespace ioj::sim::spinners

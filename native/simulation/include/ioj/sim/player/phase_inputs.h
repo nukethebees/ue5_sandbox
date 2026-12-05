@@ -15,11 +15,16 @@ namespace ioj::sim::lasers {
 struct Sim;
 }
 
+namespace ioj::sim::ordnance {
+class Sim;
+}
+
 namespace ioj::sim::player {
 struct ActionInputs {
     float dt{};
     lasers::Sim& laser_simulation;
     PlayerEvents& events;
+    ordnance::Sim& ordnance;
 };
 
 struct ResolutionInputs {

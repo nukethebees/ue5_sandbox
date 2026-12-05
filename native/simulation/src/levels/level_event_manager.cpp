@@ -25,6 +25,7 @@ LevelEventManager::LevelEventManager(LevelEventManager&& other, std::pmr::memory
     , turret_spawns_{std::move(other.turret_spawns_)}
     , spinner_spawns_{std::move(other.spinner_spawns_)}
     , repair_craft_spawns_{std::move(other.repair_craft_spawns_)}
+    , infrastructure_spawns_{std::move(other.infrastructure_spawns_)}
     , spawn_events_{std::move(other.spawn_events_)}
     , stop_events_{std::move(other.stop_events_)}
     , start_timer_events_{std::move(other.start_timer_events_)}
@@ -54,6 +55,12 @@ void LevelEventManager::add_spawn_group(EntityType const type,
         offset += added;
         count -= added;
     }
+}
+void LevelEventManager::add_infrastructure_spawn(EntityType const type,
+                                                 InfrastructureSpawn const spawn) {
+    auto const offset{static_cast<std::int32_t>(infrastructure_spawns_.size())};
+    infrastructure_spawns_.push_back(spawn);
+    add_spawn_group(type, offset, 1);
 }
 auto LevelEventManager::add_spawn_event(IndexSpan const groups) -> EventHandle {
     auto const index{static_cast<std::uint32_t>(spawn_events_.size())};

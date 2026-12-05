@@ -3,6 +3,7 @@
 #include <ioj/levels/logic_payloads.h>
 #include <ioj/sim/fighters/fighter_spawn_queue.h>
 #include <ioj/sim/index_span.h>
+#include <ioj/sim/infrastructure/entities.h>
 #include <ioj/sim/levels/change_points_events.h>
 #include <ioj/sim/levels/event_handle.h>
 #include <ioj/sim/levels/event_trigger.h>
@@ -56,11 +57,16 @@ class LevelEventManager {
     void add_trigger(ExprHandle condition, std::span<EventHandle const> events);
     auto spawn_count() const -> std::uint32_t {
         return fighter_spawns_.num() + capital_spawns_.num() + turret_spawns_.num() +
-               spinner_spawns_.num() + repair_craft_spawns_.num();
+               spinner_spawns_.num() + repair_craft_spawns_.num() +
+               static_cast<std::uint32_t>(infrastructure_spawns_.size());
     }
 
     auto spawn_groups() -> LevelSpawnGroups& { return spawn_groups_; }
     auto spawn_groups() const -> LevelSpawnGroups const& { return spawn_groups_; }
+    void add_infrastructure_spawn(EntityType type, InfrastructureSpawn spawn);
+    auto infrastructure_spawns() const -> std::span<InfrastructureSpawn const> {
+        return infrastructure_spawns_;
+    }
     auto fighter_spawns() -> FighterSpawnQueue& { return fighter_spawns_; }
     auto fighter_spawns() const -> FighterSpawnQueue const& { return fighter_spawns_; }
     auto capital_spawns() -> LevelCapitalSpawnEvents& { return capital_spawns_; }
@@ -115,6 +121,7 @@ class LevelEventManager {
     LevelTurretSpawnEvents turret_spawns_;
     LevelSpinnerSpawnEvents spinner_spawns_;
     LevelRepairCraftSpawnEvents repair_craft_spawns_;
+    std::vector<InfrastructureSpawn> infrastructure_spawns_;
     std::vector<IndexSpan> spawn_events_;
     std::vector<RunEndReason> stop_events_;
     std::vector<StartTimerEvent> start_timer_events_;

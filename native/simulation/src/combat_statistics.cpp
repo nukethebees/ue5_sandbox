@@ -7,6 +7,7 @@ namespace ioj::sim {
 
 void CombatStatistics::reset() noexcept {
     alive_counts_ = {};
+    unowned_counts_ = {};
     kill_counts_ = {};
 }
 
@@ -33,7 +34,10 @@ void CombatStatistics::record_kill(Team const killer_team) noexcept {
 }
 
 auto CombatStatistics::alive_count() const noexcept -> std::int32_t {
-    return std::accumulate(alive_counts_.begin(), alive_counts_.end(), std::int32_t{});
+    return std::accumulate(
+        alive_counts_.begin(),
+        alive_counts_.end(),
+        std::accumulate(unowned_counts_.begin(), unowned_counts_.end(), std::int32_t{}));
 }
 
 auto CombatStatistics::count_alive_per_team_and_type() const noexcept -> EntityCounts const& {
@@ -47,6 +51,10 @@ auto CombatStatistics::kill_count(Team const team) const noexcept -> KillCount {
 void CombatStatistics::adjust_alive_count(Team const team,
                                           EntityType const type,
                                           std::int32_t const delta) noexcept {
+    if (is_unowned(type)) {
+        unowned_counts_[type] += delta;
+        return;
+    }
     assert(is_valid(team));
     assert(is_valid(type));
 

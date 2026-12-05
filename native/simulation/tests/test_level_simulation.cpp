@@ -59,6 +59,7 @@ auto make_battle_config() -> SimulationScenario {
 
 auto make_battle() -> SimulationScenario {
     auto data{make_battle_config()};
+    data.runtime.relationships.set(Team::Green, Team::White, TeamRelation::Hostile);
     add_capital_spawn(data,
                       {{-1000.f, 0.f, 0.f}},
                       Team::Green,
@@ -85,6 +86,7 @@ auto make_unspawned_battle() -> LevelSimInitData {
 
 auto make_scheduled_battle() -> SimulationScenario {
     auto data{make_battle_config()};
+    data.runtime.relationships.set(Team::Blue, Team::Red, TeamRelation::Hostile);
     data.runtime.capital_ships.max_health = ::ioj::settings::PositiveHealth::make(Health{100});
     data.runtime.clock_settings.tick_rate = Frequency::make(10.0);
     auto definition{
@@ -108,11 +110,12 @@ auto make_scheduled_acquisition_battle() -> SimulationScenario {
     // Keep the muzzle outside the turret's collision bounds so it cannot block its own query.
     data.runtime.turrets.fire_point_offset = Vector3f{20.f, 0.f, 0.f};
     add_turret_spawn(data,
-                     {-1000.f, 1000.f, 0.f},
+                     {-1000.f, 2000.f, 0.f},
                      {},
                      Team::Blue,
                      settings::PositiveHealth{Health{100}},
                      NonNegative<std::int32_t>{0});
+    add_test_generator(data, {-5000.f, 3000.f, 0.f}, Team::Blue, 10000.f);
     return data;
 }
 
@@ -576,6 +579,7 @@ TEST(NativeSimulation, RuntimeDefinitionsAndTriggersExecuteInTheirExistingPhases
 
 TEST(NativeSimulation, KillTaskValuesMergeByTeamAndTargetAcrossDiscoveryPasses) {
     auto data{make_battle()};
+    data.runtime.relationships.set(Team::Blue, Team::White, TeamRelation::Hostile);
     data.entities[0].initial_spawn_delay = NonNegativeFinite<float>{0.f};
     data.runtime.capital_ships.fighter_spawn_slots_relative_transforms = {
         {.location = {0.0, 500.0, 0.0}}};
@@ -794,7 +798,11 @@ TEST(NativeSimulation, LevelSimCompiledInitialisationTest) {
         auto const rotated{turret_teams[i] == Team::Green};
         EXPECT_EQ(turret_healths.health(turret_ids[i]).value(), rotated ? 20 : 30)
             << "Compiled turret health is retained";
-        EXPECT_EQ(turrets.view_rotations().yaws()[i], rotated ? 90.f : 0.f)
+        EXPECT_NEAR(to_rotator(simulation.entity_tables()
+                                   .orientations.const_view<EntityType::Turret>()[turret_ids[i]])
+                        .yaw,
+                    rotated ? 90.f : 0.f,
+                    0.0001)
             << "Compiled turret rotation is retained";
     }
 

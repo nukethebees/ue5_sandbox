@@ -14,6 +14,10 @@ inline constexpr auto entity_force{[] {
     force[EntityType::Fighter] = 1;
     force[EntityType::TubeSpinner] = 1;
     force[EntityType::RepairCraft] = 1;
+    force[EntityType::PowerNode] = 4;
+    force[EntityType::PointsFactory] = 8;
+    force[EntityType::ResourceBuilding] = 4;
+    force[EntityType::Transport] = 2;
     return force;
 }()};
 }

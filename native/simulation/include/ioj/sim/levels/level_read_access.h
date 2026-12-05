@@ -1,7 +1,15 @@
 #pragma once
 #include <ioj/sim/levels/simulation_frame_events.h>
 
+namespace ioj {
+class TeamRelationships;
+}
 namespace ioj::sim {
+class InfrastructureEntities;
+class Economy;
+namespace ordnance {
+class Sim;
+}
 class EntityLedger;
 struct EntityTables;
 struct LevelSim;
@@ -47,6 +55,10 @@ class LevelReadAccess {
     auto clock() const -> SimClock const&;
     auto entity_ledger() const -> EntityLedger const&;
     auto entity_tables() const -> EntityTables const&;
+    auto infrastructure() const -> InfrastructureEntities const&;
+    auto economy() const -> Economy const&;
+    auto ordnance() const -> ordnance::Sim const&;
+    auto relationships() const -> TeamRelationships const&;
     auto interpolation_alpha() const -> double;
   private:
     LevelSim const& level_;

@@ -37,6 +37,7 @@ class EntityLedger {
                        Health health,
                        std::span<EntityId> ids);
     void record_spawns(EntityType type, Team team, Health health, std::span<EntityId> ids);
+    void record_unowned_spawns(EntityType type, std::span<EntityId> ids);
     void record_deaths(EntityDeathInfo::CompactConstView deaths, SimTick tick);
 
     // Index issued identities with history_index(). Unissued slots are unused.
@@ -57,6 +58,9 @@ class EntityLedger {
     auto count_alive() const noexcept -> std::int32_t { return statistics_.alive_count(); }
     auto count_alive_per_team_and_type() const noexcept -> EntityCounts const& {
         return statistics_.count_alive_per_team_and_type();
+    }
+    auto count_unowned(EntityType type) const noexcept -> EntityCount {
+        return statistics_.count_unowned(type);
     }
     auto count_kills(Team team) const noexcept -> KillCount { return statistics_.kill_count(team); }
   private:

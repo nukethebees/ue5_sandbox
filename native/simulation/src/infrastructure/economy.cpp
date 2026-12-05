@@ -1,0 +1,447 @@
+#include <ioj/sim/infrastructure/economy.h>
+
+#include "power_kernels.h"
+#include <ioj/column_math.h>
+#include <ioj/quaternion.h>
+#include <ioj/rotator_math.h>
+#include <ioj/sim/collision/spatial_query_manager.h>
+#include <ioj/sim/damage_queue.h>
+#include <ioj/sim/entities/entity_ledger.h>
+#include <ioj/sim/entities/entity_tables.h>
+#include <ioj/sim/infrastructure/entities.h>
+#include <ioj/sim/levels/level_read_access.h>
+#include <ioj/sim/turrets/sim.h>
+#include <ioj/vector_value_math.h>
+
+#include <hwy/targets.h>
+
+#include <algorithm>
+#include <array>
+#include <bit>
+#include <cassert>
+#include <cmath>
+#include <limits>
+
+namespace ioj::sim {
+namespace economy_detail {
+auto word_count(std::size_t slots) -> std::size_t {
+    return ((slots + 255) / 256) * 4;
+}
+auto contains(std::span<std::uint64_t const> words, std::size_t slot) -> bool {
+    return slot / 64 < words.size() && (words[slot / 64] & (std::uint64_t{1} << (slot % 64))) != 0;
+}
+void set(std::span<std::uint64_t> words, std::size_t slot) {
+    words[slot / 64] |= std::uint64_t{1} << (slot % 64);
+}
+auto use_avx2() -> bool {
+    static bool const available{(hwy::SupportedTargets() & HWY_AVX2) != 0};
+    return available;
+}
+// Rows are padded to four words so propagation has no partial vector at the tail.
+void include_neighbours(std::uint64_t* visited,
+                        std::uint64_t* pending,
+                        std::uint64_t const* adjacent,
+                        std::size_t words) {
+    if (use_avx2()) {
+        include_neighbours_avx2(visited, pending, adjacent, words);
+        return;
+    }
+    for (std::size_t i{}; i < words; ++i) {
+        pending[i] |= adjacent[i] & ~visited[i];
+        visited[i] |= adjacent[i];
+    }
+}
+
+auto distance_squared(BeamSegment const& beam, Vector3f lower, Vector3f upper) -> float {
+    auto const delta{beam.end - beam.start};
+    std::array<float, 8> cuts{0.f, 1.f};
+    std::size_t count{2};
+    for (std::size_t axis{}; axis < 3; ++axis) {
+        if (delta[axis] != 0.f) {
+            for (float const face : {lower[axis], upper[axis]}) {
+                auto const crossing{(face - beam.start[axis]) / delta[axis]};
+                if (crossing > 0.f && crossing < 1.f) {
+                    cuts[count++] = crossing;
+                }
+            }
+        }
+    }
+    std::sort(cuts.begin(), cuts.begin() + static_cast<std::ptrdiff_t>(count));
+
+    // Between successive box faces the squared distance to the box is quadratic.
+    auto distance{std::numeric_limits<float>::max()};
+    for (std::size_t i{1}; i < count; ++i) {
+        auto const sample{beam.start + delta * ((cuts[i - 1] + cuts[i]) * .5f)};
+        float linear{};
+        float quadratic{};
+        for (std::size_t axis{}; axis < 3; ++axis) {
+            auto const nearest{std::clamp(sample[axis], lower[axis], upper[axis])};
+            if (sample[axis] != nearest) {
+                linear += delta[axis] * (beam.start[axis] - nearest);
+                quadratic += delta[axis] * delta[axis];
+            }
+        }
+        auto const t{quadratic > 0.f ? std::clamp(-linear / quadratic, cuts[i - 1], cuts[i])
+                                     : cuts[i - 1]};
+        auto const point{beam.start + delta * t};
+        distance = std::min(distance, size_squared(point - clamped(point, lower, upper)));
+    }
+    return distance;
+}
+
+auto crosses_link(BeamSegment const& beam, WorldAABB const& before, WorldAABB const& after)
+    -> bool {
+    for (std::size_t axis{}; axis < 3; ++axis) {
+        if (std::min(before.min[axis], after.min[axis]) >
+                std::max(beam.start[axis], beam.end[axis]) + beam.radius ||
+            std::max(before.max[axis], after.max[axis]) <
+                std::min(beam.start[axis], beam.end[axis]) - beam.radius) {
+            return false;
+        }
+    }
+    auto const radius_squared{beam.radius * beam.radius};
+    if (distance_squared(beam, after.min, after.max) <= radius_squared) {
+        return true;
+    }
+    if (before.min == after.min && before.max == after.max) {
+        return false;
+    }
+    if (distance_squared(beam, before.min, before.max) <= radius_squared) {
+        return true;
+    }
+
+    // Distance from the cable to a linearly swept box is convex in tick time.
+    auto const min_delta{after.min - before.min};
+    auto const max_delta{after.max - before.max};
+    auto const distance_at = [&](float t) {
+        return distance_squared(beam, before.min + min_delta * t, before.max + max_delta * t);
+    };
+    float lower{};
+    float upper{1.f};
+    for (int step{}; step < 32; ++step) {
+        float const a{lower + (upper - lower) / 3.f};
+        float const b{upper - (upper - lower) / 3.f};
+        auto const a_distance{distance_at(a)};
+        auto const b_distance{distance_at(b)};
+        if (std::min(a_distance, b_distance) <= radius_squared) {
+            return true;
+        }
+        if (a_distance < b_distance) {
+            upper = b;
+        } else {
+            lower = a;
+        }
+    }
+    return distance_at((lower + upper) * .5f) <= radius_squared;
+}
+}
+
+Economy::Economy(EconomySettings const& config,
+                 settings::EntityGeometry const& geometry,
+                 std::pmr::memory_resource& memory)
+    : settings_{config}
+    , dock_{Vector3f{geometry.resource_building_dock_socket.location}}
+    , links_{&memory}
+    , beams_{&memory}
+    , supplied_counts_{&memory}
+    , powered_{make_enum_array<EntityType>(
+          [&memory] { return std::pmr::vector<std::uint64_t>{&memory}; })}
+    , previous_turrets_{&memory}
+    , changed_turrets_{&memory}
+    , starting_bounds_{make_enum_array<EntityType>(
+          [&memory] { return std::pmr::vector<WorldAABB>{&memory}; })}
+    , production_elapsed_{&memory}
+    , routes_{&memory}
+    , adjacency_{&memory}
+    , reached_{&memory}
+    , pending_{&memory}
+    , node_positions_{&memory} {
+    sockets_[EntityType::PowerNode] = Vector3f{geometry.power_node_power_socket.location};
+    sockets_[EntityType::Turret] = Vector3f{geometry.turret_power_socket.location};
+    sockets_[EntityType::PointsFactory] = Vector3f{geometry.points_factory_power_socket.location};
+    sockets_[EntityType::ResourceBuilding] =
+        Vector3f{geometry.resource_building_power_socket.location};
+}
+
+auto Economy::powered(EntityId entity) const -> bool {
+    auto const& flags{powered_[entity.entity_type()]};
+    return economy_detail::contains(flags, entity.index());
+}
+auto Economy::turret_power_changed(EntityId turret) const -> bool {
+    assert(turret.entity_type() == EntityType::Turret);
+    return economy_detail::contains(changed_turrets_, turret.index());
+}
+
+void Economy::connect(
+    EntityId source, EntityId destination, Team team, Vector3f start, Vector3f end) {
+    links_.push_back({source, destination});
+    beams_.push_back({start, end, team, settings_.link_radius});
+}
+
+void Economy::prepare(LevelReadAccess level, SpatialQueryManager const& spatial) {
+    auto const& issued{level.entity_ledger().issued_counts()};
+    bool changed{};
+    for (auto type : {EntityType::PowerNode,
+                      EntityType::Turret,
+                      EntityType::PointsFactory,
+                      EntityType::ResourceBuilding}) {
+        auto const live{type == EntityType::Turret ? level.turrets().num_instances()
+                                                   : level.infrastructure().rows(type).size()};
+        changed |= graph_issued_[type] != issued[type] || graph_live_[type] != live;
+        graph_issued_[type] = issued[type];
+        graph_live_[type] = static_cast<std::uint32_t>(live);
+    }
+    if (changed) {
+        rebuild_power(level);
+    }
+    if (links_.empty() || settings_.link_damage_per_tick == 0) {
+        return;
+    }
+
+    for (auto type : entity_type_damageable_values) {
+        starting_bounds_[type].resize(issued[type]);
+    }
+    auto const hulls{spatial.entity_collision_bounds()};
+    auto const victims{hulls.entity_ids()};
+    auto const minima{hulls.view_min_points().resolve()};
+    auto const maxima{hulls.view_max_points().resolve()};
+    for (std::uint32_t row{}; row < hulls.num(); ++row) {
+        auto const id{victims[row]};
+        if (is_damageable(id.entity_type())) {
+            starting_bounds_[id.entity_type()][id.index()] = {minima[row], maxima[row]};
+        }
+    }
+}
+
+void Economy::rebuild_power(LevelReadAccess level) {
+    links_.clear();
+    beams_.clear();
+    auto const& storage{level.infrastructure()};
+    auto const& issued{level.entity_ledger().issued_counts()};
+    auto const& tables{level.entity_tables()};
+    auto const nodes{storage.rows(EntityType::PowerNode)};
+    auto const count{nodes.size()};
+    auto const words{economy_detail::word_count(count)};
+    adjacency_.assign(count * words, 0);
+    reached_.assign(words, 0);
+    pending_.assign(words, 0);
+    node_positions_.resize(count);
+    supplied_counts_.assign(issued[EntityType::PowerNode], 0);
+    previous_turrets_.swap(powered_[EntityType::Turret]);
+    for (auto type : {EntityType::PowerNode,
+                      EntityType::Turret,
+                      EntityType::PointsFactory,
+                      EntityType::ResourceBuilding}) {
+        powered_[type].assign(economy_detail::word_count(issued[type]), 0);
+    }
+
+    auto const node_locations{tables.locations.const_view(EntityType::PowerNode)};
+    auto const node_orientations{tables.orientations.const_view(EntityType::PowerNode)};
+    for (std::size_t i{}; i < count; ++i) {
+        auto const& node{nodes[i]};
+        node_positions_[i] = Vector3f{
+            node_locations[node.id] +
+            rotate_vector(node_orientations[node.id], Vector3d{sockets_[EntityType::PowerNode]})};
+        if (node.power_node_mode == PowerNodeMode::Generator) {
+            reached_[i / 64] |= std::uint64_t{1} << (i % 64);
+        }
+        for (std::size_t j{}; j < i; ++j) {
+            auto const& peer{nodes[j]};
+            auto const range{std::max(node.connection_range, peer.connection_range)};
+            if (node.team == peer.team &&
+                size_squared(node_positions_[i] - node_positions_[j]) <= range * range) {
+                adjacency_[i * words + j / 64] |= std::uint64_t{1} << (j % 64);
+                adjacency_[j * words + i / 64] |= std::uint64_t{1} << (i % 64);
+            }
+        }
+    }
+    pending_ = reached_;
+    for (;;) {
+        auto const word{std::ranges::find_if(pending_, [](auto mask) { return mask != 0; })};
+        if (word == pending_.end()) {
+            break;
+        }
+        auto const row{static_cast<std::size_t>(word - pending_.begin()) * 64 +
+                       static_cast<std::size_t>(std::countr_zero(*word))};
+        *word &= *word - 1;
+        economy_detail::include_neighbours(
+            reached_.data(), pending_.data(), adjacency_.data() + row * words, words);
+    }
+
+    for (std::size_t i{}; i < count; ++i) {
+        if ((reached_[i / 64] & (std::uint64_t{1} << (i % 64))) == 0) {
+            continue;
+        }
+        auto const& node{nodes[i]};
+        economy_detail::set(powered_[EntityType::PowerNode], node.id.index());
+        for (std::size_t j{}; j < i; ++j) {
+            if (adjacency_[i * words + j / 64] & (std::uint64_t{1} << (j % 64))) {
+                auto const first{nodes[j].id < node.id ? j : i};
+                auto const second{first == i ? j : i};
+                connect(nodes[first].id,
+                        nodes[second].id,
+                        node.team,
+                        node_positions_[first],
+                        node_positions_[second]);
+            }
+        }
+    }
+
+    auto const supply = [&](EntityId id, Team team, Quaternion4d rotation, Vector3d location) {
+        auto const end{
+            Vector3f{location + rotate_vector(rotation, Vector3d{sockets_[id.entity_type()]})}};
+        std::size_t nearest{count};
+        auto best_distance{std::numeric_limits<float>::infinity()};
+        for (std::size_t i{}; i < count; ++i) {
+            auto const& node{nodes[i]};
+            if (node.team != team || !powered(node.id)) {
+                continue;
+            }
+            auto const distance{size_squared(end - node_positions_[i])};
+            if (distance <= node.supply_range * node.supply_range &&
+                (nearest == count || distance < best_distance ||
+                 (distance == best_distance && node.id < nodes[nearest].id))) {
+                nearest = i;
+                best_distance = distance;
+            }
+        }
+        if (nearest < count) {
+            ++supplied_counts_[nodes[nearest].id.index()];
+            economy_detail::set(powered_[id.entity_type()], id.index());
+            connect(nodes[nearest].id, id, team, node_positions_[nearest], end);
+        }
+    };
+    auto const turrets{level.turrets().get_entities()};
+    auto const ids{turrets.entity_ids()};
+    auto const teams{turrets.teams()};
+    auto const rotations{tables.orientations.const_view(EntityType::Turret)};
+    auto const locations{tables.locations.const_view(EntityType::Turret)};
+    for (std::uint32_t row{}; row < turrets.num(); ++row) {
+        supply(ids[row], teams[row], rotations[ids[row]], locations[ids[row]]);
+    }
+    for (auto type : {EntityType::PointsFactory, EntityType::ResourceBuilding}) {
+        auto const positions{tables.locations.const_view(type)};
+        auto const orientations{tables.orientations.const_view(type)};
+        for (auto const& entity : storage.rows(type)) {
+            supply(entity.id, entity.team, orientations[entity.id], positions[entity.id]);
+        }
+    }
+
+    auto const& current{powered_[EntityType::Turret]};
+    auto const turret_words{current.size()};
+    previous_turrets_.resize(turret_words);
+    changed_turrets_.resize(turret_words);
+    if (economy_detail::use_avx2()) {
+        economy_detail::changed_turrets_avx2(
+            changed_turrets_.data(), previous_turrets_.data(), current.data(), turret_words);
+    } else {
+        for (std::size_t i{}; i < turret_words; ++i) {
+            changed_turrets_[i] = previous_turrets_[i] ^ current[i];
+        }
+    }
+}
+
+void Economy::run_transports(LevelReadAccess level,
+                             float dt,
+                             EntityTables& tables,
+                             TeamArray<TeamPoints>& points) {
+    auto const& entities{level.infrastructure()};
+    auto const buildings{entities.rows(EntityType::ResourceBuilding)};
+    auto const positions{tables.locations.const_view(EntityType::ResourceBuilding)};
+    auto const orientations{tables.orientations.const_view(EntityType::ResourceBuilding)};
+    auto const transports{entities.rows(EntityType::Transport)};
+    auto const origins{tables.locations.const_view(EntityType::Transport)};
+    auto const velocities{tables.velocities.view<EntityType::Transport>()};
+    auto const dock = [&](InfrastructureEntity const& building) {
+        return positions[building.id] + rotate_vector(orientations[building.id], Vector3d{dock_});
+    };
+    routes_.resize(level.entity_ledger().issued_counts()[EntityType::Transport]);
+    for (auto const& ship : transports) {
+        auto const origin{origins[ship.id]};
+        auto& route{routes_[ship.id.index()]};
+        auto const nearest = [&](ResourceBuildingMode mode) {
+            EntityId result{};
+            auto best{std::numeric_limits<double>::infinity()};
+            for (auto const& building : buildings) {
+                if (building.team != ship.team || building.resource_building_mode != mode) {
+                    continue;
+                }
+                auto const squared{size_squared(dock(building) - origin)};
+                if (squared < best || (squared == best && building.id < result)) {
+                    result = building.id;
+                    best = squared;
+                }
+            }
+            return result;
+        };
+        if (!route.producer.is_valid() || !tables.lookups.has_live_handle(route.producer)) {
+            route.producer = nearest(ResourceBuildingMode::Producer);
+        }
+        if (!route.consumer.is_valid() || !tables.lookups.has_live_handle(route.consumer)) {
+            route.consumer = nearest(ResourceBuildingMode::Consumer);
+        }
+        velocities.set(ship.id, {});
+        auto const pickup{route.cargo == Route::Cargo::Empty};
+        auto const target{pickup ? route.producer : route.consumer};
+        if (!target.is_valid() || (pickup && !route.consumer.is_valid())) {
+            continue;
+        }
+        auto const building{std::ranges::find(buildings, target, &InfrastructureEntity::id)};
+        auto const delta{dock(*building) - origin};
+        auto const distance{size(delta)};
+        if (distance > settings_.transfer_range + 0.0001) {
+            auto const speed{std::min<double>(settings_.transport_speed,
+                                              (distance - settings_.transfer_range) / dt)};
+            velocities.set(ship.id, delta * (speed / distance));
+            tables.orientations.plan(
+                ship.id, Quaternion4d{to_quaternion(direction_to_rotation(Vector3f{delta}))});
+            continue;
+        }
+        if (powered(target)) {
+            points[ship.team] += pickup ? settings_.pickup_points : settings_.delivery_points;
+            route.cargo = pickup ? Route::Cargo::Loaded : Route::Cargo::Empty;
+        }
+    }
+}
+
+void Economy::act(LevelReadAccess level,
+                  float dt,
+                  EntityTables& tables,
+                  TeamArray<TeamPoints>& points) {
+    changed_turrets_.clear();
+    production_elapsed_.resize(level.entity_ledger().issued_counts()[EntityType::PointsFactory]);
+    for (auto const& factory : level.infrastructure().rows(EntityType::PointsFactory)) {
+        if (settings_.production_period > 0.f && powered(factory.id)) {
+            auto& elapsed{production_elapsed_[factory.id.index()]};
+            elapsed += dt;
+            auto const cycles{std::floor(elapsed / settings_.production_period)};
+            elapsed -= cycles * settings_.production_period;
+            points[factory.team] += static_cast<TeamPoints>(cycles) * settings_.factory_points;
+        }
+    }
+    run_transports(level, dt, tables, points);
+}
+void Economy::damage_links(SpatialQueryManager const& spatial, DamageQueue& damage) const {
+    if (settings_.link_damage_per_tick == 0 || links_.empty()) {
+        return;
+    }
+    auto const hulls{spatial.entity_collision_bounds()};
+    auto const victims{hulls.entity_ids()};
+    auto const minima{hulls.view_min_points().resolve()};
+    auto const maxima{hulls.view_max_points().resolve()};
+    auto const count{links_.size()};
+    for (std::size_t i{}; i < count; ++i) {
+        auto const link{links_[i]};
+        for (std::uint32_t row{}; row < hulls.num(); ++row) {
+            auto const victim{victims[row]};
+            if (victim != link.source && victim != link.destination &&
+                is_damageable(victim.entity_type()) &&
+                economy_detail::crosses_link(beams_[i],
+                                             starting_bounds_[victim.entity_type()][victim.index()],
+                                             {minima[row], maxima[row]})) {
+                damage.add(victim, settings_.link_damage_per_tick, link.source);
+            }
+        }
+    }
+}
+}

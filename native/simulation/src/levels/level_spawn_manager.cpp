@@ -5,6 +5,7 @@
 #include <ioj/sim/capital_ships/spawn_interface.h>
 #include <ioj/sim/entities/entity_instance_handle.h>
 #include <ioj/sim/fighters/sim.h>
+#include <ioj/sim/infrastructure/entities.h>
 #include <ioj/sim/levels/fighter_launch_column.h>
 #include <ioj/sim/levels/level_entity_ref.h>
 #include <ioj/sim/levels/level_event_manager.h>
@@ -65,7 +66,17 @@ void LevelSpawnManager::process_event(EventHandle const event,
     for (std::uint32_t index{}; index < group_count; ++index) {
         auto const offset{offsets[index]};
         auto const count{counts[index].value()};
-        switch (types[index]) {
+        auto const type{types[index]};
+        if (is_infrastructure(type)) {
+            for (auto const& spawn : events.infrastructure_spawns().subspan(offset, count)) {
+                if (!entity_ids_[spawn.reference.index()].is_valid()) {
+                    set_entity_id(spawn.reference,
+                                  level.infrastructure.spawn(type, spawn, context));
+                }
+            }
+            continue;
+        }
+        switch (type) {
             case EntityType::Fighter:
                 spawn_fighters(events.fighter_spawns().const_view(offset, count), level);
                 break;
@@ -148,14 +159,14 @@ void LevelSpawnManager::spawn_repair_craft(
 
 void LevelSpawnManager::queue_fighter_spawns(
     float const dt,
-    CapitalEntityData::CompactConstView const capitals,
+    OrientationTable const& orientations,
     std::span<EntityInstanceHandle const> const capital_handles,
     collision::EntityAABBs const& bounds) {
     std::erase_if(fighter_spawn_sources_, [capital_handles](FighterSpawnSource const& source) {
         return !capital_handles[source.capital_id.index()].is_valid();
     });
 
-    auto const rotations{capitals.view_rotations().resolve()};
+    auto const rotations{orientations.const_view<EntityType::CapitalShip>()};
 
     for (auto& source : fighter_spawn_sources_) {
         source.remaining_delay -= dt;
@@ -170,8 +181,7 @@ void LevelSpawnManager::queue_fighter_spawns(
             continue;
         }
 
-        auto const index{handle.index()};
-        auto const rotation{rotation_at(rotations, index)};
+        auto const rotation{Rotator3f{to_rotator(rotations[source.capital_id])}};
         carrier_launches_.push_back(
             {team,
              source.capital_id,

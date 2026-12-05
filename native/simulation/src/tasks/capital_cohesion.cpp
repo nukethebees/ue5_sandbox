@@ -109,7 +109,7 @@ void CapitalCohesion::plan(LevelReadAccess const& level, InfluenceGrid const& in
     auto const minimum{static_cast<double>(settings.capital_minimum_spacing)};
     auto const maximum{static_cast<double>(settings.capital_maximum_spacing)};
     auto const spacing{(minimum + maximum) * 0.5};
-    goals_.resize(capitals.positions.slots.size());
+    goals_.resize(capitals.positions.rows.size());
     auto const count{capitals.ids.size()};
     for (std::size_t row{}; row < count; ++row) {
         auto const id{capitals.ids[row]};

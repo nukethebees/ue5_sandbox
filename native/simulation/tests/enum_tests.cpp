@@ -29,15 +29,31 @@ TEST(NativeEnums, EntityTypeNamesAndSerializedNamesRemainStable) {
         EXPECT_FALSE(to_string(value).empty());
     }
     using enum EntityType;
-    expect_enum_contracts(
-        std::array{PlayerShip, Turret, CapitalShip, Fighter, TubeSpinner, RepairCraft},
-        std::array{"player_ship",
-                   "turret",
-                   "capital_ship",
-                   "capital_ship_fighter",
-                   "tube_spinner",
-                   "repair_craft"});
-    EXPECT_EQ(enum_count<EntityType>(), 6U);
+    expect_enum_contracts(std::array{PlayerShip,
+                                     Turret,
+                                     CapitalShip,
+                                     Fighter,
+                                     TubeSpinner,
+                                     RepairCraft,
+                                     Mine,
+                                     Asteroid,
+                                     PowerNode,
+                                     PointsFactory,
+                                     ResourceBuilding,
+                                     Transport},
+                          std::array{"player_ship",
+                                     "turret",
+                                     "capital_ship",
+                                     "capital_ship_fighter",
+                                     "tube_spinner",
+                                     "repair_craft",
+                                     "mine",
+                                     "asteroid",
+                                     "power_node",
+                                     "points_factory",
+                                     "resource_building",
+                                     "transport"});
+    EXPECT_EQ(enum_count<EntityType>(), 12U);
 }
 
 TEST(NativeEnums, ExpressionKindsPreserveNumericValuesAndSerializedNames) {

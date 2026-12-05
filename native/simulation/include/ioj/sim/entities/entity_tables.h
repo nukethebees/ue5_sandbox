@@ -13,6 +13,7 @@ struct EntityTables {
         , health{memory}
         , locations{memory}
         , velocities{memory}
+        , orientations{memory}
         , executors{memory} {}
 
     template <EntityType Type>
@@ -30,6 +31,7 @@ struct EntityTables {
 
     void gather_motion(EntityType type, std::span<EntityId const> ids) {
         locations.gather(type, ids);
+        orientations.gather(type, ids);
         if (VelocityTable::is_supported_type(type)) {
             velocities.gather(type, ids);
         }
@@ -39,6 +41,7 @@ struct EntityTables {
     HealthTable health;
     LocationTable locations;
     VelocityTable velocities;
+    OrientationTable orientations;
     tasks::ExecutorTable executors;
 };
 }

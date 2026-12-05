@@ -2,6 +2,7 @@
 
 #include <ioj/diagnostics.h>
 #include <ioj/sim/entities/entity_life_state.h>
+#include <ioj/sim/entities/unowned_entity_team.h>
 
 #include <cassert>
 #include <format>
@@ -73,6 +74,10 @@ void EntityLedger::record_spawns(EntityType const type,
     record_spawns_impl(
         type, std::views::repeat(team, ids.size()), std::views::repeat(health, ids.size()), ids);
 }
+void EntityLedger::record_unowned_spawns(EntityType type, std::span<EntityId> ids) {
+    assert(is_unowned(type));
+    record_spawns(type, unowned_entity_team, Health{1}, ids);
+}
 void EntityLedger::record_deaths(EntityDeathInfo::CompactConstView const deaths,
                                  SimTick const tick) {
     auto const count{deaths.num()};
@@ -97,7 +102,8 @@ void EntityLedger::record_deaths(EntityDeathInfo::CompactConstView const deaths,
         death_ticks[row] = tick;
         death_locations[row] = locations[index];
         auto const killer{killers[index]};
-        if (!killer.is_valid()) {
+        if (!killer.is_valid() || is_unowned(victim.entity_type()) ||
+            is_unowned(killer.entity_type())) {
             continue;
         }
         auto const killer_row{require_history_index(killer)};

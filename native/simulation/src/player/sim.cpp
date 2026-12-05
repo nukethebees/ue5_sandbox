@@ -11,6 +11,7 @@
 #include <ioj/sim/entities/entity_ledger.h>
 #include <ioj/sim/entities/ship_health.h>
 #include <ioj/sim/lasers/sim.h>
+#include <ioj/sim/ordnance/sim.h>
 #include <ioj/sim/phase_checks.h>
 #include <ioj/sim/profiling.h>
 #include <ioj/transform3d.h>
@@ -63,7 +64,6 @@ void Sim::initialise(PlayerSpawnData const& spawn,
     config_ = spawn.config;
     team = spawn.team;
 
-    rotation_ = spawn.transform.rotation;
     scale_ = spawn.transform.scale;
     presentation_.body_transform = spawn.body_transform;
     left_socket = spawn.left_socket;
@@ -81,6 +81,7 @@ void Sim::initialise(PlayerSpawnData const& spawn,
 
     tables.locations.initialise(unique_entity_id, spawn.transform.location);
     tables.velocities.initialise(unique_entity_id);
+    tables.orientations.initialise(unique_entity_id, spawn.transform.rotation);
     resources_.thrust_energy = config_.thrust_energy_max;
     controller_ = {};
     controller_.roll_angle = static_cast<float>(spawn.transform.rotator().roll);
@@ -181,6 +182,9 @@ void Sim::apply_inputs(PlayerSimulationState& state, PlayerEvents& events) {
             case PlayerInputKind::EmergencyBrakeReleased:
                 flight_intent_.held.set_emergency_brake(false);
                 break;
+            case PlayerInputKind::BombPressed:
+                ++bomb_presses_;
+                continue;
             case PlayerInputKind::FirePressed:
                 set_laser_mode(LaserFiringState::burst);
                 lasers_fired_this_burst = 0;
@@ -217,6 +221,15 @@ void Sim::generate_fire_commands(double const dt) {
 // Action
 void Sim::apply_movement(ActionInputs const inputs) {
     SANDBOX_PROFILE_SCOPE("PlayerShipSim::apply_movement");
+    if (bomb_presses_ > 0) {
+        auto const muzzle{get_middle_socket()};
+        auto const velocity{Vector3f{planned_state_.physical.velocity}};
+        for (auto presses{bomb_presses_}; presses > 0; --presses) {
+            inputs.ordnance.press_bomb(unique_entity_id, muzzle, velocity);
+        }
+        bomb_presses_ = 0;
+    }
+
     if (fire_volleys_.count > 0) {
         switch (laser_mode) {
             case ShipLaserMode::Single:
@@ -233,15 +246,12 @@ void Sim::apply_movement(ActionInputs const inputs) {
         }
     }
 
-    tables_.locations.view<EntityType::PlayerShip>()[unique_entity_id] =
-        planned_state_.physical.transform.location;
-    tables_.velocities.view<EntityType::PlayerShip>()[unique_entity_id] =
-        planned_state_.physical.velocity;
-    rotation_ = planned_state_.physical.transform.rotation;
+    tables_.velocities.view<EntityType::PlayerShip>().set(unique_entity_id,
+                                                          planned_state_.physical.velocity);
+    tables_.orientations.plan(unique_entity_id, planned_state_.physical.transform.rotation);
     resources_ = planned_state_.resources;
     presentation_ = planned_state_.presentation;
     controller_ = planned_state_.controller;
-    tables_.gather_motion(EntityType::PlayerShip, {&unique_entity_id, 1});
 }
 
 // Resolution
@@ -562,7 +572,7 @@ auto Sim::get_middle_socket() const -> Transform3d {
 }
 
 auto Sim::physical_state() const noexcept -> PhysicalMovementState {
-    return {{rotation_,
+    return {{tables_.orientations.const_view<EntityType::PlayerShip>()[unique_entity_id],
              tables_.locations.const_view<EntityType::PlayerShip>()[unique_entity_id],
              scale_},
             tables_.velocities.const_view<EntityType::PlayerShip>()[unique_entity_id]};

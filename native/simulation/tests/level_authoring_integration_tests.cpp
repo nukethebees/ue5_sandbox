@@ -2,6 +2,7 @@
 #include "support/simulation_test_support.h"
 #include <ioj/levels/authoring/definition_reader.h>
 #include <ioj/sim/levels/level_simulation_builder.h>
+#include <ioj/sim/tasks/task_manager.h>
 #include <ioj/sim/testing/level_sim_test_access.h>
 
 #include <filesystem>
@@ -20,6 +21,7 @@ void expect_fighter_kill_from_objective(std::string_view const win_condition) {
         ioj::levels::authoring::tests::read_test_level(level_reader(),
                                                        std::format(R"(
       (level :id 'fighter-kill :title "Fighter kill"
+        :relationships (team-relationships (enemies '(blue red)))
         :camera (camera :look-at '(blue-capital) :offset-direction '(-1 0 0) :distance 1000)
         :settings (settings
           :entity-geometry (module-ref (import-module "Settings/entity-geometry.scm") 'entity-geometry)
@@ -50,6 +52,12 @@ void expect_fighter_kill_from_objective(std::string_view const win_condition) {
 
     auto const fighters{simulation.fighters().entities()};
     ASSERT_EQ(fighters.num(), 1);
+    auto const fighter{fighters.entity_ids()[0]};
+    auto const aim{Vector3d{fighters.view_aim_directions().resolve()[0]}};
+    ASSERT_GT(size_squared(aim), 0.);
+    auto const orientation{
+        simulation.entity_tables().orientations.const_view<EntityType::Fighter>()[fighter]};
+    EXPECT_NEAR(dot(rotate_vector(orientation, {1., 0., 0.}), normalized(aim)), 1., 0.0001);
     EXPECT_EQ(fighters.teams()[0], Team::Blue);
     auto const& ledger{simulation.entity_ledger()};
     EXPECT_EQ(ledger.issued_counts()[EntityType::Fighter], 1);
@@ -136,7 +144,8 @@ TEST(LevelAuthoringIntegration, SpawnEventsPreserveOverridesAndResolveDelayedEnt
             :position '(0 30000 0) :rotation '(0 45 0) :initial-fire-point 1)
           (entity :id 'target :archetype 'static-turret :team 'red
             :position '(20000 0 0) :spawn-at 0.1 :health 234 :laser-damage 17)
-          (entity :id 'wing :archetype 'fighter :team 'red :position '(0 -30000 0)))
+          (entity :id 'wing :archetype 'fighter :team 'red :position '(0 -30000 0))
+          (entity :id 'repair :archetype 'repair-craft :team 'blue :position '(45000 0 0)))
         :logic (logic
           (on :when (entity-destroyed 'target) :do (win 'blue)))))")};
     ASSERT_TRUE(definition) << levels::format_diagnostics(definition.error());
@@ -167,7 +176,12 @@ TEST(LevelAuthoringIntegration, SpawnEventsPreserveOverridesAndResolveDelayedEnt
     ASSERT_EQ(fighters.num(), 1u);
     EXPECT_EQ(fighters.teams()[0], Team::Red);
     ASSERT_EQ(simulation.spinners().num_instances(), 1);
-    EXPECT_EQ(simulation.spinners().get_entities().yaws()[0], 45.f);
+    auto const spinner_id{simulation.spinners().get_entities().entity_ids()[0]};
+    EXPECT_NEAR(to_rotator(simulation.entity_tables()
+                               .orientations.const_view<EntityType::TubeSpinner>()[spinner_id])
+                    .yaw,
+                45.,
+                0.0001);
     EXPECT_EQ(simulation.spinners().get_entities().next_fire_point_indices()[0], 1);
     EXPECT_EQ(simulation.turrets().num_instances(), 0);
 
@@ -177,6 +191,16 @@ TEST(LevelAuthoringIntegration, SpawnEventsPreserveOverridesAndResolveDelayedEnt
     EXPECT_FALSE(simulation.advance(0.15));
     ASSERT_EQ(simulation.capital_ships().num_instances(), 1);
     ASSERT_EQ(simulation.turrets().num_instances(), 1);
+    ASSERT_FALSE(simulation.advance(dt * tasks::TaskManager::allocation_period_ticks));
+
+    auto const repair_ids{simulation.repair_craft().get_entities().entity_ids()};
+    ASSERT_EQ(repair_ids.size(), 1u);
+    auto const repair{repair_ids[0]};
+    auto const& tables{simulation.entity_tables()};
+    auto const heading{tables.orientations.const_view<EntityType::RepairCraft>()[repair]};
+    auto const velocity{tables.velocities.const_view<EntityType::RepairCraft>()[repair]};
+    ASSERT_LT(velocity.x(), 0.);
+    EXPECT_NEAR(dot(rotate_vector(heading, {1., 0., 0.}), normalized(velocity)), 1., 0.0001);
 
     auto const victim{simulation.turrets().get_entities().entity_ids()[0]};
     auto const instigator{simulation.capital_ships().get_entities().entity_ids()[0]};

@@ -1,0 +1,185 @@
+#include "support/simulation_test_support.h"
+#include <ioj/sim/infrastructure/economy.h>
+#include <ioj/sim/testing/level_sim_test_access.h>
+
+#include <memory_resource>
+#include <string>
+
+namespace ioj::sim::tests {
+namespace {
+using Archetype = levels::EntityArchetype;
+
+auto economic_scenario() -> SimulationScenario {
+    SimulationScenario data{make_simulation_data(make_fixture())};
+    data.runtime.clock_settings.tick_rate = Frequency::make(10);
+    data.runtime.clock_settings.time_scale = PositiveFinite<double>::make(1);
+    data.runtime.influence_grid.level_size = {16000.f, 16000.f, 8000.f};
+    data.runtime.influence_grid.cell_size = {1000.f, 1000.f, 1000.f};
+    data.runtime.economy.link_radius = 10.f;
+    data.runtime.economy.link_damage_per_tick = 0;
+    data.runtime.economy.connection_range = 110.f;
+    data.runtime.economy.supply_range = 60.f;
+    data.runtime.economy.production_period = 1.f;
+    data.runtime.economy.factory_points = 5;
+    data.runtime.economy.pickup_points = 2;
+    data.runtime.economy.delivery_points = 3;
+    data.runtime.economy.transfer_range = 5.f;
+    data.runtime.economy.transport_speed = 10000.f;
+    for (auto type : EnumTraits<EntityType>::values) {
+        data.runtime.collision.entity_bounds.set_centre(type, {});
+        data.runtime.collision.entity_bounds.set_half_extents(type, {1.f, 1.f, 1.f});
+    }
+    return data;
+}
+
+auto place(SimulationScenario& data, Archetype type, Team team, Vector3d position)
+    -> levels::EntitySpawnDefinition& {
+    return data.entities.emplace_back(levels::EntitySpawnDefinition{
+        .id = levels::EntityId{"unit-" + std::to_string(data.entities.size())},
+        .archetype = type,
+        .team = team,
+        .position = position,
+    });
+}
+}
+
+TEST(Economy, RelayChainPowersOneTeamAndStopsAfterGeneratorDeath) {
+    auto data{economic_scenario()};
+    data.runtime.economy.connection_range = 0.f;
+    data.runtime.economy.supply_range = 6.f;
+    constexpr int count{258};
+    for (int i{}; i < count; ++i) {
+        auto& node{place(data, Archetype::PowerNode, Team::Blue, {10. * i, 0., 0.})};
+        node.power_node_mode = i == 0 ? PowerNodeMode::Generator : PowerNodeMode::Relay;
+        if (i > 0) {
+            node.connection_range = NonNegativeFinite<float>::make(10.f);
+        }
+    }
+    place(data, Archetype::PointsFactory, Team::Blue, {2570., 5., 0.});
+    place(data, Archetype::PointsFactory, Team::Green, {2570., -5., 0.});
+    data.runtime.relationships.set(Team::Green, Team::Blue, TeamRelation::Friendly);
+    LevelSim simulation{std::move(data).compile(), *std::pmr::new_delete_resource()};
+    auto const& economy{simulation.read_access().economy()};
+    EXPECT_EQ(economy.links().size(), count);
+    EXPECT_TRUE(economy.powered(EntityId{0, EntityType::PointsFactory}));
+    EXPECT_FALSE(economy.powered(EntityId{1, EntityType::PointsFactory}));
+    simulation.start();
+    simulation.advance(1.);
+    EXPECT_EQ(simulation.points(Team::Blue), 5);
+    EXPECT_EQ(simulation.points(Team::Green), 0);
+    LevelSimTestAccess::damage_queue(simulation)
+        .add(EntityId{0, EntityType::PowerNode}, 1000000, {});
+    simulation.advance(1.);
+    EXPECT_TRUE(economy.links().empty());
+    EXPECT_EQ(simulation.points(Team::Blue), 5);
+}
+
+TEST(Economy, CargoWaitsForPoweredConsumerThenDeliversOnce) {
+    auto data{economic_scenario()};
+    place(data, Archetype::PowerNode, Team::Blue, {-500., 40., 0.});
+    auto& delayed{place(data, Archetype::PowerNode, Team::Blue, {500., 40., 0.})};
+    delayed.spawn_time_seconds = NonNegativeFinite<double>::make(1.);
+    place(data, Archetype::ResourceBuilding, Team::Blue, {-500., 0., 0.}).resource_building_mode =
+        ResourceBuildingMode::Producer;
+    place(data, Archetype::ResourceBuilding, Team::Blue, {500., 0., 0.});
+    place(data, Archetype::Transport, Team::Blue, {-500., 4., 0.});
+    LevelSim simulation{std::move(data).compile(), *std::pmr::new_delete_resource()};
+    simulation.start();
+    simulation.advance(.5);
+    EXPECT_EQ(simulation.points(Team::Blue), 2);
+    auto const position{
+        simulation.entity_tables()
+            .locations.const_view<EntityType::Transport>()[EntityId{0, EntityType::Transport}]};
+    EXPECT_NEAR(position.x(), 495., 1.);
+    simulation.advance(.4);
+    EXPECT_EQ(simulation.points(Team::Blue), 2);
+    simulation.advance(.21);
+    EXPECT_EQ(simulation.points(Team::Blue), 5);
+}
+
+TEST(Economy, TurretCanFireImmediatelyAfterPowerReturns) {
+    auto data{economic_scenario()};
+    data.runtime.relationships.set(Team::Blue, Team::Red, TeamRelation::Hostile);
+    data.runtime.turrets.fire_point_offset = {5.f, 0.f, 0.f};
+    data.runtime.turrets.laser.rounds_per_minute = PositiveFinite<float>::make(1.f);
+    for (std::uint32_t i{}; i < 257; ++i) {
+        add_turret_spawn(data, {40000.f + static_cast<float>(i) * 10.f, 0.f, 0.f}, {}, Team::Blue);
+    }
+    add_turret_spawn(data, {}, {}, Team::Blue, {}, NonNegative<std::int32_t>::make(0));
+    EntityId const tail{257, EntityType::Turret};
+    place(data, Archetype::PointsFactory, Team::Red, {500., 0., 0.});
+    place(data, Archetype::PowerNode, Team::Blue, {0., 40., 0.});
+    place(data, Archetype::PowerNode, Team::Blue, {0., -40., 0.}).spawn_time_seconds =
+        NonNegativeFinite<double>::make(.6);
+    LevelSim simulation{std::move(data).compile(), *std::pmr::new_delete_resource()};
+    simulation.start();
+    auto const dt{simulation.clock().tick_period()};
+    simulation.advance(dt);
+    EXPECT_FALSE(simulation.read_access().economy().powered(EntityId{256, EntityType::Turret}));
+    EXPECT_TRUE(simulation.read_access().economy().powered(tail));
+    ASSERT_GT(simulation.turrets().get_entities().laser_cooldowns()[257], dt);
+    // Thinking queues the shot; the next Preparation publishes the projectile.
+    simulation.advance(dt);
+    ASSERT_EQ(simulation.lasers().get_number_spawned(), 1);
+    LevelSimTestAccess::damage_queue(simulation)
+        .add(EntityId{0, EntityType::PowerNode}, 1000000, {});
+    simulation.advance(dt);
+    simulation.advance(dt);
+    EXPECT_FALSE(simulation.read_access().economy().powered(tail));
+    EXPECT_FALSE(simulation.turrets().get_entities().target_ids()[257].is_valid());
+    EXPECT_EQ(simulation.lasers().get_number_spawned(), 1);
+    for (int tick{}; tick < 8; ++tick) {
+        simulation.advance(dt);
+        if (simulation.read_access().economy().powered(tail)) {
+            EXPECT_GT(simulation.turrets().get_entities().laser_cooldowns()[257], dt);
+            simulation.advance(dt);
+            EXPECT_EQ(simulation.lasers().get_number_spawned(), 2);
+            return;
+        }
+    }
+    FAIL() << "Replacement generator did not restore power";
+}
+
+TEST(Economy, FastFriendlyTransportCrossingCableTakesOneHit) {
+    auto data{economic_scenario()};
+    data.runtime.economy.link_damage_per_tick = 9;
+    data.runtime.economy.connection_range = 1000.f;
+    data.runtime.economy.supply_range = 0.f;
+    place(data, Archetype::PowerNode, Team::Blue, {-400., 0., 0.});
+    place(data, Archetype::PowerNode, Team::Blue, {400., 0., 0.}).power_node_mode =
+        PowerNodeMode::Relay;
+    place(data, Archetype::ResourceBuilding, Team::Blue, {0., 400., 0.}).resource_building_mode =
+        ResourceBuildingMode::Producer;
+    place(data, Archetype::ResourceBuilding, Team::Blue, {500., 400., 0.});
+    place(data, Archetype::Transport, Team::Blue, {0., -400., 0.}).health =
+        settings::PositiveHealth{Health{100}};
+    LevelSim simulation{std::move(data).compile(), *std::pmr::new_delete_resource()};
+    simulation.start();
+    simulation.advance(simulation.clock().tick_period());
+    EntityId const ship{0, EntityType::Transport};
+    auto const& tables{simulation.entity_tables()};
+    EXPECT_GT(tables.locations.const_view<EntityType::Transport>()[ship].y(), 380.);
+    EXPECT_EQ(tables.health.const_view<EntityType::Transport>().health(ship), Health{91});
+}
+
+TEST(Economy, DefenceReservesNearestSquadBeforeSendingDistantSquadToAttack) {
+    auto data{economic_scenario()};
+    data.runtime.relationships.set(Team::Blue, Team::Red, TeamRelation::Hostile);
+    data.runtime.influence_grid.level_size = {400000.f, 400000.f, 40000.f};
+    data.runtime.influence_grid.cell_size = {10000.f, 10000.f, 10000.f};
+    place(data, Archetype::PointsFactory, Team::Blue, {});
+    place(data, Archetype::Fighter, Team::Blue, {500., 0., 0.});
+    place(data, Archetype::Fighter, Team::Blue, {90000., 0., 0.});
+    place(data, Archetype::Transport, Team::Red, {80000., 1000., 0.});
+    LevelSim simulation{std::move(data).compile(), *std::pmr::new_delete_resource()};
+    simulation.start();
+    simulation.advance(simulation.clock().tick_period());
+    auto const instructions{simulation.entity_tables()
+                                .executors.const_view<EntityType::Fighter>()
+                                .current_instructions};
+    auto const& manager{simulation.task_manager()};
+    EXPECT_EQ(manager.instruction(instructions[0]).kind(), tasks::InstructionKind::MoveTo);
+    ASSERT_EQ(manager.instruction(instructions[1]).kind(), tasks::InstructionKind::Kill);
+    EXPECT_EQ(manager.instruction(instructions[1]).kill(), (EntityId{0, EntityType::Transport}));
+}
+}

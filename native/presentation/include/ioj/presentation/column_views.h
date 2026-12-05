@@ -3,11 +3,14 @@
 #include <ioj/math_types.h>
 #include <ioj/sim/lasers/laser_source.h>
 
+#include <array>
 #include <cstddef>
 #include <cstdint>
 #include <span>
 
 namespace ioj::presentation {
+using QuaternionColumns = std::array<std::span<float const>, 4>;
+
 namespace vectors3f {
 struct ConstView {
     auto operator[](std::size_t index) const -> Vector3f {

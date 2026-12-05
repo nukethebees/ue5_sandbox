@@ -1,7 +1,6 @@
 #pragma once
 
 #include <ioj/sim/beam_segment.h>
-#include <ioj/sim/capital_ships/capital_entity_data.h>
 #include <ioj/sim/entities/entity_id.h>
 #include <ioj/sim/levels/level_spawn_tables.h>
 #include <ioj/sim/repair_craft/repair_craft_entity_data.h>
@@ -48,7 +47,6 @@ struct Sim {
     void think(EntityTables& tables, tasks::TaskManager const& manager, Health ceiling);
     void apply_movement(float dt,
                         EntityTables& tables,
-                        CapitalEntityData::CompactConstView capitals,
                         collision::EntityAABBs const& bounds,
                         std::pmr::vector<EntityId>& moved);
     void resolve(EntityTables& tables,

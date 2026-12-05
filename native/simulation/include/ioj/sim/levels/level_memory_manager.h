@@ -21,6 +21,7 @@ class LevelMemoryManager {
     auto game_memory() noexcept -> GameMemory& { return game_memory_; }
     auto game_memory() const noexcept -> GameMemory const& { return game_memory_; }
     auto level_memory() noexcept -> memory::BumpResource& { return level_memory_; }
+    auto level_memory() const noexcept -> memory::BumpResource const& { return level_memory_; }
     auto tick_memory() noexcept -> FrameMemoryResource& { return tick_memory_; }
     auto tick_memory() const noexcept -> FrameMemoryResource const& { return tick_memory_; }
     auto phase_memory() noexcept -> FrameMemoryResource& { return phase_memory_; }

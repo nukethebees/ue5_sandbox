@@ -106,6 +106,9 @@ void InfluenceGrid::measure(EntityLedger const& ledger, EntityTables const& tabl
     auto const teams{history.teams()};
     auto const& issued{ledger.issued_counts()};
     for (auto const type : EnumTraits<EntityType>::values) {
+        if (is_unowned(type)) {
+            continue;
+        }
         auto const locations{tables.locations.const_view(type)};
         auto const offset{entity_identity_offsets[type]};
         auto const count{issued[type]};
@@ -124,7 +127,9 @@ void InfluenceGrid::measure(EntityLedger const& ledger, EntityTables const& tabl
             auto const team{teams[row]};
             active_teams_[team] = true;
             mutable_field_values(InfluenceField::Population, team)[*index] += 1.f;
-            if (type != EntityType::RepairCraft) {
+            if (type == EntityType::Fighter || type == EntityType::Turret ||
+                type == EntityType::PlayerShip || type == EntityType::CapitalShip ||
+                type == EntityType::TubeSpinner) {
                 mutable_field_values(InfluenceField::CombatStrength, team)[*index] += force;
             }
             if (type == EntityType::CapitalShip) {
@@ -204,5 +209,11 @@ void InfluenceGrid::commit_force(std::size_t const index, Team const team, float
     assert(index < cell_count_);
     mutable_field_values(InfluenceField::CommittedDefence, team)[index] += force;
     mutable_field_values(InfluenceField::CommittedDefence)[index] += force;
+}
+void InfluenceGrid::add_guard_demand(std::size_t index, Team team, float force) {
+    for (auto field : {InfluenceField::DesiredFighterStrength, InfluenceField::ProtectionDeficit}) {
+        mutable_field_values(field, team)[index] += force;
+        mutable_field_values(field)[index] += force;
+    }
 }
 }

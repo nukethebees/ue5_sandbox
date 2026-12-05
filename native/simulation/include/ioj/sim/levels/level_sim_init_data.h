@@ -1,6 +1,7 @@
 #pragma once
 
 #include <ioj/levels/level_metadata.h>
+#include <ioj/settings/entity_geometry.h>
 #include <ioj/settings/influence_grid.h>
 #include <ioj/settings/tick_settings.h>
 #include <ioj/sim/capital_ships/capital_ship_sim_config.h>
@@ -10,13 +11,16 @@
 #include <ioj/sim/expressions/condition_manager.h>
 #include <ioj/sim/expressions/timers.h>
 #include <ioj/sim/fighters/fighter_sim_config.h>
+#include <ioj/sim/infrastructure/economy_settings.h>
 #include <ioj/sim/lasers/laser_sim_config.h>
 #include <ioj/sim/levels/level_event_manager.h>
+#include <ioj/sim/ordnance/settings.h>
 #include <ioj/sim/player/sim.h>
 #include <ioj/sim/repair_craft/repair_craft_sim_config.h>
 #include <ioj/sim/spinners/spinner_sim_config.h>
 #include <ioj/sim/turrets/turret_sim_config.h>
 #include <ioj/team_array.h>
+#include <ioj/team_relationships.h>
 
 #include <cstddef>
 #include <cstdint>
@@ -47,6 +51,10 @@ struct LevelSimInitData {
 
     CollisionInitData collision;
     settings::InfluenceGrid influence_grid;
+    settings::EntityGeometry entity_geometry;
+    EconomySettings economy;
+    ordnance::Settings ordnance;
+    TeamRelationships relationships;
 
     std::size_t tick_memory_capacity_bytes{256 * 1024 * 1024};
     std::size_t phase_memory_capacity_bytes{256 * 1024 * 1024};

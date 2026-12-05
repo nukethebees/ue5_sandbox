@@ -8,9 +8,11 @@
 #include <ioj/sim/beam_segment.h>
 #include <ioj/sim/entities/entity_frame_change.h>
 #include <ioj/sim/entities/team_entity_array.h>
+#include <ioj/sim/infrastructure/entity.h>
 #include <ioj/sim/lasers/laser_source.h>
 #include <ioj/sim/levels/frame_event_counts.h>
 #include <ioj/sim/levels/level_state.h>
+#include <ioj/sim/ordnance/blast_event.h>
 #include <ioj/sim/player/player_event_kind.h>
 #include <ioj/sim/sim_tick.h>
 #include <ioj/transform3d.h>
@@ -54,6 +56,15 @@ struct InstanceChanges {
     std::span<Team const> teams;
 };
 
+struct InfrastructureBatch {
+    sim::EntityType type;
+    std::span<sim::EntityId const> ids;
+    std::span<Team const> teams;
+    std::span<sim::InfrastructureEntity const> rows;
+    vectors3f::ConstView locations;
+    QuaternionColumns orientations;
+};
+
 struct FrameEvents {
     sim::SimTick base_tick;
     std::span<sim::FrameEventCounts const> ticks;
@@ -63,6 +74,7 @@ struct FrameEvents {
     laser_hit_details::ConstView impacts;
     InstanceChanges capital_changes;
     InstanceChanges turret_changes;
+    std::span<sim::ordnance::BlastEvent const> blasts;
 };
 
 #ifdef IOJ_NATIVE_POLICY_ACTIVE
@@ -91,19 +103,22 @@ struct LevelFrame {
 
     LevelStatus status;
     std::array<AgentDisplayBatch, 5> agents;
-    rotators3f::ConstView capital_rotations;
+    QuaternionColumns capital_rotations;
     vectors3f::ConstView fighter_aim;
     TargetView fighter_targets;
-    rotators3f::ConstView turret_rotations;
+    QuaternionColumns turret_rotations;
     TargetView turret_targets;
     std::span<sim::BeamSegment const> turret_beams;
     std::span<sim::BeamSegment const> repair_beams;
-    std::span<float const> spinner_yaws;
-    rotators3f::ConstView repair_craft_rotations;
+    QuaternionColumns spinner_rotations;
+    QuaternionColumns repair_craft_rotations;
+    std::array<InfrastructureBatch, 6> infrastructure;
+    std::span<sim::BeamSegment const> power_links;
     LaserView lasers;
     world_aabbs::ConstView entity_bounds;
     sim::EntityCounts const& entity_counts;
     std::optional<PlayerFrame> player{};
+    std::optional<Vector3f> bomb_location{};
     FrameEvents events;
 };
 #ifdef IOJ_NATIVE_POLICY_ACTIVE

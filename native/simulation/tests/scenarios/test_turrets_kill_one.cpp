@@ -9,6 +9,13 @@
 
 namespace ioj::sim {
 namespace {
+void power_turret_duel(tests::SimulationScenario& data) {
+    data.runtime.economy.link_damage_per_tick = 0;
+    data.runtime.relationships.set(Team::Blue, Team::Red, TeamRelation::Hostile);
+    tests::add_test_generator(data, {0.f, -400000.f, 0.f}, Team::Blue, 500000.f);
+    tests::add_test_generator(data, {0.f, 400000.f, 0.f}, Team::Red, 500000.f);
+}
+
 void add_worldless_turrets(tests::SimulationScenario& data,
                            std::span<Vector3f const> const locations,
                            std::span<Team const> const teams,
@@ -23,6 +30,7 @@ void add_worldless_turrets(tests::SimulationScenario& data,
                                 {},
                                 ioj::NonNegative<std::int32_t>::make(laser_damage));
     }
+    power_turret_duel(data);
 }
 
 void check_beam_damage(int tick_rate, float damage_per_second) {
@@ -41,6 +49,7 @@ void check_beam_damage(int tick_rate, float damage_per_second) {
         turret.beam_damage_per_second = NonNegativeFinite<float>::make(damage_per_second);
         turret.beam_max_distance = NonNegativeFinite<float>::make(x == 0.f ? 10000.f : 0.f);
     }
+    power_turret_duel(data);
 
     LevelSim simulation{std::move(data).compile(), *std::pmr::new_delete_resource()};
     simulation.start();
@@ -94,6 +103,7 @@ auto make_turret_duel(std::int32_t const laser_damage) -> LevelSimInitData {
                             settings::PositiveHealth{Health{100000}},
                             damage);
     tests::add_turret_spawn(data, {190.f, 2280.f, 40.f}, {}, Team::Red, {}, damage);
+    power_turret_duel(data);
     return std::move(data).compile();
 }
 

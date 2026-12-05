@@ -32,7 +32,6 @@ auto Sim::spawn(LevelRepairCraftSpawnEvents::CompactConstView const spawns, Spaw
     auto const ids{rows.entity_ids()};
     auto const positions{spawns.view_locations().resolve()};
     auto const rotations{spawns.view_rotations().resolve()};
-    auto const headings{rows.view_rotations().resolve()};
     auto const teams{spawns.teams()};
     std::ranges::copy(teams, rows.teams().begin());
     context.ledger.record_spawns(type, teams, spawns.healths(), ids);
@@ -41,7 +40,8 @@ auto Sim::spawn(LevelRepairCraftSpawnEvents::CompactConstView const spawns, Spaw
     for (std::uint32_t row{}; row < count; ++row) {
         context.tables.locations.initialise(ids[row], Vector3d{positions[row]});
         context.tables.velocities.initialise(ids[row]);
-        set_rotation(headings, row, rotation_at(rotations, row));
+        context.tables.orientations.initialise(
+            ids[row], Quaternion4d{to_quaternion(rotation_at(rotations, row))});
     }
 
     return ids;
@@ -85,20 +85,19 @@ void Sim::think(EntityTables& tables, tasks::TaskManager const& manager, Health 
 
 void Sim::apply_movement(float const dt,
                          EntityTables& tables,
-                         CapitalEntityData::CompactConstView const capitals,
                          collision::EntityAABBs const& bounds,
                          std::pmr::vector<EntityId>& moved) {
     pulses_.clear();
     auto const rows{entities_.view()};
     auto const ids{rows.entity_ids()};
     auto const targets{rows.target_ids()};
-    auto const headings{rows.view_rotations().resolve()};
-    auto const positions{tables.locations.view<type>()};
+    auto const headings{tables.orientations.const_view<type>()};
+    auto const positions{tables.locations.const_view<type>()};
     auto const teams{rows.teams()};
     auto const velocities{tables.velocities.view<type>()};
     auto const cap_positions{tables.locations.const_view<EntityType::CapitalShip>()};
-    auto const cap_handles{tables.lookups.for_type(EntityType::CapitalShip).entries()};
-    auto const cap_rotations{capitals.view_rotations().resolve()};
+    auto const cap_velocities{tables.velocities.const_view<EntityType::CapitalShip>()};
+    auto const cap_rotations{tables.orientations.const_view<EntityType::CapitalShip>()};
     auto const range{config_.repair_range.get()};
     auto const step{config_.speed.get() * dt};
 
@@ -106,7 +105,7 @@ void Sim::apply_movement(float const dt,
     for (std::uint32_t row{}; row < count; ++row) {
         auto const id{ids[row]};
         auto const target{targets[row]};
-        velocities[id] = {};
+        velocities.set(id, {});
         if (!target.is_valid()) {
             continue;
         }
@@ -114,18 +113,17 @@ void Sim::apply_movement(float const dt,
         auto const capital{collision::make_entity_world_bounds(
             bounds,
             EntityType::CapitalShip,
-            Vector3f{cap_positions[target]},
-            to_quaternion(rotation_at(cap_rotations, cap_handles[target.index()].index())))};
-        auto& position{positions[id]};
-        auto const craft_bounds = [&](Rotator3f heading) {
-            return collision::make_entity_world_bounds(
-                bounds, type, Vector3f{position}, to_quaternion(heading));
+            Vector3f{cap_positions[target] + cap_velocities[target] * static_cast<double>(dt)},
+            Quaternion4f{cap_rotations[target]})};
+        auto position{positions[id]};
+        auto const craft_bounds = [&](Quaternion4f heading) {
+            return collision::make_entity_world_bounds(bounds, type, Vector3f{position}, heading);
         };
-        auto gap{hull_gap(craft_bounds(rotation_at(headings, row)), capital)};
+        auto gap{hull_gap(craft_bounds(Quaternion4f{headings[id]}), capital)};
         auto distance{size(gap)};
         if (distance > range) {
-            auto const heading{direction_to_rotation(gap)};
-            set_rotation(headings, row, heading);
+            auto const heading{to_quaternion(direction_to_rotation(gap))};
+            tables.orientations.plan(id, Quaternion4d{heading});
             moved.push_back(id);
             gap = hull_gap(craft_bounds(heading), capital);
             distance = size(gap);
@@ -133,7 +131,7 @@ void Sim::apply_movement(float const dt,
                 auto const travel{std::min(step, distance - range)};
                 auto const delta{Vector3d{gap} * (static_cast<double>(travel) / distance)};
                 position += delta;
-                velocities[id] = delta / static_cast<double>(dt);
+                velocities.set(id, delta / static_cast<double>(dt));
                 if (travel < distance - range) {
                     continue;
                 }

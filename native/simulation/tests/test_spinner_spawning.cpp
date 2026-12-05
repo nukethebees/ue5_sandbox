@@ -91,9 +91,11 @@ TEST(SpinnerSpawning, RepeatedAppendsPreserveRowsAndCooldowns) {
     ASSERT_EQ((first_cooldown), (entities.laser_cooldowns()[0]));
     ASSERT_EQ((std::int16_t{23}), (entities.laser_cooldowns()[1]));
     auto const count{entities.num()};
+    auto const orientations{tables.orientations.const_view<EntityType::TubeSpinner>()};
     for (std::uint32_t i{}; i < count; ++i) {
         auto const source_index{i % 3};
-        ASSERT_TRUE((yaws[source_index] == entities.yaws()[i]));
+        EXPECT_NEAR(
+            yaws[source_index], to_rotator(orientations[entities.entity_ids()[i]]).yaw, 0.0001);
         ASSERT_EQ((fire_points[source_index]), (entities.next_fire_point_indices()[i]));
         EXPECT_EQ(Vector3d{locations.const_view()[source_index]},
                   tables.locations.const_view<EntityType::TubeSpinner>()[entities.entity_ids()[i]]);
@@ -111,7 +113,14 @@ TEST(SpinnerSpawning, RepeatedAppendsPreserveRowsAndCooldowns) {
     Access::rotate(simulation, 5.f, lasers);
     auto const rotated_entities{entity_storage.const_view()};
     for (std::uint32_t i{}; i < count; ++i) {
-        ASSERT_EQ((yaws[i % 3] + 5.f), (rotated_entities.yaws()[i]));
+        EXPECT_NEAR(
+            yaws[i % 3], to_rotator(orientations[rotated_entities.entity_ids()[i]]).yaw, 0.0001);
+    }
+    integrate_motion(tables, clock.tick_period());
+    for (std::uint32_t i{}; i < count; ++i) {
+        EXPECT_NEAR(yaws[i % 3] + 5.f,
+                    to_rotator(orientations[rotated_entities.entity_ids()[i]]).yaw,
+                    0.0001);
     }
 }
 

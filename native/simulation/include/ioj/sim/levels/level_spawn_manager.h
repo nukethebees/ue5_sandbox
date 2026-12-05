@@ -1,7 +1,7 @@
 #pragma once
-#include <ioj/sim/capital_ships/capital_entity_data.h>
 #include <ioj/sim/collision/entity_aabbs.h>
 #include <ioj/sim/entities/entity_id.h>
+#include <ioj/sim/entities/motion_table.h>
 #include <ioj/sim/entities/team_entity_array.h>
 #include <ioj/sim/fighters/fighter_spawn_queue.h>
 #include <ioj/sim/fighters/phase_inputs.h>
@@ -38,6 +38,7 @@ struct Sim;
 
 namespace ioj::sim {
 class LevelEventManager;
+class InfrastructureEntities;
 struct EntityInstanceHandle;
 struct SpawnContext;
 
@@ -51,6 +52,7 @@ struct LevelSpawnContext {
     fighters::Sim& fighters;
     fighters::PreparationInputs fighter_inputs;
     repair_craft::Sim& repair_craft;
+    InfrastructureEntities& infrastructure;
 };
 
 // Spawn authored entities. Schedule carrier fighter waves.
@@ -86,7 +88,7 @@ class LevelSpawnManager {
                        LevelEventManager const& events,
                        LevelSpawnContext const& level);
     void queue_fighter_spawns(float dt,
-                              CapitalEntityData::CompactConstView capitals,
+                              OrientationTable const& orientations,
                               std::span<EntityInstanceHandle const> capital_handles,
                               collision::EntityAABBs const& bounds);
     void commit_carrier_launches(LevelSpawnContext const& level);

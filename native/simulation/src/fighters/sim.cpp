@@ -143,9 +143,12 @@ auto Sim::spawn(FighterSpawnQueue::CompactConstView const spawns, PreparationInp
     auto const entity_ids{new_data.entity_ids()};
     inputs.ledger.record_spawns(EntityType::Fighter, teams, config_.settings.health, entity_ids);
     auto const spawn_locations{spawns.view_locations().resolve()};
+    auto const spawn_directions{spawns.view_directions().resolve()};
     for (std::uint32_t i{}; i < n_new; ++i) {
         tables_.locations.initialise(entity_ids[i], Vector3d{spawn_locations[i]});
         tables_.velocities.initialise(entity_ids[i]);
+        tables_.orientations.initialise(
+            entity_ids[i], Quaternion4d{to_quaternion(direction_to_rotation(spawn_directions[i]))});
     }
     inputs.entity_tables.health.initialise_entities<EntityType::Fighter>(entity_ids,
                                                                          config_.settings.health);
@@ -367,7 +370,6 @@ void Sim::apply_movement(ActionInputs const inputs) {
     SANDBOX_PROFILE_SCOPE("fighters::Sim::apply_movement");
     auto const data{entities_.view()};
     move(data, inputs);
-    tables_.gather_motion(EntityType::Fighter, data.entity_ids());
 
     auto const pending_fire_indices{inputs.pending_fire_indices};
     auto const fire_count{static_cast<std::uint32_t>(pending_fire_indices.size())};
@@ -382,7 +384,7 @@ void Sim::apply_movement(ActionInputs const inputs) {
     std::ranges::fill(requests.max_distances(), config_.settings.laser.max_distance);
 
     auto const locations{tables_.locations.rows(EntityType::Fighter)};
-    auto const velocities{tables_.velocities.rows(EntityType::Fighter)};
+    auto const velocities{tables_.velocities.const_view<EntityType::Fighter>()};
     auto const teams{data.teams()};
     auto const aim_directions{data.view_aim_directions().resolve()};
     auto const entity_ids{data.entity_ids()};
@@ -390,11 +392,13 @@ void Sim::apply_movement(ActionInputs const inputs) {
     for (std::uint32_t row{}; row < fire_count; ++row) {
         auto const index{pending_fire_indices[row]};
         auto const direction{vector_at(aim_directions, index)};
+        auto const velocity{Vector3f{velocities[entity_ids[index]]}};
         set_vector(laser_locations,
                    row,
-                   vector_at(locations, index) + direction * config_.settings.fire_point_distance);
+                   vector_at(locations, index) + velocity * inputs.dt +
+                       direction * config_.settings.fire_point_distance);
         set_rotation(laser_rotations, row, direction_to_rotation(direction));
-        set_vector(laser_velocities, row, vector_at(velocities, index));
+        set_vector(laser_velocities, row, velocity);
         laser_ids[row] = entity_ids[index];
         laser_sources[row] = {teams[index], EntityType::Fighter};
     }
@@ -438,7 +442,7 @@ void Sim::move(EntityStorage::CompactView fighters, ActionInputs const inputs) {
     auto const directions{fighters.view_movement_directions().const_view().resolve()};
     auto const move_distances{fighters.move_distances()};
     auto const velocities{tables_.velocities.view<EntityType::Fighter>()};
-    auto const locations{tables_.locations.view<EntityType::Fighter>()};
+    auto const locations{tables_.locations.const_view<EntityType::Fighter>()};
     auto const entity_ids{fighters.entity_ids()};
     auto const aim_directions{fighters.view_aim_directions().resolve()};
     auto const planned_directions{fighters.view_planned_aim_directions().resolve()};
@@ -446,17 +450,20 @@ void Sim::move(EntityStorage::CompactView fighters, ActionInputs const inputs) {
         auto const id{entity_ids[index]};
         auto const distance{move_distances[index]};
         auto const move_direction{directions[index]};
-        velocities[id] = Vector3d{move_direction * (distance / dt)};
+        velocities.set(id, Vector3d{move_direction * (distance / dt)});
         auto const before{Vector3f{locations[id]}};
         auto const after{before + move_direction * distance};
-        locations[id] = Vector3d{after};
+        auto const direction{vector_at(aim_directions, index)};
+        auto const planned{vector_at(planned_directions, index)};
+        if (planned != direction && size_squared(planned) > 0.f) {
+            tables_.orientations.plan(id,
+                                      Quaternion4d{to_quaternion(direction_to_rotation(planned))});
+        }
         if (before != after) {
             inputs.overlap_candidates.push_back(entity_ids[index]);
             continue;
         }
 
-        auto const direction{vector_at(aim_directions, index)};
-        auto const planned{vector_at(planned_directions, index)};
         if (direction != planned &&
             direction_to_rotation(direction) != direction_to_rotation(planned)) {
             inputs.overlap_candidates.push_back(entity_ids[index]);

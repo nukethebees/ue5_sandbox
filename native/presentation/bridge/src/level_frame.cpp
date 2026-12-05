@@ -45,7 +45,8 @@ auto frame_events(sim::SimulationFrameEvents const& events) -> presentation::Fra
              vectors(impacts.view_emission_directions()),
              impacts.sources()},
             instance_changes(events.capital_changes),
-            instance_changes(events.turret_changes)};
+            instance_changes(events.turret_changes),
+            events.blasts};
 }
 
 auto player_frame(sim::player::Sim const& player, sim::LevelReadAccess const& view)
@@ -124,6 +125,16 @@ auto level_frame(sim::LevelSim const& level) -> presentation::LevelFrame {
     auto const& health{view.entity_tables().health};
     auto const bounds{level.spatial_query_manager().entity_collision_bounds()};
     using enum sim::EntityType;
+    auto const& tables{view.entity_tables()};
+    auto const& infrastructure{view.infrastructure()};
+    auto batch = [&](sim::EntityType type) -> presentation::InfrastructureBatch {
+        return {type,
+                infrastructure.ids(type),
+                infrastructure.teams(type),
+                infrastructure.rows(type),
+                vectors(tables.locations.rows(type)),
+                tables.orientations.rows(type)};
+    };
     presentation::LevelFrame frame{
         .status = {.state = level.state(), .ticks_remaining = level.run_ticks_remaining()},
         .agents = {{{CapitalShip,
@@ -156,15 +167,22 @@ auto level_frame(sim::LevelSim const& level) -> presentation::LevelFrame {
                      vectors(view.entity_tables().velocities.rows(RepairCraft)),
                      health.const_view<RepairCraft>(),
                      repairs.teams()}}},
-        .capital_rotations = rotations(capitals.view_rotations()),
+        .capital_rotations = tables.orientations.rows(CapitalShip),
         .fighter_aim = vectors(fighters.view_aim_directions()),
         .fighter_targets = {fighters.target_ids(), vectors(fighters.view_target_locations())},
-        .turret_rotations = rotations(turrets.view_rotations()),
+        .turret_rotations = tables.orientations.rows(Turret),
         .turret_targets = {turrets.target_ids(), vectors(turrets.view_target_locations())},
         .turret_beams = view.turrets().beam_segments(),
         .repair_beams = view.repair_craft().beam_segments(),
-        .spinner_yaws = spinners.yaws(),
-        .repair_craft_rotations = rotations(repairs.view_rotations()),
+        .spinner_rotations = tables.orientations.rows(TubeSpinner),
+        .repair_craft_rotations = tables.orientations.rows(RepairCraft),
+        .infrastructure = {batch(Mine),
+                           batch(Asteroid),
+                           batch(PowerNode),
+                           batch(PointsFactory),
+                           batch(ResourceBuilding),
+                           batch(Transport)},
+        .power_links = view.economy().links(),
         .lasers = {vectors(lasers.view_locations()),
                    rotations(lasers.view_rotations()),
                    lasers.sources(),
@@ -172,6 +190,7 @@ auto level_frame(sim::LevelSim const& level) -> presentation::LevelFrame {
                    lasers.spawn_times()},
         .entity_bounds = bounds_view(bounds),
         .entity_counts = view.entity_ledger().count_alive_per_team_and_type(),
+        .bomb_location = view.ordnance().bomb_location(),
         .events = frame_events(view.frame_events())};
 
     if (auto const* player{view.player()}) {

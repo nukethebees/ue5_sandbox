@@ -17,6 +17,9 @@ inline constexpr EntityTypeSizes entity_lifetime_capacities{[] {
     capacities[EntityType::Fighter] = 500'000;
     capacities[EntityType::TubeSpinner] = 1'000;
     capacities[EntityType::RepairCraft] = 20'000;
+    for (auto type : entity_type_infrastructure_values) {
+        capacities[type] = 4096;
+    }
     return capacities;
 }()};
 
