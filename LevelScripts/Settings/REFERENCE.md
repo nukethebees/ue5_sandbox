@@ -336,6 +336,7 @@
 | --- | --- | --- |
 | `:line-colour` | `native_vector_3f` | |
 | `:line-thickness` | `float` | |
+| `:max-divisions-per-axis` | `std::int32_t` | |
 
 ## `player-ship-presentation`
 

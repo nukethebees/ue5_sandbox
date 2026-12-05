@@ -30,7 +30,8 @@
         :turret-debug-entities #f)
       :collision-grid (collision-grid-style
         :line-colour (colour "#00FFFF")
-        :line-thickness 1)
+        :line-thickness 1
+        :max-divisions-per-axis 32)
       :player-ship (player-ship-presentation
         :boost-effect-colour-intensity 75
         :engine-colour (colour "#0000FF")

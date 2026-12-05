@@ -20,6 +20,9 @@ struct TypeReader<settings::CollisionGridStyle> : RecordReader<settings::Collisi
         if constexpr (I == 1ULL) {
             check(constraints::positive, constraints::finite);
         }
+        if constexpr (I == 2ULL) {
+            check(constraints::positive);
+        }
     }
 };
 

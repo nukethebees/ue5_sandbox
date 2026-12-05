@@ -13,6 +13,7 @@
 #include <RenderingThread.h>
 #include <SceneView.h>
 
+#include <array>
 #include <utility>
 
 namespace {
@@ -25,6 +26,7 @@ class FCollisionGridSceneProxy final : public FPrimitiveSceneProxy {
                                       ioj::sim::collision::CollisionGridSpec const grid,
                                       FLinearColor const line_colour,
                                       float const line_thickness,
+                                      int32 const max_divisions_per_axis,
                                       TConstArrayView<FBox3f> const entity_bounds,
                                       TConstArrayView<FBox3f> const static_bounds,
                                       float const collision_bounds_max_draw_distance,
@@ -38,7 +40,7 @@ class FCollisionGridSceneProxy final : public FPrimitiveSceneProxy {
         , collision_bounds_max_draw_distance_{collision_bounds_max_draw_distance}
         , show_collision_bounds_{show_collision_bounds} {
         if (show_grid) {
-            grid_lines_ = ioj::make_collision_grid_lines(grid);
+            grid_lines_ = ioj::make_collision_grid_lines(grid, max_divisions_per_axis);
         }
         bWillEverBeLit = false;
     }
@@ -168,30 +170,45 @@ class FCollisionGridSceneProxy final : public FPrimitiveSceneProxy {
 }
 
 namespace ioj {
-auto make_collision_grid_lines(sim::collision::CollisionGridSpec const grid)
-    -> TArray<FCollisionGridLine> {
+auto make_collision_grid_lines(sim::collision::CollisionGridSpec const grid,
+                               int32 const max_divisions_per_axis) -> TArray<FCollisionGridLine> {
+    check(max_divisions_per_axis > 0);
     TArray<FCollisionGridLine> lines;
-    auto const min{-FVector{to_unreal(sim::collision::grid_half_size(grid))}};
+    FVector const extent{to_unreal(sim::collision::grid_half_size(grid))};
+    std::array<int64, 3> strides{1, 1, 1};
+    for (int axis{}; axis < 3; ++axis) {
+        while (strides[axis] * max_divisions_per_axis < grid.dimensions[axis]) {
+            strides[axis] *= 2;
+        }
+    }
+
     for (int axis{}; axis < 3; ++axis) {
         auto const u{(axis + 1) % 3};
         auto const v{(axis + 2) % 3};
         auto const width{grid.dimensions[u]};
         auto const height{grid.dimensions[v]};
-        auto const add_line{[&](int column, int row) {
-            auto start{min};
-            start[u] += static_cast<double>(column) * grid.cell_dimensions[u];
-            start[v] += static_cast<double>(row) * grid.cell_dimensions[v];
+        auto const add_line{[&](double u_position, double v_position) {
+            auto start{-extent};
+            start[u] = u_position;
+            start[v] = v_position;
             auto end{start};
-            end[axis] = -min[axis];
+            end[axis] = extent[axis];
             lines.Add({start, end});
         }};
-        for (int column{}; column <= width; ++column) {
-            add_line(column, 0);
-            add_line(column, height);
+        add_line(-extent[u], -extent[v]);
+        add_line(-extent[u], extent[v]);
+        add_line(extent[u], -extent[v]);
+        add_line(extent[u], extent[v]);
+
+        for (int64 column{strides[u]}; column < width; column += strides[u]) {
+            auto const position{static_cast<double>(column) * grid.cell_dimensions[u] - extent[u]};
+            add_line(position, -extent[v]);
+            add_line(position, extent[v]);
         }
-        for (int row{1}; row < height; ++row) {
-            add_line(0, row);
-            add_line(width, row);
+        for (int64 row{strides[v]}; row < height; row += strides[v]) {
+            auto const position{static_cast<double>(row) * grid.cell_dimensions[v] - extent[v]};
+            add_line(-extent[u], position);
+            add_line(extent[u], position);
         }
     }
     return lines;
@@ -223,6 +240,7 @@ void UCollisionGridVisualizationComponent::configure(
         grid_ = settings->grid;
         line_colour_ = settings->line_colour;
         line_thickness_ = settings->line_thickness;
+        max_divisions_per_axis_ = settings->max_divisions_per_axis;
     } else {
         grid_ = {};
     }
@@ -283,6 +301,7 @@ auto UCollisionGridVisualizationComponent::CreateSceneProxy() -> FPrimitiveScene
                                         grid_,
                                         line_colour_,
                                         line_thickness_,
+                                        max_divisions_per_axis_,
                                         entity_bounds_,
                                         static_bounds_,
                                         collision_bounds_max_draw_distance_,

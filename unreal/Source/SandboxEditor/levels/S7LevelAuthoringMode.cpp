@@ -301,7 +301,8 @@ void US7LevelAuthoringMode::apply_collision_preview(ioj::settings::Settings cons
         return;
     }
     if (collision_overlays_.grid) {
-        grid_lines_ = ioj::make_collision_grid_lines(grid);
+        grid_lines_ = ioj::make_collision_grid_lines(
+            grid, settings.presentation.collision_grid.max_divisions_per_axis);
     }
     if (collision_overlays_.bounds) {
         entity_bounds_.Emplace(ioj::sim::make_entity_bounds(settings.entity_geometry));

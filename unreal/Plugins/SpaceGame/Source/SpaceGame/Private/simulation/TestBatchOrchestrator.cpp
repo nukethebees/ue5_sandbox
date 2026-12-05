@@ -254,6 +254,7 @@ auto ATestBatchOrchestrator::initialize_level(presentation::LevelInit const& lev
     collision_grid_settings_.grid = level.grid;
     collision_grid_settings_.line_colour = to_linear_colour(collision_grid.line_colour);
     collision_grid_settings_.line_thickness = collision_grid.line_thickness;
+    collision_grid_settings_.max_divisions_per_axis = collision_grid.max_divisions_per_axis;
     refresh_collision_grid_visualization();
     if (is_presentation_enabled()) {
         presentation_host_.initialise(

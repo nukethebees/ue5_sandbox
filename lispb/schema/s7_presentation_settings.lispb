@@ -76,6 +76,7 @@
     :generate-s7-reader true :generate-s7-writer true :s7-tag "collision-grid-style"
     (member line_colour @native_vector_3f :initializer "0., 1., 1." :finite true)
     (member line_thickness float :initializer 1.f :finite true :positive true)
+    (member max_divisions_per_axis std::int32_t :initializer 32 :positive true)
     (projections (cpp))))
 
 (module presentation_energy_bomb
