@@ -158,6 +158,8 @@ Economy::Economy(EconomySettings const& config,
     , node_positions_{&memory} {
     sockets_[EntityType::PowerNode] = Vector3f{geometry.power_node_power_socket.location};
     sockets_[EntityType::Turret] = Vector3f{geometry.turret_power_socket.location};
+    sockets_[EntityType::MissilePlatform] =
+        Vector3f{geometry.missile_platform_power_socket.location};
     sockets_[EntityType::PointsFactory] = Vector3f{geometry.points_factory_power_socket.location};
     sockets_[EntityType::ResourceBuilding] =
         Vector3f{geometry.resource_building_power_socket.location};
@@ -175,8 +177,10 @@ auto Economy::turret_power_changed(EntityId turret) const -> bool {
 void Economy::connect(
     EntityId source, EntityId destination, Team team, Vector3f start, Vector3f end) {
     links_.push_back({source, destination});
-    auto const radius{destination.entity_type() == EntityType::Turret ? settings_.turret_link_radius
-                                                                      : settings_.link_radius};
+    auto const type{destination.entity_type()};
+    auto const radius{type == EntityType::Turret || type == EntityType::MissilePlatform
+                          ? settings_.turret_link_radius
+                          : settings_.link_radius};
     beams_.push_back({start, end, team, radius});
 }
 
@@ -185,6 +189,7 @@ void Economy::prepare(LevelReadAccess level, SpatialQueryManager const& spatial)
     bool changed{};
     for (auto type : {EntityType::PowerNode,
                       EntityType::Turret,
+                      EntityType::MissilePlatform,
                       EntityType::PointsFactory,
                       EntityType::ResourceBuilding}) {
         auto const live{type == EntityType::Turret ? level.turrets().num_instances()
@@ -232,6 +237,7 @@ void Economy::rebuild_power(LevelReadAccess level) {
     previous_turrets_.swap(powered_[EntityType::Turret]);
     for (auto type : {EntityType::PowerNode,
                       EntityType::Turret,
+                      EntityType::MissilePlatform,
                       EntityType::PointsFactory,
                       EntityType::ResourceBuilding}) {
         powered_[type].assign(economy_detail::word_count(issued[type]), 0);
@@ -321,6 +327,13 @@ void Economy::rebuild_power(LevelReadAccess level) {
         }
     }
     network_link_count_ = beams_.size();
+    auto const platform_positions{tables.locations.const_view(EntityType::MissilePlatform)};
+    for (auto const& entity : storage.rows(EntityType::MissilePlatform)) {
+        supply(entity.id,
+               entity.team,
+               Quaternion4d{to_quaternion(entity.rotation)},
+               platform_positions[entity.id]);
+    }
     auto const turrets{level.turrets().get_entities()};
     auto const ids{turrets.entity_ids()};
     auto const teams{turrets.teams()};

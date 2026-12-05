@@ -40,7 +40,9 @@ TEST(NativeEnums, EntityTypeNamesAndSerializedNamesRemainStable) {
                                      PowerNode,
                                      PointsFactory,
                                      ResourceBuilding,
-                                     Transport},
+                                     Transport,
+                                     MissilePlatform,
+                                     Missile},
                           std::array{"player_ship",
                                      "turret",
                                      "capital_ship",
@@ -52,8 +54,10 @@ TEST(NativeEnums, EntityTypeNamesAndSerializedNamesRemainStable) {
                                      "power_node",
                                      "points_factory",
                                      "resource_building",
-                                     "transport"});
-    EXPECT_EQ(enum_count<EntityType>(), 12U);
+                                     "transport",
+                                     "missile_platform",
+                                     "missile"});
+    EXPECT_EQ(enum_count<EntityType>(), 14U);
 }
 
 TEST(NativeEnums, ExpressionKindsPreserveNumericValuesAndSerializedNames) {

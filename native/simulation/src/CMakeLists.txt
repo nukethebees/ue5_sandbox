@@ -169,6 +169,7 @@ target_sources(native-simulation
     overlap_handler.cpp
     infrastructure/economy.cpp
     ordnance/sim.cpp
+    ordnance/platforms.cpp
     infrastructure/entities.cpp
     ../include/ioj/sim/infrastructure/entities.h
     ../include/ioj/sim/ordnance/sim.h

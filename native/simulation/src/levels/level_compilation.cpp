@@ -41,6 +41,8 @@ auto infrastructure_type(EntityArchetype const archetype) -> sim::EntityType {
             return sim::EntityType::ResourceBuilding;
         case EntityArchetype::Transport:
             return sim::EntityType::Transport;
+        case EntityArchetype::MissilePlatform:
+            return sim::EntityType::MissilePlatform;
         default:
             fatal_error("Unsupported infrastructure archetype");
     }

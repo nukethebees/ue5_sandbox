@@ -113,7 +113,8 @@ struct CollisionUniformGrid {
                      Vector3f moving_half_extent,
                      TraceHits::CompactView const& hits,
                      std::span<EntityId const> ignored_entities = {},
-                     TraceEntityFilter entity_filter = TraceEntityFilter::None) const;
+                     TraceEntityFilter entity_filter = TraceEntityFilter::None,
+                     std::span<EntityId const> ignored_launchers = {}) const;
   private:
     void begin_entity_grid();
     // Allocate output rows before binding the writer; keep storage fixed until writing finishes.
@@ -152,7 +153,8 @@ struct CollisionUniformGrid {
     void trace_aabbs_impl(LineTraceBatch traces,
                           TraceHits::CompactView hits,
                           std::span<EntityId const> ignored_entities,
-                          Vector3f moving_half_extent) const;
+                          Vector3f moving_half_extent,
+                          std::span<EntityId const> ignored_launchers = {}) const;
 
     /* **************************************** */
     // State

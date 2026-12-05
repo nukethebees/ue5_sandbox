@@ -55,7 +55,8 @@ TaskManager::TaskManager(std::pmr::memory_resource& resource)
     , squad_defence_cells_{&resource}
     , defence_tasks_{make_enum_array<Team>(
           [&resource] { return std::pmr::vector<DefenceTask>{&resource}; })}
-    , capital_repair_tasks_{&resource} {
+    , capital_repair_tasks_{&resource}
+    , missile_orders_{&resource} {
     static_cast<void>(add_task({Instruction::make_idle(), jump_to_idle}));
 }
 
@@ -116,6 +117,7 @@ inline constexpr auto kill_points{[] {
     points[EntityType::PointsFactory] = 12;
     points[EntityType::ResourceBuilding] = 8;
     points[EntityType::Transport] = 4;
+    points[EntityType::MissilePlatform] = 6;
     return points;
 }()};
 
@@ -375,6 +377,41 @@ auto value_objectives(TaskAllocationContext const ctx, std::span<KillTarget> con
     return has_objective;
 }
 
+void plan_missile_orders(TaskAllocationContext ctx,
+                         std::span<KillTarget const> targets,
+                         TeamArray<bool> const& has_objective,
+                         std::pmr::vector<ordnance::MissileOrder>& orders) {
+    auto const& locations{ctx.level.entity_tables().locations};
+    auto const& relations{ctx.level.relationships()};
+    for (auto const& platform : ctx.ready_platforms) {
+        EntityId best{};
+        TaskValue best_value{};
+        auto best_distance{std::numeric_limits<double>::infinity()};
+        for (auto const& target : targets) {
+            if (target.id.entity_type() == EntityType::Missile ||
+                !relations.hostile(platform.team, target.owner)) {
+                continue;
+            }
+            auto const value{target.value_for(platform.team, has_objective[platform.team])};
+            if (value <= 0 || value < best_value) {
+                continue;
+            }
+            auto const position{locations.const_view(target.id.entity_type())[target.id]};
+            auto const distance{size_squared(position - platform.position)};
+            if (distance <= platform.range_squared &&
+                (value > best_value || distance < best_distance ||
+                 (distance == best_distance && target.id < best))) {
+                best = target.id;
+                best_value = value;
+                best_distance = distance;
+            }
+        }
+        if (best.is_valid()) {
+            orders.push_back({platform.launcher, best});
+        }
+    }
+}
+
 struct KillObjective {
     auto needs_force(Team team, TeamRelationships const& relationships) const -> bool {
         return relationships.hostile(team, owner) && values[team] > 0 &&
@@ -616,6 +653,7 @@ auto select_member(KillObjective const& objective,
 }
 
 void TaskManager::allocate(TaskAllocationContext const ctx) {
+    missile_orders_.clear();
     --allocation_countdown_;
     if (allocation_countdown_ != 0) {
         return;
@@ -635,6 +673,7 @@ void TaskManager::allocate(TaskAllocationContext const ctx) {
     auto const& relationships{ctx.level.relationships()};
     task_manager_detail::value_retaliation(ledger, relationships, targets);
     auto const has_objective{task_manager_detail::value_objectives(ctx, targets)};
+    task_manager_detail::plan_missile_orders(ctx, targets, has_objective, missile_orders_);
     auto objectives{task_manager_detail::group_objectives(
         targets, squads, has_objective, ctx.scratch_resource)};
 

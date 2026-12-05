@@ -6,6 +6,7 @@
 
 #include <gtest/gtest.h>
 
+#include <algorithm>
 #include <array>
 #include <filesystem>
 #include <memory_resource>
@@ -178,5 +179,185 @@ TEST(Ordnance, TeamlessAsteroidCanSpawnFromAnAuthoredTimer) {
     ASSERT_EQ(asteroids.size(), 1u);
     EXPECT_TRUE(view.infrastructure().teams(EntityType::Asteroid).empty());
     EXPECT_EQ(view.entity_tables().health.health(asteroids[0]), Health{1});
+}
+
+auto missile_scenario() -> SimulationScenario {
+    SimulationScenario data;
+    data.runtime.clock_settings.tick_rate = Frequency::make(8);
+    data.runtime.collision.grid_spec = {{64, 64, 8}, {{16.f, 16.f, 64.f}}};
+    for (auto type : EnumTraits<EntityType>::values) {
+        data.runtime.collision.entity_bounds.set_half_extents(type, {3.f, 3.f, 3.f});
+    }
+    data.runtime.relationships.set(Team::Blue, Team::Red, TeamRelation::Hostile);
+    data.runtime.entity_geometry.missile_platform_power_socket = {};
+    data.runtime.entity_geometry.missile_platform_fire_socket = {};
+    data.runtime.entity_geometry.power_node_power_socket = {};
+    data.runtime.economy.link_damage_per_tick = 0;
+    auto& settings{data.runtime.ordnance};
+    settings.platform_start_stagger = 0.f;
+    settings.platform_cooldown = 0.f;
+    settings.missile_speed = 160.f;
+    settings.missile_radius = 15.f;
+    settings.missile_damage = 40;
+    using Archetype = levels::EntityArchetype;
+    data.entities.push_back({.id = levels::EntityId{"launcher"},
+                             .archetype = Archetype::MissilePlatform,
+                             .team = Team::Blue});
+    add_test_generator(data, {0.f, 100.f, 0.f}, Team::Blue, 200.f);
+    data.entities.push_back({.id = levels::EntityId{"target"},
+                             .archetype = Archetype::PointsFactory,
+                             .team = Team::Red,
+                             .position = {300., 0., 0.}});
+    return data;
+}
+
+TEST(Ordnance, MissileLeavesLauncherHullAndDetonatesOnTheClosestStaticWall) {
+    auto data{missile_scenario()};
+    data.runtime.collision.static_bounds.add({46.f, -5.f, -5.f}, {48.f, 5.f, 5.f});
+    data.entities.push_back({.id = levels::EntityId{"bystander"},
+                             .archetype = levels::EntityArchetype::PointsFactory,
+                             .team = Team::Blue,
+                             .position = {43., 12., 0.},
+                             .health = settings::PositiveHealth{Health{100}}});
+    LevelSim simulation{std::move(data).compile(), *std::pmr::new_delete_resource()};
+    simulation.start();
+    auto const dt{simulation.clock().tick_period()};
+    simulation.advance(2 * dt);
+    auto const view{simulation.read_access()};
+    auto const missiles{view.infrastructure().ids(EntityType::Missile)};
+    ASSERT_EQ(missiles.size(), 1u);
+    auto const missile{missiles[0]};
+    auto const bounds{LevelSimTestAccess::spatial_queries(simulation).entity_collision_bounds()};
+    EXPECT_TRUE(std::ranges::contains(bounds.entity_ids(), missile));
+    EXPECT_NEAR(
+        view.entity_tables().locations.const_view<EntityType::Missile>()[missile].x(), 20., 0.001);
+    simulation.advance(2 * dt);
+    auto const& blasts{view.frame_events().blasts};
+    ASSERT_EQ(blasts.size(), 1u);
+    EXPECT_EQ(blasts[0].kind, ordnance::BlastKind::Missile);
+    EXPECT_NEAR(blasts[0].location.x(), 43.f, 0.001f);
+    EXPECT_TRUE(view.infrastructure().ids(EntityType::Missile).empty());
+    EXPECT_EQ(view.entity_tables().health.health(EntityId{1, EntityType::PointsFactory}),
+              Health{60});
+}
+
+TEST(Ordnance, InterceptedMissileBlastsOnceAndCreditsItsRetiredLauncher) {
+    auto data{missile_scenario()};
+    data.entities.push_back({.id = levels::EntityId{"bystander"},
+                             .archetype = levels::EntityArchetype::PointsFactory,
+                             .team = Team::Green,
+                             .position = {40., 12., 0.},
+                             .health = settings::PositiveHealth{Health{40}}});
+    LevelSim simulation{std::move(data).compile(), *std::pmr::new_delete_resource()};
+    simulation.start();
+    auto const dt{simulation.clock().tick_period()};
+    simulation.advance(2 * dt);
+    auto const view{simulation.read_access()};
+    auto const missiles{view.infrastructure().ids(EntityType::Missile)};
+    ASSERT_EQ(missiles.size(), 1u);
+    auto const missile{missiles[0]};
+    EntityId const launcher{0, EntityType::MissilePlatform};
+    EntityId const defender{0, EntityType::PointsFactory};
+    auto& damage{LevelSimTestAccess::damage_queue(simulation)};
+    damage.add(missile, view.entity_tables().health.health(missile).value(), defender);
+    damage.add(launcher, view.entity_tables().health.health(launcher).value(), defender);
+    simulation.advance(dt);
+    EXPECT_TRUE(view.infrastructure().ids(EntityType::Missile).empty());
+    EXPECT_TRUE(view.infrastructure().ids(EntityType::MissilePlatform).empty());
+    EXPECT_TRUE(view.frame_events().blasts.empty());
+    simulation.advance(2 * dt);
+    auto const& blasts{view.frame_events().blasts};
+    ASSERT_EQ(blasts.size(), 1u);
+    EXPECT_EQ(blasts[0].kind, ordnance::BlastKind::Missile);
+    EXPECT_NEAR(blasts[0].location.x(), 40.f, 0.001f);
+    EXPECT_EQ(view.entity_ledger().kills(launcher), 1u);
+    EXPECT_EQ(view.entity_ledger().kills(defender), 2u);
+}
+
+TEST(Ordnance, MissileLosingItsTargetDetonatesAtItsLastPosition) {
+    auto data{missile_scenario()};
+    LevelSim simulation{std::move(data).compile(), *std::pmr::new_delete_resource()};
+    simulation.start();
+    auto const dt{simulation.clock().tick_period()};
+    simulation.advance(2 * dt);
+    auto const view{simulation.read_access()};
+    EntityId const target{0, EntityType::PointsFactory};
+    LevelSimTestAccess::damage_queue(simulation)
+        .add(target, view.entity_tables().health.health(target).value(), {});
+    simulation.advance(dt);
+    ASSERT_EQ(view.infrastructure().ids(EntityType::Missile).size(), 1u);
+    simulation.advance(dt);
+    auto const& blasts{view.frame_events().blasts};
+    ASSERT_EQ(blasts.size(), 1u);
+    EXPECT_NEAR(blasts[0].location.x(), 40.f, 0.001f);
+    EXPECT_TRUE(view.infrastructure().ids(EntityType::Missile).empty());
+}
+
+TEST(Ordnance, OpposingMissilesCollideEnRouteToTheirTargets) {
+    auto data{missile_scenario()};
+    using Archetype = levels::EntityArchetype;
+    data.entities.push_back({.id = levels::EntityId{"red-launcher"},
+                             .archetype = Archetype::MissilePlatform,
+                             .team = Team::Red,
+                             .position = {60., 0., 0.},
+                             .rotation = {0., 180., 0.}});
+    add_test_generator(data, {60.f, 100.f, 0.f}, Team::Red, 200.f);
+    data.entities.push_back({.id = levels::EntityId{"blue-target"},
+                             .archetype = Archetype::PointsFactory,
+                             .team = Team::Blue,
+                             .position = {-300., 0., 0.}});
+    LevelSim simulation{std::move(data).compile(), *std::pmr::new_delete_resource()};
+    simulation.start();
+    auto const dt{simulation.clock().tick_period()};
+    simulation.advance(2 * dt);
+    auto const view{simulation.read_access()};
+    ASSERT_EQ(view.infrastructure().ids(EntityType::Missile).size(), 2u);
+    simulation.advance(dt);
+    auto const& blasts{view.frame_events().blasts};
+    ASSERT_EQ(blasts.size(), 2u);
+    auto const x0{blasts[0].location.x()};
+    auto const x1{blasts[1].location.x()};
+    EXPECT_NEAR(std::min(x0, x1), 26.f, .001f);
+    EXPECT_NEAR(std::max(x0, x1), 34.f, .001f);
+    EXPECT_TRUE(view.infrastructure().ids(EntityType::Missile).empty());
+}
+
+TEST(Ordnance, MissileFollowsAMovingTargetAndCreditsItsLauncherOnImpact) {
+    auto data{missile_scenario()};
+    data.entities.pop_back();
+    add_capital_spawn(
+        data, {300.f, 0.f, 0.f}, Team::Red, 60.f, 60.f, settings::PositiveHealth{Health{40}});
+    LevelSim simulation{std::move(data).compile(), *std::pmr::new_delete_resource()};
+    simulation.start();
+    auto const dt{simulation.clock().tick_period()};
+    simulation.advance(2 * dt);
+    auto const view{simulation.read_access()};
+    auto const ids{view.infrastructure().ids(EntityType::Missile)};
+    ASSERT_EQ(ids.size(), 1u);
+    auto const missile{ids[0]};
+    EntityId const target{0, EntityType::CapitalShip};
+    auto const velocity{LevelSimTestAccess::velocities(simulation).view<EntityType::CapitalShip>()};
+    velocity.set(target, {0., 80., 0.});
+    simulation.advance(2 * dt);
+    velocity.set(target, {});
+    EXPECT_GT(view.entity_tables().velocities.const_view<EntityType::Missile>()[missile].y(), 0.);
+    simulation.advance(2.);
+    ASSERT_EQ(view.frame_events().blasts.size(), 1u);
+    EXPECT_TRUE(view.infrastructure().ids(EntityType::Missile).empty());
+    EXPECT_FALSE(view.entity_tables().lookups.has_live_handle(target));
+    EXPECT_EQ(view.entity_ledger().kills(EntityId{0, EntityType::MissilePlatform}), 1u);
+}
+
+TEST(Ordnance, MissileTimeoutStopsItsFlightBetweenTickBoundaries) {
+    auto data{missile_scenario()};
+    data.runtime.ordnance.missile_lifetime = 0.2f;
+    LevelSim simulation{std::move(data).compile(), *std::pmr::new_delete_resource()};
+    simulation.start();
+    simulation.advance(3 * simulation.clock().tick_period());
+    auto const view{simulation.read_access()};
+    auto const& blasts{view.frame_events().blasts};
+    ASSERT_EQ(blasts.size(), 1u);
+    EXPECT_NEAR(blasts[0].location.x(), 32.f, 0.001f);
+    EXPECT_TRUE(view.infrastructure().ids(EntityType::Missile).empty());
 }
 }

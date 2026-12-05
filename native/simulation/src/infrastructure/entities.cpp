@@ -12,8 +12,10 @@
 #include <cassert>
 
 namespace ioj::sim {
-InfrastructureEntities::InfrastructureEntities(std::pmr::memory_resource& memory)
-    : groups_{make_enum_array<EntityType>([&memory] { return Group{memory}; })} {}
+InfrastructureEntities::InfrastructureEntities(Health missile_health,
+                                               std::pmr::memory_resource& memory)
+    : groups_{make_enum_array<EntityType>([&memory] { return Group{memory}; })}
+    , missile_health_{missile_health} {}
 
 auto InfrastructureEntities::default_health(EntityType const type) -> Health {
     switch (type) {
@@ -23,6 +25,7 @@ auto InfrastructureEntities::default_health(EntityType const type) -> Health {
             return Health{1};
         case EntityType::Transport:
             return Health{100};
+        case EntityType::MissilePlatform:
         case EntityType::PowerNode:
         case EntityType::PointsFactory:
         case EntityType::ResourceBuilding:
@@ -30,6 +33,17 @@ auto InfrastructureEntities::default_health(EntityType const type) -> Health {
         default:
             fatal_error("Unsupported infrastructure entity type");
     }
+}
+
+auto InfrastructureEntities::spawn_missile(Team team,
+                                           Transform3d const& muzzle,
+                                           SpawnContext context) -> EntityId {
+    InfrastructureSpawn missile{};
+    missile.entity.team = team;
+    missile.entity.rotation = Rotator3f{muzzle.rotator()};
+    missile.position = muzzle.location;
+    missile.health = missile_health_;
+    return spawn(EntityType::Missile, missile, context);
 }
 
 auto InfrastructureEntities::spawn(EntityType const type,
@@ -50,7 +64,7 @@ auto InfrastructureEntities::spawn(EntityType const type,
     group.rows.push_back(entity);
     context.tables.locations.initialise(id, spawn.position);
     context.tables.orientations.initialise(id, Quaternion4d{to_quaternion(entity.rotation)});
-    if (type == EntityType::Transport) {
+    if (VelocityTable::is_supported_type(type)) {
         context.tables.velocities.initialise(id);
     }
     if (is_damageable(type)) {
@@ -64,8 +78,11 @@ void InfrastructureEntities::publish(EntityTables& tables) const {
         auto const& group{groups_[type]};
         auto& lookup{tables.lookups.for_type(type)};
         if (is_damageable(type)) {
-            lookup.publish_rows(
-                group.ids, group.teams, tables.health.const_view(type), default_health(type));
+            lookup.publish_rows(group.ids,
+                                group.teams,
+                                tables.health.const_view(type),
+                                type == EntityType::Missile ? missile_health_
+                                                            : default_health(type));
         } else {
             lookup.publish_rows(group.ids, group.teams);
         }

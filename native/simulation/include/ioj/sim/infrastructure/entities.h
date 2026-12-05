@@ -4,6 +4,7 @@
 #include <ioj/sim/entities/health.h>
 #include <ioj/sim/infrastructure/entity.h>
 #include <ioj/sim/levels/level_entity_ref.h>
+#include <ioj/transform3d.h>
 #include <ioj/vector_value_math.h>
 
 #include <memory_resource>
@@ -25,9 +26,10 @@ struct InfrastructureSpawn {
 
 class InfrastructureEntities {
   public:
-    explicit InfrastructureEntities(std::pmr::memory_resource& memory);
+    InfrastructureEntities(Health missile_health, std::pmr::memory_resource& memory);
 
     static auto default_health(EntityType type) -> Health;
+    auto spawn_missile(Team team, Transform3d const& muzzle, SpawnContext context) -> EntityId;
     auto spawn(EntityType type, InfrastructureSpawn const& spawn, SpawnContext context) -> EntityId;
     void publish(EntityTables& tables) const;
     void resolve(EntityTables& tables,
@@ -54,5 +56,6 @@ class InfrastructureEntities {
         std::pmr::vector<std::uint32_t> removals;
     };
     EnumArray<Group, EntityType> groups_;
+    Health missile_health_;
 };
 }

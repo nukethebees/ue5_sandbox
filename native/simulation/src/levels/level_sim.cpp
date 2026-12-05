@@ -6,6 +6,7 @@
 #include <ioj/sim/expressions/expr_evaluation_context.h>
 #include <ioj/sim/fighters/phase_interface.h>
 #include <ioj/sim/lasers/phase_interface.h>
+#include <ioj/sim/levels/spawn_context.h>
 #include <ioj/sim/phase_checks.h>
 #include <ioj/sim/player/phase_interface.h>
 #include <ioj/sim/profiling.h>
@@ -32,9 +33,11 @@ LevelSim::LevelSim(LevelSimInitData data, std::pmr::memory_resource& memory,
           data.tick_memory_capacity_bytes,
           data.phase_memory_capacity_bytes,
       }
+    , infrastructure_{Health{data.ordnance.missile_health}, memory_manager_.level_memory()}
     , relationships_{data.relationships}
     , economy_{data.economy, data.entity_geometry, memory_manager_.level_memory()}
     , ordnance_{data.ordnance, memory_manager_.level_memory()}
+    , missile_platforms_{data.ordnance, data.entity_geometry, memory_manager_.level_memory()}
     , overlap_handler_{data.collision.overlap_response.damage_per_overlap_detection}
     , overlap_candidates_{&memory_manager_.level_memory()}
     , repair_craft_simulation_{data.repair_craft, memory_manager_.level_memory()}
@@ -234,6 +237,11 @@ void LevelSim::advance_tick(float const tick_period) {
         auto const spawn_context{level_spawn_context()};
         event_manager_.dispatch_preparation(spawn_manager_, spawn_context);
         spawn_manager_.commit_carrier_launches(spawn_context);
+        for (auto const& launch : missile_platforms_.pending_launches()) {
+            auto const id{infrastructure_.spawn_missile(
+                launch.team, launch.muzzle, {entity_tables_, entity_ledger_, clock_})};
+            ordnance_.launch_missile(id, launch.launcher, launch.target);
+        }
 
         lasers_phase.commit_spawns({clock_});
 
@@ -254,6 +262,7 @@ void LevelSim::advance_tick(float const tick_period) {
 
         refresh_spatial_index();
         economy_.prepare(read_access(), spatial_queries_);
+        missile_platforms_.prepare(read_access(), tick_period);
     }
 
     {
@@ -282,6 +291,7 @@ void LevelSim::advance_tick(float const tick_period) {
                     .entities = spawn_manager_.entity_ids(),
                     .executors = entity_tables_.executors,
                     .scratch_resource = phase_memory,
+                    .ready_platforms = missile_platforms_.ready(),
                 });
 
                 spawn_manager_.queue_fighter_spawns(
@@ -392,6 +402,14 @@ void LevelSim::advance_tick(float const tick_period) {
                                                         spatial_queries_.local_entity_bounds(),
                                                         overlap_candidates_);
                 economy_.act(read_access(), tick_period, entity_tables_, points_);
+                missile_platforms_.aim_and_launch(
+                    read_access(), entity_tables_, tick_period, task_manager_.missile_orders());
+                ordnance_.guide_missiles(infrastructure_.ids(EntityType::Missile),
+                                         tick_period,
+                                         spatial_queries_,
+                                         entity_tables_,
+                                         damage_queue_,
+                                         phase_memory);
                 auto const transports{infrastructure_.ids(EntityType::Transport)};
                 overlap_candidates_.insert(
                     overlap_candidates_.end(), transports.begin(), transports.end());
@@ -466,6 +484,7 @@ void LevelSim::advance_tick(float const tick_period) {
                 {
                     SANDBOX_PROFILE_SCOPE("LevelSim::advance::publish_entity_deaths");
                     auto const count{deaths.num() - first_death};
+                    ordnance_.collect_missile_deaths(deaths.const_view(first_death, count));
                     auto const tick{clock_.get_completed_ticks()};
                     entity_ledger_.record_deaths(deaths.const_view(first_death, count), tick);
                 }

@@ -287,6 +287,8 @@ inline auto observe_entity(CollisionAgentStorage const& owners, EntityId const i
         case EntityType::PointsFactory:
         case EntityType::ResourceBuilding:
         case EntityType::Transport:
+        case EntityType::MissilePlatform:
+        case EntityType::Missile:
             return {};
     }
     return EntityObservation{Vector3f{owners.entity_tables.locations.const_view(type)[id]},

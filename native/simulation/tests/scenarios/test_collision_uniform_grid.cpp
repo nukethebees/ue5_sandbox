@@ -280,7 +280,7 @@ auto count_memberships(collision::CollisionUniformGrid const& grid,
 }
 }
 
-TEST(WorldlessSpaceGameSimulation, CollisionUniformGridContainsAllEntityTypes) {
+TEST(WorldlessSpaceGameSimulation, CollisionUniformGridContainsAllAuthoredEntityTypes) {
     auto const config{tests::make_fixture()};
     tests::SimulationScenario data{tests::make_simulation_data(config)};
     data.runtime.economy.link_damage_per_tick = 0;
@@ -306,7 +306,8 @@ TEST(WorldlessSpaceGameSimulation, CollisionUniformGridContainsAllEntityTypes) {
                                  Archetype::PowerNode,
                                  Archetype::PointsFactory,
                                  Archetype::ResourceBuilding,
-                                 Archetype::Transport}) {
+                                 Archetype::Transport,
+                                 Archetype::MissilePlatform}) {
         auto const index{data.entities.size()};
         auto& spawn{data.entities.emplace_back(levels::EntitySpawnDefinition{
             .id = levels::EntityId{"structure-" + std::to_string(index)},
@@ -338,6 +339,10 @@ TEST(WorldlessSpaceGameSimulation, CollisionUniformGridContainsAllEntityTypes) {
     expected_ids[EntityType::RepairCraft] = repair_ids[0];
     auto const& infrastructure{simulation.read_access().infrastructure()};
     for (auto const type : entity_type_infrastructure_values) {
+        if (type == EntityType::Missile) {
+            continue;
+        }
+
         auto const ids{infrastructure.ids(type)};
         ASSERT_EQ(ids.size(), 1u) << to_string(type);
         expected_ids[type] = ids.front();
@@ -347,6 +352,10 @@ TEST(WorldlessSpaceGameSimulation, CollisionUniformGridContainsAllEntityTypes) {
     auto const& entity_aabbs{spatial_queries.local_entity_bounds()};
 
     for (auto const entity_type : EnumTraits<EntityType>::values) {
+        if (entity_type == EntityType::Missile) {
+            continue;
+        }
+
         auto const id{expected_ids[entity_type]};
         auto const& tables{simulation.entity_tables()};
         ASSERT_TRUE(tables.lookups.has_live_handle(id)) << to_string(entity_type);

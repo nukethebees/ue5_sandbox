@@ -20,6 +20,7 @@ inline constexpr EntityTypeSizes entity_lifetime_capacities{[] {
     for (auto type : entity_type_infrastructure_values) {
         capacities[type] = 4096;
     }
+    capacities[EntityType::Missile] = 100'000;
     return capacities;
 }()};
 

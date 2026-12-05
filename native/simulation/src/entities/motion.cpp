@@ -11,7 +11,8 @@ void integrate_motion(EntityTables& tables, double dt) {
                       EntityType::Fighter,
                       EntityType::CapitalShip,
                       EntityType::RepairCraft,
-                      EntityType::Transport}) {
+                      EntityType::Transport,
+                      EntityType::Missile}) {
         auto const positions{tables.locations.view(type).columns};
         if (type == EntityType::PlayerShip && !positions[0].empty() &&
             is_dead(tables.health.health(EntityId{0, type}))) {

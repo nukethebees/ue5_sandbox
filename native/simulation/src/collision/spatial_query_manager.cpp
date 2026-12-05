@@ -293,14 +293,16 @@ void SpatialQueryManager::sweep_closest_aabbs(
     Vector3f const moving_half_extent,
     TraceHits::CompactView const out_hits,
     std::span<EntityId const> const ignored_entities,
-    collision::TraceEntityFilter const entity_filter) const {
+    collision::TraceEntityFilter const entity_filter,
+    std::span<EntityId const> const ignored_launchers) const {
     SANDBOX_PROFILE_SCOPE("SpatialQueryManager::sweep_closest_aabbs");
 
     collision_system_.uniform_grid_.sweep_aabbs(LineTraceBatch{start_locations, end_locations},
                                                 moving_half_extent,
                                                 out_hits,
                                                 ignored_entities,
-                                                entity_filter);
+                                                entity_filter,
+                                                ignored_launchers);
 }
 
 /* **************************************** */
@@ -335,6 +337,7 @@ auto SpatialQueryManager::collect_non_team_entities_in_range(
                                          [this, team](EntityId id, EntityInstanceHandle handle) {
                                              return id.entity_type() != EntityType::Mine &&
                                                     id.entity_type() != EntityType::Asteroid &&
+                                                    id.entity_type() != EntityType::Missile &&
                                                     relationships_.hostile(team, handle.team());
                                          });
     }

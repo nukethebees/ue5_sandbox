@@ -190,7 +190,9 @@ void CollisionUniformGrid::rebuild_entity_grid(EntityAABBs const& entity_aabbs,
                             EntityType::PowerNode,
                             EntityType::PointsFactory,
                             EntityType::ResourceBuilding,
-                            EntityType::Transport}) {
+                            EntityType::Transport,
+                            EntityType::MissilePlatform,
+                            EntityType::Missile}) {
         auto const ids{entities.ids[type]};
         auto& rows{storage.entity_row_to_aabb_row[type]};
         rows.assign(ids.size(), invalid_entity_aabb_row);
@@ -432,20 +434,22 @@ void CollisionUniformGrid::sweep_aabbs(LineTraceBatch const& centre_paths,
                                        Vector3f const moving_half_extent,
                                        TraceHits::CompactView const& hits,
                                        std::span<EntityId const> const ignored_entities,
-                                       TraceEntityFilter const entity_filter) const {
+                                       TraceEntityFilter const entity_filter,
+                                       std::span<EntityId const> const ignored_launchers) const {
     SANDBOX_PROFILE_SCOPE("CollisionUniformGrid::sweep_aabbs");
 
     assert(is_nonnegative_finite(moving_half_extent));
+    assert(ignored_launchers.empty() || ignored_launchers.size() == ignored_entities.size());
 
     auto const dispatch_filter{[&]<IgnoredEntityMode IgnoredMode>() {
         switch (entity_filter) {
             case TraceEntityFilter::None:
                 trace_aabbs_impl<TraceKind::Sweep, IgnoredMode, TraceEntityFilter::None>(
-                    centre_paths, hits, ignored_entities, moving_half_extent);
+                    centre_paths, hits, ignored_entities, moving_half_extent, ignored_launchers);
                 return;
             case TraceEntityFilter::ExcludeFighters:
                 trace_aabbs_impl<TraceKind::Sweep, IgnoredMode, TraceEntityFilter::ExcludeFighters>(
-                    centre_paths, hits, ignored_entities, moving_half_extent);
+                    centre_paths, hits, ignored_entities, moving_half_extent, ignored_launchers);
                 return;
         }
     }};
@@ -463,10 +467,12 @@ void CollisionUniformGrid::sweep_aabbs(LineTraceBatch const& centre_paths,
 template <CollisionUniformGrid::TraceKind Kind,
           CollisionUniformGrid::IgnoredEntityMode IgnoredMode,
           TraceEntityFilter EntityFilter>
-void CollisionUniformGrid::trace_aabbs_impl(LineTraceBatch const traces,
-                                            TraceHits::CompactView const hits,
-                                            std::span<EntityId const> const ignored_entities,
-                                            Vector3f const moving_half_extent) const {
+void CollisionUniformGrid::trace_aabbs_impl(
+    LineTraceBatch const traces,
+    TraceHits::CompactView const hits,
+    std::span<EntityId const> const ignored_entities,
+    Vector3f const moving_half_extent,
+    std::span<EntityId const> const ignored_launchers) const {
     SANDBOX_PROFILE_SCOPE("CollisionUniformGrid::trace_aabbs_impl");
 
     traces.validate();
@@ -542,8 +548,12 @@ void CollisionUniformGrid::trace_aabbs_impl(LineTraceBatch const traces,
         EntityId nearest_entity;
         StaticGeometryIndex nearest_static_index{invalid_static_geometry_index};
         EntityId ignored_entity{};
+        EntityId ignored_launcher{};
         if constexpr (IgnoredMode == IgnoredEntityMode::PerTrace) {
             ignored_entity = ignored_entities[output_index];
+            if (!ignored_launchers.empty()) {
+                ignored_launcher = ignored_launchers[output_index];
+            }
         }
 
         auto const trace_cell{[&](CellCoord const cell) {
@@ -556,7 +566,7 @@ void CollisionUniformGrid::trace_aabbs_impl(LineTraceBatch const traces,
                     auto const entity{entities[static_cast<std::size_t>(entity_index)]};
                     auto const id{entity};
                     if constexpr (IgnoredMode == IgnoredEntityMode::PerTrace) {
-                        if (id == ignored_entity) {
+                        if (id == ignored_entity || id == ignored_launcher) {
                             continue;
                         }
                     }

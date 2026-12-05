@@ -91,7 +91,8 @@ struct SpatialQueryManager {
         Vector3f moving_half_extent,
         TraceHits::CompactView out_hits,
         std::span<EntityId const> ignored_entities = {},
-        collision::TraceEntityFilter entity_filter = collision::TraceEntityFilter::None) const;
+        collision::TraceEntityFilter entity_filter = collision::TraceEntityFilter::None,
+        std::span<EntityId const> ignored_launchers = {}) const;
 
     /* **************************************** */
     // Scalar and entity queries

@@ -15,6 +15,7 @@ target_sources(native-simulation-tests PRIVATE
   level_event_tests.cpp
   level_authoring_integration_tests.cpp
   ordnance_tests.cpp
+  missile_platform_tests.cpp
   defend_capital_tests.cpp
   entity_id_tests.cpp
   entity_instance_handle_tests.cpp

@@ -18,6 +18,7 @@ inline constexpr auto entity_force{[] {
     force[EntityType::PointsFactory] = 8;
     force[EntityType::ResourceBuilding] = 4;
     force[EntityType::Transport] = 2;
+    force[EntityType::MissilePlatform] = 6;
     return force;
 }()};
 }

@@ -1,6 +1,7 @@
 #pragma once
 
 #include <ioj/sim/entities/entity_id.h>
+#include <ioj/sim/ordnance/missile_launch.h>
 #include <ioj/sim/tasks/capital_cohesion.h>
 #include <ioj/sim/tasks/fighter_squads.h>
 #include <ioj/sim/tasks/influence_grid.h>
@@ -72,6 +73,9 @@ class TaskManager {
     [[nodiscard]] auto player_kill_values() const -> TeamArray<TaskValue> const& {
         return player_kill_values_;
     }
+    [[nodiscard]] auto missile_orders() const -> std::span<ordnance::MissileOrder const> {
+        return missile_orders_;
+    }
     [[nodiscard]] auto influence_grid() const -> InfluenceGrid const& { return influence_grid_; }
     [[nodiscard]] auto capital_cohesion() const -> CapitalCohesion const& {
         return capital_cohesion_;
@@ -106,5 +110,6 @@ class TaskManager {
     std::pmr::vector<std::size_t> squad_defence_cells_;
     TeamArray<std::pmr::vector<DefenceTask>> defence_tasks_;
     std::pmr::vector<TaskId> capital_repair_tasks_;
+    std::pmr::vector<ordnance::MissileOrder> missile_orders_;
 };
 }

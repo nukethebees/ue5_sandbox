@@ -97,7 +97,8 @@ class MotionTable : public EntityTableOperations {
     static constexpr auto is_supported_type(EntityType type) -> bool {
         return Field != MotionField::Velocity || type == EntityType::PlayerShip ||
                type == EntityType::CapitalShip || type == EntityType::Fighter ||
-               type == EntityType::RepairCraft || type == EntityType::Transport;
+               type == EntityType::RepairCraft || type == EntityType::Transport ||
+               type == EntityType::Missile;
     }
 
     void initialise(EntityId id, Value value = {}) {

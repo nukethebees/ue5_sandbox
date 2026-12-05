@@ -2,6 +2,7 @@
 
 #include <ioj/sim/entities/entity_id.h>
 #include <ioj/sim/levels/level_read_access.h>
+#include <ioj/sim/ordnance/missile_launch.h>
 
 #include <memory_resource>
 #include <span>
@@ -21,5 +22,6 @@ struct TaskAllocationContext {
     std::span<EntityId const> entities;
     ExecutorTable& executors;
     std::pmr::memory_resource& scratch_resource;
+    std::span<ordnance::ReadyPlatform const> ready_platforms;
 };
 }
