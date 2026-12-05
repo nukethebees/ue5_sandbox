@@ -1,5 +1,8 @@
 (export level-definition)
 
+(define with-turret-power
+  (module-ref (import-module "Libraries/turret-power.scm") 'with-turret-power))
+
 (define formations (import-module "Libraries/formations.scm"))
 (define entities-at (module-ref formations 'entities-at))
 (define translate-positions (module-ref formations 'translate-positions))
@@ -54,14 +57,19 @@
         (make-faction 'yellow '(-800000 -300000 18000) -34)))
 
     (level :settings (module-ref (import-module "Settings/level-defaults.scm") 'game-settings)
+      :relationships (team-relationships
+      (enemies '(blue red) '(blue green) '(blue orange) '(blue white) '(blue yellow)
+               '(red green) '(red orange) '(red white) '(red yellow)
+               '(green orange) '(green white) '(green yellow)
+               '(orange white) '(orange yellow) '(white yellow)))
       :id 'six-faction-armada
       :title "Six-Faction Armada"
       :description "A massive free-play battle with six widely separated fleets scattered across three dimensions."
 
       :player 'player
 
-      :entities (cons
+      :entities (with-turret-power (cons
           (entity :id 'player :archetype 'player-fighter :team 'blue
             :position '(185000 830000 18000)
             :rotation '(0 -159 0))
-          armada-entities))))
+          armada-entities)))))

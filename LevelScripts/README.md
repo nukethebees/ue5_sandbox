@@ -16,6 +16,19 @@ coj benchmark native-simulation --level LevelScripts/BorderSkirmish/BorderSkirmi
 
 [Level logic](docs/logic.md) · [Edit a map in Unreal](../unreal/Source/SandboxEditor/levels/README.md) · [Loading pipeline](../GAME_ARCHITECTURE.md#level-loading)
 
+## Playtest missions
+
+From the staged Win64 binaries directory, launch either mission directly.
+
+```powershell
+.\ioj.exe --level LevelScripts/RelayRaid/RelayRaid.scm
+.\ioj.exe --level LevelScripts/SparseFrontier/SparseFrontier.scm
+```
+
+In **Relay Raid**, approach the red relay straight ahead and detonate a bomb within 150 m. The relay has 300 health. Destroying it cuts power to the turret on its flank while the red generator continues supplying the points factory. On the blue side, the transport docks on the south face of each depot, clear of the power cables. The mine pair sits east of the approach.
+
+In **Sparse Frontier**, open the Statistics window to inspect the occupied chunks of a 2,048 × 2,048 × 1,024 collision grid. Two distant asteroids exercise dynamic storage. Two static boxes occupy opposite corners.
+
 ## Settings
 
 Browse the [Scheme settings reference](Settings/REFERENCE.md) for field types and enum values.

@@ -6,6 +6,7 @@
 (define win-race (module-ref logic-library 'win-race))
 (define level-definition
   (level :settings (module-ref (import-module "Settings/level-defaults.scm") 'game-settings)
+    :relationships (team-relationships (enemies '(blue red)))
     :id 'evaluation-lone-screen
     :title "Evaluation 03: Lone Screen"
     :description "Survive alone through repeated enemy fighter launches for two minutes."

@@ -1,5 +1,8 @@
 (export level-definition)
 
+(define with-turret-power
+  (module-ref (import-module "Libraries/turret-power.scm") 'with-turret-power))
+
 (define logic-library (import-module "Libraries/logic.scm"))
 (define destroy-any (module-ref logic-library 'destroy-any))
 (define level-delay (module-ref logic-library 'level-delay))
@@ -8,6 +11,7 @@
 
 (define level-definition
   (level :settings (module-ref (import-module "Settings/level-defaults.scm") 'game-settings)
+    :relationships (team-relationships (enemies '(blue red)))
     :id 'defence-pincer-watch
     :title "Defence 02: Pincer Watch"
     :description "Protect a capital ship and its forward pickets from a two-axis carrier attack."
@@ -22,7 +26,7 @@
       (level-delay 90)
       (destroy-any '(player blue-capital))))
 
-    :entities (append
+    :entities (with-turret-power (append
       (list
         (entity :id 'player :archetype 'player-fighter :team 'blue
           :position '(0 -95000 8000)
@@ -39,4 +43,4 @@
 
       (entities-at 'capital-ship 'red '(0 -90 0)
         '((-40000 70000 5000)
-          (40000 70000 -5000))))))
+          (40000 70000 -5000)))))))

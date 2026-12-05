@@ -1,5 +1,8 @@
 (export level-definition)
 
+(define with-turret-power
+  (module-ref (import-module "Libraries/turret-power.scm") 'with-turret-power))
+
 (define editor-config-module 
   (import-module "big_battle/editor-config.scm"))
 (define level-defaults-module 
@@ -18,6 +21,12 @@
 
 (define level-definition
   (copy-with scene
+    :relationships (team-relationships
+      (enemies '(blue red) '(blue green) '(blue orange) '(blue white) '(blue yellow)
+               '(red green) '(red orange) '(red white) '(red yellow)
+               '(green orange) '(green white) '(green yellow)
+               '(orange white) '(orange yellow) '(white yellow)))
+    :entities (with-turret-power (level-ref scene :entities))
     :settings (merge-settings
       game-settings
       (level-ref scene :settings)

@@ -1,5 +1,8 @@
 (export level-definition)
 
+(define with-turret-power
+  (module-ref (import-module "Libraries/turret-power.scm") 'with-turret-power))
+
 (define logic-library (import-module "Libraries/logic.scm"))
 (define destroy-all (module-ref logic-library 'destroy-all))
 (define destroy-any (module-ref logic-library 'destroy-any))
@@ -11,6 +14,7 @@
 
 (define level-definition
   (level :settings (module-ref (import-module "Settings/level-defaults.scm") 'game-settings)
+    :relationships (team-relationships (enemies '(blue red)))
     :id 'evaluation-break-the-spear
     :title "Evaluation 01: Break the Spear"
     :description "Destroy the enemy flagship while keeping the task group alive for 150 seconds."
@@ -30,7 +34,7 @@
           '(player blue-capital-0 blue-capital-1))
         (level-delay 150))))
 
-    :entities (append
+    :entities (with-turret-power (append
       (list
         (entity :id 'player :archetype 'player-fighter :team 'blue
           :position '(0 -95000 8000)
@@ -57,4 +61,4 @@
         (entity :archetype 'capital-ship :team 'red
           :position '(0 165000 -5000)
           :rotation '(0 -90 0)
-          :spawn-at 75)))))
+          :spawn-at 75))))))

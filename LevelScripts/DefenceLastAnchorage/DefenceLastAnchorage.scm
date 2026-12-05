@@ -1,5 +1,8 @@
 (export level-definition)
 
+(define with-turret-power
+  (module-ref (import-module "Libraries/turret-power.scm") 'with-turret-power))
+
 (define logic-library (import-module "Libraries/logic.scm"))
 (define destroy-any (module-ref logic-library 'destroy-any))
 (define level-delay (module-ref logic-library 'level-delay))
@@ -10,6 +13,7 @@
 
 (define level-definition
   (level :settings (module-ref (import-module "Settings/level-defaults.scm") 'game-settings)
+    :relationships (team-relationships (enemies '(blue red)))
     :id 'defence-last-anchorage
     :title "Defence 04: Last Anchorage"
     :description "Hold the fleet anchorage against three carriers and a delayed reserve formation."
@@ -25,7 +29,7 @@
       (destroy-any
         '(player blue-capital-0 blue-capital-1))))
 
-    :entities (append
+    :entities (with-turret-power (append
       (list
         (entity :id 'player :archetype 'player-fighter :team 'blue
           :position '(0 -95000 8000)
@@ -52,4 +56,4 @@
         (entity :archetype 'capital-ship :team 'red
           :position '(-25000 150000 8000)
           :rotation '(0 -90 0)
-          :spawn-at 75)))))
+          :spawn-at 75))))))

@@ -6,6 +6,7 @@
 (define win-race (module-ref logic-library 'win-race))
 (define level-definition
   (level :settings (module-ref (import-module "Settings/level-defaults.scm") 'game-settings)
+    :relationships (team-relationships (enemies '(blue red)))
     :id 'defence-screen-duty
     :title "Defence 01: Screen Duty"
     :description "Keep the assigned capital ship operational until the enemy attack window closes."

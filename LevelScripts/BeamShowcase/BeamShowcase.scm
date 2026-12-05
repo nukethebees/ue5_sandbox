@@ -1,5 +1,8 @@
 (export level-definition)
 
+(define with-turret-power
+  (module-ref (import-module "Libraries/turret-power.scm") 'with-turret-power))
+
 (define (emitter id team x y radius reach)
   (entity :id id :archetype 'static-turret :team team
     :position (list x y 0) :rotation '(-90 0 0)
@@ -12,6 +15,7 @@
 
 (define level-definition
   (level :settings (module-ref (import-module "Settings/level-defaults.scm") 'game-settings)
+    :relationships (team-relationships (enemies '(blue white) '(green white) '(red white)))
     :id 'beam-showcase
     :title "Beam Showcase"
     :description "Watch three turret beams fire continuously. From left to right, their radii are 25, 80 and 180 cm."
@@ -22,10 +26,10 @@
       :distance 15000
       :offset-direction '(-1 0 1.8))
 
-    :entities (list
+    :entities (with-turret-power (list
       (emitter 'blue-emitter 'blue -2280 -8000 25 3500)
       (target 'blue-target 2280 -8000)
       (emitter 'green-emitter 'green -3280 0 80 5500)
       (target 'green-target 3280 0)
       (emitter 'red-emitter 'red -4280 8000 180 7500)
-      (target 'red-target 4280 8000))))
+      (target 'red-target 4280 8000)))))

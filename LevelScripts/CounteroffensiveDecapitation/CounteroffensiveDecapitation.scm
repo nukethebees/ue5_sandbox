@@ -9,6 +9,7 @@
 
 (define level-definition
   (level :settings (module-ref (import-module "Settings/level-defaults.scm") 'game-settings)
+    :relationships (team-relationships (enemies '(blue red)))
     :id 'counteroffensive-decapitation
     :title "Counteroffensive 01: Decapitation"
     :description "Destroy an outnumbering enemy capital formation before its operating window closes."

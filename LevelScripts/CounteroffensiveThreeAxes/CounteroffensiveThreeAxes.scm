@@ -11,6 +11,7 @@
   (let ((reserve-id 'red-capital-4)
         (reserve-time 75))
     (level :settings (module-ref (import-module "Settings/level-defaults.scm") 'game-settings)
+      :relationships (team-relationships (enemies '(blue red)))
       :id 'counteroffensive-three-axes
       :title "Counteroffensive 03: Three Axes"
       :description "Destroy a dispersed capital force approaching across three axes and its delayed reserve."

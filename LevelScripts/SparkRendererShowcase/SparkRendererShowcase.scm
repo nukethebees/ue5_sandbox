@@ -1,9 +1,13 @@
 (export level-definition)
 
+(define with-turret-power
+  (module-ref (import-module "Libraries/turret-power.scm") 'with-turret-power))
+
 (define entities-at (module-ref (import-module "Libraries/formations.scm") 'entities-at))
 
 (define level-definition
   (level :settings (module-ref (import-module "Settings/level-defaults.scm") 'game-settings)
+    :relationships (team-relationships (enemies '(blue red)))
     :id 'spark-renderer-showcase
     :title "Spark Renderer Showcase"
     :description "An autonomous close-range crossfire staged to showcase analytic laser-impact sparks."
@@ -14,7 +18,7 @@
       :distance 150000
       :offset-direction '(-1 -1 0.7))
 
-    :entities (append
+    :entities (with-turret-power (append
       (list
         (entity :id 'blue-capital-left :archetype 'capital-ship :team 'blue
           :position '(-35000 -65000 -6000)
@@ -45,4 +49,4 @@
       (list
         (entity :id 'red-capital-right :archetype 'capital-ship :team 'red
           :position '(35000 65000 -6000)
-          :rotation '(0 -90 0))))))
+          :rotation '(0 -90 0)))))))

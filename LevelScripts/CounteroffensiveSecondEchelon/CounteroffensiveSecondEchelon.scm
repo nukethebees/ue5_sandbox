@@ -11,6 +11,7 @@
   (let ((reserve-id 'red-capital-3)
         (reserve-time 60))
     (level :settings (module-ref (import-module "Settings/level-defaults.scm") 'game-settings)
+      :relationships (team-relationships (enemies '(blue red)))
       :id 'counteroffensive-second-echelon
       :title "Counteroffensive 02: Second Echelon"
       :description "Eliminate the forward carrier group and the reserve ship entering behind it."
