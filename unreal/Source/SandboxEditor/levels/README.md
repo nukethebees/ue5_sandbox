@@ -17,4 +17,6 @@
 
 Place a **Missile Platform Proxy** and choose its team. The **Missile Platform** and **Missile** mesh slots are in Shared Level Assets. The prototype uses the points factory and player bomb meshes. On the platform mesh, the `Fire` socket sets the local launch position and direction (forward is +X), and `Power` sets the supply link endpoint. When sockets are absent, geometry export uses local (1500, 0, 0) cm for `Fire` and (0, 0, 700) cm for `Power`, both with zero rotation. Export entity geometry after replacing the meshes.
 
+Choose **Generator** or **Relay** on a **Power Node Proxy**. Each mode has a separate mesh slot in Shared Level Assets. Export entity geometry after editing either mesh’s simple collision or its `Power` socket. The editor collision preview and the simulation use the geometry for the selected mode. A mesh without a `Power` socket connects its links at its local origin.
+
 See [Level scripts](../../../../LevelScripts/README.md) for Scheme examples.

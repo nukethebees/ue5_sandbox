@@ -64,6 +64,8 @@ class Economy {
                         TeamArray<TeamPoints>& points);
 
     EconomySettings settings_;
+    Vector3f generator_socket_{};
+    Vector3f relay_socket_{};
     EnumArray<Vector3f, EntityType> sockets_{};
     Vector3f dock_{};
     std::pmr::vector<Link> links_;

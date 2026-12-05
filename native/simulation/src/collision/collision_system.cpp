@@ -54,6 +54,7 @@ void CollisionSystem::refresh_spatial_index(LevelReadAccess const& level) {
     for (auto const type : entity_type_infrastructure_values) {
         entities.ids[type] = level.infrastructure().ids(type);
     }
+    entities.power_nodes = level.infrastructure().rows(EntityType::PowerNode);
     if (auto const* player{level.player()}) {
         entities.ids[EntityType::PlayerShip] = {&player->unique_entity_id, 1};
     }

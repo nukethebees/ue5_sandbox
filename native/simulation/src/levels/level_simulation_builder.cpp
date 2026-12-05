@@ -43,13 +43,16 @@ auto validate_level_simulation_init_data(LevelSimInitData const& data)
     } else if (!is_finite(collision::grid_half_size(data.collision.grid_spec))) {
         errors.emplace_back("Collision grid extents must be finite");
     }
-    for (auto const type : EnumTraits<EntityType>::values) {
-        auto const centre{data.collision.entity_bounds.centre(type)};
-        auto const extent{data.collision.entity_bounds.half_extents(type)};
-        if (!is_finite(centre) || !is_nonnegative_finite(extent)) {
+    auto const validate_bounds = [&](settings::MeshBounds const mesh) {
+        if (!is_finite(mesh.centre) || !is_nonnegative_finite(mesh.half_extents)) {
             errors.emplace_back("Entity collision bounds must be finite with nonnegative extents");
         }
+    };
+    auto const& local_bounds{data.collision.entity_bounds};
+    for (auto const type : EnumTraits<EntityType>::values) {
+        validate_bounds(local_bounds.mesh_bounds(type));
     }
+    validate_bounds(local_bounds.mesh_bounds(EntityType::PowerNode, PowerNodeMode::Relay));
     if (data.player) {
         auto const& player{*data.player};
         if (!is_finite(player.transform) || !is_finite(player.body_transform) ||
@@ -62,23 +65,25 @@ auto validate_level_simulation_init_data(LevelSimInitData const& data)
         return ioj::err<LevelSimulationValidationResult>(std::move(errors));
     }
 
-    auto check_spawn =
-        [&](EntityType const type, Vector3f const position, Quaternion4f const rotation) {
-            auto const bounds{collision::make_entity_world_bounds(
-                data.collision.entity_bounds, type, position, rotation)};
-            if (!is_finite(bounds.min) || !is_finite(bounds.max)) {
-                errors.emplace_back("Entity collision bounds must be finite");
+    auto check_spawn = [&](EntityType const type,
+                           Vector3f const position,
+                           Quaternion4f const rotation,
+                           PowerNodeMode const mode = PowerNodeMode::Generator) {
+        auto const bounds{
+            collision::make_entity_world_bounds(local_bounds, type, position, rotation, mode)};
+        if (!is_finite(bounds.min) || !is_finite(bounds.max)) {
+            errors.emplace_back("Entity collision bounds must be finite");
+            return;
+        }
+        auto const half_size{collision::grid_half_size(data.collision.grid_spec)};
+        for (std::size_t axis{}; axis < 3; ++axis) {
+            if (bounds.min[axis] < -half_size[axis] || bounds.min[axis] >= half_size[axis] ||
+                bounds.max[axis] > half_size[axis]) {
+                errors.emplace_back("Entity collision bounds are outside the collision grid");
                 return;
             }
-            auto const half_size{collision::grid_half_size(data.collision.grid_spec)};
-            for (std::size_t axis{}; axis < 3; ++axis) {
-                if (bounds.min[axis] < -half_size[axis] || bounds.min[axis] >= half_size[axis] ||
-                    bounds.max[axis] > half_size[axis]) {
-                    errors.emplace_back("Entity collision bounds are outside the collision grid");
-                    return;
-                }
-            }
-        };
+        }
+    };
     if (data.player) {
         check_spawn(EntityType::PlayerShip,
                     Vector3f{data.player->transform.location},
@@ -118,7 +123,10 @@ auto validate_level_simulation_init_data(LevelSimInitData const& data)
         if (is_infrastructure(type)) {
             for (auto const& spawn :
                  infrastructure.subspan(groups.offsets()[group], groups.counts()[group].value())) {
-                check_spawn(type, Vector3f{spawn.position}, to_quaternion(spawn.entity.rotation));
+                check_spawn(type,
+                            Vector3f{spawn.position},
+                            to_quaternion(spawn.entity.rotation),
+                            spawn.entity.power_node_mode);
             }
         }
     }

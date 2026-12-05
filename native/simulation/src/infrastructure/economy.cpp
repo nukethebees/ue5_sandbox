@@ -9,6 +9,7 @@
 #include <ioj/sim/entities/entity_ledger.h>
 #include <ioj/sim/entities/entity_tables.h>
 #include <ioj/sim/infrastructure/entities.h>
+#include <ioj/sim/infrastructure/power_node_mode.h>
 #include <ioj/sim/levels/level_read_access.h>
 #include <ioj/sim/turrets/sim.h>
 #include <ioj/vector_value_math.h>
@@ -140,6 +141,8 @@ Economy::Economy(EconomySettings const& config,
                  settings::EntityGeometry const& geometry,
                  std::pmr::memory_resource& memory)
     : settings_{config}
+    , generator_socket_{geometry.generator_power_socket.location}
+    , relay_socket_{geometry.relay_power_socket.location}
     , dock_{Vector3f{geometry.resource_building_dock_socket.location}}
     , links_{&memory}
     , beams_{&memory}
@@ -156,7 +159,6 @@ Economy::Economy(EconomySettings const& config,
     , reached_{&memory}
     , pending_{&memory}
     , node_positions_{&memory} {
-    sockets_[EntityType::PowerNode] = Vector3f{geometry.power_node_power_socket.location};
     sockets_[EntityType::Turret] = Vector3f{geometry.turret_power_socket.location};
     sockets_[EntityType::MissilePlatform] =
         Vector3f{geometry.missile_platform_power_socket.location};
@@ -247,10 +249,11 @@ void Economy::rebuild_power(LevelReadAccess level) {
     auto const node_orientations{tables.orientations.const_view(EntityType::PowerNode)};
     for (std::size_t i{}; i < count; ++i) {
         auto const& node{nodes[i]};
-        node_positions_[i] = Vector3f{
-            node_locations[node.id] +
-            rotate_vector(node_orientations[node.id], Vector3d{sockets_[EntityType::PowerNode]})};
-        if (node.power_node_mode == PowerNodeMode::Generator) {
+        auto const is_generator{node.power_node_mode == PowerNodeMode::Generator};
+        auto const socket{is_generator ? generator_socket_ : relay_socket_};
+        node_positions_[i] = Vector3f{node_locations[node.id] +
+                                      rotate_vector(node_orientations[node.id], Vector3d{socket})};
+        if (is_generator) {
             reached_[i / 64] |= std::uint64_t{1} << (i % 64);
         }
         for (std::size_t j{}; j < i; ++j) {

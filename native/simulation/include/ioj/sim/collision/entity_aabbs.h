@@ -2,7 +2,9 @@
 
 #include "ioj/enum_array.h"
 #include "ioj/math_types.h"
+#include "ioj/settings/geometry_shapes.h"
 #include "ioj/sim/entities/entity_type.h"
+#include "ioj/sim/infrastructure/power_node_mode.h"
 
 #include <cstddef>
 
@@ -26,6 +28,20 @@ struct EntityAABBs {
     [[nodiscard]] constexpr auto half_extents(EntityType const type) const noexcept -> Vector3f {
         return Vector3f{half_extent_xs_[type], half_extent_ys_[type], half_extent_zs_[type]};
     }
+
+    constexpr void set_relay_bounds(settings::MeshBounds const bounds) noexcept {
+        relay_bounds_ = bounds;
+    }
+
+    [[nodiscard]] constexpr auto
+        mesh_bounds(EntityType const type,
+                    PowerNodeMode const mode = PowerNodeMode::Generator) const noexcept
+        -> settings::MeshBounds {
+        if (type == EntityType::PowerNode && mode == PowerNodeMode::Relay) {
+            return relay_bounds_;
+        }
+        return {centre(type), half_extents(type)};
+    }
   private:
     using Values = EnumArray<float, EntityType>;
 
@@ -35,5 +51,6 @@ struct EntityAABBs {
     Values half_extent_xs_{};
     Values half_extent_ys_{};
     Values half_extent_zs_{};
+    settings::MeshBounds relay_bounds_{};
 };
 } // namespace ioj::sim::collision

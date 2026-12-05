@@ -10,8 +10,10 @@
 #include <ioj/levels/collision_grid_geometry.h>
 #include <ioj/rotator_math.h>
 #include <ioj/sim/collision/entity_world_bounds.h>
+#include <ioj/sim/infrastructure/power_node_mode.h>
 #include <ioj/sim/levels/simulation_settings.h>
 #include <SpaceGame/editor/SchemePreviewSettings.h>
+#include <SpaceGame/infrastructure/WorldEntityProxies.h>
 #include <SpaceGame/simulation/SpaceGameLevelConfig.h>
 #include <SpaceGame/simulation/TestBatchOrchestrator.h>
 #include <SpaceGameS7/level_script_catalog.h>
@@ -336,6 +338,7 @@ void US7LevelAuthoringMode::draw_collision_preview(FPrimitiveDrawInterface& pdi,
         using enum ioj::levels::EntityArchetype;
         using ioj::sim::EntityType;
         EntityType type{};
+        auto power_node_mode{ioj::sim::PowerNodeMode::Generator};
         ioj::Rotator3f rotation{actor->GetActorRotation()};
         switch (resolved->archetype) {
             case PlayerFighter:
@@ -362,6 +365,10 @@ void US7LevelAuthoringMode::draw_collision_preview(FPrimitiveDrawInterface& pdi,
                 break;
             case PowerNode:
                 type = EntityType::PowerNode;
+                if (CastChecked<ioj::APowerNodeProxy>(actor)->power_node_mode ==
+                    ioj::EPowerNodeMode::Relay) {
+                    power_node_mode = ioj::sim::PowerNodeMode::Relay;
+                }
                 break;
             case PointsFactory:
                 type = EntityType::PointsFactory;
@@ -385,7 +392,8 @@ void US7LevelAuthoringMode::draw_collision_preview(FPrimitiveDrawInterface& pdi,
             ioj::sim::collision::make_entity_world_bounds(*entity_bounds_,
                                                           type,
                                                           ioj::Vector3f{actor->GetActorLocation()},
-                                                          ioj::to_quaternion(rotation))};
+                                                          ioj::to_quaternion(rotation),
+                                                          power_node_mode)};
         DrawWireBox(&pdi,
                     FBox{FVector{ioj::to_unreal(box.min)}, FVector{ioj::to_unreal(box.max)}},
                     FLinearColor::Green,

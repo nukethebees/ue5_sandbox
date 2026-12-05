@@ -62,6 +62,11 @@ auto export_entity_geometry(FString const& path) -> S7AuthoringResult<void> {
     if (!bounds) {
         return ioj::err<Result>(bounds.error().format());
     }
+    auto const relay{
+        FLevelCollisionHost::extract_mesh_bounds(config->world_meshes.relay, TEXT("Relay"))};
+    if (!relay) {
+        return ioj::err<Result>(relay.error());
+    }
     auto box = [&](sim::EntityType type) -> settings::MeshBounds {
         return {bounds->centre(type), bounds->half_extents(type)};
     };
@@ -79,7 +84,8 @@ auto export_entity_geometry(FString const& path) -> S7AuthoringResult<void> {
     geometry.tube_spinner = box(TubeSpinner);
     geometry.mine = box(Mine);
     geometry.asteroid = box(Asteroid);
-    geometry.power_node = box(PowerNode);
+    geometry.generator = box(PowerNode);
+    geometry.relay = *relay;
     geometry.points_factory = box(PointsFactory);
     geometry.resource_building = box(ResourceBuilding);
     geometry.transport = box(Transport);
@@ -95,7 +101,8 @@ auto export_entity_geometry(FString const& path) -> S7AuthoringResult<void> {
                      : fallback;
         };
     geometry.turret_power_socket = socket(config->turrets.mesh, TEXT("Power"));
-    geometry.power_node_power_socket = socket(meshes[PowerNode], TEXT("Power"));
+    geometry.generator_power_socket = socket(config->world_meshes.generator, TEXT("Power"));
+    geometry.relay_power_socket = socket(config->world_meshes.relay, TEXT("Power"));
     geometry.points_factory_power_socket = socket(meshes[PointsFactory], TEXT("Power"));
     geometry.resource_building_power_socket = socket(meshes[ResourceBuilding], TEXT("Power"));
     geometry.resource_building_dock_socket = socket(meshes[ResourceBuilding], TEXT("Dock"));

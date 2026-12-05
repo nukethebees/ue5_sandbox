@@ -948,10 +948,11 @@ void Sim::refresh_target_data(ThinkingInputs const inputs) {
     for (std::uint32_t index{}; index < count; ++index) {
         if (!targets[index].is_valid()) {
             target_ids[index] = {};
+            target_radii[index] = 0.f;
+            continue;
         }
-        auto const id{target_ids[index]};
-        target_radii[index] =
-            id.is_valid() ? inputs.spatial_query_manager.entity_type_radius(id.entity_type()) : 0.f;
+        target_radii[index] = inputs.spatial_query_manager.entity_radius(
+            target_ids[index].entity_type(), targets[index].index());
     }
 }
 

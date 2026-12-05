@@ -29,6 +29,8 @@ auto economic_scenario() -> SimulationScenario {
         data.runtime.collision.entity_bounds.set_centre(type, {});
         data.runtime.collision.entity_bounds.set_half_extents(type, {1.f, 1.f, 1.f});
     }
+    data.runtime.collision.entity_bounds.set_relay_bounds(
+        data.runtime.collision.entity_bounds.mesh_bounds(EntityType::PowerNode));
     return data;
 }
 
@@ -145,15 +147,22 @@ TEST(Economy, FastFriendlyTransportCrossingCableTakesOneHit) {
     data.runtime.economy.link_damage_per_tick = 9;
     data.runtime.economy.connection_range = 1000.f;
     data.runtime.economy.supply_range = 0.f;
-    place(data, Archetype::PowerNode, Team::Blue, {-400., 0., 0.});
-    place(data, Archetype::PowerNode, Team::Blue, {400., 0., 0.}).power_node_mode =
-        PowerNodeMode::Relay;
+    data.runtime.entity_geometry.generator_power_socket.location = {3., 0., 0.};
+    data.runtime.entity_geometry.relay_power_socket.location = {7., 0., 0.};
+    place(data, Archetype::PowerNode, Team::Blue, {-400., 0., 0.}).rotation = {0., 90., 0.};
+    auto& relay{place(data, Archetype::PowerNode, Team::Blue, {400., 0., 0.})};
+    relay.power_node_mode = PowerNodeMode::Relay;
+    relay.rotation = {0., -90., 0.};
     place(data, Archetype::ResourceBuilding, Team::Blue, {0., 400., 0.}).resource_building_mode =
         ResourceBuildingMode::Producer;
     place(data, Archetype::ResourceBuilding, Team::Blue, {500., 400., 0.});
     place(data, Archetype::Transport, Team::Blue, {0., -400., 0.}).health =
         settings::PositiveHealth{Health{100}};
     LevelSim simulation{std::move(data).compile(), *std::pmr::new_delete_resource()};
+    auto const links{simulation.read_access().economy().network_links()};
+    ASSERT_EQ(links.size(), 1u);
+    EXPECT_NEAR(links.front().start.y(), 3.f, .001f);
+    EXPECT_NEAR(links.front().end.y(), -7.f, .001f);
     simulation.start();
     simulation.advance(simulation.clock().tick_period());
     EntityId const ship{0, EntityType::Transport};

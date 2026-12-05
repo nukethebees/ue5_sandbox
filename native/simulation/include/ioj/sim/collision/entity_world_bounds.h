@@ -10,6 +10,8 @@ namespace ioj::sim::collision {
 [[nodiscard]] auto make_entity_world_bounds(EntityAABBs const& bounds,
                                             EntityType type,
                                             Vector3f position,
-                                            Quaternion4f orientation) noexcept -> WorldAABB;
+                                            Quaternion4f orientation,
+                                            PowerNodeMode mode = PowerNodeMode::Generator) noexcept
+    -> WorldAABB;
 [[nodiscard]] auto get_entity_radius(EntityAABBs const& bounds, EntityType type) noexcept -> float;
 } // namespace ioj::sim::collision

@@ -8,6 +8,7 @@
 #include <ioj/sim/levels/level_compilation.h>
 #include <ioj/sim/levels/level_result.h>
 #include <ioj/sim/levels/level_simulation_builder.h>
+#include <ioj/sim/levels/simulation_settings.h>
 #include <ioj/sim/testing/entity_observations.h>
 #include <ioj/sim/testing/laser_spawns.h>
 #include <ioj/sim/testing/level_sim_test_access.h>
@@ -253,6 +254,41 @@ TEST(NativeSimulation, NativeStartupRejectsFutureSpawnsOutsideGrid) {
     EXPECT_TRUE(std::ranges::any_of(built.error(), [](auto const& error) {
         return error.contains("outside the collision grid");
     }));
+
+    SimulationScenario nodes;
+    nodes.runtime.collision.grid_spec = {{8, 8, 8}, {100.f, 100.f, 100.f}};
+    auto& geometry{nodes.runtime.entity_geometry};
+    geometry.generator = {{}, {50.f, 20.f, 10.f}};
+    geometry.relay = {{5.f, 0.f, 0.f}, {10.f, 8.f, 6.f}};
+    nodes.runtime.collision.entity_bounds = make_entity_bounds(geometry);
+    nodes.entities.push_back({.id = levels::EntityId{"generator"},
+                              .archetype = levels::EntityArchetype::PowerNode,
+                              .team = Team::Blue});
+    nodes.entities.push_back({.id = levels::EntityId{"relay"},
+                              .archetype = levels::EntityArchetype::PowerNode,
+                              .team = Team::Blue,
+                              .position = {370., 0., 0.},
+                              .spawn_time_seconds = NonNegativeFinite<double>::make(.1),
+                              .power_node_mode = PowerNodeMode::Relay});
+    auto compiled{std::move(nodes).compile()};
+    auto const relay{compiled.entity_geometry.relay};
+    compiled.collision.entity_bounds.set_relay_bounds(compiled.entity_geometry.generator);
+    EXPECT_FALSE(validate_level_simulation_init_data(compiled));
+    compiled.collision.entity_bounds.set_relay_bounds(relay);
+    ASSERT_TRUE(validate_level_simulation_init_data(compiled));
+
+    LevelSim simulation{std::move(compiled), *std::pmr::new_delete_resource()};
+    simulation.start();
+    simulation.advance(.2);
+    auto const& spatial{simulation.spatial_query_manager()};
+    auto const boxes{spatial.entity_collision_bounds()};
+    ASSERT_EQ(boxes.num(), 2u);
+    EXPECT_EQ(boxes.view_min_points().resolve()[0].x(), -50.f);
+    EXPECT_EQ(boxes.view_max_points().resolve()[0].x(), 50.f);
+    EXPECT_EQ(boxes.view_min_points().resolve()[1].x(), 365.f);
+    EXPECT_EQ(boxes.view_max_points().resolve()[1].x(), 385.f);
+    EXPECT_EQ(spatial.entity_radius(EntityType::PowerNode, 0), 50.f);
+    EXPECT_EQ(spatial.entity_radius(EntityType::PowerNode, 1), 10.f);
 }
 
 TEST(NativeSimulation, ScheduledSpawnQueryableInThinkingSameTick) {

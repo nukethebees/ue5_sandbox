@@ -13,7 +13,7 @@
 
 namespace ioj::settings {
 struct EntityGeometry {
-    static constexpr std::array<std::string_view, 29> member_names{
+    static constexpr std::array<std::string_view, 31> member_names{
         "player_ship",
         "capital_ship",
         "fighter",
@@ -22,7 +22,8 @@ struct EntityGeometry {
         "tube_spinner",
         "mine",
         "asteroid",
-        "power_node",
+        "generator",
+        "relay",
         "points_factory",
         "resource_building",
         "transport",
@@ -31,7 +32,8 @@ struct EntityGeometry {
         "missile_platform_fire_socket",
         "missile_platform_power_socket",
         "turret_power_socket",
-        "power_node_power_socket",
+        "generator_power_socket",
+        "relay_power_socket",
         "points_factory_power_socket",
         "resource_building_power_socket",
         "resource_building_dock_socket",
@@ -55,7 +57,8 @@ struct EntityGeometry {
     MeshBounds tube_spinner{};
     MeshBounds mine{};
     MeshBounds asteroid{};
-    MeshBounds power_node{};
+    MeshBounds generator{};
+    MeshBounds relay{};
     MeshBounds points_factory{};
     MeshBounds resource_building{};
     MeshBounds transport{};
@@ -64,7 +67,8 @@ struct EntityGeometry {
     AttachmentTransform missile_platform_fire_socket{{1500., 0., 0.}};
     AttachmentTransform missile_platform_power_socket{{0., 0., 700.}};
     AttachmentTransform turret_power_socket{};
-    AttachmentTransform power_node_power_socket{};
+    AttachmentTransform generator_power_socket{};
+    AttachmentTransform relay_power_socket{};
     AttachmentTransform points_factory_power_socket{};
     AttachmentTransform resource_building_power_socket{};
     AttachmentTransform resource_building_dock_socket{};
@@ -83,7 +87,7 @@ template <>
 struct RecordSchema<settings::EntityGeometry> {
     static constexpr std::string_view tag{"entity-geometry"};
 
-    static constexpr std::array<std::string_view, 29> field_names{
+    static constexpr std::array<std::string_view, 31> field_names{
         "player-ship",
         "capital-ship",
         "fighter",
@@ -92,7 +96,8 @@ struct RecordSchema<settings::EntityGeometry> {
         "tube-spinner",
         "mine",
         "asteroid",
-        "power-node",
+        "generator",
+        "relay",
         "points-factory",
         "resource-building",
         "transport",
@@ -101,7 +106,8 @@ struct RecordSchema<settings::EntityGeometry> {
         "missile-platform-fire-socket",
         "missile-platform-power-socket",
         "turret-power-socket",
-        "power-node-power-socket",
+        "generator-power-socket",
+        "relay-power-socket",
         "points-factory-power-socket",
         "resource-building-power-socket",
         "resource-building-dock-socket",

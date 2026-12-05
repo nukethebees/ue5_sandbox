@@ -1,3 +1,4 @@
+#include <ioj/levels/authoring/definition_reader.h>
 #include <ioj/levels/authoring/level_definition_writer.h>
 #include <SandboxEditor/levels/S7EntityGeometryExport.h>
 #include <SandboxEditor/levels/S7LevelAuthoringDocument.h>
@@ -5,6 +6,7 @@
 #include <SandboxEditor/levels/S7LevelAuthoringSession.h>
 #include <SandboxEditor/levels/S7LevelPlayableSetup.h>
 #include <SpaceGame/ships/capital/TestCapitalShipProxy.h>
+#include <SpaceGame/simulation/SpaceGameLevelConfig.h>
 
 #include <SandboxCore/editor_paths.h>
 #include <SandboxCoreEngine/strings.h>
@@ -14,6 +16,7 @@
 #include <Editor.h>
 #include <EditorModeManager.h>
 #include <Engine/Level.h>
+#include <Engine/StaticMesh.h>
 #include <Engine/World.h>
 #include <EngineUtils.h>
 #include <FileHelpers.h>
@@ -23,6 +26,7 @@
 #include <Misc/Guid.h>
 #include <Misc/PackageName.h>
 #include <Misc/Paths.h>
+#include <Misc/ScopeExit.h>
 #include <SceneManagement.h>
 #include <SceneView.h>
 #include <ScopedTransaction.h>
@@ -110,6 +114,17 @@ TEST_CLASS(S7PlayableLevel, "Sandbox.UnitTests")
 
     TEST_METHOD(RepeatedGeometryExportsMatch)
     {
+        auto* const config{ioj::s7_level_config::load_canonical()};
+        if (!TestRunner->TestNotNull(TEXT("Load shared mesh slots"), config)) {
+            return;
+        }
+        auto& meshes{config->world_meshes};
+        auto const original_relay{meshes.relay};
+        ON_SCOPE_EXIT {
+            meshes.relay = original_relay;
+        };
+        meshes.relay = meshes.points_factory;
+
         source_directory_ = FPaths::Combine(
             FPaths::ProjectSavedDir(), TEXT("Automation"), FGuid::NewGuid().ToString());
         IFileManager::Get().MakeDirectory(*source_directory_, true);
@@ -135,6 +150,29 @@ TEST_CLASS(S7PlayableLevel, "Sandbox.UnitTests")
             }
             previous = MoveTemp(source);
         }
+
+        auto const path{FPaths::Combine(source_directory_, TEXT("settings.scm"))};
+        auto const saved{FFileHelper::SaveStringToFile(
+            TEXT("(export game-settings)\n"
+                 "(define game-settings (settings :entity-geometry "
+                 "(module-ref (import-module \"second.scm\") 'entity-geometry)))\n"),
+            *path)};
+        if (!TestRunner->TestTrue(TEXT("Write settings importing the exported geometry"), saved)) {
+            return;
+        }
+        auto const settings{ioj::levels::authoring::DefinitionReader{}.read_settings_file(*path)};
+        if (!TestRunner->TestTrue(TEXT("Decode exported bounds and sockets"),
+                                  settings.has_value())) {
+            return;
+        }
+        auto const& geometry{settings->entity_geometry};
+        TestRunner->TestTrue(TEXT("Relay uses the assigned factory collision and Power socket"),
+                             geometry.relay == geometry.points_factory &&
+                                 geometry.relay_power_socket ==
+                                     geometry.points_factory_power_socket);
+        TestRunner->TestTrue(TEXT("Generator geometry remains independent"),
+                             geometry.generator != geometry.relay &&
+                                 geometry.generator_power_socket != geometry.relay_power_socket);
     }
 
     TEST_METHOD(DefendCapitalStartsWithExportedGeometry)

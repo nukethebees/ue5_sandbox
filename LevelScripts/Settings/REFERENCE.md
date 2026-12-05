@@ -51,7 +51,8 @@
 | `:tube-spinner` | `MeshBounds` | |
 | `:mine` | `MeshBounds` | |
 | `:asteroid` | `MeshBounds` | |
-| `:power-node` | `MeshBounds` | |
+| `:generator` | `MeshBounds` | |
+| `:relay` | `MeshBounds` | |
 | `:points-factory` | `MeshBounds` | |
 | `:resource-building` | `MeshBounds` | |
 | `:transport` | `MeshBounds` | |
@@ -60,7 +61,8 @@
 | `:missile-platform-fire-socket` | `AttachmentTransform` | |
 | `:missile-platform-power-socket` | `AttachmentTransform` | |
 | `:turret-power-socket` | `AttachmentTransform` | |
-| `:power-node-power-socket` | `AttachmentTransform` | |
+| `:generator-power-socket` | `AttachmentTransform` | |
+| `:relay-power-socket` | `AttachmentTransform` | |
 | `:points-factory-power-socket` | `AttachmentTransform` | |
 | `:resource-building-power-socket` | `AttachmentTransform` | |
 | `:resource-building-dock-socket` | `AttachmentTransform` | |

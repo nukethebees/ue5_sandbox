@@ -4,6 +4,7 @@
 #include <ioj/sim/entities/entity_id.h>
 #include <ioj/sim/entities/health_table.h>
 #include <ioj/sim/entities/motion_table.h>
+#include <ioj/sim/infrastructure/entity.h>
 
 #include <span>
 
@@ -13,5 +14,6 @@ struct CollisionGridEntities {
     LocationTable const& locations;
     OrientationTable const& orientations;
     EnumArray<std::span<EntityId const>, EntityType> ids{};
+    std::span<InfrastructureEntity const> power_nodes{};
 };
 }

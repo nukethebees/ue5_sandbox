@@ -168,6 +168,7 @@ void CollisionUniformGrid::rebuild_entity_grid(EntityAABBs const& entity_aabbs,
     SANDBOX_PROFILE_SCOPE("CollisionUniformGrid::rebuild_entity_grid");
     GridActivity::Measurement elapsed{&rebuild_activity_, 1};
     begin_entity_grid();
+    assert(entities.power_nodes.size() == entities.ids[EntityType::PowerNode].size());
     auto& storage{entity_storage_};
     std::uint64_t total{};
     for (auto const ids : entities.ids) {
@@ -210,8 +211,11 @@ void CollisionUniformGrid::rebuild_entity_grid(EntityAABBs const& entity_aabbs,
                 continue;
             }
             rows[row] = output_row;
+            auto const mode{type == EntityType::PowerNode
+                                ? entities.power_nodes[row].power_node_mode
+                                : PowerNodeMode::Generator};
             auto const bounds{make_entity_world_bounds(
-                entity_aabbs, type, Vector3f{locations[id]}, Quaternion4f{rotations[id]})};
+                entity_aabbs, type, Vector3f{locations[id]}, Quaternion4f{rotations[id]}, mode)};
             write_entity_bounds(output, output_row++, id, bounds);
         }
     }

@@ -380,6 +380,21 @@ void SpatialQueryManager::are_spheres_in_bounds(
     collision_system_.uniform_grid_.are_spheres_in_bounds(centres, radius, out_results);
 }
 
+auto SpatialQueryManager::entity_radius(EntityType const type,
+                                        std::uint32_t const row) const noexcept -> float {
+    if (type != EntityType::PowerNode) {
+        return entity_type_radius(type);
+    }
+
+    auto const& grid{collision_system_.uniform_grid_};
+    auto const bounds_row{grid.entity_row_to_aabb_row(type)[row]};
+    assert(bounds_row != collision::invalid_entity_aabb_row);
+    auto const boxes{grid.entity_world_bounds()};
+    auto const size{boxes.view_max_points().resolve()[bounds_row] -
+                    boxes.view_min_points().resolve()[bounds_row]};
+    return .5f * std::max({size.x(), size.y(), size.z()});
+}
+
 auto SpatialQueryManager::entity_type_radius(EntityType const entity_type) const noexcept -> float {
     return entity_radii_[entity_type];
 }
