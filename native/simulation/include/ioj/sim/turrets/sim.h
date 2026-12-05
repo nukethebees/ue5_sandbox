@@ -81,6 +81,7 @@ struct Sim {
     /* **************************************** */
     void fire_projectiles(ThinkingInputs inputs, std::span<std::uint32_t const> rows);
     void submit_beams(ThinkingInputs inputs, std::span<std::uint32_t const> rows);
+    void resolve_beam_contacts(ResolutionInputs inputs);
     auto disengage_radius() const -> float;
 
     /* **************************************** */

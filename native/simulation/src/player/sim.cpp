@@ -11,7 +11,6 @@
 #include <ioj/sim/entities/entity_ledger.h>
 #include <ioj/sim/entities/ship_health.h>
 #include <ioj/sim/lasers/sim.h>
-#include <ioj/sim/ordnance/sim.h>
 #include <ioj/sim/phase_checks.h>
 #include <ioj/sim/profiling.h>
 #include <ioj/transform3d.h>
@@ -222,11 +221,10 @@ void Sim::generate_fire_commands(double const dt) {
 void Sim::apply_movement(ActionInputs const inputs) {
     SANDBOX_PROFILE_SCOPE("PlayerShipSim::apply_movement");
     if (bomb_presses_ > 0) {
-        auto const muzzle{get_middle_socket()};
-        auto const velocity{Vector3f{planned_state_.physical.velocity}};
-        for (auto presses{bomb_presses_}; presses > 0; --presses) {
-            inputs.ordnance.press_bomb(unique_entity_id, muzzle, velocity);
-        }
+        inputs.bomb_command = {bomb_presses_,
+                               unique_entity_id,
+                               get_middle_socket(),
+                               Vector3f{planned_state_.physical.velocity}};
         bomb_presses_ = 0;
     }
 

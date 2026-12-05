@@ -1,5 +1,6 @@
 #include <ioj/sim/levels/level_sim.h>
 
+#include <ioj/sim/beams/commands.h>
 #include <ioj/sim/capital_ships/phase_interface.h>
 #include <ioj/sim/entities/entity_death_info.h>
 #include <ioj/sim/expressions/expr_evaluation_context.h>
@@ -261,6 +262,7 @@ void LevelSim::advance_tick(float const tick_period) {
         {
             FrameArray<std::uint32_t> fighter_fire_indices{&memory_manager_.tick_memory()};
             FrameArray<std::uint32_t> spinner_fire_indices{&memory_manager_.tick_memory()};
+            beams::Commands beam_commands{memory_manager_.tick_memory()};
 
             {
                 fighters::ThinkingInterface fighters_phase{fighters_simulation_};
@@ -292,7 +294,7 @@ void LevelSim::advance_tick(float const tick_period) {
                                                             clock_,
                                                             spatial_queries_,
                                                             lasers_simulation_,
-                                                            beams_,
+                                                            beam_commands,
                                                             phase_memory,
                                                             economy_};
                 fighters::ThinkingInputs const fighter_inputs{
@@ -334,8 +336,11 @@ void LevelSim::advance_tick(float const tick_period) {
                 SANDBOX_PROFILE_SCOPE("Action");
                 clock_.transition_to(SimulationPhase::Action);
 
-                beams_.simulate(
-                    spatial_queries_, clock_.tick_rate().hz(), damage_queue_, phase_memory);
+                beams_.simulate(beam_commands,
+                                spatial_queries_,
+                                clock_.tick_rate().hz(),
+                                damage_queue_,
+                                phase_memory);
                 {
                     lasers::ActionInputs const inputs{
                         frame_events_.laser_impacts,
@@ -351,9 +356,13 @@ void LevelSim::advance_tick(float const tick_period) {
                 Transform3d player_start{};
                 if constexpr (PlayerState == TickPlayerShipState::PresentAlive) {
                     player_start = player_ship_simulation_->physical_state().transform;
+                    player::BombCommand bomb{};
                     player::ActionInputs const inputs{
-                        tick_period, lasers_simulation_, frame_events_.player, ordnance_};
+                        tick_period, lasers_simulation_, frame_events_.player, bomb};
                     player::ActionInterface{*player_ship_simulation_}.apply_movement(inputs);
+                    for (auto presses{bomb.presses}; presses > 0; --presses) {
+                        ordnance_.press_bomb(bomb.source, bomb.muzzle, bomb.inherited_velocity);
+                    }
                 }
 
                 {
@@ -434,7 +443,9 @@ void LevelSim::advance_tick(float const tick_period) {
                                                               damage_queue_,
                                                               turret_removal_indices,
                                                               deaths,
-                                                              beams_.results()};
+                                                              beams_.results(),
+                                                              clock_.tick_rate().hz(),
+                                                              phase_memory};
 
                 if constexpr (PlayerState == TickPlayerShipState::PresentAlive) {
                     player::ResolutionInputs const inputs{

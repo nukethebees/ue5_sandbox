@@ -110,6 +110,51 @@ auto make_turret_duel(std::int32_t const laser_damage) -> LevelSimInitData {
     return std::move(data).compile();
 }
 
+TEST(WorldlessSpaceGameSimulation, BeamTurretHeatsOnFractionalHitsAndWaitsForFullCooldown) {
+    tests::SimulationScenario data{tests::make_simulation_data(tests::make_fixture())};
+    data.runtime.clock_settings.tick_rate = Frequency::make(8);
+    data.runtime.turrets.fire_point_offset = {};
+    data.runtime.turrets.beam_burst_seconds = PositiveFinite<float>{0.375f};
+    data.runtime.turrets.beam_cooldown_seconds = PositiveFinite<float>{0.25f};
+    for (auto const team : {Team::Blue, Team::Red}) {
+        auto const emitter{team == Team::Blue};
+        tests::add_turret_spawn(data,
+                                {emitter ? 0.f : 8000.f, 0.f, 0.f},
+                                {},
+                                team,
+                                settings::PositiveHealth{Health{200}});
+        data.entities.back().weapon = TurretWeapon::Beam;
+        data.entities.back().beam = levels::BeamWeaponOverrides{
+            .damage_per_second = NonNegativeFinite<float>::make(2.f),
+            .max_distance = NonNegativeFinite<float>::make(emitter ? 10000.f : 0.f),
+        };
+    }
+    power_turret_duel(data);
+
+    LevelSim simulation{std::move(data).compile(), *std::pmr::new_delete_resource()};
+    simulation.start();
+    auto const dt{simulation.clock().tick_period()};
+    auto const& beams{simulation.read_access().beams()};
+    for (int tick{}; tick < 16 && beams.segments().empty(); ++tick) {
+        simulation.advance(dt);
+    }
+    ASSERT_EQ(beams.segments().size(), 1u);
+
+    auto const target{simulation.turrets().get_entities().entity_ids()[1]};
+    for (int tick{}; tick < 2; ++tick) {
+        simulation.advance(dt);
+        ASSERT_EQ(beams.segments().size(), 1u);
+    }
+    EXPECT_EQ(simulation.entity_tables().health.health(target), Health{200});
+    for (int tick{}; tick < 2; ++tick) {
+        simulation.advance(dt);
+        EXPECT_TRUE(beams.segments().empty());
+    }
+    simulation.advance(dt);
+    EXPECT_EQ(beams.segments().size(), 1u);
+    EXPECT_EQ(simulation.entity_tables().health.health(target), Health{199});
+}
+
 TEST(WorldlessSpaceGameSimulation, TurretsLineOfSightBlocking) {
     auto const config{tests::make_fixture()};
     tests::SimulationScenario data{tests::make_simulation_data(config)};

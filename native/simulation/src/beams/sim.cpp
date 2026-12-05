@@ -18,39 +18,37 @@
 
 namespace ioj::sim::beams {
 Sim::Sim(std::pmr::memory_resource& memory)
-    : requests_{&memory}
-    , segments_{&memory}
+    : segments_{&memory}
     , results_{&memory}
     , remainders_{
           make_enum_array<EntityType>([&memory] { return std::pmr::vector<double>{&memory}; })} {}
 
-void Sim::submit(FireRequest const request) {
-    assert(request.source.is_valid() && request.target.is_valid());
-    requests_.push_back(request);
-}
-
-void Sim::reset_emitter(EntityId const source) {
-    auto& remainders{remainders_[source.entity_type()]};
-    if (source.index() < remainders.size()) {
-        remainders[source.index()] = 0.0;
-    }
-}
-
-void Sim::simulate(SpatialQueryManager const& spatial,
+void Sim::simulate(Commands const& commands,
+                   SpatialQueryManager const& spatial,
                    double const tick_rate,
                    DamageQueue& damage,
                    FrameMemoryResource& scratch) {
     SANDBOX_PROFILE_SCOPE("beams::Sim::simulate");
     segments_.clear();
     results_.clear();
-    if (requests_.empty()) {
+    for (auto const source : commands.reset_emitters) {
+        assert(source.is_valid());
+        auto& remainders{remainders_[source.entity_type()]};
+        if (source.index() < remainders.size()) {
+            remainders[source.index()] = 0.0;
+        }
+    }
+
+    auto const requests{commands.fire_requests.view()};
+    if (requests.empty()) {
         return;
     }
 
     Vectors3f starts{scratch};
     Vectors3f ends{scratch};
     FrameArray<EntityId> sources{&scratch};
-    for (auto const& request : requests_) {
+    for (auto const& request : requests) {
+        assert(request.source.is_valid() && request.target.is_valid());
         starts.add(request.muzzle);
         ends.add(request.aim);
         sources.add(request.source);
@@ -64,11 +62,12 @@ void Sim::simulate(SpatialQueryManager const& spatial,
     auto const hit_ids{hits.const_view().entities()};
     auto const positions{hits.const_view().view_locations().resolve()};
     for (std::uint32_t row{}; row < count; ++row) {
-        auto const& request{requests_[row]};
+        auto const& request{requests[row]};
         auto const hit{hit_ids[row]};
         auto const mine{hit.is_valid() && hit.entity_type() == EntityType::Mine};
         auto const asteroid{hit.is_valid() && hit.entity_type() == EntityType::Asteroid};
-        if (hit != request.target && !mine && !asteroid) {
+        auto const missile{hit.is_valid() && hit.entity_type() == EntityType::Missile};
+        if (hit != request.target && !mine && !asteroid && !missile) {
             results_.push_back({request.source, {}, {}});
             continue;
         }
@@ -98,6 +97,5 @@ void Sim::simulate(SpatialQueryManager const& spatial,
             damage.add(hit, static_cast<std::int32_t>(std::min(whole, max_damage)), request.source);
         }
     }
-    requests_.clear();
 }
 }

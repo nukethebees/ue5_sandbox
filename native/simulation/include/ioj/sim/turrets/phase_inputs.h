@@ -27,7 +27,7 @@ struct Sim;
 }
 
 namespace ioj::sim::beams {
-class Sim;
+struct Commands;
 struct FireResult;
 }
 
@@ -37,7 +37,7 @@ struct ThinkingInputs {
     SimClock const& clock;
     SpatialQueryManager const& spatial_query_manager;
     lasers::Sim& laser_simulation;
-    beams::Sim& beams;
+    beams::Commands& beam_commands;
     FrameMemoryResource& scratch_resource;
     Economy const& economy;
 };
@@ -48,6 +48,8 @@ struct ResolutionInputs {
     std::pmr::vector<std::uint32_t>& local_indices_to_remove;
     EntityDeathInfo& entity_death_info;
     std::span<beams::FireResult const> beam_results;
+    double tick_rate;
+    FrameMemoryResource& scratch;
 };
 
 struct ResolutionCommitInputs {

@@ -11,7 +11,7 @@
 #include <ioj/quaternion.h>
 #include <ioj/rotator_math.h>
 #include <ioj/sim/batch_operations.h>
-#include <ioj/sim/beams/sim.h>
+#include <ioj/sim/beams/commands.h>
 #include <ioj/sim/collision/spatial_query_manager.h>
 #include <ioj/sim/collision/trace_hits.h>
 #include <ioj/sim/damage_queue.h>
@@ -35,6 +35,7 @@
 #include <algorithm>
 #include <array>
 #include <cassert>
+#include <cmath>
 #include <cstddef>
 #include <cstdint>
 #include <span>
@@ -219,11 +220,12 @@ void Sim::generate_fire_commands(ThinkingInputs const inputs) {
     FrameArray<std::uint32_t> projectile_rows{&inputs.scratch_resource};
     FrameArray<std::uint32_t> beam_rows{&inputs.scratch_resource};
     auto const weapons{entities_.const_view().weapons()};
+    auto const overheated{entities_.const_view().beam_overheated()};
     auto const ids{entities_.const_view().entity_ids()};
     auto const count{num_instances()};
     for (std::uint32_t row{}; row < count; ++row) {
         if (weapons[row] == TurretWeapon::Beam && inputs.economy.turret_power_changed(ids[row])) {
-            inputs.beams.reset_emitter(ids[row]);
+            inputs.beam_commands.reset_emitters.add(ids[row]);
         }
         if (!inputs.economy.powered(ids[row])) {
             continue;
@@ -233,7 +235,9 @@ void Sim::generate_fire_commands(ThinkingInputs const inputs) {
                 projectile_rows.add(row);
                 break;
             case TurretWeapon::Beam:
-                beam_rows.add(row);
+                if (!overheated[row]) {
+                    beam_rows.add(row);
+                }
                 break;
         }
     }
@@ -247,14 +251,7 @@ void Sim::resolve_damage_events(ResolutionInputs const inputs) {
 
     SANDBOX_PROFILE_SCOPE("turrets::Sim::resolve_damage_events");
 
-    auto const handles{inputs.tables.lookups.for_type(EntityType::Turret).entries()};
-    auto const targets{entities_.view().target_ids()};
-    for (auto const& result : inputs.beam_results) {
-        if (result.source.entity_type() == EntityType::Turret && !result.hit.is_valid()) {
-            targets[handles[result.source.index()].index()] = {};
-        }
-    }
-
+    resolve_beam_contacts(inputs);
     auto const healths{inputs.tables.health.view<EntityType::Turret>()};
     sim::resolve_damage_events(inputs.damage_queue.events_for(EntityType::Turret),
                                inputs.tables.lookups.for_type(EntityType::Turret),
@@ -547,8 +544,53 @@ void Sim::submit_beams(ThinkingInputs const inputs, std::span<std::uint32_t cons
             continue;
         }
 
-        inputs.beams.submit(
+        inputs.beam_commands.fire_requests.add(
             {ids[row], targets[row], muzzle, aim, teams[row], radii[row], damage_rates[row]});
+    }
+}
+void Sim::resolve_beam_contacts(ResolutionInputs const inputs) {
+    auto const count{num_instances()};
+    FrameArray<std::uint8_t> in_contact{&inputs.scratch};
+    in_contact.set_num(count);
+    auto const handles{inputs.tables.lookups.for_type(EntityType::Turret).entries()};
+    auto const entities{entities_.view()};
+    auto const targets{entities.target_ids()};
+    for (auto const& result : inputs.beam_results) {
+        if (result.source.entity_type() != EntityType::Turret) {
+            continue;
+        }
+
+        auto const row{handles[result.source.index()].index()};
+        if (result.hit.is_valid()) {
+            in_contact[row] = 1;
+        } else {
+            targets[row] = {};
+        }
+    }
+
+    // Both rates use the same integer tick units so a full burst or cooldown ends on its last tick.
+    auto const burst_ticks{std::ceil(config_.beam_burst_seconds.get() * inputs.tick_rate)};
+    auto const cooldown_ticks{std::ceil(config_.beam_cooldown_seconds.get() * inputs.tick_rate)};
+    auto const full_heat{burst_ticks * cooldown_ticks};
+    auto const heat{entities.beam_heat()};
+    auto const overheated{entities.beam_overheated()};
+    auto const weapons{entities.weapons()};
+    for (std::uint32_t row{}; row < count; ++row) {
+        if (weapons[row] != TurretWeapon::Beam) {
+            continue;
+        }
+
+        if (in_contact[row]) {
+            heat[row] = std::min(full_heat, heat[row] + cooldown_ticks);
+            if (heat[row] == full_heat) {
+                overheated[row] = 1;
+            }
+        } else {
+            heat[row] = std::max(0.0, heat[row] - burst_ticks);
+            if (heat[row] == 0.0) {
+                overheated[row] = 0;
+            }
+        }
     }
 }
 auto Sim::disengage_radius() const -> float {
