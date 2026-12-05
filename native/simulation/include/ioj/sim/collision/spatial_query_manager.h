@@ -9,6 +9,7 @@
 #include <ioj/sim/entities/entity_instance_handle.h>
 #include <ioj/sim/entities/entity_type.h>
 #include <ioj/sim/entities/entity_type_radii.h>
+#include <ioj/team_relationships.h>
 
 #include <cstddef>
 #include <cstdint>
@@ -49,8 +50,17 @@ struct SpatialQueryManager {
     void initialise(collision::CollisionGridSpec grid_spec,
                     collision::EntityAABBs const& entity_bounds);
     auto grid_spec() const noexcept -> collision::CollisionGridSpec {
-        auto const& grid{collision_system_.uniform_grid_};
-        return {grid.grid_dims(), grid.cell_dims()};
+        return collision_system_.uniform_grid_.spec();
+    }
+
+    void set_relationships(TeamRelationships const& relationships) {
+        relationships_ = relationships;
+    }
+    void set_grid_instrumentation(bool enabled) const {
+        collision_system_.uniform_grid_.set_instrumentation(enabled);
+    }
+    auto grid_statistics() const -> collision::CollisionGridStatistics {
+        return collision_system_.uniform_grid_.statistics();
     }
 
     /* **************************************** */
@@ -144,6 +154,7 @@ struct SpatialQueryManager {
     // State
     /* **************************************** */
     collision::CollisionSystem collision_system_;
+    TeamRelationships relationships_{};
     EntityTypeRadii entity_radii_{};
     EntityTables const* tables_{};
 };

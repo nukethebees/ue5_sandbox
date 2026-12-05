@@ -6,6 +6,7 @@
 #include <ioj/sim/collision/spatial_query_manager.h>
 #include <ioj/sim/testing/entity_observations.h>
 #include <ioj/sim/testing/spatial_query_manager_test_access.h>
+#include <ioj/team_relationships.h>
 
 #include <array>
 #include <cstddef>
@@ -164,6 +165,9 @@ TEST(EntityAABBOverlaps, MovedEntityOverlapsStationaryEntity) {
     FrameScratchScope query_scope{query_memory};
 
     OverlapFixture fixture;
+    TeamRelationships relationships;
+    relationships.set(Team::Blue, Team::Green, TeamRelation::Hostile);
+    fixture.query_manager.set_relationships(relationships);
     auto const stationary{
         fixture.owners.spawn(EntityType::CapitalShip, {{0.f, 0.f, 0.f}}, {}, 100, Team::Green)};
     auto const moved{fixture.spawn({{100.f, 0.f, 0.f}})};
@@ -177,10 +181,9 @@ TEST(EntityAABBOverlaps, MovedEntityOverlapsStationaryEntity) {
         << "A dynamic-only overlap produces no static record";
 
     auto owner{fixture.owners.capitals.view()};
-    fixture.owners.entity_tables.locations
-        .view<EntityType::CapitalShip>()[owner.entity_ids()[0]] = {300, 0, 0};
-    fixture.owners.entity_tables.locations
-        .view<EntityType::CapitalShip>()[owner.entity_ids()[1]] = {315, 0, 0};
+    auto const positions{fixture.owners.entity_tables.locations.view<EntityType::CapitalShip>()};
+    positions.set(owner.entity_ids()[0], {300, 0, 0});
+    positions.set(owner.entity_ids()[1], {315, 0, 0});
     fixture.refresh_and_detect_overlaps(handles);
     check_single_pair(fixture.entity_overlaps.const_view(), moved, stationary);
     auto const& queries{fixture.query_manager};

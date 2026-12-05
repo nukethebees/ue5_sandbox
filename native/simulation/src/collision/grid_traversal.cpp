@@ -96,7 +96,8 @@ auto GridTraversal::create(CollisionGridSpec const spec,
         auto const next_boundary{cell_min[axis] +
                                  (result.steps_[axis] > 0 ? spec.cell_dimensions[axis] : 0.0f)};
         result.next_t_[axis] = (next_boundary - clipped_start[axis]) / delta[axis];
-        result.t_deltas_[axis] = spec.cell_dimensions[axis] / std::abs(delta[axis]);
+        result.t_deltas_[axis] =
+            static_cast<double>(spec.cell_dimensions[axis]) / std::abs(delta[axis]);
     }
     return true;
 }
@@ -107,16 +108,54 @@ auto GridTraversal::advance() noexcept -> bool {
     if (current_cell_ == end_cell_) {
         return false;
     }
-    auto const next_t{std::min({next_t_.x(), next_t_.y(), next_t_.z()})};
-    if (next_t > 1.0f) {
-        return false;
+    auto next_t{no_axis_crossing_t};
+    for (std::size_t axis{}; axis < 3; ++axis) {
+        if (current_cell_[axis] != end_cell_[axis]) {
+            next_t = std::min(next_t, next_t_[axis]);
+        }
     }
     for (std::size_t axis{}; axis < 3; ++axis) {
-        if (next_t_[axis] == next_t) {
+        if (current_cell_[axis] != end_cell_[axis] && next_t_[axis] == next_t) {
             current_cell_[axis] += steps_[axis];
             next_t_[axis] += t_deltas_[axis];
         }
     }
     return true;
 }
+auto GridTraversal::skip_chunk(std::uint32_t const side) noexcept -> bool {
+    auto const mask{static_cast<int>(side - 1)};
+    auto exit_t{no_axis_crossing_t};
+    Vector3d crossings{};
+    for (std::size_t axis{}; axis < 3; ++axis) {
+        crossings[axis] = no_axis_crossing_t;
+        if ((current_cell_[axis] & ~mask) == (end_cell_[axis] & ~mask)) {
+            continue;
+        }
+        auto const local{current_cell_[axis] & mask};
+        auto const before_boundary{steps_[axis] > 0 ? mask - local : local};
+        crossings[axis] = next_t_[axis] + before_boundary * t_deltas_[axis];
+        exit_t = std::min(exit_t, crossings[axis]);
+    }
+    if (!std::isfinite(exit_t)) {
+        return false;
+    }
+
+    for (std::size_t axis{}; axis < 3; ++axis) {
+        if (next_t_[axis] > exit_t || current_cell_[axis] == end_cell_[axis]) {
+            continue;
+        }
+        auto const local{current_cell_[axis] & mask};
+        auto const to_chunk_exit{steps_[axis] > 0 ? static_cast<int>(side) - local : local + 1};
+        auto const remaining{std::abs(end_cell_[axis] - current_cell_[axis])};
+        auto const steps{crossings[axis] == exit_t
+                             ? to_chunk_exit
+                             : static_cast<int>(std::min(
+                                   static_cast<double>(remaining),
+                                   1. + std::floor((exit_t - next_t_[axis]) / t_deltas_[axis])))};
+        current_cell_[axis] += steps * steps_[axis];
+        next_t_[axis] += steps * t_deltas_[axis];
+    }
+    return true;
+}
+
 }

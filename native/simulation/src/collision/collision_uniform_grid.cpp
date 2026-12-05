@@ -29,12 +29,9 @@ void CollisionUniformGrid::reset() {
     spec_ = {};
 
     auto& storage{entity_storage_};
-    storage.cell_offsets.clear();
-    storage.cell_counts.clear();
-    storage.non_empty_cell_indices.clear();
+    storage.directory.clear();
     storage.entities.clear();
     storage.aabbs.reset();
-    storage.cell_write_indices.clear();
     storage.rebuild_entity_data.reset();
     for (auto& rows : storage.entity_row_to_aabb_row) {
         rows.clear();
@@ -61,8 +58,51 @@ auto CollisionUniformGrid::max_grid_coord() const noexcept -> collision::CellCoo
 auto CollisionUniformGrid::cell_dims() const noexcept -> Vector3f {
     return spec_.cell_dimensions;
 }
-auto CollisionUniformGrid::num_cells() const -> GridCellCount {
+auto CollisionUniformGrid::num_cells() const -> std::uint64_t {
     return collision::num_cells(spec_);
+}
+auto CollisionUniformGrid::statistics() const -> CollisionGridStatistics {
+    CollisionGridStatistics result{};
+    auto const& dynamic{entity_storage_.directory};
+    auto const& fixed{static_storage_.directory()};
+    result.chunk_side = spec_.chunk_side;
+    result.logical_cells = num_cells();
+    result.directory_entries = std::max(dynamic.directory_entries(), fixed.directory_entries());
+    result.dynamic_active_chunks = dynamic.active_chunks();
+    result.static_active_chunks = fixed.active_chunks();
+    result.dynamic_allocated_chunks = dynamic.allocated_chunks();
+    result.static_allocated_chunks = fixed.allocated_chunks();
+    result.dynamic_occupied_cells = dynamic.occupied_cells();
+    result.static_occupied_cells = fixed.occupied_cells();
+    result.dynamic_memberships = entity_storage_.entities.size();
+    result.static_memberships = static_storage_.memberships();
+    result.dynamic_directory_bytes = dynamic.directory_bytes();
+    result.static_directory_bytes = fixed.directory_bytes();
+    result.directory_bytes = result.dynamic_directory_bytes + result.static_directory_bytes;
+    result.dynamic_chunk_bytes = dynamic.chunk_bytes();
+    result.static_chunk_bytes = fixed.chunk_bytes();
+    result.chunk_bytes = result.dynamic_chunk_bytes + result.static_chunk_bytes;
+    result.dynamic_membership_bytes = entity_storage_.entities.capacity() * sizeof(EntityId) +
+                                      entity_storage_.aabbs.allocated_bytes() +
+                                      entity_storage_.rebuild_entity_data.allocated_bytes();
+    for (auto const& rows : entity_storage_.entity_row_to_aabb_row) {
+        result.dynamic_membership_bytes += rows.capacity() * sizeof(EntityAabbRow);
+    }
+    result.static_membership_bytes = static_storage_.membership_bytes();
+    result.membership_bytes = result.dynamic_membership_bytes + result.static_membership_bytes;
+    result.rebuild_count = rebuild_activity_.count.load(std::memory_order_relaxed);
+    result.rebuild_nanoseconds = rebuild_activity_.nanoseconds.load(std::memory_order_relaxed);
+    result.static_build_count = static_activity_.count.load(std::memory_order_relaxed);
+    result.static_build_nanoseconds = static_activity_.nanoseconds.load(std::memory_order_relaxed);
+    result.line_queries = line_activity_.count.load(std::memory_order_relaxed);
+    result.line_nanoseconds = line_activity_.nanoseconds.load(std::memory_order_relaxed);
+    result.range_queries = range_activity_.count.load(std::memory_order_relaxed);
+    result.range_nanoseconds = range_activity_.nanoseconds.load(std::memory_order_relaxed);
+    result.sweep_queries = sweep_activity_.count.load(std::memory_order_relaxed);
+    result.sweep_nanoseconds = sweep_activity_.nanoseconds.load(std::memory_order_relaxed);
+    result.overlap_queries = overlap_activity_.count.load(std::memory_order_relaxed);
+    result.overlap_nanoseconds = overlap_activity_.nanoseconds.load(std::memory_order_relaxed);
+    return result;
 }
 auto CollisionUniformGrid::to_cell_coord(Vector3f const pos) const -> collision::CellCoord {
     return collision::to_cell_coord(spec_, pos);
@@ -107,6 +147,7 @@ void CollisionUniformGrid::set_static_aabbs(WorldAABBs static_aabbs,
 void CollisionUniformGrid::rebuild_static_grid(std::pmr::memory_resource& scratch) {
     SANDBOX_PROFILE_SCOPE("CollisionUniformGrid::rebuild_static_grid");
 
+    GridActivity::Measurement elapsed{&static_activity_, 1};
     auto const result{static_storage_.rebuild(spec_, scratch)};
     if (!result) {
         auto const error{result.error()};
@@ -114,7 +155,7 @@ void CollisionUniformGrid::rebuild_static_grid(std::pmr::memory_resource& scratc
             std::format("Static collision grid build failed: code={}, AABB={}, cell={}, count={}",
                         std::to_underlying(error.code),
                         error.aabb_index.value(),
-                        error.cell_index.value(),
+                        to_string(error.cell),
                         error.count));
     }
 }
@@ -125,98 +166,53 @@ void CollisionUniformGrid::rebuild_static_grid(std::pmr::memory_resource& scratc
 void CollisionUniformGrid::rebuild_entity_grid(EntityAABBs const& entity_aabbs,
                                                CollisionGridEntities const& entities) {
     SANDBOX_PROFILE_SCOPE("CollisionUniformGrid::rebuild_entity_grid");
+    GridActivity::Measurement elapsed{&rebuild_activity_, 1};
     begin_entity_grid();
     auto& storage{entity_storage_};
-    auto const& [capitals,
-                 fighters,
-                 turrets,
-                 spinners,
-                 health,
-                 location_table,
-                 player,
-                 repair_craft]{entities};
-    auto const max_entity_count{static_cast<std::uint64_t>(capitals.num()) + fighters.num() +
-                                turrets.num() + spinners.num() + repair_craft.num() +
-                                (player ? 1u : 0u)};
-    assert(max_entity_count <= EntityCellData::max_capacity);
-    storage.rebuild_entity_data.add_uninitialised(static_cast<std::uint32_t>(max_entity_count));
+    std::uint64_t total{};
+    for (auto const ids : entities.ids) {
+        total += ids.size();
+    }
+    if (total > EntityCellData::max_capacity) {
+        fatal_error("Collision-grid entity bounds exceed storage capacity");
+    }
+    storage.rebuild_entity_data.add_uninitialised(static_cast<std::uint32_t>(total));
     auto const output{storage.rebuild_entity_data.view().resolve()};
     EntityAabbRow output_row{};
-
-    auto const append_batch{[&](EntityType const type,
-                                std::span<EntityId const> const ids,
-                                HealthConstView const healths,
-                                auto orientation_at) {
-        auto const locations{location_table.const_view(type)};
+    for (auto const type : {EntityType::PlayerShip,
+                            EntityType::CapitalShip,
+                            EntityType::Turret,
+                            EntityType::Fighter,
+                            EntityType::RepairCraft,
+                            EntityType::TubeSpinner,
+                            EntityType::Mine,
+                            EntityType::Asteroid,
+                            EntityType::PowerNode,
+                            EntityType::PointsFactory,
+                            EntityType::ResourceBuilding,
+                            EntityType::Transport}) {
+        auto const ids{entities.ids[type]};
         auto& rows{storage.entity_row_to_aabb_row[type]};
         rows.assign(ids.size(), invalid_entity_aabb_row);
-        auto const count{static_cast<std::uint32_t>(ids.size())};
-        auto const append_row{[&](std::uint32_t const row) {
-            rows[row] = output_row;
-            write_entity_bounds(
-                output,
-                output_row++,
-                ids[row],
-                make_entity_world_bounds(
-                    entity_aabbs, type, Vector3f{locations[ids[row]]}, orientation_at(row)));
-        }};
-        if (healths.is_empty()) {
-            for (std::uint32_t row{}; row < count; ++row) {
-                append_row(row);
-            }
-        } else {
-            for (std::uint32_t row{}; row < count; ++row) {
-                if (is_dead(healths.health(ids[row]))) {
-                    continue;
-                }
-                append_row(row);
-            }
+        if (ids.empty()) {
+            continue;
         }
-    }};
-    auto& player_rows{storage.entity_row_to_aabb_row[EntityType::PlayerShip]};
-    player_rows.assign(player ? 1u : 0u, invalid_entity_aabb_row);
-    if (player && is_alive(health.health(player->id))) {
-        player_rows[0] = output_row;
-        write_entity_bounds(
-            output,
-            output_row++,
-            player->id,
-            make_entity_world_bounds(
-                entity_aabbs, EntityType::PlayerShip, player->location, player->orientation));
+        auto const healths{is_damageable(type) ? entities.health.const_view(type)
+                                               : HealthConstView{}};
+        auto const locations{entities.locations.const_view(type)};
+        auto const rotations{entities.orientations.const_view(type)};
+        auto const count{ids.size()};
+        for (std::size_t row{}; row < count; ++row) {
+            auto const id{ids[row]};
+            if (!healths.is_empty() && is_dead(healths.health(id))) {
+                continue;
+            }
+            rows[row] = output_row;
+            auto const bounds{make_entity_world_bounds(
+                entity_aabbs, type, Vector3f{locations[id]}, Quaternion4f{rotations[id]})};
+            write_entity_bounds(output, output_row++, id, bounds);
+        }
     }
-    auto const capital_rotations{capitals.view_rotations().resolve()};
-    append_batch(EntityType::CapitalShip,
-                 capitals.entity_ids(),
-                 health.const_view<EntityType::CapitalShip>(),
-                 [capital_rotations](std::uint32_t row) {
-                     return to_quaternion(rotation_at(capital_rotations, row));
-                 });
-    auto const turret_rotations{turrets.view_rotations().resolve()};
-    append_batch(EntityType::Turret,
-                 turrets.entity_ids(),
-                 health.const_view<EntityType::Turret>(),
-                 [turret_rotations](std::uint32_t row) {
-                     return to_quaternion(rotation_at(turret_rotations, row));
-                 });
-    auto const fighter_directions{fighters.view_aim_directions().resolve()};
-    append_batch(EntityType::Fighter,
-                 fighters.entity_ids(),
-                 health.const_view<EntityType::Fighter>(),
-                 [fighter_directions](std::uint32_t row) {
-                     return to_quaternion(direction_to_rotation(fighter_directions[row]));
-                 });
-    auto const repair_rotations{repair_craft.view_rotations().resolve()};
-    append_batch(EntityType::RepairCraft,
-                 repair_craft.entity_ids(),
-                 health.const_view<EntityType::RepairCraft>(),
-                 [repair_rotations](std::uint32_t row) {
-                     return to_quaternion(rotation_at(repair_rotations, row));
-                 });
-    auto const spinner_yaws{spinners.yaws()};
-    append_batch(
-        EntityType::TubeSpinner, spinners.entity_ids(), {}, [spinner_yaws](std::uint32_t row) {
-            return to_quaternion(Rotator3f{0.f, spinner_yaws[row], 0.f});
-        });
 
     storage.rebuild_entity_data.set_num(output_row);
     finish_entity_grid();
@@ -227,23 +223,8 @@ void CollisionUniformGrid::begin_entity_grid() {
         fatal_error("Cannot rebuild an unconfigured collision grid");
     }
 
-    auto const& spec{spec_};
     auto& storage{entity_storage_};
-    auto const dimensions{spec.dimensions};
-
-    for (auto const encoded_cell_index : storage.non_empty_cell_indices) {
-        auto const cell_index{encoded_cell_index.value()};
-        storage.cell_counts[static_cast<std::size_t>(cell_index)] = 0;
-    }
-
-    storage.non_empty_cell_indices.clear();
-    auto const cell_count{dimensions.product<std::size_t>()};
-    if (storage.cell_counts.size() != cell_count) {
-        storage.cell_counts.assign(cell_count, CollisionGridEntityStorage::CellEntryCount{});
-    }
-
-    storage.cell_offsets.resize(cell_count);
-    storage.cell_write_indices.resize(cell_count);
+    storage.directory.configure(spec_);
     storage.rebuild_entity_data.reset();
 }
 void CollisionUniformGrid::write_entity_bounds(entity_cell_data::View const& output,
@@ -252,8 +233,6 @@ void CollisionUniformGrid::write_entity_bounds(entity_cell_data::View const& out
                                                WorldAABB const bounds) {
     auto const& spec{spec_};
     auto& storage{entity_storage_};
-    auto const row_stride{spec.dimensions.x()};
-    auto const plane_stride{row_stride * spec.dimensions.y()};
     auto const entity_type{id.entity_type()};
     auto const [min_coord,
                 max_coord]{collision::to_cell_coord_bounds(spec, bounds.min, bounds.max)};
@@ -262,7 +241,7 @@ void CollisionUniformGrid::write_entity_bounds(entity_cell_data::View const& out
             std::format("Collision-grid entity ID {} type {} has world AABB ({}, {}, {}) through "
                         "({}, {}, {}), cell AABB {} through {}, outside grid dimensions {}",
                         id.raw_value(),
-                        std::to_underlying(entity_type),
+                        ioj::to_string(entity_type),
                         bounds.min.x(),
                         bounds.min.y(),
                         bounds.min.z(),
@@ -276,44 +255,23 @@ void CollisionUniformGrid::write_entity_bounds(entity_cell_data::View const& out
 
     output.set(output_row, bounds.min, bounds.max, min_coord, max_coord, id);
 
-    auto plane_index{min_coord.x() + min_coord.y() * row_stride + min_coord.z() * plane_stride};
-    auto const max_x{max_coord.x()};
-    auto const max_y{max_coord.y()};
-    auto const max_z{max_coord.z()};
-    for (auto z{min_coord.z()}; z <= max_z; ++z) {
-        auto row_index{plane_index};
-        for (auto y{min_coord.y()}; y <= max_y; ++y) {
-            auto cell_index{row_index};
-            for (auto x{min_coord.x()}; x <= max_x; ++x, ++cell_index) {
-                auto& count{storage.cell_counts[static_cast<std::size_t>(cell_index)]};
-                if (count == 0) {
-                    storage.non_empty_cell_indices.emplace_back(
-                        static_cast<CellIndex::value_type>(cell_index));
-                }
-                ++count;
-            }
-            row_index += row_stride;
-        }
-        plane_index += plane_stride;
+    if (!storage.directory.accept_members(covered_cell_count(min_coord, max_coord),
+                                          WorldAABBs::max_capacity)) {
+        fatal_error(std::format(
+            "Collision-grid membership capacity exceeded by {} {} with cell bounds {} through {}",
+            ioj::to_string(entity_type),
+            id.raw_value(),
+            to_string(min_coord),
+            to_string(max_coord)));
     }
+    visit_cells(
+        min_coord, max_coord, [&](CellCoord cell) { storage.directory.count_member(cell); });
 }
 void CollisionUniformGrid::finish_entity_grid() {
-    auto const& spec{spec_};
     auto& storage{entity_storage_};
-    auto const row_stride{spec.dimensions.x()};
-    auto const plane_stride{row_stride * spec.dimensions.y()};
     {
         SANDBOX_PROFILE_SCOPE("calculate entity cell offsets");
-
-        CollisionGridEntityStorage::CellEntryOffset entry_count{};
-        for (auto const encoded_cell_index : storage.non_empty_cell_indices) {
-            auto const cell_index{encoded_cell_index.value()};
-            auto const element{static_cast<std::size_t>(cell_index)};
-            storage.cell_offsets[element] = entry_count;
-            storage.cell_write_indices[element] = entry_count;
-            entry_count += storage.cell_counts[element];
-        }
-
+        auto const entry_count{storage.directory.index_members(WorldAABBs::max_capacity)};
         storage.aabbs.reset();
         storage.aabbs.add_uninitialised(entry_count);
         storage.entities.resize(static_cast<std::size_t>(entry_count));
@@ -340,28 +298,12 @@ void CollisionUniformGrid::finish_entity_grid() {
             auto const min_point{min_points[entity_index]};
             auto const max_point{max_points[entity_index]};
 
-            auto plane_index{min_cell.x() + min_cell.y() * row_stride +
-                             min_cell.z() * plane_stride};
-            auto const max_x{max_cell.x()};
-            auto const max_y{max_cell.y()};
-            auto const max_z{max_cell.z()};
-            for (auto z{min_cell.z()}; z <= max_z; ++z) {
-                auto row_index{plane_index};
-                for (auto y{min_cell.y()}; y <= max_y; ++y) {
-                    auto cell_index{row_index};
-                    for (auto x{min_cell.x()}; x <= max_x; ++x, ++cell_index) {
-                        auto& write_index{
-                            storage.cell_write_indices[static_cast<std::size_t>(cell_index)]};
-                        auto const destination{write_index++};
-                        storage.entities[static_cast<std::size_t>(destination)] =
-                            entity_ids[entity_index];
-                        output_min_points.set(destination, min_point);
-                        output_max_points.set(destination, max_point);
-                    }
-                    row_index += row_stride;
-                }
-                plane_index += plane_stride;
-            }
+            visit_cells(min_cell, max_cell, [&](CellCoord cell) {
+                auto const destination{storage.directory.next_destination(cell)};
+                storage.entities[destination] = entity_ids[entity_index];
+                output_min_points.set(destination, min_point);
+                output_max_points.set(destination, max_point);
+            });
         }
     }
 }
@@ -414,83 +356,65 @@ auto CollisionUniformGrid::overlaps_impl(
     auto const entity_min_points{entity_aabbs.view_min_points().resolve()};
     auto const entity_max_points{entity_aabbs.view_max_points().resolve()};
 
-    auto const row_stride{spec_.dimensions.x()};
-    auto const plane_stride{row_stride * spec_.dimensions.y()};
-
-    auto const entity_storage_view{std::span{entity_storage_.entities}};
-    auto plane_index{min_coord.x() + min_coord.y() * row_stride + min_coord.z() * plane_stride};
-    auto const max_x{max_coord.x()};
-    auto const max_y{max_coord.y()};
-    auto const max_z{max_coord.z()};
-    for (auto z{min_coord.z()}; z <= max_z; ++z) {
-        auto row_index{plane_index};
-        for (auto y{min_coord.y()}; y <= max_y; ++y) {
-            auto cell_index{row_index};
-            for (auto x{min_coord.x()}; x <= max_x; ++x, ++cell_index) {
-                auto const element{static_cast<std::size_t>(cell_index)};
-                auto const count{entity_storage_.cell_counts[element]};
-                auto const entity_count{static_cast<std::uint32_t>(count)};
-                if (entity_count > 0) {
-                    // Each cell selects a distinct entity range.
-#ifdef IOJ_NATIVE_POLICY_ACTIVE
-#pragma clang diagnostic push
-#pragma clang diagnostic ignored "-Wioj-loop-view-accessor-call"
-#endif
-                    auto const entities{entity_storage_view.subspan(
-                        static_cast<std::size_t>(entity_storage_.cell_offsets[element]), count)};
-#ifdef IOJ_NATIVE_POLICY_ACTIVE
-#pragma clang diagnostic pop
-#endif
-                    auto const aabb_offset{entity_storage_.cell_offsets[element]};
-
-                    for (std::uint32_t entity_index{}; entity_index < entity_count;
-                         ++entity_index) {
-                        auto const entity{entities[static_cast<std::size_t>(entity_index)]};
-                        auto const id{entity};
-                        if (id == ignored_entity) {
-                            continue;
-                        }
-
-                        auto const aabb_index{aabb_offset + entity_index};
-                        if (overlaps_query(entity_min_points[aabb_index],
-                                           entity_max_points[aabb_index])) {
-                            if constexpr (Write) {
-                                assert(result.entities < out_entities.size());
-                                out_entities[result.entities] = id;
-                            }
-                            ++result.entities;
-                        }
+    GridActivity::Measurement elapsed{
+        instrumentation_.load(std::memory_order_relaxed) ? &overlap_activity_ : nullptr, 1};
+    visit_populated_cells<2, 0>(
+        min_coord,
+        max_coord,
+        spec_.chunk_side,
+        [&](CellCoord chunk) {
+            return entity_storage_.directory.has_chunk(chunk) ||
+                   static_storage_.directory().has_chunk(chunk);
+        },
+        [&](CellCoord cell) {
+            if (auto const* range{entity_storage_.directory.range(cell)}) {
+                auto const entities{
+                    std::span{entity_storage_.entities}.subspan(range->offset, range->count)};
+                auto const aabb_offset{range->offset};
+                auto const entity_count{range->count};
+                for (std::uint32_t entity_index{}; entity_index < entity_count; ++entity_index) {
+                    auto const entity{entities[static_cast<std::size_t>(entity_index)]};
+                    auto const id{entity};
+                    if (id == ignored_entity) {
+                        continue;
                     }
-                }
 
-                // per-cell geometry.
-#ifdef IOJ_NATIVE_POLICY_ACTIVE
-#pragma clang diagnostic push
-#pragma clang diagnostic ignored "-Wioj-loop-view-accessor-call"
-#endif
-                auto const static_indices{static_storage_.aabb_indices_for_cell(
-                    CellIndex{static_cast<CellIndex::value_type>(cell_index)})};
-#ifdef IOJ_NATIVE_POLICY_ACTIVE
-#pragma clang diagnostic pop
-#endif
-                for (auto const static_index : static_indices) {
-                    auto const static_aabb_index{
-                        static_cast<StaticGeometryIndex::value_type>(static_index)};
-                    if (overlaps_query(static_min_points[static_aabb_index],
-                                       static_max_points[static_aabb_index])) {
+                    auto const aabb_index{aabb_offset + entity_index};
+                    if (overlaps_query(entity_min_points[aabb_index],
+                                       entity_max_points[aabb_index])) {
                         if constexpr (Write) {
-                            assert(result.static_geometry < out_static_geometry_indices.size());
-                            out_static_geometry_indices[result.static_geometry] =
-                                StaticGeometryIndex{static_aabb_index};
+                            assert(result.entities < out_entities.size());
+                            out_entities[result.entities] = id;
                         }
-                        ++result.static_geometry;
+                        ++result.entities;
                     }
                 }
             }
-            row_index += row_stride;
-        }
-        plane_index += plane_stride;
-    }
+
+        // per-cell geometry.
+#ifdef IOJ_NATIVE_POLICY_ACTIVE
+#pragma clang diagnostic push
+#pragma clang diagnostic ignored "-Wioj-loop-view-accessor-call"
+#endif
+            auto const static_indices{static_storage_.aabb_indices_for_cell(cell)};
+#ifdef IOJ_NATIVE_POLICY_ACTIVE
+#pragma clang diagnostic pop
+#endif
+            for (auto const static_index : static_indices) {
+                auto const static_aabb_index{
+                    static_cast<StaticGeometryIndex::value_type>(static_index)};
+                if (overlaps_query(static_min_points[static_aabb_index],
+                                   static_max_points[static_aabb_index])) {
+                    if constexpr (Write) {
+                        assert(result.static_geometry < out_static_geometry_indices.size());
+                        out_static_geometry_indices[result.static_geometry] =
+                            StaticGeometryIndex{static_aabb_index};
+                    }
+                    ++result.static_geometry;
+                }
+            }
+            return true;
+        });
     return result;
 }
 void CollisionUniformGrid::trace_aabbs(LineTraceBatch const& traces,
@@ -567,7 +491,12 @@ void CollisionUniformGrid::trace_aabbs_impl(LineTraceBatch const traces,
 
     CellCoord cell_padding{};
     if constexpr (Kind == TraceKind::Sweep) {
-        cell_padding = CellCoord{ceil(moving_half_extent / spec.cell_dimensions)};
+        for (std::size_t axis{}; axis < 3; ++axis) {
+            auto const cells{std::ceil(static_cast<double>(moving_half_extent[axis]) /
+                                       spec.cell_dimensions[axis])};
+            cell_padding[axis] =
+                static_cast<int>(std::min(cells, static_cast<double>(max_cell_coord[axis])));
+        }
     }
 
     auto const hit_locations{hits.view_locations().resolve()};
@@ -575,6 +504,9 @@ void CollisionUniformGrid::trace_aabbs_impl(LineTraceBatch const traces,
     auto const hit_entities{hits.entities()};
     auto const hit_static_indices{hits.static_geometry_indices()};
     auto const trace_count{traces.num()};
+    auto& activity{Kind == TraceKind::Line ? line_activity_ : sweep_activity_};
+    GridActivity::Measurement elapsed{
+        instrumentation_.load(std::memory_order_relaxed) ? &activity : nullptr, trace_count};
     for (std::uint32_t trace_index{}; trace_index < trace_count; ++trace_index) {
         auto const output_index{static_cast<std::size_t>(trace_index)};
         hit_flags[output_index] = TraceHit{};
@@ -614,14 +546,12 @@ void CollisionUniformGrid::trace_aabbs_impl(LineTraceBatch const traces,
             ignored_entity = ignored_entities[output_index];
         }
 
-        auto const trace_cell{[&](CellIndex::value_type const cell_index) {
-            auto const element{static_cast<std::size_t>(cell_index)};
-            auto const count{entity_storage_.cell_counts[element]};
-            auto const entity_count{static_cast<std::uint32_t>(count)};
-            if (entity_count > 0) {
-                auto const entities{std::span{entity_storage_.entities}.subspan(
-                    static_cast<std::size_t>(entity_storage_.cell_offsets[element]), count)};
-                auto const aabb_offset{entity_storage_.cell_offsets[element]};
+        auto const trace_cell{[&](CellCoord const cell) {
+            if (auto const* range{entity_storage_.directory.range(cell)}) {
+                auto const entities{
+                    std::span{entity_storage_.entities}.subspan(range->offset, range->count)};
+                auto const aabb_offset{range->offset};
+                auto const entity_count{range->count};
                 for (std::uint32_t entity_index{}; entity_index < entity_count; ++entity_index) {
                     auto const entity{entities[static_cast<std::size_t>(entity_index)]};
                     auto const id{entity};
@@ -648,14 +578,15 @@ void CollisionUniformGrid::trace_aabbs_impl(LineTraceBatch const traces,
                 }
             }
 
-            auto const static_indices{static_storage_.aabb_indices_for_cell(
-                CellIndex{static_cast<CellIndex::value_type>(cell_index)})};
+            auto const static_indices{static_storage_.aabb_indices_for_cell(cell)};
             for (auto const static_index : static_indices) {
                 auto const static_aabb_index{
                     static_cast<StaticGeometryIndex::value_type>(static_index)};
                 auto const hit_t{query_aabb(static_min_points[static_aabb_index],
                                             static_max_points[static_aabb_index])};
-                if (hit_t < nearest_t) {
+                if (hit_t < nearest_t ||
+                    (std::isfinite(hit_t) && hit_t == nearest_t && !nearest_entity.is_valid() &&
+                     static_aabb_index < nearest_static_index.value())) {
                     nearest_t = hit_t;
                     nearest_entity = EntityId{};
                     nearest_static_index = StaticGeometryIndex{static_aabb_index};
@@ -663,8 +594,45 @@ void CollisionUniformGrid::trace_aabbs_impl(LineTraceBatch const traces,
             }
         }};
 
+        auto const side{static_cast<int>(spec.chunk_side)};
+        auto const mask{side - 1};
+        CellCoord last_chunk{-1, -1, -1};
+        bool chunk_empty{};
         auto const try_advance_traversal{[&] {
-            if (!traversal.advance()) {
+            CellCoord const chunk_min{
+                current_cell.x() & ~mask, current_cell.y() & ~mask, current_cell.z() & ~mask};
+            if (last_chunk != chunk_min) {
+                last_chunk = chunk_min;
+                if constexpr (Kind == TraceKind::Line) {
+                    chunk_empty = !entity_storage_.directory.has_chunk(chunk_min) &&
+                                  !static_storage_.directory().has_chunk(chunk_min);
+                } else {
+                    CellCoord first{};
+                    CellCoord last{};
+                    for (std::size_t axis{}; axis < 3; ++axis) {
+                        first[axis] = std::max(0, chunk_min[axis] - cell_padding[axis]) / side;
+                        last[axis] = static_cast<int>(std::min<std::int64_t>(
+                                         max_cell_coord[axis],
+                                         static_cast<std::int64_t>(chunk_min[axis]) + mask +
+                                             cell_padding[axis])) /
+                                     side;
+                    }
+                    chunk_empty = true;
+                    for (auto z{first.z()}; chunk_empty && z <= last.z(); ++z) {
+                        for (auto y{first.y()}; chunk_empty && y <= last.y(); ++y) {
+                            for (auto x{first.x()}; x <= last.x(); ++x) {
+                                CellCoord const neighbour{x * side, y * side, z * side};
+                                if (entity_storage_.directory.has_chunk(neighbour) ||
+                                    static_storage_.directory().has_chunk(neighbour)) {
+                                    chunk_empty = false;
+                                    break;
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            if (!(chunk_empty ? traversal.skip_chunk(spec.chunk_side) : traversal.advance())) {
                 return false;
             }
             current_cell = traversal.current_cell();
@@ -676,11 +644,15 @@ void CollisionUniformGrid::trace_aabbs_impl(LineTraceBatch const traces,
                                          std::int32_t const y,
                                          std::int32_t const min_z,
                                          std::int32_t const max_z) {
-                auto cell_index{to_index(spec, {x, y, min_z}).value()};
-                auto const plane_stride{spec.dimensions.x() * spec.dimensions.y()};
+                auto const mask{static_cast<int>(spec.chunk_side - 1)};
                 for (auto z{min_z}; z <= max_z; ++z) {
-                    trace_cell(cell_index);
-                    cell_index += plane_stride;
+                    CellCoord const cell{x, y, z};
+                    if (!entity_storage_.directory.has_chunk(cell) &&
+                        !static_storage_.directory().has_chunk(cell)) {
+                        z = std::min(max_z, z | mask);
+                        continue;
+                    }
+                    trace_cell(cell);
                 }
             }};
             auto const trace_yz_plane{
@@ -708,8 +680,14 @@ void CollisionUniformGrid::trace_aabbs_impl(LineTraceBatch const traces,
                 }
             }};
             auto const get_padded_cell_range{[&](CellCoord const centre_cell) {
+                CellCoord maximum;
+                for (std::size_t axis{}; axis < 3; ++axis) {
+                    maximum[axis] =
+                        centre_cell[axis] +
+                        std::min(cell_padding[axis], max_cell_coord[axis] - centre_cell[axis]);
+                }
                 return CellCoordBounds{component_max(centre_cell - cell_padding, CellCoord{}),
-                                       component_min(centre_cell + cell_padding, max_cell_coord)};
+                                       maximum};
             }};
 
             auto [previous_min_cell, previous_max_cell]{get_padded_cell_range(current_cell)};
@@ -757,7 +735,7 @@ void CollisionUniformGrid::trace_aabbs_impl(LineTraceBatch const traces,
             }
         } else {
             while (true) {
-                trace_cell(to_index(spec, current_cell).value());
+                trace_cell(current_cell);
                 if (!try_advance_traversal()) {
                     break;
                 }

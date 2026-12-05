@@ -1,5 +1,6 @@
 #include "ioj/sim/collision/collision_system.h"
 
+#include <ioj/diagnostics.h>
 #include <ioj/frame_array.h>
 #include <ioj/frame_memory_resource.h>
 #include <ioj/rotator_math.h>
@@ -8,6 +9,7 @@
 #include <ioj/sim/entities/entity_lookup_tables.h>
 #include <ioj/sim/entities/entity_tables.h>
 #include <ioj/sim/fighters/sim.h>
+#include <ioj/sim/infrastructure/entities.h>
 #include <ioj/sim/levels/level_read_access.h>
 #include <ioj/sim/player/sim.h>
 #include <ioj/sim/profiling.h>
@@ -42,19 +44,18 @@ void CollisionSystem::set_static_collision(WorldAABBs bounds, std::pmr::memory_r
 /* **************************************** */
 void CollisionSystem::refresh_spatial_index(LevelReadAccess const& level) {
     SANDBOX_PROFILE_SCOPE("CollisionSystem::refresh_spatial_index");
-    CollisionGridEntities entities{level.capitals().get_entities(),
-                                   level.fighters().entities(),
-                                   level.turrets().get_entities(),
-                                   level.spinners().get_entities(),
-                                   level.entity_tables().health,
-                                   level.entity_tables().locations};
-    entities.repair_craft = level.repair_craft().get_entities();
+    auto const& tables{level.entity_tables()};
+    CollisionGridEntities entities{tables.health, tables.locations, tables.orientations};
+    entities.ids[EntityType::CapitalShip] = level.capitals().get_entities().entity_ids();
+    entities.ids[EntityType::Turret] = level.turrets().get_entities().entity_ids();
+    entities.ids[EntityType::Fighter] = level.fighters().entities().entity_ids();
+    entities.ids[EntityType::RepairCraft] = level.repair_craft().get_entities().entity_ids();
+    entities.ids[EntityType::TubeSpinner] = level.spinners().get_entities().entity_ids();
+    for (auto const type : entity_type_infrastructure_values) {
+        entities.ids[type] = level.infrastructure().ids(type);
+    }
     if (auto const* player{level.player()}) {
-        auto const& transform{player->physical_state().transform};
-        entities.player =
-            PlayerSpatialData{.id = player->unique_entity_id,
-                              .location = Vector3f{transform.location},
-                              .orientation = to_quaternion(Rotator3f{transform.rotator()})};
+        entities.ids[EntityType::PlayerShip] = {&player->unique_entity_id, 1};
     }
     uniform_grid_.rebuild_entity_grid(entity_aabbs_, entities);
 }
@@ -153,8 +154,11 @@ void CollisionSystem::detect_overlaps(EntityLookupTables const& lookups,
                               static_cast<OverlapEntryCount>(static_total)};
             entity_total += counts[index].entities;
             static_total += counts[index].static_geometry;
-            assert(std::in_range<std::int32_t>(entity_total));
-            assert(std::in_range<std::int32_t>(static_total));
+            if (entity_total > EntityEntityOverlaps::max_capacity ||
+                static_total > EntityStaticOverlaps::max_capacity ||
+                !std::in_range<std::int32_t>(std::max(entity_total, static_total))) {
+                fatal_error("Collision-grid overlap count exceeds output capacity");
+            }
         }
         entity_overlaps.set_num(static_cast<OverlapEntryCount>(entity_total));
         static_overlaps.set_num(static_cast<OverlapEntryCount>(static_total));

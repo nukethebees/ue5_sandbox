@@ -19,7 +19,10 @@ constexpr std::size_t axis_count{3};
 
 auto to_cell(float const value, float const cell_dimension, float const half_grid_extent) noexcept
     -> int {
-    return static_cast<int>(std::floor((value + half_grid_extent) / cell_dimension));
+    auto const coord{std::floor((static_cast<double>(value) + half_grid_extent) / cell_dimension)};
+    return static_cast<int>(std::clamp(coord,
+                                       static_cast<double>(std::numeric_limits<int>::min()),
+                                       static_cast<double>(std::numeric_limits<int>::max())));
 }
 auto to_closed_max_cell(float const value,
                         float const cell_dimension,
@@ -43,13 +46,8 @@ auto calculate_grid_dimensions(Vector3f const grid_size, Vector3f const cell_siz
             levels::grid_axis_count(grid_size.z(), cell_size.z())};
 }
 
-auto num_cells(CollisionGridSpec const spec) noexcept -> GridCellCount {
-    return GridCellCount{spec.dimensions.product<GridCellCount::value_type>()};
-}
-auto to_index(CollisionGridSpec const spec, CellCoord const coordinate) noexcept -> CellIndex {
-    return CellIndex{static_cast<CellIndex::value_type>(
-        coordinate.x() + coordinate.y() * spec.dimensions.x() +
-        coordinate.z() * spec.dimensions.x() * spec.dimensions.y())};
+auto num_cells(CollisionGridSpec const spec) noexcept -> std::uint64_t {
+    return spec.dimensions.product<std::uint64_t>();
 }
 auto to_cell_coord(float const value, float const cell_dimension, int const grid_dimension) noexcept
     -> int {

@@ -44,7 +44,18 @@ struct CollisionUniformGrid {
     auto grid_dims() const noexcept -> CellCoord;
     auto max_grid_coord() const noexcept -> CellCoord;
     auto cell_dims() const noexcept -> Vector3f;
-    auto num_cells() const -> GridCellCount;
+    auto num_cells() const -> std::uint64_t;
+    auto spec() const noexcept -> CollisionGridSpec { return spec_; }
+    auto statistics() const -> CollisionGridStatistics;
+    void set_instrumentation(bool enabled) const {
+        instrumentation_.store(enabled, std::memory_order_relaxed);
+    }
+    auto measure_range() const -> GridActivity::Measurement {
+        return {instrumentation_.load(std::memory_order_relaxed) ? &range_activity_ : nullptr, 1};
+    }
+    auto has_dynamic_chunk(CellCoord cell) const -> bool {
+        return entity_storage_.directory.has_chunk(cell);
+    }
     auto to_cell_coord(Vector3f pos) const -> CellCoord;
     auto to_cell_coord_bounds(Vector3f min_point, Vector3f max_point) const -> CellCoordBounds;
     auto is_cell_coord_in_bounds(CellCoord coord) const -> bool;
@@ -71,23 +82,11 @@ struct CollisionUniformGrid {
         return entity_storage_.entity_row_to_aabb_row[type];
     }
     auto cell_entities(CellCoord const cell_coord) const -> std::span<EntityId const> {
-        auto const dimensions{spec_.dimensions};
-        assert(cell_coord.x() >= 0 && cell_coord.x() < dimensions.x() && cell_coord.y() >= 0 &&
-               cell_coord.y() < dimensions.y() && cell_coord.z() >= 0 &&
-               cell_coord.z() < dimensions.z());
+        assert(is_cell_coord_in_bounds(cell_coord));
 
-        auto const row_stride{dimensions.x()};
-        auto const plane_stride{row_stride * dimensions.y()};
-        auto const cell_index{cell_coord.x() + cell_coord.y() * row_stride +
-                              cell_coord.z() * plane_stride};
-        auto const element{static_cast<std::size_t>(cell_index)};
-        auto const count{entity_storage_.cell_counts[element]};
-        if (count == 0) {
-            return {};
-        }
-
-        return std::span{entity_storage_.entities}.subspan(
-            static_cast<std::size_t>(entity_storage_.cell_offsets[element]), count);
+        auto const* range{entity_storage_.directory.range(cell_coord)};
+        return range ? std::span{entity_storage_.entities}.subspan(range->offset, range->count)
+                     : std::span<EntityId const>{};
     }
 
     /* **************************************** */
@@ -159,6 +158,13 @@ struct CollisionUniformGrid {
     // State
     /* **************************************** */
     CollisionGridSpec spec_{};
+    mutable std::atomic<bool> instrumentation_{};
+    mutable GridActivity line_activity_;
+    mutable GridActivity sweep_activity_;
+    mutable GridActivity range_activity_;
+    mutable GridActivity overlap_activity_;
+    GridActivity rebuild_activity_;
+    GridActivity static_activity_;
     CollisionGridEntityStorage entity_storage_;
     CollisionGridStaticStorage static_storage_;
 };

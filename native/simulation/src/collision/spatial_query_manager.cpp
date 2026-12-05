@@ -169,48 +169,45 @@ auto collect_entities_in_range(collision::CollisionUniformGrid const& grid,
 #endif
     }
     std::uint32_t count{};
-    auto const max_x{max_coord.x()};
-    auto const max_y{max_coord.y()};
-    auto const max_z{max_coord.z()};
-
-    for (auto x{min_coord.x()}; x <= max_x; ++x) {
-        for (auto y{min_coord.y()}; y <= max_y; ++y) {
-            for (auto z{min_coord.z()}; z <= max_z; ++z) {
-                // Each grid coordinate selects a different cell.
+    collision::visit_populated_cells<0, 2>(
+        min_coord,
+        max_coord,
+        grid.spec().chunk_side,
+        [&](collision::CellCoord chunk) { return grid.has_dynamic_chunk(chunk); },
+        [&](collision::CellCoord cell) {
+    // Each grid coordinate selects a different cell.
 #ifdef IOJ_NATIVE_POLICY_ACTIVE
 #pragma clang diagnostic push
 #pragma clang diagnostic ignored "-Wioj-loop-view-accessor-call"
 #endif
-                for (auto const id : grid.cell_entities({x, y, z})) {
-                    // Select the candidate type's already-bound lookup span.
-                    auto const handle{handles[id.entity_type()][id.index()]};
+            for (auto const id : grid.cell_entities(cell)) {
+                // Select the candidate type's already-bound lookup span.
+                auto const handle{handles[id.entity_type()][id.index()]};
 #ifdef IOJ_NATIVE_POLICY_ACTIVE
 #pragma clang diagnostic pop
 #endif
-                    if (!include_entity(id, handle.team())) {
-                        continue;
-                    }
-                    auto const local_index{handle.index()};
+                if (!include_entity(id, handle)) {
+                    continue;
+                }
+                auto const local_index{handle.index()};
 
-                    auto const entity_index{offsets[id.entity_type()] + local_index};
-                    if (visited[entity_index]) {
-                        continue;
-                    }
-                    visited[entity_index] = 1;
+                auto const entity_index{offsets[id.entity_type()] + local_index};
+                if (visited[entity_index]) {
+                    continue;
+                }
+                visited[entity_index] = 1;
 
-                    // Select the candidate type's already-bound location view.
-                    if (size_squared(Vector3f{locations.const_view(id.entity_type())[id]} -
-                                     origin) <= radius_squared) {
-                        out_entities[count++] = id;
-                        if (count == out_entities.size()) {
-                            return count;
-                        }
+                // Select the candidate type's already-bound location view.
+                if (size_squared(Vector3f{locations.const_view(id.entity_type())[id]} - origin) <=
+                    radius_squared) {
+                    out_entities[count++] = id;
+                    if (count == out_entities.size()) {
+                        return false;
                     }
                 }
             }
-        }
-    }
-
+            return true;
+        });
     return count;
 }
 } // namespace
@@ -323,19 +320,23 @@ auto SpatialQueryManager::collect_non_team_entities_in_range(
     }
 
     auto const& grid{collision_system_.uniform_grid_};
+    auto const elapsed{grid.measure_range()};
     validate_grid_for_range_query(grid, origin, radius);
     {
         SANDBOX_PROFILE_SCOPE(
             "Sandbox::SpatialQueryManager::collect_non_team_entities_in_range::loop");
-        return collect_entities_in_range(
-            grid,
-            lookups,
-            tables_->locations,
-            scratch_resource,
-            origin,
-            radius,
-            out_entities,
-            [team](EntityId, Team const candidate_team) { return candidate_team != team; });
+        return collect_entities_in_range(grid,
+                                         lookups,
+                                         tables_->locations,
+                                         scratch_resource,
+                                         origin,
+                                         radius,
+                                         out_entities,
+                                         [this, team](EntityId id, EntityInstanceHandle handle) {
+                                             return id.entity_type() != EntityType::Mine &&
+                                                    id.entity_type() != EntityType::Asteroid &&
+                                                    relationships_.hostile(team, handle.team());
+                                         });
     }
 }
 
@@ -354,18 +355,19 @@ auto SpatialQueryManager::collect_entities_of_type_in_range(
     }
 
     auto const& grid{collision_system_.uniform_grid_};
+    auto const elapsed{grid.measure_range()};
     validate_grid_for_range_query(grid, origin, radius);
-    return collect_entities_in_range(grid,
-                                     lookups,
-                                     tables_->locations,
-                                     scratch_resource,
-                                     origin,
-                                     radius,
-                                     out_entities,
-                                     [entity_type, ignored_entity](EntityId const id, Team) {
-                                         return id != ignored_entity &&
-                                                id.entity_type() == entity_type;
-                                     });
+    return collect_entities_in_range(
+        grid,
+        lookups,
+        tables_->locations,
+        scratch_resource,
+        origin,
+        radius,
+        out_entities,
+        [entity_type, ignored_entity](EntityId const id, EntityInstanceHandle) {
+            return id != ignored_entity && id.entity_type() == entity_type;
+        });
 }
 
 void SpatialQueryManager::are_spheres_in_bounds(
