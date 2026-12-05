@@ -18,9 +18,8 @@ struct TypeReader<VideoSettings> : RecordReader<VideoSettings> {
                                                           2ULL,
                                                           3ULL,
                                                           4ULL,
-                                                          6ULL,
                                                           7ULL,
-                                                          9ULL,
+                                                          8ULL,
                                                           10ULL,
                                                           11ULL,
                                                           12ULL,
@@ -29,14 +28,15 @@ struct TypeReader<VideoSettings> : RecordReader<VideoSettings> {
                                                           15ULL,
                                                           16ULL,
                                                           17ULL,
-                                                          18ULL};
+                                                          18ULL,
+                                                          19ULL};
 
     template <std::size_t I>
     static void checks(auto&& check) {
-        if constexpr (I == 6ULL) {
+        if constexpr (I == 7ULL) {
             check(constraints::finite, constraints::minimum(0ULL));
         }
-        if constexpr (I == 7ULL) {
+        if constexpr (I == 8ULL) {
             check(constraints::finite, constraints::minimum(50ULL), constraints::maximum(100ULL));
         }
     }

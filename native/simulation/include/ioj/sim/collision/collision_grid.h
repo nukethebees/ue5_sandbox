@@ -37,7 +37,6 @@ inline constexpr float no_trace_hit{std::numeric_limits<float>::infinity()};
 }
 [[nodiscard]] auto to_cell_min(int coordinate, float cell_dimension, int grid_dimension) noexcept
     -> float;
-[[nodiscard]] auto to_cell_min(CollisionGridSpec spec, CellCoord coordinate) noexcept -> Vector3f;
 [[nodiscard]] auto to_cell_centre(CollisionGridSpec spec, CellCoord coordinate) noexcept
     -> Vector3f;
 

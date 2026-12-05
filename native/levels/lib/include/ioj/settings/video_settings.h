@@ -43,17 +43,22 @@ struct VideoSettingsBitOptions : detail::VideoSettingsBitOptionsBase {
     // show_player_target_lines
     static constexpr PackedField<storage_type, bool, 3, 1> show_player_target_lines_layout{};
 
+    // show_collision_chunks
+    static constexpr PackedField<storage_type, bool, 4, 1> show_collision_chunks_layout{};
+
     constexpr VideoSettingsBitOptions() noexcept = default;
     constexpr explicit VideoSettingsBitOptions(bool const vsync_value,
                                                bool const bloom_value,
                                                bool const motion_blur_value,
-                                               bool const show_player_target_lines_value) noexcept
+                                               bool const show_player_target_lines_value,
+                                               bool const show_collision_chunks_value) noexcept
         : Base{static_cast<storage_type>(
               packed_pack<decltype(vsync_layout)>(vsync_value) |
               packed_pack<decltype(bloom_layout)>(bloom_value) |
               packed_pack<decltype(motion_blur_layout)>(motion_blur_value) |
               packed_pack<decltype(show_player_target_lines_layout)>(
-                  show_player_target_lines_value))} {}
+                  show_player_target_lines_value) |
+              packed_pack<decltype(show_collision_chunks_layout)>(show_collision_chunks_value))} {}
 
     [[nodiscard]] constexpr auto
         operator<=>(VideoSettingsBitOptions const&) const noexcept = default;
@@ -80,6 +85,13 @@ struct VideoSettingsBitOptions : detail::VideoSettingsBitOptionsBase {
     }
     constexpr void set_show_player_target_lines(bool const value) noexcept {
         insert<decltype(show_player_target_lines_layout)>(value);
+    }
+
+    [[nodiscard]] constexpr auto show_collision_chunks() const noexcept -> bool {
+        return extract<decltype(show_collision_chunks_layout)>();
+    }
+    constexpr void set_show_collision_chunks(bool const value) noexcept {
+        insert<decltype(show_collision_chunks_layout)>(value);
     }
 };
 
@@ -142,6 +154,9 @@ struct RecordSchema<VideoSettings>
                        PackedFieldAccess<&VideoSettingsBitOptions::show_player_target_lines,
                                          &VideoSettingsBitOptions::set_show_player_target_lines,
                                          &VideoSettings::bit_options>,
+                       PackedFieldAccess<&VideoSettingsBitOptions::show_collision_chunks,
+                                         &VideoSettingsBitOptions::set_show_collision_chunks,
+                                         &VideoSettings::bit_options>,
                        DirectField<&VideoSettings::frame_rate_limit>,
                        DirectField<&VideoSettings::resolution_scale>,
                        DirectField<&VideoSettings::overall_quality>,
@@ -157,13 +172,14 @@ struct RecordSchema<VideoSettings>
                        DirectField<&VideoSettings::shading_quality>> {
     static constexpr std::string_view tag{"video-settings"};
 
-    static constexpr std::array<std::string_view, 19> field_names{
+    static constexpr std::array<std::string_view, 20> field_names{
         "resolution",
         "window-mode",
         "vsync",
         "bloom",
         "motion-blur",
         "show-player-target-lines",
+        "show-collision-chunks",
         "frame-rate-limit",
         "resolution-scale",
         "",

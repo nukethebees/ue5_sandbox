@@ -1,5 +1,6 @@
 #pragma once
 
+#include <ioj/levels/collision_grid_geometry.h>
 #include <ioj/levels/team.h>
 #include <ioj/presentation/agent_display_batch.h>
 #include <ioj/presentation/column_views.h>
@@ -118,6 +119,7 @@ struct LevelFrame {
     std::span<sim::BeamSegment const> turret_supply_links;
     LaserView lasers;
     world_aabbs::ConstView entity_bounds;
+    sim::collision::CollisionChunkView collision_chunks;
     sim::EntityCounts const& entity_counts;
     std::optional<PlayerFrame> player{};
     std::optional<Vector3f> bomb_location{};

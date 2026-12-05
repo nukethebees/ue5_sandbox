@@ -13,6 +13,7 @@
 #include <cstdint>
 #include <limits>
 #include <memory_resource>
+#include <span>
 #include <vector>
 
 namespace ioj::sim::collision {
@@ -217,6 +218,7 @@ class ChunkDirectory {
     }
 
     auto active_chunks() const -> std::size_t { return active_.size(); }
+    auto active_indices() const noexcept -> std::span<std::uint32_t const> { return active_; }
     auto allocated_chunks() const -> std::size_t { return chunks_.size(); }
     auto occupied_cells() const -> std::size_t { return ranges_.size(); }
     auto directory_entries() const -> std::size_t { return directory_.size(); }

@@ -123,7 +123,8 @@ auto level_frame(sim::LevelSim const& level) -> presentation::LevelFrame {
     auto const spinners{view.spinners().get_entities()};
     auto const lasers{view.lasers().get_entities()};
     auto const& health{view.entity_tables().health};
-    auto const bounds{level.spatial_query_manager().entity_collision_bounds()};
+    auto const& spatial{level.spatial_query_manager()};
+    auto const bounds{spatial.entity_collision_bounds()};
     using enum sim::EntityType;
     auto const& tables{view.entity_tables()};
     auto const& infrastructure{view.infrastructure()};
@@ -185,6 +186,7 @@ auto level_frame(sim::LevelSim const& level) -> presentation::LevelFrame {
                    lasers.initial_lifetimes(),
                    lasers.spawn_times()},
         .entity_bounds = bounds_view(bounds),
+        .collision_chunks = spatial.collision_chunks(),
         .entity_counts = view.entity_ledger().count_alive_per_team_and_type(),
         .bomb_location = view.ordnance().bomb_location(),
         .events = frame_events(view.frame_events())};

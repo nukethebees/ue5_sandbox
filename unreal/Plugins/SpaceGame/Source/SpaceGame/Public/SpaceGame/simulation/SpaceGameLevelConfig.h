@@ -81,6 +81,7 @@ class SPACEGAME_API USpaceGameLevelConfig : public UDataAsset {
                 tube_spinners,
                 world_meshes,
                 setup.video_options.show_player_target_lines(),
+                setup.video_options.show_collision_chunks(),
                 entity_overlay,
                 setup.presentation,
                 setup.health_maximums,

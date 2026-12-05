@@ -1,4 +1,5 @@
 #pragma once
+#include <ioj/levels/collision_grid_geometry.h>
 #include <ioj/levels/team.h>
 #include <ioj/math_types.h>
 #include <ioj/sim/collision/collision_system.h>
@@ -51,6 +52,9 @@ struct SpatialQueryManager {
                     collision::EntityAABBs const& entity_bounds);
     auto grid_spec() const noexcept -> collision::CollisionGridSpec {
         return collision_system_.uniform_grid_.spec();
+    }
+    auto collision_chunks() const noexcept -> collision::CollisionChunkView {
+        return collision_system_.uniform_grid_.collision_chunks();
     }
 
     void set_relationships(TeamRelationships const& relationships) {

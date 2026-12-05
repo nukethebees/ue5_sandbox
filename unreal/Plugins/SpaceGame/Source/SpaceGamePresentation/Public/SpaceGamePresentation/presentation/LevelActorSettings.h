@@ -98,6 +98,7 @@ struct SPACEGAMEPRESENTATION_API FLevelVisualConfig {
     ioj::FTubeSpinnerConfig tube_spinners;
     ioj::FWorldEntityMeshes world_meshes;
     bool show_player_target_lines{};
+    bool show_collision_chunks{};
     ioj::FEntityOverlaySettings entity_overlay;
     ioj::settings::Presentation presentation;
     ioj::presentation::EntityOverlayHealthMaximums health_maximums;

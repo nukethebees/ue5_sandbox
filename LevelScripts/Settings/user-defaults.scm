@@ -20,7 +20,8 @@
       :shading-quality 'epic
       :bloom #t
       :motion-blur #f
-      :show-player-target-lines #f)
+      :show-player-target-lines #f
+      :show-collision-chunks #f)
     :audio (audio-settings
       :master-volume 1
       :music-volume 1

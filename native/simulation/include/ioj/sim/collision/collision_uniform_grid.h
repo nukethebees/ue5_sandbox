@@ -1,5 +1,6 @@
 #pragma once
 
+#include <ioj/levels/collision_grid_geometry.h>
 #include <ioj/sim/collision/collision_grid.h>
 #include <ioj/sim/collision/collision_grid_entity_storage.h>
 #include <ioj/sim/collision/collision_grid_static_storage.h>
@@ -46,6 +47,11 @@ struct CollisionUniformGrid {
     auto cell_dims() const noexcept -> Vector3f;
     auto num_cells() const -> std::uint64_t;
     auto spec() const noexcept -> CollisionGridSpec { return spec_; }
+    auto collision_chunks() const noexcept -> CollisionChunkView {
+        return {spec_,
+                entity_storage_.directory.active_indices(),
+                static_storage_.directory().active_indices()};
+    }
     auto statistics() const -> CollisionGridStatistics;
     void set_instrumentation(bool enabled) const {
         instrumentation_.store(enabled, std::memory_order_relaxed);

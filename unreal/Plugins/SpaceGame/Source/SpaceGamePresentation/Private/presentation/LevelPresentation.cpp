@@ -13,6 +13,7 @@
 #include <SandboxShaders/EnergyBomb/EnergyBombRendererComponent.h>
 
 #include <Components/InstancedStaticMeshComponent.h>
+#include <Containers/Set.h>
 #include <DrawDebugHelpers.h>
 #include <Engine/StaticMesh.h>
 #include <Engine/World.h>
@@ -48,6 +49,30 @@ static void update_repair_craft(UInstancedStaticMeshComponent& instances,
         instances.SetCustomData(index, rgb, false);
     }
     instances.MarkRenderStateDirty();
+}
+
+static void draw_collision_chunks(UWorld const* world, presentation::LevelFrame const& frame) {
+    auto const& chunks{frame.collision_chunks};
+    auto const draw_chunk{[&](uint32 index, FColor colour) {
+        auto const bounds{chunks.world_bounds(index)};
+        FVector const min{to_unreal(bounds.min)};
+        FVector const max{to_unreal(bounds.max)};
+        DrawDebugBox(world, (min + max) * 0.5, (max - min) * 0.5, colour, false, 0.f);
+    }};
+
+    TSet<uint32> static_chunks;
+    static_chunks.Reserve(static_cast<int32>(chunks.static_indices.size()));
+    for (auto const index : chunks.static_indices) {
+        static_chunks.Add(index);
+    }
+
+    for (auto const index : chunks.dynamic_indices) {
+        auto const shared{static_chunks.Remove(index) != 0};
+        draw_chunk(index, shared ? FColor::White : FColor::Cyan);
+    }
+    for (auto const index : static_chunks) {
+        draw_chunk(index, FColor::Orange);
+    }
 }
 
 static void draw_player_target_lines(UWorld const* world, presentation::LevelFrame const& frame) {
@@ -313,6 +338,10 @@ void FLevelPresentation::play_death_effects(presentation::FrameEvents const& eve
 }
 
 void FLevelPresentation::tick(float const dt, presentation::LevelFrame const& frame) {
+    if (config.show_collision_chunks) {
+        draw_collision_chunks(lasers.instances->GetWorld(), frame);
+    }
+
     if (config.show_player_target_lines) {
         draw_player_target_lines(lasers.instances->GetWorld(), frame);
     }
