@@ -168,6 +168,29 @@ void count_row(char const* label, std::uint64_t left, std::uint64_t right) {
     ImGui::Text("%llu", static_cast<unsigned long long>(right));
 }
 
+void draw_byte_count(std::uint64_t bytes) {
+    constexpr char const* units[]{"B", "KiB", "MiB", "GiB", "TiB", "PiB", "EiB"};
+    auto unit{0};
+    auto amount{static_cast<double>(bytes)};
+    while (amount >= 1024.0) {
+        amount /= 1024.0;
+        ++unit;
+    }
+
+    ImGui::Text("%.*f %s", unit == 0 ? 0 : 2, amount, units[unit]);
+}
+
+void grid_memory_row(char const* label, std::uint64_t dynamic_bytes, std::uint64_t static_bytes) {
+    ImGui::TableNextColumn();
+    ImGui::TextUnformatted(label);
+    ImGui::TableNextColumn();
+    draw_byte_count(dynamic_bytes);
+    ImGui::TableNextColumn();
+    draw_byte_count(static_bytes);
+    ImGui::TableNextColumn();
+    draw_byte_count(dynamic_bytes + static_bytes);
+}
+
 void draw_memory_stats(DiagnosticsStats const& stats) {
     ImGui::SeparatorText("Simulation memory");
     if (begin_stats_table("game-allocator", "Game allocator", "Live", "Peak")) {
@@ -207,12 +230,22 @@ void draw_grid_stats(DiagnosticsStats const& stats, bool query_timing) {
                 static_cast<double>(stats.previous.static_build_nanoseconds) / 1'000'000.0);
     if (begin_stats_table("collision-grid", "Storage", "Dynamic", "Static")) {
         count_row("Active chunks", grid.dynamic_active_chunks, grid.static_active_chunks);
-        count_row("Allocated chunks", grid.dynamic_allocated_chunks, grid.static_allocated_chunks);
+        count_row(
+            "Peak active chunks", grid.dynamic_allocated_chunks, grid.static_allocated_chunks);
         count_row("Occupied cells", grid.dynamic_occupied_cells, grid.static_occupied_cells);
         count_row("Memberships", grid.dynamic_memberships, grid.static_memberships);
-        count_row("Directory bytes", grid.dynamic_directory_bytes, grid.static_directory_bytes);
-        count_row("Chunk bytes", grid.dynamic_chunk_bytes, grid.static_chunk_bytes);
-        count_row("Membership bytes", grid.dynamic_membership_bytes, grid.static_membership_bytes);
+        ImGui::EndTable();
+    }
+
+    if (ImGui::BeginTable("grid-memory", 4, ImGuiTableFlags_SizingFixedFit)) {
+        ImGui::TableSetupColumn("Memory");
+        ImGui::TableSetupColumn("Dynamic");
+        ImGui::TableSetupColumn("Static");
+        ImGui::TableSetupColumn("Total");
+        ImGui::TableHeadersRow();
+        grid_memory_row("Chunk pool", grid.dynamic_chunk_bytes, grid.static_chunk_bytes);
+        grid_memory_row("Directory", grid.dynamic_directory_bytes, grid.static_directory_bytes);
+        grid_memory_row("Memberships", grid.dynamic_membership_bytes, grid.static_membership_bytes);
         ImGui::EndTable();
     }
 
