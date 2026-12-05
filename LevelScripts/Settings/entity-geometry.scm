@@ -9,28 +9,74 @@
   :fighter (mesh-bounds
     :centre '(0.0 0.0 0.0)
     :half-extents '(1720.65966796875 1021.2993774414062 438.31573486328125))
+  :repair-craft (mesh-bounds
+    :centre '(6987.6875 -161.57012939453125 2564.281494140625)
+    :half-extents '(156.35122680664062 51.987674713134766 50.661643981933594))
   :turret (mesh-bounds
     :centre '(0.0 0.0 567.5825805664062)
     :half-extents '(335.64892578125 335.64892578125 684.3348388671875))
   :tube-spinner (mesh-bounds
     :centre '(0.0 0.0 250.0)
     :half-extents '(50.0 50.0 250.0))
-  :mine (mesh-bounds :half-extents '(400 400 400))
-  :asteroid (mesh-bounds :half-extents '(1800 1400 1200))
-  :generator (mesh-bounds :half-extents '(800 800 600))
-  :relay (mesh-bounds :centre '(0 0 5000) :half-extents '(2500 2500 5000))
-  :points-factory (mesh-bounds :half-extents '(1400 1000 700))
-  :resource-building (mesh-bounds :half-extents '(1200 1200 700))
-  :transport (mesh-bounds :half-extents '(800 300 220))
-  :missile-platform (mesh-bounds :half-extents '(1400 1000 700))
-  :missile (mesh-bounds :half-extents '(150 100 100))
-  :missile-platform-fire-socket (attachment-transform :location '(1500 0 0))
-  :missile-platform-power-socket (attachment-transform :location '(0 0 700))
-  :generator-power-socket (attachment-transform :location '(0 0 600))
-  :relay-power-socket (attachment-transform :location '(0 0 14560))
-  :points-factory-power-socket (attachment-transform :location '(0 0 700))
-  :resource-building-power-socket (attachment-transform :location '(0 0 700))
-  :resource-building-dock-socket (attachment-transform :location '(1500 0 0))
+  :mine (mesh-bounds
+    :centre '(-0.3958282470703125 19.644203186035156 47.78485107421875)
+    :half-extents '(132.768310546875 132.76895141601562 57.88019943237305))
+  :asteroid (mesh-bounds
+    :centre '(-1.52740478515625 -19.99968147277832 -9.252437591552734)
+    :half-extents '(50.270896911621094 48.844200134277344 42.9238395690918))
+  :generator (mesh-bounds
+    :centre '(0.0 0.0 10000.0)
+    :half-extents '(5000.10009765625 5000.04150390625 10000.041015625))
+  :relay (mesh-bounds
+    :centre '(0.0 1.1368683772161603e-13 5000.0)
+    :half-extents '(1000.0999755859375 1000.0414428710938 5000.04150390625))
+  :points-factory (mesh-bounds
+    :centre '(0.0 0.0 2500.0)
+    :half-extents '(5000.10009765625 5000.04150390625 2500.04150390625))
+  :resource-building (mesh-bounds
+    :centre '(0.0 0.0 5000.0)
+    :half-extents '(500.1000061035156 25000.041015625 5000.04150390625))
+  :transport (mesh-bounds
+    :centre '(-28.647613525390625 -0.00016021728515625 -13.825759887695312)
+    :half-extents '(349.7025146484375 171.7960662841797 202.1392822265625))
+  :missile-platform (mesh-bounds
+    :centre '(0.0 1.1368683772161603e-13 5000.0)
+    :half-extents '(1000.0999755859375 1000.0414428710938 5000.04150390625))
+  :missile (mesh-bounds
+    :centre '(0.0 0.0 0.0)
+    :half-extents '(50.0 50.0 50.0))
+  :missile-platform-fire-socket (attachment-transform
+    :location '(0.0 0.0 15376.693725585938)
+    :rotation '(4.3297802811774677e-17 0.7071067811865476 0.7071067811865475 4.329780281177467e-17)
+    :scale '(-1.0 1.0 1.0))
+  :missile-platform-power-socket (attachment-transform
+    :location '(0.0 0.0 12161.194610595703)
+    :rotation '(4.3297802811774677e-17 0.7071067811865476 0.7071067811865475 4.329780281177467e-17)
+    :scale '(-1.0 1.0 1.0))
+  :turret-power-socket (attachment-transform
+    :location '(0.0 0.0 0.0)
+    :rotation '(0.0 0.0 0.0 1.0)
+    :scale '(1.0 1.0 1.0))
+  :generator-power-socket (attachment-transform
+    :location '(0.0 0.0 24322.389221191406)
+    :rotation '(4.3297802811774677e-17 0.7071067811865476 0.7071067811865474 4.329780281177466e-17)
+    :scale '(-5.0 5.0 2.0))
+  :relay-power-socket (attachment-transform
+    :location '(0.0 0.0 12161.194610595703)
+    :rotation '(4.3297802811774677e-17 0.7071067811865476 0.7071067811865475 4.329780281177467e-17)
+    :scale '(-1.0 1.0 1.0))
+  :points-factory-power-socket (attachment-transform
+    :location '(0.0 0.0 6080.597305297852)
+    :rotation '(4.329780281177469e-17 0.7071067811865478 0.7071067811865471 4.3297802811774646e-17)
+    :scale '(-5.0 5.0 0.5))
+  :resource-building-power-socket (attachment-transform
+    :location '(0.0 -24658.737182617188 12161.194610595703)
+    :rotation '(4.329780281177472e-17 0.7071067811865483 0.7071067811865466 4.3297802811774615e-17)
+    :scale '(-0.5 25.0 1.0))
+  :resource-building-dock-socket (attachment-transform
+    :location '(0.0 -32627.246379852295 4459.151077270508)
+    :rotation '(4.3297802811774677e-17 0.7071067811865476 0.7071067811865475 4.329780281177467e-17)
+    :scale '(-1.0 0.9999999776482582 1.0))
   :fighter-launch-slots (list
     (attachment-transform
       :location '(-300.0 7000.0 -2900.0)
