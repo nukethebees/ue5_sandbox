@@ -514,6 +514,7 @@ TEST_F(SdlPlayerInput, PauseReroutesTheNextEventInTheSamePoll) {
 }
 
 TEST_F(LogicalPlayerInput, FocusLossClearsHeldActionsAndObserverMotion) {
+    settings_.observer_max_speed = 1000000.f;
     InputSystem input{*window_, settings_, endpoint_};
     input.synchronize({InputContext::Observer}, {});
     batch_.pointer_button({}, PhysicalKey::RightMouseButton, ButtonState::Pressed, 1);
@@ -531,6 +532,11 @@ TEST_F(LogicalPlayerInput, FocusLossClearsHeldActionsAndObserverMotion) {
     EXPECT_FLOAT_EQ(steps.front().motion.right, 1.f);
     EXPECT_FLOAT_EQ(steps.front().motion.yaw, 2.f);
     EXPECT_FLOAT_EQ(steps.front().motion.pitch, -1.f);
+    batch_.wheel({}, 1.f);
+    map(input);
+    input.publish_viewer_step(0.016);
+    EXPECT_FLOAT_EQ(endpoint_.messages().viewer_steps.back().motion.speed, 1000000.f);
+
     batch_.order.push_back({PhysicalEventKind::FocusLost, 0});
     map(input);
     EXPECT_FALSE(input.relative_mouse());

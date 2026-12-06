@@ -47,8 +47,6 @@ constexpr std::array pointer_keys{
     PhysicalKey::ThumbMouseButton,
     PhysicalKey::ThumbMouseButton2,
 };
-constexpr EnumArray<float, ObserverSpeedPreset> observer_speeds{
-    std::array{5000.f, 15000.f, 50000.f, 150000.f, 500000.f}};
 
 }
 
@@ -619,8 +617,9 @@ void InputSystem::publish_viewer_step(double seconds) {
     if (route_.context == InputContext::Observer) {
         auto const& held{state_.held};
         auto const look{state_.axes_2d[Axis2DAction::ObserverLookDelta]};
-        auto const speed{game_input_tables::observer_speeds[observer_.speed] *
-                         (held.observer_fast() ? 4.f : 1.f)};
+        EnumArray<float, ObserverSpeedPreset> const speeds{
+            std::array{5000.f, 15000.f, 50000.f, 150000.f, controls_.observer_max_speed}};
+        auto const speed{speeds[observer_.speed] * (held.observer_fast() ? 4.f : 1.f)};
         endpoint_.step_viewer({{float(held.observer_right() - held.observer_left()),
                                 float(held.observer_forward() - held.observer_backward()),
                                 float(held.observer_up() - held.observer_down()),
