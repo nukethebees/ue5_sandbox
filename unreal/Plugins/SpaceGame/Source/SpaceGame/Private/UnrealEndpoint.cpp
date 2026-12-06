@@ -15,6 +15,7 @@
 
 #include <SandboxCoreEngine/strings.h>
 
+#include <Camera/CameraActor.h>
 #include <Engine/Engine.h>
 #include <Engine/GameInstance.h>
 #include <Engine/GameViewportClient.h>
@@ -198,6 +199,15 @@ void host::UnrealEndpoint::receive(host::NativeMessages const& messages) {
                     }
                 }
                 level_world_->present_level(frame.seconds, frame.frame);
+#if !UE_BUILD_SHIPPING
+                if (!frame.frame.player && player) {
+                    if (auto* camera{Cast<ACameraActor>(player->GetViewTarget())}) {
+                        append(UnrealMessageKind::ObserverCameraPosition,
+                               outgoing_.observer_camera_positions,
+                               Vector3d{camera->GetActorLocation()});
+                    }
+                }
+#endif
                 break;
             }
             case Finish: {

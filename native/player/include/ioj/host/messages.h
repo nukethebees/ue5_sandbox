@@ -14,6 +14,7 @@
 #include <ioj/settings/game_settings.h>
 #include <ioj/settings/player_settings_view.h>
 #include <ioj/system_capabilities.h>
+#include <ioj/vector.h>
 
 #include <cassert>
 #include <cstdint>
@@ -156,6 +157,7 @@ enum class UnrealMessageKind : std::uint8_t {
     EditText,
     Applied,
     ViewportApplied,
+    ObserverCameraPosition,
     LevelInitialized,
     PausePresentationFailed,
     MainMenuReady,
@@ -211,5 +213,6 @@ struct UnrealMessages {
     MessageSpan<SettingsAppliedView> settings_results;
     MessageSpan<std::string_view> level_results;
     MessageSpan<ViewportResult> viewport_results;
+    MessageSpan<Vector3d> observer_camera_positions;
 };
 }

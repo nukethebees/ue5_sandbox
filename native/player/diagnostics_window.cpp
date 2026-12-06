@@ -182,7 +182,8 @@ struct Panel {
     }
     void draw(sim::LevelSim const& level,
               settings::DebugWindow const& config,
-              DiagnosticsInfluence& influence);
+              DiagnosticsInfluence& influence,
+              std::optional<Vector3d> focus_position);
 
     PanelSettings description;
     DiagnosticsStats stats;
@@ -349,7 +350,8 @@ auto DiagnosticsWindow::process_event(SDL_Event const& event) -> bool {
 
 void Panel::draw(sim::LevelSim const& level,
                  settings::DebugWindow const& config,
-                 DiagnosticsInfluence& influence) {
+                 DiagnosticsInfluence& influence,
+                 std::optional<Vector3d> focus_position) {
     if (!visible() || (SDL_GetWindowFlags(window) & SDL_WINDOW_MINIMIZED)) {
         if (description.kind == PanelKind::Statistics) {
             stats.suspend(level);
@@ -399,15 +401,13 @@ void Panel::draw(sim::LevelSim const& level,
     if (ImGui::Begin(description.title, nullptr, flags)) {
         if (description.kind == PanelKind::Statistics) {
             stats.draw(level, now);
-        } else {
-            std::optional<Vector3d> player_position;
-            if (auto const* player{level.player_ship_simulation()}) {
-                player_position = player->physical_state().transform.location;
-            }
+        } else if (focus_position) {
             influence.draw(level.task_manager().influence_grid(),
-                           player_position,
+                           *focus_position,
                            Vector3d{config.influence_view_size_km},
                            config.influence_slice_count);
+        } else {
+            ImGui::TextUnformatted("Waiting for the observer camera");
         }
     }
     ImGui::End();
@@ -419,9 +419,16 @@ void Panel::draw(sim::LevelSim const& level,
     SDL_RenderPresent(renderer);
 }
 
-void DiagnosticsWindow::draw(sim::LevelSim const& level, settings::DebugWindow const& settings) {
+void DiagnosticsWindow::draw(sim::LevelSim const& level,
+                             settings::DebugWindow const& settings,
+                             std::optional<Vector3d> observer_position) {
     if (!state_) {
         return;
+    }
+
+    auto focus_position{observer_position};
+    if (auto const* player{level.player_ship_simulation()}) {
+        focus_position = player->physical_state().transform.location;
     }
 
     Panel* focused{};
@@ -433,11 +440,11 @@ void DiagnosticsWindow::draw(sim::LevelSim const& level, settings::DebugWindow c
         if (panel->window == keyboard_focus) {
             focused = panel.get();
         } else {
-            panel->draw(level, settings, state_->influence);
+            panel->draw(level, settings, state_->influence, focus_position);
         }
     }
     if (focused) {
-        focused->draw(level, settings, state_->influence);
+        focused->draw(level, settings, state_->influence, focus_position);
     }
 }
 }

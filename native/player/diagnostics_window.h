@@ -1,10 +1,13 @@
 #pragma once
 
+#include <ioj/vector.h>
+
 #include <SDL3/SDL_events.h>
 
 #include <expected>
 #include <filesystem>
 #include <memory>
+#include <optional>
 #include <string>
 
 namespace ioj::settings {
@@ -34,7 +37,9 @@ class DiagnosticsWindow {
 #ifdef IOJ_NATIVE_POLICY_ACTIVE
 #pragma clang diagnostic pop
 #endif
-    void draw(sim::LevelSim const& level, settings::DebugWindow const& settings);
+    void draw(sim::LevelSim const& level,
+              settings::DebugWindow const& settings,
+              std::optional<Vector3d> observer_position);
 
   private:
     struct State;

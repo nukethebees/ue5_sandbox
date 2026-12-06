@@ -20,6 +20,7 @@
 #include <ioj/profiles/save_browser.h>
 #include <ioj/settings/player_settings.h>
 #include <ioj/sim/levels/level_result.h>
+#include <ioj/vector.h>
 
 #include <chrono>
 #include <expected>
@@ -87,7 +88,7 @@ class Application {
     void close_level(PlayState& state,
                      std::optional<sim::LevelResult> completed,
                      ApplicationResult& result);
-    void prepare_level_frame(ActiveLevel& level);
+    void prepare_level_frame(ActiveLevel& level, std::optional<Vector3d> observer_position);
 #if !IOJ_SHIPPING
     void show_diagnostics(bool focus);
 #ifdef IOJ_NATIVE_POLICY_ACTIVE
@@ -99,8 +100,9 @@ class Application {
 #pragma clang diagnostic pop
 #endif
 #endif
-    auto consume_replies(host::UnrealMessages const& incoming, LevelControls* level)
-        -> ApplicationResult;
+    auto consume_replies(host::UnrealMessages const& incoming,
+                         LevelControls* level,
+                         std::optional<Vector3d>& observer_position) -> ApplicationResult;
     auto finish_viewport(host::ViewportResult result) -> ApplicationResult;
     auto process_input(std::chrono::steady_clock::time_point& previous_input, LevelControls* level)
         -> ApplicationResult;

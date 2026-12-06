@@ -188,13 +188,17 @@ auto Application::run(std::wstring const& engine_command_line,
 /* **************************************** */
 // Endpoint replies
 /* **************************************** */
-auto Application::consume_replies(host::UnrealMessages const& incoming, LevelControls* level)
-    -> ApplicationResult {
+auto Application::consume_replies(host::UnrealMessages const& incoming,
+                                  LevelControls* level,
+                                  std::optional<Vector3d>& observer_position) -> ApplicationResult {
     auto const& menu{menu_.presentation()};
     for (auto const handle : incoming.order) {
         auto const index{handle.index};
         using enum host::UnrealMessageKind;
         switch (handle.kind) {
+            case ObserverCameraPosition:
+                observer_position = incoming.observer_camera_positions[index];
+                break;
             case MainMenuReady:
                 if (phase_ == PresentationPhase::Starting ||
                     phase_ == PresentationPhase::Returning) {
@@ -417,7 +421,8 @@ auto Application::run_turns(PlayState& state,
 
     for (;;) {
         auto* controls{state.level ? &state.level->controls : nullptr};
-        if (auto result{consume_replies(incoming, controls)}; !result) {
+        std::optional<Vector3d> observer_position;
+        if (auto result{consume_replies(incoming, controls, observer_position)}; !result) {
             return result;
         }
 
@@ -473,7 +478,7 @@ auto Application::run_turns(PlayState& state,
         completed_frame = false;
         window_.queue_activations(endpoint_);
         if (state.level) {
-            prepare_level_frame(*state.level);
+            prepare_level_frame(*state.level, observer_position);
             completed_frame = phase_ == PresentationPhase::Presenting && work_.has_level_result();
         }
 
@@ -691,7 +696,8 @@ void Application::close_level(PlayState& state,
     }
     state.level.reset();
 }
-void Application::prepare_level_frame(ActiveLevel& level) {
+void Application::prepare_level_frame(ActiveLevel& level,
+                                      [[maybe_unused]] std::optional<Vector3d> observer_position) {
     auto& simulation{level.simulation};
     if (phase_ == PresentationPhase::Initializing) {
         auto setup{bridge::make_level_presentation_setup(
@@ -715,7 +721,8 @@ void Application::prepare_level_frame(ActiveLevel& level) {
                                                                                           : 0.0};
         endpoint_.present_frame({visual_seconds, frame});
 #if !IOJ_SHIPPING
-        diagnostics_.draw(simulation, level.source.definition.settings().debug_window);
+        diagnostics_.draw(
+            simulation, level.source.definition.settings().debug_window, observer_position);
 #endif
     }
 }

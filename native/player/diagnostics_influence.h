@@ -6,7 +6,6 @@
 #include <cstddef>
 #include <cstdint>
 #include <limits>
-#include <optional>
 #include <vector>
 
 namespace ioj::sim::tasks {
@@ -19,7 +18,7 @@ class DiagnosticsInfluence {
     static constexpr auto invalid_revision{std::numeric_limits<std::uint64_t>::max()};
 
     void draw(sim::tasks::InfluenceGrid const& grid,
-              std::optional<Vector3d> player_position_cm,
+              Vector3d focus_position_cm,
               Vector3d view_size_km,
               int default_slice_count);
     void reset_cache() {

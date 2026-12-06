@@ -168,7 +168,7 @@ void DiagnosticsInfluence::rebuild(sim::tasks::InfluenceGrid const& grid) {
 }
 
 void DiagnosticsInfluence::draw(sim::tasks::InfluenceGrid const& grid,
-                                std::optional<Vector3d> player_position_cm,
+                                Vector3d focus_position_cm,
                                 Vector3d view_size_km,
                                 int default_slice_count) {
     using namespace influence_diagnostics;
@@ -194,28 +194,24 @@ void DiagnosticsInfluence::draw(sim::tasks::InfluenceGrid const& grid,
     auto const dims{grid.dimensions()};
     auto const origin{grid.origin()};
     auto const cell_size{grid.cell_size()};
-    auto low_cm{origin};
-    auto high_cm{origin + Vector3d{dims} * cell_size};
-    InfluenceGrid::Coordinates first{};
-    auto end{dims};
-    if (player_position_cm) {
-        for (auto extent : view_size_km.elements) {
-            if (!std::isfinite(extent) || extent <= 0.) {
-                ImGui::TextUnformatted(
-                    "Each influence view dimension must be positive and finite.");
-                return;
-            }
-        }
-        auto const half_size{view_size_km * (0.5 * cm_per_km)};
-        low_cm = *player_position_cm - half_size;
-        high_cm = *player_position_cm + half_size;
-        for (std::size_t axis{}; axis < 3; ++axis) {
-            first[axis] = clipped_cell(std::floor((low_cm[axis] - origin[axis]) / cell_size[axis]),
-                                       dims[axis]);
-            end[axis] = clipped_cell(std::ceil((high_cm[axis] - origin[axis]) / cell_size[axis]),
-                                     dims[axis]);
+    for (auto extent : view_size_km.elements) {
+        if (!std::isfinite(extent) || extent <= 0.) {
+            ImGui::TextUnformatted("Each influence view dimension must be positive and finite.");
+            return;
         }
     }
+    auto const half_size{view_size_km * (0.5 * cm_per_km)};
+    auto const low_cm{focus_position_cm - half_size};
+    auto const high_cm{focus_position_cm + half_size};
+    InfluenceGrid::Coordinates first{};
+    InfluenceGrid::Coordinates end{};
+    for (std::size_t axis{}; axis < 3; ++axis) {
+        first[axis] =
+            clipped_cell(std::floor((low_cm[axis] - origin[axis]) / cell_size[axis]), dims[axis]);
+        end[axis] =
+            clipped_cell(std::ceil((high_cm[axis] - origin[axis]) / cell_size[axis]), dims[axis]);
+    }
+
     changed |= first != first_cell_ || end != end_cell_;
     first_cell_ = first;
     end_cell_ = end;
@@ -244,11 +240,8 @@ void DiagnosticsInfluence::draw(sim::tasks::InfluenceGrid const& grid,
         changed |= ImGui::InputFloat("Minimum absolute value", &threshold_, 0.1f, 1.f, "%.3g");
         threshold_ = std::max(0.f, threshold_);
     } else if (projection == Projection::Slice && has_cells) {
-        auto const base{
-            player_position_cm
-                ? clipped_cell(std::floor((player_position_cm->z() - origin.z()) / cell_size.z()),
-                               dims.z() - 1)
-                : 0};
+        auto const base{clipped_cell(
+            std::floor((focus_position_cm.z() - origin.z()) / cell_size.z()), dims.z() - 1)};
         auto selected{std::clamp(base + slice_offset_, first.z(), end.z() - 1)};
         if (ImGui::SliderInt("Z slice", &selected, first.z(), end.z() - 1)) {
             slice_offset_ = selected - base;
@@ -281,7 +274,6 @@ void DiagnosticsInfluence::draw(sim::tasks::InfluenceGrid const& grid,
     auto const available{ImGui::GetContentRegionAvail()};
     ImVec2 const plot_size{std::max(120.f, available.x - 85.f), std::max(320.f, available.y)};
     ImGui::PushID(static_cast<int>(plot_epoch_));
-    ImGui::PushID(player_position_cm ? "player" : "observer");
     auto const cell_low{(origin + Vector3d{first} * cell_size) / cm_per_km};
     auto const cell_high{(origin + Vector3d{end} * cell_size) / cm_per_km};
     if (projection == Projection::Lattice) {
@@ -301,11 +293,7 @@ void DiagnosticsInfluence::draw(sim::tasks::InfluenceGrid const& grid,
         ImPlot::PushColormap(map);
         if (ImPlot::BeginPlot("##Influence2D", plot_size, ImPlotFlags_NoLegend)) {
             ImPlot::SetupAxes("X (km)", "Y (km)");
-            ImPlot::SetupAxesLimits(low.x(),
-                                    high.x(),
-                                    low.y(),
-                                    high.y(),
-                                    player_position_cm ? ImPlotCond_Always : ImPlotCond_Once);
+            ImPlot::SetupAxesLimits(low.x(), high.x(), low.y(), high.y(), ImPlotCond_Always);
             if (has_cells) {
                 ImPlot::PlotHeatmap("Cells",
                                     plane_.data(),
@@ -326,7 +314,6 @@ void DiagnosticsInfluence::draw(sim::tasks::InfluenceGrid const& grid,
     ImGui::SameLine();
     ImPlot::ColormapScale(
         "##InfluenceScale", minimum, maximum, {76.f, scale_height}, "%.2g", 0, map);
-    ImGui::PopID();
     ImGui::PopID();
 }
 }

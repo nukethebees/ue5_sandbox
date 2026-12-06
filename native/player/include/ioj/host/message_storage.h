@@ -133,7 +133,8 @@ struct UnrealMessageStorage {
                          self.edits,
                          self.settings_results,
                          self.level_results,
-                         self.viewport_results);
+                         self.viewport_results,
+                         self.observer_camera_positions);
     }
 
     std::vector<UnrealMessageHandle> order;
@@ -151,5 +152,6 @@ struct UnrealMessageStorage {
     std::vector<SettingsApplied> settings_results;
     std::vector<std::string> level_results;
     std::vector<ViewportResult> viewport_results;
+    std::vector<Vector3d> observer_camera_positions;
 };
 }
