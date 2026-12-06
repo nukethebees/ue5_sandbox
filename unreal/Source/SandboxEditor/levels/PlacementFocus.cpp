@@ -2,6 +2,7 @@
 
 #include <Editor.h>
 #include <EditorViewportCommands.h>
+#include <Elements/Framework/TypedElementSelectionSet.h>
 #include <Engine/Selection.h>
 #include <EngineDefines.h>
 #include <Framework/Application/IInputProcessor.h>
@@ -18,6 +19,27 @@
 #include <Widgets/SViewport.h>
 
 namespace ioj::editor {
+static bool frame_perspective_placement(FLevelEditorViewportClient& client) {
+    if (!client.IsPerspective() || client.IsAnyActorLocked()) {
+        return false;
+    }
+
+    auto const* selection{GEditor->GetSelectedActors()->GetElementSelectionSet()};
+    FBoxSphereBounds bounds{ForceInit};
+    if (!selection ||
+        !client.GetFocusBounds(selection->GetNormalizedElementList(selection->GetElementList(), {}),
+                               bounds)) {
+        return false;
+    }
+
+    // Resolve the first tap's destination, even if its focus animation is still running.
+    client.FocusViewportOnBox(bounds.GetBox(), true);
+    auto const centre{client.GetLookAtLocation()};
+    client.SetViewLocation(centre + 2.0 * (client.GetViewLocation() - centre));
+    client.Invalidate();
+    return true;
+}
+
 static bool frame_placement(TArray<TSharedPtr<SLevelViewport>> const& panes,
                             SLevelViewport& active) {
     FBox pivots{ForceInit};
@@ -29,6 +51,8 @@ static bool frame_placement(TArray<TSharedPtr<SLevelViewport>> const& panes,
         return false;
     }
 
+    auto& active_client{active.GetLevelViewportClient()};
+    bool const framed_perspective{frame_perspective_placement(active_client)};
     TArray<FLevelEditorViewportClient*, TInlineAllocator<4>> targets;
     for (auto const& pane : panes) {
         auto& client{pane->GetLevelViewportClient()};
@@ -38,16 +62,15 @@ static bool frame_placement(TArray<TSharedPtr<SLevelViewport>> const& panes,
         }
     }
     if (targets.IsEmpty()) {
-        return false;
+        return framed_perspective;
     }
 
-    auto& active_client{active.GetLevelViewportClient()};
     auto& reference{targets.Contains(&active_client) ? active_client : *targets[0]};
     double width_km{5.0};
     GConfig->GetDouble(
         TEXT("SandboxEditor.ActorPlacement"), TEXT("FocusWidthKm"), width_km, GEditorIni);
     if (!FMath::IsFinite(width_km) || width_km <= 0.) {
-        return false;
+        return framed_perspective;
     }
     double const current_width_cm{reference.GetOrthoUnitsPerPixel(reference.Viewport) *
                                   static_cast<double>(reference.Viewport->GetSizeXY().X)};
