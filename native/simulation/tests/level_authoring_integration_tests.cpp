@@ -1,11 +1,14 @@
 #include "../../level_authoring/tests/module_fixture.h"
 #include "support/simulation_test_support.h"
 #include <ioj/levels/authoring/definition_reader.h>
+#include <ioj/sim/entities/entity_ledger.h>
 #include <ioj/sim/infrastructure/economy.h>
+#include <ioj/sim/infrastructure/entities.h>
 #include <ioj/sim/infrastructure/resource_type.h>
 #include <ioj/sim/levels/level_simulation_builder.h>
 #include <ioj/sim/tasks/task_manager.h>
 #include <ioj/sim/testing/level_sim_test_access.h>
+#include <ioj/team_array.h>
 
 #include <array>
 #include <filesystem>
@@ -73,7 +76,7 @@ TEST(LevelAuthoringIntegration, BlueFighterDestroysRedCapitalFromWinObjective) {
     expect_fighter_kill_from_objective("target-dead");
 }
 
-TEST(LevelAuthoringIntegration, BigBattleHaulersDeliverOnAllSixteenRoutesBeforeFactoriesPay) {
+TEST(LevelAuthoringIntegration, BigBattleSharesOneRoyalJellySourceBetweenFourFleets) {
     auto const path{std::filesystem::path{IOJ_PROJECT_SOURCE_DIR} /
                     "LevelScripts/big_battle/big_battle.scm"};
     auto const definition{level_reader().read_level_file(path)};
@@ -82,22 +85,27 @@ TEST(LevelAuthoringIntegration, BigBattleHaulersDeliverOnAllSixteenRoutesBeforeF
     timing.time_scale = PositiveFinite<double>::make(1.);
     auto built{make_level_simulation_init_data(*definition, {}, timing)};
     ASSERT_TRUE(built) << built.error().front();
-    auto const tuning{built->economy};
-    ASSERT_GT(tuning.production_period, 4.f);
     LevelSim simulation{std::move(*built), *std::pmr::new_delete_resource()};
     simulation.start();
 
-    simulation.advance(.75);
-    constexpr std::array teams{Team::Blue, Team::Red, Team::Green, Team::Orange};
-    EXPECT_EQ(simulation.read_access().economy().working_routes().size(), 16u);
-    for (auto team : teams) {
-        EXPECT_EQ(simulation.task_manager().economic_stats()[team].working_routes, 4u);
-        EXPECT_EQ(simulation.points(team), 4 * tuning.pickup_points);
-    }
+    simulation.advance(simulation.clock().tick_period());
+    auto const& economy{simulation.read_access().economy()};
+    auto const deposits{
+        simulation.read_access().infrastructure().rows(EntityType::ResourceDeposit)};
+    ASSERT_EQ(deposits.size(), 1u);
+    EXPECT_EQ(deposits.front().resource_type, ResourceType::RoyalJelly);
+    EXPECT_EQ(economy.deposit_stock(deposits.front().id), 1u);
 
-    simulation.advance(3.25);
+    TeamArray<unsigned> contested_routes{};
+    auto const& ledger{simulation.entity_ledger()};
+    for (auto const& route : economy.working_routes()) {
+        if (route.producer == deposits.front().id) {
+            ++contested_routes[ledger.history().teams()[ledger.history_index(route.hauler)]];
+        }
+    }
+    constexpr std::array teams{Team::Blue, Team::Red, Team::Green, Team::Orange};
     for (auto team : teams) {
-        EXPECT_EQ(simulation.points(team), 4 * (tuning.pickup_points + tuning.delivery_points));
+        EXPECT_EQ(contested_routes[team], 1u) << static_cast<int>(team);
     }
 }
 

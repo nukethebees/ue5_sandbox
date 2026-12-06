@@ -22,7 +22,7 @@
 
 (define level-definition
   (copy-with scene
-    :description "Four fleets contest the flagships while haulers earn points. Look for honey and pollen near each fleet, and wax and royal jelly at its outer outpost."
+    :description "Four fleets contest the flagships and a central Royal Jelly deposit. Watch the haulers race to collect a load and carry it back to a powered outpost."
     :relationships (team-relationships
       (enemies '(blue red) '(blue green) '(blue orange) '(blue white) '(blue yellow)
                '(red green) '(red orange) '(red white) '(red yellow)
