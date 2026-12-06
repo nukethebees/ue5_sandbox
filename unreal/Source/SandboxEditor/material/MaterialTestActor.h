@@ -37,7 +37,7 @@ struct FMaterialTestChannel {
     FLinearColor colour{FLinearColor::White};
 };
 
-UCLASS(NotBlueprintable,
+UCLASS(Blueprintable,
        meta = (DisplayName = "Material Test Actor",
                PrioritizeCategories = "Preview Parameters Channels"))
 class AMaterialTestActor : public AActor {
