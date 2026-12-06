@@ -1,5 +1,6 @@
 #include "player/diagnostics_stats.h"
 
+#include "player/diagnostics_number.h"
 #include <ioj/enum_strings.h>
 #include <ioj/enum_traits.h>
 #include <ioj/levels/team.h>
@@ -19,9 +20,15 @@
 #include <algorithm>
 #include <chrono>
 #include <cstdint>
+#include <format>
 
 namespace ioj {
 namespace {
+template <typename T>
+void draw_number(T value, std::format_string<T&> format = "{}") {
+    ImGui::TextUnformatted(diagnostics_number(value, format).c_str());
+}
+
 void draw_team_kills(sim::LevelSim const& level, sim::player::Sim const* player) {
     auto const show_value{player && player->is_alive(level.entity_tables().health)};
     if (!ImGui::BeginTable("team-kill-counts",
@@ -44,15 +51,15 @@ void draw_team_kills(sim::LevelSim const& level, sim::player::Sim const* player)
         ImGui::TableNextColumn();
         ImGui::TextUnformatted(to_string(team).data());
         ImGui::TableNextColumn();
-        ImGui::Text("%u", ledger.count_kills(team));
+        draw_number(ledger.count_kills(team));
         ImGui::TableNextColumn();
-        ImGui::Text("%lld", static_cast<long long>(level.points(team)));
+        draw_number(level.points(team));
         if (show_value) {
             ImGui::TableNextColumn();
             if (team == player->team) {
                 ImGui::TextUnformatted("Friendly");
             } else {
-                ImGui::Text("%lld", static_cast<long long>(values[team]));
+                draw_number(values[team]);
             }
         }
     }
@@ -65,17 +72,19 @@ void draw_ship_telemetry(sim::LevelSim const& level, sim::player::Sim const& pla
     auto const& intent{player.flight_intent()};
     auto const state{player.physical_state()};
     auto const target_speed{player.target_speed()};
-    ImGui::Text("Ship   Score %u   Time %lld:%02lld.%02lld",
-                level.entity_ledger().kills(player.unique_entity_id),
+    ImGui::Text("Ship   Score %s   Time %lld:%02lld.%02lld",
+                diagnostics_number(level.entity_ledger().kills(player.unique_entity_id)).c_str(),
                 elapsed / 6000,
                 elapsed / 100 % 60,
                 elapsed % 100);
-    ImGui::Text("Hull %d/%d   Energy %.0f%%   Fire %s",
-                health.health.value(),
-                health.max_health.value(),
+    ImGui::Text("Hull %s/%s   Energy %.0f%%   Fire %s",
+                diagnostics_number(health.health.value()).c_str(),
+                diagnostics_number(health.max_health.value()).c_str(),
                 100.0 * player.energy(),
                 to_string(player.laser_trigger_mode).data());
-    ImGui::Text("Speed %.0f   Target %.0f cm/s", player.speed(), target_speed);
+    ImGui::Text("Speed %s   Target %s cm/s",
+                diagnostics_number(player.speed(), "{:.0f}").c_str(),
+                diagnostics_number(target_speed, "{:.0f}").c_str());
     ImGui::Text("Throttle %.2f   Action %s",
                 intent.accelerator,
                 to_string(player.controller_state().effective_action).data());
@@ -83,7 +92,11 @@ void draw_ship_telemetry(sim::LevelSim const& level, sim::player::Sim const& pla
 
     ImGui::TextUnformatted("Velocity (X, Y, Z in cm/s)");
     auto const velocity_row{[](char const* label, Vector3d velocity) {
-        ImGui::Text("%s   %.0f, %.0f, %.0f", label, velocity.x(), velocity.y(), velocity.z());
+        ImGui::Text("%s   %s, %s, %s",
+                    label,
+                    diagnostics_number(velocity.x(), "{:.0f}").c_str(),
+                    diagnostics_number(velocity.y(), "{:.0f}").c_str(),
+                    diagnostics_number(velocity.z(), "{:.0f}").c_str());
     }};
     velocity_row("Local", state.transform.inverse_transform_vector_no_scale(state.velocity));
     velocity_row("World", state.velocity);
@@ -106,11 +119,11 @@ void draw_economy(sim::tasks::TaskManager const& tasks) {
         ImGui::TableNextColumn();
         ImGui::TextUnformatted(to_string(team).data());
         ImGui::TableNextColumn();
-        ImGui::Text("%.1f", static_cast<double>(stats[team].points_per_minute));
+        draw_number(stats[team].points_per_minute, "{:.1f}");
         ImGui::TableNextColumn();
-        ImGui::Text("%u", stats[team].working_routes);
+        draw_number(stats[team].working_routes);
         ImGui::TableNextColumn();
-        ImGui::Text("%u", stats[team].guard_squads);
+        draw_number(stats[team].guard_squads);
     }
     ImGui::EndTable();
 }
@@ -144,7 +157,7 @@ void draw_resource_holdings(sim::Economy::ResourceTotals const& totals,
             ImGui::TableNextColumn();
             ImGui::TextUnformatted(to_string(resource).data());
             ImGui::TableNextColumn();
-            ImGui::Text("%llu", static_cast<unsigned long long>(quantity));
+            draw_number(quantity);
             ImGui::TableNextColumn();
             ImGui::ProgressBar(static_cast<float>(quantity) / static_cast<float>(largest),
                                {-1.f, ImGui::GetTextLineHeight()},
@@ -182,7 +195,7 @@ void draw_faction_aggression(sim::tasks::TaskManager const& tasks) {
         ImGui::TextUnformatted(to_string(responder).data());
         for (auto const attacker : EnumTraits<Team>::values) {
             ImGui::TableNextColumn();
-            ImGui::Text("%u", scores[responder][attacker]);
+            draw_number(scores[responder][attacker]);
         }
     }
     ImGui::EndTable();
@@ -220,17 +233,17 @@ void draw_live_counts(sim::EntityLedger const& ledger) {
         for (auto const team : EnumTraits<Team>::values) {
             auto const count{counts[team, type]};
             ImGui::TableNextColumn();
-            ImGui::Text("%d", count);
+            draw_number(count);
             team_totals[team] += count;
             type_total += count;
         }
         auto const unowned{ledger.count_unowned(type)};
         ImGui::TableNextColumn();
-        ImGui::Text("%d", unowned);
+        draw_number(unowned);
         type_total += unowned;
         unowned_total += unowned;
         ImGui::TableNextColumn();
-        ImGui::Text("%d", type_total);
+        draw_number(type_total);
         total += type_total;
     }
 
@@ -238,12 +251,12 @@ void draw_live_counts(sim::EntityLedger const& ledger) {
     ImGui::TextUnformatted("Total");
     for (auto const count : team_totals) {
         ImGui::TableNextColumn();
-        ImGui::Text("%d", count);
+        draw_number(count);
     }
     ImGui::TableNextColumn();
-    ImGui::Text("%d", unowned_total);
+    draw_number(unowned_total);
     ImGui::TableNextColumn();
-    ImGui::Text("%d", total);
+    draw_number(total);
     ImGui::EndTable();
 }
 
@@ -263,9 +276,9 @@ void count_row(char const* label, std::uint64_t left, std::uint64_t right) {
     ImGui::TableNextColumn();
     ImGui::TextUnformatted(label);
     ImGui::TableNextColumn();
-    ImGui::Text("%llu", static_cast<unsigned long long>(left));
+    draw_number(left);
     ImGui::TableNextColumn();
-    ImGui::Text("%llu", static_cast<unsigned long long>(right));
+    draw_number(right);
 }
 
 void draw_byte_count(std::uint64_t bytes) {
@@ -277,7 +290,9 @@ void draw_byte_count(std::uint64_t bytes) {
         ++unit;
     }
 
-    ImGui::Text("%.*f %s", unit == 0 ? 0 : 2, amount, units[unit]);
+    auto const formatted{unit == 0 ? diagnostics_number(bytes)
+                                   : diagnostics_number(amount, "{:.2f}")};
+    ImGui::Text("%s %s", formatted.c_str(), units[unit]);
 }
 
 void grid_memory_row(char const* label, std::uint64_t dynamic_bytes, std::uint64_t static_bytes) {
@@ -299,7 +314,9 @@ void draw_memory_stats(DiagnosticsStats const& stats) {
             "Allocations", stats.game.live_allocation_count, stats.game.peak_live_allocation_count);
         ImGui::EndTable();
     }
-    ImGui::Text("Level arena   %zu / %zu bytes", stats.level_used, stats.level_capacity);
+    ImGui::Text("Level arena   %s / %s bytes",
+                diagnostics_number(stats.level_used).c_str(),
+                diagnostics_number(stats.level_capacity).c_str());
     if (begin_stats_table("scratch-allocators", "Scratch", "Tick", "Phase")) {
         count_row("Capacity (bytes)", stats.tick.capacity_bytes, stats.phase.capacity_bytes);
         count_row("Last tick peak (bytes)",
@@ -321,13 +338,14 @@ void draw_memory_stats(DiagnosticsStats const& stats) {
 
 void draw_grid_stats(DiagnosticsStats const& stats, bool query_timing) {
     auto const& grid{stats.interval};
-    ImGui::Text("Logical cells   %llu", static_cast<unsigned long long>(grid.logical_cells));
-    ImGui::Text("Directory entries per grid   %llu",
-                static_cast<unsigned long long>(grid.directory_entries));
-    ImGui::Text("Cells per chunk side   %llu", static_cast<unsigned long long>(grid.chunk_side));
-    ImGui::Text("Static builds since load   %llu (%.3f ms)",
-                static_cast<unsigned long long>(stats.previous.static_build_count),
-                static_cast<double>(stats.previous.static_build_nanoseconds) / 1'000'000.0);
+    ImGui::Text("Logical cells   %s", diagnostics_number(grid.logical_cells).c_str());
+    ImGui::Text("Directory entries per grid   %s",
+                diagnostics_number(grid.directory_entries).c_str());
+    ImGui::Text("Cells per chunk side   %s", diagnostics_number(grid.chunk_side).c_str());
+    ImGui::Text("Static builds since load   %s (%s ms)",
+                diagnostics_number(stats.previous.static_build_count).c_str(),
+                diagnostics_number(stats.previous.static_build_nanoseconds / 1'000'000.0, "{:.3f}")
+                    .c_str());
     if (begin_stats_table("collision-grid", "Storage", "Dynamic", "Static")) {
         count_row("Active chunks", grid.dynamic_active_chunks, grid.static_active_chunks);
         count_row(
@@ -349,16 +367,16 @@ void draw_grid_stats(DiagnosticsStats const& stats, bool query_timing) {
         ImGui::EndTable();
     }
 
-    ImGui::Text("Activity over %.2f s", stats.interval_seconds);
+    ImGui::Text("Activity over %s s", diagnostics_number(stats.interval_seconds, "{:.2f}").c_str());
     if (begin_stats_table("grid-activity", "Operation", "Count", "Total ms")) {
         auto const activity_row{
             [](char const* label, std::uint64_t count, std::uint64_t nanoseconds) {
                 ImGui::TableNextColumn();
                 ImGui::TextUnformatted(label);
                 ImGui::TableNextColumn();
-                ImGui::Text("%llu", static_cast<unsigned long long>(count));
+                draw_number(count);
                 ImGui::TableNextColumn();
-                ImGui::Text("%.3f", static_cast<double>(nanoseconds) / 1'000'000.0);
+                draw_number(nanoseconds / 1'000'000.0, "{:.3f}");
             }};
         activity_row("Dynamic rebuild", grid.rebuild_count, grid.rebuild_nanoseconds);
         activity_row("Static build", grid.static_build_count, grid.static_build_nanoseconds);

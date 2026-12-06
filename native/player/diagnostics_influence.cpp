@@ -1,5 +1,6 @@
 #include "player/diagnostics_influence.h"
 
+#include "player/diagnostics_number.h"
 #include <ioj/enum_strings.h>
 #include <ioj/enum_traits.h>
 #include <ioj/sim/tasks/influence_grid.h>
@@ -229,7 +230,8 @@ void DiagnosticsInfluence::draw(sim::tasks::InfluenceGrid const& grid,
         changed |= ImGui::SliderInt(
             "Displayed Z slices", &slice_count_, 1, 64, "%d", ImGuiSliderFlags_AlwaysClamp);
         auto const slice_spacing{(high_cm.z() - low_cm.z()) / slice_count_};
-        ImGui::Text("Slice spacing %.3g km", slice_spacing / cm_per_km);
+        ImGui::Text("Slice spacing %s km",
+                    diagnostics_number(slice_spacing / cm_per_km, "{:.3g}").c_str());
         sampled_layers_.resize(slice_count_, -1);
         for (int i{}; i < slice_count_; ++i) {
             auto const z{low_cm.z() + (i + 0.5) * slice_spacing};
@@ -261,11 +263,11 @@ void DiagnosticsInfluence::draw(sim::tasks::InfluenceGrid const& grid,
     if (changed) {
         rebuild(grid);
     }
-    ImGui::Text("Visible cells %d x %d x %d   Outside grid: %u",
-                local_dims.x(),
-                local_dims.y(),
-                local_dims.z(),
-                grid.out_of_volume_count());
+    ImGui::Text("Visible cells %s x %s x %s   Outside grid: %s",
+                diagnostics_number(local_dims.x()).c_str(),
+                diagnostics_number(local_dims.y()).c_str(),
+                diagnostics_number(local_dims.z()).c_str(),
+                diagnostics_number(grid.out_of_volume_count()).c_str());
     auto const minimum{colour_range_[0]};
     auto const maximum{colour_range_[1]};
     if (!std::isfinite(minimum) || !std::isfinite(maximum) || minimum >= maximum) {

@@ -1,5 +1,6 @@
 #include "player/diagnostics_lattice.h"
 
+#include "player/diagnostics_number.h"
 #include <ioj/vector_value_math.h>
 
 #include <imgui.h>
@@ -7,7 +8,7 @@
 
 #include <algorithm>
 #include <cmath>
-#include <cstdio>
+#include <format>
 #include <limits>
 #include <numbers>
 
@@ -114,10 +115,11 @@ void DiagnosticsLattice::draw(std::span<DiagnosticsLatticeEdge const> edges,
         auto const label_y{corner.y - ImGui::GetTextLineHeight() * 0.5f};
         if (label_y >= low.y && label_y + ImGui::GetTextLineHeight() <= high.y &&
             last_label_y - label_y >= ImGui::GetTextLineHeightWithSpacing()) {
-            char label[32]{};
-            std::snprintf(label, sizeof(label), "Z %.2f km", z);
-            auto const label_x{std::min(corner.x + 5.f, high.x - ImGui::CalcTextSize(label).x)};
-            list->AddText({label_x, label_y}, ImGui::GetColorU32(ImGuiCol_TextDisabled), label);
+            auto const label{std::format("Z {} km", diagnostics_number(z, "{:.2f}"))};
+            auto const label_x{
+                std::min(corner.x + 5.f, high.x - ImGui::CalcTextSize(label.c_str()).x)};
+            list->AddText(
+                {label_x, label_y}, ImGui::GetColorU32(ImGuiCol_TextDisabled), label.c_str());
             last_label_y = label_y;
         }
         auto const first_edge{layer_offsets[layer]};
