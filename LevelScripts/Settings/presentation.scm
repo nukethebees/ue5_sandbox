@@ -75,8 +75,8 @@
       :missile-blast (energy-bomb :duration (q 800 ms) :colour (colour "#FFA44F")
                                  :intensity 20 :outer-wave-multiplier 1 :glare-strength 0.2)
       :asteroid-spin-degrees-per-second (q 12 deg/s)
-      :attack-beam (beam-presentation :radius 15 :brightness 1)
-      :repair-beam (beam-presentation :radius 30 :brightness 1)
+      :attack-beam (beam-presentation :radius 60 :brightness 1)
+      :repair-beam (beam-presentation :radius 120 :brightness 1)
       :power-beam (beam-presentation :radius (q 10 m) :brightness 1)
       :turret-supply-beam (beam-presentation :radius (q 10 cm) :brightness 0.15)
       :laser-projectiles (laser-projectiles-presentation
@@ -85,7 +85,7 @@
         :bolt-scale 1
         :bolt-brightness 1
         :impact-sparks (spark-burst
-          :count 16
+          :count 128
           :speed (list (q 30 m/s) (q 100 m/s))
           :lifetime (list (q 80 ms) (q 250 ms))
           :size '(4 12)

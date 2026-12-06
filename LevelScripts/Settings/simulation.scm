@@ -20,6 +20,13 @@
 
 (define fighter-speed (* player-cruise 0.9))
 
+(define default-laser-damage 50)
+(define player-laser-damage (* 10 default-laser-damage))
+(define fighter-laser-damage (* 0.1 default-laser-damage))
+
+(define turret-laser-damage (* 0.05 default-laser-damage))
+(define turret-rpm 200)
+
 (define simulation-settings
   (settings
     :tick (tick
@@ -52,7 +59,7 @@
       :laser (laser
         :damage 50
         :projectile-speed default-laser-speed
-        :max-distance (q 400 m)
+        :max-distance (q 4 km)
         :rounds-per-minute 400))
     :laser-projectiles (laser-projectiles
       :n-preallocated-instances (q 50 k))
@@ -88,8 +95,8 @@
       :repair-range (q 100 m)
       :repair-per-tick 5)
     :turrets (turrets
-      :beam (beam-weapon :damage-per-second (q 60 dps) :max-distance (q 400 m))
-      :detection-radius (q 500 m)
+      :beam (beam-weapon :damage-per-second (q 60 dps) :max-distance (q 1 km))
+      :detection-radius (q 1200 m)
       :target-refresh-frequency (q 5 Hz)
       :beam-burst-seconds (q 3 s)
       :beam-cooldown-seconds (q 2 s)
@@ -105,7 +112,7 @@
         :damage 2
         :projectile-speed (q 100 m/s)
         :max-distance (q 100 m)
-        :rounds-per-minute 200))
+        :rounds-per-minute turret-rpm))
     :collision-grid (collision-grid
       :level-size (list (q 20 km) (q 20 km) (q 1 km))
       :cell-size (list (q 50 m) (q 50 m) (q 200 m))

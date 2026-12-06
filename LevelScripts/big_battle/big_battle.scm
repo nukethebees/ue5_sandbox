@@ -31,7 +31,7 @@
       game-settings
       (level-ref scene :settings)
       (settings
-        :tick (tick :time-scale 3)
+        :tick (tick :time-scale 5)
         :collision-grid (collision-grid
           :level-size battle-extent)
         :influence-grid (influence-grid

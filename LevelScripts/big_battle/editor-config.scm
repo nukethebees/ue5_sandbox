@@ -64,7 +64,7 @@
       :archetype 'capital-ship
       :team 'green
       :position '(-8390.0 217420.0 0.0)
-      :rotation '(2.286061858078894e-14 49.999999999998984 1.0075417770579342e-14))
+      :rotation '(2.28606185807889e-14 49.999999999998984 1.0075417770579345e-14))
     (entity
       :id 'capitalship-green-1
       :archetype 'capital-ship
@@ -278,35 +278,315 @@
       :team 'blue
       :position '(-139319.99999999997 -204980.0 28080.0))
     (entity
+      :id 'fighter-blue-29
+      :archetype 'fighter
+      :team 'blue
+      :position '(582130.0 577180.0 197430.0))
+    (entity
       :id 'fighter-blue-3
       :archetype 'fighter
       :team 'blue
       :position '(570160.0 583790.0 159290.0))
+    (entity
+      :id 'fighter-blue-30
+      :archetype 'fighter
+      :team 'blue
+      :position '(561290.0 603240.0 179540.0))
+    (entity
+      :id 'fighter-blue-31
+      :archetype 'fighter
+      :team 'blue
+      :position '(560560.0 590490.0 179540.0))
+    (entity
+      :id 'fighter-blue-32
+      :archetype 'fighter
+      :team 'blue
+      :position '(570650.0 595730.0 179540.0))
+    (entity
+      :id 'fighter-blue-33
+      :archetype 'fighter
+      :team 'blue
+      :position '(580410.0 599600.0 179540.0))
+    (entity
+      :id 'fighter-blue-34
+      :archetype 'fighter
+      :team 'blue
+      :position '(570160.0 583790.0 179540.0))
+    (entity
+      :id 'fighter-blue-35
+      :archetype 'fighter
+      :team 'blue
+      :position '(581080.0 588860.0 179540.0))
+    (entity
+      :id 'fighter-blue-36
+      :archetype 'fighter
+      :team 'blue
+      :position '(582130.0 577180.0 179540.0))
+    (entity
+      :id 'fighter-blue-37
+      :archetype 'fighter
+      :team 'blue
+      :position '(582130.0 577180.0 209640.0))
+    (entity
+      :id 'fighter-blue-38
+      :archetype 'fighter
+      :team 'blue
+      :position '(561290.0 603240.0 191750.0))
+    (entity
+      :id 'fighter-blue-39
+      :archetype 'fighter
+      :team 'blue
+      :position '(560560.0 590490.0 191750.0))
     (entity
       :id 'fighter-blue-4
       :archetype 'fighter
       :team 'blue
       :position '(570650.0 595730.0 159290.0))
     (entity
+      :id 'fighter-blue-40
+      :archetype 'fighter
+      :team 'blue
+      :position '(570650.0 595730.0 191750.0))
+    (entity
+      :id 'fighter-blue-41
+      :archetype 'fighter
+      :team 'blue
+      :position '(580410.0 599600.0 191750.0))
+    (entity
+      :id 'fighter-blue-42
+      :archetype 'fighter
+      :team 'blue
+      :position '(570160.0 583790.0 191750.0))
+    (entity
+      :id 'fighter-blue-43
+      :archetype 'fighter
+      :team 'blue
+      :position '(581080.0 588860.0 191750.0))
+    (entity
+      :id 'fighter-blue-44
+      :archetype 'fighter
+      :team 'blue
+      :position '(582130.0 577180.0 191750.0))
+    (entity
+      :id 'fighter-blue-45
+      :archetype 'fighter
+      :team 'blue
+      :position '(582130.0 577180.0 219490.0))
+    (entity
+      :id 'fighter-blue-46
+      :archetype 'fighter
+      :team 'blue
+      :position '(561290.0 603240.0 201600.0))
+    (entity
+      :id 'fighter-blue-47
+      :archetype 'fighter
+      :team 'blue
+      :position '(560560.0 590490.0 201600.0))
+    (entity
+      :id 'fighter-blue-48
+      :archetype 'fighter
+      :team 'blue
+      :position '(570650.0 595730.0 201600.0))
+    (entity
+      :id 'fighter-blue-49
+      :archetype 'fighter
+      :team 'blue
+      :position '(580410.0 599600.0 201600.0))
+    (entity
       :id 'fighter-blue-5
       :archetype 'fighter
       :team 'blue
       :position '(560560.0 590490.0 159290.0))
+    (entity
+      :id 'fighter-blue-50
+      :archetype 'fighter
+      :team 'blue
+      :position '(570160.0 583790.0 201600.0))
+    (entity
+      :id 'fighter-blue-51
+      :archetype 'fighter
+      :team 'blue
+      :position '(581080.0 588860.0 201600.0))
+    (entity
+      :id 'fighter-blue-52
+      :archetype 'fighter
+      :team 'blue
+      :position '(582130.0 577180.0 201600.0))
+    (entity
+      :id 'fighter-blue-53
+      :archetype 'fighter
+      :team 'blue
+      :position '(582130.0 625790.0 219490.0))
+    (entity
+      :id 'fighter-blue-54
+      :archetype 'fighter
+      :team 'blue
+      :position '(582130.0 625790.0 209640.0))
+    (entity
+      :id 'fighter-blue-55
+      :archetype 'fighter
+      :team 'blue
+      :position '(560560.0 639100.0 201600.0))
+    (entity
+      :id 'fighter-blue-56
+      :archetype 'fighter
+      :team 'blue
+      :position '(561290.0 651850.0 201600.0))
+    (entity
+      :id 'fighter-blue-57
+      :archetype 'fighter
+      :team 'blue
+      :position '(570160.0 632400.0 201600.0))
+    (entity
+      :id 'fighter-blue-58
+      :archetype 'fighter
+      :team 'blue
+      :position '(570650.0 644340.0 201600.0))
+    (entity
+      :id 'fighter-blue-59
+      :archetype 'fighter
+      :team 'blue
+      :position '(582130.0 625790.0 201600.0))
     (entity
       :id 'fighter-blue-6
       :archetype 'fighter
       :team 'blue
       :position '(561290.0 603240.0 159290.0))
     (entity
+      :id 'fighter-blue-60
+      :archetype 'fighter
+      :team 'blue
+      :position '(581080.0 637470.0 201600.0))
+    (entity
+      :id 'fighter-blue-61
+      :archetype 'fighter
+      :team 'blue
+      :position '(580410.0 648210.0 201600.0))
+    (entity
+      :id 'fighter-blue-62
+      :archetype 'fighter
+      :team 'blue
+      :position '(582130.0 625790.0 197430.0))
+    (entity
+      :id 'fighter-blue-63
+      :archetype 'fighter
+      :team 'blue
+      :position '(560560.0 639100.0 191750.0))
+    (entity
+      :id 'fighter-blue-64
+      :archetype 'fighter
+      :team 'blue
+      :position '(561290.0 651850.0 191750.0))
+    (entity
+      :id 'fighter-blue-65
+      :archetype 'fighter
+      :team 'blue
+      :position '(570160.0 632400.0 191750.0))
+    (entity
+      :id 'fighter-blue-66
+      :archetype 'fighter
+      :team 'blue
+      :position '(570650.0 644340.0 191750.0))
+    (entity
+      :id 'fighter-blue-67
+      :archetype 'fighter
+      :team 'blue
+      :position '(582130.0 625790.0 191750.0))
+    (entity
+      :id 'fighter-blue-68
+      :archetype 'fighter
+      :team 'blue
+      :position '(581080.0 637470.0 191750.0))
+    (entity
+      :id 'fighter-blue-69
+      :archetype 'fighter
+      :team 'blue
+      :position '(580410.0 648210.0 191750.0))
+    (entity
       :id 'fighter-blue-7
       :archetype 'fighter
       :team 'blue
       :position '(582130.0 577180.0 177180.0))
     (entity
+      :id 'fighter-blue-70
+      :archetype 'fighter
+      :team 'blue
+      :position '(560560.0 639100.0 179540.0))
+    (entity
+      :id 'fighter-blue-71
+      :archetype 'fighter
+      :team 'blue
+      :position '(561290.0 651850.0 179540.0))
+    (entity
+      :id 'fighter-blue-72
+      :archetype 'fighter
+      :team 'blue
+      :position '(570160.0 632400.0 179540.0))
+    (entity
+      :id 'fighter-blue-73
+      :archetype 'fighter
+      :team 'blue
+      :position '(570650.0 644340.0 179540.0))
+    (entity
+      :id 'fighter-blue-74
+      :archetype 'fighter
+      :team 'blue
+      :position '(582130.0 625790.0 179540.0))
+    (entity
+      :id 'fighter-blue-75
+      :archetype 'fighter
+      :team 'blue
+      :position '(581080.0 637470.0 179540.0))
+    (entity
+      :id 'fighter-blue-76
+      :archetype 'fighter
+      :team 'blue
+      :position '(582130.0 625790.0 177180.0))
+    (entity
+      :id 'fighter-blue-77
+      :archetype 'fighter
+      :team 'blue
+      :position '(580410.0 648210.0 179540.0))
+    (entity
+      :id 'fighter-blue-78
+      :archetype 'fighter
+      :team 'blue
+      :position '(560560.0 639100.0 159290.0))
+    (entity
+      :id 'fighter-blue-79
+      :archetype 'fighter
+      :team 'blue
+      :position '(561290.0 651850.0 159290.0))
+    (entity
       :id 'fighter-blue-8
       :archetype 'fighter
       :team 'blue
       :position '(-139989.99999999997 -194240.0 10190.0))
+    (entity
+      :id 'fighter-blue-80
+      :archetype 'fighter
+      :team 'blue
+      :position '(570160.0 632400.0 159290.0))
+    (entity
+      :id 'fighter-blue-81
+      :archetype 'fighter
+      :team 'blue
+      :position '(570650.0 644340.0 159290.0))
+    (entity
+      :id 'fighter-blue-82
+      :archetype 'fighter
+      :team 'blue
+      :position '(582130.0 625790.0 159290.0))
+    (entity
+      :id 'fighter-blue-83
+      :archetype 'fighter
+      :team 'blue
+      :position '(581080.0 637470.0 159290.0))
+    (entity
+      :id 'fighter-blue-84
+      :archetype 'fighter
+      :team 'blue
+      :position '(580410.0 648210.0 159290.0))
     (entity
       :id 'fighter-blue-9
       :archetype 'fighter
@@ -901,5 +1181,203 @@
       :id 'repaircraft-orange-3
       :archetype 'repair-craft
       :team 'orange
-      :position '(758550.0 -683260.0 110450.0)))
+      :position '(758550.0 -683260.0 110450.0))
+    (entity
+      :id 'turret-beam-red-0
+      :archetype 'static-turret
+      :team 'red
+      :position '(248740.0 -149260.0 -530.0000000000728)
+      :weapon 'beam)
+    (entity
+      :id 'turret-beam-red-1
+      :archetype 'static-turret
+      :team 'red
+      :position '(257150.0 -166660.0 -530.0000000000437)
+      :weapon 'beam)
+    (entity
+      :id 'turret-beam-red-10
+      :archetype 'static-turret
+      :team 'red
+      :position '(278030.0 -154140.0 -530.0000000000582)
+      :weapon 'beam)
+    (entity
+      :id 'turret-beam-red-11
+      :archetype 'static-turret
+      :team 'red
+      :position '(279910.0 -169590.0 12949.999999999942)
+      :weapon 'beam)
+    (entity
+      :id 'turret-beam-red-12
+      :archetype 'static-turret
+      :team 'red
+      :position '(278030.0 -154140.0 12949.999999999942)
+      :weapon 'beam)
+    (entity
+      :id 'turret-beam-red-13
+      :archetype 'static-turret
+      :team 'red
+      :position '(263450.0 -161810.0 12949.999999999942)
+      :weapon 'beam)
+    (entity
+      :id 'turret-beam-red-14
+      :archetype 'static-turret
+      :team 'red
+      :position '(267580.0 -155320.0 12949.999999999942)
+      :weapon 'beam)
+    (entity
+      :id 'turret-beam-red-15
+      :archetype 'static-turret
+      :team 'red
+      :position '(257150.0 -166660.0 12949.999999999942)
+      :weapon 'beam)
+    (entity
+      :id 'turret-beam-red-16
+      :archetype 'static-turret
+      :team 'red
+      :position '(258430.0 -153560.0 12949.999999999942)
+      :weapon 'beam)
+    (entity
+      :id 'turret-beam-red-17
+      :archetype 'static-turret
+      :team 'red
+      :position '(253650.0 -160180.0 12949.999999999942)
+      :weapon 'beam)
+    (entity
+      :id 'turret-beam-red-18
+      :archetype 'static-turret
+      :team 'red
+      :position '(261320.0 -147010.0 12949.999999999942)
+      :weapon 'beam)
+    (entity
+      :id 'turret-beam-red-19
+      :archetype 'static-turret
+      :team 'red
+      :position '(252750.0 -143740.0 12949.999999999942)
+      :weapon 'beam)
+    (entity
+      :id 'turret-beam-red-2
+      :archetype 'static-turret
+      :team 'red
+      :position '(253650.0 -160180.0 -530.0000000000509)
+      :weapon 'beam)
+    (entity
+      :id 'turret-beam-red-20
+      :archetype 'static-turret
+      :team 'red
+      :position '(248740.0 -149260.0 12949.999999999942)
+      :weapon 'beam)
+    (entity
+      :id 'turret-beam-red-21
+      :archetype 'static-turret
+      :team 'red
+      :position '(246830.0 -142040.0 12949.999999999942)
+      :weapon 'beam)
+    (entity
+      :id 'turret-beam-red-22
+      :archetype 'static-turret
+      :team 'red
+      :position '(279910.0 -169590.0 30039.99999999994)
+      :weapon 'beam)
+    (entity
+      :id 'turret-beam-red-23
+      :archetype 'static-turret
+      :team 'red
+      :position '(278030.0 -154140.0 30039.99999999994)
+      :weapon 'beam)
+    (entity
+      :id 'turret-beam-red-24
+      :archetype 'static-turret
+      :team 'red
+      :position '(263450.0 -161810.0 30039.99999999994)
+      :weapon 'beam)
+    (entity
+      :id 'turret-beam-red-25
+      :archetype 'static-turret
+      :team 'red
+      :position '(267580.0 -155320.0 30039.99999999994)
+      :weapon 'beam)
+    (entity
+      :id 'turret-beam-red-26
+      :archetype 'static-turret
+      :team 'red
+      :position '(257150.0 -166660.0 30039.99999999994)
+      :weapon 'beam)
+    (entity
+      :id 'turret-beam-red-27
+      :archetype 'static-turret
+      :team 'red
+      :position '(258430.0 -153560.0 30039.99999999994)
+      :weapon 'beam)
+    (entity
+      :id 'turret-beam-red-28
+      :archetype 'static-turret
+      :team 'red
+      :position '(253650.0 -160180.0 30039.99999999994)
+      :weapon 'beam)
+    (entity
+      :id 'turret-beam-red-29
+      :archetype 'static-turret
+      :team 'red
+      :position '(261320.0 -147010.0 30039.99999999994)
+      :weapon 'beam)
+    (entity
+      :id 'turret-beam-red-3
+      :archetype 'static-turret
+      :team 'red
+      :position '(246830.0 -142040.0 -530.0000000000655)
+      :weapon 'beam)
+    (entity
+      :id 'turret-beam-red-30
+      :archetype 'static-turret
+      :team 'red
+      :position '(252750.0 -143740.0 30039.99999999994)
+      :weapon 'beam)
+    (entity
+      :id 'turret-beam-red-31
+      :archetype 'static-turret
+      :team 'red
+      :position '(248740.0 -149260.0 30039.99999999994)
+      :weapon 'beam)
+    (entity
+      :id 'turret-beam-red-32
+      :archetype 'static-turret
+      :team 'red
+      :position '(246830.0 -142040.0 30039.99999999994)
+      :weapon 'beam)
+    (entity
+      :id 'turret-beam-red-4
+      :archetype 'static-turret
+      :team 'red
+      :position '(252750.0 -143740.0 -530.0000000000437)
+      :weapon 'beam)
+    (entity
+      :id 'turret-beam-red-5
+      :archetype 'static-turret
+      :team 'red
+      :position '(258430.0 -153560.0 -530.0000000000582)
+      :weapon 'beam)
+    (entity
+      :id 'turret-beam-red-6
+      :archetype 'static-turret
+      :team 'red
+      :position '(263450.0 -161810.0 -530.0000000000655)
+      :weapon 'beam)
+    (entity
+      :id 'turret-beam-red-7
+      :archetype 'static-turret
+      :team 'red
+      :position '(267580.0 -155320.0 -530.0000000000582)
+      :weapon 'beam)
+    (entity
+      :id 'turret-beam-red-8
+      :archetype 'static-turret
+      :team 'red
+      :position '(261320.0 -147010.0 -530.0000000000582)
+      :weapon 'beam)
+    (entity
+      :id 'turret-beam-red-9
+      :archetype 'static-turret
+      :team 'red
+      :position '(279910.0 -169590.0 -530.0000000000582)
+      :weapon 'beam))
   :settings (settings)))
