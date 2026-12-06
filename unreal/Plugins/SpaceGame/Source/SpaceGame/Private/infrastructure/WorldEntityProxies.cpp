@@ -5,6 +5,7 @@
 
 #if WITH_EDITOR
 #include <ioj/settings/settings_values.h>
+#include <ioj/sim/infrastructure/power_node_mode.h>
 
 #include <SandboxCoreEngine/VectorConversion.h>
 #endif
@@ -59,16 +60,17 @@ auto APowerNodeProxy::preview_mesh(USpaceGameLevelConfig const& config) const ->
 void APowerNodeProxy::refresh_range_previews(settings::SettingsValues const& settings,
                                              FLinearColor const& colour) {
     auto const& geometry{settings.entity_geometry};
-    auto const& socket{power_node_mode == EPowerNodeMode::Generator
-                           ? geometry.generator_power_out_socket
-                           : geometry.relay_power_out_socket};
+    auto const mode{power_node_mode == EPowerNodeMode::Generator ? sim::PowerNodeMode::Generator
+                                                                 : sim::PowerNodeMode::Relay};
+    auto const& socket{mode == sim::PowerNodeMode::Generator ? geometry.generator_power_out_socket
+                                                             : geometry.relay_power_out_socket};
     auto const centre{GetActorTransform().TransformPositionNoScale(to_unreal(socket.location))};
     auto const alpha{settings.presentation.range_preview.alpha};
 
     if (supply_range_preview_) {
         editor::update_range_preview(*supply_range_preview_,
                                      centre,
-                                     supply_range.Get(settings.economy.supply_range),
+                                     supply_range.Get(settings.economy.default_supply_range(mode)),
                                      colour,
                                      alpha,
                                      show_supply_range);

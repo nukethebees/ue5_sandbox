@@ -223,7 +223,11 @@
   (record EconomySettings :comparison equality :generate-member-names true
     :generate-s7-reader true :generate-s7-writer true :s7-tag "economy"
     (member connection_range float :initializer "100000.f" :finite true :nonnegative true)
-    (member supply_range float :initializer "40000.f" :finite true :nonnegative true)
+    (member generator_supply_range float :initializer "250000.f" :finite true :nonnegative true)
+    (member relay_supply_range float :initializer "100000.f" :finite true :nonnegative true)
+    (function default_supply_range float :const true :noexcept true
+      :body ("return mode == PowerNodeMode::Generator ? generator_supply_range : relay_supply_range;")
+      (parameter mode ioj::sim::PowerNodeMode))
     (member link_radius float :initializer "1000.f" :finite true :nonnegative true)
     (member turret_link_radius float :initializer 10.f :finite true :nonnegative true)
     (member production_period float :initializer "5.f" :finite true :nonnegative true)

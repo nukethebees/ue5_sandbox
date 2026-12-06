@@ -21,7 +21,7 @@
         :connection-range (q 850 m) :supply-range (q 300 m))
       (entity :id 'red-relay :archetype 'power-node :team 'red
         :position '(0 0 5000) :power-node-mode 'relay :health 300
-        :connection-range (q 850 m) :supply-range (q 400 m))
+        :connection-range (q 850 m))
       (entity :id 'red-battery :archetype 'static-turret :team 'red
         :position '(-30000 0 5000) :rotation '(0 -90 0))
       (entity :id 'red-launcher :archetype 'missile-platform :team 'red
@@ -30,7 +30,7 @@
         :position '(80000 22000 5000))
 
       (entity :id 'blue-generator :archetype 'power-node :team 'blue
-        :position '(-100000 -90000 10000) :power-node-mode 'generator :supply-range (q 700 m))
+        :position '(-100000 -90000 10000) :power-node-mode 'generator)
       (entity :id 'blue-producer :archetype 'resource-building :team 'blue
         :position '(-125000 -125000 10000) :resource-building-mode 'producer)
       (entity :id 'blue-consumer :archetype 'resource-building :team 'blue

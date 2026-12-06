@@ -110,7 +110,8 @@
 | Member | Type | Enum values |
 | --- | --- | --- |
 | `:connection-range` | `float` | |
-| `:supply-range` | `float` | |
+| `:generator-supply-range` | `float` | |
+| `:relay-supply-range` | `float` | |
 | `:link-radius` | `float` | |
 | `:turret-link-radius` | `float` | |
 | `:production-period` | `float` | |

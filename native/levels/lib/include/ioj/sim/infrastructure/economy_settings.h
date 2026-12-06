@@ -4,6 +4,7 @@
 #pragma once
 
 #include "ioj/s7/record_schema.h"
+#include "ioj/sim/infrastructure/power_node_mode.h"
 
 #include <array>
 #include <cstdint>
@@ -11,9 +12,10 @@
 
 namespace ioj::sim {
 struct EconomySettings {
-    static constexpr std::array<std::string_view, 13> member_names{
+    static constexpr std::array<std::string_view, 14> member_names{
         "connection_range",
-        "supply_range",
+        "generator_supply_range",
+        "relay_supply_range",
         "link_radius",
         "turret_link_radius",
         "production_period",
@@ -29,8 +31,13 @@ struct EconomySettings {
 
     bool operator==(EconomySettings const&) const = default;
 
+    float default_supply_range(PowerNodeMode mode) const noexcept {
+        return mode == PowerNodeMode::Generator ? generator_supply_range : relay_supply_range;
+    }
+
     float connection_range{100000.f};
-    float supply_range{40000.f};
+    float generator_supply_range{250000.f};
+    float relay_supply_range{100000.f};
     float link_radius{1000.f};
     float turret_link_radius{10.f};
     float production_period{5.f};
@@ -49,9 +56,10 @@ template <>
 struct RecordSchema<sim::EconomySettings> {
     static constexpr std::string_view tag{"economy"};
 
-    static constexpr std::array<std::string_view, 13> field_names{
+    static constexpr std::array<std::string_view, 14> field_names{
         "connection-range",
-        "supply-range",
+        "generator-supply-range",
+        "relay-supply-range",
         "link-radius",
         "turret-link-radius",
         "production-period",

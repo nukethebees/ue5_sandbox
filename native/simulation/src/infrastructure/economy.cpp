@@ -319,10 +319,16 @@ void Economy::rebuild_power(LevelReadAccess level) {
 
         for (std::size_t j{}; j < i; ++j) {
             auto const& peer{nodes[j]};
-            auto const range{std::max(node.connection_range, peer.connection_range)};
-            if (node.team == peer.team &&
-                size_squared(node_outputs_[i] - node_outputs_[j]) <= range * range) {
+            if (node.team != peer.team) {
+                continue;
+            }
+
+            if (size_squared(node_outputs_[i] - node_inputs_[j]) <=
+                node.connection_range * node.connection_range) {
                 adjacency_[i * words + j / 64] |= std::uint64_t{1} << (j % 64);
+            }
+            if (size_squared(node_outputs_[j] - node_inputs_[i]) <=
+                peer.connection_range * peer.connection_range) {
                 adjacency_[j * words + i / 64] |= std::uint64_t{1} << (i % 64);
             }
         }
@@ -331,25 +337,35 @@ void Economy::rebuild_power(LevelReadAccess level) {
     propagate_power(storage.ids(EntityType::PowerNode));
 
     for (std::size_t i{}; i < count; ++i) {
-        if ((reached_[i / 64] & (std::uint64_t{1} << (i % 64))) == 0) {
+        if (!economy_detail::contains(reached_, i)) {
             continue;
         }
         auto const& node{nodes[i]};
+        auto const hops{generator_hops_[node.id.index()]};
         economy_detail::set(powered_[EntityType::PowerNode], node.id.index());
         for (std::size_t j{}; j < i; ++j) {
-            if (adjacency_[i * words + j / 64] & (std::uint64_t{1} << (j % 64))) {
-                auto const peer_hops{generator_hops_[nodes[j].id.index()]};
-                auto const hops{generator_hops_[node.id.index()]};
-                auto const peer_supplies{peer_hops < hops ||
-                                         (peer_hops == hops && nodes[j].id < node.id)};
-                auto const source{peer_supplies ? j : i};
-                auto const destination{peer_supplies ? i : j};
-                connect(nodes[source].id,
-                        nodes[destination].id,
-                        node.team,
-                        node_outputs_[source],
-                        node_inputs_[destination]);
+            if (!economy_detail::contains(reached_, j)) {
+                continue;
             }
+
+            auto const sends{(adjacency_[i * words + j / 64] & (std::uint64_t{1} << (j % 64))) !=
+                             0};
+            auto const receives{(adjacency_[j * words + i / 64] & (std::uint64_t{1} << (i % 64))) !=
+                                0};
+            if (!sends && !receives) {
+                continue;
+            }
+
+            auto const peer_hops{generator_hops_[nodes[j].id.index()]};
+            auto const peer_supplies{receives && (!sends || peer_hops < hops ||
+                                                  (peer_hops == hops && nodes[j].id < node.id))};
+            auto const source{peer_supplies ? j : i};
+            auto const destination{peer_supplies ? i : j};
+            connect(nodes[source].id,
+                    nodes[destination].id,
+                    node.team,
+                    node_outputs_[source],
+                    node_inputs_[destination]);
         }
     }
 

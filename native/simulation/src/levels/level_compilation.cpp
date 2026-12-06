@@ -196,6 +196,9 @@ auto compile_level(LevelDefinition const& level, sim::LevelSimInitData& output)
             auto const health{!sim::is_unowned(type) && entity.health
                                   ? entity.health->get()
                                   : sim::InfrastructureEntities::default_health(type)};
+            auto const supply_range{
+                entity.supply_range ? entity.supply_range->get()
+                                    : output.economy.default_supply_range(entity.power_node_mode)};
             definitions.add_infrastructure_spawn(
                 type,
                 {.reference = entity_index_value,
@@ -208,8 +211,7 @@ auto compile_level(LevelDefinition const& level, sim::LevelSimInitData& output)
                             .connection_range = entity.connection_range
                                                   ? entity.connection_range->get()
                                                   : output.economy.connection_range,
-                            .supply_range = entity.supply_range ? entity.supply_range->get()
-                                                                : output.economy.supply_range},
+                            .supply_range = supply_range},
                  .position = entity.position,
                  .health = health});
         }

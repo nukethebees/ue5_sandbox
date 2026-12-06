@@ -16,15 +16,15 @@
 (define (turret-ids units)
   (map (lambda (unit) (entity-ref unit :id)) units))
 
-;; Append a local generator for each battery outside existing same-team generator coverage.
+;; Keep cables local to each authored battery, including when a generator can supply much farther.
 (define (with-turret-power entities)
-  (define supply-range (q 200 m))
+  (define battery-spacing (q 200 m))
   (define (covered? position team sites)
     (and (pair? sites)
          (let* ((site (car sites))
                 (offset (map - position (cdr site))))
            (or (and (eq? team (car site))
-                    (<= (apply + (map * offset offset)) (* supply-range supply-range)))
+                    (<= (apply + (map * offset offset)) (* battery-spacing battery-spacing)))
                (covered? position team (cdr sites))))))
   (let loop ((remaining entities) (sites '()) (generators '()))
     (if (null? remaining)
@@ -38,6 +38,6 @@
                     (let ((site (map + position (list 0 0 (q 30 m)))))
                       (loop (cdr remaining) (cons (cons team site) sites)
                         (cons (entity :archetype 'power-node :team team :position site
-                                :power-node-mode 'generator :connection-range 0 :supply-range supply-range)
+                                :power-node-mode 'generator :connection-range 0)
                               generators)))))
               (loop (cdr remaining) sites generators))))))

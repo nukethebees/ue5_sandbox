@@ -16,8 +16,7 @@
   (define (route resource x)
     (list
       (entity :id (id resource 'relay) :archetype 'power-node :team team
-        :position (position x 300 0) :power-node-mode 'relay
-        :connection-range (q 500 m) :supply-range (q 600 m))
+        :position (position x 300 0) :power-node-mode 'relay :connection-range (q 500 m))
       (entity :id (id resource 'producer) :archetype 'resource-building :team team
         :position (position (- x 150) 0 0)
         :resource-building-mode 'producer :resource-type resource)
@@ -30,8 +29,7 @@
   (append
     (list
       (entity :id (id site 'generator) :archetype 'power-node :team team
-        :position (position 0 550 0) :power-node-mode 'generator
-        :connection-range (q 500 m) :supply-range (q 350 m))
+        :position (position 0 480 0) :power-node-mode 'generator :connection-range (q 500 m))
       (entity :id (id site 'factory) :archetype 'points-factory :team team
         :position (position 0 800 0)))
     (route west-resource -400)
