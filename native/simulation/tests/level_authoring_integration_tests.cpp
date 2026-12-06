@@ -4,6 +4,7 @@
 #include <ioj/sim/entities/entity_ledger.h>
 #include <ioj/sim/infrastructure/economy.h>
 #include <ioj/sim/infrastructure/entities.h>
+#include <ioj/sim/infrastructure/resource_building_mode.h>
 #include <ioj/sim/infrastructure/resource_type.h>
 #include <ioj/sim/levels/level_simulation_builder.h>
 #include <ioj/sim/tasks/task_manager.h>
@@ -96,16 +97,17 @@ TEST(LevelAuthoringIntegration, BigBattleSharesOneRoyalJellySourceBetweenFourFle
     EXPECT_EQ(deposits.front().resource_type, ResourceType::RoyalJelly);
     EXPECT_EQ(economy.deposit_stock(deposits.front().id), 1u);
 
-    TeamArray<unsigned> contested_routes{};
-    auto const& ledger{simulation.entity_ledger()};
-    for (auto const& route : economy.working_routes()) {
-        if (route.producer == deposits.front().id) {
-            ++contested_routes[ledger.history().teams()[ledger.history_index(route.hauler)]];
+    TeamArray<unsigned> consumers{};
+    for (auto const& building :
+         simulation.read_access().infrastructure().rows(EntityType::ResourceBuilding)) {
+        if (building.resource_type == ResourceType::RoyalJelly &&
+            building.resource_building_mode == ResourceBuildingMode::Consumer) {
+            ++consumers[building.team];
         }
     }
     constexpr std::array teams{Team::Blue, Team::Red, Team::Green, Team::Orange};
     for (auto team : teams) {
-        EXPECT_EQ(contested_routes[team], 1u) << static_cast<int>(team);
+        EXPECT_EQ(consumers[team], 1u) << static_cast<int>(team);
     }
 }
 

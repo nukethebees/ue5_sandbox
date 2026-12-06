@@ -22,7 +22,7 @@
 
 (define level-definition
   (copy-with scene
-    :description "Four fleets contest the flagships and a central Royal Jelly deposit. Watch the haulers race to collect a load and carry it back to a powered outpost."
+    :description "Four fleets fight over the flagships. A shared Royal Jelly deposit supplies the four factions' trade outposts."
     :relationships (team-relationships
       (enemies '(blue red) '(blue green) '(blue orange) '(blue white) '(blue yellow)
                '(red green) '(red orange) '(red white) '(red yellow)

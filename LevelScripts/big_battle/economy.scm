@@ -19,15 +19,6 @@
   ;; above the depot roofs, leaving a clear east-west flight path.
   (define (route resource x)
     (define contested (eq? resource 'royal-jelly))
-    (define start
-      (if contested
-          (offset-metres deposit-metres
-            (case team
-              ((red) '(-240 -240 0))
-              ((blue) '(240 240 0))
-              ((green) '(-240 240 0))
-              ((orange) '(240 -240 0))))
-          (position (- x 115) -340 45)))
     (append
       (if contested '()
           (list (entity :id (id resource 'producer) :archetype 'resource-building :team team
@@ -36,8 +27,7 @@
       (list
         (entity :id (id resource 'consumer) :archetype 'resource-building :team team
           :position (position (+ x 150) 0 0)
-          :resource-building-mode 'consumer :resource-type resource)
-        (entity :id (id resource 'hauler) :archetype 'transport :team team :position start))))
+          :resource-building-mode 'consumer :resource-type resource))))
 
   (append
     (list
