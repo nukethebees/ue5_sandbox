@@ -34,6 +34,7 @@ class Economy {
         EntityId producer;
         EntityId consumer;
         float round_trip_distance{};
+        Vector3d pickup_position{};
     };
     struct PowerConnection {
         EntityId source;
@@ -51,6 +52,13 @@ class Economy {
     auto turret_power_changed(EntityId turret) const -> bool;
     auto stored_quantity(EntityId building) const -> std::uint32_t;
     auto resource_totals(InfrastructureEntities const& infrastructure) const -> ResourceTotals;
+    auto transit_totals(InfrastructureEntities const& infrastructure) const -> ResourceTotals;
+    auto delivered_totals() const -> ResourceTotals const& { return delivered_totals_; }
+    auto deposit_stock(EntityId deposit) const -> std::uint32_t;
+    auto deposit_refill_seconds(EntityId deposit) const -> double;
+    auto cargo_source(EntityId hauler) const -> EntityId;
+    auto cargo_type(EntityId hauler) const -> ResourceType;
+    auto shipment_value(EntityId hauler) const -> TeamPoints;
     auto working_routes() const -> std::span<WorkingRoute const> { return working_routes_; }
     auto power_connections() const -> std::span<PowerConnection const> { return links_; }
     auto generator_hops(EntityId node) const -> std::uint32_t;
@@ -73,17 +81,26 @@ class Economy {
     struct BuildingDock {
         Vector3d position{};
         ResourceType resource_type{};
-        EntityId matched_consumer;
+    };
+    struct TradeSource {
+        EntityId id;
+        EntityId consumer;
+        Vector3d position{};
         float round_trip_distance{};
         std::size_t open_assignments{};
     };
+    struct Deposit {
+        std::uint32_t stock{1};
+        double elapsed{};
+    };
     struct Route {
-        enum class Cargo : std::uint8_t { Empty, Loaded };
-
         EntityId producer;
         EntityId consumer;
-        Cargo cargo{};
+        Vector3d pickup_position{};
+        ResourceType pickup_type{};
+        EntityId cargo_source;
         ResourceType cargo_type{};
+        std::uint64_t arrival{};
     };
     enum class Allocation { Current, Requested };
 
@@ -91,6 +108,7 @@ class Economy {
     void propagate_power(std::span<EntityId const> nodes);
     void rebuild_power(LevelReadAccess level);
     auto nearest_consumer(Team team, ResourceType resource, Vector3d origin) const -> EntityId;
+    auto deposit_approach(Vector3d centre, EntityId ship) const -> Vector3d;
     void match_buildings(LevelReadAccess level);
     void allocate_transports(LevelReadAccess level);
     void run_transports(LevelReadAccess level,
@@ -103,6 +121,8 @@ class Economy {
     PowerSockets relay_sockets_;
     EnumArray<Vector3f, EntityType> sockets_{};
     Vector3f dock_{};
+    double deposit_clearance_{};
+    double hauler_clearance_{};
     std::pmr::vector<PowerConnection> links_;
     std::pmr::vector<BeamSegment> beams_;
     std::size_t network_link_count_{};
@@ -115,9 +135,12 @@ class Economy {
     EnumArray<std::pmr::vector<WorldAABB>, EntityType> starting_bounds_;
     std::pmr::vector<double> production_elapsed_;
     std::pmr::vector<std::uint32_t> stored_quantities_;
+    ResourceTotals delivered_totals_{};
+    std::pmr::vector<Deposit> deposits_;
+    std::pmr::vector<EntityId> waiting_haulers_;
     std::pmr::vector<BuildingDock> docks_;
     EnumArray<std::pmr::vector<EntityId>, Team, ResourceType> consumers_;
-    TeamArray<std::pmr::vector<EntityId>> matched_producers_;
+    TeamArray<std::pmr::vector<TradeSource>> matched_producers_;
     std::pmr::vector<Route> routes_;
     std::pmr::vector<WorkingRoute> working_routes_;
     Allocation allocation_{Allocation::Current};

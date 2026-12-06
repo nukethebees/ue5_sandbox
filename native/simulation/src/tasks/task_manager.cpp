@@ -129,11 +129,12 @@ struct KillTarget {
             return objective + retaliation;
         }
 
-        return kill_points[id.entity_type()] + retaliation;
+        return kill_points[id.entity_type()] + retaliation + shipment_value;
     }
 
     EntityId id;
     Team owner;
+    TaskValue shipment_value{};
     TeamArray<TaskId> tasks{};
     TeamArray<TaskValue> objective_values{};
     TeamArray<TaskValue> retaliation_values{};
@@ -257,6 +258,17 @@ void value_retaliation(EntityLedger const& ledger,
         auto const victim_team{teams[ledger.history_index(kill.victim)]};
         if (relationships.hostile(attacker->owner, victim_team)) {
             attacker->retaliation_values[victim_team] += kill_points[kill.victim.entity_type()];
+        }
+    }
+}
+
+void value_shipments(Economy const& economy, std::span<KillTarget> targets) {
+    for (auto& target : targets) {
+        if (target.id.entity_type() == EntityType::Transport) {
+            auto const source{economy.cargo_source(target.id)};
+            if (source.is_valid() && source.entity_type() == EntityType::ResourceDeposit) {
+                target.shipment_value = economy.shipment_value(target.id);
+            }
         }
     }
 }
@@ -398,11 +410,14 @@ void plan_missile_orders(TaskAllocationContext ctx,
     }
 }
 
-enum class AttackTier { Scripted, Ordinary };
+enum class AttackTier { Scripted, Shipment, Ordinary };
 
 struct KillObjective {
     auto tier(Team team) const -> AttackTier {
-        return scripted_values[team] > 0 ? AttackTier::Scripted : AttackTier::Ordinary;
+        if (scripted_values[team] > 0) {
+            return AttackTier::Scripted;
+        }
+        return members[0]->shipment_value > 0 ? AttackTier::Shipment : AttackTier::Ordinary;
     }
 
     auto value(Team team) const -> TaskValue {
@@ -664,9 +679,9 @@ void plan_squad_orders(std::span<FighterSquad const> squads,
                 continue;
             }
 
-            auto const multiplier{tier == AttackTier::Ordinary
-                                      ? aggression_multipliers[squad.team, objective.owner]
-                                      : 1.};
+            auto const multiplier{tier == AttackTier::Scripted
+                                      ? 1.
+                                      : aggression_multipliers[squad.team, objective.owner]};
             auto const priority{static_cast<double>(objective.value(squad.team)) * multiplier /
                                 (1 + objective.committed[squad.team])};
             if (priority > best_priority) {
@@ -777,6 +792,7 @@ void TaskManager::allocate(TaskAllocationContext const ctx) {
     auto const aggression_multipliers{update_aggression(ctx)};
     task_manager_detail::value_retaliation(ledger, relationships, targets);
     task_manager_detail::value_objectives(ctx, targets);
+    task_manager_detail::value_shipments(ctx.level.economy(), targets);
     task_manager_detail::plan_missile_orders(ctx, targets, aggression_multipliers, missile_orders_);
     auto objectives{task_manager_detail::group_objectives(targets, squads, ctx.scratch_resource)};
 
@@ -818,6 +834,14 @@ void TaskManager::allocate(TaskAllocationContext const ctx) {
                                               previous_cells,
                                               guards,
                                               economic_stats_);
+    task_manager_detail::plan_squad_orders(squads,
+                                           squad_orders_,
+                                           objectives,
+                                           guards,
+                                           plan,
+                                           AttackTier::Shipment,
+                                           aggression_multipliers,
+                                           relationships);
     task_manager_detail::plan_squad_orders(squads,
                                            squad_orders_,
                                            objectives,

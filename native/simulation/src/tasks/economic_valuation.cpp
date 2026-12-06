@@ -122,8 +122,9 @@ auto economic_guard_sites(LevelReadAccess level,
     std::pmr::vector<EconomicGuardSite> sites{&scratch};
     auto const& economy{level.economy()};
     auto const factories{level.infrastructure().rows(EntityType::PointsFactory)};
+    auto const haulers{level.infrastructure().rows(EntityType::Transport)};
     auto const routes{economy.working_routes()};
-    if (factories.empty() && routes.empty()) {
+    if (factories.empty() && haulers.empty()) {
         return sites;
     }
 
@@ -151,25 +152,26 @@ auto economic_guard_sites(LevelReadAccess level,
             add_share(entry.cell, entry.share * settings.supplied_guard_force);
         }
     };
-    auto const add_income = [&](Team team,
-                                float points_per_minute,
-                                EntityId hauler,
-                                std::size_t hauler_cell) {
-        stats[team].points_per_minute += points_per_minute;
-        for (auto const cell : stream.touched) {
-            auto const force{stream.weights[cell] * (points_per_minute / 60.f)};
-            auto const existing{std::ranges::find_if(
-                sites, [&](auto const& site) { return site.team == team && site.cell == cell; })};
-            auto& site{existing == sites.end() ? sites.emplace_back(team, cell, 0.f) : *existing};
-            site.demand += force;
-            if (force > site.largest_stream ||
-                (force == site.largest_stream && cell == hauler_cell && !site.hauler.is_valid())) {
-                site.largest_stream = force;
-                site.hauler = cell == hauler_cell ? hauler : EntityId{};
-            }
+    auto const add_demand = [&](Team team, std::size_t cell, float force, EntityId hauler) {
+        auto const existing{std::ranges::find_if(
+            sites, [&](auto const& site) { return site.team == team && site.cell == cell; })};
+        auto& site{existing == sites.end() ? sites.emplace_back(team, cell, 0.f) : *existing};
+        site.demand += force;
+        if (force > site.largest_stream ||
+            (force == site.largest_stream && hauler.is_valid() && !site.hauler.is_valid())) {
+            site.largest_stream = force;
+            site.hauler = hauler;
         }
-        stream.clear();
     };
+    auto const add_income =
+        [&](Team team, float points_per_minute, EntityId hauler, std::size_t hauler_cell) {
+            stats[team].points_per_minute += points_per_minute;
+            for (auto const cell : stream.touched) {
+                auto const force{stream.weights[cell] * (points_per_minute / 60.f)};
+                add_demand(team, cell, force, cell == hauler_cell ? hauler : EntityId{});
+            }
+            stream.clear();
+        };
 
     auto const factory_positions{locations.const_view<EntityType::PointsFactory>()};
     if (settings.production_period > 0.f && settings.factory_points > 0) {
@@ -188,12 +190,23 @@ auto economic_guard_sites(LevelReadAccess level,
     auto const hauler_positions{locations.const_view<EntityType::Transport>()};
     auto const dock_positions{locations.const_view<EntityType::ResourceBuilding>()};
     auto const dt{level.clock().tick_period()};
-    auto const points{static_cast<double>(settings.pickup_points) + settings.delivery_points};
+    auto const deposit_count{level.entity_ledger().issued_counts()[EntityType::ResourceDeposit]};
+    std::pmr::vector<std::uint32_t> deposit_haulers(deposit_count, 0, &scratch);
+    for (auto const& route : routes) {
+        if (route.producer.entity_type() == EntityType::ResourceDeposit) {
+            ++deposit_haulers[route.producer.index()];
+        }
+    }
+
     for (auto const& route : routes) {
         auto const team{teams[level.entity_ledger().history_index(route.hauler)]};
         auto const distance{route.round_trip_distance};
+        auto const shared{route.producer.entity_type() == EntityType::ResourceDeposit};
+        auto const points{shared ? static_cast<double>(settings.deposit_delivery_points)
+                                 : static_cast<double>(settings.pickup_points) +
+                                       settings.delivery_points};
         ++stats[team].working_routes;
-        if (points == 0.) {
+        if (points == 0. || (settings.transport_speed <= 0.f && distance > 0.f)) {
             continue;
         }
 
@@ -201,13 +214,35 @@ auto economic_guard_sites(LevelReadAccess level,
         auto const movement_ticks{settings.transport_speed > 0.f
                                       ? std::ceil(distance / (2. * settings.transport_speed * dt))
                                       : 0.};
-        auto const rate{static_cast<float>(60. * points / (2. * (movement_ticks + 1.) * dt))};
+        auto period{2. * (movement_ticks + 1.) * dt};
+        if (shared) {
+            // All active haulers at this deposit share the same replenishment stream.
+            period = std::max(period,
+                              static_cast<double>(settings.deposit_refill_period) *
+                                  deposit_haulers[route.producer.index()]);
+            add_asset(route.pickup_position);
+        } else {
+            add_powered_asset(dock_positions[route.producer],
+                              feeds.resource_nodes[route.producer.index()]);
+        }
+        auto const rate{static_cast<float>(60. * points / period)};
         auto const hauler_cell{add_asset(hauler_positions[route.hauler])};
-        add_powered_asset(dock_positions[route.producer],
-                          feeds.resource_nodes[route.producer.index()]);
         add_powered_asset(dock_positions[route.consumer],
                           feeds.resource_nodes[route.consumer.index()]);
         add_income(team, rate, route.hauler, hauler_cell);
+    }
+
+    // Protect the shipment itself, including when a loaded hauler is awaiting a powered depot.
+    // Its delivery value is at risk once and does not increase estimated recurring income.
+    for (auto const& ship : haulers) {
+        auto const source{economy.cargo_source(ship.id)};
+        if (source.is_valid() && source.entity_type() == EntityType::ResourceDeposit) {
+            if (auto const cell{grid.cell_index(hauler_positions[ship.id])}) {
+                auto const force{settings.building_guard_force *
+                                 (static_cast<float>(economy.shipment_value(ship.id)) / 60.f)};
+                add_demand(ship.team, *cell, force, ship.id);
+            }
+        }
     }
     return sites;
 }
