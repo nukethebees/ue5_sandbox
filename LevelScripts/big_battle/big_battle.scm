@@ -2,6 +2,8 @@
 
 (define with-turret-power
   (module-ref (import-module "Libraries/turret-power.scm") 'with-turret-power))
+(define battle-economy
+  (module-ref (import-module "big_battle/economy.scm") 'battle-economy))
 
 (define editor-config-module 
   (import-module "big_battle/editor-config.scm"))
@@ -21,12 +23,13 @@
 
 (define level-definition
   (copy-with scene
+    :description "Four fleets contest the flagships while haulers earn points. Look for honey and pollen near each fleet, and wax and royal jelly at its outer outpost."
     :relationships (team-relationships
       (enemies '(blue red) '(blue green) '(blue orange) '(blue white) '(blue yellow)
                '(red green) '(red orange) '(red white) '(red yellow)
                '(green orange) '(green white) '(green yellow)
                '(orange white) '(orange yellow) '(white yellow)))
-    :entities (with-turret-power (level-ref scene :entities))
+    :entities (append (with-turret-power (level-ref scene :entities)) battle-economy)
     :settings (merge-settings
       game-settings
       (level-ref scene :settings)

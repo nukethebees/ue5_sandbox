@@ -1,10 +1,13 @@
 #include "../../level_authoring/tests/module_fixture.h"
 #include "support/simulation_test_support.h"
 #include <ioj/levels/authoring/definition_reader.h>
+#include <ioj/sim/infrastructure/economy.h>
+#include <ioj/sim/infrastructure/resource_type.h>
 #include <ioj/sim/levels/level_simulation_builder.h>
 #include <ioj/sim/tasks/task_manager.h>
 #include <ioj/sim/testing/level_sim_test_access.h>
 
+#include <array>
 #include <filesystem>
 #include <format>
 #include <memory_resource>
@@ -68,6 +71,58 @@ void expect_fighter_kill_from_objective(std::string_view const win_condition) {
 
 TEST(LevelAuthoringIntegration, BlueFighterDestroysRedCapitalFromWinObjective) {
     expect_fighter_kill_from_objective("target-dead");
+}
+
+TEST(LevelAuthoringIntegration, BigBattleHaulersDeliverOnAllSixteenRoutesBeforeFactoriesPay) {
+    auto const path{std::filesystem::path{IOJ_PROJECT_SOURCE_DIR} /
+                    "LevelScripts/big_battle/big_battle.scm"};
+    auto const definition{level_reader().read_level_file(path)};
+    ASSERT_TRUE(definition) << levels::format_diagnostics(definition.error());
+    LevelRunTiming timing{};
+    timing.time_scale = PositiveFinite<double>::make(1.);
+    auto built{make_level_simulation_init_data(*definition, {}, timing)};
+    ASSERT_TRUE(built) << built.error().front();
+    auto const tuning{built->economy};
+    ASSERT_GT(tuning.production_period, 4.f);
+    LevelSim simulation{std::move(*built), *std::pmr::new_delete_resource()};
+    simulation.start();
+
+    simulation.advance(.75);
+    constexpr std::array teams{Team::Blue, Team::Red, Team::Green, Team::Orange};
+    EXPECT_EQ(simulation.read_access().economy().working_routes().size(), 16u);
+    for (auto team : teams) {
+        EXPECT_EQ(simulation.task_manager().economic_stats()[team].working_routes, 4u);
+        EXPECT_EQ(simulation.points(team), 4 * tuning.pickup_points);
+    }
+
+    simulation.advance(3.25);
+    for (auto team : teams) {
+        EXPECT_EQ(simulation.points(team), 4 * (tuning.pickup_points + tuning.delivery_points));
+    }
+}
+
+TEST(LevelAuthoringIntegration, RelayRaidBlueHaulerDeliversDefaultHoney) {
+    auto const path{std::filesystem::path{IOJ_PROJECT_SOURCE_DIR} /
+                    "LevelScripts/RelayRaid/RelayRaid.scm"};
+    auto const definition{level_reader().read_level_file(path)};
+    ASSERT_TRUE(definition) << levels::format_diagnostics(definition.error());
+    for (auto id : {"blue-producer", "blue-consumer"}) {
+        EXPECT_EQ(definition->entity(levels::EntityId{id}).resource_type, ResourceType::Honey);
+    }
+
+    LevelRunTiming timing{};
+    timing.time_scale = PositiveFinite<double>::make(1.);
+    auto built{make_level_simulation_init_data(*definition, {}, timing)};
+    ASSERT_TRUE(built) << built.error().front();
+    auto const tuning{built->economy};
+    LevelSim simulation{std::move(*built), *std::pmr::new_delete_resource()};
+    simulation.start();
+    simulation.advance(2.);
+    EXPECT_EQ(simulation.task_manager().economic_stats()[Team::Blue].working_routes, 1u);
+    EXPECT_EQ(simulation.points(Team::Blue), tuning.pickup_points);
+
+    simulation.advance(5.);
+    EXPECT_EQ(simulation.points(Team::Blue), tuning.pickup_points + tuning.delivery_points);
 }
 
 TEST(LevelAuthoringIntegration, BlueFighterAttacksTheValueOfALatchedWinCondition) {

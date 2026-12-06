@@ -30,7 +30,7 @@
         :position '(80000 22000 5000))
 
       (entity :id 'blue-generator :archetype 'power-node :team 'blue
-        :position '(-100000 -90000 10000) :power-node-mode 'generator :supply-range (q 650 m))
+        :position '(-100000 -90000 10000) :power-node-mode 'generator :supply-range (q 700 m))
       (entity :id 'blue-producer :archetype 'resource-building :team 'blue
         :position '(-125000 -125000 10000) :resource-building-mode 'producer)
       (entity :id 'blue-consumer :archetype 'resource-building :team 'blue
