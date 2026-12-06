@@ -7,8 +7,6 @@ UStaticMesh* FWorldEntityMeshes::mesh(EWorldMesh slot) const {
     switch (slot) {
         case EWorldMesh::Mine:
             return mine;
-        case EWorldMesh::PlayerBomb:
-            return player_bomb;
         case EWorldMesh::Asteroid:
             return asteroid;
         case EWorldMesh::Generator:

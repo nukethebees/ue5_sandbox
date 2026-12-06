@@ -188,7 +188,6 @@ auto level_frame(sim::LevelSim const& level) -> presentation::LevelFrame {
         .entity_bounds = bounds_view(bounds),
         .collision_chunks = spatial.collision_chunks(),
         .entity_counts = view.entity_ledger().count_alive_per_team_and_type(),
-        .bomb_location = view.ordnance().bomb_location(),
         .events = frame_events(view.frame_events())};
 
     std::ranges::transform(

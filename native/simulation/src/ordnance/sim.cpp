@@ -3,6 +3,7 @@
 #include <ioj/column_math.h>
 #include <ioj/frame_array.h>
 #include <ioj/frame_memory_resource.h>
+#include <ioj/quaternion.h>
 #include <ioj/rotator_math.h>
 #include <ioj/sim/collision/entity_world_bounds.h>
 #include <ioj/sim/collision/spatial_query_manager.h>
@@ -19,81 +20,41 @@
 #include <span>
 
 namespace ioj::sim::ordnance {
-void Sim::press_bomb(EntityId const player,
-                     Transform3d const& muzzle,
-                     Vector3f const inherited_velocity) {
-    if (bomb_.owner.is_valid()) {
-        detonate_bomb();
-        return;
-    }
-
-    bomb_ = {player,
-             Vector3f{muzzle.location},
-             inherited_velocity + Vector3f{muzzle.forward()} * settings_.bomb_speed,
-             settings_.bomb_fuse};
+auto Sim::missile_active(EntityId const missile) const -> bool {
+    return missile.entity_type() == EntityType::Missile && missile.index() < missiles_.size() &&
+           missiles_[missile.index()].launcher.is_valid();
 }
 
-auto Sim::bomb_location() const -> std::optional<Vector3f> {
-    if (bomb_.owner.is_valid()) {
-        return bomb_.location;
-    }
-    return std::nullopt;
-}
-
-void Sim::detonate_bomb() {
-    pending_.push_back({{bomb_.location, settings_.bomb_radius, BlastKind::PlayerBomb},
-                        bomb_.owner,
-                        settings_.bomb_damage});
-    bomb_ = {};
-}
-
-void Sim::simulate_bomb(float const dt,
-                        SpatialQueryManager const& spatial,
-                        FrameMemoryResource& scratch) {
-    if (!bomb_.owner.is_valid()) {
-        return;
-    }
-
-    auto const step{std::min(static_cast<double>(dt), bomb_.remaining)};
-    auto const end{bomb_.location + bomb_.velocity * static_cast<float>(step)};
-    Vectors3f starts{scratch};
-    Vectors3f ends{scratch};
-    starts.add(bomb_.location);
-    ends.add(end);
-    TraceHits hits{scratch};
-    hits.set_num(1);
-    spatial.trace_closest_lines(
-        starts.const_view().resolve(), ends.const_view().resolve(), hits.view(), {&bomb_.owner, 1});
-    auto const hit{hits.const_view()};
-    if (hit.hits()[0].value() != 0) {
-        bomb_.location = vector_at(hit.view_locations().resolve(), 0);
-        detonate_bomb();
-        return;
-    }
-
-    bomb_.location = end;
-    bomb_.remaining -= step;
-    if (bomb_.remaining <= 0.0) {
-        detonate_bomb();
+void Sim::request_detonation(EntityId const missile) {
+    if (missile_active(missile)) {
+        detonation_requests_.push_back(missile);
     }
 }
 
-void Sim::launch_missile([[maybe_unused]] EntityId const missile,
-                         EntityId const launcher,
-                         EntityId const target) {
+void Sim::launch_missile([[maybe_unused]] EntityId const missile, MissileLaunch const& launch) {
     assert(missile.entity_type() == EntityType::Missile && missile.index() == missiles_.size());
-    assert(launcher.is_valid() && target.is_valid());
-    missiles_.push_back({launcher, target, settings_.missile_lifetime});
+    assert(launch.launcher.is_valid());
+    if (launch.target.is_valid()) {
+        missiles_.push_back({launch.launcher, launch.target, {}, settings_.missile_lifetime});
+    } else {
+        auto const velocity{launch.inherited_velocity +
+                            Vector3f{launch.muzzle.forward()} * settings_.player_missile_speed};
+        missiles_.push_back({launch.launcher, {}, velocity, settings_.player_missile_lifetime});
+    }
 }
 
 void Sim::detonate_missile(EntityId const missile, Vector3f const location) {
     auto& flight{missiles_[missile.index()]};
-    if (flight.launcher.is_valid()) {
-        pending_.push_back({{location, settings_.missile_radius, BlastKind::Missile},
-                            flight.launcher,
-                            settings_.missile_damage});
-        flight = {};
+    if (!flight.launcher.is_valid()) {
+        return;
     }
+
+    auto const guided{flight.target.is_valid()};
+    auto const kind{guided ? BlastKind::Missile : BlastKind::PlayerMissile};
+    auto const radius{guided ? settings_.missile_radius : settings_.player_missile_radius};
+    auto const damage{guided ? settings_.missile_damage : settings_.player_missile_damage};
+    pending_.push_back({{location, radius, kind}, flight.launcher, damage});
+    flight = {};
 }
 
 void Sim::guide_missiles(std::span<EntityId const> const ids,
@@ -103,6 +64,7 @@ void Sim::guide_missiles(std::span<EntityId const> const ids,
                          DamageQueue& damage,
                          FrameMemoryResource& scratch) {
     if (ids.empty()) {
+        detonation_requests_.clear();
         return;
     }
 
@@ -116,29 +78,53 @@ void Sim::guide_missiles(std::span<EntityId const> const ids,
     auto const ends_view{ends.view().resolve()};
     auto const hit_view{hits.view()};
     auto const positions{tables.locations.const_view<EntityType::Missile>()};
+    auto const orientations{tables.orientations.const_view<EntityType::Missile>()};
     auto const velocities{tables.velocities.view<EntityType::Missile>()};
     auto const healths{tables.health.const_view<EntityType::Missile>()};
     auto const& bounds{spatial.local_entity_bounds()};
+    auto const finish_flight = [&](EntityId id, Vector3d position) {
+        detonate_missile(id, Vector3f{position});
+        damage.add(id, healths.health(id).value(), {});
+    };
+    for (auto const id : detonation_requests_) {
+        if (missile_active(id)) {
+            velocities.set(id, {});
+            finish_flight(id, positions[id]);
+        }
+    }
+    detonation_requests_.clear();
+
     for (auto const id : ids) {
         auto& flight{missiles_[id.index()]};
-        auto const start{positions[id]};
-        auto const target{flight.target};
-        if (!tables.lookups.has_live_handle(target)) {
-            velocities.set(id, {});
-            detonate_missile(id, Vector3f{start});
-            damage.add(id, healths.health(id).value(), {});
+        if (!flight.launcher.is_valid()) {
             continue;
         }
 
-        auto const target_position{tables.locations.const_view(target.entity_type())[target]};
-        auto const delta{target_position - start};
-        auto const distance{size(delta)};
-        auto const direction{safe_normal(delta)};
+        auto const start{positions[id]};
         auto const step{std::min(static_cast<double>(dt), flight.remaining)};
-        auto const travel{std::min(step * settings_.missile_speed, distance)};
-        auto end{start + direction * travel};
-        auto const orientation{to_quaternion(direction_to_rotation(Vector3f{direction}))};
-        tables.orientations.plan(id, Quaternion4d{orientation});
+        Vector3d end{};
+        Quaternion4f orientation{};
+        bool reached_target{};
+        if (auto const target{flight.target}; target.is_valid()) {
+            if (!tables.lookups.has_live_handle(target)) {
+                velocities.set(id, {});
+                finish_flight(id, start);
+                continue;
+            }
+
+            auto const target_position{tables.locations.const_view(target.entity_type())[target]};
+            auto const delta{target_position - start};
+            auto const distance{size(delta)};
+            auto const direction{safe_normal(delta)};
+            auto const travel{std::min(step * settings_.missile_speed, distance)};
+            end = start + direction * travel;
+            reached_target = travel >= distance;
+            orientation = to_quaternion(direction_to_rotation(Vector3f{direction}));
+            tables.orientations.plan(id, Quaternion4d{orientation});
+        } else {
+            end = start + Vector3d{flight.unguided_velocity} * step;
+            orientation = Quaternion4f{orientations[id]};
+        }
 
         auto const hull{
             collision::make_entity_world_bounds(bounds, EntityType::Missile, {}, orientation)};
@@ -156,13 +142,16 @@ void Sim::guide_missiles(std::span<EntityId const> const ids,
         auto const hit{hit_view.hits()[0].value() != 0};
         if (hit) {
             end = Vector3d{vector_at(hit_view.view_locations().resolve(), 0) - centre};
+            auto const struck{hit_view.entities()[0]};
+            if (struck.entity_type() == EntityType::Mine) {
+                contacts_.push_back({struck, flight.launcher});
+            }
         }
 
         velocities.set(id, (end - start) / static_cast<double>(dt));
         flight.remaining -= step;
-        if (hit || travel >= distance || flight.remaining <= 0.) {
-            detonate_missile(id, Vector3f{end});
-            damage.add(id, healths.health(id).value(), {});
+        if (hit || reached_target || flight.remaining <= 0.) {
+            finish_flight(id, end);
         }
     }
 }
@@ -183,7 +172,7 @@ void Sim::collect_contacts(collision::DetectedOverlapsView const overlaps) {
     auto const collect = [this](std::span<EntityId const> ids) {
         for (auto const id : ids) {
             if (id.entity_type() == EntityType::Mine) {
-                contacts_.push_back(id);
+                contacts_.push_back({id, {}});
             }
         }
     };
@@ -233,8 +222,8 @@ void Sim::resolve_blasts(SpatialQueryManager const& spatial,
         }
     }
 
-    for (auto const mine : contacts_) {
-        trigger_mine(mine, {});
+    for (auto const& contact : contacts_) {
+        trigger_mine(contact.mine, contact.instigator);
     }
     contacts_.clear();
 

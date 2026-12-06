@@ -122,7 +122,6 @@ struct LevelFrame {
     sim::collision::CollisionChunkView collision_chunks;
     sim::EntityCounts const& entity_counts;
     std::optional<PlayerFrame> player{};
-    std::optional<Vector3f> bomb_location{};
     FrameEvents events;
 };
 #ifdef IOJ_NATIVE_POLICY_ACTIVE

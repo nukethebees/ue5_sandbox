@@ -7,6 +7,7 @@
 #include <ioj/sim/fighters/phase_interface.h>
 #include <ioj/sim/lasers/phase_interface.h>
 #include <ioj/sim/levels/spawn_context.h>
+#include <ioj/sim/ordnance/missile_launch.h>
 #include <ioj/sim/phase_checks.h>
 #include <ioj/sim/player/phase_interface.h>
 #include <ioj/sim/profiling.h>
@@ -237,10 +238,23 @@ void LevelSim::advance_tick(float const tick_period) {
         auto const spawn_context{level_spawn_context()};
         event_manager_.dispatch_preparation(spawn_manager_, spawn_context);
         spawn_manager_.commit_carrier_launches(spawn_context);
-        for (auto const& launch : missile_platforms_.pending_launches()) {
+        auto const spawn_missile = [&](ordnance::MissileLaunch const& launch) {
             auto const id{infrastructure_.spawn_missile(
                 launch.team, launch.muzzle, {entity_tables_, entity_ledger_, clock_})};
-            ordnance_.launch_missile(id, launch.launcher, launch.target);
+            ordnance_.launch_missile(id, launch);
+            return id;
+        };
+        for (auto const& launch : missile_platforms_.pending_launches()) {
+            spawn_missile(launch);
+        }
+
+        if constexpr (PlayerState == TickPlayerShipState::PresentAlive) {
+            auto& player{*player_ship_simulation_};
+            for (auto presses{player.input_queue_.take_missile_presses()}; presses > 0; --presses) {
+                if (auto const launch{player.press_missile(ordnance_)}) {
+                    player.launched_missile_ = spawn_missile(*launch);
+                }
+            }
         }
 
         lasers_phase.commit_spawns({clock_});
@@ -366,13 +380,9 @@ void LevelSim::advance_tick(float const tick_period) {
                 Transform3d player_start{};
                 if constexpr (PlayerState == TickPlayerShipState::PresentAlive) {
                     player_start = player_ship_simulation_->physical_state().transform;
-                    player::BombCommand bomb{};
                     player::ActionInputs const inputs{
-                        tick_period, lasers_simulation_, frame_events_.player, bomb};
+                        tick_period, lasers_simulation_, frame_events_.player};
                     player::ActionInterface{*player_ship_simulation_}.apply_movement(inputs);
-                    for (auto presses{bomb.presses}; presses > 0; --presses) {
-                        ordnance_.press_bomb(bomb.source, bomb.muzzle, bomb.inherited_velocity);
-                    }
                 }
 
                 {
@@ -421,7 +431,6 @@ void LevelSim::advance_tick(float const tick_period) {
                 }
                 detect_and_handle_overlaps(phase_memory);
                 economy_.damage_links(spatial_queries_, damage_queue_);
-                ordnance_.simulate_bomb(tick_period, spatial_queries_, phase_memory);
                 ordnance_.resolve_blasts(spatial_queries_,
                                          entity_tables_,
                                          damage_queue_,

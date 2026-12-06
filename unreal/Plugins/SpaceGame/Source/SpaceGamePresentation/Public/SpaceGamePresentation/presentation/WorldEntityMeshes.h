@@ -9,7 +9,6 @@ class UStaticMesh;
 namespace ioj {
 enum class EWorldMesh : uint8 {
     Mine,
-    PlayerBomb,
     Asteroid,
     Generator,
     Relay,
@@ -30,9 +29,6 @@ struct SPACEGAMEPRESENTATION_API FWorldEntityMeshes {
 
     UPROPERTY(EditAnywhere, Category = "Meshes")
     TObjectPtr<UStaticMesh> mine{};
-
-    UPROPERTY(EditAnywhere, Category = "Meshes")
-    TObjectPtr<UStaticMesh> player_bomb{};
 
     UPROPERTY(EditAnywhere, Category = "Meshes")
     TObjectPtr<UStaticMesh> asteroid{};

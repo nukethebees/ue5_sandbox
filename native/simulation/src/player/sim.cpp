@@ -11,6 +11,8 @@
 #include <ioj/sim/entities/entity_ledger.h>
 #include <ioj/sim/entities/ship_health.h>
 #include <ioj/sim/lasers/sim.h>
+#include <ioj/sim/ordnance/missile_launch.h>
+#include <ioj/sim/ordnance/sim.h>
 #include <ioj/sim/phase_checks.h>
 #include <ioj/sim/profiling.h>
 #include <ioj/transform3d.h>
@@ -22,6 +24,7 @@
 #include <cmath>
 #include <cstdint>
 #include <limits>
+#include <optional>
 #include <span>
 #include <utility>
 
@@ -181,9 +184,8 @@ void Sim::apply_inputs(PlayerSimulationState& state, PlayerEvents& events) {
             case PlayerInputKind::EmergencyBrakeReleased:
                 flight_intent_.held.set_emergency_brake(false);
                 break;
-            case PlayerInputKind::BombPressed:
-                ++bomb_presses_;
-                continue;
+            case PlayerInputKind::MissilePressed:
+                fatal_error("Missile presses must be consumed during Preparation.");
             case PlayerInputKind::FirePressed:
                 set_laser_mode(LaserFiringState::burst);
                 lasers_fired_this_burst = 0;
@@ -220,14 +222,6 @@ void Sim::generate_fire_commands(double const dt) {
 // Action
 void Sim::apply_movement(ActionInputs const inputs) {
     SANDBOX_PROFILE_SCOPE("PlayerShipSim::apply_movement");
-    if (bomb_presses_ > 0) {
-        inputs.bomb_command = {bomb_presses_,
-                               unique_entity_id,
-                               get_middle_socket(),
-                               Vector3f{planned_state_.physical.velocity}};
-        bomb_presses_ = 0;
-    }
-
     if (fire_volleys_.count > 0) {
         switch (laser_mode) {
             case ShipLaserMode::Single:
@@ -455,6 +449,22 @@ void Sim::update_propulsion_action(PlayerSimulationState& state, PlayerEvents& e
 
 void Sim::set_laser_mode(LaserFiringState const mode) noexcept {
     laser_firing_mode = mode;
+}
+
+auto Sim::press_missile(ordnance::Sim& ordnance_sim) -> std::optional<ordnance::MissileLaunch> {
+    if (ordnance_sim.missile_active(launched_missile_)) {
+        ordnance_sim.request_detonation(std::exchange(launched_missile_, EntityId{}));
+        return std::nullopt;
+    }
+
+    return ordnance::MissileLaunch{
+        .launcher = unique_entity_id,
+        .target = {},
+        .muzzle = get_middle_socket(),
+        .team = team,
+        .inherited_velocity =
+            Vector3f{tables_.velocities.const_view<EntityType::PlayerShip>()[unique_entity_id]},
+    };
 }
 
 void Sim::materialize_fire_commands(ActionInputs const inputs,

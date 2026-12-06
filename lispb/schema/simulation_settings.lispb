@@ -198,11 +198,11 @@
   :namespace ioj::sim::ordnance
   (record Settings :comparison equality :generate-member-names true
     :generate-s7-reader true :generate-s7-writer true :s7-tag "ordnance"
-    (member bomb_speed float :initializer "30000.f" :finite true :nonnegative true)
-    (member bomb_fuse float :initializer "2.f" :finite true :nonnegative true)
-    (member bomb_radius float :initializer "15000.f" :finite true :nonnegative true)
+    (member player_missile_speed float :initializer "30000.f" :finite true :nonnegative true)
+    (member player_missile_lifetime float :initializer "2.f" :finite true :nonnegative true)
+    (member player_missile_radius float :initializer "15000.f" :finite true :nonnegative true)
     (member mine_radius float :initializer "8000.f" :finite true :nonnegative true)
-    (member bomb_damage std::int32_t :initializer 300 :minimum 0)
+    (member player_missile_damage std::int32_t :initializer 300 :minimum 0)
     (member mine_damage std::int32_t :initializer 150 :minimum 0)
     (member missile_health std::int32_t :initializer 5 :minimum 1)
     (member missile_speed float :initializer 50000.f :finite true :nonnegative true)

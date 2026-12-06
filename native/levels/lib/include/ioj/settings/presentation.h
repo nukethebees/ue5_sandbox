@@ -36,7 +36,7 @@ struct Presentation {
         "fighters",
         "repair_craft",
         "mine_blast",
-        "player_bomb_blast",
+        "player_missile_blast",
         "missile_blast",
         "asteroid_spin_degrees_per_second",
         "attack_beam",
@@ -61,7 +61,7 @@ struct Presentation {
     FighterPresentation fighters{};
     RepairCraftPresentation repair_craft{};
     EnergyBomb mine_blast{2500.f, 0.6f};
-    EnergyBomb player_bomb_blast{5000.f, 1.2f};
+    EnergyBomb player_missile_blast{5000.f, 1.2f};
     EnergyBomb missile_blast{10000.f, 0.8f};
     float asteroid_spin_degrees_per_second{12.f};
     BeamPresentation attack_beam{15.f, 1.f};
@@ -90,7 +90,7 @@ struct RecordSchema<settings::Presentation> {
         "fighters",
         "repair-craft",
         "mine-blast",
-        "player-bomb-blast",
+        "player-missile-blast",
         "missile-blast",
         "asteroid-spin-degrees-per-second",
         "attack-beam",

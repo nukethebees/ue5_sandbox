@@ -12,11 +12,11 @@
 namespace ioj::sim::ordnance {
 struct Settings {
     static constexpr std::array<std::string_view, 16> member_names{
-        "bomb_speed",
-        "bomb_fuse",
-        "bomb_radius",
+        "player_missile_speed",
+        "player_missile_lifetime",
+        "player_missile_radius",
         "mine_radius",
-        "bomb_damage",
+        "player_missile_damage",
         "mine_damage",
         "missile_health",
         "missile_speed",
@@ -32,11 +32,11 @@ struct Settings {
 
     bool operator==(Settings const&) const = default;
 
-    float bomb_speed{30000.f};
-    float bomb_fuse{2.f};
-    float bomb_radius{15000.f};
+    float player_missile_speed{30000.f};
+    float player_missile_lifetime{2.f};
+    float player_missile_radius{15000.f};
     float mine_radius{8000.f};
-    std::int32_t bomb_damage{300};
+    std::int32_t player_missile_damage{300};
     std::int32_t mine_damage{150};
     std::int32_t missile_health{5};
     float missile_speed{50000.f};
@@ -56,11 +56,11 @@ struct RecordSchema<sim::ordnance::Settings> {
     static constexpr std::string_view tag{"ordnance"};
 
     static constexpr std::array<std::string_view, 16> field_names{
-        "bomb-speed",
-        "bomb-fuse",
-        "bomb-radius",
+        "player-missile-speed",
+        "player-missile-lifetime",
+        "player-missile-radius",
         "mine-radius",
-        "bomb-damage",
+        "player-missile-damage",
         "mine-damage",
         "missile-health",
         "missile-speed",

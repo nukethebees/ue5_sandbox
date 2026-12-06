@@ -322,7 +322,7 @@
     (value SelectSingle)
     (value SelectBurst3)
     (value SelectFullAuto)
-    (value BombPressed)
+    (value MissilePressed)
     (projections (cpp))))
 
 (module native_player_event_kind

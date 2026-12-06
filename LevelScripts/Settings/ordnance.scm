@@ -11,10 +11,10 @@
 
 (define ordnance-settings
   (settings :ordnance (ordnance
-    :bomb-speed (q 300 m/s)
-    :bomb-fuse (q 2 s)
-    :bomb-radius (q 150 m)
-    :bomb-damage 300
+    :player-missile-speed (q 300 m/s)
+    :player-missile-lifetime (q 2 s)
+    :player-missile-radius (q 150 m)
+    :player-missile-damage 300
     :mine-radius (q 80 m)
     :mine-damage 150
     :missile-health 5

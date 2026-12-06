@@ -198,21 +198,9 @@ static auto world_mesh_slot(sim::EntityType type, sim::InfrastructureEntity cons
 
 void FLevelPresentation::update_world_meshes(presentation::LevelFrame const& frame) {
     std::array<int32, static_cast<std::size_t>(EWorldMesh::Count)> counts{};
-    auto write = [&](EWorldMesh slot, FTransform const& transform, FLinearColor colour) {
-        auto const index{static_cast<int32>(slot)};
-        auto& instances{*world_meshes_[index]};
-        auto const instance{counts[index]++};
-        if (instance < instances.GetInstanceCount()) {
-            instances.UpdateInstanceTransform(instance, transform, true, false, true);
-        } else {
-            instances.AddInstance(transform, true);
-        }
-        float const rgb[]{colour.R, colour.G, colour.B};
-        instances.SetCustomData(instance, rgb, false);
-    };
-
     for (auto const& batch : frame.infrastructure) {
-        for (std::size_t row{}; row < batch.rows.size(); ++row) {
+        auto const row_count{batch.rows.size()};
+        for (std::size_t row{}; row < row_count; ++row) {
             auto rotation{instance_orientation(batch.orientations, row)};
             if (batch.type == sim::EntityType::Asteroid) {
                 FRandomStream random{static_cast<int32>(batch.ids[row].index())};
@@ -221,18 +209,24 @@ void FLevelPresentation::update_world_meshes(presentation::LevelFrame const& fra
                                  random.FRandRange(0.5f, 1.f)};
                 rotation *= FQuat{axis, FMath::DegreesToRadians(spin_seconds_ * speed)};
             }
+
+            auto const slot{static_cast<int32>(world_mesh_slot(batch.type, batch.rows[row]))};
+            auto& instances{*world_meshes_[slot]};
+            auto const instance{counts[slot]++};
+            FTransform const transform{rotation, FVector{to_unreal(batch.locations[row])}};
+            if (instance < instances.GetInstanceCount()) {
+                instances.UpdateInstanceTransform(instance, transform, true, false, true);
+            } else {
+                instances.AddInstance(transform, true);
+            }
+
             auto const colour{batch.teams.empty() ? FLinearColor::White
                                                   : team_colours_[batch.teams[row]]};
-            write(world_mesh_slot(batch.type, batch.rows[row]),
-                  FTransform{rotation, FVector{to_unreal(batch.locations[row])}},
-                  colour);
+            float const rgb[]{colour.R, colour.G, colour.B};
+            instances.SetCustomData(instance, rgb, false);
         }
     }
-    if (frame.bomb_location) {
-        write(EWorldMesh::PlayerBomb,
-              FTransform{FVector{to_unreal(*frame.bomb_location)}},
-              frame.player ? team_colours_[frame.player->team] : FLinearColor::White);
-    }
+
     for (int32 slot{}; slot < world_meshes_.Num(); ++slot) {
         auto& instances{*world_meshes_[slot]};
         auto const previous{instances.GetInstanceCount()};
@@ -371,8 +365,8 @@ void FLevelPresentation::tick(float const dt, presentation::LevelFrame const& fr
             case sim::ordnance::BlastKind::Mine:
                 settings = to_unreal(config.presentation.mine_blast);
                 break;
-            case sim::ordnance::BlastKind::PlayerBomb:
-                settings = to_unreal(config.presentation.player_bomb_blast);
+            case sim::ordnance::BlastKind::PlayerMissile:
+                settings = to_unreal(config.presentation.player_missile_blast);
                 break;
             case sim::ordnance::BlastKind::Missile:
                 settings = to_unreal(config.presentation.missile_blast);

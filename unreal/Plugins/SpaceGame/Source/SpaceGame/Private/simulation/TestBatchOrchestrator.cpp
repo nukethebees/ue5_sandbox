@@ -64,7 +64,6 @@ ATestBatchOrchestrator::ATestBatchOrchestrator() {
         CreateDefaultSubobject<UInstancedStaticMeshComponent>(TEXT("RepairCraft"));
     repair_craft_instances_->SetupAttachment(RootComponent);
     for (auto const* name : {TEXT("Mines"),
-                             TEXT("PlayerBombs"),
                              TEXT("Asteroids"),
                              TEXT("Generators"),
                              TEXT("Relays"),

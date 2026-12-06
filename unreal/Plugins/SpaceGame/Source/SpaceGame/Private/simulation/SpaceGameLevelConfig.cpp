@@ -54,11 +54,6 @@ FScenarioClassConfig::FScenarioClassConfig()
 USpaceGameLevelConfig::USpaceGameLevelConfig() {
     world_meshes.mine = LoadObject<UStaticMesh>(
         nullptr, TEXT("/SpaceGame/Entities/Prototype/SM_Mine.SM_Mine"), nullptr, LOAD_NoWarn);
-    world_meshes.player_bomb =
-        LoadObject<UStaticMesh>(nullptr,
-                                TEXT("/SpaceGame/Entities/Prototype/SM_PlayerBomb.SM_PlayerBomb"),
-                                nullptr,
-                                LOAD_NoWarn);
     world_meshes.asteroid =
         LoadObject<UStaticMesh>(nullptr,
                                 TEXT("/SpaceGame/Entities/Prototype/SM_Asteroid.SM_Asteroid"),
@@ -92,7 +87,6 @@ USpaceGameLevelConfig::USpaceGameLevelConfig() {
                                 nullptr,
                                 LOAD_NoWarn);
     world_meshes.missile_platform = world_meshes.points_factory;
-    world_meshes.missile = world_meshes.player_bomb;
 }
 
 FCollisionGridConfig::FCollisionGridConfig()

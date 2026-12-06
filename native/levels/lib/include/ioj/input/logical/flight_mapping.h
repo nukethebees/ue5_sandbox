@@ -35,8 +35,8 @@ enum class FlightMapping : FlightMappingUnderlying {
     FlightEmergencyBrakeGamepad,
     FlightFirePrimaryKeyboardMouse,
     FlightFirePrimaryGamepad,
-    FlightBombKeyboardMouse,
-    FlightBombGamepad,
+    FlightMissileKeyboardMouse,
+    FlightMissileGamepad,
 };
 [[nodiscard]] constexpr auto
     try_parse_serialized_flight_mapping(std::string_view const value) noexcept
@@ -45,12 +45,6 @@ enum class FlightMapping : FlightMappingUnderlying {
         case 18ULL: {
             if (value == "Flight.Yaw.Gamepad") {
                 return FlightMapping::FlightYawGamepad;
-            }
-            return std::nullopt;
-        }
-        case 19ULL: {
-            if (value == "Flight.Bomb.Gamepad") {
-                return FlightMapping::FlightBombGamepad;
             }
             return std::nullopt;
         }
@@ -72,6 +66,12 @@ enum class FlightMapping : FlightMappingUnderlying {
             }
             return std::nullopt;
         }
+        case 22ULL: {
+            if (value == "Flight.Missile.Gamepad") {
+                return FlightMapping::FlightMissileGamepad;
+            }
+            return std::nullopt;
+        }
         case 24ULL: {
             if (value == "Flight.Yaw.KeyboardMouse") {
                 return FlightMapping::FlightYawKeyboardMouse;
@@ -81,9 +81,6 @@ enum class FlightMapping : FlightMappingUnderlying {
         case 25ULL: {
             if (value == "Flight.Accelerate.Gamepad") {
                 return FlightMapping::FlightAccelerateGamepad;
-            }
-            if (value == "Flight.Bomb.KeyboardMouse") {
-                return FlightMapping::FlightBombKeyboardMouse;
             }
             return std::nullopt;
         }
@@ -127,6 +124,12 @@ enum class FlightMapping : FlightMappingUnderlying {
             }
             return std::nullopt;
         }
+        case 28ULL: {
+            if (value == "Flight.Missile.KeyboardMouse") {
+                return FlightMapping::FlightMissileKeyboardMouse;
+            }
+            return std::nullopt;
+        }
         case 29ULL: {
             if (value == "Flight.EmergencyBrake.Gamepad") {
                 return FlightMapping::FlightEmergencyBrakeGamepad;
@@ -166,7 +169,7 @@ inline constexpr std::array<FlightMapping, 9ULL> flight_mapping_gamepad_mapping_
     FlightMapping::FlightBoostGamepad,
     FlightMapping::FlightEmergencyBrakeGamepad,
     FlightMapping::FlightFirePrimaryGamepad,
-    FlightMapping::FlightBombGamepad,
+    FlightMapping::FlightMissileGamepad,
 };
 
 [[nodiscard]] constexpr auto is_gamepad_mapping(FlightMapping const value) noexcept -> bool {
@@ -195,7 +198,7 @@ inline constexpr std::array<FlightMapping, 9ULL> flight_mapping_gamepad_mapping_
         case FlightMapping::FlightFirePrimaryGamepad: {
             return true;
         }
-        case FlightMapping::FlightBombGamepad: {
+        case FlightMapping::FlightMissileGamepad: {
             return true;
         }
         default:
@@ -206,7 +209,7 @@ inline constexpr std::array<FlightMapping, 9ULL> flight_mapping_gamepad_mapping_
 template <>
 inline constexpr MinMax<FlightMapping> enum_range<FlightMapping>{
     FlightMapping::GeneralPauseKeyboardMouse,
-    FlightMapping::FlightBombGamepad,
+    FlightMapping::FlightMissileGamepad,
 };
 
 template <>
@@ -229,8 +232,8 @@ struct EnumTraits<FlightMapping> {
         FlightMapping::FlightEmergencyBrakeGamepad,
         FlightMapping::FlightFirePrimaryKeyboardMouse,
         FlightMapping::FlightFirePrimaryGamepad,
-        FlightMapping::FlightBombKeyboardMouse,
-        FlightMapping::FlightBombGamepad,
+        FlightMapping::FlightMissileKeyboardMouse,
+        FlightMapping::FlightMissileGamepad,
     };
 };
 
@@ -248,9 +251,9 @@ inline constexpr auto enum_strings<FlightMapping, Serialized>{
         "Accelerate.Gamepad\000Flight.Brake.KeyboardMouse\000Flight.Brake.Gamepad\000Flight.Boost."
         "KeyboardMouse\000Flight.Boost.Gamepad\000Flight.EmergencyBrake.KeyboardMouse\000Flight."
         "EmergencyBrake.Gamepad\000Flight.FirePrimary.KeyboardMouse\000Flight.FirePrimary."
-        "Gamepad\000Flight.Bomb.KeyboardMouse\000Flight.Bomb.Gamepad",
+        "Gamepad\000Flight.Missile.KeyboardMouse\000Flight.Missile.Gamepad",
         std::array<std::uint16_t, 20>{0,   28,  50,  77,  98,  123, 142, 169, 201, 227,
-                                      254, 275, 302, 323, 359, 389, 422, 449, 475, 495},
+                                      254, 275, 302, 323, 359, 389, 422, 449, 478, 501},
     },
 };
 } // namespace ioj

@@ -28,6 +28,7 @@ struct LevelSimTestAccess {
     static auto damage_queue(LevelSim& simulation) -> DamageQueue& {
         return simulation.damage_queue_;
     }
+    static auto ordnance(LevelSim& simulation) -> ordnance::Sim& { return simulation.ordnance_; }
     static void queue_laser_spawns(LevelSim& simulation,
                                    lasers::LaserSpawnRequests::CompactConstView requests) {
         auto const destination{simulation.lasers_simulation_.append_spawn_requests(requests.num())};

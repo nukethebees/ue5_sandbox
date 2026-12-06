@@ -7,6 +7,7 @@
 #include <ioj/sim/entities/health_table.h>
 #include <ioj/sim/entities/ship_health.h>
 #include <ioj/sim/lasers/volley_schedule.h>
+#include <ioj/sim/ordnance/missile_launch.h>
 #include <ioj/sim/player/flight_controller_state.h>
 #include <ioj/sim/player/laser_firing_state.h>
 #include <ioj/sim/player/phase_inputs.h>
@@ -25,12 +26,17 @@
 
 #include <cstdint>
 #include <memory_resource>
+#include <optional>
 #include <span>
 #include <vector>
 
 namespace ioj::sim {
 struct LevelSim;
 class EntityLedger;
+}
+
+namespace ioj::sim::ordnance {
+class Sim;
 }
 
 namespace ioj::sim::player {
@@ -159,6 +165,7 @@ struct Sim {
     // Weapons
     /* **************************************** */
     void set_laser_mode(LaserFiringState mode) noexcept;
+    auto press_missile(ordnance::Sim& ordnance_sim) -> std::optional<ordnance::MissileLaunch>;
     void materialize_fire_commands(ActionInputs inputs, std::span<Transform3d const> sockets);
 
     /* **************************************** */
@@ -190,7 +197,7 @@ struct Sim {
     PlayerSimulationState planned_state_{};
     PlayerFlightIntent flight_intent_{};
     VolleySchedule fire_volleys_{};
-    std::uint32_t bomb_presses_{};
+    EntityId launched_missile_{};
     PlayerSimConfig config_{};
     Health max_health_{1000};
     PlayerInputEvents input_queue_;

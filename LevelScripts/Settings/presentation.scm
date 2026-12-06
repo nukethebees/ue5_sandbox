@@ -71,7 +71,7 @@
                                  :intensity 20 :outer-wave-multiplier 1 :glare-strength 0.2))
       :mine-blast (energy-bomb :duration (q 600 ms) :colour (colour "#FF843D")
                                :intensity 20 :outer-wave-multiplier 1 :glare-strength 0.2)
-      :player-bomb-blast (energy-bomb :duration (q 1.2 s) :colour (colour "#76D3FF")
+      :player-missile-blast (energy-bomb :duration (q 1.2 s) :colour (colour "#76D3FF")
                                       :intensity 20 :outer-wave-multiplier 1 :glare-strength 0.2)
       :missile-blast (energy-bomb :duration (q 800 ms) :colour (colour "#FFA44F")
                                  :intensity 20 :outer-wave-multiplier 1 :glare-strength 0.2)

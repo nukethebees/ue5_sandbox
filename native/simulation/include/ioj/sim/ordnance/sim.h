@@ -4,11 +4,12 @@
 #include <ioj/sim/entities/entity_death_info.h>
 #include <ioj/sim/entities/entity_id.h>
 #include <ioj/sim/ordnance/blast_event.h>
+#include <ioj/sim/ordnance/missile_launch.h>
 #include <ioj/sim/ordnance/settings.h>
-#include <ioj/transform3d.h>
+#include <ioj/vector.h>
 
+#include <cstdint>
 #include <memory_resource>
-#include <optional>
 #include <span>
 #include <vector>
 
@@ -28,13 +29,13 @@ class Sim {
     Sim(Settings settings, std::pmr::memory_resource& memory)
         : settings_{settings}
         , missiles_{&memory}
+        , detonation_requests_{&memory}
         , contacts_{&memory}
         , pending_{&memory} {}
 
-    void press_bomb(EntityId player, Transform3d const& muzzle, Vector3f inherited_velocity);
-    auto bomb_location() const -> std::optional<Vector3f>;
-    void simulate_bomb(float dt, SpatialQueryManager const& spatial, FrameMemoryResource& scratch);
-    void launch_missile(EntityId missile, EntityId launcher, EntityId target);
+    auto missile_active(EntityId missile) const -> bool;
+    void request_detonation(EntityId missile);
+    void launch_missile(EntityId missile, MissileLaunch const& launch);
     void guide_missiles(std::span<EntityId const> ids,
                         float dt,
                         SpatialQueryManager const& spatial,
@@ -50,15 +51,7 @@ class Sim {
                         std::pmr::vector<EntityId>& detonated_mines,
                         FrameMemoryResource& scratch);
   private:
-    void detonate_bomb();
     void detonate_missile(EntityId missile, Vector3f location);
-
-    struct Bomb {
-        EntityId owner;
-        Vector3f location;
-        Vector3f velocity;
-        double remaining{};
-    };
 
     struct Detonation {
         BlastEvent event;
@@ -66,16 +59,22 @@ class Sim {
         std::int32_t damage{};
     };
 
+    struct MineContact {
+        EntityId mine;
+        EntityId instigator;
+    };
+
     struct MissileFlight {
         EntityId launcher;
         EntityId target;
+        Vector3f unguided_velocity{};
         double remaining{};
     };
 
     Settings settings_;
-    Bomb bomb_{};
     std::pmr::vector<MissileFlight> missiles_;
-    std::pmr::vector<EntityId> contacts_;
+    std::pmr::vector<EntityId> detonation_requests_;
+    std::pmr::vector<MineContact> contacts_;
     std::pmr::vector<Detonation> pending_;
 };
 }

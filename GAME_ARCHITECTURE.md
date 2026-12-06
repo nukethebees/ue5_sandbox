@@ -139,7 +139,7 @@ An issued entity ID identifies one incarnation for the lifetime of the level, in
 
 All entities have a location. Moving ships share live-row velocity and quaternion orientation columns. One Action pass integrates translations before overlap detection. Projectile sweeps handle the partial tick up to an impact or fuse. Mines and asteroids have stable IDs and no team.
 
-Turrets submit beam requests during Thinking. The player emits bomb commands during Action. The beam and ordnance systems own hit processing. A powered missile platform accepts one TaskManager order per launch and queues the missile for the following Preparation. Resolution reports intercepted missiles to ordnance for detonation.
+Turrets submit beam requests during Thinking. Player and platform missiles spawn as entities during Preparation. The player tracks the ID of their last launch and requests remote detonation by ID. The beam and ordnance systems own hit processing. A powered missile platform accepts one TaskManager order per launch. Resolution reports intercepted missiles to ordnance for detonation.
 
 The collision index has separate static and dynamic chunk directories. Each directory maps a logical chunk coordinate to a reusable pool slot. Dynamic rebuilds clear active entries. Queries only read storage. The tactical influence grid has its own bounds and resolution.
 

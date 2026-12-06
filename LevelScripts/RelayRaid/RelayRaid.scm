@@ -6,7 +6,7 @@
 (define m (module-ref units 'm))
 (define level-definition
   (level :id 'relay-raid :title "Relay Raid"
-    :description "Bomb the red relay straight ahead to disable its turret and missile platform. The platform overlooks the guarded blue depots to the west. The red factory to the east has an independent supply."
+    :description "Destroy the red relay straight ahead with your missile to disable its turret and missile platform. The platform overlooks the guarded blue depots to the west. The red factory to the east has an independent supply."
     :player 'pilot
     :relationships (team-relationships (enemies '(blue red)))
     :settings (merge-settings defaults

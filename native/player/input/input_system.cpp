@@ -639,9 +639,9 @@ auto InputSystem::ship_input() -> sim::player::PlayerInputFrame {
             case DigitalAction::Fire:
                 ship_events_.push_back(down ? FirePressed : FireReleased);
                 break;
-            case DigitalAction::Bomb:
+            case DigitalAction::Missile:
                 if (down) {
-                    ship_events_.push_back(BombPressed);
+                    ship_events_.push_back(MissilePressed);
                 }
                 break;
             case DigitalAction::Brake:

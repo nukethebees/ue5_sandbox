@@ -88,11 +88,11 @@
 
 | Member | Type | Enum values |
 | --- | --- | --- |
-| `:bomb-speed` | `float` | |
-| `:bomb-fuse` | `float` | |
-| `:bomb-radius` | `float` | |
+| `:player-missile-speed` | `float` | |
+| `:player-missile-lifetime` | `float` | |
+| `:player-missile-radius` | `float` | |
 | `:mine-radius` | `float` | |
-| `:bomb-damage` | `std::int32_t` | |
+| `:player-missile-damage` | `std::int32_t` | |
 | `:mine-damage` | `std::int32_t` | |
 | `:missile-health` | `std::int32_t` | |
 | `:missile-speed` | `float` | |
@@ -266,7 +266,7 @@
 | `:fighters` | `FighterPresentation` | |
 | `:repair-craft` | `RepairCraftPresentation` | |
 | `:mine-blast` | `EnergyBomb` | |
-| `:player-bomb-blast` | `EnergyBomb` | |
+| `:player-missile-blast` | `EnergyBomb` | |
 | `:missile-blast` | `EnergyBomb` | |
 | `:asteroid-spin-degrees-per-second` | `float` | |
 | `:attack-beam` | `BeamPresentation` | |
