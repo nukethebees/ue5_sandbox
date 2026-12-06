@@ -256,6 +256,11 @@ auto ATestBatchOrchestrator::initialize_level(presentation::LevelInit const& lev
     collision_grid_settings_.line_colour = to_linear_colour(collision_grid.line_colour);
     collision_grid_settings_.line_thickness = collision_grid.line_thickness;
     collision_grid_settings_.max_divisions_per_axis = collision_grid.max_divisions_per_axis;
+    if (GetWorld()->WorldType == EWorldType::Game) {
+        collision_grid_settings_.visibility.bounds =
+            level.setup.video_options.show_collision_bounds();
+    }
+
     collision_grid_settings_.visibility.world_bounds =
         level.setup.video_options.show_world_bounds();
     refresh_collision_grid_visualization();

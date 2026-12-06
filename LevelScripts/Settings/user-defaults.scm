@@ -22,7 +22,8 @@
       :motion-blur #f
       :show-player-target-lines #f
       :show-collision-chunks #f
-      :show-world-bounds #f)
+      :show-world-bounds #f
+      :show-collision-bounds #f)
     :audio (audio-settings
       :master-volume 1
       :music-volume 1
