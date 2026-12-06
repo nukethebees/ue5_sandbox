@@ -25,63 +25,111 @@
 
 namespace ioj::editor {
 namespace entity_sockets {
-struct Socket {
-    auto find(UStaticMesh const& mesh) const -> UStaticMeshSocket const* {
-        auto const* point{mesh.FindSocket(name)};
-        return point || alias.IsNone() ? point : mesh.FindSocket(alias);
-    }
+using Geometry = settings::EntityGeometry;
 
+struct SocketBinding {
     FName name;
-    FName alias{};
+    settings::AttachmentTransform Geometry::* transform{};
+    float Geometry::* distance{};
 };
 
-inline Socket const gun{TEXT("Gun")};
-inline Socket const power_in{TEXT("PowerIn")};
-inline Socket const power_out{TEXT("PowerOut")};
-inline Socket const supply_input{TEXT("PowerIn"), TEXT("Power")};
-inline Socket const dock{TEXT("Dock")};
-inline Socket const fire{TEXT("Fire")};
+enum class ExportPolicy { UseDefault, RequireSocket };
+
+struct MissingSocket {
+    FString message;
+    ExportPolicy policy;
+};
+
+auto read_mesh_contracts(USpaceGameLevelConfig const& config, Geometry* geometry)
+    -> TArray<MissingSocket> {
+    TArray<MissingSocket> missing;
+    auto read_mesh = [&](TCHAR const* role,
+                         UStaticMesh const* mesh,
+                         ExportPolicy policy,
+                         std::initializer_list<SocketBinding> bindings) {
+        if (!IsValid(mesh)) {
+            return;
+        }
+
+        for (auto const& binding : bindings) {
+            auto const* point{mesh->FindSocket(binding.name)};
+            if (!point) {
+                missing.Add({FString::Printf(TEXT("%s mesh %s is missing socket %s."),
+                                             role,
+                                             *mesh->GetPathName(),
+                                             *binding.name.ToString()),
+                             policy});
+                continue;
+            }
+
+            if (geometry && binding.transform) {
+                auto const local{to_native(FTransform{
+                    point->RelativeRotation, point->RelativeLocation, point->RelativeScale})};
+                geometry->*binding.transform = {
+                    local.location, local.rotation.components, local.scale};
+            } else if (geometry && binding.distance) {
+                geometry->*binding.distance = static_cast<float>(point->RelativeLocation.Size());
+            }
+        }
+    };
+
+    using enum ExportPolicy;
+    using Sockets = ATestSpaceShip::Sockets;
+    if (auto const* player{config.classes.player_ship_class.GetDefaultObject()}) {
+        read_mesh(TEXT("Player ship"),
+                  player->get_collision_mesh(),
+                  RequireSocket,
+                  {{Sockets::left, &Geometry::player_left_socket},
+                   {Sockets::middle, &Geometry::player_middle_socket},
+                   {Sockets::right, &Geometry::player_right_socket}});
+    }
+    read_mesh(TEXT("Fighter"),
+              config.fighters.mesh,
+              RequireSocket,
+              {{TEXT("Gun"), nullptr, &Geometry::fighter_fire_point_distance}});
+    read_mesh(TEXT("Turret"),
+              config.turrets.mesh,
+              UseDefault,
+              {{TEXT("PowerIn"), &Geometry::turret_power_socket}});
+
+    auto const& meshes{config.world_meshes};
+    read_mesh(TEXT("Generator"),
+              meshes.generator,
+              RequireSocket,
+              {{TEXT("PowerIn"), &Geometry::generator_power_in_socket},
+               {TEXT("PowerOut"), &Geometry::generator_power_out_socket}});
+    read_mesh(TEXT("Relay"),
+              meshes.relay,
+              RequireSocket,
+              {{TEXT("PowerIn"), &Geometry::relay_power_in_socket},
+               {TEXT("PowerOut"), &Geometry::relay_power_out_socket}});
+    read_mesh(TEXT("Points factory"),
+              meshes.points_factory,
+              UseDefault,
+              {{TEXT("PowerIn"), &Geometry::points_factory_power_socket}});
+    read_mesh(TEXT("Resource consumer"),
+              meshes.consumer,
+              UseDefault,
+              {{TEXT("PowerIn"), &Geometry::resource_building_power_socket},
+               {TEXT("Dock"), &Geometry::resource_building_dock_socket}});
+    // Both resource meshes use the consumer's exported transforms.
+    read_mesh(TEXT("Resource producer"),
+              meshes.producer,
+              UseDefault,
+              {{TEXT("PowerIn")}, {TEXT("Dock")}});
+    read_mesh(TEXT("Missile platform"),
+              meshes.missile_platform,
+              UseDefault,
+              {{TEXT("PowerIn"), &Geometry::missile_platform_power_socket},
+               {TEXT("Fire"), &Geometry::missile_platform_fire_socket}});
+    return missing;
+}
 }
 
 void warn_about_missing_entity_sockets(USpaceGameLevelConfig const& config) {
-    using namespace entity_sockets;
-    auto check_mesh =
-        [](TCHAR const* role, UStaticMesh const* mesh, std::initializer_list<Socket> sockets) {
-            if (!IsValid(mesh)) {
-                return;
-            }
-
-            for (auto const& socket : sockets) {
-                if (!socket.find(*mesh)) {
-                    auto names{socket.name.ToString()};
-                    if (!socket.alias.IsNone()) {
-                        names += TEXT(" or ") + socket.alias.ToString();
-                    }
-                    UE_LOG(LogS7LevelAuthoring,
-                           Warning,
-                           TEXT("Check Scene: %s mesh %s is missing socket %s."),
-                           role,
-                           *mesh->GetPathName(),
-                           *names);
-                }
-            }
-        };
-
-    if (auto const* player{config.classes.player_ship_class.GetDefaultObject()}) {
-        using Sockets = ATestSpaceShip::Sockets;
-        check_mesh(TEXT("Player ship"),
-                   player->get_collision_mesh(),
-                   {{Sockets::left}, {Sockets::middle}, {Sockets::right}});
+    for (auto const& missing : entity_sockets::read_mesh_contracts(config, nullptr)) {
+        UE_LOG(LogS7LevelAuthoring, Warning, TEXT("Check Scene: %s"), *missing.message);
     }
-    check_mesh(TEXT("Fighter"), config.fighters.mesh, {gun});
-    check_mesh(TEXT("Turret"), config.turrets.mesh, {supply_input});
-    auto const& meshes{config.world_meshes};
-    check_mesh(TEXT("Generator"), meshes.generator, {power_in, power_out});
-    check_mesh(TEXT("Relay"), meshes.relay, {power_in, power_out});
-    check_mesh(TEXT("Points factory"), meshes.points_factory, {supply_input});
-    check_mesh(TEXT("Resource consumer"), meshes.consumer, {supply_input, dock});
-    check_mesh(TEXT("Resource producer"), meshes.producer, {supply_input, dock});
-    check_mesh(TEXT("Missile platform"), meshes.missile_platform, {supply_input, fire});
 }
 
 auto entity_geometry_path() -> FString {
@@ -155,100 +203,21 @@ auto export_entity_geometry(FString const& path) -> S7AuthoringResult<void> {
     geometry.missile_platform = box(MissilePlatform);
     geometry.missile = box(Missile);
 
-    auto const socket_transform{[&](UStaticMeshSocket const& point) {
-        return attachment(
-            FTransform{point.RelativeRotation, point.RelativeLocation, point.RelativeScale});
-    }};
-    auto const read_node_sockets{[&](UStaticMesh const* source,
-                                     TCHAR const* role,
-                                     settings::AttachmentTransform& power_in,
-                                     settings::AttachmentTransform& power_out) -> Result {
-        if (!source) {
-            return {};
+    for (auto const& missing : entity_sockets::read_mesh_contracts(*config, &geometry)) {
+        if (missing.policy == entity_sockets::ExportPolicy::RequireSocket) {
+            return ioj::err<Result>(missing.message);
         }
-
-        auto const* input{entity_sockets::power_in.find(*source)};
-        auto const* output{entity_sockets::power_out.find(*source)};
-        if (!input || !output) {
-            auto const* missing{!input && !output ? TEXT("PowerIn and PowerOut")
-                                                  : (!input ? TEXT("PowerIn") : TEXT("PowerOut"))};
-            return ioj::err<Result>(
-                FString::Printf(TEXT("Add the missing %s socket(s) to the assigned %s mesh %s."),
-                                missing,
-                                role,
-                                *source->GetPathName()));
-        }
-
-        power_in = socket_transform(*input);
-        power_out = socket_transform(*output);
-        return {};
-    }};
-    if (auto result{read_node_sockets(meshes[PowerNode],
-                                      TEXT("generator"),
-                                      geometry.generator_power_in_socket,
-                                      geometry.generator_power_out_socket)};
-        !result) {
-        return result;
     }
-
-    if (auto result{read_node_sockets(config->world_meshes.relay,
-                                      TEXT("relay"),
-                                      geometry.relay_power_in_socket,
-                                      geometry.relay_power_out_socket)};
-        !result) {
-        return result;
-    }
-
-    auto const socket{[&](UStaticMesh const* source,
-                          entity_sockets::Socket const& name,
-                          settings::AttachmentTransform fallback = {}) {
-        if (source) {
-            if (auto const* point{name.find(*source)}) {
-                return socket_transform(*point);
-            }
-        }
-
-        return fallback;
-    }};
-    geometry.turret_power_socket = socket(meshes[Turret], entity_sockets::supply_input);
-    geometry.points_factory_power_socket =
-        socket(meshes[PointsFactory], entity_sockets::supply_input);
-    geometry.resource_building_power_socket =
-        socket(meshes[ResourceBuilding], entity_sockets::supply_input);
-    geometry.resource_building_dock_socket = socket(meshes[ResourceBuilding], entity_sockets::dock);
-    geometry.missile_platform_fire_socket = socket(
-        meshes[MissilePlatform], entity_sockets::fire, geometry.missile_platform_fire_socket);
-    geometry.missile_platform_power_socket = socket(meshes[MissilePlatform],
-                                                    entity_sockets::supply_input,
-                                                    geometry.missile_platform_power_socket);
 
     for (auto const& slot : config->capital_ships.fighter_spawn_slots_relative_transforms) {
         geometry.fighter_launch_slots.push_back(attachment(slot));
     }
-    auto const* gun{entity_sockets::gun.find(*config->fighters.mesh)};
-    if (!IsValid(gun)) {
-        return ioj::err<Result>(TEXT("The fighter mesh is missing its Gun socket."));
-    }
-    geometry.fighter_fire_point_distance = static_cast<float>(gun->RelativeLocation.Size());
     geometry.turret_fire_point = Vector3f{config->turrets.fire_point_offset.GetLocation()};
     for (auto const& point : config->tube_spinners.fire_point_offsets) {
         geometry.spinner_fire_points.push_back(attachment(point));
     }
 
-    using Sockets = ATestSpaceShip::Sockets;
-    for (auto const player_socket : {Sockets::left, Sockets::middle, Sockets::right}) {
-        if (!mesh->DoesSocketExist(player_socket)) {
-            return ioj::err<Result>(
-                FString::Printf(TEXT("Missing player socket %s."), *player_socket.ToString()));
-        }
-    }
     geometry.player_body = attachment(mesh->GetRelativeTransform());
-    geometry.player_left_socket =
-        attachment(mesh->GetSocketTransform(Sockets::left, RTS_Component));
-    geometry.player_middle_socket =
-        attachment(mesh->GetSocketTransform(Sockets::middle, RTS_Component));
-    geometry.player_right_socket =
-        attachment(mesh->GetSocketTransform(Sockets::right, RTS_Component));
 
     if (auto valid{sim::validate_entity_geometry(settings)}; !valid) {
         return ioj::err<Result>(to_fstring(valid.error().front()));

@@ -30,6 +30,7 @@
 #include <EditorModeManager.h>
 #include <Engine/Level.h>
 #include <Engine/StaticMesh.h>
+#include <Engine/StaticMeshSocket.h>
 #include <Engine/World.h>
 #include <FileHelpers.h>
 #include <HAL/FileManager.h>
@@ -1143,8 +1144,11 @@ TEST_CLASS(S7LevelAuthoring, "Sandbox.UnitTests")
         auto* const assets{DuplicateObject(shared, &document)};
         document.level_config = assets;
         auto* const producer{NewObject<UStaticMesh>(assets)};
+        auto* const obsolete_socket{NewObject<UStaticMeshSocket>(producer)};
+        obsolete_socket->SocketName = TEXT("Power");
+        producer->AddSocket(obsolete_socket);
         assets->world_meshes.producer = producer;
-        for (auto const* names : {TEXT("PowerIn or Power"), TEXT("Dock")}) {
+        for (auto const* names : {TEXT("PowerIn"), TEXT("Dock")}) {
             TestRunner->AddExpectedMessage(
                 FString::Printf(TEXT("Resource producer mesh %s is missing socket %s."),
                                 *producer->GetPathName(),

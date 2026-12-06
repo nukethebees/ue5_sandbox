@@ -15,7 +15,7 @@
 - After editing Scheme settings, use **Tools → Refresh Scheme Previews** to update the open map. The Output Log command is `ioj.RefreshSchemePreviews`.
 - Use **Tools → Export Entity Geometry** after changing shared meshes, sockets or fighter wave size.
 
-On a **Missile Platform** mesh, `Fire` sets the launch position and direction (forward is +X). The platform, turret, points factory and resource buildings accept `PowerIn` or `Power` for the supply endpoint. Both resource building meshes use `Dock`. The current simulation shares the consumer mesh’s exported socket transforms with the producer.
+On a **Missile Platform** mesh, `Fire` sets the launch position and direction (forward is +X). The platform, turret, points factory and resource buildings use `PowerIn` for the supply endpoint. Both resource building meshes use `Dock`. The current simulation shares the consumer mesh’s exported socket transforms with the producer.
 
 Choose **Generator** or **Relay** on a **Power Node Proxy**. Each mode has its own mesh slot. Geometry export requires both `PowerIn` and `PowerOut` on each assigned node mesh. It also requires `Gun` on the fighter and `Left`, `Middle` and `Right` on the player ship.
 
