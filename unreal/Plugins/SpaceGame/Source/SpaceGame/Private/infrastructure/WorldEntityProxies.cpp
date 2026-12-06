@@ -60,8 +60,8 @@ void APowerNodeProxy::refresh_range_previews(settings::SettingsValues const& set
                                              FLinearColor const& colour) {
     auto const& geometry{settings.entity_geometry};
     auto const& socket{power_node_mode == EPowerNodeMode::Generator
-                           ? geometry.generator_power_socket
-                           : geometry.relay_power_socket};
+                           ? geometry.generator_power_out_socket
+                           : geometry.relay_power_out_socket};
     auto const centre{GetActorTransform().TransformPositionNoScale(to_unreal(socket.location))};
     auto const alpha{settings.presentation.range_preview.alpha};
 

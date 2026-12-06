@@ -57,11 +57,19 @@
     :location '(0.0 0.0 0.0)
     :rotation '(0.0 0.0 0.0 1.0)
     :scale '(1.0 1.0 1.0))
-  :generator-power-socket (attachment-transform
+  :generator-power-in-socket (attachment-transform
+    :location '(5000.0 0.0 10000.0)
+    :rotation '(0.0 -0.0 0.0 1.0)
+    :scale '(1.0 1.0 1.0))
+  :generator-power-out-socket (attachment-transform
     :location '(0.0 0.0 24322.389221191406)
     :rotation '(4.3297802811774677e-17 0.7071067811865476 0.7071067811865474 4.329780281177466e-17)
     :scale '(-5.0 5.0 2.0))
-  :relay-power-socket (attachment-transform
+  :relay-power-in-socket (attachment-transform
+    :location '(1000.0 0.0 5000.0)
+    :rotation '(0.0 -0.0 0.0 1.0)
+    :scale '(1.0 1.0 1.0))
+  :relay-power-out-socket (attachment-transform
     :location '(0.0 0.0 12161.194610595703)
     :rotation '(4.3297802811774677e-17 0.7071067811865476 0.7071067811865475 4.329780281177467e-17)
     :scale '(-1.0 1.0 1.0))

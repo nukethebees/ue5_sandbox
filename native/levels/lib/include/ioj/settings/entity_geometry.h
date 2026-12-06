@@ -13,7 +13,7 @@
 
 namespace ioj::settings {
 struct EntityGeometry {
-    static constexpr std::array<std::string_view, 31> member_names{
+    static constexpr std::array<std::string_view, 33> member_names{
         "player_ship",
         "capital_ship",
         "fighter",
@@ -32,8 +32,10 @@ struct EntityGeometry {
         "missile_platform_fire_socket",
         "missile_platform_power_socket",
         "turret_power_socket",
-        "generator_power_socket",
-        "relay_power_socket",
+        "generator_power_in_socket",
+        "generator_power_out_socket",
+        "relay_power_in_socket",
+        "relay_power_out_socket",
         "points_factory_power_socket",
         "resource_building_power_socket",
         "resource_building_dock_socket",
@@ -67,8 +69,10 @@ struct EntityGeometry {
     AttachmentTransform missile_platform_fire_socket{{1500., 0., 0.}};
     AttachmentTransform missile_platform_power_socket{{0., 0., 700.}};
     AttachmentTransform turret_power_socket{};
-    AttachmentTransform generator_power_socket{};
-    AttachmentTransform relay_power_socket{};
+    AttachmentTransform generator_power_in_socket{};
+    AttachmentTransform generator_power_out_socket{};
+    AttachmentTransform relay_power_in_socket{};
+    AttachmentTransform relay_power_out_socket{};
     AttachmentTransform points_factory_power_socket{};
     AttachmentTransform resource_building_power_socket{};
     AttachmentTransform resource_building_dock_socket{};
@@ -87,7 +91,7 @@ template <>
 struct RecordSchema<settings::EntityGeometry> {
     static constexpr std::string_view tag{"entity-geometry"};
 
-    static constexpr std::array<std::string_view, 31> field_names{
+    static constexpr std::array<std::string_view, 33> field_names{
         "player-ship",
         "capital-ship",
         "fighter",
@@ -106,8 +110,10 @@ struct RecordSchema<settings::EntityGeometry> {
         "missile-platform-fire-socket",
         "missile-platform-power-socket",
         "turret-power-socket",
-        "generator-power-socket",
-        "relay-power-socket",
+        "generator-power-in-socket",
+        "generator-power-out-socket",
+        "relay-power-in-socket",
+        "relay-power-out-socket",
         "points-factory-power-socket",
         "resource-building-power-socket",
         "resource-building-dock-socket",

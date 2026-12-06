@@ -45,6 +45,10 @@ class Economy {
     }
 
   private:
+    struct PowerSockets {
+        Vector3f in;
+        Vector3f out;
+    };
     struct Link {
         EntityId source;
         EntityId destination;
@@ -57,6 +61,7 @@ class Economy {
         Cargo cargo{};
     };
     void connect(EntityId source, EntityId destination, Team team, Vector3f start, Vector3f end);
+    void propagate_power();
     void rebuild_power(LevelReadAccess level);
     void run_transports(LevelReadAccess level,
                         float dt,
@@ -64,8 +69,8 @@ class Economy {
                         TeamArray<TeamPoints>& points);
 
     EconomySettings settings_;
-    Vector3f generator_socket_{};
-    Vector3f relay_socket_{};
+    PowerSockets generator_sockets_;
+    PowerSockets relay_sockets_;
     EnumArray<Vector3f, EntityType> sockets_{};
     Vector3f dock_{};
     std::pmr::vector<Link> links_;
@@ -82,7 +87,10 @@ class Economy {
     std::pmr::vector<Route> routes_;
     std::pmr::vector<std::uint64_t> adjacency_;
     std::pmr::vector<std::uint64_t> reached_;
+    std::pmr::vector<std::uint64_t> frontier_;
     std::pmr::vector<std::uint64_t> pending_;
-    std::pmr::vector<Vector3f> node_positions_;
+    std::pmr::vector<std::uint32_t> generator_hops_;
+    std::pmr::vector<Vector3f> node_inputs_;
+    std::pmr::vector<Vector3f> node_outputs_;
 };
 }

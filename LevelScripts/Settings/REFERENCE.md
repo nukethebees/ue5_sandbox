@@ -61,8 +61,10 @@
 | `:missile-platform-fire-socket` | `AttachmentTransform` | |
 | `:missile-platform-power-socket` | `AttachmentTransform` | |
 | `:turret-power-socket` | `AttachmentTransform` | |
-| `:generator-power-socket` | `AttachmentTransform` | |
-| `:relay-power-socket` | `AttachmentTransform` | |
+| `:generator-power-in-socket` | `AttachmentTransform` | |
+| `:generator-power-out-socket` | `AttachmentTransform` | |
+| `:relay-power-in-socket` | `AttachmentTransform` | |
+| `:relay-power-out-socket` | `AttachmentTransform` | |
 | `:points-factory-power-socket` | `AttachmentTransform` | |
 | `:resource-building-power-socket` | `AttachmentTransform` | |
 | `:resource-building-dock-socket` | `AttachmentTransform` | |

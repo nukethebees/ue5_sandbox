@@ -1,5 +1,7 @@
 #include <ioj/levels/authoring/definition_reader.h>
 #include <ioj/levels/authoring/level_definition_writer.h>
+#include <ioj/settings/geometry_shapes.h>
+#include <ioj/transform3d.h>
 #include <SandboxEditor/levels/S7EntityGeometryExport.h>
 #include <SandboxEditor/levels/S7LevelAuthoringDocument.h>
 #include <SandboxEditor/levels/S7LevelAuthoringMode.h>
@@ -10,6 +12,7 @@
 
 #include <SandboxCore/editor_paths.h>
 #include <SandboxCoreEngine/strings.h>
+#include <SandboxCoreEngine/TransformConversion.h>
 
 #include <CQTest.h>
 #include <Curves/CurveFloat.h>
@@ -17,6 +20,7 @@
 #include <EditorModeManager.h>
 #include <Engine/Level.h>
 #include <Engine/StaticMesh.h>
+#include <Engine/StaticMeshSocket.h>
 #include <Engine/World.h>
 #include <EngineUtils.h>
 #include <FileHelpers.h>
@@ -119,11 +123,11 @@ TEST_CLASS(S7PlayableLevel, "Sandbox.UnitTests")
             return;
         }
         auto& meshes{config->world_meshes};
-        auto const original_relay{meshes.relay};
+        auto const original_factory{meshes.points_factory};
         ON_SCOPE_EXIT {
-            meshes.relay = original_relay;
+            meshes.points_factory = original_factory;
         };
-        meshes.relay = meshes.points_factory;
+        meshes.points_factory = meshes.relay;
 
         source_directory_ = FPaths::Combine(
             FPaths::ProjectSavedDir(), TEXT("Automation"), FGuid::NewGuid().ToString());
@@ -166,13 +170,39 @@ TEST_CLASS(S7PlayableLevel, "Sandbox.UnitTests")
             return;
         }
         auto const& geometry{settings->entity_geometry};
-        TestRunner->TestTrue(TEXT("Relay uses the assigned factory collision and Power socket"),
-                             geometry.relay == geometry.points_factory &&
-                                 geometry.relay_power_socket ==
-                                     geometry.points_factory_power_socket);
-        TestRunner->TestTrue(TEXT("Generator geometry remains independent"),
-                             geometry.generator != geometry.relay &&
-                                 geometry.generator_power_socket != geometry.relay_power_socket);
+        auto const matches_socket{[](UStaticMesh const* mesh,
+                                     FName name,
+                                     ioj::settings::AttachmentTransform const& exported) {
+            auto const* point{mesh ? mesh->FindSocket(name) : nullptr};
+            if (!point) {
+                return false;
+            }
+
+            FTransform const authored{
+                point->RelativeRotation, point->RelativeLocation, point->RelativeScale};
+            auto const decoded{ioj::to_unreal(
+                ioj::Transform3d{exported.rotation, exported.location, exported.scale})};
+            return decoded.Equals(authored, 1.e-8);
+        }};
+        TestRunner->TestTrue(
+            TEXT("Generator exports PowerIn"),
+            matches_socket(meshes.generator, TEXT("PowerIn"), geometry.generator_power_in_socket));
+        TestRunner->TestTrue(TEXT("Generator exports PowerOut"),
+                             matches_socket(meshes.generator,
+                                            TEXT("PowerOut"),
+                                            geometry.generator_power_out_socket));
+        TestRunner->TestTrue(
+            TEXT("Relay exports PowerIn"),
+            matches_socket(meshes.relay, TEXT("PowerIn"), geometry.relay_power_in_socket));
+        TestRunner->TestTrue(
+            TEXT("Relay exports PowerOut"),
+            matches_socket(meshes.relay, TEXT("PowerOut"), geometry.relay_power_out_socket));
+        TestRunner->TestTrue(TEXT("Factory uses the assigned relay collision and PowerIn socket"),
+                             geometry.points_factory == geometry.relay &&
+                                 geometry.points_factory_power_socket ==
+                                     geometry.relay_power_in_socket);
+        TestRunner->TestTrue(TEXT("Generator collision remains independent"),
+                             geometry.generator != geometry.relay);
     }
 
     TEST_METHOD(DefendCapitalStartsWithExportedGeometry)

@@ -2,6 +2,7 @@
 #include <ioj/sim/infrastructure/economy.h>
 #include <ioj/sim/testing/level_sim_test_access.h>
 
+#include <algorithm>
 #include <memory_resource>
 #include <string>
 
@@ -45,32 +46,51 @@ auto place(SimulationScenario& data, Archetype type, Team team, Vector3d positio
 }
 }
 
-TEST(Economy, RelayChainPowersOneTeamAndStopsAfterGeneratorDeath) {
+TEST(Economy, RelayChainPowersOneTeamAndStopsAfterBothGeneratorsDie) {
     auto data{economic_scenario()};
     data.runtime.economy.connection_range = 0.f;
     data.runtime.economy.supply_range = 6.f;
+    auto& geometry{data.runtime.entity_geometry};
+    geometry.generator_power_out_socket.location = {0., 2., 0.};
+    geometry.relay_power_out_socket.location = {0., 2., 0.};
+    geometry.relay_power_in_socket.location = {0., 50., 0.};
+    geometry.points_factory_power_socket.location = {0., 0., 1.};
     constexpr int count{258};
-    for (int i{}; i < count; ++i) {
+    constexpr int second_generator{5};
+    for (int i{count - 1}; i >= 0; --i) {
         auto& node{place(data, Archetype::PowerNode, Team::Blue, {10. * i, 0., 0.})};
-        node.power_node_mode = i == 0 ? PowerNodeMode::Generator : PowerNodeMode::Relay;
+        node.power_node_mode =
+            i == 0 || i == second_generator ? PowerNodeMode::Generator : PowerNodeMode::Relay;
         if (i > 0) {
-            node.connection_range = NonNegativeFinite<float>::make(10.f);
+            node.connection_range = NonNegativeFinite<float>::make(i == 1 ? 20.f : 10.f);
         }
     }
     place(data, Archetype::PointsFactory, Team::Blue, {2570., 5., 0.});
-    place(data, Archetype::PointsFactory, Team::Green, {2570., -5., 0.});
+    place(data, Archetype::PointsFactory, Team::Green, {2570., -3., 0.});
     data.runtime.relationships.set(Team::Green, Team::Blue, TeamRelation::Friendly);
     LevelSim simulation{std::move(data).compile(), *std::pmr::new_delete_resource()};
     auto const& economy{simulation.read_access().economy()};
-    EXPECT_EQ(economy.network_links().size(), count);
+    auto const links{economy.network_links()};
+    EXPECT_EQ(links.size(), count + 1);
+    auto const has_link = [&](Vector3f start, Vector3f end) {
+        return std::ranges::any_of(
+            links, [&](auto const& link) { return link.start == start && link.end == end; });
+    };
+    EXPECT_TRUE(has_link({0.f, 2.f, 0.f}, {10.f, 50.f, 0.f}));
+    EXPECT_TRUE(has_link({10.f, 2.f, 0.f}, {20.f, 50.f, 0.f}));
+    EXPECT_TRUE(has_link({10.f, 2.f, 0.f}, {30.f, 50.f, 0.f}));
+    EXPECT_TRUE(has_link({30.f, 2.f, 0.f}, {20.f, 50.f, 0.f}));
+    EXPECT_TRUE(has_link({40.f, 2.f, 0.f}, {30.f, 50.f, 0.f}));
+    EXPECT_TRUE(has_link({2570.f, 2.f, 0.f}, {2570.f, 5.f, 1.f}));
     EXPECT_TRUE(economy.powered(EntityId{0, EntityType::PointsFactory}));
     EXPECT_FALSE(economy.powered(EntityId{1, EntityType::PointsFactory}));
     simulation.start();
     simulation.advance(1.);
     EXPECT_EQ(simulation.points(Team::Blue), 5);
     EXPECT_EQ(simulation.points(Team::Green), 0);
-    LevelSimTestAccess::damage_queue(simulation)
-        .add(EntityId{0, EntityType::PowerNode}, 1000000, {});
+    auto& damage{LevelSimTestAccess::damage_queue(simulation)};
+    damage.add(EntityId{count - 1, EntityType::PowerNode}, 1000000, {});
+    damage.add(EntityId{count - 1 - second_generator, EntityType::PowerNode}, 1000000, {});
     simulation.advance(1.);
     EXPECT_TRUE(economy.network_links().empty());
     EXPECT_EQ(simulation.points(Team::Blue), 5);
@@ -147,16 +167,17 @@ TEST(Economy, FastFriendlyTransportCrossingCableTakesOneHit) {
     data.runtime.economy.link_damage_per_tick = 9;
     data.runtime.economy.connection_range = 1000.f;
     data.runtime.economy.supply_range = 0.f;
-    data.runtime.entity_geometry.generator_power_socket.location = {3., 0., 0.};
-    data.runtime.entity_geometry.relay_power_socket.location = {7., 0., 0.};
+    data.runtime.entity_geometry.generator_power_out_socket.location = {3., 0., 100.};
+    data.runtime.entity_geometry.relay_power_in_socket.location = {7., 0., 100.};
+    data.runtime.entity_geometry.relay_power_out_socket.location = {0., 0., -100.};
     place(data, Archetype::PowerNode, Team::Blue, {-400., 0., 0.}).rotation = {0., 90., 0.};
     auto& relay{place(data, Archetype::PowerNode, Team::Blue, {400., 0., 0.})};
     relay.power_node_mode = PowerNodeMode::Relay;
     relay.rotation = {0., -90., 0.};
-    place(data, Archetype::ResourceBuilding, Team::Blue, {0., 400., 0.}).resource_building_mode =
+    place(data, Archetype::ResourceBuilding, Team::Blue, {0., 400., 100.}).resource_building_mode =
         ResourceBuildingMode::Producer;
-    place(data, Archetype::ResourceBuilding, Team::Blue, {500., 400., 0.});
-    place(data, Archetype::Transport, Team::Blue, {0., -400., 0.}).health =
+    place(data, Archetype::ResourceBuilding, Team::Blue, {500., 400., 100.});
+    place(data, Archetype::Transport, Team::Blue, {0., -400., 100.}).health =
         settings::PositiveHealth{Health{100}};
     LevelSim simulation{std::move(data).compile(), *std::pmr::new_delete_resource()};
     auto const links{simulation.read_access().economy().network_links()};

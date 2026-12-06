@@ -191,7 +191,7 @@ auto missile_scenario() -> SimulationScenario {
     data.runtime.relationships.set(Team::Blue, Team::Red, TeamRelation::Hostile);
     data.runtime.entity_geometry.missile_platform_power_socket = {};
     data.runtime.entity_geometry.missile_platform_fire_socket = {};
-    data.runtime.entity_geometry.generator_power_socket = {};
+    data.runtime.entity_geometry.generator_power_out_socket = {};
     data.runtime.economy.link_damage_per_tick = 0;
     auto& settings{data.runtime.ordnance};
     settings.platform_start_stagger = 0.f;

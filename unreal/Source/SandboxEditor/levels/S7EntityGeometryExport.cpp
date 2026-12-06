@@ -20,6 +20,8 @@
 #include <Misc/FileHelper.h>
 #include <Misc/Paths.h>
 
+#include <initializer_list>
+
 namespace ioj::editor {
 auto entity_geometry_path() -> FString {
     return level_scripts_directory() / TEXT("Settings/entity-geometry.scm");
@@ -92,24 +94,72 @@ auto export_entity_geometry(FString const& path) -> S7AuthoringResult<void> {
     geometry.missile_platform = box(MissilePlatform);
     geometry.missile = box(Missile);
 
-    auto socket =
-        [&](UStaticMesh const* source, FName name, settings::AttachmentTransform fallback = {}) {
-            auto const* point{source ? source->FindSocket(name) : nullptr};
-            return point
-                     ? attachment(FTransform{
-                           point->RelativeRotation, point->RelativeLocation, point->RelativeScale})
-                     : fallback;
-        };
-    geometry.turret_power_socket = socket(config->turrets.mesh, TEXT("Power"));
-    geometry.generator_power_socket = socket(config->world_meshes.generator, TEXT("Power"));
-    geometry.relay_power_socket = socket(config->world_meshes.relay, TEXT("Power"));
-    geometry.points_factory_power_socket = socket(meshes[PointsFactory], TEXT("Power"));
-    geometry.resource_building_power_socket = socket(meshes[ResourceBuilding], TEXT("Power"));
-    geometry.resource_building_dock_socket = socket(meshes[ResourceBuilding], TEXT("Dock"));
+    auto const socket_transform{[&](UStaticMeshSocket const& point) {
+        return attachment(
+            FTransform{point.RelativeRotation, point.RelativeLocation, point.RelativeScale});
+    }};
+    auto const read_node_sockets{[&](UStaticMesh const* source,
+                                     TCHAR const* role,
+                                     settings::AttachmentTransform& power_in,
+                                     settings::AttachmentTransform& power_out) -> Result {
+        if (!source) {
+            return {};
+        }
+
+        auto const* input{source->FindSocket(TEXT("PowerIn"))};
+        auto const* output{source->FindSocket(TEXT("PowerOut"))};
+        if (!input || !output) {
+            auto const* missing{!input && !output ? TEXT("PowerIn and PowerOut")
+                                                  : (!input ? TEXT("PowerIn") : TEXT("PowerOut"))};
+            return ioj::err<Result>(
+                FString::Printf(TEXT("Add the missing %s socket(s) to the assigned %s mesh %s."),
+                                missing,
+                                role,
+                                *source->GetPathName()));
+        }
+
+        power_in = socket_transform(*input);
+        power_out = socket_transform(*output);
+        return {};
+    }};
+    if (auto result{read_node_sockets(meshes[PowerNode],
+                                      TEXT("generator"),
+                                      geometry.generator_power_in_socket,
+                                      geometry.generator_power_out_socket)};
+        !result) {
+        return result;
+    }
+
+    if (auto result{read_node_sockets(config->world_meshes.relay,
+                                      TEXT("relay"),
+                                      geometry.relay_power_in_socket,
+                                      geometry.relay_power_out_socket)};
+        !result) {
+        return result;
+    }
+
+    auto const socket{[&](UStaticMesh const* source,
+                          std::initializer_list<FName> names,
+                          settings::AttachmentTransform fallback = {}) {
+        if (source) {
+            for (auto const name : names) {
+                if (auto const* point{source->FindSocket(name)}) {
+                    return socket_transform(*point);
+                }
+            }
+        }
+
+        return fallback;
+    }};
+    auto const power_inputs{std::initializer_list<FName>{TEXT("PowerIn"), TEXT("Power")}};
+    geometry.turret_power_socket = socket(meshes[Turret], power_inputs);
+    geometry.points_factory_power_socket = socket(meshes[PointsFactory], power_inputs);
+    geometry.resource_building_power_socket = socket(meshes[ResourceBuilding], power_inputs);
+    geometry.resource_building_dock_socket = socket(meshes[ResourceBuilding], {TEXT("Dock")});
     geometry.missile_platform_fire_socket =
-        socket(meshes[MissilePlatform], TEXT("Fire"), geometry.missile_platform_fire_socket);
+        socket(meshes[MissilePlatform], {TEXT("Fire")}, geometry.missile_platform_fire_socket);
     geometry.missile_platform_power_socket =
-        socket(meshes[MissilePlatform], TEXT("Power"), geometry.missile_platform_power_socket);
+        socket(meshes[MissilePlatform], power_inputs, geometry.missile_platform_power_socket);
 
     for (auto const& slot : config->capital_ships.fighter_spawn_slots_relative_transforms) {
         geometry.fighter_launch_slots.push_back(attachment(slot));

@@ -141,8 +141,10 @@ Economy::Economy(EconomySettings const& config,
                  settings::EntityGeometry const& geometry,
                  std::pmr::memory_resource& memory)
     : settings_{config}
-    , generator_socket_{geometry.generator_power_socket.location}
-    , relay_socket_{geometry.relay_power_socket.location}
+    , generator_sockets_{Vector3f{geometry.generator_power_in_socket.location},
+                         Vector3f{geometry.generator_power_out_socket.location}}
+    , relay_sockets_{Vector3f{geometry.relay_power_in_socket.location},
+                     Vector3f{geometry.relay_power_out_socket.location}}
     , dock_{Vector3f{geometry.resource_building_dock_socket.location}}
     , links_{&memory}
     , beams_{&memory}
@@ -157,8 +159,11 @@ Economy::Economy(EconomySettings const& config,
     , routes_{&memory}
     , adjacency_{&memory}
     , reached_{&memory}
+    , frontier_{&memory}
     , pending_{&memory}
-    , node_positions_{&memory} {
+    , generator_hops_{&memory}
+    , node_inputs_{&memory}
+    , node_outputs_{&memory} {
     sockets_[EntityType::Turret] = Vector3f{geometry.turret_power_socket.location};
     sockets_[EntityType::MissilePlatform] =
         Vector3f{geometry.missile_platform_power_socket.location};
@@ -222,6 +227,30 @@ void Economy::prepare(LevelReadAccess level, SpatialQueryManager const& spatial)
     }
 }
 
+void Economy::propagate_power() {
+    auto const words{reached_.size()};
+    frontier_ = reached_;
+    pending_.assign(words, 0);
+
+    std::uint32_t hops{};
+    while (std::ranges::any_of(frontier_, [](auto mask) { return mask != 0; })) {
+        for (std::size_t i{}; i < words; ++i) {
+            auto mask{frontier_[i]};
+            while (mask != 0) {
+                auto const row{i * 64 + static_cast<std::size_t>(std::countr_zero(mask))};
+                mask &= mask - 1;
+                generator_hops_[row] = hops;
+                economy_detail::include_neighbours(
+                    reached_.data(), pending_.data(), adjacency_.data() + row * words, words);
+            }
+        }
+
+        frontier_.swap(pending_);
+        std::ranges::fill(pending_, 0);
+        ++hops;
+    }
+}
+
 void Economy::rebuild_power(LevelReadAccess level) {
     links_.clear();
     beams_.clear();
@@ -233,8 +262,9 @@ void Economy::rebuild_power(LevelReadAccess level) {
     auto const words{economy_detail::word_count(count)};
     adjacency_.assign(count * words, 0);
     reached_.assign(words, 0);
-    pending_.assign(words, 0);
-    node_positions_.resize(count);
+    generator_hops_.resize(count);
+    node_inputs_.resize(count);
+    node_outputs_.resize(count);
     supplied_counts_.assign(issued[EntityType::PowerNode], 0);
     previous_turrets_.swap(powered_[EntityType::Turret]);
     for (auto type : {EntityType::PowerNode,
@@ -250,34 +280,27 @@ void Economy::rebuild_power(LevelReadAccess level) {
     for (std::size_t i{}; i < count; ++i) {
         auto const& node{nodes[i]};
         auto const is_generator{node.power_node_mode == PowerNodeMode::Generator};
-        auto const socket{is_generator ? generator_socket_ : relay_socket_};
-        node_positions_[i] = Vector3f{node_locations[node.id] +
-                                      rotate_vector(node_orientations[node.id], Vector3d{socket})};
+        auto const sockets{is_generator ? generator_sockets_ : relay_sockets_};
+        auto const location{node_locations[node.id]};
+        auto const orientation{node_orientations[node.id]};
+        node_inputs_[i] = Vector3f{location + rotate_vector(orientation, Vector3d{sockets.in})};
+        node_outputs_[i] = Vector3f{location + rotate_vector(orientation, Vector3d{sockets.out})};
         if (is_generator) {
-            reached_[i / 64] |= std::uint64_t{1} << (i % 64);
+            economy_detail::set(reached_, i);
         }
+
         for (std::size_t j{}; j < i; ++j) {
             auto const& peer{nodes[j]};
             auto const range{std::max(node.connection_range, peer.connection_range)};
             if (node.team == peer.team &&
-                size_squared(node_positions_[i] - node_positions_[j]) <= range * range) {
+                size_squared(node_outputs_[i] - node_outputs_[j]) <= range * range) {
                 adjacency_[i * words + j / 64] |= std::uint64_t{1} << (j % 64);
                 adjacency_[j * words + i / 64] |= std::uint64_t{1} << (i % 64);
             }
         }
     }
-    pending_ = reached_;
-    for (;;) {
-        auto const word{std::ranges::find_if(pending_, [](auto mask) { return mask != 0; })};
-        if (word == pending_.end()) {
-            break;
-        }
-        auto const row{static_cast<std::size_t>(word - pending_.begin()) * 64 +
-                       static_cast<std::size_t>(std::countr_zero(*word))};
-        *word &= *word - 1;
-        economy_detail::include_neighbours(
-            reached_.data(), pending_.data(), adjacency_.data() + row * words, words);
-    }
+
+    propagate_power();
 
     for (std::size_t i{}; i < count; ++i) {
         if ((reached_[i / 64] & (std::uint64_t{1} << (i % 64))) == 0) {
@@ -287,13 +310,16 @@ void Economy::rebuild_power(LevelReadAccess level) {
         economy_detail::set(powered_[EntityType::PowerNode], node.id.index());
         for (std::size_t j{}; j < i; ++j) {
             if (adjacency_[i * words + j / 64] & (std::uint64_t{1} << (j % 64))) {
-                auto const first{nodes[j].id < node.id ? j : i};
-                auto const second{first == i ? j : i};
-                connect(nodes[first].id,
-                        nodes[second].id,
+                auto const peer_supplies{
+                    generator_hops_[j] < generator_hops_[i] ||
+                    (generator_hops_[j] == generator_hops_[i] && nodes[j].id < node.id)};
+                auto const source{peer_supplies ? j : i};
+                auto const destination{peer_supplies ? i : j};
+                connect(nodes[source].id,
+                        nodes[destination].id,
                         node.team,
-                        node_positions_[first],
-                        node_positions_[second]);
+                        node_outputs_[source],
+                        node_inputs_[destination]);
             }
         }
     }
@@ -308,7 +334,7 @@ void Economy::rebuild_power(LevelReadAccess level) {
             if (node.team != team || !powered(node.id)) {
                 continue;
             }
-            auto const distance{size_squared(end - node_positions_[i])};
+            auto const distance{size_squared(end - node_outputs_[i])};
             if (distance <= node.supply_range * node.supply_range &&
                 (nearest == count || distance < best_distance ||
                  (distance == best_distance && node.id < nodes[nearest].id))) {
@@ -319,7 +345,7 @@ void Economy::rebuild_power(LevelReadAccess level) {
         if (nearest < count) {
             ++supplied_counts_[nodes[nearest].id.index()];
             economy_detail::set(powered_[id.entity_type()], id.index());
-            connect(nodes[nearest].id, id, team, node_positions_[nearest], end);
+            connect(nodes[nearest].id, id, team, node_outputs_[nearest], end);
         }
     };
     for (auto type : {EntityType::PointsFactory, EntityType::ResourceBuilding}) {
@@ -451,6 +477,10 @@ void Economy::damage_links(SpatialQueryManager const& spatial, DamageQueue& dama
     auto const count{links_.size()};
     for (std::size_t i{}; i < count; ++i) {
         auto const link{links_[i]};
+        // Node-to-node damage credit follows stable ID order across power flow changes.
+        auto const instigator{link.destination.entity_type() == EntityType::PowerNode
+                                  ? std::min(link.source, link.destination)
+                                  : link.source};
         for (std::uint32_t row{}; row < hulls.num(); ++row) {
             auto const victim{victims[row]};
             if (victim != link.source && victim != link.destination &&
@@ -458,7 +488,7 @@ void Economy::damage_links(SpatialQueryManager const& spatial, DamageQueue& dama
                 economy_detail::crosses_link(beams_[i],
                                              starting_bounds_[victim.entity_type()][victim.index()],
                                              {minima[row], maxima[row]})) {
-                damage.add(victim, settings_.link_damage_per_tick, link.source);
+                damage.add(victim, settings_.link_damage_per_tick, instigator);
             }
         }
     }
