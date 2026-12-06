@@ -37,12 +37,14 @@
 #include <Components/SceneComponent.h>
 #include <Engine/Level.h>
 #include <Engine/World.h>
+#include <Framework/Docking/TabManager.h>
 #include <Misc/CoreDelegates.h>
 #include <Misc/TransactionObjectEvent.h>
 #include <UObject/ObjectSaveContext.h>
 #define LOCTEXT_NAMESPACE "FSandboxEditorModule"
 
 DEFINE_LOG_CATEGORY_STATIC(LogMissionPlayer, Log, All);
+DEFINE_LOG_CATEGORY_STATIC(LogMissionCook, Log, All);
 
 namespace ioj::editor {
 static void refresh_current_world_scheme_previews() {
@@ -99,7 +101,7 @@ auto prepare_staged_level(AS7LevelAuthoringDocument& document) -> S7AuthoringRes
 
     return s7_level_path(document);
 }
-auto refresh_staged_player() -> FProcHandle {
+auto refresh_staged_player(void* output_pipe) -> FProcHandle {
     auto const repository{repository_directory()};
     return FPlatformProcess::CreateProc(TEXT("cmake.exe"),
                                         TEXT("--workflow --preset development-staged-game"),
@@ -109,7 +111,9 @@ auto refresh_staged_player() -> FProcHandle {
                                         nullptr,
                                         0,
                                         *repository,
-                                        nullptr);
+                                        output_pipe,
+                                        nullptr,
+                                        output_pipe);
 }
 auto launch_staged_level(FString const& level,
                          bool exit_when_ready,
@@ -183,10 +187,39 @@ void FSandboxEditorModule::launch_level(FString const& level,
     }
 
     UE_LOG(LogMissionPlayer, Display, TEXT("Launched %s"), *level);
-    players_.Add(PlayerProcess{*process, reader, {}});
+    players_.Add(LoggedProcess{*process, reader, {}});
     if (players_.Num() == 1) {
         player_ticker_ = FTSTicker::GetCoreTicker().AddTicker(
             FTickerDelegate::CreateRaw(this, &FSandboxEditorModule::poll_players), 0.05f);
+    }
+}
+
+void FSandboxEditorModule::LoggedProcess::read_output(bool running,
+                                                      TFunctionRef<void(FString const&)> on_line) {
+    auto chunk{FPlatformProcess::ReadPipe(output)};
+    if (chunk.IsEmpty() && running) {
+        return;
+    }
+    for (int32 bytes{}; !chunk.IsEmpty(); chunk = FPlatformProcess::ReadPipe(output)) {
+        pending_line += chunk;
+        bytes += chunk.Len() * sizeof(TCHAR);
+        if (running && bytes >= 128 * 1024) {
+            break;
+        }
+    }
+    int32 start{};
+    for (int32 i{}; i < pending_line.Len(); ++i) {
+        if (pending_line[i] == TEXT('\n')) {
+            auto line{pending_line.Mid(start, i - start)};
+            line.RemoveFromEnd(TEXT("\r"));
+            on_line(line);
+            start = i + 1;
+        }
+    }
+    pending_line.RightChopInline(start, EAllowShrinking::No);
+    if (!running && !pending_line.IsEmpty()) {
+        on_line(pending_line);
+        pending_line.Reset();
     }
 }
 
@@ -194,20 +227,11 @@ bool FSandboxEditorModule::poll_players(float) {
     for (int32 index{players_.Num() - 1}; index >= 0; --index) {
         auto& player{players_[index]};
         auto const running{FPlatformProcess::IsProcRunning(player.process)};
-        player.pending_line += FPlatformProcess::ReadPipe(player.output);
-        int32 newline{};
-        while (player.pending_line.FindChar(TEXT('\n'), newline)) {
-            auto line{player.pending_line.Left(newline)};
-            line.RemoveFromEnd(TEXT("\r"));
+        player.read_output(running, [](FString const& line) {
             UE_LOG(LogMissionPlayer, Display, TEXT("%s"), *line);
-            player.pending_line.RightChopInline(newline + 1, EAllowShrinking::No);
-        }
+        });
         if (running) {
             continue;
-        }
-
-        if (!player.pending_line.IsEmpty()) {
-            UE_LOG(LogMissionPlayer, Display, TEXT("%s"), *player.pending_line);
         }
 
         int32 code{};
@@ -275,8 +299,12 @@ void FSandboxEditorModule::ShutdownModule() {
         FPlatformProcess::CloseProc(player.process);
     }
     players_.Reset();
-    if (refresh_process_.IsValid()) {
-        FPlatformProcess::CloseProc(refresh_process_);
+    if (refresh_.process.IsValid()) {
+        FPlatformProcess::ClosePipe(refresh_.output, nullptr);
+        FPlatformProcess::CloseProc(refresh_.process);
+        refresh_notification_->SetComplete(
+            LOCTEXT("StoppedWatchingCook", "Editor closed during cook and stage"), FText{}, false);
+        refresh_notification_.Reset();
     }
 
     UToolMenus::UnRegisterStartupCallback(this);
@@ -448,7 +476,7 @@ void FSandboxEditorModule::on_pre_save_world(UWorld* world, FObjectPreSaveContex
     }
 }
 bool FSandboxEditorModule::can_play_level() const {
-    return !refresh_process_.IsValid() && ioj::editor::current_level_document();
+    return !refresh_.process.IsValid() && ioj::editor::current_level_document();
 }
 
 bool FSandboxEditorModule::can_view_level() const {
@@ -458,7 +486,7 @@ bool FSandboxEditorModule::can_view_level() const {
 
 void FSandboxEditorModule::play_level(LevelAction action) {
     auto* document{ioj::editor::current_level_document()};
-    if (!document || refresh_process_.IsValid()) {
+    if (!document || refresh_.process.IsValid()) {
         return;
     }
 
@@ -478,8 +506,17 @@ void FSandboxEditorModule::play_level(LevelAction action) {
                                          {rotation.Pitch, rotation.Yaw, rotation.Roll}};
     }
 
+    if (action == LevelAction::RefreshAndPlay) {
+        UE_LOG(LogMissionCook,
+               Display,
+               TEXT("Refresh & Play started for %s."),
+               *document->source_path);
+    }
     auto level{ioj::editor::prepare_staged_level(*document)};
     if (!level) {
+        if (action == LevelAction::RefreshAndPlay) {
+            UE_LOG(LogMissionCook, Error, TEXT("Could not prepare mission: %s"), *level.error());
+        }
         FMessageDialog::Open(EAppMsgType::Ok, FText::FromString(level.error()));
         return;
     }
@@ -489,37 +526,79 @@ void FSandboxEditorModule::play_level(LevelAction action) {
         return;
     }
 
-    refresh_process_ = ioj::editor::refresh_staged_player();
-    if (!refresh_process_.IsValid()) {
-        FMessageDialog::Open(EAppMsgType::Ok,
-                             LOCTEXT("RefreshStartFailed",
-                                     "Could not start the Development cook and stage workflow."));
+    FAsyncTaskNotificationConfig config;
+    config.TitleText = LOCTEXT("RefreshTitle", "Refresh & Play");
+    config.ProgressText = LOCTEXT("RefreshStarting", "Starting Development cook and stage…");
+    config.bKeepOpenOnFailure = true;
+    refresh_notification_.Emplace(config);
+    refresh_notification_->SetHyperlink(
+        FSimpleDelegate::CreateLambda(
+            [] { FGlobalTabmanager::Get()->TryInvokeTab(FName{TEXT("OutputLog")}); }),
+        LOCTEXT("RefreshOutputLog", "Open Output Log"));
+
+    void* writer{};
+    auto const has_pipe{FPlatformProcess::CreatePipe(refresh_.output, writer)};
+    if (has_pipe) {
+        refresh_.process = ioj::editor::refresh_staged_player(writer);
+        FPlatformProcess::ClosePipe(nullptr, writer);
+    }
+    if (!refresh_.process.IsValid()) {
+        auto const reason{
+            has_pipe ? LOCTEXT("RefreshStartFailed", "Could not start the CMake workflow.")
+                     : LOCTEXT("RefreshPipeFailed", "Could not open the cook output pipe.")};
+        UE_LOG(LogMissionCook, Error, TEXT("%s"), *reason.ToString());
+        refresh_notification_->SetComplete(config.TitleText, reason, false);
+        refresh_notification_.Reset();
+        FPlatformProcess::ClosePipe(refresh_.output, nullptr);
+        refresh_ = {};
         return;
     }
 
     refresh_level_ = MoveTemp(*level);
     refresh_ticker_ = FTSTicker::GetCoreTicker().AddTicker(
-        FTickerDelegate::CreateRaw(this, &FSandboxEditorModule::poll_refresh), 0.5f);
+        FTickerDelegate::CreateRaw(this, &FSandboxEditorModule::poll_refresh), 0.05f);
 }
 
 bool FSandboxEditorModule::poll_refresh(float) {
-    if (FPlatformProcess::IsProcRunning(refresh_process_)) {
+    auto const running{FPlatformProcess::IsProcRunning(refresh_.process)};
+    refresh_.read_output(running, [this](FString const& line) {
+        if (line.IsEmpty()) {
+            return;
+        }
+        UE_LOG(LogMissionCook, Display, TEXT("%s"), *line);
+        if (line.StartsWith(TEXT("Executing workflow step"))) {
+            refresh_notification_->SetProgressText(FText::FromString(line));
+        } else if (auto const index{line.Find(TEXT("Cooked packages "))}; index != INDEX_NONE) {
+            refresh_notification_->SetProgressText(FText::FromString(line.Mid(index)));
+        }
+    });
+    if (running) {
         return true;
     }
 
-    int32 code{};
-    auto const success{FPlatformProcess::GetProcReturnCode(refresh_process_, &code) && code == 0};
-    FPlatformProcess::CloseProc(refresh_process_);
-    refresh_process_.Reset();
+    int32 code{INDEX_NONE};
+    auto const success{FPlatformProcess::GetProcReturnCode(refresh_.process, &code) && code == 0};
+    FPlatformProcess::ClosePipe(refresh_.output, nullptr);
+    FPlatformProcess::CloseProc(refresh_.process);
+    refresh_ = {};
     if (success) {
+        UE_LOG(LogMissionCook,
+               Display,
+               TEXT("Development cook and stage completed. Launching %s."),
+               *refresh_level_);
+        refresh_notification_->SetComplete(LOCTEXT("RefreshDone", "Cook and stage complete"),
+                                           LOCTEXT("RefreshLaunching", "Launching mission…"),
+                                           true);
         launch_level(refresh_level_);
     } else {
-        FMessageDialog::Open(
-            EAppMsgType::Ok,
-            FText::Format(LOCTEXT("RefreshFailed", "Development cook and stage failed (exit {0})."),
-                          code));
+        auto const reason{FText::Format(
+            LOCTEXT("RefreshFailed", "Development cook and stage failed (exit {0})."), code)};
+        UE_LOG(LogMissionCook, Error, TEXT("%s"), *reason.ToString());
+        refresh_notification_->SetComplete(
+            reason, LOCTEXT("RefreshSeeLog", "See the Output Log for details."), false);
     }
 
+    refresh_notification_.Reset();
     refresh_level_.Reset();
     return false;
 }

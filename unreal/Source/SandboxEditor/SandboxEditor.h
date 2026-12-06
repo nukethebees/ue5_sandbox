@@ -3,7 +3,9 @@
 #include "Containers/Ticker.h"
 #include "CoreMinimal.h"
 #include "HAL/PlatformProcess.h"
+#include "Misc/AsyncTaskNotification.h"
 #include "Modules/ModuleManager.h"
+#include "Templates/Function.h"
 
 class AActor;
 class FObjectPreSaveContext;
@@ -40,15 +42,18 @@ class SANDBOXEDITOR_API FSandboxEditorModule : public IModuleInterface {
     bool can_view_level() const;
     bool poll_refresh(float delta_seconds);
 
-    struct PlayerProcess {
+    struct LoggedProcess {
+        void read_output(bool running, TFunctionRef<void(FString const&)> on_line);
+
         FProcHandle process;
         void* output{};
         FString pending_line;
     };
 
-    TArray<PlayerProcess> players_;
+    TArray<LoggedProcess> players_;
     FTSTicker::FDelegateHandle player_ticker_;
-    FProcHandle refresh_process_;
+    LoggedProcess refresh_;
+    TOptional<FAsyncTaskNotification> refresh_notification_;
     FTSTicker::FDelegateHandle refresh_ticker_;
     FString refresh_level_;
 };

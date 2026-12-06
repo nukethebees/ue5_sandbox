@@ -316,6 +316,7 @@ TEST_CLASS(StagedLevel, "Sandbox.StagedEditorTests")
 {
     AFTER_EACH()
     {
+        FPlatformProcess::ClosePipe(cook_reader_, nullptr);
         if (process_.IsValid()) {
             FPlatformProcess::CloseProc(process_);
         }
@@ -346,14 +347,14 @@ TEST_CLASS(StagedLevel, "Sandbox.StagedEditorTests")
                                             TEXT("Automation"),
                                             TEXT("S7PlayableLevel"),
                                             FGuid::NewGuid().ToString());
-        auto const settings{FPaths::Combine(source_directory_, TEXT("Settings"))};
-        if (!TestRunner->TestTrue(
-                TEXT("Install shared settings and geometry"),
-                FPlatformFileManager::Get().GetPlatformFile().CopyDirectoryTree(
-                    *settings,
-                    *FPaths::Combine(ioj::editor::level_scripts_directory(), TEXT("Settings")),
-                    true))) {
-            return;
+        auto const scripts{ioj::editor::level_scripts_directory()};
+        for (auto directory : {TEXT("Settings"), TEXT("Libraries")}) {
+            if (!TestRunner->TestTrue(
+                    FString::Printf(TEXT("Install shared %s"), directory),
+                    FPlatformFileManager::Get().GetPlatformFile().CopyDirectoryTree(
+                        *(source_directory_ / directory), *(scripts / directory), true))) {
+                return;
+            }
         }
 
         auto const root{FPaths::Combine(source_directory_, TEXT("Playable/Playable.scm"))};
@@ -506,18 +507,33 @@ TEST_CLASS(StagedLevel, "Sandbox.StagedEditorTests")
 
             cooked_asset_ = artifact_root / TEXT("Win64/cook/Windows/Sandbox/Content/UI") /
                             (name + TEXT(".uasset"));
-            process_ = ioj::editor::refresh_staged_player();
+            void* writer{};
+            if (!TestRunner->TestTrue(TEXT("Open cook output pipe"),
+                                      FPlatformProcess::CreatePipe(cook_reader_, writer))) {
+                return;
+            }
+            process_ = ioj::editor::refresh_staged_player(writer);
+            FPlatformProcess::ClosePipe(nullptr, writer);
             if (!TestRunner->TestTrue(TEXT("Start incremental cook and stage"),
                                       process_.IsValid())) {
                 return;
             }
             TestCommandBuilder
-                .Until([this] { return !FPlatformProcess::IsProcRunning(process_); },
-                       FTimespan::FromMinutes(12))
+                .Until(
+                    [this] {
+                        auto const running{FPlatformProcess::IsProcRunning(process_)};
+                        cook_output_ += FPlatformProcess::ReadPipe(cook_reader_);
+                        return !running;
+                    },
+                    FTimespan::FromMinutes(12))
                 .Then([this, path = *level] {
                     if (!check_exit()) {
+                        TestRunner->AddError(cook_output_.Right(4000));
                         return;
                     }
+                    TestRunner->TestTrue(
+                        TEXT("Cook workflow reports its steps through the editor pipe"),
+                        cook_output_.Contains(TEXT("Executing workflow step")));
 
                     if (TestRunner->TestTrue(TEXT("Refresh cooked the newly saved asset"),
                                              FPaths::FileExists(cooked_asset_))) {
@@ -561,6 +577,8 @@ TEST_CLASS(StagedLevel, "Sandbox.StagedEditorTests")
     { play_authored_scene(true); }
 
     FProcHandle process_;
+    void* cook_reader_{};
+    FString cook_output_;
     FString asset_file_;
     FString cooked_asset_;
     FString source_directory_;

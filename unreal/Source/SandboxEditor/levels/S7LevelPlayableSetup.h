@@ -27,7 +27,7 @@ SANDBOXEDITOR_API auto launch_staged_level(FString const& level,
                                            void* output_pipe = nullptr,
                                            levels::ObserverView const* view = nullptr)
     -> S7AuthoringResult<FProcHandle>;
-SANDBOXEDITOR_API auto refresh_staged_player() -> FProcHandle;
+SANDBOXEDITOR_API auto refresh_staged_player(void* output_pipe) -> FProcHandle;
 auto set_up_playable_s7_level(ULevel& level, AS7LevelAuthoringDocument& document)
     -> S7AuthoringResult<FString>;
 SANDBOXEDITOR_API auto validate_playable_s7_definition(levels::LevelDefinition const& definition,
