@@ -1142,6 +1142,22 @@ TEST_CLASS(S7LevelAuthoring, "Sandbox.UnitTests")
         auto* const shared{document.level_config.Get()};
         auto* const assets{DuplicateObject(shared, &document)};
         document.level_config = assets;
+        auto* const producer{NewObject<UStaticMesh>(assets)};
+        assets->world_meshes.producer = producer;
+        for (auto const* names : {TEXT("PowerIn or Power"), TEXT("Dock")}) {
+            TestRunner->AddExpectedMessage(
+                FString::Printf(TEXT("Resource producer mesh %s is missing socket %s."),
+                                *producer->GetPathName(),
+                                names),
+                ELogVerbosity::Warning,
+                EAutomationExpectedMessageFlags::Contains,
+                1,
+                false);
+        }
+        TestRunner->TestTrue(
+            TEXT("Missing mesh sockets warn and still allow the scene check to pass"),
+            ioj::editor::check_s7_scene(level, document).has_value());
+        assets->world_meshes.producer = shared->world_meshes.producer;
         assets->capital_ships.mesh = nullptr;
         auto const errors{ioj::editor::check_s7_scene(level, document)};
         TestRunner->TestTrue(TEXT("Missing required mesh fails validation"),

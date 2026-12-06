@@ -1,5 +1,6 @@
 #include "SandboxEditor/levels/S7EntityGeometryExport.h"
 
+#include "SandboxEditor/logging/SandboxEditorLogCategories.h"
 #include <ioj/expected.h>
 #include <ioj/levels/authoring/level_definition_writer.h>
 #include <ioj/settings/settings.h>
@@ -23,6 +24,66 @@
 #include <initializer_list>
 
 namespace ioj::editor {
+namespace entity_sockets {
+struct Socket {
+    auto find(UStaticMesh const& mesh) const -> UStaticMeshSocket const* {
+        auto const* point{mesh.FindSocket(name)};
+        return point || alias.IsNone() ? point : mesh.FindSocket(alias);
+    }
+
+    FName name;
+    FName alias{};
+};
+
+inline Socket const gun{TEXT("Gun")};
+inline Socket const power_in{TEXT("PowerIn")};
+inline Socket const power_out{TEXT("PowerOut")};
+inline Socket const supply_input{TEXT("PowerIn"), TEXT("Power")};
+inline Socket const dock{TEXT("Dock")};
+inline Socket const fire{TEXT("Fire")};
+}
+
+void warn_about_missing_entity_sockets(USpaceGameLevelConfig const& config) {
+    using namespace entity_sockets;
+    auto check_mesh =
+        [](TCHAR const* role, UStaticMesh const* mesh, std::initializer_list<Socket> sockets) {
+            if (!IsValid(mesh)) {
+                return;
+            }
+
+            for (auto const& socket : sockets) {
+                if (!socket.find(*mesh)) {
+                    auto names{socket.name.ToString()};
+                    if (!socket.alias.IsNone()) {
+                        names += TEXT(" or ") + socket.alias.ToString();
+                    }
+                    UE_LOG(LogS7LevelAuthoring,
+                           Warning,
+                           TEXT("Check Scene: %s mesh %s is missing socket %s."),
+                           role,
+                           *mesh->GetPathName(),
+                           *names);
+                }
+            }
+        };
+
+    if (auto const* player{config.classes.player_ship_class.GetDefaultObject()}) {
+        using Sockets = ATestSpaceShip::Sockets;
+        check_mesh(TEXT("Player ship"),
+                   player->get_collision_mesh(),
+                   {{Sockets::left}, {Sockets::middle}, {Sockets::right}});
+    }
+    check_mesh(TEXT("Fighter"), config.fighters.mesh, {gun});
+    check_mesh(TEXT("Turret"), config.turrets.mesh, {supply_input});
+    auto const& meshes{config.world_meshes};
+    check_mesh(TEXT("Generator"), meshes.generator, {power_in, power_out});
+    check_mesh(TEXT("Relay"), meshes.relay, {power_in, power_out});
+    check_mesh(TEXT("Points factory"), meshes.points_factory, {supply_input});
+    check_mesh(TEXT("Resource consumer"), meshes.consumer, {supply_input, dock});
+    check_mesh(TEXT("Resource producer"), meshes.producer, {supply_input, dock});
+    check_mesh(TEXT("Missile platform"), meshes.missile_platform, {supply_input, fire});
+}
+
 auto entity_geometry_path() -> FString {
     return level_scripts_directory() / TEXT("Settings/entity-geometry.scm");
 }
@@ -106,8 +167,8 @@ auto export_entity_geometry(FString const& path) -> S7AuthoringResult<void> {
             return {};
         }
 
-        auto const* input{source->FindSocket(TEXT("PowerIn"))};
-        auto const* output{source->FindSocket(TEXT("PowerOut"))};
+        auto const* input{entity_sockets::power_in.find(*source)};
+        auto const* output{entity_sockets::power_out.find(*source)};
         if (!input || !output) {
             auto const* missing{!input && !output ? TEXT("PowerIn and PowerOut")
                                                   : (!input ? TEXT("PowerIn") : TEXT("PowerOut"))};
@@ -139,32 +200,32 @@ auto export_entity_geometry(FString const& path) -> S7AuthoringResult<void> {
     }
 
     auto const socket{[&](UStaticMesh const* source,
-                          std::initializer_list<FName> names,
+                          entity_sockets::Socket const& name,
                           settings::AttachmentTransform fallback = {}) {
         if (source) {
-            for (auto const name : names) {
-                if (auto const* point{source->FindSocket(name)}) {
-                    return socket_transform(*point);
-                }
+            if (auto const* point{name.find(*source)}) {
+                return socket_transform(*point);
             }
         }
 
         return fallback;
     }};
-    auto const power_inputs{std::initializer_list<FName>{TEXT("PowerIn"), TEXT("Power")}};
-    geometry.turret_power_socket = socket(meshes[Turret], power_inputs);
-    geometry.points_factory_power_socket = socket(meshes[PointsFactory], power_inputs);
-    geometry.resource_building_power_socket = socket(meshes[ResourceBuilding], power_inputs);
-    geometry.resource_building_dock_socket = socket(meshes[ResourceBuilding], {TEXT("Dock")});
-    geometry.missile_platform_fire_socket =
-        socket(meshes[MissilePlatform], {TEXT("Fire")}, geometry.missile_platform_fire_socket);
-    geometry.missile_platform_power_socket =
-        socket(meshes[MissilePlatform], power_inputs, geometry.missile_platform_power_socket);
+    geometry.turret_power_socket = socket(meshes[Turret], entity_sockets::supply_input);
+    geometry.points_factory_power_socket =
+        socket(meshes[PointsFactory], entity_sockets::supply_input);
+    geometry.resource_building_power_socket =
+        socket(meshes[ResourceBuilding], entity_sockets::supply_input);
+    geometry.resource_building_dock_socket = socket(meshes[ResourceBuilding], entity_sockets::dock);
+    geometry.missile_platform_fire_socket = socket(
+        meshes[MissilePlatform], entity_sockets::fire, geometry.missile_platform_fire_socket);
+    geometry.missile_platform_power_socket = socket(meshes[MissilePlatform],
+                                                    entity_sockets::supply_input,
+                                                    geometry.missile_platform_power_socket);
 
     for (auto const& slot : config->capital_ships.fighter_spawn_slots_relative_transforms) {
         geometry.fighter_launch_slots.push_back(attachment(slot));
     }
-    auto const* gun{config->fighters.mesh->FindSocket(TEXT("Gun"))};
+    auto const* gun{entity_sockets::gun.find(*config->fighters.mesh)};
     if (!IsValid(gun)) {
         return ioj::err<Result>(TEXT("The fighter mesh is missing its Gun socket."));
     }

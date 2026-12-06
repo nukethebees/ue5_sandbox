@@ -1,5 +1,6 @@
 #include "SandboxEditor/levels/S7LevelAuthoringSession.h"
 
+#include "SandboxEditor/levels/S7EntityGeometryExport.h"
 #include "SandboxEditor/levels/S7LevelAuthoringActors.h"
 #include "SandboxEditor/levels/S7LevelAuthoringDocument.h"
 #include "SandboxEditor/levels/S7LevelPlayableSetup.h"
@@ -434,6 +435,10 @@ auto prepare_export(ULevel const& level, AS7LevelAuthoringDocument const& docume
 }
 auto check_s7_scene(ULevel const& level, AS7LevelAuthoringDocument const& document)
     -> S7AuthoringResult<levels::LevelDefinition> {
+    if (IsValid(document.level_config)) {
+        warn_about_missing_entity_sockets(*document.level_config);
+    }
+
     auto prepared{prepare_export(level, document)};
     if (!prepared) {
         return ioj::err<S7AuthoringResult<levels::LevelDefinition>>(std::move(prepared.error()));

@@ -4,7 +4,7 @@
 - Place a player ship, or enable **Use Observer Camera** and select its targets. Use **Show Collision Grid** and **Show Collision Bounds** to check placements before export and during Play.
 - Enable **Details → Level Authoring → Export** to include an actor. Its **Script ID** comes from **Custom Name** when set, otherwise from the Outliner label. Export converts the name to a lowercase Scheme symbol.
 - Set **Custom Name** to keep a fighter, capital ship, or turret ID stable across team changes. Update references in handwritten logic when an exported ID changes.
-- Run **Check Scene** to validate pending placements, script logic and shared assets. Filter the **Output Log** by `LogS7LevelAuthoring` for results.
+- Run **Check Scene** to validate pending placements, script logic and shared assets. Missing sockets on assigned meshes produce warnings with the mesh path and socket name. Filter the **Output Log** by `LogS7LevelAuthoring` for results.
 - Save the map or use **Export Scene** to write placements, overrides and viewpoint to `<level>/editor-config.scm`. Autosave skips export. If export fails, the map still saves.
 - Write logic and transformations in **Edit Level Script**. **Play Mission** exports pending scene edits and launches the staged player with the mission's authored viewpoint.
 - **View Mission** starts the battle at the active perspective viewport's position and rotation. The player ship stays out of the battle. Fly with WASD, use Q/E to descend or climb, and right-click to toggle mouse look. The mouse wheel changes flight speed and left Shift gives a temporary boost.
@@ -15,8 +15,8 @@
 - After editing Scheme settings, use **Tools → Refresh Scheme Previews** to update the open map. The Output Log command is `ioj.RefreshSchemePreviews`.
 - Use **Tools → Export Entity Geometry** after changing shared meshes, sockets or fighter wave size.
 
-Place a **Missile Platform Proxy** and choose its team. The **Missile Platform** and **Missile** mesh slots are in Shared Level Assets. The prototype uses the points factory and player bomb meshes. On the platform mesh, the `Fire` socket sets the local launch position and direction (forward is +X), and `Power` sets the supply link endpoint. When sockets are absent, geometry export uses local (1500, 0, 0) cm for `Fire` and (0, 0, 700) cm for `Power`, both with zero rotation. Export entity geometry after replacing the meshes.
+On a **Missile Platform** mesh, `Fire` sets the launch position and direction (forward is +X). The platform, turret, points factory and resource buildings accept `PowerIn` or `Power` for the supply endpoint. Both resource building meshes use `Dock`. The current simulation shares the consumer mesh’s exported socket transforms with the producer.
 
-Choose **Generator** or **Relay** on a **Power Node Proxy**. Each mode has a separate mesh slot in Shared Level Assets. Export entity geometry after editing either mesh’s simple collision or its `Power` socket. The editor collision preview and the simulation use the geometry for the selected mode. A mesh without a `Power` socket connects its links at its local origin.
+Choose **Generator** or **Relay** on a **Power Node Proxy**. Each mode has its own mesh slot. Geometry export requires both `PowerIn` and `PowerOut` on each assigned node mesh. It also requires `Gun` on the fighter and `Left`, `Middle` and `Right` on the player ship.
 
 See [Level scripts](../../../../LevelScripts/README.md) for Scheme examples.
