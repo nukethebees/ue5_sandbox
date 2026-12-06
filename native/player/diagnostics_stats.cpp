@@ -6,6 +6,7 @@
 #include <ioj/sim/entities/entity_ledger.h>
 #include <ioj/sim/entities/entity_type.h>
 #include <ioj/sim/entities/team_entity_array.h>
+#include <ioj/sim/infrastructure/resource_type.h>
 #include <ioj/sim/levels/level_sim.h>
 #include <ioj/sim/player/sim.h>
 #include <ioj/sim/player/space_ship_common.h>
@@ -15,6 +16,7 @@
 
 #include <imgui.h>
 
+#include <algorithm>
 #include <chrono>
 #include <cstdint>
 
@@ -109,6 +111,45 @@ void draw_economy(sim::tasks::TaskManager const& tasks) {
         ImGui::Text("%u", stats[team].working_routes);
         ImGui::TableNextColumn();
         ImGui::Text("%u", stats[team].guard_squads);
+    }
+    ImGui::EndTable();
+}
+
+void draw_resource_holdings(sim::Economy::ResourceTotals const& totals,
+                            sim::EntityLedger const& ledger) {
+    if (!ImGui::CollapsingHeader("Stored resources", ImGuiTreeNodeFlags_DefaultOpen)) {
+        return;
+    }
+
+    if (!ImGui::BeginTable("resource-holdings", 3)) {
+        return;
+    }
+    ImGui::TableSetupColumn("Resource", ImGuiTableColumnFlags_WidthFixed);
+    ImGui::TableSetupColumn("Units", ImGuiTableColumnFlags_WidthFixed);
+    ImGui::TableSetupColumn("Stock", ImGuiTableColumnFlags_WidthStretch);
+    auto const largest{std::max(std::uint64_t{1}, *std::ranges::max_element(totals))};
+    auto const& counts{ledger.count_alive_per_team_and_type()};
+    for (auto const team : EnumTraits<Team>::values) {
+        if (std::ranges::none_of(EnumTraits<sim::EntityType>::values,
+                                 [&](auto type) { return counts[team, type] > 0; })) {
+            continue;
+        }
+
+        ImGui::TableNextRow(ImGuiTableRowFlags_Headers);
+        ImGui::TableSetColumnIndex(0);
+        ImGui::TextUnformatted(to_string(team).data());
+        ImGui::TableNextRow();
+        for (auto const resource : EnumTraits<sim::ResourceType>::values) {
+            auto const quantity{totals[team, resource]};
+            ImGui::TableNextColumn();
+            ImGui::TextUnformatted(to_string(resource).data());
+            ImGui::TableNextColumn();
+            ImGui::Text("%llu", static_cast<unsigned long long>(quantity));
+            ImGui::TableNextColumn();
+            ImGui::ProgressBar(static_cast<float>(quantity) / static_cast<float>(largest),
+                               {-1.f, ImGui::GetTextLineHeight()},
+                               "");
+        }
     }
     ImGui::EndTable();
 }
@@ -368,9 +409,17 @@ void DiagnosticsStats::draw(sim::LevelSim const& level, Clock::time_point now) {
         ImGui::EndGroup();
     }
 
+    auto const sample_due{sampled_at == Clock::time_point{} ||
+                          now - sampled_at >= std::chrono::seconds{1}};
+    if (sample_due) {
+        auto const access{level.read_access()};
+        resource_totals = access.economy().resource_totals(access.infrastructure());
+    }
+
     ImGui::Spacing();
     draw_live_counts(level.entity_ledger());
     draw_economy(level.task_manager());
+    draw_resource_holdings(resource_totals, level.entity_ledger());
     draw_faction_aggression(level.task_manager());
 
     auto const timing_id{ImGui::GetID("grid-query-timing")};
@@ -383,7 +432,7 @@ void DiagnosticsStats::draw(sim::LevelSim const& level, Clock::time_point now) {
     }
 
     auto const first_sample{sampled_at == Clock::time_point{}};
-    if (first_sample || now - sampled_at >= std::chrono::seconds{1}) {
+    if (first_sample || sample_due) {
         if (first_sample) {
             grid.set_grid_instrumentation(query_timing);
         }
