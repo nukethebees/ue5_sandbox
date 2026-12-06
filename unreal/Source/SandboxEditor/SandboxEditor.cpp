@@ -103,17 +103,18 @@ auto prepare_staged_level(AS7LevelAuthoringDocument& document) -> S7AuthoringRes
 }
 auto refresh_staged_player(void* output_pipe) -> FProcHandle {
     auto const repository{repository_directory()};
-    return FPlatformProcess::CreateProc(TEXT("cmake.exe"),
-                                        TEXT("--workflow --preset development-staged-game"),
-                                        false,
-                                        true,
-                                        true,
-                                        nullptr,
-                                        0,
-                                        *repository,
-                                        output_pipe,
-                                        nullptr,
-                                        output_pipe);
+    return FPlatformProcess::CreateProc(
+        TEXT("cmake.exe"),
+        TEXT("--build --preset development --target refresh-game-assets"),
+        false,
+        true,
+        true,
+        nullptr,
+        0,
+        *repository,
+        output_pipe,
+        nullptr,
+        output_pipe);
 }
 auto launch_staged_level(FString const& level,
                          bool exit_when_ready,
@@ -477,7 +478,11 @@ void FSandboxEditorModule::on_pre_save_world(UWorld* world, FObjectPreSaveContex
     }
 }
 bool FSandboxEditorModule::can_play_level() const {
-    return !refresh_.process.IsValid() && ioj::editor::current_level_document();
+    return can_refresh_assets() && ioj::editor::current_level_document();
+}
+
+bool FSandboxEditorModule::can_refresh_assets() const {
+    return !refresh_.process.IsValid();
 }
 
 bool FSandboxEditorModule::can_view_level() const {
@@ -527,9 +532,16 @@ void FSandboxEditorModule::play_level(LevelAction action) {
         return;
     }
 
+    refresh_game_assets(MoveTemp(*level));
+}
+
+void FSandboxEditorModule::refresh_game_assets(FString launch_after_refresh) {
+    UE_LOG(LogMissionCook, Display, TEXT("Cooking saved assets for Play Mission."));
     FAsyncTaskNotificationConfig config;
-    config.TitleText = LOCTEXT("RefreshTitle", "Refresh & Play");
-    config.ProgressText = LOCTEXT("RefreshStarting", "Starting Development cook and stage…");
+    config.TitleText = launch_after_refresh.IsEmpty()
+                         ? LOCTEXT("AssetsTitle", "Refresh Game Assets")
+                         : LOCTEXT("RefreshTitle", "Refresh & Play");
+    config.ProgressText = LOCTEXT("RefreshStarting", "Cooking saved assets…");
     config.bKeepOpenOnFailure = true;
     refresh_notification_.Emplace(config);
     refresh_notification_->SetHyperlink(
@@ -555,7 +567,7 @@ void FSandboxEditorModule::play_level(LevelAction action) {
         return;
     }
 
-    refresh_level_ = MoveTemp(*level);
+    refresh_level_ = MoveTemp(launch_after_refresh);
     refresh_ticker_ = FTSTicker::GetCoreTicker().AddTicker(
         FTickerDelegate::CreateRaw(this, &FSandboxEditorModule::poll_refresh), 0.05f);
 }
@@ -567,8 +579,9 @@ bool FSandboxEditorModule::poll_refresh(float) {
             return;
         }
         UE_LOG(LogMissionCook, Display, TEXT("%s"), *line);
-        if (line.StartsWith(TEXT("Executing workflow step"))) {
-            refresh_notification_->SetProgressText(FText::FromString(line));
+        if (line.Contains(TEXT("Staging for Play Mission"))) {
+            refresh_notification_->SetProgressText(
+                LOCTEXT("RefreshStaging", "Staging for Play Mission…"));
         } else if (auto const index{line.Find(TEXT("Cooked packages "))}; index != INDEX_NONE) {
             refresh_notification_->SetProgressText(FText::FromString(line.Mid(index)));
         }
@@ -583,14 +596,14 @@ bool FSandboxEditorModule::poll_refresh(float) {
     FPlatformProcess::CloseProc(refresh_.process);
     refresh_ = {};
     if (success) {
-        UE_LOG(LogMissionCook,
-               Display,
-               TEXT("Development cook and stage completed. Launching %s."),
-               *refresh_level_);
-        refresh_notification_->SetComplete(LOCTEXT("RefreshDone", "Cook and stage complete"),
-                                           LOCTEXT("RefreshLaunching", "Launching mission…"),
-                                           true);
-        launch_level(refresh_level_);
+        UE_LOG(LogMissionCook, Display, TEXT("Game assets ready."));
+        refresh_notification_->SetComplete(
+            LOCTEXT("RefreshDone", "Game assets ready"),
+            refresh_level_.IsEmpty() ? FText{} : LOCTEXT("RefreshLaunching", "Launching mission…"),
+            true);
+        if (!refresh_level_.IsEmpty()) {
+            launch_level(refresh_level_);
+        }
     } else {
         auto const reason{FText::Format(
             LOCTEXT("RefreshFailed", "Development cook and stage failed (exit {0})."), code)};
@@ -641,6 +654,16 @@ void FSandboxEditorModule::register_menu_extensions() {
         LOCTEXT("RefreshPlay", "Refresh & Play"),
         LOCTEXT("RefreshPlayTip",
                 "Cook saved asset changes, stage the Development player, and run this mission"),
+        FSlateIcon(FAppStyle::GetAppStyleSetName(), "Icons.Refresh")));
+
+    play_menu->FindOrAddSection("Play").AddEntry(FToolMenuEntry::InitToolBarButton(
+        "SandboxRefreshGameAssets",
+        FUIAction{
+            FExecuteAction::CreateRaw(this, &FSandboxEditorModule::refresh_game_assets, FString{}),
+            FCanExecuteAction::CreateRaw(this, &FSandboxEditorModule::can_refresh_assets)},
+        LOCTEXT("AssetsTitle", "Refresh Game Assets"),
+        LOCTEXT("RefreshAssetsTip",
+                "Incrementally cook saved assets and stage them for the next Play or View Mission"),
         FSlateIcon(FAppStyle::GetAppStyleSetName(), "Icons.Refresh")));
 
     TRY_INIT_PTR(menu, tool_menus->ExtendMenu("LevelEditor.LevelEditorToolBar.User"));

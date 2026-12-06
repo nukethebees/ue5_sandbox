@@ -39,9 +39,11 @@ class SANDBOXEDITOR_API FSandboxEditorModule : public IModuleInterface {
     void on_transacted(UObject* object, FTransactionObjectEvent const& change);
     void on_pre_save_world(UWorld* world, FObjectPreSaveContext context);
     void play_level(LevelAction action);
+    void refresh_game_assets(FString launch_after_refresh);
     void launch_level(FString const& level, ioj::levels::ObserverView const* view = nullptr);
     bool poll_players(float delta_seconds);
     bool can_play_level() const;
+    bool can_refresh_assets() const;
     bool can_view_level() const;
     bool poll_refresh(float delta_seconds);
 

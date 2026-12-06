@@ -26,6 +26,9 @@
 #include <FileHelpers.h>
 #include <HAL/FileManager.h>
 #include <HAL/PlatformFileManager.h>
+#include <IO/IoChunkId.h>
+#include <IO/IoDispatcher.h>
+#include <IO/PackageId.h>
 #include <Misc/FileHelper.h>
 #include <Misc/Guid.h>
 #include <Misc/PackageName.h>
@@ -526,17 +529,33 @@ TEST_CLASS(StagedLevel, "Sandbox.StagedEditorTests")
                         return !running;
                     },
                     FTimespan::FromMinutes(12))
-                .Then([this, path = *level] {
+                .Then([this, path = *level, artifact_root, package_name] {
                     if (!check_exit()) {
                         TestRunner->AddError(cook_output_.Right(4000));
                         return;
                     }
                     TestRunner->TestTrue(
-                        TEXT("Cook workflow reports its steps through the editor pipe"),
-                        cook_output_.Contains(TEXT("Executing workflow step")));
+                        TEXT("Refresh reports cook and stage through the editor pipe"),
+                        cook_output_.Contains(TEXT("Cooking saved assets")) &&
+                            cook_output_.Contains(TEXT("Staging for Play Mission")));
 
-                    if (TestRunner->TestTrue(TEXT("Refresh cooked the newly saved asset"),
-                                             FPaths::FileExists(cooked_asset_))) {
+                    if (!TestRunner->TestTrue(TEXT("Refresh cooked the newly saved asset"),
+                                              FPaths::FileExists(cooked_asset_))) {
+                        return;
+                    }
+                    auto const container{artifact_root /
+                                         TEXT("Win64/Development/stage/Windows/Sandbox/Content/"
+                                              "Paks/Sandbox-Windows")};
+                    FIoStoreReader reader;
+                    if (!TestRunner->TestTrue(TEXT("Open the staged game container"),
+                                              reader.Initialize(container, {}).IsOk())) {
+                        return;
+                    }
+                    auto const id{FPackageId::FromName(FName{*package_name})};
+                    auto const chunk{
+                        CreateIoChunkId(id.Value(), 0, EIoChunkType::ExportBundleData)};
+                    if (TestRunner->TestTrue(TEXT("The staged game contains the newly saved asset"),
+                                             reader.GetChunkInfo(chunk).IsOk())) {
                         launch(path);
                     }
                 });
