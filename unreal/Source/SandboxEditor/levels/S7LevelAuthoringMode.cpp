@@ -32,6 +32,7 @@
 #include <Framework/Application/SlateApplication.h>
 #include <HAL/PlatformProcess.h>
 #include <IDesktopPlatform.h>
+#include <Misc/ConfigCacheIni.h>
 #include <Misc/MessageDialog.h>
 #include <Misc/Paths.h>
 #include <PrimitiveDrawingUtils.h>
@@ -46,6 +47,8 @@
 #define LOCTEXT_NAMESPACE "US7LevelAuthoringMode"
 
 namespace ioj::editor::s7_level_authoring_mode_detail {
+inline constexpr TCHAR overlay_section[]{TEXT("S7LevelAuthoring.Overlays")};
+
 auto select_source_path() -> TOptional<FString> {
     auto* const desktop{FDesktopPlatformModule::Get()};
     if (!desktop) {
@@ -87,6 +90,16 @@ US7LevelAuthoringMode::US7LevelAuthoringMode() {
 }
 
 void US7LevelAuthoringMode::Enter() {
+    GConfig->GetBool(
+        overlay_section, TEXT("ShowCollisionGrid"), collision_overlays_.grid, GEditorPerProjectIni);
+    GConfig->GetBool(overlay_section,
+                     TEXT("ShowCollisionBounds"),
+                     collision_overlays_.bounds,
+                     GEditorPerProjectIni);
+    GConfig->GetBool(overlay_section,
+                     TEXT("ShowWorldBounds"),
+                     collision_overlays_.world_bounds,
+                     GEditorPerProjectIni);
     Super::Enter();
     FEditorDelegates::PostSaveWorldWithContext.AddWeakLambda(
         this, [this](UWorld* world, FObjectPostSaveContext) {
@@ -270,6 +283,14 @@ auto US7LevelAuthoringMode::collision_overlays() -> ioj::FCollisionOverlayVisibi
 void US7LevelAuthoringMode::set_collision_overlays(
     ioj::FCollisionOverlayVisibility const visibility) {
     collision_overlays_ = visibility;
+    GConfig->SetBool(
+        overlay_section, TEXT("ShowCollisionGrid"), visibility.grid, GEditorPerProjectIni);
+    GConfig->SetBool(
+        overlay_section, TEXT("ShowCollisionBounds"), visibility.bounds, GEditorPerProjectIni);
+    GConfig->SetBool(
+        overlay_section, TEXT("ShowWorldBounds"), visibility.world_bounds, GEditorPerProjectIni);
+    GConfig->Flush(false, GEditorPerProjectIni);
+
     refresh_collision_preview();
     for (auto const& context : GEditor->GetWorldContexts()) {
         if (context.WorldType == EWorldType::PIE && IsValid(context.World())) {
