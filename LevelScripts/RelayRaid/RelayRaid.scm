@@ -8,7 +8,7 @@
     :relationships (team-relationships (enemies '(blue red)))
     :settings (merge-settings defaults
       (settings :entity-geometry (entity-geometry
-        :resource-building-dock-socket (attachment-transform :location '(0 -6500 0)))))
+        :resource-building-dock-socket (attachment-transform :location '(0 -32600 0)))))
     :entities (list
       (entity :id 'pilot :archetype 'player-fighter :team 'blue
         :position '(0 -280000 5000) :rotation '(0 90 0))
@@ -31,7 +31,7 @@
       (entity :id 'blue-consumer :archetype 'resource-building :team 'blue
         :position '(-75000 -125000 10000) :resource-building-mode 'consumer)
       (entity :id 'blue-hauler :archetype 'transport :team 'blue
-        :position '(-115000 -131500 10000))
+        :position '(-115000 -157600 10000))
       (entity :id 'blue-guard-1 :archetype 'fighter :team 'blue
         :position '(-137000 -138000 18000))
       (entity :id 'blue-guard-2 :archetype 'fighter :team 'blue
