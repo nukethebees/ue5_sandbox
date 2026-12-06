@@ -3,6 +3,7 @@
 #include "SandboxEditor/levels/S7LevelAuthoringDocument.h"
 #include "SandboxEditor/levels/S7LevelAuthoringMode.h"
 #include "SandboxEditor/levels/S7LevelAuthoringSession.h"
+#include "SandboxEditor/levels/S7PowerConnectionPreview.h"
 #include "SandboxEditor/levels/S7SceneActors.h"
 #include "SandboxEditor/logging/SandboxEditorLogCategories.h"
 #include <ioj/levels/authoring/definition_reader.h>
@@ -113,6 +114,7 @@ bool refresh_scheme_previews(UWorld& world) {
             }
         });
     }
+    reload_power_connection_preview(world);
     if (!IsRunningCommandlet() && GEditor && GEditor->GetEditorWorldContext().World() == &world) {
         if (auto* mode{Cast<US7LevelAuthoringMode>(
                 GLevelEditorModeTools().GetActiveScriptableMode(US7LevelAuthoringMode::mode_id))}) {
@@ -131,9 +133,11 @@ void on_scheme_preview_map_opened(UWorld& world) {
 
 void register_scheme_previews() {
     scheme_preview_settings_query().BindStatic(&current_preview_settings);
+    register_power_connection_preview();
 }
 
 void unregister_scheme_previews() {
+    unregister_power_connection_preview();
     scheme_preview_settings_query().Unbind();
     world_previews.Empty();
 }

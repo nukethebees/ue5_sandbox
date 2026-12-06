@@ -21,4 +21,6 @@ In **Place Actors**, search for **Power Generator** or **Power Relay**. Enable *
 
 Geometry export requires both `PowerIn` and `PowerOut` on each assigned node mesh. It also requires `Gun` on the fighter and `Left`, `Middle` and `Right` on the player ship.
 
+Power connections appear as team-coloured lines in the level viewport while you edit. Set `show-power-connections` to `#f` in `LevelScripts/Settings/editor-previews.scm` and click **Refresh Scheme Previews** to hide them across the editor. Set it back to `#t` to show them.
+
 See [Level scripts](../../../../LevelScripts/README.md) for Scheme examples.
