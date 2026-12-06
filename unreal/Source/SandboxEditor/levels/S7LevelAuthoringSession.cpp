@@ -791,10 +791,10 @@ auto import_s7_level(ULevel& level, AS7LevelAuthoringDocument& document, Rebuild
         actor->SetActorTransform(transform);
         actor->RerunConstructionScripts();
         actor->PostEditMove(true);
-        restore_s7_actor_name(*actor, name, previous_actors.FindRef(name));
-        actor->SetFolderPath(entity.team ? FName{StaticEnum<ETestTeam>()->GetNameStringByValue(
-                                               std::to_underlying(team))}
-                                         : FName{TEXT("Unowned")});
+        auto const team_folder{
+            entity.team ? StaticEnum<ETestTeam>()->GetNameStringByValue(std::to_underlying(team))
+                        : FString{TEXT("Unowned")}};
+        restore_s7_proxy_identity(*actor, name, previous_actors.FindRef(name), team_folder);
         bindings.Add({.id = name, .actor = actor});
     }
 

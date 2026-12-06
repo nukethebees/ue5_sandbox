@@ -16,6 +16,7 @@
 
 #include <SandboxCoreEngine/strings.h>
 
+#include <CoreGlobals.h>
 #include <Engine/Level.h>
 
 #include <algorithm>
@@ -25,7 +26,7 @@
 namespace ioj::editor {
 
 namespace {
-auto proxy_label_prefix(levels::EntityArchetype archetype, auto const& proxy) -> FString {
+auto proxy_kind(levels::EntityArchetype archetype, auto const& proxy) -> FString {
     auto kind{to_fstring(levels::to_string(archetype))};
     if constexpr (std::is_same_v<std::remove_cvref_t<decltype(proxy)>, ATestStaticTurretsProxy>) {
         kind = proxy.weapon == ETurretWeapon::Beam ? TEXT("turret-beam") : TEXT("turret-laser");
@@ -37,8 +38,12 @@ auto proxy_label_prefix(levels::EntityArchetype archetype, auto const& proxy) ->
         }
     }
 
-    if (archetype == levels::EntityArchetype::Mine ||
-        archetype == levels::EntityArchetype::Asteroid) {
+    return kind;
+}
+
+auto proxy_label_prefix(levels::EntityArchetype archetype, auto const& proxy) -> FString {
+    auto const kind{proxy_kind(archetype, proxy)};
+    if (levels::is_unowned(archetype)) {
         return (kind + TEXT("-")).ToLower();
     }
 
@@ -76,6 +81,18 @@ void assign_proxy_labels(ULevel const& level, TSet<AActor*> const* selected) {
     };
     TArray<Candidate> pending;
     scene.for_each_scene_actor([&](auto& actor, levels::EntityArchetype archetype) {
+        if (selected && selected->Contains(&actor) && !GIsTransacting) {
+            FString root{TEXT("Unowned")};
+            if (!levels::is_unowned(archetype)) {
+                auto team{ETestTeam::White};
+                if constexpr (requires { actor.get_team(); }) {
+                    team = actor.get_team();
+                }
+                root = StaticEnum<ETestTeam>()->GetNameStringByValue(static_cast<int64>(team));
+            }
+            actor.SetFolderPath(FName{root / proxy_kind(archetype, actor)});
+        }
+
         if constexpr (requires { actor.custom_name; }) {
             if (!selected || selected->Contains(&actor)) {
                 if (actor.custom_name.IsNone()) {
@@ -143,9 +160,13 @@ auto s7_actor_label_for_id(FString const& id) -> FString {
     return id == TEXT("none") ? FString{TEXT("'none")} : id;
 }
 
-void restore_s7_actor_name(AActor& actor, FString const& id, AActor const* previous) {
+void restore_s7_proxy_identity(AActor& actor,
+                               FString const& id,
+                               AActor const* previous,
+                               FString const& team_folder) {
     auto label{s7_actor_label_for_id(id)};
     SceneActors::visit_scene_actor(actor, [&](auto& proxy, auto archetype) {
+        actor.SetFolderPath(FName{team_folder / proxy_kind(archetype, proxy)});
         if constexpr (requires { proxy.custom_name; }) {
             using Proxy = std::remove_cvref_t<decltype(proxy)>;
             auto const* prior{Cast<Proxy>(previous)};
