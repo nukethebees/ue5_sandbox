@@ -63,41 +63,66 @@ function(add_unreal_packaging_targets)
 
   sandbox_make_unreal_container_arguments(container_arguments
     "${IOJ_GAME_COOK_ROOT}" "${IOJ_GAME_STAGE_ROOT}")
+  set(stage_arguments -skipcook -stage -NoBootstrapExe ${container_arguments})
+  set(stage_targets stage)
+  # Read the existing files without adding a CMake dependency on compiling the player.
+  set(player_file "$<TARGET_FILE_DIR:IojPlayer>/$<TARGET_FILE_NAME:IojPlayer>")
+
+  if(UE_CONFIGURATION STREQUAL "Development")
+    add_custom_target(check-refresh-binaries
+      COMMAND "${CMAKE_COMMAND}"
+        "-Deditor=${UE_DEVELOPMENT_EDITOR_CMD_EXE}"
+        "-Deditor_module=${IOJ_UNREAL_PROJECT_DIR}/Binaries/${UE_PLATFORM}/UnrealEditor-SandboxEditor.dll"
+        "-Dplayer=${player_file}"
+        "-Dgame=${IOJ_UNREAL_PROJECT_DIR}/Binaries/${UE_PLATFORM}/${IOJ_GAME_DLL_NAME}"
+        -P "${CMAKE_CURRENT_FUNCTION_LIST_DIR}/check_refresh_binaries.cmake"
+      VERBATIM
+    )
+    add_unreal_build_cook_run_target(cook-saved-assets
+      COMMENT "Cooking saved assets"
+      ARGUMENTS ${cook_arguments} -iterate -skipbuildeditor
+    )
+    add_dependencies(cook-saved-assets check-refresh-binaries)
+
+    add_unreal_build_cook_run_target(refresh-game-assets
+      COMMENT "Staging for Play Mission"
+      ARGUMENTS ${stage_arguments} -skipbuildeditor
+    )
+    add_dependencies(refresh-game-assets cook-saved-assets)
+    list(APPEND stage_targets refresh-game-assets)
+  endif()
 
   add_unreal_build_cook_run_target(stage
     SHIPPING_OUTPUT "${IOJ_GAME_STAGE_DIRECTORY}"
     COMMENT "Staging Sandbox ${UE_PLATFORM} ${UE_CONFIGURATION}"
-    ARGUMENTS
-      -skipcook
-      -stage
-      -NoBootstrapExe
-      ${container_arguments}
+    ARGUMENTS ${stage_arguments}
   )
 
   add_dependencies(stage IojPlayer)
   cmake_path(GET IOJ_GAME_STAGE_EXECUTABLE PARENT_PATH staged_host_directory)
   file(GENERATE OUTPUT "${CMAKE_CURRENT_BINARY_DIR}/IojPlayer.path"
     CONTENT "${IOJ_GAME_STAGE_EXECUTABLE}\n")
-  add_custom_command(TARGET stage POST_BUILD
-    COMMAND "${CMAKE_COMMAND}" -E copy_if_different
-      "$<TARGET_FILE:IojPlayer>" "${staged_host_directory}/"
-    COMMAND "${CMAKE_COMMAND}" -E compare_files
-      "$<TARGET_FILE:ioj::unreal_game>" "${staged_host_directory}/${IOJ_GAME_DLL_NAME}"
-    COMMAND "${CMAKE_COMMAND}"
-      "-Druntime_dlls=$<TARGET_RUNTIME_DLLS:IojPlayer>"
-      "-Ddestination=${staged_host_directory}"
-      -P "${PROJECT_SOURCE_DIR}/cmake/stage_runtime_dependencies.cmake"
-    VERBATIM
-  )
-
-  if(UE_CONFIGURATION STREQUAL "Development")
-    add_custom_command(TARGET stage POST_BUILD
-      COMMAND "${CMAKE_COMMAND}" -E make_directory "${IOJ_UNREAL_PROJECT_DIR}/Saved"
+  foreach(stage_target IN LISTS stage_targets)
+    add_custom_command(TARGET ${stage_target} POST_BUILD
       COMMAND "${CMAKE_COMMAND}" -E copy_if_different
-        "${CMAKE_CURRENT_BINARY_DIR}/IojPlayer.path" "${IOJ_UNREAL_PROJECT_DIR}/Saved/IojPlayer.path"
+        "${player_file}" "${staged_host_directory}/"
+      COMMAND "${CMAKE_COMMAND}" -E compare_files
+        "$<TARGET_FILE_DIR:ioj::unreal_game>/$<TARGET_FILE_NAME:ioj::unreal_game>" "${staged_host_directory}/${IOJ_GAME_DLL_NAME}"
+      COMMAND "${CMAKE_COMMAND}"
+        "-Druntime_dlls=$<TARGET_RUNTIME_DLLS:IojPlayer>"
+        "-Ddestination=${staged_host_directory}"
+        -P "${PROJECT_SOURCE_DIR}/cmake/stage_runtime_dependencies.cmake"
       VERBATIM
     )
-  endif()
+    if(UE_CONFIGURATION STREQUAL "Development")
+      add_custom_command(TARGET ${stage_target} POST_BUILD
+        COMMAND "${CMAKE_COMMAND}" -E make_directory "${IOJ_UNREAL_PROJECT_DIR}/Saved"
+        COMMAND "${CMAKE_COMMAND}" -E copy_if_different
+          "${CMAKE_CURRENT_BINARY_DIR}/IojPlayer.path" "${IOJ_UNREAL_PROJECT_DIR}/Saved/IojPlayer.path"
+        VERBATIM
+      )
+    endif()
+  endforeach()
 
   add_unreal_build_cook_run_target(archive
     SHIPPING_OUTPUT "${IOJ_GAME_ARCHIVE_DIRECTORY}"
