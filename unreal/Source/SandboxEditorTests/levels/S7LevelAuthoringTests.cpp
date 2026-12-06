@@ -37,6 +37,7 @@
 #include <HAL/FileManager.h>
 #include <IDetailTreeNode.h>
 #include <IPropertyRowGenerator.h>
+#include <Materials/MaterialInterface.h>
 #include <Misc/FileHelper.h>
 #include <Misc/Guid.h>
 #include <Misc/PackageName.h>
@@ -445,6 +446,9 @@ TEST_CLASS(S7LevelAuthoring, "Sandbox.UnitTests")
         TestRunner->TestTrue(TEXT("Imported beam range preview uses the script override"),
                              preview->IsVisibleInEditor() &&
                                  FMath::IsNearlyEqual(preview->Bounds.BoxExtent.X, 2300., 0.1));
+        auto const* preview_material{preview->GetMaterial(0)};
+        TestRunner->TestTrue(TEXT("The range is visible from inside its sphere"),
+                             preview_material && preview_material->IsTwoSided());
         TestRunner->TestTrue(TEXT("Showing the range leaves the scene export current"),
                              ioj::editor::s7_scene_needs_export(document) == false);
         TestRunner->TestTrue(

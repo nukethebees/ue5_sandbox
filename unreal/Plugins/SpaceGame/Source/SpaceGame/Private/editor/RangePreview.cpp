@@ -8,23 +8,21 @@
 #include <Components/StaticMeshComponent.h>
 #include <Engine/CollisionProfile.h>
 #include <Engine/StaticMesh.h>
-#include <Materials/MaterialInterface.h>
 #include <UObject/ConstructorHelpers.h>
 
 #if WITH_EDITOR
 #include <Materials/MaterialInstanceDynamic.h>
+#include <Materials/MaterialInterface.h>
 #include <Math/Color.h>
 #include <Math/Vector.h>
+#include <UObject/SoftObjectPtr.h>
 #endif
 
 namespace ioj::editor {
 void configure_range_preview(UStaticMeshComponent& sphere) {
     static ConstructorHelpers::FObjectFinder<UStaticMesh> const mesh{
         TEXT("/Engine/BasicShapes/Sphere.Sphere")};
-    static ConstructorHelpers::FObjectFinder<UMaterialInterface> const material{
-        TEXT("/Engine/EngineDebugMaterials/M_SimpleUnlitTranslucent.M_SimpleUnlitTranslucent")};
     sphere.SetStaticMesh(mesh.Object);
-    sphere.SetMaterial(0, material.Object);
 
     sphere.SetIsVisualizationComponent(true);
     sphere.SetUsingAbsoluteScale(true);
@@ -52,11 +50,18 @@ void update_range_preview(UStaticMeshComponent& sphere,
         return;
     }
 
-    auto* material{sphere.CreateDynamicMaterialInstance(0)};
+    static TSoftObjectPtr<UMaterialInterface> const preview_asset{
+        FSoftObjectPath{TEXT("/SpaceGame/Editor/MI_RangePreview.MI_RangePreview")}};
+    auto* const parent{preview_asset.LoadSynchronous()};
+    auto* material{Cast<UMaterialInstanceDynamic>(sphere.GetMaterial(0))};
+    if (!material || material->Parent != parent) {
+        material = parent ? sphere.CreateDynamicMaterialInstance(0, parent) : nullptr;
+    }
+
     if (!material) {
         UE_LOG(LogSandbox,
                Warning,
-               TEXT("Cannot create the range preview material for %s."),
+               TEXT("Cannot apply the range preview material to %s."),
                *sphere.GetPathName());
         sphere.SetVisibility(false);
         return;
