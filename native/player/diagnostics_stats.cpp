@@ -88,6 +88,31 @@ void draw_ship_telemetry(sim::LevelSim const& level, sim::player::Sim const& pla
     velocity_row("Target", state.transform.forward() * target_speed);
 }
 
+void draw_economy(sim::tasks::TaskManager const& tasks) {
+    ImGui::SeparatorText("Economy");
+    if (!ImGui::BeginTable("team-economy", 4, ImGuiTableFlags_SizingFixedFit)) {
+        return;
+    }
+
+    ImGui::TableSetupColumn("Team");
+    ImGui::TableSetupColumn("Est. points/min");
+    ImGui::TableSetupColumn("Working routes");
+    ImGui::TableSetupColumn("Guard squads");
+    ImGui::TableHeadersRow();
+    auto const& stats{tasks.economic_stats()};
+    for (auto const team : EnumTraits<Team>::values) {
+        ImGui::TableNextColumn();
+        ImGui::TextUnformatted(to_string(team).data());
+        ImGui::TableNextColumn();
+        ImGui::Text("%.1f", static_cast<double>(stats[team].points_per_minute));
+        ImGui::TableNextColumn();
+        ImGui::Text("%u", stats[team].working_routes);
+        ImGui::TableNextColumn();
+        ImGui::Text("%u", stats[team].guard_squads);
+    }
+    ImGui::EndTable();
+}
+
 void draw_live_counts(sim::EntityLedger const& ledger) {
     auto const& counts{ledger.count_alive_per_team_and_type()};
     constexpr auto columns{static_cast<int>(enum_count<Team>()) + 3};
@@ -311,6 +336,7 @@ void DiagnosticsStats::draw(sim::LevelSim const& level, Clock::time_point now) {
 
     ImGui::Spacing();
     draw_live_counts(level.entity_ledger());
+    draw_economy(level.task_manager());
 
     auto const timing_id{ImGui::GetID("grid-query-timing")};
     bool query_timing{storage->GetBool(timing_id)};

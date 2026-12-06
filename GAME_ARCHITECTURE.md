@@ -143,9 +143,9 @@ Turrets submit beam requests during Thinking. The player emits bomb commands dur
 
 The collision index has separate static and dynamic chunk directories. Each directory maps a logical chunk coordinate to a reusable pool slot. Dynamic rebuilds clear active entries. Queries only read storage. The tactical influence grid has its own bounds and resolution.
 
-Level-authored relationships determine intentional aggression. Power and trade use ownership. Generators energise connected same-team relays. Their active supply links provide boolean power to nearby turrets and economic buildings. Physical hazards can damage any faction.
+Level-authored relationships determine intentional aggression. Power and trade use ownership. Generators energise connected same-team relays. Their active supply links provide boolean power to nearby turrets and economic buildings. Economy matches powered producers and consumers by resource type and owns transport routes and cargo. Physical hazards can damage any faction.
 
-On its allocation tick, TaskManager measures living entities into its own tactical grid, smooths the fields, values tasks and allocates squads. Capital cohesion and spare-squad defence consume the completed influence fields. The native player's diagnostics window reads the latest allocation's X-fastest float planes directly from TaskManager.
+On its allocation tick, TaskManager measures living entities into its own tactical grid, smooths the fields, values tasks and allocates squads. Scripted objectives take first call on squads. Economic defence uses projected income from working routes and powered factories, their power dependencies and local threat. Capital cohesion and spare-squad defence consume the completed influence fields. The native player's diagnostics window reads the latest allocation's X-fastest float planes directly from TaskManager.
 
 Tick-zero initialization can complete the level. Each advance dispatches tick-end events before adding simulation time, including while paused, and after each completed tick. A queued pause remains observable for one advance before a following resume. The first terminal event fixes the result at the current completed tick.
 

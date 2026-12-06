@@ -340,6 +340,7 @@ TEST(Economy, DefenceReservesNearestSquadBeforeSendingDistantSquadToAttack) {
     data.runtime.relationships.set(Team::Blue, Team::Red, TeamRelation::Hostile);
     data.runtime.influence_grid.level_size = {400000.f, 400000.f, 40000.f};
     data.runtime.influence_grid.cell_size = {10000.f, 10000.f, 10000.f};
+    place(data, Archetype::PowerNode, Team::Blue, {0., 40., 0.});
     place(data, Archetype::PointsFactory, Team::Blue, {});
     place(data, Archetype::Fighter, Team::Blue, {500., 0., 0.});
     place(data, Archetype::Fighter, Team::Blue, {90000., 0., 0.});
@@ -354,5 +355,89 @@ TEST(Economy, DefenceReservesNearestSquadBeforeSendingDistantSquadToAttack) {
     EXPECT_EQ(manager.instruction(instructions[0]).kind(), tasks::InstructionKind::MoveTo);
     ASSERT_EQ(manager.instruction(instructions[1]).kind(), tasks::InstructionKind::Kill);
     EXPECT_EQ(manager.instruction(instructions[1]).kill(), (EntityId{0, EntityType::Transport}));
+}
+
+TEST(Economy, ScriptedKillObjectiveGetsTheOnlySquadBeforeEconomicDefence) {
+    auto data{economic_scenario()};
+    data.runtime.relationships.set(Team::Blue, Team::Red, TeamRelation::Hostile);
+    place(data, Archetype::PowerNode, Team::Blue, {0., 40., 0.});
+    place(data, Archetype::PointsFactory, Team::Blue, {});
+    place(data, Archetype::Fighter, Team::Blue, {100., 0., 0.});
+    place(data, Archetype::Fighter, Team::Red, {500., 0., 0.});
+    auto const target{place(data, Archetype::Transport, Team::Red, {6500., 0., 0.}).id};
+    data.logic.expressions = {data.logic.payloads.add(levels::EntityDestroyedExpr{target})};
+    data.logic.rules = {{0, {data.logic.payloads.add(levels::WinEffect{Team::Blue})}}};
+
+    LevelSim simulation{std::move(data).compile(), *std::pmr::new_delete_resource()};
+    simulation.start();
+    simulation.advance(simulation.clock().tick_period());
+    auto const& manager{simulation.task_manager()};
+    auto const instructions{simulation.entity_tables()
+                                .executors.const_view<EntityType::Fighter>()
+                                .current_instructions};
+    auto const order{manager.instruction(instructions[0])};
+    ASSERT_EQ(order.kind(), tasks::InstructionKind::Kill);
+    EXPECT_EQ(order.kill(), (EntityId{0, EntityType::Transport}));
+    EXPECT_EQ(manager.economic_stats()[Team::Blue].guard_squads, 0u);
+}
+
+TEST(Economy, GuardChoosesThreatenedFactoryOverEquallyProductiveCoveredFactory) {
+    auto data{economic_scenario()};
+    data.runtime.relationships.set(Team::Blue, Team::Red, TeamRelation::Hostile);
+    Vector3d const covered{-4500., 500., 500.};
+    Vector3d const exposed{4500., 500., 500.};
+    for (auto position : {covered, exposed}) {
+        place(data, Archetype::PowerNode, Team::Blue, position + Vector3d{0., 40., 0.});
+        place(data, Archetype::PointsFactory, Team::Blue, position);
+    }
+    place(data, Archetype::Fighter, Team::Blue, covered + Vector3d{250., 0., 0.});
+    place(data, Archetype::Fighter, Team::Red, exposed + Vector3d{250., 0., 0.});
+
+    LevelSim simulation{std::move(data).compile(), *std::pmr::new_delete_resource()};
+    simulation.start();
+    simulation.advance(simulation.clock().tick_period());
+    auto const& manager{simulation.task_manager()};
+    EXPECT_EQ(manager.economic_stats()[Team::Blue].guard_squads, 1u);
+    auto const& grid{manager.influence_grid()};
+    auto const secure_cell{grid.cell_index(covered)};
+    auto const exposed_cell{grid.cell_index(exposed)};
+    ASSERT_TRUE(secure_cell);
+    ASSERT_TRUE(exposed_cell);
+    auto const committed{grid.field_values(tasks::InfluenceField::CommittedDefence, Team::Blue)};
+    EXPECT_EQ(committed[*secure_cell], 0.f);
+    EXPECT_GT(committed[*exposed_cell], 0.f);
+    auto const instructions{simulation.entity_tables()
+                                .executors.const_view<EntityType::Fighter>()
+                                .current_instructions};
+    auto const order{manager.instruction(instructions[0])};
+    ASSERT_EQ(order.kind(), tasks::InstructionKind::Kill);
+    EXPECT_EQ(order.kill(), (EntityId{1, EntityType::Fighter}));
+}
+
+TEST(Economy, SameCellCountsEachPoweredFactoryAndWorkingHaulerOnce) {
+    auto data{economic_scenario()};
+    data.runtime.economy.transport_speed = 1000.f;
+    place(data, Archetype::PowerNode, Team::Blue, {240., 200., 30.});
+    place(data, Archetype::PointsFactory, Team::Blue, {225., 200., 0.});
+    place(data, Archetype::PointsFactory, Team::Blue, {255., 200., 0.});
+    place(data, Archetype::PointsFactory, Team::Blue, {800., 200., 0.});
+    place_resource(data, {200., 200., 0.}, ResourceBuildingMode::Producer, ResourceType::Pollen);
+    place_resource(data, {277., 200., 0.}, ResourceBuildingMode::Consumer, ResourceType::Pollen);
+    place(data, Archetype::Transport, Team::Blue, {200., 204., 0.});
+    place(data, Archetype::Transport, Team::Blue, {200., 196., 0.});
+
+    auto const guard_force{data.runtime.economy.building_guard_force};
+    LevelSim simulation{std::move(data).compile(), *std::pmr::new_delete_resource()};
+    simulation.start();
+    simulation.advance(simulation.clock().tick_period());
+    auto const stats{simulation.task_manager().economic_stats()[Team::Blue]};
+    EXPECT_EQ(stats.working_routes, 2u);
+    // Each factory pays five points per second. Each hauler earns five in four ticks.
+    EXPECT_NEAR(stats.points_per_minute, 2 * 300. + 2 * 750., .01);
+    auto const& grid{simulation.task_manager().influence_grid()};
+    auto const cell{grid.cell_index({240., 200., 30.})};
+    ASSERT_TRUE(cell);
+    auto const demand{grid.field_values(tasks::InfluenceField::DesiredFighterStrength, Team::Blue)};
+    EXPECT_NEAR(demand[*cell], stats.points_per_minute / 60.f * guard_force, .01);
 }
 }

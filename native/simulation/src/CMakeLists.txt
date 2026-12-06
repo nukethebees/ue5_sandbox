@@ -181,6 +181,8 @@ target_sources(native-simulation
     step_response.cpp
     tasks/capital_cohesion.cpp
     tasks/defence_planner.cpp
+    tasks/economic_valuation.cpp
+    tasks/economic_valuation.h
     tasks/fighter_squads.cpp
     tasks/influence_grid.cpp
     tasks/task_manager.cpp

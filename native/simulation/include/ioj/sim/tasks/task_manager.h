@@ -21,6 +21,12 @@
 namespace ioj::sim::tasks {
 struct TaskAllocationContext;
 
+struct EconomicStats {
+    float points_per_minute{};
+    std::uint32_t working_routes{};
+    std::uint32_t guard_squads{};
+};
+
 struct KillObjectiveId {
     bool operator==(KillObjectiveId const&) const = default;
 
@@ -77,6 +83,9 @@ class TaskManager {
         return missile_orders_;
     }
     [[nodiscard]] auto influence_grid() const -> InfluenceGrid const& { return influence_grid_; }
+    [[nodiscard]] auto economic_stats() const -> TeamArray<EconomicStats> const& {
+        return economic_stats_;
+    }
     [[nodiscard]] auto capital_cohesion() const -> CapitalCohesion const& {
         return capital_cohesion_;
     }
@@ -88,6 +97,11 @@ class TaskManager {
     void allocate(TaskAllocationContext ctx);
 
   private:
+    struct EconomicGuardAssignment {
+        std::size_t cell{std::dynamic_extent};
+        EntityId hauler{};
+    };
+
     struct DefenceTask {
         std::size_t cell;
         TaskId id;
@@ -100,6 +114,7 @@ class TaskManager {
     std::pmr::vector<InstructionHandle> task_entries_;
     std::pmr::vector<TaskValue> task_values_;
     TeamArray<TaskValue> player_kill_values_{};
+    TeamArray<EconomicStats> economic_stats_{};
 
     AllocationCountdown allocation_countdown_{initial_allocation_countdown};
     TeamArray<std::pmr::vector<TaskId>> active_tasks_;
@@ -107,6 +122,7 @@ class TaskManager {
     InfluenceGrid influence_grid_;
     CapitalCohesion capital_cohesion_;
     std::pmr::vector<KillObjectiveId> squad_orders_;
+    std::pmr::vector<EconomicGuardAssignment> economic_guards_;
     std::pmr::vector<std::size_t> squad_defence_cells_;
     TeamArray<std::pmr::vector<DefenceTask>> defence_tasks_;
     std::pmr::vector<TaskId> capital_repair_tasks_;
