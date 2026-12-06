@@ -17,8 +17,14 @@ struct TypeReader<sim::EconomySettings> : RecordReader<sim::EconomySettings> {
         if constexpr (I <= 6ULL || (I >= 8ULL && I <= 9ULL)) {
             check(constraints::nonnegative, constraints::finite);
         }
-        if constexpr (I == 7ULL || (I >= 10ULL && I <= 12ULL)) {
+        if constexpr (I == 7ULL || (I >= 10ULL && I <= 12ULL) || I == 15ULL) {
             check(constraints::minimum(0ULL));
+        }
+        if constexpr (I == 13ULL) {
+            check(constraints::minimum(1ULL));
+        }
+        if constexpr (I == 14ULL) {
+            check(constraints::positive, constraints::finite);
         }
     }
 };

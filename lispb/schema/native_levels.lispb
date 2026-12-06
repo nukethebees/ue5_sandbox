@@ -83,6 +83,7 @@
     (value ResourceBuilding :serialized-name "resource-building")
     (value Transport :serialized-name "transport")
     (value MissilePlatform :serialized-name "missile-platform")
+    (value ResourceDeposit :serialized-name "resource-deposit" :groups (unowned))
     (projections (cpp))))
 
 (module native_levels_diagnostic_code

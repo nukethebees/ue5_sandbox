@@ -41,6 +41,10 @@ auto get_entity_name(sim::EntityType const type,
             static FString const name{TEXT("Asteroid")};
             return name;
         }
+        case sim::EntityType::ResourceDeposit: {
+            static FString const name{TEXT("Resource Deposit")};
+            return name;
+        }
         case sim::EntityType::PowerNode: {
             static FString const name{TEXT("Power Node")};
             return name;

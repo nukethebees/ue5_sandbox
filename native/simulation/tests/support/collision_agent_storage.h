@@ -286,6 +286,7 @@ inline auto observe_entity(CollisionAgentStorage const& owners, EntityId const i
         case EntityType::PowerNode:
         case EntityType::PointsFactory:
         case EntityType::ResourceBuilding:
+        case EntityType::ResourceDeposit:
         case EntityType::Transport:
         case EntityType::MissilePlatform:
         case EntityType::Missile:

@@ -227,8 +227,7 @@ auto collect_editor_scene(ULevel const& level,
             std::optional<Team> team;
             if constexpr (std::is_same_v<Actor, ATestTubeSpinnerProxy>) {
                 team = Team::White;
-            } else if constexpr (!std::is_same_v<Actor, AMineProxy> &&
-                                 !std::is_same_v<Actor, AAsteroidProxy>) {
+            } else if (!levels::is_unowned(archetype)) {
                 team = to_native(actor.get_team());
             }
 
@@ -299,6 +298,8 @@ auto collect_editor_scene(ULevel const& level,
                     actor.resource_building_mode == EResourceBuildingMode::Producer
                         ? sim::ResourceBuildingMode::Producer
                         : sim::ResourceBuildingMode::Consumer;
+                entity.resource_type = static_cast<sim::ResourceType>(actor.resource_type);
+            } else if constexpr (std::is_same_v<Actor, AResourceDepositProxy>) {
                 entity.resource_type = static_cast<sim::ResourceType>(actor.resource_type);
             } else if constexpr (std::is_same_v<Actor, ATestTubeSpinnerProxy>) {
                 valid = convert(entity.initial_fire_point,
@@ -779,6 +780,8 @@ auto import_s7_level(ULevel& level, AS7LevelAuthoringDocument& document, Rebuild
                     entity.resource_building_mode == sim::ResourceBuildingMode::Producer
                         ? EResourceBuildingMode::Producer
                         : EResourceBuildingMode::Consumer;
+                proxy.resource_type = static_cast<EResourceType>(entity.resource_type);
+            } else if constexpr (std::is_same_v<Actor, AResourceDepositProxy>) {
                 proxy.resource_type = static_cast<EResourceType>(entity.resource_type);
             } else if constexpr (std::is_same_v<Actor, ATestTubeSpinnerProxy>) {
                 proxy.set_level_config_asset(&config);

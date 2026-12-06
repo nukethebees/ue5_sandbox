@@ -20,6 +20,7 @@ InfrastructureEntities::InfrastructureEntities(Health missile_health,
 auto InfrastructureEntities::default_health(EntityType const type) -> Health {
     switch (type) {
         case EntityType::Mine:
+        case EntityType::ResourceDeposit:
             return Health{};
         case EntityType::Asteroid:
             return Health{1};

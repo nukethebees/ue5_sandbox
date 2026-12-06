@@ -21,5 +21,8 @@
     :transfer-range (q 15 m)
     :pickup-points 1
     :delivery-points 3
+    :deposit-capacity 2
+    :deposit-refill-period (q 90 s)
+    :deposit-delivery-points 100
     :building-guard-force 8
     :supplied-guard-force 2)))

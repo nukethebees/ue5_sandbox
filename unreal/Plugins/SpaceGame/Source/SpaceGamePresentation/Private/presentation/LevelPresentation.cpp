@@ -174,6 +174,7 @@ static auto world_mesh_slot(sim::EntityType type, sim::InfrastructureEntity cons
         case sim::EntityType::Mine:
             return EWorldMesh::Mine;
         case sim::EntityType::Asteroid:
+        case sim::EntityType::ResourceDeposit:
             return EWorldMesh::Asteroid;
         case sim::EntityType::PowerNode:
             return entity.power_node_mode == sim::PowerNodeMode::Generator ? EWorldMesh::Generator
@@ -320,6 +321,7 @@ void FLevelPresentation::play_death_effects(presentation::FrameEvents const& eve
             case sim::EntityType::TubeSpinner:
             case sim::EntityType::Mine:
             case sim::EntityType::Asteroid:
+            case sim::EntityType::ResourceDeposit:
             case sim::EntityType::PowerNode:
             case sim::EntityType::PointsFactory:
             case sim::EntityType::ResourceBuilding:

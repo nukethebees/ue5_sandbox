@@ -361,6 +361,9 @@ void US7LevelAuthoringMode::draw_collision_preview(FPrimitiveDrawInterface& pdi,
             case Asteroid:
                 type = EntityType::Asteroid;
                 break;
+            case ResourceDeposit:
+                type = EntityType::ResourceDeposit;
+                break;
             case PowerNode:
                 type = EntityType::PowerNode;
                 if (CastChecked<ioj::APowerProxyBase>(actor)->node_mode() ==

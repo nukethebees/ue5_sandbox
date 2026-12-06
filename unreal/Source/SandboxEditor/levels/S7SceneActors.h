@@ -99,6 +99,7 @@ using SceneActors = SceneActorCollection<
     SceneActorGroup<ATestSpaceShip, levels::EntityArchetype::PlayerFighter>,
     SceneActorGroup<ARepairCraftProxy, levels::EntityArchetype::RepairCraft>,
     SceneActorGroup<AMineProxy, levels::EntityArchetype::Mine>,
+    SceneActorGroup<AResourceDepositProxy, levels::EntityArchetype::ResourceDeposit>,
     SceneActorGroup<AAsteroidProxy, levels::EntityArchetype::Asteroid>,
     SceneActorGroup<APowerProxyBase, levels::EntityArchetype::PowerNode>,
     SceneActorGroup<APointsFactoryProxy, levels::EntityArchetype::PointsFactory>,

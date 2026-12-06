@@ -21,4 +21,5 @@
     (value Transport :value "11" :serialized-name "transport" :groups (infrastructure damageable))
     (value MissilePlatform :value "12" :display-name "Missile Platform" :serialized-name "missile_platform" :groups (infrastructure damageable))
     (value Missile :value "13" :serialized-name "missile" :groups (infrastructure damageable))
+    (value ResourceDeposit :value "14" :display-name "Resource Deposit" :serialized-name "resource_deposit" :groups (infrastructure unowned))
     (projections (cpp))))

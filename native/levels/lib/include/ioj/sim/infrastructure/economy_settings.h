@@ -12,7 +12,7 @@
 
 namespace ioj::sim {
 struct EconomySettings {
-    static constexpr std::array<std::string_view, 13> member_names{
+    static constexpr std::array<std::string_view, 16> member_names{
         "generator_connection_range",
         "relay_connection_range",
         "link_radius",
@@ -26,6 +26,9 @@ struct EconomySettings {
         "factory_points",
         "pickup_points",
         "delivery_points",
+        "deposit_capacity",
+        "deposit_refill_period",
+        "deposit_delivery_points",
     };
 
     bool operator==(EconomySettings const&) const = default;
@@ -48,6 +51,9 @@ struct EconomySettings {
     std::int32_t factory_points{5};
     std::int32_t pickup_points{1};
     std::int32_t delivery_points{3};
+    std::uint32_t deposit_capacity{2};
+    float deposit_refill_period{90.f};
+    std::int32_t deposit_delivery_points{100};
 };
 } // namespace ioj::sim
 namespace ioj::s7 {
@@ -55,7 +61,7 @@ template <>
 struct RecordSchema<sim::EconomySettings> {
     static constexpr std::string_view tag{"economy"};
 
-    static constexpr std::array<std::string_view, 13> field_names{
+    static constexpr std::array<std::string_view, 16> field_names{
         "generator-connection-range",
         "relay-connection-range",
         "link-radius",
@@ -69,6 +75,9 @@ struct RecordSchema<sim::EconomySettings> {
         "factory-points",
         "pickup-points",
         "delivery-points",
+        "deposit-capacity",
+        "deposit-refill-period",
+        "deposit-delivery-points",
     };
 
     static constexpr bool writable{true};

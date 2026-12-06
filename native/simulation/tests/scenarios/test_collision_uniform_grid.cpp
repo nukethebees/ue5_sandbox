@@ -306,6 +306,7 @@ TEST(WorldlessSpaceGameSimulation, CollisionUniformGridContainsAllAuthoredEntity
                                  Archetype::PowerNode,
                                  Archetype::PointsFactory,
                                  Archetype::ResourceBuilding,
+                                 Archetype::ResourceDeposit,
                                  Archetype::Transport,
                                  Archetype::MissilePlatform}) {
         auto const index{data.entities.size()};

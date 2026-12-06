@@ -33,6 +33,8 @@ auto infrastructure_type(EntityArchetype const archetype) -> sim::EntityType {
             return sim::EntityType::Mine;
         case EntityArchetype::Asteroid:
             return sim::EntityType::Asteroid;
+        case EntityArchetype::ResourceDeposit:
+            return sim::EntityType::ResourceDeposit;
         case EntityArchetype::PowerNode:
             return sim::EntityType::PowerNode;
         case EntityArchetype::PointsFactory:

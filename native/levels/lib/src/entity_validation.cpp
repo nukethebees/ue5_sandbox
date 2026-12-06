@@ -69,11 +69,13 @@ auto validate_entities(LevelDefinitionComponents const& definition, Diagnostics&
         }
 
         if (entity.health && (entity.archetype == EntityArchetype::Mine ||
+                              entity.archetype == EntityArchetype::ResourceDeposit ||
                               (entity.archetype == EntityArchetype::Asteroid &&
                                entity.health->get().value() != 1))) {
-            result.emplace_back(DiagnosticCode::UnknownProperty,
-                                "level.entities.health",
-                                "Mines have no health and asteroids have one hit point");
+            result.emplace_back(
+                DiagnosticCode::UnknownProperty,
+                "level.entities.health",
+                "Mines and resource deposits have no health and asteroids have one hit point");
         }
         if (entity.health && entity.archetype == EntityArchetype::Fighter) {
             result.emplace_back(DiagnosticCode::UnknownProperty,

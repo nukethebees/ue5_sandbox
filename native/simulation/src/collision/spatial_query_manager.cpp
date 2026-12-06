@@ -335,8 +335,7 @@ auto SpatialQueryManager::collect_non_team_entities_in_range(
                                          radius,
                                          out_entities,
                                          [this, team](EntityId id, EntityInstanceHandle handle) {
-                                             return id.entity_type() != EntityType::Mine &&
-                                                    id.entity_type() != EntityType::Asteroid &&
+                                             return !is_unowned(id.entity_type()) &&
                                                     id.entity_type() != EntityType::Missile &&
                                                     relationships_.hostile(team, handle.team());
                                          });

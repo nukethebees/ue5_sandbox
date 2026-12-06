@@ -123,6 +123,9 @@
 | `:factory-points` | `std::int32_t` | |
 | `:pickup-points` | `std::int32_t` | |
 | `:delivery-points` | `std::int32_t` | |
+| `:deposit-capacity` | `std::uint32_t` | |
+| `:deposit-refill-period` | `float` | |
+| `:deposit-delivery-points` | `std::int32_t` | |
 
 ## `player-ship`
 

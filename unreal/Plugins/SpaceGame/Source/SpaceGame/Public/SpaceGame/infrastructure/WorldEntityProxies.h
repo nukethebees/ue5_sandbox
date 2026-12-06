@@ -34,6 +34,15 @@ class SPACEGAME_API AAsteroidProxy : public ATestFighterProxy {
 #endif
 };
 
+UCLASS(meta = (DisplayName = "Resource Deposit Proxy"))
+class SPACEGAME_API AResourceDepositProxy : public AAsteroidProxy {
+    GENERATED_BODY()
+
+  public:
+    UPROPERTY(EditInstanceOnly, Category = "Level Authoring")
+    EResourceType resource_type{EResourceType::Honey};
+};
+
 UCLASS(Abstract)
 class SPACEGAME_API APowerProxyBase : public ATestFighterProxy {
     GENERATED_BODY()
