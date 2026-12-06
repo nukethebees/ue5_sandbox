@@ -1,6 +1,7 @@
 #include <ioj/constrained_numbers.h>
 #include <ioj/levels/authoring/level_definition_writer.h>
 #include <ioj/levels/entity_spawn_definition.h>
+#include <ioj/sim/infrastructure/power_node_mode.h>
 #include <ioj/sim/turrets/turret_weapon.h>
 #include <SandboxEditor/levels/S7EntityGeometryExport.h>
 #include <SandboxEditor/levels/S7LevelAuthoringDocument.h>
@@ -50,8 +51,10 @@
 #include <UObject/UObjectGlobals.h>
 
 #include <algorithm>
+#include <array>
 #include <expected>
 #include <optional>
+#include <string_view>
 
 namespace s7_level_authoring_tests {
 template <typename Proxy>
@@ -923,6 +926,52 @@ TEST_CLASS(S7LevelAuthoring, "Sandbox.UnitTests")
         ignored->export_to_script = false;
         bool const was_editor_only{ignored->bIsEditorOnlyActor != 0};
         document.camera.targets.Add(ignored);
+        struct PowerNodePlacement {
+            UClass* actor_class;
+            std::string_view id;
+            ioj::EPowerNodeMode mode;
+            ioj::ETestTeam team;
+            FVector position;
+            float connection_range;
+            float supply_range;
+        };
+        std::array const power_nodes{
+            PowerNodePlacement{ioj::APowerGeneratorProxy::StaticClass(),
+                               "north-generator",
+                               ioj::EPowerNodeMode::Generator,
+                               ioj::ETestTeam::Blue,
+                               {-50000., 20000., 0.},
+                               75000.f,
+                               32000.f},
+            PowerNodePlacement{ioj::APowerRelayProxy::StaticClass(),
+                               "south-relay",
+                               ioj::EPowerNodeMode::Relay,
+                               ioj::ETestTeam::Red,
+                               {50000., -20000., 0.},
+                               41000.f,
+                               19000.f},
+        };
+        TestRunner->TestTrue(
+            TEXT("The legacy power node is hidden from placement"),
+            ioj::APowerNodeProxy::StaticClass()->HasAnyClassFlags(CLASS_NotPlaceable));
+        for (auto const& node : power_nodes) {
+            auto const id{ioj::to_fstring(node.id)};
+            TestRunner->TestFalse(
+                id + TEXT(" has placement restrictions"),
+                node.actor_class->HasAnyClassFlags(CLASS_NotPlaceable | CLASS_Abstract));
+            auto* const proxy{world->SpawnActor<ioj::APowerProxyBase>(
+                node.actor_class, node.position, FRotator::ZeroRotator)};
+            if (!TestRunner->TestNotNull(id + TEXT(" spawns in the editor world"), proxy)) {
+                return;
+            }
+            TestRunner->TestTrue(id + TEXT(" spawns with its fixed role"),
+                                 proxy->node_mode() == node.mode);
+            proxy->set_team(node.team);
+            proxy->connection_range = node.connection_range;
+            proxy->supply_range = node.supply_range;
+            set_custom_name(*proxy, FName{*id});
+        }
+
         FVector const wing_position{5000, 1500, 1000};
         FRotator const wing_rotation{25, 70, 30};
         auto* wing{world->SpawnActor<ioj::ATestFighterProxy>(wing_position, wing_rotation)};
@@ -1030,7 +1079,7 @@ TEST_CLASS(S7LevelAuthoring, "Sandbox.UnitTests")
         TestRunner->TestTrue(TEXT("New proxy defaults to Export"),
                              adopted && adopted->actor == player && player->export_to_script);
         TestRunner->TestEqual(
-            TEXT("Only the pilot and fighter are bound"), document.entities.Num(), 2);
+            TEXT("The pilot, fighter, generator and relay are bound"), document.entities.Num(), 4);
         TestRunner->TestEqual(TEXT("Export preserves the target actor flags"),
                               ignored->bIsEditorOnlyActor != 0,
                               was_editor_only);
@@ -1056,6 +1105,25 @@ TEST_CLASS(S7LevelAuthoring, "Sandbox.UnitTests")
                              exported_wing.archetype == ioj::levels::EntityArchetype::Fighter &&
                                  exported_wing.team == ioj::Team::Red);
         TestRunner->TestTrue(TEXT("Export drops fighter roll"), exported_wing.rotation.roll == 0.0);
+        for (auto const& node : power_nodes) {
+            auto const id{ioj::to_fstring(node.id)};
+            auto const* saved{entity(*definition, node.id)};
+            if (!TestRunner->TestNotNull(id + TEXT(" is exported with its script ID"), saved)) {
+                return;
+            }
+            auto const role{node.mode == ioj::EPowerNodeMode::Generator
+                                ? ioj::sim::PowerNodeMode::Generator
+                                : ioj::sim::PowerNodeMode::Relay};
+            TestRunner->TestTrue(id + TEXT(" exports its power-node role and team"),
+                                 saved->archetype == ioj::levels::EntityArchetype::PowerNode &&
+                                     saved->power_node_mode == role &&
+                                     saved->team == ioj::to_native(node.team));
+            TestRunner->TestTrue(id + TEXT(" exports its range overrides"),
+                                 saved->connection_range &&
+                                     saved->connection_range->get() == node.connection_range &&
+                                     saved->supply_range &&
+                                     saved->supply_range->get() == node.supply_range);
+        }
 
         FString standalone;
         if (!TestRunner->TestTrue(TEXT("Read exported scene"),
@@ -1082,6 +1150,23 @@ TEST_CLASS(S7LevelAuthoring, "Sandbox.UnitTests")
                             ioj::editor::import_s7_level(
                                 level, document, ioj::editor::RebuildPolicy::DiscardEdits))) {
             return;
+        }
+
+        for (auto const& node : power_nodes) {
+            auto const id{ioj::to_fstring(node.id)};
+            auto const* restored_binding{binding(document, id)};
+            auto const* proxy{restored_binding ? Cast<ioj::APowerProxyBase>(restored_binding->actor)
+                                               : nullptr};
+            if (!TestRunner->TestNotNull(id + TEXT(" is rebound to a power node"), proxy)) {
+                return;
+            }
+            TestRunner->TestTrue(id + TEXT(" rebuilds with its concrete class and role"),
+                                 proxy->GetClass() == node.actor_class &&
+                                     proxy->node_mode() == node.mode);
+            TestRunner->TestTrue(id + TEXT(" rebuilds with its team and range overrides"),
+                                 proxy->get_team() == node.team &&
+                                     proxy->connection_range == node.connection_range &&
+                                     proxy->supply_range == node.supply_range);
         }
 
         auto const* wing_binding{binding(document, TEXT("wing"))};

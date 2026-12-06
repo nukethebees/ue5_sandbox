@@ -17,6 +17,8 @@
 
 On a **Missile Platform** mesh, `Fire` sets the launch position and direction (forward is +X). The platform, turret, points factory and resource buildings use `PowerIn` for the supply endpoint. Both resource building meshes use `Dock`. The current simulation shares the consumer mesh’s exported socket transforms with the producer.
 
-Choose **Generator** or **Relay** on a **Power Node Proxy**. Each mode has its own mesh slot. Geometry export requires both `PowerIn` and `PowerOut` on each assigned node mesh. It also requires `Gun` on the fighter and `Left`, `Middle` and `Right` on the player ship.
+In **Place Actors**, search for **Power Generator** or **Power Relay**. Each uses its own mesh and supply radius. Both export as `power-node` with the corresponding `:power-node-mode`. Existing Power Node Proxy actors keep their saved role. To convert them, export pending scene edits, then use **Rebuild Scene from Script**. Rebuilding restores the matching proxy class and its range overrides.
+
+Geometry export requires both `PowerIn` and `PowerOut` on each assigned node mesh. It also requires `Gun` on the fighter and `Left`, `Middle` and `Right` on the player ship.
 
 See [Level scripts](../../../../LevelScripts/README.md) for Scheme examples.

@@ -34,12 +34,14 @@ class SPACEGAME_API AAsteroidProxy : public ATestFighterProxy {
 #endif
 };
 
-UCLASS(meta = (DisplayName = "Power Node Proxy"))
-class SPACEGAME_API APowerNodeProxy : public ATestFighterProxy {
+UCLASS(Abstract)
+class SPACEGAME_API APowerProxyBase : public ATestFighterProxy {
     GENERATED_BODY()
 
   public:
-    APowerNodeProxy();
+    APowerProxyBase();
+
+    virtual auto node_mode() const -> EPowerNodeMode { return EPowerNodeMode::Generator; }
 
   private:
     auto preview_mesh(USpaceGameLevelConfig const& config) const -> UStaticMesh* override;
@@ -49,9 +51,6 @@ class SPACEGAME_API APowerNodeProxy : public ATestFighterProxy {
 #endif
 
   public:
-    UPROPERTY(EditInstanceOnly, Category = "Level Authoring")
-    EPowerNodeMode power_node_mode{EPowerNodeMode::Generator};
-
     UPROPERTY(EditInstanceOnly,
               Category = "Level Authoring",
               meta = (ClampMin = "0", DisplayName = "Connection Range (cm)"))
@@ -80,6 +79,34 @@ class SPACEGAME_API APowerNodeProxy : public ATestFighterProxy {
     UPROPERTY()
     TObjectPtr<UStaticMeshComponent> connection_range_preview_;
 #endif
+};
+
+UCLASS(NotPlaceable, meta = (DisplayName = "Power Node Proxy"))
+class SPACEGAME_API APowerNodeProxy : public APowerProxyBase {
+    GENERATED_BODY()
+
+  public:
+    auto node_mode() const -> EPowerNodeMode override { return power_node_mode; }
+
+  private:
+    UPROPERTY()
+    EPowerNodeMode power_node_mode{EPowerNodeMode::Generator};
+};
+
+UCLASS(meta = (DisplayName = "Power Generator"))
+class SPACEGAME_API APowerGeneratorProxy : public APowerProxyBase {
+    GENERATED_BODY()
+
+  public:
+    auto node_mode() const -> EPowerNodeMode override { return EPowerNodeMode::Generator; }
+};
+
+UCLASS(meta = (DisplayName = "Power Relay"))
+class SPACEGAME_API APowerRelayProxy : public APowerProxyBase {
+    GENERATED_BODY()
+
+  public:
+    auto node_mode() const -> EPowerNodeMode override { return EPowerNodeMode::Relay; }
 };
 
 UCLASS(meta = (DisplayName = "Points Factory Proxy"))

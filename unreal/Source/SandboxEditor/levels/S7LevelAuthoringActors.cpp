@@ -4,8 +4,11 @@
 #include "SandboxEditor/levels/S7LevelAuthoringSession.h"
 #include "SandboxEditor/levels/S7SceneActors.h"
 #include <ioj/levels/authoring/identifiers.h>
+#include <ioj/levels/entity_spawn_definition.h>
+#include <ioj/sim/infrastructure/power_node_mode.h>
 #include <SpaceGame/defences/spinners/TestTubeSpinnerProxy.h>
 #include <SpaceGame/defences/turrets/TestStaticTurretsProxy.h>
+#include <SpaceGame/infrastructure/WorldEntityProxies.h>
 #include <SpaceGame/ships/capital/TestCapitalShipProxy.h>
 #include <SpaceGame/ships/fighter/TestFighterProxy.h>
 #include <SpaceGame/ships/player/TestSpaceShip.h>
@@ -26,6 +29,12 @@ auto proxy_label_prefix(levels::EntityArchetype archetype, auto const& proxy) ->
     auto kind{to_fstring(levels::to_string(archetype))};
     if constexpr (std::is_same_v<std::remove_cvref_t<decltype(proxy)>, ATestStaticTurretsProxy>) {
         kind = proxy.weapon == ETurretWeapon::Beam ? TEXT("turret-beam") : TEXT("turret-laser");
+    } else if constexpr (std::is_same_v<std::remove_cvref_t<decltype(proxy)>, APowerProxyBase>) {
+        if (proxy.IsA(APowerGeneratorProxy::StaticClass())) {
+            kind = TEXT("power-generator");
+        } else if (proxy.IsA(APowerRelayProxy::StaticClass())) {
+            kind = TEXT("power-relay");
+        }
     }
 
     if (archetype == levels::EntityArchetype::Mine ||
@@ -175,16 +184,20 @@ auto resolve_s7_level_actor(AActor const& actor) -> TOptional<FS7LevelResolvedAc
     return result;
 }
 
-auto s7_level_actor_class(levels::EntityArchetype const archetype,
+auto s7_level_actor_class(levels::EntitySpawnDefinition const& entity,
                           USpaceGameLevelConfig const& config) -> UClass* {
     UClass* type{};
-    SceneActors::visit_archetype(archetype, [&]<typename Actor>() {
+    SceneActors::visit_archetype(entity.archetype, [&]<typename Actor>() {
         if constexpr (std::is_same_v<Actor, ATestSpaceShip>) {
             type = config.classes.player_ship_class.Get();
         } else if constexpr (std::is_same_v<Actor, ATestCapitalShipProxy>) {
             type = config.classes.capital_ship_proxy_class.Get();
         } else if constexpr (std::is_same_v<Actor, ATestStaticTurretsProxy>) {
             type = config.classes.static_turret_proxy_class.Get();
+        } else if constexpr (std::is_same_v<Actor, APowerProxyBase>) {
+            type = entity.power_node_mode == sim::PowerNodeMode::Relay
+                     ? APowerRelayProxy::StaticClass()
+                     : APowerGeneratorProxy::StaticClass();
         } else {
             static_assert(std::is_base_of_v<ATestFighterProxy, Actor> ||
                           std::is_same_v<Actor, ATestTubeSpinnerProxy>);

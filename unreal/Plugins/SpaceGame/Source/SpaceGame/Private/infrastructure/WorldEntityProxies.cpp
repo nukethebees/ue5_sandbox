@@ -35,7 +35,7 @@ bool AAsteroidProxy::CanEditChange(FProperty const* property) const {
 }
 #endif
 
-APowerNodeProxy::APowerNodeProxy() {
+APowerProxyBase::APowerProxyBase() {
 #if WITH_EDITORONLY_DATA
     auto const create_range_preview{[this](FName name) {
         auto* component{CreateEditorOnlyDefaultSubobject<UStaticMeshComponent>(name)};
@@ -51,17 +51,17 @@ APowerNodeProxy::APowerNodeProxy() {
 #endif
 }
 
-auto APowerNodeProxy::preview_mesh(USpaceGameLevelConfig const& config) const -> UStaticMesh* {
-    return power_node_mode == EPowerNodeMode::Generator ? config.world_meshes.generator
-                                                        : config.world_meshes.relay;
+auto APowerProxyBase::preview_mesh(USpaceGameLevelConfig const& config) const -> UStaticMesh* {
+    return node_mode() == EPowerNodeMode::Generator ? config.world_meshes.generator
+                                                    : config.world_meshes.relay;
 }
 
 #if WITH_EDITOR
-void APowerNodeProxy::refresh_range_previews(settings::SettingsValues const& settings,
+void APowerProxyBase::refresh_range_previews(settings::SettingsValues const& settings,
                                              FLinearColor const& colour) {
     auto const& geometry{settings.entity_geometry};
-    auto const mode{power_node_mode == EPowerNodeMode::Generator ? sim::PowerNodeMode::Generator
-                                                                 : sim::PowerNodeMode::Relay};
+    auto const mode{node_mode() == EPowerNodeMode::Generator ? sim::PowerNodeMode::Generator
+                                                             : sim::PowerNodeMode::Relay};
     auto const& socket{mode == sim::PowerNodeMode::Generator ? geometry.generator_power_out_socket
                                                              : geometry.relay_power_out_socket};
     auto const centre{GetActorTransform().TransformPositionNoScale(to_unreal(socket.location))};

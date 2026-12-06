@@ -100,7 +100,7 @@ using SceneActors = SceneActorCollection<
     SceneActorGroup<ARepairCraftProxy, levels::EntityArchetype::RepairCraft>,
     SceneActorGroup<AMineProxy, levels::EntityArchetype::Mine>,
     SceneActorGroup<AAsteroidProxy, levels::EntityArchetype::Asteroid>,
-    SceneActorGroup<APowerNodeProxy, levels::EntityArchetype::PowerNode>,
+    SceneActorGroup<APowerProxyBase, levels::EntityArchetype::PowerNode>,
     SceneActorGroup<APointsFactoryProxy, levels::EntityArchetype::PointsFactory>,
     SceneActorGroup<AResourceBuildingProxy, levels::EntityArchetype::ResourceBuilding>,
     SceneActorGroup<ATransportProxy, levels::EntityArchetype::Transport>,

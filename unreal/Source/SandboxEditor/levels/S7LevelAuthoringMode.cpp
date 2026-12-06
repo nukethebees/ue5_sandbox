@@ -365,7 +365,7 @@ void US7LevelAuthoringMode::draw_collision_preview(FPrimitiveDrawInterface& pdi,
                 break;
             case PowerNode:
                 type = EntityType::PowerNode;
-                if (CastChecked<ioj::APowerNodeProxy>(actor)->power_node_mode ==
+                if (CastChecked<ioj::APowerProxyBase>(actor)->node_mode() ==
                     ioj::EPowerNodeMode::Relay) {
                     power_node_mode = ioj::sim::PowerNodeMode::Relay;
                 }

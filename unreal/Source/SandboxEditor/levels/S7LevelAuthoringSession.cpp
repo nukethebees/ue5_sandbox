@@ -290,8 +290,8 @@ auto collect_editor_scene(ULevel const& level,
 
                 valid = convert(entity.health, actor.health, TEXT("health")) &&
                         convert(entity.laser_damage, actor.laser_damage, TEXT("laser damage"));
-            } else if constexpr (std::is_same_v<Actor, APowerNodeProxy>) {
-                entity.power_node_mode = actor.power_node_mode == EPowerNodeMode::Relay
+            } else if constexpr (std::is_same_v<Actor, APowerProxyBase>) {
+                entity.power_node_mode = actor.node_mode() == EPowerNodeMode::Relay
                                            ? sim::PowerNodeMode::Relay
                                            : sim::PowerNodeMode::Generator;
                 valid = convert(entity.connection_range,
@@ -715,7 +715,7 @@ auto import_s7_level(ULevel& level, AS7LevelAuthoringDocument& document, Rebuild
     }
 
     for (auto const& entity : entities) {
-        if (!IsValid(s7_level_actor_class(entity.archetype, *document.level_config))) {
+        if (!IsValid(s7_level_actor_class(entity, *document.level_config))) {
             return ioj::err<Result>(
                 FString::Printf(TEXT("No editor class for '%s'."), *to_fstring(entity.id.value)));
         }
@@ -735,7 +735,7 @@ auto import_s7_level(ULevel& level, AS7LevelAuthoringDocument& document, Rebuild
     for (auto const& entity : entities) {
         auto const name{to_fstring(entity.id.value)};
         auto const export_entity{static_cast<size_t>(bindings.Num()) < baseline_count};
-        auto* type{s7_level_actor_class(entity.archetype, *document.level_config)};
+        auto* type{s7_level_actor_class(entity, *document.level_config)};
         FTransform const transform{
             FRotator{entity.rotation.pitch, entity.rotation.yaw, entity.rotation.roll},
             FVector{entity.position.x(), entity.position.y(), entity.position.z()}};
@@ -778,10 +778,7 @@ auto import_s7_level(ULevel& level, AS7LevelAuthoringDocument& document, Rebuild
                                                                         : ETurretWeapon::Projectile;
                 proxy.set_script_preview_range(entity.beam ? optional(entity.beam->max_distance)
                                                            : TOptional<float>{});
-            } else if constexpr (std::is_same_v<Actor, APowerNodeProxy>) {
-                proxy.power_node_mode = entity.power_node_mode == sim::PowerNodeMode::Relay
-                                          ? EPowerNodeMode::Relay
-                                          : EPowerNodeMode::Generator;
+            } else if constexpr (std::is_same_v<Actor, APowerProxyBase>) {
                 proxy.connection_range = optional(entity.connection_range);
                 proxy.supply_range = optional(entity.supply_range);
             } else if constexpr (std::is_same_v<Actor, AResourceBuildingProxy>) {
