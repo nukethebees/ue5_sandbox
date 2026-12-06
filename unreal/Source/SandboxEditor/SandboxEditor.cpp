@@ -275,6 +275,7 @@ void FSandboxEditorModule::StartupModule() {
         this, &FSandboxEditorModule::register_menu_extensions));
 }
 void FSandboxEditorModule::ShutdownModule() {
+    unregister_placement_focus();
     ioj::editor::unregister_scheme_previews();
     FCoreDelegates::GetOnPostEngineInit().RemoveAll(this);
     FEditorDelegates::OnNewActorsPlaced.RemoveAll(this);
@@ -605,6 +606,7 @@ bool FSandboxEditorModule::poll_refresh(float) {
 
 // Menu Extensions
 void FSandboxEditorModule::register_menu_extensions() {
+    register_placement_focus();
 
     FToolMenuOwnerScoped owner{this};
     TRY_INIT_PTR(tool_menus, UToolMenus::Get());
