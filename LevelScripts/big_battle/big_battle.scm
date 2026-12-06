@@ -1,7 +1,5 @@
 (export level-definition)
 
-(define with-turret-power
-  (module-ref (import-module "Libraries/turret-power.scm") 'with-turret-power))
 (define battle-economy
   (module-ref (import-module "big_battle/economy.scm") 'battle-economy))
 
@@ -29,7 +27,7 @@
                '(red green) '(red orange) '(red white) '(red yellow)
                '(green orange) '(green white) '(green yellow)
                '(orange white) '(orange yellow) '(white yellow)))
-    :entities (append (with-turret-power (level-ref scene :entities)) battle-economy)
+    :entities (append (level-ref scene :entities) battle-economy)
     :settings (merge-settings
       game-settings
       (level-ref scene :settings)

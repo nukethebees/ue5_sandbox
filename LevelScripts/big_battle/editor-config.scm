@@ -7,6 +7,174 @@
   :static-collision (list)
   :entities (list
     (entity
+      :id 'power-generator-red-1
+      :archetype 'power-node
+      :team 'red
+      :position '(278030 -154140 2469.999999999942)
+      :power-node-mode 'generator)
+    (entity
+      :id 'power-generator-red-2
+      :archetype 'power-node
+      :team 'red
+      :position '(257150 -166660 15949.999999999942)
+      :power-node-mode 'generator)
+    (entity
+      :id 'power-generator-red-3
+      :archetype 'power-node
+      :team 'red
+      :position '(279910 -169590 33039.99999999994)
+      :power-node-mode 'generator)
+    (entity
+      :id 'power-generator-red-4
+      :archetype 'power-node
+      :team 'red
+      :position '(261320 -147010 33039.99999999994)
+      :power-node-mode 'generator)
+    (entity
+      :id 'red-hub-generator
+      :archetype 'power-node
+      :team 'red
+      :position '(140000 -442000 60000)
+      :power-node-mode 'generator)
+    (entity
+      :id 'red-honey-relay
+      :archetype 'power-node
+      :team 'red
+      :position '(100000 -460000 60000)
+      :power-node-mode 'relay)
+    (entity
+      :id 'red-pollen-relay
+      :archetype 'power-node
+      :team 'red
+      :position '(180000 -460000 60000)
+      :power-node-mode 'relay)
+    (entity
+      :id 'red-satellite-generator
+      :archetype 'power-node
+      :team 'red
+      :position '(-1280000 -672000 70000)
+      :power-node-mode 'generator)
+    (entity
+      :id 'red-wax-relay
+      :archetype 'power-node
+      :team 'red
+      :position '(-1320000 -690000 70000)
+      :power-node-mode 'relay)
+    (entity
+      :id 'red-royal-jelly-relay
+      :archetype 'power-node
+      :team 'red
+      :position '(-1240000 -690000 70000)
+      :power-node-mode 'relay)
+    (entity
+      :id 'blue-hub-generator
+      :archetype 'power-node
+      :team 'blue
+      :position '(730000 868000 160000)
+      :power-node-mode 'generator)
+    (entity
+      :id 'blue-honey-relay
+      :archetype 'power-node
+      :team 'blue
+      :position '(690000 850000 160000)
+      :power-node-mode 'relay)
+    (entity
+      :id 'blue-pollen-relay
+      :archetype 'power-node
+      :team 'blue
+      :position '(770000 850000 160000)
+      :power-node-mode 'relay)
+    (entity
+      :id 'blue-satellite-generator
+      :archetype 'power-node
+      :team 'blue
+      :position '(750000 1238000 200000)
+      :power-node-mode 'generator)
+    (entity
+      :id 'blue-wax-relay
+      :archetype 'power-node
+      :team 'blue
+      :position '(710000 1220000 200000)
+      :power-node-mode 'relay)
+    (entity
+      :id 'blue-royal-jelly-relay
+      :archetype 'power-node
+      :team 'blue
+      :position '(790000 1220000 200000)
+      :power-node-mode 'relay)
+    (entity
+      :id 'green-hub-generator
+      :archetype 'power-node
+      :team 'green
+      :position '(-220000 438000 60000)
+      :power-node-mode 'generator)
+    (entity
+      :id 'green-honey-relay
+      :archetype 'power-node
+      :team 'green
+      :position '(-260000 420000 60000)
+      :power-node-mode 'relay)
+    (entity
+      :id 'green-pollen-relay
+      :archetype 'power-node
+      :team 'green
+      :position '(-180000 420000 60000)
+      :power-node-mode 'relay)
+    (entity
+      :id 'green-satellite-generator
+      :archetype 'power-node
+      :team 'green
+      :position '(-1250000 788000 70000)
+      :power-node-mode 'generator)
+    (entity
+      :id 'green-wax-relay
+      :archetype 'power-node
+      :team 'green
+      :position '(-1290000 770000 70000)
+      :power-node-mode 'relay)
+    (entity
+      :id 'green-royal-jelly-relay
+      :archetype 'power-node
+      :team 'green
+      :position '(-1210000 770000 70000)
+      :power-node-mode 'relay)
+    (entity
+      :id 'orange-hub-generator
+      :archetype 'power-node
+      :team 'orange
+      :position '(790000 -822000 150000)
+      :power-node-mode 'generator)
+    (entity
+      :id 'orange-honey-relay
+      :archetype 'power-node
+      :team 'orange
+      :position '(750000 -840000 150000)
+      :power-node-mode 'relay)
+    (entity
+      :id 'orange-pollen-relay
+      :archetype 'power-node
+      :team 'orange
+      :position '(830000 -840000 150000)
+      :power-node-mode 'relay)
+    (entity
+      :id 'orange-satellite-generator
+      :archetype 'power-node
+      :team 'orange
+      :position '(780000 -1202000 200000)
+      :power-node-mode 'generator)
+    (entity
+      :id 'orange-wax-relay
+      :archetype 'power-node
+      :team 'orange
+      :position '(740000 -1220000 200000)
+      :power-node-mode 'relay)
+    (entity
+      :id 'orange-royal-jelly-relay
+      :archetype 'power-node
+      :team 'orange
+      :position '(820000 -1220000 200000)
+      :power-node-mode 'relay)
+    (entity
       :id 'bp-testspaceship
       :archetype 'player-fighter
       :team 'white
@@ -1142,6 +1310,11 @@
       :archetype 'fighter
       :team 'yellow
       :position '(734320.0 -79840.0 23700.0))
+    (entity
+      :id 'power-generator-red-0
+      :archetype 'power-node
+      :team 'red
+      :position '(248740.0 -149260.0 2469.9999999999272))
     (entity
       :id 'repaircraft-blue-0
       :archetype 'repair-craft
