@@ -24,6 +24,8 @@ Use `(merge-settings game-settings scene-settings level-settings)` to combine [l
 
 Place a **Fighter Proxy** to set its position, heading, and team. Export actors with **Details → Level Authoring → Export**. Carrier launches share `:max-live-auto-spawned-fighters` across authored teams, including teams with future spawns. Placed fighters bypass the cap.
 
+For a `resource-building` entity, set `:resource-building-mode` to `'producer` or `'consumer` and `:resource-type` to `'honey`, `'pollen`, `'wax`, or `'royal-jelly`. A building defaults to a honey consumer. The Resource Building Proxy exposes both fields under **Level Authoring**.
+
 Run a saved level headlessly:
 
 ```powershell

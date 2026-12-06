@@ -2,6 +2,7 @@
 
 #include "power_kernels.h"
 #include <ioj/column_math.h>
+#include <ioj/enum_traits.h>
 #include <ioj/quaternion.h>
 #include <ioj/rotator_math.h>
 #include <ioj/sim/collision/spatial_query_manager.h>
@@ -10,6 +11,7 @@
 #include <ioj/sim/entities/entity_tables.h>
 #include <ioj/sim/infrastructure/entities.h>
 #include <ioj/sim/infrastructure/power_node_mode.h>
+#include <ioj/sim/infrastructure/resource_building_mode.h>
 #include <ioj/sim/levels/level_read_access.h>
 #include <ioj/sim/turrets/sim.h>
 #include <ioj/vector_value_math.h>
@@ -156,7 +158,13 @@ Economy::Economy(EconomySettings const& config,
     , starting_bounds_{make_enum_array<EntityType>(
           [&memory] { return std::pmr::vector<WorldAABB>{&memory}; })}
     , production_elapsed_{&memory}
+    , docks_{&memory}
+    , consumers_{make_enum_array<Team, ResourceType>(
+          [&memory] { return std::pmr::vector<EntityId>{&memory}; })}
+    , matched_producers_{make_enum_array<Team>(
+          [&memory] { return std::pmr::vector<EntityId>{&memory}; })}
     , routes_{&memory}
+    , working_routes_{&memory}
     , adjacency_{&memory}
     , reached_{&memory}
     , frontier_{&memory}
@@ -180,6 +188,10 @@ auto Economy::turret_power_changed(EntityId turret) const -> bool {
     assert(turret.entity_type() == EntityType::Turret);
     return economy_detail::contains(changed_turrets_, turret.index());
 }
+auto Economy::generator_hops(EntityId node) const -> std::uint32_t {
+    assert(node.entity_type() == EntityType::PowerNode && powered(node));
+    return generator_hops_[node.index()];
+}
 
 void Economy::connect(
     EntityId source, EntityId destination, Team team, Vector3f start, Vector3f end) {
@@ -194,6 +206,7 @@ void Economy::connect(
 void Economy::prepare(LevelReadAccess level, SpatialQueryManager const& spatial) {
     auto const& issued{level.entity_ledger().issued_counts()};
     bool changed{};
+    bool buildings_changed{};
     for (auto type : {EntityType::PowerNode,
                       EntityType::Turret,
                       EntityType::MissilePlatform,
@@ -201,13 +214,28 @@ void Economy::prepare(LevelReadAccess level, SpatialQueryManager const& spatial)
                       EntityType::ResourceBuilding}) {
         auto const live{type == EntityType::Turret ? level.turrets().num_instances()
                                                    : level.infrastructure().rows(type).size()};
-        changed |= graph_issued_[type] != issued[type] || graph_live_[type] != live;
+        auto const type_changed{graph_issued_[type] != issued[type] || graph_live_[type] != live};
+        changed |= type_changed;
+        buildings_changed |=
+            type_changed && (type == EntityType::PowerNode || type == EntityType::ResourceBuilding);
         graph_issued_[type] = issued[type];
         graph_live_[type] = static_cast<std::uint32_t>(live);
     }
     if (changed) {
         rebuild_power(level);
     }
+
+    if (buildings_changed) {
+        match_buildings(level);
+    }
+
+    auto const transports{level.infrastructure().rows(EntityType::Transport).size()};
+    if (buildings_changed || routes_.size() != issued[EntityType::Transport] ||
+        graph_live_[EntityType::Transport] != transports || allocation_ == Allocation::Requested) {
+        allocate_transports(level);
+        graph_live_[EntityType::Transport] = static_cast<std::uint32_t>(transports);
+    }
+
     if (links_.empty() || settings_.link_damage_per_tick == 0) {
         return;
     }
@@ -227,7 +255,7 @@ void Economy::prepare(LevelReadAccess level, SpatialQueryManager const& spatial)
     }
 }
 
-void Economy::propagate_power() {
+void Economy::propagate_power(std::span<EntityId const> nodes) {
     auto const words{reached_.size()};
     frontier_ = reached_;
     pending_.assign(words, 0);
@@ -239,7 +267,7 @@ void Economy::propagate_power() {
             while (mask != 0) {
                 auto const row{i * 64 + static_cast<std::size_t>(std::countr_zero(mask))};
                 mask &= mask - 1;
-                generator_hops_[row] = hops;
+                generator_hops_[nodes[row].index()] = hops;
                 economy_detail::include_neighbours(
                     reached_.data(), pending_.data(), adjacency_.data() + row * words, words);
             }
@@ -262,7 +290,7 @@ void Economy::rebuild_power(LevelReadAccess level) {
     auto const words{economy_detail::word_count(count)};
     adjacency_.assign(count * words, 0);
     reached_.assign(words, 0);
-    generator_hops_.resize(count);
+    generator_hops_.resize(issued[EntityType::PowerNode]);
     node_inputs_.resize(count);
     node_outputs_.resize(count);
     supplied_counts_.assign(issued[EntityType::PowerNode], 0);
@@ -300,7 +328,7 @@ void Economy::rebuild_power(LevelReadAccess level) {
         }
     }
 
-    propagate_power();
+    propagate_power(storage.ids(EntityType::PowerNode));
 
     for (std::size_t i{}; i < count; ++i) {
         if ((reached_[i / 64] & (std::uint64_t{1} << (i % 64))) == 0) {
@@ -310,9 +338,10 @@ void Economy::rebuild_power(LevelReadAccess level) {
         economy_detail::set(powered_[EntityType::PowerNode], node.id.index());
         for (std::size_t j{}; j < i; ++j) {
             if (adjacency_[i * words + j / 64] & (std::uint64_t{1} << (j % 64))) {
-                auto const peer_supplies{
-                    generator_hops_[j] < generator_hops_[i] ||
-                    (generator_hops_[j] == generator_hops_[i] && nodes[j].id < node.id)};
+                auto const peer_hops{generator_hops_[nodes[j].id.index()]};
+                auto const hops{generator_hops_[node.id.index()]};
+                auto const peer_supplies{peer_hops < hops ||
+                                         (peer_hops == hops && nodes[j].id < node.id)};
                 auto const source{peer_supplies ? j : i};
                 auto const destination{peer_supplies ? i : j};
                 connect(nodes[source].id,
@@ -386,53 +415,184 @@ void Economy::rebuild_power(LevelReadAccess level) {
     }
 }
 
+auto Economy::nearest_consumer(Team team, ResourceType resource, Vector3d origin) const
+    -> EntityId {
+    EntityId nearest{};
+    auto best{std::numeric_limits<double>::infinity()};
+    for (auto const id : consumers_[team, resource]) {
+        auto const squared{size_squared(docks_[id.index()].position - origin)};
+        if (squared < best || (squared == best && id < nearest)) {
+            nearest = id;
+            best = squared;
+        }
+    }
+    return nearest;
+}
+
+void Economy::match_buildings(LevelReadAccess level) {
+    for (auto& group : consumers_) {
+        group.clear();
+    }
+    for (auto& group : matched_producers_) {
+        group.clear();
+    }
+
+    docks_.assign(level.entity_ledger().issued_counts()[EntityType::ResourceBuilding], {});
+    auto const& tables{level.entity_tables()};
+    auto const buildings{level.infrastructure().rows(EntityType::ResourceBuilding)};
+    auto const positions{tables.locations.const_view(EntityType::ResourceBuilding)};
+    auto const orientations{tables.orientations.const_view(EntityType::ResourceBuilding)};
+    for (auto const& building : buildings) {
+        auto const id{building.id};
+        if (!powered(id)) {
+            continue;
+        }
+
+        auto& dock{docks_[id.index()]};
+        dock.position = positions[id] + rotate_vector(orientations[id], Vector3d{dock_});
+        dock.resource_type = building.resource_type;
+        if (building.resource_building_mode == ResourceBuildingMode::Consumer) {
+            consumers_[building.team, building.resource_type].push_back(id);
+        }
+    }
+
+    for (auto const& building : buildings) {
+        if (building.resource_building_mode != ResourceBuildingMode::Producer ||
+            !powered(building.id)) {
+            continue;
+        }
+
+        auto& dock{docks_[building.id.index()]};
+        dock.matched_consumer = nearest_consumer(building.team, dock.resource_type, dock.position);
+        if (dock.matched_consumer.is_valid()) {
+            auto const distance{
+                size(docks_[dock.matched_consumer.index()].position - dock.position)};
+            dock.round_trip_distance =
+                static_cast<float>(2. * std::max(0., distance - 2. * settings_.transfer_range));
+            matched_producers_[building.team].push_back(building.id);
+        }
+    }
+
+    for (auto& producers : matched_producers_) {
+        std::ranges::sort(producers, [&](EntityId a, EntityId b) {
+            auto const a_distance{docks_[a.index()].round_trip_distance};
+            auto const b_distance{docks_[b.index()].round_trip_distance};
+            return a_distance == b_distance ? a < b : a_distance < b_distance;
+        });
+    }
+}
+
+void Economy::allocate_transports(LevelReadAccess level) {
+    routes_.resize(level.entity_ledger().issued_counts()[EntityType::Transport]);
+    working_routes_.clear();
+    allocation_ = Allocation::Current;
+
+    auto const transports{level.infrastructure().rows(EntityType::Transport)};
+    auto const can_work = [&](Route const& route, Team team) {
+        return route.cargo == Route::Cargo::Empty || !consumers_[team, route.cargo_type].empty();
+    };
+    TeamArray<std::size_t> haulers{};
+    for (auto const& ship : transports) {
+        if (can_work(routes_[ship.id.index()], ship.team)) {
+            ++haulers[ship.team];
+        }
+    }
+
+    // Cover distinct producers first, then put spare haulers on the shortest circuit.
+    for (auto const team : EnumTraits<Team>::values) {
+        auto const& producers{matched_producers_[team]};
+        auto const count{producers.size()};
+        auto const covered{std::min(count, haulers[team])};
+        for (std::size_t i{}; i < count; ++i) {
+            docks_[producers[i].index()].open_assignments = i < covered ? 1 : 0;
+        }
+        if (count > 0) {
+            docks_[producers.front().index()].open_assignments += haulers[team] - covered;
+        }
+    }
+
+    // Reserve existing assignments before filling vacancies caused by topology or fleet changes.
+    for (auto const& ship : transports) {
+        auto& route{routes_[ship.id.index()]};
+        if (route.producer.is_valid()) {
+            auto& dock{docks_[route.producer.index()]};
+            if (can_work(route, ship.team) && dock.open_assignments > 0) {
+                --dock.open_assignments;
+            } else {
+                route.producer = {};
+            }
+        }
+    }
+
+    auto const origins{level.entity_tables().locations.const_view(EntityType::Transport)};
+    for (auto const& ship : transports) {
+        auto& route{routes_[ship.id.index()]};
+        if (!route.producer.is_valid() && can_work(route, ship.team)) {
+            auto const origin{origins[ship.id]};
+            auto best{std::numeric_limits<double>::infinity()};
+            for (auto const id : matched_producers_[ship.team]) {
+                auto const& dock{docks_[id.index()]};
+                if (dock.open_assignments == 0) {
+                    continue;
+                }
+
+                auto const squared{size_squared(dock.position - origin)};
+                if (squared < best || (squared == best && id < route.producer)) {
+                    route.producer = id;
+                    best = squared;
+                }
+            }
+            if (route.producer.is_valid()) {
+                --docks_[route.producer.index()].open_assignments;
+            }
+        }
+
+        if (route.producer.is_valid()) {
+            auto const& dock{docks_[route.producer.index()]};
+            if (route.cargo == Route::Cargo::Empty || route.cargo_type == dock.resource_type) {
+                route.consumer = dock.matched_consumer;
+                if (settings_.transport_speed == 0.f) {
+                    auto const origin{origins[ship.id]};
+                    auto const range{settings_.transfer_range + 0.0001};
+                    if (size_squared(origin - dock.position) > range * range ||
+                        size_squared(origin - docks_[route.consumer.index()].position) >
+                            range * range) {
+                        continue;
+                    }
+                }
+
+                working_routes_.push_back(
+                    {ship.id, route.producer, route.consumer, dock.round_trip_distance});
+                continue;
+            }
+        }
+
+        if (route.cargo == Route::Cargo::Empty) {
+            route.consumer = {};
+        } else if (!route.consumer.is_valid() || !powered(route.consumer)) {
+            route.consumer = nearest_consumer(ship.team, route.cargo_type, origins[ship.id]);
+        }
+    }
+}
+
 void Economy::run_transports(LevelReadAccess level,
                              float dt,
                              EntityTables& tables,
                              TeamArray<TeamPoints>& points) {
-    auto const& entities{level.infrastructure()};
-    auto const buildings{entities.rows(EntityType::ResourceBuilding)};
-    auto const positions{tables.locations.const_view(EntityType::ResourceBuilding)};
-    auto const orientations{tables.orientations.const_view(EntityType::ResourceBuilding)};
-    auto const transports{entities.rows(EntityType::Transport)};
+    auto const transports{level.infrastructure().rows(EntityType::Transport)};
     auto const origins{tables.locations.const_view(EntityType::Transport)};
     auto const velocities{tables.velocities.view<EntityType::Transport>()};
-    auto const dock = [&](InfrastructureEntity const& building) {
-        return positions[building.id] + rotate_vector(orientations[building.id], Vector3d{dock_});
-    };
-    routes_.resize(level.entity_ledger().issued_counts()[EntityType::Transport]);
     for (auto const& ship : transports) {
-        auto const origin{origins[ship.id]};
         auto& route{routes_[ship.id.index()]};
-        auto const nearest = [&](ResourceBuildingMode mode) {
-            EntityId result{};
-            auto best{std::numeric_limits<double>::infinity()};
-            for (auto const& building : buildings) {
-                if (building.team != ship.team || building.resource_building_mode != mode) {
-                    continue;
-                }
-                auto const squared{size_squared(dock(building) - origin)};
-                if (squared < best || (squared == best && building.id < result)) {
-                    result = building.id;
-                    best = squared;
-                }
-            }
-            return result;
-        };
-        if (!route.producer.is_valid() || !tables.lookups.has_live_handle(route.producer)) {
-            route.producer = nearest(ResourceBuildingMode::Producer);
-        }
-        if (!route.consumer.is_valid() || !tables.lookups.has_live_handle(route.consumer)) {
-            route.consumer = nearest(ResourceBuildingMode::Consumer);
-        }
         velocities.set(ship.id, {});
         auto const pickup{route.cargo == Route::Cargo::Empty};
         auto const target{pickup ? route.producer : route.consumer};
-        if (!target.is_valid() || (pickup && !route.consumer.is_valid())) {
+        if (!target.is_valid()) {
             continue;
         }
-        auto const building{std::ranges::find(buildings, target, &InfrastructureEntity::id)};
-        auto const delta{dock(*building) - origin};
+
+        auto const& dock{docks_[target.index()]};
+        auto const delta{dock.position - origins[ship.id]};
         auto const distance{size(delta)};
         if (distance > settings_.transfer_range + 0.0001) {
             auto const speed{std::min<double>(settings_.transport_speed,
@@ -442,9 +602,18 @@ void Economy::run_transports(LevelReadAccess level,
                 ship.id, Quaternion4d{to_quaternion(direction_to_rotation(Vector3f{delta}))});
             continue;
         }
-        if (powered(target)) {
-            points[ship.team] += pickup ? settings_.pickup_points : settings_.delivery_points;
-            route.cargo = pickup ? Route::Cargo::Loaded : Route::Cargo::Empty;
+        if (pickup) {
+            points[ship.team] += settings_.pickup_points;
+            route.cargo = Route::Cargo::Loaded;
+            route.cargo_type = dock.resource_type;
+        } else {
+            assert(route.cargo_type == dock.resource_type);
+            points[ship.team] += settings_.delivery_points;
+            route.cargo = Route::Cargo::Empty;
+            if (!route.producer.is_valid() ||
+                docks_[route.producer.index()].resource_type != route.cargo_type) {
+                allocation_ = Allocation::Requested;
+            }
         }
     }
 }

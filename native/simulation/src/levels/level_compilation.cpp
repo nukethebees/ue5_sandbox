@@ -204,6 +204,7 @@ auto compile_level(LevelDefinition const& level, sim::LevelSimInitData& output)
                             .rotation = Rotator3f{entity.rotation},
                             .power_node_mode = entity.power_node_mode,
                             .resource_building_mode = entity.resource_building_mode,
+                            .resource_type = entity.resource_type,
                             .connection_range = entity.connection_range
                                                   ? entity.connection_range->get()
                                                   : output.economy.connection_range,

@@ -13,6 +13,7 @@
 #include <ioj/s7/interpreter_options.h>
 #include <ioj/sim/infrastructure/power_node_mode.h>
 #include <ioj/sim/infrastructure/resource_building_mode.h>
+#include <ioj/sim/infrastructure/resource_type.h>
 #include <ioj/sim/turrets/turret_weapon.h>
 #include <SpaceGame/defences/spinners/TestTubeSpinnerProxy.h>
 #include <SpaceGame/defences/turrets/TestStaticTurretsProxy.h>
@@ -43,6 +44,12 @@
 
 namespace ioj::editor {
 namespace s7_level_authoring_session_detail {
+static_assert(static_cast<sim::ResourceType>(EResourceType::Honey) == sim::ResourceType::Honey);
+static_assert(static_cast<sim::ResourceType>(EResourceType::Pollen) == sim::ResourceType::Pollen);
+static_assert(static_cast<sim::ResourceType>(EResourceType::Wax) == sim::ResourceType::Wax);
+static_assert(static_cast<sim::ResourceType>(EResourceType::RoyalJelly) ==
+              sim::ResourceType::RoyalJelly);
+
 static ULevel const* rebuilding_level{};
 auto id(FString const& name) -> levels::EntityId {
     return levels::EntityId{to_string(name)};
@@ -295,6 +302,7 @@ auto collect_editor_scene(ULevel const& level,
                     actor.resource_building_mode == EResourceBuildingMode::Producer
                         ? sim::ResourceBuildingMode::Producer
                         : sim::ResourceBuildingMode::Consumer;
+                entity.resource_type = static_cast<sim::ResourceType>(actor.resource_type);
             } else if constexpr (std::is_same_v<Actor, ATestTubeSpinnerProxy>) {
                 valid = convert(entity.initial_fire_point,
                                 actor.initial_fire_point,
@@ -776,6 +784,7 @@ auto import_s7_level(ULevel& level, AS7LevelAuthoringDocument& document, Rebuild
                     entity.resource_building_mode == sim::ResourceBuildingMode::Producer
                         ? EResourceBuildingMode::Producer
                         : EResourceBuildingMode::Consumer;
+                proxy.resource_type = static_cast<EResourceType>(entity.resource_type);
             } else if constexpr (std::is_same_v<Actor, ATestTubeSpinnerProxy>) {
                 proxy.set_level_config_asset(&config);
                 proxy.initial_fire_point = optional(entity.initial_fire_point);

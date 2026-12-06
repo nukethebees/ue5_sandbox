@@ -117,6 +117,7 @@
     (member initial_fire_point @input_optional_nonnegative_int :initializer "")
     (member power_node_mode ioj::sim::PowerNodeMode :initializer "sim::PowerNodeMode::Generator")
     (member resource_building_mode ioj::sim::ResourceBuildingMode :initializer "sim::ResourceBuildingMode::Consumer")
+    (member resource_type ioj::sim::ResourceType :initializer "sim::ResourceType::Honey")
     (member connection_range @input_optional_nonnegative_float :initializer "")
     (member supply_range @input_optional_nonnegative_float :initializer "")
     (projections (cpp))))

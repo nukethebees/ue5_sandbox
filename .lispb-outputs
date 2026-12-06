@@ -168,6 +168,7 @@ native/levels/lib/include/ioj/sim/infrastructure/economy_settings_reader.h
 native/levels/lib/include/ioj/sim/infrastructure/economy_settings_writer.h
 native/levels/lib/include/ioj/sim/infrastructure/power_node_mode.h
 native/levels/lib/include/ioj/sim/infrastructure/resource_building_mode.h
+native/levels/lib/include/ioj/sim/infrastructure/resource_type.h
 native/levels/lib/include/ioj/sim/lasers/laser_hit_details.h
 native/levels/lib/include/ioj/sim/lasers/laser_sim_config.h
 native/levels/lib/include/ioj/sim/lasers/laser_sim_config_reader.h

@@ -63,6 +63,19 @@
     (value Producer :serialized-name "producer")
     (projections (cpp))))
 
+(module resource_type
+  :header "native/levels/lib/include/ioj/sim/infrastructure/resource_type.h"
+  :header-include "ioj/sim/infrastructure/resource_type.h"
+  :namespace ioj::sim
+  (enum ResourceType std::uint8_t
+    :native-api true :helpers (to-string traits to-serialized-string try-parse-serialized formatter)
+    :enum-array true
+    (value Honey :serialized-name "honey")
+    (value Pollen :serialized-name "pollen")
+    (value Wax :serialized-name "wax")
+    (value RoyalJelly :serialized-name "royal-jelly")
+    (projections (cpp))))
+
 (module native_turret_weapon
   :header "native/levels/lib/include/ioj/sim/turrets/turret_weapon.h"
   :header-include "ioj/sim/turrets/turret_weapon.h"

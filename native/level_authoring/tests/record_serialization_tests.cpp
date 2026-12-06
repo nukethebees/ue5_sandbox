@@ -6,6 +6,7 @@
 #include <ioj/levels/entity_spawn_definition_writer.h>
 #include <ioj/settings/settings_values_reader.h>
 #include <ioj/settings/settings_values_writer.h>
+#include <ioj/sim/infrastructure/resource_type.h>
 #include <ioj/testing/files.h>
 #include <ioj/testing/structural_diff.h>
 
@@ -108,6 +109,17 @@ TEST(SchemeSerialization, SymbolsRemainSymbolsAndOptionalRecordsPreserveTheirBas
         EXPECT_TRUE(
             s7::equivalent(decode_record<EntitySpawnDefinition>(s7::serialize(changed)), changed));
         EXPECT_TRUE(s7::equivalent(apply_record(base, s7::serialize(changed, base)), changed));
+    }
+}
+
+TEST(SchemeSerialization, ResourceBuildingsDefaultToHoneyAndRoundTripEachResource) {
+    auto building{decode_record<EntitySpawnDefinition>(
+        "(entity :id 'depot :archetype 'resource-building :team 'blue :position '(0 0 0))")};
+    EXPECT_EQ(building.resource_type, sim::ResourceType::Honey);
+    for (auto const type : EnumTraits<sim::ResourceType>::values) {
+        building.resource_type = type;
+        EXPECT_EQ(decode_record<EntitySpawnDefinition>(s7::serialize(building)).resource_type,
+                  type);
     }
 }
 

@@ -11,6 +11,8 @@ UENUM()
 enum class EPowerNodeMode : uint8 { Generator, Relay };
 UENUM()
 enum class EResourceBuildingMode : uint8 { Consumer, Producer };
+UENUM()
+enum class EResourceType : uint8 { Honey, Pollen, Wax, RoyalJelly };
 
 UCLASS(meta = (DisplayName = "Mine Proxy"))
 class SPACEGAME_API AMineProxy : public ATestFighterProxy {
@@ -93,6 +95,10 @@ class SPACEGAME_API AResourceBuildingProxy : public ATestFighterProxy {
   public:
     UPROPERTY(EditInstanceOnly, Category = "Level Authoring")
     EResourceBuildingMode resource_building_mode{EResourceBuildingMode::Consumer};
+
+    UPROPERTY(EditInstanceOnly, Category = "Level Authoring")
+    EResourceType resource_type{EResourceType::Honey};
+
   private:
     auto preview_mesh(USpaceGameLevelConfig const& config) const -> UStaticMesh* override;
 };

@@ -12,6 +12,7 @@
 #include "ioj/settings/simulation_constraints.h"
 #include "ioj/sim/infrastructure/power_node_mode.h"
 #include "ioj/sim/infrastructure/resource_building_mode.h"
+#include "ioj/sim/infrastructure/resource_type.h"
 #include "ioj/sim/turrets/turret_weapon.h"
 #include "ioj/vector_value_math.h"
 
@@ -52,6 +53,7 @@ struct EntitySpawnDefinition {
     std::optional<ioj::NonNegative<std::int32_t>> initial_fire_point{};
     sim::PowerNodeMode power_node_mode{sim::PowerNodeMode::Generator};
     sim::ResourceBuildingMode resource_building_mode{sim::ResourceBuildingMode::Consumer};
+    sim::ResourceType resource_type{sim::ResourceType::Honey};
     std::optional<ioj::NonNegativeFinite<float>> connection_range{};
     std::optional<ioj::NonNegativeFinite<float>> supply_range{};
 };
@@ -73,7 +75,7 @@ template <>
 struct RecordSchema<levels::EntitySpawnDefinition> {
     static constexpr std::string_view tag{"entity"};
 
-    static constexpr std::array<std::string_view, 18> field_names{
+    static constexpr std::array<std::string_view, 19> field_names{
         "id",
         "archetype",
         "team",
@@ -90,6 +92,7 @@ struct RecordSchema<levels::EntitySpawnDefinition> {
         "initial-fire-point",
         "power-node-mode",
         "resource-building-mode",
+        "resource-type",
         "connection-range",
         "supply-range",
     };

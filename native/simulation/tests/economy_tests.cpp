@@ -1,5 +1,7 @@
 #include "support/simulation_test_support.h"
 #include <ioj/sim/infrastructure/economy.h>
+#include <ioj/sim/infrastructure/resource_type.h>
+#include <ioj/sim/tasks/task_manager.h>
 #include <ioj/sim/testing/level_sim_test_access.h>
 
 #include <algorithm>
@@ -43,6 +45,16 @@ auto place(SimulationScenario& data, Archetype type, Team team, Vector3d positio
         .team = team,
         .position = position,
     });
+}
+
+auto place_resource(SimulationScenario& data,
+                    Vector3d position,
+                    ResourceBuildingMode mode,
+                    ResourceType type) -> levels::EntitySpawnDefinition& {
+    auto& building{place(data, Archetype::ResourceBuilding, Team::Blue, position)};
+    building.resource_building_mode = mode;
+    building.resource_type = type;
+    return building;
 }
 }
 
@@ -96,7 +108,7 @@ TEST(Economy, RelayChainPowersOneTeamAndStopsAfterBothGeneratorsDie) {
     EXPECT_EQ(simulation.points(Team::Blue), 5);
 }
 
-TEST(Economy, CargoWaitsForPoweredConsumerThenDeliversOnce) {
+TEST(Economy, EmptyHaulerWaitsForPoweredConsumerThenDeliversOnce) {
     auto data{economic_scenario()};
     place(data, Archetype::PowerNode, Team::Blue, {-500., 40., 0.});
     auto& delayed{place(data, Archetype::PowerNode, Team::Blue, {500., 40., 0.})};
@@ -107,16 +119,97 @@ TEST(Economy, CargoWaitsForPoweredConsumerThenDeliversOnce) {
     place(data, Archetype::Transport, Team::Blue, {-500., 4., 0.});
     LevelSim simulation{std::move(data).compile(), *std::pmr::new_delete_resource()};
     simulation.start();
-    simulation.advance(.5);
-    EXPECT_EQ(simulation.points(Team::Blue), 2);
+    auto const dt{simulation.clock().tick_period()};
+    simulation.advance(9 * dt);
+    EXPECT_EQ(simulation.points(Team::Blue), 0);
+    EXPECT_TRUE(simulation.read_access().economy().working_routes().empty());
     auto const position{
         simulation.entity_tables()
             .locations.const_view<EntityType::Transport>()[EntityId{0, EntityType::Transport}]};
-    EXPECT_NEAR(position.x(), 495., 1.);
-    simulation.advance(.4);
-    EXPECT_EQ(simulation.points(Team::Blue), 2);
-    simulation.advance(.21);
+    EXPECT_DOUBLE_EQ(position.x(), -500.);
+    for (int tick{}; tick < 8 && simulation.points(Team::Blue) < 5; ++tick) {
+        simulation.advance(dt);
+    }
+    EXPECT_EQ(simulation.read_access().economy().working_routes().size(), 1u);
     EXPECT_EQ(simulation.points(Team::Blue), 5);
+}
+
+TEST(Economy, LoadedHaulerWaitsForMatchingPoweredReplacementAfterRouteLoss) {
+    for (auto failed_type : {EntityType::PowerNode, EntityType::ResourceBuilding}) {
+        SCOPED_TRACE(to_serialized_string(failed_type));
+        auto data{economic_scenario()};
+        data.runtime.economy.transport_speed = 1000.f;
+        place(data, Archetype::PowerNode, Team::Blue, {0., 40., 0.});
+        place(data, Archetype::PowerNode, Team::Blue, {500., 40., 0.});
+        place(data, Archetype::PowerNode, Team::Blue, {900., 40., 0.}).spawn_time_seconds =
+            NonNegativeFinite<double>::make(1.5);
+        place_resource(data, {}, ResourceBuildingMode::Producer, ResourceType::Wax);
+        place_resource(data, {500., 0., 0.}, ResourceBuildingMode::Consumer, ResourceType::Wax);
+        place_resource(data, {900., 0., 0.}, ResourceBuildingMode::Consumer, ResourceType::Wax);
+        place_resource(data, {20., 0., 0.}, ResourceBuildingMode::Consumer, ResourceType::Pollen);
+        place_resource(data, {30., 0., 0.}, ResourceBuildingMode::Producer, ResourceType::Pollen)
+            .spawn_time_seconds = NonNegativeFinite<double>::make(.5);
+        place(data, Archetype::Transport, Team::Blue, {0., 4., 0.});
+
+        LevelSim simulation{std::move(data).compile(), *std::pmr::new_delete_resource()};
+        simulation.start();
+        auto const dt{simulation.clock().tick_period()};
+        simulation.advance(dt);
+        ASSERT_EQ(simulation.points(Team::Blue), 2);
+        LevelSimTestAccess::damage_queue(simulation).add(EntityId{1, failed_type}, 1000000, {});
+        simulation.advance(12 * dt);
+        EXPECT_EQ(simulation.points(Team::Blue), 2);
+        EXPECT_TRUE(simulation.read_access().economy().working_routes().empty());
+
+        for (int tick{}; tick < 20 && simulation.points(Team::Blue) < 5; ++tick) {
+            simulation.advance(dt);
+        }
+        EXPECT_EQ(simulation.points(Team::Blue), 5);
+        auto const ship_position{
+            simulation.entity_tables()
+                .locations.const_view<EntityType::Transport>()[EntityId{0, EntityType::Transport}]};
+        EXPECT_NEAR(ship_position.x(), 900., 5.01);
+    }
+}
+
+TEST(Economy, HaulersUseDistinctMatchingRoutesBeforeSharingOne) {
+    auto data{economic_scenario()};
+    place(data, Archetype::PowerNode, Team::Blue, {0., 40., 0.});
+    place(data, Archetype::PowerNode, Team::Blue, {900., 40., 0.});
+    place_resource(data, {}, ResourceBuildingMode::Producer, ResourceType::Honey);
+    place_resource(data, {10., 0., 0.}, ResourceBuildingMode::Consumer, ResourceType::RoyalJelly);
+    place_resource(data, {900., 0., 0.}, ResourceBuildingMode::Producer, ResourceType::RoyalJelly);
+    place_resource(data, {910., 0., 0.}, ResourceBuildingMode::Consumer, ResourceType::Honey);
+    for (int i{}; i < 2; ++i) {
+        place(data, Archetype::Transport, Team::Blue, {0., 3. * i, 0.});
+    }
+    place(data, Archetype::Transport, Team::Blue, {0., 8., 0.}).spawn_time_seconds =
+        NonNegativeFinite<double>::make(.5);
+    LevelSim simulation{std::move(data).compile(), *std::pmr::new_delete_resource()};
+    simulation.start();
+    auto const dt{simulation.clock().tick_period()};
+    simulation.advance(dt);
+    auto const& economy{simulation.read_access().economy()};
+    {
+        auto const routes{economy.working_routes()};
+        ASSERT_EQ(routes.size(), 2u);
+        EXPECT_NE(routes[0].hauler, routes[1].hauler);
+        EXPECT_NE(routes[0].producer, routes[1].producer);
+        EXPECT_NE(routes[0].consumer, routes[1].consumer);
+    }
+    simulation.advance(6 * dt);
+    auto const routes{economy.working_routes()};
+    ASSERT_EQ(routes.size(), 3u);
+    std::size_t shorter_routes{};
+    for (auto const& route : routes) {
+        auto const honey{route.producer == EntityId{0, EntityType::ResourceBuilding} &&
+                         route.consumer == EntityId{3, EntityType::ResourceBuilding}};
+        auto const jelly{route.producer == EntityId{2, EntityType::ResourceBuilding} &&
+                         route.consumer == EntityId{1, EntityType::ResourceBuilding}};
+        EXPECT_TRUE(honey || jelly);
+        shorter_routes += jelly ? 1u : 0u;
+    }
+    EXPECT_EQ(shorter_routes, 2u);
 }
 
 TEST(Economy, TurretCanFireImmediatelyAfterPowerReturns) {
@@ -166,10 +259,11 @@ TEST(Economy, FastFriendlyTransportCrossingCableTakesOneHit) {
     auto data{economic_scenario()};
     data.runtime.economy.link_damage_per_tick = 9;
     data.runtime.economy.connection_range = 1000.f;
-    data.runtime.economy.supply_range = 0.f;
+    data.runtime.economy.supply_range = 1100.f;
     data.runtime.entity_geometry.generator_power_out_socket.location = {3., 0., 100.};
     data.runtime.entity_geometry.relay_power_in_socket.location = {7., 0., 100.};
     data.runtime.entity_geometry.relay_power_out_socket.location = {0., 0., -100.};
+    data.runtime.entity_geometry.resource_building_power_socket.location = {0., 0., 500.};
     place(data, Archetype::PowerNode, Team::Blue, {-400., 0., 0.}).rotation = {0., 90., 0.};
     auto& relay{place(data, Archetype::PowerNode, Team::Blue, {400., 0., 0.})};
     relay.power_node_mode = PowerNodeMode::Relay;
@@ -181,7 +275,7 @@ TEST(Economy, FastFriendlyTransportCrossingCableTakesOneHit) {
         settings::PositiveHealth{Health{100}};
     LevelSim simulation{std::move(data).compile(), *std::pmr::new_delete_resource()};
     auto const links{simulation.read_access().economy().network_links()};
-    ASSERT_EQ(links.size(), 1u);
+    ASSERT_EQ(links.size(), 3u);
     EXPECT_NEAR(links.front().start.y(), 3.f, .001f);
     EXPECT_NEAR(links.front().end.y(), -7.f, .001f);
     simulation.start();
