@@ -20,12 +20,15 @@
 
 namespace ioj::sim {
 class DamageQueue;
+class InfrastructureEntities;
 class LevelReadAccess;
 struct EntityTables;
 struct SpatialQueryManager;
 
 class Economy {
   public:
+    using ResourceTotals = EnumArray<std::uint64_t, Team, ResourceType>;
+
     struct WorkingRoute {
         EntityId hauler;
         EntityId producer;
@@ -46,6 +49,8 @@ class Economy {
     void damage_links(SpatialQueryManager const& spatial, DamageQueue& damage) const;
     auto powered(EntityId entity) const -> bool;
     auto turret_power_changed(EntityId turret) const -> bool;
+    auto stored_quantity(EntityId building) const -> std::uint32_t;
+    auto resource_totals(InfrastructureEntities const& infrastructure) const -> ResourceTotals;
     auto working_routes() const -> std::span<WorkingRoute const> { return working_routes_; }
     auto power_connections() const -> std::span<PowerConnection const> { return links_; }
     auto generator_hops(EntityId node) const -> std::uint32_t;
@@ -109,6 +114,7 @@ class Economy {
     std::pmr::vector<std::uint64_t> changed_turrets_;
     EnumArray<std::pmr::vector<WorldAABB>, EntityType> starting_bounds_;
     std::pmr::vector<double> production_elapsed_;
+    std::pmr::vector<std::uint32_t> stored_quantities_;
     std::pmr::vector<BuildingDock> docks_;
     EnumArray<std::pmr::vector<EntityId>, Team, ResourceType> consumers_;
     TeamArray<std::pmr::vector<EntityId>> matched_producers_;

@@ -203,6 +203,10 @@ TEST(Economy, LoadedHaulerWaitsForMatchingPoweredReplacementAfterRouteLoss) {
         auto const dt{simulation.clock().tick_period()};
         simulation.advance(dt);
         ASSERT_EQ(simulation.points(Team::Blue), 2);
+        auto const level{simulation.read_access()};
+        auto const& economy{level.economy()};
+        auto const totals{[&] { return economy.resource_totals(level.infrastructure()); }};
+        EXPECT_EQ(totals(), Economy::ResourceTotals{});
         LevelSimTestAccess::damage_queue(simulation).add(EntityId{1, failed_type}, 1000000, {});
         simulation.advance(12 * dt);
         EXPECT_EQ(simulation.points(Team::Blue), 2);
@@ -216,6 +220,21 @@ TEST(Economy, LoadedHaulerWaitsForMatchingPoweredReplacementAfterRouteLoss) {
             simulation.entity_tables()
                 .locations.const_view<EntityType::Transport>()[EntityId{0, EntityType::Transport}]};
         EXPECT_NEAR(ship_position.x(), 900., 5.01);
+        EntityId const receiver{2, EntityType::ResourceBuilding};
+        EXPECT_EQ(economy.stored_quantity(receiver), 1u);
+        Economy::ResourceTotals expected{};
+        expected[Team::Blue, ResourceType::Wax] = 1;
+        EXPECT_EQ(totals(), expected);
+
+        auto& damage{LevelSimTestAccess::damage_queue(simulation)};
+        damage.add(EntityId{2, EntityType::PowerNode}, 1000000, {});
+        simulation.advance(2 * dt);
+        EXPECT_FALSE(economy.powered(receiver));
+        EXPECT_EQ(totals(), expected);
+
+        damage.add(receiver, 1000000, {});
+        simulation.advance(dt);
+        EXPECT_EQ(totals(), Economy::ResourceTotals{});
     }
 }
 

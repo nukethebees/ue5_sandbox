@@ -159,6 +159,7 @@ Economy::Economy(EconomySettings const& config,
     , starting_bounds_{make_enum_array<EntityType>(
           [&memory] { return std::pmr::vector<WorldAABB>{&memory}; })}
     , production_elapsed_{&memory}
+    , stored_quantities_{&memory}
     , docks_{&memory}
     , consumers_{make_enum_array<Team, ResourceType>(
           [&memory] { return std::pmr::vector<EntityId>{&memory}; })}
@@ -194,6 +195,20 @@ auto Economy::generator_hops(EntityId node) const -> std::uint32_t {
     return generator_hops_[node.index()];
 }
 
+auto Economy::stored_quantity(EntityId building) const -> std::uint32_t {
+    assert(building.entity_type() == EntityType::ResourceBuilding);
+    return stored_quantities_[building.index()];
+}
+
+auto Economy::resource_totals(InfrastructureEntities const& infrastructure) const
+    -> ResourceTotals {
+    ResourceTotals totals{};
+    for (auto const& building : infrastructure.rows(EntityType::ResourceBuilding)) {
+        totals[building.team, building.resource_type] += stored_quantity(building.id);
+    }
+    return totals;
+}
+
 void Economy::connect(
     EntityId source, EntityId destination, Team team, Vector3f start, Vector3f end) {
     links_.push_back({source, destination});
@@ -227,6 +242,7 @@ void Economy::prepare(LevelReadAccess level, SpatialQueryManager const& spatial)
     }
 
     if (buildings_changed) {
+        stored_quantities_.resize(issued[EntityType::ResourceBuilding]);
         match_buildings(level);
     }
 
@@ -631,6 +647,7 @@ void Economy::run_transports(LevelReadAccess level,
             route.cargo_type = dock.resource_type;
         } else {
             assert(route.cargo_type == dock.resource_type);
+            ++stored_quantities_[target.index()];
             points[ship.team] += settings_.delivery_points;
             route.cargo = Route::Cargo::Empty;
             if (!route.producer.is_valid() ||
