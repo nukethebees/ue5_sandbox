@@ -113,6 +113,40 @@ void draw_economy(sim::tasks::TaskManager const& tasks) {
     ImGui::EndTable();
 }
 
+void draw_faction_aggression(sim::tasks::TaskManager const& tasks) {
+    if (!ImGui::CollapsingHeader("Faction aggression")) {
+        return;
+    }
+
+    ImGui::TextUnformatted("Columns show the attacking team");
+    constexpr auto columns{static_cast<int>(enum_count<Team>()) + 1};
+    auto const& style{ImGui::GetStyle()};
+    auto const row_height{ImGui::GetTextLineHeight() + 2.f * style.CellPadding.y};
+    if (!ImGui::BeginTable("faction-aggression",
+                           columns,
+                           ImGuiTableFlags_SizingFixedFit | ImGuiTableFlags_ScrollX,
+                           {0.f, row_height * columns + style.ScrollbarSize + 2.f})) {
+        return;
+    }
+
+    ImGui::TableSetupColumn("Responding team");
+    for (auto const team : EnumTraits<Team>::values) {
+        ImGui::TableSetupColumn(to_string(team).data());
+    }
+    ImGui::TableHeadersRow();
+
+    auto const& scores{tasks.aggression()};
+    for (auto const responder : EnumTraits<Team>::values) {
+        ImGui::TableNextColumn();
+        ImGui::TextUnformatted(to_string(responder).data());
+        for (auto const attacker : EnumTraits<Team>::values) {
+            ImGui::TableNextColumn();
+            ImGui::Text("%u", scores[responder][attacker]);
+        }
+    }
+    ImGui::EndTable();
+}
+
 void draw_live_counts(sim::EntityLedger const& ledger) {
     auto const& counts{ledger.count_alive_per_team_and_type()};
     constexpr auto columns{static_cast<int>(enum_count<Team>()) + 3};
@@ -337,6 +371,7 @@ void DiagnosticsStats::draw(sim::LevelSim const& level, Clock::time_point now) {
     ImGui::Spacing();
     draw_live_counts(level.entity_ledger());
     draw_economy(level.task_manager());
+    draw_faction_aggression(level.task_manager());
 
     auto const timing_id{ImGui::GetID("grid-query-timing")};
     bool query_timing{storage->GetBool(timing_id)};
