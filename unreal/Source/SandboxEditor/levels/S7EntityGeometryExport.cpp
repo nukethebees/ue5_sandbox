@@ -8,6 +8,7 @@
 #include <SpaceGame/ships/player/TestSpaceShip.h>
 #include <SpaceGame/simulation/LevelCollisionHost.h>
 #include <SpaceGame/simulation/SpaceGameLevelConfig.h>
+#include <SpaceGamePresentation/presentation/LevelActorSettings.h>
 
 #include <SandboxCore/editor_paths.h>
 #include <SandboxCoreEngine/strings.h>
@@ -31,6 +32,7 @@ struct SocketBinding {
     FName name;
     settings::AttachmentTransform Geometry::* transform{};
     float Geometry::* distance{};
+    Vector3f Geometry::* location{};
 };
 
 enum class ExportPolicy { UseDefault, RequireSocket };
@@ -69,6 +71,8 @@ auto read_mesh_contracts(USpaceGameLevelConfig const& config, Geometry* geometry
                     local.location, local.rotation.components, local.scale};
             } else if (geometry && binding.distance) {
                 geometry->*binding.distance = static_cast<float>(point->RelativeLocation.Size());
+            } else if (geometry && binding.location) {
+                geometry->*binding.location = Vector3f{point->RelativeLocation};
             }
         }
     };
@@ -87,6 +91,11 @@ auto read_mesh_contracts(USpaceGameLevelConfig const& config, Geometry* geometry
               config.fighters.mesh,
               RequireSocket,
               {{TEXT("Gun"), nullptr, &Geometry::fighter_fire_point_distance}});
+    read_mesh(
+        TEXT("Turret"),
+        config.turrets.mesh,
+        RequireSocket,
+        {{.name = FTurretConfig::fire_point_socket, .location = &Geometry::turret_fire_point}});
     read_mesh(TEXT("Turret"),
               config.turrets.mesh,
               UseDefault,
@@ -212,7 +221,6 @@ auto export_entity_geometry(FString const& path) -> S7AuthoringResult<void> {
     for (auto const& slot : config->capital_ships.fighter_spawn_slots_relative_transforms) {
         geometry.fighter_launch_slots.push_back(attachment(slot));
     }
-    geometry.turret_fire_point = Vector3f{config->turrets.fire_point_offset.GetLocation()};
     for (auto const& point : config->tube_spinners.fire_point_offsets) {
         geometry.spinner_fire_points.push_back(attachment(point));
     }

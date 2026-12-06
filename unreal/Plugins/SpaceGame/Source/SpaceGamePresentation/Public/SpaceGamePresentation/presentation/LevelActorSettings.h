@@ -63,11 +63,10 @@ USTRUCT(BlueprintType)
 struct SPACEGAMEPRESENTATION_API FTurretConfig {
     GENERATED_BODY()
 
+    inline static FName const fire_point_socket{TEXT("FirePoint")};
+
     UPROPERTY(EditAnywhere, Category = "Visuals")
     TObjectPtr<UStaticMesh> mesh{nullptr};
-
-    UPROPERTY(EditAnywhere, Category = "Combat")
-    FTransform fire_point_offset{FTransform::Identity};
 
     UPROPERTY(EditAnywhere, Category = "Debug")
     FDrawDebugConfig debug_drawer;

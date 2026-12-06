@@ -94,16 +94,12 @@ auto Sim::register_turrets(LevelTurretSpawnEvents::CompactConstView const spawn_
     std::ranges::copy(spawn_data.beam_max_distances(), added.beam_max_distances().begin());
     std::ranges::copy(spawn_data.beam_radii(), added.beam_radii().begin());
     std::ranges::copy(spawn_data.beam_damage_per_second(), added.beam_damage_per_second().begin());
-    auto const weapons{entities.weapons()};
 
     for (std::uint32_t local_index{}; local_index < n_to_add; ++local_index) {
         auto const index{first_new_index + local_index};
         auto const location{vector_at(spawn_data_locations, local_index)};
-        auto const offset{
-            weapons[index] == TurretWeapon::Beam
-                ? rotate_vector(to_quaternion(rotation_at(spawn_data_rotations, local_index)),
-                                config_.fire_point_offset)
-                : config_.fire_point_offset};
+        auto const rotation{to_quaternion(rotation_at(spawn_data_rotations, local_index))};
+        auto const offset{rotate_vector(rotation, config_.fire_point_offset)};
         set_vector(entities_fire_point_locations, index, location + offset);
         entities_teams[index] = spawn_data_teams[local_index];
         entities_laser_damages[index] = spawn_data_laser_damages[local_index];

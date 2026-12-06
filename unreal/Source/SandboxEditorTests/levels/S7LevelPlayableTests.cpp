@@ -124,10 +124,25 @@ TEST_CLASS(S7PlayableLevel, "Sandbox.UnitTests")
         }
         auto& meshes{config->world_meshes};
         auto const original_factory{meshes.points_factory};
+        auto const original_turret{config->turrets.mesh};
+        if (!TestRunner->TestNotNull(TEXT("Load assigned turret mesh"), original_turret.Get())) {
+            return;
+        }
+        auto* const turret_mesh{DuplicateObject(original_turret.Get(), GetTransientPackage())};
+        if (auto* existing_muzzle{turret_mesh->FindSocket(TEXT("FirePoint"))}) {
+            turret_mesh->RemoveSocket(existing_muzzle);
+        }
+
+        auto* const turret_muzzle{NewObject<UStaticMeshSocket>(turret_mesh)};
+        turret_muzzle->SocketName = TEXT("FirePoint");
+        turret_muzzle->RelativeLocation = {180.5, -46.25, 1173.125};
+        turret_mesh->AddSocket(turret_muzzle);
         ON_SCOPE_EXIT {
             meshes.points_factory = original_factory;
+            config->turrets.mesh = original_turret;
         };
         meshes.points_factory = meshes.relay;
+        config->turrets.mesh = turret_mesh;
 
         source_directory_ = FPaths::Combine(
             FPaths::ProjectSavedDir(), TEXT("Automation"), FGuid::NewGuid().ToString());
@@ -170,6 +185,9 @@ TEST_CLASS(S7PlayableLevel, "Sandbox.UnitTests")
             return;
         }
         auto const& geometry{settings->entity_geometry};
+        TestRunner->TestTrue(TEXT("Turret exports the local FirePoint position"),
+                             geometry.turret_fire_point ==
+                                 ioj::Vector3f{turret_muzzle->RelativeLocation});
         auto const matches_socket{[](UStaticMesh const* mesh,
                                      FName name,
                                      ioj::settings::AttachmentTransform const& exported) {
@@ -203,6 +221,14 @@ TEST_CLASS(S7PlayableLevel, "Sandbox.UnitTests")
                                      geometry.relay_power_in_socket);
         TestRunner->TestTrue(TEXT("Generator collision remains independent"),
                              geometry.generator != geometry.relay);
+
+        turret_mesh->RemoveSocket(turret_muzzle);
+        auto const missing_muzzle{ioj::editor::export_entity_geometry(
+            FPaths::Combine(source_directory_, TEXT("missing-muzzle.scm")))};
+        TestRunner->TestTrue(TEXT("Missing FirePoint fails export and identifies the turret mesh"),
+                             !missing_muzzle &&
+                                 missing_muzzle.error().Contains(TEXT("FirePoint")) &&
+                                 missing_muzzle.error().Contains(turret_mesh->GetPathName()));
     }
 
     TEST_METHOD(DefendCapitalStartsWithExportedGeometry)

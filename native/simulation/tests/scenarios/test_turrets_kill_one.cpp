@@ -1,10 +1,13 @@
 #include "../support/simulation_test_support.h"
+#include <ioj/column_math.h>
 #include <ioj/levels/entity_spawn_definition.h>
+#include <ioj/settings/settings.h>
 #include <ioj/sim/collision/world_aabbs.h>
 #include <ioj/sim/lasers/sim.h>
-#include <ioj/sim/testing/entity_observations.h>
+#include <ioj/sim/levels/simulation_settings.h>
 #include <ioj/sim/testing/level_sim_test_access.h>
 #include <ioj/sim/turrets/sim.h>
+#include <ioj/sim/turrets/turret_weapon.h>
 
 #include <memory_resource>
 
@@ -111,6 +114,26 @@ auto make_turret_duel(std::int32_t const laser_damage) -> LevelSimInitData {
     return std::move(data).compile();
 }
 
+TEST(WorldlessSpaceGameSimulation, PitchedProjectileAndBeamTurretsRotateTheAuthoredMuzzleAtSpawn) {
+    settings::Settings settings{};
+    settings.entity_geometry.turret_fire_point = {40.f, 20.f, 150.f};
+    tests::SimulationScenario data;
+    apply_settings(settings, data.runtime);
+    tests::add_turret_spawn(data, {1000.f, 2000.f, 3000.f}, {90.f, 0.f, 0.f}, Team::Blue);
+    data.entities.back().weapon = TurretWeapon::Projectile;
+    tests::add_turret_spawn(data, {1000.f, -2000.f, 3000.f}, {90.f, 0.f, 0.f}, Team::Blue);
+    data.entities.back().weapon = TurretWeapon::Beam;
+
+    LevelSim simulation{std::move(data).compile(), *std::pmr::new_delete_resource()};
+    auto const turrets{simulation.turrets().get_entities()};
+    ASSERT_EQ(turrets.num(), 2u);
+    EXPECT_EQ(turrets.weapons()[0], TurretWeapon::Projectile);
+    EXPECT_EQ(turrets.weapons()[1], TurretWeapon::Beam);
+    auto const muzzles{turrets.view_fire_point_locations().resolve()};
+    EXPECT_LT(size(vector_at(muzzles, 0) - Vector3f{850.f, 2020.f, 3040.f}), .001f);
+    EXPECT_LT(size(vector_at(muzzles, 1) - Vector3f{850.f, -1980.f, 3040.f}), .001f);
+}
+
 TEST(WorldlessSpaceGameSimulation, BeamTurretHeatsOnFractionalHitsAndWaitsForFullCooldown) {
     tests::SimulationScenario data{tests::make_simulation_data(tests::make_fixture())};
     data.runtime.clock_settings.tick_rate = Frequency::make(8);
@@ -180,8 +203,9 @@ TEST(WorldlessSpaceGameSimulation, TurretsLineOfSightBlocking) {
 TEST(WorldlessSpaceGameSimulation, TurretsSearchRequiresLineOfSight) {
     auto const config{tests::make_fixture()};
     tests::SimulationScenario data{tests::make_simulation_data(config)};
+    // Both sight lines clear the firing turret's hull before reaching the central wall.
     std::vector<Vector3f> const locations{
-        {{-1000.f, 0.f, 0.f}}, {{1000.f, 0.f, 0.f}}, {{1000.f, 1000.f, 0.f}}};
+        {{-5000.f, 0.f, 0.f}}, {{5000.f, 0.f, 0.f}}, {{5000.f, 1000.f, 0.f}}};
     std::vector<Team> const teams{Team::Blue, Team::Red, Team::Red};
     add_worldless_turrets(data, locations, teams, 0);
     data.runtime.collision.static_bounds.add({{-100.f, -300.f, -3000.f}}, {{100.f, 300.f, 3000.f}});
@@ -189,19 +213,10 @@ TEST(WorldlessSpaceGameSimulation, TurretsSearchRequiresLineOfSight) {
 
     harness.simulation().start();
     harness.simulation().advance(1.0);
-    auto const targets{harness.simulation().turrets().get_entities().target_ids()};
-    EXPECT_EQ(3, static_cast<std::int32_t>(targets.size())) << "All turret targets are available";
-    if (static_cast<std::int32_t>(targets.size()) != 3) {
-        return;
-    }
-
-    EXPECT_TRUE(targets[0].is_valid()) << "Blue turret selects a visible target";
-    if (targets[0].is_valid()) {
-        EXPECT_LE(ioj::size(Vector3f{{1000.f, 1000.f, 0.f}} -
-                            observe_live_entity(harness.simulation(), targets[0])->location),
-                  1.f)
-            << "Blue turret skips the blocked enemy";
-    }
+    auto const turrets{harness.simulation().turrets().get_entities()};
+    ASSERT_EQ(turrets.num(), 3u);
+    EXPECT_EQ(turrets.target_ids()[0], turrets.entity_ids()[2])
+        << "Blue turret selects the red turret visible past the wall";
 }
 
 TEST(WorldlessSpaceGameSimulation, TurretsKillEnemy) {
