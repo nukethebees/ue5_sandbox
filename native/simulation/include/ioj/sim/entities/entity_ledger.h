@@ -13,6 +13,10 @@
 #include <span>
 #include <vector>
 
+namespace ioj {
+class TeamRelationships;
+}
+
 namespace ioj::sim {
 struct CombatKill {
     EntityId killer;
@@ -38,6 +42,11 @@ class EntityLedger {
                        std::span<EntityId> ids);
     void record_spawns(EntityType type, Team team, Health health, std::span<EntityId> ids);
     void record_unowned_spawns(EntityType type, std::span<EntityId> ids);
+    void record_hull_damage(EntityId victim,
+                            EntityId instigator,
+                            Health loss,
+                            Health maximum,
+                            TeamRelationships const& relationships);
     void record_deaths(EntityDeathInfo::CompactConstView deaths, SimTick tick);
 
     // Index issued identities with history_index(). Unissued slots are unused.
@@ -55,6 +64,9 @@ class EntityLedger {
     auto issued_counts() const noexcept -> EntityTypeSizes const& { return issued_counts_; }
     auto kills(EntityId id) const -> KillCount;
     auto combat_kills() const noexcept -> std::span<CombatKill const> { return combat_kills_; }
+    auto damage_aggression_totals() const noexcept -> EnumArray<double, Team, Team> const& {
+        return damage_aggression_totals_;
+    }
     auto count_alive() const noexcept -> std::int32_t { return statistics_.alive_count(); }
     auto count_alive_per_team_and_type() const noexcept -> EntityCounts const& {
         return statistics_.count_alive_per_team_and_type();
@@ -74,6 +86,7 @@ class EntityLedger {
     // Entity ID -> type offset + ordinal -> fixed history row.
     EntityHistory history_;
     std::pmr::vector<CombatKill> combat_kills_;
+    EnumArray<double, Team, Team> damage_aggression_totals_{};
     EntityTypeSizes issued_counts_{};
     CombatStatistics statistics_;
 };

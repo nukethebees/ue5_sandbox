@@ -146,12 +146,14 @@ void Sim::apply_movement(float const dt,
 }
 
 void Sim::resolve(EntityTables& tables,
-                  DamageQueue const& damage,
+                  DamageResolution const& damage,
                   Health const ceiling,
                   std::pmr::vector<std::uint32_t>& removals,
                   EntityDeathInfo& deaths) {
     auto const healths{tables.health.view<type>()};
-    resolve_damage_events(damage.events_for(type),
+    resolve_damage_events(damage,
+                          type,
+                          config_.health,
                           tables.lookups.for_type(type),
                           tables.locations.rows(type),
                           healths,

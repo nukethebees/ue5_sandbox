@@ -13,7 +13,7 @@ class FrameMemoryResource;
 }
 
 namespace ioj::sim {
-class DamageQueue;
+struct DamageResolution;
 class EntityLedger;
 struct EntityTables;
 struct EntityDeathInfo;
@@ -42,7 +42,7 @@ struct ActionInputs {
 
 struct ResolutionInputs {
     EntityTables& tables;
-    DamageQueue const& damage_queue;
+    DamageResolution const& damage;
     std::pmr::vector<std::uint32_t>& local_indices_to_remove;
     EntityDeathInfo& entity_death_info;
 };

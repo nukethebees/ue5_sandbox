@@ -2,14 +2,27 @@
 
 #include <ioj/frame_array.h>
 #include <ioj/native_soa/storage.h>
+#include <ioj/sim/entities/entity_ledger.h>
 #include <ioj/sim/profiling.h>
 #include <ioj/soa_permutation.h>
 
+#include <algorithm>
 #include <cassert>
 #include <cstddef>
 #include <cstdint>
 
 namespace ioj::sim {
+auto DamageResolution::apply(EntityId victim,
+                             EntityId instigator,
+                             Health current,
+                             Health maximum,
+                             Health::value_type requested) const -> Health {
+    assert(current.value() > 0 && requested > 0);
+    auto const loss{Health{std::min(current.value(), requested)}};
+    ledger.record_hull_damage(victim, instigator, loss, maximum, relationships);
+    return Health{current.value() - requested};
+}
+
 void DamageQueue::reserve_additional(std::size_t const count) {
     auto const size{events_.num()};
     assert(count <= DirectDamageEvents::max_capacity - size);

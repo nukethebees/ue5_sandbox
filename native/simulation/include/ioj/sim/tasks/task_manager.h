@@ -1,5 +1,6 @@
 #pragma once
 
+#include <ioj/enum_array.h>
 #include <ioj/sim/entities/entity_id.h>
 #include <ioj/sim/ordnance/missile_launch.h>
 #include <ioj/sim/tasks/capital_cohesion.h>
@@ -53,6 +54,7 @@ class TaskManager {
     void initialise_influence_grid(settings::InfluenceGrid const& config) {
         influence_grid_.initialise(config);
     }
+    void configure_aggression(double half_life_seconds, double half_saturation);
 
     /* **************************************** */
     // Task registration
@@ -86,6 +88,10 @@ class TaskManager {
     [[nodiscard]] auto economic_stats() const -> TeamArray<EconomicStats> const& {
         return economic_stats_;
     }
+    // Indexed by the team that suffered the losses, then the team responsible.
+    [[nodiscard]] auto aggression() const -> TeamArray<TeamArray<std::uint32_t>> const& {
+        return aggression_;
+    }
     [[nodiscard]] auto capital_cohesion() const -> CapitalCohesion const& {
         return capital_cohesion_;
     }
@@ -108,6 +114,7 @@ class TaskManager {
     };
 
     auto defence_task(Team team, std::size_t cell) -> TaskId;
+    auto update_aggression(TaskAllocationContext ctx) -> EnumArray<double, Team, Team>;
 
     std::pmr::vector<Instruction> instructions_;
 
@@ -115,6 +122,14 @@ class TaskManager {
     std::pmr::vector<TaskValue> task_values_;
     TeamArray<TaskValue> player_kill_values_{};
     TeamArray<EconomicStats> economic_stats_{};
+
+    double aggression_half_life_seconds_{60.};
+    double aggression_half_saturation_{800.};
+    double previous_aggression_time_{};
+    std::size_t accounted_kills_{};
+    EnumArray<double, Team, Team> previous_damage_totals_{};
+    EnumArray<double, Team, Team> aggression_scores_{};
+    TeamArray<TeamArray<std::uint32_t>> aggression_{};
 
     AllocationCountdown allocation_countdown_{initial_allocation_countdown};
     TeamArray<std::pmr::vector<TaskId>> active_tasks_;

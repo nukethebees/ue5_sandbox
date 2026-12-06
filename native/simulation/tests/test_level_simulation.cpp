@@ -9,6 +9,7 @@
 #include <ioj/sim/levels/level_result.h>
 #include <ioj/sim/levels/level_simulation_builder.h>
 #include <ioj/sim/levels/simulation_settings.h>
+#include <ioj/sim/tasks/task_manager.h>
 #include <ioj/sim/testing/entity_observations.h>
 #include <ioj/sim/testing/laser_spawns.h>
 #include <ioj/sim/testing/level_sim_test_access.h>
@@ -73,6 +74,37 @@ auto make_battle() -> SimulationScenario {
                       60.f,
                       60.f,
                       ioj::settings::PositiveHealth::make(ioj::sim::Health{100}));
+    return data;
+}
+
+auto aggression_scenario(double tick_rate, Health fighter_health) -> SimulationScenario {
+    auto data{make_battle_config()};
+    data.runtime.clock_settings.tick_rate = Frequency::make(tick_rate);
+    data.runtime.clock_settings.time_scale = PositiveFinite<double>::make(1.);
+    data.runtime.influence_grid.level_size = {16000.f, 16000.f, 4000.f};
+    data.runtime.influence_grid.cell_size = {4000.f, 4000.f, 4000.f};
+    data.runtime.fighters.speed = 0.f;
+    data.runtime.fighters.laser.damage = 0;
+    data.runtime.fighters.health = settings::PositiveHealth::make(fighter_health);
+    data.runtime.relationships.set(Team::Blue, Team::Red, TeamRelation::Hostile);
+    data.runtime.relationships.set(Team::Blue, Team::Green, TeamRelation::Hostile);
+    data.entities = {
+        {.id = levels::EntityId{"victim"},
+         .archetype = levels::EntityArchetype::Fighter,
+         .team = Team::Blue},
+        {.id = levels::EntityId{"red"},
+         .archetype = levels::EntityArchetype::Transport,
+         .team = Team::Red,
+         .position = {3000., 0., 0.}},
+        {.id = levels::EntityId{"green"},
+         .archetype = levels::EntityArchetype::Transport,
+         .team = Team::Green,
+         .position = {-3000., 0., 0.}},
+        {.id = levels::EntityId{"neutral"},
+         .archetype = levels::EntityArchetype::Transport,
+         .team = Team::Yellow,
+         .position = {0., 3000., 0.}},
+    };
     return data;
 }
 
@@ -611,6 +643,71 @@ TEST(NativeSimulation, RuntimeDefinitionsAndTriggersExecuteInTheirExistingPhases
     EXPECT_EQ(result->winner, Team::Green);
     EXPECT_EQ(result->tick, SimTick{2});
     EXPECT_TRUE(std::ranges::equal(events.tick_end_events(), std::array{start, pause, win}));
+}
+
+TEST(NativeSimulation, AggressionAccumulatesSmallNonfatalHostileHits) {
+    auto data{aggression_scenario(8., Health{1000})};
+    LevelSim simulation{std::move(data).compile(), *std::pmr::new_delete_resource()};
+    simulation.start();
+    auto const dt{simulation.clock().tick_period()};
+    simulation.advance((tasks::TaskManager::allocation_period_ticks - 1) * dt);
+    auto const ids{LevelSimTestAccess::level_entity_ids(simulation)};
+    auto const victim{ids[0]};
+    auto& damage{LevelSimTestAccess::damage_queue(simulation)};
+    for (int hit{}; hit < 10; ++hit) {
+        damage.add(victim, 1, ids[1]);
+    }
+    damage.add(victim, 10, ids[2]);
+    damage.add(victim, 100, ids[3]);
+    damage.add(victim, 100, {});
+    simulation.advance(2 * dt);
+
+    EXPECT_EQ(simulation.entity_tables().health.health(victim), Health{780});
+    EXPECT_TRUE(simulation.entity_ledger().combat_kills().empty());
+    auto const& scores{simulation.task_manager().aggression()};
+    EXPECT_EQ(scores[Team::Blue][Team::Red], 1u);
+    EXPECT_EQ(scores[Team::Blue][Team::Green], 1u);
+    EXPECT_EQ(scores[Team::Blue][Team::Yellow], 0u);
+    EXPECT_EQ(scores[Team::Red][Team::Blue], 0u);
+    EXPECT_EQ(scores[Team::Green][Team::Blue], 0u);
+
+    damage.add(victim, 1000, ids[3]);
+    simulation.advance(tasks::TaskManager::allocation_period_ticks * dt);
+    auto const kills{simulation.entity_ledger().combat_kills()};
+    ASSERT_EQ(kills.size(), 1u);
+    EXPECT_EQ(kills.front().killer, ids[3]);
+    EXPECT_EQ(simulation.task_manager().aggression()[Team::Blue][Team::Yellow], 0u);
+}
+
+TEST(NativeSimulation, AggressionCountsRemainingHullAndOneKillThenHalvesInSimulationTime) {
+    for (double const tick_rate : {8., 16.}) {
+        SCOPED_TRACE(tick_rate);
+        auto data{aggression_scenario(tick_rate, Health{100})};
+        LevelSim simulation{std::move(data).compile(), *std::pmr::new_delete_resource()};
+        simulation.start();
+        auto const dt{simulation.clock().tick_period()};
+        simulation.advance((tasks::TaskManager::allocation_period_ticks - 1) * dt);
+        auto const ids{LevelSimTestAccess::level_entity_ids(simulation)};
+        auto const victim{ids[0]};
+        auto& damage{LevelSimTestAccess::damage_queue(simulation)};
+        damage.add(victim, 24, ids[1]);
+        damage.add(victim, 10000, ids[2]);
+        damage.add(victim, 10000, ids[1]);
+        simulation.advance(2 * dt);
+
+        auto const kills{simulation.entity_ledger().combat_kills()};
+        ASSERT_EQ(kills.size(), 1u);
+        EXPECT_EQ(kills.front().killer, ids[2]);
+        EXPECT_EQ(kills.front().victim, victim);
+        auto const& manager{simulation.task_manager()};
+        EXPECT_EQ(manager.aggression()[Team::Blue][Team::Red], 24u);
+        EXPECT_EQ(manager.aggression()[Team::Blue][Team::Green], 176u);
+        EXPECT_EQ(manager.aggression()[Team::Green][Team::Blue], 0u);
+
+        simulation.advance(60.);
+        EXPECT_EQ(manager.aggression()[Team::Blue][Team::Red], 12u);
+        EXPECT_EQ(manager.aggression()[Team::Blue][Team::Green], 88u);
+    }
 }
 
 TEST(NativeSimulation, KillTaskValuesMergeByTeamAndTargetAcrossDiscoveryPasses) {

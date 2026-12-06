@@ -410,8 +410,9 @@ void Sim::resolve_damage_events(ResolutionInputs const inputs) {
     SANDBOX_PROFILE_SCOPE("fighters::Sim::resolve_damage_events");
 
     auto const healths{inputs.entity_tables.health.view<EntityType::Fighter>()};
-    auto const damage_events{inputs.damage_queue.events_for(EntityType::Fighter)};
-    sim::resolve_damage_events(damage_events,
+    sim::resolve_damage_events(inputs.damage,
+                               EntityType::Fighter,
+                               config_.settings.health,
                                inputs.entity_tables.lookups.for_type(EntityType::Fighter),
                                tables_.locations.rows(EntityType::Fighter),
                                healths,

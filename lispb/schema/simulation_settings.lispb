@@ -168,6 +168,16 @@
     (member player_right_socket ioj::settings::AttachmentTransform :initializer "")
     (projections (cpp))))
 
+(module aggression_settings
+  :header "native/levels/lib/include/ioj/settings/aggression.h"
+  :header-include "ioj/settings/aggression.h"
+  :namespace ioj::settings
+  (record Aggression :comparison equality :generate-member-names true
+    :generate-s7-reader true :generate-s7-writer true :s7-tag "aggression"
+    (member half_life_seconds @settings_positive_double :initializer 60.0)
+    (member half_saturation @settings_positive_double :initializer 800.0)
+    (projections (cpp))))
+
 (module influence_grid_settings
   :header "native/levels/lib/include/ioj/settings/influence_grid.h"
   :header-include "ioj/settings/influence_grid.h"
@@ -260,6 +270,7 @@
     (member tube_spinners ioj::sim::SpinnerSimConfig :initializer "")
     (member collision_grid ioj::sim::OverlapResponseConfig :initializer "")
     (member influence_grid ioj::settings::InfluenceGrid :initializer "")
+    (member aggression ioj::settings::Aggression :initializer "")
     (member debug_window ioj::settings::DebugWindow :initializer "")
     (member hud ioj::sim::HudSettings :initializer "")
     (member presentation ioj::settings::Presentation :initializer "")

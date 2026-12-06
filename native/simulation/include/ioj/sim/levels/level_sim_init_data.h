@@ -1,6 +1,7 @@
 #pragma once
 
 #include <ioj/levels/level_metadata.h>
+#include <ioj/settings/aggression.h>
 #include <ioj/settings/entity_geometry.h>
 #include <ioj/settings/influence_grid.h>
 #include <ioj/settings/tick_settings.h>
@@ -51,6 +52,7 @@ struct LevelSimInitData {
 
     CollisionInitData collision;
     settings::InfluenceGrid influence_grid;
+    settings::Aggression aggression;
     settings::EntityGeometry entity_geometry;
     EconomySettings economy;
     ordnance::Settings ordnance;

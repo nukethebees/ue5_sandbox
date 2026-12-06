@@ -12,9 +12,11 @@
 #include <ioj/sim/expressions/expr_handle.h>
 #include <ioj/sim/infrastructure/economy.h>
 #include <ioj/sim/levels/level_event_manager.h>
+#include <ioj/sim/sim_clock.h>
 #include <ioj/sim/tasks/defence_planner.h>
 #include <ioj/sim/tasks/entity_force.h>
 #include <ioj/sim/tasks/executor_table.h>
+#include <ioj/sim/tasks/kill_points.h>
 #include <ioj/sim/tasks/task_allocation_context.h>
 #include <ioj/team_relationships.h>
 #include <ioj/vector_value_math.h>
@@ -22,6 +24,7 @@
 #include <algorithm>
 #include <array>
 #include <cassert>
+#include <cmath>
 #include <limits>
 #include <memory_resource>
 #include <span>
@@ -59,6 +62,14 @@ TaskManager::TaskManager(std::pmr::memory_resource& resource)
     , capital_repair_tasks_{&resource}
     , missile_orders_{&resource} {
     static_cast<void>(add_task({Instruction::make_idle(), jump_to_idle}));
+}
+void TaskManager::configure_aggression(double half_life_seconds, double half_saturation) {
+    require(std::isfinite(half_life_seconds) && half_life_seconds > 0.,
+            "Aggression half-life must be finite and positive");
+    require(std::isfinite(half_saturation) && half_saturation > 0.,
+            "Aggression half-saturation must be finite and positive");
+    aggression_half_life_seconds_ = half_life_seconds;
+    aggression_half_saturation_ = half_saturation;
 }
 
 /* **************************************** */
@@ -105,22 +116,6 @@ auto TaskManager::add_task(std::initializer_list<Instruction> const instructions
 /* **************************************** */
 namespace task_manager_detail {
 using TaskValue = TaskManager::TaskValue;
-
-inline constexpr auto kill_points{[] {
-    EnumArray<TaskValue, EntityType> points;
-    points[EntityType::CapitalShip] = 8;
-    points[EntityType::Turret] = 3;
-    points[EntityType::PlayerShip] = 2;
-    points[EntityType::Fighter] = 1;
-    points[EntityType::TubeSpinner] = 0;
-    points[EntityType::RepairCraft] = 2;
-    points[EntityType::PowerNode] = 6;
-    points[EntityType::PointsFactory] = 12;
-    points[EntityType::ResourceBuilding] = 8;
-    points[EntityType::Transport] = 4;
-    points[EntityType::MissilePlatform] = 6;
-    return points;
-}()};
 
 struct KillTarget {
     auto value_for(Team const team) const -> TaskValue {
@@ -363,12 +358,13 @@ void value_objectives(TaskAllocationContext const ctx, std::span<KillTarget> con
 
 void plan_missile_orders(TaskAllocationContext ctx,
                          std::span<KillTarget const> targets,
+                         EnumArray<double, Team, Team> const& aggression_multipliers,
                          std::pmr::vector<ordnance::MissileOrder>& orders) {
     auto const& locations{ctx.level.entity_tables().locations};
     auto const& relations{ctx.level.relationships()};
     for (auto const& platform : ctx.ready_platforms) {
         EntityId best{};
-        TaskValue best_value{};
+        double best_priority{};
         bool best_is_scripted{};
         auto best_distance{std::numeric_limits<double>::infinity()};
         for (auto const& target : targets) {
@@ -381,14 +377,17 @@ void plan_missile_orders(TaskAllocationContext ctx,
             if (value <= 0 || (!scripted && best_is_scripted)) {
                 continue;
             }
+            auto const multiplier{scripted ? 1.
+                                           : aggression_multipliers[platform.team, target.owner]};
+            auto const priority{static_cast<double>(value) * multiplier};
             auto const position{locations.const_view(target.id.entity_type())[target.id]};
             auto const distance{size_squared(position - platform.position)};
             if (distance <= platform.range_squared &&
-                ((scripted && !best_is_scripted) || value > best_value ||
-                 (value == best_value &&
+                ((scripted && !best_is_scripted) || priority > best_priority ||
+                 (priority == best_priority &&
                   (distance < best_distance || (distance == best_distance && target.id < best))))) {
                 best = target.id;
-                best_value = value;
+                best_priority = priority;
                 best_is_scripted = scripted;
                 best_distance = distance;
             }
@@ -635,6 +634,7 @@ void plan_squad_orders(std::span<FighterSquad const> squads,
                        std::span<GuardOrder const> guards,
                        std::span<KillObjective*> plan,
                        AttackTier tier,
+                       EnumArray<double, Team, Team> const& aggression_multipliers,
                        TeamRelationships const& relationships) {
     auto const squad_count{squads.size()};
     for (std::size_t index{}; index < squad_count; ++index) {
@@ -664,7 +664,10 @@ void plan_squad_orders(std::span<FighterSquad const> squads,
                 continue;
             }
 
-            auto const priority{static_cast<double>(objective.value(squad.team)) /
+            auto const multiplier{tier == AttackTier::Ordinary
+                                      ? aggression_multipliers[squad.team, objective.owner]
+                                      : 1.};
+            auto const priority{static_cast<double>(objective.value(squad.team)) * multiplier /
                                 (1 + objective.committed[squad.team])};
             if (priority > best_priority) {
                 best_priority = priority;
@@ -711,6 +714,47 @@ auto select_member(KillObjective const& objective,
 }
 }
 
+auto TaskManager::update_aggression(TaskAllocationContext const ctx)
+    -> EnumArray<double, Team, Team> {
+    auto const& ledger{ctx.level.entity_ledger()};
+    auto const& relationships{ctx.level.relationships()};
+    auto const now{ctx.level.clock().simulation_time()};
+    auto const decay{std::exp2(-(now - previous_aggression_time_) / aggression_half_life_seconds_)};
+    previous_aggression_time_ = now;
+
+    auto const kills{ledger.combat_kills()};
+    auto const teams{ledger.history().teams()};
+    EnumArray<double, Team, Team> kill_bonuses{};
+    for (auto const kill : kills.subspan(accounted_kills_)) {
+        auto const victim{teams[ledger.history_index(kill.victim)]};
+        auto const attacker{teams[ledger.history_index(kill.killer)]};
+        kill_bonuses[victim, attacker] +=
+            aggression_points_per_kill_point *
+            static_cast<double>(kill_points[kill.victim.entity_type()]);
+    }
+    accounted_kills_ = kills.size();
+
+    auto const& damage_totals{ledger.damage_aggression_totals()};
+    EnumArray<double, Team, Team> multipliers{};
+    for (auto const victim : EnumTraits<Team>::values) {
+        for (auto const attacker : EnumTraits<Team>::values) {
+            auto& score{aggression_scores_[victim, attacker]};
+            if (victim != attacker && relationships.hostile(victim, attacker)) {
+                auto const damage{damage_totals[victim, attacker] -
+                                  previous_damage_totals_[victim, attacker]};
+                score = std::min(static_cast<double>(std::numeric_limits<std::uint32_t>::max()),
+                                 score * decay + damage + kill_bonuses[victim, attacker]);
+            } else {
+                score = 0.;
+            }
+
+            aggression_[victim][attacker] = static_cast<std::uint32_t>(std::round(score));
+            multipliers[victim, attacker] = 1. + score / (score + aggression_half_saturation_);
+        }
+    }
+    previous_damage_totals_ = damage_totals;
+    return multipliers;
+}
 void TaskManager::allocate(TaskAllocationContext const ctx) {
     missile_orders_.clear();
     --allocation_countdown_;
@@ -730,9 +774,10 @@ void TaskManager::allocate(TaskAllocationContext const ctx) {
 
     auto targets{task_manager_detail::discover_targets(ledger, ctx.scratch_resource)};
     auto const& relationships{ctx.level.relationships()};
+    auto const aggression_multipliers{update_aggression(ctx)};
     task_manager_detail::value_retaliation(ledger, relationships, targets);
     task_manager_detail::value_objectives(ctx, targets);
-    task_manager_detail::plan_missile_orders(ctx, targets, missile_orders_);
+    task_manager_detail::plan_missile_orders(ctx, targets, aggression_multipliers, missile_orders_);
     auto objectives{task_manager_detail::group_objectives(targets, squads, ctx.scratch_resource)};
 
     squad_orders_.resize(squad_count);
@@ -741,8 +786,14 @@ void TaskManager::allocate(TaskAllocationContext const ctx) {
         squad_count, nullptr, &ctx.scratch_resource);
     std::pmr::vector<task_manager_detail::GuardOrder> guards(squad_count, &ctx.scratch_resource);
     using task_manager_detail::AttackTier;
-    task_manager_detail::plan_squad_orders(
-        squads, squad_orders_, objectives, guards, plan, AttackTier::Scripted, relationships);
+    task_manager_detail::plan_squad_orders(squads,
+                                           squad_orders_,
+                                           objectives,
+                                           guards,
+                                           plan,
+                                           AttackTier::Scripted,
+                                           aggression_multipliers,
+                                           relationships);
     auto guard_sites{
         economic_guard_sites(ctx.level, influence_grid_, economic_stats_, ctx.scratch_resource)};
     std::pmr::vector<std::size_t> previous_cells{&ctx.scratch_resource};
@@ -767,8 +818,14 @@ void TaskManager::allocate(TaskAllocationContext const ctx) {
                                               previous_cells,
                                               guards,
                                               economic_stats_);
-    task_manager_detail::plan_squad_orders(
-        squads, squad_orders_, objectives, guards, plan, AttackTier::Ordinary, relationships);
+    task_manager_detail::plan_squad_orders(squads,
+                                           squad_orders_,
+                                           objectives,
+                                           guards,
+                                           plan,
+                                           AttackTier::Ordinary,
+                                           aggression_multipliers,
+                                           relationships);
     auto const repairs{task_manager_detail::plan_repairs(ctx, targets)};
     std::pmr::vector<task_manager_detail::KillTarget*> selected(
         squad_count, nullptr, &ctx.scratch_resource);

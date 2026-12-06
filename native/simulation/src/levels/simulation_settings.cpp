@@ -114,6 +114,7 @@ void apply_settings(settings::Settings const& settings, LevelSimInitData& target
     target.lasers = settings.laser_projectiles;
     target.collision.overlap_response = settings.collision_grid;
     target.influence_grid = settings.influence_grid;
+    target.aggression = settings.aggression;
     target.economy = settings.economy;
     target.ordnance = settings.ordnance;
     target.entity_geometry = settings.entity_geometry;

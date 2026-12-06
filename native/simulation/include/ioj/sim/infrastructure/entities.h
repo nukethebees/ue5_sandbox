@@ -12,7 +12,7 @@
 #include <vector>
 
 namespace ioj::sim {
-class DamageQueue;
+struct DamageResolution;
 struct EntityDeathInfo;
 struct EntityTables;
 struct SpawnContext;
@@ -33,7 +33,7 @@ class InfrastructureEntities {
     auto spawn(EntityType type, InfrastructureSpawn const& spawn, SpawnContext context) -> EntityId;
     void publish(EntityTables& tables) const;
     void resolve(EntityTables& tables,
-                 DamageQueue const& damage,
+                 DamageResolution const& damage,
                  std::span<EntityId const> detonated_mines,
                  EntityDeathInfo& deaths);
     void remove_entities(EntityTables& tables);
@@ -44,6 +44,8 @@ class InfrastructureEntities {
     auto ids(EntityType type) const -> std::span<EntityId const> { return groups_[type].ids; }
     auto teams(EntityType type) const -> std::span<Team const> { return groups_[type].teams; }
   private:
+    auto maximum_health(EntityType type) const -> Health;
+
     struct Group {
         explicit Group(std::pmr::memory_resource& memory)
             : rows{&memory}

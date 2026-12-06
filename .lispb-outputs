@@ -36,6 +36,9 @@ native/levels/lib/include/ioj/levels/logic_payloads.h
 native/levels/lib/include/ioj/levels/logic_payloads_reader.h
 native/levels/lib/include/ioj/levels/team.h
 native/levels/lib/include/ioj/menu/menu_destination.h
+native/levels/lib/include/ioj/settings/aggression.h
+native/levels/lib/include/ioj/settings/aggression_reader.h
+native/levels/lib/include/ioj/settings/aggression_writer.h
 native/levels/lib/include/ioj/settings/application_settings.h
 native/levels/lib/include/ioj/settings/application_settings_reader.h
 native/levels/lib/include/ioj/settings/attack_distance_band.h

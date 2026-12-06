@@ -4,6 +4,7 @@
 #pragma once
 
 #include "ioj/gfx/starfield_settings_writer.h"
+#include "ioj/settings/aggression_writer.h"
 #include "ioj/settings/debug_window_writer.h"
 #include "ioj/settings/entity_geometry_writer.h"
 #include "ioj/settings/influence_grid_writer.h"

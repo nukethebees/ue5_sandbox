@@ -2,6 +2,7 @@
 #include <ioj/sim/deterministic_bias.h>
 #include <ioj/sim/infrastructure/economy.h>
 #include <ioj/sim/ordnance/platforms.h>
+#include <ioj/sim/tasks/task_manager.h>
 #include <ioj/sim/testing/level_sim_test_access.h>
 
 #include <memory_resource>
@@ -120,5 +121,71 @@ TEST(MissilePlatforms, LosingPowerDiscardsChargeAndRestartsTheStaggerOnRepower) 
     platforms.prepare(level, .02f);
     ASSERT_EQ(platforms.ready().size(), 1u);
     EXPECT_EQ(platforms.ready().front().launcher, launcher);
+}
+
+TEST(MissilePlatforms, AggressionGuidesFreeSquadAndPlatformWhileCommittedSquadStaysOnTarget) {
+    auto data{missile_platform_test::scenario()};
+    data.runtime.clock_settings.tick_rate = Frequency::make(8.);
+    data.runtime.ordnance.platform_cooldown = 2.f;
+    data.runtime.fighters.speed = 0.f;
+    data.runtime.fighters.laser.damage = 0;
+    data.runtime.relationships.set(Team::Blue, Team::Green, TeamRelation::Hostile);
+    using Archetype = levels::EntityArchetype;
+    data.entities.push_back({.id = levels::EntityId{"first-target"},
+                             .archetype = Archetype::PointsFactory,
+                             .team = Team::Red,
+                             .position = {2000., 0., 0.}});
+    data.entities.push_back({.id = levels::EntityId{"nearer-free-target"},
+                             .archetype = Archetype::PointsFactory,
+                             .team = Team::Red,
+                             .position = {3000., 0., 0.}});
+    data.entities.push_back({.id = levels::EntityId{"aggressor-factory"},
+                             .archetype = Archetype::PointsFactory,
+                             .team = Team::Green,
+                             .position = {8000., 0., 0.}});
+    data.entities.push_back({.id = levels::EntityId{"attacker"},
+                             .archetype = Archetype::Transport,
+                             .team = Team::Green,
+                             .position = {4000., 500., 0.}});
+    data.entities.push_back({.id = levels::EntityId{"committed"},
+                             .archetype = Archetype::Fighter,
+                             .team = Team::Blue,
+                             .position = {0., 1000., 0.}});
+    data.entities.push_back({.id = levels::EntityId{"reinforcement"},
+                             .archetype = Archetype::Fighter,
+                             .team = Team::Blue,
+                             .position = {90000., 0., 0.},
+                             .spawn_time_seconds = NonNegativeFinite<double>::make(2.)});
+    LevelSim simulation{std::move(data).compile(), *std::pmr::new_delete_resource()};
+    simulation.start();
+    auto const dt{simulation.clock().tick_period()};
+    simulation.advance(dt);
+    auto const& manager{simulation.task_manager()};
+    auto const fighter_order = [&](std::size_t fighter) {
+        auto const executors{
+            simulation.entity_tables().executors.const_view<EntityType::Fighter>()};
+        return manager.instruction(executors.current_instructions[fighter]);
+    };
+    auto const first_order{fighter_order(0)};
+    ASSERT_EQ(first_order.kind(), tasks::InstructionKind::Kill);
+    EXPECT_EQ(first_order.kill(), (EntityId{0, EntityType::PointsFactory}));
+
+    simulation.advance((tasks::TaskManager::allocation_period_ticks - 2) * dt);
+    EntityId const launcher{0, EntityType::MissilePlatform};
+    EntityId const attacker{0, EntityType::Transport};
+    LevelSimTestAccess::damage_queue(simulation).add(launcher, 250, attacker);
+    simulation.advance(2 * dt);
+
+    ASSERT_GT(manager.aggression()[Team::Blue][Team::Green], 0u);
+    EXPECT_EQ(manager.aggression()[Team::Blue][Team::Red], 0u);
+    EXPECT_EQ(fighter_order(0), first_order);
+    auto const reinforced_order{fighter_order(1)};
+    ASSERT_EQ(reinforced_order.kind(), tasks::InstructionKind::Kill);
+    EntityId const aggressive_faction_target{2, EntityType::PointsFactory};
+    EXPECT_EQ(reinforced_order.kill(), aggressive_faction_target);
+    auto const orders{manager.missile_orders()};
+    ASSERT_EQ(orders.size(), 1u);
+    EXPECT_EQ(orders.front().launcher, launcher);
+    EXPECT_EQ(orders.front().target, aggressive_faction_target);
 }
 }

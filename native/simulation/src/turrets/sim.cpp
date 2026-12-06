@@ -253,7 +253,9 @@ void Sim::resolve_damage_events(ResolutionInputs const inputs) {
 
     resolve_beam_contacts(inputs);
     auto const healths{inputs.tables.health.view<EntityType::Turret>()};
-    sim::resolve_damage_events(inputs.damage_queue.events_for(EntityType::Turret),
+    sim::resolve_damage_events(inputs.damage,
+                               EntityType::Turret,
+                               config_.max_health,
                                inputs.tables.lookups.for_type(EntityType::Turret),
                                inputs.tables.locations.rows(EntityType::Turret),
                                healths,

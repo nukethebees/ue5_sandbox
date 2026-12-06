@@ -3,6 +3,8 @@
 #include <ioj/diagnostics.h>
 #include <ioj/sim/entities/entity_life_state.h>
 #include <ioj/sim/entities/unowned_entity_team.h>
+#include <ioj/sim/tasks/kill_points.h>
+#include <ioj/team_relationships.h>
 
 #include <cassert>
 #include <format>
@@ -77,6 +79,27 @@ void EntityLedger::record_spawns(EntityType const type,
 void EntityLedger::record_unowned_spawns(EntityType type, std::span<EntityId> ids) {
     assert(is_unowned(type));
     record_spawns(type, unowned_entity_team, Health{1}, ids);
+}
+void EntityLedger::record_hull_damage(EntityId victim,
+                                      EntityId instigator,
+                                      Health loss,
+                                      Health maximum,
+                                      TeamRelationships const& relationships) {
+    assert(loss.value() > 0 && maximum.value() > 0);
+    if (!instigator.is_valid() || is_unowned(instigator.entity_type()) ||
+        is_unowned(victim.entity_type())) {
+        return;
+    }
+
+    auto const teams{history_.const_view().teams()};
+    auto const victim_team{teams[require_history_index(victim)]};
+    auto const attacker_team{teams[require_history_index(instigator)]};
+    if (victim_team != attacker_team && relationships.hostile(victim_team, attacker_team)) {
+        auto const points{tasks::aggression_points_per_kill_point *
+                          tasks::kill_points[victim.entity_type()]};
+        damage_aggression_totals_[victim_team, attacker_team] +=
+            points * loss.value() / maximum.value();
+    }
 }
 void EntityLedger::record_deaths(EntityDeathInfo::CompactConstView const deaths,
                                  SimTick const tick) {

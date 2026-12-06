@@ -32,6 +32,9 @@
     :tick (tick
       :tick-rate (q 60 Hz)
       :time-scale 1)
+    :aggression (aggression
+      :half-life-seconds (q 60 s)
+      :half-saturation 800)
     :player-ship (player-ship
       :health 1000
       :laser-mode 'double

@@ -147,6 +147,8 @@ Level-authored relationships determine intentional aggression. Power and trade u
 
 On its allocation tick, TaskManager measures living entities into its own tactical grid, smooths the fields, values tasks and allocates squads. Scripted objectives take first call on squads. Economic defence uses projected income from working routes and powered factories, their power dependencies and local threat. Capital cohesion and spare-squad defence consume the completed influence fields. The native player's diagnostics window reads the latest allocation's X-fastest float planes directly from TaskManager.
 
+TaskManager maintains directional aggression scores from attributed hull damage and kills. Scores decay in simulation time and bias ordinary target choices for free squads and ready missile platforms. Existing squad commitments, objective precedence and force budgets are independent of this bias.
+
 Tick-zero initialization can complete the level. Each advance dispatches tick-end events before adding simulation time, including while paused, and after each completed tick. A queued pause remains observable for one advance before a following resume. The first terminal event fixes the result at the current completed tick.
 
 Native can advance several fixed ticks before Unreal receives the next presentation frame. [Level timing](LevelScripts/docs/logic.md)

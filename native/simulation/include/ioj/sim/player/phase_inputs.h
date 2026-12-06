@@ -2,7 +2,7 @@
 #include <ioj/sim/player/player_events.h>
 
 namespace ioj::sim {
-class DamageQueue;
+struct DamageResolution;
 class HealthTable;
 struct EntityDeathInfo;
 }
@@ -20,7 +20,7 @@ struct ActionInputs {
 
 struct ResolutionInputs {
     HealthTable& health_table;
-    DamageQueue const& damage_queue;
+    DamageResolution const& damage;
     EntityDeathInfo& deaths;
 };
 } // namespace ioj::sim::player

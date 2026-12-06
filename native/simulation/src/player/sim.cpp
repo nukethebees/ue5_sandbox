@@ -251,7 +251,7 @@ void Sim::resolve_damage_events(ResolutionInputs const inputs) {
 
     SANDBOX_PROFILE_SCOPE("PlayerShipSim::resolve_damage_events");
 
-    auto const damage_events{inputs.damage_queue.events_for(EntityType::PlayerShip)};
+    auto const damage_events{inputs.damage.queue.events_for(EntityType::PlayerShip)};
     auto& health_table{inputs.health_table};
     auto const original_health{health_table.health(unique_entity_id)};
     auto health{original_health};
@@ -278,7 +278,8 @@ void Sim::resolve_damage_events(ResolutionInputs const inputs) {
             continue;
         }
 
-        health.set_value(health.value() - requested_damage);
+        health = inputs.damage.apply(
+            unique_entity_id, instigators[element], health, max_health_, requested_damage);
         if (is_dead(health)) {
             killer = instigators[element];
         }

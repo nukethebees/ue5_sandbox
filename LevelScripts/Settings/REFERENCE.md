@@ -17,6 +17,7 @@
 | `:tube-spinners` | `SpinnerSimConfig` | |
 | `:collision-grid` | `OverlapResponseConfig` | |
 | `:influence-grid` | `InfluenceGrid` | |
+| `:aggression` | `Aggression` | |
 | `:debug-window` | `DebugWindow` | |
 | `:hud` | `HudSettings` | |
 | `:presentation` | `Presentation` | |
@@ -237,6 +238,13 @@
 | `:capital-maximum-spacing` | `float` | |
 | `:capital-speed` | `float` | |
 | `:fighter-protection-ratio` | `float` | |
+
+## `aggression`
+
+| Member | Type | Enum values |
+| --- | --- | --- |
+| `:half-life-seconds` | `settings_positive_double` | |
+| `:half-saturation` | `settings_positive_double` | |
 
 ## `debug-window`
 

@@ -12,7 +12,7 @@
 #include <vector>
 
 namespace ioj::sim {
-class DamageQueue;
+struct DamageResolution;
 struct EntityDeathInfo;
 struct EntityTables;
 struct SpawnContext;
@@ -50,7 +50,7 @@ struct Sim {
                         collision::EntityAABBs const& bounds,
                         std::pmr::vector<EntityId>& moved);
     void resolve(EntityTables& tables,
-                 DamageQueue const& damage,
+                 DamageResolution const& damage,
                  Health ceiling,
                  std::pmr::vector<std::uint32_t>& removals,
                  EntityDeathInfo& deaths);

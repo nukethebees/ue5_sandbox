@@ -64,6 +64,8 @@ LevelSim::LevelSim(LevelSimInitData data, std::pmr::memory_resource& memory,
     }
 
     task_manager_.initialise_influence_grid(data.influence_grid);
+    task_manager_.configure_aggression(data.aggression.half_life_seconds.get(),
+                                       data.aggression.half_saturation.get());
     initialise_subsystems(data);
 
     spawn_manager_.initialise(event_manager_.spawn_count() +
@@ -462,12 +464,13 @@ void LevelSim::advance_tick(float const tick_period) {
                 assert(std::ranges::all_of(damage_queue_.all_events().const_view().damage_amounts(),
                                            [](auto amount) { return amount >= 0; }));
 
+                DamageResolution const damage{damage_queue_, entity_ledger_, relationships_};
                 capital_ships::ResolutionInputs const capital_inputs{
-                    entity_tables_, damage_queue_, capital_removal_indices, deaths};
+                    entity_tables_, damage, capital_removal_indices, deaths};
                 fighters::ResolutionInputs const fighter_inputs{
-                    entity_tables_, damage_queue_, fighter_removal_indices, deaths};
+                    entity_tables_, damage, fighter_removal_indices, deaths};
                 turrets::ResolutionInputs const turret_inputs{entity_tables_,
-                                                              damage_queue_,
+                                                              damage,
                                                               turret_removal_indices,
                                                               deaths,
                                                               beams_.results(),
@@ -475,17 +478,16 @@ void LevelSim::advance_tick(float const tick_period) {
                                                               phase_memory};
 
                 if constexpr (PlayerState == TickPlayerShipState::PresentAlive) {
-                    player::ResolutionInputs const inputs{
-                        entity_tables_.health, damage_queue_, deaths};
+                    player::ResolutionInputs const inputs{entity_tables_.health, damage, deaths};
                     player::ResolutionInterface{*player_ship_simulation_}.resolve_damage_events(
                         inputs);
                 }
                 capital_ships_phase.resolve_damage_events(capital_inputs);
                 fighters_phase.resolve_damage_events(fighter_inputs);
                 turrets_phase.resolve_damage_events(turret_inputs);
-                infrastructure_.resolve(entity_tables_, damage_queue_, detonated_mines, deaths);
+                infrastructure_.resolve(entity_tables_, damage, detonated_mines, deaths);
                 repair_craft_simulation_.resolve(entity_tables_,
-                                                 damage_queue_,
+                                                 damage,
                                                  capital_ships_simulation_.repair_ceiling(),
                                                  repair_removal_indices,
                                                  deaths);

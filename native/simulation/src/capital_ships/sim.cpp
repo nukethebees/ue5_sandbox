@@ -105,7 +105,9 @@ void Sim::resolve_damage_events(ResolutionInputs const inputs) {
 
     SANDBOX_PROFILE_SCOPE("capital_ships::Sim::resolve_damage_events");
     auto const healths{inputs.tables.health.view<EntityType::CapitalShip>()};
-    sim::resolve_damage_events(inputs.damage_queue.events_for(EntityType::CapitalShip),
+    sim::resolve_damage_events(inputs.damage,
+                               EntityType::CapitalShip,
+                               max_health_,
                                inputs.tables.lookups.for_type(EntityType::CapitalShip),
                                inputs.tables.locations.rows(EntityType::CapitalShip),
                                healths,

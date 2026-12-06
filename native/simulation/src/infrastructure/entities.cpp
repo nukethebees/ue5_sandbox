@@ -78,11 +78,8 @@ void InfrastructureEntities::publish(EntityTables& tables) const {
         auto const& group{groups_[type]};
         auto& lookup{tables.lookups.for_type(type)};
         if (is_damageable(type)) {
-            lookup.publish_rows(group.ids,
-                                group.teams,
-                                tables.health.const_view(type),
-                                type == EntityType::Missile ? missile_health_
-                                                            : default_health(type));
+            lookup.publish_rows(
+                group.ids, group.teams, tables.health.const_view(type), maximum_health(type));
         } else {
             lookup.publish_rows(group.ids, group.teams);
         }
@@ -90,13 +87,19 @@ void InfrastructureEntities::publish(EntityTables& tables) const {
     }
 }
 
+auto InfrastructureEntities::maximum_health(EntityType type) const -> Health {
+    return type == EntityType::Missile ? missile_health_ : default_health(type);
+}
+
 void InfrastructureEntities::resolve(EntityTables& tables,
-                                     DamageQueue const& damage,
+                                     DamageResolution const& damage,
                                      std::span<EntityId const> const detonated_mines,
                                      EntityDeathInfo& deaths) {
     for (auto const type : entity_type_infrastructure_values) {
         if (is_damageable(type)) {
-            resolve_damage_events(damage.events_for(type),
+            resolve_damage_events(damage,
+                                  type,
+                                  maximum_health(type),
                                   tables.lookups.for_type(type),
                                   tables.locations.rows(type),
                                   tables.health.view(type),
