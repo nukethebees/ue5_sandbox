@@ -30,18 +30,15 @@ class FCollisionGridSceneProxy final : public FPrimitiveSceneProxy {
                                       TConstArrayView<FBox3f> const entity_bounds,
                                       TConstArrayView<FBox3f> const static_bounds,
                                       float const collision_bounds_max_draw_distance,
-                                      bool const show_grid,
-                                      bool const show_collision_bounds)
+                                      ioj::FCollisionOverlayVisibility const visibility)
         : FPrimitiveSceneProxy{&component}
         , entity_bounds_{entity_bounds}
         , static_bounds_{static_bounds}
         , line_colour_{line_colour}
         , line_thickness_{line_thickness}
         , collision_bounds_max_draw_distance_{collision_bounds_max_draw_distance}
-        , show_collision_bounds_{show_collision_bounds} {
-        if (show_grid) {
-            grid_lines_ = ioj::make_collision_grid_lines(grid, max_divisions_per_axis);
-        }
+        , show_collision_bounds_{visibility.bounds} {
+        grid_lines_ = ioj::make_collision_grid_lines(grid, max_divisions_per_axis, visibility);
         bWillEverBeLit = false;
     }
 
@@ -171,9 +168,15 @@ class FCollisionGridSceneProxy final : public FPrimitiveSceneProxy {
 
 namespace ioj {
 auto make_collision_grid_lines(sim::collision::CollisionGridSpec const grid,
-                               int32 const max_divisions_per_axis) -> TArray<FCollisionGridLine> {
+                               int32 const max_divisions_per_axis,
+                               FCollisionOverlayVisibility const visibility)
+    -> TArray<FCollisionGridLine> {
     check(max_divisions_per_axis > 0);
     TArray<FCollisionGridLine> lines;
+    if (!visibility.grid && !visibility.world_bounds) {
+        return lines;
+    }
+
     FVector const extent{to_unreal(sim::collision::grid_half_size(grid))};
     std::array<int64, 3> strides{1, 1, 1};
     for (int axis{}; axis < 3; ++axis) {
@@ -199,6 +202,9 @@ auto make_collision_grid_lines(sim::collision::CollisionGridSpec const grid,
         add_line(-extent[u], extent[v]);
         add_line(extent[u], -extent[v]);
         add_line(extent[u], extent[v]);
+        if (!visibility.grid) {
+            continue;
+        }
 
         for (int64 column{strides[u]}; column < width; column += strides[u]) {
             auto const position{static_cast<double>(column) * grid.cell_dimensions[u] - extent[u]};
@@ -244,9 +250,8 @@ void UCollisionGridVisualizationComponent::configure(
     } else {
         grid_ = {};
     }
-    show_grid_ = settings && settings->visibility.grid;
-    show_collision_bounds_ = settings && settings->visibility.bounds;
-    if (!show_collision_bounds_) {
+    visibility_ = settings ? settings->visibility : FCollisionOverlayVisibility{};
+    if (!visibility_.bounds) {
         entity_bounds_.Reset();
     }
     UpdateBounds();
@@ -256,7 +261,7 @@ void UCollisionGridVisualizationComponent::configure(
 
 void UCollisionGridVisualizationComponent::update_entity_bounds(
     presentation::world_aabbs::ConstView const entity_aabbs) {
-    if (!show_collision_bounds_) {
+    if (!visibility_.bounds) {
         return;
     }
 
@@ -293,7 +298,7 @@ void UCollisionGridVisualizationComponent::clear() {
 
 auto UCollisionGridVisualizationComponent::CreateSceneProxy() -> FPrimitiveSceneProxy* {
     auto const has_valid_grid{sim::collision::is_configured(grid_)};
-    if (!has_valid_grid || (!show_grid_ && !show_collision_bounds_)) {
+    if (!has_valid_grid || !visibility_.any()) {
         return nullptr;
     }
 
@@ -305,8 +310,7 @@ auto UCollisionGridVisualizationComponent::CreateSceneProxy() -> FPrimitiveScene
                                         entity_bounds_,
                                         static_bounds_,
                                         collision_bounds_max_draw_distance_,
-                                        show_grid_,
-                                        show_collision_bounds_};
+                                        visibility_};
 }
 
 auto UCollisionGridVisualizationComponent::CalcBounds(FTransform const&) const -> FBoxSphereBounds {

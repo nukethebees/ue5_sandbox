@@ -285,7 +285,7 @@ void US7LevelAuthoringMode::set_collision_overlays(
 void US7LevelAuthoringMode::refresh_collision_preview() {
     grid_lines_.Reset();
     entity_bounds_.Reset();
-    if ((!collision_overlays_.grid && !collision_overlays_.bounds) || !document_.IsValid()) {
+    if (!collision_overlays_.any() || !document_.IsValid()) {
         return;
     }
 
@@ -302,10 +302,8 @@ void US7LevelAuthoringMode::apply_collision_preview(ioj::settings::Settings cons
                TEXT("Invalid S7 collision grid dimensions or cell size."));
         return;
     }
-    if (collision_overlays_.grid) {
-        grid_lines_ = ioj::make_collision_grid_lines(
-            grid, settings.presentation.collision_grid.max_divisions_per_axis);
-    }
+    grid_lines_ = ioj::make_collision_grid_lines(
+        grid, settings.presentation.collision_grid.max_divisions_per_axis, collision_overlays_);
     if (collision_overlays_.bounds) {
         entity_bounds_.Emplace(ioj::sim::make_entity_bounds(settings.entity_geometry));
     }

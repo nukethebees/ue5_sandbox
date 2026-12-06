@@ -12,7 +12,7 @@
 
 (widget-class FS7LevelAuthoringModeToolkit
   (function BuildRoot
-    (params (existing details) (existing grid) (existing bounds))
+    (params (existing details) (existing grid) (existing bounds) (existing world_bounds))
     (vbox
       (auto :padding 2
         (vbox
@@ -35,6 +35,7 @@
             (authoring-action "EditScript" "Edit Level Script"
               (loc "FS7LevelAuthoringModeToolkit" "EditScriptTooltip" "Open the linked .scm file in your external editor.") open_script_editor))
           (authoring-row (existing grid) (existing bounds))
+          (auto :padding 2 (existing world_bounds))
           (auto :padding 2
             (assign script_id_row_ SBox
               (hbox

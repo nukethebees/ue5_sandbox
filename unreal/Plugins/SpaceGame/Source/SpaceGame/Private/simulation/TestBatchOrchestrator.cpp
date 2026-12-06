@@ -256,6 +256,8 @@ auto ATestBatchOrchestrator::initialize_level(presentation::LevelInit const& lev
     collision_grid_settings_.line_colour = to_linear_colour(collision_grid.line_colour);
     collision_grid_settings_.line_thickness = collision_grid.line_thickness;
     collision_grid_settings_.max_divisions_per_axis = collision_grid.max_divisions_per_axis;
+    collision_grid_settings_.visibility.world_bounds =
+        level.setup.video_options.show_world_bounds();
     refresh_collision_grid_visualization();
     if (is_presentation_enabled()) {
         presentation_host_.initialise(
@@ -310,7 +312,7 @@ void ATestBatchOrchestrator::set_collision_overlays(FCollisionOverlayVisibility 
 void ATestBatchOrchestrator::refresh_collision_grid_visualization() {
     TOptional<FCollisionGridVisualizationSettings> settings;
     auto const visibility{collision_grid_settings_.visibility};
-    if ((visibility.grid || visibility.bounds) && is_presentation_enabled() && has_level()) {
+    if (visibility.any() && is_presentation_enabled() && has_level()) {
         settings.Emplace(collision_grid_settings_);
     }
 

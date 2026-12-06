@@ -55,10 +55,14 @@ void FS7LevelAuthoringModeToolkit::Init(TSharedPtr<IToolkitHost> const& toolkit_
         LOCTEXT("ShowBoundsTip",
                 "Draw placed entity boxes in the editor and live collision boxes during Play."),
         &ioj::FCollisionOverlayVisibility::bounds)};
+    auto world_bounds{overlay_checkbox(
+        LOCTEXT("ShowWorldBounds", "Show World Bounds"),
+        LOCTEXT("ShowWorldBoundsTip", "Draw the outer boundary of the level's collision grid."),
+        &ioj::FCollisionOverlayVisibility::world_bounds)};
     content_ =
         SNew(SScrollBox) +
         SScrollBox::Slot()[SlateGenerated::FS7LevelAuthoringModeToolkitBuilder{*this}.BuildRoot(
-            details_.ToSharedRef(), grid, bounds)];
+            details_.ToSharedRef(), grid, bounds, world_bounds)];
 
     refresh();
 }

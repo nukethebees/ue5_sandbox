@@ -270,6 +270,14 @@ TEST_CLASS(S7PlayableLevel, "Sandbox.UnitTests")
         auto capture{[&] { return s7_level_playable_tests::capture_overlay(mode, *world); }};
         mode.set_collision_overlays({});
         TestRunner->TestTrue(TEXT("Hidden overlays draw no lines"), capture().IsEmpty());
+        mode.set_collision_overlays({.world_bounds = true});
+        auto const world_outline{capture()};
+        TestRunner->TestEqual(TEXT("World outline draws twelve edges"), world_outline.Num(), 24);
+        FBox const world_box{world_outline};
+        TestRunner->TestTrue(TEXT("World outline spans the rectangular collision grid"),
+                             world_box.IsValid &&
+                                 world_box.Min == FVector(-1000000., -1000000., -250000.) &&
+                                 world_box.Max == FVector(1000000., 1000000., 250000.));
         mode.set_collision_overlays({.grid = true});
         auto const grid{capture()};
         FBox grid_box{grid};

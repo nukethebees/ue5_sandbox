@@ -95,6 +95,7 @@
     (member motion_blur bool :bits 1 :required true)
     (member show_player_target_lines bool :bits 1)
     (member show_collision_chunks bool :bits 1)
+    (member show_world_bounds bool :bits 1)
     (projections (cpp :storage std::uint8_t)))
   (record VideoSettings :comparison equality :generate-member-names true
     :generate-s7-reader true :generate-s7-writer true :s7-tag "video-settings"

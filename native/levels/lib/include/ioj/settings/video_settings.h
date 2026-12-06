@@ -46,19 +46,24 @@ struct VideoSettingsBitOptions : detail::VideoSettingsBitOptionsBase {
     // show_collision_chunks
     static constexpr PackedField<storage_type, bool, 4, 1> show_collision_chunks_layout{};
 
+    // show_world_bounds
+    static constexpr PackedField<storage_type, bool, 5, 1> show_world_bounds_layout{};
+
     constexpr VideoSettingsBitOptions() noexcept = default;
     constexpr explicit VideoSettingsBitOptions(bool const vsync_value,
                                                bool const bloom_value,
                                                bool const motion_blur_value,
                                                bool const show_player_target_lines_value,
-                                               bool const show_collision_chunks_value) noexcept
+                                               bool const show_collision_chunks_value,
+                                               bool const show_world_bounds_value) noexcept
         : Base{static_cast<storage_type>(
               packed_pack<decltype(vsync_layout)>(vsync_value) |
               packed_pack<decltype(bloom_layout)>(bloom_value) |
               packed_pack<decltype(motion_blur_layout)>(motion_blur_value) |
               packed_pack<decltype(show_player_target_lines_layout)>(
                   show_player_target_lines_value) |
-              packed_pack<decltype(show_collision_chunks_layout)>(show_collision_chunks_value))} {}
+              packed_pack<decltype(show_collision_chunks_layout)>(show_collision_chunks_value) |
+              packed_pack<decltype(show_world_bounds_layout)>(show_world_bounds_value))} {}
 
     [[nodiscard]] constexpr auto
         operator<=>(VideoSettingsBitOptions const&) const noexcept = default;
@@ -92,6 +97,13 @@ struct VideoSettingsBitOptions : detail::VideoSettingsBitOptionsBase {
     }
     constexpr void set_show_collision_chunks(bool const value) noexcept {
         insert<decltype(show_collision_chunks_layout)>(value);
+    }
+
+    [[nodiscard]] constexpr auto show_world_bounds() const noexcept -> bool {
+        return extract<decltype(show_world_bounds_layout)>();
+    }
+    constexpr void set_show_world_bounds(bool const value) noexcept {
+        insert<decltype(show_world_bounds_layout)>(value);
     }
 };
 
@@ -157,6 +169,9 @@ struct RecordSchema<VideoSettings>
                        PackedFieldAccess<&VideoSettingsBitOptions::show_collision_chunks,
                                          &VideoSettingsBitOptions::set_show_collision_chunks,
                                          &VideoSettings::bit_options>,
+                       PackedFieldAccess<&VideoSettingsBitOptions::show_world_bounds,
+                                         &VideoSettingsBitOptions::set_show_world_bounds,
+                                         &VideoSettings::bit_options>,
                        DirectField<&VideoSettings::frame_rate_limit>,
                        DirectField<&VideoSettings::resolution_scale>,
                        DirectField<&VideoSettings::overall_quality>,
@@ -172,7 +187,7 @@ struct RecordSchema<VideoSettings>
                        DirectField<&VideoSettings::shading_quality>> {
     static constexpr std::string_view tag{"video-settings"};
 
-    static constexpr std::array<std::string_view, 20> field_names{
+    static constexpr std::array<std::string_view, 21> field_names{
         "resolution",
         "window-mode",
         "vsync",
@@ -180,6 +195,7 @@ struct RecordSchema<VideoSettings>
         "motion-blur",
         "show-player-target-lines",
         "show-collision-chunks",
+        "show-world-bounds",
         "frame-rate-limit",
         "resolution-scale",
         "",
