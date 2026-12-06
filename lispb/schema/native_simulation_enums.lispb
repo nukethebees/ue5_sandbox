@@ -49,6 +49,7 @@
   :namespace ioj::sim
   (enum PowerNodeMode std::uint8_t
     :native-api true :helpers (to-string traits to-serialized-string try-parse-serialized formatter)
+    :enum-array true
     (value Generator :serialized-name "generator")
     (value Relay :serialized-name "relay")
     (projections (cpp))))

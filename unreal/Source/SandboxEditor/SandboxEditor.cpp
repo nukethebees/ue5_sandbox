@@ -302,8 +302,8 @@ void mark_s7_edit(UObject* object, FName property = NAME_None) {
         return;
     }
 
-    if (property == TEXT("show_supply_range") || property == TEXT("show_connection_range") ||
-        property == TEXT("show_detection_range") || property == TEXT("show_weapon_reach")) {
+    if (property == TEXT("show_connection_range") || property == TEXT("show_detection_range") ||
+        property == TEXT("show_weapon_reach")) {
         return;
     }
 

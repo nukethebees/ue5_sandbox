@@ -932,24 +932,18 @@ TEST_CLASS(S7LevelAuthoring, "Sandbox.UnitTests")
             ioj::EPowerNodeMode mode;
             ioj::ETestTeam team;
             FVector position;
-            float connection_range;
-            float supply_range;
         };
         std::array const power_nodes{
             PowerNodePlacement{ioj::APowerGeneratorProxy::StaticClass(),
                                "north-generator",
                                ioj::EPowerNodeMode::Generator,
                                ioj::ETestTeam::Blue,
-                               {-50000., 20000., 0.},
-                               75000.f,
-                               32000.f},
+                               {-50000., 20000., 0.}},
             PowerNodePlacement{ioj::APowerRelayProxy::StaticClass(),
                                "south-relay",
                                ioj::EPowerNodeMode::Relay,
                                ioj::ETestTeam::Red,
-                               {50000., -20000., 0.},
-                               41000.f,
-                               19000.f},
+                               {50000., -20000., 0.}},
         };
         TestRunner->TestTrue(
             TEXT("The legacy power node is hidden from placement"),
@@ -967,8 +961,6 @@ TEST_CLASS(S7LevelAuthoring, "Sandbox.UnitTests")
             TestRunner->TestTrue(id + TEXT(" spawns with its fixed role"),
                                  proxy->node_mode() == node.mode);
             proxy->set_team(node.team);
-            proxy->connection_range = node.connection_range;
-            proxy->supply_range = node.supply_range;
             set_custom_name(*proxy, FName{*id});
         }
 
@@ -1118,11 +1110,6 @@ TEST_CLASS(S7LevelAuthoring, "Sandbox.UnitTests")
                                  saved->archetype == ioj::levels::EntityArchetype::PowerNode &&
                                      saved->power_node_mode == role &&
                                      saved->team == ioj::to_native(node.team));
-            TestRunner->TestTrue(id + TEXT(" exports its range overrides"),
-                                 saved->connection_range &&
-                                     saved->connection_range->get() == node.connection_range &&
-                                     saved->supply_range &&
-                                     saved->supply_range->get() == node.supply_range);
         }
 
         FString standalone;
@@ -1163,10 +1150,8 @@ TEST_CLASS(S7LevelAuthoring, "Sandbox.UnitTests")
             TestRunner->TestTrue(id + TEXT(" rebuilds with its concrete class and role"),
                                  proxy->GetClass() == node.actor_class &&
                                      proxy->node_mode() == node.mode);
-            TestRunner->TestTrue(id + TEXT(" rebuilds with its team and range overrides"),
-                                 proxy->get_team() == node.team &&
-                                     proxy->connection_range == node.connection_range &&
-                                     proxy->supply_range == node.supply_range);
+            TestRunner->TestTrue(id + TEXT(" rebuilds with its team"),
+                                 proxy->get_team() == node.team);
         }
 
         auto const* wing_binding{binding(document, TEXT("wing"))};

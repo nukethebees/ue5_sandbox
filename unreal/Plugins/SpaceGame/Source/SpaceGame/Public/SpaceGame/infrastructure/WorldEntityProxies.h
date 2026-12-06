@@ -50,32 +50,14 @@ class SPACEGAME_API APowerProxyBase : public ATestFighterProxy {
                                 FLinearColor const& colour) override;
 #endif
 
-  public:
-    UPROPERTY(EditInstanceOnly,
-              Category = "Level Authoring",
-              meta = (ClampMin = "0", DisplayName = "Connection Range (cm)"))
-    TOptional<float> connection_range;
-
-    UPROPERTY(EditInstanceOnly,
-              Category = "Level Authoring",
-              meta = (ClampMin = "0", DisplayName = "Supply Range (cm)"))
-    TOptional<float> supply_range;
-
 #if WITH_EDITORONLY_DATA
-    UPROPERTY(EditInstanceOnly,
-              Category = "Range Preview",
-              meta = (DisplayName = "Show Supply Range"))
-    bool show_supply_range{};
-
+  public:
     UPROPERTY(EditInstanceOnly,
               Category = "Range Preview",
               meta = (DisplayName = "Show Connection Range"))
     bool show_connection_range{};
 
   private:
-    UPROPERTY()
-    TObjectPtr<UStaticMeshComponent> supply_range_preview_;
-
     UPROPERTY()
     TObjectPtr<UStaticMeshComponent> connection_range_preview_;
 #endif

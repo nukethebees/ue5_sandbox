@@ -13,8 +13,9 @@ namespace {
 void power_turret_duel(tests::SimulationScenario& data) {
     data.runtime.economy.link_damage_per_tick = 0;
     data.runtime.relationships.set(Team::Blue, Team::Red, TeamRelation::Hostile);
-    tests::add_test_generator(data, {0.f, -400000.f, 0.f}, Team::Blue, 500000.f);
-    tests::add_test_generator(data, {0.f, 400000.f, 0.f}, Team::Red, 500000.f);
+    data.runtime.economy.generator_connection_range = 500000.f;
+    tests::add_test_generator(data, {0.f, -400000.f, 0.f}, Team::Blue);
+    tests::add_test_generator(data, {0.f, 400000.f, 0.f}, Team::Red);
 }
 
 void add_worldless_turrets(tests::SimulationScenario& data,

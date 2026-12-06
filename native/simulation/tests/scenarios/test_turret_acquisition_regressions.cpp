@@ -32,9 +32,10 @@ void run_worldless_turret_acquisition_regression(
                                 {},
                                 ioj::NonNegative<std::int32_t>::make(0));
     }
-    tests::add_test_generator(data, {0.f, -400000.f, 0.f}, Team::Blue, 600000.f);
+    data.runtime.economy.generator_connection_range = 600000.f;
+    tests::add_test_generator(data, {0.f, -400000.f, 0.f}, Team::Blue);
     if (scenario == TurretAcquisitionRegressionScenario::EnemyOutsideRadius) {
-        tests::add_test_generator(data, {0.f, 400000.f, 0.f}, Team::Red, 600000.f);
+        tests::add_test_generator(data, {0.f, 400000.f, 0.f}, Team::Red);
     }
 
     LevelSim simulation{std::move(data).compile(), *std::pmr::new_delete_resource()};

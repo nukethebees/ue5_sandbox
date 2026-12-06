@@ -1,9 +1,6 @@
 (export level-definition)
 
 (define defaults (module-ref (import-module "Settings/level-defaults.scm") 'game-settings))
-(define units (import-module "Libraries/units.scm"))
-(define q (module-ref units 'q))
-(define m (module-ref units 'm))
 (define level-definition
   (level :id 'relay-raid :title "Relay Raid"
     :description "Destroy the red relay straight ahead with your missile to disable its turret and missile platform. The platform overlooks the guarded blue depots to the west. The red factory to the east has an independent supply."
@@ -17,17 +14,15 @@
         :position '(0 -280000 5000) :rotation '(0 90 0))
 
       (entity :id 'red-generator :archetype 'power-node :team 'red
-        :position '(80000 0 5000) :power-node-mode 'generator
-        :connection-range (q 850 m) :supply-range (q 300 m))
+        :position '(237500 0 5000) :power-node-mode 'generator)
       (entity :id 'red-relay :archetype 'power-node :team 'red
-        :position '(0 0 5000) :power-node-mode 'relay :health 300
-        :connection-range (q 850 m))
+        :position '(0 0 5000) :power-node-mode 'relay :health 300)
       (entity :id 'red-battery :archetype 'static-turret :team 'red
         :position '(-30000 0 5000) :rotation '(0 -90 0))
       (entity :id 'red-launcher :archetype 'missile-platform :team 'red
         :position '(-20000 18000 5000) :rotation '(0 -125 0))
       (entity :id 'red-factory :archetype 'points-factory :team 'red
-        :position '(80000 22000 5000))
+        :position '(237500 22000 5000))
 
       (entity :id 'blue-generator :archetype 'power-node :team 'blue
         :position '(-100000 -90000 10000) :power-node-mode 'generator)

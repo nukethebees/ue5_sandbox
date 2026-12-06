@@ -38,6 +38,6 @@
                     (let ((site (map + position (list 0 0 (q 30 m)))))
                       (loop (cdr remaining) (cons (cons team site) sites)
                         (cons (entity :archetype 'power-node :team team :position site
-                                :power-node-mode 'generator :connection-range 0)
+                                :power-node-mode 'generator)
                               generators)))))
               (loop (cdr remaining) sites generators))))))

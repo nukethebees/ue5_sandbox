@@ -37,17 +37,12 @@ bool AAsteroidProxy::CanEditChange(FProperty const* property) const {
 
 APowerProxyBase::APowerProxyBase() {
 #if WITH_EDITORONLY_DATA
-    auto const create_range_preview{[this](FName name) {
-        auto* component{CreateEditorOnlyDefaultSubobject<UStaticMeshComponent>(name)};
-        if (component) {
-            component->SetupAttachment(RootComponent);
-            editor::configure_range_preview(*component);
-        }
-
-        return component;
-    }};
-    supply_range_preview_ = create_range_preview(TEXT("SupplyRangePreview"));
-    connection_range_preview_ = create_range_preview(TEXT("ConnectionRangePreview"));
+    connection_range_preview_ =
+        CreateEditorOnlyDefaultSubobject<UStaticMeshComponent>(TEXT("ConnectionRangePreview"));
+    if (connection_range_preview_) {
+        connection_range_preview_->SetupAttachment(RootComponent);
+        editor::configure_range_preview(*connection_range_preview_);
+    }
 #endif
 }
 
@@ -67,19 +62,10 @@ void APowerProxyBase::refresh_range_previews(settings::SettingsValues const& set
     auto const centre{GetActorTransform().TransformPositionNoScale(to_unreal(socket.location))};
     auto const alpha{settings.presentation.range_preview.alpha};
 
-    if (supply_range_preview_) {
-        editor::update_range_preview(*supply_range_preview_,
-                                     centre,
-                                     supply_range.Get(settings.economy.default_supply_range(mode)),
-                                     colour,
-                                     alpha,
-                                     show_supply_range);
-    }
-
     if (connection_range_preview_) {
         editor::update_range_preview(*connection_range_preview_,
                                      centre,
-                                     connection_range.Get(settings.economy.connection_range),
+                                     settings.economy.connection_range(mode),
                                      colour,
                                      alpha,
                                      show_connection_range);

@@ -10,9 +10,8 @@
 
 (define economy-settings
   (settings :economy (economy
-    :connection-range (q 1 km)
-    :generator-supply-range (q 2.5 km)
-    :relay-supply-range (q 1 km)
+    :generator-connection-range (q 2.5 km)
+    :relay-connection-range (q 1 km)
     :link-radius (q 10 m)
     :turret-link-radius (q 10 cm)
     :link-damage-per-tick 250

@@ -281,7 +281,8 @@ auto missile_scenario() -> SimulationScenario {
     data.entities.push_back({.id = levels::EntityId{"launcher"},
                              .archetype = Archetype::MissilePlatform,
                              .team = Team::Blue});
-    add_test_generator(data, {0.f, 100.f, 0.f}, Team::Blue, 200.f);
+    data.runtime.economy.generator_connection_range = 200.f;
+    add_test_generator(data, {0.f, 100.f, 0.f}, Team::Blue);
     data.entities.push_back({.id = levels::EntityId{"target"},
                              .archetype = Archetype::PointsFactory,
                              .team = Team::Red,
@@ -432,7 +433,7 @@ TEST(Ordnance, OpposingMissilesCollideEnRouteToTheirTargets) {
                              .team = Team::Red,
                              .position = {60., 0., 0.},
                              .rotation = {0., 180., 0.}});
-    add_test_generator(data, {60.f, 100.f, 0.f}, Team::Red, 200.f);
+    add_test_generator(data, {60.f, 100.f, 0.f}, Team::Red);
     data.entities.push_back({.id = levels::EntityId{"blue-target"},
                              .archetype = Archetype::PointsFactory,
                              .team = Team::Blue,

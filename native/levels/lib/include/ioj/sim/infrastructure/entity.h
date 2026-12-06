@@ -15,7 +15,5 @@ struct InfrastructureEntity {
     PowerNodeMode power_node_mode               : 1 {PowerNodeMode::Generator};
     ResourceBuildingMode resource_building_mode : 1 {ResourceBuildingMode::Consumer};
     ResourceType resource_type                  : 2 {ResourceType::Honey};
-    float connection_range{};
-    float supply_range{};
 };
 }

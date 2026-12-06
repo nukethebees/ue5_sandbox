@@ -10,6 +10,7 @@
 #include "ioj/parse_enum.h"
 
 #include <array>
+#include <cstddef>
 #include <cstdint>
 #include <optional>
 #include <string_view>
@@ -45,6 +46,11 @@ template <>
 struct EnumTraits<sim::PowerNodeMode> {
     static constexpr std::array values{sim::PowerNodeMode::Generator, sim::PowerNodeMode::Relay};
 };
+
+template <>
+[[nodiscard]] constexpr auto enum_count<sim::PowerNodeMode>() noexcept -> std::size_t {
+    return 2ULL;
+}
 
 template <>
 inline constexpr auto enum_strings<sim::PowerNodeMode, Name>{

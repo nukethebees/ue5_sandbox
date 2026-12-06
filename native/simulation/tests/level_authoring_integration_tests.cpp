@@ -101,7 +101,7 @@ TEST(LevelAuthoringIntegration, BigBattleHaulersDeliverOnAllSixteenRoutesBeforeF
     }
 }
 
-TEST(LevelAuthoringIntegration, RelayRaidBlueHaulerDeliversDefaultHoney) {
+TEST(LevelAuthoringIntegration, RelayRaidBlueHaulerDeliversDefaultHoneyAfterRedRelayLoss) {
     auto const path{std::filesystem::path{IOJ_PROJECT_SOURCE_DIR} /
                     "LevelScripts/RelayRaid/RelayRaid.scm"};
     auto const definition{level_reader().read_level_file(path)};
@@ -116,8 +116,26 @@ TEST(LevelAuthoringIntegration, RelayRaidBlueHaulerDeliversDefaultHoney) {
     ASSERT_TRUE(built) << built.error().front();
     auto const tuning{built->economy};
     LevelSim simulation{std::move(*built), *std::pmr::new_delete_resource()};
+    auto const authored_id = [&](char const* name) {
+        auto const& entity{definition->entity(levels::EntityId{name})};
+        auto const index{&entity - definition->entities().data()};
+        return LevelSimTestAccess::level_entity_ids(simulation)[index];
+    };
+    auto const& economy{simulation.read_access().economy()};
+    auto const battery{authored_id("red-battery")};
+    auto const launcher{authored_id("red-launcher")};
+    auto const factory{authored_id("red-factory")};
+    ASSERT_TRUE(economy.powered(battery));
+    ASSERT_TRUE(economy.powered(launcher));
+    ASSERT_TRUE(economy.powered(factory));
+    auto const relay{authored_id("red-relay")};
+    LevelSimTestAccess::damage_queue(simulation)
+        .add(relay, simulation.entity_tables().health.health(relay).value(), authored_id("pilot"));
     simulation.start();
     simulation.advance(2.);
+    EXPECT_FALSE(economy.powered(battery));
+    EXPECT_FALSE(economy.powered(launcher));
+    EXPECT_TRUE(economy.powered(factory));
     EXPECT_EQ(simulation.task_manager().economic_stats()[Team::Blue].working_routes, 1u);
     EXPECT_EQ(simulation.points(Team::Blue), tuning.pickup_points);
 

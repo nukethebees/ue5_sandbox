@@ -54,8 +54,6 @@ struct EntitySpawnDefinition {
     sim::PowerNodeMode power_node_mode{sim::PowerNodeMode::Generator};
     sim::ResourceBuildingMode resource_building_mode{sim::ResourceBuildingMode::Consumer};
     sim::ResourceType resource_type{sim::ResourceType::Honey};
-    std::optional<ioj::NonNegativeFinite<float>> connection_range{};
-    std::optional<ioj::NonNegativeFinite<float>> supply_range{};
 };
 } // namespace ioj::levels
 namespace ioj::s7 {
@@ -75,7 +73,7 @@ template <>
 struct RecordSchema<levels::EntitySpawnDefinition> {
     static constexpr std::string_view tag{"entity"};
 
-    static constexpr std::array<std::string_view, 19> field_names{
+    static constexpr std::array<std::string_view, 17> field_names{
         "id",
         "archetype",
         "team",
@@ -93,8 +91,6 @@ struct RecordSchema<levels::EntitySpawnDefinition> {
         "power-node-mode",
         "resource-building-mode",
         "resource-type",
-        "connection-range",
-        "supply-range",
     };
 
     static constexpr bool writable{true};

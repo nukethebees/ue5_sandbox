@@ -294,10 +294,6 @@ auto collect_editor_scene(ULevel const& level,
                 entity.power_node_mode = actor.node_mode() == EPowerNodeMode::Relay
                                            ? sim::PowerNodeMode::Relay
                                            : sim::PowerNodeMode::Generator;
-                valid = convert(entity.connection_range,
-                                actor.connection_range,
-                                TEXT("connection range")) &&
-                        convert(entity.supply_range, actor.supply_range, TEXT("supply range"));
             } else if constexpr (std::is_same_v<Actor, AResourceBuildingProxy>) {
                 entity.resource_building_mode =
                     actor.resource_building_mode == EResourceBuildingMode::Producer
@@ -778,9 +774,6 @@ auto import_s7_level(ULevel& level, AS7LevelAuthoringDocument& document, Rebuild
                                                                         : ETurretWeapon::Projectile;
                 proxy.set_script_preview_range(entity.beam ? optional(entity.beam->max_distance)
                                                            : TOptional<float>{});
-            } else if constexpr (std::is_same_v<Actor, APowerProxyBase>) {
-                proxy.connection_range = optional(entity.connection_range);
-                proxy.supply_range = optional(entity.supply_range);
             } else if constexpr (std::is_same_v<Actor, AResourceBuildingProxy>) {
                 proxy.resource_building_mode =
                     entity.resource_building_mode == sim::ResourceBuildingMode::Producer

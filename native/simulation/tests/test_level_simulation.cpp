@@ -148,7 +148,8 @@ auto make_scheduled_acquisition_battle() -> SimulationScenario {
                      Team::Blue,
                      settings::PositiveHealth{Health{100}},
                      NonNegative<std::int32_t>{0});
-    add_test_generator(data, {-5000.f, 3000.f, 0.f}, Team::Blue, 10000.f);
+    data.runtime.economy.generator_connection_range = 10000.f;
+    add_test_generator(data, {-5000.f, 3000.f, 0.f}, Team::Blue);
     return data;
 }
 

@@ -140,14 +140,12 @@ auto add_turret_spawn(SimulationScenario& data,
     });
     return index;
 }
-void
-    add_test_generator(SimulationScenario& data, Vector3f location, Team team, float supply_range) {
+void add_test_generator(SimulationScenario& data, Vector3f location, Team team) {
     data.entities.push_back({
         .id = levels::EntityId{"generator-" + std::to_string(data.entities.size())},
         .archetype = levels::EntityArchetype::PowerNode,
         .team = team,
         .position = Vector3d{location},
-        .supply_range = NonNegativeFinite<float>::make(supply_range),
     });
 }
 auto add_spinner_spawn(SimulationScenario& data,

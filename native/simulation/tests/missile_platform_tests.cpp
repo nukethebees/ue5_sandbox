@@ -30,7 +30,8 @@ auto scenario() -> SimulationScenario {
                              .archetype = levels::EntityArchetype::MissilePlatform,
                              .team = Team::Blue,
                              .position = {}});
-    add_test_generator(data, {-500.f, 0.f, 0.f}, Team::Blue, 1000.f);
+    data.runtime.economy.generator_connection_range = 1000.f;
+    add_test_generator(data, {-500.f, 0.f, 0.f}, Team::Blue);
     return data;
 }
 }
@@ -90,7 +91,7 @@ TEST(MissilePlatforms, OrdersHighestValuedHostileInRangeThenFiresOnceWhenAligned
 
 TEST(MissilePlatforms, LosingPowerDiscardsChargeAndRestartsTheStaggerOnRepower) {
     auto data{missile_platform_test::scenario()};
-    add_test_generator(data, {0.f, -500.f, 0.f}, Team::Blue, 1000.f);
+    add_test_generator(data, {0.f, -500.f, 0.f}, Team::Blue);
     data.entities.back().spawn_time_seconds = NonNegativeFinite<double>::make(.6);
     auto settings{data.runtime.ordnance};
     settings.platform_cooldown = 1.f;

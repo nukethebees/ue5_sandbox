@@ -2,6 +2,7 @@
 
 #include "power_kernels.h"
 #include <ioj/column_math.h>
+#include <ioj/enum_array.h>
 #include <ioj/enum_traits.h>
 #include <ioj/quaternion.h>
 #include <ioj/rotator_math.h>
@@ -303,6 +304,12 @@ void Economy::rebuild_power(LevelReadAccess level) {
         powered_[type].assign(economy_detail::word_count(issued[type]), 0);
     }
 
+    EnumArray<float, PowerNodeMode> range_squared;
+    for (auto mode : EnumTraits<PowerNodeMode>::values) {
+        auto const range{settings_.connection_range(mode)};
+        range_squared[mode] = range * range;
+    }
+
     auto const node_locations{tables.locations.const_view(EntityType::PowerNode)};
     auto const node_orientations{tables.orientations.const_view(EntityType::PowerNode)};
     for (std::size_t i{}; i < count; ++i) {
@@ -324,11 +331,11 @@ void Economy::rebuild_power(LevelReadAccess level) {
             }
 
             if (size_squared(node_outputs_[i] - node_inputs_[j]) <=
-                node.connection_range * node.connection_range) {
+                range_squared[node.power_node_mode]) {
                 adjacency_[i * words + j / 64] |= std::uint64_t{1} << (j % 64);
             }
             if (size_squared(node_outputs_[j] - node_inputs_[i]) <=
-                peer.connection_range * peer.connection_range) {
+                range_squared[peer.power_node_mode]) {
                 adjacency_[j * words + i / 64] |= std::uint64_t{1} << (i % 64);
             }
         }
@@ -380,7 +387,7 @@ void Economy::rebuild_power(LevelReadAccess level) {
                 continue;
             }
             auto const distance{size_squared(end - node_outputs_[i])};
-            if (distance <= node.supply_range * node.supply_range &&
+            if (distance <= range_squared[node.power_node_mode] &&
                 (nearest == count || distance < best_distance ||
                  (distance == best_distance && node.id < nodes[nearest].id))) {
                 nearest = i;

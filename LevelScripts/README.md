@@ -63,6 +63,7 @@ Tune the TaskManager grid, capital spacing and fighter protection in [influence.
 
 - Set process and debug flags in [application.scm](Settings/application.scm).
 - Tune gameplay and flight in [simulation.scm](Settings/simulation.scm) and visuals in [presentation.scm](Settings/presentation.scm). Use **Tools → Export Entity Geometry** after changing shared meshes, sockets, or fighter wave size.
+- Generators reach 2.5 km and powered relays reach 1 km by default. Each range covers outgoing connections to relays and powered facilities. Set `:generator-connection-range` and `:relay-connection-range` in the level's economy settings to change them.
 - On generator and relay meshes, place `PowerOut` where outgoing cables start and `PowerIn` where incoming cables attach. The range preview is centred on `PowerOut`. Powered buildings and turrets can use `PowerIn` for their receiving socket.
 - Set factory preferences in [user-defaults.scm](Settings/user-defaults.scm). Edit personal overrides in `Settings/preferences.scm` or use **Options → Apply**. Packaged games store overrides under the local application settings directory in `IsleOfJebbers/Config/`.
 - Reset a category in **Options**, then **Apply**. Controls saves key overrides in the same preferences file.

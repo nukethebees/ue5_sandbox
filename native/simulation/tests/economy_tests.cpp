@@ -13,10 +13,9 @@ namespace ioj::sim::tests {
 namespace {
 using Archetype = levels::EntityArchetype;
 
-void set_power_ranges(EconomySettings& settings, float connection_range, float supply_range) {
-    settings.connection_range = connection_range;
-    settings.generator_supply_range = supply_range;
-    settings.relay_supply_range = supply_range;
+void set_power_ranges(EconomySettings& settings, float generator_range, float relay_range) {
+    settings.generator_connection_range = generator_range;
+    settings.relay_connection_range = relay_range;
 }
 
 auto economic_scenario() -> SimulationScenario {
@@ -27,7 +26,7 @@ auto economic_scenario() -> SimulationScenario {
     data.runtime.influence_grid.cell_size = {1000.f, 1000.f, 1000.f};
     data.runtime.economy.link_radius = 10.f;
     data.runtime.economy.link_damage_per_tick = 0;
-    set_power_ranges(data.runtime.economy, 110.f, 60.f);
+    set_power_ranges(data.runtime.economy, 60.f, 60.f);
     data.runtime.economy.production_period = 1.f;
     data.runtime.economy.factory_points = 5;
     data.runtime.economy.pickup_points = 2;
@@ -66,7 +65,7 @@ auto place_resource(SimulationScenario& data,
 
 TEST(Economy, RelayChainPowersOneTeamAndStopsAfterBothGeneratorsDie) {
     auto data{economic_scenario()};
-    set_power_ranges(data.runtime.economy, 11.f, 6.f);
+    set_power_ranges(data.runtime.economy, 21.f, 11.f);
     auto& geometry{data.runtime.entity_geometry};
     geometry.generator_power_out_socket.location = {0., 2., 0.};
     geometry.relay_power_out_socket.location = {0., 2., 0.};
@@ -78,9 +77,6 @@ TEST(Economy, RelayChainPowersOneTeamAndStopsAfterBothGeneratorsDie) {
         auto& node{place(data, Archetype::PowerNode, Team::Blue, {10. * i, 0., 0.})};
         node.power_node_mode =
             i == 0 || i == second_generator ? PowerNodeMode::Generator : PowerNodeMode::Relay;
-        if (i == 1) {
-            node.connection_range = NonNegativeFinite<float>::make(21.f);
-        }
     }
     place(data, Archetype::PointsFactory, Team::Blue, {2570., 5., 0.});
     place(data, Archetype::PointsFactory, Team::Green, {2570., -3., 0.});
@@ -88,14 +84,14 @@ TEST(Economy, RelayChainPowersOneTeamAndStopsAfterBothGeneratorsDie) {
     LevelSim simulation{std::move(data).compile(), *std::pmr::new_delete_resource()};
     auto const& economy{simulation.read_access().economy()};
     auto const links{economy.network_links()};
-    EXPECT_EQ(links.size(), count + 1);
+    EXPECT_EQ(links.size(), count + 3);
     auto const has_link = [&](Vector3f start, Vector3f end) {
         return std::ranges::any_of(
             links, [&](auto const& link) { return link.start == start && link.end == end; });
     };
     EXPECT_TRUE(has_link({0.f, 2.f, 0.f}, {10.f, 3.f, 0.f}));
-    EXPECT_TRUE(has_link({10.f, 2.f, 0.f}, {20.f, 3.f, 0.f}));
-    EXPECT_TRUE(has_link({10.f, 2.f, 0.f}, {30.f, 3.f, 0.f}));
+    EXPECT_TRUE(has_link({0.f, 2.f, 0.f}, {20.f, 3.f, 0.f}));
+    EXPECT_TRUE(has_link({20.f, 2.f, 0.f}, {10.f, 3.f, 0.f}));
     EXPECT_TRUE(has_link({30.f, 2.f, 0.f}, {20.f, 3.f, 0.f}));
     EXPECT_TRUE(has_link({40.f, 2.f, 0.f}, {30.f, 3.f, 0.f}));
     EXPECT_TRUE(has_link({2570.f, 2.f, 0.f}, {2570.f, 5.f, 1.f}));
@@ -115,17 +111,15 @@ TEST(Economy, RelayChainPowersOneTeamAndStopsAfterBothGeneratorsDie) {
 
 TEST(Economy, RelayRangeExtendsPowerOnlyAfterAGeneratorReachesItsInput) {
     auto data{economic_scenario()};
-    set_power_ranges(data.runtime.economy, 0.f, 6.f);
+    set_power_ranges(data.runtime.economy, 10.f, 150.f);
     data.runtime.entity_geometry.relay_power_in_socket.location = {10., 0., 0.};
     place(data, Archetype::PowerNode, Team::Blue, {});
-    auto& sender{place(data, Archetype::PowerNode, Team::Blue, {100., 0., 0.})};
-    sender.power_node_mode = PowerNodeMode::Relay;
-    sender.connection_range = NonNegativeFinite<float>::make(150.f);
+    place(data, Archetype::PowerNode, Team::Blue, {100., 0., 0.}).power_node_mode =
+        PowerNodeMode::Relay;
     place(data, Archetype::PowerNode, Team::Blue, {240., 0., 0.}).power_node_mode =
         PowerNodeMode::Relay;
-    place(data, Archetype::PointsFactory, Team::Blue, {240., 4., 0.});
+    place(data, Archetype::PointsFactory, Team::Blue, {385., 4., 0.});
     auto& generator{place(data, Archetype::PowerNode, Team::Blue, {120., 0., 0.})};
-    generator.connection_range = NonNegativeFinite<float>::make(10.f);
     generator.spawn_time_seconds = NonNegativeFinite<double>::make(.5);
 
     LevelSim simulation{std::move(data).compile(), *std::pmr::new_delete_resource()};
@@ -153,6 +147,12 @@ TEST(Economy, RelayRangeExtendsPowerOnlyAfterAGeneratorReachesItsInput) {
     };
     EXPECT_TRUE(has_link({120.f, 0.f, 0.f}, {110.f, 0.f, 0.f}));
     EXPECT_TRUE(has_link({100.f, 0.f, 0.f}, {250.f, 0.f, 0.f}));
+    EXPECT_TRUE(has_link({240.f, 0.f, 0.f}, {385.f, 4.f, 0.f}));
+
+    LevelSimTestAccess::damage_queue(simulation).add(sending_relay, 1000000, {});
+    simulation.advance(2 * simulation.clock().tick_period());
+    EXPECT_FALSE(economy.powered(receiving_relay));
+    EXPECT_FALSE(economy.powered(factory));
 }
 
 TEST(Economy, EmptyHaulerWaitsForPoweredConsumerThenDeliversOnce) {
