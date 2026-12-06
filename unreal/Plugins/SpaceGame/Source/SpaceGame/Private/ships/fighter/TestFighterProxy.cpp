@@ -60,6 +60,7 @@ void ATestFighterProxy::refresh_preview() {
         float const rgb[]{colour.R, colour.G, colour.B};
         mesh->SetCustomData(0, rgb, false);
         mesh->MarkRenderStateDirty();
+        refresh_range_previews(*settings, colour);
     }
 #endif
 }

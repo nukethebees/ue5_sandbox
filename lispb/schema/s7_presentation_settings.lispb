@@ -197,16 +197,12 @@
   :header "native/levels/lib/include/ioj/settings/turret_presentation.h"
   :header-include "ioj/settings/turret_presentation.h"
   :namespace ioj::settings
-  (record TurretPresentationBitOptions :layout packed :bits 8
-    (member show_collision bool :bits 1)
-    (projections (cpp :storage std::uint8_t)))
   (record TurretPresentation :comparison equality
     :generate-member-names true
     :generate-s7-reader true :generate-s7-writer true :s7-tag "turrets-presentation"
     (member death_bomb ioj::settings::EnergyBomb :initializer "2000.f, 1.f")
     (member death_effect_offset @native_vector3d :initializer "0., 0., 500." :finite true)
     (member debug_status_text_offset @native_vector3d :initializer "0., 0., 500." :finite true)
-    (member bit_options @TurretPresentationBitOptions :inline-members true :initializer "")
     (projections (cpp))))
 
 (module presentation_soft_target

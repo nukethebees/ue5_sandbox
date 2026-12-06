@@ -23,7 +23,6 @@
 
 #include <Components/InstancedStaticMeshComponent.h>
 #include <Components/SceneComponent.h>
-#include <Components/SphereComponent.h>
 #include <Components/StaticMeshComponent.h>
 #include <CQTest.h>
 #include <Editor.h>
@@ -433,9 +432,17 @@ TEST_CLASS(S7LevelAuthoring, "Sandbox.UnitTests")
                              turret->health == 789 && turret->laser_damage == 321 &&
                                  turret->weapon == ioj::ETurretWeapon::Beam &&
                                  spinner->initial_fire_point == 1);
-        auto const* preview{turret->FindComponentByClass<USphereComponent>()};
+        turret->show_weapon_reach = true;
+        FPropertyChangedEvent range_change{
+            FindFProperty<FProperty>(turret->GetClass(), TEXT("show_weapon_reach"))};
+        turret->PostEditChangeProperty(range_change);
+        auto const* preview{CastChecked<UStaticMeshComponent>(
+            turret->GetDefaultSubobjectByName(TEXT("weapon_reach_preview")))};
         TestRunner->TestTrue(TEXT("Imported beam range preview uses the script override"),
-                             preview && preview->GetUnscaledSphereRadius() == 2300.f);
+                             preview->IsVisibleInEditor() &&
+                                 FMath::IsNearlyEqual(preview->Bounds.BoxExtent.X, 2300., 0.1));
+        TestRunner->TestTrue(TEXT("Showing the range leaves the scene export current"),
+                             ioj::editor::s7_scene_needs_export(document) == false);
         TestRunner->TestTrue(
             TEXT("Import restores the player authoring override"),
             CastChecked<ioj::ATestSpaceShip>(binding(document, TEXT("player"))->actor)

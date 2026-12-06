@@ -443,7 +443,6 @@
 | `:death-bomb` | `EnergyBomb` | |
 | `:death-effect-offset` | `native_vector3d` | |
 | `:debug-status-text-offset` | `native_vector3d` | |
-| `:show-collision` | `bool` | |
 
 ## `entity-overlay`
 

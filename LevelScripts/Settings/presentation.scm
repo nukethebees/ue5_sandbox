@@ -107,7 +107,6 @@
       :turrets (turrets-presentation
         :death-effect-offset (list 0 0 (q 5 m))
         :debug-status-text-offset (list 0 0 (q 5 m))
-        :show-collision #f
         :death-bomb (energy-bomb :radius (q 20 m) :duration (q 1 s) :colour (colour "#76D3FF")
                                  :intensity 20 :outer-wave-multiplier 1 :glare-strength 0.2))
       :entity-overlay (entity-overlay

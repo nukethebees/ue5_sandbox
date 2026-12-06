@@ -1,17 +1,18 @@
 #include "SpaceGame/defences/turrets/TestStaticTurretsProxy.h"
 
 #include "SpaceGameSimulation/support/logging/SandboxLogCategories.h"
+#include <SpaceGame/editor/RangePreview.h>
 #include <SpaceGame/editor/SchemePreviewSettings.h>
 #include <SpaceGamePresentation/entities/TeamColours.h>
 #include <SpaceGamePresentation/entities/TestTeamConversion.h>
 #include <SpaceGamePresentation/presentation/TeamColours.h>
 
 #include <SandboxCoreEngine/actor_utils.h>
+#include <SandboxCoreEngine/VectorConversion.h>
 
 #include <Components/ArrowComponent.h>
 #include <Components/CapsuleComponent.h>
 #include <Components/SceneComponent.h>
-#include <Components/SphereComponent.h>
 #include <Components/StaticMeshComponent.h>
 #include <Engine/World.h>
 #include <EngineUtils.h>
@@ -23,13 +24,11 @@ namespace ioj {
 ATestStaticTurretsProxy::ATestStaticTurretsProxy()
     : mesh{CreateDefaultSubobject<UStaticMeshComponent>(TEXT("mesh"))}
     , collision{CreateDefaultSubobject<UCapsuleComponent>(TEXT("collision"))}
-    , detection{CreateDefaultSubobject<USphereComponent>(TEXT("detection"))}
     , fire_point{CreateDefaultSubobject<UArrowComponent>(TEXT("fire_point"))} {
     RootComponent = CreateDefaultSubobject<USceneComponent>(TEXT("root"));
 
     mesh->SetupAttachment(RootComponent);
     collision->SetupAttachment(RootComponent);
-    detection->SetupAttachment(RootComponent);
     fire_point->SetupAttachment(RootComponent);
 
     PrimaryActorTick.bCanEverTick = false;
@@ -37,7 +36,20 @@ ATestStaticTurretsProxy::ATestStaticTurretsProxy()
 
     configure_component(*mesh);
     configure_component(*collision);
-    configure_component(*detection);
+
+#if WITH_EDITORONLY_DATA
+    auto const create_preview{[this](FName name) {
+        auto* const preview{CreateEditorOnlyDefaultSubobject<UStaticMeshComponent>(name)};
+        if (preview) {
+            preview->SetupAttachment(RootComponent);
+            editor::configure_range_preview(*preview);
+        }
+
+        return preview;
+    }};
+    detection_range_preview = create_preview(TEXT("detection_range_preview"));
+    weapon_reach_preview = create_preview(TEXT("weapon_reach_preview"));
+#endif
 }
 
 void ATestStaticTurretsProxy::OnConstruction(FTransform const& transform) {
@@ -64,23 +76,37 @@ void ATestStaticTurretsProxy::refresh_preview() {
 
     mesh->SetStaticMesh(turret.mesh);
     fire_point->SetRelativeTransform(turret.fire_point_offset);
-    detection->SetRelativeLocation(weapon == ETurretWeapon::Beam
-                                       ? turret.fire_point_offset.GetLocation()
-                                       : FVector::ZeroVector);
 
 #if WITH_EDITOR
-    if (auto const* settings{editor::scheme_preview_settings(GetWorld())}) {
-        auto const& ranges{settings->turrets};
-        auto const radius{weapon == ETurretWeapon::Beam
-                              ? script_preview_range_.Get(ranges.beam.max_distance.get())
-                              : ranges.detection_radius};
-        detection->SetSphereRadius(radius);
-        detection->SetVisibility(settings->presentation.turrets.bit_options.show_collision());
-        if (is_valid(team)) {
-            auto const colour{team_colour(settings->presentation.team_colours, to_native(team))};
-            mesh->SetCustomPrimitiveDataVector3f(0, FVector3f{colour});
-        }
+    auto const* settings{editor::scheme_preview_settings(GetWorld())};
+    if (!settings || !is_valid(team)) {
+        return;
     }
+
+    auto const colour{team_colour(settings->presentation.team_colours, to_native(team))};
+    mesh->SetCustomPrimitiveDataVector3f(0, FVector3f{colour});
+
+    bool const is_beam{weapon == ETurretWeapon::Beam};
+    auto const& ranges{settings->turrets};
+    auto const alpha{settings->presentation.range_preview.alpha};
+    auto const origin{GetActorLocation()};
+    FVector const offset{to_unreal(settings->entity_geometry.turret_fire_point)};
+    auto const muzzle{origin + (is_beam ? GetActorQuat().RotateVector(offset) : offset)};
+    auto const weapon_reach{is_beam ? script_preview_range_.Get(ranges.beam.max_distance.get())
+                                    : ranges.laser.max_distance.get()};
+
+    editor::update_range_preview(*detection_range_preview,
+                                 origin,
+                                 ranges.detection_radius,
+                                 colour,
+                                 alpha,
+                                 show_detection_range && !is_beam);
+    editor::update_range_preview(*weapon_reach_preview,
+                                 muzzle,
+                                 weapon_reach,
+                                 colour,
+                                 alpha,
+                                 show_weapon_reach || (is_beam && show_detection_range));
 #endif
 }
 
@@ -104,7 +130,6 @@ void ATestStaticTurretsProxy::apply_asset_configuration() {
         NSLOCTEXT("TurretProxy", "Apply", "Apply turret configuration")};
     Modify();
     mesh->Modify();
-    detection->Modify();
     fire_point->Modify();
     refresh_preview();
     MarkPackageDirty();

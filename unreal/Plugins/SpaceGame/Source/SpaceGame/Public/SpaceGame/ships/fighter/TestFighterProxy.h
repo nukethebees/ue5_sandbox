@@ -6,11 +6,16 @@
 
 #include "TestFighterProxy.generated.h"
 
+struct FLinearColor;
 class UInstancedStaticMeshComponent;
 class UStaticMesh;
 
 namespace ioj {
 class USpaceGameLevelConfig;
+
+namespace settings {
+struct SettingsValues;
+}
 
 UCLASS(meta = (DisplayName = "Fighter Proxy"))
 class SPACEGAME_API ATestFighterProxy : public AActor {
@@ -43,6 +48,7 @@ class SPACEGAME_API ATestFighterProxy : public AActor {
     void OnConstruction(FTransform const& transform) override;
 #if WITH_EDITOR
     void PostRegisterAllComponents() override;
+    virtual void refresh_range_previews(settings::SettingsValues const&, FLinearColor const&) {}
 #endif
     UPROPERTY()
     TObjectPtr<UInstancedStaticMeshComponent> mesh;

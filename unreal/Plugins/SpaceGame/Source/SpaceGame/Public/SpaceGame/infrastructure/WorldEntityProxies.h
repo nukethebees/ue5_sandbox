@@ -4,6 +4,8 @@
 
 #include "WorldEntityProxies.generated.h"
 
+class UStaticMeshComponent;
+
 namespace ioj {
 UENUM()
 enum class EPowerNodeMode : uint8 { Generator, Relay };
@@ -33,6 +35,17 @@ class SPACEGAME_API AAsteroidProxy : public ATestFighterProxy {
 UCLASS(meta = (DisplayName = "Power Node Proxy"))
 class SPACEGAME_API APowerNodeProxy : public ATestFighterProxy {
     GENERATED_BODY()
+
+  public:
+    APowerNodeProxy();
+
+  private:
+    auto preview_mesh(USpaceGameLevelConfig const& config) const -> UStaticMesh* override;
+#if WITH_EDITOR
+    void refresh_range_previews(settings::SettingsValues const& settings,
+                                FLinearColor const& colour) override;
+#endif
+
   public:
     UPROPERTY(EditInstanceOnly, Category = "Level Authoring")
     EPowerNodeMode power_node_mode{EPowerNodeMode::Generator};
@@ -46,8 +59,25 @@ class SPACEGAME_API APowerNodeProxy : public ATestFighterProxy {
               Category = "Level Authoring",
               meta = (ClampMin = "0", DisplayName = "Supply Range (cm)"))
     TOptional<float> supply_range;
+
+#if WITH_EDITORONLY_DATA
+    UPROPERTY(EditInstanceOnly,
+              Category = "Range Preview",
+              meta = (DisplayName = "Show Supply Range"))
+    bool show_supply_range{};
+
+    UPROPERTY(EditInstanceOnly,
+              Category = "Range Preview",
+              meta = (DisplayName = "Show Connection Range"))
+    bool show_connection_range{};
+
   private:
-    auto preview_mesh(USpaceGameLevelConfig const& config) const -> UStaticMesh* override;
+    UPROPERTY()
+    TObjectPtr<UStaticMeshComponent> supply_range_preview_;
+
+    UPROPERTY()
+    TObjectPtr<UStaticMeshComponent> connection_range_preview_;
+#endif
 };
 
 UCLASS(meta = (DisplayName = "Points Factory Proxy"))

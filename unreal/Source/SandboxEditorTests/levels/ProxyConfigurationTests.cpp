@@ -4,8 +4,10 @@
 #include <SpaceGame/ships/capital/TestCapitalShipProxy.h>
 #include <SpaceGame/simulation/SpaceGameLevelConfig.h>
 
+#include <SandboxCoreEngine/VectorConversion.h>
+
 #include <Components/ArrowComponent.h>
-#include <Components/SphereComponent.h>
+#include <Components/StaticMeshComponent.h>
 #include <CQTest.h>
 #include <Editor.h>
 #include <Engine/World.h>
@@ -171,19 +173,34 @@ TEST_CLASS(ProxyConfiguration, "SandboxEditor.Authoring")
         auto const* settings{ioj::editor::scheme_preview_settings(world)};
         check(settings);
         second->weapon = ioj::ETurretWeapon::Beam;
+        first->show_detection_range = true;
+        second->show_detection_range = true;
+        second->show_weapon_reach = true;
         config->turrets.fire_point_offset = FTransform{FVector{100., 200., 300.}};
         invoke(*first, TEXT("apply_asset_configuration_to_all_instances"));
         for (auto* const proxy : {first, second}) {
-            auto const* preview{proxy->FindComponentByClass<USphereComponent>()};
-            TestRunner->TestEqual(TEXT("Turret preview uses its selected weapon range"),
-                                  preview->GetUnscaledSphereRadius(),
-                                  proxy == second ? settings->turrets.beam.max_distance.get()
-                                                  : settings->turrets.detection_radius);
-            TestRunner->TestTrue(TEXT("Beam range is measured from the muzzle"),
-                                 preview->GetRelativeLocation().Equals(
-                                     proxy == second
-                                         ? config->turrets.fire_point_offset.GetLocation()
-                                         : FVector::ZeroVector));
+            auto const* detection{CastChecked<UStaticMeshComponent>(
+                proxy->GetDefaultSubobjectByName(TEXT("detection_range_preview")))};
+            auto const* reach{CastChecked<UStaticMeshComponent>(
+                proxy->GetDefaultSubobjectByName(TEXT("weapon_reach_preview")))};
+            auto const beam{proxy == second};
+            auto const* preview{beam ? reach : detection};
+            TestRunner->TestTrue(TEXT("Only one range shell is visible"),
+                                 detection->IsVisibleInEditor() == !beam &&
+                                     reach->IsVisibleInEditor() == beam);
+            TestRunner->TestTrue(
+                TEXT("Turret preview uses its selected weapon range"),
+                FMath::IsNearlyEqual(
+                    preview->Bounds.BoxExtent.X,
+                    static_cast<double>(beam ? settings->turrets.beam.max_distance.get()
+                                             : settings->turrets.detection_radius),
+                    0.1));
+            TestRunner->TestTrue(
+                TEXT("Beam range is measured from the muzzle"),
+                preview->GetRelativeLocation().Equals(
+                    proxy == second
+                        ? FVector{ioj::to_unreal(settings->entity_geometry.turret_fire_point)}
+                        : FVector::ZeroVector));
             TestRunner->TestTrue(
                 TEXT("Current turret fire point applied"),
                 proxy->FindComponentByClass<UArrowComponent>()->GetRelativeTransform().Equals(

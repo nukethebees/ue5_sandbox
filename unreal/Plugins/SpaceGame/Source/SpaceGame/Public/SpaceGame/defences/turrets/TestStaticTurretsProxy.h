@@ -10,7 +10,6 @@
 
 class UStaticMeshComponent;
 class UCapsuleComponent;
-class USphereComponent;
 class USceneComponent;
 class UArrowComponent;
 
@@ -60,9 +59,6 @@ class ATestStaticTurretsProxy : public AActor {
     TObjectPtr<UCapsuleComponent> collision{nullptr};
 
     UPROPERTY(EditAnywhere, Category = "Proxy")
-    TObjectPtr<USphereComponent> detection{nullptr};
-
-    UPROPERTY(EditAnywhere, Category = "Proxy")
     TObjectPtr<UArrowComponent> fire_point{nullptr};
 
     UPROPERTY(EditAnywhere, Category = "Level Authoring")
@@ -70,6 +66,16 @@ class ATestStaticTurretsProxy : public AActor {
 
   public:
 #if WITH_EDITORONLY_DATA
+    UPROPERTY(EditInstanceOnly,
+              Category = "Range Preview",
+              meta = (DisplayName = "Show Detection Range"))
+    bool show_detection_range{false};
+
+    UPROPERTY(EditInstanceOnly,
+              Category = "Range Preview",
+              meta = (DisplayName = "Show Weapon Reach"))
+    bool show_weapon_reach{false};
+
     UPROPERTY(EditInstanceOnly, Category = "Level Authoring", meta = (DisplayName = "Custom Name"))
     FName custom_name{NAME_None};
 
@@ -96,8 +102,15 @@ class ATestStaticTurretsProxy : public AActor {
               meta = (ClampMin = "0", EditCondition = "weapon == ETurretWeapon::Projectile"))
     TOptional<int32> laser_damage;
 
-#if WITH_EDITOR
   private:
+#if WITH_EDITORONLY_DATA
+    UPROPERTY(Transient)
+    TObjectPtr<UStaticMeshComponent> detection_range_preview{nullptr};
+
+    UPROPERTY(Transient)
+    TObjectPtr<UStaticMeshComponent> weapon_reach_preview{nullptr};
+#endif
+#if WITH_EDITOR
     TOptional<float> script_preview_range_;
 #endif
 };
