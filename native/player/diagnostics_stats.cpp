@@ -342,7 +342,7 @@ void draw_live_counts(sim::EntityLedger const& ledger) {
         return;
     }
 
-    ImGui::TableSetupColumn("Live entities");
+    ImGui::TableSetupColumn("Entity type");
     for (auto const team : EnumTraits<Team>::values) {
         ImGui::TableSetupColumn(to_string(team).data());
     }
@@ -543,6 +543,8 @@ void DiagnosticsStats::draw(sim::LevelSim const& level,
     if (!player) {
         draw_selected_entity(level, selected_entity);
     }
+
+    ImGui::SeparatorText("Team scores");
     ImGui::BeginGroup();
     draw_team_kills(level, player);
     ImGui::EndGroup();
@@ -567,7 +569,7 @@ void DiagnosticsStats::draw(sim::LevelSim const& level,
         in_transit = access.economy().transit_totals(access.infrastructure());
     }
 
-    ImGui::Spacing();
+    ImGui::SeparatorText("Live entities");
     draw_live_counts(level.entity_ledger());
     draw_economy(level.task_manager());
     draw_resources(access, resource_totals, in_transit);
