@@ -17,8 +17,8 @@ namespace ioj {
         case ETestTeam::Blue: {
             return ::ioj::Team::Blue;
         }
-        case ETestTeam::Orange: {
-            return ::ioj::Team::Orange;
+        case ETestTeam::Magenta: {
+            return ::ioj::Team::Magenta;
         }
         case ETestTeam::Yellow: {
             return ::ioj::Team::Yellow;
@@ -42,8 +42,8 @@ namespace ioj {
         case ::ioj::Team::Blue: {
             return ETestTeam::Blue;
         }
-        case ::ioj::Team::Orange: {
-            return ETestTeam::Orange;
+        case ::ioj::Team::Magenta: {
+            return ETestTeam::Magenta;
         }
         case ::ioj::Team::Yellow: {
             return ETestTeam::Yellow;
@@ -57,7 +57,7 @@ static_assert(static_cast<int>(ETestTeam::White) == static_cast<int>(::ioj::Team
 static_assert(static_cast<int>(ETestTeam::Red) == static_cast<int>(::ioj::Team::Red));
 static_assert(static_cast<int>(ETestTeam::Green) == static_cast<int>(::ioj::Team::Green));
 static_assert(static_cast<int>(ETestTeam::Blue) == static_cast<int>(::ioj::Team::Blue));
-static_assert(static_cast<int>(ETestTeam::Orange) == static_cast<int>(::ioj::Team::Orange));
+static_assert(static_cast<int>(ETestTeam::Magenta) == static_cast<int>(::ioj::Team::Magenta));
 static_assert(static_cast<int>(ETestTeam::Yellow) == static_cast<int>(::ioj::Team::Yellow));
 
 } // namespace ioj

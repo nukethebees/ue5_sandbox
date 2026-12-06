@@ -350,7 +350,7 @@
 | `:red` | `native_vector_3f` | |
 | `:green` | `native_vector_3f` | |
 | `:blue` | `native_vector_3f` | |
-| `:orange` | `native_vector_3f` | |
+| `:magenta` | `native_vector_3f` | |
 | `:yellow` | `native_vector_3f` | |
 
 ## `spark-renderer`

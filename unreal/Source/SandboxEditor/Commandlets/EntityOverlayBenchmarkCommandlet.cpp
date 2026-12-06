@@ -25,7 +25,7 @@ auto make_team_colours() -> ioj::TeamArray<ioj::ui::Color4f> {
     colours[ioj::Team::Red] = {1.f, 0.f, 0.f, 1.f};
     colours[ioj::Team::Green] = {0.f, 1.f, 0.f, 1.f};
     colours[ioj::Team::Blue] = {0.f, 0.f, 1.f, 1.f};
-    colours[ioj::Team::Orange] = {1.f, 0.35f, 0.f, 1.f};
+    colours[ioj::Team::Magenta] = {1.f, 0.f, 1.f, 1.f};
     colours[ioj::Team::Yellow] = {1.f, 1.f, 0.f, 1.f};
     return colours;
 }

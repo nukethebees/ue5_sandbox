@@ -150,7 +150,7 @@
     (member red @native_vector_3f :initializer "1., 0., 0." :finite true)
     (member green @native_vector_3f :initializer "0., 1., 0." :finite true)
     (member blue @native_vector_3f :initializer "0., 0., 1." :finite true)
-    (member orange @native_vector_3f :initializer "0.43965717f, 0.22696587f, 0.f" :finite true)
+    (member magenta @native_vector_3f :initializer "1.f, 0.f, 1.f" :finite true)
     (member yellow @native_vector_3f :initializer "1., 1., 0." :finite true)
     (projections (cpp))))
 

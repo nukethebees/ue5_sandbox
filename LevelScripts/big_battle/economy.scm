@@ -47,5 +47,5 @@
     (trade-site 'blue   'satellite '(7500 11900 2000)   'wax 'royal-jelly)
     (trade-site 'green  'hub       '(-2200 3900 600)    'honey 'pollen)
     (trade-site 'green  'satellite '(-12500 7400 700)   'wax 'royal-jelly)
-    (trade-site 'orange 'hub       '(7900 -8700 1500)   'honey 'pollen)
-    (trade-site 'orange 'satellite '(7800 -12500 2000)  'wax 'royal-jelly)))
+    (trade-site 'magenta 'hub       '(7900 -8700 1500)   'honey 'pollen)
+    (trade-site 'magenta 'satellite '(7800 -12500 2000)  'wax 'royal-jelly)))

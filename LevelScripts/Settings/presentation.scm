@@ -24,7 +24,7 @@
         :red (colour "#FF0000")
         :green (colour "#00FF00")
         :blue (colour "#0000FF")
-        :orange (colour "#B18300")
+        :magenta (colour "#FF00FF")
         :yellow (colour "#A855F7"))
       :sparks (spark-renderer
         :capacity 100000

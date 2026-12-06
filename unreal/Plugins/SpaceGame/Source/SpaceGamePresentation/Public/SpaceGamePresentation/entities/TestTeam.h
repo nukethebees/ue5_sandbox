@@ -15,7 +15,7 @@ enum class ETestTeam : uint8 {
     Red = 1,
     Green = 2,
     Blue = 3,
-    Orange = 4,
+    Magenta = 4,
     Yellow = 5,
 };
 

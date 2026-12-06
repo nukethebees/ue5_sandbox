@@ -105,7 +105,7 @@ TEST(LevelAuthoringIntegration, BigBattleSharesOneRoyalJellySourceBetweenFourFle
             ++consumers[building.team];
         }
     }
-    constexpr std::array teams{Team::Blue, Team::Red, Team::Green, Team::Orange};
+    constexpr std::array teams{Team::Blue, Team::Red, Team::Green, Team::Magenta};
     for (auto team : teams) {
         EXPECT_EQ(consumers[team], 1u) << static_cast<int>(team);
     }

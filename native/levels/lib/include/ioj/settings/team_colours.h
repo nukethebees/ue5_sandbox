@@ -16,7 +16,7 @@ struct TeamColours {
         "red",
         "green",
         "blue",
-        "orange",
+        "magenta",
         "yellow",
     };
 
@@ -26,7 +26,7 @@ struct TeamColours {
     Vector3f red{1., 0., 0.};
     Vector3f green{0., 1., 0.};
     Vector3f blue{0., 0., 1.};
-    Vector3f orange{0.43965717f, 0.22696587f, 0.f};
+    Vector3f magenta{1.f, 0.f, 1.f};
     Vector3f yellow{1., 1., 0.};
 };
 } // namespace ioj::settings
@@ -40,7 +40,7 @@ struct RecordSchema<settings::TeamColours> {
         "red",
         "green",
         "blue",
-        "orange",
+        "magenta",
         "yellow",
     };
 

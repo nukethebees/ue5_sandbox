@@ -13,7 +13,7 @@ inline auto make_team_colour_cache(settings::TeamColours const& colours)
     result[Team::Red] = to_linear_colour(colours.red);
     result[Team::Green] = to_linear_colour(colours.green);
     result[Team::Blue] = to_linear_colour(colours.blue);
-    result[Team::Orange] = to_linear_colour(colours.orange);
+    result[Team::Magenta] = to_linear_colour(colours.magenta);
     result[Team::Yellow] = to_linear_colour(colours.yellow);
     return result;
 }

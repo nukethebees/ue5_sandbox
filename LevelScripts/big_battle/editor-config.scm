@@ -139,39 +139,39 @@
       :position '(-1210000 770000 70000)
       :power-node-mode 'relay)
     (entity
-      :id 'orange-hub-generator
+      :id 'magenta-hub-generator
       :archetype 'power-node
-      :team 'orange
+      :team 'magenta
       :position '(790000 -822000 150000)
       :power-node-mode 'generator)
     (entity
-      :id 'orange-honey-relay
+      :id 'magenta-honey-relay
       :archetype 'power-node
-      :team 'orange
+      :team 'magenta
       :position '(750000 -840000 150000)
       :power-node-mode 'relay)
     (entity
-      :id 'orange-pollen-relay
+      :id 'magenta-pollen-relay
       :archetype 'power-node
-      :team 'orange
+      :team 'magenta
       :position '(830000 -840000 150000)
       :power-node-mode 'relay)
     (entity
-      :id 'orange-satellite-generator
+      :id 'magenta-satellite-generator
       :archetype 'power-node
-      :team 'orange
+      :team 'magenta
       :position '(780000 -1202000 200000)
       :power-node-mode 'generator)
     (entity
-      :id 'orange-wax-relay
+      :id 'magenta-wax-relay
       :archetype 'power-node
-      :team 'orange
+      :team 'magenta
       :position '(740000 -1220000 200000)
       :power-node-mode 'relay)
     (entity
-      :id 'orange-royal-jelly-relay
+      :id 'magenta-royal-jelly-relay
       :archetype 'power-node
-      :team 'orange
+      :team 'magenta
       :position '(820000 -1220000 200000)
       :power-node-mode 'relay)
     (entity
@@ -246,51 +246,51 @@
       :position '(6300.0 273340.0 0.0)
       :rotation '(0.0 50.00000000000006 -0.0))
     (entity
-      :id 'capitalship-orange-0
+      :id 'capitalship-magenta-0
       :archetype 'capital-ship
-      :team 'orange
+      :team 'magenta
       :position '(765580.0 -641670.0 74290.0)
       :rotation '(0.0 50.00000000000006 -0.0))
     (entity
-      :id 'capitalship-orange-1
+      :id 'capitalship-magenta-1
       :archetype 'capital-ship
-      :team 'orange
+      :team 'magenta
       :position '(731060.0 -726460.0 74290.0)
       :rotation '(0.0 50.00000000000006 -0.0))
     (entity
-      :id 'capitalship-orange-2
+      :id 'capitalship-magenta-2
       :archetype 'capital-ship
-      :team 'orange
+      :team 'magenta
       :position '(649210.0 -762420.0 74289.99999999994)
       :rotation '(0.0 50.00000000000006 -0.0))
     (entity
-      :id 'capitalship-orange-3
+      :id 'capitalship-magenta-3
       :archetype 'capital-ship
-      :team 'orange
+      :team 'magenta
       :position '(683730.0 -677630.0 74289.99999999994)
       :rotation '(0.0 50.00000000000006 -0.0))
     (entity
-      :id 'capitalship-orange-4
+      :id 'capitalship-magenta-4
       :archetype 'capital-ship
-      :team 'orange
+      :team 'magenta
       :position '(649210.0 -762420.0 164680.0)
       :rotation '(0.0 50.00000000000006 -0.0))
     (entity
-      :id 'capitalship-orange-5
+      :id 'capitalship-magenta-5
       :archetype 'capital-ship
-      :team 'orange
+      :team 'magenta
       :position '(683730.0 -677630.0 164680.0)
       :rotation '(0.0 50.00000000000006 -0.0))
     (entity
-      :id 'capitalship-orange-6
+      :id 'capitalship-magenta-6
       :archetype 'capital-ship
-      :team 'orange
+      :team 'magenta
       :position '(791260.0 -773340.0 164680.0)
       :rotation '(0.0 50.00000000000006 -0.0))
     (entity
-      :id 'capitalship-orange-7
+      :id 'capitalship-magenta-7
       :archetype 'capital-ship
-      :team 'orange
+      :team 'magenta
       :position '(825780.0 -688550.0 164680.0)
       :rotation '(0.0 50.00000000000006 -0.0))
     (entity
@@ -1336,24 +1336,24 @@
       :team 'blue
       :position '(837670.0 501000.0 110450.0))
     (entity
-      :id 'repaircraft-orange-0
+      :id 'repaircraft-magenta-0
       :archetype 'repair-craft
-      :team 'orange
+      :team 'magenta
       :position '(734580.0 -683310.0 110450.0))
     (entity
-      :id 'repaircraft-orange-1
+      :id 'repaircraft-magenta-1
       :archetype 'repair-craft
-      :team 'orange
+      :team 'magenta
       :position '(691090.0 -786590.0 110450.0))
     (entity
-      :id 'repaircraft-orange-2
+      :id 'repaircraft-magenta-2
       :archetype 'repair-craft
-      :team 'orange
+      :team 'magenta
       :position '(858530.0 -781790.0 110450.0))
     (entity
-      :id 'repaircraft-orange-3
+      :id 'repaircraft-magenta-3
       :archetype 'repair-craft
-      :team 'orange
+      :team 'magenta
       :position '(758550.0 -683260.0 110450.0))
     (entity
       :id 'turret-beam-red-0

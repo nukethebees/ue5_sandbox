@@ -95,7 +95,7 @@ TEST(FighterLiveCap, FirstQueuedCarrierGetsSlotFreedDuringResolution) {
 TEST(FighterLiveCap, TeamPartitionsAndRemainders) {
 
     std::vector<Team> all_teams{
-        Team::White, Team::Red, Team::Green, Team::Blue, Team::Orange, Team::Yellow};
+        Team::White, Team::Red, Team::Green, Team::Blue, Team::Magenta, Team::Yellow};
     auto const team_view{std::span<Team const>{all_teams}};
     for (auto const team_count : {1, 2, 4, 6}) {
         // Each test case selects a different participant count.

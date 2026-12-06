@@ -53,15 +53,15 @@
         (make-faction 'red '(590000 -470000 15000) 77)
         (make-faction 'green '(750000 250000 -18000) 140)
         (make-faction 'blue '(100000 780000 10000) -159)
-        (make-faction 'orange '(-680000 500000 -15000) 20)
+        (make-faction 'magenta '(-680000 500000 -15000) 20)
         (make-faction 'yellow '(-800000 -300000 18000) -34)))
 
     (level :settings (module-ref (import-module "Settings/level-defaults.scm") 'game-settings)
       :relationships (team-relationships
-      (enemies '(blue red) '(blue green) '(blue orange) '(blue white) '(blue yellow)
-               '(red green) '(red orange) '(red white) '(red yellow)
-               '(green orange) '(green white) '(green yellow)
-               '(orange white) '(orange yellow) '(white yellow)))
+      (enemies '(blue red) '(blue green) '(blue magenta) '(blue white) '(blue yellow)
+               '(red green) '(red magenta) '(red white) '(red yellow)
+               '(green magenta) '(green white) '(green yellow)
+               '(magenta white) '(magenta yellow) '(white yellow)))
       :id 'six-faction-armada
       :title "Six-Faction Armada"
       :description "A massive free-play battle with six widely separated fleets scattered across three dimensions."

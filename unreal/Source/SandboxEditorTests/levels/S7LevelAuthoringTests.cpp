@@ -485,15 +485,15 @@ TEST_CLASS(S7LevelAuthoring, "Sandbox.UnitTests")
                             ioj::editor::export_s7_editor_config(level, document))) {
             return;
         }
-        if (!TestRunner->TestTrue(TEXT("Change both copied capitals to orange through Details"),
-                                  edit_team_in_details({copies[0], copies[1]}, TEXT("Orange")))) {
+        if (!TestRunner->TestTrue(TEXT("Change both copied capitals to magenta through Details"),
+                                  edit_team_in_details({copies[0], copies[1]}, TEXT("Magenta")))) {
             return;
         }
 
         TArray<FString> ids;
         for (auto* copy : copies) {
-            TestRunner->TestTrue(TEXT("Each selected capital immediately displays orange"),
-                                 copy->GetActorLabel().StartsWith(TEXT("capitalship-orange-")));
+            TestRunner->TestTrue(TEXT("Each selected capital immediately displays magenta"),
+                                 copy->GetActorLabel().StartsWith(TEXT("capitalship-magenta-")));
             ids.Add(copy->GetActorLabel());
         }
 
