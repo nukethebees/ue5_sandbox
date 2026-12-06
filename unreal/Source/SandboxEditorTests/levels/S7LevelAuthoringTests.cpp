@@ -379,6 +379,26 @@ TEST_CLASS(S7LevelAuthoring, "Sandbox.UnitTests")
         TestRunner->TestEqual(TEXT("Unchanged output is not rewritten"),
                               IFileManager::Get().GetTimeStamp(*generated_path),
                               written_at);
+        FString external;
+        if (!TestRunner->TestTrue(
+                TEXT("Edit the saved scene outside the editor"),
+                FFileHelper::LoadFileToString(external, *generated_path) &&
+                    write_source(generated_path, external + TEXT("\n; external edit\n")))) {
+            return;
+        }
+        auto const checked{ioj::editor::check_s7_scene(level, document)};
+        TestRunner->TestTrue(TEXT("Check Scene reports the file conflict"),
+                             !checked && checked.error().Contains(TEXT("Force Export from Scene")));
+        TestRunner->TestFalse(TEXT("Normal export preserves the changed file"),
+                              ioj::editor::export_s7_editor_config(level, document).has_value());
+        if (!assert_success(*TestRunner,
+                            TEXT("Force export keeps the scene"),
+                            ioj::editor::export_s7_editor_config(
+                                level, document, ioj::editor::ExportPolicy::OverwriteSource))) {
+            return;
+        }
+        TestRunner->TestTrue(TEXT("Force export synchronises the source fingerprint"),
+                             document.editor_source_matches() && !document.needs_export);
         binding(document, TEXT("capital"))->actor->Destroy();
         TestRunner->TestTrue(TEXT("Deleting an exported actor requires export"),
                              ioj::editor::s7_scene_needs_export(document) == true);
@@ -601,6 +621,10 @@ TEST_CLASS(S7LevelAuthoring, "Sandbox.UnitTests")
                               ioj::editor::check_s7_scene(level, document).has_value());
         TestRunner->TestFalse(TEXT("Export rejects the duplicate ID"),
                               ioj::editor::export_s7_editor_config(level, document).has_value());
+        TestRunner->TestFalse(TEXT("Force export also rejects the duplicate ID"),
+                              ioj::editor::export_s7_editor_config(
+                                  level, document, ioj::editor::ExportPolicy::OverwriteSource)
+                                  .has_value());
         TestRunner->TestTrue(TEXT("Saved level remains playable"),
                              ioj::editor::read_s7_authored_level(document).has_value());
         GEditor->UndoTransaction();

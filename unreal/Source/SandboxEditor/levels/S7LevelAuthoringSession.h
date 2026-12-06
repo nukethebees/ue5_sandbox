@@ -27,7 +27,10 @@ auto read_s7_authored_input(AS7LevelAuthoringDocument const& document)
     -> S7AuthoringResult<levels::authoring::LevelInput>;
 SANDBOXEDITOR_API auto s7_scene_needs_export(AS7LevelAuthoringDocument const& document)
     -> S7AuthoringResult<bool>;
-SANDBOXEDITOR_API auto export_s7_editor_config(ULevel& level, AS7LevelAuthoringDocument& document)
+enum class ExportPolicy { PreserveSource, OverwriteSource };
+SANDBOXEDITOR_API auto export_s7_editor_config(ULevel& level,
+                                               AS7LevelAuthoringDocument& document,
+                                               ExportPolicy policy = ExportPolicy::PreserveSource)
     -> S7AuthoringResult<void>;
 SANDBOXEDITOR_API auto read_s7_authored_level(AS7LevelAuthoringDocument const& document)
     -> S7AuthoringResult<levels::LevelDefinition>;

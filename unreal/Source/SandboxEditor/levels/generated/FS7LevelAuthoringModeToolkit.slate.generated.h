@@ -22,12 +22,24 @@ struct FS7LevelAuthoringModeToolkitBuilder {
                              [SNew(SButton)
                                   .Text(NSLOCTEXT(
                                       "FS7LevelAuthoringModeToolkit", "CheckScene", "Check Scene"))
-                                  .ToolTipText(
-                                      NSLOCTEXT("FS7LevelAuthoringModeToolkit",
-                                                "CheckSceneTooltip",
-                                                "Check pending placements, the linked script and "
-                                                "shared assets. See results in the Output Log."))
+                                  .ToolTipText(NSLOCTEXT(
+                                      "FS7LevelAuthoringModeToolkit",
+                                      "CheckSceneTooltip",
+                                      "Check placements, shared assets and script conflicts before "
+                                      "exporting. See results in the Output Log."))
                                   .OnClicked(&self_, &ThisClass::check_scene)] +
+                         SandboxUI::Slate::hbox_fill_slot(1.0f, FMargin{2.0f})
+                             [SNew(SButton)
+                                  .Text(NSLOCTEXT("FS7LevelAuthoringModeToolkit",
+                                                  "EditScript",
+                                                  "Edit Level Script"))
+                                  .ToolTipText(NSLOCTEXT(
+                                      "FS7LevelAuthoringModeToolkit",
+                                      "EditScriptTooltip",
+                                      "Open the linked .scm file in your external editor."))
+                                  .OnClicked(&self_, &ThisClass::open_script_editor)]] +
+                    SandboxUI::Slate::vbox_auto_slot()
+                        [SNew(SHorizontalBox) +
                          SandboxUI::Slate::hbox_fill_slot(1.0f, FMargin{2.0f})
                              [SNew(SButton)
                                   .Text(NSLOCTEXT(
@@ -36,7 +48,18 @@ struct FS7LevelAuthoringModeToolkitBuilder {
                                                          "ExportTooltip",
                                                          "Write enabled actors and the viewpoint "
                                                          "to editor-config.scm."))
-                                  .OnClicked(&self_, &ThisClass::export_scene)]] +
+                                  .OnClicked(&self_, &ThisClass::export_scene)] +
+                         SandboxUI::Slate::hbox_fill_slot(1.0f, FMargin{2.0f})
+                             [SNew(SButton)
+                                  .Text(NSLOCTEXT("FS7LevelAuthoringModeToolkit",
+                                                  "ForceExport",
+                                                  "Force Export from Scene"))
+                                  .ToolTipText(NSLOCTEXT(
+                                      "FS7LevelAuthoringModeToolkit",
+                                      "ForceExportTooltip",
+                                      "Validate the current scene and overwrite saved placements "
+                                      "and viewpoint even if editor-config.scm has changed."))
+                                  .OnClicked(&self_, &ThisClass::force_export_scene)]] +
                     SandboxUI::Slate::vbox_auto_slot()
                         [SNew(SHorizontalBox) +
                          SandboxUI::Slate::hbox_fill_slot(1.0f, FMargin{2.0f})
@@ -84,15 +107,6 @@ struct FS7LevelAuthoringModeToolkitBuilder {
                                                 "Discard pending scene edits and restore "
                                                 "placements and viewpoint from the saved script."))
                                   .OnClicked(&self_, &ThisClass::force_rebuild_scene)]] +
-                    SandboxUI::Slate::vbox_auto_slot(FMargin{2.0f})
-                        [SNew(SButton)
-                             .Text(NSLOCTEXT(
-                                 "FS7LevelAuthoringModeToolkit", "EditScript", "Edit Level Script"))
-                             .ToolTipText(
-                                 NSLOCTEXT("FS7LevelAuthoringModeToolkit",
-                                           "EditScriptTooltip",
-                                           "Open the linked .scm file in your external editor."))
-                             .OnClicked(&self_, &ThisClass::open_script_editor)] +
                     SandboxUI::Slate::vbox_auto_slot()
                         [SNew(SHorizontalBox) +
                          SandboxUI::Slate::hbox_fill_slot(

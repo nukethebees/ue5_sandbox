@@ -30,6 +30,7 @@ class FS7LevelAuthoringModeToolkit final : public FModeToolkit {
     auto rebuild_scene() -> FReply;
     auto force_rebuild_scene() -> FReply;
     auto export_scene() -> FReply;
+    auto force_export_scene() -> FReply;
     auto check_scene() -> FReply;
 
     TWeakObjectPtr<US7LevelAuthoringMode> mode_{};

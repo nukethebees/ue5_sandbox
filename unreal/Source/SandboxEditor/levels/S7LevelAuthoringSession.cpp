@@ -367,6 +367,22 @@ auto s7_scene_needs_export(AS7LevelAuthoringDocument const& document) -> S7Autho
 }
 
 namespace {
+auto export_source_conflict(AS7LevelAuthoringDocument const& document) -> FString {
+    if (document.editor_source_matches()) {
+        return {};
+    }
+
+    auto const path{s7_editor_config_path(document)};
+    if (!IFileManager::Get().FileExists(*path)) {
+        return FString::Printf(
+            TEXT("Cannot export because %s is missing. Restore the file before exporting."), *path);
+    }
+    return FString::Printf(TEXT("Cannot export because %s differs from the version remembered by "
+                                "this map. Use Force Export from Scene to keep the current "
+                                "placements, or rebuild from script to use the saved placements."),
+                           *path);
+}
+
 struct PreparedExport {
     FString source;
     levels::LevelDefinition definition;
@@ -436,19 +452,27 @@ auto check_s7_scene(ULevel const& level, AS7LevelAuthoringDocument const& docume
         warn_about_missing_entity_sockets(*document.level_config);
     }
 
+    auto conflict{export_source_conflict(document)};
     auto prepared{prepare_export(level, document)};
     if (!prepared) {
-        return ioj::err<S7AuthoringResult<levels::LevelDefinition>>(std::move(prepared.error()));
+        auto message{std::move(prepared.error())};
+        if (!conflict.IsEmpty()) {
+            message += TEXT("\n") + conflict;
+        }
+        return ioj::err<S7AuthoringResult<levels::LevelDefinition>>(MoveTemp(message));
+    }
+    if (!conflict.IsEmpty()) {
+        return ioj::err<S7AuthoringResult<levels::LevelDefinition>>(MoveTemp(conflict));
     }
     return std::move(prepared->definition);
 }
-auto export_s7_editor_config(ULevel& level, AS7LevelAuthoringDocument& document)
-    -> S7AuthoringResult<void> {
-    if (!document.editor_source_matches()) {
-        return ioj::err<S7AuthoringResult<void>>(FString::Printf(
-            TEXT("Cannot export: %s is missing or differs from the version remembered by this "
-                 "map. Compare the saved script with your scene before choosing which to keep."),
-            *s7_editor_config_path(document)));
+auto export_s7_editor_config(ULevel& level,
+                             AS7LevelAuthoringDocument& document,
+                             ExportPolicy policy) -> S7AuthoringResult<void> {
+    if (policy == ExportPolicy::PreserveSource) {
+        if (auto conflict{export_source_conflict(document)}; !conflict.IsEmpty()) {
+            return ioj::err<S7AuthoringResult<void>>(MoveTemp(conflict));
+        }
     }
 
     auto prepared{prepare_export(level, document)};

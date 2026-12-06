@@ -595,11 +595,29 @@ void US7LevelAuthoringMode::check_scene() {
 }
 
 void US7LevelAuthoringMode::export_scene() {
+    export_scene(ExportPolicy::PreserveSource);
+}
+void US7LevelAuthoringMode::force_export_scene() {
+    export_scene(ExportPolicy::OverwriteSource);
+}
+void US7LevelAuthoringMode::export_scene(ExportPolicy policy) {
     auto* const level{current_level()};
     if (!IsValid(level) || !document_.IsValid()) {
         return;
     }
-    auto exported{export_s7_editor_config(*level, *document_)};
+    if (policy == ExportPolicy::OverwriteSource) {
+        auto const message{FText::Format(
+            LOCTEXT("ConfirmForceExport",
+                    "Regenerate {0} from the current scene's placements and viewpoint? "
+                    "External edits to this generated file may be lost."),
+            FText::FromString(s7_editor_config_path(*document_)))};
+        if (FMessageDialog::Open(EAppMsgType::YesNo, EAppReturnType::No, message) !=
+            EAppReturnType::Yes) {
+            return;
+        }
+    }
+
+    auto exported{export_s7_editor_config(*level, *document_, policy)};
     if (exported) {
         UE_LOG(LogS7LevelAuthoring,
                Display,

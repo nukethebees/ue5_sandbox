@@ -18,9 +18,14 @@
         (vbox
           (authoring-row
             (authoring-action "CheckScene" "Check Scene"
-              (loc "FS7LevelAuthoringModeToolkit" "CheckSceneTooltip" "Check pending placements, the linked script and shared assets. See results in the Output Log.") check_scene)
+              (loc "FS7LevelAuthoringModeToolkit" "CheckSceneTooltip" "Check placements, shared assets and script conflicts before exporting. See results in the Output Log.") check_scene)
+            (authoring-action "EditScript" "Edit Level Script"
+              (loc "FS7LevelAuthoringModeToolkit" "EditScriptTooltip" "Open the linked .scm file in your external editor.") open_script_editor))
+          (authoring-row
             (authoring-action "Export" "Export Scene"
-              (loc "FS7LevelAuthoringModeToolkit" "ExportTooltip" "Write enabled actors and the viewpoint to editor-config.scm.") export_scene))
+              (loc "FS7LevelAuthoringModeToolkit" "ExportTooltip" "Write enabled actors and the viewpoint to editor-config.scm.") export_scene)
+            (authoring-action "ForceExport" "Force Export from Scene"
+              (loc "FS7LevelAuthoringModeToolkit" "ForceExportTooltip" "Validate the current scene and overwrite saved placements and viewpoint even if editor-config.scm has changed.") force_export_scene))
           (authoring-row
             (authoring-action "Create" "Create Level Script"
               (loc "FS7LevelAuthoringModeToolkit" "CreateTooltip" "Create a level script and scene file for this map, link them, and configure Play.") create_document)
@@ -31,9 +36,6 @@
               (loc "FS7LevelAuthoringModeToolkit" "RebuildTooltip" "Reload saved placements and viewpoint. Pending scene edits block rebuild. See the Output Log.") rebuild_scene)
             (authoring-action "ForceRebuild" "Force Rebuild from Script"
               (loc "FS7LevelAuthoringModeToolkit" "ForceRebuildTooltip" "Discard pending scene edits and restore placements and viewpoint from the saved script.") force_rebuild_scene))
-          (auto :padding 2
-            (authoring-action "EditScript" "Edit Level Script"
-              (loc "FS7LevelAuthoringModeToolkit" "EditScriptTooltip" "Open the linked .scm file in your external editor.") open_script_editor))
           (authoring-row (existing grid) (existing bounds))
           (auto :padding 2 (existing world_bounds))
           (auto :padding 2
