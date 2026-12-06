@@ -257,6 +257,7 @@
 | `:sparks` | `SparkRenderer` | |
 | `:debug` | `PresentationDebug` | |
 | `:collision-grid` | `CollisionGridStyle` | |
+| `:range-preview` | `RangePreviewStyle` | |
 | `:player-ship` | `PlayerPresentation` | |
 | `:laser-projectiles` | `LaserPresentation` | |
 | `:fighters` | `FighterPresentation` | |
@@ -366,6 +367,12 @@
 | `:line-colour` | `native_vector_3f` | |
 | `:line-thickness` | `float` | |
 | `:max-divisions-per-axis` | `std::int32_t` | |
+
+## `range-preview-style`
+
+| Member | Type | Enum values |
+| --- | --- | --- |
+| `:alpha` | `float` | |
 
 ## `player-ship-presentation`
 

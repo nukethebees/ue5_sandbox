@@ -14,6 +14,7 @@
 #include "ioj/settings/presentation.h"
 #include "ioj/settings/presentation_debug_writer.h"
 #include "ioj/settings/radar_writer.h"
+#include "ioj/settings/range_preview_style_writer.h"
 #include "ioj/settings/repair_craft_presentation_writer.h"
 #include "ioj/settings/spark_renderer_writer.h"
 #include "ioj/settings/team_colours_writer.h"

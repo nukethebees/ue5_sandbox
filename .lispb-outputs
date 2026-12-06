@@ -109,6 +109,9 @@ native/levels/lib/include/ioj/settings/presentation_writer.h
 native/levels/lib/include/ioj/settings/radar.h
 native/levels/lib/include/ioj/settings/radar_reader.h
 native/levels/lib/include/ioj/settings/radar_writer.h
+native/levels/lib/include/ioj/settings/range_preview_style.h
+native/levels/lib/include/ioj/settings/range_preview_style_reader.h
+native/levels/lib/include/ioj/settings/range_preview_style_writer.h
 native/levels/lib/include/ioj/settings/repair_craft_presentation.h
 native/levels/lib/include/ioj/settings/repair_craft_presentation_reader.h
 native/levels/lib/include/ioj/settings/repair_craft_presentation_writer.h

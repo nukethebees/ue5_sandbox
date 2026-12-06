@@ -14,6 +14,7 @@
 #include "ioj/settings/player_presentation.h"
 #include "ioj/settings/presentation_debug.h"
 #include "ioj/settings/radar.h"
+#include "ioj/settings/range_preview_style.h"
 #include "ioj/settings/repair_craft_presentation.h"
 #include "ioj/settings/spark_renderer.h"
 #include "ioj/settings/team_colours.h"
@@ -24,14 +25,28 @@
 
 namespace ioj::settings {
 struct Presentation {
-    static constexpr std::array<std::string_view, 20> member_names{
-        "team_colours",       "sparks",        "debug",
-        "collision_grid",     "player_ship",   "laser_projectiles",
-        "fighters",           "repair_craft",  "mine_blast",
-        "player_bomb_blast",  "missile_blast", "asteroid_spin_degrees_per_second",
-        "attack_beam",        "repair_beam",   "power_beam",
-        "turret_supply_beam", "capital_ships", "turrets",
-        "entity_overlay",     "radar",
+    static constexpr std::array<std::string_view, 21> member_names{
+        "team_colours",
+        "sparks",
+        "debug",
+        "collision_grid",
+        "range_preview",
+        "player_ship",
+        "laser_projectiles",
+        "fighters",
+        "repair_craft",
+        "mine_blast",
+        "player_bomb_blast",
+        "missile_blast",
+        "asteroid_spin_degrees_per_second",
+        "attack_beam",
+        "repair_beam",
+        "power_beam",
+        "turret_supply_beam",
+        "capital_ships",
+        "turrets",
+        "entity_overlay",
+        "radar",
     };
 
     bool operator==(Presentation const&) const = default;
@@ -40,6 +55,7 @@ struct Presentation {
     SparkRenderer sparks{};
     PresentationDebug debug{};
     CollisionGridStyle collision_grid{};
+    RangePreviewStyle range_preview{};
     PlayerPresentation player_ship{};
     LaserPresentation laser_projectiles{};
     FighterPresentation fighters{};
@@ -63,14 +79,28 @@ template <>
 struct RecordSchema<settings::Presentation> {
     static constexpr std::string_view tag{"presentation"};
 
-    static constexpr std::array<std::string_view, 20> field_names{
-        "team-colours",       "sparks",        "debug",
-        "collision-grid",     "player-ship",   "laser-projectiles",
-        "fighters",           "repair-craft",  "mine-blast",
-        "player-bomb-blast",  "missile-blast", "asteroid-spin-degrees-per-second",
-        "attack-beam",        "repair-beam",   "power-beam",
-        "turret-supply-beam", "capital-ships", "turrets",
-        "entity-overlay",     "radar",
+    static constexpr std::array<std::string_view, 21> field_names{
+        "team-colours",
+        "sparks",
+        "debug",
+        "collision-grid",
+        "range-preview",
+        "player-ship",
+        "laser-projectiles",
+        "fighters",
+        "repair-craft",
+        "mine-blast",
+        "player-bomb-blast",
+        "missile-blast",
+        "asteroid-spin-degrees-per-second",
+        "attack-beam",
+        "repair-beam",
+        "power-beam",
+        "turret-supply-beam",
+        "capital-ships",
+        "turrets",
+        "entity-overlay",
+        "radar",
     };
 
     static constexpr bool writable{true};

@@ -67,6 +67,16 @@
     (member turret_debug_entities bool :bits 1)
     (projections (cpp :storage std::uint8_t))))
 
+(module presentation_range_preview_style
+  :header "native/levels/lib/include/ioj/settings/range_preview_style.h"
+  :header-include "ioj/settings/range_preview_style.h"
+  :namespace ioj::settings
+  (record RangePreviewStyle :comparison equality
+    :generate-member-names true
+    :generate-s7-reader true :generate-s7-writer true :s7-tag "range-preview-style"
+    (member alpha float :initializer 0.12f :finite true :minimum 0 :maximum 1)
+    (projections (cpp))))
+
 (module presentation_collision_grid_style
   :header "native/levels/lib/include/ioj/settings/collision_grid_style.h"
   :header-include "ioj/settings/collision_grid_style.h"
@@ -270,6 +280,7 @@
     (member sparks ioj::settings::SparkRenderer :initializer "")
     (member debug ioj::settings::PresentationDebug :initializer "")
     (member collision_grid ioj::settings::CollisionGridStyle :initializer "")
+    (member range_preview ioj::settings::RangePreviewStyle :initializer "")
     (member player_ship ioj::settings::PlayerPresentation :initializer "")
     (member laser_projectiles ioj::settings::LaserPresentation :initializer "")
     (member fighters ioj::settings::FighterPresentation :initializer "")

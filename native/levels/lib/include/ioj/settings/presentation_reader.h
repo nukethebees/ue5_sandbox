@@ -16,6 +16,7 @@
 #include "ioj/settings/presentation.h"
 #include "ioj/settings/presentation_debug_reader.h"
 #include "ioj/settings/radar_reader.h"
+#include "ioj/settings/range_preview_style_reader.h"
 #include "ioj/settings/repair_craft_presentation_reader.h"
 #include "ioj/settings/spark_renderer_reader.h"
 #include "ioj/settings/team_colours_reader.h"
@@ -28,7 +29,7 @@ template <>
 struct TypeReader<settings::Presentation> : RecordReader<settings::Presentation> {
     template <std::size_t I>
     static void checks(auto&& check) {
-        if constexpr (I == 11ULL) {
+        if constexpr (I == 12ULL) {
             check(constraints::nonnegative, constraints::finite);
         }
     }
