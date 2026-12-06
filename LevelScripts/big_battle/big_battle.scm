@@ -16,6 +16,7 @@
 
 (define units (import-module "Libraries/units.scm"))
 (define q (module-ref units 'q))
+(define m (module-ref units 'm))
 (define km (module-ref units 'km))
 (define battle-extent (list (q 100 km) (q 100 km) (q 100 km)))
 
@@ -34,6 +35,7 @@
       (settings
         :tick (tick :time-scale 5)
         :collision-grid (collision-grid
+          :cell-size (list (q 50 m) (q 50 m) (q 50 m))
           :level-size battle-extent)
         :influence-grid (influence-grid
           :level-size battle-extent
