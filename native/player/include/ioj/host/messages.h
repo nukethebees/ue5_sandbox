@@ -60,6 +60,10 @@ struct ViewportUpdate {
     int y;
     ScreenResolution size;
 };
+struct ObserverPickRay {
+    Vector3f origin;
+    Vector3f direction;
+};
 #ifdef IOJ_NATIVE_POLICY_ACTIVE
 #pragma clang diagnostic push
 #pragma clang diagnostic ignored "-Wioj-bool-member"
@@ -158,6 +162,7 @@ enum class UnrealMessageKind : std::uint8_t {
     Applied,
     ViewportApplied,
     ObserverCameraPosition,
+    ObserverPick,
     LevelInitialized,
     PausePresentationFailed,
     MainMenuReady,
@@ -214,5 +219,6 @@ struct UnrealMessages {
     MessageSpan<std::string_view> level_results;
     MessageSpan<ViewportResult> viewport_results;
     MessageSpan<Vector3d> observer_camera_positions;
+    MessageSpan<ObserverPickRay> observer_picks;
 };
 }

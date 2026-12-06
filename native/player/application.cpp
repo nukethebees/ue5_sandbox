@@ -199,6 +199,21 @@ auto Application::consume_replies(host::UnrealMessages const& incoming,
             case ObserverCameraPosition:
                 observer_position = incoming.observer_camera_positions[index];
                 break;
+            case ObserverPick:
+#if !IOJ_SHIPPING
+                if (level && level->context == levels::ControlContext::Observer) {
+                    auto const& ray{incoming.observer_picks[index]};
+                    level->pick_observer_entity(ray.origin, ray.direction);
+                    if (level->selected_entity.is_valid() && diagnostics_available_) {
+                        if (auto result{diagnostics_.show_statistics(user_config_directory_)};
+                            !result) {
+                            std::println(
+                                stderr, "Could not open mission statistics: {}", result.error());
+                        }
+                    }
+                }
+#endif
+                break;
             case MainMenuReady:
                 if (phase_ == PresentationPhase::Starting ||
                     phase_ == PresentationPhase::Returning) {
@@ -721,8 +736,10 @@ void Application::prepare_level_frame(ActiveLevel& level,
                                                                                           : 0.0};
         endpoint_.present_frame({visual_seconds, frame});
 #if !IOJ_SHIPPING
-        diagnostics_.draw(
-            simulation, level.source.definition.settings().debug_window, observer_position);
+        diagnostics_.draw(simulation,
+                          level.source.definition.settings().debug_window,
+                          observer_position,
+                          level.controls.selected_entity);
 #endif
     }
 }

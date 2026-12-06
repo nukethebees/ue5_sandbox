@@ -5,9 +5,14 @@
 #include <ioj/enum_traits.h>
 #include <ioj/levels/team.h>
 #include <ioj/sim/entities/entity_ledger.h>
+#include <ioj/sim/entities/entity_tables.h>
 #include <ioj/sim/entities/entity_type.h>
 #include <ioj/sim/entities/team_entity_array.h>
+#include <ioj/sim/infrastructure/entities.h>
+#include <ioj/sim/infrastructure/power_node_mode.h>
+#include <ioj/sim/infrastructure/resource_building_mode.h>
 #include <ioj/sim/infrastructure/resource_type.h>
+#include <ioj/sim/levels/level_read_access.h>
 #include <ioj/sim/levels/level_sim.h>
 #include <ioj/sim/player/sim.h>
 #include <ioj/sim/player/space_ship_common.h>
@@ -27,6 +32,105 @@ namespace {
 template <typename T>
 void draw_number(T value, std::format_string<T&> format = "{}") {
     ImGui::TextUnformatted(diagnostics_number(value, format).c_str());
+}
+
+void draw_xyz(char const* label, Vector3d value) {
+    ImGui::Text("%s   %s, %s, %s",
+                label,
+                diagnostics_number(value.x(), "{:.0f}").c_str(),
+                diagnostics_number(value.y(), "{:.0f}").c_str(),
+                diagnostics_number(value.z(), "{:.0f}").c_str());
+}
+
+void draw_deposit_stock(sim::Economy const& economy, sim::EntityId id) {
+    auto const stock{economy.deposit_stock(id)};
+    auto const capacity{economy.settings().deposit_capacity};
+    ImGui::Text("%s / %s", diagnostics_number(stock).c_str(), diagnostics_number(capacity).c_str());
+}
+
+void draw_refill_time(sim::Economy const& economy, sim::EntityId id) {
+    if (economy.deposit_stock(id) >= economy.settings().deposit_capacity) {
+        ImGui::TextUnformatted("Full");
+    } else {
+        ImGui::Text("%s s",
+                    diagnostics_number(economy.deposit_refill_seconds(id), "{:.1f}").c_str());
+    }
+}
+
+void draw_selected_entity(sim::LevelSim const& level, sim::EntityId id) {
+    ImGui::SeparatorText("Selected entity");
+    if (!id.is_valid()) {
+        ImGui::TextUnformatted("Click an entity in the game window to inspect it.");
+        return;
+    }
+    auto const type{id.entity_type()};
+    ImGui::Text("%s   ID %u", to_string(type).data(), id.raw_value());
+    auto const& tables{level.entity_tables()};
+    if (!level.entity_ledger().is_valid_unique_id(id) || !tables.lookups.has_live_handle(id)) {
+        ImGui::TextUnformatted("No longer present");
+        return;
+    }
+
+    auto const handle{tables.lookups.for_type(type).entries()[id.index()]};
+    ImGui::Text("Team   %s", is_unowned(type) ? "Unowned" : to_string(handle.team()).data());
+    if (is_damageable(type)) {
+        ImGui::Text("Health   %s", diagnostics_number(tables.health.health(id).value()).c_str());
+    }
+    if (!is_unowned(type)) {
+        ImGui::Text("Kills   %s", diagnostics_number(level.entity_ledger().kills(id)).c_str());
+    }
+    draw_xyz("Position (cm)", tables.locations.const_view(type)[id]);
+    if (sim::VelocityTable::is_supported_type(type)) {
+        draw_xyz("Velocity (cm/s)", tables.velocities.const_view(type)[id]);
+    }
+
+    auto const access{level.read_access()};
+    auto const& economy{access.economy()};
+    switch (type) {
+        case sim::EntityType::PowerNode: {
+            auto const& node{access.infrastructure().rows(type)[handle.index()]};
+            ImGui::Text("Role   %s", to_string(node.power_node_mode).data());
+            ImGui::Text("Supplied   %s", diagnostics_number(economy.supplied_count(id)).c_str());
+            break;
+        }
+        case sim::EntityType::ResourceBuilding: {
+            auto const& building{access.infrastructure().rows(type)[handle.index()]};
+            ImGui::Text("%s   %s",
+                        to_string(building.resource_building_mode).data(),
+                        to_string(building.resource_type).data());
+            ImGui::Text("Stored   %s", diagnostics_number(economy.stored_quantity(id)).c_str());
+            break;
+        }
+        case sim::EntityType::PointsFactory:
+        case sim::EntityType::MissilePlatform:
+        case sim::EntityType::Turret:
+            break;
+        case sim::EntityType::ResourceDeposit: {
+            auto const& deposit{access.infrastructure().rows(type)[handle.index()]};
+            ImGui::Text("Resource   %s", to_string(deposit.resource_type).data());
+            ImGui::TextUnformatted("Stock");
+            ImGui::SameLine();
+            draw_deposit_stock(economy, id);
+            ImGui::TextUnformatted("Next unit");
+            ImGui::SameLine();
+            draw_refill_time(economy, id);
+            return;
+        }
+        case sim::EntityType::Transport: {
+            auto const source{economy.cargo_source(id)};
+            if (source.is_valid()) {
+                ImGui::Text("Cargo   1 %s", to_string(economy.cargo_type(id)).data());
+                ImGui::Text("Delivery value   %s points",
+                            diagnostics_number(economy.shipment_value(id)).c_str());
+            } else {
+                ImGui::TextUnformatted("Cargo   Empty");
+            }
+            return;
+        }
+        default:
+            return;
+    }
+    ImGui::Text("Power   %s", economy.powered(id) ? "On" : "Off");
 }
 
 void draw_team_kills(sim::LevelSim const& level, sim::player::Sim const* player) {
@@ -91,16 +195,9 @@ void draw_ship_telemetry(sim::LevelSim const& level, sim::player::Sim const& pla
     ImGui::Text("Turn   Yaw %.2f   Pitch %.2f", intent.yaw, intent.pitch);
 
     ImGui::TextUnformatted("Velocity (X, Y, Z in cm/s)");
-    auto const velocity_row{[](char const* label, Vector3d velocity) {
-        ImGui::Text("%s   %s, %s, %s",
-                    label,
-                    diagnostics_number(velocity.x(), "{:.0f}").c_str(),
-                    diagnostics_number(velocity.y(), "{:.0f}").c_str(),
-                    diagnostics_number(velocity.z(), "{:.0f}").c_str());
-    }};
-    velocity_row("Local", state.transform.inverse_transform_vector_no_scale(state.velocity));
-    velocity_row("World", state.velocity);
-    velocity_row("Target", state.transform.forward() * target_speed);
+    draw_xyz("Local", state.transform.inverse_transform_vector_no_scale(state.velocity));
+    draw_xyz("World", state.velocity);
+    draw_xyz("Target", state.transform.forward() * target_speed);
 }
 
 void draw_economy(sim::tasks::TaskManager const& tasks) {
@@ -128,20 +225,46 @@ void draw_economy(sim::tasks::TaskManager const& tasks) {
     ImGui::EndTable();
 }
 
-void draw_resource_holdings(sim::Economy::ResourceTotals const& totals,
-                            sim::EntityLedger const& ledger) {
-    if (!ImGui::CollapsingHeader("Stored resources", ImGuiTreeNodeFlags_DefaultOpen)) {
+void draw_resources(sim::LevelReadAccess level,
+                    sim::Economy::ResourceTotals const& totals,
+                    sim::Economy::ResourceTotals const& in_transit) {
+    if (!ImGui::CollapsingHeader("Resources", ImGuiTreeNodeFlags_DefaultOpen)) {
         return;
     }
 
-    if (!ImGui::BeginTable("resource-holdings", 3)) {
+    auto const& economy{level.economy()};
+    auto const deposits{level.infrastructure().rows(sim::EntityType::ResourceDeposit)};
+    if (!deposits.empty() &&
+        ImGui::BeginTable("resource-deposits", 4, ImGuiTableFlags_SizingFixedFit)) {
+        ImGui::TableSetupColumn("Deposit ID");
+        ImGui::TableSetupColumn("Resource");
+        ImGui::TableSetupColumn("Available");
+        ImGui::TableSetupColumn("Next unit");
+        ImGui::TableHeadersRow();
+        for (auto const& deposit : deposits) {
+            ImGui::TableNextColumn();
+            ImGui::Text("%u", deposit.id.raw_value());
+            ImGui::TableNextColumn();
+            ImGui::TextUnformatted(to_string(deposit.resource_type).data());
+            ImGui::TableNextColumn();
+            draw_deposit_stock(economy, deposit.id);
+            ImGui::TableNextColumn();
+            draw_refill_time(economy, deposit.id);
+        }
+        ImGui::EndTable();
+    }
+
+    if (!ImGui::BeginTable("resource-holdings", 5)) {
         return;
     }
     ImGui::TableSetupColumn("Resource", ImGuiTableColumnFlags_WidthFixed);
-    ImGui::TableSetupColumn("Units", ImGuiTableColumnFlags_WidthFixed);
+    ImGui::TableSetupColumn("In transit", ImGuiTableColumnFlags_WidthFixed);
+    ImGui::TableSetupColumn("Stored", ImGuiTableColumnFlags_WidthFixed);
+    ImGui::TableSetupColumn("Delivered", ImGuiTableColumnFlags_WidthFixed);
     ImGui::TableSetupColumn("Stock", ImGuiTableColumnFlags_WidthStretch);
     auto const largest{std::max(std::uint64_t{1}, *std::ranges::max_element(totals))};
-    auto const& counts{ledger.count_alive_per_team_and_type()};
+    auto const& counts{level.entity_ledger().count_alive_per_team_and_type()};
+    auto const& delivered{economy.delivered_totals()};
     for (auto const team : EnumTraits<Team>::values) {
         if (std::ranges::none_of(EnumTraits<sim::EntityType>::values,
                                  [&](auto type) { return counts[team, type] > 0; })) {
@@ -151,13 +274,17 @@ void draw_resource_holdings(sim::Economy::ResourceTotals const& totals,
         ImGui::TableNextRow(ImGuiTableRowFlags_Headers);
         ImGui::TableSetColumnIndex(0);
         ImGui::TextUnformatted(to_string(team).data());
-        ImGui::TableNextRow();
+        ImGui::TableHeadersRow();
         for (auto const resource : EnumTraits<sim::ResourceType>::values) {
             auto const quantity{totals[team, resource]};
             ImGui::TableNextColumn();
             ImGui::TextUnformatted(to_string(resource).data());
             ImGui::TableNextColumn();
+            draw_number(in_transit[team, resource]);
+            ImGui::TableNextColumn();
             draw_number(quantity);
+            ImGui::TableNextColumn();
+            draw_number(delivered[team, resource]);
             ImGui::TableNextColumn();
             ImGui::ProgressBar(static_cast<float>(quantity) / static_cast<float>(largest),
                                {-1.f, ImGui::GetTextLineHeight()},
@@ -398,7 +525,9 @@ void DiagnosticsStats::suspend(sim::LevelSim const& level) {
     }
 }
 
-void DiagnosticsStats::draw(sim::LevelSim const& level, Clock::time_point now) {
+void DiagnosticsStats::draw(sim::LevelSim const& level,
+                            Clock::time_point now,
+                            sim::EntityId selected_entity) {
     auto* storage{ImGui::GetStateStorage()};
     auto const size_id{ImGui::GetID("stats-text-size-percent")};
     auto size_percent{storage->GetInt(size_id, 150)};
@@ -411,6 +540,9 @@ void DiagnosticsStats::draw(sim::LevelSim const& level, Clock::time_point now) {
     ImGui::PushFont(nullptr, style.FontSizeBase * (static_cast<float>(size_percent) / 100.f));
     auto const available_width{ImGui::GetContentRegionAvail().x};
     auto const* player{level.player_ship_simulation()};
+    if (!player) {
+        draw_selected_entity(level, selected_entity);
+    }
     ImGui::BeginGroup();
     draw_team_kills(level, player);
     ImGui::EndGroup();
@@ -429,15 +561,16 @@ void DiagnosticsStats::draw(sim::LevelSim const& level, Clock::time_point now) {
 
     auto const sample_due{sampled_at == Clock::time_point{} ||
                           now - sampled_at >= std::chrono::seconds{1}};
+    auto const access{level.read_access()};
     if (sample_due) {
-        auto const access{level.read_access()};
         resource_totals = access.economy().resource_totals(access.infrastructure());
+        in_transit = access.economy().transit_totals(access.infrastructure());
     }
 
     ImGui::Spacing();
     draw_live_counts(level.entity_ledger());
     draw_economy(level.task_manager());
-    draw_resource_holdings(resource_totals, level.entity_ledger());
+    draw_resources(access, resource_totals, in_transit);
     draw_faction_aggression(level.task_manager());
 
     auto const timing_id{ImGui::GetID("grid-query-timing")};

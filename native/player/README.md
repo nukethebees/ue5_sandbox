@@ -8,6 +8,8 @@ Windowed launches restore the last game window position from `%LOCALAPPDATA%\Isl
 
 Use **View Mission** in the editor to watch from the editor camera, or pass `--view-from X Y Z PITCH YAW ROLL` with `--level`. Coordinates are world centimetres and rotations are degrees. For example, `--view-from -20000 0 5000 -14 0 0` looks toward the origin. This launches the free camera, omits the player ship, and leaves your score history untouched.
 
+In the Development player, left-click a ship, building or deposit in observer mode to inspect its live state in the **Statistics** window. Clicking empty space clears the selection.
+
 For a rendered Development startup profile, launch `ioj.exe --startup-trace C:\path\to\startup.utrace` with a new filename in an existing directory. After the first tick the player prints native phase durations to standard error. Close the game to finish the Unreal Insights recording.
 
 ## Shipping installer

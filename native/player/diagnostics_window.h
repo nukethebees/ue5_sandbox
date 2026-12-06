@@ -1,5 +1,6 @@
 #pragma once
 
+#include <ioj/sim/entities/entity_id.h>
 #include <ioj/vector.h>
 
 #include <SDL3/SDL_events.h>
@@ -27,6 +28,8 @@ class DiagnosticsWindow {
 
     auto show(std::filesystem::path const& local_directory, bool focus = true)
         -> std::expected<void, std::string>;
+    auto show_statistics(std::filesystem::path const& local_directory)
+        -> std::expected<void, std::string>;
     void hide();
     auto visible() const -> bool;
 #ifdef IOJ_NATIVE_POLICY_ACTIVE
@@ -39,7 +42,8 @@ class DiagnosticsWindow {
 #endif
     void draw(sim::LevelSim const& level,
               settings::DebugWindow const& settings,
-              std::optional<Vector3d> observer_position);
+              std::optional<Vector3d> observer_position,
+              sim::EntityId selected_entity);
 
   private:
     struct State;

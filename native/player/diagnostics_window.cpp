@@ -183,7 +183,8 @@ struct Panel {
     void draw(sim::LevelSim const& level,
               settings::DebugWindow const& config,
               DiagnosticsInfluence& influence,
-              std::optional<Vector3d> focus_position);
+              std::optional<Vector3d> focus_position,
+              sim::EntityId selected_entity);
 
     PanelSettings description;
     DiagnosticsStats stats;
@@ -199,6 +200,7 @@ struct Panel {
     bool renderer_ready{};
     bool placement_dirty{};
     bool closed_by_user{};
+    bool scroll_to_selection{};
 #ifdef IOJ_NATIVE_POLICY_ACTIVE
 #pragma clang diagnostic pop
 #endif
@@ -293,6 +295,25 @@ auto DiagnosticsWindow::show(std::filesystem::path const& local_directory, bool 
     return {};
 }
 
+auto DiagnosticsWindow::show_statistics(std::filesystem::path const& local_directory)
+    -> std::expected<void, std::string> {
+    if (!state_) {
+        state_ = std::make_unique<State>();
+    }
+
+    constexpr auto index{static_cast<std::size_t>(PanelKind::Statistics)};
+    auto& panel{state_->panels[index]};
+    if (!panel || !panel->visible() || (SDL_GetWindowFlags(panel->window) & SDL_WINDOW_MINIMIZED)) {
+        if (auto result{show_panel(panel, panel_settings[index], local_directory, false)};
+            !result) {
+            return result;
+        }
+    }
+    panel->closed_by_user = false;
+    panel->scroll_to_selection = true;
+    return {};
+}
+
 void DiagnosticsWindow::hide() {
     if (state_) {
         state_->influence.reset_cache();
@@ -351,7 +372,8 @@ auto DiagnosticsWindow::process_event(SDL_Event const& event) -> bool {
 void Panel::draw(sim::LevelSim const& level,
                  settings::DebugWindow const& config,
                  DiagnosticsInfluence& influence,
-                 std::optional<Vector3d> focus_position) {
+                 std::optional<Vector3d> focus_position,
+                 sim::EntityId selected_entity) {
     if (!visible() || (SDL_GetWindowFlags(window) & SDL_WINDOW_MINIMIZED)) {
         if (description.kind == PanelKind::Statistics) {
             stats.suspend(level);
@@ -396,11 +418,14 @@ void Panel::draw(sim::LevelSim const& level,
     ImGui::NewFrame();
     ImGui::SetNextWindowPos({0.f, 0.f});
     ImGui::SetNextWindowSize(io.DisplaySize);
+    if (std::exchange(scroll_to_selection, false)) {
+        ImGui::SetNextWindowScroll({-1.f, 0.f});
+    }
     constexpr auto flags{ImGuiWindowFlags_NoTitleBar | ImGuiWindowFlags_NoMove |
                          ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoSavedSettings};
     if (ImGui::Begin(description.title, nullptr, flags)) {
         if (description.kind == PanelKind::Statistics) {
-            stats.draw(level, now);
+            stats.draw(level, now, selected_entity);
         } else if (focus_position) {
             influence.draw(level.task_manager().influence_grid(),
                            *focus_position,
@@ -421,7 +446,8 @@ void Panel::draw(sim::LevelSim const& level,
 
 void DiagnosticsWindow::draw(sim::LevelSim const& level,
                              settings::DebugWindow const& settings,
-                             std::optional<Vector3d> observer_position) {
+                             std::optional<Vector3d> observer_position,
+                             sim::EntityId selected_entity) {
     if (!state_) {
         return;
     }
@@ -440,11 +466,11 @@ void DiagnosticsWindow::draw(sim::LevelSim const& level,
         if (panel->window == keyboard_focus) {
             focused = panel.get();
         } else {
-            panel->draw(level, settings, state_->influence, focus_position);
+            panel->draw(level, settings, state_->influence, focus_position, selected_entity);
         }
     }
     if (focused) {
-        focused->draw(level, settings, state_->influence, focus_position);
+        focused->draw(level, settings, state_->influence, focus_position, selected_entity);
     }
 }
 }

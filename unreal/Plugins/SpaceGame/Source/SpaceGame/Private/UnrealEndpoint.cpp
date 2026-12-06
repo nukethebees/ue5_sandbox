@@ -88,9 +88,26 @@ void host::UnrealEndpoint::receive(host::NativeMessages const& messages) {
             case Text:
                 host::present_input(messages.texts[index]);
                 break;
-            case Pointer:
-                host::present_input(messages.pointers[index]);
+            case Pointer: {
+                auto const& pointer{messages.pointers[index]};
+#if !UE_BUILD_SHIPPING
+                if (player && player->is_observer_movement_enabled() &&
+                    pointer.button == PhysicalKey::LeftMouseButton &&
+                    (pointer.action == PointerAction::Down ||
+                     pointer.action == PointerAction::DoubleClick)) {
+                    FVector origin;
+                    FVector direction;
+                    if (player->DeprojectScreenPositionToWorld(
+                            pointer.x, pointer.y, origin, direction)) {
+                        append(UnrealMessageKind::ObserverPick,
+                               outgoing_.observer_picks,
+                               ObserverPickRay{Vector3f{origin}, Vector3f{direction}});
+                    }
+                }
+#endif
+                host::present_input(pointer);
                 break;
+            }
             case Menu: {
                 auto const& message{messages.menus[index]};
                 menu_ = message.state.copy();
