@@ -427,6 +427,8 @@ TEST(Ordnance, MissileLosingItsTargetDetonatesAtItsLastPosition) {
 
 TEST(Ordnance, OpposingMissilesCollideEnRouteToTheirTargets) {
     auto data{missile_scenario()};
+    // Keep both launchers aimed at their opposing factories instead of the off-axis generators.
+    data.runtime.economy.power_weapon_attack_weight = 0.f;
     using Archetype = levels::EntityArchetype;
     data.entities.push_back({.id = levels::EntityId{"red-launcher"},
                              .archetype = Archetype::MissilePlatform,
