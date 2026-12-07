@@ -174,8 +174,9 @@ static auto world_mesh_slot(sim::EntityType type, sim::InfrastructureEntity cons
         case sim::EntityType::Mine:
             return EWorldMesh::Mine;
         case sim::EntityType::Asteroid:
-        case sim::EntityType::ResourceDeposit:
             return EWorldMesh::Asteroid;
+        case sim::EntityType::ResourceDeposit:
+            return EWorldMesh::ResourceDeposit;
         case sim::EntityType::PowerNode:
             return entity.power_node_mode == sim::PowerNodeMode::Generator ? EWorldMesh::Generator
                                                                            : EWorldMesh::Relay;

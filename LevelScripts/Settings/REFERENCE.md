@@ -51,6 +51,7 @@
 | `:turret` | `MeshBounds` | |
 | `:tube-spinner` | `MeshBounds` | |
 | `:mine` | `MeshBounds` | |
+| `:resource-deposit` | `MeshBounds` | |
 | `:asteroid` | `MeshBounds` | |
 | `:generator` | `MeshBounds` | |
 | `:relay` | `MeshBounds` | |

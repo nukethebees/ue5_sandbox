@@ -29,7 +29,7 @@ auto make_entity_bounds(settings::EntityGeometry const& geometry) -> collision::
     set_bounds(EntityType::RepairCraft, geometry.repair_craft);
     set_bounds(EntityType::Mine, geometry.mine);
     set_bounds(EntityType::Asteroid, geometry.asteroid);
-    set_bounds(EntityType::ResourceDeposit, geometry.asteroid);
+    set_bounds(EntityType::ResourceDeposit, geometry.resource_deposit);
     set_bounds(EntityType::PowerNode, geometry.generator);
     result.set_relay_bounds(geometry.relay);
     set_bounds(EntityType::PointsFactory, geometry.points_factory);

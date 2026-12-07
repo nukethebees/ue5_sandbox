@@ -18,6 +18,7 @@ enum class EWorldMesh : uint8 {
     Transport,
     MissilePlatform,
     Missile,
+    ResourceDeposit,
     Count
 };
 
@@ -32,6 +33,12 @@ struct SPACEGAMEPRESENTATION_API FWorldEntityMeshes {
 
     UPROPERTY(EditAnywhere, Category = "Meshes")
     TObjectPtr<UStaticMesh> asteroid{};
+
+    UPROPERTY(
+        EditAnywhere,
+        Category = "Meshes",
+        meta = (ToolTip = "Mesh for all resource deposits. Uses the asteroid mesh until assigned."))
+    TObjectPtr<UStaticMesh> resource_deposit{};
 
     UPROPERTY(EditAnywhere, Category = "Meshes")
     TObjectPtr<UStaticMesh> generator{};

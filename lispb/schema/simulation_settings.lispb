@@ -140,6 +140,7 @@
     (member turret ioj::settings::MeshBounds :initializer "")
     (member tube_spinner ioj::settings::MeshBounds :initializer "")
     (member mine ioj::settings::MeshBounds :initializer "")
+    (member resource_deposit ioj::settings::MeshBounds :initializer "")
     (member asteroid ioj::settings::MeshBounds :initializer "")
     (member generator ioj::settings::MeshBounds :initializer "")
     (member relay ioj::settings::MeshBounds :initializer "")

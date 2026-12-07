@@ -151,7 +151,8 @@ Economy::Economy(EconomySettings const& config,
     , relay_sockets_{Vector3f{geometry.relay_power_in_socket.location},
                      Vector3f{geometry.relay_power_out_socket.location}}
     , dock_{Vector3f{geometry.resource_building_dock_socket.location}}
-    , deposit_clearance_{size(geometry.asteroid.centre) + size(geometry.asteroid.half_extents)}
+    , deposit_clearance_{size(geometry.resource_deposit.centre) +
+                         size(geometry.resource_deposit.half_extents)}
     , hauler_clearance_{size(geometry.transport.centre) + size(geometry.transport.half_extents)}
     , links_{&memory}
     , beams_{&memory}

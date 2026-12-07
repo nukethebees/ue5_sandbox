@@ -41,6 +41,8 @@ class SPACEGAME_API AResourceDepositProxy : public AAsteroidProxy {
   public:
     UPROPERTY(EditInstanceOnly, Category = "Level Authoring")
     EResourceType resource_type{EResourceType::Honey};
+  private:
+    auto preview_mesh(USpaceGameLevelConfig const& config) const -> UStaticMesh* override;
 };
 
 UCLASS(Abstract)

@@ -2,6 +2,7 @@
 
 #include <SpaceGame/editor/RangePreview.h>
 #include <SpaceGame/simulation/SpaceGameLevelConfig.h>
+#include <SpaceGamePresentation/presentation/WorldEntityMeshes.h>
 
 #if WITH_EDITOR
 #include <ioj/settings/settings_values.h>
@@ -34,6 +35,11 @@ bool AAsteroidProxy::CanEditChange(FProperty const* property) const {
     return Super::CanEditChange(property) && property->GetFName() != TEXT("team");
 }
 #endif
+
+auto AResourceDepositProxy::preview_mesh(USpaceGameLevelConfig const& config) const
+    -> UStaticMesh* {
+    return config.world_meshes.mesh(EWorldMesh::ResourceDeposit);
+}
 
 APowerProxyBase::APowerProxyBase() {
 #if WITH_EDITORONLY_DATA

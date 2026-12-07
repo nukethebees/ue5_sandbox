@@ -9,6 +9,7 @@
 #include <SpaceGame/simulation/LevelCollisionHost.h>
 #include <SpaceGame/simulation/SpaceGameLevelConfig.h>
 #include <SpaceGamePresentation/presentation/LevelActorSettings.h>
+#include <SpaceGamePresentation/presentation/WorldEntityMeshes.h>
 
 #include <SandboxCore/editor_paths.h>
 #include <SandboxCoreEngine/strings.h>
@@ -164,6 +165,7 @@ auto export_entity_geometry(FString const& path) -> S7AuthoringResult<void> {
     meshes[TubeSpinner] = config->tube_spinners.mesh;
     meshes[Mine] = config->world_meshes.mine;
     meshes[Asteroid] = config->world_meshes.asteroid;
+    meshes[ResourceDeposit] = config->world_meshes.mesh(EWorldMesh::ResourceDeposit);
     meshes[PowerNode] = config->world_meshes.generator;
     meshes[PointsFactory] = config->world_meshes.points_factory;
     meshes[ResourceBuilding] = config->world_meshes.consumer;
@@ -204,6 +206,7 @@ auto export_entity_geometry(FString const& path) -> S7AuthoringResult<void> {
     geometry.tube_spinner = box(TubeSpinner);
     geometry.mine = box(Mine);
     geometry.asteroid = box(Asteroid);
+    geometry.resource_deposit = box(ResourceDeposit);
     geometry.generator = box(PowerNode);
     geometry.relay = *relay;
     geometry.points_factory = box(PointsFactory);

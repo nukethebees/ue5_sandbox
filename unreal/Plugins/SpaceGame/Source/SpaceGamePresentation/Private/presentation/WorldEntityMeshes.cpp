@@ -9,6 +9,8 @@ UStaticMesh* FWorldEntityMeshes::mesh(EWorldMesh slot) const {
             return mine;
         case EWorldMesh::Asteroid:
             return asteroid;
+        case EWorldMesh::ResourceDeposit:
+            return resource_deposit ? resource_deposit : asteroid;
         case EWorldMesh::Generator:
             return generator;
         case EWorldMesh::Relay:
