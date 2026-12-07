@@ -6,7 +6,7 @@
 #include <ioj/presentation/column_views.h>
 #include <ioj/presentation/player_flight_hud_data.h>
 #include <ioj/presentation/player_status_hud_data.h>
-#include <ioj/sim/beam_segment.h>
+#include <ioj/sim/beams/beam_types.h>
 #include <ioj/sim/entities/entity_frame_change.h>
 #include <ioj/sim/entities/entity_type.h>
 #include <ioj/sim/entities/team_entity_array.h>
@@ -48,6 +48,15 @@ struct LaserView {
     std::span<sim::LaserSource const> sources;
     std::span<float const> initial_lifetimes;
     std::span<float const> spawn_times;
+};
+
+struct BeamView {
+    vectors3f::ConstView starts;
+    vectors3f::ConstView ends;
+    std::span<sim::beams::BeamStyle const> styles;
+    std::span<Team const> teams;
+    std::span<float const> radii;
+    std::span<std::uint8_t const> visible;
 };
 
 struct InstanceChanges {
@@ -110,13 +119,10 @@ struct LevelFrame {
     TargetView fighter_targets;
     QuaternionColumns turret_rotations;
     TargetView turret_targets;
-    std::span<sim::BeamSegment const> turret_beams;
-    std::span<sim::BeamSegment const> repair_beams;
     QuaternionColumns spinner_rotations;
     QuaternionColumns repair_craft_rotations;
     std::array<InfrastructureBatch, sim::entity_type_infrastructure_values.size()> infrastructure;
-    std::span<sim::BeamSegment const> power_links;
-    std::span<sim::BeamSegment const> turret_supply_links;
+    BeamView beams;
     LaserView lasers;
     world_aabbs::ConstView entity_bounds;
     sim::collision::CollisionChunkView collision_chunks;

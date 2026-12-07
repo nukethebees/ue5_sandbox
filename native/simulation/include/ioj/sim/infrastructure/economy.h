@@ -3,14 +3,13 @@
 #include <ioj/enum_array.h>
 #include <ioj/points.h>
 #include <ioj/settings/entity_geometry.h>
-#include <ioj/sim/beam_segment.h>
+#include <ioj/sim/beams/beam_types.h>
 #include <ioj/sim/entities/entity_id.h>
 #include <ioj/sim/entities/entity_identity_layout.h>
 #include <ioj/sim/infrastructure/economy_settings.h>
 #include <ioj/sim/infrastructure/resource_type.h>
 #include <ioj/team_array.h>
 #include <ioj/vector.h>
-#include <ioj/world_aabb.h>
 
 #include <cstddef>
 #include <cstdint>
@@ -19,12 +18,14 @@
 #include <span>
 #include <vector>
 
+namespace ioj::sim::beams {
+class EnergyBeams;
+}
+
 namespace ioj::sim {
-class DamageQueue;
 class InfrastructureEntities;
 class LevelReadAccess;
 struct EntityTables;
-struct SpatialQueryManager;
 
 auto deposit_collection_radius(float configured_radius, settings::EntityGeometry const& geometry)
     -> double;
@@ -43,6 +44,7 @@ class Economy {
     struct PowerConnection {
         EntityId source;
         EntityId destination;
+        beams::BeamId beam;
     };
     struct TransportDestination {
         EntityId entity;
@@ -54,9 +56,8 @@ class Economy {
             settings::EntityGeometry const& geometry,
             std::pmr::memory_resource& memory);
 
-    void prepare(LevelReadAccess level, SpatialQueryManager const& spatial);
+    void prepare(LevelReadAccess level, beams::EnergyBeams& energy_beams);
     void act(LevelReadAccess level, float dt, EntityTables& tables, TeamArray<TeamPoints>& points);
-    void damage_links(SpatialQueryManager const& spatial, DamageQueue& damage) const;
     auto powered(EntityId entity) const -> bool;
     auto turret_power_changed(EntityId turret) const -> bool;
     auto stored_quantity(EntityId building) const -> std::uint32_t;
@@ -77,12 +78,6 @@ class Economy {
         return supplied_counts_[node.index()];
     }
     auto settings() const -> EconomySettings const& { return settings_; }
-    auto network_links() const -> std::span<BeamSegment const> {
-        return std::span{beams_}.first(network_link_count_);
-    }
-    auto turret_supply_links() const -> std::span<BeamSegment const> {
-        return std::span{beams_}.subspan(network_link_count_);
-    }
 
   private:
     struct PowerSockets {
@@ -111,9 +106,8 @@ class Economy {
     };
     enum class Allocation { Current, Requested };
 
-    void connect(EntityId source, EntityId destination, Team team, Vector3f start, Vector3f end);
     void propagate_power(std::span<EntityId const> nodes);
-    void rebuild_power(LevelReadAccess level);
+    void rebuild_power(LevelReadAccess level, beams::EnergyBeams& energy_beams);
     auto nearest_consumer(Team team, ResourceType resource, Vector3d origin) const -> EntityId;
     auto deposit_approach(Vector3d centre, Vector3d origin) const -> Vector3d;
     void match_buildings(LevelReadAccess level);
@@ -131,15 +125,13 @@ class Economy {
     double deposit_clearance_{};
     double collection_radius_{};
     std::pmr::vector<PowerConnection> links_;
-    std::pmr::vector<BeamSegment> beams_;
-    std::size_t network_link_count_{};
+    std::pmr::vector<PowerConnection> previous_links_;
     std::pmr::vector<std::uint32_t> supplied_counts_;
     EnumArray<std::pmr::vector<std::uint64_t>, EntityType> powered_;
     EntityTypeSizes graph_issued_{};
     EntityTypeSizes graph_live_{};
     std::pmr::vector<std::uint64_t> previous_turrets_;
     std::pmr::vector<std::uint64_t> changed_turrets_;
-    EnumArray<std::pmr::vector<WorldAABB>, EntityType> starting_bounds_;
     std::pmr::vector<double> production_elapsed_;
     std::pmr::vector<std::uint32_t> stored_quantities_;
     ResourceTotals delivered_totals_{};

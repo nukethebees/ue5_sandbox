@@ -1,8 +1,8 @@
 #pragma once
 
 #include <ioj/enum_array.h>
-#include <ioj/sim/beam_segment.h>
-#include <ioj/sim/beams/commands.h>
+#include <ioj/sim/beams/energy_beams.h>
+#include <ioj/sim/entities/entity_id.h>
 
 #include <memory_resource>
 #include <span>
@@ -18,20 +18,26 @@ struct SpatialQueryManager;
 }
 
 namespace ioj::sim::beams {
+struct WeaponContact {
+    EntityId source;
+    EntityId hit;
+};
+
 class Sim {
   public:
     explicit Sim(std::pmr::memory_resource& memory);
 
-    void simulate(Commands const& commands,
-                  SpatialQueryManager const& spatial,
+    auto energy() -> EnergyBeams& { return energy_; }
+    auto energy() const -> EnergyBeams const& { return energy_; }
+    void reset_emitter(EntityId source);
+    void simulate(SpatialQueryManager const& spatial,
                   double tick_rate,
                   DamageQueue& damage,
                   FrameMemoryResource& scratch);
-    auto segments() const -> std::span<BeamSegment const> { return segments_; }
-    auto results() const -> std::span<FireResult const> { return results_; }
+    auto results() const -> std::span<WeaponContact const> { return results_; }
   private:
-    std::pmr::vector<BeamSegment> segments_;
-    std::pmr::vector<FireResult> results_;
+    EnergyBeams energy_;
+    std::pmr::vector<WeaponContact> results_;
     EnumArray<std::pmr::vector<double>, EntityType> remainders_;
 };
 }

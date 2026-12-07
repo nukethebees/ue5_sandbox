@@ -1,4 +1,5 @@
 #include "support/simulation_test_support.h"
+#include "support/visible_beams.h"
 #include <ioj/sim/deterministic_bias.h>
 #include <ioj/sim/infrastructure/economy.h>
 #include <ioj/sim/ordnance/platforms.h>
@@ -80,7 +81,7 @@ TEST(MissilePlatforms, OrdersHighestValuedHostileInRangeThenFiresOnceWhenAligned
         EXPECT_TRUE(simulation.task_manager().missile_orders().empty());
         EXPECT_EQ(simulation.entity_ledger().issued_counts()[EntityType::Missile], 0u);
     }
-    auto const links{simulation.read_access().economy().turret_supply_links()};
+    auto const links{visible_beams(simulation, beams::BeamStyle::TurretSupply)};
     ASSERT_EQ(links.size(), 1u);
     EXPECT_EQ(links.front().end, (Vector3f{0.f, 100.f, 0.f}));
     for (int tick{}; tick < 15; ++tick) {

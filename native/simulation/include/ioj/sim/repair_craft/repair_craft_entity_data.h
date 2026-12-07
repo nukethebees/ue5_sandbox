@@ -5,14 +5,17 @@
 
 #include "ioj/levels/team.h"
 #include "ioj/native_soa/storage.h"
+#include "ioj/sim/beams/beam_types.h"
 #include "ioj/sim/entities/entity_id.h"
 #include "ioj/single_allocation/column_types.h"
 #include "ioj/single_allocation/compact_view.h"
 #include "ioj/single_allocation/layout.h"
 #include "ioj/single_allocation/operations.h"
 #include "ioj/single_allocation/view.h"
+#include "ioj/vectors3f.h"
 
 #include <cstddef>
+#include <cstdint>
 
 namespace ioj::sim {
 namespace repair_craft_entity_data {
@@ -28,18 +31,41 @@ using soa_storage_detail::ColumnReceiver;
 /* **************************************** */
 // Columns
 /* **************************************** */
-using Columns = soa_storage_detail::SchemaColumns<EntityId, ::ioj::Team, EntityId>;
+using Columns =
+    soa_storage_detail::SchemaColumns<EntityId,
+                                      ::ioj::Team,
+                                      EntityId,
+                                      beams::BeamId,
+                                      std::uint8_t,
+                                      soa_storage_detail::NestedColumn<vectors3f::Schema>,
+                                      soa_storage_detail::NestedColumn<vectors3f::Schema>>;
 using Pointers = Columns::pointers;
 
 struct Schema
     : soa_storage_detail::ViewTypes<View, ConstView, CompactView, CompactConstView, Columns> {
     template <typename Columns, typename Func>
     static auto with_columns(Columns const& source, Func&& func) {
-        return func(source.entity_ids(), source.teams(), source.target_ids());
+        auto const& pulse_starts_view{source.view_pulse_starts()};
+        auto const& pulse_ends_view{source.view_pulse_ends()};
+        return func(source.entity_ids(),
+                    source.teams(),
+                    source.target_ids(),
+                    source.beam_ids(),
+                    source.in_repair_range(),
+                    pulse_starts_view.xs(),
+                    pulse_starts_view.ys(),
+                    pulse_starts_view.zs(),
+                    pulse_ends_view.xs(),
+                    pulse_ends_view.ys(),
+                    pulse_ends_view.zs());
     }
     auto entity_ids(this ColumnReceiver auto&& self) { return column_at<0>(self); }
     auto teams(this ColumnReceiver auto&& self) { return column_at<1>(self); }
     auto target_ids(this ColumnReceiver auto&& self) { return column_at<2>(self); }
+    auto beam_ids(this ColumnReceiver auto&& self) { return column_at<3>(self); }
+    auto in_repair_range(this ColumnReceiver auto&& self) { return column_at<4>(self); }
+    auto view_pulse_starts(this ColumnReceiver auto&& self) { return column_at<5>(self); }
+    auto view_pulse_ends(this ColumnReceiver auto&& self) { return column_at<6>(self); }
 };
 
 /* **************************************** */
@@ -60,6 +86,14 @@ struct Layout : Pointers::apply<single_allocation_layout::ColumnLayouts> {
     static constexpr std::size_t entity_ids_column{0ULL};
     static constexpr std::size_t teams_column{1ULL};
     static constexpr std::size_t target_ids_column{2ULL};
+    static constexpr std::size_t beam_ids_column{3ULL};
+    static constexpr std::size_t in_repair_range_column{4ULL};
+    static constexpr std::size_t pulse_starts_xs_column{5ULL};
+    static constexpr std::size_t pulse_starts_ys_column{6ULL};
+    static constexpr std::size_t pulse_starts_zs_column{7ULL};
+    static constexpr std::size_t pulse_ends_xs_column{8ULL};
+    static constexpr std::size_t pulse_ends_ys_column{9ULL};
+    static constexpr std::size_t pulse_ends_zs_column{10ULL};
 };
 
 /* **************************************** */
@@ -85,6 +119,14 @@ static_assert(soa_storage_detail::validate_compact_view<CompactView>());
 // entity_ids: EntityId
 // teams: ::ioj::Team
 // target_ids: EntityId
+// beam_ids: ioj::sim::beams::BeamId
+// in_repair_range: std::uint8_t
+// pulse_starts_xs: float
+// pulse_starts_ys: float
+// pulse_starts_zs: float
+// pulse_ends_xs: float
+// pulse_ends_ys: float
+// pulse_ends_zs: float
 struct RepairCraftEntityData
     : soa_storage_detail::OwnerRowOperations<
           RepairCraftEntityData,

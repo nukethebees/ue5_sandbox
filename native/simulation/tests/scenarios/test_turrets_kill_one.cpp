@@ -1,4 +1,5 @@
 #include "../support/simulation_test_support.h"
+#include "../support/visible_beams.h"
 #include <ioj/column_math.h>
 #include <ioj/levels/entity_spawn_definition.h>
 #include <ioj/settings/settings.h>
@@ -67,7 +68,7 @@ void check_beam_damage(int tick_rate, float damage_per_second) {
     int hits{};
     for (int tick{}; tick < tick_rate * 4 && hits < tick_rate * 2; ++tick) {
         simulation.advance(dt);
-        auto const segments{simulation.read_access().beams().segments()};
+        auto const segments{tests::visible_beams(simulation, beams::BeamStyle::Attack)};
         if (segments.empty()) {
             continue;
         }
@@ -87,7 +88,7 @@ void check_beam_damage(int tick_rate, float damage_per_second) {
             spatial.set_static_collision(std::move(blockers));
             for (int blocked{}; blocked < tick_rate; ++blocked) {
                 simulation.advance(dt);
-                EXPECT_TRUE(simulation.read_access().beams().segments().empty());
+                EXPECT_TRUE(tests::visible_beams(simulation, beams::BeamStyle::Attack).empty());
             }
 
             collision::WorldAABBs remaining;
@@ -158,24 +159,26 @@ TEST(WorldlessSpaceGameSimulation, BeamTurretHeatsOnFractionalHitsAndWaitsForFul
     LevelSim simulation{std::move(data).compile(), *std::pmr::new_delete_resource()};
     simulation.start();
     auto const dt{simulation.clock().tick_period()};
-    auto const& beams{simulation.read_access().beams()};
-    for (int tick{}; tick < 16 && beams.segments().empty(); ++tick) {
+    auto const contacts = [&] {
+        return tests::visible_beams(simulation, beams::BeamStyle::Attack);
+    };
+    for (int tick{}; tick < 16 && contacts().empty(); ++tick) {
         simulation.advance(dt);
     }
-    ASSERT_EQ(beams.segments().size(), 1u);
+    ASSERT_EQ(contacts().size(), 1u);
 
     auto const target{simulation.turrets().get_entities().entity_ids()[1]};
     for (int tick{}; tick < 2; ++tick) {
         simulation.advance(dt);
-        ASSERT_EQ(beams.segments().size(), 1u);
+        ASSERT_EQ(contacts().size(), 1u);
     }
     EXPECT_EQ(simulation.entity_tables().health.health(target), Health{200});
     for (int tick{}; tick < 2; ++tick) {
         simulation.advance(dt);
-        EXPECT_TRUE(beams.segments().empty());
+        EXPECT_TRUE(contacts().empty());
     }
     simulation.advance(dt);
-    EXPECT_EQ(beams.segments().size(), 1u);
+    EXPECT_EQ(contacts().size(), 1u);
     EXPECT_EQ(simulation.entity_tables().health.health(target), Health{199});
 }
 

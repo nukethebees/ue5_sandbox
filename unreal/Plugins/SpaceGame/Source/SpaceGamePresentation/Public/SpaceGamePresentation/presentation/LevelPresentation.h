@@ -58,11 +58,22 @@ struct SPACEGAMEPRESENTATION_API FLevelPresentation {
     FTurretPresentation turrets;
     FSpinnerPresentation spinners;
   private:
+    struct BeamInstance {
+        bool operator==(BeamInstance const&) const = default;
+
+        Vector3f start;
+        Vector3f end;
+        float radius;
+        Team team;
+        sim::beams::BeamStyle style;
+    };
+
     void play_death_effects(presentation::FrameEvents const& events);
     void update_beams(presentation::LevelFrame const& frame);
     void update_world_meshes(presentation::LevelFrame const& frame);
     UEnergyBombRendererComponent& bombs_;
     UInstancedStaticMeshComponent& beams_;
+    TArray<BeamInstance> beam_instances_;
     UInstancedStaticMeshComponent& repair_craft_;
     TArray<TObjectPtr<UInstancedStaticMeshComponent>> world_meshes_;
     double spin_seconds_{};

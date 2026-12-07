@@ -15,6 +15,7 @@
     :link-radius (q 10 m)
     :turret-link-radius (q 10 cm)
     :link-damage-per-tick 250
+    :power-link-check-interval-ticks 3
     :production-period (q 5 s)
     :factory-points 5
     :transport-speed (q 100 m/s)

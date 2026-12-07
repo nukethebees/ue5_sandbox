@@ -11,7 +11,8 @@
 #include <ioj/quaternion.h>
 #include <ioj/rotator_math.h>
 #include <ioj/sim/batch_operations.h>
-#include <ioj/sim/beams/commands.h>
+#include <ioj/sim/beams/energy_beams.h>
+#include <ioj/sim/beams/sim.h>
 #include <ioj/sim/collision/spatial_query_manager.h>
 #include <ioj/sim/collision/trace_hits.h>
 #include <ioj/sim/damage_queue.h>
@@ -149,8 +150,12 @@ void Sim::handle_dead_entities(ResolutionCommitInputs const inputs) {
 
     auto const entities{entities_.const_view()};
     auto const entity_ids{entities.entity_ids()};
+    auto const beam_ids{entities.beam_ids()};
 
     for (auto const index : inputs.local_indices_to_remove) {
+        if (beam_ids[index].is_valid()) {
+            inputs.energy_beams.stop(beam_ids[index]);
+        }
         inputs.changes.add(EntityFrameChangeKind::RemoveSwap,
                            index,
                            Vector3f{},
@@ -216,24 +221,17 @@ void Sim::generate_fire_commands(ThinkingInputs const inputs) {
     FrameArray<std::uint32_t> projectile_rows{&inputs.scratch_resource};
     FrameArray<std::uint32_t> beam_rows{&inputs.scratch_resource};
     auto const weapons{entities_.const_view().weapons()};
-    auto const overheated{entities_.const_view().beam_overheated()};
     auto const ids{entities_.const_view().entity_ids()};
     auto const count{num_instances()};
     for (std::uint32_t row{}; row < count; ++row) {
-        if (weapons[row] == TurretWeapon::Beam && inputs.economy.turret_power_changed(ids[row])) {
-            inputs.beam_commands.reset_emitters.add(ids[row]);
-        }
-        if (!inputs.economy.powered(ids[row])) {
-            continue;
-        }
         switch (weapons[row]) {
             case TurretWeapon::Projectile:
-                projectile_rows.add(row);
+                if (inputs.economy.powered(ids[row])) {
+                    projectile_rows.add(row);
+                }
                 break;
             case TurretWeapon::Beam:
-                if (!overheated[row]) {
-                    beam_rows.add(row);
-                }
+                beam_rows.add(row);
                 break;
         }
     }
@@ -529,21 +527,43 @@ void Sim::submit_beams(ThinkingInputs const inputs, std::span<std::uint32_t cons
     auto const teams{entities.teams()};
     auto const radii{entities.beam_radii()};
     auto const damage_rates{entities.beam_damage_per_second()};
+    auto const overheated{entities.beam_overheated()};
+    auto const beam_ids{entities.beam_ids()};
+    auto& energy{inputs.beam_simulation.energy()};
 
     for (auto const row : rows) {
-        if (!targets[row].is_valid()) {
-            continue;
+        auto const source{ids[row]};
+        if (inputs.economy.turret_power_changed(source)) {
+            inputs.beam_simulation.reset_emitter(source);
         }
 
         auto const muzzle{vector_at(muzzles, row)};
         auto const aim{vector_at(locations, row)};
-        if (size_squared(muzzle - aim) > ranges[row] * ranges[row]) {
+        auto const enabled{!overheated[row] && inputs.economy.powered(source)};
+        if (enabled && targets[row].is_valid() &&
+            size_squared(muzzle - aim) > ranges[row] * ranges[row]) {
             targets[row] = {};
+        }
+
+        auto const firing{enabled && targets[row].is_valid()};
+        auto& id{beam_ids[row]};
+        if (id.is_valid() && (!firing || energy.target(id) != targets[row])) {
+            energy.stop(id);
+            id = {};
+        }
+        if (!firing) {
             continue;
         }
 
-        inputs.beam_commands.fire_requests.add(
-            {ids[row], targets[row], muzzle, aim, teams[row], radii[row], damage_rates[row]});
+        if (!id.is_valid()) {
+            id = energy.start(beams::BeamStyle::Attack,
+                              source,
+                              {muzzle, aim, teams[row], radii[row]},
+                              targets[row],
+                              damage_rates[row]);
+        } else {
+            energy.update_endpoints(id, muzzle, aim);
+        }
     }
 }
 void Sim::resolve_beam_contacts(ResolutionInputs const inputs) {

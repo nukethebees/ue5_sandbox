@@ -121,6 +121,7 @@
 | `:transfer-range` | `float` | |
 | `:deposit-collection-radius` | `float` | |
 | `:link-damage-per-tick` | `std::int32_t` | |
+| `:power-link-check-interval-ticks` | `std::uint32_t` | |
 | `:building-guard-force` | `float` | |
 | `:supplied-guard-force` | `float` | |
 | `:power-income-attack-weight` | `float` | |

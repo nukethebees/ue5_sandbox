@@ -2,6 +2,7 @@
 #include <ioj/column_math.h>
 #include <ioj/frame_memory_resource.h>
 #include <ioj/rotator_math.h>
+#include <ioj/sim/beams/power_collision.h>
 #include <ioj/sim/beams/sim.h>
 #include <ioj/sim/capital_ships/sim.h>
 #include <ioj/sim/collision/spatial_query_manager.h>
@@ -161,6 +162,7 @@ struct LevelSim {
     InfrastructureEntities infrastructure_;
     TeamRelationships relationships_;
     Economy economy_;
+    beams::PowerCollision power_collision_;
     ordnance::Sim ordnance_;
     ordnance::MissilePlatforms missile_platforms_;
     SpatialQueryManager spatial_queries_{memory_manager_.level_memory()};

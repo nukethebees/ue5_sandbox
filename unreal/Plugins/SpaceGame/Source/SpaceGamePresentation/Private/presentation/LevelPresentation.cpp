@@ -3,6 +3,8 @@
 #include "EnergyBombConversion.h"
 #include "InstanceOrientation.h"
 #include <ioj/settings/beam_presentation.h>
+#include <ioj/settings/presentation.h>
+#include <ioj/sim/beams/beam_types.h>
 #include <ioj/sim/entities/entity_type.h>
 #include <ioj/sim/entities/health.h>
 #include <ioj/team_array.h>
@@ -161,7 +163,7 @@ FLevelPresentation::FLevelPresentation(FLevelPresentationComponents const& compo
     turrets.set_actor_config(&config.turrets);
     spinners.set_actor_config(&config.tube_spinners);
 
-    update_beams(frame);
+    beams_.ClearInstances();
     bombs_.clear_bombs();
     lasers.clear_runtime_state_presentation();
     capital_ships.clear_runtime_state_presentation();
@@ -265,60 +267,97 @@ void FLevelPresentation::update_world_meshes(presentation::LevelFrame const& fra
     }
 }
 
+static auto beam_presentation(settings::Presentation const& styles, sim::beams::BeamStyle style)
+    -> settings::BeamPresentation const& {
+    using enum sim::beams::BeamStyle;
+    switch (style) {
+        case Attack:
+            return styles.attack_beam;
+        case Repair:
+            return styles.repair_beam;
+        case Power:
+            return styles.power_beam;
+        case TurretSupply:
+            return styles.turret_supply_beam;
+    }
+
+    checkNoEntry();
+    return styles.attack_beam;
+}
+
 void FLevelPresentation::update_beams(presentation::LevelFrame const& frame) {
-    auto const previous_count{beams_.GetInstanceCount()};
-    if (frame.turret_beams.empty() && frame.repair_beams.empty() && frame.power_links.empty() &&
-        frame.turret_supply_links.empty()) {
+    auto const& beams{frame.beams};
+    auto const previous_count{beam_instances_.Num()};
+    if (beams.styles.empty()) {
         if (previous_count > 0) {
             beams_.ClearInstances();
+            beam_instances_.Reset();
         }
         return;
     }
 
     auto const mesh_bounds{beams_.GetStaticMesh()->GetBounds()};
+    auto const count{beams.styles.size()};
     int32 index{};
-    auto const write_beams{[&](std::span<sim::BeamSegment const> segments,
-                               settings::BeamPresentation const& style,
-                               bool use_emitter_radius = false) {
-        for (auto const& segment : segments) {
-            auto const radius{use_emitter_radius && segment.radius > 0.f ? segment.radius
-                                                                         : style.radius};
-            FVector const start{to_unreal(segment.start)};
-            FVector const end{to_unreal(segment.end)};
-            auto const delta{end - start};
-            auto const length{delta.Size()};
-            if (length <= UE_SMALL_NUMBER) {
-                continue;
-            }
-
-            auto const rotation{FQuat::FindBetweenNormals(FVector::UpVector, delta / length)};
-            FVector const scale{radius / mesh_bounds.BoxExtent.X,
-                                radius / mesh_bounds.BoxExtent.Y,
-                                length / (2.0 * mesh_bounds.BoxExtent.Z)};
-            auto const centre{(start + end) * 0.5};
-            FTransform const transform{
-                rotation, centre - rotation.RotateVector(mesh_bounds.Origin * scale), scale};
-            if (index < previous_count) {
-                beams_.UpdateInstanceTransform(index, transform, true, false, true);
-            } else {
-                beams_.AddInstance(transform, true);
-            }
-
-            auto const colour{team_colours_[segment.team] * style.brightness};
-            float const rgb[]{colour.R, colour.G, colour.B};
-            beams_.SetCustomData(index, rgb, false);
-            ++index;
+    bool changed{};
+    for (std::size_t row{}; row < count; ++row) {
+        if (!beams.visible[row]) {
+            continue;
         }
-    }};
-    auto const& styles{config.presentation};
-    write_beams(frame.turret_beams, styles.attack_beam, true);
-    write_beams(frame.repair_beams, styles.repair_beam);
-    write_beams(frame.power_links, styles.power_beam);
-    write_beams(frame.turret_supply_links, styles.turret_supply_beam);
+
+        BeamInstance const instance{beams.starts[row],
+                                    beams.ends[row],
+                                    beams.radii[row],
+                                    beams.teams[row],
+                                    beams.styles[row]};
+        if (index < previous_count && beam_instances_[index] == instance) {
+            ++index;
+            continue;
+        }
+
+        FVector const start{to_unreal(instance.start)};
+        FVector const end{to_unreal(instance.end)};
+        auto const delta{end - start};
+        auto const length{delta.Size()};
+        if (length <= UE_SMALL_NUMBER) {
+            continue;
+        }
+
+        auto const& style{beam_presentation(config.presentation, instance.style)};
+        auto const radius{instance.style == sim::beams::BeamStyle::Attack && instance.radius > 0.f
+                              ? instance.radius
+                              : style.radius};
+        auto const rotation{FQuat::FindBetweenNormals(FVector::UpVector, delta / length)};
+        FVector const scale{radius / mesh_bounds.BoxExtent.X,
+                            radius / mesh_bounds.BoxExtent.Y,
+                            length / (2.0 * mesh_bounds.BoxExtent.Z)};
+        auto const centre{(start + end) * 0.5};
+        FTransform const transform{
+            rotation, centre - rotation.RotateVector(mesh_bounds.Origin * scale), scale};
+        if (index < previous_count) {
+            beams_.UpdateInstanceTransform(index, transform, true, false, true);
+            beam_instances_[index] = instance;
+        } else {
+            beams_.AddInstance(transform, true);
+            beam_instances_.Add(instance);
+        }
+
+        auto const colour{team_colours_[instance.team] * style.brightness};
+        float const rgb[]{colour.R, colour.G, colour.B};
+        beams_.SetCustomData(index, rgb, false);
+        ++index;
+        changed = true;
+    }
+
     for (auto tail{previous_count - 1}; tail >= index; --tail) {
         beams_.RemoveInstance(tail);
     }
-    beams_.MarkRenderStateDirty();
+    if (index < previous_count) {
+        beam_instances_.SetNum(index, EAllowShrinking::No);
+    }
+    if (changed || index < previous_count) {
+        beams_.MarkRenderStateDirty();
+    }
 }
 
 void FLevelPresentation::play_death_effects(presentation::FrameEvents const& events) {

@@ -1,4 +1,5 @@
 #include "support/simulation_test_support.h"
+#include "support/visible_beams.h"
 #include <ioj/sim/infrastructure/economy.h>
 #include <ioj/sim/infrastructure/economy_settings.h>
 #include <ioj/sim/infrastructure/resource_type.h>
@@ -224,7 +225,7 @@ TEST(Economy, RelayChainPowersOneTeamAndStopsAfterBothGeneratorsDie) {
     data.runtime.relationships.set(Team::Green, Team::Blue, TeamRelation::Friendly);
     LevelSim simulation{std::move(data).compile(), *std::pmr::new_delete_resource()};
     auto const& economy{simulation.read_access().economy()};
-    auto const links{economy.network_links()};
+    auto const links{visible_beams(simulation, beams::BeamStyle::Power)};
     EXPECT_EQ(links.size(), count + 3);
     auto const has_link = [&](Vector3f start, Vector3f end) {
         return std::ranges::any_of(
@@ -246,7 +247,7 @@ TEST(Economy, RelayChainPowersOneTeamAndStopsAfterBothGeneratorsDie) {
     damage.add(EntityId{count - 1, EntityType::PowerNode}, 1000000, {});
     damage.add(EntityId{count - 1 - second_generator, EntityType::PowerNode}, 1000000, {});
     simulation.advance(1.);
-    EXPECT_TRUE(economy.network_links().empty());
+    EXPECT_TRUE(visible_beams(simulation, beams::BeamStyle::Power).empty());
     EXPECT_EQ(simulation.points(Team::Blue), 5);
 }
 
@@ -272,7 +273,7 @@ TEST(Economy, RelayRangeExtendsPowerOnlyAfterAGeneratorReachesItsInput) {
     EXPECT_FALSE(economy.powered(sending_relay));
     EXPECT_FALSE(economy.powered(receiving_relay));
     EXPECT_FALSE(economy.powered(factory));
-    EXPECT_TRUE(economy.network_links().empty());
+    EXPECT_TRUE(visible_beams(simulation, beams::BeamStyle::Power).empty());
 
     simulation.start();
     simulation.advance(1.);
@@ -281,7 +282,7 @@ TEST(Economy, RelayRangeExtendsPowerOnlyAfterAGeneratorReachesItsInput) {
     EXPECT_TRUE(economy.powered(factory));
     EXPECT_EQ(economy.generator_hops(sending_relay), 1u);
     EXPECT_EQ(economy.generator_hops(receiving_relay), 2u);
-    auto const links{economy.network_links()};
+    auto const links{visible_beams(simulation, beams::BeamStyle::Power)};
     auto const has_link = [&](Vector3f start, Vector3f end) {
         return std::ranges::any_of(
             links, [&](auto const& link) { return link.start == start && link.end == end; });
@@ -466,6 +467,7 @@ TEST(Economy, TurretCanFireImmediatelyAfterPowerReturns) {
 TEST(Economy, FastFriendlyTransportCrossingCableTakesOneHit) {
     auto data{economic_scenario()};
     data.runtime.economy.link_damage_per_tick = 9;
+    data.runtime.economy.power_link_check_interval_ticks = 1;
     set_power_ranges(data.runtime.economy, 1000.f, 1100.f);
     data.runtime.entity_geometry.generator_power_out_socket.location = {3., 0., 100.};
     data.runtime.entity_geometry.relay_power_in_socket.location = {7., 0., 100.};
@@ -481,7 +483,7 @@ TEST(Economy, FastFriendlyTransportCrossingCableTakesOneHit) {
     place(data, Archetype::Transport, Team::Blue, {0., -400., 100.}).health =
         settings::PositiveHealth{Health{100}};
     LevelSim simulation{std::move(data).compile(), *std::pmr::new_delete_resource()};
-    auto const links{simulation.read_access().economy().network_links()};
+    auto const links{visible_beams(simulation, beams::BeamStyle::Power)};
     ASSERT_EQ(links.size(), 3u);
     EXPECT_NEAR(links.front().start.y(), 3.f, .001f);
     EXPECT_NEAR(links.front().end.y(), -7.f, .001f);
@@ -498,6 +500,7 @@ TEST(Economy, TurretSupplyHasNarrowerCollisionThanNetworkAndFactoryLinks) {
     data.runtime.economy.link_radius = 50.f;
     data.runtime.economy.turret_link_radius = 10.f;
     data.runtime.economy.link_damage_per_tick = 9;
+    data.runtime.economy.power_link_check_interval_ticks = 3;
     set_power_ranges(data.runtime.economy, 410.f, 410.f);
     place(data, Archetype::PowerNode, Team::Blue, {});
     place(data, Archetype::PowerNode, Team::Blue, {-400., 0., 0.}).power_node_mode =
@@ -513,19 +516,24 @@ TEST(Economy, TurretSupplyHasNarrowerCollisionThanNetworkAndFactoryLinks) {
     }
 
     LevelSim simulation{std::move(data).compile(), *std::pmr::new_delete_resource()};
-    auto const& economy{simulation.read_access().economy()};
-    ASSERT_EQ(economy.network_links().size(), 2u);
-    EXPECT_EQ(economy.network_links()[0].radius, 50.f);
-    EXPECT_EQ(economy.network_links()[1].radius, 50.f);
-    ASSERT_EQ(economy.turret_supply_links().size(), 1u);
-    EXPECT_EQ(economy.turret_supply_links().front().radius, 10.f);
+    auto const power{visible_beams(simulation, beams::BeamStyle::Power)};
+    auto const supplies{visible_beams(simulation, beams::BeamStyle::TurretSupply)};
+    ASSERT_EQ(power.size(), 2u);
+    EXPECT_EQ(power[0].radius, 50.f);
+    EXPECT_EQ(power[1].radius, 50.f);
+    ASSERT_EQ(supplies.size(), 1u);
+    EXPECT_EQ(supplies.front().radius, 10.f);
 
     simulation.start();
     auto const dt{simulation.clock().tick_period()};
-    simulation.advance(dt);
     auto const health{simulation.entity_tables().health.const_view<EntityType::Transport>()};
     auto const ship_health{
         [&](std::uint32_t slot) { return health.health(EntityId{slot, EntityType::Transport}); }};
+    for (int tick{1}; tick <= 3; ++tick) {
+        simulation.advance(dt);
+        EXPECT_EQ(ship_health(0).value() + ship_health(2).value() + ship_health(3).value(),
+                  300 - tick * 9);
+    }
     EXPECT_EQ(ship_health(0), Health{91});
     EXPECT_EQ(ship_health(1), Health{100});
     EXPECT_EQ(ship_health(2), Health{91});
@@ -536,8 +544,8 @@ TEST(Economy, TurretSupplyHasNarrowerCollisionThanNetworkAndFactoryLinks) {
     simulation.advance(dt);
     auto const last_powered_health{ship_health(0)};
     simulation.advance(dt);
-    EXPECT_TRUE(economy.turret_supply_links().empty());
-    EXPECT_TRUE(economy.network_links().empty());
+    EXPECT_TRUE(visible_beams(simulation, beams::BeamStyle::TurretSupply).empty());
+    EXPECT_TRUE(visible_beams(simulation, beams::BeamStyle::Power).empty());
     EXPECT_EQ(ship_health(0), last_powered_health);
 }
 

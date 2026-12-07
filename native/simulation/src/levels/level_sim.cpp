@@ -1,6 +1,6 @@
 #include <ioj/sim/levels/level_sim.h>
 
-#include <ioj/sim/beams/commands.h>
+#include <ioj/sim/beams/energy_beams.h>
 #include <ioj/sim/capital_ships/phase_interface.h>
 #include <ioj/sim/entities/entity_death_info.h>
 #include <ioj/sim/expressions/expr_evaluation_context.h>
@@ -37,6 +37,7 @@ LevelSim::LevelSim(LevelSimInitData data, std::pmr::memory_resource& memory,
     , infrastructure_{Health{data.ordnance.missile_health}, memory_manager_.level_memory()}
     , relationships_{data.relationships}
     , economy_{data.economy, data.entity_geometry, memory_manager_.level_memory()}
+    , power_collision_{data.economy, memory_manager_.level_memory()}
     , ordnance_{data.ordnance, memory_manager_.level_memory()}
     , missile_platforms_{data.ordnance, data.entity_geometry, memory_manager_.level_memory()}
     , overlap_handler_{data.collision.overlap_response.damage_per_overlap_detection}
@@ -91,7 +92,8 @@ LevelSim::LevelSim(LevelSimInitData data, std::pmr::memory_resource& memory,
     repair_craft_simulation_.publish(entity_tables_);
     infrastructure_.publish(entity_tables_);
     refresh_spatial_index();
-    economy_.prepare(read_access(), spatial_queries_);
+    economy_.prepare(read_access(), beams_.energy());
+    beams_.energy().apply_commands();
 
     frame_events_.clear(clock_.get_completed_ticks());
 
@@ -277,7 +279,11 @@ void LevelSim::advance_tick(float const tick_period) {
         spinners_phase.prepare_tick(tick_period, entity_tables_, clock_);
 
         refresh_spatial_index();
-        economy_.prepare(read_access(), spatial_queries_);
+        economy_.prepare(read_access(), beams_.energy());
+        if (!economy_.power_connections().empty()) {
+            power_collision_.capture_starting_bounds(spatial_queries_,
+                                                     entity_ledger_.issued_counts());
+        }
         missile_platforms_.prepare(read_access(), tick_period);
     }
 
@@ -287,7 +293,6 @@ void LevelSim::advance_tick(float const tick_period) {
         {
             FrameArray<std::uint32_t> fighter_fire_indices{&memory_manager_.tick_memory()};
             FrameArray<std::uint32_t> spinner_fire_indices{&memory_manager_.tick_memory()};
-            beams::Commands beam_commands{memory_manager_.tick_memory()};
 
             {
                 fighters::ThinkingInterface fighters_phase{fighters_simulation_};
@@ -321,7 +326,7 @@ void LevelSim::advance_tick(float const tick_period) {
                                                             clock_,
                                                             spatial_queries_,
                                                             lasers_simulation_,
-                                                            beam_commands,
+                                                            beams_,
                                                             phase_memory,
                                                             economy_};
                 fighters::ThinkingInputs const fighter_inputs{
@@ -363,11 +368,9 @@ void LevelSim::advance_tick(float const tick_period) {
                 SANDBOX_PROFILE_PHASE("Action");
                 clock_.transition_to(SimulationPhase::Action);
 
-                beams_.simulate(beam_commands,
-                                spatial_queries_,
-                                clock_.tick_rate().hz(),
-                                damage_queue_,
-                                phase_memory);
+                beams_.energy().apply_commands();
+                beams_.simulate(
+                    spatial_queries_, clock_.tick_rate().hz(), damage_queue_, phase_memory);
                 {
                     lasers::ActionInputs const inputs{
                         frame_events_.laser_impacts,
@@ -433,7 +436,8 @@ void LevelSim::advance_tick(float const tick_period) {
                                           player_ship_simulation_->physical_state().transform);
                 }
                 detect_and_handle_overlaps(phase_memory);
-                economy_.damage_links(spatial_queries_, damage_queue_);
+                power_collision_.damage_links(
+                    beams_.energy(), spatial_queries_, clock_.get_completed_ticks(), damage_queue_);
                 ordnance_.resolve_blasts(spatial_queries_,
                                          entity_tables_,
                                          damage_queue_,
@@ -491,7 +495,8 @@ void LevelSim::advance_tick(float const tick_period) {
                                                  damage,
                                                  capital_ships_simulation_.repair_ceiling(),
                                                  repair_removal_indices,
-                                                 deaths);
+                                                 deaths,
+                                                 beams_.energy());
 
                 {
                     SANDBOX_PROFILE_SCOPE("LevelSim::advance::publish_entity_deaths");
@@ -529,8 +534,11 @@ void LevelSim::advance_tick(float const tick_period) {
                     entity_tables_, clock_, fighter_removal_indices};
                 capital_ships::ResolutionCommitInputs const capital_inputs{
                     entity_tables_, frame_events_.capital_changes, clock_, capital_removal_indices};
-                turrets::ResolutionCommitInputs const turret_inputs{
-                    entity_tables_, frame_events_.turret_changes, clock_, turret_removal_indices};
+                turrets::ResolutionCommitInputs const turret_inputs{entity_tables_,
+                                                                    frame_events_.turret_changes,
+                                                                    clock_,
+                                                                    turret_removal_indices,
+                                                                    beams_.energy()};
 
                 capital_ships_commit.remove_entities(capital_inputs);
                 fighters_commit.remove_entities(fighter_inputs);
@@ -538,6 +546,7 @@ void LevelSim::advance_tick(float const tick_period) {
                 repair_craft_simulation_.remove_entities(entity_tables_, repair_removal_indices);
                 infrastructure_.remove_entities(entity_tables_);
                 lasers_commit.cleanup_entities({laser_removal_indices, clock_});
+                beams_.energy().apply_commands();
             }
 
             capital_ships_commit.finish_action();

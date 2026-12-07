@@ -3,6 +3,8 @@
 #include <ioj/column_math.h>
 #include <ioj/rotator_math.h>
 #include <ioj/sim/batch_operations.h>
+#include <ioj/sim/beams/beam_types.h>
+#include <ioj/sim/beams/energy_beams.h>
 #include <ioj/sim/collision/entity_world_bounds.h>
 #include <ioj/sim/damage_queue.h>
 #include <ioj/sim/entities/entity_ledger.h>
@@ -87,24 +89,26 @@ void Sim::apply_movement(float const dt,
                          EntityTables& tables,
                          collision::EntityAABBs const& bounds,
                          std::pmr::vector<EntityId>& moved) {
-    pulses_.clear();
     auto const rows{entities_.view()};
     auto const ids{rows.entity_ids()};
     auto const targets{rows.target_ids()};
     auto const headings{tables.orientations.const_view<type>()};
     auto const positions{tables.locations.const_view<type>()};
-    auto const teams{rows.teams()};
     auto const velocities{tables.velocities.view<type>()};
     auto const cap_positions{tables.locations.const_view<EntityType::CapitalShip>()};
     auto const cap_velocities{tables.velocities.const_view<EntityType::CapitalShip>()};
     auto const cap_rotations{tables.orientations.const_view<EntityType::CapitalShip>()};
     auto const range{config_.repair_range.get()};
     auto const step{config_.speed.get() * dt};
+    auto const in_range{rows.in_repair_range()};
+    auto const pulse_starts{rows.view_pulse_starts().resolve()};
+    auto const pulse_ends{rows.view_pulse_ends().resolve()};
 
     auto const count{rows.num()};
     for (std::uint32_t row{}; row < count; ++row) {
         auto const id{ids[row]};
         auto const target{targets[row]};
+        in_range[row] = 0;
         velocities.set(id, {});
         if (!target.is_valid()) {
             continue;
@@ -141,7 +145,9 @@ void Sim::apply_movement(float const dt,
         auto const start{Vector3f{position}};
         auto const nearest{clamped(start, capital.min, capital.max)};
         auto const end{nearest == start ? (capital.min + capital.max) * 0.5f : nearest};
-        pulses_.push_back({id, target, {start, end, teams[row]}});
+        in_range[row] = 1;
+        set_vector(pulse_starts, row, start);
+        set_vector(pulse_ends, row, end);
     }
 }
 
@@ -149,7 +155,8 @@ void Sim::resolve(EntityTables& tables,
                   DamageResolution const& damage,
                   Health const ceiling,
                   std::pmr::vector<std::uint32_t>& removals,
-                  EntityDeathInfo& deaths) {
+                  EntityDeathInfo& deaths,
+                  beams::EnergyBeams& energy_beams) {
     auto const healths{tables.health.view<type>()};
     resolve_damage_events(damage,
                           type,
@@ -159,22 +166,51 @@ void Sim::resolve(EntityTables& tables,
                           healths,
                           removals,
                           deaths);
-    beam_segments_.clear();
+
     auto const repair_amount{config_.repair_per_tick.get()};
     if (repair_amount == 0) {
         return;
     }
 
     auto const capital_health{tables.health.view<EntityType::CapitalShip>()};
-    for (auto const& pulse : pulses_) {
-        auto const health{capital_health.health(pulse.capital)};
-        if (is_dead(healths.health(pulse.craft)) || is_dead(health) || health >= ceiling) {
-            continue;
+    auto const repair = [&](EntityId craft, EntityId capital) {
+        auto const health{capital_health.health(capital)};
+        if (is_dead(healths.health(craft)) || is_dead(health) || health >= ceiling) {
+            return false;
         }
 
         auto const amount{std::min(repair_amount, ceiling.value() - health.value())};
-        capital_health.set_health(pulse.capital, Health{health.value() + amount});
-        beam_segments_.push_back(pulse.beam);
+        capital_health.set_health(capital, Health{health.value() + amount});
+        return true;
+    };
+
+    auto const rows{entities_.view()};
+    auto const ids{rows.entity_ids()};
+    auto const teams{rows.teams()};
+    auto const beam_ids{rows.beam_ids()};
+    auto const targets{rows.target_ids()};
+    auto const in_range{rows.in_repair_range()};
+    auto const pulse_starts{rows.view_pulse_starts().resolve()};
+    auto const pulse_ends{rows.view_pulse_ends().resolve()};
+    auto const count{rows.num()};
+    for (std::uint32_t row{}; row < count; ++row) {
+        auto const craft{ids[row]};
+        auto& beam{beam_ids[row]};
+        if (!in_range[row] || !repair(craft, targets[row])) {
+            if (beam.is_valid()) {
+                energy_beams.stop(beam);
+                beam = {};
+            }
+            continue;
+        }
+
+        auto const start{vector_at(pulse_starts, row)};
+        auto const end{vector_at(pulse_ends, row)};
+        if (beam.is_valid()) {
+            energy_beams.update_endpoints(beam, start, end);
+        } else {
+            beam = energy_beams.start(beams::BeamStyle::Repair, craft, {start, end, teams[row]});
+        }
     }
 }
 

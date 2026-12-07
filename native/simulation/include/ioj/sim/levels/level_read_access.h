@@ -19,7 +19,7 @@ namespace capital_ships {
 struct Sim;
 }
 namespace beams {
-class Sim;
+class EnergyBeams;
 }
 namespace fighters {
 struct Sim;
@@ -53,7 +53,7 @@ class LevelReadAccess {
     auto turrets() const -> turrets::Sim const&;
     auto spinners() const -> spinners::Sim const&;
     auto lasers() const -> lasers::Sim const&;
-    auto beams() const -> beams::Sim const&;
+    auto energy_beams() const -> beams::EnergyBeams const&;
     auto player() const -> player::Sim const*;
     auto frame_events() const -> SimulationFrameEvents const&;
     auto clock() const -> SimClock const&;

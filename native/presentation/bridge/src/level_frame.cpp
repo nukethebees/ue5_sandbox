@@ -6,6 +6,7 @@
 #include <ioj/levels/level_definition.h>
 #include <ioj/presentation/observer_camera.h>
 #include <ioj/rotator3d.h>
+#include <ioj/sim/beams/energy_beams.h>
 #include <ioj/sim/infrastructure/economy.h>
 #include <ioj/sim/levels/level_sim.h>
 #include <ioj/transform3d.h>
@@ -129,6 +130,7 @@ auto level_frame(sim::LevelSim const& level) -> presentation::LevelFrame {
     auto const repairs{view.repair_craft().get_entities()};
     auto const spinners{view.spinners().get_entities()};
     auto const lasers{view.lasers().get_entities()};
+    auto const beams{view.energy_beams().rows().resolve()};
     auto const& health{view.entity_tables().health};
     auto const& spatial{level.spatial_query_manager()};
     auto const bounds{spatial.entity_collision_bounds()};
@@ -180,13 +182,15 @@ auto level_frame(sim::LevelSim const& level) -> presentation::LevelFrame {
         .fighter_targets = {fighters.target_ids(), vectors(fighters.view_target_locations())},
         .turret_rotations = tables.orientations.rows(Turret),
         .turret_targets = {turrets.target_ids(), vectors(turrets.view_target_locations())},
-        .turret_beams = view.beams().segments(),
-        .repair_beams = view.repair_craft().beam_segments(),
         .spinner_rotations = tables.orientations.rows(TubeSpinner),
         .repair_craft_rotations = tables.orientations.rows(RepairCraft),
         .infrastructure = {},
-        .power_links = view.economy().network_links(),
-        .turret_supply_links = view.economy().turret_supply_links(),
+        .beams = {vectors(beams.view_starts()),
+                  vectors(beams.view_visible_ends()),
+                  beams.styles(),
+                  beams.teams(),
+                  beams.radii(),
+                  beams.visible()},
         .lasers = {vectors(lasers.view_locations()),
                    rotations(lasers.view_rotations()),
                    lasers.sources(),

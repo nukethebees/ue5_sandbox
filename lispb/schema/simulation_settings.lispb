@@ -250,6 +250,7 @@
     (member transfer_range float :initializer "1500.f" :finite true :nonnegative true)
     (member deposit_collection_radius float :initializer "25000.f" :finite true :positive true)
     (member link_damage_per_tick std::int32_t :initializer 250 :minimum 0)
+    (member power_link_check_interval_ticks std::uint32_t :initializer 3 :minimum 1)
     (member building_guard_force float :initializer "8.f" :finite true :nonnegative true)
     (member supplied_guard_force float :initializer "2.f" :finite true :nonnegative true)
     (member power_income_attack_weight float :initializer 0.1f :finite true :nonnegative true)

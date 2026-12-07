@@ -36,6 +36,10 @@
     (member entity_ids array @native_unique_id)
     (member teams array @native_team)
     (member target_ids array @native_unique_id)
+    (member beam_ids array ioj::sim::beams::BeamId)
+    (member in_repair_range array uint8)
+    (member pulse_starts nested @native_vectors_3f)
+    (member pulse_ends nested @native_vectors_3f)
 ))
 
 (module capital_ships_soa
@@ -98,6 +102,7 @@
     (member laser_cooldowns array double)
     (member laser_damages array int32)
     (member weapons array ioj::sim::TurretWeapon)
+    (member beam_ids array ioj::sim::beams::BeamId)
     (member beam_damage_per_second array float)
     (member beam_max_distances array float)
     (member beam_radii array float)

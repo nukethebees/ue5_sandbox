@@ -79,6 +79,7 @@
         "lispb/schema/native_rotators.lispb"
       "lispb/schema/level_definition.lispb"
       "lispb/schema/batch_game.lispb"
+      "lispb/schema/energy_beams.lispb"
       "lispb/schema/sandbox_ismc.lispb"
       "lispb/schema/facades.lispb"
       "lispb/schema/player_input.lispb"

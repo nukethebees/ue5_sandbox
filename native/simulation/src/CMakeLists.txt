@@ -154,6 +154,8 @@ target_sources(native-simulation
     damage_queue.cpp
     batch_operations.cpp
     beams/sim.cpp
+    beams/energy_beams.cpp
+    beams/power_collision.cpp
     ../include/ioj/sim/beams/sim.h
     collision/collision_grid_static_storage.cpp
     collision/collision_grid.cpp
