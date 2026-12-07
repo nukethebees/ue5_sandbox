@@ -13,6 +13,7 @@
 #include <ioj/sim/expressions/expr_handle.h>
 #include <ioj/sim/infrastructure/economy.h>
 #include <ioj/sim/levels/level_event_manager.h>
+#include <ioj/sim/profiling.h>
 #include <ioj/sim/sim_clock.h>
 #include <ioj/sim/tasks/defence_planner.h>
 #include <ioj/sim/tasks/entity_force.h>
@@ -815,6 +816,7 @@ void TaskManager::allocate(TaskAllocationContext const ctx) {
         return;
     }
 
+    SANDBOX_PROFILE_PHASE("TaskManager::allocate");
     allocation_countdown_ = allocation_period_ticks;
     auto const& ledger{ctx.level.entity_ledger()};
     auto const& locations{ctx.level.entity_tables().locations};

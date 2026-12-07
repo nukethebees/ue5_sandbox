@@ -248,6 +248,14 @@ fn write_fighter_reports(output: &Path, results: &[Value], caps: &[u32]) -> Resu
     Ok(())
 }
 
+pub fn has_valid_frame_memory(result: &Value) -> bool {
+    match result["schema_version"].as_u64() {
+        Some(3) => result["memory"]["frame_overflow_count"].as_u64() == Some(0),
+        Some(4) => result["memory"]["frame_growth_count"].is_u64(),
+        _ => false,
+    }
+}
+
 pub fn validate_fighter_result(result: &Value, cap: u32, ticks: u64) -> Result<()> {
     let valid = result["level"]["id"] == "fighter-scheduling-benchmark"
         && result["fighter_stress"]["enabled"] == true
@@ -261,7 +269,7 @@ pub fn validate_fighter_result(result: &Value, cap: u32, ticks: u64) -> Result<(
         .iter()
         .all(|key| result["fighter_stress"][key].as_u64() == Some(cap.into()))
         && result["fighter_stress"]["fighter_spawns_during_measurement"].as_u64() == Some(0)
-        && result["memory"]["frame_overflow_count"].as_u64() == Some(0);
+        && has_valid_frame_memory(result);
     if !valid {
         return Err(format!("Fighter benchmark validation failed for cap {cap}.").into());
     }
@@ -315,7 +323,7 @@ pub fn validate_frame_memory_result(result: &Value) -> Result<()> {
         || result["workload"]["completed_ticks"].as_u64() != Some(requested)
         || result["workload"]["game_speed"].as_u64() != Some(100)
         || result["workload"]["advance_calls"].as_u64() != Some(requested)
-        || result["memory"]["frame_overflow_count"].as_u64() != Some(0)
+        || !has_valid_frame_memory(result)
         || read_finite_number(result, "/memory/frame_peak_claimed_bytes")? <= 0.0
         || read_finite_number(result, "/final_state/peak_fighters")? <= 0.0
     {

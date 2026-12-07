@@ -105,7 +105,7 @@ TEST(LevelLifetime, DisconnectsHudAndReturnsOverflowBeforeReusingArena) {
     EXPECT_EQ(upstream.outstanding.load(), 0u);
 }
 
-TEST(QueryScratch, ExhaustionForwardsToUpstream) {
+TEST(QueryScratch, RepeatedQueriesReuseRetainedBackingBlocks) {
     CollisionAgentStorage owners;
     owners.publish();
     SpatialQueryManager manager{};
@@ -113,12 +113,21 @@ TEST(QueryScratch, ExhaustionForwardsToUpstream) {
     query_scratch_detail::CountingResource upstream;
     {
         FrameMemoryResource frame{64, upstream};
-        FrameScratchScope scope{frame};
-        EXPECT_NO_THROW(query_scratch_detail::trace_capital(manager, frame));
-        EXPECT_GT(frame.stats().overflow_count, 0u);
-        EXPECT_EQ(frame.stats().outstanding_allocation_count, 0u);
-        EXPECT_GT(upstream.allocations.load(), 1u);
-        EXPECT_EQ(upstream.outstanding.load(), 1u);
+        std::size_t first_phase_blocks{};
+        for (int phase{}; phase < 2; ++phase) {
+            FrameScratchScope scope{frame};
+            EXPECT_NO_THROW(query_scratch_detail::trace_capital(manager, frame));
+            auto const blocks{upstream.allocations.load()};
+            EXPECT_GT(blocks, 1u);
+            EXPECT_EQ(frame.stats().growth_count, blocks - 1);
+            EXPECT_EQ(frame.stats().outstanding_allocation_count, 0u);
+            EXPECT_EQ(upstream.outstanding.load(), blocks);
+            if (phase == 0) {
+                first_phase_blocks = blocks;
+            } else {
+                EXPECT_EQ(blocks, first_phase_blocks);
+            }
+        }
     }
 
     EXPECT_EQ(upstream.outstanding.load(), 0u);
@@ -160,7 +169,7 @@ TEST(QueryScratch, ConcurrentQueriesAllocateFromSharedFrameAndReleaseBeforeRecla
     }
 
     EXPECT_EQ(frame.resource.stats().current_claimed_bytes, 0u);
-    EXPECT_EQ(frame.resource.stats().overflow_count, 0u);
+    EXPECT_EQ(frame.resource.stats().growth_count, 0u);
 }
 
 TEST(QueryScratch, ManagerUsesExplicitScratchAndReleasesQueriesWithinEachEpoch) {

@@ -92,7 +92,8 @@ def launch_in_job(job_name, command):
         assign_job(handle, wt.HANDLE(-1))  # current process pseudo-handle
     finally:
         close(handle)
-    return subprocess.run(command, creationflags=subprocess.CREATE_NO_WINDOW).returncode
+    return subprocess.run(command, stdin=sys.stdin, stdout=sys.stdout, stderr=sys.stderr,
+                          creationflags=subprocess.CREATE_NO_WINDOW).returncode
 
 
 def launch(job_name, command, stdout, stderr, port):

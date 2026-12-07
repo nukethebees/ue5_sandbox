@@ -43,7 +43,7 @@ void CollisionSystem::set_static_collision(WorldAABBs bounds, std::pmr::memory_r
 // Spatial-index lifecycle
 /* **************************************** */
 void CollisionSystem::refresh_spatial_index(LevelReadAccess const& level) {
-    SANDBOX_PROFILE_SCOPE("CollisionSystem::refresh_spatial_index");
+    SANDBOX_PROFILE_PHASE("CollisionSystem::refresh_spatial_index");
     auto const& tables{level.entity_tables()};
     CollisionGridEntities entities{tables.health, tables.locations, tables.orientations};
     entities.ids[EntityType::CapitalShip] = level.capitals().get_entities().entity_ids();
@@ -70,7 +70,7 @@ void CollisionSystem::detect_overlaps(EntityLookupTables const& lookups,
                                       EntityEntityOverlaps& entity_overlaps,
                                       EntityStaticOverlaps& static_overlaps,
                                       FrameMemoryResource* const scratch_resource) {
-    SANDBOX_PROFILE_SCOPE("CollisionSystem::detect_overlaps");
+    SANDBOX_PROFILE_PHASE("CollisionSystem::detect_overlaps");
 
     if (overlap_candidates.empty()) {
         entity_overlaps.reset();

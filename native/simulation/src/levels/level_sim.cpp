@@ -188,7 +188,7 @@ auto LevelSim::stop_run(RunEndReason const reason) -> std::optional<LevelResult>
 // Simulation
 /* **************************************** */
 auto LevelSim::advance(time_type const dt) -> std::optional<LevelResult> {
-    SANDBOX_PROFILE_SCOPE("LevelSim::advance");
+    SANDBOX_PROFILE_PHASE("LevelSim::advance");
     frame_events_.clear(clock_.get_completed_ticks());
     auto result{event_manager_.dispatch_tick_end(timers_, clock_, state_, points_)};
     if (state_ != LevelState::Running) {
@@ -233,7 +233,7 @@ void LevelSim::advance_tick(float const tick_period) {
         spinners::PreparationInterface spinners_phase{spinners_simulation_};
         lasers::PreparationInterface lasers_phase{lasers_simulation_};
 
-        SANDBOX_PROFILE_SCOPE("Preparation");
+        SANDBOX_PROFILE_PHASE("Preparation");
         clock_.transition_to(SimulationPhase::Preparation);
 
         auto const previous_issued_counts{entity_ledger_.issued_counts()};
@@ -297,7 +297,7 @@ void LevelSim::advance_tick(float const tick_period) {
                 auto& phase_memory{memory_manager_.phase_memory()};
                 FrameScratchScope scratch_scope{phase_memory};
 
-                SANDBOX_PROFILE_SCOPE("Thinking");
+                SANDBOX_PROFILE_PHASE("Thinking");
                 clock_.transition_to(SimulationPhase::Thinking);
 
                 task_manager_.allocate({
@@ -359,7 +359,7 @@ void LevelSim::advance_tick(float const tick_period) {
                 auto& phase_memory{memory_manager_.phase_memory()};
                 FrameScratchScope scratch_scope{phase_memory};
 
-                SANDBOX_PROFILE_SCOPE("Action");
+                SANDBOX_PROFILE_PHASE("Action");
                 clock_.transition_to(SimulationPhase::Action);
 
                 beams_.simulate(beam_commands,
@@ -452,7 +452,7 @@ void LevelSim::advance_tick(float const tick_period) {
             std::pmr::vector<std::uint32_t> turret_removal_indices{&memory_manager_.tick_memory()};
             std::pmr::vector<std::uint32_t> repair_removal_indices{&memory_manager_.tick_memory()};
 
-            SANDBOX_PROFILE_SCOPE("Resolution");
+            SANDBOX_PROFILE_PHASE("Resolution");
             clock_.transition_to(SimulationPhase::Resolution);
 
             {
@@ -522,7 +522,7 @@ void LevelSim::advance_tick(float const tick_period) {
             {
                 FrameScratchScope scratch_scope{phase_memory};
 
-                SANDBOX_PROFILE_SCOPE("ResolutionCommit");
+                SANDBOX_PROFILE_PHASE("ResolutionCommit");
                 clock_.transition_to(SimulationPhase::ResolutionCommit);
                 fighters::ResolutionCommitInputs const fighter_inputs{
                     entity_tables_, clock_, fighter_removal_indices};
@@ -547,6 +547,7 @@ void LevelSim::advance_tick(float const tick_period) {
             damage_queue_.reset();
         }
     }
+    profiling::plot("Sandbox/AliveEntityCount", entity_ledger_.count_alive());
     memory_manager_.finish_tick();
 }
 
@@ -603,7 +604,7 @@ void LevelSim::track_player_movement(EntityId const player,
 void LevelSim::detect_and_handle_overlaps(FrameMemoryResource& scratch) {
     assert(is_lookup_allowed(clock_));
 
-    SANDBOX_PROFILE_SCOPE("Refresh spatial index and detect overlaps");
+    SANDBOX_PROFILE_PHASE("Refresh spatial index and detect overlaps");
 
     refresh_spatial_index();
 

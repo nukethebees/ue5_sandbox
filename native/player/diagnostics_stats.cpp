@@ -484,7 +484,7 @@ void draw_memory_stats(DiagnosticsStats const& stats) {
         count_row("Last tick root claims",
                   stats.tick.last_frame_root_claim_count,
                   stats.phase.last_frame_root_claim_count);
-        count_row("Lifetime overflows", stats.tick.overflow_count, stats.phase.overflow_count);
+        count_row("Lifetime block growth", stats.tick.growth_count, stats.phase.growth_count);
         ImGui::EndTable();
     }
 }

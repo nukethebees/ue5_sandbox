@@ -28,7 +28,7 @@ void LevelMemoryManager::finish_tick() {
                                            game.peak_live_bytes,
                                            tick.last_frame_payload_bytes +
                                                phase.last_frame_payload_bytes,
-                                           tick.overflow_count + phase.overflow_count);
+                                           tick.growth_count + phase.growth_count);
     }
 #endif
 }

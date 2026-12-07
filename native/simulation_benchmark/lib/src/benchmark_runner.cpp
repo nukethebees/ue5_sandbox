@@ -1,15 +1,29 @@
 #include <sandbox/simulation_benchmark/benchmark_runner.hpp>
 
+#include <ioj/enum_traits.h>
 #include <ioj/expected.h>
 #include <ioj/format_writer.h>
 #include <ioj/levels/authoring/definition_reader.h>
 #include <ioj/levels/authoring/level_parser.h>
+#include <ioj/levels/team.h>
 #include <ioj/memory/bump_resource.h>
+#include <ioj/sim/entities/entity_ledger.h>
+#include <ioj/sim/infrastructure/economy.h>
+#include <ioj/sim/infrastructure/entities.h>
+#include <ioj/sim/infrastructure/power_node_mode.h>
+#include <ioj/sim/infrastructure/resource_building_mode.h>
 #include <ioj/sim/levels/level_sim.h>
 #include <ioj/sim/levels/level_simulation_builder.h>
 #include <ioj/sim/levels/run_end_reason.h>
 #include <ioj/sim/profiling.h>
 #include <ioj/sim/sim_clock.h>
+
+#if defined(IOJ_WITH_TRACY)
+#include <sandbox/profiling/memory.h>
+#ifdef _WIN32
+#include <sandbox/profiling/process_memory_sampler.h>
+#endif
+#endif
 
 #include <nlohmann/json.hpp>
 
@@ -18,15 +32,130 @@
 #include <cassert>
 #include <chrono>
 #include <cmath>
+#include <filesystem>
 #include <format>
+#include <iostream>
 #include <iterator>
 #include <limits>
 #include <memory_resource>
+#include <numeric>
+#include <optional>
+#include <system_error>
 #include <thread>
+#include <utility>
 #include <vector>
 
 namespace ioj::simulation_benchmark {
 namespace {
+#if defined(IOJ_WITH_TRACY)
+class ScopedTraceDetail {
+  public:
+    explicit ScopedTraceDetail(TraceDetail detail)
+        : previous_{profiling::lightweight_trace_enabled() ? TraceDetail::Lightweight
+                                                           : TraceDetail::Full} {
+        profiling::set_lightweight_trace(detail == TraceDetail::Lightweight);
+    }
+
+    ~ScopedTraceDetail() {
+        profiling::set_lightweight_trace(previous_ == TraceDetail::Lightweight);
+    }
+    ScopedTraceDetail(ScopedTraceDetail const&) = delete;
+    auto operator=(ScopedTraceDetail const&) -> ScopedTraceDetail& = delete;
+
+  private:
+    TraceDetail previous_;
+};
+#endif
+
+auto workload_state(sim::LevelSim const& simulation) -> WorkloadState {
+    WorkloadState state{};
+    auto const& ledger{simulation.entity_ledger()};
+    auto const& owned{ledger.count_alive_per_team_and_type()};
+    for (auto type : EnumTraits<sim::EntityType>::values) {
+        auto& count{state.entity_counts[type]};
+        count = ledger.count_unowned(type);
+        for (auto team : EnumTraits<Team>::values) {
+            count += owned[team, type];
+        }
+    }
+
+    auto const level{simulation.read_access()};
+    auto const& infrastructure{level.infrastructure()};
+    for (auto const& node : infrastructure.rows(sim::EntityType::PowerNode)) {
+        if (node.power_node_mode == sim::PowerNodeMode::Generator) {
+            ++state.generators;
+        } else {
+            ++state.relays;
+        }
+    }
+
+    auto const& economy{level.economy()};
+    for (auto const& building : infrastructure.rows(sim::EntityType::ResourceBuilding)) {
+        if (building.resource_building_mode == sim::ResourceBuildingMode::Consumer) {
+            ++state.consumers;
+            state.powered_consumers += economy.powered(building.id);
+        } else {
+            ++state.producers;
+        }
+    }
+
+    auto const& delivered{economy.delivered_totals()};
+    state.delivered_resource_units =
+        std::accumulate(delivered.begin(), delivered.end(), std::uint64_t{});
+    return state;
+}
+
+auto state_json(WorkloadState const& state) -> nlohmann::json {
+    auto counts = nlohmann::json::object();
+    for (auto type : EnumTraits<sim::EntityType>::values) {
+        counts[sim::to_serialized_string(type)] = state.entity_counts[type];
+    }
+    return {
+        {"entity_counts", std::move(counts)},
+        {"generators", state.generators},
+        {"relays", state.relays},
+        {"producers", state.producers},
+        {"consumers", state.consumers},
+        {"powered_consumers", state.powered_consumers},
+        {"delivered_resource_units", state.delivered_resource_units},
+    };
+}
+
+void plot_arena(memory::BumpResource const& arena) {
+    sim::profiling::plot("Sandbox/GameArenaUsedBytes",
+                         static_cast<std::int64_t>(arena.used_bytes()));
+    sim::profiling::plot("Sandbox/GameArenaCapacityBytes",
+                         static_cast<std::int64_t>(arena.capacity_bytes()));
+}
+
+void report_progress(sim::LevelSim const& simulation,
+                     WorkloadState const& state,
+                     memory::BumpResource const& arena,
+                     std::uint32_t peak_active_lasers,
+                     double elapsed_seconds) {
+    auto status = state_json(state);
+    auto const& clock{simulation.clock()};
+    auto const& memory{simulation.memory_manager()};
+    auto const tick{memory.tick_memory().stats()};
+    auto const phase{memory.phase_memory().stats()};
+    status.update(nlohmann::json{
+        {"completed_ticks", clock.get_completed_ticks().value()},
+        {"completed_seconds", clock.simulation_time()},
+        {"elapsed_seconds", elapsed_seconds},
+        {"alive_entities", simulation.entity_ledger().count_alive()},
+        {"active_lasers", simulation.lasers().num_instances()},
+        {"peak_active_lasers", peak_active_lasers},
+        {"lasers_spawned", simulation.lasers().get_number_spawned()},
+        {"arena_used_bytes", arena.used_bytes()},
+        {"arena_capacity_bytes", arena.capacity_bytes()},
+        {"tick_retained_bytes", tick.capacity_bytes},
+        {"phase_retained_bytes", phase.capacity_bytes},
+        {"frame_growth_count", tick.growth_count + phase.growth_count},
+    });
+    std::cerr << std::format("native-simulation-benchmark: progress {}\n", status.dump())
+              << std::flush;
+}
+
 struct FrameMemorySummary {
     void record_tick(sim::LevelSim const& simulation) {
         std::size_t claimed_bytes{};
@@ -104,6 +233,46 @@ auto run_benchmark(BenchmarkOptions const& options, ProfilerReadyCallback const 
     -> std::expected<BenchmarkResult, std::string> {
     using Result = std::expected<BenchmarkResult, std::string>;
 
+    auto const lightweight{options.trace_detail == TraceDetail::Lightweight};
+    if (!sim::profiling::available &&
+        (lightweight || options.profiler_connection_timeout_seconds.has_value())) {
+        return ioj::err<Result>("profiler support is not enabled in this benchmark build");
+    }
+
+#if defined(IOJ_WITH_TRACY)
+    ScopedTraceDetail const trace_detail{options.trace_detail};
+#endif
+    if (options.profiler_connection_timeout_seconds.has_value()) {
+        if (profiler_ready != nullptr) {
+            profiler_ready();
+        }
+
+        auto const timeout{
+            std::chrono::duration<double>{*options.profiler_connection_timeout_seconds}};
+        auto const deadline{std::chrono::steady_clock::now() + timeout};
+        while (!sim::profiling::is_connected()) {
+            if (std::chrono::steady_clock::now() >= deadline) {
+                return ioj::err<Result>("timed out waiting for a profiler connection");
+            }
+
+            std::this_thread::sleep_for(std::chrono::milliseconds{10});
+        }
+    }
+
+#if defined(IOJ_WITH_TRACY) && defined(_WIN32)
+    // Outlive the level definition, compiled data, arena and simulation on every exit path.
+    std::optional<profiling::ProcessMemorySampler> process_memory_sampler;
+    if (lightweight) {
+        process_memory_sampler.emplace();
+    }
+#endif
+#if defined(IOJ_WITH_TRACY)
+    ZoneScopedN("Fighter simulation benchmark");
+    if (options.fighter_stress_cap.has_value()) {
+        ZoneNameF("Fighter simulation benchmark: %d fighters", *options.fighter_stress_cap);
+    }
+#endif
+
     auto level_result{levels::authoring::DefinitionReader::for_level(options.level_path)
                           .read_level_file(options.level_path)};
     if (!level_result) {
@@ -151,34 +320,6 @@ auto run_benchmark(BenchmarkOptions const& options, ProfilerReadyCallback const 
         saturation_timeout_ticks = *timeout_ticks;
     }
 
-    if (options.profiler_connection_timeout_seconds.has_value()) {
-        if (!sim::profiling::available) {
-            return ioj::err<Result>("profiler support is not enabled in this benchmark build");
-        }
-
-        if (profiler_ready != nullptr) {
-            profiler_ready();
-        }
-
-        auto const timeout{
-            std::chrono::duration<double>{*options.profiler_connection_timeout_seconds}};
-        auto const deadline{std::chrono::steady_clock::now() + timeout};
-        while (!sim::profiling::is_connected()) {
-            if (std::chrono::steady_clock::now() >= deadline) {
-                return ioj::err<Result>("timed out waiting for a profiler connection");
-            }
-
-            std::this_thread::sleep_for(std::chrono::milliseconds{10});
-        }
-    }
-
-#if defined(IOJ_WITH_TRACY)
-    ZoneScopedN("Fighter simulation benchmark");
-    if (options.fighter_stress_cap.has_value()) {
-        ZoneNameF("Fighter simulation benchmark: %d fighters", *options.fighter_stress_cap);
-    }
-#endif
-
     if (options.fighter_stress_cap.has_value()) {
         settings.fighters.max_live_auto_spawned_fighters =
             NonNegative<std::int32_t>::make(*options.fighter_stress_cap);
@@ -213,6 +354,10 @@ auto run_benchmark(BenchmarkOptions const& options, ProfilerReadyCallback const 
     memory::BumpResource game_arena{data.level_metadata.initial_game_arena_bytes(0),
                                     *std::pmr::new_delete_resource()};
     sim::LevelSim simulation{std::move(data), game_arena};
+    auto const initial_state{workload_state(simulation)};
+    auto peak_active_lasers{simulation.lasers().num_instances()};
+    plot_arena(game_arena);
+    report_progress(simulation, initial_state, game_arena, peak_active_lasers, 0.);
     auto const constructed_grid{simulation.spatial_query_manager().grid_statistics()};
 
     auto const initial_capital_ships{simulation.capital_ships().num_instances()};
@@ -234,6 +379,22 @@ auto run_benchmark(BenchmarkOptions const& options, ProfilerReadyCallback const 
     };
 
     auto const total_started_at{std::chrono::steady_clock::now()};
+    double next_progress_second{1.};
+    auto const observe_tick = [&] {
+        plot_arena(game_arena);
+        peak_active_lasers = std::max(peak_active_lasers, simulation.lasers().num_instances());
+        auto const seconds{simulation.clock().simulation_time()};
+        if (seconds >= next_progress_second) {
+            auto const elapsed{std::chrono::steady_clock::now() - total_started_at};
+            report_progress(simulation,
+                            workload_state(simulation),
+                            game_arena,
+                            peak_active_lasers,
+                            std::chrono::duration<double>{elapsed}.count());
+            next_progress_second = std::floor(seconds) + 1.;
+        }
+    };
+
     sim::SimTick saturation_ticks{};
     if (options.fighter_stress_cap.has_value()) {
         auto const cap{static_cast<std::uint32_t>(*options.fighter_stress_cap)};
@@ -245,6 +406,7 @@ auto run_benchmark(BenchmarkOptions const& options, ProfilerReadyCallback const 
             }
 
             saturation_ticks.set_value(saturation_ticks.value() + 1);
+            observe_tick();
         }
 
         auto const saturated_count{simulation.fighters().num_instances()};
@@ -269,6 +431,7 @@ auto run_benchmark(BenchmarkOptions const& options, ProfilerReadyCallback const 
                 return ioj::err<Result>(
                     "fighter population changed during post-saturation warm-up");
             }
+            observe_tick();
         }
 
         if (simulation.entity_ledger().issued_counts()[sim::EntityType::Fighter] !=
@@ -291,10 +454,23 @@ auto run_benchmark(BenchmarkOptions const& options, ProfilerReadyCallback const 
     spatial_queries.set_grid_instrumentation(options.grid_query_timing == GridQueryTiming::Enabled);
     auto const initial_grid{spatial_queries.grid_statistics()};
     auto const started_at{std::chrono::steady_clock::now()};
+    auto next_stop_check{started_at};
     {
-        SANDBOX_PROFILE_SCOPE("Benchmark measured ticks");
+        SANDBOX_PROFILE_PHASE("Benchmark measured ticks");
         for (sim::SimTick tick{}; tick < *requested_ticks; tick.set_value(tick.value() + 1)) {
             auto const tick_started_at{std::chrono::steady_clock::now()};
+            if (options.stop_file && tick_started_at >= next_stop_check) {
+                std::error_code error;
+                auto const stop_requested{std::filesystem::exists(*options.stop_file, error)};
+                if (error) {
+                    return ioj::err<Result>(
+                        std::format("Could not check stop file: {}", error.message()));
+                }
+                if (stop_requested) {
+                    break;
+                }
+                next_stop_check = tick_started_at + std::chrono::milliseconds{100};
+            }
             auto advanced{advance_one_tick()};
             if (!advanced) {
                 return ioj::err<Result>(std::move(advanced.error()));
@@ -305,6 +481,7 @@ auto run_benchmark(BenchmarkOptions const& options, ProfilerReadyCallback const 
                 std::chrono::duration<double, std::micro>{tick_finished_at - tick_started_at}
                     .count());
             frame_summary.record_tick(simulation);
+            observe_tick();
 
             auto const fighter_count{simulation.fighters().num_instances()};
             minimum_measured_fighters = std::min(minimum_measured_fighters, fighter_count);
@@ -325,7 +502,10 @@ auto run_benchmark(BenchmarkOptions const& options, ProfilerReadyCallback const 
         return ioj::err<Result>("replacement fighters spawned during measured ticks");
     }
 
-    simulation.stop_run(sim::RunEndReason::DurationReached);
+    auto const measured_ticks{
+        sim::SimTick{static_cast<sim::SimTick::value_type>(tick_microseconds.size())}};
+    simulation.stop_run(measured_ticks == *requested_ticks ? sim::RunEndReason::DurationReached
+                                                           : sim::RunEndReason::OrchestratorReset);
 
     auto const& memory{simulation.memory_manager()};
     auto const tick_memory{memory.tick_memory().stats()};
@@ -342,14 +522,14 @@ auto run_benchmark(BenchmarkOptions const& options, ProfilerReadyCallback const 
         .tick_rate_hz = simulation.clock().tick_rate().hz(),
         .game_speed = options.game_speed,
         .requested_ticks = *requested_ticks,
-        .completed_ticks = *requested_ticks,
+        .completed_ticks = measured_ticks,
         .advance_calls = advance_calls,
-        .completed_seconds = static_cast<double>(requested_ticks->value()) / tick_rate_hz.hz(),
+        .completed_seconds = static_cast<double>(measured_ticks.value()) / tick_rate_hz.hz(),
         .elapsed_seconds = elapsed,
         .total_elapsed_seconds = total_elapsed,
         .saturation_ticks = saturation_ticks,
         .warmup_ticks = warmup_ticks,
-        .measured_ticks = *requested_ticks,
+        .measured_ticks = measured_ticks,
         .total_simulation_ticks = total_simulation_ticks,
         .median_tick_microseconds = timing_summary.median_microseconds,
         .p95_tick_microseconds = timing_summary.p95_microseconds,
@@ -361,6 +541,8 @@ auto run_benchmark(BenchmarkOptions const& options, ProfilerReadyCallback const 
         .fighter_spawns_during_measurement = fighter_spawns_during_measurement,
         .lasers_spawned_during_measurement =
             simulation.lasers().get_number_spawned() - lasers_spawned_before_measurement,
+        .initial_state = initial_state,
+        .final_state = workload_state(simulation),
         .initial_capital_ships = initial_capital_ships,
         .initial_turrets = initial_turrets,
         .alive_entities = simulation.entity_ledger().count_alive(),
@@ -371,12 +553,17 @@ auto run_benchmark(BenchmarkOptions const& options, ProfilerReadyCallback const 
         .active_lasers = simulation.lasers().num_instances(),
         .lasers_spawned = simulation.lasers().get_number_spawned(),
         .peak_fighters = frame_summary.peak_fighters,
+        .peak_active_lasers = peak_active_lasers,
         .frame_memory_capacity_bytes = tick_memory.capacity_bytes + phase_memory.capacity_bytes,
         .frame_memory_peak_claimed_bytes = frame_summary.peak_claimed_bytes,
         .frame_memory_peak_payload_bytes = frame_summary.peak_payload_bytes,
         .frame_memory_total_padding_bytes = frame_summary.total_padding_bytes,
         .frame_memory_total_root_claims = frame_summary.total_root_claims,
-        .frame_memory_overflow_count = tick_memory.overflow_count + phase_memory.overflow_count,
+        .frame_memory_growth_count = tick_memory.growth_count + phase_memory.growth_count,
+        .tick_retained_bytes = tick_memory.capacity_bytes,
+        .phase_retained_bytes = phase_memory.capacity_bytes,
+        .arena_used_bytes = game_arena.used_bytes(),
+        .arena_capacity_bytes = game_arena.capacity_bytes(),
         .game_memory = memory.game_memory().stats(),
         .level_used_bytes = memory.level_memory().used_bytes(),
         .level_capacity_bytes = memory.level_memory().capacity_bytes(),
@@ -404,7 +591,7 @@ auto to_json(BenchmarkResult const& result) -> std::string {
 
     std::string output;
     auto write{ioj::FormatWriter{std::back_inserter(output)}};
-    write(R"({{"schema_version":3,"level":{{"path":{},"id":{},"title":{}}})",
+    write(R"({{"schema_version":4,"level":{{"path":{},"id":{},"title":{}}})",
           nlohmann::json(result.level_path).dump(),
           nlohmann::json(result.level_id).dump(),
           nlohmann::json(result.level_title).dump());
@@ -445,22 +632,27 @@ auto to_json(BenchmarkResult const& result) -> std::string {
           result.maximum_measured_fighters,
           result.fighter_spawns_during_measurement,
           result.lasers_spawned_during_measurement);
-    write(R"(,"final_state":{{"initial_capital_ships":{},"initial_turrets":{},)"
-          R"("alive_entities":{},"capital_ships":{},"fighters":{},"turrets":{},"spinners":{},)"
-          R"("active_lasers":{},"lasers_spawned":{},"peak_fighters":{}}})",
-          result.initial_capital_ships,
-          result.initial_turrets,
-          result.alive_entities,
-          result.capital_ships,
-          result.fighters,
-          result.turrets,
-          result.spinners,
-          result.active_lasers,
-          result.lasers_spawned,
-          result.peak_fighters);
+    write(R"(,"initial_state":{})", state_json(result.initial_state).dump());
+    auto final_state = state_json(result.final_state);
+    final_state.update(nlohmann::json{
+        {"initial_capital_ships", result.initial_capital_ships},
+        {"initial_turrets", result.initial_turrets},
+        {"alive_entities", result.alive_entities},
+        {"capital_ships", result.capital_ships},
+        {"fighters", result.fighters},
+        {"turrets", result.turrets},
+        {"spinners", result.spinners},
+        {"active_lasers", result.active_lasers},
+        {"lasers_spawned", result.lasers_spawned},
+        {"peak_active_lasers", result.peak_active_lasers},
+        {"peak_fighters", result.peak_fighters},
+    });
+    write(R"(,"final_state":{})", final_state.dump());
     write(R"(,"memory":{{"frame_capacity_bytes":{},"frame_peak_claimed_bytes":{},)"
           R"("frame_peak_payload_bytes":{},"frame_total_padding_bytes":{},)"
-          R"("frame_total_root_claims":{},"frame_overflow_count":{},)"
+          R"("frame_total_root_claims":{},"frame_growth_count":{},)"
+          R"("tick_retained_bytes":{},"phase_retained_bytes":{},)"
+          R"("arena_used_bytes":{},"arena_capacity_bytes":{},)"
           R"("game_live_bytes":{},"game_peak_bytes":{},"game_live_allocations":{},)"
           R"("game_peak_allocations":{},"level_used_bytes":{},"level_capacity_bytes":{}}})",
           result.frame_memory_capacity_bytes,
@@ -468,7 +660,11 @@ auto to_json(BenchmarkResult const& result) -> std::string {
           result.frame_memory_peak_payload_bytes,
           result.frame_memory_total_padding_bytes,
           result.frame_memory_total_root_claims,
-          result.frame_memory_overflow_count,
+          result.frame_memory_growth_count,
+          result.tick_retained_bytes,
+          result.phase_retained_bytes,
+          result.arena_used_bytes,
+          result.arena_capacity_bytes,
           result.game_memory.live_bytes,
           result.game_memory.peak_live_bytes,
           result.game_memory.live_allocation_count,

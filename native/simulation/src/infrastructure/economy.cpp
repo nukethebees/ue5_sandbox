@@ -14,6 +14,7 @@
 #include <ioj/sim/infrastructure/power_node_mode.h>
 #include <ioj/sim/infrastructure/resource_building_mode.h>
 #include <ioj/sim/levels/level_read_access.h>
+#include <ioj/sim/profiling.h>
 #include <ioj/sim/turrets/sim.h>
 #include <ioj/vector_value_math.h>
 
@@ -323,6 +324,7 @@ void Economy::connect(
 }
 
 void Economy::prepare(LevelReadAccess level, SpatialQueryManager const& spatial) {
+    SANDBOX_PROFILE_PHASE("Economy::prepare");
     auto const& issued{level.entity_ledger().issued_counts()};
     bool changed{};
     bool buildings_changed{};
@@ -822,6 +824,7 @@ void Economy::act(LevelReadAccess level,
                   float dt,
                   EntityTables& tables,
                   TeamArray<TeamPoints>& points) {
+    SANDBOX_PROFILE_PHASE("Economy::act");
     changed_turrets_.clear();
     production_elapsed_.resize(level.entity_ledger().issued_counts()[EntityType::PointsFactory]);
     for (auto const& factory : level.infrastructure().rows(EntityType::PointsFactory)) {
@@ -839,6 +842,8 @@ void Economy::damage_links(SpatialQueryManager const& spatial, DamageQueue& dama
     if (settings_.link_damage_per_tick == 0 || links_.empty()) {
         return;
     }
+
+    SANDBOX_PROFILE_PHASE("Economy::damage_links");
     auto const hulls{spatial.entity_collision_bounds()};
     auto const victims{hulls.entity_ids()};
     auto const minima{hulls.view_min_points().resolve()};

@@ -1,11 +1,10 @@
 #pragma once
 
-#include <ioj/memory/allocation.h>
-
 #include <atomic>
 #include <cstddef>
 #include <cstdint>
 #include <memory_resource>
+#include <mutex>
 
 namespace ioj {
 struct FrameMemoryStats {
@@ -23,7 +22,7 @@ struct FrameMemoryStats {
     std::uint64_t last_frame_root_claim_count{};
 
     std::uint64_t outstanding_allocation_count{};
-    std::uint64_t overflow_count{};
+    std::uint64_t growth_count{};
 };
 
 #ifdef IOJ_NATIVE_POLICY_ACTIVE
@@ -48,13 +47,15 @@ class FrameMemoryResource final : public std::pmr::memory_resource {
     auto try_reclaim() noexcept -> bool;
     void reset();
     auto stats() const noexcept -> FrameMemoryStats;
-    // Test local backing only; forwarded allocations belong to the upstream resource.
     auto owns(void const* pointer) const noexcept -> bool;
   private:
+    struct Block;
+
     auto do_allocate(std::size_t bytes, std::size_t alignment) -> void* override;
     void do_deallocate(void* pointer, std::size_t bytes, std::size_t alignment) override;
     auto do_is_equal(std::pmr::memory_resource const& other) const noexcept -> bool override;
 
+    auto allocate_block(std::size_t capacity, std::size_t alignment) -> Block*;
     void record_allocation(void* pointer, std::size_t bytes) noexcept;
     void begin_epoch();
     void end_epoch() noexcept;
@@ -62,9 +63,10 @@ class FrameMemoryResource final : public std::pmr::memory_resource {
     friend class FrameScratchScope;
 
     std::pmr::memory_resource& upstream_;
-    memory::Allocation backing_;
+    Block* first_{};
+    std::atomic<Block*> active_{};
+    std::mutex growth_mutex_;
 
-    std::atomic<std::size_t> claimed_bytes_{};
     std::atomic<std::size_t> payload_bytes_{};
     std::atomic<std::size_t> padding_bytes_{};
     std::atomic<std::uint64_t> root_claim_count_{};
@@ -76,7 +78,6 @@ class FrameMemoryResource final : public std::pmr::memory_resource {
     std::size_t last_frame_padding_bytes_{};
     std::uint64_t last_frame_root_claim_count_{};
 
-    std::atomic<std::uint64_t> overflow_count_{};
     bool epoch_active_{};
 };
 #ifdef IOJ_NATIVE_POLICY_ACTIVE

@@ -66,6 +66,8 @@ flowchart TD
     P --> S[Static-grid build and spatial query scratch]
 ```
 
+Tick and phase scratch keep their backing blocks until the level closes. Both rewind at the end of each tick. Phase scratch also rewinds when a phase scope ends after its jobs have joined. Each growth block has the initial pool capacity or the size of the triggering request, whichever is larger.
+
 ## Settings and configuration
 
 ```mermaid

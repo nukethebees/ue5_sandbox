@@ -171,12 +171,11 @@ impl NativeBenchmarkConfig {
     fn validate_native_result(&self, value: &Value, index: usize) -> Result<()> {
         let ticks = (self.seconds * 60.0).ceil() as u64;
 
-        if value["schema_version"] != 3
+        if !native::has_valid_frame_memory(value)
             || value["workload"]["requested_ticks"].as_u64() != Some(ticks)
             || value["workload"]["completed_ticks"].as_u64() != Some(ticks)
             || value["workload"]["measured_ticks"].as_u64() != Some(ticks)
             || value["workload"]["game_speed"].as_u64() != Some(self.speed.into())
-            || value["memory"]["frame_overflow_count"] != 0
         {
             return Err("Unsupported or incomplete native benchmark result.".into());
         }

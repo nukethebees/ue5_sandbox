@@ -26,6 +26,14 @@ For Unreal instance runs, enable `SandboxISMCLab` in the [Unreal project](../unr
 
 ## Capture a native Tracy trace
 
+For a guarded Windows run, build `native-simulation-benchmark`, then use a new output directory:
+
+```powershell
+python tools/benchmarks/guarded_tracy.py --level LevelScripts/SixFactionStress/SixFactionStress.scm --seconds 60 --output .local/benchmarks/six-faction-expanded
+```
+
+The supervisor caps combined commit for the simulation and recorder at 48 GiB, keeps 16 GiB of host physical and commit headroom, and stops within three minutes of launch. The lightweight capture starts before level loading and samples process RAM independently of simulation ticks. Read `guard.json` for the stop reason, `result.json` for completed work, and `battle.tracy` for the timeline. A forced stop can leave only the guard report and progress log.
+
 Open Tracy Profiler, then run from the repository root:
 
 ```powershell
@@ -42,6 +50,6 @@ coj benchmark tracy-report --trace .local/benchmarks/run.tracy --filter "Benchma
 
 Run the report again with a subsystem `--filter` and the interval's `--from-seconds` and `--to-seconds`. Compare the same window and workload for subsystem probes and full ticks.
 
-In Tracy's **Plots**, `Process/Working set` shows RAM resident for the whole Windows process. `Process/Private commit` shows privately committed bytes, including pages that Windows may have paged out. Both include memory outside the game allocators. They overlap, so read them separately. The simulation samples Windows at most four times a second at tick boundaries while connected. The two `Process/Peak` plots include earlier process-lifetime spikes.
+In Tracy's **Plots**, `Process/Working set` shows RAM resident for the whole Windows process. `Process/Private commit` shows privately committed bytes, including pages that Windows may have paged out. Both include memory outside the game allocators. They overlap, so read them separately. Lightweight captures sample every 250 ms and at teardown. Detailed captures sample at tick boundaries up to four times a second. The two `Process/Peak` plots include earlier process-lifetime spikes.
 
-`Simulation/Game memory live` and `Simulation/Game memory peak` cover the simulation root allocator, including its arena backing. `Simulation/Scratch requested per tick` adds up scratch requests during each tick, even when the same memory was reused. `Simulation/Scratch overflows total` counts allocations served by the upstream allocator since level creation.
+`Simulation/Game memory live` and `Simulation/Game memory peak` cover the simulation root allocator, including its arena backing. `Simulation/Scratch requested per tick` adds up scratch requests during each tick, even when the same memory was reused. `Simulation/Scratch block growths total` counts additional backing blocks acquired by the tick and phase pools since level creation. Capacity includes all retained blocks. Claimed bytes include allocation and alignment padding across those blocks.
