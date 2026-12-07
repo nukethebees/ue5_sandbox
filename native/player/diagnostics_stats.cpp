@@ -1,6 +1,7 @@
 #include "player/diagnostics_stats.h"
 
 #include "player/diagnostics_number.h"
+#include <ioj/column_math.h>
 #include <ioj/enum_strings.h>
 #include <ioj/enum_traits.h>
 #include <ioj/levels/team.h>
@@ -8,15 +9,19 @@
 #include <ioj/sim/entities/entity_tables.h>
 #include <ioj/sim/entities/entity_type.h>
 #include <ioj/sim/entities/team_entity_array.h>
+#include <ioj/sim/fighters/sim.h>
+#include <ioj/sim/infrastructure/economy.h>
 #include <ioj/sim/infrastructure/entities.h>
 #include <ioj/sim/infrastructure/power_node_mode.h>
 #include <ioj/sim/infrastructure/resource_building_mode.h>
 #include <ioj/sim/infrastructure/resource_type.h>
 #include <ioj/sim/levels/level_read_access.h>
 #include <ioj/sim/levels/level_sim.h>
+#include <ioj/sim/ordnance/sim.h>
 #include <ioj/sim/player/sim.h>
 #include <ioj/sim/player/space_ship_common.h>
 #include <ioj/sim/player/trigger_mode.h>
+#include <ioj/sim/repair_craft/sim.h>
 #include <ioj/sim/tasks/task_manager.h>
 #include <ioj/vector.h>
 
@@ -46,6 +51,14 @@ void draw_deposit_stock(sim::Economy const& economy, sim::EntityId id) {
     auto const stock{economy.deposit_stock(id)};
     auto const capacity{economy.settings().deposit_capacity};
     ImGui::Text("%s / %s", diagnostics_number(stock).c_str(), diagnostics_number(capacity).c_str());
+}
+
+void draw_destination_target(sim::EntityTables const& tables, sim::EntityId target) {
+    if (target.is_valid() && tables.lookups.has_live_handle(target)) {
+        ImGui::Text(
+            "Target   %s   ID %u", to_string(target.entity_type()).data(), target.raw_value());
+        draw_xyz("Target position (cm)", tables.locations.const_view(target.entity_type())[target]);
+    }
 }
 
 void draw_refill_time(sim::Economy const& economy, sim::EntityId id) {
@@ -79,7 +92,8 @@ void draw_selected_entity(sim::LevelSim const& level, sim::EntityId id) {
     if (!is_unowned(type)) {
         ImGui::Text("Kills   %s", diagnostics_number(level.entity_ledger().kills(id)).c_str());
     }
-    draw_xyz("Position (cm)", tables.locations.const_view(type)[id]);
+    auto const position{tables.locations.const_view(type)[id]};
+    draw_xyz("Position (cm)", position);
     if (sim::VelocityTable::is_supported_type(type)) {
         draw_xyz("Velocity (cm/s)", tables.velocities.const_view(type)[id]);
     }
@@ -87,6 +101,25 @@ void draw_selected_entity(sim::LevelSim const& level, sim::EntityId id) {
     auto const access{level.read_access()};
     auto const& economy{access.economy()};
     switch (type) {
+        case sim::EntityType::CapitalShip:
+            if (auto const goal{level.task_manager().capital_cohesion().goal(id)}) {
+                draw_xyz("Destination (cm)", *goal);
+            }
+            return;
+        case sim::EntityType::Fighter: {
+            auto const fighters{access.fighters().entities()};
+            auto const destination{
+                vector_at(fighters.view_desired_move_locations().resolve(), handle.index())};
+            draw_xyz("Destination (cm)", Vector3d{destination});
+            return;
+        }
+        case sim::EntityType::RepairCraft:
+            draw_destination_target(
+                tables, access.repair_craft().get_entities().target_ids()[handle.index()]);
+            return;
+        case sim::EntityType::Missile:
+            draw_destination_target(tables, access.ordnance().guidance_target(id));
+            return;
         case sim::EntityType::PowerNode: {
             auto const& node{access.infrastructure().rows(type)[handle.index()]};
             ImGui::Text("Role   %s", to_string(node.power_node_mode).data());
@@ -108,6 +141,8 @@ void draw_selected_entity(sim::LevelSim const& level, sim::EntityId id) {
         case sim::EntityType::ResourceDeposit: {
             auto const& deposit{access.infrastructure().rows(type)[handle.index()]};
             ImGui::Text("Resource   %s", to_string(deposit.resource_type).data());
+            ImGui::Text("Collection radius   %s m",
+                        diagnostics_number(economy.collection_radius() / 100., "{:.1f}").c_str());
             ImGui::TextUnformatted("Stock");
             ImGui::SameLine();
             draw_deposit_stock(economy, id);
@@ -118,6 +153,14 @@ void draw_selected_entity(sim::LevelSim const& level, sim::EntityId id) {
         }
         case sim::EntityType::Transport: {
             auto const source{economy.cargo_source(id)};
+            if (auto const destination{economy.transport_destination(id, position)}) {
+                auto const target{destination->entity};
+                ImGui::Text("%s   %s   ID %u",
+                            source.is_valid() ? "Delivering to" : "Collecting from",
+                            to_string(target.entity_type()).data(),
+                            target.raw_value());
+                draw_xyz("Destination (cm)", destination->position);
+            }
             if (source.is_valid()) {
                 ImGui::Text("Cargo   1 %s", to_string(economy.cargo_type(id)).data());
                 ImGui::Text("Delivery value   %s points",
@@ -540,7 +583,7 @@ void DiagnosticsStats::draw(sim::LevelSim const& level,
     ImGui::PushFont(nullptr, style.FontSizeBase * (static_cast<float>(size_percent) / 100.f));
     auto const available_width{ImGui::GetContentRegionAvail().x};
     auto const* player{level.player_ship_simulation()};
-    if (!player) {
+    if (!player || selected_entity.is_valid()) {
         draw_selected_entity(level, selected_entity);
     }
 

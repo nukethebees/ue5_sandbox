@@ -34,6 +34,9 @@ class Sim {
         , pending_{&memory} {}
 
     auto missile_active(EntityId missile) const -> bool;
+    auto guidance_target(EntityId missile) const -> EntityId {
+        return missile_active(missile) ? missiles_[missile.index()].target : EntityId{};
+    }
     void request_detonation(EntityId missile);
     void launch_missile(EntityId missile, MissileLaunch const& launch);
     void guide_missiles(std::span<EntityId const> ids,
