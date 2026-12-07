@@ -8,8 +8,8 @@
 
 #include <algorithm>
 #include <cassert>
+#include <cmath>
 #include <limits>
-#include <utility>
 
 namespace ioj::sim::tasks {
 namespace fighter_squad_detail {
@@ -46,66 +46,107 @@ auto nearest_receiver(std::span<FighterSquad> squads,
     return best;
 }
 
+using SquadCell = std::array<std::int64_t, 4>;
+
+auto squad_cell(Team team, Vector3d position) -> SquadCell {
+    return {static_cast<std::int64_t>(team),
+            static_cast<std::int64_t>(std::floor(position.x() / grouping_distance)),
+            static_cast<std::int64_t>(std::floor(position.y() / grouping_distance)),
+            static_cast<std::int64_t>(std::floor(position.z() / grouping_distance))};
+}
+
 void group_arrivals(std::pmr::vector<FighterSquad>& squads,
                     std::uint32_t first,
                     std::span<LifeState const> life,
                     std::span<Team const> teams,
-                    LocationTable::const_view_type positions) {
+                    LocationTable::const_view_type positions,
+                    std::pmr::memory_resource& scratch) {
     SANDBOX_PROFILE_PHASE("TaskManager/Group arriving fighters");
-    std::vector<EntityId> unassigned;
     auto const issued{static_cast<std::uint32_t>(life.size())};
+    if (first == issued) {
+        return;
+    }
+
+    struct Arrival {
+        SquadCell cell;
+        EntityId id;
+    };
+    struct Bucket {
+        SquadCell cell;
+        std::size_t begin;
+        std::size_t end;
+    };
+    std::pmr::vector<Arrival> arrivals{&scratch};
+    arrivals.reserve(issued - first);
     for (auto index{first}; index < issued; ++index) {
-        if (life[index] != LifeState::Alive) {
-            continue;
-        }
-
-        EntityId const id{index, EntityType::Fighter};
-        auto const position{positions[id]};
-        if (auto* squad{nearest_receiver(squads, teams[index], position, 1)}) {
-            add_member(*squad, id, position);
-        } else {
-            unassigned.push_back(id);
+        if (life[index] == LifeState::Alive) {
+            EntityId const id{index, EntityType::Fighter};
+            arrivals.push_back({squad_cell(teams[index], positions[id]), id});
         }
     }
-
-    // Arrivals are in ascending ID order, which also breaks equal-distance ties.
-    for (auto& entry : unassigned) {
-        if (!entry.is_valid()) {
-            continue;
+    std::ranges::sort(arrivals, [](Arrival const& a, Arrival const& b) {
+        return a.cell == b.cell ? a.id > b.id : a.cell < b.cell;
+    });
+    std::pmr::vector<Bucket> buckets{&scratch};
+    for (std::size_t i{}; i < arrivals.size(); ++i) {
+        if (buckets.empty() || buckets.back().cell != arrivals[i].cell) {
+            buckets.push_back({arrivals[i].cell, i, i});
         }
+        ++buckets.back().end;
+    }
 
-        auto const seed{std::exchange(entry, EntityId{})};
-        auto const origin{positions[seed]};
-        auto& squad{squads.emplace_back()};
-        squad.team = teams[seed.index()];
-        add_member(squad, seed, origin);
-        while (squad.count < FighterSquad::capacity) {
-            EntityId* best{};
-            auto nearest{std::numeric_limits<double>::infinity()};
-            for (auto& candidate : unassigned) {
-                if (!candidate.is_valid() || teams[candidate.index()] != squad.team) {
-                    continue;
-                }
-
-                auto const distance{size_squared(positions[candidate] - origin)};
-                if (distance <= grouping_distance_squared && distance < nearest) {
-                    best = &candidate;
-                    nearest = distance;
-                }
+    auto fill = [&](FighterSquad& squad) {
+        auto const origin{squad.centre};
+        auto const cell{squad_cell(squad.team, origin)};
+        auto take_nearby = [&](SquadCell const& key) {
+            auto bucket{std::ranges::lower_bound(buckets, key, {}, &Bucket::cell)};
+            if (bucket == buckets.end() || bucket->cell != key) {
+                return;
             }
 
-            if (!best) {
-                break;
+            auto i{bucket->end};
+            while (i > bucket->begin && squad.count < FighterSquad::capacity) {
+                --i;
+                auto const id{arrivals[i].id};
+                auto const position{positions[id]};
+                if (size_squared(origin - position) <= grouping_distance_squared) {
+                    add_member(squad, id, position);
+                    arrivals[i] = arrivals[--bucket->end];
+                }
             }
+        };
+        take_nearby(cell);
+        for (int z{-1}; z <= 1 && squad.count < FighterSquad::capacity; ++z) {
+            for (int y{-1}; y <= 1 && squad.count < FighterSquad::capacity; ++y) {
+                for (int x{-1}; x <= 1 && squad.count < FighterSquad::capacity; ++x) {
+                    if (x != 0 || y != 0 || z != 0) {
+                        take_nearby({cell[0], cell[1] + x, cell[2] + y, cell[3] + z});
+                    }
+                }
+            }
+        }
+    };
 
-            auto const id{std::exchange(*best, EntityId{})};
-            add_member(squad, id, positions[id]);
+    for (auto& squad : squads) {
+        if (squad.count > 0 && squad.count < FighterSquad::capacity) {
+            fill(squad);
+        }
+    }
+    for (auto& bucket : buckets) {
+        while (bucket.begin < bucket.end) {
+            auto const seed{arrivals[--bucket.end].id};
+            auto& squad{squads.emplace_back()};
+            squad.team = teams[seed.index()];
+            add_member(squad, seed, positions[seed]);
+            fill(squad);
         }
     }
 }
 }
 
-void FighterSquads::reconcile(EntityLedger const& ledger, LocationTable const& locations) {
+void FighterSquads::reconcile(EntityLedger const& ledger,
+                              LocationTable const& locations,
+                              std::pmr::memory_resource& scratch) {
     using namespace fighter_squad_detail;
     constexpr auto type{EntityType::Fighter};
     constexpr auto offset{entity_identity_offsets[type]};
@@ -140,7 +181,7 @@ void FighterSquads::reconcile(EntityLedger const& ledger, LocationTable const& l
         }
     }
 
-    group_arrivals(squads_, issued_fighters_, life, teams, positions);
+    group_arrivals(squads_, issued_fighters_, life, teams, positions, scratch);
     issued_fighters_ = issued;
 
     std::erase_if(merge_queue_, [&](std::size_t id) {

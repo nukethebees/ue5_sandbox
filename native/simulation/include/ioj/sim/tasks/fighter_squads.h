@@ -36,7 +36,9 @@ class FighterSquads {
         : squads_{&memory}
         , merge_queue_{&memory} {}
 
-    void reconcile(EntityLedger const& ledger, LocationTable const& locations);
+    void reconcile(EntityLedger const& ledger,
+                   LocationTable const& locations,
+                   std::pmr::memory_resource& scratch);
     // Slot indices are permanent squad IDs. Empty slots are retired.
     [[nodiscard]] auto squads() const -> std::span<FighterSquad const> { return squads_; }
 

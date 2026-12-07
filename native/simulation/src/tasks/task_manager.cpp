@@ -916,7 +916,7 @@ void TaskManager::allocate(TaskAllocationContext const ctx) {
     }
     {
         SANDBOX_PROFILE_PHASE("TaskManager/Reconcile fighter squads");
-        squads_.reconcile(ledger, locations);
+        squads_.reconcile(ledger, locations, ctx.scratch_resource);
     }
     auto const squads{squads_.squads()};
     auto const squad_count{squads.size()};
