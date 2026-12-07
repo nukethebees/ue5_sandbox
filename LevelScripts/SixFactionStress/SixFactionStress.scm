@@ -26,7 +26,7 @@
             :position (position 0 5 0) :rotation rotation))
     (entities-at 'capital-ship team rotation
       (list (position -6 8 1) (position 6 8 -1) (position 0 13 0)))
-    (wing 0 1 0) (wing -6 4 1) (wing 6 4 -1) (wing 0 10 0)))
+    (wing 0 1 0) (wing 0 1 1.5) (wing -6 4 1) (wing 6 4 -1) (wing 0 10 0)))
 
 (define (battlefront centre team-a flagship-a team-b flagship-b)
   (append (fleet team-a flagship-a centre -1)
@@ -34,7 +34,7 @@
 
 (define level-definition
   (level :id 'six-faction-stress :title "Six-Faction Stress"
-    :description "Thirty thousand fighters and twenty-four capitals fight on three fronts."
+    :description "37,500 fighters and 24 capitals fight on three fronts."
     :settings (merge-settings defaults
       (settings
         :fighters (fighters :max-live-auto-spawned-fighters 0
