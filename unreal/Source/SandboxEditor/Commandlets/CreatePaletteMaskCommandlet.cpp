@@ -175,19 +175,21 @@ Region make_region(UMaterialFunction& function,
 
 void make_function(UMaterialFunction& function, UEnum& choices) {
     function.bExposeToLibrary = true;
-    function.Description = TEXT("Blend three palette-driven lit regions using a linear RGB mask. "
-                                "Black reveals the base surface.");
+    function.Description = TEXT("The strongest RGB mask channel selects the lit region. "
+                                "Ties favour R, then G. Uncovered areas show the base surface.");
     auto* mask{node<UMaterialExpressionFunctionInput>(function)};
     mask->InputName = TEXT("Mask RGB");
     mask->InputType = FunctionInput_Vector3;
     mask->bUsePreviewValueAsDefault = true;
     mask->PreviewValue = FVector4f{0.f, 0.f, 0.f, 0.f};
-    auto* weights{
-        calculation(function,
-                    TEXT("Region coverage"),
-                    TEXT("float3 m = saturate(MaskRGB);\nreturn m / max(1.0, m.r + m.g + m.b);"),
-                    CMOT_Float3,
-                    {{TEXT("MaskRGB"), mask}})};
+    auto* weights{calculation(function,
+                              TEXT("Region coverage"),
+                              TEXT("float3 m = saturate(MaskRGB);\n")
+                                  TEXT("float red = step(max(m.g, m.b), m.r);\n")
+                                      TEXT("float green = (1.0 - red) * step(m.b, m.g);\n")
+                                          TEXT("return m * float3(red, green, 1.0 - red - green);"),
+                              CMOT_Float3,
+                              {{TEXT("MaskRGB"), mask}})};
     auto const palette{make_palette(function)};
     auto const r{make_region(function, TEXT("R"), 0, palette, choices)};
     auto const g{make_region(function, TEXT("G"), 1, palette, choices)};
