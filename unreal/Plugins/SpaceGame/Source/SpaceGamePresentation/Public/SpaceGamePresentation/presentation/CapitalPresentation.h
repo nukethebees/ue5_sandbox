@@ -54,6 +54,7 @@ struct SPACEGAMEPRESENTATION_API FCapitalPresentation {
     UEnergyBombRendererComponent& bombs_;
     TeamArray<FLinearColor> const& team_colours_;
     TArray<FDeathSequence> death_sequences_;
+    TArray<FVector3f> hull_burst_centres_;
 };
 
 } // namespace ioj

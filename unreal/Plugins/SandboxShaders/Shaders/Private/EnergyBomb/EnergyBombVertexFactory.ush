@@ -3,6 +3,9 @@
 #include "/Plugin/SandboxShaders/Private/EnergyBomb/EnergyBomb.ush"
 
 Buffer<float4> EnergyBombData;
+uint EnergyBombFirst;
+float4 EnergyBombStyle; // inner radius, outer radius, duration, intensity
+float4 EnergyBombColourSpeed;
 float EnergyBombTime;
 
 #undef GetInstanceIdFromVF
@@ -36,20 +39,16 @@ FPrimitiveSceneData GetPrimitiveData(FVertexFactoryIntermediates intermediates) 
 FVertexFactoryIntermediates GetVertexFactoryIntermediates(FVertexFactoryInput input) {
     FVertexFactoryIntermediates result = (FVertexFactoryIntermediates)0;
     result.SceneData = VF_GPUSCENE_GET_INTERMEDIATES(input);
-    FPrimitiveSceneData const primitive = GetPrimitiveData(result);
-    uint const record = GetInstanceId(input.InstanceId) * 3u;
-    float4 const centre_radius = EnergyBombData[record];
-    float4 const timing = EnergyBombData[record + 1u];
-    float4 const tint_speed = EnergyBombData[record + 2u];
-    float const age = EnergyBombTime - timing.x;
-    float const t = saturate(age / max(timing.y, 0.0001));
-    float4 const centre =
-        TransformLocalToTranslatedWorld(centre_radius.xyz, primitive.LocalToWorld);
+    float4 const instance = EnergyBombData[EnergyBombFirst + GetInstanceId(input.InstanceId)];
+    float4 const tint_speed = EnergyBombColourSpeed;
+    float const age = EnergyBombTime - instance.w;
+    float const t = saturate(age / max(EnergyBombStyle.z, 0.0001));
+    float3 const centre = DFAddDemote(instance.xyz, ResolvedView.PreViewTranslation);
     uint const shell_start =
         EnergyBombFlashVertices + EnergyBombSpikeVertices * EnergyBombSpikeCount;
 
     FEnergyBombVertex vertex;
-    float vertex_radius = centre_radius.w;
+    float vertex_radius = EnergyBombStyle.x;
     if (input.VertexId < EnergyBombFlashVertices) {
         vertex = energy_bomb_flash(
             input.VertexId, t, tint_speed.w, ResolvedView.ViewRight, ResolvedView.ViewUp);
@@ -58,19 +57,18 @@ FVertexFactoryIntermediates GetVertexFactoryIntermediates(FVertexFactoryInput in
             input.VertexId - EnergyBombFlashVertices, t, tint_speed.w, tint_speed.rgb);
     } else {
         float3 const to_camera = ResolvedView.TranslatedWorldCameraOrigin - centre.xyz;
-        vertex_radius = timing.w;
+        vertex_radius = EnergyBombStyle.y;
         vertex = energy_bomb_shell(
             input.VertexId - shell_start, t, tint_speed.rgb, to_camera, vertex_radius);
     }
 
     float3 const offset = vertex.Offset * vertex_radius;
     result.WorldPosition = float4(centre.xyz + offset, 1.0);
-    result.PositionInstanceSpace =
-        centre_radius.xyz + mul(offset, DFToFloat3x3(primitive.WorldToLocal));
+    result.PositionInstanceSpace = offset;
     result.FlashCorner = vertex.FlashCorner;
     result.ShellFacing = vertex.ShellFacing;
-    result.Colour = float4(vertex.Colour.rgb * timing.z, vertex.Colour.a);
-    if (age < 0.0 || age >= timing.y) {
+    result.Colour = float4(vertex.Colour.rgb * EnergyBombStyle.w, vertex.Colour.a);
+    if (age < 0.0 || age >= EnergyBombStyle.z) {
         result.Colour.a = 0.0;
     }
     return result;

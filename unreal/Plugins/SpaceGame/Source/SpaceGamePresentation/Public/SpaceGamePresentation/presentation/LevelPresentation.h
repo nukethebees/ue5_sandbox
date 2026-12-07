@@ -1,4 +1,5 @@
 #pragma once
+#include <ioj/enum_array.h>
 #include <ioj/presentation/level_frame.h>
 #include <ioj/team_array.h>
 #include <SpaceGamePresentation/audio/GameAudio.h>
@@ -72,6 +73,7 @@ struct SPACEGAMEPRESENTATION_API FLevelPresentation {
     void update_beams(presentation::LevelFrame const& frame);
     void update_world_meshes(presentation::LevelFrame const& frame);
     UEnergyBombRendererComponent& bombs_;
+    EnumArray<TArray<FVector3f>, sim::EntityType> death_centres_;
     UInstancedStaticMeshComponent& beams_;
     TArray<BeamInstance> beam_instances_;
     UInstancedStaticMeshComponent& repair_craft_;

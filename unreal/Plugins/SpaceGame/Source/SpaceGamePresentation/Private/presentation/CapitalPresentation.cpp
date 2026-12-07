@@ -175,6 +175,7 @@ void FCapitalPresentation::tick_death_sequences(float dt) {
         .finale_delay = settings_->large_explosion_delay,
     };
     auto const bounds{actor_config->mesh->GetBounds()};
+    hull_burst_centres_.Reset();
     for (auto index{death_sequences_.Num() - 1}; index >= 0; --index) {
         auto& sequence{death_sequences_[index]};
         sequence.elapsed += dt;
@@ -184,8 +185,7 @@ void FCapitalPresentation::tick_death_sequences(float dt) {
             auto const point{
                 hull_points[sequence.small_bombs_spawned % UE_ARRAY_COUNT(hull_points)]};
             auto const local_position{bounds.Origin + bounds.BoxExtent * point};
-            bombs_.spawn_bomb(transform.TransformPosition(local_position),
-                              to_unreal(settings_->small_death_bomb));
+            hull_burst_centres_.Emplace(transform.TransformPosition(local_position));
             ++sequence.small_bombs_spawned;
         }
 
@@ -199,6 +199,7 @@ void FCapitalPresentation::tick_death_sequences(float dt) {
             death_sequences_.RemoveAtSwap(index);
         }
     }
+    bombs_.spawn_bombs(hull_burst_centres_, to_unreal(settings_->small_death_bomb));
 }
 
 void FCapitalPresentation::validate_array_sizes(int32 count) const {

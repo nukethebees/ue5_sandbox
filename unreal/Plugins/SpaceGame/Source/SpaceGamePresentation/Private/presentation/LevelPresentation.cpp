@@ -367,23 +367,30 @@ void FLevelPresentation::play_death_effects(presentation::FrameEvents const& eve
     SANDBOX_TRACE_SCOPE("UE death effects");
     auto const count{events.victims.size()};
     check(count == events.death_locations.size());
+    {
+        SANDBOX_TRACE_SCOPE("UE death audio");
+        for (auto const& location : events.death_locations) {
+            audio_.play_entity_death(FVector{to_unreal(location)});
+        }
+    }
+
+    SANDBOX_TRACE_SCOPE("UE death explosions");
+    using enum sim::EntityType;
+    for (auto& centres : death_centres_) {
+        centres.Reset();
+    }
+    auto const turret_offset{FVector3f{to_unreal(config.presentation.turrets.death_effect_offset)}};
     for (std::size_t row{}; row < count; ++row) {
-        FVector const location{to_unreal(events.death_locations[row])};
-        audio_.play_entity_death(location);
-        switch (events.victims[row].entity_type()) {
+        auto const type{events.victims[row].entity_type()};
+        switch (type) {
             case sim::EntityType::PlayerShip:
-                bombs_.spawn_bomb(location, to_unreal(config.presentation.player_ship.death_bomb));
-                break;
             case sim::EntityType::Fighter:
-                bombs_.spawn_bomb(location, to_unreal(config.presentation.fighters.death_bomb));
-                break;
             case sim::EntityType::RepairCraft:
-                bombs_.spawn_bomb(location, to_unreal(config.presentation.repair_craft.death_bomb));
+                death_centres_[type].Emplace(to_unreal(events.death_locations[row]));
                 break;
             case sim::EntityType::Turret:
-                bombs_.spawn_bomb(location +
-                                      to_unreal(config.presentation.turrets.death_effect_offset),
-                                  to_unreal(config.presentation.turrets.death_bomb));
+                death_centres_[type].Add(FVector3f{to_unreal(events.death_locations[row])} +
+                                         turret_offset);
                 break;
             case sim::EntityType::CapitalShip:
             case sim::EntityType::TubeSpinner:
@@ -399,6 +406,11 @@ void FLevelPresentation::play_death_effects(presentation::FrameEvents const& eve
                 break;
         }
     }
+    auto const& styles{config.presentation};
+    bombs_.spawn_bombs(death_centres_[PlayerShip], to_unreal(styles.player_ship.death_bomb));
+    bombs_.spawn_bombs(death_centres_[Fighter], to_unreal(styles.fighters.death_bomb));
+    bombs_.spawn_bombs(death_centres_[RepairCraft], to_unreal(styles.repair_craft.death_bomb));
+    bombs_.spawn_bombs(death_centres_[Turret], to_unreal(styles.turrets.death_bomb));
 }
 
 void FLevelPresentation::tick(float const dt, presentation::LevelFrame const& frame) {

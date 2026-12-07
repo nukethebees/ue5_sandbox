@@ -6,10 +6,15 @@
 #include "EnergyBombRendererComponent.generated.h"
 
 class UMaterialInterface;
+namespace SandboxShaders::EnergyBomb {
+struct FUpload;
+}
 
 USTRUCT(BlueprintType)
 struct SANDBOXSHADERS_API FEnergyBombSettings {
     GENERATED_BODY()
+
+    bool operator==(FEnergyBombSettings const&) const = default;
 
     UPROPERTY(EditAnywhere,
               BlueprintReadWrite,
@@ -56,6 +61,7 @@ class SANDBOXSHADERS_API UEnergyBombRendererComponent final : public UPrimitiveC
 
     UFUNCTION(BlueprintCallable, Category = "Energy Bomb")
     void spawn_bomb(FVector const& world_location, FEnergyBombSettings const& settings);
+    void spawn_bombs(TConstArrayView<FVector3f> centres, FEnergyBombSettings const& settings);
     void clear_bombs();
     float glare_for_view(FVector const& camera_location, FVector const& camera_forward) const;
 
@@ -63,18 +69,22 @@ class SANDBOXSHADERS_API UEnergyBombRendererComponent final : public UPrimitiveC
                        ELevelTick tick_type,
                        FActorComponentTickFunction* tick_function) override;
     FPrimitiveSceneProxy* CreateSceneProxy() override;
+    void SendRenderDynamicData_Concurrent() override;
     FBoxSphereBounds CalcBounds(FTransform const& local_to_world) const override;
     void GetUsedMaterials(TArray<UMaterialInterface*>& out_materials,
                           bool get_debug_materials = false) const override;
   private:
-    struct FInstance {
-        FVector local_centre;
+    struct FBatch {
         FEnergyBombSettings settings;
-        float start_time;
+        TArray<FVector4f> instances;
     };
+    TSharedRef<SandboxShaders::EnergyBomb::FUpload> snapshot();
 
     UPROPERTY()
     TObjectPtr<UMaterialInterface> material_;
 
-    TArray<FInstance> instances_;
+    TArray<FBatch> batches_;
+    TArray<TSharedRef<SandboxShaders::EnergyBomb::FUpload>> staging_;
+    FBox world_bounds_{ForceInit};
+    bool added_{};
 };
