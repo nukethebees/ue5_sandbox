@@ -24,6 +24,7 @@
 #include <Kismet/GameplayStatics.h>
 #include <Misc/App.h>
 #include <Misc/MessageDialog.h>
+#include <ProfilingDebugging/TraceAuxiliary.h>
 #include <UnrealEngine.h>
 
 #include <algorithm>
@@ -301,6 +302,10 @@ int IojPlayer_Shutdown(host::NativeMessages const& native, host::UnrealMessages&
     auto& endpoint{unreal_endpoint()};
     endpoint.clear();
     endpoint.receive(native);
+#if UE_TRACE_ENABLED
+    // The host's main thread releases its CPU trace buffer after UELibrary shuts down tracing.
+    FTraceAuxiliary::DisableChannels(TEXT("cpu"));
+#endif
     auto const status{UELibrary_Shutdown()};
     report_engine_status(endpoint);
     unreal = endpoint.messages();

@@ -107,7 +107,7 @@ auto parse_cli_args(int argc, char** argv) -> CliResult {
         [&] { args.window_position_memory = WindowPositionMemory::Ignore; },
         "Skip loading and saving the game window position");
 
-    app.add_flag_callback(
+    auto* const readiness = app.add_flag_callback(
         "--exit-when-ready",
         [&] { args.run_mode = RunMode::ExitWhenReady; },
         "Exit after the menu or level is ready (headless by default)");
@@ -129,7 +129,15 @@ auto parse_cli_args(int argc, char** argv) -> CliResult {
     app.add_option("--user-dir",
                    args.user_directory,
                    "Use this directory for Unreal saves and personal preferences");
+    double measured_seconds{};
+    CLI::Option* duration{};
     if constexpr (!shipping) {
+        duration =
+            app.add_option("--seconds",
+                           measured_seconds,
+                           "Measure gameplay frames for this many simulated seconds and exit")
+                ->needs(level)
+                ->excludes(readiness);
         app.add_option("--startup-trace",
                        args.startup_trace,
                        "Write an Unreal Insights startup trace to this .utrace file");
@@ -141,6 +149,13 @@ auto parse_cli_args(int argc, char** argv) -> CliResult {
 #endif
     try {
         app.parse(argc, argv);
+        if (duration && duration->count()) {
+            if (!std::isfinite(measured_seconds) || measured_seconds <= 0.) {
+                throw CLI::ValidationError("--seconds", "expected a positive finite duration");
+            }
+            args.level.options.simulated_duration_seconds =
+                PositiveFinite<double>::make(measured_seconds);
+        }
         if (view_from->count()) {
             if (!std::ranges::all_of(pose, [](double value) { return std::isfinite(value); })) {
                 throw CLI::ValidationError("--view-from", "requires six finite coordinates");

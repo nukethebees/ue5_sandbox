@@ -1,6 +1,7 @@
-"""Capture a Windows native simulation benchmark under a shared commit and wall-clock budget."""
+"""Capture a Windows native or rendered simulation benchmark under commit and wall-clock limits."""
 
 import argparse
+from contextlib import ExitStack
 import ctypes as ct
 from ctypes import wintypes as wt
 import json
@@ -96,11 +97,12 @@ def launch_in_job(job_name, command):
                           creationflags=subprocess.CREATE_NO_WINDOW).returncode
 
 
-def launch(job_name, command, stdout, stderr, port):
+def launch(job_name, command, stdout, stderr, port=None):
     return subprocess.Popen(
         [sys.executable, str(Path(__file__).resolve()), "--in-job", job_name, *command],
         cwd=ROOT, stdin=subprocess.DEVNULL, stdout=stdout, stderr=stderr,
-        env={**os.environ, "TRACY_PORT": str(port)}, creationflags=subprocess.CREATE_NO_WINDOW,
+        env={**os.environ, "TRACY_PORT": str(port)} if port is not None else None,
+        creationflags=subprocess.CREATE_NO_WINDOW,
     )
 
 
@@ -110,7 +112,8 @@ def capture(args):
     print(f"Capture artifacts: {out}", flush=True)
     start = time.monotonic()
     stop_file = out / "stop.request"
-    trace = out / "battle.tracy"
+    rendered = args.display_mode != "headless"
+    trace = out / ("battle.utrace" if rendered else "battle.tracy")
     report = {
         "reason": "starting", "job_commit_ceiling_bytes": MAX_COMMIT,
         "host_reserve_bytes": HOST_RESERVE, "arena_allowance_bytes": ARENA_ALLOWANCE,
@@ -142,11 +145,7 @@ def capture(args):
                       job_commit_limit_bytes=max(0, limit))
         if limit < ARENA_ALLOWANCE:
             raise RuntimeError("Preflight failed: insufficient headroom for the 20 GiB arena")
-        benchmark = args.benchmark.resolve(strict=True)
         level = args.level.resolve(strict=True)
-        capture_exe = shutil.which(args.capture)
-        if not capture_exe:
-            raise FileNotFoundError(f"Tracy capture executable was not found: {args.capture}")
 
         name = f"Local\\IOJ-guarded-tracy-{uuid.uuid4()}"
         job = create_job(None, name)
@@ -154,19 +153,38 @@ def capture(args):
         limits.basic.flags = 0x2000 | 0x0200  # KILL_ON_JOB_CLOSE | JOB_MEMORY
         limits.job_commit_limit = limit
         set_job(job, 9, ct.byref(limits), ct.sizeof(limits))  # JobObjectExtendedLimitInformation
-        with socket.socket() as sock:
-            sock.bind(("127.0.0.1", 0))
-            port = sock.getsockname()[1]
-        command = [str(benchmark), "--level", str(level), "--seconds", str(args.seconds),
-                   "--wait-for-profiler", str(args.wall_seconds), "--lightweight-trace",
-                   "--stop-file", str(stop_file)]
-        report.update(reason="running", benchmark=command, tracy_port=port)
-        save()
-        with ((out / "result.json").open("xb") as result,
-              (out / "progress.log").open("xb") as progress,
-              (out / "capture.log").open("xb") as capture_log,
-              (out / "progress.log").open("rb") as reader):
-            bench = launch(name, command, result, progress, port)
+        with ExitStack() as files:
+            if rendered:
+                benchmark = (ROOT / "out/game-package/Win64/Development/stage/Windows/Sandbox/Binaries/Win64/ioj.exe").resolve(strict=True)
+                command = [str(benchmark), "--level", str(level), "--seconds", str(args.seconds),
+                           "--display-mode", args.display_mode, "--view-from", "-800000", "0", "150000",
+                           "-10", "0", "0", "--startup-trace", str(trace)]
+                if args.display_mode == "windowed":
+                    command.extend(["--window-size", "1920x1080", "--no-remember-window-position"])
+                log_path = out / "player.log"
+                output = files.enter_context(log_path.open("xb"))
+                report.update(reason="running", benchmark=command)
+                save()
+                bench = launch(name, command, output, subprocess.STDOUT)
+            else:
+                benchmark = args.benchmark.resolve(strict=True)
+                capture_exe = shutil.which(args.capture)
+                if not capture_exe:
+                    raise FileNotFoundError(f"Tracy capture executable was not found: {args.capture}")
+                with socket.socket() as sock:
+                    sock.bind(("127.0.0.1", 0))
+                    port = sock.getsockname()[1]
+                command = [str(benchmark), "--level", str(level), "--seconds", str(args.seconds),
+                           "--wait-for-profiler", str(args.wall_seconds), "--lightweight-trace",
+                           "--stop-file", str(stop_file)]
+                log_path = out / "progress.log"
+                result = files.enter_context((out / "result.json").open("xb"))
+                progress = files.enter_context(log_path.open("xb"))
+                capture_log = files.enter_context((out / "capture.log").open("xb"))
+                report.update(reason="running", benchmark=command, tracy_port=port)
+                save()
+                bench = launch(name, command, result, progress, port)
+            reader = files.enter_context(log_path.open("rb"))
             deadline = start + args.wall_seconds
             flush_at = deadline - min(15, args.wall_seconds / 4)
             first_progress = None
@@ -192,7 +210,7 @@ def capture(args):
                 lines = (pending + reader.read(65536)).split(b"\n")
                 pending = lines.pop()
                 for line in lines:
-                    if b"profiler-ready" in line and tracy is None:
+                    if not rendered and b"profiler-ready" in line and tracy is None:
                         tracy = launch(name, [capture_exe, "-a", "127.0.0.1", "-p", str(port),
                                               "-o", str(trace)], capture_log, subprocess.STDOUT, port)
                     if b"progress" in line:
@@ -205,7 +223,10 @@ def capture(args):
                 if bench_code is not None and (not tracy or tracy_code is not None):
                     if bench_code != 0:
                         report["reason"] = f"benchmark exited with code {bench_code}"
-                    elif not tracy or tracy_code != 0 or not trace.is_file() or trace.stat().st_size == 0:
+                    elif rendered and b"Rendered benchmark complete" not in log_path.read_bytes():
+                        report["reason"] = "player exited before benchmark completion"
+                    elif ((not rendered and (not tracy or tracy_code != 0)) or
+                          not trace.is_file() or trace.stat().st_size == 0):
                         report["reason"] = "capture failed or no trace saved"
                     else:
                         report["reason"] = stop_reason or "completed"
@@ -214,7 +235,7 @@ def capture(args):
                 if not stop_reason:
                     if tracy_code not in (None, 0) and bench_code is None:
                         stop_reason = "capture exited"
-                    elif now >= flush_at:
+                    elif not rendered and now >= flush_at:
                         stop_reason = "wall-clock budget approaching"
                     elif min(physical, commit) < HOST_RESERVE + GIB or limits.peak_job_commit >= limit - GIB:
                         stop_reason = "memory budget approaching"
@@ -224,6 +245,9 @@ def capture(args):
                     elif stop_file.exists():
                         stop_reason = "external stop requested"
                     if stop_reason:
+                        if rendered:
+                            report["reason"] = stop_reason
+                            break
                         stop_file.touch()
                         report["stop_requested"] = stop_reason
                         save()
@@ -241,7 +265,8 @@ def capture(args):
         report["trace_bytes"] = trace.stat().st_size if trace.is_file() else 0
         final_report = save(final=True)
     print(f"{report['reason']}. See {final_report}", flush=True)
-    return 0 if report["reason"] in ("completed", "fixture stop requested", "external stop requested") else 1
+    successful = ("completed",) if rendered else ("completed", "fixture stop requested", "external stop requested")
+    return 0 if report["reason"] in successful else 1
 
 
 def main():
@@ -255,6 +280,8 @@ def main():
     parser.add_argument("--output", required=True, type=Path, help="A new artifact directory")
     parser.add_argument("--benchmark", type=Path,
                         default=ROOT / "out/build/native-benchmark/bin/native-simulation-benchmark.exe")
+    parser.add_argument("--display-mode", choices=("headless", "windowed", "borderless"), default="headless",
+                        help="Capture native Tracy headless, or capture Unreal Insights in the staged observer player")
     parser.add_argument("--capture", default="tracy-capture")
     parser.add_argument("--wall-seconds", type=int, default=MAX_SECONDS)
     parser.add_argument("--stop-after-seconds", type=float,
@@ -264,6 +291,8 @@ def main():
         parser.error("Use positive simulated seconds and a wall-clock budget of 1 to 180 seconds")
     if args.stop_after_seconds is not None and not 0 <= args.stop_after_seconds < args.wall_seconds:
         parser.error("Fixture stop time must be nonnegative and below the wall-clock budget")
+    if args.display_mode != "headless" and args.stop_after_seconds is not None:
+        parser.error("--stop-after-seconds is only supported by the native Tracy fixture")
     return capture(args)
 
 

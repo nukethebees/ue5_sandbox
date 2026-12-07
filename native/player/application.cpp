@@ -440,6 +440,10 @@ auto Application::run_turns(PlayState& state,
     bool startup{true};
     bool direct_launch_pending{!direct_level.path.empty()};
     bool completed_frame{};
+    auto const benchmark{direct_level.options.simulated_duration_seconds.has_value()};
+    std::uint32_t measured_frames{};
+    std::chrono::steady_clock::time_point previous_frame{};
+    std::chrono::steady_clock::time_point benchmark_start{};
 
     for (;;) {
         auto* controls{state.level ? &state.level->controls : nullptr};
@@ -499,16 +503,52 @@ auto Application::run_turns(PlayState& state,
         }
         completed_frame = false;
         window_.queue_activations(endpoint_);
+        auto const measure{benchmark && state.level && phase_ == PresentationPhase::Presenting};
+        if (measure && measured_frames == 0) {
+            benchmark_start = std::chrono::steady_clock::now();
+            previous_frame = benchmark_start;
+        }
+        double simulation_ms{};
         if (state.level) {
-            prepare_level_frame(*state.level, observer_position);
+            prepare_level_frame(
+                *state.level, observer_position, measure ? &simulation_ms : nullptr);
             completed_frame = phase_ == PresentationPhase::Presenting && work_.has_level_result();
         }
 
+        auto const engine_start{measure ? std::chrono::steady_clock::now() : previous_frame};
         if (auto engine{tick_engine(endpoint_, incoming)}; !engine) {
             auto failure{err<ApplicationResult>(
                 errors_.add(ApplicationError::TickEngine, std::move(engine.error())))};
             include_lifecycle_failures(errors_, failure, incoming);
             return failure;
+        }
+
+        if (measure) {
+            using Milliseconds = std::chrono::duration<double, std::milli>;
+            auto const now{std::chrono::steady_clock::now()};
+            auto const ticks{state.level->simulation.clock().get_completed_ticks().value()};
+            ++measured_frames;
+            std::println(stderr,
+                         "Rendered frame {} ticks={} wall_ms={:.3f} sim_ms={:.3f} engine_ms={:.3f}",
+                         measured_frames,
+                         ticks,
+                         Milliseconds{now - previous_frame}.count(),
+                         simulation_ms,
+                         Milliseconds{now - engine_start}.count());
+            previous_frame = now;
+            if (completed_frame) {
+                auto const completed{work_.take_level_result()};
+                ApplicationResult result;
+                close_level(state, completed, result);
+                if (result && completed.reason == sim::RunEndReason::DurationReached) {
+                    std::println(stderr,
+                                 "Rendered benchmark complete: {} ticks, {} frames, {:.3f} s",
+                                 ticks,
+                                 measured_frames,
+                                 std::chrono::duration<double>{now - benchmark_start}.count());
+                }
+                return result;
+            }
         }
 
         if (startup) {
@@ -625,7 +665,8 @@ auto Application::start_level(PlayState& state, LaunchRequest request) -> Applic
         return {};
     };
     auto& options{request.options};
-    if (settings_.application().start_levels_paused()) {
+    if (settings_.application().start_levels_paused() &&
+        !(request.direct && request.options.simulated_duration_seconds)) {
         options.launch_mode = levels::LaunchMode::Paused;
     }
 
@@ -718,7 +759,8 @@ void Application::close_level(PlayState& state,
     state.level.reset();
 }
 void Application::prepare_level_frame(ActiveLevel& level,
-                                      [[maybe_unused]] std::optional<Vector3d> observer_position) {
+                                      [[maybe_unused]] std::optional<Vector3d> observer_position,
+                                      double* simulation_ms) {
     auto& simulation{level.simulation};
     if (phase_ == PresentationPhase::Initializing) {
         auto setup{bridge::make_level_presentation_setup(
@@ -741,6 +783,11 @@ void Application::prepare_level_frame(ActiveLevel& level,
                 .count())};
         if (auto result{simulation.advance(seconds)}) {
             work_.complete_level(*result);
+        }
+        if (simulation_ms) {
+            *simulation_ms =
+                std::chrono::duration<double, std::milli>{std::chrono::steady_clock::now() - now}
+                    .count();
         }
         auto const frame{bridge::level_frame(simulation)};
         auto const visual_seconds{

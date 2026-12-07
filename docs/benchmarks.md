@@ -24,6 +24,17 @@ Replace the placeholder with the path printed by preparation. For two commits, p
 
 For Unreal instance runs, enable `SandboxISMCLab` in the [Unreal project](../unreal/Sandbox.uproject) and rebuild the editor in each revision. Use `sandbox-ismc-revision-ab` for comparisons. Inspect `metrics.csv`, `result.json`, and the Insights `capture.utrace` in the printed directory.
 
+## Benchmark the rendered observer
+
+Build the Development stage and run the guarded benchmark with a fresh output directory.
+
+```powershell
+cmake --build out/build/development --target stage
+python tools/benchmarks/guarded_tracy.py --level LevelScripts/SixFactionStress/SixFactionStress.scm --seconds 4 --display-mode windowed --output .local/benchmarks/rendered-observer
+```
+
+`windowed` runs the staged player at 1920×1080 with a fixed observer viewpoint chosen for SixFactionStress. The player exits after the requested simulated duration. Open `battle.utrace` in Unreal Insights, or read `player.log` for frame intervals, simulation time and CPU time inside the Unreal tick. The default `headless` mode uses the native Tracy runner.
+
 ## Capture a native Tracy trace
 
 For a guarded Windows run, build `native-simulation-benchmark`, then use a new output directory:

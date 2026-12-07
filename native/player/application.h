@@ -88,7 +88,9 @@ class Application {
     void close_level(PlayState& state,
                      std::optional<sim::LevelResult> completed,
                      ApplicationResult& result);
-    void prepare_level_frame(ActiveLevel& level, std::optional<Vector3d> observer_position);
+    void prepare_level_frame(ActiveLevel& level,
+                             std::optional<Vector3d> observer_position,
+                             double* simulation_ms);
 #if !IOJ_SHIPPING
     void show_diagnostics(bool focus);
 #ifdef IOJ_NATIVE_POLICY_ACTIVE
