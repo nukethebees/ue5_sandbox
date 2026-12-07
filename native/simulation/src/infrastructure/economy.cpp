@@ -14,7 +14,6 @@
 #include <ioj/sim/infrastructure/power_node_mode.h>
 #include <ioj/sim/infrastructure/resource_building_mode.h>
 #include <ioj/sim/levels/level_read_access.h>
-#include <ioj/sim/sim_clock.h>
 #include <ioj/sim/turrets/sim.h>
 #include <ioj/vector_value_math.h>
 
@@ -176,8 +175,7 @@ Economy::Economy(EconomySettings const& config,
           [&memory] { return std::pmr::vector<WorldAABB>{&memory}; })}
     , production_elapsed_{&memory}
     , stored_quantities_{&memory}
-    , deposits_{&memory}
-    , waiting_haulers_{&memory}
+    , deposit_positions_{&memory}
     , docks_{&memory}
     , consumers_{make_enum_array<Team, ResourceType>(
           [&memory] { return std::pmr::vector<EntityId>{&memory}; })}
@@ -231,7 +229,7 @@ auto Economy::transit_totals(InfrastructureEntities const& infrastructure) const
     ResourceTotals totals{};
     for (auto const& ship : infrastructure.rows(EntityType::Transport)) {
         if (cargo_source(ship.id).is_valid()) {
-            ++totals[ship.team, cargo_type(ship.id)];
+            totals[ship.team, cargo_type(ship.id)] += cargo_quantity(ship.id);
         }
     }
     return totals;
@@ -247,13 +245,20 @@ auto Economy::cargo_type(EntityId hauler) const -> ResourceType {
     return routes_[hauler.index()].cargo_type;
 }
 
+auto Economy::cargo_quantity(EntityId hauler) const -> std::uint32_t {
+    assert(hauler.entity_type() == EntityType::Transport);
+    return routes_[hauler.index()].cargo_quantity;
+}
+
 auto Economy::shipment_value(EntityId hauler) const -> TeamPoints {
     auto const source{cargo_source(hauler)};
     if (!source.is_valid()) {
         return 0;
     }
-    return source.entity_type() == EntityType::ResourceDeposit ? settings_.deposit_delivery_points
-                                                               : settings_.delivery_points;
+    TeamPoints const unit_value{source.entity_type() == EntityType::ResourceDeposit
+                                    ? settings_.deposit_delivery_points
+                                    : settings_.delivery_points};
+    return unit_value * cargo_quantity(hauler);
 }
 
 auto Economy::transport_destination(EntityId hauler, Vector3d origin) const
@@ -264,19 +269,24 @@ auto Economy::transport_destination(EntityId hauler, Vector3d origin) const
     }
 
     auto const& route{routes_[hauler.index()]};
-    auto const target{route.cargo_source.is_valid() ? route.consumer : route.producer};
+    auto const continue_mining{route.cargo_source.is_valid() &&
+                               route.cargo_source == route.producer &&
+                               route.cargo_source.entity_type() == EntityType::ResourceDeposit &&
+                               route.cargo_quantity < settings_.hauler_capacity};
+    auto const target{route.cargo_quantity == 0 || continue_mining ? route.producer
+                                                                   : route.consumer};
     if (!target.is_valid()) {
         return std::nullopt;
     }
     if (target.entity_type() == EntityType::ResourceDeposit) {
         return TransportDestination{target,
-                                    deposit_approach(deposits_[target.index()].position, origin)};
+                                    deposit_approach(deposit_positions_[target.index()], origin)};
     }
 
     auto const dock{docks_[target.index()].position};
     if (route.cargo_source.is_valid() &&
         route.cargo_source.entity_type() == EntityType::ResourceDeposit) {
-        auto const centre{deposits_[route.cargo_source.index()].position};
+        auto const centre{deposit_positions_[route.cargo_source.index()]};
         auto const outward{origin - centre};
         auto const to_dock{dock - origin};
         auto const dist{size(to_dock)};
@@ -300,18 +310,6 @@ auto Economy::transport_destination(EntityId hauler, Vector3d origin) const
         }
     }
     return TransportDestination{target, dock, settings_.transfer_range};
-}
-
-auto Economy::deposit_stock(EntityId deposit) const -> std::uint32_t {
-    assert(deposit.entity_type() == EntityType::ResourceDeposit);
-    return deposits_[deposit.index()].stock;
-}
-
-auto Economy::deposit_refill_seconds(EntityId deposit) const -> double {
-    if (deposit_stock(deposit) >= settings_.deposit_capacity) {
-        return 0.;
-    }
-    return settings_.deposit_refill_period - deposits_[deposit.index()].elapsed;
 }
 
 void Economy::connect(
@@ -346,9 +344,12 @@ void Economy::prepare(LevelReadAccess level, SpatialQueryManager const& spatial)
         rebuild_power(level);
     }
 
-    if (buildings_changed || deposits_.size() != issued[EntityType::ResourceDeposit]) {
+    auto const deposits{level.infrastructure().rows(EntityType::ResourceDeposit).size()};
+    if (buildings_changed || deposit_positions_.size() != issued[EntityType::ResourceDeposit] ||
+        graph_live_[EntityType::ResourceDeposit] != deposits) {
         buildings_changed = true;
-        deposits_.resize(issued[EntityType::ResourceDeposit]);
+        deposit_positions_.resize(issued[EntityType::ResourceDeposit]);
+        graph_live_[EntityType::ResourceDeposit] = static_cast<std::uint32_t>(deposits);
         stored_quantities_.resize(issued[EntityType::ResourceBuilding]);
         match_buildings(level);
     }
@@ -627,7 +628,7 @@ void Economy::match_buildings(LevelReadAccess level) {
 
     auto const deposit_positions{tables.locations.const_view(EntityType::ResourceDeposit)};
     for (auto const& deposit : level.infrastructure().rows(EntityType::ResourceDeposit)) {
-        deposits_[deposit.id.index()].position = deposit_positions[deposit.id];
+        deposit_positions_[deposit.id.index()] = deposit_positions[deposit.id];
         for (auto const team : EnumTraits<Team>::values) {
             add_source(deposit.id, deposit.resource_type, deposit_positions[deposit.id], team);
         }
@@ -692,7 +693,7 @@ void Economy::allocate_transports(LevelReadAccess level) {
             --source->open_assignments;
         } else {
             route.producer = {};
-            route.arrival = 0;
+            route.mining_fraction = 0.;
         }
     }
 
@@ -765,11 +766,9 @@ void Economy::run_transports(LevelReadAccess level,
     auto const transports{level.infrastructure().rows(EntityType::Transport)};
     auto const origins{tables.locations.const_view(EntityType::Transport)};
     auto const velocities{tables.velocities.view<EntityType::Transport>()};
-    waiting_haulers_.clear();
     for (auto const& ship : transports) {
         auto& route{routes_[ship.id.index()]};
         velocities.set(ship.id, {});
-        auto const pickup{!route.cargo_source.is_valid()};
         auto const origin{origins[ship.id]};
         auto const destination{transport_destination(ship.id, origin)};
         if (!destination) {
@@ -787,41 +786,34 @@ void Economy::run_transports(LevelReadAccess level,
                 ship.id, Quaternion4d{to_quaternion(direction_to_rotation(Vector3f{delta}))});
             continue;
         }
-        if (pickup && target.entity_type() == EntityType::ResourceDeposit) {
-            if (route.arrival == 0) {
-                route.arrival =
-                    static_cast<std::uint64_t>(level.clock().get_completed_ticks().value()) + 1;
+        if (target.entity_type() == EntityType::ResourceDeposit) {
+            auto const space{settings_.hauler_capacity - route.cargo_quantity};
+            auto const mined{std::min<double>(
+                space,
+                route.mining_fraction + static_cast<double>(settings_.hauler_mining_rate) * dt)};
+            auto const units{static_cast<std::uint32_t>(mined)};
+            route.mining_fraction = mined - units;
+            if (units > 0) {
+                route.cargo_source = target;
+                route.cargo_type = route.pickup_type;
+                route.cargo_quantity += units;
             }
-            waiting_haulers_.push_back(ship.id);
-        } else if (pickup) {
+        } else if (route.cargo_quantity == 0) {
             points[ship.team] += settings_.pickup_points;
             route.cargo_source = target;
             route.cargo_type = route.pickup_type;
+            route.cargo_quantity = 1;
         } else {
             assert(route.cargo_type == docks_[target.index()].resource_type);
-            ++stored_quantities_[target.index()];
-            ++delivered_totals_[ship.team, route.cargo_type];
+            stored_quantities_[target.index()] += route.cargo_quantity;
+            delivered_totals_[ship.team, route.cargo_type] += route.cargo_quantity;
             points[ship.team] += shipment_value(ship.id);
             route.cargo_source = {};
+            route.cargo_quantity = 0;
+            route.mining_fraction = 0.;
             if (!route.producer.is_valid() || route.pickup_type != route.cargo_type) {
                 allocation_ = Allocation::Requested;
             }
-        }
-    }
-
-    std::ranges::sort(waiting_haulers_, [&](EntityId a, EntityId b) {
-        auto const first{routes_[a.index()].arrival};
-        auto const second{routes_[b.index()].arrival};
-        return first == second ? a < b : first < second;
-    });
-    for (auto const id : waiting_haulers_) {
-        auto& route{routes_[id.index()]};
-        auto& stock{deposits_[route.producer.index()].stock};
-        if (stock > 0) {
-            --stock;
-            route.cargo_source = route.producer;
-            route.cargo_type = route.pickup_type;
-            route.arrival = 0;
         }
     }
 }
@@ -839,19 +831,6 @@ void Economy::act(LevelReadAccess level,
             auto const cycles{std::floor(elapsed / settings_.production_period)};
             elapsed -= cycles * settings_.production_period;
             points[factory.team] += static_cast<TeamPoints>(cycles) * settings_.factory_points;
-        }
-    }
-    for (auto& deposit : deposits_) {
-        if (deposit.stock < settings_.deposit_capacity) {
-            deposit.elapsed += dt;
-            auto const refills{std::floor(deposit.elapsed / settings_.deposit_refill_period)};
-            if (refills >= settings_.deposit_capacity - deposit.stock) {
-                deposit.stock = settings_.deposit_capacity;
-                deposit.elapsed = 0.;
-            } else {
-                deposit.stock += static_cast<std::uint32_t>(refills);
-                deposit.elapsed -= refills * settings_.deposit_refill_period;
-            }
         }
     }
     run_transports(level, dt, tables, points);

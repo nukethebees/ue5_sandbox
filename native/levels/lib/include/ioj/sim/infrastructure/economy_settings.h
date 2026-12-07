@@ -29,8 +29,8 @@ struct EconomySettings {
         "factory_points",
         "pickup_points",
         "delivery_points",
-        "deposit_capacity",
-        "deposit_refill_period",
+        "hauler_capacity",
+        "hauler_mining_rate",
         "deposit_delivery_points",
     };
 
@@ -57,8 +57,8 @@ struct EconomySettings {
     std::int32_t factory_points{5};
     std::int32_t pickup_points{1};
     std::int32_t delivery_points{3};
-    std::uint32_t deposit_capacity{2};
-    float deposit_refill_period{90.f};
+    std::uint32_t hauler_capacity{10};
+    float hauler_mining_rate{1.f};
     std::int32_t deposit_delivery_points{100};
 };
 } // namespace ioj::sim
@@ -84,8 +84,8 @@ struct RecordSchema<sim::EconomySettings> {
         "factory-points",
         "pickup-points",
         "delivery-points",
-        "deposit-capacity",
-        "deposit-refill-period",
+        "hauler-capacity",
+        "hauler-mining-rate",
         "deposit-delivery-points",
     };
 

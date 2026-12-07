@@ -22,9 +22,9 @@
     :deposit-collection-radius (q 250 m)
     :pickup-points 1
     :delivery-points 3
-    :deposit-capacity 2
-    :deposit-refill-period (q 90 s)
-    :deposit-delivery-points 100
+    :hauler-capacity 10
+    :hauler-mining-rate 1 ; Units per simulation second at a deposit.
+    :deposit-delivery-points 100 ; Per unit delivered.
     :building-guard-force 8
     :supplied-guard-force 2
     :power-income-attack-weight 0.1

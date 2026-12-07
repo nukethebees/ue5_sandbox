@@ -257,8 +257,8 @@
     (member factory_points std::int32_t :initializer 5 :minimum 0)
     (member pickup_points std::int32_t :initializer 1 :minimum 0)
     (member delivery_points std::int32_t :initializer 3 :minimum 0)
-    (member deposit_capacity std::uint32_t :initializer 2 :minimum 1)
-    (member deposit_refill_period float :initializer 90.f :finite true :positive true)
+    (member hauler_capacity std::uint32_t :initializer 10 :minimum 1)
+    (member hauler_mining_rate float :initializer 1.f :finite true :positive true)
     (member deposit_delivery_points std::int32_t :initializer 100 :minimum 0)
     (projections (cpp))))
 

@@ -90,12 +90,10 @@ TEST(LevelAuthoringIntegration, BigBattleSharesOneRoyalJellySourceBetweenFourFle
     simulation.start();
 
     simulation.advance(simulation.clock().tick_period());
-    auto const& economy{simulation.read_access().economy()};
     auto const deposits{
         simulation.read_access().infrastructure().rows(EntityType::ResourceDeposit)};
     ASSERT_EQ(deposits.size(), 1u);
     EXPECT_EQ(deposits.front().resource_type, ResourceType::RoyalJelly);
-    EXPECT_EQ(economy.deposit_stock(deposits.front().id), 1u);
 
     TeamArray<unsigned> consumers{};
     for (auto const& building :

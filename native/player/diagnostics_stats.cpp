@@ -47,26 +47,11 @@ void draw_xyz(char const* label, Vector3d value) {
                 diagnostics_number(value.z(), "{:.0f}").c_str());
 }
 
-void draw_deposit_stock(sim::Economy const& economy, sim::EntityId id) {
-    auto const stock{economy.deposit_stock(id)};
-    auto const capacity{economy.settings().deposit_capacity};
-    ImGui::Text("%s / %s", diagnostics_number(stock).c_str(), diagnostics_number(capacity).c_str());
-}
-
 void draw_destination_target(sim::EntityTables const& tables, sim::EntityId target) {
     if (target.is_valid() && tables.lookups.has_live_handle(target)) {
         ImGui::Text(
             "Target   %s   ID %u", to_string(target.entity_type()).data(), target.raw_value());
         draw_xyz("Target position (cm)", tables.locations.const_view(target.entity_type())[target]);
-    }
-}
-
-void draw_refill_time(sim::Economy const& economy, sim::EntityId id) {
-    if (economy.deposit_stock(id) >= economy.settings().deposit_capacity) {
-        ImGui::TextUnformatted("Full");
-    } else {
-        ImGui::Text("%s s",
-                    diagnostics_number(economy.deposit_refill_seconds(id), "{:.1f}").c_str());
     }
 }
 
@@ -162,30 +147,30 @@ void draw_selected_entity(sim::LevelSim const& level, sim::EntityId id) {
             ImGui::Text("Resource   %s", to_string(deposit.resource_type).data());
             ImGui::Text("Collection radius   %s m",
                         diagnostics_number(economy.collection_radius() / 100., "{:.1f}").c_str());
-            ImGui::TextUnformatted("Stock");
-            ImGui::SameLine();
-            draw_deposit_stock(economy, id);
-            ImGui::TextUnformatted("Next unit");
-            ImGui::SameLine();
-            draw_refill_time(economy, id);
             return;
         }
         case sim::EntityType::Transport: {
-            auto const source{economy.cargo_source(id)};
+            auto const quantity{economy.cargo_quantity(id)};
+            auto const capacity{economy.settings().hauler_capacity};
             if (auto const destination{economy.transport_destination(id, position)}) {
                 auto const target{destination->entity};
+                auto const delivering{quantity > 0 &&
+                                      target.entity_type() != sim::EntityType::ResourceDeposit};
                 ImGui::Text("%s   %s   ID %u",
-                            source.is_valid() ? "Delivering to" : "Collecting from",
+                            delivering ? "Delivering to" : "Collecting from",
                             to_string(target.entity_type()).data(),
                             target.raw_value());
                 draw_xyz("Destination (cm)", destination->position);
             }
-            if (source.is_valid()) {
-                ImGui::Text("Cargo   1 %s", to_string(economy.cargo_type(id)).data());
+            if (quantity > 0) {
+                ImGui::Text("Cargo   %s / %s   %s",
+                            diagnostics_number(quantity).c_str(),
+                            diagnostics_number(capacity).c_str(),
+                            to_string(economy.cargo_type(id)).data());
                 ImGui::Text("Delivery value   %s points",
                             diagnostics_number(economy.shipment_value(id)).c_str());
             } else {
-                ImGui::TextUnformatted("Cargo   Empty");
+                ImGui::Text("Cargo   0 / %s", diagnostics_number(capacity).c_str());
             }
             return;
         }
@@ -295,27 +280,6 @@ void draw_resources(sim::LevelReadAccess level,
     }
 
     auto const& economy{level.economy()};
-    auto const deposits{level.infrastructure().rows(sim::EntityType::ResourceDeposit)};
-    if (!deposits.empty() &&
-        ImGui::BeginTable("resource-deposits", 4, ImGuiTableFlags_SizingFixedFit)) {
-        ImGui::TableSetupColumn("Deposit ID");
-        ImGui::TableSetupColumn("Resource");
-        ImGui::TableSetupColumn("Available");
-        ImGui::TableSetupColumn("Next unit");
-        ImGui::TableHeadersRow();
-        for (auto const& deposit : deposits) {
-            ImGui::TableNextColumn();
-            ImGui::Text("%u", deposit.id.raw_value());
-            ImGui::TableNextColumn();
-            ImGui::TextUnformatted(to_string(deposit.resource_type).data());
-            ImGui::TableNextColumn();
-            draw_deposit_stock(economy, deposit.id);
-            ImGui::TableNextColumn();
-            draw_refill_time(economy, deposit.id);
-        }
-        ImGui::EndTable();
-    }
-
     if (!ImGui::BeginTable("resource-holdings", 5)) {
         return;
     }

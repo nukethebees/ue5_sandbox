@@ -26,7 +26,7 @@ Place a **Fighter Proxy** to set its position, heading, and team. Export actors 
 
 For a `resource-building` entity, set `:resource-building-mode` to `'producer` or `'consumer` and `:resource-type` to `'honey`, `'pollen`, `'wax`, or `'royal-jelly`. A building defaults to a honey consumer. The Resource Building Proxy exposes both fields under **Level Authoring**.
 
-Place a **Resource Deposit Proxy** for an unowned source, or author `(entity :archetype 'resource-deposit :resource-type 'royal-jelly :position '(0 0 0))`. It reuses the asteroid mesh and works without power. Haulers compete for each replenished unit and earn points when they deliver it to a powered friendly building of the matching resource type. Big Battle's four satellite outposts share one Royal Jelly deposit.
+Place a **Resource Deposit Proxy** for an unowned source, or author `(entity :archetype 'resource-deposit :resource-type 'royal-jelly :position '(0 0 0))`. Deposits work without power. Each hauler mines at `:hauler-mining-rate` units per simulation second until it reaches `:hauler-capacity`. Its team earns `:deposit-delivery-points` per unit unloaded at a powered friendly building of the matching resource type. Big Battle's four satellite outposts share one Royal Jelly deposit.
 
 Run a saved level headlessly:
 

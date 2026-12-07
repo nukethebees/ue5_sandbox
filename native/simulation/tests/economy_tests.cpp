@@ -79,22 +79,26 @@ void place_jelly_depot(SimulationScenario& data, Team team, Vector3d position) {
 }
 }
 
-TEST(Economy, SharedDepositAwardsOneHaulerAndCountsCargoOnceOnDelivery) {
+TEST(Economy, HaulersMineTheSameDepositIndependentlyAndDeliverTheirFullLoads) {
     auto data{economic_scenario()};
-    data.runtime.economy.deposit_refill_period = 5.f;
+    data.runtime.clock_settings.tick_rate = Frequency::make(8);
+    data.runtime.economy.hauler_capacity = 4;
+    data.runtime.economy.hauler_mining_rate = 2.f;
+    data.runtime.economy.deposit_collection_radius = 500.f;
     data.runtime.economy.deposit_delivery_points = 87;
     data.runtime.economy.transport_speed = 100000.f;
     place_jelly_deposit(data);
     place_jelly_depot(data, Team::Blue, {5000., 0., 0.});
     place_jelly_depot(data, Team::Red, {-5000., 0., 0.});
-    place(data, Archetype::Transport, Team::Blue, {0., 0., 200.});
-    place(data, Archetype::Transport, Team::Red, {0., 0., 400.});
+    place(data, Archetype::Transport, Team::Blue, {500., 0., 0.});
+    place(data, Archetype::Transport, Team::Red, {-500., 0., 0.});
 
     LevelSim simulation{std::move(data).compile(), *std::pmr::new_delete_resource()};
     auto const level{simulation.read_access()};
     auto const& economy{level.economy()};
     EntityId const deposit{0, EntityType::ResourceDeposit};
-    ASSERT_EQ(economy.deposit_stock(deposit), 1u);
+    EntityId const blue{0, EntityType::Transport};
+    EntityId const red{1, EntityType::Transport};
     auto const routes{economy.working_routes()};
     ASSERT_EQ(routes.size(), 2u);
     EXPECT_EQ(routes[0].producer, deposit);
@@ -103,48 +107,65 @@ TEST(Economy, SharedDepositAwardsOneHaulerAndCountsCargoOnceOnDelivery) {
 
     simulation.start();
     auto const dt{simulation.clock().tick_period()};
-    for (int tick{}; tick < 10 && economy.deposit_stock(deposit) != 0; ++tick) {
-        simulation.advance(dt);
+    simulation.advance(3 * dt);
+    for (auto hauler : {blue, red}) {
+        EXPECT_EQ(economy.cargo_quantity(hauler), 0u);
     }
 
-    ASSERT_EQ(economy.deposit_stock(deposit), 0u);
-    auto const stats{simulation.task_manager().economic_stats()};
-    EXPECT_EQ(stats[Team::Blue].working_routes, 1u);
-    EXPECT_EQ(stats[Team::Red].working_routes, 1u);
-    EXPECT_GT(stats[Team::Blue].points_per_minute, 0.f);
-    EXPECT_GT(stats[Team::Red].points_per_minute, 0.f);
-    EXPECT_LE(stats[Team::Blue].points_per_minute + stats[Team::Red].points_per_minute,
-              87.f * 60.f / 5.f + .01f);
-    EXPECT_EQ(simulation.points(Team::Blue), 0);
-    EXPECT_EQ(simulation.points(Team::Red), 0);
-    Economy::ResourceTotals blue_load{};
-    blue_load[Team::Blue, ResourceType::RoyalJelly] = 1;
-    EXPECT_EQ(economy.transit_totals(level.infrastructure()), blue_load);
-    EXPECT_EQ(economy.resource_totals(level.infrastructure()), Economy::ResourceTotals{});
+    simulation.advance(5 * dt);
+    auto const positions{level.entity_tables().locations.const_view<EntityType::Transport>()};
+    for (auto hauler : {blue, red}) {
+        EXPECT_EQ(economy.cargo_quantity(hauler), 2u);
+        auto const destination{economy.transport_destination(hauler, positions[hauler])};
+        ASSERT_TRUE(destination);
+        EXPECT_EQ(destination->entity, deposit);
+    }
+    EXPECT_EQ(positions[blue], (Vector3d{500., 0., 0.}));
+    EXPECT_EQ(positions[red], (Vector3d{-500., 0., 0.}));
+
+    Economy::ResourceTotals loads{};
+    for (auto team : {Team::Blue, Team::Red}) {
+        loads[team, ResourceType::RoyalJelly] = 2;
+        auto const stats{simulation.task_manager().economic_stats()[team]};
+        EXPECT_EQ(stats.working_routes, 1u);
+        // Sixteen mining ticks, one movement tick each way and one delivery tick.
+        EXPECT_NEAR(stats.points_per_minute, 4. * 87. * 60. / (19 * dt), .01);
+    }
+    EXPECT_EQ(economy.transit_totals(level.infrastructure()), loads);
+
+    simulation.advance(8 * dt);
+    for (auto team : {Team::Blue, Team::Red}) {
+        loads[team, ResourceType::RoyalJelly] = 4;
+        EXPECT_EQ(simulation.points(team), 0);
+    }
+    EXPECT_EQ(economy.transit_totals(level.infrastructure()), loads);
     EXPECT_EQ(economy.delivered_totals(), Economy::ResourceTotals{});
+    EXPECT_EQ(economy.resource_totals(level.infrastructure()), Economy::ResourceTotals{});
 
-    for (int tick{}; tick < 10 && simulation.points(Team::Blue) == 0; ++tick) {
-        simulation.advance(dt);
+    simulation.advance(2 * dt);
+    for (auto team : {Team::Blue, Team::Red}) {
+        EXPECT_EQ(simulation.points(team), 4 * 87);
     }
-    EXPECT_EQ(simulation.points(Team::Blue), 87);
-    EXPECT_EQ(simulation.points(Team::Red), 0);
     EXPECT_EQ(economy.transit_totals(level.infrastructure()), Economy::ResourceTotals{});
-    EXPECT_EQ(economy.resource_totals(level.infrastructure()), blue_load);
-    EXPECT_EQ(economy.delivered_totals(), blue_load);
+    EXPECT_EQ(economy.delivered_totals(), loads);
+    EXPECT_EQ(economy.resource_totals(level.infrastructure()), loads);
 
-    // Red was already waiting when the blue hauler returned for its second load.
-    for (int tick{}; tick < 65 && simulation.points(Team::Red) == 0; ++tick) {
-        simulation.advance(dt);
+    simulation.advance(19 * dt);
+    for (auto team : {Team::Blue, Team::Red}) {
+        loads[team, ResourceType::RoyalJelly] = 8;
+        EXPECT_EQ(simulation.points(team), 8 * 87);
     }
-    EXPECT_EQ(simulation.points(Team::Blue), 87);
-    EXPECT_EQ(simulation.points(Team::Red), 87);
+    EXPECT_EQ(economy.delivered_totals(), loads);
 }
 
 TEST(Economy, ContestedCargoSurvivesPowerLossAndIsLostWithItsCarrier) {
     for (bool const destroy_hauler : {false, true}) {
         SCOPED_TRACE(destroy_hauler);
         auto data{economic_scenario()};
-        data.runtime.economy.deposit_refill_period = 90.f;
+        data.runtime.clock_settings.tick_rate = Frequency::make(8);
+        data.runtime.economy.hauler_capacity = 3;
+        data.runtime.economy.hauler_mining_rate = 2.f;
+        data.runtime.economy.deposit_collection_radius = 500.f;
         data.runtime.economy.deposit_delivery_points = 87;
         place_jelly_deposit(data);
         place_jelly_depot(data, Team::Blue, {4000., 0., 0.});
@@ -155,31 +176,31 @@ TEST(Economy, ContestedCargoSurvivesPowerLossAndIsLostWithItsCarrier) {
         LevelSim simulation{std::move(data).compile(), *std::pmr::new_delete_resource()};
         auto const level{simulation.read_access()};
         auto const& economy{level.economy()};
-        EntityId const deposit{0, EntityType::ResourceDeposit};
+        EntityId const hauler{0, EntityType::Transport};
         simulation.start();
         auto const dt{simulation.clock().tick_period()};
-        for (int tick{}; tick < 20 && economy.deposit_stock(deposit) != 0; ++tick) {
-            simulation.advance(dt);
-        }
-        ASSERT_EQ(economy.deposit_stock(deposit), 0u);
+        simulation.advance(1.5);
+        ASSERT_EQ(economy.cargo_quantity(hauler), 3u);
         Economy::ResourceTotals load{};
-        load[Team::Blue, ResourceType::RoyalJelly] = 1;
+        load[Team::Blue, ResourceType::RoyalJelly] = 3;
         ASSERT_EQ(economy.transit_totals(level.infrastructure()), load);
 
         auto& damage{LevelSimTestAccess::damage_queue(simulation)};
         damage.add(EntityId{0, EntityType::PowerNode}, 1000000, {});
         simulation.advance(2 * dt);
+        EXPECT_FALSE(economy.powered(EntityId{0, EntityType::ResourceBuilding}));
         EXPECT_EQ(economy.transit_totals(level.infrastructure()), load);
         EXPECT_EQ(simulation.points(Team::Blue), 0);
         if (destroy_hauler) {
-            damage.add(EntityId{0, EntityType::Transport}, 1000000, {});
+            damage.add(hauler, 1000000, {});
         }
-        simulation.advance(5.);
+        simulation.advance(3.);
+        EXPECT_TRUE(economy.powered(EntityId{0, EntityType::ResourceBuilding}));
         EXPECT_EQ(economy.transit_totals(level.infrastructure()), Economy::ResourceTotals{});
         EXPECT_EQ(economy.resource_totals(level.infrastructure()),
                   destroy_hauler ? Economy::ResourceTotals{} : load);
         EXPECT_EQ(economy.delivered_totals(), destroy_hauler ? Economy::ResourceTotals{} : load);
-        EXPECT_EQ(simulation.points(Team::Blue), destroy_hauler ? 0 : 87);
+        EXPECT_EQ(simulation.points(Team::Blue), destroy_hauler ? 0 : 3 * 87);
     }
 }
 
@@ -325,6 +346,7 @@ TEST(Economy, LoadedHaulerWaitsForMatchingPoweredReplacementAfterRouteLoss) {
         ASSERT_EQ(simulation.points(Team::Blue), 2);
         auto const level{simulation.read_access()};
         auto const& economy{level.economy()};
+        EXPECT_EQ(economy.cargo_quantity(EntityId{0, EntityType::Transport}), 1u);
         auto const totals{[&] { return economy.resource_totals(level.infrastructure()); }};
         EXPECT_EQ(totals(), Economy::ResourceTotals{});
         LevelSimTestAccess::damage_queue(simulation).add(EntityId{1, failed_type}, 1000000, {});
@@ -549,6 +571,9 @@ TEST(Economy, FighterInterceptsHostileShipmentUnlessAScriptedTargetTakesPriority
             auto data{economic_scenario()};
             data.runtime.relationships.set(Team::Blue, Team::Red, relation);
             data.runtime.relationships.set(Team::Blue, Team::Green, TeamRelation::Hostile);
+            data.runtime.economy.hauler_capacity = 4;
+            data.runtime.economy.hauler_mining_rate = 2.f;
+            data.runtime.economy.deposit_delivery_points = 87;
             place_jelly_deposit(data);
             place_jelly_depot(data, Team::Red, {200000., 0., 0.});
             place(data, Archetype::Transport, Team::Red, {0., 0., 200.});
@@ -568,7 +593,7 @@ TEST(Economy, FighterInterceptsHostileShipmentUnlessAScriptedTargetTakesPriority
             auto const dt{simulation.clock().tick_period()};
             simulation.advance((1 + tasks::TaskManager::allocation_period_ticks) * dt);
             EntityId const carrier{0, EntityType::Transport};
-            ASSERT_GT(simulation.read_access().economy().shipment_value(carrier), 0);
+            ASSERT_EQ(simulation.read_access().economy().shipment_value(carrier), 4 * 87);
             auto const instructions{simulation.entity_tables()
                                         .executors.const_view<EntityType::Fighter>()
                                         .current_instructions};

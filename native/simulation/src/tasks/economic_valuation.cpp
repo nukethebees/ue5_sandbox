@@ -265,36 +265,28 @@ auto value_economy(LevelReadAccess level,
     auto const hauler_positions{locations.const_view<EntityType::Transport>()};
     auto const dock_positions{locations.const_view<EntityType::ResourceBuilding>()};
     auto const dt{level.clock().tick_period()};
-    auto const deposit_count{level.entity_ledger().issued_counts()[EntityType::ResourceDeposit]};
-    std::pmr::vector<std::uint32_t> deposit_haulers(deposit_count, 0, &scratch);
-    for (auto const& route : routes) {
-        if (route.producer.entity_type() == EntityType::ResourceDeposit) {
-            ++deposit_haulers[route.producer.index()];
-        }
-    }
+    auto const load_size{static_cast<double>(settings.hauler_capacity)};
+    auto const mining_ticks{std::ceil(load_size / (settings.hauler_mining_rate * dt))};
 
     for (auto const& route : routes) {
         auto const team{teams[level.entity_ledger().history_index(route.hauler)]};
         auto const distance{route.round_trip_distance};
-        auto const shared{route.producer.entity_type() == EntityType::ResourceDeposit};
-        auto const points{shared ? static_cast<double>(settings.deposit_delivery_points)
-                                 : static_cast<double>(settings.pickup_points) +
-                                       settings.delivery_points};
+        auto const mines_deposit{route.producer.entity_type() == EntityType::ResourceDeposit};
+        auto const points{mines_deposit ? load_size * settings.deposit_delivery_points
+                                        : static_cast<double>(settings.pickup_points) +
+                                              settings.delivery_points};
         ++stats[team].working_routes;
         if (points == 0. || (settings.transport_speed <= 0.f && distance > 0.f)) {
             continue;
         }
 
-        // Each leg takes whole movement ticks and one separate transfer tick.
+        // Movement, loading and delivery occupy separate ticks.
         auto const movement_ticks{settings.transport_speed > 0.f
                                       ? std::ceil(distance / (2. * settings.transport_speed * dt))
                                       : 0.};
-        auto period{2. * (movement_ticks + 1.) * dt};
-        if (shared) {
-            // All active haulers at this deposit share the same replenishment stream.
-            period = std::max(period,
-                              static_cast<double>(settings.deposit_refill_period) *
-                                  deposit_haulers[route.producer.index()]);
+        auto const loading_ticks{mines_deposit ? mining_ticks : 1.};
+        auto const period{(2. * movement_ticks + loading_ticks + 1.) * dt};
+        if (mines_deposit) {
             add_asset(route.pickup_position);
         } else {
             add_powered_asset(dock_positions[route.producer],

@@ -63,10 +63,9 @@ class Economy {
     auto resource_totals(InfrastructureEntities const& infrastructure) const -> ResourceTotals;
     auto transit_totals(InfrastructureEntities const& infrastructure) const -> ResourceTotals;
     auto delivered_totals() const -> ResourceTotals const& { return delivered_totals_; }
-    auto deposit_stock(EntityId deposit) const -> std::uint32_t;
-    auto deposit_refill_seconds(EntityId deposit) const -> double;
     auto cargo_source(EntityId hauler) const -> EntityId;
     auto cargo_type(EntityId hauler) const -> ResourceType;
+    auto cargo_quantity(EntityId hauler) const -> std::uint32_t;
     auto shipment_value(EntityId hauler) const -> TeamPoints;
     auto collection_radius() const -> double { return collection_radius_; }
     auto transport_destination(EntityId hauler, Vector3d origin) const
@@ -101,18 +100,14 @@ class Economy {
         float round_trip_distance{};
         std::size_t open_assignments{};
     };
-    struct Deposit {
-        std::uint32_t stock{1};
-        double elapsed{};
-        Vector3d position{};
-    };
     struct Route {
         EntityId producer;
         EntityId consumer;
         ResourceType pickup_type{};
         EntityId cargo_source;
         ResourceType cargo_type{};
-        std::uint64_t arrival{};
+        std::uint32_t cargo_quantity{};
+        double mining_fraction{};
     };
     enum class Allocation { Current, Requested };
 
@@ -148,8 +143,7 @@ class Economy {
     std::pmr::vector<double> production_elapsed_;
     std::pmr::vector<std::uint32_t> stored_quantities_;
     ResourceTotals delivered_totals_{};
-    std::pmr::vector<Deposit> deposits_;
-    std::pmr::vector<EntityId> waiting_haulers_;
+    std::pmr::vector<Vector3d> deposit_positions_;
     std::pmr::vector<BuildingDock> docks_;
     EnumArray<std::pmr::vector<EntityId>, Team, ResourceType> consumers_;
     TeamArray<std::pmr::vector<TradeSource>> matched_producers_;
