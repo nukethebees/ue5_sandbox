@@ -12,6 +12,7 @@
 #include <SpaceGamePresentation/presentation/DepositCollectionZone.h>
 #include <SpaceGamePresentation/presentation/TeamColours.h>
 
+#include <SandboxCore/TraceScope.h>
 #include <SandboxCoreEngine/VectorConversion.h>
 #include <SandboxShaders/EnergyBomb/EnergyBombRendererComponent.h>
 
@@ -225,6 +226,7 @@ static auto world_mesh_slot(sim::EntityType type, sim::InfrastructureEntity cons
 }
 
 void FLevelPresentation::update_world_meshes(presentation::LevelFrame const& frame) {
+    SANDBOX_TRACE_SCOPE("UE world meshes");
     std::array<int32, static_cast<std::size_t>(EWorldMesh::Count)> counts{};
     for (auto const& batch : frame.infrastructure) {
         auto const row_count{batch.rows.size()};
@@ -286,6 +288,7 @@ static auto beam_presentation(settings::Presentation const& styles, sim::beams::
 }
 
 void FLevelPresentation::update_beams(presentation::LevelFrame const& frame) {
+    SANDBOX_TRACE_SCOPE("UE beams");
     auto const& beams{frame.beams};
     auto const previous_count{beam_instances_.Num()};
     if (beams.styles.empty()) {
@@ -361,6 +364,7 @@ void FLevelPresentation::update_beams(presentation::LevelFrame const& frame) {
 }
 
 void FLevelPresentation::play_death_effects(presentation::FrameEvents const& events) {
+    SANDBOX_TRACE_SCOPE("UE death effects");
     auto const count{events.victims.size()};
     check(count == events.death_locations.size());
     for (std::size_t row{}; row < count; ++row) {
@@ -453,10 +457,16 @@ void FLevelPresentation::tick(float const dt, presentation::LevelFrame const& fr
     update_beams(frame);
     update_repair_craft(repair_craft_, frame, team_colours_);
     turrets.update_visual_data(events.turret_changes);
-    capital_ship_fighters.update_visual_data(frame.fighters(), frame.fighter_aim);
+    {
+        SANDBOX_TRACE_SCOPE("UE fighters");
+        capital_ship_fighters.update_visual_data(frame.fighters(), frame.fighter_aim);
+    }
     spinners.update_visual_data(frame.spinners().locations, frame.spinner_rotations);
-    lasers.update_ismc(frame.lasers);
-    lasers.queue_hit_sparks(events.impacts, events.base_tick, events.ticks);
+    {
+        SANDBOX_TRACE_SCOPE("UE lasers");
+        lasers.update_ismc(frame.lasers);
+        lasers.queue_hit_sparks(events.impacts, events.base_tick, events.ticks);
+    }
     capital_ships.validate_array_sizes(static_cast<int32>(frame.capitals().num()));
     turrets.validate_array_sizes(static_cast<int32>(frame.turrets().num()));
     spinners.validate_array_sizes(static_cast<int32>(frame.spinners().num()));

@@ -13,6 +13,7 @@
 #include <SpaceGamePresentation/audio/GameAudio.h>
 #include <SpaceGamePresentation/presentation/widgets/BenchmarkHudWidget.h>
 
+#include <SandboxCore/TraceScope.h>
 #include <SandboxCoreEngine/strings.h>
 
 #include <Camera/CameraActor.h>
@@ -76,6 +77,7 @@ void host::UnrealEndpoint::release_world(ATestBatchOrchestrator& actor) {
     }
 }
 void host::UnrealEndpoint::receive(host::NativeMessages const& messages) {
+    SANDBOX_TRACE_SCOPE("UE messages");
     auto* const viewport{GEngine ? GEngine->GameViewport.Get() : nullptr};
     auto* const world{viewport ? viewport->GetWorld() : nullptr};
     auto* const player{world ? Cast<ASpaceGamePlayerController>(world->GetFirstPlayerController())
@@ -267,6 +269,59 @@ void host::UnrealEndpoint::receive(host::NativeMessages const& messages) {
     }
 }
 namespace {
+// The delegates bracket work inside UELibrary_Tick. Register once for the hosted viewport.
+struct FHostedFrameTrace {
+    void bind(UGameViewportClient& client) {
+        if (!world_site.available()) {
+            return;
+        }
+        viewport = &client;
+        world_begin =
+            FWorldDelegates::OnWorldTickStart.AddLambda([this](UWorld* world, ELevelTick, float) {
+                if (viewport.IsValid() && viewport->GetWorld() == world) {
+                    world_scope.Emplace(world_site);
+                }
+            });
+        world_end =
+            FWorldDelegates::OnWorldTickEnd.AddLambda([this](UWorld* world, ELevelTick, float) {
+                if (viewport.IsValid() && viewport->GetWorld() == world) {
+                    world_scope.Reset();
+                }
+            });
+        draw_begin = client.OnBeginDraw().AddLambda([this] {
+            if (viewport->GetWorld()) {
+                draw_scope.Emplace(draw_site);
+            }
+        });
+        draw_end = client.OnEndDraw().AddLambda([this] { draw_scope.Reset(); });
+    }
+
+    void unbind() {
+        FWorldDelegates::OnWorldTickStart.Remove(world_begin);
+        FWorldDelegates::OnWorldTickEnd.Remove(world_end);
+        if (viewport.IsValid()) {
+            viewport->OnBeginDraw().Remove(draw_begin);
+            viewport->OnEndDraw().Remove(draw_end);
+        }
+    }
+
+    FSandboxTraceSite world_site{"UE world tick", "UWorld::Tick", __FILE__, __LINE__};
+    FSandboxTraceSite draw_site{
+        "UE viewport draw", "UGameViewportClient::Draw", __FILE__, __LINE__};
+    TOptional<FSandboxTraceScope> world_scope;
+    TOptional<FSandboxTraceScope> draw_scope;
+    TWeakObjectPtr<UGameViewportClient> viewport;
+    FDelegateHandle world_begin;
+    FDelegateHandle world_end;
+    FDelegateHandle draw_begin;
+    FDelegateHandle draw_end;
+};
+
+FHostedFrameTrace& hosted_frame_trace() {
+    static FHostedFrameTrace trace;
+    return trace;
+}
+
 void report_engine_status(host::UnrealEndpoint& endpoint) {
     if (GIsCriticalError) {
         endpoint.critical_error();
@@ -285,6 +340,9 @@ int IojPlayer_Start(void* instance,
     endpoint.receive(native);
     auto const status{
         UELibrary_InitW(static_cast<HINSTANCE>(instance), static_cast<HWND>(window), arguments)};
+    if (status == 0 && GEngine && GEngine->GameViewport) {
+        hosted_frame_trace().bind(*GEngine->GameViewport);
+    }
     report_engine_status(endpoint);
     unreal = endpoint.messages();
     return status;
@@ -293,12 +351,17 @@ int IojPlayer_Tick(host::NativeMessages const& native, host::UnrealMessages& unr
     auto& endpoint{unreal_endpoint()};
     endpoint.clear();
     endpoint.receive(native);
-    auto const status{UELibrary_Tick()};
+    int status;
+    {
+        SANDBOX_TRACE_SCOPE("UE engine tick");
+        status = UELibrary_Tick();
+    }
     report_engine_status(endpoint);
     unreal = endpoint.messages();
     return status;
 }
 int IojPlayer_Shutdown(host::NativeMessages const& native, host::UnrealMessages& unreal) {
+    hosted_frame_trace().unbind();
     auto& endpoint{unreal_endpoint()};
     endpoint.clear();
     endpoint.receive(native);

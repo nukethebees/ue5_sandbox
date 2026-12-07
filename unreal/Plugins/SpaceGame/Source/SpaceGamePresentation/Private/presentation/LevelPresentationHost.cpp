@@ -3,6 +3,7 @@
 #include <SpaceGameRendering/SparkRendererComponent.h>
 #include <SpaceGameSimulation/support/logging/SandboxLogCategories.h>
 
+#include <SandboxCore/TraceScope.h>
 #include <SandboxShaders/EnergyBomb/EnergyBombRendererComponent.h>
 
 #include <Components/InstancedStaticMeshComponent.h>
@@ -128,8 +129,15 @@ void FLevelPresentationHost::tick(double const dt, presentation::LevelFrame cons
         return;
     }
 
-    components_.collision_grid->update_entity_bounds(frame.entity_bounds);
-    hud_manager_.advance(dt, frame.agents, frame.entity_counts, frame.player);
+    SANDBOX_TRACE_SCOPE("UE presentation");
+    {
+        SANDBOX_TRACE_SCOPE("UE collision display");
+        components_.collision_grid->update_entity_bounds(frame.entity_bounds);
+    }
+    {
+        SANDBOX_TRACE_SCOPE("UE HUD");
+        hud_manager_.advance(dt, frame.agents, frame.entity_counts, frame.player);
+    }
     presentation_->tick(static_cast<float>(dt), frame);
 }
 

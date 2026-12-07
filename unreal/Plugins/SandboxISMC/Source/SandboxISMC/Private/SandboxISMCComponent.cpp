@@ -4,6 +4,8 @@
 #include "SandboxISMCStagingBuffer.h"
 #include "SandboxISMCStagingState.h"
 
+#include <SandboxCore/TraceScope.h>
+
 #include "Engine/InstancedStaticMesh.h"
 #include "Engine/StaticMesh.h"
 #include "Engine/World.h"
@@ -137,6 +139,7 @@ class FSandboxISMCInstanceBuffer final : public FVertexBuffer {
     auto upload(FRHICommandListBase& rhi_command_list, FSandboxISMCStagingBuffer const& buffer)
         -> bool {
         TRACE_CPUPROFILER_EVENT_SCOPE(FSandboxISMCInstanceBuffer::upload);
+        SANDBOX_TRACE_SCOPE("UE instance upload");
         SCOPE_CYCLE_COUNTER(STAT_SandboxISMCUpload);
         auto const start_cycles = FPlatformTime::Cycles64();
         auto const instance_count = buffer.instances.Num();
@@ -553,6 +556,7 @@ class FSandboxISMCSceneProxy final : public FPrimitiveSceneProxy {
                                         uint32 visibility_map,
                                         FMeshElementCollector& collector) const override {
         TRACE_CPUPROFILER_EVENT_SCOPE(FSandboxISMCSceneProxy::GetDynamicMeshElements);
+        SANDBOX_TRACE_SCOPE("UE gather instance draws");
         if (instance_count_ == 0 || visibility_map == 0 || !loose_uniform_buffer_.IsValid() ||
             !vertex_factory_.GetDeclaration(EVertexInputStreamType::Default).IsValid()) {
             return;
@@ -747,6 +751,7 @@ auto USandboxISMCComponent::begin_instance_update(int32 instance_count)
     auto& buffer{staging_state_->buffers.next()};
     if (buffer.in_flight.Load()) {
         TRACE_CPUPROFILER_EVENT_SCOPE(USandboxISMCComponent::begin_instance_update::WaitForBuffer);
+        SANDBOX_TRACE_SCOPE("UE wait for instance buffer");
         auto const wait_start{FPlatformTime::Cycles64()};
         INC_DWORD_STAT(STAT_SandboxISMCStagingBufferWaits);
         FlushRenderingCommands();
@@ -925,6 +930,7 @@ auto USandboxISMCComponent::SendRenderDynamicData_Concurrent() -> void {
     }
 
     TRACE_CPUPROFILER_EVENT_SCOPE(USandboxISMCComponent::SendRenderDynamicData_Concurrent);
+    SANDBOX_TRACE_SCOPE("UE submit instances");
     SCOPE_CYCLE_COUNTER(STAT_SandboxISMCSubmit);
     auto const start_cycles = FPlatformTime::Cycles64();
     auto* proxy = static_cast<FSandboxISMCSceneProxy*>(SceneProxy);
