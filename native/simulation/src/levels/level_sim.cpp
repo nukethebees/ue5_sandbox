@@ -436,8 +436,11 @@ void LevelSim::advance_tick(float const tick_period) {
                                           player_ship_simulation_->physical_state().transform);
                 }
                 detect_and_handle_overlaps(phase_memory);
-                power_collision_.damage_links(
-                    beams_.energy(), spatial_queries_, clock_.get_completed_ticks(), damage_queue_);
+                power_collision_.damage_links(beams_.energy(),
+                                              spatial_queries_,
+                                              clock_.get_completed_ticks(),
+                                              damage_queue_,
+                                              phase_memory);
                 ordnance_.resolve_blasts(spatial_queries_,
                                          entity_tables_,
                                          damage_queue_,

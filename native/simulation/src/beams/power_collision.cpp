@@ -130,7 +130,8 @@ void PowerCollision::capture_starting_bounds(SpatialQueryManager const& spatial,
 void PowerCollision::damage_links(EnergyBeams const& beams,
                                   SpatialQueryManager const& spatial,
                                   SimTick tick,
-                                  DamageQueue& damage) const {
+                                  DamageQueue& damage,
+                                  std::pmr::memory_resource& scratch) const {
     if (damage_per_check_ == 0) {
         return;
     }
@@ -152,6 +153,9 @@ void PowerCollision::damage_links(EnergyBeams const& beams,
     auto const group{tick.value() % interval_};
     auto const count{links.num()};
     auto const victim_count{hulls.num()};
+    std::pmr::vector<std::uint32_t> candidates{&scratch};
+    Vector3f motion_padding{};
+    bool measured_motion{};
     for (std::uint32_t i{}; i < count; ++i) {
         if ((styles[i] != BeamStyle::Power && styles[i] != BeamStyle::TurretSupply) ||
             ids[i].value() % interval_ != group) {
@@ -161,11 +165,28 @@ void PowerCollision::damage_links(EnergyBeams const& beams,
         auto const source{sources[i]};
         auto const destination{targets[i]};
         BeamSegment const beam{starts[i], ends[i], {}, radii[i]};
+        if (!measured_motion) {
+            // The grid holds end-of-tick boxes. Include boxes that crossed and left the cable.
+            for (std::uint32_t row{}; row < victim_count; ++row) {
+                auto const victim{victims[row]};
+                if (is_damageable(victim.entity_type())) {
+                    auto const& before{starting_bounds_[victim.entity_type()][victim.index()]};
+                    motion_padding = component_max(motion_padding,
+                                                   component_max(abs(minima[row] - before.min),
+                                                                 abs(maxima[row] - before.max)));
+                }
+            }
+            measured_motion = true;
+        }
+        auto const padding{motion_padding + Vector3f{beam.radius, beam.radius, beam.radius}};
+        spatial.collect_hull_candidates({component_min(beam.start, beam.end) - padding,
+                                         component_max(beam.start, beam.end) + padding},
+                                        candidates);
         // Node-to-node damage credit follows stable ID order across power flow changes.
         auto const instigator{destination.entity_type() == EntityType::PowerNode
                                   ? std::min(source, destination)
                                   : source};
-        for (std::uint32_t row{}; row < victim_count; ++row) {
+        for (auto const row : candidates) {
             auto const victim{victims[row]};
             if (victim != source && victim != destination && is_damageable(victim.entity_type()) &&
                 power_collision_detail::crosses_link(

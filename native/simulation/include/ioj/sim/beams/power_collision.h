@@ -26,7 +26,8 @@ class PowerCollision {
     void damage_links(EnergyBeams const& beams,
                       SpatialQueryManager const& spatial,
                       SimTick tick,
-                      DamageQueue& damage) const;
+                      DamageQueue& damage,
+                      std::pmr::memory_resource& scratch) const;
 
   private:
     std::int32_t damage_per_check_{};

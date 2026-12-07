@@ -17,6 +17,7 @@
 #include <memory_resource>
 #include <span>
 #include <utility>
+#include <vector>
 
 namespace ioj::sim {
 class EntityLookupTables;
@@ -157,6 +158,8 @@ struct SpatialQueryManager {
                          FrameMemoryResource* scratch_resource);
     // Debug snapshot of the last rebuild; may include entities removed later in Resolution.
     auto entity_collision_bounds() const -> collision::EntityCellData::CompactConstView;
+    // Unique collision hull rows in cells touched by the box, in publication order.
+    void collect_hull_candidates(WorldAABB bounds, std::pmr::vector<std::uint32_t>& rows) const;
     auto static_collision_bounds() const -> collision::WorldAABBs::CompactConstView;
   private:
     friend struct SpatialQueryManagerTestAccess;

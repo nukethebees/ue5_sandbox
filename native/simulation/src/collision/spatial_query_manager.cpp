@@ -563,6 +563,35 @@ auto SpatialQueryManager::entity_collision_bounds() const
     -> collision::EntityCellData::CompactConstView {
     return collision_system_.entity_collision_bounds();
 }
+void SpatialQueryManager::collect_hull_candidates(WorldAABB bounds,
+                                                  std::pmr::vector<std::uint32_t>& rows) const {
+    rows.clear();
+    auto const& grid{collision_system_.uniform_grid_};
+    auto [lo, hi]{grid.to_cell_coord_bounds(bounds.min, bounds.max)};
+    lo = component_max(lo, collision::CellCoord{});
+    hi = component_min(hi, grid.max_grid_coord());
+    if (lo.x() > hi.x() || lo.y() > hi.y() || lo.z() > hi.z()) {
+        return;
+    }
+
+    collision::visit_populated_cells<0, 2>(
+        lo,
+        hi,
+        grid.spec().chunk_side,
+        [&](collision::CellCoord chunk) { return grid.has_dynamic_chunk(chunk); },
+        [&](collision::CellCoord cell) {
+            for (auto id : grid.cell_entities(cell)) {
+                auto const type{id.entity_type()};
+                auto const handle{tables_->lookups.for_type(type).entries()[id.index()]};
+                rows.push_back(grid.entity_row_to_aabb_row(type)[handle.index()]);
+            }
+            return true;
+        });
+    std::ranges::sort(rows);
+    auto const duplicates{std::ranges::unique(rows)};
+    rows.erase(duplicates.begin(), duplicates.end());
+}
+
 auto SpatialQueryManager::static_collision_bounds() const
     -> collision::WorldAABBs::CompactConstView {
     return collision_system_.static_collision_bounds();
