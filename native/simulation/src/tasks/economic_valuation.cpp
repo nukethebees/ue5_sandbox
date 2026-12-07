@@ -5,6 +5,7 @@
 #include <ioj/sim/infrastructure/economy.h>
 #include <ioj/sim/infrastructure/entities.h>
 #include <ioj/sim/levels/level_read_access.h>
+#include <ioj/sim/profiling.h>
 #include <ioj/sim/sim_clock.h>
 #include <ioj/sim/tasks/kill_points.h>
 
@@ -171,6 +172,7 @@ auto value_economy(LevelReadAccess level,
                    TeamArray<EconomicStats>& stats,
                    std::pmr::vector<std::uint32_t>& power_node_bonuses,
                    std::pmr::memory_resource& scratch) -> std::pmr::vector<EconomicGuardSite> {
+    SANDBOX_PROFILE_PHASE("TaskManager/Value economic sites");
     using namespace economic_valuation_detail;
     stats.fill({});
     std::pmr::vector<EconomicGuardSite> sites{&scratch};

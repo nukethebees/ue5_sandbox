@@ -176,6 +176,7 @@ struct KillTarget {
 
 auto discover_targets(EntityLedger const& ledger, std::pmr::memory_resource& scratch)
     -> std::pmr::vector<KillTarget> {
+    SANDBOX_PROFILE_PHASE("TaskManager/Discover targets");
     std::pmr::vector<KillTarget> targets{&scratch};
     targets.reserve(static_cast<std::size_t>(ledger.count_alive()));
     auto const history{ledger.history()};
@@ -220,6 +221,7 @@ struct DamagedCapital {
 
 auto plan_repairs(TaskAllocationContext const ctx, std::span<KillTarget const> const live_targets)
     -> std::pmr::vector<RepairAssignment> {
+    SANDBOX_PROFILE_PHASE("TaskManager/Plan repairs");
     std::pmr::vector<RepairAssignment> assignments{&ctx.scratch_resource};
     std::pmr::vector<DamagedCapital> capitals{&ctx.scratch_resource};
     auto const& tables{ctx.level.entity_tables()};
@@ -494,6 +496,7 @@ struct KillObjective {
 auto group_objectives(std::span<KillTarget> const targets,
                       std::span<FighterSquad const> const squads,
                       std::pmr::memory_resource& scratch) -> std::pmr::vector<KillObjective> {
+    SANDBOX_PROFILE_PHASE("TaskManager/Group objectives");
     auto const squad_count{squads.size()};
     std::pmr::vector<KillObjective> objectives{&scratch};
     for (auto& target : targets) {
@@ -691,46 +694,53 @@ void plan_squad_orders(std::span<FighterSquad const> squads,
                        EnumArray<double, Team, Team> const& aggression_multipliers,
                        TeamRelationships const& relationships) {
     auto const squad_count{squads.size()};
-    for (std::size_t index{}; index < squad_count; ++index) {
-        auto const& squad{squads[index]};
-        if (squad.count == 0 || plan[index] || guards[index].cell != std::dynamic_extent ||
-            previous[index] == KillObjectiveId{}) {
-            continue;
-        }
-
-        auto const objective{std::ranges::find(objectives, previous[index], &KillObjective::id)};
-        if (objective != objectives.end() &&
-            objective->needs_force(squad.team, tier, relationships)) {
-            plan[index] = &*objective;
-            objective->committed[squad.team] += squad.count * entity_force[EntityType::Fighter];
-        }
-    }
-
-    for (std::size_t index{}; index < squad_count; ++index) {
-        auto const& squad{squads[index]};
-        if (squad.count == 0 || guards[index].cell != std::dynamic_extent || plan[index]) {
-            continue;
-        }
-
-        double best_priority{};
-        for (auto& objective : objectives) {
-            if (!objective.needs_force(squad.team, tier, relationships)) {
+    {
+        SANDBOX_PROFILE_PHASE("TaskManager/Retain squad orders");
+        for (std::size_t index{}; index < squad_count; ++index) {
+            auto const& squad{squads[index]};
+            if (squad.count == 0 || plan[index] || guards[index].cell != std::dynamic_extent ||
+                previous[index] == KillObjectiveId{}) {
                 continue;
             }
 
-            auto const multiplier{tier == AttackTier::Scripted
-                                      ? 1.
-                                      : aggression_multipliers[squad.team, objective.owner]};
-            auto const priority{static_cast<double>(objective.value(squad.team)) * multiplier /
-                                (1 + objective.committed[squad.team])};
-            if (priority > best_priority) {
-                best_priority = priority;
-                plan[index] = &objective;
+            auto const objective{
+                std::ranges::find(objectives, previous[index], &KillObjective::id)};
+            if (objective != objectives.end() &&
+                objective->needs_force(squad.team, tier, relationships)) {
+                plan[index] = &*objective;
+                objective->committed[squad.team] += squad.count * entity_force[EntityType::Fighter];
             }
         }
+    }
 
-        if (auto* const best{plan[index]}) {
-            best->committed[squad.team] += squad.count * entity_force[EntityType::Fighter];
+    {
+        SANDBOX_PROFILE_PHASE("TaskManager/Fill unassigned squads");
+        for (std::size_t index{}; index < squad_count; ++index) {
+            auto const& squad{squads[index]};
+            if (squad.count == 0 || guards[index].cell != std::dynamic_extent || plan[index]) {
+                continue;
+            }
+
+            double best_priority{};
+            for (auto& objective : objectives) {
+                if (!objective.needs_force(squad.team, tier, relationships)) {
+                    continue;
+                }
+
+                auto const multiplier{tier == AttackTier::Scripted
+                                          ? 1.
+                                          : aggression_multipliers[squad.team, objective.owner]};
+                auto const priority{static_cast<double>(objective.value(squad.team)) * multiplier /
+                                    (1 + objective.committed[squad.team])};
+                if (priority > best_priority) {
+                    best_priority = priority;
+                    plan[index] = &objective;
+                }
+            }
+
+            if (auto* const best{plan[index]}) {
+                best->committed[squad.team] += squad.count * entity_force[EntityType::Fighter];
+            }
         }
     }
 }
@@ -770,6 +780,7 @@ auto select_member(KillObjective const& objective,
 
 auto TaskManager::update_aggression(TaskAllocationContext const ctx)
     -> EnumArray<double, Team, Team> {
+    SANDBOX_PROFILE_PHASE("TaskManager/Update aggression");
     auto const& ledger{ctx.level.entity_ledger()};
     auto const& relationships{ctx.level.relationships()};
     auto const now{ctx.level.clock().simulation_time()};
@@ -820,27 +831,49 @@ void TaskManager::allocate(TaskAllocationContext const ctx) {
     allocation_countdown_ = allocation_period_ticks;
     auto const& ledger{ctx.level.entity_ledger()};
     auto const& locations{ctx.level.entity_tables().locations};
-    influence_grid_.measure(ledger, ctx.level.entity_tables());
-    influence_grid_.update_combat_losses(ledger, ctx.level.relationships(), ctx.level.clock());
-    influence_grid_.calculate_influence();
-    capital_cohesion_.plan(ctx.level, influence_grid_);
-    squads_.reconcile(ledger, locations);
+    {
+        SANDBOX_PROFILE_PHASE("TaskManager/Measure spatial influence");
+        influence_grid_.measure(ledger, ctx.level.entity_tables());
+        influence_grid_.update_combat_losses(ledger, ctx.level.relationships(), ctx.level.clock());
+    }
+    {
+        SANDBOX_PROFILE_PHASE("TaskManager/Calculate influence");
+        influence_grid_.calculate_influence();
+    }
+    {
+        SANDBOX_PROFILE_PHASE("TaskManager/Plan capital cohesion");
+        capital_cohesion_.plan(ctx.level, influence_grid_);
+    }
+    {
+        SANDBOX_PROFILE_PHASE("TaskManager/Reconcile fighter squads");
+        squads_.reconcile(ledger, locations);
+    }
     auto const squads{squads_.squads()};
     auto const squad_count{squads.size()};
 
     auto targets{task_manager_detail::discover_targets(ledger, ctx.scratch_resource)};
     auto const& relationships{ctx.level.relationships()};
     auto const aggression_multipliers{update_aggression(ctx)};
-    task_manager_detail::value_retaliation(ledger, relationships, targets);
-    task_manager_detail::value_objectives(ctx, targets);
+    {
+        SANDBOX_PROFILE_PHASE("TaskManager/Value retaliation and objectives");
+        task_manager_detail::value_retaliation(ledger, relationships, targets);
+        task_manager_detail::value_objectives(ctx, targets);
+    }
     auto guard_sites{value_economy(ctx.level,
                                    influence_grid_,
                                    economic_stats_,
                                    power_node_attack_bonuses_,
                                    ctx.scratch_resource)};
-    task_manager_detail::value_economic_targets(
-        ctx.level.economy(), power_node_attack_bonuses_, targets);
-    task_manager_detail::plan_missile_orders(ctx, targets, aggression_multipliers, missile_orders_);
+    {
+        SANDBOX_PROFILE_PHASE("TaskManager/Value economic targets");
+        task_manager_detail::value_economic_targets(
+            ctx.level.economy(), power_node_attack_bonuses_, targets);
+    }
+    {
+        SANDBOX_PROFILE_PHASE("TaskManager/Plan missile orders");
+        task_manager_detail::plan_missile_orders(
+            ctx, targets, aggression_multipliers, missile_orders_);
+    }
     auto objectives{task_manager_detail::group_objectives(targets, squads, ctx.scratch_resource)};
 
     squad_orders_.resize(squad_count);
@@ -850,180 +883,209 @@ void TaskManager::allocate(TaskAllocationContext const ctx) {
         squad_count, nullptr, &ctx.scratch_resource);
     std::pmr::vector<task_manager_detail::GuardOrder> guards(squad_count, &ctx.scratch_resource);
     using task_manager_detail::AttackTier;
-    task_manager_detail::plan_squad_orders(squads,
-                                           squad_orders_,
-                                           objectives,
-                                           guards,
-                                           plan,
-                                           AttackTier::Scripted,
-                                           aggression_multipliers,
-                                           relationships);
-    std::pmr::vector<std::size_t> previous_cells{&ctx.scratch_resource};
-    previous_cells.reserve(squad_count);
-    for (auto const& previous : economic_guards_) {
-        auto cell{previous.cell};
-        if (previous.hauler.is_valid()) {
-            auto const site{
-                std::ranges::find(guard_sites, previous.hauler, &EconomicGuardSite::hauler)};
-            if (site != guard_sites.end()) {
-                cell = site->cell;
-            }
-        }
-        previous_cells.push_back(cell);
+    {
+        SANDBOX_PROFILE_PHASE("TaskManager/Assign scripted objectives");
+        task_manager_detail::plan_squad_orders(squads,
+                                               squad_orders_,
+                                               objectives,
+                                               guards,
+                                               plan,
+                                               AttackTier::Scripted,
+                                               aggression_multipliers,
+                                               relationships);
     }
-    task_manager_detail::plan_economic_guards(ctx,
-                                              influence_grid_,
-                                              squads,
-                                              targets,
-                                              plan,
-                                              guard_sites,
-                                              previous_cells,
-                                              guards,
-                                              economic_stats_);
-    task_manager_detail::plan_squad_orders(squads,
-                                           squad_orders_,
-                                           objectives,
-                                           guards,
-                                           plan,
-                                           AttackTier::Shipment,
-                                           aggression_multipliers,
-                                           relationships);
-    task_manager_detail::plan_squad_orders(squads,
-                                           squad_orders_,
-                                           objectives,
-                                           guards,
-                                           plan,
-                                           AttackTier::Ordinary,
-                                           aggression_multipliers,
-                                           relationships);
+    {
+        SANDBOX_PROFILE_PHASE("TaskManager/Assign economic guards");
+        std::pmr::vector<std::size_t> previous_cells{&ctx.scratch_resource};
+        previous_cells.reserve(squad_count);
+        for (auto const& previous : economic_guards_) {
+            auto cell{previous.cell};
+            if (previous.hauler.is_valid()) {
+                auto const site{
+                    std::ranges::find(guard_sites, previous.hauler, &EconomicGuardSite::hauler)};
+                if (site != guard_sites.end()) {
+                    cell = site->cell;
+                }
+            }
+            previous_cells.push_back(cell);
+        }
+        task_manager_detail::plan_economic_guards(ctx,
+                                                  influence_grid_,
+                                                  squads,
+                                                  targets,
+                                                  plan,
+                                                  guard_sites,
+                                                  previous_cells,
+                                                  guards,
+                                                  economic_stats_);
+    }
+    {
+        SANDBOX_PROFILE_PHASE("TaskManager/Assign shipments");
+        task_manager_detail::plan_squad_orders(squads,
+                                               squad_orders_,
+                                               objectives,
+                                               guards,
+                                               plan,
+                                               AttackTier::Shipment,
+                                               aggression_multipliers,
+                                               relationships);
+    }
+    {
+        SANDBOX_PROFILE_PHASE("TaskManager/Assign ordinary targets");
+        task_manager_detail::plan_squad_orders(squads,
+                                               squad_orders_,
+                                               objectives,
+                                               guards,
+                                               plan,
+                                               AttackTier::Ordinary,
+                                               aggression_multipliers,
+                                               relationships);
+    }
     auto const repairs{task_manager_detail::plan_repairs(ctx, targets)};
     std::pmr::vector<task_manager_detail::KillTarget*> selected(
         squad_count, nullptr, &ctx.scratch_resource);
     auto const fighter_locations{locations.const_view<EntityType::Fighter>()};
-    std::pmr::vector<std::size_t> spare_squads{&ctx.scratch_resource};
-    for (std::size_t index{}; index < squad_count; ++index) {
-        if (squads[index].count && !plan[index] && guards[index].cell == std::dynamic_extent) {
-            spare_squads.push_back(index);
+    {
+        SANDBOX_PROFILE_PHASE("TaskManager/Plan regional defence");
+        std::pmr::vector<std::size_t> spare_squads{&ctx.scratch_resource};
+        for (std::size_t index{}; index < squad_count; ++index) {
+            if (squads[index].count && !plan[index] && guards[index].cell == std::dynamic_extent) {
+                spare_squads.push_back(index);
+            }
+        }
+        plan_squad_defence(influence_grid_,
+                           squads,
+                           spare_squads,
+                           fighter_locations,
+                           squad_defence_cells_,
+                           ctx.scratch_resource);
+        for (auto const& site : guard_sites) {
+            influence_grid_.add_guard_demand(site.cell, site.team, site.demand);
+            influence_grid_.commit_force(site.cell, site.team, site.committed);
         }
     }
-    plan_squad_defence(influence_grid_,
-                       squads,
-                       spare_squads,
-                       fighter_locations,
-                       squad_defence_cells_,
-                       ctx.scratch_resource);
-    for (auto const& site : guard_sites) {
-        influence_grid_.add_guard_demand(site.cell, site.team, site.demand);
-        influence_grid_.commit_force(site.cell, site.team, site.committed);
-    }
 
-    for (std::size_t index{}; index < squad_count; ++index) {
-        auto const* objective{plan[index]};
-        if (auto* const threat{guards[index].threat}) {
-            auto const team{squads[index].team};
-            selected[index] = threat;
-            threat->assigned[team] = true;
-            threat->assigned_values[team] =
-                std::max({threat->assigned_values[team], TaskValue{1}, threat->value_for(team)});
-        } else if (objective) {
-            auto const& squad{squads[index]};
-            auto& target{task_manager_detail::select_member(*objective, squad, fighter_locations)};
-            target.assigned[squad.team] = true;
-            target.assigned_values[squad.team] = objective->value(squad.team);
-            selected[index] = &target;
+    {
+        SANDBOX_PROFILE_PHASE("TaskManager/Select attack targets");
+        for (std::size_t index{}; index < squad_count; ++index) {
+            auto const* objective{plan[index]};
+            if (auto* const threat{guards[index].threat}) {
+                auto const team{squads[index].team};
+                selected[index] = threat;
+                threat->assigned[team] = true;
+                threat->assigned_values[team] = std::max(
+                    {threat->assigned_values[team], TaskValue{1}, threat->value_for(team)});
+            } else if (objective) {
+                auto const& squad{squads[index]};
+                auto& target{
+                    task_manager_detail::select_member(*objective, squad, fighter_locations)};
+                target.assigned[squad.team] = true;
+                target.assigned_values[squad.team] = objective->value(squad.team);
+                selected[index] = &target;
+            }
         }
     }
 
     // Publish the completed plan through individual fighter executors.
-    player_kill_values_.fill(0);
-    for (auto const team : EnumTraits<Team>::values) {
-        auto& tasks{active_tasks_[team]};
-        for (auto const task : tasks) {
-            auto const id{instruction(first_instruction(task)).kill()};
-            if (auto* const target{task_manager_detail::find_target(targets, id)}) {
-                target->tasks[team] = task;
-            }
-        }
-
-        tasks.clear();
-        for (auto& target : targets) {
-            if (!relationships.hostile(team, target.owner)) {
-                continue;
-            }
-            auto const value{target.value_for(team)};
-            if (target.id.entity_type() == EntityType::PlayerShip) {
-                player_kill_values_[team] = value;
+    {
+        SANDBOX_PROFILE_PHASE("TaskManager/Publish kill tasks");
+        player_kill_values_.fill(0);
+        for (auto const team : EnumTraits<Team>::values) {
+            auto& tasks{active_tasks_[team]};
+            for (auto const task : tasks) {
+                auto const id{instruction(first_instruction(task)).kill()};
+                if (auto* const target{task_manager_detail::find_target(targets, id)}) {
+                    target->tasks[team] = task;
+                }
             }
 
-            auto& task{target.tasks[team]};
-            if (!task.is_valid()) {
-                if (!target.assigned[team] && target.objective_values[team] == 0) {
+            tasks.clear();
+            for (auto& target : targets) {
+                if (!relationships.hostile(team, target.owner)) {
                     continue;
                 }
+                auto const value{target.value_for(team)};
+                if (target.id.entity_type() == EntityType::PlayerShip) {
+                    player_kill_values_[team] = value;
+                }
 
-                task = add_task({Instruction::make_kill(target.id), jump_to_idle});
-            }
+                auto& task{target.tasks[team]};
+                if (!task.is_valid()) {
+                    if (!target.assigned[team] && target.objective_values[team] == 0) {
+                        continue;
+                    }
 
-            tasks.push_back(task);
-            task_values_[task.index()] =
-                target.assigned[team] ? target.assigned_values[team] : value;
-        }
-    }
+                    task = add_task({Instruction::make_kill(target.id), jump_to_idle});
+                }
 
-    auto const executors{ctx.executors.view<EntityType::Fighter>()};
-    for (std::size_t index{}; index < squad_count; ++index) {
-        auto const& squad{squads[index]};
-        squad_orders_[index] = plan[index] ? plan[index]->id : KillObjectiveId{};
-        economic_guards_[index] = {guards[index].cell, guards[index].hauler};
-        auto& flank{squad_flanks_[index]};
-        auto const previous_flank_target{flank.target};
-        auto task{selected[index] ? selected[index]->tasks[squad.team] : TaskId{0}};
-        if (selected[index] && !guards[index].threat) {
-            auto const target{selected[index]->id};
-            task = attack_task(
-                flank, squad, target, locations.const_view(target.entity_type())[target], task);
-        } else {
-            flank.target = {};
-            if (!selected[index] && guards[index].cell != std::dynamic_extent) {
-                task = defence_task(squad.team, guards[index].cell);
-            } else if (!selected[index] && squad_defence_cells_[index] != std::dynamic_extent) {
-                task = defence_task(squad.team, squad_defence_cells_[index]);
-            }
-        }
-
-        auto const instruction{first_instruction(task)};
-        auto const flanking{flank.target.is_valid()};
-        auto const new_flank{flanking && flank.target != previous_flank_target};
-        for (auto const member : squad.live_members()) {
-            auto const row{member.index()};
-            auto const current{executors.current_instructions[row]};
-            auto const on_attack{flanking && current.index() == instruction.index() + 1};
-            if (new_flank || (current != instruction && !on_attack) ||
-                executors.pending_tasks[row].is_valid()) {
-                executors.pending_tasks[row] = task;
+                tasks.push_back(task);
+                task_values_[task.index()] =
+                    target.assigned[team] ? target.assigned_values[team] : value;
             }
         }
     }
 
-    auto const repair_executors{ctx.executors.view<EntityType::RepairCraft>()};
-    for (auto const& repair : repairs) {
-        TaskId task{0};
-        if (repair.capital.is_valid()) {
-            auto const capital_index{repair.capital.index()};
-            if (capital_repair_tasks_.size() <= capital_index) {
-                capital_repair_tasks_.resize(capital_index + 1);
+    {
+        SANDBOX_PROFILE_PHASE("TaskManager/Publish fighter orders");
+        auto const executors{ctx.executors.view<EntityType::Fighter>()};
+        for (std::size_t index{}; index < squad_count; ++index) {
+            auto const& squad{squads[index]};
+            squad_orders_[index] = plan[index] ? plan[index]->id : KillObjectiveId{};
+            economic_guards_[index] = {guards[index].cell, guards[index].hauler};
+            auto& flank{squad_flanks_[index]};
+            auto const previous_flank_target{flank.target};
+            auto task{selected[index] ? selected[index]->tasks[squad.team] : TaskId{0}};
+            if (selected[index] && !guards[index].threat) {
+                auto const target{selected[index]->id};
+                task = attack_task(
+                    flank, squad, target, locations.const_view(target.entity_type())[target], task);
+            } else {
+                flank.target = {};
+                if (!selected[index] && guards[index].cell != std::dynamic_extent) {
+                    task = defence_task(squad.team, guards[index].cell);
+                } else if (!selected[index] && squad_defence_cells_[index] != std::dynamic_extent) {
+                    task = defence_task(squad.team, squad_defence_cells_[index]);
+                }
             }
-            auto& capital_task{capital_repair_tasks_[capital_index]};
-            if (!capital_task.is_valid()) {
-                capital_task = add_task({Instruction::make_repair(repair.capital), jump_to_idle});
-            }
-            task = capital_task;
-        }
 
-        auto const index{repair.craft.index()};
-        if (repair_executors.current_instructions[index] != first_instruction(task) ||
-            repair_executors.pending_tasks[index].is_valid()) {
-            repair_executors.pending_tasks[index] = task;
+            auto const instruction{first_instruction(task)};
+            auto const flanking{flank.target.is_valid()};
+            auto const new_flank{flanking && flank.target != previous_flank_target};
+            for (auto const member : squad.live_members()) {
+                auto const row{member.index()};
+                auto const current{executors.current_instructions[row]};
+                auto const on_attack{flanking && current.index() == instruction.index() + 1};
+                if (new_flank || (current != instruction && !on_attack) ||
+                    executors.pending_tasks[row].is_valid()) {
+                    executors.pending_tasks[row] = task;
+                }
+            }
+        }
+    }
+
+    {
+        SANDBOX_PROFILE_PHASE("TaskManager/Publish repair orders");
+        auto const repair_executors{ctx.executors.view<EntityType::RepairCraft>()};
+        for (auto const& repair : repairs) {
+            TaskId task{0};
+            if (repair.capital.is_valid()) {
+                auto const capital_index{repair.capital.index()};
+                if (capital_repair_tasks_.size() <= capital_index) {
+                    capital_repair_tasks_.resize(capital_index + 1);
+                }
+                auto& capital_task{capital_repair_tasks_[capital_index]};
+                if (!capital_task.is_valid()) {
+                    capital_task =
+                        add_task({Instruction::make_repair(repair.capital), jump_to_idle});
+                }
+                task = capital_task;
+            }
+
+            auto const index{repair.craft.index()};
+            if (repair_executors.current_instructions[index] != first_instruction(task) ||
+                repair_executors.pending_tasks[index].is_valid()) {
+                repair_executors.pending_tasks[index] = task;
+            }
         }
     }
 }

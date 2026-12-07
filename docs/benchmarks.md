@@ -29,8 +29,10 @@ For Unreal instance runs, enable `SandboxISMCLab` in the [Unreal project](../unr
 For a guarded Windows run, build `native-simulation-benchmark`, then use a new output directory:
 
 ```powershell
-python tools/benchmarks/guarded_tracy.py --level LevelScripts/SixFactionStress/SixFactionStress.scm --seconds 60 --output .local/benchmarks/six-faction-expanded
+python tools/benchmarks/guarded_tracy.py --level LevelScripts/SixFactionStress/SixFactionStress.scm --seconds 1.01 --output .local/benchmarks/six-faction-allocation
 ```
+
+At 60 Hz the benchmark rounds 1.01 seconds up to 61 ticks, including the first TaskManager allocation on tick 1 and the next on tick 61. Expand `TaskManager::allocate` in Tracy to compare the stages of each call. Set `--seconds 60` for the longer battle.
 
 The supervisor caps combined commit for the simulation and recorder at 48 GiB, keeps 16 GiB of host physical and commit headroom, and stops within three minutes of launch. The lightweight capture starts before level loading and samples process RAM independently of simulation ticks. Read `guard.json` for the stop reason, `result.json` for completed work, and `battle.tracy` for the timeline. A forced stop can leave only the guard report and progress log.
 

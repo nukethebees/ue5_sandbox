@@ -3,6 +3,7 @@
 #include <ioj/sim/entities/entity_identity_layout.h>
 #include <ioj/sim/entities/entity_ledger.h>
 #include <ioj/sim/entities/entity_life_state.h>
+#include <ioj/sim/profiling.h>
 #include <ioj/vector_value_math.h>
 
 #include <algorithm>
@@ -50,6 +51,7 @@ void group_arrivals(std::pmr::vector<FighterSquad>& squads,
                     std::span<LifeState const> life,
                     std::span<Team const> teams,
                     LocationTable::const_view_type positions) {
+    SANDBOX_PROFILE_PHASE("TaskManager/Group arriving fighters");
     std::vector<EntityId> unassigned;
     auto const issued{static_cast<std::uint32_t>(life.size())};
     for (auto index{first}; index < issued; ++index) {
