@@ -35,6 +35,11 @@ struct KillObjectiveId {
     std::size_t squad{std::dynamic_extent};
 };
 
+struct EconomicGuardAssignment {
+    std::size_t cell{std::dynamic_extent};
+    EntityId hauler{};
+};
+
 // Store task programs. Allocate them to entities.
 class TaskManager {
   public:
@@ -109,11 +114,6 @@ class TaskManager {
     void allocate(TaskAllocationContext ctx);
 
   private:
-    struct EconomicGuardAssignment {
-        std::size_t cell{std::dynamic_extent};
-        EntityId hauler{};
-    };
-
     struct DefenceTask {
         std::size_t cell;
         TaskId id;

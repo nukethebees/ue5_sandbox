@@ -6,12 +6,14 @@
 #include <ioj/enum_traits.h>
 #include <ioj/require.h>
 #include <ioj/sim/capital_ships/sim.h>
+#include <ioj/sim/collision/spatial_query_manager.h>
 #include <ioj/sim/entities/entity_identity_layout.h>
 #include <ioj/sim/entities/entity_ledger.h>
 #include <ioj/sim/entities/entity_tables.h>
 #include <ioj/sim/expressions/condition_manager.h>
 #include <ioj/sim/expressions/expr_handle.h>
 #include <ioj/sim/infrastructure/economy.h>
+#include <ioj/sim/infrastructure/entities.h>
 #include <ioj/sim/levels/level_event_manager.h>
 #include <ioj/sim/profiling.h>
 #include <ioj/sim/sim_clock.h>
@@ -527,43 +529,194 @@ struct GuardOrder {
     EntityId hauler{};
 };
 
-auto nearest_guard_threat(TaskAllocationContext ctx,
-                          std::span<KillTarget> targets,
-                          Team team,
-                          Vector3d centre,
-                          double radius) -> KillTarget* {
-    KillTarget* nearest{};
-    auto distance{radius * radius};
-    auto const& locations{ctx.level.entity_tables().locations};
-    for (auto& target : targets) {
-        auto const type{target.id.entity_type()};
-        switch (type) {
-            case EntityType::Turret:
-            case EntityType::MissilePlatform:
-                if (!ctx.level.economy().powered(target.id)) {
-                    continue;
-                }
-                break;
-            case EntityType::CapitalShip:
-            case EntityType::Fighter:
-            case EntityType::PlayerShip:
-            case EntityType::TubeSpinner:
-                break;
-            default:
-                continue;
+struct AvailableGuard {
+    std::size_t squad;
+    std::size_t previous_cell;
+    double nearest_distance_squared;
+    std::size_t assigned_site{std::dynamic_extent};
+};
+
+struct TeamGuardWork {
+    explicit TeamGuardWork(std::pmr::memory_resource& scratch)
+        : sites{&scratch}
+        , squads{&scratch} {}
+
+    std::pmr::vector<std::size_t> sites;
+    std::pmr::vector<AvailableGuard> squads;
+};
+
+void calculate_guard_demand(InfluenceGrid const& grid,
+                            TeamRelationships const& relationships,
+                            std::span<EconomicGuardSite> sites) {
+    SANDBOX_PROFILE_PHASE("TaskManager/Guards calculate demand");
+    for (auto team : EnumTraits<Team>::values) {
+        auto const combat{grid.field_values(InfluenceField::CombatStrength, team)};
+        auto const fighters{grid.field_values(InfluenceField::FighterStrength, team)};
+        for (auto& site : sites) {
+            if (site.team == team) {
+                site.coverage = combat[site.cell] - fighters[site.cell];
+            } else if (relationships.hostile(site.team, team)) {
+                site.hostile_force += combat[site.cell];
+            }
         }
-        if (!ctx.level.relationships().hostile(team, target.owner) ||
-            target.objective_values[team] < 0) {
+    }
+    for (auto& site : sites) {
+        site.centre = grid.cell_centre(site.cell);
+        site.demand *= 1.f + site.hostile_force / FighterSquad::capacity;
+    }
+}
+
+auto scan_guard_threats(TaskAllocationContext ctx,
+                        std::span<EconomicGuardSite const> sites,
+                        std::span<KillTarget> targets,
+                        double radius) -> std::pmr::vector<KillTarget*> {
+    SANDBOX_PROFILE_PHASE("TaskManager/Guards scan threats");
+    auto const& tables{ctx.level.entity_tables()};
+    auto const& economy{ctx.level.economy()};
+    auto const capacity{ctx.spatial.range_query_capacity(tables.lookups)};
+    std::pmr::vector<EntityId> candidates(capacity, &ctx.scratch_resource);
+    std::pmr::vector<std::uint32_t> visited(capacity, 0u, &ctx.scratch_resource);
+    std::pmr::vector<KillTarget*> threats{&ctx.scratch_resource};
+    threats.reserve(sites.size());
+    std::uint32_t generation{};
+    for (auto const& site : sites) {
+        auto const count{ctx.spatial.collect_hostile_entities_in_range(
+            tables.lookups, site.centre, site.team, radius, candidates, visited, ++generation)};
+        KillTarget* nearest{};
+        auto best_distance{radius * radius};
+        for (auto const id : std::span{candidates}.first(count)) {
+            auto const type{id.entity_type()};
+            switch (type) {
+                case EntityType::Turret:
+                case EntityType::MissilePlatform:
+                    if (!economy.powered(id)) {
+                        continue;
+                    }
+                    break;
+                case EntityType::CapitalShip:
+                case EntityType::Fighter:
+                case EntityType::PlayerShip:
+                case EntityType::TubeSpinner:
+                    break;
+                default:
+                    continue;
+            }
+
+            auto const distance{size_squared(tables.locations.const_view(type)[id] - site.centre)};
+            if (distance > best_distance ||
+                (distance == best_distance && (!nearest || !(id < nearest->id)))) {
+                continue;
+            }
+
+            auto* const target{find_target(targets, id)};
+            if (target && target->objective_values[site.team] >= 0) {
+                nearest = target;
+                best_distance = distance;
+            }
+        }
+        threats.push_back(nearest);
+    }
+    return threats;
+}
+
+auto build_guard_worklists(TaskAllocationContext ctx,
+                           InfluenceGrid const& grid,
+                           std::span<EconomicGuardSite const> sites,
+                           std::span<FighterSquad const> squads,
+                           std::span<KillObjective* const> objective_orders,
+                           std::span<EconomicGuardAssignment const> previous)
+    -> TeamArray<TeamGuardWork> {
+    SANDBOX_PROFILE_PHASE("TaskManager/Guards build worklists");
+    auto work{make_enum_array<Team>([&] { return TeamGuardWork{ctx.scratch_resource}; })};
+    for (std::size_t i{}; i < sites.size(); ++i) {
+        work[sites[i].team].sites.push_back(i);
+    }
+
+    auto const& tables{ctx.level.entity_tables()};
+    auto const haulers{ctx.level.infrastructure().ids(EntityType::Transport)};
+    auto const positions{tables.locations.const_view<EntityType::Transport>()};
+    auto const issued{ctx.level.entity_ledger().issued_counts()[EntityType::Transport]};
+    std::pmr::vector<std::size_t> hauler_cells(issued, std::dynamic_extent, &ctx.scratch_resource);
+    for (auto const id : haulers) {
+        hauler_cells[id.index()] = grid.cell_index(positions[id]).value_or(std::dynamic_extent);
+    }
+
+    for (std::size_t i{}; i < squads.size(); ++i) {
+        auto const& squad{squads[i]};
+        auto& team{work[squad.team]};
+        if (!squad.count || objective_orders[i] || team.sites.empty()) {
             continue;
         }
 
-        auto const squared{size_squared(locations.const_view(type)[target.id] - centre)};
-        if (squared < distance) {
-            distance = squared;
-            nearest = &target;
+        auto previous_cell{previous[i].cell};
+        auto const hauler{previous[i].hauler};
+        if (hauler.is_valid() && hauler_cells[hauler.index()] != std::dynamic_extent) {
+            previous_cell = hauler_cells[hauler.index()];
+        }
+        auto nearest{std::numeric_limits<double>::infinity()};
+        for (auto const site : team.sites) {
+            nearest = std::min(nearest, size_squared(squad.centre - sites[site].centre));
+        }
+        team.squads.push_back({i, previous_cell, nearest});
+    }
+    for (auto& team : work) {
+        std::ranges::sort(team.squads, [](AvailableGuard const& lhs, AvailableGuard const& rhs) {
+            return lhs.nearest_distance_squared == rhs.nearest_distance_squared
+                     ? lhs.squad < rhs.squad
+                     : lhs.nearest_distance_squared < rhs.nearest_distance_squared;
+        });
+    }
+    return work;
+}
+
+void distribute_guards(TeamArray<TeamGuardWork>& work,
+                       std::span<EconomicGuardSite> sites,
+                       std::span<FighterSquad const> squads,
+                       std::span<KillTarget* const> threats,
+                       InfluenceGrid const& grid,
+                       double radius) {
+    SANDBOX_PROFILE_PHASE("TaskManager/Guards distribute squads");
+    auto const radius_squared{radius * radius};
+    for (auto& team : work) {
+        auto const quiet_budget{(team.squads.size() + 1) / 2};
+        std::size_t assigned{};
+        for (auto& entry : team.squads) {
+            auto const& squad{squads[entry.squad]};
+            double best_score{};
+            bool intercepting{};
+            for (auto const index : team.sites) {
+                auto const& site{sites[index]};
+                auto const demand{site.demand - site.coverage};
+                if (demand <= 0.f || (assigned >= quiet_budget && site.hostile_force == 0.f)) {
+                    continue;
+                }
+
+                auto const distance{size_squared(squad.centre - site.centre)};
+                auto const retention{entry.previous_cell == site.cell ? 1.25 : 1.};
+                auto const score{retention * demand / (1. + distance / radius_squared)};
+                auto const under_attack{threats[index] != nullptr};
+                if ((under_attack && !intercepting) ||
+                    (under_attack == intercepting && score > best_score)) {
+                    best_score = score;
+                    intercepting = under_attack;
+                    entry.assigned_site = index;
+                }
+            }
+            if (entry.assigned_site == std::dynamic_extent) {
+                // Coverage only increases and the quiet budget can only shrink.
+                break;
+            }
+
+            ++assigned;
+            auto& destination{sites[entry.assigned_site]};
+            auto const force{static_cast<float>(squad.count * entity_force[EntityType::Fighter])};
+            destination.committed += force;
+            for (auto const index : team.sites) {
+                auto& site{sites[index]};
+                site.coverage += force * grid.contribution_weight(destination.cell, site.cell);
+            }
         }
     }
-    return nearest;
 }
 
 void plan_economic_guards(TaskAllocationContext ctx,
@@ -572,113 +725,30 @@ void plan_economic_guards(TaskAllocationContext ctx,
                           std::span<KillTarget> targets,
                           std::span<KillObjective* const> objective_orders,
                           std::span<EconomicGuardSite> sites,
-                          std::span<std::size_t const> previous,
+                          std::span<EconomicGuardAssignment const> previous,
                           std::span<GuardOrder> guards,
                           TeamArray<EconomicStats>& stats) {
+    SANDBOX_PROFILE_PHASE("TaskManager/Assign economic guards");
     if (sites.empty()) {
         return;
     }
-
-    auto const squad_count{squads.size()};
     auto const cell_size{grid.cell_size()};
     auto const radius{std::max({cell_size.x(), cell_size.y(), cell_size.z()})};
-    auto const& relations{ctx.level.relationships()};
-    for (auto team : EnumTraits<Team>::values) {
-        auto const combat{grid.field_values(InfluenceField::CombatStrength, team)};
-        auto const fighters{grid.field_values(InfluenceField::FighterStrength, team)};
-        for (auto& site : sites) {
-            if (site.team == team) {
-                // All fighters are mobile. Only assigned guards provide lasting fighter cover.
-                site.coverage = combat[site.cell] - fighters[site.cell];
-            } else if (relations.hostile(site.team, team)) {
-                site.hostile_force += combat[site.cell];
-            }
-        }
-    }
-    for (auto& site : sites) {
-        // Scale the income-derived force by nearby hostile squad equivalents.
-        site.demand *= 1.f + site.hostile_force / FighterSquad::capacity;
-    }
+    calculate_guard_demand(grid, ctx.level.relationships(), sites);
+    auto const threats{scan_guard_threats(ctx, sites, targets, radius)};
+    auto work{build_guard_worklists(ctx, grid, sites, squads, objective_orders, previous)};
+    distribute_guards(work, sites, squads, threats, grid, radius);
 
-    auto const adjust_available = [&](std::size_t index, float force) {
-        auto const& squad{squads[index]};
-        auto const source{grid.cell_index(squad.centre)};
-        for (auto& site : sites) {
-            if (site.team != squad.team) {
-                continue;
-            }
-            if (previous[index] == site.cell) {
-                if (force > 0.f) {
-                    ++site.returning_squads;
-                } else {
-                    --site.returning_squads;
-                }
-            } else if (source) {
-                site.available_fighters += force * grid.contribution_weight(*source, site.cell);
-            }
-        }
-    };
-    for (auto team : EnumTraits<Team>::values) {
-        std::size_t available{};
-        for (std::size_t index{}; index < squad_count; ++index) {
-            if (squads[index].count && squads[index].team == team && !objective_orders[index]) {
-                ++available;
-                adjust_available(
-                    index,
-                    static_cast<float>(squads[index].count * entity_force[EntityType::Fighter]));
-            }
-        }
-        auto const quiet_budget{(available + 1) / 2};
-        for (std::size_t guard{}; guard < available; ++guard) {
-            EconomicGuardSite* best{};
-            float best_priority{};
-            for (auto& site : sites) {
-                if (site.team != team || (guard >= quiet_budget && site.hostile_force == 0.f)) {
-                    continue;
-                }
-                // Retain a working assignment while its uncovered demand is within 20% of the best.
-                auto const retention{site.returning_squads ? 1.25f : 1.f};
-                auto const priority{retention * (site.demand - site.coverage) /
-                                    (1.f + site.available_fighters / FighterSquad::capacity)};
-                if (priority > best_priority) {
-                    best = &site;
-                    best_priority = priority;
-                }
-            }
-            if (!best) {
-                break;
-            }
-
-            auto const destination{grid.cell_centre(best->cell)};
-            auto distance{std::numeric_limits<double>::infinity()};
-            auto nearest{std::dynamic_extent};
-            bool returning{};
-            for (std::size_t i{}; i < squad_count; ++i) {
-                if (squads[i].count && squads[i].team == team && !objective_orders[i] &&
-                    guards[i].cell == std::dynamic_extent) {
-                    auto const squared{size_squared(squads[i].centre - destination)};
-                    auto const same_cell{previous[i] == best->cell};
-                    if ((same_cell && !returning) ||
-                        (same_cell == returning && squared < distance)) {
-                        nearest = i;
-                        distance = squared;
-                        returning = same_cell;
-                    }
-                }
-            }
-
-            assert(nearest != std::dynamic_extent);
-            auto const force{
-                static_cast<float>(squads[nearest].count * entity_force[EntityType::Fighter])};
-            guards[nearest] = {best->cell,
-                               nearest_guard_threat(ctx, targets, team, destination, radius),
-                               best->hauler};
-            adjust_available(nearest, -force);
-            best->committed += force;
-            ++stats[team].guard_squads;
-            for (auto& site : sites) {
-                if (site.team == team) {
-                    site.coverage += force * grid.contribution_weight(best->cell, site.cell);
+    {
+        SANDBOX_PROFILE_PHASE("TaskManager/Guards publish assignments");
+        for (auto team : EnumTraits<Team>::values) {
+            for (auto const& entry : work[team].squads) {
+                if (entry.assigned_site != std::dynamic_extent) {
+                    auto const& site{sites[entry.assigned_site]};
+                    assert(!objective_orders[entry.squad] &&
+                           guards[entry.squad].cell == std::dynamic_extent);
+                    guards[entry.squad] = {site.cell, threats[entry.assigned_site], site.hauler};
+                    ++stats[team].guard_squads;
                 }
             }
         }
@@ -894,31 +964,15 @@ void TaskManager::allocate(TaskAllocationContext const ctx) {
                                                aggression_multipliers,
                                                relationships);
     }
-    {
-        SANDBOX_PROFILE_PHASE("TaskManager/Assign economic guards");
-        std::pmr::vector<std::size_t> previous_cells{&ctx.scratch_resource};
-        previous_cells.reserve(squad_count);
-        for (auto const& previous : economic_guards_) {
-            auto cell{previous.cell};
-            if (previous.hauler.is_valid()) {
-                auto const site{
-                    std::ranges::find(guard_sites, previous.hauler, &EconomicGuardSite::hauler)};
-                if (site != guard_sites.end()) {
-                    cell = site->cell;
-                }
-            }
-            previous_cells.push_back(cell);
-        }
-        task_manager_detail::plan_economic_guards(ctx,
-                                                  influence_grid_,
-                                                  squads,
-                                                  targets,
-                                                  plan,
-                                                  guard_sites,
-                                                  previous_cells,
-                                                  guards,
-                                                  economic_stats_);
-    }
+    task_manager_detail::plan_economic_guards(ctx,
+                                              influence_grid_,
+                                              squads,
+                                              targets,
+                                              plan,
+                                              guard_sites,
+                                              economic_guards_,
+                                              guards,
+                                              economic_stats_);
     {
         SANDBOX_PROFILE_PHASE("TaskManager/Assign shipments");
         task_manager_detail::plan_squad_orders(squads,

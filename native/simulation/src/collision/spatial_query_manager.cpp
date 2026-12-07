@@ -5,15 +5,19 @@
 #include <ioj/enum_array.h>
 #include <ioj/frame_array.h>
 #include <ioj/frame_memory_resource.h>
+#include <ioj/settings/geometry_shapes.h>
 #include <ioj/sim/capital_ships/sim.h>
 #include <ioj/sim/collision/line_trace_batch.h>
 #include <ioj/sim/entities/entity_lookup_tables.h>
 #include <ioj/sim/fighters/sim.h>
+#include <ioj/sim/infrastructure/power_node_mode.h>
+#include <ioj/sim/infrastructure/resource_building_mode.h>
 #include <ioj/sim/levels/level_read_access.h>
 #include <ioj/sim/player/sim.h>
 #include <ioj/sim/profiling.h>
 #include <ioj/sim/spinners/sim.h>
 #include <ioj/sim/turrets/sim.h>
+#include <ioj/vector_value_math.h>
 
 #include <algorithm>
 #include <cassert>
@@ -118,23 +122,35 @@ void validate_grid_for_range_query(ioj::sim::collision::CollisionUniformGrid con
 
 namespace ioj::sim {
 namespace {
-template <typename IncludeEntity>
-auto collect_entities_in_range(collision::CollisionUniformGrid const& grid,
-                               EntityLookupTables const& lookups,
-                               LocationTable const& locations,
-                               FrameMemoryResource* const scratch_resource,
-                               Vector3f const origin,
-                               float const radius,
-                               std::span<EntityId> const out_entities,
-                               IncludeEntity&& include_entity) -> std::uint32_t {
+auto hostile_filter(TeamRelationships const& relationships, Team const team) {
+    return [&relationships, team](EntityId id, EntityInstanceHandle handle) {
+        return !is_unowned(id.entity_type()) && id.entity_type() != EntityType::Missile &&
+               relationships.hostile(team, handle.team());
+    };
+}
+
+template <typename Position,
+          typename Scalar,
+          typename Mark,
+          typename PrepareVisits,
+          typename IncludeEntity>
+auto collect_range(collision::CollisionUniformGrid const& grid,
+                   EntityLookupTables const& lookups,
+                   LocationTable const& locations,
+                   Position const origin,
+                   Scalar const radius,
+                   Scalar const grid_radius,
+                   std::span<EntityId> const out_entities,
+                   Mark const generation,
+                   PrepareVisits&& prepare_visits,
+                   IncludeEntity&& include_entity) -> std::uint32_t {
     if (out_entities.empty()) {
         return 0;
     }
 
-    auto const absolute_radius{std::abs(radius)};
-    auto const radius_extent{Vector3f{absolute_radius, absolute_radius, absolute_radius}};
-    auto [min_coord,
-          max_coord]{grid.to_cell_coord_bounds(origin - radius_extent, origin + radius_extent)};
+    auto const radius_extent{Position{grid_radius, grid_radius, grid_radius}};
+    auto [min_coord, max_coord]{grid.to_cell_coord_bounds(Vector3f{origin - radius_extent},
+                                                          Vector3f{origin + radius_extent})};
     auto const max_grid_coord{grid.max_grid_coord()};
     if (max_coord.x() < 0 || max_coord.y() < 0 || max_coord.z() < 0 ||
         min_coord.x() > max_grid_coord.x() || min_coord.y() > max_grid_coord.y() ||
@@ -145,7 +161,6 @@ auto collect_entities_in_range(collision::CollisionUniformGrid const& grid,
     min_coord = component_max(min_coord, collision::CellCoord{});
     max_coord = component_min(max_coord, max_grid_coord);
 
-    FrameArray<std::uint8_t> visited{scratch_resource};
     EntityTypeSizes offsets;
     std::uint32_t total_count{};
     auto const entity_type_count{EntityTypeSizes::size()};
@@ -154,7 +169,7 @@ auto collect_entities_in_range(collision::CollisionUniformGrid const& grid,
         offsets[type] = total_count;
         total_count += lookups.for_type(type).row_count();
     }
-    visited.set_num(total_count);
+    auto const visited{prepare_visits(total_count)};
     auto const radius_squared{radius * radius};
     EnumArray<std::span<EntityInstanceHandle const>, EntityType> handles;
     for (auto const type : EnumTraits<EntityType>::values) {
@@ -192,13 +207,13 @@ auto collect_entities_in_range(collision::CollisionUniformGrid const& grid,
                 auto const local_index{handle.index()};
 
                 auto const entity_index{offsets[id.entity_type()] + local_index};
-                if (visited[entity_index]) {
+                if (visited[entity_index] == generation) {
                     continue;
                 }
-                visited[entity_index] = 1;
+                visited[entity_index] = generation;
 
                 // Select the candidate type's already-bound location view.
-                if (size_squared(Vector3f{locations.const_view(id.entity_type())[id]} - origin) <=
+                if (size_squared(Position{locations.const_view(id.entity_type())[id]} - origin) <=
                     radius_squared) {
                     out_entities[count++] = id;
                     if (count == out_entities.size()) {
@@ -210,6 +225,32 @@ auto collect_entities_in_range(collision::CollisionUniformGrid const& grid,
         });
     return count;
 }
+
+template <typename IncludeEntity>
+auto collect_entities_in_range(collision::CollisionUniformGrid const& grid,
+                               EntityLookupTables const& lookups,
+                               LocationTable const& locations,
+                               FrameMemoryResource* const scratch_resource,
+                               Vector3f const origin,
+                               float const radius,
+                               std::span<EntityId> const out_entities,
+                               IncludeEntity&& include_entity) -> std::uint32_t {
+    FrameArray<std::uint8_t> visited{scratch_resource};
+    return collect_range(
+        grid,
+        lookups,
+        locations,
+        origin,
+        radius,
+        std::abs(radius),
+        out_entities,
+        std::uint8_t{1},
+        [&](std::uint32_t count) {
+            visited.set_num(count);
+            return visited.view();
+        },
+        include_entity);
+}
 } // namespace
 
 /* **************************************** */
@@ -219,8 +260,21 @@ void SpatialQueryManager::initialise(collision::CollisionGridSpec const grid_spe
                                      collision::EntityAABBs const& entity_bounds) {
     collision_system_.initialise(grid_spec, entity_bounds);
 
+    // The chunk index contains hulls. Include the closest hull point even when the mesh
+    // pivot lies outside the local box, for any orientation of that box.
+    auto const pivot_distance = [](settings::MeshBounds const bounds) {
+        auto const outside{component_max(abs(bounds.centre) - bounds.half_extents, Vector3f{})};
+        return std::sqrt(size_squared(Vector3d{outside}));
+    };
+    pivot_query_padding_ = std::max(
+        pivot_distance(entity_bounds.mesh_bounds(EntityType::PowerNode, PowerNodeMode::Relay)),
+        pivot_distance(entity_bounds.mesh_bounds(EntityType::ResourceBuilding,
+                                                 PowerNodeMode::Generator,
+                                                 ResourceBuildingMode::Producer)));
     for (auto const type : EnumTraits<EntityType>::values) {
         entity_radii_[type] = collision::get_entity_radius(entity_bounds, type);
+        pivot_query_padding_ =
+            std::max(pivot_query_padding_, pivot_distance(entity_bounds.mesh_bounds(type)));
     }
 }
 
@@ -308,6 +362,42 @@ void SpatialQueryManager::sweep_closest_aabbs(
 /* **************************************** */
 // Scalar and entity queries
 /* **************************************** */
+auto SpatialQueryManager::range_query_capacity(EntityLookupTables const& lookups) noexcept
+    -> std::uint32_t {
+    std::uint32_t count{};
+    for (auto const type : EnumTraits<EntityType>::values) {
+        count += lookups.for_type(type).row_count();
+    }
+    return count;
+}
+
+auto SpatialQueryManager::collect_hostile_entities_in_range(EntityLookupTables const& lookups,
+                                                            Vector3d const origin,
+                                                            Team const team,
+                                                            double const radius,
+                                                            std::span<EntityId> const out_entities,
+                                                            std::span<std::uint32_t> const visited,
+                                                            std::uint32_t const generation) const
+    -> std::uint32_t {
+    assert(generation != 0 && radius >= 0.);
+    assert(visited.size() >= range_query_capacity(lookups));
+    assert(out_entities.size() >= range_query_capacity(lookups));
+    auto const& grid{collision_system_.uniform_grid_};
+    auto const elapsed{grid.measure_range()};
+    validate_grid_for_range_query(grid, Vector3f{origin}, static_cast<float>(radius));
+    return collect_range(
+        grid,
+        lookups,
+        tables_->locations,
+        origin,
+        radius,
+        radius + pivot_query_padding_,
+        out_entities,
+        generation,
+        [&](std::uint32_t) { return visited; },
+        hostile_filter(relationships_, team));
+}
+
 auto SpatialQueryManager::collect_non_team_entities_in_range(
     EntityLookupTables const& lookups,
     Vector3f const& origin,
@@ -334,11 +424,7 @@ auto SpatialQueryManager::collect_non_team_entities_in_range(
                                          origin,
                                          radius,
                                          out_entities,
-                                         [this, team](EntityId id, EntityInstanceHandle handle) {
-                                             return !is_unowned(id.entity_type()) &&
-                                                    id.entity_type() != EntityType::Missile &&
-                                                    relationships_.hostile(team, handle.team());
-                                         });
+                                         hostile_filter(relationships_, team));
     }
 }
 

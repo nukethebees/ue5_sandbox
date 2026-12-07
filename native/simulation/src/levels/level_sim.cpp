@@ -302,6 +302,7 @@ void LevelSim::advance_tick(float const tick_period) {
 
                 task_manager_.allocate({
                     .level = read_access(),
+                    .spatial = spatial_queries_,
                     .events = event_manager_,
                     .conditions = conditions_,
                     .entities = spawn_manager_.entity_ids(),

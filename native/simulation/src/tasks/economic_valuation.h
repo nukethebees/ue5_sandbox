@@ -1,5 +1,6 @@
 #pragma once
 
+#include <ioj/math_types.h>
 #include <ioj/sim/tasks/task_manager.h>
 
 #include <cstddef>
@@ -18,11 +19,10 @@ struct EconomicGuardSite {
     float demand;
     float largest_stream{};
     EntityId hauler{};
+    Vector3d centre{};
     float hostile_force{};
     float coverage{};
-    float available_fighters{};
     float committed{};
-    std::size_t returning_squads{};
 };
 
 auto value_economy(LevelReadAccess level,

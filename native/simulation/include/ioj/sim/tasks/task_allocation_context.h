@@ -10,6 +10,7 @@
 namespace ioj::sim {
 class ConditionManager;
 class LevelEventManager;
+struct SpatialQueryManager;
 }
 
 namespace ioj::sim::tasks {
@@ -17,6 +18,7 @@ struct ExecutorTable;
 
 struct TaskAllocationContext {
     LevelReadAccess level;
+    SpatialQueryManager const& spatial;
     LevelEventManager const& events;
     ConditionManager const& conditions;
     std::span<EntityId const> entities;

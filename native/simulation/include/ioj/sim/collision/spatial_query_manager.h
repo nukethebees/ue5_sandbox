@@ -101,6 +101,16 @@ struct SpatialQueryManager {
     /* **************************************** */
     // Scalar and entity queries
     /* **************************************** */
+    static auto range_query_capacity(EntityLookupTables const& lookups) noexcept -> std::uint32_t;
+    // Both spans need capacity for all published rows. Zero visited once and use a fresh
+    // nonzero generation for each query against the same published grid.
+    auto collect_hostile_entities_in_range(EntityLookupTables const& lookups,
+                                           Vector3d origin,
+                                           Team team,
+                                           double radius,
+                                           std::span<EntityId> out_entities,
+                                           std::span<std::uint32_t> visited,
+                                           std::uint32_t generation) const -> std::uint32_t;
     auto collect_non_team_entities_in_range(EntityLookupTables const& lookups,
                                             Vector3f const& origin,
                                             Team const team,
@@ -162,6 +172,7 @@ struct SpatialQueryManager {
     collision::CollisionSystem collision_system_;
     TeamRelationships relationships_{};
     EntityTypeRadii entity_radii_{};
+    double pivot_query_padding_{};
     EntityTables const* tables_{};
 };
 }
