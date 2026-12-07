@@ -150,6 +150,7 @@
     (member gamepad_turn_sensitivity float :initializer "" :required true :finite true :minimum 0.25 :maximum 2.0)
     (member gamepad_turn_dead_zone float :initializer "" :required true :finite true :minimum 0.0 :maximum 0.5)
     (member observer_max_speed float :initializer "500000.f" :finite true :minimum 150000)
+    (member observer_speed_step float :initializer "50000.f" :finite true :minimum 1)
     (member bit_options @ControlSettingsBitOptions :inline-members true :initializer "")
     (member bindings @flight_bindings :initializer "default_flight_bindings()")
     (group Inversions invert_mouse_pitch invert_mouse_yaw invert_gamepad_pitch invert_gamepad_yaw)

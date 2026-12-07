@@ -170,6 +170,7 @@ void InputSystem::release_context() {
     routed_buttons_.clear();
     repeat_delays_ = {};
     observer_.look = ObserverLookMode::Pointer;
+    observer_.wheel_remainder = 0.f;
     state_.axes_2d[Axis2DAction::ObserverLookDelta] = {};
 }
 void InputSystem::synchronize(InputRoute route, MenuInputMode mode) {
@@ -521,11 +522,12 @@ void InputSystem::apply_wheel(Vector2f position, float steps) {
                                                  steps,
                                                  physical_.modifiers});
     } else if (route_.context == InputContext::Observer) {
-        auto const step{(steps > 0.f) - (steps < 0.f)};
-        observer_.speed = static_cast<ObserverSpeedPreset>(
-            std::clamp<int>(std::to_underlying(observer_.speed) + step,
-                            std::to_underlying(enum_min<ObserverSpeedPreset>),
-                            std::to_underlying(enum_max<ObserverSpeedPreset>)));
+        auto const accumulated{observer_.wheel_remainder + steps};
+        auto const notches{std::trunc(accumulated)};
+        observer_.wheel_remainder = accumulated - notches;
+        observer_.speed = std::clamp(observer_.speed + notches * controls_.observer_speed_step,
+                                     5'000.f,
+                                     controls_.observer_max_speed);
     } else if (route_.context == InputContext::Gameplay && steps != 0.f) {
         auto const key{steps > 0.f ? PhysicalKey::MouseScrollUp : PhysicalKey::MouseScrollDown};
         button(key, ButtonState::Pressed);
@@ -617,9 +619,7 @@ void InputSystem::publish_viewer_step(double seconds) {
     if (route_.context == InputContext::Observer) {
         auto const& held{state_.held};
         auto const look{state_.axes_2d[Axis2DAction::ObserverLookDelta]};
-        EnumArray<float, ObserverSpeedPreset> const speeds{
-            std::array{5000.f, 15000.f, 50000.f, 150000.f, controls_.observer_max_speed}};
-        auto const speed{speeds[observer_.speed] * (held.observer_fast() ? 4.f : 1.f)};
+        auto const speed{observer_.speed * (held.observer_fast() ? 4.f : 1.f)};
         endpoint_.step_viewer({{float(held.observer_right() - held.observer_left()),
                                 float(held.observer_forward() - held.observer_backward()),
                                 float(held.observer_up() - held.observer_down()),

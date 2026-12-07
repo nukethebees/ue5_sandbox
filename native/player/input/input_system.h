@@ -27,7 +27,8 @@ struct InputRoute {
 #endif
 
 struct ObserverInputState {
-    ObserverSpeedPreset speed{ObserverSpeedPreset::Normal};
+    float speed{50'000.f};
+    float wheel_remainder{};
     ObserverLookMode look{ObserverLookMode::Pointer};
 };
 

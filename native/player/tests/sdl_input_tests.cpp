@@ -515,6 +515,7 @@ TEST_F(SdlPlayerInput, PauseReroutesTheNextEventInTheSamePoll) {
 
 TEST_F(LogicalPlayerInput, FocusLossClearsHeldActionsAndObserverMotion) {
     settings_.observer_max_speed = 1000000.f;
+    settings_.observer_speed_step = 25000.f;
     InputSystem input{*window_, settings_, endpoint_};
     input.synchronize({InputContext::Observer}, {});
     batch_.pointer_button({}, PhysicalKey::RightMouseButton, ButtonState::Pressed, 1);
@@ -528,14 +529,22 @@ TEST_F(LogicalPlayerInput, FocusLossClearsHeldActionsAndObserverMotion) {
     input.publish_viewer_step(0.016);
     auto const steps{endpoint_.messages().viewer_steps};
     ASSERT_EQ(steps.size(), 1u);
-    EXPECT_FLOAT_EQ(steps.front().motion.speed, 150000.f);
+    EXPECT_FLOAT_EQ(steps.front().motion.speed, 75000.f);
     EXPECT_FLOAT_EQ(steps.front().motion.right, 1.f);
     EXPECT_FLOAT_EQ(steps.front().motion.yaw, 2.f);
     EXPECT_FLOAT_EQ(steps.front().motion.pitch, -1.f);
-    batch_.wheel({}, 1.f);
-    map(input);
-    input.publish_viewer_step(0.016);
-    EXPECT_FLOAT_EQ(endpoint_.messages().viewer_steps.back().motion.speed, 1000000.f);
+    auto const scroll_speed{[&](float delta) {
+        batch_.wheel({}, delta);
+        map(input);
+        input.publish_viewer_step(0.016);
+        return endpoint_.messages().viewer_steps.back().motion.speed;
+    }};
+    EXPECT_FLOAT_EQ(scroll_speed(2.f), 125000.f);
+    EXPECT_FLOAT_EQ(scroll_speed(-0.25f), 125000.f);
+    EXPECT_FLOAT_EQ(scroll_speed(-0.75f), 100000.f);
+    EXPECT_FLOAT_EQ(scroll_speed(50.f), settings_.observer_max_speed);
+    EXPECT_FLOAT_EQ(scroll_speed(-1.f), 975000.f);
+    EXPECT_FLOAT_EQ(scroll_speed(-50.f), 5000.f);
 
     batch_.order.push_back({PhysicalEventKind::FocusLost, 0});
     map(input);

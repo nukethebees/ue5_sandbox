@@ -33,7 +33,8 @@
       :mouse-turn-sensitivity 0.25
       :gamepad-turn-sensitivity 1
       :gamepad-turn-dead-zone 0.25
-      :observer-max-speed 500000 ; Fastest scroll-wheel step in cm/s, before the Fast multiplier.
+      :observer-max-speed 500000 ; Base speed cap in cm/s, before the Fast multiplier.
+      :observer-speed-step 50000 ; Change in cm/s per mouse-wheel notch.
       :invert-mouse-pitch #f
       :invert-mouse-yaw #f
       :invert-gamepad-pitch #f

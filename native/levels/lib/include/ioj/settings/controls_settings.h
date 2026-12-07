@@ -209,11 +209,12 @@ struct ControlsSettings {
 
     void unpack_mouse() const&& = delete;
 
-    static constexpr std::array<std::string_view, 6> member_names{
+    static constexpr std::array<std::string_view, 7> member_names{
         "mouse_turn_sensitivity",
         "gamepad_turn_sensitivity",
         "gamepad_turn_dead_zone",
         "observer_max_speed",
+        "observer_speed_step",
         "bit_options",
         "bindings",
     };
@@ -224,6 +225,7 @@ struct ControlsSettings {
     float gamepad_turn_sensitivity{};
     float gamepad_turn_dead_zone{};
     float observer_max_speed{500000.f};
+    float observer_speed_step{50000.f};
     ControlSettingsBitOptions bit_options{};
     FlightBindings bindings{default_flight_bindings()};
 };
@@ -235,6 +237,7 @@ struct RecordSchema<ControlsSettings>
                        DirectField<&ControlsSettings::gamepad_turn_sensitivity>,
                        DirectField<&ControlsSettings::gamepad_turn_dead_zone>,
                        DirectField<&ControlsSettings::observer_max_speed>,
+                       DirectField<&ControlsSettings::observer_speed_step>,
                        PackedFieldAccess<&ControlSettingsBitOptions::invert_mouse_pitch,
                                          &ControlSettingsBitOptions::set_invert_mouse_pitch,
                                          &ControlsSettings::bit_options>,
@@ -250,11 +253,12 @@ struct RecordSchema<ControlsSettings>
                        DirectField<&ControlsSettings::bindings>> {
     static constexpr std::string_view tag{"controls-settings"};
 
-    static constexpr std::array<std::string_view, 9> field_names{
+    static constexpr std::array<std::string_view, 10> field_names{
         "mouse-turn-sensitivity",
         "gamepad-turn-sensitivity",
         "gamepad-turn-dead-zone",
         "observer-max-speed",
+        "observer-speed-step",
         "invert-mouse-pitch",
         "invert-mouse-yaw",
         "invert-gamepad-pitch",
