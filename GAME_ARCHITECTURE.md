@@ -56,7 +56,7 @@ Application owns failure details. Interactive level launch or world-readiness fa
 
 ```mermaid
 flowchart TD
-    M[mimalloc] --> A["Application's 1 GiB arena<br/>Rewound after Unreal returns and the level is destroyed"]
+    M[mimalloc] --> A["Active level's arena<br/>Sized by :initial-game-arena-mib (default 1 GiB)<br/>Released when the level closes"]
     A --> G["GameMemory<br/>Tracks backing allocations and overflow"]
     G --> L["level_memory()"]
     G --> T["tick_memory()"]

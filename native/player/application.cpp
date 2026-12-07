@@ -45,11 +45,12 @@
 
 namespace ioj {
 struct Application::ActiveLevel {
-    ActiveLevel(memory::BumpResource& arena,
-                LaunchRequest&& launch,
+    ActiveLevel(LaunchRequest&& launch,
                 sim::LevelSimInitData&& data,
                 std::optional<sim::LevelResult>& tick_zero_end_result)
-        : scope{arena}
+        : arena{data.level_metadata.initial_game_arena_bytes(
+                    memory::BumpResource::default_capacity_bytes),
+                *sbx::memory::mimalloc_resource()}
         , source{std::move(launch.level)}
         , options{std::move(launch.options)}
         , simulation{std::move(data), arena, &tick_zero_end_result}
@@ -59,7 +60,7 @@ struct Application::ActiveLevel {
                        : options.control_context,
                    options.launch_mode} {}
 
-    memory::BumpResourceScope scope;
+    memory::BumpResource arena;
     AvailableLevel source;
     levels::LaunchOptions options;
     sim::LevelSim simulation;
@@ -71,8 +72,6 @@ struct Application::ActiveLevel {
 #pragma clang diagnostic ignored "-Wioj-optional-member"
 #endif
 struct Application::PlayState {
-    memory::BumpResource arena{memory::BumpResource::default_capacity_bytes,
-                               *sbx::memory::mimalloc_resource()};
     std::optional<ActiveLevel> level;
 };
 #ifdef IOJ_NATIVE_POLICY_ACTIVE
@@ -656,8 +655,7 @@ auto Application::start_level(PlayState& state, LaunchRequest request) -> Applic
 #endif
     try {
         std::optional<sim::LevelResult> tick_zero_end_result;
-        state.level.emplace(
-            state.arena, std::move(request), std::move(*built), tick_zero_end_result);
+        state.level.emplace(std::move(request), std::move(*built), tick_zero_end_result);
         if (tick_zero_end_result) {
             work_.complete_level(*tick_zero_end_result);
         }

@@ -146,6 +146,7 @@
     (member title @native_string :initializer "" :required true)
     (member description @native_string :initializer "")
     (member par_time @input_optional_float :initializer "" :finite true)
+    (member initial_game_arena_mib @native_uint32 :initializer "" :positive true)
     (member unlock @input_unlocks :initializer "")
     (member relationships @input_team_pairs :initializer "")
     (member player @input_entity_id :initializer "")

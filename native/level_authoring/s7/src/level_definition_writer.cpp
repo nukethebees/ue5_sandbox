@@ -81,6 +81,10 @@ auto emit_editor_level_source(LevelInput const& level, s7::Ast const* saved_scen
     writer("description", level.description);
     auto const write_value{[&ir](auto const& value) { return s7::write(ir, value); }};
     form.optional_field("par-time", level.par_time, write_value);
+    if (level.initial_game_arena_mib != 0) {
+        writer("initial-game-arena-mib", level.initial_game_arena_mib);
+    }
+
     if (!level.unlock.empty()) {
         writer("unlock", level.unlock);
     }

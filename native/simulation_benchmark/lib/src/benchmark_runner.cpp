@@ -4,6 +4,7 @@
 #include <ioj/format_writer.h>
 #include <ioj/levels/authoring/definition_reader.h>
 #include <ioj/levels/authoring/level_parser.h>
+#include <ioj/memory/bump_resource.h>
 #include <ioj/sim/levels/level_sim.h>
 #include <ioj/sim/levels/level_simulation_builder.h>
 #include <ioj/sim/levels/run_end_reason.h>
@@ -209,7 +210,9 @@ auto run_benchmark(BenchmarkOptions const& options, ProfilerReadyCallback const 
         }
     }
 
-    sim::LevelSim simulation{std::move(data), *std::pmr::new_delete_resource()};
+    memory::BumpResource game_arena{data.level_metadata.initial_game_arena_bytes(0),
+                                    *std::pmr::new_delete_resource()};
+    sim::LevelSim simulation{std::move(data), game_arena};
     auto const constructed_grid{simulation.spatial_query_manager().grid_statistics()};
 
     auto const initial_capital_ships{simulation.capital_ships().num_instances()};

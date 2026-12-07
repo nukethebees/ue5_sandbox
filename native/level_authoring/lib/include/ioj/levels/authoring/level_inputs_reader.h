@@ -26,6 +26,9 @@ struct TypeReader<levels::authoring::LevelInput> : RecordReader<levels::authorin
         if constexpr (I == 3ULL) {
             check(constraints::finite);
         }
+        if constexpr (I == 4ULL) {
+            check(constraints::positive);
+        }
     }
 };
 
