@@ -185,6 +185,11 @@ void make_function(UMaterialFunction& function, UEnum& choices) {
 }
 
 bool make_parent(UMaterial& material, UMaterialFunction& function, UTexture2D& texture) {
+    material.GetEditorOnlyData()->ParameterGroupData = {
+        {TEXT("Region R"), 10},
+        {TEXT("Region G"), 20},
+        {TEXT("Region B"), 30},
+    };
     material.BlendMode = BLEND_Masked;
     material.SetShadingModel(MSM_DefaultLit);
     material.SetUsageByFlag(MATUSAGE_InstancedStaticMeshes, true);
