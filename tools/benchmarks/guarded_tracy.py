@@ -117,11 +117,19 @@ def capture(args):
         "wall_limit_seconds": args.wall_seconds, "peak_job_commit_bytes": 0,
     }
 
-    def save():
+    def save(*, final=False):
         report["elapsed_wall_seconds"] = round(time.monotonic() - start, 3)
         temp = out / "guard.tmp"
+        target = out / "guard.json"
         temp.write_text(json.dumps(report, indent=2), encoding="utf-8")
-        temp.replace(out / "guard.json")
+        try:
+            return temp.replace(target)
+        except PermissionError as error:
+            # A Windows reader can briefly deny rename. Keep supervising the job.
+            if error.winerror not in (5, 32) or not target.is_file():
+                raise
+            if final:
+                return temp.replace(out / "guard-final.json")
 
     job = None
     bench = None
@@ -231,8 +239,8 @@ def capture(args):
         report["benchmark_exit_code"] = bench.poll() if bench else None
         report["capture_exit_code"] = tracy.poll() if tracy else None
         report["trace_bytes"] = trace.stat().st_size if trace.is_file() else 0
-        save()
-    print(f"{report['reason']}. See {out / 'guard.json'}", flush=True)
+        final_report = save(final=True)
+    print(f"{report['reason']}. See {final_report}", flush=True)
     return 0 if report["reason"] in ("completed", "fixture stop requested", "external stop requested") else 1
 
 
