@@ -12,7 +12,7 @@
 #include <string>
 
 namespace ioj::settings {
-struct DebugWindow;
+struct SettingsValues;
 }
 namespace ioj::sim {
 struct LevelSim;
@@ -41,7 +41,7 @@ class DiagnosticsWindow {
 #pragma clang diagnostic pop
 #endif
     void draw(sim::LevelSim const& level,
-              settings::DebugWindow const& settings,
+              settings::SettingsValues const& settings,
               std::optional<Vector3d> observer_position,
               sim::EntityId selected_entity);
 

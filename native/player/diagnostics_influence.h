@@ -1,6 +1,7 @@
 #pragma once
 
 #include "player/diagnostics_lattice.h"
+#include <ioj/settings/team_colours.h>
 #include <ioj/vector.h>
 
 #include <cstddef>
@@ -18,6 +19,7 @@ class DiagnosticsInfluence {
     static constexpr auto invalid_revision{std::numeric_limits<std::uint64_t>::max()};
 
     void draw(sim::tasks::InfluenceGrid const& grid,
+              settings::TeamColours const& colours,
               Vector3d focus_position_cm,
               Vector3d view_size_km,
               int default_slice_count);
@@ -52,6 +54,8 @@ class DiagnosticsInfluence {
     Vector<std::int32_t, 3> first_cell_{};
     Vector<std::int32_t, 3> end_cell_{};
     std::vector<float> plane_;
+    settings::TeamColours colours_{};
+    std::vector<std::uint32_t> plane_colours_;
     DiagnosticsLattice lattice_;
     std::vector<DiagnosticsLatticeEdge> edges_;
     std::vector<std::size_t> layer_offsets_;

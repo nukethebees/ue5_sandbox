@@ -3,7 +3,7 @@
 #include "player/diagnostics_influence.h"
 #include "player/diagnostics_stats.h"
 #include "player/windows/window.h"
-#include <ioj/settings/debug_window.h>
+#include <ioj/settings/settings_values.h>
 #include <ioj/sim/levels/level_sim.h>
 #include <ioj/sim/player/sim.h>
 #include <ioj/sim/tasks/task_manager.h>
@@ -181,7 +181,7 @@ struct Panel {
         }
     }
     void draw(sim::LevelSim const& level,
-              settings::DebugWindow const& config,
+              settings::SettingsValues const& config,
               DiagnosticsInfluence& influence,
               std::optional<Vector3d> focus_position,
               sim::EntityId selected_entity);
@@ -370,7 +370,7 @@ auto DiagnosticsWindow::process_event(SDL_Event const& event) -> bool {
 #endif
 
 void Panel::draw(sim::LevelSim const& level,
-                 settings::DebugWindow const& config,
+                 settings::SettingsValues const& config,
                  DiagnosticsInfluence& influence,
                  std::optional<Vector3d> focus_position,
                  sim::EntityId selected_entity) {
@@ -428,9 +428,10 @@ void Panel::draw(sim::LevelSim const& level,
             stats.draw(level, now, selected_entity);
         } else if (focus_position) {
             influence.draw(level.task_manager().influence_grid(),
+                           config.presentation.team_colours,
                            *focus_position,
-                           Vector3d{config.influence_view_size_km},
-                           config.influence_slice_count);
+                           Vector3d{config.debug_window.influence_view_size_km},
+                           config.debug_window.influence_slice_count);
         } else {
             ImGui::TextUnformatted("Waiting for the observer camera");
         }
@@ -445,7 +446,7 @@ void Panel::draw(sim::LevelSim const& level,
 }
 
 void DiagnosticsWindow::draw(sim::LevelSim const& level,
-                             settings::DebugWindow const& settings,
+                             settings::SettingsValues const& settings,
                              std::optional<Vector3d> observer_position,
                              sim::EntityId selected_entity) {
     if (!state_) {

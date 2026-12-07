@@ -1,9 +1,11 @@
 #include "player/diagnostics_influence.h"
 
+#include "player/diagnostics_influence_sample.h"
 #include "player/diagnostics_number.h"
 #include <ioj/enum_strings.h>
 #include <ioj/enum_traits.h>
 #include <ioj/sim/tasks/influence_grid.h>
+#include <ioj/team_array.h>
 #include <ioj/vector_value_math.h>
 
 #include <imgui.h>
@@ -22,8 +24,6 @@ namespace influence_diagnostics {
 using sim::tasks::InfluenceField;
 using sim::tasks::InfluenceGrid;
 
-enum class Projection { Lattice, Maximum, Sum, Slice };
-
 inline constexpr char const* fields[]{"Population",
                                       "Capital strength",
                                       "Fighter strength",
@@ -39,14 +39,40 @@ auto clipped_cell(double cell, int count) -> int {
     return static_cast<int>(std::clamp(cell, 0., static_cast<double>(count)));
 }
 
-auto strongest(float a, float b) -> float {
-    return std::abs(a) >= std::abs(b) ? a : b;
+auto team_palette(settings::TeamColours const& colours) -> TeamArray<Vector3f> {
+    return TeamArray<Vector3f>{std::array{
+        colours.white, colours.red, colours.green, colours.blue, colours.magenta, colours.yellow}};
+}
+
+auto uses_team_colours(int team_selection, InfluenceField field) -> bool {
+    return team_selection == 0 && field != InfluenceField::ProtectionDeficit;
+}
+
+struct FieldSamples {
+    auto at(std::size_t index) const -> InfluenceSample {
+        InfluenceSample sample{values[index]};
+        if (palette && sample.value > 0.f) {
+            for (auto team : EnumTraits<Team>::values) {
+                sample.weighted_colour += (*palette)[team] * contributions[team][index];
+            }
+        }
+        return sample;
+    }
+
+    std::span<float const> values;
+    TeamArray<Vector3f> const* palette{};
+    TeamArray<std::span<float const>> contributions;
+};
+
+auto packed_colour(InfluenceSample const& sample) -> ImU32 {
+    auto const rgb{sample.display_colour()};
+    return ImGui::ColorConvertFloat4ToU32({rgb.x(), rgb.y(), rgb.z(), 1.f});
 }
 
 void cache_lattice(std::vector<DiagnosticsLatticeEdge>& edges,
                    std::vector<std::size_t>& layer_offsets,
                    InfluenceGrid const& grid,
-                   std::span<float const> values,
+                   FieldSamples const& samples,
                    InfluenceGrid::Coordinates first,
                    InfluenceGrid::Coordinates end) {
     auto const origin{grid.origin() / cm_per_km};
@@ -54,9 +80,12 @@ void cache_lattice(std::vector<DiagnosticsLatticeEdge>& edges,
     Vector2d const along_x{step.x(), 0.};
     Vector2d const along_y{0., step.y()};
     auto const stride{static_cast<std::size_t>(grid.dimensions().x())};
-    auto const append{[&](Vector2d start, Vector2d delta, float value) {
-        if (value != 0.f) {
-            edges.push_back({Vector2f{start}, Vector2f{start + delta}, value});
+    auto const append{[&](Vector2d start, Vector2d delta, InfluenceSample const& sample) {
+        if (sample.value != 0.f) {
+            edges.push_back({Vector2f{start},
+                             Vector2f{start + delta},
+                             sample.value,
+                             samples.palette ? packed_colour(sample) : 0u});
         }
     }};
     for (auto z{first.z()}; z < end.z(); ++z) {
@@ -64,22 +93,22 @@ void cache_lattice(std::vector<DiagnosticsLatticeEdge>& edges,
         for (auto y{first.y()}; y < end.y(); ++y) {
             auto index{grid.index_at({first.x(), y, z})};
             for (auto x{first.x()}; x < end.x(); ++x, ++index) {
-                auto const value{values[index]};
-                auto const below{y == first.y() ? 0.f : values[index - stride]};
-                auto const left{x == first.x() ? 0.f : values[index - 1]};
-                if (value == 0.f && below == 0.f && left == 0.f) {
+                auto const cell{samples.at(index)};
+                auto const below{y == first.y() ? InfluenceSample{} : samples.at(index - stride)};
+                auto const left{x == first.x() ? InfluenceSample{} : samples.at(index - 1)};
+                if (cell.value == 0.f && below.value == 0.f && left.value == 0.f) {
                     continue;
                 }
 
                 // Each cell owns its lower X/Y boundaries. Close the two outer sides once.
                 Vector2d const corner{origin.x() + x * step.x(), origin.y() + y * step.y()};
-                append(corner, along_x, strongest(below, value));
-                append(corner, along_y, strongest(left, value));
+                append(corner, along_x, strongest_edge(below, cell));
+                append(corner, along_y, strongest_edge(left, cell));
                 if (x + 1 == end.x()) {
-                    append(corner + along_x, along_y, value);
+                    append(corner + along_x, along_y, cell);
                 }
                 if (y + 1 == end.y()) {
-                    append(corner + along_y, along_x, value);
+                    append(corner + along_y, along_x, cell);
                 }
             }
         }
@@ -91,6 +120,65 @@ auto colour_map(InfluenceField field) -> ImPlotColormap {
     return field == InfluenceField::ProtectionDeficit ? ImPlotColormap_RdBu
                                                       : ImPlotColormap_Viridis;
 }
+auto strength_colour_map() -> ImPlotColormap {
+    constexpr char name[]{"Team influence strength"};
+    auto const existing{ImPlot::GetColormapIndex(name)};
+    if (existing >= 0) {
+        return existing;
+    }
+    constexpr ImU32 ramp[]{IM_COL32_BLACK, IM_COL32_WHITE};
+    return ImPlot::AddColormap(name, ramp, 2, false);
+}
+
+void draw_team_key(settings::TeamColours const& colours) {
+    auto const palette{team_palette(colours)};
+    auto const size{ImGui::GetTextLineHeight()};
+    auto const right{ImGui::GetCursorScreenPos().x + ImGui::GetContentRegionAvail().x};
+    for (auto team : EnumTraits<Team>::values) {
+        auto const name{to_string(team)};
+        auto const width{size + ImGui::CalcTextSize(name.data()).x +
+                         2.f * ImGui::GetStyle().ItemSpacing.x};
+        if (team != Team::White && ImGui::GetItemRectMax().x + width < right) {
+            ImGui::SameLine();
+        }
+        auto const start{ImGui::GetCursorScreenPos()};
+        ImGui::GetWindowDrawList()->AddRectFilled(
+            start, {start.x + size, start.y + size}, packed_colour({1.f, palette[team]}));
+        ImGui::Dummy({size, size});
+        ImGui::SameLine(0.f, ImGui::GetStyle().ItemInnerSpacing.x);
+        ImGui::TextUnformatted(name.data());
+    }
+}
+
+void draw_team_plane(std::span<float const> values,
+                     std::span<ImU32 const> colours,
+                     int width,
+                     int height,
+                     Vector3d low,
+                     Vector3d high,
+                     float minimum,
+                     float maximum) {
+    auto const dx{(high.x() - low.x()) / width};
+    auto const dy{(high.y() - low.y()) / height};
+    ImPlot::PushPlotClipRect();
+    auto* const list{ImPlot::GetPlotDrawList()};
+    std::size_t index{};
+    for (int row{}; row < height; ++row) {
+        auto const y{high.y() - row * dy};
+        for (int column{}; column < width; ++column, ++index) {
+            if (colours[index] == 0 || values[index] <= minimum) {
+                continue;
+            }
+            auto const x{low.x() + column * dx};
+            auto const brightness{
+                std::clamp((values[index] - minimum) / (maximum - minimum), 0.f, 1.f)};
+            list->AddRectFilled(ImPlot::PlotToPixels(x, y),
+                                ImPlot::PlotToPixels(x + dx, y - dy),
+                                ImGui::GetColorU32(colours[index], brightness));
+        }
+    }
+    ImPlot::PopPlotClipRect();
+}
 }
 
 void DiagnosticsInfluence::rebuild(sim::tasks::InfluenceGrid const& grid) {
@@ -101,17 +189,25 @@ void DiagnosticsInfluence::rebuild(sim::tasks::InfluenceGrid const& grid) {
     if (team_ > 0) {
         team = EnumTraits<Team>::values[team_ - 1];
     }
-    auto const values{grid.field_values(field, team)};
+    auto const palette{team_palette(colours_)};
+    auto const blend{uses_team_colours(team_, field)};
+    FieldSamples samples{grid.field_values(field, team), blend ? &palette : nullptr, {}};
+    if (blend) {
+        for (auto faction : EnumTraits<Team>::values) {
+            samples.contributions[faction] = grid.field_values(field, faction);
+        }
+    }
     auto const local_dims{end_cell_ - first_cell_};
     edges_.clear();
     layer_offsets_.clear();
     plane_.clear();
+    plane_colours_.clear();
     revision_ = grid.revision();
     float minimum{};
     float maximum{};
     if (local_dims.x() > 0 && local_dims.y() > 0 && local_dims.z() > 0) {
         if (projection == Projection::Lattice) {
-            cache_lattice(edges_, layer_offsets_, grid, values, first_cell_, end_cell_);
+            cache_lattice(edges_, layer_offsets_, grid, samples, first_cell_, end_cell_);
             if (auto_range_) {
                 int previous{-1};
                 for (int layer : sampled_layers_) {
@@ -130,6 +226,7 @@ void DiagnosticsInfluence::rebuild(sim::tasks::InfluenceGrid const& grid) {
             }
         } else {
             plane_.resize(static_cast<std::size_t>(local_dims.x()) * local_dims.y());
+            std::vector<InfluenceSample> projected(plane_.size());
             auto const first_z{projection == Projection::Slice ? slice_ : first_cell_.z()};
             auto const end_z{projection == Projection::Slice ? slice_ + 1 : end_cell_.z()};
             for (auto z{first_z}; z < end_z; ++z) {
@@ -138,15 +235,20 @@ void DiagnosticsInfluence::rebuild(sim::tasks::InfluenceGrid const& grid) {
                     // ImPlot's top row corresponds to the highest world Y.
                     auto xy{static_cast<std::size_t>(end_cell_.y() - 1 - y) * local_dims.x()};
                     for (auto x{first_cell_.x()}; x < end_cell_.x(); ++x, ++xy, ++index) {
-                        auto const value{values[index]};
+                        auto const sample{samples.at(index)};
                         if (z == first_z) {
-                            plane_[xy] = value;
-                        } else if (projection == Projection::Maximum) {
-                            plane_[xy] = std::max(plane_[xy], value);
+                            projected[xy] = sample;
                         } else {
-                            plane_[xy] += value;
+                            projected[xy].project(sample, projection);
                         }
                     }
+                }
+            }
+            for (std::size_t i{}; i < projected.size(); ++i) {
+                plane_[i] = projected[i].value;
+                if (blend) {
+                    plane_colours_.push_back(projected[i].value > 0.f ? packed_colour(projected[i])
+                                                                      : 0u);
                 }
             }
             if (auto_range_) {
@@ -168,6 +270,7 @@ void DiagnosticsInfluence::rebuild(sim::tasks::InfluenceGrid const& grid) {
 }
 
 void DiagnosticsInfluence::draw(sim::tasks::InfluenceGrid const& grid,
+                                settings::TeamColours const& colours,
                                 Vector3d focus_position_cm,
                                 Vector3d view_size_km,
                                 int default_slice_count) {
@@ -185,7 +288,8 @@ void DiagnosticsInfluence::draw(sim::tasks::InfluenceGrid const& grid,
         }
         return names;
     }()};
-    bool changed{revision_ != grid.revision()};
+    bool changed{revision_ != grid.revision() || colours != colours_};
+    colours_ = colours;
     changed |= ImGui::Combo("Team", &team_, teams.data(), static_cast<int>(teams.size()));
     changed |= ImGui::Combo("Field", &field_, fields, static_cast<int>(std::size(fields)));
     changed |=
@@ -270,7 +374,12 @@ void DiagnosticsInfluence::draw(sim::tasks::InfluenceGrid const& grid,
 
     auto const low{low_cm / cm_per_km};
     auto const high{high_cm / cm_per_km};
-    auto const map{colour_map(static_cast<InfluenceField>(field_))};
+    auto const field{static_cast<InfluenceField>(field_)};
+    auto const blend{uses_team_colours(team_, field)};
+    if (blend) {
+        draw_team_key(colours_);
+    }
+    auto const map{blend ? strength_colour_map() : colour_map(field)};
     auto const available{ImGui::GetContentRegionAvail()};
     ImVec2 const plot_size{std::max(120.f, available.x - 85.f), std::max(320.f, available.y)};
     ImGui::PushID(static_cast<int>(plot_epoch_));
@@ -294,7 +403,16 @@ void DiagnosticsInfluence::draw(sim::tasks::InfluenceGrid const& grid,
         if (ImPlot::BeginPlot("##Influence2D", plot_size, ImPlotFlags_NoLegend)) {
             ImPlot::SetupAxes("X (km)", "Y (km)");
             ImPlot::SetupAxesLimits(low.x(), high.x(), low.y(), high.y(), ImPlotCond_Always);
-            if (has_cells) {
+            if (has_cells && blend) {
+                draw_team_plane(plane_,
+                                plane_colours_,
+                                local_dims.x(),
+                                local_dims.y(),
+                                cell_low,
+                                cell_high,
+                                minimum,
+                                maximum);
+            } else if (has_cells) {
                 ImPlot::PlotHeatmap("Cells",
                                     plane_.data(),
                                     local_dims.y(),

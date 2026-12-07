@@ -4,6 +4,7 @@
 
 #include <array>
 #include <cstddef>
+#include <cstdint>
 #include <span>
 
 namespace ioj {
@@ -11,6 +12,7 @@ struct DiagnosticsLatticeEdge {
     Vector2f start_km;
     Vector2f end_km;
     float value{};
+    std::uint32_t team_colour{};
 };
 
 class DiagnosticsLattice {

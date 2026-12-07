@@ -89,7 +89,7 @@ void DiagnosticsLattice::draw(std::span<DiagnosticsLatticeEdge const> edges,
                     Vector3d{dimensions[0], dimensions[1], dimensions[2]}};
     auto* const list{ImGui::GetWindowDrawList()};
     list->PushClipRect(low, high, true);
-    constexpr auto empty_colour{IM_COL32(125, 149, 171, 45)};
+    constexpr auto empty_colour{IM_COL32(128, 128, 128, 32)};
     auto last_label_y{std::numeric_limits<float>::max()};
     auto const strength_scale{std::max(std::abs(minimum), std::abs(maximum))};
     auto const slice_spacing{extent.z() / static_cast<double>(sampled_layers.size())};
@@ -133,9 +133,14 @@ void DiagnosticsLattice::draw(std::span<DiagnosticsLatticeEdge const> edges,
             }
             auto const t{std::clamp((edge.value - minimum) / (maximum - minimum), 0.f, 1.f)};
             auto const strength{std::min(1.f, std::abs(edge.value) / strength_scale)};
-            auto tint{ImPlot::SampleColormap(t, colormap)};
-            tint.w *= 0.18f + 0.82f * std::sqrt(strength);
-            auto const colour{ImGui::ColorConvertFloat4ToU32(tint)};
+            auto colour{edge.team_colour};
+            if (colour != 0) {
+                colour = ImGui::GetColorU32(colour, t);
+            } else {
+                auto tint{ImPlot::SampleColormap(t, colormap)};
+                tint.w *= 0.18f + 0.82f * std::sqrt(strength);
+                colour = ImGui::ColorConvertFloat4ToU32(tint);
+            }
             auto const start{
                 project(std::clamp<double>(a.x(), x0, x1), std::clamp<double>(a.y(), y0, y1), z)};
             auto const end{

@@ -737,7 +737,7 @@ void Application::prepare_level_frame(ActiveLevel& level,
         endpoint_.present_frame({visual_seconds, frame});
 #if !IOJ_SHIPPING
         diagnostics_.draw(simulation,
-                          level.source.definition.settings().debug_window,
+                          level.source.definition.settings(),
                           observer_position,
                           level.controls.selected_entity);
 #endif
