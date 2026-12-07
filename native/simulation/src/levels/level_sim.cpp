@@ -200,6 +200,7 @@ auto LevelSim::advance(time_type const dt) -> std::optional<LevelResult> {
     clock_.add_time(dt);
 
     while (clock_.try_tick()) {
+        SANDBOX_PROFILE_SCOPE("LevelSim::advance tick");
         auto const tick_period{static_cast<float>(clock_.tick_period())};
         if (!player_ship_simulation_) {
             advance_tick<TickPlayerShipState::NotPresent>(tick_period);
