@@ -15,6 +15,11 @@ struct PauseWidgetEvent {
 };
 
 struct MenuPointer {
+    auto is_left_press() const -> bool {
+        return button == PhysicalKey::LeftMouseButton &&
+               (action == PointerAction::Down || action == PointerAction::DoubleClick);
+    }
+
     PointerAction action;
     PhysicalKey button;
     float x;

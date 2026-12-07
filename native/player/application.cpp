@@ -19,6 +19,7 @@
 #include <ioj/menu/menu_destination.h>
 #include <ioj/menu/player_menu.h>
 #include <ioj/profiles/level_score.h>
+#include <ioj/sim/entities/entity_type.h>
 #include <ioj/sim/levels/level_result.h>
 #include <ioj/sim/levels/level_sim.h>
 #include <ioj/sim/levels/level_sim_init_data.h>
@@ -203,7 +204,14 @@ auto Application::consume_replies(host::UnrealMessages const& incoming,
 #if !IOJ_SHIPPING
                 if (level && level->context == levels::ControlContext::Observer) {
                     auto const& ray{incoming.observer_picks[index]};
-                    level->pick_observer_entity(ray.origin, ray.direction);
+                    level->pick_observer_entity(ray.origin, ray.direction, ray.tolerance_per_cm);
+                    if (level->selected_entity.is_valid()) {
+                        std::println("Observer picked {} ID {}",
+                                     to_string(level->selected_entity.entity_type()),
+                                     level->selected_entity.raw_value());
+                    } else {
+                        std::println("Observer pick missed");
+                    }
                     if (level->selected_entity.is_valid() && diagnostics_available_) {
                         if (auto result{diagnostics_.show_statistics(user_config_directory_)};
                             !result) {
@@ -721,6 +729,12 @@ void Application::prepare_level_frame(ActiveLevel& level,
         endpoint_.initialize_level(
             {bridge::level_init(setup, simulation), bridge::level_frame(simulation)});
     } else if (phase_ == PresentationPhase::Presenting) {
+#if !IOJ_SHIPPING
+        if (level.controls.context == levels::ControlContext::Observer &&
+            endpoint_.has_left_press()) {
+            level.controls.capture_observer_pick_bounds();
+        }
+#endif
         simulation.append_player_input(input_.ship_input());
         auto const now{std::chrono::steady_clock::now()};
         auto const seconds{std::min(

@@ -63,6 +63,7 @@ struct ViewportUpdate {
 struct ObserverPickRay {
     Vector3f origin;
     Vector3f direction;
+    float tolerance_per_cm{};
 };
 #ifdef IOJ_NATIVE_POLICY_ACTIVE
 #pragma clang diagnostic push

@@ -91,17 +91,21 @@ void host::UnrealEndpoint::receive(host::NativeMessages const& messages) {
             case Pointer: {
                 auto const& pointer{messages.pointers[index]};
 #if !UE_BUILD_SHIPPING
-                if (player && player->is_observer_movement_enabled() &&
-                    pointer.button == PhysicalKey::LeftMouseButton &&
-                    (pointer.action == PointerAction::Down ||
-                     pointer.action == PointerAction::DoubleClick)) {
+                if (player && player->is_observer_movement_enabled() && pointer.is_left_press()) {
                     FVector origin;
                     FVector direction;
                     if (player->DeprojectScreenPositionToWorld(
                             pointer.x, pointer.y, origin, direction)) {
+                        FVector adjacent_origin;
+                        FVector adjacent_direction;
+                        float const tolerance{
+                            player->DeprojectScreenPositionToWorld(
+                                pointer.x + 4.f, pointer.y, adjacent_origin, adjacent_direction)
+                                ? static_cast<float>((adjacent_direction - direction).Size())
+                                : 0.f};
                         append(UnrealMessageKind::ObserverPick,
                                outgoing_.observer_picks,
-                               ObserverPickRay{Vector3f{origin}, Vector3f{direction}});
+                               ObserverPickRay{Vector3f{origin}, Vector3f{direction}, tolerance});
                     }
                 }
 #endif
