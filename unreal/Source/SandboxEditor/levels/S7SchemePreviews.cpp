@@ -57,6 +57,13 @@ static auto read_preview_settings(UWorld& world) -> S7AuthoringResult<settings::
                 return std::move(input.settings);
             });
         }
+        if (*document) {
+            for (auto const& binding : (*document)->entities) {
+                if (auto* turret{Cast<ATestStaticTurretsProxy>(binding.actor)}) {
+                    turret->set_script_preview_range(NullOpt);
+                }
+            }
+        }
     }
 
     std::filesystem::path const root{*level_scripts_directory()};

@@ -42,6 +42,7 @@ class SANDBOXEDITOR_API US7LevelAuthoringMode final : public UBaseLegacyWidgetEd
     void rename_selected_entity(FString id);
     auto selected_script_id() const -> FString;
     void link_script();
+    void unlink_script();
     void open_script_editor();
     void rebuild_scene();
     void force_rebuild_scene();

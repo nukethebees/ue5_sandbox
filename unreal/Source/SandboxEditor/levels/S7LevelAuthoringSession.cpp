@@ -154,6 +154,22 @@ auto find_level_authoring_document(ULevel const& level)
     return result;
 }
 
+auto find_linked_level_document(ULevel const& level)
+    -> S7AuthoringResult<AS7LevelAuthoringDocument*> {
+    return find_level_authoring_document(level).transform([](AS7LevelAuthoringDocument* document) {
+        return document && !document->source_path.IsEmpty() ? document : nullptr;
+    });
+}
+
+void unlink_s7_level(AS7LevelAuthoringDocument& document) {
+    FScopedTransaction transaction{NSLOCTEXT("S7LevelAuthoring", "Unlink", "Unlink Level Script")};
+    document.Modify();
+    document.source_path.Reset();
+    document.editor_source_hash.Reset();
+    document.set_needs_export(false);
+    refresh_scheme_previews(*document.GetWorld());
+}
+
 namespace {
 auto collect_editor_scene(ULevel const& level,
                           AS7LevelAuthoringDocument const& document,
@@ -530,7 +546,7 @@ auto set_up_s7_level(ULevel& level, LevelSetup operation, FString source_path)
         return existing;
     }
 
-    if (operation == LevelSetup::Create && *existing) {
+    if (operation == LevelSetup::Create && *existing && !(*existing)->source_path.IsEmpty()) {
         return ioj::err<Result>(TEXT("This map already has a linked level script."));
     }
 

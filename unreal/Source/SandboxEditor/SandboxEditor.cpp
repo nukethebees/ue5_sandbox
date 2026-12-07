@@ -76,11 +76,16 @@ static auto current_level_document() -> AS7LevelAuthoringDocument* {
         return nullptr;
     }
 
-    auto const document{find_level_authoring_document(*level)};
+    auto const document{find_linked_level_document(*level)};
     return document ? *document : nullptr;
 }
 
 auto prepare_staged_level(AS7LevelAuthoringDocument& document) -> S7AuthoringResult<FString> {
+    if (document.source_path.IsEmpty()) {
+        return std::unexpected{
+            FString{TEXT("Create or link a level script before playing this map.")}};
+    }
+
     auto stale{s7_scene_needs_export(document)};
     if (!stale) {
         return std::unexpected{stale.error()};
@@ -354,11 +359,11 @@ void mark_s7_edit(UObject* object, FName property = NAME_None) {
     }
 
     if (auto* document{Cast<AS7LevelAuthoringDocument>(actor)}) {
-        document->set_needs_export(true);
+        document->set_needs_export(!document->source_path.IsEmpty());
         return;
     }
 
-    auto document{ioj::editor::find_level_authoring_document(*actor->GetLevel())};
+    auto document{ioj::editor::find_linked_level_document(*actor->GetLevel())};
     if (!document || !*document) {
         return;
     }
@@ -440,6 +445,11 @@ void FSandboxEditorModule::on_property_changed(UObject* object, FPropertyChanged
 void FSandboxEditorModule::on_transacted(UObject* object, FTransactionObjectEvent const& change) {
     if (change.GetEventType() == ETransactionObjectEventType::UndoRedo) {
         auto const& properties{change.GetChangedProperties()};
+        if (auto* document{Cast<AS7LevelAuthoringDocument>(object)};
+            IsValid(document) &&
+            properties.Contains(GET_MEMBER_NAME_CHECKED(AS7LevelAuthoringDocument, source_path))) {
+            ioj::editor::refresh_scheme_previews(*document->GetWorld());
+        }
         if (properties.IsEmpty()) {
             mark_s7_edit(object);
         } else {
@@ -456,7 +466,7 @@ void FSandboxEditorModule::on_pre_save_world(UWorld* world, FObjectPreSaveContex
     }
 
     auto& level{*world->PersistentLevel};
-    auto document{ioj::editor::find_level_authoring_document(level)};
+    auto document{ioj::editor::find_linked_level_document(level)};
     if (!document) {
         UE_LOG(LogS7LevelAuthoring, Warning, TEXT("%s"), *document.error());
         return;

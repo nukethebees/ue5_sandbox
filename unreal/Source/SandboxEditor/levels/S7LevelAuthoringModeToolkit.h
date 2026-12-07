@@ -26,6 +26,7 @@ class FS7LevelAuthoringModeToolkit final : public FModeToolkit {
     auto create_document() -> FReply;
     void commit_script_id(FText const& text, ETextCommit::Type commit);
     auto link_script() -> FReply;
+    auto unlink_script() -> FReply;
     auto open_script_editor() -> FReply;
     auto rebuild_scene() -> FReply;
     auto force_rebuild_scene() -> FReply;

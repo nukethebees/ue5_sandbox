@@ -12,6 +12,9 @@ class ULevel;
 namespace ioj::editor {
 SANDBOXEDITOR_API auto find_level_authoring_document(ULevel const& level)
     -> S7AuthoringResult<AS7LevelAuthoringDocument*>;
+SANDBOXEDITOR_API auto find_linked_level_document(ULevel const& level)
+    -> S7AuthoringResult<AS7LevelAuthoringDocument*>;
+SANDBOXEDITOR_API void unlink_s7_level(AS7LevelAuthoringDocument& document);
 enum class LevelSetup { Create, Link };
 SANDBOXEDITOR_API auto
     set_up_s7_level(ULevel& level, LevelSetup operation, FString source_path = {})

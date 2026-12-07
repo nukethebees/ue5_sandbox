@@ -127,6 +127,8 @@ void US7LevelAuthoringMode::ActorSelectionChangeNotify() {
 
 void US7LevelAuthoringMode::PostUndo() {
     Super::PostUndo();
+    refresh_document();
+    refresh_collision_preview();
     notify_changed();
 }
 
@@ -264,7 +266,7 @@ void US7LevelAuthoringMode::refresh_document() {
         return;
     }
     auto const previous_document{document_};
-    auto const found{find_level_authoring_document(*level)};
+    auto const found{find_linked_level_document(*level)};
     document_ = found ? *found : nullptr;
     if (!found) {
         UE_LOG(LogS7LevelAuthoring, Warning, TEXT("%s"), *found.error());
@@ -535,6 +537,24 @@ void US7LevelAuthoringMode::link_script() {
     UE_LOG(LogS7LevelAuthoring, Display, TEXT("Linked %s."), *document_->source_path);
     refresh_collision_preview();
     notify_changed();
+}
+
+void US7LevelAuthoringMode::unlink_script() {
+    refresh_document();
+    if (!document_.IsValid()) {
+        UE_LOG(LogS7LevelAuthoring, Display, TEXT("This map has no linked level script."));
+        return;
+    }
+
+    auto const previous{document_->source_path};
+    unlink_s7_level(*document_);
+    refresh_document();
+    refresh_collision_preview();
+    notify_changed();
+    UE_LOG(LogS7LevelAuthoring,
+           Display,
+           TEXT("Unlinked %s from this map. Save the map to keep this change."),
+           *previous);
 }
 
 void US7LevelAuthoringMode::open_script_editor() {

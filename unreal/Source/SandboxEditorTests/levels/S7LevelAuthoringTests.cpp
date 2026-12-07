@@ -902,10 +902,41 @@ TEST_CLASS(S7LevelAuthoring, "Sandbox.UnitTests")
         FAutomationEditorCommonUtils::CreateNewMap();
         if (TestRunner->TestTrue(TEXT("Reopen failed export"),
                                  FEditorFileUtils::LoadMap(filename))) {
-            auto loaded{ioj::editor::find_level_authoring_document(
-                *GEditor->GetEditorWorldContext().World()->PersistentLevel)};
-            TestRunner->TestTrue(TEXT("Reopen retains pending edits"),
-                                 loaded && *loaded && (*loaded)->needs_export);
+            world = GEditor->GetEditorWorldContext().World();
+            auto& level{*world->PersistentLevel};
+            auto loaded{ioj::editor::find_level_authoring_document(level)};
+            if (!TestRunner->TestTrue(TEXT("Reopen retains pending edits"),
+                                      loaded && *loaded && (*loaded)->needs_export)) {
+                return;
+            }
+
+            auto* const outpost{binding(**loaded, TEXT("outpost"))->actor.Get()};
+            ioj::editor::unlink_s7_level(**loaded);
+            TestRunner->TestTrue(TEXT("Unlink keeps the placed outpost"), IsValid(outpost));
+            TestRunner->TestFalse(TEXT("Detached map cannot launch its former script"),
+                                  ioj::editor::prepare_staged_level(**loaded).has_value());
+            if (!TestRunner->TestTrue(TEXT("Save the detached map"),
+                                      FEditorFileUtils::SaveMap(world, filename))) {
+                return;
+            }
+            FString after_unlink;
+            TestRunner->TestTrue(
+                TEXT("Saving after unlink preserves the old scene file"),
+                FFileHelper::LoadFileToString(after_unlink, *fixture->generated_path) &&
+                    after_unlink == saved);
+            FAutomationEditorCommonUtils::CreateNewMap();
+            if (!TestRunner->TestTrue(TEXT("Reopen the detached map"),
+                                      FEditorFileUtils::LoadMap(filename))) {
+                return;
+            }
+            auto& detached{*GEditor->GetEditorWorldContext().World()->PersistentLevel};
+            auto link{ioj::editor::find_linked_level_document(detached)};
+            TestRunner->TestTrue(TEXT("The saved map stays unlinked"), link && !*link);
+            FTemporarySourceDirectory new_script;
+            auto created{ioj::editor::set_up_s7_level(
+                detached, ioj::editor::LevelSetup::Create, new_script.root())};
+            TestRunner->TestTrue(TEXT("Create attaches a new script to the existing placements"),
+                                 created && binding(**created, TEXT("outpost")));
         }
     }
 

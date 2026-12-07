@@ -83,6 +83,15 @@ struct FS7LevelAuthoringModeToolkitBuilder {
                                                          "Use an existing level script for this "
                                                          "map and configure Play."))
                                   .OnClicked(&self_, &ThisClass::link_script)]] +
+                    SandboxUI::Slate::vbox_auto_slot(FMargin{2.0f})
+                        [SNew(SButton)
+                             .Text(NSLOCTEXT(
+                                 "FS7LevelAuthoringModeToolkit", "Unlink", "Unlink Level Script"))
+                             .ToolTipText(NSLOCTEXT("FS7LevelAuthoringModeToolkit",
+                                                    "UnlinkTooltip",
+                                                    "Disconnect this map from its script. Keep the "
+                                                    "script files, placed actors and viewpoint."))
+                             .OnClicked(&self_, &ThisClass::unlink_script)] +
                     SandboxUI::Slate::vbox_auto_slot()
                         [SNew(SHorizontalBox) +
                          SandboxUI::Slate::hbox_fill_slot(1.0f, FMargin{2.0f})

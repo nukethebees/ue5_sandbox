@@ -31,6 +31,9 @@
               (loc "FS7LevelAuthoringModeToolkit" "CreateTooltip" "Create a level script and scene file for this map, link them, and configure Play.") create_document)
             (authoring-action "Link" "Link Existing Script"
               (loc "FS7LevelAuthoringModeToolkit" "LinkTooltip" "Use an existing level script for this map and configure Play.") link_script))
+          (auto :padding 2
+            (authoring-action "Unlink" "Unlink Level Script"
+              (loc "FS7LevelAuthoringModeToolkit" "UnlinkTooltip" "Disconnect this map from its script. Keep the script files, placed actors and viewpoint.") unlink_script))
           (authoring-row
             (authoring-action "Rebuild" "Rebuild Scene from Script"
               (loc "FS7LevelAuthoringModeToolkit" "RebuildTooltip" "Reload saved placements and viewpoint. Pending scene edits block rebuild. See the Output Log.") rebuild_scene)
