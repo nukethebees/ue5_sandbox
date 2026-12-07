@@ -41,3 +41,7 @@ coj benchmark tracy-report --trace .local/benchmarks/run.tracy --filter "Benchma
 ```
 
 Run the report again with a subsystem `--filter` and the interval's `--from-seconds` and `--to-seconds`. Compare the same window and workload for subsystem probes and full ticks.
+
+In Tracy's **Plots**, `Process/Working set` shows RAM resident for the whole Windows process. `Process/Private commit` shows privately committed bytes, including pages that Windows may have paged out. Both include memory outside the game allocators. They overlap, so read them separately. The simulation samples Windows at most four times a second at tick boundaries while connected. The two `Process/Peak` plots include earlier process-lifetime spikes.
+
+`Simulation/Game memory live` and `Simulation/Game memory peak` cover the simulation root allocator, including its arena backing. `Simulation/Scratch requested per tick` adds up scratch requests during each tick, even when the same memory was reused. `Simulation/Scratch overflows total` counts allocations served by the upstream allocator since level creation.

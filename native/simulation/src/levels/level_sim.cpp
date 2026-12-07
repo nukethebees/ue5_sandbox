@@ -547,8 +547,7 @@ void LevelSim::advance_tick(float const tick_period) {
             damage_queue_.reset();
         }
     }
-    memory_manager_.tick_memory().reset();
-    memory_manager_.phase_memory().reset();
+    memory_manager_.finish_tick();
 }
 
 /* **************************************** */

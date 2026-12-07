@@ -26,6 +26,7 @@ class LevelMemoryManager {
     auto tick_memory() const noexcept -> FrameMemoryResource const& { return tick_memory_; }
     auto phase_memory() noexcept -> FrameMemoryResource& { return phase_memory_; }
     auto phase_memory() const noexcept -> FrameMemoryResource const& { return phase_memory_; }
+    void finish_tick();
 
   private:
     GameMemory game_memory_;
