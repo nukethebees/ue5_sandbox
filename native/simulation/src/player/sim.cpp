@@ -133,7 +133,7 @@ void Sim::prepare_tick(float const dt, EntityTables& tables, SimClock const& clo
 void Sim::think(float const dt, PlayerEvents& events) {
     planned_state_ = {physical_state(), controller_, resources_, presentation_};
     auto& state{planned_state_};
-    SANDBOX_PROFILE_SCOPE("PlayerShipSim::think");
+    SANDBOX_PROFILE_PHASE("PlayerShipSim::think");
 
     apply_inputs(state, events);
     update_boost_brake(dt, state, events);
@@ -202,7 +202,7 @@ void Sim::apply_inputs(PlayerSimulationState& state, PlayerEvents& events) {
     input_queue_.clear_events();
 }
 void Sim::generate_fire_commands(double const dt) {
-    SANDBOX_PROFILE_SCOPE("PlayerShipSim::generate_fire_commands");
+    SANDBOX_PROFILE_PHASE("PlayerShipSim::generate_fire_commands");
     if (laser_firing_mode == LaserFiringState::idle) {
         fire_volleys_ = {};
         return;

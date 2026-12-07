@@ -55,12 +55,12 @@ void Sim::prepare_tick(float const, EntityTables& tables, SimClock const& clock)
 
 // Thinking
 void Sim::think(float const dt) {
-    SANDBOX_PROFILE_SCOPE("spinners::Sim::think");
+    SANDBOX_PROFILE_PHASE("spinners::Sim::think");
 
     planned_yaw_delta_ = dt * config_.yaw_rotation_speed_degrees;
 }
 void Sim::generate_fire_commands(ThinkingInputs const inputs) {
-    SANDBOX_PROFILE_SCOPE("spinners::Sim::generate_fire_commands");
+    SANDBOX_PROFILE_PHASE("spinners::Sim::generate_fire_commands");
 
     fire_lasers(inputs);
 }

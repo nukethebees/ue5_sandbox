@@ -37,6 +37,8 @@ python tools/benchmarks/guarded_tracy.py --level LevelScripts/SixFactionStress/S
 
 For a matched Development capture, build `cmake --build out/build/development --target stage`, use `--configuration Development`, and choose another output directory. Development also accepts `--insights` to record `battle.utrace`. The default `headless` mode uses the native fixed-step runner.
 
+In a guarded Tracy capture, expand **Thinking** to see TaskManager allocation on its scheduled ticks and each entity type’s thinking and firing passes. Expand **fighters::Sim::think** for instructions, target updates, attack positioning and navigation. These zones time whole batches. Individual spatial queries and allocation events are available in detailed captures.
+
 ## Capture a native Tracy trace
 
 For a guarded Windows run, build `native-simulation-benchmark`, then use a new output directory:

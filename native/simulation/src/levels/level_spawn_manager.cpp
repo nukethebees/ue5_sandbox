@@ -10,6 +10,7 @@
 #include <ioj/sim/levels/level_entity_ref.h>
 #include <ioj/sim/levels/level_event_manager.h>
 #include <ioj/sim/levels/spawn_context.h>
+#include <ioj/sim/profiling.h>
 #include <ioj/sim/repair_craft/sim.h>
 #include <ioj/sim/spinners/spawn_interface.h>
 #include <ioj/sim/turrets/spawn_interface.h>
@@ -162,6 +163,7 @@ void LevelSpawnManager::queue_fighter_spawns(
     OrientationTable const& orientations,
     std::span<EntityInstanceHandle const> const capital_handles,
     collision::EntityAABBs const& bounds) {
+    SANDBOX_PROFILE_PHASE("LevelSpawnManager::queue_fighter_spawns");
     std::erase_if(fighter_spawn_sources_, [capital_handles](FighterSpawnSource const& source) {
         return !capital_handles[source.capital_id.index()].is_valid();
     });

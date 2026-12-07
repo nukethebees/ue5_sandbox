@@ -11,6 +11,7 @@
 #include <ioj/sim/entities/entity_tables.h>
 #include <ioj/sim/levels/spawn_context.h>
 #include <ioj/sim/phase_checks.h>
+#include <ioj/sim/profiling.h>
 #include <ioj/sim/tasks/task_manager.h>
 #include <ioj/vector_value_math.h>
 
@@ -55,6 +56,7 @@ void Sim::publish(EntityTables& tables) const {
 }
 
 void Sim::think(EntityTables& tables, tasks::TaskManager const& manager, Health const ceiling) {
+    SANDBOX_PROFILE_PHASE("repair_craft::Sim::think");
     auto const rows{entities_.view()};
     auto const ids{rows.entity_ids()};
     auto const targets{rows.target_ids()};

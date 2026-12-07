@@ -191,11 +191,12 @@ void Sim::prepare_tick(EntityTables& tables, SimClock const& clock) {
 void Sim::think(ThinkingInputs const inputs) {
     assert(is_lookup_allowed(inputs.clock));
 
-    SANDBOX_PROFILE_SCOPE("turrets::Sim::think");
+    SANDBOX_PROFILE_PHASE("turrets::Sim::think");
     perform_search(inputs);
     refresh_target_data(inputs);
 }
 void Sim::refresh_target_data(ThinkingInputs const inputs) {
+    SANDBOX_PROFILE_PHASE("turrets::Sim::refresh_target_data");
     auto* const scratch_resource{&inputs.scratch_resource};
 
     auto const entities{entities_.view()};
@@ -216,7 +217,7 @@ void Sim::refresh_target_data(ThinkingInputs const inputs) {
     }
 }
 void Sim::generate_fire_commands(ThinkingInputs const inputs) {
-    SANDBOX_PROFILE_SCOPE("turrets::Sim::generate_fire_commands");
+    SANDBOX_PROFILE_PHASE("turrets::Sim::generate_fire_commands");
 
     FrameArray<std::uint32_t> projectile_rows{&inputs.scratch_resource};
     FrameArray<std::uint32_t> beam_rows{&inputs.scratch_resource};
@@ -281,7 +282,7 @@ auto Sim::num_instances() const noexcept -> std::uint32_t {
 // Searching
 /* **************************************** */
 void Sim::perform_search(ThinkingInputs const inputs) {
-    SANDBOX_PROFILE_SCOPE("turrets::Sim::perform_search");
+    SANDBOX_PROFILE_PHASE("turrets::Sim::perform_search");
 
     auto const n_turrets{num_instances()};
     if (n_turrets == 0) {
@@ -423,7 +424,7 @@ void Sim::perform_search_on_slice(std::uint32_t const begin,
 void Sim::fire_projectiles(ThinkingInputs const inputs, std::span<std::uint32_t const> rows) {
     auto* const scratch_resource{&inputs.scratch_resource};
 
-    SANDBOX_PROFILE_SCOPE("turrets::Sim::fire_projectiles");
+    SANDBOX_PROFILE_PHASE("turrets::Sim::fire_projectiles");
 
     auto const count{static_cast<std::uint32_t>(rows.size())};
     FrameArray<std::uint32_t> candidate_indices{scratch_resource};
@@ -518,6 +519,7 @@ void Sim::fire_projectiles(ThinkingInputs const inputs, std::span<std::uint32_t 
     }
 }
 void Sim::submit_beams(ThinkingInputs const inputs, std::span<std::uint32_t const> rows) {
+    SANDBOX_PROFILE_PHASE("turrets::Sim::submit_beams");
     auto const entities{entities_.view()};
     auto const targets{entities.target_ids()};
     auto const muzzles{entities.view_fire_point_locations().resolve()};
