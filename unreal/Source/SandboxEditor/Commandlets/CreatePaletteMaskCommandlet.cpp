@@ -1,12 +1,15 @@
 #include "SandboxEditor/Commandlets/CreatePaletteMaskCommandlet.h"
 
+#include "SandboxShaders/Materials/MaterialExpressionRGBPaletteMask.h"
+
 #include <AssetRegistry/AssetRegistryModule.h>
 #include <Containers/StaticArray.h>
 #include <Engine/Texture2D.h>
 #include <Kismet2/EnumEditorUtils.h>
 #include <MaterialEditingLibrary.h>
 #include <Materials/Material.h>
-#include <Materials/MaterialExpressionCustom.h>
+#include <Materials/MaterialExpressionAppendVector.h>
+#include <Materials/MaterialExpressionConstant.h>
 #include <Materials/MaterialExpressionFunctionInput.h>
 #include <Materials/MaterialExpressionFunctionOutput.h>
 #include <Materials/MaterialExpressionMaterialFunctionCall.h>
@@ -64,32 +67,10 @@ T* parameter(UMaterialFunction& function,
     return result;
 }
 
-struct Pin {
-    TCHAR const* name;
-    Expr* source;
-};
-
-Expr* calculation(UMaterialFunction& function,
-                  TCHAR const* title,
-                  TCHAR const* code,
-                  ECustomMaterialOutputType type,
-                  std::initializer_list<Pin> pins) {
-    auto* expr{node<UMaterialExpressionCustom>(function)};
-    expr->Description = title;
-    expr->Code = code;
-    expr->OutputType = type;
-    expr->Inputs.Reset();
-    for (auto pin : pins) {
-        auto& input{expr->Inputs.AddDefaulted_GetRef()};
-        input.InputName = pin.name;
-        input.Input.Connect(0, pin.source);
-    }
-    return expr;
-}
-
 struct Region {
-    Expr* colour{};
-    Expr* emission{};
+    Expr* slot{};
+    Expr* intensity{};
+    Expr* compensation{};
     Expr* metallic{};
     Expr* roughness{};
     Expr* specular{};
@@ -119,11 +100,8 @@ Palette make_palette(UMaterialFunction& function) {
     return palette;
 }
 
-Region make_region(UMaterialFunction& function,
-                   FString const& channel,
-                   int32 index,
-                   Palette const& palette,
-                   UEnum& choices) {
+Region
+    make_region(UMaterialFunction& function, FString const& channel, int32 index, UEnum& choices) {
     FString const group{TEXT("Region ") + channel};
     auto const scalar{[&](TCHAR const* label, float value, int32 order) {
         auto* result{parameter<UMaterialExpressionScalarParameter>(
@@ -136,14 +114,7 @@ Region make_region(UMaterialFunction& function,
     selector->ControlType = EMaterialScalarParameterControlType::Enumeration;
     selector->Enumeration = &choices;
     Region region{};
-    region.colour = calculation(function,
-                                TEXT("Palette colour"),
-                                TEXT("return Slot < 0.5 ? First : (Slot < 1.5 ? Second : Third);"),
-                                CMOT_Float3,
-                                {{TEXT("Slot"), selector},
-                                 {TEXT("First"), palette[0]},
-                                 {TEXT("Second"), palette[1]},
-                                 {TEXT("Third"), palette[2]}});
+    region.slot = selector;
     region.metallic = scalar(TEXT("Metallic"), 0.f, 1);
     region.roughness = scalar(TEXT("Roughness"), 0.5f, 2);
     region.specular = scalar(TEXT("Specular"), 0.5f, 3);
@@ -151,25 +122,12 @@ Region make_region(UMaterialFunction& function,
     auto* intensity{scalar(TEXT("Emissive Intensity"), 0.f, 5)};
     intensity->SliderMax = 0.f;
     auto* compensation{scalar(TEXT("Compensation"), 1.f, 7)};
-    auto* corrected{calculation(
-        function,
-        TEXT("Luminance-compensated emission"),
-        TEXT("float Y = dot(Colour, float3(0.2126, 0.7152, 0.0722));\n")
-            TEXT("return Colour * Intensity / pow(max(Y, 0.0001), saturate(Compensation));"),
-        CMOT_Float3,
-        {{TEXT("Colour"), region.colour},
-         {TEXT("Intensity"), intensity},
-         {TEXT("Compensation"), compensation}})};
-    auto* direct{calculation(function,
-                             TEXT("Emission"),
-                             TEXT("return Colour * Intensity;"),
-                             CMOT_Float3,
-                             {{TEXT("Colour"), region.colour}, {TEXT("Intensity"), intensity}})};
     auto* normalise{parameter<UMaterialExpressionStaticSwitchParameter>(
         function, channel + TEXT(" Normalise Emission"), group, 6)};
-    normalise->A.Connect(0, corrected);
-    normalise->B.Connect(0, direct);
-    region.emission = normalise;
+    normalise->A.Connect(0, compensation);
+    normalise->B.Connect(0, node<UMaterialExpressionConstant>(function));
+    region.intensity = intensity;
+    region.compensation = normalise;
     return region;
 }
 
@@ -182,66 +140,45 @@ void make_function(UMaterialFunction& function, UEnum& choices) {
     mask->InputType = FunctionInput_Vector3;
     mask->bUsePreviewValueAsDefault = true;
     mask->PreviewValue = FVector4f{0.f, 0.f, 0.f, 0.f};
-    auto* weights{calculation(function,
-                              TEXT("Region coverage"),
-                              TEXT("float3 m = saturate(MaskRGB);\n")
-                                  TEXT("float red = step(max(m.g, m.b), m.r);\n")
-                                      TEXT("float green = (1.0 - red) * step(m.b, m.g);\n")
-                                          TEXT("return m * float3(red, green, 1.0 - red - green);"),
-                              CMOT_Float3,
-                              {{TEXT("MaskRGB"), mask}})};
     auto const palette{make_palette(function)};
-    auto const r{make_region(function, TEXT("R"), 0, palette, choices)};
-    auto const g{make_region(function, TEXT("G"), 1, palette, choices)};
-    auto const b{make_region(function, TEXT("B"), 2, palette, choices)};
+    auto const r{make_region(function, TEXT("R"), 0, choices)};
+    auto const g{make_region(function, TEXT("G"), 1, choices)};
+    auto const b{make_region(function, TEXT("B"), 2, choices)};
     auto* base{parameter<UMaterialExpressionVectorParameter>(
         function, TEXT("Base Surface Colour"), TEXT("Base Surface"), 0)};
     base->DefaultValue = FLinearColor{0.18f, 0.18f, 0.18f, 1.f};
-    auto const output{[&](TCHAR const* name, Expr* source, int32 order) {
+    auto* expression{node<UMaterialExpressionRGBPaletteMask>(function)};
+    expression->MaskRGB.Connect(0, mask);
+    expression->BaseSurface.Connect(0, base);
+    expression->Colour1.Connect(0, palette[0]);
+    expression->Colour2.Connect(0, palette[1]);
+    expression->Colour3.Connect(0, palette[2]);
+
+    auto const pack{[&](FExpressionInput& pin, Expr* Region::* member) {
+        auto* rg{node<UMaterialExpressionAppendVector>(function)};
+        rg->A.Connect(0, r.*member);
+        rg->B.Connect(0, g.*member);
+        auto* rgb{node<UMaterialExpressionAppendVector>(function)};
+        rgb->A.Connect(0, rg);
+        rgb->B.Connect(0, b.*member);
+        pin.Connect(0, rgb);
+    }};
+    pack(expression->PaletteSlots, &Region::slot);
+    pack(expression->Intensities, &Region::intensity);
+    pack(expression->Compensations, &Region::compensation);
+    pack(expression->Metallic, &Region::metallic);
+    pack(expression->Roughness, &Region::roughness);
+    pack(expression->Specular, &Region::specular);
+    pack(expression->OpacityMask, &Region::opacity);
+
+    auto const& outputs{expression->GetOutputs()};
+    for (int32 i{}; i < outputs.Num(); ++i) {
         auto* result{node<UMaterialExpressionFunctionOutput>(function)};
-        result->OutputName = name;
-        result->SortPriority = order;
-        result->A.Connect(0, source);
-    }};
-    auto* colour{calculation(
-        function,
-        TEXT("Surface colour"),
-        TEXT("return Base * saturate(1.0 - W.r - W.g - W.b) + W.r * R + W.g * G + W.b * B;"),
-        CMOT_Float3,
-        {{TEXT("Base"), base},
-         {TEXT("W"), weights},
-         {TEXT("R"), r.colour},
-         {TEXT("G"), g.colour},
-         {TEXT("B"), b.colour}})};
-    output(TEXT("Base Colour"), colour, 0);
-    auto* emission{calculation(function,
-                               TEXT("Masked emission"),
-                               TEXT("return W.r * R + W.g * G + W.b * B;"),
-                               CMOT_Float3,
-                               {{TEXT("W"), weights},
-                                {TEXT("R"), r.emission},
-                                {TEXT("G"), g.emission},
-                                {TEXT("B"), b.emission}})};
-    output(TEXT("Emissive"), emission, 1);
-    auto const surface{[&](TCHAR const* name, Expr* Region::* member, float neutral, int32 order) {
-        auto const code{FString::Printf(
-            TEXT("return dot(W, float3(R,G,B)) + %.1f * saturate(1.0 - W.r - W.g - W.b);"),
-            neutral)};
-        output(name,
-               calculation(function,
-                           name,
-                           *code,
-                           CMOT_Float1,
-                           {{TEXT("W"), weights},
-                            {TEXT("R"), r.*member},
-                            {TEXT("G"), g.*member},
-                            {TEXT("B"), b.*member}}),
-               order);
-    }};
-    surface(TEXT("Metallic"), &Region::metallic, 0.f, 2);
-    surface(TEXT("Roughness"), &Region::roughness, 0.5f, 3);
-    surface(TEXT("Specular"), &Region::specular, 0.5f, 4);
-    surface(TEXT("Opacity Mask"), &Region::opacity, 1.f, 5);
+        result->OutputName = outputs[i].OutputName;
+        result->SortPriority = i;
+        result->A.Connect(i, expression);
+    }
+
     Library::LayoutMaterialFunctionExpressions(&function);
     Library::UpdateMaterialFunction(&function);
 }
