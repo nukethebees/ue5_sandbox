@@ -4,6 +4,7 @@
 #include "economic_valuation.h"
 #include <ioj/enum_array.h>
 #include <ioj/enum_traits.h>
+#include <ioj/parallel_for.h>
 #include <ioj/require.h>
 #include <ioj/sim/capital_ships/sim.h>
 #include <ioj/sim/collision/spatial_query_manager.h>
@@ -755,64 +756,151 @@ void plan_economic_guards(TaskAllocationContext ctx,
     }
 }
 
-void plan_squad_orders(std::span<FighterSquad const> squads,
-                       std::span<KillObjectiveId const> previous,
+struct RankedObjective {
+    std::size_t index;
+    double priority;
+};
+
+struct SquadToPlan {
+    std::size_t index;
+    KillObjective* previous;
+};
+
+struct TeamAttackWork {
+    explicit TeamAttackWork(std::pmr::memory_resource& scratch)
+        : squads{&scratch}
+        , heap{&scratch} {}
+    std::pmr::vector<SquadToPlan> squads;
+    std::pmr::vector<RankedObjective> heap;
+};
+
+auto prepare_attack_work(std::span<FighterSquad const> squads,
+                         std::span<KillObjectiveId const> previous,
+                         std::span<KillObjective> objectives,
+                         std::pmr::memory_resource& scratch) {
+    auto work{make_enum_array<Team>([&scratch] { return TeamAttackWork{scratch}; })};
+    // group_objectives emits entity objectives in ID order, followed by squads in slot order.
+    auto const squad_begin{std::ranges::partition_point(
+        objectives, [](KillObjective const& o) { return o.id.entity.is_valid(); })};
+    auto const count{squads.size()};
+    for (std::size_t i{}; i < count; ++i) {
+        if (squads[i].count == 0) {
+            continue;
+        }
+        auto const id{previous[i]};
+        KillObjective* retained{};
+        if (id.entity.is_valid()) {
+            auto found{std::lower_bound(
+                objectives.begin(),
+                squad_begin,
+                id.entity,
+                [](KillObjective const& o, EntityId entity) { return o.id.entity < entity; })};
+            if (found != squad_begin && found->id == id) {
+                retained = &*found;
+            }
+        } else if (id.squad != std::dynamic_extent) {
+            auto found{std::lower_bound(
+                squad_begin,
+                objectives.end(),
+                id.squad,
+                [](KillObjective const& o, std::size_t slot) { return o.id.squad < slot; })};
+            if (found != objectives.end() && found->id == id) {
+                retained = &*found;
+            }
+        }
+        work[squads[i].team].squads.push_back({i, retained});
+    }
+    for (auto& team : work) {
+        if (!team.squads.empty()) {
+            team.heap.reserve(objectives.size());
+        }
+    }
+    return work;
+}
+
+void plan_squad_orders(TeamArray<TeamAttackWork>& work,
+                       std::span<FighterSquad const> squads,
                        std::span<KillObjective> objectives,
                        std::span<GuardOrder const> guards,
                        std::span<KillObjective*> plan,
                        AttackTier tier,
                        EnumArray<double, Team, Team> const& aggression_multipliers,
                        TeamRelationships const& relationships) {
-    auto const squad_count{squads.size()};
-    {
-        SANDBOX_PROFILE_PHASE("TaskManager/Retain squad orders");
-        for (std::size_t index{}; index < squad_count; ++index) {
-            auto const& squad{squads[index]};
-            if (squad.count == 0 || plan[index] || guards[index].cell != std::dynamic_extent ||
-                previous[index] == KillObjectiveId{}) {
+    auto const teams{EnumTraits<Team>::values};
+    parallel_for(teams.size(), [&](std::size_t begin, std::size_t end) {
+        for (auto t{begin}; t < end; ++t) {
+            auto const team{teams[t]};
+            auto& batch{work[team]};
+            if (batch.squads.empty()) {
                 continue;
             }
 
-            auto const objective{
-                std::ranges::find(objectives, previous[index], &KillObjective::id)};
-            if (objective != objectives.end() &&
-                objective->needs_force(squad.team, tier, relationships)) {
-                plan[index] = &*objective;
-                objective->committed[squad.team] += squad.count * entity_force[EntityType::Fighter];
-            }
-        }
-    }
-
-    {
-        SANDBOX_PROFILE_PHASE("TaskManager/Fill unassigned squads");
-        for (std::size_t index{}; index < squad_count; ++index) {
-            auto const& squad{squads[index]};
-            if (squad.count == 0 || guards[index].cell != std::dynamic_extent || plan[index]) {
-                continue;
-            }
-
-            double best_priority{};
-            for (auto& objective : objectives) {
-                if (!objective.needs_force(squad.team, tier, relationships)) {
-                    continue;
-                }
-
+            auto const available = [&](std::size_t i) {
+                return !plan[i] && guards[i].cell == std::dynamic_extent;
+            };
+            auto const assign = [&](std::size_t i, KillObjective& objective) {
+                plan[i] = &objective;
+                objective.committed[team] += squads[i].count * entity_force[EntityType::Fighter];
+            };
+            auto const priority = [&](KillObjective const& objective) {
                 auto const multiplier{tier == AttackTier::Scripted
                                           ? 1.
-                                          : aggression_multipliers[squad.team, objective.owner]};
-                auto const priority{static_cast<double>(objective.value(squad.team)) * multiplier /
-                                    (1 + objective.committed[squad.team])};
-                if (priority > best_priority) {
-                    best_priority = priority;
-                    plan[index] = &objective;
+                                          : aggression_multipliers[team, objective.owner]};
+                return static_cast<double>(objective.value(team)) * multiplier /
+                       (1 + objective.committed[team]);
+            };
+            auto const lower_priority = [](RankedObjective const& a, RankedObjective const& b) {
+                return a.priority == b.priority ? a.index > b.index : a.priority < b.priority;
+            };
+
+            bool has_free_squad{};
+            {
+                SANDBOX_PROFILE_PHASE("TaskManager/Retain squad orders");
+                for (auto const entry : batch.squads) {
+                    if (!available(entry.index)) {
+                        continue;
+                    }
+                    if (entry.previous && entry.previous->needs_force(team, tier, relationships)) {
+                        assign(entry.index, *entry.previous);
+                    } else {
+                        has_free_squad = true;
+                    }
                 }
             }
+            if (!has_free_squad) {
+                continue;
+            }
 
-            if (auto* const best{plan[index]}) {
-                best->committed[squad.team] += squad.count * entity_force[EntityType::Fighter];
+            SANDBOX_PROFILE_PHASE("TaskManager/Fill unassigned squads");
+            auto& heap{batch.heap};
+            heap.clear();
+            auto const count{objectives.size()};
+            for (std::size_t i{}; i < count; ++i) {
+                if (objectives[i].needs_force(team, tier, relationships)) {
+                    heap.push_back({i, priority(objectives[i])});
+                }
+            }
+            std::ranges::make_heap(heap, lower_priority);
+            for (auto const entry : batch.squads) {
+                if (heap.empty()) {
+                    break;
+                }
+                if (!available(entry.index)) {
+                    continue;
+                }
+                std::ranges::pop_heap(heap, lower_priority);
+                auto& best{heap.back()};
+                auto& objective{objectives[best.index]};
+                assign(entry.index, objective);
+                if (objective.committed[team] < 2 * objective.force) {
+                    best.priority = priority(objective);
+                    std::ranges::push_heap(heap, lower_priority);
+                } else {
+                    heap.pop_back();
+                }
             }
         }
-    }
+    });
 }
 
 auto select_member(KillObjective const& objective,
@@ -953,10 +1041,12 @@ void TaskManager::allocate(TaskAllocationContext const ctx) {
         squad_count, nullptr, &ctx.scratch_resource);
     std::pmr::vector<task_manager_detail::GuardOrder> guards(squad_count, &ctx.scratch_resource);
     using task_manager_detail::AttackTier;
+    auto work{task_manager_detail::prepare_attack_work(
+        squads, squad_orders_, objectives, ctx.scratch_resource)};
     {
         SANDBOX_PROFILE_PHASE("TaskManager/Assign scripted objectives");
-        task_manager_detail::plan_squad_orders(squads,
-                                               squad_orders_,
+        task_manager_detail::plan_squad_orders(work,
+                                               squads,
                                                objectives,
                                                guards,
                                                plan,
@@ -975,8 +1065,8 @@ void TaskManager::allocate(TaskAllocationContext const ctx) {
                                               economic_stats_);
     {
         SANDBOX_PROFILE_PHASE("TaskManager/Assign shipments");
-        task_manager_detail::plan_squad_orders(squads,
-                                               squad_orders_,
+        task_manager_detail::plan_squad_orders(work,
+                                               squads,
                                                objectives,
                                                guards,
                                                plan,
@@ -986,8 +1076,8 @@ void TaskManager::allocate(TaskAllocationContext const ctx) {
     }
     {
         SANDBOX_PROFILE_PHASE("TaskManager/Assign ordinary targets");
-        task_manager_detail::plan_squad_orders(squads,
-                                               squad_orders_,
+        task_manager_detail::plan_squad_orders(work,
+                                               squads,
                                                objectives,
                                                guards,
                                                plan,
