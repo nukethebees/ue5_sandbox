@@ -61,6 +61,7 @@ TaskManager::TaskManager(std::pmr::memory_resource& resource)
     , influence_grid_{resource}
     , capital_cohesion_{resource}
     , squad_orders_{&resource}
+    , squad_regions_{&resource}
     , squad_flanks_{&resource}
     , economic_guards_{&resource}
     , squad_defence_cells_{&resource}
@@ -760,6 +761,9 @@ struct RankedObjective {
     std::size_t index;
     double priority;
 };
+auto lower_priority(RankedObjective const& a, RankedObjective const& b) -> bool {
+    return a.priority == b.priority ? a.index > b.index : a.priority < b.priority;
+}
 
 struct SquadToPlan {
     std::size_t index;
@@ -849,9 +853,6 @@ void plan_squad_orders(TeamArray<TeamAttackWork>& work,
                 return static_cast<double>(objective.value(team)) * multiplier /
                        (1 + objective.committed[team]);
             };
-            auto const lower_priority = [](RankedObjective const& a, RankedObjective const& b) {
-                return a.priority == b.priority ? a.index > b.index : a.priority < b.priority;
-            };
 
             bool has_free_squad{};
             {
@@ -901,6 +902,222 @@ void plan_squad_orders(TeamArray<TeamAttackWork>& work,
             }
         }
     });
+}
+
+auto attack_region(Vector3d position, Vector3d width) -> AttackRegion {
+    AttackRegion key{};
+    for (std::size_t axis{}; axis < key.size(); ++axis) {
+        key[axis] = static_cast<std::int64_t>(std::floor(position[axis] / width[axis] + .5));
+    }
+    return key;
+}
+
+struct RegionMember {
+    AttackRegion key;
+    std::size_t objective;
+    Vector3d position;
+};
+
+struct AttackFront {
+    AttackRegion key;
+    Vector3d centre{};
+    std::size_t begin{};
+    std::size_t end{};
+};
+
+struct FrontBudget {
+    std::uint64_t demand{};
+    std::uint64_t committed{};
+    std::size_t candidates{};
+};
+
+void plan_ordinary_fronts(TeamArray<TeamAttackWork>& work,
+                          std::span<FighterSquad const> squads,
+                          std::span<KillObjective> objectives,
+                          std::span<GuardOrder const> guards,
+                          std::span<KillObjective*> plan,
+                          std::span<std::optional<AttackRegion>> remembered,
+                          Vector3d width,
+                          EnumArray<double, Team, Team> const& aggression,
+                          TaskAllocationContext ctx) {
+    auto const& locations{ctx.level.entity_tables().locations};
+    auto const& relationships{ctx.level.relationships()};
+    std::pmr::vector<RegionMember> members{&ctx.scratch_resource};
+    auto const objective_count{objectives.size()};
+    members.reserve(objective_count);
+    for (std::size_t i{}; i < objective_count; ++i) {
+        auto const id{objectives[i].id};
+        auto const position{id.entity.is_valid()
+                                ? locations.const_view(id.entity.entity_type())[id.entity]
+                                : squads[id.squad].centre};
+        members.push_back({attack_region(position, width), i, position});
+    }
+    std::ranges::sort(members, [](RegionMember const& a, RegionMember const& b) {
+        return a.key == b.key ? a.objective < b.objective : a.key < b.key;
+    });
+
+    std::pmr::vector<AttackFront> fronts{&ctx.scratch_resource};
+    std::pmr::vector<std::size_t> objective_fronts(objective_count, &ctx.scratch_resource);
+    for (std::size_t i{}; i < objective_count; ++i) {
+        auto const& member{members[i]};
+        if (fronts.empty() || fronts.back().key != member.key) {
+            fronts.push_back({member.key, {}, i, i});
+        }
+        auto& front{fronts.back()};
+        objective_fronts[member.objective] = fronts.size() - 1;
+        front.centre += member.position;
+        ++front.end;
+    }
+    for (auto& front : fronts) {
+        front.centre = front.centre / static_cast<double>(front.end - front.begin);
+    }
+
+    auto const front_count{fronts.size()};
+    auto const teams{EnumTraits<Team>::values};
+    struct Assignments {
+        std::int64_t retained{};
+        std::int64_t local{};
+        std::int64_t reinforcements{};
+    };
+    TeamArray<Assignments> assignments{};
+    auto budgets{make_enum_array<Team>([&ctx, front_count] {
+        return std::pmr::vector<FrontBudget>(front_count, &ctx.scratch_resource);
+    })};
+    parallel_for(teams.size(), [&](std::size_t begin, std::size_t end) {
+        for (auto t{begin}; t < end; ++t) {
+            auto const team{teams[t]};
+            auto& batch{work[team]};
+            if (batch.squads.empty()) {
+                continue;
+            }
+
+            auto& budget{budgets[team]};
+            auto& ranks{batch.heap};
+            ranks.resize(objective_count);
+            auto const score = [&](KillObjective const& o) {
+                return static_cast<double>(o.value(team)) * aggression[team, o.owner] /
+                       (1 + o.committed[team]);
+            };
+            for (std::size_t f{}; f < front_count; ++f) {
+                auto const& front{fronts[f]};
+                for (auto i{front.begin}; i < front.end; ++i) {
+                    auto const index{members[i].objective};
+                    auto const& o{objectives[index]};
+                    if (o.needs_force(team, AttackTier::Ordinary, relationships)) {
+                        budget[f].demand += 2ull * o.force;
+                        ranks[front.begin + budget[f].candidates++] = {index, 0.};
+                    }
+                }
+            }
+
+            auto const find_front = [&](AttackRegion const& key) {
+                auto it{std::ranges::lower_bound(fronts, key, {}, &AttackFront::key)};
+                return it != fronts.end() && it->key == key
+                         ? static_cast<std::size_t>(it - fronts.begin())
+                         : front_count;
+            };
+            auto const assign = [&](std::size_t squad, std::size_t f, KillObjective& objective) {
+                auto const force{squads[squad].count * entity_force[EntityType::Fighter]};
+                plan[squad] = &objective;
+                remembered[squad] = fronts[f].key;
+                budget[f].committed += force;
+                objective.committed[team] += force;
+            };
+
+            // Keep a live target while it stays in the squad's front and the front needs force.
+            for (auto const entry : batch.squads) {
+                auto const i{entry.index};
+                if (plan[i] || guards[i].cell != std::dynamic_extent) {
+                    remembered[i].reset();
+                    continue;
+                }
+                auto* o{entry.previous};
+                if (!remembered[i] || !o || o->tier(team) != AttackTier::Ordinary ||
+                    !relationships.hostile(team, o->owner) || o->value(team) <= 0) {
+                    continue;
+                }
+                auto const f{objective_fronts[static_cast<std::size_t>(o - objectives.data())]};
+                if (*remembered[i] == fronts[f].key && budget[f].committed < budget[f].demand) {
+                    assign(i, f, *o);
+                    ++assignments[team].retained;
+                }
+            }
+
+            auto const heap_at = [&](std::size_t f) {
+                return std::span{ranks}.subspan(fronts[f].begin, budget[f].candidates);
+            };
+            for (std::size_t f{}; f < front_count; ++f) {
+                auto heap{heap_at(f)};
+                for (auto& ranked : heap) {
+                    ranked.priority = score(objectives[ranked.index]);
+                }
+                std::ranges::make_heap(heap, lower_priority);
+            }
+            auto const send = [&](std::size_t i, std::size_t f) {
+                auto heap{heap_at(f)};
+                std::ranges::pop_heap(heap, lower_priority);
+                auto& ranked{heap.back()};
+                auto& o{objectives[ranked.index]};
+                assign(i, f, o);
+                ranked.priority = score(o);
+                std::ranges::push_heap(heap, lower_priority);
+            };
+
+            // Fill locally first. One squad in eight stays available for reinforcement.
+            for (auto const entry : batch.squads) {
+                auto const i{entry.index};
+                if (plan[i] || guards[i].cell != std::dynamic_extent) {
+                    continue;
+                }
+                auto const key{remembered[i].value_or(attack_region(squads[i].centre, width))};
+                auto const f{find_front(key)};
+                if ((remembered[i] || i % 8 != 7) && f < front_count &&
+                    budget[f].committed < budget[f].demand) {
+                    send(i, f);
+                    ++assignments[team].local;
+                }
+            }
+            for (auto const entry : batch.squads) {
+                auto const i{entry.index};
+                if (plan[i] || guards[i].cell != std::dynamic_extent) {
+                    continue;
+                }
+                double best_score{};
+                auto best{front_count};
+                for (std::size_t f{}; f < front_count; ++f) {
+                    auto const& b{budget[f]};
+                    if (b.committed >= b.demand) {
+                        continue;
+                    }
+                    auto const delta{fronts[f].centre - squads[i].centre};
+                    auto const distance_squared{size_squared(Vector3d{
+                        delta.x() / width.x(), delta.y() / width.y(), delta.z() / width.z()})};
+                    auto const unmet{static_cast<double>(b.demand - b.committed) /
+                                     static_cast<double>(b.demand)};
+                    auto const bid{heap_at(f).front().priority * unmet / (1. + distance_squared)};
+                    if (bid > best_score) {
+                        best_score = bid;
+                        best = f;
+                    }
+                }
+                if (best != front_count) {
+                    send(i, best);
+                    ++assignments[team].reinforcements;
+                } else {
+                    remembered[i].reset();
+                }
+            }
+        }
+    });
+    Assignments total{};
+    for (auto const& team : assignments) {
+        total.retained += team.retained;
+        total.local += team.local;
+        total.reinforcements += team.reinforcements;
+    }
+    profiling::plot("Ordinary fronts/Retained target", total.retained);
+    profiling::plot("Ordinary fronts/Local or remembered assignment", total.local);
+    profiling::plot("Ordinary fronts/Reinforcement assignment", total.reinforcements);
 }
 
 auto select_member(KillObjective const& objective,
@@ -1035,6 +1252,7 @@ void TaskManager::allocate(TaskAllocationContext const ctx) {
     auto objectives{task_manager_detail::group_objectives(targets, squads, ctx.scratch_resource)};
 
     squad_orders_.resize(squad_count);
+    squad_regions_.resize(squad_count);
     squad_flanks_.resize(squad_count);
     economic_guards_.resize(squad_count);
     std::pmr::vector<task_manager_detail::KillObjective*> plan(
@@ -1076,14 +1294,15 @@ void TaskManager::allocate(TaskAllocationContext const ctx) {
     }
     {
         SANDBOX_PROFILE_PHASE("TaskManager/Assign ordinary targets");
-        task_manager_detail::plan_squad_orders(work,
-                                               squads,
-                                               objectives,
-                                               guards,
-                                               plan,
-                                               AttackTier::Ordinary,
-                                               aggression_multipliers,
-                                               relationships);
+        task_manager_detail::plan_ordinary_fronts(work,
+                                                  squads,
+                                                  objectives,
+                                                  guards,
+                                                  plan,
+                                                  squad_regions_,
+                                                  influence_grid_.cell_size() * 4.,
+                                                  aggression_multipliers,
+                                                  ctx);
     }
     auto const repairs{task_manager_detail::plan_repairs(ctx, targets)};
     std::pmr::vector<task_manager_detail::KillTarget*> selected(

@@ -11,16 +11,19 @@
 #include <ioj/sim/tasks/task_id.h>
 #include <ioj/team_array.h>
 
+#include <array>
 #include <cassert>
 #include <cstddef>
 #include <cstdint>
 #include <initializer_list>
 #include <memory_resource>
+#include <optional>
 #include <span>
 #include <vector>
 
 namespace ioj::sim::tasks {
 struct TaskAllocationContext;
+using AttackRegion = std::array<std::int64_t, 3>;
 
 struct EconomicStats {
     float points_per_minute{};
@@ -154,6 +157,7 @@ class TaskManager {
     InfluenceGrid influence_grid_;
     CapitalCohesion capital_cohesion_;
     std::pmr::vector<KillObjectiveId> squad_orders_;
+    std::pmr::vector<std::optional<AttackRegion>> squad_regions_;
     std::pmr::vector<SquadFlank> squad_flanks_;
     std::pmr::vector<EconomicGuardAssignment> economic_guards_;
     std::pmr::vector<std::size_t> squad_defence_cells_;
