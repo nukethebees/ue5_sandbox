@@ -20,12 +20,13 @@
     (map + front (km-position x (* side depth) z)))
   (define (wing x depth z)
     (entities-at 'fighter team rotation
-      (positions-in-grid (position x depth z) '(25 10 5) (q 150 m))))
+      (positions-in-grid (position x depth z) '(50 10 5) (q 150 m))))
   (append
     (list (entity :id flagship :team team :archetype 'capital-ship
             :position (position 0 5 0) :rotation rotation))
     (entities-at 'capital-ship team rotation
-      (list (position -6 8 1) (position 6 8 -1) (position 0 13 0)))
+      (list (position -6 8 1) (position 6 8 -1) (position 0 13 0)
+            (position 2 5 0) (position -8 8 1) (position 8 8 -1) (position 2 13 0)))
     (wing 0 1 0) (wing 0 1 1.5) (wing -6 4 1) (wing 6 4 -1) (wing 0 10 0)))
 
 (define (battlefront centre team-a flagship-a team-b flagship-b)
@@ -34,7 +35,7 @@
 
 (define level-definition
   (level :id 'six-faction-stress :title "Six-Faction Stress"
-    :description "37,500 fighters and 24 capitals fight on three fronts."
+    :description "75,000 fighters and 48 capitals fight on three fronts."
     :settings (merge-settings defaults
       (settings
         :fighters (fighters :max-live-auto-spawned-fighters 0
