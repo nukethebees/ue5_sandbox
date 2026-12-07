@@ -781,6 +781,7 @@ void TaskManager::allocate(TaskAllocationContext const ctx) {
     auto const& ledger{ctx.level.entity_ledger()};
     auto const& locations{ctx.level.entity_tables().locations};
     influence_grid_.measure(ledger, ctx.level.entity_tables());
+    influence_grid_.update_combat_losses(ledger, ctx.level.relationships(), ctx.level.clock());
     influence_grid_.calculate_influence();
     capital_cohesion_.plan(ctx.level, influence_grid_);
     squads_.reconcile(ledger, locations);

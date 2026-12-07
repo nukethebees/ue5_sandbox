@@ -30,7 +30,8 @@ inline constexpr char const* fields[]{"Population",
                                       "Combat strength",
                                       "Desired fighter strength",
                                       "Protection deficit",
-                                      "Committed defence"};
+                                      "Committed defence",
+                                      "Recent combat losses"};
 static_assert(std::size(fields) == sim::tasks::influence_field_count);
 inline constexpr char const* projections[]{"3D lattice", "XY maximum", "XY sum", "Z slice"};
 inline constexpr double cm_per_km{100000.};

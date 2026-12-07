@@ -5,7 +5,10 @@
 #include <ioj/sim/entities/entity_identity_layout.h>
 #include <ioj/sim/entities/entity_ledger.h>
 #include <ioj/sim/entities/entity_tables.h>
+#include <ioj/sim/sim_clock.h>
+#include <ioj/sim/sim_time.h>
 #include <ioj/sim/tasks/entity_force.h>
+#include <ioj/team_relationships.h>
 
 #include <algorithm>
 #include <cassert>
@@ -36,6 +39,10 @@ void InfluenceGrid::initialise(settings::InfluenceGrid const& config) {
 
     cell_count_ = count;
     values_.assign(count * layer_count, 0.f);
+    raw_combat_losses_.assign(count * enum_count<Team>(), 0.f);
+    teams_with_losses_.fill(false);
+    accounted_kills_ = 0;
+    previous_loss_time_ = 0.;
     out_of_volume_count_ = 0;
     revision_ = 0;
 }
@@ -137,6 +144,64 @@ void InfluenceGrid::measure(EntityLedger const& ledger, EntityTables const& tabl
             } else if (type == EntityType::Fighter) {
                 mutable_field_values(InfluenceField::FighterStrength, team)[*index] += force;
             }
+        }
+    }
+}
+
+void InfluenceGrid::update_combat_losses(EntityLedger const& ledger,
+                                         TeamRelationships const& relationships,
+                                         SimClock const& clock) {
+    auto const raw_losses{[this](Team team) {
+        return std::span{raw_combat_losses_}.subspan(static_cast<std::size_t>(team) * cell_count_,
+                                                     cell_count_);
+    }};
+    auto const now{clock.simulation_time()};
+    auto const decay{static_cast<float>(
+        std::exp2((previous_loss_time_ - now) / settings_.loss_half_life_seconds))};
+    previous_loss_time_ = now;
+    for (auto team : EnumTraits<Team>::values) {
+        if (teams_with_losses_[team]) {
+            for (float& loss : raw_losses(team)) {
+                loss *= decay;
+            }
+        }
+    }
+
+    auto const history{ledger.history()};
+    auto const teams{history.teams()};
+    auto const ticks{history.death_ticks()};
+    auto const positions{history.death_locations()};
+    auto const kills{ledger.combat_kills()};
+    for (auto const kill : kills.subspan(accounted_kills_)) {
+        if (is_unowned(kill.victim.entity_type()) || is_unowned(kill.killer.entity_type())) {
+            continue;
+        }
+        auto const victim{ledger.history_index(kill.victim)};
+        auto const team{teams[victim]};
+        if (!relationships.hostile(team, teams[ledger.history_index(kill.killer)])) {
+            continue;
+        }
+        if (auto const cell{cell_index(Vector3d{positions[victim]})}) {
+            auto const death_time{simulation_time(ticks[victim], clock.tick_period())};
+            raw_losses(team)[*cell] += static_cast<float>(
+                std::exp2((death_time - now) / settings_.loss_half_life_seconds));
+            teams_with_losses_[team] = true;
+        }
+    }
+    accounted_kills_ = kills.size();
+
+    auto shared{mutable_field_values(InfluenceField::RecentCombatLosses)};
+    for (auto team : EnumTraits<Team>::values) {
+        if (!teams_with_losses_[team]) {
+            continue;
+        }
+        auto values{mutable_field_values(InfluenceField::RecentCombatLosses, team)};
+        std::ranges::copy(raw_losses(team), values.begin());
+        for (std::size_t axis{}; axis < 3; ++axis) {
+            smooth_axis(values, axis);
+        }
+        for (std::size_t i{}; i < cell_count_; ++i) {
+            shared[i] += values[i];
         }
     }
 }

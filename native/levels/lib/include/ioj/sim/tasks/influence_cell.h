@@ -16,10 +16,11 @@ enum class InfluenceField : std::uint8_t {
     DesiredFighterStrength,
     ProtectionDeficit,
     CommittedDefence,
+    RecentCombatLosses,
 };
 
 inline constexpr std::size_t influence_field_count{
-    static_cast<std::size_t>(InfluenceField::CommittedDefence) + 1};
+    static_cast<std::size_t>(InfluenceField::RecentCombatLosses) + 1};
 inline constexpr std::size_t influence_team_slots{enum_count<Team>() + 1};
 
 inline auto influence_field_offset(std::size_t cell_count,

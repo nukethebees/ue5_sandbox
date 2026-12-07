@@ -12,9 +12,14 @@
 #include <span>
 #include <vector>
 
+namespace ioj {
+class TeamRelationships;
+}
+
 namespace ioj::sim {
 class EntityLedger;
 struct EntityTables;
+struct SimClock;
 }
 
 namespace ioj::sim::tasks {
@@ -23,10 +28,14 @@ class InfluenceGrid {
     using Coordinates = Vector<std::int32_t, 3>;
 
     explicit InfluenceGrid(std::pmr::memory_resource& memory)
-        : values_{&memory} {}
+        : values_{&memory}
+        , raw_combat_losses_{&memory} {}
 
     void initialise(settings::InfluenceGrid const& config);
     void measure(EntityLedger const& ledger, EntityTables const& tables);
+    void update_combat_losses(EntityLedger const& ledger,
+                              TeamRelationships const& relationships,
+                              SimClock const& clock);
     void calculate_influence();
     void commit_force(std::size_t index, Team team, float force);
     void add_guard_demand(std::size_t index, Team team, float force);
@@ -58,8 +67,12 @@ class InfluenceGrid {
     Vector3d origin_{};
     Coordinates dimensions_{};
     std::pmr::vector<float> values_;
+    std::pmr::vector<float> raw_combat_losses_;
     std::size_t cell_count_{};
     TeamArray<bool> active_teams_{};
+    TeamArray<bool> teams_with_losses_{};
+    std::size_t accounted_kills_{};
+    double previous_loss_time_{};
     std::uint32_t out_of_volume_count_{};
     std::uint64_t revision_{};
 };
