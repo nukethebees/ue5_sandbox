@@ -26,4 +26,6 @@
     :deposit-refill-period (q 90 s)
     :deposit-delivery-points 100
     :building-guard-force 8
-    :supplied-guard-force 2)))
+    :supplied-guard-force 2
+    :power-income-attack-weight 0.1
+    :power-weapon-attack-weight 1)))

@@ -4,6 +4,7 @@
 (define q (module-ref units 'q))
 (define m (module-ref units 'm))
 (define km (module-ref units 'km))
+(define s (module-ref units 's))
 (define m/s (module-ref units 'm/s))
 
 (define influence-settings
@@ -13,4 +14,8 @@
     :capital-minimum-spacing (q 500 m)
     :capital-maximum-spacing (q 1 km)
     :capital-speed (q 50 m/s)
-    :fighter-protection-ratio 0.5)))
+    :fighter-protection-ratio 0.5
+    :loss-half-life-seconds (q 30 s)
+    :flank-loss-threshold 3
+    :flank-minimum-exposure-reduction 0.25
+    :flank-maximum-extra-distance 0.5)))

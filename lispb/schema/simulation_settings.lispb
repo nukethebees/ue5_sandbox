@@ -192,6 +192,10 @@
     (member capital_maximum_spacing float :initializer 100000.f :finite true :nonnegative true)
     (member capital_speed float :initializer 5000.f :finite true :nonnegative true)
     (member fighter_protection_ratio float :initializer 0.5f :finite true :nonnegative true)
+    (member loss_half_life_seconds float :initializer 30.f :finite true :positive true)
+    (member flank_loss_threshold float :initializer 3.f :finite true :nonnegative true)
+    (member flank_minimum_exposure_reduction float :initializer 0.25f :finite true :nonnegative true :maximum 1)
+    (member flank_maximum_extra_distance float :initializer 0.5f :finite true :nonnegative true)
     (projections (cpp))))
 
 (module debug_window_settings
@@ -248,6 +252,8 @@
     (member link_damage_per_tick std::int32_t :initializer 250 :minimum 0)
     (member building_guard_force float :initializer "8.f" :finite true :nonnegative true)
     (member supplied_guard_force float :initializer "2.f" :finite true :nonnegative true)
+    (member power_income_attack_weight float :initializer 0.1f :finite true :nonnegative true)
+    (member power_weapon_attack_weight float :initializer 1.f :finite true :nonnegative true)
     (member factory_points std::int32_t :initializer 5 :minimum 0)
     (member pickup_points std::int32_t :initializer 1 :minimum 0)
     (member delivery_points std::int32_t :initializer 3 :minimum 0)

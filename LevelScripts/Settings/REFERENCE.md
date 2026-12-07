@@ -123,6 +123,8 @@
 | `:link-damage-per-tick` | `std::int32_t` | |
 | `:building-guard-force` | `float` | |
 | `:supplied-guard-force` | `float` | |
+| `:power-income-attack-weight` | `float` | |
+| `:power-weapon-attack-weight` | `float` | |
 | `:factory-points` | `std::int32_t` | |
 | `:pickup-points` | `std::int32_t` | |
 | `:delivery-points` | `std::int32_t` | |
@@ -243,6 +245,10 @@
 | `:capital-maximum-spacing` | `float` | |
 | `:capital-speed` | `float` | |
 | `:fighter-protection-ratio` | `float` | |
+| `:loss-half-life-seconds` | `float` | |
+| `:flank-loss-threshold` | `float` | |
+| `:flank-minimum-exposure-reduction` | `float` | |
+| `:flank-maximum-extra-distance` | `float` | |
 
 ## `aggression`
 

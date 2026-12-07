@@ -11,13 +11,17 @@
 
 namespace ioj::settings {
 struct InfluenceGrid {
-    static constexpr std::array<std::string_view, 6> member_names{
+    static constexpr std::array<std::string_view, 10> member_names{
         "level_size",
         "cell_size",
         "capital_minimum_spacing",
         "capital_maximum_spacing",
         "capital_speed",
         "fighter_protection_ratio",
+        "loss_half_life_seconds",
+        "flank_loss_threshold",
+        "flank_minimum_exposure_reduction",
+        "flank_maximum_extra_distance",
     };
 
     bool operator==(InfluenceGrid const&) const = default;
@@ -28,6 +32,10 @@ struct InfluenceGrid {
     float capital_maximum_spacing{100000.f};
     float capital_speed{5000.f};
     float fighter_protection_ratio{0.5f};
+    float loss_half_life_seconds{30.f};
+    float flank_loss_threshold{3.f};
+    float flank_minimum_exposure_reduction{0.25f};
+    float flank_maximum_extra_distance{0.5f};
 };
 } // namespace ioj::settings
 namespace ioj::s7 {
@@ -35,13 +43,17 @@ template <>
 struct RecordSchema<settings::InfluenceGrid> {
     static constexpr std::string_view tag{"influence-grid"};
 
-    static constexpr std::array<std::string_view, 6> field_names{
+    static constexpr std::array<std::string_view, 10> field_names{
         "level-size",
         "cell-size",
         "capital-minimum-spacing",
         "capital-maximum-spacing",
         "capital-speed",
         "fighter-protection-ratio",
+        "loss-half-life-seconds",
+        "flank-loss-threshold",
+        "flank-minimum-exposure-reduction",
+        "flank-maximum-extra-distance",
     };
 
     static constexpr bool writable{true};

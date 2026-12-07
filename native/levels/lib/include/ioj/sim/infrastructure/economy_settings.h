@@ -12,7 +12,7 @@
 
 namespace ioj::sim {
 struct EconomySettings {
-    static constexpr std::array<std::string_view, 17> member_names{
+    static constexpr std::array<std::string_view, 19> member_names{
         "generator_connection_range",
         "relay_connection_range",
         "link_radius",
@@ -24,6 +24,8 @@ struct EconomySettings {
         "link_damage_per_tick",
         "building_guard_force",
         "supplied_guard_force",
+        "power_income_attack_weight",
+        "power_weapon_attack_weight",
         "factory_points",
         "pickup_points",
         "delivery_points",
@@ -50,6 +52,8 @@ struct EconomySettings {
     std::int32_t link_damage_per_tick{250};
     float building_guard_force{8.f};
     float supplied_guard_force{2.f};
+    float power_income_attack_weight{0.1f};
+    float power_weapon_attack_weight{1.f};
     std::int32_t factory_points{5};
     std::int32_t pickup_points{1};
     std::int32_t delivery_points{3};
@@ -63,7 +67,7 @@ template <>
 struct RecordSchema<sim::EconomySettings> {
     static constexpr std::string_view tag{"economy"};
 
-    static constexpr std::array<std::string_view, 17> field_names{
+    static constexpr std::array<std::string_view, 19> field_names{
         "generator-connection-range",
         "relay-connection-range",
         "link-radius",
@@ -75,6 +79,8 @@ struct RecordSchema<sim::EconomySettings> {
         "link-damage-per-tick",
         "building-guard-force",
         "supplied-guard-force",
+        "power-income-attack-weight",
+        "power-weapon-attack-weight",
         "factory-points",
         "pickup-points",
         "delivery-points",

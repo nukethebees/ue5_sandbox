@@ -17,8 +17,14 @@ struct TypeReader<settings::InfluenceGrid> : RecordReader<settings::InfluenceGri
         if constexpr (I <= 1ULL) {
             check(constraints::finite);
         }
-        if constexpr (I >= 2ULL && I <= 5ULL) {
+        if constexpr ((I >= 2ULL && I <= 5ULL) || I == 7ULL || I == 9ULL) {
             check(constraints::nonnegative, constraints::finite);
+        }
+        if constexpr (I == 6ULL) {
+            check(constraints::positive, constraints::finite);
+        }
+        if constexpr (I == 8ULL) {
+            check(constraints::nonnegative, constraints::finite, constraints::maximum(1ULL));
         }
     }
 };

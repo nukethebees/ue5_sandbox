@@ -58,6 +58,7 @@ enum class InstructionKind : InstructionKindUnderlying {
     MoveTo = 2,
     Jump = 3,
     Repair = 4,
+    MoveThroughCell = 5,
 };
 
 using ioj::to_serialized_string;
@@ -89,6 +90,12 @@ using ioj::to_serialized_string;
             }
             return std::nullopt;
         }
+        case 17ULL: {
+            if (value == "move-through-cell") {
+                return InstructionKind::MoveThroughCell;
+            }
+            return std::nullopt;
+        }
         default: {
             return std::nullopt;
         }
@@ -101,7 +108,7 @@ namespace ioj {
 template <>
 inline constexpr MinMax<sim::tasks::InstructionKind> enum_range<sim::tasks::InstructionKind>{
     sim::tasks::InstructionKind::Kill,
-    sim::tasks::InstructionKind::Repair,
+    sim::tasks::InstructionKind::MoveThroughCell,
 };
 } // namespace ioj
 
@@ -132,6 +139,9 @@ struct Instruction : detail::InstructionBase {
 
     // repair
     static constexpr PackedField<storage_type, storage_type, 3, 32> repair_layout{};
+
+    // move_through_cell
+    static constexpr PackedField<storage_type, storage_type, 3, 32> move_through_cell_layout{};
 
     constexpr Instruction() noexcept = delete;
 
@@ -177,6 +187,15 @@ struct Instruction : detail::InstructionBase {
                                           static_cast<storage_type>(repair_value.raw_value()))))};
         return result;
     }
+    [[nodiscard]] static constexpr auto
+        make_move_through_cell(MoveTo const move_through_cell_value) noexcept -> Instruction {
+        assert((move_through_cell_value.is_valid()));
+        auto result{from_raw(static_cast<storage_type>(
+            packed_pack<decltype(kind_layout)>(InstructionKind::MoveThroughCell) |
+            packed_pack<decltype(move_through_cell_layout)>(
+                static_cast<storage_type>(move_through_cell_value.raw_value()))))};
+        return result;
+    }
     [[nodiscard]] static constexpr auto make_idle() noexcept -> Instruction {
         auto result{from_raw(packed_pack<decltype(kind_layout)>(InstructionKind::Idle))};
         return result;
@@ -203,6 +222,10 @@ struct Instruction : detail::InstructionBase {
             case InstructionKind::Repair:
                 return EntityId::from_raw(
                            static_cast<EntityId::storage_type>(extract<decltype(repair_layout)>()))
+                    .is_valid();
+            case InstructionKind::MoveThroughCell:
+                return MoveTo::from_raw(static_cast<MoveTo::storage_type>(
+                                            extract<decltype(move_through_cell_layout)>()))
                     .is_valid();
             default:
                 return false;
@@ -236,6 +259,12 @@ struct Instruction : detail::InstructionBase {
         return EntityId::from_raw(
             static_cast<EntityId::storage_type>(extract<decltype(repair_layout)>()));
     }
+
+    [[nodiscard]] constexpr auto move_through_cell() const noexcept -> MoveTo {
+        assert((kind() == InstructionKind::MoveThroughCell));
+        return MoveTo::from_raw(
+            static_cast<MoveTo::storage_type>(extract<decltype(move_through_cell_layout)>()));
+    }
 };
 
 static_assert(valid_packed_value_layout<Instruction>());
@@ -244,8 +273,8 @@ namespace ioj {
 template <>
 inline constexpr auto enum_strings<sim::tasks::InstructionKind, Serialized>{
     PackedStrings{
-        "kill\000idle\000move-to\000jump\000repair",
-        std::array<std::uint8_t, 6>{0, 5, 10, 18, 23, 30},
+        "kill\000idle\000move-to\000jump\000repair\000move-through-cell",
+        std::array<std::uint8_t, 7>{0, 5, 10, 18, 23, 30, 48},
     },
 };
 } // namespace ioj
