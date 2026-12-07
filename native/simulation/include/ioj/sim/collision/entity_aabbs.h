@@ -5,6 +5,7 @@
 #include "ioj/settings/geometry_shapes.h"
 #include "ioj/sim/entities/entity_type.h"
 #include "ioj/sim/infrastructure/power_node_mode.h"
+#include "ioj/sim/infrastructure/resource_building_mode.h"
 
 #include <cstddef>
 
@@ -33,12 +34,20 @@ struct EntityAABBs {
         relay_bounds_ = bounds;
     }
 
-    [[nodiscard]] constexpr auto
-        mesh_bounds(EntityType const type,
-                    PowerNodeMode const mode = PowerNodeMode::Generator) const noexcept
+    constexpr void set_producer_bounds(settings::MeshBounds const bounds) noexcept {
+        producer_bounds_ = bounds;
+    }
+
+    [[nodiscard]] constexpr auto mesh_bounds(
+        EntityType const type,
+        PowerNodeMode const mode = PowerNodeMode::Generator,
+        ResourceBuildingMode const building = ResourceBuildingMode::Consumer) const noexcept
         -> settings::MeshBounds {
         if (type == EntityType::PowerNode && mode == PowerNodeMode::Relay) {
             return relay_bounds_;
+        }
+        if (type == EntityType::ResourceBuilding && building == ResourceBuildingMode::Producer) {
+            return producer_bounds_;
         }
         return {centre(type), half_extents(type)};
     }
@@ -52,5 +61,6 @@ struct EntityAABBs {
     Values half_extent_ys_{};
     Values half_extent_zs_{};
     settings::MeshBounds relay_bounds_{};
+    settings::MeshBounds producer_bounds_{};
 };
 } // namespace ioj::sim::collision

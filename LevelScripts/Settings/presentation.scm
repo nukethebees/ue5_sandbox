@@ -37,7 +37,8 @@
         :fighter-debug-targets #f
         :fighter-debug-locations #f
         :turret-debug-targets #f
-        :turret-debug-entities #f)
+        :turret-debug-entities #f
+        :show-deposit-collection-zones #t)
       :collision-grid (collision-grid-style
         :line-colour (colour "#00FFFF")
         :line-thickness 1

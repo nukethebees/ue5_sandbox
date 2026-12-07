@@ -3,6 +3,7 @@
 #if WITH_EDITOR
 #include <ioj/expected.h>
 #include <ioj/sim/entities/entity_type.h>
+#include <ioj/vector_value_math.h>
 #include <SpaceGame/simulation/SpaceGameLevelConfig.h>
 #include <SpaceGameSimulation/support/logging/SandboxLogCategories.h>
 
@@ -99,7 +100,7 @@ auto has_unsupported_geometry(FKAggregateGeom const& geometry) -> bool {
 auto FLevelCollisionHost::extract_mesh_bounds(UStaticMesh const* mesh, TCHAR const* mesh_role)
     -> std::expected<settings::MeshBounds, FString> {
     if (!IsValid(mesh)) {
-        return settings::MeshBounds{};
+        return std::unexpected{FString::Printf(TEXT("Missing collision mesh for %s."), mesh_role)};
     }
 
     auto const aabb{get_aabb(*mesh)};
@@ -108,11 +109,18 @@ auto FLevelCollisionHost::extract_mesh_bounds(UStaticMesh const* mesh, TCHAR con
             TEXT("Cannot initialise collision bounds for %s: mesh %s has no query-enabled "
                  "simple collision geometry"),
             mesh_role,
-            *mesh->GetName())};
+            *mesh->GetPathName())};
     }
 
-    return settings::MeshBounds{Vector3f{FVector3f{aabb.GetCenter()}},
-                                Vector3f{FVector3f{aabb.GetExtent()}}};
+    settings::MeshBounds const bounds{Vector3f{FVector3f{aabb.GetCenter()}},
+                                      Vector3f{FVector3f{aabb.GetExtent()}}};
+    if (!is_finite(bounds.centre) || !is_positive_finite(bounds.half_extents)) {
+        return std::unexpected{FString::Printf(
+            TEXT("%s mesh %s needs finite collision bounds with positive size on every axis."),
+            mesh_role,
+            *mesh->GetPathName())};
+    }
+    return bounds;
 }
 
 auto FLevelCollisionHost::extract_entity_bounds(EntityMeshes const& meshes)
@@ -121,6 +129,9 @@ auto FLevelCollisionHost::extract_entity_bounds(EntityMeshes const& meshes)
     auto& bounds{result.value()};
     FLevelStartErrors errors;
     for (auto const entity_type : EnumTraits<sim::EntityType>::values) {
+        if (!meshes[entity_type]) {
+            continue;
+        }
         auto const entity_name{to_fstring(sim::to_string(entity_type))};
         auto const mesh_bounds{extract_mesh_bounds(meshes[entity_type], *entity_name)};
         if (!mesh_bounds) {

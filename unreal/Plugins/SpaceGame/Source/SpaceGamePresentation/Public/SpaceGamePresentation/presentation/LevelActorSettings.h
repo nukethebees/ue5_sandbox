@@ -102,4 +102,5 @@ struct SPACEGAMEPRESENTATION_API FLevelVisualConfig {
     ioj::settings::Presentation presentation;
     ioj::presentation::EntityOverlayHealthMaximums health_maximums;
     int32 laser_instance_reserve{};
+    double observer_deposit_zone_radius{};
 };

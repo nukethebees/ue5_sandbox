@@ -53,7 +53,7 @@ struct Presentation {
 
     TeamColours team_colours{};
     SparkRenderer sparks{};
-    PresentationDebug debug{};
+    PresentationDebug debug{false, false, false, false, true};
     CollisionGridStyle collision_grid{};
     RangePreviewStyle range_preview{};
     PlayerPresentation player_ship{};

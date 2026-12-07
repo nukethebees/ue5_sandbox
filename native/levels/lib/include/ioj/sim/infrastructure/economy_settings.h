@@ -12,7 +12,7 @@
 
 namespace ioj::sim {
 struct EconomySettings {
-    static constexpr std::array<std::string_view, 16> member_names{
+    static constexpr std::array<std::string_view, 17> member_names{
         "generator_connection_range",
         "relay_connection_range",
         "link_radius",
@@ -20,6 +20,7 @@ struct EconomySettings {
         "production_period",
         "transport_speed",
         "transfer_range",
+        "deposit_collection_radius",
         "link_damage_per_tick",
         "building_guard_force",
         "supplied_guard_force",
@@ -45,6 +46,7 @@ struct EconomySettings {
     float production_period{5.f};
     float transport_speed{10000.f};
     float transfer_range{1500.f};
+    float deposit_collection_radius{25000.f};
     std::int32_t link_damage_per_tick{250};
     float building_guard_force{8.f};
     float supplied_guard_force{2.f};
@@ -61,7 +63,7 @@ template <>
 struct RecordSchema<sim::EconomySettings> {
     static constexpr std::string_view tag{"economy"};
 
-    static constexpr std::array<std::string_view, 16> field_names{
+    static constexpr std::array<std::string_view, 17> field_names{
         "generator-connection-range",
         "relay-connection-range",
         "link-radius",
@@ -69,6 +71,7 @@ struct RecordSchema<sim::EconomySettings> {
         "production-period",
         "transport-speed",
         "transfer-range",
+        "deposit-collection-radius",
         "link-damage-per-tick",
         "building-guard-force",
         "supplied-guard-force",

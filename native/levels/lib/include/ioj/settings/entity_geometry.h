@@ -13,7 +13,7 @@
 
 namespace ioj::settings {
 struct EntityGeometry {
-    static constexpr std::array<std::string_view, 34> member_names{
+    static constexpr std::array<std::string_view, 35> member_names{
         "player_ship",
         "capital_ship",
         "fighter",
@@ -27,6 +27,7 @@ struct EntityGeometry {
         "relay",
         "points_factory",
         "resource_building",
+        "resource_producer",
         "transport",
         "missile_platform",
         "missile",
@@ -65,6 +66,7 @@ struct EntityGeometry {
     MeshBounds relay{};
     MeshBounds points_factory{};
     MeshBounds resource_building{};
+    MeshBounds resource_producer{};
     MeshBounds transport{};
     MeshBounds missile_platform{{}, {1400.f, 1000.f, 700.f}};
     MeshBounds missile{{}, {150.f, 100.f, 100.f}};
@@ -93,7 +95,7 @@ template <>
 struct RecordSchema<settings::EntityGeometry> {
     static constexpr std::string_view tag{"entity-geometry"};
 
-    static constexpr std::array<std::string_view, 34> field_names{
+    static constexpr std::array<std::string_view, 35> field_names{
         "player-ship",
         "capital-ship",
         "fighter",
@@ -107,6 +109,7 @@ struct RecordSchema<settings::EntityGeometry> {
         "relay",
         "points-factory",
         "resource-building",
+        "resource-producer",
         "transport",
         "missile-platform",
         "missile",

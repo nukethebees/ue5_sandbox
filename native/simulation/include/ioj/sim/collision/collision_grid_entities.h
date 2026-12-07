@@ -15,5 +15,6 @@ struct CollisionGridEntities {
     OrientationTable const& orientations;
     EnumArray<std::span<EntityId const>, EntityType> ids{};
     std::span<InfrastructureEntity const> power_nodes{};
+    std::span<InfrastructureEntity const> resource_buildings{};
 };
 }

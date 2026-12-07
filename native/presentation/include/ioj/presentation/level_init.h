@@ -31,6 +31,7 @@ struct LevelPresentationSetup {
     starfield::Settings starfield;
     EntityOverlayHealthMaximums health_maximums;
     std::int32_t laser_reserve;
+    double observer_deposit_zone_radius{};
     std::optional<Transform3d> camera{};
     std::size_t authored_repair_craft_count{};
 };

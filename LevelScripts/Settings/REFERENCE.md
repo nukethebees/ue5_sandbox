@@ -57,6 +57,7 @@
 | `:relay` | `MeshBounds` | |
 | `:points-factory` | `MeshBounds` | |
 | `:resource-building` | `MeshBounds` | |
+| `:resource-producer` | `MeshBounds` | |
 | `:transport` | `MeshBounds` | |
 | `:missile-platform` | `MeshBounds` | |
 | `:missile` | `MeshBounds` | |
@@ -118,6 +119,7 @@
 | `:production-period` | `float` | |
 | `:transport-speed` | `float` | |
 | `:transfer-range` | `float` | |
+| `:deposit-collection-radius` | `float` | |
 | `:link-damage-per-tick` | `std::int32_t` | |
 | `:building-guard-force` | `float` | |
 | `:supplied-guard-force` | `float` | |
@@ -373,6 +375,7 @@
 | `:fighter-debug-locations` | `bool` | |
 | `:turret-debug-targets` | `bool` | |
 | `:turret-debug-entities` | `bool` | |
+| `:show-deposit-collection-zones` | `bool` | |
 
 ## `collision-grid-style`
 

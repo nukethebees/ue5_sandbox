@@ -7,10 +7,12 @@
 #include <ioj/sim/collision/entity_world_bounds.h>
 #include <ioj/sim/levels/level_compilation.h>
 #include <ioj/sim/levels/simulation_settings.h>
+#include <ioj/vector_value_math.h>
 
 #include <cmath>
 #include <format>
 #include <limits>
+#include <string_view>
 #include <utility>
 
 namespace ioj::sim {
@@ -18,6 +20,19 @@ namespace {
 auto is_finite(Transform3d const& transform) -> bool {
     return is_finite(Vector3f{transform.location}) && is_finite(Vector3f{transform.scale}) &&
            is_finite(transform.rotation.components);
+}
+
+auto validate_collision_mesh(settings::MeshBounds mesh,
+                             std::string_view role,
+                             LevelSimulationBuildErrors& errors) -> bool {
+    if (is_finite(mesh.centre) && is_positive_finite(mesh.half_extents)) {
+        return true;
+    }
+    errors.emplace_back(
+        std::format("{} requires finite collision bounds with positive size on every axis. Export "
+                    "entity geometry after assigning simple mesh collision.",
+                    role));
+    return false;
 }
 
 }
@@ -32,6 +47,17 @@ auto validate_entity_geometry(settings::Settings const& settings)
     LevelSimInitData preview;
     preview.player.emplace();
     apply_settings(settings, preview);
+    auto const& bounds{preview.collision.entity_bounds};
+    LevelSimulationBuildErrors errors;
+    for (auto const type : EnumTraits<EntityType>::values) {
+        validate_collision_mesh(bounds.mesh_bounds(type), to_string(type), errors);
+    }
+    validate_collision_mesh(settings.entity_geometry.relay, "Power relay", errors);
+    validate_collision_mesh(
+        settings.entity_geometry.resource_producer, "Resource producer", errors);
+    if (!errors.empty()) {
+        return ioj::err<LevelSimulationValidationResult>(std::move(errors));
+    }
     return validate_level_simulation_init_data(preview);
 }
 
@@ -53,6 +79,8 @@ auto validate_level_simulation_init_data(LevelSimInitData const& data)
         validate_bounds(local_bounds.mesh_bounds(type));
     }
     validate_bounds(local_bounds.mesh_bounds(EntityType::PowerNode, PowerNodeMode::Relay));
+    validate_bounds(local_bounds.mesh_bounds(
+        EntityType::ResourceBuilding, PowerNodeMode::Generator, ResourceBuildingMode::Producer));
     if (data.player) {
         auto const& player{*data.player};
         if (!is_finite(player.transform) || !is_finite(player.body_transform) ||
@@ -68,9 +96,14 @@ auto validate_level_simulation_init_data(LevelSimInitData const& data)
     auto check_spawn = [&](EntityType const type,
                            Vector3f const position,
                            Quaternion4f const rotation,
-                           PowerNodeMode const mode = PowerNodeMode::Generator) {
-        auto const bounds{
-            collision::make_entity_world_bounds(local_bounds, type, position, rotation, mode)};
+                           PowerNodeMode const mode = PowerNodeMode::Generator,
+                           ResourceBuildingMode const building = ResourceBuildingMode::Consumer) {
+        if (!validate_collision_mesh(
+                local_bounds.mesh_bounds(type, mode, building), to_string(type), errors)) {
+            return;
+        }
+        auto const bounds{collision::make_entity_world_bounds(
+            local_bounds, type, position, rotation, mode, building)};
         if (!is_finite(bounds.min) || !is_finite(bounds.max)) {
             errors.emplace_back("Entity collision bounds must be finite");
             return;
@@ -100,6 +133,11 @@ auto validate_level_simulation_init_data(LevelSimInitData const& data)
     }
     auto const capitals{data.level_events.capital_spawns().const_view()};
     auto const capital_count{capitals.num()};
+    if (capital_count > 0 && data.fighters.max_live_auto_spawned_fighters.get() > 0) {
+        validate_collision_mesh(
+            local_bounds.mesh_bounds(EntityType::Fighter), "Capital-launched fighter", errors);
+    }
+
     for (std::uint32_t row{}; row < capital_count; ++row) {
         check_spawn(EntityType::CapitalShip,
                     vector_at(capitals.view_locations(), row),
@@ -118,18 +156,25 @@ auto validate_level_simulation_init_data(LevelSimInitData const& data)
     auto const turrets{data.level_events.turret_spawns().const_view()};
     auto const infrastructure{data.level_events.infrastructure_spawns()};
     auto const groups{data.level_events.spawn_groups().const_view()};
+    auto launches_missiles{data.player.has_value()};
     for (std::uint32_t group{}; group < groups.num(); ++group) {
         auto const type{groups.types()[group]};
+        launches_missiles = launches_missiles || type == EntityType::MissilePlatform;
         if (is_infrastructure(type)) {
             for (auto const& spawn :
                  infrastructure.subspan(groups.offsets()[group], groups.counts()[group].value())) {
                 check_spawn(type,
                             Vector3f{spawn.position},
                             to_quaternion(spawn.entity.rotation),
-                            spawn.entity.power_node_mode);
+                            spawn.entity.power_node_mode,
+                            spawn.entity.resource_building_mode);
             }
         }
     }
+    if (launches_missiles) {
+        validate_collision_mesh(local_bounds.mesh_bounds(EntityType::Missile), "Missile", errors);
+    }
+
     auto const turret_count{turrets.num()};
     for (std::uint32_t row{}; row < turret_count; ++row) {
         check_spawn(EntityType::Turret,

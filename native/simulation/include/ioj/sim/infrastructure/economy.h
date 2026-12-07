@@ -15,6 +15,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <memory_resource>
+#include <optional>
 #include <span>
 #include <vector>
 
@@ -24,6 +25,9 @@ class InfrastructureEntities;
 class LevelReadAccess;
 struct EntityTables;
 struct SpatialQueryManager;
+
+auto deposit_collection_radius(float configured_radius, settings::EntityGeometry const& geometry)
+    -> double;
 
 class Economy {
   public:
@@ -39,6 +43,11 @@ class Economy {
     struct PowerConnection {
         EntityId source;
         EntityId destination;
+    };
+    struct TransportDestination {
+        EntityId entity;
+        Vector3d position;
+        double arrival_range{};
     };
 
     Economy(EconomySettings const& settings,
@@ -59,6 +68,9 @@ class Economy {
     auto cargo_source(EntityId hauler) const -> EntityId;
     auto cargo_type(EntityId hauler) const -> ResourceType;
     auto shipment_value(EntityId hauler) const -> TeamPoints;
+    auto collection_radius() const -> double { return collection_radius_; }
+    auto transport_destination(EntityId hauler, Vector3d origin) const
+        -> std::optional<TransportDestination>;
     auto working_routes() const -> std::span<WorkingRoute const> { return working_routes_; }
     auto power_connections() const -> std::span<PowerConnection const> { return links_; }
     auto generator_hops(EntityId node) const -> std::uint32_t;
@@ -92,11 +104,11 @@ class Economy {
     struct Deposit {
         std::uint32_t stock{1};
         double elapsed{};
+        Vector3d position{};
     };
     struct Route {
         EntityId producer;
         EntityId consumer;
-        Vector3d pickup_position{};
         ResourceType pickup_type{};
         EntityId cargo_source;
         ResourceType cargo_type{};
@@ -108,7 +120,7 @@ class Economy {
     void propagate_power(std::span<EntityId const> nodes);
     void rebuild_power(LevelReadAccess level);
     auto nearest_consumer(Team team, ResourceType resource, Vector3d origin) const -> EntityId;
-    auto deposit_approach(Vector3d centre, EntityId ship) const -> Vector3d;
+    auto deposit_approach(Vector3d centre, Vector3d origin) const -> Vector3d;
     void match_buildings(LevelReadAccess level);
     void allocate_transports(LevelReadAccess level);
     void run_transports(LevelReadAccess level,
@@ -122,7 +134,7 @@ class Economy {
     EnumArray<Vector3f, EntityType> sockets_{};
     Vector3f dock_{};
     double deposit_clearance_{};
-    double hauler_clearance_{};
+    double collection_radius_{};
     std::pmr::vector<PowerConnection> links_;
     std::pmr::vector<BeamSegment> beams_;
     std::size_t network_link_count_{};

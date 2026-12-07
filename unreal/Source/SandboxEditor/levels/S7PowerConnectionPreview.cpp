@@ -3,9 +3,11 @@
 #include "SandboxEditor/levels/S7SceneActors.h"
 #include "SandboxEditor/logging/SandboxEditorLogCategories.h"
 #include <ioj/levels/authoring/definition_reader.h>
+#include <ioj/sim/infrastructure/economy.h>
 #include <ioj/sim/infrastructure/power_node_mode.h>
 #include <SpaceGame/editor/SchemePreviewSettings.h>
 #include <SpaceGamePresentation/entities/TestTeamConversion.h>
+#include <SpaceGamePresentation/presentation/DepositCollectionZone.h>
 #include <SpaceGamePresentation/presentation/TeamColours.h>
 
 #include <SandboxCore/editor_paths.h>
@@ -70,7 +72,9 @@ void read_switch() {
 
 auto lines_for_world(UWorld& world) -> TArray<FBatchedLine> {
     TArray<FBatchedLine> lines;
-    if (!TActorIterator<APowerProxyBase>{&world}) {
+    auto const show_power{enabled.GetValue() && TActorIterator<APowerProxyBase>{&world}};
+    TActorIterator<AResourceDepositProxy> deposits{&world};
+    if (!show_power && !deposits) {
         return lines;
     }
     auto const* settings{scheme_preview_settings(&world)};
@@ -79,6 +83,20 @@ auto lines_for_world(UWorld& world) -> TArray<FBatchedLine> {
     }
 
     auto const& geometry{settings->entity_geometry};
+    if (deposits && settings->presentation.debug.show_deposit_collection_zones()) {
+        auto const radius{
+            sim::deposit_collection_radius(settings->economy.deposit_collection_radius, geometry)};
+        for (; deposits; ++deposits) {
+            if (deposits->GetLevel()->bIsVisible && !deposits->IsHiddenEd()) {
+                append_deposit_collection_zone(
+                    lines, deposits->GetActorLocation(), radius, -1.f, batch_id);
+            }
+        }
+    }
+    if (!show_power) {
+        return lines;
+    }
+
     TArray<Node> nodes;
     TArray<int32> powered;
     TArray<Receiver> receivers;
@@ -194,10 +212,6 @@ void update(UWorld& world) {
     if (!enabled.IsSet()) {
         read_switch();
     }
-    if (!enabled.GetValue()) {
-        clear();
-        return;
-    }
     auto* batcher{world.GetLineBatcher(UWorld::ELineBatcherType::WorldPersistent)};
     if (!batcher) {
         return;
@@ -237,7 +251,7 @@ void reload_power_connection_preview(UWorld& world) {
     power_preview::update(world);
     UE_LOG(LogS7LevelAuthoring,
            Display,
-           TEXT("Power connection preview: %d links."),
+           TEXT("Power and collection previews: %d line segments."),
            power_preview::previous_lines.Num());
 }
 }

@@ -277,6 +277,7 @@ TEST(NativeSimulation, NativeStartupRejectsFutureSpawnsOutsideGrid) {
     auto definition{
         ioj::levels::authoring::tests::read_test_level(levels::authoring::DefinitionReader{}, R"(
       (level :id 'geometry :title "Geometry"
+        :settings (settings :entity-geometry (entity-geometry :capital-ship (mesh-bounds :half-extents '(1 1 1))))
         :camera (camera :look-at '(capital) :offset-direction '(-1 0 0) :distance 1000)
         :entities (list (entity :id 'capital :archetype 'capital-ship :team 'blue
                                :position '(2000000 0 0) :spawn-at 5))))")};

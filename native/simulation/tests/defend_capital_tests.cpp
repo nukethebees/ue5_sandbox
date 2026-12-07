@@ -160,7 +160,8 @@ TEST_P(DefendCapitalOutcome, AwardsVictoryOnTheDecidingTick) {
     auto const level{ioj::levels::authoring::tests::read_test_level(
         levels::authoring::DefinitionReader{script_root()}, R"(
       (copy-with (module-ref (import-module "defend_capital/defend_capital.scm") 'level-definition)
-        :settings (settings :tick (tick :tick-rate 1))
+        :settings (settings :tick (tick :tick-rate 1)
+          :entity-geometry (module-ref (import-module "Settings/entity-geometry.scm") 'entity-geometry))
         :static-collision (list)
         :entities (list
           (entity :id 'playership :archetype 'player-fighter :team 'blue :position '(0 10000 0))

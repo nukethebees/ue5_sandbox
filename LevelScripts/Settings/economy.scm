@@ -19,6 +19,7 @@
     :factory-points 5
     :transport-speed (q 100 m/s)
     :transfer-range (q 15 m)
+    :deposit-collection-radius (q 250 m)
     :pickup-points 1
     :delivery-points 3
     :deposit-capacity 2

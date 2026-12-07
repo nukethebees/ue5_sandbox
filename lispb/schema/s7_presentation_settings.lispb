@@ -65,6 +65,7 @@
     (member fighter_debug_locations bool :bits 1)
     (member turret_debug_targets bool :bits 1)
     (member turret_debug_entities bool :bits 1)
+    (member show_deposit_collection_zones bool :bits 1)
     (projections (cpp :storage std::uint8_t))))
 
 (module presentation_range_preview_style
@@ -274,7 +275,7 @@
     :generate-s7-reader true :generate-s7-writer true :s7-tag "presentation"
     (member team_colours ioj::settings::TeamColours :initializer "")
     (member sparks ioj::settings::SparkRenderer :initializer "")
-    (member debug ioj::settings::PresentationDebug :initializer "")
+    (member debug ioj::settings::PresentationDebug :initializer "false, false, false, false, true")
     (member collision_grid ioj::settings::CollisionGridStyle :initializer "")
     (member range_preview ioj::settings::RangePreviewStyle :initializer "")
     (member player_ship ioj::settings::PlayerPresentation :initializer "")

@@ -162,6 +162,7 @@ TEST(LevelAuthoringIntegration, BlueFighterAttacksTheValueOfALatchedWinCondition
 TEST(LevelAuthoringIntegration, ExplicitGroupsSpawnOnceAndPreserveDeathReferences) {
     auto const definition{ioj::levels::authoring::tests::read_test_level(level_reader(), R"(
       (level :id 'reserves :title "Reserves"
+        :settings (settings :entity-geometry (module-ref (import-module "Settings/entity-geometry.scm") 'entity-geometry))
         :camera (camera :look-at '(hero) :offset-direction '(-1 0 0) :distance 1000)
         :entities (list
           (entity :id 'hero :archetype 'capital-ship :team 'blue :position '(-20000 0 0) :initial-spawn-delay 60)

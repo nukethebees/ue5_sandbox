@@ -26,7 +26,7 @@
 #include <cassert>
 #include <cmath>
 #include <limits>
-#include <numbers>
+#include <optional>
 
 namespace ioj::sim {
 namespace economy_detail {
@@ -140,6 +140,18 @@ auto crosses_link(BeamSegment const& beam, WorldAABB const& before, WorldAABB co
     }
     return distance_at((lower + upper) * .5f) <= radius_squared;
 }
+
+auto deposit_clearance(settings::EntityGeometry const& geometry) -> double {
+    auto const bound_radius = [](settings::MeshBounds const& bounds) {
+        return size(bounds.centre) + size(bounds.half_extents);
+    };
+    return bound_radius(geometry.resource_deposit) + bound_radius(geometry.transport) + 1.;
+}
+}
+
+auto deposit_collection_radius(float configured_radius, settings::EntityGeometry const& geometry)
+    -> double {
+    return std::max<double>(configured_radius, economy_detail::deposit_clearance(geometry));
 }
 
 Economy::Economy(EconomySettings const& config,
@@ -151,9 +163,8 @@ Economy::Economy(EconomySettings const& config,
     , relay_sockets_{Vector3f{geometry.relay_power_in_socket.location},
                      Vector3f{geometry.relay_power_out_socket.location}}
     , dock_{Vector3f{geometry.resource_building_dock_socket.location}}
-    , deposit_clearance_{size(geometry.resource_deposit.centre) +
-                         size(geometry.resource_deposit.half_extents)}
-    , hauler_clearance_{size(geometry.transport.centre) + size(geometry.transport.half_extents)}
+    , deposit_clearance_{economy_detail::deposit_clearance(geometry)}
+    , collection_radius_{deposit_collection_radius(config.deposit_collection_radius, geometry)}
     , links_{&memory}
     , beams_{&memory}
     , supplied_counts_{&memory}
@@ -243,6 +254,52 @@ auto Economy::shipment_value(EntityId hauler) const -> TeamPoints {
     }
     return source.entity_type() == EntityType::ResourceDeposit ? settings_.deposit_delivery_points
                                                                : settings_.delivery_points;
+}
+
+auto Economy::transport_destination(EntityId hauler, Vector3d origin) const
+    -> std::optional<TransportDestination> {
+    assert(hauler.entity_type() == EntityType::Transport);
+    if (hauler.index() >= routes_.size()) {
+        return std::nullopt;
+    }
+
+    auto const& route{routes_[hauler.index()]};
+    auto const target{route.cargo_source.is_valid() ? route.consumer : route.producer};
+    if (!target.is_valid()) {
+        return std::nullopt;
+    }
+    if (target.entity_type() == EntityType::ResourceDeposit) {
+        return TransportDestination{target,
+                                    deposit_approach(deposits_[target.index()].position, origin)};
+    }
+
+    auto const dock{docks_[target.index()].position};
+    if (route.cargo_source.is_valid() &&
+        route.cargo_source.entity_type() == EntityType::ResourceDeposit) {
+        auto const centre{deposits_[route.cargo_source.index()].position};
+        auto const outward{origin - centre};
+        auto const to_dock{dock - origin};
+        auto const dist{size(to_dock)};
+        if (dist > settings_.transfer_range) {
+            auto const direction{to_dock / dist};
+            auto const nearest{
+                std::clamp(-dot(outward, direction), 0., dist - settings_.transfer_range)};
+            if (nearest > 0. && size_squared(outward + direction * nearest) <
+                                    deposit_clearance_ * deposit_clearance_) {
+                // Follow a tangent until the line to the delivery dock clears the source hull.
+                auto const radial{normalized(outward)};
+                auto tangent{direction - radial * dot(direction, radial)};
+                if (size_squared(tangent) < 1.e-8) {
+                    tangent = cross(radial,
+                                    std::abs(radial.z()) < .9 ? Vector3d{0., 0., 1.}
+                                                              : Vector3d{1., 0., 0.});
+                }
+                return TransportDestination{target,
+                                            origin + normalized(tangent) * deposit_clearance_};
+            }
+        }
+    }
+    return TransportDestination{target, dock, settings_.transfer_range};
 }
 
 auto Economy::deposit_stock(EntityId deposit) const -> std::uint32_t {
@@ -549,7 +606,11 @@ void Economy::match_buildings(LevelReadAccess level) {
         auto const consumer{nearest_consumer(team, resource, position)};
         if (consumer.is_valid()) {
             auto const distance{size(docks_[consumer.index()].position - position)};
-            auto const round_trip{2. * std::max(0., distance - 2. * settings_.transfer_range)};
+            auto const pickup_range{source.entity_type() == EntityType::ResourceDeposit
+                                        ? collection_radius_
+                                        : settings_.transfer_range};
+            auto const round_trip{2. *
+                                  std::max(0., distance - pickup_range - settings_.transfer_range)};
             matched_producers_[team].push_back(
                 {source, consumer, position, static_cast<float>(round_trip)});
         }
@@ -566,6 +627,7 @@ void Economy::match_buildings(LevelReadAccess level) {
 
     auto const deposit_positions{tables.locations.const_view(EntityType::ResourceDeposit)};
     for (auto const& deposit : level.infrastructure().rows(EntityType::ResourceDeposit)) {
+        deposits_[deposit.id.index()].position = deposit_positions[deposit.id];
         for (auto const team : EnumTraits<Team>::values) {
             add_source(deposit.id, deposit.resource_type, deposit_positions[deposit.id], team);
         }
@@ -582,12 +644,14 @@ void Economy::match_buildings(LevelReadAccess level) {
     }
 }
 
-auto Economy::deposit_approach(Vector3d centre, EntityId ship) const -> Vector3d {
-    constexpr unsigned ports{8};
-    auto const angle{(ship.index() % ports) * (2. * std::numbers::pi / ports)};
-    auto const clearance{hauler_clearance_ + settings_.transfer_range + 1.};
-    auto const radius{deposit_clearance_ + clearance * (3. + 2. * (ship.index() / ports))};
-    return centre + Vector3d{radius * std::cos(angle), radius * std::sin(angle), 0.};
+auto Economy::deposit_approach(Vector3d centre, Vector3d origin) const -> Vector3d {
+    auto const offset{origin - centre};
+    auto const distance{size(offset)};
+    if (distance >= deposit_clearance_ && distance <= collection_radius_) {
+        return origin;
+    }
+    auto const direction{distance > 0. ? offset / distance : Vector3d{1., 0., 0.}};
+    return centre + direction * std::clamp(distance, deposit_clearance_, collection_radius_);
 }
 
 void Economy::allocate_transports(LevelReadAccess level) {
@@ -663,26 +727,25 @@ void Economy::allocate_transports(LevelReadAccess level) {
             auto const& source{*std::ranges::find(sources, route.producer, &TradeSource::id)};
             auto const& receiver{docks_[source.consumer.index()]};
             route.pickup_type = receiver.resource_type;
-            route.pickup_position = source.id.entity_type() == EntityType::ResourceDeposit
-                                      ? deposit_approach(source.position, ship.id)
-                                      : source.position;
+            auto const origin{origins[ship.id]};
+            auto const deposit{source.id.entity_type() == EntityType::ResourceDeposit};
+            auto const pickup_position{deposit ? deposit_approach(source.position, origin)
+                                               : source.position};
             if (!route.cargo_source.is_valid() || route.cargo_type == route.pickup_type) {
                 route.consumer = source.consumer;
                 if (settings_.transport_speed == 0.f) {
-                    auto const origin{origins[ship.id]};
                     auto const range{settings_.transfer_range + 0.0001};
-                    if (size_squared(origin - route.pickup_position) > range * range ||
+                    auto const pickup_range{deposit ? 0.0001 : range};
+                    if (size_squared(origin - pickup_position) > pickup_range * pickup_range ||
                         size_squared(origin - receiver.position) > range * range) {
                         continue;
                     }
                 }
-                auto const distance{size(receiver.position - route.pickup_position)};
-                auto const round_trip{2. * std::max(0., distance - 2. * settings_.transfer_range)};
                 working_routes_.push_back({ship.id,
                                            source.id,
                                            source.consumer,
-                                           static_cast<float>(round_trip),
-                                           route.pickup_position});
+                                           source.round_trip_distance,
+                                           pickup_position});
                 continue;
             }
         }
@@ -707,17 +770,18 @@ void Economy::run_transports(LevelReadAccess level,
         auto& route{routes_[ship.id.index()]};
         velocities.set(ship.id, {});
         auto const pickup{!route.cargo_source.is_valid()};
-        auto const target{pickup ? route.producer : route.consumer};
-        if (!target.is_valid()) {
+        auto const origin{origins[ship.id]};
+        auto const destination{transport_destination(ship.id, origin)};
+        if (!destination) {
             continue;
         }
 
-        auto const destination{pickup ? route.pickup_position : docks_[target.index()].position};
-        auto const delta{destination - origins[ship.id]};
+        auto const target{destination->entity};
+        auto const delta{destination->position - origin};
         auto const distance{size(delta)};
-        if (distance > settings_.transfer_range + 0.0001) {
+        if (distance > destination->arrival_range + 0.0001) {
             auto const speed{std::min<double>(settings_.transport_speed,
-                                              (distance - settings_.transfer_range) / dt)};
+                                              (distance - destination->arrival_range) / dt)};
             velocities.set(ship.id, delta * (speed / distance));
             tables.orientations.plan(
                 ship.id, Quaternion4d{to_quaternion(direction_to_rotation(Vector3f{delta}))});

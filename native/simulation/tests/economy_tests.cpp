@@ -39,6 +39,8 @@ auto economic_scenario() -> SimulationScenario {
     }
     data.runtime.collision.entity_bounds.set_relay_bounds(
         data.runtime.collision.entity_bounds.mesh_bounds(EntityType::PowerNode));
+    data.runtime.collision.entity_bounds.set_producer_bounds(
+        data.runtime.collision.entity_bounds.mesh_bounds(EntityType::ResourceBuilding));
     return data;
 }
 

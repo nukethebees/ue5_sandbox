@@ -136,6 +136,50 @@ auto read_mesh_contracts(USpaceGameLevelConfig const& config, Geometry* geometry
 }
 }
 
+namespace {
+auto read_collision_bounds(USpaceGameLevelConfig const& config, settings::EntityGeometry& geometry)
+    -> FString {
+    TArray<FString> errors;
+    auto read = [&](TCHAR const* role, UStaticMesh const* mesh, settings::MeshBounds& output) {
+        auto bounds{FLevelCollisionHost::extract_mesh_bounds(mesh, role)};
+        if (bounds) {
+            output = *bounds;
+        } else {
+            errors.Add(MoveTemp(bounds.error()));
+        }
+    };
+
+    auto const* player{config.classes.player_ship_class.GetDefaultObject()};
+    auto const& meshes{config.world_meshes};
+    read(
+        TEXT("Player ship"), player ? player->get_collision_mesh() : nullptr, geometry.player_ship);
+    read(TEXT("Capital ship"), config.capital_ships.mesh, geometry.capital_ship);
+    read(TEXT("Fighter"), config.fighters.mesh, geometry.fighter);
+    read(TEXT("Repair craft"), config.repair_craft.mesh, geometry.repair_craft);
+    read(TEXT("Turret"), config.turrets.mesh, geometry.turret);
+    read(TEXT("Tube spinner"), config.tube_spinners.mesh, geometry.tube_spinner);
+    read(TEXT("Mine"), meshes.mine, geometry.mine);
+    read(TEXT("Asteroid"), meshes.asteroid, geometry.asteroid);
+    read(TEXT("Resource deposit"),
+         meshes.mesh(EWorldMesh::ResourceDeposit),
+         geometry.resource_deposit);
+    read(TEXT("Power generator"), meshes.generator, geometry.generator);
+    read(TEXT("Power relay"), meshes.relay, geometry.relay);
+    read(TEXT("Points factory"), meshes.points_factory, geometry.points_factory);
+    read(TEXT("Resource consumer"), meshes.consumer, geometry.resource_building);
+    read(TEXT("Resource producer"), meshes.producer, geometry.resource_producer);
+    read(TEXT("Transport"), meshes.transport, geometry.transport);
+    read(TEXT("Missile platform"), meshes.missile_platform, geometry.missile_platform);
+    read(TEXT("Missile"), meshes.missile, geometry.missile);
+    return FString::Join(errors, TEXT("\n"));
+}
+}
+
+auto check_entity_collision_meshes(USpaceGameLevelConfig const& config) -> FString {
+    settings::EntityGeometry geometry;
+    return read_collision_bounds(config, geometry);
+}
+
 void warn_about_missing_entity_sockets(USpaceGameLevelConfig const& config) {
     for (auto const& missing : entity_sockets::read_mesh_contracts(config, nullptr)) {
         UE_LOG(LogS7LevelAuthoring, Warning, TEXT("Check Scene: %s"), *missing.message);
@@ -155,65 +199,15 @@ auto export_entity_geometry(FString const& path) -> S7AuthoringResult<void> {
     }
     auto const* player{config->classes.player_ship_class.GetDefaultObject()};
     auto const mesh{player->get_presentation_resources().mesh};
-    using enum sim::EntityType;
-    FLevelCollisionHost::EntityMeshes meshes{};
-    meshes[PlayerShip] = player->get_collision_mesh();
-    meshes[CapitalShip] = config->capital_ships.mesh;
-    meshes[Fighter] = config->fighters.mesh;
-    meshes[RepairCraft] = config->repair_craft.mesh;
-    meshes[Turret] = config->turrets.mesh;
-    meshes[TubeSpinner] = config->tube_spinners.mesh;
-    meshes[Mine] = config->world_meshes.mine;
-    meshes[Asteroid] = config->world_meshes.asteroid;
-    meshes[ResourceDeposit] = config->world_meshes.mesh(EWorldMesh::ResourceDeposit);
-    meshes[PowerNode] = config->world_meshes.generator;
-    meshes[PointsFactory] = config->world_meshes.points_factory;
-    meshes[ResourceBuilding] = config->world_meshes.consumer;
-    meshes[Transport] = config->world_meshes.transport;
-    meshes[MissilePlatform] = config->world_meshes.missile_platform;
-    meshes[Missile] = config->world_meshes.missile;
-    for (auto const type : EnumTraits<sim::EntityType>::values) {
-        if ((type == PlayerShip || type == CapitalShip || type == Fighter || type == Turret ||
-             type == TubeSpinner) &&
-            !IsValid(meshes[type])) {
-            return ioj::err<Result>(FString::Printf(TEXT("Missing collision mesh for %s."),
-                                                    *to_fstring(to_serialized_string(type))));
-        }
-    }
-    auto const bounds{FLevelCollisionHost::extract_entity_bounds(meshes)};
-    if (!bounds) {
-        return ioj::err<Result>(bounds.error().format());
-    }
-    auto const relay{
-        FLevelCollisionHost::extract_mesh_bounds(config->world_meshes.relay, TEXT("Relay"))};
-    if (!relay) {
-        return ioj::err<Result>(relay.error());
-    }
-    auto box = [&](sim::EntityType type) -> settings::MeshBounds {
-        return {bounds->centre(type), bounds->half_extents(type)};
-    };
     auto attachment = [](FTransform const& input) -> settings::AttachmentTransform {
         auto const value{to_native(input)};
         return {value.location, value.rotation.components, value.scale};
     };
     settings::Settings settings;
     auto& geometry{settings.entity_geometry};
-    geometry.player_ship = box(PlayerShip);
-    geometry.capital_ship = box(CapitalShip);
-    geometry.fighter = box(Fighter);
-    geometry.repair_craft = box(RepairCraft);
-    geometry.turret = box(Turret);
-    geometry.tube_spinner = box(TubeSpinner);
-    geometry.mine = box(Mine);
-    geometry.asteroid = box(Asteroid);
-    geometry.resource_deposit = box(ResourceDeposit);
-    geometry.generator = box(PowerNode);
-    geometry.relay = *relay;
-    geometry.points_factory = box(PointsFactory);
-    geometry.resource_building = box(ResourceBuilding);
-    geometry.transport = box(Transport);
-    geometry.missile_platform = box(MissilePlatform);
-    geometry.missile = box(Missile);
+    if (auto errors{read_collision_bounds(*config, geometry)}; !errors.IsEmpty()) {
+        return ioj::err<Result>(MoveTemp(errors));
+    }
 
     for (auto const& missing : entity_sockets::read_mesh_contracts(*config, &geometry)) {
         if (missing.policy == entity_sockets::ExportPolicy::RequireSocket) {

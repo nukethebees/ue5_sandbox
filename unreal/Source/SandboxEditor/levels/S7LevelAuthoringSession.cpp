@@ -6,6 +6,7 @@
 #include "SandboxEditor/levels/S7LevelPlayableSetup.h"
 #include "SandboxEditor/levels/S7SceneActors.h"
 #include "SandboxEditor/levels/S7SchemePreviews.h"
+#include "SandboxEditor/logging/SandboxEditorLogCategories.h"
 #include <ioj/expected.h>
 #include <ioj/levels/authoring/definition_reader.h>
 #include <ioj/levels/authoring/identifiers.h>
@@ -413,7 +414,6 @@ auto prepare_export(ULevel const& level, AS7LevelAuthoringDocument const& docume
             TEXT("Shared level asset unavailable. Link the level script to restore its "
                  "asset reference."));
     }
-
     auto ast{read_level_ast(s7_editor_config_path(document), "scene")};
     if (!ast) {
         return ioj::err<Result>(
@@ -466,6 +466,9 @@ auto check_s7_scene(ULevel const& level, AS7LevelAuthoringDocument const& docume
     -> S7AuthoringResult<levels::LevelDefinition> {
     if (IsValid(document.level_config)) {
         warn_about_missing_entity_sockets(*document.level_config);
+        if (auto errors{check_entity_collision_meshes(*document.level_config)}; !errors.IsEmpty()) {
+            UE_LOG(LogS7LevelAuthoring, Warning, TEXT("Check Scene: %s"), *errors);
+        }
     }
 
     auto conflict{export_source_conflict(document)};
@@ -488,6 +491,13 @@ auto export_s7_editor_config(ULevel& level,
     if (policy == ExportPolicy::PreserveSource) {
         if (auto conflict{export_source_conflict(document)}; !conflict.IsEmpty()) {
             return ioj::err<S7AuthoringResult<void>>(MoveTemp(conflict));
+        }
+    }
+
+    if (IsValid(document.level_config)) {
+        if (auto errors{check_entity_collision_meshes(*document.level_config)}; !errors.IsEmpty()) {
+            document.set_needs_export(true);
+            return ioj::err<S7AuthoringResult<void>>(MoveTemp(errors));
         }
     }
 

@@ -37,16 +37,22 @@ struct PresentationDebug : detail::PresentationDebugBase {
     // turret_debug_entities
     static constexpr PackedField<storage_type, bool, 3, 1> turret_debug_entities_layout{};
 
+    // show_deposit_collection_zones
+    static constexpr PackedField<storage_type, bool, 4, 1> show_deposit_collection_zones_layout{};
+
     constexpr PresentationDebug() noexcept = default;
     constexpr explicit PresentationDebug(bool const fighter_debug_targets_value,
                                          bool const fighter_debug_locations_value,
                                          bool const turret_debug_targets_value,
-                                         bool const turret_debug_entities_value) noexcept
+                                         bool const turret_debug_entities_value,
+                                         bool const show_deposit_collection_zones_value) noexcept
         : Base{static_cast<storage_type>(
               packed_pack<decltype(fighter_debug_targets_layout)>(fighter_debug_targets_value) |
               packed_pack<decltype(fighter_debug_locations_layout)>(fighter_debug_locations_value) |
               packed_pack<decltype(turret_debug_targets_layout)>(turret_debug_targets_value) |
-              packed_pack<decltype(turret_debug_entities_layout)>(turret_debug_entities_value))} {}
+              packed_pack<decltype(turret_debug_entities_layout)>(turret_debug_entities_value) |
+              packed_pack<decltype(show_deposit_collection_zones_layout)>(
+                  show_deposit_collection_zones_value))} {}
 
     [[nodiscard]] constexpr auto operator<=>(PresentationDebug const&) const noexcept = default;
 
@@ -77,6 +83,13 @@ struct PresentationDebug : detail::PresentationDebugBase {
     constexpr void set_turret_debug_entities(bool const value) noexcept {
         insert<decltype(turret_debug_entities_layout)>(value);
     }
+
+    [[nodiscard]] constexpr auto show_deposit_collection_zones() const noexcept -> bool {
+        return extract<decltype(show_deposit_collection_zones_layout)>();
+    }
+    constexpr void set_show_deposit_collection_zones(bool const value) noexcept {
+        insert<decltype(show_deposit_collection_zones_layout)>(value);
+    }
 };
 
 static_assert(valid_packed_value_layout<PresentationDebug>());
@@ -84,21 +97,25 @@ static_assert(valid_packed_value_layout<PresentationDebug>());
 namespace ioj::s7 {
 template <>
 struct RecordSchema<settings::PresentationDebug>
-    : RecordProjection<PackedFieldAccess<&settings::PresentationDebug::fighter_debug_targets,
-                                         &settings::PresentationDebug::set_fighter_debug_targets>,
-                       PackedFieldAccess<&settings::PresentationDebug::fighter_debug_locations,
-                                         &settings::PresentationDebug::set_fighter_debug_locations>,
-                       PackedFieldAccess<&settings::PresentationDebug::turret_debug_targets,
-                                         &settings::PresentationDebug::set_turret_debug_targets>,
-                       PackedFieldAccess<&settings::PresentationDebug::turret_debug_entities,
-                                         &settings::PresentationDebug::set_turret_debug_entities>> {
+    : RecordProjection<
+          PackedFieldAccess<&settings::PresentationDebug::fighter_debug_targets,
+                            &settings::PresentationDebug::set_fighter_debug_targets>,
+          PackedFieldAccess<&settings::PresentationDebug::fighter_debug_locations,
+                            &settings::PresentationDebug::set_fighter_debug_locations>,
+          PackedFieldAccess<&settings::PresentationDebug::turret_debug_targets,
+                            &settings::PresentationDebug::set_turret_debug_targets>,
+          PackedFieldAccess<&settings::PresentationDebug::turret_debug_entities,
+                            &settings::PresentationDebug::set_turret_debug_entities>,
+          PackedFieldAccess<&settings::PresentationDebug::show_deposit_collection_zones,
+                            &settings::PresentationDebug::set_show_deposit_collection_zones>> {
     static constexpr std::string_view tag{"presentation-debug"};
 
-    static constexpr std::array<std::string_view, 4> field_names{
+    static constexpr std::array<std::string_view, 5> field_names{
         "fighter-debug-targets",
         "fighter-debug-locations",
         "turret-debug-targets",
         "turret-debug-entities",
+        "show-deposit-collection-zones",
     };
 
     static constexpr bool writable{true};

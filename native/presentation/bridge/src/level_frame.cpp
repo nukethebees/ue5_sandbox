@@ -6,6 +6,7 @@
 #include <ioj/levels/level_definition.h>
 #include <ioj/presentation/observer_camera.h>
 #include <ioj/rotator3d.h>
+#include <ioj/sim/infrastructure/economy.h>
 #include <ioj/sim/levels/level_sim.h>
 #include <ioj/transform3d.h>
 
@@ -84,6 +85,12 @@ auto make_level_presentation_setup(levels::LevelDefinition const& definition,
                             settings.turrets.max_health.get().value(),
                             settings.repair_craft.health.get().value()},
         .laser_reserve = settings.laser_projectiles.n_preallocated_instances.get(),
+        .observer_deposit_zone_radius =
+            options.control_context == levels::ControlContext::Observer &&
+                    settings.presentation.debug.show_deposit_collection_zones()
+                ? sim::deposit_collection_radius(settings.economy.deposit_collection_radius,
+                                                 settings.entity_geometry)
+                : 0.,
         .authored_repair_craft_count = static_cast<std::size_t>(
             std::ranges::count(definition.entities(),
                                levels::EntityArchetype::RepairCraft,

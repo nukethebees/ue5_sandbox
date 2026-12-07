@@ -7,6 +7,7 @@
 #include <ioj/sim/entities/health.h>
 #include <ioj/team_array.h>
 #include <SpaceGamePresentation/entities/TestBatchActorCore.h>
+#include <SpaceGamePresentation/presentation/DepositCollectionZone.h>
 #include <SpaceGamePresentation/presentation/TeamColours.h>
 
 #include <SandboxCoreEngine/VectorConversion.h>
@@ -72,6 +73,29 @@ static void draw_collision_chunks(UWorld const* world, presentation::LevelFrame 
     }
     for (auto const index : static_chunks) {
         draw_chunk(index, FColor::Orange);
+    }
+}
+
+static void draw_deposit_collection_zones(UWorld const& world,
+                                          presentation::LevelFrame const& frame,
+                                          double radius) {
+    auto* batcher{world.GetLineBatcher(UWorld::ELineBatcherType::World)};
+    if (!batcher) {
+        return;
+    }
+
+    TArray<FBatchedLine> lines;
+    for (auto const& batch : frame.infrastructure) {
+        if (batch.type == sim::EntityType::ResourceDeposit) {
+            auto const count{batch.locations.num()};
+            for (uint32 row{}; row < count; ++row) {
+                append_deposit_collection_zone(
+                    lines, FVector{to_unreal(batch.locations[row])}, radius, 0.f);
+            }
+        }
+    }
+    if (!lines.IsEmpty()) {
+        batcher->DrawLines(lines);
     }
 }
 
@@ -335,6 +359,11 @@ void FLevelPresentation::play_death_effects(presentation::FrameEvents const& eve
 }
 
 void FLevelPresentation::tick(float const dt, presentation::LevelFrame const& frame) {
+    if (config.observer_deposit_zone_radius > 0.) {
+        draw_deposit_collection_zones(
+            *lasers.instances->GetWorld(), frame, config.observer_deposit_zone_radius);
+    }
+
     if (config.show_collision_chunks) {
         draw_collision_chunks(lasers.instances->GetWorld(), frame);
     }

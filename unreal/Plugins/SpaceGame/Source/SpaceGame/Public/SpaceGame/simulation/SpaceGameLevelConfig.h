@@ -85,7 +85,8 @@ class SPACEGAME_API USpaceGameLevelConfig : public UDataAsset {
                 entity_overlay,
                 setup.presentation,
                 setup.health_maximums,
-                setup.laser_reserve};
+                setup.laser_reserve,
+                setup.observer_deposit_zone_radius};
     }
     [[nodiscard]] auto is_valid(bool require_presentation = true) const noexcept -> bool;
     void get_validation_errors(TArray<FString>& errors,

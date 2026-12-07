@@ -34,6 +34,7 @@ auto make_entity_bounds(settings::EntityGeometry const& geometry) -> collision::
     result.set_relay_bounds(geometry.relay);
     set_bounds(EntityType::PointsFactory, geometry.points_factory);
     set_bounds(EntityType::ResourceBuilding, geometry.resource_building);
+    result.set_producer_bounds(geometry.resource_producer);
     set_bounds(EntityType::Transport, geometry.transport);
     set_bounds(EntityType::MissilePlatform, geometry.missile_platform);
     set_bounds(EntityType::Missile, geometry.missile);
