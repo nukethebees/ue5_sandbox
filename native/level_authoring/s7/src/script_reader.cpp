@@ -21,8 +21,9 @@ namespace {
 auto ast_limits(std::string_view const export_name) -> s7::AstLimits {
     s7::AstLimits limits;
     if (export_name == "level-definition") {
-        // A 75,000-fighter formation expands to about 1.2 million Scheme nodes.
-        limits.max_nodes = 1'500'000;
+        // SixFactionStress expands 150,000 fighters to roughly 2.4 million nodes.
+        limits.max_nodes = 3'000'000;
+        limits.max_child_indices = limits.max_nodes;
     }
     return limits;
 }

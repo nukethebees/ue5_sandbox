@@ -51,6 +51,20 @@ To disable the platform and the nearby turret, aim at the relay. Press **B** or 
 
 In **Sparse Frontier**, open the Statistics window to inspect the occupied chunks of a 2,048 × 2,048 × 1,024 collision grid. Two distant asteroids exercise dynamic storage. Two static boxes occupy opposite corners.
 
+**Six-Faction Stress** opens in observer mode over Central Crossing. From the repository root, launch the staged player with the live script:
+
+```powershell
+& .\out\game-package\Win64\Development\stage\Windows\Sandbox\Binaries\Win64\ioj.exe --level (Resolve-Path LevelScripts/SixFactionStress/SixFactionStress.scm).Path
+```
+
+Each region starts with 50,000 fighters. Append a viewpoint to start close to a particular battle.
+
+| Region | Fleets | Centre XYZ (km) | Starting viewpoint |
+|---|---|---|---|
+| Central Crossing | Red and Blue meet along Y | 0, 0, 0 | Default level camera |
+| Upper Ridge | Green and White meet along X | −38, 32, 21 | `--view-from -3800000 2200000 2400000 -17 90 0` |
+| Lower Rift | Magenta rises to meet Yellow along Z | 36, −30, −18 | `--view-from 2600000 -3000000 -1800000 0 0 0` |
+
 ## Settings
 
 Browse the [Scheme settings reference](Settings/REFERENCE.md) for field types and enum values.
