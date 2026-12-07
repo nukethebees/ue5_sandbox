@@ -1,6 +1,7 @@
 #include <ioj/sim/tasks/capital_cohesion.h>
 
 #include <ioj/levels/team.h>
+#include <ioj/parallel_for.h>
 #include <ioj/sim/capital_ships/sim.h>
 #include <ioj/sim/deterministic_bias.h>
 #include <ioj/sim/entities/entity_tables.h>
@@ -111,59 +112,79 @@ void CapitalCohesion::plan(LevelReadAccess const& level, InfluenceGrid const& in
     auto const spacing{(minimum + maximum) * 0.5};
     goals_.resize(capitals.positions.rows.size());
     auto const count{capitals.ids.size()};
-    for (std::size_t row{}; row < count; ++row) {
-        auto const id{capitals.ids[row]};
-        auto const current{capitals.positions[id]};
-        auto const source{influence.cell_index(current)};
-        auto const team{capitals.teams[row]};
-        auto const capital_strength{influence.field_values(InfluenceField::CapitalStrength, team)};
-        auto& goal{goals_[id.index()]};
-        // Stop an earlier regrouping order before returning control to ordinary velocity.
-        goal = {current, goal.order == Order::Regroup ? Order::Stop : Order::None};
-        auto nearest{row};
-        auto anchor{row};
-        auto nearest_distance{std::numeric_limits<double>::max()};
-        auto anchor_distance{nearest_distance};
-        auto best_strength{-1.f};
-        for (std::size_t ally{}; ally < count; ++ally) {
-            if (ally == row || team != capitals.teams[ally]) {
+    auto const plan_range = [&](std::size_t begin, std::size_t end) {
+        for (auto row{begin}; row < end; ++row) {
+            auto const id{capitals.ids[row]};
+            auto const current{capitals.positions[id]};
+            auto const team{capitals.teams[row]};
+            auto& goal{goals_[id.index()]};
+            // Stop an earlier regrouping order before returning control to ordinary velocity.
+            goal = {current, goal.order == Order::Regroup ? Order::Stop : Order::None};
+            auto nearest{row};
+            auto nearest_distance{std::numeric_limits<double>::max()};
+            for (std::size_t ally{}; ally < count; ++ally) {
+                if (ally == row || team != capitals.teams[ally]) {
+                    continue;
+                }
+
+                auto const other{capitals.ids[ally]};
+                auto const location{capitals.positions[other]};
+                auto const distance{size_squared(location - current)};
+                if (distance < nearest_distance ||
+                    (distance == nearest_distance && other < capitals.ids[nearest])) {
+                    nearest = ally;
+                    nearest_distance = distance;
+                }
+            }
+
+            if (nearest == row) {
                 continue;
             }
 
-            auto const other{capitals.ids[ally]};
-            auto const location{capitals.positions[other]};
-            auto const distance{size_squared(location - current)};
-            if (distance < nearest_distance ||
-                (distance == nearest_distance && other < capitals.ids[nearest])) {
-                nearest = ally;
-                nearest_distance = distance;
+            if (nearest_distance < minimum * minimum) {
+                auto const other{capitals.ids[nearest]};
+                auto const distance{std::sqrt(nearest_distance)};
+                auto const away{distance > 0.0 ? (current - capitals.positions[other]) / distance
+                                               : coincident_direction(id, other)};
+                goal = {current + away * ((spacing - distance) * 0.5), Order::Regroup};
+            } else if (nearest_distance > maximum * maximum) {
+                auto const source{influence.cell_index(current)};
+                auto const capital_strength{
+                    influence.field_values(InfluenceField::CapitalStrength, team)};
+                auto anchor{nearest};
+                auto anchor_distance{nearest_distance};
+                auto best_strength{-1.f};
+                for (std::size_t ally{}; ally < count; ++ally) {
+                    if (ally == row || team != capitals.teams[ally]) {
+                        continue;
+                    }
+                    auto const other{capitals.ids[ally]};
+                    auto const location{capitals.positions[other]};
+                    auto const distance{size_squared(location - current)};
+                    auto const strength{
+                        friendly_influence(influence, capital_strength, source, location)};
+                    if (strength > best_strength ||
+                        (strength == best_strength &&
+                         (distance < anchor_distance ||
+                          (distance == anchor_distance && other < capitals.ids[anchor])))) {
+                        anchor = ally;
+                        anchor_distance = distance;
+                        best_strength = strength;
+                    }
+                }
+                auto const point{approach_position(capitals, row, anchor, spacing, minimum)};
+                goal = {(current + point) * 0.5, Order::Regroup};
             }
-
-            auto const strength{friendly_influence(influence, capital_strength, source, location)};
-            if (strength > best_strength ||
-                (strength == best_strength &&
-                 (distance < anchor_distance ||
-                  (distance == anchor_distance && other < capitals.ids[anchor])))) {
-                anchor = ally;
-                anchor_distance = distance;
-                best_strength = strength;
-            }
         }
-
-        if (nearest == row) {
-            continue;
-        }
-
-        if (nearest_distance < minimum * minimum) {
-            auto const other{capitals.ids[nearest]};
-            auto const distance{std::sqrt(nearest_distance)};
-            auto const away{distance > 0.0 ? (current - capitals.positions[other]) / distance
-                                           : coincident_direction(id, other)};
-            goal = {current + away * ((spacing - distance) * 0.5), Order::Regroup};
-        } else if (nearest_distance > maximum * maximum) {
-            auto const point{approach_position(capitals, row, anchor, spacing, minimum)};
-            goal = {(current + point) * 0.5, Order::Regroup};
-        }
+    };
+    constexpr std::size_t batch_size{64};
+    if (count <= batch_size) {
+        plan_range(0, count);
+    } else {
+        parallel_for((count + batch_size - 1) / batch_size,
+                     [&](std::size_t begin, std::size_t end) {
+                         plan_range(begin * batch_size, std::min(end * batch_size, count));
+                     });
     }
 }
 }
