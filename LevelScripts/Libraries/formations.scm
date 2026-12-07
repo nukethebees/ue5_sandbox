@@ -1,4 +1,4 @@
-(export entities-at named-capitals positions-on-line translate-positions)
+(export entities-at named-capitals positions-on-line positions-in-grid translate-positions)
 
 ;; Return entities in position order so generated IDs and spawn order remain stable.
 (define (entities-at archetype team rotation positions)
@@ -28,6 +28,23 @@
                   (+ (cadr origin) (* index (cadr step)))
                   (+ (caddr origin) (* index (caddr step))))
                 positions)))))
+
+;; Centre the formation between its outermost positions, including on even-sized axes.
+(define (positions-in-grid centre counts spacing)
+  (define (valid-count? n) (and (integer? n) (>= n 0)))
+  (unless (and (= (length counts) 3) (not (member #f (map valid-count? counts))))
+    (error 'formation-error "Grid counts must be three non-negative integers."))
+  (let* ((nx (car counts))
+         (ny (cadr counts))
+         (first (map (lambda (c n) (- c (/ (* (- n 1) spacing) 2))) centre counts)))
+    (let loop ((i (- (apply * counts) 1)) (positions '()))
+      (if (< i 0) positions
+          (let ((row (quotient i nx)))
+            (loop (- i 1)
+              (cons (list (+ (car first) (* (modulo i nx) spacing))
+                          (+ (cadr first) (* (modulo row ny) spacing))
+                          (+ (caddr first) (* (quotient row ny) spacing)))
+                    positions)))))))
 
 (define (translate-positions origin positions)
   (map
