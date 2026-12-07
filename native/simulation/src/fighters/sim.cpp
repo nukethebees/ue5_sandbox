@@ -43,6 +43,7 @@ static auto is_instruction_complete(tasks::Instruction const instruction,
     switch (instruction.kind()) {
         case tasks::InstructionKind::Idle:
         case tasks::InstructionKind::MoveTo:
+        case tasks::InstructionKind::MoveThroughCell:
         case tasks::InstructionKind::Jump:
             return false;
         case tasks::InstructionKind::Kill:
@@ -189,6 +190,8 @@ void Sim::think(ThinkingInputs const inputs) {
 }
 void Sim::plan_instructions(ThinkingInputs const inputs) {
     auto& manager{inputs.task_manager};
+    auto const& grid{manager.influence_grid()};
+    auto const positions{tables_.locations.const_view<EntityType::Fighter>()};
     auto const data{entities_.view()};
     auto const executors{inputs.entity_tables.executors.view<EntityType::Fighter>()};
     auto const entity_ids{data.entity_ids()};
@@ -228,12 +231,22 @@ void Sim::plan_instructions(ThinkingInputs const inputs) {
             case MoveTo:
                 set_vector(destinations,
                            row,
-                           defence_position(manager.influence_grid(),
+                           defence_position(grid,
                                             instruction.move_to().location_index(),
                                             fighter_biases[row],
                                             world_half_size,
                                             clearance));
                 break;
+            case MoveThroughCell: {
+                auto const cell{instruction.move_through_cell().location_index()};
+                if (grid.cell_index(positions[entity_ids[row]]) == cell) {
+                    clear_task_intent(row);
+                    advance_instruction(current_instruction);
+                } else {
+                    set_vector(destinations, row, Vector3f{grid.cell_centre(cell)});
+                }
+                break;
+            }
             case Kill:
                 target_ids[row] = instruction.kill();
                 break;

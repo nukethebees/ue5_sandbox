@@ -108,9 +108,25 @@ void draw_selected_entity(sim::LevelSim const& level, sim::EntityId id) {
             return;
         case sim::EntityType::Fighter: {
             auto const fighters{access.fighters().entities()};
-            auto const destination{
-                vector_at(fighters.view_desired_move_locations().resolve(), handle.index())};
-            draw_xyz("Destination (cm)", Vector3d{destination});
+            auto const& manager{level.task_manager()};
+            auto const executors{tables.executors.const_view<sim::EntityType::Fighter>()};
+            auto const pending{executors.pending_tasks[id.index()]};
+            auto const current{pending.is_valid() ? manager.first_instruction(pending)
+                                                  : executors.current_instructions[id.index()]};
+            auto instruction{manager.instruction(current)};
+            if (instruction.kind() == sim::tasks::InstructionKind::MoveThroughCell) {
+                auto const cell{instruction.move_through_cell().location_index()};
+                draw_xyz("Waypoint (cm)", manager.influence_grid().cell_centre(cell));
+                instruction =
+                    manager.instruction(sim::tasks::InstructionHandle{current.index() + 1});
+            } else {
+                auto const destination{
+                    vector_at(fighters.view_desired_move_locations().resolve(), handle.index())};
+                draw_xyz("Destination (cm)", Vector3d{destination});
+            }
+            if (instruction.kind() == sim::tasks::InstructionKind::Kill) {
+                draw_destination_target(tables, instruction.kill());
+            }
             return;
         }
         case sim::EntityType::RepairCraft:

@@ -149,6 +149,8 @@ On its allocation tick, TaskManager measures living entities into its own tactic
 
 TaskManager maintains directional aggression scores from attributed hull damage and kills. Scores decay in simulation time and bias ordinary target choices for free squads and ready missile platforms. Existing squad commitments, objective precedence and force budgets are independent of this bias.
 
+Ordinary attack valuation credits individual power nodes for the income and weapons they supply. After target selection, travelling fighter squads can take one waypoint around recent hostile kills of their own team. TaskManager tracks losses at the victim's position and decays them in simulation time. Fighters hold a defence cell until reassigned and advance from a transit cell to their attack order on entry.
+
 Tick-zero initialization can complete the level. Each advance dispatches tick-end events before adding simulation time, including while paused, and after each completed tick. A queued pause remains observable for one advance before a following resume. The first terminal event fixes the result at the current completed tick.
 
 Native can advance several fixed ticks before Unreal receives the next presentation frame. [Level timing](LevelScripts/docs/logic.md)

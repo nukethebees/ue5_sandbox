@@ -179,6 +179,8 @@ target_sources(native-simulation
     sim_time.cpp
     collision/spatial_query_manager.cpp
     step_response.cpp
+    tasks/attack_flank.cpp
+    tasks/attack_flank.h
     tasks/capital_cohesion.cpp
     tasks/defence_planner.cpp
     tasks/economic_valuation.cpp

@@ -1,5 +1,6 @@
 #include <ioj/sim/tasks/task_manager.h>
 
+#include "attack_flank.h"
 #include "economic_valuation.h"
 #include <ioj/enum_array.h>
 #include <ioj/enum_traits.h>
@@ -56,6 +57,7 @@ TaskManager::TaskManager(std::pmr::memory_resource& resource)
     , influence_grid_{resource}
     , capital_cohesion_{resource}
     , squad_orders_{&resource}
+    , squad_flanks_{&resource}
     , economic_guards_{&resource}
     , squad_defence_cells_{&resource}
     , defence_tasks_{make_enum_array<Team>(
@@ -110,6 +112,34 @@ auto TaskManager::defence_task(Team const team, std::size_t const cell) -> TaskI
 
 auto TaskManager::add_task(std::initializer_list<Instruction> const instructions) -> TaskId {
     return add_task(std::span<Instruction const>{instructions.begin(), instructions.size()});
+}
+auto TaskManager::attack_task(SquadFlank& flank,
+                              FighterSquad const& squad,
+                              EntityId const target,
+                              Vector3d const target_position,
+                              TaskId const direct_task) -> TaskId {
+    if (flank.target != target) {
+        auto const waypoint{
+            attack_flank_cell(influence_grid_, squad.team, squad.centre, target_position)};
+        if (!waypoint) {
+            flank.target = {};
+            return direct_task;
+        }
+
+        auto const move{Instruction::make_move_through_cell(MoveTo{*waypoint})};
+        auto const kill{Instruction::make_kill(target)};
+        if (flank.program.is_valid()) {
+            auto const entry{first_instruction(flank.program).index()};
+            instructions_[entry] = move;
+            instructions_[entry + 1] = kill;
+        } else {
+            flank.program = add_task({move, kill, jump_to_idle});
+        }
+        flank.target = target;
+    }
+
+    task_values_[flank.program.index()] = task_value(direct_task);
+    return flank.program;
 }
 
 /* **************************************** */
@@ -812,6 +842,7 @@ void TaskManager::allocate(TaskAllocationContext const ctx) {
     auto objectives{task_manager_detail::group_objectives(targets, squads, ctx.scratch_resource)};
 
     squad_orders_.resize(squad_count);
+    squad_flanks_.resize(squad_count);
     economic_guards_.resize(squad_count);
     std::pmr::vector<task_manager_detail::KillObjective*> plan(
         squad_count, nullptr, &ctx.scratch_resource);
@@ -942,16 +973,30 @@ void TaskManager::allocate(TaskAllocationContext const ctx) {
         auto const& squad{squads[index]};
         squad_orders_[index] = plan[index] ? plan[index]->id : KillObjectiveId{};
         economic_guards_[index] = {guards[index].cell, guards[index].hauler};
+        auto& flank{squad_flanks_[index]};
+        auto const previous_flank_target{flank.target};
         auto task{selected[index] ? selected[index]->tasks[squad.team] : TaskId{0}};
-        if (guards[index].cell != std::dynamic_extent && !guards[index].threat) {
-            task = defence_task(squad.team, guards[index].cell);
-        } else if (squad_defence_cells_[index] != std::dynamic_extent) {
-            task = defence_task(squad.team, squad_defence_cells_[index]);
+        if (selected[index] && !guards[index].threat) {
+            auto const target{selected[index]->id};
+            task = attack_task(
+                flank, squad, target, locations.const_view(target.entity_type())[target], task);
+        } else {
+            flank.target = {};
+            if (!selected[index] && guards[index].cell != std::dynamic_extent) {
+                task = defence_task(squad.team, guards[index].cell);
+            } else if (!selected[index] && squad_defence_cells_[index] != std::dynamic_extent) {
+                task = defence_task(squad.team, squad_defence_cells_[index]);
+            }
         }
+
         auto const instruction{first_instruction(task)};
+        auto const flanking{flank.target.is_valid()};
+        auto const new_flank{flanking && flank.target != previous_flank_target};
         for (auto const member : squad.live_members()) {
             auto const row{member.index()};
-            if (executors.current_instructions[row] != instruction ||
+            auto const current{executors.current_instructions[row]};
+            auto const on_attack{flanking && current.index() == instruction.index() + 1};
+            if (new_flank || (current != instruction && !on_attack) ||
                 executors.pending_tasks[row].is_valid()) {
                 executors.pending_tasks[row] = task;
             }

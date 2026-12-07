@@ -119,7 +119,17 @@ class TaskManager {
         TaskId id;
     };
 
+    struct SquadFlank {
+        TaskId program{};
+        EntityId target{};
+    };
+
     auto defence_task(Team team, std::size_t cell) -> TaskId;
+    auto attack_task(SquadFlank& flank,
+                     FighterSquad const& squad,
+                     EntityId target,
+                     Vector3d target_position,
+                     TaskId direct_task) -> TaskId;
     auto update_aggression(TaskAllocationContext ctx) -> EnumArray<double, Team, Team>;
 
     std::pmr::vector<Instruction> instructions_;
@@ -144,6 +154,7 @@ class TaskManager {
     InfluenceGrid influence_grid_;
     CapitalCohesion capital_cohesion_;
     std::pmr::vector<KillObjectiveId> squad_orders_;
+    std::pmr::vector<SquadFlank> squad_flanks_;
     std::pmr::vector<EconomicGuardAssignment> economic_guards_;
     std::pmr::vector<std::size_t> squad_defence_cells_;
     TeamArray<std::pmr::vector<DefenceTask>> defence_tasks_;
