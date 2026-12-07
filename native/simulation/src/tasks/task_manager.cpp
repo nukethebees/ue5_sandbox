@@ -49,6 +49,7 @@ TaskManager::TaskManager(std::pmr::memory_resource& resource)
     : instructions_{&resource}
     , task_entries_{&resource}
     , task_values_{&resource}
+    , power_node_attack_bonuses_{&resource}
     , active_tasks_{make_enum_array<Team>(
           [&resource] { return std::pmr::vector<TaskId>{&resource}; })}
     , squads_{resource}
@@ -129,12 +130,12 @@ struct KillTarget {
             return objective + retaliation;
         }
 
-        return kill_points[id.entity_type()] + retaliation + shipment_value;
+        return kill_points[id.entity_type()] + retaliation + economic_bonus;
     }
 
     EntityId id;
     Team owner;
-    TaskValue shipment_value{};
+    TaskValue economic_bonus{};
     TeamArray<TaskId> tasks{};
     TeamArray<TaskValue> objective_values{};
     TeamArray<TaskValue> retaliation_values{};
@@ -262,12 +263,16 @@ void value_retaliation(EntityLedger const& ledger,
     }
 }
 
-void value_shipments(Economy const& economy, std::span<KillTarget> targets) {
+void value_economic_targets(Economy const& economy,
+                            std::span<std::uint32_t const> power_node_bonuses,
+                            std::span<KillTarget> targets) {
     for (auto& target : targets) {
-        if (target.id.entity_type() == EntityType::Transport) {
+        if (target.id.entity_type() == EntityType::PowerNode) {
+            target.economic_bonus = power_node_bonuses[target.id.index()];
+        } else if (target.id.entity_type() == EntityType::Transport) {
             auto const source{economy.cargo_source(target.id)};
             if (source.is_valid() && source.entity_type() == EntityType::ResourceDeposit) {
-                target.shipment_value = economy.shipment_value(target.id);
+                target.economic_bonus = economy.shipment_value(target.id);
             }
         }
     }
@@ -417,7 +422,10 @@ struct KillObjective {
         if (scripted_values[team] > 0) {
             return AttackTier::Scripted;
         }
-        return members[0]->shipment_value > 0 ? AttackTier::Shipment : AttackTier::Ordinary;
+        auto const& target{*members[0]};
+        return target.id.entity_type() == EntityType::Transport && target.economic_bonus > 0
+                 ? AttackTier::Shipment
+                 : AttackTier::Ordinary;
     }
 
     auto value(Team team) const -> TaskValue {
@@ -793,7 +801,13 @@ void TaskManager::allocate(TaskAllocationContext const ctx) {
     auto const aggression_multipliers{update_aggression(ctx)};
     task_manager_detail::value_retaliation(ledger, relationships, targets);
     task_manager_detail::value_objectives(ctx, targets);
-    task_manager_detail::value_shipments(ctx.level.economy(), targets);
+    auto guard_sites{value_economy(ctx.level,
+                                   influence_grid_,
+                                   economic_stats_,
+                                   power_node_attack_bonuses_,
+                                   ctx.scratch_resource)};
+    task_manager_detail::value_economic_targets(
+        ctx.level.economy(), power_node_attack_bonuses_, targets);
     task_manager_detail::plan_missile_orders(ctx, targets, aggression_multipliers, missile_orders_);
     auto objectives{task_manager_detail::group_objectives(targets, squads, ctx.scratch_resource)};
 
@@ -811,8 +825,6 @@ void TaskManager::allocate(TaskAllocationContext const ctx) {
                                            AttackTier::Scripted,
                                            aggression_multipliers,
                                            relationships);
-    auto guard_sites{
-        economic_guard_sites(ctx.level, influence_grid_, economic_stats_, ctx.scratch_resource)};
     std::pmr::vector<std::size_t> previous_cells{&ctx.scratch_resource};
     previous_cells.reserve(squad_count);
     for (auto const& previous : economic_guards_) {

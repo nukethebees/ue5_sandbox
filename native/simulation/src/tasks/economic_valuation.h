@@ -3,6 +3,7 @@
 #include <ioj/sim/tasks/task_manager.h>
 
 #include <cstddef>
+#include <cstdint>
 #include <memory_resource>
 #include <vector>
 
@@ -24,9 +25,9 @@ struct EconomicGuardSite {
     std::size_t returning_squads{};
 };
 
-auto economic_guard_sites(LevelReadAccess level,
-                          InfluenceGrid const& grid,
-                          TeamArray<EconomicStats>& stats,
-                          std::pmr::memory_resource& scratch)
-    -> std::pmr::vector<EconomicGuardSite>;
+auto value_economy(LevelReadAccess level,
+                   InfluenceGrid const& grid,
+                   TeamArray<EconomicStats>& stats,
+                   std::pmr::vector<std::uint32_t>& power_node_bonuses,
+                   std::pmr::memory_resource& scratch) -> std::pmr::vector<EconomicGuardSite>;
 }

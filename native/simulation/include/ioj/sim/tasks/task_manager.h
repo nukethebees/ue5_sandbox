@@ -88,6 +88,12 @@ class TaskManager {
     [[nodiscard]] auto economic_stats() const -> TeamArray<EconomicStats> const& {
         return economic_stats_;
     }
+    [[nodiscard]] auto power_node_attack_bonus(EntityId node) const -> std::uint32_t {
+        assert(node.entity_type() == EntityType::PowerNode);
+        return node.index() < power_node_attack_bonuses_.size()
+                 ? power_node_attack_bonuses_[node.index()]
+                 : 0;
+    }
     // Indexed by the team that suffered the losses, then the team responsible.
     [[nodiscard]] auto aggression() const -> TeamArray<TeamArray<std::uint32_t>> const& {
         return aggression_;
@@ -122,6 +128,7 @@ class TaskManager {
     std::pmr::vector<TaskValue> task_values_;
     TeamArray<TaskValue> player_kill_values_{};
     TeamArray<EconomicStats> economic_stats_{};
+    std::pmr::vector<std::uint32_t> power_node_attack_bonuses_;
 
     double aggression_half_life_seconds_{60.};
     double aggression_half_saturation_{800.};

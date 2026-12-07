@@ -124,6 +124,9 @@ void draw_selected_entity(sim::LevelSim const& level, sim::EntityId id) {
             auto const& node{access.infrastructure().rows(type)[handle.index()]};
             ImGui::Text("Role   %s", to_string(node.power_node_mode).data());
             ImGui::Text("Supplied   %s", diagnostics_number(economy.supplied_count(id)).c_str());
+            ImGui::Text(
+                "Attack value bonus   %s",
+                diagnostics_number(level.task_manager().power_node_attack_bonus(id)).c_str());
             break;
         }
         case sim::EntityType::ResourceBuilding: {
