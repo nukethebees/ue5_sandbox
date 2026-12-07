@@ -436,8 +436,6 @@ auto SpatialQueryManager::collect_entities_of_type_in_range(
     EntityId const ignored_entity,
     std::span<EntityId> const out_entities,
     FrameMemoryResource* const scratch_resource) const -> std::uint32_t {
-    SANDBOX_PROFILE_SCOPE("SpatialQueryManager::collect_entities_of_type_in_range");
-
     if (out_entities.empty()) {
         return 0;
     }

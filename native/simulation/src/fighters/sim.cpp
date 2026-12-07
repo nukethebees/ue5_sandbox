@@ -569,6 +569,7 @@ void Sim::update_separation_observations(NavigationScratch& scratch, ThinkingInp
     auto const integral_biases{data.integral_biases()};
     auto const float_biases{data.float_biases()};
 
+    SANDBOX_PROFILE_SCOPE("fighters::Sim::update_separation_observations / scan ready fighters");
     for (auto const fighter_index : scratch.ready_fighter_indices) {
         auto const goal_direction{vector_at(movement_directions, fighter_index)};
         auto const move_distance{move_distances[fighter_index]};
