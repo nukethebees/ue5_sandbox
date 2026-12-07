@@ -124,6 +124,7 @@ Region
     auto* compensation{scalar(TEXT("Compensation"), 1.f, 7)};
     auto* normalise{parameter<UMaterialExpressionStaticSwitchParameter>(
         function, channel + TEXT(" Normalise Emission"), group, 6)};
+    normalise->DefaultValue = true;
     normalise->A.Connect(0, compensation);
     normalise->B.Connect(0, node<UMaterialExpressionConstant>(function));
     region.intensity = intensity;

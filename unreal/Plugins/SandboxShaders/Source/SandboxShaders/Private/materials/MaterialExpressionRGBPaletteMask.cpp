@@ -74,7 +74,7 @@ int32 UMaterialExpressionRGBPaletteMask::Compile(FMaterialCompiler* compiler, in
     auto const slots{input(PaletteSlots, 0, 1, 2)};
     bool const emissive{output_index == 1};
     auto const intensities{emissive ? input(Intensities, 0, 0, 0) : INDEX_NONE};
-    auto const compensations{emissive ? compiler->Saturate(input(Compensations, 0, 0, 0))
+    auto const compensations{emissive ? compiler->Saturate(input(Compensations, 1, 1, 1))
                                       : INDEX_NONE};
     auto result{emissive ? compiler->Constant3(0, 0, 0)
                          : compiler->Mul(uncovered, input(BaseSurface, 0.18f, 0.18f, 0.18f))};
