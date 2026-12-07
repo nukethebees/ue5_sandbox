@@ -177,7 +177,7 @@ def capture(args):
             else:
                 benchmark = args.benchmark.resolve(strict=True)
                 command = [str(benchmark), "--level", str(level), "--seconds", str(args.seconds),
-                           "--wait-for-profiler", str(args.wall_seconds), "--lightweight-trace",
+                           "--wait-for-profiler", str(args.wall_seconds),
                            "--stop-file", str(stop_file)]
                 log_path = out / "progress.log"
                 stdout = files.enter_context((out / "result.json").open("xb"))

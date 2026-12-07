@@ -9,10 +9,6 @@
 #include <ioj/profiles/profile_manager.h>
 #include <ioj/settings/launch_display_mode.h>
 
-#if defined(IOJ_WITH_TRACY)
-#include <sandbox/profiling/memory.h>
-#endif
-
 #include <oneapi/tbb/task_group.h>
 #include <SDL3/SDL_error.h>
 #include <SDL3/SDL_filesystem.h>
@@ -233,12 +229,6 @@ auto main(int argc, char** argv) -> int {
         if (!cli_args) {
             return cli_args.error();
         }
-
-#if defined(IOJ_WITH_TRACY)
-        if (cli_args->level.profiler_wait_seconds > 0.) {
-            profiling::set_lightweight_trace(true);
-        }
-#endif
 
         if (!cli_args->editor_scripts_directory.empty()) {
             std::setvbuf(stdout, nullptr, _IONBF, 0);

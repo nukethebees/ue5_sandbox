@@ -37,7 +37,7 @@ python tools/benchmarks/guarded_tracy.py --level LevelScripts/SixFactionStress/S
 
 For a matched Development capture, build `cmake --build out/build/development --target stage`, use `--configuration Development`, and choose another output directory. Development also accepts `--insights` to record `battle.utrace`. The default `headless` mode uses the native fixed-step runner.
 
-In a guarded Tracy capture, expand **Thinking** to see TaskManager allocation on its scheduled ticks and each entity type’s thinking and firing passes. Expand **fighters::Sim::think** for instructions, target updates, attack positioning and navigation. These zones time whole batches. Individual spatial queries and allocation events are available in detailed captures.
+In a guarded Tracy capture, expand **Thinking** to see TaskManager allocation on its scheduled ticks and each entity type’s thinking and firing passes. Expand **fighters::Sim::think** for instructions, target updates, attack positioning and navigation. These zones time whole batches. Individual spatial queries and allocation events are recorded alongside these batches.
 
 ## Capture a native Tracy trace
 
@@ -49,7 +49,7 @@ python tools/benchmarks/guarded_tracy.py --level LevelScripts/SixFactionStress/S
 
 At 60 Hz the benchmark rounds 1.01 seconds up to 61 ticks, including the first TaskManager allocation on tick 1 and the next on tick 61. Expand `TaskManager::allocate` in Tracy to compare the stages of each call. Set `--seconds 60` for the longer battle.
 
-The supervisor caps combined commit for the simulation and recorder at 48 GiB, keeps 16 GiB of host physical and commit headroom, and stops within three minutes of launch. The lightweight capture starts before level loading and samples process RAM independently of simulation ticks. Read `guard.json` for the stop reason, `result.json` for completed work, and `battle.tracy` for the timeline. A forced stop can leave only the guard report and progress log.
+The supervisor caps combined commit for the simulation and recorder at 48 GiB, keeps 16 GiB of host physical and commit headroom, and stops within three minutes of launch. The native capture starts before level loading and samples process RAM independently of simulation ticks. Read `guard.json` for the stop reason, `result.json` for completed work, and `battle.tracy` for the timeline. A forced stop can leave only the guard report and progress log.
 
 Open Tracy Profiler, then run from the repository root:
 
@@ -67,6 +67,6 @@ coj benchmark tracy-report --trace .local/benchmarks/run.tracy --filter "Benchma
 
 Run the report again with a subsystem `--filter` and the interval's `--from-seconds` and `--to-seconds`. Compare the same window and workload for subsystem probes and full ticks.
 
-In Tracy's **Plots**, `Process/Working set` shows RAM resident for the whole Windows process. `Process/Private commit` shows privately committed bytes, including pages that Windows may have paged out. Both include memory outside the game allocators. They overlap, so read them separately. Lightweight captures sample every 250 ms and at teardown. Detailed captures sample at tick boundaries up to four times a second. The two `Process/Peak` plots include earlier process-lifetime spikes.
+In Tracy's **Plots**, `Process/Working set` shows RAM resident for the whole Windows process. `Process/Private commit` shows privately committed bytes, including pages that Windows may have paged out. Both include memory outside the game allocators. They overlap, so read them separately. Guarded runs sample every 250 ms and at teardown. The simulation also samples at tick boundaries up to four times a second. The two `Process/Peak` plots include earlier process-lifetime spikes.
 
 `Simulation/Game memory live` and `Simulation/Game memory peak` cover the simulation root allocator, including its arena backing. `Simulation/Scratch requested per tick` adds up scratch requests during each tick, even when the same memory was reused. `Simulation/Scratch block growths total` counts additional backing blocks acquired by the tick and phase pools since level creation. Capacity includes all retained blocks. Claimed bytes include allocation and alignment padding across those blocks.

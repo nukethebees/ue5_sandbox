@@ -2,8 +2,6 @@
 
 #include <tracy/Tracy.hpp>
 
-#include <atomic>
-
 #ifdef _WIN32
 #include <Windows.h>
 
@@ -15,7 +13,6 @@
 namespace ioj::profiling {
 namespace memory_profiling {
 constexpr std::int32_t allocation_callstack_depth{16};
-std::atomic_bool lightweight_trace{};
 
 auto byte_plot(char const* const name) noexcept -> char const* {
     TracyPlotConfig(name, tracy::PlotFormatType::Memory, true, false, 0);
@@ -36,14 +33,6 @@ auto domain_name(MemoryDomain const domain) noexcept -> char const* {
 
     return "Simulation/Unknown Memory";
 }
-}
-
-void set_lightweight_trace(bool const enabled) noexcept {
-    memory_profiling::lightweight_trace.store(enabled, std::memory_order_relaxed);
-}
-
-auto lightweight_trace_enabled() noexcept -> bool {
-    return memory_profiling::lightweight_trace.load(std::memory_order_relaxed);
 }
 
 #ifdef _WIN32
@@ -75,7 +64,7 @@ void record_process_memory() noexcept {
 void record_memory_allocation(MemoryDomain const domain,
                               void const* const pointer,
                               std::size_t const bytes) noexcept {
-    if (pointer != nullptr && !lightweight_trace_enabled()) {
+    if (pointer != nullptr) {
         TracyAllocNS(pointer,
                      bytes,
                      memory_profiling::allocation_callstack_depth,
@@ -84,7 +73,7 @@ void record_memory_allocation(MemoryDomain const domain,
 }
 
 void record_memory_free(MemoryDomain const domain, void const* const pointer) noexcept {
-    if (pointer != nullptr && !lightweight_trace_enabled()) {
+    if (pointer != nullptr) {
         TracyFreeN(pointer, memory_profiling::domain_name(domain));
     }
 }
@@ -104,14 +93,12 @@ void record_tick_memory(std::size_t const game_live_bytes,
               static_cast<std::int64_t>(total_scratch_block_growths));
 
 #ifdef _WIN32
-    if (!lightweight_trace_enabled()) {
-        using Clock = std::chrono::steady_clock;
-        static thread_local Clock::time_point next_sample{};
-        auto const now{Clock::now()};
-        if (now >= next_sample) {
-            next_sample = now + std::chrono::milliseconds{250};
-            record_process_memory();
-        }
+    using Clock = std::chrono::steady_clock;
+    static thread_local Clock::time_point next_sample{};
+    auto const now{Clock::now()};
+    if (now >= next_sample) {
+        next_sample = now + std::chrono::milliseconds{250};
+        record_process_memory();
     }
 #endif
 }

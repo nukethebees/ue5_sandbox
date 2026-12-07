@@ -18,11 +18,8 @@
 #include <ioj/sim/profiling.h>
 #include <ioj/sim/sim_clock.h>
 
-#if defined(IOJ_WITH_TRACY)
-#include <sandbox/profiling/memory.h>
-#ifdef _WIN32
+#if defined(IOJ_WITH_TRACY) && defined(_WIN32)
 #include <sandbox/profiling/process_memory_sampler.h>
-#endif
 #endif
 
 #include <nlohmann/json.hpp>
@@ -47,26 +44,6 @@
 
 namespace ioj::simulation_benchmark {
 namespace {
-#if defined(IOJ_WITH_TRACY)
-class ScopedTraceDetail {
-  public:
-    explicit ScopedTraceDetail(TraceDetail detail)
-        : previous_{profiling::lightweight_trace_enabled() ? TraceDetail::Lightweight
-                                                           : TraceDetail::Full} {
-        profiling::set_lightweight_trace(detail == TraceDetail::Lightweight);
-    }
-
-    ~ScopedTraceDetail() {
-        profiling::set_lightweight_trace(previous_ == TraceDetail::Lightweight);
-    }
-    ScopedTraceDetail(ScopedTraceDetail const&) = delete;
-    auto operator=(ScopedTraceDetail const&) -> ScopedTraceDetail& = delete;
-
-  private:
-    TraceDetail previous_;
-};
-#endif
-
 auto workload_state(sim::LevelSim const& simulation) -> WorkloadState {
     WorkloadState state{};
     auto const& ledger{simulation.entity_ledger()};
@@ -233,15 +210,10 @@ auto run_benchmark(BenchmarkOptions const& options, ProfilerReadyCallback const 
     -> std::expected<BenchmarkResult, std::string> {
     using Result = std::expected<BenchmarkResult, std::string>;
 
-    auto const lightweight{options.trace_detail == TraceDetail::Lightweight};
-    if (!sim::profiling::available &&
-        (lightweight || options.profiler_connection_timeout_seconds.has_value())) {
+    if (!sim::profiling::available && options.profiler_connection_timeout_seconds.has_value()) {
         return ioj::err<Result>("profiler support is not enabled in this benchmark build");
     }
 
-#if defined(IOJ_WITH_TRACY)
-    ScopedTraceDetail const trace_detail{options.trace_detail};
-#endif
     if (options.profiler_connection_timeout_seconds.has_value()) {
         if (profiler_ready != nullptr) {
             profiler_ready();
@@ -262,7 +234,7 @@ auto run_benchmark(BenchmarkOptions const& options, ProfilerReadyCallback const 
 #if defined(IOJ_WITH_TRACY) && defined(_WIN32)
     // Outlive the level definition, compiled data, arena and simulation on every exit path.
     std::optional<profiling::ProcessMemorySampler> process_memory_sampler;
-    if (lightweight) {
+    if (options.profiler_connection_timeout_seconds.has_value()) {
         process_memory_sampler.emplace();
     }
 #endif

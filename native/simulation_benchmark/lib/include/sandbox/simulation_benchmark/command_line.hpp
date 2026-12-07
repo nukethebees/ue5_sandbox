@@ -8,7 +8,6 @@
 
 namespace ioj::simulation_benchmark {
 enum class GridQueryTiming { Disabled, Enabled };
-enum class TraceDetail { Full, Lightweight };
 
 #ifdef IOJ_NATIVE_POLICY_ACTIVE
 #pragma clang diagnostic push
@@ -19,7 +18,6 @@ struct BenchmarkOptions {
     double simulated_seconds{};
     std::uint32_t game_speed{1};
     std::optional<double> profiler_connection_timeout_seconds{};
-    TraceDetail trace_detail{};
     std::optional<std::filesystem::path> stop_file{};
     std::optional<std::int32_t> fighter_stress_cap{};
     std::vector<std::int32_t> fighter_stress_caps{};

@@ -18,8 +18,6 @@ enum class MemoryDomain : std::uint8_t {
     Mimalloc,
 };
 
-extern "C" IOJ_TRACY_MEMORY_API void set_lightweight_trace(bool enabled) noexcept;
-extern "C" IOJ_TRACY_MEMORY_API auto lightweight_trace_enabled() noexcept -> bool;
 #ifdef _WIN32
 extern "C" IOJ_TRACY_MEMORY_API void record_process_memory() noexcept;
 #endif

@@ -10,7 +10,6 @@ namespace ioj::simulation_benchmark {
 auto parse_command_line(int const argc, char const* const* argv) -> CommandLineResult {
     BenchmarkOptions options;
     bool time_grid_queries{};
-    bool lightweight_trace{};
     CLI::App app{"Run a Lisp-authored level through the deterministic native simulation."};
     app.add_option("--level", options.level_path, "Lisp level file")
         ->required()
@@ -30,10 +29,6 @@ auto parse_command_line(int const argc, char const* const* argv) -> CommandLineR
            options.profiler_connection_timeout_seconds,
            "Wait for a profiler connection before loading the level, up to this many seconds")
         ->check(CLI::PositiveNumber);
-    app.add_flag(
-        "--lightweight-trace",
-        lightweight_trace,
-        "Capture phase timings and memory plots without detailed zones or allocation events");
     app.add_option("--stop-file", options.stop_file, "Stop the benchmark when this file appears");
     app.add_option("--fighter-stress-cap",
                    options.fighter_stress_cap,
@@ -104,7 +99,6 @@ auto parse_command_line(int const argc, char const* const* argv) -> CommandLineR
     }
     options.grid_query_timing =
         time_grid_queries ? GridQueryTiming::Enabled : GridQueryTiming::Disabled;
-    options.trace_detail = lightweight_trace ? TraceDetail::Lightweight : TraceDetail::Full;
     return {.options = std::move(options)};
 }
 } // namespace ioj::simulation_benchmark

@@ -3,8 +3,6 @@
 #include <cstdint>
 
 #if defined(IOJ_WITH_TRACY)
-#include <sandbox/profiling/memory.h>
-
 #include <tracy/Tracy.hpp>
 #endif
 
@@ -39,10 +37,8 @@ using namespace stub_backend;
 }
 
 #if defined(IOJ_WITH_TRACY)
-#define SANDBOX_PROFILE_SCOPE(name_literal)             \
-    ZoneNamedN(TracyConcat(ioj_detail_zone_, __LINE__), \
-               name_literal,                            \
-               !::ioj::profiling::lightweight_trace_enabled())
+#define SANDBOX_PROFILE_SCOPE(name_literal) \
+    ZoneNamedN(TracyConcat(ioj_detail_zone_, __LINE__), name_literal, true)
 #define SANDBOX_PROFILE_PHASE(name_literal) ZoneScopedN(name_literal)
 #else
 #define SANDBOX_PROFILE_SCOPE(name_literal) static_cast<void>(0)
