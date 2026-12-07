@@ -44,6 +44,7 @@ Press **Play** in the editor to start the game. Hold the right mouse button and 
 - **Full clean cook for Win64** - `cmake --workflow --preset development-cook`. This builds the Development editor if needed, writes cooked content to `out/game-package/Win64/cook/Windows/`, and stops before staging.
 - **Stage and launch the game** - `cmake --workflow --preset development-staged-game`, then `coj run-staged`. See the [Win64 host options](native/player/README.md)
 - **Build the Windows installer** - `cmake --workflow --preset shipping-installer` packages a current Development cook. See the [Shipping installer instructions](native/player/README.md#shipping-installer).
+- **Build the Shipping player for profiling** - `cmake --workflow --preset shipping-benchmark` reuses the Win64 cook. See [capturing a rendered benchmark with Tracy](docs/benchmarks.md#benchmark-the-rendered-observer).
 - **Package the game** — `cmake --workflow --preset development-package`
 
 Editor builds, cooking, and automation share Unreal's local Zen derived data cache. Keep it between builds.

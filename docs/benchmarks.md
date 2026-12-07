@@ -26,14 +26,16 @@ For Unreal instance runs, enable `SandboxISMCLab` in the [Unreal project](../unr
 
 ## Benchmark the rendered observer
 
-Build the Development stage and run the guarded benchmark with a fresh output directory.
+The Shipping benchmark uses the Shipping engine, the existing Win64 cook, and a native player with Tracy enabled. Build its stage, then capture gameplay into a fresh output directory.
 
 ```powershell
-cmake --build out/build/development --target stage
-python tools/benchmarks/guarded_tracy.py --level LevelScripts/SixFactionStress/SixFactionStress.scm --seconds 4 --display-mode windowed --output .local/benchmarks/rendered-observer
+cmake --workflow --preset shipping-benchmark
+python tools/benchmarks/guarded_tracy.py --level LevelScripts/SixFactionStress/SixFactionStress.scm --seconds 4 --display-mode windowed --configuration ShippingBenchmark --output .local/benchmarks/shipping-observer
 ```
 
-`windowed` runs the staged player at 1920×1080 with a fixed observer viewpoint chosen for SixFactionStress. The player exits after the requested simulated duration. Open `battle.utrace` in Unreal Insights, or read `player.log` for frame intervals, simulation time and CPU time inside the Unreal tick. The default `headless` mode uses the native Tracy runner.
+`windowed` uses 1920×1080 and a fixed observer viewpoint chosen for SixFactionStress. Recording starts before the first simulation tick. Open `battle.tracy` in Tracy Profiler to inspect the native simulation. Read `player.log` for frame intervals, simulation time and CPU time inside Unreal’s tick, and `guard.json` for the exit status and peak job commit.
+
+For a matched Development capture, build `cmake --build out/build/development --target stage`, use `--configuration Development`, and choose another output directory. Development also accepts `--insights` to record `battle.utrace`. The default `headless` mode uses the native fixed-step runner.
 
 ## Capture a native Tracy trace
 

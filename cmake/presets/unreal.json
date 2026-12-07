@@ -22,7 +22,8 @@
         "CMAKE_CXX_FLAGS_RELWITHDEBINFO": "/O2 /Zi /DNDEBUG",
         "CMAKE_UNITY_BUILD": true,
         "CMAKE_UNITY_BUILD_BATCH_SIZE": "32",
-        "IOJ_WITH_UNREAL": true
+        "IOJ_WITH_UNREAL": true,
+        "IOJ_SHIPPING_BENCHMARK": false
       }
     },
     {
@@ -68,6 +69,14 @@
       "cacheVariables": {
         "CMAKE_BUILD_TYPE": "Release",
         "UE_CONFIGURATION": "Test"
+      }
+    },
+    {
+      "name": "shipping-benchmark",
+      "displayName": "Shipping Benchmark",
+      "inherits": "shipping",
+      "cacheVariables": {
+        "IOJ_SHIPPING_BENCHMARK": true
       }
     }
   ],
@@ -182,6 +191,13 @@
     {
       "name": "shipping-stage",
       "configurePreset": "shipping",
+      "targets": [
+        "stage"
+      ]
+    },
+    {
+      "name": "shipping-benchmark",
+      "configurePreset": "shipping-benchmark",
       "targets": [
         "stage"
       ]
@@ -477,6 +493,20 @@
         {
           "type": "build",
           "name": "development-verify-package"
+        }
+      ]
+    },
+    {
+      "name": "shipping-benchmark",
+      "description": "Stage the profiled native player with the Shipping game DLL and existing Development cook",
+      "steps": [
+        {
+          "type": "configure",
+          "name": "shipping-benchmark"
+        },
+        {
+          "type": "build",
+          "name": "shipping-benchmark"
         }
       ]
     },

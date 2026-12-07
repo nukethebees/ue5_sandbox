@@ -57,13 +57,17 @@ else()
 endif()
 set(IOJ_GAME_ARTIFACT_ROOT "${sandbox_game_artifact_root_default}" CACHE PATH
   "Root directory for cooked, staged, and archived game artifacts")
+set(package_configuration "${UE_CONFIGURATION}")
+if(IOJ_SHIPPING_BENCHMARK)
+  set(package_configuration ShippingBenchmark)
+endif()
 sandbox_configure_game_artifact_paths(IOJ_GAME
   "${IOJ_GAME_ARTIFACT_ROOT}" "${PROJECT_SOURCE_DIR}"
-  "${UE_PLATFORM}" "${UE_CONFIGURATION}")
+  "${UE_PLATFORM}" "${package_configuration}")
 set(IOJ_GAME_ARTIFACT_ROOT_ABSOLUTE "${IOJ_GAME_ROOT}")
 set(IOJ_GAME_PLATFORM_ROOT "${IOJ_GAME_ROOT}/${UE_PLATFORM}")
 set(IOJ_GAME_CONFIGURATION_ROOT
-  "${IOJ_GAME_PLATFORM_ROOT}/${UE_CONFIGURATION}")
+  "${IOJ_GAME_PLATFORM_ROOT}/${package_configuration}")
 sandbox_add_rust_host_tool(
   game-package-tools
   IOJ_GAME_PACKAGE_TOOLS
@@ -75,6 +79,9 @@ include("${PROJECT_SOURCE_DIR}/cmake/unreal.cmake")
 include("${PROJECT_SOURCE_DIR}/cmake/unreal_packaging.cmake")
 
 add_subdirectory(cmake)
+if(IOJ_SHIPPING_BENCHMARK)
+  return()
+endif()
 
 set(IOJ_UNIT_AUTOMATION_FILTERS
   SandboxEditor.Authoring

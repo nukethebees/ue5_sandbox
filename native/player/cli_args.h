@@ -19,6 +19,7 @@ enum class WindowPositionMemory : std::uint8_t { Remember, Ignore };
 struct DirectLevelLaunch {
     std::filesystem::path path;
     levels::LaunchOptions options;
+    double profiler_wait_seconds{};
 };
 
 #ifdef IOJ_NATIVE_POLICY_ACTIVE

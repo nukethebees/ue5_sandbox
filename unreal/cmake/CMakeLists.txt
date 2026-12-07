@@ -20,20 +20,41 @@ add_custom_target(unreal-generated-inputs
 )
 set_property(TARGET unreal-generated-inputs PROPERTY FOLDER "Sandbox/Unreal/Dependencies")
 
-add_unreal_target(editor SandboxEditor)
 if(UE_CONFIGURATION STREQUAL "Development")
   set(game_binary_name "Sandbox")
 else()
   set(game_binary_name "Sandbox-Win64-${UE_CONFIGURATION}")
 endif()
 set(game_binary_directory "${IOJ_UNREAL_PROJECT_DIR}/Binaries/Win64")
-set(game_import_library "${game_binary_directory}/${game_binary_name}.lib")
 set(IOJ_GAME_DLL_NAME "${game_binary_name}.dll")
+if(IOJ_SHIPPING_BENCHMARK)
+  set(stock_game_directory "${game_binary_directory}")
+  set(game_binary_directory "${CMAKE_CURRENT_BINARY_DIR}/shipping-game")
+endif()
+set(game_import_library "${game_binary_directory}/${game_binary_name}.lib")
 set(game_dll "${game_binary_directory}/${IOJ_GAME_DLL_NAME}")
-add_unreal_target(game Sandbox BYPRODUCTS "${game_import_library}" "${game_dll}")
-add_dependencies(editor native-level-authoring-s7 sandbox-s7 native-simulation unreal-native-dependencies unreal-generated-inputs)
-add_dependencies(game unreal-native-dependencies check-generated-code)
-set_property(TARGET editor PROPERTY FOLDER "Sandbox/Unreal/Build")
+if(IOJ_SHIPPING_BENCHMARK)
+  # Only the canonical Shipping tree builds the Unreal DLL and its UBT-facing libraries.
+  add_custom_target(game
+    BYPRODUCTS "${game_import_library}" "${game_dll}"
+    COMMAND "${CMAKE_COMMAND}" --workflow --preset shipping
+    COMMAND "${CMAKE_COMMAND}" -E make_directory "${game_binary_directory}"
+    COMMAND "${CMAKE_COMMAND}" -E copy_if_different
+      "${stock_game_directory}/${game_binary_name}.lib"
+      "${stock_game_directory}/${IOJ_GAME_DLL_NAME}"
+      "${game_binary_directory}"
+    WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}"
+    COMMENT "Refreshing the Shipping game DLL for the benchmark player"
+    USES_TERMINAL
+    VERBATIM
+  )
+else()
+  add_unreal_target(editor SandboxEditor)
+  add_unreal_target(game Sandbox BYPRODUCTS "${game_import_library}" "${game_dll}")
+  add_dependencies(editor native-level-authoring-s7 sandbox-s7 native-simulation unreal-native-dependencies unreal-generated-inputs)
+  add_dependencies(game unreal-native-dependencies check-generated-code)
+  set_property(TARGET editor PROPERTY FOLDER "Sandbox/Unreal/Build")
+endif()
 set_property(TARGET game PROPERTY FOLDER "Sandbox/Unreal/Build")
 
 add_library(ioj::unreal_game SHARED IMPORTED GLOBAL)

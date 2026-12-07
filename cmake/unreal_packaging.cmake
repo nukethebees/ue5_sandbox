@@ -124,6 +124,10 @@ function(add_unreal_packaging_targets)
     endif()
   endforeach()
 
+  if(IOJ_SHIPPING_BENCHMARK)
+    return()
+  endif()
+
   add_unreal_build_cook_run_target(archive
     SHIPPING_OUTPUT "${IOJ_GAME_ARCHIVE_DIRECTORY}"
     COMMENT "Archiving Sandbox ${UE_PLATFORM} ${UE_CONFIGURATION}"

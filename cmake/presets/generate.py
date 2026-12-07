@@ -340,6 +340,7 @@ def make_unreal_document() -> dict[str, Any]:
                 "CMAKE_UNITY_BUILD": True,
                 "CMAKE_UNITY_BUILD_BATCH_SIZE": "32",
                 "IOJ_WITH_UNREAL": True,
+                "IOJ_SHIPPING_BENCHMARK": False,
             },
         }
     )
@@ -356,6 +357,13 @@ def make_unreal_document() -> dict[str, Any]:
                 },
             }
         )
+
+    configure_presets.append({
+        "name": "shipping-benchmark",
+        "displayName": "Shipping Benchmark",
+        "inherits": "shipping",
+        "cacheVariables": {"IOJ_SHIPPING_BENCHMARK": True},
+    })
 
     build_presets: list[dict[str, Any]] = [
         {
@@ -406,6 +414,7 @@ def make_unreal_document() -> dict[str, Any]:
         ("development-archive", "development", "archive"),
         ("development-verify-package", "development", "verify-package"),
         ("shipping-stage", "shipping", "stage"),
+        ("shipping-benchmark", "shipping-benchmark", "stage"),
         ("shipping-archive", "shipping", "archive"),
         ("shipping-verify-package", "shipping", "verify-package"),
         ("shipping-installer", "shipping", "shipping-installer"),
@@ -555,6 +564,14 @@ def make_unreal_document() -> dict[str, Any]:
                     {"type": "build", "name": "development-stage"},
                     {"type": "build", "name": "development-archive"},
                     {"type": "build", "name": "development-verify-package"},
+                ],
+            },
+            {
+                "name": "shipping-benchmark",
+                "description": "Stage the profiled native player with the Shipping game DLL and existing Development cook",
+                "steps": [
+                    {"type": "configure", "name": "shipping-benchmark"},
+                    {"type": "build", "name": "shipping-benchmark"},
                 ],
             },
             {

@@ -24,8 +24,12 @@
 #include <ioj/sim/levels/level_sim.h>
 #include <ioj/sim/levels/level_sim_init_data.h>
 #include <ioj/sim/levels/level_simulation_builder.h>
+#include <ioj/sim/profiling.h>
 #include <ioj/system_capabilities.h>
 
+#if defined(IOJ_WITH_TRACY)
+#include <sandbox/profiling/process_memory_sampler.h>
+#endif
 #include <sbx/memory_resource.h>
 
 #include <algorithm>
@@ -41,6 +45,7 @@
 #include <print>
 #include <ranges>
 #include <string>
+#include <thread>
 #include <utility>
 
 namespace ioj {
@@ -389,6 +394,24 @@ auto Application::open_main_menu(PlayState& state, std::string error) -> Applica
 auto Application::play(DirectLevelLaunch const& direct_level,
                        host::UnrealMessages& incoming,
                        StartupTimings& timings) -> ApplicationResult {
+#if defined(IOJ_WITH_TRACY)
+    std::optional<profiling::ProcessMemorySampler> memory_sampler;
+    if (direct_level.profiler_wait_seconds > 0.) {
+        std::println(stderr, "ioj: profiler-ready");
+        std::fflush(stderr);
+        auto const deadline{std::chrono::steady_clock::now() +
+                            std::chrono::duration<double>{direct_level.profiler_wait_seconds}};
+        while (!sim::profiling::is_connected()) {
+            if (std::chrono::steady_clock::now() >= deadline) {
+                return std::unexpected{errors_.add(ApplicationError::AwaitReadiness,
+                                                   "Timed out waiting for a Tracy connection")};
+            }
+            std::this_thread::sleep_for(std::chrono::milliseconds{10});
+        }
+        memory_sampler.emplace();
+    }
+#endif
+
     PlayState state;
     timings.mark("Allocate level play state");
 
@@ -509,21 +532,34 @@ auto Application::run_turns(PlayState& state,
             previous_frame = benchmark_start;
         }
         double simulation_ms{};
-        if (state.level) {
-            prepare_level_frame(
-                *state.level, observer_position, measure ? &simulation_ms : nullptr);
-            completed_frame = phase_ == PresentationPhase::Presenting && work_.has_level_result();
-        }
+        auto engine_start{previous_frame};
+        {
+#if defined(IOJ_WITH_TRACY)
+            ZoneNamedN(rendered_frame, "Rendered gameplay frame", measure);
+#endif
+            if (state.level) {
+                prepare_level_frame(
+                    *state.level, observer_position, measure ? &simulation_ms : nullptr);
+                completed_frame =
+                    phase_ == PresentationPhase::Presenting && work_.has_level_result();
+            }
 
-        auto const engine_start{measure ? std::chrono::steady_clock::now() : previous_frame};
-        if (auto engine{tick_engine(endpoint_, incoming)}; !engine) {
-            auto failure{err<ApplicationResult>(
-                errors_.add(ApplicationError::TickEngine, std::move(engine.error())))};
-            include_lifecycle_failures(errors_, failure, incoming);
-            return failure;
+            if (measure) {
+                engine_start = std::chrono::steady_clock::now();
+            }
+#if defined(IOJ_WITH_TRACY)
+            ZoneNamedN(engine_tick, "Rendered engine tick", measure);
+#endif
+            if (auto engine{tick_engine(endpoint_, incoming)}; !engine) {
+                auto failure{err<ApplicationResult>(
+                    errors_.add(ApplicationError::TickEngine, std::move(engine.error())))};
+                include_lifecycle_failures(errors_, failure, incoming);
+                return failure;
+            }
         }
 
         if (measure) {
+            sim::profiling::mark_frame("Rendered gameplay");
             using Milliseconds = std::chrono::duration<double, std::milli>;
             auto const now{std::chrono::steady_clock::now()};
             auto const ticks{state.level->simulation.clock().get_completed_ticks().value()};
@@ -714,7 +750,7 @@ auto Application::start_level(PlayState& state, LaunchRequest request) -> Applic
     endpoint_.open_level();
 #if !IOJ_SHIPPING
     diagnostics_available_ =
-        run_mode_ == RunMode::Play &&
+        run_mode_ == RunMode::Play && !state.level->options.simulated_duration_seconds &&
         settings_.launch_display_mode() != LaunchDisplayMode::Headless &&
         state.level->options.presentation_mode != levels::PresentationMode::SimulationOnly;
     if (diagnostics_available_ && show_diagnostics_on_launch_) {
@@ -795,10 +831,12 @@ void Application::prepare_level_frame(ActiveLevel& level,
                                                                                           : 0.0};
         endpoint_.present_frame({visual_seconds, frame});
 #if !IOJ_SHIPPING
-        diagnostics_.draw(simulation,
-                          level.source.definition.settings(),
-                          observer_position,
-                          level.controls.selected_entity);
+        if (diagnostics_available_) {
+            diagnostics_.draw(simulation,
+                              level.source.definition.settings(),
+                              observer_position,
+                              level.controls.selected_entity);
+        }
 #endif
     }
 }

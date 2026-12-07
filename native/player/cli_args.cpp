@@ -131,13 +131,22 @@ auto parse_cli_args(int argc, char** argv) -> CliResult {
                    "Use this directory for Unreal saves and personal preferences");
     double measured_seconds{};
     CLI::Option* duration{};
+#if !IOJ_SHIPPING || IOJ_SHIPPING_BENCHMARK
+    duration = app.add_option("--seconds",
+                              measured_seconds,
+                              "Measure gameplay frames for this many simulated seconds and exit")
+                   ->needs(level)
+                   ->excludes(readiness);
+#if defined(IOJ_WITH_TRACY)
+    app.add_option("--wait-for-profiler",
+                   args.level.profiler_wait_seconds,
+                   "Wait for a Tracy connection before starting the timed level")
+        ->type_name("SECONDS")
+        ->needs(duration)
+        ->check(CLI::PositiveNumber);
+#endif
+#endif
     if constexpr (!shipping) {
-        duration =
-            app.add_option("--seconds",
-                           measured_seconds,
-                           "Measure gameplay frames for this many simulated seconds and exit")
-                ->needs(level)
-                ->excludes(readiness);
         app.add_option("--startup-trace",
                        args.startup_trace,
                        "Write an Unreal Insights startup trace to this .utrace file");
@@ -149,6 +158,10 @@ auto parse_cli_args(int argc, char** argv) -> CliResult {
 #endif
     try {
         app.parse(argc, argv);
+        if (!std::isfinite(args.level.profiler_wait_seconds)) {
+            throw CLI::ValidationError("--wait-for-profiler",
+                                       "expected a positive finite duration");
+        }
         if (duration && duration->count()) {
             if (!std::isfinite(measured_seconds) || measured_seconds <= 0.) {
                 throw CLI::ValidationError("--seconds", "expected a positive finite duration");

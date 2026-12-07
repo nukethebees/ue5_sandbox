@@ -62,5 +62,19 @@ target_link_libraries(IojPlayer
     uuid
     user32
 )
-# FSandboxCoreModule owns the game process's profiler lifetime.
-ioj_copy_runtime_dependencies(IojPlayer)
+if(IOJ_WITH_TRACY)
+  target_compile_definitions(IojPlayer
+    PRIVATE
+      IOJ_WITH_TRACY
+  )
+  target_link_libraries(IojPlayer
+    PRIVATE
+      sandbox::profiling
+  )
+endif()
+if(IOJ_SHIPPING_BENCHMARK)
+  ioj_stage_runtime_dependencies(IojPlayer)
+else()
+  # FSandboxCoreModule owns the profiler in instrumented Unreal configurations.
+  ioj_copy_runtime_dependencies(IojPlayer)
+endif()
