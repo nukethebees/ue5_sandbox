@@ -95,7 +95,8 @@ auto Interpreter::evaluate_ast(std::string_view const expression, ioj::s7::AstLi
 auto Interpreter::import_ast(std::string_view directory,
                              std::string_view path,
                              char const* export_name,
-                             std::string* source) -> AstResult {
+                             std::string* source,
+                             AstLimits limits) -> AstResult {
     impl_->loader_.reset_import_budget();
     if (source) {
         source->clear();
@@ -104,7 +105,7 @@ auto Interpreter::import_ast(std::string_view directory,
     if (!result) {
         return ioj::err<AstResult>(std::initializer_list{std::move(result.error())});
     }
-    return impl_->ast(impl_->unpack(*result), {});
+    return impl_->ast(impl_->unpack(*result), limits);
 }
 
 auto Interpreter::import_source_ast(std::string_view source,

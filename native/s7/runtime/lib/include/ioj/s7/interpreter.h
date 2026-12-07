@@ -30,7 +30,8 @@ class Interpreter {
     [[nodiscard]] auto import_ast(std::string_view directory,
                                   std::string_view path,
                                   char const* export_name,
-                                  std::string* source = nullptr) -> AstResult;
+                                  std::string* source = nullptr,
+                                  AstLimits limits = {}) -> AstResult;
     [[nodiscard]] auto import_source_ast(std::string_view source,
                                          std::string_view label,
                                          char const* export_name,

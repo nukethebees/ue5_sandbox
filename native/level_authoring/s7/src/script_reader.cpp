@@ -4,6 +4,7 @@
 #include <ioj/files.h>
 #include <ioj/levels/authoring/definition_reader.h>
 #include <ioj/levels/authoring/level_inputs_reader.h>
+#include <ioj/s7/ast_limits.h>
 #include <ioj/s7/interpreter.h>
 #include <ioj/s7/record_constructors.h>
 
@@ -11,10 +12,20 @@
 #include <concepts>
 #include <format>
 #include <initializer_list>
+#include <string_view>
 #include <utility>
 
 namespace ioj::levels::authoring {
 namespace {
+
+auto ast_limits(std::string_view const export_name) -> s7::AstLimits {
+    s7::AstLimits limits;
+    if (export_name == "level-definition") {
+        // A 75,000-fighter formation expands to about 1.2 million Scheme nodes.
+        limits.max_nodes = 1'500'000;
+    }
+    return limits;
+}
 
 auto dsl_source() -> std::string {
     std::string source{"(begin\n"};
@@ -95,7 +106,8 @@ auto read_entry(s7::Interpreter& interpreter,
                     .import_ast(ioj::path_to_utf8(root),
                                 *path,
                                 export_name,
-                                std::same_as<Definition, LevelDefinition> ? &source : nullptr)
+                                std::same_as<Definition, LevelDefinition> ? &source : nullptr,
+                                ast_limits(export_name))
                     .transform_error(detail::diagnostics)
                     .and_then(decode)};
     auto definition{with_source_path(std::move(result), file)};
@@ -173,7 +185,9 @@ auto DefinitionReader::read_script_file(std::filesystem::path const& path,
                                     return interpreter
                                         .import_ast(ioj::path_to_utf8(directory),
                                                     ioj::path_to_utf8(file.filename()),
-                                                    export_name)
+                                                    export_name,
+                                                    nullptr,
+                                                    ast_limits(export_name))
                                         .transform_error(detail::diagnostics);
                                 },
                                 module),
