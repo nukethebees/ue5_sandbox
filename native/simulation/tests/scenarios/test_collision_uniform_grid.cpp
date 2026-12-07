@@ -1334,8 +1334,6 @@ TEST(WorldlessSpaceGameSimulation, CollisionGridChunksPreserveOrderedRangeAndOve
         boxes.add({24.f, -206.f, 4.f}, {26.f, -204.f, 6.f});
         grid.set_static_aabbs(std::move(boxes));
 
-        FrameMemoryResource memory{64 * 1024};
-        FrameScratchScope scope{memory};
         std::array<EntityId, 1> first{};
         EXPECT_EQ(
             fixture.queries.collect_entities_of_type_in_range(fixture.owners.entity_tables.lookups,
@@ -1343,8 +1341,7 @@ TEST(WorldlessSpaceGameSimulation, CollisionGridChunksPreserveOrderedRangeAndOve
                                                               EntityType::CapitalShip,
                                                               300.f,
                                                               {},
-                                                              first,
-                                                              &memory),
+                                                              first),
             1u);
         EXPECT_EQ(first[0], low_x);
 

@@ -542,8 +542,6 @@ void Sim::collect_navigation_updates(NavigationScratch& scratch) {
     }
 }
 void Sim::update_separation_observations(NavigationScratch& scratch, ThinkingInputs const inputs) {
-    auto* const scratch_resource{&inputs.scratch_resource};
-
     SANDBOX_PROFILE_PHASE("fighters::Sim::update_separation_observations");
 
     auto const data{entities_.view()};
@@ -590,8 +588,7 @@ void Sim::update_separation_observations(NavigationScratch& scratch, ThinkingInp
             EntityType::Fighter,
             separation_radius,
             fighter_id,
-            nearby_fighters,
-            scratch_resource)};
+            nearby_fighters)};
         ++scratch.counters.separation_query_count;
         scratch.counters.separation_candidate_count += n_nearby;
 

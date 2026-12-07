@@ -161,8 +161,6 @@ TEST(EntityAABBOverlaps, FighterContactsTheWholeWorldBoxOfARotatedCapital) {
 }
 
 TEST(EntityAABBOverlaps, MovedEntityOverlapsStationaryEntity) {
-    FrameMemoryResource query_memory{64 * 1024};
-    FrameScratchScope query_scope{query_memory};
 
     OverlapFixture fixture;
     TeamRelationships relationships;
@@ -188,13 +186,10 @@ TEST(EntityAABBOverlaps, MovedEntityOverlapsStationaryEntity) {
     check_single_pair(fixture.entity_overlaps.const_view(), moved, stationary);
     auto const& queries{fixture.query_manager};
     std::array<EntityId, 2> nearby{};
-    EXPECT_EQ(queries.collect_non_team_entities_in_range(fixture.owners.entity_tables.lookups,
-                                                         {{300.f, 0.f, 0.f}},
-                                                         Team::Blue,
-                                                         10.f,
-                                                         nearby,
-                                                         &query_memory),
-              1);
+    EXPECT_EQ(
+        queries.collect_non_team_entities_in_range(
+            fixture.owners.entity_tables.lookups, {{300.f, 0.f, 0.f}}, Team::Blue, 10.f, nearby),
+        1);
     EXPECT_EQ(nearby[0], stationary);
     std::array<EntityId, 2> nearby_ids{};
     EXPECT_EQ(queries.collect_entities_of_type_in_range(fixture.owners.entity_tables.lookups,
@@ -202,21 +197,17 @@ TEST(EntityAABBOverlaps, MovedEntityOverlapsStationaryEntity) {
                                                         EntityType::CapitalShip,
                                                         20.f,
                                                         stationary,
-                                                        nearby_ids,
-                                                        &query_memory),
+                                                        nearby_ids),
               1);
     EXPECT_EQ(nearby_ids[0], moved);
     fixture.owners.health_table.view<EntityType::CapitalShip>().set_health(owner.entity_ids()[0],
                                                                            Health{0});
     fixture.owners.publish();
     fixture.owners.refresh(fixture.query_manager);
-    EXPECT_EQ(queries.collect_non_team_entities_in_range(fixture.owners.entity_tables.lookups,
-                                                         {{300.f, 0.f, 0.f}},
-                                                         Team::Blue,
-                                                         20.f,
-                                                         nearby,
-                                                         &query_memory),
-              0);
+    EXPECT_EQ(
+        queries.collect_non_team_entities_in_range(
+            fixture.owners.entity_tables.lookups, {{300.f, 0.f, 0.f}}, Team::Blue, 20.f, nearby),
+        0);
     fixture.refresh_and_detect_overlaps(handles);
     EXPECT_EQ(fixture.entity_overlaps.num(), 0)
         << "Dead entities are excluded after the spatial index is rebuilt";

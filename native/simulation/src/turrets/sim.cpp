@@ -356,8 +356,7 @@ void Sim::perform_search_on_slice(std::uint32_t const begin,
                 beam ? muzzle : turret_location,
                 this_team,
                 beam ? beam_ranges[i] : radius,
-                target_capacity,
-                scratch_resource)};
+                target_capacity)};
 
             // Each turret produces a differently sized candidate batch.
 #ifdef IOJ_NATIVE_POLICY_ACTIVE

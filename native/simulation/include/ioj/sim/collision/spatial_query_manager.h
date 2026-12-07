@@ -115,17 +115,14 @@ struct SpatialQueryManager {
                                             Vector3f const& origin,
                                             Team const team,
                                             float const radius,
-                                            std::span<EntityId> const out_entities,
-                                            FrameMemoryResource* scratch_resource) const
+                                            std::span<EntityId> const out_entities) const
         -> std::uint32_t;
     auto collect_entities_of_type_in_range(EntityLookupTables const& lookups,
                                            Vector3f const& origin,
                                            EntityType entity_type,
                                            float radius,
                                            EntityId ignored_entity,
-                                           std::span<EntityId> out_entities,
-                                           FrameMemoryResource* scratch_resource) const
-        -> std::uint32_t;
+                                           std::span<EntityId> out_entities) const -> std::uint32_t;
     void are_spheres_in_bounds(vectors3f::ConstView centres,
                                float radius,
                                std::span<collision::SphereInBoundsResult> out_results) const;

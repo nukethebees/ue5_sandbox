@@ -129,11 +129,7 @@ auto hostile_filter(TeamRelationships const& relationships, Team const team) {
     };
 }
 
-template <typename Position,
-          typename Scalar,
-          typename Mark,
-          typename PrepareVisits,
-          typename IncludeEntity>
+template <typename Position, typename Scalar, typename IncludeEntity, typename AcceptResult>
 auto collect_range(collision::CollisionUniformGrid const& grid,
                    EntityLookupTables const& lookups,
                    LocationTable const& locations,
@@ -141,9 +137,8 @@ auto collect_range(collision::CollisionUniformGrid const& grid,
                    Scalar const radius,
                    Scalar const grid_radius,
                    std::span<EntityId> const out_entities,
-                   Mark const generation,
-                   PrepareVisits&& prepare_visits,
-                   IncludeEntity&& include_entity) -> std::uint32_t {
+                   IncludeEntity&& include_entity,
+                   AcceptResult&& accept_result) -> std::uint32_t {
     if (out_entities.empty()) {
         return 0;
     }
@@ -161,15 +156,6 @@ auto collect_range(collision::CollisionUniformGrid const& grid,
     min_coord = component_max(min_coord, collision::CellCoord{});
     max_coord = component_min(max_coord, max_grid_coord);
 
-    EntityTypeSizes offsets;
-    std::uint32_t total_count{};
-    auto const entity_type_count{EntityTypeSizes::size()};
-    for (std::size_t i{}; i < entity_type_count; ++i) {
-        auto const type{static_cast<EntityType>(i)};
-        offsets[type] = total_count;
-        total_count += lookups.for_type(type).row_count();
-    }
-    auto const visited{prepare_visits(total_count)};
     auto const radius_squared{radius * radius};
     EnumArray<std::span<EntityInstanceHandle const>, EntityType> handles;
     for (auto const type : EnumTraits<EntityType>::values) {
@@ -204,17 +190,11 @@ auto collect_range(collision::CollisionUniformGrid const& grid,
                 if (!include_entity(id, handle)) {
                     continue;
                 }
-                auto const local_index{handle.index()};
-
-                auto const entity_index{offsets[id.entity_type()] + local_index};
-                if (visited[entity_index] == generation) {
-                    continue;
-                }
-                visited[entity_index] = generation;
 
                 // Select the candidate type's already-bound location view.
                 if (size_squared(Position{locations.const_view(id.entity_type())[id]} - origin) <=
-                    radius_squared) {
+                        radius_squared &&
+                    accept_result(id, count)) {
                     out_entities[count++] = id;
                     if (count == out_entities.size()) {
                         return false;
@@ -230,26 +210,21 @@ template <typename IncludeEntity>
 auto collect_entities_in_range(collision::CollisionUniformGrid const& grid,
                                EntityLookupTables const& lookups,
                                LocationTable const& locations,
-                               FrameMemoryResource* const scratch_resource,
                                Vector3f const origin,
                                float const radius,
                                std::span<EntityId> const out_entities,
                                IncludeEntity&& include_entity) -> std::uint32_t {
-    FrameArray<std::uint8_t> visited{scratch_resource};
-    return collect_range(
-        grid,
-        lookups,
-        locations,
-        origin,
-        radius,
-        std::abs(radius),
-        out_entities,
-        std::uint8_t{1},
-        [&](std::uint32_t count) {
-            visited.set_num(count);
-            return visited.view();
-        },
-        include_entity);
+    return collect_range(grid,
+                         lookups,
+                         locations,
+                         origin,
+                         radius,
+                         std::abs(radius),
+                         out_entities,
+                         include_entity,
+                         [out_entities](EntityId id, std::uint32_t count) {
+                             return !std::ranges::contains(out_entities.first(count), id);
+                         });
 }
 } // namespace
 
@@ -385,6 +360,14 @@ auto SpatialQueryManager::collect_hostile_entities_in_range(EntityLookupTables c
     auto const& grid{collision_system_.uniform_grid_};
     auto const elapsed{grid.measure_range()};
     validate_grid_for_range_query(grid, Vector3f{origin}, static_cast<float>(radius));
+    EntityTypeSizes offsets;
+    std::uint32_t total_count{};
+    for (auto const type : EnumTraits<EntityType>::values) {
+        offsets[type] = total_count;
+        total_count += lookups.for_type(type).row_count();
+    }
+
+    auto const hostile{hostile_filter(relationships_, team)};
     return collect_range(
         grid,
         lookups,
@@ -393,9 +376,19 @@ auto SpatialQueryManager::collect_hostile_entities_in_range(EntityLookupTables c
         radius,
         radius + pivot_query_padding_,
         out_entities,
-        generation,
-        [&](std::uint32_t) { return visited; },
-        hostile_filter(relationships_, team));
+        [&](EntityId id, EntityInstanceHandle handle) {
+            if (!hostile(id, handle)) {
+                return false;
+            }
+
+            auto& stamp{visited[offsets[id.entity_type()] + handle.index()]};
+            if (stamp == generation) {
+                return false;
+            }
+            stamp = generation;
+            return true;
+        },
+        [](EntityId, std::uint32_t) { return true; });
 }
 
 auto SpatialQueryManager::collect_non_team_entities_in_range(
@@ -403,8 +396,7 @@ auto SpatialQueryManager::collect_non_team_entities_in_range(
     Vector3f const& origin,
     Team const team,
     float const radius,
-    std::span<EntityId> const out_entities,
-    FrameMemoryResource* const scratch_resource) const -> std::uint32_t {
+    std::span<EntityId> const out_entities) const -> std::uint32_t {
     SANDBOX_PROFILE_SCOPE("SpatialQueryManager::collect_non_team_entities_in_range");
 
     if (out_entities.empty()) {
@@ -420,7 +412,6 @@ auto SpatialQueryManager::collect_non_team_entities_in_range(
         return collect_entities_in_range(grid,
                                          lookups,
                                          tables_->locations,
-                                         scratch_resource,
                                          origin,
                                          radius,
                                          out_entities,
@@ -434,8 +425,7 @@ auto SpatialQueryManager::collect_entities_of_type_in_range(
     EntityType const entity_type,
     float const radius,
     EntityId const ignored_entity,
-    std::span<EntityId> const out_entities,
-    FrameMemoryResource* const scratch_resource) const -> std::uint32_t {
+    std::span<EntityId> const out_entities) const -> std::uint32_t {
     if (out_entities.empty()) {
         return 0;
     }
@@ -447,7 +437,6 @@ auto SpatialQueryManager::collect_entities_of_type_in_range(
         grid,
         lookups,
         tables_->locations,
-        scratch_resource,
         origin,
         radius,
         out_entities,
