@@ -22,6 +22,8 @@ Window::Window(Window&& other) noexcept
     : activations_{std::move(other.activations_)}
     , preview_{std::exchange(other.preview_, {})}
     , window_{std::exchange(other.window_, nullptr)}
+    , position_file_{std::move(other.position_file_)}
+    , floating_position_{other.floating_position_}
     , supported_resolutions_{std::move(other.supported_resolutions_)} {}
 
 auto Window::operator=(Window&& other) noexcept -> Window& {
@@ -30,12 +32,14 @@ auto Window::operator=(Window&& other) noexcept -> Window& {
         window_ = std::exchange(other.window_, nullptr);
         activations_ = std::move(other.activations_);
         preview_ = std::exchange(other.preview_, {});
+        position_file_ = std::move(other.position_file_);
+        floating_position_ = other.floating_position_;
         supported_resolutions_ = std::move(other.supported_resolutions_);
     }
     return *this;
 }
 
-auto Window::create() -> std::expected<Window, std::string> {
+auto Window::create(std::filesystem::path position_file) -> std::expected<Window, std::string> {
     Window result{
         SDL_CreateWindow("Isle of Jebbers",
                          startup_size.width,
@@ -44,6 +48,7 @@ auto Window::create() -> std::expected<Window, std::string> {
     if (!result.window_) {
         return std::unexpected{std::string{SDL_GetError()}};
     }
+    result.position_file_ = std::move(position_file);
     return result;
 }
 

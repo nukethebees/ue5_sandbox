@@ -4,6 +4,7 @@
 #include <ioj/levels/launch_options.h>
 #include <ioj/settings/launch_display_mode.h>
 #include <ioj/settings/screen_resolution.h>
+#include <ioj/settings/window_position.h>
 
 #include <expected>
 #include <filesystem>
@@ -30,6 +31,7 @@ struct CliArgs {
     CliCommand command{CliCommand::Menu};
     PlayArgs play;
     ObserveArgs observe;
+    WindowPosition initial_window_position{};
     std::filesystem::path editor_scripts_directory;
     std::filesystem::path user_directory;
     std::filesystem::path startup_trace;

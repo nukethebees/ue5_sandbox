@@ -7,7 +7,9 @@
 #include <ioj/files.h>
 #include <ioj/levels/authoring/definition_reader.h>
 #include <ioj/profiles/profile_manager.h>
+#include <ioj/settings/game_window_mode.h>
 #include <ioj/settings/launch_display_mode.h>
+#include <ioj/settings/window_position.h>
 
 #include <sbx/memory_resource.h>
 
@@ -128,8 +130,12 @@ auto run_player(CliArgs args, ApplicationErrors& errors, StartupTimings& timings
 
     timings.mark("Initialize SDL video");
     auto requested_mode{args.launch_display_mode};
-    if (!requested_mode && args.run_mode == RunMode::ExitWhenReady) {
-        requested_mode = LaunchDisplayMode::Headless;
+    if (!requested_mode) {
+        if (args.initial_window_position != WindowPosition{}) {
+            requested_mode = LaunchDisplayMode::Windowed;
+        } else if (args.run_mode == RunMode::ExitWhenReady) {
+            requested_mode = LaunchDisplayMode::Headless;
+        }
     }
     auto const needs_gamepads{args.run_mode != RunMode::ExitWhenReady ||
                               requested_mode != LaunchDisplayMode::Headless};
@@ -149,7 +155,7 @@ auto run_player(CliArgs args, ApplicationErrors& errors, StartupTimings& timings
 
     timings.mark(needs_gamepads ? "Initialize SDL gamepads and read level catalog"
                                 : "Read level catalog");
-    auto window{Window::create()};
+    auto window{Window::create(settings_path.parent_path() / "window-position.txt")};
     if (!window) {
         return std::unexpected{errors.add(ConfigureWindow, std::move(window.error()))};
     }
@@ -170,6 +176,12 @@ auto run_player(CliArgs args, ApplicationErrors& errors, StartupTimings& timings
     timings.mark("Load settings");
     if (auto display{
             initial_display(requested_mode, args.initial_window_size, settings.saved_display())}) {
+        if (display->mode == GameWindowMode::Windowed) {
+            if (auto result{window->restore_position(args.initial_window_position)}; !result) {
+                return std::unexpected{errors.add(ConfigureWindow, std::move(result.error()))};
+            }
+        }
+
         auto actual{window->configure(*display)};
         if (!actual) {
             return std::unexpected{errors.add(ConfigureWindow, std::move(actual.error()))};

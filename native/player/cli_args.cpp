@@ -96,6 +96,25 @@ auto parse_cli_args(int argc, char** argv) -> CliResult {
            "Initial client size for windowed mode")
         ->type_name("WIDTHxHEIGHT");
 
+    auto const* window_position{
+        app.add_option(
+               "--window-position",
+               [&](CLI::results_t const& values) {
+                   if (values.size() != 2) {
+                       return false;
+                   }
+                   auto coordinate = [](std::string const& text, std::int32_t& result) {
+                       auto const end{text.data() + text.size()};
+                       auto const parsed{std::from_chars(text.data(), end, result)};
+                       return parsed.ec == std::errc{} && parsed.ptr == end;
+                   };
+                   return coordinate(values[0], args.initial_window_position.x) &&
+                          coordinate(values[1], args.initial_window_position.y);
+               },
+               "Initial window position in desktop coordinates")
+            ->type_size(2)
+            ->type_name("X Y")};
+
     app.add_flag_callback(
         "--exit-when-ready",
         [&] { args.run_mode = RunMode::ExitWhenReady; },
@@ -145,6 +164,10 @@ auto parse_cli_args(int argc, char** argv) -> CliResult {
 
     try {
         app.parse(argc, argv);
+        if (window_position->count() && args.launch_display_mode &&
+            *args.launch_display_mode != LaunchDisplayMode::Windowed) {
+            throw CLI::ValidationError("--window-position", "requires a windowed display");
+        }
         if (args.initial_window_size && args.launch_display_mode != LaunchDisplayMode::Windowed) {
             throw CLI::ValidationError("--window-size", "requires --display-mode windowed");
         }

@@ -19,9 +19,6 @@
 #include <expected>
 #include <filesystem>
 #include <format>
-#include <fstream>
-#include <ios>
-#include <random>
 #include <string>
 #include <string_view>
 #include <system_error>
@@ -65,37 +62,6 @@ auto read_preferences(DefinitionReader const& reader,
     return state;
 }
 
-auto write_preferences(std::filesystem::path const& path, std::string_view source)
-    -> SavePreferencesResult {
-    std::error_code error;
-    std::filesystem::create_directories(path.parent_path(), error);
-    if (error) {
-        return err<SavePreferencesResult>(
-            std::format("{}: {}", path_to_utf8(path), error.message()));
-    }
-
-    auto temporary{path};
-    temporary += std::format(".{:x}.tmp", std::random_device{}());
-    std::ofstream output{temporary, std::ios::binary | std::ios::noreplace};
-    if (!output) {
-        return err<SavePreferencesResult>(std::format("Cannot create {}", path_to_utf8(temporary)));
-    }
-
-    output << source;
-    output.close();
-    if (output) {
-        std::filesystem::rename(temporary, path, error);
-    }
-
-    std::error_code ignored;
-    std::filesystem::remove(temporary, ignored);
-    if (!output || error) {
-        return err<SavePreferencesResult>(std::format(
-            "Cannot save {}: {}", path_to_utf8(path), error ? error.message() : "write failed"));
-    }
-
-    return {};
-}
 }
 
 auto read_application_settings(std::filesystem::path const& script_root)
@@ -160,7 +126,7 @@ auto save_user_settings(std::filesystem::path const& personal_file,
     }};
     s7::TypeWriter<GameSettingsState>::properties(state, &defaults, write_category);
     lispb::codegen::sexpr::SExprRenderer renderer{ir};
-    return write_preferences(
+    return write_text_file_atomically(
         personal_file,
         std::format("(export preferences)\n(define defaults (module-ref (import-module "
                     "\"Settings/user-defaults.scm\") 'preferences))\n(define preferences {})\n",

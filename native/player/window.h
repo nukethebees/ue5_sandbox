@@ -4,11 +4,13 @@
 #include <ioj/host/messages.h>
 #include <ioj/settings/screen_resolution.h>
 #include <ioj/settings/window_display_settings.h>
+#include <ioj/settings/window_position.h>
 
 #include <SDL3/SDL_rect.h>
 #include <SDL3/SDL_video.h>
 
 #include <expected>
+#include <filesystem>
 #include <optional>
 #include <string>
 #include <vector>
@@ -31,13 +33,15 @@ class Window {
 
     Window(Window&& other) noexcept;
     auto operator=(Window&& other) noexcept -> Window&;
-    static auto create() -> std::expected<Window, std::string>;
+    static auto create(std::filesystem::path position_file) -> std::expected<Window, std::string>;
     auto desktop_resolution() const -> std::expected<ScreenResolution, std::string>;
     auto sdl_window() const -> SDL_Window* { return window_; }
     auto supported_resolutions() const -> std::vector<ScreenResolution> const& {
         return supported_resolutions_;
     }
     auto refresh_resolutions() -> PlatformResult;
+    auto restore_position(WindowPosition requested) -> PlatformResult;
+    auto save_position() -> PlatformResult;
     auto show(PlayerSettings& settings, host::NativeEndpoint& endpoint) -> PlatformResult;
     auto synchronize_resize(PlayerSettings& settings, host::NativeEndpoint& endpoint)
         -> PlatformResult;
@@ -68,6 +72,8 @@ class Window {
     std::vector<host::WindowActivation> activations_;
     std::optional<Preview> preview_;
     SDL_Window* window_{};
+    std::filesystem::path position_file_;
+    WindowPosition floating_position_;
     std::vector<ScreenResolution> supported_resolutions_;
 };
 #ifdef IOJ_NATIVE_POLICY_ACTIVE

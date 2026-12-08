@@ -144,6 +144,14 @@ auto Application::run(std::wstring const& engine_command_line,
     timings.mark("Start Unreal");
     auto result{capture_exceptions(
         errors_, [&] { return run_application_session(args, incoming, timings); })};
+    errors_.include_failure(result, capture_exceptions(errors_, [&]() -> ApplicationResult {
+                                if (auto saved{window_.save_position()}; !saved) {
+                                    return std::unexpected{errors_.add(
+                                        ApplicationError::SaveSettings, std::move(saved.error()))};
+                                }
+                                return {};
+                            }));
+
     incoming = {};
     auto shutdown{capture_exceptions(errors_, [&]() -> ApplicationResult {
         if (auto status{shutdown_engine(window_, endpoint_, incoming)}; !status) {
