@@ -16,6 +16,8 @@ class SANDBOXEDITOR_API FSandboxEditorModule : public IModuleInterface {
     virtual void StartupModule() override;
     virtual void ShutdownModule() override;
   private:
+    enum class LevelAction { Play, View, RefreshAndPlay };
+
     void register_menu_extensions();
     void register_actor_events();
     void on_actor_added(AActor* actor);
@@ -27,8 +29,9 @@ class SANDBOXEDITOR_API FSandboxEditorModule : public IModuleInterface {
     void on_property_changed(UObject* object, FPropertyChangedEvent& change);
     void on_transacted(UObject* object, FTransactionObjectEvent const& change);
     void on_pre_save_world(UWorld* world, FObjectPreSaveContext context);
-    void play_level(bool refresh);
+    void play_level(LevelAction action);
     bool can_play_level() const;
+    bool can_view_level() const;
     bool poll_refresh(float delta_seconds);
 
     FProcHandle refresh_process_;

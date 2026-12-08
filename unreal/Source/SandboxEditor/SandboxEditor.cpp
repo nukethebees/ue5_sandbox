@@ -8,6 +8,7 @@
 #include "SandboxEditor/levels/S7LevelPlayableSetup.h"
 #include "SandboxEditor/logging/SandboxEditorLogCategories.h"
 #include "SandboxGameShared/utilities/macros/null_checks.hpp"
+#include <ioj/levels/launch_options.h>
 #include <SpaceGame/simulation/LevelCollisionHost.h>
 #include <SpaceGame/simulation/SpaceGameLevelConfig.h>
 
@@ -22,6 +23,7 @@
 #include "HAL/Platform.h"
 #include "HAL/PlatformProcess.h"
 #include "Internationalization/Internationalization.h"
+#include "LevelEditorViewport.h"
 #include "Logging/LogMacros.h"
 #include "Logging/LogVerbosity.h"
 #include "Misc/FileHelper.h"
@@ -83,8 +85,9 @@ auto refresh_staged_player() -> FProcHandle {
                                         *repository,
                                         nullptr);
 }
-auto launch_staged_level(FString const& level, bool exit_when_ready)
-    -> S7AuthoringResult<FProcHandle> {
+auto launch_staged_level(FString const& level,
+                         bool exit_when_ready,
+                         levels::ObserverCameraPose const* view) -> S7AuthoringResult<FProcHandle> {
     FString executable;
     auto const marker{FPaths::ProjectSavedDir() / TEXT("IojPlayer.path")};
     FFileHelper::LoadFileToString(executable, *marker);
@@ -95,8 +98,20 @@ auto launch_staged_level(FString const& level, bool exit_when_ready)
     }
 
     auto const scripts{level_scripts_directory()};
-    auto args{FString::Printf(
-        TEXT("--display-mode windowed --editor-scripts \"%s\" play \"%s\""), *scripts, *level)};
+    auto args{FString::Printf(TEXT("--display-mode windowed --editor-scripts \"%s\" %s \"%s\""),
+                              *scripts,
+                              view ? TEXT("observe") : TEXT("play"),
+                              *level)};
+    if (view) {
+        args += FString::Printf(TEXT(" --position %.9g %.9g %.9g --orientation %.9g %.9g %.9g"),
+                                view->position.x(),
+                                view->position.y(),
+                                view->position.z(),
+                                view->orientation.pitch,
+                                view->orientation.yaw,
+                                view->orientation.roll);
+    }
+
     if (exit_when_ready) {
         args += TEXT(" --exit-when-ready");
     }
@@ -112,8 +127,8 @@ auto launch_staged_level(FString const& level, bool exit_when_ready)
     return process;
 }
 
-static void launch_level(FString const& level) {
-    auto process{launch_staged_level(level)};
+static void launch_level(FString const& level, levels::ObserverCameraPose const* view = nullptr) {
+    auto process{launch_staged_level(level, false, view)};
     if (!process) {
         FMessageDialog::Open(EAppMsgType::Ok, FText::FromString(process.error()));
         return;
@@ -329,10 +344,30 @@ bool FSandboxEditorModule::can_play_level() const {
     return !refresh_process_.IsValid() && ioj::editor::current_level_document();
 }
 
-void FSandboxEditorModule::play_level(bool refresh) {
+bool FSandboxEditorModule::can_view_level() const {
+    return can_play_level() && GCurrentLevelEditingViewportClient &&
+           GCurrentLevelEditingViewportClient->IsPerspective();
+}
+
+void FSandboxEditorModule::play_level(LevelAction action) {
     auto* document{ioj::editor::current_level_document()};
     if (!document || refresh_process_.IsValid()) {
         return;
+    }
+
+    TOptional<ioj::levels::ObserverCameraPose> view;
+    if (action == LevelAction::View) {
+        auto const* viewport{GCurrentLevelEditingViewportClient};
+        if (!viewport || !viewport->IsPerspective()) {
+            UE_LOG(LogS7LevelAuthoring,
+                   Warning,
+                   TEXT("View Mission requires a perspective viewport."));
+            return;
+        }
+
+        auto const position{viewport->GetViewLocation()};
+        auto const rotation{viewport->GetViewRotation()};
+        view = ioj::levels::ObserverCameraPose{ioj::Vector3f{position}, ioj::Rotator3f{rotation}};
     }
 
     auto level{ioj::editor::prepare_staged_level(*document)};
@@ -341,8 +376,8 @@ void FSandboxEditorModule::play_level(bool refresh) {
         return;
     }
 
-    if (!refresh) {
-        ioj::editor::launch_level(*level);
+    if (action != LevelAction::RefreshAndPlay) {
+        ioj::editor::launch_level(*level, view.GetPtrOrNull());
         return;
     }
 
@@ -390,16 +425,29 @@ void FSandboxEditorModule::register_menu_extensions() {
     auto* const play_menu{tool_menus->ExtendMenu("LevelEditor.LevelEditorToolBar.PlayToolBar")};
     play_menu->FindOrAddSection("Play").AddEntry(FToolMenuEntry::InitToolBarButton(
         "SandboxPlayExternalLevel",
-        FUIAction{FExecuteAction::CreateRaw(this, &FSandboxEditorModule::play_level, false),
-                  FCanExecuteAction::CreateRaw(this, &FSandboxEditorModule::can_play_level)},
+        FUIAction{
+            FExecuteAction::CreateRaw(this, &FSandboxEditorModule::play_level, LevelAction::Play),
+            FCanExecuteAction::CreateRaw(this, &FSandboxEditorModule::can_play_level)},
         LOCTEXT("PlayMission", "Play Mission"),
         LOCTEXT("PlayMissionTip",
                 "Export scene changes and run this mission with the staged Development player"),
         FSlateIcon(FAppStyle::GetAppStyleSetName(), "PlayWorld.PlayInViewport")));
 
     play_menu->FindOrAddSection("Play").AddEntry(FToolMenuEntry::InitToolBarButton(
+        "SandboxViewExternalLevel",
+        FUIAction{
+            FExecuteAction::CreateRaw(this, &FSandboxEditorModule::play_level, LevelAction::View),
+            FCanExecuteAction::CreateRaw(this, &FSandboxEditorModule::can_view_level)},
+        LOCTEXT("ViewMission", "View Mission"),
+        LOCTEXT(
+            "ViewMissionTip",
+            "Export scene changes and watch this mission from the current perspective viewport"),
+        FSlateIcon(FAppStyle::GetAppStyleSetName(), "LevelEditor.Tabs.Viewports")));
+
+    play_menu->FindOrAddSection("Play").AddEntry(FToolMenuEntry::InitToolBarButton(
         "SandboxRefreshPlayLevel",
-        FUIAction{FExecuteAction::CreateRaw(this, &FSandboxEditorModule::play_level, true),
+        FUIAction{FExecuteAction::CreateRaw(
+                      this, &FSandboxEditorModule::play_level, LevelAction::RefreshAndPlay),
                   FCanExecuteAction::CreateRaw(this, &FSandboxEditorModule::can_play_level)},
         LOCTEXT("RefreshPlay", "Refresh & Play"),
         LOCTEXT("RefreshPlayTip",
