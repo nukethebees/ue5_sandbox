@@ -43,25 +43,6 @@ auto quaternion_from_forward(Vector3f const unit_direction) noexcept -> Quaterni
             cos_half_pitch * cos_half_yaw};
 }
 
-auto slerp_shortest(Quaternion4f const current, Quaternion4f desired, float const fraction) noexcept
-    -> Quaternion4f {
-    auto cosine{dot(current, desired)};
-    if (cosine < 0.f) {
-        desired = desired * -1.f;
-        cosine = -cosine;
-    }
-    if (cosine > 0.9995f) {
-        return normalized(Quaternion4f{current.components +
-                                       (desired.components - current.components) * fraction});
-    }
-
-    auto const angle{std::acos(cosine)};
-    auto const sine{std::sqrt(1.f - cosine * cosine)};
-    auto const current_weight{std::sin((1.f - fraction) * angle) / sine};
-    auto const desired_weight{std::sin(fraction * angle) / sine};
-    return Quaternion4f{current.components * current_weight + desired.components * desired_weight};
-}
-
 auto to_quaternion(Rotator3f const rotation) noexcept -> Quaternion4f {
     constexpr float half_radians_per_degree{std::numbers::pi_v<float> / 360.f};
     float sp{};

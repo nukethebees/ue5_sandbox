@@ -22,6 +22,7 @@ target_sources(native-core
     src/fixed_tick.cpp
     "${IOJ_GAME_VERSION_DIR}/game_version.cpp"
     src/rotator_math.cpp
+    src/slerp_highway.cpp
     include/ioj/math_types.h
     include/ioj/transform3d.h
     src/transform3d.cpp
@@ -69,6 +70,8 @@ target_sources(native-core
 target_include_directories(native-core
   PUBLIC
     include
+  PRIVATE
+    src
 )
 
 # Isolate code with link dependencies that only some Unreal modules consume.
@@ -77,6 +80,7 @@ set_source_files_properties(
   src/frame_memory_resource.cpp
   src/bump_resource.cpp
   src/require.cpp
+  src/slerp_highway.cpp
   PROPERTIES
     SKIP_UNITY_BUILD_INCLUSION ON
 )
@@ -88,6 +92,7 @@ target_link_libraries(native-core
 
   PRIVATE
     ioj::core_pch
+    hwy
     sandbox::mimalloc
     "$<$<BOOL:${IOJ_WITH_TRACY}>:sandbox::profiling>"
     "$<$<BOOL:${IOJ_WITH_UNREAL}>:ioj::unreal_avx2>"
