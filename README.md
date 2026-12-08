@@ -16,13 +16,15 @@ Set these before running commands from the repository root:
 
 - `UE_ROOT` points to the Unreal source tree used for the game. Set the CMake cache variable of the same name when switching an existing build directory.
 - `IOJ_ROOT` points to an absolute directory for shared tools and temporary files, such as `C:\dev\ioj`.
-- Add the command-line tools and `%IOJ_ROOT%\tools\bin` to `PATH`.
+- Add the command-line tools and `%IOJ_ROOT%\tools\coj\bin` to `PATH`.
 - Optionally set `LLVM_ROOT` to select a specific LLVM installation.
 
 Install the repository CLI once per machine:
 
 ```powershell
-pwsh -NoProfile -File PowerShell/InstallCoj.ps1
+cd tools/rust
+cargo install --locked --path crates/coj --root "$env:IOJ_ROOT/tools/coj"
+cd ../..
 ```
 
 ## Build and play
