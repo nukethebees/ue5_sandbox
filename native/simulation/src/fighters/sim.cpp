@@ -463,32 +463,29 @@ void Sim::move(EntityStorage::CompactView fighters, ActionInputs const inputs) {
     auto const directions{fighters.view_movement_directions().const_view().resolve()};
     auto const move_distances{fighters.move_distances()};
     auto const velocities{tables_.velocities.mutable_rows(EntityType::Fighter)};
-    auto const locations{tables_.locations.rows(EntityType::Fighter)};
     auto const entity_ids{fighters.entity_ids()};
     auto const aim_directions{fighters.view_aim_directions().resolve()};
     auto const planned_directions{fighters.view_planned_aim_directions().resolve()};
+
     for (std::uint32_t index{}; index < count; ++index) {
         auto const distance{move_distances[index]};
         auto const move_direction{directions[index]};
-        velocities.set(index, move_direction * (distance / dt));
-        auto const before{locations[index]};
-        auto const after{before + move_direction * distance};
-        auto const direction{vector_at(aim_directions, index)};
-        auto const planned{vector_at(planned_directions, index)};
-        if (planned != direction && size_squared(planned) > 0.f) {
+        auto const velocity{move_direction * (distance / dt)};
+        velocities.set(index, velocity);
+
+        auto const current_aim{vector_at(aim_directions, index)};
+        auto const planned_aim{vector_at(planned_directions, index)};
+        auto const turning{planned_aim != current_aim && planned_aim != Vector3f{}};
+        if (turning) {
             tables_.orientations.plan_row(
-                EntityType::Fighter, index, to_quaternion(direction_to_rotation(planned)));
-        }
-        if (before != after) {
-            inputs.overlap_candidates.push_back(entity_ids[index]);
-            continue;
+                EntityType::Fighter, index, to_quaternion(direction_to_rotation(planned_aim)));
         }
 
-        if (direction != planned &&
-            direction_to_rotation(direction) != direction_to_rotation(planned)) {
+        if (velocity != Vector3f{} || turning) {
             inputs.overlap_candidates.push_back(entity_ids[index]);
         }
     }
+
     copy_vectors(aim_directions, planned_directions.const_view());
 }
 void Sim::update_navigation_steering(ThinkingInputs const inputs) {
