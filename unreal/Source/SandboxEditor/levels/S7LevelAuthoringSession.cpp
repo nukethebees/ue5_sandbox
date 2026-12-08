@@ -4,6 +4,7 @@
 #include "SandboxEditor/levels/S7LevelAuthoringDocument.h"
 #include "SandboxEditor/levels/S7LevelPlayableSetup.h"
 #include "SandboxEditor/levels/S7SceneActors.h"
+#include "SandboxEditor/logging/SandboxEditorLogCategories.h"
 #include <ioj/expected.h>
 #include <ioj/levels/authoring/definition_reader.h>
 #include <ioj/levels/authoring/identifiers.h>
@@ -28,9 +29,11 @@
 #include <Misc/Guid.h>
 #include <Misc/PackageName.h>
 #include <Misc/Paths.h>
+#include <Misc/ScopeExit.h>
 #include <ScopedTransaction.h>
 
 #include <algorithm>
+#include <filesystem>
 #include <unordered_set>
 
 namespace ioj::editor {
@@ -128,6 +131,199 @@ auto read_s7_authored_settings(AS7LevelAuthoringDocument const& document)
     return read_level_ast(*s7_level_path(document), "level-definition")
         .and_then(decode_editor_input)
         .transform([](levels::authoring::LevelInput&& input) { return std::move(input.settings); });
+}
+
+namespace {
+auto copy_level_modules(TArray<FString> const& modules,
+                        FString const& old_root,
+                        FString const& root) -> S7AuthoringResult<void> {
+    using Result = S7AuthoringResult<void>;
+    auto const old_name{FPaths::GetBaseFilename(old_root)};
+    auto const name{FPaths::GetBaseFilename(root)};
+    auto const directory{FPaths::GetPath(root)};
+    auto& files{IFileManager::Get()};
+    auto const source_prefix{FPaths::GetPath(old_root) / TEXT("")};
+    for (auto const& module : modules) {
+        FString text;
+        if (!FFileHelper::LoadFileToString(text, *module)) {
+            return ioj::err<Result>(FString::Printf(TEXT("Cannot read '%s'."), *module));
+        }
+        auto const relative{module.RightChop(source_prefix.Len())};
+        auto const destination{FPaths::IsSamePath(module, old_root) ? root : directory / relative};
+        if (files.FileExists(*destination)) {
+            return ioj::err<Result>(
+                FString::Printf(TEXT("Two modules would be copied to '%s'."), *destination));
+        }
+        // Imports resolve from the shared script root. Rebind literals naming local modules.
+        for (auto const& dependency : modules) {
+            auto const old_relative{dependency.RightChop(source_prefix.Len())};
+            auto const new_relative{FPaths::IsSamePath(dependency, old_root) ? name + TEXT(".scm")
+                                                                             : old_relative};
+            auto const old_import{FString::Printf(TEXT("\"%s/%s\""), *old_name, *old_relative)};
+            auto const new_import{FString::Printf(TEXT("\"%s/%s\""), *name, *new_relative)};
+            text.ReplaceInline(*old_import, *new_import, ESearchCase::CaseSensitive);
+        }
+        auto saved{s7_level_authoring_session_detail::save_generated(destination, text)};
+        if (!saved) {
+            return saved;
+        }
+    }
+
+    return {};
+}
+
+auto set_copy_identity(FString const& root, FString const& old_root, FString const& new_id)
+    -> S7AuthoringResult<void> {
+    using Result = S7AuthoringResult<void>;
+    auto& files{IFileManager::Get()};
+    auto const directory{FPaths::GetPath(root)};
+    auto const name{FPaths::GetBaseFilename(root)};
+    auto const config{directory / TEXT("editor-config.scm")};
+    auto const reader{levels::authoring::DefinitionReader::for_level(*root)};
+    if (files.FileExists(*config)) {
+        auto ast{reader.read_script_file(*config, "scene")};
+        if (!ast) {
+            return ioj::err<Result>(to_fstring(levels::format_diagnostics(ast.error())));
+        }
+        auto input{decode_editor_input(*ast)};
+        if (!input) {
+            return ioj::err<Result>(MoveTemp(input.error()));
+        }
+        input->id = levels::LevelId{to_string(new_id)};
+        input->title = to_string(name);
+        auto saved{s7_level_authoring_session_detail::save_generated(
+            config, to_fstring(levels::authoring::emit_editor_level_source(*input, &*ast)))};
+        if (!saved) {
+            return saved;
+        }
+    }
+
+    auto definition{reader.read_level_file(*root)};
+    if (!definition) {
+        return ioj::err<Result>(to_fstring(levels::format_diagnostics(definition.error())));
+    }
+    if (definition->metadata().id.value != to_string(new_id)) {
+        // Script-owned levels can compute their entire definition, including their ID.
+        // Keep that authored module intact and publish the copy's identity at the entry point.
+        auto const local_name{FPaths::GetCleanFilename(old_root)};
+        auto const local_file{directory / local_name};
+        if (!files.Move(*local_file, *root, false)) {
+            return ioj::err<Result>(
+                FString::Printf(TEXT("Cannot preserve the authored module as '%s'."), *local_file));
+        }
+        auto const entry{FString::Printf(
+            TEXT("(export level-definition)\n(define level-definition\n")
+                TEXT("  (copy-with (module-ref (import-module \"%s/%s\") 'level-definition)\n")
+                    TEXT("    :id '%s :title \"%s\"))\n"),
+            *name,
+            *local_name,
+            *new_id,
+            *name)};
+        auto saved{s7_level_authoring_session_detail::save_generated(root, entry)};
+        if (!saved) {
+            return saved;
+        }
+        definition = reader.read_level_file(*root);
+        if (!definition) {
+            return ioj::err<Result>(to_fstring(levels::format_diagnostics(definition.error())));
+        }
+    }
+
+    return {};
+}
+
+auto create_copy_directory(FString const& parent,
+                           FString const& map_name,
+                           levels::LevelId const& source_id) -> S7AuthoringResult<FString> {
+    FString name{map_name};
+    for (int32 copy_number{1};; ++copy_number) {
+        if (to_string(canonical_s7_level_entity_id(name, TEXTVIEW("level"))) != source_id.value) {
+            auto const path{parent / name};
+            std::error_code error;
+            if (std::filesystem::create_directory(*path, error)) {
+                return path;
+            }
+            if (error && error != std::errc::file_exists) {
+                return ioj::err<S7AuthoringResult<FString>>(FString::Printf(
+                    TEXT("Cannot create '%s': %s"), *path, *to_fstring(error.message())));
+            }
+        }
+
+        name = map_name + TEXT("_Copy");
+        if (copy_number > 1) {
+            name += FString::FromInt(copy_number);
+        }
+    }
+}
+}
+
+auto copy_s7_level_script(AS7LevelAuthoringDocument& document) -> S7AuthoringResult<void> {
+    using Result = S7AuthoringResult<void>;
+    auto const old_root{s7_level_path(document)};
+    auto const source{FPaths::GetPath(old_root)};
+    auto const map_name{document.GetTypedOuter<UWorld>()->GetName()};
+    auto& files{IFileManager::Get()};
+
+    auto original{read_s7_authored_level(document)};
+    if (!original) {
+        return ioj::err<Result>(MoveTemp(original.error()));
+    }
+    if (document.needs_export && files.FileExists(*s7_editor_config_path(document)) &&
+        !document.editor_source_matches()) {
+        return ioj::err<Result>(TEXT("The saved scene changed outside the editor. Resolve the "
+                                     "pending export before copying."));
+    }
+
+    auto reserved{
+        create_copy_directory(FPaths::GetPath(source), map_name, original->metadata().id)};
+    if (!reserved) {
+        return ioj::err<Result>(MoveTemp(reserved.error()));
+    }
+    auto const& directory{*reserved};
+    auto const name{FPaths::GetCleanFilename(directory)};
+    auto const root{directory / (name + TEXT(".scm"))};
+    auto const new_id{canonical_s7_level_entity_id(name, TEXTVIEW("level"))};
+
+    bool complete{};
+    ON_SCOPE_EXIT {
+        if (!complete && !files.DeleteDirectory(*directory, false, true)) {
+            UE_LOG(LogS7LevelAuthoring,
+                   Error,
+                   TEXT("Could not remove incomplete script copy '%s'."),
+                   *directory);
+        }
+    };
+
+    TArray<FString> modules;
+    files.FindFilesRecursive(modules, *source, TEXT("*.scm"), true, false);
+    if (auto copied{copy_level_modules(modules, old_root, root)}; !copied) {
+        return copied;
+    }
+    if (auto identified{set_copy_identity(root, old_root, new_id)}; !identified) {
+        return identified;
+    }
+
+    // Computed import paths may still name the original level. Never publish a shared link.
+    auto const reader{levels::authoring::DefinitionReader::for_level(*root)};
+    for (auto const& module : modules) {
+        s7::ModuleInput source_dependency{*module};
+        auto independent{reader.read_script_file(*root, "level-definition", &source_dependency)};
+        if (!independent) {
+            return ioj::err<Result>(to_fstring(levels::format_diagnostics(independent.error())));
+        }
+        if (source_dependency.imported) {
+            return ioj::err<Result>(
+                FString::Printf(TEXT("The copied level still imports '%s'. Use a literal module "
+                                     "path so the copy can be relinked."),
+                                *module));
+        }
+    }
+
+    document.source_path =
+        FPaths::GetPath(FPaths::GetPath(document.source_path)) / name / (name + TEXT(".scm"));
+    document.remember_editor_source();
+    complete = true;
+    return {};
 }
 
 auto find_level_authoring_document(ULevel const& level)

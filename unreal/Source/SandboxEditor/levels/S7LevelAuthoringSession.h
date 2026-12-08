@@ -17,6 +17,7 @@ SANDBOXEDITOR_API auto
     set_up_s7_level(ULevel& level, LevelSetup operation, FString source_path = {})
         -> S7AuthoringResult<AS7LevelAuthoringDocument*>;
 SANDBOXEDITOR_API auto s7_level_path(AS7LevelAuthoringDocument const& document) -> FString;
+auto copy_s7_level_script(AS7LevelAuthoringDocument& document) -> S7AuthoringResult<void>;
 struct FS7SceneCheck {
     levels::LevelDefinition definition;
     TArray<FString> warnings;

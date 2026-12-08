@@ -1,8 +1,10 @@
 #include "SandboxEditor/levels/S7LevelAuthoringDocument.h"
 
 #include "SandboxEditor/levels/S7LevelAuthoringSession.h"
+#include "SandboxEditor/logging/SandboxEditorLogCategories.h"
 
 #include "Misc/SecureHash.h"
+#include <UObject/Package.h>
 
 AS7LevelAuthoringDocument::AS7LevelAuthoringDocument() {
     SetActorHiddenInGame(true);
@@ -21,6 +23,23 @@ void AS7LevelAuthoringDocument::PostLoad() {
     Super::PostLoad();
     if (!source_path.IsEmpty() && editor_source_hash.IsEmpty() && !needs_export) {
         remember_editor_source();
+    }
+}
+void AS7LevelAuthoringDocument::PostDuplicate(EDuplicateMode::Type duplicate_mode) {
+    Super::PostDuplicate(duplicate_mode);
+    if (duplicate_mode != EDuplicateMode::World || source_path.IsEmpty()) {
+        return;
+    }
+
+    auto const result{ioj::editor::copy_s7_level_script(*this)};
+    if (!result) {
+        UE_LOG(LogS7LevelAuthoring,
+               Error,
+               TEXT("Could not copy %s for %s: %s. The copy is unlinked."),
+               *source_path,
+               *GetOutermost()->GetName(),
+               *result.error());
+        clear_script_link();
     }
 }
 void AS7LevelAuthoringDocument::clear_script_link() {
