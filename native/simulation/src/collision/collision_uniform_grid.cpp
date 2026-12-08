@@ -564,6 +564,7 @@ void CollisionUniformGrid::trace_aabbs_impl(LineTraceBatch const traces,
     auto const hit_flags{hits.hits()};
     auto const hit_entities{hits.entities()};
     auto const hit_static_indices{hits.static_geometry_indices()};
+    auto const half_size{grid_half_size(spec)};
     auto const trace_count{traces.num()};
     for (std::uint32_t trace_index{}; trace_index < trace_count; ++trace_index) {
         auto const output_index{static_cast<std::size_t>(trace_index)};
@@ -756,6 +757,10 @@ void CollisionUniformGrid::trace_aabbs_impl(LineTraceBatch const traces,
 
         if (std::isfinite(nearest_t)) {
             auto const location{start + delta * nearest_t};
+            if (!is_position_in_bounds(half_size, location)) {
+                continue;
+            }
+
             set_vector(hit_locations, trace_index, location);
             hit_entities[trace_index] = nearest_entity;
             hit_static_indices[trace_index] = nearest_static_index;

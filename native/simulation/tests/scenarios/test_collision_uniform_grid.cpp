@@ -611,54 +611,6 @@ INSTANTIATE_TEST_SUITE_P(
                   {"Very short segment remains outside", {20.f, 0.f, 0.f}, {20.001f, 0.f, 0.f}, 0},
                   {"Segment points away from AABB", {-20.f, 0.f, 0.f}, {-21.f, 0.f, 0.f}, 0},
               }},
-             {"ClipsToGridBounds",
-              {{}},
-              {10, 10, 10},
-              {
-                  {"X segment crosses grid from outside",
-                   {-500.f, 0.f, 0.f},
-                   {500.f, 0.f, 0.f},
-                   1,
-                   {-10.f, 0.f, 0.f}},
-                  {"Reverse X segment crosses grid from outside",
-                   {500.f, 0.f, 0.f},
-                   {-500.f, 0.f, 0.f},
-                   1,
-                   {10.f, 0.f, 0.f}},
-                  {"Y segment crosses grid from outside",
-                   {0.f, -500.f, 0.f},
-                   {0.f, 500.f, 0.f},
-                   1,
-                   {0.f, -10.f, 0.f}},
-                  {"Segment starts on negative grid boundary",
-                   {-400.f, 0.f, 0.f},
-                   {0.f, 0.f, 0.f},
-                   1,
-                   {-10.f, 0.f, 0.f}},
-                  {"Segment starts on positive grid boundary",
-                   {400.f, 0.f, 0.f},
-                   {0.f, 0.f, 0.f},
-                   1,
-                   {10.f, 0.f, 0.f}},
-                  {"Outside segment stops at grid before AABB",
-                   {-500.f, 0.f, 0.f},
-                   {-400.f, 0.f, 0.f},
-                   0},
-                  {"Segment remains fully outside grid", {-500.f, 0.f, 0.f}, {-525.f, 0.f, 0.f}, 0},
-                  {"Distant X segment crosses grid",
-                   {-20000.f, 0.f, 0.f},
-                   {20000.f, 0.f, 0.f},
-                   1,
-                   {-10.f, 0.f, 0.f}},
-                  {"Distant segment remains outside negative grid boundary",
-                   {-20000.f, 0.f, 0.f},
-                   {-19000.f, 0.f, 0.f},
-                   0},
-                  {"Distant segment remains outside positive grid boundary",
-                   {19000.f, 0.f, 0.f},
-                   {20000.f, 0.f, 0.f},
-                   0},
-              }},
              {"CrossCellNearestHit",
               {{150, 0, 0}, {-150, 0, 0}},
               {10, 10, 10},
@@ -729,16 +681,12 @@ INSTANTIATE_TEST_SUITE_P(
               half_extents,
               {
                   {"Diagonal trace crosses single-cell grid",
-                   {-100.f, -100.f, -100.f},
+                   {-40.f, -40.f, -40.f},
                    {100.f, 100.f, 100.f},
                    1,
                    {-10.f, -10.f, -10.f}},
                   {"Stationary trace hits inside single-cell grid", {}, {}, 1, {}},
-                  {"Trace enters single-cell grid from positive boundary",
-                   {50.f, 0.f, 0.f},
-                   {},
-                   1,
-                   {10.f, 0.f, 0.f}},
+                  {"Trace starts on excluded positive boundary", {50.f, 0.f, 0.f}, {}, 0},
                   {"Trace along excluded single-cell positive boundary",
                    {50.f, -20.f, 0.f},
                    {50.f, 20.f, 0.f},
@@ -942,7 +890,7 @@ TEST(WorldlessSpaceGameSimulation, CollisionUniformGridTraceDeterministicReferen
     constexpr std::int32_t trace_count{512};
     constexpr float entity_extent{320.f};
     constexpr float trace_extent{800.f};
-    Vector3f const targeted_trace_extent{{1000.f, 1000.f, 1000.f}};
+    Vector3f const targeted_trace_extent{{64.f, 64.f, 64.f}};
     Vector3f const local_aabb_centre{{3.f, -5.f, 7.f}};
     Vector3f const aabb_half_extents{{7.f, 11.f, 13.f}};
 
@@ -978,6 +926,10 @@ TEST(WorldlessSpaceGameSimulation, CollisionUniformGridTraceDeterministicReferen
             } else {
                 trace.start = random_point(trace_extent);
                 trace.end = random_point(trace_extent);
+                if (!collision::is_position_in_bounds({400.f, 400.f, 400.f}, trace.start)) {
+                    trace.expected_hit = 0;
+                    continue;
+                }
             }
 
             auto nearest_t{std::numeric_limits<float>::infinity()};

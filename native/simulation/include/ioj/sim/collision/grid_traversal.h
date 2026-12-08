@@ -2,7 +2,6 @@
 
 #include <ioj/math_types.h>
 #include <ioj/sim/collision/cell_coord.h>
-#include <ioj/sim/collision/cell_coord_bounds.h>
 #include <ioj/sim/collision/collision_grid_spec.h>
 
 #include <limits>
@@ -20,7 +19,7 @@ class GridTraversal {
     static constexpr float no_axis_crossing_t{std::numeric_limits<float>::infinity()};
 
     CellCoord current_cell_;
-    CellCoord end_cell_;
+    CellCoord dimensions_;
     CellCoord steps_;
     Vector3f next_t_;
     Vector3f t_deltas_;

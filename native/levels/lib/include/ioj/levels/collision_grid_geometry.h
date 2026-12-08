@@ -18,4 +18,11 @@ namespace ioj::sim::collision {
 [[nodiscard]] inline auto grid_half_size(CollisionGridSpec const spec) noexcept -> Vector3f {
     return Vector3f{spec.dimensions} * spec.cell_dimensions * 0.5f;
 }
+
+[[nodiscard]] inline auto is_position_in_bounds(Vector3f const half_size,
+                                                Vector3f const position) noexcept -> bool {
+    return position.x() >= -half_size.x() && position.x() < half_size.x() &&
+           position.y() >= -half_size.y() && position.y() < half_size.y() &&
+           position.z() >= -half_size.z() && position.z() < half_size.z();
+}
 }
