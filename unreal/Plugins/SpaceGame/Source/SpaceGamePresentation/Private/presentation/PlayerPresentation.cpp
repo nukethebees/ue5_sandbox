@@ -2,6 +2,7 @@
 
 #include <SpaceGameSimulation/support/logging/SandboxLogCategories.h>
 
+#include <SandboxCore/SrgbColourConversion.h>
 #include <SandboxCoreEngine/TransformConversion.h>
 #include <SandboxShaders/SpaceDust/SpaceDustComponent.h>
 
@@ -12,7 +13,6 @@
 
 namespace ioj {
 FPlayerPresentation::FPlayerPresentation(FPlayerPresentationResources resources,
-                                         FPlayerShipConfig const& config,
                                          settings::PlayerPresentation const& settings,
                                          presentation::PlayerFrame const& state)
     : resources_{MoveTemp(resources)} {
@@ -21,12 +21,13 @@ FPlayerPresentation::FPlayerPresentation(FPlayerPresentationResources resources,
         UE_LOG(LogSandbox, Error, TEXT("Player visual resources are incomplete"));
         return;
     }
-    resources_.pulse->SetColorParameter(TEXT("colour"), config.engine_colour);
+    FLinearColor const colour{to_unreal(settings.engine_colour)};
+    resources_.pulse->SetColorParameter(TEXT("colour"), colour);
     resources_.pulse->SetFloatParameter(TEXT("ring_colour_intensity"),
                                         settings.boost_effect_colour_intensity);
     resources_.pulse->SetFloatParameter(TEXT("sparks_colour_intensity"),
                                         settings.boost_effect_colour_intensity);
-    resources_.engine->SetColorParameter(TEXT("colour"), config.engine_colour);
+    resources_.engine->SetColorParameter(TEXT("colour"), colour);
     resources_.engine->SetFloatParameter(TEXT("sparks_colour_intensity"),
                                          settings.boost_effect_colour_intensity);
     resources_.space_dust->apply_settings(settings.space_dust);

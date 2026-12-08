@@ -271,6 +271,7 @@
 
 | Member | Type | Enum values |
 | --- | --- | --- |
+| `:engine-colour` | `srgb_colour` | |
 | `:space-dust` | `Tuning` | |
 | `:boost-effect-colour-intensity` | `float` | |
 

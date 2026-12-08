@@ -1,6 +1,6 @@
 #pragma once
 #include <ioj/presentation/level_frame.h>
-#include <SpaceGamePresentation/presentation/LevelActorSettings.h>
+#include <ioj/settings/player_presentation.h>
 
 #include <UObject/WeakObjectPtrTemplates.h>
 
@@ -21,7 +21,6 @@ struct FPlayerPresentationResources {
 };
 struct SPACEGAMEPRESENTATION_API FPlayerPresentation {
     FPlayerPresentation(FPlayerPresentationResources resources,
-                        FPlayerShipConfig const& config,
                         settings::PlayerPresentation const& settings,
                         presentation::PlayerFrame const& state);
     void tick(presentation::PlayerFrame const& state,

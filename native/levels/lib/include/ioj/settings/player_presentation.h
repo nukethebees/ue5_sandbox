@@ -5,19 +5,22 @@
 
 #include "ioj/s7/record_schema.h"
 #include "ioj/settings/space_dust.h"
+#include "ioj/srgb_colour.h"
 
 #include <array>
 #include <string_view>
 
 namespace ioj::settings {
 struct PlayerPresentation {
-    static constexpr std::array<std::string_view, 2> member_names{
+    static constexpr std::array<std::string_view, 3> member_names{
+        "engine_colour",
         "space_dust",
         "boost_effect_colour_intensity",
     };
 
     bool operator==(PlayerPresentation const&) const = default;
 
+    SrgbColour engine_colour{0, 0, 255};
     ioj::space_dust::Tuning space_dust{};
     float boost_effect_colour_intensity{75.f};
 };
@@ -27,7 +30,8 @@ template <>
 struct RecordSchema<settings::PlayerPresentation> {
     static constexpr std::string_view tag{"player-ship-presentation"};
 
-    static constexpr std::array<std::string_view, 2> field_names{
+    static constexpr std::array<std::string_view, 3> field_names{
+        "engine-colour",
         "space-dust",
         "boost-effect-colour-intensity",
     };

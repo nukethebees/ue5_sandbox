@@ -22,14 +22,6 @@ enum class ECapitalShipMainExplosionDelayMode : uint8 {
 };
 
 USTRUCT(BlueprintType)
-struct SPACEGAMEPRESENTATION_API FPlayerShipConfig {
-    GENERATED_BODY()
-
-    UPROPERTY(EditAnywhere, Category = "Visuals")
-    FLinearColor engine_colour{FLinearColor::Blue};
-};
-
-USTRUCT(BlueprintType)
 struct SPACEGAMEPRESENTATION_API FLaserProjectileConfig {
     GENERATED_BODY()
 
@@ -104,7 +96,6 @@ struct SPACEGAMEPRESENTATION_API FTurretConfig {
 } // namespace ioj
 
 struct SPACEGAMEPRESENTATION_API FLevelVisualConfig {
-    ioj::FPlayerShipConfig player_ship;
     ioj::FLaserProjectileConfig laser_projectiles;
     ioj::FCapitalShipConfig capital_ships;
     ioj::FFighterConfig fighters;

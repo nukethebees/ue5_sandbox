@@ -72,8 +72,7 @@ class SPACEGAME_API USpaceGameLevelConfig : public UDataAsset {
   public:
     auto get_visual_config(presentation::LevelPresentationSetup const& setup) const
         -> FLevelVisualConfig {
-        return {player_ship,
-                laser_projectiles,
+        return {laser_projectiles,
                 capital_ships,
                 fighters,
                 turrets,
@@ -99,9 +98,6 @@ class SPACEGAME_API USpaceGameLevelConfig : public UDataAsset {
 
     UPROPERTY(EditAnywhere, Category = "Level")
     FScenarioClassConfig classes;
-
-    UPROPERTY(EditAnywhere, Category = "Level")
-    FPlayerShipConfig player_ship;
 
     UPROPERTY(EditAnywhere, Category = "Level")
     FLaserProjectileConfig laser_projectiles;

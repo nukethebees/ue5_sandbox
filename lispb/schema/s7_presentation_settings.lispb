@@ -92,6 +92,9 @@
   (record PlayerPresentation :comparison equality
     :generate-member-names true
     :generate-s7-reader true :generate-s7-writer true :s7-tag "player-ship-presentation"
+    :s7-reader-includes ("ioj/s7/srgb_colour_reader.h")
+    :s7-writer-includes ("ioj/s7/srgb_colour_writer.h")
+    (member engine_colour @srgb_colour :initializer "0, 0, 255")
     (member space_dust ioj::space_dust::Tuning :initializer "")
     (member boost_effect_colour_intensity float :initializer 75.f :finite true)
     (projections (cpp))))

@@ -22,10 +22,8 @@ FLevelPresentation::FLevelPresentation(FLevelPresentationComponents const& compo
     , turrets{*components.turrets, team_colours_} {
     check(player_resources.IsSet() == frame.player.has_value());
     if (player_resources.IsSet()) {
-        player_.Emplace(player_resources.GetValue(),
-                        config.player_ship,
-                        config.presentation.player_ship,
-                        *frame.player);
+        player_.Emplace(
+            player_resources.GetValue(), config.presentation.player_ship, *frame.player);
     }
     capital_ship_fighters.enable_target_debug_drawing = config.fighter_debug_targets;
     capital_ship_fighters.enable_ship_location_debug_drawing = config.fighter_debug_locations;

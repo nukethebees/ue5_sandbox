@@ -38,6 +38,7 @@
         :colour (colour "#0081FF")
         :line-thickness 20)
       :player-ship (player-ship-presentation
+        :engine-colour (colour "#0000FF")
         :space-dust (space-dust
           :particle-count 96
           :random-seed 1337

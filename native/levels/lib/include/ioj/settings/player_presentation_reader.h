@@ -5,6 +5,7 @@
 
 #include "ioj/s7/field_constraints.h"
 #include "ioj/s7/record_reader.h"
+#include "ioj/s7/srgb_colour_reader.h"
 #include "ioj/settings/player_presentation.h"
 #include "ioj/settings/space_dust_reader.h"
 
@@ -15,7 +16,7 @@ template <>
 struct TypeReader<settings::PlayerPresentation> : RecordReader<settings::PlayerPresentation> {
     template <std::size_t I>
     static void checks(auto&& check) {
-        if constexpr (I == 1ULL) {
+        if constexpr (I == 2ULL) {
             check(constraints::finite);
         }
     }
