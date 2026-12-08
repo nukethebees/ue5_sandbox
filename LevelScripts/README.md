@@ -29,6 +29,8 @@ Run a saved level headlessly:
 
 Browse the [Scheme settings reference](Settings/REFERENCE.md) for field types and enum values.
 
+Use `(colour "#FF00FF")` for sRGB colours. A final byte specifies alpha, as in `(colour "#FF00FF80")`. Six-digit colours are opaque.
+
 - Set process and debug flags in [application.scm](Settings/application.scm).
 - Tune gameplay and flight in [simulation.scm](Settings/simulation.scm) and visuals in [presentation.scm](Settings/presentation.scm). Use **Tools → Export Entity Geometry** after changing shared meshes, sockets, or fighter wave size.
 - Set factory preferences in [user-defaults.scm](Settings/user-defaults.scm). Edit personal overrides in `Settings/preferences.scm` or use **Options → Apply**. Packaged games store overrides under the local application settings directory in `IsleOfJebbers/Config/`.

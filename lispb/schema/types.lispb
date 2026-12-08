@@ -187,6 +187,7 @@
 (type flight_mapping :spelling "ioj::FlightMapping" :header "ioj/input/logical/flight_mapping.h")
 (type flight_bindings :spelling "ioj::FlightBindings" :header "ioj/input/logical/flight_bindings.h")
 (type native_string :spelling "std::string" :header "string")
+(type srgb_colour :spelling "ioj::SrgbColour" :header "ioj/srgb_colour.h" :pass-by value)
 (type nonempty_string :spelling "ioj::NonEmptyString" :header "ioj/constrained_strings.h")
 
 (type native_cell_coord :spelling "ioj::sim::collision::CellCoord" :header "ioj/sim/collision/cell_coord.h")
