@@ -1,6 +1,5 @@
 set(IOJ_HOST_TOOLS_CONFIGURATION Release CACHE STRING "Build configuration for the Lispb host generator")
 set_property(CACHE IOJ_HOST_TOOLS_CONFIGURATION PROPERTY STRINGS Debug Release RelWithDebInfo MinSizeRel)
-option(IOJ_ENABLE_BUILD_PROFILING "Enable compiler build timing for participating targets" OFF)
 
 set(lispb_host_cache "")
 foreach(variable IN ITEMS
@@ -11,7 +10,6 @@ foreach(variable IN ITEMS
     CMAKE_C_COMPILER_LAUNCHER
     CMAKE_CXX_COMPILER_LAUNCHER
     IOJ_NATIVE_POLICY
-    IOJ_ENABLE_BUILD_PROFILING
 )
   string(APPEND lispb_host_cache "set(${variable} [==[${${variable}}]==] CACHE STRING \"\" FORCE)\n")
 endforeach()

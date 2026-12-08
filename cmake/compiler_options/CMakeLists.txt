@@ -1,15 +1,3 @@
-option(IOJ_ENABLE_BUILD_PROFILING "Enable compiler build timing for participating targets" OFF)
-
-add_library(ioj_build_profiling INTERFACE)
-add_library(ioj::build_profiling ALIAS ioj_build_profiling)
-if(IOJ_ENABLE_BUILD_PROFILING)
-  target_compile_options(ioj_build_profiling
-    INTERFACE
-      "$<$<COMPILE_LANG_AND_ID:C,Clang,AppleClang>:-ftime-trace>"
-      "$<$<COMPILE_LANG_AND_ID:CXX,Clang,AppleClang>:-ftime-trace>"
-  )
-endif()
-
 add_library(ioj_cxx_standard INTERFACE)
 add_library(ioj::cxx_standard ALIAS ioj_cxx_standard)
 target_compile_features(ioj_cxx_standard INTERFACE cxx_std_26)

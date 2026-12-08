@@ -3,7 +3,6 @@ use std::path::PathBuf;
 use std::process::{Command, ExitCode};
 
 mod format;
-mod profile_build;
 mod tidy;
 mod unreal;
 mod unreal_build;
@@ -15,8 +14,6 @@ enum Cli {
     Format(format::Arguments),
     #[command(flatten)]
     Audit(tidy::Audit),
-    /// Measure builds and analyze Clang traces.
-    ProfileBuild(profile_build::Arguments),
     /// Run project asset commandlets.
     Unreal(unreal::Arguments),
     /// Invoke Unreal's build script.
@@ -45,7 +42,6 @@ fn main() -> ExitCode {
     let result = match Cli::parse() {
         Cli::Format(args) => format::run(args),
         Cli::Audit(args) => tidy::run(args),
-        Cli::ProfileBuild(args) => profile_build::run(args),
         Cli::Unreal(args) => unreal::run(args),
         Cli::UnrealBuild(args) => unreal_build::run(args),
     };
