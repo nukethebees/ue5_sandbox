@@ -25,6 +25,17 @@ struct TypeReader<settings::AimingCursor> : RecordReader<settings::AimingCursor>
 };
 
 template <>
+struct TypeReader<settings::CollisionVisualization>
+    : RecordReader<settings::CollisionVisualization> {
+    template <std::size_t I>
+    static void checks(auto&& check) {
+        if constexpr (I == 0ULL) {
+            check(constraints::positive, constraints::finite);
+        }
+    }
+};
+
+template <>
 struct TypeReader<settings::DebugDraw> : RecordReader<settings::DebugDraw> {
     template <std::size_t I>
     static void checks(auto&& check) {

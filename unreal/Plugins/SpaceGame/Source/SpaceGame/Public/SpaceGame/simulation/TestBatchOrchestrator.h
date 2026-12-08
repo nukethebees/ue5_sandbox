@@ -1,6 +1,7 @@
 #pragma once
 #include <ioj/presentation/level_frame.h>
 #include <ioj/presentation/level_init.h>
+#include <ioj/settings/presentation_styles.h>
 #include <SpaceGame/levels/LevelLoader.h>
 #include <SpaceGame/simulation/SpaceGameLevelConfig.h>
 #include <SpaceGamePresentation/presentation/LevelPresentationHost.h>
@@ -107,10 +108,12 @@ class SPACEGAME_API ATestBatchOrchestrator : public AActor {
 
     UPROPERTY(VisibleAnywhere, Category = "Sandbox|Presentation")
     TObjectPtr<UInstancedStaticMeshComponent> soft_target_instances_;
+
     UPROPERTY(EditAnywhere, Category = "Sandbox|Assets")
     TObjectPtr<USpaceGameLevelConfig> level_config{nullptr};
 
     FCollisionOverlayVisibility collision_overlays_{};
+    settings::CollisionVisualization collision_visualization_{};
     FLevelPresentationHost presentation_host_;
     presentation::LevelStatus status_{};
     sim::collision::CollisionGridSpec grid_{};

@@ -19,6 +19,9 @@
         :magenta (colour "#FF00FF")
         :yellow (colour "#FFFF00"))
       :aiming-cursor (aiming-cursor :near-distance (q 30 m) :far-distance (q 60 m))
+      :collision-visualization (collision-visualization
+        :line-colour (colour "#00FFFF")
+        :line-thickness 1)
       :fighter-debug-draw (debug-draw
         :colour (colour "#0081FF")
         :line-thickness 20)

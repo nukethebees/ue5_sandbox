@@ -153,6 +153,7 @@
 | --- | --- | --- |
 | `:team-colours` | `TeamColours` | |
 | `:aiming-cursor` | `AimingCursor` | |
+| `:collision-visualization` | `CollisionVisualization` | |
 | `:fighter-debug-draw` | `DebugDraw` | |
 | `:player-ship` | `PlayerPresentation` | |
 | `:laser-projectiles` | `LaserPresentation` | |
@@ -231,6 +232,13 @@
 | --- | --- | --- |
 | `:near-distance` | `float` | |
 | `:far-distance` | `float` | |
+
+## `collision-visualization`
+
+| Member | Type | Enum values |
+| --- | --- | --- |
+| `:line-thickness` | `float` | |
+| `:line-colour` | `srgb_colour` | |
 
 ## `debug-draw`
 

@@ -15,6 +15,7 @@
 #include <SpaceGame/simulation/TestBatchOrchestrator.h>
 #include <SpaceGameS7/level_script_catalog.h>
 
+#include <SandboxCore/SrgbColourConversion.h>
 #include <SandboxCoreEngine/strings.h>
 #include <SandboxCoreEngine/VectorConversion.h>
 
@@ -294,6 +295,7 @@ void US7LevelAuthoringMode::refresh_collision_preview() {
 }
 
 void US7LevelAuthoringMode::apply_collision_preview(ioj::settings::Settings const& settings) {
+    collision_style_ = settings.presentation.collision_visualization;
     auto const grid{ioj::sim::make_grid_spec(settings.collision_grid)};
     if (!ioj::sim::collision::is_configured(grid)) {
         UE_LOG(LogS7LevelAuthoring,
@@ -311,13 +313,12 @@ void US7LevelAuthoringMode::apply_collision_preview(ioj::settings::Settings cons
 
 void US7LevelAuthoringMode::draw_collision_preview(FPrimitiveDrawInterface& pdi,
                                                    ULevel const& level) const {
-    auto const* config{document_->level_config.Get()};
-    if (!IsValid(config)) {
-        return;
-    }
-    auto const& style{config->collision_grid};
-    ioj::draw_collision_grid_lines(
-        pdi, grid_lines_, style.line_colour, style.line_thickness, SDPG_World);
+    auto const& style{collision_style_};
+    ioj::draw_collision_grid_lines(pdi,
+                                   grid_lines_,
+                                   FLinearColor{ioj::to_unreal(style.line_colour)},
+                                   style.line_thickness,
+                                   SDPG_World);
 
     if (!entity_bounds_) {
         return;

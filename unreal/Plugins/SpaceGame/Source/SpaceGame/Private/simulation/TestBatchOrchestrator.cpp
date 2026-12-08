@@ -12,6 +12,7 @@
 #include <SpaceGameRendering/SparkRendererComponent.h>
 #include <SpaceGameSimulation/support/logging/SandboxLogCategories.h>
 
+#include <SandboxCore/SrgbColourConversion.h>
 #include <SandboxCoreEngine/strings.h>
 #include <SandboxShaders/GpuStarfield/GpuStarfieldActor.h>
 
@@ -204,6 +205,7 @@ auto ATestBatchOrchestrator::initialize_level(presentation::LevelInit const& lev
     check(audio);
     status_ = frame.status;
     grid_ = level.grid;
+    collision_visualization_ = level.setup.presentation.collision_visualization;
     refresh_collision_grid_visualization();
     if (is_presentation_enabled()) {
         presentation_host_.initialise(
@@ -252,11 +254,10 @@ void ATestBatchOrchestrator::refresh_collision_grid_visualization() {
     if ((collision_overlays_.grid || collision_overlays_.bounds) && is_presentation_enabled() &&
         IsValid(level_config) && has_level()) {
         auto const grid{grid_};
-        auto const& collision_grid{level_config->collision_grid};
         settings.Emplace(FCollisionGridVisualizationSettings{
             .grid = grid,
-            .line_colour = collision_grid.line_colour,
-            .line_thickness = collision_grid.line_thickness,
+            .line_colour = FLinearColor{to_unreal(collision_visualization_.line_colour)},
+            .line_thickness = collision_visualization_.line_thickness,
             .visibility = collision_overlays_,
         });
     }

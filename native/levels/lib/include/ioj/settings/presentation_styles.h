@@ -43,6 +43,15 @@ struct AimingCursor {
     float far_distance{6000.f};
 };
 
+struct CollisionVisualization {
+    static constexpr std::array<std::string_view, 2> member_names{"line_thickness", "line_colour"};
+
+    bool operator==(CollisionVisualization const&) const = default;
+
+    float line_thickness{1.f};
+    SrgbColour line_colour{0, 255, 255};
+};
+
 struct DebugDrawFlags;
 
 namespace detail {
@@ -135,6 +144,15 @@ struct RecordSchema<settings::AimingCursor> {
     static constexpr std::string_view tag{"aiming-cursor"};
 
     static constexpr std::array<std::string_view, 2> field_names{"near-distance", "far-distance"};
+
+    static constexpr bool writable{true};
+};
+
+template <>
+struct RecordSchema<settings::CollisionVisualization> {
+    static constexpr std::string_view tag{"collision-visualization"};
+
+    static constexpr std::array<std::string_view, 2> field_names{"line-thickness", "line-colour"};
 
     static constexpr bool writable{true};
 };

@@ -7,8 +7,6 @@
 #include <SpaceGameRendering/SparkBurstStyle.h>
 #include <SpaceGameRendering/SparkRendererSettings.h>
 
-#include <SandboxCoreEngine/collision_settings.h>
-
 #include <CoreMinimal.h>
 #include <Engine/DataAsset.h>
 #include <Engine/EngineTypes.h>
@@ -67,12 +65,6 @@ struct SPACEGAME_API FCollisionGridConfig {
 
     UPROPERTY(EditAnywhere, Category = "Collision|Static Geometry")
     TArray<TSubclassOf<AActor>> omitted_collision_actor_classes;
-
-    UPROPERTY(EditAnywhere, Category = "Collision|Visualization", meta = (ClampMin = "0.1"))
-    float line_thickness{1.f};
-
-    UPROPERTY(EditAnywhere, Category = "Collision|Visualization")
-    FLinearColor line_colour{0.f, 1.f, 1.f, 1.f};
 };
 
 UCLASS(BlueprintType)
