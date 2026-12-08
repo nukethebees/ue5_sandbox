@@ -1,5 +1,7 @@
 # Benchmarks
 
+Build the revision-local driver with `cmake --build --preset native --target benchmark-tools-host`.
+
 Build first. Keep all measurement runs within three minutes and avoid competing workloads. Warm up before sampling. Results go under `.local/benchmarks/`.
 
 ## Compare revisions
@@ -7,8 +9,8 @@ Build first. Keep all measurement runs within three minutes and avoid competing 
 From the candidate checkout, compare local edits against `dev`:
 
 ```powershell
-coj benchmark compare --baseline dev --prepare-only
-coj benchmark compare --baseline dev --skip-build --baseline-worktree <printed-baseline>
+./out/build/native/rust-tools/release/benchmark-tools compare --baseline dev --prepare-only
+./out/build/native/rust-tools/release/benchmark-tools compare --baseline dev --skip-build --baseline-worktree <printed-baseline>
 ```
 
 Replace the placeholder with the path printed by preparation. For two commits, pass `--candidate <ref>` to both commands and `--candidate-worktree <printed-candidate>` to the second. Use identical workload options both times. Read `comparison.md` in the printed run directory. Lower tick time and higher throughput favor the candidate.
@@ -17,10 +19,10 @@ Replace the placeholder with the path printed by preparation. For two commits, p
 
 | Measure | Command |
 | --- | --- |
-| Fighter tick time at 2,000 and 4,000 fighters | `coj benchmark fighter-simulation` |
-| One scripted level | `coj benchmark native-simulation --level LevelScripts/BenchmarkFleet_10/BenchmarkFleet_10.scm --seconds 20` |
-| Frame memory | `coj benchmark frame-memory-level --seconds 20` |
-| Unreal instances | `coj benchmark sandbox-ismc --instances 1000 --warmup-seconds 1 --seconds 2` |
+| Fighter tick time at 2,000 and 4,000 fighters | `./out/build/native/rust-tools/release/benchmark-tools fighter-simulation` |
+| One scripted level | `./out/build/native/rust-tools/release/benchmark-tools native-simulation --level LevelScripts/BenchmarkFleet_10/BenchmarkFleet_10.scm --seconds 20` |
+| Frame memory | `./out/build/native/rust-tools/release/benchmark-tools frame-memory-level --seconds 20` |
+| Unreal instances | `./out/build/native/rust-tools/release/benchmark-tools sandbox-ismc --instances 1000 --warmup-seconds 1 --seconds 2` |
 
 For Unreal instance runs, enable `SandboxISMCLab` in the [Unreal project](../unreal/Sandbox.uproject) and rebuild the editor in each revision. Use `sandbox-ismc-revision-ab` for comparisons. Inspect `metrics.csv`, `result.json`, and the Insights `capture.utrace` in the printed directory.
 
@@ -37,7 +39,7 @@ cmake --build --preset native-simulation-benchmark
 Connect to the waiting local process. After it exits, save the capture from Tracy as `.local/benchmarks/run.tracy`. With a compatible `tracy-csvexport` on PATH, locate the steady-state interval:
 
 ```powershell
-coj benchmark tracy-report --trace .local/benchmarks/run.tracy --filter "Benchmark measured ticks"
+./out/build/native/rust-tools/release/benchmark-tools tracy-report --trace .local/benchmarks/run.tracy --filter "Benchmark measured ticks"
 ```
 
 Run the report again with a subsystem `--filter` and the interval's `--from-seconds` and `--to-seconds`. Compare the same window and workload for subsystem probes and full ticks.

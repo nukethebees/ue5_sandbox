@@ -54,7 +54,7 @@ pub fn automatic(render: impl FnOnce() -> Result<Vec<PathBuf>>) -> Vec<PathBuf> 
         }
         Err(error) => {
             eprintln!(
-                "warning: plotting failed: {error}. Saved benchmark results remain available; regenerate with 'coj benchmark plot'."
+                "warning: plotting failed: {error}. Saved benchmark results remain available; regenerate with 'benchmark-tools plot'."
             );
             Vec::new()
         }

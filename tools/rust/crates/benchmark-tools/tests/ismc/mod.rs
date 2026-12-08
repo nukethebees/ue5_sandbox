@@ -18,11 +18,6 @@ fn workload_validation_and_editor_arguments() {
     let args = request.build_measurement_editor_arguments(temp.path(), &run);
     assert_eq!(Path::new(&args[0]), temp.path().join("unreal/Sandbox.uproject"));
     assert_eq!(Path::new(&args[1]), benchmark_map_path(&temp.path().join("unreal")));
-    let baseline_project = temp.path().join("Sandbox.uproject");
-    fs::write(&baseline_project, "{}").unwrap();
-    let baseline = request.build_measurement_editor_arguments(temp.path(), &run);
-    assert_eq!(Path::new(&baseline[0]), baseline_project);
-    assert_eq!(Path::new(&baseline[1]), benchmark_map_path(temp.path()));
     assert!(
         !args
             .iter()

@@ -11,7 +11,7 @@ Place a **Fighter Proxy** to set its position, heading, and team. Export actors 
 Run a saved level headlessly:
 
 ```powershell
-coj benchmark native-simulation --level LevelScripts/BorderSkirmish/BorderSkirmish.scm --seconds 10
+./out/build/native/rust-tools/release/benchmark-tools native-simulation --level LevelScripts/BorderSkirmish/BorderSkirmish.scm --seconds 10
 ```
 
 [Level logic](docs/logic.md) · [Edit a map in Unreal](../unreal/Source/SandboxEditor/levels/README.md) · [Loading pipeline](../GAME_ARCHITECTURE.md#level-loading)

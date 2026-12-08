@@ -119,7 +119,7 @@ impl Request {
         result
     }
     fn build_common_editor_arguments(&self, root: &Path, log: &Path) -> Vec<String> {
-        let project = project_directory(root);
+        let project = root.join("unreal");
         let mut args = vec![
             project.join("Sandbox.uproject").to_string_lossy().into_owned(),
             benchmark_map_path(&project).to_string_lossy().into_owned(),
@@ -168,14 +168,6 @@ impl Request {
         args
     }
 }
-// A baseline can predate the relocation of the Unreal project.
-fn project_directory(root: &Path) -> PathBuf {
-    if root.join("Sandbox.uproject").is_file() {
-        root.to_owned()
-    } else {
-        root.join("unreal")
-    }
-}
 
 fn benchmark_map_path(project: &Path) -> PathBuf {
     project.join("Plugins/SandboxISMCLab/Content/Lab/FT_SandboxISMCBenchmark.umap")
@@ -214,7 +206,7 @@ fn build_editor(root: &Path, editor: &Path) -> Result<()> {
 }
 
 fn validate_measurement_protocol(root: &Path) -> Result<()> {
-    let path = project_directory(root)
+    let path = root.join("unreal")
         .join("Plugins/SandboxISMCLab/Source/SandboxISMCLab/Private/SandboxISMCBenchmarkActor.cpp");
     if !fs::read_to_string(path)
         .unwrap_or_default()
@@ -254,7 +246,7 @@ fn prepare_shader_cache(
     );
     let result = (|| {
         revision::verify_source_unchanged(source)?;
-        if !benchmark_map_path(&project_directory(&source.root)).is_file() {
+        if !benchmark_map_path(&source.root.join("unreal")).is_file() {
             return Err("SandboxISMC cache preparation map is missing.".into());
         }
         let process = run_process_with_log(

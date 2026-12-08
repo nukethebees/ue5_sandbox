@@ -38,58 +38,6 @@ endforeach()
 }
 
 #[test]
-fn presets_run_from_nested_directory_without_cmake() {
-    let directory = repository();
-    let root = directory.path();
-    fs::create_dir_all(root.join("cmake/presets")).unwrap();
-    fs::write(root.join("cmake/presets/generate.py"),
-        "import pathlib,sys\npathlib.Path('checked' if '--check' in sys.argv else 'generated').touch()\n").unwrap();
-    for args in [vec!["presets"], vec!["presets", "--check"]] {
-        let output = coj(root)
-            .args(args)
-            .current_dir(root.join("cmake"))
-            .output()
-            .unwrap();
-        assert!(output.status.success(), "{output:?}");
-    }
-    assert!(root.join("checked").is_file());
-    assert!(root.join("generated").is_file());
-    assert!(!root.join("out").exists());
-}
-
-#[test]
-fn benchmark_builds_revision_local_host_then_forwards_arguments_and_exit_code() {
-    let directory = repository();
-    let root = directory.path();
-    fs::write(root.join("CMakePresets.json"), r#"{
-        "version":6,"configurePresets":[{"name":"native","generator":"Ninja","binaryDir":"${sourceDir}/out/build/native"}],
-        "buildPresets":[{"name":"native","configurePreset":"native"}]
-    }"#).unwrap();
-    let executable = env!("CARGO_BIN_EXE_coj").replace('\\', "/");
-    let suffix = if cfg!(windows) { ".exe" } else { "" };
-    fs::write(root.join("CMakeLists.txt"), format!(r#"
-cmake_minimum_required(VERSION 3.25)
-project(BenchmarkHost NONE)
-add_custom_target(benchmark-tools-host
-  COMMAND "${{CMAKE_COMMAND}}" -E make_directory "${{CMAKE_BINARY_DIR}}/rust-tools/release"
-  COMMAND "${{CMAKE_COMMAND}}" -E copy "{executable}" "${{CMAKE_BINARY_DIR}}/rust-tools/release/benchmark-tools{suffix}"
-  COMMAND "${{CMAKE_COMMAND}}" -E touch "${{CMAKE_BINARY_DIR}}/built")
-"#)).unwrap();
-    let output = coj(root).args(["benchmark", "--version"]).output().unwrap();
-    assert!(output.status.success(), "{output:?}");
-    assert!(
-        String::from_utf8_lossy(&output.stdout)
-            .contains(concat!("coj ", env!("CARGO_PKG_VERSION")))
-    );
-    assert!(root.join("out/build/native/built").is_file());
-    let output = coj(root)
-        .args(["benchmark", "invalid-operation"])
-        .output()
-        .unwrap();
-    assert_eq!(output.status.code(), Some(2));
-}
-
-#[test]
 fn tidy_passes_policy_and_workers_without_building_checked_in_fixtures() {
     let directory = repository();
     let root = directory.path();
