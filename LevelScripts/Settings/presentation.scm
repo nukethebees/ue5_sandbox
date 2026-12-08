@@ -12,8 +12,8 @@
 (define presentation-settings
   (settings
     :hud (hud
-      :player-status-update-period 0.25
-      :entity-count-update-period 0.25)
+      :player-status-update-period (q 250 ms)
+      :entity-count-update-period (q 250 ms))
 
     :presentation (presentation
       :team-colours (team-colours
@@ -64,10 +64,10 @@
           :spread-angle-degrees 90
           :streak-time (q 25 ms))
         :min-cull-distance 0
-        :max-cull-distance 50000)
+        :max-cull-distance (q 500 m))
       :capital-ships (capital-ships-presentation
         :n-small-explosions 6
-        :time-between-explosions 0.1
+        :time-between-explosions (q 100 ms)
         :min-small-explosion-range '(0 0 0)
         :max-small-explosion-range '(1 1 1)
         :large-explosion-delay 0
@@ -82,7 +82,7 @@
       :entity-overlay (entity-overlay
         :background-colour (colour "#272727D9")
         :fill-colour (colour "#59ED7C")
-        :maximum-range 1000000
+        :maximum-range (q 10 km)
         :bar-size-pixels '(64 8)
         :screen-offset-pixels '(0 -24)
         :minimum-bar-scale 0.5
@@ -103,8 +103,8 @@
           :bracket-start-radius-multiplier 2.5
           :opacity 0.7
           :pulse-opacity-boost 0.08
-          :pulse-duration 0.15
-          :fade-out-duration 0.15)))
+          :pulse-duration (q 150 ms)
+          :fade-out-duration (q 150 ms))))
 
     :starfield (starfield
       :generation (generation
