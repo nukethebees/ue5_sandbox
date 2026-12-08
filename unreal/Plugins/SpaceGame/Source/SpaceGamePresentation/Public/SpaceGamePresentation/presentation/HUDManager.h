@@ -8,6 +8,7 @@
 #include <ioj/settings/entity_overlay.h>
 #include <ioj/sim/entities/entity_type_radii.h>
 #include <ioj/ui/types.h>
+#include <SpaceGamePresentation/entities/TeamColours.h>
 #include <SpaceGamePresentation/presentation/WorldSoftTargetMaterialData.h>
 
 #include <SandboxUI/EntityOverlay/EntityOverlayFrameStore.h>
@@ -87,6 +88,7 @@ struct SPACEGAMEPRESENTATION_API FHUDManager {
     presentation::EntityOverlayHealthMaximums entity_overlay_maximum_health_;
     TWeakObjectPtr<UInstancedStaticMeshComponent> soft_target_instances_;
     float soft_target_mesh_vertical_radius_{};
+    FTeamColours team_colours_;
 };
 
 }

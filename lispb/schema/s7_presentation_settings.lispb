@@ -1,3 +1,19 @@
+(module presentation_styles
+  :header "native/levels/lib/include/ioj/settings/presentation_styles.h"
+  :header-include "ioj/settings/presentation_styles.h"
+  :namespace ioj::settings
+  (record TeamColours :comparison equality :generate-member-names true
+    :generate-s7-reader true :generate-s7-writer true :s7-tag "team-colours"
+    :s7-reader-includes ("ioj/s7/srgb_colour_reader.h")
+    :s7-writer-includes ("ioj/s7/srgb_colour_writer.h")
+    (member white @srgb_colour :initializer "255, 255, 255")
+    (member red @srgb_colour :initializer "255, 0, 0")
+    (member green @srgb_colour :initializer "0, 255, 0")
+    (member blue @srgb_colour :initializer "0, 0, 255")
+    (member magenta @srgb_colour :initializer "255, 0, 255")
+    (member yellow @srgb_colour :initializer "255, 255, 0")
+    (projections (cpp))))
+
 (module presentation_player
   :header "native/levels/lib/include/ioj/settings/player_presentation.h"
   :header-include "ioj/settings/player_presentation.h"
@@ -109,6 +125,7 @@
   (record Presentation :comparison equality
     :generate-member-names true
     :generate-s7-reader true :generate-s7-writer true :s7-tag "presentation"
+    (member team_colours ioj::settings::TeamColours :initializer "")
     (member player_ship ioj::settings::PlayerPresentation :initializer "")
     (member laser_projectiles ioj::settings::LaserPresentation :initializer "")
     (member capital_ships ioj::settings::CapitalPresentation :initializer "")

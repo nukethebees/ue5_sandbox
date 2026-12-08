@@ -8,5 +8,6 @@
 #include "ioj/settings/laser_presentation_writer.h"
 #include "ioj/settings/player_presentation_writer.h"
 #include "ioj/settings/presentation.h"
+#include "ioj/settings/presentation_styles_writer.h"
 #include "ioj/settings/turret_presentation_writer.h"
 #include <ioj/s7/writer.h>

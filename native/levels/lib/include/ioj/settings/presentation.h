@@ -8,6 +8,7 @@
 #include "ioj/settings/entity_overlay.h"
 #include "ioj/settings/laser_presentation.h"
 #include "ioj/settings/player_presentation.h"
+#include "ioj/settings/presentation_styles.h"
 #include "ioj/settings/turret_presentation.h"
 
 #include <array>
@@ -15,7 +16,8 @@
 
 namespace ioj::settings {
 struct Presentation {
-    static constexpr std::array<std::string_view, 5> member_names{
+    static constexpr std::array<std::string_view, 6> member_names{
+        "team_colours",
         "player_ship",
         "laser_projectiles",
         "capital_ships",
@@ -25,6 +27,7 @@ struct Presentation {
 
     bool operator==(Presentation const&) const = default;
 
+    TeamColours team_colours{};
     PlayerPresentation player_ship{};
     LaserPresentation laser_projectiles{};
     CapitalPresentation capital_ships{};
@@ -37,7 +40,8 @@ template <>
 struct RecordSchema<settings::Presentation> {
     static constexpr std::string_view tag{"presentation"};
 
-    static constexpr std::array<std::string_view, 5> field_names{
+    static constexpr std::array<std::string_view, 6> field_names{
+        "team-colours",
         "player-ship",
         "laser-projectiles",
         "capital-ships",

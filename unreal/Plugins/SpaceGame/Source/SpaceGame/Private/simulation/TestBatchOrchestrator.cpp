@@ -194,12 +194,6 @@ auto ATestBatchOrchestrator::initialize_level(presentation::LevelInit const& lev
         return fail(ELevelLoadErrorCode::InvalidLevelConfig, FString::Join(messages, TEXT("\n")));
     }
 
-    if (IsValid(player_ship) && is_presentation_enabled() &&
-        !level_config->player_ship.team_visual_data) {
-        return fail(ELevelLoadErrorCode::InvalidLevelConfig,
-                    TEXT("Missing player ship team visual data"));
-    }
-
     if (is_presentation_enabled()) {
         for (TActorIterator<AGpuStarfieldActor> actor{world}; actor; ++actor) {
             actor->set_starfield_settings(level.setup.starfield);

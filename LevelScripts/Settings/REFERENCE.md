@@ -151,6 +151,7 @@
 
 | Member | Type | Enum values |
 | --- | --- | --- |
+| `:team-colours` | `TeamColours` | |
 | `:player-ship` | `PlayerPresentation` | |
 | `:laser-projectiles` | `LaserPresentation` | |
 | `:capital-ships` | `CapitalPresentation` | |
@@ -210,6 +211,17 @@
 | `:minimum-ratio` | `float` | |
 | `:desired-ratio` | `float` | |
 | `:maximum-ratio` | `float` | |
+
+## `team-colours`
+
+| Member | Type | Enum values |
+| --- | --- | --- |
+| `:white` | `srgb_colour` | |
+| `:red` | `srgb_colour` | |
+| `:green` | `srgb_colour` | |
+| `:blue` | `srgb_colour` | |
+| `:magenta` | `srgb_colour` | |
+| `:yellow` | `srgb_colour` | |
 
 ## `player-ship-presentation`
 

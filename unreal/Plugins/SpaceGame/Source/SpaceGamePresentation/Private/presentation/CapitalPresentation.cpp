@@ -4,7 +4,6 @@
 #include <ioj/presentation/capital_explosion_timing.h>
 #include <SpaceGamePresentation/entities/TestBatchActorCore.h>
 #include <SpaceGamePresentation/entities/TestTeamConversion.h>
-#include <SpaceGamePresentation/entities/TestTeamVisualData.h>
 #include <SpaceGamePresentation/presentation/DelayedNiagaraSpawns.h>
 #include <SpaceGameSimulation/support/logging/SandboxLogCategories.h>
 
@@ -19,8 +18,10 @@
 #include <NiagaraSystem.h>
 
 namespace ioj {
-FCapitalPresentation::FCapitalPresentation(UInstancedStaticMeshComponent& component)
-    : instances{&component} {}
+FCapitalPresentation::FCapitalPresentation(UInstancedStaticMeshComponent& component,
+                                           FTeamColours const& team_colours)
+    : instances{&component}
+    , team_colours_{team_colours} {}
 
 void
     FCapitalPresentation::set_actor_config(FCapitalShipConfig const* const new_config,
@@ -63,7 +64,6 @@ void FCapitalPresentation::begin_play_presentation(presentation::AgentDisplayBat
     fatal_if_uobject_ptrs_invalid({
         SANDBOX_NAMED_UOBJECT_PTR(world),
         SANDBOX_NAMED_UOBJECT_PTR(actor_config->mesh.Get()),
-        SANDBOX_NAMED_UOBJECT_PTR(actor_config->team_visual_data.Get()),
     });
 
     configure_ismc();
@@ -76,8 +76,6 @@ void FCapitalPresentation::update_visual_data(presentation::InstanceChanges cons
         return;
     }
 
-    auto const colours{
-        UTestTeamVisualData::build_team_colour_cache(actor_config->team_visual_data)};
     auto const count{changes.kinds.size()};
     for (std::uint32_t row{}; row < count; ++row) {
         if (changes.kinds[row] == sim::EntityFrameChangeKind::RemoveSwap) {
@@ -87,7 +85,7 @@ void FCapitalPresentation::update_visual_data(presentation::InstanceChanges cons
                                        FVector{to_unreal(changes.locations[row])}};
             auto const index{instances->AddInstance(transform, is_world_space)};
             check(index == static_cast<int32>(changes.indices[row]));
-            auto const colour{colours[to_unreal(changes.teams[row])]};
+            auto const colour{team_colours_[to_unreal(changes.teams[row])]};
             float const rgb[]{colour.R, colour.G, colour.B};
             instances->SetCustomData(index, rgb, false);
         }
@@ -113,15 +111,13 @@ void FCapitalPresentation::add_initial_visual_instances(
         return;
     }
 
-    auto const colour_cache{
-        UTestTeamVisualData::build_team_colour_cache(actor_config->team_visual_data)};
     TArray<float> custom_data;
     custom_data.SetNumUninitialized(n_to_add * n_custom_ismc_floats, EAllowShrinking::No);
     auto const teams{entities.teams};
 
     for (int32 i{0}; i < n_to_add; ++i) {
         auto const base{i * n_custom_ismc_floats};
-        auto const& colour{colour_cache[to_unreal(teams[i])]};
+        auto const& colour{team_colours_[to_unreal(teams[i])]};
         custom_data[base + 0] = colour.R;
         custom_data[base + 1] = colour.G;
         custom_data[base + 2] = colour.B;

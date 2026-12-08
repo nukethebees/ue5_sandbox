@@ -26,8 +26,10 @@ auto make_seed(::ioj::sim::SimTick const tick, FVector3f const location, int32 c
 } // namespace SpaceGame::LaserPresentation::Private
 
 namespace ioj {
-FLaserPresentation::FLaserPresentation(USandboxISMCComponent& component)
-    : instances{&component} {}
+FLaserPresentation::FLaserPresentation(USandboxISMCComponent& component,
+                                       FTeamColours const& team_colours)
+    : instances{&component}
+    , team_colours_{team_colours} {}
 
 void FLaserPresentation::clear_runtime_state_presentation() {
     instances->clear_instances();
@@ -73,11 +75,9 @@ void FLaserPresentation::configure_ismc() {
 auto FLaserPresentation::source_colour(sim::LaserSource const source) const -> FLinearColor {
     switch (source.type) {
         case sim::EntityType::PlayerShip:
-            return player_colours_[to_unreal(source.team)];
         case sim::EntityType::Fighter:
-            return fighter_colours_[to_unreal(source.team)];
         case sim::EntityType::Turret:
-            return turret_colours_[to_unreal(source.team)];
+            return team_colours_[to_unreal(source.team)];
         default:
             return FLinearColor::White;
     }

@@ -264,7 +264,13 @@ void FSandboxEditorModule::register_actor_events() {
 }
 void FSandboxEditorModule::on_actor_added(AActor* actor) {
     if (IsValid(actor) && !actor->HasAnyFlags(RF_WasLoaded)) {
-        on_actors_placed(nullptr, {actor});
+        for (auto const& group : editor_proxy_levels({actor})) {
+            auto const document{ioj::editor::find_level_authoring_document(*group.Key)};
+            if (document && *document) {
+                ioj::editor::apply_s7_proxy_palette(*actor, **document);
+            }
+            ioj::editor::name_placed_s7_proxies(*group.Key, group.Value);
+        }
     }
 
     on_actor_changed(actor);
@@ -283,6 +289,10 @@ void FSandboxEditorModule::on_map_opened(FString const&, bool) {
     auto* world{GEditor->GetEditorWorldContext().World()};
     if (IsValid(world)) {
         for (auto* level : world->GetLevels()) {
+            auto const document{ioj::editor::find_level_authoring_document(*level)};
+            if (document && *document) {
+                ioj::editor::refresh_s7_proxy_palette(*level, **document);
+            }
             ioj::editor::refresh_s7_proxy_labels(*level);
         }
     }
@@ -303,6 +313,21 @@ void FSandboxEditorModule::on_property_changed(UObject* object, FPropertyChanged
 void FSandboxEditorModule::on_transacted(UObject* object, FTransactionObjectEvent const& change) {
     if (change.GetEventType() == ETransactionObjectEventType::UndoRedo) {
         auto const& properties{change.GetChangedProperties()};
+        if (auto* document{Cast<AS7LevelAuthoringDocument>(object)};
+            document && (change.HasPendingKillChange() ||
+                         properties.Contains(
+                             GET_MEMBER_NAME_CHECKED(AS7LevelAuthoringDocument, source_path)))) {
+            auto* const level{document->GetLevel()};
+            auto* const world{level ? level->GetWorld() : nullptr};
+            if (world && world->WorldType == EWorldType::Editor && !world->bIsTearingDown) {
+                if (IsValid(document)) {
+                    ioj::editor::refresh_s7_proxy_palette(*level, *document);
+                } else {
+                    ioj::editor::set_s7_proxy_palette(*level, *document, {});
+                }
+            }
+        }
+
         if (properties.IsEmpty()) {
             mark_s7_edit(object);
         } else {

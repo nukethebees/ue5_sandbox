@@ -1,6 +1,9 @@
 #pragma once
 
+#include <ioj/settings/presentation_styles.h>
 #include <SpaceGamePresentation/entities/TestTeam.h>
+
+#include <SandboxCore/SrgbColourConversion.h>
 
 #include <Containers/StaticArray.h>
 #include <Math/Color.h>
@@ -32,3 +35,16 @@ struct FTeamColours {
     }
     ioj::TStaticTeamArray<FLinearColor> colours;
 };
+
+namespace ioj {
+inline auto make_team_colours(settings::TeamColours const& palette) -> FTeamColours {
+    FTeamColours result;
+    result[ETestTeam::White] = FLinearColor{to_unreal(palette.white)};
+    result[ETestTeam::Red] = FLinearColor{to_unreal(palette.red)};
+    result[ETestTeam::Green] = FLinearColor{to_unreal(palette.green)};
+    result[ETestTeam::Blue] = FLinearColor{to_unreal(palette.blue)};
+    result[ETestTeam::Magenta] = FLinearColor{to_unreal(palette.magenta)};
+    result[ETestTeam::Yellow] = FLinearColor{to_unreal(palette.yellow)};
+    return result;
+}
+}

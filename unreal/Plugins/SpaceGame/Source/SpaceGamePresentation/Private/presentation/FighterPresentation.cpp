@@ -2,7 +2,6 @@
 
 #include <ioj/column_math.h>
 #include <SpaceGamePresentation/entities/TestTeamConversion.h>
-#include <SpaceGamePresentation/entities/TestTeamVisualData.h>
 #include <SpaceGameSimulation/support/logging/SandboxLogCategories.h>
 
 #include <SandboxCoreEngine/uobject_utils.h>
@@ -14,8 +13,10 @@
 #include <SandboxISMCComponent.h>
 
 namespace ioj {
-FFighterPresentation::FFighterPresentation(USandboxISMCComponent& component)
-    : instances{&component} {}
+FFighterPresentation::FFighterPresentation(USandboxISMCComponent& component,
+                                           FTeamColours const& team_colours)
+    : instances{&component}
+    , team_colours_{team_colours} {}
 
 void FFighterPresentation::set_actor_config(FFighterConfig const* const new_config) noexcept {
     actor_config = new_config;
@@ -36,11 +37,9 @@ void
     }
     fatal_if_uobject_ptrs_invalid({
         SANDBOX_NAMED_UOBJECT_PTR(actor_config->mesh.Get()),
-        SANDBOX_NAMED_UOBJECT_PTR(actor_config->team_visual_data.Get()),
     });
 
     configure_ismc();
-    team_colours_ = actor_config->team_visual_data->build_team_colour_cache();
 
     debug_drawer = actor_config->debug_drawer;
     debug_drawer.world = instances->GetWorld();

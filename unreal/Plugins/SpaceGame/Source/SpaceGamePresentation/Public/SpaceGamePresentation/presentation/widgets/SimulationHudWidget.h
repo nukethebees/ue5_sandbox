@@ -1,7 +1,7 @@
 #pragma once
 
 #include "ioj/sim/entities/team_entity_array.h"
-#include "SpaceGamePresentation/entities/TestTeamVisualData.h"
+#include "SpaceGamePresentation/entities/TeamColours.h"
 
 #include "SandboxUI/EntityOverlay/EntityOverlayFrameStore.h"
 #include "SandboxUI/EntityOverlay/EntityOverlayTypes.h"
@@ -23,7 +23,7 @@ class SPACEGAMEPRESENTATION_API USimulationHudWidget : public UUserWidget {
   public:
     virtual void apply_ui_style(FGameUiStyle const& style);
     void set_entity_counts(sim::EntityCounts const& counts);
-    void set_entity_colours(UTestTeamVisualData::FColourArray const& colours);
+    void set_entity_colours(FTeamColours const& colours);
 
     void set_entity_overlay_frame_store(FEntityOverlayFrameStoreConstPtr frame_store);
     void set_entity_overlay_style(FEntityOverlayStyle const& style);

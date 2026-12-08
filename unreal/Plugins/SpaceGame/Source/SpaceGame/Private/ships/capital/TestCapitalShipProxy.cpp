@@ -1,6 +1,5 @@
 #include "SpaceGame/ships/capital/TestCapitalShipProxy.h"
 
-#include "SpaceGamePresentation/entities/TestTeamVisualData.h"
 #include "SpaceGameSimulation/support/logging/SandboxLogCategories.h"
 
 #include <SandboxCoreEngine/actor_components.h>
@@ -44,6 +43,11 @@ void ATestCapitalShipProxy::OnConstruction(FTransform const& transform) {
     refresh_mesh();
 }
 
+void ATestCapitalShipProxy::set_preview_palette(FTeamColours const& colours) {
+    preview_colours_ = colours;
+    refresh_mesh();
+}
+
 void ATestCapitalShipProxy::refresh_mesh() {
     auto const* config{s7_level_config::load_canonical()};
     if (!IsValid(config)) {
@@ -64,7 +68,6 @@ void ATestCapitalShipProxy::refresh_mesh() {
 
     if (auto const msg{report_invalid_uobject_ptrs({
             SANDBOX_NAMED_UOBJECT_PTR(actor_config->mesh),
-            SANDBOX_NAMED_UOBJECT_PTR(actor_config->team_visual_data),
         })}) {
         UE_LOG(LogSandbox,
                Warning,
@@ -75,11 +78,12 @@ void ATestCapitalShipProxy::refresh_mesh() {
 
     if (!is_valid(team)) {
         UE_LOG(LogSandbox, Warning, TEXT("ATestCapitalShipProxy::OnConstruction Team is invalid"));
+        return;
     }
 
     mesh->SetStaticMesh(actor_config->mesh);
 
-    auto const colour{actor_config->team_visual_data->get_colour(team)};
+    auto const colour{preview_colours_[team]};
     mesh->SetCustomPrimitiveDataVector3f(0, FVector3f{colour});
 }
 

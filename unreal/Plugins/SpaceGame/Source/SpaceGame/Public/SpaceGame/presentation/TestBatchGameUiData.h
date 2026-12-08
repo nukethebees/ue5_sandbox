@@ -10,7 +10,6 @@
 
 namespace ioj {
 class UTestBatchGameUiData;
-class UTestTeamVisualData;
 
 USTRUCT(BlueprintType)
 struct FBatchGameUiClasses {
@@ -56,8 +55,6 @@ class SPACEGAME_API UTestBatchGameUiData : public UDataAsset {
     UPROPERTY(EditAnywhere, Category = "Widget Classes")
     FBatchGameUiClasses widget_classes{};
 
-    UPROPERTY(EditAnywhere, Category = "Colours")
-    TObjectPtr<UTestTeamVisualData> team_visual_data{nullptr};
 
     UPROPERTY(EditAnywhere, Category = "Crosshair")
     FHudCrosshairDistances crosshair_distances{};

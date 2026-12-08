@@ -1,6 +1,7 @@
 #pragma once
 #include <ioj/presentation/level_frame.h>
 #include <SpaceGamePresentation/audio/GameAudio.h>
+#include <SpaceGamePresentation/entities/TeamColours.h>
 #include <SpaceGamePresentation/presentation/CapitalPresentation.h>
 #include <SpaceGamePresentation/presentation/DelayedNiagaraSpawns.h>
 #include <SpaceGamePresentation/presentation/FighterPresentation.h>
@@ -40,6 +41,7 @@ struct SPACEGAMEPRESENTATION_API FLevelPresentation {
     FLevelVisualConfig const config;
   private:
     FGameAudioFacade audio_;
+    FTeamColours const team_colours_;
   public:
     FSparkEffects sparks;
     FLaserPresentation lasers;

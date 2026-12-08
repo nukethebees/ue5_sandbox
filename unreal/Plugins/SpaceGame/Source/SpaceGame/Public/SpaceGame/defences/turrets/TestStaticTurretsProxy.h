@@ -1,6 +1,6 @@
 #pragma once
 
-#include "SpaceGamePresentation/entities/TestTeam.h"
+#include "SpaceGamePresentation/entities/TeamColours.h"
 #include <SpaceGame/simulation/SpaceGameLevelConfig.h>
 
 #include "CoreMinimal.h"
@@ -28,8 +28,10 @@ class ATestStaticTurretsProxy : public AActor {
     }
     void set_preview_radius(float radius) { preview_radius_ = radius; }
     void set_team(ETestTeam const new_team) noexcept { team = new_team; }
+    SPACEGAME_API void set_preview_palette(FTeamColours const& colours);
 
   protected:
+    FTeamColours preview_colours_{make_team_colours({})};
     float preview_radius_{sim::TurretSimConfig{}.detection_radius};
 
     void OnConstruction(FTransform const& transform) override;

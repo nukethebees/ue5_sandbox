@@ -34,7 +34,7 @@ void UForceStatusWidget::set_entity_counts(sim::EntityCounts const& counts) {
     refresh_content();
 }
 
-void UForceStatusWidget::set_team_colours(UTestTeamVisualData::FColourArray const& colours) {
+void UForceStatusWidget::set_team_colours(FTeamColours const& colours) {
     team_colours_ = colours;
     refresh_content();
 }

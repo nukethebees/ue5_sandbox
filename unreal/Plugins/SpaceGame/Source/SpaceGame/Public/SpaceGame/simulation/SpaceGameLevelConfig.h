@@ -23,7 +23,6 @@ class UStaticMesh;
 namespace ioj {
 class ATestCapitalShipProxy;
 class ATestStaticTurretsProxy;
-class UTestTeamVisualData;
 class ATestSpaceShip;
 class ASpaceGamePlayerController;
 class USpaceGameLevelConfig;

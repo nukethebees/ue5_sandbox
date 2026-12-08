@@ -17,7 +17,6 @@ class UMaterialInterface;
 class UNiagaraSystem;
 class UStaticMesh;
 namespace ioj {
-class UTestTeamVisualData;
 
 UENUM(BlueprintType)
 enum class ECapitalShipMainExplosionDelayMode : uint8 {
@@ -34,9 +33,6 @@ struct SPACEGAMEPRESENTATION_API FPlayerShipConfig {
 
     UPROPERTY(EditAnywhere, Category = "Visuals", meta = (ShowOnlyInnerProperties))
     FSpaceDustSettings space_dust;
-
-    UPROPERTY(EditAnywhere, Category = "Visuals")
-    TObjectPtr<UTestTeamVisualData> team_visual_data{nullptr};
 };
 
 USTRUCT(BlueprintType)
@@ -73,9 +69,6 @@ struct SPACEGAMEPRESENTATION_API FCapitalShipConfig {
     ECapitalShipMainExplosionDelayMode main_explosion_delay_mode{
         ECapitalShipMainExplosionDelayMode::AfterSmallExplosions};
 
-    UPROPERTY(EditAnywhere, Category = "Visuals")
-    TObjectPtr<UTestTeamVisualData> team_visual_data{nullptr};
-
     UPROPERTY(EditAnywhere, Category = "Collision")
     FCollisionSettings collision_settings;
 
@@ -96,9 +89,6 @@ struct SPACEGAMEPRESENTATION_API FFighterConfig {
     UPROPERTY(EditAnywhere, Category = "Visuals")
     TObjectPtr<UStaticMesh> mesh{nullptr};
 
-    UPROPERTY(EditAnywhere, Category = "Visuals")
-    TObjectPtr<UTestTeamVisualData> team_visual_data{nullptr};
-
     UPROPERTY(EditAnywhere, Category = "Debug")
     FDrawDebugConfig debug_drawer;
 };
@@ -115,9 +105,6 @@ struct SPACEGAMEPRESENTATION_API FTurretConfig {
 
     UPROPERTY(EditAnywhere, Category = "Visuals")
     FVector death_effect_offset{FVector::ZeroVector};
-
-    UPROPERTY(EditAnywhere, Category = "Visuals")
-    TObjectPtr<UTestTeamVisualData> team_visual_data{nullptr};
 
     UPROPERTY(EditAnywhere, Category = "Combat")
     FTransform fire_point_offset{FTransform::Identity};

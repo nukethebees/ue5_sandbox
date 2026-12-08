@@ -62,14 +62,6 @@ auto FPlayerHudLifecycle::initialise(ASpaceGamePlayerController& owner,
         return false;
     }
 
-    auto* const team_visual_data{ui_data->team_visual_data.Get()};
-    if (!IsValid(team_visual_data)) {
-        UE_LOG(LogSandbox,
-               Error,
-               TEXT("FPlayerHudLifecycle::initialise: Team visual data is invalid."));
-        return false;
-    }
-
     TSubclassOf<USimulationHudWidget> hud_widget_class;
     FName widget_name;
     if (context == levels::ControlContext::Player) {
@@ -107,7 +99,6 @@ auto FPlayerHudLifecycle::initialise(ASpaceGamePlayerController& owner,
     }
 
     created_widget->AddToViewport();
-    created_widget->set_entity_colours(team_visual_data->build_team_colour_cache());
     if (auto* const ship_hud{Cast<UShipHudWidget>(created_widget)}; IsValid(ship_hud)) {
         ship_hud->set_crosshair_distances(ui_data->crosshair_distances);
     }

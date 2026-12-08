@@ -27,6 +27,8 @@ SANDBOXEDITOR_API auto check_s7_scene(ULevel const& level,
 SANDBOXEDITOR_API auto s7_editor_config_path(AS7LevelAuthoringDocument const& document) -> FString;
 SANDBOXEDITOR_API auto read_s7_editor_input(AS7LevelAuthoringDocument const& document)
     -> S7AuthoringResult<levels::authoring::LevelInput>;
+auto read_s7_authored_settings(AS7LevelAuthoringDocument const& document)
+    -> S7AuthoringResult<settings::Settings>;
 SANDBOXEDITOR_API auto s7_scene_needs_export(AS7LevelAuthoringDocument const& document)
     -> S7AuthoringResult<bool>;
 SANDBOXEDITOR_API auto export_s7_editor_config(ULevel& level, AS7LevelAuthoringDocument& document)

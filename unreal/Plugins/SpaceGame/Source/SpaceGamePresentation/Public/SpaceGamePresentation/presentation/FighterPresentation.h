@@ -18,7 +18,7 @@ struct SPACEGAMEPRESENTATION_API FFighterPresentation {
   public:
     static constexpr int32 n_custom_ismc_floats{3};
 
-    explicit FFighterPresentation(USandboxISMCComponent& component);
+    FFighterPresentation(USandboxISMCComponent& component, FTeamColours const& team_colours);
 
     void set_actor_config(FFighterConfig const* new_config) noexcept;
   private:
@@ -38,9 +38,9 @@ struct SPACEGAMEPRESENTATION_API FFighterPresentation {
                            presentation::TargetView const& target_view);
 
     USandboxISMCComponent* instances{nullptr};
+    FTeamColours const& team_colours_;
 
     FFighterConfig const* actor_config{nullptr};
-    FTeamColours team_colours_;
     TArray<int32> visible_indices_;
 
     FDrawDebugConfig debug_drawer;

@@ -1,5 +1,6 @@
 #pragma once
 #include <ioj/presentation/level_frame.h>
+#include <SpaceGamePresentation/entities/TeamColours.h>
 #include <SpaceGamePresentation/presentation/LevelActorSettings.h>
 #include <SpaceGamePresentation/support/DrawDebugConfig.h>
 
@@ -20,7 +21,8 @@ struct SPACEGAMEPRESENTATION_API FCapitalPresentation {
     static constexpr bool is_world_space{false};
     static constexpr int32 n_custom_ismc_floats{3};
 
-    explicit FCapitalPresentation(UInstancedStaticMeshComponent& component);
+    FCapitalPresentation(UInstancedStaticMeshComponent& component,
+                         FTeamColours const& team_colours);
 
     void set_actor_config(FCapitalShipConfig const* new_config,
                           settings::CapitalPresentation const& settings) noexcept;
@@ -45,6 +47,7 @@ struct SPACEGAMEPRESENTATION_API FCapitalPresentation {
     settings::CapitalPresentation const* settings_{};
 
     UInstancedStaticMeshComponent* instances{nullptr};
+    FTeamColours const& team_colours_;
     FDelayedNiagaraSpawns* niagara_spawner{nullptr};
 };
 

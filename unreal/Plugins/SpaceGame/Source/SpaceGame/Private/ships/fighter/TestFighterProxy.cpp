@@ -1,7 +1,6 @@
 #include "SpaceGame/ships/fighter/TestFighterProxy.h"
 
 #include <SpaceGame/simulation/SpaceGameLevelConfig.h>
-#include <SpaceGamePresentation/entities/TestTeamVisualData.h>
 #include <SpaceGameSimulation/support/logging/SandboxLogCategories.h>
 
 #include <Components/InstancedStaticMeshComponent.h>
@@ -35,10 +34,15 @@ void ATestFighterProxy::PostRegisterAllComponents() {
 }
 #endif
 
+void ATestFighterProxy::set_preview_palette(FTeamColours const& colours) {
+    preview_colours_ = colours;
+    refresh_preview();
+}
+
 void ATestFighterProxy::refresh_preview() {
     auto const* config{s7_level_config::load_canonical()};
-    if (!IsValid(config) || !IsValid(config->fighters.team_visual_data)) {
-        UE_LOG(LogSandbox, Warning, TEXT("Fighter preview requires the shared fighter palette."));
+    if (!IsValid(config)) {
+        UE_LOG(LogSandbox, Warning, TEXT("Fighter preview requires the shared level asset."));
         return;
     }
 
@@ -48,7 +52,12 @@ void ATestFighterProxy::refresh_preview() {
         mesh->AddInstance(FTransform::Identity);
     }
 
-    auto const colour{config->fighters.team_visual_data->get_colour(team)};
+    if (!is_valid(team)) {
+        UE_LOG(LogSandbox, Warning, TEXT("Fighter preview has an invalid team."));
+        return;
+    }
+
+    auto const colour{preview_colours_[team]};
     float const rgb[]{colour.R, colour.G, colour.B};
     mesh->SetCustomData(0, rgb, true);
 }

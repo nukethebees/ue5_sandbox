@@ -19,7 +19,7 @@ struct SPACEGAMEPRESENTATION_API FLaserPresentation {
   public:
     static constexpr int32 n_custom_ismc_floats{5};
 
-    explicit FLaserPresentation(USandboxISMCComponent& component);
+    FLaserPresentation(USandboxISMCComponent& component, FTeamColours const& team_colours);
 
     auto get_config() const noexcept -> FLaserProjectileConfig const* { return actor_config; }
     void set_actor_config(FLaserProjectileConfig const* new_config) noexcept {
@@ -42,12 +42,10 @@ struct SPACEGAMEPRESENTATION_API FLaserPresentation {
     FLaserProjectileConfig const* actor_config{nullptr};
 
     USandboxISMCComponent* instances{nullptr};
+    FTeamColours const& team_colours_;
 
     FSparkEffects* spark_effects_{nullptr};
 
-    FTeamColours player_colours_;
-    FTeamColours fighter_colours_;
-    FTeamColours turret_colours_;
     auto source_colour(sim::LaserSource source) const -> FLinearColor;
 };
 

@@ -1,6 +1,6 @@
 #pragma once
 
-#include "SpaceGamePresentation/entities/TestTeam.h"
+#include "SpaceGamePresentation/entities/TeamColours.h"
 #include <SpaceGame/simulation/SpaceGameLevelConfig.h>
 
 #include <CoreMinimal.h>
@@ -21,6 +21,7 @@ class ATestCapitalShipProxy : public AActor {
     auto get_team() const noexcept { return team; }
 
     void set_team(ETestTeam const new_team) noexcept { team = new_team; }
+    SPACEGAME_API void set_preview_palette(FTeamColours const& colours);
 
 #if WITH_EDITOR
     void set_preview_settings(settings::Settings const& settings) {
@@ -46,6 +47,8 @@ class ATestCapitalShipProxy : public AActor {
     void OnConstruction(FTransform const& transform) override;
 
     void refresh_mesh();
+
+    FTeamColours preview_colours_{make_team_colours({})};
 
     UPROPERTY(EditAnywhere, Category = "Ship")
     TObjectPtr<UStaticMeshComponent> mesh{nullptr};

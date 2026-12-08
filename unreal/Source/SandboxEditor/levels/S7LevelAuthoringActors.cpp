@@ -3,12 +3,14 @@
 #include "SandboxEditor/levels/S7LevelAuthoringDocument.h"
 #include "SandboxEditor/levels/S7LevelAuthoringSession.h"
 #include "SandboxEditor/levels/S7SceneActors.h"
+#include "SandboxEditor/logging/SandboxEditorLogCategories.h"
 #include <ioj/levels/authoring/identifiers.h>
 #include <SpaceGame/defences/turrets/TestStaticTurretsProxy.h>
 #include <SpaceGame/ships/capital/TestCapitalShipProxy.h>
 #include <SpaceGame/ships/fighter/TestFighterProxy.h>
 #include <SpaceGame/ships/player/TestSpaceShip.h>
 #include <SpaceGame/simulation/SpaceGameLevelConfig.h>
+#include <SpaceGamePresentation/entities/TeamColours.h>
 
 #include <SandboxCoreEngine/strings.h>
 
@@ -100,6 +102,44 @@ void name_placed_s7_proxies(ULevel const& level, TSet<AActor*> const& placed) {
 }
 void refresh_s7_proxy_labels(ULevel const& level) {
     assign_proxy_labels(level, nullptr);
+}
+
+void apply_s7_proxy_palette(AActor& actor, AS7LevelAuthoringDocument const& document) {
+    SceneActors::visit_scene_actor(actor, [&](auto& proxy, auto) {
+        if constexpr (requires { proxy.set_level_config_asset(document.level_config.Get()); }) {
+            proxy.set_level_config_asset(document.level_config.Get());
+        }
+        if constexpr (requires { proxy.set_preview_palette(document.preview_team_colours); }) {
+            proxy.set_preview_palette(document.preview_team_colours);
+        }
+    });
+}
+
+void set_s7_proxy_palette(ULevel const& level,
+                          AS7LevelAuthoringDocument& document,
+                          settings::TeamColours const& colours) {
+    document.preview_team_colours = make_team_colours(colours);
+    for (auto const actor : level.Actors) {
+        if (IsValid(actor)) {
+            apply_s7_proxy_palette(*actor, document);
+        }
+    }
+}
+
+void refresh_s7_proxy_palette(ULevel const& level, AS7LevelAuthoringDocument& document) {
+    if (document.source_path.IsEmpty()) {
+        set_s7_proxy_palette(level, document, {});
+        return;
+    }
+
+    auto settings{read_s7_authored_settings(document)};
+    if (!settings) {
+        UE_LOG(
+            LogS7LevelAuthoring, Warning, TEXT("Cannot load proxy palette: %s"), *settings.error());
+        return;
+    }
+
+    set_s7_proxy_palette(level, document, settings->presentation.team_colours);
 }
 
 auto s7_actor_script_id(AActor const& actor, FString const* bound_id) -> FString {

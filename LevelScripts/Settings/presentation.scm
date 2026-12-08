@@ -7,6 +7,13 @@
       :entity-count-update-period 0.25)
 
     :presentation (presentation
+      :team-colours (team-colours
+        :white (colour "#FFFFFF")
+        :red (colour "#FF0000")
+        :green (colour "#00FF00")
+        :blue (colour "#0000FF")
+        :magenta (colour "#FF00FF")
+        :yellow (colour "#FFFF00"))
       :player-ship (player-ship-presentation
         :boost-effect-colour-intensity 75)
       :laser-projectiles (laser-projectiles-presentation

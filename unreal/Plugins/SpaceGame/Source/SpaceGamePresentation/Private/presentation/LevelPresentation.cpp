@@ -1,6 +1,6 @@
 #include <SpaceGamePresentation/presentation/LevelPresentation.h>
 
-#include <SpaceGamePresentation/entities/TestTeamVisualData.h>
+#include <SpaceGamePresentation/entities/TeamColours.h>
 
 #include <SandboxCoreEngine/VectorConversion.h>
 
@@ -14,11 +14,12 @@ FLevelPresentation::FLevelPresentation(FLevelPresentationComponents const& compo
                                        FGameAudioFacade audio)
     : config{MoveTemp(visual_config)}
     , audio_{audio}
+    , team_colours_{make_team_colours(config.presentation.team_colours)}
     , sparks{*components.sparks}
-    , lasers{*components.lasers}
-    , capital_ships{*components.capital_ships}
-    , capital_ship_fighters{*components.fighters}
-    , turrets{*components.turrets} {
+    , lasers{*components.lasers, team_colours_}
+    , capital_ships{*components.capital_ships, team_colours_}
+    , capital_ship_fighters{*components.fighters, team_colours_}
+    , turrets{*components.turrets, team_colours_} {
     check(player_resources.IsSet() == frame.player.has_value());
     if (player_resources.IsSet()) {
         player_.Emplace(player_resources.GetValue(),
@@ -40,12 +41,6 @@ FLevelPresentation::FLevelPresentation(FLevelPresentationComponents const& compo
         [](auto const&... systems) { (systems.ValidateOptionalAssets(), ...); }};
     ValidateOptionalAssets(capital_ships, turrets);
 
-    lasers.player_colours_ =
-        UTestTeamVisualData::build_team_colour_cache(config.player_ship.team_visual_data);
-    lasers.fighter_colours_ =
-        UTestTeamVisualData::build_team_colour_cache(config.fighters.team_visual_data);
-    lasers.turret_colours_ =
-        UTestTeamVisualData::build_team_colour_cache(config.turrets.team_visual_data);
     capital_ships.set_niagara_spawner(effects);
     lasers.clear_runtime_state_presentation();
     capital_ships.clear_runtime_state_presentation();

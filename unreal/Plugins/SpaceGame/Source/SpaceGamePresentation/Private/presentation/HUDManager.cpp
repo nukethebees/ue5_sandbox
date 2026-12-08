@@ -1,6 +1,5 @@
 #include "SpaceGamePresentation/presentation/HUDManager.h"
 
-#include "SpaceGamePresentation/entities/TestTeamVisualData.h"
 #include "SpaceGamePresentation/presentation/widgets/ShipHudWidget.h"
 #include "SpaceGamePresentation/presentation/widgets/SimulationHudWidget.h"
 #include <ioj/sim/entities/entity_type.h>
@@ -38,6 +37,7 @@ void FHUDManager::initialise(std::span<presentation::AgentDisplayBatch const> ba
     TRACE_CPUPROFILER_EVENT_SCOPE(Sandbox::FHUDManager::initialise);
     model_.initialise(entity_counts, player);
     entity_radii_ = radii;
+    team_colours_ = make_team_colours(level_config.presentation.team_colours);
     entity_overlay_settings_ =
         presentation::sanitize_entity_overlay_settings(level_config.presentation.entity_overlay);
     auto const& overlay{entity_overlay_settings_};
@@ -59,20 +59,15 @@ void FHUDManager::initialise(std::span<presentation::AgentDisplayBatch const> ba
         .background_color = level_config.entity_overlay.background_color,
         .fill_color = level_config.entity_overlay.fill_color,
     };
-    auto native_colours = [](UTestTeamVisualData const* data) {
-        auto const colours{UTestTeamVisualData::build_team_colour_cache(data)};
-        TeamArray<ui::Color4f> result;
-        constexpr auto count{enum_count<Team>()};
-        for (std::size_t index{}; index < count; ++index) {
-            auto const colour{colours[static_cast<ETestTeam>(index)]};
-            result[static_cast<Team>(index)] = {colour.R, colour.G, colour.B, colour.A};
-        }
-        return result;
-    };
-    entity_overlay_team_colours_ = {
-        .capital_ship = native_colours(level_config.capital_ships.team_visual_data),
-        .fighter = native_colours(level_config.fighters.team_visual_data),
-        .turret = native_colours(level_config.turrets.team_visual_data)};
+    auto const native_colour{[](FLinearColor const linear) -> ui::Color4f {
+        return {linear.R, linear.G, linear.B, linear.A};
+    }};
+    TeamArray<ui::Color4f> colours;
+    for (auto const team : EnumTraits<Team>::values) {
+        auto const colour{team_colours_[static_cast<ETestTeam>(team)]};
+        colours[team] = native_colour(colour);
+    }
+    entity_overlay_team_colours_ = {colours, colours, colours};
     entity_overlay_maximum_health_ = level_config.health_maximums;
 
     for (auto& registration : registered_huds_) {
@@ -372,6 +367,7 @@ void FHUDManager::synchronise_hud(USimulationHudWidget& hud) const {
     TRACE_CPUPROFILER_EVENT_SCOPE(Sandbox::FHUDManager::synchronise_hud);
     check(IsValid(&hud));
 
+    hud.set_entity_colours(team_colours_);
     update_entity_count_hud(hud);
     auto* const ship_hud{Cast<UShipHudWidget>(&hud)};
     if (!IsValid(ship_hud)) {

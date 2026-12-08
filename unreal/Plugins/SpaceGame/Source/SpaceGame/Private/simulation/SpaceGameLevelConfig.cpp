@@ -80,9 +80,6 @@ void
         REQUIRE_CONFIG(classes.player_controller_class, "classes.player_controller_class is null");
         REQUIRE_CONFIG(laser_projectiles.mesh, "laser_projectiles.mesh is null");
         REQUIRE_CONFIG(laser_projectiles.material, "laser_projectiles.material is null");
-        REQUIRE_CONFIG(capital_ships.team_visual_data, "capital_ships.team_visual_data is null");
-        REQUIRE_CONFIG(fighters.team_visual_data, "fighters.team_visual_data is null");
-        REQUIRE_CONFIG(turrets.team_visual_data, "turrets.team_visual_data is null");
         REQUIRE_CONFIG(entity_overlay.soft_target.mesh, "entity_overlay.soft_target.mesh is null");
         REQUIRE_CONFIG(entity_overlay.soft_target.material,
                        "entity_overlay.soft_target.material is null");
@@ -112,7 +109,6 @@ void USpaceGameLevelConfig::get_validation_warnings(
     WARN_CONFIG(capital_ships.main_death_explosion,
                 "capital_ships.main_death_explosion is unassigned");
     WARN_CONFIG(turrets.death_effect, "turrets.death_effect is unassigned");
-    WARN_CONFIG(player_ship.team_visual_data, "player_ship.team_visual_data is null");
 
 #undef WARN_CONFIG
 }

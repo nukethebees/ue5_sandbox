@@ -9,7 +9,6 @@
 #include <SpaceGame/ships/fighter/TestFighterProxy.h>
 #include <SpaceGame/ships/player/TestSpaceShip.h>
 #include <SpaceGame/simulation/SpaceGameLevelConfig.h>
-#include <SpaceGamePresentation/entities/TestTeamVisualData.h>
 
 #include <SandboxCoreEngine/strings.h>
 
@@ -27,6 +26,7 @@
 #include <HAL/FileManager.h>
 #include <IDetailTreeNode.h>
 #include <IPropertyRowGenerator.h>
+#include <Math/Color.h>
 #include <Misc/FileHelper.h>
 #include <Misc/Guid.h>
 #include <Misc/PackageName.h>
@@ -64,6 +64,8 @@ struct FTemporarySourceDirectory {
 (define game-settings
   (settings
     :entity-geometry (module-ref (import-module "Settings/entity-geometry.scm") 'entity-geometry)
+    :presentation (presentation :team-colours (team-colours
+      :red (colour "#DD2211") :green (colour "#22CC77")))
     :tick (tick :tick-rate 75))))scm"),
                                       *FPaths::Combine(settings, TEXT("level-defaults.scm")));
     }
@@ -658,7 +660,8 @@ TEST_CLASS(S7LevelAuthoring, "Sandbox.UnitTests")
                                     ioj::ATestCapitalShipProxy& actor, ioj::ETestTeam expected) {
             auto const* mesh{actor.FindComponentByClass<UStaticMeshComponent>()};
             auto const& values{mesh->GetCustomPrimitiveData().Data};
-            auto const colour{config->capital_ships.team_visual_data->get_colour(expected)};
+            FLinearColor const colour{expected == ioj::ETestTeam::Red ? FColor{221, 34, 17}
+                                                                      : FColor{34, 204, 119}};
             TestRunner->TestTrue(
                 TEXT("Capital preview uses the shared mesh and team colour"),
                 mesh->GetStaticMesh() == config->capital_ships.mesh && values.Num() >= 3 &&
@@ -754,8 +757,7 @@ TEST_CLASS(S7LevelAuthoring, "Sandbox.UnitTests")
         auto const* preview{
             CastChecked<UInstancedStaticMeshComponent>(escort->actor->GetRootComponent())};
         auto const& rgb{preview->PerInstanceSMCustomData};
-        auto const green{(*reopened)->level_config->fighters.team_visual_data->get_colour(
-            ioj::ETestTeam::Green)};
+        FLinearColor const green{FColor{34, 204, 119}};
         TestRunner->TestTrue(
             TEXT("Reopening restores one fighter instance with its saved colour and label"),
             preview->GetInstanceCount() == 1 && rgb.Num() == 3 &&
@@ -848,8 +850,7 @@ TEST_CLASS(S7LevelAuthoring, "Sandbox.UnitTests")
                               wing->GetActorLabel(),
                               FString{TEXT("wing")});
         auto* mesh{CastChecked<UInstancedStaticMeshComponent>(wing->GetRootComponent())};
-        auto const colour{
-            document.level_config->fighters.team_visual_data->get_colour(ioj::ETestTeam::Red)};
+        FLinearColor const colour{FColor{221, 34, 17}};
         auto const& rgb{mesh->PerInstanceSMCustomData};
         TestRunner->TestTrue(TEXT("Fighter preview supplies the runtime material its team RGB"),
                              mesh->GetInstanceCount() == 1 && rgb.Num() == 3 &&

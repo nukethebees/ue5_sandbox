@@ -84,6 +84,9 @@ native/levels/lib/include/ioj/settings/player_presentation_reader.h
 native/levels/lib/include/ioj/settings/player_presentation_writer.h
 native/levels/lib/include/ioj/settings/presentation.h
 native/levels/lib/include/ioj/settings/presentation_reader.h
+native/levels/lib/include/ioj/settings/presentation_styles.h
+native/levels/lib/include/ioj/settings/presentation_styles_reader.h
+native/levels/lib/include/ioj/settings/presentation_styles_writer.h
 native/levels/lib/include/ioj/settings/presentation_writer.h
 native/levels/lib/include/ioj/settings/radar.h
 native/levels/lib/include/ioj/settings/radar_reader.h

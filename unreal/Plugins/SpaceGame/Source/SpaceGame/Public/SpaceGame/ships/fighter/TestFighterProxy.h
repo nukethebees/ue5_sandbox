@@ -1,6 +1,6 @@
 #pragma once
 
-#include <SpaceGamePresentation/entities/TestTeam.h>
+#include <SpaceGamePresentation/entities/TeamColours.h>
 
 #include <GameFramework/Actor.h>
 
@@ -18,6 +18,7 @@ class SPACEGAME_API ATestFighterProxy : public AActor {
 
     auto get_team() const noexcept { return team; }
     void set_team(ETestTeam const value) noexcept { team = value; }
+    void set_preview_palette(FTeamColours const& colours);
 
 #if WITH_EDITORONLY_DATA
     UPROPERTY(EditInstanceOnly, Category = "Level Authoring", meta = (DisplayName = "Custom Name"))
@@ -40,6 +41,8 @@ class SPACEGAME_API ATestFighterProxy : public AActor {
     void PostRegisterAllComponents() override;
 #endif
     void refresh_preview();
+
+    FTeamColours preview_colours_{make_team_colours({})};
 
     UPROPERTY()
     TObjectPtr<UInstancedStaticMeshComponent> mesh;

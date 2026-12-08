@@ -103,7 +103,7 @@ void USimulationHudWidget::set_entity_counts(sim::EntityCounts const& counts) {
     }
 }
 
-void USimulationHudWidget::set_entity_colours(UTestTeamVisualData::FColourArray const& colours) {
+void USimulationHudWidget::set_entity_colours(FTeamColours const& colours) {
     if (force_status_widget) {
         force_status_widget->set_team_colours(colours);
     }
