@@ -100,8 +100,15 @@ auto write_preferences(std::filesystem::path const& path, std::string_view sourc
 
 auto read_application_settings(std::filesystem::path const& script_root)
     -> ApplicationSettingsResult {
-    return read_config<ApplicationSettings>(
-        DefinitionReader{script_root}, script_root / "Settings/application.scm", "app-settings");
+    auto const path{script_root / "Settings/application.scm"};
+    auto settings{
+        read_config<ApplicationSettings>(DefinitionReader{script_root}, path, "app-settings")};
+    if (settings && settings->observer.speed_step.get() > settings->observer.max_speed.get()) {
+        return err<ApplicationSettingsResult>(
+            std::format("{}: observer speed-step exceeds max-speed", path_to_utf8(path)));
+    }
+
+    return settings;
 }
 
 auto read_user_settings(std::filesystem::path const& script_root,

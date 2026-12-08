@@ -1,6 +1,7 @@
 #include <SpaceGame/ships/player/SpaceGamePlayerController.h>
 
 #include <ioj/host/messages.h>
+#include <ioj/input/observer_speed.h>
 #include <SandboxGameShared/utilities/macros/null_checks.hpp>
 #include <SpaceGame/presentation/TestBatchGameUiData.h>
 #include <SpaceGame/ships/player/TestSpaceShip.h>
@@ -68,6 +69,7 @@ void ASpaceGamePlayerController::initialise_main_menu() {
     set_control_context(levels::ControlContext::None);
     hud_.shutdown();
     hud_.shutdown_benchmark();
+    viewer_speed_ = initial_observer_speed(unreal_endpoint().settings().application.observer);
     if (!modal_ui_.initialise_root(*this, ui_data) || !modal_ui_.show_main_menu()) {
         return;
     }

@@ -11,6 +11,11 @@
 
 namespace ioj::s7 {
 template <>
+struct TypeReader<ObserverSettings> : RecordReader<ObserverSettings> {
+    static constexpr std::array<std::size_t, 2> required{0ULL, 1ULL};
+};
+
+template <>
 struct TypeReader<ApplicationSettings> : RecordReader<ApplicationSettings> {
     static constexpr std::array<std::size_t, 4> required{0ULL, 1ULL, 2ULL, 3ULL};
 };

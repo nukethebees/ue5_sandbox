@@ -138,7 +138,10 @@ Application::Application(ApplicationErrors& errors,
     , window_{std::move(window)}
     , settings_{std::move(settings)}
     , profiles_{std::move(profiles)}
-    , input_{*window_.sdl_window(), settings_.applied().controls, endpoint_}
+    , input_{*window_.sdl_window(),
+             settings_.applied().controls,
+             settings_.application().observer,
+             endpoint_}
     , scripts_directory_{std::move(scripts_directory)}
     , initial_catalog_{std::move(initial_catalog)}
     , run_mode_{run_mode} {
@@ -593,7 +596,7 @@ auto Application::start_level(PlayState& state, LaunchRequest request) -> Applic
         return {};
     };
     auto& options{request.options};
-    if (settings_.application().start_levels_paused()) {
+    if (settings_.application().flags.start_levels_paused()) {
         options.launch_mode = levels::LaunchMode::Paused;
     }
 

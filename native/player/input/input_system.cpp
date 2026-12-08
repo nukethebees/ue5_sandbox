@@ -4,6 +4,7 @@
 #include <ioj/input/input_actions.h>
 #include <ioj/input/input_command.h>
 #include <ioj/input/logical/actions.h>
+#include <ioj/input/observer_speed.h>
 
 #include <algorithm>
 #include <array>
@@ -47,8 +48,6 @@ constexpr std::array pointer_keys{
     PhysicalKey::ThumbMouseButton,
     PhysicalKey::ThumbMouseButton2,
 };
-constexpr EnumArray<float, ObserverSpeedPreset> observer_speeds{
-    std::array{5000.f, 15000.f, 50000.f, 150000.f, 500000.f}};
 
 }
 
@@ -135,11 +134,14 @@ auto observer_action(PhysicalKey key) -> std::optional<DigitalAction> {
 
 InputSystem::InputSystem(SDL_Window& window,
                          ControlsSettings const& controls,
+                         ObserverSettings observer_settings,
                          host::NativeEndpoint& endpoint)
     : controls_{controls}
+    , observer_settings_{observer_settings}
     , devices_{window}
     , physical_{devices_.state()}
-    , endpoint_{endpoint} {
+    , endpoint_{endpoint}
+    , observer_{.speed = initial_observer_speed(observer_settings)} {
     flight_.reset(state_);
 }
 auto InputSystem::relative_mouse() const -> bool {
@@ -517,11 +519,9 @@ void InputSystem::apply_wheel(Vector2f position, float steps) {
                                                  steps,
                                                  physical_.modifiers});
     } else if (route_.context == InputContext::Observer) {
-        auto const step{(steps > 0.f) - (steps < 0.f)};
-        observer_.speed = static_cast<ObserverSpeedPreset>(
-            std::clamp<int>(std::to_underlying(observer_.speed) + step,
-                            std::to_underlying(enum_min<ObserverSpeedPreset>),
-                            std::to_underlying(enum_max<ObserverSpeedPreset>)));
+        auto const step{observer_settings_.speed_step.get()};
+        observer_.speed =
+            std::clamp(observer_.speed + steps * step, step, observer_settings_.max_speed.get());
     } else if (route_.context == InputContext::Gameplay && steps != 0.f) {
         auto const key{steps > 0.f ? PhysicalKey::MouseScrollUp : PhysicalKey::MouseScrollDown};
         button(key, ButtonState::Pressed);
@@ -613,8 +613,8 @@ void InputSystem::publish_viewer_step(double seconds) {
     if (route_.context == InputContext::Observer) {
         auto const& held{state_.held};
         auto const look{state_.axes_2d[Axis2DAction::ObserverLookDelta]};
-        auto const speed{game_input_tables::observer_speeds[observer_.speed] *
-                         (held.observer_fast() ? 4.f : 1.f)};
+        auto const speed{std::min(observer_.speed * (held.observer_fast() ? 4.f : 1.f),
+                                  observer_settings_.max_speed.get())};
         endpoint_.step_viewer({{float(held.observer_right() - held.observer_left()),
                                 float(held.observer_forward() - held.observer_backward()),
                                 float(held.observer_up() - held.observer_down()),

@@ -176,7 +176,7 @@ auto run_player(CliArgs args, ApplicationErrors& errors, StartupTimings& timings
     }
 
     timings.mark("Configure display");
-    if (settings.application().print_save_data()) {
+    if (settings.application().flags.print_save_data()) {
         std::println("Native save profile {}: {} profiles, {} outcomes",
                      profile_manager->active_profile_id(),
                      profile_manager->profile_ids().size(),

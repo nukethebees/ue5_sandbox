@@ -78,12 +78,20 @@
   :header "native/levels/lib/include/ioj/settings/application_settings.h"
   :header-include "ioj/settings/application_settings.h"
   :namespace ioj
-  (record ApplicationSettings :layout packed :bits 8 :generate-s7-reader true :s7-tag "application"
+  (record ObserverSettings :comparison equality :generate-s7-reader true :s7-tag "observer"
+    (member max_speed @settings_positive_float :initializer "500000.f" :required true)
+    (member speed_step @settings_positive_float :initializer "5000.f" :required true)
+    (projections (cpp)))
+  (record ApplicationFlags :layout packed :bits 8
     (member unlock_all_levels bool :bits 1 :required true)
     (member start_levels_paused bool :bits 1 :required true)
     (member print_save_data bool :bits 1 :required true)
     (member frame_log_footer bool :bits 1 :required true)
-    (projections (cpp :storage std::uint8_t))))
+    (projections (cpp :storage std::uint8_t)))
+  (record ApplicationSettings :comparison equality :generate-s7-reader true :s7-tag "application"
+    (member flags @ApplicationFlags :inline-members true :initializer "")
+    (member observer @ObserverSettings :initializer "")
+    (projections (cpp))))
 
 (module video_settings
   :header "native/levels/lib/include/ioj/settings/video_settings.h"

@@ -110,7 +110,7 @@ class SPACEGAME_API ASpaceGamePlayerController : public APlayerController {
 
     levels::ControlContext control_context_{levels::ControlContext::None};
     TWeakObjectPtr<ACameraActor> viewer_camera_;
-    float viewer_speed_{50000.f};
+    float viewer_speed_{};
     TWeakObjectPtr<ATestBatchOrchestrator> orchestrator_;
     EPlayerControllerMode mode_{EPlayerControllerMode::Gameplay};
     enum class Lifecycle { BeforePlay, Playing, Ending };

@@ -369,7 +369,7 @@ void Application::publish_catalog() {
     }
 
     auto rows{bridge::make_catalog_rows(
-        *loaded, profiles_.active_records(), settings_.application().unlock_all_levels())};
+        *loaded, profiles_.active_records(), settings_.application().flags.unlock_all_levels())};
     std::vector<CatalogControl> entries;
     auto append = [&](presentation::LevelListing const& row) {
         auto const& id{row.metadata ? row.metadata->id.value : row.path};

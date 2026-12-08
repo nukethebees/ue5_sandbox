@@ -108,23 +108,6 @@ inline constexpr MinMax<MenuInputMode> enum_range<MenuInputMode>{
     MenuInputMode::TextEntry,
 };
 
-using ObserverSpeedPresetUnderlying = std::uint8_t;
-
-// Logical bit width: 3.
-enum class ObserverSpeedPreset : ObserverSpeedPresetUnderlying {
-    Slowest,
-    Slow,
-    Normal,
-    Fast,
-    Fastest,
-};
-
-template <>
-inline constexpr MinMax<ObserverSpeedPreset> enum_range<ObserverSpeedPreset>{
-    ObserverSpeedPreset::Slowest,
-    ObserverSpeedPreset::Fastest,
-};
-
 using InputContextUnderlying = std::uint8_t;
 
 // Logical bit width: 2.
@@ -1008,22 +991,6 @@ struct EnumTraits<MenuInputMode> {
         MenuInputMode::TextEntry,
     };
 };
-
-template <>
-struct EnumTraits<ObserverSpeedPreset> {
-    static constexpr std::array values{
-        ObserverSpeedPreset::Slowest,
-        ObserverSpeedPreset::Slow,
-        ObserverSpeedPreset::Normal,
-        ObserverSpeedPreset::Fast,
-        ObserverSpeedPreset::Fastest,
-    };
-};
-
-template <>
-[[nodiscard]] constexpr auto enum_count<ObserverSpeedPreset>() noexcept -> std::size_t {
-    return 5ULL;
-}
 
 template <>
 struct EnumTraits<InputContext> {

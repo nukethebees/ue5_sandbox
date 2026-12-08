@@ -25,6 +25,7 @@
 | `:start-levels-paused` | `bool` | |
 | `:print-save-data` | `bool` | |
 | `:frame-log-footer` | `bool` | |
+| `:observer` | `ObserverSettings` | |
 
 ## `user-settings`
 
@@ -181,6 +182,13 @@
 | `:galactic-haze` | `GalacticHazeSettings` | |
 | `:galactic-core` | `GalacticCoreSettings` | |
 | `:nebular-knot` | `NebularKnotSettings` | |
+
+## `observer`
+
+| Member | Type | Enum values |
+| --- | --- | --- |
+| `:max-speed` | `settings_positive_float` | |
+| `:speed-step` | `settings_positive_float` | |
 
 ## `mesh-bounds`
 

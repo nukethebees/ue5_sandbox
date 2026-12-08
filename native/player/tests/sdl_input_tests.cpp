@@ -304,7 +304,7 @@ class SdlPlayerInput : public ::testing::Test {
 };
 
 TEST_F(SdlPlayerInput, RoutesQueuedInputAcrossMenuFlightViewerAndBenchmark) {
-    InputSystem input{*window_, settings_, endpoint_};
+    InputSystem input{*window_, settings_, {}, endpoint_};
     auto& view{presentation_};
     EXPECT_EQ(input.keyboard().label(PhysicalKey::W),
               SDL_GetKeyName(SDL_GetKeyFromScancode(SDL_SCANCODE_W, SDL_KMOD_NONE, false)));
@@ -380,7 +380,7 @@ class LogicalPlayerInput : public SdlPlayerInput {
 };
 
 TEST_F(SdlPlayerInput, SlateHitChangesHowTheNextKeyInThePollIsMapped) {
-    InputSystem input{*window_, settings_, endpoint_};
+    InputSystem input{*window_, settings_, {}, endpoint_};
     ASSERT_TRUE(menu_.activate(levels::authoring::LevelCatalogCategory::BattleViewer, {}, {}));
     ASSERT_TRUE(push_button(SDL_BUTTON_LEFT, true));
     key_event(SDLK_BACKSPACE, SDL_SCANCODE_BACKSPACE);
@@ -442,7 +442,7 @@ TEST(HostMessages, EachTurnReadsTheOtherEndpointsOrderedMessages) {
 }
 
 TEST_F(LogicalPlayerInput, MenuCommandsPublishOwnedPressesAndRepeats) {
-    InputSystem input{*window_, settings_, endpoint_};
+    InputSystem input{*window_, settings_, {}, endpoint_};
     using enum ButtonState;
     host::Modifiers shift{};
     shift.set_left_shift(true);
@@ -483,7 +483,7 @@ TEST_F(LogicalPlayerInput, MenuCommandsPublishOwnedPressesAndRepeats) {
 }
 
 TEST_F(LogicalPlayerInput, AcceptAndBackPublishOnlyTheirInitialPress) {
-    InputSystem input{*window_, settings_, endpoint_};
+    InputSystem input{*window_, settings_, {}, endpoint_};
     for (auto const key : {PhysicalKey::Enter, PhysicalKey::Escape}) {
         batch_.button(key, {}, ButtonState::Pressed);
         map(input);
@@ -500,7 +500,7 @@ TEST_F(LogicalPlayerInput, AcceptAndBackPublishOnlyTheirInitialPress) {
 }
 
 TEST_F(SdlPlayerInput, PauseReroutesTheNextEventInTheSamePoll) {
-    InputSystem input{*window_, settings_, endpoint_};
+    InputSystem input{*window_, settings_, {}, endpoint_};
     auto& view{presentation_};
     view.route = {InputContext::Gameplay};
     key_event(SDLK_ESCAPE, SDL_SCANCODE_ESCAPE);
@@ -514,7 +514,8 @@ TEST_F(SdlPlayerInput, PauseReroutesTheNextEventInTheSamePoll) {
 }
 
 TEST_F(LogicalPlayerInput, FocusLossClearsHeldActionsAndObserverMotion) {
-    InputSystem input{*window_, settings_, endpoint_};
+    ObserverSettings const movement{.max_speed{72000.f}, .speed_step{8000.f}};
+    InputSystem input{*window_, settings_, movement, endpoint_};
     input.synchronize({InputContext::Observer}, {});
     batch_.pointer_button({}, PhysicalKey::RightMouseButton, ButtonState::Pressed, 1);
     map(input);
@@ -527,10 +528,17 @@ TEST_F(LogicalPlayerInput, FocusLossClearsHeldActionsAndObserverMotion) {
     input.publish_viewer_step(0.016);
     auto const steps{endpoint_.messages().viewer_steps};
     ASSERT_EQ(steps.size(), 1u);
-    EXPECT_FLOAT_EQ(steps.front().motion.speed, 150000.f);
+    EXPECT_FLOAT_EQ(steps.front().motion.speed, 58000.f);
     EXPECT_FLOAT_EQ(steps.front().motion.right, 1.f);
     EXPECT_FLOAT_EQ(steps.front().motion.yaw, 2.f);
     EXPECT_FLOAT_EQ(steps.front().motion.pitch, -1.f);
+
+    endpoint_.clear();
+    batch_.button(PhysicalKey::LeftShift, {}, ButtonState::Pressed);
+    map(input);
+    input.publish_viewer_step(0.016);
+    EXPECT_FLOAT_EQ(endpoint_.messages().viewer_steps.front().motion.speed, 72000.f);
+
     batch_.order.push_back({PhysicalEventKind::FocusLost, 0});
     map(input);
     EXPECT_FALSE(input.relative_mouse());
@@ -538,6 +546,7 @@ TEST_F(LogicalPlayerInput, FocusLossClearsHeldActionsAndObserverMotion) {
     input.publish_viewer_step(0.016);
     auto const stopped{endpoint_.messages().viewer_steps};
     ASSERT_EQ(stopped.size(), 1u);
+    EXPECT_FLOAT_EQ(stopped.front().motion.speed, 58000.f);
     EXPECT_FLOAT_EQ(stopped.front().motion.right, 0.f);
     EXPECT_FLOAT_EQ(stopped.front().motion.yaw, 0.f);
     EXPECT_FLOAT_EQ(stopped.front().motion.pitch, 0.f);
@@ -555,7 +564,7 @@ TEST_F(LogicalPlayerInput, FocusLossClearsHeldActionsAndObserverMotion) {
 }
 
 TEST_F(SdlPlayerInput, FocusChangesAndButtonsInOnePollRespectEventOrder) {
-    InputSystem input{*window_, settings_, endpoint_};
+    InputSystem input{*window_, settings_, {}, endpoint_};
     presentation_.route = {InputContext::Gameplay};
     frame(input);
     ASSERT_TRUE(push_focus(SDL_EVENT_WINDOW_FOCUS_LOST));
@@ -568,7 +577,7 @@ TEST_F(SdlPlayerInput, FocusChangesAndButtonsInOnePollRespectEventOrder) {
 }
 
 TEST_F(SdlPlayerInput, PointerReleaseFollowsMenuPressAcrossContextChange) {
-    InputSystem input{*window_, settings_, endpoint_};
+    InputSystem input{*window_, settings_, {}, endpoint_};
     auto& view{presentation_};
     ASSERT_TRUE(push_button(SDL_BUTTON_LEFT, true));
     frame(input);
@@ -609,7 +618,7 @@ TEST_F(SdlPlayerInput, PointerReleaseFollowsMenuPressAcrossContextChange) {
 }
 
 TEST_F(LogicalPlayerInput, HeldAxisNeedsANewActivationAcrossContextRebindAndFocus) {
-    InputSystem input{*window_, settings_, endpoint_};
+    InputSystem input{*window_, settings_, {}, endpoint_};
     using enum sim::player::PlayerInputKind;
     auto route = [&](InputContext context) { input.synchronize({context}, {}); };
     auto sample = [&](float value) {
@@ -655,7 +664,7 @@ TEST_F(LogicalPlayerInput, HeldAxisNeedsANewActivationAcrossContextRebindAndFocu
 }
 
 TEST_F(LogicalPlayerInput, RebindingFireToAnAlreadyHeldStickWaitsForNeutral) {
-    InputSystem input{*window_, settings_, endpoint_};
+    InputSystem input{*window_, settings_, {}, endpoint_};
     input.synchronize({InputContext::Gameplay}, {});
     auto sample = [&](float value) {
         batch_.axis(PhysicalKey::GamepadRightX, value);
@@ -678,7 +687,7 @@ TEST_F(LogicalPlayerInput, RebindingFireToAnAlreadyHeldStickWaitsForNeutral) {
 }
 
 TEST_F(SdlPlayerInput, UnpluggingVirtualGamepadReleasesFlightButton) {
-    InputSystem input{*window_, settings_, endpoint_};
+    InputSystem input{*window_, settings_, {}, endpoint_};
     auto& view{presentation_};
     view.route = {InputContext::Gameplay, false};
     SDL_VirtualJoystickDesc device{};

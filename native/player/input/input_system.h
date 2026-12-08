@@ -5,6 +5,7 @@
 #include <ioj/input/input_command.h>
 #include <ioj/input/logical/flight_input.h>
 #include <ioj/input/physical/window_input_events.h>
+#include <ioj/settings/application_settings.h>
 #include <ioj/sim/player/player_input_frame.h>
 
 #include <array>
@@ -27,7 +28,7 @@ struct InputRoute {
 #endif
 
 struct ObserverInputState {
-    ObserverSpeedPreset speed{ObserverSpeedPreset::Normal};
+    float speed{};
     ObserverLookMode look{ObserverLookMode::Pointer};
 };
 
@@ -35,6 +36,7 @@ class InputSystem {
   public:
     InputSystem(SDL_Window& window,
                 ControlsSettings const& controls,
+                ObserverSettings observer_settings,
                 host::NativeEndpoint& endpoint);
     auto poll() -> WindowInputEvents;
     auto has_pending_events() const -> bool { return next_event_ < devices_.events().order.size(); }
@@ -78,6 +80,7 @@ class InputSystem {
     void release_context();
 
     ControlsSettings const& controls_;
+    ObserverSettings observer_settings_;
     PhysicalInputSystem devices_;
     PhysicalInputState& physical_;
     host::NativeEndpoint& endpoint_;
