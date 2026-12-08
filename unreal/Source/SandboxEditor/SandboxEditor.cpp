@@ -49,10 +49,14 @@ static auto current_level_document() -> AS7LevelAuthoringDocument* {
     }
 
     auto const document{find_level_authoring_document(*level)};
-    return document ? *document : nullptr;
+    return document && *document && !(*document)->source_path.IsEmpty() ? *document : nullptr;
 }
 
 auto prepare_staged_level(AS7LevelAuthoringDocument& document) -> S7AuthoringResult<FString> {
+    if (document.source_path.IsEmpty()) {
+        return std::unexpected{FString{TEXT("Link a level script before playing the mission.")}};
+    }
+
     auto stale{s7_scene_needs_export(document)};
     if (!stale) {
         return std::unexpected{stale.error()};

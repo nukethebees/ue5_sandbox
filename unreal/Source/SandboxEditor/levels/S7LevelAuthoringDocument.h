@@ -60,6 +60,7 @@ class SANDBOXEDITOR_API AS7LevelAuthoringDocument final : public AInfo {
     bool IsEditorOnly() const override { return true; }
 
     void PostLoad() override;
+    void clear_script_link();
     void set_needs_export(bool value);
     void remember_editor_source();
     bool editor_source_matches() const;

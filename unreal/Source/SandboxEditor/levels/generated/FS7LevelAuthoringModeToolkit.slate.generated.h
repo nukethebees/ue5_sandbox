@@ -84,15 +84,27 @@ struct FS7LevelAuthoringModeToolkitBuilder {
                                                 "Discard pending scene edits and restore "
                                                 "placements and viewpoint from the saved script."))
                                   .OnClicked(&self_, &ThisClass::force_rebuild_scene)]] +
-                    SandboxUI::Slate::vbox_auto_slot(FMargin{2.0f})
-                        [SNew(SButton)
-                             .Text(NSLOCTEXT(
-                                 "FS7LevelAuthoringModeToolkit", "EditScript", "Edit Level Script"))
-                             .ToolTipText(
-                                 NSLOCTEXT("FS7LevelAuthoringModeToolkit",
-                                           "EditScriptTooltip",
-                                           "Open the linked .scm file in your external editor."))
-                             .OnClicked(&self_, &ThisClass::open_script_editor)] +
+                    SandboxUI::Slate::vbox_auto_slot()
+                        [SNew(SHorizontalBox) +
+                         SandboxUI::Slate::hbox_fill_slot(1.0f, FMargin{2.0f})
+                             [SNew(SButton)
+                                  .Text(NSLOCTEXT("FS7LevelAuthoringModeToolkit",
+                                                  "EditScript",
+                                                  "Edit Level Script"))
+                                  .ToolTipText(NSLOCTEXT(
+                                      "FS7LevelAuthoringModeToolkit",
+                                      "EditScriptTooltip",
+                                      "Open the linked .scm file in your external editor."))
+                                  .OnClicked(&self_, &ThisClass::open_script_editor)] +
+                         SandboxUI::Slate::hbox_fill_slot(1.0f, FMargin{2.0f})
+                             [SNew(SButton)
+                                  .Text(NSLOCTEXT(
+                                      "FS7LevelAuthoringModeToolkit", "Unlink", "Unlink Script"))
+                                  .ToolTipText(NSLOCTEXT("FS7LevelAuthoringModeToolkit",
+                                                         "UnlinkTooltip",
+                                                         "Detach the script from this map and keep "
+                                                         "the script files and actors."))
+                                  .OnClicked(&self_, &ThisClass::unlink_script)]] +
                     SandboxUI::Slate::vbox_auto_slot()
                         [SNew(SHorizontalBox) +
                          SandboxUI::Slate::hbox_fill_slot(

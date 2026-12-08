@@ -81,10 +81,16 @@ auto save_generated(FString const& path, FString const& source) -> S7AuthoringRe
 }
 
 auto s7_level_path(AS7LevelAuthoringDocument const& document) -> FString {
+    if (document.source_path.IsEmpty()) {
+        return {};
+    }
     return FPaths::ConvertRelativePathToFull(repository_directory(), document.source_path);
 }
 
 auto s7_editor_config_path(AS7LevelAuthoringDocument const& document) -> FString {
+    if (document.source_path.IsEmpty()) {
+        return {};
+    }
     return FPaths::Combine(FPaths::GetPath(s7_level_path(document)), TEXT("editor-config.scm"));
 }
 
@@ -385,6 +391,10 @@ auto check_s7_scene(ULevel const& level, AS7LevelAuthoringDocument const& docume
 }
 auto export_s7_editor_config(ULevel& level, AS7LevelAuthoringDocument& document)
     -> S7AuthoringResult<void> {
+    if (document.source_path.IsEmpty()) {
+        return ioj::err<S7AuthoringResult<void>>(
+            TEXT("Link a level script before exporting the scene."));
+    }
     if (!document.editor_source_matches()) {
         return ioj::err<S7AuthoringResult<void>>(
             TEXT("The editor-config source changed. Import the source "
@@ -430,6 +440,10 @@ auto export_s7_editor_config(ULevel& level, AS7LevelAuthoringDocument& document)
 
 auto read_s7_authored_level(AS7LevelAuthoringDocument const& document)
     -> S7AuthoringResult<levels::LevelDefinition> {
+    if (document.source_path.IsEmpty()) {
+        return ioj::err<S7AuthoringResult<levels::LevelDefinition>>(
+            TEXT("This level has no linked script."));
+    }
     std::filesystem::path const path{*s7_level_path(document)};
     return levels::authoring::DefinitionReader::for_level(path)
         .read_level_file(path)
@@ -446,7 +460,7 @@ auto set_up_s7_level(ULevel& level, LevelSetup operation, FString source_path)
         return existing;
     }
 
-    if (operation == LevelSetup::Create && *existing) {
+    if (operation == LevelSetup::Create && *existing && !(*existing)->source_path.IsEmpty()) {
         return ioj::err<Result>(TEXT("This map already has a linked level script."));
     }
 

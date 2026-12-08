@@ -98,6 +98,7 @@ void FS7LevelAuthoringModeToolkit::refresh() {
 
 FORWARD_ACTION(create_document)
 FORWARD_ACTION(link_script)
+FORWARD_ACTION(unlink_script)
 void FS7LevelAuthoringModeToolkit::commit_script_id(FText const& text,
                                                     ETextCommit::Type const commit) {
     if (commit == ETextCommit::OnEnter && mode_.IsValid()) {

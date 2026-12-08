@@ -111,6 +111,8 @@ void US7LevelAuthoringMode::ActorSelectionChangeNotify() {
 
 void US7LevelAuthoringMode::PostUndo() {
     Super::PostUndo();
+    refresh_document();
+    refresh_collision_preview();
     notify_changed();
 }
 
@@ -136,7 +138,7 @@ void US7LevelAuthoringMode::Render(FSceneView const* const view,
                                    FViewport* const viewport,
                                    FPrimitiveDrawInterface* const pdi) {
     Super::Render(view, viewport, pdi);
-    if (!pdi || !document_.IsValid()) {
+    if (!pdi || !document_.IsValid() || document_->source_path.IsEmpty()) {
         return;
     }
     auto* const level{current_level()};
@@ -176,7 +178,8 @@ void US7LevelAuthoringMode::DrawHUD(FEditorViewportClient* const viewport_client
                                     FSceneView const* const view,
                                     FCanvas* const canvas) {
     Super::DrawHUD(viewport_client, viewport, view, canvas);
-    if (!document_.IsValid() || !viewport || !view || !canvas || !GEngine) {
+    if (!document_.IsValid() || document_->source_path.IsEmpty() || !viewport || !view || !canvas ||
+        !GEngine) {
         return;
     }
 
@@ -252,8 +255,8 @@ void US7LevelAuthoringMode::refresh_document() {
     document_ = found ? *found : nullptr;
     if (!found) {
         UE_LOG(LogS7LevelAuthoring, Warning, TEXT("%s"), *found.error());
-    } else if (document_.IsValid() && document_ != previous_document &&
-               !FPaths::FileExists(s7_level_path(*document_))) {
+    } else if (document_.IsValid() && !document_->source_path.IsEmpty() &&
+               document_ != previous_document && !FPaths::FileExists(s7_level_path(*document_))) {
         UE_LOG(LogS7LevelAuthoring,
                Warning,
                TEXT("Missing %s. Use Link Existing Script to locate it."),
@@ -282,7 +285,8 @@ void US7LevelAuthoringMode::set_collision_overlays(
 void US7LevelAuthoringMode::refresh_collision_preview() {
     grid_lines_.Reset();
     entity_bounds_.Reset();
-    if ((!collision_overlays_.grid && !collision_overlays_.bounds) || !document_.IsValid()) {
+    if ((!collision_overlays_.grid && !collision_overlays_.bounds) || !document_.IsValid() ||
+        document_->source_path.IsEmpty()) {
         return;
     }
 
@@ -376,7 +380,7 @@ void US7LevelAuthoringMode::create_document() {
     if (!IsValid(level)) {
         return;
     }
-    if (document_.IsValid()) {
+    if (document_.IsValid() && !document_->source_path.IsEmpty()) {
         UE_LOG(LogS7LevelAuthoring,
                Warning,
                TEXT("This map already links to %s."),
@@ -395,7 +399,7 @@ void US7LevelAuthoringMode::create_document() {
 }
 
 auto US7LevelAuthoringMode::selected_binding() const -> FS7LevelEntityBinding* {
-    if (!document_.IsValid() || !GEditor) {
+    if (!document_.IsValid() || document_->source_path.IsEmpty() || !GEditor) {
         return nullptr;
     }
     auto* const selection{GEditor->GetSelectedActors()};
@@ -477,10 +481,27 @@ void US7LevelAuthoringMode::link_script() {
 }
 
 void US7LevelAuthoringMode::open_script_editor() {
-    if (document_.IsValid()) {
+    if (document_.IsValid() && !document_->source_path.IsEmpty()) {
         auto const path{s7_level_path(*document_)};
         FPlatformProcess::LaunchFileInDefaultExternalApplication(*path);
     }
+}
+
+void US7LevelAuthoringMode::unlink_script() {
+    auto* const level{current_level()};
+    if (!IsValid(level) || !document_.IsValid() || document_->source_path.IsEmpty()) {
+        UE_LOG(LogS7LevelAuthoring, Warning, TEXT("This map has no linked script."));
+        return;
+    }
+
+    FScopedTransaction transaction{LOCTEXT("UnlinkLevelScript", "Unlink Level Script")};
+    document_->Modify();
+    auto const path{document_->source_path};
+    document_->clear_script_link();
+    refresh_s7_proxy_palette(*level, *document_);
+    refresh_collision_preview();
+    notify_changed();
+    UE_LOG(LogS7LevelAuthoring, Display, TEXT("Unlinked %s."), *path);
 }
 
 void US7LevelAuthoringMode::rebuild_scene() {
@@ -491,7 +512,9 @@ void US7LevelAuthoringMode::force_rebuild_scene() {
 }
 void US7LevelAuthoringMode::rebuild_scene(RebuildPolicy policy) {
     auto* const level{current_level()};
-    if (!IsValid(level) || !document_.IsValid()) {
+    if (!IsValid(level) || !document_.IsValid() || document_->source_path.IsEmpty()) {
+        UE_LOG(
+            LogS7LevelAuthoring, Warning, TEXT("Link a level script before rebuilding the scene."));
         return;
     }
     if (policy == RebuildPolicy::DiscardEdits) {
@@ -520,7 +543,7 @@ void US7LevelAuthoringMode::rebuild_scene(RebuildPolicy policy) {
 
 void US7LevelAuthoringMode::check_scene() {
     auto* const level{current_level()};
-    if (!IsValid(level) || !document_.IsValid()) {
+    if (!IsValid(level) || !document_.IsValid() || document_->source_path.IsEmpty()) {
         UE_LOG(LogS7LevelAuthoring,
                Warning,
                TEXT("Create or link a level script before checking the scene."));
@@ -538,7 +561,10 @@ void US7LevelAuthoringMode::check_scene() {
 
 void US7LevelAuthoringMode::export_scene() {
     auto* const level{current_level()};
-    if (!IsValid(level) || !document_.IsValid()) {
+    if (!IsValid(level) || !document_.IsValid() || document_->source_path.IsEmpty()) {
+        UE_LOG(LogS7LevelAuthoring,
+               Error,
+               TEXT("Cannot export the scene. Open a level and link its S7 script first."));
         return;
     }
     auto exported{export_s7_editor_config(*level, *document_)};

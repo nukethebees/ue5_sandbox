@@ -31,9 +31,11 @@
               (loc "FS7LevelAuthoringModeToolkit" "RebuildTooltip" "Reload saved placements and viewpoint. Pending scene edits block rebuild. See the Output Log.") rebuild_scene)
             (authoring-action "ForceRebuild" "Force Rebuild from Script"
               (loc "FS7LevelAuthoringModeToolkit" "ForceRebuildTooltip" "Discard pending scene edits and restore placements and viewpoint from the saved script.") force_rebuild_scene))
-          (auto :padding 2
+          (authoring-row
             (authoring-action "EditScript" "Edit Level Script"
-              (loc "FS7LevelAuthoringModeToolkit" "EditScriptTooltip" "Open the linked .scm file in your external editor.") open_script_editor))
+              (loc "FS7LevelAuthoringModeToolkit" "EditScriptTooltip" "Open the linked .scm file in your external editor.") open_script_editor)
+            (authoring-action "Unlink" "Unlink Script"
+              (loc "FS7LevelAuthoringModeToolkit" "UnlinkTooltip" "Detach the script from this map and keep the script files and actors.") unlink_script))
           (authoring-row (existing grid) (existing bounds))
           (auto :padding 2
             (assign script_id_row_ SBox
