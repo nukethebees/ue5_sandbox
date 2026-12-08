@@ -1,5 +1,10 @@
 (export level-definition)
 
+(define units (import-module "Libraries/units.scm"))
+(define q (module-ref units 'q))
+(define km (module-ref units 'km))
+(define minute (module-ref units 'minute))
+
 (define logic-library (import-module "Libraries/logic.scm"))
 (define level-delay (module-ref logic-library 'level-delay))
 (define win-race (module-ref logic-library 'win-race))
@@ -13,11 +18,11 @@
       (level-ref scene :settings)
       (settings
         :collision-grid (collision-grid
-          :level-size '(2000000 2000000 500000))))
+          :level-size (list (q 20 km) (q 20 km) (q 5 km)))))
 
     :logic (logic
       (win-race 'blue 'red
         (entity-destroyed 'capitalship-red2)
         (any-of
           (entity-destroyed 'capitalship-blue)
-          (level-delay 60))))))
+          (level-delay (q 1 minute)))))))

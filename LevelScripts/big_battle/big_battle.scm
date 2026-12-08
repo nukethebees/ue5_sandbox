@@ -1,14 +1,18 @@
 (export level-definition)
 
-(define editor-config-module 
+(define units (import-module "Libraries/units.scm"))
+(define q (module-ref units 'q))
+(define km (module-ref units 'km))
+
+(define editor-config-module
   (import-module "big_battle/editor-config.scm"))
-(define level-defaults-module 
+(define level-defaults-module
   (import-module "Settings/level-defaults.scm"))
 
-(define scene 
+(define scene
   (module-ref editor-config-module 'scene))
 
-(define game-settings 
+(define game-settings
   (module-ref level-defaults-module 'game-settings))
 
 (define level-definition
@@ -18,16 +22,16 @@
       (level-ref scene :settings)
       (settings
         :collision-grid (collision-grid
-          :level-size '(5000000 5000000 500000))))
+          :level-size (list (q 50 km) (q 50 km) (q 5 km)))))
 
     :logic (logic
-      (define blue-flagship-destroyed 
+      (define blue-flagship-destroyed
         (entity-destroyed 'capitalship-blue-0))
-      (define orange-flagship-destroyed 
+      (define orange-flagship-destroyed
         (entity-destroyed 'capitalship-orange-0))
-      (define green-flagship-destroyed 
+      (define green-flagship-destroyed
         (entity-destroyed 'capitalship-green-0))
-      (define red-flagship-destroyed 
+      (define red-flagship-destroyed
         (entity-destroyed 'capitalship-red-0))
 
       (on :when blue-flagship-destroyed

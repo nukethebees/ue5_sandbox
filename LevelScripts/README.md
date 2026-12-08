@@ -2,6 +2,15 @@
 
 For a script-only level, copy [DevThreeSecondFailure](DevThreeSecondFailure/DevThreeSecondFailure.scm) into its own directory, give it a unique `:id`, and export `level-definition`. Register the script path in [the catalog](catalog.scm). To include the level in a [campaign](Campaigns/), add its ID to the campaign’s level list. Imports resolve from `LevelScripts/` and expose only declared exports.
 
+Import units for physical quantities. The engine reads centimetres and seconds. For example, this speed evaluates to 10,000 centimetres per second.
+
+```scheme
+(define units (import-module "Libraries/units.scm"))
+(define q (module-ref units 'q))
+(define m/s (module-ref units 'm/s))
+(define cruise-speed (q 100 m/s))
+```
+
 Keep level logic in `LevelName/LevelName.scm` beside its `editor-config.scm`. Save the linked map or use **Export Scene** to write placements, viewpoint and static collision to that file. Script-only levels can supply the same boxes, for example `:static-collision (list (world-aabb :min '(0 0 0) :max '(100 200 80)))`. Both corners use world coordinates.
 
 Use `(merge-settings game-settings scene-settings level-settings)` to combine [level defaults](Settings/level-defaults.scm), editor settings, and level overrides. Settings merge field by field, including nested fields. When two arguments set the same field, the later value wins.

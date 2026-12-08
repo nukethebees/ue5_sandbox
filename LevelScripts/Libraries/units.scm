@@ -1,0 +1,30 @@
+(export q milli centi deci deca hecto kilo mega k M
+        cm m km ms s minute hour Hz deg cm/s m/s m/s^2 deg/s dps)
+
+(define q *)
+
+(define milli 1/1000)
+(define centi 1/100)
+(define deci 1/10)
+(define deca 10)
+(define hecto 100)
+(define kilo 1000)
+(define mega 1000000)
+(define k kilo)
+(define M mega)
+
+(define cm 1)
+(define m (* 100 cm))
+(define km (* kilo m))
+(define s 1)
+(define ms (* milli s))
+(define minute (* 60 s))
+(define hour (* 60 minute))
+
+(define Hz (/ 1 s))
+(define deg 1)
+(define cm/s (/ cm s))
+(define m/s (/ m s))
+(define m/s^2 (/ m s s))
+(define deg/s (/ deg s))
+(define dps (/ 1 s))

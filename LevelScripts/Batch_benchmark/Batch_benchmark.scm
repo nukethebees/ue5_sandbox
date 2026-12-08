@@ -1,5 +1,10 @@
 (export level-definition)
 
+(define units (import-module "Libraries/units.scm"))
+(define q (module-ref units 'q))
+(define km (module-ref units 'km))
+(define m (module-ref units 'm))
+
 ;; Initial-state seed exported from Unreal Editor.
 
 (define level-definition (level
@@ -10,12 +15,12 @@
   :settings (merge-settings
     (module-ref (import-module "Settings/level-defaults.scm") 'game-settings)
     (settings
-      :collision-grid (collision-grid :level-size '(2000000 2000000 500000))))
+      :collision-grid (collision-grid :level-size (list (q 20 km) (q 20 km) (q 5 km)))))
 
   ;; Boilerplate observer camera for this playerless seed.
   :camera (camera
     :look-at '(capital-ship-blue capital-ship-red)
-    :distance 331000
+    :distance (q 3310 m)
     :offset-direction '(-1 -1 0.7))
 
   :entities (list

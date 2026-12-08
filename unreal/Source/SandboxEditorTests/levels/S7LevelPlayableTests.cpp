@@ -252,14 +252,15 @@ TEST_CLASS(StagedLevel, "Sandbox.StagedEditorTests")
                                             TEXT("Automation"),
                                             TEXT("S7PlayableLevel"),
                                             FGuid::NewGuid().ToString());
-        auto const settings{FPaths::Combine(source_directory_, TEXT("Settings"))};
-        if (!TestRunner->TestTrue(
-                TEXT("Install shared settings and geometry"),
-                FPlatformFileManager::Get().GetPlatformFile().CopyDirectoryTree(
-                    *settings,
-                    *FPaths::Combine(ioj::editor::level_scripts_directory(), TEXT("Settings")),
-                    true))) {
-            return;
+        auto const scripts{ioj::editor::level_scripts_directory()};
+        auto& files{FPlatformFileManager::Get().GetPlatformFile()};
+        for (auto const* directory : {TEXT("Settings"), TEXT("Libraries")}) {
+            if (!TestRunner->TestTrue(FString::Printf(TEXT("Install shared %s scripts"), directory),
+                                      files.CopyDirectoryTree(*(source_directory_ / directory),
+                                                              *(scripts / directory),
+                                                              true))) {
+                return;
+            }
         }
 
         auto const root{FPaths::Combine(source_directory_, TEXT("Playable/Playable.scm"))};
