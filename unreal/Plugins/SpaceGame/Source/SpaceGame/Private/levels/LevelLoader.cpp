@@ -55,6 +55,7 @@ auto spawn_player(UWorld& world,
         return nullptr;
     }
 
+    player->AutoPossessPlayer = EAutoReceiveInput::Disabled;
     player->present_player(entity.team, entity.status.health, entity.flight.ship_velocity);
 
     if (!finish_spawn(*player, transform)) {
@@ -89,13 +90,13 @@ auto spawn_initial_camera(UWorld& world,
         return false;
     }
 
-    if (!player_controller.activate_playerless_camera(*camera, control_context)) {
+    if (!player_controller.activate_viewer_camera(*camera, control_context)) {
         if (IsValid(camera)) {
             camera->Destroy();
         }
         add_error(result,
                   ELevelLoadErrorCode::MissingInfrastructure,
-                  TEXT("Failed to activate the playerless control context"));
+                  TEXT("Failed to activate the viewer camera"));
         return false;
     }
 
@@ -123,12 +124,10 @@ auto FLevelLoader::load(FLevelActorLoadRequest const& request) -> FLevelLoadResu
     auto const& config{request.config};
     auto const has_player{request.player_frame.has_value()};
     auto const& visual{request.visual};
-    if (!has_player && visual &&
-        visual->playerless_control_context != levels::ControlContext::Observer &&
-        visual->playerless_control_context != levels::ControlContext::Benchmark) {
+    if (visual && !has_player && !request.camera) {
         add_error(errors,
                   ELevelLoadErrorCode::InvalidDefinition,
-                  TEXT("Playerless level requires Observer or Benchmark control context"));
+                  TEXT("Playerless level requires an initial camera"));
         return result;
     }
 
@@ -156,11 +155,11 @@ auto FLevelLoader::load(FLevelActorLoadRequest const& request) -> FLevelLoadResu
             return result;
         }
         request.player = player;
-    } else if (!spawn_initial_camera(world,
-                                     visual->controller,
-                                     request.camera.value(),
-                                     errors,
-                                     visual->playerless_control_context)) {
+    }
+
+    if (request.camera &&
+        !spawn_initial_camera(
+            world, visual->controller, *request.camera, errors, visual->control_context)) {
         return result;
     }
     return {};

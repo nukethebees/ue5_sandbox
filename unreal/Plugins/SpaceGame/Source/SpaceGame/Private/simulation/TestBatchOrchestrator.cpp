@@ -140,7 +140,6 @@ auto ATestBatchOrchestrator::initialize_level(presentation::LevelInit const& lev
                                               presentation::LevelFrame const& frame)
     -> FLevelLoadResult {
     presentation_mode_ = level.setup.presentation_mode;
-    auto const playerless_control_context{level.setup.control_context};
     auto const fail{[](ELevelLoadErrorCode const code, FString message) -> FLevelLoadResult {
         FLevelLoadErrors errors;
         errors.errors.Add({.code = code, .message = MoveTemp(message)});
@@ -177,7 +176,7 @@ auto ATestBatchOrchestrator::initialize_level(presentation::LevelInit const& lev
                         TEXT("Orchestrator simulation infrastructure is incomplete"));
         }
 
-        visual.emplace(*controller, playerless_control_context);
+        visual.emplace(*controller, level.setup.control_context);
     }
 
     auto loaded{FLevelLoader::load({.world = *world,
@@ -224,10 +223,8 @@ auto ATestBatchOrchestrator::initialize_level(presentation::LevelInit const& lev
             level.static_bounds,
             level.radii,
             frame);
-        auto* controller{
-            CastChecked<ASpaceGamePlayerController>(GetWorld()->GetFirstPlayerController())};
-        if (IsValid(player_ship)) {
-            controller->Possess(player_ship);
+        if (IsValid(player_ship) && !level.setup.camera) {
+            visual->controller.Possess(player_ship);
         }
     }
 

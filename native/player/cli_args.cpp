@@ -11,6 +11,7 @@
 #include <CLI/CLI.hpp>
 
 #include <charconv>
+#include <cmath>
 #include <cstdint>
 #include <expected>
 #include <iostream>
@@ -37,8 +38,39 @@ auto parse_resolution(std::string_view text) -> std::optional<ioj::ScreenResolut
 
     return size;
 }
+
+auto finite_component(std::string_view text, float& value) -> bool {
+    if (text.starts_with('+')) {
+        text.remove_prefix(1);
+        if (text.starts_with('-')) {
+            return false;
+        }
+    }
+
+    auto const end{text.data() + text.size()};
+    auto const result{std::from_chars(text.data(), end, value)};
+    return result.ec == std::errc{} && result.ptr == end && std::isfinite(value);
 }
 
+template <class T>
+auto parse_components(CLI::results_t const& values, T& output) -> bool {
+    float x{};
+    float y{};
+    float z{};
+    if (values.size() != 3 || !finite_component(values[0], x) || !finite_component(values[1], y) ||
+        !finite_component(values[2], z)) {
+        return false;
+    }
+
+    output = T{x, y, z};
+    return true;
+}
+}
+
+#ifdef IOJ_NATIVE_POLICY_ACTIVE
+#pragma clang diagnostic push
+#pragma clang diagnostic ignored "-Wioj-exceptions"
+#endif
 // Parse UTF-8 arguments before starting the engine.
 auto parse_cli_args(int argc, char** argv) -> CliResult {
     CLI::App app{"Isle of Jebbers"};
@@ -55,21 +87,13 @@ auto parse_cli_args(int argc, char** argv) -> CliResult {
            "Select the initial display mode")
         ->type_name("{headless,windowed,borderless}");
 
-    auto set_size = [&](std::string const& text) {
-        args.initial_window_size = parse_resolution(text);
-        if (!args.initial_window_size) {
-#ifdef IOJ_NATIVE_POLICY_ACTIVE
-#pragma clang diagnostic push
-#pragma clang diagnostic ignored "-Wioj-exceptions"
-#endif
-            throw CLI::ValidationError("--window-size", "expected positive WIDTHxHEIGHT in pixels");
-#ifdef IOJ_NATIVE_POLICY_ACTIVE
-#pragma clang diagnostic pop
-#endif
-        }
-    };
-    app.add_option_function<std::string>(
-           "--window-size", set_size, "Initial client size for windowed mode")
+    app.add_option(
+           "--window-size",
+           [&](CLI::results_t const& values) {
+               args.initial_window_size = parse_resolution(values.front());
+               return args.initial_window_size.has_value();
+           },
+           "Initial client size for windowed mode")
         ->type_name("WIDTHxHEIGHT");
 
     app.add_flag_callback(
@@ -77,8 +101,35 @@ auto parse_cli_args(int argc, char** argv) -> CliResult {
         [&] { args.run_mode = RunMode::ExitWhenReady; },
         "Exit after the menu or level is ready (headless by default)");
 
-    app.add_option(
-        "--level", args.level_path, "S7 level (absolute or relative to the staged project)");
+    app.require_subcommand(0, 1);
+    auto* const play{
+        app.add_subcommand("play", "Play a level from its authored viewpoint")->fallthrough()};
+    play->add_option("level", args.play.level, "S7 level path")->required();
+    play->callback([&] { args.command = CliCommand::Play; });
+
+    auto* const observe{
+        app.add_subcommand("observe", "Watch a level in the battle viewer")->fallthrough()};
+    observe->add_option("level", args.observe.level, "S7 level path")->required();
+    observe
+        ->add_option(
+            "--position",
+            [&](CLI::results_t const& values) {
+                return parse_components(values, args.observe.camera.position);
+            },
+            "Initial world position (default 0 0 0)")
+        ->type_size(3)
+        ->type_name("X Y Z");
+    observe
+        ->add_option(
+            "--orientation",
+            [&](CLI::results_t const& values) {
+                return parse_components(values, args.observe.camera.orientation);
+            },
+            "Initial rotation in degrees (default 0 0 0)")
+        ->type_size(3)
+        ->type_name("PITCH YAW ROLL");
+    observe->callback([&] { args.command = CliCommand::Observe; });
+
     app.add_option("--editor-scripts",
                    args.editor_scripts_directory,
                    "Read settings and preferences from this LevelScripts directory")
@@ -92,10 +143,6 @@ auto parse_cli_args(int argc, char** argv) -> CliResult {
                        "Write an Unreal Insights startup trace to this .utrace file");
     }
 
-#ifdef IOJ_NATIVE_POLICY_ACTIVE
-#pragma clang diagnostic push
-#pragma clang diagnostic ignored "-Wioj-exceptions"
-#endif
     try {
         app.parse(argc, argv);
         if (args.initial_window_size && args.launch_display_mode != LaunchDisplayMode::Windowed) {
@@ -110,10 +157,10 @@ auto parse_cli_args(int argc, char** argv) -> CliResult {
         std::cout.flush();
         return ioj::err<CliResult>(exit_code);
     }
-#ifdef IOJ_NATIVE_POLICY_ACTIVE
-#pragma clang diagnostic pop
-#endif
 
     return args;
 }
+#ifdef IOJ_NATIVE_POLICY_ACTIVE
+#pragma clang diagnostic pop
+#endif
 }

@@ -2,7 +2,9 @@
 
 Set `UE_ROOT` to the [patched UE 5.8.4 source build](../../unreal/engine/README.md). Build the Development player and stage its content with `cmake --workflow --preset development-staged-game`. Run it with `coj run-staged`, or use **Play Mission** in the editor to launch the current level.
 
-From the staged Win64 binaries directory, run `ioj.exe --level LevelScripts/FleetOverview/FleetOverview.scm`. Add `--exit-when-ready` for a headless launch or `--display-mode windowed --window-size 1280x720` for a window.
+Run `ioj.exe` to open the main menu, or `ioj.exe play LevelScripts/FleetOverview/FleetOverview.scm` to start a level from its authored viewpoint. Common options can appear before or after a subcommand. Use `--exit-when-ready` for a headless readiness check or `--display-mode windowed --window-size 1280x720` for a window.
+
+Use `ioj.exe observe <level> --position X Y Z --orientation PITCH YAW ROLL` to watch from a world position in Unreal units and a rotation in degrees. Each omitted triple defaults to zero. The battle viewer controls the camera and leaves any player ship in the simulation. Mission scoring works as usual.
 
 Set `:observer` in `LevelScripts/Settings/application.scm` to tune movement. Each wheel notch changes speed by `:speed-step`, which is also the minimum speed. Shift multiplies speed by four up to `:max-speed`. The initial speed is 50,000 Unreal units per second, clamped to that range.
 

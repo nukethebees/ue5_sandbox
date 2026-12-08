@@ -40,7 +40,7 @@ using FLevelLoadResult = std::expected<void, FLevelLoadErrors>;
 
 struct FLevelVisualLoad {
     ASpaceGamePlayerController& controller;
-    levels::ControlContext playerless_control_context;
+    levels::ControlContext control_context;
 };
 
 struct FLevelActorLoadRequest {

@@ -1,6 +1,7 @@
 #pragma once
 
 #include "player/run_mode.h"
+#include <ioj/levels/launch_options.h>
 #include <ioj/settings/launch_display_mode.h>
 #include <ioj/settings/screen_resolution.h>
 
@@ -10,12 +11,25 @@
 #include <string>
 
 namespace ioj {
+enum class CliCommand { Menu, Play, Observe };
+
+struct PlayArgs {
+    std::filesystem::path level;
+};
+
+struct ObserveArgs {
+    std::filesystem::path level;
+    levels::ObserverCameraPose camera;
+};
+
 #ifdef IOJ_NATIVE_POLICY_ACTIVE
 #pragma clang diagnostic push
 #pragma clang diagnostic ignored "-Wioj-optional-member"
 #endif
 struct CliArgs {
-    std::filesystem::path level_path;
+    CliCommand command{CliCommand::Menu};
+    PlayArgs play;
+    ObserveArgs observe;
     std::filesystem::path editor_scripts_directory;
     std::filesystem::path user_directory;
     std::filesystem::path startup_trace;

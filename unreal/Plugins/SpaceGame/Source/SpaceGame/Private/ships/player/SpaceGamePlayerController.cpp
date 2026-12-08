@@ -69,7 +69,6 @@ void ASpaceGamePlayerController::initialise_main_menu() {
     set_control_context(levels::ControlContext::None);
     hud_.shutdown();
     hud_.shutdown_benchmark();
-    viewer_speed_ = initial_observer_speed(unreal_endpoint().settings().application.observer);
     if (!modal_ui_.initialise_root(*this, ui_data) || !modal_ui_.show_main_menu()) {
         return;
     }
@@ -180,8 +179,8 @@ void ASpaceGamePlayerController::find_orchestrator() {
 /* **************************************** */
 // Input and presentation callbacks
 /* **************************************** */
-auto ASpaceGamePlayerController::activate_playerless_camera(ACameraActor& camera,
-                                                            levels::ControlContext const context)
+auto ASpaceGamePlayerController::activate_viewer_camera(ACameraActor& camera,
+                                                        levels::ControlContext const context)
     -> bool {
     if (!can_activate_gameplay_control()) {
         return false;
@@ -191,7 +190,7 @@ auto ASpaceGamePlayerController::activate_playerless_camera(ACameraActor& camera
         context != levels::ControlContext::Benchmark) {
         UE_LOG(LogSandboxController,
                Error,
-               TEXT("ASpaceGamePlayerController::activate_playerless_camera: Context must be "
+               TEXT("ASpaceGamePlayerController::activate_viewer_camera: Context must be "
                     "Observer or Benchmark."));
         return false;
     }
@@ -199,7 +198,7 @@ auto ASpaceGamePlayerController::activate_playerless_camera(ACameraActor& camera
     if (IsValid(GetPawn())) {
         UE_LOG(LogSandboxController,
                Error,
-               TEXT("ASpaceGamePlayerController::activate_playerless_camera: Controller still has "
+               TEXT("ASpaceGamePlayerController::activate_viewer_camera: Controller still has "
                     "a pawn."));
         return false;
     }
@@ -216,6 +215,7 @@ auto ASpaceGamePlayerController::activate_playerless_camera(ACameraActor& camera
     }
 
     hud_.shutdown_benchmark();
+    viewer_speed_ = initial_observer_speed(unreal_endpoint().settings().application.observer);
     if (!modal_ui_.initialise_root(*this, ui_data) ||
         !hud_.initialise(
             *this, orchestrator_.Get(), ui_data, levels::ControlContext::Observer, viewer_speed_)) {

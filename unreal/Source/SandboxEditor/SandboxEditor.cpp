@@ -96,7 +96,7 @@ auto launch_staged_level(FString const& level, bool exit_when_ready)
 
     auto const scripts{level_scripts_directory()};
     auto args{FString::Printf(
-        TEXT("--display-mode windowed --editor-scripts \"%s\" --level \"%s\""), *scripts, *level)};
+        TEXT("--display-mode windowed --editor-scripts \"%s\" play \"%s\""), *scripts, *level)};
     if (exit_when_ready) {
         args += TEXT(" --exit-when-ready");
     }

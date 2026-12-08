@@ -41,7 +41,7 @@ class SPACEGAME_API ASpaceGamePlayerController : public APlayerController {
     void present_steering(TOptional<FVector2D> position);
     void Tick(float dt) override;
     void show_main_menu();
-    auto activate_playerless_camera(ACameraActor& camera, levels::ControlContext context) -> bool;
+    auto activate_viewer_camera(ACameraActor& camera, levels::ControlContext context) -> bool;
     auto activate_run_controls() -> bool;
     [[nodiscard]] auto get_active_hud() const -> USimulationHudWidget const* {
         return hud_.get_hud();

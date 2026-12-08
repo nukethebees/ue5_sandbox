@@ -89,12 +89,13 @@ auto run_player(CliArgs args, ApplicationErrors& errors, StartupTimings& timings
         args.editor_scripts_directory = std::filesystem::absolute(args.editor_scripts_directory);
     }
 
-    if (!args.level_path.empty()) {
-        args.level_path = (project_directory / args.level_path).lexically_normal();
-        if (!std::filesystem::is_regular_file(args.level_path)) {
+    if (args.command != CliCommand::Menu) {
+        auto& level_path{args.command == CliCommand::Observe ? args.observe.level
+                                                             : args.play.level};
+        level_path = (project_directory / level_path).lexically_normal();
+        if (!std::filesystem::is_regular_file(level_path)) {
             return std::unexpected{errors.add(
-                LoadLevel,
-                std::format("Level file does not exist: {}", path_to_utf8(args.level_path)))};
+                LoadLevel, std::format("Level file does not exist: {}", path_to_utf8(level_path)))};
         }
     }
 
@@ -201,7 +202,7 @@ auto run_player(CliArgs args, ApplicationErrors& errors, StartupTimings& timings
                             std::move(initial_catalog),
                             args.run_mode};
     timings.mark("Prepare application and input");
-    return application.run(arguments, args.level_path, timings);
+    return application.run(arguments, args, timings);
 }
 }
 }
