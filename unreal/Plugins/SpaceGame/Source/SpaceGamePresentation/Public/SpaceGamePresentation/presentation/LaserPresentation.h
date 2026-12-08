@@ -1,6 +1,7 @@
 #pragma once
 
 #include <ioj/presentation/level_frame.h>
+#include <ioj/settings/spark_settings.h>
 #include <SpaceGamePresentation/entities/TeamColours.h>
 #include <SpaceGamePresentation/presentation/LevelActorSettings.h>
 
@@ -37,7 +38,8 @@ struct SPACEGAMEPRESENTATION_API FLaserPresentation {
     void update_ismc(presentation::LaserView const& lasers);
     void queue_hit_sparks(presentation::laser_hit_details::ConstView impacts,
                           sim::SimTick tick,
-                          std::span<sim::FrameEventCounts const> ticks);
+                          std::span<sim::FrameEventCounts const> ticks,
+                          presentation::SparkBurstStyle const& style);
 
     FLaserProjectileConfig const* actor_config{nullptr};
 

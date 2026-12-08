@@ -30,6 +30,37 @@ struct SparkRendererSettings {
     float maximum_thickness_pixels{12.f};
     float maximum_length_pixels{128.f};
 };
+
+struct SparkScalarRange {
+    static constexpr std::array<std::string_view, 2> member_names{"min", "max"};
+
+    bool operator==(SparkScalarRange const&) const = default;
+
+    float min{0.f};
+    float max{0.f};
+};
+
+struct SparkBurstStyle {
+    static constexpr std::array<std::string_view, 7> member_names{
+        "count",
+        "speed",
+        "lifetime",
+        "size",
+        "intensity",
+        "spread_angle_degrees",
+        "streak_time",
+    };
+
+    bool operator==(SparkBurstStyle const&) const = default;
+
+    std::int32_t count{16};
+    SparkScalarRange speed{3000.f, 10000.f};
+    SparkScalarRange lifetime{0.08f, 0.25f};
+    SparkScalarRange size{4.f, 12.f};
+    float intensity{20.f};
+    float spread_angle_degrees{90.f};
+    float streak_time{0.025f};
+};
 } // namespace ioj::presentation
 namespace ioj::s7 {
 template <>
@@ -43,6 +74,32 @@ struct RecordSchema<presentation::SparkRendererSettings> {
         "minimum-thickness-pixels",
         "maximum-thickness-pixels",
         "maximum-length-pixels",
+    };
+
+    static constexpr bool writable{true};
+};
+
+template <>
+struct RecordSchema<presentation::SparkScalarRange> {
+    static constexpr std::string_view tag{"spark-range"};
+
+    static constexpr std::array<std::string_view, 2> field_names{"min", "max"};
+
+    static constexpr bool writable{true};
+};
+
+template <>
+struct RecordSchema<presentation::SparkBurstStyle> {
+    static constexpr std::string_view tag{"impact-sparks"};
+
+    static constexpr std::array<std::string_view, 7> field_names{
+        "count",
+        "speed",
+        "lifetime",
+        "size",
+        "intensity",
+        "spread-angle-degrees",
+        "streak-time",
     };
 
     static constexpr bool writable{true};

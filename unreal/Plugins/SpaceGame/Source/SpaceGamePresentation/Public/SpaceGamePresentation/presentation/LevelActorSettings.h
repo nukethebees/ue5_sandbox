@@ -2,7 +2,6 @@
 #include <ioj/presentation/entity_overlay_health_maximums.h>
 #include <ioj/settings/settings.h>
 #include <SpaceGamePresentation/presentation/LevelPresentationSettings.h>
-#include <SpaceGameRendering/SparkBurstStyle.h>
 
 #include <SandboxCoreEngine/collision_settings.h>
 
@@ -30,9 +29,6 @@ struct SPACEGAMEPRESENTATION_API FLaserProjectileConfig {
 
     UPROPERTY(EditAnywhere, Category = "Visuals")
     TObjectPtr<UMaterialInterface> material{nullptr};
-
-    UPROPERTY(EditAnywhere, Category = "Visuals|Sparks", meta = (ShowOnlyInnerProperties))
-    FSparkBurstStyle impact_sparks;
 };
 
 USTRUCT(BlueprintType)

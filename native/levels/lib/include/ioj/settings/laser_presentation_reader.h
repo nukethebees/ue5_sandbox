@@ -6,6 +6,7 @@
 #include "ioj/s7/field_constraints.h"
 #include "ioj/s7/record_reader.h"
 #include "ioj/settings/laser_presentation.h"
+#include "ioj/settings/spark_settings_reader.h"
 
 #include <cstddef>
 
@@ -14,7 +15,7 @@ template <>
 struct TypeReader<settings::LaserPresentation> : RecordReader<settings::LaserPresentation> {
     template <std::size_t I>
     static void checks(auto&& check) {
-        if constexpr (I <= 1ULL) {
+        if constexpr (I >= 1ULL && I <= 2ULL) {
             check(constraints::finite);
         }
     }

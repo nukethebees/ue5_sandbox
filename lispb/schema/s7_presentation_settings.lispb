@@ -10,6 +10,21 @@
     (member minimum_thickness_pixels float :initializer 0.75f :finite true :nonnegative true)
     (member maximum_thickness_pixels float :initializer 12.f :finite true :nonnegative true)
     (member maximum_length_pixels float :initializer 128.f :finite true :nonnegative true)
+    (projections (cpp)))
+  (record SparkScalarRange :comparison equality :generate-member-names true
+    :generate-s7-reader true :generate-s7-writer true :s7-tag "spark-range"
+    (member min float :initializer 0.f :finite true :nonnegative true)
+    (member max float :initializer 0.f :finite true :nonnegative true)
+    (projections (cpp)))
+  (record SparkBurstStyle :comparison equality :generate-member-names true
+    :generate-s7-reader true :generate-s7-writer true :s7-tag "impact-sparks"
+    (member count @native_int32 :initializer 16 :nonnegative true)
+    (member speed SparkScalarRange :initializer "3000.f, 10000.f")
+    (member lifetime SparkScalarRange :initializer "0.08f, 0.25f")
+    (member size SparkScalarRange :initializer "4.f, 12.f")
+    (member intensity float :initializer 20.f :finite true :nonnegative true)
+    (member spread_angle_degrees float :initializer 90.f :finite true :minimum 0 :maximum 180)
+    (member streak_time float :initializer 0.025f :finite true :nonnegative true)
     (projections (cpp))))
 
 (module presentation_space_dust
@@ -106,6 +121,7 @@
   (record LaserPresentation :comparison equality
     :generate-member-names true
     :generate-s7-reader true :generate-s7-writer true :s7-tag "laser-projectiles-presentation"
+    (member impact_sparks ioj::presentation::SparkBurstStyle :initializer "")
     (member min_cull_distance float :initializer 0.f :finite true)
     (member max_cull_distance float :initializer 50000.f :finite true)
     (projections (cpp))))

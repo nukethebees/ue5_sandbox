@@ -128,12 +128,12 @@ void FLaserPresentation::fill_chunk(presentation::LaserView const& lasers,
 
 void FLaserPresentation::queue_hit_sparks(presentation::laser_hit_details::ConstView impacts,
                                           sim::SimTick tick,
-                                          std::span<sim::FrameEventCounts const> ticks) {
-    if (actor_config->impact_sparks.count <= 0) {
+                                          std::span<sim::FrameEventCounts const> ticks,
+                                          presentation::SparkBurstStyle const& style) {
+    if (style.count <= 0) {
         return;
     }
 
-    auto const& style{actor_config->impact_sparks};
     auto const locations{impacts.locations};
     auto const sources{impacts.sources};
     auto const directions{impacts.emission_directions};
@@ -152,7 +152,7 @@ void FLaserPresentation::queue_hit_sparks(presentation::laser_hit_details::Const
                         .seed = SpaceGame::LaserPresentation::Private::make_seed(
                             tick, location, static_cast<int32>(index - first)),
                     },
-                .style = style.to_native(),
+                .style = style,
             });
         }
         first = counts.impacts;

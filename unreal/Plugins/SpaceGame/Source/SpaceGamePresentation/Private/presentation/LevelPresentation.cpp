@@ -77,7 +77,10 @@ void FLevelPresentation::tick(float const dt, presentation::LevelFrame const& fr
     turrets.trigger_death_effects(events.victims, events.death_locations);
     capital_ship_fighters.update_visual_data(frame.fighters(), frame.fighter_aim);
     lasers.update_ismc(frame.lasers);
-    lasers.queue_hit_sparks(events.impacts, events.base_tick, events.ticks);
+    lasers.queue_hit_sparks(events.impacts,
+                            events.base_tick,
+                            events.ticks,
+                            config.presentation.laser_projectiles.impact_sparks);
     capital_ships.validate_array_sizes(static_cast<int32>(frame.capitals().num()));
     turrets.validate_array_sizes(static_cast<int32>(frame.turrets().num()));
     lasers.end_tick_presentation();

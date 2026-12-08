@@ -27,4 +27,30 @@ struct TypeReader<presentation::SparkRendererSettings>
     }
 };
 
+template <>
+struct TypeReader<presentation::SparkScalarRange> : RecordReader<presentation::SparkScalarRange> {
+    template <std::size_t I>
+    static void checks(auto&& check) {
+        if constexpr (I <= 1ULL) {
+            check(constraints::nonnegative, constraints::finite);
+        }
+    }
+};
+
+template <>
+struct TypeReader<presentation::SparkBurstStyle> : RecordReader<presentation::SparkBurstStyle> {
+    template <std::size_t I>
+    static void checks(auto&& check) {
+        if constexpr (I == 0ULL) {
+            check(constraints::nonnegative);
+        }
+        if constexpr (I == 4ULL || I == 6ULL) {
+            check(constraints::nonnegative, constraints::finite);
+        }
+        if constexpr (I == 5ULL) {
+            check(constraints::finite, constraints::minimum(0ULL), constraints::maximum(180ULL));
+        }
+    }
+};
+
 } // namespace ioj::s7

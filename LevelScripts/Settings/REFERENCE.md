@@ -279,6 +279,7 @@
 
 | Member | Type | Enum values |
 | --- | --- | --- |
+| `:impact-sparks` | `SparkBurstStyle` | |
 | `:min-cull-distance` | `float` | |
 | `:max-cull-distance` | `float` | |
 
@@ -410,6 +411,18 @@
 | `:maximum-streak-pixels` | `float` | |
 | `:volume-edge-fade-fraction` | `float` | |
 
+## `impact-sparks`
+
+| Member | Type | Enum values |
+| --- | --- | --- |
+| `:count` | `native_int32` | |
+| `:speed` | `SparkScalarRange` | |
+| `:lifetime` | `SparkScalarRange` | |
+| `:size` | `SparkScalarRange` | |
+| `:intensity` | `float` | |
+| `:spread-angle-degrees` | `float` | |
+| `:streak-time` | `float` | |
+
 ## `soft-target`
 
 | Member | Type | Enum values |
@@ -429,3 +442,10 @@
 | `:pulse-opacity-boost` | `float` | |
 | `:pulse-duration` | `settings_nonnegative_float` | |
 | `:fade-out-duration` | `settings_nonnegative_float` | |
+
+## `spark-range`
+
+| Member | Type | Enum values |
+| --- | --- | --- |
+| `:min` | `float` | |
+| `:max` | `float` | |

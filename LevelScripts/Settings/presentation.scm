@@ -55,6 +55,14 @@
           :volume-edge-fade-fraction 0.15)
         :boost-effect-colour-intensity 75)
       :laser-projectiles (laser-projectiles-presentation
+        :impact-sparks (impact-sparks
+          :count 16
+          :speed (spark-range :min (q 30 m/s) :max (q 100 m/s))
+          :lifetime (spark-range :min (q 80 ms) :max (q 250 ms))
+          :size (spark-range :min (q 4 cm) :max (q 12 cm))
+          :intensity 20
+          :spread-angle-degrees 90
+          :streak-time (q 25 ms))
         :min-cull-distance 0
         :max-cull-distance 50000)
       :capital-ships (capital-ships-presentation

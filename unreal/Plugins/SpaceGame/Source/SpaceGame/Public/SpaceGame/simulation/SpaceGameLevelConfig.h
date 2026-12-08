@@ -4,7 +4,6 @@
 #include <ioj/settings/presentation.h>
 #include <SpaceGamePresentation/presentation/LevelActorSettings.h>
 #include <SpaceGamePresentation/presentation/LevelPresentationSettings.h>
-#include <SpaceGameRendering/SparkBurstStyle.h>
 
 #include <CoreMinimal.h>
 #include <Engine/DataAsset.h>
