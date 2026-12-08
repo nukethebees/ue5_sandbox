@@ -363,12 +363,12 @@ TEST_CLASS(S7LevelAuthoring, "Sandbox.UnitTests")
             CastChecked<ioj::ATestCapitalShipProxy>(binding(document, TEXT("capital"))->actor);
         turret =
             CastChecked<ioj::ATestStaticTurretsProxy>(binding(document, TEXT("turret"))->actor);
-        TestRunner->TestEqual(TEXT("Rebuilt capital uses the root Red folder"),
+        TestRunner->TestEqual(TEXT("Rebuilt capital uses its team and archetype folder"),
                               capital->GetFolderPath(),
-                              FName{TEXT("Red")});
-        TestRunner->TestEqual(TEXT("Rebuilt turret uses the root Blue folder"),
+                              FName{TEXT("Red/CapitalShip")});
+        TestRunner->TestEqual(TEXT("Rebuilt turret uses its team and archetype folder"),
                               turret->GetFolderPath(),
-                              FName{TEXT("Blue")});
+                              FName{TEXT("Blue/StaticTurret")});
         TestRunner->TestTrue(TEXT("Import restores capital properties on the proxy"),
                              capital->health == 456 && capital->initial_spawn_delay == 7.25f &&
                                  capital->spawn_cooldown == 9.5f &&

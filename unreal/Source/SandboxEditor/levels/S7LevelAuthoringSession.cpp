@@ -945,8 +945,9 @@ auto import_s7_level(ULevel& level, AS7LevelAuthoringDocument& document, Rebuild
         actor->RerunConstructionScripts();
         actor->PostEditMove(true);
         restore_s7_actor_name(*actor, name, previous_actors.FindRef(name));
-        actor->SetFolderPath(
-            FName{StaticEnum<ETestTeam>()->GetNameStringByValue(std::to_underlying(team))});
+        auto const folder{StaticEnum<ETestTeam>()->GetNameStringByValue(std::to_underlying(team)) /
+                          to_fstring(levels::to_string(entity.archetype))};
+        actor->SetFolderPath(FName{*folder});
         bindings.Add({.id = name, .actor = actor});
     }
 
