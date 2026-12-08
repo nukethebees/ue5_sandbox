@@ -171,27 +171,27 @@ namespace ioj {
 auto make_collision_grid_lines(sim::collision::CollisionGridSpec const grid)
     -> TArray<FCollisionGridLine> {
     TArray<FCollisionGridLine> lines;
-    auto const min{-FVector{to_unreal(sim::collision::grid_half_size(grid))}};
+    constexpr int divisions{4};
+    lines.Reserve(12 * divisions);
+    auto const extent{FVector{to_unreal(sim::collision::grid_half_size(grid))}};
     for (int axis{}; axis < 3; ++axis) {
         auto const u{(axis + 1) % 3};
         auto const v{(axis + 2) % 3};
-        auto const width{grid.dimensions[u]};
-        auto const height{grid.dimensions[v]};
         auto const add_line{[&](int column, int row) {
-            auto start{min};
-            start[u] += static_cast<double>(column) * grid.cell_dimensions[u];
-            start[v] += static_cast<double>(row) * grid.cell_dimensions[v];
+            auto start{-extent};
+            start[u] += (2.0 * extent[u] / divisions) * column;
+            start[v] += (2.0 * extent[v] / divisions) * row;
             auto end{start};
-            end[axis] = -min[axis];
+            end[axis] = extent[axis];
             lines.Add({start, end});
         }};
-        for (int column{}; column <= width; ++column) {
+        for (int column{}; column <= divisions; ++column) {
             add_line(column, 0);
-            add_line(column, height);
+            add_line(column, divisions);
         }
-        for (int row{1}; row < height; ++row) {
+        for (int row{1}; row < divisions; ++row) {
             add_line(0, row);
-            add_line(width, row);
+            add_line(divisions, row);
         }
     }
     return lines;
