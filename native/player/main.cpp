@@ -97,7 +97,7 @@ auto run_player(CliArgs args, ApplicationErrors& errors, StartupTimings& timings
 
     CliOutputFile benchmark_output{nullptr, &std::fclose};
     if (args.command == CliCommand::Benchmark) {
-        auto output{open_benchmark_output(true)};
+        auto output{open_benchmark_output(args.launch_display_mode != LaunchDisplayMode::Headless)};
         if (!output) {
             return std::unexpected{errors.add(LocateFiles, std::move(output.error()))};
         }
@@ -106,6 +106,12 @@ auto run_player(CliArgs args, ApplicationErrors& errors, StartupTimings& timings
         auto& path{args.benchmark.level_path};
         path = std::filesystem::is_regular_file(path) ? std::filesystem::absolute(path)
                                                       : project_directory / path;
+        if (args.launch_display_mode == LaunchDisplayMode::Headless) {
+            if (simulation_benchmark::run_headless(args.benchmark) != 0) {
+                return std::unexpected{errors.add(LoadLevel, "Headless benchmark failed")};
+            }
+            return {};
+        }
     } else if (args.command != CliCommand::Menu) {
         auto& level_path{args.command == CliCommand::Observe ? args.observe.level
                                                              : args.play.level};

@@ -28,7 +28,7 @@ For Unreal instance runs, enable `SandboxISMCLab` in the [Unreal project](../unr
 
 ## Benchmark the game
 
-Use `ioj.exe benchmark --level <path> --seconds <N>` in a staged game. Choose `--display-mode windowed` or `borderless` to measure the rendered battle. Durations are simulated seconds, rounded up to whole ticks after warmup. Each measured run writes one JSON result to standard output.
+Use `ioj.exe benchmark --level <path> --seconds <N>` in a staged game. Choose `--display-mode windowed` or `borderless` to measure the rendered battle. Choose `headless` to run the fixed-step simulation. Durations are simulated seconds, rounded up to whole ticks after warmup. Each measured run writes one JSON result to standard output.
 
 ## Capture a native Tracy trace
 
