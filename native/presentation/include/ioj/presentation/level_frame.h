@@ -114,7 +114,7 @@ struct LevelFrame {
     LevelStatus status;
     std::array<AgentDisplayBatch, 4> agents;
     QuaternionColumns capital_rotations;
-    vectors3f::ConstView fighter_aim;
+    QuaternionColumns fighter_rotations;
     TargetView fighter_targets;
     QuaternionColumns turret_rotations;
     TargetView turret_targets;

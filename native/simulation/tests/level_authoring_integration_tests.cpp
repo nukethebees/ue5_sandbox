@@ -1,6 +1,7 @@
 #include "../../level_authoring/tests/module_fixture.h"
 #include "support/simulation_test_support.h"
 #include <ioj/levels/authoring/definition_reader.h>
+#include <ioj/quaternion.h>
 #include <ioj/sim/entities/entity_ledger.h>
 #include <ioj/sim/infrastructure/economy.h>
 #include <ioj/sim/infrastructure/entities.h>
@@ -60,11 +61,9 @@ void expect_fighter_kill_from_objective(std::string_view const win_condition) {
     auto const fighters{simulation.fighters().entities()};
     ASSERT_EQ(fighters.num(), 1);
     auto const fighter{fighters.entity_ids()[0]};
-    auto const aim{fighters.view_aim_directions().resolve()[0]};
-    ASSERT_GT(size_squared(aim), 0.);
     auto const orientation{
         simulation.entity_tables().orientations.const_view<EntityType::Fighter>()[fighter]};
-    EXPECT_NEAR(dot(rotate_vector(orientation, {1., 0., 0.}), normalized(aim)), 1., 0.0001);
+    EXPECT_NEAR(dot(orientation, orientation), 1.f, 0.0001f);
     EXPECT_EQ(fighters.teams()[0], Team::Blue);
     auto const& ledger{simulation.entity_ledger()};
     EXPECT_EQ(ledger.issued_counts()[EntityType::Fighter], 1);

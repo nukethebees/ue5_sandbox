@@ -80,7 +80,7 @@ struct Sim {
     // Movement
     /* **************************************** */
     void update_velocities(EntityStorage::CompactView fighters, float dt);
-    void update_facing(EntityStorage::CompactView fighters);
+    void rotate(EntityStorage::CompactView fighters, float dt);
     void update_navigation_steering(ThinkingInputs const inputs);
     void collect_navigation_updates(NavigationScratch& scratch);
     void update_separation_observations(NavigationScratch& scratch, ThinkingInputs const inputs);
@@ -103,6 +103,7 @@ struct Sim {
     // Combat
     /* **************************************** */
     void handle_firing(EntityStorage::CompactView data, ThinkingInputs const inputs);
+    void emit_lasers(EntityStorage::CompactView data, ActionInputs inputs);
 
     /* **************************************** */
     // Spawning

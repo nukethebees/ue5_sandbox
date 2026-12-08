@@ -1,6 +1,5 @@
 #pragma once
 #include "simulation_clock.h"
-#include <ioj/column_math.h>
 #include <ioj/rotator_math.h>
 #include <ioj/sim/capital_ships/capital_entity_data.h>
 #include <ioj/sim/collision/collision_grid_entities.h>
@@ -36,9 +35,6 @@ struct CollisionAgentStorage {
             storage.add_defaulted(1);
             auto const out{storage.view()};
             out.entity_ids()[row] = id;
-            if constexpr (Type == EntityType::Fighter) {
-                set_vector(out.view_aim_directions(), row, forward_direction(rotation));
-            }
             health_table.initialise_entities<Type>({&id, 1}, health);
             out.teams()[row] = team;
         };
@@ -73,8 +69,7 @@ struct CollisionAgentStorage {
 
     void set(EntityId id, Vector3f location, Rotator3f rotation, Health::value_type health_value) {
         Health const health{health_value};
-        auto const row{find_row(id)};
-        assert(row != EntityInstanceHandle::invalid_value);
+        assert(find_row(id) != EntityInstanceHandle::invalid_value);
         entity_tables.locations.view(id.entity_type()).set(id, location);
         entity_tables.orientations.view(id.entity_type()).set(id, to_quaternion(rotation));
         switch (id.entity_type()) {
@@ -83,8 +78,6 @@ struct CollisionAgentStorage {
                 break;
             }
             case EntityType::Fighter: {
-                auto out{fighters.view()};
-                set_vector(out.view_aim_directions(), row, forward_direction(rotation));
                 health_table.view<EntityType::Fighter>().set_health(id, health);
                 break;
             }

@@ -186,7 +186,7 @@ FLevelPresentation::FLevelPresentation(FLevelPresentationComponents const& compo
     update_beams(frame);
     capital_ships.begin_play_presentation(frame.capitals(), frame.capital_rotations);
     capital_ship_fighters.begin_play_presentation(
-        frame.fighters(), frame.fighter_aim, frame.fighter_targets);
+        frame.fighters(), frame.fighter_rotations, frame.fighter_targets);
     turrets.begin_play_presentation(frame.turrets(), frame.turret_rotations);
     lasers.begin_play_presentation(frame.lasers, config.laser_instance_reserve);
 }
@@ -466,7 +466,7 @@ void FLevelPresentation::tick(float const dt, presentation::LevelFrame const& fr
     turrets.update_visual_data(events.turret_changes);
     {
         SANDBOX_TRACE_SCOPE("UE fighters");
-        capital_ship_fighters.update_visual_data(frame.fighters(), frame.fighter_aim);
+        capital_ship_fighters.update_visual_data(frame.fighters(), frame.fighter_rotations);
     }
     {
         SANDBOX_TRACE_SCOPE("UE lasers");

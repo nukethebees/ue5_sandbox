@@ -1,6 +1,6 @@
 #include "SpaceGamePresentation/presentation/FighterPresentation.h"
 
-#include <ioj/column_math.h>
+#include "InstanceOrientation.h"
 #include <SpaceGameSimulation/support/logging/SandboxLogCategories.h>
 
 #include <SandboxCoreEngine/uobject_utils.h>
@@ -25,10 +25,9 @@ void FFighterPresentation::clear_runtime_state_presentation() {
     instances->clear_instances();
 }
 
-void
-    FFighterPresentation::begin_play_presentation(presentation::AgentDisplayBatch const& entities,
-                                                  presentation::vectors3f::ConstView aim_directions,
-                                                  presentation::TargetView const& target_view) {
+void FFighterPresentation::begin_play_presentation(presentation::AgentDisplayBatch const& entities,
+                                                   presentation::QuaternionColumns const& rotations,
+                                                   presentation::TargetView const& target_view) {
     TRACE_CPUPROFILER_EVENT_SCOPE(Sandbox::FFighterPresentation::begin_play_presentation);
 
     if (!actor_config) {
@@ -42,14 +41,14 @@ void
 
     debug_drawer = actor_config->debug_drawer;
     debug_drawer.world = instances->GetWorld();
-    update_visual_data(entities, aim_directions);
+    update_visual_data(entities, rotations);
     commit_visual_data(entities.locations, target_view);
 }
 
 void FFighterPresentation::update_visual_data(presentation::AgentDisplayBatch const& entities,
-                                              presentation::vectors3f::ConstView aim_directions) {
+                                              presentation::QuaternionColumns const& rotations) {
     TRACE_CPUPROFILER_EVENT_SCOPE(Sandbox::FFighterPresentation::update_visual_data);
-    update_ismc(entities, aim_directions);
+    update_ismc(entities, rotations);
 }
 
 void FFighterPresentation::commit_visual_data(presentation::vectors3f::ConstView locations,
@@ -74,7 +73,7 @@ void FFighterPresentation::configure_ismc() {
 }
 
 void FFighterPresentation::update_ismc(presentation::AgentDisplayBatch const& entities,
-                                       presentation::vectors3f::ConstView aim_directions) {
+                                       presentation::QuaternionColumns const& rotations) {
     TRACE_CPUPROFILER_EVENT_SCOPE(Sandbox::FFighterPresentation::update_ismc);
 
     auto const count{static_cast<int32>(entities.num())};
@@ -88,7 +87,7 @@ void FFighterPresentation::update_ismc(presentation::AgentDisplayBatch const& en
     instances->set_instances(
         visible_indices_.Num(),
         ESandboxISMCParallelism::Auto,
-        [this, &entities, aim_directions](FSandboxISMCInstanceChunkWriter& chunk) {
+        [this, &entities, &rotations](FSandboxISMCInstanceChunkWriter& chunk) {
             auto const first_index{chunk.first_index()};
             auto const chunk_count{chunk.num()};
             auto const locations{entities.locations};
@@ -100,12 +99,8 @@ void FFighterPresentation::update_ismc(presentation::AgentDisplayBatch const& en
             transform_rotations.SetNumUninitialized(chunk.num());
             for (int32 local_index{0}; local_index < chunk_count; ++local_index) {
                 auto const index{visible_indices_[first_index + local_index]};
-                auto const position{to_unreal(locations[index])};
-                FVector const direction{to_unreal(aim_directions[index])};
-                auto const rotation{
-                    FQuat4f{FQuat::FindBetweenNormals(FVector::ForwardVector, direction)}};
-                transform_positions[local_index] = position;
-                transform_rotations[local_index] = rotation;
+                transform_positions[local_index] = to_unreal(locations[index]);
+                transform_rotations[local_index] = instance_orientation<FQuat4f>(rotations, index);
 
                 auto custom_data{chunk.custom_data(local_index)};
                 auto const& colour{team_colours_[teams[index]]};

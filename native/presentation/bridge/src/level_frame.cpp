@@ -171,7 +171,7 @@ auto level_frame(sim::LevelSim const& level) -> presentation::LevelFrame {
                      health.const_view<RepairCraft>(),
                      repairs.teams()}}},
         .capital_rotations = tables.orientations.rows(CapitalShip),
-        .fighter_aim = vectors(fighters.view_aim_directions()),
+        .fighter_rotations = tables.orientations.rows(Fighter),
         .fighter_targets = {fighters.target_ids(), vectors(fighters.view_target_locations())},
         .turret_rotations = tables.orientations.rows(Turret),
         .turret_targets = {turrets.target_ids(), vectors(turrets.view_target_locations())},

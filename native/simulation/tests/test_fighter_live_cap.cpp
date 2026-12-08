@@ -1,5 +1,6 @@
 #include "support/simulation_checks.h"
 #include "support/simulation_test_support.h"
+#include <ioj/quaternion.h>
 #include <ioj/sim/damage_queue.h>
 #include <ioj/sim/entities/health.h>
 #include <ioj/sim/levels/level_sim.h>
@@ -156,8 +157,10 @@ TEST(FighterLiveCap, TeamPartitionsAndRemainders) {
     EXPECT_EQ(placed.entity_ids()[0], LevelSimTestAccess::level_entity_ids(mixed_sim)[1]);
     EXPECT_EQ(mixed_sim.entity_tables().locations.rows(EntityType::Fighter)[1],
               (Vector3f{2000.f, 1000.f, 0.f}));
-    EXPECT_NEAR(vector_at(placed.view_aim_directions(), 0).y(), 1.f, 1e-5f);
     auto const placed_id{placed.entity_ids()[0]};
+    auto const orientation{
+        mixed_sim.entity_tables().orientations.const_view<EntityType::Fighter>()[placed_id]};
+    EXPECT_NEAR(rotate_vector(orientation, {1.f, 0.f, 0.f}).y(), 1.f, 1e-5f);
     start_and_tick(mixed_sim);
     ASSERT_EQ(mixed_sim.fighters().num_instances(), 5);
     auto const launched_id{mixed_sim.fighters().entities().entity_ids()[3]};

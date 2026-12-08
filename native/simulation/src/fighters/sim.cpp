@@ -38,6 +38,31 @@
 
 namespace ioj::sim::fighters {
 
+static auto desired_orientation_columns(FighterEntityData::CompactView fighters) {
+    return std::array{fighters.desired_orientation_x(),
+                      fighters.desired_orientation_y(),
+                      fighters.desired_orientation_z(),
+                      fighters.desired_orientation_w()};
+}
+
+template <typename Scalar>
+static auto quaternion_at(std::array<std::span<Scalar>, 4> const& columns, std::uint32_t row)
+    -> Quaternion4f {
+    return {columns[0][row], columns[1][row], columns[2][row], columns[3][row]};
+}
+
+static void set_quaternion(std::array<std::span<float>, 4> const& columns,
+                           std::uint32_t row,
+                           Quaternion4f rotation) {
+    for (std::size_t axis{}; axis < columns.size(); ++axis) {
+        columns[axis][row] = rotation[axis];
+    }
+}
+
+static auto nose_direction(Quaternion4f orientation) -> Vector3f {
+    return rotate_vector(orientation, Vector3f{1.f, 0.f, 0.f});
+}
+
 static auto is_instruction_complete(tasks::Instruction const instruction,
                                     EntityLookupTables const& lookups) -> bool {
     switch (instruction.kind()) {
@@ -132,7 +157,6 @@ auto Sim::spawn(FighterSpawnQueue::CompactConstView const spawns, PreparationInp
                       AvoidanceChoice{AvoidanceChoice::DirectMovement});
     std::ranges::fill(new_data.navigation_update_countdowns_periods(), navigation_period);
 
-    copy_vectors(new_data.view_aim_directions().resolve(), spawns.view_directions().resolve());
     auto const refs{spawns.entity_indices()};
     auto const launched{new_data.carrier_launched()};
     auto const teams{new_data.teams()};
@@ -343,18 +367,16 @@ void Sim::plan_movement(ThinkingInputs const inputs) {
         config_.settings.laser.projectile_speed);
 
     auto const dt{static_cast<float>(inputs.clock.tick_period())};
-    auto const turn_fraction{std::min(1.f, config_.settings.turn_speed_unitless * dt)};
     auto const target_ids{data.target_ids()};
     auto const choices{data.avoidance_choice_indices()};
-    auto const aim_directions{data.view_aim_directions().resolve()};
+    auto const orientations{tables_.orientations.rows(EntityType::Fighter)};
+    auto const desired_orientations{desired_orientation_columns(data)};
     auto const desired_aim{data.view_desired_aiming_directions().resolve()};
-    auto const planned_aim{data.view_planned_aim_directions().resolve()};
     auto const move_distances{data.move_distances()};
     auto const max_move_distance{config_.settings.speed * dt};
     auto const target_distance_sq{data.target_distance_sq()};
     for (std::uint32_t index{}; index < count; ++index) {
-        auto const current_aim{vector_at(aim_directions, index)};
-        auto desired_direction{current_aim};
+        Vector3f desired_direction{};
         if (target_ids[index].is_valid()) {
             auto const intercept{vector_at(target_locations, index) +
                                  vector_at(target_velocities, index) * intercept_times[index]};
@@ -366,8 +388,10 @@ void Sim::plan_movement(ThinkingInputs const inputs) {
         if (is_avoidance_direction_choice(choices[index].value())) {
             desired_direction = vector_at(movement_directions, index);
         }
-        set_vector(
-            planned_aim, index, current_aim + (desired_direction - current_aim) * turn_fraction);
+        auto const desired_orientation{desired_direction == Vector3f{}
+                                           ? quaternion_at(orientations, index)
+                                           : quaternion_from_forward(desired_direction)};
+        set_quaternion(desired_orientations, index, desired_orientation);
         move_distances[index] = std::min(move_distances[index], max_move_distance);
         auto const next_location{vector_at(locations, index) +
                                  vector_at(movement_directions, index) * move_distances[index]};
@@ -385,8 +409,11 @@ void Sim::apply_movement(ActionInputs const inputs) {
     SANDBOX_PROFILE_SCOPE("fighters::Sim::apply_movement");
     auto const data{entities_.view()};
     update_velocities(data, inputs.dt);
-    update_facing(data);
+    emit_lasers(data, inputs);
+    rotate(data, inputs.dt);
+}
 
+void Sim::emit_lasers(EntityStorage::CompactView data, ActionInputs const inputs) {
     auto const pending_fire_indices{inputs.pending_fire_indices};
     auto const fire_count{static_cast<std::uint32_t>(pending_fire_indices.size())};
     auto const requests{inputs.laser_simulation.append_spawn_requests(fire_count)};
@@ -405,13 +432,13 @@ void Sim::apply_movement(ActionInputs const inputs) {
     auto const locations{tables_.locations.rows(EntityType::Fighter)};
     auto const velocities{tables_.velocities.rows(EntityType::Fighter)};
     auto const teams{data.teams()};
-    auto const aim_directions{data.view_aim_directions().resolve()};
+    auto const orientations{tables_.orientations.rows(EntityType::Fighter)};
     auto const entity_ids{data.entity_ids()};
 
     SANDBOX_PROFILE_SCOPE("fighters::Sim::apply_movement / write laser requests");
     for (std::uint32_t row{}; row < fire_count; ++row) {
         auto const index{pending_fire_indices[row]};
-        auto const direction{vector_at(aim_directions, index)};
+        auto const direction{nose_direction(quaternion_at(orientations, index))};
         auto const velocity{velocities[index]};
         set_vector(laser_locations,
                    row,
@@ -467,25 +494,17 @@ void Sim::update_velocities(EntityStorage::CompactView fighters, float const dt)
         velocities.set(index, directions[index] * (move_distances[index] / dt));
     }
 }
-void Sim::update_facing(EntityStorage::CompactView fighters) {
-    SANDBOX_PROFILE_SCOPE("fighters::Sim::update_facing");
+void Sim::rotate(EntityStorage::CompactView fighters, float const dt) {
+    SANDBOX_PROFILE_SCOPE("fighters::Sim::rotate");
     auto const count{fighters.num()};
     auto const orientations{tables_.orientations.view<EntityType::Fighter>().columns};
-    auto const aim_directions{fighters.view_aim_directions().resolve()};
-    auto const planned_directions{fighters.view_planned_aim_directions().resolve()};
-
+    auto const desired{desired_orientation_columns(fighters)};
+    auto const fraction{std::min(1.f, config_.settings.turn_speed_unitless * dt)};
     for (std::uint32_t index{}; index < count; ++index) {
-        auto const current_aim{vector_at(aim_directions, index)};
-        auto const planned_aim{vector_at(planned_directions, index)};
-        if (planned_aim != current_aim && planned_aim != Vector3f{}) {
-            auto const rotation{to_quaternion(direction_to_rotation(planned_aim))};
-            for (std::size_t axis{}; axis < orientations.size(); ++axis) {
-                orientations[axis][index] = rotation[axis];
-            }
-        }
+        auto const current{quaternion_at(orientations, index)};
+        set_quaternion(
+            orientations, index, slerp_shortest(current, quaternion_at(desired, index), fraction));
     }
-
-    copy_vectors(aim_directions, planned_directions.const_view());
 }
 void Sim::update_navigation_steering(ThinkingInputs const inputs) {
     auto* const scratch_resource{&inputs.scratch_resource};
@@ -1014,7 +1033,6 @@ void Sim::handle_firing(EntityStorage::CompactView data, ThinkingInputs const in
     auto const aim_threshold{config_.settings.fire_dot_product_threshold};
     auto const laser_max_distance{config_.settings.laser.max_distance};
     auto const laser_max_distance_sq{laser_max_distance * laser_max_distance};
-    FrameArray<float> aiming_dot_products{scratch_resource};
     FrameArray<std::uint32_t> can_fire{scratch_resource};
     Vectors3f line_of_sight_starts{*scratch_resource};
     Vectors3f line_of_sight_ends{*scratch_resource};
@@ -1024,17 +1042,8 @@ void Sim::handle_firing(EntityStorage::CompactView data, ThinkingInputs const in
     auto const los_check_buffer{config_.settings.los_check_buffer};
     TickCountdownView<std::int16_t> const cooldowns{
         std::span<std::int16_t>{data.attack_cooldowns()}, config_.attack_retry_cooldown_ticks};
-    aiming_dot_products.set_num(n_ships);
-    auto const planned_aim_directions{data.view_planned_aim_directions().resolve()};
+    auto const orientations{tables_.orientations.rows(EntityType::Fighter)};
     auto const desired_aiming_directions{data.view_desired_aiming_directions().resolve()};
-    native_math::dot_product_vector(aiming_dot_products.data(),
-                                    planned_aim_directions.xs().data(),
-                                    planned_aim_directions.ys().data(),
-                                    planned_aim_directions.zs().data(),
-                                    desired_aiming_directions.xs().data(),
-                                    desired_aiming_directions.ys().data(),
-                                    desired_aiming_directions.zs().data(),
-                                    n_ships);
 
     auto const target_distance_sq{data.target_distance_sq()};
     auto const target_ids{data.target_ids()};
@@ -1046,15 +1055,17 @@ void Sim::handle_firing(EntityStorage::CompactView data, ThinkingInputs const in
             continue;
         }
         if (target_distance_sq[element] > laser_max_distance_sq ||
-            !target_ids[element].is_valid() || aiming_dot_products[index] < aim_threshold) {
+            !target_ids[element].is_valid()) {
             cooldowns.restart_counter(element);
             continue;
         }
 
-        can_fire.add(index);
+        auto const nose{nose_direction(quaternion_at(orientations, index))};
+        if (dot(nose, vector_at(desired_aiming_directions, index)) >= aim_threshold) {
+            can_fire.add(index);
+        }
     }
 
-    auto const planned_directions{data.view_planned_aim_directions().resolve()};
     auto const target_radii{data.target_radii()};
     auto const entity_ids{data.entity_ids()};
     auto const target_locations{data.view_target_locations().resolve()};
@@ -1066,7 +1077,7 @@ void Sim::handle_firing(EntityStorage::CompactView data, ThinkingInputs const in
     for (std::uint32_t index{}; index < firing_count; ++index) {
         auto const fighter_index{can_fire[index]};
         auto const element{static_cast<std::size_t>(fighter_index)};
-        auto const direction{vector_at(planned_directions, fighter_index)};
+        auto const direction{nose_direction(quaternion_at(orientations, fighter_index))};
         auto const end_offset{los_check_buffer + target_radii[element]};
         firing_ignored_entities[index] = entity_ids[element];
         line_of_sight_starts.set(index,
