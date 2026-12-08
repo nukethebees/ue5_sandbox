@@ -2,14 +2,17 @@
 
 #include "SandboxEditor/levels/S7LevelAuthoringDocument.h"
 #include "SandboxEditor/levels/S7LevelAuthoringMode.h"
+#include <SpaceGamePresentation/entities/TestTeamConversion.h>
 
 #include <SandboxUI/slate/SlateSlots.h>
 
+#include <Framework/MultiBox/MultiBoxBuilder.h>
 #include <IDetailsView.h>
 #include <Modules/ModuleManager.h>
 #include <PropertyEditorModule.h>
 #include <Widgets/Input/SButton.h>
 #include <Widgets/Input/SCheckBox.h>
+#include <Widgets/Input/SComboButton.h>
 #include <Widgets/Input/SEditableTextBox.h>
 #include <Widgets/Layout/SBox.h>
 #include <Widgets/Layout/SScrollBox.h>
@@ -55,10 +58,31 @@ void FS7LevelAuthoringModeToolkit::Init(TSharedPtr<IToolkitHost> const& toolkit_
         LOCTEXT("ShowBoundsTip",
                 "Draw placed entity boxes in the editor and live collision boxes during Play."),
         &ioj::FCollisionOverlayVisibility::bounds)};
+    auto selected_team{
+        SNew(SComboButton)
+            .IsEnabled_Lambda(
+                [mode = mode_] { return mode.IsValid() && mode->has_selected_proxy(); })
+            .OnGetMenuContent_Lambda([mode = mode_] {
+                FMenuBuilder menu{true, nullptr};
+                for (auto const team : ioj::EnumTraits<ioj::Team>::values) {
+                    auto const value{ioj::to_unreal(team)};
+                    menu.AddMenuEntry(StaticEnum<ioj::ETestTeam>()->GetDisplayNameTextByValue(
+                                          static_cast<int64>(value)),
+                                      FText{},
+                                      FSlateIcon{},
+                                      FUIAction{FExecuteAction::CreateLambda([mode, value] {
+                                          if (mode.IsValid()) {
+                                              mode->set_selected_team(value);
+                                          }
+                                      })});
+                }
+                return menu.MakeWidget();
+            })
+            .ButtonContent()[SNew(STextBlock).Text(LOCTEXT("SelectionTeam", "Set Selected Team"))]};
     content_ =
         SNew(SScrollBox) +
         SScrollBox::Slot()[SlateGenerated::FS7LevelAuthoringModeToolkitBuilder{*this}.BuildRoot(
-            details_.ToSharedRef(), grid, bounds)];
+            details_.ToSharedRef(), grid, bounds, selected_team)];
 
     refresh();
 }

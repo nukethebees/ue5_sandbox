@@ -12,7 +12,7 @@
 
 (widget-class FS7LevelAuthoringModeToolkit
   (function BuildRoot
-    (params (existing details) (existing grid) (existing bounds))
+    (params (existing details) (existing grid) (existing bounds) (existing selection))
     (vbox
       (auto :padding 2
         (vbox
@@ -37,6 +37,7 @@
             (authoring-action "Unlink" "Unlink Script"
               (loc "FS7LevelAuthoringModeToolkit" "UnlinkTooltip" "Detach the script from this map and keep the script files and actors.") unlink_script))
           (authoring-row (existing grid) (existing bounds))
+          (auto :padding 2 (existing selection))
           (auto :padding 2
             (assign script_id_row_ SBox
               (hbox

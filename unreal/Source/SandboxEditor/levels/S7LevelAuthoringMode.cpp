@@ -504,6 +504,31 @@ void US7LevelAuthoringMode::unlink_script() {
     UE_LOG(LogS7LevelAuthoring, Display, TEXT("Unlinked %s."), *path);
 }
 
+bool US7LevelAuthoringMode::has_selected_proxy() const {
+    auto* const level{current_level()};
+    if (!level) {
+        return false;
+    }
+    for (FSelectionIterator it{*GEditor->GetSelectedActors()}; it; ++it) {
+        auto* const actor{Cast<AActor>(*it)};
+        if (IsValid(actor) && actor->GetLevel() == level && resolve_s7_level_actor(*actor)) {
+            return true;
+        }
+    }
+    return false;
+}
+
+void US7LevelAuthoringMode::set_selected_team(ioj::ETestTeam team) {
+    auto* const level{current_level()};
+    FScopedTransaction transaction{LOCTEXT("SetSelectedTeam", "Set Selected Team")};
+    for (FSelectionIterator it{*GEditor->GetSelectedActors()}; it; ++it) {
+        auto* const actor{Cast<AActor>(*it)};
+        if (IsValid(actor) && actor->GetLevel() == level) {
+            set_s7_proxy_team(*actor, team);
+        }
+    }
+}
+
 void US7LevelAuthoringMode::rebuild_scene() {
     rebuild_scene(RebuildPolicy::PreserveEdits);
 }

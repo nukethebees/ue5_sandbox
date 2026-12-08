@@ -45,6 +45,8 @@ class SANDBOXEDITOR_API US7LevelAuthoringMode final : public UBaseLegacyWidgetEd
     auto selected_script_id() const -> FString;
     void link_script();
     void unlink_script();
+    bool has_selected_proxy() const;
+    void set_selected_team(ioj::ETestTeam team);
     void open_script_editor();
     void rebuild_scene();
     void force_rebuild_scene();
