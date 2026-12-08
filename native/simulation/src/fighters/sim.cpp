@@ -384,7 +384,8 @@ void Sim::generate_fire_commands(ThinkingInputs const inputs) {
 void Sim::apply_movement(ActionInputs const inputs) {
     SANDBOX_PROFILE_SCOPE("fighters::Sim::apply_movement");
     auto const data{entities_.view()};
-    move(data, inputs);
+    update_velocities(data, inputs.dt);
+    update_facing(data);
 
     auto const pending_fire_indices{inputs.pending_fire_indices};
     auto const fire_count{static_cast<std::uint32_t>(pending_fire_indices.size())};
@@ -455,34 +456,32 @@ void Sim::finish_action() {
 /* **************************************** */
 // Movement
 /* **************************************** */
-void Sim::move(EntityStorage::CompactView fighters, ActionInputs const inputs) {
-    SANDBOX_PROFILE_SCOPE("fighters::Sim::move");
-    auto const dt{inputs.dt};
+void Sim::update_velocities(EntityStorage::CompactView fighters, float const dt) {
+    SANDBOX_PROFILE_SCOPE("fighters::Sim::update_velocities");
     assert(dt > 0.f);
     auto const count{fighters.num()};
     auto const directions{fighters.view_movement_directions().const_view().resolve()};
     auto const move_distances{fighters.move_distances()};
     auto const velocities{tables_.velocities.mutable_rows(EntityType::Fighter)};
-    auto const entity_ids{fighters.entity_ids()};
+    for (std::uint32_t index{}; index < count; ++index) {
+        velocities.set(index, directions[index] * (move_distances[index] / dt));
+    }
+}
+void Sim::update_facing(EntityStorage::CompactView fighters) {
+    SANDBOX_PROFILE_SCOPE("fighters::Sim::update_facing");
+    auto const count{fighters.num()};
+    auto const orientations{tables_.orientations.view<EntityType::Fighter>().columns};
     auto const aim_directions{fighters.view_aim_directions().resolve()};
     auto const planned_directions{fighters.view_planned_aim_directions().resolve()};
 
     for (std::uint32_t index{}; index < count; ++index) {
-        auto const distance{move_distances[index]};
-        auto const move_direction{directions[index]};
-        auto const velocity{move_direction * (distance / dt)};
-        velocities.set(index, velocity);
-
         auto const current_aim{vector_at(aim_directions, index)};
         auto const planned_aim{vector_at(planned_directions, index)};
-        auto const turning{planned_aim != current_aim && planned_aim != Vector3f{}};
-        if (turning) {
-            tables_.orientations.plan_row(
-                EntityType::Fighter, index, to_quaternion(direction_to_rotation(planned_aim)));
-        }
-
-        if (velocity != Vector3f{} || turning) {
-            inputs.overlap_candidates.push_back(entity_ids[index]);
+        if (planned_aim != current_aim && planned_aim != Vector3f{}) {
+            auto const rotation{to_quaternion(direction_to_rotation(planned_aim))};
+            for (std::size_t axis{}; axis < orientations.size(); ++axis) {
+                orientations[axis][index] = rotation[axis];
+            }
         }
     }
 

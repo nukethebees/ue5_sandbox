@@ -681,6 +681,7 @@ void Economy::run_transports(LevelReadAccess level,
     auto const transports{level.infrastructure().rows(EntityType::Transport)};
     auto const origins{tables.locations.const_view(EntityType::Transport)};
     auto const velocities{tables.velocities.view<EntityType::Transport>()};
+    auto const orientations{tables.orientations.view<EntityType::Transport>()};
     for (auto const& ship : transports) {
         auto& route{routes_[ship.id.index()]};
         velocities.set(ship.id, {});
@@ -697,7 +698,7 @@ void Economy::run_transports(LevelReadAccess level,
         if (distance > arrival_range + 0.0001f) {
             auto const speed{std::min(settings_.transport_speed, (distance - arrival_range) / dt)};
             velocities.set(ship.id, delta * (speed / distance));
-            tables.orientations.plan(ship.id, to_quaternion(direction_to_rotation(delta)));
+            orientations.set(ship.id, to_quaternion(direction_to_rotation(delta)));
             continue;
         }
         if (target.entity_type() == EntityType::ResourceDeposit) {

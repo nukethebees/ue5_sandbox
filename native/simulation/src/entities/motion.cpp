@@ -33,6 +33,5 @@ void integrate_motion(EntityTables& tables, float dt) {
             }
         }
     }
-    tables.orientations.commit_planned();
 }
 }

@@ -95,7 +95,7 @@ void MissilePlatforms::aim_and_launch(LevelReadAccess level,
 
     auto const platforms{level.infrastructure().rows(EntityType::MissilePlatform)};
     auto const positions{tables.locations.const_view<EntityType::MissilePlatform>()};
-    auto const headings{tables.orientations.const_view<EntityType::MissilePlatform>()};
+    auto const headings{tables.orientations.view<EntityType::MissilePlatform>()};
     auto const radians{std::numbers::pi / 180.};
     auto const max_angle{settings_.platform_turn_degrees_per_second * radians * dt};
     auto const tolerance{std::cos(settings_.platform_aim_tolerance_degrees * radians)};
@@ -130,7 +130,7 @@ void MissilePlatforms::aim_and_launch(LevelReadAccess level,
         if (distance > 1.e-6) {
             base.rotation =
                 platform_detail::turn_towards(base.rotation, muzzle, delta / distance, max_angle);
-            tables.orientations.plan(row.id, Quaternion4f{base.rotation});
+            headings.set(row.id, Quaternion4f{base.rotation});
             muzzle = fire_socket_ * base;
             auto const offset{destination - muzzle.location};
             if (dot(muzzle.forward(), offset) < tolerance * size(offset)) {

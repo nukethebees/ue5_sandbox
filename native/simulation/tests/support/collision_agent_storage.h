@@ -76,8 +76,7 @@ struct CollisionAgentStorage {
         auto const row{find_row(id)};
         assert(row != EntityInstanceHandle::invalid_value);
         entity_tables.locations.view(id.entity_type()).set(id, location);
-        entity_tables.orientations.plan(id, to_quaternion(rotation));
-        entity_tables.orientations.commit_planned();
+        entity_tables.orientations.view(id.entity_type()).set(id, to_quaternion(rotation));
         switch (id.entity_type()) {
             case EntityType::CapitalShip: {
                 health_table.view<EntityType::CapitalShip>().set_health(id, health);

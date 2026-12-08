@@ -139,7 +139,7 @@ flowchart TD
 
 An issued entity ID identifies one incarnation for the lifetime of the level, including after death. Current row handles expire at resolution commit, where swap removal can move survivors. Borrowed column views expire on structural mutation.
 
-All entities have a location. Moving ships share live-row velocity and quaternion orientation columns. One Action pass integrates translations before overlap detection. Projectile sweeps handle the partial tick up to an impact or fuse. Mines and asteroids have stable IDs and no team.
+All entities have a location. Moving ships share live-row velocity and quaternion orientation columns. Each entity system writes its heading directly during Action. A shared pass then integrates translations before overlap detection, which checks every live fighter each tick. Projectile sweeps handle the partial tick up to an impact or fuse. Mines and asteroids have stable IDs and no team.
 
 Energy beams have stable IDs and persist between ticks. Their owners queue starts, endpoint edits and stops. Turrets evaluate weapon contact in Action, power cables check for crossings after movement on their assigned ticks, and repair craft publish successful repairs in Resolution. Presentation reads one beam table with the resolved endpoints.
 

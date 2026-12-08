@@ -170,51 +170,7 @@ class MotionTable : public EntityTableOperations {
 
 using LocationTable = MotionTable<MotionField::Location>;
 using VelocityTable = MotionTable<MotionField::Velocity>;
-class OrientationTable : public MotionTable<MotionField::Orientation> {
-    using Base = MotionTable<MotionField::Orientation>;
-    struct Planned {
-        explicit Planned(std::pmr::memory_resource& memory)
-            : rows{&memory}
-            , rotations{&memory} {}
-        std::pmr::vector<std::uint32_t> rows;
-        std::pmr::vector<Quaternion4f> rotations;
-    };
-  public:
-    explicit OrientationTable(std::pmr::memory_resource& memory)
-        : Base{memory}
-        , planned_{make_enum_array<EntityType>([&memory] { return Planned{memory}; })} {}
-
-    void plan(EntityId id, Quaternion4f rotation) {
-        auto const type{id.entity_type()};
-        plan_row(type, const_view(type).row_for(id), rotation);
-    }
-
-    // Rows stay stable from Action through the motion commit, before Resolution removes entities.
-    void plan_row(EntityType type, std::uint32_t row, Quaternion4f rotation) {
-        planned_[type].rows.push_back(row);
-        planned_[type].rotations.push_back(rotation);
-    }
-
-    void commit_planned() {
-        for (auto const type : EnumTraits<EntityType>::values) {
-            auto& batch{planned_[type]};
-            auto const columns{view(type).columns};
-            auto const count{batch.rows.size()};
-            for (std::size_t i{}; i < count; ++i) {
-                auto const row{batch.rows[i]};
-                for (std::size_t axis{}; axis < 4; ++axis) {
-                    columns[axis][row] = batch.rotations[i][axis];
-                }
-            }
-            batch.rows.clear();
-            batch.rotations.clear();
-        }
-    }
-
-  private:
-    using Base::view;
-    EnumArray<Planned, EntityType> planned_;
-};
+using OrientationTable = MotionTable<MotionField::Orientation>;
 
 void integrate_motion(EntityTables& tables, float dt);
 }

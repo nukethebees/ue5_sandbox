@@ -240,8 +240,8 @@ void Sim::apply_movement(ActionInputs const inputs) {
 
     tables_.velocities.view<EntityType::PlayerShip>().set(
         unique_entity_id, Vector3f{planned_state_.physical.velocity});
-    tables_.orientations.plan(unique_entity_id,
-                              Quaternion4f{planned_state_.physical.transform.rotation});
+    tables_.orientations.view<EntityType::PlayerShip>().set(
+        unique_entity_id, Quaternion4f{planned_state_.physical.transform.rotation});
     resources_ = planned_state_.resources;
     presentation_ = planned_state_.presentation;
     controller_ = planned_state_.controller;

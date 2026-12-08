@@ -78,7 +78,7 @@ void Sim::guide_missiles(std::span<EntityId const> const ids,
     auto const ends_view{ends.view().resolve()};
     auto const hit_view{hits.view()};
     auto const positions{tables.locations.const_view<EntityType::Missile>()};
-    auto const orientations{tables.orientations.const_view<EntityType::Missile>()};
+    auto const orientations{tables.orientations.view<EntityType::Missile>()};
     auto const velocities{tables.velocities.view<EntityType::Missile>()};
     auto const healths{tables.health.const_view<EntityType::Missile>()};
     auto const& bounds{spatial.local_entity_bounds()};
@@ -121,7 +121,7 @@ void Sim::guide_missiles(std::span<EntityId const> const ids,
             end = start + direction * travel;
             reached_target = travel >= distance;
             orientation = to_quaternion(direction_to_rotation(direction));
-            tables.orientations.plan(id, orientation);
+            orientations.set(id, orientation);
         } else {
             end = start + flight.unguided_velocity * static_cast<float>(step);
             orientation = orientations[id];

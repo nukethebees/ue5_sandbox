@@ -94,7 +94,7 @@ void Sim::apply_movement(float const dt,
     auto const rows{entities_.view()};
     auto const ids{rows.entity_ids()};
     auto const targets{rows.target_ids()};
-    auto const headings{tables.orientations.const_view<type>()};
+    auto const headings{tables.orientations.view<type>()};
     auto const positions{tables.locations.const_view<type>()};
     auto const velocities{tables.velocities.view<type>()};
     auto const cap_positions{tables.locations.const_view<EntityType::CapitalShip>()};
@@ -129,7 +129,7 @@ void Sim::apply_movement(float const dt,
         auto distance{size(gap)};
         if (distance > range) {
             auto const heading{to_quaternion(direction_to_rotation(gap))};
-            tables.orientations.plan(id, heading);
+            headings.set(id, heading);
             moved.push_back(id);
             gap = hull_gap(craft_bounds(heading), capital);
             distance = size(gap);

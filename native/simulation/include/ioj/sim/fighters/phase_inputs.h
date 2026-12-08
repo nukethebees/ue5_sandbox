@@ -50,9 +50,7 @@ struct ThinkingInputs {
 struct ActionInputs {
     float dt;
     lasers::Sim& laser_simulation;
-    FrameMemoryResource& scratch_resource;
     std::span<std::uint32_t const> pending_fire_indices;
-    std::pmr::vector<EntityId>& overlap_candidates;
 };
 
 struct ResolutionInputs {

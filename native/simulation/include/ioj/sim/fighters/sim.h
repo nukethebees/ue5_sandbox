@@ -79,7 +79,8 @@ struct Sim {
     /* **************************************** */
     // Movement
     /* **************************************** */
-    void move(EntityStorage::CompactView fighters, ActionInputs inputs);
+    void update_velocities(EntityStorage::CompactView fighters, float dt);
+    void update_facing(EntityStorage::CompactView fighters);
     void update_navigation_steering(ThinkingInputs const inputs);
     void collect_navigation_updates(NavigationScratch& scratch);
     void update_separation_observations(NavigationScratch& scratch, ThinkingInputs const inputs);

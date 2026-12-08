@@ -384,9 +384,7 @@ void LevelSim::advance_tick(float const tick_period) {
                     fighters::ActionInputs const fighter_inputs{
                         tick_period,
                         lasers_simulation_,
-                        phase_memory,
                         fighter_fire_indices,
-                        overlap_candidates_,
                     };
                     fighters_phase.apply_movement(fighter_inputs);
                 }
@@ -412,6 +410,9 @@ void LevelSim::advance_tick(float const tick_period) {
                                          entity_tables_,
                                          damage_queue_,
                                          phase_memory);
+                auto const fighters{fighters_simulation_.entities().entity_ids()};
+                overlap_candidates_.insert(
+                    overlap_candidates_.end(), fighters.begin(), fighters.end());
                 auto const transports{infrastructure_.ids(EntityType::Transport)};
                 overlap_candidates_.insert(
                     overlap_candidates_.end(), transports.begin(), transports.end());
@@ -575,7 +576,7 @@ void LevelSim::collect_spawn_candidates(EntityTypeSizes const& previous_issued_c
     auto const& issued_counts{entity_ledger_.issued_counts()};
     overlap_candidates_.clear();
     for (auto const type : EnumTraits<EntityType>::values) {
-        if (type == EntityType::PlayerShip) {
+        if (type == EntityType::PlayerShip || type == EntityType::Fighter) {
             continue;
         }
         auto const end{issued_counts[type]};
