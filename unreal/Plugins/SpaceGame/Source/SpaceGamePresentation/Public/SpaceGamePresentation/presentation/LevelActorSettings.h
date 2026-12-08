@@ -2,7 +2,6 @@
 #include <ioj/presentation/entity_overlay_health_maximums.h>
 #include <ioj/settings/settings.h>
 #include <SpaceGamePresentation/presentation/LevelPresentationSettings.h>
-#include <SpaceGamePresentation/support/DrawDebugConfig.h>
 #include <SpaceGameRendering/SparkBurstStyle.h>
 #include <SpaceGameRendering/SparkRendererSettings.h>
 
@@ -74,12 +73,6 @@ struct SPACEGAMEPRESENTATION_API FCapitalShipConfig {
 
     UPROPERTY(EditAnywhere, Category = "Fighters")
     TArray<FTransform> fighter_spawn_slots_relative_transforms;
-
-    UPROPERTY(EditAnywhere, Category = "Debug")
-    FDrawDebugConfig debug_drawer;
-
-    UPROPERTY(EditAnywhere, Category = "Debug")
-    FVector debug_status_text_offset{0.0, 0.0, 500.0};
 };
 
 USTRUCT(BlueprintType)
@@ -88,9 +81,6 @@ struct SPACEGAMEPRESENTATION_API FFighterConfig {
 
     UPROPERTY(EditAnywhere, Category = "Visuals")
     TObjectPtr<UStaticMesh> mesh{nullptr};
-
-    UPROPERTY(EditAnywhere, Category = "Debug")
-    FDrawDebugConfig debug_drawer;
 };
 
 USTRUCT(BlueprintType)
@@ -111,9 +101,6 @@ struct SPACEGAMEPRESENTATION_API FTurretConfig {
 
     UPROPERTY(EditAnywhere, Category = "Debug")
     bool show_collision{false};
-
-    UPROPERTY(EditAnywhere, Category = "Debug")
-    FDrawDebugConfig debug_drawer;
 
     UPROPERTY(EditAnywhere, Category = "Debug")
     FVector debug_status_text_offset{0.0, 0.0, 500.0};

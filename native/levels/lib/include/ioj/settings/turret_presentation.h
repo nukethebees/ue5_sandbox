@@ -4,16 +4,21 @@
 #pragma once
 
 #include "ioj/s7/record_schema.h"
+#include "ioj/settings/presentation_styles.h"
 
 #include <array>
 #include <string_view>
 
 namespace ioj::settings {
 struct TurretPresentation {
-    static constexpr std::array<std::string_view, 1> member_names{"death_effect_scale"};
+    static constexpr std::array<std::string_view, 2> member_names{
+        "debug_draw",
+        "death_effect_scale",
+    };
 
     bool operator==(TurretPresentation const&) const = default;
 
+    DebugDraw debug_draw{};
     float death_effect_scale{1.f};
 };
 } // namespace ioj::settings
@@ -22,7 +27,10 @@ template <>
 struct RecordSchema<settings::TurretPresentation> {
     static constexpr std::string_view tag{"turrets-presentation"};
 
-    static constexpr std::array<std::string_view, 1> field_names{"death-effect-scale"};
+    static constexpr std::array<std::string_view, 2> field_names{
+        "debug-draw",
+        "death-effect-scale",
+    };
 
     static constexpr bool writable{true};
 };

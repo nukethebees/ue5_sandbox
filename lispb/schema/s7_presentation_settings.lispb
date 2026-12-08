@@ -17,6 +17,24 @@
     :generate-s7-reader true :generate-s7-writer true :s7-tag "aiming-cursor"
     (member near_distance float :initializer 3000.f :finite true :nonnegative true)
     (member far_distance float :initializer 6000.f :finite true :nonnegative true)
+    (projections (cpp)))
+  (record DebugDrawFlags :layout packed :bits 2
+    (member persistent bool :bits 1)
+    (member text_draw_shadow bool :bits 1)
+    (projections (cpp :storage std::uint8_t)))
+  (record DebugDraw :comparison equality :generate-member-names true
+    :generate-s7-reader true :generate-s7-writer true :s7-tag "debug-draw"
+    :s7-reader-includes ("ioj/s7/srgb_colour_reader.h")
+    :s7-writer-includes ("ioj/s7/srgb_colour_writer.h")
+    (member colour @srgb_colour :initializer "0, 255, 0")
+    (member line_thickness float :initializer 8.f :finite true :nonnegative true)
+    (member flags @DebugDrawFlags :inline-members true :initializer "")
+    (member sphere_thickness float :initializer 8.f :finite true :nonnegative true)
+    (member sphere_radius float :initializer 100.f :finite true :nonnegative true)
+    (member sphere_segments @native_int32 :initializer 16 :minimum 4)
+    (member lifetime float :initializer 0.f :finite true :nonnegative true)
+    (member depth_priority @native_uint8 :initializer 0)
+    (member font_scale float :initializer 1.f :finite true :nonnegative true)
     (projections (cpp))))
 
 (module presentation_player
@@ -62,6 +80,7 @@
   (record TurretPresentation :comparison equality
     :generate-member-names true
     :generate-s7-reader true :generate-s7-writer true :s7-tag "turrets-presentation"
+    (member debug_draw ioj::settings::DebugDraw :initializer "")
     (member death_effect_scale float :initializer 1.f :finite true)
     (projections (cpp))))
 
@@ -140,6 +159,7 @@
     :generate-s7-reader true :generate-s7-writer true :s7-tag "presentation"
     (member team_colours ioj::settings::TeamColours :initializer "")
     (member aiming_cursor ioj::settings::AimingCursor :initializer "")
+    (member fighter_debug_draw ioj::settings::DebugDraw :initializer "")
     (member player_ship ioj::settings::PlayerPresentation :initializer "")
     (member laser_projectiles ioj::settings::LaserPresentation :initializer "")
     (member capital_ships ioj::settings::CapitalPresentation :initializer "")

@@ -153,6 +153,7 @@
 | --- | --- | --- |
 | `:team-colours` | `TeamColours` | |
 | `:aiming-cursor` | `AimingCursor` | |
+| `:fighter-debug-draw` | `DebugDraw` | |
 | `:player-ship` | `PlayerPresentation` | |
 | `:laser-projectiles` | `LaserPresentation` | |
 | `:capital-ships` | `CapitalPresentation` | |
@@ -231,6 +232,21 @@
 | `:near-distance` | `float` | |
 | `:far-distance` | `float` | |
 
+## `debug-draw`
+
+| Member | Type | Enum values |
+| --- | --- | --- |
+| `:colour` | `srgb_colour` | |
+| `:line-thickness` | `float` | |
+| `:persistent` | `bool` | |
+| `:text-draw-shadow` | `bool` | |
+| `:sphere-thickness` | `float` | |
+| `:sphere-radius` | `float` | |
+| `:sphere-segments` | `native_int32` | |
+| `:lifetime` | `float` | |
+| `:depth-priority` | `native_uint8` | |
+| `:font-scale` | `float` | |
+
 ## `player-ship-presentation`
 
 | Member | Type | Enum values |
@@ -259,6 +275,7 @@
 
 | Member | Type | Enum values |
 | --- | --- | --- |
+| `:debug-draw` | `DebugDraw` | |
 | `:death-effect-scale` | `float` | |
 
 ## `entity-overlay`

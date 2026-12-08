@@ -2,6 +2,8 @@
 
 #include "SpaceGameSimulation/support/logging/SandboxLogCategories.h"
 
+#include <SandboxCore/SrgbColourConversion.h>
+
 #include <DrawDebugHelpers.h>
 
 namespace ioj {
@@ -13,11 +15,11 @@ void FDrawDebugConfig::draw_line(FVector const& start, FVector const& end) const
     DrawDebugLine(world.Get(),
                   start,
                   end,
-                  line_colour.Get(colour),
-                  persistent,
-                  lifetime,
-                  depth_priority,
-                  line_thickness.Get(thickness));
+                  to_unreal(style.colour),
+                  style.flags.persistent(),
+                  style.lifetime,
+                  style.depth_priority,
+                  style.line_thickness);
 }
 void FDrawDebugConfig::draw_sphere(FVector const& start) const {
     if (!check_world_valid()) {
@@ -26,13 +28,13 @@ void FDrawDebugConfig::draw_sphere(FVector const& start) const {
 
     DrawDebugSphere(world.Get(),
                     start,
-                    sphere_radius,
-                    sphere_segments.Get(segments),
-                    sphere_colour.Get(colour),
-                    persistent,
-                    lifetime,
-                    depth_priority,
-                    thickness);
+                    style.sphere_radius,
+                    style.sphere_segments,
+                    to_unreal(style.colour),
+                    style.flags.persistent(),
+                    style.lifetime,
+                    style.depth_priority,
+                    style.sphere_thickness);
 }
 void FDrawDebugConfig::draw_string(FVector const& text_location, FString const& msg) const {
     if (!check_world_valid()) {
@@ -43,10 +45,10 @@ void FDrawDebugConfig::draw_string(FVector const& text_location, FString const& 
                     text_location,
                     msg,
                     nullptr,
-                    text_colour.Get(colour),
-                    lifetime,
-                    text_draw_shadow,
-                    font_scale);
+                    to_unreal(style.colour),
+                    style.lifetime,
+                    style.flags.text_draw_shadow(),
+                    style.font_scale);
 }
 
 auto FDrawDebugConfig::check_world_valid() const -> bool {

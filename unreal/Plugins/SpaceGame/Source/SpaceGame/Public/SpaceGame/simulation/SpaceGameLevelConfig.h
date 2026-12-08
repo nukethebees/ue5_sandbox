@@ -4,7 +4,6 @@
 #include <ioj/settings/presentation.h>
 #include <SpaceGamePresentation/presentation/LevelActorSettings.h>
 #include <SpaceGamePresentation/presentation/LevelPresentationSettings.h>
-#include <SpaceGamePresentation/support/DrawDebugConfig.h>
 #include <SpaceGameRendering/SparkBurstStyle.h>
 #include <SpaceGameRendering/SparkRendererSettings.h>
 
@@ -128,12 +127,6 @@ class SPACEGAME_API USpaceGameLevelConfig : public UDataAsset {
 
     UPROPERTY(EditAnywhere, Category = "Level")
     FCollisionGridConfig collision_grid;
-
-    UPROPERTY(EditAnywhere, Category = "Debug")
-    FDrawDebugConfig laser_debug_drawer;
-
-    UPROPERTY(EditAnywhere, Category = "Debug")
-    bool laser_debug_shapes{false};
 
     UPROPERTY(EditAnywhere, Category = "Debug")
     bool fighter_debug_targets{false};

@@ -24,4 +24,17 @@ struct TypeReader<settings::AimingCursor> : RecordReader<settings::AimingCursor>
     }
 };
 
+template <>
+struct TypeReader<settings::DebugDraw> : RecordReader<settings::DebugDraw> {
+    template <std::size_t I>
+    static void checks(auto&& check) {
+        if constexpr (I == 1ULL || (I >= 4ULL && I <= 5ULL) || I == 7ULL || I == 9ULL) {
+            check(constraints::nonnegative, constraints::finite);
+        }
+        if constexpr (I == 6ULL) {
+            check(constraints::minimum(4ULL));
+        }
+    }
+};
+
 } // namespace ioj::s7

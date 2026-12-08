@@ -19,6 +19,9 @@
         :magenta (colour "#FF00FF")
         :yellow (colour "#FFFF00"))
       :aiming-cursor (aiming-cursor :near-distance (q 30 m) :far-distance (q 60 m))
+      :fighter-debug-draw (debug-draw
+        :colour (colour "#0081FF")
+        :line-thickness 20)
       :player-ship (player-ship-presentation
         :boost-effect-colour-intensity 75)
       :laser-projectiles (laser-projectiles-presentation
@@ -32,6 +35,9 @@
         :large-explosion-delay 0
         :proxy-arrow-size 5)
       :turrets (turrets-presentation
+        :debug-draw (debug-draw
+          :colour (colour "#FF8700")
+          :font-scale 2)
         :death-effect-scale 1)
       :entity-overlay (entity-overlay
         :background-colour (colour "#272727D9")
