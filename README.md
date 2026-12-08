@@ -29,21 +29,24 @@ cd ../..
 
 ## Build and play
 
-Run the first command once per fresh worktree session. It syncs submodules and generates presets and code.
+Initialize submodules in a fresh checkout. Generate the local presets, then build and launch the editor.
 
 ```powershell
-coj prepare-worktree
-cmake --workflow --preset debug-game
-coj editor
+git submodule update --init --recursive
+python cmake/presets/generate.py
+cmake --preset debug-game
+cmake --build --preset debug-game --target launch-editor
 ```
+
+Use the `debug-editor` target to wait for a debugger. Regenerate schema outputs with `cmake --workflow --preset generate-code` after schema changes.
 
 Press **Play** in the editor to start the game. Hold the right mouse button and drag to steer. The ring marks full turn. Release to recentre.
 
 ## Other builds
 
 - **Standalone native libraries** — `cmake --workflow --preset native-lean`
-- **Visual Studio project files** — `coj unreal project-files --build-dir out/build/debug-game`. Select `DebugGame Editor` and `Win64`.
-- **Stage and launch the game** - `cmake --workflow --preset development-staged-game`, then `coj run-staged`. See the [Win64 host options](native/player/README.md)
+- **Visual Studio project files** — `& "$env:UE_ROOT/Engine/Build/BatchFiles/GenerateProjectFiles.bat" "-Project=$PWD/unreal/Sandbox.uproject" -Game -WaitMutex`. Select `DebugGame Editor` and `Win64`.
+- **Stage and launch the game** - `cmake --workflow --preset development-staged-game`, then `cmake --build --preset development --target run-staged`. See the [Win64 host options](native/player/README.md)
 - **Build the Windows installer** - `cmake --workflow --preset shipping-installer` packages a current Development cook. See the [Shipping installer instructions](native/player/README.md#shipping-installer).
 - **Package the game** — `cmake --workflow --preset development-package`
 

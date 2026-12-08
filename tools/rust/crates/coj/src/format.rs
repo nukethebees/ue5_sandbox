@@ -4,9 +4,8 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
-#[derive(clap::Parser)]
-#[command(name = "coj format")]
-struct Arguments {
+#[derive(clap::Args)]
+pub(super) struct Arguments {
     #[arg(long, conflicts_with = "changed")]
     all: bool,
     #[arg(long)]
@@ -62,11 +61,7 @@ fn filenames(root: &Path, args: &[&str], paths: &mut BTreeSet<PathBuf>) -> Resul
     Ok(())
 }
 
-pub fn run(arguments: &[std::ffi::OsString]) -> Result<i32, String> {
-    use clap::Parser;
-    let args = Arguments::parse_from(
-        std::iter::once(std::ffi::OsString::from("coj format")).chain(arguments.iter().cloned()),
-    );
+pub fn run(args: Arguments) -> Result<i32, String> {
     let root = crate::worktree_root()?
         .canonicalize()
         .map_err(|e| e.to_string())?;

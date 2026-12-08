@@ -1,7 +1,11 @@
 # coj
 
-Install the CLI using the [worktree setup](../../../../README.md#setup). Use `coj --help` to list commands and `coj git --help` for supported Git operations.
+Install from the pinned Rust workspace using the [setup instructions](../../../../README.md#setup).
 
-Start an independent change with `coj git switch -c feature/<task> HEAD` unless the maintainer names another base. Continue related changes on their feature branch. `coj git check` previews a supported action. `dev`, `main`, `master`, and branches owned by other worktrees are protected.
-
-After validation and explicit maintainer approval, `coj integrate` rebases the clean feature branch, merges it into `dev`, and removes the branch. Pass `--keep-branch` to retain it.
+| Command | Purpose |
+|---|---|
+| `format [--changed]` | Format project sources selected by `.code-format.json`. |
+| `tidy`, `policy` | Analyze a named native subsystem against its compilation database. |
+| `profile-build <profile>` | Time build steps and collect Clang traces using the profiles under `cmake/profiles`. |
+| `unreal <operation>` | Run asset commandlets with their required build and rendering settings. |
+| `unreal-build` | Invoke Unreal's Windows build script from CMake. |

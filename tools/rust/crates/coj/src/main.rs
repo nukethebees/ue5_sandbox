@@ -1,19 +1,27 @@
+use clap::Parser;
 use std::path::PathBuf;
 use std::process::{Command, ExitCode};
 
 mod format;
-
 mod profile_build;
-
-mod unreal;
-
 mod tidy;
-
+mod unreal;
 mod unreal_build;
 
-mod workspace;
-
-const USAGE: &str = "Usage: coj <command>\n\nCommands:\n  policy [options]      Audit native C++ policy using syntax-only compilation\n  tidy [options]        Run LLVM analysis\n  unreal <operation>    Generate project files or authored assets\n  editor [options]      Build and launch the editor\n  run-staged [options]  Launch an existing staged game\n  profile-build <profile> Time builds and analyze Clang traces\n  format [options]      Format sources using revision-local policy\n  unreal-build [options] Invoke the Unreal build script";
+#[derive(clap::Parser)]
+#[command(name = "coj", version)]
+enum Cli {
+    /// Format project sources (default: all).
+    Format(format::Arguments),
+    #[command(flatten)]
+    Audit(tidy::Audit),
+    /// Measure builds and analyze Clang traces.
+    ProfileBuild(profile_build::Arguments),
+    /// Run project asset commandlets.
+    Unreal(unreal::Arguments),
+    /// Invoke Unreal's build script.
+    UnrealBuild(unreal_build::Arguments),
+}
 
 fn worktree_root() -> Result<PathBuf, String> {
     let output = Command::new("git")
@@ -34,35 +42,12 @@ fn worktree_root() -> Result<PathBuf, String> {
 }
 
 fn main() -> ExitCode {
-    let arguments = std::env::args_os().skip(1).collect::<Vec<_>>();
-
-    let Some((command, args)) = arguments.split_first() else {
-        eprintln!("{USAGE}");
-        return ExitCode::from(2);
-    };
-    let result = match command.to_str() {
-        Some("format") => format::run(args),
-
-        Some("tidy" | "policy") => tidy::run(&arguments),
-        Some("unreal") => unreal::run(args),
-        Some("editor") => unreal::editor(args),
-        Some("run-staged") => unreal::run_staged(args),
-
-        Some("profile-build") => profile_build::run(args),
-        Some("unreal-build") => unreal_build::run(args),
-
-        Some("--version") if args.is_empty() => {
-            println!("coj {}", env!("CARGO_PKG_VERSION"));
-            return ExitCode::SUCCESS;
-        }
-        Some("--help" | "-h") if args.is_empty() => {
-            println!("{USAGE}");
-            return ExitCode::SUCCESS;
-        }
-        _ => {
-            eprintln!("{USAGE}");
-            return ExitCode::from(2);
-        }
+    let result = match Cli::parse() {
+        Cli::Format(args) => format::run(args),
+        Cli::Audit(args) => tidy::run(args),
+        Cli::ProfileBuild(args) => profile_build::run(args),
+        Cli::Unreal(args) => unreal::run(args),
+        Cli::UnrealBuild(args) => unreal_build::run(args),
     };
     match result {
         Ok(code) => std::process::exit(code),

@@ -1,84 +1,37 @@
-use clap::{Parser, Subcommand};
-use std::ffi::OsString;
+use clap::ValueEnum;
+use serde::Deserialize;
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
-#[derive(Parser)]
-#[command(name = "coj unreal")]
-struct Arguments {
-    #[command(subcommand)]
-    operation: Operation,
-}
-
-#[derive(Subcommand)]
-enum Operation {
-    /// Generate IDE project files without configuring CMake.
-    ProjectFiles {
-        /// Engine root (defaults to UE_ROOT).
-        #[arg(long)]
-        ue_root: Option<PathBuf>,
-        /// Read engine/toolchain settings from an existing CMake build instead.
-        #[arg(long, conflicts_with = "ue_root")]
-        build_dir: Option<PathBuf>,
-        #[arg(long)]
-        native_toolchain: Option<String>,
-    },
-    ResaveAssets(Build),
-    ImportGameAudio(Build),
-    GenerateScriptedLevelAssets(Build),
-    GenerateSlateDslSmokeAsset(Build),
-    GenerateUiGlowMaterial(Build),
-    GenerateWorldSoftTargetAssets(Build),
-    GenerateMigratedMaterials(Build),
-    GenerateCelestialAnalyticMaterial(Build),
-    GenerateSpaceDustMaterial(Build),
-}
-
 #[derive(clap::Args)]
-struct Build {
-    /// Configured Unreal build directory (defaults to out/build/debug-game).
+pub(super) struct Arguments {
+    #[arg(value_enum)]
+    operation: Operation,
     #[arg(long)]
     build_dir: Option<PathBuf>,
 }
 
-impl Build {
-    fn directory(self, root: &Path) -> Result<PathBuf, String> {
-        std::path::absolute(
-            self.build_dir
-                .unwrap_or_else(|| root.join("out/build/debug-game")),
-        )
-        .map_err(|error| error.to_string())
-    }
+#[derive(Clone, ValueEnum)]
+enum Operation {
+    ResaveAssets,
+    ImportGameAudio,
+    GenerateScriptedLevelAssets,
+    GenerateSlateDslSmokeAsset,
+    GenerateUiGlowMaterial,
+    GenerateWorldSoftTargetAssets,
+    GenerateMigratedMaterials,
+    GenerateCelestialAnalyticMaterial,
+    GenerateSpaceDustMaterial,
 }
 
-#[derive(Parser)]
-#[command(name = "coj editor")]
-struct Editor {
-    #[command(flatten)]
-    build: Build,
-    #[arg(long)]
-    wait_for_debugger: bool,
+#[derive(Deserialize)]
+struct Paths {
+    project: PathBuf,
+    editor_cmd: PathBuf,
 }
 
-#[derive(Parser)]
-#[command(name = "coj run-staged")]
-struct Staged {
-    /// Configured packaging build directory (defaults to out/build/development).
-    #[arg(long)]
-    build_dir: Option<PathBuf>,
-}
-
-fn parse<T: Parser>(name: &str, arguments: &[OsString]) -> Result<T, i32> {
-    T::try_parse_from(std::iter::once(OsString::from(name)).chain(arguments.iter().cloned()))
-        .map_err(|error| {
-            let code = error.exit_code();
-            let _ = error.print();
-            code
-        })
-}
-
-fn settings(build: &Path) -> Result<serde_json::Value, String> {
+fn settings(build: &Path) -> Result<Paths, String> {
     let path = build.join("unreal-paths.json");
     serde_json::from_slice(&fs::read(&path).map_err(|error| {
         format!(
@@ -87,13 +40,6 @@ fn settings(build: &Path) -> Result<serde_json::Value, String> {
         )
     })?)
     .map_err(|error| format!("Invalid Unreal build paths: {error}"))
-}
-
-fn value<'a>(settings: &'a serde_json::Value, key: &str) -> Result<&'a str, String> {
-    settings[key]
-        .as_str()
-        .filter(|s| !s.is_empty())
-        .ok_or_else(|| format!("Missing Unreal build path '{key}'"))
 }
 
 fn build_targets(root: &Path, build: &Path, targets: &[&str]) -> Result<i32, String> {
@@ -119,149 +65,37 @@ fn status(command: &mut Command) -> Result<i32, String> {
         })
 }
 
-pub fn editor(arguments: &[OsString]) -> Result<i32, String> {
-    let args = match parse::<Editor>("coj editor", arguments) {
-        Ok(args) => args,
-        Err(code) => return Ok(code),
-    };
+pub fn run(args: Arguments) -> Result<i32, String> {
     let root = crate::worktree_root()?;
-    let build = args.build.directory(&root)?;
-    let code = build_targets(&root, &build, &["editor"])?;
-    if code != 0 {
-        return Ok(code);
-    }
-    let settings = settings(&build)?;
-    let mut command = Command::new(value(&settings, "editor")?);
-    command.arg(value(&settings, "project")?)
-        .arg("-ini:EditorPerProjectUserSettings:[/Script/LiveCoding.LiveCodingSettings]:bEnabled=False")
-        .current_dir(root);
-    if args.wait_for_debugger {
-        command.arg("-WaitForDebugger");
-    }
-    status(&mut command)
-}
-
-pub fn run_staged(arguments: &[OsString]) -> Result<i32, String> {
-    let args = match parse::<Staged>("coj run-staged", arguments) {
-        Ok(args) => args,
-        Err(code) => return Ok(code),
-    };
-    let root = crate::worktree_root()?;
-    let settings = settings(
-        &args
-            .build_dir
-            .unwrap_or_else(|| root.join("out/build/development")),
-    )?;
-    status(
-        Command::new(value(&settings, "staged_executable")?)
-            .current_dir(value(&settings, "staged_directory")?),
-    )
-}
-
-// The installed command also operates on worktrees from before the project moved.
-pub fn project_directory(root: &Path) -> PathBuf {
-    if root.join("Sandbox.uproject").is_file() {
-        root.to_owned()
-    } else {
-        root.join("unreal")
-    }
-}
-
-fn project_files(root: &Path, project: &Path, engine: &Path, toolchain: &str) -> Result<i32, String> {
-    let directory = root.join(engine).join("Engine/Build/BatchFiles");
-    let generate = directory.join("GenerateProjectFiles.bat");
-    let mut command = if generate.is_file() {
-        Command::new(generate)
-    } else {
-        let mut command = Command::new(directory.join("Build.bat"));
-        command.arg("-ProjectFiles");
-        command
-    };
-    status(
-        command
-            .arg(format!("-Project={}", project.display()))
-            .args(["-Game", "-WaitMutex"])
-            .env("IOJ_NATIVE_TOOLCHAIN", toolchain)
-            .current_dir(root),
-    )
-}
-
-pub fn run(arguments: &[OsString]) -> Result<i32, String> {
-    let args = match parse::<Arguments>("coj unreal", arguments) {
-        Ok(args) => args,
-        Err(code) => return Ok(code),
-    };
-    let root = crate::worktree_root()?;
-    if let Operation::ProjectFiles {
-        ue_root,
-        build_dir,
-        native_toolchain,
-    } = args.operation
-    {
-        let (project, engine, configured_toolchain) = if let Some(build) = build_dir {
-            let settings = settings(&build)?;
-            (
-                PathBuf::from(value(&settings, "project")?),
-                PathBuf::from(value(&settings, "engine_root")?),
-                value(&settings, "native_toolchain")?.to_owned(),
-            )
-        } else {
-            let engine = ue_root
-                .or_else(|| {
-                    std::env::var_os("UE_ROOT")
-                        .filter(|s| !s.is_empty())
-                        .map(PathBuf::from)
-                })
-                .ok_or("Set UE_ROOT or pass --ue-root for project-file generation")?;
-            (
-                project_directory(&root).join("Sandbox.uproject"),
-                engine,
-                std::env::var("IOJ_NATIVE_TOOLCHAIN").unwrap_or_else(|_| "clang-cl".into()),
-            )
-        };
-        return project_files(
-            &root,
-            &project,
-            &engine,
-            native_toolchain.as_deref().unwrap_or(&configured_toolchain),
-        );
-    }
-    let (build, commandlet, artifact, prerequisite) = match args.operation {
-        Operation::ResaveAssets(build) => (build, "ResavePackages", None, None),
-        Operation::ImportGameAudio(build) => (build, "ImportGameAudio", None, None),
-        Operation::GenerateScriptedLevelAssets(build) => {
-            (build, "GenerateScriptedLevelAssets", None, None)
-        }
-        Operation::GenerateSlateDslSmokeAsset(build) => {
-            (build, "GenerateSlateDslSmokeAsset", None, None)
-        }
-        Operation::GenerateUiGlowMaterial(build) => {
-            (build, "MaterialSynth", Some("UiGlowComposite"), None)
-        }
-        Operation::GenerateWorldSoftTargetAssets(build) => (
-            build,
+    let (commandlet, artifact, prerequisite) = match args.operation {
+        Operation::ResaveAssets => ("ResavePackages", None, None),
+        Operation::ImportGameAudio => ("ImportGameAudio", None, None),
+        Operation::GenerateScriptedLevelAssets => ("GenerateScriptedLevelAssets", None, None),
+        Operation::GenerateSlateDslSmokeAsset => ("GenerateSlateDslSmokeAsset", None, None),
+        Operation::GenerateUiGlowMaterial => ("MaterialSynth", Some("UiGlowComposite"), None),
+        Operation::GenerateWorldSoftTargetAssets => (
             "GenerateWorldSoftTargetAssets",
             Some("SoftTargetWorld"),
             None,
         ),
-        Operation::GenerateMigratedMaterials(build) => (
-            build,
+        Operation::GenerateMigratedMaterials => (
             "MaterialSynth",
             Some("all"),
             Some("compile-migrated-materials"),
         ),
-        Operation::GenerateCelestialAnalyticMaterial(build) => {
-            (build, "MaterialSynth", Some("CelestialAnalytic"), None)
+        Operation::GenerateCelestialAnalyticMaterial => {
+            ("MaterialSynth", Some("CelestialAnalytic"), None)
         }
-        Operation::GenerateSpaceDustMaterial(build) => (
-            build,
+        Operation::GenerateSpaceDustMaterial => (
             "MaterialSynth",
             Some("SpaceDust"),
             Some("compile-space-dust-material"),
         ),
-        Operation::ProjectFiles { .. } => unreachable!(),
     };
-    let build = build.directory(&root)?;
+    let build = args
+        .build_dir
+        .unwrap_or_else(|| root.join("out/build/debug-game"));
+    let build = std::path::absolute(build).map_err(|e| e.to_string())?;
     let mut targets = vec!["editor"];
     targets.extend(prerequisite);
     let code = build_targets(&root, &build, &targets)?;
@@ -269,8 +103,8 @@ pub fn run(arguments: &[OsString]) -> Result<i32, String> {
         return Ok(code);
     }
     let settings = settings(&build)?;
-    let project = Path::new(value(&settings, "project")?);
-    let editor = value(&settings, "editor_cmd")?;
+    let project = &settings.project;
+    let editor = &settings.editor_cmd;
     let base = || {
         let mut command = Command::new(editor);
         command.arg(project).current_dir(&root);

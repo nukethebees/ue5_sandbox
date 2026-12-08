@@ -1,11 +1,9 @@
-use clap::Parser;
 use std::ffi::OsString;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
-#[derive(Parser)]
-#[command(name = "coj unreal-build", about = "Invoke Unreal's build script")]
-struct Arguments {
+#[derive(clap::Args)]
+pub(super) struct Arguments {
     #[arg(long)]
     build_script: PathBuf,
     #[arg(long)]
@@ -31,29 +29,7 @@ fn file(path: &Path, description: &str) -> Result<PathBuf, String> {
     std::path::absolute(path).map_err(|e| format!("Invalid {description} path: {e}"))
 }
 
-pub fn run(arguments: &[OsString]) -> Result<i32, String> {
-    let args = match Arguments::try_parse_from(
-        std::iter::once(OsString::from("coj unreal-build")).chain(arguments.iter().cloned()),
-    ) {
-        Ok(args) => args,
-        Err(error) => {
-            let code = error.exit_code();
-            let _ = error.print();
-            return Ok(code);
-        }
-    };
-
-    for value in [
-        &args.target,
-        &args.platform,
-        &args.configuration,
-        &args.native_toolchain,
-    ] {
-        if value.trim().is_empty() {
-            return Err("Unreal build arguments must not be empty".into());
-        }
-    }
-
+pub fn run(args: Arguments) -> Result<i32, String> {
     let script = file(&args.build_script, "build script")?;
     let project = file(&args.project, "project")?;
     let mut project_argument = OsString::from("-Project=");

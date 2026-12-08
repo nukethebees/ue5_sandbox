@@ -1,8 +1,6 @@
-use clap::Parser;
 use serde::Deserialize;
 use serde_json::json;
 use std::collections::BTreeMap;
-use std::ffi::OsString;
 use std::fs::{self, File};
 use std::io::{BufRead, BufReader, Read, Write};
 use std::path::{Path, PathBuf};
@@ -10,12 +8,8 @@ use std::process::{Command, Stdio};
 use std::sync::Mutex;
 use std::time::{Instant, SystemTime, UNIX_EPOCH};
 
-#[derive(Parser)]
-#[command(
-    name = "coj profile-build",
-    about = "Time a TOML command list and optionally analyze Clang traces"
-)]
-struct Arguments {
+#[derive(clap::Args)]
+pub(super) struct Arguments {
     /// Profile name under cmake/profiles, or a TOML file relative to the worktree.
     profile: PathBuf,
 }
@@ -54,7 +48,6 @@ fn execute(
         .args(&command[1..])
         .current_dir(root)
         .envs(environment)
-        .env("CCACHE_DISABLE", "1")
         .stdout(Stdio::piped())
         .stderr(Stdio::piped())
         .spawn()
@@ -93,17 +86,7 @@ fn tee(
     Ok(())
 }
 
-pub fn run(arguments: &[OsString]) -> Result<i32, String> {
-    let args = match Arguments::try_parse_from(
-        std::iter::once(OsString::from("coj profile-build")).chain(arguments.iter().cloned()),
-    ) {
-        Ok(args) => args,
-        Err(error) => {
-            let code = error.exit_code();
-            let _ = error.print();
-            return Ok(code);
-        }
-    };
+pub fn run(args: Arguments) -> Result<i32, String> {
     let root = crate::worktree_root()?;
     let profile_path = if args.profile.extension().is_some() {
         root.join(&args.profile)
@@ -202,10 +185,6 @@ pub fn run(arguments: &[OsString]) -> Result<i32, String> {
     let revision = git_info(&["rev-parse", "HEAD"])?;
     let worktree_status = git_info(&["status", "--short"])?;
     let mut records = Vec::new();
-    let mut report = format!(
-        "# Build profile\n\nProfile: `{}`\n\nRevision: `{revision}`\n\nccache: bypassed. Times are wall-clock seconds; traced builds include instrumentation overhead.\n\n| Step | Seconds | Exit code | Log |\n|---|---:|---:|---|\n",
-        profile_path.display()
-    );
     let started = Instant::now();
     let events = profile
         .timestamp_output
@@ -231,11 +210,6 @@ pub fn run(arguments: &[OsString]) -> Result<i32, String> {
             json!({"name":step.name, "command":step.command, "seconds":seconds,
             "exit_code":code, "error":result.as_ref().err(), "log":log_name}),
         );
-        report.push_str(&format!(
-            "| {} | {seconds:.3} | {code} | [{log_name}]({log_name}) |\n",
-            step.name.replace('|', "\\|")
-        ));
-        fs::write(output.join("report.md"), &report).map_err(|e| e.to_string())?;
         let summary = json!({"profile":profile_path, "revision":revision, "worktree_status":worktree_status,
             "environment":profile.environment, "steps":records});
         fs::write(
@@ -249,16 +223,13 @@ pub fn run(arguments: &[OsString]) -> Result<i32, String> {
         }
         Ok(code)
     };
-    let mut result = (|| {
-        for (index, step) in profile.steps.iter().enumerate() {
-            let code = run_step(index, step)?;
-            if code != 0 {
-                eprintln!("Stopped; logs and timings retained in {}", output.display());
-                return Ok(code);
-            }
+    let mut result = Ok(0);
+    for (index, step) in profile.steps.iter().enumerate() {
+        result = run_step(index, step);
+        if !matches!(result, Ok(0)) {
+            break;
         }
-        Ok(0)
-    })();
+    }
     for (index, step) in profile.cleanup_steps.iter().enumerate() {
         let cleanup = run_step(profile.steps.len() + index, step);
         if !matches!(cleanup, Ok(0)) {
@@ -268,6 +239,6 @@ pub fn run(arguments: &[OsString]) -> Result<i32, String> {
             }
         }
     }
-    println!("Report: {}", output.join("report.md").display());
+    println!("Report: {}", output.join("results.json").display());
     result
 }

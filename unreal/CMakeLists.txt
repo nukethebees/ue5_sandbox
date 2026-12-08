@@ -76,6 +76,26 @@ include("${PROJECT_SOURCE_DIR}/cmake/unreal_packaging.cmake")
 
 add_subdirectory(cmake)
 
+foreach(target IN ITEMS launch-editor debug-editor)
+  set(launch_args "-ini:EditorPerProjectUserSettings:[/Script/LiveCoding.LiveCodingSettings]:bEnabled=False")
+  if(target STREQUAL "debug-editor")
+    list(APPEND launch_args -WaitForDebugger)
+  endif()
+  add_custom_target(${target}
+    COMMAND "${UE_EDITOR_EXE}" "${IOJ_UPROJECT}" ${launch_args}
+    DEPENDS editor
+    USES_TERMINAL
+    VERBATIM
+  )
+endforeach()
+
+add_custom_target(run-staged
+  COMMAND "${IOJ_GAME_STAGE_EXECUTABLE}"
+  WORKING_DIRECTORY "${IOJ_GAME_STAGE_DIRECTORY}"
+  USES_TERMINAL
+  VERBATIM
+)
+
 set(IOJ_UNIT_AUTOMATION_FILTERS
   SandboxEditor.Authoring
   Sandbox.UnitTests

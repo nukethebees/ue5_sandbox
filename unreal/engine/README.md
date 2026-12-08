@@ -21,7 +21,7 @@ The game configuration requires the engine's Development UnrealPak executable. I
 cmake -E env coj unreal-build --build-script "$engine/Engine/Build/BatchFiles/RunUBT.bat" --target UnrealPak --platform Win64 --configuration Development --project unreal/Sandbox.uproject --native-toolchain clang-cl
 ```
 
-When migrating a worktree that built against an older engine, move the project's and plugins' generated `Intermediate/Build/Win64` directories aside while builds are stopped. Unreal can otherwise reuse precompiled headers that reference the old checkout. Reconfigure each Unreal CMake build directory with `-DUE_ROOT=C:/dev/UE5.8.4`, then regenerate IDE files with `coj unreal project-files --build-dir out/build/debug-game`.
+When migrating a worktree that built against an older engine, move the project's and plugins' generated `Intermediate/Build/Win64` directories aside while builds are stopped. Unreal can otherwise reuse precompiled headers that reference the old checkout. Reconfigure each Unreal CMake build directory with `-DUE_ROOT=C:/dev/UE5.8.4`, then regenerate IDE files with the [project-file command](../../README.md#other-builds).
 
 To export the commits again from the maintained engine branch, use the same variables and run
 

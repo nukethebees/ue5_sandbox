@@ -1,9 +1,4 @@
 {
-  "engine_root": "@UE_ROOT_ABSOLUTE@",
-  "native_toolchain": "@IOJ_NATIVE_TOOLCHAIN@",
-  "editor": "@UE_EDITOR_EXE@",
   "editor_cmd": "@UE_EDITOR_CMD_EXE@",
-  "project": "@IOJ_UPROJECT@",
-  "staged_executable": "@IOJ_GAME_STAGE_EXECUTABLE@",
-  "staged_directory": "@IOJ_GAME_STAGE_DIRECTORY@"
+  "project": "@IOJ_UPROJECT@"
 }

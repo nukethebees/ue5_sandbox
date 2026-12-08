@@ -1,15 +1,11 @@
-use clap::Parser;
 use serde::Deserialize;
 use std::collections::BTreeMap;
-use std::ffi::OsString;
-use std::fs::{self, File};
-use std::io::{BufRead, BufReader, Write};
+use std::fs;
 use std::path::{Path, PathBuf};
-use std::process::{Command, Stdio};
-use std::sync::Mutex;
+use std::process::Command;
 
 #[derive(clap::Args)]
-struct Scope {
+pub(super) struct Scope {
     #[arg(long, default_value = "native")]
     scope: String,
     #[arg(long)]
@@ -18,9 +14,8 @@ struct Scope {
     jobs: u32,
 }
 
-#[derive(Parser)]
-#[command(name = "coj")]
-enum Audit {
+#[derive(clap::Subcommand)]
+pub(super) enum Audit {
     /// Audit native C++ policy using syntax-only compilation.
     Policy(Scope),
     /// Run LLVM analysis using revision-local scopes.
@@ -31,31 +26,6 @@ enum Audit {
         #[arg(long, allow_hyphen_values = true)]
         checks: Option<String>,
     },
-}
-
-fn llvm_tool(names: &[&str]) -> Result<PathBuf, String> {
-    let directories = match std::env::var_os("LLVM_ROOT").filter(|root| !root.is_empty()) {
-        Some(root) => vec![PathBuf::from(root).join("bin")],
-        None => std::env::split_paths(&std::env::var_os("PATH").unwrap_or_default()).collect(),
-    };
-    for directory in directories {
-        for name in names {
-            for suffix in if cfg!(windows) {
-                &[".exe", ""][..]
-            } else {
-                &[""][..]
-            } {
-                let path = directory.join(format!("{name}{suffix}"));
-                if path.is_file() {
-                    return std::path::absolute(path).map_err(|error| error.to_string());
-                }
-            }
-        }
-    }
-    Err(format!(
-        "Cannot find {} using LLVM_ROOT/bin or PATH",
-        names.join(" / ")
-    ))
 }
 
 fn regex_escape(text: &str) -> String {
@@ -99,28 +69,7 @@ fn source_filter(root: &Path, scope: &str) -> Result<String, String> {
     Ok(format!("{scope_filter}^{native}[/\\\\]{relative_filter}"))
 }
 
-fn tee(reader: impl std::io::Read, log: &Mutex<File>) -> std::io::Result<()> {
-    let mut reader = BufReader::new(reader);
-    let mut line = Vec::new();
-    while reader.read_until(b'\n', &mut line)? != 0 {
-        let mut log = log.lock().unwrap();
-        log.write_all(&line)?;
-        std::io::stdout().write_all(&line)?;
-        line.clear();
-    }
-    Ok(())
-}
-
-pub fn run(arguments: &[OsString]) -> Result<i32, String> {
-    let audit = match Audit::try_parse_from(
-        std::iter::once(OsString::from("coj")).chain(arguments.iter().cloned()),
-    ) {
-        Ok(audit) => audit,
-        Err(error) => {
-            let _ = error.print();
-            return Ok(error.exit_code());
-        }
-    };
+pub fn run(audit: Audit) -> Result<i32, String> {
     let (args, name) = match &audit {
         Audit::Tidy { scope, .. } => (scope, "clang-tidy"),
         Audit::Policy(scope) => (scope, "policy"),
@@ -128,12 +77,6 @@ pub fn run(arguments: &[OsString]) -> Result<i32, String> {
     let root = crate::worktree_root()?;
     let filter = source_filter(&root, &args.scope)?;
     let build = std::path::absolute(&args.build_dir).map_err(|error| error.to_string())?;
-    if !build.join("compile_commands.json").is_file() {
-        return Err(format!(
-            "No compile_commands.json in {}; configure the analysis build first",
-            build.display()
-        ));
-    }
     let mut command = Command::new("python");
     command.arg("-u");
     match &audit {
@@ -148,10 +91,14 @@ pub fn run(arguments: &[OsString]) -> Result<i32, String> {
                 .current_dir(&root);
         }
         Audit::Tidy { checks, .. } => {
+            let runner = std::env::split_paths(&std::env::var_os("PATH").unwrap_or_default())
+                .map(|dir| dir.join("run-clang-tidy"))
+                .find(|path| path.is_file())
+                .ok_or("run-clang-tidy is missing from PATH")?;
             command
-                .arg(llvm_tool(&["run-clang-tidy", "run-clang-tidy.py"])?)
+                .arg(runner)
                 .args(["-quiet", "-clang-tidy-binary"])
-                .arg(llvm_tool(&["clang-tidy"])?)
+                .arg("clang-tidy")
                 .arg("-p")
                 .arg(&build)
                 .arg("-j")
@@ -161,28 +108,8 @@ pub fn run(arguments: &[OsString]) -> Result<i32, String> {
                 .current_dir(root.join("native"));
         }
     }
-    let name = if args.scope == "native" {
-        name.to_owned()
-    } else {
-        format!("{name}-{}", args.scope)
-    };
-    let log_path = build.join(format!("{name}.log"));
-    println!("Analyzing {} (log: {})", args.scope, log_path.display());
-    let log = Mutex::new(File::create(log_path).map_err(|error| error.to_string())?);
-    let mut child = command
-        .stdout(Stdio::piped())
-        .stderr(Stdio::piped())
-        .spawn()
-        .map_err(|error| format!("Cannot launch {name} audit: {error}"))?;
-    let stdout = child.stdout.take().unwrap();
-    let stderr = child.stderr.take().unwrap();
-    let (out, err) = std::thread::scope(|scope| {
-        let out = scope.spawn(|| tee(stdout, &log));
-        let err = scope.spawn(|| tee(stderr, &log));
-        (out.join().unwrap(), err.join().unwrap())
-    });
-    let status = child.wait().map_err(|error| error.to_string())?;
-    out.and(err)
-        .map_err(|error| format!("Cannot write audit log: {error}"))?;
+    let status = command
+        .status()
+        .map_err(|e| format!("Cannot launch {name} audit: {e}"))?;
     Ok(status.code().unwrap_or(1))
 }

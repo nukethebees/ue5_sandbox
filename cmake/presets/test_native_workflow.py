@@ -71,8 +71,7 @@ class NativeWorkflowTests(unittest.TestCase):
             commands = self.run_cmake("--build", str(build), "--target", "cook",
                                       "--", "-t", "commands")
             paths = json.loads((build / "unreal-paths.json").read_text())
-            self.assertEqual(set(paths), {"engine_root", "native_toolchain", "editor", "editor_cmd",
-                                          "project", "staged_executable", "staged_directory"})
+            self.assertEqual(set(paths), {"project", "editor_cmd"})
             for text in (tests, commands):
                 self.assertNotRegex(text, r"(?i)-ddc|LocalDataCachePath|ZenDataPath")
             self.assertIn("-nullrhi", tests)

@@ -1,6 +1,6 @@
 # Isle of Jebbers player for Windows
 
-Set `UE_ROOT` to the [patched UE 5.8.4 source build](../../unreal/engine/README.md). Build the Development player and stage its content with `cmake --workflow --preset development-staged-game`. Run it with `coj run-staged`, or use **Play Mission** in the editor to launch the current level.
+Set `UE_ROOT` to the [patched UE 5.8.4 source build](../../unreal/engine/README.md). Build the Development player and stage its content with `cmake --workflow --preset development-staged-game`. Run it with `cmake --build --preset development --target run-staged`, or use **Play Mission** in the editor to launch the current level.
 
 Run `ioj.exe` to open the main menu, or `ioj.exe play LevelScripts/FleetOverview/FleetOverview.scm` to start a level from its authored viewpoint. Common options can appear before or after a subcommand. Use `--exit-when-ready` for a headless readiness check or `--display-mode windowed --window-size 1280x720` for a window.
 
