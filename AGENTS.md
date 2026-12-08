@@ -11,7 +11,7 @@ Unreal Engine 5.8 project.
 # Working in this repository
 
 * Use ordinary Git in the assigned worktree. Continue on its feature branch or start a new feature from HEAD. Keep other worktrees and their branches isolated. Create worktrees or delegate only on request.
-* Leave changes unstaged for review. Stage, commit or integrate into `dev` only with explicit maintainer approval. Keep commits focused and report their hashes. Ask before destructive operations.
+* Leave changes unstaged for review. Stage, commit or integrate into `dev` only with explicit maintainer approval. Put one logical change in each commit and include its related generated files and artifacts in the same commit. Report commit hashes. Ask before destructive operations.
 * Review the complete diff, format and validate affected functionality. Report additions, deletions and net changes separately for handwritten and generated files.
 * Run one simple shell command per invocation.
 
