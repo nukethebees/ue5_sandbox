@@ -70,7 +70,7 @@ pub fn run_frame_memory_comparison(
                 "orchestrator":std::env::current_exe()?,"effectiveArguments":args});
             run.write_manifest()?;
             if !parsed.skip_build {
-                native::prepare_comparison(&revisions, None, "frame-memory-level-benchmark")?;
+                native::prepare_comparison(&revisions, None)?;
             }
             revision::verify_source_unchanged(&revisions.candidate)?;
             revision::verify_source_unchanged(&revisions.baseline)?;
@@ -102,10 +102,9 @@ pub fn run_frame_memory_comparison(
                 } else {
                     &revisions.candidate
                 };
-                let mut command = native::frame_memory_options(&source.root, 20.0);
-                command.skip_build = true;
-                let values =
-                    parse_json_lines(&native::run_simulation_benchmark(&source.root, &command)?)?;
+                let command = native::frame_memory_options(&source.root, 20.0);
+                let output = native::run_revision_workload(&source.root, &command, None)?;
+                let values = parse_json_lines(&output)?;
                 if values.len() != 1 {
                     return Err("NativeFrameMemoryLevel must produce one JSON result.".into());
                 }

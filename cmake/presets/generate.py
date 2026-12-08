@@ -610,10 +610,10 @@ def make_native_benchmark_document() -> dict[str, Any]:
             ],
         },
         {
-            "name": "native-simulation-benchmark",
+            "name": "ioj-headless",
             "configurePreset": BENCHMARK_CONFIGURATION,
             "targets": [
-                "native-simulation-benchmark",
+                "ioj-headless",
                 "benchmark-tools-host",
             ],
         },
@@ -621,7 +621,7 @@ def make_native_benchmark_document() -> dict[str, Any]:
             "name": "frame-memory-level-benchmark",
             "configurePreset": BENCHMARK_CONFIGURATION,
             "targets": [
-                "native-simulation-benchmark",
+                "ioj-headless",
                 "benchmark-tools-host",
             ],
         },
@@ -647,10 +647,10 @@ def make_native_benchmark_document() -> dict[str, Any]:
     document["workflowPresets"] = [
         _workflow("native-soa", BENCHMARK_CONFIGURATION, "native-soa"),
         {
-            "name": "native-simulation-benchmark",
+            "name": "ioj-headless",
             "steps": [
                 {"type": "configure", "name": BENCHMARK_CONFIGURATION},
-                {"type": "build", "name": "native-simulation-benchmark"},
+                {"type": "build", "name": "ioj-headless"},
             ],
         },
         _workflow(

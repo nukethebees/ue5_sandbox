@@ -28,10 +28,10 @@
       ]
     },
     {
-      "name": "native-simulation-benchmark",
+      "name": "ioj-headless",
       "configurePreset": "native-benchmark",
       "targets": [
-        "native-simulation-benchmark",
+        "ioj-headless",
         "benchmark-tools-host"
       ]
     },
@@ -39,7 +39,7 @@
       "name": "frame-memory-level-benchmark",
       "configurePreset": "native-benchmark",
       "targets": [
-        "native-simulation-benchmark",
+        "ioj-headless",
         "benchmark-tools-host"
       ]
     }
@@ -85,7 +85,7 @@
       ]
     },
     {
-      "name": "native-simulation-benchmark",
+      "name": "ioj-headless",
       "steps": [
         {
           "type": "configure",
@@ -93,7 +93,7 @@
         },
         {
           "type": "build",
-          "name": "native-simulation-benchmark"
+          "name": "ioj-headless"
         }
       ]
     },

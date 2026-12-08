@@ -11,7 +11,7 @@
 #include <string>
 
 namespace ioj::simulation_benchmark {
-inline constexpr char profiler_ready_message[]{"native-simulation-benchmark: profiler-ready"};
+inline constexpr char profiler_ready_message[]{"ioj benchmark: profiler-ready"};
 
 using ProfilerReadyCallback = void (*)();
 

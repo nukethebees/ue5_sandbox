@@ -4,24 +4,20 @@ use crate::support::*;
 use serde_json::Value;
 use std::path::Path;
 
-pub fn prepare_comparison(
-    baseline: &Revisions,
-    explicit_candidate: Option<&Revisions>,
-    build_preset: &str,
-) -> Result<()> {
+pub fn prepare_comparison(baseline: &Revisions, explicit_candidate: Option<&Revisions>) -> Result<()> {
     let root = &baseline.candidate.root;
     let candidate = explicit_candidate.map_or(&baseline.candidate, |input| &input.baseline);
     let same_worktree = revision::paths_equal(&candidate.root, &baseline.baseline.root);
     let candidate_owned =
         explicit_candidate.is_some_and(|input| input.owned) || (same_worktree && baseline.owned);
-    prepare_revision(root, &candidate.root, candidate_owned, build_preset)?;
+    prepare_revision(root, &candidate.root, candidate_owned)?;
     if !same_worktree {
-        prepare_revision(root, &baseline.baseline.root, baseline.owned, build_preset)?;
+        prepare_revision(root, &baseline.baseline.root, baseline.owned)?;
     }
     Ok(())
 }
 
-fn prepare_revision(root: &Path, target: &Path, owned: bool, build_preset: &str) -> Result<()> {
+fn prepare_revision(root: &Path, target: &Path, owned: bool) -> Result<()> {
     if owned || revision::paths_equal(root, target) {
         // Historical revisions use their own pinned native submodules.
         let tree = revision::run_git_capture(
@@ -41,30 +37,46 @@ fn prepare_revision(root: &Path, target: &Path, owned: bool, build_preset: &str)
     run_process_inherited(
         target,
         "cmake",
-        &[
-            "--build",
-            "--preset",
-            build_preset,
-            "--target",
-            "native-simulation-benchmark",
-        ],
+        &["--build", "--preset", "frame-memory-level-benchmark"],
     )
 }
 
 pub fn run_simulation_benchmark(root: &Path, args: &SimulationOptions) -> Result<String> {
-    capture_simulation_output(root, args, None)
+    let build = args.build_preset.as_str();
+    let configure = match build {
+        "ioj-headless" | "frame-memory-level-benchmark" => "native-benchmark",
+        _ => build,
+    };
+    if !args.skip_build {
+        run_process_inherited(root, "cmake", &["--preset", configure])?;
+        run_process_inherited(root, "cmake", &["--build", "--preset", build])?;
+    }
+    let executable = root
+        .join("out/build")
+        .join(configure)
+        .join("bin/ioj-headless.exe");
+    capture_simulation_output(root, &executable, &["benchmark"], args, None)
 }
 
-pub fn run_simulation_benchmark_with_logs(
+pub fn run_revision_workload(
     root: &Path,
     args: &SimulationOptions,
-    directory: &Path,
+    directory: Option<&Path>,
 ) -> Result<String> {
-    capture_simulation_output(root, args, Some(directory))
+    let driver = root.join("out/build/native-benchmark/rust-tools/release/benchmark-tools.exe");
+    capture_simulation_output(
+        root,
+        &driver,
+        &["native-simulation", "--skip-build"],
+        args,
+        directory,
+    )
 }
 
 fn capture_simulation_output(
     root: &Path,
+    executable: &Path,
+    command_prefix: &[&str],
     parsed: &SimulationOptions,
     directory: Option<&Path>,
 ) -> Result<String> {
@@ -100,28 +112,9 @@ fn capture_simulation_output(
             timeout.to_string(),
         ]);
     }
-    let build = parsed.build_preset.as_str();
-    let configure = match build {
-        "native-simulation-benchmark" | "frame-memory-level-benchmark" => "native-benchmark",
-        _ => build,
-    };
-    if !parsed.skip_build {
-        run_process_inherited(root, "cmake", &["--preset", configure])?;
-        run_process_inherited(root, "cmake", &["--build", "--preset", build])?;
-    }
-    let executable = root
-        .join("out/build")
-        .join(configure)
-        .join("bin/native-simulation-benchmark.exe");
-    if !executable.is_file() {
-        return Err(format!(
-            "The native simulation benchmark executable was not built: '{}'.",
-            executable.display()
-        )
-        .into());
-    }
     let result = capture_process_output(
         std::process::Command::new(executable)
+            .args(command_prefix)
             .args(&command)
             .current_dir(root),
     )?;
@@ -172,7 +165,7 @@ pub fn run_fighter_benchmark(root: &Path, parsed: &FighterOptions) -> Result<()>
         fighter_stress_caps: Some(parsed.fighter_caps.clone()),
         warmup_seconds: parsed.warmup_seconds,
         saturation_timeout_seconds: parsed.saturation_timeout_seconds,
-        build_preset: "native-simulation-benchmark".into(),
+        build_preset: "ioj-headless".into(),
         skip_build: parsed.skip_build,
     };
     let results = parse_json_lines(&run_simulation_benchmark(root, &command)?)?;

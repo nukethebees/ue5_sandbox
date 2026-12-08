@@ -115,7 +115,7 @@ impl NativeBenchmarkConfig {
             }),
             warmup_seconds: self.warmup,
             saturation_timeout_seconds: self.timeout,
-            build_preset: "native-simulation-benchmark".into(),
+            build_preset: "ioj-headless".into(),
             skip_build: true,
         }
     }
@@ -305,11 +305,7 @@ pub fn run_native_comparison(args: &CompareOptions, arguments: &[String]) -> Res
                 record_comparison_inputs(&mut run, &config, baseline, candidate)?;
 
                 if !args.skip_build {
-                    native::prepare_comparison(
-                        &baseline_input,
-                        candidate_input.as_ref(),
-                        "native-simulation-benchmark",
-                    )?;
+                    native::prepare_comparison(&baseline_input, candidate_input.as_ref())?;
                 }
                 revision::verify_source_unchanged(baseline)?;
                 revision::verify_source_unchanged(candidate)?;
@@ -485,10 +481,10 @@ fn collect_native_captures(
             candidate
         };
         let directory = run.path(&format!("runs/{}-{}", item.sequence, item.side));
-        let output = native::run_simulation_benchmark_with_logs(
+        let output = native::run_revision_workload(
             &source.root,
             &config.simulation_options(source),
-            &directory,
+            Some(&directory),
         )?;
         let values = parse_json_lines(&output)?;
         write_json(&directory.join("results.json"), &values)?;

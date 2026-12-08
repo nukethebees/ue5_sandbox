@@ -1,3 +1,21 @@
+add_executable(ioj-headless)
+target_sources(ioj-headless
+  PRIVATE
+    headless_main.cpp
+)
+target_link_libraries(ioj-headless
+  PRIVATE
+    native-simulation-benchmark-lib
+)
+ioj_copy_runtime_dependencies(ioj-headless)
+ioj_enable_warnings(ioj-headless)
+ioj_apply_native_abi(ioj-headless)
+set_target_properties(ioj-headless PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/bin")
+
+if(NOT IOJ_WITH_UNREAL)
+  return()
+endif()
+
 add_executable(IojPlayer WIN32)
 add_dependencies(IojPlayer game-version)
 set_target_properties(IojPlayer PROPERTIES OUTPUT_NAME ioj)

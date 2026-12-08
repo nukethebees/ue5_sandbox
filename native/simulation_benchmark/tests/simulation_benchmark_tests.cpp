@@ -35,7 +35,7 @@ class SimulationBenchmarkCommandLine : public testing::Test {
   protected:
     auto parse(std::vector<char const*> const& arguments) const -> CommandLineResult {
         auto const path{level_.path().string()};
-        std::vector<char const*> argv{"native-simulation-benchmark", "--level", path.c_str()};
+        std::vector<char const*> argv{"ioj-headless", "benchmark", "--level", path.c_str()};
         argv.insert(argv.end(), arguments.begin(), arguments.end());
         return parse_command_line(static_cast<int>(argv.size()), argv.data());
     }
@@ -90,8 +90,8 @@ TEST_F(SimulationBenchmarkCommandLine, ParsesOrderedCommaSeparatedFighterStressC
 }
 
 TEST(SimulationBenchmarkCommandLineWithoutLevel, RejectsMissingLevel) {
-    char const* argv[]{"native-simulation-benchmark", "--seconds", "1"};
-    auto const result{parse_command_line(3, argv)};
+    char const* argv[]{"ioj-headless", "benchmark", "--seconds", "1"};
+    auto const result{parse_command_line(4, argv)};
 
     EXPECT_FALSE(result.options.has_value());
     EXPECT_NE(result.exit_code, 0);
@@ -137,8 +137,8 @@ INSTANTIATE_TEST_SUITE_P(
     [](auto const& info) { return info.param.name; });
 
 TEST(SimulationBenchmarkCommandLineWithoutLevel, ReturnsHelpWithoutOptions) {
-    char const* argv[]{"native-simulation-benchmark", "--help"};
-    auto const result{parse_command_line(2, argv)};
+    char const* argv[]{"ioj-headless", "benchmark", "--help"};
+    auto const result{parse_command_line(3, argv)};
 
     EXPECT_FALSE(result.options.has_value());
     EXPECT_EQ(result.exit_code, 0);

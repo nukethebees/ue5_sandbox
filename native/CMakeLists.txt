@@ -78,9 +78,7 @@ add_subdirectory(presentation)
 add_subdirectory(level_authoring)
 add_subdirectory(simulation_benchmark)
 add_subdirectory(shaders)
-if(IOJ_WITH_UNREAL)
-  add_subdirectory(player)
-endif()
+add_subdirectory(player)
 
 add_custom_target(native-tests
   DEPENDS

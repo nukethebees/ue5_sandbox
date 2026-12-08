@@ -102,7 +102,7 @@ pub struct SimulationOptions {
     pub warmup_seconds: f64,
     #[arg(long, default_value_t = 60.0, value_parser = finite(0.1, 86400.0))]
     pub saturation_timeout_seconds: f64,
-    #[arg(long, default_value = "native-simulation-benchmark")]
+    #[arg(long, default_value = "ioj-headless")]
     pub build_preset: String,
     #[arg(long)]
     pub skip_build: bool,
