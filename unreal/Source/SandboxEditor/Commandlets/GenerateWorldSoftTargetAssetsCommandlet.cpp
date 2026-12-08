@@ -15,8 +15,12 @@ inline constexpr TCHAR mesh_object_path[]{
 inline constexpr TCHAR source_config_object_path[]{
     TEXT("/Game/Levels/FeatureTests/FT_soa_turrets/DA_FT_soa_entities_LevelConfig."
          "DA_FT_soa_entities_LevelConfig")};
-inline constexpr TCHAR runtime_config_object_path[]{
-    TEXT("/SpaceGame/Levels/DA_GameRuntimeLevelConfig.DA_GameRuntimeLevelConfig")};
+inline constexpr TCHAR defend_capital_config_object_path[]{
+    TEXT("/Game/Levels/FeatureTests/FT_soa_turrets/test_levels/DA_defend_capital_LevelConfig."
+         "DA_defend_capital_LevelConfig")};
+inline constexpr TCHAR batch_benchmark_config_object_path[]{TEXT(
+    "/Game/Levels/FeatureTests/FT_soa_turrets/test_levels/benchmark/DA_Batch_benchmark_LevelConfig."
+    "DA_Batch_benchmark_LevelConfig")};
 
 auto save_asset(UObject& asset) -> bool {
     auto* const package{asset.GetOutermost()};
@@ -67,7 +71,14 @@ int32 UGenerateWorldSoftTargetAssetsCommandlet::Main(FString const&) {
         return 1;
     }
 
-    auto success{configure_level_config(source_config_object_path, *mesh, *material)};
-    success &= configure_level_config(runtime_config_object_path, *mesh, *material);
-    return success ? 0 : 1;
+    for (auto const* const path : {source_config_object_path,
+                                   ioj::s7_level_config::canonical_object_path,
+                                   defend_capital_config_object_path,
+                                   batch_benchmark_config_object_path}) {
+        if (!configure_level_config(path, *mesh, *material)) {
+            return 1;
+        }
+    }
+
+    return 0;
 }
