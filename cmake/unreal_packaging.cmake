@@ -3,7 +3,7 @@ include("${CMAKE_CURRENT_LIST_DIR}/validate_arguments.cmake")
 include("${CMAKE_CURRENT_LIST_DIR}/unreal_arguments.cmake")
 
 function(add_unreal_build_cook_run_target target_name)
-  cmake_parse_arguments(PARSE_ARGV 1 uat "" "COMMENT;SHIPPING_OUTPUT" "ARGUMENTS")
+  cmake_parse_arguments(PARSE_ARGV 1 uat "" "COMMENT;SHIPPING_OUTPUT" "ARGUMENTS;PRE_COMMAND")
 
   ioj_validate_arguments(uat "add_unreal_build_cook_run_target(${target_name})" COMMENT)
 
@@ -16,6 +16,7 @@ function(add_unreal_build_cook_run_target target_name)
   endif()
 
   add_custom_target(${target_name}
+    ${uat_PRE_COMMAND}
     ${clean_output}
     COMMAND
       "${CMAKE_COMMAND}" -E env
@@ -58,46 +59,41 @@ function(add_unreal_packaging_targets)
       COMMENT "Incrementally cooking Sandbox content for ${UE_PLATFORM}"
       ARGUMENTS ${cook_arguments} -iterate
     )
-    add_dependencies(cook-incremental editor)
   endif()
 
   sandbox_make_unreal_container_arguments(container_arguments
     "${IOJ_GAME_COOK_ROOT}" "${IOJ_GAME_STAGE_ROOT}")
 
-  add_unreal_build_cook_run_target(stage
-    SHIPPING_OUTPUT "${IOJ_GAME_STAGE_DIRECTORY}"
-    COMMENT "Staging Sandbox ${UE_PLATFORM} ${UE_CONFIGURATION}"
-    ARGUMENTS
-      -skipcook
-      -stage
-      -NoBootstrapExe
-      ${container_arguments}
-  )
-
-  add_dependencies(stage IojPlayer)
   cmake_path(GET IOJ_GAME_STAGE_EXECUTABLE PARENT_PATH staged_host_directory)
   file(GENERATE OUTPUT "${CMAKE_CURRENT_BINARY_DIR}/IojPlayer.path"
     CONTENT "${IOJ_GAME_STAGE_EXECUTABLE}\n")
-  add_custom_command(TARGET stage POST_BUILD
-    COMMAND "${CMAKE_COMMAND}" -E copy_if_different
-      "$<TARGET_FILE:IojPlayer>" "${staged_host_directory}/"
-    COMMAND "${CMAKE_COMMAND}" -E compare_files
-      "$<TARGET_FILE:ioj::unreal_game>" "${staged_host_directory}/${IOJ_GAME_DLL_NAME}"
-    COMMAND "${CMAKE_COMMAND}"
-      "-Druntime_dlls=$<TARGET_RUNTIME_DLLS:IojPlayer>"
-      "-Ddestination=${staged_host_directory}"
-      -P "${PROJECT_SOURCE_DIR}/cmake/stage_runtime_dependencies.cmake"
-    VERBATIM
-  )
+  # Resolve binary paths outside the staging commands so only the standalone stage builds the player.
+  set(stage_script "${CMAKE_CURRENT_BINARY_DIR}/stage-player.cmake")
+  configure_file("${CMAKE_CURRENT_FUNCTION_LIST_DIR}/stage_player.cmake.in" "${stage_script}.in" @ONLY)
+  file(GENERATE OUTPUT "${stage_script}" INPUT "${stage_script}.in")
 
+  set(stage_targets stage)
   if(UE_CONFIGURATION STREQUAL "Development")
-    add_custom_command(TARGET stage POST_BUILD
-      COMMAND "${CMAKE_COMMAND}" -E make_directory "${IOJ_UNREAL_PROJECT_DIR}/Saved"
-      COMMAND "${CMAKE_COMMAND}" -E copy_if_different
-        "${CMAKE_CURRENT_BINARY_DIR}/IojPlayer.path" "${IOJ_UNREAL_PROJECT_DIR}/Saved/IojPlayer.path"
+    list(APPEND stage_targets stage-existing)
+  endif()
+
+  foreach(stage_target IN LISTS stage_targets)
+    set(pre_command)
+    if(stage_target STREQUAL "stage-existing")
+      set(pre_command COMMAND "${CMAKE_COMMAND}" -Dcheck_inputs=ON -P "${stage_script}")
+    endif()
+    add_unreal_build_cook_run_target(${stage_target}
+      SHIPPING_OUTPUT "${IOJ_GAME_STAGE_DIRECTORY}"
+      COMMENT "Staging Sandbox ${UE_PLATFORM} ${UE_CONFIGURATION}"
+      PRE_COMMAND ${pre_command}
+      ARGUMENTS -skipcook -stage -NoBootstrapExe ${container_arguments}
+    )
+    add_custom_command(TARGET ${stage_target} POST_BUILD
+      COMMAND "${CMAKE_COMMAND}" -P "${stage_script}"
       VERBATIM
     )
-  endif()
+  endforeach()
+  add_dependencies(stage IojPlayer)
 
   add_unreal_build_cook_run_target(archive
     SHIPPING_OUTPUT "${IOJ_GAME_ARCHIVE_DIRECTORY}"

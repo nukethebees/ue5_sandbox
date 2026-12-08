@@ -2,6 +2,8 @@
 
 Set `UE_ROOT` to the [patched UE 5.8.4 source build](../../unreal/engine/README.md). Build the Development player and stage its content with `cmake --workflow --preset development-staged-game`. Run it with `cmake --build --preset development --target run-staged`, or use **Play Mission** in the editor to launch the current level.
 
+**Refresh & Play** cooks and stages edited content with the existing Development player. After changing C++, close the editor and rerun `cmake --workflow --preset development-staged-game` to rebuild the editor and player.
+
 Run `ioj.exe` to open the main menu, or `ioj.exe play LevelScripts/big_battle/big_battle.scm` to start a level from its authored viewpoint. Common options can appear before or after a subcommand. Use `--exit-when-ready` for a headless readiness check or `--display-mode windowed --window-size 1280x720` for a window.
 
 Windowed launches use the saved resolution and restore the previous desktop position. Use `--window-position -1600 80` to launch a window at explicit coordinates. Closing the game saves its position beside its personal preferences.

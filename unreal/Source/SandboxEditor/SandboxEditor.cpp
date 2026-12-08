@@ -80,7 +80,7 @@ auto prepare_staged_level(AS7LevelAuthoringDocument& document) -> S7AuthoringRes
 auto refresh_staged_player() -> FProcHandle {
     auto const repository{repository_directory()};
     return FPlatformProcess::CreateProc(TEXT("cmake.exe"),
-                                        TEXT("--workflow --preset development-staged-game"),
+                                        TEXT("--workflow --preset development-editor-cook-and-stage"),
                                         false,
                                         true,
                                         true,

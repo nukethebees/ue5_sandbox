@@ -402,9 +402,11 @@ def make_unreal_document() -> dict[str, Any]:
 
     packaging_build_presets = (
         ("development-game", "development", "game"),
+        ("development-player", "development", "IojPlayer"),
         ("development-cook", "development", "cook"),
         ("development-cook-incremental", "development", "cook-incremental"),
         ("development-stage", "development", "stage"),
+        ("development-stage-existing", "development", "stage-existing"),
         ("development-archive", "development", "archive"),
         ("development-verify-package", "development", "verify-package"),
         ("shipping-stage", "shipping", "stage"),
@@ -540,12 +542,29 @@ def make_unreal_document() -> dict[str, Any]:
                 ],
             },
             {
+                "name": "development-cook-incremental",
+                "steps": [
+                    {"type": "configure", "name": "development"},
+                    {"type": "build", "name": "development"},
+                    {"type": "build", "name": "development-cook-incremental"},
+                ],
+            },
+            {
+                "name": "development-editor-cook-and-stage",
+                "steps": [
+                    {"type": "configure", "name": "development"},
+                    {"type": "build", "name": "development-cook-incremental"},
+                    {"type": "build", "name": "development-stage-existing"},
+                ],
+            },
+            {
                 "name": "development-staged-game",
                 "steps": [
                     {"type": "configure", "name": "development"},
-                    {"type": "build", "name": "development-game"},
+                    {"type": "build", "name": "development"},
+                    {"type": "build", "name": "development-player"},
                     {"type": "build", "name": "development-cook-incremental"},
-                    {"type": "build", "name": "development-stage"},
+                    {"type": "build", "name": "development-stage-existing"},
                 ],
             },
             {

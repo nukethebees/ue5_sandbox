@@ -162,6 +162,13 @@
       ]
     },
     {
+      "name": "development-player",
+      "configurePreset": "development",
+      "targets": [
+        "IojPlayer"
+      ]
+    },
+    {
       "name": "development-cook",
       "configurePreset": "development",
       "targets": [
@@ -180,6 +187,13 @@
       "configurePreset": "development",
       "targets": [
         "stage"
+      ]
+    },
+    {
+      "name": "development-stage-existing",
+      "configurePreset": "development",
+      "targets": [
+        "stage-existing"
       ]
     },
     {
@@ -461,6 +475,40 @@
       ]
     },
     {
+      "name": "development-cook-incremental",
+      "steps": [
+        {
+          "type": "configure",
+          "name": "development"
+        },
+        {
+          "type": "build",
+          "name": "development"
+        },
+        {
+          "type": "build",
+          "name": "development-cook-incremental"
+        }
+      ]
+    },
+    {
+      "name": "development-editor-cook-and-stage",
+      "steps": [
+        {
+          "type": "configure",
+          "name": "development"
+        },
+        {
+          "type": "build",
+          "name": "development-cook-incremental"
+        },
+        {
+          "type": "build",
+          "name": "development-stage-existing"
+        }
+      ]
+    },
+    {
       "name": "development-staged-game",
       "steps": [
         {
@@ -469,7 +517,11 @@
         },
         {
           "type": "build",
-          "name": "development-game"
+          "name": "development"
+        },
+        {
+          "type": "build",
+          "name": "development-player"
         },
         {
           "type": "build",
@@ -477,7 +529,7 @@
         },
         {
           "type": "build",
-          "name": "development-stage"
+          "name": "development-stage-existing"
         }
       ]
     },
