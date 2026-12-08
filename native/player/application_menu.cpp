@@ -1,8 +1,8 @@
+#include "player/active_level.h"
 #include "player/application.h"
 #include "player/application_errors.h"
 #include "player/application_work.h"
 #include "player/input/input_system.h"
-#include "player/level_controls.h"
 #include "player/native_endpoint.h"
 #include "player/window.h"
 #include <ioj/bridge/level_catalog.h>
@@ -36,55 +36,77 @@ auto Application::menu_route() const -> InputRoute {
     auto const& menu{menu_.presentation()};
     return {InputContext::Menu, menu.screen == MenuScreen::Pause && !menu.navigation_blocked()};
 }
-auto Application::level_route(LevelControls const& level) const -> InputRoute {
+auto Application::level_route(ActiveLevel const& level) const -> InputRoute {
     if (menu_.presentation().screen != MenuScreen::Closed ||
         phase_ != PresentationPhase::Presenting) {
         return menu_route();
     }
-    return {level.input_context()};
+
+    switch (level.control_context()) {
+        case levels::ControlContext::Observer:
+            return {InputContext::Observer};
+        case levels::ControlContext::Benchmark:
+            return {InputContext::Benchmark};
+        case levels::ControlContext::Player: {
+            auto const* ship{level.simulation.player_ship_simulation()};
+            if (ship && ship->is_alive(level.simulation.entity_tables().health)) {
+                return {InputContext::Gameplay};
+            }
+            break;
+        }
+        case levels::ControlContext::None:
+            break;
+    }
+    return menu_route();
 }
 void Application::present_menu(MenuUpdate update) {
     endpoint_.present_menu(menu_.presentation(), std::move(update));
 }
-void Application::handle_action(host::PlayerAction action, LevelControls& level) {
+void Application::open_pause(ActiveLevel& level) {
+    if (menu_.presentation().screen != MenuScreen::Closed ||
+        level.simulation.state() == sim::LevelState::Stopped) {
+        return;
+    }
+
+    menu_.open(MenuScreen::Pause);
+    if (level.simulation.requested_state() == sim::LevelState::Running) {
+        level.simulation.pause();
+    }
+
+    endpoint_.present_menu(menu_.presentation());
+    endpoint_.open_pause();
+}
+void Application::handle_action(host::PlayerAction action, ActiveLevel& level) {
     auto const& menu{menu_.presentation()};
     using enum host::PlayerAction;
     switch (action) {
         case OpenPause:
-            if (menu.screen != MenuScreen::Closed ||
-                level.simulation.state() == sim::LevelState::Stopped) {
-                return;
-            }
-            menu_.open(MenuScreen::Pause);
-            level.set_simulation_mode(levels::LaunchMode::Paused);
-            endpoint_.present_menu(menu);
-            endpoint_.open_pause();
+            open_pause(level);
             break;
         case RequestResume:
             if (menu.screen == MenuScreen::Pause && !menu.navigation_blocked()) {
                 request_navigation(MenuDestination::make_pause_item(host::PauseMenuItem::Resume));
-                return;
             }
             break;
         case BenchmarkNext:
-            level.benchmark_action = level.benchmark_action == host::BenchmarkAction::End
-                                       ? host::BenchmarkAction::ToggleSimulation
-                                       : host::BenchmarkAction::End;
-            endpoint_.select_benchmark(level.benchmark_action);
+            endpoint_.select_benchmark(menu_.next_benchmark_action());
             break;
         case BenchmarkActivate:
-            handle_action(level.benchmark_action == host::BenchmarkAction::End ? EndBenchmark
-                                                                               : ToggleBenchmark,
+            handle_action(menu_.selected_benchmark_action() == host::BenchmarkAction::End
+                              ? EndBenchmark
+                              : ToggleBenchmark,
                           level);
-            return;
+            break;
         case ToggleBenchmark:
-            level.set_simulation_mode(level.simulation.requested_state() == sim::LevelState::Running
-                                          ? levels::LaunchMode::Paused
-                                          : levels::LaunchMode::Running);
+            if (level.simulation.requested_state() == sim::LevelState::Running) {
+                level.simulation.pause();
+            } else {
+                level.resume();
+            }
             break;
         case EndBenchmark:
             work_.order.push_back(ApplicationWork::make_return_to_main_menu());
-            return;
+            break;
     }
 }
 void Application::request_navigation(MenuDestination destination) {
@@ -95,50 +117,50 @@ void Application::request_navigation(MenuDestination destination) {
 
     work_.order.push_back(ApplicationWork::make_navigate(destination));
 }
-void Application::navigate_to(MenuDestination destination, LevelControls* level) {
-    auto const screen{menu_.presentation().screen};
-    switch (destination.kind()) {
-        case MenuDestinationKind::Page: {
-            if (screen != MenuScreen::Main) {
-                return;
-            }
-            auto const page{destination.page()};
-            if (page == MainMenuItem::Quit) {
-                work_.order.push_back(ApplicationWork::make_quit());
-                return;
-            }
+void Application::open_menu_page(MainMenuItem page) {
+    if (page == MainMenuItem::Quit) {
+        work_.order.push_back(ApplicationWork::make_quit());
+        return;
+    }
 
-            if (page == MainMenuItem::Video) {
-                if (auto result{window_.refresh_resolutions()}; !result) {
-                    show_error(ApplicationError::SynchronizeViewport, std::move(result.error()));
-                    return;
-                }
-                publish_settings();
-            }
-
-            menu_.select_page(page);
-            present_menu({page, MenuOperation::Activate});
+    if (page == MainMenuItem::Video) {
+        if (auto result{window_.refresh_resolutions()}; !result) {
+            show_error(ApplicationError::SynchronizeViewport, std::move(result.error()));
             return;
         }
+        publish_settings();
+    }
+
+    menu_.select_page(page);
+    present_menu({page, MenuOperation::Activate});
+}
+void Application::resume_from_pause(ActiveLevel& level) {
+    level.resume();
+    menu_.open(MenuScreen::Closed);
+    endpoint_.present_menu(menu_.presentation());
+    endpoint_.close_pause(level.control_context());
+}
+void Application::dispatch_navigation(MenuDestination destination) {
+    auto const screen{menu_.presentation().screen};
+    switch (destination.kind()) {
+        case MenuDestinationKind::None:
+            return;
+        case MenuDestinationKind::Page:
+            if (screen == MenuScreen::Main) {
+                open_menu_page(destination.page());
+            }
+            return;
         case MenuDestinationKind::PauseItem:
             if (screen != MenuScreen::Pause) {
                 return;
             }
             break;
-        case MenuDestinationKind::None:
-            std::unreachable();
     }
 
     using enum host::PauseMenuItem;
     auto const item{destination.pause_item()};
     switch (item) {
         case Resume:
-            if (level && phase_ == PresentationPhase::Presenting) {
-                level->set_simulation_mode(levels::LaunchMode::Running);
-                menu_.open(MenuScreen::Closed);
-                endpoint_.present_menu(menu_.presentation());
-                endpoint_.close_pause(level->context);
-            }
             return;
         case Controls:
         case Audio:
@@ -153,20 +175,8 @@ void Application::navigate_to(MenuDestination destination, LevelControls* level)
             return;
     }
 }
-void Application::dispatch_menu_command(InputCommand command) {
+void Application::dispatch_menu_command(MenuCommand navigation) {
     auto& draft{menu_.settings_draft()};
-    switch (command.kind()) {
-        case InputCommandKind::Action:
-            return;
-        case InputCommandKind::Capture:
-            draft.capture_binding(command.capture());
-            present_menu({draft.binding_edit().mapping, MenuOperation::BindingPrompt});
-            return;
-        case InputCommandKind::Navigation:
-            break;
-    }
-
-    auto const navigation{command.navigation()};
     if (draft.binding_edit().prompt != BindingPrompt::Closed) {
         draft.navigate_binding(navigation);
         present_menu({draft.binding_edit().mapping, MenuOperation::BindingPrompt});
@@ -180,31 +190,17 @@ void Application::dispatch_menu_command(InputCommand command) {
         auto const before{menu.focus};
         if (auto item{menu_.navigate_pause(navigation)}) {
             request_navigation(MenuDestination::make_pause_item(*item));
-            return;
-        }
-        if (before != menu.focus) {
+        } else if (before != menu.focus) {
             present_menu({menu.focus, MenuOperation::Focus});
         }
     } else if (auto update{
                    menu_.navigate(navigation, settings_.view(), window_.supported_resolutions())}) {
         apply_menu(std::move(*update));
-        return;
-    }
-}
-void Application::dispatch_level_command(InputCommand command, LevelControls& level) {
-    auto const action{command.kind() == InputCommandKind::Action};
-    if (action && phase_ != PresentationPhase::Presenting) {
-        return;
-    }
-
-    if (action) {
-        handle_action(command.action(), level);
-    } else {
-        dispatch_menu_command(command);
     }
 }
 auto Application::process_input(std::chrono::steady_clock::time_point& previous_input,
-                                LevelControls* level) -> ApplicationResult {
+                                InputRoute route,
+                                auto on_action) -> ApplicationResult {
     auto const now{std::chrono::steady_clock::now()};
     auto const seconds{std::min(
         0.1, std::chrono::duration<double>{now - std::exchange(previous_input, now)}.count())};
@@ -238,7 +234,6 @@ auto Application::process_input(std::chrono::steady_clock::time_point& previous_
         publish_settings();
     }
 
-    auto const route{level ? level_route(*level) : menu_route()};
     input_.synchronize(route, menu_.input_mode());
     input_.map_pending_events();
     if (!input_.has_pending_events()) {
@@ -247,10 +242,19 @@ auto Application::process_input(std::chrono::steady_clock::time_point& previous_
 
     for (std::size_t i{}; i < input_.commands().size(); ++i) {
         auto const command{input_.commands()[i]};
-        if (level) {
-            dispatch_level_command(command, *level);
-        } else {
-            dispatch_menu_command(command);
+        switch (command.kind()) {
+            case InputCommandKind::Action:
+                on_action(command.action());
+                break;
+            case InputCommandKind::Capture: {
+                auto& draft{menu_.settings_draft()};
+                draft.capture_binding(command.capture());
+                present_menu({draft.binding_edit().mapping, MenuOperation::BindingPrompt});
+                break;
+            }
+            case InputCommandKind::Navigation:
+                dispatch_menu_command(command.navigation());
+                break;
         }
     }
 
@@ -259,6 +263,19 @@ auto Application::process_input(std::chrono::steady_clock::time_point& previous_
         endpoint_.present_steering(input_.steering());
     }
     return {};
+}
+
+auto Application::process_input(std::chrono::steady_clock::time_point& previous_input)
+    -> ApplicationResult {
+    return process_input(previous_input, menu_route(), [](host::PlayerAction) {});
+}
+auto Application::process_input(std::chrono::steady_clock::time_point& previous_input,
+                                ActiveLevel& level) -> ApplicationResult {
+    return process_input(previous_input, level_route(level), [&](host::PlayerAction action) {
+        if (phase_ == PresentationPhase::Presenting) {
+            handle_action(action, level);
+        }
+    });
 }
 
 void Application::apply_menu(MenuUpdate update) {
@@ -287,7 +304,7 @@ void Application::apply_menu(MenuUpdate update) {
     switch (target.control()) {
         case ReturnToLevels:
             work_.order.push_back(ApplicationWork::make_return_to_main_menu());
-            return;
+            break;
         case Launch: {
             auto const entry{
                 std::ranges::find_if(available_levels_, [&menu](auto const& candidate) {
@@ -304,28 +321,28 @@ void Application::apply_menu(MenuUpdate update) {
             }
             work_.launch({std::move(*entry), *options});
             available_levels_.clear();
-            return;
+            break;
         }
         case Save:
         case Apply:
         case KeepDisplay:
             apply_preferences();
-            return;
+            break;
         case RevertDisplay:
             revert_display(host::ViewportOperation::Revert);
-            return;
+            break;
         case Stay:
         case Discard:
             work_.close_settings_prompt(menu_,
                                         target.control() == Discard ? SettingsPromptResult::Discard
                                                                     : SettingsPromptResult::Stay);
-            return;
+            break;
         case ConfirmCreate:
         case ActivateProfile:
         case RefreshProfiles:
         case ResetProfile:
             profile_action(target.control());
-            return;
+            break;
         default:
             present_menu(std::move(update));
             break;

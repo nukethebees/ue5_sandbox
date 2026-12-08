@@ -158,6 +158,15 @@ auto PlayerMenu::navigate_pause(MenuCommand command) -> std::optional<host::Paus
     }
     return {};
 }
+void PlayerMenu::begin_level() {
+    selected_benchmark_action_ = host::BenchmarkAction::ToggleSimulation;
+    open(MenuScreen::Closed);
+}
+auto PlayerMenu::next_benchmark_action() -> host::BenchmarkAction {
+    using enum host::BenchmarkAction;
+    selected_benchmark_action_ = selected_benchmark_action_ == End ? ToggleSimulation : End;
+    return selected_benchmark_action_;
+}
 void PlayerMenu::open(MenuScreen next, bool content) {
     screen = next;
     page = next == MenuScreen::Pause ? MainMenuItem::Audio : MainMenuItem::SelectLevel;

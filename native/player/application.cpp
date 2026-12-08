@@ -1,11 +1,11 @@
 #include "player/application.h"
 
+#include "player/active_level.h"
 #include "player/application_errors.h"
 #include "player/application_work.h"
 #include "player/cli_args.h"
 #include "player/engine.h"
 #include "player/input/input_system.h"
-#include "player/level_controls.h"
 #include "player/run_mode.h"
 #include "player/startup_timings.h"
 #include "player/window.h"
@@ -43,41 +43,6 @@
 #include <utility>
 
 namespace ioj {
-struct Application::ActiveLevel {
-    ActiveLevel(memory::BumpResource& arena,
-                LaunchRequest&& launch,
-                sim::LevelSimInitData&& data,
-                std::optional<sim::LevelResult>& tick_zero_end_result)
-        : scope{arena}
-        , source{std::move(launch.level)}
-        , options{std::move(launch.options)}
-        , simulation{std::move(data), arena, &tick_zero_end_result}
-        , controls{simulation,
-                   options.presentation_mode == levels::PresentationMode::SimulationOnly
-                       ? levels::ControlContext::Benchmark
-                       : options.control_context,
-                   options.launch_mode} {}
-
-    memory::BumpResourceScope scope;
-    AvailableLevel source;
-    levels::LaunchOptions options;
-    sim::LevelSim simulation;
-    LevelControls controls;
-};
-
-#ifdef IOJ_NATIVE_POLICY_ACTIVE
-#pragma clang diagnostic push
-#pragma clang diagnostic ignored "-Wioj-optional-member"
-#endif
-struct Application::PlayState {
-    memory::BumpResource arena{memory::BumpResource::default_capacity_bytes,
-                               *sbx::memory::mimalloc_resource()};
-    std::optional<ActiveLevel> level;
-};
-#ifdef IOJ_NATIVE_POLICY_ACTIVE
-#pragma clang diagnostic pop
-#endif
-
 namespace {
 auto capture_exceptions(ApplicationErrors& errors, auto operation) -> ApplicationResult {
 #ifdef IOJ_NATIVE_POLICY_ACTIVE
@@ -171,7 +136,8 @@ auto Application::run(std::wstring const& engine_command_line,
     }
 
     timings.mark("Start Unreal");
-    auto result{capture_exceptions(errors_, [&] { return play(args, incoming, timings); })};
+    auto result{capture_exceptions(
+        errors_, [&] { return run_application_session(args, incoming, timings); })};
     incoming = {};
     auto shutdown{capture_exceptions(errors_, [&]() -> ApplicationResult {
         if (auto status{shutdown_engine(window_, endpoint_, incoming)}; !status) {
@@ -188,19 +154,117 @@ auto Application::run(std::wstring const& engine_command_line,
 /* **************************************** */
 // Endpoint replies
 /* **************************************** */
-auto Application::consume_replies(host::UnrealMessages const& incoming, LevelControls* level)
-    -> ApplicationResult {
+auto Application::consume_reply(host::UnrealMessages const& incoming,
+                                host::UnrealMessageHandle handle) -> ApplicationResult {
     auto const& menu{menu_.presentation()};
+    auto const index{handle.index};
+    using enum host::UnrealMessageKind;
+    switch (handle.kind) {
+        case MainMenuReady:
+            if (phase_ == PresentationPhase::Starting || phase_ == PresentationPhase::Returning) {
+                phase_ = PresentationPhase::MainMenu;
+            }
+            break;
+        case ExitRequested:
+            work_.order.push_back(ApplicationWork::make_quit());
+            break;
+        case Hit:
+            if (auto update{menu_.activate(incoming.hits[index].copy(),
+                                           settings_.view(),
+                                           window_.supported_resolutions())}) {
+                apply_menu(std::move(*update));
+            }
+            break;
+        case PauseInteraction: {
+            auto const event{incoming.pause_events[index]};
+            if (menu.screen != MenuScreen::Pause) {
+                break;
+            }
+            switch (event.kind) {
+                case host::PauseWidgetEventKind::Activate:
+                    if (!menu.navigation_blocked()) {
+                        request_navigation(MenuDestination::make_pause_item(event.item));
+                    }
+                    break;
+                case host::PauseWidgetEventKind::Select:
+                    if (menu_.select_pause_item(event.item)) {
+                        endpoint_.present_menu(menu);
+                    }
+                    break;
+                case host::PauseWidgetEventKind::ContentFocused:
+                    if (!menu.navigation_blocked() &&
+                        menu.focus.kind == MenuTarget::Kind::PauseItem) {
+                        menu_.select(menu_.primary_target(settings_.view()));
+                        endpoint_.present_menu(menu);
+                    }
+                    break;
+            }
+            break;
+        }
+        case Setting: {
+            if (!menu.navigation_blocked() && incoming.with_setting_value(handle, [&](auto value) {
+                    return settings_.view().set_setting(menu_.settings_draft(),
+                                                        handle.setting,
+                                                        value,
+                                                        window_.supported_resolutions());
+                })) {
+                menu_.select(handle.setting);
+                present_menu({menu.focus, MenuOperation::RefreshSettings});
+            }
+            break;
+        }
+        case EditText: {
+            auto const& edit{incoming.edits[index]};
+            if (auto update{menu_.edit_text(edit.control, std::string{edit.value})}) {
+                present_menu(std::move(*update));
+            }
+            break;
+        }
+        case RefreshCatalog:
+            publish_catalog();
+            break;
+        case RefreshProfiles:
+            profile_action(MenuControl::RefreshProfiles);
+            break;
+        case ResetTestProfile:
+            profile_action(MenuControl::ResetProfile);
+            break;
+        case ViewportApplied:
+            if (auto result{finish_viewport(incoming.viewport_results[index])}; !result) {
+                return result;
+            }
+            break;
+        case Applied: {
+            auto const& reply{incoming.settings_results[index]};
+            if (reply.operation == host::PreferenceOperation::Startup) {
+                if (!reply.error.empty()) {
+                    return std::unexpected{
+                        errors_.add(ApplicationError::ApplySettings, std::string{reply.error})};
+                }
+            } else {
+                finish_preferences(reply);
+            }
+            break;
+        }
+        case LevelInitialized:
+        case LevelWorldReady:
+        case LevelWorldReleased:
+        case Action:
+            break;
+        case MainMenuFailed:
+        case CriticalError:
+        case PausePresentationFailed:
+            return lifecycle_result(handle.kind, errors_);
+    }
+    return {};
+}
+
+auto Application::consume_level_replies(host::UnrealMessages const& incoming, ActiveLevel& level)
+    -> ApplicationResult {
     for (auto const handle : incoming.order) {
         auto const index{handle.index};
         using enum host::UnrealMessageKind;
         switch (handle.kind) {
-            case MainMenuReady:
-                if (phase_ == PresentationPhase::Starting ||
-                    phase_ == PresentationPhase::Returning) {
-                    phase_ = PresentationPhase::MainMenu;
-                }
-                break;
             case LevelWorldReady:
                 if (phase_ == PresentationPhase::AwaitingWorld) {
                     phase_ = PresentationPhase::Initializing;
@@ -215,96 +279,14 @@ auto Application::consume_replies(host::UnrealMessages const& incoming, LevelCon
                                     "Level world was released unexpectedly"));
                 }
                 break;
-            case ExitRequested:
-                work_.order.push_back(ApplicationWork::make_quit());
-                break;
-            case Hit:
-                if (auto update{menu_.activate(incoming.hits[index].copy(),
-                                               settings_.view(),
-                                               window_.supported_resolutions())}) {
-                    apply_menu(std::move(*update));
-                }
-                break;
             case Action:
-                if (level && phase_ == PresentationPhase::Presenting) {
-                    handle_action(incoming.actions[index], *level);
+                if (phase_ == PresentationPhase::Presenting) {
+                    handle_action(incoming.actions[index], level);
                 }
                 break;
-            case PauseInteraction: {
-                auto const event{incoming.pause_events[index]};
-                if (menu.screen != MenuScreen::Pause) {
-                    break;
-                }
-                switch (event.kind) {
-                    case host::PauseWidgetEventKind::Activate:
-                        if (!menu.navigation_blocked()) {
-                            request_navigation(MenuDestination::make_pause_item(event.item));
-                        }
-                        break;
-                    case host::PauseWidgetEventKind::Select:
-                        if (menu_.select_pause_item(event.item)) {
-                            endpoint_.present_menu(menu);
-                        }
-                        break;
-                    case host::PauseWidgetEventKind::ContentFocused:
-                        if (!menu.navigation_blocked() &&
-                            menu.focus.kind == MenuTarget::Kind::PauseItem) {
-                            menu_.select(menu_.primary_target(settings_.view()));
-                            endpoint_.present_menu(menu);
-                        }
-                        break;
-                }
-                break;
-            }
-            case Setting: {
-                if (!menu.navigation_blocked() &&
-                    incoming.with_setting_value(handle, [&](auto value) {
-                        return settings_.view().set_setting(menu_.settings_draft(),
-                                                            handle.setting,
-                                                            value,
-                                                            window_.supported_resolutions());
-                    })) {
-                    menu_.select(handle.setting);
-                    present_menu({menu.focus, MenuOperation::RefreshSettings});
-                }
-                break;
-            }
-            case EditText: {
-                auto const& edit{incoming.edits[index]};
-                if (auto update{menu_.edit_text(edit.control, std::string{edit.value})}) {
-                    present_menu(std::move(*update));
-                }
-                break;
-            }
-            case RefreshCatalog:
-                publish_catalog();
-                break;
-            case RefreshProfiles:
-                profile_action(MenuControl::RefreshProfiles);
-                break;
-            case ResetTestProfile:
-                profile_action(MenuControl::ResetProfile);
-                break;
-            case ViewportApplied:
-                if (auto result{finish_viewport(incoming.viewport_results[index])}; !result) {
-                    return result;
-                }
-                break;
-            case Applied: {
-                auto const& reply{incoming.settings_results[index]};
-                if (reply.operation == host::PreferenceOperation::Startup) {
-                    if (!reply.error.empty()) {
-                        return std::unexpected{
-                            errors_.add(ApplicationError::ApplySettings, std::string{reply.error})};
-                    }
-                } else {
-                    finish_preferences(reply);
-                }
-                break;
-            }
             case LevelInitialized: {
-                if (!level || (phase_ != PresentationPhase::Initializing &&
-                               phase_ != PresentationPhase::AwaitingWorld)) {
+                if (phase_ != PresentationPhase::Initializing &&
+                    phase_ != PresentationPhase::AwaitingWorld) {
                     break;
                 }
                 auto const& error{incoming.level_results[index]};
@@ -315,20 +297,23 @@ auto Application::consume_replies(host::UnrealMessages const& incoming, LevelCon
                     break;
                 }
                 phase_ = PresentationPhase::Presenting;
-                auto const mode{level->launch_mode};
-                if (mode == levels::LaunchMode::Running) {
-                    level->set_simulation_mode(mode);
-                } else if (level->context == levels::ControlContext::Player ||
-                           level->context == levels::ControlContext::Observer) {
-                    handle_action(host::PlayerAction::OpenPause, *level);
+                level.previous_frame = std::chrono::steady_clock::now();
+                if (settings_.application().flags.start_levels_paused()) {
+                    auto const context{level.control_context()};
+                    if (context == levels::ControlContext::Player ||
+                        context == levels::ControlContext::Observer) {
+                        open_pause(level);
+                    }
+                } else if (level.simulation.requested_state() == sim::LevelState::Paused) {
+                    level.simulation.resume();
                 }
-                level->previous_frame = std::chrono::steady_clock::now();
                 break;
             }
-            case MainMenuFailed:
-            case CriticalError:
-            case PausePresentationFailed:
-                return lifecycle_result(handle.kind, errors_);
+            default:
+                if (auto result{consume_reply(incoming, handle)}; !result) {
+                    return result;
+                }
+                break;
         }
     }
     return {};
@@ -339,37 +324,119 @@ void Application::show_error(ApplicationError reason, std::string message) {
     endpoint_.show_error(errors_.message(error));
 }
 
-auto Application::open_main_menu(PlayState& state, std::string error) -> ApplicationResult {
-    if (state.level) {
-        menu_.remember_level(state.level->simulation.level_metadata().id.value);
-        ApplicationResult result;
-        close_level(state, {}, result);
-        if (!result) {
-            return result;
-        }
-    }
-
+void Application::open_main_menu(std::string error) {
     menu_.open(MenuScreen::Main, !menu_.presentation().selected_level.empty());
     endpoint_.present_menu(menu_.presentation());
     readiness_deadline_ = std::chrono::steady_clock::now() + readiness_timeout;
     phase_ = PresentationPhase::Returning;
     endpoint_.open_menu(std::move(error));
-    return {};
 }
 
 /* **************************************** */
 // Game loop
 /* **************************************** */
-auto Application::play(CliArgs const& args,
-                       host::UnrealMessages& incoming,
-                       StartupTimings& timings) -> ApplicationResult {
-    PlayState state;
-    timings.mark("Allocate level play state");
+auto Application::run_application_session(CliArgs const& args,
+                                          host::UnrealMessages& incoming,
+                                          StartupTimings& timings) -> ApplicationResult {
+    memory::BumpResource arena{memory::BumpResource::default_capacity_bytes,
+                               *sbx::memory::mimalloc_resource()};
+    timings.mark("Allocate level arena");
+    auto previous_input{std::chrono::steady_clock::now()};
+    bool startup{true};
+    bool direct_launch_pending{args.command != CliCommand::Menu};
 
-    auto result{capture_exceptions(
-        errors_, [&] { return run_turns(state, args, incoming, timings); })};
-    close_level(state, {}, result);
-    return result;
+    for (;;) {
+        for (auto const handle : incoming.order) {
+            if (auto result{consume_reply(incoming, handle)}; !result) {
+                return result;
+            }
+        }
+
+        if (startup || direct_launch_pending) {
+            auto const quitting{
+                std::ranges::contains(work_.order, LoopControl::Quit, &ApplicationWork::kind)};
+            if (!quitting) {
+                if (startup) {
+                    initial_catalog_.reset();
+                    timings.mark("Consume initial engine replies");
+                }
+                auto result{startup ? start_presentation() : queue_direct_launch(args)};
+                if (!result) {
+                    return result;
+                }
+            }
+            if (!startup) {
+                direct_launch_pending = false;
+            }
+        }
+
+        if (!startup) {
+            if (auto result{process_input(previous_input)}; !result) {
+                return result;
+            }
+        }
+        if (!startup && run_mode_ == RunMode::ExitWhenReady &&
+            phase_ == PresentationPhase::MainMenu && work_.order.empty()) {
+            std::println("Ready: MainMenu");
+            return {};
+        }
+
+        std::size_t next_work{};
+        while (next_work < work_.order.size()) {
+            auto const item{work_.order[next_work++]};
+            if (auto result{check_probe_transition(item)}; !result) {
+                return result;
+            }
+            switch (item.kind()) {
+                case LoopControl::Launch: {
+                    auto request{std::move(work_.launches[item.launch().value()])};
+                    available_levels_.clear();
+                    if (auto result{run_level_session(
+                            std::move(request), arena, incoming, next_work, previous_input)};
+                        !result) {
+                        return result;
+                    }
+                    break;
+                }
+                case LoopControl::ReturnToMainMenu:
+                    open_main_menu();
+                    break;
+                case LoopControl::RecoverToMainMenu:
+                    open_main_menu(errors_.message(item.recover_to_main_menu()));
+                    break;
+                case LoopControl::Quit:
+                case LoopControl::Ready:
+                    return {};
+                case LoopControl::CloseSettingsPrompt:
+                case LoopControl::Navigate:
+                    dispatch_menu_work(item);
+                    break;
+                case LoopControl::Completed:
+                    break;
+            }
+        }
+        work_.finish_batch();
+
+        if (phase_ == PresentationPhase::Returning &&
+            std::chrono::steady_clock::now() >= readiness_deadline_) {
+            return std::unexpected{
+                errors_.add(ApplicationError::PresentMainMenu,
+                            "Timed out waiting to return to the main menu. See the game log.")};
+        }
+
+        if (startup) {
+            timings.mark("Prepare initial menu presentation");
+        }
+        window_.queue_activations(endpoint_);
+        if (auto result{tick_presentation(incoming)}; !result) {
+            return result;
+        }
+        if (startup) {
+            timings.mark("First Unreal tick");
+            timings.report();
+            startup = false;
+        }
+    }
 }
 auto Application::start_presentation() -> ApplicationResult {
     if (phase_ != PresentationPhase::MainMenu) {
@@ -411,188 +478,52 @@ auto Application::queue_direct_launch(CliArgs const& args) -> ApplicationResult 
     work_.launch({{std::move(*definition), path_to_utf8(level_path)}, options, true});
     return {};
 }
-auto Application::run_turns(PlayState& state,
-                            CliArgs const& args,
-                            host::UnrealMessages& incoming,
-                            StartupTimings& timings) -> ApplicationResult {
-    auto previous_input{std::chrono::steady_clock::now()};
-    bool startup{true};
-    bool direct_launch_pending{args.command != CliCommand::Menu};
-    bool completed_frame{};
-
-    for (;;) {
-        auto* controls{state.level ? &state.level->controls : nullptr};
-        if (auto result{consume_replies(incoming, controls)}; !result) {
-            return result;
-        }
-
-        if (startup || direct_launch_pending) {
-            auto const quitting{
-                std::ranges::contains(work_.order, LoopControl::Quit, &ApplicationWork::kind)};
-            if (!quitting) {
-                if (startup) {
-                    initial_catalog_.reset();
-                    timings.mark("Consume initial engine replies");
-                }
-                auto result{startup ? start_presentation() : queue_direct_launch(args)};
-                if (!result) {
-                    return result;
-                }
-            }
-            if (!startup) {
-                direct_launch_pending = false;
-            }
-        }
-
-        if (!startup) {
-            if (auto result{process_input(previous_input, controls)}; !result) {
-                return result;
-            }
-        }
-        auto const only_completion{work_.order.size() == 1 &&
-                                   work_.order.front().kind() == LoopControl::Completed};
-        if (!startup && !completed_frame && (work_.order.empty() || only_completion) &&
-            run_mode_ == RunMode::ExitWhenReady) {
-            if ((state.level && phase_ == PresentationPhase::Presenting) ||
-                (!state.level && phase_ == PresentationPhase::MainMenu)) {
-                work_.order.push_back(ApplicationWork::make_ready());
-            }
-        }
-
-        auto const should_exit{dispatch_work(state, completed_frame && only_completion)};
-        work_.finish_batch();
-        if (!should_exit) {
-            return std::unexpected{should_exit.error()};
-        }
-        if (*should_exit) {
-            return {};
-        }
-
-        if (auto readiness{check_readiness(state)}; !readiness) {
-            return readiness;
-        }
-
-        if (startup) {
-            timings.mark("Prepare initial menu presentation");
-        }
-        completed_frame = false;
-        window_.queue_activations(endpoint_);
-        if (state.level) {
-            prepare_level_frame(*state.level);
-            completed_frame = phase_ == PresentationPhase::Presenting && work_.has_level_result();
-        }
-
-        if (auto engine{tick_engine(endpoint_, incoming)}; !engine) {
-            auto failure{err<ApplicationResult>(
-                errors_.add(ApplicationError::TickEngine, std::move(engine.error())))};
-            include_lifecycle_failures(errors_, failure, incoming);
-            return failure;
-        }
-
-        if (startup) {
-            timings.mark("First Unreal tick");
-            timings.report();
-            startup = false;
-        }
+auto Application::tick_presentation(host::UnrealMessages& incoming) -> ApplicationResult {
+    if (auto engine{tick_engine(endpoint_, incoming)}; !engine) {
+        auto failure{err<ApplicationResult>(
+            errors_.add(ApplicationError::TickEngine, std::move(engine.error())))};
+        include_lifecycle_failures(errors_, failure, incoming);
+        return failure;
     }
+    return {};
 }
-auto Application::check_readiness(PlayState& state) -> ApplicationResult {
-    switch (phase_) {
-        case PresentationPhase::AwaitingWorld:
-        case PresentationPhase::Initializing:
-        case PresentationPhase::Returning:
-            break;
-        default:
-            return {};
-    }
-    if (std::chrono::steady_clock::now() < readiness_deadline_) {
-        return {};
-    }
-
-    if (phase_ == PresentationPhase::Returning) {
-        return std::unexpected{
-            errors_.add(ApplicationError::PresentMainMenu,
-                        "Timed out waiting to return to the main menu. See the game log.")};
-    }
-
-    auto const error{errors_.add(ApplicationError::AwaitReadiness,
-                                 "Timed out waiting for level readiness. See the game log.")};
-    return recover_to_main_menu(state, error);
-}
-auto Application::recover_to_main_menu(PlayState& state, ErrorHandle error) -> ApplicationResult {
+auto Application::check_probe_transition(ApplicationWork item) -> ApplicationResult {
     if (run_mode_ == RunMode::ExitWhenReady) {
-        return std::unexpected{error};
-    }
-    return open_main_menu(state, errors_.message(error));
-}
-auto Application::dispatch_work(PlayState& state, bool dispatch_completion)
-    -> std::expected<bool, ErrorHandle> {
-    // A handler can append work to this batch.
-    for (std::size_t i{}; i < work_.order.size(); ++i) {
-        auto const item{work_.order[i]};
-        ApplicationResult result;
         switch (item.kind()) {
-            case LoopControl::CloseSettingsPrompt: {
-                if (menu_.presentation().transaction != SettingsTransaction::Closing) {
-                    break;
-                }
-                present_menu(menu_.close_settings_prompt(item.close_settings_prompt()));
-                break;
-            }
-            case LoopControl::Navigate:
-                navigate_to(item.navigate(), state.level ? &state.level->controls : nullptr);
-                break;
-            case LoopControl::Launch: {
-                auto request{std::move(work_.launches[item.launch().value()])};
-                close_level(state, {}, result);
-                if (result) {
-                    available_levels_.clear();
-                    result = start_level(state, std::move(request));
-                }
-                break;
-            }
             case LoopControl::ReturnToMainMenu:
-                if (run_mode_ == RunMode::ExitWhenReady) {
-                    return std::unexpected{errors_.add(ApplicationError::AwaitReadiness,
-                                                       "Level startup was cancelled")};
-                }
-                result = open_main_menu(state);
-                break;
+                return std::unexpected{
+                    errors_.add(ApplicationError::AwaitReadiness, "Level startup was cancelled")};
             case LoopControl::RecoverToMainMenu:
-                result = recover_to_main_menu(state, item.recover_to_main_menu());
-                break;
-            case LoopControl::Completed:
-                if (dispatch_completion) {
-                    assert(state.level);
-                    close_level(state, work_.take_level_result(), result);
-                }
-                break;
-            case LoopControl::Ready:
-                if (state.level) {
-                    std::println("Ready: {}", state.level->source.source_path);
-                } else {
-                    std::println("Ready: MainMenu");
-                }
-                return true;
+                return std::unexpected{item.recover_to_main_menu()};
             case LoopControl::Quit:
-                if (run_mode_ == RunMode::ExitWhenReady) {
-                    return std::unexpected{errors_.add(ApplicationError::AwaitReadiness,
-                                                       "Engine exited before readiness")};
-                }
-                return true;
-        }
-
-        if (!result) {
-            return std::unexpected{result.error()};
+                return std::unexpected{errors_.add(ApplicationError::AwaitReadiness,
+                                                   "Engine exited before readiness")};
+            default:
+                break;
         }
     }
-    return false;
+    return {};
+}
+void Application::dispatch_menu_work(ApplicationWork item) {
+    if (item.kind() == LoopControl::Navigate) {
+        dispatch_navigation(item.navigate());
+    } else {
+        assert(item.kind() == LoopControl::CloseSettingsPrompt);
+        if (menu_.presentation().transaction == SettingsTransaction::Closing) {
+            present_menu(menu_.close_settings_prompt(item.close_settings_prompt()));
+        }
+    }
 }
 
 /* **************************************** */
 // Level lifecycle
 /* **************************************** */
-auto Application::start_level(PlayState& state, LaunchRequest request) -> ApplicationResult {
+auto Application::run_level_session(LaunchRequest request,
+                                    memory::BumpResource& arena,
+                                    host::UnrealMessages& incoming,
+                                    std::size_t& next_work,
+                                    std::chrono::steady_clock::time_point& previous_input)
+    -> ApplicationResult {
     auto const launch_failure =
         [this, direct = request.direct](std::string message) -> ApplicationResult {
         auto const error{errors_.add(ApplicationError::InitializeLevel, std::move(message))};
@@ -602,11 +533,7 @@ auto Application::start_level(PlayState& state, LaunchRequest request) -> Applic
         work_.recover_to_main_menu(error);
         return {};
     };
-    auto& options{request.options};
-    if (settings_.application().flags.start_levels_paused()) {
-        options.launch_mode = levels::LaunchMode::Paused;
-    }
-
+    auto const& options{request.options};
     sim::LevelRunTiming const timing{
         .time_scale = PositiveFinite<double>::make(options.requested_time_scale.get()),
         .duration = options.simulated_duration,
@@ -621,46 +548,118 @@ auto Application::start_level(PlayState& state, LaunchRequest request) -> Applic
         return launch_failure(std::move(errors));
     }
 
-#ifdef IOJ_NATIVE_POLICY_ACTIVE
-#pragma clang diagnostic push
-#pragma clang diagnostic ignored "-Wioj-exceptions"
-#endif
-    try {
+    ApplicationResult result;
+    auto const constructed{capture_exceptions(errors_, [&]() -> ApplicationResult {
         std::optional<sim::LevelResult> tick_zero_end_result;
-        state.level.emplace(
-            state.arena, std::move(request), std::move(*built), tick_zero_end_result);
-        if (tick_zero_end_result) {
-            work_.complete_level(*tick_zero_end_result);
-        }
-    } catch (std::exception const& error) {
-        return launch_failure(error.what());
+        ActiveLevel level{arena, std::move(request), std::move(*built), tick_zero_end_result};
+        bool show_results{};
+        result = capture_exceptions(errors_, [&]() -> ApplicationResult {
+            if (tick_zero_end_result) {
+                work_.complete_level(*tick_zero_end_result);
+            }
+            menu_.begin_level();
+            endpoint_.present_menu(menu_.presentation());
+            readiness_deadline_ = std::chrono::steady_clock::now() + readiness_timeout;
+            phase_ = PresentationPhase::AwaitingWorld;
+            endpoint_.open_level();
+            return run_level_turns(level, incoming, next_work, previous_input, show_results);
+        });
+        close_level(level, show_results, result);
+        return {};
+    })};
+    if (!constructed) {
+        return launch_failure(errors_.message(constructed.error()));
     }
-#ifdef IOJ_NATIVE_POLICY_ACTIVE
-#pragma clang diagnostic pop
-#endif
-
-    menu_.open(MenuScreen::Closed);
-    endpoint_.present_menu(menu_.presentation());
-    readiness_deadline_ = std::chrono::steady_clock::now() + readiness_timeout;
-    phase_ = PresentationPhase::AwaitingWorld;
-    endpoint_.open_level();
-    return {};
+    return result;
 }
-void Application::close_level(PlayState& state,
-                              std::optional<sim::LevelResult> completed,
-                              ApplicationResult& result) {
-    if (!state.level) {
-        return;
+auto Application::run_level_turns(ActiveLevel& level,
+                                  host::UnrealMessages& incoming,
+                                  std::size_t& next_work,
+                                  std::chrono::steady_clock::time_point& previous_input,
+                                  bool& show_results) -> ApplicationResult {
+    for (;;) {
+        // Leave lifecycle commands for the session after this level is destroyed.
+        while (next_work < work_.order.size()) {
+            auto const item{work_.order[next_work]};
+            if (auto result{check_probe_transition(item)}; !result) {
+                return result;
+            }
+            switch (item.kind()) {
+                case LoopControl::Navigate:
+                    if (item.navigate() ==
+                        MenuDestination::make_pause_item(host::PauseMenuItem::Resume)) {
+                        if (phase_ == PresentationPhase::Presenting &&
+                            menu_.presentation().screen == MenuScreen::Pause) {
+                            resume_from_pause(level);
+                        }
+                    } else {
+                        dispatch_navigation(item.navigate());
+                    }
+                    break;
+                case LoopControl::CloseSettingsPrompt:
+                    dispatch_menu_work(item);
+                    break;
+                case LoopControl::Completed:
+                    if (show_results) {
+                        ++next_work;
+                        return {};
+                    }
+                    break;
+                case LoopControl::ReturnToMainMenu:
+                case LoopControl::RecoverToMainMenu:
+                    menu_.remember_level(level.simulation.level_metadata().id.value);
+                    return {};
+                case LoopControl::Ready:
+                    std::println("Ready: {}", level.source.source_path);
+                    return {};
+                case LoopControl::Quit:
+                case LoopControl::Launch:
+                    return {};
+            }
+            ++next_work;
+        }
+        work_.finish_batch();
+        next_work = 0;
+
+        if ((phase_ == PresentationPhase::AwaitingWorld ||
+             phase_ == PresentationPhase::Initializing) &&
+            std::chrono::steady_clock::now() >= readiness_deadline_) {
+            work_.recover_to_main_menu(
+                errors_.add(ApplicationError::AwaitReadiness,
+                            "Timed out waiting for level readiness. See the game log."));
+            continue;
+        }
+
+        window_.queue_activations(endpoint_);
+        prepare_level_frame(level);
+        auto const completed_frame{phase_ == PresentationPhase::Presenting &&
+                                   work_.has_level_result()};
+        if (auto result{tick_presentation(incoming)}; !result) {
+            return result;
+        }
+        if (auto result{consume_level_replies(incoming, level)}; !result) {
+            return result;
+        }
+        if (auto result{process_input(previous_input, level)}; !result) {
+            return result;
+        }
+
+        auto const only_completion{work_.order.size() == 1 &&
+                                   work_.order.front().kind() == LoopControl::Completed};
+        show_results = completed_frame && only_completion;
+        if (run_mode_ == RunMode::ExitWhenReady && phase_ == PresentationPhase::Presenting &&
+            !completed_frame && (work_.order.empty() || only_completion)) {
+            work_.order.push_back(ApplicationWork::make_ready());
+        }
     }
+}
+void Application::close_level(ActiveLevel& level, bool show_results, ApplicationResult& result) {
     if (!result) {
         endpoint_.clear();
     }
     auto finalized{capture_exceptions(errors_, [&]() -> ApplicationResult {
-        auto& simulation{state.level->simulation};
-        auto const show_results{completed.has_value()};
-        if (!completed) {
-            completed = work_.take_pending_level_result();
-        }
+        auto& simulation{level.simulation};
+        auto completed{work_.take_pending_level_result()};
         if (!completed) {
             completed = simulation.stop_run(sim::RunEndReason::WorldEnd);
         }
@@ -672,7 +671,6 @@ void Application::close_level(PlayState& state,
         endpoint_.clear();
         errors_.include_failure(result, finalized);
     }
-    state.level.reset();
 }
 void Application::prepare_level_frame(ActiveLevel& level) {
     auto& simulation{level.simulation};
@@ -682,15 +680,14 @@ void Application::prepare_level_frame(ActiveLevel& level) {
         endpoint_.initialize_level(
             {bridge::level_init(setup, simulation), bridge::level_frame(simulation)});
     } else if (phase_ == PresentationPhase::Presenting) {
-        if (level.controls.context == levels::ControlContext::Player) {
+        if (level.control_context() == levels::ControlContext::Player) {
             simulation.append_player_input(input_.ship_input());
         }
 
         auto const now{std::chrono::steady_clock::now()};
         auto const seconds{std::min(
             0.1,
-            std::chrono::duration<double>{now - std::exchange(level.controls.previous_frame, now)}
-                .count())};
+            std::chrono::duration<double>{now - std::exchange(level.previous_frame, now)}.count())};
         if (auto result{simulation.advance(seconds)}) {
             work_.complete_level(*result);
         }
@@ -704,7 +701,7 @@ void Application::prepare_level_frame(ActiveLevel& level) {
 void Application::finish_level(sim::LevelSim& simulation,
                                sim::LevelResult const& result,
                                bool show_results,
-                               ApplicationResult& play_result) {
+                               ApplicationResult& session_result) {
     auto const completed{bridge::completed_level(simulation, result)};
     auto const score{profiles::make_level_score(completed, profiles::current_timestamp())};
     bool new_best_time{};
@@ -715,10 +712,10 @@ void Application::finish_level(sim::LevelSim& simulation,
             profile_browser_.invalidate();
         } else {
             auto const error{errors_.add(ApplicationError::SaveScore, std::move(saved.error()))};
-            if (play_result) {
+            if (session_result) {
                 std::println(stderr, "{}", errors_.message(error));
             } else {
-                errors_.include_failure(play_result, std::unexpected{error});
+                errors_.include_failure(session_result, std::unexpected{error});
             }
         }
     }

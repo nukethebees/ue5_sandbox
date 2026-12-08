@@ -1,17 +1,19 @@
-#include "player/level_controls.h"
+#include "player/active_level.h"
 #include "player/native_endpoint.h"
 #include <ioj/bridge/level_frame.h>
 #include <ioj/host/messages.h>
-#include <ioj/levels/control_context.h>
+#include <ioj/levels/level_definition.h>
 #include <ioj/memory/bump_resource.h>
 #include <ioj/menu/player_menu.h>
 #include <ioj/presentation/level_init.h>
+#include <ioj/sim/levels/level_result.h>
 #include <ioj/sim/levels/level_sim.h>
 
 #include <sbx/memory_resource.h>
 
 #include <gtest/gtest.h>
 
+#include <optional>
 #include <stdexcept>
 #include <string>
 #include <type_traits>
@@ -32,13 +34,23 @@ auto level_data() -> sim::LevelSimInitData {
 }
 TEST(PauseMenu, ImmediateResumeWaitsOnlyForTheQueuedSimulationPause) {
     memory::BumpResource arena{2 * 1024 * 1024, *sbx::memory::mimalloc_resource()};
-    sim::LevelSim simulation{level_data(), arena};
-    LevelControls level{simulation, levels::ControlContext::Player, levels::LaunchMode::Running};
+    auto definition{levels::LevelDefinition::make(
+        {.metadata = {.id = levels::LevelId{"pause"}, .title = "Pause"},
+         .player_entity_id = levels::EntityId{"player"},
+         .entities = {{.id = levels::EntityId{"player"},
+                       .archetype = levels::EntityArchetype::PlayerFighter,
+                       .team = Team::Blue}}})};
+    ASSERT_TRUE(definition);
+
+    std::optional<sim::LevelResult> initial_result;
+    ActiveLevel level{arena, {{std::move(*definition), {}}, {}}, level_data(), initial_result};
+    auto& simulation{level.simulation};
     using enum sim::LevelState;
-    level.set_simulation_mode(levels::LaunchMode::Running);
+
+    level.resume();
     simulation.advance(0.0);
-    level.set_simulation_mode(levels::LaunchMode::Paused);
-    level.set_simulation_mode(levels::LaunchMode::Running);
+    simulation.pause();
+    level.resume();
     EXPECT_EQ(simulation.state(), Running);
     auto const period{simulation.clock().tick_period()};
     simulation.advance(period);
@@ -49,8 +61,8 @@ TEST(PauseMenu, ImmediateResumeWaitsOnlyForTheQueuedSimulationPause) {
     EXPECT_EQ(simulation.state(), Running);
     EXPECT_EQ(simulation.clock().get_completed_ticks().value(), 1u);
 
-    level.set_simulation_mode(levels::LaunchMode::Paused);
-    level.set_simulation_mode(levels::LaunchMode::Running);
+    simulation.pause();
+    level.resume();
     auto const result{simulation.stop_run(sim::RunEndReason::WorldEnd)};
     ASSERT_TRUE(result);
     EXPECT_EQ(result->reason, sim::RunEndReason::WorldEnd);

@@ -160,6 +160,11 @@ class PlayerMenu : private MenuPresentation {
     void replace_outcomes(std::vector<std::string> ids);
 
     auto pause_item() const -> host::PauseMenuItem;
+    auto selected_benchmark_action() const -> host::BenchmarkAction {
+        return selected_benchmark_action_;
+    }
+    auto next_benchmark_action() -> host::BenchmarkAction;
+    void begin_level();
     auto select_pause_item(host::PauseMenuItem item) -> bool;
     auto navigate_pause(MenuCommand command) -> std::optional<host::PauseMenuItem>;
     void open(MenuScreen next, bool content = false);
@@ -203,6 +208,7 @@ class PlayerMenu : private MenuPresentation {
     }
 
     SettingsPrompt settings_prompt_;
+    host::BenchmarkAction selected_benchmark_action_{host::BenchmarkAction::ToggleSimulation};
     std::vector<CatalogControl> levels_;
     std::vector<std::string> profile_ids_;
     std::vector<std::string> outcome_ids_;

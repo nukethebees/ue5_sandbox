@@ -1,0 +1,47 @@
+#pragma once
+
+#include "player/application_queue.h"
+#include <ioj/levels/control_context.h>
+#include <ioj/levels/launch_options.h>
+#include <ioj/levels/presentation_mode.h>
+#include <ioj/memory/bump_resource.h>
+#include <ioj/sim/levels/level_result.h>
+#include <ioj/sim/levels/level_sim.h>
+#include <ioj/sim/levels/level_sim_init_data.h>
+#include <ioj/sim/levels/level_state.h>
+
+#include <chrono>
+#include <optional>
+#include <utility>
+
+namespace ioj {
+struct ActiveLevel {
+    ActiveLevel(memory::BumpResource& arena,
+                LaunchRequest&& launch,
+                sim::LevelSimInitData&& data,
+                std::optional<sim::LevelResult>& tick_zero_end_result)
+        : scope{arena}
+        , source{std::move(launch.level)}
+        , options{std::move(launch.options)}
+        , simulation{std::move(data), arena, &tick_zero_end_result} {}
+
+    auto control_context() const -> levels::ControlContext {
+        return options.presentation_mode == levels::PresentationMode::SimulationOnly
+                 ? levels::ControlContext::Benchmark
+                 : options.control_context;
+    }
+
+    void resume() {
+        if (simulation.requested_state() == sim::LevelState::Paused) {
+            simulation.resume();
+            previous_frame = std::chrono::steady_clock::now();
+        }
+    }
+
+    memory::BumpResourceScope scope;
+    AvailableLevel source;
+    levels::LaunchOptions options;
+    sim::LevelSim simulation;
+    std::chrono::steady_clock::time_point previous_frame{};
+};
+}

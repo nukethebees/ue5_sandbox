@@ -8,10 +8,11 @@
 #include "player/native_endpoint.h"
 #include "player/run_mode.h"
 #include "player/window.h"
-#include <ioj/input/input_command.h>
+#include <ioj/input/logical/actions.h>
 #include <ioj/levels/authoring/definition_reader.h>
 #include <ioj/levels/launch_options.h>
 #include <ioj/levels/level_definition.h>
+#include <ioj/memory/bump_resource.h>
 #include <ioj/menu/menu_destination.h>
 #include <ioj/profiles/profile_manager.h>
 #include <ioj/profiles/save_browser.h>
@@ -19,6 +20,7 @@
 #include <ioj/sim/levels/level_result.h>
 
 #include <chrono>
+#include <cstddef>
 #include <expected>
 #include <filesystem>
 #include <memory>
@@ -27,8 +29,8 @@
 #include <vector>
 
 namespace ioj {
+struct ActiveLevel;
 struct CliArgs;
-struct LevelControls;
 class StartupTimings;
 namespace sim {
 struct LevelSim;
@@ -47,14 +49,10 @@ class Application {
     Application(Application&&) = delete;
     auto operator=(Application const&) -> Application& = delete;
     auto operator=(Application&&) -> Application& = delete;
-    auto run(std::wstring const& engine_command_line,
-             CliArgs const& args,
-             StartupTimings& timings) -> ApplicationResult;
+    auto run(std::wstring const& engine_command_line, CliArgs const& args, StartupTimings& timings)
+        -> ApplicationResult;
   private:
     static constexpr std::chrono::minutes readiness_timeout{2};
-
-    struct ActiveLevel;
-    struct PlayState;
 
     enum class PresentationPhase {
         Starting,
@@ -66,36 +64,47 @@ class Application {
         Returning
     };
 
-    auto play(CliArgs const& args,
-              host::UnrealMessages& incoming,
-              StartupTimings& timings) -> ApplicationResult;
-    auto run_turns(PlayState& state,
-                   CliArgs const& args,
-                   host::UnrealMessages& incoming,
-                   StartupTimings& timings) -> ApplicationResult;
+    auto run_application_session(CliArgs const& args,
+                                 host::UnrealMessages& incoming,
+                                 StartupTimings& timings) -> ApplicationResult;
     auto start_presentation() -> ApplicationResult;
     auto queue_direct_launch(CliArgs const& args) -> ApplicationResult;
-    auto check_readiness(PlayState& state) -> ApplicationResult;
-    auto recover_to_main_menu(PlayState& state, ErrorHandle error) -> ApplicationResult;
-    auto dispatch_work(PlayState& state, bool dispatch_completion)
-        -> std::expected<bool, ErrorHandle>;
-    auto start_level(PlayState& state, LaunchRequest request) -> ApplicationResult;
-    void close_level(PlayState& state,
-                     std::optional<sim::LevelResult> completed,
-                     ApplicationResult& result);
+    auto tick_presentation(host::UnrealMessages& incoming) -> ApplicationResult;
+    auto run_level_session(LaunchRequest request,
+                           memory::BumpResource& arena,
+                           host::UnrealMessages& incoming,
+                           std::size_t& next_work,
+                           std::chrono::steady_clock::time_point& previous_input)
+        -> ApplicationResult;
+    auto run_level_turns(ActiveLevel& level,
+                         host::UnrealMessages& incoming,
+                         std::size_t& next_work,
+                         std::chrono::steady_clock::time_point& previous_input,
+                         bool& show_results) -> ApplicationResult;
+    void close_level(ActiveLevel& level, bool show_results, ApplicationResult& result);
     void prepare_level_frame(ActiveLevel& level);
-    auto consume_replies(host::UnrealMessages const& incoming, LevelControls* level)
+    auto consume_reply(host::UnrealMessages const& incoming, host::UnrealMessageHandle handle)
         -> ApplicationResult;
+    auto consume_level_replies(host::UnrealMessages const& incoming, ActiveLevel& level)
+        -> ApplicationResult;
+    auto check_probe_transition(ApplicationWork item) -> ApplicationResult;
+    void dispatch_menu_work(ApplicationWork item);
     auto finish_viewport(host::ViewportResult result) -> ApplicationResult;
-    auto process_input(std::chrono::steady_clock::time_point& previous_input, LevelControls* level)
+    auto process_input(std::chrono::steady_clock::time_point& previous_input) -> ApplicationResult;
+    auto process_input(std::chrono::steady_clock::time_point& previous_input, ActiveLevel& level)
         -> ApplicationResult;
-    void dispatch_menu_command(InputCommand command);
-    void dispatch_level_command(InputCommand command, LevelControls& level);
+    auto process_input(std::chrono::steady_clock::time_point& previous_input,
+                       InputRoute route,
+                       auto on_action) -> ApplicationResult;
+    void dispatch_menu_command(MenuCommand navigation);
     auto menu_route() const -> InputRoute;
-    auto level_route(LevelControls const& level) const -> InputRoute;
-    void handle_action(host::PlayerAction action, LevelControls& level);
+    auto level_route(ActiveLevel const& level) const -> InputRoute;
+    void handle_action(host::PlayerAction action, ActiveLevel& level);
+    void open_pause(ActiveLevel& level);
     void request_navigation(MenuDestination destination);
-    void navigate_to(MenuDestination destination, LevelControls* level);
+    void dispatch_navigation(MenuDestination destination);
+    void open_menu_page(MainMenuItem page);
+    void resume_from_pause(ActiveLevel& level);
     void apply_menu(MenuUpdate update);
     void present_menu(MenuUpdate update);
     void apply_preferences();
@@ -106,11 +115,11 @@ class Application {
     void publish_catalog();
     void publish_profiles();
     void profile_action(MenuControl action);
-    auto open_main_menu(PlayState& state, std::string error = {}) -> ApplicationResult;
+    void open_main_menu(std::string error = {});
     void finish_level(sim::LevelSim& simulation,
                       sim::LevelResult const& result,
                       bool show_results,
-                      ApplicationResult& play_result);
+                      ApplicationResult& session_result);
 
     ApplicationErrors& errors_;
     ApplicationQueue work_;

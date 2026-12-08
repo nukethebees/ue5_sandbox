@@ -22,7 +22,6 @@ target_sources(IojPlayer
     application_settings.cpp
     input/input_system.cpp
     input/physical/physical_input_system.cpp
-    level_controls.cpp
     engine.cpp
     windows/engine.cpp
     window.cpp
