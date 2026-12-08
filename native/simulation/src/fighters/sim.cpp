@@ -486,13 +486,9 @@ void Sim::finish_action() {
 void Sim::update_velocities(EntityStorage::CompactView fighters, float const dt) {
     SANDBOX_PROFILE_SCOPE("fighters::Sim::update_velocities");
     assert(dt > 0.f);
-    auto const count{fighters.num()};
     auto const directions{fighters.view_movement_directions().const_view().resolve()};
-    auto const move_distances{fighters.move_distances()};
     auto const velocities{tables_.velocities.mutable_rows(EntityType::Fighter)};
-    for (std::uint32_t index{}; index < count; ++index) {
-        velocities.set(index, directions[index] * (move_distances[index] / dt));
-    }
+    write_scaled_vectors(velocities, directions, fighters.move_distances(), 1.f / dt);
 }
 void Sim::rotate(EntityStorage::CompactView fighters, float const dt) {
     SANDBOX_PROFILE_SCOPE("fighters::Sim::rotate");
