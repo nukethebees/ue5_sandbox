@@ -86,6 +86,20 @@ auto start_development_cook(CookAction action) -> TUniquePtr<FMonitoredProcess> 
                                       FString::Printf(TEXT("--workflow --preset %s"), preset),
                                       repository_directory(),
                                       true)};
+    process->OnOutput().BindLambda(
+        [](FString const& line) { UE_LOG(LogSandboxEditor, Display, TEXT("%s"), *line); });
+    process->OnCompleted().BindLambda([cook = process.Get(), preset](int32 code) {
+        auto const& tail{cook->GetFullOutputWithoutDelegate()};
+        if (!tail.IsEmpty()) {
+            UE_LOG(LogSandboxEditor, Display, TEXT("%s"), *tail);
+        }
+        if (code == 0) {
+            UE_LOG(LogSandboxEditor, Display, TEXT("%s completed."), preset);
+        } else {
+            UE_LOG(LogSandboxEditor, Error, TEXT("%s failed (exit %d)."), preset, code);
+        }
+    });
+    UE_LOG(LogSandboxEditor, Display, TEXT("Starting %s."), preset);
     if (!process->Launch()) {
         UE_LOG(LogSandboxEditor, Error, TEXT("Could not start cmake.exe for %s."), preset);
         return {};
@@ -486,7 +500,7 @@ void FSandboxEditorModule::register_menu_extensions() {
                   FCanExecuteAction::CreateLambda([this] { return !refresh_process_; })},
         LOCTEXT("CookContent", "Cook Content"),
         LOCTEXT("CookContentTip",
-                "Incrementally cook saved game assets."),
+                "Incrementally cook saved game assets. See the Output Log for progress."),
         FSlateIcon(FAppStyle::GetAppStyleSetName(), "Icons.Refresh")));
     play_menu->FindOrAddSection("Play").AddEntry(FToolMenuEntry::InitToolBarButton(
         "SandboxPlayExternalLevel",
