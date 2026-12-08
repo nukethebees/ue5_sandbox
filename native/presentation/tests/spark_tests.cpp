@@ -9,7 +9,9 @@
 #include <array>
 #include <cmath>
 #include <limits>
+#include <memory_resource>
 #include <numbers>
+#include <vector>
 
 namespace spark_tests {
 using namespace ioj;
@@ -41,8 +43,8 @@ auto record(float const spawn_time, float const lifetime) -> SparkParticleRecord
 
 TEST(NativeSparks, ExpansionIsDeterministicAndWithinRanges) {
     auto const burst{make_burst()};
-    std::vector<SparkParticleRecord> first;
-    std::vector<SparkParticleRecord> second;
+    std::pmr::vector<SparkParticleRecord> first;
+    std::pmr::vector<SparkParticleRecord> second;
     expand_spark_bursts(std::span{&burst, 1}, burst.style.count, 7.f, first);
     expand_spark_bursts(std::span{&burst, 1}, burst.style.count, 7.f, second);
     ASSERT_EQ(first.size(), 32u);
@@ -64,7 +66,7 @@ TEST(NativeSparks, ZeroAndIsotropicSpreadAreHandled) {
     auto burst{make_burst()};
     burst.style.speed = {1.f, 1.f};
     burst.style.spread_angle_degrees = 0.f;
-    std::vector<SparkParticleRecord> particles;
+    std::pmr::vector<SparkParticleRecord> particles;
     expand_spark_bursts(std::span{&burst, 1}, burst.style.count, 0.f, particles);
     ASSERT_EQ(particles.size(), 32u);
     for (auto const& particle : particles) {
@@ -92,7 +94,7 @@ TEST(NativeSparks, InvalidAndZeroCountBurstsAreIgnored) {
     reversed.style.count = 2;
     reversed.style.lifetime = {2.f, 1.f};
     std::array const bursts{zero, invalid, reversed};
-    std::vector<SparkParticleRecord> particles;
+    std::pmr::vector<SparkParticleRecord> particles;
     EXPECT_EQ(expand_spark_bursts(bursts, 10, 0.f, particles), 2);
     ASSERT_EQ(particles.size(), 2u);
     for (auto const& particle : particles) {
@@ -109,7 +111,7 @@ TEST(NativeSparks, OverflowSamplesAcrossFlattenedBursts) {
     auto second{first};
     second.emission.colour = {0.f, 0.f, 1.f};
     std::array const bursts{first, second};
-    std::vector<SparkParticleRecord> particles;
+    std::pmr::vector<SparkParticleRecord> particles;
     EXPECT_EQ(expand_spark_bursts(bursts, 10, 0.f, particles), 200);
     ASSERT_EQ(particles.size(), 10u);
     EXPECT_EQ(std::ranges::count_if(
@@ -154,7 +156,7 @@ TEST(NativeSparks, GpuPlansContainSelectionIndicesAndBoundedAllocations) {
     EXPECT_EQ(pending.bursts[0].allocation, (Vector<std::uint32_t, 4>{12345, 0, 5, 0}));
     EXPECT_EQ(pending.bursts[1].allocation, (Vector<std::uint32_t, 4>{12346, 5, 5, 5}));
     EXPECT_EQ(pending.selection_indices,
-              (std::vector<std::uint32_t>{10, 30, 50, 70, 90, 10, 30, 50, 70, 90}));
+              (std::pmr::vector<std::uint32_t>{10, 30, 50, 70, 90, 10, 30, 50, 70, 90}));
     EXPECT_EQ(pending.upload_bytes(), 232u);
     EXPECT_EQ(storage.append_bursts(bursts, 0.f, pending).replaced_slots, 10);
     EXPECT_EQ(pending.bursts[2].allocation.w(), 10u);

@@ -118,8 +118,8 @@ void FSparkParticleBuffer::upload(FRHICommandListBase& rhi_command_list,
 }
 
 void FSparkParticleBuffer::expand(FRHICommandListImmediate& rhi_command_list,
-                                  std::vector<ioj::presentation::GpuSparkBurst>&& bursts,
-                                  std::vector<uint32>&& selection_indices) {
+                                  std::pmr::vector<ioj::presentation::GpuSparkBurst>&& bursts,
+                                  std::pmr::vector<uint32>&& selection_indices) {
     if (!pooled_buffer_.IsValid() || bursts.empty()) {
         return;
     }
@@ -135,10 +135,10 @@ void FSparkParticleBuffer::expand(FRHICommandListImmediate& rhi_command_list,
     FRDGBuilder graph_builder{rhi_command_list};
     auto const particle_buffer{graph_builder.RegisterExternalBuffer(pooled_buffer_)};
     auto const& upload_bursts{
-        *graph_builder.AllocObject<std::vector<ioj::presentation::GpuSparkBurst>>(
+        *graph_builder.AllocObject<std::pmr::vector<ioj::presentation::GpuSparkBurst>>(
             std::move(bursts))};
     auto const& upload_indices{
-        *graph_builder.AllocObject<std::vector<uint32>>(std::move(selection_indices))};
+        *graph_builder.AllocObject<std::pmr::vector<uint32>>(std::move(selection_indices))};
     auto const burst_buffer{
         CreateStructuredBuffer(graph_builder,
                                TEXT("Sparks.Bursts"),

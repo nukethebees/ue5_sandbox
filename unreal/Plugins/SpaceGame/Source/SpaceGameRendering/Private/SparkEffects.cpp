@@ -3,6 +3,8 @@
 #include "SpaceGameRendering/SparkRendererComponent.h"
 #include <ioj/presentation/sparks.h>
 
+#include <sbx/memory_resource.h>
+
 #include "Camera/PlayerCameraManager.h"
 #include "Engine/World.h"
 #include "GameFramework/PlayerController.h"
@@ -27,7 +29,8 @@ TAutoConsoleVariable<int32> use_cpu_expansion{TEXT("sg.Sparks.CpuExpansion"),
 
 FSparkEffects::FSparkEffects(ioj::USparkRendererComponent& renderer)
     : renderer_{&renderer}
-    , queue_{renderer.get_capacity(), renderer.get_effect_time()} {}
+    , queue_{renderer.get_capacity(), renderer.get_effect_time(), *sbx::memory::mimalloc_resource()}
+    , expanded_particles_{sbx::memory::mimalloc_resource()} {}
 
 void FSparkEffects::queue_burst(ioj::presentation::SparkBurst const& burst) {
     check(IsInGameThread());

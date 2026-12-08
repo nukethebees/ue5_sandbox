@@ -5,6 +5,7 @@
 #include <ioj/settings/spark_settings.h>
 
 #include <cstdint>
+#include <memory_resource>
 #include <span>
 #include <vector>
 
@@ -14,5 +15,5 @@ auto spark_particle_count(SparkBurst const& burst) -> std::int32_t;
 auto expand_spark_bursts(std::span<SparkBurst const> bursts,
                          std::int32_t capacity,
                          float effect_time,
-                         std::vector<SparkParticleRecord>& output) -> std::int64_t;
+                         std::pmr::vector<SparkParticleRecord>& output) -> std::int64_t;
 }

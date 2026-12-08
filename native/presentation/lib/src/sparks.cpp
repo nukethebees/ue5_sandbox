@@ -7,7 +7,9 @@
 #include <algorithm>
 #include <cassert>
 #include <cmath>
+#include <memory_resource>
 #include <numbers>
+#include <vector>
 
 namespace ioj::presentation {
 auto normalize_spark_renderer_settings(SparkRendererSettings settings) -> SparkRendererSettings {
@@ -111,12 +113,14 @@ auto gpu_burst(SparkBurst const& burst,
              selection}};
 }
 struct Selection {
-    std::vector<std::int32_t> counts;
+    std::pmr::vector<std::int32_t> counts;
     std::int64_t requested{};
     std::int32_t admitted{};
 };
-auto select(std::span<SparkBurst const> const bursts, std::int32_t const capacity) -> Selection {
-    Selection result;
+auto select(std::span<SparkBurst const> const bursts,
+            std::int32_t const capacity,
+            std::pmr::memory_resource& memory) -> Selection {
+    Selection result{.counts = std::pmr::vector<std::int32_t>{&memory}};
     result.counts.reserve(bursts.size());
     for (auto const& burst : bursts) {
         auto const count{spark_particle_count(burst)};
@@ -153,8 +157,9 @@ auto spark_particle_count(SparkBurst const& burst) -> std::int32_t {
 auto expand_spark_bursts(std::span<SparkBurst const> const bursts,
                          std::int32_t const capacity,
                          float const effect_time,
-                         std::vector<SparkParticleRecord>& output) -> std::int64_t {
-    auto const selection{spark_detail::select(bursts, capacity)};
+                         std::pmr::vector<SparkParticleRecord>& output) -> std::int64_t {
+    auto const selection{
+        spark_detail::select(bursts, capacity, *output.get_allocator().resource())};
     output.clear();
     output.reserve(selection.admitted);
     std::size_t burst_index{};
@@ -200,7 +205,8 @@ auto SparkStorage::latest_expiry_time() const -> float {
 auto SparkStorage::append_bursts(std::span<SparkBurst const> const bursts,
                                  float const effect_time,
                                  SparkGpuBatch& pending) -> SparkSubmissionResult {
-    auto const selection{spark_detail::select(bursts, capacity())};
+    auto const selection{
+        spark_detail::select(bursts, capacity(), *particles_.get_allocator().resource())};
     auto const count{selection.admitted};
     if (count == 0) {
         return {.requested = selection.requested};
@@ -279,8 +285,11 @@ auto SparkStorage::submit_particles(std::span<SparkParticleRecord const> const p
     allocated_slots_ = std::min(capacity(), allocated_slots_ + count);
     return result;
 }
-SparkQueue::SparkQueue(std::int32_t const capacity, float const effect_time)
-    : capacity_{capacity}
+SparkQueue::SparkQueue(std::int32_t const capacity,
+                       float const effect_time,
+                       std::pmr::memory_resource& memory)
+    : bursts_{&memory}
+    , capacity_{capacity}
     , effect_time_{effect_time} {
     assert(capacity >= 0);
 }

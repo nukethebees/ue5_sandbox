@@ -5,6 +5,7 @@
 #include "RenderGraphResources.h"
 #include "RenderResource.h"
 
+#include <memory_resource>
 #include <span>
 #include <vector>
 
@@ -21,8 +22,8 @@ class FSparkParticleBuffer final : public FRenderResource {
 
     void upload(FRHICommandListBase& rhi_command_list, FSparkUploadBuffer const& upload_buffer);
     void expand(FRHICommandListImmediate& rhi_command_list,
-                std::vector<ioj::presentation::GpuSparkBurst>&& bursts,
-                std::vector<uint32>&& selection_indices);
+                std::pmr::vector<ioj::presentation::GpuSparkBurst>&& bursts,
+                std::pmr::vector<uint32>&& selection_indices);
     void clear(FRHICommandListImmediate& rhi_command_list);
 
     auto srv() const -> FShaderResourceViewRHIRef;

@@ -7,12 +7,16 @@
 #include <ioj/presentation/spark_submission_result.h>
 
 #include <cstdint>
+#include <memory_resource>
 #include <span>
 #include <vector>
 
 namespace ioj::presentation {
 class SparkStorage {
   public:
+    explicit SparkStorage(std::pmr::memory_resource& memory = *std::pmr::get_default_resource())
+        : particles_{&memory} {}
+
     // Require a nonnegative capacity. Reset discards pending particle lifetimes.
     void reset(std::int32_t capacity);
     void clear();
@@ -25,7 +29,7 @@ class SparkStorage {
     auto submit_particles(std::span<SparkParticleRecord const> particles, float effect_time)
         -> SparkParticleSubmission;
   private:
-    std::vector<SparkParticleRecord> particles_;
+    std::pmr::vector<SparkParticleRecord> particles_;
     std::int32_t cursor_{};
     std::int32_t allocated_slots_{};
     float latest_expiry_time_{};

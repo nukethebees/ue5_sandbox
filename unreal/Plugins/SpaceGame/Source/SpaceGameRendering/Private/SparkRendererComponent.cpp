@@ -5,6 +5,8 @@
 #include "SparkUploadBuffer.h"
 #include <ioj/presentation/sparks.h>
 
+#include <sbx/memory_resource.h>
+
 #include "MaterialDomain.h"
 #include "Materials/Material.h"
 #include "Materials/MaterialInterface.h"
@@ -237,8 +239,8 @@ class FSceneProxy final : public FPrimitiveSceneProxy {
 
     void update(FRHICommandListImmediate& rhi_command_list,
                 FSparkUploadBuffer* const upload_buffer,
-                std::vector<ioj::presentation::GpuSparkBurst>&& gpu_bursts,
-                std::vector<uint32>&& selection_indices,
+                std::pmr::vector<ioj::presentation::GpuSparkBurst>&& gpu_bursts,
+                std::pmr::vector<uint32>&& selection_indices,
                 bool const clear,
                 FRenderParameters const parameters) {
         check(IsInRenderingThread());
@@ -284,7 +286,9 @@ auto make_parameters(ioj::USparkRendererComponent const& component,
 
 namespace ioj {
 USparkRendererComponent::USparkRendererComponent()
-    : staging_state_{MakeShared<FSparkStagingState, ESPMode::ThreadSafe>()}
+    : storage_{*sbx::memory::mimalloc_resource()}
+    , staging_state_{MakeShared<FSparkStagingState, ESPMode::ThreadSafe>()}
+    , pending_gpu_batches_{*sbx::memory::mimalloc_resource()}
     , particle_buffer_{new FSparkParticleBuffer{}} {
     PrimaryComponentTick.bCanEverTick = false;
     SetCollisionEnabled(ECollisionEnabled::NoCollision);
