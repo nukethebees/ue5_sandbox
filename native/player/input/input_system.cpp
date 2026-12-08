@@ -135,13 +135,18 @@ auto observer_action(PhysicalKey key) -> std::optional<DigitalAction> {
 InputSystem::InputSystem(SDL_Window& window,
                          ControlsSettings const& controls,
                          ObserverSettings observer_settings,
-                         host::NativeEndpoint& endpoint)
+                         host::NativeEndpoint& endpoint,
+                         std::pmr::memory_resource& memory)
     : controls_{controls}
     , observer_settings_{observer_settings}
-    , devices_{window}
+    , devices_{window, memory}
     , physical_{devices_.state()}
     , endpoint_{endpoint}
-    , observer_{.speed = initial_observer_speed(observer_settings)} {
+    , commands_{&memory}
+    , ship_events_{&memory}
+    , state_{memory}
+    , observer_{.speed = initial_observer_speed(observer_settings)}
+    , routed_buttons_{&memory} {
     flight_.reset(state_);
 }
 auto InputSystem::relative_mouse() const -> bool {

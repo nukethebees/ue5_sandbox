@@ -3,6 +3,8 @@
 #include "input/HostInput.h"
 #include <ioj/host/game_host_api.h>
 
+#include <sbx/memory_resource.h>
+
 #if defined(UE_LIBRARY_ENABLED) && UE_LIBRARY_ENABLED
 #include <SpaceGame/settings/GameVideoSettings.h>
 #include <SpaceGame/ships/player/SpaceGamePlayerController.h>
@@ -33,7 +35,7 @@
 
 namespace ioj {
 auto unreal_endpoint() -> host::UnrealEndpoint& {
-    static host::UnrealEndpoint endpoint;
+    static host::UnrealEndpoint endpoint{*sbx::memory::mimalloc_resource()};
     return endpoint;
 }
 #if defined(UE_LIBRARY_ENABLED) && UE_LIBRARY_ENABLED

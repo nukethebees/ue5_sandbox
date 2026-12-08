@@ -6,6 +6,7 @@
 #include <ioj/try_numeric_cast.h>
 
 #include <cstdint>
+#include <memory_resource>
 #include <optional>
 #include <string>
 #include <utility>
@@ -60,6 +61,30 @@ struct MenuTextEdit {
 };
 
 struct NativeMessageStorage {
+    explicit NativeMessageStorage(std::pmr::memory_resource& memory)
+        : order{&memory}
+        , keys{&memory}
+        , texts{&memory}
+        , pointers{&memory}
+        , menus{&memory}
+        , resume_contexts{&memory}
+        , benchmark_selections{&memory}
+        , viewer_steps{&memory}
+        , steering{&memory}
+        , settings{&memory}
+        , catalogs{&memory}
+        , profiles{&memory}
+        , initializations{&memory}
+        , frames{&memory}
+        , completions{&memory}
+        , profile_results{&memory}
+        , preferences{&memory}
+        , errors{&memory}
+        , keyboards{&memory}
+        , capabilities{&memory}
+        , viewports{&memory}
+        , activations{&memory} {}
+
     auto with_columns(this auto& self, auto operation) {
         return operation(self.order,
                          self.keys,
@@ -85,31 +110,48 @@ struct NativeMessageStorage {
                          self.activations);
     }
 
-    std::vector<NativeMessageHandle> order;
-    std::vector<MenuKey> keys;
-    std::vector<MenuText> texts;
-    std::vector<MenuPointer> pointers;
-    std::vector<MenuMessage> menus;
-    std::vector<levels::ControlContext> resume_contexts;
-    std::vector<BenchmarkAction> benchmark_selections;
-    std::vector<ViewerStep> viewer_steps;
-    std::vector<std::optional<Vector2d>> steering;
-    std::vector<SettingsPresentation> settings;
-    std::vector<presentation::LevelCatalog> catalogs;
-    std::vector<presentation::ProfilePresentation> profiles;
-    std::vector<LevelInitialization> initializations;
-    std::vector<LevelPresentation> frames;
-    std::vector<LevelCompletion> completions;
-    std::vector<profiles::CreateProfileResult> profile_results;
-    std::vector<ApplySettings> preferences;
-    std::vector<std::string> errors;
-    std::vector<KeyboardLayout> keyboards;
-    std::vector<SystemCapabilities> capabilities;
-    std::vector<ViewportUpdate> viewports;
-    std::vector<WindowActivation> activations;
+    std::pmr::vector<NativeMessageHandle> order;
+    std::pmr::vector<MenuKey> keys;
+    std::pmr::vector<MenuText> texts;
+    std::pmr::vector<MenuPointer> pointers;
+    std::pmr::vector<MenuMessage> menus;
+    std::pmr::vector<levels::ControlContext> resume_contexts;
+    std::pmr::vector<BenchmarkAction> benchmark_selections;
+    std::pmr::vector<ViewerStep> viewer_steps;
+    std::pmr::vector<std::optional<Vector2d>> steering;
+    std::pmr::vector<SettingsPresentation> settings;
+    std::pmr::vector<presentation::LevelCatalog> catalogs;
+    std::pmr::vector<presentation::ProfilePresentation> profiles;
+    std::pmr::vector<LevelInitialization> initializations;
+    std::pmr::vector<LevelPresentation> frames;
+    std::pmr::vector<LevelCompletion> completions;
+    std::pmr::vector<profiles::CreateProfileResult> profile_results;
+    std::pmr::vector<ApplySettings> preferences;
+    std::pmr::vector<std::string> errors;
+    std::pmr::vector<KeyboardLayout> keyboards;
+    std::pmr::vector<SystemCapabilities> capabilities;
+    std::pmr::vector<ViewportUpdate> viewports;
+    std::pmr::vector<WindowActivation> activations;
 };
 
 struct UnrealMessageStorage {
+    explicit UnrealMessageStorage(std::pmr::memory_resource& memory)
+        : order{&memory}
+        , hits{&memory}
+        , pause_events{&memory}
+        , actions{&memory}
+        , setting_resolutions{&memory}
+        , setting_window_modes{&memory}
+        , setting_bools{&memory}
+        , setting_floats{&memory}
+        , setting_graphics_presets{&memory}
+        , setting_quality_levels{&memory}
+        , setting_aa_methods{&memory}
+        , edits{&memory}
+        , settings_results{&memory}
+        , level_results{&memory}
+        , viewport_results{&memory} {}
+
     auto setting_values(ScreenResolution) -> auto& { return setting_resolutions; }
     auto setting_values(GameWindowMode) -> auto& { return setting_window_modes; }
     auto setting_values(bool) -> auto& { return setting_bools; }
@@ -136,20 +178,20 @@ struct UnrealMessageStorage {
                          self.viewport_results);
     }
 
-    std::vector<UnrealMessageHandle> order;
-    std::vector<MenuTarget> hits;
-    std::vector<PauseWidgetEvent> pause_events;
-    std::vector<PlayerAction> actions;
-    std::vector<ScreenResolution> setting_resolutions;
-    std::vector<GameWindowMode> setting_window_modes;
-    std::vector<std::uint8_t> setting_bools;
-    std::vector<float> setting_floats;
-    std::vector<GameGraphicsPreset> setting_graphics_presets;
-    std::vector<GameQualityLevel> setting_quality_levels;
-    std::vector<GameAntiAliasingMethod> setting_aa_methods;
-    std::vector<MenuTextEdit> edits;
-    std::vector<SettingsApplied> settings_results;
-    std::vector<std::string> level_results;
-    std::vector<ViewportResult> viewport_results;
+    std::pmr::vector<UnrealMessageHandle> order;
+    std::pmr::vector<MenuTarget> hits;
+    std::pmr::vector<PauseWidgetEvent> pause_events;
+    std::pmr::vector<PlayerAction> actions;
+    std::pmr::vector<ScreenResolution> setting_resolutions;
+    std::pmr::vector<GameWindowMode> setting_window_modes;
+    std::pmr::vector<std::uint8_t> setting_bools;
+    std::pmr::vector<float> setting_floats;
+    std::pmr::vector<GameGraphicsPreset> setting_graphics_presets;
+    std::pmr::vector<GameQualityLevel> setting_quality_levels;
+    std::pmr::vector<GameAntiAliasingMethod> setting_aa_methods;
+    std::pmr::vector<MenuTextEdit> edits;
+    std::pmr::vector<SettingsApplied> settings_results;
+    std::pmr::vector<std::string> level_results;
+    std::pmr::vector<ViewportResult> viewport_results;
 };
 }

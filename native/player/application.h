@@ -24,6 +24,7 @@
 #include <expected>
 #include <filesystem>
 #include <memory>
+#include <memory_resource>
 #include <optional>
 #include <string>
 #include <vector>
@@ -39,6 +40,7 @@ struct LevelSim;
 class Application {
   public:
     Application(ApplicationErrors& errors,
+                std::pmr::memory_resource& memory,
                 Window window,
                 PlayerSettings settings,
                 profiles::ProfileManager profiles,
@@ -122,6 +124,7 @@ class Application {
                       ApplicationResult& session_result);
 
     ApplicationErrors& errors_;
+    std::pmr::memory_resource& memory_;
     ApplicationQueue work_;
     Window window_;
     PlayerSettings settings_;
@@ -134,7 +137,7 @@ class Application {
     std::chrono::steady_clock::time_point readiness_deadline_{};
     std::filesystem::path scripts_directory_;
     std::unique_ptr<levels::authoring::CatalogReadResult> initial_catalog_;
-    std::vector<AvailableLevel> available_levels_;
+    std::pmr::vector<AvailableLevel> available_levels_;
     RunMode run_mode_;
 };
 }

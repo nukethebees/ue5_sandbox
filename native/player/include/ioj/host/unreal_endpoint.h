@@ -10,6 +10,7 @@
 #include <ioj/system_capabilities.h>
 
 #include <format>
+#include <memory_resource>
 #include <span>
 #include <string>
 #include <string_view>
@@ -22,6 +23,11 @@ class ATestBatchOrchestrator;
 }
 namespace ioj::host {
 struct UnrealEndpoint {
+    explicit UnrealEndpoint(std::pmr::memory_resource& memory = *std::pmr::get_default_resource())
+        : outgoing_{memory}
+        , views_{memory}
+        , resolutions_{&memory} {}
+
     auto menu() const -> MenuPresentation const& { return menu_; }
     auto settings() const -> PlayerSettingsView const& { return settings_; }
     auto keyboard() const -> KeyboardLayout const& { return keyboard_; }
@@ -95,7 +101,7 @@ struct UnrealEndpoint {
     PlayerSettingsView settings_;
     KeyboardLayout keyboard_;
     SystemCapabilities capabilities_;
-    std::vector<ScreenResolution> resolutions_;
+    std::pmr::vector<ScreenResolution> resolutions_;
     std::string menu_error_;
     ATestBatchOrchestrator* level_world_{};
 };

@@ -11,6 +11,7 @@
 #include <array>
 #include <cstddef>
 #include <cstdint>
+#include <memory_resource>
 #include <vector>
 
 namespace ioj {
@@ -37,7 +38,8 @@ class InputSystem {
     InputSystem(SDL_Window& window,
                 ControlsSettings const& controls,
                 ObserverSettings observer_settings,
-                host::NativeEndpoint& endpoint);
+                host::NativeEndpoint& endpoint,
+                std::pmr::memory_resource& memory = *std::pmr::get_default_resource());
     auto poll() -> WindowInputEvents;
     auto has_pending_events() const -> bool { return next_event_ < devices_.events().order.size(); }
     void map_pending_events();
@@ -83,12 +85,12 @@ class InputSystem {
     PhysicalInputSystem devices_;
     PhysicalInputState& physical_;
     host::NativeEndpoint& endpoint_;
-    std::vector<InputCommand> commands_;
-    std::vector<sim::player::PlayerInputKind> ship_events_;
+    std::pmr::vector<InputCommand> commands_;
+    std::pmr::vector<sim::player::PlayerInputKind> ship_events_;
     LogicalInputState state_;
     FlightInputState flight_;
     ObserverInputState observer_;
-    std::vector<RoutedButton> routed_buttons_;
+    std::pmr::vector<RoutedButton> routed_buttons_;
     std::array<double, digital_action_repeatable_navigation_values.size()> repeat_delays_{};
     std::size_t next_event_{};
     std::uint8_t pointer_capture_{};

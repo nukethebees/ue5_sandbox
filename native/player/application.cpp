@@ -94,6 +94,7 @@ void include_lifecycle_failures(ApplicationErrors& errors,
 // Process lifecycle
 /* **************************************** */
 Application::Application(ApplicationErrors& errors,
+                         std::pmr::memory_resource& memory,
                          Window window,
                          PlayerSettings settings,
                          profiles::ProfileManager profiles,
@@ -101,15 +102,20 @@ Application::Application(ApplicationErrors& errors,
                          std::unique_ptr<levels::authoring::CatalogReadResult> initial_catalog,
                          RunMode run_mode)
     : errors_{errors}
+    , memory_{memory}
+    , work_{memory_}
     , window_{std::move(window)}
     , settings_{std::move(settings)}
     , profiles_{std::move(profiles)}
+    , endpoint_{memory_}
     , input_{*window_.sdl_window(),
              settings_.applied().controls,
              settings_.application().observer,
-             endpoint_}
+             endpoint_,
+             memory_}
     , scripts_directory_{std::move(scripts_directory)}
     , initial_catalog_{std::move(initial_catalog)}
+    , available_levels_{&memory_}
     , run_mode_{run_mode} {
     menu_.settings_draft().begin(settings_.applied(), settings_.defaults());
 }
@@ -338,8 +344,7 @@ void Application::open_main_menu(std::string error) {
 auto Application::run_application_session(CliArgs const& args,
                                           host::UnrealMessages& incoming,
                                           StartupTimings& timings) -> ApplicationResult {
-    memory::BumpResource arena{memory::BumpResource::default_capacity_bytes,
-                               *sbx::memory::mimalloc_resource()};
+    memory::BumpResource arena{memory::BumpResource::default_capacity_bytes, memory_};
     timings.mark("Allocate level arena");
     auto previous_input{std::chrono::steady_clock::now()};
     bool startup{true};

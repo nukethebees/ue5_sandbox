@@ -122,8 +122,10 @@ auto PhysicalInputState::axis_edge(PhysicalKey key, float magnitude) -> std::opt
     return edge;
 }
 
-PhysicalInputSystem::PhysicalInputSystem(SDL_Window& window)
-    : window_{window} {
+PhysicalInputSystem::PhysicalInputSystem(SDL_Window& window, std::pmr::memory_resource& memory)
+    : window_{window}
+    , events_{memory}
+    , state_{memory} {
     state_.focus = focused() ? WindowFocus::Gained : WindowFocus::Lost;
     refresh_keyboard_layout(layout_);
 }

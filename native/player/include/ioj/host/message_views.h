@@ -17,10 +17,13 @@ namespace ioj::host {
 // The sender builds descriptors after enqueueing finishes. Payloads stay in its outbox.
 class MessageViews {
   public:
+    explicit MessageViews(std::pmr::memory_resource& upstream)
+        : memory_{local_.data(), local_.size(), &upstream} {}
+
     void clear() { memory_.release(); }
 
-    template <typename T>
-    auto column(std::vector<T> const& values) {
+    template <typename T, typename Allocator>
+    auto column(std::vector<T, Allocator> const& values) {
         if constexpr (requires(T const& value) { element(value); }) {
             using View = decltype(element(values.front()));
             static_assert(std::is_trivially_destructible_v<View>);
@@ -156,6 +159,6 @@ class MessageViews {
     }
 
     alignas(std::max_align_t) std::array<std::byte, 1024> local_;
-    std::pmr::monotonic_buffer_resource memory_{local_.data(), local_.size()};
+    std::pmr::monotonic_buffer_resource memory_;
 };
 }

@@ -10,6 +10,7 @@
 
 #include <cassert>
 #include <cstdint>
+#include <memory_resource>
 #include <optional>
 #include <string>
 #include <utility>
@@ -35,6 +36,11 @@ struct LaunchRequest {
 #endif
 
 struct ApplicationQueue {
+    explicit ApplicationQueue(std::pmr::memory_resource& memory = *std::pmr::get_default_resource())
+        : order{&memory}
+        , launches{&memory}
+        , level_results_{&memory} {}
+
     void close_settings_prompt(PlayerMenu& menu, SettingsPromptResult result) {
         auto const destination{menu.dismiss_settings_prompt()};
         order.push_back(ApplicationWork::make_close_settings_prompt(result));
@@ -87,9 +93,9 @@ struct ApplicationQueue {
         }
     }
 
-    std::vector<ApplicationWork> order;
-    std::vector<LaunchRequest> launches;
+    std::pmr::vector<ApplicationWork> order;
+    std::pmr::vector<LaunchRequest> launches;
   private:
-    std::vector<sim::LevelResult> level_results_;
+    std::pmr::vector<sim::LevelResult> level_results_;
 };
 }

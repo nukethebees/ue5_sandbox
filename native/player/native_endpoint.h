@@ -6,6 +6,7 @@
 #include <ioj/levels/control_context.h>
 
 #include <cstddef>
+#include <memory_resource>
 #include <optional>
 #include <string>
 #include <utility>
@@ -13,6 +14,10 @@
 
 namespace ioj::host {
 struct NativeEndpoint {
+    explicit NativeEndpoint(std::pmr::memory_resource& memory = *std::pmr::get_default_resource())
+        : outgoing_{memory}
+        , views_{memory} {}
+
     auto size() const -> std::size_t { return outgoing_.order.size(); }
     auto messages() -> NativeMessages {
         return outgoing_.with_columns([this](auto const&... columns) -> NativeMessages {

@@ -9,6 +9,8 @@
 #include <ioj/profiles/profile_manager.h>
 #include <ioj/settings/launch_display_mode.h>
 
+#include <sbx/memory_resource.h>
+
 #include <oneapi/tbb/task_group.h>
 #include <SDL3/SDL_error.h>
 #include <SDL3/SDL_filesystem.h>
@@ -195,6 +197,7 @@ auto run_player(CliArgs args, ApplicationErrors& errors, StartupTimings& timings
     }
 
     Application application{errors,
+                            *sbx::memory::mimalloc_resource(),
                             std::move(*window),
                             std::move(settings),
                             std::move(*profile_manager),

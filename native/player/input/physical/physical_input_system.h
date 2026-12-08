@@ -8,12 +8,15 @@
 #include <SDL3/SDL_events.h>
 #include <SDL3/SDL_gamepad.h>
 
+#include <memory_resource>
+
 struct SDL_Window;
 
 namespace ioj {
 class PhysicalInputSystem {
   public:
-    explicit PhysicalInputSystem(SDL_Window& window);
+    explicit PhysicalInputSystem(
+        SDL_Window& window, std::pmr::memory_resource& memory = *std::pmr::get_default_resource());
     ~PhysicalInputSystem();
     PhysicalInputSystem(PhysicalInputSystem const&) = delete;
     auto operator=(PhysicalInputSystem const&) -> PhysicalInputSystem& = delete;

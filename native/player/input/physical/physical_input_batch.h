@@ -4,6 +4,7 @@
 #include <ioj/input/physical/physical_input_tables.h>
 
 #include <cstddef>
+#include <memory_resource>
 #include <string>
 #include <vector>
 
@@ -13,6 +14,16 @@ struct PhysicalInputBatch {
         PhysicalEventKind kind;
         std::size_t row;
     };
+
+    explicit PhysicalInputBatch(
+        std::pmr::memory_resource& memory = *std::pmr::get_default_resource())
+        : order{&memory}
+        , text{&memory}
+        , buttons{memory}
+        , pointer_buttons{memory}
+        , axes{memory}
+        , motions{memory}
+        , wheels{memory} {}
 
     void
         button(PhysicalKey key, host::Modifiers modifiers, ButtonState state, bool repeat = false) {
@@ -42,8 +53,8 @@ struct PhysicalInputBatch {
         wheels.reset();
     }
 
-    std::vector<Entry> order;
-    std::vector<std::string> text;
+    std::pmr::vector<Entry> order;
+    std::pmr::vector<std::string> text;
     PhysicalButtonsRows buttons;
     PhysicalPointerButtonsRows pointer_buttons;
     PhysicalAxesRows axes;
