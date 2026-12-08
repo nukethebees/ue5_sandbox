@@ -89,14 +89,14 @@ class Application {
     auto finish_viewport(host::ViewportResult result) -> ApplicationResult;
     auto process_input(std::chrono::steady_clock::time_point& previous_input, LevelControls* level)
         -> ApplicationResult;
-    void dispatch_menu_command(InputCommand command, LevelControls* level);
+    void dispatch_menu_command(InputCommand command);
     void dispatch_level_command(InputCommand command, LevelControls& level);
     auto menu_route() const -> InputRoute;
     auto level_route(LevelControls const& level) const -> InputRoute;
     void handle_action(host::PlayerAction action, LevelControls& level);
-    void request_navigation(MenuDestination destination, LevelControls* level);
+    void request_navigation(MenuDestination destination);
     void navigate_to(MenuDestination destination, LevelControls* level);
-    void apply_menu(MenuUpdate update, LevelControls* level);
+    void apply_menu(MenuUpdate update);
     void present_menu(MenuUpdate update);
     void apply_preferences();
     void revert_display(host::ViewportOperation operation);

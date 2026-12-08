@@ -62,8 +62,7 @@ void Application::handle_action(host::PlayerAction action, LevelControls& level)
             break;
         case RequestResume:
             if (menu.screen == MenuScreen::Pause && !menu.navigation_blocked()) {
-                request_navigation(MenuDestination::make_pause_item(host::PauseMenuItem::Resume),
-                                   &level);
+                request_navigation(MenuDestination::make_pause_item(host::PauseMenuItem::Resume));
                 return;
             }
             break;
@@ -88,13 +87,13 @@ void Application::handle_action(host::PlayerAction action, LevelControls& level)
             return;
     }
 }
-void Application::request_navigation(MenuDestination destination, LevelControls* level) {
+void Application::request_navigation(MenuDestination destination) {
     if (menu_.confirm_navigation(destination)) {
         present_menu({menu_.presentation().focus, MenuOperation::Focus});
         return;
     }
 
-    navigate_to(destination, level);
+    work_.order.push_back(ApplicationWork::make_navigate(destination));
 }
 void Application::navigate_to(MenuDestination destination, LevelControls* level) {
     auto const screen{menu_.presentation().screen};
@@ -154,7 +153,7 @@ void Application::navigate_to(MenuDestination destination, LevelControls* level)
             return;
     }
 }
-void Application::dispatch_menu_command(InputCommand command, LevelControls* level) {
+void Application::dispatch_menu_command(InputCommand command) {
     auto& draft{menu_.settings_draft()};
     switch (command.kind()) {
         case InputCommandKind::Action:
@@ -180,7 +179,7 @@ void Application::dispatch_menu_command(InputCommand command, LevelControls* lev
         !menu.navigation_blocked()) {
         auto const before{menu.focus};
         if (auto item{menu_.navigate_pause(navigation)}) {
-            request_navigation(MenuDestination::make_pause_item(*item), level);
+            request_navigation(MenuDestination::make_pause_item(*item));
             return;
         }
         if (before != menu.focus) {
@@ -188,7 +187,7 @@ void Application::dispatch_menu_command(InputCommand command, LevelControls* lev
         }
     } else if (auto update{
                    menu_.navigate(navigation, settings_.view(), window_.supported_resolutions())}) {
-        apply_menu(std::move(*update), level);
+        apply_menu(std::move(*update));
         return;
     }
 }
@@ -201,12 +200,11 @@ void Application::dispatch_level_command(InputCommand command, LevelControls& le
     if (action) {
         handle_action(command.action(), level);
     } else {
-        dispatch_menu_command(command, &level);
+        dispatch_menu_command(command);
     }
 }
 auto Application::process_input(std::chrono::steady_clock::time_point& previous_input,
                                 LevelControls* level) -> ApplicationResult {
-    auto const current_route = [&] { return level ? level_route(*level) : menu_route(); };
     auto const now{std::chrono::steady_clock::now()};
     auto const seconds{std::min(
         0.1, std::chrono::duration<double>{now - std::exchange(previous_input, now)}.count())};
@@ -240,45 +238,30 @@ auto Application::process_input(std::chrono::steady_clock::time_point& previous_
         publish_settings();
     }
 
-    auto const consume_commands = [&] {
-        for (std::size_t i{}; i < input_.commands().size(); ++i) {
-            auto const command{input_.commands()[i]};
-            if (level) {
-                dispatch_level_command(command, *level);
-            } else {
-                dispatch_menu_command(command, nullptr);
-            }
-        }
-        input_.clear_commands();
-    };
-
-    for (;;) {
-        input_.synchronize(current_route(), menu_.input_mode());
-        if (!input_.commands().empty()) {
-            consume_commands();
-            continue;
-        }
-        if (!input_.has_pending_events()) {
-            break;
-        }
-        auto const awaiting_slate{input_.map_pending_events()};
-        consume_commands();
-        if (awaiting_slate) {
-            break;
-        }
-    }
+    auto const route{level ? level_route(*level) : menu_route()};
+    input_.synchronize(route, menu_.input_mode());
+    input_.map_pending_events();
     if (!input_.has_pending_events()) {
         input_.repeat_navigation(seconds);
     }
-    consume_commands();
+
+    for (std::size_t i{}; i < input_.commands().size(); ++i) {
+        auto const command{input_.commands()[i]};
+        if (level) {
+            dispatch_level_command(command, *level);
+        } else {
+            dispatch_menu_command(command);
+        }
+    }
+
     input_.publish_viewer_step(seconds);
-    if (current_route().context == InputContext::Gameplay) {
+    if (route.context == InputContext::Gameplay) {
         endpoint_.present_steering(input_.steering());
     }
     return {};
 }
 
-void Application::apply_menu(MenuUpdate update, LevelControls* level) {
+void Application::apply_menu(MenuUpdate update) {
     auto const& menu{menu_.presentation()};
     if (update.operation != MenuOperation::Activate) {
         present_menu(std::move(update));
@@ -286,11 +269,11 @@ void Application::apply_menu(MenuUpdate update, LevelControls* level) {
     }
     auto const& target{update.target};
     if (target.kind == MenuTarget::Kind::PauseItem) {
-        request_navigation(MenuDestination::make_pause_item(target.pause_item()), level);
+        request_navigation(MenuDestination::make_pause_item(target.pause_item()));
         return;
     }
     if (target.kind == MenuTarget::Kind::Page) {
-        request_navigation(MenuDestination::make_page(target.page()), level);
+        request_navigation(MenuDestination::make_page(target.page()));
         return;
     }
     if (target.kind == MenuTarget::Kind::Profile || target.kind == MenuTarget::Kind::Outcome) {

@@ -159,10 +159,8 @@ auto InputSystem::poll() -> WindowInputEvents {
     next_event_ = 0;
     return devices_.poll();
 }
-auto InputSystem::map_pending_events() -> bool {
-    auto const before{endpoint_.size()};
+void InputSystem::map_pending_events() {
     next_event_ = map_events(devices_.events(), next_event_);
-    return endpoint_.size() != before;
 }
 void InputSystem::release_context() {
     auto const first{state_.transitions.size()};
@@ -353,7 +351,6 @@ auto InputSystem::map_events(PhysicalInputBatch const& events, std::size_t first
     auto const motions{events.motions.view()};
     auto const wheels{events.wheels.view()};
     while (first < count) {
-        auto const initial_commands{commands_.size()};
         auto const initial_messages{endpoint_.size()};
         auto const [kind, row]{events.order[first++]};
         switch (kind) {
@@ -391,24 +388,10 @@ auto InputSystem::map_events(PhysicalInputBatch const& events, std::size_t first
                 apply_disconnect();
                 break;
         }
-        auto const commands{std::span{commands_}.subspan(initial_commands)};
-        auto const routing_change{std::ranges::any_of(commands, [](InputCommand const& command) {
-            switch (command.kind()) {
-                case InputCommandKind::Capture:
-                case InputCommandKind::Navigation:
-                    return true;
-                case InputCommandKind::Action: {
-                    auto const action{command.action()};
-                    return action != host::PlayerAction::BenchmarkNext &&
-                           action != host::PlayerAction::ToggleBenchmark;
-                }
-            }
-            std::unreachable();
-        })};
         auto const same_slate_stream{
             first < count && events.order[first].kind == kind &&
             (kind == PhysicalEventKind::Text || kind == PhysicalEventKind::PointerMotion)};
-        if (routing_change || (endpoint_.size() != initial_messages && !same_slate_stream)) {
+        if (endpoint_.size() != initial_messages && !same_slate_stream) {
             break;
         }
     }

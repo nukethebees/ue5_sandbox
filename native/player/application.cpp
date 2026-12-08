@@ -222,7 +222,7 @@ auto Application::consume_replies(host::UnrealMessages const& incoming, LevelCon
                 if (auto update{menu_.activate(incoming.hits[index].copy(),
                                                settings_.view(),
                                                window_.supported_resolutions())}) {
-                    apply_menu(std::move(*update), level);
+                    apply_menu(std::move(*update));
                 }
                 break;
             case Action:
@@ -238,7 +238,7 @@ auto Application::consume_replies(host::UnrealMessages const& incoming, LevelCon
                 switch (event.kind) {
                     case host::PauseWidgetEventKind::Activate:
                         if (!menu.navigation_blocked()) {
-                            request_navigation(MenuDestination::make_pause_item(event.item), level);
+                            request_navigation(MenuDestination::make_pause_item(event.item));
                         }
                         break;
                     case host::PauseWidgetEventKind::Select:

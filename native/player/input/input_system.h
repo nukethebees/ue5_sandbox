@@ -40,9 +40,8 @@ class InputSystem {
                 host::NativeEndpoint& endpoint);
     auto poll() -> WindowInputEvents;
     auto has_pending_events() const -> bool { return next_event_ < devices_.events().order.size(); }
-    auto map_pending_events() -> bool;
+    void map_pending_events();
     auto commands() const -> std::span<InputCommand const> { return commands_; }
-    void clear_commands() { commands_.clear(); }
     auto keyboard() const -> KeyboardLayout const& { return devices_.keyboard(); }
     auto ship_input() -> sim::player::PlayerInputFrame;
     auto steering() const -> std::optional<Vector2d> {

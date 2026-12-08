@@ -11,6 +11,7 @@
 #include <ioj/presentation/profile_view.h>
 #include <ioj/profiles/level_score.h>
 #include <ioj/profiles/profile_report.h>
+#include <ioj/settings/application_settings.h>
 #include <ioj/settings/game_settings_edit_state.h>
 #include <ioj/settings/player_settings_view.h>
 
@@ -189,44 +190,38 @@ class SdlPlayerInput : public ::testing::Test {
         }
 
         input.poll();
-        do {
-            auto const route{
-                menu_.presentation().screen == MenuScreen::Pause
-                    ? InputRoute{InputContext::Menu, !menu_.presentation().navigation_blocked()}
-                    : view.route};
-            input.synchronize(route, view.mode);
-            auto const awaiting_slate{input.map_pending_events()};
-            for (auto const& command : input.commands()) {
-                switch (command.kind()) {
-                    case InputCommandKind::Action: {
-                        auto const action{command.action()};
-                        view.actions.push_back(action);
-                        if (action == host::PlayerAction::OpenPause) {
-                            menu_.open(MenuScreen::Pause);
-                        } else if (action == host::PlayerAction::RequestResume) {
-                            menu_.open(MenuScreen::Closed);
-                        }
-                        break;
+        auto const route{
+            menu_.presentation().screen == MenuScreen::Pause
+                ? InputRoute{InputContext::Menu, !menu_.presentation().navigation_blocked()}
+                : view.route};
+        input.synchronize(route, view.mode);
+        input.map_pending_events();
+        for (auto const& command : input.commands()) {
+            switch (command.kind()) {
+                case InputCommandKind::Action: {
+                    auto const action{command.action()};
+                    view.actions.push_back(action);
+                    if (action == host::PlayerAction::OpenPause) {
+                        menu_.open(MenuScreen::Pause);
+                    } else if (action == host::PlayerAction::RequestResume) {
+                        menu_.open(MenuScreen::Closed);
                     }
-                    case InputCommandKind::Navigation: {
-                        auto const navigation{command.navigation()};
-                        if (menu_.presentation().screen == MenuScreen::Pause) {
-                            menu_.navigate_pause(navigation);
-                        } else {
-                            view.commands.push_back(navigation);
-                        }
-                        break;
-                    }
-                    case InputCommandKind::Capture:
-                        view.keys.push_back(command.capture());
-                        break;
+                    break;
                 }
+                case InputCommandKind::Navigation: {
+                    auto const navigation{command.navigation()};
+                    if (menu_.presentation().screen == MenuScreen::Pause) {
+                        menu_.navigate_pause(navigation);
+                    } else {
+                        view.commands.push_back(navigation);
+                    }
+                    break;
+                }
+                case InputCommandKind::Capture:
+                    view.keys.push_back(command.capture());
+                    break;
             }
-            input.clear_commands();
-            if (awaiting_slate) {
-                break;
-            }
-        } while (input.has_pending_events());
+        }
         input.publish_viewer_step(0.016);
 
         unreal_.clear();
@@ -499,11 +494,15 @@ TEST_F(LogicalPlayerInput, AcceptAndBackPublishOnlyTheirInitialPress) {
     EXPECT_EQ(commands[1].navigation(), MenuCommand::Back);
 }
 
-TEST_F(SdlPlayerInput, PauseReroutesTheNextEventInTheSamePoll) {
+TEST_F(SdlPlayerInput, RoutesNavigationToPauseOnTheFollowingTurn) {
     InputSystem input{*window_, settings_, {}, endpoint_};
     auto& view{presentation_};
     view.route = {InputContext::Gameplay};
     key_event(SDLK_ESCAPE, SDL_SCANCODE_ESCAPE);
+    frame(input);
+    ASSERT_EQ(menu_.presentation().screen, MenuScreen::Pause);
+    EXPECT_EQ(menu_.presentation().focus.pause_item(), host::PauseMenuItem::Resume);
+
     key_event(SDLK_DOWN, SDL_SCANCODE_DOWN);
     key_event(SDLK_LSHIFT, SDL_SCANCODE_LSHIFT);
     frame(input);
@@ -554,7 +553,7 @@ TEST_F(LogicalPlayerInput, FocusLossClearsHeldActionsAndObserverMotion) {
     batch_.order.push_back({PhysicalEventKind::FocusGained, 0});
     map(input);
     input.synchronize({InputContext::Menu}, {});
-    input.clear_commands();
+    input.poll();
     batch_.button(PhysicalKey::GamepadDPadDown, {}, ButtonState::Pressed);
     map(input);
     input.repeat_navigation(0.41);
