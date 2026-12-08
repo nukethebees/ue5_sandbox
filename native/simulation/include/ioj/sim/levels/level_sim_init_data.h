@@ -17,6 +17,7 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <memory_resource>
 #include <optional>
 
 namespace ioj::sim {
@@ -25,6 +26,13 @@ namespace ioj::sim {
 #pragma clang diagnostic ignored "-Wioj-optional-member"
 #endif
 struct LevelSimInitData {
+    LevelSimInitData() = default;
+    explicit LevelSimInitData(std::pmr::memory_resource& memory)
+        : level_events{memory}
+        , conditions{memory}
+        , timers{memory}
+        , collision{.static_bounds = collision::WorldAABBs{memory}} {}
+
     settings::TickSettings clock_settings{};
 
     LaserSimConfig lasers;

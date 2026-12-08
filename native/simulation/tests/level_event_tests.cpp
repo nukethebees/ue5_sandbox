@@ -23,7 +23,7 @@ TEST(LevelEvents, ConsumptionPreservesFifoHistoryAndIndependentStreams) {
     auto const spawn_second{data.add_spawn_event({1, 1})};
     auto const stop{data.add_stop_event(RunEndReason::DurationReached)};
     EventHandle const pause{0, EventKind::Pause};
-    LevelEventManager manager{std::move(data), *std::pmr::get_default_resource()};
+    LevelEventManager manager{std::move(data)};
     EXPECT_FALSE(manager.consume_tick_end_event());
     EXPECT_FALSE(manager.consume_preparation_event());
 
@@ -68,7 +68,7 @@ TEST(LevelEvents, MixedTriggersRouteOnceAndQueuesDrainIndependently) {
     }
     data.add_trigger(expressions.add_timer_elapsed(early_timer), early);
     data.add_trigger(expressions.add_timer_elapsed(late_timer), late);
-    LevelEventManager manager{std::move(data), *std::pmr::get_default_resource()};
+    LevelEventManager manager{std::move(data)};
     for (auto const handle : initial_events) {
         ASSERT_EQ(manager.consume_tick_end_event(), handle);
         auto const& event{manager.start_timer_event(handle)};
@@ -182,7 +182,7 @@ TEST(LevelEvents, RegistrationDuringCollectionBecomesEligibleOnFollowingPass) {
     samples.evaluate();
 
     RegisterTriggerOnAllocation memory;
-    LevelEventManager manager{LevelEventManager{}, memory};
+    LevelEventManager manager{memory};
     auto const first{manager.add_stop_event(RunEndReason::WorldEnd)};
     auto const second{manager.add_stop_event(RunEndReason::DurationReached)};
     auto const added{manager.add_win_event(Team::Blue)};
@@ -245,7 +245,8 @@ TEST(LevelEvents, MovesPreserveQueuedEventsAndReadCursors) {
     EXPECT_EQ(first.consume_preparation_event(), spawn);
 
     std::pmr::monotonic_buffer_resource memory;
-    LevelEventManager second{std::move(first), memory};
+    LevelEventManager second{memory};
+    second = std::move(first);
     LevelEventManager assigned;
     assigned = std::move(second);
     EXPECT_TRUE(std::ranges::equal(assigned.tick_end_events(), std::array{pause, stop}));

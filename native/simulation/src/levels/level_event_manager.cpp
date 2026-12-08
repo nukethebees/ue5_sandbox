@@ -14,29 +14,6 @@
 
 namespace ioj::sim {
 /* **************************************** */
-// Construction
-/* **************************************** */
-// Moving each member lets the event queues use the level's memory resource.
-// NOLINTNEXTLINE(cppcoreguidelines-rvalue-reference-param-not-moved)
-LevelEventManager::LevelEventManager(LevelEventManager&& other, std::pmr::memory_resource& memory)
-    : spawn_groups_{std::move(other.spawn_groups_)}
-    , fighter_spawns_{std::move(other.fighter_spawns_)}
-    , capital_spawns_{std::move(other.capital_spawns_)}
-    , turret_spawns_{std::move(other.turret_spawns_)}
-    , spawn_events_{std::move(other.spawn_events_)}
-    , stop_events_{std::move(other.stop_events_)}
-    , start_timer_events_{std::move(other.start_timer_events_)}
-    , win_events_{std::move(other.win_events_)}
-    , change_points_events_{std::move(other.change_points_events_)}
-    , triggers_{std::move(other.triggers_)}
-    , trigger_events_{std::move(other.trigger_events_)}
-    , active_triggers_{std::move(other.active_triggers_)}
-    , preparation_events_{std::move(other.preparation_events_), &memory}
-    , preparation_read_cursor_{other.preparation_read_cursor_}
-    , tick_end_events_{std::move(other.tick_end_events_), &memory}
-    , tick_end_read_cursor_{other.tick_end_read_cursor_} {}
-
-/* **************************************** */
 // Definitions
 /* **************************************** */
 void LevelEventManager::add_spawn_group(EntityType const type,

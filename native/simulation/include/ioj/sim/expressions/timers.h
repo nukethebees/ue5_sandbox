@@ -12,6 +12,11 @@ namespace ioj::sim {
 // Track level countdowns in simulation ticks.
 class Timers {
   public:
+    explicit Timers(std::pmr::memory_resource& memory = *std::pmr::get_default_resource())
+        : states_{&memory}
+        , remaining_ticks_{&memory}
+        , owners_{&memory} {}
+
     auto add() -> TimerHandle;
     auto add(std::uint32_t count, std::pmr::memory_resource& memory)
         -> std::pmr::vector<TimerHandle>;
@@ -25,9 +30,9 @@ class Timers {
     auto is_valid(TimerHandle handle) const -> bool;
 
     TimerHandle run_limit_;
-    std::vector<detail::TimerState> states_;
+    std::pmr::vector<detail::TimerState> states_;
 
-    std::vector<TimerTicks> remaining_ticks_;
-    std::vector<TimerHandle> owners_;
+    std::pmr::vector<TimerTicks> remaining_ticks_;
+    std::pmr::vector<TimerHandle> owners_;
 };
 }

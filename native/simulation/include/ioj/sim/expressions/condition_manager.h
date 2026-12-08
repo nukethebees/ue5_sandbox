@@ -3,6 +3,7 @@
 #include <ioj/sim/expressions/expr_operators.h>
 #include <ioj/sim/expressions/latch_memory.h>
 
+#include <memory_resource>
 #include <span>
 #include <vector>
 
@@ -23,6 +24,13 @@ struct LatchInput {
 // Own Boolean expressions and persistent latch state.
 class ConditionManager {
   public:
+    explicit ConditionManager(std::pmr::memory_resource& memory = *std::pmr::get_default_resource())
+        : composites_{memory}
+        , leaves_{memory}
+        , latch_inputs_{&memory}
+        , latch_states_{&memory}
+        , active_latches_{&memory} {}
+
     /* **************************************** */
     // Compilation
     /* **************************************** */
@@ -65,8 +73,8 @@ class ConditionManager {
     ExprOperators composites_;
     ExprLeaves leaves_;
 
-    std::vector<LatchInput> latch_inputs_;
-    std::vector<LatchMemory> latch_states_;
-    std::vector<LatchHandle> active_latches_;
+    std::pmr::vector<LatchInput> latch_inputs_;
+    std::pmr::vector<LatchMemory> latch_states_;
+    std::pmr::vector<LatchHandle> active_latches_;
 };
 }

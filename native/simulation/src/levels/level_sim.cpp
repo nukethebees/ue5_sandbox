@@ -33,10 +33,10 @@ LevelSim::LevelSim(LevelSimInitData data, std::pmr::memory_resource& memory,
     , overlap_handler_{data.collision.overlap_response.damage_per_overlap_detection}
     , overlap_candidates_{&memory_manager_.level_memory()}
     , task_manager_{memory_manager_.level_memory()}
-    , conditions_{std::move(data.conditions)}
-    , timers_{std::move(data.timers)}
+    , conditions_{memory_manager_.level_memory()}
+    , timers_{memory_manager_.level_memory()}
     , level_metadata_{std::move(data.level_metadata)}
-    , event_manager_{std::move(data.level_events), memory_manager_.level_memory()}
+    , event_manager_{memory_manager_.level_memory()}
     , spawn_manager_{
           data.capital_ships.fighter_spawn_slots_relative_transforms.size(),
           data.fighters.max_live_auto_spawned_fighters.get(),
@@ -45,6 +45,10 @@ LevelSim::LevelSim(LevelSimInitData data, std::pmr::memory_resource& memory,
           memory_manager_.level_memory(),
       }
     {
+    conditions_ = std::move(data.conditions);
+    timers_ = std::move(data.timers);
+    event_manager_ = std::move(data.level_events);
+
     spatial_queries_.initialise(data.collision.grid_spec, data.collision.entity_bounds);
     {
         auto& scratch{memory_manager_.phase_memory()};

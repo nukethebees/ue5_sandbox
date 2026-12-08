@@ -33,8 +33,23 @@ class LevelEventManager {
   public:
     using TriggerIndex = std::uint32_t;
 
-    LevelEventManager() = default;
-    LevelEventManager(LevelEventManager&& other, std::pmr::memory_resource& memory);
+    explicit LevelEventManager(
+        std::pmr::memory_resource& memory = *std::pmr::get_default_resource())
+        : spawn_groups_{memory}
+        , fighter_spawns_{memory}
+        , capital_spawns_{memory}
+        , turret_spawns_{memory}
+        , spawn_events_{&memory}
+        , stop_events_{&memory}
+        , start_timer_events_{&memory}
+        , win_events_{&memory}
+        , change_points_events_{memory}
+        , triggers_{&memory}
+        , trigger_events_{&memory}
+        , active_triggers_{&memory}
+        , preparation_events_{&memory}
+        , tick_end_events_{&memory} {}
+
     LevelEventManager(LevelEventManager&&) = default;
     auto operator=(LevelEventManager&&) -> LevelEventManager& = default;
 
@@ -106,15 +121,15 @@ class LevelEventManager {
     FighterSpawnQueue fighter_spawns_;
     LevelCapitalSpawnEvents capital_spawns_;
     LevelTurretSpawnEvents turret_spawns_;
-    std::vector<IndexSpan> spawn_events_;
-    std::vector<RunEndReason> stop_events_;
-    std::vector<StartTimerEvent> start_timer_events_;
-    std::vector<WinEvent> win_events_;
+    std::pmr::vector<IndexSpan> spawn_events_;
+    std::pmr::vector<RunEndReason> stop_events_;
+    std::pmr::vector<StartTimerEvent> start_timer_events_;
+    std::pmr::vector<WinEvent> win_events_;
     ChangePointsEvents change_points_events_;
 
-    std::vector<EventTrigger> triggers_;
-    std::vector<EventHandle> trigger_events_;
-    std::vector<TriggerIndex> active_triggers_;
+    std::pmr::vector<EventTrigger> triggers_;
+    std::pmr::vector<EventHandle> trigger_events_;
+    std::pmr::vector<TriggerIndex> active_triggers_;
 
     std::pmr::vector<EventHandle> preparation_events_;
     std::size_t preparation_read_cursor_{};

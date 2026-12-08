@@ -12,36 +12,59 @@
 #include <ioj/sim/levels/level_entity_ref.h>
 #include <ioj/vector.h>
 
+#include <array>
 #include <cstddef>
+#include <memory_resource>
 #include <vector>
 
 namespace ioj::sim {
 struct ExprLeaves {
+    using LeafRun = std::pmr::vector<LeafIndex>;
+
+    explicit ExprLeaves(std::pmr::memory_resource& memory)
+        : results{&memory}
+        , data_handles{&memory}
+        , leaves_by_kind{std::array{LeafRun{&memory},
+                                    LeafRun{&memory},
+                                    LeafRun{&memory},
+                                    LeafRun{&memory},
+                                    LeafRun{&memory},
+                                    LeafRun{&memory}}}
+        , destroyed_entities{&memory}
+        , reached_entities{&memory}
+        , positions{&memory}
+        , radius_squared{&memory}
+        , timers{&memory}
+        , true_latches{&memory}
+        , false_latches{&memory}
+        , kill_sources{&memory}
+        , kill_targets{&memory}
+        , kill_entities{&memory} {}
 
     [[nodiscard]] auto num_leaves() const noexcept -> std::size_t { return results.size(); }
 
     // Shared
-    std::vector<ExprResult> results;
-    std::vector<LeafDataHandle> data_handles;
-    EnumRangeArray<std::vector<LeafIndex>, expr_kind_leaf_range> leaves_by_kind;
+    std::pmr::vector<ExprResult> results;
+    std::pmr::vector<LeafDataHandle> data_handles;
+    EnumRangeArray<LeafRun, expr_kind_leaf_range> leaves_by_kind;
 
     // EntityDestroyed
-    std::vector<LevelEntityRef> destroyed_entities;
+    std::pmr::vector<LevelEntityRef> destroyed_entities;
 
     // EntityReachedPosition
-    std::vector<LevelEntityRef> reached_entities;
-    std::vector<Vector3d> positions;
-    std::vector<double> radius_squared;
+    std::pmr::vector<LevelEntityRef> reached_entities;
+    std::pmr::vector<Vector3d> positions;
+    std::pmr::vector<double> radius_squared;
 
     // TimerElapsed
-    std::vector<TimerHandle> timers;
+    std::pmr::vector<TimerHandle> timers;
 
-    std::vector<LatchHandle> true_latches;
-    std::vector<LatchHandle> false_latches;
+    std::pmr::vector<LatchHandle> true_latches;
+    std::pmr::vector<LatchHandle> false_latches;
 
     // EntityKillsReached
-    std::vector<IndexSpan> kill_sources;
-    std::vector<KillCount> kill_targets;
-    std::vector<LevelEntityRef> kill_entities;
+    std::pmr::vector<IndexSpan> kill_sources;
+    std::pmr::vector<KillCount> kill_targets;
+    std::pmr::vector<LevelEntityRef> kill_entities;
 };
 }

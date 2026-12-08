@@ -11,6 +11,7 @@
 #include <algorithm>
 #include <array>
 #include <limits>
+#include <memory_resource>
 #include <unordered_map>
 #include <unordered_set>
 #include <utility>
@@ -55,14 +56,15 @@ auto compile_level(LevelDefinition const& level, sim::LevelSimInitData& output)
         output.player_entity_ref = entity_index(definition, definition.player_entity_id());
     }
 
+    std::pmr::monotonic_buffer_resource scratch{definitions.spawn_groups().memory_resource()};
     auto const& logic{definition.logic()};
-    std::unordered_set<EntityId> grouped;
+    std::pmr::unordered_set<EntityId> grouped{&scratch};
     for (auto const& group : logic.spawn_groups) {
         grouped.insert(group.entities.begin(), group.entities.end());
     }
 
     auto const level_entities{definition.entities()};
-    std::vector<EventSource> sources;
+    std::pmr::vector<EventSource> sources{&scratch};
     auto const entity_count{static_cast<std::uint32_t>(level_entities.size())};
     sources.reserve(static_cast<std::size_t>(entity_count));
     for (std::uint32_t index{}; index < entity_count; ++index) {
@@ -160,7 +162,7 @@ auto compile_level(LevelDefinition const& level, sim::LevelSimInitData& output)
         }
         first = end;
     }
-    std::vector<sim::EventHandle> spawn_effects;
+    std::pmr::vector<sim::EventHandle> spawn_effects{&scratch};
     for (auto const& group : logic.spawn_groups) {
         auto const fighter_offset{static_cast<std::int32_t>(fighter_spawns.num())};
         auto const capital_offset{capital_end};
@@ -180,20 +182,21 @@ auto compile_level(LevelDefinition const& level, sim::LevelSimInitData& output)
         spawn_effects.push_back(definitions.add_spawn_event(
             {first_group, definitions.spawn_groups().num() - first_group}));
     }
-    auto const timers{output.timers.add(logic.timer_count, *std::pmr::get_default_resource())};
+    auto const timers{output.timers.add(logic.timer_count, scratch)};
     std::unordered_map<EntityId, sim::LevelEntityRef> entities;
     for (std::uint32_t i{}; i < entity_count; ++i) {
         entities.emplace(level_entities[i].id, sim::LevelEntityRef{i});
     }
-    std::vector<sim::ExprHandle> expressions(logic.expressions.size());
-    output.conditions.append(logic.payloads, logic.expressions, {entities, timers}, expressions);
+    std::pmr::vector<sim::ExprHandle> expressions(logic.expressions.size(), &scratch);
+    output.conditions.append(
+        logic.payloads, logic.expressions, {entities, timers, scratch}, expressions);
 
     for (auto const& latch : logic.latches) {
         output.conditions.add_latch({expressions[latch.when], expressions[latch.value]});
     }
     auto compile_effects{[&](std::span<EffectRef const> effects)
-                             -> LevelCompilationResult<std::vector<sim::EventHandle>> {
-        std::vector<sim::EventHandle> result;
+                             -> LevelCompilationResult<std::pmr::vector<sim::EventHandle>> {
+        std::pmr::vector<sim::EventHandle> result{&scratch};
         for (auto const effect : effects) {
             auto const row{effect.index()};
             switch (effect.kind()) {
@@ -214,7 +217,7 @@ auto compile_level(LevelDefinition const& level, sim::LevelSimInitData& output)
                     auto const& start{logic.payloads.timer_starts[row]};
                     auto duration{compile_timer_duration(Duration::make(start.seconds), tick_rate)};
                     if (!duration) {
-                        return ioj::err<LevelCompilationResult<std::vector<sim::EventHandle>>>(
+                        return ioj::err<LevelCompilationResult<std::pmr::vector<sim::EventHandle>>>(
                             std::move(duration.error()));
                     }
                     result.push_back(

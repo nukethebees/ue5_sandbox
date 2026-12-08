@@ -13,6 +13,7 @@
 
 #include <algorithm>
 #include <cassert>
+#include <memory_resource>
 #include <utility>
 #include <vector>
 
@@ -24,13 +25,13 @@ struct ExpressionVisit {
 };
 
 auto expression_order(levels::LogicPayloadStore const& payloads,
-                      std::span<levels::ExpressionRef const> const expressions)
-    -> std::vector<levels::ExprIndex> {
+                      std::span<levels::ExpressionRef const> const expressions,
+                      std::pmr::memory_resource& scratch) -> std::pmr::vector<levels::ExprIndex> {
     auto const count{expressions.size()};
-    std::vector<levels::ExprIndex> order;
+    std::pmr::vector<levels::ExprIndex> order{&scratch};
     order.reserve(count);
-    std::vector<bool> visited(count);
-    std::vector<ExpressionVisit> stack;
+    std::pmr::vector<bool> visited(count, false, &scratch);
+    std::pmr::vector<ExpressionVisit> stack{&scratch};
 
     for (levels::ExprIndex index{}; index < count; ++index) {
         if (visited[index]) {
@@ -88,7 +89,7 @@ void ConditionManager::append(levels::LogicPayloadStore const& payloads,
     auto& leaves{leaves_};
     auto& composites{composites_};
     auto size = [](auto const& values) { return static_cast<std::uint32_t>(values.size()); };
-    auto const order{expr_compilation_detail::expression_order(payloads, expressions)};
+    auto const order{expr_compilation_detail::expression_order(payloads, expressions, ctx.scratch)};
 
     for (auto const index : order) {
         auto const expression{expressions[index]};
