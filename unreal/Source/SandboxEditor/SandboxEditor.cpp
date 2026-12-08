@@ -360,13 +360,26 @@ void FSandboxEditorModule::on_pre_save_world(UWorld* world, FObjectPreSaveContex
 
     auto stale{ioj::editor::s7_scene_needs_export(**document)};
     if (!stale) {
-        UE_LOG(LogS7LevelAuthoring, Warning, TEXT("Scene export failed: %s"), *stale.error());
+        UE_LOG(LogS7LevelAuthoring,
+               Warning,
+               TEXT("Exporting %s: %s"),
+               *ioj::editor::s7_editor_config_path(**document),
+               *stale.error());
     } else if (*stale) {
         auto exported{ioj::editor::export_s7_editor_config(level, **document)};
         if (!exported) {
-            UE_LOG(
-                LogS7LevelAuthoring, Warning, TEXT("Scene export failed: %s"), *exported.error());
+            UE_LOG(LogS7LevelAuthoring,
+                   Warning,
+                   TEXT("Exporting %s: %s"),
+                   *ioj::editor::s7_editor_config_path(**document),
+                   *exported.error());
         }
+    } else if ((*document)->needs_export) {
+        UE_LOG(LogS7LevelAuthoring,
+               Warning,
+               TEXT("Scene edits were not exported. %s does not import %s."),
+               *(*document)->source_path,
+               *ioj::editor::s7_editor_config_path(**document));
     }
 }
 bool FSandboxEditorModule::can_play_level() const {
@@ -401,6 +414,11 @@ void FSandboxEditorModule::play_level(LevelAction action) {
 
     auto level{ioj::editor::prepare_staged_level(*document)};
     if (!level) {
+        UE_LOG(LogS7LevelAuthoring,
+               Error,
+               TEXT("Preparing %s for Play: %s"),
+               *document->source_path,
+               *level.error());
         FMessageDialog::Open(EAppMsgType::Ok, FText::FromString(level.error()));
         return;
     }
@@ -504,6 +522,13 @@ void FSandboxEditorModule::register_menu_extensions() {
         FUIAction{FExecuteAction::CreateLambda([] {
             auto const result{
                 ioj::editor::export_entity_geometry(ioj::editor::entity_geometry_path())};
+            if (!result) {
+                UE_LOG(LogS7LevelAuthoring,
+                       Error,
+                       TEXT("Exporting %s: %s"),
+                       *ioj::editor::entity_geometry_path(),
+                       *result.error());
+            }
             FMessageDialog::Open(EAppMsgType::Ok,
                                  result ? LOCTEXT("SavedGeometry", "Saved shared entity geometry.")
                                         : FText::FromString(result.error()));

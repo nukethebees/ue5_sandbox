@@ -62,7 +62,11 @@ auto save_generated(FString const& path, FString const& source) -> S7AuthoringRe
         return {};
     }
 
-    IFileManager::Get().MakeDirectory(*FPaths::GetPath(path), true);
+    auto const directory{FPaths::GetPath(path)};
+    if (!IFileManager::Get().MakeDirectory(*directory, true)) {
+        return ioj::err<S7AuthoringResult<void>>(
+            FString::Printf(TEXT("Cannot create '%s' to write '%s'."), *directory, *path));
+    }
     auto const temporary{path + TEXT(".") + FGuid::NewGuid().ToString()};
     if (!FFileHelper::SaveStringToFile(
             source, *temporary, FFileHelper::EEncodingOptions::ForceUTF8WithoutBOM)) {
@@ -76,7 +80,7 @@ auto save_generated(FString const& path, FString const& source) -> S7AuthoringRe
     if (error) {
         IFileManager::Get().Delete(*temporary);
         return ioj::err<S7AuthoringResult<void>>(
-            FString::Printf(TEXT("Cannot replace '%s'."), *path));
+            FString::Printf(TEXT("Cannot replace '%s': %s"), *path, *to_fstring(error.message())));
     }
 
     return {};
@@ -592,6 +596,7 @@ auto export_s7_editor_config(ULevel& level, AS7LevelAuthoringDocument& document)
             TEXT("Link a level script before exporting the scene."));
     }
     if (!document.editor_source_matches()) {
+        document.set_needs_export(true);
         return ioj::err<S7AuthoringResult<void>>(
             TEXT("The editor-config source changed. Import the source "
                  "before exporting scene edits."));
@@ -601,6 +606,17 @@ auto export_s7_editor_config(ULevel& level, AS7LevelAuthoringDocument& document)
     if (!prepared) {
         document.set_needs_export(true);
         return ioj::err<S7AuthoringResult<void>>(std::move(prepared.error()));
+    }
+
+    TArray<FString> warnings;
+    document.level_config->get_validation_warnings(warnings,
+                                                   prepared->definition.settings().presentation);
+    for (auto const& warning : warnings) {
+        UE_LOG(LogS7LevelAuthoring,
+               Warning,
+               TEXT("Exporting %s: %s"),
+               *s7_editor_config_path(document),
+               *warning);
     }
 
     auto saved{s7_level_authoring_session_detail::save_generated(s7_editor_config_path(document),

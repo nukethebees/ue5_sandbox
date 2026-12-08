@@ -574,7 +574,11 @@ void US7LevelAuthoringMode::export_scene() {
                TEXT("Exported scene to %s."),
                *s7_editor_config_path(*document_));
     } else {
-        UE_LOG(LogS7LevelAuthoring, Error, TEXT("Export Scene: %s"), *exported.error());
+        UE_LOG(LogS7LevelAuthoring,
+               Error,
+               TEXT("Exporting %s: %s"),
+               *s7_editor_config_path(*document_),
+               *exported.error());
     }
     notify_changed();
 }

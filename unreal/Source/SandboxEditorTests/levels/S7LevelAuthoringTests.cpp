@@ -767,7 +767,7 @@ TEST_CLASS(S7LevelAuthoring, "Sandbox.UnitTests")
                               (*reopened)->needs_export);
         auto* duplicate{world->SpawnActor<ioj::ATestStaticTurretsProxy>()};
         set_custom_name(*duplicate, TEXT("outpost"));
-        TestRunner->AddExpectedMessage(TEXT("Scene export failed: Invalid or duplicate entity ID"),
+        TestRunner->AddExpectedMessage(TEXT("editor-config.scm: Invalid or duplicate entity ID"),
                                        ELogVerbosity::Warning,
                                        EAutomationExpectedMessageFlags::Contains,
                                        1);
