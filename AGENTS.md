@@ -80,11 +80,15 @@ Unreal Engine 5.8 project.
 
 * Inspect relevant code to establish facts. Ask when unclear and implement once context is
   sufficient. When granted autonomy, resolve reasonable ambiguities and keep scope controlled.
-* Never change architecture autonomously. When a serious issue, conflicting requirement or
-  proposed workaround calls the design into question, stop and explain the concrete problem.
-  Ask as many questions as needed and agree on the approach with the maintainer before
-  continuing. Suggest out-of-scope improvements for approval. Avoid unrequested guards,
-  fallbacks and workarounds.
+* Add only code the maintainer has requested. Never add code or features for possible future
+  use. Never add defensive code for an issue that is unlikely or has not been observed.
+* Existing code and tests do not constitute requirements in themselves. Do not preserve incidental behaviour at the expense of architectural simplicity.
+* When the goal is removal or simplification, never treat a rename as satisfying the request.
+* Never change architecture autonomously. If the requested work cannot reasonably be done
+  within the specified architecture, or a serious issue or conflicting requirement calls the
+  design into question, stop. State the concrete obstacle and wait for further instructions
+  from the maintainer. Do not attempt a workaround.
+* Suggest out-of-scope improvements for approval before implementing them.
 * Use progress updates for status and answer maintainer questions in the final response.
   Report changes, checks and unresolved issues. Mention static analysis, sanitizers or Unreal
   validation only when requested or relevant.
@@ -104,7 +108,10 @@ Unreal Engine 5.8 project.
 
 * Follow the [native C++ policy](docs/native-policy.md). Prefer named aggregates, contiguous storage, clear ownership and explicit control flow.
 * Restricted standard-library values imposed by an external API may be consumed in deduced automatic locals, including through copies, moves, references, structured bindings and member access. Introducing restricted types through construction, factories, persistent storage, aliases or project-defined interfaces requires explicit user approval.
-* Obtain user approval before adding suppressions, weakening checks, changing their scope or circumventing a restriction, including through a hand-rolled equivalent.
+* Obtain explicit maintainer approval before adding or moving a C++ warning suppression, changing
+  its scope, weakening a check, or circumventing a restriction, including through a hand-rolled
+  equivalent. Approval covers only the specific suppression and scope requested for that task.
+  Never treat a previous approval or an existing suppression as authorization for a future suppression.
 
 # Coding Style
 
