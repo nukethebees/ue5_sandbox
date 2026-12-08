@@ -1,4 +1,5 @@
 #include "player/input/input_system.h"
+#include "player/input/physical/physical_input_system.h"
 #include "player/native_endpoint.h"
 #include <ioj/constrained_numbers.h>
 #include <ioj/constrained_strings.h>
@@ -540,7 +541,7 @@ TEST_F(LogicalPlayerInput, FocusLossClearsHeldActionsAndObserverMotion) {
 
     batch_.order.push_back({PhysicalEventKind::FocusLost, 0});
     map(input);
-    EXPECT_FALSE(input.relative_mouse());
+    EXPECT_EQ(input.window_input_mode(), WindowInputMode::Pointer);
     endpoint_.clear();
     input.publish_viewer_step(0.016);
     auto const stopped{endpoint_.messages().viewer_steps};
@@ -591,7 +592,7 @@ TEST_F(SdlPlayerInput, PointerReleaseFollowsMenuPressAcrossContextChange) {
     ASSERT_TRUE(push_button(SDL_BUTTON_RIGHT, true));
     frame(input);
     ASSERT_TRUE(view.motion);
-    EXPECT_TRUE(input.relative_mouse());
+    EXPECT_EQ(input.window_input_mode(), WindowInputMode::RelativeMouse);
     EXPECT_EQ(view.pointer.size(), 2u);
 
     settings_.bindings[FlightMapping::GeneralPauseKeyboardMouse] = PhysicalKey::MiddleMouseButton;

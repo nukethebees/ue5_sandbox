@@ -55,8 +55,7 @@ class InputSystem {
 
     auto map_events(PhysicalInputBatch const& events, std::size_t first) -> std::size_t;
     void repeat_navigation(double seconds);
-    auto relative_mouse() const -> bool;
-    auto editing_text() const -> bool;
+    auto window_input_mode() const -> WindowInputMode;
     void publish_viewer_step(double seconds);
   private:
     struct RoutedButton {
@@ -95,6 +94,7 @@ class InputSystem {
     std::size_t next_event_{};
     std::uint8_t pointer_capture_{};
     InputRoute route_{};
+    CursorInput cursor_input_{CursorInput::Pointer};
     MenuInputMode menu_mode_{};
 };
 }

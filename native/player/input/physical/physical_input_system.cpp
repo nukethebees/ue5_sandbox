@@ -135,13 +135,23 @@ PhysicalInputSystem::~PhysicalInputSystem() {
 auto PhysicalInputSystem::focused() const -> bool {
     return SDL_GetKeyboardFocus() == &window_;
 }
-void PhysicalInputSystem::set_window_modes(bool relative_mouse, bool text_input) {
+void PhysicalInputSystem::set_window_modes(WindowInputMode mode, CursorInput cursor_input) {
     auto const focus{focused()};
-    auto const relative{relative_mouse && focus};
+    auto const relative{focus && mode == WindowInputMode::RelativeMouse};
     if (SDL_GetWindowRelativeMouseMode(&window_) != relative) {
         SDL_SetWindowRelativeMouseMode(&window_, relative);
     }
-    auto const editing{text_input && focus};
+
+    auto const show_cursor{!focus || cursor_input == CursorInput::Pointer};
+    if (SDL_CursorVisible() != show_cursor) {
+        if (show_cursor) {
+            SDL_ShowCursor();
+        } else {
+            SDL_HideCursor();
+        }
+    }
+
+    auto const editing{focus && mode == WindowInputMode::TextEntry};
     if (SDL_TextInputActive(&window_) != editing) {
         if (editing) {
             SDL_StartTextInput(&window_);

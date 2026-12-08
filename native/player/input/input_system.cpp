@@ -149,11 +149,19 @@ InputSystem::InputSystem(SDL_Window& window,
     , routed_buttons_{&memory} {
     flight_.reset(state_);
 }
-auto InputSystem::relative_mouse() const -> bool {
-    return route_.context == InputContext::Gameplay || observer_.look == ObserverLookMode::Camera;
-}
-auto InputSystem::editing_text() const -> bool {
-    return route_.context == InputContext::Menu && menu_mode_ == MenuInputMode::TextEntry;
+auto InputSystem::window_input_mode() const -> WindowInputMode {
+    using enum WindowInputMode;
+    switch (route_.context) {
+        case InputContext::Gameplay:
+            return RelativeMouse;
+        case InputContext::Observer:
+            return observer_.look == ObserverLookMode::Camera ? RelativeMouse : Pointer;
+        case InputContext::Menu:
+            return menu_mode_ == MenuInputMode::TextEntry ? TextEntry : Pointer;
+        case InputContext::Benchmark:
+            return Pointer;
+    }
+    std::unreachable();
 }
 auto InputSystem::poll() -> WindowInputEvents {
     state_.begin_frame();
@@ -191,7 +199,7 @@ void InputSystem::synchronize(InputRoute route, MenuInputMode mode) {
         route_ = route;
         refresh_bindings();
     }
-    devices_.set_window_modes(relative_mouse(), editing_text());
+    devices_.set_window_modes(window_input_mode(), cursor_input_);
 }
 void InputSystem::refresh_bindings() {
     auto const first{state_.transitions.size()};
@@ -301,8 +309,9 @@ void InputSystem::button(PhysicalKey key, ButtonState edge, bool repeat) {
         publish_transitions(first);
         return;
     }
-    if (editing_text() && key != PhysicalKey::Tab && key != PhysicalKey::Escape &&
-        key != PhysicalKey::Enter && key != PhysicalKey::NumPadEnter && !is_gamepad_control(key)) {
+    if (window_input_mode() == WindowInputMode::TextEntry && key != PhysicalKey::Tab &&
+        key != PhysicalKey::Escape && key != PhysicalKey::Enter &&
+        key != PhysicalKey::NumPadEnter && !is_gamepad_control(key)) {
         using enum host::MenuKeyEventKind;
         auto const kind{repeat ? Repeated : (down ? Pressed : Released)};
         endpoint_.send_key(host::MenuKey{key, kind, physical_.modifiers});
@@ -412,16 +421,22 @@ void InputSystem::apply_button(PhysicalKey key,
     if (!physical_.track_button(key, state, repeat) || physical_.focus == WindowFocus::Lost) {
         return;
     }
+    if (is_gamepad_control(key) && state == ButtonState::Pressed) {
+        cursor_input_ = CursorInput::Gamepad;
+    }
+
     button(key, state, repeat);
     auto const active_modifiers{physical_.modifiers};
-    if (editing_text() && key == PhysicalKey::BackSpace && state != ButtonState::Released &&
-        !active_modifiers.left_control() && !active_modifiers.right_control() &&
-        !active_modifiers.left_alt() && !active_modifiers.right_alt()) {
+    if (window_input_mode() == WindowInputMode::TextEntry && key == PhysicalKey::BackSpace &&
+        state != ButtonState::Released && !active_modifiers.left_control() &&
+        !active_modifiers.right_control() && !active_modifiers.left_alt() &&
+        !active_modifiers.right_alt()) {
         endpoint_.send_text(host::MenuText{"\b", active_modifiers});
     }
 }
 void InputSystem::apply_text(std::string const& text) {
-    if (physical_.focus == WindowFocus::Gained && editing_text()) {
+    if (physical_.focus == WindowFocus::Gained &&
+        window_input_mode() == WindowInputMode::TextEntry) {
         endpoint_.send_text(host::MenuText{text, physical_.modifiers});
     }
 }
@@ -432,6 +447,8 @@ void InputSystem::apply_pointer_button(Vector2f position,
     if (!physical_.track_button(key, state) || physical_.focus == WindowFocus::Lost) {
         return;
     }
+    cursor_input_ = CursorInput::Pointer;
+
     auto const found{std::ranges::find(game_input_tables::pointer_keys, key)};
     assert(found != game_input_tables::pointer_keys.end());
     auto const mask{
@@ -450,7 +467,7 @@ void InputSystem::apply_pointer_button(Vector2f position,
         return;
     }
     auto const down{state == ButtonState::Pressed};
-    auto const visible{!relative_mouse()};
+    auto const visible{window_input_mode() != WindowInputMode::RelativeMouse};
     auto const camera_toggle{route_.context == InputContext::Observer &&
                              key == PhysicalKey::RightMouseButton};
     if ((down && visible && !camera_toggle) || (!down && captured)) {
@@ -473,6 +490,10 @@ void InputSystem::apply_motion(Vector2f position, Vector2f delta) {
     if (physical_.focus == WindowFocus::Lost) {
         return;
     }
+    if (delta.x() != 0.f || delta.y() != 0.f) {
+        cursor_input_ = CursorInput::Pointer;
+    }
+
     if (route_.context == InputContext::Gameplay) {
         flight_.pointer(state_, delta, controls_);
     } else if (observer_.look == ObserverLookMode::Camera) {
@@ -492,6 +513,10 @@ void InputSystem::apply_wheel(Vector2f position, float steps) {
     if (physical_.focus == WindowFocus::Lost) {
         return;
     }
+    if (steps != 0.f) {
+        cursor_input_ = CursorInput::Pointer;
+    }
+
     if (route_.context == InputContext::Menu) {
         if (menu_mode_ == MenuInputMode::BindingCapture) {
             if (steps != 0.f) {
@@ -524,6 +549,10 @@ void InputSystem::apply_axis(PhysicalKey key, float position) {
     physical_.gamepad_axes[axis - game_input_tables::gamepad_axes.begin()] = sample;
     auto const edge{physical_.axis_edge(axis->axis, std::abs(sample))};
     auto const focused{physical_.focus == WindowFocus::Gained};
+    if (focused && edge == ButtonState::Pressed) {
+        cursor_input_ = CursorInput::Gamepad;
+    }
+
     if (focused && route_.context == InputContext::Menu &&
         menu_mode_ == MenuInputMode::BindingCapture) {
         if (edge == ButtonState::Pressed) {
@@ -554,6 +583,7 @@ void InputSystem::apply_axis(PhysicalKey key, float position) {
     }
 }
 void InputSystem::apply_disconnect() {
+    cursor_input_ = CursorInput::Pointer;
     for (std::size_t i{}; i < game_input_tables::gamepad_axes.size(); ++i) {
         if (physical_.gamepad_axes[i] != 0.f) {
             apply_axis(game_input_tables::gamepad_axes[i].axis, 0.f);
@@ -575,6 +605,7 @@ void InputSystem::apply_focus(WindowFocus focus) {
         return;
     }
 
+    cursor_input_ = CursorInput::Pointer;
     release_context();
     flight_.reset(state_);
     physical_.modifiers = {};
