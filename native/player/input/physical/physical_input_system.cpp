@@ -177,8 +177,12 @@ auto PhysicalInputSystem::poll() -> WindowInputEvents {
                 window.set_keyboard_changed(true);
                 break;
             case SDL_EVENT_QUIT:
-            case SDL_EVENT_WINDOW_CLOSE_REQUESTED:
                 window.set_close_requested(true);
+                break;
+            case SDL_EVENT_WINDOW_CLOSE_REQUESTED:
+                if (SDL_GetWindowFromEvent(&event) == &window_) {
+                    window.set_close_requested(true);
+                }
                 break;
             case SDL_EVENT_WINDOW_PIXEL_SIZE_CHANGED:
             case SDL_EVENT_WINDOW_MOVED:

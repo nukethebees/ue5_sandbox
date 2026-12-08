@@ -204,17 +204,18 @@ auto Application::process_input(std::chrono::steady_clock::time_point& previous_
     auto const now{std::chrono::steady_clock::now()};
     auto const seconds{std::min(
         0.1, std::chrono::duration<double>{now - std::exchange(previous_input, now)}.count())};
+    auto const window{input_.poll()};
+    window_.queue_activations(endpoint_);
+    if (window.close_requested()) {
+        work_.order.assign(1, ApplicationWork::make_quit());
+        return {};
+    }
+
     if (menu_.presentation().transaction == SettingsTransaction::ConfirmDisplay &&
         now >= menu_.presentation().display_deadline) {
         revert_display(host::ViewportOperation::Revert);
     }
 
-    auto const window{input_.poll()};
-    window_.queue_activations(endpoint_);
-    if (window.close_requested()) {
-        work_.order.push_back(ApplicationWork::make_quit());
-        return {};
-    }
     if (window.keyboard_changed()) {
         endpoint_.present_keyboard(input_.keyboard());
     }
