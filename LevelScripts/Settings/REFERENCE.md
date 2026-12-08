@@ -298,6 +298,8 @@
 
 | Member | Type | Enum values |
 | --- | --- | --- |
+| `:death-effect-offset` | `native_vector_3f` | |
+| `:debug-status-text-offset` | `native_vector_3f` | |
 | `:debug-draw` | `DebugDraw` | |
 | `:death-effect-scale` | `float` | |
 

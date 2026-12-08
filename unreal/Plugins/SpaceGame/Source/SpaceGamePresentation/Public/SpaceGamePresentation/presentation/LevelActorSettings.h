@@ -76,17 +76,11 @@ struct SPACEGAMEPRESENTATION_API FTurretConfig {
     UPROPERTY(EditAnywhere, Category = "Visuals")
     TObjectPtr<UNiagaraSystem> death_effect{nullptr};
 
-    UPROPERTY(EditAnywhere, Category = "Visuals")
-    FVector death_effect_offset{FVector::ZeroVector};
-
     UPROPERTY(EditAnywhere, Category = "Combat")
     FTransform fire_point_offset{FTransform::Identity};
 
     UPROPERTY(EditAnywhere, Category = "Debug")
     bool show_collision{false};
-
-    UPROPERTY(EditAnywhere, Category = "Debug")
-    FVector debug_status_text_offset{0.0, 0.0, 500.0};
 };
 
 } // namespace ioj

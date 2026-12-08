@@ -148,6 +148,8 @@
   (record TurretPresentation :comparison equality
     :generate-member-names true
     :generate-s7-reader true :generate-s7-writer true :s7-tag "turrets-presentation"
+    (member death_effect_offset @native_vector_3f :initializer "" :finite true)
+    (member debug_status_text_offset @native_vector_3f :initializer "0.f, 0.f, 500.f" :finite true)
     (member debug_draw ioj::settings::DebugDraw :initializer "")
     (member death_effect_scale float :initializer 1.f :finite true)
     (projections (cpp))))

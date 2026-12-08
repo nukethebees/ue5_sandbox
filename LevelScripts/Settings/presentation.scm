@@ -73,6 +73,8 @@
         :large-explosion-delay 0
         :proxy-arrow-size 5)
       :turrets (turrets-presentation
+        :death-effect-offset (list 0 0 (q 5 m))
+        :debug-status-text-offset (list 0 0 (q 5 m))
         :debug-draw (debug-draw
           :colour (colour "#FF8700")
           :font-scale 2)

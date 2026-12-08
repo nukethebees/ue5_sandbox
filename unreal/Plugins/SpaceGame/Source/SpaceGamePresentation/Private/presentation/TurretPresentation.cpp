@@ -137,7 +137,7 @@ void FTurretPresentation::trigger_death_effects(std::span<sim::EntityId const> v
     }
 
     FVector const scale{settings_->death_effect_scale};
-    FVector const location_offset{actor_config->death_effect_offset};
+    FVector const location_offset{to_unreal(settings_->death_effect_offset)};
 
     for (int32 i{0}; i < n; ++i) {
 
@@ -175,7 +175,7 @@ void FTurretPresentation::draw_debugging_shapes(presentation::AgentDisplayBatch 
     TRACE_CPUPROFILER_EVENT_SCOPE(Sandbox::FTurretPresentation::draw_debugging_shapes);
 
     auto const n{static_cast<int32>(entities.num())};
-    auto const text_offset{actor_config->debug_status_text_offset};
+    FVector const text_offset{to_unreal(settings_->debug_status_text_offset)};
 
     auto& drawer{debug_drawer};
     auto const locations{entities.locations};
