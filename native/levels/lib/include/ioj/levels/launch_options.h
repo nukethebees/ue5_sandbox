@@ -1,6 +1,7 @@
 #pragma once
 
 #include <ioj/constrained_numbers.h>
+#include <ioj/duration.h>
 #include <ioj/levels/control_context.h>
 #include <ioj/levels/launch_mode.h>
 #include <ioj/levels/presentation_mode.h>
@@ -29,7 +30,7 @@ struct LaunchOptions {
     LaunchMode launch_mode{LaunchMode::Running};
     launch::TimeScale requested_time_scale{launch::default_time_scale};
     PresentationMode presentation_mode{PresentationMode::Visual};
-    std::optional<PositiveFinite<double>> simulated_duration_seconds{};
+    std::optional<Duration> simulated_duration{};
     ControlContext control_context{ControlContext::Player};
 };
 #ifdef IOJ_NATIVE_POLICY_ACTIVE

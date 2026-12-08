@@ -1,6 +1,7 @@
 #include <ioj/menu/player_menu.h>
 
 #include <ioj/build_configuration.h>
+#include <ioj/duration.h>
 #include <ioj/input/logical/flight_controls.h>
 #include <ioj/settings/setting_control_kind.h>
 
@@ -68,7 +69,7 @@ auto MenuPresentation::launch_options() const -> std::optional<levels::LaunchOpt
     }
     options.requested_time_scale = levels::launch::TimeScale::make(*speed);
     if (seconds) {
-        options.simulated_duration_seconds = PositiveFinite<double>::make(*seconds);
+        options.simulated_duration = Duration::make(*seconds);
     }
     options.presentation_mode = presentation_mode;
     options.control_context = category == Category::Benchmark ? levels::ControlContext::Benchmark
