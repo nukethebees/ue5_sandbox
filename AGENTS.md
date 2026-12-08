@@ -8,48 +8,21 @@ Unreal Engine 5.8 project.
 * Prefer `native/` for faster builds and tests until Unreal integration is needed.
   Standalone developer tools may live under `tools/`.
 
-# Feature Workflow
+# Working in this repository
 
-* Follow these instructions unless explicitly told otherwise. Assume one active session.
-  Keep worktree access within this workspace. Create additional worktrees or delegate only when requested.
-* Start tasks with `coj --help`, then read the relevant subcommand help. Use supported workflows.
-  Run `coj prepare-worktree` once per fresh LLM session, never again for follow-ups or compaction.
-* Invoke `coj` by name. Ask before installing/updating it or changing PATH. If missing or
-  unlaunchable, halt and report it. If broken, report once. Use a minimal alternative only on
-  explicit maintainer instruction. Never bypass guardrails through raw Git, `.git` edits,
-  environment overrides, aliases, alternate executables, shell tricks, or other workarounds.
-* Use `coj git` for Git mutations. Ask before using unsupported Git commands directly.
-  Use branches in place of repository-global stash. The integration branch is `dev`.
-  Treat `dev`, `main`, and `master` as read-only through ordinary Git, regardless of ASCII case.
-  Never switch an agent worktree onto them through that path.
-* Continue related work on its feature branch. Start every new feature branch from the current
-  `HEAD` with `coj git switch -c feature/<task> HEAD` unless the maintainer names another base.
-* For engineering tasks, inspect and plan, finish implementation, deletions, tests and docs,
-  then review and format the complete diff before building and testing. Code generation needed
-  for edits is allowed. Collect validation failures, batch fixes, and rerun affected checks.
-  Expand validation only for a concrete reason. Report ready only after required checks pass,
-  identifying any failures explicitly accepted by the maintainer.
-* Use one simple shell command per tool invocation. Batch independent calls through the tool API.
-  Never combine routine commands with `;`, `&&`, `||`, pipelines, or script blocks, even if
-  approved. Read output directly without redirecting it to logs. Existing build/test scripts may run normally.
+* Use ordinary Git in the assigned worktree. Continue on its feature branch or start a new feature from HEAD. Keep other worktrees and their branches isolated. Create worktrees or delegate only on request.
+* Leave changes unstaged for review. Stage, commit or integrate into `dev` only with explicit maintainer approval. Keep commits focused and report their hashes. Ask before destructive operations.
+* Review the complete diff, format and validate affected functionality. Report additions, deletions and net changes separately for handwritten and generated files.
+* Run one simple shell command per invocation.
 
-## Review and commits
-
-* When reporting line diffs, give additions, deletions and net change separately for handwritten files and generated output.
-* Leave your changes **unstaged** for review, including after validation. Stage changes only
-  when the maintainer asks to stage or commit them. Commit only on an explicit commit request.
-* When committing, use `coj git` and stage one small, logical change at a time. Keep required
-  caller updates, generated outputs, tests and directly related docs with their implementation.
-  Split independently reviewable or revertible work, including unrelated refactors, docs and
-  workflow changes. Review each staged diff before committing and report every commit hash.
 
 # Builds
 
 * Drive all builds, including UBT, through CMake. Read [CMake style](cmake/STYLE.md) before editing CMake files.
-* After worktree preparation, build affected targets and run relevant CTest labels. Fast loop:
+* Build affected targets and run relevant CTest labels. Fast loop:
   `ctest --test-dir out/build/native -L <subsystem> -LE "soak|compile-contract"`.
   Run the smallest existing checks that cover the changed behavior. Run a full Unreal editor
-  build or game cook only when the change requires it. Integration does not rerun validation.
+  build or game cook only when the change requires it.
 * `native-simulation-tests` runs the simulation suite. `native-tests` includes native soak and
   compile contracts and excludes standalone developer tools.
 * Developer-tool tests are opt-in by scope: run them for changes to tools/tests, their directly
@@ -62,19 +35,10 @@ Unreal Engine 5.8 project.
   failures. Keep Unreal's configured unity policy unless measuring it separately.
 * Set `IOJ_ROOT` to the absolute shared tools/temp root. Stable tools live under
   `%IOJ_ROOT%\tools\<ToolName>\bin`. Invoke tools, including `clang-tidy`, from PATH.
-  Obtain maintainer approval before installing or updating any tool unless already authorised
-  for the task. Report missing commands. Do not create local fallbacks. Use `--version` for manual
-  source/install comparisons. CMake privately builds revision-local game-package-tools,
-  native-binary-tools and benchmark-tools on demand.
 * Use `%IOJ_ROOT%\tmp\<worktree-name>` for Windows temporary files. Allow that directory in
   the sandbox without granting user-profile access for temp-path failures.
-* Limit benchmarks to three minutes total and avoid competing heavy workloads. Compare native
-  simulation/fighter revisions with `coj benchmark compare --baseline <ref> [--candidate <ref>]`.
-  Omit `--candidate` to include local edits. Run `--prepare-only`, then use its printed detached
-  worktree paths under `.local/benchmarks/wt/` with `--skip-build`. Do not use ad-hoc scripts.
-* For probe timings, use `coj benchmark tracy-report --trace <capture.tracy>` with a relevant
-  `--filter` and steady-state window. Compare probe distributions and full-tick timings. Keep raw
-  traces/exports out of agent context. See [benchmarks](docs/benchmarks.md).
+
+* Limit benchmarks to three minutes total without competing heavy workloads. Use the revision comparison and Tracy workflows in [benchmarks](docs/benchmarks.md).
 
 # Agent Behaviour
 
@@ -92,9 +56,6 @@ Unreal Engine 5.8 project.
 * Use progress updates for status and answer maintainer questions in the final response.
   Report changes, checks and unresolved issues. Mention static analysis, sanitizers or Unreal
   validation only when requested or relevant.
-* Use “almost done”, “virtually done”, “nearly finished” or percentage estimates only when all
-  required validation steps are known and enumerated. Retract estimates if new issues require
-  more builds/tests or invalidate validation.
 * Keep READMEs concise and user-oriented. Put detailed usage in local READMEs or `docs/`,
   game architecture in `GAME_ARCHITECTURE.md`, other architecture in local `ARCHITECTURE.md`,
   local roadmaps in `.local/plans/` and disposable hand-offs in `.local/handoffs/`.
