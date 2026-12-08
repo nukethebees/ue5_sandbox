@@ -61,7 +61,8 @@ TEST(EntityTypeRuns, GroupsWithoutChangingIdsAndOmitsEmptyIds) {
                                    std::span{direct.counts}.first(direct.num)));
     EXPECT_EQ(group_entity_ids({}, {}).num, 0u);
 #ifndef NDEBUG
-    std::array const malformed{EntityId::from_raw(0x06000000)};
+    std::array const malformed{
+        EntityId::from_raw(EntityTypeRuns::capacity << EntityId::entity_type_layout.offset)};
     EXPECT_DEATH(entity_type_runs(malformed), "EntityTypeRuns::capacity");
 #endif
 }
