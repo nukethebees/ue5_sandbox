@@ -1,58 +1,11 @@
 (export (rename catalog-data catalog))
 
-; Select the definitions for the default game catalog. Imports share one interpreter.
 (define catalog-data
   (catalog
     :levels '(
-      "BenchmarkFleet_01/BenchmarkFleet_01.scm"
-      "BenchmarkFleet_02/BenchmarkFleet_02.scm"
-      "BenchmarkFleet_03/BenchmarkFleet_03.scm"
-      "BenchmarkFleet_04/BenchmarkFleet_04.scm"
-      "BenchmarkFleet_05/BenchmarkFleet_05.scm"
-      "BenchmarkFleet_06/BenchmarkFleet_06.scm"
-      "BenchmarkFleet_07/BenchmarkFleet_07.scm"
-      "BenchmarkFleet_08/BenchmarkFleet_08.scm"
-      "BenchmarkFleet_09/BenchmarkFleet_09.scm"
-      "BenchmarkFleet_10/BenchmarkFleet_10.scm"
-      "BorderSkirmish/BorderSkirmish.scm"
-      "CounteroffensiveDecapitation/CounteroffensiveDecapitation.scm"
-      "CounteroffensiveFleetTermination/CounteroffensiveFleetTermination.scm"
-      "CounteroffensiveSecondEchelon/CounteroffensiveSecondEchelon.scm"
-      "CounteroffensiveThreeAxes/CounteroffensiveThreeAxes.scm"
-      "DefenceDualCustody/DefenceDualCustody.scm"
-      "DefenceLastAnchorage/DefenceLastAnchorage.scm"
-      "DefencePincerWatch/DefencePincerWatch.scm"
-      "DefenceScreenDuty/DefenceScreenDuty.scm"
+      "Batch_benchmark/Batch_benchmark.scm"
+      "big_battle/big_battle.scm"
       "defend_capital/defend_capital.scm"
       "DevThreeSecondFailure/DevThreeSecondFailure.scm"
-      "EvaluationBreakTheSpear/EvaluationBreakTheSpear.scm"
-      "EvaluationDistributedDefence/EvaluationDistributedDefence.scm"
-      "EvaluationLoneScreen/EvaluationLoneScreen.scm"
-      "FighterSchedulingBenchmark/FighterSchedulingBenchmark.scm"
-      "FleetOverview/FleetOverview.scm"
-      "SixFactionArmada/SixFactionArmada.scm"
-      "SpaceDustFlightLab/SpaceDustFlightLab.scm"
-      "SparkRendererShowcase/SparkRendererShowcase.scm"
-      "StrikeCarrierIntercept/StrikeCarrierIntercept.scm"
-      "StrikeLayeredBattery/StrikeLayeredBattery.scm"
-      "StrikeRangeClearance/StrikeRangeClearance.scm"
-      "StrikeReserveBreakthrough/StrikeReserveBreakthrough.scm"
-      "TurretTrial_0/TurretTrial_0.scm"
-      "TurretTrial_1/TurretTrial_1.scm"
-      "TurretTrial_2/TurretTrial_2.scm"
-      "TurretTrial_3/TurretTrial_3.scm"
-      "TurretTrial_4/TurretTrial_4.scm"
-      "TurretTrial_5/TurretTrial_5.scm"
-      "TurretTrial_6/TurretTrial_6.scm"
-      "TurretTrial_7/TurretTrial_7.scm"
-      "TurretTrial_8/TurretTrial_8.scm"
-      "TurretTrial_9/TurretTrial_9.scm")
-    :campaigns '(
-      "Campaigns/Benchmarks.scm"
-      "Campaigns/CapitalDefence.scm"
-      "Campaigns/Development.scm"
-      "Campaigns/Scenarios.scm"
-      "Campaigns/SpecialEvaluations.scm"
-      "Campaigns/StrikeCertification.scm"
-      "Campaigns/TimedCounteroffensive.scm"
-      "Campaigns/TurretTrials.scm")))
+      "FighterSchedulingBenchmark/FighterSchedulingBenchmark.scm")
+    :campaigns '("Campaigns/Development.scm")))

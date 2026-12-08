@@ -1178,7 +1178,7 @@ TEST(NativeLevelAuthoringFixtures, ReadsEveryCheckedInLevelAndCampaign) {
     auto const benchmark{
         DefinitionReader::for_level(benchmark_path).read_level_file(benchmark_path)};
     ASSERT_TRUE(benchmark) << format_diagnostics(benchmark.error());
-    EXPECT_GT(catalog->levels.size(), 30u);
-    EXPECT_GT(catalog->campaigns.size(), 5u);
+    EXPECT_EQ(catalog->levels.size(), 5u);
+    EXPECT_EQ(catalog->campaigns.size(), 1u);
 }
 }

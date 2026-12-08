@@ -1,6 +1,6 @@
 # Author a level
 
-Copy [Border Skirmish](BorderSkirmish/BorderSkirmish.scm), give the level a unique `:id`, and export `level-definition`. Add its path to [the catalog](catalog.scm) or a [campaign](Campaigns/). Use symbols for IDs and quoted lists for positions. Imports resolve from `LevelScripts/` and expose only declared exports.
+For a script-only level, copy [DevThreeSecondFailure](DevThreeSecondFailure/DevThreeSecondFailure.scm) into its own directory, give it a unique `:id`, and export `level-definition`. Register the script path in [the catalog](catalog.scm). To include the level in a [campaign](Campaigns/), add its ID to the campaign’s level list. Imports resolve from `LevelScripts/` and expose only declared exports.
 
 Keep level logic in `LevelName/LevelName.scm` beside its `editor-config.scm`. Save the linked map or use **Export Scene** to write placements, viewpoint and static collision to that file. Script-only levels can supply the same boxes, for example `:static-collision (list (world-aabb :min '(0 0 0) :max '(100 200 80)))`. Both corners use world coordinates.
 
@@ -11,7 +11,7 @@ Place a **Fighter Proxy** to set its position, heading, and team. Export actors 
 Run a saved level headlessly:
 
 ```powershell
-./out/build/native/rust-tools/release/benchmark-tools native-simulation --level LevelScripts/BorderSkirmish/BorderSkirmish.scm --seconds 10
+./out/build/native/rust-tools/release/benchmark-tools native-simulation --level LevelScripts/Batch_benchmark/Batch_benchmark.scm --seconds 10
 ```
 
 [Level logic](docs/logic.md) · [Edit a map in Unreal](../unreal/Source/SandboxEditor/levels/README.md) · [Loading pipeline](../GAME_ARCHITECTURE.md#level-loading)
