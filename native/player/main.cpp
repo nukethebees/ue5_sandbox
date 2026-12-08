@@ -1,5 +1,6 @@
 #include "player/application.h"
 #include "player/application_errors.h"
+#include "player/cli.h"
 #include "player/cli_args.h"
 #include "player/run_mode.h"
 #include "player/startup_timings.h"
@@ -11,6 +12,7 @@
 #include <ioj/settings/launch_display_mode.h>
 #include <ioj/settings/window_position.h>
 
+#include <sandbox/simulation_benchmark/benchmark_runner.hpp>
 #include <sbx/memory_resource.h>
 
 #include <oneapi/tbb/task_group.h>
@@ -93,7 +95,18 @@ auto run_player(CliArgs args, ApplicationErrors& errors, StartupTimings& timings
         args.editor_scripts_directory = std::filesystem::absolute(args.editor_scripts_directory);
     }
 
-    if (args.command != CliCommand::Menu) {
+    CliOutputFile benchmark_output{nullptr, &std::fclose};
+    if (args.command == CliCommand::Benchmark) {
+        auto output{open_benchmark_output(true)};
+        if (!output) {
+            return std::unexpected{errors.add(LocateFiles, std::move(output.error()))};
+        }
+        benchmark_output = std::move(*output);
+        args.benchmark.output = benchmark_output.get();
+        auto& path{args.benchmark.level_path};
+        path = std::filesystem::is_regular_file(path) ? std::filesystem::absolute(path)
+                                                      : project_directory / path;
+    } else if (args.command != CliCommand::Menu) {
         auto& level_path{args.command == CliCommand::Observe ? args.observe.level
                                                              : args.play.level};
         level_path = (project_directory / level_path).lexically_normal();
@@ -191,7 +204,7 @@ auto run_player(CliArgs args, ApplicationErrors& errors, StartupTimings& timings
     }
 
     timings.mark("Configure display");
-    if (settings.application().flags.print_save_data()) {
+    if (args.command != CliCommand::Benchmark && settings.application().flags.print_save_data()) {
         std::println("Native save profile {}: {} profiles, {} outcomes",
                      profile_manager->active_profile_id(),
                      profile_manager->profile_ids().size(),
@@ -200,6 +213,9 @@ auto run_player(CliArgs args, ApplicationErrors& errors, StartupTimings& timings
 
     auto arguments{
         engine_arguments(project_directory, settings.launch_display_mode(), args.user_directory)};
+    if (args.command == CliCommand::Benchmark) {
+        arguments += L" -NoConsole";
+    }
     if constexpr (!shipping) {
         if (!args.startup_trace.empty()) {
             std::format_to(std::back_inserter(arguments),
@@ -234,6 +250,10 @@ auto main(int argc, char** argv) -> int {
         auto cli_args{parse_cli_args(argc, argv)};
         if (!cli_args) {
             return cli_args.error();
+        }
+
+        if (cli_args->command == CliCommand::Benchmark) {
+            prepare_cli_stdout();
         }
 
         StartupTimings timings{main_entry, !cli_args->startup_trace.empty()};

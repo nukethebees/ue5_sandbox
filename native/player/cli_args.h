@@ -6,13 +6,15 @@
 #include <ioj/settings/screen_resolution.h>
 #include <ioj/settings/window_position.h>
 
+#include <sandbox/simulation_benchmark/command_line.hpp>
+
 #include <expected>
 #include <filesystem>
 #include <optional>
 #include <string>
 
 namespace ioj {
-enum class CliCommand { Menu, Play, Observe };
+enum class CliCommand { Menu, Play, Observe, Benchmark };
 
 struct PlayArgs {
     std::filesystem::path level;
@@ -31,6 +33,7 @@ struct CliArgs {
     CliCommand command{CliCommand::Menu};
     PlayArgs play;
     ObserveArgs observe;
+    simulation_benchmark::BenchmarkOptions benchmark;
     WindowPosition initial_window_position{};
     std::filesystem::path editor_scripts_directory;
     std::filesystem::path user_directory;

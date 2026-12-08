@@ -25,7 +25,7 @@
 #include <ioj/sim/levels/level_simulation_builder.h>
 #include <ioj/system_capabilities.h>
 
-#include <sbx/memory_resource.h>
+#include <sandbox/simulation_benchmark/benchmark_runner.hpp>
 
 #include <algorithm>
 #include <cassert>
@@ -312,7 +312,8 @@ auto Application::consume_level_replies(host::UnrealMessages const& incoming, Ac
                 }
                 phase_ = PresentationPhase::Presenting;
                 level.previous_frame = std::chrono::steady_clock::now();
-                if (settings_.application().flags.start_levels_paused()) {
+                if (run_mode_ != RunMode::Benchmark &&
+                    settings_.application().flags.start_levels_paused()) {
                     auto const context{level.control_context()};
                     if (context == levels::ControlContext::Player ||
                         context == levels::ControlContext::Observer) {
@@ -356,6 +357,7 @@ auto Application::run_application_session(CliArgs const& args,
     timings.mark("Allocate level arena");
     auto previous_input{std::chrono::steady_clock::now()};
     bool startup{true};
+    std::size_t benchmark_index{};
     bool direct_launch_pending{args.command != CliCommand::Menu};
 
     for (;;) {
@@ -404,10 +406,27 @@ auto Application::run_application_session(CliArgs const& args,
                 case LoopControl::Launch: {
                     auto request{std::move(work_.launches[item.launch().value()])};
                     available_levels_.clear();
-                    if (auto result{run_level_session(
-                            std::move(request), arena, incoming, next_work, previous_input)};
+                    std::optional<simulation_benchmark::BenchmarkOptions> benchmark;
+                    if (args.command == CliCommand::Benchmark) {
+                        benchmark = simulation_benchmark::options_for_run(args.benchmark,
+                                                                          benchmark_index++);
+                    }
+                    if (auto result{run_level_session(std::move(request),
+                                                      benchmark ? &*benchmark : nullptr,
+                                                      arena,
+                                                      incoming,
+                                                      next_work,
+                                                      previous_input)};
                         !result) {
                         return result;
+                    }
+                    if (benchmark) {
+                        if (benchmark_index == simulation_benchmark::run_count(args.benchmark)) {
+                            return {};
+                        }
+                        if (auto next{queue_direct_launch(args)}; !next) {
+                            return next;
+                        }
                     }
                     break;
                 }
@@ -472,8 +491,9 @@ auto Application::start_presentation() -> ApplicationResult {
     return {};
 }
 auto Application::queue_direct_launch(CliArgs const& args) -> ApplicationResult {
-    auto const& level_path{args.command == CliCommand::Observe ? args.observe.level
-                                                               : args.play.level};
+    auto const& level_path{args.command == CliCommand::Benchmark ? args.benchmark.level_path
+                           : args.command == CliCommand::Observe ? args.observe.level
+                                                                 : args.play.level};
     auto definition{
         levels::authoring::DefinitionReader::for_level(level_path).read_level_file(level_path)};
     if (!definition) {
@@ -488,6 +508,9 @@ auto Application::queue_direct_launch(CliArgs const& args) -> ApplicationResult 
     if (args.command == CliCommand::Observe || definition->camera()) {
         options.control_context = levels::ControlContext::Observer;
     }
+    if (args.command == CliCommand::Benchmark) {
+        options.control_context = levels::ControlContext::Benchmark;
+    }
     work_.launch({{std::move(*definition), path_to_utf8(level_path)}, options, true});
     return {};
 }
@@ -501,7 +524,7 @@ auto Application::tick_presentation(host::UnrealMessages& incoming) -> Applicati
     return {};
 }
 auto Application::check_probe_transition(ApplicationWork item) -> ApplicationResult {
-    if (run_mode_ == RunMode::ExitWhenReady) {
+    if (run_mode_ == RunMode::ExitWhenReady || run_mode_ == RunMode::Benchmark) {
         switch (item.kind()) {
             case LoopControl::ReturnToMainMenu:
                 return std::unexpected{
@@ -528,10 +551,23 @@ void Application::dispatch_menu_work(ApplicationWork item) {
     }
 }
 
+void Application::dispatch_level_menu_work(ApplicationWork item, ActiveLevel& level) {
+    if (item.kind() == LoopControl::Navigate &&
+        item.navigate() == MenuDestination::make_pause_item(host::PauseMenuItem::Resume)) {
+        if (phase_ == PresentationPhase::Presenting &&
+            menu_.presentation().screen == MenuScreen::Pause) {
+            resume_from_pause(level);
+        }
+        return;
+    }
+    dispatch_menu_work(item);
+}
+
 /* **************************************** */
 // Level lifecycle
 /* **************************************** */
 auto Application::run_level_session(LaunchRequest request,
+                                    simulation_benchmark::BenchmarkOptions const* benchmark,
                                     memory::BumpResource& arena,
                                     host::UnrealMessages& incoming,
                                     std::size_t& next_work,
@@ -551,7 +587,10 @@ auto Application::run_level_session(LaunchRequest request,
         .time_scale = PositiveFinite<double>::make(options.requested_time_scale.get()),
         .duration = options.simulated_duration,
     };
-    auto built{sim::make_level_simulation_init_data(request.level.definition, {}, timing)};
+    auto built{benchmark ? simulation_benchmark::compile_workload(
+                               request.level.definition, *benchmark, memory_)
+                         : sim::make_level_simulation_init_data(
+                               request.level.definition, sim::LevelSimInitData{memory_}, timing)};
     if (!built) {
         std::string errors;
         for (auto const& message : built.error()) {
@@ -575,7 +614,8 @@ auto Application::run_level_session(LaunchRequest request,
             readiness_deadline_ = std::chrono::steady_clock::now() + readiness_timeout;
             phase_ = PresentationPhase::AwaitingWorld;
             endpoint_.open_level();
-            return run_level_turns(level, incoming, next_work, previous_input, show_results);
+            return run_level_turns(
+                level, benchmark, incoming, next_work, previous_input, show_results);
         });
         close_level(level, show_results, result);
         return {};
@@ -586,6 +626,7 @@ auto Application::run_level_session(LaunchRequest request,
     return result;
 }
 auto Application::run_level_turns(ActiveLevel& level,
+                                  simulation_benchmark::BenchmarkOptions const* benchmark,
                                   host::UnrealMessages& incoming,
                                   std::size_t& next_work,
                                   std::chrono::steady_clock::time_point& previous_input,
@@ -599,18 +640,8 @@ auto Application::run_level_turns(ActiveLevel& level,
             }
             switch (item.kind()) {
                 case LoopControl::Navigate:
-                    if (item.navigate() ==
-                        MenuDestination::make_pause_item(host::PauseMenuItem::Resume)) {
-                        if (phase_ == PresentationPhase::Presenting &&
-                            menu_.presentation().screen == MenuScreen::Pause) {
-                            resume_from_pause(level);
-                        }
-                    } else {
-                        dispatch_navigation(item.navigate());
-                    }
-                    break;
                 case LoopControl::CloseSettingsPrompt:
-                    dispatch_menu_work(item);
+                    dispatch_level_menu_work(item, level);
                     break;
                 case LoopControl::Completed:
                     if (show_results) {
@@ -643,6 +674,9 @@ auto Application::run_level_turns(ActiveLevel& level,
             continue;
         }
 
+        if (benchmark && phase_ == PresentationPhase::Presenting) {
+            return run_rendered_benchmark(level, *benchmark, incoming, previous_input);
+        }
         window_.queue_activations(endpoint_);
         prepare_level_frame(level);
         auto const completed_frame{phase_ == PresentationPhase::Presenting &&
@@ -666,6 +700,62 @@ auto Application::run_level_turns(ActiveLevel& level,
         }
     }
 }
+auto Application::run_rendered_benchmark(ActiveLevel& level,
+                                         simulation_benchmark::BenchmarkOptions const& benchmark,
+                                         host::UnrealMessages& incoming,
+                                         std::chrono::steady_clock::time_point& previous_input)
+    -> ApplicationResult {
+    auto present =
+        [&](double seconds,
+            std::optional<sim::LevelResult> const& completion) -> std::expected<void, std::string> {
+        if (completion) {
+            work_.complete_level(*completion);
+        }
+        for (;;) {
+            endpoint_.present_frame({seconds, bridge::level_frame(level.simulation)});
+            if (auto result{tick_presentation(incoming)}; !result) {
+                return std::unexpected{errors_.message(result.error())};
+            }
+            if (auto result{consume_level_replies(incoming, level)}; !result) {
+                return std::unexpected{errors_.message(result.error())};
+            }
+            if (auto result{process_input(previous_input, level)}; !result) {
+                return std::unexpected{errors_.message(result.error())};
+            }
+            for (std::size_t index{}; index < work_.order.size(); ++index) {
+                auto const item{work_.order[index]};
+                if (auto status{check_probe_transition(item)}; !status) {
+                    return std::unexpected{errors_.message(status.error())};
+                }
+                if (item.kind() == LoopControl::Navigate ||
+                    item.kind() == LoopControl::CloseSettingsPrompt) {
+                    dispatch_level_menu_work(item, level);
+                }
+            }
+            work_.finish_batch();
+            if (level.simulation.requested_state() != sim::LevelState::Paused) {
+                return {};
+            }
+            level.simulation.advance(0.0);
+            seconds = 0.0;
+        }
+    };
+    auto result{simulation_benchmark::measure_workload(
+        benchmark,
+        level.source.definition,
+        level.simulation,
+        memory_,
+        simulation_benchmark::FramePresenter::from(present))};
+    if (!result) {
+        return std::unexpected{
+            errors_.add(ApplicationError::TickEngine, std::move(result.error()))};
+    }
+    if (!simulation_benchmark::write_result(benchmark.output, *result)) {
+        return std::unexpected{
+            errors_.add(ApplicationError::TickEngine, "Could not write benchmark JSON to stdout")};
+    }
+    return {};
+}
 void Application::close_level(ActiveLevel& level, bool show_results, ApplicationResult& result) {
     if (!result) {
         endpoint_.clear();
@@ -674,7 +764,9 @@ void Application::close_level(ActiveLevel& level, bool show_results, Application
         auto& simulation{level.simulation};
         auto completed{work_.take_pending_level_result()};
         if (!completed) {
-            completed = simulation.stop_run(sim::RunEndReason::WorldEnd);
+            completed = simulation.stop_run(run_mode_ == RunMode::Benchmark && result
+                                                ? sim::RunEndReason::DurationReached
+                                                : sim::RunEndReason::WorldEnd);
         }
         assert(completed);
         finish_level(simulation, *completed, show_results, result);
@@ -718,7 +810,7 @@ void Application::finish_level(sim::LevelSim& simulation,
     auto const completed{bridge::completed_level(simulation, result)};
     auto const score{profiles::make_level_score(completed, profiles::current_timestamp())};
     bool new_best_time{};
-    if (score) {
+    if (run_mode_ != RunMode::Benchmark && score) {
         auto saved{profiles_.append_score_record(*score)};
         if (saved) {
             new_best_time = *saved;

@@ -8,6 +8,8 @@
 #include <ioj/settings/launch_display_mode.h>
 #include <ioj/settings/screen_resolution.h>
 
+#include <sandbox/simulation_benchmark/command_line.hpp>
+
 #include <CLI/CLI.hpp>
 
 #include <charconv>
@@ -121,6 +123,8 @@ auto parse_cli_args(int argc, char** argv) -> CliResult {
         "Exit after the menu or level is ready (headless by default)");
 
     app.require_subcommand(0, 1);
+    auto* const benchmark{simulation_benchmark::add_benchmark_command(app, args.benchmark)};
+    benchmark->callback([&] { args.command = CliCommand::Benchmark; });
     auto* const play{
         app.add_subcommand("play", "Play a level from its authored viewpoint")->fallthrough()};
     play->add_option("level", args.play.level, "S7 level path")->required();
@@ -168,13 +172,23 @@ auto parse_cli_args(int argc, char** argv) -> CliResult {
             *args.launch_display_mode != LaunchDisplayMode::Windowed) {
             throw CLI::ValidationError("--window-position", "requires a windowed display");
         }
+        if (args.command == CliCommand::Benchmark) {
+            if (auto error{
+                    simulation_benchmark::validate_benchmark_options(args.benchmark, *benchmark)};
+                !error.empty()) {
+                throw CLI::ValidationError("benchmark", error);
+            }
+            if (args.run_mode == RunMode::ExitWhenReady) {
+                throw CLI::ValidationError("--exit-when-ready",
+                                           "cannot be combined with benchmark");
+            }
+            args.run_mode = RunMode::Benchmark;
+        }
         if (args.initial_window_size && args.launch_display_mode != LaunchDisplayMode::Windowed) {
             throw CLI::ValidationError("--window-size", "requires --display-mode windowed");
         }
     } catch (CLI::ParseError const& error) {
-        if (error.get_exit_code() == 0) {
-            prepare_cli_stdout();
-        }
+        prepare_cli_stdout();
 
         auto const exit_code{app.exit(error)};
         std::cout.flush();

@@ -26,6 +26,10 @@ Replace the placeholder with the path printed by preparation. For two commits, p
 
 For Unreal instance runs, enable `SandboxISMCLab` in the [Unreal project](../unreal/Sandbox.uproject) and rebuild the editor in each revision. Use `sandbox-ismc-revision-ab` for comparisons. Inspect `metrics.csv`, `result.json`, and the Insights `capture.utrace` in the printed directory.
 
+## Benchmark the game
+
+Use `ioj.exe benchmark --level <path> --seconds <N>` in a staged game. Choose `--display-mode windowed` or `borderless` to measure the rendered battle. Durations are simulated seconds, rounded up to whole ticks after warmup. Each measured run writes one JSON result to standard output.
+
 ## Capture a native Tracy trace
 
 Open Tracy Profiler, then run from the repository root:

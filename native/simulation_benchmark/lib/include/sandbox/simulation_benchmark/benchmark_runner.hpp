@@ -1,19 +1,42 @@
 #pragma once
 
 #include <ioj/frequency.h>
+#include <ioj/sim/levels/level_result.h>
+#include <ioj/sim/levels/level_simulation_builder.h>
 #include <ioj/sim/sim_tick.h>
 
 #include <sandbox/simulation_benchmark/command_line.hpp>
 
 #include <cstddef>
 #include <cstdint>
+#include <cstdio>
 #include <expected>
+#include <memory_resource>
+#include <optional>
 #include <string>
+
+namespace ioj::sim {
+struct LevelSim;
+}
 
 namespace ioj::simulation_benchmark {
 inline constexpr char profiler_ready_message[]{"ioj benchmark: profiler-ready"};
 
-using ProfilerReadyCallback = void (*)();
+struct FramePresenter {
+    using Result = std::expected<void, std::string>;
+    using Completion = std::optional<sim::LevelResult>;
+
+    template <class Callback>
+    static auto from(Callback& callback) -> FramePresenter {
+        return {&callback,
+                [](void* context, double seconds, Completion const& completion) -> Result {
+                    return (*static_cast<Callback*>(context))(seconds, completion);
+                }};
+    }
+
+    void* context{};
+    Result (*present)(void*, double, Completion const&){};
+};
 
 struct BenchmarkResult {
     std::string level_path{};
@@ -64,8 +87,21 @@ struct BenchmarkResult {
 [[nodiscard]] auto calculate_tick_count(double seconds,
                                         Frequency tick_rate_hz = Frequency::make(60.0))
     -> std::expected<sim::SimTick, std::string>;
-[[nodiscard]] auto run_benchmark(BenchmarkOptions const& options,
-                                 ProfilerReadyCallback profiler_ready = nullptr)
+[[nodiscard]] auto run_benchmark(BenchmarkOptions const& options)
     -> std::expected<BenchmarkResult, std::string>;
+[[nodiscard]] auto compile_workload(levels::LevelDefinition const& definition,
+                                    BenchmarkOptions const& options,
+                                    std::pmr::memory_resource& memory)
+    -> sim::LevelSimulationBuildResult;
+[[nodiscard]] auto measure_workload(BenchmarkOptions const& options,
+                                    levels::LevelDefinition const& level,
+                                    sim::LevelSim& simulation,
+                                    std::pmr::memory_resource& memory,
+                                    FramePresenter presentation = {})
+    -> std::expected<BenchmarkResult, std::string>;
+auto run_count(BenchmarkOptions const& options) -> std::size_t;
+auto options_for_run(BenchmarkOptions const& options, std::size_t index) -> BenchmarkOptions;
+auto run_headless(BenchmarkOptions const& options) -> int;
+[[nodiscard]] auto write_result(std::FILE* output, BenchmarkResult const& result) -> bool;
 [[nodiscard]] auto to_json(BenchmarkResult const& result) -> std::string;
 } // namespace ioj::simulation_benchmark

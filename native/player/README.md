@@ -12,6 +12,8 @@ Set `:observer` in `LevelScripts/Settings/application.scm` to tune movement. Eac
 
 For a rendered Development startup profile, launch `ioj.exe --startup-trace C:\path\to\startup.utrace` with a new filename in an existing directory. After the first tick the player prints native phase durations to standard error. Close the game to finish the Unreal Insights recording.
 
+Run `ioj.exe benchmark --level <path> --seconds <N>` to measure a level. The native-only build accepts the same command as `ioj-headless.exe benchmark`. [Benchmarking](../../docs/benchmarks.md)
+
 ## Shipping installer
 
 Build a current cook with `cmake --workflow --preset development-cook`. With NSIS 3 installed on the build machine, run `cmake --workflow --preset shipping-installer`. This rebuilds the Shipping player, replaces the Shipping stage and archive, verifies the archive, and copies `IOJ-<version>-Win64-Setup.exe` to `dist/` at the repository root.

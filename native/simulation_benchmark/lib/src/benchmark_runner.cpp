@@ -4,11 +4,15 @@
 #include <ioj/format_writer.h>
 #include <ioj/levels/authoring/definition_reader.h>
 #include <ioj/levels/authoring/level_parser.h>
+#include <ioj/memory/bump_resource.h>
 #include <ioj/sim/levels/level_sim.h>
 #include <ioj/sim/levels/level_simulation_builder.h>
+#include <ioj/sim/levels/level_state.h>
 #include <ioj/sim/levels/run_end_reason.h>
 #include <ioj/sim/profiling.h>
 #include <ioj/sim/sim_clock.h>
+
+#include <sbx/memory_resource.h>
 
 #include <nlohmann/json.hpp>
 
@@ -17,11 +21,14 @@
 #include <cassert>
 #include <chrono>
 #include <cmath>
+#include <cstdio>
 #include <format>
 #include <iterator>
 #include <limits>
 #include <memory_resource>
+#include <print>
 #include <thread>
+#include <utility>
 #include <vector>
 
 namespace ioj::simulation_benchmark {
@@ -57,7 +64,7 @@ struct TickTimingSummary {
     double p99_microseconds{};
 };
 
-auto summarize_tick_timings(std::vector<double> timings) -> TickTimingSummary {
+auto summarize_tick_timings(std::pmr::vector<double> timings) -> TickTimingSummary {
     if (timings.empty()) {
         return {};
     }
@@ -99,10 +106,42 @@ auto calculate_tick_count(double const seconds, Frequency const tick_rate_hz)
         sim::duration_to_tick_period(tick_rate_hz, Duration::make(seconds)).get());
 }
 
-auto run_benchmark(BenchmarkOptions const& options, ProfilerReadyCallback const profiler_ready)
-    -> std::expected<BenchmarkResult, std::string> {
-    using Result = std::expected<BenchmarkResult, std::string>;
+auto compile_workload(levels::LevelDefinition const& definition,
+                      BenchmarkOptions const& options,
+                      std::pmr::memory_resource& memory) -> sim::LevelSimulationBuildResult {
+    if (options.fighter_stress_cap && *options.fighter_stress_cap <= 0) {
+        return std::unexpected{
+            sim::LevelSimulationBuildErrors{"fighter stress cap must be positive"}};
+    }
+    auto settings{definition.settings()};
+    if (options.fighter_stress_cap.has_value()) {
+        settings.fighters.max_live_auto_spawned_fighters =
+            NonNegative<std::int32_t>::make(*options.fighter_stress_cap);
+        settings.fighters.laser.damage = 0;
+        auto const health{settings::PositiveHealth{
+            sim::Health{std::numeric_limits<sim::Health::value_type>::max() / 2}}};
+        settings.fighters.health = health;
+        settings.capital_ships.max_health = health;
+    }
 
+    auto compiled{sim::make_level_simulation_init_data(
+        definition,
+        sim::LevelSimInitData{memory},
+        settings,
+        {.time_scale = PositiveFinite<double>{1.}, .duration = {}})};
+    if (compiled && options.fighter_stress_cap) {
+        auto const count{compiled->participating_team_count};
+        if (count == 0 || *options.fighter_stress_cap % count != 0) {
+            sim::LevelSimulationBuildErrors errors{};
+            errors.emplace_back("fighter stress cap must divide evenly across participating teams");
+            return std::unexpected{std::move(errors)};
+        }
+    }
+    return compiled;
+}
+
+auto run_benchmark(BenchmarkOptions const& options) -> std::expected<BenchmarkResult, std::string> {
+    using Result = std::expected<BenchmarkResult, std::string>;
     auto level_result{levels::authoring::DefinitionReader::for_level(options.level_path)
                           .read_level_file(options.level_path)};
     if (!level_result) {
@@ -110,8 +149,36 @@ auto run_benchmark(BenchmarkOptions const& options, ProfilerReadyCallback const 
     }
 
     auto const& level{*level_result};
-    auto settings{level.settings()};
-    auto const tick_rate_hz{settings.tick.tick_rate};
+    auto& upstream{*sbx::memory::mimalloc_resource()};
+    auto compiled{compile_workload(level, options, upstream)};
+    if (!compiled) {
+        std::string output;
+        auto write{ioj::FormatWriter{std::back_inserter(output)}};
+        for (auto const& error : compiled.error()) {
+            write("{}{}", output.empty() ? "" : "\n", error);
+        }
+
+        return ioj::err<Result>(std::move(output));
+    }
+
+    memory::BumpResource arena{memory::BumpResource::default_capacity_bytes, upstream};
+    sim::LevelSim simulation{std::move(*compiled), arena};
+    if (simulation.state() == sim::LevelState::Stopped) {
+        return ioj::err<Result>("level ended before its first benchmark tick");
+    }
+    simulation.start();
+    auto result{measure_workload(options, level, simulation, upstream)};
+    simulation.stop_run(sim::RunEndReason::DurationReached);
+    return result;
+}
+
+auto measure_workload(BenchmarkOptions const& options,
+                      levels::LevelDefinition const& level,
+                      sim::LevelSim& simulation,
+                      std::pmr::memory_resource& upstream,
+                      FramePresenter presentation) -> std::expected<BenchmarkResult, std::string> {
+    using Result = std::expected<BenchmarkResult, std::string>;
+    auto const tick_rate_hz{simulation.clock().tick_rate()};
     auto requested_ticks{calculate_tick_count(options.simulated_seconds, tick_rate_hz)};
     if (!requested_ticks) {
         return ioj::err<Result>(std::move(requested_ticks.error()));
@@ -120,10 +187,6 @@ auto run_benchmark(BenchmarkOptions const& options, ProfilerReadyCallback const 
     sim::SimTick warmup_ticks{};
     sim::SimTick saturation_timeout_ticks{};
     if (options.fighter_stress_cap.has_value()) {
-        if (*options.fighter_stress_cap <= 0) {
-            return ioj::err<Result>("fighter stress cap must be positive");
-        }
-
         if (!std::isfinite(options.warmup_seconds) || options.warmup_seconds < 0.0) {
             return ioj::err<Result>("warm-up seconds must be finite and non-negative");
         }
@@ -152,9 +215,8 @@ auto run_benchmark(BenchmarkOptions const& options, ProfilerReadyCallback const 
             return ioj::err<Result>("profiler support is not enabled in this benchmark build");
         }
 
-        if (profiler_ready != nullptr) {
-            profiler_ready();
-        }
+        std::println(stderr, "{}", profiler_ready_message);
+        std::fflush(stderr);
 
         auto const timeout{
             std::chrono::duration<double>{*options.profiler_connection_timeout_seconds}};
@@ -164,6 +226,11 @@ auto run_benchmark(BenchmarkOptions const& options, ProfilerReadyCallback const 
                 return ioj::err<Result>("timed out waiting for a profiler connection");
             }
 
+            if (presentation.present) {
+                if (auto result{presentation.present(presentation.context, 0.0, {})}; !result) {
+                    return ioj::err<Result>(std::move(result.error()));
+                }
+            }
             std::this_thread::sleep_for(std::chrono::milliseconds{10});
         }
     }
@@ -175,49 +242,24 @@ auto run_benchmark(BenchmarkOptions const& options, ProfilerReadyCallback const 
     }
 #endif
 
-    if (options.fighter_stress_cap.has_value()) {
-        settings.fighters.max_live_auto_spawned_fighters =
-            NonNegative<std::int32_t>::make(*options.fighter_stress_cap);
-        settings.fighters.laser.damage = 0;
-        auto const health{settings::PositiveHealth{
-            sim::Health{std::numeric_limits<sim::Health::value_type>::max() / 2}}};
-        settings.fighters.health = health;
-        settings.capital_ships.max_health = health;
-    }
-
-    auto compiled{sim::make_level_simulation_init_data(
-        level, {}, settings, {.time_scale = PositiveFinite<double>{1.}, .duration = {}})};
-    if (!compiled) {
-        std::string output;
-        auto write{ioj::FormatWriter{std::back_inserter(output)}};
-        for (auto const& error : compiled.error()) {
-            write("{}{}", output.empty() ? "" : "\n", error);
-        }
-
-        return ioj::err<Result>(std::move(output));
-    }
-
-    auto& data{*compiled};
-    if (options.fighter_stress_cap.has_value()) {
-        auto const team_count{data.participating_team_count};
-        if (team_count == 0 || *options.fighter_stress_cap % team_count != 0) {
-            return ioj::err<Result>(
-                "fighter stress cap must divide evenly across participating teams");
-        }
-    }
-
-    sim::LevelSim simulation{std::move(data), *std::pmr::new_delete_resource()};
-
     auto const initial_capital_ships{simulation.capital_ships().num_instances()};
     auto const initial_turrets{simulation.turrets().num_instances()};
-    simulation.start();
 
     auto const tick_period{simulation.clock().tick_period()};
     std::uint64_t advance_calls{};
     auto const advance_one_tick = [&]() -> std::expected<void, std::string> {
+        if (simulation.state() == sim::LevelState::Stopped) {
+            return std::unexpected{"level ended before the requested benchmark duration"};
+        }
         auto const previous_ticks{simulation.clock().get_completed_ticks()};
-        simulation.advance(tick_period);
+        auto const completion{simulation.advance(tick_period)};
         ++advance_calls;
+        if (presentation.present) {
+            if (auto result{presentation.present(presentation.context, tick_period, completion)};
+                !result) {
+                return result;
+            }
+        }
         if (simulation.clock().get_completed_ticks() == previous_ticks) {
             return ioj::err<std::expected<void, std::string>>(
                 "simulation advance did not complete a deterministic tick");
@@ -277,7 +319,7 @@ auto run_benchmark(BenchmarkOptions const& options, ProfilerReadyCallback const 
         simulation.entity_ledger().issued_counts()[sim::EntityType::Fighter]};
     auto const lasers_spawned_before_measurement{simulation.lasers().get_number_spawned()};
     FrameMemorySummary frame_summary;
-    std::vector<double> tick_microseconds;
+    std::pmr::vector<double> tick_microseconds{&upstream};
     tick_microseconds.reserve(static_cast<std::size_t>(requested_ticks->value()));
 
     auto const started_at{std::chrono::steady_clock::now()};
@@ -313,8 +355,6 @@ auto run_benchmark(BenchmarkOptions const& options, ProfilerReadyCallback const 
     if (options.fighter_stress_cap.has_value() && fighter_spawns_during_measurement != 0) {
         return ioj::err<Result>("replacement fighters spawned during measured ticks");
     }
-
-    simulation.stop_run(sim::RunEndReason::DurationReached);
 
     auto const& memory{simulation.memory_manager()};
     auto const tick_memory{memory.tick_memory().stats()};
@@ -369,6 +409,51 @@ auto run_benchmark(BenchmarkOptions const& options, ProfilerReadyCallback const 
         .compiler = IOJ_BENCHMARK_COMPILER_ID,
         .build_type = IOJ_BENCHMARK_BUILD_TYPE,
     };
+}
+
+auto run_count(BenchmarkOptions const& options) -> std::size_t {
+    return std::max(std::size_t{1}, options.fighter_stress_caps.size());
+}
+
+auto options_for_run(BenchmarkOptions const& options, std::size_t index) -> BenchmarkOptions {
+    auto result{options};
+    if (!options.fighter_stress_caps.empty()) {
+        result.fighter_stress_cap = options.fighter_stress_caps[index];
+        result.fighter_stress_caps.clear();
+    }
+    if (index > 0) {
+        result.profiler_connection_timeout_seconds.reset();
+    }
+    return result;
+}
+
+auto run_headless(BenchmarkOptions const& options) -> int {
+#if defined(IOJ_WITH_TRACY) && defined(TRACY_MANUAL_LIFETIME)
+    struct ProfilerSession {
+        ProfilerSession() { tracy::StartupProfiler(); }
+        ~ProfilerSession() { tracy::ShutdownProfiler(); }
+    };
+    ProfilerSession const profiler;
+#endif
+    auto const count{run_count(options)};
+    for (std::size_t i{}; i < count; ++i) {
+        auto result{run_benchmark(options_for_run(options, i))};
+        if (!result) {
+            std::println(stderr, "{}", result.error());
+            return 1;
+        }
+        if (!write_result(options.output, *result)) {
+            std::println(stderr, "Could not write benchmark JSON to stdout");
+            return 1;
+        }
+    }
+    return 0;
+}
+
+auto write_result(std::FILE* output, BenchmarkResult const& result) -> bool {
+    auto const json{to_json(result)};
+    return std::fwrite(json.data(), 1, json.size(), output) == json.size() &&
+           std::fputc('\n', output) != EOF && std::fflush(output) == 0;
 }
 
 auto to_json(BenchmarkResult const& result) -> std::string {

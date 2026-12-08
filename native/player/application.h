@@ -30,6 +30,9 @@
 #include <vector>
 
 namespace ioj {
+namespace simulation_benchmark {
+struct BenchmarkOptions;
+}
 struct ActiveLevel;
 struct CliArgs;
 class StartupTimings;
@@ -73,16 +76,23 @@ class Application {
     auto queue_direct_launch(CliArgs const& args) -> ApplicationResult;
     auto tick_presentation(host::UnrealMessages& incoming) -> ApplicationResult;
     auto run_level_session(LaunchRequest request,
+                           simulation_benchmark::BenchmarkOptions const* benchmark,
                            memory::BumpResource& arena,
                            host::UnrealMessages& incoming,
                            std::size_t& next_work,
                            std::chrono::steady_clock::time_point& previous_input)
         -> ApplicationResult;
     auto run_level_turns(ActiveLevel& level,
+                         simulation_benchmark::BenchmarkOptions const* benchmark,
                          host::UnrealMessages& incoming,
                          std::size_t& next_work,
                          std::chrono::steady_clock::time_point& previous_input,
                          bool& show_results) -> ApplicationResult;
+    auto run_rendered_benchmark(ActiveLevel& level,
+                                simulation_benchmark::BenchmarkOptions const& benchmark,
+                                host::UnrealMessages& incoming,
+                                std::chrono::steady_clock::time_point& previous_input)
+        -> ApplicationResult;
     void close_level(ActiveLevel& level, bool show_results, ApplicationResult& result);
     void prepare_level_frame(ActiveLevel& level);
     auto consume_reply(host::UnrealMessages const& incoming, host::UnrealMessageHandle handle)
@@ -91,6 +101,7 @@ class Application {
         -> ApplicationResult;
     auto check_probe_transition(ApplicationWork item) -> ApplicationResult;
     void dispatch_menu_work(ApplicationWork item);
+    void dispatch_level_menu_work(ApplicationWork item, ActiveLevel& level);
     auto finish_viewport(host::ViewportResult result) -> ApplicationResult;
     auto process_input(std::chrono::steady_clock::time_point& previous_input) -> ApplicationResult;
     auto process_input(std::chrono::steady_clock::time_point& previous_input, ActiveLevel& level)

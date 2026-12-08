@@ -29,7 +29,7 @@ add_subdirectory(third_party EXCLUDE_FROM_ALL)
 
 if(IOJ_WITH_UNREAL)
   set(IOJ_WITH_TRACY OFF)
-  if(UE_CONFIGURATION MATCHES "^(Debug|DebugGame|Development)$")
+  if(IOJ_SHIPPING_BENCHMARKING OR UE_CONFIGURATION MATCHES "^(Debug|DebugGame|Development)$")
     set(IOJ_WITH_TRACY ON)
   endif()
 else()

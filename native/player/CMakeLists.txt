@@ -54,6 +54,7 @@ target_link_options(IojPlayer
 )
 target_link_libraries(IojPlayer
   PRIVATE
+    native-simulation-benchmark-lib
     ioj::unreal_game
     CLI11::CLI11
     CpuFeatures::cpu_features
