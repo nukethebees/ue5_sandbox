@@ -12,6 +12,11 @@
     (member blue @srgb_colour :initializer "0, 0, 255")
     (member magenta @srgb_colour :initializer "255, 0, 255")
     (member yellow @srgb_colour :initializer "255, 255, 0")
+    (projections (cpp)))
+  (record AimingCursor :comparison equality :generate-member-names true
+    :generate-s7-reader true :generate-s7-writer true :s7-tag "aiming-cursor"
+    (member near_distance float :initializer 3000.f :finite true :nonnegative true)
+    (member far_distance float :initializer 6000.f :finite true :nonnegative true)
     (projections (cpp))))
 
 (module presentation_player
@@ -126,6 +131,7 @@
     :generate-member-names true
     :generate-s7-reader true :generate-s7-writer true :s7-tag "presentation"
     (member team_colours ioj::settings::TeamColours :initializer "")
+    (member aiming_cursor ioj::settings::AimingCursor :initializer "")
     (member player_ship ioj::settings::PlayerPresentation :initializer "")
     (member laser_projectiles ioj::settings::LaserPresentation :initializer "")
     (member capital_ships ioj::settings::CapitalPresentation :initializer "")

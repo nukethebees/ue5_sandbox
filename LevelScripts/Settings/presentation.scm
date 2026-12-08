@@ -1,5 +1,9 @@
 (export presentation-settings)
 
+(define units (import-module "Libraries/units.scm"))
+(define q (module-ref units 'q))
+(define m (module-ref units 'm))
+
 (define presentation-settings
   (settings
     :hud (hud
@@ -14,6 +18,7 @@
         :blue (colour "#0000FF")
         :magenta (colour "#FF00FF")
         :yellow (colour "#FFFF00"))
+      :aiming-cursor (aiming-cursor :near-distance (q 30 m) :far-distance (q 60 m))
       :player-ship (player-ship-presentation
         :boost-effect-colour-intensity 75)
       :laser-projectiles (laser-projectiles-presentation

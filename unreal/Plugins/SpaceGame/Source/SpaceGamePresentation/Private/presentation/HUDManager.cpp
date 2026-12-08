@@ -37,6 +37,7 @@ void FHUDManager::initialise(std::span<presentation::AgentDisplayBatch const> ba
     TRACE_CPUPROFILER_EVENT_SCOPE(Sandbox::FHUDManager::initialise);
     model_.initialise(entity_counts, player);
     entity_radii_ = radii;
+    aiming_cursor_ = level_config.presentation.aiming_cursor;
     team_colours_ = make_team_colours(level_config.presentation.team_colours);
     entity_overlay_settings_ =
         presentation::sanitize_entity_overlay_settings(level_config.presentation.entity_overlay);
@@ -391,10 +392,9 @@ void FHUDManager::update_crosshair(UShipHudWidget& hud, Transform3d const& aim_s
     auto* const controller{hud.GetOwningPlayer()};
     check(IsValid(controller));
 
-    auto const& distances{hud.get_crosshair_distances()};
     auto const direction{aim_socket.forward()};
-    auto const near_world_position{aim_socket.location + direction * distances.near};
-    auto const far_world_position{aim_socket.location + direction * distances.far};
+    auto const near_world_position{aim_socket.location + direction * aiming_cursor_.near_distance};
+    auto const far_world_position{aim_socket.location + direction * aiming_cursor_.far_distance};
     FVector2d near_screen_position{};
     FVector2d far_screen_position{};
     constexpr bool player_viewport_relative{false};

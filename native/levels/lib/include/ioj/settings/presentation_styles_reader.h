@@ -3,12 +3,25 @@
 
 #pragma once
 
+#include "ioj/s7/field_constraints.h"
 #include "ioj/s7/record_reader.h"
 #include "ioj/s7/srgb_colour_reader.h"
 #include "ioj/settings/presentation_styles.h"
 
+#include <cstddef>
+
 namespace ioj::s7 {
 template <>
 struct TypeReader<settings::TeamColours> : RecordReader<settings::TeamColours> {};
+
+template <>
+struct TypeReader<settings::AimingCursor> : RecordReader<settings::AimingCursor> {
+    template <std::size_t I>
+    static void checks(auto&& check) {
+        if constexpr (I <= 1ULL) {
+            check(constraints::nonnegative, constraints::finite);
+        }
+    }
+};
 
 } // namespace ioj::s7

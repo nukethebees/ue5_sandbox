@@ -1,6 +1,5 @@
 #pragma once
 #include "SpaceGamePresentation/entities/ShipHealth.h"
-#include "SpaceGamePresentation/presentation/HudCrosshairDistances.h"
 #include "SpaceGamePresentation/presentation/widgets/SimulationHudWidget.h"
 
 #include "Blueprint/UserWidget.h"
@@ -25,12 +24,6 @@ class SPACEGAMEPRESENTATION_API UShipHudWidget : public USimulationHudWidget {
     void set_mouse_steering(TOptional<FVector2D> displacement);
     void set_crosshair_positions(FVector2d near, FVector2d far);
     void set_crosshair_widget_visibility(ESlateVisibility const new_visibility);
-    void set_crosshair_distances(FHudCrosshairDistances const& value) {
-        crosshair_distances = value;
-    }
-    auto get_crosshair_distances() const noexcept -> FHudCrosshairDistances const& {
-        return crosshair_distances;
-    }
   protected:
     int32 NativePaint(FPaintArgs const& args,
                       FGeometry const& geometry,
@@ -57,7 +50,6 @@ class SPACEGAMEPRESENTATION_API UShipHudWidget : public USimulationHudWidget {
     UMaterialInstanceDynamic* far_crosshair_material_instance{nullptr};
 
     TOptional<FVector2D> mouse_steering_;
-    FHudCrosshairDistances crosshair_distances{};
     FLinearColor reticle_normal_colour_{FLinearColor::Green};
 };
 

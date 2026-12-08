@@ -6,6 +6,7 @@
 #include <ioj/presentation/hud_model.h>
 #include <ioj/presentation/soft_target.h>
 #include <ioj/settings/entity_overlay.h>
+#include <ioj/settings/presentation_styles.h>
 #include <ioj/sim/entities/entity_type_radii.h>
 #include <ioj/ui/types.h>
 #include <SpaceGamePresentation/entities/TeamColours.h>
@@ -89,6 +90,7 @@ struct SPACEGAMEPRESENTATION_API FHUDManager {
     TWeakObjectPtr<UInstancedStaticMeshComponent> soft_target_instances_;
     float soft_target_mesh_vertical_radius_{};
     FTeamColours team_colours_;
+    settings::AimingCursor aiming_cursor_;
 };
 
 }

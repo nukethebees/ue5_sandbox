@@ -152,6 +152,7 @@
 | Member | Type | Enum values |
 | --- | --- | --- |
 | `:team-colours` | `TeamColours` | |
+| `:aiming-cursor` | `AimingCursor` | |
 | `:player-ship` | `PlayerPresentation` | |
 | `:laser-projectiles` | `LaserPresentation` | |
 | `:capital-ships` | `CapitalPresentation` | |
@@ -222,6 +223,13 @@
 | `:blue` | `srgb_colour` | |
 | `:magenta` | `srgb_colour` | |
 | `:yellow` | `srgb_colour` | |
+
+## `aiming-cursor`
+
+| Member | Type | Enum values |
+| --- | --- | --- |
+| `:near-distance` | `float` | |
+| `:far-distance` | `float` | |
 
 ## `player-ship-presentation`
 

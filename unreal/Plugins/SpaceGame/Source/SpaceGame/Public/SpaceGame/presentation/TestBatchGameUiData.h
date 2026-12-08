@@ -1,5 +1,4 @@
 #pragma once
-#include "SpaceGamePresentation/presentation/HudCrosshairDistances.h"
 
 #include <Blueprint/UserWidget.h>
 #include <Containers/StaticArray.h>
@@ -56,8 +55,6 @@ class SPACEGAME_API UTestBatchGameUiData : public UDataAsset {
     FBatchGameUiClasses widget_classes{};
 
 
-    UPROPERTY(EditAnywhere, Category = "Crosshair")
-    FHudCrosshairDistances crosshair_distances{};
   private:
 #if WITH_EDITOR
     void synchronise_widget_classes();

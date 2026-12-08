@@ -99,9 +99,6 @@ auto FPlayerHudLifecycle::initialise(ASpaceGamePlayerController& owner,
     }
 
     created_widget->AddToViewport();
-    if (auto* const ship_hud{Cast<UShipHudWidget>(created_widget)}; IsValid(ship_hud)) {
-        ship_hud->set_crosshair_distances(ui_data->crosshair_distances);
-    }
 
     if (auto* const viewer_hud{Cast<UBattleViewerHudWidget>(created_widget)}; IsValid(viewer_hud)) {
         viewer_hud->set_movement_speed(observer_speed);

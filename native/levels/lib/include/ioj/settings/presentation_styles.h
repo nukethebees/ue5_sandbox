@@ -29,6 +29,15 @@ struct TeamColours {
     SrgbColour magenta{255, 0, 255};
     SrgbColour yellow{255, 255, 0};
 };
+
+struct AimingCursor {
+    static constexpr std::array<std::string_view, 2> member_names{"near_distance", "far_distance"};
+
+    bool operator==(AimingCursor const&) const = default;
+
+    float near_distance{3000.f};
+    float far_distance{6000.f};
+};
 } // namespace ioj::settings
 namespace ioj::s7 {
 template <>
@@ -43,6 +52,15 @@ struct RecordSchema<settings::TeamColours> {
         "magenta",
         "yellow",
     };
+
+    static constexpr bool writable{true};
+};
+
+template <>
+struct RecordSchema<settings::AimingCursor> {
+    static constexpr std::string_view tag{"aiming-cursor"};
+
+    static constexpr std::array<std::string_view, 2> field_names{"near-distance", "far-distance"};
 
     static constexpr bool writable{true};
 };
