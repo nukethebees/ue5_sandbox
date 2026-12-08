@@ -9,12 +9,6 @@ mod profile_build;
 
 mod unreal;
 
-mod git;
-
-mod git_cli;
-
-mod integrate;
-
 mod live_coding;
 
 mod presets;
@@ -25,7 +19,7 @@ mod unreal_build;
 
 mod workspace;
 
-const USAGE: &str = "Usage: coj <command>\n\nCommands:\n  presets [--check]      Generate/check CMake presets\n  policy [options]      Audit native C++ policy using syntax-only compilation\n  tidy [options]        Run LLVM analysis\n  unreal <operation>    Generate project files or authored assets\n  editor [options]      Build and launch the editor\n  run-staged [options]  Launch an existing staged game\n  benchmark <operation> Delegate to revision-local benchmark-tools\n  profile-build <profile> Time builds and analyze Clang traces\n  format [options]      Format sources using revision-local policy\n  unreal-build [options] Invoke the Unreal build script\n  prepare-worktree       Initialize the current worktree, retaining builds\n  git <command>          Run supported feature Git operations (coj git --help)\n  integrate [--keep-branch]  Privileged dev transaction; explicit user authorization required";
+const USAGE: &str = "Usage: coj <command>\n\nCommands:\n  presets [--check]      Generate/check CMake presets\n  policy [options]      Audit native C++ policy using syntax-only compilation\n  tidy [options]        Run LLVM analysis\n  unreal <operation>    Generate project files or authored assets\n  editor [options]      Build and launch the editor\n  run-staged [options]  Launch an existing staged game\n  benchmark <operation> Delegate to revision-local benchmark-tools\n  profile-build <profile> Time builds and analyze Clang traces\n  format [options]      Format sources using revision-local policy\n  unreal-build [options] Invoke the Unreal build script\n  prepare-worktree       Initialize the current worktree, retaining builds";
 
 fn worktree_root() -> Result<PathBuf, String> {
     let output = Command::new("git")
@@ -108,8 +102,7 @@ fn main() -> ExitCode {
         Some("benchmark") => benchmark::run(args),
         Some("profile-build") => profile_build::run(args),
         Some("unreal-build") => unreal_build::run(args),
-        Some("git") => git::run(args),
-        Some("integrate") => integrate::run(args).map(|()| 0),
+
         Some("prepare-worktree") if args.is_empty() => prepare_worktree().map(|()| 0),
         Some("--version") if args.is_empty() => {
             println!("coj {}", env!("CARGO_PKG_VERSION"));

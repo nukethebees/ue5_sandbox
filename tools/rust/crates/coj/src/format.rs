@@ -1,314 +1,143 @@
-use crate::workspace;
-use clap::Parser;
+use serde::Deserialize;
 use std::collections::BTreeSet;
-use std::ffi::OsString;
 use std::fs;
-use std::path::{Component, Path, PathBuf};
+use std::path::{Path, PathBuf};
 use std::process::Command;
 
-#[derive(Parser)]
-#[command(
-    name = "coj format",
-    about = "Format project sources using .code-format.json (default: all)"
-)]
+#[derive(clap::Parser)]
+#[command(name = "coj format")]
 struct Arguments {
-    #[arg(long, group = "selection")]
+    #[arg(long, conflicts_with = "changed")]
     all: bool,
-    #[arg(long, group = "selection")]
+    #[arg(long)]
     changed: bool,
-    #[arg(long, group = "selection")]
-    staged: bool,
-    #[arg(long, short = 'j', default_value_t = default_jobs(), value_parser = clap::value_parser!(u32).range(1..))]
+    #[arg(short = 'j', long, default_value_t = std::thread::available_parallelism().map_or(1, |n| n.get().min(16)) as u32, value_parser = clap::value_parser!(u32).range(1..))]
     jobs: u32,
     #[arg(long)]
     verbose: bool,
 }
 
-fn default_jobs() -> u32 {
-    (std::thread::available_parallelism().map_or(1, usize::from) / 2).clamp(1, 16) as u32
-}
-
+#[derive(Deserialize)]
+#[serde(rename_all = "PascalCase")]
 struct Policy {
     roots: Vec<PathBuf>,
     extensions: Vec<String>,
-    excluded: Vec<String>,
+    excluded_components: Vec<String>,
 }
 
 impl Policy {
-    fn load(root: &Path) -> Result<Self, String> {
-        let path = root.join(".code-format.json");
-
-        let json: serde_json::Value = serde_json::from_slice(
-            &fs::read(&path).map_err(|e| format!("Cannot read {}: {e}", path.display()))?,
-        )
-        .map_err(|e| format!("Invalid formatting policy: {e}"))?;
-
-        let strings = |name: &str| -> Result<Vec<String>, String> {
-            let values: Vec<String> = serde_json::from_value(json[name].clone())
-                .map_err(|e| format!("Invalid formatting policy {name}: {e}"))?;
-
-            if values.iter().any(|s| s.trim().is_empty()) {
-                return Err(format!("Formatting policy {name} contains an empty value"));
-            }
-
-            Ok(values)
-        };
-
-        let roots = strings("Roots")?
-            .into_iter()
-            .map(PathBuf::from)
-            .collect::<Vec<_>>();
-
-        for path in &roots {
-            if path.components().any(|c| {
-                matches!(
-                    c,
-                    Component::Prefix(_) | Component::RootDir | Component::ParentDir
-                )
-            }) {
-                return Err(format!(
-                    "Formatting root must stay inside the worktree: {}",
-                    path.display()
-                ));
-            }
-
-            workspace::contained(root, root, path.as_os_str())?;
-        }
-
-        let roots = roots
-            .into_iter()
-            .map(|p| p.components().filter(|c| *c != Component::CurDir).collect())
-            .collect();
-
-        Ok(Self {
-            roots,
-            extensions: strings("Extensions")?,
-            excluded: strings("ExcludedComponents")?,
-        })
-    }
-
-    fn excluded(&self, path: &Path) -> bool {
-        path.components().any(|c| {
-            self.excluded
-                .iter()
-                .any(|s| c.as_os_str().to_string_lossy().eq_ignore_ascii_case(s))
-        })
-    }
-
-    fn candidate(&self, root: &Path, path: &Path) -> bool {
-        root.join(path).is_file()
-            && self.roots.iter().any(|r| path.starts_with(r))
-            && !self.excluded(path)
+    fn includes(&self, path: &Path) -> bool {
+        self.roots
+            .iter()
+            .any(|r| r == Path::new(".") || path.starts_with(r))
+            && !path.components().any(|c| {
+                self.excluded_components
+                    .iter()
+                    .any(|s| c.as_os_str().eq_ignore_ascii_case(s))
+            })
             && path.extension().is_some_and(|ext| {
                 self.extensions
                     .iter()
-                    .any(|s| s.eq_ignore_ascii_case(&format!(".{}", ext.to_string_lossy())))
+                    .any(|s| ext.eq_ignore_ascii_case(s.trim_start_matches('.')))
             })
     }
-
-    fn scan(&self, root: &Path, path: &Path, files: &mut BTreeSet<PathBuf>) -> Result<(), String> {
-        if self.excluded(path) {
-            return Ok(());
-        }
-
-        for entry in fs::read_dir(root.join(path))
-            .map_err(|e| format!("Cannot scan {}: {e}", path.display()))?
-        {
-            let entry = entry.map_err(|e| e.to_string())?;
-            let kind = entry.file_type().map_err(|e| e.to_string())?;
-            let relative = path.join(entry.file_name());
-            // Do not follow directory links into another workspace or recurse through cycles.
-            if kind.is_dir() {
-                self.scan(root, &relative, files)?;
-            } else if kind.is_file() && self.candidate(root, &relative) {
-                files.insert(relative);
-            }
-        }
-
-        Ok(())
-    }
 }
 
-fn git_paths(root: &Path, args: &[&str]) -> Result<BTreeSet<PathBuf>, String> {
-    Ok(workspace::query(root, args)?
-        .split('\0')
-        .filter(|s| !s.is_empty())
-        .map(PathBuf::from)
-        .collect())
-}
-
-fn format_file(root: &Path, executable: &Path, path: &Path) -> Result<(), String> {
-    let output = Command::new(executable)
-        .arg("-i")
-        .arg(path)
+fn filenames(root: &Path, args: &[&str], paths: &mut BTreeSet<PathBuf>) -> Result<(), String> {
+    let output = Command::new("git")
         .current_dir(root)
+        .args(args)
         .output()
-        .map_err(|e| format!("Cannot run clang-format: {e}"))?;
+        .map_err(|e| e.to_string())?;
     if !output.status.success() {
-        return Err(format!(
-            "clang-format {}: {}",
-            output.status,
-            String::from_utf8_lossy(&output.stderr).trim()
-        ));
+        return Err(String::from_utf8_lossy(&output.stderr).into_owned());
     }
-
-    let path = root.join(path);
-    let contents = fs::read(&path).map_err(|e| e.to_string())?;
-
-    if contents.contains(&b'\r') {
-        let mut normalized = Vec::with_capacity(contents.len());
-        let mut bytes = contents.iter().peekable();
-
-        while let Some(&byte) = bytes.next() {
-            normalized.push(if byte == b'\r' { b'\n' } else { byte });
-            if byte == b'\r' && bytes.peek() == Some(&&b'\n') {
-                bytes.next();
-            }
-        }
-
-        fs::write(path, normalized).map_err(|e| e.to_string())?;
-    }
-
+    let names = std::str::from_utf8(&output.stdout).map_err(|e| e.to_string())?;
+    paths.extend(
+        names
+            .split('\0')
+            .filter(|s| !s.is_empty())
+            .map(PathBuf::from),
+    );
     Ok(())
 }
 
-pub fn run(arguments: &[OsString]) -> Result<i32, String> {
-    let args = match Arguments::try_parse_from(
-        std::iter::once(OsString::from("coj format")).chain(arguments.iter().cloned()),
-    ) {
-        Ok(args) => args,
-        Err(error) => {
-            let code = error.exit_code();
-            let _ = error.print();
-            return Ok(code);
-        }
-    };
-
-    let root = workspace::checked_root(&std::env::current_dir().map_err(|e| e.to_string())?)?;
-
-    if args.staged {
-        workspace::check_branch_target(
-            &workspace::branch(&root)?,
-            &root,
-            &workspace::worktrees(&root)?,
-        )?;
-    }
-
-    let policy = Policy::load(&root)?;
-    let mut files = BTreeSet::new();
-
-    if args.changed || args.staged {
-        files.extend(git_paths(
+pub fn run(arguments: &[std::ffi::OsString]) -> Result<i32, String> {
+    use clap::Parser;
+    let args = Arguments::parse_from(
+        std::iter::once(std::ffi::OsString::from("coj format")).chain(arguments.iter().cloned()),
+    );
+    let root = crate::worktree_root()?
+        .canonicalize()
+        .map_err(|e| e.to_string())?;
+    let policy: Policy = serde_json::from_slice(
+        &fs::read(root.join(".code-format.json")).map_err(|e| format!(".code-format.json: {e}"))?,
+    )
+    .map_err(|e| format!(".code-format.json: {e}"))?;
+    let mut paths = BTreeSet::new();
+    let tracked = if args.changed {
+        filenames(
             &root,
             &["diff", "--cached", "--name-only", "-z"],
-        )?);
-        if args.changed {
-            files.extend(git_paths(&root, &["diff", "--name-only", "-z"])?);
-            files.extend(git_paths(
-                &root,
-                &["ls-files", "--others", "--exclude-standard", "-z"],
-            )?);
-        }
-
-        files.retain(|p| policy.candidate(&root, p));
+            &mut paths,
+        )?;
+        "--modified"
     } else {
-        for path in &policy.roots {
-            if !root.join(path).is_dir() {
-                eprintln!("WARNING: Directory not found: {}", path.display());
-                continue;
-            }
-            policy.scan(&root, path, &mut files)?;
+        "--cached"
+    };
+    filenames(
+        &root,
+        &["ls-files", tracked, "--others", "--exclude-standard", "-z"],
+        &mut paths,
+    )?;
+
+    let mut files = Vec::new();
+    for path in paths.into_iter().filter(|p| policy.includes(p)) {
+        let file = root.join(&path);
+        if file.is_file()
+            && file
+                .canonicalize()
+                .map_err(|e| format!("{}: {e}", path.display()))?
+                .starts_with(&root)
+        {
+            files.push(path);
         }
     }
 
-    for path in &files {
-        workspace::contained(&root, &root, path.as_os_str())?;
-    }
-
-    if args.staged {
-        let unstaged = git_paths(&root, &["diff", "--name-only", "-z"])?;
-        let conflicts = files
-            .intersection(&unstaged)
-            .map(|p| p.display().to_string())
-            .collect::<Vec<_>>();
-
-        if !conflicts.is_empty() {
-            return Err(format!(
-                "Staged files also have unstaged edits; stage or commit those edits first:\n  {}",
-                conflicts.join("\n  ")
-            ));
+    let workers = args.jobs as usize;
+    let failed = std::thread::scope(|scope| {
+        let mut threads = Vec::new();
+        for chunk in files.chunks(files.len().div_ceil(workers).max(1)) {
+            let root = &root;
+            threads.push(scope.spawn(move || {
+                let mut failed = false;
+                for path in chunk {
+                    if args.verbose {
+                        println!("Formatting {}", path.display());
+                    }
+                    match Command::new("clang-format")
+                        .current_dir(root)
+                        .arg("-i")
+                        .arg("--")
+                        .arg(path)
+                        .status()
+                    {
+                        Ok(status) if status.success() => continue,
+                        Ok(status) => eprintln!("ERROR formatting {}: {status}", path.display()),
+                        Err(e) => eprintln!("ERROR formatting {}: {e}", path.display()),
+                    }
+                    failed = true;
+                }
+                failed
+            }));
         }
-    }
-
-    if files.is_empty() {
-        println!("No files to format.");
-        return Ok(0);
-    }
-
-    let executable = std::env::var_os("LLVM_ROOT")
-        .filter(|s| !s.is_empty())
-        .map_or_else(
-            || PathBuf::from("clang-format"),
-            |p| {
-                PathBuf::from(p).join("bin").join(if cfg!(windows) {
-                    "clang-format.exe"
-                } else {
-                    "clang-format"
-                })
-            },
-        );
-
-    let files = files.into_iter().collect::<Vec<_>>();
-    let jobs = (args.jobs as usize).min(files.len());
-
-    let results = std::thread::scope(|scope| {
-        let workers = (0..jobs)
-            .map(|worker| {
-                let (files, root, executable) = (&files, &root, &executable);
-                scope.spawn(move || {
-                    // Distribute files by stride to avoid a shared work queue.
-                    (worker..files.len())
-                        .step_by(jobs)
-                        .map(|index| (index, format_file(root, executable, &files[index])))
-                        .collect::<Vec<_>>()
-                })
-            })
-            .collect::<Vec<_>>();
-
-        workers
+        threads
             .into_iter()
-            .flat_map(|worker| worker.join().expect("formatter worker panicked"))
-            .collect::<Vec<_>>()
+            .fold(false, |failed, worker| worker.join().unwrap() || failed)
     });
-
-    let mut failed = false;
-
-    for (index, result) in results {
-        if args.verbose {
-            println!("Formatting: {}", files[index].display());
-        }
-        if let Err(error) = result {
-            eprintln!("ERROR formatting {}: {error}", files[index].display());
-            failed = true;
-        }
-    }
-
     if failed {
         return Ok(1);
     }
-
-    if args.staged {
-        // Use the existing constrained Git path, including its workspace/branch checks.
-        let arguments = std::iter::once(OsString::from("add"))
-            .chain(std::iter::once(OsString::from("--")))
-            .chain(files.iter().map(|p| root.join(p).into_os_string()))
-            .collect::<Vec<_>>();
-        let code = crate::git::run(&arguments)?;
-        if code != 0 {
-            return Ok(code);
-        }
-    }
-
     println!("Successfully formatted {} files.", files.len());
     Ok(0)
 }
