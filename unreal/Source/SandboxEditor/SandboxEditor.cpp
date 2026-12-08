@@ -28,6 +28,7 @@
 #include "Logging/LogVerbosity.h"
 #include "Misc/FileHelper.h"
 #include "Misc/MessageDialog.h"
+#include "Misc/MonitoredProcess.h"
 #include "Misc/Paths.h"
 #include "Modules/ModuleManager.h"
 #include "ToolMenus.h"
@@ -77,17 +78,20 @@ auto prepare_staged_level(AS7LevelAuthoringDocument& document) -> S7AuthoringRes
 
     return s7_level_path(document);
 }
-auto refresh_staged_player() -> FProcHandle {
-    auto const repository{repository_directory()};
-    return FPlatformProcess::CreateProc(TEXT("cmake.exe"),
-                                        TEXT("--workflow --preset development-editor-cook-and-stage"),
-                                        false,
-                                        true,
-                                        true,
-                                        nullptr,
-                                        0,
-                                        *repository,
-                                        nullptr);
+auto start_development_cook(CookAction action) -> TUniquePtr<FMonitoredProcess> {
+    auto const* preset{action == CookAction::CookOnly ? TEXT("development-cook-only")
+                                                      : TEXT("development-editor-cook-and-stage")};
+    auto process{
+        MakeUnique<FMonitoredProcess>(TEXT("cmake.exe"),
+                                      FString::Printf(TEXT("--workflow --preset %s"), preset),
+                                      repository_directory(),
+                                      true)};
+    if (!process->Launch()) {
+        UE_LOG(LogSandboxEditor, Error, TEXT("Could not start cmake.exe for %s."), preset);
+        return {};
+    }
+
+    return process;
 }
 auto launch_staged_level(FString const& level,
                          bool exit_when_ready,
@@ -179,9 +183,7 @@ void FSandboxEditorModule::ShutdownModule() {
     FCoreUObjectDelegates::OnObjectTransacted.RemoveAll(this);
     FEditorDelegates::PreSaveWorldWithContext.RemoveAll(this);
     FTSTicker::GetCoreTicker().RemoveTicker(refresh_ticker_);
-    if (refresh_process_.IsValid()) {
-        FPlatformProcess::CloseProc(refresh_process_);
-    }
+    refresh_process_.Reset();
 
     UToolMenus::UnRegisterStartupCallback(this);
     UToolMenus::UnregisterOwner(this);
@@ -391,7 +393,7 @@ void FSandboxEditorModule::on_pre_save_world(UWorld* world, FObjectPreSaveContex
     }
 }
 bool FSandboxEditorModule::can_play_level() const {
-    return !refresh_process_.IsValid() && ioj::editor::current_level_document();
+    return !refresh_process_ && ioj::editor::current_level_document();
 }
 
 bool FSandboxEditorModule::can_view_level() const {
@@ -401,7 +403,7 @@ bool FSandboxEditorModule::can_view_level() const {
 
 void FSandboxEditorModule::play_level(LevelAction action) {
     auto* document{ioj::editor::current_level_document()};
-    if (!document || refresh_process_.IsValid()) {
+    if (!document || refresh_process_) {
         return;
     }
 
@@ -436,35 +438,35 @@ void FSandboxEditorModule::play_level(LevelAction action) {
         return;
     }
 
-    refresh_process_ = ioj::editor::refresh_staged_player();
-    if (!refresh_process_.IsValid()) {
-        FMessageDialog::Open(EAppMsgType::Ok,
-                             LOCTEXT("RefreshStartFailed",
-                                     "Could not start the Development cook and stage workflow."));
+    start_cook(MoveTemp(*level));
+}
+
+void FSandboxEditorModule::start_cook(FString level_to_play) {
+    if (refresh_process_) {
         return;
     }
 
-    refresh_level_ = MoveTemp(*level);
+    refresh_process_ = ioj::editor::start_development_cook(
+        level_to_play.IsEmpty() ? ioj::editor::CookAction::CookOnly
+                                : ioj::editor::CookAction::CookAndStage);
+    if (!refresh_process_) {
+        return;
+    }
+
+    refresh_level_ = MoveTemp(level_to_play);
     refresh_ticker_ = FTSTicker::GetCoreTicker().AddTicker(
         FTickerDelegate::CreateRaw(this, &FSandboxEditorModule::poll_refresh), 0.5f);
 }
 
 bool FSandboxEditorModule::poll_refresh(float) {
-    if (FPlatformProcess::IsProcRunning(refresh_process_)) {
+    if (refresh_process_->Update()) {
         return true;
     }
 
-    int32 code{};
-    auto const success{FPlatformProcess::GetProcReturnCode(refresh_process_, &code) && code == 0};
-    FPlatformProcess::CloseProc(refresh_process_);
+    auto const code{refresh_process_->GetReturnCode()};
     refresh_process_.Reset();
-    if (success) {
+    if (code == 0 && !refresh_level_.IsEmpty()) {
         ioj::editor::launch_level(refresh_level_);
-    } else {
-        FMessageDialog::Open(
-            EAppMsgType::Ok,
-            FText::Format(LOCTEXT("RefreshFailed", "Development cook and stage failed (exit {0})."),
-                          code));
     }
 
     refresh_level_.Reset();
@@ -478,6 +480,14 @@ void FSandboxEditorModule::register_menu_extensions() {
     TRY_INIT_PTR(tool_menus, UToolMenus::Get());
 
     auto* const play_menu{tool_menus->ExtendMenu("LevelEditor.LevelEditorToolBar.PlayToolBar")};
+    play_menu->FindOrAddSection("Play").AddEntry(FToolMenuEntry::InitToolBarButton(
+        "SandboxCookContent",
+        FUIAction{FExecuteAction::CreateLambda([this] { start_cook({}); }),
+                  FCanExecuteAction::CreateLambda([this] { return !refresh_process_; })},
+        LOCTEXT("CookContent", "Cook Content"),
+        LOCTEXT("CookContentTip",
+                "Incrementally cook saved game assets."),
+        FSlateIcon(FAppStyle::GetAppStyleSetName(), "Icons.Refresh")));
     play_menu->FindOrAddSection("Play").AddEntry(FToolMenuEntry::InitToolBarButton(
         "SandboxPlayExternalLevel",
         FUIAction{

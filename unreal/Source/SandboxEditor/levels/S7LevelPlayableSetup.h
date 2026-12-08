@@ -6,6 +6,7 @@
 #include <HAL/PlatformProcess.h>
 
 class AS7LevelAuthoringDocument;
+class FMonitoredProcess;
 class ULevel;
 class UWorld;
 
@@ -26,7 +27,8 @@ SANDBOXEDITOR_API auto launch_staged_level(FString const& level,
                                            bool exit_when_ready = false,
                                            levels::ObserverCameraPose const* view = nullptr)
     -> S7AuthoringResult<FProcHandle>;
-SANDBOXEDITOR_API auto refresh_staged_player() -> FProcHandle;
+enum class CookAction { CookOnly, CookAndStage };
+SANDBOXEDITOR_API auto start_development_cook(CookAction action) -> TUniquePtr<FMonitoredProcess>;
 auto set_up_playable_s7_level(ULevel& level, AS7LevelAuthoringDocument& document)
     -> S7AuthoringResult<FString>;
 SANDBOXEDITOR_API auto validate_playable_s7_definition(levels::LevelDefinition const& definition,

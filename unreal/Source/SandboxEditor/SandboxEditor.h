@@ -3,6 +3,7 @@
 #include "Containers/Ticker.h"
 #include "CoreMinimal.h"
 #include "HAL/PlatformProcess.h"
+#include "Misc/MonitoredProcess.h"
 #include "Modules/ModuleManager.h"
 
 class AActor;
@@ -30,11 +31,12 @@ class SANDBOXEDITOR_API FSandboxEditorModule : public IModuleInterface {
     void on_transacted(UObject* object, FTransactionObjectEvent const& change);
     void on_pre_save_world(UWorld* world, FObjectPreSaveContext context);
     void play_level(LevelAction action);
+    void start_cook(FString level_to_play);
     bool can_play_level() const;
     bool can_view_level() const;
     bool poll_refresh(float delta_seconds);
 
-    FProcHandle refresh_process_;
+    TUniquePtr<FMonitoredProcess> refresh_process_;
     FTSTicker::FDelegateHandle refresh_ticker_;
     FString refresh_level_;
 };

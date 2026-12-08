@@ -21,6 +21,7 @@
 #include <HAL/PlatformFileManager.h>
 #include <Misc/FileHelper.h>
 #include <Misc/Guid.h>
+#include <Misc/MonitoredProcess.h>
 #include <Misc/PackageName.h>
 #include <Misc/Paths.h>
 #include <SceneManagement.h>
@@ -222,6 +223,7 @@ TEST_CLASS(StagedLevel, "Sandbox.StagedEditorTests")
 {
     AFTER_EACH()
     {
+        cook_process_.Reset();
         if (process_.IsValid()) {
             FPlatformProcess::CloseProc(process_);
         }
@@ -413,16 +415,17 @@ TEST_CLASS(StagedLevel, "Sandbox.StagedEditorTests")
 
             cooked_asset_ = artifact_root / TEXT("Win64/cook/Windows/Sandbox/Content/UI") /
                             (name + TEXT(".uasset"));
-            process_ = ioj::editor::refresh_staged_player();
+            cook_process_ =
+                ioj::editor::start_development_cook(ioj::editor::CookAction::CookAndStage);
             if (!TestRunner->TestTrue(TEXT("Start incremental cook and stage"),
-                                      process_.IsValid())) {
+                                      cook_process_.IsValid())) {
                 return;
             }
             TestCommandBuilder
-                .Until([this] { return !FPlatformProcess::IsProcRunning(process_); },
-                       FTimespan::FromMinutes(12))
+                .Until([this] { return !cook_process_->Update(); }, FTimespan::FromMinutes(12))
                 .Then([this, path = *level] {
-                    if (!check_exit()) {
+                    if (!TestRunner->TestEqual(
+                            TEXT("Cook and stage succeeded"), cook_process_->GetReturnCode(), 0)) {
                         return;
                     }
 
@@ -468,6 +471,7 @@ TEST_CLASS(StagedLevel, "Sandbox.StagedEditorTests")
     { play_authored_scene(true); }
 
     FProcHandle process_;
+    TUniquePtr<FMonitoredProcess> cook_process_;
     FString asset_file_;
     FString cooked_asset_;
     FString source_directory_;

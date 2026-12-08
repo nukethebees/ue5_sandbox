@@ -550,6 +550,13 @@ def make_unreal_document() -> dict[str, Any]:
                 ],
             },
             {
+                "name": "development-cook-only",
+                "steps": [
+                    {"type": "configure", "name": "development"},
+                    {"type": "build", "name": "development-cook-incremental"},
+                ],
+            },
+            {
                 "name": "development-editor-cook-and-stage",
                 "steps": [
                     {"type": "configure", "name": "development"},
