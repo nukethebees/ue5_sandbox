@@ -9,7 +9,6 @@
 #include "ioj/settings/laser_presentation_reader.h"
 #include "ioj/settings/player_presentation_reader.h"
 #include "ioj/settings/presentation.h"
-#include "ioj/settings/radar_reader.h"
 #include "ioj/settings/turret_presentation_reader.h"
 
 namespace ioj::s7 {

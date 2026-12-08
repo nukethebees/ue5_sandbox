@@ -322,26 +322,12 @@ auto USpaceGameUiTheme::compile() const -> FGameUiStyle {
     hud.control_background = make_brush(palette_.control.CopyWithNewOpacity(0.92f));
     hud.border = make_brush(palette_.border.CopyWithNewOpacity(0.55f));
     hud.health_bar = make_progress_bar_style(palette_.control.CopyWithNewOpacity(0.92f));
-    hud.energy_bar = make_progress_bar_style(palette_.control.CopyWithNewOpacity(0.92f));
 
     hud.health_nominal = palette_.success;
     hud.health_warning = palette_.warning;
     hud.health_critical = palette_.danger;
-    hud.energy = palette_.honey;
     hud.reticle_normal = palette_.success;
-    hud.reticle_warning = palette_.warning;
-    hud.reticle_danger = palette_.danger;
-    hud.radar = palette_.honey;
-    hud.graph_series = palette_.honey;
 
-    hud.graph.desired_size = FVector2f{320.0f, 180.0f};
-    hud.graph.label_font = hud.caption_text.Font;
-    hud.graph.label_color = hud.caption_text.ColorAndOpacity.GetSpecifiedColor();
-    hud.graph.axis_color = hud.secondary_text.ColorAndOpacity.GetSpecifiedColor();
-    hud.graph.grid_color = hud.graph.axis_color.CopyWithNewOpacity(0.25f);
-    hud.graph.background_color = palette_.surface_low.CopyWithNewOpacity(0.88f);
-    hud.graph.plot_color = palette_.control.CopyWithNewOpacity(0.70f);
-    hud.graph.empty_text = NSLOCTEXT("GameHud", "NoGraphData", "NO TELEMETRY");
     return compiled;
 }
 }

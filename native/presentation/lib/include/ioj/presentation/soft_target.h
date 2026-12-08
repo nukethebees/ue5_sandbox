@@ -8,6 +8,7 @@
 
 #include <array>
 #include <optional>
+#include <span>
 
 namespace ioj::presentation {
 struct OverlayView {
@@ -37,20 +38,13 @@ inline constexpr auto soft_target_range_policy{
 
 using SoftTargetRange = ConstrainedValue<float, soft_target_range_policy>;
 
-#ifdef IOJ_NATIVE_POLICY_ACTIVE
-#pragma clang diagnostic push
-#pragma clang diagnostic ignored "-Wioj-bool-member"
-#endif
 struct SoftTargetResult {
     sim::EntityId id{};
     SoftTargetRange range_alpha{};
     float indicator_radius_pixels{};
     float world_units_per_pixel{};
-    bool previous_target_can_fade{};
+    sim::EntityId released_target{};
 };
-#ifdef IOJ_NATIVE_POLICY_ACTIVE
-#pragma clang diagnostic pop
-#endif
 
 struct SoftTargetVisual {
     sim::EntityId entity{};
@@ -59,19 +53,12 @@ struct SoftTargetVisual {
     float world_units_per_pixel{};
 };
 
-#ifdef IOJ_NATIVE_POLICY_ACTIVE
-#pragma clang diagnostic push
-#pragma clang diagnostic ignored "-Wioj-optional-member"
-#endif
 struct SoftTargetMarker {
     SoftTargetVisual visual{};
-    std::optional<Vector3f> location{};
+    Vector3f location{};
     float pulse{};
     float visibility{};
 };
-#ifdef IOJ_NATIVE_POLICY_ACTIVE
-#pragma clang diagnostic pop
-#endif
 
 struct SoftTargetTiming {
     NonNegativeFinite<float> delta_seconds{};

@@ -34,7 +34,7 @@ FPlayerPresentation::FPlayerPresentation(FPlayerPresentationResources resources,
 }
 void FPlayerPresentation::tick(presentation::PlayerFrame const& state,
                                std::span<sim::player::PlayerEventKind const> events) {
-    auto const action{state.flight.boost_brake_state};
+    auto const action{state.boost_brake_state};
     if (!resources_.root.IsValid() || !resources_.mesh.IsValid() || !resources_.pulse.IsValid() ||
         !resources_.engine.IsValid() || !resources_.space_dust.IsValid()) {
         return;
@@ -42,9 +42,8 @@ void FPlayerPresentation::tick(presentation::PlayerFrame const& state,
     resources_.root->SetWorldTransform(
         to_unreal(state.transform), false, nullptr, ETeleportType::TeleportPhysics);
     resources_.mesh->SetRelativeTransform(to_unreal(state.body_transform));
-    resources_.engine->SetVectorParameter(TEXT("ship_velocity"),
-                                          to_unreal(state.flight.ship_velocity));
-    resources_.space_dust->update_motion(to_unreal(state.flight.ship_velocity));
+    resources_.engine->SetVectorParameter(TEXT("ship_velocity"), to_unreal(state.velocity));
+    resources_.space_dust->update_motion(to_unreal(state.velocity));
     for (auto const event : events) {
         if (event == sim::player::PlayerEventKind::BoostStarted) {
             resources_.pulse->Activate();

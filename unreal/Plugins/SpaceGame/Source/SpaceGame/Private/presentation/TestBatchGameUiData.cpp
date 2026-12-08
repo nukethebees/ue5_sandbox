@@ -8,11 +8,8 @@
 #include "SpaceGame/ui/PauseMenuWidget.h"
 #include "SpaceGamePresentation/presentation/widgets/BattleViewerHudWidget.h"
 #include "SpaceGamePresentation/presentation/widgets/BenchmarkHudWidget.h"
-#include "SpaceGamePresentation/presentation/widgets/DebugGraphWidget.h"
 #include "SpaceGamePresentation/presentation/widgets/ShipHealthWidget.h"
 #include "SpaceGamePresentation/presentation/widgets/ShipHudWidget.h"
-#include "SpaceGamePresentation/presentation/widgets/ShipSpeedWidget.h"
-#include "SpaceGamePresentation/presentation/widgets/ShipThrusterEnergyWidget.h"
 #include "SpaceGamePresentation/ui/common/MenuButtonWidget.h"
 #include "SpaceGameSimulation/support/logging/SandboxLogCategories.h"
 #include <SpaceGamePresentation/support/logging/PresentationLogCategories.h>
@@ -42,9 +39,6 @@ auto UTestBatchGameUiData::get_native_widget_classes() -> TConstArrayView<UClass
     static UClass* const classes[]{
         UShipHealthWidget::StaticClass(),
         UShipHudWidget::StaticClass(),
-        UShipSpeedWidget::StaticClass(),
-        UShipThrusterEnergyWidget::StaticClass(),
-        UDebugGraphWidget::StaticClass(),
         UBenchmarkHudWidget::StaticClass(),
         UBattleViewerHudWidget::StaticClass(),
         UValueWidget::StaticClass(),

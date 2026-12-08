@@ -1,9 +1,8 @@
 #include <ioj/presentation/hud_model.h>
 
-#include <algorithm>
+#include <array>
 #include <cassert>
 #include <cmath>
-#include <utility>
 
 namespace ioj::presentation {
 namespace hud_detail {
@@ -54,10 +53,10 @@ auto HudModel::tick(sim::EntityCounts const& counts, std::optional<PlayerFrame> 
     update_timers_.tick(1);
     auto const sample_status{update_timers_.try_consume(0)};
     if (player) {
-        changes.set_player_flight(hud_detail::replace(player_data_->flight, player->flight));
-        changes.set_sampled_speed(true);
+        changes.set_player_flight(
+            hud_detail::replace(player_data_->aim_socket, player->middle_socket));
         if (sample_status) {
-            changes.set_player_status(hud_detail::replace(player_data_->status, player->status));
+            changes.set_player_status(hud_detail::replace(player_data_->health, player->health));
         }
     }
     if (update_timers_.try_consume(1)) {
@@ -74,14 +73,14 @@ auto HudModel::force_sample(sim::EntityCounts const& counts,
     changes.set_entity_counts(hud_detail::replace(entity_count_data_, counts));
     if (player) {
         if (!player_data_) {
-            player_data_.emplace(player->status, player->flight);
+            player_data_.emplace(player->health, player->middle_socket);
             changes.set_player_status(true);
             changes.set_player_flight(true);
         } else {
-            changes.set_player_status(hud_detail::replace(player_data_->status, player->status));
-            changes.set_player_flight(hud_detail::replace(player_data_->flight, player->flight));
+            changes.set_player_status(hud_detail::replace(player_data_->health, player->health));
+            changes.set_player_flight(
+                hud_detail::replace(player_data_->aim_socket, player->middle_socket));
         }
-        changes.set_sampled_speed(true);
     }
     return changes;
 }

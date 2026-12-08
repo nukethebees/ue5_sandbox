@@ -8,7 +8,6 @@
 #include "ioj/settings/entity_overlay.h"
 #include "ioj/settings/laser_presentation.h"
 #include "ioj/settings/player_presentation.h"
-#include "ioj/settings/radar.h"
 #include "ioj/settings/turret_presentation.h"
 
 #include <array>
@@ -16,13 +15,12 @@
 
 namespace ioj::settings {
 struct Presentation {
-    static constexpr std::array<std::string_view, 6> member_names{
+    static constexpr std::array<std::string_view, 5> member_names{
         "player_ship",
         "laser_projectiles",
         "capital_ships",
         "turrets",
         "entity_overlay",
-        "radar",
     };
 
     bool operator==(Presentation const&) const = default;
@@ -32,7 +30,6 @@ struct Presentation {
     CapitalPresentation capital_ships{};
     TurretPresentation turrets{};
     EntityOverlay entity_overlay{};
-    Radar radar{};
 };
 } // namespace ioj::settings
 namespace ioj::s7 {
@@ -40,13 +37,12 @@ template <>
 struct RecordSchema<settings::Presentation> {
     static constexpr std::string_view tag{"presentation"};
 
-    static constexpr std::array<std::string_view, 6> field_names{
+    static constexpr std::array<std::string_view, 5> field_names{
         "player-ship",
         "laser-projectiles",
         "capital-ships",
         "turrets",
         "entity-overlay",
-        "radar",
     };
 
     static constexpr bool writable{true};

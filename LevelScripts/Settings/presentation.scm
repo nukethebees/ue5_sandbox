@@ -42,18 +42,7 @@
           :opacity 0.7
           :pulse-opacity-boost 0.08
           :pulse-duration 0.15
-          :fade-out-duration 0.15))
-      :radar (radar
-        :combat-range 100000
-        :tactical-range 400000
-        :maximum-range 2000000
-        :combat-display-radius 0.45
-        :grid-opacity 0.55
-        :core-cell-radius 0.18
-        :combat-cell-radius 0.075
-        :tactical-cell-radius 0.045
-        :strategic-cell-radius 0.025
-        :glyph-size-scale 1))
+          :fade-out-duration 0.15)))
 
     :starfield (starfield
       :generation (generation

@@ -5,11 +5,9 @@
 #include "SpaceGamePresentation/presentation/widgets/SimulationHudWidget.h"
 #include <ioj/sim/entities/entity_type.h>
 #include <ioj/team_array.h>
-#include <SpaceGamePresentation/entities/TestTeamConversion.h>
 #include <SpaceGamePresentation/presentation/LevelActorSettings.h>
 #include <SpaceGamePresentation/support/logging/PresentationLogCategories.h>
 
-#include <SandboxCoreEngine/strings.h>
 #include <SandboxCoreEngine/VectorConversion.h>
 
 #include <Blueprint/WidgetLayoutLibrary.h>
@@ -18,8 +16,9 @@
 #include <GameFramework/PlayerController.h>
 #include <Materials/MaterialInterface.h>
 #include <ProfilingDebugging/CountersTrace.h>
+#include <ProfilingDebugging/CpuProfilerTrace.h>
 
-#include <concepts>
+#include <algorithm>
 #include <span>
 
 TRACE_DECLARE_INT_COUNTER(SandboxEntityOverlayCandidateCount,
@@ -28,9 +27,6 @@ TRACE_DECLARE_INT_COUNTER(SandboxEntityOverlayInvalidHealthCount,
                           TEXT("Sandbox/EntityOverlay/InvalidHealthCount"));
 TRACE_DECLARE_INT_COUNTER(SandboxEntityOverlayUploadBytes,
                           TEXT("Sandbox/EntityOverlay/UploadBytes"));
-TRACE_DECLARE_INT_COUNTER(SandboxRadarCandidateCount, TEXT("Sandbox/Radar/CandidateCount"));
-TRACE_DECLARE_INT_COUNTER(SandboxRadarVisibleCount, TEXT("Sandbox/Radar/VisibleCount"));
-TRACE_DECLARE_INT_COUNTER(SandboxRadarUploadBytes, TEXT("Sandbox/Radar/UploadBytes"));
 
 namespace ioj {
 void FHUDManager::initialise(std::span<presentation::AgentDisplayBatch const> batches,
@@ -42,21 +38,13 @@ void FHUDManager::initialise(std::span<presentation::AgentDisplayBatch const> ba
     TRACE_CPUPROFILER_EVENT_SCOPE(Sandbox::FHUDManager::initialise);
     model_.initialise(entity_counts, player);
     entity_radii_ = radii;
-    auto const& entity_overlay_settings{level_config.entity_overlay};
-    entity_overlay_resources_ = entity_overlay_settings;
     entity_overlay_settings_ =
         presentation::sanitize_entity_overlay_settings(level_config.presentation.entity_overlay);
     auto const& overlay{entity_overlay_settings_};
     soft_target_instances_ = soft_target_instances;
-    warned_multiple_world_target_views_ = false;
-    configure_world_soft_target_renderer();
-    radar_settings_ = ioj::presentation::sanitize_radar_settings(level_config.presentation.radar);
-    radar_style_.grid_opacity = radar_settings_.grid_opacity;
-    radar_style_.core_cell_radius = radar_settings_.core_cell_radius;
-    radar_style_.combat_cell_radius = radar_settings_.combat_cell_radius;
-    radar_style_.tactical_cell_radius = radar_settings_.tactical_cell_radius;
-    radar_style_.strategic_cell_radius = radar_settings_.strategic_cell_radius;
-    radar_style_.glyph_size_scale = radar_settings_.glyph_size_scale;
+    auto const& resources{level_config.entity_overlay.soft_target};
+    configure_world_soft_target_renderer(resources.mesh, resources.material);
+
     auto const fighter_radius{radii[sim::EntityType::Fighter]};
     auto const capital_radius{radii[sim::EntityType::CapitalShip]};
     entity_overlay_style_ = {
@@ -68,8 +56,8 @@ void FHUDManager::initialise(std::span<presentation::AgentDisplayBatch const> ba
         .maximum_bar_scale = overlay.maximum_bar_scale,
         .inset_pixels = overlay.inset_pixels,
         .maximum_inset_height_ratio = overlay.maximum_inset_height_ratio,
-        .background_color = entity_overlay_settings.background_color,
-        .fill_color = entity_overlay_settings.fill_color,
+        .background_color = level_config.entity_overlay.background_color,
+        .fill_color = level_config.entity_overlay.fill_color,
     };
     auto native_colours = [](UTestTeamVisualData const* data) {
         auto const colours{UTestTeamVisualData::build_team_colour_cache(data)};
@@ -87,54 +75,31 @@ void FHUDManager::initialise(std::span<presentation::AgentDisplayBatch const> ba
         .turret = native_colours(level_config.turrets.team_visual_data)};
     entity_overlay_maximum_health_ = level_config.health_maximums;
 
-    for (auto const& registration : registered_huds) {
+    for (auto& registration : registered_huds_) {
         auto* const hud{registration.hud.Get()};
         check(IsValid(hud));
         hud->set_entity_overlay_style(entity_overlay_style_);
         hud->set_entity_overlay_frame_store(registration.entity_overlay_frame_store);
-        auto* const ship_hud{registration.ship_hud.Get()};
-        if (IsValid(ship_hud)) {
-            ship_hud->set_radar_style(radar_style_);
-            ship_hud->set_radar_frame_store(registration.radar_frame_store);
-        }
-        synchronise_hud(*hud);
-#if WITH_EDITOR
-        if (IsValid(ship_hud) && player) {
-            update_sampled_speed_hud(player->sampled_speed, *ship_hud);
-        }
-#endif
-    }
-    for (auto& registration : registered_huds) {
         registration.soft_targets = {};
+        synchronise_hud(*hud);
     }
-    update_entity_overlays(batches, player, 0.0f);
-    update_radars(batches, player);
+    update_entity_overlays(batches, player, 0.f);
 }
 void FHUDManager::deactivate() {
     TRACE_CPUPROFILER_EVENT_SCOPE(Sandbox::FHUDManager::deactivate);
     TRACE_COUNTER_SET(SandboxEntityOverlayCandidateCount, 0);
     TRACE_COUNTER_SET(SandboxEntityOverlayInvalidHealthCount, 0);
     TRACE_COUNTER_SET(SandboxEntityOverlayUploadBytes, 0);
-    TRACE_COUNTER_SET(SandboxRadarCandidateCount, 0);
-    TRACE_COUNTER_SET(SandboxRadarVisibleCount, 0);
-    TRACE_COUNTER_SET(SandboxRadarUploadBytes, 0);
     clear_world_soft_targets();
-    for (auto& registration : registered_huds) {
-        auto* const hud{registration.hud.Get()};
-        if (!IsValid(hud)) {
-            continue;
-        }
-        hud->set_entity_overlay_frame_store({});
-        if (auto* const ship_hud{registration.ship_hud.Get()}; IsValid(ship_hud)) {
-            ship_hud->set_radar_frame_store({});
+    soft_target_instances_.Reset();
+    for (auto const& registration : registered_huds_) {
+        if (auto* const hud{registration.hud.Get()}) {
+            hud->set_entity_overlay_frame_store({});
         }
     }
-    registered_huds.Reset();
+    registered_huds_.Reset();
     model_.deactivate();
     sample_on_next_frame_ = false;
-    soft_target_instances_ = nullptr;
-    soft_target_mesh_vertical_radius_ = 0.0f;
-    warned_multiple_world_target_views_ = false;
 }
 
 void FHUDManager::advance(double const dt,
@@ -147,34 +112,22 @@ void FHUDManager::advance(double const dt,
     auto const changes{sample_on_next_frame_ ? model_.force_sample(entity_counts, player)
                                              : model_.advance(dt, entity_counts, player)};
     sample_on_next_frame_ = false;
-    update_huds(player, changes);
+    update_huds(changes);
     update_entity_overlays(batches, player, static_cast<float>(dt));
-    update_radars(batches, player);
 }
 void FHUDManager::register_hud(USimulationHudWidget& hud) {
     TRACE_CPUPROFILER_EVENT_SCOPE(Sandbox::FHUDManager::register_hud);
     check(IsValid(&hud));
-    check(!registered_huds.ContainsByPredicate(
+    check(!registered_huds_.ContainsByPredicate(
         [&hud](FRegisteredHud const& existing) { return existing.hud.Get() == &hud; }));
 
-    auto& registration{registered_huds.Emplace_GetRef()};
+    auto& registration{registered_huds_.Emplace_GetRef()};
     registration.hud = &hud;
-    registration.ship_hud = Cast<UShipHudWidget>(&hud);
     registration.entity_overlay_frame_store =
         MakeShared<FEntityOverlayFrameStore, ESPMode::ThreadSafe>();
-    hud.set_entity_overlay_style(entity_overlay_style_);
     if (model_.active()) {
+        hud.set_entity_overlay_style(entity_overlay_style_);
         hud.set_entity_overlay_frame_store(registration.entity_overlay_frame_store);
-    } else {
-        hud.set_entity_overlay_frame_store({});
-    }
-    if (auto* const ship_hud{registration.ship_hud.Get()}; IsValid(ship_hud)) {
-        registration.radar_frame_store = MakeShared<FRadarFrameStore, ESPMode::ThreadSafe>();
-        ship_hud->set_radar_style(radar_style_);
-        ship_hud->set_radar_frame_store(model_.active() ? registration.radar_frame_store
-                                                        : FRadarFrameStorePtr{});
-    }
-    if (model_.active()) {
         synchronise_hud(hud);
         sample_on_next_frame_ = true;
     }
@@ -183,158 +136,70 @@ void FHUDManager::unregister_hud(USimulationHudWidget& hud) {
     TRACE_CPUPROFILER_EVENT_SCOPE(Sandbox::FHUDManager::unregister_hud);
     check(IsValid(&hud));
 
-    auto const index{registered_huds.IndexOfByPredicate(
+    auto const index{registered_huds_.IndexOfByPredicate(
         [&hud](FRegisteredHud const& existing) { return existing.hud.Get() == &hud; })};
     check(index != INDEX_NONE);
-    registered_huds.RemoveAt(index);
+    hud.set_entity_overlay_frame_store({});
+    if (hud.IsA<UShipHudWidget>()) {
+        clear_world_soft_targets();
+    }
+    registered_huds_.RemoveAt(index);
 }
 
 void FHUDManager::update_entity_overlays(std::span<presentation::AgentDisplayBatch const> batches,
                                          std::optional<presentation::PlayerFrame> const& player,
                                          float const delta_seconds) {
     TRACE_CPUPROFILER_EVENT_SCOPE(Sandbox::FHUDManager::update_entity_overlays);
-    TRACE_COUNTER_SET(SandboxEntityOverlayCandidateCount, 0);
-    TRACE_COUNTER_SET(SandboxEntityOverlayInvalidHealthCount, 0);
-    TRACE_COUNTER_SET(SandboxEntityOverlayUploadBytes, 0);
     clear_world_soft_targets();
-    if (registered_huds.IsEmpty()) {
-        return;
-    }
-    auto world_target_rendered{false};
-    auto ship_hud_count{0};
-    for (auto& registration : registered_huds) {
-        if (registration.ship_hud.IsValid()) {
-            ++ship_hud_count;
+    bool rendered_world_targets{};
+    for (auto& registration : registered_huds_) {
+        auto* const hud{registration.hud.Get()};
+        check(IsValid(hud));
+
+        auto& store{*registration.entity_overlay_frame_store};
+        auto& frame{store.next()};
+        FEntityOverlayView view;
+        if (!hud->try_get_entity_overlay_view(view)) {
+            frame.instances.clear();
+            store.publish();
+            registration.soft_targets = {};
+            continue;
         }
-        auto const render_world_target{!world_target_rendered && registration.ship_hud.IsValid()};
-        update_entity_overlay(batches, player, registration, delta_seconds, render_world_target);
-        world_target_rendered |= render_world_target;
-    }
-    if (ship_hud_count > 1 && !warned_multiple_world_target_views_) {
-        UE_LOG(LogSandboxUI,
-               Warning,
-               TEXT("FHUDManager: World soft targets use the first registered ship HUD; "
-                    "multiple local views are not supported by the shared ISM renderer."));
-        warned_multiple_world_target_views_ = true;
+
+        auto const result{
+            presentation::collect_entity_overlay_instances(batches,
+                                                           entity_radii_,
+                                                           entity_overlay_team_colours_,
+                                                           entity_overlay_maximum_health_,
+                                                           Vector3f{view.camera_origin},
+                                                           entity_overlay_settings_.maximum_range,
+                                                           frame.instances)};
+        store.publish();
+        if (!rendered_world_targets && player && player->health.is_alive() &&
+            hud->IsA<UShipHudWidget>()) {
+            update_world_soft_targets(batches, *player, view, registration, delta_seconds);
+            rendered_world_targets = true;
+        } else {
+            registration.soft_targets = {};
+        }
+
+        TRACE_COUNTER_SET(SandboxEntityOverlayCandidateCount, result.candidate_count);
+        TRACE_COUNTER_SET(SandboxEntityOverlayInvalidHealthCount, result.invalid_health_count);
+        TRACE_COUNTER_SET(SandboxEntityOverlayUploadBytes,
+                          static_cast<int64>(result.candidate_count) *
+                              sizeof(ui::entity_overlay::Instance));
     }
 }
 
-void FHUDManager::update_entity_overlay(std::span<presentation::AgentDisplayBatch const> batches,
-                                        std::optional<presentation::PlayerFrame> const& player,
-                                        FRegisteredHud& registration,
-                                        float const delta_seconds,
-                                        bool const render_world_target) {
-    TRACE_CPUPROFILER_EVENT_SCOPE(EntityOverlay::Collect);
-    auto* const hud{registration.hud.Get()};
-    if (!IsValid(hud)) {
-        UE_LOG(LogSandboxUI, Error, TEXT("FHUDManager: Registered HUD is invalid."));
-        return;
-    }
-
-    check(registration.entity_overlay_frame_store.IsValid());
-    auto& frame{registration.entity_overlay_frame_store->next()};
-    FEntityOverlayView overlay_view;
-    if (!hud->try_get_entity_overlay_view(overlay_view)) {
-        UE_LOG(LogSandboxUI, Warning, TEXT("FHUDManager: Entity overlay view is invalid."));
-        frame.instances.clear();
-        registration.soft_targets = {};
-        registration.entity_overlay_frame_store->publish();
-        return;
-    }
-
-    FVector camera_location{};
-    FRotator camera_rotation{};
-    auto* const controller{hud->GetOwningPlayer()};
-    if (!IsValid(controller)) {
-        UE_LOG(LogSandboxUI, Error, TEXT("FHUDManager: Entity overlay has no player controller."));
-        frame.instances.clear();
-        registration.soft_targets = {};
-        registration.entity_overlay_frame_store->publish();
-        return;
-    }
-    controller->GetPlayerViewPoint(camera_location, camera_rotation);
-
-    auto const& entity_radii{entity_radii_};
-    ioj::presentation::SoftTargetResult soft_target;
-    if (auto const* player_ship{registration.ship_hud.IsValid() && player ? &*player : nullptr}) {
-        auto const firing_transform{player_ship->middle_socket};
-        auto const camera_transform{FRotationMatrix{camera_rotation}};
-        soft_target =
-            select_soft_target(batches,
-                               entity_radii,
-                               {.view = overlay_view,
-                                .aim_origin = FVector3f{to_unreal(firing_transform.location)},
-                                .aim_direction = FVector3f{to_unreal(firing_transform.forward())},
-                                .camera_right = FVector3f{camera_transform.GetUnitAxis(EAxis::Y)},
-                                .camera_up = FVector3f{camera_transform.GetUnitAxis(EAxis::Z)},
-                                .player_team = to_unreal(player_ship->team),
-                                .effective_weapon_range = player_ship->weapon_range,
-                                .maximum_overlay_range = entity_overlay_settings_.maximum_range},
-                               entity_overlay_settings_.soft_target,
-                               registration.soft_targets.current_target());
-    }
-
-    auto const markers{registration.soft_targets.advance(
-        batches,
-        soft_target,
-        {ioj::NonNegativeFinite<float>::make(delta_seconds > 0.f ? delta_seconds : 0.f),
-         entity_overlay_settings_.soft_target.pulse_duration,
-         entity_overlay_settings_.soft_target.fade_out_duration})};
-
-    if (render_world_target) {
-        auto const neutral_color{hud->get_soft_target_neutral_colour()};
-        auto const in_range_color{hud->get_soft_target_in_range_colour()};
-        FWorldSoftTargetCustomDataBuffer custom_data;
-        for (auto const& marker : markers) {
-            add_world_soft_target(marker,
-                                  camera_location,
-                                  camera_rotation,
-                                  neutral_color,
-                                  in_range_color,
-                                  custom_data);
-        }
-
-        if (!custom_data.IsEmpty()) {
-            auto* const instances{soft_target_instances_.Get()};
-            auto const instance_count{custom_data.Num() / soft_target_world::custom_data_count};
-            check(IsValid(instances));
-            check(instance_count == instances->GetInstanceCount());
-            if (!instances->SetCustomData(0, instance_count - 1, custom_data, true)) {
-                UE_LOG(LogSandboxUI,
-                       Error,
-                       TEXT("FHUDManager: Failed to upload world soft-target custom data."));
-            }
-        }
-    }
-
-    auto const result{
-        presentation::collect_entity_overlay_instances(batches,
-                                                       entity_radii,
-                                                       entity_overlay_team_colours_,
-                                                       entity_overlay_maximum_health_,
-                                                       Vector3f{overlay_view.camera_origin},
-                                                       entity_overlay_settings_.maximum_range,
-                                                       frame.instances)};
-    registration.entity_overlay_frame_store->publish();
-
-    TRACE_COUNTER_SET(SandboxEntityOverlayCandidateCount, result.candidate_count);
-    TRACE_COUNTER_SET(SandboxEntityOverlayInvalidHealthCount, result.invalid_health_count);
-    TRACE_COUNTER_SET(SandboxEntityOverlayUploadBytes,
-                      static_cast<int64>(result.candidate_count) *
-                          sizeof(ui::entity_overlay::Instance));
-}
-
-void FHUDManager::configure_world_soft_target_renderer() {
+void FHUDManager::configure_world_soft_target_renderer(UStaticMesh* const mesh,
+                                                       UMaterialInterface* const material) {
     auto* const instances{soft_target_instances_.Get()};
-    if (!IsValid(instances)) {
-        return;
-    }
+    check(IsValid(instances));
 
     instances->ClearInstances();
     instances->SetVisibility(false);
     soft_target_mesh_vertical_radius_ = 0.0f;
-    if (!IsValid(entity_overlay_resources_.soft_target.mesh) ||
-        !IsValid(entity_overlay_resources_.soft_target.material)) {
+    if (!IsValid(mesh) || !IsValid(material)) {
         UE_LOG(LogSandboxUI,
                Error,
                TEXT("FHUDManager: World soft-target mesh or material is invalid."));
@@ -342,10 +207,10 @@ void FHUDManager::configure_world_soft_target_renderer() {
     }
 
     instances->SetMobility(EComponentMobility::Movable);
-    instances->SetStaticMesh(entity_overlay_resources_.soft_target.mesh);
+    instances->SetStaticMesh(mesh);
     auto const material_count{instances->GetNumMaterials()};
     for (int32 material_index{0}; material_index < material_count; ++material_index) {
-        instances->SetMaterial(material_index, entity_overlay_resources_.soft_target.material);
+        instances->SetMaterial(material_index, material);
     }
     instances->SetNumCustomDataFloats(soft_target_world::custom_data_count);
     instances->SetCanEverAffectNavigation(false);
@@ -356,8 +221,7 @@ void FHUDManager::configure_world_soft_target_renderer() {
     instances->SetReceivesDecals(false);
     instances->SetRemoveSwap();
 
-    soft_target_mesh_vertical_radius_ =
-        static_cast<float>(entity_overlay_resources_.soft_target.mesh->GetBounds().BoxExtent.Y);
+    soft_target_mesh_vertical_radius_ = static_cast<float>(mesh->GetBounds().BoxExtent.Y);
     if (soft_target_mesh_vertical_radius_ <= UE_SMALL_NUMBER) {
         UE_LOG(LogSandboxUI,
                Error,
@@ -374,33 +238,94 @@ void FHUDManager::clear_world_soft_targets() {
     }
 }
 
-void FHUDManager::add_world_soft_target(presentation::SoftTargetMarker const& target,
-                                        FVector const camera_location,
-                                        FRotator const camera_rotation,
-                                        FLinearColor const neutral_color,
-                                        FLinearColor const in_range_color,
-                                        FWorldSoftTargetCustomDataBuffer& custom_data) {
+void
+    FHUDManager::update_world_soft_targets(std::span<presentation::AgentDisplayBatch const> batches,
+                                           presentation::PlayerFrame const& player,
+                                           FEntityOverlayView const& view,
+                                           FRegisteredHud& registration,
+                                           float const delta_seconds) {
     auto* const instances{soft_target_instances_.Get()};
     if (!IsValid(instances) || !instances->IsVisible()) {
         return;
     }
 
-    auto const visual{presentation::make_world_soft_target_visual(
-        target,
-        entity_overlay_settings_.soft_target,
-        soft_target_mesh_vertical_radius_,
-        {neutral_color.R, neutral_color.G, neutral_color.B, neutral_color.A},
-        {in_range_color.R, in_range_color.G, in_range_color.B, in_range_color.A})};
+    auto* const controller{registration.hud->GetOwningPlayer()};
+    check(IsValid(controller));
+    FVector camera_location{};
+    FRotator camera_rotation{};
+    controller->GetPlayerViewPoint(camera_location, camera_rotation);
+
+    FRotationMatrix const camera_axes{camera_rotation};
+    auto const camera_up{camera_axes.GetUnitAxis(EAxis::Z)};
+    presentation::SoftTargetContext context{
+        .view = {.camera_origin = Vector3f{view.camera_origin},
+                 .minimum = Vector2f{FVector2f{view.view_rect.Min}},
+                 .size = Vector2f{FVector2f{view.view_rect.Size()}}},
+        .aim_origin = Vector3f{player.middle_socket.location},
+        .aim_direction = Vector3f{player.middle_socket.forward()},
+        .camera_right = Vector3f{camera_axes.GetUnitAxis(EAxis::Y)},
+        .camera_up = Vector3f{camera_up},
+        .player_team = player.team,
+        .effective_weapon_range = player.weapon_range,
+        .maximum_overlay_range = entity_overlay_settings_.maximum_range};
+    for (std::size_t row{}; row < 4; ++row) {
+        std::copy_n(view.view_projection.M[row], 4, context.view.view_projection[row].begin());
+    }
+
+    auto const& settings{entity_overlay_settings_.soft_target};
+    auto const selected{presentation::select_soft_target(
+        batches, entity_radii_, context, settings, registration.soft_targets.current_target())};
+    auto const markers{
+        registration.soft_targets.advance(batches,
+                                          selected,
+                                          {NonNegativeFinite<float>::make(delta_seconds),
+                                           settings.pulse_duration,
+                                           settings.fade_out_duration})};
+
+    auto const neutral_colour{registration.hud->get_soft_target_neutral_colour()};
+    auto const in_range_colour{registration.hud->get_soft_target_in_range_colour()};
+    FWorldSoftTargetCustomDataBuffer custom_data;
+    for (auto const& marker : markers) {
+        add_world_soft_target(marker,
+                              camera_location,
+                              camera_up,
+                              neutral_colour,
+                              in_range_colour,
+                              custom_data);
+    }
+    if (!custom_data.IsEmpty()) {
+        auto const count{instances->GetInstanceCount()};
+        check(custom_data.Num() == count * soft_target_world::custom_data_count);
+        if (!instances->SetCustomData(0, count - 1, custom_data, true)) {
+            UE_LOG(
+                LogSandboxUI, Error, TEXT("FHUDManager: Failed to upload world soft-target data."));
+        }
+    }
+}
+
+void FHUDManager::add_world_soft_target(presentation::SoftTargetMarker const& marker,
+                                        FVector const camera_location,
+                                        FVector const camera_up,
+                                        FLinearColor const neutral_colour,
+                                        FLinearColor const in_range_colour,
+                                        FWorldSoftTargetCustomDataBuffer& custom_data) {
+    auto* const instances{soft_target_instances_.Get()};
+    check(IsValid(instances));
+    auto const visual{
+        presentation::make_world_soft_target_visual(marker,
+                                                    entity_overlay_settings_.soft_target,
+                                                    soft_target_mesh_vertical_radius_,
+                                                    {neutral_colour.R, neutral_colour.G, neutral_colour.B, neutral_colour.A},
+                                                    {in_range_colour.R, in_range_colour.G, in_range_colour.B, in_range_colour.A})};
     if (!visual) {
         return;
     }
 
-    FVector const location{to_unreal(*target.location)};
+    FVector const location{to_unreal(marker.location)};
     auto const facing_direction{(camera_location - location).GetSafeNormal()};
     if (facing_direction.IsNearlyZero()) {
         return;
     }
-    auto const camera_up{FRotationMatrix{camera_rotation}.GetUnitAxis(EAxis::Z)};
     auto const rotation{FRotationMatrix::MakeFromZY(facing_direction, camera_up).ToQuat()};
     FTransform const transform{rotation, location, FVector{visual->scale}};
     auto const instance_index{instances->AddInstance(transform, true)};
@@ -420,89 +345,29 @@ void FHUDManager::add_world_soft_target(presentation::SoftTargetMarker const& ta
     custom_data.Append(instance_custom_data, soft_target_world::custom_data_count);
 }
 
-void FHUDManager::update_radars(std::span<presentation::AgentDisplayBatch const> batches,
-                                std::optional<presentation::PlayerFrame> const& player) {
-    TRACE_CPUPROFILER_EVENT_SCOPE(Sandbox::FHUDManager::update_radars);
-    TRACE_COUNTER_SET(SandboxRadarCandidateCount, 0);
-    TRACE_COUNTER_SET(SandboxRadarVisibleCount, 0);
-    TRACE_COUNTER_SET(SandboxRadarUploadBytes, 0);
-    for (auto& registration : registered_huds) {
-        update_radar(batches, player, registration);
-    }
-}
-
-void FHUDManager::update_radar(std::span<presentation::AgentDisplayBatch const> batches,
-                               std::optional<presentation::PlayerFrame> const& player,
-                               FRegisteredHud& registration) {
-    TRACE_CPUPROFILER_EVENT_SCOPE(Radar::Collect);
-    auto* const hud{registration.ship_hud.Get()};
-    if (!IsValid(hud)) {
-        return;
-    }
-    if (!registration.radar_frame_store.IsValid()) {
-        UE_LOG(LogSandboxUI, Error, TEXT("FHUDManager: Registered radar HUD is invalid."));
-        return;
-    }
-
-    auto& frame{registration.radar_frame_store->next()};
-    if (!player || !player->status.health.is_alive()) {
-        frame.instances.clear();
-        registration.radar_frame_store->publish();
-        return;
-    }
-
-    auto const result{presentation::collect_radar_instances(batches,
-                                                            radar_contact_colours_,
-                                                            player->transform,
-                                                            player->id,
-                                                            player->team,
-                                                            radar_settings_,
-                                                            frame)};
-    registration.radar_frame_store->publish();
-
-    TRACE_COUNTER_SET(SandboxRadarCandidateCount, result.candidate_count);
-    TRACE_COUNTER_SET(SandboxRadarVisibleCount, result.visible_count);
-    TRACE_COUNTER_SET(SandboxRadarUploadBytes,
-                      static_cast<int64>(result.visible_count) * sizeof(ui::radar::Instance));
-}
-template <typename Hud>
-void FHUDManager::update_hud(std::optional<presentation::PlayerFrame> const& player,
-                             Hud& hud,
-                             presentation::HudChanges const& changes) {
-    if (changes.entity_counts()) {
-        update_entity_count_hud(hud);
-    }
-    if constexpr (std::same_as<Hud, UShipHudWidget>) {
-        auto const& data{model_.player_data()};
-        if (!data) {
-            return;
-        }
-        if (changes.player_status()) {
-            update_player_status_hud(hud, data->status);
-        }
-        if (changes.player_flight()) {
-            update_player_flight_hud(hud, data->flight);
-        }
-#if WITH_EDITOR
-        if (changes.sampled_speed()) {
-            update_sampled_speed_hud(player->sampled_speed, hud);
-        }
-#endif
-    }
-}
-void FHUDManager::update_huds(std::optional<presentation::PlayerFrame> const& player,
-                              presentation::HudChanges const& changes) {
+void FHUDManager::update_huds(presentation::HudChanges const& changes) {
     TRACE_CPUPROFILER_EVENT_SCOPE(Sandbox::FHUDManager::update_huds);
-    for (auto const& registration : registered_huds) {
+    for (auto const& registration : registered_huds_) {
         auto* const hud{registration.hud.Get()};
         check(IsValid(hud));
-        if (auto* const ship_hud{registration.ship_hud.Get()}) {
-            update_hud(player, *ship_hud, changes);
-        } else {
-            update_hud(player, *hud, changes);
+        if (changes.entity_counts()) {
+            update_entity_count_hud(*hud);
+        }
+
+        auto* const ship{Cast<UShipHudWidget>(hud)};
+        auto const& data{model_.player_data()};
+        if (!ship || !data) {
+            continue;
+        }
+        if (changes.player_status()) {
+            ship->set_health({data->health.health.value(), data->health.max_health.value()});
+        }
+        if (changes.player_flight()) {
+            update_crosshair(*ship, data->aim_socket);
         }
     }
 }
+
 void FHUDManager::synchronise_hud(USimulationHudWidget& hud) const {
     TRACE_CPUPROFILER_EVENT_SCOPE(Sandbox::FHUDManager::synchronise_hud);
     check(IsValid(&hud));
@@ -513,8 +378,8 @@ void FHUDManager::synchronise_hud(USimulationHudWidget& hud) const {
         return;
     }
     if (auto const& data{model_.player_data()}) {
-        update_player_status_hud(*ship_hud, data->status);
-        update_player_flight_hud(*ship_hud, data->flight);
+        ship_hud->set_health({data->health.health.value(), data->health.max_health.value()});
+        update_crosshair(*ship_hud, data->aim_socket);
     } else {
         ship_hud->set_crosshair_widget_visibility(ESlateVisibility::Collapsed);
     }
@@ -524,34 +389,16 @@ void FHUDManager::update_entity_count_hud(USimulationHudWidget& hud) const {
     TRACE_CPUPROFILER_EVENT_SCOPE(Sandbox::FHUDManager::update_entity_count_hud);
     hud.set_entity_counts(model_.entity_count_data());
 }
-void FHUDManager::update_player_status_hud(UShipHudWidget& hud,
-                                           presentation::PlayerStatusHudData const& status) const {
-    TRACE_CPUPROFILER_EVENT_SCOPE(Sandbox::FHUDManager::update_player_status_hud);
-    hud.set_health({status.health.health.value(), status.health.max_health.value()});
-    hud.set_speed(status.speed);
-    hud.set_target_speed(status.target_speed);
-    hud.set_energy(status.energy);
-    hud.set_points(status.points);
-    hud.set_trigger_mode(to_fstring(sim::to_string(status.trigger_mode)));
-}
-void FHUDManager::update_player_flight_hud(UShipHudWidget& hud,
-                                           presentation::PlayerFlightHudData const& flight) const {
-    TRACE_CPUPROFILER_EVENT_SCOPE(Sandbox::FHUDManager::update_player_flight_hud);
+void FHUDManager::update_crosshair(UShipHudWidget& hud, Transform3d const& aim_socket) const {
+    TRACE_CPUPROFILER_EVENT_SCOPE(Sandbox::FHUDManager::update_crosshair);
     hud.set_crosshair_widget_visibility(ESlateVisibility::Visible);
-    hud.set_flight_vector_debug(flight.flight_vector_debug);
-    hud.set_ship_velocity(to_unreal(flight.ship_velocity));
-    hud.set_target_velocity(to_unreal(flight.target_velocity));
-    hud.set_flight_action(flight.throttle,
-                          to_fstring(sim::player::to_string(flight.boost_brake_state)));
-
     auto* const controller{hud.GetOwningPlayer()};
     check(IsValid(controller));
 
     auto const& distances{hud.get_crosshair_distances()};
-    auto const near_world_position{flight.crosshair_origin +
-                                   flight.crosshair_direction * distances.near};
-    auto const far_world_position{flight.crosshair_origin +
-                                  flight.crosshair_direction * distances.far};
+    auto const direction{aim_socket.forward()};
+    auto const near_world_position{aim_socket.location + direction * distances.near};
+    auto const far_world_position{aim_socket.location + direction * distances.far};
     FVector2d near_screen_position{};
     FVector2d far_screen_position{};
     constexpr bool player_viewport_relative{false};
@@ -571,12 +418,5 @@ void FHUDManager::update_player_flight_hud(UShipHudWidget& hud,
     }
     hud.set_crosshair_positions(near_screen_position, far_screen_position);
 }
-#if WITH_EDITOR
-void FHUDManager::update_sampled_speed_hud(presentation::SampledSpeedHudView const& speed,
-                                           UShipHudWidget& hud) const {
-    TRACE_CPUPROFILER_EVENT_SCOPE(Sandbox::FHUDManager::update_sampled_speed_hud);
-    hud.update_sampled_speed(speed.samples, speed.oldest_index);
-}
-#endif
 
 }

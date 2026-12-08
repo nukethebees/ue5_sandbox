@@ -4,7 +4,6 @@
 
 #include "SandboxCore/enum_array.h"
 #include "SandboxUI/widgets/SettingsWidgets.h"
-#include "SandboxUI/widgets/SGraphPlot.h"
 
 #include <Styling/SlateTypes.h>
 
@@ -35,18 +34,11 @@ struct SPACEGAMEPRESENTATION_API FGameHudStyle {
     FSlateBrush control_background{};
     FSlateBrush border{};
     FProgressBarStyle health_bar{};
-    FProgressBarStyle energy_bar{};
-    FGraphPlotStyle graph{};
 
     FLinearColor health_nominal{};
     FLinearColor health_warning{};
     FLinearColor health_critical{};
-    FLinearColor energy{};
     FLinearColor reticle_normal{};
-    FLinearColor reticle_warning{};
-    FLinearColor reticle_danger{};
-    FLinearColor radar{};
-    FLinearColor graph_series{};
 
     FMargin panel_padding{10.0f};
     FMargin table_cell_padding{6.0f, 3.0f};

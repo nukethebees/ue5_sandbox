@@ -45,10 +45,7 @@ namespace ioj::sim::player {
 // Construction and configuration
 /* **************************************** */
 // Level initialisation
-void Sim::initialise(PlayerSpawnData const& spawn,
-                     EntityTables& tables,
-                     EntityLedger& ledger,
-                     SimClock const& clock) {
+void Sim::initialise(PlayerSpawnData const& spawn, EntityTables& tables, EntityLedger& ledger) {
     config_ = spawn.config;
     team = spawn.team;
 
@@ -76,14 +73,10 @@ void Sim::initialise(PlayerSpawnData const& spawn,
     set_laser_mode(LaserFiringState::idle);
     set_laser_trigger_mode(laser_trigger_mode);
 
-    if (spawn.sample_speed) {
-        configure_speed_sampling(clock);
-    }
     planned_state_ = state_;
 }
 Sim::Sim(std::pmr::memory_resource& memory)
-    : speed_samples{&memory}
-    , input_queue_{memory}
+    : input_queue_{memory}
     , health_changes_{&memory} {}
 
 /* **************************************** */
@@ -100,14 +93,6 @@ void Sim::prepare_tick(float const dt, EntityTables& tables, SimClock const& clo
 
     laser_shot_cooldown -= dt;
     state_.controller.elapsed_since_spawn += dt;
-
-    if (!speed_samples.empty()) {
-        --speed_sample_ticks_remaining;
-        if (speed_sample_ticks_remaining <= 0) {
-            sample_speed(clock);
-            speed_sample_ticks_remaining = speed_sample_tick_period;
-        }
-    }
 
     update_entity_lookup_table(tables, clock);
 }
@@ -537,39 +522,8 @@ auto Sim::energy() const -> float {
 auto Sim::get_middle_socket() const -> Transform3d {
     return middle_socket * state_.presentation.body_transform * state_.physical.transform;
 }
-
 auto Sim::laser_effective_range() const noexcept -> float {
     return config_.laser.max_distance;
 }
 
-/* **************************************** */
-// Diagnostics
-/* **************************************** */
-void Sim::sample_speed(SimClock const& clock) {
-    speed_samples[speed_sample_index] = {std::clamp(clock.simulation_time(), 0.0, 1e9),
-                                         std::clamp(size(state_.physical.velocity), 0.0, 100e3)};
-    ++speed_sample_index;
-    if (speed_sample_index >= speed_sample_max) {
-        speed_sample_index = 0;
-    }
-}
-
-void Sim::configure_speed_sampling(SimClock const& clock) {
-    static constexpr double sample_rate_hz{60.0};
-    static constexpr double sample_window_seconds{5.0};
-    std::int32_t const sample_tick_period{
-        clock.frequency_to_tick_period<std::int32_t>(Frequency::make(sample_rate_hz))};
-    SimTick const sample_window_ticks{
-        clock.duration_to_tick_period(Duration::make(sample_window_seconds))};
-
-    auto const sample_count{(sample_window_ticks.value() + sample_tick_period - 1) /
-                            sample_tick_period};
-    assert(std::in_range<std::uint32_t>(sample_count));
-
-    speed_sample_index = 0;
-    speed_sample_max = static_cast<std::uint32_t>(sample_count);
-    speed_sample_tick_period = static_cast<std::int32_t>(sample_tick_period);
-    speed_sample_ticks_remaining = speed_sample_tick_period;
-    speed_samples.assign(static_cast<std::size_t>(speed_sample_max), Vector2d{});
-}
 } // namespace player

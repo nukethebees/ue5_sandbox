@@ -6,6 +6,10 @@
 
 #include <gtest/gtest.h>
 
+#include <algorithm>
+#include <span>
+#include <vector>
+
 namespace ioj::presentation {
 namespace {
 struct Entities {
@@ -176,11 +180,11 @@ TEST_F(EntityOverlaySource, RetainsAndSwitchesWithHysteresis) {
     entities_.positions.view().ys()[1] = 250.0f;
     auto const cleared{select_target(entity_id(1))};
     EXPECT_FALSE(cleared.id.is_valid()) << "Target outside retention is cleared";
-    EXPECT_TRUE(cleared.previous_target_can_fade) << "Valid on-screen lost target may fade";
+    EXPECT_EQ(cleared.released_target, entity_id(1)) << "Valid on-screen lost target may fade";
 
     entities_.healths[1] = sim::Health{};
     auto const dead{select_target(entity_id(1))};
-    EXPECT_FALSE(dead.previous_target_can_fade) << "Dead target may not fade";
+    EXPECT_FALSE(dead.released_target.is_valid()) << "Dead target may not fade";
 }
 
 TEST_F(EntityOverlaySource, ProjectedSizeDoesNotLetARearTargetDominate) {
@@ -233,7 +237,8 @@ TEST_F(EntityOverlaySource, NormalizesRangeAlphaUsingTargetSurfaceDistance) {
     markers = state.advance(
         make_view(entities_), at_range_boundary, {NonNegativeFinite<float>{1.f}, {}, {}});
     EXPECT_FLOAT_EQ(markers[0].pulse, 0.f);
-    markers = state.advance(make_view(entities_), {.previous_target_can_fade = true}, {{}, {}, {}});
+    markers = state.advance(
+        make_view(entities_), {.released_target = state.current_target()}, {{}, {}, {}});
     EXPECT_FALSE(markers[1].visual.entity.is_valid());
 
     entities_.positions.view().xs()[0] = 500.0f;
@@ -266,7 +271,8 @@ TEST_F(EntityOverlaySource, ReportsWorldScaleSeparatelyFromClampedIndicatorRadiu
 }
 
 TEST(SoftTargetVisual, SizesBracketAndCombinesRangePulseAndFade) {
-    SoftTargetMarker marker{.visual = {.range_alpha = SoftTargetRange::make(0.5f),
+    SoftTargetMarker marker{.visual = {.entity = sim::EntityId{0, sim::EntityType::Turret},
+                                       .range_alpha = SoftTargetRange::make(0.5f),
                                        .radius_pixels = 10.f,
                                        .world_units_per_pixel = 2.f},
                             .location = Vector3f{},
@@ -298,7 +304,7 @@ TEST(SoftTargetVisual, SizesBracketAndCombinesRangePulseAndFade) {
     marker.visibility = 0.f;
     EXPECT_FALSE(sample());
     marker.visibility = 1.f;
-    marker.location.reset();
+    marker.visual.entity = {};
     EXPECT_FALSE(sample());
 }
 

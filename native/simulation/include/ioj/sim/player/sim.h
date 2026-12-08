@@ -39,13 +39,8 @@ class ThinkingInterface;
 class ActionInterface;
 class ResolutionInterface;
 
-#ifdef IOJ_NATIVE_POLICY_ACTIVE
-#pragma clang diagnostic push
-#pragma clang diagnostic ignored "-Wioj-bool-member"
-#endif
 struct PlayerSpawnData {
     PlayerSimConfig config;
-    bool sample_speed{};
     Team team{Team::White};
 
     Transform3d transform{Transform3d{}};
@@ -59,9 +54,6 @@ struct PlayerSpawnData {
 
     ShipHealth health{Health{1000}};
 };
-#ifdef IOJ_NATIVE_POLICY_ACTIVE
-#pragma clang diagnostic pop
-#endif
 
 #ifdef IOJ_NATIVE_POLICY_ACTIVE
 #pragma clang diagnostic push
@@ -127,19 +119,11 @@ struct Sim {
     LaserFiringState laser_firing_mode{LaserFiringState::idle};
     ShipTriggerMode laser_trigger_mode{ShipTriggerMode::Burst3};
 
-    std::uint32_t speed_sample_index{0};
-    std::uint32_t speed_sample_max{0};
-    std::int32_t speed_sample_ticks_remaining{0};
-    std::int32_t speed_sample_tick_period{1};
-    std::pmr::vector<Vector2d> speed_samples;
   private:
     /* **************************************** */
     // Tick phases
     /* **************************************** */
-    void initialise(PlayerSpawnData const& spawn,
-                    EntityTables& tables,
-                    EntityLedger& ledger,
-                    SimClock const& clock);
+    void initialise(PlayerSpawnData const& spawn, EntityTables& tables, EntityLedger& ledger);
     void update_entity_lookup_table(EntityTables& tables, [[maybe_unused]] SimClock const& clock);
     void prepare_tick(float dt, EntityTables& tables, SimClock const& clock);
     void think(float dt, PlayerEvents& events);
@@ -169,12 +153,6 @@ struct Sim {
     // Health
     /* **************************************** */
     void apply_inputs(PlayerSimulationState& state, PlayerEvents& events);
-
-    /* **************************************** */
-    // Diagnostics
-    /* **************************************** */
-    void sample_speed(SimClock const& clock);
-    void configure_speed_sampling(SimClock const& clock);
 
     /* **************************************** */
     // Dependencies and internal state

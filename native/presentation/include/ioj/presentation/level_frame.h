@@ -2,15 +2,14 @@
 
 #include <ioj/presentation/agent_display_batch.h>
 #include <ioj/presentation/column_views.h>
-#include <ioj/presentation/player_flight_hud_data.h>
-#include <ioj/presentation/player_status_hud_data.h>
-#include <ioj/presentation/sampled_speed_hud_view.h>
 #include <ioj/sim/entities/entity_frame_change.h>
+#include <ioj/sim/entities/ship_health.h>
 #include <ioj/sim/entities/team_entity_array.h>
 #include <ioj/sim/lasers/laser_source.h>
 #include <ioj/sim/levels/frame_event_counts.h>
 #include <ioj/sim/levels/level_state.h>
 #include <ioj/sim/player/player_event_kind.h>
+#include <ioj/sim/player/space_ship_common.h>
 #include <ioj/sim/sim_tick.h>
 #include <ioj/transform3d.h>
 
@@ -21,15 +20,14 @@
 
 namespace ioj::presentation {
 struct PlayerFrame {
-    sim::EntityId id;
     Team team;
     Transform3d transform;
     Transform3d body_transform;
     Transform3d middle_socket;
     float weapon_range;
-    PlayerStatusHudData status;
-    PlayerFlightHudData flight;
-    SampledSpeedHudView sampled_speed;
+    sim::ShipHealth health;
+    Vector3d velocity;
+    sim::player::BoostBrakeState boost_brake_state;
 };
 
 struct TargetView {

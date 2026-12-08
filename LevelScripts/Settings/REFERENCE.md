@@ -156,7 +156,6 @@
 | `:capital-ships` | `CapitalPresentation` | |
 | `:turrets` | `TurretPresentation` | |
 | `:entity-overlay` | `EntityOverlay` | |
-| `:radar` | `Radar` | |
 
 ## `starfield`
 
@@ -254,21 +253,6 @@
 | `:inset-pixels` | `float` | |
 | `:maximum-inset-height-ratio` | `float` | |
 | `:soft-target` | `SoftTarget` | |
-
-## `radar`
-
-| Member | Type | Enum values |
-| --- | --- | --- |
-| `:combat-range` | `float` | |
-| `:tactical-range` | `float` | |
-| `:maximum-range` | `float` | |
-| `:combat-display-radius` | `float` | |
-| `:grid-opacity` | `float` | |
-| `:core-cell-radius` | `float` | |
-| `:combat-cell-radius` | `float` | |
-| `:tactical-cell-radius` | `float` | |
-| `:strategic-cell-radius` | `float` | |
-| `:glyph-size-scale` | `float` | |
 
 ## `generation`
 

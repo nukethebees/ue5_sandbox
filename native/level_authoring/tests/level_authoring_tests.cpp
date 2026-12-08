@@ -363,37 +363,38 @@ TEST(NativeSettings, DecodesPresentationLayersIntoExistingNativeValues) {
         (settings :presentation (presentation
           :player-ship (player-ship-presentation :boost-effect-colour-intensity 80)
           :entity-overlay (entity-overlay :bar-size-pixels '(32 6)
+                           :inset-pixels 0.5
                            :soft-target (soft-target :opacity 0.5))
-          :capital-ships (capital-ships-presentation :n-small-explosions 3)
-          :radar (radar :combat-range 150000)))
+          :capital-ships (capital-ships-presentation :n-small-explosions 3)))
         (settings :presentation (presentation
           :player-ship (player-ship-presentation :boost-effect-colour-intensity 75)
-          :entity-overlay (entity-overlay :soft-target (soft-target :pulse-duration 0.3))))))",
+          :entity-overlay (entity-overlay :maximum-inset-height-ratio 0.3
+                           :soft-target (soft-target :pulse-duration 0.3))))))",
                                          initial)};
     ASSERT_TRUE(source) << format_diagnostics(source.error());
     auto expected{initial};
     auto& presentation{expected.presentation};
     presentation.player_ship.boost_effect_colour_intensity = 75;
     presentation.entity_overlay.bar_size_pixels = {32, 6};
+    presentation.entity_overlay.inset_pixels = 0.5f;
+    presentation.entity_overlay.maximum_inset_height_ratio = 0.3f;
     presentation.entity_overlay.soft_target.opacity = 0.5f;
     presentation.entity_overlay.soft_target.pulse_duration = ioj::NonNegativeFinite<float>{0.3f};
     presentation.capital_ships.n_small_explosions = 3;
-    presentation.radar.combat_range = 150000;
     EXPECT_PRED_FORMAT2(structurally_equal, expected, *source);
 }
 
 TEST(NativeSettings, RecordTagsRegisterConstructorsWithoutHandwrittenBindings) {
     auto const source{R"(
       (settings :presentation (presentation
-        :radar (radar :combat-range 150000)
         :entity-overlay (entity-overlay
-          :soft-target (soft-target :opacity 0.5)))))"};
+          :inset-pixels 0.5 :soft-target (soft-target :opacity 0.5)))))"};
     DefinitionReader const reader;
     auto const settings{read_test_settings(reader, source)};
     ASSERT_TRUE(settings) << format_diagnostics(settings.error());
     settings::Settings const expected{
-        .presentation = {.entity_overlay = {.soft_target = {.opacity = 0.5f}},
-                         .radar = {.combat_range = 150000}}};
+        .presentation = {
+            .entity_overlay = {.inset_pixels = 0.5f, .soft_target = {.opacity = 0.5f}}}};
     EXPECT_PRED_FORMAT2(structurally_equal, expected, *settings);
 }
 
@@ -405,7 +406,7 @@ TEST(NativeSettings, AccumulatesStructuralAndNestedErrorsWithoutChangingTheBase)
                                          R"(
       (settings :unknown 1
         :fighters (fighters :speed 9000 :health #t :speed 1)
-        :presentation (presentation :radar (radar :combat-range #t))))",
+        :presentation (presentation :entity-overlay (entity-overlay :maximum-range #t))))",
                                          base)};
     ASSERT_FALSE(result);
     EXPECT_PRED_FORMAT2(structurally_equal, original, base);
@@ -416,12 +417,12 @@ TEST(NativeSettings, AccumulatesStructuralAndNestedErrorsWithoutChangingTheBase)
     EXPECT_TRUE(std::ranges::any_of(
         errors, [](auto const& error) { return error.node_path == "fighters.health"; }));
     EXPECT_TRUE(std::ranges::any_of(errors, [](auto const& error) {
-        return error.node_path == "presentation.radar.combat-range";
+        return error.node_path == "presentation.entity-overlay.maximum-range";
     }));
 }
 
 TEST(NativeSettings, RejectsMalformedPresentationAtTheTypedDecodingBoundary) {
-    for (auto const value : {"3", "#f", "'(1 2)", "'( :radar )"}) {
+    for (auto const value : {"3", "#f", "'(1 2)", "'( :entity-overlay )"}) {
         EXPECT_FALSE(read_test_settings(DefinitionReader{},
                                         std::format("(settings :presentation {})", value)))
             << value;
@@ -433,15 +434,15 @@ TEST(NativeSettings, RejectsMalformedPresentationAtTheTypedDecodingBoundary) {
         std::string_view path;
     };
     for (auto const& test :
-         {Case{":radar (radar :unknown 3)",
+         {Case{":entity-overlay (entity-overlay :unknown 3)",
                DiagnosticCode::UnknownProperty,
-               "presentation.radar.unknown"},
-          Case{":radar (radar :combat-range #t)",
+               "presentation.entity-overlay.unknown"},
+          Case{":entity-overlay (entity-overlay :maximum-range #t)",
                DiagnosticCode::InvalidType,
-               "presentation.radar.combat-range"},
-          Case{":radar (radar :combat-range 1 :combat-range 2)",
+               "presentation.entity-overlay.maximum-range"},
+          Case{":entity-overlay (entity-overlay :maximum-range 1 :maximum-range 2)",
                DiagnosticCode::DuplicateProperty,
-               "presentation.radar[3]"},
+               "presentation.entity-overlay[3]"},
           Case{":capital-ships (capital-ships-presentation :n-small-explosions 1.5)",
                DiagnosticCode::InvalidNumber,
                "presentation.capital-ships.n-small-explosions"},

@@ -14,6 +14,7 @@ class SPACEGAMEPRESENTATION_API UBattleViewerHudWidget : public USimulationHudWi
   public:
     void apply_ui_style(FGameUiStyle const& style) override;
     void set_movement_speed(float speed);
+
   protected:
     void NativeOnInitialized() override;
 

@@ -279,7 +279,7 @@ void ATestBatchOrchestrator::present_level(time_type const delta_seconds,
     status_ = frame.status;
     if (IsValid(player_ship) && frame.player) {
         auto const& player{*frame.player};
-        player_ship->present_player(player.team, player.status.health, player.flight.ship_velocity);
+        player_ship->present_player(player.team, player.health, player.velocity);
     }
     presentation_host_.tick(delta_seconds, frame);
 

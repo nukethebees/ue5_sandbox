@@ -79,7 +79,7 @@ TEST(SchemeSerialization, SettingsRoundTripWithNestedDifferencesAndFalseValues) 
     auto changed{base};
     changed.fighters.speed = 8123.456f;
     changed.fighters.attack_distance_band = settings::AttackDistanceBand::make({0.4f, 0.55f, 0.6f});
-    changed.presentation.radar.combat_range = 45000.f;
+    changed.presentation.entity_overlay.maximum_range = 45000.f;
     changed.collision_grid.cell_size = {123.4567f, 9876.543f, 22222.25f};
     auto const complete{s7::serialize(changed)};
     EXPECT_EQ(decode_record<settings::Settings>(complete), changed);

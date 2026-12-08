@@ -138,7 +138,7 @@ void LevelSim::initialise_subsystems(LevelSimInitData const& data) {
     if (data.player) {
         auto& simulation{player_ship_simulation_.emplace(memory_manager_.level_memory())};
         player::InitialisationInterface{simulation}.initialise(
-            *data.player, entity_tables_, entity_ledger_, clock_);
+            *data.player, entity_tables_, entity_ledger_);
     }
 
     capital_ships::InitialisationInterface{capital_ships_simulation_}.initialise(

@@ -4,22 +4,19 @@
 #include <ioj/periodic_tick_countdown.h>
 #include <ioj/presentation/hud_changes.h>
 #include <ioj/presentation/level_frame.h>
-#include <ioj/presentation/player_flight_hud_data.h>
-#include <ioj/presentation/player_status_hud_data.h>
-#include <ioj/presentation/sampled_speed_hud_view.h>
+#include <ioj/sim/entities/ship_health.h>
 #include <ioj/sim/entities/team_entity_array.h>
 #include <ioj/sim/levels/hud_settings.h>
 #include <ioj/sim/levels/hud_update_period.h>
+#include <ioj/transform3d.h>
 
-#include <array>
 #include <cstdint>
 #include <optional>
-#include <string>
 
 namespace ioj::presentation {
 struct PlayerHudData {
-    PlayerStatusHudData status;
-    PlayerFlightHudData flight;
+    sim::ShipHealth health;
+    Transform3d aim_socket;
 };
 
 #ifdef IOJ_NATIVE_POLICY_ACTIVE

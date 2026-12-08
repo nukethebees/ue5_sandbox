@@ -12,7 +12,7 @@ namespace ioj::presentation {
 struct HudChanges;
 
 namespace detail {
-using HudChangesBase = PackedValueBase<HudChanges, PackedStorage<std::uint8_t, 4>{0}>;
+using HudChangesBase = PackedValueBase<HudChanges, PackedStorage<std::uint8_t, 3>{0}>;
 } // namespace detail
 
 struct HudChanges : detail::HudChangesBase {
@@ -30,19 +30,14 @@ struct HudChanges : detail::HudChangesBase {
     // player_flight
     static constexpr PackedField<storage_type, bool, 2, 1> player_flight_layout{};
 
-    // sampled_speed
-    static constexpr PackedField<storage_type, bool, 3, 1> sampled_speed_layout{};
-
     constexpr HudChanges() noexcept = default;
     constexpr explicit HudChanges(bool const entity_counts_value,
                                   bool const player_status_value,
-                                  bool const player_flight_value,
-                                  bool const sampled_speed_value) noexcept
+                                  bool const player_flight_value) noexcept
         : Base{static_cast<storage_type>(
               packed_pack<decltype(entity_counts_layout)>(entity_counts_value) |
               packed_pack<decltype(player_status_layout)>(player_status_value) |
-              packed_pack<decltype(player_flight_layout)>(player_flight_value) |
-              packed_pack<decltype(sampled_speed_layout)>(sampled_speed_value))} {}
+              packed_pack<decltype(player_flight_layout)>(player_flight_value))} {}
 
     [[nodiscard]] constexpr auto operator<=>(HudChanges const&) const noexcept = default;
 
@@ -65,13 +60,6 @@ struct HudChanges : detail::HudChangesBase {
     }
     constexpr void set_player_flight(bool const value) noexcept {
         insert<decltype(player_flight_layout)>(value);
-    }
-
-    [[nodiscard]] constexpr auto sampled_speed() const noexcept -> bool {
-        return extract<decltype(sampled_speed_layout)>();
-    }
-    constexpr void set_sampled_speed(bool const value) noexcept {
-        insert<decltype(sampled_speed_layout)>(value);
     }
 };
 

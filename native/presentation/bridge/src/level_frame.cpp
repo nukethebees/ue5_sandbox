@@ -7,7 +7,6 @@
 #include <ioj/sim/levels/level_sim.h>
 #include <ioj/transform3d.h>
 
-#include <algorithm>
 #include <cassert>
 #include <string_view>
 #include <vector>
@@ -48,33 +47,15 @@ auto frame_events(sim::SimulationFrameEvents const& events) -> presentation::Fra
 
 auto player_frame(sim::player::Sim const& player, sim::LevelReadAccess const& view)
     -> presentation::PlayerFrame {
-    auto const socket{player.get_middle_socket()};
     auto const& physical{player.physical_state()};
-    auto const local{physical.transform.inverse_transform_vector_no_scale(physical.velocity)};
-    auto const& intent{player.flight_intent()};
-    auto const speed_limit{std::max(player.target_speed(), 1.f)};
-    return {.id = player.unique_entity_id,
-            .team = player.team,
+    return {.team = player.team,
             .transform = physical.transform,
             .body_transform = player.presentation_state().body_transform,
-            .middle_socket = socket,
+            .middle_socket = player.get_middle_socket(),
             .weapon_range = player.laser_effective_range(),
-            .status = {player.health(view.entity_tables().health),
-                       player.speed(),
-                       player.target_speed(),
-                       player.energy(),
-                       view.entity_ledger().kills(player.unique_entity_id),
-                       player.laser_trigger_mode},
-            .flight = {.flight_vector_debug = {{intent.yaw, intent.pitch},
-                                               {static_cast<float>(local.y() / speed_limit),
-                                                static_cast<float>(local.x() / speed_limit)}},
-                       .ship_velocity = physical.velocity,
-                       .target_velocity = physical.transform.forward() * player.target_speed(),
-                       .throttle = intent.accelerator,
-                       .boost_brake_state = player.controller_state().effective_action,
-                       .crosshair_origin = socket.location,
-                       .crosshair_direction = socket.forward()},
-            .sampled_speed = {player.speed_samples, player.speed_sample_index}};
+            .health = player.health(view.entity_tables().health),
+            .velocity = physical.velocity,
+            .boost_brake_state = player.controller_state().effective_action};
 }
 }
 

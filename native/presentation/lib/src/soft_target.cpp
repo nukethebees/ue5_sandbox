@@ -74,8 +74,8 @@ auto make_world_soft_target_visual(SoftTargetMarker const& marker,
                                    ui::Color4f const in_range_colour)
     -> std::optional<WorldSoftTargetVisual> {
     auto const& visual{marker.visual};
-    if (!marker.location || marker.visibility <= 0.f || visual.world_units_per_pixel <= 1.e-8f ||
-        mesh_vertical_radius <= 1.e-8f) {
+    if (!visual.entity.is_valid() || marker.visibility <= 0.f ||
+        visual.world_units_per_pixel <= 1.e-8f || mesh_vertical_radius <= 1.e-8f) {
         return std::nullopt;
     }
 
@@ -162,7 +162,8 @@ auto SoftTargetState::advance(std::span<AgentDisplayBatch const> const batches,
                    .world_units_per_pixel = selected.world_units_per_pixel};
         active_location = positions[2];
     } else {
-        if (selected.previous_target_can_fade) {
+        if (selected.released_target.is_valid()) {
+            assert(selected.released_target == active_.entity);
             begin_fade();
         }
         active_ = {};
@@ -170,12 +171,12 @@ auto SoftTargetState::advance(std::span<AgentDisplayBatch const> const batches,
     }
 
     return {
-        SoftTargetMarker{.visual = active_,
-                         .location = active_.entity.is_valid() ? active_location : std::nullopt,
+        SoftTargetMarker{.visual = active_location ? active_ : SoftTargetVisual{},
+                         .location = active_location.value_or(Vector3f{}),
                          .pulse = pulse_duration > 0.f ? pulse_remaining_ / pulse_duration : 0.f,
                          .visibility = 1.f},
         SoftTargetMarker{.visual = fading_,
-                         .location = fading_.entity.is_valid() ? fading_location : std::nullopt,
+                         .location = fading_location.value_or(Vector3f{}),
                          .visibility =
                              fade_duration > 0.f ? fade_remaining_ / fade_duration : 0.f}};
 }
@@ -336,10 +337,7 @@ auto select_soft_target(std::span<::ioj::presentation::AgentDisplayBatch const> 
 
     if (!has_selected_candidate) {
         if (has_current_candidate) {
-            return {.range_alpha = SoftTargetRange::make(current_candidate.range_alpha),
-                    .indicator_radius_pixels = current_candidate.indicator_radius_pixels,
-                    .world_units_per_pixel = current_candidate.world_units_per_pixel,
-                    .previous_target_can_fade = true};
+            return {.released_target = current_candidate.id};
         }
         return {};
     }
