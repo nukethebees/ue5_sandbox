@@ -4,4 +4,5 @@
 #pragma once
 
 #include "ioj/settings/player_presentation.h"
+#include "ioj/settings/space_dust_writer.h"
 #include <ioj/s7/writer.h>

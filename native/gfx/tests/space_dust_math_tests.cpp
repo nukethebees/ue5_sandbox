@@ -8,7 +8,7 @@ TEST(NativeCoreSpaceDustMath, NormalisesTuningIdempotently) {
     tuning.volume_dimensions = ioj::Vector3f{-2.0f, 0.0f, -30.0f};
     tuning.particle_size = -1.0f;
     tuning.brightness = -2.0f;
-    tuning.colour = ioj::Vector3f{-1.0f, -2.0f, -3.0f};
+    tuning.colour.a = 0;
     tuning.minimum_visible_speed = -100.0f;
     tuning.full_visible_speed = -200.0f;
     tuning.streak_seconds = -0.1f;

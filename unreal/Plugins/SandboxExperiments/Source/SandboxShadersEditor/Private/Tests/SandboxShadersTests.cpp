@@ -1,4 +1,5 @@
 #include "SandboxShaders/SpaceDust/SpaceDustComponent.h"
+#include <ioj/gfx/space_dust_math.h>
 #include "SbxShadersExperiments/ConstructionSpawn/ConstructionSpawnExperimentActor.h"
 #include "SbxShadersExperiments/EnergyBeam/EnergyBeamExperimentActor.h"
 #include "SbxShadersExperiments/EnergyShield/EnergyShieldExperimentActor.h"
@@ -192,7 +193,7 @@ TEST_CLASS(ShaderInfrastructure, "SandboxShaders.UnitTests")
         component->UpdateBounds();
 
         auto settings{component->get_settings()};
-        settings.volume_dimensions = FVector{1000.0, 2000.0, 3000.0};
+        settings.volume_dimensions = {1000.f, 2000.f, 3000.f};
         component->apply_settings(settings);
 
         TestRunner->TestTrue(
@@ -210,12 +211,12 @@ TEST_CLASS(ShaderInfrastructure, "SandboxShaders.UnitTests")
 
     TEST_METHOD(IgnoresSpaceDustColourAlpha)
     {
-        ioj::FSpaceDustSettings settings;
-        settings.colour.A = 0.25f;
+        ioj::space_dust::Tuning settings;
+        settings.colour.a = 64;
 
-        auto const normalised{normalise_space_dust_settings(settings)};
+        auto const normalised{ioj::space_dust::normalise_tuning(settings)};
 
-        TestRunner->TestEqual(TEXT("Colour alpha is canonical opaque"), normalised.colour.A, 1.0f);
+        TestRunner->TestEqual(TEXT("Colour alpha is canonical opaque"), normalised.colour.a, uint8{255});
     }
 };
 

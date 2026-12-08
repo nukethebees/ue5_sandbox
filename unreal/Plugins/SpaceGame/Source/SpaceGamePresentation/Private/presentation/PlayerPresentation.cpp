@@ -29,7 +29,7 @@ FPlayerPresentation::FPlayerPresentation(FPlayerPresentationResources resources,
     resources_.engine->SetColorParameter(TEXT("colour"), config.engine_colour);
     resources_.engine->SetFloatParameter(TEXT("sparks_colour_intensity"),
                                          settings.boost_effect_colour_intensity);
-    resources_.space_dust->apply_settings(config.space_dust);
+    resources_.space_dust->apply_settings(settings.space_dust);
     tick(state, {});
 }
 void FPlayerPresentation::tick(presentation::PlayerFrame const& state,

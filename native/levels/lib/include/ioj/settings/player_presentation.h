@@ -4,16 +4,21 @@
 #pragma once
 
 #include "ioj/s7/record_schema.h"
+#include "ioj/settings/space_dust.h"
 
 #include <array>
 #include <string_view>
 
 namespace ioj::settings {
 struct PlayerPresentation {
-    static constexpr std::array<std::string_view, 1> member_names{"boost_effect_colour_intensity"};
+    static constexpr std::array<std::string_view, 2> member_names{
+        "space_dust",
+        "boost_effect_colour_intensity",
+    };
 
     bool operator==(PlayerPresentation const&) const = default;
 
+    ioj::space_dust::Tuning space_dust{};
     float boost_effect_colour_intensity{75.f};
 };
 } // namespace ioj::settings
@@ -22,7 +27,10 @@ template <>
 struct RecordSchema<settings::PlayerPresentation> {
     static constexpr std::string_view tag{"player-ship-presentation"};
 
-    static constexpr std::array<std::string_view, 1> field_names{"boost-effect-colour-intensity"};
+    static constexpr std::array<std::string_view, 2> field_names{
+        "space-dust",
+        "boost-effect-colour-intensity",
+    };
 
     static constexpr bool writable{true};
 };

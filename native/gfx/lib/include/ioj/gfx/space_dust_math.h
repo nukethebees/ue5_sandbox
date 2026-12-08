@@ -1,6 +1,7 @@
 #pragma once
 
 #include <ioj/math_types.h>
+#include <ioj/settings/space_dust.h>
 
 #include <algorithm>
 #include <cmath>
@@ -9,22 +10,6 @@
 
 namespace ioj::space_dust {
 inline constexpr std::int32_t maximum_particle_count{2048};
-
-struct Tuning {
-    std::int32_t particle_count{96};
-    std::uint32_t random_seed{1337};
-    Vector3f volume_dimensions{Vector3f{16000.0f, 12000.0f, 8000.0f}};
-    float particle_size{8.0f};
-    float brightness{0.35f};
-    Vector3f colour{Vector3f{0.82f, 0.9f, 1.0f}};
-    float minimum_visible_speed{100.0f};
-    float full_visible_speed{2000.0f};
-    float streak_seconds{0.0125f};
-    float minimum_motion_pixels{0.75f};
-    float full_motion_pixels{4.0f};
-    float maximum_streak_pixels{24.0f};
-    float volume_edge_fade_fraction{0.15f};
-};
 
 using WorldLocation = Vector<double, 3>;
 
@@ -35,9 +20,7 @@ using WorldLocation = Vector<double, 3>;
     tuning.volume_dimensions.z() = std::max(tuning.volume_dimensions.z(), 1.0f);
     tuning.particle_size = std::max(tuning.particle_size, 0.0f);
     tuning.brightness = std::max(tuning.brightness, 0.0f);
-    tuning.colour.x() = std::max(tuning.colour.x(), 0.0f);
-    tuning.colour.y() = std::max(tuning.colour.y(), 0.0f);
-    tuning.colour.z() = std::max(tuning.colour.z(), 0.0f);
+    tuning.colour.a = 255;
     tuning.minimum_visible_speed = std::max(tuning.minimum_visible_speed, 0.0f);
     tuning.full_visible_speed =
         std::max(tuning.full_visible_speed,

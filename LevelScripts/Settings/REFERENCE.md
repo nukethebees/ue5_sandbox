@@ -271,6 +271,7 @@
 
 | Member | Type | Enum values |
 | --- | --- | --- |
+| `:space-dust` | `Tuning` | |
 | `:boost-effect-colour-intensity` | `float` | |
 
 ## `laser-projectiles-presentation`
@@ -388,6 +389,25 @@
 | --- | --- | --- |
 | `:strength` | `float` | |
 | `:size-degrees` | `float` | |
+
+## `space-dust`
+
+| Member | Type | Enum values |
+| --- | --- | --- |
+| `:enabled` | `bool` | |
+| `:particle-count` | `native_int32` | |
+| `:random-seed` | `native_uint32` | |
+| `:volume-dimensions` | `native_vector_3f` | |
+| `:particle-size` | `float` | |
+| `:brightness` | `float` | |
+| `:colour` | `srgb_colour` | |
+| `:minimum-visible-speed` | `float` | |
+| `:full-visible-speed` | `float` | |
+| `:streak-seconds` | `float` | |
+| `:minimum-motion-pixels` | `float` | |
+| `:full-motion-pixels` | `float` | |
+| `:maximum-streak-pixels` | `float` | |
+| `:volume-edge-fade-fraction` | `float` | |
 
 ## `soft-target`
 

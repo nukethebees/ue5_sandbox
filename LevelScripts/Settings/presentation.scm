@@ -2,9 +2,12 @@
 
 (define units (import-module "Libraries/units.scm"))
 (define q (module-ref units 'q))
+(define ms (module-ref units 'ms))
 (define m (module-ref units 'm))
 (define km (module-ref units 'km))
 (define m/s^2 (module-ref units 'm/s^2))
+(define cm (module-ref units 'cm))
+(define m/s (module-ref units 'm/s))
 
 (define presentation-settings
   (settings
@@ -35,6 +38,20 @@
         :colour (colour "#0081FF")
         :line-thickness 20)
       :player-ship (player-ship-presentation
+        :space-dust (space-dust
+          :particle-count 96
+          :random-seed 1337
+          :volume-dimensions (list (q 160 m) (q 120 m) (q 80 m))
+          :particle-size (q 8 cm)
+          :brightness 0.35
+          :colour (colour "#EAF3FF")
+          :minimum-visible-speed (q 1 m/s)
+          :full-visible-speed (q 20 m/s)
+          :streak-seconds (q 12.5 ms)
+          :minimum-motion-pixels 0.75
+          :full-motion-pixels 4
+          :maximum-streak-pixels 24
+          :volume-edge-fade-fraction 0.15)
         :boost-effect-colour-intensity 75)
       :laser-projectiles (laser-projectiles-presentation
         :min-cull-distance 0

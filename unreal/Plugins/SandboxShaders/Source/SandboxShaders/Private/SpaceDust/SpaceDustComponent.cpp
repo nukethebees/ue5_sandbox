@@ -2,6 +2,8 @@
 
 #include <ioj/gfx/space_dust_math.h>
 
+#include <SandboxCore/SrgbColourConversion.h>
+
 #include "MaterialDomain.h"
 #include "Materials/Material.h"
 #include "Materials/MaterialInterface.h"
@@ -38,15 +40,17 @@ struct FSpaceDustRenderParameters {
     float volume_edge_fade_fraction{};
 };
 
-auto make_render_parameters(ioj::FSpaceDustSettings const& settings,
+auto make_render_parameters(ioj::space_dust::Tuning const& settings,
                             FVector3f const translation_phase,
                             FVector3f const world_velocity) -> FSpaceDustRenderParameters {
     return {
-        .volume_dimensions = FVector3f{settings.volume_dimensions},
+        .volume_dimensions = FVector3f{settings.volume_dimensions.x(),
+                                       settings.volume_dimensions.y(),
+                                       settings.volume_dimensions.z()},
         .translation_phase = translation_phase,
         .world_velocity = world_velocity,
-        .colour = FVector3f{settings.colour},
-        .random_seed = static_cast<uint32>(settings.random_seed),
+        .colour = FVector3f{FLinearColor{ioj::to_unreal(settings.colour)}},
+        .random_seed = settings.random_seed,
         .particle_size = settings.particle_size,
         .brightness = settings.brightness,
         .minimum_visible_speed = settings.minimum_visible_speed,
@@ -300,62 +304,6 @@ class FSpaceDustSceneProxy final : public FPrimitiveSceneProxy {
     int32 particle_count_{};
 };
 
-auto to_native_settings(ioj::FSpaceDustSettings const& settings) -> ioj::space_dust::Tuning {
-    return {
-        .particle_count = settings.particle_count,
-        .random_seed = static_cast<uint32>(FMath::Max(settings.random_seed, 0)),
-        .volume_dimensions = ioj::Vector3f{static_cast<float>(settings.volume_dimensions.X),
-                                           static_cast<float>(settings.volume_dimensions.Y),
-                                           static_cast<float>(settings.volume_dimensions.Z)},
-        .particle_size = settings.particle_size,
-        .brightness = settings.brightness,
-        .colour = ioj::Vector3f{settings.colour.R, settings.colour.G, settings.colour.B},
-        .minimum_visible_speed = settings.minimum_visible_speed,
-        .full_visible_speed = settings.full_visible_speed,
-        .streak_seconds = settings.streak_seconds,
-        .minimum_motion_pixels = settings.minimum_motion_pixels,
-        .full_motion_pixels = settings.full_motion_pixels,
-        .maximum_streak_pixels = settings.maximum_streak_pixels,
-        .volume_edge_fade_fraction = settings.volume_edge_fade_fraction,
-    };
-}
-
-auto apply_native_settings(ioj::FSpaceDustSettings settings, ioj::space_dust::Tuning const& native)
-    -> ioj::FSpaceDustSettings {
-    settings.particle_count = native.particle_count;
-    settings.random_seed = static_cast<int32>(native.random_seed);
-    settings.volume_dimensions = FVector{
-        native.volume_dimensions.x(), native.volume_dimensions.y(), native.volume_dimensions.z()};
-    settings.particle_size = native.particle_size;
-    settings.brightness = native.brightness;
-    settings.colour.R = native.colour.x();
-    settings.colour.G = native.colour.y();
-    settings.colour.B = native.colour.z();
-    settings.colour.A = 1.0f;
-    settings.minimum_visible_speed = native.minimum_visible_speed;
-    settings.full_visible_speed = native.full_visible_speed;
-    settings.streak_seconds = native.streak_seconds;
-    settings.minimum_motion_pixels = native.minimum_motion_pixels;
-    settings.full_motion_pixels = native.full_motion_pixels;
-    settings.maximum_streak_pixels = native.maximum_streak_pixels;
-    settings.volume_edge_fade_fraction = native.volume_edge_fade_fraction;
-    return settings;
-}
-}
-
-auto normalise_space_dust_settings(ioj::FSpaceDustSettings settings) -> ioj::FSpaceDustSettings {
-    return apply_native_settings(settings,
-                                 ioj::space_dust::normalise_tuning(to_native_settings(settings)));
-}
-
-auto make_space_dust_translation_phase(FVector const world_location,
-                                       FVector const volume_dimensions) -> FVector3f {
-    auto const phase{ioj::space_dust::make_translation_phase(
-        {world_location.X, world_location.Y, world_location.Z},
-        ioj::Vector3f{static_cast<float>(volume_dimensions.X),
-                      static_cast<float>(volume_dimensions.Y),
-                      static_cast<float>(volume_dimensions.Z)})};
-    return FVector3f{phase.x(), phase.y(), phase.z()};
 }
 
 namespace ioj {
@@ -381,8 +329,8 @@ USpaceDustComponent::USpaceDustComponent() {
     }
 }
 
-void USpaceDustComponent::apply_settings(FSpaceDustSettings const& settings) {
-    auto const normalised{normalise_space_dust_settings(settings)};
+void USpaceDustComponent::apply_settings(space_dust::Tuning const& settings) {
+    auto const normalised{space_dust::normalise_tuning(settings)};
     auto const bounds_change{settings_.volume_dimensions != normalised.volume_dimensions};
 
     settings_ = normalised;
@@ -410,11 +358,12 @@ FPrimitiveSceneProxy* USpaceDustComponent::CreateSceneProxy() {
         this,
         material_,
         make_render_parameters(settings_, translation_phase_, world_velocity_),
-        settings_.enabled ? settings_.particle_count : 0};
+        settings_.visibility.enabled() ? settings_.particle_count : 0};
 }
 
 FBoxSphereBounds USpaceDustComponent::CalcBounds(FTransform const& local_to_world) const {
-    auto const extent{settings_.volume_dimensions * 0.5};
+    auto const dimensions{settings_.volume_dimensions};
+    FVector const extent{FVector{dimensions.x(), dimensions.y(), dimensions.z()} * 0.5};
     return FBoxSphereBounds{local_to_world.GetLocation(), extent, extent.Length()};
 }
 
@@ -426,7 +375,7 @@ void USpaceDustComponent::SendRenderDynamicData_Concurrent() {
 
     auto* const scene_proxy{static_cast<FSpaceDustSceneProxy*>(SceneProxy)};
     auto const parameters{make_render_parameters(settings_, translation_phase_, world_velocity_)};
-    auto const particle_count{settings_.enabled ? settings_.particle_count : 0};
+    auto const particle_count{settings_.visibility.enabled() ? settings_.particle_count : 0};
     ENQUEUE_RENDER_COMMAND(UpdateSpaceDustParameters)
     ([scene_proxy, parameters, particle_count](FRHICommandListImmediate& rhi_command_list) {
         scene_proxy->set_parameters_render_thread(parameters, particle_count);
@@ -441,8 +390,10 @@ void USpaceDustComponent::GetUsedMaterials(TArray<UMaterialInterface*>& out_mate
 }
 
 void USpaceDustComponent::update_translation_phase() {
-    translation_phase_ =
-        make_space_dust_translation_phase(GetComponentLocation(), settings_.volume_dimensions);
+    auto const location{GetComponentLocation()};
+    auto const phase{space_dust::make_translation_phase({location.X, location.Y, location.Z},
+                                                        settings_.volume_dimensions)};
+    translation_phase_ = FVector3f{phase.x(), phase.y(), phase.z()};
 }
 
 } // namespace ioj

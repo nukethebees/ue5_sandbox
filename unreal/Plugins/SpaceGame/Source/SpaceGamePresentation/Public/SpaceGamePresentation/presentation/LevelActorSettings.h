@@ -5,7 +5,6 @@
 #include <SpaceGameRendering/SparkBurstStyle.h>
 
 #include <SandboxCoreEngine/collision_settings.h>
-#include <SandboxShaders/SpaceDust/SpaceDustComponent.h>
 
 #include <CoreMinimal.h>
 
@@ -28,9 +27,6 @@ struct SPACEGAMEPRESENTATION_API FPlayerShipConfig {
 
     UPROPERTY(EditAnywhere, Category = "Visuals")
     FLinearColor engine_colour{FLinearColor::Blue};
-
-    UPROPERTY(EditAnywhere, Category = "Visuals", meta = (ShowOnlyInnerProperties))
-    FSpaceDustSettings space_dust;
 };
 
 USTRUCT(BlueprintType)
