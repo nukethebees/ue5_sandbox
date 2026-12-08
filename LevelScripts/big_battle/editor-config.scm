@@ -36,15 +36,15 @@
       :position '(5890.0 243240.0 0.0)
       :rotation '(0.0 50.00000000000006 -0.0))
     (entity
-      :id 'capitalship-orange-0
+      :id 'capitalship-magenta-0
       :archetype 'capital-ship
-      :team 'orange
+      :team 'magenta
       :position '(765580.0 -641670.0 155150.0)
       :rotation '(0.0 50.00000000000006 -0.0))
     (entity
-      :id 'capitalship-orange-1
+      :id 'capitalship-magenta-1
       :archetype 'capital-ship
-      :team 'orange
+      :team 'magenta
       :position '(731060.0 -726460.0 155150.0)
       :rotation '(0.0 50.00000000000006 -0.0))
     (entity

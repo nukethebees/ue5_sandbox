@@ -105,8 +105,8 @@ TEST(NativeEnums, TeamSerializedNamesRoundTrip) {
         EXPECT_EQ(try_parse_serialized_team(to_serialized_string(value)), value);
     }
     using enum Team;
-    expect_enum_contracts(std::array{White, Red, Green, Blue, Orange, Yellow},
-                          std::array{"white", "red", "green", "blue", "orange", "yellow"});
+    expect_enum_contracts(std::array{White, Red, Green, Blue, Magenta, Yellow},
+                          std::array{"white", "red", "green", "blue", "magenta", "yellow"});
     EXPECT_EQ(enum_count<Team>(), 6U);
     EXPECT_FALSE(try_parse_serialized_team("count").has_value());
 }

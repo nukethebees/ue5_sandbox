@@ -23,7 +23,7 @@ enum class Team : TeamUnderlying {
     Red = 1,
     Green = 2,
     Blue = 3,
-    Orange = 4,
+    Magenta = 4,
     Yellow = 5,
 };
 [[nodiscard]] constexpr auto try_parse_serialized_team(std::string_view const value) noexcept
@@ -51,11 +51,14 @@ enum class Team : TeamUnderlying {
             return std::nullopt;
         }
         case 6ULL: {
-            if (value == "orange") {
-                return Team::Orange;
-            }
             if (value == "yellow") {
                 return Team::Yellow;
+            }
+            return std::nullopt;
+        }
+        case 7ULL: {
+            if (value == "magenta") {
+                return Team::Magenta;
             }
             return std::nullopt;
         }
@@ -75,7 +78,7 @@ struct EnumTraits<Team> {
         Team::Red,
         Team::Green,
         Team::Blue,
-        Team::Orange,
+        Team::Magenta,
         Team::Yellow,
     };
 };
@@ -88,16 +91,16 @@ template <>
 template <>
 inline constexpr auto enum_strings<Team, Name>{
     PackedStrings{
-        "White\000Red\000Green\000Blue\000Orange\000Yellow",
-        std::array<std::uint8_t, 7>{0, 6, 10, 16, 21, 28, 35},
+        "White\000Red\000Green\000Blue\000Magenta\000Yellow",
+        std::array<std::uint8_t, 7>{0, 6, 10, 16, 21, 29, 36},
     },
 };
 
 template <>
 inline constexpr auto enum_strings<Team, Serialized>{
     PackedStrings{
-        "white\000red\000green\000blue\000orange\000yellow",
-        std::array<std::uint8_t, 7>{0, 6, 10, 16, 21, 28, 35},
+        "white\000red\000green\000blue\000magenta\000yellow",
+        std::array<std::uint8_t, 7>{0, 6, 10, 16, 21, 29, 36},
     },
 };
 } // namespace ioj
