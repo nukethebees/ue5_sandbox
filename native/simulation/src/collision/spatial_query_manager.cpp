@@ -121,7 +121,6 @@ template <typename IncludeEntity>
 auto collect_entities_in_range(collision::CollisionUniformGrid const& grid,
                                EntityLookupTables const& lookups,
                                EnumArray<vectors3f::ConstView, EntityType> const& locations,
-                               FrameMemoryResource* const scratch_resource,
                                Vector3f const origin,
                                float const radius,
                                std::span<EntityId> const out_entities,
@@ -144,16 +143,6 @@ auto collect_entities_in_range(collision::CollisionUniformGrid const& grid,
     min_coord = component_max(min_coord, collision::CellCoord{});
     max_coord = component_min(max_coord, max_grid_coord);
 
-    FrameArray<std::uint8_t> visited{scratch_resource};
-    EntityTypeSizes offsets;
-    std::uint32_t total_count{};
-    auto const entity_type_count{EntityTypeSizes::size()};
-    for (std::size_t i{}; i < entity_type_count; ++i) {
-        auto const type{static_cast<EntityType>(i)};
-        offsets[type] = total_count;
-        total_count += lookups.for_type(type).row_count();
-    }
-    visited.set_num(total_count);
     auto const radius_squared{radius * radius};
     EnumArray<std::span<EntityInstanceHandle const>, EntityType> handles;
     for (auto const type : EnumTraits<EntityType>::values) {
@@ -167,6 +156,7 @@ auto collect_entities_in_range(collision::CollisionUniformGrid const& grid,
 #pragma clang diagnostic pop
 #endif
     }
+    auto* const first{out_entities.data()};
     std::uint32_t count{};
     auto const max_x{max_coord.x()};
     auto const max_y{max_coord.y()};
@@ -191,11 +181,10 @@ auto collect_entities_in_range(collision::CollisionUniformGrid const& grid,
                     }
                     auto const local_index{handle.index()};
 
-                    auto const entity_index{offsets[id.entity_type()] + local_index};
-                    if (visited[entity_index]) {
+                    auto const written_end{first + count};
+                    if (std::find(first, written_end, id) != written_end) {
                         continue;
                     }
-                    visited[entity_index] = 1;
 
                     // Select the candidate type's already-bound location view.
                     if (size_squared(locations[id.entity_type()][local_index] - origin) <=
@@ -311,8 +300,7 @@ auto SpatialQueryManager::collect_non_team_entities_in_range(
     Vector3f const& origin,
     Team const team,
     float const radius,
-    std::span<EntityId> const out_entities,
-    FrameMemoryResource* const scratch_resource) const -> std::uint32_t {
+    std::span<EntityId> const out_entities) const -> std::uint32_t {
     SANDBOX_PROFILE_SCOPE("SpatialQueryManager::collect_non_team_entities_in_range");
 
     if (out_entities.empty()) {
@@ -328,7 +316,6 @@ auto SpatialQueryManager::collect_non_team_entities_in_range(
             grid,
             lookups,
             locations_,
-            scratch_resource,
             origin,
             radius,
             out_entities,
@@ -342,8 +329,7 @@ auto SpatialQueryManager::collect_entities_of_type_in_range(
     EntityType const entity_type,
     float const radius,
     EntityId const ignored_entity,
-    std::span<EntityId> const out_entities,
-    FrameMemoryResource* const scratch_resource) const -> std::uint32_t {
+    std::span<EntityId> const out_entities) const -> std::uint32_t {
     SANDBOX_PROFILE_SCOPE("SpatialQueryManager::collect_entities_of_type_in_range");
 
     if (out_entities.empty()) {
@@ -355,7 +341,6 @@ auto SpatialQueryManager::collect_entities_of_type_in_range(
     return collect_entities_in_range(grid,
                                      lookups,
                                      locations_,
-                                     scratch_resource,
                                      origin,
                                      radius,
                                      out_entities,

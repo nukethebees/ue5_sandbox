@@ -137,12 +137,8 @@ TEST(QueryScratch, ConcurrentQueriesAllocateFromSharedFrameAndReleaseBeforeRecla
                 start.arrive_and_wait();
                 EXPECT_EQ(query_scratch_detail::trace_capital(manager, frame.resource), id);
                 std::array<EntityId, 4> nearby;
-                EXPECT_EQ(manager.collect_non_team_entities_in_range(owners.entity_tables.lookups,
-                                                                     {},
-                                                                     Team::Green,
-                                                                     20.f,
-                                                                     nearby,
-                                                                     &frame.resource),
+                EXPECT_EQ(manager.collect_non_team_entities_in_range(
+                              owners.entity_tables.lookups, {}, Team::Green, 20.f, nearby),
                           1u);
                 EXPECT_EQ(nearby[0], id);
             }};
@@ -160,28 +156,19 @@ TEST(QueryScratch, ConcurrentQueriesAllocateFromSharedFrameAndReleaseBeforeRecla
     EXPECT_EQ(frame.resource.stats().overflow_count, 0u);
 }
 
-TEST(QueryScratch, ManagerUsesExplicitScratchAndReleasesQueriesWithinEachEpoch) {
+TEST(QueryScratch, RangeQueryDeduplicatesUsingOnlyTheWrittenOutput) {
     CollisionAgentStorage owners;
     auto const id{owners.spawn(EntityType::CapitalShip)};
     owners.publish();
     SpatialQueryManager manager{};
     query_scratch_detail::initialise_queries(manager, owners);
-    query_scratch_detail::FrameBacking frame;
-    for (int epoch{}; epoch < 3; ++epoch) {
-        {
-            FrameScratchScope scratch_scope{frame.resource};
-            std::array<EntityId, 4> nearby;
-            ASSERT_EQ(
-                manager.collect_non_team_entities_in_range(
-                    owners.entity_tables.lookups, {}, Team::Green, 20.f, nearby, &frame.resource),
-                1u);
-            EXPECT_EQ(nearby[0], id);
-            EXPECT_GT(frame.resource.stats().current_claimed_bytes, 0u);
-            EXPECT_EQ(frame.resource.stats().outstanding_allocation_count, 0u);
-        }
 
-        expect_frame_reclaimed(frame.resource.stats());
-    }
+    std::array<EntityId, 4> nearby;
+    nearby.fill(id);
+    ASSERT_EQ(manager.collect_non_team_entities_in_range(
+                  owners.entity_tables.lookups, {}, Team::Green, 20.f, nearby),
+              1u);
+    EXPECT_EQ(nearby[0], id);
 }
 
 TEST(QueryScratch, OverlapOutputsReleaseBeforeScratchReclaim) {

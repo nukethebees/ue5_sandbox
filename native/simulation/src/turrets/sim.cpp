@@ -300,12 +300,7 @@ void Sim::perform_search_on_slice(std::uint32_t const begin,
             auto const this_team{turret_teams[i]};
 
             auto const target_count{inputs.spatial_query_manager.collect_non_team_entities_in_range(
-                inputs.tables.lookups,
-                turret_location,
-                this_team,
-                radius,
-                target_capacity,
-                scratch_resource)};
+                inputs.tables.lookups, turret_location, this_team, radius, target_capacity)};
 
             // Each turret produces a differently sized candidate batch.
 #ifdef IOJ_NATIVE_POLICY_ACTIVE

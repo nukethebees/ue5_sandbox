@@ -26,19 +26,13 @@ TEST(WorldlessSpaceGameSimulation, SpatialQueryEmptyBatchesAndWorld) {
     queries.has_line_of_sight_to_targets(
         Vector3f{0.f, 0.f, 0.f}, ends.const_view().resolve(), {}, line_of_sight, &query_memory);
     std::vector<EntityId> results{};
-    auto const count{queries.collect_non_team_entities_in_range(owners.entity_tables.lookups,
-                                                                Vector3f{0.f, 0.f, 0.f},
-                                                                Team::Blue,
-                                                                1000.f,
-                                                                results,
-                                                                &query_memory)};
+    auto const count{queries.collect_non_team_entities_in_range(
+        owners.entity_tables.lookups, Vector3f{0.f, 0.f, 0.f}, Team::Blue, 1000.f, results)};
     EXPECT_EQ(count, 0) << "Empty range query has no results";
 }
 
 TEST(WorldlessSpaceGameSimulation, SpatialQueryTeamAndInclusiveRadiusFiltering) {
     auto const config{tests::make_fixture()};
-    FrameMemoryResource query_memory{64 * 1024};
-    FrameScratchScope query_scope{query_memory};
 
     auto data{tests::make_simulation_data(config)};
     tests::CollisionAgentStorage owners;
@@ -53,12 +47,8 @@ TEST(WorldlessSpaceGameSimulation, SpatialQueryTeamAndInclusiveRadiusFiltering) 
     owners.publish();
     owners.refresh(queries);
     std::array<EntityId, 4> results;
-    auto const count{queries.collect_non_team_entities_in_range(owners.entity_tables.lookups,
-                                                                Vector3f{0.f, 0.f, 0.f},
-                                                                Team::Blue,
-                                                                1000.f,
-                                                                results,
-                                                                &query_memory)};
+    auto const count{queries.collect_non_team_entities_in_range(
+        owners.entity_tables.lookups, Vector3f{0.f, 0.f, 0.f}, Team::Blue, 1000.f, results)};
     EXPECT_EQ(count, 1) << "Only one enemy is within the inclusive radius";
     if (count == 1) {
         EXPECT_EQ(boundary_enemy, results[0]) << "Boundary enemy is included";
@@ -70,8 +60,7 @@ TEST(WorldlessSpaceGameSimulation, SpatialQueryTeamAndInclusiveRadiusFiltering) 
                                                                     EntityType::CapitalShip,
                                                                     1000.f,
                                                                     ignored_origin,
-                                                                    ids,
-                                                                    &query_memory)};
+                                                                    ids)};
     EXPECT_EQ(type_count, 2) << "Type-filtered query ignores self and includes two capitals";
     if (type_count == 2) {
         EXPECT_TRUE(friendly == ids[0]) << "Type-filtered order is deterministic";
