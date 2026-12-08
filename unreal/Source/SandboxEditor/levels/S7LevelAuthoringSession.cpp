@@ -10,7 +10,6 @@
 #include <ioj/levels/authoring/level_definition_writer.h>
 #include <ioj/levels/authoring/level_parser.h>
 #include <ioj/s7/interpreter_options.h>
-#include <SpaceGame/defences/spinners/TestTubeSpinnerProxy.h>
 #include <SpaceGame/defences/turrets/TestStaticTurretsProxy.h>
 #include <SpaceGame/ships/capital/TestCapitalShipProxy.h>
 #include <SpaceGame/ships/fighter/TestFighterProxy.h>
@@ -204,10 +203,7 @@ auto collect_editor_scene(ULevel const& level,
                     TEXT("Entity '%s' requires a finite nonnegative spawn time."), *name));
             }
 
-            Team team{Team::White};
-            if constexpr (!std::is_same_v<Actor, ATestTubeSpinnerProxy>) {
-                team = to_native(actor.get_team());
-            }
+            auto const team{to_native(actor.get_team())};
 
             levels::EntitySpawnDefinition entity{
                 .id = entity_id,
@@ -249,10 +245,6 @@ auto collect_editor_scene(ULevel const& level,
             } else if constexpr (std::is_same_v<Actor, ATestStaticTurretsProxy>) {
                 valid = convert(entity.health, actor.health, TEXT("health")) &&
                         convert(entity.laser_damage, actor.laser_damage, TEXT("laser damage"));
-            } else if constexpr (std::is_same_v<Actor, ATestTubeSpinnerProxy>) {
-                valid = convert(entity.initial_fire_point,
-                                actor.initial_fire_point,
-                                TEXT("initial fire point"));
             } else {
                 static_assert(std::is_same_v<Actor, ATestFighterProxy>,
                               "Handle this actor's export overrides.");
@@ -692,9 +684,7 @@ auto import_s7_level(ULevel& level, AS7LevelAuthoringDocument& document, Rebuild
         SceneActors::visit_archetype(entity.archetype, [&]<typename Actor>() {
             auto& proxy{*CastChecked<Actor>(actor)};
             proxy.export_to_script = export_entity;
-            if constexpr (!std::is_same_v<Actor, ATestTubeSpinnerProxy>) {
-                proxy.set_team(team);
-            }
+            proxy.set_team(team);
 
             if constexpr (!std::is_same_v<Actor, ATestSpaceShip>) {
                 proxy.spawn_time_seconds = entity.spawn_time_seconds.get();
@@ -712,9 +702,6 @@ auto import_s7_level(ULevel& level, AS7LevelAuthoringDocument& document, Rebuild
                 proxy.set_preview_radius(definition->settings().turrets.detection_radius);
                 proxy.health = optional(entity.health);
                 proxy.laser_damage = optional(entity.laser_damage);
-            } else if constexpr (std::is_same_v<Actor, ATestTubeSpinnerProxy>) {
-                proxy.set_level_config_asset(&config);
-                proxy.initial_fire_point = optional(entity.initial_fire_point);
             } else {
                 static_assert(std::is_same_v<Actor, ATestFighterProxy>,
                               "Handle this actor's import overrides.");

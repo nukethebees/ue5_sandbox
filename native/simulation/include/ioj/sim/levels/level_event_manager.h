@@ -55,8 +55,7 @@ class LevelEventManager {
 
     void add_trigger(ExprHandle condition, std::span<EventHandle const> events);
     auto spawn_count() const -> std::uint32_t {
-        return fighter_spawns_.num() + capital_spawns_.num() + turret_spawns_.num() +
-               spinner_spawns_.num();
+        return fighter_spawns_.num() + capital_spawns_.num() + turret_spawns_.num();
     }
 
     auto spawn_groups() -> LevelSpawnGroups& { return spawn_groups_; }
@@ -67,8 +66,6 @@ class LevelEventManager {
     auto capital_spawns() const -> LevelCapitalSpawnEvents const& { return capital_spawns_; }
     auto turret_spawns() -> LevelTurretSpawnEvents& { return turret_spawns_; }
     auto turret_spawns() const -> LevelTurretSpawnEvents const& { return turret_spawns_; }
-    auto spinner_spawns() -> LevelSpinnerSpawnEvents& { return spinner_spawns_; }
-    auto spinner_spawns() const -> LevelSpinnerSpawnEvents const& { return spinner_spawns_; }
     auto triggers() const -> std::span<EventTrigger const> { return triggers_; }
     auto trigger_events() const -> std::span<EventHandle const> { return trigger_events_; }
     auto spawn_event(EventHandle event) const -> IndexSpan { return spawn_events_[event.index()]; }
@@ -109,7 +106,6 @@ class LevelEventManager {
     FighterSpawnQueue fighter_spawns_;
     LevelCapitalSpawnEvents capital_spawns_;
     LevelTurretSpawnEvents turret_spawns_;
-    LevelSpinnerSpawnEvents spinner_spawns_;
     std::vector<IndexSpan> spawn_events_;
     std::vector<RunEndReason> stop_events_;
     std::vector<StartTimerEvent> start_timer_events_;

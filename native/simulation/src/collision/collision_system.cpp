@@ -11,7 +11,6 @@
 #include <ioj/sim/levels/level_read_access.h>
 #include <ioj/sim/player/sim.h>
 #include <ioj/sim/profiling.h>
-#include <ioj/sim/spinners/sim.h>
 #include <ioj/sim/turrets/sim.h>
 #include <ioj/soa_permutation.h>
 
@@ -44,7 +43,6 @@ void CollisionSystem::refresh_spatial_index(LevelReadAccess const& level) {
     CollisionGridEntities entities{level.capitals().get_entities(),
                                    level.fighters().entities(),
                                    level.turrets().get_entities(),
-                                   level.spinners().get_entities(),
                                    level.entity_tables().health};
     if (auto const* player{level.player()}) {
         auto const& transform{player->physical_state().transform};

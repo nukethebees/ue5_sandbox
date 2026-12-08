@@ -89,12 +89,6 @@ inline auto observe_entity(LevelSim const& simulation, EntityId const id)
                 access.entity_tables().health.const_view<EntityType::Turret>(),
                 entities.teams());
         }
-        case EntityType::TubeSpinner: {
-            auto const& view{access.spinners()};
-            auto const entities{view.get_entities()};
-            return observe_entity_columns(
-                id, entities.entity_ids(), entities.view_locations().resolve(), {}, {}, {});
-        }
         default:
             return {};
     }

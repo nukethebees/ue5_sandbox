@@ -45,15 +45,6 @@ struct CollisionAgentStorage {
             case EntityType::Turret:
                 append.operator()<EntityType::Turret>(turrets);
                 break;
-            case EntityType::TubeSpinner: {
-                auto const row{spinners.num()};
-                spinners.add_defaulted(1);
-                auto out{spinners.view()};
-                out.entity_ids()[row] = id;
-                set_vector(out.view_locations().resolve(), row, location);
-                out.yaws()[row] = rotation.yaw;
-                break;
-            }
             case EntityType::PlayerShip:
                 assert(player_ids.empty());
                 player_ids.push_back(id);
@@ -96,12 +87,6 @@ struct CollisionAgentStorage {
                 health_table.view<EntityType::Turret>().set_health(id, health);
                 break;
             }
-            case EntityType::TubeSpinner: {
-                auto out{spinners.view()};
-                set_vector(out.view_locations().resolve(), row, location);
-                out.yaws()[row] = rotation.yaw;
-                break;
-            }
             case EntityType::PlayerShip:
                 player_transform.location = {location.x(), location.y(), location.z()};
                 player_transform.rotation =
@@ -129,9 +114,6 @@ struct CollisionAgentStorage {
             case EntityType::Turret:
                 turrets.remove_at_swap(row, 1);
                 break;
-            case EntityType::TubeSpinner:
-                spinners.remove_at_swap(row, 1);
-                break;
             case EntityType::PlayerShip:
                 player_ids.clear();
                 break;
@@ -152,8 +134,6 @@ struct CollisionAgentStorage {
             fighter_rows.entity_ids(), fighter_rows.teams(), Health{100});
         entity_tables.publish<EntityType::Turret>(
             turret_rows.entity_ids(), turret_rows.teams(), Health{100});
-        entity_tables.publish<EntityType::TubeSpinner>(
-            spinners.const_view().entity_ids(), {}, Health{1});
         entity_tables.publish<EntityType::PlayerShip>(
             player_ids,
             player_ids.empty() ? std::span<Team const>{} : std::span<Team const>{&player_team, 1},
@@ -174,8 +154,6 @@ struct CollisionAgentStorage {
                 return find(fighters.const_view().entity_ids());
             case EntityType::Turret:
                 return find(turrets.const_view().entity_ids());
-            case EntityType::TubeSpinner:
-                return find(spinners.const_view().entity_ids());
             case EntityType::PlayerShip:
                 return find(player_ids);
             default:
@@ -202,8 +180,6 @@ struct CollisionAgentStorage {
             fighters.const_view().view_velocities().resolve());
         SpatialQueryManagerTestAccess::set_motion(
             queries, EntityType::Turret, turrets.const_view().view_locations().resolve());
-        SpatialQueryManagerTestAccess::set_motion(
-            queries, EntityType::TubeSpinner, spinners.const_view().view_locations().resolve());
         if (player_ids.empty()) {
             SpatialQueryManagerTestAccess::set_motion(queries, EntityType::PlayerShip, {});
         } else {
@@ -220,7 +196,6 @@ struct CollisionAgentStorage {
                                  {capitals.const_view(),
                                   fighters.const_view(),
                                   turrets.const_view(),
-                                  spinners.const_view(),
                                   health_table,
                                   player_spatial()});
     }
@@ -233,7 +208,6 @@ struct CollisionAgentStorage {
     CapitalEntityData capitals;
     FighterEntityData fighters;
     TurretEntityData turrets;
-    SpinnerEntityData spinners;
     std::vector<EntityId> player_ids;
     Transform3d player_transform;
     Vector3d player_velocity{};
@@ -289,11 +263,6 @@ inline auto observe_entity(CollisionAgentStorage const& owners, EntityId const i
         }
         case EntityType::Turret:
             return observe.operator()<EntityType::Turret>(owners.turrets.const_view());
-        case EntityType::TubeSpinner: {
-            auto const entities{owners.spinners.const_view()};
-            return observe_entity_columns(
-                id, entities.entity_ids(), entities.view_locations().resolve(), {}, {}, {});
-        }
         default:
             return {};
     }

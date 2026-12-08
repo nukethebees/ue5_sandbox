@@ -19,9 +19,6 @@ struct Sim;
 namespace player {
 struct Sim;
 }
-namespace spinners {
-struct Sim;
-}
 namespace turrets {
 struct Sim;
 }
@@ -36,7 +33,6 @@ class LevelReadAccess {
     auto capitals() const -> capital_ships::Sim const&;
     auto fighters() const -> fighters::Sim const&;
     auto turrets() const -> turrets::Sim const&;
-    auto spinners() const -> spinners::Sim const&;
     auto lasers() const -> lasers::Sim const&;
     auto player() const -> player::Sim const*;
     auto frame_events() const -> SimulationFrameEvents const&;

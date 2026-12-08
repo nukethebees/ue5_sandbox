@@ -11,5 +11,4 @@
     (value Turret :value "1" :display-name "Turret" :serialized-name "turret" :groups (damageable))
     (value CapitalShip :value "2" :display-name "Capital Ship" :serialized-name "capital_ship" :groups (damageable))
     (value Fighter :value "3" :display-name "Capital Ship Fighter" :serialized-name "capital_ship_fighter" :groups (damageable))
-    (value TubeSpinner :value "4" :display-name "Tube Spinner" :serialized-name "tube_spinner")
     (projections (cpp))))

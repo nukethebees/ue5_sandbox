@@ -127,9 +127,9 @@ void CollisionUniformGrid::rebuild_entity_grid(EntityAABBs const& entity_aabbs,
     SANDBOX_PROFILE_SCOPE("CollisionUniformGrid::rebuild_entity_grid");
     begin_entity_grid();
     auto& storage{entity_storage_};
-    auto const& [capitals, fighters, turrets, spinners, health, player]{entities};
+    auto const& [capitals, fighters, turrets, health, player]{entities};
     auto const max_entity_count{static_cast<std::uint64_t>(capitals.num()) + fighters.num() +
-                                turrets.num() + spinners.num() + (player ? 1u : 0u)};
+                                turrets.num() + (player ? 1u : 0u)};
     assert(max_entity_count <= EntityCellData::max_capacity);
     storage.rebuild_entity_data.add_uninitialised(static_cast<std::uint32_t>(max_entity_count));
     auto const output{storage.rebuild_entity_data.view().resolve()};
@@ -198,14 +198,6 @@ void CollisionUniformGrid::rebuild_entity_grid(EntityAABBs const& entity_aabbs,
                  health.const_view<EntityType::Fighter>(),
                  [fighter_directions](std::uint32_t row) {
                      return to_quaternion(direction_to_rotation(fighter_directions[row]));
-                 });
-    auto const spinner_yaws{spinners.yaws()};
-    append_batch(EntityType::TubeSpinner,
-                 spinners.entity_ids(),
-                 spinners.view_locations().resolve(),
-                 {},
-                 [spinner_yaws](std::uint32_t row) {
-                     return to_quaternion(Rotator3f{0.f, spinner_yaws[row], 0.f});
                  });
 
     storage.rebuild_entity_data.set_num(output_row);

@@ -356,7 +356,6 @@ auto run_benchmark(BenchmarkOptions const& options, ProfilerReadyCallback const 
         .capital_ships = simulation.capital_ships().num_instances(),
         .fighters = simulation.fighters().num_instances(),
         .turrets = simulation.turrets().num_instances(),
-        .spinners = simulation.spinners().num_instances(),
         .active_lasers = simulation.lasers().num_instances(),
         .lasers_spawned = simulation.lasers().get_number_spawned(),
         .peak_fighters = frame_summary.peak_fighters,
@@ -428,7 +427,7 @@ auto to_json(BenchmarkResult const& result) -> std::string {
           result.fighter_spawns_during_measurement,
           result.lasers_spawned_during_measurement);
     write(R"(,"final_state":{{"initial_capital_ships":{},"initial_turrets":{},)"
-          R"("alive_entities":{},"capital_ships":{},"fighters":{},"turrets":{},"spinners":{},)"
+          R"("alive_entities":{},"capital_ships":{},"fighters":{},"turrets":{},)"
           R"("active_lasers":{},"lasers_spawned":{},"peak_fighters":{}}})",
           result.initial_capital_ships,
           result.initial_turrets,
@@ -436,7 +435,6 @@ auto to_json(BenchmarkResult const& result) -> std::string {
           result.capital_ships,
           result.fighters,
           result.turrets,
-          result.spinners,
           result.active_lasers,
           result.lasers_spawned,
           result.peak_fighters);

@@ -12,7 +12,6 @@
 #include <ioj/sim/levels/level_read_access.h>
 #include <ioj/sim/player/sim.h>
 #include <ioj/sim/profiling.h>
-#include <ioj/sim/spinners/sim.h>
 #include <ioj/sim/turrets/sim.h>
 
 #include <algorithm>
@@ -455,8 +454,6 @@ void SpatialQueryManager::refresh_spatial_index(LevelReadAccess const& level) {
         level.capitals().get_entities().view_locations().resolve();
     locations_[EntityType::Fighter] = level.fighters().entities().view_locations().resolve();
     locations_[EntityType::Turret] = level.turrets().get_entities().view_locations().resolve();
-    locations_[EntityType::TubeSpinner] =
-        level.spinners().get_entities().view_locations().resolve();
     velocities_[EntityType::Fighter] = level.fighters().entities().view_velocities().resolve();
     if (auto const* player{level.player()}) {
         auto const& physical{player->physical_state()};

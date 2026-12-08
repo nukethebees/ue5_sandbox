@@ -40,7 +40,6 @@ auto export_entity_geometry(FString const& path) -> S7AuthoringResult<void> {
     meshes[CapitalShip] = config->capital_ships.mesh;
     meshes[Fighter] = config->fighters.mesh;
     meshes[Turret] = config->turrets.mesh;
-    meshes[TubeSpinner] = config->tube_spinners.mesh;
     for (auto const type : EnumTraits<sim::EntityType>::values) {
         if (!IsValid(meshes[type])) {
             return ioj::err<Result>(FString::Printf(TEXT("Missing collision mesh for %s."),
@@ -64,7 +63,6 @@ auto export_entity_geometry(FString const& path) -> S7AuthoringResult<void> {
     geometry.capital_ship = box(CapitalShip);
     geometry.fighter = box(Fighter);
     geometry.turret = box(Turret);
-    geometry.tube_spinner = box(TubeSpinner);
 
     for (auto const& slot : config->capital_ships.fighter_spawn_slots_relative_transforms) {
         geometry.fighter_launch_slots.push_back(attachment(slot));
@@ -75,9 +73,6 @@ auto export_entity_geometry(FString const& path) -> S7AuthoringResult<void> {
     }
     geometry.fighter_fire_point_distance = static_cast<float>(gun->RelativeLocation.Size());
     geometry.turret_fire_point = Vector3f{config->turrets.fire_point_offset.GetLocation()};
-    for (auto const& point : config->tube_spinners.fire_point_offsets) {
-        geometry.spinner_fire_points.push_back(attachment(point));
-    }
 
     using Sockets = ATestSpaceShip::Sockets;
     for (auto const socket : {Sockets::left, Sockets::middle, Sockets::right}) {

@@ -24,7 +24,6 @@ auto make_entity_bounds(settings::EntityGeometry const& geometry) -> collision::
     set_bounds(EntityType::CapitalShip, geometry.capital_ship);
     set_bounds(EntityType::Fighter, geometry.fighter);
     set_bounds(EntityType::Turret, geometry.turret);
-    set_bounds(EntityType::TubeSpinner, geometry.tube_spinner);
     return result;
 }
 
@@ -70,7 +69,6 @@ auto validate_settings(settings::Settings const& settings)
     cooldown(fighters.attack_retry_cooldown, "fighters.attack-retry-cooldown");
     cooldown(fighters.laser.fire_cooldown, "fighters.laser.fire-cooldown");
     cooldown(settings.turrets.laser.fire_cooldown, "turrets.laser.fire-cooldown");
-    cooldown(settings.tube_spinners.laser.fire_cooldown, "tube-spinners.laser.fire-cooldown");
 
     check(collision::is_configured(make_grid_spec(settings.collision_grid)),
           "collision-grid",
@@ -96,7 +94,6 @@ void apply_settings(settings::Settings const& settings, LevelSimInitData& target
     target.fighters = settings.fighters;
     target.capital_ships = settings.capital_ships;
     target.turrets = settings.turrets;
-    target.spinners = settings.tube_spinners;
 
     auto const& geometry{settings.entity_geometry};
     target.collision.entity_bounds = make_entity_bounds(geometry);
@@ -106,11 +103,6 @@ void apply_settings(settings::Settings const& settings, LevelSimInitData& target
     }
     target.fighters.fire_point_distance = geometry.fighter_fire_point_distance;
     target.turrets.fire_point_offset = geometry.turret_fire_point;
-    target.spinners.fire_point_offsets.clear();
-    for (auto const& point : geometry.spinner_fire_points) {
-        target.spinners.fire_point_offsets.push_back(
-            {Vector3f{point.location}, Rotator3f{transform(point).rotator()}});
-    }
 
     target.collision.grid_spec = make_grid_spec(settings.collision_grid);
     if (target.player) {

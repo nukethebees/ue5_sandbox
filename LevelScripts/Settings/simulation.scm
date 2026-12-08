@@ -71,13 +71,6 @@
         :projectile-speed 15000
         :max-distance 40000
         :fire-cooldown 0.33))
-    :tube-spinners (tube-spinners
-      :yaw-rotation-speed-degrees 66
-      :laser (laser
-        :damage 2
-        :projectile-speed 10000
-        :max-distance 10000
-        :fire-cooldown 0.3))
     :collision-grid (collision-grid
       :level-size '(2000000 2000000 100000)
       :cell-size '(5000 5000 20000)

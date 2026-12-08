@@ -21,7 +21,6 @@
 #include <ioj/sim/overlap_handler.h>
 #include <ioj/sim/player/player_events.h>
 #include <ioj/sim/player/sim.h>
-#include <ioj/sim/spinners/sim.h>
 #include <ioj/sim/tasks/task_manager.h>
 #include <ioj/sim/turrets/sim.h>
 
@@ -106,7 +105,6 @@ struct LevelSim {
     auto capital_ships() const -> capital_ships::Sim const& { return capital_ships_simulation_; }
     auto fighters() const -> fighters::Sim const& { return fighters_simulation_; }
     auto turrets() const -> turrets::Sim const& { return turrets_simulation_; }
-    auto spinners() const -> spinners::Sim const& { return spinners_simulation_; }
     auto entity_ledger() const -> EntityLedger const& { return entity_ledger_; }
     auto entity_tables() const -> EntityTables const& { return entity_tables_; }
     auto conditions() const -> ConditionManager const& { return conditions_; }
@@ -160,7 +158,6 @@ struct LevelSim {
     fighters::Sim fighters_simulation_{memory_manager_.level_memory()};
     capital_ships::Sim capital_ships_simulation_{memory_manager_.level_memory()};
     turrets::Sim turrets_simulation_{memory_manager_.level_memory()};
-    spinners::Sim spinners_simulation_{memory_manager_.level_memory()};
 
     tasks::TaskManager task_manager_;
     ConditionManager conditions_;

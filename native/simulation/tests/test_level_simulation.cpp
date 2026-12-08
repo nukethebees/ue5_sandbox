@@ -27,7 +27,6 @@ static_assert(requires(LevelSim& simulation) {
     { simulation.capital_ships() } -> std::same_as<capital_ships::Sim const&>;
     { simulation.fighters() } -> std::same_as<fighters::Sim const&>;
     { simulation.turrets() } -> std::same_as<turrets::Sim const&>;
-    { simulation.spinners() } -> std::same_as<spinners::Sim const&>;
     { simulation.entity_ledger() } -> std::same_as<EntityLedger const&>;
     { simulation.spatial_query_manager() } -> std::same_as<SpatialQueryManager const&>;
     { simulation.player_ship_simulation() } -> std::same_as<player::Sim const*>;

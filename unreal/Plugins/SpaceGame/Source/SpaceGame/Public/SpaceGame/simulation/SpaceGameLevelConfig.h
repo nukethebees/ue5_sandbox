@@ -88,7 +88,6 @@ class SPACEGAME_API USpaceGameLevelConfig : public UDataAsset {
                 capital_ships,
                 fighters,
                 turrets,
-                tube_spinners,
                 fighter_debug_targets,
                 fighter_debug_locations,
                 turret_debug_targets,
@@ -127,9 +126,6 @@ class SPACEGAME_API USpaceGameLevelConfig : public UDataAsset {
 
     UPROPERTY(EditAnywhere, Category = "Level")
     FTurretConfig turrets;
-
-    UPROPERTY(EditAnywhere, Category = "Level")
-    FTubeSpinnerConfig tube_spinners;
 
     UPROPERTY(EditAnywhere, Category = "Level")
     FCollisionGridConfig collision_grid;

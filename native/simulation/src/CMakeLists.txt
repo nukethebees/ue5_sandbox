@@ -111,12 +111,6 @@ set(player_headers
 
 list(TRANSFORM player_headers PREPEND "../include/ioj/sim/player/")
 
-set(spinners_headers
-  spinner_entity_data.h
-)
-
-list(TRANSFORM spinners_headers PREPEND "../include/ioj/sim/spinners/")
-
 set(tasks_headers
   executor_table.h
   instruction.h
@@ -174,7 +168,6 @@ target_sources(native-simulation
     ${lasers_headers}
     ${levels_headers}
     ${player_headers}
-    ${spinners_headers}
     ${tasks_headers}
     ${testing_headers}
     ${turrets_headers}
@@ -187,5 +180,4 @@ add_subdirectory(lasers)
 add_subdirectory(levels)
 add_subdirectory(memory)
 add_subdirectory(player)
-add_subdirectory(spinners)
 add_subdirectory(turrets)

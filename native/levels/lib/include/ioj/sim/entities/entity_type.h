@@ -20,7 +20,6 @@ enum class EntityType : EntityTypeUnderlying {
     Turret = 1,
     CapitalShip = 2,
     Fighter = 3,
-    TubeSpinner = 4,
 };
 
 using ioj::to_serialized_string;
@@ -42,7 +41,7 @@ namespace ioj {
 template <>
 inline constexpr MinMax<sim::EntityType> enum_range<sim::EntityType>{
     sim::EntityType::PlayerShip,
-    sim::EntityType::TubeSpinner,
+    sim::EntityType::Fighter,
 };
 
 template <>
@@ -52,28 +51,27 @@ struct EnumTraits<sim::EntityType> {
         sim::EntityType::Turret,
         sim::EntityType::CapitalShip,
         sim::EntityType::Fighter,
-        sim::EntityType::TubeSpinner,
     };
 };
 
 template <>
 [[nodiscard]] constexpr auto enum_count<sim::EntityType>() noexcept -> std::size_t {
-    return 5ULL;
+    return 4ULL;
 }
 
 template <>
 inline constexpr auto enum_strings<sim::EntityType, Name>{
     PackedStrings{
-        "PlayerShip\000Turret\000CapitalShip\000Fighter\000TubeSpinner",
-        std::array<std::uint8_t, 6>{0, 11, 18, 30, 38, 50},
+        "PlayerShip\000Turret\000CapitalShip\000Fighter",
+        std::array<std::uint8_t, 5>{0, 11, 18, 30, 38},
     },
 };
 
 template <>
 inline constexpr auto enum_strings<sim::EntityType, Serialized>{
     PackedStrings{
-        "player_ship\000turret\000capital_ship\000capital_ship_fighter\000tube_spinner",
-        std::array<std::uint8_t, 6>{0, 12, 19, 32, 53, 66},
+        "player_ship\000turret\000capital_ship\000capital_ship_fighter",
+        std::array<std::uint8_t, 5>{0, 12, 19, 32, 53},
     },
 };
 } // namespace ioj

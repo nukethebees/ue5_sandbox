@@ -151,9 +151,6 @@ TEST(SimulationSettings, ChecksCountdownDurationBoundsBeforeNarrowing) {
     check_boundary([](auto& s, float value) {
         s.turrets.laser.fire_cooldown = ::ioj::NonNegativeFinite<float>::make(value);
     });
-    check_boundary([](auto& s, float value) {
-        s.tube_spinners.laser.fire_cooldown = ::ioj::NonNegativeFinite<float>::make(value);
-    });
 }
 
 } // namespace tests

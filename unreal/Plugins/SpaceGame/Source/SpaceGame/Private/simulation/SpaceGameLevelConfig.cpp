@@ -77,7 +77,6 @@ void
         REQUIRE_CONFIG(capital_ships.mesh, "capital_ships.mesh is null");
         REQUIRE_CONFIG(fighters.mesh, "fighters.mesh is null");
         REQUIRE_CONFIG(turrets.mesh, "turrets.mesh is null");
-        REQUIRE_CONFIG(tube_spinners.mesh, "tube_spinners.mesh is null");
         REQUIRE_CONFIG(classes.player_controller_class, "classes.player_controller_class is null");
         REQUIRE_CONFIG(laser_projectiles.mesh, "laser_projectiles.mesh is null");
         REQUIRE_CONFIG(laser_projectiles.material, "laser_projectiles.material is null");

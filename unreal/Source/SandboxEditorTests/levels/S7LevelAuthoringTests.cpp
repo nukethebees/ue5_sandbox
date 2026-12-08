@@ -4,7 +4,6 @@
 #include <SandboxEditor/levels/S7LevelAuthoringMode.h>
 #include <SandboxEditor/levels/S7LevelAuthoringSession.h>
 #include <SandboxEditor/levels/S7LevelPlayableSetup.h>
-#include <SpaceGame/defences/spinners/TestTubeSpinnerProxy.h>
 #include <SpaceGame/defences/turrets/TestStaticTurretsProxy.h>
 #include <SpaceGame/ships/capital/TestCapitalShipProxy.h>
 #include <SpaceGame/ships/fighter/TestFighterProxy.h>
@@ -167,10 +166,6 @@ auto make_composed_fixture(FAutomationTestBase& test, FTemporarySourceDirectory 
          .archetype = EntityArchetype::StaticTurret,
          .team = Team::Blue,
          .position = {-100000., 0., 0.}},
-        {.id = EntityId{"spinner"},
-         .archetype = EntityArchetype::TubeSpinner,
-         .team = Team::White,
-         .position = {300000., 0., 0.}},
     };
     auto const generated_path{ioj::editor::s7_editor_config_path(document)};
     auto const human_source{FString{TEXT(R"scm(; Human-owned source must survive editor export.
@@ -206,12 +201,10 @@ auto make_composed_fixture(FAutomationTestBase& test, FTemporarySourceDirectory 
     auto* const player_binding{binding(document, TEXT("player"))};
     auto* const capital_binding{binding(document, TEXT("capital"))};
     auto* const turret_binding{binding(document, TEXT("turret"))};
-    auto* const spinner_binding{binding(document, TEXT("spinner"))};
     auto* const human_binding{binding(document, TEXT("human"))};
     if (!test.TestNotNull(TEXT("Player binding"), player_binding) ||
         !test.TestNotNull(TEXT("Capital binding"), capital_binding) ||
         !test.TestNotNull(TEXT("Turret binding"), turret_binding) ||
-        !test.TestNotNull(TEXT("Spinner binding"), spinner_binding) ||
         !test.TestNotNull(TEXT("Human binding"), human_binding)) {
         return std::nullopt;
     }
@@ -219,18 +212,14 @@ auto make_composed_fixture(FAutomationTestBase& test, FTemporarySourceDirectory 
     auto* const player{CastChecked<ioj::ATestSpaceShip>(player_binding->actor)};
     auto* const capital{Cast<ioj::ATestCapitalShipProxy>(capital_binding->actor)};
     auto* const turret{Cast<ioj::ATestStaticTurretsProxy>(turret_binding->actor)};
-    auto* const spinner{Cast<ioj::ATestTubeSpinnerProxy>(spinner_binding->actor)};
     if (!test.TestNotNull(TEXT("Capital proxy"), capital) ||
-        !test.TestNotNull(TEXT("Turret proxy"), turret) ||
-        !test.TestNotNull(TEXT("Spinner proxy"), spinner) ||
-        !test.TestTrue(TEXT("Spinner has multiple fire points"),
-                       document.level_config->tube_spinners.fire_point_offsets.Num() > 1)) {
+        !test.TestNotNull(TEXT("Turret proxy"), turret)) {
         return std::nullopt;
     }
 
     test.TestTrue(TEXT("Generated entities are exported"),
                   player->export_to_script && capital->export_to_script &&
-                      turret->export_to_script && spinner->export_to_script);
+                      turret->export_to_script);
     test.TestFalse(TEXT("Human entity is not exported"),
                    CastChecked<ioj::ATestCapitalShipProxy>(human_binding->actor)->export_to_script);
     player->health_override = 123;
@@ -242,8 +231,6 @@ auto make_composed_fixture(FAutomationTestBase& test, FTemporarySourceDirectory 
     capital->spawn_cooldown = 9.5f;
     turret->health = 789;
     turret->laser_damage = 321;
-    spinner->SetActorRotation(FRotator{0., 45., 0.});
-    spinner->initial_fire_point = 1;
     human_binding->actor->SetActorLocation(FVector{700000., 0., 0.});
 
     if (!assert_success(test,
@@ -287,18 +274,17 @@ TEST_CLASS(S7LevelAuthoring, "Sandbox.UnitTests")
         if (!assert_success(*TestRunner, TEXT("Read exported data"), exported)) {
             return;
         }
+        TestRunner->TestEqual(TEXT("Only the three authored proxies are exported"),
+                              exported->entities.size(),
+                              size_t{3});
         TestRunner->TestEqual(
-            TEXT("Only four entities are exported"), exported->entities.size(), size_t{4});
-        TestRunner->TestEqual(
-            TEXT("Human entity appears once"), definition.entities().size(), size_t{5});
+            TEXT("Human entity appears once"), definition.entities().size(), size_t{4});
         auto const* saved_capital{entity(definition, "capital")};
         auto const* saved_turret{entity(definition, "turret")};
-        auto const* saved_spinner{entity(definition, "spinner")};
         auto const* saved_player{entity(definition, "player")};
         auto const* saved_human{entity(definition, "human")};
         if (!TestRunner->TestTrue(TEXT("Stable authored IDs survive export"),
-                                  saved_capital && saved_turret && saved_spinner && saved_player &&
-                                      saved_human)) {
+                                  saved_capital && saved_turret && saved_player && saved_human)) {
             return;
         }
         TestRunner->TestTrue(TEXT("Capital transform retains precision"),
@@ -318,11 +304,6 @@ TEST_CLASS(S7LevelAuthoring, "Sandbox.UnitTests")
                              saved_turret->health && saved_turret->health->get().value() == 789 &&
                                  saved_turret->laser_damage &&
                                  saved_turret->laser_damage->get() == 321);
-        TestRunner->TestTrue(TEXT("Spinner overrides survive"),
-                             saved_spinner->initial_fire_point &&
-                                 saved_spinner->initial_fire_point->get() == 1);
-        TestRunner->TestTrue(TEXT("Spinner rotation survives"),
-                             FMath::IsNearlyEqual(saved_spinner->rotation.yaw, 45.));
         TestRunner->TestTrue(TEXT("Player override survives"),
                              saved_player->health && saved_player->health->get().value() == 123);
         TestRunner->TestTrue(TEXT("Human source controls its entity"),
@@ -362,15 +343,12 @@ TEST_CLASS(S7LevelAuthoring, "Sandbox.UnitTests")
             CastChecked<ioj::ATestCapitalShipProxy>(binding(document, TEXT("capital"))->actor)};
         auto* turret{
             CastChecked<ioj::ATestStaticTurretsProxy>(binding(document, TEXT("turret"))->actor)};
-        auto* spinner{
-            CastChecked<ioj::ATestTubeSpinnerProxy>(binding(document, TEXT("spinner"))->actor)};
         capital->health.Reset();
         capital->initial_spawn_delay.Reset();
         capital->spawn_cooldown.Reset();
         capital->spawn_time_seconds = 0.;
         turret->health.Reset();
         turret->laser_damage.Reset();
-        spinner->initial_fire_point.Reset();
         CastChecked<ioj::ATestSpaceShip>(player_binding->actor)->health_override.Reset();
         if (!assert_success(*TestRunner,
                             TEXT("Refresh composed scene"),
@@ -383,8 +361,6 @@ TEST_CLASS(S7LevelAuthoring, "Sandbox.UnitTests")
             CastChecked<ioj::ATestCapitalShipProxy>(binding(document, TEXT("capital"))->actor);
         turret =
             CastChecked<ioj::ATestStaticTurretsProxy>(binding(document, TEXT("turret"))->actor);
-        spinner =
-            CastChecked<ioj::ATestTubeSpinnerProxy>(binding(document, TEXT("spinner"))->actor);
         TestRunner->TestEqual(TEXT("Rebuilt capital uses the root Red folder"),
                               capital->GetFolderPath(),
                               FName{TEXT("Red")});
@@ -395,9 +371,8 @@ TEST_CLASS(S7LevelAuthoring, "Sandbox.UnitTests")
                              capital->health == 456 && capital->initial_spawn_delay == 7.25f &&
                                  capital->spawn_cooldown == 9.5f &&
                                  capital->spawn_time_seconds == 0.1);
-        TestRunner->TestTrue(TEXT("Import restores turret and spinner properties on the proxies"),
-                             turret->health == 789 && turret->laser_damage == 321 &&
-                                 spinner->initial_fire_point == 1);
+        TestRunner->TestTrue(TEXT("Import restores turret properties on the proxy"),
+                             turret->health == 789 && turret->laser_damage == 321);
         TestRunner->TestTrue(
             TEXT("Import restores the player authoring override"),
             CastChecked<ioj::ATestSpaceShip>(binding(document, TEXT("player"))->actor)
@@ -741,15 +716,13 @@ TEST_CLASS(S7LevelAuthoring, "Sandbox.UnitTests")
 
         auto const* saved_player{binding(**reopened, TEXT("player"))};
         auto const* saved_capital{binding(**reopened, TEXT("capital"))};
-        auto const* saved_spinner{binding(**reopened, TEXT("spinner"))};
         if (!TestRunner->TestTrue(TEXT("Reopened map has its authored bindings"),
-                                  saved_player && saved_capital && saved_spinner)) {
+                                  saved_player && saved_capital)) {
             return;
         }
 
         auto const* player_proxy{Cast<ioj::ATestSpaceShip>(saved_player->actor)};
         auto const* capital_proxy{Cast<ioj::ATestCapitalShipProxy>(saved_capital->actor)};
-        auto const* spinner_proxy{Cast<ioj::ATestTubeSpinnerProxy>(saved_spinner->actor)};
         auto const* turret_proxy{
             FindObjectFast<ioj::ATestStaticTurretsProxy>(world->PersistentLevel, turret_name)};
         TestRunner->TestTrue(TEXT("Player team and health survive save"),
@@ -761,8 +734,6 @@ TEST_CLASS(S7LevelAuthoring, "Sandbox.UnitTests")
                                  capital_proxy->health == 456 &&
                                  capital_proxy->initial_spawn_delay == 7.25f &&
                                  capital_proxy->spawn_cooldown == 9.5f);
-        TestRunner->TestTrue(TEXT("Spinner fire point survives save"),
-                             spinner_proxy && spinner_proxy->initial_fire_point == 1);
         TestRunner->TestTrue(TEXT("Excluded turret and its overrides survive save"),
                              turret_proxy && !turret_proxy->export_to_script &&
                                  turret_proxy->health == 789 && turret_proxy->laser_damage == 321);

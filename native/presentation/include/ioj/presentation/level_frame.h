@@ -85,16 +85,14 @@ struct LevelFrame {
     auto const& capitals() const { return agents[0]; }
     auto const& fighters() const { return agents[1]; }
     auto const& turrets() const { return agents[2]; }
-    auto const& spinners() const { return agents[3]; }
 
     LevelStatus status;
-    std::array<AgentDisplayBatch, 4> agents;
+    std::array<AgentDisplayBatch, 3> agents;
     rotators3f::ConstView capital_rotations;
     vectors3f::ConstView fighter_aim;
     TargetView fighter_targets;
     rotators3f::ConstView turret_rotations;
     TargetView turret_targets;
-    std::span<float const> spinner_yaws;
     LaserView lasers;
     world_aabbs::ConstView entity_bounds;
     sim::EntityCounts const& entity_counts;

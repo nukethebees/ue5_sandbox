@@ -36,7 +36,6 @@ struct EntitySpawnDefinition {
     std::optional<ioj::NonNegative<std::int32_t>> laser_damage{};
     std::optional<ioj::NonNegativeFinite<float>> initial_spawn_delay{};
     std::optional<ioj::NonNegativeFinite<float>> spawn_cooldown{};
-    std::optional<ioj::NonNegative<std::int32_t>> initial_fire_point{};
 };
 } // namespace ioj::levels
 namespace ioj::s7 {
@@ -44,7 +43,7 @@ template <>
 struct RecordSchema<levels::EntitySpawnDefinition> {
     static constexpr std::string_view tag{"entity"};
 
-    static constexpr std::array<std::string_view, 11> field_names{
+    static constexpr std::array<std::string_view, 10> field_names{
         "id",
         "archetype",
         "team",
@@ -55,7 +54,6 @@ struct RecordSchema<levels::EntitySpawnDefinition> {
         "laser-damage",
         "initial-spawn-delay",
         "spawn-cooldown",
-        "initial-fire-point",
     };
 
     static constexpr bool writable{true};

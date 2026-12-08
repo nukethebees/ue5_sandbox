@@ -4,7 +4,6 @@
 #include "SandboxEditor/levels/S7LevelAuthoringSession.h"
 #include "SandboxEditor/levels/S7SceneActors.h"
 #include <ioj/levels/authoring/identifiers.h>
-#include <SpaceGame/defences/spinners/TestTubeSpinnerProxy.h>
 #include <SpaceGame/defences/turrets/TestStaticTurretsProxy.h>
 #include <SpaceGame/ships/capital/TestCapitalShipProxy.h>
 #include <SpaceGame/ships/fighter/TestFighterProxy.h>
@@ -145,11 +144,7 @@ auto resolve_s7_level_actor(AActor const& actor) -> TOptional<FS7LevelResolvedAc
     TOptional<FS7LevelResolvedActor> result;
     SceneActors::visit_scene_actor(actor, [&](auto const& proxy, auto archetype) {
         using Actor = std::remove_cvref_t<decltype(proxy)>;
-        auto team{ETestTeam::White};
-        if constexpr (!std::is_same_v<Actor, ATestTubeSpinnerProxy>) {
-            team = proxy.get_team();
-        }
-        auto const native_team{to_native(team)};
+        auto const native_team{to_native(proxy.get_team())};
         if (!std::ranges::contains(EnumTraits<Team>::values, native_team)) {
             return;
         }
@@ -174,8 +169,7 @@ auto s7_level_actor_class(levels::EntityArchetype const archetype,
         } else if constexpr (std::is_same_v<Actor, ATestStaticTurretsProxy>) {
             type = config.classes.static_turret_proxy_class.Get();
         } else {
-            static_assert(std::is_same_v<Actor, ATestFighterProxy> ||
-                          std::is_same_v<Actor, ATestTubeSpinnerProxy>);
+            static_assert(std::is_same_v<Actor, ATestFighterProxy>);
             type = Actor::StaticClass();
         }
     });

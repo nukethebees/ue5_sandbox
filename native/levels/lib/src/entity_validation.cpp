@@ -68,28 +68,6 @@ auto validate_entities(LevelDefinitionComponents const& definition, Diagnostics&
                                 "level.entities.health",
                                 "Fighters use the configured fighter health");
         }
-        if (entity.initial_fire_point && entity.archetype != EntityArchetype::TubeSpinner) {
-            result.emplace_back(DiagnosticCode::UnknownProperty,
-                                "level.entities.initial-fire-point",
-                                "Initial fire point requires a tube spinner");
-        }
-        if (entity.archetype == EntityArchetype::TubeSpinner) {
-            if (entity.team != Team::White) {
-                result.emplace_back(DiagnosticCode::UnsupportedTeam,
-                                    "level.entities.team",
-                                    "Tube spinners use the white team");
-            }
-            if (entity.rotation.pitch != 0.0 || entity.rotation.roll != 0.0) {
-                result.emplace_back(DiagnosticCode::InvalidPlacement,
-                                    "level.entities.rotation",
-                                    "Tube spinners support yaw rotation only");
-            }
-            if (entity.health) {
-                result.emplace_back(DiagnosticCode::UnknownProperty,
-                                    "level.entities.health",
-                                    "Tube spinners do not support health overrides");
-            }
-        }
         if (entity.laser_damage && entity.archetype != EntityArchetype::StaticTurret) {
             result.emplace_back(DiagnosticCode::UnknownProperty,
                                 "level.entities.laser-damage",

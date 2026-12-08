@@ -25,7 +25,6 @@ target_sources(native-simulation-tests PRIVATE
   test_entity_aabb_overlaps.cpp
   test_fighter_live_cap.cpp
   test_game_memory.cpp
-  test_spinner_spawning.cpp
   scenarios/test_collision_uniform_grid.cpp
   scenarios/test_entity_ledger.cpp
   scenarios/test_laser_lifecycle.cpp

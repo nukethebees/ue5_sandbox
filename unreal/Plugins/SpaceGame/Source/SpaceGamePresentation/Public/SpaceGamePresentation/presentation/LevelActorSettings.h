@@ -132,20 +132,6 @@ struct SPACEGAMEPRESENTATION_API FTurretConfig {
     FVector debug_status_text_offset{0.0, 0.0, 500.0};
 };
 
-USTRUCT(BlueprintType)
-struct SPACEGAMEPRESENTATION_API FTubeSpinnerConfig {
-    GENERATED_BODY()
-
-    UPROPERTY(EditAnywhere, Category = "Visuals")
-    TObjectPtr<UStaticMesh> mesh{nullptr};
-
-    UPROPERTY(EditAnywhere, Category = "Combat")
-    TArray<FTransform> fire_point_offsets;
-
-    UPROPERTY(EditAnywhere, Category = "Debug")
-    FDrawDebugConfig debug_drawer;
-};
-
 } // namespace ioj
 
 struct SPACEGAMEPRESENTATION_API FLevelVisualConfig {
@@ -154,7 +140,6 @@ struct SPACEGAMEPRESENTATION_API FLevelVisualConfig {
     ioj::FCapitalShipConfig capital_ships;
     ioj::FFighterConfig fighters;
     ioj::FTurretConfig turrets;
-    ioj::FTubeSpinnerConfig tube_spinners;
     bool fighter_debug_targets{};
     bool fighter_debug_locations{};
     bool turret_debug_targets{};

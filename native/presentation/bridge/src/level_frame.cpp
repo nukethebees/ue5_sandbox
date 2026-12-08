@@ -125,7 +125,6 @@ auto level_frame(sim::LevelSim const& level) -> presentation::LevelFrame {
     auto const capitals{view.capitals().get_entities()};
     auto const fighters{view.fighters().entities()};
     auto const turrets{view.turrets().get_entities()};
-    auto const spinners{view.spinners().get_entities()};
     auto const lasers{view.lasers().get_entities()};
     auto const& health{view.entity_tables().health};
     auto const bounds{level.spatial_query_manager().entity_collision_bounds()};
@@ -149,19 +148,12 @@ auto level_frame(sim::LevelSim const& level) -> presentation::LevelFrame {
                      vectors(turrets.view_locations()),
                      {},
                      health.const_view<Turret>(),
-                     turrets.teams()},
-                    {TubeSpinner,
-                     spinners.entity_ids(),
-                     vectors(spinners.view_locations()),
-                     {},
-                     {},
-                     {}}}},
+                     turrets.teams()}}},
         .capital_rotations = rotations(capitals.view_rotations()),
         .fighter_aim = vectors(fighters.view_aim_directions()),
         .fighter_targets = {fighters.target_ids(), vectors(fighters.view_target_locations())},
         .turret_rotations = rotations(turrets.view_rotations()),
         .turret_targets = {turrets.target_ids(), vectors(turrets.view_target_locations())},
-        .spinner_yaws = spinners.yaws(),
         .lasers = {vectors(lasers.view_locations()),
                    rotations(lasers.view_rotations()),
                    lasers.sources(),

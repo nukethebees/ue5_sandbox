@@ -18,8 +18,7 @@ FLevelPresentation::FLevelPresentation(FLevelPresentationComponents const& compo
     , lasers{*components.lasers}
     , capital_ships{*components.capital_ships}
     , capital_ship_fighters{*components.fighters}
-    , turrets{*components.turrets}
-    , spinners{*components.spinners} {
+    , turrets{*components.turrets} {
     check(player_resources.IsSet() == frame.player.has_value());
     if (player_resources.IsSet()) {
         player_.Emplace(player_resources.GetValue(),
@@ -36,7 +35,6 @@ FLevelPresentation::FLevelPresentation(FLevelPresentationComponents const& compo
     capital_ships.set_actor_config(&config.capital_ships, config.presentation.capital_ships);
     capital_ship_fighters.set_actor_config(&config.fighters);
     turrets.set_actor_config(&config.turrets, config.presentation.turrets);
-    spinners.set_actor_config(&config.tube_spinners);
 
     auto const ValidateOptionalAssets{
         [](auto const&... systems) { (systems.ValidateOptionalAssets(), ...); }};
@@ -53,12 +51,10 @@ FLevelPresentation::FLevelPresentation(FLevelPresentationComponents const& compo
     capital_ships.clear_runtime_state_presentation();
     capital_ship_fighters.clear_runtime_state_presentation();
     turrets.clear_runtime_state_presentation();
-    spinners.clear_runtime_state_presentation();
     capital_ships.begin_play_presentation(frame.capitals(), frame.capital_rotations);
     capital_ship_fighters.begin_play_presentation(
         frame.fighters(), frame.fighter_aim, frame.fighter_targets);
     turrets.begin_play_presentation(frame.turrets(), frame.turret_rotations);
-    spinners.begin_play_presentation(frame.spinners().locations, frame.spinner_yaws);
     lasers.begin_play_presentation(frame.lasers, config.laser_instance_reserve);
 }
 
@@ -86,16 +82,13 @@ void FLevelPresentation::tick(float const dt, presentation::LevelFrame const& fr
     turrets.update_visual_data(events.turret_changes);
     turrets.trigger_death_effects(events.victims, events.death_locations);
     capital_ship_fighters.update_visual_data(frame.fighters(), frame.fighter_aim);
-    spinners.update_visual_data(frame.spinners().locations, frame.spinner_yaws);
     lasers.update_ismc(frame.lasers);
     lasers.queue_hit_sparks(events.impacts, events.base_tick, events.ticks);
     capital_ships.validate_array_sizes(static_cast<int32>(frame.capitals().num()));
     turrets.validate_array_sizes(static_cast<int32>(frame.turrets().num()));
-    spinners.validate_array_sizes(static_cast<int32>(frame.spinners().num()));
     lasers.end_tick_presentation();
     capital_ship_fighters.commit_visual_data(frame.fighters().locations, frame.fighter_targets);
     turrets.draw_debugging_shapes(frame.turrets(), frame.turret_targets);
-    spinners.commit_visual_data();
     sparks.commit(dt);
     effects.update_spawns(dt, *lasers.instances->GetWorld());
 }

@@ -106,7 +106,6 @@
     (member laser_damage @input_optional_nonnegative_int :initializer "")
     (member initial_spawn_delay @input_optional_delay :initializer "")
     (member spawn_cooldown @input_optional_delay :initializer "")
-    (member initial_fire_point @input_optional_nonnegative_int :initializer "")
     (projections (cpp))))
 
 (module level_inputs

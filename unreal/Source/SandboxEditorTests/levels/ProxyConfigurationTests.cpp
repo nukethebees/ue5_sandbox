@@ -1,4 +1,3 @@
-#include <SpaceGame/defences/spinners/TestTubeSpinnerProxy.h>
 #include <SpaceGame/defences/turrets/TestStaticTurretsProxy.h>
 #include <SpaceGame/ships/capital/TestCapitalShipProxy.h>
 #include <SpaceGame/simulation/SpaceGameLevelConfig.h>
@@ -180,32 +179,5 @@ TEST_CLASS(ProxyConfiguration, "SandboxEditor.Authoring")
                 proxy->FindComponentByClass<UArrowComponent>()->GetRelativeTransform().Equals(
                     config->turrets.fire_point_offset));
         }
-    }
-
-    TEST_METHOD(SpinnerApplyAllUsesAssignedResourcesWithoutDuplicatingComponents)
-    {
-        auto* const first{world->SpawnActor<ioj::ATestTubeSpinnerProxy>()};
-        auto* const second{world->SpawnActor<ioj::ATestTubeSpinnerProxy>()};
-        first->set_level_config_asset(config);
-        config->tube_spinners.fire_point_offsets = {FTransform{FVector{200., 0., 0.}},
-                                                    FTransform{FVector{-200., 0., 0.}}};
-        invoke(*first, TEXT("apply_asset_configuration_to_all_instances"));
-        auto const original{arrows(*first, TEXT("fire_points"))};
-        invoke(*first, TEXT("apply_asset_configuration_to_all_instances"));
-        for (auto* const proxy : {first, second}) {
-            auto const points{arrows(*proxy, TEXT("fire_points"))};
-            if (!TestRunner->TestEqual(TEXT("Two spinner points"), points.Num(), 2)) {
-                return;
-            }
-            TArray<UArrowComponent*> components;
-            proxy->GetComponents(components);
-            TestRunner->TestEqual(
-                TEXT("Repeated apply does not leave extra arrows"), components.Num(), 2);
-            check_arrow_layout(points,
-                               config->tube_spinners.fire_point_offsets,
-                               TEXT("Current spinner fire points applied"));
-        }
-        TestRunner->TestTrue(TEXT("Spinner apply preserves component identity"),
-                             arrows(*first, TEXT("fire_points"))[0] == original[0]);
     }
 };

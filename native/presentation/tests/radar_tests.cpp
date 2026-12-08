@@ -80,19 +80,17 @@ TEST(RadarSource, FiltersMapsAndOrdersContacts) {
     scene.add({50.f, 0.f, 0.f}, Team::Red, EntityType::Fighter);
     scene.add({0.f, 50.f, 25.f}, Team::Green, EntityType::CapitalShip);
     scene.add({-50.f, 0.f, 0.f}, Team::Yellow, EntityType::Turret);
-    scene.add({0.f, -50.f, 0.f}, Team::White, EntityType::TubeSpinner);
     scene.add({100.f, 0.f, 0.f}, Team::Red, EntityType::Turret);
     scene.add({25.f, 0.f, 0.f}, Team::Red, EntityType::Fighter, sim::Health{});
     scene.add({101.f, 0.f, 0.f}, Team::Red, EntityType::CapitalShip);
 
     auto const result{scene.collect(linear_settings())};
-    EXPECT_EQ(result.candidate_count, 6);
-    ASSERT_EQ(result.visible_count, 5);
+    EXPECT_EQ(result.candidate_count, 5);
+    ASSERT_EQ(result.visible_count, 4);
     auto const& contacts{scene.frame.instances};
     EXPECT_EQ(glyph(contacts[0]), ui::radar::Glyph::Fighter);
     EXPECT_EQ(glyph(contacts[1]), ui::radar::Glyph::CapitalShip);
     EXPECT_EQ(glyph(contacts[2]), ui::radar::Glyph::Turret);
-    EXPECT_EQ(glyph(contacts[3]), ui::radar::Glyph::Unknown);
     EXPECT_EQ(glyph(contacts.back()), ui::radar::Glyph::Player);
     EXPECT_EQ(contacts.back().radar_position, Vector3f{});
 

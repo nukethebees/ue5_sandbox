@@ -84,21 +84,16 @@ auto compile_level(LevelDefinition const& level, sim::LevelSimInitData& output)
     auto& fighter_spawns{definitions.fighter_spawns()};
     std::int32_t capital_count{};
     std::int32_t turret_count{};
-    std::int32_t spinner_count{};
     for (auto const& entity : level_entities) {
         capital_count += entity.archetype == EntityArchetype::CapitalShip ? 1 : 0;
         turret_count += entity.archetype == EntityArchetype::StaticTurret ? 1 : 0;
-        spinner_count += entity.archetype == EntityArchetype::TubeSpinner ? 1 : 0;
     }
     definitions.capital_spawns().add_uninitialised(capital_count);
     definitions.turret_spawns().add_uninitialised(turret_count);
-    definitions.spinner_spawns().add_uninitialised(spinner_count);
     auto const capital_events{definitions.capital_spawns().view()};
     auto const turret_events{definitions.turret_spawns().view()};
-    auto const spinner_events{definitions.spinner_spawns().view()};
     std::int32_t capital_end{};
     std::int32_t turret_end{};
-    std::int32_t spinner_end{};
 
     auto const append_entity = [&, capital_events, turret_events](
                                    sim::LevelEntityRef const entity_index_value) {
@@ -128,13 +123,6 @@ auto compile_level(LevelDefinition const& level, sim::LevelSimInitData& output)
             turret_events.healths()[row] = entity.health.value_or(turret_config.max_health).get();
             turret_events.laser_damages()[row] = entity.laser_damage.value_or(
                 NonNegative<std::int32_t>::make(turret_config.laser.damage));
-        } else if (entity.archetype == EntityArchetype::TubeSpinner) {
-            auto const row{spinner_end++};
-            spinner_events.entity_indices()[row] = entity_index_value;
-            set_vector(spinner_events.view_locations(), row, Vector3f{entity.position});
-            spinner_events.yaws()[row] = static_cast<float>(entity.rotation.yaw);
-            spinner_events.initial_fire_point_indices()[row] =
-                entity.initial_fire_point.value_or(NonNegative<std::int32_t>{});
         }
     };
 
@@ -145,7 +133,6 @@ auto compile_level(LevelDefinition const& level, sim::LevelSimInitData& output)
         auto const fighter_offset{static_cast<std::int32_t>(fighter_spawns.num())};
         auto const capital_offset{capital_end};
         auto const turret_offset{turret_end};
-        auto const spinner_offset{spinner_end};
         auto end{first};
         while (end < source_count && sources[end].execution_tick == tick) {
             append_entity(sim::LevelEntityRef{sources[end].source_index});
@@ -161,8 +148,6 @@ auto compile_level(LevelDefinition const& level, sim::LevelSimInitData& output)
             sim::EntityType::CapitalShip, capital_offset, capital_end - capital_offset);
         definitions.add_spawn_group(
             sim::EntityType::Turret, turret_offset, turret_end - turret_offset);
-        definitions.add_spawn_group(
-            sim::EntityType::TubeSpinner, spinner_offset, spinner_end - spinner_offset);
         auto const spawn{definitions.add_spawn_event(
             {group_offset, definitions.spawn_groups().num() - group_offset})};
         if (tick == 0) {
@@ -180,7 +165,6 @@ auto compile_level(LevelDefinition const& level, sim::LevelSimInitData& output)
         auto const fighter_offset{static_cast<std::int32_t>(fighter_spawns.num())};
         auto const capital_offset{capital_end};
         auto const turret_offset{turret_end};
-        auto const spinner_offset{spinner_end};
         for (auto const& id : group.entities) {
             append_entity(entity_index(definition, id));
         }
@@ -193,8 +177,6 @@ auto compile_level(LevelDefinition const& level, sim::LevelSimInitData& output)
             sim::EntityType::CapitalShip, capital_offset, capital_end - capital_offset);
         definitions.add_spawn_group(
             sim::EntityType::Turret, turret_offset, turret_end - turret_offset);
-        definitions.add_spawn_group(
-            sim::EntityType::TubeSpinner, spinner_offset, spinner_end - spinner_offset);
         spawn_effects.push_back(definitions.add_spawn_event(
             {first_group, definitions.spawn_groups().num() - first_group}));
     }

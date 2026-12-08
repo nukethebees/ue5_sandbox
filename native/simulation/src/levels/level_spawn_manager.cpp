@@ -9,7 +9,6 @@
 #include <ioj/sim/levels/level_entity_ref.h>
 #include <ioj/sim/levels/level_event_manager.h>
 #include <ioj/sim/levels/spawn_context.h>
-#include <ioj/sim/spinners/spawn_interface.h>
 #include <ioj/sim/turrets/spawn_interface.h>
 
 #include <algorithm>
@@ -79,10 +78,6 @@ void LevelSpawnManager::process_event(EventHandle const event,
                               level.turrets,
                               context,
                               level.turret_changes);
-                break;
-            case EntityType::TubeSpinner:
-                spawn_spinners(
-                    events.spinner_spawns().const_view(offset, count), level.spinners, context);
                 break;
             default:
                 fatal_error("Unsupported level spawn entity type");
@@ -195,23 +190,6 @@ void LevelSpawnManager::spawn_turrets(LevelTurretSpawnEvents::CompactConstView c
         return;
     }
     auto const ids{turrets::SpawnInterface{turrets}.register_turrets(events, context, changes)};
-    auto const count{events.num()};
-    auto const entity_indices{events.entity_indices()};
-
-    for (std::uint32_t i{}; i < count; ++i) {
-        set_entity_id(entity_indices[i], ids[i]);
-    }
-}
-
-void LevelSpawnManager::spawn_spinners(LevelSpinnerSpawnEvents::CompactConstView const events,
-                                       spinners::Sim& spinners,
-                                       SpawnContext const context) {
-    if (entity_ids_[events.entity_indices()[0].index()].is_valid()) {
-        return;
-    }
-    auto const locations{events.view_locations().resolve()};
-    auto const ids{spinners::SpawnInterface{spinners}.spawn_instances(
-        locations, events.yaws(), events.initial_fire_point_indices(), context)};
     auto const count{events.num()};
     auto const entity_indices{events.entity_indices()};
 

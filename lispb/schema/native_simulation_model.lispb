@@ -263,7 +263,7 @@
     :comparison equality
     :comparison-noexcept true
     (member team ioj::Team :initializer "Team::White")
-    (member type ioj::sim::EntityType :initializer "EntityType::TubeSpinner")
+    (member type ioj::sim::EntityType :initializer "EntityType::Turret")
     (projections (cpp))))
 
 (module native_index_span

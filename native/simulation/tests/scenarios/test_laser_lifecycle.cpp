@@ -46,7 +46,7 @@ void queue_projectiles(LevelSim& simulation,
                                12000.f,
                                max_distance,
                                shooter,
-                               LaserSource{Team::White, EntityType::TubeSpinner});
+                               LaserSource{Team::White, EntityType::Turret});
     }
 
     LevelSimTestAccess::queue_laser_spawns(simulation, requests.const_view());

@@ -293,7 +293,6 @@ TEST(WorldlessSpaceGameSimulation, CollisionUniformGridContainsAllEntityTypes) {
                              0.f,
                              data.runtime.capital_ships.spawn_delay);
     tests::add_turret_spawn(data, Vector3f{500.f, 500.f, 0.f}, {}, Team::Blue);
-    tests::add_spinner_spawn(data, Vector3f{1500.f, 1500.f, 0.f}, 0.f, 0);
 
     LevelSim simulation{std::move(data).compile(), *std::pmr::new_delete_resource()};
     simulation.start();
@@ -309,7 +308,6 @@ TEST(WorldlessSpaceGameSimulation, CollisionUniformGridContainsAllEntityTypes) {
     expected_ids[EntityType::CapitalShip] =
         simulation.capital_ships().get_entities().entity_ids()[0];
     expected_ids[EntityType::Fighter] = fighter_ids[0];
-    expected_ids[EntityType::TubeSpinner] = simulation.spinners().get_entities().entity_ids()[0];
     auto const& spatial_queries{simulation.spatial_query_manager()};
     auto const& grid{SpatialQueryManagerTestAccess::uniform_grid(spatial_queries)};
     auto const& entity_aabbs{spatial_queries.local_entity_bounds()};
@@ -385,33 +383,29 @@ TEST(WorldlessSpaceGameSimulation, CollisionUniformGridTraceAppliesAABBCentre) {
     EXPECT_EQ(reused_handle, reused_hits.const_view().entities()[1])
         << "Reused slot has current bounds and generation";
 
-    std::array<EntityType, 5> const entity_types{{
+    std::array<EntityType, 4> const entity_types{{
         EntityType::PlayerShip,
         EntityType::Turret,
         EntityType::CapitalShip,
         EntityType::Fighter,
-        EntityType::TubeSpinner,
     }};
-    std::array<Vector3f, 5> const mixed_locations{{
+    std::array<Vector3f, 4> const mixed_locations{{
         {{-300.f, 0.f, 0.f}},
         {{-150.f, 0.f, 0.f}},
         {{0.f, 0.f, 0.f}},
         {{150.f, 0.f, 0.f}},
-        {{300.f, 0.f, 0.f}},
     }};
-    std::array<Vector3f, 5> const local_centres{{
+    std::array<Vector3f, 4> const local_centres{{
         {{5.f, -20.f, 3.f}},
         {{-6.f, -10.f, -2.f}},
         {{0.f, 0.f, 0.f}},
         {{8.f, 10.f, -4.f}},
-        {{-9.f, 20.f, 5.f}},
     }};
-    std::array<Vector3f, 5> const half_extents{{
+    std::array<Vector3f, 4> const half_extents{{
         {{4.f, 5.f, 6.f}},
         {{7.f, 8.f, 9.f}},
         {{10.f, 11.f, 12.f}},
         {{13.f, 14.f, 15.f}},
-        {{16.f, 17.f, 18.f}},
     }};
     TraceFixture mixed_fixture{
         mixed_locations, {}, {}, trace_grid_dims, trace_cell_dims, entity_types};

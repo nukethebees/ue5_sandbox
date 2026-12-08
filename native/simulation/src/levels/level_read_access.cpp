@@ -13,9 +13,6 @@ auto LevelReadAccess::fighters() const -> fighters::Sim const& {
 auto LevelReadAccess::turrets() const -> turrets::Sim const& {
     return level_.turrets();
 }
-auto LevelReadAccess::spinners() const -> spinners::Sim const& {
-    return level_.spinners();
-}
 auto LevelReadAccess::lasers() const -> lasers::Sim const& {
     return level_.lasers();
 }
