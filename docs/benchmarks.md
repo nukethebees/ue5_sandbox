@@ -26,6 +26,8 @@ For Unreal instance runs, enable `SandboxISMCLab` in the [Unreal project](../unr
 
 ## Benchmark the rendered observer
 
+Open `.local/benchmarks/latest.tracy` in Tracy Profiler to see the last completed guarded capture. For a particular workload, open its link under `.local/benchmarks/latest/`, such as `SixFactionStress-windowed-ShippingBenchmark.tracy` or `SixFactionStress-headless.tracy`. Reopen the same link after each run. Each capture stays in its original output directory.
+
 The Shipping benchmark uses the Shipping engine, the existing Win64 cook, and a native player with Tracy enabled. Build its stage, then capture gameplay into a fresh output directory.
 
 ```powershell

@@ -106,6 +106,23 @@ def launch(job_name, command, stdout, stderr, port=None):
     )
 
 
+def publish_trace_links(trace, level, mode, configuration):
+    root = ROOT / ".local/benchmarks"
+    variant = "headless" if mode == "headless" else f"{mode}-{configuration}"
+    links = (root / "latest.tracy", root / "latest" / f"{level.stem}-{variant}.tracy")
+    for link in links:
+        link.parent.mkdir(parents=True, exist_ok=True)
+        if link.exists() and not link.is_symlink():
+            raise FileExistsError(f"Keeping existing file at {link}")
+        temporary = link.with_suffix(f".{uuid.uuid4().hex}.tmp")
+        try:
+            temporary.symlink_to(trace)
+            temporary.replace(link)
+        finally:
+            temporary.unlink(missing_ok=True)
+        print(f"Latest capture: {link}")
+
+
 def capture(args):
     out = args.output.resolve()
     out.mkdir(parents=True, exist_ok=False)
@@ -270,6 +287,11 @@ def capture(args):
             report["insights_trace_bytes"] = insights_trace.stat().st_size if insights_trace.is_file() else 0
         final_report = save(final=True)
     print(f"{report['reason']}. See {final_report}", flush=True)
+    if report["reason"] == "completed":
+        try:
+            publish_trace_links(trace, level, args.display_mode, args.configuration)
+        except OSError as error:
+            print(f"Saved {trace}, but could not update latest capture links: {error}", file=sys.stderr)
     successful = ("completed",) if rendered else ("completed", "fixture stop requested", "external stop requested")
     return 0 if report["reason"] in successful else 1
 
