@@ -394,9 +394,12 @@ void Sim::apply_movement(ActionInputs const inputs) {
     auto const laser_velocities{requests.view_base_velocities().resolve()};
     auto const laser_ids{requests.instigator_ids()};
     auto const laser_sources{requests.sources()};
-    std::ranges::fill(requests.damages(), config_.settings.laser.damage);
-    std::ranges::fill(requests.speeds(), config_.settings.laser.projectile_speed);
-    std::ranges::fill(requests.max_distances(), config_.settings.laser.max_distance);
+    {
+        SANDBOX_PROFILE_SCOPE("fighters::Sim::apply_movement / fill laser defaults");
+        std::ranges::fill(requests.damages(), config_.settings.laser.damage);
+        std::ranges::fill(requests.speeds(), config_.settings.laser.projectile_speed);
+        std::ranges::fill(requests.max_distances(), config_.settings.laser.max_distance);
+    }
 
     auto const locations{tables_.locations.rows(EntityType::Fighter)};
     auto const velocities{tables_.velocities.const_view<EntityType::Fighter>()};
@@ -404,6 +407,7 @@ void Sim::apply_movement(ActionInputs const inputs) {
     auto const aim_directions{data.view_aim_directions().resolve()};
     auto const entity_ids{data.entity_ids()};
 
+    SANDBOX_PROFILE_SCOPE("fighters::Sim::apply_movement / write laser requests");
     for (std::uint32_t row{}; row < fire_count; ++row) {
         auto const index{pending_fire_indices[row]};
         auto const direction{vector_at(aim_directions, index)};
@@ -452,6 +456,7 @@ void Sim::finish_action() {
 // Movement
 /* **************************************** */
 void Sim::move(EntityStorage::CompactView fighters, ActionInputs const inputs) {
+    SANDBOX_PROFILE_SCOPE("fighters::Sim::move");
     auto const dt{inputs.dt};
     assert(dt > 0.f);
     auto const count{fighters.num()};
