@@ -39,7 +39,8 @@ void draw_number(T value, std::format_string<T&> format = "{}") {
     ImGui::TextUnformatted(diagnostics_number(value, format).c_str());
 }
 
-void draw_xyz(char const* label, Vector3d value) {
+template <typename Scalar>
+void draw_xyz(char const* label, Vector<Scalar, 3> value) {
     ImGui::Text("%s   %s, %s, %s",
                 label,
                 diagnostics_number(value.x(), "{:.0f}").c_str(),
@@ -107,7 +108,7 @@ void draw_selected_entity(sim::LevelSim const& level, sim::EntityId id) {
             } else {
                 auto const destination{
                     vector_at(fighters.view_desired_move_locations().resolve(), handle.index())};
-                draw_xyz("Destination (cm)", Vector3d{destination});
+                draw_xyz("Destination (cm)", destination);
             }
             if (instruction.kind() == sim::tasks::InstructionKind::Kill) {
                 draw_destination_target(tables, instruction.kill());
@@ -152,7 +153,7 @@ void draw_selected_entity(sim::LevelSim const& level, sim::EntityId id) {
         case sim::EntityType::Transport: {
             auto const quantity{economy.cargo_quantity(id)};
             auto const capacity{economy.settings().hauler_capacity};
-            if (auto const destination{economy.transport_destination(id, position)}) {
+            if (auto const destination{economy.transport_destination(id, Vector3d{position})}) {
                 auto const target{destination->entity};
                 auto const delivering{quantity > 0 &&
                                       target.entity_type() != sim::EntityType::ResourceDeposit};

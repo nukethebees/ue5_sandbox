@@ -360,7 +360,7 @@ TEST(WorldlessSpaceGameSimulation, CollisionUniformGridContainsAllAuthoredEntity
         auto const id{expected_ids[entity_type]};
         auto const& tables{simulation.entity_tables()};
         ASSERT_TRUE(tables.lookups.has_live_handle(id)) << to_string(entity_type);
-        auto const entity_location{Vector3f{tables.locations.const_view(entity_type)[id]}};
+        auto const entity_location{tables.locations.const_view(entity_type)[id]};
         auto const local_aabb_centre{entity_aabbs.centre(id.entity_type())};
         auto const half_extents{entity_aabbs.half_extents(id.entity_type())};
         auto const world_aabb_centre{entity_location + local_aabb_centre};
@@ -882,7 +882,7 @@ TEST(WorldlessSpaceGameSimulation, CollisionUniformGridRebuildLifecycle) {
         TraceFixture authoritative{initial_locations, aabb_half_extents};
         auto owner{authoritative.owners.capitals.view()};
         authoritative.owners.entity_tables.locations.view<EntityType::CapitalShip>().set(
-            owner.entity_ids()[0], Vector3d{moved_location});
+            owner.entity_ids()[0], moved_location);
         check_traces(authoritative, initial_cases);
         authoritative.owners.rebuild(authoritative.grid, authoritative.aabbs);
         std::array<ExpectedTrace, 1> const owner_cases{{

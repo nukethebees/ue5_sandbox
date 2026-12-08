@@ -97,7 +97,7 @@ TEST(SpinnerSpawning, RepeatedAppendsPreserveRowsAndCooldowns) {
         EXPECT_NEAR(
             yaws[source_index], to_rotator(orientations[entities.entity_ids()[i]]).yaw, 0.0001);
         ASSERT_EQ((fire_points[source_index]), (entities.next_fire_point_indices()[i]));
-        EXPECT_EQ(Vector3d{locations.const_view()[source_index]},
+        EXPECT_EQ(locations.const_view()[source_index],
                   tables.locations.const_view<EntityType::TubeSpinner>()[entities.entity_ids()[i]]);
         ASSERT_TRUE((ledger.is_valid_unique_id(entities.entity_ids()[i])));
         for (std::uint32_t j{}; j < i; ++j) {
@@ -116,7 +116,7 @@ TEST(SpinnerSpawning, RepeatedAppendsPreserveRowsAndCooldowns) {
         EXPECT_NEAR(
             yaws[i % 3], to_rotator(orientations[rotated_entities.entity_ids()[i]]).yaw, 0.0001);
     }
-    integrate_motion(tables, clock.tick_period());
+    integrate_motion(tables, static_cast<float>(clock.tick_period()));
     for (std::uint32_t i{}; i < count; ++i) {
         EXPECT_NEAR(yaws[i % 3] + 5.f,
                     to_rotator(orientations[rotated_entities.entity_ids()[i]]).yaw,

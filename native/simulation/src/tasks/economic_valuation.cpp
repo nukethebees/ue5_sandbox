@@ -104,7 +104,7 @@ struct PowerFeeds {
 
             // Each shortest feed carries an equal share. Every path crosses the node's own cell.
             auto const paths{static_cast<float>(std::max<std::size_t>(1, feeds.size()))};
-            if (auto const cell{grid.cell_index(positions[node])}) {
+            if (auto const cell{grid.cell_index(Vector3d{positions[node]})}) {
                 upstream.at(*cell) = paths;
             }
             auto& cache{cells[node.index()]};
@@ -256,7 +256,7 @@ auto value_economy(LevelReadAccess level,
         auto const rate{60. * settings.factory_points / settings.production_period};
         for (auto const& factory : factories) {
             if (economy.powered(factory.id)) {
-                add_powered_asset(factory_positions[factory.id],
+                add_powered_asset(Vector3d{factory_positions[factory.id]},
                                   feeds.factory_nodes[factory.id.index()]);
                 add_income(factory.team, rate, {}, std::dynamic_extent);
             }
@@ -291,12 +291,12 @@ auto value_economy(LevelReadAccess level,
         if (mines_deposit) {
             add_asset(route.pickup_position);
         } else {
-            add_powered_asset(dock_positions[route.producer],
+            add_powered_asset(Vector3d{dock_positions[route.producer]},
                               feeds.resource_nodes[route.producer.index()]);
         }
         auto const rate{60. * points / period};
-        auto const hauler_cell{add_asset(hauler_positions[route.hauler])};
-        add_powered_asset(dock_positions[route.consumer],
+        auto const hauler_cell{add_asset(Vector3d{hauler_positions[route.hauler]})};
+        add_powered_asset(Vector3d{dock_positions[route.consumer]},
                           feeds.resource_nodes[route.consumer.index()]);
         add_income(team, rate, route.hauler, hauler_cell);
     }
@@ -306,7 +306,7 @@ auto value_economy(LevelReadAccess level,
     for (auto const& ship : haulers) {
         auto const source{economy.cargo_source(ship.id)};
         if (source.is_valid() && source.entity_type() == EntityType::ResourceDeposit) {
-            if (auto const cell{grid.cell_index(hauler_positions[ship.id])}) {
+            if (auto const cell{grid.cell_index(Vector3d{hauler_positions[ship.id]})}) {
                 auto const force{settings.building_guard_force *
                                  (static_cast<float>(economy.shipment_value(ship.id)) / 60.f)};
                 add_demand(ship.team, *cell, force, ship.id);

@@ -8,9 +8,9 @@
 
 HWY_BEFORE_NAMESPACE();
 namespace ioj::sim::motion {
-void advance_avx2(std::span<double> positions, std::span<double const> velocities, double dt) {
+void advance_avx2(std::span<float> positions, std::span<float const> velocities, float dt) {
     namespace hn = hwy::HWY_NAMESPACE;
-    constexpr hn::ScalableTag<double> lanes{};
+    constexpr hn::ScalableTag<float> lanes{};
     auto const step{hn::Set(lanes, dt)};
     auto const width{hn::Lanes(lanes)};
     auto const count{positions.size()};

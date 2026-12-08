@@ -81,9 +81,9 @@ void Sim::initialise(PlayerSpawnData const& spawn,
 
     SANDBOX_PROFILE_SCOPE("PlayerShipSim::initialise");
 
-    tables.locations.initialise(unique_entity_id, spawn.transform.location);
+    tables.locations.initialise(unique_entity_id, Vector3f{spawn.transform.location});
     tables.velocities.initialise(unique_entity_id);
-    tables.orientations.initialise(unique_entity_id, spawn.transform.rotation);
+    tables.orientations.initialise(unique_entity_id, Quaternion4f{spawn.transform.rotation});
     resources_.thrust_energy = config_.thrust_energy_max;
     controller_ = {};
     controller_.roll_angle = static_cast<float>(spawn.transform.rotator().roll);
@@ -238,9 +238,10 @@ void Sim::apply_movement(ActionInputs const inputs) {
         }
     }
 
-    tables_.velocities.view<EntityType::PlayerShip>().set(unique_entity_id,
-                                                          planned_state_.physical.velocity);
-    tables_.orientations.plan(unique_entity_id, planned_state_.physical.transform.rotation);
+    tables_.velocities.view<EntityType::PlayerShip>().set(
+        unique_entity_id, Vector3f{planned_state_.physical.velocity});
+    tables_.orientations.plan(unique_entity_id,
+                              Quaternion4f{planned_state_.physical.transform.rotation});
     resources_ = planned_state_.resources;
     presentation_ = planned_state_.presentation;
     controller_ = planned_state_.controller;
@@ -464,7 +465,7 @@ auto Sim::press_missile(ordnance::Sim& ordnance_sim) -> std::optional<ordnance::
         .muzzle = get_middle_socket(),
         .team = team,
         .inherited_velocity =
-            Vector3f{tables_.velocities.const_view<EntityType::PlayerShip>()[unique_entity_id]},
+            tables_.velocities.const_view<EntityType::PlayerShip>()[unique_entity_id],
     };
 }
 
@@ -581,10 +582,11 @@ auto Sim::get_middle_socket() const -> Transform3d {
 }
 
 auto Sim::physical_state() const noexcept -> PhysicalMovementState {
-    return {{tables_.orientations.const_view<EntityType::PlayerShip>()[unique_entity_id],
-             tables_.locations.const_view<EntityType::PlayerShip>()[unique_entity_id],
-             scale_},
-            tables_.velocities.const_view<EntityType::PlayerShip>()[unique_entity_id]};
+    return {
+        {Quaternion4d{tables_.orientations.const_view<EntityType::PlayerShip>()[unique_entity_id]},
+         Vector3d{tables_.locations.const_view<EntityType::PlayerShip>()[unique_entity_id]},
+         scale_},
+        Vector3d{tables_.velocities.const_view<EntityType::PlayerShip>()[unique_entity_id]}};
 }
 auto Sim::laser_effective_range() const noexcept -> float {
     return config_.laser.max_distance;

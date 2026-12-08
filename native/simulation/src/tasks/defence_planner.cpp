@@ -45,7 +45,7 @@ void adjust_present_squad(InfluenceGrid const& grid,
                           LocationTable::const_view_type locations,
                           float force) {
     for (auto const member : squad.live_members()) {
-        if (auto const source{grid.cell_index(locations[member])}) {
+        if (auto const source{grid.cell_index(Vector3d{locations[member]})}) {
             adjust_force(grid, deficits, *source, force);
         }
     }
@@ -57,7 +57,7 @@ auto present_force(InfluenceGrid const& grid,
                    std::size_t target) -> float {
     float force{};
     for (auto const member : squad.live_members()) {
-        if (auto const source{grid.cell_index(locations[member])}) {
+        if (auto const source{grid.cell_index(Vector3d{locations[member]})}) {
             force += fighter_force * grid.contribution_weight(*source, target);
         }
     }

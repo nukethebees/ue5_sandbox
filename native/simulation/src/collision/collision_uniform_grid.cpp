@@ -219,12 +219,8 @@ void CollisionUniformGrid::rebuild_entity_grid(EntityAABBs const& entity_aabbs,
             auto const building{type == EntityType::ResourceBuilding
                                     ? entities.resource_buildings[row].resource_building_mode
                                     : ResourceBuildingMode::Consumer};
-            auto const bounds{make_entity_world_bounds(entity_aabbs,
-                                                       type,
-                                                       Vector3f{locations[id]},
-                                                       Quaternion4f{rotations[id]},
-                                                       mode,
-                                                       building)};
+            auto const bounds{make_entity_world_bounds(
+                entity_aabbs, type, locations[id], rotations[id], mode, building)};
             write_entity_bounds(output, output_row++, id, bounds);
         }
     }

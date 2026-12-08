@@ -259,7 +259,7 @@ auto plan_repairs(TaskAllocationContext const ctx, std::span<KillTarget const> c
     do {
         assigned = false;
         for (auto const& capital : capitals) {
-            auto const position{capital_positions[capital.id]};
+            Vector3d const position{capital_positions[capital.id]};
             RepairAssignment* nearest{};
             auto best_distance{std::numeric_limits<double>::infinity()};
             for (auto& candidate : assignments) {
@@ -267,7 +267,8 @@ auto plan_repairs(TaskAllocationContext const ctx, std::span<KillTarget const> c
                     continue;
                 }
 
-                auto const distance{size_squared(craft_positions[candidate.craft] - position)};
+                auto const distance{
+                    size_squared(Vector3d{craft_positions[candidate.craft]} - position)};
                 if (distance < best_distance) {
                     // Discovery visits craft in stable ID order, breaking equal-distance ties.
                     nearest = &candidate;
@@ -434,7 +435,7 @@ void plan_missile_orders(TaskAllocationContext ctx,
             auto const multiplier{scripted ? 1.
                                            : aggression_multipliers[platform.team, target.owner]};
             auto const priority{static_cast<double>(value) * multiplier};
-            auto const position{locations.const_view(target.id.entity_type())[target.id]};
+            Vector3d const position{locations.const_view(target.id.entity_type())[target.id]};
             auto const distance{size_squared(position - platform.position)};
             if (distance <= platform.range_squared &&
                 ((scripted && !best_is_scripted) || priority > best_priority ||
@@ -604,7 +605,8 @@ auto scan_guard_threats(TaskAllocationContext ctx,
                     continue;
             }
 
-            auto const distance{size_squared(tables.locations.const_view(type)[id] - site.centre)};
+            Vector3d const position{tables.locations.const_view(type)[id]};
+            auto const distance{size_squared(position - site.centre)};
             if (distance > best_distance ||
                 (distance == best_distance && (!nearest || !(id < nearest->id)))) {
                 continue;
@@ -640,7 +642,8 @@ auto build_guard_worklists(TaskAllocationContext ctx,
     auto const issued{ctx.level.entity_ledger().issued_counts()[EntityType::Transport]};
     std::pmr::vector<std::size_t> hauler_cells(issued, std::dynamic_extent, &ctx.scratch_resource);
     for (auto const id : haulers) {
-        hauler_cells[id.index()] = grid.cell_index(positions[id]).value_or(std::dynamic_extent);
+        hauler_cells[id.index()] =
+            grid.cell_index(Vector3d{positions[id]}).value_or(std::dynamic_extent);
     }
 
     for (std::size_t i{}; i < squads.size(); ++i) {
@@ -948,7 +951,7 @@ void plan_ordinary_fronts(TeamArray<TeamAttackWork>& work,
     for (std::size_t i{}; i < objective_count; ++i) {
         auto const id{objectives[i].id};
         auto const position{id.entity.is_valid()
-                                ? locations.const_view(id.entity.entity_type())[id.entity]
+                                ? Vector3d{locations.const_view(id.entity.entity_type())[id.entity]}
                                 : squads[id.squad].centre};
         members.push_back({attack_region(position, width), i, position});
     }
@@ -1138,7 +1141,7 @@ auto select_member(KillObjective const& objective,
             continue;
         }
 
-        auto const distance{size_squared(locations[member->id] - attackers.centre)};
+        auto const distance{size_squared(Vector3d{locations[member->id]} - attackers.centre)};
         if (value > best_value ||
             (value == best_value &&
              (distance < best_distance || (distance == best_distance && member->id < best->id)))) {
@@ -1400,8 +1403,8 @@ void TaskManager::allocate(TaskAllocationContext const ctx) {
             auto task{selected[index] ? selected[index]->tasks[squad.team] : TaskId{0}};
             if (selected[index] && !guards[index].threat) {
                 auto const target{selected[index]->id};
-                task = attack_task(
-                    flank, squad, target, locations.const_view(target.entity_type())[target], task);
+                Vector3d const position{locations.const_view(target.entity_type())[target]};
+                task = attack_task(flank, squad, target, position, task);
             } else {
                 flank.target = {};
                 if (!selected[index] && guards[index].cell != std::dynamic_extent) {

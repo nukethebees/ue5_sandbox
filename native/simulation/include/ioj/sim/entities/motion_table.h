@@ -23,12 +23,17 @@ enum class MotionField { Location, Velocity, Orientation };
 
 template <typename Scalar, std::size_t N>
 struct MotionView {
-    using Value = std::conditional_t<N == 4, Quaternion4d, Vector3d>;
+    using Value = std::conditional_t<N == 4, Quaternion4f, Vector3f>;
 
-    [[nodiscard]] auto operator[](EntityId id) const -> Value const {
+    [[nodiscard]] auto row_for(EntityId id) const -> std::uint32_t {
         assert(id.entity_type() == type && id.index() < rows.size());
         auto const row{rows[id.index()]};
         assert(row < columns[0].size());
+        return row;
+    }
+
+    [[nodiscard]] auto operator[](EntityId id) const -> Value {
+        auto const row{row_for(id)};
         Value result{};
         for (std::size_t axis{}; axis < N; ++axis) {
             result[axis] = columns[axis][row];
@@ -39,11 +44,9 @@ struct MotionView {
     void set(EntityId id, Value value) const
         requires (!std::is_const_v<Scalar>)
     {
-        assert(id.entity_type() == type && id.index() < rows.size());
-        auto const row{rows[id.index()]};
-        assert(row < columns[0].size());
+        auto const row{row_for(id)};
         for (std::size_t axis{}; axis < N; ++axis) {
-            columns[axis][row] = static_cast<Scalar>(value[axis]);
+            columns[axis][row] = value[axis];
         }
     }
 
@@ -55,8 +58,7 @@ struct MotionView {
 template <MotionField Field>
 class MotionTable : public EntityTableOperations {
     static constexpr std::size_t components{Field == MotionField::Orientation ? 4 : 3};
-    using Scalar = std::conditional_t<Field == MotionField::Orientation, float, double>;
-    using Column = std::pmr::vector<Scalar>;
+    using Column = std::pmr::vector<float>;
 
     struct Storage {
         explicit Storage(std::pmr::memory_resource& memory)
@@ -69,8 +71,7 @@ class MotionTable : public EntityTableOperations {
                 } else {
                     return std::array{Column{&memory}, Column{&memory}, Column{&memory}};
                 }
-            }()}
-            , projection{memory} {}
+            }()} {}
 
         auto columns(this auto& self) {
             std::array<decltype(std::span{self.values.front()}), components> result;
@@ -83,12 +84,11 @@ class MotionTable : public EntityTableOperations {
         std::pmr::vector<EntityId> ids;
         std::pmr::vector<std::uint32_t> row_for_slot;
         std::array<Column, components> values;
-        Vectors3f projection;
     };
 
   public:
-    using view_type = MotionView<Scalar, components>;
-    using const_view_type = MotionView<Scalar const, components>;
+    using view_type = MotionView<float, components>;
+    using const_view_type = MotionView<float const, components>;
     using Value = typename view_type::Value;
 
     explicit MotionTable(std::pmr::memory_resource& memory)
@@ -108,11 +108,11 @@ class MotionTable : public EntityTableOperations {
         store.row_for_slot.push_back(static_cast<std::uint32_t>(store.ids.size()));
         store.ids.push_back(id);
         for (std::size_t axis{}; axis < components; ++axis) {
-            store.values[axis].push_back(static_cast<Scalar>(value[axis]));
+            store.values[axis].push_back(value[axis]);
         }
     }
 
-    // Apply the owner's swap removals before publishing the float projection.
+    // Keep motion rows in the same order as the owner's live entities after swap removal.
     void gather(EntityType type, std::span<EntityId const> ids) {
         auto& store{storage_[type]};
         auto const count{static_cast<std::uint32_t>(ids.size())};
@@ -138,23 +138,22 @@ class MotionTable : public EntityTableOperations {
                 column.resize(count);
             }
         }
-
-        if constexpr (Field != MotionField::Orientation) {
-            store.projection.set_num(count);
-            auto const out{store.projection.view().resolve()};
-            for (std::uint32_t row{}; row < count; ++row) {
-                out.set(row,
-                        Vector3f{store.values[0][row], store.values[1][row], store.values[2][row]});
-            }
-        }
     }
 
     auto rows(EntityType type) const {
+        auto const columns{storage_[type].columns()};
         if constexpr (Field == MotionField::Orientation) {
-            return storage_[type].columns();
+            return columns;
         } else {
-            return storage_[type].projection.const_view().resolve();
+            return vectors3f::ConstView{columns[0], columns[1], columns[2]};
         }
+    }
+
+    auto mutable_rows(EntityType type)
+        requires (Field == MotionField::Velocity)
+    {
+        auto const columns{storage_[type].columns()};
+        return vectors3f::View{columns[0], columns[1], columns[2]};
     }
 
   private:
@@ -173,34 +172,49 @@ using LocationTable = MotionTable<MotionField::Location>;
 using VelocityTable = MotionTable<MotionField::Velocity>;
 class OrientationTable : public MotionTable<MotionField::Orientation> {
     using Base = MotionTable<MotionField::Orientation>;
+    struct Planned {
+        explicit Planned(std::pmr::memory_resource& memory)
+            : rows{&memory}
+            , rotations{&memory} {}
+        std::pmr::vector<std::uint32_t> rows;
+        std::pmr::vector<Quaternion4f> rotations;
+    };
   public:
     explicit OrientationTable(std::pmr::memory_resource& memory)
         : Base{memory}
-        , planned_ids_{&memory}
-        , planned_rotations_{&memory} {}
+        , planned_{make_enum_array<EntityType>([&memory] { return Planned{memory}; })} {}
 
-    void plan(EntityId id, Quaternion4d rotation) {
-        planned_ids_.push_back(id);
-        planned_rotations_.emplace_back(rotation);
+    void plan(EntityId id, Quaternion4f rotation) {
+        auto const type{id.entity_type()};
+        plan_row(type, const_view(type).row_for(id), rotation);
+    }
+
+    // Rows stay stable from Action through the motion commit, before Resolution removes entities.
+    void plan_row(EntityType type, std::uint32_t row, Quaternion4f rotation) {
+        planned_[type].rows.push_back(row);
+        planned_[type].rotations.push_back(rotation);
     }
 
     void commit_planned() {
-        auto const count{planned_ids_.size()};
-        for (std::size_t row{}; row < count; ++row) {
-            auto const id{planned_ids_[row]};
-            static_cast<Base&>(*this)
-                .view(id.entity_type())
-                .set(id, Quaternion4d{planned_rotations_[row]});
+        for (auto const type : EnumTraits<EntityType>::values) {
+            auto& batch{planned_[type]};
+            auto const columns{view(type).columns};
+            auto const count{batch.rows.size()};
+            for (std::size_t i{}; i < count; ++i) {
+                auto const row{batch.rows[i]};
+                for (std::size_t axis{}; axis < 4; ++axis) {
+                    columns[axis][row] = batch.rotations[i][axis];
+                }
+            }
+            batch.rows.clear();
+            batch.rotations.clear();
         }
-        planned_ids_.clear();
-        planned_rotations_.clear();
     }
 
   private:
     using Base::view;
-    std::pmr::vector<EntityId> planned_ids_;
-    std::pmr::vector<Quaternion4f> planned_rotations_;
+    EnumArray<Planned, EntityType> planned_;
 };
 
-void integrate_motion(EntityTables& tables, double dt);
+void integrate_motion(EntityTables& tables, float dt);
 }

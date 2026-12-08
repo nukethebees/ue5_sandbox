@@ -2,6 +2,7 @@
 
 #include <ioj/column_math.h>
 #include <ioj/levels/collision_grid_geometry.h>
+#include <ioj/rotator3d.h>
 #include <ioj/rotator_math.h>
 #include <ioj/sim/batch_operations.h>
 #include <ioj/sim/collision/entity_world_bounds.h>
@@ -59,28 +60,28 @@ void Sim::apply_movement(ActionInputs inputs) {
     auto const half_size{collision::grid_half_size(inputs.grid)};
     // The grid rebuild rounds the translated hull centre and its extents separately to float.
     auto const inset{half_size * (4.f * std::numeric_limits<float>::epsilon())};
-    auto const dt{static_cast<double>(inputs.dt)};
-    auto const step{inputs.cohesion.speed() * dt};
+    auto const dt{inputs.dt};
+    auto const step{static_cast<float>(inputs.cohesion.speed()) * dt};
     auto const count{rows.num()};
     for (std::uint32_t row{}; row < count; ++row) {
         auto const id{ids[row]};
         auto const location{locations[id]};
         auto const velocity{velocities[id]};
         auto const goal{inputs.cohesion.goal(id)};
-        if (goal && (*goal == location || step <= 0.)) {
+        if (goal && (Vector3f{*goal} == location || step <= 0.f)) {
             velocities.set(id, {});
             continue;
         }
-        if (!goal && velocity == Vector3d{}) {
+        if (!goal && velocity == Vector3f{}) {
             continue;
         }
 
         auto const orientation{orientations[id]};
         auto const hull{collision::make_entity_world_bounds(
-            inputs.local_bounds, EntityType::CapitalShip, {}, Quaternion4f{orientation})};
-        auto const lower{component_min(location, Vector3d{-half_size - hull.min + inset})};
-        auto const upper{component_max(location, Vector3d{half_size - hull.max - inset})};
-        auto const destination{goal.value_or(location + velocity * dt)};
+            inputs.local_bounds, EntityType::CapitalShip, {}, orientation)};
+        auto const lower{component_min(location, -half_size - hull.min + inset)};
+        auto const upper{component_max(location, half_size - hull.max - inset)};
+        auto const destination{goal ? Vector3f{*goal} : location + velocity * dt};
         auto const bounded_goal{clamped(destination, lower, upper)};
         auto const next{goal ? move_towards(location, bounded_goal, step) : bounded_goal};
         if (goal || next != destination) {
@@ -91,12 +92,8 @@ void Sim::apply_movement(ActionInputs inputs) {
         }
 
         inputs.overlap_candidates.push_back(id);
-        inputs.changes.add(EntityFrameChangeKind::Move,
-                           row,
-                           Vector3f{next},
-                           Rotator3f{to_rotator(orientation)},
-                           teams[row],
-                           id);
+        inputs.changes.add(
+            EntityFrameChangeKind::Move, row, next, to_rotator(orientation), teams[row], id);
     }
 }
 
@@ -165,11 +162,10 @@ auto Sim::register_ships(LevelCapitalSpawnEvents::CompactConstView const spawn_d
     auto const entity_ids{entities.entity_ids()};
     for (std::uint32_t i{}; i < n_to_add; ++i) {
         auto const index{first_new_index + i};
-        context.tables.locations.initialise(entity_ids[index], Vector3d{locations[i]});
+        context.tables.locations.initialise(entity_ids[index], locations[i]);
         context.tables.velocities.initialise(entity_ids[index]);
         auto const rotation{rotation_at(rotations, i)};
-        context.tables.orientations.initialise(entity_ids[index],
-                                               Quaternion4d{to_quaternion(rotation)});
+        context.tables.orientations.initialise(entity_ids[index], to_quaternion(rotation));
         changes.add(EntityFrameChangeKind::Spawn,
                     index,
                     locations[i],

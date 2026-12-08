@@ -60,7 +60,7 @@ struct Sim {
     void think(float dt);
     void apply_movement(ActionInputs const inputs);
     void generate_fire_commands(ThinkingInputs const inputs);
-    void materialize_fire_commands(ActionInputs const inputs, Quaternion4d delta);
+    void materialize_fire_commands(ActionInputs const inputs, Quaternion4f delta);
 
     /* **************************************** */
     // Spawning

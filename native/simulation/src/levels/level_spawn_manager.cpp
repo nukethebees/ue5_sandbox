@@ -183,7 +183,7 @@ void LevelSpawnManager::queue_fighter_spawns(
             continue;
         }
 
-        auto const rotation{Rotator3f{to_rotator(rotations[source.capital_id])}};
+        auto const rotation{to_rotator(rotations[source.capital_id])};
         carrier_launches_.push_back(
             {team,
              source.capital_id,

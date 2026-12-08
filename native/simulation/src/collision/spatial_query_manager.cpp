@@ -496,7 +496,7 @@ void SpatialQueryManager::copy_entity_locations(EntityLookupTables const& lookup
         for (auto index{runs.offsets[run]}; index < end; ++index) {
             auto const row{order[index]};
             if (handles[row].is_valid()) {
-                output.set(row, Vector3f{locations[ids[row]]});
+                output.set(row, locations[ids[row]]);
             }
         }
     }
@@ -527,9 +527,9 @@ void SpatialQueryManager::copy_entity_motion(EntityLookupTables const& lookups,
             auto const row{order[index]};
             auto const handle{handles[row]};
             if (handle.is_valid()) {
-                output_locations.set(row, Vector3f{locations[ids[row]]});
+                output_locations.set(row, locations[ids[row]]);
                 if (moving) {
-                    output_velocities.set(row, Vector3f{velocities[ids[row]]});
+                    output_velocities.set(row, velocities[ids[row]]);
                 }
             }
         }

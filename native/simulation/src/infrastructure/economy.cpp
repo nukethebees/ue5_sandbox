@@ -353,8 +353,8 @@ void Economy::rebuild_power(LevelReadAccess level, beams::EnergyBeams& energy_be
         auto const sockets{is_generator ? generator_sockets_ : relay_sockets_};
         auto const location{node_locations[node.id]};
         auto const orientation{node_orientations[node.id]};
-        node_inputs_[i] = Vector3f{location + rotate_vector(orientation, Vector3d{sockets.in})};
-        node_outputs_[i] = Vector3f{location + rotate_vector(orientation, Vector3d{sockets.out})};
+        node_inputs_[i] = location + rotate_vector(orientation, sockets.in);
+        node_outputs_[i] = location + rotate_vector(orientation, sockets.out);
         if (is_generator) {
             economy_detail::set(reached_, i);
         }
@@ -411,9 +411,8 @@ void Economy::rebuild_power(LevelReadAccess level, beams::EnergyBeams& energy_be
         }
     }
 
-    auto const supply = [&](EntityId id, Team team, Quaternion4d rotation, Vector3d location) {
-        auto const end{
-            Vector3f{location + rotate_vector(rotation, Vector3d{sockets_[id.entity_type()]})}};
+    auto const supply = [&](EntityId id, Team team, Quaternion4f rotation, Vector3f location) {
+        auto const end{location + rotate_vector(rotation, sockets_[id.entity_type()])};
         std::size_t nearest{count};
         auto best_distance{std::numeric_limits<float>::infinity()};
         for (std::size_t i{}; i < count; ++i) {
@@ -444,10 +443,8 @@ void Economy::rebuild_power(LevelReadAccess level, beams::EnergyBeams& energy_be
     }
     auto const platform_positions{tables.locations.const_view(EntityType::MissilePlatform)};
     for (auto const& entity : storage.rows(EntityType::MissilePlatform)) {
-        supply(entity.id,
-               entity.team,
-               Quaternion4d{to_quaternion(entity.rotation)},
-               platform_positions[entity.id]);
+        supply(
+            entity.id, entity.team, to_quaternion(entity.rotation), platform_positions[entity.id]);
     }
     auto const turrets{level.turrets().get_entities()};
     auto const ids{turrets.entity_ids()};
@@ -512,7 +509,7 @@ void Economy::match_buildings(LevelReadAccess level) {
         }
 
         auto& dock{docks_[id.index()]};
-        dock.position = positions[id] + rotate_vector(orientations[id], Vector3d{dock_});
+        dock.position = Vector3d{positions[id] + rotate_vector(orientations[id], dock_)};
         dock.resource_type = building.resource_type;
         if (building.resource_building_mode == ResourceBuildingMode::Consumer) {
             consumers_[building.team, building.resource_type].push_back(id);
@@ -544,9 +541,10 @@ void Economy::match_buildings(LevelReadAccess level) {
 
     auto const deposit_positions{tables.locations.const_view(EntityType::ResourceDeposit)};
     for (auto const& deposit : level.infrastructure().rows(EntityType::ResourceDeposit)) {
-        deposit_positions_[deposit.id.index()] = deposit_positions[deposit.id];
+        auto const position{Vector3d{deposit_positions[deposit.id]}};
+        deposit_positions_[deposit.id.index()] = position;
         for (auto const team : EnumTraits<Team>::values) {
-            add_source(deposit.id, deposit.resource_type, deposit_positions[deposit.id], team);
+            add_source(deposit.id, deposit.resource_type, position, team);
         }
     }
     for (auto& producers : matched_producers_) {
@@ -624,7 +622,7 @@ void Economy::allocate_transports(LevelReadAccess level) {
                     if (ship.team != team || route.producer.is_valid() || !can_work(route, team)) {
                         continue;
                     }
-                    auto const distance{size_squared(source.position - origins[ship.id])};
+                    auto const distance{size_squared(source.position - Vector3d{origins[ship.id]})};
                     if (distance < best || (distance == best && ship.id < nearest)) {
                         best = distance;
                         nearest = ship.id;
@@ -644,7 +642,7 @@ void Economy::allocate_transports(LevelReadAccess level) {
             auto const& source{*std::ranges::find(sources, route.producer, &TradeSource::id)};
             auto const& receiver{docks_[source.consumer.index()]};
             route.pickup_type = receiver.resource_type;
-            auto const origin{origins[ship.id]};
+            Vector3d const origin{origins[ship.id]};
             auto const deposit{source.id.entity_type() == EntityType::ResourceDeposit};
             auto const pickup_position{deposit ? deposit_approach(source.position, origin)
                                                : source.position};
@@ -670,7 +668,8 @@ void Economy::allocate_transports(LevelReadAccess level) {
         if (!route.cargo_source.is_valid()) {
             route.consumer = {};
         } else if (!route.consumer.is_valid() || !powered(route.consumer)) {
-            route.consumer = nearest_consumer(ship.team, route.cargo_type, origins[ship.id]);
+            route.consumer =
+                nearest_consumer(ship.team, route.cargo_type, Vector3d{origins[ship.id]});
         }
     }
 }
@@ -686,20 +685,19 @@ void Economy::run_transports(LevelReadAccess level,
         auto& route{routes_[ship.id.index()]};
         velocities.set(ship.id, {});
         auto const origin{origins[ship.id]};
-        auto const destination{transport_destination(ship.id, origin)};
+        auto const destination{transport_destination(ship.id, Vector3d{origin})};
         if (!destination) {
             continue;
         }
 
         auto const target{destination->entity};
-        auto const delta{destination->position - origin};
+        auto const delta{Vector3f{destination->position} - origin};
         auto const distance{size(delta)};
-        if (distance > destination->arrival_range + 0.0001) {
-            auto const speed{std::min<double>(settings_.transport_speed,
-                                              (distance - destination->arrival_range) / dt)};
+        auto const arrival_range{static_cast<float>(destination->arrival_range)};
+        if (distance > arrival_range + 0.0001f) {
+            auto const speed{std::min(settings_.transport_speed, (distance - arrival_range) / dt)};
             velocities.set(ship.id, delta * (speed / distance));
-            tables.orientations.plan(
-                ship.id, Quaternion4d{to_quaternion(direction_to_rotation(Vector3f{delta}))});
+            tables.orientations.plan(ship.id, to_quaternion(direction_to_rotation(delta)));
             continue;
         }
         if (target.entity_type() == EntityType::ResourceDeposit) {

@@ -69,7 +69,7 @@ void Sim::generate_fire_commands(ThinkingInputs const inputs) {
 void Sim::apply_movement(ActionInputs const inputs) {
     SANDBOX_PROFILE_SCOPE("spinners::Sim::apply_movement");
     auto const orientations{tables_.orientations.const_view<EntityType::TubeSpinner>()};
-    auto const delta{to_quaternion(Rotator3d{0., planned_yaw_delta_, 0.})};
+    auto const delta{to_quaternion(Rotator3f{0.f, planned_yaw_delta_, 0.f})};
     for (auto const id : entities_.const_view().entity_ids()) {
         tables_.orientations.plan(id, normalized(orientations[id] * delta));
     }
@@ -112,9 +112,9 @@ auto Sim::spawn_instances(vectors3f::ConstView const new_locations,
     context.ledger.record_spawns(EntityType::TubeSpinner, Team::White, Health{1}, entity_ids);
 
     for (std::uint32_t i{}; i < n; ++i) {
-        context.tables.locations.initialise(entity_ids[i], Vector3d{new_locations[i]});
+        context.tables.locations.initialise(entity_ids[i], new_locations[i]);
         context.tables.orientations.initialise(entity_ids[i],
-                                               to_quaternion(Rotator3d{0., new_yaws[i], 0.}));
+                                               to_quaternion(Rotator3f{0.f, new_yaws[i], 0.f}));
     }
     return entity_ids;
 }
@@ -140,7 +140,7 @@ void Sim::fire_lasers(ThinkingInputs const inputs) {
         }
     }
 }
-void Sim::materialize_fire_commands(ActionInputs const inputs, Quaternion4d const delta) {
+void Sim::materialize_fire_commands(ActionInputs const inputs, Quaternion4f const delta) {
     auto const entity_columns{entities_.view()};
     auto const ready_count{static_cast<std::uint32_t>(inputs.pending_fire_indices.size())};
     auto const fire_point_count{static_cast<std::uint32_t>(config_.fire_point_offsets.size())};
@@ -167,7 +167,7 @@ void Sim::materialize_fire_commands(ActionInputs const inputs, Quaternion4d cons
                static_cast<std::uint32_t>(next_fire_point) < fire_point_count);
         auto const& fire_point{
             config_.fire_point_offsets[static_cast<std::size_t>(next_fire_point)]};
-        auto const orientation{Quaternion4f{normalized(orientations[entity_ids[element]] * delta)}};
+        auto const orientation{normalized(orientations[entity_ids[element]] * delta)};
         auto const rotate_offset{
             [orientation](Vector3f const local) { return rotate_vector(orientation, local); }};
         set_vector(laser_locations,

@@ -124,11 +124,9 @@ auto Sim::register_turrets(LevelTurretSpawnEvents::CompactConstView const spawn_
                                   static_cast<std::size_t>(first_new_index), spawn_count));
     for (std::uint32_t i{}; i < n_to_add; ++i) {
         auto const index{first_new_index + i};
-        context.tables.locations.initialise(entities_entity_ids[index],
-                                            Vector3d{spawn_data_locations[i]});
+        context.tables.locations.initialise(entities_entity_ids[index], spawn_data_locations[i]);
         auto const rotation{rotation_at(spawn_data_rotations, i)};
-        context.tables.orientations.initialise(entities_entity_ids[index],
-                                               Quaternion4d{to_quaternion(rotation)});
+        context.tables.orientations.initialise(entities_entity_ids[index], to_quaternion(rotation));
         changes.add(EntityFrameChangeKind::Spawn,
                     index,
                     spawn_data_locations[i],

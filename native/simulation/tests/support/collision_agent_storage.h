@@ -27,8 +27,8 @@ struct CollisionAgentStorage {
         Health const health{health_value};
         EntityId id;
         ledger.record_spawns(type, team, health, {&id, 1});
-        entity_tables.locations.initialise(id, Vector3d{location});
-        entity_tables.orientations.initialise(id, Quaternion4d{to_quaternion(rotation)});
+        entity_tables.locations.initialise(id, location);
+        entity_tables.orientations.initialise(id, to_quaternion(rotation));
         if (VelocityTable::is_supported_type(type)) {
             entity_tables.velocities.initialise(id);
         }
@@ -83,8 +83,8 @@ struct CollisionAgentStorage {
         Health const health{health_value};
         auto const row{find_row(id)};
         assert(row != EntityInstanceHandle::invalid_value);
-        entity_tables.locations.view(id.entity_type()).set(id, Vector3d{location});
-        entity_tables.orientations.plan(id, Quaternion4d{to_quaternion(rotation)});
+        entity_tables.locations.view(id.entity_type()).set(id, location);
+        entity_tables.orientations.plan(id, to_quaternion(rotation));
         entity_tables.orientations.commit_planned();
         switch (id.entity_type()) {
             case EntityType::CapitalShip: {
@@ -292,9 +292,9 @@ inline auto observe_entity(CollisionAgentStorage const& owners, EntityId const i
         case EntityType::Missile:
             return {};
     }
-    return EntityObservation{Vector3f{owners.entity_tables.locations.const_view(type)[id]},
+    return EntityObservation{owners.entity_tables.locations.const_view(type)[id],
                              VelocityTable::is_supported_type(type)
-                                 ? Vector3f{owners.entity_tables.velocities.const_view(type)[id]}
+                                 ? owners.entity_tables.velocities.const_view(type)[id]
                                  : Vector3f{},
                              team,
                              is_damageable(type) ? owners.health_table.health(id) : Health{1},

@@ -5,7 +5,7 @@
 #include <hwy/targets.h>
 
 namespace ioj::sim {
-void integrate_motion(EntityTables& tables, double dt) {
+void integrate_motion(EntityTables& tables, float dt) {
     static bool const avx2{(hwy::SupportedTargets() & HWY_AVX2) != 0};
     for (auto type : {EntityType::PlayerShip,
                       EntityType::Fighter,

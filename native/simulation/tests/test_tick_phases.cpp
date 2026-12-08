@@ -215,7 +215,7 @@ TEST(TickPhases, CarrierSpawnIsDeferredAndClearsTheCarrier) {
     auto const parent{simulation.capital_ships().get_entities().entity_ids()[0]};
     auto const velocities{
         LevelSimTestAccess::velocities(simulation).view<EntityType::CapitalShip>()};
-    EXPECT_EQ(velocities[parent], Vector3d{});
+    EXPECT_EQ(velocities[parent], Vector3f{});
     velocities.set(parent, {200.0, 0.0, 0.0});
     simulation.start();
     simulation.advance(clk_period);

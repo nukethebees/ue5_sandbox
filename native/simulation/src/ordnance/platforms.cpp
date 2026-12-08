@@ -75,7 +75,7 @@ void MissilePlatforms::prepare(LevelReadAccess level, float dt) {
             }
         }
         if (state.phase == Phase::Ready) {
-            ready_.push_back({row.id, row.team, positions[row.id], range * range});
+            ready_.push_back({row.id, row.team, Vector3d{positions[row.id]}, range * range});
         }
     }
 }
@@ -112,8 +112,8 @@ void MissilePlatforms::aim_and_launch(LevelReadAccess level,
             state.target = {};
             continue;
         }
-        auto const position{positions[row.id]};
-        auto const destination{tables.locations.const_view(target.entity_type())[target]};
+        Vector3d const position{positions[row.id]};
+        Vector3d const destination{tables.locations.const_view(target.entity_type())[target]};
         auto const team{
             tables.lookups.for_type(target.entity_type()).entries()[target.index()].team()};
         if (!level.relationships().hostile(row.team, team) ||
@@ -123,14 +123,14 @@ void MissilePlatforms::aim_and_launch(LevelReadAccess level,
             continue;
         }
 
-        Transform3d base{.rotation = headings[row.id], .location = position};
+        Transform3d base{.rotation = Quaternion4d{headings[row.id]}, .location = position};
         auto muzzle{fire_socket_ * base};
         auto const delta{destination - muzzle.location};
         auto const distance{size(delta)};
         if (distance > 1.e-6) {
             base.rotation =
                 platform_detail::turn_towards(base.rotation, muzzle, delta / distance, max_angle);
-            tables.orientations.plan(row.id, base.rotation);
+            tables.orientations.plan(row.id, Quaternion4f{base.rotation});
             muzzle = fire_socket_ * base;
             auto const offset{destination - muzzle.location};
             if (dot(muzzle.forward(), offset) < tolerance * size(offset)) {

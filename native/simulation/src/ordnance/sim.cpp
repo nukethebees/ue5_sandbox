@@ -82,8 +82,8 @@ void Sim::guide_missiles(std::span<EntityId const> const ids,
     auto const velocities{tables.velocities.view<EntityType::Missile>()};
     auto const healths{tables.health.const_view<EntityType::Missile>()};
     auto const& bounds{spatial.local_entity_bounds()};
-    auto const finish_flight = [&](EntityId id, Vector3d position) {
-        detonate_missile(id, Vector3f{position});
+    auto const finish_flight = [&](EntityId id, Vector3f position) {
+        detonate_missile(id, position);
         damage.add(id, healths.health(id).value(), {});
     };
     for (auto const id : detonation_requests_) {
@@ -102,7 +102,7 @@ void Sim::guide_missiles(std::span<EntityId const> const ids,
 
         auto const start{positions[id]};
         auto const step{std::min(static_cast<double>(dt), flight.remaining)};
-        Vector3d end{};
+        Vector3f end{};
         Quaternion4f orientation{};
         bool reached_target{};
         if (auto const target{flight.target}; target.is_valid()) {
@@ -116,22 +116,23 @@ void Sim::guide_missiles(std::span<EntityId const> const ids,
             auto const delta{target_position - start};
             auto const distance{size(delta)};
             auto const direction{safe_normal(delta)};
-            auto const travel{std::min(step * settings_.missile_speed, distance)};
+            auto const travel{
+                std::min(static_cast<float>(step) * settings_.missile_speed, distance)};
             end = start + direction * travel;
             reached_target = travel >= distance;
-            orientation = to_quaternion(direction_to_rotation(Vector3f{direction}));
-            tables.orientations.plan(id, Quaternion4d{orientation});
+            orientation = to_quaternion(direction_to_rotation(direction));
+            tables.orientations.plan(id, orientation);
         } else {
-            end = start + Vector3d{flight.unguided_velocity} * step;
-            orientation = Quaternion4f{orientations[id]};
+            end = start + flight.unguided_velocity * static_cast<float>(step);
+            orientation = orientations[id];
         }
 
         auto const hull{
             collision::make_entity_world_bounds(bounds, EntityType::Missile, {}, orientation)};
         auto const centre{(hull.max + hull.min) * 0.5f};
         auto const extent{(hull.max - hull.min) * 0.5f};
-        starts_view.set(0, Vector3f{start} + centre);
-        ends_view.set(0, Vector3f{end} + centre);
+        starts_view.set(0, start + centre);
+        ends_view.set(0, end + centre);
         spatial.sweep_closest_aabbs(starts.const_view().resolve(),
                                     ends.const_view().resolve(),
                                     extent,
@@ -141,14 +142,14 @@ void Sim::guide_missiles(std::span<EntityId const> const ids,
                                     {&flight.launcher, 1});
         auto const hit{hit_view.hits()[0].value() != 0};
         if (hit) {
-            end = Vector3d{vector_at(hit_view.view_locations().resolve(), 0) - centre};
+            end = vector_at(hit_view.view_locations().resolve(), 0) - centre;
             auto const struck{hit_view.entities()[0]};
             if (struck.entity_type() == EntityType::Mine) {
                 contacts_.push_back({struck, flight.launcher});
             }
         }
 
-        velocities.set(id, (end - start) / static_cast<double>(dt));
+        velocities.set(id, (end - start) / dt);
         flight.remaining -= step;
         if (hit || reached_target || flight.remaining <= 0.) {
             finish_flight(id, end);
@@ -204,10 +205,9 @@ void Sim::resolve_blasts(SpatialQueryManager const& spatial,
         }
         triggered[handle.index()] = 1;
         detonated_mines.push_back(mine);
-        pending_.push_back(
-            {{Vector3f{mine_locations[mine]}, settings_.mine_radius, BlastKind::Mine},
-             instigator,
-             settings_.mine_damage});
+        pending_.push_back({{mine_locations[mine], settings_.mine_radius, BlastKind::Mine},
+                            instigator,
+                            settings_.mine_damage});
     };
 
     if (mine_count > 0) {

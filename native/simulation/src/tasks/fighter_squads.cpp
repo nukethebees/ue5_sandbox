@@ -81,7 +81,7 @@ void group_arrivals(std::pmr::vector<FighterSquad>& squads,
     for (auto index{first}; index < issued; ++index) {
         if (life[index] == LifeState::Alive) {
             EntityId const id{index, EntityType::Fighter};
-            arrivals.push_back({squad_cell(teams[index], positions[id]), id});
+            arrivals.push_back({squad_cell(teams[index], Vector3d{positions[id]}), id});
         }
     }
     std::ranges::sort(arrivals, [](Arrival const& a, Arrival const& b) {
@@ -108,7 +108,7 @@ void group_arrivals(std::pmr::vector<FighterSquad>& squads,
             while (i > bucket->begin && squad.count < FighterSquad::capacity) {
                 --i;
                 auto const id{arrivals[i].id};
-                auto const position{positions[id]};
+                Vector3d const position{positions[id]};
                 if (size_squared(origin - position) <= grouping_distance_squared) {
                     add_member(squad, id, position);
                     arrivals[i] = arrivals[--bucket->end];
@@ -137,7 +137,7 @@ void group_arrivals(std::pmr::vector<FighterSquad>& squads,
             auto const seed{arrivals[--bucket.end].id};
             auto& squad{squads.emplace_back()};
             squad.team = teams[seed.index()];
-            add_member(squad, seed, positions[seed]);
+            add_member(squad, seed, Vector3d{positions[seed]});
             fill(squad);
         }
     }
@@ -165,7 +165,7 @@ void FighterSquads::reconcile(EntityLedger const& ledger,
         for (auto const id : squad.live_members()) {
             if (life[id.index()] == LifeState::Alive) {
                 squad.members[survivors++] = id;
-                sum += positions[id];
+                sum += Vector3d{positions[id]};
             }
         }
 
@@ -196,7 +196,7 @@ void FighterSquads::reconcile(EntityLedger const& ledger,
         }
 
         for (auto member : donor.live_members()) {
-            add_member(*receiver, member, positions[member]);
+            add_member(*receiver, member, Vector3d{positions[member]});
         }
         donor.count = 0;
         return true;

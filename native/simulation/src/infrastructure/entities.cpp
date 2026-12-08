@@ -63,8 +63,8 @@ auto InfrastructureEntities::spawn(EntityType const type,
     auto const id{entity.id};
     group.ids.push_back(id);
     group.rows.push_back(entity);
-    context.tables.locations.initialise(id, spawn.position);
-    context.tables.orientations.initialise(id, Quaternion4d{to_quaternion(entity.rotation)});
+    context.tables.locations.initialise(id, Vector3f{spawn.position});
+    context.tables.orientations.initialise(id, to_quaternion(entity.rotation));
     if (VelocityTable::is_supported_type(type)) {
         context.tables.velocities.initialise(id);
     }
@@ -113,7 +113,7 @@ void InfrastructureEntities::resolve(EntityTables& tables,
     auto const positions{tables.locations.const_view<EntityType::Mine>()};
     for (auto const id : detonated_mines) {
         groups_[EntityType::Mine].removals.push_back(handles[id.index()].index());
-        deaths.add(DeathReason::Unknown, id, EntityId{}, Vector3f{positions[id]});
+        deaths.add(DeathReason::Unknown, id, EntityId{}, positions[id]);
     }
 }
 

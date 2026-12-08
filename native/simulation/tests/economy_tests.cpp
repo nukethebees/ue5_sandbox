@@ -117,12 +117,12 @@ TEST(Economy, HaulersMineTheSameDepositIndependentlyAndDeliverTheirFullLoads) {
     auto const positions{level.entity_tables().locations.const_view<EntityType::Transport>()};
     for (auto hauler : {blue, red}) {
         EXPECT_EQ(economy.cargo_quantity(hauler), 2u);
-        auto const destination{economy.transport_destination(hauler, positions[hauler])};
+        auto const destination{economy.transport_destination(hauler, Vector3d{positions[hauler]})};
         ASSERT_TRUE(destination);
         EXPECT_EQ(destination->entity, deposit);
     }
-    EXPECT_EQ(positions[blue], (Vector3d{500., 0., 0.}));
-    EXPECT_EQ(positions[red], (Vector3d{-500., 0., 0.}));
+    EXPECT_EQ(positions[blue], (Vector3f{500.f, 0.f, 0.f}));
+    EXPECT_EQ(positions[red], (Vector3f{-500.f, 0.f, 0.f}));
 
     Economy::ResourceTotals loads{};
     for (auto team : {Team::Blue, Team::Red}) {
@@ -315,7 +315,7 @@ TEST(Economy, EmptyHaulerWaitsForPoweredConsumerThenDeliversOnce) {
     auto const position{
         simulation.entity_tables()
             .locations.const_view<EntityType::Transport>()[EntityId{0, EntityType::Transport}]};
-    EXPECT_DOUBLE_EQ(position.x(), -500.);
+    EXPECT_FLOAT_EQ(position.x(), -500.f);
     for (int tick{}; tick < 8 && simulation.points(Team::Blue) < 5; ++tick) {
         simulation.advance(dt);
     }

@@ -125,7 +125,7 @@ void InfluenceGrid::measure(EntityLedger const& ledger, EntityTables const& tabl
             if (states[row] != LifeState::Alive) {
                 continue;
             }
-            auto const index{cell_index(locations[EntityId{ordinal, type}])};
+            auto const index{cell_index(Vector3d{locations[EntityId{ordinal, type}]})};
             if (!index) {
                 ++out_of_volume_count_;
                 continue;

@@ -23,6 +23,8 @@
 namespace ioj::sim::tasks {
 namespace {
 struct CapitalPositions {
+    auto position(EntityId id) const -> Vector3d { return Vector3d{positions[id]}; }
+
     std::span<EntityId const> ids;
     std::span<Team const> teams;
     LocationTable::const_view_type positions;
@@ -61,8 +63,8 @@ auto approach_position(CapitalPositions const& capitals,
                        double spacing,
                        double minimum) -> Vector3d {
     auto const id{capitals.ids[row]};
-    auto const current{capitals.positions[id]};
-    auto const centre{capitals.positions[capitals.ids[anchor]]};
+    auto const current{capitals.position(id)};
+    auto const centre{capitals.position(capitals.ids[anchor])};
     std::array<Vector3d, 7> const approaches{
         normalized(current - centre),
         Vector3d{1., 0., 0.},
@@ -83,7 +85,7 @@ auto approach_position(CapitalPositions const& capitals,
         for (std::size_t ally{}; ally < count; ++ally) {
             if (ally != row && ally != anchor && capitals.teams[ally] == team) {
                 clearance = std::min(clearance,
-                                     size_squared(point - capitals.positions[capitals.ids[ally]]));
+                                     size_squared(point - capitals.position(capitals.ids[ally])));
             }
         }
 
@@ -115,7 +117,7 @@ void CapitalCohesion::plan(LevelReadAccess const& level, InfluenceGrid const& in
     auto const plan_range = [&](std::size_t begin, std::size_t end) {
         for (auto row{begin}; row < end; ++row) {
             auto const id{capitals.ids[row]};
-            auto const current{capitals.positions[id]};
+            auto const current{capitals.position(id)};
             auto const team{capitals.teams[row]};
             auto& goal{goals_[id.index()]};
             // Stop an earlier regrouping order before returning control to ordinary velocity.
@@ -128,7 +130,7 @@ void CapitalCohesion::plan(LevelReadAccess const& level, InfluenceGrid const& in
                 }
 
                 auto const other{capitals.ids[ally]};
-                auto const location{capitals.positions[other]};
+                auto const location{capitals.position(other)};
                 auto const distance{size_squared(location - current)};
                 if (distance < nearest_distance ||
                     (distance == nearest_distance && other < capitals.ids[nearest])) {
@@ -144,7 +146,7 @@ void CapitalCohesion::plan(LevelReadAccess const& level, InfluenceGrid const& in
             if (nearest_distance < minimum * minimum) {
                 auto const other{capitals.ids[nearest]};
                 auto const distance{std::sqrt(nearest_distance)};
-                auto const away{distance > 0.0 ? (current - capitals.positions[other]) / distance
+                auto const away{distance > 0.0 ? (current - capitals.position(other)) / distance
                                                : coincident_direction(id, other)};
                 goal = {current + away * ((spacing - distance) * 0.5), Order::Regroup};
             } else if (nearest_distance > maximum * maximum) {
@@ -159,7 +161,7 @@ void CapitalCohesion::plan(LevelReadAccess const& level, InfluenceGrid const& in
                         continue;
                     }
                     auto const other{capitals.ids[ally]};
-                    auto const location{capitals.positions[other]};
+                    auto const location{capitals.position(other)};
                     auto const distance{size_squared(location - current)};
                     auto const strength{
                         friendly_influence(influence, capital_strength, source, location)};
