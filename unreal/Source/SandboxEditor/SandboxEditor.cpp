@@ -222,7 +222,9 @@ void mark_s7_edit(UObject* object, FName property = NAME_None) {
     }
 
     if (auto* document{Cast<AS7LevelAuthoringDocument>(actor)}) {
-        document->set_needs_export(true);
+        if (property != GET_MEMBER_NAME_CHECKED(AS7LevelAuthoringDocument, default_team)) {
+            document->set_needs_export(true);
+        }
         return;
     }
 
@@ -281,6 +283,12 @@ void FSandboxEditorModule::on_actor_added(AActor* actor) {
 }
 void FSandboxEditorModule::on_actors_placed(UObject*, TArray<AActor*> const& actors) {
     for (auto const& group : editor_proxy_levels(actors)) {
+        auto const document{ioj::editor::find_level_authoring_document(*group.Key)};
+        if (document && *document) {
+            for (auto* actor : group.Value) {
+                ioj::editor::set_s7_proxy_team(*actor, (*document)->default_team);
+            }
+        }
         ioj::editor::name_placed_s7_proxies(*group.Key, group.Value);
     }
 }

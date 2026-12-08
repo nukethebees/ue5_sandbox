@@ -15,6 +15,7 @@
 #include <SandboxCoreEngine/strings.h>
 
 #include <Engine/Level.h>
+#include <UObject/UnrealType.h>
 
 #include <algorithm>
 #include <utility>
@@ -99,6 +100,20 @@ void assign_proxy_labels(ULevel const& level, TSet<AActor*> const* selected) {
 
 void name_placed_s7_proxies(ULevel const& level, TSet<AActor*> const& placed) {
     assign_proxy_labels(level, &placed);
+}
+void set_s7_proxy_team(AActor& actor, ETestTeam team) {
+    SceneActors::visit_scene_actor(actor, [&](auto& proxy, auto) {
+        if (proxy.get_team() == team) {
+            return;
+        }
+        auto* const property{FindFProperty<FProperty>(proxy.GetClass(), TEXT("team"))};
+        check(property);
+        proxy.Modify();
+        proxy.PreEditChange(property);
+        proxy.set_team(team);
+        FPropertyChangedEvent event{property, EPropertyChangeType::ValueSet};
+        proxy.PostEditChangeProperty(event);
+    });
 }
 void refresh_s7_proxy_labels(ULevel const& level) {
     assign_proxy_labels(level, nullptr);

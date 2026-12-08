@@ -77,6 +77,9 @@ class SANDBOXEDITOR_API AS7LevelAuthoringDocument final : public AInfo {
     UPROPERTY(VisibleAnywhere, Category = "Document")
     FString source_path{};
 
+    UPROPERTY(EditInstanceOnly, Category = "Placement", meta = (DisplayName = "Default Team"))
+    ioj::ETestTeam default_team{ioj::ETestTeam::White};
+
     UPROPERTY(VisibleAnywhere,
               Category = "Level",
               meta = (DisplayName = "Shared Level Assets",

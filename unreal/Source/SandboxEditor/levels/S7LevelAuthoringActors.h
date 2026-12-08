@@ -24,6 +24,7 @@ struct FS7LevelResolvedActor {
 };
 
 void name_placed_s7_proxies(ULevel const& level, TSet<AActor*> const& placed);
+void set_s7_proxy_team(AActor& actor, ETestTeam team);
 void apply_s7_proxy_palette(AActor& actor, AS7LevelAuthoringDocument const& document);
 void set_s7_proxy_palette(ULevel const& level,
                           AS7LevelAuthoringDocument& document,
