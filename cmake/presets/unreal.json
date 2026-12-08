@@ -62,6 +62,16 @@
       }
     },
     {
+      "name": "shipping-benchmarking",
+      "displayName": "Shipping with benchmarking",
+      "inherits": "unreal",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Release",
+        "UE_CONFIGURATION": "Shipping",
+        "IOJ_SHIPPING_BENCHMARKING": true
+      }
+    },
+    {
       "name": "test",
       "displayName": "Test",
       "inherits": "unreal",
@@ -114,6 +124,13 @@
       "configurePreset": "shipping",
       "targets": [
         "game"
+      ]
+    },
+    {
+      "name": "shipping-benchmarking",
+      "configurePreset": "shipping-benchmarking",
+      "targets": [
+        "stage"
       ]
     },
     {
@@ -329,6 +346,19 @@
         {
           "type": "build",
           "name": "shipping"
+        }
+      ]
+    },
+    {
+      "name": "shipping-benchmarking",
+      "steps": [
+        {
+          "type": "configure",
+          "name": "shipping-benchmarking"
+        },
+        {
+          "type": "build",
+          "name": "shipping-benchmarking"
         }
       ]
     },

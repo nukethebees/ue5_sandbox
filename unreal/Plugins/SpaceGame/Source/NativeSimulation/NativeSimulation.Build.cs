@@ -71,7 +71,8 @@ public class NativeSimulation : ModuleRules
                 ExternalDependencies.Add(nativeLibrary);
             }
 
-            bool withTracy = Target.Configuration == UnrealTargetConfiguration.Debug ||
+            bool withTracy = Target.Name == "SandboxBenchmarking" ||
+                             Target.Configuration == UnrealTargetConfiguration.Debug ||
                              Target.Configuration == UnrealTargetConfiguration.DebugGame ||
                              Target.Configuration == UnrealTargetConfiguration.Development;
             if (withTracy)

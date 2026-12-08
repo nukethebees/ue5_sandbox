@@ -30,6 +30,8 @@ For Unreal instance runs, enable `SandboxISMCLab` in the [Unreal project](../unr
 
 Use `ioj.exe benchmark --level <path> --seconds <N>` in a staged game. Choose `--display-mode windowed` or `borderless` to measure the rendered battle. Choose `headless` to run the fixed-step simulation. Durations are simulated seconds, rounded up to whole ticks after warmup. Each measured run writes one JSON result to standard output.
 
+With an existing Development cook, `cmake --workflow --preset shipping-benchmarking` stages an instrumented Shipping game under `Win64/ShippingBenchmarking/stage` in the game artifact directory. The preset enables Tracy, GPU profiling and game logging. Use the Development build for Unreal Insights startup captures (`--startup-trace <file.utrace>`). Build only the engine-free runner with `cmake --workflow --preset ioj-headless`.
+
 ## Capture a native Tracy trace
 
 Open Tracy Profiler, then run from the repository root:

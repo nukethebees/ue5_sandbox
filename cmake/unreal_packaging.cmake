@@ -22,7 +22,7 @@ function(add_unreal_build_cook_run_target target_name)
       "IOJ_NATIVE_TOOLCHAIN=${IOJ_NATIVE_TOOLCHAIN}"
       cmd.exe /d /c call "${UE_RUN_UAT_SCRIPT}" BuildCookRun
       "-project=${IOJ_UPROJECT}"
-      -target=Sandbox
+      "-target=${IOJ_GAME_TARGET}"
       "-targetplatform=${UE_PLATFORM}"
       "-clientconfig=${UE_CONFIGURATION}"
       -skipbuild
@@ -132,7 +132,7 @@ function(add_unreal_packaging_targets)
     USES_TERMINAL
     VERBATIM
   )
-  if(UE_CONFIGURATION STREQUAL "Shipping")
+  if(UE_CONFIGURATION STREQUAL "Shipping" AND NOT IOJ_SHIPPING_BENCHMARKING)
     include("${CMAKE_CURRENT_FUNCTION_LIST_DIR}/shipping_installer.cmake")
   endif()
 endfunction()

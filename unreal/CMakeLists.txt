@@ -57,13 +57,19 @@ else()
 endif()
 set(IOJ_GAME_ARTIFACT_ROOT "${sandbox_game_artifact_root_default}" CACHE PATH
   "Root directory for cooked, staged, and archived game artifacts")
+set(game_artifact_configuration "${UE_CONFIGURATION}")
+set(IOJ_GAME_TARGET Sandbox)
+if(IOJ_SHIPPING_BENCHMARKING)
+  set(game_artifact_configuration ShippingBenchmarking)
+  set(IOJ_GAME_TARGET SandboxBenchmarking)
+endif()
 sandbox_configure_game_artifact_paths(IOJ_GAME
   "${IOJ_GAME_ARTIFACT_ROOT}" "${PROJECT_SOURCE_DIR}"
-  "${UE_PLATFORM}" "${UE_CONFIGURATION}")
+  "${UE_PLATFORM}" "${game_artifact_configuration}")
 set(IOJ_GAME_ARTIFACT_ROOT_ABSOLUTE "${IOJ_GAME_ROOT}")
 set(IOJ_GAME_PLATFORM_ROOT "${IOJ_GAME_ROOT}/${UE_PLATFORM}")
 set(IOJ_GAME_CONFIGURATION_ROOT
-  "${IOJ_GAME_PLATFORM_ROOT}/${UE_CONFIGURATION}")
+  "${IOJ_GAME_PLATFORM_ROOT}/${game_artifact_configuration}")
 sandbox_add_rust_host_tool(
   game-package-tools
   IOJ_GAME_PACKAGE_TOOLS

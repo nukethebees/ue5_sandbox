@@ -323,6 +323,7 @@ def make_unreal_document() -> dict[str, Any]:
         ("debug-game", "DebugGame", "Debug", "DebugGame"),
         ("development", "Development", "RelWithDebInfo", "Development"),
         ("shipping", "Shipping", "Release", "Shipping"),
+        ("shipping-benchmarking", "Shipping with benchmarking", "Release", "Shipping"),
         ("test", "Test", "Release", "Test"),
     )
 
@@ -353,6 +354,7 @@ def make_unreal_document() -> dict[str, Any]:
                 "cacheVariables": {
                     "CMAKE_BUILD_TYPE": cmake_build_type,
                     "UE_CONFIGURATION": ue_configuration,
+                    **({"IOJ_SHIPPING_BENCHMARKING": True} if name == "shipping-benchmarking" else {}),
                 },
             }
         )
@@ -376,7 +378,7 @@ def make_unreal_document() -> dict[str, Any]:
         },
     ]
     for name, _, _, _ in unreal_configurations:
-        target = "game" if name == "shipping" else "editor"
+        target = {"shipping": "game", "shipping-benchmarking": "stage"}.get(name, "editor")
         build_presets.append(
             {
                 "name": name,
