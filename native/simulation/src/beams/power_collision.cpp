@@ -2,10 +2,15 @@
 
 #include <ioj/sim/beam_segment.h>
 #include <ioj/sim/beams/energy_beams.h>
+#include <ioj/sim/collision/entity_world_bounds.h>
 #include <ioj/sim/collision/spatial_query_manager.h>
 #include <ioj/sim/damage_queue.h>
+#include <ioj/sim/entities/entity_ledger.h>
+#include <ioj/sim/entities/entity_tables.h>
 #include <ioj/sim/entities/entity_type.h>
 #include <ioj/sim/infrastructure/economy_settings.h>
+#include <ioj/sim/infrastructure/entities.h>
+#include <ioj/sim/levels/level_read_access.h>
 #include <ioj/sim/profiling.h>
 #include <ioj/vector_value_math.h>
 
@@ -106,15 +111,45 @@ PowerCollision::PowerCollision(EconomySettings const& settings, std::pmr::memory
     , starting_bounds_{make_enum_array<EntityType>(
           [&memory] { return std::pmr::vector<WorldAABB>{&memory}; })} {}
 
-void PowerCollision::capture_starting_bounds(SpatialQueryManager const& spatial,
-                                             EntityTypeSizes const& issued) {
+void PowerCollision::capture_starting_bounds(LevelReadAccess level,
+                                             SpatialQueryManager const& spatial,
+                                             EntityTypeSizes const& previously_issued) {
     if (damage_per_check_ == 0) {
         return;
     }
 
-    for (auto type : entity_type_damageable_values) {
-        starting_bounds_[type].resize(issued[type]);
+    auto const& issued{level.entity_ledger().issued_counts()};
+    auto const& tables{level.entity_tables()};
+    auto const& local_bounds{spatial.local_entity_bounds()};
+    for (auto const type : entity_type_damageable_values) {
+        auto& bounds{starting_bounds_[type]};
+        auto const end{issued[type]};
+        bounds.resize(end);
+        auto const first_spawn{previously_issued[type]};
+        if (first_spawn == end) {
+            continue;
+        }
+
+        // The published grid predates Preparation spawns. Their sweep begins at the spawn
+        // transform.
+        auto const locations{tables.locations.const_view(type)};
+        auto const orientations{tables.orientations.const_view(type)};
+        auto const handles{tables.lookups.for_type(type).entries()};
+        auto const infrastructure{level.infrastructure().rows(type)};
+        for (auto index{first_spawn}; index < end; ++index) {
+            EntityId const id{index, type};
+            auto const node_mode{type == EntityType::PowerNode
+                                     ? infrastructure[handles[index].index()].power_node_mode
+                                     : PowerNodeMode::Generator};
+            auto const building_mode{
+                type == EntityType::ResourceBuilding
+                    ? infrastructure[handles[index].index()].resource_building_mode
+                    : ResourceBuildingMode::Consumer};
+            bounds[index] = collision::make_entity_world_bounds(
+                local_bounds, type, locations[id], orientations[id], node_mode, building_mode);
+        }
     }
+
     auto const hulls{spatial.entity_collision_bounds()};
     auto const victims{hulls.entity_ids()};
     auto const minima{hulls.view_min_points().resolve()};

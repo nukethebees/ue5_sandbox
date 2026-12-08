@@ -19,7 +19,7 @@ struct CollisionGridEntityStorage {
         , entities{&memory}
         , aabbs{memory}
         , rebuild_entity_data{memory}
-        , entity_row_to_aabb_row{make_enum_array<EntityType>(
+        , bounds_rows_by_id{make_enum_array<EntityType>(
               [&memory] { return std::pmr::vector<EntityAabbRow>{&memory}; })} {}
 
     /* **************************************** */
@@ -33,8 +33,6 @@ struct CollisionGridEntityStorage {
     // Rebuild scratch
     /* **************************************** */
     EntityCellData rebuild_entity_data;
-    // Map each per-type entity-storage row to its cached world-space AABB row.
-    // Rows omitted from the rebuild have invalid_entity_aabb_row.
-    EnumArray<std::pmr::vector<EntityAabbRow>, EntityType> entity_row_to_aabb_row;
+    EnumArray<std::pmr::vector<EntityAabbRow>, EntityType> bounds_rows_by_id;
 };
 } // namespace ioj::sim::collision

@@ -18,6 +18,10 @@
 #include <span>
 #include <string>
 
+namespace ioj::sim {
+class EntityLookupTables;
+}
+
 namespace ioj::sim::collision {
 struct CollisionGridEntities;
 
@@ -84,8 +88,13 @@ struct CollisionUniformGrid {
     void rebuild_entity_grid(EntityAABBs const& entity_aabbs,
                              CollisionGridEntities const& entities);
     auto entity_world_bounds() const -> EntityCellData::CompactConstView;
-    auto entity_row_to_aabb_row(EntityType const type) const -> std::span<EntityAabbRow const> {
-        return entity_storage_.entity_row_to_aabb_row[type];
+    auto entity_aabb_row(EntityId const id) const noexcept -> EntityAabbRow {
+        if (!id.is_valid()) {
+            return invalid_entity_aabb_row;
+        }
+        auto const& rows{entity_storage_.bounds_rows_by_id[id.entity_type()]};
+        auto const index{id.index()};
+        return index < rows.size() ? rows[index] : invalid_entity_aabb_row;
     }
     auto cell_entities(CellCoord const cell_coord) const -> std::span<EntityId const> {
         assert(is_cell_coord_in_bounds(cell_coord));
@@ -111,16 +120,17 @@ struct CollisionUniformGrid {
                         EntityId ignored_entity,
                         std::span<EntityId> out_entities,
                         std::span<StaticGeometryIndex> out_static_geometry_indices) const;
-    void trace_aabbs(LineTraceBatch const& traces, TraceHits::CompactView const& hits) const;
     void trace_aabbs(LineTraceBatch const& traces,
                      TraceHits::CompactView const& hits,
-                     std::span<EntityId const> ignored_entities) const;
+                     std::span<EntityId const> ignored_entities = {},
+                     EntityLookupTables const* live_lookups = nullptr) const;
     void sweep_aabbs(LineTraceBatch const& centre_paths,
                      Vector3f moving_half_extent,
                      TraceHits::CompactView const& hits,
                      std::span<EntityId const> ignored_entities = {},
                      TraceEntityFilter entity_filter = TraceEntityFilter::None,
-                     std::span<EntityId const> ignored_launchers = {}) const;
+                     std::span<EntityId const> ignored_launchers = {},
+                     EntityLookupTables const* live_lookups = nullptr) const;
   private:
     void begin_entity_grid();
     // Allocate output rows before binding the writer; keep storage fixed until writing finishes.
@@ -160,7 +170,8 @@ struct CollisionUniformGrid {
                           TraceHits::CompactView hits,
                           std::span<EntityId const> ignored_entities,
                           Vector3f moving_half_extent,
-                          std::span<EntityId const> ignored_launchers = {}) const;
+                          std::span<EntityId const> ignored_launchers,
+                          EntityLookupTables const* live_lookups) const;
 
     /* **************************************** */
     // State

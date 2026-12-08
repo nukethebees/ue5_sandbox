@@ -128,9 +128,9 @@ flowchart TD
 ```mermaid
 flowchart TD
     Zero["Tick zero<br/>Commit initial spawns and publish the first frame"] --> B[BetweenTicks]
-    B -->|running and a tick is due| P["Preparation<br/>Commit spawns and publish the lookup tables and spatial index"]
+    B -->|running and a tick is due| P["Preparation<br/>Commit spawns and publish the lookup tables"]
     P --> T["Thinking<br/>Read the snapshot and choose actions"]
-    T --> A["Action<br/>Move and fire"]
+    T --> A["Action<br/>Fire, move, rebuild the spatial index and detect overlaps"]
     A --> R["Resolution<br/>Apply damage and evaluate level logic"]
     R --> C["ResolutionCommit<br/>Remove dead entities and compact rows"]
     C -->|row handles expire| B
@@ -146,6 +146,8 @@ Energy beams have stable IDs and persist between ticks. Their owners queue start
 Player and platform missiles spawn as entities during Preparation. The player tracks the ID of their last launch and requests remote detonation by ID. Ordnance owns missile hit processing. A powered missile platform accepts one TaskManager order per launch. Resolution reports intercepted missiles to ordnance for detonation.
 
 The collision index has separate static and dynamic chunk directories. Each directory maps a logical chunk coordinate to a reusable pool slot. Dynamic rebuilds clear active entries. Queries only read storage. The tactical influence grid has its own bounds and resolution.
+
+The dynamic collision grid is built at level initialisation and once per tick after movement. Early queries use the last published bounds, keyed by stable entity ID. New spawns become spatially discoverable at the next publication, at most one tick later. Overlap detection reads the freshly rebuilt grid.
 
 Level-authored relationships determine intentional aggression. Generators energise connected same-team relays. Their active supply links power nearby turrets and economic buildings. Economy matches haulers to a friendly powered receiver and either a friendly powered producer or an unowned resource deposit. At a deposit, each hauler mines independently until its hold is full. Economy tracks cargo aboard each hauler and credits the quantity unloaded at the receiver. TaskManager reads shipment state to value escorts and interceptions. Physical hazards can damage any faction.
 

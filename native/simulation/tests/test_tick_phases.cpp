@@ -302,7 +302,7 @@ TEST(TickPhases, ActionMovementIsVisibleToSameTickOverlapDetection) {
     EXPECT_EQ(player->health(simulation.entity_tables().health).health.value(), 75);
 }
 
-TEST(TickPhases, AuthoredSpawnCanBeHitOnItsDispatchTick) {
+TEST(TickPhases, LaserHitsAuthoredSpawnOnTheTickAfterDispatch) {
     auto data{make_world()};
     add_capital_spawn(data,
                       {{-2000.f, 0.f, 0.f}},
@@ -323,12 +323,13 @@ TEST(TickPhases, AuthoredSpawnCanBeHitOnItsDispatchTick) {
 
     ASSERT_EQ(simulation.turrets().num_instances(), 1);
     auto const turret{simulation.read_access().turrets().get_entities().entity_ids()[0]};
-    EXPECT_EQ(observe_entity(simulation, turret)->health.value(), 75);
-    EXPECT_EQ(simulation.lasers().num_instances(), 0);
+    EXPECT_EQ(observe_entity(simulation, turret)->health.value(), 100);
+    EXPECT_EQ(simulation.lasers().num_instances(), 1);
 
     simulation.advance(period);
 
     EXPECT_EQ(observe_entity(simulation, turret)->health.value(), 75);
+    EXPECT_EQ(simulation.lasers().num_instances(), 0);
 }
 
 TEST(TickPhases, DelayedEntityDeathTriggersAfterResolutionWithoutDuplicateOverlaps) {

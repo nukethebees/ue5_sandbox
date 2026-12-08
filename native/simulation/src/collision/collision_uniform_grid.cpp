@@ -8,6 +8,7 @@
 #include <ioj/sim/collision/grid_traversal.h>
 #include <ioj/sim/collision/line_trace_batch.h>
 #include <ioj/sim/collision/trace_hits.h>
+#include <ioj/sim/entities/entity_lookup_tables.h>
 #include <ioj/sim/entities/entity_tables.h>
 #include <ioj/sim/entities/health.h>
 #include <ioj/sim/profiling.h>
@@ -33,7 +34,7 @@ void CollisionUniformGrid::reset() {
     storage.entities.clear();
     storage.aabbs.reset();
     storage.rebuild_entity_data.reset();
-    for (auto& rows : storage.entity_row_to_aabb_row) {
+    for (auto& rows : storage.bounds_rows_by_id) {
         rows.clear();
     }
 
@@ -85,7 +86,7 @@ auto CollisionUniformGrid::statistics() const -> CollisionGridStatistics {
     result.dynamic_membership_bytes = entity_storage_.entities.capacity() * sizeof(EntityId) +
                                       entity_storage_.aabbs.allocated_bytes() +
                                       entity_storage_.rebuild_entity_data.allocated_bytes();
-    for (auto const& rows : entity_storage_.entity_row_to_aabb_row) {
+    for (auto const& rows : entity_storage_.bounds_rows_by_id) {
         result.dynamic_membership_bytes += rows.capacity() * sizeof(EntityAabbRow);
     }
     result.static_membership_bytes = static_storage_.membership_bytes();
@@ -196,14 +197,14 @@ void CollisionUniformGrid::rebuild_entity_grid(EntityAABBs const& entity_aabbs,
                             EntityType::MissilePlatform,
                             EntityType::Missile}) {
         auto const ids{entities.ids[type]};
-        auto& rows{storage.entity_row_to_aabb_row[type]};
-        rows.assign(ids.size(), invalid_entity_aabb_row);
         if (ids.empty()) {
             continue;
         }
         auto const healths{is_damageable(type) ? entities.health.const_view(type)
                                                : HealthConstView{}};
         auto const locations{entities.locations.const_view(type)};
+        auto& rows{storage.bounds_rows_by_id[type]};
+        rows.resize(locations.rows.size(), invalid_entity_aabb_row);
         auto const rotations{entities.orientations.const_view(type)};
         auto const count{ids.size()};
         for (std::size_t row{}; row < count; ++row) {
@@ -211,7 +212,7 @@ void CollisionUniformGrid::rebuild_entity_grid(EntityAABBs const& entity_aabbs,
             if (!healths.is_empty() && is_dead(healths.health(id))) {
                 continue;
             }
-            rows[row] = output_row;
+            rows[id.index()] = output_row;
             auto const mode{type == EntityType::PowerNode
                                 ? entities.power_nodes[row].power_node_mode
                                 : PowerNodeMode::Generator};
@@ -235,6 +236,9 @@ void CollisionUniformGrid::begin_entity_grid() {
 
     auto& storage{entity_storage_};
     storage.directory.configure(spec_);
+    for (auto const id : storage.rebuild_entity_data.const_view().entity_ids()) {
+        storage.bounds_rows_by_id[id.entity_type()][id.index()] = invalid_entity_aabb_row;
+    }
     storage.rebuild_entity_data.reset();
 }
 void CollisionUniformGrid::write_entity_bounds(entity_cell_data::View const& output,
@@ -428,22 +432,24 @@ auto CollisionUniformGrid::overlaps_impl(
     return result;
 }
 void CollisionUniformGrid::trace_aabbs(LineTraceBatch const& traces,
-                                       TraceHits::CompactView const& hits) const {
-    trace_aabbs_impl<TraceKind::Line, IgnoredEntityMode::None, TraceEntityFilter::None>(
-        traces, hits, {}, {});
-}
-void CollisionUniformGrid::trace_aabbs(LineTraceBatch const& traces,
                                        TraceHits::CompactView const& hits,
-                                       std::span<EntityId const> const ignored_entities) const {
-    trace_aabbs_impl<TraceKind::Line, IgnoredEntityMode::PerTrace, TraceEntityFilter::None>(
-        traces, hits, ignored_entities, {});
+                                       std::span<EntityId const> const ignored_entities,
+                                       EntityLookupTables const* const live_lookups) const {
+    if (ignored_entities.empty()) {
+        trace_aabbs_impl<TraceKind::Line, IgnoredEntityMode::None, TraceEntityFilter::None>(
+            traces, hits, {}, {}, {}, live_lookups);
+    } else {
+        trace_aabbs_impl<TraceKind::Line, IgnoredEntityMode::PerTrace, TraceEntityFilter::None>(
+            traces, hits, ignored_entities, {}, {}, live_lookups);
+    }
 }
 void CollisionUniformGrid::sweep_aabbs(LineTraceBatch const& centre_paths,
                                        Vector3f const moving_half_extent,
                                        TraceHits::CompactView const& hits,
                                        std::span<EntityId const> const ignored_entities,
                                        TraceEntityFilter const entity_filter,
-                                       std::span<EntityId const> const ignored_launchers) const {
+                                       std::span<EntityId const> const ignored_launchers,
+                                       EntityLookupTables const* const live_lookups) const {
     SANDBOX_PROFILE_SCOPE("CollisionUniformGrid::sweep_aabbs");
 
     assert(is_nonnegative_finite(moving_half_extent));
@@ -453,11 +459,21 @@ void CollisionUniformGrid::sweep_aabbs(LineTraceBatch const& centre_paths,
         switch (entity_filter) {
             case TraceEntityFilter::None:
                 trace_aabbs_impl<TraceKind::Sweep, IgnoredMode, TraceEntityFilter::None>(
-                    centre_paths, hits, ignored_entities, moving_half_extent, ignored_launchers);
+                    centre_paths,
+                    hits,
+                    ignored_entities,
+                    moving_half_extent,
+                    ignored_launchers,
+                    live_lookups);
                 return;
             case TraceEntityFilter::ExcludeFighters:
                 trace_aabbs_impl<TraceKind::Sweep, IgnoredMode, TraceEntityFilter::ExcludeFighters>(
-                    centre_paths, hits, ignored_entities, moving_half_extent, ignored_launchers);
+                    centre_paths,
+                    hits,
+                    ignored_entities,
+                    moving_half_extent,
+                    ignored_launchers,
+                    live_lookups);
                 return;
         }
     }};
@@ -475,12 +491,12 @@ void CollisionUniformGrid::sweep_aabbs(LineTraceBatch const& centre_paths,
 template <CollisionUniformGrid::TraceKind Kind,
           CollisionUniformGrid::IgnoredEntityMode IgnoredMode,
           TraceEntityFilter EntityFilter>
-void CollisionUniformGrid::trace_aabbs_impl(
-    LineTraceBatch const traces,
-    TraceHits::CompactView const hits,
-    std::span<EntityId const> const ignored_entities,
-    Vector3f const moving_half_extent,
-    std::span<EntityId const> const ignored_launchers) const {
+void CollisionUniformGrid::trace_aabbs_impl(LineTraceBatch const traces,
+                                            TraceHits::CompactView const hits,
+                                            std::span<EntityId const> const ignored_entities,
+                                            Vector3f const moving_half_extent,
+                                            std::span<EntityId const> const ignored_launchers,
+                                            EntityLookupTables const* const live_lookups) const {
     SANDBOX_PROFILE_SCOPE("CollisionUniformGrid::trace_aabbs_impl");
 
     traces.validate();
@@ -589,6 +605,10 @@ void CollisionUniformGrid::trace_aabbs_impl(
                         query_aabb(entity_min_points[aabb_index], entity_max_points[aabb_index])};
                     if (hit_t < nearest_t ||
                         (std::isfinite(hit_t) && hit_t == nearest_t && id < nearest_entity)) {
+                        if (live_lookups && !live_lookups->has_live_handle(id)) {
+                            continue;
+                        }
+
                         nearest_t = hit_t;
                         nearest_entity = id;
                         nearest_static_index = invalid_static_geometry_index;

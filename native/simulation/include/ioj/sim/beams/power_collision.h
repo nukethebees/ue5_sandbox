@@ -11,6 +11,7 @@
 
 namespace ioj::sim {
 class DamageQueue;
+class LevelReadAccess;
 struct EconomySettings;
 struct SpatialQueryManager;
 }
@@ -22,7 +23,9 @@ class PowerCollision {
   public:
     PowerCollision(EconomySettings const& settings, std::pmr::memory_resource& memory);
 
-    void capture_starting_bounds(SpatialQueryManager const& spatial, EntityTypeSizes const& issued);
+    void capture_starting_bounds(LevelReadAccess level,
+                                 SpatialQueryManager const& spatial,
+                                 EntityTypeSizes const& previously_issued);
     void damage_links(EnergyBeams const& beams,
                       SpatialQueryManager const& spatial,
                       SimTick tick,

@@ -88,7 +88,8 @@ LevelSim::LevelSim(LevelSimInitData data, std::pmr::memory_resource& memory,
                                                                                      clock_);
     repair_craft_simulation_.publish(entity_tables_);
     infrastructure_.publish(entity_tables_);
-    refresh_spatial_index();
+    gather_motion_rows();
+    spatial_queries_.refresh_spatial_index(read_access());
     economy_.prepare(read_access(), beams_.energy());
     beams_.energy().apply_commands();
 
@@ -272,11 +273,11 @@ void LevelSim::advance_tick(float const tick_period) {
         infrastructure_.publish(entity_tables_);
         turrets_phase.prepare_tick(entity_tables_, clock_);
 
-        refresh_spatial_index();
+        gather_motion_rows();
         economy_.prepare(read_access(), beams_.energy());
         if (!economy_.power_connections().empty()) {
-            power_collision_.capture_starting_bounds(spatial_queries_,
-                                                     entity_ledger_.issued_counts());
+            power_collision_.capture_starting_bounds(
+                read_access(), spatial_queries_, previous_issued_counts);
         }
         missile_platforms_.prepare(read_access(), tick_period);
     }
@@ -555,7 +556,7 @@ void LevelSim::advance_tick(float const tick_period) {
 // Spatial queries and collision damage
 /* **************************************** */
 
-void LevelSim::refresh_spatial_index() {
+void LevelSim::gather_motion_rows() {
     if (player_ship_simulation_) {
         entity_tables_.gather_motion(EntityType::PlayerShip,
                                      {&player_ship_simulation_->unique_entity_id, 1});
@@ -570,7 +571,6 @@ void LevelSim::refresh_spatial_index() {
                                  repair_craft_simulation_.get_entities().entity_ids());
     entity_tables_.gather_motion(EntityType::Turret,
                                  turrets_simulation_.get_entities().entity_ids());
-    spatial_queries_.refresh_spatial_index(read_access());
 }
 void LevelSim::collect_spawn_candidates(EntityTypeSizes const& previous_issued_counts) {
     auto const& issued_counts{entity_ledger_.issued_counts()};
@@ -604,7 +604,7 @@ void LevelSim::detect_and_handle_overlaps(FrameMemoryResource& scratch) {
 
     SANDBOX_PROFILE_PHASE("Refresh spatial index and detect overlaps");
 
-    refresh_spatial_index();
+    spatial_queries_.refresh_spatial_index(read_access());
 
     collision::EntityEntityOverlaps entity_overlaps{scratch};
     collision::EntityStaticOverlaps static_overlaps{scratch};

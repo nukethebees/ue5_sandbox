@@ -2,6 +2,7 @@
 #include "support/visible_beams.h"
 #include <ioj/sim/infrastructure/economy.h>
 #include <ioj/sim/infrastructure/economy_settings.h>
+#include <ioj/sim/infrastructure/entities.h>
 #include <ioj/sim/infrastructure/resource_type.h>
 #include <ioj/sim/tasks/task_manager.h>
 #include <ioj/sim/testing/level_sim_test_access.h>
@@ -480,15 +481,22 @@ TEST(Economy, FastFriendlyTransportCrossingCableTakesOneHit) {
     place(data, Archetype::ResourceBuilding, Team::Blue, {0., 400., 100.}).resource_building_mode =
         ResourceBuildingMode::Producer;
     place(data, Archetype::ResourceBuilding, Team::Blue, {500., 400., 100.});
-    place(data, Archetype::Transport, Team::Blue, {0., -400., 100.}).health =
-        settings::PositiveHealth{Health{100}};
+    auto& transport{place(data, Archetype::Transport, Team::Blue, {0., -400., 100.})};
+    transport.health = settings::PositiveHealth{Health{100}};
+    transport.spawn_time_seconds = NonNegativeFinite<double>::make(.1);
     LevelSim simulation{std::move(data).compile(), *std::pmr::new_delete_resource()};
     auto const links{visible_beams(simulation, beams::BeamStyle::Power)};
     ASSERT_EQ(links.size(), 3u);
     EXPECT_NEAR(links.front().start.y(), 3.f, .001f);
     EXPECT_NEAR(links.front().end.y(), -7.f, .001f);
     simulation.start();
-    simulation.advance(simulation.clock().tick_period());
+    auto const level{simulation.read_access()};
+    ASSERT_TRUE(level.infrastructure().ids(EntityType::Transport).empty());
+    for (int tick{}; tick < 3 && level.infrastructure().ids(EntityType::Transport).empty();
+         ++tick) {
+        simulation.advance(simulation.clock().tick_period());
+    }
+    ASSERT_EQ(level.infrastructure().ids(EntityType::Transport).size(), 1u);
     EntityId const ship{0, EntityType::Transport};
     auto const& tables{simulation.entity_tables()};
     EXPECT_GT(tables.locations.const_view<EntityType::Transport>()[ship].y(), 380.);

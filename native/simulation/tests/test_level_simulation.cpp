@@ -3,6 +3,7 @@
 #include "support/simulation_test_support.h"
 #include <ioj/column_math.h>
 #include <ioj/levels/authoring/definition_reader.h>
+#include <ioj/sim/collision/trace_hits.h>
 #include <ioj/sim/collision/world_aabbs.h>
 #include <ioj/sim/levels/fighter_launch_column.h>
 #include <ioj/sim/levels/level_compilation.h>
@@ -320,11 +321,11 @@ TEST(NativeSimulation, NativeStartupRejectsFutureSpawnsOutsideGrid) {
     EXPECT_EQ(boxes.view_max_points().resolve()[0].x(), 50.f);
     EXPECT_EQ(boxes.view_min_points().resolve()[1].x(), 365.f);
     EXPECT_EQ(boxes.view_max_points().resolve()[1].x(), 385.f);
-    EXPECT_EQ(spatial.entity_radius(EntityType::PowerNode, 0), 50.f);
-    EXPECT_EQ(spatial.entity_radius(EntityType::PowerNode, 1), 10.f);
+    EXPECT_EQ(spatial.entity_radius(EntityId{0, EntityType::PowerNode}), 50.f);
+    EXPECT_EQ(spatial.entity_radius(EntityId{1, EntityType::PowerNode}), 10.f);
 }
 
-TEST(NativeSimulation, ScheduledSpawnQueryableInThinkingSameTick) {
+TEST(NativeSimulation, ScheduledSpawnQueryableInThinkingOnFollowingTick) {
     auto data{make_scheduled_acquisition_battle()};
     LevelSim simulation{std::move(data).compile(), *std::pmr::new_delete_resource()};
 
@@ -337,13 +338,13 @@ TEST(NativeSimulation, ScheduledSpawnQueryableInThinkingSameTick) {
     simulation.advance(dt);
     EXPECT_EQ(simulation.capital_ships().num_instances(), 1);
     simulation.advance(dt);
-    EXPECT_EQ(simulation.turrets().get_entities().target_ids()[0],
-              simulation.capital_ships().get_entities().entity_ids()[1])
-        << "Thinking acquires the entity created in Preparation";
+    ASSERT_EQ(simulation.capital_ships().num_instances(), 2);
+    EXPECT_FALSE(simulation.turrets().get_entities().target_ids()[0].is_valid());
+    EXPECT_EQ(simulation.spatial_query_manager().grid_statistics().rebuild_count, 5u);
     simulation.advance(dt);
     EXPECT_TRUE(simulation.turrets().get_entities().target_ids()[0] ==
                 simulation.capital_ships().get_entities().entity_ids()[1])
-        << "Thinking retains the spawned enemy on the following tick";
+        << "Thinking acquires the spawned enemy from the previous tick's published grid";
 }
 
 TEST(NativeSimulation, QueryScratchMemoryIsReleasedAfterTheTick) {
@@ -1040,6 +1041,17 @@ TEST(NativeSimulation, MixedWorldRemovalAndSubsequentSpawnPreserveHealthMappings
     EXPECT_EQ(simulation.turrets().num_instances(), 1);
     EXPECT_TRUE(is_dead(player->health(simulation.entity_tables().health).health));
     expect_entity_unregistered(simulation, player->unique_entity_id);
+
+    // The published grid still contains the removed turret at Y=2000.
+    Vectors3f starts;
+    Vectors3f ends;
+    starts.add(Vector3f{0.f, 1500.f, 0.f});
+    ends.add(Vector3f{0.f, 3500.f, 0.f});
+    TraceHits hits;
+    hits.set_num(1);
+    simulation.spatial_query_manager().trace_closest_lines(
+        starts.const_view().resolve(), ends.const_view().resolve(), hits.view());
+    EXPECT_EQ(hits.entities()[0], simulation.turrets().get_entities().entity_ids()[0]);
 
     simulation.advance(tick_period);
     EXPECT_EQ(simulation.turrets().num_instances(), 1);

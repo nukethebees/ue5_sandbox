@@ -45,6 +45,7 @@ struct TraceRequest {
 
 template <QueryMode Mode>
 void trace_impl(ioj::sim::collision::CollisionUniformGrid const& uniform_grid,
+                ioj::sim::EntityLookupTables const& live_lookups,
                 ioj::FrameMemoryResource* const scratch_resource,
                 TraceRequest const& request) {
     auto const count{request.end_locations.num()};
@@ -81,11 +82,7 @@ void trace_impl(ioj::sim::collision::CollisionUniformGrid const& uniform_grid,
         }
     }()};
 
-    if (request.ignored_entities.empty()) {
-        uniform_grid.trace_aabbs(trace_view, hits);
-    } else {
-        uniform_grid.trace_aabbs(trace_view, hits, request.ignored_entities);
-    }
+    uniform_grid.trace_aabbs(trace_view, hits, request.ignored_entities, &live_lookups);
 
     if constexpr (Mode == QueryMode::HitEntity) {
         for (std::uint32_t i{}; i < count; ++i) {
@@ -98,8 +95,10 @@ void trace_impl(ioj::sim::collision::CollisionUniformGrid const& uniform_grid,
         }
     } else if constexpr (Mode == QueryMode::TargetLineOfSight) {
         for (std::uint32_t i{}; i < count; ++i) {
+            auto const target{request.targets[i]};
             request.out_flags[i] = static_cast<ioj::sim::LineQueryResult>(
-                hit_flags[i].value() == 0 || hit_entities[i] == request.targets[i]);
+                (hit_flags[i].value() == 0 || hit_entities[i] == target) && target.is_valid() &&
+                live_lookups.has_live_handle(target));
         }
     }
 }
@@ -186,7 +185,7 @@ auto collect_range(collision::CollisionUniformGrid const& grid,
 #ifdef IOJ_NATIVE_POLICY_ACTIVE
 #pragma clang diagnostic pop
 #endif
-                if (!include_entity(id, handle)) {
+                if (!handle.is_valid() || !include_entity(id, handle)) {
                     continue;
                 }
 
@@ -262,6 +261,7 @@ void SpatialQueryManager::trace_line_of_sight(vectors3f::ConstView const start_l
     SANDBOX_PROFILE_SCOPE("SpatialQueryManager::trace_line_of_sight");
 
     trace_impl<QueryMode::HitEntity>(collision_system_.uniform_grid_,
+                                     tables_->lookups,
                                      scratch_resource,
                                      {.start_locations = start_locations,
                                       .end_locations = end_locations,
@@ -278,6 +278,7 @@ void SpatialQueryManager::has_line_of_sight_to_targets(
     SANDBOX_PROFILE_SCOPE("SpatialQueryManager::has_line_of_sight_to_targets");
 
     trace_impl<QueryMode::TargetLineOfSight>(collision_system_.uniform_grid_,
+                                             tables_->lookups,
                                              scratch_resource,
                                              {.end_locations = end_locations,
                                               .scalar_start = start_location,
@@ -292,6 +293,7 @@ void SpatialQueryManager::have_clear_lines(vectors3f::ConstView const start_loca
                                            FrameMemoryResource* const scratch_resource,
                                            std::span<EntityId const> const ignored_entities) const {
     trace_impl<QueryMode::ClearLine>(collision_system_.uniform_grid_,
+                                     tables_->lookups,
                                      scratch_resource,
                                      {.start_locations = start_locations,
                                       .end_locations = end_locations,
@@ -307,12 +309,8 @@ void SpatialQueryManager::trace_closest_lines(
     SANDBOX_PROFILE_SCOPE("SpatialQueryManager::trace_closest_lines");
 
     auto const traces{LineTraceBatch{start_locations, end_locations}};
-    auto const& uniform_grid{collision_system_.uniform_grid_};
-    if (ignored_entities.empty()) {
-        uniform_grid.trace_aabbs(traces, out_hits);
-    } else {
-        uniform_grid.trace_aabbs(traces, out_hits, ignored_entities);
-    }
+    collision_system_.uniform_grid_.trace_aabbs(
+        traces, out_hits, ignored_entities, &tables_->lookups);
 }
 
 void SpatialQueryManager::sweep_closest_aabbs(
@@ -330,7 +328,8 @@ void SpatialQueryManager::sweep_closest_aabbs(
                                                 out_hits,
                                                 ignored_entities,
                                                 entity_filter,
-                                                ignored_launchers);
+                                                ignored_launchers,
+                                                &tables_->lookups);
 }
 
 /* **************************************** */
@@ -451,15 +450,18 @@ void SpatialQueryManager::are_spheres_in_bounds(
     collision_system_.uniform_grid_.are_spheres_in_bounds(centres, radius, out_results);
 }
 
-auto SpatialQueryManager::entity_radius(EntityType const type,
-                                        std::uint32_t const row) const noexcept -> float {
+auto SpatialQueryManager::entity_radius(EntityId const id) const noexcept -> float {
+    auto const type{id.entity_type()};
     if (type != EntityType::PowerNode) {
         return entity_type_radius(type);
     }
 
     auto const& grid{collision_system_.uniform_grid_};
-    auto const bounds_row{grid.entity_row_to_aabb_row(type)[row]};
-    assert(bounds_row != collision::invalid_entity_aabb_row);
+    auto const bounds_row{grid.entity_aabb_row(id)};
+    if (bounds_row == collision::invalid_entity_aabb_row) {
+        // A newly assigned target can precede publication of its mode-specific hull.
+        return entity_type_radius(type);
+    }
     auto const boxes{grid.entity_world_bounds()};
     auto const size{boxes.view_max_points().resolve()[bounds_row] -
                     boxes.view_min_points().resolve()[bounds_row]};
@@ -580,9 +582,9 @@ void SpatialQueryManager::collect_hull_candidates(WorldAABB bounds,
         [&](collision::CellCoord chunk) { return grid.has_dynamic_chunk(chunk); },
         [&](collision::CellCoord cell) {
             for (auto id : grid.cell_entities(cell)) {
-                auto const type{id.entity_type()};
-                auto const handle{tables_->lookups.for_type(type).entries()[id.index()]};
-                rows.push_back(grid.entity_row_to_aabb_row(type)[handle.index()]);
+                if (tables_->lookups.has_live_handle(id)) {
+                    rows.push_back(grid.entity_aabb_row(id));
+                }
             }
             return true;
         });

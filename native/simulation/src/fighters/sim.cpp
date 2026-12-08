@@ -975,8 +975,7 @@ void Sim::refresh_target_data(ThinkingInputs const inputs) {
             target_radii[index] = 0.f;
             continue;
         }
-        target_radii[index] = inputs.spatial_query_manager.entity_radius(
-            target_ids[index].entity_type(), targets[index].index());
+        target_radii[index] = inputs.spatial_query_manager.entity_radius(target_ids[index]);
     }
 }
 

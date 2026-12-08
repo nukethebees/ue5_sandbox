@@ -32,10 +32,8 @@ class FrameMemoryResource;
 }
 
 namespace ioj::sim {
-// Query published entity motion through the collision grid.
-// Query after publishing lookup rows and refreshing the grid, during Thinking, Action,
-// or pre-compaction Resolution.
-// Supplied lookups must correspond to the current grid and borrowed motion views.
+// Query hulls from the last grid rebuild and resolve their stable IDs through current lookups.
+// Retired IDs are skipped. New hulls become discoverable at the next rebuild.
 struct SpatialQueryManager {
   public:
     /* **************************************** */
@@ -130,7 +128,7 @@ struct SpatialQueryManager {
     auto local_entity_bounds() const noexcept -> collision::EntityAABBs const& {
         return collision_system_.entity_aabbs_;
     }
-    auto entity_radius(EntityType type, std::uint32_t row) const noexcept -> float;
+    auto entity_radius(EntityId id) const noexcept -> float;
     auto entity_type_radius(EntityType entity_type) const noexcept -> float;
     auto entity_type_radii() const noexcept -> EntityTypeRadii const&;
     void copy_entity_locations(EntityLookupTables const& lookups,
@@ -158,7 +156,8 @@ struct SpatialQueryManager {
                          FrameMemoryResource* scratch_resource);
     // Debug snapshot of the last rebuild; may include entities removed later in Resolution.
     auto entity_collision_bounds() const -> collision::EntityCellData::CompactConstView;
-    // Unique collision hull rows in cells touched by the box, in publication order.
+    // Unique snapshot hull rows for live entities in cells touched by the box, in publication
+    // order.
     void collect_hull_candidates(WorldAABB bounds, std::pmr::vector<std::uint32_t>& rows) const;
     auto static_collision_bounds() const -> collision::WorldAABBs::CompactConstView;
   private:
