@@ -13,4 +13,4 @@ flowchart TD
     D -->|linked by| H
 ```
 
-Regenerate presets with `python cmake/presets/generate.py` and verify with `python cmake/presets/generate.py --check`. Edit Unreal modules in their `.Build.cs` files and targets in `.Target.cs` files. [Build and play](../README.md#build-and-play) · [Tests](../README.md#tests) · [CMake style](STYLE.md)
+[Build and play](../README.md#build-and-play) · [Tests](../README.md#tests) · [CMake style](STYLE.md)
