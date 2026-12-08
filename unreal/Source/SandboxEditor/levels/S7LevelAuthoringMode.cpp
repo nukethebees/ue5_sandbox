@@ -406,11 +406,6 @@ void US7LevelAuthoringMode::draw_collision_preview(FPrimitiveDrawInterface& pdi,
             case MissilePlatform:
                 type = EntityType::MissilePlatform;
                 break;
-            case TubeSpinner:
-                type = EntityType::TubeSpinner;
-                rotation.pitch = 0.f;
-                rotation.roll = 0.f;
-                break;
         }
         auto const box{
             ioj::sim::collision::make_entity_world_bounds(*entity_bounds_,

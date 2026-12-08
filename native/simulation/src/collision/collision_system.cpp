@@ -14,7 +14,6 @@
 #include <ioj/sim/player/sim.h>
 #include <ioj/sim/profiling.h>
 #include <ioj/sim/repair_craft/sim.h>
-#include <ioj/sim/spinners/sim.h>
 #include <ioj/sim/turrets/sim.h>
 #include <ioj/soa_permutation.h>
 
@@ -50,7 +49,6 @@ void CollisionSystem::refresh_spatial_index(LevelReadAccess const& level) {
     entities.ids[EntityType::Turret] = level.turrets().get_entities().entity_ids();
     entities.ids[EntityType::Fighter] = level.fighters().entities().entity_ids();
     entities.ids[EntityType::RepairCraft] = level.repair_craft().get_entities().entity_ids();
-    entities.ids[EntityType::TubeSpinner] = level.spinners().get_entities().entity_ids();
     for (auto const type : entity_type_infrastructure_values) {
         entities.ids[type] = level.infrastructure().ids(type);
     }

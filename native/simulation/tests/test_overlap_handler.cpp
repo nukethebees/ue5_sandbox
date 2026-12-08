@@ -3,6 +3,8 @@
 #include <ioj/sim/overlap_handler.h>
 #include <ioj/sim/testing/entity_observations.h>
 
+#include <array>
+
 namespace ioj::sim::tests {
 
 void add_overlap(collision::EntityEntityOverlaps& overlaps, EntityId first, EntityId second) {
@@ -62,12 +64,14 @@ TEST(OverlapHandler, FiltersUnsupportedRecipientsAndDefersRetirementChecksToDama
 
     CollisionAgentStorage owners;
     auto const fighter{owners.spawn(EntityType::Fighter)};
-    auto const spinner{owners.spawn(EntityType::TubeSpinner)};
+    std::array<EntityId, 1> deposits{};
+    owners.ledger.record_unowned_spawns(EntityType::ResourceDeposit, deposits);
     auto const doomed{owners.spawn(EntityType::Turret, {}, {}, 0)};
+    owners.entity_tables.publish<EntityType::ResourceDeposit>(deposits, {}, Health{});
     owners.publish();
 
     collision::EntityEntityOverlaps first_pairs;
-    add_overlap(first_pairs, fighter, spinner);
+    add_overlap(first_pairs, fighter, deposits.front());
     add_overlap(first_pairs, fighter, doomed);
     add_overlap(first_pairs, fighter, {});
     FrameMemoryResource memory{4096};

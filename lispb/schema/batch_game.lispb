@@ -115,15 +115,6 @@
     (member target_velocities nested @native_vectors_3f)
 ))
 
-(module spinners_soa
-  :header "native/simulation/include/ioj/sim/spinners/spinner_entity_data.h"
-  :namespace ioj::sim
-  (struct SpinnerEntityData
-    (member entity_ids array @native_unique_id)
-    (member laser_cooldowns array int16)
-    (member next_fire_point_indices array int32)
-))
-
 (module laser_hit_details
   :header "native/levels/lib/include/ioj/sim/lasers/laser_hit_details.h"
   :namespace ioj::sim

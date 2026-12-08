@@ -20,17 +20,16 @@ enum class EntityType : EntityTypeUnderlying {
     Turret = 1,
     CapitalShip = 2,
     Fighter = 3,
-    TubeSpinner = 4,
-    RepairCraft = 5,
-    Mine = 6,
-    Asteroid = 7,
-    PowerNode = 8,
-    PointsFactory = 9,
-    ResourceBuilding = 10,
-    Transport = 11,
-    MissilePlatform = 12,
-    Missile = 13,
-    ResourceDeposit = 14,
+    RepairCraft = 4,
+    Mine = 5,
+    Asteroid = 6,
+    PowerNode = 7,
+    PointsFactory = 8,
+    ResourceBuilding = 9,
+    Transport = 10,
+    MissilePlatform = 11,
+    Missile = 12,
+    ResourceDeposit = 13,
 };
 
 using ioj::to_serialized_string;
@@ -51,7 +50,7 @@ inline constexpr std::array<EntityType, 12ULL> entity_type_damageable_values{
 };
 
 [[nodiscard]] constexpr auto is_damageable(EntityType const value) noexcept -> bool {
-    return value <= EntityType::Fighter || value == EntityType::RepairCraft ||
+    return value <= EntityType::RepairCraft ||
            (value >= EntityType::Asteroid && value <= EntityType::Missile);
 }
 
@@ -98,7 +97,6 @@ struct EnumTraits<sim::EntityType> {
         sim::EntityType::Turret,
         sim::EntityType::CapitalShip,
         sim::EntityType::Fighter,
-        sim::EntityType::TubeSpinner,
         sim::EntityType::RepairCraft,
         sim::EntityType::Mine,
         sim::EntityType::Asteroid,
@@ -114,28 +112,28 @@ struct EnumTraits<sim::EntityType> {
 
 template <>
 [[nodiscard]] constexpr auto enum_count<sim::EntityType>() noexcept -> std::size_t {
-    return 15ULL;
+    return 14ULL;
 }
 
 template <>
 inline constexpr auto enum_strings<sim::EntityType, Name>{
     PackedStrings{
-        "PlayerShip\000Turret\000CapitalShip\000Fighter\000TubeSpinner\000RepairCraft\000Mine\000As"
-        "teroid\000PowerNode\000PointsFactory\000ResourceBuilding\000Transport\000MissilePlatform"
-        "\000Missile\000ResourceDeposit",
-        std::array<std::uint8_t, 16>{
-            0, 11, 18, 30, 38, 50, 62, 67, 76, 86, 100, 117, 127, 143, 151, 167},
+        "PlayerShip\000Turret\000CapitalShip\000Fighter\000RepairCraft\000Mine\000Asteroid\000Power"
+        "Node\000PointsFactory\000ResourceBuilding\000Transport\000MissilePlatform\000Missile\000Re"
+        "sourceDeposit",
+        std::array<std::uint8_t, 15>{
+            0, 11, 18, 30, 38, 50, 55, 64, 74, 88, 105, 115, 131, 139, 155},
     },
 };
 
 template <>
 inline constexpr auto enum_strings<sim::EntityType, Serialized>{
     PackedStrings{
-        "player_ship\000turret\000capital_ship\000capital_ship_fighter\000tube_spinner\000repair_"
+        "player_ship\000turret\000capital_ship\000capital_ship_fighter\000repair_"
         "craft\000mine\000asteroid\000power_node\000points_factory\000resource_"
         "building\000transport\000missile_platform\000missile\000resource_deposit",
-        std::array<std::uint8_t, 16>{
-            0, 12, 19, 32, 53, 66, 79, 84, 93, 104, 119, 137, 147, 164, 172, 189},
+        std::array<std::uint8_t, 15>{
+            0, 12, 19, 32, 53, 66, 71, 80, 91, 106, 124, 134, 151, 159, 176},
     },
 };
 } // namespace ioj

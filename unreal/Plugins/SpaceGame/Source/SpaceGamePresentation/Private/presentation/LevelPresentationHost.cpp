@@ -46,7 +46,7 @@ class FExplosionGlareViewExtension final : public FWorldSceneViewExtension {
 auto FLevelPresentationComponents::is_valid() const -> bool {
     return IsValid(lasers) && IsValid(beams) && IsValid(bombs) && IsValid(capital_ships) &&
            IsValid(dying_capital_ships) && IsValid(fighters) && IsValid(repair_craft) &&
-           IsValid(turrets) && IsValid(spinners) && IsValid(sparks) && IsValid(soft_targets) &&
+           IsValid(turrets) && IsValid(sparks) && IsValid(soft_targets) &&
            IsValid(collision_grid) && world_meshes.Num() == static_cast<int32>(EWorldMesh::Count) &&
            !world_meshes.ContainsByPredicate([](auto const& mesh) { return !IsValid(mesh.Get()); });
 }
@@ -118,7 +118,6 @@ void FLevelPresentationHost::reset() {
                                   components_.dying_capital_ships,
                                   components_.turrets,
                                   components_.repair_craft,
-                                  components_.spinners,
                                   components_.soft_targets}) {
         component->ClearInstances();
     }

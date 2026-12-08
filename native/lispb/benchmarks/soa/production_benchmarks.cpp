@@ -1,7 +1,6 @@
 #include <ioj/sim/fighters/fighter_entity_data.h>
 #include <ioj/sim/lasers/laser_entities.h>
 #include <ioj/sim/lasers/laser_hit_details.h>
-#include <ioj/sim/spinners/spinner_entity_data.h>
 
 #include <benchmark/benchmark.h>
 
@@ -121,10 +120,6 @@ BENCHMARK(bulk_creation<sim::lasers::LaserEntities>)
 BENCHMARK(laser_narrow_iteration)->Name("Production/Laser/NarrowIteration")->Arg(row_count);
 BENCHMARK(broad_iteration<sim::lasers::LaserEntities>)
     ->Name("Production/Laser/BroadIteration")
-    ->Arg(row_count);
-
-BENCHMARK(bulk_creation<sim::SpinnerEntityData>)
-    ->Name("Production/Spinner/BulkCreation")
     ->Arg(row_count);
 
 BENCHMARK(laser_hit_accumulation)

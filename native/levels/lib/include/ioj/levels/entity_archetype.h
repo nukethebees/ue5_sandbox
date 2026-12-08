@@ -22,7 +22,6 @@ enum class EntityArchetype : EntityArchetypeUnderlying {
     PlayerFighter,
     CapitalShip,
     StaticTurret,
-    TubeSpinner,
     Fighter,
     RepairCraft,
     Mine,
@@ -74,9 +73,6 @@ using ioj::to_string;
         case 12ULL: {
             if (value == "capital-ship") {
                 return EntityArchetype::CapitalShip;
-            }
-            if (value == "tube-spinner") {
-                return EntityArchetype::TubeSpinner;
             }
             if (value == "repair-craft") {
                 return EntityArchetype::RepairCraft;
@@ -145,7 +141,6 @@ struct EnumTraits<levels::EntityArchetype> {
         levels::EntityArchetype::PlayerFighter,
         levels::EntityArchetype::CapitalShip,
         levels::EntityArchetype::StaticTurret,
-        levels::EntityArchetype::TubeSpinner,
         levels::EntityArchetype::Fighter,
         levels::EntityArchetype::RepairCraft,
         levels::EntityArchetype::Mine,
@@ -161,28 +156,26 @@ struct EnumTraits<levels::EntityArchetype> {
 
 template <>
 [[nodiscard]] constexpr auto enum_count<levels::EntityArchetype>() noexcept -> std::size_t {
-    return 14ULL;
+    return 13ULL;
 }
 
 template <>
 inline constexpr auto enum_strings<levels::EntityArchetype, Name>{
     PackedStrings{
-        "PlayerFighter\000CapitalShip\000StaticTurret\000TubeSpinner\000Fighter\000RepairCraft\000M"
-        "ine\000Asteroid\000PowerNode\000PointsFactory\000ResourceBuilding\000Transport\000MissileP"
-        "latform\000ResourceDeposit",
-        std::array<std::uint8_t, 15>{
-            0, 14, 26, 39, 51, 59, 71, 76, 85, 95, 109, 126, 136, 152, 168},
+        "PlayerFighter\000CapitalShip\000StaticTurret\000Fighter\000RepairCraft\000Mine\000Asteroid"
+        "\000PowerNode\000PointsFactory\000ResourceBuilding\000Transport\000MissilePlatform\000Reso"
+        "urceDeposit",
+        std::array<std::uint8_t, 14>{0, 14, 26, 39, 47, 59, 64, 73, 83, 97, 114, 124, 140, 156},
     },
 };
 
 template <>
 inline constexpr auto enum_strings<levels::EntityArchetype, Serialized>{
     PackedStrings{
-        "player-fighter\000capital-ship\000static-turret\000tube-spinner\000fighter\000repair-"
+        "player-fighter\000capital-ship\000static-turret\000fighter\000repair-"
         "craft\000mine\000asteroid\000power-node\000points-factory\000resource-"
         "building\000transport\000missile-platform\000resource-deposit",
-        std::array<std::uint8_t, 15>{
-            0, 15, 28, 42, 55, 63, 76, 81, 90, 101, 116, 134, 144, 161, 178},
+        std::array<std::uint8_t, 14>{0, 15, 28, 42, 50, 63, 68, 77, 88, 103, 121, 131, 148, 165},
     },
 };
 } // namespace ioj

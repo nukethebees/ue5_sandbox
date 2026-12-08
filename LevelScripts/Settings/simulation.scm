@@ -109,13 +109,6 @@
         :projectile-speed default-laser-speed
         :max-distance (q 400 m)
         :rounds-per-minute 181.81818))
-    :tube-spinners (tube-spinners
-      :yaw-rotation-speed-degrees (q 66 deg/s)
-      :laser (laser
-        :damage 2
-        :projectile-speed (q 100 m/s)
-        :max-distance (q 100 m)
-        :rounds-per-minute turret-rpm))
     :collision-grid (collision-grid
       :level-size (list (q 20 km) (q 20 km) (q 1 km))
       :cell-size (list (q 50 m) (q 50 m) (q 200 m))

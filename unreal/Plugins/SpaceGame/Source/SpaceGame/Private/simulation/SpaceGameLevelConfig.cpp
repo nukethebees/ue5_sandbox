@@ -119,7 +119,6 @@ void USpaceGameLevelConfig::get_validation_errors(TArray<FString>& errors,
                        "This level uses repair craft. Assign Repair Craft > Mesh on "
                        "DA_GameRuntimeLevelConfig.");
         REQUIRE_CONFIG(turrets.mesh, "turrets.mesh is null");
-        REQUIRE_CONFIG(tube_spinners.mesh, "tube_spinners.mesh is null");
         REQUIRE_CONFIG(classes.player_controller_class, "classes.player_controller_class is null");
         REQUIRE_CONFIG(laser_projectiles.mesh, "laser_projectiles.mesh is null");
         REQUIRE_CONFIG(laser_projectiles.material, "laser_projectiles.material is null");

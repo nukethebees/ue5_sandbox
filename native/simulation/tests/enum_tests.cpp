@@ -33,7 +33,6 @@ TEST(NativeEnums, EntityTypeNamesAndSerializedNamesRemainStable) {
                                      Turret,
                                      CapitalShip,
                                      Fighter,
-                                     TubeSpinner,
                                      RepairCraft,
                                      Mine,
                                      Asteroid,
@@ -48,7 +47,6 @@ TEST(NativeEnums, EntityTypeNamesAndSerializedNamesRemainStable) {
                                      "turret",
                                      "capital_ship",
                                      "capital_ship_fighter",
-                                     "tube_spinner",
                                      "repair_craft",
                                      "mine",
                                      "asteroid",
@@ -59,7 +57,7 @@ TEST(NativeEnums, EntityTypeNamesAndSerializedNamesRemainStable) {
                                      "missile_platform",
                                      "missile",
                                      "resource_deposit"});
-    EXPECT_EQ(enum_count<EntityType>(), 15U);
+    EXPECT_EQ(enum_count<EntityType>(), 14U);
 }
 
 TEST(NativeEnums, ExpressionKindsPreserveNumericValuesAndSerializedNames) {

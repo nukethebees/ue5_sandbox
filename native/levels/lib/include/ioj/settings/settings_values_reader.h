@@ -21,7 +21,6 @@
 #include "ioj/sim/ordnance/settings_reader.h"
 #include "ioj/sim/player/player_sim_config_reader.h"
 #include "ioj/sim/repair_craft/repair_craft_sim_config_reader.h"
-#include "ioj/sim/spinners/spinner_sim_config_reader.h"
 #include "ioj/sim/turrets/turret_sim_config_reader.h"
 
 namespace ioj::s7 {

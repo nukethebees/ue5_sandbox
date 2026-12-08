@@ -128,7 +128,6 @@ auto level_frame(sim::LevelSim const& level) -> presentation::LevelFrame {
     auto const fighters{view.fighters().entities()};
     auto const turrets{view.turrets().get_entities()};
     auto const repairs{view.repair_craft().get_entities()};
-    auto const spinners{view.spinners().get_entities()};
     auto const lasers{view.lasers().get_entities()};
     auto const beams{view.energy_beams().rows().resolve()};
     auto const& health{view.entity_tables().health};
@@ -165,12 +164,6 @@ auto level_frame(sim::LevelSim const& level) -> presentation::LevelFrame {
                      {},
                      health.const_view<Turret>(),
                      turrets.teams()},
-                    {TubeSpinner,
-                     spinners.entity_ids(),
-                     vectors(view.entity_tables().locations.rows(TubeSpinner)),
-                     {},
-                     {},
-                     {}},
                     {RepairCraft,
                      repairs.entity_ids(),
                      vectors(view.entity_tables().locations.rows(RepairCraft)),
@@ -182,7 +175,6 @@ auto level_frame(sim::LevelSim const& level) -> presentation::LevelFrame {
         .fighter_targets = {fighters.target_ids(), vectors(fighters.view_target_locations())},
         .turret_rotations = tables.orientations.rows(Turret),
         .turret_targets = {turrets.target_ids(), vectors(turrets.view_target_locations())},
-        .spinner_rotations = tables.orientations.rows(TubeSpinner),
         .repair_craft_rotations = tables.orientations.rows(RepairCraft),
         .infrastructure = {},
         .beams = {vectors(beams.view_starts()),

@@ -35,9 +35,5 @@ auto add_turret_spawn(SimulationScenario& data,
                       std::optional<settings::PositiveHealth> health = {},
                       std::optional<NonNegative<std::int32_t>> laser_damage = {}) -> std::uint32_t;
 void add_test_generator(SimulationScenario& data, Vector3f location, Team team);
-auto add_spinner_spawn(SimulationScenario& data,
-                       Vector3f location,
-                       float yaw,
-                       std::int32_t initial_fire_point_index) -> std::uint32_t;
 
 }

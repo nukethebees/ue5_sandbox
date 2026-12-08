@@ -57,7 +57,7 @@ class LevelEventManager {
     void add_trigger(ExprHandle condition, std::span<EventHandle const> events);
     auto spawn_count() const -> std::uint32_t {
         return fighter_spawns_.num() + capital_spawns_.num() + turret_spawns_.num() +
-               spinner_spawns_.num() + repair_craft_spawns_.num() +
+               repair_craft_spawns_.num() +
                static_cast<std::uint32_t>(infrastructure_spawns_.size());
     }
 
@@ -73,8 +73,6 @@ class LevelEventManager {
     auto capital_spawns() const -> LevelCapitalSpawnEvents const& { return capital_spawns_; }
     auto turret_spawns() -> LevelTurretSpawnEvents& { return turret_spawns_; }
     auto turret_spawns() const -> LevelTurretSpawnEvents const& { return turret_spawns_; }
-    auto spinner_spawns() -> LevelSpinnerSpawnEvents& { return spinner_spawns_; }
-    auto spinner_spawns() const -> LevelSpinnerSpawnEvents const& { return spinner_spawns_; }
     auto repair_craft_spawns() -> LevelRepairCraftSpawnEvents& { return repair_craft_spawns_; }
     auto repair_craft_spawns() const -> LevelRepairCraftSpawnEvents const& {
         return repair_craft_spawns_;
@@ -119,7 +117,6 @@ class LevelEventManager {
     FighterSpawnQueue fighter_spawns_;
     LevelCapitalSpawnEvents capital_spawns_;
     LevelTurretSpawnEvents turret_spawns_;
-    LevelSpinnerSpawnEvents spinner_spawns_;
     LevelRepairCraftSpawnEvents repair_craft_spawns_;
     std::vector<InfrastructureSpawn> infrastructure_spawns_;
     std::vector<IndexSpan> spawn_events_;

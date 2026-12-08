@@ -18,7 +18,6 @@
 #include <ioj/sim/ordnance/settings.h>
 #include <ioj/sim/player/sim.h>
 #include <ioj/sim/repair_craft/repair_craft_sim_config.h>
-#include <ioj/sim/spinners/spinner_sim_config.h>
 #include <ioj/sim/turrets/turret_sim_config.h>
 #include <ioj/team_array.h>
 #include <ioj/team_relationships.h>
@@ -40,7 +39,6 @@ struct LevelSimInitData {
     FighterSimConfig fighters;
     RepairCraftSimConfig repair_craft;
     TurretSimConfig turrets;
-    SpinnerSimConfig spinners;
 
     std::optional<player::PlayerSpawnData> player;
     LevelEntityRef player_entity_ref{};

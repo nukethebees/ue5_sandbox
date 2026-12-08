@@ -8,7 +8,6 @@
 #include <SpaceGamePresentation/presentation/LaserPresentation.h>
 #include <SpaceGamePresentation/presentation/LevelPresentationSettings.h>
 #include <SpaceGamePresentation/presentation/PlayerPresentation.h>
-#include <SpaceGamePresentation/presentation/SpinnerPresentation.h>
 #include <SpaceGamePresentation/presentation/TurretPresentation.h>
 #include <SpaceGameRendering/SparkEffects.h>
 
@@ -29,7 +28,6 @@ struct SPACEGAMEPRESENTATION_API FLevelPresentationComponents {
     UInstancedStaticMeshComponent* repair_craft{};
     TArray<TObjectPtr<UInstancedStaticMeshComponent>> world_meshes;
     UInstancedStaticMeshComponent* turrets{};
-    UInstancedStaticMeshComponent* spinners{};
     USparkRendererComponent* sparks{};
     UInstancedStaticMeshComponent* soft_targets{};
     UCollisionGridVisualizationComponent* collision_grid{};
@@ -57,7 +55,6 @@ struct SPACEGAMEPRESENTATION_API FLevelPresentation {
     FCapitalPresentation capital_ships;
     FFighterPresentation capital_ship_fighters;
     FTurretPresentation turrets;
-    FSpinnerPresentation spinners;
   private:
     struct BeamInstance {
         bool operator==(BeamInstance const&) const = default;

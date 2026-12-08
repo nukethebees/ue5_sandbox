@@ -2,7 +2,6 @@
 
 #include "SandboxEditor/levels/S7AuthoringResult.h"
 #include <ioj/levels/entity_archetype.h>
-#include <SpaceGame/defences/spinners/TestTubeSpinnerProxy.h>
 #include <SpaceGame/defences/turrets/TestStaticTurretsProxy.h>
 #include <SpaceGame/infrastructure/WorldEntityProxies.h>
 #include <SpaceGame/ships/capital/TestCapitalShipProxy.h>
@@ -108,8 +107,7 @@ using SceneActors = SceneActorCollection<
     SceneActorGroup<AMissilePlatformProxy, levels::EntityArchetype::MissilePlatform>,
     SceneActorGroup<ATestFighterProxy, levels::EntityArchetype::Fighter>,
     SceneActorGroup<ATestCapitalShipProxy, levels::EntityArchetype::CapitalShip>,
-    SceneActorGroup<ATestStaticTurretsProxy, levels::EntityArchetype::StaticTurret>,
-    SceneActorGroup<ATestTubeSpinnerProxy, levels::EntityArchetype::TubeSpinner>>;
+    SceneActorGroup<ATestStaticTurretsProxy, levels::EntityArchetype::StaticTurret>>;
 
 static_assert(std::ranges::is_permutation(SceneActors::archetypes,
                                           EnumTraits<levels::EntityArchetype>::values),

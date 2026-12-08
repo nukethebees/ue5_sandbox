@@ -17,7 +17,6 @@
 #include <ioj/sim/infrastructure/resource_building_mode.h>
 #include <ioj/sim/infrastructure/resource_type.h>
 #include <ioj/sim/turrets/turret_weapon.h>
-#include <SpaceGame/defences/spinners/TestTubeSpinnerProxy.h>
 #include <SpaceGame/defences/turrets/TestStaticTurretsProxy.h>
 #include <SpaceGame/infrastructure/WorldEntityProxies.h>
 #include <SpaceGame/ships/capital/TestCapitalShipProxy.h>
@@ -242,9 +241,7 @@ auto collect_editor_scene(ULevel const& level,
             }
 
             std::optional<Team> team;
-            if constexpr (std::is_same_v<Actor, ATestTubeSpinnerProxy>) {
-                team = Team::White;
-            } else if (!levels::is_unowned(archetype)) {
+            if (!levels::is_unowned(archetype)) {
                 team = to_native(actor.get_team());
             }
 
@@ -318,10 +315,6 @@ auto collect_editor_scene(ULevel const& level,
                 entity.resource_type = static_cast<sim::ResourceType>(actor.resource_type);
             } else if constexpr (std::is_same_v<Actor, AResourceDepositProxy>) {
                 entity.resource_type = static_cast<sim::ResourceType>(actor.resource_type);
-            } else if constexpr (std::is_same_v<Actor, ATestTubeSpinnerProxy>) {
-                valid = convert(entity.initial_fire_point,
-                                actor.initial_fire_point,
-                                TEXT("initial fire point"));
             } else {
                 static_assert(std::is_base_of_v<ATestFighterProxy, Actor>,
                               "Handle this actor's export overrides.");
@@ -803,9 +796,7 @@ auto import_s7_level(ULevel& level, AS7LevelAuthoringDocument& document, Rebuild
         SceneActors::visit_archetype(entity.archetype, [&]<typename Actor>() {
             auto& proxy{*CastChecked<Actor>(actor)};
             proxy.export_to_script = export_entity;
-            if constexpr (!std::is_same_v<Actor, ATestTubeSpinnerProxy>) {
-                proxy.set_team(team);
-            }
+            proxy.set_team(team);
 
             if constexpr (!std::is_same_v<Actor, ATestSpaceShip>) {
                 proxy.spawn_time_seconds = entity.spawn_time_seconds.get();
@@ -833,9 +824,6 @@ auto import_s7_level(ULevel& level, AS7LevelAuthoringDocument& document, Rebuild
                 proxy.resource_type = static_cast<EResourceType>(entity.resource_type);
             } else if constexpr (std::is_same_v<Actor, AResourceDepositProxy>) {
                 proxy.resource_type = static_cast<EResourceType>(entity.resource_type);
-            } else if constexpr (std::is_same_v<Actor, ATestTubeSpinnerProxy>) {
-                proxy.set_level_config_asset(&config);
-                proxy.initial_fire_point = optional(entity.initial_fire_point);
             } else {
                 static_assert(std::is_base_of_v<ATestFighterProxy, Actor>,
                               "Handle this actor's import overrides.");

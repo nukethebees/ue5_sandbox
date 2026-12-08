@@ -47,7 +47,6 @@ auto make_simulation_data(SimulationFixture const& fixture) -> LevelSimInitData 
     data.capital_ships = fixture.data.capital_ships;
     data.fighters = fixture.data.fighters;
     data.turrets = fixture.data.turrets;
-    data.spinners = fixture.data.spinners;
     data.collision.entity_bounds = fixture.data.collision.entity_bounds;
     data.collision.grid_spec = fixture.data.collision.grid_spec;
     data.tick_memory_capacity_bytes = fixture.data.tick_memory_capacity_bytes;
@@ -147,20 +146,5 @@ void add_test_generator(SimulationScenario& data, Vector3f location, Team team) 
         .team = team,
         .position = Vector3d{location},
     });
-}
-auto add_spinner_spawn(SimulationScenario& data,
-                       Vector3f location,
-                       float const yaw,
-                       std::int32_t const initial_fire_point_index) -> std::uint32_t {
-    auto const index{static_cast<std::uint32_t>(data.entities.size())};
-    data.entities.push_back({
-        .id = levels::EntityId{"entity-" + std::to_string(index)},
-        .archetype = levels::EntityArchetype::TubeSpinner,
-        .team = Team::White,
-        .position = Vector3d{location},
-        .rotation = {0., yaw, 0.},
-        .initial_fire_point = NonNegative<std::int32_t>::make(initial_fire_point_index),
-    });
-    return index;
 }
 }

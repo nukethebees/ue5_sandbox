@@ -44,11 +44,4 @@
     (member beam_damage_per_second array float)
     (member beam_max_distances array float)
     (member beam_radii array float)
-)
-
-  (struct LevelSpinnerSpawnEvents
-    (member entity_indices array ioj::sim::LevelEntityRef)
-    (member locations nested @native_vectors_3f)
-    (member yaws array float)
-    (member initial_fire_point_indices array @settings_nonnegative_int)
 ))

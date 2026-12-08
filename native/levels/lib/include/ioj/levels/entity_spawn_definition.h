@@ -50,7 +50,6 @@ struct EntitySpawnDefinition {
     std::optional<ioj::PositiveFinite<float>> beam_radius{};
     std::optional<ioj::NonNegativeFinite<float>> initial_spawn_delay{};
     std::optional<ioj::NonNegativeFinite<float>> spawn_cooldown{};
-    std::optional<ioj::NonNegative<std::int32_t>> initial_fire_point{};
     sim::PowerNodeMode power_node_mode{sim::PowerNodeMode::Generator};
     sim::ResourceBuildingMode resource_building_mode{sim::ResourceBuildingMode::Consumer};
     sim::ResourceType resource_type{sim::ResourceType::Honey};
@@ -73,7 +72,7 @@ template <>
 struct RecordSchema<levels::EntitySpawnDefinition> {
     static constexpr std::string_view tag{"entity"};
 
-    static constexpr std::array<std::string_view, 17> field_names{
+    static constexpr std::array<std::string_view, 16> field_names{
         "id",
         "archetype",
         "team",
@@ -87,7 +86,6 @@ struct RecordSchema<levels::EntitySpawnDefinition> {
         "beam-radius",
         "initial-spawn-delay",
         "spawn-cooldown",
-        "initial-fire-point",
         "power-node-mode",
         "resource-building-mode",
         "resource-type",

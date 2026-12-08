@@ -165,10 +165,6 @@
   :spelling "Sim"
   :header "ioj/sim/turrets/sim.h")
 
-(type spinners_sim
-  :spelling "Sim"
-  :header "ioj/sim/spinners/sim.h")
-
 (type player_spawn_data
   :spelling "ioj::sim::player::PlayerSpawnData"
   :header "ioj/sim/player/sim.h")
@@ -233,10 +229,6 @@
   :spelling "ResolutionInputs"
   :header "ioj/sim/capital_ships/phase_inputs.h")
 
-(type spinners_action_inputs
-  :spelling "ActionInputs"
-  :header "ioj/sim/spinners/phase_inputs.h")
-
 (type lasers_action_inputs
   :spelling "ActionInputs"
   :header "ioj/sim/lasers/phase_inputs.h")
@@ -295,9 +287,6 @@
 (type settings_neighbour_threshold :spelling "ioj::settings::NeighbourThreshold" :header "ioj/settings/simulation_constraints.h")
 (type settings_spawn_transforms :spelling "std::vector<ioj::Transform3d>"
   :header "ioj/transform3d.h")
-(type settings_fire_points :spelling "std::vector<ioj::sim::FirePoint>"
-  :header "ioj/sim/lasers/fire_point.h")
-
 (type capital_ships_resolution_commit_inputs
   :spelling "ResolutionCommitInputs"
   :header "ioj/sim/capital_ships/phase_inputs.h")
@@ -309,10 +298,6 @@
 (type lasers_resolution_commit_inputs
   :spelling "ResolutionCommitInputs"
   :header "ioj/sim/lasers/phase_inputs.h")
-
-(type spinners_thinking_inputs
-  :spelling "ThinkingInputs"
-  :header "ioj/sim/spinners/phase_inputs.h")
 
 (type entity_tables
   :spelling "ioj::sim::EntityTables"
@@ -343,20 +328,10 @@
   :spelling "std::span<ioj::sim::EntityId const>"
   :header "span")
 
-(type resolved_locations_view
-  :spelling "ioj::vectors3f::ConstView"
-  :header "ioj/vectors3f.h")
-
-(type float_const_span
-  :spelling "std::span<float const>"
-  :header "span")
-
 (type level_event_kind
   :spelling "ioj::sim::EventKind"
   :header "ioj/sim/levels/event_kind.h"
   :pass-by value)
-
-(type nonnegative_int32_const_span :spelling "std::span<ioj::NonNegative<std::int32_t> const>" :header "ioj/constrained_numbers.h")
 
 (type input_logic :spelling "ioj::levels::LogicDefinition" :header "ioj/levels/logic_definition.h")
 

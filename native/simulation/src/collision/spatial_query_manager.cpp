@@ -15,7 +15,6 @@
 #include <ioj/sim/levels/level_read_access.h>
 #include <ioj/sim/player/sim.h>
 #include <ioj/sim/profiling.h>
-#include <ioj/sim/spinners/sim.h>
 #include <ioj/sim/turrets/sim.h>
 #include <ioj/vector_value_math.h>
 

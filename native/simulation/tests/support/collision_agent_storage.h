@@ -9,7 +9,6 @@
 #include <ioj/sim/entities/entity_tables.h>
 #include <ioj/sim/fighters/fighter_entity_data.h>
 #include <ioj/sim/repair_craft/repair_craft_entity_data.h>
-#include <ioj/sim/spinners/spinner_entity_data.h>
 #include <ioj/sim/testing/entity_observations.h>
 #include <ioj/sim/testing/spatial_query_manager_test_access.h>
 #include <ioj/sim/turrets/turret_entity_data.h>
@@ -56,13 +55,6 @@ struct CollisionAgentStorage {
             case EntityType::RepairCraft:
                 append.operator()<EntityType::RepairCraft>(repair_craft);
                 break;
-            case EntityType::TubeSpinner: {
-                auto const row{spinners.num()};
-                spinners.add_defaulted(1);
-                auto out{spinners.view()};
-                out.entity_ids()[row] = id;
-                break;
-            }
             case EntityType::PlayerShip:
                 assert(player_ids.empty());
                 player_ids.push_back(id);
@@ -105,9 +97,6 @@ struct CollisionAgentStorage {
                 health_table.view<EntityType::RepairCraft>().set_health(id, health);
                 break;
             }
-            case EntityType::TubeSpinner: {
-                break;
-            }
             case EntityType::PlayerShip:
                 player_transform.location = {location.x(), location.y(), location.z()};
                 player_transform.rotation =
@@ -138,9 +127,6 @@ struct CollisionAgentStorage {
             case EntityType::RepairCraft:
                 repair_craft.remove_at_swap(row, 1);
                 break;
-            case EntityType::TubeSpinner:
-                spinners.remove_at_swap(row, 1);
-                break;
             case EntityType::PlayerShip:
                 player_ids.clear();
                 break;
@@ -160,7 +146,6 @@ struct CollisionAgentStorage {
         entity_tables.gather_motion(EntityType::Fighter, fighter_rows.entity_ids());
         entity_tables.gather_motion(EntityType::Turret, turret_rows.entity_ids());
         entity_tables.gather_motion(EntityType::RepairCraft, repair_rows.entity_ids());
-        entity_tables.gather_motion(EntityType::TubeSpinner, spinners.const_view().entity_ids());
         entity_tables.gather_motion(EntityType::PlayerShip, player_ids);
         entity_tables.publish<EntityType::CapitalShip>(
             capital_rows.entity_ids(), capital_rows.teams(), Health{100});
@@ -170,8 +155,6 @@ struct CollisionAgentStorage {
             turret_rows.entity_ids(), turret_rows.teams(), Health{100});
         entity_tables.publish<EntityType::RepairCraft>(
             repair_rows.entity_ids(), repair_rows.teams(), Health{100});
-        entity_tables.publish<EntityType::TubeSpinner>(
-            spinners.const_view().entity_ids(), {}, Health{1});
         entity_tables.publish<EntityType::PlayerShip>(
             player_ids,
             player_ids.empty() ? std::span<Team const>{} : std::span<Team const>{&player_team, 1},
@@ -194,8 +177,6 @@ struct CollisionAgentStorage {
                 return find(turrets.const_view().entity_ids());
             case EntityType::RepairCraft:
                 return find(repair_craft.const_view().entity_ids());
-            case EntityType::TubeSpinner:
-                return find(spinners.const_view().entity_ids());
             case EntityType::PlayerShip:
                 return find(player_ids);
             default:
@@ -217,7 +198,6 @@ struct CollisionAgentStorage {
         entities.ids[EntityType::Turret] = turrets.const_view().entity_ids();
         entities.ids[EntityType::Fighter] = fighters.const_view().entity_ids();
         entities.ids[EntityType::RepairCraft] = repair_craft.const_view().entity_ids();
-        entities.ids[EntityType::TubeSpinner] = spinners.const_view().entity_ids();
         entities.ids[EntityType::PlayerShip] = player_ids;
         grid.rebuild_entity_grid(bounds, entities);
     }
@@ -230,7 +210,6 @@ struct CollisionAgentStorage {
     CapitalEntityData capitals;
     FighterEntityData fighters;
     TurretEntityData turrets;
-    SpinnerEntityData spinners;
     RepairCraftEntityData repair_craft;
     std::vector<EntityId> player_ids;
     Transform3d player_transform;
@@ -278,8 +257,6 @@ inline auto observe_entity(CollisionAgentStorage const& owners, EntityId const i
             break;
         case EntityType::RepairCraft:
             team = owners.repair_craft.const_view().teams()[row];
-            break;
-        case EntityType::TubeSpinner:
             break;
         case EntityType::Mine:
         case EntityType::Asteroid:

@@ -118,7 +118,7 @@ TEST_F(EntityOverlaySource, FiltersEligibilityRangeAndNormalizesHealth) {
                 .type = EntityType::Turret,
                 .radius = 50.f});
     add_entity({.position = {50.f, 0.f, 0.f}, .type = EntityType::PlayerShip});
-    add_entity({.position = {60.f, 0.f, 0.f}, .type = EntityType::TubeSpinner});
+    add_entity({.position = {60.f, 0.f, 0.f}, .type = EntityType::ResourceDeposit});
     add_entity({.position = {101.f, 0.f, 0.f}, .type = EntityType::Turret, .radius = 50.f});
     std::vector<ui::entity_overlay::Instance> output;
     TeamArray<ui::Color4f> colours;

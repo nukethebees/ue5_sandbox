@@ -181,19 +181,6 @@ auto validate_level_simulation_init_data(LevelSimInitData const& data)
                     vector_at(turrets.view_locations(), row),
                     to_quaternion(rotation_at(turrets.view_rotations(), row)));
     }
-    auto const spinners{data.level_events.spinner_spawns().const_view()};
-    auto const spinner_count{spinners.num()};
-    auto const spinner_yaws{spinners.yaws()};
-    auto const initial_fire_points{spinners.initial_fire_point_indices()};
-    for (std::uint32_t row{}; row < spinner_count; ++row) {
-        auto const fire_point{initial_fire_points[row]};
-        if (static_cast<std::size_t>(fire_point.get()) >= data.spinners.fire_point_offsets.size()) {
-            errors.emplace_back("Spinner initial fire point is outside its configured fire points");
-        }
-        check_spawn(EntityType::TubeSpinner,
-                    vector_at(spinners.view_locations(), row),
-                    to_quaternion(Rotator3f{0.f, spinner_yaws[row], 0.f}));
-    }
     if (!errors.empty()) {
         return ioj::err<LevelSimulationValidationResult>(std::move(errors));
     }

@@ -135,8 +135,7 @@ void InfluenceGrid::measure(EntityLedger const& ledger, EntityTables const& tabl
             active_teams_[team] = true;
             mutable_field_values(InfluenceField::Population, team)[*index] += 1.f;
             if (type == EntityType::Fighter || type == EntityType::Turret ||
-                type == EntityType::PlayerShip || type == EntityType::CapitalShip ||
-                type == EntityType::TubeSpinner) {
+                type == EntityType::PlayerShip || type == EntityType::CapitalShip) {
                 mutable_field_values(InfluenceField::CombatStrength, team)[*index] += force;
             }
             if (type == EntityType::CapitalShip) {

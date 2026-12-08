@@ -63,7 +63,6 @@ struct BenchmarkResult {
     std::uint32_t capital_ships{};
     std::uint32_t fighters{};
     std::uint32_t turrets{};
-    std::uint32_t spinners{};
     std::uint32_t active_lasers{};
     std::uint32_t lasers_spawned{};
     std::uint32_t peak_fighters{};

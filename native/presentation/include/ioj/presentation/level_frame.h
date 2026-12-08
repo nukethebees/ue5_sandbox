@@ -109,17 +109,15 @@ struct LevelFrame {
     auto const& capitals() const { return agents[0]; }
     auto const& fighters() const { return agents[1]; }
     auto const& turrets() const { return agents[2]; }
-    auto const& spinners() const { return agents[3]; }
-    auto const& repair_craft() const { return agents[4]; }
+    auto const& repair_craft() const { return agents[3]; }
 
     LevelStatus status;
-    std::array<AgentDisplayBatch, 5> agents;
+    std::array<AgentDisplayBatch, 4> agents;
     QuaternionColumns capital_rotations;
     vectors3f::ConstView fighter_aim;
     TargetView fighter_targets;
     QuaternionColumns turret_rotations;
     TargetView turret_targets;
-    QuaternionColumns spinner_rotations;
     QuaternionColumns repair_craft_rotations;
     std::array<InfrastructureBatch, sim::entity_type_infrastructure_values.size()> infrastructure;
     BeamView beams;

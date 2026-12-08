@@ -73,7 +73,6 @@
     (value PlayerFighter :serialized-name "player-fighter")
     (value CapitalShip :serialized-name "capital-ship")
     (value StaticTurret :serialized-name "static-turret")
-    (value TubeSpinner :serialized-name "tube-spinner")
     (value Fighter :serialized-name "fighter")
     (value RepairCraft :serialized-name "repair-craft")
     (value Mine :serialized-name "mine" :groups (unowned))

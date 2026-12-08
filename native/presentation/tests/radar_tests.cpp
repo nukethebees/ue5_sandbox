@@ -80,7 +80,7 @@ TEST(RadarSource, FiltersMapsAndOrdersContacts) {
     scene.add({50.f, 0.f, 0.f}, Team::Red, EntityType::Fighter);
     scene.add({0.f, 50.f, 25.f}, Team::Green, EntityType::CapitalShip);
     scene.add({-50.f, 0.f, 0.f}, Team::Yellow, EntityType::Turret);
-    scene.add({0.f, -50.f, 0.f}, Team::White, EntityType::TubeSpinner);
+    scene.add({0.f, -50.f, 0.f}, Team::White, EntityType::Transport);
     scene.add({100.f, 0.f, 0.f}, Team::Red, EntityType::Turret);
     scene.add({25.f, 0.f, 0.f}, Team::Red, EntityType::Fighter, sim::Health{});
     scene.add({101.f, 0.f, 0.f}, Team::Red, EntityType::CapitalShip);

@@ -41,7 +41,6 @@ TEST(SimulationSettingsReader, DISABLED_PreservesBaseFileCompatibilityAndLevelLo
     ASSERT_TRUE(base);
     EXPECT_EQ(base->fighters.speed, 4500);
     EXPECT_EQ(base->fighters.laser.damage, 10);
-    EXPECT_EQ(base->tube_spinners.laser.damage, 2);
 
     auto const base_values{
         DefinitionReader{root}.read_settings_file(root / "Settings/level-defaults.scm")};

@@ -14,7 +14,6 @@
 | `:fighters` | `FighterSimConfig` | |
 | `:repair-craft` | `RepairCraftSimConfig` | |
 | `:turrets` | `TurretSimConfig` | |
-| `:tube-spinners` | `SpinnerSimConfig` | |
 | `:collision-grid` | `OverlapResponseConfig` | |
 | `:influence-grid` | `InfluenceGrid` | |
 | `:aggression` | `Aggression` | |
@@ -49,7 +48,6 @@
 | `:fighter` | `MeshBounds` | |
 | `:repair-craft` | `MeshBounds` | |
 | `:turret` | `MeshBounds` | |
-| `:tube-spinner` | `MeshBounds` | |
 | `:mine` | `MeshBounds` | |
 | `:resource-deposit` | `MeshBounds` | |
 | `:asteroid` | `MeshBounds` | |
@@ -74,7 +72,6 @@
 | `:fighter-launch-slots` | `geometry_transforms` | |
 | `:fighter-fire-point-distance` | `float` | |
 | `:turret-fire-point` | `native_vector_3f` | |
-| `:spinner-fire-points` | `geometry_transforms` | |
 | `:player-body` | `AttachmentTransform` | |
 | `:player-left-socket` | `AttachmentTransform` | |
 | `:player-middle-socket` | `AttachmentTransform` | |
@@ -219,13 +216,6 @@
 | `:target-refresh-frequency` | `settings_positive_float` | |
 | `:laser` | `LaserWeaponSimConfig` | |
 | `:max-health` | `settings_positive_health` | |
-
-## `tube-spinners`
-
-| Member | Type | Enum values |
-| --- | --- | --- |
-| `:yaw-rotation-speed-degrees` | `float` | |
-| `:laser` | `LaserWeaponSimConfig` | |
 
 ## `collision-grid`
 

@@ -28,7 +28,6 @@
 #include <ioj/sim/player/player_events.h>
 #include <ioj/sim/player/sim.h>
 #include <ioj/sim/repair_craft/sim.h>
-#include <ioj/sim/spinners/sim.h>
 #include <ioj/sim/tasks/task_manager.h>
 #include <ioj/sim/turrets/sim.h>
 
@@ -114,7 +113,6 @@ struct LevelSim {
     auto fighters() const -> fighters::Sim const& { return fighters_simulation_; }
     auto repair_craft() const -> repair_craft::Sim const& { return repair_craft_simulation_; }
     auto turrets() const -> turrets::Sim const& { return turrets_simulation_; }
-    auto spinners() const -> spinners::Sim const& { return spinners_simulation_; }
     auto entity_ledger() const -> EntityLedger const& { return entity_ledger_; }
     auto entity_tables() const -> EntityTables const& { return entity_tables_; }
     auto conditions() const -> ConditionManager const& { return conditions_; }
@@ -176,7 +174,6 @@ struct LevelSim {
     repair_craft::Sim repair_craft_simulation_;
     capital_ships::Sim capital_ships_simulation_{memory_manager_.level_memory()};
     turrets::Sim turrets_simulation_{memory_manager_.level_memory()};
-    spinners::Sim spinners_simulation_{entity_tables_, memory_manager_.level_memory()};
 
     tasks::TaskManager task_manager_;
     ConditionManager conditions_;

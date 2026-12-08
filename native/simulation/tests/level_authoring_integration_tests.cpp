@@ -218,12 +218,10 @@ TEST(LevelAuthoringIntegration, SpawnEventsPreserveOverridesAndResolveDelayedEnt
     auto definition{ioj::levels::authoring::tests::read_test_level(level_reader(), R"(
       (level :id 'authored-spawns :title "Authored spawns"
         :settings (module-ref (import-module "Settings/level-defaults.scm") 'game-settings)
-        :camera (camera :look-at '(spinner) :offset-direction '(-1 0 0) :distance 1000)
+        :camera (camera :look-at '(wing) :offset-direction '(-1 0 0) :distance 1000)
         :entities (list
           (entity :id 'capital :archetype 'capital-ship :team 'blue
             :position '(-20000 0 0) :spawn-at 0.1 :health 345 :initial-spawn-delay 60 :spawn-cooldown 75)
-          (entity :id 'spinner :archetype 'tube-spinner :team 'white
-            :position '(0 30000 0) :rotation '(0 45 0) :initial-fire-point 1)
           (entity :id 'target :archetype 'static-turret :team 'red
             :position '(20000 0 0) :spawn-at 0.1 :health 234 :laser-damage 17)
           (entity :id 'wing :archetype 'fighter :team 'red :position '(0 -30000 0))
@@ -236,20 +234,16 @@ TEST(LevelAuthoringIntegration, SpawnEventsPreserveOverridesAndResolveDelayedEnt
     ASSERT_TRUE(built) << built.error().front();
     auto const capital{built->level_events.capital_spawns().const_view()};
     auto const turret{built->level_events.turret_spawns().const_view()};
-    auto const spinner{built->level_events.spinner_spawns().const_view()};
     ASSERT_EQ(capital.num(), 1);
     ASSERT_EQ(turret.num(), 1);
-    ASSERT_EQ(spinner.num(), 1);
     EXPECT_EQ(capital.entity_indices()[0], LevelEntityRef{0});
-    EXPECT_EQ(spinner.entity_indices()[0], LevelEntityRef{1});
-    EXPECT_EQ(turret.entity_indices()[0], LevelEntityRef{2});
+    EXPECT_EQ(turret.entity_indices()[0], LevelEntityRef{1});
     EXPECT_FALSE(LevelEntityRef{}.is_valid());
     EXPECT_EQ(capital.healths()[0], Health{345});
     EXPECT_EQ(capital.initial_fighter_spawn_delays()[0], 60.f);
     EXPECT_EQ(capital.fighter_spawn_cooldowns()[0], 75.f);
     EXPECT_EQ(turret.healths()[0], Health{234});
     EXPECT_EQ(turret.laser_damages()[0], 17);
-    EXPECT_EQ(spinner.initial_fire_point_indices()[0], 1);
 
     LevelSim simulation{std::move(*built), *std::pmr::new_delete_resource()};
 
@@ -257,14 +251,6 @@ TEST(LevelAuthoringIntegration, SpawnEventsPreserveOverridesAndResolveDelayedEnt
     auto const fighters{simulation.fighters().entities()};
     ASSERT_EQ(fighters.num(), 1u);
     EXPECT_EQ(fighters.teams()[0], Team::Red);
-    ASSERT_EQ(simulation.spinners().num_instances(), 1);
-    auto const spinner_id{simulation.spinners().get_entities().entity_ids()[0]};
-    EXPECT_NEAR(to_rotator(simulation.entity_tables()
-                               .orientations.const_view<EntityType::TubeSpinner>()[spinner_id])
-                    .yaw,
-                45.,
-                0.0001);
-    EXPECT_EQ(simulation.spinners().get_entities().next_fire_point_indices()[0], 1);
     EXPECT_EQ(simulation.turrets().num_instances(), 0);
 
     simulation.start();

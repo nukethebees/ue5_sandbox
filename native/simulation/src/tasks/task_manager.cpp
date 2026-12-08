@@ -599,7 +599,6 @@ auto scan_guard_threats(TaskAllocationContext ctx,
                 case EntityType::CapitalShip:
                 case EntityType::Fighter:
                 case EntityType::PlayerShip:
-                case EntityType::TubeSpinner:
                     break;
                 default:
                     continue;

@@ -295,7 +295,6 @@ TEST(WorldlessSpaceGameSimulation, CollisionUniformGridContainsAllAuthoredEntity
                              0.f,
                              data.runtime.capital_ships.spawn_delay);
     tests::add_turret_spawn(data, Vector3f{500.f, 500.f, 0.f}, {}, Team::Blue);
-    tests::add_spinner_spawn(data, Vector3f{1500.f, 1500.f, 0.f}, 0.f, 0);
     data.entities.push_back({.id = levels::EntityId{"repair"},
                              .archetype = levels::EntityArchetype::RepairCraft,
                              .team = Team::Blue,
@@ -334,7 +333,6 @@ TEST(WorldlessSpaceGameSimulation, CollisionUniformGridContainsAllAuthoredEntity
     expected_ids[EntityType::CapitalShip] =
         simulation.capital_ships().get_entities().entity_ids()[0];
     expected_ids[EntityType::Fighter] = fighter_ids[0];
-    expected_ids[EntityType::TubeSpinner] = simulation.spinners().get_entities().entity_ids()[0];
     auto const repair_ids{simulation.repair_craft().get_entities().entity_ids()};
     ASSERT_EQ(repair_ids.size(), 1u);
     expected_ids[EntityType::RepairCraft] = repair_ids[0];
@@ -428,7 +426,7 @@ TEST(WorldlessSpaceGameSimulation, CollisionUniformGridTraceAppliesAABBCentre) {
         EntityType::Turret,
         EntityType::CapitalShip,
         EntityType::Fighter,
-        EntityType::TubeSpinner,
+        EntityType::RepairCraft,
     }};
     std::array<Vector3f, 5> const mixed_locations{{
         {{-300.f, 0.f, 0.f}},

@@ -81,8 +81,6 @@ ATestBatchOrchestrator::ATestBatchOrchestrator() {
     }
     turret_instances_ = CreateDefaultSubobject<UInstancedStaticMeshComponent>(TEXT("Turrets"));
     turret_instances_->SetupAttachment(RootComponent);
-    spinner_instances_ = CreateDefaultSubobject<UInstancedStaticMeshComponent>(TEXT("Spinners"));
-    spinner_instances_->SetupAttachment(RootComponent);
     soft_target_instances_ =
         CreateDefaultSubobject<UInstancedStaticMeshComponent>(TEXT("SoftTargets"));
     soft_target_instances_->SetupAttachment(RootComponent);
@@ -306,7 +304,6 @@ void ATestBatchOrchestrator::bind_presentation_components() {
                                         .repair_craft = repair_craft_instances_,
                                         .world_meshes = world_mesh_instances_,
                                         .turrets = turret_instances_,
-                                        .spinners = spinner_instances_,
                                         .sparks = spark_renderer_,
                                         .soft_targets = soft_target_instances_,
                                         .collision_grid = collision_grid_visualization});

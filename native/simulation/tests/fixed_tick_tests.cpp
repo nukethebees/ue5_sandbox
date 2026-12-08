@@ -135,12 +135,6 @@ TEST(SimulationSettings, ChecksCountdownFrequencyBoundsBeforeNarrowing) {
         },
         std::numeric_limits<std::int16_t>::max(),
         "fighters.laser.rounds-per-minute");
-    check_boundary(
-        [](auto& s, float hz) {
-            s.tube_spinners.laser.rounds_per_minute = PositiveFinite<float>::make(60.f * hz);
-        },
-        std::numeric_limits<std::int16_t>::max(),
-        "tube-spinners.laser.rounds-per-minute");
 }
 
 TEST(SimulationSettings, ChecksCountdownDurationBoundsBeforeNarrowing) {

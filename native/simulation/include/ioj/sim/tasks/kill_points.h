@@ -14,7 +14,6 @@ inline constexpr auto kill_points{[] {
     points[EntityType::Turret] = 3;
     points[EntityType::PlayerShip] = 2;
     points[EntityType::Fighter] = 1;
-    points[EntityType::TubeSpinner] = 0;
     points[EntityType::RepairCraft] = 2;
     points[EntityType::PowerNode] = 6;
     points[EntityType::PointsFactory] = 12;

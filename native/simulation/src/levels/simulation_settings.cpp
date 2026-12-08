@@ -25,7 +25,6 @@ auto make_entity_bounds(settings::EntityGeometry const& geometry) -> collision::
     set_bounds(EntityType::CapitalShip, geometry.capital_ship);
     set_bounds(EntityType::Fighter, geometry.fighter);
     set_bounds(EntityType::Turret, geometry.turret);
-    set_bounds(EntityType::TubeSpinner, geometry.tube_spinner);
     set_bounds(EntityType::RepairCraft, geometry.repair_craft);
     set_bounds(EntityType::Mine, geometry.mine);
     set_bounds(EntityType::Asteroid, geometry.asteroid);
@@ -82,8 +81,6 @@ auto validate_settings(settings::Settings const& settings)
     cooldown(Duration::make(fighters.attack_retry_cooldown), "fighters.attack-retry-cooldown");
     cooldown(Duration::make(fighters.laser.seconds_between_rounds()),
              "fighters.laser.rounds-per-minute");
-    cooldown(Duration::make(settings.tube_spinners.laser.seconds_between_rounds()),
-             "tube-spinners.laser.rounds-per-minute");
 
     check(collision::is_configured(make_grid_spec(settings.collision_grid)),
           "collision-grid",
@@ -124,7 +121,6 @@ void apply_settings(settings::Settings const& settings, LevelSimInitData& target
     target.fighters = settings.fighters;
     target.capital_ships = settings.capital_ships;
     target.turrets = settings.turrets;
-    target.spinners = settings.tube_spinners;
     target.repair_craft = settings.repair_craft;
 
     auto const& geometry{settings.entity_geometry};
@@ -135,11 +131,6 @@ void apply_settings(settings::Settings const& settings, LevelSimInitData& target
     }
     target.fighters.fire_point_distance = geometry.fighter_fire_point_distance;
     target.turrets.fire_point_offset = geometry.turret_fire_point;
-    target.spinners.fire_point_offsets.clear();
-    for (auto const& point : geometry.spinner_fire_points) {
-        target.spinners.fire_point_offsets.push_back(
-            {Vector3f{point.location}, Rotator3f{transform(point).rotator()}});
-    }
 
     target.collision.grid_spec = make_grid_spec(settings.collision_grid);
     if (target.player) {

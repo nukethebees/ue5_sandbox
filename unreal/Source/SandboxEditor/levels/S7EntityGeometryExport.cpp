@@ -157,7 +157,6 @@ auto read_collision_bounds(USpaceGameLevelConfig const& config, settings::Entity
     read(TEXT("Fighter"), config.fighters.mesh, geometry.fighter);
     read(TEXT("Repair craft"), config.repair_craft.mesh, geometry.repair_craft);
     read(TEXT("Turret"), config.turrets.mesh, geometry.turret);
-    read(TEXT("Tube spinner"), config.tube_spinners.mesh, geometry.tube_spinner);
     read(TEXT("Mine"), meshes.mine, geometry.mine);
     read(TEXT("Asteroid"), meshes.asteroid, geometry.asteroid);
     read(TEXT("Resource deposit"),
@@ -217,9 +216,6 @@ auto export_entity_geometry(FString const& path) -> S7AuthoringResult<void> {
 
     for (auto const& slot : config->capital_ships.fighter_spawn_slots_relative_transforms) {
         geometry.fighter_launch_slots.push_back(attachment(slot));
-    }
-    for (auto const& point : config->tube_spinners.fire_point_offsets) {
-        geometry.spinner_fire_points.push_back(attachment(point));
     }
 
     geometry.player_body = attachment(mesh->GetRelativeTransform());

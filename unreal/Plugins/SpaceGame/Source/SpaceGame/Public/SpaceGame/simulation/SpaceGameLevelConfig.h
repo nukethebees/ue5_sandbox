@@ -78,7 +78,6 @@ class SPACEGAME_API USpaceGameLevelConfig : public UDataAsset {
                 fighters,
                 repair_craft,
                 turrets,
-                tube_spinners,
                 world_meshes,
                 setup.video_options.show_player_target_lines(),
                 setup.video_options.show_collision_chunks(),
@@ -115,9 +114,6 @@ class SPACEGAME_API USpaceGameLevelConfig : public UDataAsset {
 
     UPROPERTY(EditAnywhere, Category = "Level")
     FTurretConfig turrets;
-
-    UPROPERTY(EditAnywhere, Category = "Level")
-    FTubeSpinnerConfig tube_spinners;
 
     UPROPERTY(EditAnywhere, Category = "Level")
     FWorldEntityMeshes world_meshes;

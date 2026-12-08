@@ -11,6 +11,6 @@ struct LaserSource {
     bool operator==(LaserSource const&) const noexcept = default;
 
     Team team{Team::White};
-    EntityType type{EntityType::TubeSpinner};
+    EntityType type{EntityType::Turret};
 };
 } // namespace ioj::sim

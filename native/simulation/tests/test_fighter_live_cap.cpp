@@ -204,15 +204,16 @@ TEST(FighterLiveCap, DerivedParticipantsIncludeFutureSpawns) {
     with_reinforcements.entities[turret].spawn_time_seconds = NonNegativeFinite<double>::make(
         100.0 / with_reinforcements.runtime.clock_settings.tick_rate.hz());
 
-    auto const spinner{add_spinner_spawn(with_reinforcements, {2000.f, 0.f, 0.f}, 0.f, 0)};
-    with_reinforcements.entities[spinner].spawn_time_seconds =
+    auto const white_turret{
+        add_turret_spawn(with_reinforcements, {2000.f, 0.f, 0.f}, {}, Team::White)};
+    with_reinforcements.entities[white_turret].spawn_time_seconds =
         with_reinforcements.entities[turret].spawn_time_seconds;
 
     LevelSim scheduled_simulation{std::move(with_reinforcements).compile(),
                                   *std::pmr::new_delete_resource()};
     start_and_tick(scheduled_simulation);
     EXPECT_EQ(count_team(scheduled_simulation, Team::Blue), 2)
-        << "Blue shares the carrier allowance with the scheduled red turret and white spinner";
+        << "Blue shares the carrier allowance with the scheduled red and white turrets";
     EXPECT_EQ(scheduled_simulation.read_access().turrets().get_entities().num(), 0);
 }
 

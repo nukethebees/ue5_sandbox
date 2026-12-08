@@ -13,13 +13,12 @@
 
 namespace ioj::settings {
 struct EntityGeometry {
-    static constexpr std::array<std::string_view, 35> member_names{
+    static constexpr std::array<std::string_view, 33> member_names{
         "player_ship",
         "capital_ship",
         "fighter",
         "repair_craft",
         "turret",
-        "tube_spinner",
         "mine",
         "resource_deposit",
         "asteroid",
@@ -44,7 +43,6 @@ struct EntityGeometry {
         "fighter_launch_slots",
         "fighter_fire_point_distance",
         "turret_fire_point",
-        "spinner_fire_points",
         "player_body",
         "player_left_socket",
         "player_middle_socket",
@@ -58,7 +56,6 @@ struct EntityGeometry {
     MeshBounds fighter{};
     MeshBounds repair_craft{};
     MeshBounds turret{};
-    MeshBounds tube_spinner{};
     MeshBounds mine{};
     MeshBounds resource_deposit{};
     MeshBounds asteroid{};
@@ -83,7 +80,6 @@ struct EntityGeometry {
     std::vector<ioj::settings::AttachmentTransform> fighter_launch_slots{};
     float fighter_fire_point_distance{};
     Vector3f turret_fire_point{};
-    std::vector<ioj::settings::AttachmentTransform> spinner_fire_points{};
     AttachmentTransform player_body{};
     AttachmentTransform player_left_socket{};
     AttachmentTransform player_middle_socket{};
@@ -95,13 +91,12 @@ template <>
 struct RecordSchema<settings::EntityGeometry> {
     static constexpr std::string_view tag{"entity-geometry"};
 
-    static constexpr std::array<std::string_view, 35> field_names{
+    static constexpr std::array<std::string_view, 33> field_names{
         "player-ship",
         "capital-ship",
         "fighter",
         "repair-craft",
         "turret",
-        "tube-spinner",
         "mine",
         "resource-deposit",
         "asteroid",
@@ -126,7 +121,6 @@ struct RecordSchema<settings::EntityGeometry> {
         "fighter-launch-slots",
         "fighter-fire-point-distance",
         "turret-fire-point",
-        "spinner-fire-points",
         "player-body",
         "player-left-socket",
         "player-middle-socket",

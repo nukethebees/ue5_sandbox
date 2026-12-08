@@ -24,10 +24,6 @@ namespace ioj::sim::turrets {
 struct Sim;
 }
 
-namespace ioj::sim::spinners {
-struct Sim;
-}
-
 namespace ioj::sim::fighters {
 struct Sim;
 }
@@ -48,7 +44,6 @@ struct LevelSpawnContext {
     EntityFrameChanges& turret_changes;
     capital_ships::Sim& capitals;
     turrets::Sim& turrets;
-    spinners::Sim& spinners;
     fighters::Sim& fighters;
     fighters::PreparationInputs fighter_inputs;
     repair_craft::Sim& repair_craft;
@@ -111,9 +106,6 @@ class LevelSpawnManager {
                        turrets::Sim& turrets,
                        SpawnContext context,
                        EntityFrameChanges& changes);
-    void spawn_spinners(LevelSpinnerSpawnEvents::CompactConstView events,
-                        spinners::Sim& spinners,
-                        SpawnContext context);
 
     std::pmr::vector<EntityId> entity_ids_;
     SpawnRequestCount fighters_per_carrier_launch_;

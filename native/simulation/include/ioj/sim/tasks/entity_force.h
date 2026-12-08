@@ -12,7 +12,6 @@ inline constexpr auto entity_force{[] {
     force[EntityType::Turret] = 4;
     force[EntityType::PlayerShip] = 8;
     force[EntityType::Fighter] = 1;
-    force[EntityType::TubeSpinner] = 1;
     force[EntityType::RepairCraft] = 1;
     force[EntityType::PowerNode] = 4;
     force[EntityType::PointsFactory] = 8;

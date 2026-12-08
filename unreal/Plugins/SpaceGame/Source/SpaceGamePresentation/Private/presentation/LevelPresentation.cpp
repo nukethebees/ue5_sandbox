@@ -140,7 +140,6 @@ FLevelPresentation::FLevelPresentation(FLevelPresentationComponents const& compo
                     team_colours_}
     , capital_ship_fighters{*components.fighters, team_colours_}
     , turrets{*components.turrets, team_colours_}
-    , spinners{*components.spinners}
     , bombs_{*components.bombs}
     , beams_{*components.beams}
     , repair_craft_{*components.repair_craft}
@@ -162,7 +161,6 @@ FLevelPresentation::FLevelPresentation(FLevelPresentationComponents const& compo
     capital_ships.set_actor_config(&config.capital_ships, config.presentation.capital_ships);
     capital_ship_fighters.set_actor_config(&config.fighters);
     turrets.set_actor_config(&config.turrets);
-    spinners.set_actor_config(&config.tube_spinners);
 
     beams_.ClearInstances();
     bombs_.clear_bombs();
@@ -170,7 +168,6 @@ FLevelPresentation::FLevelPresentation(FLevelPresentationComponents const& compo
     capital_ships.clear_runtime_state_presentation();
     capital_ship_fighters.clear_runtime_state_presentation();
     turrets.clear_runtime_state_presentation();
-    spinners.clear_runtime_state_presentation();
     repair_craft_.ClearInstances();
     batch::configure_ismc(repair_craft_,
                           {.mobility = EComponentMobility::Movable,
@@ -191,7 +188,6 @@ FLevelPresentation::FLevelPresentation(FLevelPresentationComponents const& compo
     capital_ship_fighters.begin_play_presentation(
         frame.fighters(), frame.fighter_aim, frame.fighter_targets);
     turrets.begin_play_presentation(frame.turrets(), frame.turret_rotations);
-    spinners.begin_play_presentation(frame.spinners().locations, frame.spinner_rotations);
     lasers.begin_play_presentation(frame.lasers, config.laser_instance_reserve);
 }
 
@@ -393,7 +389,6 @@ void FLevelPresentation::play_death_effects(presentation::FrameEvents const& eve
                                          turret_offset);
                 break;
             case sim::EntityType::CapitalShip:
-            case sim::EntityType::TubeSpinner:
             case sim::EntityType::Mine:
             case sim::EntityType::Asteroid:
             case sim::EntityType::ResourceDeposit:
@@ -473,7 +468,6 @@ void FLevelPresentation::tick(float const dt, presentation::LevelFrame const& fr
         SANDBOX_TRACE_SCOPE("UE fighters");
         capital_ship_fighters.update_visual_data(frame.fighters(), frame.fighter_aim);
     }
-    spinners.update_visual_data(frame.spinners().locations, frame.spinner_rotations);
     {
         SANDBOX_TRACE_SCOPE("UE lasers");
         lasers.update_ismc(frame.lasers);
@@ -481,11 +475,9 @@ void FLevelPresentation::tick(float const dt, presentation::LevelFrame const& fr
     }
     capital_ships.validate_array_sizes(static_cast<int32>(frame.capitals().num()));
     turrets.validate_array_sizes(static_cast<int32>(frame.turrets().num()));
-    spinners.validate_array_sizes(static_cast<int32>(frame.spinners().num()));
     lasers.end_tick_presentation();
     capital_ship_fighters.commit_visual_data(frame.fighters().locations, frame.fighter_targets);
     turrets.draw_debugging_shapes(frame.turrets(), frame.turret_targets);
-    spinners.commit_visual_data();
     sparks.commit(dt);
 }
 

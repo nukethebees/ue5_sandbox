@@ -6,7 +6,6 @@
 #include <ioj/levels/authoring/identifiers.h>
 #include <ioj/levels/entity_spawn_definition.h>
 #include <ioj/sim/infrastructure/power_node_mode.h>
-#include <SpaceGame/defences/spinners/TestTubeSpinnerProxy.h>
 #include <SpaceGame/defences/turrets/TestStaticTurretsProxy.h>
 #include <SpaceGame/infrastructure/WorldEntityProxies.h>
 #include <SpaceGame/ships/capital/TestCapitalShipProxy.h>
@@ -187,11 +186,7 @@ auto resolve_s7_level_actor(AActor const& actor) -> TOptional<FS7LevelResolvedAc
     TOptional<FS7LevelResolvedActor> result;
     SceneActors::visit_scene_actor(actor, [&](auto const& proxy, auto archetype) {
         using Actor = std::remove_cvref_t<decltype(proxy)>;
-        auto team{ETestTeam::White};
-        if constexpr (!std::is_same_v<Actor, ATestTubeSpinnerProxy>) {
-            team = proxy.get_team();
-        }
-        auto const native_team{to_native(team)};
+        auto const native_team{to_native(proxy.get_team())};
         if (!std::ranges::contains(EnumTraits<Team>::values, native_team)) {
             return;
         }
@@ -220,8 +215,7 @@ auto s7_level_actor_class(levels::EntitySpawnDefinition const& entity,
                      ? APowerRelayProxy::StaticClass()
                      : APowerGeneratorProxy::StaticClass();
         } else {
-            static_assert(std::is_base_of_v<ATestFighterProxy, Actor> ||
-                          std::is_same_v<Actor, ATestTubeSpinnerProxy>);
+            static_assert(std::is_base_of_v<ATestFighterProxy, Actor>);
             type = Actor::StaticClass();
         }
     });

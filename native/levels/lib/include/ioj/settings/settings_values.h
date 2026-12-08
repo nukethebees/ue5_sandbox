@@ -20,7 +20,6 @@
 #include "ioj/sim/ordnance/settings.h"
 #include "ioj/sim/player/player_sim_config.h"
 #include "ioj/sim/repair_craft/repair_craft_sim_config.h"
-#include "ioj/sim/spinners/spinner_sim_config.h"
 #include "ioj/sim/turrets/turret_sim_config.h"
 
 #include <array>
@@ -28,7 +27,7 @@
 
 namespace ioj::settings {
 struct SettingsValues {
-    static constexpr std::array<std::string_view, 18> member_names{
+    static constexpr std::array<std::string_view, 17> member_names{
         "entity_geometry",
         "tick",
         "ordnance",
@@ -39,7 +38,6 @@ struct SettingsValues {
         "fighters",
         "repair_craft",
         "turrets",
-        "tube_spinners",
         "collision_grid",
         "influence_grid",
         "aggression",
@@ -61,7 +59,6 @@ struct SettingsValues {
     sim::FighterSimConfig fighters{};
     sim::RepairCraftSimConfig repair_craft{};
     sim::TurretSimConfig turrets{};
-    sim::SpinnerSimConfig tube_spinners{};
     sim::OverlapResponseConfig collision_grid{};
     InfluenceGrid influence_grid{};
     Aggression aggression{};
@@ -76,7 +73,7 @@ template <>
 struct RecordSchema<settings::SettingsValues> {
     static constexpr std::string_view tag{"settings"};
 
-    static constexpr std::array<std::string_view, 18> field_names{
+    static constexpr std::array<std::string_view, 17> field_names{
         "entity-geometry",
         "tick",
         "ordnance",
@@ -87,7 +84,6 @@ struct RecordSchema<settings::SettingsValues> {
         "fighters",
         "repair-craft",
         "turrets",
-        "tube-spinners",
         "collision-grid",
         "influence-grid",
         "aggression",

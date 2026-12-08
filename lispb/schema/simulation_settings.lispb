@@ -91,18 +91,6 @@
     (member max_health @settings_positive_health :initializer "Health{20}")
     (projections (cpp))))
 
-(module spinner_sim_config
-  :prelude ("#include <vector>")
-  :header "native/levels/lib/include/ioj/sim/spinners/spinner_sim_config.h"
-  :header-include "ioj/sim/spinners/spinner_sim_config.h"
-  :namespace ioj::sim
-  (record SpinnerSimConfig :comparison equality :generate-member-names true
-    :generate-s7-reader true :generate-s7-writer true :s7-tag "tube-spinners"
-    (member fire_point_offsets @settings_fire_points :initializer "" :s7-exclude true)
-    (member yaw_rotation_speed_degrees float :initializer 66.f :finite true)
-    (member laser ioj::sim::LaserWeaponSimConfig :initializer "")
-    (projections (cpp))))
-
 (module hud_settings
   :header "native/levels/lib/include/ioj/sim/levels/hud_settings.h"
   :header-include "ioj/sim/levels/hud_settings.h"
@@ -138,7 +126,6 @@
     (member fighter ioj::settings::MeshBounds :initializer "")
     (member repair_craft ioj::settings::MeshBounds :initializer "")
     (member turret ioj::settings::MeshBounds :initializer "")
-    (member tube_spinner ioj::settings::MeshBounds :initializer "")
     (member mine ioj::settings::MeshBounds :initializer "")
     (member resource_deposit ioj::settings::MeshBounds :initializer "")
     (member asteroid ioj::settings::MeshBounds :initializer "")
@@ -163,7 +150,6 @@
     (member fighter_launch_slots @geometry_transforms :initializer "")
     (member fighter_fire_point_distance float :initializer "")
     (member turret_fire_point @native_vector_3f :initializer "")
-    (member spinner_fire_points @geometry_transforms :initializer "")
     (member player_body ioj::settings::AttachmentTransform :initializer "")
     (member player_left_socket ioj::settings::AttachmentTransform :initializer "")
     (member player_middle_socket ioj::settings::AttachmentTransform :initializer "")
@@ -279,7 +265,6 @@
     (member fighters ioj::sim::FighterSimConfig :initializer "")
     (member repair_craft ioj::sim::RepairCraftSimConfig :initializer "")
     (member turrets ioj::sim::TurretSimConfig :initializer "")
-    (member tube_spinners ioj::sim::SpinnerSimConfig :initializer "")
     (member collision_grid ioj::sim::OverlapResponseConfig :initializer "")
     (member influence_grid ioj::settings::InfluenceGrid :initializer "")
     (member aggression ioj::settings::Aggression :initializer "")

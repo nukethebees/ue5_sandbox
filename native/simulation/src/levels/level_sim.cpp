@@ -11,7 +11,6 @@
 #include <ioj/sim/phase_checks.h>
 #include <ioj/sim/player/phase_interface.h>
 #include <ioj/sim/profiling.h>
-#include <ioj/sim/spinners/phase_interface.h>
 #include <ioj/sim/tasks/task_allocation_context.h>
 #include <ioj/sim/turrets/phase_interface.h>
 
@@ -87,8 +86,6 @@ LevelSim::LevelSim(LevelSimInitData data, std::pmr::memory_resource& memory,
         entity_tables_, clock_);
     turrets::InitialisationInterface{turrets_simulation_}.update_entity_lookup_table(entity_tables_,
                                                                                      clock_);
-    spinners::InitialisationInterface{spinners_simulation_}.update_entity_lookup_table(
-        entity_tables_, clock_);
     repair_craft_simulation_.publish(entity_tables_);
     infrastructure_.publish(entity_tables_);
     refresh_spatial_index();
@@ -148,7 +145,6 @@ auto LevelSim::level_spawn_context() -> LevelSpawnContext {
             frame_events_.turret_changes,
             capital_ships_simulation_,
             turrets_simulation_,
-            spinners_simulation_,
             fighters_simulation_,
             {entity_tables_, clock_, entity_ledger_},
             repair_craft_simulation_,
@@ -166,7 +162,6 @@ void LevelSim::initialise_subsystems(LevelSimInitData const& data) {
         data.capital_ships.max_health);
     fighters::InitialisationInterface{fighters_simulation_}.initialise(data.fighters, clock_);
     turrets::InitialisationInterface{turrets_simulation_}.initialise(data.turrets);
-    spinners::InitialisationInterface{spinners_simulation_}.initialise(data.spinners, clock_);
     lasers::InitialisationInterface{lasers_simulation_}.initialise(data.lasers);
 }
 
@@ -233,7 +228,6 @@ void LevelSim::advance_tick(float const tick_period) {
         capital_ships::PreparationInterface capital_ships_phase{capital_ships_simulation_};
         fighters::PreparationInterface fighters_phase{fighters_simulation_};
         turrets::PreparationInterface turrets_phase{turrets_simulation_};
-        spinners::PreparationInterface spinners_phase{spinners_simulation_};
         lasers::PreparationInterface lasers_phase{lasers_simulation_};
 
         SANDBOX_PROFILE_PHASE("Preparation");
@@ -277,7 +271,6 @@ void LevelSim::advance_tick(float const tick_period) {
         repair_craft_simulation_.publish(entity_tables_);
         infrastructure_.publish(entity_tables_);
         turrets_phase.prepare_tick(entity_tables_, clock_);
-        spinners_phase.prepare_tick(tick_period, entity_tables_, clock_);
 
         refresh_spatial_index();
         economy_.prepare(read_access(), beams_.energy());
@@ -293,12 +286,10 @@ void LevelSim::advance_tick(float const tick_period) {
         std::pmr::vector<EntityId> detonated_mines{&memory_manager_.tick_memory()};
         {
             FrameArray<std::uint32_t> fighter_fire_indices{&memory_manager_.tick_memory()};
-            FrameArray<std::uint32_t> spinner_fire_indices{&memory_manager_.tick_memory()};
 
             {
                 fighters::ThinkingInterface fighters_phase{fighters_simulation_};
                 turrets::ThinkingInterface turrets_phase{turrets_simulation_};
-                spinners::ThinkingInterface spinners_phase{spinners_simulation_};
 
                 auto& phase_memory{memory_manager_.phase_memory()};
                 FrameScratchScope scratch_scope{phase_memory};
@@ -348,7 +339,6 @@ void LevelSim::advance_tick(float const tick_period) {
                     player::ThinkingInterface{*player_ship_simulation_}.think(tick_period,
                                                                               frame_events_.player);
                 }
-                spinners_phase.think(tick_period);
 
                 if constexpr (PlayerState == TickPlayerShipState::PresentAlive) {
                     player::ThinkingInterface{*player_ship_simulation_}.generate_fire_commands(
@@ -356,12 +346,10 @@ void LevelSim::advance_tick(float const tick_period) {
                 }
                 fighters_phase.generate_fire_commands(fighter_inputs);
                 turrets_phase.generate_fire_commands(turret_inputs);
-                spinners_phase.generate_fire_commands({spinner_fire_indices});
             }
 
             {
                 fighters::ActionInterface fighters_phase{fighters_simulation_};
-                spinners::ActionInterface spinners_phase{spinners_simulation_};
                 lasers::ActionInterface lasers_phase{lasers_simulation_};
                 auto& phase_memory{memory_manager_.phase_memory()};
                 FrameScratchScope scratch_scope{phase_memory};
@@ -400,10 +388,7 @@ void LevelSim::advance_tick(float const tick_period) {
                         fighter_fire_indices,
                         overlap_candidates_,
                     };
-                    spinners::ActionInputs const spinner_inputs{lasers_simulation_,
-                                                                spinner_fire_indices};
                     fighters_phase.apply_movement(fighter_inputs);
-                    spinners_phase.apply_movement(spinner_inputs);
                 }
 
                 capital_ships::ActionInterface{capital_ships_simulation_}.apply_movement(
@@ -584,15 +569,13 @@ void LevelSim::refresh_spatial_index() {
                                  repair_craft_simulation_.get_entities().entity_ids());
     entity_tables_.gather_motion(EntityType::Turret,
                                  turrets_simulation_.get_entities().entity_ids());
-    entity_tables_.gather_motion(EntityType::TubeSpinner,
-                                 spinners_simulation_.get_entities().entity_ids());
     spatial_queries_.refresh_spatial_index(read_access());
 }
 void LevelSim::collect_spawn_candidates(EntityTypeSizes const& previous_issued_counts) {
     auto const& issued_counts{entity_ledger_.issued_counts()};
     overlap_candidates_.clear();
     for (auto const type : EnumTraits<EntityType>::values) {
-        if (type == EntityType::PlayerShip || type == EntityType::TubeSpinner) {
+        if (type == EntityType::PlayerShip) {
             continue;
         }
         auto const end{issued_counts[type]};

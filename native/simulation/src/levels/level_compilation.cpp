@@ -112,7 +112,6 @@ auto compile_level(LevelDefinition const& level, sim::LevelSimInitData& output)
     auto& fighter_spawns{definitions.fighter_spawns()};
     std::int32_t capital_count{};
     std::int32_t turret_count{};
-    std::int32_t spinner_count{};
     std::int32_t repair_craft_count{};
     TeamArray<bool> participating_teams{};
     for (auto const& entity : level_entities) {
@@ -121,7 +120,6 @@ auto compile_level(LevelDefinition const& level, sim::LevelSimInitData& output)
         }
         capital_count += entity.archetype == EntityArchetype::CapitalShip ? 1 : 0;
         turret_count += entity.archetype == EntityArchetype::StaticTurret ? 1 : 0;
-        spinner_count += entity.archetype == EntityArchetype::TubeSpinner ? 1 : 0;
         repair_craft_count += entity.archetype == EntityArchetype::RepairCraft ? 1 : 0;
     }
     output.participating_team_count =
@@ -129,15 +127,12 @@ auto compile_level(LevelDefinition const& level, sim::LevelSimInitData& output)
 
     definitions.capital_spawns().add_uninitialised(capital_count);
     definitions.turret_spawns().add_uninitialised(turret_count);
-    definitions.spinner_spawns().add_uninitialised(spinner_count);
     definitions.repair_craft_spawns().add_uninitialised(repair_craft_count);
     auto const capital_events{definitions.capital_spawns().view()};
     auto const turret_events{definitions.turret_spawns().view()};
-    auto const spinner_events{definitions.spinner_spawns().view()};
     auto const repair_craft_events{definitions.repair_craft_spawns().view()};
     std::int32_t capital_end{};
     std::int32_t turret_end{};
-    std::int32_t spinner_end{};
     std::int32_t repair_craft_end{};
 
     auto const append_entity = [&, capital_events, turret_events](
@@ -186,13 +181,6 @@ auto compile_level(LevelDefinition const& level, sim::LevelSimInitData& output)
             turret_events.beam_damage_per_second()[row] = beam.damage_per_second.get();
             turret_events.beam_max_distances()[row] = beam.max_distance.get();
             turret_events.beam_radii()[row] = entity.beam_radius ? entity.beam_radius->get() : 0.f;
-        } else if (entity.archetype == EntityArchetype::TubeSpinner) {
-            auto const row{spinner_end++};
-            spinner_events.entity_indices()[row] = entity_index_value;
-            set_vector(spinner_events.view_locations(), row, Vector3f{entity.position});
-            spinner_events.yaws()[row] = static_cast<float>(entity.rotation.yaw);
-            spinner_events.initial_fire_point_indices()[row] =
-                entity.initial_fire_point.value_or(NonNegative<std::int32_t>{});
         } else {
             auto const type{infrastructure_type(entity.archetype)};
             auto const health{!sim::is_unowned(type) && entity.health
@@ -219,7 +207,6 @@ auto compile_level(LevelDefinition const& level, sim::LevelSimInitData& output)
         auto const fighter_offset{static_cast<std::int32_t>(fighter_spawns.num())};
         auto const capital_offset{capital_end};
         auto const turret_offset{turret_end};
-        auto const spinner_offset{spinner_end};
         auto const repair_craft_offset{repair_craft_end};
         auto const group_offset{definitions.spawn_groups().num()};
         auto end{first};
@@ -236,8 +223,6 @@ auto compile_level(LevelDefinition const& level, sim::LevelSimInitData& output)
             sim::EntityType::CapitalShip, capital_offset, capital_end - capital_offset);
         definitions.add_spawn_group(
             sim::EntityType::Turret, turret_offset, turret_end - turret_offset);
-        definitions.add_spawn_group(
-            sim::EntityType::TubeSpinner, spinner_offset, spinner_end - spinner_offset);
         definitions.add_spawn_group(sim::EntityType::RepairCraft,
                                     repair_craft_offset,
                                     repair_craft_end - repair_craft_offset);
@@ -258,7 +243,6 @@ auto compile_level(LevelDefinition const& level, sim::LevelSimInitData& output)
         auto const fighter_offset{static_cast<std::int32_t>(fighter_spawns.num())};
         auto const capital_offset{capital_end};
         auto const turret_offset{turret_end};
-        auto const spinner_offset{spinner_end};
         auto const repair_craft_offset{repair_craft_end};
         auto const first_group{definitions.spawn_groups().num()};
         for (auto const& id : group.entities) {
@@ -272,8 +256,6 @@ auto compile_level(LevelDefinition const& level, sim::LevelSimInitData& output)
             sim::EntityType::CapitalShip, capital_offset, capital_end - capital_offset);
         definitions.add_spawn_group(
             sim::EntityType::Turret, turret_offset, turret_end - turret_offset);
-        definitions.add_spawn_group(
-            sim::EntityType::TubeSpinner, spinner_offset, spinner_end - spinner_offset);
         definitions.add_spawn_group(sim::EntityType::RepairCraft,
                                     repair_craft_offset,
                                     repair_craft_end - repair_craft_offset);
