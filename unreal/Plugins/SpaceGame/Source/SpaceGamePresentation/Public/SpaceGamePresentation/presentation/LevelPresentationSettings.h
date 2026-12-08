@@ -1,5 +1,7 @@
 #pragma once
 
+#include <CoreMinimal.h>
+
 #include "LevelPresentationSettings.generated.h"
 
 class UMaterialInterface;
@@ -23,12 +25,5 @@ struct FEntityOverlaySettings {
 
     UPROPERTY(EditAnywhere, Category = "Entity Overlay")
     FSoftTargetSettings soft_target;
-
-    UPROPERTY(EditAnywhere, Category = "Entity Overlay")
-    FLinearColor background_color{0.02f, 0.02f, 0.02f, 0.85f};
-
-    UPROPERTY(EditAnywhere, Category = "Entity Overlay")
-    FLinearColor fill_color{0.10f, 0.85f, 0.20f, 1.0f};
 };
-
-} // namespace ioj
+}

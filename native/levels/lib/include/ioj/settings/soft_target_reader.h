@@ -5,6 +5,7 @@
 
 #include "ioj/s7/field_constraints.h"
 #include "ioj/s7/record_reader.h"
+#include "ioj/s7/srgb_colour_reader.h"
 #include "ioj/settings/soft_target.h"
 
 #include <cstddef>
@@ -14,7 +15,7 @@ template <>
 struct TypeReader<settings::SoftTarget> : RecordReader<settings::SoftTarget> {
     template <std::size_t I>
     static void checks(auto&& check) {
-        if constexpr (I <= 10ULL) {
+        if constexpr (I >= 2ULL && I <= 12ULL) {
             check(constraints::finite);
         }
     }

@@ -72,6 +72,10 @@
   (record SoftTarget :comparison equality
     :generate-member-names true
     :generate-s7-reader true :generate-s7-writer true :s7-tag "soft-target"
+    :s7-reader-includes ("ioj/s7/srgb_colour_reader.h")
+    :s7-writer-includes ("ioj/s7/srgb_colour_writer.h")
+    (member neutral_colour @srgb_colour :initializer "183, 178, 164")
+    (member in_range_colour @srgb_colour :initializer "214, 167, 59")
     (member acquisition_radius_pixels float :initializer 72.f :finite true)
     (member retention_radius_pixels float :initializer 96.f :finite true)
     (member centre_tie_radius_pixels float :initializer 4.f :finite true)
@@ -94,6 +98,10 @@
   (record EntityOverlay :comparison equality
     :generate-member-names true
     :generate-s7-reader true :generate-s7-writer true :s7-tag "entity-overlay"
+    :s7-reader-includes ("ioj/s7/srgb_colour_reader.h")
+    :s7-writer-includes ("ioj/s7/srgb_colour_writer.h")
+    (member background_colour @srgb_colour :initializer "39, 39, 39, 217")
+    (member fill_colour @srgb_colour :initializer "89, 237, 124")
     (member maximum_range float :initializer 1000000.f :finite true)
     (member bar_size_pixels @settings_vector2d :initializer "64.0, 8.0" :finite true)
     (member screen_offset_pixels @settings_vector2d :initializer "0.0, -24.0" :finite true)

@@ -3,8 +3,8 @@
 #include "ioj/sim/entities/team_entity_array.h"
 #include "SpaceGamePresentation/entities/TeamColours.h"
 
-#include "SandboxUI/EntityOverlay/EntityOverlayFrameStore.h"
-#include "SandboxUI/EntityOverlay/EntityOverlayTypes.h"
+#include <SandboxUI/EntityOverlay/EntityOverlayFrameStore.h>
+#include <SandboxUI/EntityOverlay/EntityOverlayTypes.h>
 
 #include <Blueprint/UserWidget.h>
 #include <CoreMinimal.h>
@@ -24,16 +24,10 @@ class SPACEGAMEPRESENTATION_API USimulationHudWidget : public UUserWidget {
     virtual void apply_ui_style(FGameUiStyle const& style);
     void set_entity_counts(sim::EntityCounts const& counts);
     void set_entity_colours(FTeamColours const& colours);
-
     void set_entity_overlay_frame_store(FEntityOverlayFrameStoreConstPtr frame_store);
     void set_entity_overlay_style(FEntityOverlayStyle const& style);
-    [[nodiscard]] auto get_soft_target_neutral_colour() const -> FLinearColor {
-        return entity_overlay_soft_target_neutral_colour_;
-    }
-    [[nodiscard]] auto get_soft_target_in_range_colour() const -> FLinearColor {
-        return entity_overlay_soft_target_in_range_colour_;
-    }
-    [[nodiscard]] auto try_get_entity_overlay_view(FEntityOverlayView& view) const -> bool;
+    auto try_get_entity_overlay_view(FEntityOverlayView& view) const -> bool;
+
   protected:
     auto RebuildWidget() -> TSharedRef<SWidget> override;
     void ReleaseSlateResources(bool release_children) override;
@@ -42,18 +36,10 @@ class SPACEGAMEPRESENTATION_API USimulationHudWidget : public UUserWidget {
     UPROPERTY(meta = (BindWidget))
     UForceStatusWidget* force_status_widget{nullptr};
 
-    [[nodiscard]] auto has_ui_style() const -> bool { return has_ui_style_; }
   private:
-    void apply_entity_overlay_colours();
-
     FEntityOverlayFrameStoreConstPtr entity_overlay_frame_store_;
     FEntityOverlayStyle entity_overlay_style_;
     TSharedPtr<SEntityOverlayWidget> entity_overlay_widget_;
-    FLinearColor entity_overlay_background_colour_{};
-    FLinearColor entity_overlay_fill_colour_{};
-    FLinearColor entity_overlay_soft_target_neutral_colour_{};
-    FLinearColor entity_overlay_soft_target_in_range_colour_{};
-    bool has_ui_style_{};
 };
 
 } // namespace ioj

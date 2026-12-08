@@ -3,5 +3,6 @@
 
 #pragma once
 
+#include "ioj/s7/srgb_colour_writer.h"
 #include "ioj/settings/soft_target.h"
 #include <ioj/s7/writer.h>

@@ -11,6 +11,25 @@
 #include <Widgets/SOverlay.h>
 
 namespace ioj {
+void USimulationHudWidget::apply_ui_style(FGameUiStyle const& style) {
+    auto const& hud_style{style.hud()};
+    if (force_status_widget) {
+        force_status_widget->apply_hud_style(hud_style);
+    }
+}
+
+void USimulationHudWidget::set_entity_counts(sim::EntityCounts const& counts) {
+    if (force_status_widget) {
+        force_status_widget->set_entity_counts(counts);
+    }
+}
+
+void USimulationHudWidget::set_entity_colours(FTeamColours const& colours) {
+    if (force_status_widget) {
+        force_status_widget->set_team_colours(colours);
+    }
+}
+
 auto USimulationHudWidget::RebuildWidget() -> TSharedRef<SWidget> {
     auto const hud_content{Super::RebuildWidget()};
     auto const overlay{SAssignNew(entity_overlay_widget_, SEntityOverlayWidget)};
@@ -76,46 +95,6 @@ void USimulationHudWidget::set_entity_overlay_frame_store(
 
 void USimulationHudWidget::set_entity_overlay_style(FEntityOverlayStyle const& style) {
     entity_overlay_style_ = style;
-    apply_entity_overlay_colours();
-    if (entity_overlay_widget_.IsValid()) {
-        entity_overlay_widget_->set_style(entity_overlay_style_);
-    }
-}
-
-void USimulationHudWidget::apply_ui_style(FGameUiStyle const& style) {
-    auto const& hud_style{style.hud()};
-    auto const& palette{style.palette()};
-    has_ui_style_ = true;
-    entity_overlay_background_colour_ = hud_style.control_background.TintColor.GetSpecifiedColor();
-    entity_overlay_fill_colour_ = hud_style.health_nominal;
-    entity_overlay_soft_target_neutral_colour_ = palette.text_secondary;
-    entity_overlay_soft_target_in_range_colour_ = palette.honey;
-
-    if (force_status_widget) {
-        force_status_widget->apply_hud_style(hud_style);
-    }
-    apply_entity_overlay_colours();
-}
-
-void USimulationHudWidget::set_entity_counts(sim::EntityCounts const& counts) {
-    if (force_status_widget) {
-        force_status_widget->set_entity_counts(counts);
-    }
-}
-
-void USimulationHudWidget::set_entity_colours(FTeamColours const& colours) {
-    if (force_status_widget) {
-        force_status_widget->set_team_colours(colours);
-    }
-}
-
-void USimulationHudWidget::apply_entity_overlay_colours() {
-    if (!has_ui_style_) {
-        return;
-    }
-
-    entity_overlay_style_.background_color = entity_overlay_background_colour_;
-    entity_overlay_style_.fill_color = entity_overlay_fill_colour_;
     if (entity_overlay_widget_.IsValid()) {
         entity_overlay_widget_->set_style(entity_overlay_style_);
     }

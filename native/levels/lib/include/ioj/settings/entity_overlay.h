@@ -5,6 +5,7 @@
 
 #include "ioj/s7/record_schema.h"
 #include "ioj/settings/soft_target.h"
+#include "ioj/srgb_colour.h"
 #include "ioj/vector.h"
 
 #include <array>
@@ -12,7 +13,9 @@
 
 namespace ioj::settings {
 struct EntityOverlay {
-    static constexpr std::array<std::string_view, 8> member_names{
+    static constexpr std::array<std::string_view, 10> member_names{
+        "background_colour",
+        "fill_colour",
         "maximum_range",
         "bar_size_pixels",
         "screen_offset_pixels",
@@ -25,6 +28,8 @@ struct EntityOverlay {
 
     bool operator==(EntityOverlay const&) const = default;
 
+    SrgbColour background_colour{39, 39, 39, 217};
+    SrgbColour fill_colour{89, 237, 124};
     float maximum_range{1000000.f};
     ioj::Vector<double, 2> bar_size_pixels{64.0, 8.0};
     ioj::Vector<double, 2> screen_offset_pixels{0.0, -24.0};
@@ -40,7 +45,9 @@ template <>
 struct RecordSchema<settings::EntityOverlay> {
     static constexpr std::string_view tag{"entity-overlay"};
 
-    static constexpr std::array<std::string_view, 8> field_names{
+    static constexpr std::array<std::string_view, 10> field_names{
+        "background-colour",
+        "fill-colour",
         "maximum-range",
         "bar-size-pixels",
         "screen-offset-pixels",

@@ -7,6 +7,7 @@
 #include <SpaceGamePresentation/presentation/LevelActorSettings.h>
 #include <SpaceGamePresentation/support/logging/PresentationLogCategories.h>
 
+#include <SandboxCore/SrgbColourConversion.h>
 #include <SandboxCoreEngine/VectorConversion.h>
 
 #include <Blueprint/WidgetLayoutLibrary.h>
@@ -42,6 +43,13 @@ void FHUDManager::initialise(std::span<presentation::AgentDisplayBatch const> ba
     entity_overlay_settings_ =
         presentation::sanitize_entity_overlay_settings(level_config.presentation.entity_overlay);
     auto const& overlay{entity_overlay_settings_};
+    auto const native_colour{[](FLinearColor const linear) -> ui::Color4f {
+        return {linear.R, linear.G, linear.B, linear.A};
+    }};
+    soft_target_neutral_colour_ =
+        native_colour(FLinearColor{to_unreal(overlay.soft_target.neutral_colour)});
+    soft_target_in_range_colour_ =
+        native_colour(FLinearColor{to_unreal(overlay.soft_target.in_range_colour)});
     soft_target_instances_ = soft_target_instances;
     auto const& resources{level_config.entity_overlay.soft_target};
     configure_world_soft_target_renderer(resources.mesh, resources.material);
@@ -57,12 +65,9 @@ void FHUDManager::initialise(std::span<presentation::AgentDisplayBatch const> ba
         .maximum_bar_scale = overlay.maximum_bar_scale,
         .inset_pixels = overlay.inset_pixels,
         .maximum_inset_height_ratio = overlay.maximum_inset_height_ratio,
-        .background_color = level_config.entity_overlay.background_color,
-        .fill_color = level_config.entity_overlay.fill_color,
+        .background_color = FLinearColor{to_unreal(overlay.background_colour)},
+        .fill_color = FLinearColor{to_unreal(overlay.fill_colour)},
     };
-    auto const native_colour{[](FLinearColor const linear) -> ui::Color4f {
-        return {linear.R, linear.G, linear.B, linear.A};
-    }};
     TeamArray<ui::Color4f> colours;
     for (auto const team : EnumTraits<Team>::values) {
         auto const colour{team_colours_[static_cast<ETestTeam>(team)]};
@@ -278,16 +283,9 @@ void
                                            settings.pulse_duration,
                                            settings.fade_out_duration})};
 
-    auto const neutral_colour{registration.hud->get_soft_target_neutral_colour()};
-    auto const in_range_colour{registration.hud->get_soft_target_in_range_colour()};
     FWorldSoftTargetCustomDataBuffer custom_data;
     for (auto const& marker : markers) {
-        add_world_soft_target(marker,
-                              camera_location,
-                              camera_up,
-                              neutral_colour,
-                              in_range_colour,
-                              custom_data);
+        add_world_soft_target(marker, camera_location, camera_up, custom_data);
     }
     if (!custom_data.IsEmpty()) {
         auto const count{instances->GetInstanceCount()};
@@ -302,8 +300,6 @@ void
 void FHUDManager::add_world_soft_target(presentation::SoftTargetMarker const& marker,
                                         FVector const camera_location,
                                         FVector const camera_up,
-                                        FLinearColor const neutral_colour,
-                                        FLinearColor const in_range_colour,
                                         FWorldSoftTargetCustomDataBuffer& custom_data) {
     auto* const instances{soft_target_instances_.Get()};
     check(IsValid(instances));
@@ -311,8 +307,8 @@ void FHUDManager::add_world_soft_target(presentation::SoftTargetMarker const& ma
         presentation::make_world_soft_target_visual(marker,
                                                     entity_overlay_settings_.soft_target,
                                                     soft_target_mesh_vertical_radius_,
-                                                    {neutral_colour.R, neutral_colour.G, neutral_colour.B, neutral_colour.A},
-                                                    {in_range_colour.R, in_range_colour.G, in_range_colour.B, in_range_colour.A})};
+                                                    soft_target_neutral_colour_,
+                                                    soft_target_in_range_colour_)};
     if (!visual) {
         return;
     }

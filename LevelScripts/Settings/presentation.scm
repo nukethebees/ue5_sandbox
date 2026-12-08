@@ -34,6 +34,8 @@
       :turrets (turrets-presentation
         :death-effect-scale 1)
       :entity-overlay (entity-overlay
+        :background-colour (colour "#272727D9")
+        :fill-colour (colour "#59ED7C")
         :maximum-range 1000000
         :bar-size-pixels '(64 8)
         :screen-offset-pixels '(0 -24)
@@ -42,6 +44,8 @@
         :inset-pixels 1
         :maximum-inset-height-ratio 0.4
         :soft-target (soft-target
+          :neutral-colour (colour "#B7B2A4")
+          :in-range-colour (colour "#D6A73B")
           :acquisition-radius-pixels 72
           :retention-radius-pixels 96
           :centre-tie-radius-pixels 4

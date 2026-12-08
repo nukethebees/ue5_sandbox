@@ -5,13 +5,16 @@
 
 #include "ioj/constrained_numbers.h"
 #include "ioj/s7/record_schema.h"
+#include "ioj/srgb_colour.h"
 
 #include <array>
 #include <string_view>
 
 namespace ioj::settings {
 struct SoftTarget {
-    static constexpr std::array<std::string_view, 13> member_names{
+    static constexpr std::array<std::string_view, 15> member_names{
+        "neutral_colour",
+        "in_range_colour",
         "acquisition_radius_pixels",
         "retention_radius_pixels",
         "centre_tie_radius_pixels",
@@ -29,6 +32,8 @@ struct SoftTarget {
 
     bool operator==(SoftTarget const&) const = default;
 
+    SrgbColour neutral_colour{183, 178, 164};
+    SrgbColour in_range_colour{214, 167, 59};
     float acquisition_radius_pixels{72.f};
     float retention_radius_pixels{96.f};
     float centre_tie_radius_pixels{4.f};
@@ -49,7 +54,9 @@ template <>
 struct RecordSchema<settings::SoftTarget> {
     static constexpr std::string_view tag{"soft-target"};
 
-    static constexpr std::array<std::string_view, 13> field_names{
+    static constexpr std::array<std::string_view, 15> field_names{
+        "neutral-colour",
+        "in-range-colour",
         "acquisition-radius-pixels",
         "retention-radius-pixels",
         "centre-tie-radius-pixels",

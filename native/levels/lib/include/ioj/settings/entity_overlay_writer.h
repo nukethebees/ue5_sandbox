@@ -3,6 +3,7 @@
 
 #pragma once
 
+#include "ioj/s7/srgb_colour_writer.h"
 #include "ioj/settings/entity_overlay.h"
 #include "ioj/settings/soft_target_writer.h"
 #include <ioj/s7/writer.h>

@@ -71,8 +71,6 @@ struct SPACEGAMEPRESENTATION_API FHUDManager {
     void add_world_soft_target(presentation::SoftTargetMarker const& marker,
                                FVector camera_location,
                                FVector camera_up,
-                               FLinearColor neutral_colour,
-                               FLinearColor in_range_colour,
                                FWorldSoftTargetCustomDataBuffer& custom_data);
     void update_huds(presentation::HudChanges const& changes);
     void synchronise_hud(USimulationHudWidget& hud) const;
@@ -89,6 +87,8 @@ struct SPACEGAMEPRESENTATION_API FHUDManager {
     presentation::EntityOverlayHealthMaximums entity_overlay_maximum_health_;
     TWeakObjectPtr<UInstancedStaticMeshComponent> soft_target_instances_;
     float soft_target_mesh_vertical_radius_{};
+    ui::Color4f soft_target_neutral_colour_{};
+    ui::Color4f soft_target_in_range_colour_{};
     FTeamColours team_colours_;
     settings::AimingCursor aiming_cursor_;
 };

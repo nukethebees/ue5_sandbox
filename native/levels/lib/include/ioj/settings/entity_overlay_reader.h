@@ -5,6 +5,7 @@
 
 #include "ioj/s7/field_constraints.h"
 #include "ioj/s7/record_reader.h"
+#include "ioj/s7/srgb_colour_reader.h"
 #include "ioj/settings/entity_overlay.h"
 #include "ioj/settings/soft_target_reader.h"
 
@@ -15,7 +16,7 @@ template <>
 struct TypeReader<settings::EntityOverlay> : RecordReader<settings::EntityOverlay> {
     template <std::size_t I>
     static void checks(auto&& check) {
-        if constexpr (I <= 6ULL) {
+        if constexpr (I >= 2ULL && I <= 8ULL) {
             check(constraints::finite);
         }
     }
