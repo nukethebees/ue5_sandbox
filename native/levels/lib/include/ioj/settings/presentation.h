@@ -9,6 +9,7 @@
 #include "ioj/settings/laser_presentation.h"
 #include "ioj/settings/player_presentation.h"
 #include "ioj/settings/presentation_styles.h"
+#include "ioj/settings/spark_settings.h"
 #include "ioj/settings/turret_presentation.h"
 
 #include <array>
@@ -16,10 +17,11 @@
 
 namespace ioj::settings {
 struct Presentation {
-    static constexpr std::array<std::string_view, 9> member_names{
+    static constexpr std::array<std::string_view, 10> member_names{
         "team_colours",
         "aiming_cursor",
         "collision_visualization",
+        "gpu_sparks",
         "fighter_debug_draw",
         "player_ship",
         "laser_projectiles",
@@ -33,6 +35,7 @@ struct Presentation {
     TeamColours team_colours{};
     AimingCursor aiming_cursor{};
     CollisionVisualization collision_visualization{};
+    presentation::SparkRendererSettings gpu_sparks{};
     DebugDraw fighter_debug_draw{};
     PlayerPresentation player_ship{};
     LaserPresentation laser_projectiles{};
@@ -46,10 +49,11 @@ template <>
 struct RecordSchema<settings::Presentation> {
     static constexpr std::string_view tag{"presentation"};
 
-    static constexpr std::array<std::string_view, 9> field_names{
+    static constexpr std::array<std::string_view, 10> field_names{
         "team-colours",
         "aiming-cursor",
         "collision-visualization",
+        "gpu-sparks",
         "fighter-debug-draw",
         "player-ship",
         "laser-projectiles",

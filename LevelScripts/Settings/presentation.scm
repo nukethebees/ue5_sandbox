@@ -3,6 +3,8 @@
 (define units (import-module "Libraries/units.scm"))
 (define q (module-ref units 'q))
 (define m (module-ref units 'm))
+(define km (module-ref units 'km))
+(define m/s^2 (module-ref units 'm/s^2))
 
 (define presentation-settings
   (settings
@@ -22,6 +24,13 @@
       :collision-visualization (collision-visualization
         :line-colour (colour "#00FFFF")
         :line-thickness 1)
+      :gpu-sparks (gpu-sparks
+        :capacity 100000
+        :maximum-draw-distance (q 2 km)
+        :acceleration (list 0 0 (q -9.8 m/s^2))
+        :minimum-thickness-pixels 0.75
+        :maximum-thickness-pixels 12
+        :maximum-length-pixels 128)
       :fighter-debug-draw (debug-draw
         :colour (colour "#0081FF")
         :line-thickness 20)

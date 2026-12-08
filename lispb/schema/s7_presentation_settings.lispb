@@ -1,3 +1,17 @@
+(module presentation_sparks
+  :header "native/levels/lib/include/ioj/settings/spark_settings.h"
+  :header-include "ioj/settings/spark_settings.h"
+  :namespace ioj::presentation
+  (record SparkRendererSettings :comparison equality :generate-member-names true
+    :generate-s7-reader true :generate-s7-writer true :s7-tag "gpu-sparks"
+    (member capacity @native_int32 :initializer 100000 :positive true)
+    (member maximum_draw_distance float :initializer 200000.f :finite true :nonnegative true)
+    (member acceleration @native_vector_3f :initializer "0.f, 0.f, -980.f" :finite true)
+    (member minimum_thickness_pixels float :initializer 0.75f :finite true :nonnegative true)
+    (member maximum_thickness_pixels float :initializer 12.f :finite true :nonnegative true)
+    (member maximum_length_pixels float :initializer 128.f :finite true :nonnegative true)
+    (projections (cpp))))
+
 (module presentation_styles
   :header "native/levels/lib/include/ioj/settings/presentation_styles.h"
   :header-include "ioj/settings/presentation_styles.h"
@@ -167,6 +181,7 @@
     (member team_colours ioj::settings::TeamColours :initializer "")
     (member aiming_cursor ioj::settings::AimingCursor :initializer "")
     (member collision_visualization ioj::settings::CollisionVisualization :initializer "")
+    (member gpu_sparks ioj::presentation::SparkRendererSettings :initializer "")
     (member fighter_debug_draw ioj::settings::DebugDraw :initializer "")
     (member player_ship ioj::settings::PlayerPresentation :initializer "")
     (member laser_projectiles ioj::settings::LaserPresentation :initializer "")

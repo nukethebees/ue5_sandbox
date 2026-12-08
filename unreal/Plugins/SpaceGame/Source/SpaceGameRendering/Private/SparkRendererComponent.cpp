@@ -308,8 +308,8 @@ USparkRendererComponent::~USparkRendererComponent() {
     delete particle_buffer_;
 }
 
-void USparkRendererComponent::initialise(FSparkRendererSettings const& settings) {
-    settings_ = presentation::normalize_spark_renderer_settings(settings.to_native());
+void USparkRendererComponent::initialise(presentation::SparkRendererSettings const& settings) {
+    settings_ = presentation::normalize_spark_renderer_settings(settings);
     storage_.reset(settings_.capacity);
     if (particle_buffer_->IsInitialized()) {
         FlushRenderingCommands();

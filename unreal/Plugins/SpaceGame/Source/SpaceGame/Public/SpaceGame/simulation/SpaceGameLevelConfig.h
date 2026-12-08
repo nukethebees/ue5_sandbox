@@ -5,7 +5,6 @@
 #include <SpaceGamePresentation/presentation/LevelActorSettings.h>
 #include <SpaceGamePresentation/presentation/LevelPresentationSettings.h>
 #include <SpaceGameRendering/SparkBurstStyle.h>
-#include <SpaceGameRendering/SparkRendererSettings.h>
 
 #include <CoreMinimal.h>
 #include <Engine/DataAsset.h>
@@ -85,8 +84,7 @@ class SPACEGAME_API USpaceGameLevelConfig : public UDataAsset {
                 entity_overlay,
                 setup.presentation,
                 setup.health_maximums,
-                setup.laser_reserve,
-                sparks};
+                setup.laser_reserve};
     }
     [[nodiscard]] auto is_valid(bool require_presentation = true) const noexcept -> bool;
     void get_validation_errors(TArray<FString>& errors,
@@ -134,9 +132,6 @@ class SPACEGAME_API USpaceGameLevelConfig : public UDataAsset {
 
     UPROPERTY(EditAnywhere, Category = "UI", meta = (ShowOnlyInnerProperties))
     FEntityOverlaySettings entity_overlay;
-
-    UPROPERTY(EditAnywhere, Category = "Sparks", meta = (ShowOnlyInnerProperties))
-    FSparkRendererSettings sparks;
 };
 
 } // namespace ioj

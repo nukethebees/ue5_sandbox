@@ -10,6 +10,7 @@
 #include "ioj/settings/player_presentation_reader.h"
 #include "ioj/settings/presentation.h"
 #include "ioj/settings/presentation_styles_reader.h"
+#include "ioj/settings/spark_settings_reader.h"
 #include "ioj/settings/turret_presentation_reader.h"
 
 namespace ioj::s7 {

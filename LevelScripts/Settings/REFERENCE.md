@@ -154,6 +154,7 @@
 | `:team-colours` | `TeamColours` | |
 | `:aiming-cursor` | `AimingCursor` | |
 | `:collision-visualization` | `CollisionVisualization` | |
+| `:gpu-sparks` | `SparkRendererSettings` | |
 | `:fighter-debug-draw` | `DebugDraw` | |
 | `:player-ship` | `PlayerPresentation` | |
 | `:laser-projectiles` | `LaserPresentation` | |
@@ -239,6 +240,17 @@
 | --- | --- | --- |
 | `:line-thickness` | `float` | |
 | `:line-colour` | `srgb_colour` | |
+
+## `gpu-sparks`
+
+| Member | Type | Enum values |
+| --- | --- | --- |
+| `:capacity` | `native_int32` | |
+| `:maximum-draw-distance` | `float` | |
+| `:acceleration` | `native_vector_3f` | |
+| `:minimum-thickness-pixels` | `float` | |
+| `:maximum-thickness-pixels` | `float` | |
+| `:maximum-length-pixels` | `float` | |
 
 ## `debug-draw`
 

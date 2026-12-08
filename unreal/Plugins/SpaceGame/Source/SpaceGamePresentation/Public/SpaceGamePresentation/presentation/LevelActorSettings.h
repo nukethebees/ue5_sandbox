@@ -3,7 +3,6 @@
 #include <ioj/settings/settings.h>
 #include <SpaceGamePresentation/presentation/LevelPresentationSettings.h>
 #include <SpaceGameRendering/SparkBurstStyle.h>
-#include <SpaceGameRendering/SparkRendererSettings.h>
 
 #include <SandboxCoreEngine/collision_settings.h>
 #include <SandboxShaders/SpaceDust/SpaceDustComponent.h>
@@ -122,5 +121,4 @@ struct SPACEGAMEPRESENTATION_API FLevelVisualConfig {
     ioj::settings::Presentation presentation;
     ioj::presentation::EntityOverlayHealthMaximums health_maximums;
     int32 laser_instance_reserve{};
-    ioj::FSparkRendererSettings sparks;
 };
