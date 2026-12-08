@@ -112,11 +112,12 @@ def publish_trace_links(trace, level, mode, configuration):
     links = (root / "latest.tracy", root / "latest" / f"{level.stem}-{variant}.tracy")
     for link in links:
         link.parent.mkdir(parents=True, exist_ok=True)
-        if link.exists() and not link.is_symlink():
+        if link.exists() and not link.is_symlink() and link.stat().st_nlink == 1:
             raise FileExistsError(f"Keeping existing file at {link}")
         temporary = link.with_suffix(f".{uuid.uuid4().hex}.tmp")
         try:
-            temporary.symlink_to(trace)
+            # Tracy on Windows uses _stat64, which reports zero bytes for file symlinks.
+            temporary.hardlink_to(trace)
             temporary.replace(link)
         finally:
             temporary.unlink(missing_ok=True)
