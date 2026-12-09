@@ -12,6 +12,7 @@ namespace lispb::codegen {
 #endif
 struct S7FieldOptions {
     std::optional<StringId> name;
+    StringId default_expression;
     StringId minimum;
     StringId maximum;
     S7FieldFlags flags;

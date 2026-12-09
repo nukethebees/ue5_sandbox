@@ -1003,6 +1003,7 @@ auto SchemaParser::parse_record_member(Declarations& declarations, sexpr::FormId
                      P::initializer,
                      P::inline_members,
                      P::s7_exclude,
+                     P::s7_default,
                      P::s7_name,
                      P::required,
                      P::nonzero,
@@ -1065,6 +1066,7 @@ auto SchemaParser::parse_record_member(Declarations& declarations, sexpr::FormId
         records.member_visibility[record_index] = MemberVisibility::inline_members;
     }
 
+    s7.default_expression = optional_text_id(fields, P::s7_default).value_or(StringId{});
     s7.name = optional_text_id(fields, P::s7_name);
     s7.flags.set_exclude(boolean_or(fields, P::s7_exclude));
     s7.flags.set_required(boolean_or(fields, P::required));

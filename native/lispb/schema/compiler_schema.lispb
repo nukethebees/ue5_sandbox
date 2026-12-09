@@ -218,6 +218,7 @@
     (value rounding :serialized-name "rounding")
     (value s7_constructor :serialized-name "s7-constructor")
     (value s7_constructors :serialized-name "s7-constructors")
+    (value s7_default :serialized-name "s7-default")
     (value s7_exclude :serialized-name "s7-exclude")
     (value s7_name :serialized-name "s7-name")
     (value s7_positional :serialized-name "s7-positional")

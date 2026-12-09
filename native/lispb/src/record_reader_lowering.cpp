@@ -69,6 +69,7 @@ class RecordCodecLowering : public CppIRBuilder {
         std::vector<std::string> keys;
         std::vector<Syntax> names;
         std::vector<Syntax> required;
+        std::vector<Syntax> absent;
         bool needs_construction{};
         for (auto const path : fields) {
             auto const field{path.member};
@@ -86,6 +87,10 @@ class RecordCodecLowering : public CppIRBuilder {
             keys.push_back(key);
             if (options.flags.required() && !positional) {
                 required.push_back(literal(names.size()));
+            }
+            if (options.default_expression.value &&
+                ctx.text(options.default_expression) == ":none") {
+                absent.push_back(literal(names.size()));
             }
             names.push_back(string_literal(key));
             needs_construction = needs_construction ||
@@ -120,6 +125,9 @@ class RecordCodecLowering : public CppIRBuilder {
         emission.header_global.push_back(namespace_node(store_text("ioj::s7"), {metadata}));
 
         auto declarations{node_list()};
+        if (!absent.empty()) {
+            declarations.add(array_member("allows_none", std_types().size_t, absent), 2);
+        }
         if (!required.empty()) {
             declarations.add(array_member("required", std_types().size_t, required), 2);
         }
