@@ -5,6 +5,7 @@
 #include "sandbox_policy.h"
 #include "script_bindings.h"
 #include "script_loader.h"
+#include "value_operations.h"
 #include <ioj/expected.h>
 
 #include <cstdlib>
@@ -83,6 +84,7 @@ Interpreter::Impl::Impl(InterpreterOptions options)
     detail::restrict_global_environment(*scheme_, disabled.get());
 
     detail::install_binding(scheme_.get(), "format", safe_format.get());
+    s7_eval_c_string(scheme_.get(), detail::value_operations);
     bindings_.install(loader_factory.get());
 }
 Interpreter::~Interpreter() = default;
