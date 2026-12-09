@@ -1,0 +1,30 @@
+(export entities-at positions-in-grid)
+
+(define (entities-at archetype team rotation positions)
+  (map (lambda (position)
+         (entity :archetype archetype :team team
+                 :position position :rotation rotation))
+       positions))
+
+;; Centre the grid between its outermost positions. X varies fastest.
+(define (positions-in-grid centre counts spacing)
+  (define (valid-count? n) (and (integer? n) (>= n 0)))
+  (unless (and (= (length counts) 3) (not (member #f (map valid-count? counts))))
+    (error 'formation-error "Grid counts must be three non-negative integers."))
+  (let* ((nx (vector-ref counts 0))
+         (ny (vector-ref counts 1))
+         (nz (vector-ref counts 2))
+         (first (lambda (axis count)
+                  (- (vector-ref centre axis) (/ (* (- count 1) spacing) 2))))
+         (x0 (first 0 nx))
+         (y0 (first 1 ny))
+         (z0 (first 2 nz)))
+    (let loop ((i (- (* nx ny nz) 1)) (positions '()))
+      (if (< i 0)
+          positions
+          (let ((row (quotient i nx)))
+            (loop (- i 1)
+                  (cons (vector (+ x0 (* (modulo i nx) spacing))
+                                (+ y0 (* (modulo row ny) spacing))
+                                (+ z0 (* (quotient row ny) spacing)))
+                        positions)))))))
