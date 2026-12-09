@@ -18,24 +18,24 @@ constexpr char valid_camera_level[]{R"(
   :camera (camera
     :look-at '(blue-capital red-capital)
     :distance 10000
-    :offset-direction '(-1 -1 0.5))
+    :offset-direction #(-1 -1 0.5))
   :entities (list
     (entity :id 'blue-capital :archetype 'capital-ship :team 'blue
-      :position '(-1000 0 0) :rotation '(0 0 0))
+      :position #(-1000 0 0) :rotation #(0 0 0))
     (entity :id 'red-capital :archetype 'capital-ship :team 'red
-      :position '(1000 0 0) :rotation '(0 180 0))))
+      :position #(1000 0 0) :rotation #(0 180 0))))
 )"};
 constexpr char scheduled_level[]{R"(
 (level
   :id 'scheduled-example
   :title "Scheduled Example"
-  :camera (camera :look-at '(hero) :distance 1000 :offset-direction '(-1 0 0))
+  :camera (camera :look-at '(hero) :distance 1000 :offset-direction #(-1 0 0))
   :logic (logic (on :when (entity-destroyed 'enemy) :do (win 'blue)))
   :entities (list
     (entity :id 'hero :archetype 'capital-ship :team 'blue
-      :position '(0 0 0) :rotation '(0 0 0))
+      :position #(0 0 0) :rotation #(0 0 0))
     (entity :id 'enemy :archetype 'capital-ship :team 'red
-      :position '(1000 0 0) :rotation '(0 180 0) :spawn-at 1.25)))
+      :position #(1000 0 0) :rotation #(0 180 0) :spawn-at 1.25)))
 )"};
 }
 
@@ -55,9 +55,9 @@ TEST(S7LevelDefinition, DecodesPlayerLevelMetadataAndPlacement) {
         :logic (logic (on :when (entity-destroyed 'enemy) :do (win 'blue)))
         :entities (list
           (entity :id 'player :archetype 'player-fighter :team 'blue
-            :position '(100 200 300) :rotation '(0 45 0))
+            :position #(100 200 300) :rotation #(0 45 0))
           (entity :id 'enemy :archetype 'capital-ship :team 'red
-            :position '(-1000 0 0) :rotation '(0 180 0))))
+            :position #(-1000 0 0) :rotation #(0 180 0))))
     )")};
     ASSERT_TRUE(result) << format_diagnostics(result.error());
     EXPECT_EQ(result->metadata().id, LevelId{"player-level"});
@@ -86,7 +86,7 @@ TEST(S7LevelDefinition, DecodesPlayerlessCameraDefinition) {
 TEST(S7LevelDefinition, LexicalHandlesPreserveSharingAndLatchedRace) {
     auto const result{ioj::levels::authoring::tests::read_test_level(DefinitionReader{}, R"(
       (level :id 'race :title "Race" :player 'player
-        :entities (list (entity :id 'player :archetype 'player-fighter :team 'blue :position '(0 0 0)))
+        :entities (list (entity :id 'player :archetype 'player-fighter :team 'blue :position #(0 0 0)))
         :logic (logic
           (let* ((deadline (timer))
                  (expired (timer-elapsed deadline))

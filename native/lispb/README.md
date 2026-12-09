@@ -30,12 +30,12 @@ Each table header contains its owner, resolved column views, layout and compact 
 
 ```lisp
 (record Weapon :generate-s7-reader true :s7-tag "weapon"
-  (member damage float :initializer 5.f :nonnegative true)
+  (member damage float :initializer 5.f :s7-default "5" :nonnegative true)
   (member count int :required true)
   (projections (cpp)))
 ```
 
-Reading `(:weapon :count 2)` keeps the default damage of 5. A fresh read requires `count`. `read_override` starts from an existing record. Required fields may be omitted in an override. Omitted fields retain their values, nested records merge, and collections replace the whole field. Unknown and duplicate names fail validation. Use `:s7-exclude true` for C++-only fields and `:generate-s7-writer true` for serialization. [Level inputs](../../lispb/schema/level_inputs.lispb) · [Settings](../../lispb/schema/settings.lispb)
+The Scheme constructor supplies declared defaults and requires the remaining fields. Use `:s7-default` for a Scheme default expression. The native reader expects every serialized field in the final record and checks types and constraints. Unknown and duplicate names fail validation. Use `:s7-exclude true` for C++-only fields and `:generate-s7-writer true` for serialization. [Level inputs](../../lispb/schema/level_inputs.lispb) · [Settings](../../lispb/schema/settings.lispb)
 
 ## Record groups
 

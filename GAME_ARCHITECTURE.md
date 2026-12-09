@@ -73,14 +73,15 @@ flowchart TD
     App -->|start-levels-paused| Launch[Level launch options]
     Launch --> Run[Running level]
 
+    Controls[default-controls.scm] --> Defaults
     Defaults[user-defaults.scm] -->|factory values| Personal[preferences.scm]
     Personal -->|personal overrides applied| Player[PlayerSettings]
     Player --> Devices[Input, display and audio]
 
     Sources["simulation.scm<br/>presentation.scm<br/>entity-geometry.scm"] --> Shared[level-defaults.scm]
-    Shared --> Scene["Apply editor scene settings<br/>editor-config.scm"]
-    Scene --> Local[Apply level script overrides]
-    Local -->|later values win per field| Level[Resolved level definition]
+    Shared --> Local[Authored level script]
+    Scene["Editor placements and viewpoint<br/>editor-config.scm"] --> Local
+    Local -->|compose complete records in Scheme| Level[Native level definition]
     Level --> Sim[Simulation setup]
     Level --> View[Presentation setup]
     Sim --> Run

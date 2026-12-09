@@ -9,6 +9,7 @@
 #include <array>
 #include <chrono>
 #include <filesystem>
+#include <format>
 #include <fstream>
 #include <limits>
 #include <stdexcept>
@@ -93,14 +94,18 @@ TEST(SchemeInterpreter, LoaderContextsAreIndependent) {
     first_library.write("value.scm", "(export value) (define value 17)");
     second_library.write("value.scm", "(export value) (define value 29)");
     auto second{second_library.make_interpreter()};
-    constexpr auto lookup{R"((module-ref (import-module "value.scm") 'value))"};
-    {
-        auto first{first_library.make_interpreter()};
-        EXPECT_EQ(first.evaluate(lookup), "17");
-        EXPECT_EQ(second.evaluate(lookup), "29");
-    }
+    auto const lookup{[](Interpreter& interpreter, TemporaryLibrary const& library) {
+        auto const ast{interpreter.import_ast(library.path().string(), "value.scm", "value")};
+        EXPECT_TRUE(ast);
+        return ast ? ast->integer(ast->root) : -1;
+    }};
+    auto first{first_library.make_interpreter()};
+    EXPECT_EQ(lookup(first, first_library), 17);
+    EXPECT_EQ(lookup(second, second_library), 29);
     second_library.write("value.scm", "(export value) (define value 30)");
-    EXPECT_EQ(second.evaluate(lookup), "30");
+    EXPECT_EQ(lookup(second, second_library), 29);
+    auto reloaded{second_library.make_interpreter()};
+    EXPECT_EQ(lookup(reloaded, second_library), 30);
 }
 
 TEST(SchemeInterpreter, RejectsUnsafeOperationsAndRemainsUsable) {
@@ -160,149 +165,118 @@ TEST(SchemeInterpreter, RetainsUsefulGeneralScheme) {
 TEST(SchemeInterpreter, ImportsPrivateStateAndResolvesDeclaredExports) {
     TemporaryLibrary library;
     library.write("counter.scm", R"(
-        (export (rename next advance) current)
-        (define count 0)
-        (define (next) (set! count (+ count 1)) count)
-        (define (current) count))");
-    library.write("duplicate.scm", "(export public (rename private public))");
-    library.write("missing.scm", "(export absent)");
-    library.write("unsafe.scm", R"((getenv "PATH"))");
-
+      (export increment data)
+      (define private 0)
+      (define data (vector (string-copy "abc")))
+      (define (increment) (set! private (+ 1 private)) private))");
+    library.write("first.scm", R"(
+      (import "counter.scm" (increment next) data)
+      (export next)
+      (string-set! (vector-ref data 0) 0 #\x)
+      (next))");
     auto interpreter{library.make_interpreter()};
-    auto const result{interpreter.evaluate(R"((begin
-        (define first (import-module "counter.scm"))
-        (define second (import-module "counter.scm"))
-        ((module-ref first 'advance))
-        ((module-ref first 'advance))
-        (list ((module-ref first 'current)) ((module-ref second 'current)))))")};
-    EXPECT_EQ(result, "(2 0)");
-    expect_error(interpreter, "(module-ref first 'count)", "counter.scm");
-    expect_error(interpreter, "(module-ref first 'next)", "counter.scm");
-    expect_error(interpreter, "count");
-    expect_error(interpreter, R"((import-module "duplicate.scm"))", "duplicate.scm");
-    expect_error(interpreter, R"((import-module "missing.scm"))", "missing.scm");
-    expect_error(interpreter, R"((import-module "unsafe.scm"))", "unsafe.scm");
+    auto const ast{interpreter.import_source_ast(R"(
+      (import "first.scm" next)
+      (import "COUNTER.scm" (data local) increment)
+      (export value)
+      (define value (and (eq? next increment) (= (next) 2)
+                         (equal? (vector-ref local 0) "abc"))))",
+                                                 "entry",
+                                                 "value")};
+    ASSERT_TRUE(ast) << ast.error().front().message;
+    EXPECT_TRUE(ast->boolean(ast->root));
+    expect_error(interpreter, "next");
+    expect_error(interpreter, "private");
+    for (auto source : {R"((import "counter.scm" private))",
+                        R"((import "counter.scm" data data))",
+                        R"((define data 3) (import "counter.scm" data))",
+                        R"((import "counter.scm" data) (define data 3))",
+                        R"((import "missing.scm" data))"}) {
+        SCOPED_TRACE(source);
+        EXPECT_FALSE(interpreter.import_source_ast(source, "bad", "data"));
+    }
 }
 
 TEST(SchemeInterpreter, RejectsUnsafeLibraryPathsAndCycles) {
     TemporaryLibrary library;
-    TemporaryLibrary outside_library;
-    library.write("a.scm", "(import-module \"b.scm\")\n");
-    library.write("b.scm", "(import-module \"a.scm\")\n");
-    library.write("broken.scm", "(car 1)\n");
-    library.write("plain.txt", "(define should-not-load #t)\n");
-    outside_library.write("secret.scm", "(define escaped-root #t)\n");
-
+    TemporaryLibrary outside;
+    library.write("a.scm", R"((import "b.scm" value) (export value))");
+    library.write("b.scm", R"((import "a.scm" value) (export value))");
+    library.write("plain.txt", "(export value) (define value 1)");
+    outside.write("secret.scm", "(export value) (define value 2)");
+    std::error_code error;
+    std::filesystem::create_directory_symlink(outside.path(), library.path() / "outside", error);
     auto interpreter{library.make_interpreter()};
-    constexpr std::array<std::string_view, 5> expressions{
-        "(import-module \"../outside.scm\")",
-        "(import-module \"sub/../outside.scm\")",
-        "(import-module \"C:/Windows/win.ini\")",
-        "(import-module \"plain.txt\")",
-        "(import-module \"missing.scm\")",
-    };
-    for (auto const expression : expressions) {
-        expect_error(interpreter, expression);
+    for (auto path : {"../secret.scm",
+                      "sub/../a.scm",
+                      "C:/Windows/win.ini",
+                      "plain.txt",
+                      "missing.scm",
+                      "outside/secret.scm"}) {
+        auto const source{std::format("(import \"{}\" value) (export value)", path)};
+        EXPECT_FALSE(interpreter.import_source_ast(source, "entry", "value")) << path;
     }
-
-    std::error_code symlink_error;
-    std::filesystem::create_directory_symlink(
-        outside_library.path(), library.path() / "linked-outside", symlink_error);
-    if (!symlink_error) {
-        EXPECT_FALSE(interpreter.evaluate("(import-module \"linked-outside/secret.scm\")"));
-    }
-
-    expect_error(interpreter, "(import-module \"a.scm\")", "Recursive import-module cycle");
-    expect_error(interpreter, "(import-module \"broken.scm\")", "broken.scm");
-    EXPECT_EQ(interpreter.evaluate("(+ 40 2)"), "42");
+    auto const cycle{interpreter.import_ast(library.path().string(), "a.scm", "value")};
+    ASSERT_FALSE(cycle);
+    EXPECT_TRUE(cycle.error().front().message.contains("cycle"));
+    library.write("b.scm", "(export value) (define value 42)");
+    EXPECT_TRUE(interpreter.import_ast(library.path().string(), "a.scm", "value"));
 }
 
-TEST(SchemeInterpreter, EnforcesLibraryResourceLimits) {
+TEST(SchemeInterpreter, EnforcesResourceLimitsAndReleasesFailedLoads) {
     TemporaryLibrary library;
-    library.write("large.scm", "(define large-value 123456789)\n");
-    library.write("first.scm", "(define first-value 1)\n");
-    library.write("second.scm", "(define second-value 2)\n");
-
-    auto interpreter{library.make_interpreter({.max_loaded_file_bytes = 8})};
-    expect_error(interpreter, "(import-module \"large.scm\")", "size limit");
-
-    auto file_count_interpreter{library.make_interpreter({.max_loaded_files = 1})};
-    expect_error(file_count_interpreter,
-                 R"((begin (import-module "first.scm") (import-module "second.scm")))",
-                 "file count limit");
+    std::string const parent{R"((import "child.scm" value) (export value))"};
+    std::string const child{"(export value) (define value 42)"};
+    library.write("parent.scm", parent);
+    library.write("child.scm", child);
+    for (auto options :
+         {InterpreterOptions{.max_loaded_file_bytes = child.size()},
+          InterpreterOptions{.max_total_loaded_bytes = parent.size() + child.size() - 1},
+          InterpreterOptions{.max_loaded_files = 1},
+          InterpreterOptions{.max_load_depth = 1}}) {
+        auto interpreter{library.make_interpreter(options)};
+        auto const bad{interpreter.import_ast(library.path().string(), "parent.scm", "value")};
+        ASSERT_FALSE(bad);
+        EXPECT_TRUE(bad.error().front().message.contains("limit"));
+        auto const ok{interpreter.import_ast(library.path().string(), "child.scm", "value")};
+        ASSERT_TRUE(ok);
+        EXPECT_EQ(ok->integer(ok->root), 42);
+    }
 }
 
-TEST(SchemeInterpreter, CaughtChildFailurePreservesParentAndAllowsRetry) {
+TEST(SchemeInterpreter, CachedSourceRetainsOriginalBytes) {
     TemporaryLibrary library;
-    library.write("broken.scm", R"(
-        (set! attempts (+ attempts 1))
-        (error 'broken "broken child"))");
-    library.write("outer.scm", R"(
-        (set! outer-count (+ outer-count 1))
-        (catch #t (lambda () (import-module "broken.scm")) (lambda args #f))
-        (catch #t (lambda () (import-module "broken.scm")) (lambda args #f))
-        (set! parent-finished #t))");
+    std::string const original{"\xef\xbb\xbf(export value) (define value 42)"};
+    library.write("example.scm", original);
     auto interpreter{library.make_interpreter()};
-    auto const first{interpreter.evaluate(R"((begin
-        (define attempts 0) (define outer-count 0) (define parent-finished #f)
-        (import-module "outer.scm")
-        (import-module "outer.scm")
-        (list attempts outer-count parent-finished)))")};
-    EXPECT_EQ(first, "(4 2 #t)");
-    expect_error(interpreter, R"((import-module "broken.scm"))", "broken.scm");
-    EXPECT_EQ(interpreter.evaluate("attempts"), "5");
+    std::string captured;
+    auto const directory{library.path().string()};
+    ASSERT_TRUE(interpreter.import_ast(directory, "example.scm", "value", &captured));
+    EXPECT_EQ(captured, original);
+    library.write("example.scm", "(export value) (define value 0)");
+    captured.clear();
+    auto const cached{interpreter.import_ast(directory, "example.scm", "value", &captured)};
+    ASSERT_TRUE(cached);
+    EXPECT_EQ(cached->integer(cached->root), 42);
+    EXPECT_EQ(captured, original);
 }
 
-TEST(SchemeInterpreter, AbortReleasesLibraryReservations) {
+TEST(SchemeInterpreter, IndependentEntriesGetFreshBudgetsAndShareCachedDependencies) {
     TemporaryLibrary library;
-    std::string const broken{R"((error 'broken "long failed load for the budget"))"};
-    library.write("broken.scm", broken);
-    library.write("good.scm", "(export recovered) (define recovered 42)");
-    auto interpreter{library.make_interpreter({
-        .max_total_loaded_bytes = broken.size(),
-        .max_loaded_files = 1,
-        .max_load_depth = 1,
-    })};
-    auto const result{interpreter.evaluate(R"((begin
-        (catch #t (lambda () (import-module "broken.scm")) (lambda args #f))
-        (catch #t (lambda () (import-module "broken.scm")) (lambda args #f))
-        (module-ref (import-module "good.scm") 'recovered)))")};
-    EXPECT_EQ(result, "42");
-}
-
-TEST(SchemeInterpreter, ActiveNestedSourcesCountTowardByteLimit) {
-    TemporaryLibrary library;
-    std::string const outer{
-        R"((export value) (define value (module-ref (import-module "inner.scm") 'value)))"};
-    std::string const inner{"(export value) (define value 42)"};
-    library.write("outer.scm", outer);
-    library.write("inner.scm", inner);
-    auto interpreter{library.make_interpreter({
-        .max_total_loaded_bytes = outer.size() + inner.size() - 1,
-    })};
-    expect_error(interpreter, R"((import-module "outer.scm"))", "size limit");
-    auto const recovery{interpreter.evaluate(R"((module-ref (import-module "inner.scm") 'value))")};
-    EXPECT_EQ(recovery, "42");
-
-    auto exact{library.make_interpreter({
-        .max_total_loaded_bytes = outer.size() + inner.size(),
-    })};
-    auto const accepted{exact.evaluate(R"((module-ref (import-module "outer.scm") 'value))")};
-    EXPECT_EQ(accepted, "42");
-    auto const reimported{exact.import_ast(library.path().string(), "outer.scm", "value")};
-    ASSERT_TRUE(reimported.has_value());
-}
-
-TEST(SchemeInterpreter, NonlocalExitAbortsLoad) {
-    TemporaryLibrary library;
-    library.write("escape.scm", "(escape 7)");
-    library.write("good.scm", "(export recovered) (define recovered 42)");
-    auto interpreter{library.make_interpreter({.max_loaded_files = 1, .max_load_depth = 1})};
-    auto const result{interpreter.evaluate(R"((begin
-        (define escape #f)
-        (call/cc (lambda (k) (set! escape k) (import-module "escape.scm")))
-        (module-ref (import-module "good.scm") 'recovered)))")};
-    EXPECT_EQ(result, "42");
+    library.write("shared.scm", "(export value) (define value 42)");
+    library.write("other.scm", "(export extra) (define extra 1)");
+    library.write("too-many.scm", R"((import "shared.scm" value) (import "other.scm" extra)
+                                      (export value))");
+    library.write("entry.scm", R"((import "shared.scm" value) (import "other.scm" extra)
+                                   (export result) (define result (+ value extra)))");
+    auto interpreter{library.make_interpreter({.max_loaded_files = 2})};
+    auto const directory{library.path().string()};
+    auto first{interpreter.import_ast(directory, "too-many.scm", "value")};
+    ASSERT_FALSE(first);
+    EXPECT_TRUE(first.error().front().message.contains("file count limit"));
+    auto second{interpreter.import_ast(directory, "entry.scm", "result")};
+    ASSERT_TRUE(second) << second.error().front().message;
+    EXPECT_EQ(second->integer(second->root), 43);
 }
 
 TEST(SchemeInterpreter, LoaderTransitionsUseIdentityAndSafeAccounting) {
@@ -383,13 +357,17 @@ TEST(SchemeInterpreter, SourceLoadingPreservesReaderErrorsAndEmptyFiles) {
     library.write("empty.scm", "");
     library.write("reader-error.scm", "(define missing-paren 1");
     auto interpreter{library.make_interpreter()};
-    auto const empty{interpreter.evaluate(R"((begin (import-module "empty.scm") 42))")};
-    EXPECT_EQ(empty, "42");
-    expect_error(interpreter, R"((import-module "reader-error.scm"))", "reader-error.scm");
+    auto const empty{interpreter.import_ast(library.path().string(), "empty.scm", "value")};
+    ASSERT_FALSE(empty);
+    EXPECT_TRUE(empty.error().front().message.contains("does not export"));
+    auto const bad{interpreter.import_ast(library.path().string(), "reader-error.scm", "value")};
+    ASSERT_FALSE(bad);
+    EXPECT_TRUE(bad.error().front().message.contains("reader-error.scm"));
     library.write("reader-error.scm", "(export repaired) (define repaired 42)");
     auto const repaired{
-        interpreter.evaluate(R"((module-ref (import-module "reader-error.scm") 'repaired))")};
-    EXPECT_EQ(repaired, "42");
+        interpreter.import_ast(library.path().string(), "reader-error.scm", "repaired")};
+    ASSERT_TRUE(repaired);
+    EXPECT_EQ(repaired->integer(repaired->root), 42);
 }
 
 TEST(SchemeInterpreter, ImportsCapturedModuleExportsWithoutReopeningTheLabel) {
@@ -431,8 +409,7 @@ TEST(SchemeInterpreter, CapturedModulesUseNormalExportChecksAndSandboxErrors) {
 TEST(SchemeInterpreter, CapturedModulesShareTheNestedImportBudget) {
     TemporaryLibrary library;
     std::string const inner{"(export value) (define value 42)"};
-    std::string const outer{
-        R"((export value) (define value (module-ref (import-module "inner.scm") 'value)))"};
+    std::string const outer{R"((import "inner.scm" value) (export value))"};
     library.write("inner.scm", inner);
     auto limited{library.make_interpreter({
         .max_total_loaded_bytes = outer.size() + inner.size() - 1,

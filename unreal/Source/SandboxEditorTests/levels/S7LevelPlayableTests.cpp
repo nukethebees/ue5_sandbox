@@ -315,17 +315,14 @@ TEST_CLASS(StagedLevel, "Sandbox.StagedEditorTests")
             return;
         }
 
-        if (!TestRunner->TestTrue(
-                TEXT("Set the level star scale"),
-                FFileHelper::SaveStringToFile(
-                    TEXT("\n(set! level-definition (copy-with level-definition :settings "
-                         "(merge-settings (level-ref "
-                         "level-definition :settings) "
-                         "(settings :starfield (starfield :star (star :scale 2))))))\n"),
-                    *root,
-                    FFileHelper::EEncodingOptions::ForceUTF8WithoutBOM,
-                    &IFileManager::Get(),
-                    FILEWRITE_Append))) {
+        if (!TestRunner->TestTrue(TEXT("Set the level star scale"),
+                                  FFileHelper::SaveStringToFile(
+                                      TEXT("\n(set! level-definition (copy-with level-definition "
+                                           "(:settings (:starfield (:star (:scale 2))))))\n"),
+                                      *root,
+                                      FFileHelper::EEncodingOptions::ForceUTF8WithoutBOM,
+                                      &IFileManager::Get(),
+                                      FILEWRITE_Append))) {
             return;
         }
 

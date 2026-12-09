@@ -102,6 +102,8 @@ struct RecordSchema<ObserverSettings> {
     static constexpr std::string_view tag{"observer"};
 
     static constexpr std::array<std::string_view, 2> field_names{"max-speed", "speed-step"};
+
+    static constexpr bool writable{true};
 };
 
 template <>

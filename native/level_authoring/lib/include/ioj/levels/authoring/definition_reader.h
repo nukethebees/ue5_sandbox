@@ -23,8 +23,8 @@ class DefinitionReader {
     [[nodiscard]] static auto for_level(std::filesystem::path const& file) -> DefinitionReader;
     // Resolve catalog entries relative to the catalog directory.
     [[nodiscard]] auto read_root_file(std::filesystem::path const& path) const -> CatalogReadResult;
-    [[nodiscard]] auto read_settings_file(std::filesystem::path const& path,
-                                          settings::Settings base = {}) const -> SettingsReadResult;
+    [[nodiscard]] auto read_settings_file(std::filesystem::path const& path) const
+        -> SettingsReadResult;
     [[nodiscard]] auto read_script_file(std::filesystem::path const& path,
                                         char const* export_name,
                                         s7::ModuleInput* module = nullptr) const

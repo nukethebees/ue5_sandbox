@@ -5,15 +5,29 @@ For a script-only level, copy [DevThreeSecondFailure](DevThreeSecondFailure/DevT
 Import units for physical quantities. The engine reads centimetres and seconds. For example, this speed evaluates to 10,000 centimetres per second.
 
 ```scheme
-(define units (import-module "Libraries/units.scm"))
-(define q (module-ref units 'q))
-(define m/s (module-ref units 'm/s))
+(import "Libraries/units.scm" q m/s)
 (define cruise-speed (q 100 m/s))
 ```
 
-Keep level logic in `LevelName/LevelName.scm` beside its `editor-config.scm`. Save the linked map or use **Export Scene** to write placements, viewpoint and static collision to that file. Script-only levels can supply the same boxes, for example `:static-collision (list (world-aabb :min '(0 0 0) :max '(100 200 80)))`. Both corners use world coordinates.
+Keep level logic in `LevelName/LevelName.scm` beside its `editor-config.scm`. Save the linked map or use **Export Scene** to write placements, viewpoint and static collision to that file. Script-only levels can supply the same boxes, for example `:static-collision (list (world-aabb :min #(0 0 0) :max #(100 200 80)))`. Both corners use world coordinates.
 
-Use `(merge-settings game-settings scene-settings level-settings)` to combine [level defaults](Settings/level-defaults.scm), editor settings, and level overrides. Settings merge field by field, including nested fields. When two arguments set the same field, the later value wins.
+New levels include an editable tree of settings branches. An empty branch inherits its current game default. For example, this level fixes fighter laser damage while inheriting all other settings.
+
+```scheme
+(import "Example/editor-config.scm" scene)
+(import "Settings/level-defaults.scm" game-settings)
+(export level-definition)
+
+(define level-definition
+  (copy-with scene
+    (:settings (copy-with game-settings
+                 (:fighters (:laser (:damage 20)))))
+    (:logic (logic))))
+```
+
+Constructors fill schema defaults and require fields that have no default. `(copy-with value ...)` makes an independent deep copy. A replacement can be any ordinary expression. Use `(record-ref config :fighters :laser :damage)` to read a nested value and `(record-set! config :fighters :laser :damage 40)` to mutate it. Getters expose the stored value. Constructors and setters copy replacement data, and `(deep-copy value)` independently copies a value without overriding it.
+
+Use Scheme vectors for coordinates, directions and rotations. A literal such as `#(1 2 3)` holds constants. Use `(vector x y z)` for computed components. Entity collections and camera target IDs use lists.
 
 Place a **Fighter Proxy** to set its position, heading, and team. Export actors with **Details → Level Authoring → Export**. Carrier launches share `:max-live-auto-spawned-fighters` across authored teams, including teams with future spawns. Placed fighters bypass the cap.
 
@@ -36,12 +50,14 @@ Use `(colour "#FF00FF")` for sRGB colours. A final byte specifies alpha, as in `
 - Set factory preferences in [user-defaults.scm](Settings/user-defaults.scm). Edit personal overrides in `Settings/preferences.scm` or use **Options → Apply**. Packaged games store overrides under the local application settings directory in `IsleOfJebbers/Config/`.
 - Reset a category in **Options**, then **Apply**. Controls saves key overrides in the same preferences file.
 
-To override one preference, copy its category from the defaults.
+Factory bindings live in [default-controls.scm](Settings/default-controls.scm). Import a value under a local name with `(original local)`. Imported data is independent, and imported procedures retain their module environment. A personal preferences file can override one binding or setting.
 
 ```scheme
 (export preferences)
-(define defaults (module-ref (import-module "Settings/user-defaults.scm") 'preferences))
+(import "Settings/user-defaults.scm" (preferences defaults))
 (define preferences
   (copy-with defaults
-    :controls (copy-with (user-settings-ref defaults :controls) :mouse-turn-sensitivity 2)))
+    (:controls
+      (:mouse-turn-sensitivity 2)
+      (:bindings (:Flight.Accelerate.KeyboardMouse 'Up)))))
 ```

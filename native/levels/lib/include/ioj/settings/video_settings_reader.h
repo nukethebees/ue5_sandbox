@@ -14,6 +14,8 @@
 namespace ioj::s7 {
 template <>
 struct TypeReader<VideoSettings> : RecordReader<VideoSettings> {
+    static constexpr std::array<std::size_t, 1> allows_none{0ULL};
+
     static constexpr std::array<std::size_t, 16> required{1ULL,
                                                           2ULL,
                                                           3ULL,

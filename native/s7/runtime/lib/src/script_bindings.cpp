@@ -29,12 +29,14 @@ auto prepare_loader_factory(s7_scheme* const scheme) -> s7_pointer {
               (host-close-input-port close-input-port)
               (host-sublet sublet)
               (host-let-ref let-ref)
+              (host-varlet varlet)
               (host-defined? defined?)
               (sandbox-root (rootlet))
               (host-format format))
-          (define (read-module filename source)
+          (define (read-module filename source load)
             (let ((env (host-sublet sandbox-root))
                   (exports ())
+                  (imports ())
                   (port (host-open-input-string source)))
               (define (declare spec)
                 (let* ((renamed (and (list? spec) (= (length spec) 3) (eq? (car spec) 'rename)))
@@ -45,6 +47,35 @@ auto prepare_loader_factory(s7_scheme* const scheme) -> s7_pointer {
                   (when (assq public exports)
                     (error 'module-error "Duplicate export ~S" public))
                   (set! exports (cons (cons public local) exports))))
+              (define (import-names form)
+                (unless (and (list? form) (pair? (cdr form)) (string? (cadr form))
+                             (pair? (cddr form)))
+                  (error 'module-error "Expected an import path and names: ~S" form))
+                (let ((module (load (cadr form))))
+                  (for-each
+                    (lambda (spec)
+                      (unless (or (symbol? spec)
+                                  (and (list? spec) (= (length spec) 2)
+                                       (symbol? (car spec)) (symbol? (cadr spec))))
+                        (error 'module-error "Invalid import ~S" spec))
+                      (let ((local (if (pair? spec) (cadr spec) spec)))
+                        (when (host-defined? local env #t)
+                          (error 'module-error "Duplicate local binding ~S" local))
+                        (let ((value (module (if (pair? spec) (car spec) spec))))
+                          (host-varlet env local (if (procedure? value) value (deep-copy value))))
+                        (set! imports (cons local imports))))
+                    (cddr form))))
+              (define (evaluate-form form)
+                (case (and (pair? form) (car form))
+                  ((export) (for-each declare (cdr form)))
+                  ((import) (import-names form))
+                  ((begin) (for-each evaluate-form (cdr form)))
+                  (else
+                    (when (and (pair? form) (memq (car form) '(define define* define-constant define-macro))
+                               (pair? (cdr form))
+                               (memq (if (pair? (cadr form)) (caadr form) (cadr form)) imports))
+                      (error 'module-error "Duplicate local binding ~S" (cadr form)))
+                    (host-evaluate form env))))
               (dynamic-wind
                 (lambda () #f)
                 (lambda ()
@@ -52,9 +83,7 @@ auto prepare_loader_factory(s7_scheme* const scheme) -> s7_pointer {
                     (lambda ()
                       (let loop ((form (host-read port)))
                         (unless (host-eof? form)
-                          (if (and (pair? form) (eq? (car form) 'export))
-                              (for-each declare (cdr form))
-                              (host-evaluate form env))
+                          (evaluate-form form)
                           (loop (host-read port))))
                       (for-each
                         (lambda (binding)
@@ -70,7 +99,7 @@ auto prepare_loader_factory(s7_scheme* const scheme) -> s7_pointer {
                     (error 'module-error "~A does not export ~S" filename name))
                   (host-let-ref env (cdr binding))))))
           (lambda (context resolve complete abort)
-            (define (import-resolved resolution)
+            (define (read-resolved resolution)
               (when (string? resolution)
                 (error 'module-error "~A" resolution))
               (let ((token (car resolution)) (finished #f))
@@ -79,20 +108,21 @@ auto prepare_loader_factory(s7_scheme* const scheme) -> s7_pointer {
                     (when finished
                       (error 'module-error "Cannot reenter a finished module import.")))
                   (lambda ()
-                    (let ((module (read-module (cadr resolution) (caddr resolution))))
-                      (complete context token)
+                    (let ((module (read-module (cadr resolution) (caddr resolution) load)))
+                      (complete context token module (list-ref resolution 4) (cadddr resolution))
                       (set! finished #t)
                       module))
                   (lambda ()
                     (unless finished
                       (abort context token)
                       (set! finished #t))))))
-            (list (lambda (path) (import-resolved (resolve context path)))
-                  (lambda (module name) (module name))
-                  (lambda (resolution name)
-                    (catch #t
-                      (lambda () (cons #t ((import-resolved resolution) name)))
-                      (lambda (type info) (cons #f (apply host-format #f info)))))))))");
+            (define (import-resolved resolution)
+              (if (procedure? resolution) resolution (read-resolved resolution)))
+            (define (load path) (import-resolved (resolve context path)))
+            (lambda (resolution name)
+              (catch #t
+                (lambda () (cons #t ((import-resolved resolution) name)))
+                (lambda (type info) (cons #f (apply host-format #f info))))))))");
 }
 
 auto load_failure(s7_scheme* const scheme, std::string const& message) -> s7_pointer {
@@ -114,7 +144,7 @@ void ScriptBindings::install(s7_pointer const factory) {
     GcProtection const complete{
         scheme_,
         s7_make_function(
-            scheme_, "#<sandbox-complete-script>", complete_callback, 2, 0, false, nullptr)};
+            scheme_, "#<sandbox-complete-script>", complete_callback, 5, 0, false, nullptr)};
     GcProtection const abort{
         scheme_,
         s7_make_function(scheme_, "#<sandbox-abort-script>", abort_callback, 2, 0, false, nullptr)};
@@ -125,9 +155,7 @@ void ScriptBindings::install(s7_pointer const factory) {
             scheme_,
             factory,
             s7_list(scheme_, 4, owner.get(), resolve.get(), complete.get(), abort.get()))};
-    install_binding(scheme_, "import-module", s7_car(functions.get()));
-    install_binding(scheme_, "module-ref", s7_cadr(functions.get()));
-    import_export_.emplace(scheme_, s7_caddr(functions.get()));
+    import_export_.emplace(scheme_, functions.get());
 }
 auto ScriptBindings::import_value(std::string_view directory,
                                   std::string_view path,
@@ -141,14 +169,14 @@ auto ScriptBindings::import_source_value(std::string_view source,
                                          char const* export_name) -> Resolution {
     if (source.size() > static_cast<std::size_t>(std::numeric_limits<s7_int>::max())) {
         return ioj::err<Resolution>(
-            AstErrorCode::LimitExceeded, "$", "The import-module source size limit was exceeded.");
+            AstErrorCode::LimitExceeded, "$", "The import source size limit was exceeded.");
     }
     auto admission{loader_.begin_load(path_key(std::string{label}), source.size())};
     if (!admission) {
         return ioj::err<Resolution>(
             AstErrorCode::EvaluationFailed, "$", std::move(admission.error()));
     }
-    return import_resolved(make_resolution(label, source, *admission), export_name);
+    return import_resolved(make_resolution(label, source, *admission, false), export_name);
 }
 
 auto ScriptBindings::import_resolved(Resolution value, char const* export_name) -> Resolution {
@@ -170,7 +198,7 @@ auto ScriptBindings::context(s7_pointer const arguments) -> ScriptBindings& {
 auto ScriptBindings::resolve_callback(s7_scheme* scheme, s7_pointer const arguments) -> s7_pointer {
     auto const path{s7_cadr(arguments)};
     if (!s7_is_string(path)) {
-        return load_failure(scheme, "import-module requires a relative .scm path string.");
+        return load_failure(scheme, "import requires a relative .scm path string.");
     }
     auto& bindings{context(arguments)};
     if (!bindings.options_.script_library_root_utf8) {
@@ -186,6 +214,14 @@ auto ScriptBindings::complete_callback(s7_scheme* const scheme, s7_pointer const
     -> s7_pointer {
     auto& bindings{context(arguments)};
     auto const path{bindings.loader_.complete_load({s7_integer(s7_cadr(arguments))})};
+    if (s7_boolean(scheme, s7_list_ref(scheme, arguments, 4))) {
+        auto const source{s7_cadddr(arguments)};
+        bindings.modules_.try_emplace(
+            path,
+            scheme,
+            s7_caddr(arguments),
+            std::string{s7_string(source), static_cast<std::size_t>(s7_string_length(source))});
+    }
     if (auto* input{bindings.options_.module_input}; input && matches_module(*input, path)) {
         input->imported = true;
     }
@@ -203,6 +239,16 @@ auto ScriptBindings::resolve(std::string_view directory,
     if (!file) {
         return ioj::err<Resolution>(AstErrorCode::FileOpenFailed, "$", std::move(file.error()));
     }
+    auto const key{path_key(file->narrow_path)};
+    if (auto const found{modules_.find(key)}; found != modules_.end()) {
+        if (captured_source) {
+            *captured_source = found->second.source;
+        }
+        if (auto* input{options_.module_input}; input && matches_module(*input, key)) {
+            input->imported = true;
+        }
+        return found->second.exports.get();
+    }
     auto const* input{options_.module_input};
     auto const replacement{input && input->draft && matches_module(*input, file->narrow_path)
                                ? input->draft
@@ -210,7 +256,7 @@ auto ScriptBindings::resolve(std::string_view directory,
     auto const size{replacement ? replacement->size() : file->file_size};
     if (size > static_cast<std::size_t>(std::numeric_limits<s7_int>::max())) {
         return ioj::err<Resolution>(
-            AstErrorCode::LimitExceeded, "$", "The import-module source size limit was exceeded.");
+            AstErrorCode::LimitExceeded, "$", "The import source size limit was exceeded.");
     }
 
     auto admission{loader_.begin_load(path_key(file->narrow_path), size)};
@@ -225,7 +271,7 @@ auto ScriptBindings::resolve(std::string_view directory,
         loader_.abort_load(*admission);
         return ioj::err<Resolution>(AstErrorCode::FileReadFailed, "$", std::move(source.error()));
     }
-    auto const resolution{make_resolution(path_key(file->narrow_path), *source, *admission)};
+    auto const resolution{make_resolution(key, *source, *admission, true)};
     if (captured_source) {
         *captured_source = std::move(*source);
     }
@@ -234,17 +280,27 @@ auto ScriptBindings::resolve(std::string_view directory,
 
 auto ScriptBindings::make_resolution(std::string_view label,
                                      std::string_view source,
-                                     LoadToken load) -> s7_pointer {
+                                     LoadToken load,
+                                     bool cache) -> s7_pointer {
     GcProtection const filename{
         scheme_,
         s7_make_string_with_length(scheme_, label.data(), static_cast<s7_int>(label.size()))};
-    if (source.starts_with("\xef\xbb\xbf")) {
-        source.remove_prefix(3);
-    }
-    GcProtection const contents{
+    GcProtection const original{
         scheme_,
         s7_make_string_with_length(scheme_, source.data(), static_cast<s7_int>(source.size()))};
+    auto const contents{source.starts_with("\xef\xbb\xbf")
+                            ? s7_make_string_with_length(scheme_,
+                                                         source.data() + 3,
+                                                         static_cast<s7_int>(source.size() - 3))
+                            : original.get()};
+    GcProtection const body{scheme_, contents};
     GcProtection const token{scheme_, s7_make_integer(scheme_, load.value)};
-    return s7_list(scheme_, 3, token.get(), filename.get(), contents.get());
+    return s7_list(scheme_,
+                   5,
+                   token.get(),
+                   filename.get(),
+                   body.get(),
+                   s7_make_boolean(scheme_, cache),
+                   original.get());
 }
 }

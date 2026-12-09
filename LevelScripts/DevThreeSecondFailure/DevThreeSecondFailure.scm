@@ -1,15 +1,11 @@
+(import "Settings/level-defaults.scm" game-settings)
 (export level-definition)
 
-(define units (import-module "Libraries/units.scm"))
-(define q (module-ref units 'q))
-(define s (module-ref units 's))
+(import "Libraries/units.scm" q s)
 
-(define logic-library (import-module "Libraries/logic.scm"))
-(define destroy-any (module-ref logic-library 'destroy-any))
-(define level-delay (module-ref logic-library 'level-delay))
-(define win-race (module-ref logic-library 'win-race))
+(import "Libraries/logic.scm" destroy-any level-delay win-race)
 (define level-definition
-  (level :settings (module-ref (import-module "Settings/level-defaults.scm") 'game-settings)
+  (level :settings game-settings
     :id 'dev-three-second-failure
     :title "Dev: Three-Second Failure"
     :description "Development-only level that guarantees a timeout after three seconds."
@@ -25,4 +21,4 @@
 
     :entities (list
       (entity :id 'player :archetype 'player-fighter :team 'blue
-        :position '(0 0 0)))))
+        :position #(0 0 0)))))

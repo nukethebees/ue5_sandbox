@@ -78,7 +78,7 @@
   :header "native/levels/lib/include/ioj/settings/application_settings.h"
   :header-include "ioj/settings/application_settings.h"
   :namespace ioj
-  (record ObserverSettings :comparison equality :generate-s7-reader true :s7-tag "observer"
+  (record ObserverSettings :comparison equality :generate-s7-reader true :s7-tag "observer" :generate-s7-writer true
     (member max_speed @settings_positive_float :initializer "500000.f" :required true)
     (member speed_step @settings_positive_float :initializer "5000.f" :required true)
     (projections (cpp)))
@@ -90,7 +90,7 @@
     (projections (cpp :storage std::uint8_t)))
   (record ApplicationSettings :comparison equality :generate-s7-reader true :s7-tag "application"
     (member flags @ApplicationFlags :inline-members true :initializer "")
-    (member observer @ObserverSettings :initializer "")
+    (member observer @ObserverSettings :initializer "" :s7-default "(observer)")
     (projections (cpp))))
 
 (module video_settings
@@ -106,7 +106,7 @@
     :generate-s7-reader true :generate-s7-writer true :s7-tag "video-settings"
     :s7-reader-includes ("ioj/settings/screen_resolution_reader.h")
     :s7-writer-includes ("ioj/settings/screen_resolution_writer.h")
-    (member resolution @int_point :initializer "")
+    (member resolution @int_point :initializer "" :s7-default ":none")
     (member window_mode @game_window_mode :initializer "" :required true)
     (member bit_options @VideoSettingsBitOptions :inline-members true :initializer "")
     (member frame_rate_limit float :initializer "" :required true :finite true :minimum 0)
@@ -149,7 +149,7 @@
   (record ControlsSettings :comparison equality :generate-member-names true
     :generate-s7-reader true :generate-s7-writer true :s7-tag "controls-settings"
     :s7-reader-includes ("ioj/settings/binding_value_reader.h")
-    :s7-writer-includes ("ioj/settings/binding_value_writer.h")
+    :s7-writer-includes ("ioj/settings/binding_value_schema.h")
     (member mouse_turn_sensitivity float :initializer "" :required true :finite true :minimum 0.01 :maximum 2.0)
     (member gamepad_turn_sensitivity float :initializer "" :required true :finite true :minimum 0.25 :maximum 2.0)
     (member gamepad_turn_dead_zone float :initializer "" :required true :finite true :minimum 0.0 :maximum 0.5)

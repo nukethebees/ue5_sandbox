@@ -13,15 +13,15 @@ namespace ioj::sim::tests {
 using ioj::testing::structurally_equal;
 using levels::authoring::DefinitionReader;
 
-TEST(SimulationSettingsReader, AppliesSparseNestedLayersIncludingExplicitDefaults) {
+TEST(SimulationSettingsReader, AppliesNestedOverridesIncludingExplicitDefaults) {
     settings::Settings const defaults;
     auto const source{
         ioj::levels::authoring::tests::read_test_settings(DefinitionReader{},
                                                           std::format(R"(
-      (merge-settings
+      (copy-with
         (settings :fighters (fighters :speed 9000 :laser (laser :damage 17 :max-distance 50000))
                   :turrets (turrets :laser (laser :damage 23)))
-        (settings :fighters (fighters :speed {} :laser (laser :damage 31)))))",
+        (:fighters (:speed {}) (:laser (:damage 31)))))",
                                                                       defaults.fighters.speed))};
     ASSERT_TRUE(source);
     settings::Settings expected;
@@ -45,16 +45,18 @@ TEST(SimulationSettingsReader, PreservesBaseFileCompatibilityAndLevelLogic) {
     ASSERT_TRUE(base_values);
     // NOLINTNEXTLINE(performance-unnecessary-copy-initialization) -- Independent mutation snapshot.
     auto const original{*base_values};
-    auto const level{ioj::levels::authoring::tests::read_test_level(DefinitionReader{root}, R"(
+    auto const level{ioj::levels::authoring::tests::read_test_level(
+        DefinitionReader{root},
+        R"(
       (level :id 'settings-logic :title "Settings and logic" :player 'player
         :entities (list (entity :id 'player :archetype 'player-fighter :team 'blue
-                               :position '(0 0 0)))
-        :settings (merge-settings (module-ref (import-module "Settings/level-defaults.scm") 'game-settings)
-                    (settings :fighters (fighters :laser (laser :damage 77))))
+                               :position #(0 0 0)))
+        :settings (copy-with game-settings (:fighters (:laser (:damage 77))))
         :logic (logic
           (define delay (timer))
           (initially (start-timer delay 5))
-          (on :when (timer-elapsed delay) :do (win 'blue)))))")};
+          (on :when (timer-elapsed delay) :do (win 'blue)))))",
+        R"((import "Settings/level-defaults.scm" game-settings))")};
     ASSERT_TRUE(level) << level.error().front().message;
     auto const logic{level->logic()};
     ASSERT_TRUE(validate_settings(level->settings()));
@@ -63,13 +65,13 @@ TEST(SimulationSettingsReader, PreservesBaseFileCompatibilityAndLevelLogic) {
     EXPECT_PRED_FORMAT2(structurally_equal, expected, level->settings());
     EXPECT_EQ(level->logic(), logic);
 
-    for (auto const field : {"", ":settings (settings)", ":settings (merge-settings)"}) {
+    for (auto const field : {"", ":settings (settings)"}) {
         SCOPED_TRACE(field);
         auto const inherited{ioj::levels::authoring::tests::read_test_level(DefinitionReader{},
                                                                             std::format(R"(
           (level :id 'inherited :title "Inherited" :player 'player {}
             :entities (list (entity :id 'player :archetype 'player-fighter :team 'blue
-                                   :position '(0 0 0)))))",
+                                   :position #(0 0 0)))))",
                                                                                         field))};
         ASSERT_TRUE(inherited) << levels::format_diagnostics(inherited.error());
         EXPECT_PRED_FORMAT2(structurally_equal, settings::Settings{}, inherited->settings());
@@ -78,8 +80,7 @@ TEST(SimulationSettingsReader, PreservesBaseFileCompatibilityAndLevelLogic) {
                                                                 "(level :title \"Missing id\")"));
     EXPECT_FALSE(ioj::levels::authoring::tests::read_test_settings(
         DefinitionReader{},
-        "(settings :fighters (fighters :speed 1 :laser (laser :damage 'invalid)))",
-        *base_values));
+        "(settings :fighters (fighters :speed 1 :laser (laser :damage 'invalid)))"));
     EXPECT_PRED_FORMAT2(structurally_equal, original, *base_values);
 }
 
@@ -92,13 +93,12 @@ TEST(SimulationSettingsReader, ResolvesCollisionGridThroughOrdinaryLevelSettings
     auto const level{ioj::levels::authoring::tests::read_test_level(DefinitionReader{}, R"(
       (level :id 'grid :title "Grid" :player 'player
         :entities (list (entity :id 'player :archetype 'player-fighter :team 'blue
-                               :position '(0 0 0)))
-        :settings (merge-settings
+                               :position #(0 0 0)))
+        :settings (copy-with
           (settings :fighters (fighters :speed 7300)
-            :collision-grid (collision-grid :level-size '(80000 60000 40000)
+            :collision-grid (collision-grid :level-size #(80000 60000 40000)
                                            :damage-per-overlap-detection 75))
-          (settings :collision-grid (collision-grid :cell-size '(1000 1000 1000)))
-          (settings :collision-grid (collision-grid :cell-size '(5000 5000 20000))))))")};
+          (:collision-grid (:cell-size #(5000 5000 20000))))))")};
     ASSERT_TRUE(level) << levels::format_diagnostics(level.error());
     EXPECT_PRED_FORMAT2(structurally_equal, original, level->settings());
     EXPECT_PRED_FORMAT2(structurally_equal, original, base);
@@ -107,10 +107,10 @@ TEST(SimulationSettingsReader, ResolvesCollisionGridThroughOrdinaryLevelSettings
     auto const legacy{ioj::levels::authoring::tests::read_test_level(DefinitionReader{}, R"(
       (level :id 'grid :title "Grid" :player 'player
         :entities (list (entity :id 'player :archetype 'player-fighter :team 'blue
-                               :position '(0 0 0)))
-        :collision-grid (collision-grid :cell-size '(5000 5000 20000))))")};
+                               :position #(0 0 0)))
+        :collision-grid (collision-grid :cell-size #(5000 5000 20000))))")};
     ASSERT_FALSE(legacy);
-    EXPECT_EQ(legacy.error().front().code, levels::DiagnosticCode::UnknownProperty);
+    EXPECT_EQ(legacy.error().front().code, levels::DiagnosticCode::ScriptEvaluationFailed);
 }
 
 TEST(SimulationSettingsReader, RetainsUnknownFieldConversionAndFinalValidationErrors) {
@@ -122,8 +122,8 @@ TEST(SimulationSettingsReader, RetainsUnknownFieldConversionAndFinalValidationEr
     using enum levels::DiagnosticCode;
     for (auto const& test :
          {Case{"(settings :fighters (fighters :fire-point-distance 1))",
-               UnknownProperty,
-               "fighters.fire-point-distance"},
+               ScriptEvaluationFailed,
+               "$"},
           Case{"(settings :fighters (fighters :speed 'fast))", InvalidType, "fighters.speed"},
           Case{"(settings :fighters (fighters :speed 1e100))", InvalidNumber, "fighters.speed"},
           Case{"(settings :fighters (fighters :health 1.5))", InvalidNumber, "fighters.health"},

@@ -27,7 +27,7 @@ void ScriptLoader::reset_import_budget() {
 auto ScriptLoader::begin_load(std::string key, std::size_t const file_size) -> LoadAdmission {
     auto const active{std::ranges::find(active_loads_, key, &ActiveLoad::key)};
     if (active != active_loads_.end()) {
-        std::string cycle{"Recursive import-module cycle: "};
+        std::string cycle{"Recursive import cycle: "};
         for (auto iterator{active}; iterator != active_loads_.end(); ++iterator) {
             if (iterator != active) {
                 cycle += " -> ";
@@ -40,20 +40,20 @@ auto ScriptLoader::begin_load(std::string key, std::size_t const file_size) -> L
     auto const active_count{active_loads_.size()};
     auto const loaded_count{loaded_files_};
     if (active_count >= max_depth_) {
-        return ioj::err<LoadAdmission>("The import-module nesting limit was exceeded.");
+        return ioj::err<LoadAdmission>("The import nesting limit was exceeded.");
     }
     if (loaded_count >= max_files_ || active_count >= max_files_ - loaded_count) {
-        return ioj::err<LoadAdmission>("The import-module file count limit was exceeded.");
+        return ioj::err<LoadAdmission>("The import file count limit was exceeded.");
     }
 
     assert(loaded_bytes_ <= max_total_bytes_);
     assert(reserved_bytes_ <= max_total_bytes_ - loaded_bytes_);
     if (file_size > max_file_bytes_ ||
         file_size > max_total_bytes_ - loaded_bytes_ - reserved_bytes_) {
-        return ioj::err<LoadAdmission>("The import-module source size limit was exceeded.");
+        return ioj::err<LoadAdmission>("The import source size limit was exceeded.");
     }
     if (next_token_.value == std::numeric_limits<std::int64_t>::max()) {
-        return ioj::err<LoadAdmission>("The import-module identity limit was exceeded.");
+        return ioj::err<LoadAdmission>("The import identity limit was exceeded.");
     }
 
     auto const token{next_token_};

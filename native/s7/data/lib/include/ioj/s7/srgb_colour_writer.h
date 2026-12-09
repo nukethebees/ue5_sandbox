@@ -8,7 +8,7 @@
 namespace ioj::s7 {
 template <>
 struct TypeWriter<SrgbColour> {
-    static auto write(SExprIR& ir, SrgbColour const colour, SrgbColour const*) -> Expr {
+    static auto write(SExprIR& ir, SrgbColour const colour) -> Expr {
         auto hex{std::format("#{:02X}{:02X}{:02X}", colour.r, colour.g, colour.b)};
         if (colour.a != 255) {
             hex += std::format("{:02X}", colour.a);

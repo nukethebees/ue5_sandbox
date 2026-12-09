@@ -59,15 +59,17 @@ struct FTemporarySourceDirectory {
         IFileManager::Get().MakeDirectory(*settings, true);
         IFileManager::Get().Copy(*FPaths::Combine(settings, TEXT("entity-geometry.scm")),
                                  *ioj::editor::entity_geometry_path());
-        FFileHelper::SaveStringToFile(TEXT(
-                                          R"scm((export game-settings)
+        FFileHelper::SaveStringToFile(
+            TEXT(
+                R"scm((import "Settings/entity-geometry.scm" (entity-geometry geometry))
+(export game-settings)
 (define game-settings
   (settings
-    :entity-geometry (module-ref (import-module "Settings/entity-geometry.scm") 'entity-geometry)
+    :entity-geometry geometry
     :presentation (presentation :team-colours (team-colours
       :red (colour "#DD2211") :green (colour "#22CC77")))
     :tick (tick :tick-rate 75))))scm"),
-                                      *FPaths::Combine(settings, TEXT("level-defaults.scm")));
+            *FPaths::Combine(settings, TEXT("level-defaults.scm")));
     }
     ~FTemporarySourceDirectory() { IFileManager::Get().DeleteDirectory(*path, false, true); }
 
@@ -172,18 +174,17 @@ auto make_composed_fixture(FAutomationTestBase& test, FTemporarySourceDirectory 
     auto const generated_path{ioj::editor::s7_editor_config_path(document)};
     auto const human_source{FString{TEXT(R"scm(; Human-owned source must survive editor export.
 (export level-definition)
-(define base (module-ref (import-module "Authoring/editor-config.scm") 'scene))
+(import "Authoring/editor-config.scm" (scene base))
+(import "Settings/level-defaults.scm" game-settings)
 (define level-definition
   (copy-with base
-    :settings (merge-settings
-      (module-ref (import-module "Settings/level-defaults.scm") 'game-settings)
-      (level-ref base :settings))
-    :entities (append (level-ref base :entities)
+    (:settings game-settings)
+    (:entities (append (record-ref base :entities)
       (list (entity :id 'human :archetype 'capital-ship :team 'red
-        :position '(600000 0 0) :initial-spawn-delay 60)))
-    :logic (logic
+        :position #(600000 0 0) :initial-spawn-delay 60))))
+    (:logic (logic
       (on :when (entity-destroyed 'capital)
-          :do (win 'blue)))))
+          :do (win 'blue))))))
 )scm")}};
     if (!test.TestTrue(
             TEXT("Write initial generated records"),
@@ -570,14 +571,16 @@ TEST_CLASS(S7LevelAuthoring, "Sandbox.UnitTests")
             !TestRunner->TestTrue(
                 TEXT("Write human transformations"),
                 write_source(directory.root(), TEXT(R"scm((export level-definition)
-(define base (module-ref (import-module "Authoring/editor-config.scm") 'scene))
+(import "Authoring/editor-config.scm" (scene base))
+(import "Settings/level-defaults.scm" game-settings)
 (define level-definition
   (copy-with base
-    :title (string-append (level-ref base :title) " suffix")
-    :entities (map (lambda (ship)
-      (copy-with ship :position
-        (map (lambda (x) (+ x 10)) (entity-ref ship :position))))
-      (level-ref base :entities))))
+    (:title (string-append (record-ref base :title) " suffix"))
+    (:settings game-settings)
+    (:entities (map (lambda (ship)
+      (copy-with ship (:position
+        (apply vector (map (lambda (x) (+ x 10)) (record-ref ship :position))))))
+      (record-ref base :entities)))))
 )scm")))) {
             return;
         }

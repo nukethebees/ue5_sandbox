@@ -204,7 +204,7 @@ TEST(SimulationBenchmarkRunner, RejectsPlayerBoundsOutsideTheCollisionGrid) {
     std::ofstream{file.path()} << R"((export level-definition)
         (define level-definition (level :id 'outside :title "Outside" :player 'pilot
             :entities (list (entity :id 'pilot :archetype 'player-fighter
-                                    :team 'blue :position '(100000000 0 0))))))";
+                                    :team 'blue :position #(100000000 0 0))))))";
     auto result{run_benchmark({.level_path = file.path(), .simulated_seconds = 0.01})};
     ASSERT_FALSE(result);
     EXPECT_TRUE(result.error().contains("outside the collision grid")) << result.error();

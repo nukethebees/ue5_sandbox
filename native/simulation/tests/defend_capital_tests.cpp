@@ -158,16 +158,18 @@ TEST_P(DefendCapitalOutcome, AwardsVictoryOnTheDecidingTick) {
     auto const& scenario{GetParam()};
     // Keep the live level rules but isolate their inputs from incidental combat.
     auto const level{ioj::levels::authoring::tests::read_test_level(
-        levels::authoring::DefinitionReader{script_root()}, R"(
-      (copy-with (module-ref (import-module "defend_capital/defend_capital.scm") 'level-definition)
-        :settings (settings :tick (tick :tick-rate 1))
-        :static-collision (list)
-        :entities (list
-          (entity :id 'playership :archetype 'player-fighter :team 'blue :position '(0 10000 0))
+        levels::authoring::DefinitionReader{script_root()},
+        R"(
+      (copy-with original
+        (:settings (settings :tick (tick :tick-rate 1)))
+        (:static-collision (list))
+        (:entities (list
+          (entity :id 'playership :archetype 'player-fighter :team 'blue :position #(0 10000 0))
           (entity :id 'capitalship-blue :archetype 'capital-ship :team 'blue
-                  :position '(-20000 0 0) :initial-spawn-delay 90)
+                  :position #(-20000 0 0) :initial-spawn-delay 90)
           (entity :id 'capitalship-red2 :archetype 'capital-ship :team 'red
-                  :position '(20000 0 0) :initial-spawn-delay 90))))")};
+                  :position #(20000 0 0) :initial-spawn-delay 90)))))",
+        R"((import "defend_capital/defend_capital.scm" (level-definition original)))")};
     ASSERT_TRUE(level) << levels::format_diagnostics(level.error());
     auto built{make_level_simulation_init_data(*level, {}, {})};
     ASSERT_TRUE(built) << built.error().front();

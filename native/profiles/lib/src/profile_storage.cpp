@@ -16,6 +16,7 @@
 #include <ioj/s7/read_mode.h>
 #include <ioj/s7/reader.h>
 #include <ioj/s7/record_constructors.h>
+#include <ioj/s7/record_operations.h>
 #include <ioj/s7/writer.h>
 
 #include <algorithm>
@@ -234,8 +235,8 @@ auto read_generation(std::filesystem::path const& path,
     s7::Interpreter interpreter{{.script_library_root_utf8 = path_to_utf8(path.parent_path()),
                                  .max_loaded_file_bytes = maximum_file_size,
                                  .max_total_loaded_bytes = maximum_file_size}};
-    if (auto initialized{
-            interpreter.evaluate(std::format("(begin\n{}\n)", s7::s7_record_constructors()))};
+    if (auto initialized{interpreter.evaluate(
+            std::format("(begin\n{}\n{}\n)", s7::record_operations, s7::s7_record_constructors()))};
         !initialized) {
         return failure(path, initialized.error());
     }

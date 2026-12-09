@@ -185,6 +185,18 @@ TEST(SchemeReader, ReadsConstrainedValuesWithoutInvalidDefaults) {
     EXPECT_FALSE(*read_source<bool>(literals::false_value));
 }
 
+TEST(SchemeReader, RequiresNumericVectorsForGeometryAndListsForCollections) {
+    for (auto source : {"#(1 2 3)", "(int-vector 1 2 3)", "(float-vector 1 2 3)"}) {
+        auto const result{read_source<Vector3f>(source)};
+        ASSERT_TRUE(result) << source;
+        EXPECT_EQ(*result, (Vector3f{1.f, 2.f, 3.f}));
+    }
+    for (auto source : {"'(1 2 3)", "#(1 2)", "#(1 bad 3)", "(make-vector '(1 3) 2)"}) {
+        EXPECT_FALSE(read_source<Vector3f>(source)) << source;
+    }
+    EXPECT_FALSE(read_source<std::vector<int>>("#(1 2 3)"));
+}
+
 TEST(SchemeReader, ComposesContainersAndDistinguishesAbsence) {
     using Values = std::vector<std::array<std::optional<NonNegative<int>>, 2>>;
     auto const values{read_source<Values>("'((1 :none) (0 2))")};
@@ -195,7 +207,7 @@ TEST(SchemeReader, ComposesContainersAndDistinguishesAbsence) {
     EXPECT_TRUE(read_source<std::vector<int>>("'()")->empty());
     EXPECT_TRUE((read_source<std::array<int, 0>>("'()")));
     EXPECT_FALSE((read_source<std::array<int, 2>>("'(1)")));
-    auto const overflow{read_source<Vector3f>("'(4 5 1e100)")};
+    auto const overflow{read_source<Vector3f>("#(4 5 1e100)")};
     ASSERT_FALSE(overflow);
     ASSERT_EQ(overflow.error().size(), 1u);
     EXPECT_EQ(overflow.error().front().code, AstErrorCode::InvalidNumber);

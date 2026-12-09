@@ -17,6 +17,6 @@ TEST(NativeLevelParser, ParsesOwnedAstWithoutLinkingTheInterpreter) {
     ast.child_indices = {1, 2, 3, 4, 5};
     auto const result{parse_level(ast, ast.root)};
     ASSERT_FALSE(result);
-    EXPECT_EQ(result.error().front().code, DiagnosticCode::MissingViewpoint);
+    EXPECT_EQ(result.error().front().code, DiagnosticCode::MissingProperty);
 }
 }

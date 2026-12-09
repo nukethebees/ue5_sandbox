@@ -191,7 +191,8 @@ class ModuleLowering : public CppIRBuilder {
     auto lower_s7_constructors(detail::LoweringContext& ctx) -> detail::DeclarationEmission {
         auto const& records{ctx.declarations.records};
         std::map<std::string, schema::TypeId> tags;
-        std::set<std::string> functions{"copy-with"};
+        std::set<std::string> functions{
+            "copy-with", "record-ref", "record-set!", "deep-copy", "import", "export"};
         for (auto const type : ctx.semantic.types()) {
             auto const record{ctx.semantic.source_declaration(type)};
             if (!record.value || record.kind() != DeclarationKind::record ||
@@ -210,81 +211,19 @@ class ModuleLowering : public CppIRBuilder {
                 throw std::invalid_argument{std::format("Duplicate S7 record tag '{}'", tag)};
             }
             if (records.s7_constructor[record]) {
-                for (auto const suffix : {"", "?", "-ref"}) {
-                    auto const function{tag + suffix};
-                    if (!functions.insert(function).second) {
-                        throw std::invalid_argument{
-                            std::format("Duplicate S7 record function '{}'", function)};
-                    }
+                if (!functions.insert(tag).second) {
+                    throw std::invalid_argument{
+                        std::format("Duplicate S7 record function '{}'", tag)};
                 }
             }
         }
-        std::string source{R"(
-(define (lispb-record? tag value)
-  (and (pair? value) (eq? (car value) tag)))
-(define (lispb-property properties key)
-  (cond ((null? properties) #f)
-        ((eq? (car properties) key) properties)
-        (else (lispb-property (cddr properties) key))))
-(define (lispb-check-properties tag fields properties)
-  (if (not (list? properties))
-      (error 'record-error "~S: expected a property list" tag))
-  (let loop ((remaining properties) (seen '()))
-    (if (pair? remaining)
-        (let ((key (car remaining)))
-          (if (null? (cdr remaining))
-              (error 'record-error "~S: missing value for ~S" tag key))
-          (if (not (memq key fields))
-              (error 'record-error "~S: unknown property ~S" tag key))
-          (if (memq key seen)
-              (error 'record-error "~S: duplicate property ~S" tag key))
-          (loop (cddr remaining) (cons key seen))))))
-(define (lispb-check-record tag fields positional value)
-  (if (or (not (list? value)) (not (lispb-record? tag value)))
-      (error 'record-error "Expected a ~S record, received ~S" tag value))
-  (if positional
-      (if (not (= (length (cdr value)) (length fields)))
-          (error 'record-error "~S: wrong number of positional fields" tag))
-      (lispb-check-properties tag fields (cdr value))))
-(define (lispb-record-ref tag fields positional value key)
-  (lispb-check-record tag fields positional value)
-  (if (not (memq key fields))
-      (error 'record-error "~S: unknown property ~S" tag key))
-  (if positional
-      (let loop ((keys fields) (values (cdr value)))
-        (if (eq? (car keys) key)
-            (car values)
-            (loop (cdr keys) (cdr values))))
-      (let ((property (lispb-property (cdr value) key)))
-        (if property (cadr property)
-            (error 'record-error "~S: missing property ~S" tag key)))))
-(define (lispb-record-with tag fields positional value overrides)
-  (lispb-check-record tag fields positional value)
-  (lispb-check-properties tag fields overrides)
-  (cons tag
-    (if positional
-        (map (lambda (key old)
-               (let ((property (lispb-property overrides key)))
-                 (if property (cadr property) old)))
-             fields (cdr value))
-        (let loop ((keys fields))
-          (if (null? keys) '()
-              (let* ((key (car keys))
-                     (property (or (lispb-property overrides key)
-                                   (lispb-property (cdr value) key))))
-                (if property
-                    (cons key (cons (cadr property) (loop (cdr keys))))
-                    (loop (cdr keys)))))))))
-)"};
-        std::string updates{"(define (copy-with value . overrides)\n"
-                            "  (case (and (pair? value) (car value))\n"};
+        std::string source;
         auto const& members{ctx.declarations.child_occurrences};
         for (auto const& [tag, type] : tags) {
             auto const record{ctx.semantic.source_declaration(type)};
-            if (!records.s7_constructor[record]) {
-                continue;
-            }
             std::string fields;
+            std::string defaults;
+            bool has_defaults{};
             for (auto const path :
                  schema::record_fields(ctx.semantic, ctx.semantic.module(type), record)) {
                 auto const field{path.member};
@@ -292,30 +231,27 @@ class ModuleLowering : public CppIRBuilder {
                 if (options.flags.exclude()) {
                     continue;
                 }
+
                 auto key{ctx.text(options.name.value_or(members.name[field]))};
                 if (!options.name) {
                     std::ranges::replace(key, '_', '-');
                 }
-                std::format_to(std::back_inserter(fields), ":{} ", key);
+                std::format_to(std::back_inserter(fields), "{}:{}", fields.empty() ? "" : " ", key);
+                has_defaults |= options.default_expression.value != 0;
+                defaults += options.default_expression.value
+                              ? std::format(" (lambda () {})", ctx.text(options.default_expression))
+                              : " #f";
             }
-            auto const positional{records.s7_positional[record] ? "#t" : "#f"};
-            std::format_to(
-                std::back_inserter(source),
-                "(define ({0} . arguments) (cons :{0} arguments))\n"
-                "(define ({0}? value) (lispb-record? :{0} value))\n"
-                "(define {0}-ref (let ((fields '({1})))\n"
-                "  (lambda (value key) (lispb-record-ref :{0} fields {2} value key))))\n",
-                tag,
-                fields,
-                positional);
-            updates +=
-                std::format("    ((:{0}) (lispb-record-with :{0} '({1}) {2} value overrides))\n",
+            auto const constructor{
+                std::format("(ioj-constructor :{} '({}) {}{})",
                             tag,
                             fields,
-                            positional);
+                            records.s7_positional[record] ? "#t" : "#f",
+                            has_defaults ? std::format(" (list{})", defaults) : "")};
+            source += records.s7_constructor[record]
+                        ? std::format("(define {} {})\n", tag, constructor)
+                        : constructor + "\n";
         }
-        source += updates;
-        source += "    (else (error 'record-error \"Unknown record for copy-with: ~S\" value))))\n";
         auto body{node_list()};
         body.add(return_stmt(ctx.ir.raw_string_literal(source)));
         FunctionDefinition const function{

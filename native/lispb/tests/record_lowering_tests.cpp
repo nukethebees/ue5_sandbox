@@ -39,13 +39,10 @@ TEST(RecordLowering, GeneratesUniqueConstructorsAndPreservesSpecialForms) {
     (projections (cpp)))))")};
     auto const files{render_test_manifest(ctx, manifest)};
     auto const& output{files.front().content};
-    auto const constructor{output.find("(define (shared . arguments)")};
-    ASSERT_NE(constructor, std::string::npos);
-    EXPECT_EQ(output.find("(define (shared . arguments)", constructor + 1), std::string::npos);
-    EXPECT_FALSE(output.contains("(define (special"));
-    EXPECT_TRUE(output.contains("(define shared-ref"));
-    EXPECT_TRUE(output.contains("((:shared) (lispb-record-with"));
-    EXPECT_TRUE(output.contains("(define (shared?"));
+    EXPECT_TRUE(output.contains("(define shared (ioj-constructor :shared"));
+    EXPECT_TRUE(output.contains("(define second (ioj-constructor :second"));
+    EXPECT_TRUE(output.contains("(ioj-constructor :special"));
+    EXPECT_FALSE(output.contains("(define special "));
 }
 
 TEST(RecordLowering, RejectsUnknownAndDuplicateEnumAccessorKeys) {
@@ -91,7 +88,7 @@ INSTANTIATE_TEST_SUITE_P(RecordLowering,
     (projections (cpp))))",
                                          R"((record First :generate-s7-reader true :s7-tag "expr"
     (projections (cpp)))
-           (record Second :generate-s7-reader true :s7-tag "expr-ref"
+           (record Second :generate-s7-reader true :s7-tag "copy-with"
     (projections (cpp))))"));
 
 TEST(RecordLowering, GeneratesSemanticMembersAndFixedArrays) {

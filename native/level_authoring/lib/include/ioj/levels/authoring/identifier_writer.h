@@ -8,7 +8,7 @@ namespace ioj::s7 {
 template <typename Id>
     requires (levels::Identifier<Id>)
 struct TypeWriter<Id> {
-    static auto write(SExprIR& ir, Id const& value, Id const*) -> Expr {
+    static auto write(SExprIR& ir, Id const& value) -> Expr {
         auto const& symbol{value.value};
         if (!symbol.empty() && symbol.front() >= 'a' && symbol.front() <= 'z' &&
             std::ranges::all_of(symbol, is_lowercase_symbol_character)) {

@@ -1,8 +1,6 @@
 (export app-settings)
 
-(define units (import-module "Libraries/units.scm"))
-(define q (module-ref units 'q))
-(define m/s (module-ref units 'm/s))
+(import "Libraries/units.scm" q m/s)
 
 (define app-settings
   (application

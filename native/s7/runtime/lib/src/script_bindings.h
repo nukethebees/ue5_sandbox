@@ -8,9 +8,11 @@
 #include <s7.h>
 
 #include <expected>
+#include <map>
 #include <optional>
 #include <string>
 #include <string_view>
+#include <utility>
 
 namespace ioj::s7::detail {
 [[nodiscard]] auto prepare_loader_factory(s7_scheme* scheme) -> s7_pointer;
@@ -44,10 +46,20 @@ class ScriptBindings {
     static auto abort_callback(s7_scheme* scheme, s7_pointer arguments) -> s7_pointer;
     auto resolve(std::string_view directory, std::string_view path, std::string* source)
         -> Resolution;
-    auto make_resolution(std::string_view label, std::string_view source, LoadToken load)
-        -> s7_pointer;
+    auto
+        make_resolution(std::string_view label, std::string_view source, LoadToken load, bool cache)
+            -> s7_pointer;
     auto import_resolved(Resolution value, char const* export_name) -> Resolution;
 
+    struct CachedModule {
+        CachedModule(s7_scheme* scheme, s7_pointer value, std::string text)
+            : exports{scheme, value}
+            , source{std::move(text)} {}
+        GcProtection exports;
+        std::string source;
+    };
+
+    std::map<std::string, CachedModule> modules_;
     s7_scheme* scheme_;
     ScriptLoader& loader_;
     InterpreterOptions options_;

@@ -1,8 +1,7 @@
+(import "Settings/level-defaults.scm" game-settings)
 (export benchmark-fleet-level)
 
-(define units (import-module "Libraries/units.scm"))
-(define q (module-ref units 'q))
-(define m (module-ref units 'm))
+(import "Libraries/units.scm" q m)
 
 (define (benchmark-fleet-entities
           capital-count-per-team formation-columns front-separation)
@@ -23,11 +22,11 @@
     (let ((column (modulo index formation-columns))
           (row (quotient index formation-columns)))
       (entity :id (capital-id team index) :archetype 'capital-ship :team team
-        :position (list
+        :position (vector
           (* (- column (/ (- formation-columns 1) 2.0)) column-spacing)
           (+ formation-y (* row-direction row row-spacing))
           (* (- (modulo index 3) 1) (q 50 m)))
-        :rotation (list 0 yaw 0))))
+        :rotation (vector 0 yaw 0))))
 
   (define (make-fleet team formation-y row-direction yaw)
     (map
@@ -41,10 +40,10 @@
 
 (define* (benchmark-fleet-level id title description capital-count-per-team formation-columns
                                (front-separation (q 2400 m)))
-  (level :settings (module-ref (import-module "Settings/level-defaults.scm") 'game-settings) :id id :title title :description description
+  (level :settings game-settings :id id :title title :description description
     :camera (camera
       :look-at '(blue-capital-0 red-capital-0)
       :distance (q 5200 m)
-      :offset-direction '(-1 -1 0.7))
+      :offset-direction #(-1 -1 0.7))
     :entities (benchmark-fleet-entities
                 capital-count-per-team formation-columns front-separation)))

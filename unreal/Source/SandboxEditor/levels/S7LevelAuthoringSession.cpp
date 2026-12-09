@@ -196,7 +196,7 @@ auto set_copy_identity(FString const& root, FString const& old_root, FString con
         input->id = levels::LevelId{to_string(new_id)};
         input->title = to_string(name);
         auto saved{s7_level_authoring_session_detail::save_generated(
-            config, to_fstring(levels::authoring::emit_editor_level_source(*input, &*ast)))};
+            config, to_fstring(levels::authoring::emit_editor_level_source(*input)))};
         if (!saved) {
             return saved;
         }
@@ -215,14 +215,14 @@ auto set_copy_identity(FString const& root, FString const& old_root, FString con
             return ioj::err<Result>(
                 FString::Printf(TEXT("Cannot preserve the authored module as '%s'."), *local_file));
         }
-        auto const entry{FString::Printf(
-            TEXT("(export level-definition)\n(define level-definition\n")
-                TEXT("  (copy-with (module-ref (import-module \"%s/%s\") 'level-definition)\n")
-                    TEXT("    :id '%s :title \"%s\"))\n"),
-            *name,
-            *local_name,
-            *new_id,
-            *name)};
+        auto const entry{
+            FString::Printf(TEXT("(import \"%s/%s\" (level-definition original))\n")
+                                TEXT("(export level-definition)\n(define level-definition\n")
+                                    TEXT("  (copy-with original (:id '%s) (:title \"%s\")))\n"),
+                            *name,
+                            *local_name,
+                            *new_id,
+                            *name)};
         auto saved{s7_level_authoring_session_detail::save_generated(root, entry)};
         if (!saved) {
             return saved;
@@ -547,7 +547,7 @@ auto prepare_export(ULevel const& level, AS7LevelAuthoringDocument const& docume
         return ioj::err<Result>(std::move(collected.error()));
     }
 
-    auto const source{levels::authoring::emit_editor_level_source(*input, &*ast)};
+    auto const source{levels::authoring::emit_editor_level_source(*input)};
     s7::ModuleInput baseline{*s7_editor_config_path(document), source};
     std::filesystem::path const path{*s7_level_path(document)};
     auto definition{
@@ -729,14 +729,8 @@ auto set_up_s7_level(ULevel& level, LevelSetup operation, FString source_path)
             return ioj::err<Result>(std::move(saved.error()));
         }
 
-        auto const source{FString::Printf(
-            TEXT("(export level-definition)\n"
-                 "(define scene (module-ref (import-module \"%s/editor-config.scm\") 'scene))\n"
-                 "(define level-definition\n"
-                 "  (copy-with scene :settings (merge-settings\n"
-                 "    (module-ref (import-module \"Settings/level-defaults.scm\") 'game-settings)\n"
-                 "    (level-ref scene :settings))))\n"),
-            *FPaths::GetBaseFilename(root))};
+        auto const source{to_fstring(levels::authoring::emit_editable_level_source(
+            to_string(FPaths::GetBaseFilename(root) / TEXT("editor-config.scm"))))};
         if (!FFileHelper::SaveStringToFile(source,
                                            *root,
                                            FFileHelper::EEncodingOptions::ForceUTF8WithoutBOM,

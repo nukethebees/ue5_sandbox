@@ -114,8 +114,10 @@ TEST(GameSettings, NormalizesRangesAndChecksSuppliedCapabilities) {
 
 TEST(GameSettings, BindingConflictsReplaceOnlyTheOtherMapping) {
     GameSettingsEditState draft;
-    draft.begin({}, {});
     using enum FlightMapping;
+    GameSettingsState applied{};
+    applied.controls.bindings[FlightFirePrimaryKeyboardMouse] = PhysicalKey::LeftMouseButton;
+    draft.begin(applied, applied);
     auto const key{draft.pending().controls.bindings[FlightFirePrimaryKeyboardMouse]};
     EXPECT_FALSE(draft.set_binding(FlightBoostKeyboardMouse, key, false));
     EXPECT_EQ(draft.binding_conflicts(FlightBoostKeyboardMouse, key),

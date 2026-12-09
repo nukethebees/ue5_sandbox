@@ -16,25 +16,26 @@ auto level_reader() -> levels::authoring::DefinitionReader {
 }
 
 void expect_fighter_kill_from_objective(std::string_view const win_condition) {
-    auto const definition{
-        ioj::levels::authoring::tests::read_test_level(level_reader(),
-                                                       std::format(R"(
+    auto const definition{ioj::levels::authoring::tests::read_test_level(
+        level_reader(),
+        std::format(R"(
       (level :id 'fighter-kill :title "Fighter kill"
-        :camera (camera :look-at '(blue-capital) :offset-direction '(-1 0 0) :distance 1000)
+        :camera (camera :look-at '(blue-capital) :offset-direction #(-1 0 0) :distance 1000)
         :settings (settings
-          :entity-geometry (module-ref (import-module "Settings/entity-geometry.scm") 'entity-geometry)
+          :entity-geometry geometry
           :fighters (fighters
             :max-live-auto-spawned-fighters 2
             :laser (laser :damage 100 :projectile-speed 40000 :max-distance 40000)))
         :entities (list
           (entity :id 'blue-capital :archetype 'capital-ship :team 'blue
-            :position '(-20000 0 0) :initial-spawn-delay 0 :spawn-cooldown 60)
+            :position #(-20000 0 0) :initial-spawn-delay 0 :spawn-cooldown 60)
           (entity :id 'red-capital :archetype 'capital-ship :team 'red
-            :position '(20000 0 0) :health 30 :initial-spawn-delay 60 :spawn-cooldown 60))
+            :position #(20000 0 0) :health 30 :initial-spawn-delay 60 :spawn-cooldown 60))
         :logic (logic
           (define target-dead (entity-destroyed 'red-capital))
           (on :when {} :do (win 'blue)))))",
-                                                                   win_condition))};
+                    win_condition),
+        R"((import "Settings/entity-geometry.scm" (entity-geometry geometry)))")};
     ASSERT_TRUE(definition) << levels::format_diagnostics(definition.error());
 
     auto built{make_level_simulation_init_data(*definition, {}, {})};
@@ -71,11 +72,11 @@ TEST(LevelAuthoringIntegration, BlueFighterAttacksTheValueOfALatchedWinCondition
 TEST(LevelAuthoringIntegration, ExplicitGroupsSpawnOnceAndPreserveDeathReferences) {
     auto const definition{ioj::levels::authoring::tests::read_test_level(level_reader(), R"(
       (level :id 'reserves :title "Reserves"
-        :camera (camera :look-at '(hero) :offset-direction '(-1 0 0) :distance 1000)
+        :camera (camera :look-at '(hero) :offset-direction #(-1 0 0) :distance 1000)
         :entities (list
-          (entity :id 'hero :archetype 'capital-ship :team 'blue :position '(-20000 0 0) :initial-spawn-delay 60)
-          (entity :id 'reserve :archetype 'capital-ship :team 'red :position '(20000 0 0) :initial-spawn-delay 60)
-          (entity :id 'turret :archetype 'static-turret :team 'red :position '(0 20000 0)))
+          (entity :id 'hero :archetype 'capital-ship :team 'blue :position #(-20000 0 0) :initial-spawn-delay 60)
+          (entity :id 'reserve :archetype 'capital-ship :team 'red :position #(20000 0 0) :initial-spawn-delay 60)
+          (entity :id 'turret :archetype 'static-turret :team 'red :position #(0 20000 0)))
         :logic (logic
           (define group (spawn-group 'reserve '(reserve turret)))
           (define ready (timer))
@@ -125,18 +126,21 @@ TEST(LevelAuthoringIntegration, ExplicitGroupsSpawnOnceAndPreserveDeathReference
 }
 
 TEST(LevelAuthoringIntegration, SpawnEventsPreserveOverridesAndResolveDelayedEntityReferences) {
-    auto definition{ioj::levels::authoring::tests::read_test_level(level_reader(), R"(
+    auto definition{ioj::levels::authoring::tests::read_test_level(
+        level_reader(),
+        R"(
       (level :id 'authored-spawns :title "Authored spawns"
-        :settings (module-ref (import-module "Settings/level-defaults.scm") 'game-settings)
-        :camera (camera :look-at '(wing) :offset-direction '(-1 0 0) :distance 1000)
+        :settings game-settings
+        :camera (camera :look-at '(wing) :offset-direction #(-1 0 0) :distance 1000)
         :entities (list
           (entity :id 'capital :archetype 'capital-ship :team 'blue
-            :position '(-20000 0 0) :spawn-at 0.1 :health 345 :initial-spawn-delay 60 :spawn-cooldown 75)
+            :position #(-20000 0 0) :spawn-at 0.1 :health 345 :initial-spawn-delay 60 :spawn-cooldown 75)
           (entity :id 'target :archetype 'static-turret :team 'red
-            :position '(20000 0 0) :spawn-at 0.1 :health 234 :laser-damage 17)
-          (entity :id 'wing :archetype 'fighter :team 'red :position '(0 -30000 0)))
+            :position #(20000 0 0) :spawn-at 0.1 :health 234 :laser-damage 17)
+          (entity :id 'wing :archetype 'fighter :team 'red :position #(0 -30000 0)))
         :logic (logic
-          (on :when (entity-destroyed 'target) :do (win 'blue)))))")};
+          (on :when (entity-destroyed 'target) :do (win 'blue)))))",
+        R"((import "Settings/level-defaults.scm" game-settings))")};
     ASSERT_TRUE(definition) << levels::format_diagnostics(definition.error());
 
     auto built{make_level_simulation_init_data(*definition, {}, {})};

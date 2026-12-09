@@ -1,10 +1,8 @@
 (export level-definition)
 
-(define units (import-module "Libraries/units.scm"))
-(define q (module-ref units 'q))
-(define m (module-ref units 'm))
+(import "Libraries/units.scm" q m)
 
-(define benchmark-fleet-level (module-ref (import-module "Libraries/benchmark-fleet.scm") 'benchmark-fleet-level))
+(import "Libraries/benchmark-fleet.scm" benchmark-fleet-level)
 
 (define level-definition
   (benchmark-fleet-level 'fighter-scheduling-benchmark

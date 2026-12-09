@@ -6,23 +6,73 @@
 #include <ioj/levels/authoring/level_inputs_reader.h>
 #include <ioj/s7/interpreter.h>
 #include <ioj/s7/record_constructors.h>
+#include <ioj/s7/record_operations.h>
+#include <ioj/settings/application_settings_writer.h>
+#include <ioj/settings/binding_value_schema.h>
+#include <ioj/settings/settings_values_writer.h>
 
 #include <algorithm>
 #include <concepts>
 #include <format>
 #include <initializer_list>
+#include <set>
+#include <type_traits>
 #include <utility>
 
 namespace ioj::levels::authoring {
 namespace {
 
-auto dsl_source() -> std::string {
-    std::string source{"(begin\n"};
-    source.append(s7::s7_record_constructors());
-    source.append(logic_dsl_source);
-    source.append("(define (colour hex) (list :colour hex))\n");
-    source.append("(define (merge-settings . layers) (cons :merge-settings layers))\n");
-    source.append("\n)");
+template <typename T>
+void append_record_defaults(std::string& source,
+                            std::set<std::string_view>& visited,
+                            T const& value) {
+    if constexpr (requires { s7::RecordSchema<T>::writable; }) {
+        constexpr auto tag{s7::RecordSchema<T>::tag};
+        if (!visited.insert(tag).second) {
+            return;
+        }
+        std::string fields;
+        s7::RecordWriter<T>::properties(
+            value, nullptr, [&](std::string_view, auto const& member, auto const*) {
+                using Member = std::remove_cvref_t<decltype(member)>;
+                if constexpr (requires { s7::RecordSchema<Member>::writable; }) {
+                    Member const defaults{};
+                    append_record_defaults(source, visited, defaults);
+                    if (s7::equivalent(member, defaults)) {
+                        fields += std::format(" (lambda () ({}))", s7::RecordSchema<Member>::tag);
+                        return;
+                    }
+                } else if constexpr (requires { member.ref(); }) {
+                    using Value = std::remove_cvref_t<decltype(member.ref())>;
+                    if constexpr (requires { s7::RecordSchema<Value>::writable; }) {
+                        append_record_defaults(source, visited, Value{});
+                    }
+                }
+                fields += std::format(" (lambda () {})", s7::serialize(member));
+            });
+        source += std::format("(ioj-set-defaults! :{} (list{}))\n", tag, fields);
+    }
+}
+
+auto dsl_source() -> std::string const& {
+    static std::string const source{[] {
+        std::string result{"(begin\n"};
+        result.append(s7::record_operations);
+        result.append(s7::s7_record_constructors());
+        result.append(logic_dsl_source);
+        result.append("(define colour (ioj-constructor :colour '(:hex) #t))\n");
+
+        std::set<std::string_view> visited;
+        append_record_defaults(result, visited, settings::Settings{});
+        append_record_defaults(result, visited, ObserverSettings{});
+        std::string keys;
+        for (auto key : s7::RecordSchema<FlightBindings>::field_names) {
+            keys += std::format("{}:{}", keys.empty() ? "" : " ", key);
+        }
+        result += std::format(
+            "(define flight-bindings (ioj-constructor :flight-bindings '({}) #f))\n)", keys);
+        return result;
+    }()};
     return source;
 }
 
@@ -140,11 +190,11 @@ auto DefinitionReader::read_root_file(std::filesystem::path const& path) const
         full_path);
 }
 
-auto DefinitionReader::read_settings_file(std::filesystem::path const& path,
-                                          settings::Settings base) const -> SettingsReadResult {
+auto DefinitionReader::read_settings_file(std::filesystem::path const& path) const
+    -> SettingsReadResult {
     return with_source_path(
         read_script_file(path, "game-settings").and_then([&](s7::Ast const& ast) {
-            return parse_settings(ast, ast.root, std::move(base));
+            return parse_settings(ast, ast.root);
         }),
         path);
 }

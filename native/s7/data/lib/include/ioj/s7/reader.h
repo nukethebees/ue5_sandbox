@@ -266,14 +266,19 @@ struct TypeReader<std::array<T, N>> {
         if (!children) {
             return err<ReadResult<std::array<T, N>>>(std::move(children.error()));
         }
-        if (children->size() != N) {
+        return elements(reader, *children, path);
+    }
+    static auto elements(Reader const& reader,
+                         std::span<NodeIndex const> children,
+                         std::string_view path) -> ReadResult<std::array<T, N>> {
+        if (children.size() != N) {
             return read_error(
                 AstErrorCode::InvalidType, path, std::format("Expected {} elements", N));
         }
         std::array<std::optional<T>, N> values;
         AstDiagnostics errors;
         for (std::size_t i{}; i < N; ++i) {
-            auto value{s7::read<T>(reader, (*children)[i], std::format("{}[{}]", path, i))};
+            auto value{s7::read<T>(reader, children[i], std::format("{}[{}]", path, i))};
             if (value) {
                 values[i] = std::move(*value);
             } else {
@@ -290,21 +295,6 @@ struct TypeReader<std::array<T, N>> {
 
 template <typename T>
 struct TypeReader<std::optional<T>> {
-    static void decode(DecodeContext context, std::optional<T>& destination) {
-        auto const& ast{context.reader.ast()};
-        if (destination && !(ast.node(context.node).kind == NodeKind::Keyword &&
-                             ast.text(context.node) == "none")) {
-            decode_field(context, *destination);
-            return;
-        }
-        auto value{read(context.reader, context.node, context.path)};
-        if (value) {
-            destination = std::move(*value);
-        } else {
-            append_errors(context.errors, std::move(value.error()));
-        }
-    }
-
     static auto read(Reader const& reader, NodeIndex const node, std::string_view const path)
         -> ReadResult<std::optional<T>> {
         if (reader.ast().node(node).kind == NodeKind::Keyword &&
@@ -323,9 +313,13 @@ template <typename T, std::size_t N>
 struct TypeReader<Vector<T, N>> {
     static auto read(Reader const& reader, NodeIndex const node, std::string_view const path)
         -> ReadResult<Vector<T, N>> {
-        return s7::read<std::array<T, N>>(reader, node, path).transform([](auto values) {
-            return Vector<T, N>{values};
-        });
+        if (reader.ast().node(node).kind != NodeKind::Vector) {
+            return read_error(AstErrorCode::InvalidType,
+                              path,
+                              std::format("Expected a numeric vector with {} components", N));
+        }
+        return TypeReader<std::array<T, N>>::elements(reader, reader.ast().children(node), path)
+            .transform([](auto values) { return Vector<T, N>{values}; });
     }
 };
 
@@ -333,9 +327,9 @@ template <>
 struct TypeReader<Rotator3d> {
     static auto read(Reader const& reader, NodeIndex node, std::string_view path)
         -> ReadResult<Rotator3d> {
-        return s7::read<std::array<double, 3>>(reader, node, path)
-            .transform(
-                [](auto const& angles) { return Rotator3d{angles[0], angles[1], angles[2]}; });
+        return s7::read<Vector<double, 3>>(reader, node, path).transform([](auto const& angles) {
+            return Rotator3d{angles.elements[0], angles.elements[1], angles.elements[2]};
+        });
     }
 };
 
@@ -361,38 +355,6 @@ void decode_field(DecodeContext context, T& destination) {
             append_errors(context.errors, std::move(value.error()));
         }
     }
-}
-
-struct Override {
-    Reader const& reader;
-    NodeIndex node;
-    std::string_view path;
-};
-
-// Keep the readers, their ASTs, and diagnostic paths alive until the chain completes.
-template <typename T>
-[[nodiscard]] auto apply_overrides(T value, std::span<Override const> overrides) -> ReadResult<T> {
-    for (auto const& override : overrides) {
-        AstDiagnostics errors;
-        decode_field({override.reader, override.node, override.path, ReadMode::Override, errors},
-                     value);
-        if (!errors.empty()) {
-            return err<ReadResult<T>>(std::move(errors));
-        }
-    }
-    return value;
-}
-
-template <typename T>
-[[nodiscard]] auto apply_overrides(T value, std::initializer_list<Override> overrides)
-    -> ReadResult<T> {
-    return apply_overrides(std::move(value), std::span<Override const>{overrides});
-}
-
-template <typename T>
-auto read_override(Reader const& reader, NodeIndex node, std::string_view path, T value)
-    -> ReadResult<T> {
-    return apply_overrides(std::move(value), {{reader, node, path}});
 }
 
 template <typename Field, std::size_t N = enum_count<Field>()>

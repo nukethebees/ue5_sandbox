@@ -97,6 +97,14 @@ void read_record(DecodeContext context,
             visit(*field, (*children)[i + 1], field_path(context.path, name));
         }
     }
+
+    RecordMask<std::size_t, N> all;
+    for (std::size_t i{}; i < N; ++i) {
+        if (!names[i].empty()) {
+            all.set(i);
+        }
+    }
+    require_fields<std::size_t>(seen, all, names, context.path, context.errors);
 }
 
 template <typename T>
@@ -134,51 +142,22 @@ void decode_record(DecodeContext context, Visit visit) {
             }
         }
     } else {
-        RecordMask<std::size_t, count> seen;
-        auto const& ast{context.reader.ast()};
-        auto const decode{[&](auto const& self, NodeIndex node) -> void {
-            if (context.mode != ReadMode::Snapshot && ast.node(node).kind == NodeKind::List) {
-                auto const children{ast.children(node)};
-                if (!children.empty() && ast.node(children.front()).kind == NodeKind::Keyword &&
-                    ast.text(children.front()) == "merge-settings") {
-                    for (auto const layer : children.subspan(1)) {
-                        self(self, layer);
-                    }
-                    return;
-                }
-            }
-            read_record(
-                {context.reader, node, context.path, context.mode, context.errors},
-                Schema::tag,
-                names,
-                [&](std::size_t field, NodeIndex value, std::string_view location) {
-                    seen.set(field);
-                    static constexpr auto const& [... indices]{field_indices<count>};
-                    template for (constexpr auto index : {indices...}) {
-                        if constexpr (!names[index].empty()) {
-                            if (field == index) {
-                                visit.template operator()<index>(DecodeContext{
-                                    context.reader, value, location, context.mode, context.errors});
-                                return;
-                            }
+        read_record(
+            context,
+            Schema::tag,
+            names,
+            [&](std::size_t field, NodeIndex value, std::string_view location) {
+                static constexpr auto const& [... indices]{field_indices<count>};
+                template for (constexpr auto index : {indices...}) {
+                    if constexpr (!names[index].empty()) {
+                        if (field == index) {
+                            visit.template operator()<index>(DecodeContext{
+                                context.reader, value, location, context.mode, context.errors});
+                            return;
                         }
                     }
-                });
-        }};
-        decode(decode, context.node);
-
-        if (context.mode == ReadMode::Snapshot) {
-            RecordMask<std::size_t, count> all;
-            for (std::size_t i{}; i < count; ++i) {
-                if (!names[i].empty()) {
-                    all.set(i);
                 }
-            }
-            require_fields<std::size_t>(seen, all, names, context.path, context.errors);
-        } else if (context.mode == ReadMode::Create) {
-            constexpr auto required{required_record_fields<T>()};
-            require_fields<std::size_t>(seen, required, names, context.path, context.errors);
-        }
+            });
     }
 }
 

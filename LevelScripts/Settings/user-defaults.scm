@@ -1,4 +1,5 @@
 (export preferences)
+(import "Settings/default-controls.scm" default-controls)
 
 ; Omit resolution to use the desktop size.
 (define preferences
@@ -25,11 +26,4 @@
       :music-volume 1
       :sfx-volume 1
       :ui-volume 1)
-    :controls (controls-settings
-      :mouse-turn-sensitivity 0.25
-      :gamepad-turn-sensitivity 1
-      :gamepad-turn-dead-zone 0.25
-      :invert-mouse-pitch #f
-      :invert-mouse-yaw #f
-      :invert-gamepad-pitch #f
-      :invert-gamepad-yaw #f)))
+    :controls default-controls))
