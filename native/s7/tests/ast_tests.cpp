@@ -88,7 +88,7 @@ TEST_P(InvalidSchemeAst, RejectsUnsupportedAndMalformedData) {
 
 constexpr InvalidAstCase invalid_ast_cases[]{
     {"Procedure", "(lambda () 1)", AstErrorCode::UnsupportedValue},
-    {"Vector", "(vector 1 2)", AstErrorCode::UnsupportedValue},
+    {"Matrix", "(make-vector (list 2 2))", AstErrorCode::UnsupportedValue},
     {"ImproperList", "'(1 . 2)", AstErrorCode::ImproperList},
     {"CyclicTail", "(let ((x (list 1))) (set-cdr! x x) x)", AstErrorCode::CyclicStructure},
     {"CyclicHead", "(let ((x (list 1))) (set-car! x x) x)", AstErrorCode::CyclicStructure},

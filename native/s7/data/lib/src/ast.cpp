@@ -26,7 +26,7 @@ auto Ast::node(NodeIndex const index) const -> Node const& {
 }
 auto Ast::children(NodeIndex const index) const -> std::span<NodeIndex const> {
     auto const& value{node(index)};
-    assert(value.kind == NodeKind::List);
+    assert(value.kind == NodeKind::List || value.kind == NodeKind::Vector);
     assert_range(value, child_indices.size());
     return std::span<NodeIndex const>{child_indices}.subspan(value.offset, value.count);
 }

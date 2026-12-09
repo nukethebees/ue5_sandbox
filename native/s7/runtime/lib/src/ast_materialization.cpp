@@ -74,6 +74,36 @@ class Materializer {
             node.offset = static_cast<std::uint32_t>(ast_.child_indices.size());
             node.count = static_cast<std::uint32_t>(children.size());
             ast_.child_indices.insert(ast_.child_indices.end(), children.begin(), children.end());
+        } else if (s7_is_vector(value)) {
+            if (s7_vector_rank(value) != 1) {
+                return fail(
+                    AstErrorCode::UnsupportedValue, path, "Expected a one-dimensional vector");
+            }
+            if (!active_.insert(value).second) {
+                return fail(AstErrorCode::CyclicStructure, path, "Cyclic Scheme vector");
+            }
+
+            auto const count{static_cast<std::size_t>(s7_vector_length(value))};
+            if (count > limits_.max_child_indices - edge_count_) {
+                return fail(AstErrorCode::LimitExceeded, path, "AST child index limit exceeded");
+            }
+            edge_count_ += static_cast<std::uint32_t>(count);
+            std::vector<NodeIndex> children;
+            children.reserve(count);
+            for (std::size_t i{}; i < count; ++i) {
+                auto const child{copy(s7_vector_ref(&scheme_, value, static_cast<s7_int>(i)),
+                                      depth + 1,
+                                      std::format("{}[{}]", path, i))};
+                if (!child) {
+                    return child;
+                }
+                children.push_back(*child);
+            }
+            active_.erase(value);
+            node.kind = NodeKind::Vector;
+            node.offset = static_cast<std::uint32_t>(ast_.child_indices.size());
+            node.count = static_cast<std::uint32_t>(count);
+            ast_.child_indices.insert(ast_.child_indices.end(), children.begin(), children.end());
         } else if (s7_is_keyword(value) || s7_is_symbol(value) || s7_is_string(value)) {
             std::string_view text;
             if (s7_is_string(value)) {
