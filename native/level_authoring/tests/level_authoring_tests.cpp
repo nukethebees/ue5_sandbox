@@ -65,7 +65,7 @@ using ioj::testing::structurally_equal;
 using ioj::testing::write_files;
 namespace {
 auto module_source(std::string_view name, std::string_view value) -> std::string {
-    return std::format("(export (rename result {}))\n(define result {})\n", name, value);
+    return std::format("(export {0})\n(define {0} {1})\n", name, value);
 }
 auto make_level(std::string id, std::vector<LevelId> unlocks = {}) -> LevelDefinitionComponents {
     LevelDefinitionComponents result{

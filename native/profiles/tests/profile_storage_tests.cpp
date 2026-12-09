@@ -51,10 +51,10 @@ TEST(ProfileStorage, RecoversValidBackupAfterChecksumValidModuleFailure) {
     ASSERT_TRUE(manager->append_score_record(original));
     ASSERT_TRUE(manager->append_score_record({.level_name = NonEmptyString::make("second")}));
     std::ofstream{directory.root / "Default Profile.bsave", std::ios::binary}
-        << "; crc32 9870ba17\n"
-           "(define saved-value (profile :version 1 :metadata (profile-metadata "
+        << "; crc32 79e8afa1\n"
+           "(define profile (profile :version 1 :metadata (profile-metadata "
            ":profile-id \"Default Profile\") :score-records (list)))\n"
-           "(export (rename saved-value profile))";
+           "(export profile)";
     auto const recovered{ProfileManager::open(directory.root)};
     ASSERT_TRUE(recovered);
     ASSERT_EQ(recovered->active_records().size(), 1u);
@@ -140,9 +140,9 @@ TEST(ProfileStorage, RejectsChecksumValidIncompatibleVersion) {
     ASSERT_TRUE(manager);
     auto const path{directory.root / "selection.bsave"};
     std::ofstream{path, std::ios::binary}
-        << "; crc32 08a9cb83\n"
-           "(define saved-value (selection :version 2 :active-profile-id \"Default Profile\"))\n"
-           "(export (rename saved-value selection))";
+        << "; crc32 a960d9d8\n"
+           "(define selection (selection :version 2 :active-profile-id \"Default Profile\"))\n"
+           "(export selection)";
     auto const incompatible{ProfileManager::open(directory.root)};
     ASSERT_FALSE(incompatible);
     EXPECT_NE(incompatible.error().find("selection.bsave"), std::string::npos);
@@ -215,11 +215,11 @@ TEST(ProfileStorage, EvaluatesComputedSelectionAndIgnoresPrivateModuleBindings) 
     auto manager{ProfileManager::open(directory.root)};
     ASSERT_TRUE(manager);
     std::ofstream{directory.root / "selection.bsave", std::ios::binary}
-        << "; crc32 9914108f\n"
+        << "; crc32 90e57650\n"
            "(define private-procedure (lambda () #f))\n"
-           "(define saved-value (selection :version (+ 0 1) :active-profile-id "
+           "(define selection (selection :version (+ 0 1) :active-profile-id "
            "(string-append \"Default\" \" Profile\")))\n"
-           "(export (rename saved-value selection))";
+           "(export selection)";
     auto const reloaded{ProfileManager::open(directory.root)};
     ASSERT_TRUE(reloaded);
     EXPECT_EQ(reloaded->active_profile_id(), "Default Profile");

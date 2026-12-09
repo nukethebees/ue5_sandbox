@@ -1,6 +1,6 @@
-(export (rename catalog-data catalog))
+(export catalog)
 
-(define catalog-data
+(define catalog
   (catalog
     :levels '(
       "Batch_benchmark/Batch_benchmark.scm"

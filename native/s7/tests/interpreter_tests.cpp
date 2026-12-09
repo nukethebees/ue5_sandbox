@@ -372,10 +372,10 @@ TEST(SchemeInterpreter, SourceLoadingPreservesReaderErrorsAndEmptyFiles) {
 
 TEST(SchemeInterpreter, ImportsCapturedModuleExportsWithoutReopeningTheLabel) {
     Interpreter interpreter;
-    auto const ast{interpreter.import_source_ast(
-        "\xef\xbb\xbf(export (rename private snapshot)) (define private '(4 2))",
-        "captured-profile.bsave.bak",
-        "snapshot")};
+    auto const ast{
+        interpreter.import_source_ast("\xef\xbb\xbf(export snapshot) (define snapshot '(4 2))",
+                                      "captured-profile.bsave.bak",
+                                      "snapshot")};
     ASSERT_TRUE(ast);
     auto const children{ast->children(ast->root)};
     ASSERT_EQ(children.size(), 2u);
@@ -388,6 +388,7 @@ TEST(SchemeInterpreter, CapturedModulesUseNormalExportChecksAndSandboxErrors) {
     Interpreter interpreter;
     for (auto const source : {
              "(export value value) (define value 1)",
+             "(export (rename private value)) (define private 1)",
              "(export absent)",
              "(define value 1)",
              "(export value) (define value (getenv \"PATH\"))",

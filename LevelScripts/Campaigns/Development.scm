@@ -1,6 +1,6 @@
-(export (rename campaign-data campaign))
+(export campaign)
 
-(define campaign-data
+(define campaign
   (campaign
     :id 'development
     :title "Development"
