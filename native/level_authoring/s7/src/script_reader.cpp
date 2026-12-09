@@ -1,3 +1,4 @@
+#include "level_dsl.h"
 #include "logic_dsl.h"
 #include "reader_diagnostics.h"
 #include <ioj/expected.h>
@@ -54,7 +55,9 @@ void append_record_defaults(std::string& source,
     }
 }
 
-auto dsl_source() -> std::string const& {
+}
+
+auto detail::level_dsl_source() -> std::string const& {
     static std::string const source{[] {
         std::string result{"(begin\n"};
         result.append(s7::record_operations);
@@ -76,6 +79,7 @@ auto dsl_source() -> std::string const& {
     return source;
 }
 
+namespace {
 template <typename Run>
 auto with_interpreter(std::filesystem::path const& file_directory,
                       std::filesystem::path const& library_root,
@@ -90,7 +94,7 @@ auto with_interpreter(std::filesystem::path const& file_directory,
     }
     options.module_input = module;
     s7::Interpreter interpreter{std::move(options)};
-    auto initialized{interpreter.evaluate(dsl_source())};
+    auto initialized{interpreter.evaluate(detail::level_dsl_source())};
     if (!initialized) {
         return ioj::err<decltype(run(interpreter))>(std::initializer_list{Diagnostic{
             DiagnosticCode::ScriptEvaluationFailed, "$", std::move(initialized.error())}});

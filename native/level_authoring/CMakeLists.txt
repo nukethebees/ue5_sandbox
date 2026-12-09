@@ -1,2 +1,5 @@
 add_subdirectory(lib)
 add_subdirectory(tests)
+if(WIN32 AND CMAKE_BUILD_TYPE STREQUAL "Release")
+  add_subdirectory(benchmarks EXCLUDE_FROM_ALL)
+endif()

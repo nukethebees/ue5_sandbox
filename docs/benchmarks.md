@@ -26,6 +26,19 @@ Replace the placeholder with the path printed by preparation. For two commits, p
 
 For Unreal instance runs, enable `SandboxISMCLab` in the [Unreal project](../unreal/Sandbox.uproject) and rebuild the editor in each revision. Use `sandbox-ismc-revision-ab` for comparisons. Inspect `metrics.csv`, `result.json`, and the Insights `capture.utrace` in the printed directory.
 
+## Load 100,000 scripted fighters
+
+Run the opt-in Release target from a prepared Windows checkout.
+
+```powershell
+cmake --preset native-benchmark
+cmake --build out/build/native-benchmark --target benchmark-fighter-swarm-load
+```
+
+Both builders use the same wing layout. `grid` builds a list of positions and maps it to entities. `direct` constructs each entity during grid traversal. The runner warms up each builder, then alternates their order across five samples in fresh processes. It verifies all 100,000 decoded fighters and writes timings and peak working sets to `.local/benchmarks/fighter-swarm-load/comparison.csv`.
+
+`formation_ms` covers Scheme entity creation and assembly. `level_ms` covers the final level constructor, including its copy of the supplied entity list. `total_ms` runs from interpreter setup through native validation. Each timed Scheme phase includes a small module call. The benchmark gives the final syntax tree a three-million-node allowance. The production loader allows one million nodes.
+
 ## Benchmark the game
 
 Use `ioj.exe benchmark --level <path> --seconds <N>` in a staged game. Choose `--display-mode windowed` or `borderless` to measure the rendered battle. Choose `headless` to run the fixed-step simulation. Durations are simulated seconds, rounded up to whole ticks after warmup. Each measured run writes one JSON result to standard output.
