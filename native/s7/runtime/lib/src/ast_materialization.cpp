@@ -36,8 +36,16 @@ class Materializer {
 
     auto copy(s7_pointer const value, std::uint32_t const depth, std::string const& path)
         -> NodeResult {
-        if (depth > limits_.max_depth || ast_.nodes.size() >= limits_.max_nodes) {
-            return fail(AstErrorCode::LimitExceeded, path, "AST nesting or node limit exceeded");
+        if (depth > limits_.max_depth) {
+            return fail(
+                AstErrorCode::LimitExceeded,
+                path,
+                std::format("AST nesting depth limit exceeded (maximum {})", limits_.max_depth));
+        }
+        if (ast_.nodes.size() >= limits_.max_nodes) {
+            return fail(AstErrorCode::LimitExceeded,
+                        path,
+                        std::format("AST node limit exceeded (maximum {})", limits_.max_nodes));
         }
 
         auto const index{static_cast<NodeIndex>(ast_.nodes.size())};

@@ -118,6 +118,17 @@ TEST(SchemeAst, EnforcesLimitsAtBoundaries) {
         ASSERT_FALSE(result);
         EXPECT_EQ(result.error()[0].code, AstErrorCode::LimitExceeded);
     }
+    auto const depth_error{interpreter.evaluate_ast("'((a))", limits)};
+    ASSERT_FALSE(depth_error);
+    EXPECT_EQ(depth_error.error().front().message, "AST nesting depth limit exceeded (maximum 1)");
+    EXPECT_EQ(depth_error.error().front().node_path, "$[0][0]");
+
+    limits.max_nodes = 2;
+    auto const node_error{interpreter.evaluate_ast("'(a b)", limits)};
+    ASSERT_FALSE(node_error);
+    EXPECT_EQ(node_error.error().front().message, "AST node limit exceeded (maximum 2)");
+    EXPECT_EQ(node_error.error().front().node_path, "$[1]");
+    EXPECT_TRUE(interpreter.evaluate_ast("'(a)", limits));
     limits.max_nodes = 0;
     EXPECT_FALSE(interpreter.evaluate_ast("'()", limits));
 }
