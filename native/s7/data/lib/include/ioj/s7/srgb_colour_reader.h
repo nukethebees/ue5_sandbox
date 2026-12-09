@@ -15,7 +15,7 @@ template <>
 struct TypeReader<SrgbColour> {
     static auto read(Reader const& reader, NodeIndex const node, std::string_view const path)
         -> ReadResult<SrgbColour> {
-        auto arguments{positional_arguments(reader, node, "colour", path, 1)};
+        auto arguments{record_slots(reader, node, "colour", path, 1)};
         if (!arguments) {
             return err<ReadResult<SrgbColour>>(std::move(arguments.error()));
         }

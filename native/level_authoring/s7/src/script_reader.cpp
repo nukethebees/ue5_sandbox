@@ -50,7 +50,7 @@ void append_record_defaults(std::string& source,
                 }
                 fields += std::format(" (lambda () {})", s7::serialize(member));
             });
-        source += std::format("(ioj-set-defaults! :{} (list{}))\n", tag, fields);
+        source += std::format("(ioj-set-defaults! :{} (vector{}))\n", tag, fields);
     }
 }
 
@@ -60,7 +60,7 @@ auto dsl_source() -> std::string const& {
         result.append(s7::record_operations);
         result.append(s7::s7_record_constructors());
         result.append(logic_dsl_source);
-        result.append("(define colour (ioj-constructor :colour '(:hex) #t))\n");
+        result.append("(define colour (ioj-constructor :colour #(:hex) #t))\n");
 
         std::set<std::string_view> visited;
         append_record_defaults(result, visited, settings::Settings{});
@@ -70,7 +70,7 @@ auto dsl_source() -> std::string const& {
             keys += std::format("{}:{}", keys.empty() ? "" : " ", key);
         }
         result += std::format(
-            "(define flight-bindings (ioj-constructor :flight-bindings '({}) #f))\n)", keys);
+            "(define flight-bindings (ioj-constructor :flight-bindings #({}) #f))\n)", keys);
         return result;
     }()};
     return source;

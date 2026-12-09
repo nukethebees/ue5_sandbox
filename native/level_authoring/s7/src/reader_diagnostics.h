@@ -22,16 +22,6 @@ inline auto diagnostic_code(s7::AstErrorCode const code) -> DiagnosticCode {
             return DiagnosticCode::LimitExceeded;
         case s7::AstErrorCode::ExpectedRecord:
             return DiagnosticCode::ExpectedRecord;
-        case s7::AstErrorCode::ExpectedKeyword:
-            return DiagnosticCode::ExpectedKeyword;
-        case s7::AstErrorCode::UnknownProperty:
-            return DiagnosticCode::UnknownProperty;
-        case s7::AstErrorCode::DuplicateProperty:
-            return DiagnosticCode::DuplicateProperty;
-        case s7::AstErrorCode::MissingProperty:
-            return DiagnosticCode::MissingProperty;
-        case s7::AstErrorCode::MissingValue:
-            return DiagnosticCode::MissingValue;
         case s7::AstErrorCode::InvalidType:
             return DiagnosticCode::InvalidType;
         case s7::AstErrorCode::InvalidNumber:

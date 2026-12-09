@@ -24,37 +24,34 @@ static auto read_expression(LogicPayloadStore& store,
                             Reader const& reader,
                             NodeIndex node,
                             std::string_view path) -> ReadResult<ExpressionRef> {
-    auto values{reader.list(node, path)};
+    auto values{tagged_record(reader, node, path)};
     if (!values) {
         return ioj::err<ReadResult<ExpressionRef>>(std::move(values.error()));
     }
     auto const& ast{reader.ast()};
-    if (values->empty() || ast.node(values->front()).kind != NodeKind::Keyword) {
-        return read_error(AstErrorCode::ExpectedRecord, path, "Expected an expression record");
-    }
     auto type{try_parse_serialized_expr_kind(ast.text(values->front()))};
     if (!type) {
         return read_error(AstErrorCode::UnknownSymbol, path, "Unknown expression constructor");
     }
     if (is_composite(*type)) {
-        std::vector<ExprIndex> children;
-        for (auto child : values->subspan(1)) {
-            auto index{s7::read<ExprIndex>(
-                reader, child, std::format("{}.children[{}]", path, children.size()))};
-            if (!index) {
-                return ioj::err<ReadResult<ExpressionRef>>(std::move(index.error()));
-            }
-            children.push_back(*index);
+        if (values->size() != 2) {
+            return read_error(
+                AstErrorCode::InvalidType, path, "Expected an expression with a list of children");
+        }
+        auto children{
+            s7::read<std::vector<ExprIndex>>(reader, (*values)[1], field_path(path, "children"))};
+        if (!children) {
+            return ioj::err<ReadResult<ExpressionRef>>(std::move(children.error()));
         }
         switch (*type) {
             case ExprKind::All:
-                return store.add(AllExpr{std::move(children)});
+                return store.add(AllExpr{std::move(*children)});
             case ExprKind::Any:
-                return store.add(AnyExpr{std::move(children)});
+                return store.add(AnyExpr{std::move(*children)});
             case ExprKind::Not:
-                return store.add(NotExpr{std::move(children)});
+                return store.add(NotExpr{std::move(*children)});
             case ExprKind::Xor:
-                return store.add(XorExpr{std::move(children)});
+                return store.add(XorExpr{std::move(*children)});
             default:
                 std::unreachable();
         }
@@ -80,14 +77,11 @@ static auto read_effect(LogicPayloadStore& store,
                         Reader const& reader,
                         NodeIndex node,
                         std::string_view path) -> ReadResult<EffectRef> {
-    auto values{reader.list(node, path)};
+    auto values{tagged_record(reader, node, path)};
     if (!values) {
         return ioj::err<ReadResult<EffectRef>>(std::move(values.error()));
     }
     auto const& ast{reader.ast()};
-    if (values->empty() || ast.node(values->front()).kind != NodeKind::Keyword) {
-        return read_error(AstErrorCode::ExpectedRecord, path, "Expected an effect");
-    }
     auto type{try_parse_serialized_effect_kind(ast.text(values->front()))};
     if (!type) {
         return read_error(AstErrorCode::UnknownSymbol, path, "Unknown effect");
@@ -182,7 +176,7 @@ auto TypeReader<levels::LogicDefinition>::read(Reader const& reader,
                                                std::string_view path)
     -> ReadResult<levels::LogicDefinition> {
     using namespace levels;
-    auto args{positional_arguments(reader, node, "logic", path, 6)};
+    auto args{record_slots(reader, node, "logic", path, 6)};
     if (!args) {
         return ioj::err<ReadResult<levels::LogicDefinition>>(std::move(args.error()));
     }

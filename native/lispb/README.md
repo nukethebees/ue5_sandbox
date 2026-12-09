@@ -35,7 +35,7 @@ Each table header contains its owner, resolved column views, layout and compact 
   (projections (cpp)))
 ```
 
-The Scheme constructor supplies declared defaults and requires the remaining fields. Use `:s7-default` for a Scheme default expression. The native reader expects every serialized field in the final record and checks types and constraints. Unknown and duplicate names fail validation. Use `:s7-exclude true` for C++-only fields and `:generate-s7-writer true` for serialization. [Level inputs](../../lispb/schema/level_inputs.lispb) · [Settings](../../lispb/schema/settings.lispb)
+The Scheme constructor supplies declared defaults and requires the remaining fields. Use `:s7-default` for a Scheme default expression. The constructor resolves field keywords against the schema and rejects unknown or duplicate names. Each instance is a vector with the tag in slot zero followed by every serialized field in schema order. The native reader checks the tag, arity, field types and constraints. Use `:s7-exclude true` for C++-only fields and `:generate-s7-writer true` for serialization. [Level inputs](../../lispb/schema/level_inputs.lispb) · [Settings](../../lispb/schema/settings.lispb)
 
 ## Record groups
 

@@ -55,6 +55,8 @@ TEST(SchemeRecords, RecursiveOverridesEvaluateOnceInOrder) {
 
 TEST(SchemeRecords, RejectInvalidPathsAndSyntax) {
     for (auto source : {"(level :title \"Missing id\")",
+                        "(catalog :levels #f :levels ())",
+                        "(catalog :levels :none :levels ())",
                         "(copy-with (settings) (:bad))",
                         "(copy-with (settings) (:tick (:missing)))",
                         "(copy-with (settings) (:tick) (:tick))",
@@ -86,6 +88,22 @@ TEST(SchemeRecords, PreserveContainerShapeAndPositionalFields) {
              (int-vector? (vector-ref items 0)) (byte-vector? (vector-ref items 1))
              (float-vector? (vector-ref items 2))
              (= (int-vector-ref (vector-ref original 0) 0) 42))))"));
+}
+
+TEST(SchemeRecords, ConstructorsAndSettersCopyEntityCollectionsIntoSchemaSlots) {
+    EXPECT_TRUE(decode_record<bool>(R"(
+      (let* ((position (vector 1 2 3))
+             (entity-value (entity :position position :team 'blue :archetype 'fighter))
+             (items (list entity-value))
+             (first (level :entities items :title "Example" :id 'example))
+             (second (level :id 'second :title "Second")))
+        (record-set! second :entities (record-ref first :entities))
+        (vector-set! position 0 42)
+        (record-set! entity-value :team 'red)
+        (record-set! (car (record-ref second :entities)) :position #(9 8 7))
+        (and (eq? 'blue (record-ref (car (record-ref first :entities)) :team))
+             (equal? #(1 2 3) (record-ref (car (record-ref first :entities)) :position))
+             (equal? () (record-ref (car (record-ref (logic (all-of)) :expressions)) :children)))))"));
 }
 
 TEST(SchemeRecords, GeneratedSkeletonFollowsDefaultsAndKeepsSceneIndependent) {

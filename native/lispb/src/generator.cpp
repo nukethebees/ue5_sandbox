@@ -243,11 +243,11 @@ class ModuleLowering : public CppIRBuilder {
                               : " #f";
             }
             auto const constructor{
-                std::format("(ioj-constructor :{} '({}) {}{})",
+                std::format("(ioj-constructor :{} #({}) {}{})",
                             tag,
                             fields,
                             records.s7_positional[record] ? "#t" : "#f",
-                            has_defaults ? std::format(" (list{})", defaults) : "")};
+                            has_defaults ? std::format(" (vector{})", defaults) : "")};
             source += records.s7_constructor[record]
                         ? std::format("(define {} {})\n", tag, constructor)
                         : constructor + "\n";

@@ -4,7 +4,6 @@
 #include <ioj/constrained_value.h>
 #include <ioj/enum_traits.h>
 #include <ioj/expected.h>
-#include <ioj/field_mask.h>
 #include <ioj/rotator_types.h>
 #include <ioj/s7/ast_result.h>
 #include <ioj/s7/decode_context.h>
@@ -14,7 +13,6 @@
 
 #include <algorithm>
 #include <array>
-#include <bitset>
 #include <concepts>
 #include <cstddef>
 #include <cstdint>
@@ -357,76 +355,29 @@ void decode_field(DecodeContext context, T& destination) {
     }
 }
 
-template <typename Field, std::size_t N = enum_count<Field>()>
-class LargeFieldMask {
-  public:
-    constexpr void set(Field field) { bits_.set(static_cast<std::size_t>(field)); }
-    [[nodiscard]] constexpr auto has(Field field) const -> bool {
-        return bits_.test(static_cast<std::size_t>(field));
-    }
-    [[nodiscard]] constexpr auto is_empty() const -> bool { return bits_.none(); }
-    [[nodiscard]] constexpr auto excluding(LargeFieldMask const& other) const -> LargeFieldMask {
-        auto result{*this};
-        result.bits_ &= ~other.bits_;
-        return result;
-    }
-  private:
-    std::bitset<N> bits_{};
-};
-
-template <typename Field, std::size_t N = enum_count<Field>()>
-using RecordMask = std::conditional_t<(N <= 64), FieldMask<Field, N>, LargeFieldMask<Field, N>>;
-
-template <typename Field,
-          std::size_t N = enum_count<Field>(),
-          typename Fields = std::initializer_list<Field>>
-constexpr auto required_fields(Fields const& fields) -> RecordMask<Field, N> {
-    RecordMask<Field, N> required;
-    for (auto const field : fields) {
-        required.set(field);
-    }
-    return required;
-}
-
-template <typename Field, std::size_t N>
-void require_fields(RecordMask<Field, N> const& seen,
-                    RecordMask<Field, N> const& required,
-                    std::array<std::string_view, N> const& names,
-                    std::string_view const path,
-                    AstDiagnostics& errors) {
-    auto const missing{[&] {
-        if constexpr (N <= 64) {
-            using Storage = typename RecordMask<Field, N>::storage_type;
-            return RecordMask<Field, N>{static_cast<Storage>(required.value() & ~seen.value())};
-        } else {
-            return required.excluding(seen);
-        }
-    }()};
-    if (missing.is_empty()) {
-        return;
-    }
-    for (std::size_t i{}; i < N; ++i) {
-        auto const name{names[i]};
-        if (missing.has(static_cast<Field>(i))) {
-            errors.push_back({AstErrorCode::MissingProperty,
-                              field_path(path, name),
-                              std::format("Missing required property ':{}'", name)});
+inline auto tagged_record(Reader const& reader, NodeIndex node, std::string_view path)
+    -> ReadResult<std::span<NodeIndex const>> {
+    auto const& ast{reader.ast()};
+    if (ast.node(node).kind == NodeKind::Vector) {
+        auto const slots{ast.children(node)};
+        if (!slots.empty() && ast.node(slots.front()).kind == NodeKind::Keyword) {
+            return slots;
         }
     }
+    return read_error(AstErrorCode::ExpectedRecord, path, "Expected a tagged record vector");
 }
 
-inline auto positional_arguments(Reader const& reader,
-                                 NodeIndex node,
-                                 std::string_view tag,
-                                 std::string_view path,
-                                 std::size_t count) -> ReadResult<std::span<NodeIndex const>> {
-    auto values{reader.list(node, path)};
+inline auto record_slots(Reader const& reader,
+                         NodeIndex node,
+                         std::string_view tag,
+                         std::string_view path,
+                         std::size_t count) -> ReadResult<std::span<NodeIndex const>> {
+    auto values{tagged_record(reader, node, path)};
     if (!values) {
         return values;
     }
     auto const& ast{reader.ast()};
-    if (values->empty() || ast.node(values->front()).kind != NodeKind::Keyword ||
-        ast.text(values->front()) != tag) {
+    if (ast.text(values->front()) != tag) {
         return read_error(AstErrorCode::ExpectedRecord, path, std::format("Expected '{}'", tag));
     }
     if (values->size() != count + 1) {

@@ -653,15 +653,15 @@ TEST(NativeLevelAuthoringReader, RejectsInvalidLogicNumbersAndReferences) {
          "level.logic.rules[1].effects[1].seconds"},
         {"(logic (spawn-group 'reserves '(player missing)))",
          "level.logic.spawn-groups[0].entities[1]"},
-        {"'(:logic ((:all-of) (:any-of 0 bad)) () 0 () () ())",
+        {"#(:logic (#(:all-of ()) #(:any-of (0 bad))) () 0 () () ())",
          "level.logic.expressions[1].children[1]"},
-        {"'(:logic ((:all-of) (:any-of 0 99)) () 0 () () ())",
+        {"#(:logic (#(:all-of ()) #(:any-of (0 99))) () 0 () () ())",
          "level.logic.expressions[1].children[1]"},
-        {"'(:logic ((:all-of)) ((0 bad)) 0 () () ())", "level.logic.latches[0].value"},
-        {"'(:logic ((:all-of)) ((0 99)) 0 () () ())", "level.logic.latches[0].value"},
-        {"'(:logic ((:all-of)) () 0 () () ((0 ()) (bad ())))", "level.logic.rules[1].when"},
-        {"'(:logic ((:all-of)) () 0 () () ((0 ()) (99 ())))", "level.logic.rules[1].when"},
-        {"'(:logic ((:all-of)) () 0 () () ((0 ((:stop) (:start-timer 99 1)))))",
+        {"#(:logic (#(:all-of ())) ((0 bad)) 0 () () ())", "level.logic.latches[0].value"},
+        {"#(:logic (#(:all-of ())) ((0 99)) 0 () () ())", "level.logic.latches[0].value"},
+        {"#(:logic (#(:all-of ())) () 0 () () ((0 ()) (bad ())))", "level.logic.rules[1].when"},
+        {"#(:logic (#(:all-of ())) () 0 () () ((0 ()) (99 ())))", "level.logic.rules[1].when"},
+        {"#(:logic (#(:all-of ())) () 0 () () ((0 (#(:stop) #(:start-timer 99 1)))))",
          "level.logic.rules[0].effects[1].timer"},
     };
     for (auto const& test : cases) {
@@ -682,13 +682,13 @@ TEST(NativeLevelAuthoringReader, RejectsCombinationalCyclesAndAuthoredLatchFeedb
         std::string_view path;
     };
     Case const cases[]{
-        {"(:logic ((:all-of 1) (:not-of 0)) () 0 () () ())", "level.logic.expressions[1]"},
-        {"(:logic ((:latched-true 0)) ((0 0)) 0 () () ())", "level.logic.expressions[0]"},
-        {"(:logic ((:not-of)) () 0 () () ())", "level.logic.expressions[0].children"},
+        {"#(:logic (#(:all-of (1)) #(:not-of (0))) () 0 () () ())", "level.logic.expressions[1]"},
+        {"#(:logic (#(:latched-true 0)) ((0 0)) 0 () () ())", "level.logic.expressions[0]"},
+        {"#(:logic (#(:not-of ())) () 0 () () ())", "level.logic.expressions[0].children"},
     };
     for (auto const& test : cases) {
         auto source{minimal_source()};
-        source.insert(source.size() - 1, std::format(" :logic '{}", test.graph));
+        source.insert(source.size() - 1, std::format(" :logic {}", test.graph));
         auto const result{read_test_level(DefinitionReader{}, source)};
         ASSERT_FALSE(result);
         EXPECT_TRUE(has_code(result.error(), DiagnosticCode::InvalidLogicStructure));
@@ -983,14 +983,12 @@ TEST(NativeLevelAuthoringReader, RejectsUnknownTeamAndArchetypeIndependently) {
     EXPECT_TRUE(has_code(result.error(), DiagnosticCode::UnsupportedTeam));
 }
 TEST(NativeLevelAuthoringReader, ReportsIndependentMalformedProperties) {
-    auto const result{read_test_level(DefinitionReader{}, R"('(:level
-      :id 17 :title not-text :title "duplicate" :unknown 4
-      :entities ((:entity :id 4 :team 6 :archetype 7
-        :position #(a b c) :rotation #(x y z) :spawn-at bad))))")};
+    auto const result{read_test_level(DefinitionReader{}, R"((level
+      :id 17 :title 'not-text
+      :entities (list (entity :id 4 :team 6 :archetype 7
+        :position #(a b c) :rotation #(x y z) :spawn-at 'bad))))")};
     ASSERT_FALSE(result);
-    EXPECT_GE(result.error().size(), 12u);
-    EXPECT_TRUE(has_code(result.error(), DiagnosticCode::DuplicateProperty));
-    EXPECT_TRUE(has_code(result.error(), DiagnosticCode::UnknownProperty));
+    EXPECT_GE(result.error().size(), 5u);
     EXPECT_TRUE(std::ranges::any_of(result.error(), [](Diagnostic const& error) {
         return error.node_path == "level.entities[0].spawn-at";
     }));
