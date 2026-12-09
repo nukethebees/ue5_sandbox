@@ -33,115 +33,91 @@ auto flight_controls() -> std::span<FlightControlDescriptor const> {
     static constexpr std::array controls{
         FlightControlDescriptor{
             "Pitch",
-            PhysicalKey::MouseY,
             FlightMapping::FlightPitchKeyboardMouse,
             BindingGroup::Flight,
         },
         FlightControlDescriptor{
             "Pitch",
-            PhysicalKey::GamepadLeftY,
             FlightMapping::FlightPitchGamepad,
             BindingGroup::Flight,
         },
         FlightControlDescriptor{
             "Yaw",
-            PhysicalKey::MouseX,
             FlightMapping::FlightYawKeyboardMouse,
             BindingGroup::Flight,
         },
         FlightControlDescriptor{
             "Yaw",
-            PhysicalKey::GamepadLeftX,
             FlightMapping::FlightYawGamepad,
             BindingGroup::Flight,
         },
         FlightControlDescriptor{
             "Hold to steer",
-            PhysicalKey::RightMouseButton,
             FlightMapping::FlightSteerKeyboardMouse,
             BindingGroup::Flight,
         },
         FlightControlDescriptor{
             "Accelerate",
-            PhysicalKey::W,
             FlightMapping::FlightAccelerateKeyboardMouse,
             BindingGroup::Flight,
         },
         FlightControlDescriptor{
             "Accelerate",
-            PhysicalKey::GamepadLeftTriggerAxis,
             FlightMapping::FlightAccelerateGamepad,
             BindingGroup::Flight,
         },
         FlightControlDescriptor{
             "Brake",
-            PhysicalKey::S,
             FlightMapping::FlightBrakeKeyboardMouse,
             BindingGroup::Flight,
         },
         FlightControlDescriptor{
             "Brake",
-            PhysicalKey::GamepadLeftShoulder,
             FlightMapping::FlightBrakeGamepad,
             BindingGroup::Flight,
         },
         FlightControlDescriptor{
             "Boost",
-            PhysicalKey::LeftShift,
             FlightMapping::FlightBoostKeyboardMouse,
             BindingGroup::Flight,
         },
         FlightControlDescriptor{
             "Boost",
-            PhysicalKey::GamepadRightShoulder,
             FlightMapping::FlightBoostGamepad,
             BindingGroup::Flight,
         },
         FlightControlDescriptor{
             "Emergency Brake",
-            PhysicalKey::X,
             FlightMapping::FlightEmergencyBrakeKeyboardMouse,
             BindingGroup::Flight,
         },
         FlightControlDescriptor{
             "Emergency Brake",
-            PhysicalKey::GamepadFaceButtonLeft,
             FlightMapping::FlightEmergencyBrakeGamepad,
             BindingGroup::Flight,
         },
         FlightControlDescriptor{
             "Fire Primary",
-            PhysicalKey::LeftMouseButton,
             FlightMapping::FlightFirePrimaryKeyboardMouse,
             BindingGroup::Combat,
         },
         FlightControlDescriptor{
             "Fire Primary",
-            PhysicalKey::GamepadRightTriggerAxis,
             FlightMapping::FlightFirePrimaryGamepad,
             BindingGroup::Combat,
         },
         FlightControlDescriptor{
             "Pause",
-            PhysicalKey::Escape,
             FlightMapping::GeneralPauseKeyboardMouse,
             BindingGroup::Utility,
         },
         FlightControlDescriptor{
             "Pause",
-            PhysicalKey::GamepadSpecialRight,
             FlightMapping::GeneralPauseGamepad,
             BindingGroup::Utility,
         },
     };
     return controls;
-}
-auto default_flight_bindings() -> FlightBindings {
-    FlightBindings bindings;
-    for (auto const& control : flight_controls()) {
-        bindings[control.mapping] = control.default_key;
-    }
-    return bindings;
 }
 
 namespace flight_binding_details {

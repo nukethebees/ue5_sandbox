@@ -10,7 +10,6 @@
 namespace ioj {
 struct FlightControlDescriptor {
     std::string_view label;
-    PhysicalKey default_key;
     FlightMapping mapping;
     BindingGroup group;
 };

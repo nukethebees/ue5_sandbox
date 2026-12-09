@@ -14,7 +14,8 @@
 namespace ioj::s7 {
 template <>
 struct TypeReader<ControlsSettings> : RecordReader<ControlsSettings> {
-    static constexpr std::array<std::size_t, 7> required{0ULL, 1ULL, 2ULL, 3ULL, 4ULL, 5ULL, 6ULL};
+    static constexpr std::array<std::size_t, 8> required{
+        0ULL, 1ULL, 2ULL, 3ULL, 4ULL, 5ULL, 6ULL, 7ULL};
 
     template <std::size_t I>
     static void checks(auto&& check) {

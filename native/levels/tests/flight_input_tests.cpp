@@ -8,6 +8,10 @@
 namespace ioj::tests {
 TEST(FlightInput, MultipleDevicesProduceOneOrderedPressAndRelease) {
     ControlsSettings settings{};
+    settings.bindings[FlightMapping::FlightFirePrimaryKeyboardMouse] = PhysicalKey::LeftMouseButton;
+    settings.bindings[FlightMapping::FlightFirePrimaryGamepad] =
+        PhysicalKey::GamepadRightTriggerAxis;
+    settings.bindings[FlightMapping::FlightBoostKeyboardMouse] = PhysicalKey::LeftShift;
     FlightInputState input;
     LogicalInputState state;
     input.reset(state);
@@ -50,6 +54,7 @@ TEST(FlightInput, MultipleDevicesProduceOneOrderedPressAndRelease) {
 
 TEST(FlightInput, EdgesBetweenTicksKeepTheirOrder) {
     ControlsSettings settings{};
+    settings.bindings[FlightMapping::FlightFirePrimaryKeyboardMouse] = PhysicalKey::LeftMouseButton;
     FlightInputState bindings;
     LogicalInputState state;
     bindings.reset(state);
@@ -71,6 +76,8 @@ TEST(FlightInput, EdgesBetweenTicksKeepTheirOrder) {
 TEST(FlightInput, ReboundPauseAndViewerControlsAreIsolatedFromFlight) {
     ControlsSettings settings{};
     settings.bindings[FlightMapping::GeneralPauseKeyboardMouse] = PhysicalKey::P;
+    settings.bindings[FlightMapping::FlightAccelerateKeyboardMouse] = PhysicalKey::W;
+    settings.bindings[FlightMapping::FlightBoostKeyboardMouse] = PhysicalKey::LeftShift;
     FlightInputState input;
     LogicalInputState state;
     input.reset(state);
@@ -106,6 +113,7 @@ TEST(FlightInput, TransientPointerMotionCannotHoldFireOrAcceleration) {
     EXPECT_FALSE(accepts_binding(FlightAccelerateKeyboardMouse, PhysicalKey::MouseY));
     EXPECT_FALSE(accepts_binding(FlightPitchKeyboardMouse, PhysicalKey::MouseWheelAxis));
     ControlsSettings controls{};
+    controls.bindings[FlightMapping::FlightFirePrimaryKeyboardMouse] = PhysicalKey::LeftMouseButton;
     FlightInputState flight;
     LogicalInputState state;
     flight.reset(state);
@@ -122,6 +130,9 @@ TEST(FlightInput, TransientPointerMotionCannotHoldFireOrAcceleration) {
 
 TEST(FlightInput, PointerSteeringHandsBackToHeldStickAndClearsOnContextChange) {
     ControlsSettings settings{.mouse_turn_sensitivity = 1.f, .gamepad_turn_sensitivity = 1.f};
+    settings.bindings[FlightMapping::FlightYawGamepad] = PhysicalKey::GamepadLeftX;
+    settings.bindings[FlightMapping::FlightSteerKeyboardMouse] = PhysicalKey::RightMouseButton;
+    settings.bindings[FlightMapping::FlightYawKeyboardMouse] = PhysicalKey::MouseX;
     FlightInputState input;
     LogicalInputState state;
     input.reset(state);

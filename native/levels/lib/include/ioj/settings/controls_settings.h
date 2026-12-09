@@ -223,7 +223,7 @@ struct ControlsSettings {
     float gamepad_turn_sensitivity{};
     float gamepad_turn_dead_zone{};
     ControlSettingsBitOptions bit_options{};
-    FlightBindings bindings{default_flight_bindings()};
+    FlightBindings bindings{};
 };
 } // namespace ioj
 namespace ioj::s7 {

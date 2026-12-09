@@ -300,6 +300,8 @@ class SdlPlayerInput : public ::testing::Test {
 };
 
 TEST_F(SdlPlayerInput, RoutesQueuedInputAcrossMenuFlightViewerAndBenchmark) {
+    settings_.bindings[FlightMapping::FlightAccelerateKeyboardMouse] = PhysicalKey::W;
+    settings_.bindings[FlightMapping::FlightBoostKeyboardMouse] = PhysicalKey::LeftShift;
     InputSystem input{*window_, settings_, {}, endpoint_};
     auto& view{presentation_};
     EXPECT_EQ(input.keyboard().label(PhysicalKey::W),
@@ -496,6 +498,8 @@ TEST_F(LogicalPlayerInput, AcceptAndBackPublishOnlyTheirInitialPress) {
 }
 
 TEST_F(SdlPlayerInput, RoutesNavigationToPauseOnTheFollowingTurn) {
+    settings_.bindings[FlightMapping::GeneralPauseKeyboardMouse] = PhysicalKey::Escape;
+    settings_.bindings[FlightMapping::FlightBoostKeyboardMouse] = PhysicalKey::LeftShift;
     InputSystem input{*window_, settings_, {}, endpoint_};
     auto& view{presentation_};
     view.route = {InputContext::Gameplay};
@@ -564,6 +568,8 @@ TEST_F(LogicalPlayerInput, FocusLossClearsHeldActionsAndObserverMotion) {
 }
 
 TEST_F(SdlPlayerInput, FocusChangesAndButtonsInOnePollRespectEventOrder) {
+    settings_.bindings[FlightMapping::FlightBoostKeyboardMouse] = PhysicalKey::LeftShift;
+    settings_.bindings[FlightMapping::FlightBrakeKeyboardMouse] = PhysicalKey::S;
     InputSystem input{*window_, settings_, {}, endpoint_};
     presentation_.route = {InputContext::Gameplay};
     frame(input);
@@ -618,6 +624,10 @@ TEST_F(SdlPlayerInput, PointerReleaseFollowsMenuPressAcrossContextChange) {
 }
 
 TEST_F(LogicalPlayerInput, HeldAxisNeedsANewActivationAcrossContextRebindAndFocus) {
+    settings_.bindings[FlightMapping::FlightFirePrimaryGamepad] =
+        PhysicalKey::GamepadRightTriggerAxis;
+    settings_.bindings[FlightMapping::FlightFirePrimaryKeyboardMouse] =
+        PhysicalKey::LeftMouseButton;
     InputSystem input{*window_, settings_, {}, endpoint_};
     using enum sim::player::PlayerInputKind;
     auto route = [&](InputContext context) { input.synchronize({context}, {}); };
@@ -687,6 +697,9 @@ TEST_F(LogicalPlayerInput, RebindingFireToAnAlreadyHeldStickWaitsForNeutral) {
 }
 
 TEST_F(SdlPlayerInput, UnpluggingVirtualGamepadReleasesFlightButton) {
+    settings_.bindings[FlightMapping::FlightBoostGamepad] = PhysicalKey::GamepadRightShoulder;
+    settings_.bindings[FlightMapping::FlightAccelerateGamepad] =
+        PhysicalKey::GamepadLeftTriggerAxis;
     InputSystem input{*window_, settings_, {}, endpoint_};
     auto& view{presentation_};
     view.route = {InputContext::Gameplay, false};

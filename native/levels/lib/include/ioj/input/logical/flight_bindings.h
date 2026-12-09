@@ -6,6 +6,4 @@
 
 namespace ioj {
 using FlightBindings = EnumArray<PhysicalKey, FlightMapping>;
-
-auto default_flight_bindings() -> FlightBindings;
 }
