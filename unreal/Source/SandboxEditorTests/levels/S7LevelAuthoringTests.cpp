@@ -710,6 +710,11 @@ TEST_CLASS(S7LevelAuthoring, "Sandbox.UnitTests")
         FFileHelper::LoadFileToString(saved, *fixture->generated_path);
         TestRunner->TestTrue(TEXT("Map save publishes the new actor"),
                              saved.Contains(TEXT("outpost")));
+        FString authored_source;
+        TestRunner->TestTrue(TEXT("Read authored script after map save"),
+                             FFileHelper::LoadFileToString(authored_source, *directory.root()));
+        TestRunner->TestEqual(
+            TEXT("Map save preserves the authored script"), authored_source, fixture->human_source);
         FAutomationEditorCommonUtils::CreateNewMap();
         if (!TestRunner->TestTrue(TEXT("Reopen map"), FEditorFileUtils::LoadMap(filename))) {
             return;

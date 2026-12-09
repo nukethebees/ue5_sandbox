@@ -142,6 +142,12 @@ TEST(SchemeRecords, GeneratedSkeletonFollowsDefaultsAndKeepsSceneIndependent) {
     ASSERT_TRUE(next) << format_diagnostics(next.error());
     EXPECT_EQ(next->settings().player_ship.laser.damage, 77);
     EXPECT_EQ(next->settings().fighters.health.ref().value(), 99);
+
+    auto const original{read_test_level(reader, "original-scene", R"(
+      (import "Example/Example.scm" (level-definition edited-level))
+      (import "Example/editor-config.scm" (scene original-scene)))")};
+    ASSERT_TRUE(original) << format_diagnostics(original.error());
+    EXPECT_TRUE(s7::equivalent(original->settings(), settings::Settings{}));
     std::filesystem::remove_all(directory);
 }
 }

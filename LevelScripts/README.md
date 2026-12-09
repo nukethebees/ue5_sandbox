@@ -11,18 +11,18 @@ Import units for physical quantities. The engine reads centimetres and seconds. 
 
 Keep level logic in `LevelName/LevelName.scm` beside its `editor-config.scm`. Save the linked map or use **Export Scene** to write placements, viewpoint and static collision to that file. Script-only levels can supply the same boxes, for example `:static-collision (list (world-aabb :min #(0 0 0) :max #(100 200 80)))`. Both corners use world coordinates.
 
-New levels include an editable tree of settings branches. An empty branch inherits its current game default. For example, this level fixes fighter laser damage while inheriting all other settings.
+New levels import a private copy of the editor scene as `level-definition`. The generated script sets its settings and logic directly. Leave the settings branches empty to use the current game defaults, or add an override where it belongs. This example changes only fighter laser damage.
 
 ```scheme
-(import "Example/editor-config.scm" scene)
+(import "Example/editor-config.scm" (scene level-definition))
 (import "Settings/level-defaults.scm" game-settings)
 (export level-definition)
 
-(define level-definition
-  (copy-with scene
-    (:settings (copy-with game-settings
-                 (:fighters (:laser (:damage 20)))))
-    (:logic (logic))))
+(record-set! level-definition :settings
+  (copy-with game-settings
+    (:fighters (:laser (:damage 20)))))
+
+(record-set! level-definition :logic (logic))
 ```
 
 Constructors fill schema defaults and require fields that have no default. `(copy-with value ...)` makes an independent deep copy. A replacement can be any ordinary expression. Use `(record-ref config :fighters :laser :damage)` to read a nested value and `(record-set! config :fighters :laser :damage 40)` to mutate it. Getters expose the stored value. Constructors and setters copy replacement data, and `(deep-copy value)` independently copies a value without overriding it.
