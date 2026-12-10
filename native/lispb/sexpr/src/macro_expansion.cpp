@@ -10,21 +10,12 @@
 #include <lispb/strings.h>
 
 #include <algorithm>
-#include <cctype>
 #include <format>
 #include <iterator>
-#include <unordered_map>
 #include <vector>
 
 namespace lispb::codegen::sexpr {
 namespace {
-auto is_name(std::string_view const name) -> bool {
-    return !name.empty() && std::islower(static_cast<unsigned char>(name.front())) != 0 &&
-           std::ranges::all_of(name, [](unsigned char const character) {
-               return std::isalnum(character) != 0 || character == '_' || character == '-';
-           });
-}
-
 class Expander {
   public:
     explicit Expander(Syntax& syntax)
@@ -57,8 +48,7 @@ class Expander {
                     values.push_back(
                         evaluator.bind(file, name, BindingKind::value, syntax_.child(form, 2)));
                 } else {
-                    evaluator.bind(file, name, BindingKind::macro, form);
-                    define(form);
+                    evaluator.bind_macro(file, name, form, parser_.macro_definition(form));
                 }
             } else {
                 output.push_back(form);
@@ -74,49 +64,6 @@ class Expander {
         return syntax_.range(expanded);
     }
   private:
-    void define(FormId form) {
-        if (syntax_.children(form).size() != 4 ||
-            syntax_.kind(syntax_.child(form, 1)) != TokenKind::atom ||
-            !syntax_.is_list(syntax_.child(form, 2))) {
-            parser_.fail(form, "expected (defmacro name (parameters...) expression)");
-        }
-        auto const spelling{syntax_.text(syntax_.child(form, 1))};
-        if (!is_name(spelling) || try_parse_serialized_semantic_form(spelling) ||
-            try_parse_serialized_top_level_form(spelling) || spelling == "include" ||
-            try_parse_serialized_file_form(spelling) || spelling == "lispb-project") {
-            parser_.fail(
-                form, "macro name must start with a lowercase letter and not name a built-in form");
-        }
-        names_.emplace(form, bodies_.size());
-        auto parameters{syntax_.children(syntax_.child(form, 2))};
-        auto begin{parameter_names_.size()};
-        StringId rest{};
-        for (std::size_t i{}; i < parameters.size(); ++i) {
-            bool variadic{syntax_.text(parameters[i]) == "&rest"};
-            if (variadic) {
-                if (i + 2 != parameters.size()) {
-                    parser_.fail(form, "&rest requires one final parameter");
-                }
-                ++i;
-            }
-            auto parameter{parameters[i]};
-            auto id{syntax_.identifier(parameter)};
-            if (syntax_.kind(parameter) != TokenKind::atom || syntax_.text(parameter) == "&rest" ||
-                std::ranges::contains(std::span{parameter_names_}.subspan(begin), id)) {
-                parser_.fail(parameter, "invalid or duplicate macro parameter");
-            }
-            if (variadic) {
-                rest = id;
-            } else {
-                parameter_names_.push_back(id);
-            }
-        }
-        parameters_.push_back({static_cast<std::uint32_t>(begin),
-                               static_cast<std::uint32_t>(parameter_names_.size() - begin)});
-        rest_.push_back(rest);
-        bodies_.push_back(syntax_.child(form, 3));
-    }
-
     auto traced_syntax(FormId form, ExpansionId trace) -> FormId {
         if (!trace.value) {
             return form;
@@ -141,32 +88,28 @@ class Expander {
         auto const count{syntax_.children(form).size()};
         auto const head{syntax_.head(form)};
         auto const name{syntax_.identifier(syntax_.child(form, 0))};
-        auto definition{evaluator.binding(id).form};
-        if (!names_.contains(definition)) {
-            define(definition);
-        }
-        auto index{names_.at(definition)};
-        auto parameters{parameters_[index]};
-        if (count <= parameters.count || (!rest_[index].value && count != parameters.count + 1)) {
+        auto const& definition{evaluator.macro(id)};
+        auto const parameter_count{definition.parameters.size()};
+        if (count <= parameter_count || (!definition.rest.value && count != parameter_count + 1)) {
             parser_.fail(form,
-                         std::format("macro '{}' expects {} arguments", head, parameters.count));
+                         std::format("macro '{}' expects {} arguments", head, parameter_count));
         }
         std::vector<Binding> bindings;
-        for (std::uint32_t i{}; i < parameters.count; ++i) {
-            bindings.push_back({parameter_names_[parameters.offset + i],
-                                evaluator.syntax_value(syntax_.child(form, i + 1))});
+        for (std::uint32_t i{}; i < parameter_count; ++i) {
+            bindings.push_back(
+                {definition.parameters[i], evaluator.syntax_value(syntax_.child(form, i + 1))});
         }
-        if (rest_[index].value) {
-            auto tail{syntax_.children(form).subspan(parameters.count + 1)};
+        if (definition.rest.value) {
+            auto tail{syntax_.children(form).subspan(parameter_count + 1)};
             std::vector<FormId> arguments{tail.begin(), tail.end()};
             auto list{syntax_.add_list(syntax_.token(form), arguments, syntax_.closing_span(form))};
-            bindings.push_back({rest_[index], evaluator.syntax_value(list)});
+            bindings.push_back({definition.rest, evaluator.syntax_value(list)});
         }
         auto invocation{syntax_.token_span(form)};
         if (expansion.value) {
             invocation.expansion = expansion;
         }
-        auto body{bodies_[index]};
+        auto body{definition.body};
         expansion = syntax_.sources().add_expansion(name, invocation, syntax_.token_span(body));
         auto const value{evaluator.evaluate(body, {bindings})};
         if (evaluator.kind(value) != ValueKind::syntax) {
@@ -251,11 +194,6 @@ class Expander {
     }
     Syntax& syntax_;
     Parser parser_;
-    std::unordered_map<FormId, std::size_t> names_;
-    std::vector<FormId> bodies_;
-    std::vector<HandleRange> parameters_;
-    std::vector<StringId> parameter_names_;
-    std::vector<StringId> rest_;
     std::size_t steps_{};
 };
 }

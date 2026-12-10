@@ -1,5 +1,8 @@
 #include <codegen/sexpr/parser.h>
 
+#include <codegen/schema/file_form.h>
+#include <codegen/schema/semantic_form.h>
+#include <codegen/schema/top_level_form.h>
 #include <codegen/sexpr/evaluator.h>
 #include <codegen/sexpr/sources.h>
 #include <codegen/sexpr/syntax.h>
@@ -7,6 +10,8 @@
 #include <lispb/strings.h>
 #include <lispb/token_kind.h>
 
+#include <algorithm>
+#include <cctype>
 #include <charconv>
 #include <cmath>
 #include <format>
@@ -15,6 +20,51 @@
 #include <system_error>
 
 namespace lispb::codegen::sexpr {
+
+static auto is_name(std::string_view const name) -> bool {
+    return !name.empty() && std::islower(static_cast<unsigned char>(name.front())) != 0 &&
+           std::ranges::all_of(name, [](unsigned char const character) {
+               return std::isalnum(character) != 0 || character == '_' || character == '-';
+           });
+}
+
+auto Parser::macro_definition(FormId form) const -> MacroDefinition {
+    if (syntax_.children(form).size() != 4 ||
+        syntax_.kind(syntax_.child(form, 1)) != TokenKind::atom ||
+        !syntax_.is_list(syntax_.child(form, 2))) {
+        fail(form, "expected (defmacro name (parameters...) expression)");
+    }
+    auto const spelling{syntax_.text(syntax_.child(form, 1))};
+    if (!is_name(spelling) || try_parse_serialized_semantic_form(spelling) ||
+        try_parse_serialized_top_level_form(spelling) || spelling == "include" ||
+        try_parse_serialized_file_form(spelling) || spelling == "lispb-project") {
+        fail(form, "macro name must start with a lowercase letter and not name a built-in form");
+    }
+    MacroDefinition result;
+    auto parameters{syntax_.children(syntax_.child(form, 2))};
+    for (std::size_t i{}; i < parameters.size(); ++i) {
+        bool variadic{syntax_.text(parameters[i]) == "&rest"};
+        if (variadic) {
+            if (i + 2 != parameters.size()) {
+                fail(form, "&rest requires one final parameter");
+            }
+            ++i;
+        }
+        auto parameter{parameters[i]};
+        auto id{syntax_.identifier(parameter)};
+        if (syntax_.kind(parameter) != TokenKind::atom || syntax_.text(parameter) == "&rest" ||
+            std::ranges::contains(result.parameters, id)) {
+            fail(parameter, "invalid or duplicate macro parameter");
+        }
+        if (variadic) {
+            result.rest = id;
+        } else {
+            result.parameters.push_back(id);
+        }
+    }
+    result.body = syntax_.child(form, 3);
+    return result;
+}
 
 Parser::Parser(Syntax& syntax)
     : syntax_{syntax} {}

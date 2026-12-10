@@ -9,6 +9,7 @@
 namespace lispb::codegen::sexpr {
 
 class Syntax;
+struct MacroDefinition;
 
 class Parser {
   public:
@@ -19,6 +20,7 @@ class Parser {
     auto text(FormId form, std::string_view purpose) const -> std::string_view;
     auto text_id(FormId form, std::string_view purpose) const -> StringId;
     auto identifier(FormId form, std::string_view purpose) const -> StringId;
+    auto macro_definition(FormId form) const -> MacroDefinition;
     auto boolean(FormId form, std::string_view purpose) const -> bool;
     auto integer(FormId form, std::string_view purpose) const -> int;
     auto number(FormId form, std::string_view purpose) const -> double;

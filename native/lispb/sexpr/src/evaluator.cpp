@@ -18,6 +18,7 @@ namespace lispb::codegen::sexpr {
 void Evaluator::clear() {
     embedded_.clear();
     definitions_.clear();
+    macros_.clear();
     scopes_.clear();
     for (auto& origins : origins_) {
         origins.clear();
@@ -53,6 +54,13 @@ auto Evaluator::bind(SourceFileId file, StringId name, BindingKind kind, FormId 
     definitions_.push_back({kind, name, form});
     import(file, id, form);
     return id;
+}
+void Evaluator::bind_macro(SourceFileId file,
+                           StringId name,
+                           FormId form,
+                           MacroDefinition definition) {
+    auto const id{bind(file, name, BindingKind::macro, form)};
+    macros_.emplace(id, std::move(definition));
 }
 auto Evaluator::resolve(BindingId id) -> ValueId {
     auto& definition{definitions_[id.value]};

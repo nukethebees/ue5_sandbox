@@ -12,6 +12,12 @@
 #include <vector>
 
 namespace lispb::codegen::sexpr {
+struct MacroDefinition {
+    std::vector<StringId> parameters;
+    StringId rest;
+    FormId body;
+};
+
 struct Binding {
     StringId name;
     ValueId value;
@@ -41,6 +47,8 @@ class Evaluator {
         : syntax_{syntax} {}
     void clear();
     auto bind(SourceFileId file, StringId name, BindingKind kind, FormId form) -> BindingId;
+    void bind_macro(SourceFileId file, StringId name, FormId form, MacroDefinition definition);
+    auto macro(BindingId id) const -> MacroDefinition const& { return macros_.at(id); }
     void import(SourceFileId file, BindingId binding, FormId at);
     auto lookup(SourceFileId file, StringId name) const -> std::optional<BindingId>;
     auto binding(BindingId id) const -> FileBinding const& { return definitions_[id.value]; }
@@ -73,6 +81,7 @@ class Evaluator {
     unsigned macro_depth_{};
     std::map<TokenId, ValueId> embedded_;
     std::vector<FileBinding> definitions_;
+    std::map<BindingId, MacroDefinition> macros_;
     std::vector<std::map<StringId, BindingId>> scopes_;
     std::array<std::vector<FormId>, static_cast<std::size_t>(ValueKind::syntax) + 1> origins_;
     std::vector<SignedMagnitude> integers_;
