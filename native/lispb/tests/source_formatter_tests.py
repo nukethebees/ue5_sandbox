@@ -36,6 +36,15 @@ class FormatterTests(unittest.TestCase):
         self.fmt(".")
         self.assertEqual(source.stat().st_mtime_ns, timestamp)
 
+    def test_long_import(self):
+        source = self.root / "imports.lispb"
+        (self.root / ".lispb-format").write_text("(format :line-length 24)")
+        source.write_text("(import provider first second third)\n(import other single)\n")
+        self.fmt(source)
+        self.assertEqual(source.read_text(),
+                         "(import provider\n  first\n  second\n  third)\n(import other single)\n")
+        self.fmt("--check", source)
+
     def test_reader_prefixes_round_trip(self):
         source = self.root / "quote.lispb"
         source.write_text("(expression   `(/ input ,(* 2 4)))\n(quote 'name)\n")

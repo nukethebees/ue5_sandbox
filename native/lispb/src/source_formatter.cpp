@@ -259,6 +259,7 @@ class Printer {
         }
         append("(");
         size_t cursor{span.offset + 1U};
+        auto const import_list{syntax_.head(id) == "import"};
         bool prior_label{};
         auto const children{syntax_.children(id)};
         for (auto child : children) {
@@ -267,8 +268,9 @@ class Printer {
             auto const label{syntax_.kind(child) == sx::TokenKind::keyword};
             trivia(source_.substr(cursor, child_span.offset - cursor), indent + config_.indent);
             if (!first && !at_start()) {
-                if (!prior_label && (label || syntax_.is_list(child) ||
-                                     column_ + 1 + widths_[child.value] > config_.width)) {
+                if ((import_list && child != children[1]) ||
+                    (!prior_label && (label || syntax_.is_list(child) ||
+                                      column_ + 1 + widths_[child.value] > config_.width))) {
                     line();
                 } else {
                     append(" ");
