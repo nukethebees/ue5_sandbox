@@ -1,6 +1,8 @@
 (schema grouped_enum_fixture
   :header "GroupedEnums.h"
   :namespace codegen_compile_fixture::groups
+  :prelude #cpp{// NOLINTBEGIN(bugprone-branch-clone): sparse group membership cases.}cpp#
+  :epilogue #cpp{// NOLINTEND(bugprone-branch-clone)}cpp#
   (enum Action std::uint8_t
     :bit-width 3
     :enum-array true
@@ -630,7 +632,7 @@
     :validation #cpp{assert(target != nullptr);}cpp#
     :validation-dependencies (assertion)
     :definitions-in-source true
-    (method set_value void :target-name set (parameter value "std::int32_t const"))
+    (method set_value void :target-name set (parameter value std::int32_t))
     (method get std::int32_t :const true)))
 
 (schema mixed_fixture

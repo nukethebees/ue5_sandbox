@@ -71,7 +71,7 @@ for (std::uint32_t i{}; i < count; ++i) { xs[i] += amount; }}cpp#))
       :constexpr true
       :nodiscard true
       :template-parameters "typename T"
-      :requires "(sizeof(T) > 0)"
+      :requires "requires { sizeof(T); }"
       (parameter value T)
       :body ("return value;"))
     (view-function schema_version int :constexpr true :nodiscard true :body ("return 7;"))

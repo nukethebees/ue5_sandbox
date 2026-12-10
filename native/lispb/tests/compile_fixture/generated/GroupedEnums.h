@@ -4,7 +4,6 @@
 #pragma once
 
 #include "ioj/enum_strings.h"
-#include "ioj/enum_traits.h"
 #include "ioj/enumerator_range.h"
 #include "ioj/min_max.h"
 #include "ioj/packed_value.h"
@@ -16,6 +15,10 @@
 #include <cstdint>
 #include <optional>
 #include <string_view>
+
+// NOLINTBEGIN(bugprone-branch-clone): sparse group membership cases.
+
+#include "ioj/enum_traits.h"
 namespace codegen_compile_fixture::groups {
 using ActionUnderlying = std::uint8_t;
 
@@ -565,3 +568,4 @@ template <>
     return 6ULL;
 }
 } // namespace ioj
+// NOLINTEND(bugprone-branch-clone)

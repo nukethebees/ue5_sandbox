@@ -1072,7 +1072,7 @@ struct NATIVE_SOA_FIXTURE_API ApiOwner
     [[nodiscard]] static constexpr int schema_version() { return 7; }
     template <typename T>
     [[nodiscard]] static constexpr T identity(T value)
-        requires (sizeof(T) > 0)
+        requires requires { sizeof(T); }
     {
         return value;
     }

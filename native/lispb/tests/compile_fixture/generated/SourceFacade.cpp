@@ -13,7 +13,7 @@ void FSourceFacade::bind(FTarget& new_target) {
     target = &new_target;
 }
 
-void FSourceFacade::set_value(std::int32_t const value) {
+void FSourceFacade::set_value(std::int32_t value) {
     assert(target != nullptr);
     target->set(value);
 }

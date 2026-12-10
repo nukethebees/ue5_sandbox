@@ -12,7 +12,7 @@ class FSourceFacade {
   public:
     void bind(FTarget& new_target);
 
-    void set_value(std::int32_t const value);
+    void set_value(std::int32_t value);
 
     std::int32_t get() const;
 
