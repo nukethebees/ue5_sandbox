@@ -9,6 +9,7 @@
 #include <material_gen/BlendMode.h>
 #include <material_gen/CompiledMaterial.h>
 #include <material_gen/Diagnostic.h>
+#include <material_gen/material_type_rules.h>
 #include <material_gen/MaterialDomain.h>
 #include <material_gen/MaterialFrontend.h>
 #include <material_gen/MaterialIR.h>
@@ -18,7 +19,6 @@
 #include <material_gen/TextureResolver.h>
 #include <material_gen/TextureSamplerType.h>
 #include <material_gen/ValueType.h>
-#include <material_gen/material_type_rules.h>
 
 #include <algorithm>
 #include <cstddef>
@@ -355,16 +355,13 @@ auto lispb::dump_material_ir(material_synth::MaterialIR const& material) -> std:
     return result;
 }
 
-void lispb::compile_material(lispb::codegen::sexpr::Syntax& syntax,
-                             lispb::codegen::sexpr::SourceFileId const source,
-                             lispb::codegen::sexpr::FormId const declaration,
-                             material_synth::MaterialIR& material,
-                             Compilation& result,
-                             fs::path const& input_path,
-                             fs::path const& project_root_path,
-                             fs::path output,
-                             bool const has_includes,
-                             bool const emit) {
+void lispb::analyze_material_declaration(lispb::codegen::sexpr::Syntax& syntax,
+                                         lispb::codegen::sexpr::SourceFileId const source,
+                                         lispb::codegen::sexpr::FormId const declaration,
+                                         material_synth::MaterialIR& material,
+                                         Compilation& result,
+                                         fs::path const& input_path,
+                                         fs::path const& project_root_path) {
     auto const input{fs::absolute(input_path).lexically_normal()};
     auto const project_root{fs::absolute(project_root_path).lexically_normal()};
     ProjectResolver resolver{.project_root = project_root};
@@ -385,16 +382,18 @@ void lispb::compile_material(lispb::codegen::sexpr::Syntax& syntax,
     result.dependencies.push_back(input);
     result.dependencies.insert(
         result.dependencies.end(), resolver.dependencies.begin(), resolver.dependencies.end());
-    if (!emit) {
-        return;
-    }
+}
 
-    auto const source_text{syntax.sources().text(source)};
+void lispb::generate_material(material_synth::MaterialIR const& material,
+                              Compilation& result,
+                              std::string_view source_text,
+                              std::string const& source_path,
+                              fs::path output,
+                              std::span<ProjectModuleId const> imports) {
     auto const source_bytes{
         std::span{reinterpret_cast<std::uint8_t const*>(source_text.data()), source_text.size()}};
-    auto const source_path{input.lexically_relative(project_root).generic_string()};
     auto hash{material_synth::sha256(source_bytes)};
-    if (has_includes) {
+    if (!imports.empty()) {
         auto graph{material_synth::serialize(material, source_path, hash)};
         if (!graph) {
             throw std::runtime_error{graph.error()};

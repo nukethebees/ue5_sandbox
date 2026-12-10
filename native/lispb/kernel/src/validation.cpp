@@ -1,6 +1,7 @@
 #include "validation.h"
 
 #include "lowering.h"
+#include "reference_evaluator.h"
 
 #include <codegen/sexpr/sources.h>
 #include <codegen/sexpr/syntax.h>

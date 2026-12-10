@@ -3,7 +3,6 @@ ioj_find_llvm_tool(IOJ_CLANG_FORMAT_EXECUTABLE clang-format)
 add_library(lispb-compiler)
 target_sources(lispb-compiler
   PRIVATE
-    kernel/src/compiler.cpp
     kernel/src/document.cpp
     kernel/src/expressions.cpp
     kernel/src/lowering.cpp
@@ -33,7 +32,6 @@ target_sources(lispb-compiler
     sexpr/src/sources.cpp
     sexpr/src/syntax.cpp
     sexpr/src/syntax_parser.cpp
-    slate/src/compiler.cpp
     slate/src/document.cpp
     slate/src/parser.cpp
     slate/src/renderer.cpp
@@ -184,7 +182,6 @@ set_source_files_properties(
   PROPERTIES UNITY_GROUP material
 )
 set_source_files_properties(
-  slate/src/compiler.cpp
   slate/src/document.cpp
   slate/src/parser.cpp
   slate/src/renderer.cpp

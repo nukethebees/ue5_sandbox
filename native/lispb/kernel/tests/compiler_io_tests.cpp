@@ -1,12 +1,15 @@
 #include "../../tests/temporary_project.h"
+#include "parser.h"
+#include "renderer.h"
 
 #include <codegen/ast/cpp_ir.h>
 #include <codegen/ast/cpp_types.h>
+#include <codegen/generator.h>
 #include <codegen/sexpr/indices.h>
+#include <codegen/sexpr/reader.h>
 #include <codegen/sexpr/source_error.h>
 #include <codegen/sexpr/sources.h>
 #include <codegen/sexpr/syntax.h>
-#include <kernel_codegen/compiler.h>
 #include <kernel_codegen/document.h>
 #include <lispb/compilation.h>
 #include <lispb/diagnostics.h>
@@ -61,7 +64,22 @@ auto compile(TemporaryProject const& project, std::vector<std::filesystem::path>
     for (auto const& input : inputs) {
         files.push_back(sources.add(input.generic_string(), project.read(input)));
     }
-    kernel_codegen::compile(syntax, document, cpp, compilation, files, true);
+    for (auto file : files) {
+        detail::parse(syntax, document, file, lispb::codegen::sexpr::expand_source(syntax, file));
+    }
+    std::vector<detail::ModuleAnalysis> analyses;
+    auto const count{document.modules.size()};
+    for (std::uint32_t index{}; index < count; ++index) {
+        analyses.push_back(detail::analyze(syntax, document, detail::ModuleId{index}));
+    }
+    std::vector<lispb::codegen::CppFileId> lowered;
+    for (auto const& analysis : analyses) {
+        lowered.append_range(detail::lower_files(cpp, document, analysis));
+    }
+    for (auto& artifact : lispb::codegen::render_files(cpp, lowered)) {
+        compilation.add_text(
+            std::move(artifact.path), std::move(artifact.content), artifact.format_generated);
+    }
     for (auto artifact : compilation.artifacts) {
         compilation.owners.push_back(compilation.path(artifact).generic_string());
     }
@@ -94,7 +112,8 @@ TEST(KernelCompiler, ValidationDoesNotProduceArtifacts) {
     lispb::codegen::CppIR cpp{strings, types};
     lispb::Compilation compilation;
     auto const file{sources.add("array_math.lispb", kernel_source)};
-    kernel_codegen::compile(syntax, document, cpp, compilation, std::span{&file, 1}, false);
+    detail::parse(syntax, document, file, lispb::codegen::sexpr::expand_source(syntax, file));
+    EXPECT_EQ(detail::analyze(syntax, document, detail::ModuleId{0}).module, detail::ModuleId{0});
     EXPECT_TRUE(compilation.artifacts.empty());
 }
 

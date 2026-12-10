@@ -499,28 +499,4 @@ auto render_modules(CppIR& ir, std::span<ModuleId const> modules) -> std::vector
     return render_files(ir, schema_files(ir, modules));
 }
 
-void compile_schema(CompilerStorage& storage,
-                    CppIR& ir,
-                    Manifest& manifest,
-                    schema::TypeGraph& graph,
-                    lispb::Compilation& output,
-                    std::filesystem::path const& types,
-                    std::span<std::filesystem::path const> const modules,
-                    bool const emit) {
-    auto const registry{load_type_registry(storage, types)};
-    manifest = load_sources(storage, registry, modules);
-    graph = schema::resolve_type_graph(manifest);
-    for (auto const& source : registry.sources) {
-        output.dependencies.emplace_back(storage.sources.path(source));
-    }
-    output.dependencies.insert(output.dependencies.end(), modules.begin(), modules.end());
-    if (!emit) {
-        return;
-    }
-    auto files{render_modules(ir, lower_modules(ir, manifest, graph))};
-    for (auto& file : files) {
-        output.add_text(std::move(file.path), std::move(file.content), file.format_generated);
-    }
-}
-
 } // namespace lispb::codegen

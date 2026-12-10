@@ -1,8 +1,11 @@
 #include <lispb/compiler.h>
 
+#include "../kernel/src/parser.h"
+#include "../kernel/src/renderer.h"
+#include "../slate/src/parser.h"
+#include "../slate/src/renderer.h"
 #include "schema_parser.h"
 
-#include "lispb/compile_mode.h"
 #include "lispb/rooted_path.h"
 #include <codegen/format_expansion.h>
 #include <codegen/generator.h>
@@ -14,7 +17,6 @@
 #include <codegen/sexpr/reader.h>
 #include <codegen/sexpr/sources.h>
 #include <codegen/sexpr/syntax.h>
-#include <kernel_codegen/compiler.h>
 #include <lispb/material_compiler.h>
 #include <lispb/project.h>
 #include <lispb/project_module_id.h>
@@ -23,7 +25,6 @@
 #include <lispb/strings.h>
 #include <lispb/temporary_string_scope.h>
 #include <material_gen/MaterialIR.h>
-#include <slate_codegen/compiler.h>
 
 #include <algorithm>
 #include <array>
@@ -39,12 +40,10 @@
 
 namespace lispb {
 
-static auto scheme_reference(schema::TypeGraph const& graph, std::span<StringId const> roots)
-    -> std::string {
+static auto documentation_roots(schema::TypeGraph const& graph, std::span<StringId const> roots)
+    -> std::vector<schema::TypeId> {
     auto& store{graph.declarations()};
     auto& strings{graph.strings()};
-    auto const& fields{store.child_occurrences};
-    std::string result{"# Scheme settings reference\n"};
     std::vector<schema::TypeId> records;
     for (auto const root : roots) {
         auto const before{records.size()};
@@ -62,6 +61,15 @@ static auto scheme_reference(schema::TypeGraph const& graph, std::span<StringId 
         }
     }
 
+    return records;
+}
+
+static auto scheme_reference(schema::TypeGraph const& graph, std::vector<schema::TypeId> records)
+    -> std::string {
+    auto& store{graph.declarations()};
+    auto& strings{graph.strings()};
+    auto const& fields{store.child_occurrences};
+    std::string result{"# Scheme settings reference\n"};
     for (std::size_t index{}; index < records.size(); ++index) {
         auto const type{records[index]};
         auto const record{graph.source_declaration(type)};
@@ -121,6 +129,14 @@ Compiler::Compiler()
 void Compiler::reset_compilation() {
     storage_.diagnostics.clear();
     output_ = {};
+    declarations_.clear();
+    lowered_.clear();
+    files_.clear();
+    kernel_analyses_.clear();
+    slate_sources_.clear();
+    material_sources_.clear();
+    documentation_records_.clear();
+    documentation_path_.clear();
     materials_.clear();
     slate_ = {};
     kernel_.clear();
@@ -242,13 +258,11 @@ auto evaluate_entry(sx::Syntax& syntax, Project const& project, ProjectModuleId 
 }
 }
 
-auto Compiler::compile(Project const& project,
+auto Compiler::analyze(Project const& project,
                        ProjectModuleId const target,
-                       std::filesystem::path const& build_root,
-                       CompileMode const mode) -> CompiledTarget& {
+                       std::filesystem::path const& build_root) -> CompiledTarget& {
     reset_compilation();
     TemporaryStringScope temporary_strings{storage_.strings};
-    auto const emit{mode == CompileMode::generate};
     auto& compilation{output_.compilation};
     auto const output{resolve(project.output_path(target), project.root, build_root)};
     compilation.dependencies.append_range(project.dependencies);
@@ -297,19 +311,22 @@ auto Compiler::compile(Project const& project,
                 manifest_.modules.push_back(
                     codegen::SchemaParser{syntax}.parse_module(storage_.declarations, form));
                 break;
-            case LanguageKeyword::kernel_module:
-                kernel_codegen::compile_declarations(
-                    syntax, kernel_, cpp_, compilation, file, syntax.range(std::array{form}), emit);
+            case LanguageKeyword::kernel_module: {
+                auto const index{kernel_.modules.size()};
+                kernel_codegen::detail::parse(
+                    syntax, kernel_, file, syntax.range(std::array{form}));
+                kernel_analyses_.push_back(kernel_codegen::detail::analyze(
+                    syntax,
+                    kernel_,
+                    kernel_codegen::detail::ModuleId{static_cast<std::uint32_t>(index)}));
+                declarations_.push_back({*kind, kernel_analyses_.size() - 1, owner});
                 break;
+            }
             case LanguageKeyword::widget_class:
             case LanguageKeyword::widget_library:
-                slate_codegen::compile_declarations(syntax,
-                                                    slate_,
-                                                    cpp_,
-                                                    compilation,
-                                                    input.generic_string(),
-                                                    syntax.range(std::array{form}),
-                                                    emit);
+                slate_codegen::detail::parse(syntax, syntax.range(std::array{form}), slate_);
+                declarations_.push_back({*kind, slate_sources_.size(), owner});
+                slate_sources_.push_back(input.generic_string());
                 break;
             case LanguageKeyword::material: {
                 if (syntax.children(form).size() < 2) {
@@ -336,20 +353,13 @@ auto Compiler::compile(Project const& project,
                     }
                 }
                 auto& material{materials_.emplace_back(storage_.strings)};
-                compile_material(syntax,
-                                 file,
-                                 form,
-                                 material,
-                                 compilation,
-                                 path,
-                                 project.unreal_project_root,
-                                 destination,
-                                 !project.imports(declaration.module).empty(),
-                                 emit);
+                analyze_material_declaration(
+                    syntax, file, form, material, compilation, path, project.unreal_project_root);
+                declarations_.push_back({*kind, material_sources_.size(), owner});
+                material_sources_.push_back({file, declaration.module, std::move(destination)});
                 break;
             }
         }
-        compilation.owners.resize(compilation.artifacts.size(), owner);
     }
     for (auto const& artifact : project.material_outputs) {
         if (artifact.target == target && !material_names.contains(artifact.name)) {
@@ -360,27 +370,17 @@ auto Compiler::compile(Project const& project,
 
     if (!manifest_.modules.empty()) {
         types_ = schema::resolve_type_graph(manifest_);
-        if (emit) {
-            for (std::size_t index{}; index < manifest_.modules.size(); ++index) {
-                auto lowered{codegen::lower_schema_module(
-                    cpp_, manifest_, types_, manifest_.modules[index])};
-                for (auto& file : codegen::render_modules(cpp_, lowered)) {
-                    compilation.add_text(
-                        std::move(file.path), std::move(file.content), file.format_generated);
-                    compilation.owners.push_back(schema_owners[index]);
-                }
-            }
+        for (std::size_t index{}; index < manifest_.modules.size(); ++index) {
+            declarations_.push_back(
+                {LanguageKeyword::schema_module, index, std::move(schema_owners[index])});
         }
     }
 
     auto const documentation{
         std::ranges::find(project.documentation, target, &Project::Documentation::target)};
     if (documentation != project.documentation.end()) {
-        auto reference{scheme_reference(types_, documentation->roots)};
-        if (emit) {
-            compilation.add_text(documentation->path, std::move(reference), false);
-            compilation.owners.push_back(std::format("{} :artifact", project.module_name(target)));
-        }
+        documentation_records_ = documentation_roots(types_, documentation->roots);
+        documentation_path_ = documentation->path;
     }
     output_.publication = {.path_base = project.root,
                            .output_root = output,
@@ -397,10 +397,85 @@ auto Compiler::compile(Project const& project,
     return output_;
 }
 
+void Compiler::lower() {
+    TemporaryStringScope temporary_strings{storage_.strings};
+    for (auto const& declaration : declarations_) {
+        auto const first{files_.size()};
+        switch (declaration.kind) {
+            case LanguageKeyword::kernel_module:
+                files_.append_range(kernel_codegen::detail::lower_files(
+                    cpp_, kernel_, kernel_analyses_[declaration.index]));
+                break;
+            case LanguageKeyword::widget_class:
+            case LanguageKeyword::widget_library:
+                files_.push_back(
+                    slate_codegen::detail::lower(slate_sources_[declaration.index],
+                                                 storage_.sources,
+                                                 slate_,
+                                                 slate_codegen::detail::DeclarationId{
+                                                     static_cast<std::uint32_t>(declaration.index)},
+                                                 cpp_));
+                break;
+            case LanguageKeyword::schema_module:
+                files_.append_range(codegen::schema_files(
+                    cpp_,
+                    codegen::lower_schema_module(
+                        cpp_, manifest_, types_, manifest_.modules[declaration.index])));
+                break;
+            case LanguageKeyword::material:
+                lowered_.push_back(declaration);
+                break;
+            default:
+                std::unreachable();
+        }
+        for (auto index{first}; index < files_.size(); ++index) {
+            lowered_.push_back({declaration.kind, index, declaration.owner});
+        }
+    }
+}
+
+auto Compiler::generate(Project const& project) -> CompiledTarget& {
+    auto rendered{codegen::render_files(cpp_, files_)};
+    auto& compilation{output_.compilation};
+    for (auto const& artifact : lowered_) {
+        if (artifact.kind == LanguageKeyword::material) {
+            auto const& source{material_sources_[artifact.index]};
+            auto path{project.module(source.module)
+                          .source.lexically_relative(project.unreal_project_root)
+                          .generic_string()};
+            generate_material(materials_[artifact.index],
+                              compilation,
+                              storage_.sources.text(source.file),
+                              path,
+                              source.destination,
+                              project.imports(source.module));
+        } else {
+            auto& file{rendered[artifact.index]};
+            compilation.add_text(
+                std::move(file.path), std::move(file.content), file.format_generated);
+        }
+        compilation.owners.push_back(artifact.owner);
+    }
+    if (!documentation_path_.empty()) {
+        compilation.add_text(
+            documentation_path_, scheme_reference(types_, documentation_records_), false);
+        compilation.owners.push_back(std::format("{} :artifact", output_.publication.entry));
+    }
+    return output_;
+}
+
+auto Compiler::compile(Project const& project,
+                       ProjectModuleId target,
+                       std::filesystem::path const& build_root) -> CompiledTarget& {
+    analyze(project, target, build_root);
+    lower();
+    return generate(project);
+}
+
 auto Compiler::dump_material(Project const& project,
                              ProjectModuleId const target,
                              std::filesystem::path const& build_root) -> std::string {
-    compile(project, target, build_root, CompileMode::validate);
+    analyze(project, target, build_root);
     if (materials_.size() != 1) {
         throw std::invalid_argument{"dump-ir requires exactly one material declaration"};
     }

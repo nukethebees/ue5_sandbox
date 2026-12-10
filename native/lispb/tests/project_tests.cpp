@@ -1,6 +1,5 @@
 #include "temporary_project.h"
 
-#include <lispb/compile_mode.h>
 #include <lispb/compiled_target.h>
 #include <lispb/compiler.h>
 #include <lispb/compiler_storage.h>
@@ -40,8 +39,8 @@ TEST(Compiler, RecompilesChangedSourcesAndRetainsProjectAndOverlays) {
     auto const changed{compile_text()};
     EXPECT_TRUE(changed.contains("struct After"));
     EXPECT_EQ(compile_text(), changed);
-    EXPECT_TRUE(compiler.compile(project, target, files.path("build"), CompileMode::validate)
-                    .compilation.artifacts.empty());
+    EXPECT_TRUE(
+        compiler.analyze(project, target, files.path("build")).compilation.artifacts.empty());
 
     static_cast<void>(storage.sources.overlay(files.path("values.lispb"),
                                               R"((schema values :header "Values.h" (record Unsaved
@@ -69,7 +68,11 @@ TEST(Compiler, RoutesExpandedDeclarationsFromOneSourceToBothOutputs) {
     Compiler compiler;
     auto project{load_project(compiler.storage().syntax, files.path("project.lispb"))};
     auto const target{*project.find_module("mixed")};
-    auto& output{compiler.compile(project, target, files.path("build"))};
+    auto& output{compiler.analyze(project, target, files.path("build"))};
+    EXPECT_TRUE(output.compilation.artifacts.empty());
+    compiler.lower();
+    EXPECT_TRUE(output.compilation.artifacts.empty());
+    compiler.generate(project);
     ASSERT_EQ(output.compilation.artifacts.size(), 2u);
     EXPECT_EQ(publish(output.compilation, output.publication), 0);
     EXPECT_TRUE(files.read("generated/Values.h").contains("struct Value"));

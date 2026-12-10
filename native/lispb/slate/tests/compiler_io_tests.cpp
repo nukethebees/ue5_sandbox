@@ -1,8 +1,12 @@
 #include "../../tests/temporary_project.h"
 #include "../../tests/text_expectations.h"
+#include "parser.h"
+#include "renderer.h"
 
 #include <codegen/ast/cpp_ir.h>
 #include <codegen/ast/cpp_types.h>
+#include <codegen/format_expansion.h>
+#include <codegen/generator.h>
 #include <codegen/sexpr/indices.h>
 #include <codegen/sexpr/lexer.h>
 #include <codegen/sexpr/source_error.h>
@@ -13,9 +17,7 @@
 #include <lispb/output.h>
 #include <lispb/publication_options.h>
 #include <lispb/strings.h>
-#include <slate_codegen/compiler.h>
 #include <slate_codegen/document.h>
-#include <slate_codegen/source_options.h>
 
 #include <gtest/gtest.h>
 
@@ -47,12 +49,22 @@ auto compile(TemporaryProject const& project,
     lispb::codegen::CppTypes types{strings};
     lispb::codegen::CppIR ir{strings, types};
     lispb::Compilation compilation;
-    compile_sources(syntax,
-                    document,
-                    ir,
-                    compilation,
-                    {.source_root = root, .inputs = std::move(inputs)},
-                    true);
+    std::vector<std::string> paths;
+    for (auto const& input : inputs) {
+        auto file{sources.load(root / input, input.generic_string())};
+        detail::parse(syntax, lispb::codegen::sexpr::expand_source(syntax, file), document);
+        paths.resize(document.declarations.size(), input.generic_string());
+    }
+    std::vector<lispb::codegen::CppFileId> lowered;
+    auto const count{paths.size()};
+    for (std::uint32_t index{}; index < count; ++index) {
+        lowered.push_back(
+            detail::lower(paths[index], sources, document, detail::DeclarationId{index}, ir));
+    }
+    for (auto& artifact : lispb::codegen::render_files(ir, lowered)) {
+        compilation.add_text(
+            std::move(artifact.path), std::move(artifact.content), artifact.format_generated);
+    }
     for (auto artifact : compilation.artifacts) {
         compilation.owners.push_back(compilation.path(artifact).generic_string());
     }
@@ -69,7 +81,16 @@ auto expand(TemporaryProject const& project, std::vector<std::filesystem::path> 
     lispb::Diagnostics diagnostics{strings};
     lispb::codegen::sexpr::Sources sources{strings, diagnostics};
     lispb::codegen::sexpr::Syntax syntax{strings, sources};
-    return expand_sources(syntax, {.source_root = project.path({}), .inputs = std::move(inputs)});
+    std::string result;
+    for (auto const& input : inputs) {
+        auto file{sources.load(project.path(input), input.generic_string())};
+        if (!result.empty()) {
+            result += '\n';
+        }
+        result += lispb::codegen::format_expansion(
+            syntax, lispb::codegen::sexpr::expand_source(syntax, file));
+    }
+    return result;
 }
 
 TEST(SlateCompiler, WritesMultipleOwnersAndQualifiedOutputPaths) {

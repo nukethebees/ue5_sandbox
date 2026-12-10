@@ -1,6 +1,5 @@
 #include "source_formatter.h"
 
-#include "lispb/compile_mode.h"
 #include <codegen/sexpr/source_error.h>
 #include <lispb/compiler.h>
 #include <lispb/diagnostics.h>
@@ -131,15 +130,12 @@ auto main(int const argc, char const* const* const argv) -> int {
             return 0;
         }
 
-        auto& compiled{compiler.compile(project,
-                                        target,
-                                        build_root,
-                                        arguments.action == Action::validate
-                                            ? lispb::CompileMode::validate
-                                            : lispb::CompileMode::generate)};
+        compiler.analyze(project, target, build_root);
         if (arguments.action == Action::validate) {
             return 0;
         }
+        compiler.lower();
+        auto& compiled{compiler.generate(project)};
 
         if (arguments.action == Action::check) {
             return lispb::compare_artifacts(compiled.compilation, compiled.publication);

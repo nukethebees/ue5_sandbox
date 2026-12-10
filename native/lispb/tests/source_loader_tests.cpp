@@ -811,21 +811,10 @@ TEST_F(SourceLoaderTest, RegisteredExternalScalarsRetainExternalIdentityAndEnric
                 .integer_scalars.maximum_value[graph.definitions().integer_scalars.index(*scalar)],
             PackedIntegerValue{127});
     }
-    std::filesystem::path const modules[]{files.path("modules.lispb")};
-    lispb::Compilation compiled;
-    lispb::schema::TypeGraph compile_graph{files.store(), files.ctx.storage.cpp_types};
-    compile_schema(files.ctx.storage,
-                   files.ctx.ir,
-                   manifest,
-                   compile_graph,
-                   compiled,
-                   files.path("types.lispb"),
-                   modules,
-                   true);
-    EXPECT_NE(std::ranges::find(compiled.dependencies,
-                                std::filesystem::weakly_canonical(files.path("types.lispb"))),
-              compiled.dependencies.end());
-    EXPECT_EQ(compiled.dependencies.size(), 2);
+    auto const registry_input{load_type_registry(files.ctx.storage, files.path("types.lispb"))};
+    ASSERT_EQ(registry_input.sources.size(), 1u);
+    EXPECT_EQ(std::filesystem::path{files.ctx.storage.sources.path(registry_input.sources.front())},
+              std::filesystem::weakly_canonical(files.path("types.lispb")));
 }
 
 TEST_F(SourceLoaderTest, ExternalIntegerDomainsDriveRepresentationsAndPackedWidths) {
