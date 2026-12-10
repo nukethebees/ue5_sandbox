@@ -15,7 +15,6 @@
 #include <codegen/schema/facade_method_schemas.h>
 #include <codegen/schema/facade_schemas.h>
 #include <codegen/schema/fixed_point_schemas.h>
-#include <codegen/schema/fixed_point_value.h>
 #include <codegen/schema/function_schemas.h>
 #include <codegen/schema/indices.h>
 #include <codegen/schema/integer_scalar_schemas.h>
@@ -1423,19 +1422,12 @@ class Validator {
             return;
         }
 
-        auto const parse_bound = [&](std::optional<StringId> value, std::string_view name) {
-            if (!value) {
-                throw std::invalid_argument{std::format("{} range requires {}", ctx, name)};
-            }
-            auto parsed{parse_fixed_point_endpoint(view(*value))};
-            if (!parsed) {
-                throw std::invalid_argument{std::format("{} {}: {}", ctx, name, parsed.error())};
-            }
-            return *parsed;
-        };
-        auto const minimum{parse_bound(representations.minimum_value[representation], "minimum")};
-        auto const maximum{parse_bound(representations.maximum_value[representation], "maximum")};
-        if (maximum <= minimum) {
+        auto const minimum{representations.minimum_value[representation]};
+        auto const maximum{representations.maximum_value[representation]};
+        if (!minimum || !maximum) {
+            throw std::invalid_argument{std::format("{} range requires minimum and maximum", ctx)};
+        }
+        if (*maximum <= *minimum) {
             throw std::invalid_argument{
                 std::format("{} maximum must be greater than minimum", ctx)};
         }

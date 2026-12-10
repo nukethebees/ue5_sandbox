@@ -29,8 +29,8 @@ struct FixedPointSchemas {
     Column<std::uint32_t> total_bits;
     Column<std::uint32_t> fractional_bits;
     Column<FixedPointRounding> rounding;
-    Column<std::optional<StringId>> minimum_value;
-    Column<std::optional<StringId>> maximum_value;
+    Column<std::optional<double>> minimum_value;
+    Column<std::optional<double>> maximum_value;
 };
 
 }

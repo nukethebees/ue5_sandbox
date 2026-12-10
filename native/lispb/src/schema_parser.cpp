@@ -1538,21 +1538,21 @@ auto SchemaParser::parse_fixed_point(Declarations& declarations, sexpr::FormId c
                                                        64));
     } else {
         form_fields.validate({P::minimum, P::maximum}, {});
-        auto numeric_spelling = [&](SchemaProperty key) {
-            auto operand = form_fields.required(key);
-            auto id = evaluator_.evaluate(operand);
-            if (evaluator_.kind(id) == sexpr::ValueKind::syntax) {
-                parser_.fail(syntax_.span(operand), "expected a numeric fixed-point bound");
+        auto endpoint = [&](SchemaProperty key) -> double {
+            auto const operand{form_fields.required(key)};
+            auto const id{evaluator_.evaluate(operand)};
+            if (evaluator_.kind(id) == sexpr::ValueKind::floating) {
+                return evaluator_.floating(id);
             }
-            if (syntax_.kind(operand) == sexpr::TokenKind::atom &&
-                evaluator_.origin(id) == operand) {
-                return syntax_.text_id(operand);
+            if (evaluator_.kind(id) != sexpr::ValueKind::integer) {
+                parser_.fail(operand, "expected a numeric fixed-point bound");
             }
-
-            return syntax_.strings().intern(evaluator_.spelling(id));
+            auto const integer{evaluator_.integer(id)};
+            auto const magnitude{static_cast<double>(integer.magnitude)};
+            return integer.negative ? -magnitude : magnitude;
         };
-        records.minimum_value[record_index] = numeric_spelling(P::minimum);
-        records.maximum_value[record_index] = numeric_spelling(P::maximum);
+        records.minimum_value[record_index] = endpoint(P::minimum);
+        records.maximum_value[record_index] = endpoint(P::maximum);
     }
 
     records.cpp_projection[record_index] = parse_projections(declarations, fields);

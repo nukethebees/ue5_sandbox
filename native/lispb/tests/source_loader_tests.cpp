@@ -1515,8 +1515,8 @@ TEST_F(SourceLoaderTest, ReadsPhysicalRepresentations) {
     EXPECT_EQ(fixed_points.total_bits[fixed_point_row], 16U);
     EXPECT_EQ(fixed_points.fractional_bits[fixed_point_row], 0U);
     EXPECT_EQ(fixed_points.rounding[fixed_point_row], FixedPointRounding::toward_zero);
-    EXPECT_EQ(files.text(fixed_points.minimum_value[fixed_point_row]), "-2.5");
-    EXPECT_EQ(files.text(fixed_points.maximum_value[fixed_point_row]), "3.750");
+    EXPECT_EQ(fixed_points.minimum_value[fixed_point_row], -2.5);
+    EXPECT_EQ(fixed_points.maximum_value[fixed_point_row], 3.750);
     auto const& mini_float{schema_at(manifest, 1, 3)};
     auto const mini_float_row{mini_floats.index(mini_float)};
     EXPECT_EQ(files.text(mini_floats.name[mini_float_row]), "CompactFloat");

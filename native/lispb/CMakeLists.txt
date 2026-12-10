@@ -106,7 +106,6 @@ target_sources(lispb-schema PRIVATE
   src/registered_types.cpp
   src/enum_storage_requirement.cpp
   src/enum_domains.cpp
-  src/fixed_point_value.cpp
   src/packed_value_internal.cpp
   src/schema.cpp
   src/physical_type_use.cpp

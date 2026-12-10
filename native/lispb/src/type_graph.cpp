@@ -20,7 +20,6 @@
 #include <codegen/schema/facade_method_schemas.h>
 #include <codegen/schema/facade_schemas.h>
 #include <codegen/schema/fixed_point_schemas.h>
-#include <codegen/schema/fixed_point_value.h>
 #include <codegen/schema/function_schemas.h>
 #include <codegen/schema/indices.h>
 #include <codegen/schema/integer_scalar_schemas.h>
@@ -842,11 +841,8 @@ class TypeGraphBuilder {
                 points.fractional_bits[row] = schemas.fractional_bits[source];
                 points.rounding[row] = schemas.rounding[source];
                 if (schemas.form[source] == codegen::FixedPointForm::range) {
-                    points.value_range[row] = {
-                        *codegen::parse_fixed_point_endpoint(
-                            store_.strings().view(*schemas.minimum_value[source])),
-                        *codegen::parse_fixed_point_endpoint(
-                            store_.strings().view(*schemas.maximum_value[source]))};
+                    points.value_range[row] = {*schemas.minimum_value[source],
+                                               *schemas.maximum_value[source]};
                 }
                 return result;
             }
