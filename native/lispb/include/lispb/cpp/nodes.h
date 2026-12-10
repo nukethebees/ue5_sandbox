@@ -4,8 +4,8 @@
 
 #include <vector>
 
-namespace lispb::codegen {
+namespace lispb::cpp {
 
 using Nodes = std::vector<NodeId>;
 
-} // namespace lispb::codegen
+} // namespace lispb::cpp

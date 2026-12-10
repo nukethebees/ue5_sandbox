@@ -3,7 +3,7 @@
 #include <compare>
 #include <cstdint>
 
-namespace lispb::codegen {
+namespace lispb {
 
 template <typename Id>
 struct SchemaRange {
@@ -14,4 +14,4 @@ struct SchemaRange {
     auto operator<=>(SchemaRange const&) const = default;
 };
 
-} // namespace lispb::codegen
+} // namespace lispb

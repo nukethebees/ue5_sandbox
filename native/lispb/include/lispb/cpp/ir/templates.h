@@ -3,7 +3,7 @@
 #include <lispb/indices.h>
 
 #include <vector>
-namespace lispb::codegen::ir {
+namespace lispb::cpp::ir {
 struct Templates {
     std::vector<Range> parameters;
     std::vector<StringId> authored_text;

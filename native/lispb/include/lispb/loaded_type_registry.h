@@ -4,7 +4,7 @@
 #include <lispb/syntax/indices.h>
 
 #include <vector>
-namespace lispb::codegen {
+namespace lispb {
 
 struct LoadedTypeRegistry {
     TypeRegistry types;

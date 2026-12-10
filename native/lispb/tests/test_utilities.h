@@ -33,7 +33,7 @@
 #include <string_view>
 #include <vector>
 
-namespace lispb::codegen {
+namespace lispb::cpp {
 
 template <typename Exception, typename Operation>
 auto capture_exception_message(Operation operation) -> std::optional<std::string> {

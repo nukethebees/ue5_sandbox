@@ -6,11 +6,11 @@
 #include <optional>
 #include <vector>
 
-namespace lispb::codegen::ir {
+namespace lispb::cpp::ir {
 
 struct InitializerExprs {
     std::vector<std::optional<CppTypeId>> type;
     std::vector<Range> elements;
 };
 
-} // namespace lispb::codegen::ir
+} // namespace lispb::cpp::ir

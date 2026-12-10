@@ -59,7 +59,7 @@
 #include <utility>
 #include <vector>
 
-namespace lispb::codegen {
+namespace lispb {
 using lispb::Fields;
 using lispb::FormId;
 using P = SchemaProperty;
@@ -766,14 +766,14 @@ auto SchemaParser::parse_facade_target_storage(lispb::FormId const form) -> bool
 
 auto SchemaParser::parse_facade_access(lispb::Fields const& fields,
                                        SchemaProperty const key,
-                                       Access const fallback) -> Access {
+                                       cpp::Access const fallback) -> cpp::Access {
     auto const property{to_serialized_string(key)};
     auto const form{fields.optional(property)};
     if (!form) {
         return fallback;
     }
 
-    auto const value{try_parse_serialized_access(syntax_.text(*form, property))};
+    auto const value{cpp::try_parse_serialized_access(syntax_.text(*form, property))};
     if (value) {
         return *value;
     }
@@ -783,7 +783,7 @@ auto SchemaParser::parse_facade_access(lispb::Fields const& fields,
 
 auto SchemaParser::parse_facade_method(Declarations& declarations,
                                        lispb::FormId const form,
-                                       std::optional<Access> const access) -> FacadeMethodId {
+                                       std::optional<cpp::Access> const access) -> FacadeMethodId {
     Fields const method{syntax_, form, "method", 2};
     method.validate({P::const_, P::noexcept_, P::target_name}, {"parameter"});
     std::vector<ParameterId> parameters;
@@ -803,14 +803,15 @@ auto SchemaParser::parse_facade_method(Declarations& declarations,
     return id;
 }
 
-auto SchemaParser::parse_facade_friend_kind(lispb::Fields const& fields) -> RecordKind {
+auto SchemaParser::parse_facade_friend_kind(lispb::Fields const& fields) -> cpp::RecordKind {
     auto const form{fields.optional(P::friend_kind)};
     if (!form) {
-        return RecordKind::class_;
+        return cpp::RecordKind::class_;
     }
 
-    auto const kind{parse_keyword(syntax_, *form, "friend kind", try_parse_serialized_record_kind)};
-    if (kind == RecordKind::union_) {
+    auto const kind{
+        parse_keyword(syntax_, *form, "friend kind", cpp::try_parse_serialized_record_kind)};
+    if (kind == cpp::RecordKind::union_) {
         syntax_.fail(*form, "facade friend_kind must be class or struct");
     }
 
@@ -839,7 +840,7 @@ auto SchemaParser::parse_facade(Declarations& declarations, lispb::FormId const 
             continue;
         }
 
-        auto const access{try_parse_serialized_access(head).value()};
+        auto const access{cpp::try_parse_serialized_access(head).value()};
         Fields const group{syntax_, declaration, head, 0};
         group.validate({}, {"method"});
         for (auto const method : group.declarations()) {
@@ -866,11 +867,11 @@ auto SchemaParser::parse_facade(Declarations& declarations, lispb::FormId const 
         declarations.range(identifier_list_or(fields, P::validation_dependencies));
     records.export_specifier[record_index] = parse_export_specifier(fields);
     records.bind_access[record_index] =
-        parse_facade_access(fields, P::bind_access, Access::public_);
+        parse_facade_access(fields, P::bind_access, cpp::Access::public_);
     records.method_access[record_index] =
-        parse_facade_access(fields, P::method_access, Access::public_);
+        parse_facade_access(fields, P::method_access, cpp::Access::public_);
     records.target_access[record_index] =
-        parse_facade_access(fields, P::target_access, Access::private_);
+        parse_facade_access(fields, P::target_access, cpp::Access::private_);
     records.friends[record_index] = declarations.range(text_id_list_or(fields, P::friends));
     records.friend_kind[record_index] = parse_facade_friend_kind(fields);
     records.definitions_in_source[record_index] = boolean_or(fields, P::definitions_in_source);
@@ -1889,17 +1890,18 @@ auto SchemaParser::parse_type_definition(lispb::FormId const form, TypeRegistry&
     ExternalScalarId semantics;
     auto& cpp_types{registry.cpp_types};
     auto const spelling{std::string{syntax_.text(fields.required(P::spelling), "type spelling")}};
-    std::vector<TypeDependencyId> dependencies;
+    std::vector<cpp::TypeDependencyId> dependencies;
     if (auto const header{optional_text(fields, P::header)}) {
         dependencies.push_back(cpp_types.dependency(spelling, *header));
     }
 
     auto const type{cpp_types.add(spelling, dependencies)};
     if (auto const pass_by{fields.optional(P::pass_by)}) {
-        cpp_types.set_parameter_passing(
-            type,
-            parse_keyword(
-                syntax_, *pass_by, "parameter passing", try_parse_serialized_parameter_passing));
+        cpp_types.set_parameter_passing(type,
+                                        parse_keyword(syntax_,
+                                                      *pass_by,
+                                                      "parameter passing",
+                                                      cpp::try_parse_serialized_parameter_passing));
     }
 
     for (auto const declaration : fields.declarations()) {

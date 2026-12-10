@@ -4,11 +4,11 @@
 
 #include <vector>
 
-namespace lispb::codegen::ir {
+namespace lispb::cpp::ir {
 
 struct RawLines {
     std::vector<Range> lines;
     std::vector<Range> dependencies;
 };
 
-} // namespace lispb::codegen::ir
+} // namespace lispb::cpp::ir

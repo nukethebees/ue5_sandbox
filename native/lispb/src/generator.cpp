@@ -89,7 +89,7 @@
 #include <utility>
 #include <vector>
 
-namespace lispb::codegen {
+namespace lispb::cpp {
 namespace {
 
 template <typename>
@@ -99,7 +99,7 @@ auto declaration_emission_order(Declarations const& store,
                                 ModuleHandle module,
                                 std::span<DeclarationHandle const> declarations,
                                 schema::TypeGraph const& graph,
-                                detail::CompleteDependencies const& complete)
+                                lispb::detail::CompleteDependencies const& complete)
     -> std::vector<std::size_t> {
     std::map<DeclarationHandle, std::size_t> indices;
     auto const count{declarations.size()};
@@ -152,7 +152,7 @@ class ModuleLowering : public CppIRBuilder {
         -> detail::DeclarationEmission {
         std::set<schema::TypeId> targets;
         for (auto const use : graph.type_uses()) {
-            auto const signature{detail::is_record_signature(use, graph)};
+            auto const signature{lispb::detail::is_record_signature(use, graph)};
             if (graph.module(use) == module &&
                 uses_forward_declaration(graph.target(use),
                                          graph,
@@ -343,7 +343,7 @@ auto lower_schema_module(CppIR& ir,
     detail::LoweringContext ctx{ir, store, manifest.types, graph, module_id};
     auto const module{module_id};
     switch (module.kind()) {
-        case lispb::codegen::ModuleKind::normal: {
+        case lispb::ModuleKind::normal: {
 
             auto const settings{store.normal_modules.settings[store.normal_modules.index(module)]};
             auto const decls{store.expanded_declarations(module)};
@@ -396,15 +396,15 @@ auto lower_schema_module(CppIR& ir,
                             }
                             return detail::lower_union(ctx, value);
                         }
-                        case lispb::codegen::DeclarationKind::soa: {
+                        case lispb::DeclarationKind::soa: {
 
                             return detail::lower_soa_declaration(ctx, value);
                         }
-                        case lispb::codegen::DeclarationKind::facade: {
+                        case lispb::DeclarationKind::facade: {
 
                             return detail::lower_facade(ctx, value);
                         }
-                        case lispb::codegen::DeclarationKind::enumeration: {
+                        case lispb::DeclarationKind::enumeration: {
                             return detail::lower_enum(ctx, value, settings);
                         }
                         case DeclarationKind::fixed_point:
@@ -433,7 +433,7 @@ auto lower_schema_module(CppIR& ir,
                           std::make_move_iterator(lowered.end()));
             break;
         }
-        case lispb::codegen::ModuleKind::settings: {
+        case lispb::ModuleKind::settings: {
 
             auto lowered{detail::lower_settings_module(ctx, module)};
             result.insert(result.end(),
@@ -441,7 +441,7 @@ auto lower_schema_module(CppIR& ir,
                           std::make_move_iterator(lowered.end()));
             break;
         }
-        case lispb::codegen::ModuleKind::umbrella: {
+        case lispb::ModuleKind::umbrella: {
 
             result.push_back(emitter.lower_umbrella(ctx, module));
             break;
@@ -516,4 +516,4 @@ auto render_modules(CppIR& ir, std::span<ModuleId const> modules) -> std::vector
     return render_files(ir, schema_files(ir, modules));
 }
 
-} // namespace lispb::codegen
+} // namespace lispb::cpp

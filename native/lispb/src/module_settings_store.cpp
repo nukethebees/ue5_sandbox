@@ -2,7 +2,7 @@
 
 #include <cassert>
 
-namespace lispb::codegen {
+namespace lispb {
 
 auto ModuleSettingsStore::index(ModuleSettingsId id) const -> std::uint32_t {
     auto const row{Indexing::offset(id)};

@@ -38,11 +38,11 @@
 namespace lispb::kernel {
 namespace {
 
-auto parameter_type(lispb::codegen::CppIR& cpp,
+auto parameter_type(lispb::cpp::CppIR& cpp,
                     Document const& document,
                     ExpandedVariantId const id,
                     std::size_t const index,
-                    bool const raw) -> lispb::codegen::CppTypeId {
+                    bool const raw) -> lispb::cpp::CppTypeId {
     auto const& expanded{document.expanded_variants};
     auto const type{standard_type(cpp.types, expanded.type(id))};
     if (expanded.storage(id)[index] == StorageKind::scalar) {
@@ -56,12 +56,12 @@ auto parameter_type(lispb::codegen::CppIR& cpp,
                                    {target ? type : cpp.types.decorate(type, "", " const")});
 }
 
-auto parameters(lispb::codegen::CppIR& cpp,
+auto parameters(lispb::cpp::CppIR& cpp,
                 Document const& document,
                 ExpandedVariantId const id,
-                bool const raw) -> std::vector<lispb::codegen::FunctionParameterId> {
+                bool const raw) -> std::vector<lispb::cpp::FunctionParameterId> {
     auto const& expanded{document.expanded_variants};
-    std::vector<lispb::codegen::FunctionParameterId> result;
+    std::vector<lispb::cpp::FunctionParameterId> result;
     auto const operation{expanded.operation(id)};
     auto const count{document.operations.operands(operation).size()};
     for (std::size_t index{}; index < count; ++index) {
@@ -85,12 +85,12 @@ auto parameters(lispb::codegen::CppIR& cpp,
     return result;
 }
 
-auto lower_expression(lispb::codegen::CppIR& cpp,
+auto lower_expression(lispb::cpp::CppIR& cpp,
                       ExpressionId const expression,
                       Document const& document,
                       ExpandedVariantId const id,
-                      lispb::codegen::CppTypeId const concrete_type,
-                      std::string_view const component) -> lispb::codegen::Expr {
+                      lispb::cpp::CppTypeId const concrete_type,
+                      std::string_view const component) -> lispb::cpp::Expr {
     auto const& expanded{document.expanded_variants};
     switch (expression.kind()) {
         case ExpressionKind::reference: {
@@ -117,7 +117,7 @@ auto lower_expression(lispb::codegen::CppIR& cpp,
                     return cpp.static_cast_expr(
                         concrete_type, cpp.literal(-static_cast<std::int64_t>(value.magnitude)));
                 }
-                return cpp.unary(lispb::codegen::UnaryOperator::negate,
+                return cpp.unary(lispb::cpp::UnaryOperator::negate,
                                  cpp.static_cast_expr(concrete_type, magnitude));
             }
             return cpp.static_cast_expr(concrete_type, magnitude);
@@ -138,10 +138,10 @@ auto lower_expression(lispb::codegen::CppIR& cpp,
             if (document.expressions.constant(expression) == ConstantKind::infinity) {
                 return infinity;
             }
-            return cpp.unary(lispb::codegen::UnaryOperator::negate, infinity);
+            return cpp.unary(lispb::cpp::UnaryOperator::negate, infinity);
         }
         case ExpressionKind::binary: {
-            using BinOp = lispb::codegen::BinaryOperator;
+            using BinOp = lispb::cpp::BinaryOperator;
             BinOp operation{};
             switch (document.expressions.operation(expression)) {
                 case BinaryOperator::add:
@@ -175,8 +175,8 @@ auto lower_expression(lispb::codegen::CppIR& cpp,
     std::unreachable();
 }
 
-auto raw_body(lispb::codegen::CppIR& cpp, Document const& document, ExpandedVariantId const id)
-    -> lispb::codegen::Nodes {
+auto raw_body(lispb::cpp::CppIR& cpp, Document const& document, ExpandedVariantId const id)
+    -> lispb::cpp::Nodes {
     auto const& expanded{document.expanded_variants};
     auto const operation{expanded.operation(id)};
     auto const concrete_type{standard_type(cpp.types, expanded.type(id))};
@@ -187,7 +187,7 @@ auto raw_body(lispb::codegen::CppIR& cpp, Document const& document, ExpandedVari
                             document.operand_index(expanded.operation(id),
                                                    *document.variants.target(expanded.variant(id))))
             : output_names(document, id)};
-    lispb::codegen::Nodes assignments;
+    lispb::cpp::Nodes assignments;
     auto const count{destinations.size()};
     for (std::size_t index{}; index < count; ++index) {
         auto const component{operation.kind() == OperationKind::component_map
@@ -204,22 +204,21 @@ auto raw_body(lispb::codegen::CppIR& cpp, Document const& document, ExpandedVari
     }
     auto const index{cpp.named("i")};
     auto const initializer{cpp.variable(cpp.types.std.size_t, "i")};
-    auto const condition{
-        cpp.binary(lispb::codegen::BinaryOperator::less, index, cpp.named("count"))};
-    auto const increment{cpp.unary(lispb::codegen::UnaryOperator::preincrement, index)};
+    auto const condition{cpp.binary(lispb::cpp::BinaryOperator::less, index, cpp.named("count"))};
+    auto const increment{cpp.unary(lispb::cpp::UnaryOperator::preincrement, index)};
     return {cpp.for_stmt(initializer, condition, increment, cpp.block(std::move(assignments)))};
 }
 
-auto member_call(lispb::codegen::CppIR& cpp,
+auto member_call(lispb::cpp::CppIR& cpp,
                  std::string_view const object,
-                 std::string_view const member) -> lispb::codegen::Expr {
+                 std::string_view const member) -> lispb::cpp::Expr {
     return cpp.member_call(cpp.named(object), member);
 }
 
-auto raw_arguments(lispb::codegen::CppIR& cpp, Document const& document, ExpandedVariantId const id)
-    -> std::vector<lispb::codegen::Syntax> {
+auto raw_arguments(lispb::cpp::CppIR& cpp, Document const& document, ExpandedVariantId const id)
+    -> std::vector<lispb::cpp::Syntax> {
     auto const& expanded{document.expanded_variants};
-    std::vector<lispb::codegen::Syntax> result;
+    std::vector<lispb::cpp::Syntax> result;
     auto const count{document.operations.operands(expanded.operation(id)).size()};
     for (std::size_t index{}; index < count; ++index) {
         for (auto const& name : operand_names(document, id, index)) {
@@ -237,31 +236,31 @@ auto raw_arguments(lispb::codegen::CppIR& cpp, Document const& document, Expande
     return result;
 }
 
-auto checked_condition(lispb::codegen::CppIR& cpp,
-                       lispb::codegen::Expr const condition,
-                       std::string const& detail_namespace) -> lispb::codegen::NodeId {
+auto checked_condition(lispb::cpp::CppIR& cpp,
+                       lispb::cpp::Expr const condition,
+                       std::string const& detail_namespace) -> lispb::cpp::NodeId {
     return cpp.expr_stmt(cpp.call(cpp.types.named(detail_namespace + "::require"), {condition}));
 }
 
-auto overlap_check(lispb::codegen::CppIR& cpp,
+auto overlap_check(lispb::cpp::CppIR& cpp,
                    std::string const& detail_namespace,
                    std::string const& lhs,
-                   std::string const& rhs) -> lispb::codegen::NodeId {
+                   std::string const& rhs) -> lispb::cpp::NodeId {
     auto const overlaps{cpp.call(cpp.types.named(detail_namespace + "::ranges_overlap"),
                                  {member_call(cpp, lhs, "data"),
                                   member_call(cpp, lhs, "size_bytes"),
                                   member_call(cpp, rhs, "data"),
                                   member_call(cpp, rhs, "size_bytes")})};
-    auto const condition{cpp.unary(lispb::codegen::UnaryOperator::logical_not, overlaps)};
+    auto const condition{cpp.unary(lispb::cpp::UnaryOperator::logical_not, overlaps)};
     return checked_condition(cpp, condition, detail_namespace);
 }
 
-auto public_body(lispb::codegen::CppIR& cpp,
+auto public_body(lispb::cpp::CppIR& cpp,
                  Document const& document,
                  ExpandedVariantId const id,
-                 std::string const& detail_namespace) -> lispb::codegen::Nodes {
+                 std::string const& detail_namespace) -> lispb::cpp::Nodes {
     auto const& expanded{document.expanded_variants};
-    lispb::codegen::Nodes output;
+    lispb::cpp::Nodes output;
     auto const source{count_source(document, id)};
     output.push_back(cpp.variable("auto const", "count", member_call(cpp, source, "size")));
     auto const arrays{array_names(document, id)};
@@ -269,7 +268,7 @@ auto public_body(lispb::codegen::CppIR& cpp,
         if (array == source) {
             continue;
         }
-        auto const condition{cpp.binary(lispb::codegen::BinaryOperator::equal,
+        auto const condition{cpp.binary(lispb::cpp::BinaryOperator::equal,
                                         member_call(cpp, array, "size"),
                                         cpp.named("count"))};
         output.push_back(checked_condition(cpp, condition, detail_namespace));
@@ -299,8 +298,8 @@ auto public_body(lispb::codegen::CppIR& cpp,
     return output;
 }
 
-auto overlap_helper(lispb::codegen::CppIR& cpp) -> lispb::codegen::NodeId {
-    using lispb::codegen::BinaryOperator;
+auto overlap_helper(lispb::cpp::CppIR& cpp) -> lispb::cpp::NodeId {
+    using lispb::cpp::BinaryOperator;
     auto const pointer_type{cpp.types.decorate(cpp.types.std.void_, "", " const* const")};
     auto const size_type{cpp.types.decorate(cpp.types.std.size_t, "", " const")};
     auto const address_type{cpp.types.std.uintptr_t};
@@ -308,7 +307,7 @@ auto overlap_helper(lispb::codegen::CppIR& cpp) -> lispb::codegen::NodeId {
     auto const rhs_size{cpp.named("rhs_size")};
     auto const lhs_address{cpp.named("lhs_address")};
     auto const rhs_address{cpp.named("rhs_address")};
-    lispb::codegen::FunctionDefinition const function{
+    lispb::cpp::FunctionDefinition const function{
         .name = cpp.name("ranges_overlap"),
         .return_type = cpp.types.std.bool_,
         .parameters = {cpp.parameter(pointer_type, "lhs"),
@@ -316,7 +315,7 @@ auto overlap_helper(lispb::codegen::CppIR& cpp) -> lispb::codegen::NodeId {
                        cpp.parameter(pointer_type, "rhs"),
                        cpp.parameter(size_type, "rhs_size")},
         .implementation =
-            {.kind = lispb::codegen::FunctionImplementationKind::body,
+            {.kind = lispb::cpp::FunctionImplementationKind::body,
              .body = {cpp.if_stmt(
                           cpp.binary(BinaryOperator::logical_or,
                                      cpp.binary(BinaryOperator::equal, lhs_size, cpp.literal(0)),
@@ -336,44 +335,44 @@ auto overlap_helper(lispb::codegen::CppIR& cpp) -> lispb::codegen::NodeId {
                           cpp.binary(BinaryOperator::less,
                                      cpp.binary(BinaryOperator::subtract, lhs_address, rhs_address),
                                      rhs_size)))}},
-        .exception_specification = {.kind = lispb::codegen::FunctionExceptionKind::noexcept_}};
+        .exception_specification = {.kind = lispb::cpp::FunctionExceptionKind::noexcept_}};
     return cpp.definition(cpp.add_function(function));
 }
 
 }
 
-auto lower_module(lispb::codegen::CppIR& cpp,
+auto lower_module(lispb::cpp::CppIR& cpp,
                   ModuleId const module,
                   EmissionId const emission,
-                  Document const& document) -> lispb::codegen::ModuleId {
+                  Document const& document) -> lispb::cpp::ModuleId {
     auto const& expanded{document.expanded_variants};
     auto const cpp_namespace{document.emissions.cpp_namespace(emission)};
     auto const detail_namespace{document.text(document.modules.name(module)) + "_detail"};
     auto const void_type{cpp.types.std.void_};
-    lispb::codegen::Nodes declarations;
-    lispb::codegen::Nodes definitions;
-    lispb::codegen::Nodes implementation;
-    lispb::codegen::FunctionFlags invariant_flags;
+    lispb::cpp::Nodes declarations;
+    lispb::cpp::Nodes definitions;
+    lispb::cpp::Nodes implementation;
+    lispb::cpp::FunctionFlags invariant_flags;
     invariant_flags.set_is_noreturn(true);
-    lispb::codegen::FunctionDefinition const invariant_failed{
+    lispb::cpp::FunctionDefinition const invariant_failed{
         .name = cpp.name("invariant_failed"),
         .return_type = void_type,
-        .implementation = {.kind = lispb::codegen::FunctionImplementationKind::body,
+        .implementation = {.kind = lispb::cpp::FunctionImplementationKind::body,
                            .body = {cpp.expr_stmt(cpp.call(cpp.types.std.abort))}},
-        .exception_specification = {.kind = lispb::codegen::FunctionExceptionKind::noexcept_},
+        .exception_specification = {.kind = lispb::cpp::FunctionExceptionKind::noexcept_},
         .flags = invariant_flags};
     implementation.push_back(cpp.definition(cpp.add_function(invariant_failed)));
-    lispb::codegen::FunctionDefinition const require{
+    lispb::cpp::FunctionDefinition const require{
         .name = cpp.name("require"),
         .return_type = cpp.types.std.void_,
         .parameters = {cpp.parameter(cpp.types.decorate(cpp.types.std.bool_, "", " const"),
                                      "condition")},
         .implementation =
-            {.kind = lispb::codegen::FunctionImplementationKind::body,
+            {.kind = lispb::cpp::FunctionImplementationKind::body,
              .body = {cpp.if_stmt(
-                 cpp.unary(lispb::codegen::UnaryOperator::logical_not, cpp.named("condition")),
+                 cpp.unary(lispb::cpp::UnaryOperator::logical_not, cpp.named("condition")),
                  cpp.block({cpp.expr_stmt(cpp.call(cpp.name("invariant_failed"), {}))}))}},
-        .exception_specification = {.kind = lispb::codegen::FunctionExceptionKind::noexcept_}};
+        .exception_specification = {.kind = lispb::cpp::FunctionExceptionKind::noexcept_}};
     implementation.push_back(cpp.definition(cpp.add_function(require)));
     implementation.push_back(overlap_helper(cpp));
 
@@ -381,48 +380,46 @@ auto lower_module(lispb::codegen::CppIR& cpp,
     auto const end{range.offset + range.count};
     for (auto variant_index{range.offset}; variant_index < end; ++variant_index) {
         auto const id{ExpandedVariantId{variant_index}};
-        lispb::codegen::FunctionDefinition const raw_function{
+        lispb::cpp::FunctionDefinition const raw_function{
             .name = cpp.name(raw_name(document, id)),
             .return_type = void_type,
             .parameters = parameters(cpp, document, id, true),
-            .implementation = {.kind = lispb::codegen::FunctionImplementationKind::body,
+            .implementation = {.kind = lispb::cpp::FunctionImplementationKind::body,
                                .body = raw_body(cpp, document, id)},
-            .exception_specification = {.kind = lispb::codegen::FunctionExceptionKind::noexcept_}};
+            .exception_specification = {.kind = lispb::cpp::FunctionExceptionKind::noexcept_}};
         implementation.push_back(cpp.definition(cpp.add_function(raw_function)));
 
         auto function_parameters{parameters(cpp, document, id, false)};
-        lispb::codegen::FunctionDefinition const function{
+        lispb::cpp::FunctionDefinition const function{
             .name = cpp.name(document.variants.name(expanded.variant(id))),
             .return_type = void_type,
             .parameters = std::move(function_parameters),
-            .implementation = {.kind = lispb::codegen::FunctionImplementationKind::body,
+            .implementation = {.kind = lispb::cpp::FunctionImplementationKind::body,
                                .body = public_body(cpp, document, id, detail_namespace)},
-            .exception_specification = {.kind = lispb::codegen::FunctionExceptionKind::noexcept_}};
+            .exception_specification = {.kind = lispb::cpp::FunctionExceptionKind::noexcept_}};
         auto const published{cpp.add_function(function)};
         declarations.push_back(cpp.declaration(published));
         definitions.push_back(cpp.definition(published));
     }
 
-    lispb::codegen::NodeListBuilder header_nodes{cpp};
+    lispb::cpp::NodeListBuilder header_nodes{cpp};
     header_nodes.add(cpp.include_dependencies(), 2);
     header_nodes.add(cpp.namespace_node(cpp_namespace, declarations));
-    auto const header{
-        cpp.files.add({.path = document.emissions.header(emission),
-                       .nodes = header_nodes.build(),
-                       .flags = lispb::codegen::CppFileDefinition::formatted_header})};
+    auto const header{cpp.files.add({.path = document.emissions.header(emission),
+                                     .nodes = header_nodes.build(),
+                                     .flags = lispb::cpp::CppFileDefinition::formatted_header})};
 
-    lispb::codegen::NodeListBuilder source_nodes{cpp};
-    source_nodes.add(cpp.include(document.emissions.header_include(emission),
-                                 lispb::codegen::IncludeStyle::quoted),
-                     2);
+    lispb::cpp::NodeListBuilder source_nodes{cpp};
+    source_nodes.add(
+        cpp.include(document.emissions.header_include(emission), lispb::cpp::IncludeStyle::quoted),
+        2);
     source_nodes.add(cpp.include_dependencies());
     source_nodes.new_lines(2)
         .add(cpp.namespace_node(cpp.strings.intern(detail_namespace), implementation), 2)
         .add(cpp.namespace_node(cpp_namespace, definitions));
-    auto const source{
-        cpp.files.add({.path = document.emissions.source(emission),
-                       .nodes = source_nodes.build(),
-                       .flags = lispb::codegen::CppFileDefinition::formatted_source})};
+    auto const source{cpp.files.add({.path = document.emissions.source(emission),
+                                     .nodes = source_nodes.build(),
+                                     .flags = lispb::cpp::CppFileDefinition::formatted_source})};
     return cpp.modules.append(document.modules.name(module), header, source);
 }
 

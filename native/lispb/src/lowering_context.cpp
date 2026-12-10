@@ -14,7 +14,7 @@
 #include <optional>
 #include <string>
 
-namespace lispb::codegen::detail {
+namespace lispb::cpp::detail {
 
 auto LoweringContext::resolve(TypeRefId reference) const -> CppTypeId {
     auto const occurrence{semantic.resolved(module, reference)};

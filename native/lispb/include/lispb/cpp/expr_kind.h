@@ -8,7 +8,7 @@
 
 #include <cstddef>
 #include <cstdint>
-namespace lispb::codegen {
+namespace lispb::cpp {
 using ExprKindUnderlying = std::uint8_t;
 
 // Logical bit width: 5.
@@ -43,17 +43,17 @@ enum class ExprKind : ExprKindUnderlying {
     symbol_reference,
 };
 
-} // namespace lispb::codegen
+} // namespace lispb::cpp
 
 namespace ioj {
 template <>
-inline constexpr MinMax<lispb::codegen::ExprKind> enum_range<lispb::codegen::ExprKind>{
-    lispb::codegen::ExprKind::invalid,
-    lispb::codegen::ExprKind::symbol_reference,
+inline constexpr MinMax<lispb::cpp::ExprKind> enum_range<lispb::cpp::ExprKind>{
+    lispb::cpp::ExprKind::invalid,
+    lispb::cpp::ExprKind::symbol_reference,
 };
 
 template <>
-[[nodiscard]] constexpr auto enum_count<lispb::codegen::ExprKind>() noexcept -> std::size_t {
+[[nodiscard]] constexpr auto enum_count<lispb::cpp::ExprKind>() noexcept -> std::size_t {
     return 28ULL;
 }
 } // namespace ioj

@@ -7,7 +7,7 @@
 #include <optional>
 #include <string_view>
 
-namespace lispb::codegen {
+namespace lispb {
 
 struct TypeRegistry {
     explicit TypeRegistry(RegisteredTypes& storage)
@@ -23,11 +23,11 @@ struct TypeRegistry {
     auto find(std::string_view name) const -> std::optional<RegisteredTypeId>;
     auto find(StringId name) const -> std::optional<RegisteredTypeId>;
     auto bind(StringId name, RegisteredTypeId type) -> bool;
-    auto add(std::string_view name, CppTypeId type, ExternalScalarId scalar = {}) -> bool;
-    auto add(StringId name, CppTypeId type, ExternalScalarId scalar = {}) -> bool;
+    auto add(std::string_view name, cpp::CppTypeId type, ExternalScalarId scalar = {}) -> bool;
+    auto add(StringId name, cpp::CppTypeId type, ExternalScalarId scalar = {}) -> bool;
     void clear();
 
-    CppTypes& cpp_types;
+    cpp::CppTypes& cpp_types;
     Declarations& declarations;
     RegisteredTypes& registered;
     std::map<StringId, RegisteredTypeId> entries;

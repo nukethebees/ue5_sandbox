@@ -6,7 +6,7 @@
 
 #include <vector>
 
-namespace lispb::codegen::ir {
+namespace lispb::cpp::ir {
 
 struct ForStmts {
     std::vector<NodeId> initializer;
@@ -15,4 +15,4 @@ struct ForStmts {
     std::vector<Range> children;
 };
 
-} // namespace lispb::codegen::ir
+} // namespace lispb::cpp::ir

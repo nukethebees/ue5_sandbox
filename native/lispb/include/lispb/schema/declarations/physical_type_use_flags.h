@@ -8,7 +8,7 @@
 #include <compare>
 #include <cstdint>
 
-namespace lispb::codegen {
+namespace lispb {
 struct PhysicalTypeUseFlags;
 
 namespace detail {
@@ -53,4 +53,4 @@ struct PhysicalTypeUseFlags : detail::PhysicalTypeUseFlagsBase {
 };
 
 static_assert(ioj::valid_packed_value_layout<PhysicalTypeUseFlags>());
-} // namespace lispb::codegen
+} // namespace lispb

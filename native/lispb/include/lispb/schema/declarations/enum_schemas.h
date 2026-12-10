@@ -14,7 +14,7 @@
 #include <cstdint>
 #include <optional>
 
-namespace lispb::codegen {
+namespace lispb {
 
 struct EnumSchemas {
     using Indexing = TaggedIndex<DeclarationHandle, DeclarationKind::enumeration>;

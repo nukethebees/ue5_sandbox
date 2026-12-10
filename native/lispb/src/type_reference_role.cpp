@@ -8,7 +8,7 @@
 #include <iterator>
 #include <string>
 
-namespace lispb::codegen {
+namespace lispb {
 
 auto type_reference_role_text(Strings const& strings, TypeReferenceRole const& role)
     -> std::string {
@@ -92,4 +92,4 @@ auto type_reference_role_text(Strings const& strings, TypeReferenceRole const& r
     return result;
 }
 
-} // namespace lispb::codegen
+} // namespace lispb

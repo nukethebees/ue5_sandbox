@@ -6,7 +6,7 @@
 #include <compare>
 #include <cstdint>
 
-namespace lispb::codegen {
+namespace lispb {
 
 struct DeclarationHandle {
     static constexpr std::uint32_t index_mask{0x00ffffffu};
@@ -23,4 +23,4 @@ struct DeclarationHandle {
     auto operator<=>(DeclarationHandle const&) const = default;
 };
 
-} // namespace lispb::codegen
+} // namespace lispb

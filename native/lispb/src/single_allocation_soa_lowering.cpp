@@ -15,7 +15,7 @@
 #include <format>
 #include <string>
 
-namespace lispb::codegen::detail {
+namespace lispb::cpp::detail {
 namespace {
 
 class SingleAllocationLowering : public CppIRBuilder {
@@ -69,4 +69,4 @@ auto lower_single_allocation(LoweringContext& ctx, DeclarationHandle schema) -> 
     return SingleAllocationLowering{ctx.ir}.lower_single_allocation(ctx, schema);
 }
 
-} // namespace lispb::codegen::detail
+} // namespace lispb::cpp::detail

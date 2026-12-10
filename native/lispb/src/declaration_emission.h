@@ -6,7 +6,7 @@
 
 #include <vector>
 
-namespace lispb::codegen::detail {
+namespace lispb::cpp::detail {
 
 #ifdef IOJ_NATIVE_POLICY_ACTIVE
 #pragma clang diagnostic push

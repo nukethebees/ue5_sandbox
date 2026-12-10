@@ -2,7 +2,7 @@
 
 #include <lispb/schema/declarations/indices.h>
 
-namespace lispb::codegen {
+namespace lispb {
 
 struct CppProjection {
     TypeRefId storage;

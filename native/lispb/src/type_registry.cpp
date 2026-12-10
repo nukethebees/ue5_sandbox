@@ -11,7 +11,7 @@
 #include <string>
 #include <utility>
 
-namespace lispb::codegen {
+namespace lispb {
 
 auto TypeRegistry::operator=(TypeRegistry const& other) -> TypeRegistry& {
     assert(&registered == &other.registered);
@@ -34,12 +34,13 @@ auto TypeRegistry::bind(StringId const name, RegisteredTypeId const type) -> boo
     return entries.emplace(name, type).second;
 }
 auto TypeRegistry::add(std::string_view const name,
-                       CppTypeId const type,
+                       cpp::CppTypeId const type,
                        ExternalScalarId const scalar) -> bool {
     return add(cpp_types.strings().intern(name), type, scalar);
 }
-auto TypeRegistry::add(StringId const name, CppTypeId const type, ExternalScalarId const scalar)
-    -> bool {
+auto TypeRegistry::add(StringId const name,
+                       cpp::CppTypeId const type,
+                       ExternalScalarId const scalar) -> bool {
     if (entries.contains(name)) {
         return false;
     }
@@ -69,4 +70,4 @@ auto external_scalar_schema(TypeRegistry const& types, std::string_view const sp
     return result;
 }
 
-} // namespace lispb::codegen
+} // namespace lispb

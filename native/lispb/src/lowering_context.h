@@ -14,13 +14,15 @@ namespace lispb::schema {
 class TypeGraph;
 }
 
-namespace lispb::codegen {
+namespace lispb::cpp {
 class CppIR;
+}
+namespace lispb {
 class Declarations;
 struct TypeRegistry;
 }
 
-namespace lispb::codegen::detail {
+namespace lispb::cpp::detail {
 
 struct LoweringContext {
     CppIR& ir;
@@ -37,4 +39,4 @@ struct LoweringContext {
     auto optional_text(std::optional<StringId> value) const -> std::optional<std::string>;
 };
 
-} // namespace lispb::codegen::detail
+} // namespace lispb::cpp::detail

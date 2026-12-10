@@ -49,18 +49,18 @@ auto pascal_case(std::string_view const name) -> std::string {
     return result;
 }
 
-auto span_argument(lispb::codegen::CppIR& cpp,
-                   lispb::codegen::CppTypeId const type,
-                   lispb::StringId const name) -> lispb::codegen::Expr {
+auto span_argument(lispb::cpp::CppIR& cpp,
+                   lispb::cpp::CppTypeId const type,
+                   lispb::StringId const name) -> lispb::cpp::Expr {
     auto const data{cpp.member_call(cpp.named(name), "data")};
     return cpp.init_list({data, cpp.named("Count")},
                          cpp.types.template_type(cpp.types.std.span, {type}));
 }
 
-auto test_argument(lispb::codegen::CppIR& cpp,
+auto test_argument(lispb::cpp::CppIR& cpp,
                    Document const& document,
                    ExpandedVariantId const id,
-                   std::size_t const operand_index) -> lispb::codegen::Expr {
+                   std::size_t const operand_index) -> lispb::cpp::Expr {
     auto const& expanded{document.expanded_variants};
     auto const name{document.operands.name(
         document.operations.operands(expanded.operation(id))[operand_index])};
@@ -74,11 +74,10 @@ auto test_argument(lispb::codegen::CppIR& cpp,
         name);
 }
 
-auto test_arguments(lispb::codegen::CppIR& cpp,
-                    Document const& document,
-                    ExpandedVariantId const id) -> std::vector<lispb::codegen::Syntax> {
+auto test_arguments(lispb::cpp::CppIR& cpp, Document const& document, ExpandedVariantId const id)
+    -> std::vector<lispb::cpp::Syntax> {
     auto const& expanded{document.expanded_variants};
-    std::vector<lispb::codegen::Syntax> result;
+    std::vector<lispb::cpp::Syntax> result;
     for (std::size_t index{}; index < document.operations.operands(expanded.operation(id)).size();
          ++index) {
         result.push_back(test_argument(cpp, document, id, index));
@@ -91,9 +90,8 @@ auto test_arguments(lispb::codegen::CppIR& cpp,
     return result;
 }
 
-auto reference_expression(lispb::codegen::CppIR& cpp,
-                          lispb::codegen::CppTypeId const type,
-                          double value) -> lispb::codegen::Expr {
+auto reference_expression(lispb::cpp::CppIR& cpp, lispb::cpp::CppTypeId const type, double value)
+    -> lispb::cpp::Expr {
     if (type == cpp.types.std.i32) {
         return cpp.literal(static_cast<std::int32_t>(value));
     }
@@ -107,10 +105,10 @@ auto reference_expression(lispb::codegen::CppIR& cpp,
     return cpp.literal(value);
 }
 
-auto array_initializer(lispb::codegen::CppIR& cpp,
-                       lispb::codegen::CppTypeId const type,
-                       std::vector<double> const& values) -> lispb::codegen::Syntax {
-    std::vector<lispb::codegen::Syntax> elements;
+auto array_initializer(lispb::cpp::CppIR& cpp,
+                       lispb::cpp::CppTypeId const type,
+                       std::vector<double> const& values) -> lispb::cpp::Syntax {
+    std::vector<lispb::cpp::Syntax> elements;
     elements.reserve(values.size());
     for (auto const& value : values) {
         elements.push_back(reference_expression(cpp, type, value));
@@ -119,17 +117,17 @@ auto array_initializer(lispb::codegen::CppIR& cpp,
 }
 
 struct FixtureArray {
-    lispb::codegen::CppTypeId type;
+    lispb::cpp::CppTypeId type;
     lispb::StringId name;
-    lispb::codegen::CppTypeId symbol;
+    lispb::cpp::CppTypeId symbol;
     std::vector<double> const* values;
 };
 
-auto fixture_array(lispb::codegen::CppIR& cpp,
+auto fixture_array(lispb::cpp::CppIR& cpp,
                    std::vector<FixtureArray>& arrays,
                    std::string_view const suite,
-                   lispb::codegen::CppTypeId const type,
-                   std::vector<double> const& values) -> lispb::codegen::Expr {
+                   lispb::cpp::CppTypeId const type,
+                   std::vector<double> const& values) -> lispb::cpp::Expr {
     // Share identical NaNs while keeping positive and negative zero distinct.
     auto const same_value = [](double a, double b) { return std::strong_order(a, b) == 0; };
     for (auto const& array : arrays) {
@@ -140,13 +138,13 @@ auto fixture_array(lispb::codegen::CppIR& cpp,
 
     auto const name{"fixture_values_" + std::to_string(arrays.size())};
     auto const symbol{
-        cpp.types.named(std::format("{}::{}", suite, name), lispb::codegen::NameOrigin::global)};
+        cpp.types.named(std::format("{}::{}", suite, name), lispb::cpp::NameOrigin::global)};
     arrays.push_back({type, cpp.strings.intern(name), symbol, &values});
     return cpp.dependent_reference(cpp.type_reference(symbol));
 }
 
-void append_case(lispb::codegen::CppIR& cpp,
-                 lispb::codegen::Nodes& output,
+void append_case(lispb::cpp::CppIR& cpp,
+                 lispb::cpp::Nodes& output,
                  std::vector<FixtureArray>& arrays,
                  std::string_view const suite,
                  EmissionId const emission,
@@ -197,11 +195,11 @@ void append_case(lispb::codegen::CppIR& cpp,
         cpp.types.named(std::format("{}::{}",
                                     document.text(document.emissions.cpp_namespace(emission)),
                                     document.text(document.variants.name(expanded.variant(id)))),
-                        lispb::codegen::NameOrigin::global))};
+                        lispb::cpp::NameOrigin::global))};
     body.push_back(cpp.expr_stmt(cpp.call(function, test_arguments(cpp, document, id))));
 
-    auto expect_result{cpp.type_reference(cpp.types.named(std::string{suite} + "::expect_result",
-                                                          lispb::codegen::NameOrigin::global))};
+    auto expect_result{cpp.type_reference(
+        cpp.types.named(std::string{suite} + "::expect_result", lispb::cpp::NameOrigin::global))};
     body.push_back(cpp.expr_stmt(cpp.call(expect_result,
                                           {cpp.member_call(cpp.named(destination), "data"),
                                            cpp.member_call(cpp.named("expected"), "data"),
@@ -212,19 +210,18 @@ void append_case(lispb::codegen::CppIR& cpp,
 
 }
 
-auto lower_standard_tests(lispb::codegen::CppIR& cpp,
+auto lower_standard_tests(lispb::cpp::CppIR& cpp,
                           EmissionId const emission,
                           ModuleId const module,
                           Document const& document,
                           std::span<ReferenceFixture const> const fixtures)
-    -> lispb::codegen::CppFileId {
-    lispb::codegen::NodeListBuilder file_nodes{cpp};
+    -> lispb::cpp::CppFileId {
+    lispb::cpp::NodeListBuilder file_nodes{cpp};
     file_nodes
         .add(cpp.include(document.emissions.header_include(emission),
-                         lispb::codegen::IncludeStyle::quoted),
+                         lispb::cpp::IncludeStyle::quoted),
              2)
-        .add(cpp.include(cpp.strings.intern("gtest/gtest.h"), lispb::codegen::IncludeStyle::system),
-             2);
+        .add(cpp.include(cpp.strings.intern("gtest/gtest.h"), lispb::cpp::IncludeStyle::system), 2);
     file_nodes.add(cpp.include_dependencies(), 2);
     auto const suite{"Generated" + pascal_case(document.text(document.modules.name(module)))};
     auto const namespace_name{suite + "Tests"};
@@ -247,11 +244,11 @@ auto lower_standard_tests(lispb::codegen::CppIR& cpp,
                     cpp.block({cpp.macro_statement(cpp.name("EXPECT_TRUE"),
                                                    {cpp.call(cpp.types.std.isnan, {actual})})}),
                     cpp.block({infinite}))};
-    lispb::codegen::FunctionDefinition const expect_value{
+    lispb::cpp::FunctionDefinition const expect_value{
         .name = cpp.name("expect_value"),
         .return_type = cpp.types.std.void_,
         .parameters = {cpp.parameter("T const", "actual"), cpp.parameter("T const", "expected")},
-        .implementation = {.kind = lispb::codegen::FunctionImplementationKind::body,
+        .implementation = {.kind = lispb::cpp::FunctionImplementationKind::body,
                            .body = {cpp.if_stmt(
                                cpp.reference(cpp.template_id(cpp.type_reference(
                                                                  cpp.types.std.is_floating_point_v),
@@ -260,24 +257,23 @@ auto lower_standard_tests(lispb::codegen::CppIR& cpp,
                                cpp.block({nan}),
                                cpp.block({equal}),
                                true)}},
-        .flags = lispb::codegen::FunctionDefinition::header_definition,
+        .flags = lispb::cpp::FunctionDefinition::header_definition,
         .template_declaration =
             cpp.template_declaration({cpp.type_template_parameter(cpp.strings.intern("T"))})};
     auto const index{cpp.named("i")};
-    auto const untouched_bytes{
-        cpp.binary(lispb::codegen::BinaryOperator::multiply,
-                   cpp.parenthesized(cpp.binary(lispb::codegen::BinaryOperator::subtract,
-                                                cpp.named("storage_count"),
-                                                cpp.named("count"))),
-                   cpp.sizeof_type(cpp.types.intern("T")))};
+    auto const untouched_bytes{cpp.binary(
+        lispb::cpp::BinaryOperator::multiply,
+        cpp.parenthesized(cpp.binary(
+            lispb::cpp::BinaryOperator::subtract, cpp.named("storage_count"), cpp.named("count"))),
+        cpp.sizeof_type(cpp.types.intern("T")))};
     auto const untouched_comparison{cpp.call(
         cpp.types.std.memcmp,
-        {cpp.binary(lispb::codegen::BinaryOperator::add, cpp.named("actual"), cpp.named("count")),
-         cpp.binary(lispb::codegen::BinaryOperator::add, cpp.named("before"), cpp.named("count")),
+        {cpp.binary(lispb::cpp::BinaryOperator::add, cpp.named("actual"), cpp.named("count")),
+         cpp.binary(lispb::cpp::BinaryOperator::add, cpp.named("before"), cpp.named("count")),
          untouched_bytes})};
     auto const check_untouched_storage{
         cpp.macro_statement(cpp.name("EXPECT_EQ"), {untouched_comparison, cpp.literal(0)})};
-    lispb::codegen::FunctionDefinition const expect_result{
+    lispb::cpp::FunctionDefinition const expect_result{
         .name = cpp.name("expect_result"),
         .return_type = cpp.types.std.void_,
         .parameters = {cpp.parameter("T const*", "actual"),
@@ -288,33 +284,31 @@ auto lower_standard_tests(lispb::codegen::CppIR& cpp,
                        cpp.parameter(cpp.types.decorate(cpp.types.std.size_t, "", " const"),
                                      "storage_count")},
         .implementation =
-            {.kind = lispb::codegen::FunctionImplementationKind::body,
+            {.kind = lispb::cpp::FunctionImplementationKind::body,
              .body = {cpp.for_stmt(
                           cpp.variable(cpp.types.std.size_t, "i"),
-                          cpp.binary(
-                              lispb::codegen::BinaryOperator::less, index, cpp.named("count")),
-                          cpp.unary(lispb::codegen::UnaryOperator::preincrement, index),
+                          cpp.binary(lispb::cpp::BinaryOperator::less, index, cpp.named("count")),
+                          cpp.unary(lispb::cpp::UnaryOperator::preincrement, index),
                           cpp.block({cpp.macro_statement(cpp.name("SCOPED_TRACE"), {index}),
                                      cpp.expr_stmt(cpp.call(
                                          cpp.name("expect_value"),
                                          {cpp.subscript(cpp.named("actual"), index),
                                           cpp.subscript(cpp.named("expected"), index)}))})),
                       check_untouched_storage}},
-        .flags = lispb::codegen::FunctionDefinition::header_definition,
+        .flags = lispb::cpp::FunctionDefinition::header_definition,
         .template_declaration =
             cpp.template_declaration({cpp.type_template_parameter(cpp.strings.intern("T"))})};
-    lispb::codegen::Nodes cases;
-    lispb::codegen::Nodes counts;
+    lispb::cpp::Nodes cases;
+    lispb::cpp::Nodes counts;
     for (auto const count : {0, 1, 7, 8, 9, 31}) {
         counts.push_back(cpp.expr_stmt(cpp.call(cpp.name("check"), {cpp.literal(count)})));
     }
-    lispb::codegen::FunctionDefinition const check_counts{
+    lispb::cpp::FunctionDefinition const check_counts{
         .name = cpp.name("check_counts"),
         .return_type = cpp.types.std.void_,
         .parameters = {cpp.parameter("auto const&", "check")},
-        .implementation = {.kind = lispb::codegen::FunctionImplementationKind::body,
-                           .body = counts},
-        .flags = lispb::codegen::FunctionDefinition::header_definition};
+        .implementation = {.kind = lispb::cpp::FunctionImplementationKind::body, .body = counts},
+        .flags = lispb::cpp::FunctionDefinition::header_definition};
     std::vector<FixtureArray> arrays;
     auto const range{document.modules.expanded_variants(module)};
     assert(fixtures.size() == range.count);
@@ -322,8 +316,7 @@ auto lower_standard_tests(lispb::codegen::CppIR& cpp,
     for (auto variant_index{range.offset}; variant_index < end; ++variant_index) {
         auto const id{ExpandedVariantId{variant_index}};
         auto const name{raw_name(document, id)};
-        lispb::codegen::Nodes body{
-            cpp.macro_statement(cpp.name("SCOPED_TRACE"), {cpp.named("Count")})};
+        lispb::cpp::Nodes body{cpp.macro_statement(cpp.name("SCOPED_TRACE"), {cpp.named("Count")})};
         append_case(cpp,
                     body,
                     arrays,
@@ -339,12 +332,12 @@ auto lower_standard_tests(lispb::codegen::CppIR& cpp,
             cpp.block({cpp.expr_stmt(cpp.call(cpp.name("check_counts"), {check}))})));
         cases.push_back(cpp.lines(2));
     }
-    lispb::codegen::Nodes declarations{cpp.header_function(cpp.add_function(expect_value)),
-                                       cpp.lines(2),
-                                       cpp.header_function(cpp.add_function(expect_result)),
-                                       cpp.lines(2),
-                                       cpp.header_function(cpp.add_function(check_counts)),
-                                       cpp.lines(2)};
+    lispb::cpp::Nodes declarations{cpp.header_function(cpp.add_function(expect_value)),
+                                   cpp.lines(2),
+                                   cpp.header_function(cpp.add_function(expect_result)),
+                                   cpp.lines(2),
+                                   cpp.header_function(cpp.add_function(check_counts)),
+                                   cpp.lines(2)};
     for (auto const& array : arrays) {
         declarations.push_back(
             cpp.variable(cpp.types.template_type(
@@ -352,14 +345,14 @@ auto lower_standard_tests(lispb::codegen::CppIR& cpp,
                              {array.type, cpp.types.intern(std::to_string(array.values->size()))}),
                          cpp.named(array.name),
                          array_initializer(cpp, array.type, *array.values),
-                         {.flags = lispb::codegen::VariableOptions::inline_constexpr}));
+                         {.flags = lispb::cpp::VariableOptions::inline_constexpr}));
         declarations.push_back(cpp.lines(2));
     }
     declarations.insert(declarations.end(), cases.begin(), cases.end());
     file_nodes.add(cpp.namespace_node(cpp.strings.intern(namespace_name), declarations));
     auto const file{cpp.files.add({.path = *document.emissions.tests(emission),
                                    .nodes = file_nodes.build(),
-                                   .flags = lispb::codegen::CppFileDefinition::formatted_source})};
+                                   .flags = lispb::cpp::CppFileDefinition::formatted_source})};
     return file;
 }
 

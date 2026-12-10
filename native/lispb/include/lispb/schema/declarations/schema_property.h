@@ -10,7 +10,7 @@
 #include <array>
 #include <cstdint>
 
-namespace lispb::codegen {
+namespace lispb {
 using SchemaPropertyUnderlying = std::uint8_t;
 
 // Logical bit width: 7.
@@ -138,17 +138,17 @@ enum class SchemaProperty : SchemaPropertyUnderlying {
 
 using ioj::to_serialized_string;
 
-} // namespace lispb::codegen
+} // namespace lispb
 
 namespace ioj {
 template <>
-inline constexpr MinMax<lispb::codegen::SchemaProperty> enum_range<lispb::codegen::SchemaProperty>{
-    lispb::codegen::SchemaProperty::append_columns,
-    lispb::codegen::SchemaProperty::ordering,
+inline constexpr MinMax<lispb::SchemaProperty> enum_range<lispb::SchemaProperty>{
+    lispb::SchemaProperty::append_columns,
+    lispb::SchemaProperty::ordering,
 };
 
 template <>
-inline constexpr auto enum_strings<lispb::codegen::SchemaProperty, Serialized>{
+inline constexpr auto enum_strings<lispb::SchemaProperty, Serialized>{
     PackedStrings{
         "append-columns\000availability-provider\000bias\000bind-access\000bit-order\000bit-"
         "width\000bits\000body\000byte-order\000category\000case\000enum-"

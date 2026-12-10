@@ -7,7 +7,7 @@
 
 #include <vector>
 
-namespace lispb::codegen::ir {
+namespace lispb::cpp::ir {
 
 struct ConstexprMembers {
     std::vector<CppTypeId> type;

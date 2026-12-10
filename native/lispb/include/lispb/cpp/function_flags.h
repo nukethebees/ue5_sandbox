@@ -8,7 +8,7 @@
 #include <compare>
 #include <cstdint>
 
-namespace lispb::codegen {
+namespace lispb::cpp {
 struct FunctionFlags;
 
 namespace detail {
@@ -89,4 +89,4 @@ struct FunctionFlags : detail::FunctionFlagsBase {
 };
 
 static_assert(ioj::valid_packed_value_layout<FunctionFlags>());
-} // namespace lispb::codegen
+} // namespace lispb::cpp

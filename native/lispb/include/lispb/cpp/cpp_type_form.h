@@ -1,5 +1,5 @@
 #pragma once
 
-namespace lispb::codegen {
+namespace lispb::cpp {
 enum class CppTypeForm { raw, named, composed, decltype_, template_id, nested, closure };
 }

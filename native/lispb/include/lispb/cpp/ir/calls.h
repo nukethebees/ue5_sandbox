@@ -5,11 +5,11 @@
 
 #include <vector>
 
-namespace lispb::codegen::ir {
+namespace lispb::cpp::ir {
 
 struct Calls {
     std::vector<Syntax> callee;
     std::vector<Range> arguments;
 };
 
-} // namespace lispb::codegen::ir
+} // namespace lispb::cpp::ir

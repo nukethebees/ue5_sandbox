@@ -12,7 +12,7 @@
 #include <cstdint>
 #include <optional>
 
-namespace lispb::codegen {
+namespace lispb {
 
 struct IntegerScalarSchemas {
     using Indexing = TaggedIndex<DeclarationHandle, DeclarationKind::integer_scalar>;

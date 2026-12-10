@@ -9,7 +9,7 @@
 #include <cstdint>
 #include <optional>
 
-namespace lispb::codegen {
+namespace lispb {
 
 struct MiniFloatSchemas {
     using Indexing = TaggedIndex<DeclarationHandle, DeclarationKind::mini_float>;

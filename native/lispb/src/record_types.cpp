@@ -7,11 +7,11 @@ namespace lispb::schema {
 auto RecordTypes::append() -> TypeDefinitionId {
     auto const row{static_cast<std::uint32_t>(members.size())};
     members.push_back({});
-    layout.push_back(codegen::LayoutKind::native);
+    layout.push_back(lispb::LayoutKind::native);
     bits.emplace_back();
     storage_type.emplace_back();
     invalid_raw_value.emplace_back();
-    bit_order.push_back(codegen::PackedBitOrder::least_significant_first);
+    bit_order.push_back(lispb::PackedBitOrder::least_significant_first);
     return TypeDefinitionId{(static_cast<std::uint32_t>(TypeDefinitionKind::record) << 24) | row};
 }
 auto RecordTypes::index(TypeDefinitionId const id) const -> std::uint32_t {

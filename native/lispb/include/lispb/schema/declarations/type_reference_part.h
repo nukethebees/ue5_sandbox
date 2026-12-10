@@ -2,7 +2,7 @@
 
 #include <cstdint>
 
-namespace lispb::codegen {
+namespace lispb {
 
 enum class TypeReferencePart : std::uint8_t {
     direct,
@@ -13,4 +13,4 @@ enum class TypeReferencePart : std::uint8_t {
     trailing_return
 };
 
-} // namespace lispb::codegen
+} // namespace lispb

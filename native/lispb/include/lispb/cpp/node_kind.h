@@ -7,7 +7,7 @@
 #include "ioj/min_max.h"
 
 #include <cstdint>
-namespace lispb::codegen {
+namespace lispb::cpp {
 using NodeKindUnderlying = std::uint8_t;
 
 // Logical bit width: 5.
@@ -45,12 +45,12 @@ enum class NodeKind : NodeKindUnderlying {
     declaration_macro,
 };
 
-} // namespace lispb::codegen
+} // namespace lispb::cpp
 
 namespace ioj {
 template <>
-inline constexpr MinMax<lispb::codegen::NodeKind> enum_range<lispb::codegen::NodeKind>{
-    lispb::codegen::NodeKind::invalid,
-    lispb::codegen::NodeKind::declaration_macro,
+inline constexpr MinMax<lispb::cpp::NodeKind> enum_range<lispb::cpp::NodeKind>{
+    lispb::cpp::NodeKind::invalid,
+    lispb::cpp::NodeKind::declaration_macro,
 };
 } // namespace ioj

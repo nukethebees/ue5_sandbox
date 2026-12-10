@@ -22,11 +22,11 @@ struct RecordTypes {
     [[nodiscard]] auto members_of(TypeDefinitionId id) const -> std::span<ChildOccurrenceId const>;
     void set_members(TypeDefinitionId id, std::span<ChildOccurrenceId const> values);
 
-    IndexedColumn<codegen::LayoutKind, Index> layout;
+    IndexedColumn<lispb::LayoutKind, Index> layout;
     IndexedColumn<std::optional<std::uint32_t>, Index> bits;
     IndexedColumn<ResolvedOccurrenceId, Index> storage_type;
     IndexedColumn<std::optional<std::uint64_t>, Index> invalid_raw_value;
-    IndexedColumn<codegen::PackedBitOrder, Index> bit_order;
+    IndexedColumn<lispb::PackedBitOrder, Index> bit_order;
     IndexedColumn<SemanticRange, Index> members;
     std::vector<ChildOccurrenceId> members_values;
 };

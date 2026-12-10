@@ -8,7 +8,7 @@
 #include <cstdint>
 #include <vector>
 
-namespace lispb::codegen::ir {
+namespace lispb::cpp::ir {
 
 struct StaticMembers {
     std::vector<CppTypeId> type;

@@ -1,7 +1,7 @@
 #include <lispb/cpp/include.h>
 
 #include <lispb/cpp/include_style.h>
-namespace lispb::codegen {
+namespace lispb::cpp {
 auto include_is_system(std::string_view path, IncludeStyle style) -> bool {
     if (style != IncludeStyle::inferred) {
         return style == IncludeStyle::system;

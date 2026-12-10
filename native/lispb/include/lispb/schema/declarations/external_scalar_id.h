@@ -5,7 +5,7 @@
 #include <compare>
 #include <cstdint>
 
-namespace lispb::codegen {
+namespace lispb {
 
 struct ExternalScalarId {
     static constexpr std::uint32_t index_mask{0x00ffffffu};
@@ -19,4 +19,4 @@ struct ExternalScalarId {
     auto operator<=>(ExternalScalarId const&) const = default;
 };
 
-} // namespace lispb::codegen
+} // namespace lispb

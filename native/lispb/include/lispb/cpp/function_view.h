@@ -5,7 +5,7 @@
 
 #include <span>
 
-namespace lispb::codegen {
+namespace lispb::cpp {
 
 struct FunctionView {
     Syntax name{};

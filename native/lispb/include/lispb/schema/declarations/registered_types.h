@@ -10,18 +10,20 @@
 #include <cstdint>
 #include <vector>
 
-namespace lispb::codegen {
+namespace lispb {
 
+namespace cpp {
 class CppTypes;
+}
 class Declarations;
 
 class RegisteredTypes {
   public:
-    RegisteredTypes(CppTypes& types, Declarations& declaration_storage)
+    RegisteredTypes(cpp::CppTypes& types, Declarations& declaration_storage)
         : cpp_types{types}
         , declarations{declaration_storage} {}
 
-    auto append(CppTypeId type, ExternalScalarId scalar = {}) -> RegisteredTypeId;
+    auto append(cpp::CppTypeId type, ExternalScalarId scalar = {}) -> RegisteredTypeId;
     auto index(RegisteredTypeId id) const -> std::uint32_t;
     auto add_integer(bool signedness,
                      PackedIntegerValue minimum,
@@ -34,9 +36,9 @@ class RegisteredTypes {
     static auto floating(ExternalScalarId scalar) -> FloatingPointFormat;
     void clear();
 
-    CppTypes& cpp_types;
+    cpp::CppTypes& cpp_types;
     Declarations& declarations;
-    std::vector<CppTypeId> cpp_type;
+    std::vector<cpp::CppTypeId> cpp_type;
     std::vector<ExternalScalarId> semantics;
     std::vector<std::uint8_t> integer_signedness;
     std::vector<PackedIntegerValue> integer_minimums;

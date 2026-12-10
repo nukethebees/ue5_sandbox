@@ -8,7 +8,7 @@
 #include <compare>
 #include <cstdint>
 
-namespace lispb::codegen {
+namespace lispb {
 struct S7FieldFlags;
 
 namespace detail {
@@ -122,4 +122,4 @@ struct S7FieldFlags : detail::S7FieldFlagsBase {
 };
 
 static_assert(ioj::valid_packed_value_layout<S7FieldFlags>());
-} // namespace lispb::codegen
+} // namespace lispb

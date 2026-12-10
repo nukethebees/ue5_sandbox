@@ -29,7 +29,7 @@
 #include <utility>
 #include <vector>
 
-namespace lispb::codegen::detail {
+namespace lispb::cpp::detail {
 namespace {
 
 class SoaLowering : public CppIRBuilder {
@@ -189,4 +189,4 @@ auto lower_soa_declaration(LoweringContext& ctx, DeclarationHandle schema) -> De
     return SoaLowering{ctx.ir}.lower_soa_declaration(ctx, schema);
 }
 
-} // namespace lispb::codegen::detail
+} // namespace lispb::cpp::detail

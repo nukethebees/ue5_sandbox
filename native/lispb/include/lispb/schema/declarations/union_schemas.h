@@ -11,7 +11,7 @@
 
 #include <optional>
 
-namespace lispb::codegen {
+namespace lispb {
 
 struct UnionSchemas {
     using Indexing = TaggedIndex<DeclarationHandle, DeclarationKind::union_type>;

@@ -1,5 +1,5 @@
 #pragma once
 
-namespace lispb::codegen {
+namespace lispb::cpp {
 enum class LookupStatus { found, missing, unknown };
 }

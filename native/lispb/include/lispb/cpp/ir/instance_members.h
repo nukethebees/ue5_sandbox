@@ -6,7 +6,7 @@
 
 #include <vector>
 
-namespace lispb::codegen::ir {
+namespace lispb::cpp::ir {
 
 struct InstanceMembers {
     std::vector<CppTypeId> type;

@@ -52,7 +52,7 @@
 #include <utility>
 #include <vector>
 
-namespace lispb::codegen {
+namespace lispb::cpp {
 
 namespace ir_detail {
 auto node(NodeKind kind, std::size_t index) -> NodeId {
@@ -1574,4 +1574,4 @@ auto CppIR::binding_list(std::initializer_list<std::string_view> names) -> Synta
     return {SyntaxKind::binding_list, index};
 }
 
-} // namespace lispb::codegen
+} // namespace lispb::cpp

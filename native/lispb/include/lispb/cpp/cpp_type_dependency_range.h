@@ -2,11 +2,11 @@
 
 #include <cstdint>
 
-namespace lispb::codegen {
+namespace lispb::cpp {
 
 struct CppTypeDependencyRange {
     std::uint32_t begin{};
     std::uint32_t count{};
 };
 
-} // namespace lispb::codegen
+} // namespace lispb::cpp

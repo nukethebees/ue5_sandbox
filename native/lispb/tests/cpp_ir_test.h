@@ -9,7 +9,7 @@
 #include <source_location>
 #include <string_view>
 
-namespace lispb::codegen {
+namespace lispb::cpp {
 
 class CppIrTest : public testing::Test {
   protected:

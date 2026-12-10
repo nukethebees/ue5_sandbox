@@ -18,7 +18,7 @@ struct OptionalSentinelTypes {
 
     IndexedColumn<ResolvedOccurrenceId, Index> source;
     IndexedColumn<StringId, Index> sentinel_name;
-    IndexedColumn<codegen::PackedIntegerValue, Index> sentinel_value;
+    IndexedColumn<lispb::PackedIntegerValue, Index> sentinel_value;
     IndexedColumn<std::uint32_t, Index> bit_width;
 };
 

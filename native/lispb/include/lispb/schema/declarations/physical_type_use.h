@@ -7,9 +7,11 @@
 
 #include <string>
 
-namespace lispb::codegen {
+namespace lispb {
 
+namespace cpp {
 class CppTypes;
+}
 
 struct PhysicalTypeUse {
     PhysicalTypeForm form{PhysicalTypeForm::unsupported};
@@ -21,7 +23,7 @@ struct PhysicalTypeUse {
     }
 };
 
-auto classify_physical_type_use(CppTypes& types, CppTypeId type) -> PhysicalTypeUse;
-auto physical_type_diagnostic(CppTypes const& types, CppTypeId type) -> std::string;
+auto classify_physical_type_use(cpp::CppTypes& types, cpp::CppTypeId type) -> PhysicalTypeUse;
+auto physical_type_diagnostic(cpp::CppTypes const& types, cpp::CppTypeId type) -> std::string;
 
-} // namespace lispb::codegen
+} // namespace lispb

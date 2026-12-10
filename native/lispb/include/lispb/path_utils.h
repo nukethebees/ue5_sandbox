@@ -3,7 +3,7 @@
 #include <filesystem>
 #include <string>
 
-namespace lispb::codegen {
+namespace lispb {
 
 auto output_path_key(std::filesystem::path const& path) -> std::string;
 

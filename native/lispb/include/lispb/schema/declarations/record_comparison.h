@@ -12,7 +12,7 @@
 #include <optional>
 #include <string_view>
 
-namespace lispb::codegen {
+namespace lispb {
 using RecordComparisonUnderlying = std::uint8_t;
 
 // Logical bit width: 2.
@@ -29,13 +29,12 @@ enum class RecordComparison : RecordComparisonUnderlying {
     return ioj::try_parse_enum<RecordComparison>(value, names);
 }
 
-} // namespace lispb::codegen
+} // namespace lispb
 
 namespace ioj {
 template <>
-inline constexpr MinMax<lispb::codegen::RecordComparison>
-    enum_range<lispb::codegen::RecordComparison>{
-        lispb::codegen::RecordComparison::none,
-        lispb::codegen::RecordComparison::three_way,
-    };
+inline constexpr MinMax<lispb::RecordComparison> enum_range<lispb::RecordComparison>{
+    lispb::RecordComparison::none,
+    lispb::RecordComparison::three_way,
+};
 } // namespace ioj

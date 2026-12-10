@@ -11,7 +11,7 @@
 #include <cstdint>
 #include <optional>
 
-namespace lispb::codegen {
+namespace lispb {
 
 struct LinearQuantizedSchemas {
     using Indexing = TaggedIndex<DeclarationHandle, DeclarationKind::linear_quantized>;

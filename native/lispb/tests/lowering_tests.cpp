@@ -17,7 +17,7 @@
 #include <string_view>
 #include <vector>
 
-namespace lispb::codegen {
+namespace lispb::cpp {
 using lispb::test_support::expect_contains_all;
 using lispb::test_support::expect_contains_none;
 namespace {
@@ -276,4 +276,4 @@ TEST(Lowering, GeneratesTypedSettingsApiAndRuntimeDescriptors) {
 }
 
 } // namespace
-} // namespace lispb::codegen
+} // namespace lispb::cpp

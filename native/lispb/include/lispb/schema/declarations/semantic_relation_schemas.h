@@ -7,7 +7,7 @@
 
 #include <optional>
 
-namespace lispb::codegen {
+namespace lispb {
 
 struct SemanticRelationSchemas {
     using Indexing = OneBasedIndex<SemanticRelationId>;

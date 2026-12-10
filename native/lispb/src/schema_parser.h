@@ -17,15 +17,19 @@ namespace lispb {
 class Fields;
 }
 
-namespace lispb::codegen {
+namespace lispb {
 
 class Declarations;
 class RegisteredTypes;
 struct TypeRegistry;
 struct ModuleHandle;
 struct ExternalScalarId;
+namespace cpp {
 enum class Access : std::uint8_t;
+}
+namespace cpp {
 enum class RecordKind : std::uint8_t;
+}
 enum class SchemaProperty : std::uint8_t;
 enum class NativeEnumHelper : std::uint8_t;
 enum class PackedBitOrder : std::uint8_t;
@@ -102,12 +106,12 @@ class SchemaParser {
                     std::vector<EnumeratorId> values = {}) -> DeclarationHandle;
     auto parse_enumerator(Declarations& declarations, lispb::Fields const& value) -> EnumeratorId;
     auto parse_facade_target_storage(lispb::FormId const form) -> bool;
-    auto parse_facade_access(lispb::Fields const& fields, SchemaProperty key, Access fallback)
-        -> Access;
+    auto parse_facade_access(lispb::Fields const& fields, SchemaProperty key, cpp::Access fallback)
+        -> cpp::Access;
     auto parse_facade_method(Declarations& declarations,
                              lispb::FormId form,
-                             std::optional<Access> access = {}) -> FacadeMethodId;
-    auto parse_facade_friend_kind(lispb::Fields const& fields) -> RecordKind;
+                             std::optional<cpp::Access> access = {}) -> FacadeMethodId;
+    auto parse_facade_friend_kind(lispb::Fields const& fields) -> cpp::RecordKind;
     auto parse_facade(Declarations& declarations, lispb::FormId const form) -> DeclarationHandle;
     auto parse_setting_device(lispb::FormId const form) -> SettingDevice;
     auto parse_control(Declarations& declarations, lispb::FormId const form) -> SettingControlId;

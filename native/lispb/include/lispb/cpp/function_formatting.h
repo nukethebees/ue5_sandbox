@@ -7,7 +7,7 @@
 #include <lispb/cpp/function_template_placement.h>
 #include <lispb/cpp/function_trailing_return_placement.h>
 
-namespace lispb::codegen {
+namespace lispb::cpp {
 
 struct FunctionFormatting {
 
@@ -20,4 +20,4 @@ struct FunctionFormatting {
     FunctionDispositionPlacement disposition_placement{FunctionDispositionPlacement::same_line};
 };
 
-} // namespace lispb::codegen
+} // namespace lispb::cpp

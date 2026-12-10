@@ -17,11 +17,11 @@ struct FixedPointTypes {
     [[nodiscard]] auto append() -> TypeDefinitionId;
     [[nodiscard]] auto index(TypeDefinitionId id) const -> std::uint32_t;
 
-    IndexedColumn<codegen::FixedPointForm, Index> form;
+    IndexedColumn<lispb::FixedPointForm, Index> form;
     IndexedColumn<std::uint8_t, Index> signedness;
     IndexedColumn<std::uint32_t, Index> total_bits;
     IndexedColumn<std::uint32_t, Index> fractional_bits;
-    IndexedColumn<codegen::FixedPointRounding, Index> rounding;
+    IndexedColumn<lispb::FixedPointRounding, Index> rounding;
     IndexedColumn<ioj::MinMax<double>, Index> value_range;
 };
 

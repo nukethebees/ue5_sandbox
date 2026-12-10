@@ -57,8 +57,8 @@ auto compile(TemporaryProject const& project, std::vector<std::filesystem::path>
     lispb::Sources sources{strings, diagnostics};
     lispb::Syntax syntax{strings, sources};
     Document document{strings};
-    lispb::codegen::CppTypes types{strings};
-    lispb::codegen::CppIR cpp{strings, types};
+    lispb::cpp::CppTypes types{strings};
+    lispb::cpp::CppIR cpp{strings, types};
     lispb::Compilation compilation;
     std::vector<lispb::SourceFileId> files;
     for (auto const& input : inputs) {
@@ -72,12 +72,12 @@ auto compile(TemporaryProject const& project, std::vector<std::filesystem::path>
     for (std::uint32_t index{}; index < count; ++index) {
         analyses.push_back(analyze(syntax, document, ModuleId{index}));
     }
-    std::vector<lispb::codegen::CppFileId> lowered;
+    std::vector<lispb::cpp::CppFileId> lowered;
     for (auto const& analysis : analyses) {
         lowered.append_range(lower_files(cpp, document, analysis));
     }
-    auto rendered{lispb::codegen::render_files(cpp, lowered)};
-    lispb::codegen::format_files(rendered, root / "generated");
+    auto rendered{lispb::cpp::render_files(cpp, lowered)};
+    lispb::cpp::format_files(rendered, root / "generated");
     for (auto& artifact : rendered) {
         compilation.add_text(std::move(artifact.path), std::move(artifact.content));
     }
@@ -109,8 +109,8 @@ TEST(KernelCompiler, ValidationDoesNotProduceArtifacts) {
     lispb::Sources sources{strings, diagnostics};
     lispb::Syntax syntax{strings, sources};
     Document document{strings};
-    lispb::codegen::CppTypes types{strings};
-    lispb::codegen::CppIR cpp{strings, types};
+    lispb::cpp::CppTypes types{strings};
+    lispb::cpp::CppIR cpp{strings, types};
     lispb::Compilation compilation;
     auto const file{sources.add("array_math.lispb", kernel_source)};
     parse(syntax, document, file, lispb::expand_source(syntax, file));

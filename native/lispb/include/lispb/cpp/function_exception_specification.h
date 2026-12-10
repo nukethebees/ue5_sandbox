@@ -3,7 +3,7 @@
 #include <lispb/cpp/expr.h>
 #include <lispb/cpp/function_exception_kind.h>
 
-namespace lispb::codegen {
+namespace lispb::cpp {
 
 struct FunctionExceptionSpecification {
     FunctionExceptionKind kind{FunctionExceptionKind::potentially_throwing};

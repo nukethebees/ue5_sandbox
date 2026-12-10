@@ -13,7 +13,7 @@
 #include <optional>
 #include <string>
 
-namespace lispb::codegen::detail {
+namespace lispb::cpp::detail {
 auto schema_namespace(LoweringContext& ctx, DeclarationHandle schema) -> std::string {
     auto const scoped{ctx.for_declaration(schema)};
     auto const& decls{ctx.declarations};
@@ -42,4 +42,4 @@ auto build_single_allocation_model(LoweringContext& ctx, DeclarationHandle schem
     return model;
 }
 
-} // namespace lispb::codegen::detail
+} // namespace lispb::cpp::detail

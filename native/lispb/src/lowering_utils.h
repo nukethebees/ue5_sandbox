@@ -18,7 +18,7 @@
 #include <string_view>
 #include <vector>
 
-namespace lispb::codegen::detail {
+namespace lispb::cpp::detail {
 
 auto enum_count_specialization(LoweringContext& ctx, CppTypeId enum_type, std::size_t count)
     -> NodeId;
@@ -41,4 +41,4 @@ void append_type_dependencies(std::vector<TypeDependencyId>& result,
                               std::string const& key,
                               TypeRegistry const& types);
 
-} // namespace lispb::codegen::detail
+} // namespace lispb::cpp::detail

@@ -4,10 +4,10 @@
 
 #include <vector>
 
-namespace lispb::codegen::ir {
+namespace lispb::cpp::ir {
 
 struct SizeofExprs {
     std::vector<CppTypeId> type;
 };
 
-} // namespace lispb::codegen::ir
+} // namespace lispb::cpp::ir

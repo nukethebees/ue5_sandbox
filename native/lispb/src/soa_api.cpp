@@ -35,7 +35,7 @@
 #include <string_view>
 #include <vector>
 
-namespace lispb::codegen::detail {
+namespace lispb::cpp::detail {
 namespace {
 
 class SoaApiLowering : public CppIRBuilder {
@@ -334,4 +334,4 @@ auto lower_soa_api(LoweringContext& ctx,
     return SoaApiLowering{ctx.ir}.lower_soa_api(ctx, schema, receiver, type_name);
 }
 
-} // namespace lispb::codegen::detail
+} // namespace lispb::cpp::detail

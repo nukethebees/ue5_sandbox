@@ -2,11 +2,11 @@
 
 #include <cstdint>
 
-namespace lispb::codegen {
+namespace lispb::cpp {
 
 enum class FunctionTemplatePlacement : std::uint8_t {
     separate_line,
     same_line,
 };
 
-} // namespace lispb::codegen
+} // namespace lispb::cpp

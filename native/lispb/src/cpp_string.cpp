@@ -3,7 +3,7 @@
 #include <string>
 #include <string_view>
 
-namespace lispb::codegen {
+namespace lispb::cpp {
 
 void append_escaped_cpp_string(std::string& result, std::string_view const value) {
     for (auto const character : value) {

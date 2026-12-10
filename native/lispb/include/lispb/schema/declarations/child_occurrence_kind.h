@@ -13,7 +13,7 @@
 #include <optional>
 #include <string_view>
 
-namespace lispb::codegen {
+namespace lispb {
 using ChildOccurrenceKindUnderlying = std::uint8_t;
 
 // Logical bit width: 1.
@@ -30,17 +30,16 @@ using ioj::to_serialized_string;
     return ioj::try_parse_enum<ChildOccurrenceKind>(value, names);
 }
 
-} // namespace lispb::codegen
+} // namespace lispb
 
 namespace ioj {
 template <>
-inline constexpr MinMax<lispb::codegen::ChildOccurrenceKind>
-    enum_range<lispb::codegen::ChildOccurrenceKind>{
-        lispb::codegen::ChildOccurrenceKind::value,
-        lispb::codegen::ChildOccurrenceKind::reserved,
-    };
+inline constexpr MinMax<lispb::ChildOccurrenceKind> enum_range<lispb::ChildOccurrenceKind>{
+    lispb::ChildOccurrenceKind::value,
+    lispb::ChildOccurrenceKind::reserved,
+};
 
 template <>
-inline constexpr auto enum_strings<lispb::codegen::ChildOccurrenceKind, Serialized>{
+inline constexpr auto enum_strings<lispb::ChildOccurrenceKind, Serialized>{
     PackedStrings{"value\000reserved", std::array<std::uint8_t, 3>{0, 6, 15}}};
 } // namespace ioj

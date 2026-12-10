@@ -24,7 +24,7 @@ namespace lispb {
 class Strings;
 }
 
-namespace lispb::codegen {
+namespace lispb::cpp {
 
 class CppIR;
 class CppRenderer;
@@ -158,4 +158,4 @@ class CppTypes {
     StandardTypes std;
 };
 
-} // namespace lispb::codegen
+} // namespace lispb::cpp

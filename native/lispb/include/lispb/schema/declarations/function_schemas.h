@@ -8,7 +8,7 @@
 #include <cstdint>
 #include <optional>
 
-namespace lispb::codegen {
+namespace lispb {
 
 struct FunctionSchemas {
     using Indexing = OneBasedIndex<FunctionSchemaId>;

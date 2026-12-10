@@ -33,15 +33,15 @@ struct TestDocument {
     lispb::Sources sources{strings, diagnostics};
     lispb::Syntax syntax{strings, sources};
     Document document;
-    lispb::codegen::CppTypes types{strings};
-    lispb::codegen::CppIR ir{strings, types};
+    lispb::cpp::CppTypes types{strings};
+    lispb::cpp::CppIR ir{strings, types};
 
     explicit TestDocument(std::string_view const source) {
         auto const file{sources.add("test.lispb", source)};
         parse(syntax, lispb::read_forms(syntax, file), document);
     }
     auto render(std::uint32_t const index = 0) -> std::string {
-        return lispb::codegen::CppRenderer{ir}.render(
+        return lispb::cpp::CppRenderer{ir}.render(
             lower("test.lispb", sources, document, DeclarationId{index}, ir));
     }
 };

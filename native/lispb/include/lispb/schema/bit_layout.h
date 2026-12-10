@@ -39,7 +39,7 @@ struct BitPlacement {
     BitPlacementId parent;
     std::uint32_t offset{};
     std::uint32_t bits{};
-    codegen::BitPlacementFlags flags;
+    lispb::BitPlacementFlags flags;
     std::vector<BitGuard> guards;
 };
 

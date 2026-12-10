@@ -7,7 +7,7 @@
 #include <cstdint>
 #include <vector>
 
-namespace lispb::codegen {
+namespace lispb {
 enum class InitializerKind : std::uint8_t {
     absent,
     integer,

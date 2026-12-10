@@ -107,7 +107,7 @@
 
 namespace lispb::schema {
 
-TypeGraph::TypeGraph(codegen::Declarations& declarations, codegen::CppTypes& cpp_types)
+TypeGraph::TypeGraph(lispb::Declarations& declarations, lispb::cpp::CppTypes& cpp_types)
     : declarations_{&declarations}
     , cpp_types_{&cpp_types} {}
 auto TypeGraph::strings() const -> Strings& {
@@ -115,18 +115,18 @@ auto TypeGraph::strings() const -> Strings& {
 }
 
 auto forward_declaration_kind(TypeId const node, TypeGraph const& graph)
-    -> std::optional<codegen::RecordKind> {
+    -> std::optional<lispb::cpp::RecordKind> {
     if (graph.origin(node) != TypeOrigin::declaration) {
         return std::nullopt;
     }
     switch (graph.definition(node).kind()) {
         case TypeDefinitionKind::union_type:
             return graph.declarations().unions.layout[graph.source_declaration(node)] ==
-                           codegen::LayoutKind::packed
-                     ? codegen::RecordKind::struct_
-                     : codegen::RecordKind::union_;
+                           lispb::LayoutKind::packed
+                     ? lispb::cpp::RecordKind::struct_
+                     : lispb::cpp::RecordKind::union_;
         case TypeDefinitionKind::facade:
-            return codegen::RecordKind::class_;
+            return lispb::cpp::RecordKind::class_;
         case TypeDefinitionKind::soa:
             if (graph.strings().view(graph.cpp_spelling(node)).empty()) {
                 return std::nullopt;
@@ -140,7 +140,7 @@ auto forward_declaration_kind(TypeId const node, TypeGraph const& graph)
         case TypeDefinitionKind::mini_float:
         case TypeDefinitionKind::optional_sentinel:
         case TypeDefinitionKind::optional_presence_bit:
-            return codegen::RecordKind::struct_;
+            return lispb::cpp::RecordKind::struct_;
         default:
             return std::nullopt;
     }
@@ -148,24 +148,24 @@ auto forward_declaration_kind(TypeId const node, TypeGraph const& graph)
 
 auto uses_forward_declaration(ResolvedOccurrenceId const reference,
                               TypeGraph const& graph,
-                              codegen::TypeReferenceKind const kind) -> bool {
+                              lispb::TypeReferenceKind const kind) -> bool {
     auto const& occurrences{graph.occurrences()};
     auto const row{occurrences.index(reference)};
     auto const form{occurrences.physical_form[row]};
-    return kind != codegen::TypeReferenceKind::complete_definition &&
+    return kind != lispb::TypeReferenceKind::complete_definition &&
            occurrences.physical_flags[row].names_semantic_type() &&
-           ((kind == codegen::TypeReferenceKind::function_declaration &&
-             form == codegen::PhysicalTypeForm::value) ||
-            form == codegen::PhysicalTypeForm::object_pointer ||
-            form == codegen::PhysicalTypeForm::lvalue_reference ||
-            form == codegen::PhysicalTypeForm::rvalue_reference) &&
+           ((kind == lispb::TypeReferenceKind::function_declaration &&
+             form == lispb::PhysicalTypeForm::value) ||
+            form == lispb::PhysicalTypeForm::object_pointer ||
+            form == lispb::PhysicalTypeForm::lvalue_reference ||
+            form == lispb::PhysicalTypeForm::rvalue_reference) &&
            forward_declaration_kind(occurrences.type[row], graph).has_value();
 }
 
 auto uses_cross_module_signature_forward_declaration(ResolvedOccurrenceId const reference,
-                                                     codegen::TypeReferenceKind const kind,
+                                                     lispb::TypeReferenceKind const kind,
                                                      TypeGraph const& graph) -> bool {
-    return kind == codegen::TypeReferenceKind::function_declaration &&
+    return kind == lispb::TypeReferenceKind::function_declaration &&
            graph.cpp_types()
                .dependencies(graph.occurrences().cpp_type[graph.occurrences().index(reference)])
                .empty() &&
@@ -178,7 +178,7 @@ auto uses_cross_module_signature_forward_declaration(ResolvedOccurrenceId const 
 #endif
 class TypeGraphBuilder {
   public:
-    explicit TypeGraphBuilder(codegen::Manifest const& manifest)
+    explicit TypeGraphBuilder(lispb::Manifest const& manifest)
         : manifest_{manifest}
         , store_{manifest.declarations}
         , graph_{store_, manifest.types.cpp_types} {}
@@ -188,17 +188,17 @@ class TypeGraphBuilder {
         graph_.enum_domains_ = analyze_enum_domains(manifest_);
         bind_registered_types();
         resolve_type_uses();
-        codegen::detail::validate_integer_domains(manifest_, graph_);
+        lispb::detail::validate_integer_domains(manifest_, graph_);
         resolve_definitions(true);
         validate_nested_soa_types();
-        codegen::detail::validate_manifest(manifest_, graph_);
+        lispb::detail::validate_manifest(manifest_, graph_);
         resolve_definitions(false);
         validate_aggregate_cycles();
         validate_discriminators();
         graph_.bit_layouts_ = resolve_bit_layouts(graph_);
         build_edges();
-        graph_.complete_dependencies_ = codegen::detail::complete_dependencies(graph_);
-        codegen::detail::validate_complete_definition_cycles(graph_, graph_.complete_dependencies_);
+        graph_.complete_dependencies_ = lispb::detail::complete_dependencies(graph_);
+        lispb::detail::validate_complete_definition_cycles(graph_, graph_.complete_dependencies_);
         return std::move(graph_);
     }
   private:
@@ -206,8 +206,7 @@ class TypeGraphBuilder {
         return std::string{store_.strings().view(id)};
     }
     auto text(std::string_view const value) -> StringId { return store_.strings().intern(value); }
-    auto qualified_name(lispb::codegen::ModuleSettingsId const& module, StringId const name)
-        -> StringId {
+    auto qualified_name(lispb::ModuleSettingsId const& module, StringId const name) -> StringId {
         return store_.module_settings_store.namespace_name[module]
                  ? store_.strings().intern(
                        std::format("{}::{}",
@@ -220,8 +219,8 @@ class TypeGraphBuilder {
     auto add_type(TypeIdentity const identity,
                   StringId const spelling,
                   TypeDefinitionId const definition,
-                  codegen::ModuleHandle const module = {},
-                  codegen::DeclarationHandle const source = {}) -> TypeId {
+                  lispb::ModuleHandle const module = {},
+                  lispb::DeclarationHandle const source = {}) -> TypeId {
         auto const id{TypeId{static_cast<std::uint32_t>(graph_.definitions_ids_.size())}};
         graph_.origins_.push_back(identity.origin);
         graph_.module_names_.push_back(identity.module_name);
@@ -234,8 +233,8 @@ class TypeGraphBuilder {
         return id;
     }
 
-    void declare(codegen::ModuleHandle const module,
-                 codegen::DeclarationHandle const source,
+    void declare(lispb::ModuleHandle const module,
+                 lispb::DeclarationHandle const source,
                  StringId const name,
                  TypeDefinitionId const definition,
                  bool const has_physical_name) {
@@ -276,44 +275,44 @@ class TypeGraphBuilder {
                     std::filesystem::path{str(store_.module_settings_store.header[module_settings])}
                         .filename()
                         .generic_string())));
-            if (module_id.kind() != codegen::ModuleKind::normal) {
+            if (module_id.kind() != lispb::ModuleKind::normal) {
                 continue;
             }
             auto const module{module_id};
             std::set<StringId> names;
             for (auto const source : store_.expanded_declarations(module)) {
-                auto const name{codegen::declaration_name(store_, source)};
+                auto const name{lispb::declaration_name(store_, source)};
                 if (!names.insert(name).second) {
                     throw std::invalid_argument{
                         std::format("Duplicate declaration name: {}", str(name))};
                 }
                 auto const kind{[&]() -> TypeDefinitionKind {
                     switch (source.kind()) {
-                        case codegen::DeclarationKind::enumeration:
+                        case lispb::DeclarationKind::enumeration:
                             return TypeDefinitionKind::enumeration;
-                        case codegen::DeclarationKind::integer_scalar:
+                        case lispb::DeclarationKind::integer_scalar:
                             return TypeDefinitionKind::integer_scalar;
-                        case codegen::DeclarationKind::linear_quantized:
+                        case lispb::DeclarationKind::linear_quantized:
                             return TypeDefinitionKind::linear_quantized;
-                        case codegen::DeclarationKind::integer_varint:
+                        case lispb::DeclarationKind::integer_varint:
                             return TypeDefinitionKind::integer_varint;
-                        case codegen::DeclarationKind::fixed_point:
+                        case lispb::DeclarationKind::fixed_point:
                             return TypeDefinitionKind::fixed_point;
-                        case codegen::DeclarationKind::mini_float:
+                        case lispb::DeclarationKind::mini_float:
                             return TypeDefinitionKind::mini_float;
-                        case codegen::DeclarationKind::optional_sentinel:
+                        case lispb::DeclarationKind::optional_sentinel:
                             return TypeDefinitionKind::optional_sentinel;
-                        case codegen::DeclarationKind::optional_presence_bit:
+                        case lispb::DeclarationKind::optional_presence_bit:
                             return TypeDefinitionKind::optional_presence_bit;
-                        case codegen::DeclarationKind::record:
+                        case lispb::DeclarationKind::record:
                             return TypeDefinitionKind::record;
-                        case codegen::DeclarationKind::union_type:
+                        case lispb::DeclarationKind::union_type:
                             return TypeDefinitionKind::union_type;
-                        case codegen::DeclarationKind::tagged_union:
+                        case lispb::DeclarationKind::tagged_union:
                             return TypeDefinitionKind::tagged_union;
-                        case codegen::DeclarationKind::facade:
+                        case lispb::DeclarationKind::facade:
                             return TypeDefinitionKind::facade;
-                        case codegen::DeclarationKind::soa:
+                        case lispb::DeclarationKind::soa:
                             return TypeDefinitionKind::soa;
                         default:
                             std::unreachable();
@@ -324,29 +323,29 @@ class TypeGraphBuilder {
                     TypeDefinitionId::index_mask}};
                 auto const has_physical_name{[&] {
                     switch (source.kind()) {
-                        case codegen::DeclarationKind::record:
+                        case lispb::DeclarationKind::record:
                             return store_.records.cpp_projection[source].has_value();
-                        case codegen::DeclarationKind::union_type:
+                        case lispb::DeclarationKind::union_type:
                             return store_.unions.cpp_projection[source].has_value();
-                        case codegen::DeclarationKind::tagged_union:
+                        case lispb::DeclarationKind::tagged_union:
                             return store_.tagged_unions.cpp_projection[source].has_value();
-                        case codegen::DeclarationKind::enumeration:
+                        case lispb::DeclarationKind::enumeration:
                             return store_.enums.cpp_projection[source].has_value();
-                        case codegen::DeclarationKind::integer_scalar:
+                        case lispb::DeclarationKind::integer_scalar:
                             return store_.integer_scalars.cpp_projection[source].has_value();
-                        case codegen::DeclarationKind::linear_quantized:
+                        case lispb::DeclarationKind::linear_quantized:
                             return store_.linear_quantizeds.cpp_projection[source].has_value();
-                        case codegen::DeclarationKind::fixed_point:
+                        case lispb::DeclarationKind::fixed_point:
                             return store_.fixed_points.cpp_projection[source].has_value();
-                        case codegen::DeclarationKind::mini_float:
+                        case lispb::DeclarationKind::mini_float:
                             return store_.mini_floats.cpp_projection[source].has_value();
-                        case codegen::DeclarationKind::integer_varint:
+                        case lispb::DeclarationKind::integer_varint:
                             return store_.integer_varints.cpp_projection[source].has_value();
-                        case codegen::DeclarationKind::optional_sentinel:
+                        case lispb::DeclarationKind::optional_sentinel:
                             return store_.optional_sentinels.cpp_projection[source].has_value();
-                        case codegen::DeclarationKind::optional_presence_bit:
+                        case lispb::DeclarationKind::optional_presence_bit:
                             return store_.optional_presence_bits.cpp_projection[source].has_value();
-                        case codegen::DeclarationKind::soa:
+                        case lispb::DeclarationKind::soa:
                             return !store_.soas.layout_only[source];
                         default:
                             return true;
@@ -357,10 +356,10 @@ class TypeGraphBuilder {
         }
     }
 
-    auto external_type(codegen::ExternalScalarId const metadata) -> TypeDefinitionId {
+    auto external_type(lispb::ExternalScalarId const metadata) -> TypeDefinitionId {
         auto& externals{graph_.definitions_.externals};
         auto const external{externals.append()};
-        if (metadata.kind() == codegen::ExternalScalarKind::integer) {
+        if (metadata.kind() == lispb::ExternalScalarKind::integer) {
             auto const& registered{manifest_.types.registered};
             auto const source{registered.integer_index(metadata)};
             auto& scalars{graph_.definitions_.integer_scalars};
@@ -414,7 +413,7 @@ class TypeGraphBuilder {
             if (match) {
                 if (manifest_.types.registered
                         .semantics[manifest_.types.registered.index(registered)]
-                        .kind() != codegen::ExternalScalarKind::none) {
+                        .kind() != lispb::ExternalScalarKind::none) {
                     throw std::invalid_argument{std::format(
                         "External scalar registration '@{}' matches a LispB declaration",
                         str(name))};
@@ -435,19 +434,19 @@ class TypeGraphBuilder {
         if (auto const found{raw_external_types_.find(name)}; found != raw_external_types_.end()) {
             return found->second;
         }
-        auto const metadata{codegen::external_scalar_schema(manifest_.types, str(name))};
+        auto const metadata{lispb::external_scalar_schema(manifest_.types, str(name))};
         // Keep occurrence qualifiers and emission dependencies on the resolved use.
-        auto const spelling{codegen::native_spelling(str(name))};
+        auto const spelling{lispb::native_spelling(str(name))};
         auto const id{add_type({.origin = TypeOrigin::cpp_spelling, .name = name},
                                text(spelling),
-                               external_type(metadata.value_or(codegen::ExternalScalarId{})))};
+                               external_type(metadata.value_or(lispb::ExternalScalarId{})))};
         raw_external_types_.emplace(name, id);
         return id;
     }
 
     auto add_occurrence(TypeId const type,
-                        codegen::CppTypeId const cpp_type,
-                        codegen::PhysicalTypeUse const physical) -> ResolvedOccurrenceId {
+                        lispb::cpp::CppTypeId const cpp_type,
+                        lispb::PhysicalTypeUse const physical) -> ResolvedOccurrenceId {
         auto& occurrences{graph_.occurrences_};
         auto const id{occurrences.append()};
         auto const row{occurrences.index(id)};
@@ -459,7 +458,7 @@ class TypeGraphBuilder {
         return id;
     }
 
-    auto bind_reference(codegen::TypeRefId const reference_id, codegen::ModuleHandle const module)
+    auto bind_reference(lispb::TypeRefId const reference_id, lispb::ModuleHandle const module)
         -> ResolvedOccurrenceId {
         TypeGraph::ModuleTypeReference const key{module, reference_id};
         if (graph_.bindings_.contains(key)) {
@@ -467,7 +466,7 @@ class TypeGraphBuilder {
         }
         auto const reference{reference_id};
         auto const found{graph_.find_reference(reference_id, module)};
-        codegen::ResolvedCppTypeUse resolved;
+        lispb::ResolvedCppTypeUse resolved;
         TypeId semantic_type;
         if (found) {
             semantic_type = *found;
@@ -477,15 +476,15 @@ class TypeGraphBuilder {
                 resolved.cpp_type = types.intern("");
                 auto const plain{!store_.type_refs.nested[reference] &&
                                  str(store_.type_refs.suffix[reference]).empty()};
-                resolved.physical.form = plain ? codegen::PhysicalTypeForm::value
-                                               : codegen::PhysicalTypeForm::unsupported;
+                resolved.physical.form =
+                    plain ? lispb::PhysicalTypeForm::value : lispb::PhysicalTypeForm::unsupported;
                 resolved.physical.flags.set_names_semantic_type(plain);
             } else {
                 auto base{types.reference(types.intern(spelling))};
                 auto const authored_name{store_.strings().view(store_.type_refs.name[reference])};
                 if (authored_name.starts_with('@') &&
                     manifest_.types.find(authored_name.substr(1))) {
-                    base = codegen::resolve_type_use(reference, manifest_.types).cpp_type;
+                    base = lispb::resolve_type_use(reference, manifest_.types).cpp_type;
                 } else {
                     std::string suffix;
                     if (store_.type_refs.nested[reference]) {
@@ -497,7 +496,7 @@ class TypeGraphBuilder {
                     }
                 }
                 resolved.cpp_type = base;
-                resolved.physical = codegen::classify_physical_type_use(types, base);
+                resolved.physical = lispb::classify_physical_type_use(types, base);
                 resolved.physical.flags.set_names_semantic_type(
                     !store_.type_refs.nested[reference].has_value());
             }
@@ -506,7 +505,7 @@ class TypeGraphBuilder {
                 throw std::invalid_argument{std::format("Unknown logical type reference: {}",
                                                         str(store_.type_refs.name[reference]))};
             }
-            resolved = codegen::resolve_type_use(reference, manifest_.types);
+            resolved = lispb::resolve_type_use(reference, manifest_.types);
             semantic_type = raw_external(store_.type_refs.name[reference]);
         }
         auto const result{add_occurrence(semantic_type, resolved.cpp_type, resolved.physical)};
@@ -514,15 +513,15 @@ class TypeGraphBuilder {
         return result;
     }
 
-    auto resolve_ref(codegen::TypeRefId const reference, codegen::ModuleHandle const module) const
+    auto resolve_ref(lispb::TypeRefId const reference, lispb::ModuleHandle const module) const
         -> ResolvedOccurrenceId {
         return graph_.resolved(module, reference);
     }
     auto resolve_cpp_occurrence(ResolvedOccurrenceId const target,
-                                codegen::TypeRefId const reference_id,
-                                codegen::ModuleHandle const module,
-                                codegen::TypeReferenceRole const& location,
-                                codegen::TypeReferenceKind const kind,
+                                lispb::TypeRefId const reference_id,
+                                lispb::ModuleHandle const module,
+                                lispb::TypeReferenceRole const& location,
+                                lispb::TypeReferenceKind const kind,
                                 bool const record_signature,
                                 bool const preserve_existing) -> ResolvedOccurrenceId {
         auto const node{graph_.occurrences().type[graph_.occurrences().index(target)]};
@@ -533,7 +532,7 @@ class TypeGraphBuilder {
             throw std::invalid_argument{
                 std::format("Logical layout schema '{}' has no C++ owner for {}",
                             str(graph_.name(node)),
-                            codegen::type_reference_role_text(store_.strings(), location))};
+                            lispb::type_reference_role_text(store_.strings(), location))};
         }
         auto const authored_name{store_.strings().view(store_.type_refs.name[reference_id])};
         auto const registered_reference{authored_name.starts_with('@') &&
@@ -546,7 +545,7 @@ class TypeGraphBuilder {
         auto& types{manifest_.types.cpp_types};
         auto const existing{
             types.dependencies(graph_.occurrences().cpp_type[graph_.occurrences().index(target)])};
-        std::vector<codegen::TypeDependencyId> dependencies{existing.begin(), existing.end()};
+        std::vector<lispb::cpp::TypeDependencyId> dependencies{existing.begin(), existing.end()};
         auto const dependency{types.dependency(str(graph_.cpp_spelling(node)),
                                                str(module_headers_.at(graph_.module(node))))};
         if (std::ranges::find(dependencies, dependency) == dependencies.end()) {
@@ -573,15 +572,15 @@ class TypeGraphBuilder {
         return occurrence;
     }
 
-    void add_use(codegen::ModuleHandle const module,
-                 codegen::DeclarationHandle const declaration,
-                 codegen::TypeReferenceCategory const category,
+    void add_use(lispb::ModuleHandle const module,
+                 lispb::DeclarationHandle const declaration,
+                 lispb::TypeReferenceCategory const category,
                  ResolvedOccurrenceId const target,
-                 codegen::TypeReferenceKind const kind = codegen::TypeReferenceKind::ordinary) {
+                 lispb::TypeReferenceKind const kind = lispb::TypeReferenceKind::ordinary) {
         graph_.use_modules_.push_back(module);
         graph_.use_owners_.push_back(
             declaration.value
-                ? graph_.find_declared(module, codegen::declaration_name(store_, declaration))
+                ? graph_.find_declared(module, lispb::declaration_name(store_, declaration))
                 : std::nullopt);
         graph_.use_categories_.push_back(category);
         graph_.use_targets_.push_back(target);
@@ -590,71 +589,69 @@ class TypeGraphBuilder {
 
     void resolve_type_uses() {
         for (auto const module_id : manifest_.modules) {
-            if (module_id.kind() == codegen::ModuleKind::normal) {
+            if (module_id.kind() == lispb::ModuleKind::normal) {
                 auto const module{module_id};
                 for (auto const declaration : store_.expanded_declarations(module)) {
-                    codegen::visit_type_references(
+                    lispb::visit_type_references(
                         store_,
                         declaration,
-                        [&](codegen::TypeReferenceRole const& role,
-                            codegen::TypeRefId const reference,
-                            codegen::TypeReferenceKind const kind) {
+                        [&](lispb::TypeReferenceRole const& role,
+                            lispb::TypeRefId const reference,
+                            lispb::TypeReferenceKind const kind) {
                             auto const preserve_existing{
                                 graph_.bindings_.contains({module_id, reference})};
                             auto target{bind_reference(reference, module_id)};
-                            auto emitted{role.part != codegen::TypeReferencePart::relationship};
-                            if (declaration.kind() == codegen::DeclarationKind::record) {
-                                emitted =
-                                    emitted &&
-                                    store_.records.cpp_projection[declaration].has_value() &&
-                                    (store_.records.layout[declaration] !=
-                                         codegen::LayoutKind::packed ||
-                                     role.category == codegen::TypeReferenceCategory::function);
-                            } else if (declaration.kind() ==
-                                       codegen::DeclarationKind::tagged_union) {
+                            auto emitted{role.part != lispb::TypeReferencePart::relationship};
+                            if (declaration.kind() == lispb::DeclarationKind::record) {
+                                emitted = emitted &&
+                                          store_.records.cpp_projection[declaration].has_value() &&
+                                          (store_.records.layout[declaration] !=
+                                               lispb::LayoutKind::packed ||
+                                           role.category == lispb::TypeReferenceCategory::function);
+                            } else if (declaration.kind() == lispb::DeclarationKind::tagged_union) {
                                 auto const dependency{graph_.occurrences().type[target]};
                                 emitted =
                                     !graph_.strings().view(graph_.cpp_spelling(dependency)).empty();
-                            } else if (declaration.kind() == codegen::DeclarationKind::union_type) {
-                                emitted = emitted &&
-                                          store_.unions.cpp_projection[declaration].has_value() &&
-                                          store_.unions.layout[declaration] !=
-                                              codegen::LayoutKind::packed;
+                            } else if (declaration.kind() == lispb::DeclarationKind::union_type) {
+                                emitted =
+                                    emitted &&
+                                    store_.unions.cpp_projection[declaration].has_value() &&
+                                    store_.unions.layout[declaration] != lispb::LayoutKind::packed;
                             } else if (declaration.kind() ==
-                                           codegen::DeclarationKind::integer_scalar ||
+                                           lispb::DeclarationKind::integer_scalar ||
                                        declaration.kind() ==
-                                           codegen::DeclarationKind::linear_quantized ||
+                                           lispb::DeclarationKind::linear_quantized ||
                                        declaration.kind() ==
-                                           codegen::DeclarationKind::integer_varint ||
+                                           lispb::DeclarationKind::integer_varint ||
                                        declaration.kind() ==
-                                           codegen::DeclarationKind::optional_sentinel ||
+                                           lispb::DeclarationKind::optional_sentinel ||
                                        declaration.kind() ==
-                                           codegen::DeclarationKind::optional_presence_bit) {
+                                           lispb::DeclarationKind::optional_presence_bit) {
                                 emitted = false;
                             }
-                            if (declaration.kind() == codegen::DeclarationKind::soa &&
-                                role.category == codegen::TypeReferenceCategory::member &&
-                                role.part == codegen::TypeReferencePart::direct) {
+                            if (declaration.kind() == lispb::DeclarationKind::soa &&
+                                role.category == lispb::TypeReferenceCategory::member &&
+                                role.part == lispb::TypeReferencePart::direct) {
                                 auto const soa{declaration};
                                 auto const member{
                                     store_.items(store_.soas.members[soa])[role.index]};
-                                emitted = store_.soa_members.kind[member] !=
-                                          codegen::SoaMemberKind::nested;
+                                emitted =
+                                    store_.soa_members.kind[member] != lispb::SoaMemberKind::nested;
                             }
                             if (emitted) {
-                                target = resolve_cpp_occurrence(
-                                    target,
-                                    reference,
-                                    module_id,
-                                    role,
-                                    kind,
-                                    declaration.kind() == codegen::DeclarationKind::record,
-                                    preserve_existing);
+                                target = resolve_cpp_occurrence(target,
+                                                                reference,
+                                                                module_id,
+                                                                role,
+                                                                kind,
+                                                                declaration.kind() ==
+                                                                    lispb::DeclarationKind::record,
+                                                                preserve_existing);
                             }
                             graph_.bindings_.at({module_id, reference}) = target;
                             add_use(module_id, declaration, role.category, target, kind);
                         });
-                    auto registration = [&](codegen::TypeReferenceCategory const category,
+                    auto registration = [&](lispb::TypeReferenceCategory const category,
                                             StringId const name) {
                         auto const registered{manifest_.types.find(store_.strings().view(name))};
                         if (!registered) {
@@ -662,12 +659,12 @@ class TypeGraphBuilder {
                         }
                         auto const semantic{graph_.find_registered(name)};
                         assert(semantic);
-                        auto physical{codegen::classify_physical_type_use(
+                        auto physical{lispb::classify_physical_type_use(
                             manifest_.types.cpp_types,
                             manifest_.types.registered
                                 .cpp_type[manifest_.types.registered.index(*registered)])};
                         physical.flags.set_names_semantic_type(physical.form ==
-                                                               codegen::PhysicalTypeForm::value);
+                                                               lispb::PhysicalTypeForm::value);
                         add_use(module_id,
                                 declaration,
                                 category,
@@ -678,8 +675,8 @@ class TypeGraphBuilder {
                                     physical));
                     };
                     auto functions =
-                        [&](codegen::TypeReferenceCategory const category,
-                            codegen::SchemaRange<codegen::FunctionSchemaId> const methods) {
+                        [&](lispb::TypeReferenceCategory const category,
+                            lispb::SchemaRange<lispb::FunctionSchemaId> const methods) {
                             for (auto const method_id : store_.items(methods)) {
                                 auto const method{method_id};
                                 for (auto const name :
@@ -689,44 +686,44 @@ class TypeGraphBuilder {
                             }
                         };
                     switch (declaration.kind()) {
-                        case codegen::DeclarationKind::facade:
+                        case lispb::DeclarationKind::facade:
                             for (auto const name : store_.items(
                                      store_.facades.validation_dependencies[declaration])) {
-                                registration(codegen::TypeReferenceCategory::validation_dependency,
+                                registration(lispb::TypeReferenceCategory::validation_dependency,
                                              name);
                             }
                             break;
-                        case codegen::DeclarationKind::record:
-                            functions(codegen::TypeReferenceCategory::function,
+                        case lispb::DeclarationKind::record:
+                            functions(lispb::TypeReferenceCategory::function,
                                       store_.records.functions[declaration]);
                             break;
-                        case codegen::DeclarationKind::soa:
-                            functions(codegen::TypeReferenceCategory::function,
+                        case lispb::DeclarationKind::soa:
+                            functions(lispb::TypeReferenceCategory::function,
                                       store_.soas.functions[declaration]);
-                            functions(codegen::TypeReferenceCategory::const_view_function,
+                            functions(lispb::TypeReferenceCategory::const_view_function,
                                       store_.soas.const_view_functions[declaration]);
-                            functions(codegen::TypeReferenceCategory::view_function,
+                            functions(lispb::TypeReferenceCategory::view_function,
                                       store_.soas.mutable_view_functions[declaration]);
                             break;
                         default:
                             break;
                     }
                 }
-            } else if (module_id.kind() == codegen::ModuleKind::settings) {
+            } else if (module_id.kind() == lispb::ModuleKind::settings) {
                 auto const module{module_id};
                 for (auto const setting_id :
                      store_.items(store_.settings_modules.settings_list[module])) {
                     auto const setting{setting_id};
                     auto const target{
                         bind_reference(store_.settings.value_type[setting], module_id)};
-                    add_use(module_id, {}, codegen::TypeReferenceCategory::setting, target);
+                    add_use(module_id, {}, lispb::TypeReferenceCategory::setting, target);
                 }
             }
         }
     }
 
-    auto relationship(std::optional<codegen::SemanticRelationId> const source,
-                      codegen::ModuleHandle const module,
+    auto relationship(std::optional<lispb::SemanticRelationId> const source,
+                      lispb::ModuleHandle const module,
                       std::string_view const ctx) -> ResolvedOccurrenceId {
         if (!source) {
             return {};
@@ -743,13 +740,13 @@ class TypeGraphBuilder {
         return target;
     }
 
-    auto resolve_normal_definition(codegen::ModuleHandle const module_id,
-                                   codegen::DeclarationHandle const source) -> TypeDefinitionId {
+    auto resolve_normal_definition(lispb::ModuleHandle const module_id,
+                                   lispb::DeclarationHandle const source) -> TypeDefinitionId {
         auto& definitions{graph_.definitions_};
         auto const& occurrences{graph_.occurrences()};
         auto const& integer_scalars{definitions.integer_scalars};
         switch (source.kind()) {
-            case lispb::codegen::DeclarationKind::enumeration: {
+            case lispb::DeclarationKind::enumeration: {
                 auto& enums{definitions.enums};
                 auto const& schemas{store_.enums};
 
@@ -763,7 +760,7 @@ class TypeGraphBuilder {
                 enums.bit_width[row] = schemas.bit_width[source];
                 return result;
             }
-            case lispb::codegen::DeclarationKind::integer_scalar: {
+            case lispb::DeclarationKind::integer_scalar: {
                 auto const& schemas{store_.integer_scalars};
                 auto const& codes{store_.packed_named_codes};
 
@@ -785,7 +782,7 @@ class TypeGraphBuilder {
                 scalars.minimum_value[scalar_index] = schemas.minimum_value[source];
                 scalars.maximum_value[scalar_index] = schemas.maximum_value[source];
                 scalars.bit_width[scalar_index] =
-                    schemas.bit_width[source].value_or(*codegen::minimum_packed_integer_bits(
+                    schemas.bit_width[source].value_or(*lispb::minimum_packed_integer_bits(
                         minimum, maximum, schemas.signedness[source]));
                 scalars.named_codes[scalar_index] = schemas.named_codes[source];
                 scalars.relationship[scalar_index] =
@@ -797,7 +794,7 @@ class TypeGraphBuilder {
                 }
                 return result;
             }
-            case lispb::codegen::DeclarationKind::linear_quantized: {
+            case lispb::DeclarationKind::linear_quantized: {
                 auto& types{definitions.linear_quantized};
                 auto const& schemas{store_.linear_quantizeds};
 
@@ -814,7 +811,7 @@ class TypeGraphBuilder {
                 types.reserved_codes[row] = schemas.reserved_codes[source];
                 return result;
             }
-            case lispb::codegen::DeclarationKind::integer_varint: {
+            case lispb::DeclarationKind::integer_varint: {
                 auto& types{definitions.integer_varints};
                 auto const& schemas{store_.integer_varints};
 
@@ -829,7 +826,7 @@ class TypeGraphBuilder {
                 types.source[row] = scalar;
                 return result;
             }
-            case lispb::codegen::DeclarationKind::fixed_point: {
+            case lispb::DeclarationKind::fixed_point: {
                 auto& points{definitions.fixed_points};
                 auto const& schemas{store_.fixed_points};
 
@@ -840,13 +837,13 @@ class TypeGraphBuilder {
                 points.total_bits[row] = schemas.total_bits[source];
                 points.fractional_bits[row] = schemas.fractional_bits[source];
                 points.rounding[row] = schemas.rounding[source];
-                if (schemas.form[source] == codegen::FixedPointForm::range) {
+                if (schemas.form[source] == lispb::FixedPointForm::range) {
                     points.value_range[row] = {*schemas.minimum_value[source],
                                                *schemas.maximum_value[source]};
                 }
                 return result;
             }
-            case lispb::codegen::DeclarationKind::mini_float: {
+            case lispb::DeclarationKind::mini_float: {
                 auto& floats{definitions.mini_floats};
                 auto const& schemas{store_.mini_floats};
 
@@ -857,7 +854,7 @@ class TypeGraphBuilder {
                 floats.significand_bits[row] = schemas.significand_bits[source];
                 return result;
             }
-            case lispb::codegen::DeclarationKind::optional_sentinel: {
+            case lispb::DeclarationKind::optional_sentinel: {
                 auto& types{definitions.optional_sentinels};
                 auto const& schemas{store_.optional_sentinels};
 
@@ -888,7 +885,7 @@ class TypeGraphBuilder {
                 types.bit_width[row] = integer_scalars.bit_width[integer_scalars.index(*scalar)];
                 return result;
             }
-            case lispb::codegen::DeclarationKind::optional_presence_bit: {
+            case lispb::DeclarationKind::optional_presence_bit: {
                 auto& types{definitions.optional_presence_bits};
                 auto const& schemas{store_.optional_presence_bits};
 
@@ -910,11 +907,11 @@ class TypeGraphBuilder {
                 return result;
             }
 
-            case codegen::DeclarationKind::record:
-            case codegen::DeclarationKind::tagged_union:
-            case codegen::DeclarationKind::union_type: {
-                auto const record{source.kind() == codegen::DeclarationKind::record};
-                auto const tagged{source.kind() == codegen::DeclarationKind::tagged_union};
+            case lispb::DeclarationKind::record:
+            case lispb::DeclarationKind::tagged_union:
+            case lispb::DeclarationKind::union_type: {
+                auto const record{source.kind() == lispb::DeclarationKind::record};
+                auto const tagged{source.kind() == lispb::DeclarationKind::tagged_union};
                 auto const children{record   ? store_.records.members[source]
                                     : tagged ? store_.tagged_unions.cases[source]
                                              : store_.unions.alternatives[source]};
@@ -927,7 +924,7 @@ class TypeGraphBuilder {
                     values.source[row] = child;
                     values.name[row] = authored.name[child];
                     values.reserved[row] =
-                        authored.kind[child] == codegen::ChildOccurrenceKind::reserved;
+                        authored.kind[child] == lispb::ChildOccurrenceKind::reserved;
                     if (!values.reserved[row] && (!tagged || authored.type[child].value != 0)) {
                         values.semantic_type[row] = resolve_ref(authored.type[child], module_id);
                         if (!values.name[row].value) {
@@ -988,7 +985,7 @@ class TypeGraphBuilder {
                     definitions.records.invalid_raw_value[row] =
                         store_.records.invalid_value[source];
                     definitions.records.bit_order[row] = store_.records.bit_order[source].value_or(
-                        codegen::PackedBitOrder::least_significant_first);
+                        lispb::PackedBitOrder::least_significant_first);
                     return id;
                 }
                 auto const id{definitions.unions.append()};
@@ -996,7 +993,7 @@ class TypeGraphBuilder {
                 set_layout(definitions.unions, store_.unions, id);
                 return id;
             }
-            case lispb::codegen::DeclarationKind::soa: {
+            case lispb::DeclarationKind::soa: {
                 auto& column_definitions{definitions.soa_columns};
                 auto const& members{store_.soa_members};
                 auto& soas{definitions.soas};
@@ -1025,7 +1022,7 @@ class TypeGraphBuilder {
                         .value_or(ResolvedOccurrenceId{});
                 return result;
             }
-            case lispb::codegen::DeclarationKind::facade: {
+            case lispb::DeclarationKind::facade: {
                 auto const definition{definitions.facades.append()};
                 definitions.facades.source[definitions.facades.index(definition)] = source;
                 return definition;
@@ -1038,8 +1035,8 @@ class TypeGraphBuilder {
     void resolve_definitions(bool const primary_pass) {
         for (auto const declaration : declarations_) {
             auto const source{graph_.source_declaration(declaration)};
-            auto const primary{source.kind() == codegen::DeclarationKind::enumeration ||
-                               source.kind() == codegen::DeclarationKind::integer_scalar};
+            auto const primary{source.kind() == lispb::DeclarationKind::enumeration ||
+                               source.kind() == lispb::DeclarationKind::integer_scalar};
             if (primary != primary_pass) {
                 continue;
             }
@@ -1067,15 +1064,15 @@ class TypeGraphBuilder {
             auto const module{graph_.module(type)};
             for (auto const member : store_.items(store_.soas.members[schema])) {
                 auto const row{members.index(member)};
-                if (members.kind[row] != codegen::SoaMemberKind::nested) {
+                if (members.kind[row] != lispb::SoaMemberKind::nested) {
                     continue;
                 }
                 auto const occurrence{graph_.resolved(module, members.type[row])};
                 auto const use{occurrences.index(occurrence)};
                 auto const nested{occurrences.type[use]};
                 if (graph_.origin(nested) != TypeOrigin::declaration ||
-                    graph_.source_declaration(nested).kind() != codegen::DeclarationKind::soa ||
-                    occurrences.physical_form[use] != codegen::PhysicalTypeForm::value ||
+                    graph_.source_declaration(nested).kind() != lispb::DeclarationKind::soa ||
+                    occurrences.physical_form[use] != lispb::PhysicalTypeForm::value ||
                     occurrences.physical_flags[use].cv_qualified()) {
                     throw std::invalid_argument{std::format(
                         "Nested SOA member '{}' must reference a declared SOA value type",
@@ -1087,7 +1084,7 @@ class TypeGraphBuilder {
         };
         for (auto const type : graph_.types()) {
             if (graph_.origin(type) == TypeOrigin::declaration &&
-                graph_.source_declaration(type).kind() == codegen::DeclarationKind::soa) {
+                graph_.source_declaration(type).kind() == lispb::DeclarationKind::soa) {
                 visit(visit, type);
             }
         }
@@ -1219,7 +1216,7 @@ class TypeGraphBuilder {
     }
 
     void build_edges() {
-        std::vector<codegen::detail::TypeDependencyEdge> edges;
+        std::vector<lispb::detail::TypeDependencyEdge> edges;
         auto const count{graph_.types().size()};
         auto const& definitions{graph_.definitions_};
         auto const& occurrences{graph_.occurrences()};
@@ -1252,7 +1249,7 @@ class TypeGraphBuilder {
                     auto const& facades{definitions.facades};
                     auto const source{facades.source[facades.index(definition)]};
                     auto const module{graph_.module(owner)};
-                    auto add_reference = [&](codegen::TypeRefId reference) {
+                    auto add_reference = [&](lispb::TypeRefId reference) {
                         add_occurrence(graph_.resolved(module, reference));
                     };
                     add_reference(store_.facades.target_type[source]);
@@ -1330,7 +1327,7 @@ class TypeGraphBuilder {
         for (auto const use : graph_.type_uses()) {
             auto const owner{graph_.owner(use)};
             if (owner &&
-                graph_.use_categories_[use.value] == codegen::TypeReferenceCategory::function &&
+                graph_.use_categories_[use.value] == lispb::TypeReferenceCategory::function &&
                 graph_.definition(*owner).kind() == TypeDefinitionKind::record) {
                 auto const target{occurrences.type[graph_.target(use)]};
                 if (target != *owner) {
@@ -1338,7 +1335,7 @@ class TypeGraphBuilder {
                 }
             }
         }
-        std::ranges::stable_sort(edges, {}, &codegen::detail::TypeDependencyEdge::owner);
+        std::ranges::stable_sort(edges, {}, &lispb::detail::TypeDependencyEdge::owner);
         graph_.dependency_ranges_.resize(count);
         auto edge{edges.begin()};
         for (std::uint32_t index{}; index < count; ++index) {
@@ -1356,12 +1353,12 @@ class TypeGraphBuilder {
         }
     }
 
-    codegen::Manifest const& manifest_;
-    codegen::Declarations& store_;
+    lispb::Manifest const& manifest_;
+    lispb::Declarations& store_;
     TypeGraph graph_;
     std::vector<TypeId> declarations_;
-    std::map<codegen::ModuleHandle, StringId> module_headers_;
-    std::map<StringId, codegen::ModuleHandle> modules_by_name_;
+    std::map<lispb::ModuleHandle, StringId> module_headers_;
+    std::map<StringId, lispb::ModuleHandle> modules_by_name_;
     std::multimap<StringId, TypeId> declarations_by_name_;
     std::map<StringId, TypeId> raw_external_types_;
 };
@@ -1395,26 +1392,26 @@ auto TypeGraph::cpp_spelling(TypeId const id) const -> StringId {
 auto TypeGraph::definition(TypeId const id) const -> TypeDefinitionId {
     return definitions_ids_[index(id)];
 }
-auto TypeGraph::module(TypeId const id) const -> codegen::ModuleHandle {
+auto TypeGraph::module(TypeId const id) const -> lispb::ModuleHandle {
     return modules_[index(id)];
 }
-auto TypeGraph::source_declaration(TypeId const id) const -> codegen::DeclarationHandle {
+auto TypeGraph::source_declaration(TypeId const id) const -> lispb::DeclarationHandle {
     return source_declarations_[index(id)];
 }
-auto TypeGraph::module(TypeUseId const id) const -> codegen::ModuleHandle {
+auto TypeGraph::module(TypeUseId const id) const -> lispb::ModuleHandle {
     return use_modules_[index(id)];
 }
 auto TypeGraph::owner(TypeUseId const id) const -> std::optional<TypeId> {
     return use_owners_[index(id)];
 }
-auto TypeGraph::kind(TypeUseId const id) const -> codegen::TypeReferenceKind {
+auto TypeGraph::kind(TypeUseId const id) const -> lispb::TypeReferenceKind {
     return use_kinds_[index(id)];
 }
 auto TypeGraph::target(TypeUseId const id) const -> ResolvedOccurrenceId {
     return use_targets_[index(id)];
 }
 
-auto TypeGraph::find_declared(codegen::ModuleHandle const module, StringId const name) const
+auto TypeGraph::find_declared(lispb::ModuleHandle const module, StringId const name) const
     -> std::optional<TypeId> {
     auto const found{declarations_by_module_name_.find({module, name})};
     return found == declarations_by_module_name_.end() ? std::nullopt
@@ -1424,14 +1421,14 @@ auto TypeGraph::find_registered(StringId const name) const -> std::optional<Type
     auto const found{registered_types_.find(name)};
     return found == registered_types_.end() ? std::nullopt : std::optional{found->second};
 }
-auto TypeGraph::find_reference(codegen::TypeRefId const reference_id,
-                               codegen::ModuleHandle const module) const -> std::optional<TypeId> {
+auto TypeGraph::find_reference(lispb::TypeRefId const reference_id,
+                               lispb::ModuleHandle const module) const -> std::optional<TypeId> {
     auto const reference{reference_id};
     return find_named(declarations().type_refs.name[declarations().type_refs.index(reference)],
                       module);
 }
 
-auto TypeGraph::find_named(StringId const identifier, codegen::ModuleHandle const module) const
+auto TypeGraph::find_named(StringId const identifier, lispb::ModuleHandle const module) const
     -> std::optional<TypeId> {
     auto const name{strings().view(identifier)};
     if (name.starts_with('@')) {
@@ -1470,8 +1467,8 @@ auto TypeGraph::find_named(StringId const identifier, codegen::ModuleHandle cons
 #endif
     return begin != end && std::next(begin) == end ? std::optional{begin->second} : std::nullopt;
 }
-auto TypeGraph::resolved(codegen::ModuleHandle const module,
-                         codegen::TypeRefId const reference) const -> ResolvedOccurrenceId {
+auto TypeGraph::resolved(lispb::ModuleHandle const module, lispb::TypeRefId const reference) const
+    -> ResolvedOccurrenceId {
     auto const found{bindings_.find({module, reference})};
     assert(found != bindings_.end());
     return found->second;
@@ -1481,14 +1478,14 @@ auto TypeGraph::dependencies_of(TypeId const id) const -> std::span<TypeId const
     auto const range{dependency_ranges_[id.value]};
     return std::span{dependencies_}.subspan(range.begin, range.count);
 }
-auto TypeGraph::declaration_module(codegen::DeclarationHandle declaration) const
-    -> codegen::ModuleHandle {
+auto TypeGraph::declaration_module(lispb::DeclarationHandle declaration) const
+    -> lispb::ModuleHandle {
     auto const found{std::ranges::find(source_declarations_, declaration)};
     assert(found != source_declarations_.end());
     return modules_[static_cast<std::size_t>(found - source_declarations_.begin())];
 }
 
-auto resolve_type_graph(codegen::Manifest const& manifest) -> TypeGraph {
+auto resolve_type_graph(lispb::Manifest const& manifest) -> TypeGraph {
     return TypeGraphBuilder{manifest}.build();
 }
 

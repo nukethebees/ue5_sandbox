@@ -6,7 +6,7 @@
 #include <cstddef>
 #include <string>
 
-namespace lispb::codegen {
+namespace lispb {
 namespace {
 
 using lispb::FormId;
@@ -33,7 +33,7 @@ void format_form(Syntax const& syntax,
             output += syntax.text(token);
         } else if (syntax.kind(token) == TokenKind::string) {
             output += '"';
-            output += lispb::codegen::escape_cpp_string(syntax.text(token));
+            output += lispb::cpp::escape_cpp_string(syntax.text(token));
             output += '"';
         } else if (syntax.is_computed_number(form)) {
             output += syntax.scalar_spelling(form);

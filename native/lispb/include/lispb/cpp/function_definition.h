@@ -14,7 +14,7 @@
 
 #include <vector>
 
-namespace lispb::codegen {
+namespace lispb::cpp {
 
 // Assemble locally, then publish an immutable function with CppIR::add_function().
 struct FunctionDefinition {

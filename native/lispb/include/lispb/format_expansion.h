@@ -5,7 +5,7 @@
 
 #include <string>
 
-namespace lispb::codegen {
+namespace lispb {
 
 auto format_expansion(lispb::Syntax const& syntax, lispb::HandleRange forms) -> std::string;
 

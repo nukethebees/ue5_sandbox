@@ -2,7 +2,7 @@
 
 #include <cstdint>
 
-namespace lispb::codegen {
+namespace lispb::cpp {
 
 enum class ReturnSyntax : std::uint8_t { direct, trailing };
 

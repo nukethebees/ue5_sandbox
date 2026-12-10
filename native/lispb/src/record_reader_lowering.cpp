@@ -30,7 +30,7 @@
 #include <utility>
 #include <vector>
 
-namespace lispb::codegen::detail {
+namespace lispb::cpp::detail {
 auto record_codec_header_path(std::string_view const header, std::string_view const codec)
     -> std::string {
     auto const path{std::filesystem::path{header}};
@@ -383,4 +383,4 @@ void lower_record_codecs(LoweringContext& ctx,
     RecordCodecLowering{ctx.ir}.lower(ctx, record, emission);
 }
 
-} // namespace lispb::codegen::detail
+} // namespace lispb::cpp::detail

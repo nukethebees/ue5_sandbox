@@ -17,7 +17,7 @@
 #include <map>
 #include <vector>
 
-namespace lispb::codegen::detail {
+namespace lispb::cpp::detail {
 namespace {
 
 class StringEnumParserLowering : public CppIRBuilder {
@@ -213,4 +213,4 @@ auto lower_string_enum_parser(LoweringContext& ctx,
         function_name, enum_type, parameter_name, entries, indexed);
 }
 
-} // namespace lispb::codegen::detail
+} // namespace lispb::cpp::detail

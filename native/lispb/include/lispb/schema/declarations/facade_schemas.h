@@ -11,7 +11,7 @@
 
 #include <cstdint>
 
-namespace lispb::codegen {
+namespace lispb {
 
 struct FacadeSchemas {
     using Indexing = TaggedIndex<DeclarationHandle, DeclarationKind::facade>;
@@ -29,11 +29,11 @@ struct FacadeSchemas {
     Column<SchemaRange<StringId>> validation_lines;
     Column<SchemaRange<StringId>> validation_dependencies;
     Column<StringId> export_specifier;
-    Column<Access> bind_access;
-    Column<Access> method_access;
-    Column<Access> target_access;
+    Column<cpp::Access> bind_access;
+    Column<cpp::Access> method_access;
+    Column<cpp::Access> target_access;
     Column<SchemaRange<StringId>> friends;
-    Column<RecordKind> friend_kind;
+    Column<cpp::RecordKind> friend_kind;
     Column<std::uint8_t> definitions_in_source;
     Column<std::uint8_t> reference_target;
 };

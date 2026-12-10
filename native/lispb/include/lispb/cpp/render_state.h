@@ -5,7 +5,7 @@
 
 #include <unordered_map>
 
-namespace lispb::codegen {
+namespace lispb::cpp {
 // Own lookup state for one emission; indentation contexts carry no lookup state.
 struct RenderState {
     Environments environments;

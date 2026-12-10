@@ -4,10 +4,10 @@
 
 #include <vector>
 
-namespace lispb::codegen::ir {
+namespace lispb::cpp::ir {
 
 struct Blocks {
     std::vector<Range> children;
 };
 
-} // namespace lispb::codegen::ir
+} // namespace lispb::cpp::ir

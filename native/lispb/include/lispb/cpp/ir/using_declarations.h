@@ -5,7 +5,7 @@
 
 #include <vector>
 
-namespace lispb::codegen::ir {
+namespace lispb::cpp::ir {
 
 struct UsingDeclarations {
     std::vector<StringId> name;
@@ -13,4 +13,4 @@ struct UsingDeclarations {
     std::vector<TemplateId> template_declaration;
 };
 
-} // namespace lispb::codegen::ir
+} // namespace lispb::cpp::ir

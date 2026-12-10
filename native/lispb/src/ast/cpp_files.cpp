@@ -5,7 +5,7 @@
 #include <cassert>
 #include <cstdint>
 
-namespace lispb::codegen {
+namespace lispb::cpp {
 
 auto CppFiles::add(CppFileDefinition const& definition) -> CppFileId {
     auto const result{CppFileId{static_cast<std::uint32_t>(path.size() + 1)}};

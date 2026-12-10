@@ -8,7 +8,7 @@
 #include <compare>
 #include <cstdint>
 
-namespace lispb::codegen {
+namespace lispb {
 struct BitPlacementFlags;
 
 namespace detail {
@@ -65,4 +65,4 @@ struct BitPlacementFlags : detail::BitPlacementFlagsBase {
 };
 
 static_assert(ioj::valid_packed_value_layout<BitPlacementFlags>());
-} // namespace lispb::codegen
+} // namespace lispb

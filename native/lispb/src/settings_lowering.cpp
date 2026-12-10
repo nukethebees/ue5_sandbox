@@ -43,7 +43,7 @@
 #include <utility>
 #include <vector>
 
-namespace lispb::codegen::detail {
+namespace lispb::cpp::detail {
 namespace {
 
 class SettingsLowering : public CppIRBuilder {
@@ -584,4 +584,4 @@ auto lower_settings_module(LoweringContext& ctx, ModuleHandle module) -> std::ve
     return SettingsLowering{ctx.ir}.lower_settings_module(ctx, module);
 }
 
-} // namespace lispb::codegen::detail
+} // namespace lispb::cpp::detail

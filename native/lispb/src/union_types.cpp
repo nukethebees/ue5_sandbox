@@ -9,7 +9,7 @@ namespace lispb::schema {
 auto UnionTypes::append() -> TypeDefinitionId {
     auto const row{static_cast<std::uint32_t>(alternatives.size())};
     alternatives.push_back({});
-    layout.push_back(codegen::LayoutKind::native);
+    layout.push_back(lispb::LayoutKind::native);
     bits.emplace_back();
     storage_type.emplace_back();
     return TypeDefinitionId{(static_cast<std::uint32_t>(TypeDefinitionKind::union_type) << 24) |

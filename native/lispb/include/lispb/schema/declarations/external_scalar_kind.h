@@ -2,8 +2,8 @@
 
 #include <cstdint>
 
-namespace lispb::codegen {
+namespace lispb {
 
 enum class ExternalScalarKind : std::uint8_t { none, integer, floating };
 
-} // namespace lispb::codegen
+} // namespace lispb

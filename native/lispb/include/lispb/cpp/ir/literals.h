@@ -6,7 +6,7 @@
 #include <cstdint>
 #include <vector>
 
-namespace lispb::codegen::ir {
+namespace lispb::cpp::ir {
 
 template <typename T>
 concept NumericLiteralValue = std::same_as<T, std::int8_t> || std::same_as<T, std::int16_t> ||
@@ -32,4 +32,4 @@ struct NumericLiterals {
     std::vector<double> f64;
 };
 
-} // namespace lispb::codegen::ir
+} // namespace lispb::cpp::ir

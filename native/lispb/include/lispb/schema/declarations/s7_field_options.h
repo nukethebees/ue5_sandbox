@@ -5,7 +5,7 @@
 #include <lispb/schema/declarations/schema_initializer.h>
 #include <lispb/signed_magnitude.h>
 
-namespace lispb::codegen {
+namespace lispb {
 enum class BoundKind : std::uint8_t { absent, integer, floating };
 
 struct S7Bound {

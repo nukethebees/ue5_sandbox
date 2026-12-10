@@ -13,7 +13,7 @@
 #include <optional>
 #include <string_view>
 
-namespace lispb::codegen {
+namespace lispb {
 using SemanticRelationKindUnderlying = std::uint8_t;
 
 // Logical bit width: 4.
@@ -95,18 +95,17 @@ inline constexpr std::array<SemanticRelationKind, 3ULL>
     return value <= SemanticRelationKind::offset_into;
 }
 
-} // namespace lispb::codegen
+} // namespace lispb
 
 namespace ioj {
 template <>
-inline constexpr MinMax<lispb::codegen::SemanticRelationKind>
-    enum_range<lispb::codegen::SemanticRelationKind>{
-        lispb::codegen::SemanticRelationKind::index_into,
-        lispb::codegen::SemanticRelationKind::references,
-    };
+inline constexpr MinMax<lispb::SemanticRelationKind> enum_range<lispb::SemanticRelationKind>{
+    lispb::SemanticRelationKind::index_into,
+    lispb::SemanticRelationKind::references,
+};
 
 template <>
-inline constexpr auto enum_strings<lispb::codegen::SemanticRelationKind, Name>{
+inline constexpr auto enum_strings<lispb::SemanticRelationKind, Name>{
     PackedStrings{
         "index_into\000count_of\000offset_into\000discriminates\000contains\000member_"
         "of\000quantises\000encoded_as\000references",
@@ -115,7 +114,7 @@ inline constexpr auto enum_strings<lispb::codegen::SemanticRelationKind, Name>{
 };
 
 template <>
-inline constexpr auto enum_strings<lispb::codegen::SemanticRelationKind, Serialized>{
+inline constexpr auto enum_strings<lispb::SemanticRelationKind, Serialized>{
     PackedStrings{
         "index_into\000count_of\000offset_into\000discriminates\000contains\000member_"
         "of\000quantises\000encoded_as\000references",
@@ -125,6 +124,6 @@ inline constexpr auto enum_strings<lispb::codegen::SemanticRelationKind, Seriali
 } // namespace ioj
 namespace std {
 template <>
-struct formatter<::lispb::codegen::SemanticRelationKind>
-    : ioj::EnumFormatter<::lispb::codegen::SemanticRelationKind> {};
+struct formatter<::lispb::SemanticRelationKind>
+    : ioj::EnumFormatter<::lispb::SemanticRelationKind> {};
 } // namespace std

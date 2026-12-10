@@ -27,7 +27,7 @@
 #include <cerrno>
 #endif
 
-namespace lispb::codegen::detail {
+namespace lispb::cpp::detail {
 namespace {
 
 class FormatTemporary {

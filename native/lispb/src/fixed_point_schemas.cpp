@@ -4,7 +4,7 @@
 
 #include <cassert>
 
-namespace lispb::codegen {
+namespace lispb {
 
 auto FixedPointSchemas::index(DeclarationHandle id) const -> std::uint32_t {
     auto const row{Indexing::offset(id)};

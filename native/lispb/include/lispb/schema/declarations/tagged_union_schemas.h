@@ -10,7 +10,7 @@
 #include <cstdint>
 #include <optional>
 
-namespace lispb::codegen {
+namespace lispb {
 
 struct TaggedUnionSchemas {
     using Indexing = TaggedIndex<DeclarationHandle, DeclarationKind::tagged_union>;

@@ -11,7 +11,7 @@
 #include <optional>
 #include <string_view>
 
-namespace lispb::codegen {
+namespace lispb {
 using SettingControlKindUnderlying = std::uint8_t;
 
 // Logical bit width: 3.
@@ -66,13 +66,12 @@ inline constexpr std::array<SettingControlKind, 2ULL> setting_control_kind_range
     return value >= SettingControlKind::float_range && value <= SettingControlKind::integer_range;
 }
 
-} // namespace lispb::codegen
+} // namespace lispb
 
 namespace ioj {
 template <>
-inline constexpr MinMax<lispb::codegen::SettingControlKind>
-    enum_range<lispb::codegen::SettingControlKind>{
-        lispb::codegen::SettingControlKind::toggle,
-        lispb::codegen::SettingControlKind::custom,
-    };
+inline constexpr MinMax<lispb::SettingControlKind> enum_range<lispb::SettingControlKind>{
+    lispb::SettingControlKind::toggle,
+    lispb::SettingControlKind::custom,
+};
 } // namespace ioj

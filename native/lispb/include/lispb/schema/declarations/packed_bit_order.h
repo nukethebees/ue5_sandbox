@@ -13,7 +13,7 @@
 #include <optional>
 #include <string_view>
 
-namespace lispb::codegen {
+namespace lispb {
 using PackedBitOrderUnderlying = std::uint8_t;
 
 // Logical bit width: 1.
@@ -30,16 +30,16 @@ using ioj::to_serialized_string;
     return ioj::try_parse_enum<PackedBitOrder>(value, names);
 }
 
-} // namespace lispb::codegen
+} // namespace lispb
 
 namespace ioj {
 template <>
-inline constexpr MinMax<lispb::codegen::PackedBitOrder> enum_range<lispb::codegen::PackedBitOrder>{
-    lispb::codegen::PackedBitOrder::least_significant_first,
-    lispb::codegen::PackedBitOrder::most_significant_first,
+inline constexpr MinMax<lispb::PackedBitOrder> enum_range<lispb::PackedBitOrder>{
+    lispb::PackedBitOrder::least_significant_first,
+    lispb::PackedBitOrder::most_significant_first,
 };
 
 template <>
-inline constexpr auto enum_strings<lispb::codegen::PackedBitOrder, Serialized>{
+inline constexpr auto enum_strings<lispb::PackedBitOrder, Serialized>{
     PackedStrings{"lsb-first\000msb-first", std::array<std::uint8_t, 3>{0, 10, 20}}};
 } // namespace ioj

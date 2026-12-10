@@ -6,7 +6,7 @@
 #include <cstdint>
 #include <vector>
 
-namespace lispb::codegen::ir {
+namespace lispb::cpp::ir {
 
 struct Enums {
     std::vector<StringId> name;
@@ -16,4 +16,4 @@ struct Enums {
     std::vector<std::uint8_t> scoped;
 };
 
-} // namespace lispb::codegen::ir
+} // namespace lispb::cpp::ir

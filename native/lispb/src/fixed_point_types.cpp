@@ -6,11 +6,11 @@ namespace lispb::schema {
 
 auto FixedPointTypes::append() -> TypeDefinitionId {
     auto const row{static_cast<std::uint32_t>(signedness.size())};
-    form.push_back(codegen::FixedPointForm::binary_point);
+    form.push_back(lispb::FixedPointForm::binary_point);
     signedness.push_back({});
     total_bits.push_back({});
     fractional_bits.push_back({});
-    rounding.push_back(codegen::FixedPointRounding::nearest_even);
+    rounding.push_back(lispb::FixedPointRounding::nearest_even);
     value_range.push_back({0.0, 0.0});
     return TypeDefinitionId{(static_cast<std::uint32_t>(TypeDefinitionKind::fixed_point) << 24) |
                             row};

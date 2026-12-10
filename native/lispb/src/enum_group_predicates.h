@@ -6,7 +6,7 @@
 #include <span>
 #include <vector>
 
-namespace lispb::codegen::detail {
+namespace lispb::cpp::detail {
 // Members are sorted by their numeric enum values and contain no aliases.
 auto enum_group_predicates(CppIR& ir,
                            Expr value,

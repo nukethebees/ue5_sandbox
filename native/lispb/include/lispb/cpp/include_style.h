@@ -2,7 +2,7 @@
 
 #include <cstdint>
 
-namespace lispb::codegen {
+namespace lispb::cpp {
 
 enum class IncludeStyle : std::uint8_t {
     inferred,

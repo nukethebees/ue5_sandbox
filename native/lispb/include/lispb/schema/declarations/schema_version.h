@@ -1,7 +1,7 @@
 #pragma once
 
-namespace lispb::codegen {
+namespace lispb {
 
 inline constexpr int manifest_schema_version{12};
 
-} // namespace lispb::codegen
+} // namespace lispb

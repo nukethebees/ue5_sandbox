@@ -4,7 +4,7 @@
 
 #include <cstdint>
 
-namespace lispb::codegen {
+namespace lispb::cpp {
 
 class CppIR;
 

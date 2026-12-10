@@ -2,7 +2,7 @@
 #include <lispb/cpp/template_kind.h>
 
 #include <cstdint>
-namespace lispb::codegen {
+namespace lispb::cpp {
 struct TemplateId {
     static constexpr std::uint32_t index_mask{0x00ffffffu};
     static constexpr std::uint32_t kind_shift{24};

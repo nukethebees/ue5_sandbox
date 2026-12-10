@@ -11,11 +11,11 @@ namespace lispb::schema {
 class TypeGraph;
 }
 
-namespace lispb::codegen::detail {
+namespace lispb::cpp::detail {
 
 auto packed_unsigned_width(std::string_view spelling) -> std::optional<int>;
 auto packed_signed_width(std::string_view spelling) -> std::optional<int>;
 auto find_integer_domain(TypeRefId reference, schema::TypeGraph const& graph, ModuleHandle module)
     -> std::optional<schema::TypeDefinitionId>;
 
-} // namespace lispb::codegen::detail
+} // namespace lispb::cpp::detail

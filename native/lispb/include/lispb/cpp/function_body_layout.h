@@ -2,11 +2,11 @@
 
 #include <cstdint>
 
-namespace lispb::codegen {
+namespace lispb::cpp {
 
 enum class FunctionBodyLayout : std::uint8_t {
     expanded,
     compact,
 };
 
-} // namespace lispb::codegen
+} // namespace lispb::cpp

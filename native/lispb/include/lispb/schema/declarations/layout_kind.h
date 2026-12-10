@@ -13,7 +13,7 @@
 #include <optional>
 #include <string_view>
 
-namespace lispb::codegen {
+namespace lispb {
 using LayoutKindUnderlying = std::uint8_t;
 
 // Logical bit width: 1.
@@ -29,16 +29,16 @@ using ioj::to_serialized_string;
     return ioj::try_parse_enum<LayoutKind>(value, names);
 }
 
-} // namespace lispb::codegen
+} // namespace lispb
 
 namespace ioj {
 template <>
-inline constexpr MinMax<lispb::codegen::LayoutKind> enum_range<lispb::codegen::LayoutKind>{
-    lispb::codegen::LayoutKind::native,
-    lispb::codegen::LayoutKind::packed,
+inline constexpr MinMax<lispb::LayoutKind> enum_range<lispb::LayoutKind>{
+    lispb::LayoutKind::native,
+    lispb::LayoutKind::packed,
 };
 
 template <>
-inline constexpr auto enum_strings<lispb::codegen::LayoutKind, Serialized>{
+inline constexpr auto enum_strings<lispb::LayoutKind, Serialized>{
     PackedStrings{"native\000packed", std::array<std::uint8_t, 3>{0, 7, 14}}};
 } // namespace ioj

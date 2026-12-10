@@ -3,7 +3,7 @@
 #include <lispb/cpp/syntax.h>
 
 #include <vector>
-namespace lispb::codegen::ir {
+namespace lispb::cpp::ir {
 struct TemplateIdExprs {
     std::vector<Syntax> callee;
     std::vector<Range> arguments;

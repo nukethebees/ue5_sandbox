@@ -2,8 +2,8 @@
 
 #include <lispb/text_artifact.h>
 
-namespace lispb::codegen {
+namespace lispb::cpp {
 
 using GeneratedFile = lispb::TextArtifact;
 
-} // namespace lispb::codegen
+} // namespace lispb::cpp

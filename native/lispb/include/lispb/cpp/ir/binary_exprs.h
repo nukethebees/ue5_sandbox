@@ -6,7 +6,7 @@
 #include <cstdint>
 #include <vector>
 
-namespace lispb::codegen::ir {
+namespace lispb::cpp::ir {
 
 struct BinaryExprs {
     std::vector<BinaryOperator> operation;
@@ -15,4 +15,4 @@ struct BinaryExprs {
     std::vector<std::uint8_t> line_break_after;
 };
 
-} // namespace lispb::codegen::ir
+} // namespace lispb::cpp::ir

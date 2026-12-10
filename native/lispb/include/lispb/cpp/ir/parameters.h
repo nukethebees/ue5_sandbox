@@ -6,7 +6,7 @@
 
 #include <vector>
 
-namespace lispb::codegen::ir {
+namespace lispb::cpp::ir {
 
 struct Parameters {
     std::vector<CppTypeId> type;
@@ -14,4 +14,4 @@ struct Parameters {
     std::vector<Syntax> default_value;
 };
 
-} // namespace lispb::codegen::ir
+} // namespace lispb::cpp::ir

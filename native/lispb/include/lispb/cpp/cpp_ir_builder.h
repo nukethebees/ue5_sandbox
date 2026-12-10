@@ -9,7 +9,7 @@
 
 #include <utility>
 
-namespace lispb::codegen {
+namespace lispb::cpp {
 class CppIRBuilder {
   protected:
     CppIRBuilder(CppIR& new_target)
@@ -607,4 +607,4 @@ class CppIRBuilder {
   private:
     CppIR& ir_;
 };
-} // namespace lispb::codegen
+} // namespace lispb::cpp

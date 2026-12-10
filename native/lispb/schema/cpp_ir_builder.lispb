@@ -6,7 +6,7 @@
 
 (schema cpp_ir_builder
   :header "cpp_ir_builder.h"
-  :namespace lispb::codegen
+  :namespace lispb::cpp
   :prelude ("#include <lispb/cpp/cpp_types.h>" "#include <lispb/strings.h>")
   (facade CppIRBuilder @cpp_ir ir_
     :target-storage reference

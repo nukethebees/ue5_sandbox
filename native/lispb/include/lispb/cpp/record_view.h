@@ -4,7 +4,7 @@
 
 #include <span>
 
-namespace lispb::codegen {
+namespace lispb::cpp {
 
 struct RecordView {
     Syntax name{};

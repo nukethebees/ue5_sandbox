@@ -2,7 +2,7 @@
 
 #include <lispb/schema/indices.h>
 
-namespace lispb::codegen::detail {
+namespace lispb::detail {
 
 struct TypeDependencyEdge {
     schema::TypeId owner;

@@ -13,7 +13,7 @@
 #include <optional>
 #include <string_view>
 
-namespace lispb::codegen {
+namespace lispb {
 using SemanticRelationUnitUnderlying = std::uint8_t;
 
 // Logical bit width: 1.
@@ -30,17 +30,16 @@ using ioj::to_serialized_string;
     return ioj::try_parse_enum<SemanticRelationUnit>(value, names);
 }
 
-} // namespace lispb::codegen
+} // namespace lispb
 
 namespace ioj {
 template <>
-inline constexpr MinMax<lispb::codegen::SemanticRelationUnit>
-    enum_range<lispb::codegen::SemanticRelationUnit>{
-        lispb::codegen::SemanticRelationUnit::elements,
-        lispb::codegen::SemanticRelationUnit::bytes,
-    };
+inline constexpr MinMax<lispb::SemanticRelationUnit> enum_range<lispb::SemanticRelationUnit>{
+    lispb::SemanticRelationUnit::elements,
+    lispb::SemanticRelationUnit::bytes,
+};
 
 template <>
-inline constexpr auto enum_strings<lispb::codegen::SemanticRelationUnit, Serialized>{
+inline constexpr auto enum_strings<lispb::SemanticRelationUnit, Serialized>{
     PackedStrings{"elements\000bytes", std::array<std::uint8_t, 3>{0, 9, 15}}};
 } // namespace ioj

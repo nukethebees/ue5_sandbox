@@ -6,7 +6,7 @@
 #include <optional>
 #include <vector>
 
-namespace lispb::codegen::ir {
+namespace lispb::cpp::ir {
 
 struct SwitchCases {
     std::vector<std::optional<Expr>> label;
@@ -14,4 +14,4 @@ struct SwitchCases {
     std::vector<bool> braced;
 };
 
-} // namespace lispb::codegen::ir
+} // namespace lispb::cpp::ir

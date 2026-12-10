@@ -4,7 +4,7 @@
 
 #include <cstdint>
 
-namespace lispb::codegen::detail {
+namespace lispb::cpp::detail {
 
 enum class SoaReceiver : std::uint8_t { owner, const_view, mutable_view };
 

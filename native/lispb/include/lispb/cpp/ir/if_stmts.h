@@ -6,7 +6,7 @@
 #include <optional>
 #include <vector>
 
-namespace lispb::codegen::ir {
+namespace lispb::cpp::ir {
 
 struct IfStmts {
     std::vector<Expr> condition;
@@ -15,4 +15,4 @@ struct IfStmts {
     std::vector<bool> is_constexpr;
 };
 
-} // namespace lispb::codegen::ir
+} // namespace lispb::cpp::ir

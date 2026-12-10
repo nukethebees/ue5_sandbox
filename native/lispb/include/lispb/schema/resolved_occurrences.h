@@ -20,10 +20,10 @@ struct ResolvedOccurrences {
     [[nodiscard]] auto contains_value(ResolvedOccurrenceId id) const -> bool;
 
     IndexedColumn<TypeId, Index> type;
-    IndexedColumn<codegen::CppTypeId, Index> cpp_type;
-    IndexedColumn<codegen::PhysicalTypeForm, Index> physical_form;
+    IndexedColumn<lispb::cpp::CppTypeId, Index> cpp_type;
+    IndexedColumn<lispb::PhysicalTypeForm, Index> physical_form;
     IndexedColumn<StringId, Index> object_spelling;
-    IndexedColumn<codegen::PhysicalTypeUseFlags, Index> physical_flags;
+    IndexedColumn<lispb::PhysicalTypeUseFlags, Index> physical_flags;
 };
 
 } // namespace lispb::schema

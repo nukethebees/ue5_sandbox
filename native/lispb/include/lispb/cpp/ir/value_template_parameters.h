@@ -5,7 +5,7 @@
 
 #include <cstdint>
 #include <vector>
-namespace lispb::codegen::ir {
+namespace lispb::cpp::ir {
 struct ValueTemplateParameters {
     std::vector<CppTypeId> type;
     std::vector<StringId> name;

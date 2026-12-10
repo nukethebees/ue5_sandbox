@@ -35,7 +35,7 @@
 #include <utility>
 #include <vector>
 
-namespace lispb::codegen::detail {
+namespace lispb::cpp::detail {
 namespace {
 
 auto mask(std::uint32_t bits) -> std::uint64_t {
@@ -1541,4 +1541,4 @@ auto lower_packed_value(LoweringContext& ctx, DeclarationHandle, schema::TypeId 
     return {.header = PackedEmitter{ctx, type}.emit()};
 }
 
-} // namespace lispb::codegen::detail
+} // namespace lispb::cpp::detail

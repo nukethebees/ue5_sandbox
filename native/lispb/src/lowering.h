@@ -21,7 +21,7 @@
 #include <span>
 #include <vector>
 
-namespace lispb::codegen::detail {
+namespace lispb::cpp::detail {
 
 auto assemble_module(LoweringContext& ctx,
                      ModuleSettingsId settings,
@@ -37,4 +37,4 @@ auto lower_soa_declaration(LoweringContext& ctx, DeclarationHandle schema) -> De
 auto lower_facade(LoweringContext& ctx, DeclarationHandle facade) -> DeclarationEmission;
 auto lower_settings_module(LoweringContext& ctx, ModuleHandle module) -> std::vector<ModuleId>;
 
-} // namespace lispb::codegen::detail
+} // namespace lispb::cpp::detail

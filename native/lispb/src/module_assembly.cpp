@@ -23,7 +23,7 @@
 #include <utility>
 #include <vector>
 
-namespace lispb::codegen::detail {
+namespace lispb::cpp::detail {
 namespace {
 
 class ModuleAssembler : public CppIRBuilder {
@@ -209,4 +209,4 @@ auto assemble_module(LoweringContext& ctx,
     return ModuleAssembler{ctx.ir}.assemble_module(ctx, settings, emissions);
 }
 
-} // namespace lispb::codegen::detail
+} // namespace lispb::cpp::detail

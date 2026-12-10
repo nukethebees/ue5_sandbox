@@ -2,7 +2,7 @@
 
 #include <cstdint>
 
-namespace lispb::codegen {
+namespace lispb {
 
 enum class PhysicalTypeForm : std::uint8_t {
     value,
@@ -12,4 +12,4 @@ enum class PhysicalTypeForm : std::uint8_t {
     unsupported
 };
 
-} // namespace lispb::codegen
+} // namespace lispb

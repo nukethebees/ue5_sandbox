@@ -10,7 +10,7 @@
 #include <cassert>
 #include <compare>
 #include <cstdint>
-namespace lispb::codegen {
+namespace lispb::cpp {
 using IntegerWidthUnderlying = std::uint8_t;
 
 // Logical bit width: 7.
@@ -21,17 +21,17 @@ enum class IntegerWidth : IntegerWidthUnderlying {
     bits_64 = 6,
 };
 
-} // namespace lispb::codegen
+} // namespace lispb::cpp
 
 namespace ioj {
 template <>
-inline constexpr MinMax<lispb::codegen::IntegerWidth> enum_range<lispb::codegen::IntegerWidth>{
-    lispb::codegen::IntegerWidth::bits_8,
-    lispb::codegen::IntegerWidth::bits_64,
+inline constexpr MinMax<lispb::cpp::IntegerWidth> enum_range<lispb::cpp::IntegerWidth>{
+    lispb::cpp::IntegerWidth::bits_8,
+    lispb::cpp::IntegerWidth::bits_64,
 };
 } // namespace ioj
 
-namespace lispb::codegen {
+namespace lispb::cpp {
 struct IntegerType;
 
 namespace detail {
@@ -91,4 +91,4 @@ struct IntegerType : detail::IntegerTypeBase {
 };
 
 static_assert(ioj::valid_packed_value_layout<IntegerType>());
-} // namespace lispb::codegen
+} // namespace lispb::cpp

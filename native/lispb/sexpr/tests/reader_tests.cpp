@@ -199,12 +199,12 @@ TEST(SexprReader, GeneratedPropertyNamesSupportTypedLookup) {
     auto const form{fixture.read("fixture.lispb", "(range :minimum 2 :maximum 5)").front()};
     Fields fields{fixture.syntax, form, "range", 0};
 
-    fields.validate({codegen::SchemaProperty::minimum, codegen::SchemaProperty::maximum});
+    fields.validate({lispb::SchemaProperty::minimum, lispb::SchemaProperty::maximum});
     EXPECT_EQ(fixture.syntax.evaluator().bounded_integer(
-                  fields.required(codegen::SchemaProperty::minimum), "minimum"),
+                  fields.required(lispb::SchemaProperty::minimum), "minimum"),
               2);
-    EXPECT_EQ(fields.optional(codegen::SchemaProperty::maximum), fields.optional("maximum"));
-    EXPECT_FALSE(fields.optional(codegen::SchemaProperty::step));
+    EXPECT_EQ(fields.optional(lispb::SchemaProperty::maximum), fields.optional("maximum"));
+    EXPECT_FALSE(fields.optional(lispb::SchemaProperty::step));
 }
 
 struct PropertyDiagnosticCase {
@@ -222,8 +222,8 @@ TEST_P(SexprPropertyDiagnostic, PreservesDiagnosticTextAndPath) {
     auto const form{fixture.read("fixture.lispb", test.source).front()};
     try {
         Fields fields{fixture.syntax, form, "range", 0};
-        fields.validate({codegen::SchemaProperty::minimum, codegen::SchemaProperty::maximum});
-        static_cast<void>(fields.required(codegen::SchemaProperty::minimum));
+        fields.validate({lispb::SchemaProperty::minimum, lispb::SchemaProperty::maximum});
+        static_cast<void>(fields.required(lispb::SchemaProperty::minimum));
         FAIL() << "Expected source error";
     } catch (SourceError const& error) {
         EXPECT_EQ(fixture.diagnostics.message(error.diagnostic()), test.message);

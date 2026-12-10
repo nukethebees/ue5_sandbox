@@ -2,7 +2,7 @@
 
 #include <lispb/index.h>
 
-namespace lispb::codegen {
+namespace lispb::cpp {
 
 class CppTypes;
 class CppFiles;
@@ -30,4 +30,4 @@ using MemberInitializerId = Index<ir::MemberInitializers>;
 using EnumValueId = Index<ir::Enumerators>;
 using SwitchCaseId = Index<ir::SwitchCases>;
 
-} // namespace lispb::codegen
+} // namespace lispb::cpp

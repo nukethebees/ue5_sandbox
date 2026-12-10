@@ -6,7 +6,7 @@
 #include <string_view>
 #include <utility>
 
-namespace lispb::codegen {
+namespace lispb::cpp {
 
 [[nodiscard]] constexpr auto bit_count(IntegerWidth width) -> int {
     return 1 << std::to_underlying(width);

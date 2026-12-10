@@ -5,7 +5,7 @@
 
 #include <vector>
 
-namespace lispb::codegen::ir {
+namespace lispb::cpp::ir {
 
 struct LambdaExprs {
     std::vector<Range> captures;
@@ -14,4 +14,4 @@ struct LambdaExprs {
     std::vector<TemplateId> template_declaration;
 };
 
-} // namespace lispb::codegen::ir
+} // namespace lispb::cpp::ir

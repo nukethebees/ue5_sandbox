@@ -47,9 +47,9 @@ class BitLayoutResolver {
             if (is_packed_projection(graph_, type) ||
                 definition.kind() == TypeDefinitionKind::tagged_union ||
                 (definition.kind() == TypeDefinitionKind::record &&
-                 defs_.records.layout[definition] == codegen::LayoutKind::packed) ||
+                 defs_.records.layout[definition] == lispb::LayoutKind::packed) ||
                 (definition.kind() == TypeDefinitionKind::union_type &&
-                 defs_.unions.layout[definition] == codegen::LayoutKind::packed)) {
+                 defs_.unions.layout[definition] == lispb::LayoutKind::packed)) {
                 fail("Packed projection has no fixed-width encoding", type);
             }
             return result;
@@ -61,7 +61,7 @@ class BitLayoutResolver {
         auto const storage{storage_type(type)};
         if (is_valid(storage)) {
             auto const target{graph_.occurrences().type[storage]};
-            auto const specified{codegen::detail::packed_unsigned_width(
+            auto const specified{lispb::cpp::detail::packed_unsigned_width(
                 graph_.strings().view(graph_.cpp_spelling(target)))};
             if (!specified || static_cast<std::uint32_t>(*specified) < bits) {
                 fail("C++ storage must be an unsigned fixed-width integer containing the encoding",
@@ -74,9 +74,9 @@ class BitLayoutResolver {
         }
         auto const definition{graph_.definition(type)};
         if (bits > 64 && ((definition.kind() == TypeDefinitionKind::record &&
-                           defs_.records.layout[definition] == codegen::LayoutKind::native) ||
+                           defs_.records.layout[definition] == lispb::LayoutKind::native) ||
                           (definition.kind() == TypeDefinitionKind::union_type &&
-                           defs_.unions.layout[definition] == codegen::LayoutKind::native))) {
+                           defs_.unions.layout[definition] == lispb::LayoutKind::native))) {
             return result;
         }
         if (is_packed_projection(graph_, type) && definition.kind() == TypeDefinitionKind::record) {
@@ -105,7 +105,7 @@ class BitLayoutResolver {
                         graph_.resolved(graph_.module(placement.type), projection->storage);
                 }
                 auto const signed_underlying{is_valid(underlying) &&
-                                             codegen::detail::packed_signed_width(
+                                             lispb::cpp::detail::packed_signed_width(
                                                  graph_.strings().view(graph_.cpp_spelling(
                                                      graph_.occurrences().type[underlying])))
                                                  .has_value()};
@@ -162,7 +162,7 @@ class BitLayoutResolver {
         if (graph_.origin(type) == TypeOrigin::declaration) {
             auto const source{graph_.source_declaration(type)};
             auto const& decls{graph_.declarations()};
-            std::optional<codegen::CppProjection> projection;
+            std::optional<lispb::CppProjection> projection;
             switch (definition.kind()) {
                 case TypeDefinitionKind::fixed_point:
                     projection = decls.fixed_points.cpp_projection[source];
@@ -211,7 +211,7 @@ class BitLayoutResolver {
             return bits;
         }
         auto const occurrence{graph_.occurrences().index(children_.semantic_type[row])};
-        if (graph_.occurrences().physical_form[occurrence] != codegen::PhysicalTypeForm::value ||
+        if (graph_.occurrences().physical_form[occurrence] != lispb::PhysicalTypeForm::value ||
             graph_.occurrences().physical_flags[occurrence].cv_qualified() ||
             !graph_.occurrences().physical_flags[occurrence].names_semantic_type()) {
             return std::nullopt;
@@ -252,8 +252,8 @@ class BitLayoutResolver {
             switch (definition.kind()) {
                 case TypeDefinitionKind::external: {
                     auto const spelling{graph_.strings().view(graph_.cpp_spelling(type))};
-                    auto const unsigned_bits{codegen::detail::packed_unsigned_width(spelling)};
-                    auto const signed_bits{codegen::detail::packed_signed_width(spelling)};
+                    auto const unsigned_bits{lispb::cpp::detail::packed_unsigned_width(spelling)};
+                    auto const signed_bits{lispb::cpp::detail::packed_signed_width(spelling)};
                     if (spelling == "bool") {
                         result = 1;
                     } else if (unsigned_bits) {
@@ -369,7 +369,7 @@ class BitLayoutResolver {
         auto const tag{defs_.tagged_unions.tag[definition]};
         auto const member_path = [&](ChildOccurrenceId child) {
             auto const name{
-                codegen::soa_namespace_name(graph_.strings().view(children_.name[child]))};
+                lispb::soa_namespace_name(graph_.strings().view(children_.name[child]))};
             return prefix.empty() ? name : std::format("{}_{}", prefix, name);
         };
         auto const tag_type{child_type(children_.index(tag))};
@@ -382,7 +382,7 @@ class BitLayoutResolver {
                                  .parent = parent,
                                  .offset = base,
                                  .bits = tag_bits,
-                                 .flags = codegen::BitPlacementFlags{false, true, false},
+                                 .flags = lispb::BitPlacementFlags{false, true, false},
                                  .guards = guards});
 
         auto const cases{defs_.tagged_unions.cases_of(definition)};
@@ -407,7 +407,7 @@ class BitLayoutResolver {
                                          .parent = parent,
                                          .offset = base + tag_extent,
                                          .bits = *width(payload_type),
-                                         .flags = codegen::BitPlacementFlags{false, false, true},
+                                         .flags = lispb::BitPlacementFlags{false, false, true},
                                          .guards = case_guards})};
             flatten(result, payload_type, path, base + tag_extent, index, case_guards);
         }
@@ -427,13 +427,12 @@ class BitLayoutResolver {
         auto const is_union{definition.kind() == TypeDefinitionKind::union_type};
         auto const msb{definition.kind() == TypeDefinitionKind::record &&
                        defs_.records.bit_order[definition] ==
-                           codegen::PackedBitOrder::most_significant_first};
+                           lispb::PackedBitOrder::most_significant_first};
         std::uint32_t cursor{};
         std::vector<BitPlacementId> direct;
         for (auto const child : children_of(type)) {
             auto const row{children_.index(child)};
-            auto const name{
-                codegen::soa_namespace_name(graph_.strings().view(children_.name[row]))};
+            auto const name{lispb::soa_namespace_name(graph_.strings().view(children_.name[row]))};
             auto const path{prefix.empty() ? name : std::format("{}_{}", prefix, name)};
             auto const required_extent{extent(child)};
             assert(required_extent.has_value());
@@ -452,7 +451,7 @@ class BitLayoutResolver {
                      .offset = base + relative + static_cast<std::uint32_t>(element * encoded),
                      .bits = encoded,
                      .flags =
-                         codegen::BitPlacementFlags{children_.reserved[row] != 0, false, is_union},
+                         lispb::BitPlacementFlags{children_.reserved[row] != 0, false, is_union},
                      .guards = guards})};
                 direct.push_back(index);
             }
@@ -573,8 +572,7 @@ class BitLayoutResolver {
             switch (root_kind) {
                 case TypeDefinitionKind::fixed_point:
                     names.insert({"decoded_value", "set_decoded_value", "try_encode_value"});
-                    if (defs_.fixed_points.form[root_definition] ==
-                        codegen::FixedPointForm::range) {
+                    if (defs_.fixed_points.form[root_definition] == lispb::FixedPointForm::range) {
                         names.insert({"value_minimum", "value_maximum"});
                     } else {
                         names.insert("value_fractional_bits");
@@ -625,7 +623,7 @@ class BitLayoutResolver {
                 continue;
             }
             auto path{
-                codegen::soa_namespace_name(graph_.strings().view(children_.name[entry.child]))};
+                lispb::soa_namespace_name(graph_.strings().view(children_.name[entry.child]))};
             if (is_valid(entry.parent)) {
                 path = std::format("{}_{}", result.placements[entry.parent.value].path, path);
             }
@@ -698,7 +696,7 @@ class BitLayoutResolver {
                     add_name(name);
                 }
                 if (defs_.fixed_points.form[graph_.definition(value.type)] ==
-                    codegen::FixedPointForm::range) {
+                    lispb::FixedPointForm::range) {
                     add_name(value.path + "_minimum");
                     add_name(value.path + "_maximum");
                 } else {
@@ -849,7 +847,7 @@ class BitLayoutResolver {
         return compose(compose, type, {});
     }
     void validate_default(BitPlacement const& placement,
-                          codegen::PackedIntegerValue const value) const {
+                          lispb::PackedIntegerValue const value) const {
         auto const& decls{graph_.declarations()};
         auto const definition{graph_.definition(placement.type)};
         auto const kind{definition.kind()};
@@ -857,12 +855,12 @@ class BitLayoutResolver {
             kind == TypeDefinitionKind::fixed_point
                 ? defs_.fixed_points.signedness[definition] != 0
                 : kind == TypeDefinitionKind::external &&
-                      codegen::detail::packed_signed_width(
+                      lispb::cpp::detail::packed_signed_width(
                           graph_.strings().view(graph_.cpp_spelling(placement.type)))
                           .has_value()};
         if (!integer_domain(graph_, placement.type) &&
-            !(signed_encoding ? codegen::packed_integer_fits_signed(value, placement.bits)
-                              : codegen::packed_integer_fits_unsigned(value, placement.bits))) {
+            !(signed_encoding ? lispb::packed_integer_fits_signed(value, placement.bits)
+                              : lispb::packed_integer_fits_unsigned(value, placement.bits))) {
             throw std::invalid_argument{
                 std::format("Packed default does not fit its scalar encoding: {}", placement.path)};
         }
@@ -871,8 +869,8 @@ class BitLayoutResolver {
             auto const row{scalars.index(*domain)};
             auto const signed_domain{scalars.signedness[row] != 0};
             auto const fits{signed_domain
-                                ? codegen::packed_integer_fits_signed(value, placement.bits)
-                                : codegen::packed_integer_fits_unsigned(value, placement.bits)};
+                                ? lispb::packed_integer_fits_signed(value, placement.bits)
+                                : lispb::packed_integer_fits_unsigned(value, placement.bits)};
             auto const named{
                 std::ranges::any_of(decls.items(scalars.named_codes[row]), [&](auto const code) {
                     return decls.packed_named_codes.value[code] == value;
@@ -923,7 +921,7 @@ class BitLayoutResolver {
             auto const scalar{*integer_domain(graph_, payload.type)};
             auto const negative{defs_.integer_scalars.signedness[scalar] != 0 &&
                                 (raw & (std::uint64_t{1} << (payload_bits - 1))) != 0};
-            auto const decoded{codegen::PackedIntegerValue::from_parts(
+            auto const decoded{lispb::PackedIntegerValue::from_parts(
                 negative, negative ? (std::uint64_t{} - raw) & mask(payload_bits) : raw)};
             validate_default(payload, decoded);
         }
@@ -964,10 +962,10 @@ auto is_packed_projection(TypeGraph const& graph, TypeId const type) -> bool {
     auto const definition{graph.definition(type)};
     auto const& definitions{graph.definitions()};
     if (definition.kind() == TypeDefinitionKind::record) {
-        return definitions.records.layout[definition] == codegen::LayoutKind::packed;
+        return definitions.records.layout[definition] == lispb::LayoutKind::packed;
     }
     if (definition.kind() == TypeDefinitionKind::union_type) {
-        return definitions.unions.layout[definition] == codegen::LayoutKind::packed;
+        return definitions.unions.layout[definition] == lispb::LayoutKind::packed;
     }
     return definition.kind() == TypeDefinitionKind::tagged_union ||
            definition.kind() == TypeDefinitionKind::integer_scalar ||

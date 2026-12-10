@@ -7,7 +7,7 @@
 #include <span>
 #include <vector>
 
-namespace lispb::codegen {
+namespace lispb::cpp {
 
 struct FunctionImplementation {
     FunctionImplementationKind kind{FunctionImplementationKind::none};

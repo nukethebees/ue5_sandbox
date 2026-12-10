@@ -6,7 +6,7 @@
 #include <cstddef>
 #include <vector>
 
-namespace lispb::codegen {
+namespace lispb::cpp {
 
 struct Modules {
     auto append(StringId name, CppFileId header = {}, CppFileId source = {}) -> ModuleId;

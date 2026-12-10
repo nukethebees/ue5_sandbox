@@ -2,8 +2,8 @@
 
 #include <cstdint>
 
-namespace lispb::codegen {
+namespace lispb::cpp {
 
 enum class AccessIndentation : std::uint8_t { outdented, normal };
 
-} // namespace lispb::codegen
+} // namespace lispb::cpp

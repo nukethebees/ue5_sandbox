@@ -5,11 +5,11 @@
 #include <lispb/indices.h>
 #include <lispb/schema/declarations/declaration_handle.h>
 
-namespace lispb::codegen {
+namespace lispb::cpp {
 class NodeListBuilder;
 }
 
-namespace lispb::codegen::detail {
+namespace lispb::cpp::detail {
 
 struct LoweringContext;
 struct SingleAllocationModel;

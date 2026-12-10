@@ -2,7 +2,7 @@
 
 #include <cstdint>
 
-namespace lispb::codegen {
+namespace lispb {
 
 enum class ModuleKind : std::uint8_t {
     normal,
@@ -10,4 +10,4 @@ enum class ModuleKind : std::uint8_t {
     umbrella,
 };
 
-} // namespace lispb::codegen
+} // namespace lispb

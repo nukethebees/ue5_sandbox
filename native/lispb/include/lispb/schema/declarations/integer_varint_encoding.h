@@ -13,7 +13,7 @@
 #include <optional>
 #include <string_view>
 
-namespace lispb::codegen {
+namespace lispb {
 using IntegerVarintEncodingUnderlying = std::uint8_t;
 
 // Logical bit width: 2.
@@ -31,17 +31,16 @@ using ioj::to_serialized_string;
     return ioj::try_parse_enum<IntegerVarintEncoding>(value, names);
 }
 
-} // namespace lispb::codegen
+} // namespace lispb
 
 namespace ioj {
 template <>
-inline constexpr MinMax<lispb::codegen::IntegerVarintEncoding>
-    enum_range<lispb::codegen::IntegerVarintEncoding>{
-        lispb::codegen::IntegerVarintEncoding::unsigned_varint,
-        lispb::codegen::IntegerVarintEncoding::zigzag_varint,
-    };
+inline constexpr MinMax<lispb::IntegerVarintEncoding> enum_range<lispb::IntegerVarintEncoding>{
+    lispb::IntegerVarintEncoding::unsigned_varint,
+    lispb::IntegerVarintEncoding::zigzag_varint,
+};
 
 template <>
-inline constexpr auto enum_strings<lispb::codegen::IntegerVarintEncoding, Serialized>{
+inline constexpr auto enum_strings<lispb::IntegerVarintEncoding, Serialized>{
     PackedStrings{"unsigned\000signed\000zigzag", std::array<std::uint8_t, 4>{0, 9, 16, 23}}};
 } // namespace ioj

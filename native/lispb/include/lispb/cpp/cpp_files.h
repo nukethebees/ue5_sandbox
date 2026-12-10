@@ -12,7 +12,7 @@
 #include <span>
 #include <vector>
 
-namespace lispb::codegen {
+namespace lispb::cpp {
 
 class CppFiles {
   public:

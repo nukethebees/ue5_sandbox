@@ -2,11 +2,11 @@
 
 #include <cstdint>
 
-namespace lispb::codegen {
+namespace lispb::cpp {
 
 enum class FunctionTrailingReturnPlacement : std::uint8_t {
     same_line,
     next_line,
 };
 
-} // namespace lispb::codegen
+} // namespace lispb::cpp

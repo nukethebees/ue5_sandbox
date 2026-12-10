@@ -174,8 +174,8 @@ auto count_source(Document const& document, ExpandedVariantId const id) -> std::
     throw std::logic_error{"out-of-place kernel has no array input"};
 }
 
-auto standard_type(lispb::codegen::CppTypes const& types, ScalarType const type)
-    -> lispb::codegen::CppTypeId {
+auto standard_type(lispb::cpp::CppTypes const& types, ScalarType const type)
+    -> lispb::cpp::CppTypeId {
     switch (type) {
         case ScalarType::int32:
             return types.std.i32;

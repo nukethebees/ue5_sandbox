@@ -44,7 +44,7 @@
 #include <utility>
 #include <vector>
 
-namespace lispb::codegen::detail {
+namespace lispb::cpp::detail {
 namespace {
 
 class EnumLowering : public CppIRBuilder {
@@ -723,4 +723,4 @@ auto lower_enum(LoweringContext& ctx, DeclarationHandle schema, ModuleSettingsId
     return EnumLowering{ctx.ir}.lower_enum(ctx, schema, settings);
 }
 
-} // namespace lispb::codegen::detail
+} // namespace lispb::cpp::detail

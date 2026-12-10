@@ -7,7 +7,7 @@
 
 #include <cstdint>
 
-namespace lispb::codegen {
+namespace lispb {
 
 struct PackedNamedCodeSchemas {
     using Indexing = OneBasedIndex<PackedNamedCodeId>;

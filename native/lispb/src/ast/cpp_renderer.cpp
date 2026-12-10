@@ -55,7 +55,7 @@
 #include <utility>
 #include <vector>
 
-namespace lispb::codegen {
+namespace lispb::cpp {
 
 namespace environment_detail {
 auto components(Strings& strings, std::string const& name) -> std::vector<StringId> {
@@ -2280,4 +2280,4 @@ void CppRenderer::append_expr(
     }
 }
 
-} // namespace lispb::codegen
+} // namespace lispb::cpp

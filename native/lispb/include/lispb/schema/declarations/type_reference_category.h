@@ -2,7 +2,7 @@
 
 #include <cstdint>
 
-namespace lispb::codegen {
+namespace lispb {
 
 enum class TypeReferenceCategory : std::uint8_t {
     underlying_type,
@@ -22,4 +22,4 @@ enum class TypeReferenceCategory : std::uint8_t {
     setting
 };
 
-} // namespace lispb::codegen
+} // namespace lispb

@@ -6,7 +6,7 @@
 #include <initializer_list>
 #include <span>
 
-namespace lispb::codegen {
+namespace lispb::cpp {
 
 class CppIR;
 
@@ -25,4 +25,4 @@ class NodeListBuilder {
     Nodes nodes_;
 };
 
-} // namespace lispb::codegen
+} // namespace lispb::cpp

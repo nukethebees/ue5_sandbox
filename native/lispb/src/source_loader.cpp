@@ -27,7 +27,7 @@
 #include <utility>
 #include <vector>
 
-namespace lispb::codegen {
+namespace lispb {
 auto load_type_registry(lispb::CompilerStorage& storage, std::filesystem::path const& root)
     -> LoadedTypeRegistry {
     auto& syntax{storage.syntax};
@@ -87,4 +87,4 @@ auto load_sources(lispb::CompilerStorage& storage,
         manifest_schema_version, registry.types, storage.declarations, std::move(modules)};
 }
 
-} // namespace lispb::codegen
+} // namespace lispb

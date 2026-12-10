@@ -2,7 +2,7 @@
 
 #include <cstdint>
 
-namespace lispb::codegen {
+namespace lispb {
 
 enum class TypeReferenceKind : std::uint8_t {
     ordinary,
@@ -11,4 +11,4 @@ enum class TypeReferenceKind : std::uint8_t {
     complete_definition,
 };
 
-} // namespace lispb::codegen
+} // namespace lispb

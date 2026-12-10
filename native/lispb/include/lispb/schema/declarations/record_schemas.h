@@ -15,7 +15,7 @@
 #include <cstdint>
 #include <optional>
 
-namespace lispb::codegen {
+namespace lispb {
 
 struct RecordGroup {
     StringId name;

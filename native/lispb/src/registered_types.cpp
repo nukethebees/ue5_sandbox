@@ -7,9 +7,9 @@
 #include <cassert>
 #include <cstddef>
 
-namespace lispb::codegen {
+namespace lispb {
 
-auto RegisteredTypes::append(CppTypeId const type, ExternalScalarId const scalar)
+auto RegisteredTypes::append(cpp::CppTypeId const type, ExternalScalarId const scalar)
     -> RegisteredTypeId {
     auto const id{RegisteredTypeId{static_cast<std::uint32_t>(cpp_type.size()) + 1}};
     cpp_type.push_back(type);

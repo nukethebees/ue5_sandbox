@@ -7,7 +7,7 @@
 #include <array>
 #include <stdexcept>
 
-namespace lispb::codegen {
+namespace lispb::cpp {
 namespace {
 
 TEST(Environments, ResolvesDeclarationsThroughIntroducedScopesAndParents) {

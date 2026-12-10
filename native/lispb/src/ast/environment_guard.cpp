@@ -2,7 +2,7 @@
 
 #include <cassert>
 
-namespace lispb::codegen {
+namespace lispb::cpp {
 EnvironmentGuard::EnvironmentGuard(EnvironmentId& current, EnvironmentId next)
     : current_{current}
     , previous_{current} {

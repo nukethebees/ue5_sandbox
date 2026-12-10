@@ -10,7 +10,7 @@
 #include <optional>
 #include <string_view>
 
-namespace lispb::codegen {
+namespace lispb {
 using DeclarationKindUnderlying = std::uint8_t;
 
 // Logical bit width: 4.
@@ -109,13 +109,12 @@ enum class DeclarationKind : DeclarationKindUnderlying {
     }
 }
 
-} // namespace lispb::codegen
+} // namespace lispb
 
 namespace ioj {
 template <>
-inline constexpr MinMax<lispb::codegen::DeclarationKind>
-    enum_range<lispb::codegen::DeclarationKind>{
-        lispb::codegen::DeclarationKind::enumeration,
-        lispb::codegen::DeclarationKind::tagged_union,
-    };
+inline constexpr MinMax<lispb::DeclarationKind> enum_range<lispb::DeclarationKind>{
+    lispb::DeclarationKind::enumeration,
+    lispb::DeclarationKind::tagged_union,
+};
 } // namespace ioj

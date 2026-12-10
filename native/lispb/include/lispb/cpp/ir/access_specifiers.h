@@ -5,11 +5,11 @@
 
 #include <vector>
 
-namespace lispb::codegen::ir {
+namespace lispb::cpp::ir {
 
 struct AccessSpecifiers {
     std::vector<Access> access;
     std::vector<AccessIndentation> indentation;
 };
 
-} // namespace lispb::codegen::ir
+} // namespace lispb::cpp::ir

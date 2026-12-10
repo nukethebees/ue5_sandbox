@@ -13,7 +13,7 @@
 #include <string>
 #include <string_view>
 
-namespace lispb::codegen {
+namespace lispb::cpp {
 using lispb::test_support::expect_contains_all;
 using lispb::test_support::expect_contains_none;
 namespace {
@@ -420,4 +420,4 @@ INSTANTIATE_TEST_SUITE_P(
         R"((schema m :header "M.h" (record R :layout packed (member self @R) (projections (cpp)))))"));
 
 } // namespace
-} // namespace lispb::codegen
+} // namespace lispb::cpp

@@ -13,7 +13,7 @@
 #include <optional>
 #include <string_view>
 
-namespace lispb::codegen {
+namespace lispb {
 using FixedPointFormUnderlying = std::uint8_t;
 
 // Logical bit width: 1.
@@ -30,16 +30,16 @@ using ioj::to_serialized_string;
     return ioj::try_parse_enum<FixedPointForm>(value, names);
 }
 
-} // namespace lispb::codegen
+} // namespace lispb
 
 namespace ioj {
 template <>
-inline constexpr MinMax<lispb::codegen::FixedPointForm> enum_range<lispb::codegen::FixedPointForm>{
-    lispb::codegen::FixedPointForm::binary_point,
-    lispb::codegen::FixedPointForm::range,
+inline constexpr MinMax<lispb::FixedPointForm> enum_range<lispb::FixedPointForm>{
+    lispb::FixedPointForm::binary_point,
+    lispb::FixedPointForm::range,
 };
 
 template <>
-inline constexpr auto enum_strings<lispb::codegen::FixedPointForm, Serialized>{
+inline constexpr auto enum_strings<lispb::FixedPointForm, Serialized>{
     PackedStrings{"binary-point\000range", std::array<std::uint8_t, 3>{0, 13, 19}}};
 } // namespace ioj

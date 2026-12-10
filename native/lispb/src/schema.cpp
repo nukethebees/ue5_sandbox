@@ -20,7 +20,7 @@
 #include <string_view>
 #include <utility>
 
-namespace lispb::codegen {
+namespace lispb {
 
 auto resolve_type_use(TypeRefId const reference_id, TypeRegistry const& types)
     -> ResolvedCppTypeUse {
@@ -28,7 +28,7 @@ auto resolve_type_use(TypeRefId const reference_id, TypeRegistry const& types)
     auto const reference{references.index(reference_id)};
     auto& cpp_types{types.cpp_types};
     auto const name{std::string{cpp_types.strings().view(references.name[reference])}};
-    CppTypeId result;
+    cpp::CppTypeId result;
     if (name.starts_with('@')) {
         auto const key{std::string_view{name}.substr(1)};
         auto const found{types.find(key)};
@@ -38,9 +38,10 @@ auto resolve_type_use(TypeRefId const reference_id, TypeRegistry const& types)
         result = types.registered.cpp_type[types.registered.index(*found)];
     } else {
         auto const spelling{native_spelling(name)};
-        if (auto const integer{std::ranges::find(
-                fixed_width_integer_types, spelling, &FixedWidthIntegerType::native_name)};
-            integer != fixed_width_integer_types.end()) {
+        if (auto const integer{std::ranges::find(cpp::fixed_width_integer_types,
+                                                 spelling,
+                                                 &cpp::FixedWidthIntegerType::native_name)};
+            integer != cpp::fixed_width_integer_types.end()) {
             result =
                 cpp_types.std.integer(bit_count(integer->type.width()), integer->type.is_signed());
         } else if (spelling == "std::size_t") {
@@ -71,12 +72,12 @@ auto resolve_type_use(TypeRefId const reference_id, TypeRegistry const& types)
     return {.cpp_type = result, .physical = physical};
 }
 
-auto resolve_type(TypeRefId const reference, TypeRegistry const& types) -> CppTypeId {
+auto resolve_type(TypeRefId const reference, TypeRegistry const& types) -> cpp::CppTypeId {
     return resolve_type_use(reference, types).cpp_type;
 }
 
 auto native_spelling(std::string const& spelling) -> std::string {
-    for (auto const& type : fixed_width_integer_types) {
+    for (auto const& type : cpp::fixed_width_integer_types) {
         if (spelling == type.name) {
             return std::string{type.native_name};
         }
@@ -84,4 +85,4 @@ auto native_spelling(std::string const& spelling) -> std::string {
     return spelling;
 }
 
-} // namespace lispb::codegen
+} // namespace lispb

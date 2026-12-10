@@ -5,7 +5,7 @@
 
 #include <vector>
 
-namespace lispb::codegen::ir {
+namespace lispb::cpp::ir {
 
 struct ForwardDeclarations {
     std::vector<StringId> name;
@@ -14,4 +14,4 @@ struct ForwardDeclarations {
     std::vector<StringId> export_specifier;
 };
 
-} // namespace lispb::codegen::ir
+} // namespace lispb::cpp::ir

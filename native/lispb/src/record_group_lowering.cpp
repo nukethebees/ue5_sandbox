@@ -12,7 +12,7 @@
 
 #include <vector>
 
-namespace lispb::codegen::detail {
+namespace lispb::cpp::detail {
 namespace {
 
 struct GroupField {

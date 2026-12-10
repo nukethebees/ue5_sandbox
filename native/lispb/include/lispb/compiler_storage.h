@@ -20,11 +20,11 @@ struct CompilerStorage {
 
     Strings strings;
     Diagnostics diagnostics{strings};
-    codegen::Declarations declarations{strings};
+    lispb::Declarations declarations{strings};
     lispb::Sources sources{strings, diagnostics};
     lispb::Syntax syntax{strings, sources};
-    codegen::CppTypes cpp_types{strings};
-    codegen::RegisteredTypes registered_types{cpp_types, declarations};
+    lispb::cpp::CppTypes cpp_types{strings};
+    lispb::RegisteredTypes registered_types{cpp_types, declarations};
 };
 
 } // namespace lispb

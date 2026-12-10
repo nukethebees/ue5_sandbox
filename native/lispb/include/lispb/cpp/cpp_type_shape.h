@@ -6,7 +6,7 @@
 #include <lispb/cpp/syntax.h>
 #include <lispb/indices.h>
 
-namespace lispb::codegen {
+namespace lispb::cpp {
 struct CppTypeShape {
     CppTypeForm form{CppTypeForm::raw};
     ir::Range parts{};

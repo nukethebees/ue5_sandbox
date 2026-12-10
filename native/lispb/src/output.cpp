@@ -162,7 +162,7 @@ class InventoryLock {
   public:
     explicit InventoryLock(std::filesystem::path const& root) {
 #if defined(_WIN32)
-        auto key{codegen::output_path_key(std::filesystem::weakly_canonical(root))};
+        auto key{lispb::output_path_key(std::filesystem::weakly_canonical(root))};
         auto name{std::format(L"Local\\LispbOutputs{:x}", std::hash<std::string>{}(key))};
         handle_ = CreateMutexW(nullptr, FALSE, name.c_str());
         if (handle_) {
@@ -305,7 +305,7 @@ auto other_claims(PublicationOptions const& options) -> Inventory {
                 continue;
             }
             auto destination{inventory.parent_path() / relative};
-            auto& claim{claims[codegen::output_path_key(destination)]};
+            auto& claim{claims[lispb::output_path_key(destination)]};
             if (!claim.entries.empty() && claim.declaration != owner.declaration) {
                 throw std::invalid_argument{
                     std::format("Conflicting claims for {}", destination.string())};
@@ -347,7 +347,7 @@ static void validate_outputs(Compilation const& compilation, PublicationOptions 
     std::set<std::string> selected;
     for (auto id : compilation.artifacts) {
         auto relative{safe_relative_output_path(compilation.path(id), options.path_base)};
-        auto key{codegen::output_path_key(relative)};
+        auto key{lispb::output_path_key(relative)};
         if (key == output_inventory_name || !selected.insert(key).second) {
             throw std::invalid_argument{std::format(
                 "Duplicate or reserved generated output path: {}", relative.generic_string())};
@@ -370,16 +370,16 @@ static auto compare_outputs(Compilation const& compilation, PublicationOptions c
     std::map<std::string, std::string> keys;
     for (auto& [path, owner] : inventory) {
         release_missing_entries(owner, options);
-        keys.emplace(codegen::output_path_key(path), path);
+        keys.emplace(lispb::output_path_key(path), path);
     }
     for (std::size_t index{}; index < compilation.artifacts.size(); ++index) {
         auto relative{safe_relative_output_path(compilation.path(compilation.artifacts[index]),
                                                 options.path_base)};
         auto path{relative.generic_string()};
-        auto key{codegen::output_path_key(relative)};
+        auto key{lispb::output_path_key(relative)};
         selected.insert(key);
         auto const& declaration{compilation.owners.at(index)};
-        auto absolute_key{codegen::output_path_key(canonical_root / relative)};
+        auto absolute_key{lispb::output_path_key(canonical_root / relative)};
         if (auto claim{claims.find(absolute_key)}; claim != claims.end()) {
             check_claim(claim->second, declaration, path, options);
         }
@@ -395,13 +395,13 @@ static auto compare_outputs(Compilation const& compilation, PublicationOptions c
 
     std::vector<std::string> released;
     for (auto& [path, owner] : inventory) {
-        if (selected.contains(codegen::output_path_key(path))) {
+        if (selected.contains(lispb::output_path_key(path))) {
             continue;
         }
         owner.entries.erase(entry);
         if (owner.entries.empty()) {
             released.push_back(path);
-            if (claims.contains(codegen::output_path_key(canonical_root / path))) {
+            if (claims.contains(lispb::output_path_key(canonical_root / path))) {
                 continue;
             }
             validate_destination(output_root / path, output_root);
@@ -500,7 +500,7 @@ void write_depfile(std::filesystem::path const& path,
     content += ':';
     std::set<std::string> emitted_dependencies;
     for (auto const& dependency : compilation.dependencies) {
-        auto const key{lispb::codegen::output_path_key(dependency)};
+        auto const key{lispb::output_path_key(dependency)};
         if (!emitted_dependencies.insert(key).second) {
             continue;
         }

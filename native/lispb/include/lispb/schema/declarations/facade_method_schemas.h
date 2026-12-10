@@ -9,7 +9,7 @@
 #include <cstdint>
 #include <optional>
 
-namespace lispb::codegen {
+namespace lispb {
 
 struct FacadeMethodSchemas {
     using Indexing = OneBasedIndex<FacadeMethodId>;
@@ -26,7 +26,7 @@ struct FacadeMethodSchemas {
     Column<std::uint8_t> is_const;
     Column<std::uint8_t> is_noexcept;
     Column<std::optional<StringId>> target_name;
-    Column<std::optional<Access>> access;
+    Column<std::optional<cpp::Access>> access;
 };
 
 }

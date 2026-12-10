@@ -8,16 +8,16 @@
 
 #include <span>
 
-namespace lispb::codegen {
+namespace lispb::cpp {
 class CppIR;
 }
 
 namespace lispb::kernel {
 
-auto lower_standard_tests(lispb::codegen::CppIR& cpp,
+auto lower_standard_tests(lispb::cpp::CppIR& cpp,
                           EmissionId const emission,
                           ModuleId const module,
                           Document const& document,
-                          std::span<ReferenceFixture const> fixtures) -> lispb::codegen::CppFileId;
+                          std::span<ReferenceFixture const> fixtures) -> lispb::cpp::CppFileId;
 
 }

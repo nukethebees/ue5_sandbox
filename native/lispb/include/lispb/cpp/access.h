@@ -13,7 +13,7 @@
 #include <optional>
 #include <string_view>
 
-namespace lispb::codegen {
+namespace lispb::cpp {
 using AccessUnderlying = std::uint8_t;
 
 // Logical bit width: 2.
@@ -30,25 +30,25 @@ using ioj::to_serialized_string;
     return ioj::try_parse_enum<Access>(value, names);
 }
 
-} // namespace lispb::codegen
+} // namespace lispb::cpp
 
 namespace ioj {
 template <>
-inline constexpr MinMax<lispb::codegen::Access> enum_range<lispb::codegen::Access>{
-    lispb::codegen::Access::public_,
-    lispb::codegen::Access::private_,
+inline constexpr MinMax<lispb::cpp::Access> enum_range<lispb::cpp::Access>{
+    lispb::cpp::Access::public_,
+    lispb::cpp::Access::private_,
 };
 
 template <>
-struct EnumTraits<lispb::codegen::Access> {
+struct EnumTraits<lispb::cpp::Access> {
     static constexpr std::array values{
-        lispb::codegen::Access::public_,
-        lispb::codegen::Access::protected_,
-        lispb::codegen::Access::private_,
+        lispb::cpp::Access::public_,
+        lispb::cpp::Access::protected_,
+        lispb::cpp::Access::private_,
     };
 };
 
 template <>
-inline constexpr auto enum_strings<lispb::codegen::Access, Serialized>{
+inline constexpr auto enum_strings<lispb::cpp::Access, Serialized>{
     PackedStrings{"public\000protected\000private", std::array<std::uint8_t, 4>{0, 7, 17, 25}}};
 } // namespace ioj

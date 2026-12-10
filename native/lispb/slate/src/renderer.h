@@ -15,6 +15,6 @@ auto lower(std::string_view source_path,
            lispb::Sources const& sources,
            Document const& document,
            DeclarationId declaration,
-           lispb::codegen::CppIR& ir) -> lispb::codegen::CppFileId;
+           lispb::cpp::CppIR& ir) -> lispb::cpp::CppFileId;
 
 }

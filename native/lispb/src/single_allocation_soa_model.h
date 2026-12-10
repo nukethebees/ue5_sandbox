@@ -6,7 +6,7 @@
 #include <string>
 #include <vector>
 
-namespace lispb::codegen::detail {
+namespace lispb::cpp::detail {
 
 struct LoweringContext;
 
@@ -25,4 +25,4 @@ auto schema_namespace(LoweringContext& ctx, DeclarationHandle schema) -> std::st
 auto build_single_allocation_model(LoweringContext& ctx, DeclarationHandle schema)
     -> SingleAllocationModel;
 
-} // namespace lispb::codegen::detail
+} // namespace lispb::cpp::detail

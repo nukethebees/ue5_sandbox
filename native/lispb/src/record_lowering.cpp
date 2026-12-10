@@ -24,7 +24,7 @@
 #include <string>
 #include <vector>
 
-namespace lispb::codegen::detail {
+namespace lispb::cpp::detail {
 namespace {
 
 class RecordLowering : public CppIRBuilder {
@@ -123,4 +123,4 @@ auto lower_record(LoweringContext& ctx, DeclarationHandle schema) -> Declaration
     return RecordLowering{ctx.ir}.lower_record(ctx, schema);
 }
 
-} // namespace lispb::codegen::detail
+} // namespace lispb::cpp::detail

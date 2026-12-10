@@ -4,7 +4,7 @@
 
 #include <vector>
 
-namespace lispb::codegen::ir {
+namespace lispb::cpp::ir {
 
 struct ConditionalExprs {
     std::vector<Expr> condition;
@@ -12,4 +12,4 @@ struct ConditionalExprs {
     std::vector<Expr> when_false;
 };
 
-} // namespace lispb::codegen::ir
+} // namespace lispb::cpp::ir

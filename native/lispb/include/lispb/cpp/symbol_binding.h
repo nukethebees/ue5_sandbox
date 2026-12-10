@@ -3,7 +3,7 @@
 #include <lispb/cpp/environment_id.h>
 #include <lispb/cpp/symbol_binding_flags.h>
 
-namespace lispb::codegen {
+namespace lispb::cpp {
 struct SymbolBinding {
     auto same_declaration(SymbolBinding const& other) const -> bool {
         return declaration == other.declaration && declaring_scope == other.declaring_scope;

@@ -5,11 +5,11 @@
 
 #include <vector>
 
-namespace lispb::codegen::ir {
+namespace lispb::cpp::ir {
 
 struct Namespaces {
     std::vector<StringId> name;
     std::vector<Range> children;
 };
 
-} // namespace lispb::codegen::ir
+} // namespace lispb::cpp::ir

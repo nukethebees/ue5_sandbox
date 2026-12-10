@@ -13,7 +13,7 @@
 #include <optional>
 #include <string_view>
 
-namespace lispb::codegen {
+namespace lispb {
 using FixedPointRoundingUnderlying = std::uint8_t;
 
 // Logical bit width: 1.
@@ -30,17 +30,16 @@ using ioj::to_serialized_string;
     return ioj::try_parse_enum<FixedPointRounding>(value, names);
 }
 
-} // namespace lispb::codegen
+} // namespace lispb
 
 namespace ioj {
 template <>
-inline constexpr MinMax<lispb::codegen::FixedPointRounding>
-    enum_range<lispb::codegen::FixedPointRounding>{
-        lispb::codegen::FixedPointRounding::nearest_even,
-        lispb::codegen::FixedPointRounding::toward_zero,
-    };
+inline constexpr MinMax<lispb::FixedPointRounding> enum_range<lispb::FixedPointRounding>{
+    lispb::FixedPointRounding::nearest_even,
+    lispb::FixedPointRounding::toward_zero,
+};
 
 template <>
-inline constexpr auto enum_strings<lispb::codegen::FixedPointRounding, Serialized>{
+inline constexpr auto enum_strings<lispb::FixedPointRounding, Serialized>{
     PackedStrings{"nearest-even\000toward-zero", std::array<std::uint8_t, 3>{0, 13, 25}}};
 } // namespace ioj

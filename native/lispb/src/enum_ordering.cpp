@@ -9,7 +9,7 @@
 #include <stdexcept>
 #include <vector>
 
-namespace lispb::codegen {
+namespace lispb {
 void order_enum_values(Declarations& declarations, DeclarationHandle const enumeration) {
     auto& enums{declarations.enums};
     auto const& enumerators{declarations.enumerators};

@@ -13,7 +13,7 @@
 #include <optional>
 #include <string_view>
 
-namespace lispb::codegen {
+namespace lispb {
 using QuantizationClippingUnderlying = std::uint8_t;
 
 // Logical bit width: 1.
@@ -30,17 +30,16 @@ using ioj::to_serialized_string;
     return ioj::try_parse_enum<QuantizationClipping>(value, names);
 }
 
-} // namespace lispb::codegen
+} // namespace lispb
 
 namespace ioj {
 template <>
-inline constexpr MinMax<lispb::codegen::QuantizationClipping>
-    enum_range<lispb::codegen::QuantizationClipping>{
-        lispb::codegen::QuantizationClipping::reject,
-        lispb::codegen::QuantizationClipping::clamp,
-    };
+inline constexpr MinMax<lispb::QuantizationClipping> enum_range<lispb::QuantizationClipping>{
+    lispb::QuantizationClipping::reject,
+    lispb::QuantizationClipping::clamp,
+};
 
 template <>
-inline constexpr auto enum_strings<lispb::codegen::QuantizationClipping, Serialized>{
+inline constexpr auto enum_strings<lispb::QuantizationClipping, Serialized>{
     PackedStrings{"reject\000clamp", std::array<std::uint8_t, 3>{0, 7, 13}}};
 } // namespace ioj

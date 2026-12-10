@@ -2,7 +2,7 @@
 
 #include <cstdint>
 
-namespace lispb::codegen {
+namespace lispb::cpp {
 
 enum class FunctionImplementationKind : std::uint8_t { none, body, defaulted, deleted };
 

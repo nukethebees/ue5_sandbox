@@ -6,7 +6,7 @@
 
 #include <vector>
 
-namespace lispb::codegen {
+namespace lispb::cpp {
 
 struct CppFileDefinition {
     static constexpr CppFileFlags formatted_header{true, false, true};

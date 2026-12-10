@@ -5,11 +5,11 @@
 
 #include <vector>
 
-namespace lispb::codegen::ir {
+namespace lispb::cpp::ir {
 
 struct Includes {
     std::vector<StringId> path;
     std::vector<IncludeStyle> style;
 };
 
-} // namespace lispb::codegen::ir
+} // namespace lispb::cpp::ir

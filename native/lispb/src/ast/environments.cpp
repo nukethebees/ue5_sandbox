@@ -3,7 +3,7 @@
 #include <cassert>
 #include <stdexcept>
 
-namespace lispb::codegen {
+namespace lispb::cpp {
 
 Environments::Environments() {
     clear();

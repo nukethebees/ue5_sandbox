@@ -9,7 +9,7 @@
 #include <cstdint>
 #include <optional>
 
-namespace lispb::codegen {
+namespace lispb {
 
 struct EnumeratorSchemas {
     using Indexing = OneBasedIndex<EnumeratorId>;

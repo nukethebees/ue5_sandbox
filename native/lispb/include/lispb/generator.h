@@ -9,13 +9,13 @@
 namespace lispb {
 struct CompilerStorage;
 struct Compilation;
+struct Manifest;
 namespace schema {
 class TypeGraph;
 }
 }
-namespace lispb::codegen {
+namespace lispb::cpp {
 class CppIR;
-struct Manifest;
 auto lower_schema_module(CppIR& ir,
                          Manifest& manifest,
                          schema::TypeGraph const& graph,

@@ -5,11 +5,11 @@
 
 #include <vector>
 
-namespace lispb::codegen::ir {
+namespace lispb::cpp::ir {
 
 struct StaticAssertions {
     std::vector<Expr> condition;
     std::vector<StringId> message;
 };
 
-} // namespace lispb::codegen::ir
+} // namespace lispb::cpp::ir

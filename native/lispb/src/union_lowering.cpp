@@ -22,7 +22,7 @@
 #include <string>
 #include <vector>
 
-namespace lispb::codegen::detail {
+namespace lispb::cpp::detail {
 namespace {
 
 class UnionLowering : public CppIRBuilder {
@@ -57,4 +57,4 @@ auto lower_union(LoweringContext& ctx, DeclarationHandle schema) -> DeclarationE
     return UnionLowering{ctx.ir}.lower_union(ctx, schema);
 }
 
-} // namespace lispb::codegen::detail
+} // namespace lispb::cpp::detail

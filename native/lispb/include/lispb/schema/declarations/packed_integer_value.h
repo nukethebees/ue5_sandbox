@@ -5,7 +5,7 @@
 #include <cstdint>
 #include <optional>
 
-namespace lispb::codegen {
+namespace lispb {
 using PackedIntegerValue = SignedMagnitude;
 
 [[nodiscard]] auto packed_integer_as_signed(PackedIntegerValue const value)
@@ -22,4 +22,4 @@ using PackedIntegerValue = SignedMagnitude;
                                                bool const signed_domain)
     -> std::optional<std::uint8_t>;
 
-} // namespace lispb::codegen
+} // namespace lispb

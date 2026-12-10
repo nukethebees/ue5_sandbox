@@ -10,7 +10,7 @@
 
 #include <optional>
 
-namespace lispb::codegen {
+namespace lispb {
 
 struct IntegerVarintSchemas {
     using Indexing = TaggedIndex<DeclarationHandle, DeclarationKind::integer_varint>;

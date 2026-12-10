@@ -42,7 +42,7 @@
 #include <type_traits>
 #include <vector>
 
-namespace lispb::codegen {
+namespace lispb::cpp {
 using lispb::test_support::expect_contains_all;
 namespace {
 
@@ -961,4 +961,4 @@ TEST_F(AstTest, PreservesQualificationForAuthoredRecordNames) {
 }
 
 } // namespace
-} // namespace lispb::codegen
+} // namespace lispb::cpp

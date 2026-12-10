@@ -65,7 +65,7 @@
 #include <utility>
 #include <vector>
 
-namespace lispb::codegen {
+namespace lispb::cpp {
 namespace {
 
 template <typename Id>
@@ -79,10 +79,10 @@ template <typename T>
 auto manifest_with(CompilerTestContext& ctx,
                    T module,
                    std::vector<TestTypeRegistration> const& types = {}) -> Manifest {
-    return lispb::codegen::Manifest{manifest_schema_version,
-                                    make_test_registry(ctx, types),
-                                    ctx.storage.declarations,
-                                    {std::move(module)}};
+    return lispb::Manifest{manifest_schema_version,
+                           make_test_registry(ctx, types),
+                           ctx.storage.declarations,
+                           {std::move(module)}};
 }
 
 template <typename Module>
@@ -98,7 +98,7 @@ void expect_invalid_module(CompilerTestContext& ctx,
     EXPECT_TRUE(message->contains(diagnostic)) << *message;
 }
 
-auto valid_soa_module(CompilerTestContext& ctx) -> lispb::codegen::ModuleHandle {
+auto valid_soa_module(CompilerTestContext& ctx) -> lispb::ModuleHandle {
     return parse_test_manifest(ctx, R"(
 (schema soa :header "Soa.h" :source "Soa.cpp"
   (struct FData (member values array int32)))
@@ -145,21 +145,19 @@ TEST(Validation, FunctionQualifiersAreSharedByRecordsAndAllSoaReceivers) {
         functions_schemas.is_nodiscard[function] = true;
         return function;
     };
-    auto check = [&](lispb::codegen::FunctionSchemaId const& function,
-                     std::string_view const diagnostic) {
+    auto check = [&](lispb::FunctionSchemaId const& function, std::string_view const diagnostic) {
         for (int receiver{}; receiver < 4; ++receiver) {
             SCOPED_TRACE(receiver);
             SCOPED_TRACE(diagnostic);
             auto module{valid_soa_module(ctx)};
             if (receiver == 0) {
-                normal_modules.declarations[module] =
-                    declarations.range<lispb::codegen::DeclarationHandle>(
-                        {append_test_row(records, [&](auto const new_records) {
-                            records.cpp_projection[new_records] = CppProjection{};
-                            records.name[new_records] = strings.intern("Record");
-                            records.functions[new_records] =
-                                declarations.range<lispb::codegen::FunctionSchemaId>({function});
-                        })});
+                normal_modules.declarations[module] = declarations.range<lispb::DeclarationHandle>(
+                    {append_test_row(records, [&](auto const new_records) {
+                        records.cpp_projection[new_records] = CppProjection{};
+                        records.name[new_records] = strings.intern("Record");
+                        records.functions[new_records] =
+                            declarations.range<lispb::FunctionSchemaId>({function});
+                    })});
             } else {
                 {
                     auto const soa{first_item(declarations, normal_modules.declarations[module])};
@@ -235,7 +233,7 @@ TEST(Validation, FunctionQualifiersAreSharedByRecordsAndAllSoaReceivers) {
     check(function, "");
 }
 
-auto valid_mask_soa_module(CompilerTestContext& ctx) -> lispb::codegen::ModuleHandle {
+auto valid_mask_soa_module(CompilerTestContext& ctx) -> lispb::ModuleHandle {
     return parse_test_manifest(ctx, R"(
 (schema soa :header "Soa.h" :source "Soa.cpp"
   (struct FData :field-mask-name FFieldMask :field-enum-name EField
@@ -245,7 +243,7 @@ auto valid_mask_soa_module(CompilerTestContext& ctx) -> lispb::codegen::ModuleHa
         .modules.front();
 }
 
-auto valid_facade_module(CompilerTestContext& ctx) -> lispb::codegen::ModuleHandle {
+auto valid_facade_module(CompilerTestContext& ctx) -> lispb::ModuleHandle {
     return parse_test_manifest(ctx, R"(
 (schema facade :header "Facade.h"
   (facade FFacade FTarget target
@@ -256,8 +254,7 @@ auto valid_facade_module(CompilerTestContext& ctx) -> lispb::codegen::ModuleHand
 
 auto normal_module(CompilerTestContext& ctx,
                    std::vector<DeclarationHandle> const& declarations,
-                   std::optional<std::string_view> source = std::nullopt)
-    -> lispb::codegen::ModuleHandle {
+                   std::optional<std::string_view> source = std::nullopt) -> lispb::ModuleHandle {
     auto& strings{ctx.storage.strings};
     auto& modules{ctx.storage.declarations.normal_modules};
     auto& settings{ctx.storage.declarations.module_settings_store};
@@ -273,15 +270,14 @@ auto normal_module(CompilerTestContext& ctx,
     return module;
 }
 
-auto plain_soa(CompilerTestContext& ctx, std::string name = "Data")
-    -> lispb::codegen::DeclarationHandle {
+auto plain_soa(CompilerTestContext& ctx, std::string name = "Data") -> lispb::DeclarationHandle {
     auto& declarations{ctx.storage.declarations};
     auto& soas{declarations.soas};
     auto& soa_members{declarations.soa_members};
     auto& strings{ctx.storage.strings};
     return append_test_row(soas, [&](auto const new_soas) {
         soas.name[new_soas] = strings.intern(std::move(name));
-        soas.members[new_soas] = declarations.range<lispb::codegen::SoaMemberId>(
+        soas.members[new_soas] = declarations.range<lispb::SoaMemberId>(
             {append_test_row(soa_members, [&](auto const new_soa_members) {
                 soa_members.name[new_soa_members] = strings.intern("values");
                 soa_members.kind[new_soa_members] = SoaMemberKind::array;
@@ -308,7 +304,7 @@ auto valid_native_enum_module(CompilerTestContext& ctx) -> ModuleHandle {
         .modules.front();
 }
 
-auto valid_integer_scalar_module(CompilerTestContext& ctx) -> lispb::codegen::ModuleHandle {
+auto valid_integer_scalar_module(CompilerTestContext& ctx) -> lispb::ModuleHandle {
     return parse_test_manifest(ctx, R"(
 (schema scalars :header "Scalars.h"
   (integer-scalar DamageReason :signed false :minimum 0 :maximum 10
@@ -969,19 +965,16 @@ TEST(Validation, ValidatesMiniFloatEncodingAndEmitsNoPhysicalType) {
         edit(declaration);
         EXPECT_THROW(lower_test_manifest(ctx, invalid), std::invalid_argument);
     };
-    invalidate([&](lispb::codegen::DeclarationHandle value) { floats.sign_bits[value] = 2; });
-    invalidate([&](lispb::codegen::DeclarationHandle value) { floats.exponent_bits[value] = 1; });
-    invalidate([&](lispb::codegen::DeclarationHandle value) { floats.exponent_bits[value] = 16; });
-    invalidate(
-        [&](lispb::codegen::DeclarationHandle value) { floats.significand_bits[value] = 63; });
-    invalidate([&](lispb::codegen::DeclarationHandle value) {
+    invalidate([&](lispb::DeclarationHandle value) { floats.sign_bits[value] = 2; });
+    invalidate([&](lispb::DeclarationHandle value) { floats.exponent_bits[value] = 1; });
+    invalidate([&](lispb::DeclarationHandle value) { floats.exponent_bits[value] = 16; });
+    invalidate([&](lispb::DeclarationHandle value) { floats.significand_bits[value] = 63; });
+    invalidate([&](lispb::DeclarationHandle value) {
         floats.exponent_bits[value] = 15;
         floats.significand_bits[value] = 49;
     });
-    invalidate(
-        [&](lispb::codegen::DeclarationHandle value) { floats.exponent_bias[value] = -32'769; });
-    invalidate(
-        [&](lispb::codegen::DeclarationHandle value) { floats.exponent_bias[value] = 32'768; });
+    invalidate([&](lispb::DeclarationHandle value) { floats.exponent_bias[value] = -32'769; });
+    invalidate([&](lispb::DeclarationHandle value) { floats.exponent_bias[value] = 32'768; });
 
     manifest = valid_mini_float_manifest(ctx);
     modules.declarations[manifest.modules.front()] = [&] {
@@ -1132,7 +1125,7 @@ TEST(Validation, RejectsUnsupportedNativeEnumCombinations) {
     }
     auto plain{valid_enum_module(ctx)};
     enums.helpers[first_item(declarations, normal_modules.declarations[plain])] =
-        declarations.range<lispb::codegen::NativeEnumHelper>({NativeEnumHelper::traits});
+        declarations.range<lispb::NativeEnumHelper>({NativeEnumHelper::traits});
 
     EXPECT_THROW(lower_test_manifest(ctx, manifest_with(ctx, plain)), std::invalid_argument);
     auto module{valid_native_enum_module(ctx)};
@@ -1175,7 +1168,7 @@ TEST(Validation, RejectsInvalidEnumArrayDefinitions) {
         enums.enum_array[first_item(declarations, normal_modules.declarations[module])] = true;
 
         enums.values[first_item(declarations, normal_modules.declarations[module])] =
-            declarations.range<lispb::codegen::EnumeratorId>(
+            declarations.range<lispb::EnumeratorId>(
                 {append_test_row(enumerators,
                                  [&](auto const new_enumerators) {
                                      enumerators.name[new_enumerators] = strings.intern("First");
@@ -1193,7 +1186,7 @@ TEST(Validation, RejectsInvalidEnumArrayDefinitions) {
     enums.enum_array[first_item(declarations, normal_modules.declarations[module])] = true;
 
     enums.values[first_item(declarations, normal_modules.declarations[module])] =
-        declarations.range<lispb::codegen::EnumeratorId>(
+        declarations.range<lispb::EnumeratorId>(
             {append_test_row(enumerators,
                              [&](auto const new_enumerators) {
                                  enumerators.name[new_enumerators] = strings.intern("First");
@@ -1278,7 +1271,7 @@ TEST(Validation, RejectsInvalidEnumArrayDefinitions) {
     enums.enum_array[first_item(declarations, normal_modules.declarations[module])] = true;
 
     enums.values[first_item(declarations, normal_modules.declarations[module])] =
-        declarations.range<lispb::codegen::EnumeratorId>(
+        declarations.range<lispb::EnumeratorId>(
             {append_test_row(enumerators, [&](auto const new_enumerators) {
                 enumerators.name[new_enumerators] = strings.intern("COUNT");
                 enumerators.initializer[new_enumerators] = std::nullopt;
@@ -1303,7 +1296,7 @@ TEST(Validation, SupportsSignedEnumValuesWhenTheyFitTheUnderlyingType) {
         make_test_type_ref(ctx, "@native_int8");
 
     enums.values[first_item(declarations, normal_modules.declarations[module])] =
-        declarations.range<lispb::codegen::EnumeratorId>(
+        declarations.range<lispb::EnumeratorId>(
             {append_test_row(enumerators,
                              [&](auto const new_enumerators) {
                                  enumerators.name[new_enumerators] = strings.intern("Minimum");
@@ -1433,7 +1426,7 @@ TEST(Validation, RejectsDuplicateModuleNames) {
     auto const row{settings.index(normal_modules.settings[second])};
     settings.header[row] = strings.intern("Other.h");
     settings.source[row] = strings.intern("Other.cpp");
-    lispb::codegen::Manifest const manifest{
+    lispb::Manifest const manifest{
         manifest_schema_version, make_test_registry(ctx), declarations, {first, second}};
 
     EXPECT_THROW(lower_test_manifest(ctx, manifest), std::invalid_argument);
@@ -1449,7 +1442,7 @@ TEST(Validation, RejectsUnsupportedProgrammaticSchemaVersions) {
 
 TEST(Validation, AllowsManifestsWithoutModules) {
     CompilerTestContext ctx;
-    lispb::codegen::Manifest const manifest{
+    lispb::Manifest const manifest{
         manifest_schema_version, make_test_registry(ctx), ctx.storage.declarations, {}};
 
     EXPECT_NO_THROW(lower_test_manifest(ctx, manifest));
@@ -1687,12 +1680,12 @@ TEST(Validation, RejectsDuplicateCustomSoaFunctionParameters) {
     auto& strings{ctx.storage.strings};
     auto module{valid_soa_module(ctx)};
     declarations.soas.functions[first_item(declarations, normal_modules.declarations[module])] =
-        declarations.range<lispb::codegen::FunctionSchemaId>(
+        declarations.range<lispb::FunctionSchemaId>(
             {append_test_row(functions_schemas, [&](auto const new_functions) {
                 functions_schemas.name[new_functions] = strings.intern("set");
                 functions_schemas.return_type[new_functions] = make_test_type_ref(ctx, "void");
                 functions_schemas.parameters[new_functions] =
-                    declarations.range<lispb::codegen::ParameterId>(
+                    declarations.range<lispb::ParameterId>(
                         {append_test_row(parameters_schemas,
                                          [&](auto const new_parameters) {
                                              parameters_schemas.type[new_parameters] =
@@ -1721,12 +1714,12 @@ TEST(Validation, RejectsNonTrailingCustomSoaDefaultArguments) {
     auto& strings{ctx.storage.strings};
     auto module{valid_soa_module(ctx)};
     soas.functions[first_item(declarations, normal_modules.declarations[module])] =
-        declarations.range<lispb::codegen::FunctionSchemaId>(
+        declarations.range<lispb::FunctionSchemaId>(
             {append_test_row(functions_schemas, [&](auto const new_functions) {
                 functions_schemas.name[new_functions] = strings.intern("set");
                 functions_schemas.return_type[new_functions] = make_test_type_ref(ctx, "void");
                 functions_schemas.parameters[new_functions] =
-                    declarations.range<lispb::codegen::ParameterId>(
+                    declarations.range<lispb::ParameterId>(
                         {append_test_row(
                              parameters_schemas,
                              [&](auto const new_parameters) {
@@ -1751,12 +1744,12 @@ TEST(Validation, RejectsNonTrailingCustomSoaDefaultArguments) {
 
     module = valid_soa_module(ctx);
     soas.functions[first_item(declarations, normal_modules.declarations[module])] =
-        declarations.range<lispb::codegen::FunctionSchemaId>(
+        declarations.range<lispb::FunctionSchemaId>(
             {append_test_row(functions_schemas, [&](auto const new_functions) {
                 functions_schemas.name[new_functions] = strings.intern("set");
                 functions_schemas.return_type[new_functions] = make_test_type_ref(ctx, "void");
                 functions_schemas.parameters[new_functions] =
-                    declarations.range<lispb::codegen::ParameterId>(
+                    declarations.range<lispb::ParameterId>(
                         {append_test_row(parameters_schemas, [&](auto const new_parameters) {
                             parameters_schemas.type[new_parameters] =
                                 make_test_type_ref(ctx, "int32");
@@ -1782,7 +1775,7 @@ TEST(Validation, RejectsUnknownCustomSoaDependencies) {
     auto& strings{ctx.storage.strings};
     auto module{valid_soa_module(ctx)};
     soas.functions[first_item(declarations, normal_modules.declarations[module])] =
-        declarations.range<lispb::codegen::FunctionSchemaId>(
+        declarations.range<lispb::FunctionSchemaId>(
             {append_test_row(functions_schemas, [&](auto const new_functions) {
                 functions_schemas.name[new_functions] = strings.intern("reset_values");
                 functions_schemas.return_type[new_functions] = make_test_type_ref(ctx, "void");
@@ -1794,7 +1787,7 @@ TEST(Validation, RejectsUnknownCustomSoaDependencies) {
 
     module = valid_soa_module(ctx);
     soas.functions[first_item(declarations, normal_modules.declarations[module])] =
-        declarations.range<lispb::codegen::FunctionSchemaId>(
+        declarations.range<lispb::FunctionSchemaId>(
             {append_test_row(functions_schemas, [&](auto const new_functions) {
                 functions_schemas.name[new_functions] = strings.intern("reset_values");
                 functions_schemas.return_type[new_functions] = make_test_type_ref(ctx, "void");
@@ -1815,7 +1808,7 @@ TEST(Validation, RejectsInvalidCustomSoaFunctionDefinitions) {
     auto& strings{ctx.storage.strings};
     auto module{valid_soa_module(ctx)};
     soas.functions[first_item(declarations, normal_modules.declarations[module])] =
-        declarations.range<lispb::codegen::FunctionSchemaId>(
+        declarations.range<lispb::FunctionSchemaId>(
             {append_test_row(functions_schemas, [&](auto const new_functions) {
                 functions_schemas.name[new_functions] = strings.intern("class");
                 functions_schemas.return_type[new_functions] = make_test_type_ref(ctx, "void");
@@ -1826,7 +1819,7 @@ TEST(Validation, RejectsInvalidCustomSoaFunctionDefinitions) {
 
     module = valid_soa_module(ctx);
     soas.functions[first_item(declarations, normal_modules.declarations[module])] =
-        declarations.range<lispb::codegen::FunctionSchemaId>(
+        declarations.range<lispb::FunctionSchemaId>(
             {append_test_row(functions_schemas, [&](auto const new_functions) {
                 functions_schemas.name[new_functions] = strings.intern("update");
                 functions_schemas.return_type[new_functions] = make_test_type_ref(ctx, "void");
@@ -1838,7 +1831,7 @@ TEST(Validation, RejectsInvalidCustomSoaFunctionDefinitions) {
 
     module = valid_soa_module(ctx);
     soas.functions[first_item(declarations, normal_modules.declarations[module])] =
-        declarations.range<lispb::codegen::FunctionSchemaId>(
+        declarations.range<lispb::FunctionSchemaId>(
             {append_test_row(functions_schemas, [&](auto const new_functions) {
                 functions_schemas.name[new_functions] = strings.intern("invalid_static_const");
                 functions_schemas.return_type[new_functions] = make_test_type_ref(ctx, "void");
@@ -1850,7 +1843,7 @@ TEST(Validation, RejectsInvalidCustomSoaFunctionDefinitions) {
 
     module = valid_soa_module(ctx);
     soas.functions[first_item(declarations, normal_modules.declarations[module])] =
-        declarations.range<lispb::codegen::FunctionSchemaId>(
+        declarations.range<lispb::FunctionSchemaId>(
             {append_test_row(functions_schemas, [&](auto const new_functions) {
                 functions_schemas.name[new_functions] = strings.intern("invalid_trailing_return");
                 functions_schemas.return_type[new_functions] = make_test_type_ref(ctx, "void");
@@ -1862,7 +1855,7 @@ TEST(Validation, RejectsInvalidCustomSoaFunctionDefinitions) {
 
     module = valid_soa_module(ctx);
     soas.functions[first_item(declarations, normal_modules.declarations[module])] =
-        declarations.range<lispb::codegen::FunctionSchemaId>(
+        declarations.range<lispb::FunctionSchemaId>(
             {append_test_row(functions_schemas, [&](auto const new_functions) {
                 functions_schemas.name[new_functions] = strings.intern("invalid_template");
                 functions_schemas.return_type[new_functions] = make_test_type_ref(ctx, "void");
@@ -1873,7 +1866,7 @@ TEST(Validation, RejectsInvalidCustomSoaFunctionDefinitions) {
 
     module = valid_soa_module(ctx);
     soas.functions[first_item(declarations, normal_modules.declarations[module])] =
-        declarations.range<lispb::codegen::FunctionSchemaId>(
+        declarations.range<lispb::FunctionSchemaId>(
             {append_test_row(functions_schemas, [&](auto const new_functions) {
                 functions_schemas.name[new_functions] = strings.intern("invalid_requires");
                 functions_schemas.return_type[new_functions] = make_test_type_ref(ctx, "void");
@@ -1995,7 +1988,7 @@ TEST(Validation, RejectsDuplicateFacadeMethodParameters) {
     declarations.facade_methods.parameters[first_item(
         declarations,
         facades.methods[first_item(declarations, normal_modules.declarations[module])])] =
-        declarations.range<lispb::codegen::ParameterId>(
+        declarations.range<lispb::ParameterId>(
             {append_test_row(parameters_schemas,
                              [&](auto const new_parameters) {
                                  parameters_schemas.type[new_parameters] =
@@ -2059,12 +2052,12 @@ TEST(Validation, RejectsFacadeMethodsCollidingWithBind) {
     auto& strings{ctx.storage.strings};
     auto module{valid_facade_module(ctx)};
     declarations.facades.methods[first_item(declarations, normal_modules.declarations[module])] =
-        declarations.range<lispb::codegen::FacadeMethodId>(
+        declarations.range<lispb::FacadeMethodId>(
             {append_test_row(facade_methods, [&](auto const new_facade_methods) {
                 facade_methods.name[new_facade_methods] = strings.intern("bind");
                 facade_methods.return_type[new_facade_methods] = make_test_type_ref(ctx, "void");
                 facade_methods.parameters[new_facade_methods] =
-                    declarations.range<lispb::codegen::ParameterId>(
+                    declarations.range<lispb::ParameterId>(
                         {append_test_row(parameters_schemas, [&](auto const new_parameters) {
                             parameters_schemas.type[new_parameters] =
                                 make_test_type_ref(ctx, "FTarget&");
@@ -2087,7 +2080,7 @@ TEST(Validation, RejectsNonTrailingFacadeDefaultArguments) {
     declarations.facade_methods.parameters[first_item(
         declarations,
         facades.methods[first_item(declarations, normal_modules.declarations[module])])] =
-        declarations.range<lispb::codegen::ParameterId>(
+        declarations.range<lispb::ParameterId>(
             {append_test_row(
                  parameters_schemas,
                  [&](auto const new_parameters) {
@@ -2263,11 +2256,10 @@ TEST(Validation, NormalModuleReservesGeneratedNamesAcrossDeclarationKinds) {
                              enums.cpp_projection[new_enums] = CppProjection{};
                              enums.name[new_enums] = strings.intern("foo");
                              enums.underlying_type[new_enums] = make_test_type_ref(ctx, "uint8");
-                             enums.values[new_enums] =
-                                 declarations.range<lispb::codegen::EnumeratorId>(
-                                     {append_test_row(enumerators, [&](auto const new_enumerators) {
-                                         enumerators.name[new_enumerators] = strings.intern("One");
-                                     })});
+                             enums.values[new_enums] = declarations.range<lispb::EnumeratorId>(
+                                 {append_test_row(enumerators, [&](auto const new_enumerators) {
+                                     enumerators.name[new_enumerators] = strings.intern("One");
+                                 })});
                          })},
         "Mixed.cpp");
     expect_invalid_module(ctx, module);
@@ -2280,20 +2272,18 @@ TEST(Validation, NormalModuleReservesGeneratedNamesAcrossDeclarationKinds) {
              [&](auto const new_records) {
                  records.cpp_projection[new_records] = CppProjection{};
                  records.name[new_records] = strings.intern("foo");
-                 records.members[new_records] =
-                     declarations.range<lispb::codegen::ChildOccurrenceId>(
-                         {append_test_row(record_members, [&](auto const new_record_members) {
-                             record_members.name[new_record_members] = strings.intern("value");
-                             record_members.type[new_record_members] =
-                                 make_test_type_ref(ctx, "int32");
-                         })});
+                 records.members[new_records] = declarations.range<lispb::ChildOccurrenceId>(
+                     {append_test_row(record_members, [&](auto const new_record_members) {
+                         record_members.name[new_record_members] = strings.intern("value");
+                         record_members.type[new_record_members] = make_test_type_ref(ctx, "int32");
+                     })});
              })},
         "Mixed.cpp");
     expect_invalid_module(ctx, module);
 
     auto soa = append_test_row(soas, [&](auto const new_soas) {
         soas.name[new_soas] = strings.intern("Data");
-        soas.members[new_soas] = declarations.range<lispb::codegen::SoaMemberId>(
+        soas.members[new_soas] = declarations.range<lispb::SoaMemberId>(
             {append_test_row(soa_members, [&](auto const new_soa_members) {
                 soa_members.name[new_soa_members] = strings.intern("values");
                 soa_members.kind[new_soa_members] = SoaMemberKind::array;
@@ -2308,11 +2298,10 @@ TEST(Validation, NormalModuleReservesGeneratedNamesAcrossDeclarationKinds) {
                              enums.cpp_projection[new_enums] = CppProjection{};
                              enums.name[new_enums] = strings.intern("data");
                              enums.underlying_type[new_enums] = make_test_type_ref(ctx, "uint8");
-                             enums.values[new_enums] =
-                                 declarations.range<lispb::codegen::EnumeratorId>(
-                                     {append_test_row(enumerators, [&](auto const new_enumerators) {
-                                         enumerators.name[new_enumerators] = strings.intern("One");
-                                     })});
+                             enums.values[new_enums] = declarations.range<lispb::EnumeratorId>(
+                                 {append_test_row(enumerators, [&](auto const new_enumerators) {
+                                     enumerators.name[new_enumerators] = strings.intern("One");
+                                 })});
                          })},
         "Mixed.cpp");
     expect_invalid_module(ctx, module);
@@ -2324,16 +2313,15 @@ TEST(Validation, NormalModuleReservesGeneratedNamesAcrossDeclarationKinds) {
                              enums.cpp_projection[new_enums] = CppProjection{};
                              enums.name[new_enums] = strings.intern("State");
                              enums.underlying_type[new_enums] = make_test_type_ref(ctx, "uint8");
-                             enums.values[new_enums] =
-                                 declarations.range<lispb::codegen::EnumeratorId>(
-                                     {append_test_row(enumerators, [&](auto const new_enumerators) {
-                                         enumerators.name[new_enumerators] = strings.intern("One");
-                                     })});
+                             enums.values[new_enums] = declarations.range<lispb::EnumeratorId>(
+                                 {append_test_row(enumerators, [&](auto const new_enumerators) {
+                                     enumerators.name[new_enumerators] = strings.intern("One");
+                                 })});
                          }),
          append_test_row(records, [&](auto const new_records) {
              records.cpp_projection[new_records] = CppProjection{};
              records.name[new_records] = strings.intern("Snapshot");
-             records.members[new_records] = declarations.range<lispb::codegen::ChildOccurrenceId>(
+             records.members[new_records] = declarations.range<lispb::ChildOccurrenceId>(
                  {append_test_row(record_members, [&](auto const new_record_members) {
                      record_members.name[new_record_members] = strings.intern("value");
                      record_members.type[new_record_members] = make_test_type_ref(ctx, "int32");
@@ -2353,7 +2341,7 @@ TEST(Validation, NormalModuleAppliesSourceRequirementsPerDeclaration) {
         facades.name[new_facades] = strings.intern("InlineFacade");
         facades.target_type[new_facades] = make_test_type_ref(ctx, "int32");
         facades.target_member_name[new_facades] = strings.intern("target");
-        facades.methods[new_facades] = declarations.range<lispb::codegen::FacadeMethodId>(
+        facades.methods[new_facades] = declarations.range<lispb::FacadeMethodId>(
             {append_test_row(facade_methods, [&](auto const new_facade_methods) {
                 facade_methods.name[new_facade_methods] = strings.intern("reset");
                 facade_methods.return_type[new_facade_methods] = make_test_type_ref(ctx, "void");
@@ -2381,18 +2369,17 @@ TEST(Validation, NormalModuleCanMixIndependentEnumApis) {
                              enums.cpp_projection[new_enums] = CppProjection{};
                              enums.name[new_enums] = strings.intern("NativeMode");
                              enums.underlying_type[new_enums] = make_test_type_ref(ctx, "uint8");
-                             enums.values[new_enums] =
-                                 declarations.range<lispb::codegen::EnumeratorId>(
-                                     {append_test_row(enumerators, [&](auto const new_enumerators) {
-                                         enumerators.name[new_enumerators] = strings.intern("One");
-                                     })});
+                             enums.values[new_enums] = declarations.range<lispb::EnumeratorId>(
+                                 {append_test_row(enumerators, [&](auto const new_enumerators) {
+                                     enumerators.name[new_enumerators] = strings.intern("One");
+                                 })});
                              enums.native_api[new_enums] = true;
                          }),
          append_test_row(enums, [&](auto const new_enums) {
              enums.cpp_projection[new_enums] = CppProjection{};
              enums.name[new_enums] = strings.intern("PlainMode");
              enums.underlying_type[new_enums] = make_test_type_ref(ctx, "uint8");
-             enums.values[new_enums] = declarations.range<lispb::codegen::EnumeratorId>(
+             enums.values[new_enums] = declarations.range<lispb::EnumeratorId>(
                  {append_test_row(enumerators, [&](auto const new_enumerators) {
                      enumerators.name[new_enumerators] = strings.intern("One");
                  })});
@@ -2427,4 +2414,4 @@ INSTANTIATE_TEST_SUITE_P(
     [](testing::TestParamInfo<InvalidSchemaTextCase> const& info) { return info.param.name; });
 
 } // namespace
-} // namespace lispb::codegen
+} // namespace lispb::cpp

@@ -8,7 +8,7 @@
 #include <compare>
 #include <cstdint>
 
-namespace lispb::codegen {
+namespace lispb::cpp {
 struct SymbolBindingFlags;
 
 namespace detail {
@@ -53,4 +53,4 @@ struct SymbolBindingFlags : detail::SymbolBindingFlagsBase {
 };
 
 static_assert(ioj::valid_packed_value_layout<SymbolBindingFlags>());
-} // namespace lispb::codegen
+} // namespace lispb::cpp

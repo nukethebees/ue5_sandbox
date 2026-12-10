@@ -8,7 +8,7 @@ auto ResolvedOccurrences::append() -> ResolvedOccurrenceId {
     auto const id{ResolvedOccurrenceId{static_cast<std::uint32_t>(type.size() + 1)}};
     type.push_back({});
     cpp_type.push_back({});
-    physical_form.push_back(codegen::PhysicalTypeForm::unsupported);
+    physical_form.push_back(lispb::PhysicalTypeForm::unsupported);
     object_spelling.push_back({});
     physical_flags.push_back({});
     return id;
@@ -19,7 +19,7 @@ auto ResolvedOccurrences::index(ResolvedOccurrenceId const id) const -> std::uin
 }
 auto ResolvedOccurrences::contains_value(ResolvedOccurrenceId const id) const -> bool {
     auto const row{index(id)};
-    return physical_form[row] == codegen::PhysicalTypeForm::value &&
+    return physical_form[row] == lispb::PhysicalTypeForm::value &&
            physical_flags[row].names_semantic_type();
 }
 

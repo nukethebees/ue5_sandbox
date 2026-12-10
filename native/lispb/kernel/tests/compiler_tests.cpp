@@ -90,8 +90,8 @@ struct ParsedDocument {
     lispb::Sources sources{strings, diagnostics};
     lispb::Syntax syntax{strings, sources};
     Document data{strings};
-    lispb::codegen::CppTypes types{strings};
-    lispb::codegen::CppIR cpp{strings, types};
+    lispb::cpp::CppTypes types{strings};
+    lispb::cpp::CppIR cpp{strings, types};
 
     ParsedDocument(std::string_view const path, std::string_view const source) {
         auto const file{sources.add(path, source)};
@@ -105,8 +105,8 @@ auto parse_document(std::string_view const path, std::string_view const source) 
 
 auto render_document(ParsedDocument& document) -> std::vector<lispb::TextArtifact> {
     auto const analysis{analyze(document.syntax, document.data, ModuleId{0})};
-    return lispb::codegen::render_files(document.cpp,
-                                        lower_files(document.cpp, document.data, analysis));
+    return lispb::cpp::render_files(document.cpp,
+                                    lower_files(document.cpp, document.data, analysis));
 }
 
 auto render_source(std::string_view const source) -> std::vector<lispb::TextArtifact> {

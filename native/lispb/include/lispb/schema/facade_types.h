@@ -11,7 +11,7 @@ namespace lispb::schema {
 struct FacadeTypes {
     [[nodiscard]] auto append() -> TypeDefinitionId;
     [[nodiscard]] auto index(TypeDefinitionId id) const -> std::uint32_t;
-    std::vector<codegen::DeclarationHandle> source;
+    std::vector<lispb::DeclarationHandle> source;
 };
 
 } // namespace lispb::schema

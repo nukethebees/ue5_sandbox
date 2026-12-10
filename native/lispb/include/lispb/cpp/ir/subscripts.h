@@ -4,11 +4,11 @@
 
 #include <vector>
 
-namespace lispb::codegen::ir {
+namespace lispb::cpp::ir {
 
 struct Subscripts {
     std::vector<Expr> object;
     std::vector<Expr> index;
 };
 
-} // namespace lispb::codegen::ir
+} // namespace lispb::cpp::ir

@@ -9,15 +9,14 @@
 
 #include <vector>
 
-namespace lispb::codegen {
+namespace lispb::cpp {
 class CppIR;
 }
 
 namespace lispb::kernel {
 
 // Consume analysis for this document; no source validation occurs during lowering.
-auto lower_files(lispb::codegen::CppIR& cpp,
-                 Document const& document,
-                 ModuleAnalysis const& analysis) -> std::vector<lispb::codegen::CppFileId>;
+auto lower_files(lispb::cpp::CppIR& cpp, Document const& document, ModuleAnalysis const& analysis)
+    -> std::vector<lispb::cpp::CppFileId>;
 
 }

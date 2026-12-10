@@ -6,7 +6,7 @@
 #include <optional>
 #include <vector>
 
-namespace lispb::codegen::ir {
+namespace lispb::cpp::ir {
 
 struct DeclarationMacros {
     std::vector<Syntax> invocation;
@@ -14,4 +14,4 @@ struct DeclarationMacros {
     std::vector<bool> statement;
 };
 
-} // namespace lispb::codegen::ir
+} // namespace lispb::cpp::ir

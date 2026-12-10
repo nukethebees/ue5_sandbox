@@ -7,7 +7,7 @@
 #include <string_view>
 #include <vector>
 
-namespace lispb::codegen {
+namespace lispb {
 
 class Declarations;
 
@@ -18,4 +18,4 @@ auto soa_namespace_name(std::string_view name) -> std::string;
 auto title_case_identifier(std::string_view identifier) -> std::string;
 auto snake_case_type_name(std::string_view name, bool strip_unreal_prefix = true) -> std::string;
 
-} // namespace lispb::codegen
+} // namespace lispb

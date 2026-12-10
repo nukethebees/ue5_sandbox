@@ -3,7 +3,7 @@
 #include <cassert>
 #include <utility>
 
-namespace lispb::codegen {
+namespace lispb {
 
 auto Declarations::module_settings(ModuleHandle id) const -> ModuleSettingsId {
     switch (id.kind()) {

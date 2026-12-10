@@ -12,7 +12,7 @@
 #include <optional>
 #include <string_view>
 
-namespace lispb::codegen {
+namespace lispb {
 using FloatingPointFormatUnderlying = std::uint8_t;
 
 // Logical bit width: 2.
@@ -33,13 +33,12 @@ enum class FloatingPointFormat : FloatingPointFormatUnderlying {
     return ioj::try_parse_enum<FloatingPointFormat>(value, names);
 }
 
-} // namespace lispb::codegen
+} // namespace lispb
 
 namespace ioj {
 template <>
-inline constexpr MinMax<lispb::codegen::FloatingPointFormat>
-    enum_range<lispb::codegen::FloatingPointFormat>{
-        lispb::codegen::FloatingPointFormat::ieee754_binary16,
-        lispb::codegen::FloatingPointFormat::ieee754_binary64,
-    };
+inline constexpr MinMax<lispb::FloatingPointFormat> enum_range<lispb::FloatingPointFormat>{
+    lispb::FloatingPointFormat::ieee754_binary16,
+    lispb::FloatingPointFormat::ieee754_binary64,
+};
 } // namespace ioj

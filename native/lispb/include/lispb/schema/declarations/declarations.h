@@ -52,7 +52,7 @@
 namespace lispb {
 class Strings;
 }
-namespace lispb::codegen {
+namespace lispb {
 
 class Declarations {
   public:

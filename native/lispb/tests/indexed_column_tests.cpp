@@ -12,7 +12,7 @@
 #include <type_traits>
 #include <utility>
 
-namespace lispb::codegen {
+namespace lispb::cpp {
 namespace {
 using MemberColumn = IndexedColumn<int, OneBasedIndex<ChildOccurrenceId>>;
 using TypeColumn =

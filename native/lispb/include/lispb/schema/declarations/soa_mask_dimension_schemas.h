@@ -4,7 +4,7 @@
 #include <lispb/indices.h>
 #include <lispb/schema/declarations/indices.h>
 
-namespace lispb::codegen {
+namespace lispb {
 
 struct SoaMaskDimensionSchemas {
     using Indexing = OneBasedIndex<SoaMaskDimensionId>;

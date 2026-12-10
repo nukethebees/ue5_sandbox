@@ -32,7 +32,7 @@
 #include <utility>
 #include <vector>
 
-namespace lispb::codegen::detail {
+namespace lispb::cpp::detail {
 namespace {
 
 class FacadeLowering : public CppIRBuilder {
@@ -209,4 +209,4 @@ auto lower_facade(LoweringContext& ctx, DeclarationHandle facade) -> Declaration
     return FacadeLowering{ctx.ir}.lower_facade(ctx, facade);
 }
 
-} // namespace lispb::codegen::detail
+} // namespace lispb::cpp::detail

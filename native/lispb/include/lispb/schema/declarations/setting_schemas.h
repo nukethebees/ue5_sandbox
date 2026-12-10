@@ -7,7 +7,7 @@
 
 #include <optional>
 
-namespace lispb::codegen {
+namespace lispb {
 
 struct SettingSchemas {
     using Indexing = OneBasedIndex<SettingId>;

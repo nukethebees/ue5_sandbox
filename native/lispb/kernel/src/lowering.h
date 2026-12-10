@@ -9,17 +9,17 @@
 #include <string>
 #include <vector>
 
-namespace lispb::codegen {
+namespace lispb::cpp {
 class CppIR;
 class CppTypes;
 }
 
 namespace lispb::kernel {
 
-auto lower_module(lispb::codegen::CppIR& cpp,
+auto lower_module(lispb::cpp::CppIR& cpp,
                   ModuleId module,
                   EmissionId emission,
-                  Document const& document) -> lispb::codegen::ModuleId;
+                  Document const& document) -> lispb::cpp::ModuleId;
 
 auto is_target(Document const& document, ExpandedVariantId id, std::size_t operand_index) -> bool;
 auto operand_names(Document const& document, ExpandedVariantId id, std::size_t operand_index)
@@ -28,7 +28,6 @@ auto output_names(Document const& document, ExpandedVariantId id) -> std::vector
 auto raw_name(Document const& document, ExpandedVariantId id) -> std::string;
 auto array_names(Document const& document, ExpandedVariantId id) -> std::vector<std::string>;
 auto count_source(Document const& document, ExpandedVariantId id) -> std::string;
-auto standard_type(lispb::codegen::CppTypes const& types, ScalarType type)
-    -> lispb::codegen::CppTypeId;
+auto standard_type(lispb::cpp::CppTypes const& types, ScalarType type) -> lispb::cpp::CppTypeId;
 
 }

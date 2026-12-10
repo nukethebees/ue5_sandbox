@@ -22,7 +22,7 @@ struct UnionTypes {
         -> std::span<ChildOccurrenceId const>;
     void set_alternatives(TypeDefinitionId id, std::span<ChildOccurrenceId const> values);
 
-    IndexedColumn<codegen::LayoutKind, Index> layout;
+    IndexedColumn<lispb::LayoutKind, Index> layout;
     IndexedColumn<std::optional<std::uint32_t>, Index> bits;
     IndexedColumn<ResolvedOccurrenceId, Index> storage_type;
     IndexedColumn<SemanticRange, Index> alternatives;

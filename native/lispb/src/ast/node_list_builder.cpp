@@ -6,7 +6,7 @@
 
 #include <utility>
 
-namespace lispb::codegen {
+namespace lispb::cpp {
 
 NodeListBuilder::NodeListBuilder(CppIR& ir)
     : ir_{ir} {}
@@ -35,4 +35,4 @@ auto NodeListBuilder::build() -> Nodes {
     return std::move(nodes_);
 }
 
-} // namespace lispb::codegen
+} // namespace lispb::cpp

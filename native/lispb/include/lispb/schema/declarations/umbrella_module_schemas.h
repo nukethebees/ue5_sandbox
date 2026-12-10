@@ -7,7 +7,7 @@
 #include <lispb/schema/declarations/module_kind.h>
 #include <lispb/schema/declarations/schema_range.h>
 
-namespace lispb::codegen {
+namespace lispb {
 
 struct UmbrellaModuleSchemas {
     using Indexing = TaggedIndex<ModuleHandle, ModuleKind::umbrella>;

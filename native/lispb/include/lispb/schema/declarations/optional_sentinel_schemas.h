@@ -9,7 +9,7 @@
 
 #include <optional>
 
-namespace lispb::codegen {
+namespace lispb {
 
 struct OptionalSentinelSchemas {
     using Indexing = TaggedIndex<DeclarationHandle, DeclarationKind::optional_sentinel>;

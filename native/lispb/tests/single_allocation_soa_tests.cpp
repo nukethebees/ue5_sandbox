@@ -19,11 +19,11 @@
 #include <string_view>
 
 namespace single_allocation_tests {
-using lispb::codegen::CompilerTestContext;
+using lispb::cpp::CompilerTestContext;
 using lispb::test_support::expect_contains_all;
 using lispb::test_support::expect_contains_none;
 
-auto generated_headers(std::span<lispb::codegen::GeneratedFile const> files) -> std::string {
+auto generated_headers(std::span<lispb::cpp::GeneratedFile const> files) -> std::string {
     std::string headers;
     for (auto const& file : files) {
         if (file.path.extension() == ".h") {

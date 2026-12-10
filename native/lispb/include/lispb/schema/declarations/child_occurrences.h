@@ -10,7 +10,7 @@
 #include <cstdint>
 #include <optional>
 
-namespace lispb::codegen {
+namespace lispb {
 
 enum class MemberVisibility : std::uint8_t { named, inline_members };
 

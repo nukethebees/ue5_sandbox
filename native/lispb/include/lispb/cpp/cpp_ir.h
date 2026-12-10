@@ -104,7 +104,7 @@ namespace lispb {
 class Strings;
 }
 
-namespace lispb::codegen {
+namespace lispb::cpp {
 
 class CppTypes;
 class CppRenderer;
@@ -647,4 +647,4 @@ extern template auto CppIR::numeric_literal(std::uint64_t) -> Expr;
 extern template auto CppIR::numeric_literal(float) -> Expr;
 extern template auto CppIR::numeric_literal(double) -> Expr;
 
-} // namespace lispb::codegen
+} // namespace lispb::cpp

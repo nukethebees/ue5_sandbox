@@ -17,7 +17,7 @@ struct ChildOccurrences {
     [[nodiscard]] auto append() -> ChildOccurrenceId;
     [[nodiscard]] auto index(ChildOccurrenceId id) const -> std::uint32_t;
 
-    IndexedColumn<codegen::ChildOccurrenceId, Index> source;
+    IndexedColumn<lispb::ChildOccurrenceId, Index> source;
     IndexedColumn<StringId, Index> name;
     IndexedColumn<ResolvedOccurrenceId, Index> semantic_type;
     IndexedColumn<std::optional<std::uint64_t>, Index> count;
@@ -25,7 +25,7 @@ struct ChildOccurrences {
     IndexedColumn<std::optional<std::uint32_t>, Index> bits;
     IndexedColumn<std::optional<StringId>, Index> case_label;
     IndexedColumn<std::optional<StringId>, Index> tag;
-    IndexedColumn<std::optional<codegen::PackedIntegerValue>, Index> default_value;
+    IndexedColumn<std::optional<lispb::PackedIntegerValue>, Index> default_value;
     IndexedColumn<std::uint8_t, Index> reserved;
 };
 

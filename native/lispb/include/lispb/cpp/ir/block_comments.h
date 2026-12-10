@@ -4,10 +4,10 @@
 
 #include <vector>
 
-namespace lispb::codegen::ir {
+namespace lispb::cpp::ir {
 
 struct BlockComments {
     std::vector<StringId> text;
 };
 
-} // namespace lispb::codegen::ir
+} // namespace lispb::cpp::ir

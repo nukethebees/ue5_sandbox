@@ -8,7 +8,7 @@
 #include <utility>
 #include <vector>
 
-namespace lispb::codegen {
+namespace lispb {
 
 Manifest::Manifest(int version,
                    TypeRegistry registry,
@@ -33,4 +33,4 @@ auto Manifest::operator=(Manifest&& other) noexcept -> Manifest& {
     return *this;
 }
 
-} // namespace lispb::codegen
+} // namespace lispb

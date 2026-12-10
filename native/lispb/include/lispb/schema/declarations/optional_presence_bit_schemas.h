@@ -9,7 +9,7 @@
 
 #include <optional>
 
-namespace lispb::codegen {
+namespace lispb {
 
 struct OptionalPresenceBitSchemas {
     using Indexing = TaggedIndex<DeclarationHandle, DeclarationKind::optional_presence_bit>;

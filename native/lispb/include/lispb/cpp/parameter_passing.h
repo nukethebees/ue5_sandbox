@@ -12,7 +12,7 @@
 #include <optional>
 #include <string_view>
 
-namespace lispb::codegen {
+namespace lispb::cpp {
 using ParameterPassingUnderlying = std::uint8_t;
 
 // Logical bit width: 1.
@@ -28,13 +28,12 @@ enum class ParameterPassing : ParameterPassingUnderlying {
     return ioj::try_parse_enum<ParameterPassing>(value, names);
 }
 
-} // namespace lispb::codegen
+} // namespace lispb::cpp
 
 namespace ioj {
 template <>
-inline constexpr MinMax<lispb::codegen::ParameterPassing>
-    enum_range<lispb::codegen::ParameterPassing>{
-        lispb::codegen::ParameterPassing::const_reference,
-        lispb::codegen::ParameterPassing::value,
-    };
+inline constexpr MinMax<lispb::cpp::ParameterPassing> enum_range<lispb::cpp::ParameterPassing>{
+    lispb::cpp::ParameterPassing::const_reference,
+    lispb::cpp::ParameterPassing::value,
+};
 } // namespace ioj

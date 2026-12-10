@@ -2,7 +2,7 @@
 
 #include <cstdint>
 
-namespace lispb::codegen {
+namespace lispb::cpp {
 
 enum class FunctionRequiresPlacement : std::uint8_t {
     trailing_next_line,
@@ -10,4 +10,4 @@ enum class FunctionRequiresPlacement : std::uint8_t {
     before_signature,
 };
 
-} // namespace lispb::codegen
+} // namespace lispb::cpp

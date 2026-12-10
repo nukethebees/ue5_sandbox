@@ -2,7 +2,7 @@
 
 #include <lispb/index.h>
 
-namespace lispb::codegen {
+namespace lispb {
 
 struct EnumeratorSchemas;
 struct FacadeMethodSchemas;

@@ -23,7 +23,7 @@
 #include <string>
 #include <string_view>
 
-namespace lispb::codegen {
+namespace lispb::cpp {
 using lispb::test_support::expect_contains_all;
 namespace {
 
@@ -383,4 +383,4 @@ TEST(RecordLowering, ForwardDeclarationsMatchGeneratedRecordKindsAndExcludeAlias
 }
 
 } // namespace
-} // namespace lispb::codegen
+} // namespace lispb::cpp

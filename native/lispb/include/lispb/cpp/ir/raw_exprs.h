@@ -5,11 +5,11 @@
 
 #include <vector>
 
-namespace lispb::codegen::ir {
+namespace lispb::cpp::ir {
 
 struct RawExprs {
     std::vector<StringId> text;
     std::vector<Range> dependencies;
 };
 
-} // namespace lispb::codegen::ir
+} // namespace lispb::cpp::ir

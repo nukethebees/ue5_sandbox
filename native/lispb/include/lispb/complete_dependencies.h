@@ -10,7 +10,7 @@ namespace lispb::schema {
 class TypeGraph;
 }
 
-namespace lispb::codegen::detail {
+namespace lispb::detail {
 
 struct CompleteDependencies {
     std::vector<std::uint32_t> offsets;

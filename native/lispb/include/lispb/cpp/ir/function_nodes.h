@@ -8,7 +8,7 @@
 #include <optional>
 #include <vector>
 
-namespace lispb::codegen::ir {
+namespace lispb::cpp::ir {
 
 struct FunctionNodes {
     std::vector<FunctionId> function;
@@ -18,4 +18,4 @@ struct FunctionNodes {
     std::vector<std::optional<ReturnSyntax>> return_syntax;
 };
 
-} // namespace lispb::codegen::ir
+} // namespace lispb::cpp::ir

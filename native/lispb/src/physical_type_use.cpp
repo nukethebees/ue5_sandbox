@@ -12,7 +12,7 @@
 #include <string>
 #include <string_view>
 
-namespace lispb::codegen {
+namespace lispb {
 namespace physical_use_detail {
 
 auto trim(std::string_view text) -> std::string_view {
@@ -57,7 +57,8 @@ auto strip_cv(std::string_view text) -> std::string_view {
 
 } // namespace physical_use_detail
 
-auto classify_physical_type_use(CppTypes& types, CppTypeId const type) -> PhysicalTypeUse {
+auto classify_physical_type_use(cpp::CppTypes& types, cpp::CppTypeId const type)
+    -> PhysicalTypeUse {
     using namespace physical_use_detail;
     auto const spelling{types.spelling(type)};
     auto text{trim(spelling)};
@@ -112,8 +113,9 @@ auto classify_physical_type_use(CppTypes& types, CppTypeId const type) -> Physic
     return result;
 }
 
-auto physical_type_diagnostic(CppTypes const& types, CppTypeId const type) -> std::string {
+auto physical_type_diagnostic(cpp::CppTypes const& types, cpp::CppTypeId const type)
+    -> std::string {
     return std::format("Unsupported physical type use '{}'.", types.spelling(type));
 }
 
-} // namespace lispb::codegen
+} // namespace lispb

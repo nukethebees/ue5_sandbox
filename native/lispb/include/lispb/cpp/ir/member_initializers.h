@@ -5,11 +5,11 @@
 
 #include <vector>
 
-namespace lispb::codegen::ir {
+namespace lispb::cpp::ir {
 
 struct MemberInitializers {
     std::vector<StringId> member;
     std::vector<Syntax> value;
 };
 
-} // namespace lispb::codegen::ir
+} // namespace lispb::cpp::ir

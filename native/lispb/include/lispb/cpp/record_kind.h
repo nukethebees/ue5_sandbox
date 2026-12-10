@@ -13,7 +13,7 @@
 #include <optional>
 #include <string_view>
 
-namespace lispb::codegen {
+namespace lispb::cpp {
 using RecordKindUnderlying = std::uint8_t;
 
 // Logical bit width: 2.
@@ -30,16 +30,16 @@ using ioj::to_serialized_string;
     return ioj::try_parse_enum<RecordKind>(value, names);
 }
 
-} // namespace lispb::codegen
+} // namespace lispb::cpp
 
 namespace ioj {
 template <>
-inline constexpr MinMax<lispb::codegen::RecordKind> enum_range<lispb::codegen::RecordKind>{
-    lispb::codegen::RecordKind::struct_,
-    lispb::codegen::RecordKind::union_,
+inline constexpr MinMax<lispb::cpp::RecordKind> enum_range<lispb::cpp::RecordKind>{
+    lispb::cpp::RecordKind::struct_,
+    lispb::cpp::RecordKind::union_,
 };
 
 template <>
-inline constexpr auto enum_strings<lispb::codegen::RecordKind, Serialized>{
+inline constexpr auto enum_strings<lispb::cpp::RecordKind, Serialized>{
     PackedStrings{"struct\000class\000union", std::array<std::uint8_t, 4>{0, 7, 13, 19}}};
 } // namespace ioj

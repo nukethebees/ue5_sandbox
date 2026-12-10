@@ -6,7 +6,7 @@
 
 #include <optional>
 
-namespace lispb::codegen {
+namespace lispb {
 
 struct ParameterSchemas {
     using Indexing = OneBasedIndex<ParameterId>;

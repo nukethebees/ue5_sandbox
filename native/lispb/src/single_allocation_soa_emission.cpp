@@ -30,7 +30,7 @@
 #include <string_view>
 #include <vector>
 
-namespace lispb::codegen::detail {
+namespace lispb::cpp::detail {
 namespace {
 
 class SingleAllocationEmitter : public CppIRBuilder {
@@ -353,4 +353,4 @@ auto emit_single_allocation_container(LoweringContext& ctx,
     return SingleAllocationEmitter{ctx.ir}.emit_single_allocation_container(ctx, model, source);
 }
 
-} // namespace lispb::codegen::detail
+} // namespace lispb::cpp::detail

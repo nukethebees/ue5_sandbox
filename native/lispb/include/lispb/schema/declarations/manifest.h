@@ -5,7 +5,7 @@
 
 #include <vector>
 
-namespace lispb::codegen {
+namespace lispb {
 
 class Declarations;
 
@@ -25,4 +25,4 @@ struct Manifest {
     std::vector<ModuleHandle> modules;
 };
 
-} // namespace lispb::codegen
+} // namespace lispb

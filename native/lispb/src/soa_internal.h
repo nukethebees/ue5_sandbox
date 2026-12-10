@@ -5,6 +5,6 @@
 
 #include <lispb/schema/declarations/declaration_handle.h>
 
-namespace lispb::codegen::detail {
+namespace lispb::cpp::detail {
 auto lower_single_allocation(LoweringContext& ctx, DeclarationHandle schema) -> LoweredSoa;
 }

@@ -9,7 +9,7 @@
 #include <optional>
 #include <vector>
 
-namespace lispb::codegen::ir {
+namespace lispb::cpp::ir {
 
 struct Variables {
     std::vector<CppTypeId> type;
@@ -19,4 +19,4 @@ struct Variables {
     std::vector<VariableFlags> flags;
 };
 
-} // namespace lispb::codegen::ir
+} // namespace lispb::cpp::ir

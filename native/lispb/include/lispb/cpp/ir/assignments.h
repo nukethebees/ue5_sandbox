@@ -5,7 +5,7 @@
 
 #include <vector>
 
-namespace lispb::codegen::ir {
+namespace lispb::cpp::ir {
 
 struct Assignments {
     std::vector<Expr> target;
@@ -13,4 +13,4 @@ struct Assignments {
     std::vector<Range> dependencies;
 };
 
-} // namespace lispb::codegen::ir
+} // namespace lispb::cpp::ir

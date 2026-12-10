@@ -3,11 +3,11 @@
 #include <lispb/cpp/indices.h>
 #include <lispb/schema/declarations/physical_type_use.h>
 
-namespace lispb::codegen {
+namespace lispb {
 
 struct ResolvedCppTypeUse {
-    CppTypeId cpp_type;
+    cpp::CppTypeId cpp_type;
     PhysicalTypeUse physical;
 };
 
-} // namespace lispb::codegen
+} // namespace lispb

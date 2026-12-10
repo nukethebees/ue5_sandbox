@@ -1,7 +1,7 @@
 #pragma once
 #include <cstdint>
 
-namespace lispb::codegen {
+namespace lispb::cpp {
 enum class CppDeclarationKind : std::uint8_t {
     environment,
     function,

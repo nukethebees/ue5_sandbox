@@ -8,7 +8,7 @@
 #include <string>
 #include <vector>
 
-namespace lispb::codegen {
+namespace lispb::cpp {
 namespace {
 auto names(CompilerTestContext const& ctx, schema::TypeGraph const& graph)
     -> std::vector<std::string> {

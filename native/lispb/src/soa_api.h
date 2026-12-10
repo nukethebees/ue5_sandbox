@@ -12,7 +12,7 @@
 #include <string>
 #include <string_view>
 
-namespace lispb::codegen::detail {
+namespace lispb::cpp::detail {
 
 auto schema_rows(LoweringContext& ctx, DeclarationHandle schema) -> Nodes;
 auto soa_row_operations(LoweringContext& ctx,

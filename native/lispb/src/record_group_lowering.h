@@ -8,7 +8,7 @@
 #include <optional>
 #include <string>
 
-namespace lispb::codegen::detail {
+namespace lispb::cpp::detail {
 
 struct PackedGroupField {
     std::string accessor;

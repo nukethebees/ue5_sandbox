@@ -4,7 +4,7 @@
 #include <cstdint>
 #include <limits>
 
-namespace lispb::codegen {
+namespace lispb::cpp {
 
 struct EnvironmentId {
     static constexpr auto null_value{std::numeric_limits<std::uint16_t>::max()};

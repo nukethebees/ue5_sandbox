@@ -3,7 +3,7 @@
 #include <cassert>
 #include <cstdint>
 
-namespace lispb::codegen {
+namespace lispb::cpp {
 
 auto Modules::append(StringId module_name, CppFileId module_header, CppFileId module_source)
     -> ModuleId {

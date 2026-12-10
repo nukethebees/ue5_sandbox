@@ -5,7 +5,7 @@
 #include <span>
 #include <vector>
 
-namespace lispb::codegen::ir {
+namespace lispb::cpp::ir {
 
 // Consume values immediately; they must not alias storage.
 template <typename T>

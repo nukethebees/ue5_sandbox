@@ -5,7 +5,7 @@
 #include <string>
 #include <string_view>
 
-namespace lispb::codegen::detail {
+namespace lispb::cpp::detail {
 struct DeclarationEmission;
 struct LoweringContext;
 

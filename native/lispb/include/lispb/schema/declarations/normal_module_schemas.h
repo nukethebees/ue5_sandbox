@@ -10,7 +10,7 @@
 
 #include <optional>
 
-namespace lispb::codegen {
+namespace lispb {
 
 struct NormalModuleSchemas {
     using Indexing = TaggedIndex<ModuleHandle, ModuleKind::normal>;

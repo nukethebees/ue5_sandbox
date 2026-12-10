@@ -4,7 +4,7 @@
 
 #include <cstdint>
 
-namespace lispb::codegen {
+namespace lispb::cpp {
 
 struct Expr {
     static constexpr std::uint32_t index_mask{0x00ffffffu};
@@ -19,4 +19,4 @@ struct Expr {
 
 static_assert(sizeof(Expr) == 4);
 
-} // namespace lispb::codegen
+} // namespace lispb::cpp

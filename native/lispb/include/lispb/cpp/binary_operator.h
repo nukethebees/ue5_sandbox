@@ -10,7 +10,7 @@
 #include <array>
 #include <cstdint>
 
-namespace lispb::codegen {
+namespace lispb::cpp {
 using BinaryOperatorUnderlying = std::uint8_t;
 
 // Logical bit width: 4.
@@ -35,17 +35,17 @@ enum class BinaryOperator : BinaryOperatorUnderlying {
 
 using ioj::to_serialized_string;
 
-} // namespace lispb::codegen
+} // namespace lispb::cpp
 
 namespace ioj {
 template <>
-inline constexpr MinMax<lispb::codegen::BinaryOperator> enum_range<lispb::codegen::BinaryOperator>{
-    lispb::codegen::BinaryOperator::equal,
-    lispb::codegen::BinaryOperator::three_way,
+inline constexpr MinMax<lispb::cpp::BinaryOperator> enum_range<lispb::cpp::BinaryOperator>{
+    lispb::cpp::BinaryOperator::equal,
+    lispb::cpp::BinaryOperator::three_way,
 };
 
 template <>
-inline constexpr auto enum_strings<lispb::codegen::BinaryOperator, Serialized>{
+inline constexpr auto enum_strings<lispb::cpp::BinaryOperator, Serialized>{
     PackedStrings{
         "==\000>=\000>\000-\000+\000*\000||\000&&\000!=\000/\000<\000&\000|\000<<\000<=\000<=>",
         std::array<std::uint8_t, 17>{

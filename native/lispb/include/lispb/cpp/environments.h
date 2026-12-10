@@ -12,7 +12,7 @@
 #include <unordered_map>
 #include <vector>
 
-namespace lispb::codegen {
+namespace lispb::cpp {
 
 class Environments {
   public:

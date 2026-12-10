@@ -87,7 +87,7 @@
 #include <utility>
 #include <vector>
 
-namespace lispb::codegen::detail {
+namespace lispb::detail {
 namespace {
 
 class Validator {
@@ -113,7 +113,7 @@ class Validator {
     auto text(lispb::StringId id) const -> std::string { return std::string{strings_.view(id)}; }
 
     auto view(lispb::StringId id) const -> std::string_view { return strings_.view(id); }
-    auto resolved_type(TypeRefId id) const -> CppTypeId {
+    auto resolved_type(TypeRefId id) const -> cpp::CppTypeId {
         auto const occurrence{graph_.resolved(module_, id)};
         auto const& occurrences{graph_.occurrences()};
         return occurrences.cpp_type[occurrences.index(occurrence)];
@@ -388,7 +388,7 @@ class Validator {
         static_cast<void>(graph_.resolved(module_, reference));
     }
 
-    void validate_semantic_relation(lispb::codegen::SemanticRelationId const& relationship,
+    void validate_semantic_relation(lispb::SemanticRelationId const& relationship,
                                     std::string const& ctx) {
         validate_type(declarations_.semantic_relations.target[relationship], ctx);
         auto const offset_relation{declarations_.semantic_relations.kind[relationship] ==
@@ -400,8 +400,8 @@ class Validator {
         }
     }
 
-    void validate_type_dependency(CppTypes const& types,
-                                  TypeDependencyId const dependency,
+    void validate_type_dependency(cpp::CppTypes const& types,
+                                  cpp::TypeDependencyId const dependency,
                                   std::string const& ctx) {
         require_value(std::string{types.dependency_spelling(dependency)}, ctx + " spelling");
         if (auto const header{types.dependency_header(dependency)}) {
@@ -473,7 +473,7 @@ class Validator {
         return result;
     }
 
-    void validate_function(lispb::codegen::FunctionSchemaId const& function,
+    void validate_function(lispb::FunctionSchemaId const& function,
                            TypeRegistry const& types,
                            std::string const& ctx,
                            std::set<std::string>& signatures,
@@ -572,7 +572,7 @@ class Validator {
         }
     }
 
-    void validate_settings(lispb::codegen::ModuleSettingsId const& settings) {
+    void validate_settings(lispb::ModuleSettingsId const& settings) {
         auto const& modules{declarations_.module_settings_store};
 
         require_value(text(modules.name[settings]), "Module name");
@@ -602,10 +602,10 @@ class Validator {
     }
 
     auto enum_storage_domain(std::string_view const spelling) -> std::optional<EnumStorageDomain> {
-        if (auto const bit_width{packed_unsigned_width(spelling)}) {
+        if (auto const bit_width{cpp::detail::packed_unsigned_width(spelling)}) {
             return EnumStorageDomain{static_cast<std::uint32_t>(*bit_width), true};
         }
-        if (auto const bit_width{packed_signed_width(spelling)}) {
+        if (auto const bit_width{cpp::detail::packed_signed_width(spelling)}) {
             return EnumStorageDomain{static_cast<std::uint32_t>(*bit_width), false};
         }
         if (spelling == "int") {
@@ -666,7 +666,7 @@ class Validator {
         }
     }
 
-    void validate_enum(lispb::codegen::DeclarationHandle const& schema, TypeRegistry const& types) {
+    void validate_enum(lispb::DeclarationHandle const& schema, TypeRegistry const& types) {
         auto const& enums{declarations_.enums};
         auto const& enumerators{declarations_.enumerators};
 
@@ -995,8 +995,7 @@ class Validator {
         }
     }
 
-    void validate_record(lispb::codegen::DeclarationHandle const& record,
-                         TypeRegistry const& types) {
+    void validate_record(lispb::DeclarationHandle const& record, TypeRegistry const& types) {
         auto const& records{declarations_.records};
         auto const& members{declarations_.child_occurrences};
         auto const& functions{declarations_.functions};
@@ -1185,7 +1184,7 @@ class Validator {
         }
     }
 
-    void validate_union(lispb::codegen::DeclarationHandle const& schema) {
+    void validate_union(lispb::DeclarationHandle const& schema) {
         require_identifier(text(declarations_.unions.name[schema]), "Union name");
         auto const& unions{declarations_.unions};
         if (unions.layout[schema] == LayoutKind::native && unions.cpp_projection[schema] &&
@@ -1350,7 +1349,7 @@ class Validator {
         }
     }
 
-    void validate_integer_scalar(lispb::codegen::DeclarationHandle const& scalar,
+    void validate_integer_scalar(lispb::DeclarationHandle const& scalar,
                                  TypeRegistry const& types) {
         auto const& representations{declarations_.integer_scalars};
         auto const ctx{std::format("Integer scalar '{}'", text(representations.name[scalar]))};
@@ -1373,7 +1372,7 @@ class Validator {
         if (projection && projection->storage.value != 0) {
             validate_type(projection->storage, ctx + " C++ storage");
             auto const cpp_type{resolved_type(projection->storage)};
-            if (!packed_unsigned_width(types.cpp_types.spelling(cpp_type))) {
+            if (!cpp::detail::packed_unsigned_width(types.cpp_types.spelling(cpp_type))) {
                 throw std::invalid_argument{
                     std::format("{} C++ storage must be an unsigned fixed-width integer", ctx)};
             }
@@ -1383,7 +1382,7 @@ class Validator {
     auto require_integer_domain(TypeRefId reference, std::string const& ctx)
         -> schema::TypeDefinitionId {
         validate_type(reference, ctx + " source");
-        auto const source{find_integer_domain(reference, graph_, module_)};
+        auto const source{cpp::detail::find_integer_domain(reference, graph_, module_)};
         if (!source.has_value()) {
             throw std::invalid_argument{
                 std::format("{} source must have a declared integer domain", ctx)};
@@ -1391,7 +1390,7 @@ class Validator {
         return *source;
     }
 
-    void validate_linear_quantized(lispb::codegen::DeclarationHandle const& representation) {
+    void validate_linear_quantized(lispb::DeclarationHandle const& representation) {
         auto const& representations{declarations_.linear_quantizeds};
         auto const& integer_scalars{graph_.definitions().integer_scalars};
         auto const ctx{
@@ -1422,7 +1421,7 @@ class Validator {
         }
     }
 
-    void validate_integer_varint(lispb::codegen::DeclarationHandle const& representation) {
+    void validate_integer_varint(lispb::DeclarationHandle const& representation) {
         auto const& representations{declarations_.integer_varints};
         auto const& integer_scalars{graph_.definitions().integer_scalars};
         auto const ctx{
@@ -1442,7 +1441,7 @@ class Validator {
         }
     }
 
-    void validate_fixed_point(lispb::codegen::DeclarationHandle const& representation) {
+    void validate_fixed_point(lispb::DeclarationHandle const& representation) {
         auto const& representations{declarations_.fixed_points};
         auto const ctx{std::format("Fixed-point representation '{}'",
                                    text(representations.name[representation]))};
@@ -1480,7 +1479,7 @@ class Validator {
         }
     }
 
-    void validate_mini_float(lispb::codegen::DeclarationHandle const& representation) {
+    void validate_mini_float(lispb::DeclarationHandle const& representation) {
         auto const& representations{declarations_.mini_floats};
         auto const ctx{std::format("Mini-float representation '{}'",
                                    text(representations.name[representation]))};
@@ -1513,7 +1512,7 @@ class Validator {
         }
     }
 
-    void validate_optional_sentinel(lispb::codegen::DeclarationHandle const& representation) {
+    void validate_optional_sentinel(lispb::DeclarationHandle const& representation) {
         auto const& representations{declarations_.optional_sentinels};
         auto const& integer_scalars{graph_.definitions().integer_scalars};
         auto const ctx{std::format("Optional sentinel representation '{}'",
@@ -1542,7 +1541,7 @@ class Validator {
         }
     }
 
-    void validate_optional_presence_bit(lispb::codegen::DeclarationHandle const& representation) {
+    void validate_optional_presence_bit(lispb::DeclarationHandle const& representation) {
         auto const& representations{declarations_.optional_presence_bits};
         auto const ctx{std::format("Optional presence-bit representation '{}'",
                                    text(representations.name[representation]))};
@@ -1552,8 +1551,8 @@ class Validator {
         require_integer_domain(representations.source[representation], ctx);
     }
 
-    void validate_soa(lispb::codegen::ModuleHandle const& module,
-                      std::span<lispb::codegen::DeclarationHandle const> schemas,
+    void validate_soa(lispb::ModuleHandle const& module,
+                      std::span<lispb::DeclarationHandle const> schemas,
                       TypeRegistry const& types) {
         auto const& soas{declarations_.soas};
         auto const& members{declarations_.soa_members};
@@ -1732,7 +1731,7 @@ class Validator {
                             std::format("{} static function cannot access a receiver column", ctx)};
                     }
                     for (auto const body : declarations_.items(functions.body_lines[function])) {
-                        validate_soa_body_columns(graph_, module, schema, view(body));
+                        cpp::detail::validate_soa_body_columns(graph_, module, schema, view(body));
                     }
                     require_identifier(text(functions.name[function]),
                                        std::format("SOA '{}' function name", schema_name));
@@ -1752,8 +1751,8 @@ class Validator {
         for (auto const& root : schemas) {
             std::set<std::string> flattened_names;
             auto visit = [&](auto&& self,
-                             lispb::codegen::DeclarationHandle schema,
-                             lispb::codegen::ModuleHandle current_module,
+                             lispb::DeclarationHandle schema,
+                             lispb::ModuleHandle current_module,
                              std::string const& prefix) -> void {
                 std::set<std::string> accessors;
                 for (auto const member : declarations_.items(soas.members[schema])) {
@@ -1796,8 +1795,8 @@ class Validator {
         }
     }
 
-    void validate_facade(lispb::codegen::DeclarationHandle const& facade,
-                         lispb::codegen::ModuleSettingsId const& settings,
+    void validate_facade(lispb::DeclarationHandle const& facade,
+                         lispb::ModuleSettingsId const& settings,
                          TypeRegistry const& types) {
         auto const& facades{declarations_.facades};
         auto const& methods{declarations_.facade_methods};
@@ -1879,8 +1878,7 @@ class Validator {
         }
     }
 
-    void validate_settings_module(lispb::codegen::ModuleHandle const& module,
-                                  TypeRegistry const& types) {
+    void validate_settings_module(lispb::ModuleHandle const& module, TypeRegistry const& types) {
         auto const& modules{declarations_.settings_modules};
         auto const& settings{declarations_.settings};
         auto const& controls{declarations_.setting_controls};
@@ -1994,13 +1992,13 @@ class Validator {
         }
     }
 
-    void validate_normal_module(lispb::codegen::ModuleHandle const& module,
+    void validate_normal_module(lispb::ModuleHandle const& module,
                                 Manifest const& manifest,
                                 std::map<std::string, DeclarationHandle>& generated_names) {
         auto const& modules{declarations_.normal_modules};
         auto const& settings{declarations_.module_settings_store};
 
-        std::vector<lispb::codegen::DeclarationHandle> schemas;
+        std::vector<lispb::DeclarationHandle> schemas;
         std::set<lispb::StringId> names;
         std::set<lispb::StringId> local_generated_names;
         auto const settings_row{settings.index(modules.settings[modules.index(module)])};
@@ -2050,17 +2048,17 @@ class Validator {
             [&]() {
                 auto const value{declaration};
                 switch (value.kind()) {
-                    case lispb::codegen::DeclarationKind::enumeration: {
+                    case lispb::DeclarationKind::enumeration: {
 
                         validate_enum(value, manifest.types);
                         break;
                     }
-                    case lispb::codegen::DeclarationKind::record: {
+                    case lispb::DeclarationKind::record: {
 
                         validate_record(value, manifest.types);
                         break;
                     }
-                    case lispb::codegen::DeclarationKind::union_type: {
+                    case lispb::DeclarationKind::union_type: {
 
                         validate_union(value);
                         break;
@@ -2068,47 +2066,47 @@ class Validator {
                     case DeclarationKind::tagged_union:
                         validate_tagged_union(value);
                         break;
-                    case lispb::codegen::DeclarationKind::integer_scalar: {
+                    case lispb::DeclarationKind::integer_scalar: {
 
                         validate_integer_scalar(value, manifest.types);
                         break;
                     }
-                    case lispb::codegen::DeclarationKind::linear_quantized: {
+                    case lispb::DeclarationKind::linear_quantized: {
 
                         validate_linear_quantized(value);
                         break;
                     }
-                    case lispb::codegen::DeclarationKind::integer_varint: {
+                    case lispb::DeclarationKind::integer_varint: {
 
                         validate_integer_varint(value);
                         break;
                     }
-                    case lispb::codegen::DeclarationKind::fixed_point: {
+                    case lispb::DeclarationKind::fixed_point: {
 
                         validate_fixed_point(value);
                         break;
                     }
-                    case lispb::codegen::DeclarationKind::mini_float: {
+                    case lispb::DeclarationKind::mini_float: {
 
                         validate_mini_float(value);
                         break;
                     }
-                    case lispb::codegen::DeclarationKind::optional_sentinel: {
+                    case lispb::DeclarationKind::optional_sentinel: {
 
                         validate_optional_sentinel(value);
                         break;
                     }
-                    case lispb::codegen::DeclarationKind::optional_presence_bit: {
+                    case lispb::DeclarationKind::optional_presence_bit: {
 
                         validate_optional_presence_bit(value);
                         break;
                     }
-                    case lispb::codegen::DeclarationKind::facade: {
+                    case lispb::DeclarationKind::facade: {
 
                         validate_facade(value, modules.settings[module], manifest.types);
                         break;
                     }
-                    case lispb::codegen::DeclarationKind::soa: {
+                    case lispb::DeclarationKind::soa: {
 
                         schemas.push_back(value);
                         break;
@@ -2196,7 +2194,7 @@ class Validator {
             [&]() {
                 auto const module{schema};
                 switch (module.kind()) {
-                    case lispb::codegen::ModuleKind::normal: {
+                    case lispb::ModuleKind::normal: {
                         auto const settings_id{modules.settings[module]};
                         validate_settings(settings_id);
                         if (!module_names.insert(settings.name[settings_id]).second) {
@@ -2217,7 +2215,7 @@ class Validator {
                         validate_normal_module(module, manifest, generated_names);
                         break;
                     }
-                    case lispb::codegen::ModuleKind::settings: {
+                    case lispb::ModuleKind::settings: {
                         auto const settings_id{settings_modules.settings[module]};
                         validate_settings(settings_id);
                         if (!module_names.insert(settings.name[settings_id]).second) {
@@ -2238,7 +2236,7 @@ class Validator {
                         validate_settings_module(module, manifest.types);
                         break;
                     }
-                    case lispb::codegen::ModuleKind::umbrella: {
+                    case lispb::ModuleKind::umbrella: {
                         auto const settings_id{umbrellas.settings[module]};
                         validate_settings(settings_id);
                         if (!module_names.insert(settings.name[settings_id]).second) {
@@ -2302,4 +2300,4 @@ void validate_manifest(Manifest const& manifest, lispb::schema::TypeGraph const&
     Validator{manifest, graph}.run(manifest);
 }
 
-} // namespace lispb::codegen::detail
+} // namespace lispb::cpp::detail

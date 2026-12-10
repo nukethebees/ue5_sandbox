@@ -15,7 +15,7 @@
 #include <utility>
 #include <vector>
 
-namespace lispb::codegen {
+namespace lispb {
 namespace {
 
 auto soa_generated_cpp_names(Declarations const& declarations, DeclarationHandle schema)

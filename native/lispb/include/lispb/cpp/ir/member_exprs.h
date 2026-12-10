@@ -6,7 +6,7 @@
 #include <cstdint>
 #include <vector>
 
-namespace lispb::codegen::ir {
+namespace lispb::cpp::ir {
 
 struct MemberExprs {
     std::vector<Expr> object;
@@ -14,4 +14,4 @@ struct MemberExprs {
     std::vector<std::uint8_t> through_pointer;
 };
 
-} // namespace lispb::codegen::ir
+} // namespace lispb::cpp::ir

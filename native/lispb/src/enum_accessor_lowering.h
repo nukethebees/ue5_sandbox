@@ -8,7 +8,7 @@
 #include <span>
 #include <vector>
 
-namespace lispb::codegen::detail {
+namespace lispb::cpp::detail {
 struct LoweringContext;
 
 struct EnumAccessorMember {

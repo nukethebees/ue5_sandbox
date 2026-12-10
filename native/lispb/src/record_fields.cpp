@@ -15,8 +15,8 @@
 namespace lispb::schema {
 
 auto record_fields(TypeGraph const& graph,
-                   codegen::ModuleHandle module,
-                   codegen::DeclarationHandle record) -> std::vector<RecordFieldPath> {
+                   lispb::ModuleHandle module,
+                   lispb::DeclarationHandle record) -> std::vector<RecordFieldPath> {
     auto const& store{graph.declarations()};
     auto const& children{store.child_occurrences};
     auto const& records{store.records};
@@ -29,10 +29,10 @@ auto record_fields(TypeGraph const& graph,
     };
 
     for (auto const member : store.items(records.members[record])) {
-        if (children.kind[member] == codegen::ChildOccurrenceKind::reserved) {
+        if (children.kind[member] == lispb::ChildOccurrenceKind::reserved) {
             continue;
         }
-        if (children.member_visibility[member] == codegen::MemberVisibility::named) {
+        if (children.member_visibility[member] == lispb::MemberVisibility::named) {
             append({{}, member, module});
             continue;
         }
@@ -41,11 +41,11 @@ auto record_fields(TypeGraph const& graph,
         auto const& occurrences{graph.occurrences()};
         auto const type{occurrences.type[occurrence]};
         auto const nested{graph.source_declaration(type)};
-        if (records.layout[record] != codegen::LayoutKind::native || children.count[member] ||
+        if (records.layout[record] != lispb::LayoutKind::native || children.count[member] ||
             !occurrences.contains_value(occurrence) ||
             occurrences.physical_flags[occurrence].cv_qualified() || !nested.value ||
-            nested.kind() != codegen::DeclarationKind::record ||
-            records.layout[nested] != codegen::LayoutKind::packed) {
+            nested.kind() != lispb::DeclarationKind::record ||
+            records.layout[nested] != lispb::LayoutKind::packed) {
             throw std::invalid_argument{
                 std::format("Record '{}' field '{}': inline-members requires a single packed "
                             "record value inside a native record",
@@ -55,7 +55,7 @@ auto record_fields(TypeGraph const& graph,
 
         auto const nested_module{graph.module(type)};
         for (auto const leaf : store.items(records.members[nested])) {
-            if (children.kind[leaf] != codegen::ChildOccurrenceKind::reserved) {
+            if (children.kind[leaf] != lispb::ChildOccurrenceKind::reserved) {
                 append({member, leaf, nested_module});
             }
         }
@@ -69,9 +69,9 @@ auto record_fields(TypeGraph const& graph,
 }
 
 auto record_group_fields(TypeGraph const& graph,
-                         codegen::ModuleHandle module,
-                         codegen::DeclarationHandle record,
-                         codegen::RecordGroup const& group) -> std::vector<RecordFieldPath> {
+                         lispb::ModuleHandle module,
+                         lispb::DeclarationHandle record,
+                         lispb::RecordGroup const& group) -> std::vector<RecordFieldPath> {
     auto const& store{graph.declarations()};
     auto const fields{record_fields(graph, module, record)};
     auto const group_name{graph.strings().view(group.name)};

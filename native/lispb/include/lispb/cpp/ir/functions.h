@@ -14,7 +14,7 @@
 
 #include <vector>
 
-namespace lispb::codegen::ir {
+namespace lispb::cpp::ir {
 
 struct Functions {
     std::vector<Syntax> name;
@@ -33,4 +33,4 @@ struct Functions {
     std::vector<Range> dependencies;
 };
 
-} // namespace lispb::codegen::ir
+} // namespace lispb::cpp::ir

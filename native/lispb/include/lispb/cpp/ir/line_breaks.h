@@ -2,10 +2,10 @@
 
 #include <vector>
 
-namespace lispb::codegen::ir {
+namespace lispb::cpp::ir {
 
 struct LineBreaks {
     std::vector<int> count;
 };
 
-} // namespace lispb::codegen::ir
+} // namespace lispb::cpp::ir

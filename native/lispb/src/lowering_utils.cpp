@@ -28,7 +28,7 @@
 #include <utility>
 #include <vector>
 
-namespace lispb::codegen::detail {
+namespace lispb::cpp::detail {
 auto join_lines(LoweringContext const& ctx, SchemaRange<StringId> values) -> std::string {
     std::string result;
     bool first{true};
@@ -196,4 +196,4 @@ auto lower_schema_function(LoweringContext& ctx,
         ctx, schema, std::move(body), inline_header_definition);
 }
 
-} // namespace lispb::codegen::detail
+} // namespace lispb::cpp::detail

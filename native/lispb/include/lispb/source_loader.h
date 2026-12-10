@@ -12,7 +12,7 @@ namespace lispb {
 struct CompilerStorage;
 }
 
-namespace lispb::codegen {
+namespace lispb {
 
 auto load_type_registry(CompilerStorage& storage, std::filesystem::path const& root)
     -> LoadedTypeRegistry;
@@ -27,4 +27,4 @@ auto load_sources(CompilerStorage& storage,
                   std::filesystem::path const& types_path,
                   std::span<std::filesystem::path const> module_paths) -> Manifest;
 
-} // namespace lispb::codegen
+} // namespace lispb

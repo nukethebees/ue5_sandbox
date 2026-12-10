@@ -11,7 +11,7 @@ namespace lispb {
 class Strings;
 }
 
-namespace lispb::codegen {
+namespace lispb {
 
 struct TypeReferenceRole {
     TypeReferenceCategory category{};
@@ -23,4 +23,4 @@ struct TypeReferenceRole {
 
 auto type_reference_role_text(Strings const& strings, TypeReferenceRole const& role) -> std::string;
 
-} // namespace lispb::codegen
+} // namespace lispb

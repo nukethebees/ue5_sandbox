@@ -6,7 +6,7 @@
 
 #include <vector>
 
-namespace lispb::codegen::ir {
+namespace lispb::cpp::ir {
 
 struct FriendDeclarations {
     std::vector<StringId> name;
@@ -15,4 +15,4 @@ struct FriendDeclarations {
     std::vector<CppTypeId> type;
 };
 
-} // namespace lispb::codegen::ir
+} // namespace lispb::cpp::ir

@@ -1,6 +1,6 @@
 #pragma once
 #include <cstdint>
-namespace lispb::codegen {
+namespace lispb::cpp {
 enum class TemplateKind : std::uint8_t {
     invalid,
     parameters,

@@ -2,7 +2,7 @@
 
 #include <cassert>
 
-namespace lispb::codegen {
+namespace lispb::cpp {
 CppDeclarationId::CppDeclarationId(CppDeclarationKind kind, std::uint32_t index) {
     assert(index <= index_mask);
     value = (static_cast<std::uint32_t>(kind) << kind_shift) | index;

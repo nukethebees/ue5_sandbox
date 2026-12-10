@@ -1,6 +1,6 @@
 #pragma once
 
-namespace lispb::codegen::detail {
+namespace lispb::detail {
 
 template <typename... Columns>
 void clear_schema_columns(Columns&... columns) {

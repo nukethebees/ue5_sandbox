@@ -5,7 +5,7 @@
 
 #include <vector>
 
-namespace lispb::codegen::ir {
+namespace lispb::cpp::ir {
 
 struct DesignatedInitializers {
     std::vector<StringId> member;

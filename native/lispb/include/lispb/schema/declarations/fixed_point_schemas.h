@@ -11,7 +11,7 @@
 #include <cstdint>
 #include <optional>
 
-namespace lispb::codegen {
+namespace lispb {
 
 struct FixedPointSchemas {
     using Indexing = TaggedIndex<DeclarationHandle, DeclarationKind::fixed_point>;

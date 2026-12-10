@@ -1,7 +1,7 @@
 #pragma once
 #include <lispb/cpp/environment_id.h>
 
-namespace lispb::codegen {
+namespace lispb::cpp {
 // Select one environment for a lexical emission region, then restore its caller's environment.
 class EnvironmentGuard {
   public:

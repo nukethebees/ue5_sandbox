@@ -4,7 +4,7 @@
 
 (schema compiler_expr_kind
   :header "expr_kind.h"
-  :namespace lispb::codegen
+  :namespace lispb::cpp
   (enum ExprKind std::uint8_t
     :enum-array true
     (value invalid)
@@ -39,19 +39,16 @@
 
 (schema compiler_record_kind
   :header "record_kind.h"
-  :namespace lispb::codegen
+  :namespace lispb::cpp
   (enum RecordKind std::uint8_t
     :native-api true
     :helpers (to-serialized-string try-parse-serialized)
-    (serialized-values
-      (struct_ "struct")
-      (class_ "class")
-      (union_ "union"))
+    (serialized-values (struct_ "struct") (class_ "class") (union_ "union"))
     (projections (cpp))))
 
 (schema compiler_binary_operator
   :header "binary_operator.h"
-  :namespace lispb::codegen
+  :namespace lispb::cpp
   (enum BinaryOperator std::uint8_t
     :native-api true
     :helpers (to-serialized-string)
@@ -76,7 +73,7 @@
 
 (schema compiler_unary_operator
   :header "unary_operator.h"
-  :namespace lispb::codegen
+  :namespace lispb::cpp
   (enum UnaryOperator std::uint8_t
     :native-api true
     :helpers (to-serialized-string)
@@ -91,18 +88,16 @@
 
 (schema compiler_parameter_passing
   :header "parameter_passing.h"
-  :namespace lispb::codegen
+  :namespace lispb::cpp
   (enum ParameterPassing std::uint8_t
     :native-api true
     :helpers (try-parse-serialized)
-    (serialized-values
-      (const_reference "const-ref")
-      (value "value"))
+    (serialized-values (const_reference "const-ref") (value "value"))
     (projections (cpp))))
 
 (schema compiler_node_kind
   :header "node_kind.h"
-  :namespace lispb::codegen
+  :namespace lispb::cpp
   (enum NodeKind std::uint8_t
     (value invalid)
     (value raw)
@@ -139,7 +134,7 @@
 
 (schema compiler_integer_type
   :header "integer_type.h"
-  :namespace lispb::codegen
+  :namespace lispb::cpp
   (enum IntegerWidth std::uint8_t
     :bit-width 7
     (value bits_8 :value 3)
@@ -157,7 +152,7 @@
 
 (schema compiler_function_flags
   :header "function_flags.h"
-  :namespace lispb::codegen
+  :namespace lispb::cpp
   (record FunctionFlags
     :layout packed
     :bits 8
@@ -166,7 +161,7 @@
 
 (schema compiler_cpp_file_flags
   :header "cpp_file_flags.h"
-  :namespace lispb::codegen
+  :namespace lispb::cpp
   (record CppFileFlags
     :layout packed
     :bits 8
@@ -177,7 +172,7 @@
 
 (schema compiler_variable_flags
   :header "variable_flags.h"
-  :namespace lispb::codegen
+  :namespace lispb::cpp
   (record VariableFlags
     :layout packed
     :bits 8
@@ -187,7 +182,7 @@
 
 (schema compiler_symbol_binding_flags
   :header "symbol_binding_flags.h"
-  :namespace lispb::codegen
+  :namespace lispb::cpp
   (record SymbolBindingFlags
     :layout packed
     :bits 8
@@ -197,14 +192,11 @@
 
 (schema access
   :header "access.h"
-  :namespace lispb::codegen
+  :namespace lispb::cpp
   (enum Access std::uint8_t
     :native-api true
     :helpers (to-serialized-string try-parse-serialized traits)
-    (serialized-values
-      (public_ "public")
-      (protected_ "protected")
-      (private_ "private"))
+    (serialized-values (public_ "public") (protected_ "protected") (private_ "private"))
     (projections (cpp))))
 
 (export compiler_expr_kind compiler_record_kind compiler_binary_operator compiler_unary_operator

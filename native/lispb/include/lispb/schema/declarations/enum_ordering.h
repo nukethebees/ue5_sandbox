@@ -13,7 +13,7 @@
 #include <optional>
 #include <string_view>
 
-namespace lispb::codegen {
+namespace lispb {
 using EnumOrderingUnderlying = std::uint8_t;
 
 // Logical bit width: 2.
@@ -31,16 +31,16 @@ using ioj::to_serialized_string;
     return ioj::try_parse_enum<EnumOrdering>(value, names);
 }
 
-} // namespace lispb::codegen
+} // namespace lispb
 
 namespace ioj {
 template <>
-inline constexpr MinMax<lispb::codegen::EnumOrdering> enum_range<lispb::codegen::EnumOrdering>{
-    lispb::codegen::EnumOrdering::manual,
-    lispb::codegen::EnumOrdering::auto_,
+inline constexpr MinMax<lispb::EnumOrdering> enum_range<lispb::EnumOrdering>{
+    lispb::EnumOrdering::manual,
+    lispb::EnumOrdering::auto_,
 };
 
 template <>
-inline constexpr auto enum_strings<lispb::codegen::EnumOrdering, Serialized>{
+inline constexpr auto enum_strings<lispb::EnumOrdering, Serialized>{
     PackedStrings{"manual\000priority\000auto", std::array<std::uint8_t, 4>{0, 7, 16, 21}}};
 } // namespace ioj

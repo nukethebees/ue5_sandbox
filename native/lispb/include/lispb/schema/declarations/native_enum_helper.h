@@ -12,7 +12,7 @@
 #include <optional>
 #include <string_view>
 
-namespace lispb::codegen {
+namespace lispb {
 using NativeEnumHelperUnderlying = std::uint8_t;
 
 // Logical bit width: 4.
@@ -105,18 +105,17 @@ inline constexpr std::array<NativeEnumHelper, 2ULL> native_enum_helper_parser_va
     return value == NativeEnumHelper::try_parse || value == NativeEnumHelper::try_parse_serialized;
 }
 
-} // namespace lispb::codegen
+} // namespace lispb
 
 namespace ioj {
 template <>
-inline constexpr MinMax<lispb::codegen::NativeEnumHelper>
-    enum_range<lispb::codegen::NativeEnumHelper>{
-        lispb::codegen::NativeEnumHelper::to_string,
-        lispb::codegen::NativeEnumHelper::cycle_previous,
-    };
+inline constexpr MinMax<lispb::NativeEnumHelper> enum_range<lispb::NativeEnumHelper>{
+    lispb::NativeEnumHelper::to_string,
+    lispb::NativeEnumHelper::cycle_previous,
+};
 
 template <>
-inline constexpr auto enum_strings<lispb::codegen::NativeEnumHelper, Serialized>{
+inline constexpr auto enum_strings<lispb::NativeEnumHelper, Serialized>{
     PackedStrings{
         "to-string\000try-parse\000to-display-string\000to-serialized-string\000try-parse-"
         "serialized\000traits\000formatter\000cycle-next\000cycle-previous",

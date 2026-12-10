@@ -28,7 +28,7 @@
 #include <utility>
 #include <vector>
 
-namespace lispb::codegen {
+namespace lispb::cpp {
 
 auto make_test_type_ref(CompilerTestContext& ctx, std::string_view spelling) -> TypeRefId {
     auto& types{ctx.storage.declarations.type_refs};

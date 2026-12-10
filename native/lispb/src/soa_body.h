@@ -8,7 +8,7 @@
 #include <string_view>
 #include <vector>
 
-namespace lispb::codegen {
+namespace lispb {
 struct DeclarationHandle;
 struct ModuleHandle;
 }
@@ -16,7 +16,7 @@ namespace lispb::schema {
 class TypeGraph;
 }
 
-namespace lispb::codegen::detail {
+namespace lispb::cpp::detail {
 
 template <typename Visit>
 void scan_soa_columns(std::string_view const body,

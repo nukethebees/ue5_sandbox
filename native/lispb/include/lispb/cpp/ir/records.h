@@ -7,7 +7,7 @@
 
 #include <vector>
 
-namespace lispb::codegen::ir {
+namespace lispb::cpp::ir {
 
 struct Records {
     std::vector<Syntax> name;
@@ -20,4 +20,4 @@ struct Records {
     std::vector<Range> dependencies;
 };
 
-} // namespace lispb::codegen::ir
+} // namespace lispb::cpp::ir

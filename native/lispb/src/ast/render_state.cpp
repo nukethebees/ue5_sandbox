@@ -1,6 +1,6 @@
 #include <lispb/cpp/render_state.h>
 
-namespace lispb::codegen {
+namespace lispb::cpp {
 void RenderState::clear() {
     environments.clear();
     current = environments.global();

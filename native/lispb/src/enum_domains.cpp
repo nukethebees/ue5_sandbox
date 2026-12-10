@@ -29,7 +29,7 @@ auto next_enum_code(SignedMagnitude const value) -> std::optional<SignedMagnitud
 
 } // namespace
 
-EnumDomains::EnumDomains(codegen::Declarations const& declarations)
+EnumDomains::EnumDomains(lispb::Declarations const& declarations)
     : declarations_{&declarations}
     , declarations_to_domains_(declarations.enums.name.size()) {}
 
@@ -37,13 +37,13 @@ auto EnumDomains::index(EnumDomainId const id) const -> std::uint32_t {
     assert(id.value != 0 && id.value <= values_.size());
     return id.value - 1;
 }
-auto EnumDomains::find(codegen::DeclarationHandle const declaration) const -> EnumDomainId {
+auto EnumDomains::find(lispb::DeclarationHandle const declaration) const -> EnumDomainId {
     auto const row{declarations_->enums.index(declaration)};
     auto const id{declarations_to_domains_[row]};
     assert(id.value != 0);
     return id;
 }
-auto EnumDomains::values(EnumDomainId const id) const -> std::span<codegen::EnumeratorId const> {
+auto EnumDomains::values(EnumDomainId const id) const -> std::span<lispb::EnumeratorId const> {
     return declarations_->items(values_[index(id)]);
 }
 auto EnumDomains::code(EnumDomainId const id, std::size_t const ordinal) const
@@ -82,7 +82,7 @@ auto EnumDomains::contiguous_value_range(EnumDomainId const id) const
     }
     return ioj::MinMax<std::uint64_t>{codes.front(), maximum};
 }
-auto EnumDomains::append(codegen::DeclarationHandle const declaration) -> EnumDomainId {
+auto EnumDomains::append(lispb::DeclarationHandle const declaration) -> EnumDomainId {
     auto const& store{*declarations_};
     auto const source{store.enums.index(declaration)};
     if (declarations_to_domains_[source].value != 0) {
@@ -159,7 +159,7 @@ auto EnumDomains::append(codegen::DeclarationHandle const declaration) -> EnumDo
             error = std::format("Explicitly unsigned enum domain contains negative value {}.",
                                 lispb::to_string(*minimum_value[row]));
         } else {
-            minimum_required_bits[row] = codegen::minimum_packed_integer_bits(
+            minimum_required_bits[row] = lispb::minimum_packed_integer_bits(
                 *minimum_value[row], *maximum_value[row], is_signed);
             if (!minimum_required_bits[row]) {
                 error = "Enum value domain does not fit its signedness within the supported 64-bit "
@@ -173,15 +173,15 @@ auto EnumDomains::append(codegen::DeclarationHandle const declaration) -> EnumDo
     return id;
 }
 
-auto analyze_enum_domains(codegen::Manifest const& manifest) -> EnumDomains {
+auto analyze_enum_domains(lispb::Manifest const& manifest) -> EnumDomains {
     EnumDomains domains{manifest.declarations};
     auto const& store{manifest.declarations};
     for (auto const module : manifest.modules) {
-        if (module.kind() != codegen::ModuleKind::normal) {
+        if (module.kind() != lispb::ModuleKind::normal) {
             continue;
         }
         for (auto const declaration : store.expanded_declarations(module)) {
-            if (declaration.kind() == codegen::DeclarationKind::enumeration) {
+            if (declaration.kind() == lispb::DeclarationKind::enumeration) {
                 domains.append(declaration);
             }
         }

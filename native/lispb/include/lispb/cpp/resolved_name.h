@@ -4,7 +4,7 @@
 
 #include <cstddef>
 
-namespace lispb::codegen {
+namespace lispb::cpp {
 
 struct ResolvedName {
     SymbolBinding symbol;

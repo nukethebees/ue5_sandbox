@@ -10,7 +10,7 @@
 #include <limits>
 #include <optional>
 
-namespace lispb::codegen {
+namespace lispb::cpp {
 
 // Pack an 8-bit declaration kind and a 24-bit row index. Default construction denotes null.
 struct CppDeclarationId {

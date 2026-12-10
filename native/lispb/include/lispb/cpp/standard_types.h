@@ -5,7 +5,7 @@
 #include <cassert>
 #include <cstdint>
 
-namespace lispb::codegen {
+namespace lispb::cpp {
 
 struct StandardTypes {
     struct Pmr {
@@ -91,4 +91,4 @@ struct StandardTypes {
     Pmr pmr;
 };
 
-} // namespace lispb::codegen
+} // namespace lispb::cpp

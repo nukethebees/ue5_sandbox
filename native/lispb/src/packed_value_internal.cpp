@@ -11,7 +11,7 @@
 #include <optional>
 #include <string_view>
 
-namespace lispb::codegen::detail {
+namespace lispb::cpp::detail {
 
 auto packed_unsigned_width(std::string_view const spelling) -> std::optional<int> {
     for (auto const& entry : fixed_width_integer_types) {

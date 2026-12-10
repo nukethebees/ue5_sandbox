@@ -29,10 +29,10 @@
 
 namespace lispb {
 class Strings;
-namespace codegen {
 class Declarations;
-class CppTypes;
 struct Manifest;
+namespace cpp {
+class CppTypes;
 }
 }
 
@@ -46,48 +46,47 @@ class TypeGraphBuilder;
 class TypeGraph {
   public:
     TypeGraph() = default;
-    TypeGraph(codegen::Declarations& declarations, codegen::CppTypes& cpp_types);
+    TypeGraph(lispb::Declarations& declarations, lispb::cpp::CppTypes& cpp_types);
 
     auto definitions() const -> TypeDefinitions const& { return definitions_; }
     auto enum_domains() const -> EnumDomains const& { return enum_domains_; }
     auto occurrences() const -> ResolvedOccurrences const& { return occurrences_; }
     auto bit_layout(TypeId id) const -> BitLayout const& { return bit_layouts_[index(id)]; }
-    auto declarations() const -> codegen::Declarations& { return *declarations_; }
+    auto declarations() const -> lispb::Declarations& { return *declarations_; }
     auto strings() const -> Strings&;
-    auto cpp_types() const -> codegen::CppTypes& { return *cpp_types_; }
+    auto cpp_types() const -> lispb::cpp::CppTypes& { return *cpp_types_; }
     auto origin(TypeId id) const -> TypeOrigin;
     auto module_name(TypeId id) const -> StringId;
     auto namespace_name(TypeId id) const -> StringId;
     auto name(TypeId id) const -> StringId;
     auto cpp_spelling(TypeId id) const -> StringId;
     auto definition(TypeId id) const -> TypeDefinitionId;
-    auto module(TypeId id) const -> codegen::ModuleHandle;
-    auto source_declaration(TypeId id) const -> codegen::DeclarationHandle;
+    auto module(TypeId id) const -> lispb::ModuleHandle;
+    auto source_declaration(TypeId id) const -> lispb::DeclarationHandle;
     auto types() const {
         return std::views::iota(std::uint32_t{},
                                 static_cast<std::uint32_t>(definitions_ids_.size())) |
                std::views::transform([](std::uint32_t index) { return TypeId{index}; });
     }
-    auto find_declared(codegen::ModuleHandle module, StringId name) const -> std::optional<TypeId>;
+    auto find_declared(lispb::ModuleHandle module, StringId name) const -> std::optional<TypeId>;
     auto find_registered(StringId name) const -> std::optional<TypeId>;
-    auto find_named(StringId identifier, codegen::ModuleHandle module) const
-        -> std::optional<TypeId>;
-    auto find_reference(codegen::TypeRefId reference, codegen::ModuleHandle module) const
+    auto find_named(StringId identifier, lispb::ModuleHandle module) const -> std::optional<TypeId>;
+    auto find_reference(lispb::TypeRefId reference, lispb::ModuleHandle module) const
         -> std::optional<TypeId>;
     // Every authored occurrence is bound before semantic definitions and lowering.
-    auto resolved(codegen::ModuleHandle module, codegen::TypeRefId reference) const
+    auto resolved(lispb::ModuleHandle module, lispb::TypeRefId reference) const
         -> ResolvedOccurrenceId;
     auto dependencies_of(TypeId id) const -> std::span<TypeId const>;
-    auto module(TypeUseId id) const -> codegen::ModuleHandle;
+    auto module(TypeUseId id) const -> lispb::ModuleHandle;
     auto owner(TypeUseId id) const -> std::optional<TypeId>;
     auto target(TypeUseId id) const -> ResolvedOccurrenceId;
-    auto kind(TypeUseId id) const -> codegen::TypeReferenceKind;
+    auto kind(TypeUseId id) const -> lispb::TypeReferenceKind;
     auto type_uses() const {
         return std::views::iota(std::uint32_t{}, static_cast<std::uint32_t>(use_modules_.size())) |
                std::views::transform([](std::uint32_t index) { return TypeUseId{index}; });
     }
-    auto declaration_module(codegen::DeclarationHandle declaration) const -> codegen::ModuleHandle;
-    auto complete_dependencies() const -> codegen::detail::CompleteDependencies const& {
+    auto declaration_module(lispb::DeclarationHandle declaration) const -> lispb::ModuleHandle;
+    auto complete_dependencies() const -> lispb::detail::CompleteDependencies const& {
         return complete_dependencies_;
     }
   private:
@@ -96,14 +95,14 @@ class TypeGraph {
     struct ModuleTypeReference {
         auto operator<=>(ModuleTypeReference const&) const = default;
 
-        codegen::ModuleHandle module;
-        codegen::TypeRefId reference;
+        lispb::ModuleHandle module;
+        lispb::TypeRefId reference;
     };
 
     struct ModuleDeclarationName {
         auto operator<=>(ModuleDeclarationName const&) const = default;
 
-        codegen::ModuleHandle module;
+        lispb::ModuleHandle module;
         StringId name;
     };
 
@@ -114,25 +113,25 @@ class TypeGraph {
     EnumDomains enum_domains_;
     ResolvedOccurrences occurrences_;
     std::vector<BitLayout> bit_layouts_;
-    codegen::Declarations* declarations_{};
-    codegen::CppTypes* cpp_types_{};
+    lispb::Declarations* declarations_{};
+    lispb::cpp::CppTypes* cpp_types_{};
     std::vector<TypeOrigin> origins_;
     std::vector<StringId> module_names_;
     std::vector<StringId> namespace_names_;
     std::vector<StringId> names_;
     std::vector<StringId> cpp_spellings_;
     std::vector<TypeDefinitionId> definitions_ids_;
-    std::vector<codegen::ModuleHandle> modules_;
-    std::vector<codegen::DeclarationHandle> source_declarations_;
+    std::vector<lispb::ModuleHandle> modules_;
+    std::vector<lispb::DeclarationHandle> source_declarations_;
 
-    codegen::detail::CompleteDependencies complete_dependencies_;
+    lispb::detail::CompleteDependencies complete_dependencies_;
     std::vector<TypeEdgeRange> dependency_ranges_;
     std::vector<TypeId> dependencies_;
-    std::vector<codegen::ModuleHandle> use_modules_;
+    std::vector<lispb::ModuleHandle> use_modules_;
     std::vector<std::optional<TypeId>> use_owners_;
-    std::vector<codegen::TypeReferenceCategory> use_categories_;
+    std::vector<lispb::TypeReferenceCategory> use_categories_;
     std::vector<ResolvedOccurrenceId> use_targets_;
-    std::vector<codegen::TypeReferenceKind> use_kinds_;
+    std::vector<lispb::TypeReferenceKind> use_kinds_;
     std::map<ModuleTypeReference, ResolvedOccurrenceId> bindings_;
     std::map<StringId, TypeId> registered_types_;
     std::map<ModuleDeclarationName, TypeId> declarations_by_module_name_;
@@ -142,15 +141,14 @@ class TypeGraph {
 #pragma clang diagnostic pop
 #endif
 
-auto resolve_type_graph(codegen::Manifest const& manifest) -> TypeGraph;
+auto resolve_type_graph(lispb::Manifest const& manifest) -> TypeGraph;
 auto forward_declaration_kind(TypeId node, TypeGraph const& graph)
-    -> std::optional<codegen::RecordKind>;
-auto
-    uses_forward_declaration(ResolvedOccurrenceId reference,
-                             TypeGraph const& graph,
-                             codegen::TypeReferenceKind kind = codegen::TypeReferenceKind::ordinary)
-        -> bool;
+    -> std::optional<lispb::cpp::RecordKind>;
+auto uses_forward_declaration(ResolvedOccurrenceId reference,
+                              TypeGraph const& graph,
+                              lispb::TypeReferenceKind kind = lispb::TypeReferenceKind::ordinary)
+    -> bool;
 auto uses_cross_module_signature_forward_declaration(ResolvedOccurrenceId reference,
-                                                     codegen::TypeReferenceKind kind,
+                                                     lispb::TypeReferenceKind kind,
                                                      TypeGraph const& graph) -> bool;
 }

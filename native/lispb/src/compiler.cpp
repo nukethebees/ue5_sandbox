@@ -48,7 +48,7 @@ static auto documentation_roots(schema::TypeGraph const& graph, std::span<String
         auto const before{records.size()};
         for (auto const type : graph.types()) {
             auto const record{graph.source_declaration(type)};
-            if (record.value && record.kind() == codegen::DeclarationKind::record &&
+            if (record.value && record.kind() == lispb::DeclarationKind::record &&
                 store.records.s7_tag[record] == root) {
                 records.push_back(type);
             }
@@ -95,13 +95,13 @@ static auto scheme_reference(schema::TypeGraph const& graph, std::vector<schema:
             result += strings.view(graph.name(member_type));
             result += "` |";
             auto const enumeration{graph.source_declaration(member_type)};
-            if (enumeration.value && enumeration.kind() == codegen::DeclarationKind::record &&
+            if (enumeration.value && enumeration.kind() == lispb::DeclarationKind::record &&
                 store.records.s7_tag[enumeration] &&
                 std::find(records.begin(), records.end(), member_type) == records.end()) {
                 records.push_back(member_type);
             }
 
-            if (enumeration.value && enumeration.kind() == codegen::DeclarationKind::enumeration) {
+            if (enumeration.value && enumeration.kind() == lispb::DeclarationKind::enumeration) {
                 for (auto const value : store.items(store.enums.values[enumeration])) {
                     result += " `'";
                     result += strings.view(store.enumerators.serialized_name[value].value_or(
@@ -117,8 +117,8 @@ static auto scheme_reference(schema::TypeGraph const& graph, std::vector<schema:
 }
 
 Compiler::Compiler()
-    : manifest_{codegen::manifest_schema_version,
-                lispb::codegen::TypeRegistry{storage_.registered_types},
+    : manifest_{lispb::manifest_schema_version,
+                lispb::TypeRegistry{storage_.registered_types},
                 storage_.declarations,
                 {}}
     , types_{storage_.declarations, storage_.cpp_types}
@@ -269,8 +269,7 @@ auto Compiler::analyze(Project const& project,
     compilation.dependencies.append_range(selected.dependencies);
     for (auto declaration : selected.registry) {
         auto form{syntax.evaluator().binding(declaration.binding).form};
-        auto [name,
-              type]{codegen::SchemaParser{syntax}.parse_type_definition(form, manifest_.types)};
+        auto [name, type]{lispb::SchemaParser{syntax}.parse_type_definition(form, manifest_.types)};
         if (!manifest_.types.bind(name, type)) {
             syntax.fail(form, "duplicate registry type");
         }
@@ -288,7 +287,7 @@ auto Compiler::analyze(Project const& project,
         if (head == "type") {
             if (!std::ranges::contains(
                     selected.registry, declaration.binding, &SelectedDeclaration::binding)) {
-                codegen::SchemaParser{syntax}.parse_type_definition(form, manifest_.types);
+                lispb::SchemaParser{syntax}.parse_type_definition(form, manifest_.types);
             }
             continue;
         }
@@ -308,7 +307,7 @@ auto Compiler::analyze(Project const& project,
             case LanguageKeyword::umbrella_module:
                 schema_owners.push_back(owner);
                 manifest_.modules.push_back(
-                    codegen::SchemaParser{syntax}.parse_module(storage_.declarations, form));
+                    lispb::SchemaParser{syntax}.parse_module(storage_.declarations, form));
                 break;
             case LanguageKeyword::kernel_module: {
                 auto const index{kernel_.modules.size()};
@@ -419,9 +418,9 @@ void Compiler::lower() {
                     cpp_));
                 break;
             case LanguageKeyword::schema_module:
-                files_.append_range(codegen::schema_files(
+                files_.append_range(lispb::cpp::schema_files(
                     cpp_,
-                    codegen::lower_schema_module(
+                    lispb::cpp::lower_schema_module(
                         cpp_, manifest_, types_, manifest_.modules[declaration.index])));
                 break;
             case LanguageKeyword::material:
@@ -437,8 +436,8 @@ void Compiler::lower() {
 }
 
 auto Compiler::generate(Project const& project) -> CompiledTarget& {
-    auto rendered{codegen::render_files(cpp_, files_)};
-    codegen::format_files(rendered, project.root);
+    auto rendered{lispb::cpp::render_files(cpp_, files_)};
+    lispb::cpp::format_files(rendered, project.root);
     auto& compilation{output_.compilation};
     for (auto const& artifact : lowered_) {
         if (artifact.kind == LanguageKeyword::material) {
@@ -492,7 +491,7 @@ auto Compiler::expand(Project const& project, ProjectModuleId const target) -> s
     for (auto declaration : selected.declarations) {
         forms.push_back(syntax.evaluator().binding(declaration.binding).form);
     }
-    return codegen::format_expansion(syntax, syntax.range(forms));
+    return lispb::format_expansion(syntax, syntax.range(forms));
 }
 
 } // namespace lispb

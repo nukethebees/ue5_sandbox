@@ -8,7 +8,7 @@
 #include <compare>
 #include <cstdint>
 
-namespace lispb::codegen {
+namespace lispb::cpp {
 struct VariableFlags;
 
 namespace detail {
@@ -53,4 +53,4 @@ struct VariableFlags : detail::VariableFlagsBase {
 };
 
 static_assert(ioj::valid_packed_value_layout<VariableFlags>());
-} // namespace lispb::codegen
+} // namespace lispb::cpp

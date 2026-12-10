@@ -6,7 +6,7 @@
 #include <lispb/schema/declarations/declarations.h>
 #include <lispb/strings.h>
 
-namespace lispb::codegen {
+namespace lispb::cpp {
 
 struct CompilerTestContext {
     CompilerStorage storage;

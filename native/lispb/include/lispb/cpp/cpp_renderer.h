@@ -21,7 +21,7 @@
 #include <string>
 #include <string_view>
 
-namespace lispb::codegen {
+namespace lispb::cpp {
 class CppIR;
 
 // Consume completed C++ IR, build its lookup environments, then emit source text.

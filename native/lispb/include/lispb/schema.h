@@ -6,12 +6,12 @@
 
 #include <string>
 
-namespace lispb::codegen {
+namespace lispb {
 
 struct TypeRegistry;
 
-auto resolve_type(TypeRefId reference, TypeRegistry const& types) -> CppTypeId;
+auto resolve_type(TypeRefId reference, TypeRegistry const& types) -> cpp::CppTypeId;
 auto resolve_type_use(TypeRefId reference, TypeRegistry const& types) -> ResolvedCppTypeUse;
 auto native_spelling(std::string const& spelling) -> std::string;
 
-} // namespace lispb::codegen
+} // namespace lispb

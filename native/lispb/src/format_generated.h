@@ -6,7 +6,7 @@
 #include <string_view>
 #include <vector>
 
-namespace lispb::codegen::detail {
+namespace lispb::cpp::detail {
 
 struct FormatInput {
     std::string_view content;

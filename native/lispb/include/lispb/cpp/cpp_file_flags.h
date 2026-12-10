@@ -8,7 +8,7 @@
 #include <compare>
 #include <cstdint>
 
-namespace lispb::codegen {
+namespace lispb::cpp {
 struct CppFileFlags;
 
 namespace detail {
@@ -68,4 +68,4 @@ struct CppFileFlags : detail::CppFileFlagsBase {
 };
 
 static_assert(ioj::valid_packed_value_layout<CppFileFlags>());
-} // namespace lispb::codegen
+} // namespace lispb::cpp

@@ -19,10 +19,10 @@ struct IntegerScalarTypes {
     [[nodiscard]] auto index(TypeDefinitionId id) const -> std::uint32_t;
 
     IndexedColumn<std::uint8_t, Index> signedness;
-    IndexedColumn<codegen::PackedIntegerValue, Index> minimum_value;
-    IndexedColumn<codegen::PackedIntegerValue, Index> maximum_value;
+    IndexedColumn<lispb::PackedIntegerValue, Index> minimum_value;
+    IndexedColumn<lispb::PackedIntegerValue, Index> maximum_value;
     IndexedColumn<std::uint32_t, Index> bit_width;
-    IndexedColumn<codegen::SchemaRange<codegen::PackedNamedCodeId>, Index> named_codes;
+    IndexedColumn<lispb::SchemaRange<lispb::PackedNamedCodeId>, Index> named_codes;
     IndexedColumn<ResolvedOccurrenceId, Index> relationship;
     IndexedColumn<ResolvedOccurrenceId, Index> cpp_representation;
 };

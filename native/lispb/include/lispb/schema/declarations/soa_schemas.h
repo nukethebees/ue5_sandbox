@@ -10,7 +10,7 @@
 #include <cstdint>
 #include <optional>
 
-namespace lispb::codegen {
+namespace lispb {
 
 struct SoaSchemas {
     using Indexing = TaggedIndex<DeclarationHandle, DeclarationKind::soa>;

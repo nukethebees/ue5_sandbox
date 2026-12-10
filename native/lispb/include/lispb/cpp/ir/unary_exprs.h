@@ -5,11 +5,11 @@
 
 #include <vector>
 
-namespace lispb::codegen::ir {
+namespace lispb::cpp::ir {
 
 struct UnaryExprs {
     std::vector<UnaryOperator> operation;
     std::vector<Syntax> operand;
 };
 
-} // namespace lispb::codegen::ir
+} // namespace lispb::cpp::ir

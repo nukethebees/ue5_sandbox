@@ -16,7 +16,7 @@
 #include <string>
 #include <string_view>
 
-namespace lispb::codegen::detail {
+namespace lispb::cpp::detail {
 
 void validate_soa_body_columns(schema::TypeGraph const& graph,
                                ModuleHandle module,

@@ -9,7 +9,7 @@
 
 #include <vector>
 
-namespace lispb::codegen {
+namespace lispb::cpp {
 
 struct RecordDefinition {
     Syntax name{};

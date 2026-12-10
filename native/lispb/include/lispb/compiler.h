@@ -55,14 +55,14 @@ class Compiler {
     std::vector<lispb::kernel::ModuleAnalysis> kernel_analyses_;
     std::vector<std::string> slate_sources_;
     std::vector<MaterialSource> material_sources_;
-    std::vector<codegen::CppFileId> files_;
+    std::vector<lispb::cpp::CppFileId> files_;
     std::vector<schema::TypeId> documentation_records_;
     std::filesystem::path documentation_path_;
 
     CompilerStorage storage_;
-    codegen::Manifest manifest_;
+    lispb::Manifest manifest_;
     schema::TypeGraph types_;
-    codegen::CppIR cpp_;
+    lispb::cpp::CppIR cpp_;
     lispb::kernel::Document kernel_;
     lispb::slate::Document slate_;
     std::vector<material_synth::MaterialIR> materials_;

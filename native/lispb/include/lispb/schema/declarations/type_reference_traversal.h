@@ -15,7 +15,7 @@
 #include <cstdint>
 #include <optional>
 
-namespace lispb::codegen {
+namespace lispb {
 
 template <typename Visitor>
 void visit_type_references(Declarations const& store,
@@ -178,4 +178,4 @@ void visit_type_references(Declarations const& store,
     }
 }
 
-} // namespace lispb::codegen
+} // namespace lispb

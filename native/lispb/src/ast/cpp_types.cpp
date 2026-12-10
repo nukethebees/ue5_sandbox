@@ -22,7 +22,7 @@
 #include <string>
 #include <string_view>
 
-namespace lispb::codegen {
+namespace lispb::cpp {
 
 namespace cpp_type_detail {
 
@@ -583,4 +583,4 @@ auto CppTypes::dependency_header(TypeDependencyId const dependency) const
              : std::optional{strings_.view(header)};
 }
 
-} // namespace lispb::codegen
+} // namespace lispb::cpp

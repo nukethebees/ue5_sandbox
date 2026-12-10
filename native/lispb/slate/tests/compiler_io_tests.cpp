@@ -46,8 +46,8 @@ auto compile(TemporaryProject const& project,
     lispb::Sources sources{strings, diagnostics};
     lispb::Syntax syntax{strings, sources};
     Document document;
-    lispb::codegen::CppTypes types{strings};
-    lispb::codegen::CppIR ir{strings, types};
+    lispb::cpp::CppTypes types{strings};
+    lispb::cpp::CppIR ir{strings, types};
     lispb::Compilation compilation;
     std::vector<std::string> paths;
     for (auto const& input : inputs) {
@@ -55,13 +55,13 @@ auto compile(TemporaryProject const& project,
         parse(syntax, lispb::expand_source(syntax, file), document);
         paths.resize(document.declarations.size(), input.generic_string());
     }
-    std::vector<lispb::codegen::CppFileId> lowered;
+    std::vector<lispb::cpp::CppFileId> lowered;
     auto const count{paths.size()};
     for (std::uint32_t index{}; index < count; ++index) {
         lowered.push_back(lower(paths[index], sources, document, DeclarationId{index}, ir));
     }
-    auto rendered{lispb::codegen::render_files(ir, lowered)};
-    lispb::codegen::format_files(rendered, root / "generated");
+    auto rendered{lispb::cpp::render_files(ir, lowered)};
+    lispb::cpp::format_files(rendered, root / "generated");
     for (auto& artifact : rendered) {
         compilation.add_text(std::move(artifact.path), std::move(artifact.content));
     }
@@ -87,7 +87,7 @@ auto expand(TemporaryProject const& project, std::vector<std::filesystem::path> 
         if (!result.empty()) {
             result += '\n';
         }
-        result += lispb::codegen::format_expansion(syntax, lispb::expand_source(syntax, file));
+        result += lispb::format_expansion(syntax, lispb::expand_source(syntax, file));
     }
     return result;
 }

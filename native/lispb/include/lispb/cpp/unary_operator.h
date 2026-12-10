@@ -10,7 +10,7 @@
 #include <array>
 #include <cstdint>
 
-namespace lispb::codegen {
+namespace lispb::cpp {
 using UnaryOperatorUnderlying = std::uint8_t;
 
 // Logical bit width: 3.
@@ -25,16 +25,16 @@ enum class UnaryOperator : UnaryOperatorUnderlying {
 
 using ioj::to_serialized_string;
 
-} // namespace lispb::codegen
+} // namespace lispb::cpp
 
 namespace ioj {
 template <>
-inline constexpr MinMax<lispb::codegen::UnaryOperator> enum_range<lispb::codegen::UnaryOperator>{
-    lispb::codegen::UnaryOperator::logical_not,
-    lispb::codegen::UnaryOperator::negate,
+inline constexpr MinMax<lispb::cpp::UnaryOperator> enum_range<lispb::cpp::UnaryOperator>{
+    lispb::cpp::UnaryOperator::logical_not,
+    lispb::cpp::UnaryOperator::negate,
 };
 
 template <>
-inline constexpr auto enum_strings<lispb::codegen::UnaryOperator, Serialized>{PackedStrings{
+inline constexpr auto enum_strings<lispb::cpp::UnaryOperator, Serialized>{PackedStrings{
     "!\000*\000&\000++\000~\000-", std::array<std::uint8_t, 7>{0, 2, 4, 6, 9, 11, 13}}};
 } // namespace ioj

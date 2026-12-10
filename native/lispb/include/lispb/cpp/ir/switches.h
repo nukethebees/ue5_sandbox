@@ -5,11 +5,11 @@
 
 #include <vector>
 
-namespace lispb::codegen::ir {
+namespace lispb::cpp::ir {
 
 struct Switches {
     std::vector<Expr> condition;
     std::vector<Range> cases;
 };
 
-} // namespace lispb::codegen::ir
+} // namespace lispb::cpp::ir

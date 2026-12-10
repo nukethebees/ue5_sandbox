@@ -38,7 +38,7 @@
 #include <string>
 #include <vector>
 
-namespace lispb::codegen {
+namespace lispb::cpp {
 using lispb::test_support::expect_contains_all;
 using lispb::test_support::expect_contains_none;
 namespace {
@@ -427,4 +427,4 @@ TEST(Generator, FormatsOptedInOutputBeforeWritingAndChecking) {
 }
 
 } // namespace
-} // namespace lispb::codegen
+} // namespace lispb::cpp

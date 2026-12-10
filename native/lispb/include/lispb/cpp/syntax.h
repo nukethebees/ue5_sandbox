@@ -5,7 +5,7 @@
 #include <cassert>
 #include <cstdint>
 
-namespace lispb::codegen {
+namespace lispb::cpp {
 
 enum class SyntaxKind : std::uint8_t {
     invalid,

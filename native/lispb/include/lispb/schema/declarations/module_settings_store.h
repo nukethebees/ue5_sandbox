@@ -7,7 +7,7 @@
 
 #include <optional>
 
-namespace lispb::codegen {
+namespace lispb {
 
 struct ModuleSettingsStore {
     using Indexing = OneBasedIndex<ModuleSettingsId>;

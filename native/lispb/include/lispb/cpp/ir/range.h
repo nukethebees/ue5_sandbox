@@ -2,11 +2,11 @@
 
 #include <cstdint>
 
-namespace lispb::codegen::ir {
+namespace lispb::cpp::ir {
 
 struct Range {
     std::uint32_t begin{};
     std::uint32_t count{};
 };
 
-} // namespace lispb::codegen::ir
+} // namespace lispb::cpp::ir
