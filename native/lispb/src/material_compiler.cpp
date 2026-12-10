@@ -3,6 +3,7 @@
 #include <ioj/format_writer.h>
 
 #include <lispb/compilation.h>
+#include <lispb/material_analysis.h>
 #include <lispb/syntax/indices.h>
 #include <lispb/syntax/sources.h>
 #include <lispb/syntax/syntax.h>
@@ -11,7 +12,6 @@
 #include <material_gen/Diagnostic.h>
 #include <material_gen/material_type_rules.h>
 #include <material_gen/MaterialDomain.h>
-#include <material_gen/MaterialFrontend.h>
 #include <material_gen/MaterialIR.h>
 #include <material_gen/NodeKind.h>
 #include <material_gen/ShadingModel.h>
@@ -138,90 +138,6 @@ auto analyze_material(lispb::Syntax& syntax,
     return diagnostics;
 }
 
-auto type_name(material_synth::ValueType const type) -> std::string_view {
-    using enum material_synth::ValueType;
-    switch (type) {
-        case invalid:
-            return "invalid";
-        case float1:
-            return "float";
-        case float2:
-            return "float2";
-        case float3:
-            return "float3";
-        case float4:
-            return "float4";
-        case texture:
-            return "texture";
-    }
-    return "invalid";
-}
-
-auto kind_name(material_synth::NodeKind const kind) -> std::string_view {
-    using enum material_synth::NodeKind;
-    switch (kind) {
-        case constant:
-            return "constant";
-        case parameter:
-            return "parameter";
-        case texture_coordinate:
-            return "texcoord";
-        case per_instance_custom_data:
-            return "per-instance-custom-data";
-        case add:
-            return "add";
-        case subtract:
-            return "subtract";
-        case multiply:
-            return "multiply";
-        case divide:
-            return "divide";
-        case lerp:
-            return "lerp";
-        case saturate:
-            return "saturate";
-        case sample:
-            return "sample";
-        case custom:
-            return "custom";
-        case vector_constructor:
-            return "vector";
-        case time:
-            return "time";
-        case sine:
-            return "sine";
-        case cosine:
-            return "cosine";
-        case texture_object:
-            return "texture";
-        case component_mask:
-            return "swizzle";
-        case world_position:
-            return "world-position";
-        case object_position:
-            return "object-position";
-        case pixel_normal:
-            return "pixel-normal";
-        case vertex_normal:
-            return "vertex-normal";
-        case camera_vector:
-            return "camera-vector";
-        case camera_position:
-            return "camera-position";
-        case step:
-            return "step";
-        case vertex_color:
-            return "vertex-color";
-        case transform_position:
-            return "transform-position";
-        case scene_texture:
-            return "scene-texture";
-        case shader_call:
-            return "shader-call";
-    }
-    return "unknown";
-}
-
 } // namespace
 
 auto lispb::dump_material_ir(material_synth::MaterialIR const& material) -> std::string {
@@ -265,7 +181,7 @@ auto lispb::dump_material_ir(material_synth::MaterialIR const& material) -> std:
         write("  [{}] {} {} node={}",
               index,
               material.text(parameters.name[index]),
-              type_name(type),
+              material_synth::to_serialized_string(type),
               parameters.node[index].value);
         if (type == material_synth::ValueType::texture) {
             write(" default={} sampler={}",
@@ -290,7 +206,10 @@ auto lispb::dump_material_ir(material_synth::MaterialIR const& material) -> std:
         auto const kind{nodes.kind(node)};
         auto const inputs{nodes.inputs(node)};
         auto const input_count{inputs.size()};
-        write("  [{}] {} {} inputs=", index, kind_name(kind), type_name(nodes.type(node)));
+        write("  [{}] {} {} inputs=",
+              index,
+              material_synth::to_serialized_string(kind),
+              material_synth::to_serialized_string(nodes.type(node)));
         for (std::size_t input{}; input < input_count; ++input) {
             write("{}{}", input == 0 ? "[" : ",", inputs[input].value);
         }
@@ -333,7 +252,8 @@ auto lispb::dump_material_ir(material_synth::MaterialIR const& material) -> std:
                 auto const custom_input{custom_inputs[input]};
                 write("    custom-input {} {} node={}\n",
                       material.text(nodes.input_declarations.name[custom_input.value]),
-                      type_name(nodes.input_declarations.type[custom_input.value]),
+                      material_synth::to_serialized_string(
+                          nodes.input_declarations.type[custom_input.value]),
                       inputs[input].value);
             }
         }

@@ -3,9 +3,11 @@
 
 #pragma once
 
+#include "ioj/enum_strings.h"
 #include "ioj/enum_traits.h"
 #include "ioj/min_max.h"
 
+#include <array>
 #include <cstdint>
 #include <optional>
 #include <string_view>
@@ -23,6 +25,7 @@ enum class ValueType : ValueTypeUnderlying {
     texture,
 };
 
+using ioj::to_serialized_string;
 [[nodiscard]] constexpr auto try_parse_serialized_value_type(std::string_view const value) noexcept
     -> std::optional<ValueType> {
     switch (value.size()) {
@@ -66,5 +69,13 @@ template <>
 inline constexpr MinMax<material_synth::ValueType> enum_range<material_synth::ValueType>{
     material_synth::ValueType::invalid,
     material_synth::ValueType::texture,
+};
+
+template <>
+inline constexpr auto enum_strings<material_synth::ValueType, Serialized>{
+    PackedStrings{
+        "invalid\000float\000float2\000float3\000float4\000texture",
+        std::array<std::uint8_t, 7>{0, 8, 14, 21, 28, 35, 43},
+    },
 };
 } // namespace ioj

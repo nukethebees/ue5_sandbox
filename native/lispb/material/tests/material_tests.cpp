@@ -1,8 +1,10 @@
 #include <lispb/compiler.h>
 #include <lispb/diagnostics.h>
+#include <lispb/material_analysis.h>
 #include <lispb/project.h>
 #include <lispb/project_loader.h>
 #include <lispb/strings.h>
+#include <lispb/syntax/reader.h>
 #include <lispb/syntax/sources.h>
 #include <lispb/syntax/syntax.h>
 #include <material_gen/BlendMode.h>
@@ -10,7 +12,6 @@
 #include <material_gen/Diagnostic.h>
 #include <material_gen/Indices.h>
 #include <material_gen/MaterialDomain.h>
-#include <material_gen/MaterialFrontend.h>
 #include <material_gen/MaterialIR.h>
 #include <material_gen/NamedNodes.h>
 #include <material_gen/NodeKind.h>
@@ -61,7 +62,13 @@ struct AnalyzedMaterial {
         lispb::Sources sources{strings, parser_diagnostics};
         lispb::Syntax syntax{strings, sources};
         auto const file{sources.add(path, source)};
-        diagnostics = material_synth::analyze(syntax, file, {nullptr, resolve}, material);
+        auto const forms{syntax.forms(lispb::expand_source(syntax, file))};
+        if (forms.size() != 1) {
+            ADD_FAILURE() << "expected one expanded material declaration";
+            return;
+        }
+        diagnostics =
+            analyze_declaration(syntax, file, forms.front(), {nullptr, resolve}, material);
     }
 
     lispb::Strings strings;

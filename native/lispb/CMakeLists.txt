@@ -14,7 +14,7 @@ target_sources(lispb-compiler
     kernel/src/validation.cpp
     material/lib/src/CompiledMaterial.cpp
     material/lib/src/CustomInputs.cpp
-    material/lib/src/MaterialFrontend.cpp
+    src/material_analysis.cpp
     material/lib/src/MaterialIR.cpp
     material/lib/src/NamedNodes.cpp
     material/lib/src/Nodes.cpp
@@ -171,7 +171,7 @@ set_source_files_properties(
   PROPERTIES UNITY_GROUP sources
 )
 set_source_files_properties(
-  material/lib/src/MaterialFrontend.cpp
+  src/material_analysis.cpp
   material/lib/src/MaterialIR.cpp
   material/lib/src/CustomInputs.cpp
   material/lib/src/Nodes.cpp

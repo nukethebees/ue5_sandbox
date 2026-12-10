@@ -131,12 +131,70 @@
       (custom "custom"))
     (projections (cpp))))
 
+(schema material_node_kind
+  :header "NodeKind.h"
+  :namespace material_synth
+  (enum NodeKind std::uint8_t
+    :native-api true
+    :helpers (to-serialized-string)
+    (serialized-values
+      (constant "constant")
+      (parameter "parameter")
+      (texture_coordinate "texcoord")
+      (per_instance_custom_data "per-instance-custom-data")
+      (add "add")
+      (subtract "subtract")
+      (multiply "multiply")
+      (divide "divide")
+      (lerp "lerp")
+      (saturate "saturate")
+      (sample "sample")
+      (custom "custom")
+      (vector_constructor "vector")
+      (time "time")
+      (sine "sine")
+      (cosine "cosine")
+      (texture_object "texture")
+      (component_mask "swizzle")
+      (world_position "world-position")
+      (object_position "object-position")
+      (pixel_normal "pixel-normal")
+      (vertex_normal "vertex-normal")
+      (camera_vector "camera-vector")
+      (transform_position "transform-position")
+      (scene_texture "scene-texture")
+      (shader_call "shader-call")
+      (camera_position "camera-position")
+      (step "step")
+      (vertex_color "vertex-color"))
+    (projections (cpp))))
+
+(schema material_usage
+  :header "MaterialUsage.h"
+  :namespace material_synth
+  (enum MaterialUsage std::uint8_t
+    :native-api true
+    :helpers (try-parse-serialized)
+    (serialized-values
+      (instanced_static_meshes "instanced-static-meshes")
+      (particle_sprites "particle-sprites"))
+    (projections (cpp))))
+
+(schema parameter_kind
+  :header "ParameterKind.h"
+  :namespace material_synth
+  (enum ParameterKind std::uint8_t
+    :native-api true
+    :helpers (try-parse-serialized)
+    (serialized-values (scalar "scalar") (color "color") (texture "texture"))
+    (projections (cpp))))
+
 (schema value_type
   :header "ValueType.h"
   :namespace material_synth
   (enum ValueType std::uint8_t
     :native-api true
-    :helpers (try-parse-serialized)
+    :helpers (try-parse-serialized to-serialized-string)
     (serialized-values
       (invalid "invalid")
       (float1 "float")

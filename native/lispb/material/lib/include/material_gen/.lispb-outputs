@@ -4,6 +4,9 @@ MaterialClause.h	material-schema material_clause	material-schema
 MaterialDomain.h	material-schema material_domain	material-schema
 MaterialFlags.h	material-schema material_flags	material-schema
 MaterialOperator.h	material-schema material_operator	material-schema
+MaterialUsage.h	material-schema material_usage	material-schema
+NodeKind.h	material-schema material_node_kind	material-schema
+ParameterKind.h	material-schema parameter_kind	material-schema
 PositionSpace.h	material-schema position_space	material-schema
 SceneTexture.h	material-schema scene_texture	material-schema
 ShadingModel.h	material-schema shading_model	material-schema

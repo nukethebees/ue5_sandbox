@@ -1,13 +1,13 @@
-#include <material_gen/MaterialFrontend.h>
+#include <lispb/material_analysis.h>
 
 #include <lispb/diagnostic_severity.h>
 #include <lispb/diagnostics.h>
 #include <lispb/indices.h>
+#include <lispb/language_keyword.h>
 #include <lispb/project_loader.h>
 #include <lispb/strings.h>
 #include <lispb/syntax/evaluator.h>
 #include <lispb/syntax/indices.h>
-#include <lispb/syntax/reader.h>
 #include <lispb/syntax/source_error.h>
 #include <lispb/syntax/source_span.h>
 #include <lispb/syntax/sources.h>
@@ -22,9 +22,11 @@
 #include <material_gen/MaterialDomain.h>
 #include <material_gen/MaterialIR.h>
 #include <material_gen/MaterialOperator.h>
+#include <material_gen/MaterialUsage.h>
 #include <material_gen/NamedNodes.h>
 #include <material_gen/NodeKind.h>
 #include <material_gen/Nodes.h>
+#include <material_gen/ParameterKind.h>
 #include <material_gen/Parameters.h>
 #include <material_gen/PositionSpace.h>
 #include <material_gen/SceneTexture.h>
@@ -106,27 +108,11 @@ class Analyzer {
         assert(material.strings == &syntax.strings());
     }
 
-    auto run() -> std::vector<Diagnostic> {
-        lispb::HandleRange forms;
-        try {
-            forms = lispb::expand_source(syntax_, source_);
-        } catch (lispb::SourceError const&) {
-            return collect_diagnostics();
-        } catch (std::exception const& error) {
-            fail({.file = source_}, error.what());
-            return collect_diagnostics();
-        }
-
-        if (forms.count != 1 || syntax_.head(syntax_.forms(forms).front()) != "material") {
-            fail((forms.count == 0) ? ParserSourceSpan{.file = source_}
-                                    : syntax_.token_span(syntax_.forms(forms).front()),
-                 "source must contain exactly one material definition");
-            return collect_diagnostics();
-        }
-        return analyze_declaration(syntax_.forms(forms).front());
-    }
-
     auto analyze_declaration(lispb::FormId declaration) -> std::vector<Diagnostic> {
+        if (syntax_.head_keyword(declaration) != lispb::LanguageKeyword::material) {
+            fail(syntax_.token_span(declaration), "expected a material declaration");
+            return collect_diagnostics();
+        }
         try {
             parse_material(declaration);
         } catch (lispb::SourceError const&) {
@@ -358,13 +344,19 @@ class Analyzer {
         if (!value) {
             return;
         }
-        if (*value == "instanced-static-meshes") {
-            material_.settings.flags.set_used_with_instanced_static_meshes(true);
-        } else if (*value == "particle-sprites") {
-            material_.settings.flags.set_used_with_particle_sprites(true);
-        } else {
-            fail(syntax_.token_span(syntax_.children(form)[1]),
+        auto const usage{try_parse_serialized_material_usage(*value)};
+        if (!usage) {
+            fail(syntax_.token_span(syntax_.child(form, 1)),
                  std::format("unknown material usage '{}'", *value));
+            return;
+        }
+        switch (*usage) {
+            case MaterialUsage::instanced_static_meshes:
+                material_.settings.flags.set_used_with_instanced_static_meshes(true);
+                break;
+            case MaterialUsage::particle_sprites:
+                material_.settings.flags.set_used_with_particle_sprites(true);
+                break;
         }
     }
 
@@ -395,15 +387,15 @@ class Analyzer {
             }
             return;
         }
-        ValueType const type{*type_name == "scalar"    ? ValueType::float1
-                             : *type_name == "color"   ? ValueType::float4
-                             : *type_name == "texture" ? ValueType::texture
-                                                       : ValueType::invalid};
-        if (type == ValueType::invalid) {
+        auto const kind{try_parse_serialized_parameter_kind(*type_name)};
+        if (!kind) {
             fail(syntax_.token_span(syntax_.children(form)[1]),
                  std::format("unknown parameter type '{}'", *type_name));
             return;
         }
+        static constexpr std::array parameter_types{
+            ValueType::float1, ValueType::float4, ValueType::texture};
+        auto const type{parameter_types[static_cast<std::size_t>(*kind)]};
         if (symbols_.contains(syntax_.identifier(syntax_.children(form)[2]))) {
             fail(syntax_.token_span(syntax_.children(form)[2]),
                  std::format("duplicate parameter or binding '{}'", *name));
@@ -1195,13 +1187,6 @@ class Analyzer {
     std::vector<lispb::StringId> span_paths_;
 };
 
-}
-
-auto analyze(lispb::Syntax& syntax,
-             lispb::SourceFileId const source,
-             TextureResolver const texture_resolver,
-             MaterialIR& material) -> std::vector<Diagnostic> {
-    return Analyzer{syntax, source, texture_resolver, material}.run();
 }
 
 auto analyze_declaration(lispb::Syntax& syntax,
