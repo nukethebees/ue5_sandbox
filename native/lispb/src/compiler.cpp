@@ -321,8 +321,14 @@ auto Compiler::compile(Project const& project,
                 std::filesystem::path destination{std::string{syntax.strings().view(name)} +
                                                   ".smat"};
                 for (auto const& artifact : project.material_outputs) {
-                    if ((artifact.target == target || artifact.target == declaration.module) &&
-                        artifact.name == name) {
+                    if (artifact.name != name) {
+                        continue;
+                    }
+                    if (artifact.target == target) {
+                        destination = artifact.path;
+                        break;
+                    }
+                    if (artifact.target == declaration.module) {
                         destination = artifact.path;
                     }
                 }

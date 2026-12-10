@@ -125,6 +125,27 @@ class ModuleTests(unittest.TestCase):
                 self.write("values", f'(schema s :header "S.h" {form})')
                 self.invoke("--validate", "values", error=f"{purpose} must be in the range 1..64")
 
+    def test_material_artifact_selection(self):
+        self.write("source", """(material M (asset "/Game/Generated/Materials/M")
+            (domain ui) (blend additive) (emissive `(float3 1 1 1))) (export M)""")
+        self.write("entry", "(import source M)")
+        for index, (entry_first, default, override, expected) in enumerate([
+            (True, True, True, "entry.smat"),
+            (False, True, True, "entry.smat"),
+            (True, True, False, "source.smat"),
+            (True, False, False, "M.smat"),
+        ]):
+            with self.subTest(entry_first=entry_first, default=default, override=override):
+                out = f"out-{index}"
+                (self.root / out).mkdir()
+                source_path = ' :material-artifacts ((M "source.smat"))' if default else ""
+                entry_path = ' :material-artifacts ((M "entry.smat"))' if override else ""
+                source = f'(module source "source"{source_path})'
+                entry = f'(module entry "entry" :imports (source) :output-root (project-path "{out}"){entry_path})'
+                self.project(f"{entry} {source}" if entry_first else f"{source} {entry}")
+                self.invoke("--compile", "entry")
+                self.assertEqual([p.name for p in (self.root / out).glob("*.smat")], [expected])
+
     def test_overlapping_output_roots(self):
         self.project('(module a "a") (module b "b" :output-root (project-path "subdir"))')
         self.write("a", '(schema a :header "subdir/Value.h" (record A (projections (cpp))))')
