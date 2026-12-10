@@ -53,7 +53,6 @@ class Evaluator {
     auto lookup(SourceFileId file, StringId name) const -> std::optional<BindingId>;
     auto binding(BindingId id) const -> FileBinding const& { return definitions_[id.value]; }
     auto resolve(BindingId id) -> ValueId;
-    auto embedded_value(FormId form) const -> std::optional<ValueId>;
     auto evaluate(FormId form, EvaluationScope const& scope = {}) -> ValueId;
     auto syntax_value(FormId form) -> ValueId;
     auto kind(ValueId id) const -> ValueKind { return id.kind(); }
@@ -79,7 +78,6 @@ class Evaluator {
     [[noreturn]] void fail(FormId form, std::string_view message) const;
     Syntax& syntax_;
     unsigned macro_depth_{};
-    std::map<TokenId, ValueId> embedded_;
     std::vector<FileBinding> definitions_;
     std::map<BindingId, MacroDefinition> macros_;
     std::vector<std::map<StringId, BindingId>> scopes_;

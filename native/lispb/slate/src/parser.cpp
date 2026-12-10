@@ -379,7 +379,7 @@ class Parser {
         std::unreachable();
     }
     auto lisp_value(FormId form) -> bool {
-        if (evaluator_.embedded_value(form)) {
+        if (syntax_.is_computed_number(form)) {
             return true;
         }
         if (syntax_.is_list(form) && syntax_.children(form).empty()) {

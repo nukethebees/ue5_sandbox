@@ -87,8 +87,10 @@ TEST(SemanticEvaluation, TracksComputedAndExpandedValues) {
     EXPECT_EQ(evaluator.origin(result), form);
     auto templ = fixture.read("template", "`(/ input ,(* 2 4))").front();
     auto expanded = evaluator.quoted(evaluator.evaluate(templ));
-    EXPECT_EQ(evaluator.integer(evaluator.evaluate(fixture.syntax.child(expanded, 2))),
-              SignedMagnitude{8});
+    auto const literal{fixture.syntax.child(expanded, 2)};
+    ASSERT_EQ(fixture.syntax.kind(literal), TokenKind::integer);
+    EXPECT_EQ(fixture.syntax.literal_integer(literal), SignedMagnitude{8});
+    EXPECT_EQ(evaluator.integer(evaluator.evaluate(literal)), SignedMagnitude{8});
     EXPECT_EQ(fixture.syntax.head(fixture.syntax.child(fixture.syntax.child(templ, 1), 2)),
               "unquote");
 }

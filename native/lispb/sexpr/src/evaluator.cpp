@@ -14,7 +14,6 @@
 
 namespace lispb::codegen::sexpr {
 void Evaluator::clear() {
-    embedded_.clear();
     definitions_.clear();
     macros_.clear();
     scopes_.clear();
@@ -145,9 +144,6 @@ auto Evaluator::syntax_value(FormId form) -> ValueId {
     return append(ValueKind::syntax, form, forms_.size() - 1);
 }
 auto Evaluator::evaluate(FormId form, EvaluationScope const& scope) -> ValueId {
-    if (auto const value{embedded_value(form)}) {
-        return *value;
-    }
     auto store_integer = [&](SignedMagnitude n) {
         integers_.push_back(n);
         return append(ValueKind::integer, form, integers_.size() - 1);
@@ -421,20 +417,26 @@ auto Evaluator::collect(FormId form, EvaluationScope const& scope) -> ValueId {
     }
     return syntax_value(syntax_.add_list(syntax_.token(form), results, syntax_.closing_span(form)));
 }
-auto Evaluator::embedded_value(FormId form) const -> std::optional<ValueId> {
-    auto const found{embedded_.find(syntax_.token(form))};
-    return found == embedded_.end() ? std::nullopt : std::optional{found->second};
-}
 auto Evaluator::materialize(FormId form, ValueId value) -> FormId {
-    if (kind(value) == ValueKind::syntax) {
-        return quoted(value);
+    auto const span{syntax_.span(form)};
+    auto literal = [&](TokenKind kind, std::uint32_t payload) {
+        return syntax_.add_leaf(syntax_.add_token(kind, {}, span, {}, payload));
+    };
+    switch (value.kind()) {
+        case ValueKind::syntax:
+            return quoted(value);
+        case ValueKind::string:
+            return syntax_.add_leaf(syntax_.add_token(TokenKind::string, string(value), span));
+        case ValueKind::integer:
+            return literal(TokenKind::integer, syntax_.store_literal(integer(value)));
+        case ValueKind::single:
+            return literal(TokenKind::single, syntax_.store_literal(single(value)));
+        case ValueKind::floating:
+            return literal(TokenKind::floating, syntax_.store_literal(floating(value)));
+        case ValueKind::boolean:
+            return literal(TokenKind::boolean, boolean(value));
     }
-    auto const is_string{kind(value) == ValueKind::string};
-    auto const token{syntax_.add_token(is_string ? TokenKind::string : TokenKind::symbol,
-                                       is_string ? string(value) : StringId{},
-                                       syntax_.span(form))};
-    embedded_.emplace(token, value);
-    return syntax_.add_leaf(token);
+    std::unreachable();
 }
 auto Evaluator::expand(FormId form, unsigned depth, EvaluationScope const& scope) -> FormId {
     if (!syntax_.is_list(form)) {

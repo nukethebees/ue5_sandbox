@@ -109,6 +109,33 @@ auto Syntax::range(std::span<FormId const> const ids) -> HandleRange {
     return range;
 }
 
+auto Syntax::scalar_spelling(FormId id) const -> std::string {
+    switch (kind(id)) {
+        case TokenKind::integer: {
+            auto value{literal_integer(id)};
+            return std::format("{}{}", value.negative ? "-" : "", value.magnitude);
+        }
+        case TokenKind::boolean:
+            return payload(id) ? "true" : "false";
+        case TokenKind::single:
+        case TokenKind::floating: {
+            auto const single{kind(id) == TokenKind::single};
+            auto text{single ? std::format("{}", literal_single(id))
+                             : std::format("{}", literal_double(id))};
+            if (!text.contains('.')) {
+                auto exponent{text.find_first_of("eE")};
+                text.insert(exponent == text.npos ? text.size() : exponent, ".0");
+            }
+            if (single) {
+                text += 'f';
+            }
+            return text;
+        }
+        default:
+            std::unreachable();
+    }
+}
+
 auto Syntax::fresh_symbol(SourceSpan const span) -> FormId {
     auto const spelling{std::format("lispb_gensym_{}", next_symbol_++)};
     return add_leaf(add_token(TokenKind::symbol, strings_->intern(spelling), span));

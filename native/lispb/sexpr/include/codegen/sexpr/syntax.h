@@ -46,6 +46,12 @@ class Syntax {
         auto word{head_keyword(id)};
         return word && is_evaluation_form(*word);
     }
+    [[nodiscard]] auto is_computed_number(FormId id) const -> bool {
+        auto const type{kind(id)};
+        return !text_id(id).value && (type == TokenKind::integer || type == TokenKind::single ||
+                                      type == TokenKind::floating || type == TokenKind::boolean);
+    }
+    [[nodiscard]] auto scalar_spelling(FormId id) const -> std::string;
     [[nodiscard]] auto is_bare(FormId id) const -> bool {
         return kind(id) <= TokenKind::invalid_number;
     }

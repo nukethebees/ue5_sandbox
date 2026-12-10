@@ -235,15 +235,18 @@ class Parser {
                           std::vector<bool>& used_operands) const -> ExpressionId {
         auto& expressions{document_.expressions};
         auto& evaluator{syntax_.evaluator()};
-        if (auto const value{evaluator.embedded_value(form)}) {
-            using lispb::ValueKind;
-            if (evaluator.kind(*value) == ValueKind::integer) {
-                return expressions.literal(evaluator.integer(*value), syntax_.span(form));
+        if (syntax_.is_computed_number(form)) {
+            switch (syntax_.kind(form)) {
+                case TokenKind::integer:
+                    return expressions.literal(syntax_.literal_integer(form), syntax_.span(form));
+                case TokenKind::single:
+                    return expressions.literal(static_cast<double>(syntax_.literal_single(form)),
+                                               syntax_.span(form));
+                case TokenKind::floating:
+                    return expressions.literal(syntax_.literal_double(form), syntax_.span(form));
+                default:
+                    fail(syntax_.span(form), "expected numeric kernel literal");
             }
-            if (!evaluator.is_floating(*value)) {
-                fail(syntax_.span(form), "expected numeric kernel literal");
-            }
-            return expressions.literal(evaluator.floating(*value), syntax_.span(form));
         }
         if (!syntax_.is_list(form)) {
             auto const value{atom(form, "expected operand reference or numeric literal")};

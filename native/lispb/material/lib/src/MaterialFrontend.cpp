@@ -86,17 +86,20 @@ auto evaluated_number(lispb::codegen::sexpr::Syntax& syntax, FormId form) -> std
 }
 auto parse_number(lispb::codegen::sexpr::Syntax& syntax, FormId form) -> std::optional<double> {
     auto& evaluator{syntax.evaluator()};
-    if (auto const value{evaluator.embedded_value(form)}) {
-        using lispb::ValueKind;
-        if (evaluator.is_floating(*value)) {
-            return evaluator.floating(*value);
+    if (syntax.is_computed_number(form)) {
+        switch (syntax.kind(form)) {
+            case TokenKind::integer: {
+                auto value{syntax.literal_integer(form)};
+                auto magnitude{static_cast<double>(value.magnitude)};
+                return value.negative ? -magnitude : magnitude;
+            }
+            case TokenKind::single:
+                return syntax.literal_single(form);
+            case TokenKind::floating:
+                return syntax.literal_double(form);
+            default:
+                return std::nullopt;
         }
-        if (evaluator.kind(*value) == ValueKind::integer) {
-            auto const integer{evaluator.integer(*value)};
-            auto const magnitude{static_cast<double>(integer.magnitude)};
-            return integer.negative ? -magnitude : magnitude;
-        }
-        return std::nullopt;
     }
     if (!syntax.is_bare(form)) {
         return std::nullopt;

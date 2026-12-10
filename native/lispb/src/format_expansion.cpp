@@ -35,8 +35,8 @@ void format_form(Syntax const& syntax,
             output += '"';
             output += lispb::codegen::escape_cpp_string(syntax.text(token));
             output += '"';
-        } else if (auto const id{syntax.evaluator().embedded_value(form)}) {
-            output += syntax.evaluator().spelling(*id);
+        } else if (syntax.is_computed_number(form)) {
+            output += syntax.scalar_spelling(form);
         } else {
             output += syntax.text(token);
         }
