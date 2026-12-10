@@ -3,7 +3,7 @@ add_executable(kernel-codegen-tests
   tests/compiler_tests.cpp
 )
 set_target_properties(kernel-codegen-tests PROPERTIES UNITY_BUILD OFF)
-target_include_directories(kernel-codegen-tests PRIVATE src)
+target_include_directories(kernel-codegen-tests PRIVATE ../src/kernel)
 target_link_libraries(kernel-codegen-tests PRIVATE
   lispb-compiler
   GTest::gtest_main

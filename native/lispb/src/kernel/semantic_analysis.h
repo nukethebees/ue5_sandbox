@@ -10,9 +10,9 @@
 
 namespace lispb::kernel {
 
-void parse(lispb::Syntax& syntax,
-           Document& document,
-           lispb::SourceFileId file,
-           lispb::HandleRange forms);
+void analyze_declarations(lispb::Syntax& syntax,
+                          Document& document,
+                          lispb::SourceFileId file,
+                          lispb::HandleRange forms);
 
 }

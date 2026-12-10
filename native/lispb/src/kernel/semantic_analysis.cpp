@@ -1,4 +1,4 @@
-#include "parser.h"
+#include "semantic_analysis.h"
 
 #include <lispb/diagnostics.h>
 #include <lispb/indices.h>
@@ -47,31 +47,18 @@ using lispb::FormId;
 using lispb::SourceSpan;
 using lispb::TokenKind;
 
-#ifdef IOJ_NATIVE_POLICY_ACTIVE
-#pragma clang diagnostic push
-#pragma clang diagnostic ignored "-Wioj-optional-member"
-#endif
-struct VariantShape {
-    VariantKind kind;
-    std::optional<OperandId> target;
-    auto operator<=>(VariantShape const&) const = default;
-};
-#ifdef IOJ_NATIVE_POLICY_ACTIVE
-#pragma clang diagnostic pop
-#endif
-
-class Parser {
+class SemanticAnalyzer {
   public:
-    Parser(lispb::Syntax& syntax,
-           Document& document,
-           lispb::SourceFileId const file,
-           lispb::HandleRange const forms)
+    SemanticAnalyzer(lispb::Syntax& syntax,
+                     Document& document,
+                     lispb::SourceFileId const file,
+                     lispb::HandleRange const forms)
         : syntax_{syntax}
         , document_{document}
         , file_{file}
         , forms_{forms} {}
 
-    void parse() {
+    void analyze_declarations() {
         auto const initial_modules{document_.modules.size()};
         std::set<lispb::StringId> names;
         std::set<std::filesystem::path> output_paths;
@@ -536,19 +523,15 @@ class Parser {
                 result, parse_variant(syntax_.children(variants)[index], result));
         }
 
-        std::set<VariantShape> variant_shapes;
-        for (auto const& variant : document_.operations.variants(result)) {
-            if (!variant_shapes
-                     .insert({document_.variants.kind(variant), document_.variants.target(variant)})
-                     .second) {
-                auto const shape{document_.variants.kind(variant) == VariantKind::out_of_place
-                                     ? std::string{"out-of-place"}
-                                     : "in-place:" + text(document_.operands.name(
-                                                         *document_.variants.target(variant)))};
-                fail(document_.variants.span(variant),
-                     std::format("duplicate generated variant '{}'", shape));
-            }
+        std::set<OperandId> in_place_targets;
+        bool has_out_of_place{};
+        for (auto const variant : document_.operations.variants(result)) {
             if (document_.variants.kind(variant) == VariantKind::out_of_place) {
+                if (has_out_of_place) {
+                    fail(document_.variants.span(variant),
+                         "duplicate generated variant 'out-of-place'");
+                }
+                has_out_of_place = true;
                 auto const has_array_operand{std::ranges::any_of(
                     document_.operations.operands(result), [&](auto const operand) {
                         return std::ranges::find(document_.operands.storage(operand),
@@ -559,8 +542,14 @@ class Parser {
                     fail(document_.variants.span(variant),
                          "out-of-place map must allow at least one array operand");
                 }
-            } else if (is_component_map) {
-                if (!document_.operands.is_component(*document_.variants.target(variant))) {
+            } else {
+                auto const target{*document_.variants.target(variant)};
+                if (!in_place_targets.insert(target).second) {
+                    fail(document_.variants.span(variant),
+                         std::format("duplicate generated variant 'in-place:{}'",
+                                     text(document_.operands.name(target))));
+                }
+                if (is_component_map && !document_.operands.is_component(target)) {
                     fail(document_.variants.span(variant),
                          "component-map in-place target must be a component-operand");
                 }
@@ -802,11 +791,11 @@ class Parser {
 
 }
 
-void parse(lispb::Syntax& syntax,
-           Document& document,
-           lispb::SourceFileId const file,
-           lispb::HandleRange forms) {
-    Parser{syntax, document, file, forms}.parse();
+void analyze_declarations(lispb::Syntax& syntax,
+                          Document& document,
+                          lispb::SourceFileId const file,
+                          lispb::HandleRange forms) {
+    SemanticAnalyzer{syntax, document, file, forms}.analyze_declarations();
 }
 
 }

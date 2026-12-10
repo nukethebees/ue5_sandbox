@@ -13,7 +13,7 @@ target_include_directories(native-s7-data
 target_link_libraries(native-s7-data
   PUBLIC
     native-core-headers
-    lispb-sexpr-output
+    lispb-form-output
     sandbox::native_defaults
 )
 ioj_enable_warnings(native-s7-data)

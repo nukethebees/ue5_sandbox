@@ -2,7 +2,7 @@ add_executable(slate-codegen-tests
   tests/compiler_io_tests.cpp
   tests/compiler_tests.cpp
 )
-target_include_directories(slate-codegen-tests PRIVATE src)
+target_include_directories(slate-codegen-tests PRIVATE ../src/slate)
 target_link_libraries(slate-codegen-tests PRIVATE
   lispb-compiler
   GTest::gtest_main

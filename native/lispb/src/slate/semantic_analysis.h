@@ -9,6 +9,6 @@
 
 namespace lispb::slate {
 
-void parse(lispb::Syntax& syntax, lispb::HandleRange forms, Document& document);
+void analyze_declarations(lispb::Syntax& syntax, lispb::HandleRange forms, Document& document);
 
 }

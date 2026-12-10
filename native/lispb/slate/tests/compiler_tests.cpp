@@ -1,6 +1,6 @@
 #include "../../tests/text_expectations.h"
-#include "parser.h"
-#include "renderer.h"
+#include "lowering.h"
+#include "semantic_analysis.h"
 
 #include <lispb/cpp/cpp_ir.h>
 #include <lispb/cpp/cpp_renderer.h>
@@ -38,7 +38,7 @@ struct TestDocument {
 
     explicit TestDocument(std::string_view const source) {
         auto const file{sources.add("test.lispb", source)};
-        parse(syntax, lispb::read_forms(syntax, file), document);
+        analyze_declarations(syntax, lispb::read_forms(syntax, file), document);
     }
     auto render(std::uint32_t const index = 0) -> std::string {
         return lispb::cpp::CppRenderer{ir}.render(

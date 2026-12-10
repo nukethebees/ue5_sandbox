@@ -1,7 +1,7 @@
 #include "../../tests/temporary_project.h"
 #include "../../tests/text_expectations.h"
-#include "parser.h"
-#include "renderer.h"
+#include "lowering.h"
+#include "semantic_analysis.h"
 
 #include <lispb/compilation.h>
 #include <lispb/cpp/cpp_ir.h>
@@ -52,7 +52,7 @@ auto compile(TemporaryProject const& project,
     std::vector<std::string> paths;
     for (auto const& input : inputs) {
         auto file{sources.load(root / input, input.generic_string())};
-        parse(syntax, lispb::expand_source(syntax, file), document);
+        analyze_declarations(syntax, lispb::expand_source(syntax, file), document);
         paths.resize(document.declarations.size(), input.generic_string());
     }
     std::vector<lispb::cpp::CppFileId> lowered;

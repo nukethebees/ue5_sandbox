@@ -1,4 +1,4 @@
-#include "parser.h"
+#include "semantic_analysis.h"
 
 #include <ioj/is_any.h>
 
@@ -86,25 +86,22 @@ void finish(Range& range, std::size_t const size) {
     range.count = static_cast<std::uint32_t>(size) - range.begin;
 }
 
-#ifdef IOJ_NATIVE_POLICY_ACTIVE
-#pragma clang diagnostic push
-#pragma clang diagnostic ignored "-Wioj-bool-member"
-#endif
-class Parser {
+class SemanticAnalyzer {
   public:
-    Parser(Syntax& syntax, Document& document)
+    SemanticAnalyzer(Syntax& syntax, Document& document)
         : syntax_{syntax}
         , document_{document} {}
 
-    void parse(HandleRange const forms) {
+    void analyze_declarations(HandleRange const forms) {
         if (forms.count == 0) {
             fail({}, "document must contain at least one widget class or library");
         }
         std::set<StringId> owners{document_.declarations.names.begin(),
                                   document_.declarations.names.end()};
         for (auto const form : syntax_.forms(forms)) {
-            auto const kind{try_parse_serialized_structural_form(syntax_.head(form))};
-            if (kind != StructuralForm::widget_class && kind != StructuralForm::widget_library) {
+            auto const kind{syntax_.head_keyword(form)};
+            if (kind != lispb::LanguageKeyword::widget_class &&
+                kind != lispb::LanguageKeyword::widget_library) {
                 fail(syntax_.token_span(form),
                      "expected 'widget-class' or 'widget-library' declaration");
             }
@@ -119,7 +116,9 @@ class Parser {
                 fail(syntax_.token_span(owner),
                      std::format("duplicate widget declaration '{}'", syntax_.text(owner)));
             }
-            library_ = kind == StructuralForm::widget_library;
+            declaration_kind_ = kind == lispb::LanguageKeyword::widget_library
+                                  ? DeclarationKind::widget_library
+                                  : DeclarationKind::widget_class;
             auto functions{start(document_.functions.names.size())};
             std::set<StringId> function_names;
             auto const count{syntax_.children(form).size()};
@@ -140,8 +139,7 @@ class Parser {
             finish(functions, document_.functions.names.size());
             document_.declarations.names.push_back(syntax_.identifier(owner));
             document_.declarations.functions.push_back(functions);
-            document_.declarations.kinds.push_back(library_ ? DeclarationKind::widget_library
-                                                            : DeclarationKind::widget_class);
+            document_.declarations.kinds.push_back(declaration_kind_);
         }
     }
   private:
@@ -158,7 +156,7 @@ class Parser {
         ChildId child;
     };
     struct BoxSlot {
-        bool fill{};
+        StructuralForm kind;
         ValueId weight{};
         ValueId padding{};
         Alignment horizontal{};
@@ -402,7 +400,8 @@ class Parser {
         if (syntax_.is_list(form)) {
             require_count(form, 2, "expected callback, method, uobject, or loc", false);
             auto const head{syntax_.head(form)};
-            if (library_ && (head == "method" || head == "uobject")) {
+            if (declaration_kind_ == DeclarationKind::widget_library &&
+                (head == "method" || head == "uobject")) {
                 fail(syntax_.token_span(form),
                      std::format("{} requires a widget-class host; unavailable in widget-library",
                                  head));
@@ -576,7 +575,7 @@ class Parser {
         auto type{atom(syntax_.children(form)[0], "expected widget type")};
         StringId assigned{};
         if (try_parse_serialized_structural_form(syntax_.head(form)) == StructuralForm::assign) {
-            if (library_) {
+            if (declaration_kind_ == DeclarationKind::widget_library) {
                 fail(syntax_.token_span(form),
                      "assign requires a widget-class host; unavailable in widget-library");
             }
@@ -663,7 +662,7 @@ class Parser {
         }
         auto range{start(document_.box_slots.children.size())};
         for (auto const slot : slots) {
-            document_.box_slots.fill.push_back(slot.fill);
+            document_.box_slots.fill.push_back(slot.kind == StructuralForm::fill);
             document_.box_slots.weights.push_back(slot.weight);
             document_.box_slots.padding.push_back(slot.padding);
             document_.box_slots.horizontal.push_back(slot.horizontal);
@@ -687,7 +686,7 @@ class Parser {
         if (kind != StructuralForm::auto_ && kind != StructuralForm::fill) {
             fail(syntax_.token_span(form), "expected 'auto' or 'fill' box slot");
         }
-        BoxSlot slot{.fill = kind == StructuralForm::fill};
+        BoxSlot slot{.kind = *kind};
         std::size_t index{1};
         auto const count{syntax_.children(form).size()};
         while (index < count &&
@@ -699,7 +698,7 @@ class Parser {
             auto const value{syntax_.children(form)[index++]};
             auto const option_kind{try_parse_serialized_slot_option(syntax_.text(option))};
             if (option_kind == SlotOption::weight) {
-                if (!slot.fill) {
+                if (slot.kind != StructuralForm::fill) {
                     fail(syntax_.token_span(option), "weight is only valid on fill slots");
                 }
                 if (slot.weight) {
@@ -743,18 +742,15 @@ class Parser {
     Syntax& syntax_;
     lispb::Evaluator& evaluator_{syntax_.evaluator()};
     Document& document_;
-    bool library_{};
+    DeclarationKind declaration_kind_{};
     std::map<StringId, ParameterState> parameter_states_;
     std::set<StringId> binding_names_;
 };
-#ifdef IOJ_NATIVE_POLICY_ACTIVE
-#pragma clang diagnostic pop
-#endif
 
 }
 
-void parse(Syntax& syntax, HandleRange const forms, Document& document) {
-    Parser{syntax, document}.parse(forms);
+void analyze_declarations(Syntax& syntax, HandleRange const forms, Document& document) {
+    SemanticAnalyzer{syntax, document}.analyze_declarations(forms);
 }
 
 }

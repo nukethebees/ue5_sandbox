@@ -1,6 +1,6 @@
 #include "../../tests/text_expectations.h"
-#include "parser.h"
-#include "renderer.h"
+#include "file_lowering.h"
+#include "semantic_analysis.h"
 
 #include <lispb/cpp/cpp_ir.h>
 #include <lispb/cpp/cpp_types.h>
@@ -95,7 +95,7 @@ struct ParsedDocument {
 
     ParsedDocument(std::string_view const path, std::string_view const source) {
         auto const file{sources.add(path, source)};
-        parse(syntax, data, file, lispb::read_forms(syntax, file));
+        analyze_declarations(syntax, data, file, lispb::read_forms(syntax, file));
     }
 };
 

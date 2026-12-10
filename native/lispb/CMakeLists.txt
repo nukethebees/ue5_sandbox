@@ -3,15 +3,15 @@ ioj_find_llvm_tool(IOJ_CLANG_FORMAT_EXECUTABLE clang-format)
 add_library(lispb-compiler)
 target_sources(lispb-compiler
   PRIVATE
-    kernel/src/document.cpp
-    kernel/src/expressions.cpp
-    kernel/src/lowering.cpp
-    kernel/src/module_lowering.cpp
-    kernel/src/parser.cpp
-    kernel/src/reference_evaluator.cpp
-    kernel/src/renderer.cpp
-    kernel/src/test_renderer.cpp
-    kernel/src/validation.cpp
+    src/kernel/document.cpp
+    src/kernel/expressions.cpp
+    src/kernel/lowering.cpp
+    src/kernel/module_lowering.cpp
+    src/kernel/semantic_analysis.cpp
+    src/kernel/reference_evaluator.cpp
+    src/kernel/file_lowering.cpp
+    src/kernel/test_renderer.cpp
+    src/kernel/validation.cpp
     material/lib/src/CompiledMaterial.cpp
     material/lib/src/CustomInputs.cpp
     src/material_analysis.cpp
@@ -21,20 +21,20 @@ target_sources(lispb-compiler
     material/lib/src/Parameters.cpp
     material/lib/src/SourceHash.cpp
     material/lib/src/ValueType.cpp
-    sexpr/src/evaluator.cpp
-    sexpr/src/fields.cpp
-    sexpr/src/lexer.cpp
-    sexpr/src/macro_expansion.cpp
-    sexpr/src/parser.cpp
-    sexpr/src/reader.cpp
-    sexpr/src/source_error.cpp
-    sexpr/src/source_location.cpp
-    sexpr/src/sources.cpp
-    sexpr/src/syntax.cpp
+    src/syntax/evaluator.cpp
+    src/syntax/fields.cpp
+    src/syntax/lexer.cpp
+    src/syntax/macro_expansion.cpp
+    src/syntax/parser.cpp
+    src/syntax/reader.cpp
+    src/syntax/source_error.cpp
+    src/syntax/source_location.cpp
+    src/syntax/sources.cpp
+    src/syntax/syntax.cpp
 
-    slate/src/document.cpp
-    slate/src/parser.cpp
-    slate/src/renderer.cpp
+    src/slate/document.cpp
+    src/slate/semantic_analysis.cpp
+    src/slate/lowering.cpp
     src/ast/cpp_declaration_id.cpp
     src/ast/cpp_files.cpp
     src/ast/cpp_ir.cpp
@@ -153,21 +153,21 @@ else()
 endif()
 
 set_source_files_properties(
-  sexpr/src/evaluator.cpp
-  sexpr/src/fields.cpp
-  sexpr/src/parser.cpp
-  sexpr/src/lexer.cpp
-  sexpr/src/macro_expansion.cpp
-  sexpr/src/reader.cpp
+  src/syntax/evaluator.cpp
+  src/syntax/fields.cpp
+  src/syntax/parser.cpp
+  src/syntax/lexer.cpp
+  src/syntax/macro_expansion.cpp
+  src/syntax/reader.cpp
 
   src/diagnostics.cpp
   PROPERTIES UNITY_GROUP syntax
 )
 set_source_files_properties(
-  sexpr/src/syntax.cpp
-  sexpr/src/sources.cpp
-  sexpr/src/source_location.cpp
-  sexpr/src/source_error.cpp
+  src/syntax/syntax.cpp
+  src/syntax/sources.cpp
+  src/syntax/source_location.cpp
+  src/syntax/source_error.cpp
   PROPERTIES UNITY_GROUP sources
 )
 set_source_files_properties(
@@ -182,9 +182,9 @@ set_source_files_properties(
   PROPERTIES UNITY_GROUP material
 )
 set_source_files_properties(
-  slate/src/document.cpp
-  slate/src/parser.cpp
-  slate/src/renderer.cpp
+  src/slate/document.cpp
+  src/slate/semantic_analysis.cpp
+  src/slate/lowering.cpp
   PROPERTIES UNITY_GROUP slate
 )
 set_source_files_properties(
@@ -213,10 +213,7 @@ target_compile_definitions(lispb-compiler
 target_include_directories(lispb-compiler
   PUBLIC
     include
-    sexpr/include
     material/lib/include
-    kernel/include
-    slate/include
 )
 target_link_libraries(lispb-compiler
   PUBLIC
@@ -228,7 +225,58 @@ target_link_libraries(lispb-compiler
 )
 ioj_enable_warnings(lispb-compiler CODEGEN)
 
-add_subdirectory(sexpr)
+add_library(lispb-strings OBJECT)
+target_sources(lispb-strings
+  PRIVATE
+    src/strings.cpp
+)
+target_include_directories(lispb-strings
+  PUBLIC
+    include
+)
+target_link_libraries(lispb-strings
+  PUBLIC
+    sandbox::native_defaults
+)
+ioj_enable_warnings(lispb-strings CODEGEN)
+ioj_apply_native_abi(lispb-strings)
+
+add_library(lispb-form-output OBJECT)
+target_sources(lispb-form-output
+  PRIVATE
+    src/output/form_builder.cpp
+    src/output/sexpr_ir.cpp
+    src/output/sexpr_renderer.cpp
+)
+target_include_directories(lispb-form-output
+  PUBLIC
+    include
+)
+target_link_libraries(lispb-form-output
+  PUBLIC
+    sandbox::native_defaults
+  PRIVATE
+    ioj::codegen_pch
+)
+ioj_enable_warnings(lispb-form-output CODEGEN)
+ioj_apply_native_abi(lispb-form-output)
+
+add_executable(lispb-syntax-tests)
+target_sources(lispb-syntax-tests
+  PRIVATE
+    tests/syntax/reader_tests.cpp
+    tests/syntax/strings_tests.cpp
+)
+target_link_libraries(lispb-syntax-tests PRIVATE
+  lispb-compiler
+  GTest::gtest_main
+  sandbox::native_defaults
+  ioj::test_pch
+  ioj::codegen_pch
+)
+ioj_enable_warnings(lispb-syntax-tests CODEGEN)
+add_test(NAME LispbSyntaxTests COMMAND lispb-syntax-tests)
+set_tests_properties(LispbSyntaxTests PROPERTIES LABELS "unit;all;native;codegen")
 add_subdirectory(material)
 
 if(IOJ_LISPB_HOST_BUILD)

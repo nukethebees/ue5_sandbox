@@ -1,6 +1,6 @@
 #include "../../tests/temporary_project.h"
-#include "parser.h"
-#include "renderer.h"
+#include "file_lowering.h"
+#include "semantic_analysis.h"
 
 #include <lispb/compilation.h>
 #include <lispb/cpp/cpp_ir.h>
@@ -65,7 +65,7 @@ auto compile(TemporaryProject const& project, std::vector<std::filesystem::path>
         files.push_back(sources.add(input.generic_string(), project.read(input)));
     }
     for (auto file : files) {
-        parse(syntax, document, file, lispb::expand_source(syntax, file));
+        analyze_declarations(syntax, document, file, lispb::expand_source(syntax, file));
     }
     std::vector<ModuleAnalysis> analyses;
     auto const count{document.modules.size()};
@@ -113,7 +113,7 @@ TEST(KernelCompiler, ValidationDoesNotProduceArtifacts) {
     lispb::cpp::CppIR cpp{strings, types};
     lispb::Compilation compilation;
     auto const file{sources.add("array_math.lispb", kernel_source)};
-    parse(syntax, document, file, lispb::expand_source(syntax, file));
+    analyze_declarations(syntax, document, file, lispb::expand_source(syntax, file));
     EXPECT_EQ(analyze(syntax, document, ModuleId{0}).module, ModuleId{0});
     EXPECT_TRUE(compilation.artifacts.empty());
 }

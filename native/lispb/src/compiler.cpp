@@ -1,10 +1,10 @@
 #include <lispb/compiler.h>
 
-#include "../kernel/src/parser.h"
-#include "../kernel/src/renderer.h"
-#include "../slate/src/parser.h"
-#include "../slate/src/renderer.h"
+#include "kernel/file_lowering.h"
+#include "kernel/semantic_analysis.h"
 #include "schema_parser.h"
+#include "slate/lowering.h"
+#include "slate/semantic_analysis.h"
 
 #include "lispb/rooted_path.h"
 #include <lispb/format_expansion.h>
@@ -311,7 +311,8 @@ auto Compiler::analyze(Project const& project,
                 break;
             case LanguageKeyword::kernel_module: {
                 auto const index{kernel_.modules.size()};
-                lispb::kernel::parse(syntax, kernel_, file, syntax.range(std::array{form}));
+                lispb::kernel::analyze_declarations(
+                    syntax, kernel_, file, syntax.range(std::array{form}));
                 kernel_analyses_.push_back(lispb::kernel::analyze(
                     syntax, kernel_, lispb::kernel::ModuleId{static_cast<std::uint32_t>(index)}));
                 declarations_.push_back({*kind, kernel_analyses_.size() - 1, owner});
@@ -319,7 +320,7 @@ auto Compiler::analyze(Project const& project,
             }
             case LanguageKeyword::widget_class:
             case LanguageKeyword::widget_library:
-                lispb::slate::parse(syntax, syntax.range(std::array{form}), slate_);
+                lispb::slate::analyze_declarations(syntax, syntax.range(std::array{form}), slate_);
                 declarations_.push_back({*kind, slate_sources_.size(), owner});
                 slate_sources_.push_back(input.generic_string());
                 break;
