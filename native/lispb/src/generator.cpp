@@ -232,8 +232,8 @@ class ModuleLowering : public CppIRBuilder {
                     continue;
                 }
 
-                auto key{ctx.text(options.name.value_or(members.name[field]))};
-                if (!options.name) {
+                auto key{ctx.text(options.name.value ? options.name : members.name[field])};
+                if (!options.name.value) {
                     std::ranges::replace(key, '_', '-');
                 }
                 std::format_to(std::back_inserter(fields), "{}:{}", fields.empty() ? "" : " ", key);

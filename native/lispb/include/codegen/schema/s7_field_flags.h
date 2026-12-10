@@ -42,6 +42,9 @@ struct S7FieldFlags : detail::S7FieldFlagsBase {
     // nonempty
     static constexpr ioj::PackedField<storage_type, bool, 6, 1> nonempty_layout{};
 
+    // has_name
+    static constexpr ioj::PackedField<storage_type, bool, 7, 1> has_name_layout{};
+
     constexpr S7FieldFlags() noexcept = default;
     constexpr explicit S7FieldFlags(bool const required_value,
                                     bool const exclude_value,
@@ -49,7 +52,8 @@ struct S7FieldFlags : detail::S7FieldFlagsBase {
                                     bool const positive_value,
                                     bool const nonnegative_value,
                                     bool const finite_value,
-                                    bool const nonempty_value) noexcept
+                                    bool const nonempty_value,
+                                    bool const has_name_value) noexcept
         : Base{static_cast<storage_type>(
               ioj::packed_pack<decltype(required_layout)>(required_value) |
               ioj::packed_pack<decltype(exclude_layout)>(exclude_value) |
@@ -57,7 +61,8 @@ struct S7FieldFlags : detail::S7FieldFlagsBase {
               ioj::packed_pack<decltype(positive_layout)>(positive_value) |
               ioj::packed_pack<decltype(nonnegative_layout)>(nonnegative_value) |
               ioj::packed_pack<decltype(finite_layout)>(finite_value) |
-              ioj::packed_pack<decltype(nonempty_layout)>(nonempty_value))} {}
+              ioj::packed_pack<decltype(nonempty_layout)>(nonempty_value) |
+              ioj::packed_pack<decltype(has_name_layout)>(has_name_value))} {}
 
     [[nodiscard]] constexpr auto operator<=>(S7FieldFlags const&) const noexcept = default;
 
@@ -106,6 +111,13 @@ struct S7FieldFlags : detail::S7FieldFlagsBase {
     }
     constexpr void set_nonempty(bool const value) noexcept {
         insert<decltype(nonempty_layout)>(value);
+    }
+
+    [[nodiscard]] constexpr auto has_name() const noexcept -> bool {
+        return extract<decltype(has_name_layout)>();
+    }
+    constexpr void set_has_name(bool const value) noexcept {
+        insert<decltype(has_name_layout)>(value);
     }
 };
 

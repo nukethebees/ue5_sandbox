@@ -215,8 +215,8 @@ class PackedEmitter : public CppIRBuilder {
                                          .children = members,
                                          .bases = {base_alias},
                                          .export_specifier = export_specifier,
-                                         .dependencies = dependencies_,
-                                         .scope_bindings = inherited})};
+                                         .dependencies = dependencies_})};
+        context_.ir.set_scope_bindings(record_id, inherited);
         return {forward_declaration(text(name_), RecordKind::struct_, {}, export_specifier),
                 namespace_node(text("detail"), detail_members),
                 record_id,

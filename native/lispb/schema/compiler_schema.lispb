@@ -361,6 +361,7 @@
     (member nonnegative bool :bits 1)
     (member finite bool :bits 1)
     (member nonempty bool :bits 1)
+    (member has_name bool :bits 1)
     (projections (cpp :storage std::uint8_t))))
 
 (schema compiler_bit_placement_flags

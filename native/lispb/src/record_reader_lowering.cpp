@@ -140,7 +140,7 @@ class RecordCodecLowering : public CppIRBuilder {
         if (needs_construction) {
             declarations.add(construction(ctx, fields, positional), 2);
         }
-        emission.reader_declarations.push_back(add_record({
+        auto const reader{add_record({
             .name = template_id(name("TypeReader"), {type_reference(value_type)}),
             .children = declarations.build(),
             .bases = {template_type(
@@ -149,8 +149,9 @@ class RecordCodecLowering : public CppIRBuilder {
                            {dependency("ioj::s7::RecordReader", "ioj/s7/record_reader.h")}),
                 {value_type})},
             .template_declaration = template_specialization(),
-            .scope_bindings = std::vector<StringId>{store_text("value_type"), store_text("read")},
-        }));
+        })};
+        ctx.ir.set_scope_bindings(reader, std::array{store_text("value_type"), store_text("read")});
+        emission.reader_declarations.push_back(reader);
 
         auto const reader_includes{ctx.declarations.items(records.s7_reader_includes[record])};
         auto const writer_includes{ctx.declarations.items(records.s7_writer_includes[record])};
@@ -225,8 +226,8 @@ class RecordCodecLowering : public CppIRBuilder {
     auto field_name(LoweringContext& ctx, ChildOccurrenceId const member) -> std::string {
         auto const& members{ctx.declarations.child_occurrences};
         auto const row{members.index(member)};
-        if (members.s7[row].name) {
-            return ctx.text(*members.s7[row].name);
+        if (members.s7[row].name.value) {
+            return ctx.text(members.s7[row].name);
         }
         auto name{ctx.text(members.name[row])};
         std::ranges::replace(name, '_', '-');

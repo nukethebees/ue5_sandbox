@@ -1117,7 +1117,10 @@ auto SchemaParser::parse_record_member(Declarations& declarations, sexpr::FormId
 
     s7.default_expression =
         parse_initializer(declarations, fields, P::s7_default).value_or(SchemaInitializer{});
-    s7.name = optional_text_id(fields, P::s7_name);
+    if (auto const name_form{fields.optional(P::s7_name)}) {
+        s7.name = parser_.text_id(*name_form, "S7 member name");
+        s7.flags.set_has_name(true);
+    }
     s7.flags.set_exclude(boolean_or(fields, P::s7_exclude));
     s7.flags.set_required(boolean_or(fields, P::required));
     s7.flags.set_nonzero(boolean_or(fields, P::nonzero));

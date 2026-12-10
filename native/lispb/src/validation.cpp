@@ -1060,8 +1060,8 @@ class Validator {
         }
         for (auto const id : declarations_.items(records.members[record])) {
             auto const member{id};
-            if (members.s7[member].name) {
-                require_non_blank_value(*members.s7[member].name, "S7 member name");
+            if (members.s7[member].flags.has_name()) {
+                require_non_blank_value(members.s7[member].name, "S7 member name");
             }
         }
         struct AccessorKey {

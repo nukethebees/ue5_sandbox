@@ -385,16 +385,11 @@ auto CppIR::add_record(RecordDefinition const& definition) -> RecordId {
     struct_nodes_.export_specifier.push_back(definition.export_specifier);
     struct_nodes_.record_kind.push_back(definition.kind);
     struct_nodes_.dependencies.push_back(save_dependencies(definition.dependencies));
-    auto const result{RecordId{ir_detail::node(NodeKind::struct_, index).value}};
-    if (definition.scope_bindings) {
-        set_scope_bindings(result, *definition.scope_bindings);
-    }
-    return result;
+    return RecordId{ir_detail::node(NodeKind::struct_, index).value};
 }
 
 auto CppIR::get_view(RecordId record) const -> RecordView {
     auto const index{record.index()};
-    auto const bindings{scope_bindings_.find(static_cast<NodeId>(record).value)};
     return {.name = struct_nodes_.name[index],
             .kind = struct_nodes_.record_kind[index],
             .children = nodes(struct_nodes_.children[index]),
@@ -402,10 +397,7 @@ auto CppIR::get_view(RecordId record) const -> RecordView {
             .template_declaration = struct_nodes_.template_declaration[index],
             .requires_clause = struct_nodes_.requires_clause[index],
             .export_specifier = struct_nodes_.export_specifier[index],
-            .dependencies = dependency_list(struct_nodes_.dependencies[index]),
-            .scope_bindings = bindings == scope_bindings_.end()
-                                ? std::nullopt
-                                : std::optional{std::span<StringId const>{bindings->second}}};
+            .dependencies = dependency_list(struct_nodes_.dependencies[index])};
 }
 
 auto CppIR::namespace_node(StringId name, std::span<NodeId const> children) -> NodeId {

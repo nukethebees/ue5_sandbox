@@ -76,8 +76,8 @@ static auto scheme_reference(schema::TypeGraph const& graph, std::span<StringId 
                 continue;
             }
 
-            std::string key{strings.view(options.name.value_or(fields.name[member]))};
-            if (!options.name) {
+            std::string key{strings.view(options.name.value ? options.name : fields.name[member])};
+            if (!options.name.value) {
                 std::replace(key.begin(), key.end(), '_', '-');
             }
 
