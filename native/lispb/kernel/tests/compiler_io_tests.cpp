@@ -76,9 +76,10 @@ auto compile(TemporaryProject const& project, std::vector<std::filesystem::path>
     for (auto const& analysis : analyses) {
         lowered.append_range(lower_files(cpp, document, analysis));
     }
-    for (auto& artifact : lispb::codegen::render_files(cpp, lowered)) {
-        compilation.add_text(
-            std::move(artifact.path), std::move(artifact.content), artifact.format_generated);
+    auto rendered{lispb::codegen::render_files(cpp, lowered)};
+    lispb::codegen::format_files(rendered, root / "generated");
+    for (auto& artifact : rendered) {
+        compilation.add_text(std::move(artifact.path), std::move(artifact.content));
     }
     for (auto artifact : compilation.artifacts) {
         compilation.owners.push_back(compilation.path(artifact).generic_string());

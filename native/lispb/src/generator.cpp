@@ -1,6 +1,7 @@
 #include <lispb/generator.h>
 
 #include "declaration_emission.h"
+#include "format_generated.h"
 #include "lowering.h"
 #include "lowering_context.h"
 #include "record_reader_lowering.h"
@@ -493,6 +494,22 @@ auto render_files(CppIR& ir, std::span<CppFileId const> files) -> std::vector<Ge
             {std::move(path), renderer.render(file), ir.files.flags[row].format_generated()});
     }
     return result;
+}
+
+void format_files(std::span<GeneratedFile> files, std::filesystem::path const& project_root) {
+    std::vector<detail::FormatInput> inputs;
+    std::vector<GeneratedFile*> selected;
+    for (auto& file : files) {
+        if (file.format_generated) {
+            inputs.push_back({file.content, project_root / file.path});
+            selected.push_back(&file);
+        }
+    }
+    auto formatted{detail::format_generated(inputs)};
+    auto const count{selected.size()};
+    for (std::size_t index{}; index < count; ++index) {
+        selected[index]->content = std::move(formatted[index]);
+    }
 }
 
 auto render_modules(CppIR& ir, std::span<ModuleId const> modules) -> std::vector<GeneratedFile> {

@@ -60,9 +60,10 @@ auto compile(TemporaryProject const& project,
     for (std::uint32_t index{}; index < count; ++index) {
         lowered.push_back(lower(paths[index], sources, document, DeclarationId{index}, ir));
     }
-    for (auto& artifact : lispb::codegen::render_files(ir, lowered)) {
-        compilation.add_text(
-            std::move(artifact.path), std::move(artifact.content), artifact.format_generated);
+    auto rendered{lispb::codegen::render_files(ir, lowered)};
+    lispb::codegen::format_files(rendered, root / "generated");
+    for (auto& artifact : rendered) {
+        compilation.add_text(std::move(artifact.path), std::move(artifact.content));
     }
     for (auto artifact : compilation.artifacts) {
         compilation.owners.push_back(compilation.path(artifact).generic_string());

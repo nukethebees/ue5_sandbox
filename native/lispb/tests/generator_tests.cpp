@@ -43,13 +43,14 @@ using lispb::test_support::expect_contains_all;
 using lispb::test_support::expect_contains_none;
 namespace {
 
-auto generate_files(std::vector<GeneratedFile> const& files,
+auto generate_files(std::vector<GeneratedFile> files,
                     std::filesystem::path const& project_root,
                     std::filesystem::path const& output_root,
                     bool const check_only) -> int {
+    format_files(files, project_root);
     Compilation compilation;
     for (auto const& file : files) {
-        compilation.add_text(file.path, file.content, file.format_generated);
+        compilation.add_text(file.path, file.content);
         compilation.owners.push_back(file.path.generic_string());
     }
     lispb::PublicationOptions options{

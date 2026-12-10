@@ -441,6 +441,7 @@ void Compiler::lower() {
 
 auto Compiler::generate(Project const& project) -> CompiledTarget& {
     auto rendered{codegen::render_files(cpp_, files_)};
+    codegen::format_files(rendered, project.root);
     auto& compilation{output_.compilation};
     for (auto const& artifact : lowered_) {
         if (artifact.kind == LanguageKeyword::material) {
@@ -456,14 +457,12 @@ auto Compiler::generate(Project const& project) -> CompiledTarget& {
                               project.imports(source.module));
         } else {
             auto& file{rendered[artifact.index]};
-            compilation.add_text(
-                std::move(file.path), std::move(file.content), file.format_generated);
+            compilation.add_text(std::move(file.path), std::move(file.content));
         }
         compilation.owners.push_back(artifact.owner);
     }
     if (!documentation_path_.empty()) {
-        compilation.add_text(
-            documentation_path_, scheme_reference(types_, documentation_records_), false);
+        compilation.add_text(documentation_path_, scheme_reference(types_, documentation_records_));
         compilation.owners.push_back(std::format("{} :artifact", output_.publication.entry));
     }
     return output_;

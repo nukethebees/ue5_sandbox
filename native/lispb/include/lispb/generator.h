@@ -24,5 +24,6 @@ auto lower_modules(CppIR& ir, Manifest& manifest, schema::TypeGraph const& graph
     -> std::vector<ModuleId>;
 auto schema_files(CppIR& ir, std::span<ModuleId const> modules) -> std::vector<CppFileId>;
 auto render_files(CppIR& ir, std::span<CppFileId const> files) -> std::vector<GeneratedFile>;
+void format_files(std::span<GeneratedFile> files, std::filesystem::path const& project_root);
 auto render_modules(CppIR& ir, std::span<ModuleId const> modules) -> std::vector<GeneratedFile>;
 }

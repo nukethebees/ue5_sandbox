@@ -1,7 +1,5 @@
 #include <lispb/output.h>
 
-#include "format_generated.h"
-
 #include <lispb/artifact_id.h>
 #include <lispb/artifact_kind.h>
 #include <lispb/compilation.h>
@@ -328,26 +326,6 @@ auto is_generated_file(std::filesystem::path const& path) -> bool {
 
 } // namespace
 
-static void format_text_artifacts(Compilation& compilation,
-                                  std::filesystem::path const& path_base,
-                                  std::filesystem::path const& style_root) {
-    std::vector<ArtifactId> artifacts;
-    std::vector<codegen::detail::FormatInput> inputs;
-    for (auto const id : compilation.artifacts) {
-        if (id.kind() == ArtifactKind::text && compilation.needs_formatting(id)) {
-            artifacts.push_back(id);
-            inputs.push_back(
-                {compilation.text(id),
-                 style_root / safe_relative_output_path(compilation.path(id), path_base)});
-        }
-    }
-    auto formatted{codegen::detail::format_generated(inputs)};
-    auto const count{artifacts.size()};
-    for (std::size_t index{}; index < count; ++index) {
-        compilation.set_formatted_text(artifacts[index], std::move(formatted[index]));
-    }
-}
-
 static auto artifact_content(Compilation const& compilation, ArtifactId id) -> std::string_view {
     if (id.kind() == ArtifactKind::text) {
         return compilation.text(id);
@@ -378,7 +356,7 @@ static void validate_outputs(Compilation const& compilation, PublicationOptions 
     }
 }
 
-static auto compare_outputs(Compilation& compilation, PublicationOptions const& options)
+static auto compare_outputs(Compilation const& compilation, PublicationOptions const& options)
     -> PublicationChanges {
     auto const& output_root{options.output_root};
     auto const& entry{options.entry};
@@ -435,7 +413,6 @@ static auto compare_outputs(Compilation& compilation, PublicationOptions const& 
             changes.orphans.push_back(path);
         }
     }
-    format_text_artifacts(compilation, options.path_base, options.path_base);
     for (auto id : compilation.artifacts) {
         auto relative{safe_relative_output_path(compilation.path(id), options.path_base)};
         auto destination{output_root / relative};
@@ -455,7 +432,7 @@ static auto compare_outputs(Compilation& compilation, PublicationOptions const& 
     return changes;
 }
 
-auto compare_artifacts(Compilation& compilation, PublicationOptions const& options) -> int {
+auto compare_artifacts(Compilation const& compilation, PublicationOptions const& options) -> int {
     validate_outputs(compilation, options);
     if (!std::filesystem::exists(options.output_root)) {
         return 1;
@@ -471,7 +448,7 @@ auto compare_artifacts(Compilation& compilation, PublicationOptions const& optio
                                                                                                : 0;
 }
 
-auto publish(Compilation& compilation, PublicationOptions const& options) -> int {
+auto publish(Compilation const& compilation, PublicationOptions const& options) -> int {
     validate_outputs(compilation, options);
     auto const& root{options.output_root};
     std::filesystem::create_directories(root);
