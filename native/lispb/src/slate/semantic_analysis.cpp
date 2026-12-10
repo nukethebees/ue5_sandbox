@@ -45,32 +45,6 @@ using lispb::StringId;
 using lispb::Syntax;
 using lispb::TokenKind;
 
-auto is_identifier(std::string_view const text) -> bool {
-    if (text.empty() ||
-        (std::isalpha(static_cast<unsigned char>(text.front())) == 0 && text.front() != '_')) {
-        return false;
-    }
-    for (auto const character : text.substr(1)) {
-        if (std::isalnum(static_cast<unsigned char>(character)) == 0 && character != '_') {
-            return false;
-        }
-    }
-    return true;
-}
-
-auto is_qualified_identifier(std::string_view text) -> bool {
-    while (true) {
-        auto const separator{text.find("::")};
-        if (!is_identifier(text.substr(0, separator))) {
-            return false;
-        }
-        if (separator == std::string_view::npos) {
-            return true;
-        }
-        text.remove_prefix(separator + 2);
-    }
-}
-
 auto child_id(ChildKind const kind, std::size_t const index) -> ChildId {
     assert(index < 0x01000000u);
     return {static_cast<std::uint32_t>(kind) << 24 | static_cast<std::uint32_t>(index)};
@@ -108,7 +82,7 @@ class SemanticAnalyzer {
             require_count(form, 3, "widget declaration must contain at least one function", false);
             auto const owner{
                 atom(syntax_.children(form)[1], "expected qualified widget declaration name")};
-            if (!is_qualified_identifier(syntax_.text(owner))) {
+            if (!syntax_.spelling(owner).qualified_identifier()) {
                 fail(syntax_.token_span(owner),
                      "widget declaration name must be a qualified C++ identifier");
             }
@@ -189,7 +163,7 @@ class SemanticAnalyzer {
         return syntax_.text_id(form);
     }
     void validate_name(FormId const token, std::string_view const subject) const {
-        if (!is_identifier(syntax_.text(token))) {
+        if (!syntax_.spelling(token).identifier()) {
             fail(syntax_.token_span(token), std::format("{} must be a C++ identifier", subject));
         }
     }
@@ -330,7 +304,7 @@ class SemanticAnalyzer {
 
     auto float_property(FormId form) -> float {
         auto const id{evaluator_.evaluate(form)};
-        if (evaluator_.kind(id) == lispb::ValueKind::integer) {
+        if (id.kind() == lispb::ValueKind::integer) {
             auto const integer{evaluator_.integer(id)};
             auto const magnitude{static_cast<float>(integer.magnitude)};
             return integer.negative ? -magnitude : magnitude;
@@ -348,7 +322,7 @@ class SemanticAnalyzer {
         auto const id{evaluator_.evaluate(form)};
         using Kind = lispb::ValueKind;
         auto& values{document_.values};
-        switch (evaluator_.kind(id)) {
+        switch (id.kind()) {
             case Kind::boolean:
                 values.booleans.push_back(evaluator_.boolean(id));
                 return value_id(ValueKind::boolean, values.booleans.size() - 1);
@@ -441,7 +415,7 @@ class SemanticAnalyzer {
         if (syntax_.spelling(token).starts_number()) {
             return evaluated_value(token);
         }
-        if (is_identifier(syntax_.text(token)) &&
+        if (syntax_.spelling(token).identifier() &&
             parameter_states_.contains(syntax_.identifier(token))) {
             use_parameter(token, ParameterKind::value, true);
         }
@@ -473,7 +447,7 @@ class SemanticAnalyzer {
             if (syntax_.spelling(token).starts_number()) {
                 document_.margin_values.push_back(float_property(token));
             } else {
-                if (!is_identifier(syntax_.text(token))) {
+                if (!syntax_.spelling(token).identifier()) {
                     fail(syntax_.token_span(token),
                          "expected padding value or earlier let binding");
                 }
@@ -492,7 +466,7 @@ class SemanticAnalyzer {
 
     auto parse_alignment(FormId const form, bool const horizontal) -> Alignment {
         auto const token{atom(form, "expected alignment value")};
-        if (is_identifier(syntax_.text(token)) &&
+        if (syntax_.spelling(token).identifier() &&
             parameter_states_.contains(syntax_.identifier(token))) {
             use_parameter(token, ParameterKind::value, true);
             return {syntax_.identifier(token), AlignmentKind::parameter};

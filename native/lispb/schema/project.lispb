@@ -91,10 +91,10 @@
   :namespace lispb
   (record WordSpelling
     :layout packed
-    :bits 8
+    :bits 16
     (packed-flags macro_name starts_number decimal_integer unsigned_digits plus_sign minus_sign
-      single_suffix decimal_exponent)
-    (projections (cpp :storage std::uint8_t))))
+      single_suffix decimal_exponent identifier qualified_identifier generated_name)
+    (projections (cpp :storage std::uint16_t))))
 
 (schema language_keyword
   :header "language_keyword.h"

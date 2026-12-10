@@ -108,7 +108,7 @@ class Expander {
         auto body{definition.body};
         expansion = syntax_.sources().add_expansion(name, invocation, syntax_.token_span(body));
         auto const value{evaluator.evaluate(body, {bindings})};
-        if (evaluator.kind(value) != ValueKind::syntax) {
+        if (value.kind() != ValueKind::syntax) {
             syntax_.fail(body, "macro must return syntax");
         }
         return evaluator.quoted(value);
@@ -158,12 +158,12 @@ class Expander {
                 }
                 return;
             }
-            auto name{syntax_.head(form).empty() ? StringId{}
-                                                 : syntax_.identifier(syntax_.child(form, 0))};
+            auto const name{syntax_.head_symbol(form)};
+            if (!name.value) {
+                break;
+            }
             auto& evaluator{syntax_.evaluator()};
-            auto id{syntax_.head(form).empty()
-                        ? std::optional<BindingId>{}
-                        : evaluator.lookup(syntax_.token_span(syntax_.child(form, 0)).file, name)};
+            auto id{evaluator.lookup(syntax_.token_span(syntax_.child(form, 0)).file, name)};
             if (!id || evaluator.binding(*id).kind != BindingKind::macro) {
                 break;
             }

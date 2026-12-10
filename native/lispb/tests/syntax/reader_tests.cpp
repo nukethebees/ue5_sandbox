@@ -80,9 +80,9 @@ TEST(SemanticEvaluation, PreservesBooleanAndStringValues) {
     auto const forms{fixture.read("scalars", R"(false (let ((text "true")) text))")};
     auto const boolean{evaluator.evaluate(forms[0])};
     auto const string{evaluator.evaluate(forms[1])};
-    ASSERT_EQ(evaluator.kind(boolean), ValueKind::boolean);
+    ASSERT_EQ(boolean.kind(), ValueKind::boolean);
     EXPECT_FALSE(evaluator.boolean(boolean));
-    ASSERT_EQ(evaluator.kind(string), ValueKind::string);
+    ASSERT_EQ(string.kind(), ValueKind::string);
     EXPECT_EQ(fixture.strings.view(evaluator.string(string)), "true");
 }
 

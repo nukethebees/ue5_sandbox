@@ -65,7 +65,7 @@ using lispb::TokenKind;
 auto evaluated_index(lispb::Syntax& syntax, FormId form) -> std::optional<std::uint64_t> {
     auto& evaluator{syntax.evaluator()};
     auto const id{evaluator.evaluate(form)};
-    if (evaluator.kind(id) != lispb::ValueKind::integer) {
+    if (id.kind() != lispb::ValueKind::integer) {
         return std::nullopt;
     }
     auto const value{evaluator.integer(id)};
@@ -176,7 +176,7 @@ class Analyzer {
             return;
         }
         auto const name{atom(syntax_.children(form)[1], "material name")};
-        if (!name || !valid_identifier(*name)) {
+        if (!name || !syntax_.spelling(syntax_.child(form, 1)).identifier()) {
             if (name) {
                 fail(syntax_.token_span(syntax_.children(form)[1]), "invalid material identifier");
             }
@@ -381,8 +381,8 @@ class Analyzer {
         }
         auto const type_name{atom(syntax_.children(form)[1], "parameter type")};
         auto const name{atom(syntax_.children(form)[2], "parameter name")};
-        if (!type_name || !name || !valid_identifier(*name)) {
-            if (name && !valid_identifier(*name)) {
+        if (!type_name || !name || !syntax_.spelling(syntax_.child(form, 2)).identifier()) {
+            if (name && !syntax_.spelling(syntax_.child(form, 2)).identifier()) {
                 fail(syntax_.token_span(syntax_.children(form)[2]), "invalid parameter identifier");
             }
             return;
@@ -476,7 +476,7 @@ class Analyzer {
             return;
         }
         auto const name{atom(syntax_.children(form)[1], "binding name")};
-        if (!name || !valid_identifier(*name)) {
+        if (!name || !syntax_.spelling(syntax_.child(form, 1)).identifier()) {
             if (name) {
                 fail(syntax_.token_span(syntax_.children(form)[1]), "invalid binding identifier");
             }
@@ -520,7 +520,7 @@ class Analyzer {
         auto& evaluator{syntax_.evaluator()};
         auto const id{evaluator.evaluate(form)};
         using lispb::ValueKind;
-        switch (evaluator.kind(id)) {
+        switch (id.kind()) {
             case ValueKind::syntax:
                 return expression(evaluator.quoted(id));
             case ValueKind::integer: {
@@ -1023,7 +1023,7 @@ class Analyzer {
             auto const type{
                 type_name ? try_parse_serialized_value_type(*type_name).value_or(ValueType::invalid)
                           : ValueType::invalid};
-            if (!name || !valid_identifier(*name) || type == ValueType::invalid) {
+            if (!name || !syntax_.spelling(fields[0]).identifier() || type == ValueType::invalid) {
                 fail(syntax_.token_span(declaration),
                      shader ? "invalid or duplicate shader-call input declaration"
                             : "invalid custom input declaration");
@@ -1084,7 +1084,7 @@ class Analyzer {
                  "shader-call requires an absolute virtual .ush or .usf path");
             return std::nullopt;
         }
-        if (!function || !valid_identifier(*function)) {
+        if (!function || !syntax_.spelling(syntax_.child(form, 3)).identifier()) {
             fail(syntax_.token_span(syntax_.children(form)[3]), "invalid shader function name");
             return std::nullopt;
         }

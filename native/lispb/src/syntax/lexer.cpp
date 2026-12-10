@@ -40,15 +40,35 @@ auto recognize_reference(Strings& strings, StringId text) -> std::optional<Refer
                          strings.slice(text, 1, split - 1),
                          strings.slice(text, split + 1, size - split - 1)};
 }
-namespace {
-
-static auto is_name(std::string_view const name) -> bool {
-    return !name.empty() && std::islower(static_cast<unsigned char>(name.front())) != 0 &&
-           std::ranges::all_of(name, [](unsigned char const character) {
-               return std::isalnum(character) != 0 || character == '_' || character == '-';
-           });
+auto classify_name(std::string_view text) -> WordSpelling {
+    WordSpelling word{};
+    word.set_generated_name(text.starts_with("lispb_gensym_"));
+    word.set_macro_name(!text.empty() && std::islower(static_cast<unsigned char>(text.front())) &&
+                        std::ranges::all_of(text, [](unsigned char ch) {
+                            return std::isalnum(ch) || ch == '_' || ch == '-';
+                        }));
+    bool qualified{};
+    while (!text.empty()) {
+        auto const split{text.find("::")};
+        auto const part{text.substr(0, split)};
+        if (part.empty() ||
+            !(std::isalpha(static_cast<unsigned char>(part.front())) || part.front() == '_') ||
+            !std::ranges::all_of(part,
+                                 [](unsigned char ch) { return std::isalnum(ch) || ch == '_'; })) {
+            break;
+        }
+        if (split == text.npos) {
+            word.set_identifier(!qualified);
+            word.set_qualified_identifier(true);
+            break;
+        }
+        qualified = true;
+        text.remove_prefix(split + 2);
+    }
+    return word;
 }
 
+namespace {
 class Lexer {
   public:
     Lexer(Syntax& syntax, SourceFileId const file)
@@ -192,8 +212,13 @@ class Lexer {
     void emit_word(StringId text, std::uint32_t begin) {
         auto const spelling{syntax_.strings().view(text)};
         auto const keyword{try_parse_serialized_language_keyword(spelling)};
-        WordSpelling word{};
-        word.set_macro_name(!keyword && is_name(spelling));
+        auto word{classify_name(spelling)};
+        if (word.generated_name()) {
+            fail(begin, "lispb_gensym_ is reserved for generated symbols");
+        }
+        if (keyword) {
+            word.set_macro_name(false);
+        }
         std::optional<double> alternate_decimal;
         auto literal = [&](TokenKind kind, std::uint32_t payload) {
             auto id{syntax_.add_token(kind, text, span(begin), {}, payload, word)};
@@ -288,10 +313,6 @@ class Lexer {
         }
         if (index_ == text_begin) {
             fail(text_begin, std::format("unexpected character '{}'", peek()));
-        }
-        if (kind == TokenKind::symbol &&
-            source().substr(text_begin, index_ - text_begin).starts_with("lispb_gensym_")) {
-            fail(text_begin, "lispb_gensym_ is reserved for generated symbols");
         }
         auto const text{slice(text_begin, index_)};
         if (kind == TokenKind::symbol) {

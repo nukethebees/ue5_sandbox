@@ -81,41 +81,41 @@ auto Evaluator::append(ValueKind kind, FormId origin, std::size_t index) -> Valu
     return ValueId{static_cast<std::uint32_t>(index), kind};
 }
 auto Evaluator::integer(ValueId id) const -> SignedMagnitude {
-    assert(kind(id) == ValueKind::integer);
+    assert(id.kind() == ValueKind::integer);
     return integers_[id.index()];
 }
 auto Evaluator::single(ValueId id) const -> float {
-    assert(kind(id) == ValueKind::single);
+    assert(id.kind() == ValueKind::single);
     return singles_[id.index()];
 }
 auto Evaluator::floating(ValueId id) const -> double {
-    if (kind(id) == ValueKind::single) {
+    if (id.kind() == ValueKind::single) {
         return single(id);
     }
-    assert(kind(id) == ValueKind::floating);
+    assert(id.kind() == ValueKind::floating);
     return floats_[id.index()];
 }
 auto Evaluator::boolean(ValueId id) const -> bool {
-    assert(kind(id) == ValueKind::boolean);
+    assert(id.kind() == ValueKind::boolean);
     return booleans_[id.index()] != 0;
 }
 auto Evaluator::string(ValueId id) const -> StringId {
-    assert(kind(id) == ValueKind::string);
+    assert(id.kind() == ValueKind::string);
     return strings_[id.index()];
 }
 auto Evaluator::quoted(ValueId id) const -> FormId {
-    assert(kind(id) == ValueKind::syntax);
+    assert(id.kind() == ValueKind::syntax);
     return forms_[id.index()];
 }
 auto Evaluator::integer(FormId form, std::string_view purpose) -> SignedMagnitude {
     auto id = evaluate(form);
-    if (kind(id) != ValueKind::integer) {
+    if (id.kind() != ValueKind::integer) {
         fail(form, std::format("{} must be an integer, got {}", purpose, spelling(id)));
     }
     return integer(id);
 }
 auto Evaluator::spelling(ValueId id) const -> std::string {
-    switch (kind(id)) {
+    switch (id.kind()) {
         case ValueKind::boolean:
             return boolean(id) ? "true" : "false";
         case ValueKind::string:
@@ -128,12 +128,12 @@ auto Evaluator::spelling(ValueId id) const -> std::string {
         }
         case ValueKind::single:
         case ValueKind::floating: {
-            auto s = kind(id) == ValueKind::single ? std::format("{}", single(id))
-                                                   : std::format("{}", floating(id));
+            auto s = id.kind() == ValueKind::single ? std::format("{}", single(id))
+                                                    : std::format("{}", floating(id));
             if (!s.contains('.')) {
                 s.insert(s.find_first_of("eE") == s.npos ? s.size() : s.find_first_of("eE"), ".0");
             }
-            return kind(id) == ValueKind::single ? s + "f" : s;
+            return id.kind() == ValueKind::single ? s + "f" : s;
         }
     }
     std::unreachable();
@@ -282,7 +282,7 @@ auto Evaluator::evaluate(FormId form, EvaluationScope const& scope) -> ValueId {
         return store_integer(SignedMagnitude{op == LanguageKeyword::multiply ? 1 : 0});
     }
     auto first = evaluate(syntax_.child(form, 1), scope);
-    auto type = kind(first);
+    auto type = first.kind();
     if (is_floating(first)) {
         auto fold = [&](auto result) {
             using Float = decltype(result);
@@ -291,7 +291,7 @@ auto Evaluator::evaluate(FormId form, EvaluationScope const& scope) -> ValueId {
             }
             for (std::size_t i{2}; i < count; ++i) {
                 auto const rhs{evaluate(syntax_.child(form, i), scope)};
-                if (kind(rhs) != type) {
+                if (rhs.kind() != type) {
                     fail(origin(rhs),
                          std::format("incompatible operand {} for {}", spelling(rhs), head));
                 }
@@ -333,7 +333,7 @@ auto Evaluator::evaluate(FormId form, EvaluationScope const& scope) -> ValueId {
     }
     for (std::size_t i{2}; i < count; ++i) {
         auto const rhs{evaluate(syntax_.child(form, i), scope)};
-        if (kind(rhs) != type) {
+        if (rhs.kind() != type) {
             fail(origin(rhs), std::format("incompatible operand {} for {}", spelling(rhs), head));
         }
         auto v = integer(rhs);
@@ -394,7 +394,7 @@ auto Evaluator::collect(FormId form, EvaluationScope const& scope) -> ValueId {
 
     auto const sequence{syntax_.child(clause, 1)};
     auto const value{evaluate(sequence, scope)};
-    if (kind(value) != ValueKind::syntax || !syntax_.is_list(quoted(value))) {
+    if (value.kind() != ValueKind::syntax || !syntax_.is_list(quoted(value))) {
         fail(sequence, "for/list requires list syntax");
     }
 
@@ -468,7 +468,7 @@ auto Evaluator::expand(FormId form, unsigned depth, EvaluationScope const& scope
                 fail(child, "unquote-splicing requires one operand");
             }
             auto const value{evaluate(syntax_.child(child, 1), scope)};
-            if (kind(value) != ValueKind::syntax || !syntax_.is_list(quoted(value))) {
+            if (value.kind() != ValueKind::syntax || !syntax_.is_list(quoted(value))) {
                 fail(child, "unquote-splicing requires list syntax");
             }
             if (!changed) {
@@ -493,7 +493,7 @@ auto Evaluator::expand(FormId form, unsigned depth, EvaluationScope const& scope
 }
 auto Evaluator::boolean(FormId const form, std::string_view const purpose) -> bool {
     auto const id{evaluate(form)};
-    if (kind(id) != ValueKind::boolean) {
+    if (id.kind() != ValueKind::boolean) {
         fail(form, std::format("{} must be 'true' or 'false'", purpose));
     }
     return boolean(id);

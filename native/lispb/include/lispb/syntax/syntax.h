@@ -104,6 +104,7 @@ class Syntax {
     [[nodiscard]] auto token_span(FormId id) const -> SourceSpan;
     [[nodiscard]] auto span(FormId id) const -> SourceSpan;
     [[nodiscard]] auto closing_span(FormId id) const -> SourceSpan;
+    [[nodiscard]] auto head_symbol(FormId id) const -> StringId;
     [[nodiscard]] auto head(FormId id) const -> std::string_view;
     [[nodiscard]] auto is_list(FormId id) const -> bool;
     // Returned spans are invalidated by appending child lists. Retain handles/ranges across edits.

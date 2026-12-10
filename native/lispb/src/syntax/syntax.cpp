@@ -5,6 +5,7 @@
 #include <lispb/strings.h>
 #include <lispb/syntax/handle_range.h>
 #include <lispb/syntax/indices.h>
+#include <lispb/syntax/lexer.h>
 #include <lispb/syntax/source_error.h>
 #include <lispb/syntax/source_span.h>
 #include <lispb/syntax/sources.h>
@@ -86,10 +87,12 @@ auto Syntax::closing_span(FormId const id) const -> SourceSpan {
     result.offset = result.end_offset - 1;
     return result;
 }
-auto Syntax::head(FormId const id) const -> std::string_view {
-    auto const list{children(id)};
-    return is_list(id) && !list.empty() && is_bare(list.front()) ? text(list.front())
-                                                                 : std::string_view{};
+auto Syntax::head_symbol(FormId id) const -> StringId {
+    auto const items{children(id)};
+    return !items.empty() && is_bare(items.front()) ? identifier(items.front()) : StringId{};
+}
+auto Syntax::head(FormId id) const -> std::string_view {
+    return strings().view(head_symbol(id));
 }
 auto Syntax::is_list(FormId const id) const -> bool {
     return kind(id) == TokenKind::left_parenthesis;
@@ -140,7 +143,10 @@ auto Syntax::scalar_spelling(FormId id) const -> std::string {
 
 auto Syntax::fresh_symbol(SourceSpan const span) -> FormId {
     auto const spelling{std::format("lispb_gensym_{}", next_symbol_++)};
-    return add_leaf(add_token(TokenKind::symbol, strings_->intern(spelling), span));
+    auto properties{classify_name(spelling)};
+    properties.set_macro_name(false);
+    return add_leaf(
+        add_token(TokenKind::symbol, strings_->intern(spelling), span, {}, 0, properties));
 }
 
 auto Syntax::store_literal(double value) -> std::uint32_t {
@@ -203,6 +209,9 @@ auto Syntax::add_token(TokenKind const kind,
         if (auto name{recognize_reference(strings(), text)}) {
             reference_names_.emplace(text, *name);
         }
+    }
+    if (kind == TokenKind::string) {
+        spelling = classify_name(strings().view(text));
     }
     spellings_.push_back(spelling);
     token_payloads_.push_back(payload);
@@ -324,7 +333,7 @@ auto Syntax::text_id(FormId form, std::string_view purpose) const -> StringId {
 }
 auto Syntax::identifier(FormId form, std::string_view purpose) const -> StringId {
     auto const value{text_id(form, purpose)};
-    if (kind(form) == TokenKind::string && text(form).starts_with("lispb_gensym_")) {
+    if (kind(form) == TokenKind::string && spelling(form).generated_name()) {
         fail(form, "lispb_gensym_ is reserved for generated symbols");
     }
     return is_bare(form) ? identifier(form) : strings().intern(value);

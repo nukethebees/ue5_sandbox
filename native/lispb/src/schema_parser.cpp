@@ -287,7 +287,7 @@ auto SchemaParser::parse_initializer(Declarations& declarations,
         return add(InitializerKind::target, values.texts, syntax_.text_id(*form));
     }
     auto const id{evaluator_.evaluate(*form)};
-    switch (evaluator_.kind(id)) {
+    switch (id.kind()) {
         case lispb::ValueKind::integer:
             return add(InitializerKind::integer, values.integers, evaluator_.integer(id));
         case lispb::ValueKind::single:
@@ -1128,7 +1128,7 @@ auto SchemaParser::parse_record_member(Declarations& declarations, lispb::FormId
         if (evaluator_.is_floating(id)) {
             return {.kind = BoundKind::floating, .floating = evaluator_.floating(id)};
         }
-        if (evaluator_.kind(id) != lispb::ValueKind::integer) {
+        if (id.kind() != lispb::ValueKind::integer) {
             syntax_.fail(*operand, "expected a numeric bound");
         }
         auto const integer{evaluator_.integer(id)};
@@ -1572,7 +1572,7 @@ auto SchemaParser::parse_fixed_point(Declarations& declarations, lispb::FormId c
             if (evaluator_.is_floating(id)) {
                 return evaluator_.floating(id);
             }
-            if (evaluator_.kind(id) != lispb::ValueKind::integer) {
+            if (id.kind() != lispb::ValueKind::integer) {
                 syntax_.fail(operand, "expected a numeric fixed-point bound");
             }
             auto const integer{evaluator_.integer(id)};

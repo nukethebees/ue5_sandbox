@@ -55,13 +55,12 @@ class Evaluator {
     auto resolve(BindingId id) -> ValueId;
     auto evaluate(FormId form, EvaluationScope const& scope = {}) -> ValueId;
     auto syntax_value(FormId form) -> ValueId;
-    auto kind(ValueId id) const -> ValueKind { return id.kind(); }
     auto origin(ValueId id) const -> FormId {
         return origins_[static_cast<std::size_t>(id.kind())][id.index()];
     }
     auto integer(ValueId id) const -> SignedMagnitude;
     auto is_floating(ValueId id) const -> bool {
-        return kind(id) == ValueKind::single || kind(id) == ValueKind::floating;
+        return id.kind() == ValueKind::single || id.kind() == ValueKind::floating;
     }
     auto single(ValueId id) const -> float;
     auto floating(ValueId id) const -> double;

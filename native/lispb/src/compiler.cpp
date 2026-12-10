@@ -173,6 +173,7 @@ auto evaluate_entry(lispb::Syntax& syntax, Project const& project, ProjectModule
     std::map<lispb::BindingId, ProjectModuleId> owners;
     EntryForms result;
     result.files.resize(project.module_count());
+    auto const type_symbol{syntax.strings().intern("type")};
     auto registry{project.find_module(project.strings().view(project.registry(entry)))};
     for (auto module : project.closure(entry)) {
         auto const& path{project.source(module)};
@@ -227,7 +228,8 @@ auto evaluate_entry(lispb::Syntax& syntax, Project const& project, ProjectModule
             auto form{syntax.forms(forms)[index]};
             auto head{syntax.head(form)};
             auto const word{syntax.head_keyword(form)};
-            if (((!word || !is_declaration_form(*word)) && head != "type") ||
+            if (((!word || !is_declaration_form(*word)) &&
+                 syntax.head_symbol(form) != type_symbol) ||
                 syntax.children(form).size() < 2) {
                 syntax.fail(form, std::format("unknown top-level LispB declaration '{}'", head));
             }
@@ -268,6 +270,7 @@ auto Compiler::analyze(Project const& project,
     auto selected{evaluate_entry(syntax, project, target)};
     compilation.dependencies.append_range(selected.dependencies);
     SchemaParser schemas{syntax};
+    auto const type_symbol{syntax.strings().intern("type")};
     for (auto declaration : selected.registry) {
         auto form{syntax.evaluator().binding(declaration.binding).form};
         auto [name, type]{schemas.parse_type_definition(form, manifest_.types)};
@@ -285,7 +288,7 @@ auto Compiler::analyze(Project const& project,
         auto file{selected.files[declaration.module.value]};
         auto form{syntax.evaluator().binding(declaration.binding).form};
         auto head{syntax.head(form)};
-        if (head == "type") {
+        if (syntax.head_symbol(form) == type_symbol) {
             if (!std::ranges::contains(
                     selected.registry, declaration.binding, &SelectedDeclaration::binding)) {
                 schemas.parse_type_definition(form, manifest_.types);

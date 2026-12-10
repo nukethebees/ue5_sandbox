@@ -281,7 +281,7 @@ class SemanticAnalyzer {
         auto const id{evaluator.evaluate(form)};
         using lispb::ValueKind;
         auto& expression{document_.operations.expression(operation)};
-        switch (evaluator.kind(id)) {
+        switch (id.kind()) {
             case ValueKind::syntax:
                 expression = parse_expression(evaluator.quoted(id), operation, used_operands);
                 break;

@@ -12,7 +12,8 @@ namespace lispb {
 struct WordSpelling;
 
 namespace detail {
-using WordSpellingBase = ioj::PackedValueBase<WordSpelling, ioj::PackedStorage<std::uint8_t, 8>{0}>;
+using WordSpellingBase =
+    ioj::PackedValueBase<WordSpelling, ioj::PackedStorage<std::uint16_t, 16>{0}>;
 } // namespace detail
 
 struct WordSpelling : detail::WordSpellingBase {
@@ -45,6 +46,15 @@ struct WordSpelling : detail::WordSpellingBase {
     // decimal_exponent
     static constexpr ioj::PackedField<storage_type, bool, 7, 1> decimal_exponent_layout{};
 
+    // identifier
+    static constexpr ioj::PackedField<storage_type, bool, 8, 1> identifier_layout{};
+
+    // qualified_identifier
+    static constexpr ioj::PackedField<storage_type, bool, 9, 1> qualified_identifier_layout{};
+
+    // generated_name
+    static constexpr ioj::PackedField<storage_type, bool, 10, 1> generated_name_layout{};
+
     constexpr WordSpelling() noexcept = default;
     constexpr explicit WordSpelling(bool const macro_name_value,
                                     bool const starts_number_value,
@@ -53,7 +63,10 @@ struct WordSpelling : detail::WordSpellingBase {
                                     bool const plus_sign_value,
                                     bool const minus_sign_value,
                                     bool const single_suffix_value,
-                                    bool const decimal_exponent_value) noexcept
+                                    bool const decimal_exponent_value,
+                                    bool const identifier_value,
+                                    bool const qualified_identifier_value,
+                                    bool const generated_name_value) noexcept
         : Base{static_cast<storage_type>(
               ioj::packed_pack<decltype(macro_name_layout)>(macro_name_value) |
               ioj::packed_pack<decltype(starts_number_layout)>(starts_number_value) |
@@ -62,7 +75,10 @@ struct WordSpelling : detail::WordSpellingBase {
               ioj::packed_pack<decltype(plus_sign_layout)>(plus_sign_value) |
               ioj::packed_pack<decltype(minus_sign_layout)>(minus_sign_value) |
               ioj::packed_pack<decltype(single_suffix_layout)>(single_suffix_value) |
-              ioj::packed_pack<decltype(decimal_exponent_layout)>(decimal_exponent_value))} {}
+              ioj::packed_pack<decltype(decimal_exponent_layout)>(decimal_exponent_value) |
+              ioj::packed_pack<decltype(identifier_layout)>(identifier_value) |
+              ioj::packed_pack<decltype(qualified_identifier_layout)>(qualified_identifier_value) |
+              ioj::packed_pack<decltype(generated_name_layout)>(generated_name_value))} {}
 
     [[nodiscard]] constexpr auto operator<=>(WordSpelling const&) const noexcept = default;
 
@@ -120,6 +136,27 @@ struct WordSpelling : detail::WordSpellingBase {
     }
     constexpr void set_decimal_exponent(bool const value) noexcept {
         insert<decltype(decimal_exponent_layout)>(value);
+    }
+
+    [[nodiscard]] constexpr auto identifier() const noexcept -> bool {
+        return extract<decltype(identifier_layout)>();
+    }
+    constexpr void set_identifier(bool const value) noexcept {
+        insert<decltype(identifier_layout)>(value);
+    }
+
+    [[nodiscard]] constexpr auto qualified_identifier() const noexcept -> bool {
+        return extract<decltype(qualified_identifier_layout)>();
+    }
+    constexpr void set_qualified_identifier(bool const value) noexcept {
+        insert<decltype(qualified_identifier_layout)>(value);
+    }
+
+    [[nodiscard]] constexpr auto generated_name() const noexcept -> bool {
+        return extract<decltype(generated_name_layout)>();
+    }
+    constexpr void set_generated_name(bool const value) noexcept {
+        insert<decltype(generated_name_layout)>(value);
     }
 };
 
