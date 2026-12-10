@@ -37,6 +37,7 @@
 #include <ioj/settings/settings_values_writer.h> // IWYU pragma: keep
 #include <ioj/settings/window_display_settings.h>
 #include <ioj/testing/files.h>
+#include <ioj/testing/flight_bindings.h>
 #include <ioj/testing/structural_diff.h>
 #include <ioj/vector.h>
 
@@ -169,8 +170,11 @@ TEST(NativeSettings, ReboundClearedAndResetKeysSurviveReload) {
     PlayerSettings settings;
     ASSERT_TRUE(settings.load(IOJ_LEVEL_SCRIPTS, path, desktop, LaunchDisplayMode::Windowed));
     auto edited{settings.applied()};
-    edited.controls.bindings[FlightMapping::FlightBoostKeyboardMouse] = PhysicalKey::B;
-    edited.controls.bindings[FlightMapping::FlightFirePrimaryGamepad] = PhysicalKey::Unbound;
+    ioj::testing::set_bindings(edited.controls.bindings,
+                               {
+                                   {FlightMapping::FlightBoostKeyboardMouse, PhysicalKey::B},
+                                   {FlightMapping::FlightFirePrimaryGamepad, PhysicalKey::Unbound},
+                               });
     auto saved{settings.save_category(GameSettingCategory::Controls, edited, settings.applied())};
     ASSERT_TRUE(saved) << saved.error();
     auto loaded{read_user_settings(IOJ_LEVEL_SCRIPTS, path, desktop)};

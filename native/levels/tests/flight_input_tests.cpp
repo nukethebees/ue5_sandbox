@@ -1,17 +1,22 @@
 #include <ioj/input/logical/flight_input.h>
+#include <ioj/testing/flight_bindings.h>
 
 #include <gtest/gtest.h>
 
 #include <algorithm>
 #include <array>
+#include <initializer_list>
 
 namespace ioj::tests {
 TEST(FlightInput, MultipleDevicesProduceOneOrderedPressAndRelease) {
     ControlsSettings settings{};
-    settings.bindings[FlightMapping::FlightFirePrimaryKeyboardMouse] = PhysicalKey::LeftMouseButton;
-    settings.bindings[FlightMapping::FlightFirePrimaryGamepad] =
-        PhysicalKey::GamepadRightTriggerAxis;
-    settings.bindings[FlightMapping::FlightBoostKeyboardMouse] = PhysicalKey::LeftShift;
+    ioj::testing::set_bindings(
+        settings.bindings,
+        {
+            {FlightMapping::FlightFirePrimaryKeyboardMouse, PhysicalKey::LeftMouseButton},
+            {FlightMapping::FlightFirePrimaryGamepad, PhysicalKey::GamepadRightTriggerAxis},
+            {FlightMapping::FlightBoostKeyboardMouse, PhysicalKey::LeftShift},
+        });
     FlightInputState input;
     LogicalInputState state;
     input.reset(state);
@@ -75,9 +80,13 @@ TEST(FlightInput, EdgesBetweenTicksKeepTheirOrder) {
 
 TEST(FlightInput, ReboundPauseAndViewerControlsAreIsolatedFromFlight) {
     ControlsSettings settings{};
-    settings.bindings[FlightMapping::GeneralPauseKeyboardMouse] = PhysicalKey::P;
-    settings.bindings[FlightMapping::FlightAccelerateKeyboardMouse] = PhysicalKey::W;
-    settings.bindings[FlightMapping::FlightBoostKeyboardMouse] = PhysicalKey::LeftShift;
+    ioj::testing::set_bindings(
+        settings.bindings,
+        {
+            {FlightMapping::GeneralPauseKeyboardMouse, PhysicalKey::P},
+            {FlightMapping::FlightAccelerateKeyboardMouse, PhysicalKey::W},
+            {FlightMapping::FlightBoostKeyboardMouse, PhysicalKey::LeftShift},
+        });
     FlightInputState input;
     LogicalInputState state;
     input.reset(state);
@@ -98,20 +107,36 @@ TEST(FlightInput, ReboundPauseAndViewerControlsAreIsolatedFromFlight) {
     input.reset(state);
     input.button(state, PhysicalKey::NonUSHash, ButtonState::Pressed, settings, InputContext::Menu);
     EXPECT_TRUE(state.held.pause());
-    for (auto key : {PhysicalKey::MouseScrollUp, PhysicalKey::MouseX}) {
-        EXPECT_FALSE(accepts_binding(FlightMapping::GeneralPauseKeyboardMouse, key));
-    }
+}
+
+TEST(FlightInput, AcceptsBindingsForTheMappingAndInputKind) {
+    auto const check = [](bool accepted,
+                          std::initializer_list<ioj::testing::BindingAssignment> bindings) {
+        for (auto const binding : bindings) {
+            EXPECT_EQ(accepts_binding(binding.mapping, binding.input), accepted)
+                << ::testing::PrintToString(binding.mapping) << " / "
+                << ::testing::PrintToString(binding.input);
+        }
+    };
+    using enum FlightMapping;
+    check(true,
+          {
+              {FlightYawKeyboardMouse, PhysicalKey::MouseY},
+              {FlightAccelerateGamepad, PhysicalKey::GamepadFaceButtonTop},
+              {FlightFirePrimaryGamepad, PhysicalKey::GamepadRightTriggerAxis},
+              {FlightFirePrimaryKeyboardMouse, PhysicalKey::MouseScrollUp},
+          });
+    check(false,
+          {
+              {GeneralPauseKeyboardMouse, PhysicalKey::MouseScrollUp},
+              {GeneralPauseKeyboardMouse, PhysicalKey::MouseX},
+              {FlightFirePrimaryKeyboardMouse, PhysicalKey::MouseX},
+              {FlightAccelerateKeyboardMouse, PhysicalKey::MouseY},
+              {FlightPitchKeyboardMouse, PhysicalKey::MouseWheelAxis},
+          });
 }
 
 TEST(FlightInput, TransientPointerMotionCannotHoldFireOrAcceleration) {
-    using enum FlightMapping;
-    EXPECT_TRUE(accepts_binding(FlightYawKeyboardMouse, PhysicalKey::MouseY));
-    EXPECT_TRUE(accepts_binding(FlightAccelerateGamepad, PhysicalKey::GamepadFaceButtonTop));
-    EXPECT_TRUE(accepts_binding(FlightFirePrimaryGamepad, PhysicalKey::GamepadRightTriggerAxis));
-    EXPECT_TRUE(accepts_binding(FlightFirePrimaryKeyboardMouse, PhysicalKey::MouseScrollUp));
-    EXPECT_FALSE(accepts_binding(FlightFirePrimaryKeyboardMouse, PhysicalKey::MouseX));
-    EXPECT_FALSE(accepts_binding(FlightAccelerateKeyboardMouse, PhysicalKey::MouseY));
-    EXPECT_FALSE(accepts_binding(FlightPitchKeyboardMouse, PhysicalKey::MouseWheelAxis));
     ControlsSettings controls{};
     controls.bindings[FlightMapping::FlightFirePrimaryKeyboardMouse] = PhysicalKey::LeftMouseButton;
     FlightInputState flight;
@@ -130,9 +155,13 @@ TEST(FlightInput, TransientPointerMotionCannotHoldFireOrAcceleration) {
 
 TEST(FlightInput, PointerSteeringHandsBackToHeldStickAndClearsOnContextChange) {
     ControlsSettings settings{.mouse_turn_sensitivity = 1.f, .gamepad_turn_sensitivity = 1.f};
-    settings.bindings[FlightMapping::FlightYawGamepad] = PhysicalKey::GamepadLeftX;
-    settings.bindings[FlightMapping::FlightSteerKeyboardMouse] = PhysicalKey::RightMouseButton;
-    settings.bindings[FlightMapping::FlightYawKeyboardMouse] = PhysicalKey::MouseX;
+    ioj::testing::set_bindings(
+        settings.bindings,
+        {
+            {FlightMapping::FlightYawGamepad, PhysicalKey::GamepadLeftX},
+            {FlightMapping::FlightSteerKeyboardMouse, PhysicalKey::RightMouseButton},
+            {FlightMapping::FlightYawKeyboardMouse, PhysicalKey::MouseX},
+        });
     FlightInputState input;
     LogicalInputState state;
     input.reset(state);

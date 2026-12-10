@@ -10,6 +10,7 @@ target_sources(native-levels-tests
 target_link_libraries(native-levels-tests
   PRIVATE
     native-levels
+    native-test-support
     GTest::gtest_main
     ioj::test_pch
 )

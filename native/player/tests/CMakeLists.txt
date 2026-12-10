@@ -17,6 +17,7 @@ target_link_libraries(native-player-input-tests
     native-simulation
     sbx-mimalloc
     SDL3::SDL3-static
+    native-test-support
     GTest::gtest_main
 )
 ioj_enable_warnings(native-player-input-tests)
