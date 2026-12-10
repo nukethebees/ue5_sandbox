@@ -104,7 +104,6 @@ target_sources(lispb-compiler
     src/physical_type_use.cpp
     src/project.cpp
     src/project_loader.cpp
-    src/project_parser.cpp
     src/record_fields.cpp
     src/record_group_lowering.cpp
     src/record_lowering.cpp
@@ -116,7 +115,7 @@ target_sources(lispb-compiler
     src/resolved_occurrences.cpp
     src/rooted_path.cpp
     src/schema.cpp
-    src/schema_parser.cpp
+    src/schema_analysis.cpp
     src/semantic_relation_schemas.cpp
     src/setting_category_schemas.cpp
     src/setting_control_schemas.cpp
@@ -134,7 +133,6 @@ target_sources(lispb-compiler
     src/soa_member_schemas.cpp
     src/soa_schemas.cpp
     src/soa_types.cpp
-    src/source_loader.cpp
     src/string_enum_parser.cpp
     src/type_graph.cpp
     src/type_reference_role.cpp
@@ -190,7 +188,6 @@ set_source_files_properties(
 set_source_files_properties(
   src/project.cpp
   src/project_loader.cpp
-  src/project_parser.cpp
   src/rooted_path.cpp
   PROPERTIES UNITY_GROUP project
 )
@@ -412,6 +409,7 @@ add_executable(codegen-tests
   tests/expr_tests.cpp
   tests/single_allocation_soa_tests.cpp
   tests/generator_tests.cpp
+  tests/schema_sources.cpp
   tests/source_loader_tests.cpp
   tests/lowering_tests.cpp
   tests/packed_value_tests.cpp

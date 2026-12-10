@@ -1,3 +1,4 @@
+#include "schema_sources.h"
 #include "test_utilities.h"
 #include "text_expectations.h"
 
@@ -65,7 +66,6 @@
 #include <lispb/schema/record_types.h>
 #include <lispb/schema/type_graph.h>
 #include <lispb/schema/type_origin.h>
-#include <lispb/source_loader.h>
 #include <lispb/syntax/source_error.h>
 
 #include <gtest/gtest.h>

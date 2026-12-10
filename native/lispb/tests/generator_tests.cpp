@@ -1,4 +1,5 @@
 #include "compiler_test_context.h"
+#include "schema_sources.h"
 #include "temporary_project.h"
 #include "test_utilities.h"
 #include "text_expectations.h"
@@ -24,7 +25,6 @@
 #include <lispb/schema/declarations/normal_module_schemas.h>
 #include <lispb/schema/declarations/schema_version.h>
 #include <lispb/schema/declarations/soa_schemas.h>
-#include <lispb/source_loader.h>
 #include <lispb/strings.h>
 
 #include <gtest/gtest.h>

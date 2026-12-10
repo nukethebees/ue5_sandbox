@@ -1,6 +1,7 @@
 #include "test_utilities.h"
 
 #include "compiler_test_context.h"
+#include "schema_sources.h"
 
 #include <lispb/compiler_storage.h>
 #include <lispb/cpp/cpp_ir.h>
@@ -18,7 +19,6 @@
 #include <lispb/schema/declarations/type_registry.h>
 #include <lispb/schema/indices.h>
 #include <lispb/schema/type_graph.h>
-#include <lispb/source_loader.h>
 #include <lispb/strings.h>
 
 #include <cstddef>
@@ -59,7 +59,7 @@ auto parse_test_manifest(CompilerTestContext& ctx,
     return {manifest_schema_version,
             make_test_registry(ctx, registrations),
             storage.declarations,
-            parse_module_source(storage, file)};
+            analyze_module_source(storage, file)};
 }
 auto find_test_type(schema::TypeGraph const& graph, std::string_view module, std::string_view name)
     -> std::optional<schema::TypeId> {

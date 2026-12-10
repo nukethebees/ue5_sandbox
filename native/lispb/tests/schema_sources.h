@@ -1,7 +1,7 @@
 #pragma once
-#include <lispb/loaded_type_registry.h>
 #include <lispb/schema/declarations/manifest.h>
 #include <lispb/schema/declarations/module_handle.h>
+#include <lispb/schema/declarations/type_registry.h>
 #include <lispb/syntax/indices.h>
 
 #include <filesystem>
@@ -10,13 +10,15 @@
 
 namespace lispb {
 struct CompilerStorage;
-}
 
-namespace lispb {
+struct LoadedTypeRegistry {
+    TypeRegistry types;
+    std::vector<SourceFileId> sources;
+};
 
 auto load_type_registry(CompilerStorage& storage, std::filesystem::path const& root)
     -> LoadedTypeRegistry;
-auto parse_module_source(CompilerStorage& storage, lispb::SourceFileId file)
+auto analyze_module_source(CompilerStorage& storage, lispb::SourceFileId file)
     -> std::vector<ModuleHandle>;
 
 auto load_sources(CompilerStorage& storage,

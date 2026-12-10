@@ -1,6 +1,7 @@
 #pragma once
 
 #include "compiler_test_context.h"
+#include "schema_sources.h"
 
 #include <lispb/compiler_storage.h>
 #include <lispb/cpp/cpp_ir.h>
@@ -19,7 +20,6 @@
 #include <lispb/schema/declarations/type_registry.h>
 #include <lispb/schema/indices.h>
 #include <lispb/schema/type_graph.h>
-#include <lispb/source_loader.h>
 #include <lispb/strings.h>
 
 #include <gtest/gtest.h>

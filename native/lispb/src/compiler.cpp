@@ -2,7 +2,7 @@
 
 #include "kernel/file_lowering.h"
 #include "kernel/semantic_analysis.h"
-#include "schema_parser.h"
+#include "schema_analysis.h"
 #include "slate/lowering.h"
 #include "slate/semantic_analysis.h"
 
@@ -270,11 +270,11 @@ auto Compiler::analyze(Project const& project,
     auto& syntax{storage_.syntax};
     auto selected{evaluate_entry(syntax, project, target)};
     compilation.dependencies.append_range(selected.dependencies);
-    SchemaParser schemas{syntax};
+    SchemaAnalyzer schemas{syntax};
     auto const type_symbol{syntax.strings().intern("type")};
     for (auto declaration : selected.registry) {
         auto form{syntax.evaluator().binding(declaration.binding).form};
-        auto [name, type]{schemas.parse_type_definition(form, manifest_.types)};
+        auto [name, type]{schemas.analyze_type_definition(form, manifest_.types)};
         if (!manifest_.types.bind(name, type)) {
             syntax.fail(form, "duplicate registry type");
         }
@@ -292,7 +292,7 @@ auto Compiler::analyze(Project const& project,
         if (syntax.head_symbol(form) == type_symbol) {
             if (!std::ranges::contains(
                     selected.registry, declaration.binding, &SelectedDeclaration::binding)) {
-                schemas.parse_type_definition(form, manifest_.types);
+                schemas.analyze_type_definition(form, manifest_.types);
             }
             continue;
         }
@@ -311,7 +311,7 @@ auto Compiler::analyze(Project const& project,
             case LanguageKeyword::settings_module:
             case LanguageKeyword::umbrella_module:
                 schema_owners.push_back(owner);
-                manifest_.modules.push_back(schemas.parse_module(storage_.declarations, form));
+                manifest_.modules.push_back(schemas.analyze_module(storage_.declarations, form));
                 break;
             case LanguageKeyword::kernel_module: {
                 auto const index{kernel_.modules.size()};

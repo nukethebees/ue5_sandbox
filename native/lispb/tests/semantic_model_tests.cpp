@@ -1,3 +1,4 @@
+#include "schema_sources.h"
 #include "test_utilities.h"
 
 #include <lispb/compiler.h>
@@ -41,7 +42,6 @@
 #include <lispb/schema/type_graph.h>
 #include <lispb/schema/type_origin.h>
 #include <lispb/schema/union_types.h>
-#include <lispb/source_loader.h>
 
 #include <gtest/gtest.h>
 
