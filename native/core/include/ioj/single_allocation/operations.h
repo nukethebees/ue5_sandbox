@@ -104,10 +104,12 @@ void transfer_n(T* const destination, T const* const source, std::uint32_t const
         return;
     }
     auto const bytes{static_cast<std::size_t>(count) * sizeof(T)};
+    auto* const output{static_cast<void*>(destination)};
+    auto const* const input{static_cast<void const*>(source)};
     if constexpr (Overlapping) {
-        std::memmove(destination, source, bytes);
+        std::memmove(output, input, bytes);
     } else {
-        std::memcpy(destination, source, bytes);
+        std::memcpy(output, input, bytes);
     }
 }
 
@@ -195,9 +197,9 @@ struct StorageOperations {
     }
 
     template <typename Owner>
-    static auto move_assign(Owner& destination, Owner& source) -> Owner& {
+    static void move_assign(Owner& destination, Owner& source) {
         if (&destination == &source) {
-            return destination;
+            return;
         }
 
         if (*destination.resource_ == *source.resource_) {
@@ -213,8 +215,6 @@ struct StorageOperations {
             }
             destination.num_ = std::exchange(source.num_, 0);
         }
-
-        return destination;
     }
 
     /* **************************************** */

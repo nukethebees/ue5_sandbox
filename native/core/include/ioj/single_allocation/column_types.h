@@ -22,7 +22,7 @@ struct ColumnPointers {
 
     ColumnPointers() = default;
     explicit ColumnPointers(Ts*... columns) noexcept
-        : columns_{columns...} {}
+        : columns_{static_cast<Address>(columns)...} {}
 
     template <std::size_t Index>
     auto get() const noexcept -> element_type<Index>* {

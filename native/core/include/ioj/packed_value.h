@@ -214,9 +214,10 @@ struct PackedValueBase {
 
     static constexpr auto storage{Layout};
 
-    constexpr PackedValueBase() noexcept = default;
+  private:
+    friend Derived;
 
-  protected:
+    constexpr PackedValueBase() noexcept = default;
     constexpr explicit PackedValueBase(storage_type const value) noexcept
         : value_{canonical_raw(value)} {}
 

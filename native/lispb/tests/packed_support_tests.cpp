@@ -17,6 +17,8 @@ struct StoredValue
     using packed_integer_tag = ioj::packed::integer_tag;
     using Field = ioj::PackedField<Storage, Storage, 2, 3>;
 
+    constexpr StoredValue() noexcept = default;
+
     constexpr auto operator<=>(StoredValue const&) const noexcept = default;
 
     constexpr auto field() const noexcept -> Storage { return this->template extract<Field>(); }
@@ -38,6 +40,8 @@ struct PaddedScalar
     using packed_integer_tag = ioj::packed::scalar_tag;
     using value_type = Storage;
     static constexpr ioj::PackedField<Storage, value_type, 0, 3> value_layout{};
+
+    constexpr PaddedScalar() noexcept = default;
 
     constexpr auto operator<=>(PaddedScalar const&) const noexcept = default;
 

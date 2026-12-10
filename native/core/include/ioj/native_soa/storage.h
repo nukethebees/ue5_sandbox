@@ -81,7 +81,11 @@ class Owner
         take_storage(*this, other);
     }
     auto operator=(Owner const&) -> Owner& = delete;
-    auto operator=(Owner&& other) -> Owner& { return move_assign(*this, other); }
+    // Unequal resources can require a new allocation in the destination.
+    auto operator=(Owner&& other) noexcept(false) -> Owner& {
+        move_assign(*this, other);
+        return *this;
+    }
 
     template <std::size_t Index>
     auto column_at(this auto& self) {
