@@ -5,19 +5,30 @@
 #include <ioj/levels/logic_payloads_reader.h>
 
 #include <array>
+#include <expected>
 #include <format>
+#include <type_traits>
 #include <utility>
 namespace ioj::s7 {
 using namespace levels;
 
-template <typename Payload>
-auto read_payload(LogicPayloadStore& store,
-                  Reader const& reader,
-                  NodeIndex node,
-                  std::string_view path) {
-    return s7::read<Payload>(reader, node, path).transform([&store](Payload value) {
-        return store.add(std::move(value));
-    });
+namespace {
+template <typename T>
+inline constexpr std::type_identity<T> type_c{};
+
+struct PayloadReader {
+    template <typename Payload>
+    auto operator()(std::type_identity<Payload>) const {
+        return s7::read<Payload>(reader, node, path).transform([this](Payload value) {
+            return store.add(std::move(value));
+        });
+    }
+
+    LogicPayloadStore& store;
+    Reader const& reader;
+    NodeIndex node;
+    std::string_view path;
+};
 }
 
 static auto read_expression(LogicPayloadStore& store,
@@ -43,32 +54,36 @@ static auto read_expression(LogicPayloadStore& store,
         if (!children) {
             return ioj::err<ReadResult<ExpressionRef>>(std::move(children.error()));
         }
+        auto const add = [&]<typename T>(std::type_identity<T>) {
+            return store.add(T{std::move(*children)});
+        };
         switch (*type) {
             case ExprKind::All:
-                return store.add(AllExpr{std::move(*children)});
+                return add(type_c<AllExpr>);
             case ExprKind::Any:
-                return store.add(AnyExpr{std::move(*children)});
+                return add(type_c<AnyExpr>);
             case ExprKind::Not:
-                return store.add(NotExpr{std::move(*children)});
+                return add(type_c<NotExpr>);
             case ExprKind::Xor:
-                return store.add(XorExpr{std::move(*children)});
+                return add(type_c<XorExpr>);
             default:
                 std::unreachable();
         }
     }
+    PayloadReader const read{store, reader, node, path};
     switch (*type) {
         case ExprKind::EntityDestroyed:
-            return read_payload<EntityDestroyedExpr>(store, reader, node, path);
+            return read(type_c<EntityDestroyedExpr>);
         case ExprKind::EntityReachedPosition:
-            return read_payload<EntityReachedPositionExpr>(store, reader, node, path);
+            return read(type_c<EntityReachedPositionExpr>);
         case ExprKind::EntityKillsReached:
-            return read_payload<EntityKillsReachedExpr>(store, reader, node, path);
+            return read(type_c<EntityKillsReachedExpr>);
         case ExprKind::TimerElapsed:
-            return read_payload<TimerElapsedExpr>(store, reader, node, path);
+            return read(type_c<TimerElapsedExpr>);
         case ExprKind::LatchedTrue:
-            return read_payload<LatchedTrueExpr>(store, reader, node, path);
+            return read(type_c<LatchedTrueExpr>);
         case ExprKind::LatchedFalse:
-            return read_payload<LatchedFalseExpr>(store, reader, node, path);
+            return read(type_c<LatchedFalseExpr>);
         default:
             std::unreachable();
     }
@@ -86,17 +101,18 @@ static auto read_effect(LogicPayloadStore& store,
     if (!type) {
         return read_error(AstErrorCode::UnknownSymbol, path, "Unknown effect");
     }
+    PayloadReader const read{store, reader, node, path};
     switch (*type) {
         case EffectKind::Win:
-            return read_payload<WinEffect>(store, reader, node, path);
+            return read(type_c<WinEffect>);
         case EffectKind::ChangePoints:
-            return read_payload<ChangePointsEffect>(store, reader, node, path);
+            return read(type_c<ChangePointsEffect>);
         case EffectKind::Stop:
-            return read_payload<StopEffect>(store, reader, node, path);
+            return read(type_c<StopEffect>);
         case EffectKind::Spawn:
-            return read_payload<SpawnEffect>(store, reader, node, path);
+            return read(type_c<SpawnEffect>);
         case EffectKind::StartTimer:
-            return read_payload<StartTimerEffect>(store, reader, node, path);
+            return read(type_c<StartTimerEffect>);
     }
     std::unreachable();
 }
@@ -178,7 +194,7 @@ auto TypeReader<levels::LogicDefinition>::read(Reader const& reader,
     using namespace levels;
     auto args{record_slots(reader, node, "logic", path, 6)};
     if (!args) {
-        return ioj::err<ReadResult<levels::LogicDefinition>>(std::move(args.error()));
+        return std::unexpected{std::move(args.error())};
     }
     LogicPayloadStore store;
     auto expressions{s7::read_vector<ExpressionRef>(
@@ -188,12 +204,32 @@ auto TypeReader<levels::LogicDefinition>::read(Reader const& reader,
         [&store](Reader const& source, NodeIndex child, std::string_view child_path) {
             return read_expression(store, source, child, child_path);
         })};
+    if (!expressions) {
+        return std::unexpected{std::move(expressions.error())};
+    }
+
     auto latches{
         s7::read<std::vector<LatchDefinition>>(reader, (*args)[1], field_path(path, "latches"))};
+    if (!latches) {
+        return std::unexpected{std::move(latches.error())};
+    }
+
     auto timers{s7::read<std::uint32_t>(reader, (*args)[2], field_path(path, "timer-count"))};
+    if (!timers) {
+        return std::unexpected{std::move(timers.error())};
+    }
+
     auto groups{s7::read<std::vector<SpawnGroupDefinition>>(
         reader, (*args)[3], field_path(path, "spawn-groups"))};
+    if (!groups) {
+        return std::unexpected{std::move(groups.error())};
+    }
+
     auto initial{read_effects(store, reader, (*args)[4], field_path(path, "initial-effects"))};
+    if (!initial) {
+        return std::unexpected{std::move(initial.error())};
+    }
+
     auto rules{s7::read_vector<EventRule>(
         reader,
         (*args)[5],
@@ -201,24 +237,10 @@ auto TypeReader<levels::LogicDefinition>::read(Reader const& reader,
         [&store](Reader const& source, NodeIndex child, std::string_view child_path) {
             return read_rule(store, source, child, child_path);
         })};
-    if (!expressions) {
-        return ioj::err<ReadResult<levels::LogicDefinition>>(std::move(expressions.error()));
-    }
-    if (!latches) {
-        return ioj::err<ReadResult<levels::LogicDefinition>>(std::move(latches.error()));
-    }
-    if (!timers) {
-        return ioj::err<ReadResult<levels::LogicDefinition>>(std::move(timers.error()));
-    }
-    if (!groups) {
-        return ioj::err<ReadResult<levels::LogicDefinition>>(std::move(groups.error()));
-    }
-    if (!initial) {
-        return ioj::err<ReadResult<levels::LogicDefinition>>(std::move(initial.error()));
-    }
     if (!rules) {
-        return ioj::err<ReadResult<levels::LogicDefinition>>(std::move(rules.error()));
+        return std::unexpected{std::move(rules.error())};
     }
+
     return LogicDefinition{.payloads = std::move(store),
                            .expressions = std::move(*expressions),
                            .latches = std::move(*latches),
