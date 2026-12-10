@@ -595,12 +595,18 @@ auto SchemaParser::parse_enumerator(Declarations& declarations, Fields const& va
     auto& records{declarations.enumerators};
     auto const id{records.append()};
     records.name[id] = parser_.identifier(value.positional(0), "enumerator name");
-    if (auto operand = value.optional(to_serialized_string(P::value));
-        operand && syntax_.is_list(*operand)) {
-        auto n = evaluator_.integer(*operand, "enum value");
-        records.initializer[id] = syntax_.strings().intern(lispb::to_string(n));
-    } else {
-        records.initializer[id] = optional_text_id(value, P::value);
+    if (auto const operand{value.optional(P::value)}) {
+        auto const binding{
+            syntax_.kind(*operand) == sexpr::TokenKind::atom
+                ? evaluator_.lookup(syntax_.token_span(*operand).file, syntax_.identifier(*operand))
+                : std::nullopt};
+        if (syntax_.is_list(*operand) ||
+            (binding && evaluator_.binding(*binding).kind == sexpr::BindingKind::value)) {
+            auto const number{evaluator_.integer(*operand, "enum value")};
+            records.initializer[id] = syntax_.strings().intern(lispb::to_string(number));
+        } else {
+            records.initializer[id] = parser_.text_id(*operand, "enum value");
+        }
     }
     records.display_name[id] = optional_text_id(value, P::display_name);
     records.serialized_name[id] = optional_text_id(value, P::serialized_name);
