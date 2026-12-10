@@ -387,7 +387,10 @@ auto Compiler::compile(Project const& project,
                            .output_root = output,
                            .entry = std::string{project.module_name(target)}};
     for (std::uint32_t index{}; index < project.module_count(); ++index) {
-        auto root{resolve(project.output_path(ProjectModuleId{index}), project.root, build_root)};
+        auto const module{ProjectModuleId{index}};
+        output_.publication.entry_registries.emplace(
+            project.module_name(module), project.strings().view(project.module(module).registry));
+        auto root{resolve(project.output_path(module), project.root, build_root)};
         if (!std::ranges::contains(output_.publication.output_roots, root)) {
             output_.publication.output_roots.push_back(std::move(root));
         }

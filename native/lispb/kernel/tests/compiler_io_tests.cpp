@@ -62,8 +62,16 @@ auto compile(TemporaryProject const& project, std::vector<std::filesystem::path>
         files.push_back(sources.add(input.generic_string(), project.read(input)));
     }
     kernel_codegen::compile(syntax, document, cpp, compilation, files, true);
-    return lispb::publish(compilation,
-                          {.path_base = root / "generated", .output_root = root / "generated"});
+    for (auto artifact : compilation.artifacts) {
+        compilation.owners.push_back(compilation.path(artifact).generic_string());
+    }
+    lispb::PublicationOptions options{
+        .path_base = root / "generated",
+        .output_root = root / "generated",
+        .entry = "fixture",
+    };
+    options.entry_registries.emplace("fixture", "");
+    return lispb::publish(compilation, options);
 }
 
 TEST(KernelCompiler, WritesKernelHeaderSourceAndInventory) {

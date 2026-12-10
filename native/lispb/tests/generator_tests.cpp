@@ -50,10 +50,14 @@ auto generate_files(std::vector<GeneratedFile> const& files,
     Compilation compilation;
     for (auto const& file : files) {
         compilation.add_text(file.path, file.content, file.format_generated);
+        compilation.owners.push_back(file.path.generic_string());
     }
-    return publish(
-        compilation,
-        {.path_base = project_root, .output_root = output_root, .check_only = check_only});
+    lispb::PublicationOptions options{.path_base = project_root,
+                                      .output_root = output_root,
+                                      .entry = "fixture",
+                                      .check_only = check_only};
+    options.entry_registries.emplace("fixture", "");
+    return lispb::publish(compilation, options);
 }
 
 auto example_manifest(CompilerTestContext& ctx) -> Manifest {
@@ -377,7 +381,7 @@ TEST(Generator, AcceptsCrLfOutputInventory) {
     ASSERT_EQ(generate_files(files, directory, directory, false), 0);
     {
         std::ofstream inventory{directory / ".lispb-outputs", std::ios::binary};
-        inventory << "lispb-outputs-v2\r\nGenerated/Value.h\tGenerated/Value.h\t.\r\n";
+        inventory << "lispb-outputs-v2\r\nGenerated/Value.h\tGenerated/Value.h\tfixture\r\n";
     }
     EXPECT_EQ(generate_files(files, directory, directory, true), 0);
     std::filesystem::remove_all(directory, ignored);

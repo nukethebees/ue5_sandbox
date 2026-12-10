@@ -124,7 +124,14 @@ pub fn files(mut args: Arguments, lispb: &Path) -> Result<i32, String> {
             continue;
         }
         let contents = fs::read_to_string(root.join(&manifest)).map_err(|e| e.to_string())?;
-        for line in contents.lines().skip(1) {
+        let mut lines = contents.lines();
+        if lines.next() != Some("lispb-outputs-v2") {
+            return Err(format!(
+                "Invalid generated output inventory: {}",
+                manifest.display()
+            ));
+        }
+        for line in lines {
             let path = line.split('\t').next().unwrap();
             generated.insert(manifest.parent().unwrap().join(path));
         }
