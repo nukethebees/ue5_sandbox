@@ -141,12 +141,10 @@ class Printer {
             auto const whitespace{gap.substr(0, semicolon)};
             auto const breaks{std::ranges::count(whitespace, '\n')};
             if (!out_.empty() && breaks > 0) {
-                if (at_start()) {
-                    line();
-                } else if (breaks >= 2) {
+                if (!at_start() && breaks >= 2) {
                     line();
                     line();
-                } else if (semicolon != View::npos) {
+                } else if (at_start() || semicolon != View::npos) {
                     line();
                 }
             }
