@@ -1,7 +1,7 @@
-(defmacro material-modules (&rest entries)
+(defmacro material-modules (options &rest entries)
   `(splice
     ,@(for/list ((name source asset filename) entries)
-        `(module ,name ,source
+        `(module ,name ,source ,@options
           :material-artifacts ((,asset ,filename))
           :output-root (project-path "unreal/Intermediate/MaterialGen")))))
 
@@ -11,6 +11,8 @@
   :unreal-project-root "unreal"
 
   (module serialized-values "lispb/schema/serialized_values.lispb")
+
+  (module scalar-parameters "lispb/schema/scalar_parameters.lispb")
 
   (module common-scalars "lispb/schema/common_scalars.lispb")
 
@@ -239,9 +241,13 @@
   (module kernel-standard "native/lispb/kernel/tests/kernels.lispb"
     :output-root (build-path "native/lispb/kernel/standard-generated"))
 
-  (material-modules
-    (ui-glow-material "unreal/Plugins/SandboxUI/Source/SandboxUI/Private/materials/UiGlowComposite.lispb" M_UiGlowComposite "UiGlowComposite.smat")
-    (world-soft-target-material "unreal/Plugins/SpaceGame/Source/SpaceGamePresentation/Private/materials/SoftTargetWorld.lispb" M_SoftTargetWorld "SoftTargetWorld.smat")
+  (material-modules ()
+    (ui-glow-material "unreal/Plugins/SandboxUI/Source/SandboxUI/Private/materials/UiGlowComposite.lispb" M_UiGlowComposite "UiGlowComposite.smat"))
+
+  (material-modules (:imports (scalar-parameters))
+    (world-soft-target-material "unreal/Plugins/SpaceGame/Source/SpaceGamePresentation/Private/materials/SoftTargetWorld.lispb" M_SoftTargetWorld "SoftTargetWorld.smat"))
+
+  (material-modules ()
     (radar-display-material "unreal/Plugins/SandboxExperiments/Source/SbxShadersExperiments/Private/materials/RadarDisplay.lispb" M_RadarDisplay "RadarDisplay.smat")
     (energy-shield-material "unreal/Plugins/SandboxExperiments/Source/SbxShadersExperiments/Private/materials/EnergyShield.lispb" M_EnergyShield "EnergyShield.smat")
     (space-energy-field-material "unreal/Plugins/SandboxExperiments/Source/SbxShadersExperiments/Private/materials/SpaceEnergyFieldDisplay.lispb" M_SpaceEnergyFieldDisplay "SpaceEnergyField.smat")
@@ -250,6 +256,10 @@
     (construction-spawn-material "unreal/Plugins/SandboxExperiments/Source/SbxShadersExperiments/Private/materials/ConstructionSpawn.lispb" M_ConstructionSpawn "ConstructionSpawn.smat")
     (planet-atmosphere-material "unreal/Plugins/SandboxExperiments/Source/SbxShadersExperiments/Private/materials/PlanetAtmosphere.lispb" M_PlanetAtmosphere "PlanetAtmosphere.smat")
     (planet-surface-material "unreal/Plugins/SandboxExperiments/Source/SbxShadersExperiments/Private/materials/PlanetSurface.lispb" M_PlanetSurface "PlanetSurface.smat")
-    (tactical-scan-material "unreal/Plugins/SandboxExperiments/Source/SbxShadersExperiments/Private/materials/TacticalScan.lispb" M_TacticalScan "TacticalScan.smat")
-    (celestial-analytic-material "unreal/Plugins/SandboxShaders/Source/SandboxCelestials/Private/materials/CelestialAnalytic.lispb" M_CelestialAnalytic "CelestialAnalytic.smat")
+    (tactical-scan-material "unreal/Plugins/SandboxExperiments/Source/SbxShadersExperiments/Private/materials/TacticalScan.lispb" M_TacticalScan "TacticalScan.smat"))
+
+  (material-modules (:imports (scalar-parameters))
+    (celestial-analytic-material "unreal/Plugins/SandboxShaders/Source/SandboxCelestials/Private/materials/CelestialAnalytic.lispb" M_CelestialAnalytic "CelestialAnalytic.smat"))
+
+  (material-modules ()
     (space-dust-material "unreal/Plugins/SandboxShaders/Source/SandboxShaders/Private/materials/SpaceDust.lispb" M_SpaceDust "SpaceDust.smat")))

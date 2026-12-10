@@ -1,0 +1,4 @@
+(defmacro scalar-parameters (&rest entries)
+  `(splice ,@(for/list ((name initial) entries) `(parameter scalar ,name ,initial))))
+
+(export scalar-parameters)
