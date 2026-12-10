@@ -19,6 +19,7 @@
 #include <codegen/schema/record_schemas.h>
 #include <codegen/schema/type_refs.h>
 #include <codegen/source_loader.h>
+#include <lispb/compiler.h>
 #include <lispb/compiler_storage.h>
 #include <lispb/indices.h>
 #include <lispb/project.h>
@@ -68,25 +69,15 @@ auto text(CompilerStorage const& storage, std::optional<Id> id) -> std::optional
     return id ? std::optional{storage.strings.view(*id)} : std::nullopt;
 }
 
-auto production_graph(CompilerStorage& storage) -> TypeGraph {
+TEST(SemanticTypeGraph, ResolvesProductionProject) {
+    Compiler compiler;
     auto const project_root{
         std::filesystem::path{IOJ_CODEGEN_SOURCE_DIR}.parent_path().parent_path()};
-    auto const project{lispb::load_project(storage.syntax, project_root / "lispb/project.lispb")};
-    auto const target{*project.find_target("sandbox-code")};
-    auto const project_sources{project.sources(target)};
-    std::vector<std::filesystem::path> sources;
-    sources.reserve(project_sources.size());
-    for (auto const& source : project_sources) {
-        sources.push_back(project.root / source);
-    }
-    auto manifest{
-        lispb::codegen::load_sources(storage, project.root / project.types(target), sources)};
-    return resolve_type_graph(manifest);
-}
-
-TEST(SemanticTypeGraph, ResolvesProductionProject) {
-    lispb::codegen::CompilerTestContext ctx;
-    auto const graph{production_graph(ctx.storage)};
+    auto const project{
+        load_project(compiler.storage().syntax, project_root / "lispb/project.lispb")};
+    compiler.compile(
+        project, *project.find_module("sandbox-code"), project_root, CompileMode::validate);
+    auto const& graph{compiler.types()};
     ASSERT_FALSE(std::ranges::empty(graph.types()));
     for (auto const type : graph.types()) {
         if (graph.origin(type) == TypeOrigin::declaration) {

@@ -1,189 +1,275 @@
 (lispb-project
-  :language-version 1
+  :language-version 2
   :project-root ".."
   :unreal-project-root "unreal"
 
-  (target compiler-ir
-    :types "native/lispb/schema/compiler_types.lispb"
-    :sources ("native/lispb/schema/compiler_ir.lispb" "native/lispb/schema/cpp_ir_builder.lispb")
+  (module common-scalars "lispb/schema/common_scalars.lispb")
+
+  (module compiler-types "native/lispb/schema/compiler_types.lispb")
+
+  (module soa-types "native/lispb/tests/native_soa/schema/types.lispb")
+
+  (module fixture-types "native/lispb/tests/compile_fixture/types.lispb")
+
+  (module sandbox-types "lispb/schema/types.lispb" :imports (common-scalars))
+
+  (module widget-patterns
+    "unreal/Plugins/SandboxExperiments/Source/SbxUIExperiments/Private/Widgets/Experiments/Patterns.lispb")
+
+  (module compiler-ir-schema "native/lispb/schema/compiler_ir.lispb")
+
+  (module cpp-ir-builder "native/lispb/schema/cpp_ir_builder.lispb")
+
+  (module compiler-ir "lispb/entries/compiler-ir.lispb"
+    :imports (compiler-ir-schema cpp-ir-builder)
+    :types compiler-types
     :output-root (project-path "native/lispb/include/codegen/ast"))
 
-  (target compiler-schema
-    :types "native/lispb/schema/compiler_types.lispb"
-    :sources ("native/lispb/schema/compiler_schema.lispb")
+  (module compiler-schema "native/lispb/schema/compiler_schema.lispb"
+    :types compiler-types
     :output-root (project-path "native/lispb/include/codegen/schema"))
 
-  (target slate-schema
-    :types "native/lispb/schema/compiler_types.lispb"
-    :sources ("native/lispb/slate/schema/model.lispb")
+  (module slate-schema "native/lispb/slate/schema/model.lispb"
+    :types compiler-types
     :output-root (project-path "native/lispb/slate/include/slate_codegen"))
 
-  (target project-schema
-    :types "native/lispb/schema/compiler_types.lispb"
-    :sources ("native/lispb/schema/project.lispb")
+  (module project-schema "native/lispb/schema/project.lispb"
+    :types compiler-types
     :output-root (project-path "native/lispb/include/lispb"))
 
-  (target kernel-schema
-    :types "native/lispb/schema/compiler_types.lispb"
-    :sources ("native/lispb/kernel/schema/model.lispb")
+  (module kernel-schema "native/lispb/kernel/schema/model.lispb"
+    :types compiler-types
     :output-root (project-path "native/lispb/kernel/include/kernel_codegen"))
 
-  (target material-schema
-    :types "native/lispb/schema/compiler_types.lispb"
-    :sources ("native/lispb/material/schema/model.lispb")
+  (module material-schema "native/lispb/material/schema/model.lispb"
+    :types compiler-types
     :output-root (project-path "native/lispb/material/lib/include/material_gen"))
 
-  (group compiler-models
-    :targets (compiler-ir compiler-schema project-schema slate-schema kernel-schema material-schema))
+  (module native-simulation-model "lispb/schema/native_simulation_model.lispb")
 
-  (target sandbox-code
+  (module native-levels "lispb/schema/native_levels.lispb")
+
+  (module level-inputs "lispb/schema/level_inputs.lispb")
+
+  (module profile-saves "lispb/schema/profile_saves.lispb")
+
+  (module expression-types "lispb/schema/expression_types.lispb")
+
+  (module expression-handles "lispb/schema/expression_handles.lispb")
+
+  (module latch-types "lispb/schema/latch_types.lispb")
+
+  (module timer-types "lispb/schema/timer_types.lispb")
+
+  (module level-logic-handles "lispb/schema/level_logic_handles.lispb")
+
+  (module application-work "lispb/schema/application_work.lispb")
+
+  (module cpu-simd-capabilities "lispb/schema/cpu_simd_capabilities.lispb")
+
+  (module simulation-settings "lispb/schema/simulation_settings.lispb")
+
+  (module s7-starfield-settings "lispb/schema/s7_starfield_settings.lispb")
+
+  (module s7-presentation-settings "lispb/schema/s7_presentation_settings.lispb")
+
+  (module native-traces "lispb/schema/native_traces.lispb")
+
+  (module native-collision "lispb/schema/native_collision.lispb")
+
+  (module native-entity-cell-data "lispb/schema/native_entity_cell_data.lispb")
+
+  (module native-world-aabbs "lispb/schema/native_world_aabbs.lispb")
+
+  (module native-entity-life-state "lispb/schema/native_entity_life_state.lispb")
+
+  (module native-direct-damage-events "lispb/schema/native_direct_damage_events.lispb")
+
+  (module native-entity-death-info "lispb/schema/native_entity_death_info.lispb")
+
+  (module native-entity-history "lispb/schema/native_entity_history.lispb")
+
+  (module native-entity-type "lispb/schema/native_entity_type.lispb")
+
+  (module native-simulation-enums "lispb/schema/native_simulation_enums.lispb")
+
+  (module native-entity-id "lispb/schema/native_entity_id.lispb")
+
+  (module task-instruction "lispb/schema/task_instruction.lispb")
+
+  (module task-handles "lispb/schema/task_handles.lispb")
+
+  (module entity-instance-handle "lispb/schema/entity_instance_handle.lispb")
+
+  (module health "lispb/schema/health.lispb")
+
+  (module sim-tick "lispb/schema/sim_tick.lispb")
+
+  (module level-events "lispb/schema/level_events.lispb")
+
+  (module collision-scalars "lispb/schema/collision_scalars.lispb")
+
+  (module query-results "lispb/schema/query_results.lispb")
+
+  (module fighter-navigation-types "lispb/schema/fighter_navigation_types.lispb")
+
+  (module native-vectors "lispb/schema/native_vectors.lispb")
+
+  (module native-rotators "lispb/schema/native_rotators.lispb")
+
+  (module level-definition "lispb/schema/level_definition.lispb")
+
+  (module batch-game "lispb/schema/batch_game.lispb")
+
+  (module sandbox-ismc "lispb/schema/sandbox_ismc.lispb")
+
+  (module facades "lispb/schema/facades.lispb")
+
+  (module player-input "lispb/schema/player_input.lispb")
+
+  (module settings "lispb/schema/settings.lispb")
+
+  (module sandbox-code "lispb/entries/sandbox-code.lispb"
+    :imports (native-simulation-model native-levels level-inputs profile-saves expression-types
+      expression-handles latch-types timer-types level-logic-handles application-work
+      cpu-simd-capabilities simulation-settings s7-starfield-settings s7-presentation-settings
+      native-traces native-collision native-entity-cell-data native-world-aabbs
+      native-entity-life-state native-direct-damage-events native-entity-death-info
+      native-entity-history native-entity-type native-simulation-enums native-entity-id
+      task-instruction task-handles entity-instance-handle health sim-tick level-events
+      collision-scalars query-results fighter-navigation-types native-vectors native-rotators
+      level-definition batch-game sandbox-ismc facades player-input settings)
     :artifact ("LevelScripts/Settings/REFERENCE.md"
       (settings application user-settings spark-range))
-    :types "lispb/schema/types.lispb"
-    :sources ("lispb/schema/native_simulation_model.lispb" "lispb/schema/native_levels.lispb"
-      "lispb/schema/level_inputs.lispb" "lispb/schema/profile_saves.lispb"
-      "lispb/schema/expression_types.lispb" "lispb/schema/expression_handles.lispb"
-      "lispb/schema/latch_types.lispb" "lispb/schema/timer_types.lispb"
-      "lispb/schema/level_logic_handles.lispb" "lispb/schema/application_work.lispb"
-      "lispb/schema/cpu_simd_capabilities.lispb" "lispb/schema/simulation_settings.lispb"
-      "lispb/schema/s7_starfield_settings.lispb" "lispb/schema/s7_presentation_settings.lispb"
-      "lispb/schema/native_traces.lispb" "lispb/schema/native_collision.lispb"
-      "lispb/schema/native_entity_cell_data.lispb" "lispb/schema/native_world_aabbs.lispb"
-      "lispb/schema/native_entity_life_state.lispb" "lispb/schema/native_direct_damage_events.lispb"
-      "lispb/schema/native_entity_death_info.lispb" "lispb/schema/native_entity_history.lispb"
-      "lispb/schema/native_entity_type.lispb" "lispb/schema/native_simulation_enums.lispb"
-      "lispb/schema/native_entity_id.lispb" "lispb/schema/task_instruction.lispb"
-      "lispb/schema/task_handles.lispb" "lispb/schema/entity_instance_handle.lispb"
-      "lispb/schema/health.lispb" "lispb/schema/sim_tick.lispb" "lispb/schema/level_events.lispb"
-      "lispb/schema/collision_scalars.lispb" "lispb/schema/query_results.lispb"
-      "lispb/schema/fighter_navigation_types.lispb" "lispb/schema/native_vectors.lispb"
-      "lispb/schema/native_rotators.lispb" "lispb/schema/level_definition.lispb"
-      "lispb/schema/batch_game.lispb" "lispb/schema/sandbox_ismc.lispb" "lispb/schema/facades.lispb"
-      "lispb/schema/player_input.lispb" "lispb/schema/settings.lispb")
+    :types sandbox-types
     :output-root (project-path "."))
 
-  (target cpp-compile-fixture
-    :types "native/lispb/tests/compile_fixture/types.lispb"
-    :sources ("native/lispb/tests/compile_fixture/modules.lispb")
+  (module cpp-compile-fixture "native/lispb/tests/compile_fixture/modules.lispb"
+    :types fixture-types
     :output-root (project-path "native/lispb/tests/compile_fixture/generated"))
 
-  (target native-soa-fixture
-    :types "native/lispb/tests/native_soa/schema/types.lispb"
-    :sources ("native/lispb/tests/native_soa/schema/fixture.lispb")
+  (module native-soa-fixture "native/lispb/tests/native_soa/schema/fixture.lispb"
+    :types soa-types
     :output-root (project-path "native/lispb/tests/native_soa"))
 
-  (target slate-core-widgets
-    :sources ("unreal/Plugins/SandboxUI/Source/SandboxUI/Private/widgets/CoreWidgets.lispb")
+  (module slate-core-widgets
+    "unreal/Plugins/SandboxUI/Source/SandboxUI/Private/widgets/CoreWidgets.lispb"
     :output-root (project-path "unreal/Plugins/SandboxUI/Source/SandboxUI/Private/widgets/generated"))
 
-  (target slate-ui-showcase
-    :sources ("unreal/Plugins/SandboxExperiments/Source/SandboxUIExamples/Private/SandboxUIShowcase.lispb")
+  (module slate-ui-showcase
+    "unreal/Plugins/SandboxExperiments/Source/SandboxUIExamples/Private/SandboxUIShowcase.lispb"
     :output-root (project-path
       "unreal/Plugins/SandboxExperiments/Source/SandboxUIExamples/Private/generated"))
-  (target slate-heatmap-benchmark
-    :sources ("unreal/Plugins/SandboxExperiments/Source/SbxUIExperiments/Private/Benchmarks/Heatmap/HeatmapBenchmarkSlate.lispb")
+
+  (module slate-heatmap-benchmark
+    "unreal/Plugins/SandboxExperiments/Source/SbxUIExperiments/Private/Benchmarks/Heatmap/HeatmapBenchmarkSlate.lispb"
     :output-root (project-path
       "unreal/Plugins/SandboxExperiments/Source/SbxUIExperiments/Private/Benchmarks/Heatmap/generated"))
-  (target slate-experiment-widgets
-    :sources ("unreal/Plugins/SandboxExperiments/Source/SbxUIExperiments/Private/Widgets/ExperimentPanels.lispb")
+
+  (module slate-experiment-widgets
+    "unreal/Plugins/SandboxExperiments/Source/SbxUIExperiments/Private/Widgets/ExperimentPanels.lispb"
     :output-root (project-path
       "unreal/Plugins/SandboxExperiments/Source/SbxUIExperiments/Private/Widgets/generated"))
-  (target slate-radar
-    :sources ("unreal/Plugins/SandboxExperiments/Source/SbxUIExperiments/Private/Radar3D/Radar3DShowcase.lispb")
-    :include-directories ("unreal/Plugins/SandboxExperiments/Source/SbxUIExperiments/Private/Widgets")
+
+  (module slate-radar
+    "unreal/Plugins/SandboxExperiments/Source/SbxUIExperiments/Private/Radar3D/Radar3DShowcase.lispb"
+    :imports (widget-patterns)
     :output-root (project-path
       "unreal/Plugins/SandboxExperiments/Source/SbxUIExperiments/Private/Radar3D/generated"))
-  (target slate-heatmap-rdg
-    :sources ("unreal/Plugins/SandboxExperiments/Source/SbxUIExperiments/Private/HeatmapRDG/HeatmapRDGShowcase.lispb")
-    :include-directories ("unreal/Plugins/SandboxExperiments/Source/SbxUIExperiments/Private/Widgets")
+
+  (module slate-heatmap-rdg
+    "unreal/Plugins/SandboxExperiments/Source/SbxUIExperiments/Private/HeatmapRDG/HeatmapRDGShowcase.lispb"
+    :imports (widget-patterns)
     :output-root (project-path
       "unreal/Plugins/SandboxExperiments/Source/SbxUIExperiments/Private/HeatmapRDG/generated"))
-  (target slate-scatter
-    :sources ("unreal/Plugins/SandboxExperiments/Source/SbxUIExperiments/Private/Scatter3D/Scatter3DShowcase.lispb")
-    :include-directories ("unreal/Plugins/SandboxExperiments/Source/SbxUIExperiments/Private/Widgets")
+
+  (module slate-scatter
+    "unreal/Plugins/SandboxExperiments/Source/SbxUIExperiments/Private/Scatter3D/Scatter3DShowcase.lispb"
+    :imports (widget-patterns)
     :output-root (project-path
       "unreal/Plugins/SandboxExperiments/Source/SbxUIExperiments/Private/Scatter3D/generated"))
-  (target slate-smoke
-    :sources ("unreal/Plugins/SandboxExperiments/Source/SbxUIExperiments/Private/SlateDslSmoke/SlateDslSmokeWidget.lispb")
+
+  (module slate-smoke
+    "unreal/Plugins/SandboxExperiments/Source/SbxUIExperiments/Private/SlateDslSmoke/SlateDslSmokeWidget.lispb"
     :output-root (project-path
       "unreal/Plugins/SandboxExperiments/Source/SbxUIExperiments/Private/SlateDslSmoke/generated"))
-  (target slate-volume-heatmap
-    :sources ("unreal/Plugins/SandboxExperiments/Source/SbxUIExperiments/Private/VolumeHeatmap3D/VolumeHeatmap3DShowcase.lispb")
-    :include-directories ("unreal/Plugins/SandboxExperiments/Source/SbxUIExperiments/Private/Widgets")
+
+  (module slate-volume-heatmap
+    "unreal/Plugins/SandboxExperiments/Source/SbxUIExperiments/Private/VolumeHeatmap3D/VolumeHeatmap3DShowcase.lispb"
+    :imports (widget-patterns)
     :output-root (project-path
       "unreal/Plugins/SandboxExperiments/Source/SbxUIExperiments/Private/VolumeHeatmap3D/generated"))
-  (target slate-level-select
-    :sources ("unreal/Plugins/SpaceGame/Source/SpaceGameS7/Private/SScriptLevelSelectView.lispb")
+
+  (module slate-level-select
+    "unreal/Plugins/SpaceGame/Source/SpaceGameS7/Private/SScriptLevelSelectView.lispb"
     :output-root (project-path "unreal/Plugins/SpaceGame/Source/SpaceGameS7/Private/generated"))
-  (target slate-compile-fixture
-    :sources ("native/lispb/slate/tests/compile/widgets.lispb")
+
+  (module slate-compile-fixture "native/lispb/slate/tests/compile/widgets.lispb"
     :output-root (build-path "native/lispb/slate/compile-generated"))
 
-  (target kernel-standard
-    :sources ("native/lispb/kernel/tests/kernels.lispb")
+  (module kernel-standard "native/lispb/kernel/tests/kernels.lispb"
     :output-root (build-path "native/lispb/kernel/standard-generated"))
 
-  (target ui-glow-material
-    :sources ("unreal/Plugins/SandboxUI/Source/SandboxUI/Private/materials/UiGlowComposite.lispb")
+  (module ui-glow-material
+    "unreal/Plugins/SandboxUI/Source/SandboxUI/Private/materials/UiGlowComposite.lispb"
     :material-artifacts ((M_UiGlowComposite "UiGlowComposite.smat"))
     :output-root (project-path "unreal/Intermediate/MaterialGen"))
-  (target world-soft-target-material
-    :sources ("unreal/Plugins/SpaceGame/Source/SpaceGamePresentation/Private/materials/SoftTargetWorld.lispb")
+
+  (module world-soft-target-material
+    "unreal/Plugins/SpaceGame/Source/SpaceGamePresentation/Private/materials/SoftTargetWorld.lispb"
     :material-artifacts ((M_SoftTargetWorld "SoftTargetWorld.smat"))
     :output-root (project-path "unreal/Intermediate/MaterialGen"))
-  (target radar-display-material
-    :sources ("unreal/Plugins/SandboxExperiments/Source/SbxShadersExperiments/Private/materials/RadarDisplay.lispb")
+
+  (module radar-display-material
+    "unreal/Plugins/SandboxExperiments/Source/SbxShadersExperiments/Private/materials/RadarDisplay.lispb"
     :material-artifacts ((M_RadarDisplay "RadarDisplay.smat"))
     :output-root (project-path "unreal/Intermediate/MaterialGen"))
-  (target energy-shield-material
-    :sources ("unreal/Plugins/SandboxExperiments/Source/SbxShadersExperiments/Private/materials/EnergyShield.lispb")
+
+  (module energy-shield-material
+    "unreal/Plugins/SandboxExperiments/Source/SbxShadersExperiments/Private/materials/EnergyShield.lispb"
     :material-artifacts ((M_EnergyShield "EnergyShield.smat"))
     :output-root (project-path "unreal/Intermediate/MaterialGen"))
-  (target space-energy-field-material
-    :sources ("unreal/Plugins/SandboxExperiments/Source/SbxShadersExperiments/Private/materials/SpaceEnergyFieldDisplay.lispb")
+
+  (module space-energy-field-material
+    "unreal/Plugins/SandboxExperiments/Source/SbxShadersExperiments/Private/materials/SpaceEnergyFieldDisplay.lispb"
     :material-artifacts ((M_SpaceEnergyFieldDisplay "SpaceEnergyField.smat"))
     :output-root (project-path "unreal/Intermediate/MaterialGen"))
-  (target glowing-cross-material
-    :sources ("unreal/Source/Sandbox/materials/GlowingCross.lispb")
+
+  (module glowing-cross-material "unreal/Source/Sandbox/materials/GlowingCross.lispb"
     :material-artifacts ((M_GlowingCross "GlowingCross.smat"))
     :output-root (project-path "unreal/Intermediate/MaterialGen"))
-  (target vertex-ripple-material
-    :sources ("unreal/Plugins/SandboxExperiments/Source/SbxShadersExperiments/Private/materials/VertexRipple.lispb")
+
+  (module vertex-ripple-material
+    "unreal/Plugins/SandboxExperiments/Source/SbxShadersExperiments/Private/materials/VertexRipple.lispb"
     :material-artifacts ((M_VertexRipple "VertexRipple.smat"))
     :output-root (project-path "unreal/Intermediate/MaterialGen"))
-  (target construction-spawn-material
-    :sources ("unreal/Plugins/SandboxExperiments/Source/SbxShadersExperiments/Private/materials/ConstructionSpawn.lispb")
+
+  (module construction-spawn-material
+    "unreal/Plugins/SandboxExperiments/Source/SbxShadersExperiments/Private/materials/ConstructionSpawn.lispb"
     :material-artifacts ((M_ConstructionSpawn "ConstructionSpawn.smat"))
     :output-root (project-path "unreal/Intermediate/MaterialGen"))
-  (target planet-atmosphere-material
-    :sources ("unreal/Plugins/SandboxExperiments/Source/SbxShadersExperiments/Private/materials/PlanetAtmosphere.lispb")
+
+  (module planet-atmosphere-material
+    "unreal/Plugins/SandboxExperiments/Source/SbxShadersExperiments/Private/materials/PlanetAtmosphere.lispb"
     :material-artifacts ((M_PlanetAtmosphere "PlanetAtmosphere.smat"))
     :output-root (project-path "unreal/Intermediate/MaterialGen"))
-  (target planet-surface-material
-    :sources ("unreal/Plugins/SandboxExperiments/Source/SbxShadersExperiments/Private/materials/PlanetSurface.lispb")
+
+  (module planet-surface-material
+    "unreal/Plugins/SandboxExperiments/Source/SbxShadersExperiments/Private/materials/PlanetSurface.lispb"
     :material-artifacts ((M_PlanetSurface "PlanetSurface.smat"))
     :output-root (project-path "unreal/Intermediate/MaterialGen"))
-  (target tactical-scan-material
-    :sources ("unreal/Plugins/SandboxExperiments/Source/SbxShadersExperiments/Private/materials/TacticalScan.lispb")
+
+  (module tactical-scan-material
+    "unreal/Plugins/SandboxExperiments/Source/SbxShadersExperiments/Private/materials/TacticalScan.lispb"
     :material-artifacts ((M_TacticalScan "TacticalScan.smat"))
     :output-root (project-path "unreal/Intermediate/MaterialGen"))
-  (target celestial-analytic-material
-    :sources ("unreal/Plugins/SandboxShaders/Source/SandboxCelestials/Private/materials/CelestialAnalytic.lispb")
+
+  (module celestial-analytic-material
+    "unreal/Plugins/SandboxShaders/Source/SandboxCelestials/Private/materials/CelestialAnalytic.lispb"
     :material-artifacts ((M_CelestialAnalytic "CelestialAnalytic.smat"))
     :output-root (project-path "unreal/Intermediate/MaterialGen"))
-  (target space-dust-material
-    :sources ("unreal/Plugins/SandboxShaders/Source/SandboxShaders/Private/materials/SpaceDust.lispb")
-    :material-artifacts ((M_SpaceDust "SpaceDust.smat"))
-    :output-root (project-path "unreal/Intermediate/MaterialGen"))
 
-  (group slate-production
-    :targets (slate-core-widgets slate-ui-showcase slate-heatmap-benchmark slate-experiment-widgets
-      slate-radar slate-heatmap-rdg slate-scatter slate-smoke slate-volume-heatmap
-      slate-level-select))
-  (group committed-code :targets (compiler-models sandbox-code native-soa-fixture slate-production))
-  (group native-code :targets (compiler-models sandbox-code cpp-compile-fixture native-soa-fixture))
-  (group materials
-    :targets (ui-glow-material world-soft-target-material radar-display-material
-      energy-shield-material space-energy-field-material glowing-cross-material
-      vertex-ripple-material construction-spawn-material planet-atmosphere-material
-      planet-surface-material tactical-scan-material)))
+  (module space-dust-material
+    "unreal/Plugins/SandboxShaders/Source/SandboxShaders/Private/materials/SpaceDust.lispb"
+    :material-artifacts ((M_SpaceDust "SpaceDust.smat"))
+    :output-root (project-path "unreal/Intermediate/MaterialGen")))

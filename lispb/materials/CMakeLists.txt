@@ -8,10 +8,8 @@ function(add_material_ir name target source artifact_name artifacts_variable)
     OUTPUT "${artifact_path}"
     COMMAND "${CMAKE_COMMAND}" -E make_directory
       "${IOJ_UNREAL_PROJECT_DIR}/Intermediate/MaterialGen"
-    COMMAND "$<TARGET_FILE:lispb-executable>" generate
-      --project "${PROJECT_SOURCE_DIR}/lispb/project.lispb"
+    COMMAND "$<TARGET_FILE:lispb-executable>" "${PROJECT_SOURCE_DIR}/lispb/project.lispb" --compile "${target}"
       --build-root "${CMAKE_BINARY_DIR}"
-      --target "${target}"
       --depfile "${depfile_path}"
     DEPENDS lispb-executable "${PROJECT_SOURCE_DIR}/lispb/project.lispb" "${source_path}"
     DEPFILE "${depfile_path}"
@@ -68,20 +66,16 @@ add_material_ir("celestial analytic" celestial-analytic-material
 add_custom_target(compile-migrated-materials DEPENDS ${MIGRATED_MATERIAL_ARTIFACTS})
 
 add_custom_target(validate-ui-glow-material
-  COMMAND "$<TARGET_FILE:lispb-executable>" validate
-    --project "${PROJECT_SOURCE_DIR}/lispb/project.lispb"
+  COMMAND "$<TARGET_FILE:lispb-executable>" "${PROJECT_SOURCE_DIR}/lispb/project.lispb" --validate ui-glow-material
     --build-root "${CMAKE_BINARY_DIR}"
-    --target ui-glow-material
   DEPENDS lispb-executable
   WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}"
   USES_TERMINAL
   VERBATIM
 )
 add_custom_target(validate-world-soft-target-material
-  COMMAND "$<TARGET_FILE:lispb-executable>" validate
-    --project "${PROJECT_SOURCE_DIR}/lispb/project.lispb"
+  COMMAND "$<TARGET_FILE:lispb-executable>" "${PROJECT_SOURCE_DIR}/lispb/project.lispb" --validate world-soft-target-material
     --build-root "${CMAKE_BINARY_DIR}"
-    --target world-soft-target-material
   DEPENDS lispb-executable
   WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}"
   USES_TERMINAL

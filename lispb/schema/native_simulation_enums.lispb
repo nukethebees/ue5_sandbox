@@ -55,3 +55,6 @@
     (value OrchestratorReset :value "2" :serialized-name "orchestrator_reset")
     (value WorldEnd :value "3" :serialized-name "world_end")
     (projections (cpp))))
+
+(export native_boost_brake_state native_ship_laser_mode native_laser_firing_state
+  native_ship_trigger_mode native_run_end_reason)

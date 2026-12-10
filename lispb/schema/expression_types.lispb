@@ -30,3 +30,5 @@
     (value LatchedFalse :serialized-name "latched-false" :groups (leaf))
     (value EntityKillsReached :serialized-name "entity-kills-reached" :groups (leaf))
     (projections (cpp))))
+
+(export level_outcome expr_kind)

@@ -7,3 +7,5 @@
     (value Unknown :value "static_cast<std::uint8_t>(LifeState::Unknown)")
     (value Combat :value "static_cast<std::uint8_t>(LifeState::Combat)")
     (projections (cpp))))
+
+(export native_entity_life_state)

@@ -19,8 +19,8 @@ namespace {
 TEST(Compiler, RecompilesChangedSourcesAndRetainsProjectAndOverlays) {
     test_support::TemporaryProject files{"compiler", "recompile"};
     files.write("types.lispb", "");
-    files.write("project.lispb", R"((lispb-project :language-version 1 :project-root "."
-      (target test :types "types.lispb" :sources ("values.lispb")
+    files.write("project.lispb", R"((lispb-project :language-version 2 :project-root "."
+      (module registry "types.lispb") (module test "values.lispb" :types registry
         :output-root (project-path "generated"))))");
     files.write("values.lispb", R"((schema values :header "Values.h" (record Before
     (projections (cpp)))))");
@@ -28,7 +28,7 @@ TEST(Compiler, RecompilesChangedSourcesAndRetainsProjectAndOverlays) {
     Compiler compiler;
     auto& storage{compiler.storage()};
     auto const project{load_project(storage.syntax, files.path("project.lispb"))};
-    auto const target{*project.find_target("test")};
+    auto const target{*project.find_module("test")};
     auto const compile_text{[&] {
         auto const& output{compiler.compile(project, target, files.path("build")).compilation};
         return output.text(output.artifacts.front());
@@ -47,20 +47,20 @@ TEST(Compiler, RecompilesChangedSourcesAndRetainsProjectAndOverlays) {
                                               R"((schema values :header "Values.h" (record Unsaved
     (projections (cpp)))))"));
     EXPECT_TRUE(compile_text().contains("struct Unsaved"));
-    EXPECT_EQ(project.target_name(target), "test");
+    EXPECT_EQ(project.module_name(target), "test");
     EXPECT_FALSE(std::filesystem::exists(files.path("generated/Values.h")));
 }
 
 TEST(Compiler, RoutesExpandedDeclarationsFromOneSourceToBothOutputs) {
     test_support::TemporaryProject files{"compiler", "mixed"};
-    files.write("macros.lispb", "(defmacro keep (value) value)");
+    files.write("macros.lispb", "(defmacro keep (value) value) (export keep)");
     files.write("project.lispb", R"(
-        (include "macros.lispb")
-        (keep (lispb-project :language-version 1 :project-root "."
-          (target mixed :sources ("mixed.lispb") :output-root (project-path "generated"))))
+        (defmacro keep (value) value)
+        (keep (lispb-project :language-version 2 :project-root "."
+          (module macros "macros.lispb") (module mixed "mixed.lispb" :imports (macros) :output-root (project-path "generated"))))
     )");
     files.write("mixed.lispb", R"(
-        (include "macros.lispb")
+        (import macros keep)
         (keep (schema values :header "Values.h" (record Value (projections (cpp)))))
         (keep (material M_Test (asset "/Game/Generated/Materials/M_Test") (domain ui) (blend additive)
           (emissive '(float3 1 1 1))))
@@ -68,7 +68,7 @@ TEST(Compiler, RoutesExpandedDeclarationsFromOneSourceToBothOutputs) {
 
     Compiler compiler;
     auto project{load_project(compiler.storage().syntax, files.path("project.lispb"))};
-    auto const target{*project.find_target("mixed")};
+    auto const target{*project.find_module("mixed")};
     auto& output{compiler.compile(project, target, files.path("build"))};
     ASSERT_EQ(output.compilation.artifacts.size(), 2u);
     EXPECT_EQ(publish(output.compilation, output.publication), 0);

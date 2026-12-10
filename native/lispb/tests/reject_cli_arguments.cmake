@@ -1,6 +1,6 @@
 function(expect_rejection diagnostic)
   execute_process(
-    COMMAND "${EXECUTABLE}" generate ${ARGN}
+    COMMAND "${EXECUTABLE}" ${ARGN}
     RESULT_VARIABLE result
     OUTPUT_VARIABLE output
     ERROR_VARIABLE error
@@ -13,8 +13,8 @@ function(expect_rejection diagnostic)
   endif()
 endfunction()
 
-set(valid_arguments --project "${PROJECT_FILE}" --target sandbox-code)
+set(valid_arguments "${PROJECT_FILE}" --compile sandbox-code)
 expect_rejection("Unknown argument: --unknown" ${valid_arguments} --unknown value)
 expect_rejection("Missing value after --build-root" ${valid_arguments} --build-root)
-expect_rejection("Duplicate argument: --target" ${valid_arguments} --target sandbox-code)
-expect_rejection("Cannot open LispB source:" --project missing-project.lispb --target sandbox-code)
+expect_rejection("Duplicate argument: --build-root" ${valid_arguments} --build-root . --build-root .)
+expect_rejection("Cannot open LispB source:" missing-project.lispb --compile sandbox-code)

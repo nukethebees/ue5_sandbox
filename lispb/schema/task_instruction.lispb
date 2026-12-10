@@ -14,3 +14,5 @@
     (case MoveTo @MoveTo :value 2 :serialized-name "move-to")
     (case Jump @task_instruction_handle :value 3 :serialized-name "jump")
     (projections (cpp))))
+
+(export task_instruction)

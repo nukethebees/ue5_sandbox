@@ -45,3 +45,5 @@
     (member index @EventIndex)
     (member kind @level_event_kind)
     (projections (cpp :storage std::uint32_t))))
+
+(export level_entity_ref level_events_level_event_count level_event_kind level_event_handle)

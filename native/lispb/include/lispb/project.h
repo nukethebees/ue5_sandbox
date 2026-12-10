@@ -1,11 +1,10 @@
 #pragma once
 
 #include <codegen/sexpr/handle_range.h>
+#include <codegen/sexpr/source_span.h>
 #include <lispb/indices.h>
+#include <lispb/project_module_id.h>
 #include <lispb/rooted_path.h>
-#include <lispb/target_columns.h>
-#include <lispb/target_groups.h>
-#include <lispb/target_id.h>
 
 #include <cassert>
 #include <filesystem>
@@ -29,12 +28,12 @@ class Project {
     auto operator=(Project&&) noexcept -> Project& = default;
 
     struct Documentation {
-        TargetId target;
+        ProjectModuleId target;
         std::filesystem::path path;
         std::vector<StringId> roots;
     };
     struct MaterialOutput {
-        TargetId target;
+        ProjectModuleId target;
         StringId name;
         std::filesystem::path path;
     };
@@ -44,37 +43,31 @@ class Project {
     std::filesystem::path root;
     std::filesystem::path unreal_project_root;
     [[nodiscard]] auto strings() const -> Strings& { return *strings_; }
-    [[nodiscard]] auto find_target(std::string_view name) const -> std::optional<TargetId>;
-    [[nodiscard]] auto target_ids() const -> std::span<TargetId const> { return order_; }
-    [[nodiscard]] auto target_name(TargetId target) const -> std::string_view;
-    [[nodiscard]] auto sources(TargetId target) const -> std::vector<std::filesystem::path>;
-    [[nodiscard]] auto types(TargetId target) const -> std::filesystem::path;
-    [[nodiscard]] auto include_directories(TargetId target) const
-        -> std::vector<std::filesystem::path>;
-    [[nodiscard]] auto output_path(TargetId target) const -> RootedPath;
-    [[nodiscard]] auto expand(std::string_view name) const -> std::vector<TargetId>;
-    auto append(TargetKind kind, StringId name) -> TargetId;
-    auto append_paths(std::span<StringId const> paths) -> codegen::sexpr::HandleRange;
-    void set_sources(TargetId target, codegen::sexpr::HandleRange sources);
-    void set_types(TargetId target, StringId types);
-    void set_includes(TargetId target, codegen::sexpr::HandleRange includes);
-    void set_output(TargetId target, PathBase base, StringId path);
-    void add_group(StringId name, std::span<StringId const> members);
-    void resolve_groups();
+    [[nodiscard]] auto find_module(std::string_view name) const -> std::optional<ProjectModuleId>;
+    struct Module {
+        StringId name;
+        std::filesystem::path source;
+        codegen::sexpr::SourceSpan span;
+        codegen::sexpr::HandleRange imports;
+        StringId registry;
+        RootedPath output;
+    };
+    auto module_count() const -> std::size_t { return modules_.size(); }
+    auto module(ProjectModuleId id) const -> Module const& { return modules_[id.value]; }
+    auto module_name(ProjectModuleId id) const -> std::string_view;
+    auto output_path(ProjectModuleId id) const -> RootedPath { return module(id).output; }
+    auto imports(ProjectModuleId id) const -> std::span<ProjectModuleId const>;
+    auto closure(ProjectModuleId entry) const -> std::vector<ProjectModuleId>;
+    auto append(Module module, std::span<StringId const> imports) -> ProjectModuleId;
+    void resolve();
   private:
-    TargetColumns targets_;
-    TargetGroups groups_;
-    [[nodiscard]] auto paths(codegen::sexpr::HandleRange range) const
-        -> std::vector<std::filesystem::path>;
-    void
-        expand(TargetId target, std::vector<TargetId>& active, std::vector<TargetId>& result) const;
+    void visit(ProjectModuleId id,
+               std::vector<ProjectModuleId>& active,
+               std::vector<ProjectModuleId>& ordered) const;
     Strings* strings_;
-    std::map<StringId, TargetId> names_;
-    std::vector<TargetId> order_;
-    std::vector<StringId> paths_;
-    std::vector<StringId> cpp_types_;
-    std::vector<codegen::sexpr::HandleRange> slate_includes_;
-    std::vector<StringId> unresolved_group_members_;
+    std::vector<Module> modules_;
+    std::vector<StringId> import_names_;
+    std::vector<ProjectModuleId> edges_;
+    std::map<StringId, ProjectModuleId> names_;
 };
-
 }

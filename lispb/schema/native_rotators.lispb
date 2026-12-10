@@ -7,3 +7,5 @@
     (member pitches array float :equivalent-member pitch)
     (member yaws array float :equivalent-member yaw)
     (member rolls array float :equivalent-member roll)))
+
+(export native_rotators_3f)

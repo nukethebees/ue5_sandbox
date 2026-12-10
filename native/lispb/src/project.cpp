@@ -2,11 +2,9 @@
 
 #include <codegen/sexpr/handle_range.h>
 #include <lispb/indices.h>
+#include <lispb/project_module_id.h>
 #include <lispb/rooted_path.h>
 #include <lispb/strings.h>
-#include <lispb/target_columns.h>
-#include <lispb/target_id.h>
-#include <lispb/target_kind.h>
 
 #include <algorithm>
 #include <cassert>
@@ -24,149 +22,81 @@
 
 namespace lispb {
 
-auto Project::paths(codegen::sexpr::HandleRange const range) const
-    -> std::vector<std::filesystem::path> {
-    std::vector<std::filesystem::path> result;
-    result.reserve(range.count);
-    auto const end{range.offset + range.count};
-    for (auto index{range.offset}; index < end; ++index) {
-        result.emplace_back(strings_->view(paths_[index]));
-    }
-    return result;
-}
-auto Project::find_target(std::string_view const name) const -> std::optional<TargetId> {
-    auto const found{names_.find(strings_->find(name))};
-    if (found == names_.end() || found->second.kind() == TargetKind::group) {
+auto Project::find_module(std::string_view name) const -> std::optional<ProjectModuleId> {
+    auto found{names_.find(strings_->find(name))};
+    if (found == names_.end()) {
         return {};
     }
     return found->second;
 }
-auto Project::target_name(TargetId const target) const -> std::string_view {
-    return strings_->view(target.kind() == TargetKind::group ? groups_.names[target.index()]
-                                                             : targets_.names[target.index()]);
+auto Project::module_name(ProjectModuleId id) const -> std::string_view {
+    return strings_->view(module(id).name);
 }
-auto Project::sources(TargetId const target) const -> std::vector<std::filesystem::path> {
-    return paths(targets_.sources[target.index()]);
+auto Project::imports(ProjectModuleId id) const -> std::span<ProjectModuleId const> {
+    auto range{module(id).imports};
+    return std::span{edges_}.subspan(range.offset, range.count);
 }
-auto Project::types(TargetId const target) const -> std::filesystem::path {
-    return std::filesystem::path{strings_->view(cpp_types_[target.index()])};
-}
-auto Project::include_directories(TargetId const target) const
-    -> std::vector<std::filesystem::path> {
-    return paths(slate_includes_[target.index()]);
-}
-auto Project::output_path(TargetId const target) const -> RootedPath {
-    auto const& data{targets_};
-    return {data.output_bases[target.index()],
-            std::filesystem::path{strings_->view(data.output_paths[target.index()])}};
-}
-auto Project::append(TargetKind const kind, StringId const name) -> TargetId {
-    if (names_.contains(name)) {
+auto Project::append(Module module, std::span<StringId const> imports) -> ProjectModuleId {
+    ProjectModuleId id{static_cast<std::uint32_t>(modules_.size())};
+    if (!names_.emplace(module.name, id).second) {
         throw std::invalid_argument{
-            std::format("duplicate Lispb target or group '{}'", strings_->view(name))};
+            std::format("duplicate module '{}'", strings_->view(module.name))};
     }
-    TargetId id{static_cast<std::uint32_t>(kind) << 24};
-    auto& data{targets_};
-    assert(data.names.size() < 0x01000000u);
-    id.value |= static_cast<std::uint32_t>(data.names.size());
-    data.names.push_back(name);
-    data.sources.emplace_back();
-    data.output_paths.emplace_back();
-    data.output_bases.push_back(PathBase::project);
-    cpp_types_.emplace_back();
-    slate_includes_.emplace_back();
-    names_.emplace(name, id);
-    order_.push_back(id);
+    if (std::ranges::contains(modules_, module.source, &Module::source)) {
+        throw std::invalid_argument{
+            std::format("duplicate module file '{}'", module.source.string())};
+    }
+    module.imports = {static_cast<std::uint32_t>(import_names_.size()),
+                      static_cast<std::uint32_t>(imports.size())};
+    import_names_.append_range(imports);
+    modules_.push_back(std::move(module));
     return id;
 }
-auto Project::append_paths(std::span<StringId const> const paths) -> codegen::sexpr::HandleRange {
-    codegen::sexpr::HandleRange const range{static_cast<std::uint32_t>(paths_.size()),
-                                            static_cast<std::uint32_t>(paths.size())};
-    paths_.insert(paths_.end(), paths.begin(), paths.end());
-    return range;
-}
-void Project::set_sources(TargetId const target, codegen::sexpr::HandleRange const sources) {
-    targets_.sources[target.index()] = sources;
-}
-void Project::set_types(TargetId const target, StringId const types) {
-    cpp_types_[target.index()] = types;
-}
-void Project::set_includes(TargetId const target, codegen::sexpr::HandleRange const includes) {
-    slate_includes_[target.index()] = includes;
-}
-void Project::set_output(TargetId const target, PathBase const base, StringId const path) {
-    auto& data{targets_};
-    data.output_bases[target.index()] = base;
-    data.output_paths[target.index()] = path;
-}
-void Project::add_group(StringId const name, std::span<StringId const> const members) {
-    auto const identifier{name};
-    if (names_.contains(identifier)) {
-        throw std::invalid_argument{
-            std::format("duplicate Lispb target or group '{}'", strings_->view(name))};
-    }
-    assert(groups_.names.size() < 0x01000000u);
-    TargetId const id{static_cast<std::uint32_t>(TargetKind::group) << 24 |
-                      static_cast<std::uint32_t>(groups_.names.size())};
-    groups_.names.push_back(identifier);
-    groups_.members.push_back({static_cast<std::uint32_t>(unresolved_group_members_.size()),
-                               static_cast<std::uint32_t>(members.size())});
-    for (auto const& member : members) {
-        unresolved_group_members_.push_back(member);
-    }
-    names_.emplace(identifier, id);
-}
-void Project::resolve_groups() {
-    groups_.targets.reserve(unresolved_group_members_.size());
-    for (auto const member : unresolved_group_members_) {
-        auto const found{names_.find(member)};
-        if (found == names_.end()) {
-            throw std::invalid_argument{
-                std::format("Unknown Lispb target or group: {}", strings_->view(member))};
+void Project::resolve() {
+    for (auto const& module : modules_) {
+        for (auto name :
+             std::span{import_names_}.subspan(module.imports.offset, module.imports.count)) {
+            auto found{names_.find(name)};
+            if (found == names_.end()) {
+                throw std::invalid_argument{std::format("unknown module dependency: {} -> {}",
+                                                        strings_->view(module.name),
+                                                        strings_->view(name))};
+            }
+            edges_.push_back(found->second);
         }
-        groups_.targets.push_back(found->second);
     }
-    unresolved_group_members_.clear();
-    auto const count{groups_.names.size()};
-    for (std::size_t index{}; index < count; ++index) {
-        std::vector<TargetId> active;
-        std::vector<TargetId> result;
-        expand(TargetId{static_cast<std::uint32_t>(TargetKind::group) << 24 |
-                        static_cast<std::uint32_t>(index)},
-               active,
-               result);
+    import_names_.clear();
+    std::vector<ProjectModuleId> active;
+    std::vector<ProjectModuleId> ordered;
+    auto const count{modules_.size()};
+    for (std::uint32_t index{}; index < count; ++index) {
+        visit(ProjectModuleId{index}, active, ordered);
     }
 }
-void Project::expand(TargetId const target,
-                     std::vector<TargetId>& active,
-                     std::vector<TargetId>& result) const {
-    if (target.kind() != TargetKind::group) {
-        if (!std::ranges::contains(result, target)) {
-            result.push_back(target);
-        }
+void Project::visit(ProjectModuleId id,
+                    std::vector<ProjectModuleId>& active,
+                    std::vector<ProjectModuleId>& ordered) const {
+    if (std::ranges::contains(ordered, id)) {
         return;
     }
-    if (std::ranges::contains(active, target)) {
-        throw std::invalid_argument{
-            std::format("Lispb target group cycle at: {}", target_name(target))};
+    if (std::ranges::contains(active, id)) {
+        std::string chain;
+        for (auto member : active) {
+            chain += std::string{module_name(member)} + " -> ";
+        }
+        throw std::invalid_argument{std::format("module cycle: {}{}", chain, module_name(id))};
     }
-    active.push_back(target);
-    auto const range{groups_.members[target.index()]};
-    auto const end{range.offset + range.count};
-    for (auto index{range.offset}; index < end; ++index) {
-        expand(groups_.targets[index], active, result);
+    active.push_back(id);
+    for (auto dependency : imports(id)) {
+        visit(dependency, active, ordered);
     }
     active.pop_back();
+    ordered.push_back(id);
 }
-auto Project::expand(std::string_view const name) const -> std::vector<TargetId> {
-    auto const found{names_.find(strings_->find(name))};
-    if (found == names_.end()) {
-        throw std::invalid_argument{std::format("Unknown Lispb target or group: {}", name)};
-    }
-    std::vector<TargetId> active;
-    std::vector<TargetId> result;
-    expand(found->second, active, result);
-    return result;
+auto Project::closure(ProjectModuleId entry) const -> std::vector<ProjectModuleId> {
+    std::vector<ProjectModuleId> active;
+    std::vector<ProjectModuleId> ordered;
+    visit(entry, active, ordered);
+    return ordered;
 }
-
 }

@@ -8,7 +8,6 @@
 #include <lispb/project.h>
 #include <lispb/project_property.h>
 #include <lispb/strings.h>
-#include <lispb/target_kind.h>
 
 #include <format>
 #include <optional>
@@ -28,17 +27,6 @@ ProjectParser::ProjectParser(codegen::sexpr::Syntax& syntax)
     : syntax_{syntax}
     , parser_{syntax} {}
 
-auto ProjectParser::paths(Project& project, FormId const form, std::string_view const purpose)
-    -> codegen::sexpr::HandleRange {
-    if (!syntax_.is_list(form)) {
-        parser_.fail(form, std::format("{} must be a list", purpose));
-    }
-    std::vector<StringId> values;
-    for (auto const child : syntax_.children(form)) {
-        values.push_back(parser_.text_id(child, purpose));
-    }
-    return project.append_paths(values);
-}
 auto ProjectParser::names(FormId const form, std::string_view const purpose)
     -> std::vector<StringId> {
     if (!syntax_.is_list(form)) {
@@ -50,10 +38,7 @@ auto ProjectParser::names(FormId const form, std::string_view const purpose)
     }
     return result;
 }
-void ProjectParser::output_path(Project& project,
-                                TargetId const target,
-                                FormId const form,
-                                std::string_view const purpose) {
+auto ProjectParser::output_path(FormId form, std::string_view purpose) -> RootedPath {
     auto const base{try_parse_serialized_path_base(syntax_.head(form))};
     if (!syntax_.is_list(form) || syntax_.children(form).size() != 2 || !base) {
         parser_.fail(form,
@@ -64,7 +49,7 @@ void ProjectParser::output_path(Project& project,
     if (value.is_absolute() || value.has_root_path()) {
         parser_.fail(syntax_.child(form, 1), std::format("{} must be relative", purpose));
     }
-    project.set_output(target, *base, path_id);
+    return {*base, value};
 }
 
 auto ProjectParser::parse(codegen::sexpr::SourceFileId file,
@@ -78,10 +63,10 @@ auto ProjectParser::parse(codegen::sexpr::SourceFileId file,
 
     Fields const project_fields{parser_, syntax_.forms(forms).front(), "lispb-project", 0};
     project_fields.validate({P::language_version, P::project_root, P::unreal_project_root},
-                            {"target", "group"});
-    if (parser_.text(project_fields.required(P::language_version), "language version") != "1") {
+                            {"module"});
+    if (parser_.text(project_fields.required(P::language_version), "language version") != "2") {
         parser_.fail(project_fields.required(P::language_version),
-                     "unsupported Lispb language version; expected 1");
+                     "unsupported Lispb language version; expected 2");
     }
 
     Project project{syntax_.strings()};
@@ -98,60 +83,56 @@ auto ProjectParser::parse(codegen::sexpr::SourceFileId file,
     for (auto const declaration : project_fields.declarations()) {
         try {
             auto const head{syntax_.head(declaration)};
-            Fields const fields{parser_, declaration, head, 1};
-            auto const kind{try_parse_serialized_target_kind(head)};
-            if (kind == TargetKind::build_target) {
-                fields.validate({P::types,
-                                 P::sources,
-                                 P::output_root,
-                                 P::artifact,
-                                 P::include_directories,
-                                 P::material_artifacts});
-                auto const target{
-                    project.append(*kind, parser_.identifier(fields.positional(0), "target name"))};
-                if (auto const artifact{fields.optional(P::artifact)}) {
-
-                    if (!syntax_.is_list(*artifact) || syntax_.children(*artifact).size() != 2) {
-                        parser_.fail(
-                            *artifact,
-                            "Expected a documentation path and a list of root record tags");
-                    }
-                    auto const parts{syntax_.children(*artifact)};
-                    project.documentation.push_back({target,
-                                                     parser_.text(parts[0], "documentation path"),
-                                                     names(parts[1], "root record tags")});
-                }
-                if (auto types{fields.optional(P::types)}) {
-                    project.set_types(target, parser_.text_id(*types, "types path"));
-                }
-                if (auto includes{fields.optional(P::include_directories)}) {
-                    project.set_includes(target, paths(project, *includes, "include directories"));
-                }
-                if (auto outputs{fields.optional(P::material_artifacts)}) {
-                    if (!syntax_.is_list(*outputs)) {
-                        parser_.fail(*outputs, "expected a list of material outputs");
-                    }
-                    std::set<StringId> names;
-                    for (auto entry : syntax_.children(*outputs)) {
-                        if (syntax_.children(entry).size() != 2) {
-                            parser_.fail(entry, "expected (material-name artifact-path)");
-                        }
-                        auto const name{
-                            parser_.identifier(syntax_.child(entry, 0), "material name")};
-                        if (!names.insert(name).second) {
-                            parser_.fail(entry, "duplicate material output setting");
-                        }
-                        project.material_outputs.push_back(
-                            {target, name, parser_.text(syntax_.child(entry, 1), "artifact path")});
-                    }
-                }
-                project.set_sources(target, paths(project, fields.required(P::sources), "sources"));
-                output_path(project, target, fields.required(P::output_root), "output root");
-            } else if (kind == TargetKind::group) {
-                fields.validate({P::targets});
-                auto const name{parser_.identifier(fields.positional(0), "group name")};
-                project.add_group(name, names(fields.required(P::targets), "targets"));
+            Fields const fields{parser_, declaration, head, 2};
+            fields.validate(
+                {P::types, P::imports, P::output_root, P::artifact, P::material_artifacts});
+            auto const path{parser_.text(fields.positional(1), "module source")};
+            Project::Module module{.name = parser_.identifier(fields.positional(0), "module name"),
+                                   .source = std::filesystem::weakly_canonical(project.root / path),
+                                   .span = syntax_.span(declaration),
+                                   .output = {PathBase::project, "."}};
+            std::vector<StringId> dependencies;
+            if (auto imports{fields.optional(P::imports)}) {
+                dependencies = names(*imports, "module imports");
             }
+            if (auto registry{fields.optional(P::types)}) {
+                module.registry = parser_.identifier(*registry, "type registry module");
+                dependencies.push_back(module.registry);
+            }
+            if (auto output{fields.optional(P::output_root)}) {
+                module.output = output_path(*output, "output root");
+            }
+            auto const target{project.append(std::move(module), dependencies)};
+            if (auto const artifact{fields.optional(P::artifact)}) {
+
+                if (!syntax_.is_list(*artifact) || syntax_.children(*artifact).size() != 2) {
+                    parser_.fail(*artifact,
+                                 "Expected a documentation path and a list of root record tags");
+                }
+                auto const parts{syntax_.children(*artifact)};
+                project.documentation.push_back({target,
+                                                 parser_.text(parts[0], "documentation path"),
+                                                 names(parts[1], "root record tags")});
+            }
+            if (auto outputs{fields.optional(P::material_artifacts)}) {
+                if (!syntax_.is_list(*outputs)) {
+                    parser_.fail(*outputs, "expected a list of material outputs");
+                }
+                std::set<StringId> names;
+                for (auto entry : syntax_.children(*outputs)) {
+                    if (syntax_.children(entry).size() != 2) {
+                        parser_.fail(entry, "expected (material-name artifact-path)");
+                    }
+                    auto const name{parser_.identifier(syntax_.child(entry, 0), "material name")};
+                    if (!names.insert(name).second) {
+                        parser_.fail(entry, "duplicate material output setting");
+                    }
+                    project.material_outputs.push_back(
+                        {target, name, parser_.text(syntax_.child(entry, 1), "artifact path")});
+                }
+            }
+        } catch (std::invalid_argument const& error) {
+            parser_.fail(declaration, error.what());
         } catch (sexpr::SourceError const& error) {
             if (!first_error) {
                 first_error = error.diagnostic();
@@ -163,7 +144,7 @@ auto ProjectParser::parse(codegen::sexpr::SourceFileId file,
     }
 
     try {
-        project.resolve_groups();
+        project.resolve();
     } catch (std::invalid_argument const& error) {
         parser_.fail(syntax_.forms(forms).front(), error.what());
     }

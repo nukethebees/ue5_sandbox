@@ -27,3 +27,5 @@
     (member index @EffectPayloadIndex)
     (member kind EffectKind)
     (projections (cpp :storage std::uint32_t))))
+
+(export level_logic_handles)

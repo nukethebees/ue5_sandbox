@@ -3,6 +3,8 @@
 #include <lispb/indices.h>
 #include <lispb/signed_magnitude.h>
 
+#include <map>
+#include <optional>
 #include <span>
 #include <string_view>
 #include <vector>
@@ -22,11 +24,30 @@ struct EvaluationScope {
     EvaluationScope const* parent{};
 };
 
+enum class BindingKind : std::uint8_t { value, macro, declaration };
+struct FileBinding;
+using BindingId = Index<FileBinding>;
+enum class DefinitionState : std::uint8_t { pending, resolving, resolved };
+
+struct FileBinding {
+    BindingKind kind;
+    StringId name;
+    FormId form;
+    DefinitionState state{};
+    ValueId value{};
+};
+
 class Evaluator {
   public:
     explicit Evaluator(Syntax& syntax)
         : syntax_{syntax} {}
     void clear();
+    auto bind(SourceFileId file, StringId name, BindingKind kind, FormId form) -> BindingId;
+    void import(SourceFileId file, BindingId binding, FormId at);
+    auto lookup(SourceFileId file, StringId name) const -> std::optional<BindingId>;
+    auto binding(BindingId id) const -> FileBinding const& { return definitions_[id.value]; }
+    void set_declaration(BindingId id, FormId expanded);
+    auto resolve(BindingId id) -> ValueId;
     auto expand_target(FormId form) -> FormId;
     auto evaluate(FormId form, EvaluationScope const& scope = {}) -> ValueId;
     auto syntax_value(FormId form) -> ValueId;
@@ -42,6 +63,9 @@ class Evaluator {
     auto expand(FormId form, unsigned depth, EvaluationScope const& scope) -> FormId;
     [[noreturn]] void fail(FormId form, std::string_view message) const;
     Syntax& syntax_;
+    unsigned macro_depth_{};
+    std::vector<FileBinding> definitions_;
+    std::vector<std::map<StringId, BindingId>> scopes_;
     std::vector<ValueKind> kinds_;
     std::vector<FormId> origins_;
     std::vector<std::size_t> indices_;

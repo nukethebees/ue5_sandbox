@@ -19,3 +19,5 @@
     (member index @expression_leaf_data_index :bits 24)
     (member kind @expression_expr_kind :bits 8)
     (projections (cpp :storage std::uint32_t))))
+
+(export expression_expr_handle expression_leaf_data_handle)

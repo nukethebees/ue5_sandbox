@@ -201,3 +201,7 @@
     (value protected_ :serialized-name "protected")
     (value private_ :serialized-name "private")
     (projections (cpp))))
+
+(export compiler_expr_kind compiler_record_kind compiler_binary_operator compiler_unary_operator
+  compiler_parameter_passing compiler_node_kind compiler_integer_type compiler_function_flags
+  compiler_cpp_file_flags compiler_variable_flags compiler_symbol_binding_flags access)

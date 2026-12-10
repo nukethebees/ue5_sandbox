@@ -54,10 +54,10 @@ set(KERNEL_STANDARD_FILES
 )
 add_custom_command(
   OUTPUT ${KERNEL_STANDARD_FILES}
-  COMMAND "$<TARGET_FILE:lispb-executable>" generate
-    --project "${PROJECT_SOURCE_DIR}/lispb/project.lispb"
+  COMMAND "$<TARGET_FILE:lispb-executable>" "${PROJECT_SOURCE_DIR}/lispb/project.lispb" --compile kernel-standard
     --build-root "${CMAKE_BINARY_DIR}"
-    --target kernel-standard
+    --depfile "${CMAKE_CURRENT_BINARY_DIR}/kernel-standard.d"
+  DEPFILE "${CMAKE_CURRENT_BINARY_DIR}/kernel-standard.d"
   DEPENDS
     lispb-executable
     "${PROJECT_SOURCE_DIR}/lispb/project.lispb"

@@ -749,18 +749,15 @@ TEST_F(SourceLoaderTest, PackedDefaultsAreValidatedWithoutChangingImplicitSentin
     expect_contains_none(header, {"std::bit_cast", "RawTag"});
 }
 
-TEST_F(SourceLoaderTest, IncludedExternalScalarsRetainExternalIdentityAndEnrichPlainReferences) {
+TEST_F(SourceLoaderTest, RegisteredExternalScalarsRetainExternalIdentityAndEnrichPlainReferences) {
     files.write_root(R"((schema example :header "Example.h"
       (record Values (member x double) (member y int8) (member z std::int8_t) (member w @signed_byte)
     (projections (cpp)))))");
-    files.write("types.lispb",
-                R"((include "common/types.lispb") (include "common/./scalars.lispb"))");
-    files.write("common/types.lispb", R"((include "scalars.lispb"))");
-    files.write("common/scalars.lispb", R"(
+    files.write("types.lispb", R"(
       (type signed_byte :spelling "int8" (integer :signed true :bit-width 8))
       (type real :spelling "double" (floating-point :format ieee754-binary64)))");
     auto const registry{load_type_registry(files.ctx.storage, files.path("types.lispb"))};
-    ASSERT_EQ(registry.sources.size(), 3);
+    ASSERT_EQ(registry.sources.size(), 1);
     auto manifest{files.load()};
     auto const graph{lispb::schema::resolve_type_graph(manifest)};
     auto const registered{*graph.find_registered(graph.strings().find("signed_byte"))};
@@ -809,11 +806,10 @@ TEST_F(SourceLoaderTest, IncludedExternalScalarsRetainExternalIdentityAndEnrichP
                    files.path("types.lispb"),
                    modules,
                    true);
-    EXPECT_NE(
-        std::ranges::find(compiled.dependencies,
-                          std::filesystem::weakly_canonical(files.path("common/scalars.lispb"))),
-        compiled.dependencies.end());
-    EXPECT_EQ(compiled.dependencies.size(), 4);
+    EXPECT_NE(std::ranges::find(compiled.dependencies,
+                                std::filesystem::weakly_canonical(files.path("types.lispb"))),
+              compiled.dependencies.end());
+    EXPECT_EQ(compiled.dependencies.size(), 2);
 }
 
 TEST_F(SourceLoaderTest, ExternalIntegerDomainsDriveRepresentationsAndPackedWidths) {

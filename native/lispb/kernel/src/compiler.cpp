@@ -5,7 +5,7 @@
 
 #include <codegen/ast/cpp_ir.h>
 #include <codegen/sexpr/indices.h>
-#include <codegen/sexpr/source_expansion.h>
+#include <codegen/sexpr/reader.h>
 #include <codegen/sexpr/sources.h>
 #include <codegen/sexpr/syntax.h>
 #include <kernel_codegen/document.h>
@@ -25,10 +25,9 @@ void compile(lispb::codegen::sexpr::Syntax& syntax,
              std::span<lispb::codegen::sexpr::SourceFileId const> const inputs,
              bool const generate) {
     for (auto const input : inputs) {
-        auto const source{lispb::codegen::sexpr::expand_source(
-            syntax, input, syntax.sources().filesystem_path(input))};
-        output.dependencies.append_range(source.dependencies);
-        compile_declarations(syntax, document, cpp, output, input, source.forms, generate);
+        auto forms{lispb::codegen::sexpr::expand_source(syntax, input)};
+        output.dependencies.push_back(syntax.sources().filesystem_path(input));
+        compile_declarations(syntax, document, cpp, output, input, forms, generate);
     }
 }
 

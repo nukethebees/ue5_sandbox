@@ -1,8 +1,6 @@
 execute_process(
-  COMMAND "${SLATEC}" expand
-    --project "${PROJECT_FILE}"
+  COMMAND "${SLATEC}" "${PROJECT_FILE}" --expand slate-compile-fixture
     --build-root "${BUILD_ROOT}"
-    --target slate-compile-fixture
   RESULT_VARIABLE result
   OUTPUT_VARIABLE output
   ERROR_VARIABLE error
@@ -22,10 +20,8 @@ endif()
 foreach(extra IN ITEMS --unknown --depfile)
   set(arguments "${extra}" "unused")
   execute_process(
-    COMMAND "${SLATEC}" expand
-      --project "${PROJECT_FILE}"
-      --build-root "${BUILD_ROOT}"
-      --target slate-compile-fixture
+    COMMAND "${SLATEC}" "${PROJECT_FILE}" --expand slate-compile-fixture
+    --build-root "${BUILD_ROOT}"
       ${arguments}
     RESULT_VARIABLE result
     OUTPUT_VARIABLE output

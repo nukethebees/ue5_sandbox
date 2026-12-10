@@ -115,3 +115,5 @@
     (member galactic_core GalacticCoreSettings :initializer "")
     (member nebular_knot NebularKnotSettings :initializer "")
     (projections (cpp))))
+
+(export starfield_settings)

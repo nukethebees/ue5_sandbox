@@ -18,6 +18,7 @@ auto analyze(lispb::codegen::sexpr::Syntax& syntax,
              MaterialIR& material) -> std::vector<Diagnostic>;
 
 auto analyze_declaration(lispb::codegen::sexpr::Syntax& syntax,
+                         lispb::codegen::sexpr::SourceFileId source,
                          lispb::codegen::sexpr::FormId declaration,
                          TextureResolver resolver,
                          MaterialIR& material) -> std::vector<Diagnostic>;

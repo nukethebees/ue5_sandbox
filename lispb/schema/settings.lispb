@@ -310,7 +310,9 @@
   (setting music_volume "Music Volume"
     :category audio
     (control float-range :min 0.0 :max 1.0 :step 0.01))
-  (setting sfx_volume "SFX Volume" :category audio (control float-range :min 0.0 :max 1.0 :step 0.01))
+  (setting sfx_volume "SFX Volume"
+    :category audio
+    (control float-range :min 0.0 :max 1.0 :step 0.01))
   (setting ui_volume "UI Volume" :category audio (control float-range :min 0.0 :max 1.0 :step 0.01))
   (setting mouse_turn_sensitivity "Mouse Sensitivity"
     :tooltip "Mouse virtual-stick sensitivity multiplier. 1.0 reaches full deflection after 400 mouse counts."
@@ -350,3 +352,7 @@
     (control toggle))
 
 )
+
+(export launch_display_mode game_window_mode game_quality_level game_graphics_preset
+  game_anti_aliasing_method screen_resolution application_settings video_settings audio_settings
+  controls_settings game_settings_state game_settings)

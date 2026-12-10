@@ -1,4 +1,4 @@
-(include "common_scalars.lispb")
+(import common-scalars int8 uint8 int16 uint16 int32 uint32 int64 uint64 float double)
 
 (type expression_leaf_data_index
   :spelling "ioj::sim::LeafDataIndex"

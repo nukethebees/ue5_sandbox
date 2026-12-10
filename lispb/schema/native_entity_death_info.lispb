@@ -16,3 +16,5 @@
     (member rotations array @native_rotator_3f)
     (member teams array @native_team)
     (member ids array @native_unique_id)))
+
+(export native_entity_death_info native_entity_frame_changes)

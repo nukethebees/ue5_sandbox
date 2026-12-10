@@ -203,3 +203,6 @@
     (member presentation ioj::settings::Presentation :initializer "")
     (member starfield ioj::starfield::Settings :initializer "")
     (projections (cpp))))
+
+(export tick_settings player_sim_config capital_ship_sim_config turret_sim_config hud_settings
+  geometry_shapes entity_definitions entity_geometry settings_values)

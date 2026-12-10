@@ -6,28 +6,34 @@
 #include "lispb/rooted_path.h"
 #include <codegen/format_expansion.h>
 #include <codegen/generator.h>
+#include <codegen/schema/file_form.h>
 #include <codegen/schema/schema_version.h>
 #include <codegen/schema/top_level_form.h>
 #include <codegen/schema/type_registry.h>
+#include <codegen/sexpr/evaluator.h>
 #include <codegen/sexpr/indices.h>
 #include <codegen/sexpr/parser.h>
-#include <codegen/sexpr/source_expansion.h>
+#include <codegen/sexpr/reader.h>
+#include <codegen/sexpr/sources.h>
 #include <codegen/sexpr/syntax.h>
-#include <codegen/source_loader.h>
 #include <kernel_codegen/compiler.h>
 #include <lispb/material_compiler.h>
 #include <lispb/project.h>
+#include <lispb/project_module_id.h>
 #include <lispb/schema/record_fields.h>
 #include <lispb/schema/type_graph.h>
-#include <lispb/target_id.h>
+#include <lispb/strings.h>
 #include <lispb/temporary_string_scope.h>
 #include <material_gen/MaterialIR.h>
 #include <slate_codegen/compiler.h>
 
 #include <algorithm>
 #include <array>
+#include <cassert>
 #include <filesystem>
 #include <format>
+#include <map>
+#include <optional>
 #include <set>
 #include <stdexcept>
 #include <string>
@@ -134,8 +140,130 @@ void Compiler::reset_compilation() {
     storage_.sources.refresh();
 }
 
+namespace {
+namespace sx = codegen::sexpr;
+struct SelectedDeclaration {
+    sx::BindingId binding;
+    ProjectModuleId module;
+};
+struct EntryForms {
+    std::vector<SelectedDeclaration> declarations;
+    std::vector<SelectedDeclaration> registry;
+    std::vector<sx::SourceFileId> files;
+    std::vector<std::filesystem::path> dependencies;
+};
+
+auto evaluate_entry(sx::Syntax& syntax, Project const& project, ProjectModuleId entry)
+    -> EntryForms {
+    sx::Parser parser{syntax};
+    auto& evaluator{syntax.evaluator()};
+    std::vector<sx::HandleRange> exports(project.module_count());
+    std::vector<sx::BindingId> exported;
+    std::map<sx::BindingId, ProjectModuleId> owners;
+    EntryForms result;
+    result.files.resize(project.module_count());
+    auto registry{project.find_module(project.strings().view(project.module(entry).registry))};
+    for (auto module : project.closure(entry)) {
+        auto const& path{project.module(module).source};
+        auto display{path.lexically_relative(project.root)};
+        auto file{syntax.sources().load(path, display.generic_string())};
+        result.files[module.value] = file;
+        auto roots{sx::read_forms(syntax, file)};
+        result.dependencies.push_back(path);
+        std::vector<sx::FormId> body;
+        std::vector<sx::FormId> export_names;
+        std::vector<std::optional<sx::BindingId>> declarations;
+        std::vector<SelectedDeclaration> selected;
+        auto select = [&](sx::BindingId id) {
+            if (evaluator.binding(id).kind == sx::BindingKind::declaration &&
+                !std::ranges::contains(selected, id, &SelectedDeclaration::binding)) {
+                selected.push_back({id, owners.at(id)});
+            }
+        };
+        for (auto form : syntax.forms(roots)) {
+            auto kind{codegen::try_parse_serialized_file_form(syntax.head(form))};
+            if (kind == codegen::FileForm::export_names) {
+                export_names.append_range(syntax.children(form).subspan(1));
+            } else if (kind == codegen::FileForm::import_names) {
+                if (syntax.children(form).size() < 3) {
+                    parser.fail(form, "expected (import module name ...)");
+                }
+                auto provider{
+                    project.find_module(parser.text(syntax.child(form, 1), "import module"))};
+                if (!provider || !std::ranges::contains(project.imports(module), *provider)) {
+                    parser.fail(form, "import requires a direct manifest dependency");
+                }
+                auto range{exports[provider->value]};
+                auto names{std::span{exported}.subspan(range.offset, range.count)};
+                for (auto requested : syntax.children(form).subspan(2)) {
+                    auto name{parser.identifier(requested, "import name")};
+                    auto found{std::ranges::find_if(
+                        names, [&](auto id) { return evaluator.binding(id).name == name; })};
+                    if (found == names.end()) {
+                        parser.fail(requested,
+                                    std::format("module '{}' does not export '{}'",
+                                                project.module_name(*provider),
+                                                syntax.strings().view(name)));
+                    }
+                    evaluator.import(file, *found, requested);
+                    select(*found);
+                }
+            } else {
+                body.push_back(form);
+                if (kind == codegen::FileForm::macro || kind == codegen::FileForm::definition) {
+                    continue;
+                }
+
+                auto head{syntax.head(form)};
+                if (syntax.children(form).size() >= 2 &&
+                    (codegen::try_parse_serialized_top_level_form(head) || head == "type")) {
+                    auto name{parser.identifier(syntax.child(form, 1), "declaration name")};
+                    declarations.push_back(
+                        evaluator.bind(file, name, sx::BindingKind::declaration, form));
+                } else {
+                    declarations.emplace_back();
+                }
+            }
+        }
+        auto forms{sx::expand_forms(syntax, syntax.range(body))};
+        assert(forms.count == declarations.size());
+        for (std::size_t index{}; index < forms.count; ++index) {
+            auto form{syntax.forms(forms)[index]};
+            auto head{syntax.head(form)};
+            if ((!codegen::try_parse_serialized_top_level_form(head) && head != "type") ||
+                syntax.children(form).size() < 2) {
+                parser.fail(form, std::format("unknown top-level LispB declaration '{}'", head));
+            }
+            auto name{parser.identifier(syntax.child(form, 1), "declaration name")};
+            auto id{declarations[index]
+                        ? *declarations[index]
+                        : evaluator.bind(file, name, sx::BindingKind::declaration, form)};
+            evaluator.set_declaration(id, form);
+            owners.emplace(id, module);
+            select(id);
+        }
+        auto start{static_cast<std::uint32_t>(exported.size())};
+        for (auto form : export_names) {
+            auto id{evaluator.lookup(file, parser.identifier(form, "export name"))};
+            if (!id) {
+                parser.fail(form, "cannot export an unbound name");
+            }
+            exported.push_back(*id);
+        }
+        exports[module.value] = {start, static_cast<std::uint32_t>(exported.size()) - start};
+        if (registry == module) {
+            result.registry = selected;
+        }
+        if (module == entry) {
+            result.declarations = std::move(selected);
+        }
+    }
+    return result;
+}
+}
+
 auto Compiler::compile(Project const& project,
-                       TargetId const target,
+                       ProjectModuleId const target,
                        std::filesystem::path const& build_root,
                        CompileMode const mode) -> CompiledTarget& {
     reset_compilation();
@@ -144,93 +272,86 @@ auto Compiler::compile(Project const& project,
     auto& compilation{output_.compilation};
     auto const output{resolve(project.output_path(target), project.root, build_root)};
     compilation.dependencies.append_range(project.dependencies);
-    auto const types_path{project.types(target)};
-    if (!types_path.empty()) {
-        auto registry{codegen::load_type_registry(storage_, project.root / types_path)};
-        manifest_.types = registry.types;
-        for (auto file : registry.sources) {
-            compilation.dependencies.emplace_back(storage_.sources.path(file));
-        }
-    }
-
-    auto directories{project.include_directories(target)};
-    for (auto& directory : directories) {
-        directory = project.root / directory;
-    }
     auto& syntax{storage_.syntax};
     codegen::sexpr::Parser parser{syntax};
+    auto selected{evaluate_entry(syntax, project, target)};
+    compilation.dependencies.append_range(selected.dependencies);
+    for (auto declaration : selected.registry) {
+        auto form{syntax.evaluator().binding(declaration.binding).form};
+        auto [name,
+              type]{codegen::SchemaParser{syntax}.parse_type_definition(form, manifest_.types)};
+        if (!manifest_.types.bind(name, type)) {
+            parser.fail(form, "duplicate registry type");
+        }
+    }
     std::set<StringId> material_names;
     std::size_t declaration_count{};
-    for (auto const& input : project.sources(target)) {
-        auto path{project.root / input};
-        auto file{storage_.sources.load(path, input.filename().generic_string())};
-        auto source{codegen::sexpr::expand_source(syntax, file, path, directories)};
-        compilation.dependencies.append_range(source.dependencies);
-        for (std::uint32_t index{}; index < source.forms.count; ++index) {
-            auto form{syntax.forms(source.forms)[index]};
-            auto head{syntax.head(form)};
-            ++declaration_count;
-            auto const kind{codegen::try_parse_serialized_top_level_form(head)};
-            if (!kind) {
-                parser.fail(form, std::format("unknown top-level LispB declaration '{}'", head));
-            }
-            using enum codegen::TopLevelForm;
-            switch (*kind) {
-                case schema_module:
-                case settings_module:
-                case umbrella_module:
-                    manifest_.modules.push_back(
-                        codegen::SchemaParser{syntax}.parse_module(storage_.declarations, form));
-                    break;
-                case kernel_module:
-                    kernel_codegen::compile_declarations(syntax,
-                                                         kernel_,
-                                                         cpp_,
-                                                         compilation,
-                                                         file,
-                                                         syntax.range(std::array{form}),
-                                                         emit);
-                    break;
-                case widget_class:
-                case widget_library:
-                    slate_codegen::compile_declarations(syntax,
-                                                        slate_,
-                                                        cpp_,
-                                                        compilation,
-                                                        input.generic_string(),
-                                                        syntax.range(std::array{form}),
-                                                        emit);
-                    break;
-                case material: {
-                    if (syntax.children(form).size() < 2) {
-                        parser.fail(form, "expected material name");
-                    }
-                    auto name{parser.identifier(syntax.child(form, 1), "material name")};
-                    if (!material_names.insert(name).second) {
-                        parser.fail(form,
-                                    std::format("duplicate material declaration '{}'",
-                                                syntax.strings().view(name)));
-                    }
-                    std::filesystem::path destination{std::string{syntax.strings().view(name)} +
-                                                      ".smat"};
-                    for (auto const& artifact : project.material_outputs) {
-                        if (artifact.target == target && artifact.name == name) {
-                            destination = artifact.path;
-                        }
-                    }
-                    material_ = material_synth::MaterialIR{storage_.strings};
-                    compile_material(syntax,
-                                     file,
-                                     form,
-                                     material_,
-                                     compilation,
-                                     path,
-                                     project.unreal_project_root,
-                                     destination,
-                                     source.dependencies.size() > 1,
-                                     emit);
-                    break;
+    for (auto declaration : selected.declarations) {
+        auto const& path{project.module(declaration.module).source};
+        auto input{path.lexically_relative(project.root)};
+        auto file{selected.files[declaration.module.value]};
+        auto form{syntax.evaluator().binding(declaration.binding).form};
+        auto head{syntax.head(form)};
+        if (head == "type") {
+            continue;
+        }
+        ++declaration_count;
+        auto const kind{codegen::try_parse_serialized_top_level_form(head)};
+        if (!kind) {
+            parser.fail(form, std::format("unknown top-level LispB declaration '{}'", head));
+        }
+        using enum codegen::TopLevelForm;
+        switch (*kind) {
+            case schema_module:
+            case settings_module:
+            case umbrella_module:
+                manifest_.modules.push_back(
+                    codegen::SchemaParser{syntax}.parse_module(storage_.declarations, form));
+                break;
+            case kernel_module:
+                kernel_codegen::compile_declarations(
+                    syntax, kernel_, cpp_, compilation, file, syntax.range(std::array{form}), emit);
+                break;
+            case widget_class:
+            case widget_library:
+                slate_codegen::compile_declarations(syntax,
+                                                    slate_,
+                                                    cpp_,
+                                                    compilation,
+                                                    input.generic_string(),
+                                                    syntax.range(std::array{form}),
+                                                    emit);
+                break;
+            case material: {
+                if (syntax.children(form).size() < 2) {
+                    parser.fail(form, "expected material name");
                 }
+                auto name{parser.identifier(syntax.child(form, 1), "material name")};
+                if (!material_names.insert(name).second) {
+                    parser.fail(form,
+                                std::format("duplicate material declaration '{}'",
+                                            syntax.strings().view(name)));
+                }
+                std::filesystem::path destination{std::string{syntax.strings().view(name)} +
+                                                  ".smat"};
+                for (auto const& artifact : project.material_outputs) {
+                    if ((artifact.target == target || artifact.target == declaration.module) &&
+                        artifact.name == name) {
+                        destination = artifact.path;
+                    }
+                }
+                material_ = material_synth::MaterialIR{storage_.strings};
+                compile_material(syntax,
+                                 file,
+                                 form,
+                                 material_,
+                                 compilation,
+                                 path,
+                                 project.unreal_project_root,
+                                 destination,
+                                 !project.imports(declaration.module).empty(),
+                                 emit);
+                break;
             }
         }
     }
@@ -267,7 +388,7 @@ auto Compiler::compile(Project const& project,
 }
 
 auto Compiler::dump_material(Project const& project,
-                             TargetId const target,
+                             ProjectModuleId const target,
                              std::filesystem::path const& build_root) -> std::string {
     compile(project, target, build_root, CompileMode::validate);
     if (material_count_ != 1) {
@@ -276,24 +397,16 @@ auto Compiler::dump_material(Project const& project,
     return dump_material_ir(material_);
 }
 
-auto Compiler::expand(Project const& project, TargetId const target) -> std::string {
+auto Compiler::expand(Project const& project, ProjectModuleId const target) -> std::string {
     reset_compilation();
     TemporaryStringScope temporary_strings{storage_.strings};
-    auto directories{project.include_directories(target)};
-    for (auto& directory : directories) {
-        directory = project.root / directory;
+    auto& syntax{storage_.syntax};
+    auto selected{evaluate_entry(syntax, project, target)};
+    std::vector<codegen::sexpr::FormId> forms;
+    for (auto declaration : selected.declarations) {
+        forms.push_back(syntax.evaluator().binding(declaration.binding).form);
     }
-    std::string result;
-    for (auto const& input : project.sources(target)) {
-        auto path{project.root / input};
-        auto file{storage_.sources.load(path, input.filename().generic_string())};
-        auto source{codegen::sexpr::expand_source(storage_.syntax, file, path, directories)};
-        if (!result.empty()) {
-            result += '\n';
-        }
-        result += codegen::format_expansion(storage_.syntax, source.forms);
-    }
-    return result;
+    return codegen::format_expansion(syntax, syntax.range(forms));
 }
 
 } // namespace lispb

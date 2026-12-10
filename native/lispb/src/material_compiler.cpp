@@ -109,12 +109,13 @@ auto resolve_shader_include(ProjectResolver& resolver, std::string_view const re
 }
 
 auto analyze_material(lispb::codegen::sexpr::Syntax& syntax,
+                      lispb::codegen::sexpr::SourceFileId source,
                       lispb::codegen::sexpr::FormId const declaration,
                       ProjectResolver& resolver,
                       material_synth::MaterialIR& material)
     -> std::vector<material_synth::Diagnostic> {
     auto diagnostics{material_synth::analyze_declaration(
-        syntax, declaration, {&resolver, resolve_texture}, material)};
+        syntax, source, declaration, {&resolver, resolve_texture}, material)};
     if (!diagnostics.empty()) {
         return diagnostics;
     }
@@ -366,7 +367,7 @@ void lispb::compile_material(lispb::codegen::sexpr::Syntax& syntax,
     auto const input{fs::absolute(input_path).lexically_normal()};
     auto const project_root{fs::absolute(project_root_path).lexically_normal()};
     ProjectResolver resolver{.project_root = project_root};
-    auto const analysis{analyze_material(syntax, declaration, resolver, material)};
+    auto const analysis{analyze_material(syntax, source, declaration, resolver, material)};
     if (!analysis.empty()) {
         std::string diagnostics;
         ioj::FormatWriter write{std::back_inserter(diagnostics)};

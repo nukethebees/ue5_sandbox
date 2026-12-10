@@ -29,3 +29,5 @@
     (member pending @latch_state)
     (member cached @latch_state)
     (projections (cpp :storage std::uint8_t))))
+
+(export latch_state latch_handle latch_memory)

@@ -13,3 +13,5 @@
     (member position @native_vector_3f :initializer "")
     (member rotation ioj::ismc::Quat32 :initializer "")
     (projections (cpp))))
+
+(export sandbox_ismc_quat32 sandbox_ismc_render)

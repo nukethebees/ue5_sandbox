@@ -27,3 +27,5 @@
     :maximum 1
     :bit-width 1
     (projections (cpp :storage std::uint8_t))))
+
+(export collision_scalars)

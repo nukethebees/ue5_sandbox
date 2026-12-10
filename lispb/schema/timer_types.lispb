@@ -19,3 +19,5 @@
     (value Started)
     (value Finished)
     (projections (cpp))))
+
+(export timer_handle timer_state)

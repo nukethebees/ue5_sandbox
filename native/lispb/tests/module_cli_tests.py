@@ -1,0 +1,91 @@
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+
+EXECUTABLE = Path(sys.argv.pop(1)).resolve()
+
+
+class ModuleTests(unittest.TestCase):
+    def setUp(self):
+        directory = tempfile.TemporaryDirectory()
+        self.addCleanup(directory.cleanup)
+        self.root = Path(directory.name)
+        self.write(".clang-format", "BasedOnStyle: LLVM\n")
+
+    def write(self, name, contents):
+        (self.root / name).write_text(contents, encoding="utf-8")
+
+    def project(self, modules):
+        self.write("project.lispb", f'(lispb-project :language-version 2 :project-root "." {modules})')
+
+    def invoke(self, action, entry, *args, error=None):
+        result = subprocess.run(
+            [EXECUTABLE, "project.lispb", action, entry, *args],
+            cwd=self.root, capture_output=True, text=True,
+        )
+        self.assertEqual(result.returncode, 2 if error else 0, result.stderr)
+        if error:
+            self.assertIn(error, result.stderr)
+        return result.stdout
+
+    def test_selective_imports_and_lexical_macro_scope(self):
+        self.project('(module foo "foo" :imports (records)) (module records "records")')
+        self.write("records", """
+            (schema player :header "Player.h" (record Player (projections (cpp))))
+            (define max-players (increment base))
+            (defmacro increment (x) `(+ ,x 1))
+            (define base 3)
+            (define template '(schema example :header "Example.h" (record Example (projections (cpp)))))
+            (defmacro publish () template)
+            (defmacro helper () '(record Private (projections (cpp))))
+            (defmacro records (caller) `(schema mix :header "Mix.h" (helper) ,caller))
+            (export player max-players template publish records)
+        """)
+        self.write("foo", "(import records player max-players template)")
+        self.invoke("--compile", "foo", "--depfile", "foo.d")
+        self.assertTrue((self.root / "Player.h").is_file())
+        self.assertFalse((self.root / "Example.h").exists())
+        deps = (self.root / "foo.d").read_text()
+        for path in ["project.lispb", "records", "foo"]:
+            self.assertIn(path, deps)
+        self.write("foo", """
+            (import records publish records max-players)
+            (define template 12)
+            (defmacro helper () '(record Caller (projections (cpp))))
+            (records (helper))
+            (publish)
+            (defmacro number () `(schema counts :header "Counts.h"
+                (record Counts (member data int :count ,max-players) (projections (cpp)))))
+            (number)
+        """)
+        expansion = self.invoke("--expand", "foo")
+        for value in ["Private", "Caller", "Example.h", "4"]:
+            self.assertIn(value, expansion)
+        self.invoke("--compile", "foo")
+        self.assertTrue((self.root / "Example.h").is_file())
+        self.assertIn("4", (self.root / "Counts.h").read_text())
+        self.write("foo", "(import records base)")
+        self.invoke("--validate", "foo", error="does not export")
+
+    def test_bad_graphs_and_definitions(self):
+        self.project('(module a "a" :imports (b)) (module b "b" :imports (a))')
+        self.invoke("--validate", "a", error="a -> b -> a")
+        self.project('(module a "a" :imports (b))')
+        self.invoke("--validate", "a", error="unknown module dependency")
+        self.project('(module a "a") (module b "./a")')
+        self.invoke("--validate", "a", error="duplicate module file")
+        self.project('(module a "a") (module b "b")')
+        self.write("a", "(import b x)")
+        self.invoke("--validate", "a", error="direct manifest dependency")
+        self.write("a", "(define x y) (define y x)")
+        self.invoke("--validate", "a", error="cyclic definition")
+        self.write("a", '(schema a :header "A.h") (schema b :header "A.h")')
+        self.invoke("--compile", "a", error="uplicate")
+        self.assertFalse((self.root / "A.h").exists())
+
+
+if __name__ == "__main__":
+    unittest.main()

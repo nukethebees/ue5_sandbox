@@ -7,7 +7,7 @@
 #include <codegen/ast/cpp_ir.h>
 #include <codegen/ast/cpp_renderer.h>
 #include <codegen/format_expansion.h>
-#include <codegen/sexpr/source_expansion.h>
+#include <codegen/sexpr/reader.h>
 #include <codegen/sexpr/sources.h>
 #include <codegen/sexpr/syntax.h>
 #include <lispb/compilation.h>
@@ -32,24 +32,12 @@ void compile_sources(lispb::codegen::sexpr::Syntax& syntax,
                      SourceOptions const& options,
                      bool const emit) {
     auto const source_root{std::filesystem::absolute(options.source_root).lexically_normal()};
-    std::vector<std::filesystem::path> include_directories;
-    include_directories.reserve(options.include_directories.size());
-    for (auto const& directory : options.include_directories) {
-        include_directories.push_back(
-            (directory.is_absolute() ? directory : source_root / directory).lexically_normal());
-    }
 
     for (auto const& input : options.inputs) {
-        auto const preprocessed{lispb::codegen::sexpr::expand_source(
-            syntax,
-            syntax.sources().load(source_root / input, input.filename().generic_string()),
-            source_root / input,
-            include_directories)};
-        result.dependencies.insert(result.dependencies.end(),
-                                   preprocessed.dependencies.begin(),
-                                   preprocessed.dependencies.end());
-        compile_declarations(
-            syntax, document, ir, result, input.generic_string(), preprocessed.forms, emit);
+        auto file{syntax.sources().load(source_root / input, input.generic_string())};
+        auto forms{lispb::codegen::sexpr::expand_source(syntax, file)};
+        result.dependencies.push_back(source_root / input);
+        compile_declarations(syntax, document, ir, result, input.generic_string(), forms, emit);
     }
 }
 
@@ -83,24 +71,15 @@ void compile_declarations(lispb::codegen::sexpr::Syntax& syntax,
 auto expand_sources(lispb::codegen::sexpr::Syntax& syntax, SourceOptions const& options)
     -> std::string {
     auto const source_root{std::filesystem::absolute(options.source_root).lexically_normal()};
-    std::vector<std::filesystem::path> include_directories;
-    include_directories.reserve(options.include_directories.size());
-    for (auto const& directory : options.include_directories) {
-        include_directories.push_back(
-            (directory.is_absolute() ? directory : source_root / directory).lexically_normal());
-    }
 
     std::string result;
     for (auto const& input : options.inputs) {
-        auto const preprocessed{lispb::codegen::sexpr::expand_source(
-            syntax,
-            syntax.sources().load(source_root / input, input.filename().generic_string()),
-            source_root / input,
-            include_directories)};
+        auto file{syntax.sources().load(source_root / input, input.generic_string())};
+        auto forms{lispb::codegen::sexpr::expand_source(syntax, file)};
         if (!result.empty()) {
             result += '\n';
         }
-        result += lispb::codegen::format_expansion(syntax, preprocessed.forms);
+        result += lispb::codegen::format_expansion(syntax, forms);
     }
     return result;
 }

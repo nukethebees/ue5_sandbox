@@ -15,3 +15,5 @@
     (member entities array @native_unique_id)
     (member static_geometry_indices array @native_static_geometry_index)
     (member hits array @native_trace_hit)))
+
+(export native_line_traces native_trace_hits)

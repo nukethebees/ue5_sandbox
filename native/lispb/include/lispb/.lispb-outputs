@@ -2,4 +2,3 @@ lispb-outputs-v1
 path_base.h
 project_property.h
 schema/type_definition_kind.h
-target_kind.h

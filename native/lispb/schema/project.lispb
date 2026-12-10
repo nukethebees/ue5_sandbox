@@ -1,14 +1,3 @@
-(schema target_kind
-  :header "target_kind.h"
-  :namespace lispb
-  (enum TargetKind std::uint8_t
-    :native-api true
-    :helpers (to-serialized-string try-parse-serialized)
-    (value none :serialized-name "none")
-    (value build_target :serialized-name "target")
-    (value group :serialized-name "group")
-    (projections (cpp))))
-
 (schema path_base
   :header "path_base.h"
   :namespace lispb
@@ -29,13 +18,10 @@
     (value project_root :serialized-name "project-root")
     (value unreal_project_root :serialized-name "unreal-project-root")
     (value types :serialized-name "types")
-    (value sources :serialized-name "sources")
+    (value imports :serialized-name "imports")
     (value output_root :serialized-name "output-root")
-    (value include_directories :serialized-name "include-directories")
-    (value source :serialized-name "source")
     (value artifact :serialized-name "artifact")
     (value material_artifacts :serialized-name "material-artifacts")
-    (value targets :serialized-name "targets")
     (projections (cpp))))
 
 (schema type_definition_kind

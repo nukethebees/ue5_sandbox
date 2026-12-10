@@ -228,3 +228,5 @@
   :header "native/s7/data/lib/include/ioj/s7/record_constructors.h"
   :namespace ioj::s7
   :s7-constructors true)
+
+(export logic_payloads positional_inputs entity_spawn_definition level_inputs s7_constructors)

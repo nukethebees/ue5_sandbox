@@ -100,3 +100,6 @@
     (member locations nested @native_vectors_3f)
     (member emission_directions nested @native_vectors_3f)
     (member sources array @laser_source)))
+
+(export fighters_soa capital_ships_soa lasers_soa_spawn_requests lasers_soa_entities
+  fighter_spawn_queue_soa turrets_soa laser_hit_details)

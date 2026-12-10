@@ -2,6 +2,7 @@
 
 #include <codegen/schema/semantic_form.h>
 #include <codegen/sexpr/parser.h>
+#include <codegen/sexpr/reader.h>
 #include <codegen/sexpr/syntax.h>
 #include <lispb/strings.h>
 
@@ -15,12 +16,57 @@
 
 namespace lispb::codegen::sexpr {
 void Evaluator::clear() {
+    definitions_.clear();
+    scopes_.clear();
     kinds_.clear();
     origins_.clear();
     indices_.clear();
     integers_.clear();
     floats_.clear();
     forms_.clear();
+}
+auto Evaluator::lookup(SourceFileId file, StringId name) const -> std::optional<BindingId> {
+    if (file.value < scopes_.size()) {
+        auto const& scope{scopes_[file.value]};
+        if (auto found{scope.find(name)}; found != scope.end()) {
+            return found->second;
+        }
+    }
+    return {};
+}
+void Evaluator::import(SourceFileId file, BindingId id, FormId at) {
+    if (scopes_.size() <= file.value) {
+        scopes_.resize(file.value + 1);
+    }
+    auto name{binding(id).name};
+    auto [existing, inserted]{scopes_[file.value].emplace(name, id)};
+    if (!inserted && existing->second != id) {
+        fail(at, std::format("duplicate binding '{}'", syntax_.strings().view(name)));
+    }
+}
+auto Evaluator::bind(SourceFileId file, StringId name, BindingKind kind, FormId form) -> BindingId {
+    BindingId id{static_cast<std::uint32_t>(definitions_.size())};
+    definitions_.push_back({kind, name, form});
+    import(file, id, form);
+    return id;
+}
+void Evaluator::set_declaration(BindingId id, FormId expanded) {
+    auto& definition{definitions_[id.value]};
+    assert(definition.kind == BindingKind::declaration);
+    definition.form = expanded;
+}
+auto Evaluator::resolve(BindingId id) -> ValueId {
+    auto& definition{definitions_[id.value]};
+    if (definition.state == DefinitionState::resolving) {
+        fail(definition.form,
+             std::format("cyclic definition '{}'", syntax_.strings().view(definition.name)));
+    }
+    if (definition.state == DefinitionState::pending) {
+        definition.state = DefinitionState::resolving;
+        definition.value = evaluate(definition.form);
+        definition.state = DefinitionState::resolved;
+    }
+    return definition.value;
 }
 void Evaluator::fail(FormId form, std::string_view message) const {
     Parser{syntax_}.fail(syntax_.span(form), message);
@@ -93,6 +139,10 @@ auto Evaluator::evaluate(FormId form, EvaluationScope const& scope) -> ValueId {
                 return found->value;
             }
         }
+        if (auto id{lookup(syntax_.token_span(form).file, name)};
+            id && binding(*id).kind == BindingKind::value) {
+            return resolve(*id);
+        }
         auto digits = syntax_.text(form);
         if (digits.empty() ||
             !((digits.front() >= '0' && digits.front() <= '9') || digits.front() == '-' ||
@@ -134,6 +184,24 @@ auto Evaluator::evaluate(FormId form, EvaluationScope const& scope) -> ValueId {
     auto const count{syntax_.children(form).size()};
     auto operation = try_parse_serialized_semantic_form(head);
     if (!operation) {
+        if (!head.empty()) {
+            auto symbol{syntax_.child(form, 0)};
+            auto id{lookup(syntax_.token_span(symbol).file, syntax_.identifier(symbol))};
+            if (id && binding(*id).kind == BindingKind::macro) {
+                if (macro_depth_ >= 128) {
+                    fail(form, "recursive macro expansion or expansion limit exceeded");
+                }
+                ++macro_depth_;
+                try {
+                    auto value{evaluate(expand_expression(syntax_, form), scope)};
+                    --macro_depth_;
+                    return value;
+                } catch (...) {
+                    --macro_depth_;
+                    throw;
+                }
+            }
+        }
         fail(form, "unknown evaluation form");
     }
     switch (*operation) {

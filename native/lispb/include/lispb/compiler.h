@@ -5,8 +5,8 @@
 #include <lispb/compile_mode.h>
 #include <lispb/compiled_target.h>
 #include <lispb/compiler_storage.h>
+#include <lispb/project_module_id.h>
 #include <lispb/schema/type_graph.h>
-#include <lispb/target_id.h>
 #include <material_gen/MaterialIR.h>
 #include <slate_codegen/document.h>
 
@@ -21,14 +21,15 @@ class Compiler {
   public:
     Compiler();
 
+    auto types() const -> schema::TypeGraph const& { return types_; }
     auto storage() -> CompilerStorage& { return storage_; }
     auto compile(Project const& project,
-                 TargetId target,
+                 ProjectModuleId target,
                  std::filesystem::path const& build_root,
                  CompileMode mode = CompileMode::generate) -> CompiledTarget&;
-    auto expand(Project const& project, TargetId target) -> std::string;
+    auto expand(Project const& project, ProjectModuleId target) -> std::string;
     auto dump_material(Project const& project,
-                       TargetId target,
+                       ProjectModuleId target,
                        std::filesystem::path const& build_root) -> std::string;
   private:
     // Retain loaded sources and overlays for the next compilation.

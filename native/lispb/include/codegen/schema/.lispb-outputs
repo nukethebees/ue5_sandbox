@@ -3,6 +3,7 @@ bit_placement_flags.h
 child_occurrence_kind.h
 declaration_kind.h
 enum_ordering.h
+file_form.h
 fixed_point_form.h
 fixed_point_rounding.h
 floating_point_format.h

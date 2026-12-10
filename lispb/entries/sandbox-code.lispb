@@ -1,0 +1,67 @@
+(import native-simulation-model native_level_state native_simulation_phase
+  native_tick_player_ship_state native_collision_trace_entity_filter
+  native_fighters_navigation_records native_collision_cell_coord_bounds native_collision_grid_spec
+  native_collision_world_aabb attack_distance_band native_base_sim_config_laser_weapon_sim_config
+  native_base_sim_config_laser_sim_config native_base_sim_config_overlap_response_config
+  native_base_sim_config_fighter_sim_config native_player_physical_movement_state
+  native_player_held_controls native_player_player_flight_intent
+  native_player_flight_controller_state native_player_player_resource_state
+  native_player_player_presentation_state native_player_player_simulation_state native_laser_source
+  native_index_span native_fighter_navigation_counters native_player_input_kind
+  native_player_event_kind)
+(import native-levels native_level_camera native_campaign native_team native_levels_entity_archetype
+  s7_ast_error_code native_levels_diagnostic_code)
+(import level-inputs logic_payloads positional_inputs entity_spawn_definition level_inputs
+  s7_constructors)
+(import profile-saves score_record profile_metadata profile_snapshot profile_selection)
+(import expression-types level_outcome expr_kind)
+(import expression-handles expression_expr_handle expression_leaf_data_handle)
+(import latch-types latch_state latch_handle latch_memory)
+(import timer-types timer_handle timer_state)
+(import level-logic-handles level_logic_handles)
+(import application-work menu_destination application_work)
+(import cpu-simd-capabilities cpu_simd_capabilities)
+(import simulation-settings tick_settings player_sim_config capital_ship_sim_config
+  turret_sim_config hud_settings geometry_shapes entity_definitions entity_geometry settings_values)
+(import s7-starfield-settings starfield_settings)
+(import s7-presentation-settings spark_range_endpoints presentation_sparks presentation_space_dust
+  presentation_styles presentation_player presentation_lasers presentation_turrets
+  presentation_soft_target presentation_entity_overlay presentation_radar presentation_settings
+  hud_changes)
+(import native-traces native_line_traces native_trace_hits)
+(import native-collision native_entity_overlaps)
+(import native-entity-cell-data native_cell_coords native_entity_cell_data)
+(import native-world-aabbs native_world_aabbs)
+(import native-entity-life-state native_entity_life_state)
+(import native-direct-damage-events native_direct_damage_events)
+(import native-entity-death-info native_entity_death_info native_entity_frame_changes)
+(import native-entity-history native_entity_history)
+(import native-entity-type native_entity_type)
+(import native-simulation-enums native_boost_brake_state native_ship_laser_mode
+  native_laser_firing_state native_ship_trigger_mode native_run_end_reason)
+(import native-entity-id native_entity_id)
+(import task-instruction task_instruction)
+(import task-handles task_instruction_handle task_id)
+(import entity-instance-handle entity_instance_handle)
+(import health health)
+(import sim-tick sim_tick)
+(import level-events level_entity_ref level_events_level_event_count level_event_kind
+  level_event_handle)
+(import collision-scalars collision_scalars)
+(import query-results query_results)
+(import fighter-navigation-types fighter_navigation_types)
+(import native-vectors native_vectors_3f)
+(import native-rotators native_rotators_3f)
+(import level-definition level_runtime_events_change_points_events level_spawn_tables)
+(import batch-game fighters_soa capital_ships_soa lasers_soa_spawn_requests lasers_soa_entities
+  fighter_spawn_queue_soa turrets_soa laser_hit_details)
+(import sandbox-ismc sandbox_ismc_quat32 sandbox_ismc_render)
+(import facades player_phase_interface lasers_phase_interface capital_ships_phase_interface
+  capital_ships_spawn_interface fighters_phase_interface turrets_phase_interface
+  turrets_spawn_interface)
+(import player-input physical_button_state game_input_actions physical_key flight_mapping
+  input_modifiers player_host_actions input_command window_input_events physical_event_kind
+  physical_input_tables)
+(import settings launch_display_mode game_window_mode game_quality_level game_graphics_preset
+  game_anti_aliasing_method screen_resolution application_settings video_settings audio_settings
+  controls_settings game_settings_state game_settings)

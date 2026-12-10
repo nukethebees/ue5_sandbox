@@ -1,4 +1,4 @@
-(include "Experiments/Patterns.lispb")
+(import widget-patterns image-builder benchmark-output)
 
 (widget-class UHeatmapRDGShowcase
   (function BuildSizeButton

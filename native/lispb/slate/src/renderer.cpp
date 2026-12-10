@@ -70,6 +70,7 @@ class Renderer {
 
     auto lower(std::string_view const source_path, DeclarationId const declaration)
         -> lispb::codegen::CppFileId {
+        source_directory_ = std::filesystem::path{source_path}.parent_path();
         auto const index{declaration.value};
         auto const owner{text(document_.declarations.names[index])};
         auto const separator{owner.rfind("::")};
@@ -125,7 +126,9 @@ class Renderer {
 
     auto source_line(SourceSpan const span) -> lispb::codegen::NodeId {
         auto const location{sources_.location(span)};
-        return ir_.line_directive(location.line, location.path);
+        auto const path{std::filesystem::path{location.path}.lexically_relative(source_directory_)};
+        return ir_.line_directive(location.line,
+                                  path.empty() ? location.path : path.generic_string());
     }
 
     auto render_function(FunctionId const function, bool const library) -> lispb::codegen::NodeId {
@@ -353,6 +356,7 @@ class Renderer {
         }
     }
 
+    std::filesystem::path source_directory_;
     lispb::codegen::sexpr::Sources const& sources_;
     Document const& document_;
     lispb::codegen::CppIR& ir_;

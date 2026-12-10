@@ -443,3 +443,5 @@
       (method init_list "Expr"
         (parameter elements "std::initializer_list<Syntax>")
         (parameter type "CppTypeId")))))
+
+(export cpp_ir_builder)

@@ -133,3 +133,6 @@
     (value UnavailableLevel)
     (value UnlockCycle)
     (projections (cpp))))
+
+(export native_level_camera native_campaign native_team native_levels_entity_archetype
+  s7_ast_error_code native_levels_diagnostic_code)

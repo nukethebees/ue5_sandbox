@@ -9,7 +9,6 @@
 #include <codegen/sexpr/parser.h>
 #include <codegen/sexpr/reader.h>
 #include <codegen/sexpr/source_error.h>
-#include <codegen/sexpr/source_expansion.h>
 #include <codegen/sexpr/source_span.h>
 #include <codegen/sexpr/sources.h>
 #include <codegen/sexpr/syntax.h>
@@ -36,13 +35,11 @@ auto load_type_registry(lispb::CompilerStorage& storage, std::filesystem::path c
     sexpr::Parser parser{syntax};
     LoadedTypeRegistry result{.types = TypeRegistry{storage.registered_types}, .sources = {}};
     auto const file{storage.sources.load(std::filesystem::weakly_canonical(root))};
-    auto source{sexpr::expand_source(syntax, file, root, {}, sexpr::IncludeContents::declarations)};
-    for (auto const& dependency : source.dependencies) {
-        result.sources.push_back(storage.sources.load(dependency));
-    }
+    auto forms{sexpr::expand_source(syntax, file)};
+    result.sources.push_back(file);
     SchemaParser schema{syntax};
-    for (std::uint32_t index{}; index < source.forms.count; ++index) {
-        auto form{syntax.forms(source.forms)[index]};
+    for (std::uint32_t index{}; index < forms.count; ++index) {
+        auto form{syntax.forms(forms)[index]};
         auto [name, type]{schema.parse_type_definition(form, result.types)};
         if (!result.types.bind(name, type)) {
             parser.fail(form,
@@ -57,8 +54,7 @@ auto parse_module_source(lispb::CompilerStorage& storage, sexpr::SourceFileId co
     auto& syntax{storage.syntax};
     SchemaParser parser{syntax};
     std::vector<ModuleHandle> result;
-    auto const forms{
-        sexpr::expand_source(syntax, file, storage.sources.filesystem_path(file)).forms};
+    auto const forms{sexpr::expand_source(syntax, file)};
     std::optional<DiagnosticId> first_error;
     for (std::uint32_t index{}; index < forms.count; ++index) {
         auto const form{syntax.forms(forms)[index]};

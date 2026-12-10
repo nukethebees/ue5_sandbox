@@ -9,3 +9,5 @@
     (member index @EntityIndex)
     (member entity_type @native_entity_type :bits 8)
     (projections (cpp :storage std::uint32_t))))
+
+(export native_entity_id)

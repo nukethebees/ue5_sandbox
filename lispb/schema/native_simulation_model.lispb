@@ -360,3 +360,15 @@
     (value BoostStopped)
     (value ShotFired)
     (projections (cpp))))
+
+(export native_level_state native_simulation_phase native_tick_player_ship_state
+  native_collision_trace_entity_filter native_fighters_navigation_records
+  native_collision_cell_coord_bounds native_collision_grid_spec native_collision_world_aabb
+  attack_distance_band native_base_sim_config_laser_weapon_sim_config
+  native_base_sim_config_laser_sim_config native_base_sim_config_overlap_response_config
+  native_base_sim_config_fighter_sim_config native_player_physical_movement_state
+  native_player_held_controls native_player_player_flight_intent
+  native_player_flight_controller_state native_player_player_resource_state
+  native_player_player_presentation_state native_player_player_simulation_state native_laser_source
+  native_index_span native_fighter_navigation_counters native_player_input_kind
+  native_player_event_kind)

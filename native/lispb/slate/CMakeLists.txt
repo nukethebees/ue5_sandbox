@@ -42,10 +42,10 @@ set(SLATE_COMPILE_HEADERS
 )
 add_custom_command(
   OUTPUT ${SLATE_COMPILE_HEADERS}
-  COMMAND "$<TARGET_FILE:lispb-executable>" generate
-    --project "${PROJECT_SOURCE_DIR}/lispb/project.lispb"
+  COMMAND "$<TARGET_FILE:lispb-executable>" "${PROJECT_SOURCE_DIR}/lispb/project.lispb" --compile slate-compile-fixture
     --build-root "${CMAKE_BINARY_DIR}"
-    --target slate-compile-fixture
+    --depfile "${CMAKE_CURRENT_BINARY_DIR}/slate-compile-fixture.d"
+  DEPFILE "${CMAKE_CURRENT_BINARY_DIR}/slate-compile-fixture.d"
   DEPENDS lispb-executable
     "${PROJECT_SOURCE_DIR}/lispb/project.lispb"
     "${SLATE_COMPILE_FIXTURE}/widgets.lispb"
@@ -74,5 +74,9 @@ add_test(NAME SlateExpandCli
 )
 set_tests_properties(SlateExpandCli PROPERTIES LABELS "unit;all;native;codegen")
 
-lispb_add_manifest_target(generate-slate-code generate slate-production)
-lispb_add_manifest_target(check-generated-slate-code check slate-production)
+lispb_add_manifest_target(generate-slate-code compile
+  slate-core-widgets slate-ui-showcase slate-heatmap-benchmark slate-experiment-widgets slate-radar slate-heatmap-rdg slate-scatter slate-smoke slate-volume-heatmap slate-level-select
+)
+lispb_add_manifest_target(check-generated-slate-code check
+  slate-core-widgets slate-ui-showcase slate-heatmap-benchmark slate-experiment-widgets slate-radar slate-heatmap-rdg slate-scatter slate-smoke slate-volume-heatmap slate-level-select
+)

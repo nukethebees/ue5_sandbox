@@ -17,3 +17,5 @@
     (member min_cells nested @native_cell_coords)
     (member max_cells nested @native_cell_coords)
     (member entity_ids array @native_unique_id)))
+
+(export native_cell_coords native_entity_cell_data)

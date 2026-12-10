@@ -26,3 +26,5 @@
     (member amx_int8 bool :bits 1)
     (member amx_fp16 bool :bits 1)
     (projections (cpp :storage std::uint32_t))))
+
+(export cpu_simd_capabilities)

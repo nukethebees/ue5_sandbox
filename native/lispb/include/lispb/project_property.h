@@ -13,19 +13,16 @@
 namespace lispb {
 using ProjectPropertyUnderlying = std::uint8_t;
 
-// Logical bit width: 4.
+// Logical bit width: 3.
 enum class ProjectProperty : ProjectPropertyUnderlying {
     language_version,
     project_root,
     unreal_project_root,
     types,
-    sources,
+    imports,
     output_root,
-    include_directories,
-    source,
     artifact,
     material_artifacts,
-    targets,
 };
 
 using ioj::to_serialized_string;
@@ -36,15 +33,15 @@ namespace ioj {
 template <>
 inline constexpr MinMax<lispb::ProjectProperty> enum_range<lispb::ProjectProperty>{
     lispb::ProjectProperty::language_version,
-    lispb::ProjectProperty::targets,
+    lispb::ProjectProperty::material_artifacts,
 };
 
 template <>
 inline constexpr auto enum_strings<lispb::ProjectProperty, Serialized>{
     PackedStrings{
-        "language-version\000project-root\000unreal-project-root\000types\000sources\000output-"
-        "root\000include-directories\000source\000artifact\000material-artifacts\000targets",
-        std::array<std::uint8_t, 12>{0, 17, 30, 50, 56, 64, 76, 96, 103, 112, 131, 139},
+        "language-version\000project-root\000unreal-project-root\000types\000imports\000output-"
+        "root\000artifact\000material-artifacts",
+        std::array<std::uint8_t, 9>{0, 17, 30, 50, 56, 64, 76, 85, 104},
     },
 };
 } // namespace ioj

@@ -13,3 +13,5 @@
       :IsReadOnly true
       :Text (loc ,context "BenchmarkInstructions"
         "Results appear here. The CLI writes the same stages to CSV."))))
+
+(export image-builder square-preview benchmark-output)

@@ -277,3 +277,7 @@
       (parameter spawns (type-ref @turret_spawn_view :suffix " const"))
       (parameter context (type-ref @spawn_context :suffix " const"))
       (parameter changes "EntityFrameChanges&"))))
+
+(export player_phase_interface lasers_phase_interface capital_ships_phase_interface
+  capital_ships_spawn_interface fighters_phase_interface turrets_phase_interface
+  turrets_spawn_interface)

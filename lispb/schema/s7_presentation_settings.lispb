@@ -285,3 +285,7 @@
     (member player_status bool :bits 1)
     (member player_flight bool :bits 1)
     (projections (cpp :storage std::uint8_t))))
+
+(export spark_range_endpoints presentation_sparks presentation_space_dust presentation_styles
+  presentation_player presentation_lasers presentation_turrets presentation_soft_target
+  presentation_entity_overlay presentation_radar presentation_settings hud_changes)

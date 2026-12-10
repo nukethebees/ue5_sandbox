@@ -1,4 +1,4 @@
-(include "Experiments/Patterns.lispb")
+(import widget-patterns image-builder square-preview benchmark-output)
 
 (widget-class UScatter3DShowcase
   (function BuildScatterWidget (params) (SScatter3DWidget))

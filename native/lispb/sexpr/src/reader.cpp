@@ -6,6 +6,10 @@
 
 namespace lispb::codegen::sexpr {
 
+auto expand_source(Syntax& syntax, SourceFileId file) -> HandleRange {
+    return expand_forms(syntax, read_forms(syntax, file));
+}
+
 auto read_forms(Syntax& syntax, SourceFileId const file) -> HandleRange {
     if (auto const cached{syntax.cached_forms(file)}; cached.has_value()) {
         return *cached;

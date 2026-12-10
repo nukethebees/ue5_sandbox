@@ -4,8 +4,8 @@
 
 #include <codegen/sexpr/evaluator.h>
 #include <codegen/sexpr/indices.h>
+#include <codegen/sexpr/reader.h>
 #include <codegen/sexpr/source_error.h>
-#include <codegen/sexpr/source_expansion.h>
 #include <codegen/sexpr/source_span.h>
 #include <codegen/sexpr/sources.h>
 #include <codegen/sexpr/syntax.h>
@@ -43,6 +43,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <exception>
+#include <filesystem>
 #include <format>
 #include <limits>
 #include <optional>
@@ -129,9 +130,7 @@ class Analyzer {
     auto run() -> std::vector<Diagnostic> {
         lispb::codegen::sexpr::HandleRange forms;
         try {
-            forms = lispb::codegen::sexpr::expand_source(
-                        syntax_, source_, syntax_.sources().filesystem_path(source_))
-                        .forms;
+            forms = lispb::codegen::sexpr::expand_source(syntax_, source_);
         } catch (lispb::codegen::sexpr::SourceError const&) {
             return collect_diagnostics();
         } catch (std::exception const& error) {
@@ -176,9 +175,20 @@ class Analyzer {
 
     auto material_span(ParserSourceSpan const& span) -> SourceSpan {
         auto const location{syntax_.sources().location(span)};
+        if (span.file.value >= span_paths_.size()) {
+            span_paths_.resize(span.file.value + 1);
+        }
+        auto& path{span_paths_[span.file.value]};
+        if (!path.value) {
+            auto directory{syntax_.sources().filesystem_path(source_).parent_path()};
+            auto relative{
+                syntax_.sources().filesystem_path(span.file).lexically_relative(directory)};
+            path = relative.empty() ? syntax_.sources().path_id(span.file)
+                                    : material_.intern(relative.generic_string());
+        }
         return {location.line,
                 location.column,
-                syntax_.sources().path_id(span.file),
+                path,
                 material_.intern(syntax_.sources().expansion_text(span))};
     }
 
@@ -1170,6 +1180,7 @@ class Analyzer {
     MaterialIR& material_;
     std::unordered_map<lispb::StringId, NodeHandle> symbols_;
     std::size_t diagnostic_begin_;
+    std::vector<lispb::StringId> span_paths_;
 };
 
 }
@@ -1182,11 +1193,11 @@ auto analyze(lispb::codegen::sexpr::Syntax& syntax,
 }
 
 auto analyze_declaration(lispb::codegen::sexpr::Syntax& syntax,
+                         lispb::codegen::sexpr::SourceFileId source,
                          lispb::codegen::sexpr::FormId declaration,
                          TextureResolver resolver,
                          MaterialIR& material) -> std::vector<Diagnostic> {
-    return Analyzer{syntax, syntax.span(declaration).file, resolver, material}.analyze_declaration(
-        declaration);
+    return Analyzer{syntax, source, resolver, material}.analyze_declaration(declaration);
 }
 
 }

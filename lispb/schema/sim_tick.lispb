@@ -7,3 +7,5 @@
     :maximum 18446744073709551615
     :bit-width 64
     (projections (cpp :storage std::uint64_t))))
+
+(export sim_tick)

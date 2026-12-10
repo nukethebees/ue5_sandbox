@@ -60,3 +60,5 @@
     (member version std::uint32_t :initializer "ioj::profiles::save_version")
     (member active_profile_id @nonempty_string :required true)
     (projections (cpp))))
+
+(export score_record profile_metadata profile_snapshot profile_selection)

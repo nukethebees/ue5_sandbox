@@ -266,21 +266,22 @@ set(CODEGEN_COMPILE_FIXTURE_SOURCES
   "${CODEGEN_COMPILE_FIXTURE_OUTPUT}/PlainEnums.cpp"
 )
 
-function(lispb_add_manifest_target target operation manifest_target)
+function(lispb_add_manifest_target target operation)
+  set(commands)
+  foreach(entry IN LISTS ARGN)
+    list(APPEND commands COMMAND "$<TARGET_FILE:lispb-executable>" "${PROJECT_SOURCE_DIR}/lispb/project.lispb"
+      --${operation} ${entry} --build-root "${CMAKE_BINARY_DIR}")
+  endforeach()
   add_custom_target(${target}
-    COMMAND "$<TARGET_FILE:lispb-executable>" ${operation}
-      --project "${PROJECT_SOURCE_DIR}/lispb/project.lispb"
-      --build-root "${CMAKE_BINARY_DIR}"
-      --target ${manifest_target}
+    ${commands}
     DEPENDS lispb-executable
     WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}"
-    COMMENT "Lispb ${operation} ${manifest_target}"
     USES_TERMINAL
     VERBATIM
   )
 endfunction()
 
-lispb_add_manifest_target(generate-codegen-compile-fixture generate cpp-compile-fixture)
+lispb_add_manifest_target(generate-codegen-compile-fixture compile cpp-compile-fixture)
 lispb_add_manifest_target(check-generated-codegen-compile-fixture check cpp-compile-fixture)
 
 add_library(codegen-generated-compile-fixture OBJECT)
@@ -380,7 +381,11 @@ add_test(NAME LispBSourceFormatter
   COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/source_formatter_tests.py"
     "$<TARGET_FILE:lispb-executable>"
 )
-set_tests_properties(LispBSourceFormatter PROPERTIES LABELS "unit;native;codegen")
+add_test(NAME LispBModules
+  COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/module_cli_tests.py"
+    "$<TARGET_FILE:lispb-executable>"
+)
+set_tests_properties(LispBModules LispBSourceFormatter PROPERTIES LABELS "unit;native;codegen")
 set_tests_properties(codegen-tests PROPERTIES LABELS "unit;all;native;codegen")
 add_test(NAME codegen-generated-tests COMMAND codegen-generated-tests)
 set_tests_properties(codegen-generated-tests PROPERTIES LABELS "unit;all;native;codegen")
@@ -464,8 +469,12 @@ set_tests_properties(CodegenCliRejectsInvalidArguments PROPERTIES
   LABELS "unit;all;native;codegen"
 )
 
-lispb_add_manifest_target(generate-code generate native-code)
-lispb_add_manifest_target(check-generated-code check native-code)
+lispb_add_manifest_target(generate-code compile
+  compiler-ir compiler-schema project-schema slate-schema kernel-schema material-schema sandbox-code cpp-compile-fixture native-soa-fixture
+)
+lispb_add_manifest_target(check-generated-code check
+  compiler-ir compiler-schema project-schema slate-schema kernel-schema material-schema sandbox-code cpp-compile-fixture native-soa-fixture
+)
 
 add_subdirectory(slate)
 add_subdirectory(kernel)

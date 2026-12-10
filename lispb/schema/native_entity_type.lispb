@@ -24,3 +24,5 @@
       :serialized-name "capital_ship_fighter"
       :groups (damageable))
     (projections (cpp))))
+
+(export native_entity_type)

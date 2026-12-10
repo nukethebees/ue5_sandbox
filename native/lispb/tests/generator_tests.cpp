@@ -363,7 +363,7 @@ TEST(Generator, CommittedProductionFilesAreCurrent) {
         std::filesystem::path{IOJ_CODEGEN_SOURCE_DIR}.parent_path().parent_path()};
     auto const project{
         load_project(compiler.storage().syntax, project_root / "lispb/project.lispb")};
-    auto& compiled{compiler.compile(project, *project.find_target("sandbox-code"), project_root)};
+    auto& compiled{compiler.compile(project, *project.find_module("sandbox-code"), project_root)};
     compiled.publication.check_only = true;
     EXPECT_EQ(publish(compiled.compilation, compiled.publication), 0);
 }

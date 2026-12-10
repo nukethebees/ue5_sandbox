@@ -1,3 +1,4 @@
+#include <codegen/schema/file_form.h>
 #include <codegen/schema/semantic_form.h>
 #include <codegen/schema/top_level_form.h>
 #include <codegen/sexpr/parser.h>
@@ -30,19 +31,37 @@ class Expander {
         : syntax_{syntax}
         , parser_{syntax} {}
 
+    auto expression(FormId form) -> FormId { return expand(form, 0, {}); }
+
     auto run(HandleRange roots) -> HandleRange {
         std::vector<FormId> output;
+        std::vector<BindingId> values;
+        auto& evaluator{syntax_.evaluator()};
         for (auto form : syntax_.forms(roots)) {
-            if (syntax_.head(form) == "defmacro") {
-                define(form);
+            auto kind{try_parse_serialized_file_form(syntax_.head(form))};
+            if (kind == FileForm::macro || kind == FileForm::definition) {
+                if (syntax_.children(form).size() != (kind == FileForm::definition ? 3u : 4u) ||
+                    syntax_.kind(syntax_.child(form, 1)) != TokenKind::atom) {
+                    parser_.fail(form, "invalid binding declaration");
+                }
+                auto name{syntax_.identifier(syntax_.child(form, 1))};
+                auto file{syntax_.token_span(form).file};
+                if (kind == FileForm::definition) {
+                    values.push_back(
+                        evaluator.bind(file, name, BindingKind::value, syntax_.child(form, 2)));
+                } else {
+                    evaluator.bind(file, name, BindingKind::macro, form);
+                    define(form);
+                }
             } else {
                 output.push_back(form);
             }
         }
+        for (auto id : values) {
+            evaluator.resolve(id);
+        }
         for (auto& form : output) {
-            if (syntax_.head(form) != "include") {
-                form = expand(form, 0, {});
-            }
+            form = expand(form, 0, {});
         }
         return syntax_.range(output);
     }
@@ -56,14 +75,11 @@ class Expander {
         auto const spelling{syntax_.text(syntax_.child(form, 1))};
         if (!is_name(spelling) || try_parse_serialized_semantic_form(spelling) ||
             try_parse_serialized_top_level_form(spelling) || spelling == "include" ||
-            spelling == "defmacro" || spelling == "lispb-project") {
+            try_parse_serialized_file_form(spelling) || spelling == "lispb-project") {
             parser_.fail(
                 form, "macro name must start with a lowercase letter and not name a built-in form");
         }
-        auto name{syntax_.identifier(syntax_.child(form, 1))};
-        if (!names_.emplace(name, bodies_.size()).second) {
-            parser_.fail(form, "duplicate macro");
-        }
+        names_.emplace(form, bodies_.size());
         auto parameters{syntax_.children(syntax_.child(form, 2))};
         auto begin{parameter_names_.size()};
         StringId rest{};
@@ -107,20 +123,29 @@ class Expander {
         if (head == "unquote" || head == "unquote-splicing") {
             parser_.fail(form, "unquote outside quasiquote");
         }
-        if (head == "defmacro" || head == "include") {
-            parser_.fail(form, "include and defmacro must be top-level source declarations");
+        if (try_parse_serialized_file_form(head) || head == "include") {
+            parser_.fail(form,
+                         "unexpected binding form; define, defmacro, import and export are "
+                         "top-level source declarations");
         }
         auto count{syntax_.children(form).size()};
         auto name{head.empty() ? StringId{} : syntax_.identifier(syntax_.child(form, 0))};
-        if (auto found{names_.find(name)}; found != names_.end()) {
-            auto index{found->second};
+        auto& evaluator{syntax_.evaluator()};
+        auto id{head.empty()
+                    ? std::optional<BindingId>{}
+                    : evaluator.lookup(syntax_.token_span(syntax_.child(form, 0)).file, name)};
+        if (id && evaluator.binding(*id).kind == BindingKind::macro) {
+            auto definition{evaluator.binding(*id).form};
+            if (!names_.contains(definition)) {
+                define(definition);
+            }
+            auto index{names_.at(definition)};
             auto parameters{parameters_[index]};
             if (count <= parameters.count ||
                 (!rest_[index].value && count != parameters.count + 1)) {
                 parser_.fail(
                     form, std::format("macro '{}' expects {} arguments", head, parameters.count));
             }
-            auto& evaluator{syntax_.evaluator()};
             std::vector<Binding> bindings;
             for (std::uint32_t i{}; i < parameters.count; ++i) {
                 bindings.push_back({parameter_names_[parameters.offset + i],
@@ -176,13 +201,17 @@ class Expander {
     }
     Syntax& syntax_;
     Parser parser_;
-    std::unordered_map<StringId, std::size_t> names_;
+    std::unordered_map<FormId, std::size_t> names_;
     std::vector<FormId> bodies_;
     std::vector<HandleRange> parameters_;
     std::vector<StringId> parameter_names_;
     std::vector<StringId> rest_;
     std::size_t steps_{};
 };
+}
+
+auto expand_expression(Syntax& syntax, FormId form) -> FormId {
+    return Expander{syntax}.expression(form);
 }
 
 auto expand_forms(Syntax& syntax, HandleRange roots) -> HandleRange {

@@ -2,7 +2,7 @@
 
 #include <codegen/sexpr/handle_range.h>
 #include <codegen/sexpr/parser.h>
-#include <lispb/target_id.h>
+#include <lispb/rooted_path.h>
 
 #include <filesystem>
 #include <string_view>
@@ -18,13 +18,8 @@ class ProjectParser {
                codegen::sexpr::HandleRange forms,
                std::filesystem::path const& project_path) -> Project;
   private:
-    auto paths(Project& project, codegen::sexpr::FormId form, std::string_view purpose)
-        -> codegen::sexpr::HandleRange;
     auto names(codegen::sexpr::FormId form, std::string_view purpose) -> std::vector<StringId>;
-    void output_path(Project& project,
-                     TargetId target,
-                     codegen::sexpr::FormId form,
-                     std::string_view purpose);
+    auto output_path(codegen::sexpr::FormId form, std::string_view purpose) -> RootedPath;
     codegen::sexpr::Syntax& syntax_;
     codegen::sexpr::Parser parser_;
 };

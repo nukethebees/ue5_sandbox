@@ -7,3 +7,5 @@
     :maximum 2147483647
     :bit-width 32
     (projections (cpp :storage std::uint32_t))))
+
+(export health)

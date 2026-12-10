@@ -60,3 +60,5 @@
     (case CloseSettingsPrompt @menu_destination/SettingsPromptResult)
     (case Navigate @menu_destination/MenuDestination)
     (projections (cpp))))
+
+(export menu_destination application_work)

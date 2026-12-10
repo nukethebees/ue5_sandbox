@@ -23,3 +23,5 @@
     (member health_state @QuantisedHealth)
     (reserved future :bits 9)
     (projections (cpp :storage std::uint32_t))))
+
+(export entity_instance_handle)

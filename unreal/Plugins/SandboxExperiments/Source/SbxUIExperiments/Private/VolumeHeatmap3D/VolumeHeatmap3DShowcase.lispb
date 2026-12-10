@@ -1,4 +1,4 @@
-(include "Experiments/Patterns.lispb")
+(import widget-patterns image-builder square-preview benchmark-output)
 
 (widget-class UVolumeHeatmap3DShowcase
   (function BuildVolumeWidget (params) (SVolumeHeatmap3DWidget))

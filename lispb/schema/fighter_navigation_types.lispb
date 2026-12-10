@@ -33,3 +33,5 @@
     (code DirectMovement :value -1 :sentinel true)
     (code StopMovement :value -2 :sentinel true)
     (projections (cpp :storage std::uint8_t))))
+
+(export fighter_navigation_types)

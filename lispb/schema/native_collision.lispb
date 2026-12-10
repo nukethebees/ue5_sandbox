@@ -7,3 +7,5 @@
   (struct EntityStaticOverlaps
     (member entities array @native_unique_id)
     (member static_geometry_indices array @native_static_geometry_index)))
+
+(export native_entity_overlaps)

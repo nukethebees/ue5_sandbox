@@ -4,3 +4,5 @@
   (struct WorldAABBs
     (member min_points nested @native_vectors_3f)
     (member max_points nested @native_vectors_3f)))
+
+(export native_world_aabbs)

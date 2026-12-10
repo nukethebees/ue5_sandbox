@@ -404,6 +404,18 @@
     (value let_binding :serialized-name "let")
     (value gensym :serialized-name "gensym")))
 
+(schema file_form
+  :header "file_form.h"
+  :namespace lispb::codegen
+  (enum FileForm std::uint8_t
+    :native-api true
+    :helpers (try-parse-serialized)
+    (value definition :serialized-name "define")
+    (value macro :serialized-name "defmacro")
+    (value import_names :serialized-name "import")
+    (value export_names :serialized-name "export")
+    (projections (cpp))))
+
 (schema top_level_form
   :header "top_level_form.h"
   :namespace lispb::codegen

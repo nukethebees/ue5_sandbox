@@ -23,7 +23,9 @@ flowchart LR
     Model --> Lowering --> IR[Target IR] --> Emission
 ```
 
-A project target lists sources and an output root. A source may mix schema modules, widgets, kernels and materials. The compiler retains the parsed forms for formatting and diagnostics. It collects macro definitions from the source and its includes, then dispatches each expanded top-level declaration to its semantic handler. The same expansion phase runs before project target discovery.
+Run `lispb lispb/project.lispb --compile sandbox-code` to compile an entry module. The manifest registers each source file once and lists its direct dependencies in `:imports`. A file introduces names from a dependency with `(import provider name ...)`. Use `(export name ...)` to expose local or imported names. An entry emits its local and selectively imported declarations. Use `--expand`, `--validate`, `--check` or `--dump-ir` with the same entry name.
+
+Immutable `(define name expression)` bindings allow forward references. Imported macros use their defining file's private bindings. Quoted values remain syntax until a macro produces a declaration.
 
 ```mermaid
 flowchart LR
@@ -40,7 +42,7 @@ flowchart LR
     M --> B[Compiled material binary]
 ```
 
-Each material defaults to a file named after its declaration with the `.smat` extension. A target can specify `:material-artifacts ((M_Example "Example.smat"))` to choose another output path. The Unreal MaterialSynth commandlet consumes the binary to validate or build the material asset.
+Each material defaults to a file named after its declaration with the `.smat` extension. An entry can specify `:material-artifacts ((M_Example "Example.smat"))` to choose another output path. The Unreal MaterialSynth commandlet consumes the binary to validate or build the material asset.
 
 ### Values and quotation
 

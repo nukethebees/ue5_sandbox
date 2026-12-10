@@ -10,3 +10,5 @@
 (type uint64 :spelling "uint64" :pass-by value (integer :signed false :bit-width 64))
 (type float :spelling "float" :pass-by value (floating-point :format ieee754-binary32))
 (type double :spelling "double" :pass-by value (floating-point :format ieee754-binary64))
+
+(export int8 uint8 int16 uint16 int32 uint32 int64 uint64 float double)

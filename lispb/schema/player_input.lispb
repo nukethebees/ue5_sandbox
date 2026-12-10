@@ -764,3 +764,6 @@
     (member deltas array @input_point))
 
   (struct PhysicalWheelsRows (member positions array @input_point) (member steps array float)))
+
+(export physical_button_state game_input_actions physical_key flight_mapping input_modifiers
+  player_host_actions input_command window_input_events physical_event_kind physical_input_tables)

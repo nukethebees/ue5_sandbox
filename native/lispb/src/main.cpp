@@ -43,39 +43,38 @@ struct Arguments {
 #endif
 
 void print_usage(std::FILE* stream) {
-    std::print(stream, "usage: lispb fmt [cpp|all] [--check] <path>\n");
     std::print(stream,
-               "usage: lispb <generate|check|validate|expand|dump-ir> --target <name>\n"
-               "             [--project <file>] [--build-root <directory>] [--depfile <file>]\n");
+               "usage: lispb <project.lispb> --<compile|check|validate|expand|dump-ir> <module> "
+               "[--build-root <directory>] [--depfile <file>]\n");
+    std::print(stream, "usage: lispb fmt [cpp|all] [--check] <path>\n");
 }
 
 auto parse_action(std::string_view const value) -> Action {
-    if (value == "generate") {
+    if (value == "--compile") {
         return Action::generate;
     }
-    if (value == "check") {
+    if (value == "--check") {
         return Action::check;
     }
-    if (value == "validate") {
+    if (value == "--validate") {
         return Action::validate;
     }
-    if (value == "expand") {
+    if (value == "--expand") {
         return Action::expand;
     }
-    if (value == "dump-ir") {
+    if (value == "--dump-ir") {
         return Action::dump_ir;
     }
     throw std::invalid_argument{std::format("Unknown action: {}", value)};
 }
 
 auto parse_arguments(int const argc, char const* const* const argv) -> Arguments {
-    if (argc < 2) {
-        throw std::invalid_argument{"Missing action"};
+    if (argc < 4 || std::string_view{argv[3]}.starts_with("--")) {
+        throw std::invalid_argument{"Expected a manifest, action and module name"};
     }
-
-    Arguments result{.action = parse_action(argv[1])};
+    Arguments result{.action = parse_action(argv[2]), .target = argv[3], .project = argv[1]};
     std::vector<std::string_view> seen;
-    for (int index{2}; index < argc; ++index) {
+    for (int index{4}; index < argc; ++index) {
         std::string_view const argument{argv[index]};
         if (std::ranges::contains(seen, argument)) {
             throw std::invalid_argument{std::format("Duplicate argument: {}", argument)};
@@ -87,20 +86,13 @@ auto parse_arguments(int const argc, char const* const* const argv) -> Arguments
             throw std::invalid_argument{std::format("Missing value after {}", argument)};
         }
 
-        if (argument == "--target") {
-            result.target = argv[index];
-        } else if (argument == "--project") {
-            result.project = argv[index];
-        } else if (argument == "--build-root") {
+        if (argument == "--build-root") {
             result.build_root = argv[index];
         } else if (argument == "--depfile") {
             result.depfile = fs::path{argv[index]};
         } else {
             throw std::invalid_argument{std::format("Unknown argument: {}", argument)};
         }
-    }
-    if (result.target.empty()) {
-        throw std::invalid_argument{"Missing --target"};
     }
     return result;
 }
@@ -119,49 +111,43 @@ auto main(int const argc, char const* const* const argv) -> int {
         }
         auto const arguments{parse_arguments(argc, argv)};
         auto const project{lispb::load_project(compiler.storage().syntax, arguments.project)};
-        auto const targets{project.expand(arguments.target)};
-        if ((arguments.action == Action::expand || arguments.action == Action::dump_ir) &&
-            targets.size() != 1) {
-            throw std::invalid_argument{"expand and dump-ir require a single target"};
+        auto const selected{project.find_module(arguments.target)};
+        if (!selected) {
+            throw std::invalid_argument{std::format("Unknown Lispb module: {}", arguments.target)};
         }
-        if (arguments.depfile && targets.size() != 1) {
-            throw std::invalid_argument{"--depfile requires a single target"};
-        }
+        auto const target{*selected};
         if (arguments.depfile && arguments.action != Action::generate) {
-            throw std::invalid_argument{"--depfile is only supported with generate"};
+            throw std::invalid_argument{"--depfile requires --compile"};
         }
 
         if (arguments.action == Action::expand) {
-            std::print("{}", compiler.expand(project, targets.front()));
+            std::print("{}", compiler.expand(project, target));
             return 0;
         }
 
         auto const build_root{fs::absolute(arguments.build_root).lexically_normal()};
         if (arguments.action == Action::dump_ir) {
-            std::print("{}", compiler.dump_material(project, targets.front(), build_root));
+            std::print("{}", compiler.dump_material(project, target, build_root));
             return 0;
         }
 
-        for (auto const target : targets) {
-            auto& compiled{compiler.compile(project,
-                                            target,
-                                            build_root,
-                                            arguments.action == Action::validate
-                                                ? lispb::CompileMode::validate
-                                                : lispb::CompileMode::generate)};
-            if (arguments.action == Action::validate) {
-                continue;
-            }
+        auto& compiled{compiler.compile(project,
+                                        target,
+                                        build_root,
+                                        arguments.action == Action::validate
+                                            ? lispb::CompileMode::validate
+                                            : lispb::CompileMode::generate)};
+        if (arguments.action == Action::validate) {
+            return 0;
+        }
 
-            compiled.publication.check_only = arguments.action == Action::check;
-            auto const result{lispb::publish(compiled.compilation, compiled.publication)};
-            if (result != 0) {
-                return result;
-            }
-            if (arguments.depfile) {
-                lispb::write_depfile(
-                    *arguments.depfile, compiled.compilation, compiled.publication);
-            }
+        compiled.publication.check_only = arguments.action == Action::check;
+        auto const result{lispb::publish(compiled.compilation, compiled.publication)};
+        if (result != 0) {
+            return result;
+        }
+        if (arguments.depfile) {
+            lispb::write_depfile(*arguments.depfile, compiled.compilation, compiled.publication);
         }
         return 0;
     } catch (lispb::codegen::sexpr::SourceError const&) {

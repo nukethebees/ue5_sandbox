@@ -37,7 +37,6 @@ using lispb::test_support::TemporaryProject;
 
 auto compile(TemporaryProject const& project,
              std::vector<std::filesystem::path> inputs,
-             std::vector<std::filesystem::path> include_directories = {},
              bool const check = false) -> int {
     auto const root{project.path({})};
     lispb::Strings strings;
@@ -52,26 +51,20 @@ auto compile(TemporaryProject const& project,
                     document,
                     ir,
                     compilation,
-                    {.source_root = root,
-                     .inputs = std::move(inputs),
-                     .include_directories = std::move(include_directories)},
+                    {.source_root = root, .inputs = std::move(inputs)},
                     true);
     return lispb::publish(
         compilation,
         {.path_base = root / "generated", .output_root = root / "generated", .check_only = check});
 }
 
-auto expand(TemporaryProject const& project,
-            std::vector<std::filesystem::path> inputs,
-            std::vector<std::filesystem::path> include_directories = {}) -> std::string {
+auto expand(TemporaryProject const& project, std::vector<std::filesystem::path> inputs)
+    -> std::string {
     lispb::Strings strings;
     lispb::Diagnostics diagnostics{strings};
     lispb::codegen::sexpr::Sources sources{strings, diagnostics};
     lispb::codegen::sexpr::Syntax syntax{strings, sources};
-    return expand_sources(syntax,
-                          {.source_root = project.path({}),
-                           .inputs = std::move(inputs),
-                           .include_directories = std::move(include_directories)});
+    return expand_sources(syntax, {.source_root = project.path({}), .inputs = std::move(inputs)});
 }
 
 TEST(SlateCompiler, WritesMultipleOwnersAndQualifiedOutputPaths) {
@@ -125,54 +118,6 @@ TEST(SlateCompiler, RejectsDuplicateOwnersAcrossInputs) {
     }
 }
 
-TEST(SlateCompiler, ExpandsIncludedMacrosWithoutChangingGeneratedCpp) {
-    TemporaryProject project{"slate", "macro-equivalence"};
-    project.write("panel.lispb", R"(
-(widget-class SPanel
-  (function Build
-    (params (value label))
-    (vbox (auto :padding (0 0 0 10) (STextBlock :Text label)))))
-)");
-    ASSERT_EQ(compile(project, {"panel.lispb"}, {"shared"}), 0);
-    auto const without_line_directives{[](std::string const& text) {
-        std::istringstream input{text};
-        std::string line;
-        std::string result;
-        while (std::getline(input, line)) {
-            if (!line.starts_with("#line")) {
-                result += line + '\n';
-            }
-        }
-        return result;
-    }};
-    auto const expected{
-        without_line_directives(project.read("generated/SPanel.slate.generated.h"))};
-    project.write("shared/Common/Widgets.lispb", R"(
-(include "Text.lispb")
-(defmacro padded (padding child)
-  `(vbox (auto :padding ,padding ,child)))
-(defmacro builder (name)
-  `(function ,name
-    (params (value label))
-    (padded (0 0 0 10) (label-text label))))
-)");
-    project.write("shared/Common/Text.lispb", R"(
-(defmacro label-text (label) `(STextBlock :Text ,label))
-)");
-    project.write("panel.lispb", R"(
-(include "Common/Widgets.lispb")
-(include "Common/./Text.lispb")
-(widget-class SPanel (builder Build))
-)");
-    ASSERT_EQ(compile(project, {"panel.lispb"}, {"shared"}), 0);
-    EXPECT_EQ(without_line_directives(project.read("generated/SPanel.slate.generated.h")),
-              expected);
-    project.write("shared/Common/Text.lispb", R"(
-(defmacro label-text (label) `(SButton :Text ,label))
-)");
-    EXPECT_EQ(compile(project, {"panel.lispb"}, {"shared"}, true), 1);
-}
-
 TEST(SlateCompiler, ExpansionPreservesOpaqueRawMacroArguments) {
     TemporaryProject project{"slate", "raw-macro-expansion"};
     project.write("raw.lispb", R"lisp(
@@ -188,46 +133,14 @@ TEST(SlateCompiler, ExpansionPreservesOpaqueRawMacroArguments) {
               "}}cpp#\n");
 }
 
-TEST(SlateCompiler, ResolvesIncludesLocallyThenInDirectoryOrder) {
-    TemporaryProject project{"slate", "include-order"};
-    project.write("local/panel.lispb", R"(
-(include "Widgets.lispb")
-(widget-class SPanel (function Build (params) (content)))
-)");
-    project.write("local/Widgets.lispb", "(defmacro content () `(STextBlock))");
-    project.write("first/Widgets.lispb", "(defmacro content () `(SButton))");
-    project.write("second/Widgets.lispb", "(defmacro content () `(SImage))");
-    ASSERT_EQ(compile(project, {"local/panel.lispb"}, {"first", "second"}), 0);
-    EXPECT_TRUE(project.read("generated/SPanel.slate.generated.h").contains("SNew(STextBlock)"));
-    ASSERT_TRUE(std::filesystem::remove(project.path("local/Widgets.lispb")));
-    ASSERT_EQ(compile(project, {"local/panel.lispb"}, {"first", "second"}), 0);
-    EXPECT_TRUE(project.read("generated/SPanel.slate.generated.h").contains("SNew(SButton)"));
-    ASSERT_TRUE(std::filesystem::remove(project.path("first/Widgets.lispb")));
-    ASSERT_EQ(compile(project, {"local/panel.lispb"}, {"first", "second"}), 0);
-    EXPECT_TRUE(project.read("generated/SPanel.slate.generated.h").contains("SNew(SImage)"));
-}
-
 auto compile_error(TemporaryProject const& project,
-                   std::vector<std::filesystem::path> inputs = {"panel.lispb"},
-                   std::vector<std::filesystem::path> include_directories = {}) -> std::string {
+                   std::vector<std::filesystem::path> inputs = {"panel.lispb"}) -> std::string {
     try {
-        static_cast<void>(compile(project, std::move(inputs), std::move(include_directories)));
+        static_cast<void>(compile(project, std::move(inputs)));
     } catch (std::exception const& error) {
         return error.what();
     }
     return {};
-}
-
-TEST(SlateCompiler, ReportsMissingIncludesAndCycles) {
-    TemporaryProject project{"slate", "include-errors"};
-    project.write("panel.lispb", "(include \"Missing.lispb\")");
-    auto error{compile_error(project, {"panel.lispb"}, {"shared"})};
-    expect_contains_all(error, {"include not found", "shared/Missing.lispb"});
-    project.write("panel.lispb", "(include \"First.lispb\")");
-    project.write("shared/First.lispb", "(include \"Second.lispb\")");
-    project.write("shared/Second.lispb", "(include \"./First.lispb\")");
-    error = compile_error(project, {"panel.lispb"}, {"shared"});
-    expect_contains_all(error, {"include cycle", "First.lispb", "Second.lispb"});
 }
 
 struct InvalidMacroCase {
@@ -248,7 +161,7 @@ TEST_P(InvalidSlateMacro, RejectsInvalidMacroDeclarationsAndInvocations) {
 constexpr InvalidMacroCase invalid_macro_cases[]{
     {"DuplicateMacro",
      "(defmacro thing () `(SImage)) (defmacro thing () (SButton))",
-     "duplicate macro"},
+     "duplicate binding"},
     {"DuplicateParameter", "(defmacro thing (x x) `(SImage))", "duplicate macro parameter"},
     {"UnknownParameter", "(defmacro thing (x) `(SImage :Image ,missing)) (thing arg)", "unbound"},
     {"BuiltinName", "(defmacro gensym () `(SImage))", "built-in form"},
@@ -269,22 +182,17 @@ INSTANTIATE_TEST_SUITE_P(SlateCompiler,
 
 TEST(SlateCompiler, ReportsMacroDefinitionAndInvocationForSemanticErrors) {
     TemporaryProject project{"slate", "macro-diagnostics"};
-    project.write("Common.lispb", R"(
-(defmacro broken (child) `(vbox (auto :halign sideways ,child)))
-)");
     project.write("panel.lispb", R"(
-(include "Common.lispb")
+(defmacro broken (child) `(vbox (auto :halign sideways ,child)))
+
 (widget-class SPanel (function Build (params) (broken (SImage))))
 )");
     auto const error{compile_error(project)};
-    expect_contains_all(error, {"Common.lispb:2:", "expanded at", "panel.lispb:3:"});
+    expect_contains_all(error, {"panel.lispb:2:", "expanded at", "panel.lispb:4:"});
 }
 
-TEST(SlateCompiler, RestrictsIncludedFilesAndIsolatesMacrosBetweenInputs) {
+TEST(SlateCompiler, IsolatesMacrosBetweenInputs) {
     TemporaryProject project{"slate", "macro-isolation"};
-    project.write("panel.lispb", "(include \"Common.lispb\")");
-    project.write("Common.lispb", "(widget-class SPanel (function Build (params) (SImage)))");
-    EXPECT_TRUE(compile_error(project).contains("included files may contain only"));
     project.write("panel.lispb", R"(
 (defmacro builder () `(function Build (params) (SImage)))
 (widget-class SPanel (builder))
@@ -292,27 +200,6 @@ TEST(SlateCompiler, RestrictsIncludedFilesAndIsolatesMacrosBetweenInputs) {
     project.write("other.lispb", "(widget-class SOther (builder))");
     EXPECT_TRUE(compile_error(project, {"panel.lispb", "other.lispb"})
                     .contains("expected 'function' declaration"));
-}
-
-TEST(SlateCompiler, ExpansionResolvesIncludesAndNeverWritesGeneratedFiles) {
-    TemporaryProject project{"slate", "expand-read-only"};
-    project.write("shared/Common.lispb", "(defmacro content () `(SImage))");
-    project.write("panel.lispb", R"(
-(include "Common.lispb")
-(widget-library Images (function Build (params) (content)))
-)");
-    auto const expanded{expand(project, {"panel.lispb"}, {"shared"})};
-    EXPECT_EQ(expanded,
-              "(widget-library Images\n  (function Build\n    (params)\n    (SImage)))\n");
-    EXPECT_FALSE(std::filesystem::exists(project.path("generated")));
-
-    ASSERT_EQ(compile(project, {"panel.lispb"}, {"shared"}), 0);
-    auto const header{project.read("generated/Images.slate.generated.h")};
-    auto const inventory{project.read("generated/.lispb-outputs")};
-    project.write("shared/Common.lispb", "(defmacro content () `(SButton))");
-    EXPECT_TRUE(expand(project, {"panel.lispb"}, {"shared"}).contains("(SButton)"));
-    EXPECT_EQ(project.read("generated/Images.slate.generated.h"), header);
-    EXPECT_EQ(project.read("generated/.lispb-outputs"), inventory);
 }
 
 TEST(SlateCompiler, ExpansionPreservesStringsKeywordsAndSourceOrder) {
