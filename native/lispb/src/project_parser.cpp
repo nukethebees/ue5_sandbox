@@ -87,22 +87,23 @@ auto ProjectParser::parse(codegen::sexpr::SourceFileId file,
             fields.validate(
                 {P::types, P::imports, P::output_root, P::artifact, P::material_artifacts});
             auto const path{parser_.text(fields.positional(1), "module source")};
-            Project::Module module{.name = parser_.identifier(fields.positional(0), "module name"),
-                                   .source = std::filesystem::weakly_canonical(project.root / path),
-                                   .span = syntax_.span(declaration),
-                                   .output = {PathBase::project, "."}};
+            auto const module_name{parser_.identifier(fields.positional(0), "module name")};
+            auto source{std::filesystem::weakly_canonical(project.root / path)};
+            StringId registry_name{};
+            RootedPath destination{PathBase::project, "."};
             std::vector<StringId> dependencies;
             if (auto imports{fields.optional(P::imports)}) {
                 dependencies = names(*imports, "module imports");
             }
             if (auto registry{fields.optional(P::types)}) {
-                module.registry = parser_.identifier(*registry, "type registry module");
-                dependencies.push_back(module.registry);
+                registry_name = parser_.identifier(*registry, "type registry module");
+                dependencies.push_back(registry_name);
             }
             if (auto output{fields.optional(P::output_root)}) {
-                module.output = output_path(*output, "output root");
+                destination = output_path(*output, "output root");
             }
-            auto const target{project.append(std::move(module), dependencies)};
+            auto const target{project.append(
+                module_name, std::move(source), registry_name, destination, dependencies)};
             if (auto const artifact{fields.optional(P::artifact)}) {
 
                 if (!syntax_.is_list(*artifact) || syntax_.children(*artifact).size() != 2) {
@@ -110,9 +111,13 @@ auto ProjectParser::parse(codegen::sexpr::SourceFileId file,
                                  "Expected a documentation path and a list of root record tags");
                 }
                 auto const parts{syntax_.children(*artifact)};
-                project.documentation.push_back({target,
-                                                 parser_.text(parts[0], "documentation path"),
-                                                 names(parts[1], "root record tags")});
+                auto roots{names(parts[1], "root record tags")};
+                sexpr::HandleRange range{
+                    static_cast<std::uint32_t>(project.documentation_roots.size()),
+                    static_cast<std::uint32_t>(roots.size())};
+                project.documentation.add(
+                    target, parser_.text_id(parts[0], "documentation path"), range);
+                project.documentation_roots.append_range(roots);
             }
             if (auto outputs{fields.optional(P::material_artifacts)}) {
                 if (!syntax_.is_list(*outputs)) {
@@ -127,8 +132,8 @@ auto ProjectParser::parse(codegen::sexpr::SourceFileId file,
                     if (!names.insert(name).second) {
                         parser_.fail(entry, "duplicate material output setting");
                     }
-                    project.material_outputs.push_back(
-                        {target, name, parser_.text(syntax_.child(entry, 1), "artifact path")});
+                    project.material_outputs.add(
+                        target, name, parser_.text_id(syntax_.child(entry, 1), "artifact path"));
                 }
             }
         } catch (std::invalid_argument const& error) {

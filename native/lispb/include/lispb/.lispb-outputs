@@ -2,6 +2,7 @@ lispb-outputs-v2
 language_keyword.h	project-schema language_keyword	project-schema
 path_base.h	project-schema path_base	project-schema
 project_property.h	project-schema project_property	project-schema
+project_tables.h	project-schema project_tables	project-schema
 schema/type_definition_kind.h	project-schema type_definition_kind	project-schema
 token_kind.h	project-schema lexical_token_kind	project-schema
 value_id.h	project-schema evaluation_value	project-schema

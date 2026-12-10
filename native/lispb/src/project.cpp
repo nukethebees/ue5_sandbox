@@ -30,36 +30,46 @@ auto Project::find_module(std::string_view name) const -> std::optional<ProjectM
     return found->second;
 }
 auto Project::module_name(ProjectModuleId id) const -> std::string_view {
-    return strings_->view(module(id).name);
+    return strings_->view(modules_.names()[id.value]);
 }
 auto Project::imports(ProjectModuleId id) const -> std::span<ProjectModuleId const> {
-    auto range{module(id).imports};
+    auto range{modules_.imports()[id.value]};
     return std::span{edges_}.subspan(range.offset, range.count);
 }
-auto Project::append(Module module, std::span<StringId const> imports) -> ProjectModuleId {
-    ProjectModuleId id{static_cast<std::uint32_t>(modules_.size())};
-    if (!names_.emplace(module.name, id).second) {
-        throw std::invalid_argument{
-            std::format("duplicate module '{}'", strings_->view(module.name))};
+auto Project::output_path(ProjectModuleId id) const -> RootedPath {
+    return {modules_.output_bases()[id.value], strings_->view(modules_.output_paths()[id.value])};
+}
+auto Project::append(StringId name,
+                     std::filesystem::path source,
+                     StringId registry,
+                     RootedPath const& output,
+                     std::span<StringId const> imports) -> ProjectModuleId {
+    ProjectModuleId id{static_cast<std::uint32_t>(modules_.num())};
+    if (names_.contains(name)) {
+        throw std::invalid_argument{std::format("duplicate module '{}'", strings_->view(name))};
     }
-    if (std::ranges::contains(modules_, module.source, &Module::source)) {
-        throw std::invalid_argument{
-            std::format("duplicate module file '{}'", module.source.string())};
+    if (std::ranges::contains(source_paths_, source)) {
+        throw std::invalid_argument{std::format("duplicate module file '{}'", source.string())};
     }
-    module.imports = {static_cast<std::uint32_t>(import_names_.size()),
-                      static_cast<std::uint32_t>(imports.size())};
+    auto const range{codegen::sexpr::HandleRange{static_cast<std::uint32_t>(import_names_.size()),
+                                                 static_cast<std::uint32_t>(imports.size())}};
+    modules_.add(
+        name, registry, range, output.base, strings_->intern(output.path.generic_string()));
+    names_.emplace(name, id);
     import_names_.append_range(imports);
-    modules_.push_back(std::move(module));
+    source_paths_.push_back(std::move(source));
     return id;
 }
 void Project::resolve() {
-    for (auto const& module : modules_) {
-        for (auto name :
-             std::span{import_names_}.subspan(module.imports.offset, module.imports.count)) {
+    auto const modules{modules_.view().resolve()};
+    auto const count{modules.num()};
+    for (std::uint32_t i{}; i < count; ++i) {
+        auto const range{modules.imports()[i]};
+        for (auto name : std::span{import_names_}.subspan(range.offset, range.count)) {
             auto found{names_.find(name)};
             if (found == names_.end()) {
                 throw std::invalid_argument{std::format("unknown module dependency: {} -> {}",
-                                                        strings_->view(module.name),
+                                                        strings_->view(modules.names()[i]),
                                                         strings_->view(name))};
             }
             edges_.push_back(found->second);
@@ -68,7 +78,6 @@ void Project::resolve() {
     import_names_.clear();
     std::vector<ProjectModuleId> active;
     std::vector<ProjectModuleId> ordered;
-    auto const count{modules_.size()};
     for (std::uint32_t index{}; index < count; ++index) {
         visit(ProjectModuleId{index}, active, ordered);
     }

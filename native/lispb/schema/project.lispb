@@ -118,3 +118,21 @@
     (value project :serialized-name "lispb-project")
     (value rest :serialized-name "&rest")
     (projections (cpp))))
+
+(schema project_tables
+  :header "project_tables.h"
+  :namespace lispb
+  (struct ProjectModules
+    (member names array @string_id)
+    (member registries array @string_id)
+    (member imports array @handle_range)
+    (member output_bases array @path_base_type)
+    (member output_paths array @string_id))
+  (struct MaterialOutputs
+    (member targets array @project_module_id)
+    (member names array @string_id)
+    (member paths array @string_id))
+  (struct DocumentationOutputs
+    (member targets array @project_module_id)
+    (member paths array @string_id)
+    (member roots array @handle_range)))

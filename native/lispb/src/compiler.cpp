@@ -175,9 +175,9 @@ auto evaluate_entry(sx::Syntax& syntax, Project const& project, ProjectModuleId 
     std::map<sx::BindingId, ProjectModuleId> owners;
     EntryForms result;
     result.files.resize(project.module_count());
-    auto registry{project.find_module(project.strings().view(project.module(entry).registry))};
+    auto registry{project.find_module(project.strings().view(project.registry(entry)))};
     for (auto module : project.closure(entry)) {
-        auto const& path{project.module(module).source};
+        auto const& path{project.source(module)};
         auto display{path.lexically_relative(project.root)};
         auto file{syntax.sources().load(path, display.generic_string())};
         result.files[module.value] = file;
@@ -278,10 +278,12 @@ auto Compiler::analyze(Project const& project,
             parser.fail(form, "duplicate registry type");
         }
     }
+    auto const material_outputs{project.material_outputs.view().resolve()};
+    auto const material_output_count{material_outputs.num()};
     std::set<StringId> material_names;
     std::vector<std::string> schema_owners;
     for (auto declaration : selected.declarations) {
-        auto const& path{project.module(declaration.module).source};
+        auto const& path{project.source(declaration.module)};
         auto input{path.lexically_relative(project.root)};
         auto file{selected.files[declaration.module.value]};
         auto form{syntax.evaluator().binding(declaration.binding).form};
@@ -340,16 +342,16 @@ auto Compiler::analyze(Project const& project,
                 }
                 std::filesystem::path destination{std::string{syntax.strings().view(name)} +
                                                   ".smat"};
-                for (auto const& artifact : project.material_outputs) {
-                    if (artifact.name != name) {
+                for (std::uint32_t i{}; i < material_output_count; ++i) {
+                    if (material_outputs.names()[i] != name) {
                         continue;
                     }
-                    if (artifact.target == target) {
-                        destination = artifact.path;
-                        break;
-                    }
-                    if (artifact.target == declaration.module) {
-                        destination = artifact.path;
+                    auto const owner_module{material_outputs.targets()[i]};
+                    if (owner_module == target || owner_module == declaration.module) {
+                        destination = project.strings().view(material_outputs.paths()[i]);
+                        if (owner_module == target) {
+                            break;
+                        }
                     }
                 }
                 auto& material{materials_.emplace_back(storage_.strings)};
@@ -361,10 +363,12 @@ auto Compiler::analyze(Project const& project,
             }
         }
     }
-    for (auto const& artifact : project.material_outputs) {
-        if (artifact.target == target && !material_names.contains(artifact.name)) {
-            throw std::invalid_argument{std::format("no material declaration for artifact '{}'",
-                                                    artifact.path.generic_string())};
+    for (std::uint32_t i{}; i < material_output_count; ++i) {
+        if (material_outputs.targets()[i] == target &&
+            !material_names.contains(material_outputs.names()[i])) {
+            throw std::invalid_argument{
+                std::format("no material declaration for artifact '{}'",
+                            project.strings().view(material_outputs.paths()[i]))};
         }
     }
 
@@ -376,11 +380,16 @@ auto Compiler::analyze(Project const& project,
         }
     }
 
-    auto const documentation{
-        std::ranges::find(project.documentation, target, &Project::Documentation::target)};
-    if (documentation != project.documentation.end()) {
-        documentation_records_ = documentation_roots(types_, documentation->roots);
-        documentation_path_ = documentation->path;
+    auto const documentation{project.documentation.view().resolve()};
+    auto const count{documentation.num()};
+    for (std::uint32_t i{}; i < count; ++i) {
+        if (documentation.targets()[i] == target) {
+            auto const range{documentation.roots()[i]};
+            documentation_records_ = documentation_roots(
+                types_, std::span{project.documentation_roots}.subspan(range.offset, range.count));
+            documentation_path_ = project.strings().view(documentation.paths()[i]);
+            break;
+        }
     }
     output_.publication = {.path_base = project.root,
                            .output_root = output,
@@ -388,7 +397,7 @@ auto Compiler::analyze(Project const& project,
     for (std::uint32_t index{}; index < project.module_count(); ++index) {
         auto const module{ProjectModuleId{index}};
         output_.publication.entry_registries.emplace(
-            project.module_name(module), project.strings().view(project.module(module).registry));
+            project.module_name(module), project.strings().view(project.registry(module)));
         auto root{resolve(project.output_path(module), project.root, build_root)};
         if (!std::ranges::contains(output_.publication.output_roots, root)) {
             output_.publication.output_roots.push_back(std::move(root));
@@ -440,8 +449,8 @@ auto Compiler::generate(Project const& project) -> CompiledTarget& {
     for (auto const& artifact : lowered_) {
         if (artifact.kind == LanguageKeyword::material) {
             auto const& source{material_sources_[artifact.index]};
-            auto path{project.module(source.module)
-                          .source.lexically_relative(project.unreal_project_root)
+            auto path{project.source(source.module)
+                          .lexically_relative(project.unreal_project_root)
                           .generic_string()};
             generate_material(materials_[artifact.index],
                               compilation,
