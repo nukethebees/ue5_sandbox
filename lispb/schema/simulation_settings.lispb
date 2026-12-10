@@ -1,4 +1,4 @@
-(import s7-settings-records s7-settings-record)
+(import s7-settings-records s7-settings-record finite-float)
 
 (schema tick_settings
   :header "native/levels/lib/include/ioj/settings/tick_settings.h"
@@ -28,12 +28,12 @@
     (member boost_energy_drain @settings_nonnegative_float :initializer "0.25f")
     (member brake_energy_drain @settings_nonnegative_float :initializer "1.f / 6.f")
     (member energy_recharge @settings_nonnegative_float :initializer "1.f / 7.f")
-    (member pitch_angle_max float :initializer 30.f :finite true)
-    (member pitch_speed float :initializer 3.f :finite true)
-    (member yaw_angle_max float :initializer 30.f :finite true)
-    (member yaw_speed float :initializer 3.f :finite true)
-    (member turn_bank_angle_max float :initializer 30.f :finite true)
-    (member turn_bank_speed float :initializer 2.f :finite true)
+    (finite-float pitch_angle_max 30.f)
+    (finite-float pitch_speed 3.f)
+    (finite-float yaw_angle_max 30.f)
+    (finite-float yaw_speed 3.f)
+    (finite-float turn_bank_angle_max 30.f)
+    (finite-float turn_bank_speed 2.f)
     (member laser ioj::sim::LaserWeaponSimConfig :initializer "")
     (member health @settings_positive_health :initializer "Health{1000}")
     (member laser_mode ioj::sim::ShipLaserMode :initializer "ShipLaserMode::Single")
@@ -44,7 +44,7 @@
   :header-include "ioj/sim/capital_ships/capital_ship_sim_config.h"
   :namespace ioj::sim
   (s7-settings-record CapitalShipSimConfig "capital-ships"
-    (member spawn_delay float :initializer 5.f :finite true)
+    (finite-float spawn_delay 5.f)
     (member max_health @settings_positive_health :initializer "Health{5000}")))
 
 (schema turret_sim_config
@@ -52,7 +52,7 @@
   :header-include "ioj/sim/turrets/turret_sim_config.h"
   :namespace ioj::sim
   (s7-settings-record TurretSimConfig "turrets"
-    (member detection_radius float :initializer 3000.f :finite true)
+    (finite-float detection_radius 3000.f)
     (member target_refresh_frequency @settings_positive_float :initializer 5.f)
     (member fire_point_offset @native_vector_3f :initializer "" :s7-exclude true)
     (member laser ioj::sim::LaserWeaponSimConfig :initializer "")

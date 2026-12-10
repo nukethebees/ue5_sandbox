@@ -1,14 +1,14 @@
 (import packed-flags packed-flags)
 
-(import s7-settings-records s7-settings-record)
+(import s7-settings-records s7-settings-record finite-float)
 
 (schema spark_range_endpoints
   :header "native/levels/lib/include/ioj/settings/spark_range_endpoints.h"
   :header-include "ioj/settings/spark_range_endpoints.h"
   :namespace ioj::presentation
   (s7-settings-record SparkRangeEndpoints "spark-range"
-    (member min float :initializer 0.f :finite true :nonnegative true)
-    (member max float :initializer 0.f :finite true :nonnegative true)))
+    (finite-float min 0.f :nonnegative true)
+    (finite-float max 0.f :nonnegative true)))
 
 (schema presentation_sparks
   :header "native/levels/lib/include/ioj/settings/spark_settings.h"
@@ -16,11 +16,11 @@
   :namespace ioj::presentation
   (s7-settings-record SparkRendererSettings "gpu-sparks"
     (member capacity @native_int32 :initializer 100000 :positive true)
-    (member maximum_draw_distance float :initializer 200000.f :finite true :nonnegative true)
+    (finite-float maximum_draw_distance 200000.f :nonnegative true)
     (member acceleration @native_vector_3f :initializer "0.f, 0.f, -980.f" :finite true)
-    (member minimum_thickness_pixels float :initializer 0.75f :finite true :nonnegative true)
-    (member maximum_thickness_pixels float :initializer 12.f :finite true :nonnegative true)
-    (member maximum_length_pixels float :initializer 128.f :finite true :nonnegative true))
+    (finite-float minimum_thickness_pixels 0.75f :nonnegative true)
+    (finite-float maximum_thickness_pixels 12.f :nonnegative true)
+    (finite-float maximum_length_pixels 128.f :nonnegative true))
   (s7-settings-record SparkBurstStyle "impact-sparks"
     :s7-reader-includes ("ioj/settings/spark_range_reader.h")
     :s7-writer-includes ("ioj/settings/spark_range_writer.h")
@@ -28,9 +28,9 @@
     (member speed @spark_scalar_range :initializer "3000.f, 10000.f")
     (member lifetime @spark_scalar_range :initializer "0.08f, 0.25f")
     (member size @spark_scalar_range :initializer "4.f, 12.f")
-    (member intensity float :initializer 20.f :finite true :nonnegative true)
-    (member spread_angle_degrees float :initializer 90.f :finite true :minimum 0 :maximum 180)
-    (member streak_time float :initializer 0.025f :finite true :nonnegative true)))
+    (finite-float intensity 20.f :nonnegative true)
+    (finite-float spread_angle_degrees 90.f :minimum 0 :maximum 180)
+    (finite-float streak_time 0.025f :nonnegative true)))
 
 (schema presentation_space_dust
   :header "native/levels/lib/include/ioj/settings/space_dust.h"
@@ -50,18 +50,16 @@
     (member volume_dimensions @native_vector_3f
       :initializer "16000.f, 12000.f, 8000.f"
       :finite true)
-    (member particle_size float :initializer 8.f :finite true :nonnegative true)
-    (member brightness float :initializer 0.35f :finite true :nonnegative true)
+    (finite-float particle_size 8.f :nonnegative true)
+    (finite-float brightness 0.35f :nonnegative true)
     (member colour @srgb_colour :initializer "234, 243, 255")
-    (member minimum_visible_speed float :initializer 100.f :finite true :nonnegative true)
-    (member full_visible_speed float :initializer 2000.f :finite true :nonnegative true)
-    (member streak_seconds float :initializer 0.0125f :finite true :nonnegative true)
-    (member minimum_motion_pixels float :initializer 0.75f :finite true :nonnegative true)
-    (member full_motion_pixels float :initializer 4.f :finite true :nonnegative true)
-    (member maximum_streak_pixels float :initializer 24.f :finite true :nonnegative true)
-    (member volume_edge_fade_fraction float
-      :initializer 0.15f
-      :finite true
+    (finite-float minimum_visible_speed 100.f :nonnegative true)
+    (finite-float full_visible_speed 2000.f :nonnegative true)
+    (finite-float streak_seconds 0.0125f :nonnegative true)
+    (finite-float minimum_motion_pixels 0.75f :nonnegative true)
+    (finite-float full_motion_pixels 4.f :nonnegative true)
+    (finite-float maximum_streak_pixels 24.f :nonnegative true)
+    (finite-float volume_edge_fade_fraction 0.15f
       :minimum 0
       :maximum 0.49)))
 
@@ -79,12 +77,12 @@
     (member magenta @srgb_colour :initializer "255, 0, 255")
     (member yellow @srgb_colour :initializer "255, 255, 0"))
   (s7-settings-record AimingCursor "aiming-cursor"
-    (member near_distance float :initializer 3000.f :finite true :nonnegative true)
-    (member far_distance float :initializer 6000.f :finite true :nonnegative true))
+    (finite-float near_distance 3000.f :nonnegative true)
+    (finite-float far_distance 6000.f :nonnegative true))
   (s7-settings-record CollisionVisualization "collision-visualization"
     :s7-reader-includes ("ioj/s7/srgb_colour_reader.h")
     :s7-writer-includes ("ioj/s7/srgb_colour_writer.h")
-    (member line_thickness float :initializer 1.f :finite true :positive true)
+    (finite-float line_thickness 1.f :positive true)
     (member line_colour @srgb_colour :initializer "0, 255, 255")))
 
 (schema presentation_player
@@ -96,7 +94,7 @@
     :s7-writer-includes ("ioj/s7/srgb_colour_writer.h")
     (member engine_colour @srgb_colour :initializer "0, 0, 255")
     (member space_dust ioj::space_dust::Tuning :initializer "")
-    (member boost_effect_colour_intensity float :initializer 75.f :finite true)))
+    (finite-float boost_effect_colour_intensity 75.f)))
 
 (schema presentation_lasers
   :header "native/levels/lib/include/ioj/settings/laser_presentation.h"
@@ -104,8 +102,8 @@
   :namespace ioj::settings
   (s7-settings-record LaserPresentation "laser-projectiles-presentation"
     (member impact_sparks ioj::presentation::SparkBurstStyle :initializer "")
-    (member min_cull_distance float :initializer 0.f :finite true)
-    (member max_cull_distance float :initializer 50000.f :finite true)))
+    (finite-float min_cull_distance 0.f)
+    (finite-float max_cull_distance 50000.f)))
 
 (schema presentation_turrets
   :header "native/levels/lib/include/ioj/settings/turret_presentation.h"
@@ -125,17 +123,17 @@
     :s7-writer-includes ("ioj/s7/srgb_colour_writer.h")
     (member neutral_colour @srgb_colour :initializer "183, 178, 164")
     (member in_range_colour @srgb_colour :initializer "214, 167, 59")
-    (member acquisition_radius_pixels float :initializer 72.f :finite true)
-    (member retention_radius_pixels float :initializer 96.f :finite true)
-    (member centre_tie_radius_pixels float :initializer 4.f :finite true)
-    (member switch_improvement_ratio float :initializer 0.75f :finite true)
-    (member range_transition_start_multiplier float :initializer 4.f :finite true)
-    (member minimum_radius_pixels float :initializer 28.f :finite true)
-    (member maximum_radius_pixels float :initializer 96.f :finite true)
-    (member bounds_padding_pixels float :initializer 10.f :finite true)
-    (member bracket_start_radius_multiplier float :initializer 2.5f :finite true)
-    (member opacity float :initializer 0.70f :finite true)
-    (member pulse_opacity_boost float :initializer 0.08f :finite true)
+    (finite-float acquisition_radius_pixels 72.f)
+    (finite-float retention_radius_pixels 96.f)
+    (finite-float centre_tie_radius_pixels 4.f)
+    (finite-float switch_improvement_ratio 0.75f)
+    (finite-float range_transition_start_multiplier 4.f)
+    (finite-float minimum_radius_pixels 28.f)
+    (finite-float maximum_radius_pixels 96.f)
+    (finite-float bounds_padding_pixels 10.f)
+    (finite-float bracket_start_radius_multiplier 2.5f)
+    (finite-float opacity 0.70f)
+    (finite-float pulse_opacity_boost 0.08f)
     (member pulse_duration @settings_nonnegative_float :initializer 0.15f)
     (member fade_out_duration @settings_nonnegative_float :initializer 0.15f)))
 
@@ -148,13 +146,13 @@
     :s7-writer-includes ("ioj/s7/srgb_colour_writer.h")
     (member background_colour @srgb_colour :initializer "39, 39, 39, 217")
     (member fill_colour @srgb_colour :initializer "89, 237, 124")
-    (member maximum_range float :initializer 1000000.f :finite true)
+    (finite-float maximum_range 1000000.f)
     (member bar_size_pixels @settings_vector2d :initializer "64.0, 8.0" :finite true)
     (member screen_offset_pixels @settings_vector2d :initializer "0.0, -24.0" :finite true)
-    (member minimum_bar_scale float :initializer 0.5f :finite true)
-    (member maximum_bar_scale float :initializer 2.f :finite true)
-    (member inset_pixels float :initializer 1.f :finite true)
-    (member maximum_inset_height_ratio float :initializer 0.4f :finite true)
+    (finite-float minimum_bar_scale 0.5f)
+    (finite-float maximum_bar_scale 2.f)
+    (finite-float inset_pixels 1.f)
+    (finite-float maximum_inset_height_ratio 0.4f)
     (member soft_target ioj::settings::SoftTarget :initializer "")))
 
 (schema presentation_radar
@@ -162,16 +160,16 @@
   :header-include "ioj/settings/radar.h"
   :namespace ioj::settings
   (s7-settings-record Radar "radar"
-    (member combat_range float :initializer 100000.f :finite true)
-    (member tactical_range float :initializer 400000.f :finite true)
-    (member maximum_range float :initializer 2000000.f :finite true)
-    (member combat_display_radius float :initializer 0.45f :finite true)
-    (member grid_opacity float :initializer 0.55f :finite true)
-    (member core_cell_radius float :initializer 0.18f :finite true)
-    (member combat_cell_radius float :initializer 0.075f :finite true)
-    (member tactical_cell_radius float :initializer 0.045f :finite true)
-    (member strategic_cell_radius float :initializer 0.025f :finite true)
-    (member glyph_size_scale float :initializer 1.f :finite true)))
+    (finite-float combat_range 100000.f)
+    (finite-float tactical_range 400000.f)
+    (finite-float maximum_range 2000000.f)
+    (finite-float combat_display_radius 0.45f)
+    (finite-float grid_opacity 0.55f)
+    (finite-float core_cell_radius 0.18f)
+    (finite-float combat_cell_radius 0.075f)
+    (finite-float tactical_cell_radius 0.045f)
+    (finite-float strategic_cell_radius 0.025f)
+    (finite-float glyph_size_scale 1.f)))
 
 (schema presentation_settings
   :header "native/levels/lib/include/ioj/settings/presentation.h"

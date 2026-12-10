@@ -9,4 +9,7 @@
     ,@body
     (projections (cpp))))
 
-(export s7-settings-record)
+(defmacro finite-float (name initial &rest constraints)
+  `(member ,name float :initializer ,initial :finite true ,@constraints))
+
+(export s7-settings-record finite-float)
