@@ -59,11 +59,12 @@ void append_record_defaults(std::string& source,
 
 auto detail::level_dsl_source() -> std::string const& {
     static std::string const source{[] {
-        std::string result{"(begin\n"};
-        result.append(s7::record_operations);
-        result.append(s7::s7_record_constructors());
-        result.append(logic_dsl_source);
-        result.append("(define colour (ioj-constructor :colour #(:hex) #t))\n");
+        auto result{std::format(R"SCM((begin
+{}{}{}(define colour (ioj-constructor :colour #(:hex) #t))
+)SCM",
+                                s7::record_operations,
+                                s7::s7_record_constructors(),
+                                logic_dsl_source)};
 
         std::set<std::string_view> visited;
         append_record_defaults(result, visited, settings::Settings{});

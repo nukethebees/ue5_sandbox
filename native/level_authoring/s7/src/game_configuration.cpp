@@ -143,10 +143,11 @@ auto save_user_settings(std::filesystem::path const& personal_file,
         }};
     overrides(overrides, form, state, defaults);
     lispb::codegen::sexpr::SExprRenderer renderer{ir};
-    return write_text_file_atomically(
-        personal_file,
-        std::format("(export preferences)\n(import \"Settings/user-defaults.scm\" (preferences "
-                    "defaults))\n(define preferences {})\n",
-                    renderer.render(form.build())));
+    return write_text_file_atomically(personal_file,
+                                      std::format(R"SCM((export preferences)
+(import "Settings/user-defaults.scm" (preferences defaults))
+(define preferences {})
+)SCM",
+                                                  renderer.render(form.build())));
 }
 }

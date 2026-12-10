@@ -63,13 +63,19 @@ auto emit_editable_level_source(std::string_view scene_path) -> std::string {
     s7::SExprIR ir;
     auto const path{
         lispb::codegen::sexpr::SExprRenderer{ir}.render(ir.string(std::string{scene_path}))};
-    auto source{std::format("(import {} (scene level-definition))\n", path)};
-    source += "(import \"Settings/level-defaults.scm\" game-settings)\n"
-              "(export level-definition)\n\n"
-              "(record-set! level-definition :settings\n  (copy-with game-settings";
-    append_record_branches(source, settings::Settings{}, 4);
-    source += "))\n\n(record-set! level-definition :logic (logic))\n";
-    return source;
+    std::string branches;
+    append_record_branches(branches, settings::Settings{}, 4);
+    return std::format(R"SCM((import {} (scene level-definition))
+(import "Settings/level-defaults.scm" game-settings)
+(export level-definition)
+
+(record-set! level-definition :settings
+  (copy-with game-settings{}))
+
+(record-set! level-definition :logic (logic))
+)SCM",
+                       path,
+                       branches);
 }
 
 auto emit_editor_level_source(LevelInput const& level) -> std::string {
