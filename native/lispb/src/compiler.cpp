@@ -275,6 +275,10 @@ auto Compiler::compile(Project const& project,
         auto form{syntax.evaluator().binding(declaration.binding).form};
         auto head{syntax.head(form)};
         if (head == "type") {
+            if (!std::ranges::contains(
+                    selected.registry, declaration.binding, &SelectedDeclaration::binding)) {
+                codegen::SchemaParser{syntax}.parse_type_definition(form, manifest_.types);
+            }
             continue;
         }
         auto owner{std::format(
@@ -367,14 +371,16 @@ auto Compiler::compile(Project const& project,
                     compilation.owners.push_back(schema_owners[index]);
                 }
             }
-            auto const documentation{
-                std::ranges::find(project.documentation, target, &Project::Documentation::target)};
-            if (documentation != project.documentation.end()) {
-                compilation.add_text(
-                    documentation->path, scheme_reference(types_, documentation->roots), false);
-                compilation.owners.push_back(
-                    std::format("{} :artifact", project.module_name(target)));
-            }
+        }
+    }
+
+    auto const documentation{
+        std::ranges::find(project.documentation, target, &Project::Documentation::target)};
+    if (documentation != project.documentation.end()) {
+        auto reference{scheme_reference(types_, documentation->roots)};
+        if (emit) {
+            compilation.add_text(documentation->path, std::move(reference), false);
+            compilation.owners.push_back(std::format("{} :artifact", project.module_name(target)));
         }
     }
     output_.publication = {.path_base = project.root,
