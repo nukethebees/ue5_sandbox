@@ -323,17 +323,19 @@ auto lower_modules(CppIR& ir, Manifest& manifest, schema::TypeGraph const& graph
                         auto const declaration{decls[index]};
                         emissions.push_back([&]() -> detail::DeclarationEmission {
                             auto const value{declaration};
-                            switch (value.kind()) {
-                                case DeclarationKind::integer_scalar: {
-                                    if (!store.integer_scalars.cpp_projection[value]) {
-                                        return {};
-                                    }
-                                    return detail::lower_packed_value(
-                                        ctx,
-                                        value,
-                                        *graph.find_declared(module_id,
-                                                             store.integer_scalars.name[value]));
+                            auto const lower_projected_packed =
+                                [&](auto const& columns) -> detail::DeclarationEmission {
+                                if (!columns.cpp_projection[value]) {
+                                    return {};
                                 }
+                                return detail::lower_packed_value(
+                                    ctx,
+                                    value,
+                                    *graph.find_declared(module_id, columns.name[value]));
+                            };
+                            switch (value.kind()) {
+                                case DeclarationKind::integer_scalar:
+                                    return lower_projected_packed(store.integer_scalars);
                                 case DeclarationKind::record: {
                                     if (!store.records.cpp_projection[value]) {
                                         return {};
@@ -351,16 +353,8 @@ auto lower_modules(CppIR& ir, Manifest& manifest, schema::TypeGraph const& graph
                                     }
                                     return detail::lower_record(ctx, value);
                                 }
-                                case DeclarationKind::tagged_union: {
-                                    if (!store.tagged_unions.cpp_projection[value]) {
-                                        return {};
-                                    }
-                                    return detail::lower_packed_value(
-                                        ctx,
-                                        value,
-                                        *graph.find_declared(module_id,
-                                                             store.tagged_unions.name[value]));
-                                }
+                                case DeclarationKind::tagged_union:
+                                    return lower_projected_packed(store.tagged_unions);
                                 case DeclarationKind::union_type: {
                                     if (!store.unions.cpp_projection[value]) {
                                         return {};
@@ -386,48 +380,15 @@ auto lower_modules(CppIR& ir, Manifest& manifest, schema::TypeGraph const& graph
                                     return detail::lower_enum(ctx, value, settings);
                                 }
                                 case DeclarationKind::fixed_point:
-                                    return store.fixed_points.cpp_projection[value]
-                                             ? detail::lower_packed_value(
-                                                   ctx,
-                                                   value,
-                                                   *graph.find_declared(
-                                                       module_id, store.fixed_points.name[value]))
-                                             : detail::DeclarationEmission{};
+                                    return lower_projected_packed(store.fixed_points);
                                 case DeclarationKind::linear_quantized:
-                                    return store.linear_quantizeds.cpp_projection[value]
-                                             ? detail::lower_packed_value(
-                                                   ctx,
-                                                   value,
-                                                   *graph.find_declared(
-                                                       module_id,
-                                                       store.linear_quantizeds.name[value]))
-                                             : detail::DeclarationEmission{};
+                                    return lower_projected_packed(store.linear_quantizeds);
                                 case DeclarationKind::mini_float:
-                                    return store.mini_floats.cpp_projection[value]
-                                             ? detail::lower_packed_value(
-                                                   ctx,
-                                                   value,
-                                                   *graph.find_declared(
-                                                       module_id, store.mini_floats.name[value]))
-                                             : detail::DeclarationEmission{};
+                                    return lower_projected_packed(store.mini_floats);
                                 case DeclarationKind::optional_presence_bit:
-                                    return store.optional_presence_bits.cpp_projection[value]
-                                             ? detail::lower_packed_value(
-                                                   ctx,
-                                                   value,
-                                                   *graph.find_declared(
-                                                       module_id,
-                                                       store.optional_presence_bits.name[value]))
-                                             : detail::DeclarationEmission{};
+                                    return lower_projected_packed(store.optional_presence_bits);
                                 case DeclarationKind::optional_sentinel:
-                                    return store.optional_sentinels.cpp_projection[value]
-                                             ? detail::lower_packed_value(
-                                                   ctx,
-                                                   value,
-                                                   *graph.find_declared(
-                                                       module_id,
-                                                       store.optional_sentinels.name[value]))
-                                             : detail::DeclarationEmission{};
+                                    return lower_projected_packed(store.optional_sentinels);
                                 case DeclarationKind::integer_varint:
                                     return {};
                                 default:
