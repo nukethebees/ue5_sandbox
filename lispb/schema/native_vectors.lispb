@@ -1,4 +1,4 @@
-(module native_vectors_3f
+(schema native_vectors_3f
   :header "native/core/include/ioj/vectors3f.h"
   :header-include "ioj/vectors3f.h"
   :namespace ioj

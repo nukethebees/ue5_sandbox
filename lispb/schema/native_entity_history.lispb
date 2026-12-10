@@ -1,4 +1,4 @@
-(module native_entity_history
+(schema native_entity_history
   :header "native/simulation/include/ioj/sim/entities/entity_history.h"
   :namespace ioj::sim
   (struct EntityHistory

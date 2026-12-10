@@ -1,4 +1,4 @@
-(module expression_expr_handle
+(schema expression_expr_handle
   :header "native/simulation/include/ioj/sim/expressions/expr_handle.h"
   :namespace ioj::sim
   (integer-scalar ExprIndex :signed false :bit-width 28)
@@ -10,7 +10,7 @@
     (member kind @expression_expr_kind :bits 4)
     (projections (cpp :storage std::uint32_t))))
 
-(module expression_leaf_data_handle
+(schema expression_leaf_data_handle
   :header "native/simulation/include/ioj/sim/expressions/leaf_data_handle.h"
   :namespace ioj::sim
   (record LeafDataHandle

@@ -22,7 +22,7 @@ TEST(Compiler, RecompilesChangedSourcesAndRetainsProjectAndOverlays) {
     files.write("project.lispb", R"((lispb-project :language-version 1 :project-root "."
       (target test :types "types.lispb" :sources ("values.lispb")
         :output-root (project-path "generated"))))");
-    files.write("values.lispb", R"((module values :header "Values.h" (record Before
+    files.write("values.lispb", R"((schema values :header "Values.h" (record Before
     (projections (cpp)))))");
 
     Compiler compiler;
@@ -35,7 +35,7 @@ TEST(Compiler, RecompilesChangedSourcesAndRetainsProjectAndOverlays) {
     }};
     EXPECT_TRUE(compile_text().contains("struct Before"));
 
-    files.write("values.lispb", R"((module values :header "Values.h" (record After
+    files.write("values.lispb", R"((schema values :header "Values.h" (record After
     (projections (cpp)))))");
     auto const changed{compile_text()};
     EXPECT_TRUE(changed.contains("struct After"));
@@ -44,7 +44,7 @@ TEST(Compiler, RecompilesChangedSourcesAndRetainsProjectAndOverlays) {
                     .compilation.artifacts.empty());
 
     static_cast<void>(storage.sources.overlay(files.path("values.lispb"),
-                                              R"((module values :header "Values.h" (record Unsaved
+                                              R"((schema values :header "Values.h" (record Unsaved
     (projections (cpp)))))"));
     EXPECT_TRUE(compile_text().contains("struct Unsaved"));
     EXPECT_EQ(project.target_name(target), "test");
@@ -61,7 +61,7 @@ TEST(Compiler, RoutesExpandedDeclarationsFromOneSourceToBothOutputs) {
     )");
     files.write("mixed.lispb", R"(
         (include "macros.lispb")
-        (keep (module values :header "Values.h" (record Value (projections (cpp)))))
+        (keep (schema values :header "Values.h" (record Value (projections (cpp)))))
         (keep (material M_Test (asset "/Game/Generated/Materials/M_Test") (domain ui) (blend additive)
           (emissive '(float3 1 1 1))))
     )");

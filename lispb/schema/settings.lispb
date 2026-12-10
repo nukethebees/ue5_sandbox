@@ -1,4 +1,4 @@
-(module launch_display_mode
+(schema launch_display_mode
   :header "native/levels/lib/include/ioj/settings/launch_display_mode.h"
   :header-include "ioj/settings/launch_display_mode.h"
   :namespace ioj
@@ -11,7 +11,7 @@
     (value Borderless :serialized-name "borderless")
     (projections (cpp))))
 
-(module game_window_mode
+(schema game_window_mode
   :header "native/levels/lib/include/ioj/settings/game_window_mode.h"
   :header-include "ioj/settings/game_window_mode.h"
   :namespace ioj
@@ -23,7 +23,7 @@
     (value Fullscreen :serialized-name "fullscreen")
     (projections (cpp))))
 
-(module game_quality_level
+(schema game_quality_level
   :header "native/levels/lib/include/ioj/settings/game_quality_level.h"
   :header-include "ioj/settings/game_quality_level.h"
   :namespace ioj
@@ -36,7 +36,7 @@
     (value Epic :serialized-name "epic")
     (projections (cpp))))
 
-(module game_graphics_preset
+(schema game_graphics_preset
   :header "native/levels/lib/include/ioj/settings/game_graphics_preset.h"
   :header-include "ioj/settings/game_graphics_preset.h"
   :namespace ioj
@@ -50,7 +50,7 @@
     (value Epic)
     (projections (cpp))))
 
-(module game_anti_aliasing_method
+(schema game_anti_aliasing_method
   :header "native/levels/lib/include/ioj/settings/game_anti_aliasing_method.h"
   :header-include "ioj/settings/game_anti_aliasing_method.h"
   :namespace ioj
@@ -64,7 +64,7 @@
     (value SMAA :serialized-name "smaa")
     (projections (cpp))))
 
-(module screen_resolution
+(schema screen_resolution
   :header "native/levels/lib/include/ioj/settings/screen_resolution.h"
   :header-include "ioj/settings/screen_resolution.h"
   :namespace ioj
@@ -78,7 +78,7 @@
     (member height std::int32_t :initializer "" :positive true)
     (projections (cpp))))
 
-(module application_settings
+(schema application_settings
   :header "native/levels/lib/include/ioj/settings/application_settings.h"
   :header-include "ioj/settings/application_settings.h"
   :namespace ioj
@@ -106,7 +106,7 @@
     (member observer @ObserverSettings :initializer "" :s7-default "(observer)")
     (projections (cpp))))
 
-(module video_settings
+(schema video_settings
   :header "native/levels/lib/include/ioj/settings/video_settings.h"
   :header-include "ioj/settings/video_settings.h"
   :namespace ioj
@@ -148,7 +148,7 @@
     (member shading_quality @game_quality_level :initializer "" :required true)
     (projections (cpp))))
 
-(module audio_settings
+(schema audio_settings
   :header "native/levels/lib/include/ioj/settings/audio_settings.h"
   :header-include "ioj/settings/audio_settings.h"
   :namespace ioj
@@ -164,7 +164,7 @@
     (member ui_volume float :initializer "" :required true :finite true :minimum 0 :maximum 1)
     (projections (cpp))))
 
-(module controls_settings
+(schema controls_settings
   :header "native/levels/lib/include/ioj/settings/controls_settings.h"
   :header-include "ioj/settings/controls_settings.h"
   :namespace ioj
@@ -208,7 +208,7 @@
     (group Mouse mouse_turn_sensitivity invert_mouse_pitch invert_mouse_yaw)
     (projections (cpp))))
 
-(module game_settings_state
+(schema game_settings_state
   :header "native/levels/lib/include/ioj/settings/game_settings_state.h"
   :header-include "ioj/settings/game_settings_state.h"
   :namespace ioj

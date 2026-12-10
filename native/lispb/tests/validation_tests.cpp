@@ -100,7 +100,7 @@ void expect_invalid_module(CompilerTestContext& ctx,
 
 auto valid_soa_module(CompilerTestContext& ctx) -> lispb::codegen::ModuleHandle {
     return parse_test_manifest(ctx, R"(
-(module soa :header "Soa.h" :source "Soa.cpp"
+(schema soa :header "Soa.h" :source "Soa.cpp"
   (struct FData (member values array int32)))
 )")
         .modules.front();
@@ -110,7 +110,7 @@ TEST(Validation, EnumStringTablesRequireKnownUniqueCodes) {
     auto render = [&](std::string_view values) {
         CompilerTestContext ctx;
         auto const source{std::format(
-            "(module test :header \"Test.h\" :source \"Test.cpp\" "
+            "(schema test :header \"Test.h\" :source \"Test.cpp\" "
             "(enum State int :native-api true :helpers (to-string) {} (projections (cpp))))",
             values)};
         render_test_manifest(ctx, parse_test_manifest(ctx, source));
@@ -240,7 +240,7 @@ TEST(Validation, FunctionQualifiersAreSharedByRecordsAndAllSoaReceivers) {
 
 auto valid_mask_soa_module(CompilerTestContext& ctx) -> lispb::codegen::ModuleHandle {
     return parse_test_manifest(ctx, R"(
-(module soa :header "Soa.h" :source "Soa.cpp"
+(schema soa :header "Soa.h" :source "Soa.cpp"
   (struct FData :field-mask-name FFieldMask :field-enum-name EField
     (member masks array FFieldMask)
     (member values array int32 :mask-field true)))
@@ -250,7 +250,7 @@ auto valid_mask_soa_module(CompilerTestContext& ctx) -> lispb::codegen::ModuleHa
 
 auto valid_facade_module(CompilerTestContext& ctx) -> lispb::codegen::ModuleHandle {
     return parse_test_manifest(ctx, R"(
-(module facade :header "Facade.h"
+(schema facade :header "Facade.h"
   (facade FFacade FTarget target
     (method reset void)))
 )")
@@ -295,7 +295,7 @@ auto plain_soa(CompilerTestContext& ctx, std::string name = "Data")
 
 auto valid_enum_module(CompilerTestContext& ctx) -> ModuleHandle {
     return parse_test_manifest(ctx, R"(
-      (module enums :header "Enums.h" :source "Enums.cpp"
+      (schema enums :header "Enums.h" :source "Enums.cpp"
         (enum EMode uint8
           (value Value) (projections (cpp))))
     )")
@@ -304,7 +304,7 @@ auto valid_enum_module(CompilerTestContext& ctx) -> ModuleHandle {
 
 auto valid_native_enum_module(CompilerTestContext& ctx) -> ModuleHandle {
     return parse_test_manifest(ctx, R"(
-      (module native_enums :header "NativeEnums.h" :namespace project
+      (schema native_enums :header "NativeEnums.h" :namespace project
         (enum NativeMode std::uint8_t :native-api true
           (value Idle :value 0 :serialized-name "idle") (projections (cpp))))
     )")
@@ -313,7 +313,7 @@ auto valid_native_enum_module(CompilerTestContext& ctx) -> ModuleHandle {
 
 auto valid_integer_scalar_module(CompilerTestContext& ctx) -> lispb::codegen::ModuleHandle {
     return parse_test_manifest(ctx, R"(
-(module scalars :header "Scalars.h"
+(schema scalars :header "Scalars.h"
   (integer-scalar DamageReason :signed false :minimum 0 :maximum 10
     (code Unknown :value 0)
     (code Invalid :value 15 :sentinel true)))
@@ -324,7 +324,7 @@ auto valid_integer_scalar_module(CompilerTestContext& ctx) -> lispb::codegen::Mo
 auto valid_linear_quantized_manifest(CompilerTestContext& ctx) -> Manifest {
     auto const scalar{valid_integer_scalar_module(ctx)};
     auto manifest{parse_test_manifest(ctx, R"(
-      (module representations :header "Representations.h"
+      (schema representations :header "Representations.h"
         (linear-quantized DamageReasonQ4 :source @scalars/DamageReason
           :bits 4 :reserved-codes 1 :clipping reject))
     )")};
@@ -348,7 +348,7 @@ auto valid_integer_varint_manifest(
         scalars.named_codes[value] = {};
     }
     auto manifest{parse_test_manifest(ctx, R"(
-      (module representations :header "Representations.h"
+      (schema representations :header "Representations.h"
         (integer-varint DamageReasonVarint :source @scalars/DamageReason :encoding unsigned))
     )")};
     auto const value{first_item(
@@ -361,7 +361,7 @@ auto valid_integer_varint_manifest(
 auto valid_fixed_point_manifest(CompilerTestContext& ctx, bool const signedness = true)
     -> Manifest {
     auto manifest{parse_test_manifest(ctx, R"(
-      (module representations :header "Representations.h"
+      (schema representations :header "Representations.h"
         (fixed-point VelocityQ12_4 :total-bits 16 :form (binary-point :signed true :fractional-bits 4) :rounding nearest-even))
     )")};
     auto& declarations{ctx.storage.declarations};
@@ -373,7 +373,7 @@ auto valid_fixed_point_manifest(CompilerTestContext& ctx, bool const signedness 
 
 auto valid_mini_float_manifest(CompilerTestContext& ctx) -> Manifest {
     return parse_test_manifest(ctx, R"(
-(module representations :header "Representations.h"
+(schema representations :header "Representations.h"
   (mini-float CompactFloat :sign-bits 1 :exponent-bits 5 :significand-bits 10 :bias 15))
 )");
 }
@@ -381,7 +381,7 @@ auto valid_mini_float_manifest(CompilerTestContext& ctx) -> Manifest {
 auto valid_optional_sentinel_manifest(CompilerTestContext& ctx) -> Manifest {
     auto const scalar{valid_integer_scalar_module(ctx)};
     auto manifest{parse_test_manifest(ctx, R"(
-      (module representations :header "Representations.h"
+      (schema representations :header "Representations.h"
         (optional-sentinel OptionalDamageReason :source @scalars/DamageReason :sentinel Invalid))
     )")};
     manifest.modules.insert(manifest.modules.begin(), scalar);
@@ -391,7 +391,7 @@ auto valid_optional_sentinel_manifest(CompilerTestContext& ctx) -> Manifest {
 auto valid_optional_presence_bit_manifest(CompilerTestContext& ctx) -> Manifest {
     auto const scalar{valid_integer_scalar_module(ctx)};
     auto manifest{parse_test_manifest(ctx, R"(
-      (module representations :header "Representations.h"
+      (schema representations :header "Representations.h"
         (optional-presence-bit PresentDamageReason :source @scalars/DamageReason))
     )")};
     manifest.modules.insert(manifest.modules.begin(), scalar);
@@ -402,7 +402,7 @@ TEST(Validation, IntegerProjectionRequiresUnsignedSufficientStorage) {
     for (auto const storage : {"std::uint8_t", "std::int32_t", "float"}) {
         CompilerTestContext ctx;
         auto const source{
-            std::format("(module values :header \"Values.h\" (integer-scalar Index :bit-width 24 "
+            std::format("(schema values :header \"Values.h\" (integer-scalar Index :bit-width 24 "
                         "(projections (cpp :storage {}))))",
                         storage)};
         EXPECT_THROW(render_test_manifest(ctx, parse_test_manifest(ctx, source)),
@@ -410,7 +410,7 @@ TEST(Validation, IntegerProjectionRequiresUnsignedSufficientStorage) {
     }
     CompilerTestContext ctx;
     EXPECT_NO_THROW(render_test_manifest(ctx, parse_test_manifest(ctx, R"(
-      (module values :header "Values.h"
+      (schema values :header "Values.h"
         (integer-scalar Index :bit-width 24 (projections (cpp :storage std::uint64_t))))
     )")));
 }
@@ -613,7 +613,7 @@ TEST(Validation, RejectsInvalidIntegerScalarDomainsAndNamedCodes) {
 TEST(Validation, LogicalScalarNeedsNoCppProjectionOrNamedCodes) {
     CompilerTestContext ctx;
     EXPECT_NO_THROW(schema::resolve_type_graph(parse_test_manifest(ctx, R"(
-      (module values
+      (schema values
         (integer-scalar Index :bit-width 24)
         (integer-scalar Delta :bit-width 16 :signed true)
         (integer-scalar Health :bit-width 8 :minimum 0 :maximum 100))
@@ -668,12 +668,12 @@ TEST(Validation, ValidatesMemberRelationshipUnits) {
             CompilerTestContext ctx;
             auto manifest{parse_test_manifest(ctx,
                                               soa ? R"(
-              (module values :header "Values.h"
+              (schema values :header "Values.h"
                 (struct Target (member values array std::uint32_t))
                 (struct User (member values array std::uint32_t)))
             )"
                                                   : R"(
-              (module values :header "Values.h"
+              (schema values :header "Values.h"
                 (record Target (member value std::uint32_t) (projections (cpp)))
                 (record User (member value std::uint32_t) (projections (cpp))))
             )")};
@@ -913,7 +913,7 @@ TEST(Validation, ValidatesLogicalFixedPointWidthsWithoutCppOutput) {
         EXPECT_NO_THROW(lower_test_manifest(
             ctx,
             parse_test_manifest(ctx,
-                                std::format("(module values :header \"Values.h\" (fixed-point "
+                                std::format("(schema values :header \"Values.h\" (fixed-point "
                                             "Value :total-bits 8 :form {}))",
                                             form))));
     }
@@ -922,7 +922,7 @@ TEST(Validation, ValidatesLogicalFixedPointWidthsWithoutCppOutput) {
             lower_test_manifest(
                 ctx,
                 parse_test_manifest(ctx,
-                                    std::format("(module values :header \"Values.h\" (fixed-point "
+                                    std::format("(schema values :header \"Values.h\" (fixed-point "
                                                 "Value :total-bits 8 :form {}))",
                                                 form))),
             std::invalid_argument);
@@ -931,7 +931,7 @@ TEST(Validation, ValidatesLogicalFixedPointWidthsWithoutCppOutput) {
     for (auto bound : {"nan", "inf"}) {
         EXPECT_THROW(parse_test_manifest(
                          ctx,
-                         std::format("(module values :header \"Values.h\" (fixed-point Value "
+                         std::format("(schema values :header \"Values.h\" (fixed-point Value "
                                      ":total-bits 8 :form (range :minimum 0 :maximum {})))",
                                      bound)),
                      sexpr::SourceError);
@@ -1147,7 +1147,7 @@ TEST(Validation, RejectsUnsupportedNativeEnumCombinations) {
 TEST(Validation, RejectsIncompleteOrAmbiguousSerializedEnumNames) {
     for (auto const value : {"(value Other)", "(value Other :serialized-name \"idle\")"}) {
         CompilerTestContext ctx;
-        auto const source{std::format(R"((module test :header "Test.h"
+        auto const source{std::format(R"((schema test :header "Test.h"
             (enum Mode uint8 :native-api true :helpers (try-parse-serialized)
               (value Idle :serialized-name "idle") {} (projections (cpp)))))",
                                       value)};
@@ -1586,7 +1586,7 @@ TEST(Validation, RejectsInvalidSoaMaskDimensions) {
         CompilerTestContext ctx;
         auto const manifest{parse_test_manifest(ctx,
                                                 std::format(R"(
-            (module soa :header "Soa.h" :source "Soa.cpp"
+            (schema soa :header "Soa.h" :source "Soa.cpp"
               (struct FData :field-mask-name FFieldMask :field-enum-name EField
                 (member masks array FFieldMask)
                 (member values array int32 :mask-field true :mask-dimensions {}))))",
@@ -1644,7 +1644,7 @@ TEST(Validation, RejectsUnknownSoaTypeReferences) {
 TEST(Validation, RejectsCollidingGeneratedSoaTypeNames) {
     CompilerTestContext ctx;
     auto const manifest{parse_test_manifest(ctx, R"(
-      (module soa :header "Soa.h" :source "Soa.cpp"
+      (schema soa :header "Soa.h" :source "Soa.cpp"
         (struct FData (member values array int32))
         (struct F_Data (member values array int32))))")};
     expect_invalid_module(ctx, manifest.modules.front());
@@ -1939,7 +1939,7 @@ TEST(Validation, RejectsFacadesWithoutMethods) {
 
 TEST(Validation, RejectsUnknownFacadeAccess) {
     CompilerTestContext ctx;
-    EXPECT_THROW(parse_test_manifest(ctx, R"((module facade :header "Facade.h"
+    EXPECT_THROW(parse_test_manifest(ctx, R"((schema facade :header "Facade.h"
       (facade FFacade FTarget target :method-access invalid (method reset void))))"),
                  lispb::codegen::sexpr::SourceError);
 }
@@ -2040,7 +2040,7 @@ TEST(Validation, RejectsDuplicateFacadeMethodSignatures) {
 TEST(Validation, RejectsFacadeOverloadsDifferingOnlyByNoexcept) {
     CompilerTestContext ctx;
     auto const manifest{parse_test_manifest(ctx, R"(
-      (module facade :header "Facade.h"
+      (schema facade :header "Facade.h"
         (facade FFacade FTarget target
           (method reset void)
           (method reset void :noexcept true))))")};
@@ -2121,7 +2121,7 @@ TEST(Validation, RejectsInvalidFacadeFriendAndMemberCollisions) {
     auto& facades{declarations.facades};
     auto& strings{ctx.storage.strings};
     auto module{valid_facade_module(ctx)};
-    EXPECT_THROW(parse_test_manifest(ctx, R"((module facade :header "Facade.h"
+    EXPECT_THROW(parse_test_manifest(ctx, R"((schema facade :header "Facade.h"
       (facade FFacade :target FTarget :friend-kind union (method reset void))))"),
                  lispb::codegen::sexpr::SourceError);
 
@@ -2217,7 +2217,7 @@ TEST(Validation, RejectsInvalidSettingsDefinitions) {
     CompilerTestContext ctx;
     auto& declarations{ctx.storage.declarations};
     auto const manifest{parse_test_manifest(ctx, R"(
-(module preferences :header "Preferences.h"
+(schema preferences :header "Preferences.h"
   (record VideoSettings (member vsync bool) (projections (cpp)))
   (record Preferences (member video VideoSettings) (projections (cpp))))
 (settings-module settings :header "Settings.h" :source "Settings.cpp"
@@ -2401,7 +2401,7 @@ using IncompleteEquivalentType = testing::TestWithParam<InvalidSchemaTextCase>;
 TEST_P(IncompleteEquivalentType, RejectsIncompleteMappings) {
     CompilerTestContext ctx;
     auto manifest{parse_test_manifest(
-        ctx, std::format("(module test :header \"Test.h\" {})", GetParam().value))};
+        ctx, std::format("(schema test :header \"Test.h\" {})", GetParam().value))};
     EXPECT_THROW(lower_test_manifest(ctx, std::move(manifest)), std::invalid_argument);
 }
 

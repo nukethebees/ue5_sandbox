@@ -1,4 +1,4 @@
-(module cpp_ir_builder
+(schema cpp_ir_builder
   :header "cpp_ir_builder.h"
   :namespace lispb::codegen
   :prelude ("#include <codegen/ast/cpp_types.h>" "#include <lispb/strings.h>")

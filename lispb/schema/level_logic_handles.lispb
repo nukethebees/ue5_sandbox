@@ -1,4 +1,4 @@
-(module level_logic_handles
+(schema level_logic_handles
   :header "native/levels/lib/include/ioj/levels/logic_handles.h"
   :namespace ioj::levels
   (enum EffectKind @native_uint8

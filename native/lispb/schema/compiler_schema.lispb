@@ -1,4 +1,4 @@
-(module compiler_declaration_kind
+(schema compiler_declaration_kind
   :header "declaration_kind.h"
   :namespace lispb::codegen
   (enum DeclarationKind std::uint8_t
@@ -19,7 +19,7 @@
     (value facade :serialized-name "facade")
     (value tagged_union :serialized-name "tagged-union")))
 
-(module compiler_layout_kind
+(schema compiler_layout_kind
   :header "layout_kind.h"
   :namespace lispb::codegen
   (enum LayoutKind std::uint8_t
@@ -29,7 +29,7 @@
     (value native :serialized-name "native")
     (value packed :serialized-name "packed")))
 
-(module compiler_child_occurrence_kind
+(schema compiler_child_occurrence_kind
   :header "child_occurrence_kind.h"
   :namespace lispb::codegen
   (enum ChildOccurrenceKind std::uint8_t
@@ -39,7 +39,7 @@
     (value value :serialized-name "value")
     (value reserved :serialized-name "reserved")))
 
-(module compiler_packed_field_kind
+(schema compiler_packed_field_kind
   :header "packed_field_kind.h"
   :namespace lispb::codegen
   (enum PackedFieldKind std::uint8_t
@@ -53,7 +53,7 @@
     (value fixed_point :serialized-name "fixed-point")
     (value mini_float :serialized-name "mini-float")))
 
-(module compiler_soa_member_kind
+(schema compiler_soa_member_kind
   :header "soa_member_kind.h"
   :namespace lispb::codegen
   (enum SoaMemberKind std::uint8_t
@@ -63,7 +63,7 @@
     (value array :serialized-name "array")
     (value nested :serialized-name "nested")))
 
-(module compiler_floating_point_format
+(schema compiler_floating_point_format
   :header "floating_point_format.h"
   :namespace lispb::codegen
   (enum FloatingPointFormat std::uint8_t
@@ -74,7 +74,7 @@
     (value ieee754_binary32 :serialized-name "ieee754-binary32")
     (value ieee754_binary64 :serialized-name "ieee754-binary64")))
 
-(module compiler_integer_varint_encoding
+(schema compiler_integer_varint_encoding
   :header "integer_varint_encoding.h"
   :namespace lispb::codegen
   (enum IntegerVarintEncoding std::uint8_t
@@ -85,7 +85,7 @@
     (value signed_varint :serialized-name "signed")
     (value zigzag_varint :serialized-name "zigzag")))
 
-(module compiler_record_comparison
+(schema compiler_record_comparison
   :header "record_comparison.h"
   :namespace lispb::codegen
   (enum RecordComparison std::uint8_t
@@ -96,7 +96,7 @@
     (value equality :serialized-name "equality")
     (value three_way :serialized-name "three-way")))
 
-(module compiler_setting_control_kind
+(schema compiler_setting_control_kind
   :header "setting_control_kind.h"
   :namespace lispb::codegen
   (enum SettingControlKind std::uint8_t
@@ -109,7 +109,7 @@
     (value integer_range :serialized-name "integer-range" :groups (range))
     (value custom :serialized-name "custom")))
 
-(module compiler_semantic_relation_kind
+(schema compiler_semantic_relation_kind
   :header "semantic_relation_kind.h"
   :namespace lispb::codegen
   (enum SemanticRelationKind std::uint8_t
@@ -126,7 +126,7 @@
     (value encoded_as :serialized-name "encoded_as")
     (value references :serialized-name "references")))
 
-(module compiler_schema_property
+(schema compiler_schema_property
   :header "schema_property.h"
   :namespace lispb::codegen
   (enum SchemaProperty std::uint8_t
@@ -253,7 +253,7 @@
     (value contiguous_groups :serialized-name "contiguous-groups")
     (value ordering :serialized-name "ordering")))
 
-(module compiler_enum_ordering
+(schema compiler_enum_ordering
   :header "enum_ordering.h"
   :namespace lispb::codegen
   (enum EnumOrdering std::uint8_t
@@ -264,7 +264,7 @@
     (value auto_ :serialized-name "auto")
     (projections (cpp))))
 
-(module native_enum_helper
+(schema native_enum_helper
   :header "native_enum_helper.h"
   :namespace lispb::codegen
   (enum NativeEnumHelper std::uint8_t
@@ -281,7 +281,7 @@
     (value cycle_next :serialized-name "cycle-next")
     (value cycle_previous :serialized-name "cycle-previous")))
 
-(module semantic_relation_unit
+(schema semantic_relation_unit
   :header "semantic_relation_unit.h"
   :namespace lispb::codegen
   (enum SemanticRelationUnit std::uint8_t
@@ -291,7 +291,7 @@
     (value elements :serialized-name "elements")
     (value bytes :serialized-name "bytes")))
 
-(module packed_byte_order
+(schema packed_byte_order
   :header "packed_byte_order.h"
   :namespace lispb::codegen
   (enum PackedByteOrder std::uint8_t
@@ -301,7 +301,7 @@
     (value little_endian :serialized-name "little")
     (value big_endian :serialized-name "big")))
 
-(module packed_bit_order
+(schema packed_bit_order
   :header "packed_bit_order.h"
   :namespace lispb::codegen
   (enum PackedBitOrder std::uint8_t
@@ -311,7 +311,7 @@
     (value least_significant_first :serialized-name "lsb-first")
     (value most_significant_first :serialized-name "msb-first")))
 
-(module setting_device
+(schema setting_device
   :header "setting_device.h"
   :namespace lispb::codegen
   (enum SettingDevice std::uint8_t
@@ -322,7 +322,7 @@
     (value keyboard_mouse :serialized-name "keyboard-mouse")
     (value controller :serialized-name "controller")))
 
-(module quantization_clipping
+(schema quantization_clipping
   :header "quantization_clipping.h"
   :namespace lispb::codegen
   (enum QuantizationClipping std::uint8_t
@@ -332,7 +332,7 @@
     (value reject :serialized-name "reject")
     (value clamp :serialized-name "clamp")))
 
-(module fixed_point_form
+(schema fixed_point_form
   :header "fixed_point_form.h"
   :namespace lispb::codegen
   (enum FixedPointForm std::uint8_t
@@ -342,7 +342,7 @@
     (value binary_point :serialized-name "binary-point")
     (value range :serialized-name "range")))
 
-(module fixed_point_rounding
+(schema fixed_point_rounding
   :header "fixed_point_rounding.h"
   :namespace lispb::codegen
   (enum FixedPointRounding std::uint8_t
@@ -352,7 +352,7 @@
     (value nearest_even :serialized-name "nearest-even")
     (value toward_zero :serialized-name "toward-zero")))
 
-(module s7_field_flags
+(schema s7_field_flags
   :header "s7_field_flags.h"
   :namespace lispb::codegen
   (record S7FieldFlags
@@ -367,7 +367,7 @@
     (member nonempty bool :bits 1)
     (projections (cpp :storage std::uint8_t))))
 
-(module compiler_bit_placement_flags
+(schema compiler_bit_placement_flags
   :header "bit_placement_flags.h"
   :namespace lispb::codegen
   (record BitPlacementFlags
@@ -377,7 +377,7 @@
     (member alternative bool)
     (projections (cpp))))
 
-(module compiler_physical_type_use_flags
+(schema compiler_physical_type_use_flags
   :header "physical_type_use_flags.h"
   :namespace lispb::codegen
   (record PhysicalTypeUseFlags
@@ -386,7 +386,7 @@
     (member cv_qualified bool)
     (projections (cpp))))
 
-(module semantic_form
+(schema semantic_form
   :header "semantic_form.h"
   :namespace lispb::codegen::sexpr
   (enum SemanticForm std::uint8_t
@@ -404,13 +404,13 @@
     (value let_binding :serialized-name "let")
     (value gensym :serialized-name "gensym")))
 
-(module top_level_form
+(schema top_level_form
   :header "top_level_form.h"
   :namespace lispb::codegen
   (enum TopLevelForm std::uint8_t
     :native-api true
     :helpers (try-parse-serialized)
-    (value schema_module :serialized-name "module")
+    (value schema_module :serialized-name "schema")
     (value settings_module :serialized-name "settings-module")
     (value umbrella_module :serialized-name "umbrella-module")
     (value kernel_module :serialized-name "kernel-module")

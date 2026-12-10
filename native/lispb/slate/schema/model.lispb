@@ -1,4 +1,4 @@
-(module slate_parameter_kind
+(schema slate_parameter_kind
   :header "parameter_kind.h"
   :namespace slate_codegen::detail
   (enum ParameterKind std::uint8_t
@@ -10,7 +10,7 @@
     (value existing :serialized-name "existing")
     (projections (cpp))))
 
-(module structural_form
+(schema structural_form
   :header "structural_form.h"
   :namespace slate_codegen::detail
   (enum StructuralForm std::uint8_t
@@ -31,7 +31,7 @@
     (value params :serialized-name "params")
     (projections (cpp))))
 
-(module slot_option
+(schema slot_option
   :header "slot_option.h"
   :namespace slate_codegen::detail
   (enum SlotOption std::uint8_t

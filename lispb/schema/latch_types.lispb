@@ -1,4 +1,4 @@
-(module latch_state
+(schema latch_state
   :header "native/simulation/include/ioj/sim/expressions/latch_state.h"
   :namespace ioj::sim
   (enum LatchState std::uint8_t
@@ -10,7 +10,7 @@
     (value True)
     (projections (cpp))))
 
-(module latch_handle
+(schema latch_handle
   :header "native/simulation/include/ioj/sim/expressions/latch_handle.h"
   :namespace ioj::sim
   (record LatchHandle
@@ -20,7 +20,7 @@
     (member index std::uint32_t :bits 32)
     (projections (cpp :storage std::uint32_t))))
 
-(module latch_memory
+(schema latch_memory
   :header "native/simulation/include/ioj/sim/expressions/latch_memory.h"
   :namespace ioj::sim
   (record LatchMemory

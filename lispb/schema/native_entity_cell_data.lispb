@@ -1,4 +1,4 @@
-(module native_cell_coords
+(schema native_cell_coords
   :header "native/simulation/include/ioj/sim/collision/cell_coords.h"
   :header-include "ioj/sim/collision/cell_coords.h"
   :namespace ioj::sim::collision
@@ -8,7 +8,7 @@
     (member ys array int32 :equivalent-member y :equivalent-accessor true)
     (member zs array int32 :equivalent-member z :equivalent-accessor true)))
 
-(module native_entity_cell_data
+(schema native_entity_cell_data
   :header "native/simulation/include/ioj/sim/collision/entity_cell_data.h"
   :namespace ioj::sim::collision
   (struct EntityCellData

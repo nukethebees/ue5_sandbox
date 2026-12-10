@@ -1649,7 +1649,7 @@ auto SchemaParser::parse_normal_declaration(Declarations& declarations, sexpr::F
 auto SchemaParser::parse_module(Declarations& declarations, sexpr::FormId const form)
     -> ModuleHandle {
     auto const head{syntax_.head(form)};
-    if (head == "module") {
+    if (head == "schema") {
         Fields const fields{parser_, form, head, 1};
         fields.validate({P::header,
                          P::source,

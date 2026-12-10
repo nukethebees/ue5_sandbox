@@ -1,4 +1,4 @@
-(module task_instruction_handle
+(schema task_instruction_handle
   :header "native/simulation/include/ioj/sim/tasks/instruction_handle.h"
   :namespace ioj::sim::tasks
   (record InstructionHandle
@@ -8,7 +8,7 @@
     (member index std::uint32_t :bits 32)
     (projections (cpp :storage std::uint32_t))))
 
-(module task_id
+(schema task_id
   :header "native/simulation/include/ioj/sim/tasks/task_id.h"
   :namespace ioj::sim::tasks
   (record TaskId

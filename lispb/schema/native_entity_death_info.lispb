@@ -1,4 +1,4 @@
-(module native_entity_death_info
+(schema native_entity_death_info
   :header "native/simulation/include/ioj/sim/entities/entity_death_info.h"
   :namespace ioj::sim
   (struct EntityDeathInfo
@@ -6,7 +6,7 @@
     (member victims array @native_unique_id)
     (member killers array @native_unique_id)
     (member locations array @native_vector_3f)))
-(module native_entity_frame_changes
+(schema native_entity_frame_changes
   :header "native/simulation/include/ioj/sim/entities/entity_frame_changes.h"
   :namespace ioj::sim
   (struct EntityFrameChanges

@@ -25,7 +25,7 @@ TEST(UnionLowering, GeneratesRawAlternativesAndFixedArrays) {
     auto manifest{parse_test_manifest(
         ctx,
         R"(
-        (module unions :header "Unions.h" :namespace project
+        (schema unions :header "Unions.h" :namespace project
             (union Payload :export-specifier PROJECT_API
                 (member identifier std::uint32_t)
                 (member values @value :count 3)
@@ -48,7 +48,7 @@ TEST(UnionLowering, GeneratesRawAlternativesAndFixedArrays) {
 TEST(UnionLowering, EmitsByValueDependenciesBeforeTheirUsers) {
     CompilerTestContext ctx;
     auto manifest{parse_test_manifest(ctx, R"(
-        (module unions :header "Unions.h"
+        (schema unions :header "Unions.h"
             (union Outer (member inner Inner)
     (projections (cpp)))
             (union Inner (member value float)
@@ -65,10 +65,10 @@ TEST(UnionLowering, GeneratesTaggedAggregateWithExplicitPayloadUnion) {
     auto manifest{parse_test_manifest(
         ctx,
         R"(
-        (module events :header "Events.h" :namespace events
+        (schema events :header "Events.h" :namespace events
             (enum EventKind std::uint8_t (value Spawn) (value Damage)
     (projections (cpp))))
-        (module unions :header "Unions.h" :namespace events
+        (schema unions :header "Unions.h" :namespace events
             (union EventPayload
                 (member spawn std::uint32_t :case Spawn)
                 (member damage std::uint16_t :count 4 :case Damage)

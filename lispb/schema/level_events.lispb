@@ -1,4 +1,4 @@
-(module level_entity_ref
+(schema level_entity_ref
   :header "native/simulation/include/ioj/sim/levels/level_entity_ref.h"
   :header-include "ioj/sim/levels/level_entity_ref.h"
   :namespace ioj::sim
@@ -9,7 +9,7 @@
     (member index std::uint32_t :bits 32)
     (projections (cpp :storage std::uint32_t))))
 
-(module level_events_level_event_count
+(schema level_events_level_event_count
   :header "native/simulation/include/ioj/sim/levels/level_event_count.h"
   :namespace ioj::sim
   (integer-scalar LevelEventCount
@@ -18,7 +18,7 @@
     :maximum 255
     :bit-width 8
     (projections (cpp :storage std::uint8_t))))
-(module level_event_kind
+(schema level_event_kind
   :header "native/simulation/include/ioj/sim/levels/event_kind.h"
   :namespace ioj::sim
   (enum EventKind std::uint8_t
@@ -35,7 +35,7 @@
     (value Resume :groups (tick_end))
     (projections (cpp))))
 
-(module level_event_handle
+(schema level_event_handle
   :header "native/simulation/include/ioj/sim/levels/event_handle.h"
   :namespace ioj::sim
   (integer-scalar EventIndex :signed false :bit-width 29)

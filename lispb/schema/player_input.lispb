@@ -1,4 +1,4 @@
-(module physical_button_state
+(schema physical_button_state
   :header "native/levels/lib/include/ioj/input/physical/button_state.h"
   :header-include "ioj/input/physical/button_state.h"
   :namespace ioj
@@ -15,7 +15,7 @@
     (value Gained)
     (projections (cpp))))
 
-(module game_input_actions
+(schema game_input_actions
   :header "native/levels/lib/include/ioj/input/logical/actions.h"
   :header-include "ioj/input/logical/actions.h"
   :namespace ioj
@@ -180,7 +180,7 @@
 
 ; Keyboard values are USB HID Keyboard/Keypad usages (page 0x07), matching SDL scancodes.
 ; Unbound is zero. Mouse (0x0200+) and gamepad (0x0300+) codes are project-assigned.
-(module physical_key
+(schema physical_key
   :header "native/levels/lib/include/ioj/input/physical/physical_key.h"
   :header-include "ioj/input/physical/physical_key.h"
   :namespace ioj
@@ -606,7 +606,7 @@
       :groups (gamepad_control))
     (projections (cpp))))
 
-(module flight_mapping
+(schema flight_mapping
   :header "native/levels/lib/include/ioj/input/logical/flight_mapping.h"
   :header-include "ioj/input/logical/flight_mapping.h"
   :namespace ioj
@@ -639,7 +639,7 @@
       :groups (gamepad_mapping))
     (projections (cpp))))
 
-(module input_modifiers
+(schema input_modifiers
   :header "native/levels/lib/include/ioj/input/physical/modifiers.h"
   :namespace ioj::host
   (record Modifiers
@@ -656,7 +656,7 @@
     (member caps_lock bool :bits 1)
     (projections (cpp :storage std::uint16_t))))
 
-(module player_host_actions
+(schema player_host_actions
   :header "native/levels/lib/include/ioj/input/input_actions.h"
   :header-include "ioj/input/input_actions.h"
   :namespace ioj::host
@@ -702,7 +702,7 @@
     (value ContentFocused)
     (projections (cpp))))
 
-(module input_command
+(schema input_command
   :header "native/player/include/ioj/input/input_command.h"
   :header-include "ioj/input/input_command.h"
   :namespace ioj
@@ -714,7 +714,7 @@
     (case Capture @physical_key/PhysicalKey)
     (projections (cpp))))
 
-(module window_input_events
+(schema window_input_events
   :header "native/player/include/ioj/input/physical/window_input_events.h"
   :header-include "ioj/input/physical/window_input_events.h"
   :namespace ioj
@@ -726,7 +726,7 @@
     (member keyboard_changed bool :bits 1)
     (projections (cpp :storage std::uint8_t))))
 
-(module physical_event_kind
+(schema physical_event_kind
   :header "native/player/include/ioj/input/physical/event_kind.h"
   :namespace ioj
   (enum PhysicalEventKind @native_uint8
@@ -742,7 +742,7 @@
     (value FocusLost)
     (projections (cpp))))
 
-(module physical_input_tables
+(schema physical_input_tables
   :header "native/player/include/ioj/input/physical/physical_input_tables.h"
   :namespace ioj
   (struct PhysicalButtonsRows

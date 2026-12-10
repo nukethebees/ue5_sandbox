@@ -1,4 +1,4 @@
-(module native_soa_fixture
+(schema native_soa_fixture
   :header "include/native_soa/types.hpp"
   :source "src/types.cpp"
   :header-include "native_soa/types.hpp"

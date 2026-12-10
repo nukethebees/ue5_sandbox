@@ -1,4 +1,4 @@
-(module health
+(schema health
   :header "native/levels/lib/include/ioj/sim/entities/health_type.h"
   :namespace ioj::sim
   (integer-scalar Health

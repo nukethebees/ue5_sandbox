@@ -98,7 +98,7 @@ TEST(SemanticTypeGraph, ResolvesProductionProject) {
 TEST(SemanticTypeGraph, PreservesExplicitEnumSemanticWidth) {
     lispb::codegen::CompilerTestContext ctx;
     auto const manifest{codegen::parse_test_manifest(ctx, R"(
-        (module states :header "States.h"
+        (schema states :header "States.h"
           (enum State std::uint8_t :bit-width 3 :signed false
             (value Idle :value 0)
             (value Active :value 7 :sentinel true)
@@ -125,7 +125,7 @@ TEST(SemanticTypeGraph, FindsContiguousEnumValidationRangesWithoutChangingCodes)
                           std::optional<ioj::MinMax<std::uint64_t>> expected) {
         SCOPED_TRACE(body);
         lispb::codegen::CompilerTestContext ctx;
-        auto const source{std::string{"(module values :header \"Values.h\" (enum State "} +
+        auto const source{std::string{"(schema values :header \"Values.h\" (enum State "} +
                           std::string{body} + "))"};
         auto const manifest{lispb::codegen::parse_test_manifest(ctx, source)};
         auto const& declarations{ctx.storage.declarations};
@@ -161,7 +161,7 @@ TEST(SemanticTypeGraph, FindsContiguousEnumValidationRangesWithoutChangingCodes)
 TEST(SemanticTypeGraph, KeepsDerivedEnumBackingOutOfSemanticDependencies) {
     lispb::codegen::CompilerTestContext ctx;
     auto const manifest{codegen::parse_test_manifest(ctx, R"(
-        (module states :header "States.h"
+        (schema states :header "States.h"
           (enum State :bit-width 3 :signed false
             (value Idle :value 0)
             (value Active :value 7)
@@ -180,7 +180,7 @@ TEST(SemanticTypeGraph, ResolvesStandaloneIntegerScalarWithoutPhysicalFacts) {
     auto& storage{ctx.storage};
     auto const& declarations{storage.declarations};
     auto const manifest{codegen::parse_test_manifest(ctx, R"(
-        (module semantic_values :header "SemanticValues.h" :namespace project
+        (schema semantic_values :header "SemanticValues.h" :namespace project
           (integer-scalar DamageReason :signed false :minimum 0 :maximum 10 :bit-width auto
             (code Unknown :value 0)
             (code Invalid :value 15 :sentinel true)
@@ -220,7 +220,7 @@ TEST(SemanticTypeGraph, RejectsIntegerScalarRelationshipToExternalLeaf) {
     auto const manifest{codegen::parse_test_manifest(
         ctx,
         R"(
-        (module semantic_values :header "SemanticValues.h" :namespace project
+        (schema semantic_values :header "SemanticValues.h" :namespace project
           (integer-scalar EntityIndex :signed false :minimum 0 :maximum 1023 :bit-width 10
             (relation index_into @external_table))))",
         {{"external_table", ctx.storage.cpp_types.intern("project::ExternalTable")}})};
@@ -231,10 +231,10 @@ TEST(SemanticTypeGraph, ResolvesPhysicalRepresentationsAndDependencies) {
     lispb::codegen::CompilerTestContext ctx;
     auto& storage{ctx.storage};
     auto const manifest{codegen::parse_test_manifest(ctx, R"(
-        (module semantic_values :header "SemanticValues.h" :namespace project
+        (schema semantic_values :header "SemanticValues.h" :namespace project
           (integer-scalar Health :signed false :minimum 0 :maximum 1000 :bit-width auto
             (code Invalid :value 1023 :sentinel true)))
-        (module representations :header "Representations.h" :namespace project
+        (schema representations :header "Representations.h" :namespace project
           (linear-quantized HealthQ8 :source project::Health :bits 8 :reserved-codes 1 :clipping clamp)
           (integer-varint HealthVarint :source project::Health :encoding unsigned)
           (fixed-point VelocityQ12_4 :total-bits 16
@@ -321,10 +321,10 @@ TEST(SemanticTypeGraph, ResolvesPhysicalRepresentationsAndDependencies) {
 TEST(SemanticTypeGraph, ResolvesPackedIntegerScalarDomainAndDependency) {
     lispb::codegen::CompilerTestContext ctx;
     auto const manifest{lispb::codegen::parse_test_manifest(ctx, R"(
-      (module domains
+      (schema domains
         (integer-scalar Health :minimum 0 :maximum 1000
           (code Invalid :value 4095 :sentinel true)))
-      (module packed :header "Packed.h" :namespace project
+      (schema packed :header "Packed.h" :namespace project
         (record Status :layout packed (member health @domains/Health)
           (projections (cpp)))))")};
     auto const graph{resolve_type_graph(manifest)};
@@ -349,7 +349,7 @@ TEST(SemanticTypeGraph, ResolvesPackedIntegerScalarDomainAndDependency) {
 TEST(SemanticTypeGraph, RetainsPackedPhysicalOrdering) {
     lispb::codegen::CompilerTestContext ctx;
     auto const manifest{lispb::codegen::parse_test_manifest(ctx, R"(
-      (module wire :header "Wire.h"
+      (schema wire :header "Wire.h"
         (record Header :layout packed :bits 32 :byte-order big :bit-order msb-first
           (member kind std::uint8_t)
           (projections (cpp)))))")};
@@ -368,7 +368,7 @@ TEST_P(InvalidNestedSoaType, RejectsNestedMembersWithoutDeclaredSoaTypes) {
     lispb::codegen::CompilerTestContext ctx;
     auto const manifest{lispb::codegen::parse_test_manifest(
         ctx,
-        std::string{"(module test :header \"Test.h\" "
+        std::string{"(schema test :header \"Test.h\" "
                     "(record Record (member value float)) "
                     "(struct Child (member values array float)) "
                     "(struct Parent (member child nested \""} +
@@ -385,9 +385,9 @@ TEST(SemanticTypeGraph, ResolvesNestedSoaThroughRegisteredCrossModuleType) {
     auto const child_type{ctx.storage.cpp_types.intern("first::Child")};
     auto const manifest{lispb::codegen::parse_test_manifest(ctx,
                                                             R"(
-        (module first :header "First.h" :namespace first
+        (schema first :header "First.h" :namespace first
           (struct Child (member values array float)))
-        (module second :header "Second.h" :namespace second
+        (schema second :header "Second.h" :namespace second
           (struct Child (member values array int))
           (struct Parent
             (member child nested @first_child)
@@ -408,7 +408,7 @@ TEST(SemanticTypeGraph, ResolvesNestedSoaThroughRegisteredCrossModuleType) {
 TEST(SemanticTypeGraph, ResolvesSoaColumnRelationshipsAndDependencies) {
     lispb::codegen::CompilerTestContext ctx;
     auto const manifest{codegen::parse_test_manifest(ctx, R"(
-        (module tables :header "Tables.h"
+        (schema tables :header "Tables.h"
           (struct Target (member values array float))
           (struct User
             (member identifiers array std::uint32_t (relation index_into Target))))
@@ -433,7 +433,7 @@ TEST(SemanticTypeGraph, ResolvesSoaColumnRelationshipsAndDependencies) {
 TEST(SemanticTypeGraph, ResolvesRecordMembersFixedArraysAndDependencies) {
     lispb::codegen::CompilerTestContext ctx;
     auto const manifest{codegen::parse_test_manifest(ctx, R"(
-        (module records :header "Records.h"
+        (schema records :header "Records.h"
           (record Position (member x float) (projections (cpp)))
           (record Table (member value float) (projections (cpp)))
           (record Path
@@ -467,9 +467,9 @@ TEST(SemanticTypeGraph, ResolvesRecordMembersFixedArraysAndDependencies) {
 
 TEST(SemanticTypeGraph, RejectsDirectAndIndirectByValueRecordCycles) {
     for (auto const source : {
-             R"((module records :header "Records.h"
+             R"((schema records :header "Records.h"
               (record Record (member self Record) (projections (cpp)))))",
-             R"((module records :header "Records.h"
+             R"((schema records :header "Records.h"
               (record First (member second Second) (projections (cpp)))
               (record Second (member first First) (projections (cpp)))))",
          }) {
@@ -483,7 +483,7 @@ TEST(SemanticTypeGraph, RejectsDirectAndIndirectByValueRecordCycles) {
 TEST(SemanticTypeGraph, PointerSelfReferenceIsNotByValueRecursion) {
     lispb::codegen::CompilerTestContext ctx;
     auto const manifest{codegen::parse_test_manifest(ctx, R"(
-        (module records :header "Records.h"
+        (schema records :header "Records.h"
           (record Node
             (member next (type-ref Node :suffix "*"))
             (projections (cpp))))
@@ -537,7 +537,7 @@ TEST(SemanticTypeGraph, ClassifiesBoundedUsesWithoutDiscardingSpelling) {
 TEST(SemanticTypeGraph, ResolvesRawUnionAlternativesAndDependencies) {
     lispb::codegen::CompilerTestContext ctx;
     auto const manifest{codegen::parse_test_manifest(ctx, R"(
-        (module payloads :header "Payloads.h"
+        (schema payloads :header "Payloads.h"
           (union Payload
             (member identifier std::uint32_t)
             (member bytes std::uint8_t :count 12)
@@ -569,11 +569,11 @@ TEST(SemanticTypeGraph, ResolvesRawUnionAlternativesAndDependencies) {
 
 TEST(SemanticTypeGraph, RejectsUnionAndMixedAggregateCycles) {
     for (auto const source : {
-             R"((module payloads :header "Payloads.h" :namespace payloads
+             R"((schema payloads :header "Payloads.h" :namespace payloads
               (union Payload (member self Payload))))",
-             R"((module records :header "Records.h" :namespace records
+             R"((schema records :header "Records.h" :namespace records
               (record Record (member payload payloads::Payload) (projections (cpp))))
-            (module payloads :header "Payloads.h" :namespace payloads
+            (schema payloads :header "Payloads.h" :namespace payloads
               (union Payload (member record records::Record) (projections (cpp)))))",
          }) {
         SCOPED_TRACE(source);
@@ -586,7 +586,7 @@ TEST(SemanticTypeGraph, RejectsUnionAndMixedAggregateCycles) {
 TEST(SemanticTypeGraph, ResolvesTaggedUnionDiscriminantMappingsAndDependencies) {
     lispb::codegen::CompilerTestContext ctx;
     auto const manifest{lispb::codegen::parse_test_manifest(ctx, R"(
-      (module payloads :header "Payloads.h"
+      (schema payloads :header "Payloads.h"
         (enum Kind :bit-width 2 (value Point) (value Samples))
         (integer-scalar Coordinate :bit-width 8)
         (record Point (member x @Coordinate) (member y @Coordinate))
@@ -632,7 +632,7 @@ TEST(SemanticTypeGraph, RejectsPackedFixedPointHelperNameCollisions) {
         SCOPED_TRACE(name);
         lispb::codegen::CompilerTestContext ctx;
         auto const source{std::string{R"(
-          (module values :header "Values.h"
+          (schema values :header "Values.h"
             (fixed-point Distance :total-bits 16 :form (binary-point :signed true :fractional-bits 4) :rounding toward-zero)
             (record Position :layout packed
               (member distance @Distance)
@@ -648,7 +648,7 @@ TEST(SemanticTypeGraph, RejectsPackedAccessorMatchingOwningTypeName) {
     for (auto const kind : {"record", "union"}) {
         SCOPED_TRACE(kind);
         lispb::codegen::CompilerTestContext ctx;
-        auto const source{std::string{"(module values :header \"Values.h\" ("} + kind +
+        auto const source{std::string{"(schema values :header \"Values.h\" ("} + kind +
                           " value :layout packed (member value std::uint8_t) "
                           "(projections (cpp))))"};
         auto const manifest{lispb::codegen::parse_test_manifest(ctx, source)};
@@ -660,7 +660,7 @@ TEST(SemanticTypeGraph, RejectsPackedRootMetadataNameCollisions) {
     for (auto const name : {"extract", "insert", "storage", "storage_type", "packed_integer_tag"}) {
         SCOPED_TRACE(name);
         lispb::codegen::CompilerTestContext ctx;
-        auto const source{std::string{R"((module values :header "Values.h"
+        auto const source{std::string{R"((schema values :header "Values.h"
           (record Value :layout packed (member )"} +
                           name + " std::uint8_t) (projections (cpp))))"};
         auto const manifest{lispb::codegen::parse_test_manifest(ctx, source)};
@@ -680,7 +680,7 @@ TEST(SemanticTypeGraph, RejectsPackedRootMetadataNameCollisions) {
             SCOPED_TRACE(kind);
             SCOPED_TRACE(name);
             lispb::codegen::CompilerTestContext ctx;
-            auto const source{std::string{"(module values :header \"Values.h\" ("} + kind + ' ' +
+            auto const source{std::string{"(schema values :header \"Values.h\" ("} + kind + ' ' +
                               name +
                               " :layout packed (member data std::uint8_t) (projections (cpp))))"};
             auto const manifest{lispb::codegen::parse_test_manifest(ctx, source)};
@@ -688,7 +688,7 @@ TEST(SemanticTypeGraph, RejectsPackedRootMetadataNameCollisions) {
         }
         lispb::codegen::CompilerTestContext ctx;
         auto const source{
-            std::string{"(module values :header \"Values.h\" ("} + kind +
+            std::string{"(schema values :header \"Values.h\" ("} + kind +
             " RawTag :layout packed (member Base std::uint8_t) (projections (cpp))))"};
         auto const manifest{lispb::codegen::parse_test_manifest(ctx, source)};
         EXPECT_NO_THROW(resolve_type_graph(manifest));
@@ -700,7 +700,7 @@ TEST(SemanticTypeGraph, RejectsScalarNamedCodesCollidingWithDomainMetadata) {
          {"Base", "extract", "insert", "storage", "packed_integer_tag", "value_layout"}) {
         SCOPED_TRACE(name);
         lispb::codegen::CompilerTestContext ctx;
-        auto const source{std::string{R"((module values :header "Values.h"
+        auto const source{std::string{R"((schema values :header "Values.h"
           (integer-scalar Value :bit-width 8 (code )"} +
                           name + " :value 1) (projections (cpp))))"};
         auto const manifest{lispb::codegen::parse_test_manifest(ctx, source)};
@@ -723,7 +723,7 @@ TEST(SemanticTypeGraph, RejectsScalarNamedCodesCollidingWithDomainMetadata) {
                             "value_"}) {
         SCOPED_TRACE(name);
         lispb::codegen::CompilerTestContext ctx;
-        auto const source{std::string{"(module values :header \"Values.h\" (integer-scalar "} +
+        auto const source{std::string{"(schema values :header \"Values.h\" (integer-scalar "} +
                           name + " :bit-width 8 (projections (cpp))))"};
         auto const manifest{lispb::codegen::parse_test_manifest(ctx, source)};
         EXPECT_THROW(resolve_type_graph(manifest), std::invalid_argument);
@@ -732,48 +732,48 @@ TEST(SemanticTypeGraph, RejectsScalarNamedCodesCollidingWithDomainMetadata) {
 
 TEST(SemanticTypeGraph, RejectsPackedValidationAndEncodingMetadataCollisions) {
     for (auto const source : {
-             R"((module values :header "Values.h"
+             R"((schema values :header "Values.h"
                (integer-scalar Health :bit-width 8 :minimum 0 :maximum 100)
                (record Value :layout packed (member health @Health)
                  (member is_valid_health std::uint8_t) (projections (cpp)))))",
-             R"((module values :header "Values.h"
+             R"((schema values :header "Values.h"
                (enum Mode :bit-width 8 (value first) (projections (cpp)))
                (record Value :layout packed (member mode @Mode)
                  (member mode_layout std::uint8_t) (projections (cpp)))))",
-             R"((module values :header "Values.h"
+             R"((schema values :header "Values.h"
                (integer-scalar Health :bit-width 8 :minimum 0 :maximum 100)
                (optional-presence-bit MaybeHealth :source @Health)
                (record Value :layout packed (member maybe @MaybeHealth)
                  (member maybe_encoded_payload_layout std::uint8_t) (projections (cpp)))))",
-             R"((module values :header "Values.h"
+             R"((schema values :header "Values.h"
                (record invalid_value :layout packed :invalid-value 255
                  (member data std::uint8_t) (projections (cpp)))))",
-             R"((module values :header "Values.h"
+             R"((schema values :header "Values.h"
                (fixed-point value_layout :total-bits 8 :form (range :minimum 0 :maximum 100)
                  (projections (cpp)))))",
-             R"((module values :header "Values.h"
+             R"((schema values :header "Values.h"
                (fixed-point packed_integer_tag :total-bits 8 :form (range :minimum 0 :maximum 100)
                  (projections (cpp)))))",
-             R"((module values :header "Values.h"
+             R"((schema values :header "Values.h"
                (fixed-point decoded_value :total-bits 8 :form (range :minimum 0 :maximum 1)
                  (projections (cpp)))))",
-             R"((module values :header "Values.h"
+             R"((schema values :header "Values.h"
                (fixed-point value_minimum :total-bits 8 :form (range :minimum 0 :maximum 1)
                  (projections (cpp)))))",
-             R"((module values :header "Values.h"
+             R"((schema values :header "Values.h"
                (integer-scalar Source :bit-width 8)
                (linear-quantized value_layout :source @Source :bits 6 :reserved-codes 1
                  :clipping clamp (projections (cpp)))))",
-             R"((module values :header "Values.h"
+             R"((schema values :header "Values.h"
                (integer-scalar Source :bit-width 8)
                (optional-presence-bit payload_layout :source @Source (projections (cpp)))))",
-             R"((module values :header "Values.h"
+             R"((schema values :header "Values.h"
                (integer-scalar Source :bit-width 8)
                (optional-presence-bit value_layout :source @Source (projections (cpp)))))",
-             R"((module values :header "Values.h"
+             R"((schema values :header "Values.h"
                (integer-scalar Source :bit-width 8 :minimum 0 :maximum 100 (code Absent :value 255 :sentinel true))
                (optional-sentinel sentinel :source @Source :sentinel Absent (projections (cpp)))))",
-             R"((module values :header "Values.h"
+             R"((schema values :header "Values.h"
                (integer-scalar Source :bit-width 8 :minimum 0 :maximum 100 (code Invalid :value 255 :sentinel true))
                (optional-sentinel payload_Invalid :source @Source :sentinel Invalid (projections (cpp)))))"}) {
         SCOPED_TRACE(source);
@@ -782,7 +782,7 @@ TEST(SemanticTypeGraph, RejectsPackedValidationAndEncodingMetadataCollisions) {
         EXPECT_THROW(resolve_type_graph(manifest), std::invalid_argument);
     }
     for (auto const source : {
-             R"((module values :header "Values.h"
+             R"((schema values :header "Values.h"
                (integer-scalar Source :bit-width 8)
                (optional-presence-bit presence_mask :source @Source (projections (cpp)))
                (fixed-point Distance :total-bits 16 :form (binary-point :signed true :fractional-bits 4))
@@ -792,12 +792,12 @@ TEST(SemanticTypeGraph, RejectsPackedValidationAndEncodingMetadataCollisions) {
                  (member maybe @presence_mask)
                  (member maybe_encoded_presence_mask std::uint8_t)
                  (projections (cpp)))))",
-             R"((module values :header "Values.h"
+             R"((schema values :header "Values.h"
                (record value_type :layout packed (member data std::uint8_t) (projections (cpp)))
                (record invalid_value :layout packed (member data std::uint8_t) (projections (cpp)))
                (integer-scalar value_field :bit-width 8 (projections (cpp)))
                (integer-scalar RawTag :bit-width 8 (projections (cpp)))))",
-             R"((module values :header "Values.h"
+             R"((schema values :header "Values.h"
                (integer-scalar Source :bit-width 8)
                (optional-presence-bit payload_type :source @Source (projections (cpp)))
                (optional-presence-bit payload_field :source @Source (projections (cpp)))
@@ -806,10 +806,10 @@ TEST(SemanticTypeGraph, RejectsPackedValidationAndEncodingMetadataCollisions) {
                  (member maybe_encoded_payload_type std::uint8_t)
                  (member maybe_encoded_payload_field std::uint8_t)
                  (projections (cpp)))))",
-             R"((module values :header "Values.h"
+             R"((schema values :header "Values.h"
                (fixed-point minimum_value :total-bits 8 :form (range :minimum 0 :maximum 100) (projections (cpp)))
                (fixed-point maximum_value :total-bits 8 :form (range :minimum 0 :maximum 100) (projections (cpp)))))",
-             R"((module values :header "Values.h"
+             R"((schema values :header "Values.h"
                (enum Mode :bit-width 8 (value first) (projections (cpp)))
                (record Value :layout packed (member mode @Mode)
                  (member mode_first_code std::uint8_t)
@@ -818,7 +818,7 @@ TEST(SemanticTypeGraph, RejectsPackedValidationAndEncodingMetadataCollisions) {
                  (member mode_type std::uint8_t)
                  (member mode_field std::uint8_t)
                  (projections (cpp)))))",
-             R"((module values :header "Values.h"
+             R"((schema values :header "Values.h"
                (integer-scalar Value :bit-width 8
                  (code minimum_value :value 1) (code maximum_value :value 2)
                  (projections (cpp)))
@@ -849,7 +849,7 @@ TEST(SemanticTypeGraph, RejectsInvalidPackedDefaultsAcrossEncodings) {
                              "(member value @Health :default 999)")}) {
         SCOPED_TRACE(body);
         lispb::codegen::CompilerTestContext ctx;
-        auto const source{std::string{R"((module values :header "Values.h"
+        auto const source{std::string{R"((schema values :header "Values.h"
           (integer-scalar Health :bit-width 8 :minimum 0 :maximum 100
             (code Absent :value 255 :sentinel true))
           (fixed-point Signed :total-bits 8 :form (binary-point :signed true :fractional-bits 0))
@@ -873,7 +873,7 @@ TEST(SemanticTypeGraph, RejectsInvalidPackedDefaultsAcrossEncodings) {
 TEST(SemanticTypeGraph, AcceptsValidPackedOptionalAndSignedDefaults) {
     lispb::codegen::CompilerTestContext ctx;
     auto const manifest{lispb::codegen::parse_test_manifest(ctx, R"(
-      (module values :header "Values.h"
+      (schema values :header "Values.h"
         (integer-scalar Health :bit-width 8 :minimum 0 :maximum 100
           (code Absent :value 255 :sentinel true))
         (integer-scalar SignedHealth :signed true :bit-width 8 :minimum -100 :maximum 100
@@ -899,7 +899,7 @@ TEST(SemanticTypeGraph, AcceptsValidPackedOptionalAndSignedDefaults) {
 TEST(SemanticTypeGraph, RejectsSignedEnumProjectionInPackedRecord) {
     lispb::codegen::CompilerTestContext ctx;
     auto const manifest{lispb::codegen::parse_test_manifest(ctx, R"(
-      (module values :header "Values.h"
+      (schema values :header "Values.h"
         (enum Kind :bit-width 8 (value First) (value Second)
           (projections (cpp :storage std::int16_t)))
         (record Value :layout packed (member kind @Kind) (projections (cpp)))))")};
@@ -909,7 +909,7 @@ TEST(SemanticTypeGraph, RejectsSignedEnumProjectionInPackedRecord) {
 TEST(SemanticTypeGraph, PackedEnumProjectionOverridesAuthoredUnderlyingStorage) {
     lispb::codegen::CompilerTestContext ctx;
     auto const manifest{lispb::codegen::parse_test_manifest(ctx, R"(
-      (module values :header "Values.h"
+      (schema values :header "Values.h"
         (enum Kind std::int16_t :bit-width 8 (value First) (value Second)
           (projections (cpp :storage std::uint16_t)))
         (record Value :layout packed (member kind @Kind) (projections (cpp)))))")};
@@ -919,7 +919,7 @@ TEST(SemanticTypeGraph, PackedEnumProjectionOverridesAuthoredUnderlyingStorage) 
 TEST(SemanticTypeGraph, TaggedPackedDefaultsRemainDisabledAfterValidation) {
     lispb::codegen::CompilerTestContext ctx;
     auto const manifest{lispb::codegen::parse_test_manifest(ctx, R"(
-      (module values :header "Values.h"
+      (schema values :header "Values.h"
         (integer-scalar Health :bit-width 8 :minimum 0 :maximum 100)
         (enum Kind :bit-width 1 (value Health))
         (union Choices (member health @Health :default 42))
@@ -936,7 +936,7 @@ TEST(SemanticTypeGraph, TaggedPackedDefaultsRemainDisabledAfterValidation) {
 TEST(SemanticTypeGraph, UnionDefaultsSelectOneCompleteAlternative) {
     lispb::codegen::CompilerTestContext ctx;
     auto const manifest{lispb::codegen::parse_test_manifest(ctx, R"(
-      (module values :header "Values.h"
+      (schema values :header "Values.h"
         (integer-scalar Code :bit-width 2 :minimum 1 :maximum 2)
         (union Choice :layout packed
           (member first @Code :default 1)
@@ -965,7 +965,7 @@ TEST(SemanticTypeGraph, KeepsUnknownRegisteredTypesAsExternalLeaves) {
     auto const manifest{codegen::parse_test_manifest(
         ctx,
         R"(
-        (module mode :header "Mode.h"
+        (schema mode :header "Mode.h"
           (enum Mode uint8 (value Value) (projections (cpp)))))",
         {{"native_handle", storage.cpp_types.intern("NativeHandle")}})};
     auto const graph{resolve_type_graph(manifest)};
@@ -981,9 +981,9 @@ TEST(SemanticTypeGraph, RejectsAmbiguousRegisteredDeclarationBindings) {
     auto const manifest{
         codegen::parse_test_manifest(ctx,
                                      R"(
-        (module first :header "First.h" :namespace project
+        (schema first :header "First.h" :namespace project
           (enum Mode uint8 (value Value) (projections (cpp))))
-        (module second :header "Second.h" :namespace project
+        (schema second :header "Second.h" :namespace project
           (enum Mode uint8 (value Value) (projections (cpp)))))",
                                      {{"mode", ctx.storage.cpp_types.intern("project::Mode")}})};
     EXPECT_THROW(static_cast<void>(resolve_type_graph(manifest)), std::invalid_argument);
@@ -993,7 +993,7 @@ TEST(SemanticTypeGraph, RejectsInvalidAndDuplicateDeclaredIdentities) {
     for (auto const name : {"", "Mode"}) {
         codegen::CompilerTestContext ctx;
         auto const manifest{codegen::parse_test_manifest(ctx, R"(
-            (module types :header "Types.h"
+            (schema types :header "Types.h"
               (enum Mode uint8 (value Value))
               (enum Other uint8 (value Value))))")};
         auto& store{manifest.declarations};
@@ -1007,7 +1007,7 @@ TEST(SemanticTypeGraph, RejectsInvalidAndDuplicateDeclaredIdentities) {
 TEST(SemanticTypeGraph, RejectsUnresolvedRegisteredReferences) {
     codegen::CompilerTestContext ctx;
     auto const manifest{codegen::parse_test_manifest(ctx, R"(
-        (module mode :header "Mode.h"
+        (schema mode :header "Mode.h"
           (enum Mode @missing (value Value) (projections (cpp)))))")};
     EXPECT_THROW(static_cast<void>(resolve_type_graph(manifest)), std::invalid_argument);
 }
@@ -1018,7 +1018,7 @@ TEST(SemanticTypeGraph, ReferenceLookupMatchesResolverBindings) {
     auto const manifest{
         codegen::parse_test_manifest(ctx,
                                      R"(
-        (module A :header "A.h" :namespace game
+        (schema A :header "A.h" :namespace game
           (record Foo (member value int32) (projections (cpp)))
           (record Bar (member value int32) (projections (cpp)))
           (record User
@@ -1028,7 +1028,7 @@ TEST(SemanticTypeGraph, ReferenceLookupMatchesResolverBindings) {
             (member suffixed (type-ref Foo :suffix "*"))
             (member ambiguous game::Foo)
             (projections (cpp))))
-        (module B :header "B.h" :namespace game
+        (schema B :header "B.h" :namespace game
           (record Foo (member value int32) (projections (cpp)))))",
                                      {{"bar", storage.cpp_types.intern("game::Bar")}})};
     auto const graph{resolve_type_graph(manifest)};
@@ -1067,7 +1067,7 @@ TEST(SemanticTypeGraph, ReferenceLookupMatchesResolverBindings) {
 TEST(SemanticTypeGraph, TreatsRawCppSpellingsAsExplicitExternalLeaves) {
     lispb::codegen::CompilerTestContext ctx;
     auto const manifest{codegen::parse_test_manifest(ctx, R"(
-        (module values :header "Values.h"
+        (schema values :header "Values.h"
           (struct Values (member items array ExternalValue))))")};
     auto const graph{resolve_type_graph(manifest)};
     auto const& soas{graph.definitions().soas};
@@ -1090,7 +1090,7 @@ TEST(SemanticTypeGraph, SoaOwnerUsesItsLogicalIdentity) {
     auto const manifest{
         codegen::parse_test_manifest(ctx,
                                      R"(
-        (module model :header "Model.h" :namespace model
+        (schema model :header "Model.h" :namespace model
           (struct LogicalRows :equivalent-type Row (member values array float))
           (struct Layout :layout-only true (member xs array float))
           (record Reference (member owner (type-ref LogicalRows :suffix "*")) (projections (cpp)))))",

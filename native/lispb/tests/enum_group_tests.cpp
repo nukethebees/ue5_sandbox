@@ -25,7 +25,7 @@ auto names(CompilerTestContext const& ctx, schema::TypeGraph const& graph)
 TEST(EnumGroups, ExplicitPrioritiesPreserveTies) {
     CompilerTestContext ctx;
     auto const manifest{parse_test_manifest(ctx, R"(
-      (module test :header "Test.h"
+      (schema test :header "Test.h"
         (enum Example std::uint8_t :enum-array true :ordering (B C A)
           (value One :groups (A B)) (value Two :groups (A C))
           (value Three :groups (A B C)) (value Four :groups (B))
@@ -41,7 +41,7 @@ TEST(EnumGroups, ManualAndAbsentOrderingPreserveCodesAndUngroupedEnums) {
         CompilerTestContext ctx;
         auto const manifest{parse_test_manifest(ctx,
                                                 std::format(R"(
-          (module test :header "Test.h" (enum Example std::int8_t {}
+          (schema test :header "Test.h" (enum Example std::int8_t {}
             (value First :value -3 :groups (selected))
             (value Second :value 4) (value Third :value -2 :groups (selected))
             (projections (cpp)))))",
@@ -55,13 +55,13 @@ TEST(EnumGroups, ManualAndAbsentOrderingPreserveCodesAndUngroupedEnums) {
     }
     CompilerTestContext ctx;
     auto const files{render_test_manifest(ctx, parse_test_manifest(ctx, R"(
-      (module test :header "Test.h" (enum Example std::uint8_t
+      (schema test :header "Test.h" (enum Example std::uint8_t
         (value First) (value Second) (projections (cpp)))))"))};
     EXPECT_EQ(files.front().content.find("is_"), std::string::npos);
 }
 
 TEST(EnumGroups, AutomaticOrderingIsDeterministicAndDoesNotIncreaseFragmentation) {
-    auto const source{R"((module test :header "Test.h" (enum Example std::uint8_t :ordering auto
+    auto const source{R"((schema test :header "Test.h" (enum Example std::uint8_t :ordering auto
       (value Zero) (value One :groups (A)) (value Two :groups (B))
       (value Three :groups (A)) (value Four :groups (B)) (value Five :groups (A B))
       (projections (cpp)))))"};
@@ -94,7 +94,7 @@ TEST(EnumGroups, AutomaticOrderingIsDeterministicAndDoesNotIncreaseFragmentation
 TEST(EnumGroups, EmitsOneComparisonForUnsignedZeroBasedPrefixAndAcceptsMatchingExplicitValues) {
     CompilerTestContext ctx;
     auto const files{render_test_manifest(ctx, parse_test_manifest(ctx, R"(
-      (module test :header "Test.h" (enum Example std::uint8_t :ordering (actionable)
+      (schema test :header "Test.h" (enum Example std::uint8_t :ordering (actionable)
         :enum-array true (value Other :value 2) (value First :value 0 :groups (actionable))
         (value Last :value 1 :groups (actionable)) (projections (cpp)))))"))};
     EXPECT_NE(files.front().content.find("return value <= ::Example::Last;"), std::string::npos)
@@ -104,7 +104,7 @@ TEST(EnumGroups, EmitsOneComparisonForUnsignedZeroBasedPrefixAndAcceptsMatchingE
 TEST(EnumGroups, ContiguousRangesUseNumericEndpointsAndPreserveAliases) {
     CompilerTestContext ctx;
     auto const manifest{parse_test_manifest(ctx, R"(
-      (module test :header "Test.h" :namespace ioj::nested
+      (schema test :header "Test.h" :namespace ioj::nested
         (enum Example std::int8_t :count Count :contiguous-groups (selected singleton)
           (value Upper :value 0 :groups (selected))
           (value First :value -2 :groups (selected))
@@ -128,7 +128,7 @@ TEST(EnumGroups, ContiguousGroupsAreCertifiedAfterPriorityAndAutomaticOrdering) 
     for (auto const ordering : {"(selected)", "auto"}) {
         CompilerTestContext ctx;
         auto const source{std::format(R"(
-          (module test :header "Test.h" (enum Example std::uint8_t
+          (schema test :header "Test.h" (enum Example std::uint8_t
             :ordering {} :contiguous-groups (selected)
             (value First :groups (selected)) (value Other)
             (value Last :groups (selected)) (projections (cpp)))))",
@@ -143,7 +143,7 @@ class InvalidEnumGroups : public testing::TestWithParam<char const*> {};
 TEST_P(InvalidEnumGroups, RejectsInvalidDeclarations) {
     CompilerTestContext ctx;
     auto const source{std::format(
-        "(module test :header \"Test.h\" (enum Example std::uint8_t {} (projections (cpp))))",
+        "(schema test :header \"Test.h\" (enum Example std::uint8_t {} (projections (cpp))))",
         GetParam())};
     EXPECT_THROW(static_cast<void>(render_test_manifest(ctx, parse_test_manifest(ctx, source))),
                  std::exception);

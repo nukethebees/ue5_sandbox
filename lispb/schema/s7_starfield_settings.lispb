@@ -1,4 +1,4 @@
-(module starfield_settings
+(schema starfield_settings
   :header "native/levels/lib/include/ioj/gfx/starfield_settings.h"
   :header-include "ioj/gfx/starfield_settings.h"
   :namespace ioj::starfield

@@ -165,7 +165,7 @@ TEST_F(SourceLoaderTest, RecordValueSemanticsSurviveParsingAndLowering) {
     auto& store{files.store()};
     auto& record_members{store.child_occurrences};
     auto& records{store.records};
-    files.write_root(R"((module records :header "Records.h"
+    files.write_root(R"((schema records :header "Records.h"
       (record Value :comparison three-way :comparison-noexcept true
         (member absent int)
         (member zero int :initializer "")
@@ -206,7 +206,7 @@ class SourceLoaderInvalidRecord : public testing::TestWithParam<InvalidSourceCas
 
 TEST_P(SourceLoaderInvalidRecord, RejectsInvalidDeclaration) {
     CompilerTestContext ctx;
-    auto const source{std::string{R"((module test :header "Test.h" )"} + GetParam().source + ")"};
+    auto const source{std::string{R"((schema test :header "Test.h" )"} + GetParam().source + ")"};
     EXPECT_THROW(lower_test_manifest(ctx, parse_test_manifest(ctx, source)), std::exception);
 }
 
@@ -236,7 +236,7 @@ INSTANTIATE_TEST_SUITE_P(
 TEST_F(SourceLoaderTest, RecordMethodDeclarationsForwardDeclareLaterAndMutualTypes) {
     auto& store{files.store()};
     auto& normal_modules{store.normal_modules};
-    files.write_root(R"((module values :header "Values.h"
+    files.write_root(R"((schema values :header "Values.h"
       (record A
         (function make B)
         (function accept void (parameter value B))
@@ -268,7 +268,7 @@ TEST_F(SourceLoaderTest, RecordMethodDeclarationsForwardDeclareLaterAndMutualTyp
 
 TEST_F(SourceLoaderTest, RecordMethodSignaturesOrderScalarWrappersEnumsAndHeaderBodyValues) {
     auto& store{files.store()};
-    files.write_root(R"((module values :header "Values.h"
+    files.write_root(R"((schema values :header "Values.h"
       (record Consumer
         (function tag Tag)
         (function count (type-ref Count :suffix " const&"))
@@ -301,13 +301,13 @@ TEST_F(SourceLoaderTest, RecordMethodSignaturesOrderScalarWrappersEnumsAndHeader
 }
 
 TEST_F(SourceLoaderTest, RecordMethodDeclarationsForwardDeclareCrossModuleTypes) {
-    files.write_root(R"((module consumers :header "Consumers.h" :namespace consumers
+    files.write_root(R"((schema consumers :header "Consumers.h" :namespace consumers
       (record Consumer
         (function make providers::Provider)
         (function accept void (parameter value (type-ref providers::Provider :suffix " const&")))
         (function pointer auto :trailing-return-type (type-ref providers::Provider :suffix "*"))
     (projections (cpp))))
-      (module providers :header "generated/Provider.h" :header-include "api/Provider.h"
+      (schema providers :header "generated/Provider.h" :header-include "api/Provider.h"
         :namespace providers (record Provider
     (projections (cpp)))))");
     auto const output{files.render(files.load()).front().content};
@@ -323,7 +323,7 @@ TEST_F(SourceLoaderTest, RecordMethodDeclarationsForwardDeclareCrossModuleTypes)
 }
 
 TEST_F(SourceLoaderTest, RecordMethodDeclarationsForwardDeclareMutualCrossModuleTypes) {
-    files.write_root(R"((module first :header "First.h" :namespace first
+    files.write_root(R"((schema first :header "First.h" :namespace first
       (record A
         (function make second::B)
         (function accept void (parameter value second::B))
@@ -331,7 +331,7 @@ TEST_F(SourceLoaderTest, RecordMethodDeclarationsForwardDeclareMutualCrossModule
         (function ref (type-ref second::B :suffix " const&"))
         (function move auto :trailing-return-type (type-ref second::B :suffix "&&"))
     (projections (cpp))))
-      (module second :header "Second.h" :namespace second
+      (schema second :header "Second.h" :namespace second
         (record B
           (function make auto :trailing-return-type first::A)
           (function pointer (type-ref first::A :suffix "*"))
@@ -353,7 +353,7 @@ TEST_F(SourceLoaderTest,
          {ParameterDefaultCase{"B", "{}"},
           ParameterDefaultCase{"(type-ref B :suffix \" const&\")", "{}"},
           ParameterDefaultCase{"(type-ref B :suffix \"*\")", "nullptr"}}) {
-        files.write_root(std::string{R"((module values :header "Values.h"
+        files.write_root(std::string{R"((schema values :header "Values.h"
           (record A (projections (cpp))
             (function consume Result (parameter value )"} +
                          parameter_type + " :default \"" + default_value + R"("))
@@ -396,10 +396,10 @@ TEST_F(SourceLoaderTest, RecordParameterDefaultsRetainCrossModuleIncludes) {
          {ParameterDefaultCase{"second::B", "{}"},
           ParameterDefaultCase{"(type-ref second::B :suffix \" const&\")", "{}"},
           ParameterDefaultCase{"(type-ref second::B :suffix \"*\")", "nullptr"}}) {
-        files.write_root(std::string{R"((module first :header "First.h" :namespace first
+        files.write_root(std::string{R"((schema first :header "First.h" :namespace first
           (record A (projections (cpp)) (function consume void (parameter value )"} +
                          parameter_type + " :default \"" + default_value + R"("))))
-          (module second :header "generated/Second.h" :header-include "api/Second.h"
+          (schema second :header "generated/Second.h" :header-include "api/Second.h"
             :namespace second (record B
     (projections (cpp)))))");
         auto const output{files.render(files.load()).front().content};
@@ -410,17 +410,17 @@ TEST_F(SourceLoaderTest, RecordParameterDefaultsRetainCrossModuleIncludes) {
 
 TEST_F(SourceLoaderTest, RecordParameterDefaultsRejectCompleteDefinitionCycles) {
     for (auto const& schema : {
-             R"((module values :header "Values.h"
+             R"((schema values :header "Values.h"
                (record A (function inspect void
                  (parameter value (type-ref B :suffix " const&") :default "{}"))
     (projections (cpp)))
                (record B (function inspect void
                  (parameter value (type-ref A :suffix " const&") :default "{}"))
     (projections (cpp)))))",
-             R"((module first :header "First.h" :namespace first
+             R"((schema first :header "First.h" :namespace first
                (record A (function consume void (parameter value second::B :default "{}"))
     (projections (cpp))))
-               (module second :header "Second.h" :namespace second
+               (schema second :header "Second.h" :namespace second
                  (record B (function consume void (parameter value first::A :default "{}"))
     (projections (cpp)))))"}) {
         files.write_root(schema);
@@ -432,20 +432,20 @@ TEST_F(SourceLoaderTest, RecordParameterDefaultsRejectCompleteDefinitionCycles) 
 }
 
 TEST_F(SourceLoaderTest, RecordMethodCrossModuleCompleteTypesRetainIncludes) {
-    files.write_root(R"((module consumers :header "Consumers.h" :namespace consumers
+    files.write_root(R"((schema consumers :header "Consumers.h" :namespace consumers
       (record Consumer
         (function make providers::Provider :body ("return {};"))
         (function accept void (parameter value providers::Provider) :body ("(void)value;"))
         (function tag providers::Tag)
         (function count (type-ref providers::Count :suffix " const&"))
     (projections (cpp))))
-      (module providers :header "generated/Provider.h" :header-include "api/Provider.h"
+      (schema providers :header "generated/Provider.h" :header-include "api/Provider.h"
         :namespace providers (record Provider
     (projections (cpp))))
-      (module tags :header "Tags.h" :namespace providers
+      (schema tags :header "Tags.h" :namespace providers
         (enum Tag std::uint8_t (value Value)
     (projections (cpp))))
-      (module counts :header "Counts.h" :namespace providers
+      (schema counts :header "Counts.h" :namespace providers
         (integer-scalar Count :signed false :minimum 0 :maximum 255 :bit-width 8
     (projections (cpp :storage std::uint8_t)))))");
     auto const output{files.render(files.load()).front().content};
@@ -460,18 +460,18 @@ TEST_F(SourceLoaderTest, RecordMethodCrossModuleCompleteTypesRetainIncludes) {
 }
 
 TEST_F(SourceLoaderTest, RecordMethodCrossModuleForwardsRespectPhysicalOwnersAndExternalHeaders) {
-    files.write_root(R"((module consumers :header "Consumers.h" :namespace consumers
+    files.write_root(R"((schema consumers :header "Consumers.h" :namespace consumers
       (record Consumer
         (function rows providers::Rows)
         (function value @external)
         (function registered @registered)
         (function global Global)
     (projections (cpp))))
-      (module providers :header "Providers.h" :namespace providers
+      (schema providers :header "Providers.h" :namespace providers
         (struct Rows (member xs array float))
         (record Registered
     (projections (cpp))))
-      (module global :header "Global.h" (record Global
+      (schema global :header "Global.h" (record Global
     (projections (cpp)))))");
     files.write("types.lispb", R"(
       (type external :spelling "external::Value" :header "External.h")
@@ -489,7 +489,7 @@ TEST_F(SourceLoaderTest, RecordMethodSignaturesRejectLayoutOnlyTypesAndCompleteD
           "(function make (type-ref Layout :suffix \"*\"))",
           "(function make auto :trailing-return-type (type-ref Layout :suffix \"&\"))",
           "(function accept void (parameter value Layout))"}) {
-        files.write_root(std::string{R"((module values :header "Values.h"
+        files.write_root(std::string{R"((schema values :header "Values.h"
           (record Consumer (projections (cpp)) )"} +
                          signature + R"()
           (struct Layout :layout-only true (member xs array float))))");
@@ -500,10 +500,10 @@ TEST_F(SourceLoaderTest, RecordMethodSignaturesRejectLayoutOnlyTypesAndCompleteD
             EXPECT_TRUE(message->contains("has no C++ owner")) << *message;
         }
     }
-    files.write_root(R"((module consumers :header "Consumers.h"
+    files.write_root(R"((schema consumers :header "Consumers.h"
       (record Consumer (function make (type-ref providers::Layout :suffix "*"))
     (projections (cpp))))
-      (module providers :header "Providers.h" :namespace providers
+      (schema providers :header "Providers.h" :namespace providers
         (struct Layout :layout-only true (member xs array float))))");
     {
         auto const message{
@@ -511,7 +511,7 @@ TEST_F(SourceLoaderTest, RecordMethodSignaturesRejectLayoutOnlyTypesAndCompleteD
         ASSERT_TRUE(message);
         EXPECT_TRUE(message->contains("has no C++ owner")) << *message;
     }
-    files.write_root(R"((module values :header "Values.h"
+    files.write_root(R"((schema values :header "Values.h"
       (record A (function make B :body ("return {};"))
     (projections (cpp)))
       (record B (function make A :body ("return {};"))
@@ -523,10 +523,10 @@ TEST_F(SourceLoaderTest, RecordMethodSignaturesRejectLayoutOnlyTypesAndCompleteD
         EXPECT_TRUE(message->contains("complete-definition dependency cycle"));
         EXPECT_TRUE(message->contains("A -> B -> A"));
     }
-    files.write_root(R"((module first :header "First.h" :namespace first
+    files.write_root(R"((schema first :header "First.h" :namespace first
       (record A (function make second::B :body ("return {};"))
     (projections (cpp))))
-      (module second :header "Second.h" :namespace second
+      (schema second :header "Second.h" :namespace second
         (record B (member a first::A)
     (projections (cpp)))))");
     {
@@ -542,7 +542,7 @@ class SourceLoaderInvalidDeclaration : public testing::TestWithParam<InvalidSour
 
 TEST_P(SourceLoaderInvalidDeclaration, RejectsInvalidSyntax) {
     CompilerTestContext ctx;
-    auto const source{std::string{R"((module test :header "Test.h" )"} + GetParam().source + ")"};
+    auto const source{std::string{R"((schema test :header "Test.h" )"} + GetParam().source + ")"};
     EXPECT_THROW(parse_test_manifest(ctx, source), sexpr::SourceError);
 }
 
@@ -576,7 +576,7 @@ INSTANTIATE_TEST_SUITE_P(
 
 TEST_F(SourceLoaderTest, ScalarProjectionKeepsSemanticIdentityAndDependencies) {
     files.write_root(
-        R"((module vitals :header "Vitals.h" :namespace fixture
+        R"((schema vitals :header "Vitals.h" :namespace fixture
       (record Vessel (member health Health)
     (projections (cpp)))
       (struct Fleet (member healths array Health))
@@ -586,7 +586,7 @@ TEST_F(SourceLoaderTest, ScalarProjectionKeepsSemanticIdentityAndDependencies) {
         (code Invalid :value 65535 :sentinel true)
         (relation references Vessel)
     (projections (cpp :storage @native_uint16))))
-      (module consumers :header "Consumers.h" :namespace fixture
+      (schema consumers :header "Consumers.h" :namespace fixture
         (record Other (member health @health)
     (projections (cpp)))))");
     files.write("types.lispb", R"(
@@ -655,7 +655,7 @@ TEST(SourceLoader, ScalarProjectionControlsOwningRepresentation) {
         TemporaryManifest files;
         auto const projection{projected ? "(projections (cpp))" : ""};
         files.write_root(
-            "(module reasons :header \"Reasons.h\""
+            "(schema reasons :header \"Reasons.h\""
             " (integer-scalar Context :minimum 0 :maximum 10 (relation references Reason))"
             " (integer-scalar Reason :minimum 0 :maximum 10 :bit-width 8"
             " (code Unknown :value 0) (code Invalid :value 255 :sentinel true)"
@@ -692,7 +692,7 @@ TEST(SourceLoader, ScalarProjectionControlsOwningRepresentation) {
 TEST(SourceLoader, ScalarProjectionInfersStorageAndSupportsExplicitWidth) {
     for (auto const* representation : {"auto", "std::uint32_t", "std::uint64_t"}) {
         TemporaryManifest files;
-        files.write_root("(module values :header \"Values.h\""
+        files.write_root("(schema values :header \"Values.h\""
                          " (integer-scalar Value :bit-width 24"
                          " (projections (cpp :storage " +
                          std::string{representation} + "))))");
@@ -709,7 +709,7 @@ TEST(SourceLoader, ScalarProjectionInfersStorageAndSupportsExplicitWidth) {
 
 TEST_F(SourceLoaderTest, PackedDefaultsAreValidatedWithoutChangingImplicitSentinels) {
     auto& store{files.store()};
-    files.write_root(R"((module orders :header "Orders.h"
+    files.write_root(R"((schema orders :header "Orders.h"
       (record Order :layout packed :bits 8
         (member task @Order_taskEncoding :bits 1 :default 1)
         (member target @Order_targetEncoding :bits 1 :default 0)
@@ -750,7 +750,7 @@ TEST_F(SourceLoaderTest, PackedDefaultsAreValidatedWithoutChangingImplicitSentin
 }
 
 TEST_F(SourceLoaderTest, IncludedExternalScalarsRetainExternalIdentityAndEnrichPlainReferences) {
-    files.write_root(R"((module example :header "Example.h"
+    files.write_root(R"((schema example :header "Example.h"
       (record Values (member x double) (member y int8) (member z std::int8_t) (member w @signed_byte)
     (projections (cpp)))))");
     files.write("types.lispb",
@@ -817,7 +817,7 @@ TEST_F(SourceLoaderTest, IncludedExternalScalarsRetainExternalIdentityAndEnrichP
 }
 
 TEST_F(SourceLoaderTest, ExternalIntegerDomainsDriveRepresentationsAndPackedWidths) {
-    files.write_root(R"((module example :header "Example.h"
+    files.write_root(R"((schema example :header "Example.h"
       (linear-quantized Quantized :source @index :bits 4)
       (integer-varint Encoded :source @index :encoding unsigned)
       (optional-sentinel MaybeIndex :source @index :sentinel invalid)
@@ -845,7 +845,7 @@ TEST_F(SourceLoaderTest, ExternalIntegerDomainsDriveRepresentationsAndPackedWidt
 }
 
 TEST_F(SourceLoaderTest, PackedOccurrenceCannotTruncateReusableEncoding) {
-    files.write_root(R"((module example :header "Packed.h"
+    files.write_root(R"((schema example :header "Packed.h"
       (integer-scalar Index :bit-width 32)
       (record Packed :layout packed :bits 64
         (member index @Index :bits 24)
@@ -857,7 +857,7 @@ class SourceLoaderInvalidExternalType : public testing::TestWithParam<InvalidSou
 
 TEST_P(SourceLoaderInvalidExternalType, RejectsInvalidDomainOrInclude) {
     TemporaryManifest files;
-    files.write_root(R"((module example :header "Example.h"))");
+    files.write_root(R"((schema example :header "Example.h"))");
     files.write("types.lispb", GetParam().source);
     EXPECT_THROW(files.graph(), std::exception);
 }
@@ -891,7 +891,7 @@ INSTANTIATE_TEST_SUITE_P(
     [](auto const& info) { return info.param.name; });
 
 TEST_F(SourceLoaderTest, ExternalIntegerDefaultsCoverFull64BitDomains) {
-    files.write_root(R"((module example :header "Example.h"))");
+    files.write_root(R"((schema example :header "Example.h"))");
     files.write("types.lispb", R"(
       (type signed64 :spelling "int64" (integer :signed true :bit-width 64))
       (type unsigned64 :spelling "uint64" (integer :signed false :bit-width 64)))");
@@ -922,7 +922,7 @@ TEST_P(SourceLoaderInvalidRepresentation, RequiresValidIntegerDomain) {
       (type signed_byte :spelling "int8" (integer :signed true :bit-width 8))
       (type byte :spelling "uint8" (integer :signed false :bit-width 8)))");
     files.write("modules.lispb",
-                std::string{"(module example :header \"Example.h\" "} + GetParam().source + ")");
+                std::string{"(schema example :header \"Example.h\" "} + GetParam().source + ")");
     EXPECT_THROW(files.graph(), std::exception);
 }
 
@@ -948,7 +948,7 @@ TEST_F(SourceLoaderTest, NormalModuleKeepsMixedDeclarationOrderAndResolvesTypes)
     auto& store{files.store()};
     auto& normal_modules{store.normal_modules};
     files.write_root(R"(
-(module mixed
+(schema mixed
   :header "Mixed.h"
   :namespace example
   (enum State uint8
@@ -1009,7 +1009,7 @@ TEST_F(SourceLoaderTest, NormalModuleKeepsMixedDeclarationOrderAndResolvesTypes)
 TEST_F(SourceLoaderTest, OrdersPhysicalDependenciesWithoutChangingDeclarationIndices) {
     auto& store{files.store()};
     files.write_root(R"(
-(module mixed
+(schema mixed
   :header "Mixed.h"
   (record Outer (member payload Payload)
     (projections (cpp)))
@@ -1035,7 +1035,7 @@ TEST_F(SourceLoaderTest, OrdersPhysicalDependenciesWithoutChangingDeclarationInd
 
 TEST_F(SourceLoaderTest, NormalModuleRejectsCrossKindGeneratedCppNameCollision) {
     files.write_root(R"(
-(module mixed
+(schema mixed
   :header "Mixed.h"
   (enum f_data uint8
     (value One)
@@ -1059,7 +1059,7 @@ TEST_F(SourceLoaderTest, ReadsCommentsAndTypedSoa) {
   :pass-by value)
 )");
     files.write("modules.lispb", R"(
-(module example
+(schema example
   :header "Generated.h"
   (struct FData
     (member handles array @handle
@@ -1087,14 +1087,14 @@ TEST_F(SourceLoaderTest, ReadsCommentsAndTypedSoa) {
 }
 
 TEST_F(SourceLoaderTest, OrdinarySoaNeedsNoSourceOutput) {
-    files.write_root(R"((module native_data :header "NativeData.h"
+    files.write_root(R"((schema native_data :header "NativeData.h"
         (struct Data (member values array std::int32_t))))");
     auto const output{files.render(files.load()).front().content};
     expect_contains_all(output, {"struct Data", "native_soa::Owner<"});
 }
 
 TEST_F(SourceLoaderTest, NativeIntegerSpellingsPreserveExplicitExternalTypes) {
-    files.write_root(R"((module values :header "Values.h"
+    files.write_root(R"((schema values :header "Values.h"
         (record Values
           (member signed_value int32)
           (member unsigned_value uint16)
@@ -1113,7 +1113,7 @@ TEST_F(SourceLoaderTest, NativeIntegerSpellingsPreserveExplicitExternalTypes) {
 
 TEST_F(SourceLoaderTest, RejectsRemovedSoaBackend) {
     files.write_root(R"(
-(module native_data
+(schema native_data
   :header "NativeData.h"
   :backend portable
   (struct Data
@@ -1129,7 +1129,7 @@ TEST_F(SourceLoaderTest, ReadsSoaFieldMaskMetadata) {
     auto& soa_members{store.soa_members};
     auto& soas{store.soas};
     files.write_root(R"(
-(module example
+(schema example
   :header "Generated.h"
   (struct FData
     :field-mask-name FFieldMask
@@ -1169,7 +1169,7 @@ TEST_F(SourceLoaderTest, ReadsPackedValueModule) {
     auto& semantic_relations{store.semantic_relations};
     auto& type_refs{store.type_refs};
     files.write_root(R"(
-(module packed
+(schema packed
   :header "Packed.h"
   :namespace project
   (record FighterState
@@ -1237,7 +1237,7 @@ TEST_F(SourceLoaderTest, ReadsSignedArbitraryWidthPackedField) {
     auto& packed_named_codes{store.packed_named_codes};
     auto& packed_values{store.records};
     files.write_root(R"(
-(module packed
+(schema packed
   :header "Packed.h"
   (record SignedDelta
     :layout packed :bits 32
@@ -1274,7 +1274,7 @@ TEST_F(SourceLoaderTest, ReadsLinearQuantizedPackedField) {
     auto& store{files.store()};
     auto& packed_fields{store.child_occurrences};
     files.write_root(R"(
-(module scalars
+(schema scalars
   :header "Scalars.h"
   :namespace project
   (integer-scalar Health
@@ -1282,7 +1282,7 @@ TEST_F(SourceLoaderTest, ReadsLinearQuantizedPackedField) {
     :minimum 0
     :maximum 1000
     :bit-width auto))
-(module representations
+(schema representations
   :header "Representations.h"
   :namespace project
   (linear-quantized HealthQ8
@@ -1290,7 +1290,7 @@ TEST_F(SourceLoaderTest, ReadsLinearQuantizedPackedField) {
     :bits 8
     :reserved-codes 2
     :clipping clamp))
-(module packed
+(schema packed
   :header "Packed.h"
   :namespace project
   (record Vitals
@@ -1313,11 +1313,11 @@ TEST_F(SourceLoaderTest, ReadsFixedPointPackedField) {
     auto& store{files.store()};
     auto& packed_fields{store.child_occurrences};
     files.write_root(R"(
-(module representations
+(schema representations
   :header "Representations.h"
   :namespace project
   (fixed-point VelocityQ12_4 :total-bits 16 :form (binary-point :signed true :fractional-bits 4) :rounding toward-zero))
-(module packed
+(schema packed
   :header "Packed.h"
   :namespace project
   (record Motion
@@ -1340,7 +1340,7 @@ TEST_F(SourceLoaderTest, ReadsMiniFloatPackedField) {
     auto& store{files.store()};
     auto& packed_fields{store.child_occurrences};
     files.write_root(R"(
-(module representations
+(schema representations
   :header "Representations.h"
   :namespace project
   (mini-float PositionF12
@@ -1348,7 +1348,7 @@ TEST_F(SourceLoaderTest, ReadsMiniFloatPackedField) {
     :exponent-bits 5
     :significand-bits 6
     :bias 15))
-(module packed
+(schema packed
   :header "Packed.h"
   :namespace project
   (record Position
@@ -1390,7 +1390,7 @@ TEST_F(SourceLoaderTest, ReadsStandaloneIntegerScalarDomain) {
     auto& semantic_relations{store.semantic_relations};
     auto& type_refs{store.type_refs};
     files.write_root(R"(
-(module semantic_values
+(schema semantic_values
   :header "SemanticValues.h"
   :namespace project
   (integer-scalar DamageReason
@@ -1461,7 +1461,7 @@ TEST_F(SourceLoaderTest, ReadsPhysicalRepresentations) {
     auto& optional_sentinels{store.optional_sentinels};
     auto& type_refs{store.type_refs};
     files.write_root(R"(
-(module semantic_values
+(schema semantic_values
   :header "SemanticValues.h"
   :namespace project
   (integer-scalar Health
@@ -1470,7 +1470,7 @@ TEST_F(SourceLoaderTest, ReadsPhysicalRepresentations) {
     :maximum 1000
     :bit-width auto
     (code Invalid :value 1023 :sentinel true)))
-(module representations
+(schema representations
   :header "Representations.h"
   :namespace project
   (linear-quantized HealthQ8
@@ -1566,7 +1566,7 @@ TEST_F(SourceLoaderTest, ReadsExplicitEnumBitWidth) {
     auto& store{files.store()};
     auto& enums{store.enums};
     files.write_root(R"(
-(module states
+(schema states
   :header "States.h"
   (enum State std::uint8_t
     :native-api true
@@ -1592,7 +1592,7 @@ TEST_F(SourceLoaderTest, ReadsEnumWithoutCppBackingType) {
     auto& store{files.store()};
     auto& enums{store.enums};
     files.write_root(R"(
-(module states
+(schema states
   :header "States.h"
   (enum State
     :bit-width 3
@@ -1614,7 +1614,7 @@ TEST_F(SourceLoaderTest, ReadsExplicitSignedEnumDomain) {
     auto& store{files.store()};
     auto& enums{store.enums};
     files.write_root(R"(
-(module states
+(schema states
   :header "States.h"
   (enum Delta std::int8_t
     :signed true
@@ -1634,7 +1634,7 @@ TEST_F(SourceLoaderTest, ReadsNamedEnumSentinels) {
     auto& store{files.store()};
     auto& enumerators{store.enumerators};
     files.write_root(R"(
-(module states
+(schema states
   :header "States.h"
   (enum State std::uint8_t
     (value Ready :value "0")
@@ -1675,7 +1675,7 @@ TEST_F(SourceLoaderTest, PreservesNumericAndOpaqueEnumInitializers) {
     auto& enumerators{store.enumerators};
     auto& enums{store.enums};
     files.write_root(R"schema(
-(module enums
+(schema enums
   :header "Enums.h"
   (enum State uint8
     (value Zero :value 0)
@@ -1690,7 +1690,7 @@ TEST_F(SourceLoaderTest, PreservesNumericAndOpaqueEnumInitializers) {
     EXPECT_EQ(files.text(enumerators.initializer[store.items(values)[1]]), "0x7f");
 
     files.write_root(R"schema(
-(module enums
+(schema enums
   :header "Enums.h"
   (enum State uint8
     (value Invalid :value -1)
@@ -1701,7 +1701,7 @@ TEST_F(SourceLoaderTest, PreservesNumericAndOpaqueEnumInitializers) {
     EXPECT_EQ(files.text(enumerators.initializer[store.items(negative_values)[0]]), "-1");
 
     files.write_root(R"schema(
-(module enums
+(schema enums
   :header "Enums.h"
   (enum State uint8
     (value Invalid :value "static_cast<uint8>(1)")
@@ -1720,7 +1720,7 @@ TEST_F(SourceLoaderTest, ReadsRecordModuleAndFixedArrays) {
     auto& semantic_relations{store.semantic_relations};
     auto& type_refs{store.type_refs};
     files.write_root(R"(
-(module data
+(schema data
   :header "Data.h"
   :namespace project
   (record Position
@@ -1766,7 +1766,7 @@ TEST_F(SourceLoaderTest, ReadsRawUnionModuleAndFixedArrayAlternatives) {
     auto& union_alternatives{store.child_occurrences};
     auto& unions{store.unions};
     files.write_root(R"(
-(module payloads
+(schema payloads
   :header "Payloads.h"
   :namespace project
   (union Payload
@@ -1800,7 +1800,7 @@ class SourceLoaderInvalidUnion : public testing::TestWithParam<InvalidSourceCase
 
 TEST_P(SourceLoaderInvalidUnion, RejectsInvalidAlternatives) {
     CompilerTestContext ctx;
-    auto const source{std::string{R"((module test :header "Test.h" )"} + GetParam().source + ")"};
+    auto const source{std::string{R"((schema test :header "Test.h" )"} + GetParam().source + ")"};
     EXPECT_THROW(lispb::schema::resolve_type_graph(parse_test_manifest(ctx, source)),
                  std::invalid_argument);
 }
@@ -1823,7 +1823,7 @@ INSTANTIATE_TEST_SUITE_P(
     [](auto const& info) { return info.param.name; });
 
 TEST_F(SourceLoaderTest, ReadsUnionDiscriminatorOnMemberOccurrence) {
-    files.write_root(R"((module events :header "Events.h"
+    files.write_root(R"((schema events :header "Events.h"
       (enum Kind :bit-width 2 (value Empty) (value Data))
       (record Empty)
       (integer-scalar Payload :bit-width 24)
@@ -1855,7 +1855,7 @@ TEST_F(SourceLoaderTest, ReadsUnionDiscriminatorOnMemberOccurrence) {
 
 TEST_F(SourceLoaderTest, RejectsNonIntegerPackedFieldWidthWithSourceLocation) {
     files.write_root(R"(
-(module packed
+(schema packed
   :header "Packed.h"
   (record Value
     :layout packed :bits 8
@@ -1887,7 +1887,7 @@ TEST_F(SourceLoaderTest, LoadsStructuredTypeReferencesAndFacadeStorage) {
     auto& facade_methods{store.facade_methods};
     auto& facades{store.facades};
     files.write_root(R"(
-(module facade
+(schema facade
   :header "Facade.h"
   :source "Facade.cpp"
   :namespace project
@@ -1930,7 +1930,7 @@ TEST_F(SourceLoaderTest, LoadsOpaqueCppBlocksAndKeepsQuotedBodiesCompatible) {
     auto& normal_modules{store.normal_modules};
     auto& soas{store.soas};
     files.write_root(
-        "(module example\n"
+        "(schema example\n"
         "  :header \"Generated.h\"\n"
         "  :prelude #cpp{class FForward;\n"
         "#define GENERATED_PATH \"C:\\\\generated\"}cpp#\n"
@@ -1945,7 +1945,7 @@ TEST_F(SourceLoaderTest, LoadsOpaqueCppBlocksAndKeepsQuotedBodiesCompatible) {
         "      (parameter dt float))\n"
         "    (function reset void\n"
         "      :body (\"values[0] = 0;\"))))\n"
-        "(module facade\n"
+        "(schema facade\n"
         "  :header \"Facade.h\"\n"
         "  (facade FFacade Target target\n"
         "    :validation #cpp{checkf(target != nullptr, TEXT(\"missing target\"));}cpp#))");
@@ -1989,7 +1989,7 @@ TEST_F(SourceLoaderTest, AcceptsEmptyCppBodyAndRejectsWrongRawTag) {
     auto& store{files.store()};
     auto& functions{store.functions};
     files.write_root(R"(
-(module example
+(schema example
   :header "Generated.h"
   (struct FData
     (function empty void :body #cpp{}cpp#)))
@@ -2001,7 +2001,7 @@ TEST_F(SourceLoaderTest, AcceptsEmptyCppBodyAndRejectsWrongRawTag) {
     EXPECT_EQ(files.text(store.items(functions.body_lines[function_row])[0]), "");
 
     files.write_root(R"(
-(module example
+(schema example
   :header "Generated.h"
   (struct FData
     (function wrong void :body #hlsl{return 0;}hlsl#)))
@@ -2024,7 +2024,7 @@ TEST_F(SourceLoaderTest, LoadsSettingsControls) {
     auto& settings{store.settings};
     auto& settings_modules{store.settings_modules};
     files.write_root(R"(
-(module data :header "Preferences.h" (record VideoSettings (member resolution_scale float) (projections (cpp)))
+(schema data :header "Preferences.h" (record VideoSettings (member resolution_scale float) (projections (cpp)))
   (record Preferences (member video VideoSettings) (projections (cpp))))
 (settings-module settings
   :header "Settings.h"
@@ -2054,7 +2054,7 @@ TEST_F(SourceLoaderTest, LoadsSettingsControls) {
 
 TEST_F(SourceLoaderTest, SettingsCanUseAPreviouslyDeclaredRecord) {
     files.write_root(R"(
-(module preferences :header "Preferences.h" :namespace game
+(schema preferences :header "Preferences.h" :namespace game
   (record VideoSettings (member vsync bool) (projections (cpp)))
   (record Preferences (member video VideoSettings) (projections (cpp))))
 (settings-module settings :header "Settings.h" :namespace game
@@ -2076,7 +2076,7 @@ TEST_F(SourceLoaderTest, SettingsCanUseAPreviouslyDeclaredRecord) {
 TEST_F(SourceLoaderTest, SettingsDeviceDefaultsToShared) {
     auto& store{files.store()};
     files.write_root(R"(
-(module data :header "Preferences.h" (record VideoSettings (member vsync bool) (projections (cpp)))
+(schema data :header "Preferences.h" (record VideoSettings (member vsync bool) (projections (cpp)))
   (record Preferences (member video VideoSettings) (projections (cpp))))
 (settings-module settings
   :header "Settings.h"
@@ -2097,7 +2097,7 @@ TEST_F(SourceLoaderTest, OrdinarySoaPreservesLogicalApi) {
     auto& store{files.store()};
     auto& soas{store.soas};
     files.write_root(R"(
-(module api :header "Api.h" :source "Api.cpp"
+(schema api :header "Api.h" :source "Api.cpp"
   (struct Rows
     :export-specifier API :using-declarations ("Value = float")
     :equivalent-type ValueRow
@@ -2123,7 +2123,7 @@ TEST_F(SourceLoaderTest, OrdinarySoaPreservesLogicalApi) {
 
 TEST_F(SourceLoaderTest, ReadOnlyViewFunctionRejectsMutableReceiver) {
     files.write_root(R"(
-(module api :header "Api.h"
+(schema api :header "Api.h"
   (struct Rows
     (member values array float)
     (view-function read float :const false :body #cpp{return 0;}cpp#)))

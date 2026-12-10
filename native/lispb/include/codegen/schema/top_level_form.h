@@ -29,7 +29,7 @@ enum class TopLevelForm : TopLevelFormUnderlying {
     -> std::optional<TopLevelForm> {
     switch (value.size()) {
         case 6ULL: {
-            if (value == "module") {
+            if (value == "schema") {
                 return TopLevelForm::schema_module;
             }
             return std::nullopt;

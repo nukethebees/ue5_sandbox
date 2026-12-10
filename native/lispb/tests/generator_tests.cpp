@@ -61,7 +61,7 @@ auto example_manifest(CompilerTestContext& ctx) -> Manifest {
         "FHandle", {ctx.storage.cpp_types.dependency("FHandle", "Project/Handle.h")})};
     return parse_test_manifest(ctx,
                                R"(
-        (module example :header "Generated.h" :source "Generated.cpp"
+        (schema example :header "Generated.h" :source "Generated.cpp"
           :header-include "Project/Generated.h" :namespace example
           (struct FData :export-specifier EXAMPLE_API
             (member handles array @handle)
@@ -89,7 +89,7 @@ TEST(Generator, LowersDynamicSoaIntoNativeOwnerAndViews) {
 TEST(Generator, LowersSoaFieldMaskFromAnnotatedMembers) {
     CompilerTestContext ctx;
     auto manifest{parse_test_manifest(ctx, R"(
-        (module mask :header "Mask.h" :source "Mask.cpp"
+        (schema mask :header "Mask.h" :source "Mask.cpp"
           (struct FRows :field-mask-name FFieldMask :field-enum-name EField
             (member masks array FFieldMask)
             (member first array std::int32_t :mask-field true)
@@ -286,7 +286,7 @@ TEST(Generator, LowersFacadeWithPrivateBindingAndSourceDefinitions) {
     auto manifest{parse_test_manifest(
         ctx,
         R"(
-        (module facade :header "Facade.h" :source "Facade.cpp" :header-include "Project/Facade.h"
+        (schema facade :header "Facade.h" :source "Facade.cpp" :header-include "Project/Facade.h"
           (facade FFacade @target target :validation ("check(target != nullptr);")
             :validation-dependencies (check) :bind-access private :friends (FOwner) :definitions-in-source true
             (method get int32 (parameter index int32)))))",
@@ -319,7 +319,7 @@ TEST(Generator, LowersFacadeWithReferenceTarget) {
     auto manifest{parse_test_manifest(
         ctx,
         R"(
-        (module facade :header "Facade.h"
+        (schema facade :header "Facade.h"
           (facade FFacade @target target :target-storage reference (method get int32))))",
         {{"target",
           ctx.storage.cpp_types.add(
@@ -338,7 +338,7 @@ TEST(Generator, LowersFacadeWithReferenceTarget) {
 TEST(Generator, AppliesFacadePreludeSettings) {
     CompilerTestContext ctx;
     auto manifest{parse_test_manifest(ctx, R"(
-        (module facade :header "Facade.h" :prelude ("class FFacadeForward;")
+        (schema facade :header "Facade.h" :prelude ("class FFacadeForward;")
           (facade FFacade FTarget target (method reset void))))")};
 
     auto const files{render_test_manifest(ctx, manifest)};

@@ -1,4 +1,4 @@
-(module material_flags
+(schema material_flags
   :header "MaterialFlags.h"
   :namespace material_synth
   (record MaterialFlags
@@ -10,7 +10,7 @@
     (member adopt_existing bool :bits 1)
     (projections (cpp :storage std::uint8_t))))
 
-(module material_domain
+(schema material_domain
   :header "MaterialDomain.h"
   :namespace material_synth
   (enum MaterialDomain std::uint8_t
@@ -21,7 +21,7 @@
     (value post_process :serialized-name "post-process")
     (projections (cpp))))
 
-(module blend_mode
+(schema blend_mode
   :header "BlendMode.h"
   :namespace material_synth
   (enum BlendMode std::uint8_t
@@ -34,7 +34,7 @@
     (value alpha_composite :serialized-name "alpha-composite")
     (projections (cpp))))
 
-(module shading_model
+(schema shading_model
   :header "ShadingModel.h"
   :namespace material_synth
   (enum ShadingModel std::uint8_t
@@ -44,7 +44,7 @@
     (value unlit :serialized-name "unlit")
     (projections (cpp))))
 
-(module texture_sampler_type
+(schema texture_sampler_type
   :header "TextureSamplerType.h"
   :namespace material_synth
   (enum TextureSamplerType std::uint8_t
@@ -54,7 +54,7 @@
     (value linear_grayscale :serialized-name "linear-grayscale")
     (projections (cpp))))
 
-(module position_space
+(schema position_space
   :header "PositionSpace.h"
   :namespace material_synth
   (enum PositionSpace std::uint8_t
@@ -64,7 +64,7 @@
     (value local :serialized-name "local")
     (projections (cpp))))
 
-(module scene_texture
+(schema scene_texture
   :header "SceneTexture.h"
   :namespace material_synth
   (enum SceneTexture std::uint8_t
@@ -74,7 +74,7 @@
     (value scene_depth :serialized-name "scene-depth")
     (projections (cpp))))
 
-(module material_clause
+(schema material_clause
   :header "MaterialClause.h"
   :namespace material_synth
   (enum MaterialClause std::uint8_t
@@ -98,7 +98,7 @@
     (value world_position_offset :serialized-name "world-position-offset" :groups (output))
     (projections (cpp))))
 
-(module material_operator
+(schema material_operator
   :header "MaterialOperator.h"
   :namespace material_synth
   (enum MaterialOperator std::uint8_t

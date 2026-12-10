@@ -1,4 +1,4 @@
-(module timer_handle
+(schema timer_handle
   :header "native/simulation/include/ioj/sim/expressions/timer_handle.h"
   :namespace ioj::sim
   (record TimerHandle
@@ -8,7 +8,7 @@
     (member index std::uint32_t :bits 32)
     (projections (cpp :storage std::uint32_t))))
 
-(module timer_state
+(schema timer_state
   :header "native/simulation/include/ioj/sim/expressions/detail/timer_state.h"
   :namespace ioj::sim::detail
   (enum TimerState std::uint8_t

@@ -1,4 +1,4 @@
-(module query_results
+(schema query_results
   :header "native/simulation/include/ioj/sim/collision/query_result_types.h"
   :namespace ioj::sim
   (integer-scalar TraceHit

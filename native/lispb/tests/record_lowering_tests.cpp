@@ -30,7 +30,7 @@ namespace {
 TEST(RecordLowering, GeneratesUniqueConstructorsAndPreservesSpecialForms) {
     CompilerTestContext ctx;
     auto manifest{parse_test_manifest(ctx, R"(
-      (module constructors :header "Constructors.h" :s7-constructors true
+      (schema constructors :header "Constructors.h" :s7-constructors true
         (record First :generate-s7-reader true :s7-tag "shared"
     (projections (cpp)))
         (record Second :generate-s7-reader true :s7-tag "second"
@@ -52,7 +52,7 @@ TEST(RecordLowering, RejectsUnknownAndDuplicateEnumAccessorKeys) {
             {
                 auto manifest{parse_test_manifest(ctx,
                                                   std::format(R"(
-            (module fields :header "Fields.h"
+            (schema fields :header "Fields.h"
               (enum Key std::int8_t :ordering manual
                 (value First :value -3) (value Alias :value -3) (projections (cpp)))
               (record Flags
@@ -73,7 +73,7 @@ TEST_P(InvalidConstructorTags, RejectsUnsafeAndConflictingConstructorTags) {
     CompilerTestContext ctx;
     auto manifest{parse_test_manifest(
         ctx,
-        std::format("(module constructors :header Constructors.h :s7-constructors true {})",
+        std::format("(schema constructors :header Constructors.h :s7-constructors true {})",
                     GetParam()))};
     EXPECT_THROW(static_cast<void>(render_test_manifest(ctx, manifest)), std::invalid_argument);
 }
@@ -96,7 +96,7 @@ TEST(RecordLowering, GeneratesSemanticMembersAndFixedArrays) {
     auto manifest{parse_test_manifest(
         ctx,
         R"(
-        (module records :header "Records.h" :namespace project
+        (schema records :header "Records.h" :namespace project
             (record Position (member x float) (member y float)
     (projections (cpp)))
             (record Sample :export-specifier PROJECT_API
@@ -126,7 +126,7 @@ class InvalidRecordDeclaration : public testing::TestWithParam<char const*> {};
 TEST_P(InvalidRecordDeclaration, RejectsDeclaration) {
     CompilerTestContext ctx;
     auto manifest{parse_test_manifest(
-        ctx, std::format(R"((module records :header "Records.h" {}))", GetParam()))};
+        ctx, std::format(R"((schema records :header "Records.h" {}))", GetParam()))};
     EXPECT_THROW(static_cast<void>(lower_test_manifest(ctx, manifest)), std::invalid_argument);
 }
 
@@ -154,7 +154,7 @@ class RemovedRecordOption : public testing::TestWithParam<char const*> {};
 TEST_P(RemovedRecordOption, RejectsRemovedOverrideGenerationOption) {
     CompilerTestContext ctx;
     EXPECT_THROW(static_cast<void>(parse_test_manifest(
-                     ctx, std::format("(module records :header Records.h {})", GetParam()))),
+                     ctx, std::format("(schema records :header Records.h {})", GetParam()))),
                  sexpr::SourceError);
 }
 
@@ -171,7 +171,7 @@ TEST(RecordLowering, SettingsMetadataDoesNotChangeOrdinaryRecordOutput) {
         CompilerTestContext ctx;
         auto manifest{
             parse_test_manifest(ctx,
-                                std::format(R"((module records :header "Records.h" (record Config
+                                std::format(R"((schema records :header "Records.h" (record Config
                 (member max_speed float :initializer 2.f {})
     (projections (cpp)))))",
                                             options))};
@@ -183,7 +183,7 @@ TEST(RecordLowering, SettingsMetadataDoesNotChangeOrdinaryRecordOutput) {
 TEST(RecordLowering, GeneratesSettingsMemberNames) {
     CompilerTestContext ctx;
     auto const manifest{parse_test_manifest(ctx, R"(
-        (module records :header "Records.h"
+        (schema records :header "Records.h"
           (record Config :generate-member-names true
             (member max_speed float :initializer "2.f" :s7-name "speed")
             (member asset float :s7-exclude true)
@@ -203,7 +203,7 @@ TEST(RecordLowering, ReaderOptionsKeepDecodingInSeparateHeader) {
         CompilerTestContext ctx;
         auto const manifest{parse_test_manifest(
             ctx,
-            std::format(R"((module records :header "Records.h" :namespace example
+            std::format(R"((schema records :header "Records.h" :namespace example
                 (record Config {} (member max_speed float :initializer "2.f")
     (projections (cpp)))))",
                         options))};
@@ -235,7 +235,7 @@ TEST_P(InvalidRecordReader, RejectsAmbiguousReaderFieldsAndInvalidBounds) {
     EXPECT_THROW(
         {
             auto const manifest{parse_test_manifest(
-                ctx, std::format(R"((module records :header "Records.h" {}))", GetParam()))};
+                ctx, std::format(R"((schema records :header "Records.h" {}))", GetParam()))};
             static_cast<void>(lower_test_manifest(ctx, manifest));
         },
         std::exception);
@@ -268,7 +268,7 @@ TEST(RecordLowering, AllowsEmptyAndNonemptyRecords) {
     auto record = [&](std::string_view members) {
         return parse_test_manifest(
             ctx,
-            R"((module records :header "Records.h" (record Record (projections (cpp)) )" +
+            R"((schema records :header "Records.h" (record Record (projections (cpp)) )" +
                 std::string{members} + "))");
     };
     EXPECT_NO_THROW(static_cast<void>(lower_test_manifest(ctx, record("(member value float)"))));
@@ -280,7 +280,7 @@ TEST(RecordLowering, AllowsEmptyAndNonemptyRecords) {
 TEST(RecordLowering, EmitsByValueDependenciesBeforeTheirUsers) {
     CompilerTestContext ctx;
     auto manifest{parse_test_manifest(ctx, R"(
-        (module records :header "Records.h"
+        (schema records :header "Records.h"
             (record Sample (member position Position)
     (projections (cpp)))
             (record Position (member x float)
@@ -294,7 +294,7 @@ TEST(RecordLowering, EmitsByValueDependenciesBeforeTheirUsers) {
 TEST(RecordLowering, ForwardDeclaresMutuallyReferringPointerRecords) {
     CompilerTestContext ctx;
     auto manifest{parse_test_manifest(ctx, R"(
-        (module records :header "Records.h"
+        (schema records :header "Records.h"
             (record First (member next (type-ref Second :suffix "*"))
     (projections (cpp)))
             (record Second (member next (type-ref First :suffix "*"))
@@ -315,7 +315,7 @@ TEST(RecordLowering, SoaPointerCyclesRetainSemanticEdgesInEitherSourceOrder) {
     for (int order{}; order < 2; ++order) {
         auto manifest{parse_test_manifest(
             ctx,
-            R"((module pointers :header "Pointers.h" :namespace example::inner )" +
+            R"((schema pointers :header "Pointers.h" :namespace example::inner )" +
                 std::string{declarations[0]} + std::string{declarations[1]} + ")")};
         auto const graph{schema::resolve_type_graph(manifest)};
         auto const a{*find_test_type(graph, "pointers", "A")};
@@ -337,7 +337,7 @@ TEST(RecordLowering, SoaPointerCyclesRetainSemanticEdgesInEitherSourceOrder) {
 TEST(RecordLowering, ForwardDeclarationsMatchGeneratedRecordKindsAndExcludeAliasesAndExternals) {
     CompilerTestContext ctx;
     std::string source{
-        R"((module kinds :header "Kinds.h" :source "Kinds.cpp" :header-include "Kinds.h"
+        R"((schema kinds :header "Kinds.h" :source "Kinds.cpp" :header-include "Kinds.h"
         (record Uses (projections (cpp)) )"};
     for (auto const name : {"Record",
                             "Raw",

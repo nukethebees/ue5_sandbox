@@ -1,4 +1,4 @@
-(module constant_kind
+(schema constant_kind
   :header "constant_kind.h"
   :namespace kernel_codegen::detail
   (enum ConstantKind std::uint8_t
@@ -9,7 +9,7 @@
     (value negative_infinity :serialized-name "negative-infinity")
     (projections (cpp))))
 
-(module binary_operator
+(schema binary_operator
   :header "binary_operator.h"
   :namespace kernel_codegen::detail
   (enum BinaryOperator std::uint8_t
@@ -21,7 +21,7 @@
     (value divide :serialized-name "/")
     (projections (cpp))))
 
-(module storage_kind
+(schema storage_kind
   :header "storage_kind.h"
   :namespace kernel_codegen::detail
   (enum StorageKind std::uint8_t
@@ -31,7 +31,7 @@
     (value scalar :serialized-name "scalar")
     (projections (cpp))))
 
-(module variant_kind
+(schema variant_kind
   :header "variant_kind.h"
   :namespace kernel_codegen::detail
   (enum VariantKind std::uint8_t
@@ -41,7 +41,7 @@
     (value in_place :serialized-name "in-place")
     (projections (cpp))))
 
-(module operation_kind
+(schema operation_kind
   :header "operation_kind.h"
   :namespace kernel_codegen::detail
   (enum OperationKind std::uint8_t
@@ -51,7 +51,7 @@
     (value component_map :serialized-name "component-map")
     (projections (cpp))))
 
-(module aliasing
+(schema aliasing
   :header "aliasing.h"
   :namespace kernel_codegen::detail
   (enum Aliasing std::uint8_t
@@ -61,7 +61,7 @@
     (value pairwise_disjoint :serialized-name "pairwise-disjoint")
     (projections (cpp))))
 
-(module scalar_type
+(schema scalar_type
   :header "scalar_type.h"
   :namespace kernel_codegen::detail
   (enum ScalarType std::uint8_t
@@ -73,7 +73,7 @@
     (value float64 :serialized-name "double")
     (projections (cpp))))
 
-(module operation_field
+(schema operation_field
   :header "operation_field.h"
   :namespace kernel_codegen::detail
   (enum OperationField std::uint8_t
@@ -89,7 +89,7 @@
     (value aliasing :serialized-name "aliasing")
     (projections (cpp))))
 
-(module emission_field
+(schema emission_field
   :header "emission_field.h"
   :namespace kernel_codegen::detail
   (enum EmissionField std::uint8_t

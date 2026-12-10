@@ -36,7 +36,7 @@ auto generated_headers(std::span<lispb::codegen::GeneratedFile const> files) -> 
 TEST(SingleAllocationSoa, OrdinarySchemasGenerateNativeOwnersAndViews) {
     CompilerTestContext ctx;
     auto const files{render_test_manifest(ctx, parse_test_manifest(ctx, R"(
-        (module native :header "Native.h" :namespace example
+        (schema native :header "Native.h" :namespace example
           (struct WorldAABBs (member xs array float))
           (struct IDs (member values array std::uint32_t))
           (struct HTTPServer (member values array std::uint32_t))
@@ -73,7 +73,7 @@ auto render(std::string_view declarations) -> std::string {
     auto const files{render_test_manifest(
         ctx,
         parse_test_manifest(ctx,
-                            R"((module test :header "Test.h" :source "Test.cpp" )" +
+                            R"((schema test :header "Test.h" :source "Test.cpp" )" +
                                 std::string{declarations} + ")"))};
     return generated_headers(files);
 }
@@ -120,7 +120,7 @@ TEST(SingleAllocationSoa, RejectsEmptyDeclaration) {
 TEST(SingleAllocationSoa, ParsesPopulatedAndEmptyAppendColumns) {
     CompilerTestContext ctx;
     auto manifest{parse_test_manifest(ctx, R"(
-        (module test :header "Test.h"
+        (schema test :header "Test.h"
           (struct Rows
             (member values array float)
             (function append std::uint32_t (parameter value float) :append-columns (values))
@@ -229,9 +229,9 @@ class ConflictingSoaModuleDeclaration : public testing::TestWithParam<char const
 TEST_P(ConflictingSoaModuleDeclaration, RejectsSharedViewTypeCollisions) {
     CompilerTestContext ctx;
     auto const manifest{parse_test_manifest(ctx, std::string{R"(
-        (module owner :header "Owner.h" :namespace example
+        (schema owner :header "Owner.h" :namespace example
           (struct Rows (member values array float)))
-        (module collision :header "Collision.h" :namespace example::rows
+        (schema collision :header "Collision.h" :namespace example::rows
           (record )"} + GetParam() + " (projections (cpp))))")};
     EXPECT_THROW(render_test_manifest(ctx, manifest), std::invalid_argument);
 }
@@ -254,7 +254,7 @@ TEST(SingleAllocationSoa, FlattensMultipleLevelsAndRepeatedNestedSchemas) {
 TEST(SingleAllocationSoa, PreservesCommonApiInSchemaNamespace) {
     CompilerTestContext ctx;
     auto const files{render_test_manifest(ctx, parse_test_manifest(ctx, R"(
-        (module api :header "Api.h" :source "Api.cpp"
+        (schema api :header "Api.h" :source "Api.cpp"
           (struct LogicalRows
             :export-specifier ROWS_API :using-declarations ("Value = float")
             (member values array float)

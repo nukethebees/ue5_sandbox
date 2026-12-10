@@ -1,4 +1,4 @@
-(module player_phase_interface
+(schema player_phase_interface
   :header "native/simulation/include/ioj/sim/player/phase_interface.h"
   :namespace ioj::sim::player
   (facade InitialisationInterface @player_sim simulation
@@ -50,7 +50,7 @@
     (method resolve_damage_events void
       (parameter inputs (type-ref @player_resolution_inputs :suffix " const")))))
 
-(module lasers_phase_interface
+(schema lasers_phase_interface
   :header "native/simulation/include/ioj/sim/lasers/phase_interface.h"
   :namespace ioj::sim::lasers
   (facade InitialisationInterface @lasers_sim simulation
@@ -89,7 +89,7 @@
       (parameter inputs (type-ref @lasers_resolution_commit_inputs :suffix " const")))
     (method finish_action void)))
 
-(module capital_ships_phase_interface
+(schema capital_ships_phase_interface
   :header "native/simulation/include/ioj/sim/capital_ships/phase_interface.h"
   :namespace ioj::sim::capital_ships
   (facade InitialisationInterface @capital_ships_sim simulation
@@ -132,7 +132,7 @@
       (parameter inputs (type-ref @capital_ships_resolution_commit_inputs :suffix " const")))
     (method finish_action void)))
 
-(module capital_ships_spawn_interface
+(schema capital_ships_spawn_interface
   :header "native/simulation/include/ioj/sim/capital_ships/spawn_interface.h"
   :namespace ioj::sim::capital_ships
   (facade SpawnInterface @capital_ships_sim simulation
@@ -146,7 +146,7 @@
       (parameter context (type-ref @spawn_context :suffix " const"))
       (parameter changes "EntityFrameChanges&"))))
 
-(module fighters_phase_interface
+(schema fighters_phase_interface
   :header "native/simulation/include/ioj/sim/fighters/phase_interface.h"
   :namespace ioj::sim::fighters
   (facade InitialisationInterface @fighters_sim simulation
@@ -209,7 +209,7 @@
       (parameter inputs (type-ref @fighters_resolution_commit_inputs :suffix " const")))
     (method finish_action void)))
 
-(module turrets_phase_interface
+(schema turrets_phase_interface
   :header "native/simulation/include/ioj/sim/turrets/phase_interface.h"
   :namespace ioj::sim::turrets
   (facade InitialisationInterface @turrets_sim simulation
@@ -264,7 +264,7 @@
       (parameter inputs (type-ref @turrets_resolution_commit_inputs :suffix " const")))
     (method finish_action void)))
 
-(module turrets_spawn_interface
+(schema turrets_spawn_interface
   :header "native/simulation/include/ioj/sim/turrets/spawn_interface.h"
   :namespace ioj::sim::turrets
   (facade SpawnInterface @turrets_sim simulation

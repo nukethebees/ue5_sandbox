@@ -1,4 +1,4 @@
-(module grouped_enum_fixture
+(schema grouped_enum_fixture
   :header "GroupedEnums.h"
   :namespace codegen_compile_fixture::groups
   (enum Action std::uint8_t
@@ -88,7 +88,7 @@
     (value Two :value "1 << 2")
     (projections (cpp))))
 
-(module readers_fixture
+(schema readers_fixture
   :header "ReadableRecords.h"
   :namespace codegen_compile_fixture
   :prelude #cpp{
@@ -181,7 +181,7 @@
       :initializer "codegen_compile_fixture::EPlainFixture::First")
     (projections (cpp))))
 
-(module reader_dependency_fixture
+(schema reader_dependency_fixture
   :header "ReaderDependency.h"
   :namespace codegen_compile_fixture
   (record ReaderDependency
@@ -190,7 +190,7 @@
     (member child codegen_compile_fixture::ReadableChild :required true)
     (projections (cpp))))
 
-(module unsupported_reader_fixture
+(schema unsupported_reader_fixture
   :header "UnsupportedReader.h"
   :namespace codegen_compile_fixture
   (record UnsupportedReader
@@ -199,7 +199,7 @@
     (member target @target :initializer "")
     (projections (cpp))))
 
-(module records_fixture
+(schema records_fixture
   :header "Records.h"
   :namespace codegen_compile_fixture
   :prelude #cpp{
@@ -266,7 +266,7 @@
     (member optional_limit @fixture_optional_int :initializer "3")
     (projections (cpp))))
 
-(module nested_settings_fixture
+(schema nested_settings_fixture
   :header "NestedSettings.h"
   :namespace codegen_compile_fixture
   (record SettingsTarget
@@ -278,7 +278,7 @@
     (member external_value int :initializer 0)
     (projections (cpp))))
 
-(module field_masks_fixture
+(schema field_masks_fixture
   :header "FieldMasks.h"
   :namespace codegen_compile_fixture
   (struct FMaskRows8
@@ -319,12 +319,12 @@
     (member masks array FFieldMask33)
     (member values array std::int32_t :mask-field true :mask-dimensions ((value_index "33")))))
 
-(module restriction_fixture
+(schema restriction_fixture
   :header "RestrictionRows.h"
   :namespace codegen_compile_fixture
   (struct SingleRestrictionRows (member restricted array @restricted_leaf)))
 
-(module plain_enum_fixture
+(schema plain_enum_fixture
   :header "PlainEnums.h"
   :source "PlainEnums.cpp"
   :header-include "PlainEnums.h"
@@ -360,7 +360,7 @@
     (value Count)
     (projections (cpp))))
 
-(module packed_enum_fixture
+(schema packed_enum_fixture
   :header "PackedEnums.h"
   :namespace codegen_compile_fixture
   (enum PackedState @standard_uint8
@@ -387,7 +387,7 @@
     (value One)
     (projections (cpp))))
 
-(module scalar_fixture
+(schema scalar_fixture
   :header "ScalarValues.h"
   :namespace codegen_compile_fixture
   (integer-scalar RegisteredInt
@@ -422,7 +422,7 @@
     :bit-width auto
     (projections (cpp :storage @standard_uint16))))
 
-(module representation_fixture
+(schema representation_fixture
   :header "Representations.h"
   :namespace codegen_compile_fixture
   (linear-quantized HealthQ8
@@ -440,7 +440,7 @@
     :rounding toward-zero)
   (mini-float PositionF12 :sign-bits 1 :exponent-bits 5 :significand-bits 6 :bias 15))
 
-(module packed_value_fixture
+(schema packed_value_fixture
   :header "PackedValues.h"
   :namespace codegen_compile_fixture
   (fixed-point GrowthFactor
@@ -601,7 +601,7 @@
     (member state @PackedMiniFloat_stateEncoding)
     (projections (cpp :storage std::uint16_t))))
 
-(module inline_facade_fixture
+(schema inline_facade_fixture
   :header "InlineFacade.h"
   :namespace codegen_compile_fixture
   (facade FInlineFacade @target target
@@ -610,7 +610,7 @@
     (method get std::int32_t :const true (parameter offset "std::int32_t const" :default "0"))
     (method reset void :target-name clear)))
 
-(module reference_facade_fixture
+(schema reference_facade_fixture
   :header "ReferenceFacade.h"
   :namespace codegen_compile_fixture
   (facade FReferenceFacade @target target
@@ -621,7 +621,7 @@
     (protected (method set_value void :target-name set (parameter value "std::int32_t const")))
     (private (method reset void :target-name clear))))
 
-(module source_facade_fixture
+(schema source_facade_fixture
   :header "SourceFacade.h"
   :source "SourceFacade.cpp"
   :header-include "SourceFacade.h"
@@ -633,7 +633,7 @@
     (method set_value void :target-name set (parameter value "std::int32_t const"))
     (method get std::int32_t :const true)))
 
-(module mixed_fixture
+(schema mixed_fixture
   :header "Mixed.h"
   :namespace codegen_compile_fixture::mixed
   (record CrossSettings
@@ -737,7 +737,7 @@
     (projections (cpp)))
   (enum Kind @standard_uint8 (value Data) (projections (cpp))))
 
-(module signature_first
+(schema signature_first
   :header "SignatureFirst.h"
   :source "SignatureFirst.cpp"
   :namespace codegen_compile_fixture::first
@@ -754,7 +754,7 @@
     (function payload codegen_compile_fixture::second::Payload)
     (projections (cpp))))
 
-(module signature_second
+(schema signature_second
   :header "SignatureSecond.h"
   :source "SignatureSecond.cpp"
   :namespace codegen_compile_fixture::second
@@ -768,7 +768,7 @@
     (projections (cpp)))
   (union Payload (member value int) (projections (cpp))))
 
-(module signature_definitions
+(schema signature_definitions
   :header "SignatureDefinitions.h"
   :source "SignatureDefinitions.cpp"
   :namespace codegen_compile_fixture
@@ -784,7 +784,7 @@
     (function tag codegen_compile_fixture::mixed::Kind)
     (projections (cpp))))
 
-(module unified_packed_fixture
+(schema unified_packed_fixture
   :header "UnifiedPacked.h"
   :namespace codegen_compile_fixture::unified
 
@@ -906,7 +906,7 @@
     (member present @PresentValue)
     (projections (cpp))))
 
-(module packed_lookup_fixture
+(schema packed_lookup_fixture
   :header "PackedLookup.h"
   :namespace ioj::packed_lookup_fixture
   (integer-scalar LookupByte :bit-width 8 (projections (cpp)))

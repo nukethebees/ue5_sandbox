@@ -1,4 +1,4 @@
-(module entity_instance_handle
+(schema entity_instance_handle
   :header "native/simulation/include/ioj/sim/entities/entity_instance_handle.h"
   :header-include "ioj/sim/entities/entity_instance_handle.h"
   :namespace ioj::sim

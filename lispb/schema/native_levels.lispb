@@ -1,4 +1,4 @@
-(module native_level_camera
+(schema native_level_camera
   :header "native/levels/lib/include/ioj/levels/level_camera_definition.h"
   :header-include "ioj/levels/level_camera_definition.h"
   :namespace ioj::levels
@@ -15,7 +15,7 @@
     (member distance double :initializer "" :required true)
     (projections (cpp))))
 
-(module native_campaign
+(schema native_campaign
   :header "native/levels/lib/include/ioj/levels/campaign_definition.h"
   :header-include "ioj/levels/campaign_definition.h"
   :namespace ioj::levels
@@ -30,7 +30,7 @@
     (member level_ids @native_level_ids :initializer "" :required true :s7-name "levels")
     (projections (cpp))))
 
-(module native_team
+(schema native_team
   :header "native/levels/lib/include/ioj/levels/team.h"
   :header-include "ioj/levels/team.h"
   :namespace ioj
@@ -46,7 +46,7 @@
     (value Yellow :value "5" :serialized-name "yellow")
     (projections (cpp))))
 
-(module native_levels_entity_archetype
+(schema native_levels_entity_archetype
   :header "native/levels/lib/include/ioj/levels/entity_archetype.h"
   :header-include "ioj/levels/entity_archetype.h"
   :namespace ioj::levels
@@ -60,7 +60,7 @@
     (value Fighter :serialized-name "fighter")
     (projections (cpp))))
 
-(module s7_ast_error_code
+(schema s7_ast_error_code
   :header "native/s7/data/lib/include/ioj/s7/ast_error_code.h"
   :header-include "ioj/s7/ast_error_code.h"
   :namespace ioj::s7
@@ -79,7 +79,7 @@
     (value InvalidSymbol)
     (projections (cpp))))
 
-(module native_levels_diagnostic_code
+(schema native_levels_diagnostic_code
   :header "native/levels/lib/include/ioj/levels/diagnostic_code.h"
   :header-include "ioj/levels/diagnostic_code.h"
   :namespace ioj::levels

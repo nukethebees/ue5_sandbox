@@ -1,4 +1,4 @@
-(module native_world_aabbs
+(schema native_world_aabbs
   :header "native/levels/lib/include/ioj/sim/collision/world_aabbs.h"
   :namespace ioj::sim::collision
   (struct WorldAABBs

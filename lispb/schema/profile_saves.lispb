@@ -1,4 +1,4 @@
-(module score_record
+(schema score_record
   :header "native/profiles/lib/include/ioj/profiles/score_record.h"
   :header-include "ioj/profiles/score_record.h"
   :namespace ioj::profiles
@@ -16,7 +16,7 @@
     (member time_seconds @settings_nonnegative_float :initializer "")
     (projections (cpp))))
 
-(module profile_metadata
+(schema profile_metadata
   :header "native/profiles/lib/include/ioj/profiles/profile_metadata.h"
   :header-include "ioj/profiles/profile_metadata.h"
   :namespace ioj::profiles
@@ -30,7 +30,7 @@
     (member created_at @profile_timestamp :initializer "")
     (projections (cpp))))
 
-(module profile_snapshot
+(schema profile_snapshot
   :header "native/profiles/lib/include/ioj/profiles/profile_snapshot.h"
   :header-include "ioj/profiles/profile_snapshot.h"
   :namespace ioj::profiles
@@ -47,7 +47,7 @@
     (member score_records @profile_score_records :initializer "")
     (projections (cpp))))
 
-(module profile_selection
+(schema profile_selection
   :header "native/profiles/lib/include/ioj/profiles/profile_selection.h"
   :header-include "ioj/profiles/profile_selection.h"
   :namespace ioj::profiles

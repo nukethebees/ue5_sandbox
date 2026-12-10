@@ -1,10 +1,10 @@
-(module sandbox_ismc_quat32
+(schema sandbox_ismc_quat32
   :header "native/ismc/lib/include/ioj/ismc/quat32.h"
   :header-include "ioj/ismc/quat32.h"
   :namespace ioj::ismc
   (record Quat32 (member bits std::uint32_t :initializer "") (projections (cpp))))
 
-(module sandbox_ismc_render
+(schema sandbox_ismc_render
   :header "native/ismc/lib/include/ioj/ismc/render.h"
   :header-include "ioj/ismc/render.h"
   :namespace ioj::ismc

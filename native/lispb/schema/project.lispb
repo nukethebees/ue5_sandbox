@@ -1,4 +1,4 @@
-(module target_kind
+(schema target_kind
   :header "target_kind.h"
   :namespace lispb
   (enum TargetKind std::uint8_t
@@ -9,7 +9,7 @@
     (value group :serialized-name "group")
     (projections (cpp))))
 
-(module path_base
+(schema path_base
   :header "path_base.h"
   :namespace lispb
   (enum PathBase std::uint8_t
@@ -19,7 +19,7 @@
     (value build :serialized-name "build-path")
     (projections (cpp))))
 
-(module project_property
+(schema project_property
   :header "project_property.h"
   :namespace lispb
   (enum ProjectProperty std::uint8_t
@@ -38,7 +38,7 @@
     (value targets :serialized-name "targets")
     (projections (cpp))))
 
-(module type_definition_kind
+(schema type_definition_kind
   :header "schema/type_definition_kind.h"
   :namespace lispb::schema
   (enum TypeDefinitionKind std::uint8_t

@@ -1,4 +1,4 @@
-(module spark_range_endpoints
+(schema spark_range_endpoints
   :header "native/levels/lib/include/ioj/settings/spark_range_endpoints.h"
   :header-include "ioj/settings/spark_range_endpoints.h"
   :namespace ioj::presentation
@@ -12,7 +12,7 @@
     (member max float :initializer 0.f :finite true :nonnegative true)
     (projections (cpp))))
 
-(module presentation_sparks
+(schema presentation_sparks
   :header "native/levels/lib/include/ioj/settings/spark_settings.h"
   :header-include "ioj/settings/spark_settings.h"
   :namespace ioj::presentation
@@ -46,7 +46,7 @@
     (member streak_time float :initializer 0.025f :finite true :nonnegative true)
     (projections (cpp))))
 
-(module presentation_space_dust
+(schema presentation_space_dust
   :header "native/levels/lib/include/ioj/settings/space_dust.h"
   :header-include "ioj/settings/space_dust.h"
   :namespace ioj::space_dust
@@ -85,7 +85,7 @@
       :maximum 0.49)
     (projections (cpp))))
 
-(module presentation_styles
+(schema presentation_styles
   :header "native/levels/lib/include/ioj/settings/presentation_styles.h"
   :header-include "ioj/settings/presentation_styles.h"
   :namespace ioj::settings
@@ -125,7 +125,7 @@
     (member line_colour @srgb_colour :initializer "0, 255, 255")
     (projections (cpp))))
 
-(module presentation_player
+(schema presentation_player
   :header "native/levels/lib/include/ioj/settings/player_presentation.h"
   :header-include "ioj/settings/player_presentation.h"
   :namespace ioj::settings
@@ -142,7 +142,7 @@
     (member boost_effect_colour_intensity float :initializer 75.f :finite true)
     (projections (cpp))))
 
-(module presentation_lasers
+(schema presentation_lasers
   :header "native/levels/lib/include/ioj/settings/laser_presentation.h"
   :header-include "ioj/settings/laser_presentation.h"
   :namespace ioj::settings
@@ -157,7 +157,7 @@
     (member max_cull_distance float :initializer 50000.f :finite true)
     (projections (cpp))))
 
-(module presentation_turrets
+(schema presentation_turrets
   :header "native/levels/lib/include/ioj/settings/turret_presentation.h"
   :header-include "ioj/settings/turret_presentation.h"
   :namespace ioj::settings
@@ -170,7 +170,7 @@
     (member debug_status_text_offset @native_vector_3f :initializer "0.f, 0.f, 500.f" :finite true)
     (projections (cpp))))
 
-(module presentation_soft_target
+(schema presentation_soft_target
   :header "native/levels/lib/include/ioj/settings/soft_target.h"
   :header-include "ioj/settings/soft_target.h"
   :namespace ioj::settings
@@ -199,7 +199,7 @@
     (member fade_out_duration @settings_nonnegative_float :initializer 0.15f)
     (projections (cpp))))
 
-(module presentation_entity_overlay
+(schema presentation_entity_overlay
   :header "native/levels/lib/include/ioj/settings/entity_overlay.h"
   :header-include "ioj/settings/entity_overlay.h"
   :namespace ioj::settings
@@ -223,7 +223,7 @@
     (member soft_target ioj::settings::SoftTarget :initializer "")
     (projections (cpp))))
 
-(module presentation_radar
+(schema presentation_radar
   :header "native/levels/lib/include/ioj/settings/radar.h"
   :header-include "ioj/settings/radar.h"
   :namespace ioj::settings
@@ -245,7 +245,7 @@
     (member glyph_size_scale float :initializer 1.f :finite true)
     (projections (cpp))))
 
-(module presentation_settings
+(schema presentation_settings
   :header "native/levels/lib/include/ioj/settings/presentation.h"
   :header-include "ioj/settings/presentation.h"
   :namespace ioj::settings
@@ -274,7 +274,7 @@
     (member entity_overlay ioj::settings::EntityOverlay :initializer "")
     (projections (cpp))))
 
-(module hud_changes
+(schema hud_changes
   :header "native/presentation/lib/include/ioj/presentation/hud_changes.h"
   :header-include "ioj/presentation/hud_changes.h"
   :namespace ioj::presentation

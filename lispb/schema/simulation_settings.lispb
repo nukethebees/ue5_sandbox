@@ -1,4 +1,4 @@
-(module tick_settings
+(schema tick_settings
   :header "native/levels/lib/include/ioj/settings/tick_settings.h"
   :header-include "ioj/settings/tick_settings.h"
   :namespace ioj::settings
@@ -13,7 +13,7 @@
     (member time_scale @settings_positive_double :initializer 1.0)
     (projections (cpp))))
 
-(module player_sim_config
+(schema player_sim_config
   :header "native/levels/lib/include/ioj/sim/player/player_sim_config.h"
   :header-include "ioj/sim/player/player_sim_config.h"
   :namespace ioj::sim
@@ -49,7 +49,7 @@
     (member laser_trigger_mode ioj::sim::ShipTriggerMode :initializer "ShipTriggerMode::FullAuto")
     (projections (cpp))))
 
-(module capital_ship_sim_config
+(schema capital_ship_sim_config
   :header "native/levels/lib/include/ioj/sim/capital_ships/capital_ship_sim_config.h"
   :header-include "ioj/sim/capital_ships/capital_ship_sim_config.h"
   :namespace ioj::sim
@@ -63,7 +63,7 @@
     (member max_health @settings_positive_health :initializer "Health{5000}")
     (projections (cpp))))
 
-(module turret_sim_config
+(schema turret_sim_config
   :header "native/levels/lib/include/ioj/sim/turrets/turret_sim_config.h"
   :header-include "ioj/sim/turrets/turret_sim_config.h"
   :namespace ioj::sim
@@ -80,7 +80,7 @@
     (member max_health @settings_positive_health :initializer "Health{20}")
     (projections (cpp))))
 
-(module hud_settings
+(schema hud_settings
   :header "native/levels/lib/include/ioj/sim/levels/hud_settings.h"
   :header-include "ioj/sim/levels/hud_settings.h"
   :namespace ioj::sim
@@ -94,7 +94,7 @@
     (member entity_count_update_period @hud_update_period :initializer 0.25f)
     (projections (cpp))))
 
-(module geometry_shapes
+(schema geometry_shapes
   :header "native/levels/lib/include/ioj/settings/geometry_shapes.h"
   :header-include "ioj/settings/geometry_shapes.h"
   :namespace ioj::settings
@@ -127,7 +127,7 @@
     (member scale @native_vector3d :initializer "1., 1., 1.")
     (projections (cpp))))
 
-(module entity_definitions
+(schema entity_definitions
   :header "native/levels/lib/include/ioj/settings/entity_definitions.h"
   :header-include "ioj/settings/entity_definitions.h"
   :namespace ioj::settings
@@ -157,7 +157,7 @@
     (member turret TurretDefinition :initializer "")
     (projections (cpp))))
 
-(module entity_geometry
+(schema entity_geometry
   :header "native/levels/lib/include/ioj/settings/entity_geometry.h"
   :header-include "ioj/settings/entity_geometry.h"
   :namespace ioj::settings
@@ -180,7 +180,7 @@
     (member player_right_socket ioj::settings::AttachmentTransform :initializer "")
     (projections (cpp))))
 
-(module settings_values
+(schema settings_values
   :header "native/levels/lib/include/ioj/settings/settings_values.h"
   :header-include "ioj/settings/settings_values.h"
   :namespace ioj::settings

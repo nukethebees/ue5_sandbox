@@ -1,4 +1,4 @@
-(module fighters_soa
+(schema fighters_soa
   :header "native/simulation/include/ioj/sim/fighters/fighter_entity_data.h"
   :namespace ioj::sim
   (struct FighterEntityData
@@ -30,7 +30,7 @@
     (member target_radii array float)
     (member carrier_launched array uint8)))
 
-(module capital_ships_soa
+(schema capital_ships_soa
   :header "native/simulation/include/ioj/sim/capital_ships/capital_entity_data.h"
   :namespace ioj::sim
   (struct CapitalEntityData
@@ -39,7 +39,7 @@
     (member rotations nested @native_rotators_3f)
     (member teams array @native_team)))
 
-(module lasers_soa_spawn_requests
+(schema lasers_soa_spawn_requests
   :header "native/simulation/include/ioj/sim/lasers/laser_spawn_requests.h"
   :namespace ioj::sim::lasers
   (struct LaserSpawnRequests
@@ -52,7 +52,7 @@
     (member instigator_ids array @native_unique_id)
     (member sources array @laser_source)))
 
-(module lasers_soa_entities
+(schema lasers_soa_entities
   :header "native/simulation/include/ioj/sim/lasers/laser_entities.h"
   :namespace ioj::sim::lasers
   (struct LaserEntities
@@ -66,7 +66,7 @@
     (member initial_lifetimes array float)
     (member spawn_times array float)))
 
-(module fighter_spawn_queue_soa
+(schema fighter_spawn_queue_soa
   :header "native/simulation/include/ioj/sim/fighters/fighter_spawn_queue.h"
   :namespace ioj::sim
   (struct FighterSpawnQueue
@@ -75,7 +75,7 @@
     (member directions nested @native_vectors_3f)
     (member teams array @native_team)))
 
-(module turrets_soa
+(schema turrets_soa
   :header "native/simulation/include/ioj/sim/turrets/turret_entity_data.h"
   :namespace ioj::sim
   (struct TurretEntityData
@@ -93,7 +93,7 @@
     (member target_locations nested @native_vectors_3f)
     (member target_velocities nested @native_vectors_3f)))
 
-(module laser_hit_details
+(schema laser_hit_details
   :header "native/levels/lib/include/ioj/sim/lasers/laser_hit_details.h"
   :namespace ioj::sim
   (struct LaserHitDetails

@@ -1,4 +1,4 @@
-(module native_rotators_3f
+(schema native_rotators_3f
   :header-include "ioj/rotators3f.h"
   :header "native/core/include/ioj/rotators3f.h"
   :namespace ioj

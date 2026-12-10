@@ -1,4 +1,4 @@
-(module fighter_navigation_types
+(schema fighter_navigation_types
   :header "native/simulation/include/ioj/sim/fighters/fighter_navigation_types.h"
   :header-include "ioj/sim/fighters/fighter_navigation_types.h"
   :namespace ioj::sim::fighters

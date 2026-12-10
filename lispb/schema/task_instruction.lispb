@@ -1,4 +1,4 @@
-(module task_instruction
+(schema task_instruction
   :header "native/simulation/include/ioj/sim/tasks/instruction.h"
   :namespace ioj::sim::tasks
   (record MoveTo

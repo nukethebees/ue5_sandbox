@@ -1,4 +1,4 @@
-(module native_line_traces
+(schema native_line_traces
   :header "native/simulation/include/ioj/sim/collision/line_traces.h"
   :header-include "ioj/sim/collision/line_traces.h"
   :namespace ioj::sim
@@ -6,7 +6,7 @@
     (member starts nested @native_vectors_3f)
     (member ends nested @native_vectors_3f)))
 
-(module native_trace_hits
+(schema native_trace_hits
   :header "native/simulation/include/ioj/sim/collision/trace_hits.h"
   :header-include "ioj/sim/collision/trace_hits.h"
   :namespace ioj::sim

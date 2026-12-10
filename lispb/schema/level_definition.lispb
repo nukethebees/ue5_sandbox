@@ -1,11 +1,11 @@
-(module level_runtime_events_change_points_events
+(schema level_runtime_events_change_points_events
   :header "native/simulation/include/ioj/sim/levels/change_points_events.h"
   :namespace ioj::sim
   (struct ChangePointsEvents
     (member deltas array @points_change)
     (member teams array @native_team)))
 
-(module level_spawn_tables
+(schema level_spawn_tables
   :header "native/simulation/include/ioj/sim/levels/level_spawn_tables.h"
   :namespace ioj::sim
   (struct LevelSpawnGroups

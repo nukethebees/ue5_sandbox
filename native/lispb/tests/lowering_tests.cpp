@@ -27,7 +27,7 @@ TEST(Lowering, PackedEnumOffsetsUseTheSmallestStorageIncludingTheSentinel) {
         SCOPED_TRACE(length);
         CompilerTestContext ctx;
         auto const source{
-            std::format("(module test :header \"Test.h\" (enum State :native-api true "
+            std::format("(schema test :header \"Test.h\" (enum State :native-api true "
                         ":helpers (to-serialized-string) (value Only :serialized-name \"{}\") "
                         "(projections (cpp))))",
                         std::string(length, 'x'))};
@@ -48,7 +48,7 @@ TEST(Lowering, EmitsStandaloneNativeEnumApi) {
         types.add("std::uint8_t", {types.dependency("std::uint8_t", "cstdint")})};
     auto const manifest{parse_test_manifest(ctx,
                                             R"(
-      (module native_enum :header NativeEnum.h :namespace ioj::fixture
+      (schema native_enum :header NativeEnum.h :namespace ioj::fixture
         (enum NativeState @native_uint8 :native-api true
           :helpers (to-string try-parse to-display-string to-serialized-string try-parse-serialized traits)
           (value Idle :value 0 :display-name "Idle" :serialized-name "idle")
@@ -88,7 +88,7 @@ TEST(Lowering, EmitsStandaloneNativeEnumApi) {
     for (auto const& [helper, spelling] : selections) {
         CompilerTestContext selected_ctx;
         auto const source{std::format(R"(
-          (module selected :header Selected.h
+          (schema selected :header Selected.h
             (enum State :native-api true :enum-array true :helpers ({})
               (value Idle :value 0 :serialized-name "idle")
               (projections (cpp)))))",
@@ -115,7 +115,7 @@ TEST(Lowering, GeneratesEnumFormatterWhenEnabled) {
         CompilerTestContext ctx;
         auto const manifest{parse_test_manifest(ctx,
                                                 std::format(R"(
-          (module states :header States.h :namespace example
+          (schema states :header States.h :namespace example
             (enum State std::uint8_t :native-api true :helpers (to-string {})
               (value Ready)
     (projections (cpp)))))",
@@ -130,7 +130,7 @@ TEST(Lowering, GeneratesEnumFormatterWhenEnabled) {
 TEST(Lowering, EnumFormatterRequiresNameConversion) {
     CompilerTestContext ctx;
     auto const manifest{parse_test_manifest(ctx, R"(
-      (module states :header States.h
+      (schema states :header States.h
         (enum State std::uint8_t :native-api true :helpers (formatter)
           (value Ready)
     (projections (cpp)))))")};
@@ -145,7 +145,7 @@ TEST(Lowering, EnumFormatterRequiresNameConversion) {
 TEST(Lowering, DerivesNativeEnumBackingFromSemanticWidthAndSignedness) {
     CompilerTestContext ctx;
     auto const files{render_test_manifest(ctx, parse_test_manifest(ctx, R"(
-      (module native_enum :header NativeEnum.h :namespace fixture
+      (schema native_enum :header NativeEnum.h :namespace fixture
         (enum SignedState :bit-width 12 :signed true :native-api true
           (value Below :value -1)
           (value Above :value 1)
@@ -164,7 +164,7 @@ TEST(Lowering, DerivesNativeEnumBackingFromSemanticWidthAndSignedness) {
 TEST(Lowering, DerivesFixedWidthEnumBackingWithoutNativeHelpers) {
     CompilerTestContext ctx;
     auto const files{render_test_manifest(ctx, parse_test_manifest(ctx, R"(
-      (module states :header States.h :source States.cpp
+      (schema states :header States.h :source States.cpp
         (enum EState :bit-width 12 :signed false
           (value Idle :value 0)
           (value Maximum :value 4095)
@@ -182,7 +182,7 @@ TEST(Lowering, DerivesFixedWidthEnumBackingWithoutNativeHelpers) {
 TEST(Lowering, EmitsOwningIntegerScalarWithInferredStorage) {
     CompilerTestContext ctx;
     auto const files{render_test_manifest(ctx, parse_test_manifest(ctx, R"(
-      (module values :header "Values.h"
+      (schema values :header "Values.h"
         (integer-scalar Index :bit-width 24 (projections (cpp)))
         (integer-scalar Logical :bit-width 8))
     )"))};
@@ -199,7 +199,7 @@ TEST(Lowering, EmitsOwningIntegerScalarWithInferredStorage) {
 TEST(Lowering, EmitsPlainEnumsInTheirNamespace) {
     CompilerTestContext ctx;
     auto const files{render_test_manifest(ctx, parse_test_manifest(ctx, R"(
-      (module states :header States.h :source States.cpp :namespace project::states
+      (schema states :header States.h :source States.cpp :namespace project::states
         (enum EState int (value Ready) (projections (cpp)))))"))};
     ASSERT_EQ(files.size(), 2);
     auto const& header{files.front().content};
@@ -213,7 +213,7 @@ TEST(Lowering, EmitsPlainEnumsInTheirNamespace) {
 TEST(Lowering, EmitsCountsForEnumArrays) {
     CompilerTestContext ctx;
     auto const files{render_test_manifest(ctx, parse_test_manifest(ctx, R"(
-      (module modes :header Modes.h :source Modes.cpp
+      (schema modes :header Modes.h :source Modes.cpp
         (enum EMode uint8 :enum-array true (value First) (value Second) (projections (cpp)))))"))};
     ASSERT_EQ(files.size(), 2);
     auto const& header{files.front().content};
@@ -228,7 +228,7 @@ TEST(Lowering, EmitsCountsForEnumArrays) {
 TEST(Lowering, EnumCountsUseIojNamespaceForQualifiedHeaderOnlyEnums) {
     CompilerTestContext ctx;
     auto const files{render_test_manifest(ctx, parse_test_manifest(ctx, R"(
-      (module states :header States.h :namespace project::states
+      (schema states :header States.h :namespace project::states
         (enum EState int :enum-array true (value Ready) (projections (cpp)))))"))};
 
     ASSERT_EQ(files.size(), 1);
@@ -241,7 +241,7 @@ TEST(Lowering, EnumCountsUseIojNamespaceForQualifiedHeaderOnlyEnums) {
 TEST(Lowering, GeneratesTypedSettingsApiAndRuntimeDescriptors) {
     CompilerTestContext ctx;
     auto const manifest{parse_test_manifest(ctx, R"(
-(module preferences :namespace game :header "Preferences.h"
+(schema preferences :namespace game :header "Preferences.h"
   (record VideoSettings (member vsync bool) (member frame_limit float) (projections (cpp)))
   (record FSettingsState (member video VideoSettings) (projections (cpp))))
 (settings-module settings :namespace game :header "Settings.h" :source "Settings.cpp"

@@ -1,4 +1,4 @@
-(module native_entity_overlaps
+(schema native_entity_overlaps
   :header "native/simulation/include/ioj/sim/collision/entity_overlaps.h"
   :namespace ioj::sim::collision
   (struct EntityEntityOverlaps

@@ -1,4 +1,4 @@
-(module logic_payloads
+(schema logic_payloads
   :header "native/levels/lib/include/ioj/levels/logic_payloads.h"
   :header-include "ioj/levels/logic_payloads.h"
   :namespace ioj::levels
@@ -123,7 +123,7 @@
     (member seconds @nonnegative_double :initializer "")
     (projections (cpp))))
 
-(module positional_inputs
+(schema positional_inputs
   :header "native/level_authoring/lib/include/ioj/levels/authoring/positional_inputs.h"
   :header-include "ioj/levels/authoring/positional_inputs.h"
   :namespace ioj::levels::authoring
@@ -139,7 +139,7 @@
     (member level @input_level_id :initializer "" :s7-name "level-id")
     (projections (cpp))))
 
-(module entity_spawn_definition
+(schema entity_spawn_definition
   :header "native/levels/lib/include/ioj/levels/entity_spawn_definition.h"
   :header-include "ioj/levels/entity_spawn_definition.h"
   :namespace ioj::levels
@@ -181,7 +181,7 @@
     (member spawn_cooldown @input_optional_delay :initializer "" :s7-default ":none")
     (projections (cpp))))
 
-(module level_inputs
+(schema level_inputs
   :header "native/level_authoring/lib/include/ioj/levels/authoring/level_inputs.h"
   :header-include "ioj/levels/authoring/level_inputs.h"
   :namespace ioj::levels::authoring
@@ -224,7 +224,7 @@
     (member campaigns @catalog_paths :initializer "" :s7-default "()")
     (projections (cpp))))
 
-(module s7_constructors
+(schema s7_constructors
   :header "native/s7/data/lib/include/ioj/s7/record_constructors.h"
   :namespace ioj::s7
   :s7-constructors true)

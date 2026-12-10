@@ -1,4 +1,4 @@
-(module level_outcome
+(schema level_outcome
   :header "native/levels/lib/include/ioj/levels/level_outcome.h"
   :header-include "ioj/levels/level_outcome.h"
   :namespace ioj
@@ -10,7 +10,7 @@
     (value Stopped :serialized-name "stopped")
     (projections (cpp))))
 
-(module expr_kind
+(schema expr_kind
   :header "native/core/include/ioj/expr_kind.h"
   :header-include "ioj/expr_kind.h"
   :namespace ioj
