@@ -1,5 +1,20 @@
 (import widget-patterns image-builder square-preview benchmark-output)
 
+(defmacro spin-control (label widget minimum maximum delta width initial on-commit)
+  `(SLabeledRow
+    :Label ,label
+    :LabelMinWidth label_min_width
+    :ContentHAlign HAlign_Left
+    (,widget
+      :MinValue ,minimum
+      :MaxValue ,maximum
+      :MinSliderValue ,minimum
+      :MaxSliderValue ,maximum
+      :Delta ,delta
+      :MinDesiredWidth ,width
+      :Value ,initial
+      :OnValueCommitted (callback ,on-commit))))
+
 (widget-class UVolumeHeatmap3DShowcase
   (function BuildVolumeWidget (params) (SVolumeHeatmap3DWidget))
   (function BuildGridButton
@@ -57,66 +72,22 @@
               :padding control_padding
               (hbox
                 (auto
-                  (SLabeledRow
-                    :Label (loc "VolumeHeatmap3D" "Slices" "Slices")
-                    :LabelMinWidth label_min_width
-                    :ContentHAlign HAlign_Left
-                    (SSpinBox<int32>
-                      :MinValue 8
-                      :MaxValue 256
-                      :MinSliderValue 8
-                      :MaxSliderValue 256
-                      :Delta 8
-                      :MinDesiredWidth control_width
-                      :Value 96
-                      :OnValueCommitted (callback set_slice_count))))
+                  (spin-control (loc "VolumeHeatmap3D" "Slices" "Slices")
+                    SSpinBox<int32> 8 256 8 control_width 96 set_slice_count))
                 (auto
                   :padding paired_control_padding
-                  (SLabeledRow
-                    :Label (loc "VolumeHeatmap3D" "Density" "Density")
-                    :LabelMinWidth label_min_width
-                    :ContentHAlign HAlign_Left
-                    (SSpinBox<float>
-                      :MinValue 0.25f
-                      :MaxValue 8.0f
-                      :MinSliderValue 0.25f
-                      :MaxSliderValue 8.0f
-                      :Delta 0.25f
-                      :MinDesiredWidth control_width
-                      :Value 3.0f
-                      :OnValueCommitted (callback set_density_scale))))))
+                  (spin-control (loc "VolumeHeatmap3D" "Density" "Density")
+                    SSpinBox<float> 0.25f 8.0f 0.25f control_width 3.0f set_density_scale))))
             (auto
               :padding rotation_padding
               (hbox
                 (auto
-                  (SLabeledRow
-                    :Label (loc "VolumeHeatmap3D" "Yaw" "Yaw")
-                    :LabelMinWidth label_min_width
-                    :ContentHAlign HAlign_Left
-                    (SSpinBox<float>
-                      :MinValue -180
-                      :MaxValue 180
-                      :MinSliderValue -180
-                      :MaxSliderValue 180
-                      :Delta 1
-                      :MinDesiredWidth rotation_control_width
-                      :Value -51
-                      :OnValueCommitted (callback set_yaw))))
+                  (spin-control (loc "VolumeHeatmap3D" "Yaw" "Yaw")
+                    SSpinBox<float> -180 180 1 rotation_control_width -51 set_yaw))
                 (auto
                   :padding paired_control_padding
-                  (SLabeledRow
-                    :Label (loc "VolumeHeatmap3D" "Pitch" "Pitch")
-                    :LabelMinWidth label_min_width
-                    :ContentHAlign HAlign_Left
-                    (SSpinBox<float>
-                      :MinValue -85
-                      :MaxValue 85
-                      :MinSliderValue -85
-                      :MaxSliderValue 85
-                      :Delta 1
-                      :MinDesiredWidth rotation_control_width
-                      :Value 29
-                      :OnValueCommitted (callback set_pitch))))))
+                  (spin-control (loc "VolumeHeatmap3D" "Pitch" "Pitch")
+                    SSpinBox<float> -85 85 1 rotation_control_width 29 set_pitch))))
             (auto
               (SExperimentBenchmark
                 :ButtonText (loc "VolumeHeatmap3D" "RunBenchmark" "Benchmark grid and slice scaling")

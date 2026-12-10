@@ -13,12 +13,12 @@ struct UVolumeHeatmap3DShowcaseBuilder {
         : self_{self} {}
 
     auto BuildVolumeWidget() {
-#line 4 "VolumeHeatmap3DShowcase.lispb"
+#line 19 "VolumeHeatmap3DShowcase.lispb"
         return SNew(SVolumeHeatmap3DWidget);
     }
 
     auto BuildGridButton(auto&& label, auto&& on_clicked) {
-#line 7 "VolumeHeatmap3DShowcase.lispb"
+#line 22 "VolumeHeatmap3DShowcase.lispb"
         return SNew(SButton).Text(label).OnClicked_Lambda(
             std::forward<decltype(on_clicked)>(on_clicked));
     }
@@ -31,26 +31,26 @@ struct UVolumeHeatmap3DShowcaseBuilder {
                        auto&& set_yaw,
                        auto&& set_pitch,
                        auto&& volume_widget) {
-#line 19 "VolumeHeatmap3DShowcase.lispb"
+#line 34 "VolumeHeatmap3DShowcase.lispb"
         auto const label_min_width{56.0f};
-#line 20 "VolumeHeatmap3DShowcase.lispb"
+#line 35 "VolumeHeatmap3DShowcase.lispb"
         auto const control_padding{FMargin{0.0f, 0.0f, 0.0f, 5.0f}};
-#line 21 "VolumeHeatmap3DShowcase.lispb"
+#line 36 "VolumeHeatmap3DShowcase.lispb"
         auto const pattern_button_padding{FMargin{0.0f, 0.0f, 6.0f, 0.0f}};
-#line 22 "VolumeHeatmap3DShowcase.lispb"
+#line 37 "VolumeHeatmap3DShowcase.lispb"
         auto const grid_button_padding{FMargin{0.0f, 0.0f, 3.0f, 0.0f}};
-#line 23 "VolumeHeatmap3DShowcase.lispb"
+#line 38 "VolumeHeatmap3DShowcase.lispb"
         auto const paired_control_padding{FMargin{14.0f, 0.0f, 0.0f, 0.0f}};
-#line 24 "VolumeHeatmap3DShowcase.lispb"
+#line 39 "VolumeHeatmap3DShowcase.lispb"
         auto const rotation_padding{FMargin{0.0f, 0.0f, 0.0f, 8.0f}};
-#line 25 "VolumeHeatmap3DShowcase.lispb"
+#line 40 "VolumeHeatmap3DShowcase.lispb"
         auto const control_width{100.0};
-#line 26 "VolumeHeatmap3DShowcase.lispb"
+#line 41 "VolumeHeatmap3DShowcase.lispb"
         auto const rotation_control_width{90.0};
-#line 27 "VolumeHeatmap3DShowcase.lispb"
+#line 42 "VolumeHeatmap3DShowcase.lispb"
         auto const preview_size{512.0f};
 
-#line 28 "VolumeHeatmap3DShowcase.lispb"
+#line 43 "VolumeHeatmap3DShowcase.lispb"
         return SNew(SExperimentPanel)
             .Title(NSLOCTEXT("VolumeHeatmap3D", "Title", "RDG 3D Volume Heatmap"))
             .Description(NSLOCTEXT("VolumeHeatmap3D",
