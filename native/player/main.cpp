@@ -24,7 +24,7 @@ auto main(int argc, char** argv) -> int {
             return cli_args.error();
         }
 
-        if (cli_args->command == CliCommand::Benchmark) {
+        if (cli_args->command == CliCommand::Benchmark || cli_args->command == CliCommand::Reset) {
             prepare_cli_stdout();
         }
 

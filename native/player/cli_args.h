@@ -15,7 +15,7 @@
 #include <string>
 
 namespace ioj {
-enum class CliCommand { Menu, Play, Observe, Benchmark };
+enum class CliCommand { Menu, Play, Observe, Benchmark, Reset };
 
 enum class PlayerReset { Preferences, Profiles };
 

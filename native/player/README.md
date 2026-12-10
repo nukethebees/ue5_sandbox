@@ -6,7 +6,7 @@ Set `UE_ROOT` to the [patched UE 5.8.4 source build](../../unreal/engine/README.
 
 Run `ioj.exe` to open the main menu, or `ioj.exe play LevelScripts/big_battle/big_battle.scm` to start a level from its authored viewpoint. Common options can appear before or after a subcommand. Use `--exit-when-ready` for a headless readiness check or `--display-mode windowed --window-size 1280x720` for a window.
 
-Use `--reset-preferences` to recreate personal preferences or `--reset-profiles` to delete all saved profiles, backups, and selection data. Both flags can be combined with menu, play, or observe startup.
+Run `ioj.exe reset preferences` to delete personal preferences, or `ioj.exe reset profiles` to delete all saved profiles, backups, and selection data. Use `ioj.exe reset preferences profiles` to delete both. The command exits after deletion. The next player launch recreates defaults.
 
 Windowed launches use the saved resolution and restore the previous desktop position. Use `--window-position -1600 80` to launch a window at explicit coordinates. Closing the game saves its position beside its personal preferences.
 

@@ -39,6 +39,34 @@ struct SdlLifetime {
     ~SdlLifetime() { SDL_Quit(); }
 };
 
+auto reset_player_data(FieldMask<PlayerReset, 2> targets,
+                       std::filesystem::path const& settings_path,
+                       std::filesystem::path const& save_directory,
+                       ApplicationErrors& errors) -> ApplicationResult {
+    std::error_code error;
+    if (targets.has(PlayerReset::Preferences)) {
+        std::filesystem::remove(settings_path, error);
+        if (error) {
+            return std::unexpected{errors.add(ApplicationError::LoadSettings,
+                                              std::format("Removing preferences {}: {}",
+                                                          path_to_utf8(settings_path),
+                                                          error.message()))};
+        }
+    }
+
+    if (targets.has(PlayerReset::Profiles)) {
+        std::filesystem::remove_all(save_directory, error);
+        if (error) {
+            return std::unexpected{errors.add(ApplicationError::OpenProfiles,
+                                              std::format("Removing profile saves {}: {}",
+                                                          path_to_utf8(save_directory),
+                                                          error.message()))};
+        }
+    }
+
+    return {};
+}
+
 }
 auto player_project_directory(ApplicationErrors& errors)
     -> std::expected<std::filesystem::path, ErrorHandle> {
@@ -92,25 +120,8 @@ auto run_player(CliArgs args,
         paths::profile_saves(project_directory, args.user_directory, *local_data, shipping)};
     timings.mark("Locate player files");
 
-    std::error_code error;
-    if (args.resets.has(PlayerReset::Preferences)) {
-        std::filesystem::remove(settings_path, error);
-        if (error) {
-            return std::unexpected{errors.add(LoadSettings,
-                                              std::format("Removing preferences {}: {}",
-                                                          path_to_utf8(settings_path),
-                                                          error.message()))};
-        }
-    }
-
-    if (args.resets.has(PlayerReset::Profiles)) {
-        std::filesystem::remove_all(save_directory, error);
-        if (error) {
-            return std::unexpected{errors.add(OpenProfiles,
-                                              std::format("Removing profile saves {}: {}",
-                                                          path_to_utf8(save_directory),
-                                                          error.message()))};
-        }
+    if (args.command == CliCommand::Reset) {
+        return reset_player_data(args.resets, settings_path, save_directory, errors);
     }
 
     auto profile_manager{profiles::ProfileManager::open(save_directory)};
