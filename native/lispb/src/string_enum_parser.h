@@ -1,7 +1,7 @@
 #pragma once
 
-#include <codegen/ast/expr.h>
-#include <codegen/ast/node_id.h>
+#include <lispb/cpp/expr.h>
+#include <lispb/cpp/node_id.h>
 
 #include <span>
 #include <string>

@@ -1,8 +1,8 @@
-#include <codegen/schema/type_registry.h>
+#include <lispb/schema/declarations/type_registry.h>
 
-#include <codegen/ast/cpp_types.h>
-#include <codegen/schema.h>
-#include <codegen/schema/external_scalar_kind.h>
+#include <lispb/cpp/cpp_types.h>
+#include <lispb/schema.h>
+#include <lispb/schema/declarations/external_scalar_kind.h>
 #include <lispb/strings.h>
 
 #include <cassert>

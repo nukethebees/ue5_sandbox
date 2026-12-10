@@ -1,7 +1,7 @@
-#include <codegen/format_expansion.h>
+#include <lispb/format_expansion.h>
 
-#include <codegen/cpp_string.h>
-#include <codegen/sexpr/syntax.h>
+#include <lispb/cpp_string.h>
+#include <lispb/syntax/syntax.h>
 
 #include <cstddef>
 #include <string>
@@ -9,10 +9,10 @@
 namespace lispb::codegen {
 namespace {
 
+using lispb::FormId;
+using lispb::HandleRange;
+using lispb::Syntax;
 using lispb::TokenKind;
-using lispb::codegen::sexpr::FormId;
-using lispb::codegen::sexpr::HandleRange;
-using lispb::codegen::sexpr::Syntax;
 
 void format_form(Syntax const& syntax,
                  FormId const form,

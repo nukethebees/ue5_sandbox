@@ -1,7 +1,7 @@
 #pragma once
 
-#include <codegen/sexpr/indices.h>
 #include <lispb/project_module_id.h>
+#include <lispb/syntax/indices.h>
 
 #include <filesystem>
 #include <span>
@@ -14,13 +14,11 @@ struct MaterialIR;
 
 namespace lispb {
 struct Compilation;
-namespace codegen::sexpr {
 class Syntax;
-}
 
-void analyze_material_declaration(codegen::sexpr::Syntax& syntax,
-                                  codegen::sexpr::SourceFileId source,
-                                  codegen::sexpr::FormId declaration,
+void analyze_material_declaration(lispb::Syntax& syntax,
+                                  lispb::SourceFileId source,
+                                  lispb::FormId declaration,
                                   material_synth::MaterialIR& material,
                                   Compilation& result,
                                   std::filesystem::path const& input,

@@ -2,10 +2,10 @@
 
 #include "format_generated.h"
 
-#include <codegen/path_utils.h>
 #include <lispb/artifact_id.h>
 #include <lispb/artifact_kind.h>
 #include <lispb/compilation.h>
+#include <lispb/path_utils.h>
 #include <lispb/publication_options.h>
 
 #include <algorithm>

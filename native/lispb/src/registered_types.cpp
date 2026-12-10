@@ -1,7 +1,7 @@
-#include <codegen/schema/registered_types.h>
+#include <lispb/schema/declarations/registered_types.h>
 
-#include <codegen/schema/declarations.h>
-#include <codegen/schema/external_scalar_kind.h>
+#include <lispb/schema/declarations/declarations.h>
+#include <lispb/schema/declarations/external_scalar_kind.h>
 
 #include <algorithm>
 #include <cassert>

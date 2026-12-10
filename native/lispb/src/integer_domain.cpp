@@ -1,6 +1,6 @@
 #include <lispb/schema/integer_domain.h>
 
-#include <codegen/schema/declarations.h>
+#include <lispb/schema/declarations/declarations.h>
 #include <lispb/schema/external_types.h>
 #include <lispb/schema/indices.h>
 #include <lispb/schema/integer_scalar_types.h>

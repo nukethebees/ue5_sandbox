@@ -2,9 +2,9 @@
 
 #include <ioj/min_max.h>
 
-#include <codegen/schema/fixed_point_form.h>
-#include <codegen/schema/fixed_point_rounding.h>
 #include <lispb/indexed_column.h>
+#include <lispb/schema/declarations/fixed_point_form.h>
+#include <lispb/schema/declarations/fixed_point_rounding.h>
 #include <lispb/schema/type_definition_id.h>
 
 #include <cstdint>

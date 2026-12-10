@@ -3,8 +3,8 @@
 #include "lowering.h"
 #include "reference_evaluator.h"
 
-#include <codegen/ast/indices.h>
-#include <kernel_codegen/indices.h>
+#include <lispb/cpp/indices.h>
+#include <lispb/kernel/indices.h>
 
 #include <span>
 
@@ -12,7 +12,7 @@ namespace lispb::codegen {
 class CppIR;
 }
 
-namespace kernel_codegen::detail {
+namespace lispb::kernel {
 
 auto lower_standard_tests(lispb::codegen::CppIR& cpp,
                           EmissionId const emission,

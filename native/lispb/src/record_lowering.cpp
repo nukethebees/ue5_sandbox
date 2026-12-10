@@ -6,18 +6,18 @@
 #include "record_group_lowering.h"
 #include "record_reader_lowering.h"
 
-#include <codegen/ast/cpp_ir_builder.h>
-#include <codegen/ast/cpp_types.h>
-#include <codegen/ast/function_receiver.h>
-#include <codegen/ast/indices.h>
-#include <codegen/ast/node_id.h>
-#include <codegen/ast/node_list_builder.h>
-#include <codegen/schema/child_occurrences.h>
-#include <codegen/schema/declarations.h>
-#include <codegen/schema/function_schemas.h>
-#include <codegen/schema/record_comparison.h>
-#include <codegen/schema/record_schemas.h>
+#include <lispb/cpp/cpp_ir_builder.h>
+#include <lispb/cpp/cpp_types.h>
+#include <lispb/cpp/function_receiver.h>
+#include <lispb/cpp/indices.h>
+#include <lispb/cpp/node_id.h>
+#include <lispb/cpp/node_list_builder.h>
 #include <lispb/indices.h>
+#include <lispb/schema/declarations/child_occurrences.h>
+#include <lispb/schema/declarations/declarations.h>
+#include <lispb/schema/declarations/function_schemas.h>
+#include <lispb/schema/declarations/record_comparison.h>
+#include <lispb/schema/declarations/record_schemas.h>
 #include <lispb/strings.h>
 
 #include <optional>

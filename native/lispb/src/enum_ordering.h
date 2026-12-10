@@ -1,6 +1,6 @@
 #pragma once
 
-#include <codegen/schema/declaration_handle.h>
+#include <lispb/schema/declarations/declaration_handle.h>
 
 namespace lispb::codegen {
 class Declarations;

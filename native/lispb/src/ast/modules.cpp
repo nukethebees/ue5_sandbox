@@ -1,4 +1,4 @@
-#include <codegen/ast/modules.h>
+#include <lispb/cpp/modules.h>
 
 #include <cassert>
 #include <cstdint>

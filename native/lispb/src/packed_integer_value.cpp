@@ -1,4 +1,4 @@
-#include <codegen/schema/packed_integer_value.h>
+#include <lispb/schema/declarations/packed_integer_value.h>
 
 #include <cstdint>
 #include <limits>

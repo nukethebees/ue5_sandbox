@@ -2,12 +2,12 @@
 
 #include "lowering.h"
 
-#include <kernel_codegen/binary_operator.h>
-#include <kernel_codegen/constant_kind.h>
-#include <kernel_codegen/expression_id.h>
-#include <kernel_codegen/expression_kind.h>
-#include <kernel_codegen/scalar_type.h>
-#include <kernel_codegen/storage_kind.h>
+#include <lispb/kernel/binary_operator.h>
+#include <lispb/kernel/constant_kind.h>
+#include <lispb/kernel/expression_id.h>
+#include <lispb/kernel/expression_kind.h>
+#include <lispb/kernel/scalar_type.h>
+#include <lispb/kernel/storage_kind.h>
 
 #include <algorithm>
 #include <array>
@@ -20,7 +20,7 @@
 #include <utility>
 #include <vector>
 
-namespace kernel_codegen::detail {
+namespace lispb::kernel {
 namespace {
 
 template <typename T>

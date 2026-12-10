@@ -37,17 +37,17 @@
   (module compiler-ir "lispb/entries/compiler-ir.lispb"
     :imports (compiler-ir-schema cpp-ir-builder)
     :types compiler-types
-    :output-root (project-path "native/lispb/include/codegen/ast"))
+    :output-root (project-path "native/lispb/include/lispb/cpp"))
 
   (module compiler-schema "native/lispb/schema/compiler_schema.lispb"
     :imports (serialized-values)
     :types compiler-types
-    :output-root (project-path "native/lispb/include/codegen/schema"))
+    :output-root (project-path "native/lispb/include/lispb/schema/declarations"))
 
   (module slate-schema "native/lispb/slate/schema/model.lispb"
     :imports (serialized-values)
     :types compiler-types
-    :output-root (project-path "native/lispb/slate/include/slate_codegen"))
+    :output-root (project-path "native/lispb/include/lispb/slate"))
 
   (module project-schema "native/lispb/schema/project.lispb"
     :imports (serialized-values)
@@ -57,7 +57,7 @@
   (module kernel-schema "native/lispb/kernel/schema/model.lispb"
     :imports (serialized-values)
     :types compiler-types
-    :output-root (project-path "native/lispb/kernel/include/kernel_codegen"))
+    :output-root (project-path "native/lispb/include/lispb/kernel"))
 
   (module material-schema "native/lispb/material/schema/model.lispb"
     :imports (serialized-values packed-flags)

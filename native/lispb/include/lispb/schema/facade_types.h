@@ -1,6 +1,6 @@
 #pragma once
 
-#include <codegen/schema/declaration_handle.h>
+#include <lispb/schema/declarations/declaration_handle.h>
 #include <lispb/schema/type_definition_id.h>
 
 #include <cstdint>

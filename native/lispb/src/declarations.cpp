@@ -1,4 +1,4 @@
-#include <codegen/schema/declarations.h>
+#include <lispb/schema/declarations/declarations.h>
 
 #include <cassert>
 #include <utility>

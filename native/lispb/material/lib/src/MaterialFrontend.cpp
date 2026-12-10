@@ -1,17 +1,17 @@
 #include <material_gen/MaterialFrontend.h>
 
-#include <codegen/sexpr/evaluator.h>
-#include <codegen/sexpr/indices.h>
-#include <codegen/sexpr/reader.h>
-#include <codegen/sexpr/source_error.h>
-#include <codegen/sexpr/source_span.h>
-#include <codegen/sexpr/sources.h>
-#include <codegen/sexpr/syntax.h>
 #include <lispb/diagnostic_severity.h>
 #include <lispb/diagnostics.h>
 #include <lispb/indices.h>
 #include <lispb/project_loader.h>
 #include <lispb/strings.h>
+#include <lispb/syntax/evaluator.h>
+#include <lispb/syntax/indices.h>
+#include <lispb/syntax/reader.h>
+#include <lispb/syntax/source_error.h>
+#include <lispb/syntax/source_span.h>
+#include <lispb/syntax/sources.h>
+#include <lispb/syntax/syntax.h>
 #include <lispb/token_kind.h>
 #include <material_gen/BlendMode.h>
 #include <material_gen/CustomInputs.h>
@@ -58,12 +58,11 @@
 namespace material_synth {
 namespace {
 
-using lispb::codegen::sexpr::FormId;
-using ParserSourceSpan = lispb::codegen::sexpr::SourceSpan;
+using lispb::FormId;
+using ParserSourceSpan = lispb::SourceSpan;
 using lispb::TokenKind;
 
-auto evaluated_index(lispb::codegen::sexpr::Syntax& syntax, FormId form)
-    -> std::optional<std::uint64_t> {
+auto evaluated_index(lispb::Syntax& syntax, FormId form) -> std::optional<std::uint64_t> {
     auto& evaluator{syntax.evaluator()};
     auto const id{evaluator.evaluate(form)};
     if (evaluator.kind(id) != lispb::ValueKind::integer) {
@@ -76,7 +75,7 @@ auto evaluated_index(lispb::codegen::sexpr::Syntax& syntax, FormId form)
     return value.magnitude;
 }
 
-auto evaluated_number(lispb::codegen::sexpr::Syntax& syntax, FormId form) -> std::optional<double> {
+auto evaluated_number(lispb::Syntax& syntax, FormId form) -> std::optional<double> {
     auto& evaluator{syntax.evaluator()};
     auto const id{evaluator.evaluate(form)};
     if (!evaluator.is_floating(id)) {
@@ -84,7 +83,7 @@ auto evaluated_number(lispb::codegen::sexpr::Syntax& syntax, FormId form) -> std
     }
     return evaluator.floating(id);
 }
-auto parse_number(lispb::codegen::sexpr::Syntax& syntax, FormId form) -> std::optional<double> {
+auto parse_number(lispb::Syntax& syntax, FormId form) -> std::optional<double> {
     auto& evaluator{syntax.evaluator()};
     if (syntax.is_computed_number(form)) {
         switch (syntax.kind(form)) {
@@ -122,8 +121,8 @@ auto parse_number(lispb::codegen::sexpr::Syntax& syntax, FormId form) -> std::op
 
 class Analyzer {
   public:
-    Analyzer(lispb::codegen::sexpr::Syntax& syntax,
-             lispb::codegen::sexpr::SourceFileId const source,
+    Analyzer(lispb::Syntax& syntax,
+             lispb::SourceFileId const source,
              TextureResolver const resolver,
              MaterialIR& material)
         : syntax_{syntax}
@@ -135,10 +134,10 @@ class Analyzer {
     }
 
     auto run() -> std::vector<Diagnostic> {
-        lispb::codegen::sexpr::HandleRange forms;
+        lispb::HandleRange forms;
         try {
-            forms = lispb::codegen::sexpr::expand_source(syntax_, source_);
-        } catch (lispb::codegen::sexpr::SourceError const&) {
+            forms = lispb::expand_source(syntax_, source_);
+        } catch (lispb::SourceError const&) {
             return collect_diagnostics();
         } catch (std::exception const& error) {
             fail({.file = source_}, error.what());
@@ -154,10 +153,10 @@ class Analyzer {
         return analyze_declaration(syntax_.forms(forms).front());
     }
 
-    auto analyze_declaration(lispb::codegen::sexpr::FormId declaration) -> std::vector<Diagnostic> {
+    auto analyze_declaration(lispb::FormId declaration) -> std::vector<Diagnostic> {
         try {
             parse_material(declaration);
-        } catch (lispb::codegen::sexpr::SourceError const&) {
+        } catch (lispb::SourceError const&) {
             return collect_diagnostics();
         }
         auto diagnostics{collect_diagnostics()};
@@ -1215,8 +1214,8 @@ class Analyzer {
                                           inputs.declarations);
     }
 
-    lispb::codegen::sexpr::Syntax& syntax_;
-    lispb::codegen::sexpr::SourceFileId source_;
+    lispb::Syntax& syntax_;
+    lispb::SourceFileId source_;
     TextureResolver resolver_;
     MaterialIR& material_;
     std::unordered_map<lispb::StringId, NodeHandle> symbols_;
@@ -1226,16 +1225,16 @@ class Analyzer {
 
 }
 
-auto analyze(lispb::codegen::sexpr::Syntax& syntax,
-             lispb::codegen::sexpr::SourceFileId const source,
+auto analyze(lispb::Syntax& syntax,
+             lispb::SourceFileId const source,
              TextureResolver const texture_resolver,
              MaterialIR& material) -> std::vector<Diagnostic> {
     return Analyzer{syntax, source, texture_resolver, material}.run();
 }
 
-auto analyze_declaration(lispb::codegen::sexpr::Syntax& syntax,
-                         lispb::codegen::sexpr::SourceFileId source,
-                         lispb::codegen::sexpr::FormId declaration,
+auto analyze_declaration(lispb::Syntax& syntax,
+                         lispb::SourceFileId source,
+                         lispb::FormId declaration,
                          TextureResolver resolver,
                          MaterialIR& material) -> std::vector<Diagnostic> {
     return Analyzer{syntax, source, resolver, material}.analyze_declaration(declaration);

@@ -1,18 +1,18 @@
 #pragma once
 
-#include <codegen/ast/cpp_ir.h>
-#include <codegen/ast/indices.h>
-#include <codegen/sexpr/sources.h>
-#include <slate_codegen/document.h>
-#include <slate_codegen/indices.h>
+#include <lispb/cpp/cpp_ir.h>
+#include <lispb/cpp/indices.h>
+#include <lispb/slate/document.h>
+#include <lispb/slate/indices.h>
+#include <lispb/syntax/sources.h>
 
 #include <string>
 #include <string_view>
 
-namespace slate_codegen::detail {
+namespace lispb::slate {
 
 auto lower(std::string_view source_path,
-           lispb::codegen::sexpr::Sources const& sources,
+           lispb::Sources const& sources,
            Document const& document,
            DeclarationId declaration,
            lispb::codegen::CppIR& ir) -> lispb::codegen::CppFileId;

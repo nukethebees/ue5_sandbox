@@ -61,8 +61,7 @@ void append_record_branches(std::string& source, T const& record, std::size_t in
 
 auto emit_editable_level_source(std::string_view scene_path) -> std::string {
     s7::SExprIR ir;
-    auto const path{
-        lispb::codegen::sexpr::SExprRenderer{ir}.render(ir.string(std::string{scene_path}))};
+    auto const path{lispb::SExprRenderer{ir}.render(ir.string(std::string{scene_path}))};
     std::string branches;
     append_record_branches(branches, settings::Settings{}, 4);
     return std::format(R"SCM((import {} (scene level-definition))
@@ -101,6 +100,6 @@ auto emit_editor_level_source(LevelInput const& level) -> std::string {
     }
     form.field("entities", entities.build());
     return std::format("(export scene)\n(define scene {})\n",
-                       lispb::codegen::sexpr::SExprRenderer{ir}.render(form.build()));
+                       lispb::SExprRenderer{ir}.render(form.build()));
 }
 }

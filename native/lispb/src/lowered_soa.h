@@ -1,6 +1,6 @@
 #pragma once
 
-#include <codegen/ast/nodes.h>
+#include <lispb/cpp/nodes.h>
 namespace lispb::codegen::detail {
 
 struct LoweredSoa {

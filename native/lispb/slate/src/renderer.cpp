@@ -2,33 +2,33 @@
 
 #include <ioj/is_any.h>
 
-#include <codegen/ast/access.h>
-#include <codegen/ast/binary_operator.h>
-#include <codegen/ast/cpp_file_definition.h>
-#include <codegen/ast/cpp_files.h>
-#include <codegen/ast/cpp_ir.h>
-#include <codegen/ast/cpp_types.h>
-#include <codegen/ast/function_definition.h>
-#include <codegen/ast/include_style.h>
-#include <codegen/ast/indices.h>
-#include <codegen/ast/modules.h>
-#include <codegen/ast/node_id.h>
-#include <codegen/ast/nodes.h>
-#include <codegen/ast/unary_operator.h>
-#include <codegen/sexpr/source_span.h>
-#include <codegen/sexpr/sources.h>
+#include <lispb/cpp/access.h>
+#include <lispb/cpp/binary_operator.h>
+#include <lispb/cpp/cpp_file_definition.h>
+#include <lispb/cpp/cpp_files.h>
+#include <lispb/cpp/cpp_ir.h>
+#include <lispb/cpp/cpp_types.h>
+#include <lispb/cpp/function_definition.h>
+#include <lispb/cpp/include_style.h>
+#include <lispb/cpp/indices.h>
+#include <lispb/cpp/modules.h>
+#include <lispb/cpp/node_id.h>
+#include <lispb/cpp/nodes.h>
+#include <lispb/cpp/unary_operator.h>
 #include <lispb/indices.h>
+#include <lispb/slate/alignment.h>
+#include <lispb/slate/alignment_kind.h>
+#include <lispb/slate/box_orientation.h>
+#include <lispb/slate/child_id.h>
+#include <lispb/slate/child_kind.h>
+#include <lispb/slate/declaration_kind.h>
+#include <lispb/slate/document.h>
+#include <lispb/slate/indices.h>
+#include <lispb/slate/value_id.h>
+#include <lispb/slate/value_kind.h>
 #include <lispb/strings.h>
-#include <slate_codegen/alignment.h>
-#include <slate_codegen/alignment_kind.h>
-#include <slate_codegen/box_orientation.h>
-#include <slate_codegen/child_id.h>
-#include <slate_codegen/child_kind.h>
-#include <slate_codegen/declaration_kind.h>
-#include <slate_codegen/document.h>
-#include <slate_codegen/indices.h>
-#include <slate_codegen/value_id.h>
-#include <slate_codegen/value_kind.h>
+#include <lispb/syntax/source_span.h>
+#include <lispb/syntax/sources.h>
 
 #include <cassert>
 #include <cstddef>
@@ -39,11 +39,11 @@
 #include <utility>
 #include <vector>
 
-namespace slate_codegen::detail {
+namespace lispb::slate {
 namespace {
+using lispb::SourceSpan;
 using lispb::StringId;
 using lispb::codegen::Expr;
-using lispb::codegen::sexpr::SourceSpan;
 
 auto output_path(std::string_view owner) -> std::filesystem::path {
     std::filesystem::path result;
@@ -61,9 +61,7 @@ auto output_path(std::string_view owner) -> std::filesystem::path {
 
 class Renderer {
   public:
-    Renderer(lispb::codegen::sexpr::Sources const& sources,
-             Document const& document,
-             lispb::codegen::CppIR& ir)
+    Renderer(lispb::Sources const& sources, Document const& document, lispb::codegen::CppIR& ir)
         : sources_{sources}
         , document_{document}
         , ir_{ir} {}
@@ -352,7 +350,7 @@ class Renderer {
     }
 
     std::filesystem::path source_directory_;
-    lispb::codegen::sexpr::Sources const& sources_;
+    lispb::Sources const& sources_;
     Document const& document_;
     lispb::codegen::CppIR& ir_;
 };
@@ -360,7 +358,7 @@ class Renderer {
 }
 
 auto lower(std::string_view const source_path,
-           lispb::codegen::sexpr::Sources const& sources,
+           lispb::Sources const& sources,
            Document const& document,
            DeclarationId const declaration,
            lispb::codegen::CppIR& ir) -> lispb::codegen::CppFileId {

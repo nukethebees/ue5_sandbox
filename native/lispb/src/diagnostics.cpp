@@ -1,8 +1,8 @@
 #include <lispb/diagnostics.h>
 
-#include <codegen/sexpr/source_error.h>
-#include <codegen/sexpr/sources.h>
 #include <lispb/strings.h>
+#include <lispb/syntax/source_error.h>
+#include <lispb/syntax/sources.h>
 
 #include <cstdint>
 #include <format>
@@ -11,9 +11,8 @@ namespace lispb {
 
 Diagnostics::Diagnostics(Strings& strings)
     : strings_{strings} {}
-auto Diagnostics::add(DiagnosticSeverity severity,
-                      codegen::sexpr::SourceSpan span,
-                      std::string_view message) -> DiagnosticId {
+auto Diagnostics::add(DiagnosticSeverity severity, lispb::SourceSpan span, std::string_view message)
+    -> DiagnosticId {
     auto const id{DiagnosticId{static_cast<std::uint32_t>(messages_.size())}};
     auto const text{strings_.intern(message)};
     severities_.push_back(severity);
@@ -21,11 +20,10 @@ auto Diagnostics::add(DiagnosticSeverity severity,
     messages_.push_back(text);
     return id;
 }
-void Diagnostics::fail(codegen::sexpr::Sources const& sources,
-                       codegen::sexpr::SourceSpan span,
+void Diagnostics::fail(lispb::Sources const& sources,
+                       lispb::SourceSpan span,
                        std::string_view message) {
-    throw codegen::sexpr::SourceError{
-        *this, sources, add(DiagnosticSeverity::error, span, message)};
+    throw lispb::SourceError{*this, sources, add(DiagnosticSeverity::error, span, message)};
 }
 auto Diagnostics::size() const -> std::size_t {
     return messages_.size();
@@ -33,17 +31,16 @@ auto Diagnostics::size() const -> std::size_t {
 auto Diagnostics::severity(DiagnosticId id) const -> DiagnosticSeverity {
     return severities_[id.value];
 }
-auto Diagnostics::span(DiagnosticId id) const -> codegen::sexpr::SourceSpan {
+auto Diagnostics::span(DiagnosticId id) const -> lispb::SourceSpan {
     return spans_[id.value];
 }
 auto Diagnostics::message(DiagnosticId id) const -> std::string_view {
     return strings_.view(messages_[id.value]);
 }
-auto Diagnostics::format(DiagnosticId id, codegen::sexpr::Sources const& sources) const
-    -> std::string {
+auto Diagnostics::format(DiagnosticId id, lispb::Sources const& sources) const -> std::string {
     auto const location{span(id)};
     auto result{location.file.value != 0
-                    ? std::format("{}: ", codegen::sexpr::format_location(sources, location))
+                    ? std::format("{}: ", lispb::format_location(sources, location))
                     : std::string{}};
     switch (severity(id)) {
         case DiagnosticSeverity::note:
@@ -60,7 +57,7 @@ auto Diagnostics::format(DiagnosticId id, codegen::sexpr::Sources const& sources
     result += sources.expansion_text(location);
     return result;
 }
-void Diagnostics::set_expansion(DiagnosticId id, codegen::sexpr::ExpansionId expansion) {
+void Diagnostics::set_expansion(DiagnosticId id, lispb::ExpansionId expansion) {
     spans_[id.value].expansion = expansion;
 }
 void Diagnostics::clear() {

@@ -1,15 +1,15 @@
-#include <codegen/sexpr/lexer.h>
+#include <lispb/syntax/lexer.h>
 
 #include <ioj/ascii.h>
 
-#include <codegen/sexpr/indices.h>
-#include <codegen/sexpr/source_span.h>
-#include <codegen/sexpr/sources.h>
-#include <codegen/sexpr/syntax.h>
-#include <codegen/sexpr/token_range.h>
 #include <lispb/diagnostics.h>
 #include <lispb/indices.h>
 #include <lispb/strings.h>
+#include <lispb/syntax/indices.h>
+#include <lispb/syntax/source_span.h>
+#include <lispb/syntax/sources.h>
+#include <lispb/syntax/syntax.h>
+#include <lispb/syntax/token_range.h>
 #include <lispb/token_kind.h>
 
 #include <algorithm>
@@ -21,7 +21,7 @@
 #include <string>
 #include <string_view>
 
-namespace lispb::codegen::sexpr {
+namespace lispb {
 namespace {
 
 static auto is_name(std::string_view const name) -> bool {
@@ -325,4 +325,4 @@ auto lex(Syntax& syntax, SourceFileId const file) -> TokenRange {
     return Lexer{syntax, file}.lex();
 }
 
-} // namespace lispb::codegen::sexpr
+} // namespace lispb

@@ -1,10 +1,10 @@
 #include <lispb/schema/record_fields.h>
 
-#include <codegen/schema/child_occurrences.h>
-#include <codegen/schema/declaration_kind.h>
-#include <codegen/schema/declarations.h>
-#include <codegen/schema/layout_kind.h>
-#include <codegen/schema/record_schemas.h>
+#include <lispb/schema/declarations/child_occurrences.h>
+#include <lispb/schema/declarations/declaration_kind.h>
+#include <lispb/schema/declarations/declarations.h>
+#include <lispb/schema/declarations/layout_kind.h>
+#include <lispb/schema/declarations/record_schemas.h>
 #include <lispb/schema/type_graph.h>
 #include <lispb/strings.h>
 

@@ -1,7 +1,7 @@
 #pragma once
 
-#include <codegen/schema.h>
-#include <codegen/schema/manifest.h>
+#include <lispb/schema.h>
+#include <lispb/schema/declarations/manifest.h>
 
 namespace lispb::schema {
 class TypeGraph;

@@ -1,4 +1,4 @@
-#include <codegen/schema/enumerator_schemas.h>
+#include <lispb/schema/declarations/enumerator_schemas.h>
 
 #include "schema_columns.h"
 

@@ -3,17 +3,17 @@
 #include "lowering_context.h"
 #include "lowering_utils.h"
 
-#include <codegen/ast/cpp_ir_builder.h>
-#include <codegen/ast/cpp_types.h>
-#include <codegen/ast/indices.h>
-#include <codegen/ast/node_id.h>
-#include <codegen/ast/node_list_builder.h>
-#include <codegen/ast/record_kind.h>
-#include <codegen/schema/child_occurrences.h>
-#include <codegen/schema/declarations.h>
-#include <codegen/schema/indices.h>
-#include <codegen/schema/union_schemas.h>
+#include <lispb/cpp/cpp_ir_builder.h>
+#include <lispb/cpp/cpp_types.h>
+#include <lispb/cpp/indices.h>
+#include <lispb/cpp/node_id.h>
+#include <lispb/cpp/node_list_builder.h>
+#include <lispb/cpp/record_kind.h>
 #include <lispb/indices.h>
+#include <lispb/schema/declarations/child_occurrences.h>
+#include <lispb/schema/declarations/declarations.h>
+#include <lispb/schema/declarations/indices.h>
+#include <lispb/schema/declarations/union_schemas.h>
 #include <lispb/strings.h>
 
 #include <cstdint>

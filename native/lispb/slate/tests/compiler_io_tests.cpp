@@ -3,21 +3,21 @@
 #include "parser.h"
 #include "renderer.h"
 
-#include <codegen/ast/cpp_ir.h>
-#include <codegen/ast/cpp_types.h>
-#include <codegen/format_expansion.h>
-#include <codegen/generator.h>
-#include <codegen/sexpr/indices.h>
-#include <codegen/sexpr/lexer.h>
-#include <codegen/sexpr/source_error.h>
-#include <codegen/sexpr/sources.h>
-#include <codegen/sexpr/syntax.h>
 #include <lispb/compilation.h>
+#include <lispb/cpp/cpp_ir.h>
+#include <lispb/cpp/cpp_types.h>
 #include <lispb/diagnostics.h>
+#include <lispb/format_expansion.h>
+#include <lispb/generator.h>
 #include <lispb/output.h>
 #include <lispb/publication_options.h>
+#include <lispb/slate/document.h>
 #include <lispb/strings.h>
-#include <slate_codegen/document.h>
+#include <lispb/syntax/indices.h>
+#include <lispb/syntax/lexer.h>
+#include <lispb/syntax/source_error.h>
+#include <lispb/syntax/sources.h>
+#include <lispb/syntax/syntax.h>
 
 #include <gtest/gtest.h>
 
@@ -31,7 +31,7 @@
 #include <utility>
 #include <vector>
 
-namespace slate_codegen {
+namespace lispb::slate {
 using lispb::test_support::expect_contains_all;
 namespace {
 
@@ -43,23 +43,22 @@ auto compile(TemporaryProject const& project,
     auto const root{project.path({})};
     lispb::Strings strings;
     lispb::Diagnostics diagnostics{strings};
-    lispb::codegen::sexpr::Sources sources{strings, diagnostics};
-    lispb::codegen::sexpr::Syntax syntax{strings, sources};
-    detail::Document document;
+    lispb::Sources sources{strings, diagnostics};
+    lispb::Syntax syntax{strings, sources};
+    Document document;
     lispb::codegen::CppTypes types{strings};
     lispb::codegen::CppIR ir{strings, types};
     lispb::Compilation compilation;
     std::vector<std::string> paths;
     for (auto const& input : inputs) {
         auto file{sources.load(root / input, input.generic_string())};
-        detail::parse(syntax, lispb::codegen::sexpr::expand_source(syntax, file), document);
+        parse(syntax, lispb::expand_source(syntax, file), document);
         paths.resize(document.declarations.size(), input.generic_string());
     }
     std::vector<lispb::codegen::CppFileId> lowered;
     auto const count{paths.size()};
     for (std::uint32_t index{}; index < count; ++index) {
-        lowered.push_back(
-            detail::lower(paths[index], sources, document, detail::DeclarationId{index}, ir));
+        lowered.push_back(lower(paths[index], sources, document, DeclarationId{index}, ir));
     }
     for (auto& artifact : lispb::codegen::render_files(ir, lowered)) {
         compilation.add_text(
@@ -79,16 +78,15 @@ auto expand(TemporaryProject const& project, std::vector<std::filesystem::path> 
     -> std::string {
     lispb::Strings strings;
     lispb::Diagnostics diagnostics{strings};
-    lispb::codegen::sexpr::Sources sources{strings, diagnostics};
-    lispb::codegen::sexpr::Syntax syntax{strings, sources};
+    lispb::Sources sources{strings, diagnostics};
+    lispb::Syntax syntax{strings, sources};
     std::string result;
     for (auto const& input : inputs) {
         auto file{sources.load(project.path(input), input.generic_string())};
         if (!result.empty()) {
             result += '\n';
         }
-        result += lispb::codegen::format_expansion(
-            syntax, lispb::codegen::sexpr::expand_source(syntax, file));
+        result += lispb::codegen::format_expansion(syntax, lispb::expand_source(syntax, file));
     }
     return result;
 }
@@ -139,7 +137,7 @@ TEST(SlateCompiler, RejectsDuplicateOwnersAcrossInputs) {
     try {
         static_cast<void>(compile(project, {"first.lispb", "second.lispb"}));
         FAIL() << "Expected duplicate owner to be rejected";
-    } catch (lispb::codegen::sexpr::SourceError const& error) {
+    } catch (lispb::SourceError const& error) {
         EXPECT_TRUE(std::string{error.what()}.contains("duplicate widget declaration 'SPanel'"));
     }
 }
@@ -242,19 +240,18 @@ TEST(SlateCompiler, ExpansionPreservesStringsKeywordsAndSourceOrder) {
     auto const expanded{expand(project, {"first.lispb", "second.lispb"})};
     lispb::Strings strings;
     lispb::Diagnostics diagnostics{strings};
-    lispb::codegen::sexpr::Sources sources{strings, diagnostics};
-    lispb::codegen::sexpr::Syntax syntax{strings, sources};
+    lispb::Sources sources{strings, diagnostics};
+    lispb::Syntax syntax{strings, sources};
     auto const expected_file{sources.add("expected", first + second)};
     auto const actual_file{sources.add("expanded", expanded)};
-    auto const expected{lispb::codegen::sexpr::lex(syntax, expected_file)};
-    auto const actual{lispb::codegen::sexpr::lex(syntax, actual_file)};
+    auto const expected{lispb::lex(syntax, expected_file)};
+    auto const actual{lispb::lex(syntax, actual_file)};
     ASSERT_EQ(actual.count, expected.count);
     auto const count{expected.count};
     for (std::size_t index{}; index < count; ++index) {
-        auto const actual_token{
-            lispb::codegen::sexpr::TokenId{actual.offset + static_cast<std::uint32_t>(index)}};
+        auto const actual_token{lispb::TokenId{actual.offset + static_cast<std::uint32_t>(index)}};
         auto const expected_token{
-            lispb::codegen::sexpr::TokenId{expected.offset + static_cast<std::uint32_t>(index)}};
+            lispb::TokenId{expected.offset + static_cast<std::uint32_t>(index)}};
         EXPECT_EQ(syntax.kind(actual_token), syntax.kind(expected_token));
         EXPECT_EQ(syntax.text(actual_token), syntax.text(expected_token));
     }

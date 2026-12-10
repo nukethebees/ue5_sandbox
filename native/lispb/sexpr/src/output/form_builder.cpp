@@ -1,6 +1,6 @@
-#include <codegen/sexpr/form_builder.h>
+#include <lispb/syntax/form_builder.h>
 
-namespace lispb::codegen::sexpr {
+namespace lispb {
 FormBuilder::FormBuilder(SExprIR& ir, Expr head, std::initializer_list<Expr> positional)
     : ir_{ir}
     , header_{head} {

@@ -6,13 +6,13 @@
 #include "lowering_utils.h"
 #include <ioj/ascii.h>
 
-#include <codegen/ast/cpp_ir_builder.h>
-#include <codegen/ast/cpp_types.h>
-#include <codegen/ast/function_definition.h>
-#include <codegen/ast/node_list_builder.h>
-#include <codegen/schema/declarations.h>
-#include <codegen/schema/packed_integer_value.h>
-#include <codegen/schema/s7_field_options.h>
+#include <lispb/cpp/cpp_ir_builder.h>
+#include <lispb/cpp/cpp_types.h>
+#include <lispb/cpp/function_definition.h>
+#include <lispb/cpp/node_list_builder.h>
+#include <lispb/schema/declarations/declarations.h>
+#include <lispb/schema/declarations/packed_integer_value.h>
+#include <lispb/schema/declarations/s7_field_options.h>
 #include <lispb/schema/record_fields.h>
 #include <lispb/schema/type_graph.h>
 #include <lispb/strings.h>

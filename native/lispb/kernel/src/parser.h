@@ -1,18 +1,18 @@
 #pragma once
 
-#include <codegen/sexpr/handle_range.h>
-#include <codegen/sexpr/indices.h>
-#include <codegen/sexpr/syntax.h>
-#include <kernel_codegen/document.h>
+#include <lispb/kernel/document.h>
+#include <lispb/syntax/handle_range.h>
+#include <lispb/syntax/indices.h>
+#include <lispb/syntax/syntax.h>
 
 #include <string_view>
 #include <vector>
 
-namespace kernel_codegen::detail {
+namespace lispb::kernel {
 
-void parse(lispb::codegen::sexpr::Syntax& syntax,
+void parse(lispb::Syntax& syntax,
            Document& document,
-           lispb::codegen::sexpr::SourceFileId file,
-           lispb::codegen::sexpr::HandleRange forms);
+           lispb::SourceFileId file,
+           lispb::HandleRange forms);
 
 }

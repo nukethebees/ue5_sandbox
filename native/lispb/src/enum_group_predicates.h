@@ -1,6 +1,6 @@
 #pragma once
 
-#include <codegen/ast/cpp_ir.h>
+#include <lispb/cpp/cpp_ir.h>
 
 #include <cstddef>
 #include <span>

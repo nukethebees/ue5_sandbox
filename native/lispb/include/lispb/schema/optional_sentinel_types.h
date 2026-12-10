@@ -1,8 +1,8 @@
 #pragma once
 
-#include <codegen/schema/packed_integer_value.h>
 #include <lispb/indexed_column.h>
 #include <lispb/indices.h>
+#include <lispb/schema/declarations/packed_integer_value.h>
 #include <lispb/schema/indices.h>
 #include <lispb/schema/type_definition_id.h>
 

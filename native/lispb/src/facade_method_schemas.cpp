@@ -1,4 +1,4 @@
-#include <codegen/schema/facade_method_schemas.h>
+#include <lispb/schema/declarations/facade_method_schemas.h>
 
 #include "schema_columns.h"
 

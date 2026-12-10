@@ -1,54 +1,54 @@
 #include "test_utilities.h"
 
-#include <codegen/ast/cpp_files.h>
-#include <codegen/ast/cpp_ir.h>
-#include <codegen/ast/indices.h>
-#include <codegen/ast/modules.h>
-#include <codegen/generator.h>
-#include <codegen/schema/child_occurrences.h>
-#include <codegen/schema/declaration_handle.h>
-#include <codegen/schema/enum_schemas.h>
-#include <codegen/schema/enumerator_schemas.h>
-#include <codegen/schema/facade_method_schemas.h>
-#include <codegen/schema/facade_schemas.h>
-#include <codegen/schema/fixed_point_rounding.h>
-#include <codegen/schema/fixed_point_schemas.h>
-#include <codegen/schema/function_schemas.h>
-#include <codegen/schema/indices.h>
-#include <codegen/schema/integer_scalar_schemas.h>
-#include <codegen/schema/integer_varint_encoding.h>
-#include <codegen/schema/integer_varint_schemas.h>
-#include <codegen/schema/linear_quantized_schemas.h>
-#include <codegen/schema/manifest.h>
-#include <codegen/schema/mini_float_schemas.h>
-#include <codegen/schema/module_settings_store.h>
-#include <codegen/schema/native_enum_helper.h>
-#include <codegen/schema/normal_module_schemas.h>
-#include <codegen/schema/optional_presence_bit_schemas.h>
-#include <codegen/schema/optional_sentinel_schemas.h>
-#include <codegen/schema/packed_named_code_schemas.h>
-#include <codegen/schema/parameter_schemas.h>
-#include <codegen/schema/quantization_clipping.h>
-#include <codegen/schema/record_schemas.h>
-#include <codegen/schema/schema_version.h>
-#include <codegen/schema/semantic_relation_kind.h>
-#include <codegen/schema/semantic_relation_schemas.h>
-#include <codegen/schema/semantic_relation_unit.h>
-#include <codegen/schema/setting_category_schemas.h>
-#include <codegen/schema/setting_control_kind.h>
-#include <codegen/schema/setting_control_schemas.h>
-#include <codegen/schema/setting_schemas.h>
-#include <codegen/schema/settings_module_schemas.h>
-#include <codegen/schema/soa_mask_dimension_schemas.h>
-#include <codegen/schema/soa_member_kind.h>
-#include <codegen/schema/soa_member_schemas.h>
-#include <codegen/schema/soa_schemas.h>
-#include <codegen/schema/type_refs.h>
-#include <codegen/schema/umbrella_module_schemas.h>
-#include <codegen/sexpr/source_error.h>
+#include <lispb/cpp/cpp_files.h>
+#include <lispb/cpp/cpp_ir.h>
+#include <lispb/cpp/indices.h>
+#include <lispb/cpp/modules.h>
+#include <lispb/generator.h>
 #include <lispb/indices.h>
 #include <lispb/project.h>
+#include <lispb/schema/declarations/child_occurrences.h>
+#include <lispb/schema/declarations/declaration_handle.h>
+#include <lispb/schema/declarations/enum_schemas.h>
+#include <lispb/schema/declarations/enumerator_schemas.h>
+#include <lispb/schema/declarations/facade_method_schemas.h>
+#include <lispb/schema/declarations/facade_schemas.h>
+#include <lispb/schema/declarations/fixed_point_rounding.h>
+#include <lispb/schema/declarations/fixed_point_schemas.h>
+#include <lispb/schema/declarations/function_schemas.h>
+#include <lispb/schema/declarations/indices.h>
+#include <lispb/schema/declarations/integer_scalar_schemas.h>
+#include <lispb/schema/declarations/integer_varint_encoding.h>
+#include <lispb/schema/declarations/integer_varint_schemas.h>
+#include <lispb/schema/declarations/linear_quantized_schemas.h>
+#include <lispb/schema/declarations/manifest.h>
+#include <lispb/schema/declarations/mini_float_schemas.h>
+#include <lispb/schema/declarations/module_settings_store.h>
+#include <lispb/schema/declarations/native_enum_helper.h>
+#include <lispb/schema/declarations/normal_module_schemas.h>
+#include <lispb/schema/declarations/optional_presence_bit_schemas.h>
+#include <lispb/schema/declarations/optional_sentinel_schemas.h>
+#include <lispb/schema/declarations/packed_named_code_schemas.h>
+#include <lispb/schema/declarations/parameter_schemas.h>
+#include <lispb/schema/declarations/quantization_clipping.h>
+#include <lispb/schema/declarations/record_schemas.h>
+#include <lispb/schema/declarations/schema_version.h>
+#include <lispb/schema/declarations/semantic_relation_kind.h>
+#include <lispb/schema/declarations/semantic_relation_schemas.h>
+#include <lispb/schema/declarations/semantic_relation_unit.h>
+#include <lispb/schema/declarations/setting_category_schemas.h>
+#include <lispb/schema/declarations/setting_control_kind.h>
+#include <lispb/schema/declarations/setting_control_schemas.h>
+#include <lispb/schema/declarations/setting_schemas.h>
+#include <lispb/schema/declarations/settings_module_schemas.h>
+#include <lispb/schema/declarations/soa_mask_dimension_schemas.h>
+#include <lispb/schema/declarations/soa_member_kind.h>
+#include <lispb/schema/declarations/soa_member_schemas.h>
+#include <lispb/schema/declarations/soa_schemas.h>
+#include <lispb/schema/declarations/type_refs.h>
+#include <lispb/schema/declarations/umbrella_module_schemas.h>
 #include <lispb/schema/enum_signedness.h>
+#include <lispb/syntax/source_error.h>
 
 #include <gtest/gtest.h>
 
@@ -931,7 +931,7 @@ TEST(Validation, ValidatesLogicalFixedPointWidthsWithoutCppOutput) {
                          std::format("(schema values :header \"Values.h\" (fixed-point Value "
                                      ":total-bits 8 :form (range :minimum 0 :maximum {})))",
                                      bound)),
-                     sexpr::SourceError);
+                     lispb::SourceError);
     }
     manifest = valid_fixed_point_manifest(ctx);
     fixed_points.total_bits[first_item(declarations,
@@ -1943,7 +1943,7 @@ TEST(Validation, RejectsUnknownFacadeAccess) {
     CompilerTestContext ctx;
     EXPECT_THROW(parse_test_manifest(ctx, R"((schema facade :header "Facade.h"
       (facade FFacade FTarget target :method-access invalid (method reset void))))"),
-                 lispb::codegen::sexpr::SourceError);
+                 lispb::SourceError);
 }
 
 TEST(Validation, RejectsMalformedFacadeMethodIdentifiers) {
@@ -2127,7 +2127,7 @@ TEST(Validation, RejectsInvalidFacadeFriendAndMemberCollisions) {
     auto module{valid_facade_module(ctx)};
     EXPECT_THROW(parse_test_manifest(ctx, R"((schema facade :header "Facade.h"
       (facade FFacade :target FTarget :friend-kind union (method reset void))))"),
-                 lispb::codegen::sexpr::SourceError);
+                 lispb::SourceError);
 
     module = valid_facade_module(ctx);
     facades.friends[first_item(

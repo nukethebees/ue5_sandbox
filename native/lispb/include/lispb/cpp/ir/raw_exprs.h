@@ -1,0 +1,15 @@
+#pragma once
+
+#include <lispb/cpp/ir/range.h>
+#include <lispb/indices.h>
+
+#include <vector>
+
+namespace lispb::codegen::ir {
+
+struct RawExprs {
+    std::vector<StringId> text;
+    std::vector<Range> dependencies;
+};
+
+} // namespace lispb::codegen::ir

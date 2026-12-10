@@ -1,7 +1,7 @@
-#include <codegen/schema/type_reference_role.h>
+#include <lispb/schema/declarations/type_reference_role.h>
 
-#include <codegen/schema/type_reference_category.h>
-#include <codegen/schema/type_reference_part.h>
+#include <lispb/schema/declarations/type_reference_category.h>
+#include <lispb/schema/declarations/type_reference_part.h>
 #include <lispb/strings.h>
 
 #include <format>

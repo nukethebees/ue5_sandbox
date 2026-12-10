@@ -2,12 +2,12 @@
 
 #include "lowering_context.h"
 
-#include <codegen/schema/declaration_schema.h>
-#include <codegen/schema/declarations.h>
-#include <codegen/schema/soa_member_kind.h>
-#include <codegen/schema/soa_member_schemas.h>
-#include <codegen/schema/soa_schemas.h>
 #include <lispb/indices.h>
+#include <lispb/schema/declarations/declaration_schema.h>
+#include <lispb/schema/declarations/declarations.h>
+#include <lispb/schema/declarations/soa_member_kind.h>
+#include <lispb/schema/declarations/soa_member_schemas.h>
+#include <lispb/schema/declarations/soa_schemas.h>
 
 #include <cstddef>
 #include <optional>

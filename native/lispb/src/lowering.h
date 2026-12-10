@@ -3,17 +3,17 @@
 #include "declaration_emission.h"
 #include "lowering_context.h"
 
-#include <codegen/ast/indices.h>
-#include <codegen/schema/enum_schemas.h>
-#include <codegen/schema/facade_schemas.h>
-#include <codegen/schema/indices.h>
-#include <codegen/schema/module_settings_store.h>
-#include <codegen/schema/normal_module_schemas.h>
-#include <codegen/schema/record_schemas.h>
-#include <codegen/schema/settings_module_schemas.h>
-#include <codegen/schema/soa_schemas.h>
-#include <codegen/schema/union_schemas.h>
+#include <lispb/cpp/indices.h>
 #include <lispb/indices.h>
+#include <lispb/schema/declarations/enum_schemas.h>
+#include <lispb/schema/declarations/facade_schemas.h>
+#include <lispb/schema/declarations/indices.h>
+#include <lispb/schema/declarations/module_settings_store.h>
+#include <lispb/schema/declarations/normal_module_schemas.h>
+#include <lispb/schema/declarations/record_schemas.h>
+#include <lispb/schema/declarations/settings_module_schemas.h>
+#include <lispb/schema/declarations/soa_schemas.h>
+#include <lispb/schema/declarations/union_schemas.h>
 #include <lispb/schema/indices.h>
 
 #include <map>

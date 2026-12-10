@@ -1,8 +1,8 @@
-#include <codegen/schema/physical_type_use.h>
+#include <lispb/schema/declarations/physical_type_use.h>
 
-#include <codegen/ast/cpp_types.h>
-#include <codegen/ast/indices.h>
-#include <codegen/schema/physical_type_form.h>
+#include <lispb/cpp/cpp_types.h>
+#include <lispb/cpp/indices.h>
+#include <lispb/schema/declarations/physical_type_form.h>
 #include <lispb/strings.h>
 
 #include <cctype>

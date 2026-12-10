@@ -1,9 +1,9 @@
 #pragma once
 
-#include <codegen/ast/cpp_ir.h>
-#include <codegen/ast/cpp_types.h>
-#include <codegen/schema/declarations.h>
 #include <lispb/compiler_storage.h>
+#include <lispb/cpp/cpp_ir.h>
+#include <lispb/cpp/cpp_types.h>
+#include <lispb/schema/declarations/declarations.h>
 #include <lispb/strings.h>
 
 namespace lispb::codegen {

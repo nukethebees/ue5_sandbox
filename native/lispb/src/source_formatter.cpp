@@ -1,14 +1,14 @@
 #include "source_formatter.h"
 
-#include <codegen/sexpr/fields.h>
-#include <codegen/sexpr/parser.h>
-#include <codegen/sexpr/reader.h>
-#include <codegen/sexpr/source_error.h>
-#include <codegen/sexpr/source_location.h>
-#include <codegen/sexpr/sources.h>
-#include <codegen/sexpr/syntax.h>
 #include <lispb/diagnostics.h>
 #include <lispb/strings.h>
+#include <lispb/syntax/fields.h>
+#include <lispb/syntax/parser.h>
+#include <lispb/syntax/reader.h>
+#include <lispb/syntax/source_error.h>
+#include <lispb/syntax/source_location.h>
+#include <lispb/syntax/sources.h>
+#include <lispb/syntax/syntax.h>
 
 #include <algorithm>
 #include <cctype>
@@ -26,7 +26,7 @@
 
 namespace lispb {
 namespace {
-namespace sx = codegen::sexpr;
+
 namespace fs = std::filesystem;
 using View = std::string_view;
 
@@ -39,8 +39,8 @@ struct Document {
     Document(View path, View text, size_t line_offset = 0, size_t column_offset = 0)
         : file{sources.add(path, text)} {
         try {
-            roots = sx::read_forms(syntax, file);
-        } catch (sx::SourceError const& error) {
+            roots = lispb::read_forms(syntax, file);
+        } catch (lispb::SourceError const& error) {
             auto location{sources.location(diagnostics.span(error.diagnostic()))};
             throw std::runtime_error{
                 std::format("{}:{}:{}: {}",
@@ -52,10 +52,10 @@ struct Document {
     }
     Strings strings;
     Diagnostics diagnostics{strings};
-    sx::Sources sources{strings, diagnostics};
-    sx::Syntax syntax{strings, sources};
-    sx::SourceFileId file;
-    sx::HandleRange roots;
+    lispb::Sources sources{strings, diagnostics};
+    lispb::Syntax syntax{strings, sources};
+    lispb::SourceFileId file;
+    lispb::HandleRange roots;
 };
 
 auto read(fs::path const& path) -> std::string {
@@ -76,8 +76,8 @@ auto configuration() -> Config {
     if (doc.roots.count != 1) {
         throw std::runtime_error{".lispb-format requires one format form"};
     }
-    sx::Parser parser{doc.syntax};
-    sx::Fields fields{parser, doc.syntax.forms(doc.roots).front(), "format", 0};
+    lispb::Parser parser{doc.syntax};
+    lispb::Fields fields{parser, doc.syntax.forms(doc.roots).front(), "format", 0};
     fields.validate({"line-length", "indent-width"});
     auto number = [&](View name, unsigned& result) {
         if (auto const id{fields.optional(name)}) {
@@ -97,13 +97,13 @@ auto configuration() -> Config {
 
 class Printer {
   public:
-    Printer(View source, sx::Syntax const& syntax, Config config, View newline)
+    Printer(View source, lispb::Syntax const& syntax, Config config, View newline)
         : source_{source}
         , syntax_{syntax}
         , config_{config}
         , newline_{newline} {}
 
-    auto print(sx::HandleRange roots, size_t indent, size_t column) -> std::string {
+    auto print(lispb::HandleRange roots, size_t indent, size_t column) -> std::string {
         widths_.resize(syntax_.form_count() + 1U);
         column_ = column;
         size_t cursor{};
@@ -172,7 +172,7 @@ class Printer {
             gap.remove_prefix(end + 1);
         }
     }
-    auto reader_prefix(sx::FormId id) const -> View {
+    auto reader_prefix(lispb::FormId id) const -> View {
         auto const start{syntax_.span(id).offset};
         if (!syntax_.is_list(id) || source_[start] == '(') {
             return {};
@@ -182,7 +182,7 @@ class Printer {
         return source_.substr(start, end - start);
     }
 
-    auto measure(sx::FormId id) -> size_t {
+    auto measure(lispb::FormId id) -> size_t {
         auto const span{syntax_.span(id)};
         auto const unlimited{static_cast<size_t>(config_.width) + 1};
         size_t width{};
@@ -217,7 +217,7 @@ class Printer {
         widths_[id.value] = width;
         return width;
     }
-    void compact(sx::FormId id) {
+    void compact(lispb::FormId id) {
         if (auto const prefix{reader_prefix(id)}; !prefix.empty()) {
             append(prefix);
             compact(syntax_.child(id, 1));
@@ -238,7 +238,7 @@ class Printer {
         }
         append(")");
     }
-    void form(sx::FormId id, size_t indent, size_t closings) {
+    void form(lispb::FormId id, size_t indent, size_t closings) {
         auto const span{syntax_.span(id)};
         if (auto const prefix{reader_prefix(id)}; !prefix.empty()) {
             auto const operand{syntax_.child(id, 1)};
@@ -286,7 +286,7 @@ class Printer {
         append(")");
     }
     View source_;
-    sx::Syntax const& syntax_;
+    lispb::Syntax const& syntax_;
     Config config_;
     View newline_;
     std::string out_;

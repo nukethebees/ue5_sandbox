@@ -1,4 +1,4 @@
-#include <codegen/schema/module_settings_store.h>
+#include <lispb/schema/declarations/module_settings_store.h>
 
 #include <cassert>
 

@@ -1,12 +1,12 @@
-#include <codegen/sexpr/syntax.h>
+#include <lispb/syntax/syntax.h>
 
-#include <codegen/sexpr/handle_range.h>
-#include <codegen/sexpr/indices.h>
-#include <codegen/sexpr/source_error.h>
-#include <codegen/sexpr/source_span.h>
-#include <codegen/sexpr/sources.h>
 #include <lispb/indices.h>
 #include <lispb/strings.h>
+#include <lispb/syntax/handle_range.h>
+#include <lispb/syntax/indices.h>
+#include <lispb/syntax/source_error.h>
+#include <lispb/syntax/source_span.h>
+#include <lispb/syntax/sources.h>
 #include <lispb/token_kind.h>
 
 #include <cassert>
@@ -17,7 +17,7 @@
 #include <optional>
 #include <span>
 
-namespace lispb::codegen::sexpr {
+namespace lispb {
 
 Syntax::Syntax(lispb::Strings& strings, Sources& sources)
     : strings_{&strings}

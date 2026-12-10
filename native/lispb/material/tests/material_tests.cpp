@@ -1,10 +1,10 @@
-#include <codegen/sexpr/sources.h>
-#include <codegen/sexpr/syntax.h>
 #include <lispb/compiler.h>
 #include <lispb/diagnostics.h>
 #include <lispb/project.h>
 #include <lispb/project_loader.h>
 #include <lispb/strings.h>
+#include <lispb/syntax/sources.h>
+#include <lispb/syntax/syntax.h>
 #include <material_gen/BlendMode.h>
 #include <material_gen/CompiledMaterial.h>
 #include <material_gen/Diagnostic.h>
@@ -58,8 +58,8 @@ auto resolve(void const*, std::string_view const path) -> std::optional<std::str
 struct AnalyzedMaterial {
     AnalyzedMaterial(std::string_view path, std::string_view source) {
         lispb::Diagnostics parser_diagnostics{strings};
-        lispb::codegen::sexpr::Sources sources{strings, parser_diagnostics};
-        lispb::codegen::sexpr::Syntax syntax{strings, sources};
+        lispb::Sources sources{strings, parser_diagnostics};
+        lispb::Syntax syntax{strings, sources};
         auto const file{sources.add(path, source)};
         diagnostics = material_synth::analyze(syntax, file, {nullptr, resolve}, material);
     }

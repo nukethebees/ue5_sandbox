@@ -2,20 +2,20 @@
 #include "parser.h"
 #include "renderer.h"
 
-#include <codegen/ast/cpp_ir.h>
-#include <codegen/ast/cpp_types.h>
-#include <codegen/generator.h>
-#include <codegen/sexpr/indices.h>
-#include <codegen/sexpr/reader.h>
-#include <codegen/sexpr/source_error.h>
-#include <codegen/sexpr/sources.h>
-#include <codegen/sexpr/syntax.h>
-#include <kernel_codegen/document.h>
 #include <lispb/compilation.h>
+#include <lispb/cpp/cpp_ir.h>
+#include <lispb/cpp/cpp_types.h>
 #include <lispb/diagnostics.h>
+#include <lispb/generator.h>
+#include <lispb/kernel/document.h>
 #include <lispb/output.h>
 #include <lispb/publication_options.h>
 #include <lispb/strings.h>
+#include <lispb/syntax/indices.h>
+#include <lispb/syntax/reader.h>
+#include <lispb/syntax/source_error.h>
+#include <lispb/syntax/sources.h>
+#include <lispb/syntax/syntax.h>
 
 #include <gtest/gtest.h>
 
@@ -26,7 +26,7 @@
 #include <string_view>
 #include <vector>
 
-namespace kernel_codegen {
+namespace lispb::kernel {
 namespace {
 
 constexpr std::string_view kernel_source = R"(
@@ -54,27 +54,27 @@ auto compile(TemporaryProject const& project, std::vector<std::filesystem::path>
     auto const root{project.path({})};
     lispb::Strings strings;
     lispb::Diagnostics diagnostics{strings};
-    lispb::codegen::sexpr::Sources sources{strings, diagnostics};
-    lispb::codegen::sexpr::Syntax syntax{strings, sources};
-    detail::Document document{strings};
+    lispb::Sources sources{strings, diagnostics};
+    lispb::Syntax syntax{strings, sources};
+    Document document{strings};
     lispb::codegen::CppTypes types{strings};
     lispb::codegen::CppIR cpp{strings, types};
     lispb::Compilation compilation;
-    std::vector<lispb::codegen::sexpr::SourceFileId> files;
+    std::vector<lispb::SourceFileId> files;
     for (auto const& input : inputs) {
         files.push_back(sources.add(input.generic_string(), project.read(input)));
     }
     for (auto file : files) {
-        detail::parse(syntax, document, file, lispb::codegen::sexpr::expand_source(syntax, file));
+        parse(syntax, document, file, lispb::expand_source(syntax, file));
     }
-    std::vector<detail::ModuleAnalysis> analyses;
+    std::vector<ModuleAnalysis> analyses;
     auto const count{document.modules.size()};
     for (std::uint32_t index{}; index < count; ++index) {
-        analyses.push_back(detail::analyze(syntax, document, detail::ModuleId{index}));
+        analyses.push_back(analyze(syntax, document, ModuleId{index}));
     }
     std::vector<lispb::codegen::CppFileId> lowered;
     for (auto const& analysis : analyses) {
-        lowered.append_range(detail::lower_files(cpp, document, analysis));
+        lowered.append_range(lower_files(cpp, document, analysis));
     }
     for (auto& artifact : lispb::codegen::render_files(cpp, lowered)) {
         compilation.add_text(
@@ -105,15 +105,15 @@ TEST(KernelCompiler, WritesKernelHeaderSourceAndInventory) {
 TEST(KernelCompiler, ValidationDoesNotProduceArtifacts) {
     lispb::Strings strings;
     lispb::Diagnostics diagnostics{strings};
-    lispb::codegen::sexpr::Sources sources{strings, diagnostics};
-    lispb::codegen::sexpr::Syntax syntax{strings, sources};
-    detail::Document document{strings};
+    lispb::Sources sources{strings, diagnostics};
+    lispb::Syntax syntax{strings, sources};
+    Document document{strings};
     lispb::codegen::CppTypes types{strings};
     lispb::codegen::CppIR cpp{strings, types};
     lispb::Compilation compilation;
     auto const file{sources.add("array_math.lispb", kernel_source)};
-    detail::parse(syntax, document, file, lispb::codegen::sexpr::expand_source(syntax, file));
-    EXPECT_EQ(detail::analyze(syntax, document, detail::ModuleId{0}).module, detail::ModuleId{0});
+    parse(syntax, document, file, lispb::expand_source(syntax, file));
+    EXPECT_EQ(analyze(syntax, document, ModuleId{0}).module, ModuleId{0});
     EXPECT_TRUE(compilation.artifacts.empty());
 }
 
@@ -127,7 +127,7 @@ TEST(KernelCompiler, RejectsOutputCollisionsAcrossInputs) {
     try {
         static_cast<void>(compile(project, {"first.lispb", "second.lispb"}));
         FAIL() << "Expected an output path collision";
-    } catch (lispb::codegen::sexpr::SourceError const& error) {
+    } catch (lispb::SourceError const& error) {
         EXPECT_TRUE(std::string_view{error.what()}.contains(
             "duplicate generated output path 'ArrayKernels.h'"));
     }

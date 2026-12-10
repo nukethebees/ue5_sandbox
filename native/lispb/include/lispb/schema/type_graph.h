@@ -1,16 +1,16 @@
 #pragma once
 
-#include <codegen/ast/indices.h>
-#include <codegen/ast/record_kind.h>
-#include <codegen/complete_dependencies.h>
-#include <codegen/schema/declaration_handle.h>
-#include <codegen/schema/indices.h>
-#include <codegen/schema/module_handle.h>
-#include <codegen/schema/physical_type_use.h>
-#include <codegen/schema/type_reference_category.h>
-#include <codegen/schema/type_reference_kind.h>
+#include <lispb/complete_dependencies.h>
+#include <lispb/cpp/indices.h>
+#include <lispb/cpp/record_kind.h>
 #include <lispb/indices.h>
 #include <lispb/schema/bit_layout.h>
+#include <lispb/schema/declarations/declaration_handle.h>
+#include <lispb/schema/declarations/indices.h>
+#include <lispb/schema/declarations/module_handle.h>
+#include <lispb/schema/declarations/physical_type_use.h>
+#include <lispb/schema/declarations/type_reference_category.h>
+#include <lispb/schema/declarations/type_reference_kind.h>
 #include <lispb/schema/enum_domains.h>
 #include <lispb/schema/indices.h>
 #include <lispb/schema/resolved_occurrences.h>

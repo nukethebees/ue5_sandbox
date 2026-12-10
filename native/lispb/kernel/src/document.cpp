@@ -1,23 +1,22 @@
-#include <kernel_codegen/document.h>
+#include <lispb/kernel/document.h>
 
 #include <lispb/strings.h>
 
 #include <cassert>
 
-namespace kernel_codegen::detail {
+namespace lispb::kernel {
 
 namespace {
 
 template <typename Container>
-auto is_tail(lispb::codegen::sexpr::HandleRange const range, Container const& container) noexcept
-    -> bool {
+auto is_tail(lispb::HandleRange const range, Container const& container) noexcept -> bool {
     auto const size{container.size()};
     return range.offset <= size && range.count == size - range.offset;
 }
 
 }
 auto Operands::add(lispb::StringId const name,
-                   lispb::codegen::sexpr::SourceSpan const span,
+                   lispb::SourceSpan const span,
                    bool const is_component) -> OperandId {
     auto const id{OperandId{static_cast<std::uint32_t>(name_.size())}};
     name_.push_back(name);
@@ -47,7 +46,7 @@ void Operands::clear() {
 auto Variants::add(VariantKind const kind,
                    lispb::StringId const name,
                    std::optional<OperandId> const target,
-                   lispb::codegen::sexpr::SourceSpan const span) -> VariantId {
+                   lispb::SourceSpan const span) -> VariantId {
     auto const id{VariantId{static_cast<std::uint32_t>(kind_.size())}};
     kind_.push_back(kind);
     name_.push_back(name);
@@ -62,8 +61,7 @@ void Variants::clear() {
     span_.clear();
 }
 
-auto TypeSets::add(lispb::StringId const name, lispb::codegen::sexpr::SourceSpan const span)
-    -> TypeSetId {
+auto TypeSets::add(lispb::StringId const name, lispb::SourceSpan const span) -> TypeSetId {
     auto const id{TypeSetId{static_cast<std::uint32_t>(name_.size())}};
     name_.push_back(name);
     span_.push_back(span);
@@ -89,7 +87,7 @@ void TypeSets::clear() {
 
 auto Operations::add(OperationKind const kind,
                      lispb::StringId const name,
-                     lispb::codegen::sexpr::SourceSpan const span) -> OperationId {
+                     lispb::SourceSpan const span) -> OperationId {
     assert(name_.size() <= OperationId::index_mask);
     auto const id{OperationId{(static_cast<std::uint32_t>(kind) << OperationId::kind_shift) |
                               static_cast<std::uint32_t>(name_.size())}};
@@ -149,7 +147,7 @@ void Operations::clear() {
     variants_.clear();
 }
 
-auto Emissions::add(lispb::codegen::sexpr::SourceSpan const span) -> EmissionId {
+auto Emissions::add(lispb::SourceSpan const span) -> EmissionId {
     auto const id{EmissionId{static_cast<std::uint32_t>(span_.size())}};
     span_.push_back(span);
     header_.push_back({});
@@ -168,8 +166,7 @@ void Emissions::clear() {
     cpp_namespace_.clear();
 }
 
-auto Modules::add(lispb::StringId const name, lispb::codegen::sexpr::SourceSpan const span)
-    -> ModuleId {
+auto Modules::add(lispb::StringId const name, lispb::SourceSpan const span) -> ModuleId {
     auto const id{ModuleId{static_cast<std::uint32_t>(name_.size())}};
     expanded_variants_.push_back({});
     name_.push_back(name);

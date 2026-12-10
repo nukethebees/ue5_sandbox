@@ -1,4 +1,4 @@
-#include <codegen/schema/child_occurrences.h>
+#include <lispb/schema/declarations/child_occurrences.h>
 
 #include <cassert>
 

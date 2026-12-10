@@ -1,15 +1,15 @@
 #pragma once
-#include <codegen/ast/cpp_ir.h>
-#include <codegen/schema/manifest.h>
-#include <kernel_codegen/document.h>
-#include <kernel_codegen/module_analysis.h>
 #include <lispb/compiled_target.h>
 #include <lispb/compiler_storage.h>
+#include <lispb/cpp/cpp_ir.h>
+#include <lispb/kernel/document.h>
+#include <lispb/kernel/module_analysis.h>
 #include <lispb/language_keyword.h>
 #include <lispb/project_module_id.h>
+#include <lispb/schema/declarations/manifest.h>
 #include <lispb/schema/type_graph.h>
+#include <lispb/slate/document.h>
 #include <material_gen/MaterialIR.h>
-#include <slate_codegen/document.h>
 
 #include <filesystem>
 #include <string>
@@ -46,13 +46,13 @@ class Compiler {
         std::string owner;
     };
     struct MaterialSource {
-        codegen::sexpr::SourceFileId file;
+        lispb::SourceFileId file;
         ProjectModuleId module;
         std::filesystem::path destination;
     };
     std::vector<DeclarationOutput> declarations_;
     std::vector<DeclarationOutput> lowered_;
-    std::vector<kernel_codegen::detail::ModuleAnalysis> kernel_analyses_;
+    std::vector<lispb::kernel::ModuleAnalysis> kernel_analyses_;
     std::vector<std::string> slate_sources_;
     std::vector<MaterialSource> material_sources_;
     std::vector<codegen::CppFileId> files_;
@@ -63,8 +63,8 @@ class Compiler {
     codegen::Manifest manifest_;
     schema::TypeGraph types_;
     codegen::CppIR cpp_;
-    kernel_codegen::detail::Document kernel_;
-    slate_codegen::detail::Document slate_;
+    lispb::kernel::Document kernel_;
+    lispb::slate::Document slate_;
     std::vector<material_synth::MaterialIR> materials_;
     CompiledTarget output_;
 };

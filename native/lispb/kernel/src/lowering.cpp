@@ -1,9 +1,9 @@
 #include "lowering.h"
 
-#include <codegen/ast/cpp_types.h>
-#include <kernel_codegen/expression_kind.h>
-#include <kernel_codegen/operation_kind.h>
-#include <kernel_codegen/variant_kind.h>
+#include <lispb/cpp/cpp_types.h>
+#include <lispb/kernel/expression_kind.h>
+#include <lispb/kernel/operation_kind.h>
+#include <lispb/kernel/variant_kind.h>
 
 #include <algorithm>
 #include <cstdint>
@@ -11,10 +11,10 @@
 #include <stdexcept>
 #include <utility>
 
-namespace kernel_codegen::detail {
+namespace lispb::kernel {
 
 auto ExpandedVariants::expand(Document const& document, ModuleId const module)
-    -> lispb::codegen::sexpr::HandleRange {
+    -> lispb::HandleRange {
     auto const begin{static_cast<std::uint32_t>(operations_.size())};
     std::vector<StorageKind> storage;
     for (auto const operation : document.modules.operations(module)) {

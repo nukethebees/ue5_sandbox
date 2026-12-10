@@ -1,7 +1,6 @@
-#include <codegen/complete_dependencies.h>
+#include <lispb/complete_dependencies.h>
 
-#include <codegen/schema/type_reference_kind.h>
-#include <codegen/type_dependency_edge.h>
+#include <lispb/schema/declarations/type_reference_kind.h>
 #include <lispb/schema/record_types.h>
 #include <lispb/schema/soa_columns.h>
 #include <lispb/schema/soa_types.h>
@@ -9,6 +8,7 @@
 #include <lispb/schema/type_graph.h>
 #include <lispb/schema/union_types.h>
 #include <lispb/strings.h>
+#include <lispb/type_dependency_edge.h>
 
 #include <algorithm>
 #include <cstddef>

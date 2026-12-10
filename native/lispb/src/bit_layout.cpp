@@ -2,11 +2,11 @@
 
 #include "packed_value_internal.h"
 
-#include <codegen/schema/bit_placement_flags.h>
-#include <codegen/schema/child_occurrences.h>
-#include <codegen/schema/declaration_schema.h>
-#include <codegen/schema/declarations.h>
-#include <codegen/schema/packed_integer_value.h>
+#include <lispb/schema/declarations/bit_placement_flags.h>
+#include <lispb/schema/declarations/child_occurrences.h>
+#include <lispb/schema/declarations/declaration_schema.h>
+#include <lispb/schema/declarations/declarations.h>
+#include <lispb/schema/declarations/packed_integer_value.h>
 #include <lispb/schema/integer_domain.h>
 #include <lispb/schema/tagged_union_types.h>
 #include <lispb/schema/type_graph.h>

@@ -1,10 +1,10 @@
 #pragma once
 
-#include <codegen/ast/indices.h>
-#include <codegen/schema/physical_type_form.h>
-#include <codegen/schema/physical_type_use_flags.h>
+#include <lispb/cpp/indices.h>
 #include <lispb/indexed_column.h>
 #include <lispb/indices.h>
+#include <lispb/schema/declarations/physical_type_form.h>
+#include <lispb/schema/declarations/physical_type_use_flags.h>
 #include <lispb/schema/indices.h>
 
 #include <cstdint>

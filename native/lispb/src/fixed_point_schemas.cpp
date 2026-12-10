@@ -1,4 +1,4 @@
-#include <codegen/schema/fixed_point_schemas.h>
+#include <lispb/schema/declarations/fixed_point_schemas.h>
 
 #include "schema_columns.h"
 

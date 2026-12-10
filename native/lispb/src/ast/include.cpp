@@ -1,6 +1,6 @@
-#include <codegen/ast/include.h>
+#include <lispb/cpp/include.h>
 
-#include <codegen/ast/include_style.h>
+#include <lispb/cpp/include_style.h>
 namespace lispb::codegen {
 auto include_is_system(std::string_view path, IncludeStyle style) -> bool {
     if (style != IncludeStyle::inferred) {

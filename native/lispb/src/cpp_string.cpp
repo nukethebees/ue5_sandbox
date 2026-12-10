@@ -1,4 +1,4 @@
-#include <codegen/cpp_string.h>
+#include <lispb/cpp_string.h>
 
 #include <string>
 #include <string_view>

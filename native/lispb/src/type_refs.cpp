@@ -1,4 +1,4 @@
-#include <codegen/schema/type_refs.h>
+#include <lispb/schema/declarations/type_refs.h>
 
 #include <cassert>
 

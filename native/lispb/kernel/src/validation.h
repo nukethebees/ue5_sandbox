@@ -1,17 +1,16 @@
 #pragma once
 
-#include <kernel_codegen/document.h>
-#include <kernel_codegen/indices.h>
-#include <kernel_codegen/module_analysis.h>
+#include <lispb/kernel/document.h>
+#include <lispb/kernel/indices.h>
+#include <lispb/kernel/module_analysis.h>
 
 #include <vector>
 
-namespace lispb::codegen::sexpr {
+namespace lispb {
 class Syntax;
 }
 
-namespace kernel_codegen::detail {
+namespace lispb::kernel {
 // Validate the module and prepare any requested reference fixtures before lowering.
-auto analyze(lispb::codegen::sexpr::Syntax& syntax, Document const& document, ModuleId module)
-    -> ModuleAnalysis;
+auto analyze(lispb::Syntax& syntax, Document const& document, ModuleId module) -> ModuleAnalysis;
 }

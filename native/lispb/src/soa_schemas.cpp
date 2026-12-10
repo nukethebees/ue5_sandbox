@@ -1,4 +1,4 @@
-#include <codegen/schema/soa_schemas.h>
+#include <lispb/schema/declarations/soa_schemas.h>
 
 #include "schema_columns.h"
 

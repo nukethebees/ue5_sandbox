@@ -1,9 +1,9 @@
 #pragma once
 
-#include <codegen/ast/node_id.h>
-#include <codegen/ast/nodes.h>
-#include <codegen/schema/declaration_handle.h>
+#include <lispb/cpp/node_id.h>
+#include <lispb/cpp/nodes.h>
 #include <lispb/indices.h>
+#include <lispb/schema/declarations/declaration_handle.h>
 
 namespace lispb::codegen {
 class NodeListBuilder;

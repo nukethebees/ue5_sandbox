@@ -1,10 +1,10 @@
 ; Compiler primitives use explicit standard-library spellings.
 
-(type cpp_ir :spelling "lispb::codegen::CppIR" :header "codegen/ast/cpp_ir.h")
+(type cpp_ir :spelling "lispb::codegen::CppIR" :header "lispb/cpp/cpp_ir.h")
 
 (type string_id :spelling "lispb::StringId" :header "lispb/indices.h")
 (type project_module_id :spelling "lispb::ProjectModuleId" :header "lispb/project_module_id.h")
 (type handle_range
-  :spelling "lispb::codegen::sexpr::HandleRange"
-  :header "codegen/sexpr/handle_range.h")
+  :spelling "lispb::HandleRange"
+  :header "lispb/syntax/handle_range.h")
 (type path_base_type :spelling "lispb::PathBase" :header "lispb/path_base.h")

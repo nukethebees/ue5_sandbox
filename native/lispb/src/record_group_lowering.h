@@ -2,7 +2,7 @@
 
 #include "lowering_context.h"
 
-#include <codegen/ast/nodes.h>
+#include <lispb/cpp/nodes.h>
 #include <lispb/schema/indices.h>
 
 #include <optional>

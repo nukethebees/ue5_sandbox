@@ -1,10 +1,10 @@
 #include <lispb/project.h>
 
-#include <codegen/sexpr/handle_range.h>
 #include <lispb/indices.h>
 #include <lispb/project_module_id.h>
 #include <lispb/rooted_path.h>
 #include <lispb/strings.h>
+#include <lispb/syntax/handle_range.h>
 
 #include <algorithm>
 #include <cassert>
@@ -51,8 +51,8 @@ auto Project::append(StringId name,
     if (std::ranges::contains(source_paths_, source)) {
         throw std::invalid_argument{std::format("duplicate module file '{}'", source.string())};
     }
-    auto const range{codegen::sexpr::HandleRange{static_cast<std::uint32_t>(import_names_.size()),
-                                                 static_cast<std::uint32_t>(imports.size())}};
+    auto const range{lispb::HandleRange{static_cast<std::uint32_t>(import_names_.size()),
+                                        static_cast<std::uint32_t>(imports.size())}};
     modules_.add(
         name, registry, range, output.base, strings_->intern(output.path.generic_string()));
     names_.emplace(name, id);

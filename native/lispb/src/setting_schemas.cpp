@@ -1,4 +1,4 @@
-#include <codegen/schema/setting_schemas.h>
+#include <lispb/schema/declarations/setting_schemas.h>
 
 #include "schema_columns.h"
 

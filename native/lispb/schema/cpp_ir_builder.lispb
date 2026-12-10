@@ -7,7 +7,7 @@
 (schema cpp_ir_builder
   :header "cpp_ir_builder.h"
   :namespace lispb::codegen
-  :prelude ("#include <codegen/ast/cpp_types.h>" "#include <lispb/strings.h>")
+  :prelude ("#include <lispb/cpp/cpp_types.h>" "#include <lispb/strings.h>")
   (facade CppIRBuilder @cpp_ir ir_
     :target-storage reference
     :target-access private

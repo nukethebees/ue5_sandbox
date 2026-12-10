@@ -1,10 +1,10 @@
 #pragma once
 
-#include <codegen/sexpr/indices.h>
+#include <lispb/syntax/indices.h>
 
 #include <vector>
 
-namespace lispb::codegen::sexpr {
+namespace lispb {
 class Syntax;
 }
 
@@ -12,14 +12,14 @@ namespace material_synth {
 struct Diagnostic;
 struct MaterialIR;
 struct TextureResolver;
-auto analyze(lispb::codegen::sexpr::Syntax& syntax,
-             lispb::codegen::sexpr::SourceFileId source,
+auto analyze(lispb::Syntax& syntax,
+             lispb::SourceFileId source,
              TextureResolver texture_resolver,
              MaterialIR& material) -> std::vector<Diagnostic>;
 
-auto analyze_declaration(lispb::codegen::sexpr::Syntax& syntax,
-                         lispb::codegen::sexpr::SourceFileId source,
-                         lispb::codegen::sexpr::FormId declaration,
+auto analyze_declaration(lispb::Syntax& syntax,
+                         lispb::SourceFileId source,
+                         lispb::FormId declaration,
                          TextureResolver resolver,
                          MaterialIR& material) -> std::vector<Diagnostic>;
 

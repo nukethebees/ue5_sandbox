@@ -3,20 +3,20 @@
 #include "lowering.h"
 #include "reference_evaluator.h"
 
-#include <codegen/ast/binary_operator.h>
-#include <codegen/ast/cpp_file_definition.h>
-#include <codegen/ast/cpp_files.h>
-#include <codegen/ast/cpp_ir.h>
-#include <codegen/ast/cpp_types.h>
-#include <codegen/ast/expr.h>
-#include <codegen/ast/function_definition.h>
-#include <codegen/ast/include_style.h>
-#include <codegen/ast/node_list_builder.h>
-#include <codegen/ast/nodes.h>
-#include <codegen/ast/unary_operator.h>
-#include <kernel_codegen/indices.h>
-#include <kernel_codegen/storage_kind.h>
-#include <kernel_codegen/variant_kind.h>
+#include <lispb/cpp/binary_operator.h>
+#include <lispb/cpp/cpp_file_definition.h>
+#include <lispb/cpp/cpp_files.h>
+#include <lispb/cpp/cpp_ir.h>
+#include <lispb/cpp/cpp_types.h>
+#include <lispb/cpp/expr.h>
+#include <lispb/cpp/function_definition.h>
+#include <lispb/cpp/include_style.h>
+#include <lispb/cpp/node_list_builder.h>
+#include <lispb/cpp/nodes.h>
+#include <lispb/cpp/unary_operator.h>
+#include <lispb/kernel/indices.h>
+#include <lispb/kernel/storage_kind.h>
+#include <lispb/kernel/variant_kind.h>
 #include <lispb/strings.h>
 
 #include <algorithm>
@@ -31,7 +31,7 @@
 #include <string_view>
 #include <vector>
 
-namespace kernel_codegen::detail {
+namespace lispb::kernel {
 namespace {
 
 auto pascal_case(std::string_view const name) -> std::string {

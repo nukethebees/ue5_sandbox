@@ -1,5 +1,5 @@
-#include <codegen/ast/environment_guard.h>
-#include <codegen/ast/environments.h>
+#include <lispb/cpp/environment_guard.h>
+#include <lispb/cpp/environments.h>
 #include <lispb/strings.h>
 
 #include <gtest/gtest.h>

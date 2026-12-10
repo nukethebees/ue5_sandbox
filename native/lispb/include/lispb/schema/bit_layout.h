@@ -1,6 +1,6 @@
 #pragma once
 
-#include <codegen/schema/bit_placement_flags.h>
+#include <lispb/schema/declarations/bit_placement_flags.h>
 #include <lispb/schema/indices.h>
 
 #include <compare>

@@ -1,7 +1,7 @@
 #pragma once
-#include <codegen/ast/indices.h>
-#include <codegen/schema/declaration_handle.h>
+#include <lispb/cpp/indices.h>
 #include <lispb/indices.h>
+#include <lispb/schema/declarations/declaration_handle.h>
 
 #include <string>
 #include <vector>

@@ -1,10 +1,10 @@
 #pragma once
 
-#include <codegen/ast/indices.h>
-#include <codegen/schema/declaration_handle.h>
-#include <codegen/schema/indices.h>
-#include <codegen/schema/module_handle.h>
+#include <lispb/cpp/indices.h>
 #include <lispb/indices.h>
+#include <lispb/schema/declarations/declaration_handle.h>
+#include <lispb/schema/declarations/indices.h>
+#include <lispb/schema/declarations/module_handle.h>
 
 #include <optional>
 #include <string>

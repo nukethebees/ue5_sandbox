@@ -3,14 +3,14 @@
 #include "lowering.h"
 #include "reference_evaluator.h"
 
-#include <codegen/sexpr/sources.h>
-#include <codegen/sexpr/syntax.h>
-#include <kernel_codegen/operation_kind.h>
-#include <kernel_codegen/scalar_type.h>
-#include <kernel_codegen/storage_kind.h>
-#include <kernel_codegen/variant_kind.h>
 #include <lispb/diagnostics.h>
 #include <lispb/indices.h>
+#include <lispb/kernel/operation_kind.h>
+#include <lispb/kernel/scalar_type.h>
+#include <lispb/kernel/storage_kind.h>
+#include <lispb/kernel/variant_kind.h>
+#include <lispb/syntax/sources.h>
+#include <lispb/syntax/syntax.h>
 
 #include <algorithm>
 #include <compare>
@@ -22,7 +22,7 @@
 #include <utility>
 #include <vector>
 
-namespace kernel_codegen::detail {
+namespace lispb::kernel {
 namespace {
 enum class ParameterShape : std::uint8_t { scalar, read_view, write_view };
 
@@ -33,9 +33,7 @@ struct SignatureKey {
     auto operator<=>(SignatureKey const&) const = default;
 };
 
-void validate_signatures(lispb::codegen::sexpr::Syntax& syntax,
-                         Document const& document,
-                         ModuleId const module) {
+void validate_signatures(lispb::Syntax& syntax, Document const& document, ModuleId const module) {
     auto const& expanded{document.expanded_variants};
     std::set<SignatureKey> signatures;
     auto const range{document.modules.expanded_variants(module)};
@@ -74,7 +72,7 @@ void validate_signatures(lispb::codegen::sexpr::Syntax& syntax,
 }
 }
 
-auto analyze(lispb::codegen::sexpr::Syntax& syntax, Document const& document, ModuleId const module)
+auto analyze(lispb::Syntax& syntax, Document const& document, ModuleId const module)
     -> ModuleAnalysis {
     ModuleAnalysis result{module, *document.modules.emission(module), {}};
     validate_signatures(syntax, document, module);

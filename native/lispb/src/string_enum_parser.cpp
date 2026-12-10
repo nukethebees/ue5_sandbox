@@ -3,13 +3,13 @@
 #include "lowering_context.h"
 #include <ioj/ascii.h>
 
-#include <codegen/ast/binary_operator.h>
-#include <codegen/ast/cpp_ir_builder.h>
-#include <codegen/ast/cpp_types.h>
-#include <codegen/ast/function_definition.h>
-#include <codegen/ast/node_list_builder.h>
-#include <codegen/ast/return_syntax.h>
-#include <codegen/ast/unary_operator.h>
+#include <lispb/cpp/binary_operator.h>
+#include <lispb/cpp/cpp_ir_builder.h>
+#include <lispb/cpp/cpp_types.h>
+#include <lispb/cpp/function_definition.h>
+#include <lispb/cpp/node_list_builder.h>
+#include <lispb/cpp/return_syntax.h>
+#include <lispb/cpp/unary_operator.h>
 #include <lispb/strings.h>
 
 #include <algorithm>

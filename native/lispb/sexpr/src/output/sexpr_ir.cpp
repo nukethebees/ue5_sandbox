@@ -1,10 +1,10 @@
-#include <codegen/sexpr/sexpr_ir.h>
+#include <lispb/syntax/sexpr_ir.h>
 
-#include <codegen/sexpr/form_builder.h>
+#include <lispb/syntax/form_builder.h>
 
 #include <cassert>
 
-namespace lispb::codegen::sexpr {
+namespace lispb {
 
 auto SExprIR::atom(std::string_view value) -> Expr {
     return text_expr(ExprKind::atom, value);

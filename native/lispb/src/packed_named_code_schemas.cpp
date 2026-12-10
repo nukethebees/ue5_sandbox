@@ -1,4 +1,4 @@
-#include <codegen/schema/packed_named_code_schemas.h>
+#include <lispb/schema/declarations/packed_named_code_schemas.h>
 
 #include "schema_columns.h"
 

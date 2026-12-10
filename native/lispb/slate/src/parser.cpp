@@ -2,27 +2,27 @@
 
 #include <ioj/is_any.h>
 
-#include <codegen/sexpr/evaluator.h>
-#include <codegen/sexpr/source_span.h>
-#include <codegen/sexpr/sources.h>
-#include <codegen/sexpr/syntax.h>
 #include <lispb/diagnostics.h>
 #include <lispb/indices.h>
+#include <lispb/slate/alignment.h>
+#include <lispb/slate/alignment_kind.h>
+#include <lispb/slate/box_orientation.h>
+#include <lispb/slate/child_id.h>
+#include <lispb/slate/child_kind.h>
+#include <lispb/slate/declaration_kind.h>
+#include <lispb/slate/document.h>
+#include <lispb/slate/parameter_kind.h>
+#include <lispb/slate/range.h>
+#include <lispb/slate/slot_option.h>
+#include <lispb/slate/structural_form.h>
+#include <lispb/slate/value_id.h>
+#include <lispb/slate/value_kind.h>
 #include <lispb/strings.h>
+#include <lispb/syntax/evaluator.h>
+#include <lispb/syntax/source_span.h>
+#include <lispb/syntax/sources.h>
+#include <lispb/syntax/syntax.h>
 #include <lispb/token_kind.h>
-#include <slate_codegen/alignment.h>
-#include <slate_codegen/alignment_kind.h>
-#include <slate_codegen/box_orientation.h>
-#include <slate_codegen/child_id.h>
-#include <slate_codegen/child_kind.h>
-#include <slate_codegen/declaration_kind.h>
-#include <slate_codegen/document.h>
-#include <slate_codegen/parameter_kind.h>
-#include <slate_codegen/range.h>
-#include <slate_codegen/slot_option.h>
-#include <slate_codegen/structural_form.h>
-#include <slate_codegen/value_id.h>
-#include <slate_codegen/value_kind.h>
 
 #include <cassert>
 #include <cctype>
@@ -35,15 +35,15 @@
 #include <string_view>
 #include <vector>
 
-namespace slate_codegen::detail {
+namespace lispb::slate {
 namespace {
 
+using lispb::FormId;
+using lispb::HandleRange;
+using lispb::SourceSpan;
 using lispb::StringId;
+using lispb::Syntax;
 using lispb::TokenKind;
-using lispb::codegen::sexpr::FormId;
-using lispb::codegen::sexpr::HandleRange;
-using lispb::codegen::sexpr::SourceSpan;
-using lispb::codegen::sexpr::Syntax;
 
 auto is_identifier(std::string_view const text) -> bool {
     if (text.empty() ||
@@ -394,8 +394,8 @@ class Parser {
         if (!binding) {
             return false;
         }
-        auto const expected{syntax_.is_list(form) ? lispb::codegen::sexpr::BindingKind::macro
-                                                  : lispb::codegen::sexpr::BindingKind::value};
+        auto const expected{syntax_.is_list(form) ? lispb::BindingKind::macro
+                                                  : lispb::BindingKind::value};
         return evaluator_.binding(*binding).kind == expected;
     }
     auto parse_value(FormId const form) -> ValueId {
@@ -748,7 +748,7 @@ class Parser {
     }
 
     Syntax& syntax_;
-    lispb::codegen::sexpr::Evaluator& evaluator_{syntax_.evaluator()};
+    lispb::Evaluator& evaluator_{syntax_.evaluator()};
     Document& document_;
     bool library_{};
     std::map<StringId, ParameterState> parameter_states_;

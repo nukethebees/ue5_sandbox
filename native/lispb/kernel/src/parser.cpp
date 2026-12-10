@@ -1,26 +1,26 @@
 #include "parser.h"
 
-#include <codegen/sexpr/evaluator.h>
-#include <codegen/sexpr/indices.h>
-#include <codegen/sexpr/source_span.h>
-#include <codegen/sexpr/sources.h>
-#include <codegen/sexpr/syntax.h>
-#include <kernel_codegen/aliasing.h>
-#include <kernel_codegen/binary_operator.h>
-#include <kernel_codegen/constant_kind.h>
-#include <kernel_codegen/document.h>
-#include <kernel_codegen/emission_field.h>
-#include <kernel_codegen/expression_id.h>
-#include <kernel_codegen/expression_kind.h>
-#include <kernel_codegen/indices.h>
-#include <kernel_codegen/operation_field.h>
-#include <kernel_codegen/operation_kind.h>
-#include <kernel_codegen/scalar_type.h>
-#include <kernel_codegen/storage_kind.h>
-#include <kernel_codegen/variant_kind.h>
 #include <lispb/diagnostics.h>
 #include <lispb/indices.h>
+#include <lispb/kernel/aliasing.h>
+#include <lispb/kernel/binary_operator.h>
+#include <lispb/kernel/constant_kind.h>
+#include <lispb/kernel/document.h>
+#include <lispb/kernel/emission_field.h>
+#include <lispb/kernel/expression_id.h>
+#include <lispb/kernel/expression_kind.h>
+#include <lispb/kernel/indices.h>
+#include <lispb/kernel/operation_field.h>
+#include <lispb/kernel/operation_kind.h>
+#include <lispb/kernel/scalar_type.h>
+#include <lispb/kernel/storage_kind.h>
+#include <lispb/kernel/variant_kind.h>
 #include <lispb/strings.h>
+#include <lispb/syntax/evaluator.h>
+#include <lispb/syntax/indices.h>
+#include <lispb/syntax/source_span.h>
+#include <lispb/syntax/sources.h>
+#include <lispb/syntax/syntax.h>
 #include <lispb/token_kind.h>
 
 #include <algorithm>
@@ -42,12 +42,12 @@
 #include <utility>
 #include <vector>
 
-namespace kernel_codegen::detail {
+namespace lispb::kernel {
 namespace {
 
+using lispb::FormId;
+using lispb::SourceSpan;
 using lispb::TokenKind;
-using lispb::codegen::sexpr::FormId;
-using lispb::codegen::sexpr::SourceSpan;
 
 #ifdef IOJ_NATIVE_POLICY_ACTIVE
 #pragma clang diagnostic push
@@ -81,10 +81,10 @@ auto parse_decimal_literal(std::string_view source) -> std::optional<double> {
 
 class Parser {
   public:
-    Parser(lispb::codegen::sexpr::Syntax& syntax,
+    Parser(lispb::Syntax& syntax,
            Document& document,
-           lispb::codegen::sexpr::SourceFileId const file,
-           lispb::codegen::sexpr::HandleRange const forms)
+           lispb::SourceFileId const file,
+           lispb::HandleRange const forms)
         : syntax_{syntax}
         , document_{document}
         , file_{file}
@@ -318,8 +318,7 @@ class Parser {
         return expressions.binary(*binary, left, right, syntax_.token_span(form));
     }
 
-    void parse_operation_expression(OperationId const operation,
-                                    lispb::codegen::sexpr::FormId const form) const {
+    void parse_operation_expression(OperationId const operation, lispb::FormId const form) const {
         std::vector<bool> used_operands(document_.operations.operands(operation).size());
         auto& evaluator{syntax_.evaluator()};
         auto const id{evaluator.evaluate(form)};
@@ -449,8 +448,8 @@ class Parser {
             *kind, syntax_.identifier(syntax_.children(form)[1]), syntax_.token_span(form))};
         std::vector<lispb::StringId> fields;
         std::set<lispb::StringId> operand_names;
-        std::optional<lispb::codegen::sexpr::FormId> expression_form;
-        std::optional<lispb::codegen::sexpr::FormId> variants_form;
+        std::optional<lispb::FormId> expression_form;
+        std::optional<lispb::FormId> variants_form;
         for (std::size_t index{2}; index < syntax_.children(form).size(); ++index) {
             auto const field{syntax_.children(form)[index]};
             auto const& field_name{head(field, "map field")};
@@ -825,18 +824,18 @@ class Parser {
         return result;
     }
 
-    lispb::codegen::sexpr::Syntax& syntax_;
+    lispb::Syntax& syntax_;
     Document& document_;
-    lispb::codegen::sexpr::SourceFileId file_;
-    lispb::codegen::sexpr::HandleRange forms_;
+    lispb::SourceFileId file_;
+    lispb::HandleRange forms_;
 };
 
 }
 
-void parse(lispb::codegen::sexpr::Syntax& syntax,
+void parse(lispb::Syntax& syntax,
            Document& document,
-           lispb::codegen::sexpr::SourceFileId const file,
-           lispb::codegen::sexpr::HandleRange forms) {
+           lispb::SourceFileId const file,
+           lispb::HandleRange forms) {
     Parser{syntax, document, file, forms}.parse();
 }
 

@@ -1,8 +1,8 @@
-#include <codegen/sexpr/syntax_parser.h>
+#include <lispb/syntax/syntax_parser.h>
 
-#include <codegen/sexpr/sources.h>
-#include <codegen/sexpr/syntax.h>
 #include <lispb/diagnostics.h>
+#include <lispb/syntax/sources.h>
+#include <lispb/syntax/syntax.h>
 #include <lispb/token_kind.h>
 
 #include <array>
@@ -10,7 +10,7 @@
 #include <cstdint>
 #include <span>
 
-namespace lispb::codegen::sexpr {
+namespace lispb {
 
 SyntaxParser::SyntaxParser(Syntax& syntax, TokenRange tokens)
     : syntax_{syntax}

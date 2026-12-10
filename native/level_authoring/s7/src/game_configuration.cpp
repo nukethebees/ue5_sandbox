@@ -16,7 +16,7 @@
 #include <ioj/settings/game_settings_state_writer.h>
 #include <ioj/settings/screen_resolution.h>
 
-#include <codegen/sexpr/sexpr_renderer.h>
+#include <lispb/syntax/sexpr_renderer.h>
 
 #include <expected>
 #include <filesystem>
@@ -143,7 +143,7 @@ auto save_user_settings(std::filesystem::path const& personal_file,
                 });
         }};
     overrides(overrides, form, state, defaults);
-    lispb::codegen::sexpr::SExprRenderer renderer{ir};
+    lispb::SExprRenderer renderer{ir};
     return write_text_file_atomically(personal_file,
                                       std::format(R"SCM((export preferences)
 (import "Settings/user-defaults.scm" (preferences defaults))

@@ -2,7 +2,7 @@
 
 #include "compiler_test_context.h"
 
-#include <codegen/ast/cpp_renderer.h>
+#include <lispb/cpp/cpp_renderer.h>
 
 #include <gtest/gtest.h>
 

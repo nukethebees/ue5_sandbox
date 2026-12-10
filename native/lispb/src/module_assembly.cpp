@@ -4,17 +4,17 @@
 #include "lowering_utils.h"
 #include "record_reader_lowering.h"
 
-#include <codegen/ast/cpp_file_definition.h>
-#include <codegen/ast/cpp_file_flags.h>
-#include <codegen/ast/cpp_files.h>
-#include <codegen/ast/cpp_ir_builder.h>
-#include <codegen/ast/include_style.h>
-#include <codegen/ast/modules.h>
-#include <codegen/ast/node_list_builder.h>
-#include <codegen/ast/nodes.h>
-#include <codegen/schema/declarations.h>
-#include <codegen/schema/module_settings_store.h>
+#include <lispb/cpp/cpp_file_definition.h>
+#include <lispb/cpp/cpp_file_flags.h>
+#include <lispb/cpp/cpp_files.h>
+#include <lispb/cpp/cpp_ir_builder.h>
+#include <lispb/cpp/include_style.h>
+#include <lispb/cpp/modules.h>
+#include <lispb/cpp/node_list_builder.h>
+#include <lispb/cpp/nodes.h>
 #include <lispb/indices.h>
+#include <lispb/schema/declarations/declarations.h>
+#include <lispb/schema/declarations/module_settings_store.h>
 #include <lispb/strings.h>
 
 #include <algorithm>

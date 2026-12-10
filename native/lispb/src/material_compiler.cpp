@@ -2,10 +2,10 @@
 
 #include <ioj/format_writer.h>
 
-#include <codegen/sexpr/indices.h>
-#include <codegen/sexpr/sources.h>
-#include <codegen/sexpr/syntax.h>
 #include <lispb/compilation.h>
+#include <lispb/syntax/indices.h>
+#include <lispb/syntax/sources.h>
+#include <lispb/syntax/syntax.h>
 #include <material_gen/BlendMode.h>
 #include <material_gen/CompiledMaterial.h>
 #include <material_gen/Diagnostic.h>
@@ -109,9 +109,9 @@ auto resolve_shader_include(ProjectResolver& resolver, std::string_view const re
     return true;
 }
 
-auto analyze_material(lispb::codegen::sexpr::Syntax& syntax,
-                      lispb::codegen::sexpr::SourceFileId source,
-                      lispb::codegen::sexpr::FormId const declaration,
+auto analyze_material(lispb::Syntax& syntax,
+                      lispb::SourceFileId source,
+                      lispb::FormId const declaration,
                       ProjectResolver& resolver,
                       material_synth::MaterialIR& material)
     -> std::vector<material_synth::Diagnostic> {
@@ -355,9 +355,9 @@ auto lispb::dump_material_ir(material_synth::MaterialIR const& material) -> std:
     return result;
 }
 
-void lispb::analyze_material_declaration(lispb::codegen::sexpr::Syntax& syntax,
-                                         lispb::codegen::sexpr::SourceFileId const source,
-                                         lispb::codegen::sexpr::FormId const declaration,
+void lispb::analyze_material_declaration(lispb::Syntax& syntax,
+                                         lispb::SourceFileId const source,
+                                         lispb::FormId const declaration,
                                          material_synth::MaterialIR& material,
                                          Compilation& result,
                                          fs::path const& input_path,

@@ -1,8 +1,8 @@
-#include <codegen/schema/union_schemas.h>
+#include <lispb/schema/declarations/union_schemas.h>
 
 #include "schema_columns.h"
 
-#include <codegen/schema/tagged_union_schemas.h>
+#include <lispb/schema/declarations/tagged_union_schemas.h>
 
 #include <cassert>
 

@@ -1,8 +1,8 @@
 #pragma once
 
-#include <codegen/schema/layout_kind.h>
-#include <codegen/schema/packed_bit_order.h>
 #include <lispb/indexed_column.h>
+#include <lispb/schema/declarations/layout_kind.h>
+#include <lispb/schema/declarations/packed_bit_order.h>
 #include <lispb/schema/indices.h>
 #include <lispb/schema/semantic_range.h>
 #include <lispb/schema/type_definition_id.h>

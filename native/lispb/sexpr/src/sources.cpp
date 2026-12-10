@@ -1,12 +1,12 @@
-#include <codegen/sexpr/sources.h>
+#include <lispb/syntax/sources.h>
 
-#include <codegen/sexpr/indices.h>
-#include <codegen/sexpr/source_location.h>
-#include <codegen/sexpr/source_span.h>
-#include <codegen/sexpr/syntax.h>
 #include <lispb/diagnostics.h>
 #include <lispb/indices.h>
 #include <lispb/strings.h>
+#include <lispb/syntax/indices.h>
+#include <lispb/syntax/source_location.h>
+#include <lispb/syntax/source_span.h>
+#include <lispb/syntax/syntax.h>
 
 #include <algorithm>
 #include <cassert>
@@ -25,7 +25,7 @@
 #include <string_view>
 #include <utility>
 
-namespace lispb::codegen::sexpr {
+namespace lispb {
 
 Sources::Sources(lispb::Strings& strings, lispb::Diagnostics& diagnostics)
     : strings_{&strings}

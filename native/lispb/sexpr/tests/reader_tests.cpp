@@ -1,16 +1,16 @@
-#include <codegen/schema/schema_property.h>
-#include <codegen/sexpr/evaluator.h>
-#include <codegen/sexpr/fields.h>
-#include <codegen/sexpr/indices.h>
-#include <codegen/sexpr/lexer.h>
-#include <codegen/sexpr/parser.h>
-#include <codegen/sexpr/reader.h>
-#include <codegen/sexpr/source_error.h>
-#include <codegen/sexpr/sources.h>
-#include <codegen/sexpr/syntax.h>
-#include <codegen/sexpr/token_range.h>
 #include <lispb/diagnostics.h>
+#include <lispb/schema/declarations/schema_property.h>
 #include <lispb/strings.h>
+#include <lispb/syntax/evaluator.h>
+#include <lispb/syntax/fields.h>
+#include <lispb/syntax/indices.h>
+#include <lispb/syntax/lexer.h>
+#include <lispb/syntax/parser.h>
+#include <lispb/syntax/reader.h>
+#include <lispb/syntax/source_error.h>
+#include <lispb/syntax/sources.h>
+#include <lispb/syntax/syntax.h>
+#include <lispb/syntax/token_range.h>
 #include <lispb/token_kind.h>
 
 #include <gtest/gtest.h>
@@ -18,7 +18,7 @@
 #include <string>
 #include <string_view>
 
-namespace lispb::codegen::sexpr {
+namespace lispb {
 namespace {
 
 struct Fixture {
@@ -181,10 +181,10 @@ TEST(SexprReader, GeneratedPropertyNamesSupportTypedLookup) {
     Parser parser{fixture.syntax};
     Fields fields{parser, form, "range", 0};
 
-    fields.validate({SchemaProperty::minimum, SchemaProperty::maximum});
-    EXPECT_EQ(parser.integer(fields.required(SchemaProperty::minimum), "minimum"), 2);
-    EXPECT_EQ(fields.optional(SchemaProperty::maximum), fields.optional("maximum"));
-    EXPECT_FALSE(fields.optional(SchemaProperty::step));
+    fields.validate({codegen::SchemaProperty::minimum, codegen::SchemaProperty::maximum});
+    EXPECT_EQ(parser.integer(fields.required(codegen::SchemaProperty::minimum), "minimum"), 2);
+    EXPECT_EQ(fields.optional(codegen::SchemaProperty::maximum), fields.optional("maximum"));
+    EXPECT_FALSE(fields.optional(codegen::SchemaProperty::step));
 }
 
 struct PropertyDiagnosticCase {
@@ -203,8 +203,8 @@ TEST_P(SexprPropertyDiagnostic, PreservesDiagnosticTextAndPath) {
     Parser parser{fixture.syntax};
     try {
         Fields fields{parser, form, "range", 0};
-        fields.validate({SchemaProperty::minimum, SchemaProperty::maximum});
-        static_cast<void>(fields.required(SchemaProperty::minimum));
+        fields.validate({codegen::SchemaProperty::minimum, codegen::SchemaProperty::maximum});
+        static_cast<void>(fields.required(codegen::SchemaProperty::minimum));
         FAIL() << "Expected source error";
     } catch (SourceError const& error) {
         EXPECT_EQ(fixture.diagnostics.message(error.diagnostic()), test.message);

@@ -1,4 +1,4 @@
-#include <codegen/schema/optional_sentinel_schemas.h>
+#include <lispb/schema/declarations/optional_sentinel_schemas.h>
 
 #include "schema_columns.h"
 

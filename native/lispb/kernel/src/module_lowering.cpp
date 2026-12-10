@@ -1,30 +1,30 @@
 #include "lowering.h"
 
-#include <codegen/ast/binary_operator.h>
-#include <codegen/ast/cpp_file_definition.h>
-#include <codegen/ast/cpp_files.h>
-#include <codegen/ast/cpp_ir.h>
-#include <codegen/ast/cpp_types.h>
-#include <codegen/ast/expr.h>
-#include <codegen/ast/function_definition.h>
-#include <codegen/ast/function_flags.h>
-#include <codegen/ast/include_style.h>
-#include <codegen/ast/indices.h>
-#include <codegen/ast/modules.h>
-#include <codegen/ast/node_list_builder.h>
-#include <codegen/ast/nodes.h>
-#include <codegen/ast/unary_operator.h>
-#include <kernel_codegen/aliasing.h>
-#include <kernel_codegen/binary_operator.h>
-#include <kernel_codegen/constant_kind.h>
-#include <kernel_codegen/expression_id.h>
-#include <kernel_codegen/expression_kind.h>
-#include <kernel_codegen/indices.h>
-#include <kernel_codegen/operation_kind.h>
-#include <kernel_codegen/scalar_type.h>
-#include <kernel_codegen/storage_kind.h>
-#include <kernel_codegen/variant_kind.h>
+#include <lispb/cpp/binary_operator.h>
+#include <lispb/cpp/cpp_file_definition.h>
+#include <lispb/cpp/cpp_files.h>
+#include <lispb/cpp/cpp_ir.h>
+#include <lispb/cpp/cpp_types.h>
+#include <lispb/cpp/expr.h>
+#include <lispb/cpp/function_definition.h>
+#include <lispb/cpp/function_flags.h>
+#include <lispb/cpp/include_style.h>
+#include <lispb/cpp/indices.h>
+#include <lispb/cpp/modules.h>
+#include <lispb/cpp/node_list_builder.h>
+#include <lispb/cpp/nodes.h>
+#include <lispb/cpp/unary_operator.h>
 #include <lispb/indices.h>
+#include <lispb/kernel/aliasing.h>
+#include <lispb/kernel/binary_operator.h>
+#include <lispb/kernel/constant_kind.h>
+#include <lispb/kernel/expression_id.h>
+#include <lispb/kernel/expression_kind.h>
+#include <lispb/kernel/indices.h>
+#include <lispb/kernel/operation_kind.h>
+#include <lispb/kernel/scalar_type.h>
+#include <lispb/kernel/storage_kind.h>
+#include <lispb/kernel/variant_kind.h>
 #include <lispb/strings.h>
 
 #include <algorithm>
@@ -35,7 +35,7 @@
 #include <utility>
 #include <vector>
 
-namespace kernel_codegen::detail {
+namespace lispb::kernel {
 namespace {
 
 auto parameter_type(lispb::codegen::CppIR& cpp,

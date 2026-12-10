@@ -2,9 +2,9 @@
 
 #include "lowering_context.h"
 
-#include <codegen/ast/cpp_ir_builder.h>
-#include <codegen/ast/function_definition.h>
-#include <codegen/schema/declarations.h>
+#include <lispb/cpp/cpp_ir_builder.h>
+#include <lispb/cpp/function_definition.h>
+#include <lispb/schema/declarations/declarations.h>
 #include <lispb/schema/type_graph.h>
 
 #include <algorithm>

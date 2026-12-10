@@ -1,9 +1,9 @@
 #pragma once
 
-#include <codegen/ast/indices.h>
-#include <codegen/ast/nodes.h>
-#include <codegen/schema/child_occurrences.h>
+#include <lispb/cpp/indices.h>
+#include <lispb/cpp/nodes.h>
 #include <lispb/indices.h>
+#include <lispb/schema/declarations/child_occurrences.h>
 
 #include <span>
 #include <vector>

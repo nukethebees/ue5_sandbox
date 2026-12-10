@@ -1,8 +1,8 @@
 #pragma once
 
-#include <codegen/sexpr/handle_range.h>
-#include <codegen/sexpr/parser.h>
 #include <lispb/rooted_path.h>
+#include <lispb/syntax/handle_range.h>
+#include <lispb/syntax/parser.h>
 
 #include <filesystem>
 #include <string_view>
@@ -13,15 +13,15 @@ class Project;
 
 class ProjectParser {
   public:
-    explicit ProjectParser(codegen::sexpr::Syntax& syntax);
-    auto parse(codegen::sexpr::SourceFileId file,
-               codegen::sexpr::HandleRange forms,
+    explicit ProjectParser(lispb::Syntax& syntax);
+    auto parse(lispb::SourceFileId file,
+               lispb::HandleRange forms,
                std::filesystem::path const& project_path) -> Project;
   private:
-    auto names(codegen::sexpr::FormId form, std::string_view purpose) -> std::vector<StringId>;
-    auto output_path(codegen::sexpr::FormId form, std::string_view purpose) -> RootedPath;
-    codegen::sexpr::Syntax& syntax_;
-    codegen::sexpr::Parser parser_;
+    auto names(lispb::FormId form, std::string_view purpose) -> std::vector<StringId>;
+    auto output_path(lispb::FormId form, std::string_view purpose) -> RootedPath;
+    lispb::Syntax& syntax_;
+    lispb::Parser parser_;
 };
 
 }

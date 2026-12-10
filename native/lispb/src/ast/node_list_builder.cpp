@@ -1,8 +1,8 @@
-#include <codegen/ast/node_list_builder.h>
+#include <lispb/cpp/node_list_builder.h>
 
-#include <codegen/ast/cpp_ir.h>
-#include <codegen/ast/node_id.h>
-#include <codegen/ast/nodes.h>
+#include <lispb/cpp/cpp_ir.h>
+#include <lispb/cpp/node_id.h>
+#include <lispb/cpp/nodes.h>
 
 #include <utility>
 

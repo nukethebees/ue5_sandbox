@@ -6,21 +6,21 @@
 #include "soa_api.h"
 #include "soa_receiver.h"
 
-#include <codegen/ast/cpp_ir_builder.h>
-#include <codegen/ast/cpp_types.h>
-#include <codegen/ast/expr.h>
-#include <codegen/ast/function_body_layout.h>
-#include <codegen/ast/function_definition.h>
-#include <codegen/ast/function_receiver.h>
-#include <codegen/ast/indices.h>
-#include <codegen/ast/node_id.h>
-#include <codegen/ast/node_list_builder.h>
-#include <codegen/ast/nodes.h>
-#include <codegen/schema/declarations.h>
-#include <codegen/schema/soa_member_kind.h>
-#include <codegen/schema/soa_member_schemas.h>
-#include <codegen/schema/soa_schemas.h>
+#include <lispb/cpp/cpp_ir_builder.h>
+#include <lispb/cpp/cpp_types.h>
+#include <lispb/cpp/expr.h>
+#include <lispb/cpp/function_body_layout.h>
+#include <lispb/cpp/function_definition.h>
+#include <lispb/cpp/function_receiver.h>
+#include <lispb/cpp/indices.h>
+#include <lispb/cpp/node_id.h>
+#include <lispb/cpp/node_list_builder.h>
+#include <lispb/cpp/nodes.h>
 #include <lispb/indices.h>
+#include <lispb/schema/declarations/declarations.h>
+#include <lispb/schema/declarations/soa_member_kind.h>
+#include <lispb/schema/declarations/soa_member_schemas.h>
+#include <lispb/schema/declarations/soa_schemas.h>
 #include <lispb/strings.h>
 
 #include <cstddef>

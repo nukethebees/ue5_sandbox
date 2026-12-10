@@ -2,7 +2,7 @@
 
 (schema slate_parameter_kind
   :header "parameter_kind.h"
-  :namespace slate_codegen::detail
+  :namespace lispb::slate
   (enum ParameterKind std::uint8_t
     :native-api true
     :helpers (to-string to-serialized-string try-parse-serialized formatter)
@@ -15,7 +15,7 @@
 
 (schema structural_form
   :header "structural_form.h"
-  :namespace slate_codegen::detail
+  :namespace lispb::slate
   (enum StructuralForm std::uint8_t
     :native-api true
     :helpers (to-serialized-string try-parse-serialized)
@@ -37,7 +37,7 @@
 
 (schema slot_option
   :header "slot_option.h"
-  :namespace slate_codegen::detail
+  :namespace lispb::slate
   (enum SlotOption std::uint8_t
     :native-api true
     :helpers (to-serialized-string try-parse-serialized)

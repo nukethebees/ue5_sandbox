@@ -2,17 +2,17 @@
 #include "parser.h"
 #include "renderer.h"
 
-#include <codegen/ast/cpp_ir.h>
-#include <codegen/ast/cpp_renderer.h>
-#include <codegen/ast/cpp_types.h>
-#include <codegen/sexpr/reader.h>
-#include <codegen/sexpr/source_error.h>
-#include <codegen/sexpr/sources.h>
-#include <codegen/sexpr/syntax.h>
+#include <lispb/cpp/cpp_ir.h>
+#include <lispb/cpp/cpp_renderer.h>
+#include <lispb/cpp/cpp_types.h>
 #include <lispb/diagnostics.h>
+#include <lispb/slate/document.h>
+#include <lispb/slate/indices.h>
 #include <lispb/strings.h>
-#include <slate_codegen/document.h>
-#include <slate_codegen/indices.h>
+#include <lispb/syntax/reader.h>
+#include <lispb/syntax/source_error.h>
+#include <lispb/syntax/sources.h>
+#include <lispb/syntax/syntax.h>
 
 #include <gtest/gtest.h>
 
@@ -22,7 +22,7 @@
 #include <utility>
 #include <vector>
 
-namespace slate_codegen::detail {
+namespace lispb::slate {
 using lispb::test_support::expect_contains_all;
 using lispb::test_support::expect_contains_none;
 namespace {
@@ -30,19 +30,19 @@ namespace {
 struct TestDocument {
     lispb::Strings strings;
     lispb::Diagnostics diagnostics{strings};
-    lispb::codegen::sexpr::Sources sources{strings, diagnostics};
-    lispb::codegen::sexpr::Syntax syntax{strings, sources};
+    lispb::Sources sources{strings, diagnostics};
+    lispb::Syntax syntax{strings, sources};
     Document document;
     lispb::codegen::CppTypes types{strings};
     lispb::codegen::CppIR ir{strings, types};
 
     explicit TestDocument(std::string_view const source) {
         auto const file{sources.add("test.lispb", source)};
-        parse(syntax, lispb::codegen::sexpr::read_forms(syntax, file), document);
+        parse(syntax, lispb::read_forms(syntax, file), document);
     }
     auto render(std::uint32_t const index = 0) -> std::string {
         return lispb::codegen::CppRenderer{ir}.render(
-            detail::lower("test.lispb", sources, document, DeclarationId{index}, ir));
+            lower("test.lispb", sources, document, DeclarationId{index}, ir));
     }
 };
 
@@ -53,7 +53,7 @@ auto parse_source(std::string_view const source) -> TestDocument {
 auto parse_error(std::string_view const source) -> std::string {
     try {
         [[maybe_unused]] auto document{parse_source(source)};
-    } catch (lispb::codegen::sexpr::SourceError const& error) {
+    } catch (lispb::SourceError const& error) {
         return error.what();
     }
     return {};

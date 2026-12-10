@@ -1,4 +1,4 @@
-#include <codegen/schema/integer_scalar_schemas.h>
+#include <lispb/schema/declarations/integer_scalar_schemas.h>
 
 #include "schema_columns.h"
 

@@ -1,10 +1,10 @@
-#include <codegen/sexpr/reader.h>
+#include <lispb/syntax/reader.h>
 
-#include <codegen/sexpr/lexer.h>
-#include <codegen/sexpr/syntax.h>
-#include <codegen/sexpr/syntax_parser.h>
+#include <lispb/syntax/lexer.h>
+#include <lispb/syntax/syntax.h>
+#include <lispb/syntax/syntax_parser.h>
 
-namespace lispb::codegen::sexpr {
+namespace lispb {
 
 auto expand_source(Syntax& syntax, SourceFileId file) -> HandleRange {
     return expand_forms(syntax, read_forms(syntax, file));

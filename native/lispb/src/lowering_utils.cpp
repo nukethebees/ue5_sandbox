@@ -2,22 +2,22 @@
 
 #include "lowering_context.h"
 
-#include <codegen/ast/cpp_ir_builder.h>
-#include <codegen/ast/cpp_types.h>
-#include <codegen/ast/function_flags.h>
-#include <codegen/ast/function_receiver.h>
-#include <codegen/ast/function_trailing_return_placement.h>
-#include <codegen/ast/indices.h>
-#include <codegen/ast/node_id.h>
-#include <codegen/ast/return_syntax.h>
-#include <codegen/schema/child_occurrences.h>
-#include <codegen/schema/declarations.h>
-#include <codegen/schema/function_schemas.h>
-#include <codegen/schema/module_settings_store.h>
-#include <codegen/schema/parameter_schemas.h>
-#include <codegen/schema/schema_range.h>
-#include <codegen/schema/type_registry.h>
+#include <lispb/cpp/cpp_ir_builder.h>
+#include <lispb/cpp/cpp_types.h>
+#include <lispb/cpp/function_flags.h>
+#include <lispb/cpp/function_receiver.h>
+#include <lispb/cpp/function_trailing_return_placement.h>
+#include <lispb/cpp/indices.h>
+#include <lispb/cpp/node_id.h>
+#include <lispb/cpp/return_syntax.h>
 #include <lispb/indices.h>
+#include <lispb/schema/declarations/child_occurrences.h>
+#include <lispb/schema/declarations/declarations.h>
+#include <lispb/schema/declarations/function_schemas.h>
+#include <lispb/schema/declarations/module_settings_store.h>
+#include <lispb/schema/declarations/parameter_schemas.h>
+#include <lispb/schema/declarations/schema_range.h>
+#include <lispb/schema/declarations/type_registry.h>
 #include <lispb/strings.h>
 
 #include <cstddef>

@@ -1,10 +1,10 @@
-#include <codegen/sexpr/fields.h>
+#include <lispb/syntax/fields.h>
 
-#include <codegen/sexpr/indices.h>
-#include <codegen/sexpr/parser.h>
-#include <codegen/sexpr/source_span.h>
-#include <codegen/sexpr/syntax.h>
 #include <lispb/strings.h>
+#include <lispb/syntax/indices.h>
+#include <lispb/syntax/parser.h>
+#include <lispb/syntax/source_span.h>
+#include <lispb/syntax/syntax.h>
 #include <lispb/token_kind.h>
 
 #include <algorithm>
@@ -16,7 +16,7 @@
 #include <string>
 #include <string_view>
 
-namespace lispb::codegen::sexpr {
+namespace lispb {
 Fields::Fields(Parser const& parser,
                FormId form,
                std::string_view const expected_head,
@@ -123,4 +123,4 @@ void Fields::validate_names(std::span<std::string_view const> const properties,
     }
 }
 
-} // namespace lispb::codegen::sexpr
+} // namespace lispb

@@ -1,4 +1,4 @@
-#include <codegen/schema/semantic_relation_schemas.h>
+#include <lispb/schema/declarations/semantic_relation_schemas.h>
 
 #include "schema_columns.h"
 

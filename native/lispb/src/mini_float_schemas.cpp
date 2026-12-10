@@ -1,4 +1,4 @@
-#include <codegen/schema/mini_float_schemas.h>
+#include <lispb/schema/declarations/mini_float_schemas.h>
 
 #include "schema_columns.h"
 

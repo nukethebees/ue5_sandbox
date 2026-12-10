@@ -1,17 +1,17 @@
-#include <codegen/sexpr/parser.h>
-#include <codegen/sexpr/reader.h>
-#include <codegen/sexpr/source_error.h>
-#include <codegen/sexpr/sources.h>
-#include <codegen/sexpr/syntax.h>
 #include <lispb/diagnostics.h>
 #include <lispb/strings.h>
+#include <lispb/syntax/parser.h>
+#include <lispb/syntax/reader.h>
+#include <lispb/syntax/source_error.h>
+#include <lispb/syntax/sources.h>
+#include <lispb/syntax/syntax.h>
 
 #include <algorithm>
 #include <format>
 #include <iterator>
 #include <vector>
 
-namespace lispb::codegen::sexpr {
+namespace lispb {
 namespace {
 class Expander {
   public:

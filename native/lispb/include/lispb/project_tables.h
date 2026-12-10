@@ -10,10 +10,10 @@
 #include "ioj/single_allocation/operations.h"
 #include "ioj/single_allocation/view.h"
 
-#include "codegen/sexpr/handle_range.h"
 #include "lispb/indices.h"
 #include "lispb/path_base.h"
 #include "lispb/project_module_id.h"
+#include "lispb/syntax/handle_range.h"
 
 #include <cstddef>
 
@@ -31,8 +31,8 @@ using ioj::soa_storage_detail::ColumnReceiver;
 /* **************************************** */
 // Columns
 /* **************************************** */
-using Columns = ioj::soa_storage_detail::
-    SchemaColumns<StringId, StringId, codegen::sexpr::HandleRange, PathBase, StringId>;
+using Columns =
+    ioj::soa_storage_detail::SchemaColumns<StringId, StringId, HandleRange, PathBase, StringId>;
 using Pointers = Columns::pointers;
 
 struct Schema
@@ -98,7 +98,7 @@ static_assert(ioj::soa_storage_detail::validate_compact_view<CompactView>());
 // Columns:
 // names: lispb::StringId
 // registries: lispb::StringId
-// imports: lispb::codegen::sexpr::HandleRange
+// imports: lispb::HandleRange
 // output_bases: lispb::PathBase
 // output_paths: lispb::StringId
 struct ProjectModules
@@ -201,8 +201,7 @@ using ioj::soa_storage_detail::ColumnReceiver;
 /* **************************************** */
 // Columns
 /* **************************************** */
-using Columns =
-    ioj::soa_storage_detail::SchemaColumns<ProjectModuleId, StringId, codegen::sexpr::HandleRange>;
+using Columns = ioj::soa_storage_detail::SchemaColumns<ProjectModuleId, StringId, HandleRange>;
 using Pointers = Columns::pointers;
 
 struct Schema
@@ -260,7 +259,7 @@ static_assert(ioj::soa_storage_detail::validate_compact_view<CompactView>());
 // Columns:
 // targets: lispb::ProjectModuleId
 // paths: lispb::StringId
-// roots: lispb::codegen::sexpr::HandleRange
+// roots: lispb::HandleRange
 struct DocumentationOutputs
     : ioj::soa_storage_detail::OwnerRowOperations<
           DocumentationOutputs,

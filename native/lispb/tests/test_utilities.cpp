@@ -2,23 +2,23 @@
 
 #include "compiler_test_context.h"
 
-#include <codegen/ast/cpp_ir.h>
-#include <codegen/ast/cpp_types.h>
-#include <codegen/ast/expr.h>
-#include <codegen/ast/indices.h>
-#include <codegen/ast/node_id.h>
-#include <codegen/generated_file.h>
-#include <codegen/generator.h>
-#include <codegen/schema/declarations.h>
-#include <codegen/schema/manifest.h>
-#include <codegen/schema/schema_version.h>
-#include <codegen/schema/type_refs.h>
-#include <codegen/schema/type_registry.h>
-#include <codegen/source_loader.h>
 #include <lispb/compiler_storage.h>
+#include <lispb/cpp/cpp_ir.h>
+#include <lispb/cpp/cpp_types.h>
+#include <lispb/cpp/expr.h>
+#include <lispb/cpp/indices.h>
+#include <lispb/cpp/node_id.h>
+#include <lispb/generated_file.h>
+#include <lispb/generator.h>
 #include <lispb/indices.h>
+#include <lispb/schema/declarations/declarations.h>
+#include <lispb/schema/declarations/manifest.h>
+#include <lispb/schema/declarations/schema_version.h>
+#include <lispb/schema/declarations/type_refs.h>
+#include <lispb/schema/declarations/type_registry.h>
 #include <lispb/schema/indices.h>
 #include <lispb/schema/type_graph.h>
+#include <lispb/source_loader.h>
 #include <lispb/strings.h>
 
 #include <cstddef>

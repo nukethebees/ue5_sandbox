@@ -1,4 +1,4 @@
-#include <codegen/ast/cpp_declaration_id.h>
+#include <lispb/cpp/cpp_declaration_id.h>
 
 #include <cassert>
 

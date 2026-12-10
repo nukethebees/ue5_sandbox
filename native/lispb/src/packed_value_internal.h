@@ -1,7 +1,7 @@
 #pragma once
 
-#include <codegen/schema/indices.h>
-#include <codegen/schema/module_handle.h>
+#include <lispb/schema/declarations/indices.h>
+#include <lispb/schema/declarations/module_handle.h>
 #include <lispb/schema/type_definition_id.h>
 
 #include <optional>

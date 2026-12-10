@@ -1,13 +1,13 @@
 #include "project_parser.h"
 
-#include <codegen/sexpr/fields.h>
-#include <codegen/sexpr/source_error.h>
-#include <codegen/sexpr/sources.h>
-#include <codegen/sexpr/syntax.h>
 #include <lispb/path_base.h>
 #include <lispb/project.h>
 #include <lispb/project_property.h>
 #include <lispb/strings.h>
+#include <lispb/syntax/fields.h>
+#include <lispb/syntax/source_error.h>
+#include <lispb/syntax/sources.h>
+#include <lispb/syntax/syntax.h>
 
 #include <format>
 #include <optional>
@@ -17,13 +17,13 @@
 #include <string>
 
 namespace lispb {
-namespace sexpr = codegen::sexpr;
-using codegen::sexpr::Fields;
-using codegen::sexpr::FormId;
-using codegen::sexpr::SourceSpan;
+
+using lispb::Fields;
+using lispb::FormId;
+using lispb::SourceSpan;
 using P = ProjectProperty;
 
-ProjectParser::ProjectParser(codegen::sexpr::Syntax& syntax)
+ProjectParser::ProjectParser(lispb::Syntax& syntax)
     : syntax_{syntax}
     , parser_{syntax} {}
 
@@ -52,8 +52,8 @@ auto ProjectParser::output_path(FormId form, std::string_view purpose) -> Rooted
     return {*base, value};
 }
 
-auto ProjectParser::parse(codegen::sexpr::SourceFileId file,
-                          codegen::sexpr::HandleRange forms,
+auto ProjectParser::parse(lispb::SourceFileId file,
+                          lispb::HandleRange forms,
                           std::filesystem::path const& project_path) -> Project {
     if (forms.count != 1 || syntax_.head(syntax_.forms(forms).front()) != "lispb-project") {
         auto const span{(forms.count == 0) ? SourceSpan{.file = file}
@@ -112,7 +112,7 @@ auto ProjectParser::parse(codegen::sexpr::SourceFileId file,
                 }
                 auto const parts{syntax_.children(*artifact)};
                 auto roots{names(parts[1], "root record tags")};
-                sexpr::HandleRange range{
+                lispb::HandleRange range{
                     static_cast<std::uint32_t>(project.documentation_roots.size()),
                     static_cast<std::uint32_t>(roots.size())};
                 project.documentation.add(
@@ -138,14 +138,14 @@ auto ProjectParser::parse(codegen::sexpr::SourceFileId file,
             }
         } catch (std::invalid_argument const& error) {
             parser_.fail(declaration, error.what());
-        } catch (sexpr::SourceError const& error) {
+        } catch (lispb::SourceError const& error) {
             if (!first_error) {
                 first_error = error.diagnostic();
             }
         }
     }
     if (first_error) {
-        throw sexpr::SourceError{syntax_.sources().diagnostics(), syntax_.sources(), *first_error};
+        throw lispb::SourceError{syntax_.sources().diagnostics(), syntax_.sources(), *first_error};
     }
 
     try {

@@ -1,4 +1,4 @@
-#include <codegen/path_utils.h>
+#include <lispb/path_utils.h>
 
 #include <algorithm>
 #include <cctype>

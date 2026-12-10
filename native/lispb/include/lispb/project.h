@@ -1,11 +1,11 @@
 #pragma once
 
-#include <codegen/sexpr/handle_range.h>
-#include <codegen/sexpr/source_span.h>
 #include <lispb/indices.h>
 #include <lispb/project_module_id.h>
 #include <lispb/project_tables.h>
 #include <lispb/rooted_path.h>
+#include <lispb/syntax/handle_range.h>
+#include <lispb/syntax/source_span.h>
 
 #include <cassert>
 #include <filesystem>

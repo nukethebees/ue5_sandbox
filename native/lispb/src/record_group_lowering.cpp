@@ -2,11 +2,11 @@
 
 #include "lowering_utils.h"
 
-#include <codegen/ast/cpp_ir_builder.h>
-#include <codegen/ast/function_definition.h>
-#include <codegen/ast/unary_operator.h>
-#include <codegen/schema/declarations.h>
-#include <codegen/schema/physical_type_form.h>
+#include <lispb/cpp/cpp_ir_builder.h>
+#include <lispb/cpp/function_definition.h>
+#include <lispb/cpp/unary_operator.h>
+#include <lispb/schema/declarations/declarations.h>
+#include <lispb/schema/declarations/physical_type_form.h>
 #include <lispb/schema/record_fields.h>
 #include <lispb/schema/type_graph.h>
 

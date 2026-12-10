@@ -1,15 +1,15 @@
-#include <codegen/schema.h>
+#include <lispb/schema.h>
 
-#include <codegen/ast/cpp_types.h>
-#include <codegen/ast/indices.h>
-#include <codegen/fixed_width_integer_types.h>
-#include <codegen/schema/declarations.h>
-#include <codegen/schema/indices.h>
-#include <codegen/schema/physical_type_form.h>
-#include <codegen/schema/physical_type_use.h>
-#include <codegen/schema/resolved_cpp_type_use.h>
-#include <codegen/schema/type_refs.h>
-#include <codegen/schema/type_registry.h>
+#include <lispb/cpp/cpp_types.h>
+#include <lispb/cpp/indices.h>
+#include <lispb/fixed_width_integer_types.h>
+#include <lispb/schema/declarations/declarations.h>
+#include <lispb/schema/declarations/indices.h>
+#include <lispb/schema/declarations/physical_type_form.h>
+#include <lispb/schema/declarations/physical_type_use.h>
+#include <lispb/schema/declarations/resolved_cpp_type_use.h>
+#include <lispb/schema/declarations/type_refs.h>
+#include <lispb/schema/declarations/type_registry.h>
 #include <lispb/strings.h>
 
 #include <algorithm>

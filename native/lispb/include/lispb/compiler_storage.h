@@ -1,12 +1,12 @@
 #pragma once
 
-#include <codegen/ast/cpp_types.h>
-#include <codegen/schema/declarations.h>
-#include <codegen/schema/registered_types.h>
-#include <codegen/sexpr/sources.h>
-#include <codegen/sexpr/syntax.h>
+#include <lispb/cpp/cpp_types.h>
 #include <lispb/diagnostics.h>
+#include <lispb/schema/declarations/declarations.h>
+#include <lispb/schema/declarations/registered_types.h>
 #include <lispb/strings.h>
+#include <lispb/syntax/sources.h>
+#include <lispb/syntax/syntax.h>
 
 namespace lispb {
 
@@ -21,8 +21,8 @@ struct CompilerStorage {
     Strings strings;
     Diagnostics diagnostics{strings};
     codegen::Declarations declarations{strings};
-    codegen::sexpr::Sources sources{strings, diagnostics};
-    codegen::sexpr::Syntax syntax{strings, sources};
+    lispb::Sources sources{strings, diagnostics};
+    lispb::Syntax syntax{strings, sources};
     codegen::CppTypes cpp_types{strings};
     codegen::RegisteredTypes registered_types{cpp_types, declarations};
 };

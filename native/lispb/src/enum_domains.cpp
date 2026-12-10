@@ -1,10 +1,10 @@
 #include <lispb/schema/enum_domains.h>
 
-#include <codegen/schema/declaration_kind.h>
-#include <codegen/schema/declarations.h>
-#include <codegen/schema/manifest.h>
-#include <codegen/schema/module_kind.h>
-#include <codegen/schema/packed_integer_value.h>
+#include <lispb/schema/declarations/declaration_kind.h>
+#include <lispb/schema/declarations/declarations.h>
+#include <lispb/schema/declarations/manifest.h>
+#include <lispb/schema/declarations/module_kind.h>
+#include <lispb/schema/declarations/packed_integer_value.h>
 #include <lispb/strings.h>
 
 #include <algorithm>

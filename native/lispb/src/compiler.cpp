@@ -7,22 +7,22 @@
 #include "schema_parser.h"
 
 #include "lispb/rooted_path.h"
-#include <codegen/format_expansion.h>
-#include <codegen/generator.h>
-#include <codegen/schema/schema_version.h>
-#include <codegen/schema/type_registry.h>
-#include <codegen/sexpr/evaluator.h>
-#include <codegen/sexpr/indices.h>
-#include <codegen/sexpr/parser.h>
-#include <codegen/sexpr/reader.h>
-#include <codegen/sexpr/sources.h>
-#include <codegen/sexpr/syntax.h>
+#include <lispb/format_expansion.h>
+#include <lispb/generator.h>
 #include <lispb/material_compiler.h>
 #include <lispb/project.h>
 #include <lispb/project_module_id.h>
+#include <lispb/schema/declarations/schema_version.h>
+#include <lispb/schema/declarations/type_registry.h>
 #include <lispb/schema/record_fields.h>
 #include <lispb/schema/type_graph.h>
 #include <lispb/strings.h>
+#include <lispb/syntax/evaluator.h>
+#include <lispb/syntax/indices.h>
+#include <lispb/syntax/parser.h>
+#include <lispb/syntax/reader.h>
+#include <lispb/syntax/sources.h>
+#include <lispb/syntax/syntax.h>
 #include <lispb/temporary_string_scope.h>
 #include <material_gen/MaterialIR.h>
 
@@ -154,25 +154,25 @@ void Compiler::reset_compilation() {
 }
 
 namespace {
-namespace sx = codegen::sexpr;
+
 struct SelectedDeclaration {
-    sx::BindingId binding;
+    lispb::BindingId binding;
     ProjectModuleId module;
 };
 struct EntryForms {
     std::vector<SelectedDeclaration> declarations;
     std::vector<SelectedDeclaration> registry;
-    std::vector<sx::SourceFileId> files;
+    std::vector<lispb::SourceFileId> files;
     std::vector<std::filesystem::path> dependencies;
 };
 
-auto evaluate_entry(sx::Syntax& syntax, Project const& project, ProjectModuleId entry)
+auto evaluate_entry(lispb::Syntax& syntax, Project const& project, ProjectModuleId entry)
     -> EntryForms {
-    sx::Parser parser{syntax};
+    lispb::Parser parser{syntax};
     auto& evaluator{syntax.evaluator()};
-    std::vector<sx::HandleRange> exports(project.module_count());
-    std::vector<sx::BindingId> exported;
-    std::map<sx::BindingId, ProjectModuleId> owners;
+    std::vector<lispb::HandleRange> exports(project.module_count());
+    std::vector<lispb::BindingId> exported;
+    std::map<lispb::BindingId, ProjectModuleId> owners;
     EntryForms result;
     result.files.resize(project.module_count());
     auto registry{project.find_module(project.strings().view(project.registry(entry)))};
@@ -181,13 +181,13 @@ auto evaluate_entry(sx::Syntax& syntax, Project const& project, ProjectModuleId 
         auto display{path.lexically_relative(project.root)};
         auto file{syntax.sources().load(path, display.generic_string())};
         result.files[module.value] = file;
-        auto roots{sx::read_forms(syntax, file)};
+        auto roots{lispb::read_forms(syntax, file)};
         result.dependencies.push_back(path);
-        std::vector<sx::FormId> body;
-        std::vector<sx::FormId> export_names;
+        std::vector<lispb::FormId> body;
+        std::vector<lispb::FormId> export_names;
         std::vector<SelectedDeclaration> selected;
-        auto select = [&](sx::BindingId id) {
-            if (evaluator.binding(id).kind == sx::BindingKind::declaration &&
+        auto select = [&](lispb::BindingId id) {
+            if (evaluator.binding(id).kind == lispb::BindingKind::declaration &&
                 !std::ranges::contains(selected, id, &SelectedDeclaration::binding)) {
                 selected.push_back({id, owners.at(id)});
             }
@@ -224,7 +224,7 @@ auto evaluate_entry(sx::Syntax& syntax, Project const& project, ProjectModuleId 
                 body.push_back(form);
             }
         }
-        auto forms{sx::expand_forms(syntax, syntax.range(body))};
+        auto forms{lispb::expand_forms(syntax, syntax.range(body))};
         for (std::size_t index{}; index < forms.count; ++index) {
             auto form{syntax.forms(forms)[index]};
             auto head{syntax.head(form)};
@@ -234,7 +234,7 @@ auto evaluate_entry(sx::Syntax& syntax, Project const& project, ProjectModuleId 
                 parser.fail(form, std::format("unknown top-level LispB declaration '{}'", head));
             }
             auto name{parser.identifier(syntax.child(form, 1), "declaration name")};
-            auto id{evaluator.bind(file, name, sx::BindingKind::declaration, form)};
+            auto id{evaluator.bind(file, name, lispb::BindingKind::declaration, form)};
             owners.emplace(id, module);
             select(id);
         }
@@ -267,7 +267,7 @@ auto Compiler::analyze(Project const& project,
     auto const output{resolve(project.output_path(target), project.root, build_root)};
     compilation.dependencies.append_range(project.dependencies);
     auto& syntax{storage_.syntax};
-    codegen::sexpr::Parser parser{syntax};
+    lispb::Parser parser{syntax};
     auto selected{evaluate_entry(syntax, project, target)};
     compilation.dependencies.append_range(selected.dependencies);
     for (auto declaration : selected.registry) {
@@ -315,18 +315,15 @@ auto Compiler::analyze(Project const& project,
                 break;
             case LanguageKeyword::kernel_module: {
                 auto const index{kernel_.modules.size()};
-                kernel_codegen::detail::parse(
-                    syntax, kernel_, file, syntax.range(std::array{form}));
-                kernel_analyses_.push_back(kernel_codegen::detail::analyze(
-                    syntax,
-                    kernel_,
-                    kernel_codegen::detail::ModuleId{static_cast<std::uint32_t>(index)}));
+                lispb::kernel::parse(syntax, kernel_, file, syntax.range(std::array{form}));
+                kernel_analyses_.push_back(lispb::kernel::analyze(
+                    syntax, kernel_, lispb::kernel::ModuleId{static_cast<std::uint32_t>(index)}));
                 declarations_.push_back({*kind, kernel_analyses_.size() - 1, owner});
                 break;
             }
             case LanguageKeyword::widget_class:
             case LanguageKeyword::widget_library:
-                slate_codegen::detail::parse(syntax, syntax.range(std::array{form}), slate_);
+                lispb::slate::parse(syntax, syntax.range(std::array{form}), slate_);
                 declarations_.push_back({*kind, slate_sources_.size(), owner});
                 slate_sources_.push_back(input.generic_string());
                 break;
@@ -412,18 +409,17 @@ void Compiler::lower() {
         auto const first{files_.size()};
         switch (declaration.kind) {
             case LanguageKeyword::kernel_module:
-                files_.append_range(kernel_codegen::detail::lower_files(
-                    cpp_, kernel_, kernel_analyses_[declaration.index]));
+                files_.append_range(
+                    lispb::kernel::lower_files(cpp_, kernel_, kernel_analyses_[declaration.index]));
                 break;
             case LanguageKeyword::widget_class:
             case LanguageKeyword::widget_library:
-                files_.push_back(
-                    slate_codegen::detail::lower(slate_sources_[declaration.index],
-                                                 storage_.sources,
-                                                 slate_,
-                                                 slate_codegen::detail::DeclarationId{
-                                                     static_cast<std::uint32_t>(declaration.index)},
-                                                 cpp_));
+                files_.push_back(lispb::slate::lower(
+                    slate_sources_[declaration.index],
+                    storage_.sources,
+                    slate_,
+                    lispb::slate::DeclarationId{static_cast<std::uint32_t>(declaration.index)},
+                    cpp_));
                 break;
             case LanguageKeyword::schema_module:
                 files_.append_range(codegen::schema_files(
@@ -496,7 +492,7 @@ auto Compiler::expand(Project const& project, ProjectModuleId const target) -> s
     TemporaryStringScope temporary_strings{storage_.strings};
     auto& syntax{storage_.syntax};
     auto selected{evaluate_entry(syntax, project, target)};
-    std::vector<codegen::sexpr::FormId> forms;
+    std::vector<lispb::FormId> forms;
     for (auto declaration : selected.declarations) {
         forms.push_back(syntax.evaluator().binding(declaration.binding).form);
     }

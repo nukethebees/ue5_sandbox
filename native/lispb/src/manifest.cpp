@@ -1,8 +1,8 @@
-#include <codegen/schema/manifest.h>
+#include <lispb/schema/declarations/manifest.h>
 
-#include <codegen/schema/declarations.h>
-#include <codegen/schema/module_handle.h>
-#include <codegen/schema/type_registry.h>
+#include <lispb/schema/declarations/declarations.h>
+#include <lispb/schema/declarations/module_handle.h>
+#include <lispb/schema/declarations/type_registry.h>
 
 #include <cassert>
 #include <utility>

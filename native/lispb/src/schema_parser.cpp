@@ -2,46 +2,46 @@
 
 #include "enum_ordering.h"
 
-#include <codegen/ast/access.h>
-#include <codegen/ast/cpp_types.h>
-#include <codegen/ast/indices.h>
-#include <codegen/ast/parameter_passing.h>
-#include <codegen/ast/record_kind.h>
-#include <codegen/schema.h>
-#include <codegen/schema/child_occurrences.h>
-#include <codegen/schema/cpp_projection.h>
-#include <codegen/schema/declaration_handle.h>
-#include <codegen/schema/declarations.h>
-#include <codegen/schema/external_scalar_id.h>
-#include <codegen/schema/external_scalar_kind.h>
-#include <codegen/schema/fixed_point_rounding.h>
-#include <codegen/schema/floating_point_format.h>
-#include <codegen/schema/indices.h>
-#include <codegen/schema/integer_varint_encoding.h>
-#include <codegen/schema/module_handle.h>
-#include <codegen/schema/native_enum_helper.h>
-#include <codegen/schema/packed_bit_order.h>
-#include <codegen/schema/packed_byte_order.h>
-#include <codegen/schema/packed_integer_value.h>
-#include <codegen/schema/quantization_clipping.h>
-#include <codegen/schema/record_comparison.h>
-#include <codegen/schema/record_schemas.h>
-#include <codegen/schema/registered_types.h>
-#include <codegen/schema/schema_property.h>
-#include <codegen/schema/semantic_relation_kind.h>
-#include <codegen/schema/semantic_relation_unit.h>
-#include <codegen/schema/setting_control_kind.h>
-#include <codegen/schema/setting_device.h>
-#include <codegen/schema/soa_member_kind.h>
-#include <codegen/schema/tagged_union_schemas.h>
-#include <codegen/schema/type_registry.h>
-#include <codegen/sexpr/fields.h>
-#include <codegen/sexpr/indices.h>
-#include <codegen/sexpr/source_error.h>
-#include <codegen/sexpr/sources.h>
-#include <codegen/sexpr/syntax.h>
+#include <lispb/cpp/access.h>
+#include <lispb/cpp/cpp_types.h>
+#include <lispb/cpp/indices.h>
+#include <lispb/cpp/parameter_passing.h>
+#include <lispb/cpp/record_kind.h>
 #include <lispb/indices.h>
+#include <lispb/schema.h>
+#include <lispb/schema/declarations/child_occurrences.h>
+#include <lispb/schema/declarations/cpp_projection.h>
+#include <lispb/schema/declarations/declaration_handle.h>
+#include <lispb/schema/declarations/declarations.h>
+#include <lispb/schema/declarations/external_scalar_id.h>
+#include <lispb/schema/declarations/external_scalar_kind.h>
+#include <lispb/schema/declarations/fixed_point_rounding.h>
+#include <lispb/schema/declarations/floating_point_format.h>
+#include <lispb/schema/declarations/indices.h>
+#include <lispb/schema/declarations/integer_varint_encoding.h>
+#include <lispb/schema/declarations/module_handle.h>
+#include <lispb/schema/declarations/native_enum_helper.h>
+#include <lispb/schema/declarations/packed_bit_order.h>
+#include <lispb/schema/declarations/packed_byte_order.h>
+#include <lispb/schema/declarations/packed_integer_value.h>
+#include <lispb/schema/declarations/quantization_clipping.h>
+#include <lispb/schema/declarations/record_comparison.h>
+#include <lispb/schema/declarations/record_schemas.h>
+#include <lispb/schema/declarations/registered_types.h>
+#include <lispb/schema/declarations/schema_property.h>
+#include <lispb/schema/declarations/semantic_relation_kind.h>
+#include <lispb/schema/declarations/semantic_relation_unit.h>
+#include <lispb/schema/declarations/setting_control_kind.h>
+#include <lispb/schema/declarations/setting_device.h>
+#include <lispb/schema/declarations/soa_member_kind.h>
+#include <lispb/schema/declarations/tagged_union_schemas.h>
+#include <lispb/schema/declarations/type_registry.h>
 #include <lispb/strings.h>
+#include <lispb/syntax/fields.h>
+#include <lispb/syntax/indices.h>
+#include <lispb/syntax/source_error.h>
+#include <lispb/syntax/sources.h>
+#include <lispb/syntax/syntax.h>
 #include <lispb/token_kind.h>
 
 #include <algorithm>
@@ -60,13 +60,13 @@
 #include <vector>
 
 namespace lispb::codegen {
-using sexpr::Fields;
-using sexpr::FormId;
+using lispb::Fields;
+using lispb::FormId;
 using P = SchemaProperty;
 
 namespace {
 template <typename Enum>
-auto parse_keyword(sexpr::Parser const& parser,
+auto parse_keyword(lispb::Parser const& parser,
                    FormId const form,
                    std::string_view const purpose,
                    std::optional<Enum> (*lookup)(std::string_view) noexcept) -> Enum {
@@ -78,11 +78,11 @@ auto parse_keyword(sexpr::Parser const& parser,
     parser.fail(form, std::format("unknown {} '{}'", purpose, name));
 }
 
-auto is_auto_width(sexpr::Syntax const& syntax, FormId const form) -> bool {
+auto is_auto_width(lispb::Syntax const& syntax, FormId const form) -> bool {
     return syntax.is_bare(form) && syntax.text(form) == "auto";
 }
 
-auto bounded_integer(sexpr::Parser const& parser,
+auto bounded_integer(lispb::Parser const& parser,
                      FormId const form,
                      std::string_view const purpose,
                      int const minimum,
@@ -99,18 +99,18 @@ auto bounded_integer(sexpr::Parser const& parser,
 }
 }
 
-SchemaParser::SchemaParser(sexpr::Syntax& syntax)
+SchemaParser::SchemaParser(lispb::Syntax& syntax)
     : syntax_{syntax}
     , parser_{syntax} {}
 
-auto SchemaParser::optional_text_id(sexpr::Fields const& fields, SchemaProperty const key)
+auto SchemaParser::optional_text_id(lispb::Fields const& fields, SchemaProperty const key)
     -> std::optional<lispb::StringId> {
     auto const name{to_serialized_string(key)};
     auto const value{fields.optional(name)};
     return value ? std::optional{parser_.text_id(*value, name)} : std::nullopt;
 }
 
-auto SchemaParser::parse_export_specifier(sexpr::Fields const& fields) -> lispb::StringId {
+auto SchemaParser::parse_export_specifier(lispb::Fields const& fields) -> lispb::StringId {
     auto const value{fields.optional(P::export_specifier)};
     if (!value) {
         return {};
@@ -124,14 +124,14 @@ auto SchemaParser::parse_export_specifier(sexpr::Fields const& fields) -> lispb:
     return result;
 }
 
-auto SchemaParser::optional_identifier(sexpr::Fields const& fields, SchemaProperty const key)
+auto SchemaParser::optional_identifier(lispb::Fields const& fields, SchemaProperty const key)
     -> std::optional<lispb::StringId> {
     auto const name{to_serialized_string(key)};
     auto const value{fields.optional(name)};
     return value ? std::optional{parser_.identifier(*value, name)} : std::nullopt;
 }
 
-auto SchemaParser::text_id_list(sexpr::FormId const form, std::string_view const purpose)
+auto SchemaParser::text_id_list(lispb::FormId const form, std::string_view const purpose)
     -> std::vector<lispb::StringId> {
     if (!syntax_.is_list(form)) {
         parser_.fail(form, std::format("{} must be a list", purpose));
@@ -146,7 +146,7 @@ auto SchemaParser::text_id_list(sexpr::FormId const form, std::string_view const
     return result;
 }
 
-auto SchemaParser::identifier_list(sexpr::FormId const form, std::string_view const purpose)
+auto SchemaParser::identifier_list(lispb::FormId const form, std::string_view const purpose)
     -> std::vector<lispb::StringId> {
     if (!syntax_.is_list(form)) {
         parser_.fail(form, std::format("{} must be a list", purpose));
@@ -161,21 +161,21 @@ auto SchemaParser::identifier_list(sexpr::FormId const form, std::string_view co
     return result;
 }
 
-auto SchemaParser::text_id_list_or(sexpr::Fields const& fields, SchemaProperty const key)
+auto SchemaParser::text_id_list_or(lispb::Fields const& fields, SchemaProperty const key)
     -> std::vector<lispb::StringId> {
     auto const name{to_serialized_string(key)};
     auto const value{fields.optional(name)};
     return value ? text_id_list(*value, name) : std::vector<lispb::StringId>{};
 }
 
-auto SchemaParser::identifier_list_or(sexpr::Fields const& fields, SchemaProperty const key)
+auto SchemaParser::identifier_list_or(lispb::Fields const& fields, SchemaProperty const key)
     -> std::vector<lispb::StringId> {
     auto const name{to_serialized_string(key)};
     auto const value{fields.optional(name)};
     return value ? identifier_list(*value, name) : std::vector<lispb::StringId>{};
 }
 
-auto SchemaParser::unsigned_integer(sexpr::FormId const form, std::string_view const purpose)
+auto SchemaParser::unsigned_integer(lispb::FormId const form, std::string_view const purpose)
     -> std::uint64_t {
     auto const value{evaluator_.integer(form, purpose)};
     if (value.negative) {
@@ -186,12 +186,12 @@ auto SchemaParser::unsigned_integer(sexpr::FormId const form, std::string_view c
     return value.magnitude;
 }
 
-auto SchemaParser::packed_integer(sexpr::FormId const form, std::string_view const purpose)
+auto SchemaParser::packed_integer(lispb::FormId const form, std::string_view const purpose)
     -> PackedIntegerValue {
     return evaluator_.integer(form, purpose);
 }
 
-auto SchemaParser::optional_text(sexpr::Fields const& fields, SchemaProperty const key)
+auto SchemaParser::optional_text(lispb::Fields const& fields, SchemaProperty const key)
     -> std::optional<std::string> {
     auto const name{to_serialized_string(key)};
     auto const value{fields.optional(name)};
@@ -199,7 +199,7 @@ auto SchemaParser::optional_text(sexpr::Fields const& fields, SchemaProperty con
                               : std::optional<std::string>{std::string{parser_.text(*value, name)}};
 }
 
-auto SchemaParser::cpp_lines_or(sexpr::Fields const& fields, SchemaProperty const key)
+auto SchemaParser::cpp_lines_or(lispb::Fields const& fields, SchemaProperty const key)
     -> std::vector<lispb::StringId> {
     auto const name{to_serialized_string(key)};
     auto const value{fields.optional(name)};
@@ -224,7 +224,7 @@ auto SchemaParser::cpp_lines_or(sexpr::Fields const& fields, SchemaProperty cons
     return {syntax_.text_id(*value)};
 }
 
-auto SchemaParser::boolean_or(sexpr::Fields const& fields,
+auto SchemaParser::boolean_or(lispb::Fields const& fields,
                               SchemaProperty const key,
                               bool const fallback) -> bool {
     auto const name{to_serialized_string(key)};
@@ -232,7 +232,7 @@ auto SchemaParser::boolean_or(sexpr::Fields const& fields,
     return value ? parser_.boolean(*value, name) : fallback;
 }
 
-auto SchemaParser::parse_type_ref(Declarations& declarations, sexpr::FormId const form)
+auto SchemaParser::parse_type_ref(Declarations& declarations, lispb::FormId const form)
     -> TypeRefId {
     if (!syntax_.is_list(form)) {
         auto& records{declarations.type_refs};
@@ -256,7 +256,7 @@ auto SchemaParser::parse_type_ref(Declarations& declarations, sexpr::FormId cons
 }
 
 auto SchemaParser::type_ref_list(Declarations& declarations,
-                                 sexpr::FormId const form,
+                                 lispb::FormId const form,
                                  std::string_view const purpose) -> std::vector<TypeRefId> {
     if (!syntax_.is_list(form)) {
         parser_.fail(form, std::format("{} must be a list", purpose));
@@ -272,7 +272,7 @@ auto SchemaParser::type_ref_list(Declarations& declarations,
 }
 
 auto SchemaParser::parse_initializer(Declarations& declarations,
-                                     sexpr::Fields const& fields,
+                                     lispb::Fields const& fields,
                                      SchemaProperty key) -> std::optional<SchemaInitializer> {
     auto const form{fields.optional(key)};
     if (!form) {
@@ -310,7 +310,7 @@ auto SchemaParser::parse_initializer(Declarations& declarations,
     }
     std::unreachable();
 }
-auto SchemaParser::parse_parameter(Declarations& declarations, sexpr::FormId const form)
+auto SchemaParser::parse_parameter(Declarations& declarations, lispb::FormId const form)
     -> ParameterId {
     Fields const fields{parser_, form, "parameter", 2};
     fields.validate({P::default_, P::pack});
@@ -325,7 +325,7 @@ auto SchemaParser::parse_parameter(Declarations& declarations, sexpr::FormId con
 }
 
 auto SchemaParser::parse_function(Declarations& declarations,
-                                  sexpr::FormId const form,
+                                  lispb::FormId const form,
                                   bool soa_owner) -> FunctionSchemaId {
     Fields const fields{parser_, form, syntax_.head(form), 2};
     fields.validate({P::body,
@@ -396,7 +396,7 @@ auto SchemaParser::parse_function(Declarations& declarations,
     return record_id;
 }
 
-auto SchemaParser::parse_member(Declarations& declarations, sexpr::FormId const form)
+auto SchemaParser::parse_member(Declarations& declarations, lispb::FormId const form)
     -> SoaMemberId {
     Fields const fields{parser_, form, "member", 3};
     fields.validate({P::fixed_schema,
@@ -458,7 +458,7 @@ auto SchemaParser::parse_member(Declarations& declarations, sexpr::FormId const 
     return record_id;
 }
 
-auto SchemaParser::parse_soa(Declarations& declarations, sexpr::FormId const form)
+auto SchemaParser::parse_soa(Declarations& declarations, lispb::FormId const form)
     -> DeclarationHandle {
     Fields const fields{parser_, form, "struct", 1};
     fields.validate({P::export_specifier,
@@ -512,7 +512,7 @@ auto SchemaParser::parse_soa(Declarations& declarations, sexpr::FormId const for
     return record_id;
 }
 
-auto SchemaParser::parse_module_settings(Declarations& declarations, sexpr::Fields const& fields)
+auto SchemaParser::parse_module_settings(Declarations& declarations, lispb::Fields const& fields)
     -> ModuleSettingsId {
     auto const source{optional_text_id(fields, P::source)};
     auto& records{declarations.module_settings_store};
@@ -528,7 +528,7 @@ auto SchemaParser::parse_module_settings(Declarations& declarations, sexpr::Fiel
     return record_id;
 }
 
-auto SchemaParser::parse_native_enum_helper(sexpr::FormId const form) -> NativeEnumHelper {
+auto SchemaParser::parse_native_enum_helper(lispb::FormId const form) -> NativeEnumHelper {
     auto const value{parser_.text(form, "native enum helper")};
     if (auto const parsed{try_parse_serialized_native_enum_helper(value)}) {
         return *parsed;
@@ -537,7 +537,7 @@ auto SchemaParser::parse_native_enum_helper(sexpr::FormId const form) -> NativeE
     parser_.fail(form, std::format("unknown native enum helper '{}'", value));
 }
 
-auto SchemaParser::parse_relation(Declarations& declarations, sexpr::FormId const form)
+auto SchemaParser::parse_relation(Declarations& declarations, lispb::FormId const form)
     -> SemanticRelationId {
     Fields const relation{parser_, form, "relation", 2};
     relation.validate({P::unit});
@@ -555,7 +555,7 @@ auto SchemaParser::parse_relation(Declarations& declarations, sexpr::FormId cons
     return record_id;
 }
 
-auto SchemaParser::parse_semantic_relation_unit(sexpr::FormId const form) -> SemanticRelationUnit {
+auto SchemaParser::parse_semantic_relation_unit(lispb::FormId const form) -> SemanticRelationUnit {
     auto const value{parser_.text(form, "semantic relationship unit")};
     if (auto const parsed{try_parse_serialized_semantic_relation_unit(value)}) {
         return *parsed;
@@ -564,7 +564,7 @@ auto SchemaParser::parse_semantic_relation_unit(sexpr::FormId const form) -> Sem
     parser_.fail(form, "semantic relationship unit must be 'elements' or 'bytes'");
 }
 
-auto SchemaParser::parse_packed_byte_order(sexpr::FormId const form) -> PackedByteOrder {
+auto SchemaParser::parse_packed_byte_order(lispb::FormId const form) -> PackedByteOrder {
     auto const value{parser_.text(form, "packed byte order")};
     if (auto const parsed{try_parse_serialized_packed_byte_order(value)}) {
         return *parsed;
@@ -573,7 +573,7 @@ auto SchemaParser::parse_packed_byte_order(sexpr::FormId const form) -> PackedBy
     parser_.fail(form, "packed byte order must be 'little' or 'big'");
 }
 
-auto SchemaParser::parse_packed_bit_order(sexpr::FormId const form) -> PackedBitOrder {
+auto SchemaParser::parse_packed_bit_order(lispb::FormId const form) -> PackedBitOrder {
     auto const value{parser_.text(form, "packed bit order")};
     if (auto const parsed{try_parse_serialized_packed_bit_order(value)}) {
         return *parsed;
@@ -582,7 +582,7 @@ auto SchemaParser::parse_packed_bit_order(sexpr::FormId const form) -> PackedBit
     parser_.fail(form, "packed bit order must be 'lsb-first' or 'msb-first'");
 }
 
-auto SchemaParser::parse_reserved(Declarations& declarations, sexpr::FormId const form)
+auto SchemaParser::parse_reserved(Declarations& declarations, lispb::FormId const form)
     -> ChildOccurrenceId {
     Fields const fields{parser_, form, "reserved", 1};
     fields.validate({P::bits});
@@ -595,7 +595,7 @@ auto SchemaParser::parse_reserved(Declarations& declarations, sexpr::FormId cons
     return child;
 }
 
-auto SchemaParser::parse_projections(Declarations& declarations, sexpr::Fields const& owner)
+auto SchemaParser::parse_projections(Declarations& declarations, lispb::Fields const& owner)
     -> std::optional<CppProjection> {
     std::optional<CppProjection> result;
     bool seen{};
@@ -646,7 +646,7 @@ auto SchemaParser::parse_enumerator(Declarations& declarations, Fields const& va
 }
 
 auto SchemaParser::parse_enum(Declarations& declarations,
-                              sexpr::FormId const form,
+                              lispb::FormId const form,
                               std::vector<EnumeratorId> values) -> DeclarationHandle {
     auto const has_underlying_type{syntax_.children(form).size() > 2 &&
                                    syntax_.kind(syntax_.children(form)[2]) !=
@@ -752,7 +752,7 @@ auto SchemaParser::parse_enum(Declarations& declarations,
     return record_id;
 }
 
-auto SchemaParser::parse_facade_target_storage(sexpr::FormId const form) -> bool {
+auto SchemaParser::parse_facade_target_storage(lispb::FormId const form) -> bool {
     auto const value{std::string{parser_.text(form, "facade target storage")}};
     if (value == "pointer") {
         return false;
@@ -765,7 +765,7 @@ auto SchemaParser::parse_facade_target_storage(sexpr::FormId const form) -> bool
     parser_.fail(form, std::format("expected 'pointer' or 'reference'; got '{}'", value));
 }
 
-auto SchemaParser::parse_facade_access(sexpr::Fields const& fields,
+auto SchemaParser::parse_facade_access(lispb::Fields const& fields,
                                        SchemaProperty const key,
                                        Access const fallback) -> Access {
     auto const property{to_serialized_string(key)};
@@ -783,7 +783,7 @@ auto SchemaParser::parse_facade_access(sexpr::Fields const& fields,
 }
 
 auto SchemaParser::parse_facade_method(Declarations& declarations,
-                                       sexpr::FormId const form,
+                                       lispb::FormId const form,
                                        std::optional<Access> const access) -> FacadeMethodId {
     Fields const method{parser_, form, "method", 2};
     method.validate({P::const_, P::noexcept_, P::target_name}, {"parameter"});
@@ -804,7 +804,7 @@ auto SchemaParser::parse_facade_method(Declarations& declarations,
     return id;
 }
 
-auto SchemaParser::parse_facade_friend_kind(sexpr::Fields const& fields) -> RecordKind {
+auto SchemaParser::parse_facade_friend_kind(lispb::Fields const& fields) -> RecordKind {
     auto const form{fields.optional(P::friend_kind)};
     if (!form) {
         return RecordKind::class_;
@@ -818,7 +818,7 @@ auto SchemaParser::parse_facade_friend_kind(sexpr::Fields const& fields) -> Reco
     return kind;
 }
 
-auto SchemaParser::parse_facade(Declarations& declarations, sexpr::FormId const form)
+auto SchemaParser::parse_facade(Declarations& declarations, lispb::FormId const form)
     -> DeclarationHandle {
     Fields const fields{parser_, form, "facade", 3};
     fields.validate({P::validation,
@@ -879,7 +879,7 @@ auto SchemaParser::parse_facade(Declarations& declarations, sexpr::FormId const 
     return record_id;
 }
 
-auto SchemaParser::parse_setting_device(sexpr::FormId const form) -> SettingDevice {
+auto SchemaParser::parse_setting_device(lispb::FormId const form) -> SettingDevice {
     auto const value{parser_.text(form, "setting device")};
     if (auto const parsed{try_parse_serialized_setting_device(value)}) {
         return *parsed;
@@ -888,7 +888,7 @@ auto SchemaParser::parse_setting_device(sexpr::FormId const form) -> SettingDevi
     parser_.fail(form, std::format("unknown setting device '{}'", value));
 }
 
-auto SchemaParser::parse_control(Declarations& declarations, sexpr::FormId const form)
+auto SchemaParser::parse_control(Declarations& declarations, lispb::FormId const form)
     -> SettingControlId {
     Fields const fields{parser_, form, "control", 1};
     fields.validate(
@@ -923,7 +923,7 @@ auto SchemaParser::parse_control(Declarations& declarations, sexpr::FormId const
 }
 
 auto SchemaParser::resolve_settings_storage(Declarations const& declarations,
-                                            sexpr::FormId form,
+                                            lispb::FormId form,
                                             StringId storage,
                                             std::optional<StringId> scope)
     -> ResolvedSettingsStorage {
@@ -950,7 +950,7 @@ auto SchemaParser::resolve_settings_storage(Declarations const& declarations,
 }
 
 auto SchemaParser::parse_setting(Declarations& declarations,
-                                 sexpr::FormId const form,
+                                 lispb::FormId const form,
                                  DeclarationHandle storage,
                                  std::optional<StringId> scope) -> SettingId {
     Fields const fields{parser_, form, "setting", 2};
@@ -1040,7 +1040,7 @@ static auto bound_exceeds(S7Bound minimum, S7Bound maximum) -> bool {
              : compare_integer_to_float(maximum.integer, minimum.floating) < 0;
 }
 
-auto SchemaParser::parse_record_member(Declarations& declarations, sexpr::FormId const form)
+auto SchemaParser::parse_record_member(Declarations& declarations, lispb::FormId const form)
     -> ChildOccurrenceId {
     Fields const fields{parser_, form, "member", 2};
     fields.validate({P::count,
@@ -1156,7 +1156,7 @@ auto SchemaParser::parse_record_member(Declarations& declarations, sexpr::FormId
     return record_id;
 }
 
-auto SchemaParser::parse_record(Declarations& declarations, sexpr::FormId const form)
+auto SchemaParser::parse_record(Declarations& declarations, lispb::FormId const form)
     -> DeclarationHandle {
     Fields const fields{parser_, form, "record", 1};
     fields.validate({P::layout,
@@ -1265,7 +1265,7 @@ auto SchemaParser::parse_record(Declarations& declarations, sexpr::FormId const 
     return record_id;
 }
 
-auto SchemaParser::parse_union(Declarations& declarations, sexpr::FormId const form)
+auto SchemaParser::parse_union(Declarations& declarations, lispb::FormId const form)
     -> DeclarationHandle {
     Fields const fields{parser_, form, "union", 1, true};
     fields.validate({P::layout, P::bits, P::export_specifier}, {"member", "case", "projections"});
@@ -1406,7 +1406,7 @@ auto SchemaParser::parse_tagged_union(Declarations& declarations, FormId const f
     return id;
 }
 
-auto SchemaParser::parse_integer_scalar(Declarations& declarations, sexpr::FormId const form)
+auto SchemaParser::parse_integer_scalar(Declarations& declarations, lispb::FormId const form)
     -> DeclarationHandle {
     Fields const fields{parser_, form, "integer-scalar", 1};
     fields.validate({P::signed_, P::minimum, P::maximum, P::bit_width},
@@ -1481,7 +1481,7 @@ auto SchemaParser::parse_integer_scalar(Declarations& declarations, sexpr::FormI
     return record_id;
 }
 
-auto SchemaParser::parse_linear_quantized(Declarations& declarations, sexpr::FormId const form)
+auto SchemaParser::parse_linear_quantized(Declarations& declarations, lispb::FormId const form)
     -> DeclarationHandle {
     Fields const fields{parser_, form, "linear-quantized", 1};
     fields.validate({P::source, P::bits, P::reserved_codes, P::clipping}, {"projections"});
@@ -1515,7 +1515,7 @@ auto SchemaParser::parse_linear_quantized(Declarations& declarations, sexpr::For
     return record_id;
 }
 
-auto SchemaParser::parse_integer_varint(Declarations& declarations, sexpr::FormId const form)
+auto SchemaParser::parse_integer_varint(Declarations& declarations, lispb::FormId const form)
     -> DeclarationHandle {
     Fields const fields{parser_, form, "integer-varint", 1};
     fields.validate({P::source, P::encoding}, {"projections"});
@@ -1535,7 +1535,7 @@ auto SchemaParser::parse_integer_varint(Declarations& declarations, sexpr::FormI
     return record_id;
 }
 
-auto SchemaParser::parse_fixed_point(Declarations& declarations, sexpr::FormId const form)
+auto SchemaParser::parse_fixed_point(Declarations& declarations, lispb::FormId const form)
     -> DeclarationHandle {
     Fields const fields{parser_, form, "fixed-point", 1};
     fields.validate({P::total_bits, P::form, P::rounding}, {"projections"});
@@ -1600,7 +1600,7 @@ auto SchemaParser::parse_fixed_point(Declarations& declarations, sexpr::FormId c
     return record_id;
 }
 
-auto SchemaParser::parse_mini_float(Declarations& declarations, sexpr::FormId const form)
+auto SchemaParser::parse_mini_float(Declarations& declarations, lispb::FormId const form)
     -> DeclarationHandle {
     Fields const fields{parser_, form, "mini-float", 1};
     fields.validate({P::sign_bits, P::exponent_bits, P::significand_bits, P::bias},
@@ -1631,7 +1631,7 @@ auto SchemaParser::parse_mini_float(Declarations& declarations, sexpr::FormId co
     return record_id;
 }
 
-auto SchemaParser::parse_optional_sentinel(Declarations& declarations, sexpr::FormId const form)
+auto SchemaParser::parse_optional_sentinel(Declarations& declarations, lispb::FormId const form)
     -> DeclarationHandle {
     Fields const fields{parser_, form, "optional-sentinel", 1};
     fields.validate({P::source, P::sentinel}, {"projections"});
@@ -1647,7 +1647,7 @@ auto SchemaParser::parse_optional_sentinel(Declarations& declarations, sexpr::Fo
     return record_id;
 }
 
-auto SchemaParser::parse_optional_presence_bit(Declarations& declarations, sexpr::FormId const form)
+auto SchemaParser::parse_optional_presence_bit(Declarations& declarations, lispb::FormId const form)
     -> DeclarationHandle {
     Fields const fields{parser_, form, "optional-presence-bit", 1};
     fields.validate({P::source}, {"projections"});
@@ -1662,7 +1662,7 @@ auto SchemaParser::parse_optional_presence_bit(Declarations& declarations, sexpr
     return record_id;
 }
 
-auto SchemaParser::parse_normal_declaration(Declarations& declarations, sexpr::FormId const form)
+auto SchemaParser::parse_normal_declaration(Declarations& declarations, lispb::FormId const form)
     -> DeclarationHandle {
     auto const head{syntax_.head(form)};
     auto const kind{try_parse_serialized_declaration_kind(head)};
@@ -1700,7 +1700,7 @@ auto SchemaParser::parse_normal_declaration(Declarations& declarations, sexpr::F
     parser_.fail(form, std::format("unknown normal module declaration '{}'", head));
 }
 
-auto SchemaParser::parse_module(Declarations& declarations, sexpr::FormId const form)
+auto SchemaParser::parse_module(Declarations& declarations, lispb::FormId const form)
     -> ModuleHandle {
     auto const head{syntax_.head(form)};
     if (head == "schema") {
@@ -1737,7 +1737,7 @@ auto SchemaParser::parse_module(Declarations& declarations, sexpr::FormId const 
             try {
                 auto const declaration{declaration_id};
                 module_declarations.push_back(parse_normal_declaration(declarations, declaration));
-            } catch (sexpr::SourceError const& error) {
+            } catch (lispb::SourceError const& error) {
                 if (!first_error) {
                     first_error = error.diagnostic();
                 }
@@ -1745,7 +1745,7 @@ auto SchemaParser::parse_module(Declarations& declarations, sexpr::FormId const 
         }
 
         if (first_error) {
-            throw sexpr::SourceError{
+            throw lispb::SourceError{
                 syntax_.sources().diagnostics(), syntax_.sources(), *first_error};
         }
 
@@ -1793,7 +1793,7 @@ auto SchemaParser::parse_module(Declarations& declarations, sexpr::FormId const 
                                       state,
                                       declarations.module_settings_store.namespace_name[owner]));
                 }
-            } catch (sexpr::SourceError const& error) {
+            } catch (lispb::SourceError const& error) {
                 if (!first_error) {
                     first_error = error.diagnostic();
                 }
@@ -1801,7 +1801,7 @@ auto SchemaParser::parse_module(Declarations& declarations, sexpr::FormId const 
         }
 
         if (first_error) {
-            throw sexpr::SourceError{
+            throw lispb::SourceError{
                 syntax_.sources().diagnostics(), syntax_.sources(), *first_error};
         }
 
@@ -1833,7 +1833,7 @@ auto SchemaParser::parse_module(Declarations& declarations, sexpr::FormId const 
     parser_.fail(form, std::format("unknown module declaration '{}'", head));
 }
 
-auto SchemaParser::parse_external_integer(RegisteredTypes& registered, sexpr::FormId const form)
+auto SchemaParser::parse_external_integer(RegisteredTypes& registered, lispb::FormId const form)
     -> ExternalScalarId {
     auto& decls{registered.declarations};
     Fields const fields{parser_, form, "integer", 0};
@@ -1882,7 +1882,7 @@ auto SchemaParser::parse_external_integer(RegisteredTypes& registered, sexpr::Fo
                                   decls.range(named_codes));
 }
 
-auto SchemaParser::parse_type_definition(sexpr::FormId const form, TypeRegistry& registry)
+auto SchemaParser::parse_type_definition(lispb::FormId const form, TypeRegistry& registry)
     -> ParsedTypeDefinition {
     Fields const fields{parser_, form, "type", 1};
     fields.validate({P::spelling, P::header, P::pass_by}, {"integer", "floating-point"});

@@ -1,24 +1,24 @@
-#include <slate_codegen/document.h>
+#include <lispb/slate/document.h>
 
-#include <codegen/sexpr/source_span.h>
-#include <slate_codegen/boxes.h>
-#include <slate_codegen/called_widgets.h>
-#include <slate_codegen/child_id.h>
-#include <slate_codegen/child_kind.h>
-#include <slate_codegen/existing_widgets.h>
-#include <slate_codegen/localized_values.h>
-#include <slate_codegen/margins.h>
-#include <slate_codegen/value_id.h>
-#include <slate_codegen/value_kind.h>
-#include <slate_codegen/values.h>
-#include <slate_codegen/widgets.h>
+#include <lispb/slate/boxes.h>
+#include <lispb/slate/called_widgets.h>
+#include <lispb/slate/child_id.h>
+#include <lispb/slate/child_kind.h>
+#include <lispb/slate/existing_widgets.h>
+#include <lispb/slate/localized_values.h>
+#include <lispb/slate/margins.h>
+#include <lispb/slate/value_id.h>
+#include <lispb/slate/value_kind.h>
+#include <lispb/slate/values.h>
+#include <lispb/slate/widgets.h>
+#include <lispb/syntax/source_span.h>
 
 #include <cassert>
 #include <vector>
 
-namespace slate_codegen::detail {
+namespace lispb::slate {
 
-auto Document::child_span(ChildId const child) const -> lispb::codegen::sexpr::SourceSpan {
+auto Document::child_span(ChildId const child) const -> lispb::SourceSpan {
     auto const index{child.index()};
     switch (child.kind()) {
         case ChildKind::widget:

@@ -1,11 +1,11 @@
 #include "source_formatter.h"
 
-#include <codegen/sexpr/source_error.h>
 #include <lispb/compiler.h>
 #include <lispb/diagnostics.h>
 #include <lispb/output.h>
 #include <lispb/project.h>
 #include <lispb/project_loader.h>
+#include <lispb/syntax/source_error.h>
 
 #include <algorithm>
 #include <cstdint>
@@ -148,7 +148,7 @@ auto main(int const argc, char const* const* const argv) -> int {
             lispb::write_depfile(*arguments.depfile, compiled.compilation, compiled.publication);
         }
         return 0;
-    } catch (lispb::codegen::sexpr::SourceError const&) {
+    } catch (lispb::SourceError const&) {
         auto const& diagnostics{compiler.storage().diagnostics};
         auto const count{diagnostics.size()};
         for (std::uint32_t index{}; index < count; ++index) {

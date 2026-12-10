@@ -2,12 +2,12 @@
 #include "test_utilities.h"
 #include "text_expectations.h"
 
-#include <codegen/ast/cpp_types.h>
-#include <codegen/generator.h>
-#include <codegen/schema/declarations.h>
-#include <codegen/schema/schema_version.h>
 #include <lispb/compiler_storage.h>
+#include <lispb/cpp/cpp_types.h>
+#include <lispb/generator.h>
 #include <lispb/indices.h>
+#include <lispb/schema/declarations/declarations.h>
+#include <lispb/schema/declarations/schema_version.h>
 #include <lispb/strings.h>
 
 #include <gtest/gtest.h>

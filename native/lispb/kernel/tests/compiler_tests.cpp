@@ -2,16 +2,16 @@
 #include "parser.h"
 #include "renderer.h"
 
-#include <codegen/ast/cpp_ir.h>
-#include <codegen/ast/cpp_types.h>
-#include <codegen/generator.h>
-#include <codegen/sexpr/reader.h>
-#include <codegen/sexpr/source_error.h>
-#include <codegen/sexpr/sources.h>
-#include <codegen/sexpr/syntax.h>
-#include <kernel_codegen/document.h>
+#include <lispb/cpp/cpp_ir.h>
+#include <lispb/cpp/cpp_types.h>
 #include <lispb/diagnostics.h>
+#include <lispb/generator.h>
+#include <lispb/kernel/document.h>
 #include <lispb/strings.h>
+#include <lispb/syntax/reader.h>
+#include <lispb/syntax/source_error.h>
+#include <lispb/syntax/sources.h>
+#include <lispb/syntax/syntax.h>
 #include <lispb/text_artifact.h>
 
 #include <gtest/gtest.h>
@@ -28,7 +28,7 @@
 #include <string_view>
 #include <vector>
 
-namespace kernel_codegen::detail {
+namespace lispb::kernel {
 using lispb::test_support::expect_contains_all;
 namespace {
 
@@ -87,15 +87,15 @@ auto occurrence_count(std::string_view text, std::string_view const value) -> st
 struct ParsedDocument {
     lispb::Strings strings;
     lispb::Diagnostics diagnostics{strings};
-    lispb::codegen::sexpr::Sources sources{strings, diagnostics};
-    lispb::codegen::sexpr::Syntax syntax{strings, sources};
+    lispb::Sources sources{strings, diagnostics};
+    lispb::Syntax syntax{strings, sources};
     Document data{strings};
     lispb::codegen::CppTypes types{strings};
     lispb::codegen::CppIR cpp{strings, types};
 
     ParsedDocument(std::string_view const path, std::string_view const source) {
         auto const file{sources.add(path, source)};
-        parse(syntax, data, file, lispb::codegen::sexpr::read_forms(syntax, file));
+        parse(syntax, data, file, lispb::read_forms(syntax, file));
     }
 };
 
@@ -279,8 +279,7 @@ TEST_P(KernelInvalidComponentMap, RejectsInvalidDeclaration) {
     auto const& test{GetParam()};
     auto source{std::string{component_source}};
     source.replace(source.find(test.original), test.original.size(), test.replacement);
-    EXPECT_THROW(static_cast<void>(parse_document("test.lispb", source)),
-                 lispb::codegen::sexpr::SourceError);
+    EXPECT_THROW(static_cast<void>(parse_document("test.lispb", source)), lispb::SourceError);
 }
 
 INSTANTIATE_TEST_SUITE_P(KernelParser,
@@ -324,7 +323,7 @@ TEST_P(KernelInvalidIntegralReference, RejectsInvalidReference) {
                       std::string{suffix}};
     auto document{parse_document("test.lispb", source)};
     EXPECT_THROW(static_cast<void>(analyze(document.syntax, document.data, ModuleId{0})),
-                 lispb::codegen::sexpr::SourceError);
+                 lispb::SourceError);
 }
 
 INSTANTIATE_TEST_SUITE_P(KernelAnalysis,
@@ -547,7 +546,7 @@ TEST(KernelAnalysis, RejectsCollidingPublicSignatures) {
 
     auto document{parse_document("test.lispb", source)};
     EXPECT_THROW(static_cast<void>(analyze(document.syntax, document.data, ModuleId{0})),
-                 lispb::codegen::sexpr::SourceError);
+                 lispb::SourceError);
 }
 
 }

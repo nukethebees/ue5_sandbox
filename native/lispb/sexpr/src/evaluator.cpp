@@ -1,9 +1,9 @@
-#include <codegen/sexpr/evaluator.h>
+#include <lispb/syntax/evaluator.h>
 
-#include <codegen/sexpr/parser.h>
-#include <codegen/sexpr/reader.h>
-#include <codegen/sexpr/syntax.h>
 #include <lispb/strings.h>
+#include <lispb/syntax/parser.h>
+#include <lispb/syntax/reader.h>
+#include <lispb/syntax/syntax.h>
 
 #include <algorithm>
 #include <cassert>
@@ -12,7 +12,7 @@
 #include <limits>
 #include <utility>
 
-namespace lispb::codegen::sexpr {
+namespace lispb {
 void Evaluator::clear() {
     definitions_.clear();
     macros_.clear();

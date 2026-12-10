@@ -2,10 +2,10 @@
 
 #include <ioj/min_max.h>
 
-#include <codegen/schema/declaration_handle.h>
-#include <codegen/schema/indices.h>
-#include <codegen/schema/schema_range.h>
 #include <lispb/indexed_column.h>
+#include <lispb/schema/declarations/declaration_handle.h>
+#include <lispb/schema/declarations/indices.h>
+#include <lispb/schema/declarations/schema_range.h>
 #include <lispb/schema/enum_signedness.h>
 #include <lispb/schema/indices.h>
 #include <lispb/signed_magnitude.h>

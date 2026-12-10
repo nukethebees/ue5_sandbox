@@ -1,6 +1,6 @@
 #include "enum_ordering.h"
 
-#include <codegen/schema/declarations.h>
+#include <lispb/schema/declarations/declarations.h>
 #include <lispb/strings.h>
 
 #include <algorithm>

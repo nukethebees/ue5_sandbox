@@ -1,13 +1,13 @@
-#include <kernel_codegen/expressions.h>
+#include <lispb/kernel/expressions.h>
 
-#include <codegen/sexpr/source_span.h>
-#include <kernel_codegen/binary_operator.h>
-#include <kernel_codegen/constant_kind.h>
-#include <kernel_codegen/expression_id.h>
-#include <kernel_codegen/expression_kind.h>
-#include <kernel_codegen/indices.h>
 #include <lispb/indices.h>
+#include <lispb/kernel/binary_operator.h>
+#include <lispb/kernel/constant_kind.h>
+#include <lispb/kernel/expression_id.h>
+#include <lispb/kernel/expression_kind.h>
+#include <lispb/kernel/indices.h>
 #include <lispb/strings.h>
+#include <lispb/syntax/source_span.h>
 
 #include <cassert>
 #include <cstddef>
@@ -15,7 +15,7 @@
 #include <utility>
 #include <vector>
 
-namespace kernel_codegen::detail {
+namespace lispb::kernel {
 
 auto Expressions::operand(ExpressionId const id) const -> OperandId {
     assert(id.kind() == ExpressionKind::reference);
@@ -25,8 +25,7 @@ auto Expressions::integer(ExpressionId id) const -> lispb::SignedMagnitude {
     assert(id.kind() == ExpressionKind::integer);
     return integers_[id.index()];
 }
-auto Expressions::literal(lispb::SignedMagnitude number, lispb::codegen::sexpr::SourceSpan span)
-    -> ExpressionId {
+auto Expressions::literal(lispb::SignedMagnitude number, lispb::SourceSpan span) -> ExpressionId {
     auto const id{make_id(ExpressionKind::integer, integers_.size())};
     integers_.push_back(number);
     integer_spans_.push_back(span);
@@ -52,7 +51,7 @@ auto Expressions::right(ExpressionId const id) const -> ExpressionId {
     assert(id.kind() == ExpressionKind::binary);
     return binary_right_[id.index()];
 }
-auto Expressions::span(ExpressionId const id) const -> lispb::codegen::sexpr::SourceSpan {
+auto Expressions::span(ExpressionId const id) const -> lispb::SourceSpan {
     switch (id.kind()) {
         case ExpressionKind::reference:
             return reference_spans_[id.index()];
@@ -68,22 +67,19 @@ auto Expressions::span(ExpressionId const id) const -> lispb::codegen::sexpr::So
     std::unreachable();
 }
 
-auto Expressions::reference(OperandId const operand, lispb::codegen::sexpr::SourceSpan const span)
-    -> ExpressionId {
+auto Expressions::reference(OperandId const operand, lispb::SourceSpan const span) -> ExpressionId {
     auto const id{make_id(ExpressionKind::reference, reference_operands_.size())};
     reference_operands_.push_back(operand);
     reference_spans_.push_back(span);
     return id;
 }
-auto Expressions::literal(double const number, lispb::codegen::sexpr::SourceSpan const span)
-    -> ExpressionId {
+auto Expressions::literal(double const number, lispb::SourceSpan const span) -> ExpressionId {
     auto const id{make_id(ExpressionKind::literal, literal_numbers_.size())};
     literal_numbers_.push_back(number);
     literal_spans_.push_back(span);
     return id;
 }
-auto Expressions::constant(ConstantKind const kind, lispb::codegen::sexpr::SourceSpan const span)
-    -> ExpressionId {
+auto Expressions::constant(ConstantKind const kind, lispb::SourceSpan const span) -> ExpressionId {
     auto const id{make_id(ExpressionKind::constant, constant_kinds_.size())};
     constant_kinds_.push_back(kind);
     constant_spans_.push_back(span);
@@ -92,7 +88,7 @@ auto Expressions::constant(ConstantKind const kind, lispb::codegen::sexpr::Sourc
 auto Expressions::binary(BinaryOperator const operation,
                          ExpressionId const left,
                          ExpressionId const right,
-                         lispb::codegen::sexpr::SourceSpan const span) -> ExpressionId {
+                         lispb::SourceSpan const span) -> ExpressionId {
     auto const id{make_id(ExpressionKind::binary, binary_operators_.size())};
     binary_operators_.push_back(operation);
     binary_left_.push_back(left);

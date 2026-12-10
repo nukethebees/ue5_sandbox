@@ -1,9 +1,9 @@
-#include <codegen/ast/cpp_types.h>
+#include <lispb/cpp/cpp_types.h>
 
-#include <codegen/ast/cpp_type_dependency_range.h>
-#include <codegen/ast/indices.h>
-#include <codegen/ast/parameter_passing.h>
-#include <codegen/fixed_width_integer_types.h>
+#include <lispb/cpp/cpp_type_dependency_range.h>
+#include <lispb/cpp/indices.h>
+#include <lispb/cpp/parameter_passing.h>
+#include <lispb/fixed_width_integer_types.h>
 #include <lispb/indices.h>
 #include <lispb/strings.h>
 

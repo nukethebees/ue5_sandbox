@@ -1,72 +1,72 @@
 #include "test_utilities.h"
 #include "text_expectations.h"
 
-#include <codegen/ast/indices.h>
-#include <codegen/generated_file.h>
-#include <codegen/generator.h>
-#include <codegen/schema.h>
-#include <codegen/schema/child_occurrences.h>
-#include <codegen/schema/declaration_schema.h>
-#include <codegen/schema/declarations.h>
-#include <codegen/schema/enum_schemas.h>
-#include <codegen/schema/enumerator_schemas.h>
-#include <codegen/schema/facade_method_schemas.h>
-#include <codegen/schema/facade_schemas.h>
-#include <codegen/schema/fixed_point_rounding.h>
-#include <codegen/schema/fixed_point_schemas.h>
-#include <codegen/schema/floating_point_format.h>
-#include <codegen/schema/function_schemas.h>
-#include <codegen/schema/indices.h>
-#include <codegen/schema/integer_scalar_schemas.h>
-#include <codegen/schema/integer_varint_encoding.h>
-#include <codegen/schema/integer_varint_schemas.h>
-#include <codegen/schema/linear_quantized_schemas.h>
-#include <codegen/schema/manifest.h>
-#include <codegen/schema/mini_float_schemas.h>
-#include <codegen/schema/module_settings_store.h>
-#include <codegen/schema/native_enum_helper.h>
-#include <codegen/schema/normal_module_schemas.h>
-#include <codegen/schema/optional_presence_bit_schemas.h>
-#include <codegen/schema/optional_sentinel_schemas.h>
-#include <codegen/schema/packed_bit_order.h>
-#include <codegen/schema/packed_byte_order.h>
-#include <codegen/schema/packed_field_kind.h>
-#include <codegen/schema/packed_integer_value.h>
-#include <codegen/schema/packed_named_code_schemas.h>
-#include <codegen/schema/physical_type_form.h>
-#include <codegen/schema/quantization_clipping.h>
-#include <codegen/schema/record_comparison.h>
-#include <codegen/schema/record_schemas.h>
-#include <codegen/schema/registered_types.h>
-#include <codegen/schema/schema_range.h>
-#include <codegen/schema/semantic_relation_kind.h>
-#include <codegen/schema/semantic_relation_schemas.h>
-#include <codegen/schema/semantic_relation_unit.h>
-#include <codegen/schema/setting_control_kind.h>
-#include <codegen/schema/setting_control_schemas.h>
-#include <codegen/schema/setting_device.h>
-#include <codegen/schema/setting_schemas.h>
-#include <codegen/schema/settings_module_schemas.h>
-#include <codegen/schema/soa_mask_dimension_schemas.h>
-#include <codegen/schema/soa_member_schemas.h>
-#include <codegen/schema/soa_schemas.h>
-#include <codegen/schema/type_reference_kind.h>
-#include <codegen/schema/type_reference_role.h>
-#include <codegen/schema/type_reference_traversal.h>
-#include <codegen/schema/type_refs.h>
-#include <codegen/schema/type_registry.h>
-#include <codegen/schema/union_schemas.h>
-#include <codegen/sexpr/source_error.h>
-#include <codegen/source_loader.h>
 #include <lispb/compilation.h>
+#include <lispb/cpp/indices.h>
+#include <lispb/generated_file.h>
+#include <lispb/generator.h>
 #include <lispb/indices.h>
+#include <lispb/schema.h>
 #include <lispb/schema/child_occurrences.h>
+#include <lispb/schema/declarations/child_occurrences.h>
+#include <lispb/schema/declarations/declaration_schema.h>
+#include <lispb/schema/declarations/declarations.h>
+#include <lispb/schema/declarations/enum_schemas.h>
+#include <lispb/schema/declarations/enumerator_schemas.h>
+#include <lispb/schema/declarations/facade_method_schemas.h>
+#include <lispb/schema/declarations/facade_schemas.h>
+#include <lispb/schema/declarations/fixed_point_rounding.h>
+#include <lispb/schema/declarations/fixed_point_schemas.h>
+#include <lispb/schema/declarations/floating_point_format.h>
+#include <lispb/schema/declarations/function_schemas.h>
+#include <lispb/schema/declarations/indices.h>
+#include <lispb/schema/declarations/integer_scalar_schemas.h>
+#include <lispb/schema/declarations/integer_varint_encoding.h>
+#include <lispb/schema/declarations/integer_varint_schemas.h>
+#include <lispb/schema/declarations/linear_quantized_schemas.h>
+#include <lispb/schema/declarations/manifest.h>
+#include <lispb/schema/declarations/mini_float_schemas.h>
+#include <lispb/schema/declarations/module_settings_store.h>
+#include <lispb/schema/declarations/native_enum_helper.h>
+#include <lispb/schema/declarations/normal_module_schemas.h>
+#include <lispb/schema/declarations/optional_presence_bit_schemas.h>
+#include <lispb/schema/declarations/optional_sentinel_schemas.h>
+#include <lispb/schema/declarations/packed_bit_order.h>
+#include <lispb/schema/declarations/packed_byte_order.h>
+#include <lispb/schema/declarations/packed_field_kind.h>
+#include <lispb/schema/declarations/packed_integer_value.h>
+#include <lispb/schema/declarations/packed_named_code_schemas.h>
+#include <lispb/schema/declarations/physical_type_form.h>
+#include <lispb/schema/declarations/quantization_clipping.h>
+#include <lispb/schema/declarations/record_comparison.h>
+#include <lispb/schema/declarations/record_schemas.h>
+#include <lispb/schema/declarations/registered_types.h>
+#include <lispb/schema/declarations/schema_range.h>
+#include <lispb/schema/declarations/semantic_relation_kind.h>
+#include <lispb/schema/declarations/semantic_relation_schemas.h>
+#include <lispb/schema/declarations/semantic_relation_unit.h>
+#include <lispb/schema/declarations/setting_control_kind.h>
+#include <lispb/schema/declarations/setting_control_schemas.h>
+#include <lispb/schema/declarations/setting_device.h>
+#include <lispb/schema/declarations/setting_schemas.h>
+#include <lispb/schema/declarations/settings_module_schemas.h>
+#include <lispb/schema/declarations/soa_mask_dimension_schemas.h>
+#include <lispb/schema/declarations/soa_member_schemas.h>
+#include <lispb/schema/declarations/soa_schemas.h>
+#include <lispb/schema/declarations/type_reference_kind.h>
+#include <lispb/schema/declarations/type_reference_role.h>
+#include <lispb/schema/declarations/type_reference_traversal.h>
+#include <lispb/schema/declarations/type_refs.h>
+#include <lispb/schema/declarations/type_registry.h>
+#include <lispb/schema/declarations/union_schemas.h>
 #include <lispb/schema/external_types.h>
 #include <lispb/schema/integer_domain.h>
 #include <lispb/schema/integer_scalar_types.h>
 #include <lispb/schema/record_types.h>
 #include <lispb/schema/type_graph.h>
 #include <lispb/schema/type_origin.h>
+#include <lispb/source_loader.h>
+#include <lispb/syntax/source_error.h>
 
 #include <gtest/gtest.h>
 
@@ -559,7 +559,7 @@ class SourceLoaderInvalidDeclaration : public testing::TestWithParam<InvalidSour
 TEST_P(SourceLoaderInvalidDeclaration, RejectsInvalidSyntax) {
     CompilerTestContext ctx;
     auto const source{std::string{R"((schema test :header "Test.h" )"} + GetParam().source + ")"};
-    EXPECT_THROW(parse_test_manifest(ctx, source), sexpr::SourceError);
+    EXPECT_THROW(parse_test_manifest(ctx, source), lispb::SourceError);
 }
 
 INSTANTIATE_TEST_SUITE_P(
@@ -1121,7 +1121,7 @@ TEST_F(SourceLoaderTest, RejectsRemovedSoaBackend) {
     (member values array int32)))
 )");
 
-    EXPECT_THROW(files.load(), lispb::codegen::sexpr::SourceError);
+    EXPECT_THROW(files.load(), lispb::SourceError);
 }
 
 TEST_F(SourceLoaderTest, ReadsSoaFieldMaskMetadata) {
@@ -1861,7 +1861,7 @@ TEST_F(SourceLoaderTest, RejectsNonIntegerPackedFieldWidthWithSourceLocation) {
     (projections (cpp :storage uint8))))
 )");
 
-    auto const message{capture_exception_message<sexpr::SourceError>([&] { return files.load(); })};
+    auto const message{capture_exception_message<lispb::SourceError>([&] { return files.load(); })};
     ASSERT_TRUE(message) << "Expected manifest error";
     EXPECT_TRUE(message->contains("modules.lispb:6:31")) << *message;
     EXPECT_TRUE(message->contains("member bits must be an integer")) << *message;
@@ -1870,14 +1870,14 @@ TEST_F(SourceLoaderTest, RejectsNonIntegerPackedFieldWidthWithSourceLocation) {
 TEST_F(SourceLoaderTest, ReportsSourceLocationForUnknownProperties) {
     files.write_root("(umbrella-module all\n  :header \"All.h\"\n  :headers ()\n  :typo true)\n");
 
-    auto const message{capture_exception_message<sexpr::SourceError>([&] { return files.load(); })};
+    auto const message{capture_exception_message<lispb::SourceError>([&] { return files.load(); })};
     ASSERT_TRUE(message) << "Expected manifest error";
     expect_contains_all(*message, {"modules.lispb:4:3", "unknown property ':typo'"});
 }
 
 TEST_F(SourceLoaderTest, RejectsUnknownModuleDeclarations) {
     files.write_root("(mystery-module bad :header \"Bad.h\")");
-    EXPECT_THROW(files.load(), lispb::codegen::sexpr::SourceError);
+    EXPECT_THROW(files.load(), lispb::SourceError);
 }
 
 TEST_F(SourceLoaderTest, LoadsStructuredTypeReferencesAndFacadeStorage) {
@@ -2004,7 +2004,7 @@ TEST_F(SourceLoaderTest, AcceptsEmptyCppBodyAndRejectsWrongRawTag) {
   (struct FData
     (function wrong void :body #hlsl{return 0;}hlsl#)))
 )");
-    auto const message{capture_exception_message<sexpr::SourceError>([&] { return files.load(); })};
+    auto const message{capture_exception_message<lispb::SourceError>([&] { return files.load(); })};
     ASSERT_TRUE(message) << "Expected manifest error";
     expect_contains_all(*message,
                         {"body requires a #cpp raw literal; got #hlsl", "modules.lispb:5:32"});
@@ -2013,7 +2013,7 @@ TEST_F(SourceLoaderTest, AcceptsEmptyCppBodyAndRejectsWrongRawTag) {
 TEST_F(SourceLoaderTest, RejectsRawLiteralForOrdinaryTextField) {
     files.write_root("(umbrella-module all :header #cpp{Generated.h}cpp# :headers ())");
 
-    EXPECT_THROW(files.load(), lispb::codegen::sexpr::SourceError);
+    EXPECT_THROW(files.load(), lispb::SourceError);
 }
 
 TEST_F(SourceLoaderTest, LoadsSettingsControls) {
@@ -2126,7 +2126,7 @@ TEST_F(SourceLoaderTest, ReadOnlyViewFunctionRejectsMutableReceiver) {
     (member values array float)
     (view-function read float :const false :body #cpp{return 0;}cpp#)))
 )");
-    auto const message{capture_exception_message<sexpr::SourceError>([&] { return files.load(); })};
+    auto const message{capture_exception_message<lispb::SourceError>([&] { return files.load(); })};
     ASSERT_TRUE(message) << "Expected a const receiver diagnostic";
     EXPECT_TRUE(message->contains("view-function must be const"));
 }

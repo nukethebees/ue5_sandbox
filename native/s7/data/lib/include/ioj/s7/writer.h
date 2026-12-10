@@ -10,8 +10,8 @@
 #include <ioj/s7/source_format.h>
 #include <ioj/vector.h>
 
-#include <codegen/sexpr/form_builder.h>
-#include <codegen/sexpr/sexpr_renderer.h>
+#include <lispb/syntax/form_builder.h>
+#include <lispb/syntax/sexpr_renderer.h>
 
 #include <algorithm>
 #include <array>
@@ -22,8 +22,8 @@
 #include <vector>
 
 namespace ioj::s7 {
-using lispb::codegen::sexpr::Expr;
-using lispb::codegen::sexpr::SExprIR;
+using lispb::Expr;
+using lispb::SExprIR;
 
 template <typename T>
 struct TypeWriter;
@@ -44,7 +44,7 @@ auto equivalent(T const& value, T const& base) -> bool {
 
 class PropertyWriter {
   public:
-    PropertyWriter(SExprIR& ir, lispb::codegen::sexpr::FormBuilder& form)
+    PropertyWriter(SExprIR& ir, lispb::FormBuilder& form)
         : ir_{ir}
         , form_{form} {}
 
@@ -63,7 +63,7 @@ class PropertyWriter {
 
   private:
     SExprIR& ir_;
-    lispb::codegen::sexpr::FormBuilder& form_;
+    lispb::FormBuilder& form_;
 };
 
 template <typename T>
@@ -228,6 +228,6 @@ template <typename T>
 auto serialize(T const& value) -> std::string {
     SExprIR ir;
     auto const expression{write(ir, value)};
-    return lispb::codegen::sexpr::SExprRenderer{ir}.render(expression);
+    return lispb::SExprRenderer{ir}.render(expression);
 }
 }

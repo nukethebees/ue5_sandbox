@@ -1,16 +1,16 @@
-#include <codegen/ast/indices.h>
+#include <lispb/cpp/indices.h>
 #pragma once
 #include "lowering_context.h"
 
-#include <codegen/ast/cpp_ir.h>
-#include <codegen/ast/node_id.h>
-#include <codegen/schema/declaration_schema.h>
-#include <codegen/schema/function_schemas.h>
-#include <codegen/schema/module_settings_store.h>
-#include <codegen/schema/schema_initializer.h>
-#include <codegen/schema/schema_range.h>
-#include <codegen/schema/type_registry.h>
+#include <lispb/cpp/cpp_ir.h>
+#include <lispb/cpp/node_id.h>
 #include <lispb/indices.h>
+#include <lispb/schema/declarations/declaration_schema.h>
+#include <lispb/schema/declarations/function_schemas.h>
+#include <lispb/schema/declarations/module_settings_store.h>
+#include <lispb/schema/declarations/schema_initializer.h>
+#include <lispb/schema/declarations/schema_range.h>
+#include <lispb/schema/declarations/type_registry.h>
 
 #include <optional>
 #include <span>

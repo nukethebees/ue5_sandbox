@@ -1,4 +1,4 @@
-#include <codegen/schema/umbrella_module_schemas.h>
+#include <lispb/schema/declarations/umbrella_module_schemas.h>
 
 #include "schema_columns.h"
 

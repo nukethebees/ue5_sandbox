@@ -1,4 +1,4 @@
-#include <codegen/schema/setting_category_schemas.h>
+#include <lispb/schema/declarations/setting_category_schemas.h>
 
 #include "schema_columns.h"
 

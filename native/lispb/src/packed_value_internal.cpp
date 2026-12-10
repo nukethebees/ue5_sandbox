@@ -1,8 +1,8 @@
 #include "packed_value_internal.h"
 
-#include <codegen/fixed_width_integer_types.h>
-#include <codegen/schema/declarations.h>
-#include <codegen/schema/type_refs.h>
+#include <lispb/fixed_width_integer_types.h>
+#include <lispb/schema/declarations/declarations.h>
+#include <lispb/schema/declarations/type_refs.h>
 #include <lispb/schema/integer_domain.h>
 #include <lispb/schema/resolved_occurrences.h>
 #include <lispb/schema/type_graph.h>

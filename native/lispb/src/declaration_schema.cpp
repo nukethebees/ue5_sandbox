@@ -1,10 +1,10 @@
-#include <codegen/schema/declaration_schema.h>
+#include <lispb/schema/declarations/declaration_schema.h>
 
 #include <ioj/ascii.h>
 
-#include <codegen/schema/declaration_kind.h>
-#include <codegen/schema/declarations.h>
-#include <codegen/schema/layout_kind.h>
+#include <lispb/schema/declarations/declaration_kind.h>
+#include <lispb/schema/declarations/declarations.h>
+#include <lispb/schema/declarations/layout_kind.h>
 #include <lispb/strings.h>
 
 #include <cctype>

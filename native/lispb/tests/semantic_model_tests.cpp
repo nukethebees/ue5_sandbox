@@ -1,30 +1,29 @@
 #include "test_utilities.h"
 
-#include <codegen/ast/indices.h>
-#include <codegen/schema.h>
-#include <codegen/schema/child_occurrences.h>
-#include <codegen/schema/declaration_handle.h>
-#include <codegen/schema/enum_schemas.h>
-#include <codegen/schema/enumerator_schemas.h>
-#include <codegen/schema/fixed_point_rounding.h>
-#include <codegen/schema/indices.h>
-#include <codegen/schema/manifest.h>
-#include <codegen/schema/module_handle.h>
-#include <codegen/schema/normal_module_schemas.h>
-#include <codegen/schema/packed_bit_order.h>
-#include <codegen/schema/packed_field_kind.h>
-#include <codegen/schema/packed_integer_value.h>
-#include <codegen/schema/packed_named_code_schemas.h>
-#include <codegen/schema/physical_type_form.h>
-#include <codegen/schema/record_schemas.h>
-#include <codegen/schema/type_refs.h>
-#include <codegen/source_loader.h>
 #include <lispb/compiler.h>
 #include <lispb/compiler_storage.h>
+#include <lispb/cpp/indices.h>
 #include <lispb/indices.h>
 #include <lispb/project.h>
 #include <lispb/project_loader.h>
+#include <lispb/schema.h>
 #include <lispb/schema/child_occurrences.h>
+#include <lispb/schema/declarations/child_occurrences.h>
+#include <lispb/schema/declarations/declaration_handle.h>
+#include <lispb/schema/declarations/enum_schemas.h>
+#include <lispb/schema/declarations/enumerator_schemas.h>
+#include <lispb/schema/declarations/fixed_point_rounding.h>
+#include <lispb/schema/declarations/indices.h>
+#include <lispb/schema/declarations/manifest.h>
+#include <lispb/schema/declarations/module_handle.h>
+#include <lispb/schema/declarations/normal_module_schemas.h>
+#include <lispb/schema/declarations/packed_bit_order.h>
+#include <lispb/schema/declarations/packed_field_kind.h>
+#include <lispb/schema/declarations/packed_integer_value.h>
+#include <lispb/schema/declarations/packed_named_code_schemas.h>
+#include <lispb/schema/declarations/physical_type_form.h>
+#include <lispb/schema/declarations/record_schemas.h>
+#include <lispb/schema/declarations/type_refs.h>
 #include <lispb/schema/enum_domains.h>
 #include <lispb/schema/enum_signedness.h>
 #include <lispb/schema/enum_types.h>
@@ -42,6 +41,7 @@
 #include <lispb/schema/type_graph.h>
 #include <lispb/schema/type_origin.h>
 #include <lispb/schema/union_types.h>
+#include <lispb/source_loader.h>
 
 #include <gtest/gtest.h>
 

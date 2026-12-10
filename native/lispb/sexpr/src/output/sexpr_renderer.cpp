@@ -1,10 +1,10 @@
-#include <codegen/sexpr/sexpr_renderer.h>
+#include <lispb/syntax/sexpr_renderer.h>
 
-#include <codegen/sexpr/sexpr_ir.h>
+#include <lispb/syntax/sexpr_ir.h>
 
 #include <utility>
 
-namespace lispb::codegen::sexpr {
+namespace lispb {
 
 auto SExprRenderer::render(Expr value) const -> std::string {
     std::string result;

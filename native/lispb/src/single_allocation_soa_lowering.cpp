@@ -3,13 +3,13 @@
 #include "single_allocation_soa_emission.h"
 #include "single_allocation_soa_model.h"
 
-#include <codegen/ast/cpp_ir_builder.h>
-#include <codegen/ast/cpp_types.h>
-#include <codegen/ast/node_list_builder.h>
-#include <codegen/schema/declaration_schema.h>
-#include <codegen/schema/declarations.h>
-#include <codegen/schema/soa_schemas.h>
+#include <lispb/cpp/cpp_ir_builder.h>
+#include <lispb/cpp/cpp_types.h>
+#include <lispb/cpp/node_list_builder.h>
 #include <lispb/indices.h>
+#include <lispb/schema/declarations/declaration_schema.h>
+#include <lispb/schema/declarations/declarations.h>
+#include <lispb/schema/declarations/soa_schemas.h>
 #include <lispb/strings.h>
 
 #include <format>

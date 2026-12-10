@@ -1,6 +1,6 @@
-#include <codegen/ast/cpp_files.h>
+#include <lispb/cpp/cpp_files.h>
 
-#include <codegen/ast/ir/range_storage.h>
+#include <lispb/cpp/ir/range_storage.h>
 
 #include <cassert>
 #include <cstdint>

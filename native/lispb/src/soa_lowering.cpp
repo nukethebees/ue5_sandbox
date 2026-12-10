@@ -7,19 +7,19 @@
 #include "single_allocation_soa_model.h"
 #include "soa_internal.h"
 
-#include <codegen/ast/cpp_ir_builder.h>
-#include <codegen/ast/cpp_types.h>
-#include <codegen/ast/function_body_layout.h>
-#include <codegen/ast/function_definition.h>
-#include <codegen/ast/indices.h>
-#include <codegen/ast/node_list_builder.h>
-#include <codegen/ast/nodes.h>
-#include <codegen/schema/declaration_schema.h>
-#include <codegen/schema/declarations.h>
-#include <codegen/schema/indices.h>
-#include <codegen/schema/soa_mask_dimension_schemas.h>
-#include <codegen/schema/soa_member_schemas.h>
-#include <codegen/schema/soa_schemas.h>
+#include <lispb/cpp/cpp_ir_builder.h>
+#include <lispb/cpp/cpp_types.h>
+#include <lispb/cpp/function_body_layout.h>
+#include <lispb/cpp/function_definition.h>
+#include <lispb/cpp/indices.h>
+#include <lispb/cpp/node_list_builder.h>
+#include <lispb/cpp/nodes.h>
+#include <lispb/schema/declarations/declaration_schema.h>
+#include <lispb/schema/declarations/declarations.h>
+#include <lispb/schema/declarations/indices.h>
+#include <lispb/schema/declarations/soa_mask_dimension_schemas.h>
+#include <lispb/schema/declarations/soa_member_schemas.h>
+#include <lispb/schema/declarations/soa_schemas.h>
 #include <lispb/schema/type_graph.h>
 #include <lispb/strings.h>
 

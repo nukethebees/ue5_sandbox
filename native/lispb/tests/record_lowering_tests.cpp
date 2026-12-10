@@ -2,17 +2,17 @@
 #include "test_utilities.h"
 #include "text_expectations.h"
 
-#include <codegen/ast/cpp_types.h>
-#include <codegen/ast/indices.h>
-#include <codegen/generator.h>
-#include <codegen/schema.h>
-#include <codegen/schema/declarations.h>
-#include <codegen/schema/schema_version.h>
-#include <codegen/sexpr/source_error.h>
 #include <lispb/compiler_storage.h>
+#include <lispb/cpp/cpp_types.h>
+#include <lispb/cpp/indices.h>
+#include <lispb/generator.h>
 #include <lispb/indices.h>
+#include <lispb/schema.h>
+#include <lispb/schema/declarations/declarations.h>
+#include <lispb/schema/declarations/schema_version.h>
 #include <lispb/schema/type_graph.h>
 #include <lispb/strings.h>
+#include <lispb/syntax/source_error.h>
 
 #include <gtest/gtest.h>
 
@@ -155,7 +155,7 @@ TEST_P(RemovedRecordOption, RejectsRemovedOverrideGenerationOption) {
     CompilerTestContext ctx;
     EXPECT_THROW(static_cast<void>(parse_test_manifest(
                      ctx, std::format("(schema records :header Records.h {})", GetParam()))),
-                 sexpr::SourceError);
+                 lispb::SourceError);
 }
 
 INSTANTIATE_TEST_SUITE_P(

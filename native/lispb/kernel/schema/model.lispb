@@ -2,7 +2,7 @@
 
 (schema constant_kind
   :header "constant_kind.h"
-  :namespace kernel_codegen::detail
+  :namespace lispb::kernel
   (enum ConstantKind std::uint8_t
     :native-api true
     :helpers (to-serialized-string try-parse-serialized)
@@ -14,7 +14,7 @@
 
 (schema binary_operator
   :header "binary_operator.h"
-  :namespace kernel_codegen::detail
+  :namespace lispb::kernel
   (enum BinaryOperator std::uint8_t
     :native-api true
     :helpers (to-serialized-string try-parse-serialized)
@@ -27,7 +27,7 @@
 
 (schema storage_kind
   :header "storage_kind.h"
-  :namespace kernel_codegen::detail
+  :namespace lispb::kernel
   (enum StorageKind std::uint8_t
     :native-api true
     :helpers (to-serialized-string try-parse-serialized)
@@ -38,7 +38,7 @@
 
 (schema variant_kind
   :header "variant_kind.h"
-  :namespace kernel_codegen::detail
+  :namespace lispb::kernel
   (enum VariantKind std::uint8_t
     :native-api true
     :helpers (to-serialized-string try-parse-serialized)
@@ -49,7 +49,7 @@
 
 (schema operation_kind
   :header "operation_kind.h"
-  :namespace kernel_codegen::detail
+  :namespace lispb::kernel
   (enum OperationKind std::uint8_t
     :native-api true
     :helpers (to-serialized-string try-parse-serialized)
@@ -60,7 +60,7 @@
 
 (schema aliasing
   :header "aliasing.h"
-  :namespace kernel_codegen::detail
+  :namespace lispb::kernel
   (enum Aliasing std::uint8_t
     :native-api true
     :helpers (to-serialized-string try-parse-serialized)
@@ -71,7 +71,7 @@
 
 (schema scalar_type
   :header "scalar_type.h"
-  :namespace kernel_codegen::detail
+  :namespace lispb::kernel
   (enum ScalarType std::uint8_t
     :native-api true
     :helpers (to-serialized-string try-parse-serialized)
@@ -84,7 +84,7 @@
 
 (schema operation_field
   :header "operation_field.h"
-  :namespace kernel_codegen::detail
+  :namespace lispb::kernel
   (enum OperationField std::uint8_t
     :native-api true
     :helpers (to-serialized-string try-parse-serialized)
@@ -101,7 +101,7 @@
 
 (schema emission_field
   :header "emission_field.h"
-  :namespace kernel_codegen::detail
+  :namespace lispb::kernel
   (enum EmissionField std::uint8_t
     :native-api true
     :helpers (to-serialized-string try-parse-serialized)

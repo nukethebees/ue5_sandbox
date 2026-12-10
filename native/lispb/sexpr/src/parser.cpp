@@ -1,10 +1,10 @@
-#include <codegen/sexpr/parser.h>
+#include <lispb/syntax/parser.h>
 
-#include <codegen/sexpr/evaluator.h>
-#include <codegen/sexpr/sources.h>
-#include <codegen/sexpr/syntax.h>
 #include <lispb/diagnostics.h>
 #include <lispb/strings.h>
+#include <lispb/syntax/evaluator.h>
+#include <lispb/syntax/sources.h>
+#include <lispb/syntax/syntax.h>
 #include <lispb/token_kind.h>
 
 #include <algorithm>
@@ -16,7 +16,7 @@
 #include <string>
 #include <system_error>
 
-namespace lispb::codegen::sexpr {
+namespace lispb {
 
 auto Parser::macro_definition(FormId form) const -> MacroDefinition {
     if (syntax_.children(form).size() != 4 || !syntax_.is_bare(syntax_.child(form, 1)) ||
