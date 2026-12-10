@@ -156,14 +156,42 @@ auto Syntax::store_literal(SignedMagnitude value) -> std::uint32_t {
     integer_literals_.push_back(value);
     return index;
 }
+void Syntax::store_alternate_decimal(TokenId id, double value) {
+    alternate_decimals_.emplace(id.value, value);
+}
+auto Syntax::decimal_value(FormId id) const -> std::optional<double> {
+    auto const word{spelling(id)};
+    switch (kind(id)) {
+        case TokenKind::single:
+            return literal_single(id);
+        case TokenKind::floating:
+            return literal_double(id);
+        case TokenKind::integer:
+            if (word.decimal_integer() || is_computed_number(id)) {
+                auto const value{literal_integer(id)};
+                auto magnitude{static_cast<double>(value.magnitude)};
+                return value.negative || word.minus_sign() ? -magnitude : magnitude;
+            }
+            break;
+        case TokenKind::invalid_number:
+            break;
+        default:
+            return std::nullopt;
+    }
+    auto const found{alternate_decimals_.find(token(id).value)};
+    if (found != alternate_decimals_.end()) {
+        return found->second;
+    }
+    return std::nullopt;
+}
 auto Syntax::add_token(TokenKind const kind,
                        lispb::StringId const text,
                        SourceSpan const span,
                        lispb::StringId const tag,
                        std::uint32_t const payload,
-                       bool macro_name) -> TokenId {
+                       WordSpelling spelling) -> TokenId {
     auto const id{TokenId{token_count()}};
-    macro_names_.push_back(macro_name);
+    spellings_.push_back(spelling);
     token_payloads_.push_back(payload);
     token_kinds_.push_back(kind);
     token_texts_.push_back(text);
@@ -208,7 +236,8 @@ void Syntax::clear() {
     integer_literals_.clear();
     single_literals_.clear();
     double_literals_.clear();
-    macro_names_.assign(1, 0);
+    spellings_.assign(1, {});
+    alternate_decimals_.clear();
     token_payloads_.assign(1, 0);
     token_kinds_.assign(1, TokenKind::end);
     token_texts_.assign(1, {});

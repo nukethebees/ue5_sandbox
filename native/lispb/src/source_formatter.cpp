@@ -12,12 +12,12 @@
 
 #include <algorithm>
 #include <cctype>
-#include <charconv>
 #include <cstdio>
 #include <filesystem>
 #include <format>
 #include <fstream>
 #include <iterator>
+#include <limits>
 #include <print>
 #include <stdexcept>
 #include <string>
@@ -81,13 +81,12 @@ auto configuration() -> Config {
     fields.validate({"line-length", "indent-width"});
     auto number = [&](View name, unsigned& result) {
         if (auto const id{fields.optional(name)}) {
-            auto const value{doc.syntax.text(*id)};
-            auto const [end,
-                        error]{std::from_chars(value.data(), value.data() + value.size(), result)};
-            if (!doc.syntax.is_bare(*id) || error != std::errc{} ||
-                end != value.data() + value.size() || result == 0) {
+            auto const value{doc.syntax.decimal_value(*id)};
+            if (!doc.syntax.spelling(*id).unsigned_digits() || !value || *value == 0 ||
+                *value > std::numeric_limits<unsigned>::max()) {
                 parser.fail(*id, "expected a positive integer");
             }
+            result = static_cast<unsigned>(*value);
         }
     };
     number("line-length", config.width);

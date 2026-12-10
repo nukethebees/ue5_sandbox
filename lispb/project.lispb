@@ -50,7 +50,7 @@
     :output-root (project-path "native/lispb/include/lispb/slate"))
 
   (module project-schema "native/lispb/schema/project.lispb"
-    :imports (serialized-values)
+    :imports (packed-flags serialized-values)
     :types compiler-types
     :output-root (project-path "native/lispb/include/lispb"))
 

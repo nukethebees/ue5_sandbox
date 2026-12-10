@@ -7,12 +7,14 @@
 #include <lispb/syntax/indices.h>
 #include <lispb/syntax/source_span.h>
 #include <lispb/token_kind.h>
+#include <lispb/word_spelling.h>
 
 #include <cstddef>
 #include <cstdint>
 #include <optional>
 #include <span>
 #include <string_view>
+#include <unordered_map>
 #include <vector>
 namespace lispb {
 class Strings;
@@ -39,9 +41,12 @@ class Syntax {
         auto const items{children(id)};
         return items.empty() ? std::nullopt : keyword(items.front());
     }
-    [[nodiscard]] auto is_macro_name(FormId id) const -> bool {
-        return macro_names_[token(id).value] != 0;
+    [[nodiscard]] auto is_macro_name(FormId id) const -> bool { return spelling(id).macro_name(); }
+    [[nodiscard]] auto spelling(FormId id) const -> WordSpelling {
+        return spellings_[token(id).value];
     }
+    [[nodiscard]] auto decimal_value(FormId id) const -> std::optional<double>;
+    void store_alternate_decimal(TokenId token, double value);
     [[nodiscard]] auto has_evaluation_head(FormId id) const -> bool {
         auto word{head_keyword(id)};
         return word && is_evaluation_form(*word);
@@ -104,7 +109,7 @@ class Syntax {
                                  SourceSpan span,
                                  StringId tag = {},
                                  std::uint32_t payload = {},
-                                 bool macro_name = false) -> TokenId;
+                                 WordSpelling spelling = {}) -> TokenId;
     [[nodiscard]] auto fresh_symbol(SourceSpan span) -> FormId;
     [[nodiscard]] auto add_leaf(TokenId token, ExpansionId expansion = {}) -> FormId;
     [[nodiscard]] auto add_list(TokenId token, std::span<FormId const> children, SourceSpan closing)
@@ -123,7 +128,8 @@ class Syntax {
     std::vector<float> single_literals_;
     std::vector<double> double_literals_;
     std::vector<std::uint32_t> token_payloads_;
-    std::vector<std::uint8_t> macro_names_;
+    std::vector<WordSpelling> spellings_;
+    std::unordered_map<std::uint32_t, double> alternate_decimals_;
     std::vector<TokenKind> token_kinds_;
     std::vector<StringId> token_texts_;
     std::vector<SourceSpan> token_spans_;

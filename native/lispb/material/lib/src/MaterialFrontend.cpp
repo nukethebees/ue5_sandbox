@@ -37,7 +37,6 @@
 #include <algorithm>
 #include <array>
 #include <cassert>
-#include <charconv>
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
@@ -50,7 +49,6 @@
 #include <span>
 #include <string>
 #include <string_view>
-#include <system_error>
 #include <unordered_map>
 #include <utility>
 #include <vector>
@@ -84,39 +82,14 @@ auto evaluated_number(lispb::Syntax& syntax, FormId form) -> std::optional<doubl
     return evaluator.floating(id);
 }
 auto parse_number(lispb::Syntax& syntax, FormId form) -> std::optional<double> {
-    auto& evaluator{syntax.evaluator()};
-    if (syntax.is_computed_number(form)) {
-        switch (syntax.kind(form)) {
-            case TokenKind::integer: {
-                auto value{syntax.literal_integer(form)};
-                auto magnitude{static_cast<double>(value.magnitude)};
-                return value.negative ? -magnitude : magnitude;
-            }
-            case TokenKind::single:
-                return syntax.literal_single(form);
-            case TokenKind::floating:
-                return syntax.literal_double(form);
-            default:
-                return std::nullopt;
-        }
+    auto const word{syntax.spelling(form)};
+    if (word.single_suffix() && syntax.kind(form) == TokenKind::invalid_number) {
+        return syntax.evaluator().single(syntax.evaluator().evaluate(form));
     }
-    if (!syntax.is_bare(form)) {
+    if (word.plus_sign() && !word.single_suffix()) {
         return std::nullopt;
     }
-    auto const text{syntax.text(form)};
-    if (!text.empty() && text.ends_with('f') && text.contains('.') &&
-        (text.front() == '+' || text.front() == '-' || text.front() == '.' ||
-         (text.front() >= '0' && text.front() <= '9'))) {
-        return evaluator.single(evaluator.evaluate(form));
-    }
-    double value{};
-    auto const* const begin{syntax.text(form).data()};
-    auto const* const end{begin + syntax.text(form).size()};
-    auto const [position, error]{std::from_chars(begin, end, value)};
-    if (error != std::errc{} || position != end || !std::isfinite(value)) {
-        return std::nullopt;
-    }
-    return value;
+    return syntax.decimal_value(form);
 }
 
 class Analyzer {
@@ -367,18 +340,17 @@ class Analyzer {
     }
 
     auto parse_boolean_setting(FormId const form, std::string_view const name) -> bool {
-        auto const value{setting_value(form, name)};
-        if (!value) {
+        auto const items{syntax_.children(form)};
+        if (items.size() != 2) {
+            fail(syntax_.token_span(form), std::format("{} requires one value", name));
             return false;
         }
-        if (*value == "true") {
-            return true;
+        auto const value{items[1]};
+        if (syntax_.kind(value) != TokenKind::boolean) {
+            fail(syntax_.token_span(value), std::format("{} requires 'true' or 'false'", name));
+            return false;
         }
-        if (*value != "false") {
-            fail(syntax_.token_span(syntax_.children(form)[1]),
-                 std::format("{} requires 'true' or 'false'", name));
-        }
-        return false;
+        return syntax_.payload(value) != 0;
     }
 
     void parse_usage(FormId const form) {

@@ -18,6 +18,7 @@
 #include <cmath>
 #include <cstdint>
 #include <format>
+#include <optional>
 #include <string>
 #include <string_view>
 
@@ -174,9 +175,14 @@ class Lexer {
     void emit_word(StringId text, std::uint32_t begin) {
         auto const spelling{syntax_.strings().view(text)};
         auto const keyword{try_parse_serialized_language_keyword(spelling)};
-        auto const macro_name{!keyword && is_name(spelling)};
+        WordSpelling word{};
+        word.set_macro_name(!keyword && is_name(spelling));
+        std::optional<double> alternate_decimal;
         auto literal = [&](TokenKind kind, std::uint32_t payload) {
-            static_cast<void>(syntax_.add_token(kind, text, span(begin), {}, payload, macro_name));
+            auto id{syntax_.add_token(kind, text, span(begin), {}, payload, word)};
+            if (alternate_decimal) {
+                syntax_.store_alternate_decimal(id, *alternate_decimal);
+            }
         };
         if (keyword) {
             return literal(TokenKind::keyword, static_cast<std::uint32_t>(*keyword));
@@ -193,11 +199,18 @@ class Lexer {
               digits.front() == '+' || digits.front() == '.')) {
             return literal(TokenKind::symbol, 0);
         }
-        auto negative = digits.starts_with('-');
+        word.set_minus_sign(digits.starts_with('-'));
+        word.set_plus_sign(digits.starts_with('+'));
+        auto const negative{word.minus_sign()};
         if (negative || digits.starts_with('+')) {
             digits.remove_prefix(1);
         }
-        if (digits.contains('.') && digits.ends_with('f')) {
+        word.set_starts_number(
+            !digits.empty() &&
+            (digits.front() == '.' || (digits.front() >= '0' && digits.front() <= '9')));
+        word.set_single_suffix(digits.contains('.') && digits.ends_with('f'));
+        word.set_decimal_exponent(digits.find_first_of("eE") != digits.npos);
+        if (word.single_suffix()) {
             digits.remove_suffix(1);
             float n{};
             auto const [end,
@@ -217,6 +230,7 @@ class Lexer {
             }
             return literal(TokenKind::floating, syntax_.store_literal(negative ? -n : n));
         }
+        auto const decimal_digits{digits};
         int base{10};
         if (digits.starts_with("0x") || digits.starts_with("0X")) {
             base = 16;
@@ -227,6 +241,19 @@ class Lexer {
         std::uint64_t magnitude{};
         auto [end, ec] =
             std::from_chars(digits.data(), digits.data() + digits.size(), magnitude, base);
+        auto const complete{ec == std::errc{} && end == digits.data() + digits.size()};
+        word.set_decimal_integer(complete && (base == 10 || decimal_digits == "0"));
+        word.set_unsigned_digits(
+            !word.minus_sign() && !word.plus_sign() && !decimal_digits.empty() &&
+            decimal_digits.find_first_not_of("0123456789") == decimal_digits.npos);
+        if (!word.decimal_integer() && base != 16 && word.starts_number()) {
+            double decimal{};
+            auto const limit{decimal_digits.data() + decimal_digits.size()};
+            auto const [position, error]{std::from_chars(decimal_digits.data(), limit, decimal)};
+            if (position == limit && error == std::errc{} && std::isfinite(decimal)) {
+                alternate_decimal = negative ? -decimal : decimal;
+            }
+        }
         if (ec == std::errc::result_out_of_range) {
             return invalid("integer literal out of range");
         }

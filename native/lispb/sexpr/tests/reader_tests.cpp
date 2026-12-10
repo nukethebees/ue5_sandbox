@@ -15,6 +15,7 @@
 
 #include <gtest/gtest.h>
 
+#include <cmath>
 #include <string>
 #include <string_view>
 
@@ -53,6 +54,25 @@ TEST(Lexer, RecordsTypedLiteralsAndReservedWords) {
     EXPECT_EQ(syntax.literal_double(forms[5]), 1.5);
     EXPECT_EQ(syntax.kind(forms[6]), TokenKind::boolean);
     EXPECT_EQ(syntax.kind(forms[7]), TokenKind::invalid_number);
+}
+
+TEST(Lexer, RetainsContextualDecimalValuesAlongsideLispIntegers) {
+    Fixture fixture;
+    auto& syntax{fixture.syntax};
+    auto forms{fixture.read("numbers", "010 09 +1e2 -0 0x10 18446744073709551616")};
+    EXPECT_EQ(syntax.literal_integer(forms[0]).magnitude, 8u);
+    EXPECT_EQ(syntax.decimal_value(forms[0]), 10.);
+    EXPECT_TRUE(syntax.spelling(forms[0]).unsigned_digits());
+    EXPECT_FALSE(syntax.spelling(forms[0]).decimal_integer());
+    EXPECT_EQ(syntax.kind(forms[1]), TokenKind::invalid_number);
+    EXPECT_EQ(syntax.decimal_value(forms[1]), 9.);
+    EXPECT_TRUE(syntax.spelling(forms[2]).plus_sign());
+    EXPECT_TRUE(syntax.spelling(forms[2]).decimal_exponent());
+    EXPECT_EQ(syntax.decimal_value(forms[2]), 100.);
+    ASSERT_TRUE(syntax.decimal_value(forms[3]));
+    EXPECT_TRUE(std::signbit(*syntax.decimal_value(forms[3])));
+    EXPECT_FALSE(syntax.decimal_value(forms[4]));
+    EXPECT_EQ(syntax.decimal_value(forms[5]), 0x1p64);
 }
 
 TEST(SemanticEvaluation, PreservesBooleanAndStringValues) {

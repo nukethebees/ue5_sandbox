@@ -6,3 +6,4 @@ project_tables.h	project-schema project_tables	project-schema
 schema/type_definition_kind.h	project-schema type_definition_kind	project-schema
 token_kind.h	project-schema lexical_token_kind	project-schema
 value_id.h	project-schema evaluation_value	project-schema
+word_spelling.h	project-schema word_spelling	project-schema

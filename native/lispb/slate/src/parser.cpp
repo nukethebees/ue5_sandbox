@@ -71,13 +71,6 @@ auto is_qualified_identifier(std::string_view text) -> bool {
     }
 }
 
-auto starts_number(std::string_view text) -> bool {
-    if (text.starts_with('+') || text.starts_with('-')) {
-        text.remove_prefix(1);
-    }
-    return !text.empty() && (text.front() == '.' || (text.front() >= '0' && text.front() <= '9'));
-}
-
 auto child_id(ChildKind const kind, std::size_t const index) -> ChildId {
     assert(index < 0x01000000u);
     return {static_cast<std::uint32_t>(kind) << 24 | static_cast<std::uint32_t>(index)};
@@ -443,10 +436,10 @@ class Parser {
             return plain_value(kind, name);
         }
         atom(form, "expected number, boolean, text, or symbol");
-        if (syntax_.text(token) == "true" || syntax_.text(token) == "false") {
+        if (syntax_.kind(token) == TokenKind::boolean) {
             return evaluated_value(token);
         }
-        if (starts_number(syntax_.text(token))) {
+        if (syntax_.spelling(token).starts_number()) {
             return evaluated_value(token);
         }
         if (is_identifier(syntax_.text(token)) &&
@@ -471,14 +464,14 @@ class Parser {
                     continue;
                 }
                 auto const token{atom(item, "expected padding value")};
-                if (!lisp_value(token) && !starts_number(syntax_.text(token))) {
+                if (!lisp_value(token) && !syntax_.spelling(token).starts_number()) {
                     fail(syntax_.token_span(token), "expected padding value");
                 }
                 document_.margin_values.push_back(float_property(token));
             }
         } else {
             auto const token{atom(form, "expected padding value or let binding")};
-            if (starts_number(syntax_.text(token))) {
+            if (syntax_.spelling(token).starts_number()) {
                 document_.margin_values.push_back(float_property(token));
             } else {
                 if (!is_identifier(syntax_.text(token))) {

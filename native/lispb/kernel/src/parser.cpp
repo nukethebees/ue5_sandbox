@@ -25,7 +25,6 @@
 
 #include <algorithm>
 #include <cctype>
-#include <charconv>
 #include <cmath>
 #include <compare>
 #include <cstddef>
@@ -38,7 +37,6 @@
 #include <set>
 #include <string>
 #include <string_view>
-#include <system_error>
 #include <utility>
 #include <vector>
 
@@ -61,23 +59,6 @@ struct VariantShape {
 #ifdef IOJ_NATIVE_POLICY_ACTIVE
 #pragma clang diagnostic pop
 #endif
-
-auto parse_decimal_literal(std::string_view source) -> std::optional<double> {
-    if (source.starts_with('+')) {
-        source.remove_prefix(1);
-        if (source.starts_with('-')) {
-            return std::nullopt;
-        }
-    }
-
-    double value{};
-    auto const end{source.data() + source.size()};
-    auto const [position, error]{std::from_chars(source.data(), end, value)};
-    if (error != std::errc{} || position != end || !std::isfinite(value)) {
-        return std::nullopt;
-    }
-    return value;
-}
 
 class Parser {
   public:
@@ -264,29 +245,18 @@ class Parser {
                 used_operands[index] = true;
                 return expressions.reference(*found, syntax_.token_span(form));
             }
-            if (value.find_first_of(".eE") == std::string_view::npos) {
-                std::string_view digits{value};
-                auto const negative{digits.starts_with('-')};
-                if (negative || digits.starts_with('+')) {
-                    digits.remove_prefix(1);
-                }
-                std::uint64_t magnitude{};
-                auto const [end, error]{
-                    std::from_chars(digits.data(), digits.data() + digits.size(), magnitude)};
-                if (digits.empty() || (digits.size() > 1 && digits.front() == '0') ||
-                    error != std::errc{} || end != digits.data() + digits.size()) {
-                    fail(syntax_.span(form), "expected a finite decimal literal");
-                }
-                return expressions.literal(lispb::SignedMagnitude::from_parts(negative, magnitude),
-                                           syntax_.span(form));
+            auto const word{syntax_.spelling(form)};
+            if (word.decimal_integer()) {
+                return expressions.literal(syntax_.literal_integer(form), syntax_.span(form));
             }
-
-            if (value.ends_with('f') && value.contains('.')) {
-                return expressions.literal(
-                    static_cast<double>(evaluator.single(evaluator.evaluate(form))),
-                    syntax_.span(form));
+            if (word.single_suffix() && syntax_.kind(form) == TokenKind::invalid_number) {
+                static_cast<void>(evaluator.evaluate(form));
             }
-            auto const literal{parse_decimal_literal(value)};
+            if (syntax_.kind(form) != TokenKind::floating &&
+                syntax_.kind(form) != TokenKind::single && !word.decimal_exponent()) {
+                fail(syntax_.span(form), "expected a finite decimal literal");
+            }
+            auto const literal{syntax_.decimal_value(form)};
             if (!literal) {
                 fail(syntax_.token_span(form),
                      std::format("expected operand reference or finite decimal literal, got '{}'",
