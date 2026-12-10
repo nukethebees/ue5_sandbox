@@ -41,9 +41,5 @@
   (enum SlotOption std::uint8_t
     :native-api true
     :helpers (to-serialized-string try-parse-serialized)
-    (serialized-values
-      (weight "weight")
-      (padding "padding")
-      (halign "halign")
-      (valign "valign"))
+    (serialized-values (weight "weight") (padding "padding") (halign "halign") (valign "valign"))
     (projections (cpp))))

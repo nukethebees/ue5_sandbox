@@ -6,10 +6,7 @@
   (enum ConstantKind std::uint8_t
     :native-api true
     :helpers (to-serialized-string try-parse-serialized)
-    (serialized-values
-      (nan "nan")
-      (infinity "infinity")
-      (negative_infinity "negative-infinity"))
+    (serialized-values (nan "nan") (infinity "infinity") (negative_infinity "negative-infinity"))
     (projections (cpp))))
 
 (schema binary_operator
@@ -18,11 +15,7 @@
   (enum BinaryOperator std::uint8_t
     :native-api true
     :helpers (to-serialized-string try-parse-serialized)
-    (serialized-values
-      (add "+")
-      (subtract "-")
-      (multiply "*")
-      (divide "/"))
+    (serialized-values (add "+") (subtract "-") (multiply "*") (divide "/"))
     (projections (cpp))))
 
 (schema storage_kind
@@ -31,9 +24,7 @@
   (enum StorageKind std::uint8_t
     :native-api true
     :helpers (to-serialized-string try-parse-serialized)
-    (serialized-values
-      (array "array")
-      (scalar "scalar"))
+    (serialized-values (array "array") (scalar "scalar"))
     (projections (cpp))))
 
 (schema variant_kind
@@ -42,9 +33,7 @@
   (enum VariantKind std::uint8_t
     :native-api true
     :helpers (to-serialized-string try-parse-serialized)
-    (serialized-values
-      (out_of_place "out-of-place")
-      (in_place "in-place"))
+    (serialized-values (out_of_place "out-of-place") (in_place "in-place"))
     (projections (cpp))))
 
 (schema operation_kind
@@ -53,9 +42,7 @@
   (enum OperationKind std::uint8_t
     :native-api true
     :helpers (to-serialized-string try-parse-serialized)
-    (serialized-values
-      (map "map")
-      (component_map "component-map"))
+    (serialized-values (map "map") (component_map "component-map"))
     (projections (cpp))))
 
 (schema aliasing
@@ -64,9 +51,7 @@
   (enum Aliasing std::uint8_t
     :native-api true
     :helpers (to-serialized-string try-parse-serialized)
-    (serialized-values
-      (output_disjoint "output-disjoint")
-      (pairwise_disjoint "pairwise-disjoint"))
+    (serialized-values (output_disjoint "output-disjoint") (pairwise_disjoint "pairwise-disjoint"))
     (projections (cpp))))
 
 (schema scalar_type
@@ -75,11 +60,7 @@
   (enum ScalarType std::uint8_t
     :native-api true
     :helpers (to-serialized-string try-parse-serialized)
-    (serialized-values
-      (int32 "int32")
-      (uint32 "uint32")
-      (float32 "float")
-      (float64 "double"))
+    (serialized-values (int32 "int32") (uint32 "uint32") (float32 "float") (float64 "double"))
     (projections (cpp))))
 
 (schema operation_field

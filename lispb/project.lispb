@@ -1,9 +1,14 @@
-(defmacro material-modules (options &rest entries)
+(defmacro material-modules
+  (options &rest entries)
   `(splice
-    ,@(for/list ((name source asset filename) entries)
-        `(module ,name ,source ,@options
-          :material-artifacts ((,asset ,filename))
-          :output-root (project-path "unreal/Intermediate/MaterialGen")))))
+    ,@(for/list
+      ((name source asset filename) entries)
+      `(module
+        ,name
+        ,source
+        ,@options
+        :material-artifacts ((,asset ,filename))
+        :output-root (project-path "unreal/Intermediate/MaterialGen")))))
 
 (lispb-project
   :language-version 2
@@ -69,15 +74,13 @@
   (module native-simulation-model "lispb/schema/native_simulation_model.lispb"
     :imports (s7-settings-records))
 
-  (module native-levels "lispb/schema/native_levels.lispb"
-    :imports (serialized-values))
+  (module native-levels "lispb/schema/native_levels.lispb" :imports (serialized-values))
 
   (module level-inputs "lispb/schema/level_inputs.lispb")
 
   (module profile-saves "lispb/schema/profile_saves.lispb")
 
-  (module expression-types "lispb/schema/expression_types.lispb"
-    :imports (serialized-values))
+  (module expression-types "lispb/schema/expression_types.lispb" :imports (serialized-values))
 
   (module expression-handles "lispb/schema/expression_handles.lispb")
 
@@ -85,15 +88,13 @@
 
   (module timer-types "lispb/schema/timer_types.lispb")
 
-  (module level-logic-handles "lispb/schema/level_logic_handles.lispb"
-    :imports (serialized-values))
+  (module level-logic-handles "lispb/schema/level_logic_handles.lispb" :imports (serialized-values))
 
   (module application-work "lispb/schema/application_work.lispb")
 
   (module packed-flags "lispb/schema/packed_flags.lispb")
 
-  (module cpu-simd-capabilities "lispb/schema/cpu_simd_capabilities.lispb"
-    :imports (packed-flags))
+  (module cpu-simd-capabilities "lispb/schema/cpu_simd_capabilities.lispb" :imports (packed-flags))
 
   (module simulation-settings "lispb/schema/simulation_settings.lispb"
     :imports (s7-settings-records))
@@ -128,8 +129,7 @@
 
   (module task-instruction "lispb/schema/task_instruction.lispb")
 
-  (module task-handles "lispb/schema/task_handles.lispb"
-    :imports (packed-index-handle))
+  (module task-handles "lispb/schema/task_handles.lispb" :imports (packed-index-handle))
 
   (module entity-instance-handle "lispb/schema/entity_instance_handle.lispb")
 
@@ -137,8 +137,7 @@
 
   (module sim-tick "lispb/schema/sim_tick.lispb")
 
-  (module level-events "lispb/schema/level_events.lispb"
-    :imports (packed-index-handle))
+  (module level-events "lispb/schema/level_events.lispb" :imports (packed-index-handle))
 
   (module collision-scalars "lispb/schema/collision_scalars.lispb")
 
@@ -158,11 +157,9 @@
 
   (module facades "lispb/schema/facades.lispb")
 
-  (module player-input "lispb/schema/player_input.lispb"
-    :imports (packed-flags serialized-values))
+  (module player-input "lispb/schema/player_input.lispb" :imports (packed-flags serialized-values))
 
-  (module settings "lispb/schema/settings.lispb"
-    :imports (s7-settings-records serialized-values))
+  (module settings "lispb/schema/settings.lispb" :imports (s7-settings-records serialized-values))
 
   (module sandbox-code "lispb/entries/sandbox-code.lispb"
     :imports (native-simulation-model native-levels level-inputs profile-saves expression-types
@@ -245,25 +242,55 @@
   (module kernel-standard "native/lispb/kernel/tests/kernels.lispb"
     :output-root (build-path "native/lispb/kernel/standard-generated"))
 
-  (material-modules ()
-    (ui-glow-material "unreal/Plugins/SandboxUI/Source/SandboxUI/Private/materials/UiGlowComposite.lispb" M_UiGlowComposite "UiGlowComposite.smat"))
+  (material-modules
+    ()
+    (ui-glow-material
+      "unreal/Plugins/SandboxUI/Source/SandboxUI/Private/materials/UiGlowComposite.lispb"
+      M_UiGlowComposite "UiGlowComposite.smat"))
 
-  (material-modules (:imports (scalar-parameters))
-    (world-soft-target-material "unreal/Plugins/SpaceGame/Source/SpaceGamePresentation/Private/materials/SoftTargetWorld.lispb" M_SoftTargetWorld "SoftTargetWorld.smat"))
+  (material-modules
+    (:imports (scalar-parameters))
+    (world-soft-target-material
+      "unreal/Plugins/SpaceGame/Source/SpaceGamePresentation/Private/materials/SoftTargetWorld.lispb"
+      M_SoftTargetWorld "SoftTargetWorld.smat"))
 
-  (material-modules ()
-    (radar-display-material "unreal/Plugins/SandboxExperiments/Source/SbxShadersExperiments/Private/materials/RadarDisplay.lispb" M_RadarDisplay "RadarDisplay.smat")
-    (energy-shield-material "unreal/Plugins/SandboxExperiments/Source/SbxShadersExperiments/Private/materials/EnergyShield.lispb" M_EnergyShield "EnergyShield.smat")
-    (space-energy-field-material "unreal/Plugins/SandboxExperiments/Source/SbxShadersExperiments/Private/materials/SpaceEnergyFieldDisplay.lispb" M_SpaceEnergyFieldDisplay "SpaceEnergyField.smat")
-    (glowing-cross-material "unreal/Source/Sandbox/materials/GlowingCross.lispb" M_GlowingCross "GlowingCross.smat")
-    (vertex-ripple-material "unreal/Plugins/SandboxExperiments/Source/SbxShadersExperiments/Private/materials/VertexRipple.lispb" M_VertexRipple "VertexRipple.smat")
-    (construction-spawn-material "unreal/Plugins/SandboxExperiments/Source/SbxShadersExperiments/Private/materials/ConstructionSpawn.lispb" M_ConstructionSpawn "ConstructionSpawn.smat")
-    (planet-atmosphere-material "unreal/Plugins/SandboxExperiments/Source/SbxShadersExperiments/Private/materials/PlanetAtmosphere.lispb" M_PlanetAtmosphere "PlanetAtmosphere.smat")
-    (planet-surface-material "unreal/Plugins/SandboxExperiments/Source/SbxShadersExperiments/Private/materials/PlanetSurface.lispb" M_PlanetSurface "PlanetSurface.smat")
-    (tactical-scan-material "unreal/Plugins/SandboxExperiments/Source/SbxShadersExperiments/Private/materials/TacticalScan.lispb" M_TacticalScan "TacticalScan.smat"))
+  (material-modules
+    ()
+    (radar-display-material
+      "unreal/Plugins/SandboxExperiments/Source/SbxShadersExperiments/Private/materials/RadarDisplay.lispb"
+      M_RadarDisplay "RadarDisplay.smat")
+    (energy-shield-material
+      "unreal/Plugins/SandboxExperiments/Source/SbxShadersExperiments/Private/materials/EnergyShield.lispb"
+      M_EnergyShield "EnergyShield.smat")
+    (space-energy-field-material
+      "unreal/Plugins/SandboxExperiments/Source/SbxShadersExperiments/Private/materials/SpaceEnergyFieldDisplay.lispb"
+      M_SpaceEnergyFieldDisplay "SpaceEnergyField.smat")
+    (glowing-cross-material "unreal/Source/Sandbox/materials/GlowingCross.lispb" M_GlowingCross
+      "GlowingCross.smat")
+    (vertex-ripple-material
+      "unreal/Plugins/SandboxExperiments/Source/SbxShadersExperiments/Private/materials/VertexRipple.lispb"
+      M_VertexRipple "VertexRipple.smat")
+    (construction-spawn-material
+      "unreal/Plugins/SandboxExperiments/Source/SbxShadersExperiments/Private/materials/ConstructionSpawn.lispb"
+      M_ConstructionSpawn "ConstructionSpawn.smat")
+    (planet-atmosphere-material
+      "unreal/Plugins/SandboxExperiments/Source/SbxShadersExperiments/Private/materials/PlanetAtmosphere.lispb"
+      M_PlanetAtmosphere "PlanetAtmosphere.smat")
+    (planet-surface-material
+      "unreal/Plugins/SandboxExperiments/Source/SbxShadersExperiments/Private/materials/PlanetSurface.lispb"
+      M_PlanetSurface "PlanetSurface.smat")
+    (tactical-scan-material
+      "unreal/Plugins/SandboxExperiments/Source/SbxShadersExperiments/Private/materials/TacticalScan.lispb"
+      M_TacticalScan "TacticalScan.smat"))
 
-  (material-modules (:imports (scalar-parameters))
-    (celestial-analytic-material "unreal/Plugins/SandboxShaders/Source/SandboxCelestials/Private/materials/CelestialAnalytic.lispb" M_CelestialAnalytic "CelestialAnalytic.smat"))
+  (material-modules
+    (:imports (scalar-parameters))
+    (celestial-analytic-material
+      "unreal/Plugins/SandboxShaders/Source/SandboxCelestials/Private/materials/CelestialAnalytic.lispb"
+      M_CelestialAnalytic "CelestialAnalytic.smat"))
 
-  (material-modules ()
-    (space-dust-material "unreal/Plugins/SandboxShaders/Source/SandboxShaders/Private/materials/SpaceDust.lispb" M_SpaceDust "SpaceDust.smat")))
+  (material-modules
+    ()
+    (space-dust-material
+      "unreal/Plugins/SandboxShaders/Source/SandboxShaders/Private/materials/SpaceDust.lispb"
+      M_SpaceDust "SpaceDust.smat")))
