@@ -8,11 +8,11 @@
 
 #include <cassert>
 #include <filesystem>
-#include <map>
 #include <optional>
 #include <span>
 #include <string>
 #include <string_view>
+#include <unordered_map>
 #include <utility>
 #include <vector>
 namespace lispb {
@@ -68,6 +68,6 @@ class Project {
     std::vector<Module> modules_;
     std::vector<StringId> import_names_;
     std::vector<ProjectModuleId> edges_;
-    std::map<StringId, ProjectModuleId> names_;
+    std::unordered_map<StringId, ProjectModuleId> names_;
 };
 }
