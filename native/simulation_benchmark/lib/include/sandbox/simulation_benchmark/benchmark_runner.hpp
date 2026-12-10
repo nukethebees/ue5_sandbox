@@ -26,14 +26,6 @@ struct FramePresenter {
     using Result = std::expected<void, std::string>;
     using Completion = std::optional<sim::LevelResult>;
 
-    template <class Callback>
-    static auto from(Callback& callback) -> FramePresenter {
-        return {&callback,
-                [](void* context, double seconds, Completion const& completion) -> Result {
-                    return (*static_cast<Callback*>(context))(seconds, completion);
-                }};
-    }
-
     void* context{};
     Result (*present)(void*, double, Completion const&){};
 };

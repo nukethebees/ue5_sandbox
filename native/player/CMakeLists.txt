@@ -33,8 +33,12 @@ target_sources(IojPlayer
   PRIVATE
     "${IOJ_GAME_VERSION_DIR}/ioj.rc"
     main.cpp
+    startup.cpp
+    windows/benchmark.cpp
     cli_args.cpp
     application.cpp
+    application_level.cpp
+    application_benchmark.cpp
     application_menu.cpp
     application_profiles.cpp
     application_settings.cpp

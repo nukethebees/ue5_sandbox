@@ -88,6 +88,14 @@ class Application {
                          std::size_t& next_work,
                          std::chrono::steady_clock::time_point& previous_input,
                          bool& show_results) -> ApplicationResult;
+    auto run_benchmark_launch(LaunchRequest request,
+                              CliArgs const& args,
+                              std::size_t& run_index,
+                              memory::BumpResource& arena,
+                              host::UnrealMessages& incoming,
+                              std::size_t& next_work,
+                              std::chrono::steady_clock::time_point& previous_input)
+        -> std::expected<bool, ErrorHandle>;
     auto run_rendered_benchmark(ActiveLevel& level,
                                 simulation_benchmark::BenchmarkOptions const& benchmark,
                                 host::UnrealMessages& incoming,
