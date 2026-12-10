@@ -186,6 +186,10 @@ auto Syntax::decimal_value(FormId id) const -> std::optional<double> {
     }
     return std::nullopt;
 }
+auto Syntax::reference_name(FormId form) const -> ReferenceName const* {
+    auto const found{reference_names_.find(text_id(form))};
+    return found == reference_names_.end() ? nullptr : &found->second;
+}
 auto Syntax::add_token(TokenKind const kind,
                        lispb::StringId const text,
                        SourceSpan const span,
@@ -193,6 +197,13 @@ auto Syntax::add_token(TokenKind const kind,
                        std::uint32_t const payload,
                        WordSpelling spelling) -> TokenId {
     auto const id{TokenId{token_count()}};
+    if ((kind == TokenKind::symbol || kind == TokenKind::string || kind == TokenKind::raw_literal ||
+         kind == TokenKind::attribute) &&
+        !reference_names_.contains(text)) {
+        if (auto name{recognize_reference(strings(), text)}) {
+            reference_names_.emplace(text, *name);
+        }
+    }
     spellings_.push_back(spelling);
     token_payloads_.push_back(payload);
     token_kinds_.push_back(kind);
@@ -238,6 +249,7 @@ void Syntax::clear() {
     integer_literals_.clear();
     single_literals_.clear();
     double_literals_.clear();
+    reference_names_.clear();
     spellings_.assign(1, {});
     alternate_decimals_.clear();
     token_payloads_.assign(1, 0);

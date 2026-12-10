@@ -481,9 +481,8 @@ class TypeGraphBuilder {
                 resolved.physical.flags.set_names_semantic_type(plain);
             } else {
                 auto base{types.reference(types.intern(spelling))};
-                auto const authored_name{store_.strings().view(store_.type_refs.name[reference])};
-                if (authored_name.starts_with('@') &&
-                    manifest_.types.find(authored_name.substr(1))) {
+                auto const* logical{store_.type_refs.logical(reference)};
+                if (logical && manifest_.types.find(logical->spelling)) {
                     base = lispb::resolve_type_use(reference, manifest_.types).cpp_type;
                 } else {
                     std::string suffix;
@@ -501,7 +500,7 @@ class TypeGraphBuilder {
                     !store_.type_refs.nested[reference].has_value());
             }
         } else {
-            if (store_.strings().view(store_.type_refs.name[reference]).starts_with('@')) {
+            if (store_.type_refs.logical(reference)) {
                 throw std::invalid_argument{std::format("Unknown logical type reference: {}",
                                                         str(store_.type_refs.name[reference]))};
             }
@@ -534,9 +533,8 @@ class TypeGraphBuilder {
                             str(graph_.name(node)),
                             lispb::type_reference_role_text(store_.strings(), location))};
         }
-        auto const authored_name{store_.strings().view(store_.type_refs.name[reference_id])};
-        auto const registered_reference{authored_name.starts_with('@') &&
-                                        manifest_.types.find(authored_name.substr(1)).has_value()};
+        auto const* logical{store_.type_refs.logical(reference_id)};
+        auto const registered_reference{logical && manifest_.types.find(logical->spelling)};
         if (graph_.module(node) == module || registered_reference ||
             (record_signature &&
              uses_cross_module_signature_forward_declaration(target, kind, graph_))) {
@@ -1423,34 +1421,24 @@ auto TypeGraph::find_registered(StringId const name) const -> std::optional<Type
 }
 auto TypeGraph::find_reference(lispb::TypeRefId const reference_id,
                                lispb::ModuleHandle const module) const -> std::optional<TypeId> {
-    auto const reference{reference_id};
-    return find_named(declarations().type_refs.name[declarations().type_refs.index(reference)],
-                      module);
-}
-
-auto TypeGraph::find_named(StringId const identifier, lispb::ModuleHandle const module) const
-    -> std::optional<TypeId> {
-    auto const name{strings().view(identifier)};
-    if (name.starts_with('@')) {
-        auto const logical{name.substr(1)};
-        if (auto const separator{logical.find('/')}; separator != std::string_view::npos) {
-            auto const module_name{logical.substr(0, separator)};
-            auto const type_name{logical.substr(separator + 1)};
+    auto const& references{declarations().type_refs};
+    auto const identifier{references.name[reference_id]};
+    if (auto const* logical{references.logical(reference_id)}) {
+        if (logical->spelling != logical->name) {
             for (auto const type : types()) {
                 if (origin(type) == TypeOrigin::declaration &&
-                    strings().view(this->module_name(type)) == module_name &&
-                    strings().view(this->name(type)) == type_name) {
+                    module_name(type) == logical->module && name(type) == logical->name) {
                     return type;
                 }
             }
             return std::nullopt;
         }
-        auto const id{strings().find(logical)};
+        auto const id{logical->name};
         auto const local{find_declared(module, id)};
         auto const registered{find_registered(id)};
         if (local && registered && local != registered) {
-            throw std::invalid_argument{
-                std::format("Ambiguous logical and registered type: {}", name)};
+            throw std::invalid_argument{std::format("Ambiguous logical and registered type: {}",
+                                                    strings().view(identifier))};
         }
         return local ? local : registered;
     }

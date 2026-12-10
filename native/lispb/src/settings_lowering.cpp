@@ -191,8 +191,7 @@ class SettingsLowering : public CppIRBuilder {
     auto setting_type_name(LoweringContext& ctx, SettingId const setting) -> std::string {
         auto const& decls{ctx.declarations};
         auto const type{decls.settings.value_type[setting]};
-        auto const name{ctx.text(decls.type_refs.name[type])};
-        return title_case(name.starts_with('@') ? name.substr(1) : name);
+        return title_case(ctx.text(decls.type_refs.unprefixed(type)));
     }
     auto text_literal(std::string_view const value) -> Expr { return string_literal(value); }
     auto text_value(std::string_view const value) -> Expr { return string_literal(value); }

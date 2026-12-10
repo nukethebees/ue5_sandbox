@@ -6,6 +6,7 @@
 #include <lispb/indices.h>
 #include <lispb/strings.h>
 #include <lispb/syntax/indices.h>
+#include <lispb/syntax/reference_name.h>
 #include <lispb/syntax/source_span.h>
 #include <lispb/syntax/sources.h>
 #include <lispb/syntax/syntax.h>
@@ -23,6 +24,22 @@
 #include <string_view>
 
 namespace lispb {
+auto recognize_reference(Strings& strings, StringId text) -> std::optional<ReferenceName> {
+    auto const word{strings.view(text)};
+    if (!word.starts_with('@')) {
+        return std::nullopt;
+    }
+    auto const size{static_cast<std::uint32_t>(word.size())};
+    auto const separator{word.find('/')};
+    auto const spelling{strings.slice(text, 1, size - 1)};
+    if (separator == word.npos) {
+        return ReferenceName{spelling, {}, spelling};
+    }
+    auto const split{static_cast<std::uint32_t>(separator)};
+    return ReferenceName{spelling,
+                         strings.slice(text, 1, split - 1),
+                         strings.slice(text, split + 1, size - split - 1)};
+}
 namespace {
 
 static auto is_name(std::string_view const name) -> bool {

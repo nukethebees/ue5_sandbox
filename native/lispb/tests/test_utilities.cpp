@@ -34,6 +34,9 @@ auto make_test_type_ref(CompilerTestContext& ctx, std::string_view spelling) -> 
     auto& types{ctx.storage.declarations.type_refs};
     auto const type{types.append()};
     types.name[types.index(type)] = ctx.storage.strings.intern(spelling);
+    if (auto logical{recognize_reference(ctx.storage.strings, types.name[type])}) {
+        types.logical_names.emplace(type, *logical);
+    }
     return type;
 }
 auto make_test_registry(CompilerTestContext& ctx, std::vector<TestTypeRegistration> const& entries)

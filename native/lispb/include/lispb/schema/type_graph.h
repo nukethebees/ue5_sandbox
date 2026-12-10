@@ -70,7 +70,6 @@ class TypeGraph {
     }
     auto find_declared(lispb::ModuleHandle module, StringId name) const -> std::optional<TypeId>;
     auto find_registered(StringId name) const -> std::optional<TypeId>;
-    auto find_named(StringId identifier, lispb::ModuleHandle module) const -> std::optional<TypeId>;
     auto find_reference(lispb::TypeRefId reference, lispb::ModuleHandle module) const
         -> std::optional<TypeId>;
     // Every authored occurrence is bound before semantic definitions and lowering.

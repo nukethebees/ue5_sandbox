@@ -29,9 +29,8 @@ auto resolve_type_use(TypeRefId const reference_id, TypeRegistry const& types)
     auto& cpp_types{types.cpp_types};
     auto const name{std::string{cpp_types.strings().view(references.name[reference])}};
     cpp::CppTypeId result;
-    if (name.starts_with('@')) {
-        auto const key{std::string_view{name}.substr(1)};
-        auto const found{types.find(key)};
+    if (auto const* logical{references.logical(reference_id)}) {
+        auto const found{types.find(logical->spelling)};
         if (!found.has_value()) {
             throw std::invalid_argument{std::format("Unknown C++ type reference: {}", name)};
         }

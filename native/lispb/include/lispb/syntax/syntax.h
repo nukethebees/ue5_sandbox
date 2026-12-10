@@ -5,6 +5,7 @@
 #include <lispb/syntax/evaluator.h>
 #include <lispb/syntax/handle_range.h>
 #include <lispb/syntax/indices.h>
+#include <lispb/syntax/reference_name.h>
 #include <lispb/syntax/source_span.h>
 #include <lispb/token_kind.h>
 #include <lispb/word_spelling.h>
@@ -78,6 +79,7 @@ class Syntax {
     [[nodiscard]] auto literal_double(FormId id) const -> double {
         return double_literals_[payload(id)];
     }
+    auto reference_name(FormId form) const -> ReferenceName const*;
     auto store_literal(SignedMagnitude value) -> std::uint32_t;
     auto store_literal(float value) -> std::uint32_t;
     auto store_literal(double value) -> std::uint32_t;
@@ -134,6 +136,7 @@ class Syntax {
     std::vector<float> single_literals_;
     std::vector<double> double_literals_;
     std::vector<std::uint32_t> token_payloads_;
+    std::unordered_map<StringId, ReferenceName> reference_names_;
     std::vector<WordSpelling> spellings_;
     std::unordered_map<std::uint32_t, double> alternate_decimals_;
     std::vector<TokenKind> token_kinds_;

@@ -53,8 +53,7 @@ Fields::Fields(Syntax const& syntax,
             index += 2;
             continue;
         }
-        if (!syntax_.is_list(child) &&
-            !(allow_references && syntax_.text(child).starts_with('@'))) {
+        if (!syntax_.is_list(child) && !(allow_references && syntax_.reference_name(child))) {
             syntax_.fail(syntax_.token_span(child), "expected a property or nested declaration");
         }
         declarations_.push_back(child);
@@ -106,7 +105,7 @@ void Fields::validate_names(std::span<std::string_view const> const properties,
 
     for (auto const id : declarations_) {
         auto const declaration{id};
-        if (!syntax_.is_list(declaration) && syntax_.text(declaration).starts_with('@')) {
+        if (!syntax_.is_list(declaration) && syntax_.reference_name(declaration)) {
             continue;
         }
         auto const head{syntax_.head(declaration)};

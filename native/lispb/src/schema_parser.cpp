@@ -233,24 +233,20 @@ auto SchemaParser::boolean_or(lispb::Fields const& fields,
 
 auto SchemaParser::parse_type_ref(Declarations& declarations, lispb::FormId const form)
     -> TypeRefId {
-    if (!syntax_.is_list(form)) {
-        auto& records{declarations.type_refs};
-        auto const record_id{records.append()};
-        auto const record_index{records.index(record_id)};
-        records.name[record_index] = syntax_.identifier(form, "type reference");
-        records.suffix[record_index] = {};
-        records.nested[record_index] = std::nullopt;
-        return record_id;
-    }
-
-    Fields const fields{syntax_, form, "type-ref", 1};
-    fields.validate({P::suffix, P::nested});
     auto& records{declarations.type_refs};
     auto const record_id{records.append()};
-    auto const record_index{records.index(record_id)};
-    records.name[record_index] = syntax_.identifier(fields.positional(0), "type reference name");
-    records.suffix[record_index] = optional_text_id(fields, P::suffix).value_or(lispb::StringId{});
-    records.nested[record_index] = optional_text_id(fields, P::nested);
+    auto name_form{form};
+    if (syntax_.is_list(form)) {
+        Fields const fields{syntax_, form, "type-ref", 1};
+        fields.validate({P::suffix, P::nested});
+        name_form = fields.positional(0);
+        records.suffix[record_id] = optional_text_id(fields, P::suffix).value_or(StringId{});
+        records.nested[record_id] = optional_text_id(fields, P::nested);
+    }
+    records.name[record_id] = syntax_.identifier(name_form, "type reference");
+    if (auto const* reference{syntax_.reference_name(name_form)}) {
+        records.logical_names.emplace(record_id, *reference);
+    }
     return record_id;
 }
 
@@ -927,10 +923,6 @@ auto SchemaParser::resolve_settings_storage(Declarations const& declarations,
                                             StringId storage,
                                             std::optional<StringId> scope)
     -> ResolvedSettingsStorage {
-    auto const spelling{declarations.strings().view(storage)};
-    if (spelling.starts_with('@')) {
-        storage = declarations.strings().find(spelling.substr(1));
-    }
     auto const& modules{declarations.normal_modules};
     auto const count{modules.settings.size()};
     for (std::size_t i{}; i < count; ++i) {
@@ -976,7 +968,7 @@ auto SchemaParser::parse_setting(Declarations& declarations,
         syntax_.fail(form, "Setting category has no matching state record member");
     }
 
-    auto const group_type{declarations.type_refs.name[children.type[*group]]};
+    auto const group_type{declarations.type_refs.unprefixed(children.type[*group])};
     auto const category_record{
         resolve_settings_storage(declarations, form, group_type, scope).record};
     std::optional<ChildOccurrenceId> member;
@@ -992,7 +984,7 @@ auto SchemaParser::parse_setting(Declarations& declarations,
     };
     for (auto const field : declarations.items(declarations.records.members[category_record])) {
         if (children.member_visibility[field] == MemberVisibility::inline_members) {
-            auto const type{declarations.type_refs.name[children.type[field]]};
+            auto const type{declarations.type_refs.unprefixed(children.type[field])};
             auto const nested{resolve_settings_storage(declarations, form, type, scope).record};
             for (auto const logical : declarations.items(declarations.records.members[nested])) {
                 bind(logical, children.name[field]);
@@ -1091,8 +1083,7 @@ auto SchemaParser::parse_record_member(Declarations& declarations, lispb::FormId
         }
 
         auto const parts{syntax_.children(*key)};
-        if (syntax_.is_list(parts[0]) ||
-            !syntax_.text(parts[0], "accessor enum").starts_with('@')) {
+        if (syntax_.is_list(parts[0]) || !syntax_.reference_name(parts[0])) {
             syntax_.fail(parts[0], "expected a Lispb @enum reference");
         }
         records.enum_accessor[record_index] =
@@ -1299,13 +1290,7 @@ auto SchemaParser::parse_union(Declarations& declarations, lispb::FormId const f
             }
         } else {
             children.type[child] = parse_type_ref(declarations, declaration);
-            auto name{syntax_.text(declaration, "union type reference")};
-            name.remove_prefix(1);
-            if (auto const slash{name.find_last_of('/')}; slash != std::string_view::npos) {
-                name.remove_prefix(slash + 1);
-            }
-
-            children.name[child] = declarations.strings().intern(name);
+            children.name[child] = syntax_.reference_name(declaration)->name;
         }
 
         alternatives.push_back(child);
@@ -1399,6 +1384,8 @@ auto SchemaParser::parse_tagged_union(Declarations& declarations, FormId const f
     auto const tag_type{declarations.type_refs.append()};
     declarations.type_refs.name[tag_type] = declarations.strings().intern(
         std::format("@{}", declarations.strings().view(enums.name[tag])));
+    declarations.type_refs.logical_names.emplace(
+        tag_type, ReferenceName{enums.name[tag], {}, enums.name[tag]});
     unions.tag_type[id] = tag_type;
     unions.tag_enum[id] = tag;
     unions.inferred_tag_name[id] = !tag_form;
@@ -1763,8 +1750,10 @@ auto SchemaParser::parse_module(Declarations& declarations, lispb::FormId const 
                          P::storage,
                          P::export_specifier},
                         {"category", "setting"});
-        auto const storage{
-            syntax_.identifier(fields.required(P::storage), "settings storage record")};
+        auto const storage_form{fields.required(P::storage)};
+        auto const storage_id{syntax_.identifier(storage_form, "settings storage record")};
+        auto const* storage_ref{syntax_.reference_name(storage_form)};
+        auto const storage{storage_ref ? storage_ref->spelling : storage_id};
         auto const [state, owner]{resolve_settings_storage(
             declarations, form, storage, optional_identifier(fields, P::namespace_))};
         std::vector<SettingCategoryId> categories;

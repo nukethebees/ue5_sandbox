@@ -16,7 +16,16 @@ auto TypeRefs::append() -> TypeRefId {
     nested.push_back({});
     return TypeRefId{index + 1};
 }
+auto TypeRefs::logical(TypeRefId id) const -> ReferenceName const* {
+    auto found{logical_names.find(id)};
+    return found == logical_names.end() ? nullptr : &found->second;
+}
+auto TypeRefs::unprefixed(TypeRefId id) const -> StringId {
+    auto const* reference{logical(id)};
+    return reference ? reference->spelling : name[id];
+}
 void TypeRefs::clear() {
+    logical_names.clear();
     name.clear();
     suffix.clear();
     nested.clear();
