@@ -13,15 +13,67 @@ cmake --build --preset native --target generate-code
 cmake --build --preset native --target check-generated-code
 ```
 
+## Compiler architecture
+
 ```mermaid
 flowchart LR
-    S[Schema] --> G[Resolved type graph]
-    G --> I[Typed C++ IR]
-    K[Kernel operations] --> I
-    W[Slate widget trees] --> I
-    I --> C[C++ source]
-    M[Material graphs] --> U[Unreal material assets]
+    Source --> Lexer --> Tokens[Token SoA]
+    Tokens --> Parser[Syntax parser] --> AST[AST SoA]
+    AST --> Evaluation[Semantic evaluation] --> Model[Domain semantic model]
+    Model --> Lowering --> IR[Target IR] --> Emission
 ```
+
+The lexer records token kinds, source slices and spans. The syntax parser records indexed forms and child ranges and recognizes reader prefixes. A source file's parsed roots remain available for formatting and diagnostics. Domain handlers inspect each list's head and determine how to interpret its children. For example, a record handler reads a name, constructs member declarations and evaluates numeric properties. Schema resolution binds type references and validates the resulting graph before lowering.
+
+```mermaid
+flowchart LR
+    A[Shared syntax] --> S[Schema declarations and resolved type graph]
+    A --> K[Kernel operations and variants]
+    A --> W[Slate preprocessing and widget document]
+    A --> M[Material semantic analysis]
+    S --> C[Typed C++ IR]
+    K --> C
+    W --> C
+    C --> R[C++ renderer]
+    M --> G[Validated MaterialIR] --> B[Compiled material binary]
+```
+
+The material frontend constructs its typed graph directly during analysis. Serialization writes a compiled material for the Unreal consumer. The C++ paths lower their models into the common C++ IR and render files through the existing symbol-resolution machinery.
+
+### Values and quotation
+
+```mermaid
+flowchart LR
+    F[Source FormId] --> E[Evaluator]
+    E --> V[ValueId]
+    V --> P[Origin FormId]
+    V --> N[Integer or float payload]
+    V --> Q[Syntax FormId]
+    Q --> H[Target expression handler]
+    N --> D[Domain model]
+    H --> D
+    D --> I[Target IR]
+```
+
+Call `syntax.evaluator().evaluate(form)` to evaluate a parsed form. Value handles index parallel kind, payload-index and origin columns. Integer, floating-point and syntax payloads have separate typed stores. Values live until the syntax store is cleared. A computed value identifies its complete originating expression.
+
+```lisp
+(record Foo
+  (member buffer @uint8 :count (* 1024 64))
+  (projections (cpp)))
+```
+
+The array count is the integer 65536. Integers have a sign and a magnitude through UINT64_MAX. Floats use a decimal point, as in `4.` or `4.0`. Arithmetic requires operands of one kind. Addition and multiplication accept any number of operands with integer identities 0 and 1. Subtraction accepts unary negation or successive subtraction. Division needs at least two operands. It proceeds left to right, truncating each integer quotient toward zero. Overflow, division by zero and nonfinite results produce source diagnostics.
+
+Quote returns its operand as syntax. Quasiquote preserves a template and evaluates unquotes at matching nesting depth. The reader accepts the long forms `quote`, `quasiquote`, and `unquote` and their apostrophe, backquote and comma prefixes. Expansion shares unchanged forms and appends changed lists and synthesized literal leaves. A synthesized number carries the source span of its computation.
+
+```lisp
+(expression `(/ (- lhs rhs) ,(* 2 4)))
+```
+
+Here LispB computes the divisor 8. The kernel handler lowers subtraction and division for execution on kernel operands. A plain kernel expression retains its target semantics even when all its operands are literals. Authored C++, shader source and Scheme defaults retain their own language rules.
+
+Execution currently uses a tree walk. General variable bindings, user-defined functions and unquote-splicing are outside the implemented language.
 
 | Input | What to edit |
 | --- | --- |
