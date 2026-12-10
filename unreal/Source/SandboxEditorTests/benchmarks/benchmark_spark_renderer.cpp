@@ -152,7 +152,6 @@ TEST_CLASS(SparkRendererBenchmark, "SandboxBenchmarks.SparkBenchmark")
         settings.maximum_draw_distance = 1000000.0f;
         settings.acceleration = {};
         renderer_->initialise(settings);
-        prefill_particle_pool();
 
         FAssetCompilingManager::Get().FinishAllCompilation();
         if (GShaderCompilingManager != nullptr) {
@@ -161,6 +160,7 @@ TEST_CLASS(SparkRendererBenchmark, "SandboxBenchmarks.SparkBenchmark")
 
         renderer_->RegisterComponent();
         effects_ = MakeUnique<FSparkEffects>(*renderer_);
+        prefill_particle_pool();
 
         target_ = NewObject<UTextureRenderTarget2D>(actor);
         target_->RenderTargetFormat = RTF_RGBA16f;
@@ -211,8 +211,6 @@ TEST_CLASS(SparkRendererBenchmark, "SandboxBenchmarks.SparkBenchmark")
     }
 
     void prefill_particle_pool() {
-        TArray<ioj::presentation::SparkParticleRecord> particles;
-        particles.SetNumUninitialized(capacity_);
         auto const columns{FMath::Max(
             FMath::CeilToInt(FMath::Sqrt(static_cast<float>(capacity_) * 16.0f / 9.0f)), 1)};
         auto const rows{FMath::Max(FMath::DivideAndRoundUp(capacity_, columns), 1)};
@@ -224,22 +222,25 @@ TEST_CLASS(SparkRendererBenchmark, "SandboxBenchmarks.SparkBenchmark")
             auto const row_alpha{rows > 1 ? static_cast<float>(row) / (rows - 1) : 0.5f};
             auto const velocity{(index & 1) == 0 ? FVector3f{0.0f, 4000.0f, 1000.0f}
                                                  : FVector3f{0.0f, -1000.0f, 4000.0f}};
-            auto& particle{particles[index]};
-            particle.initial_position_spawn_time =
-                ioj::Vector<float, 4>{0.0f,
-                                      FMath::Lerp(-9500.0f, 9500.0f, column_alpha),
-                                      FMath::Lerp(-5000.0f, 5000.0f, row_alpha),
-                                      0.0f};
-            particle.initial_velocity_lifetime =
-                ioj::Vector<float, 4>{velocity.X, velocity.Y, velocity.Z, 1000.0f};
-            particle.emissive_colour_size = (index & 1) == 0
-                                              ? ioj::Vector<float, 4>{40.0f, 4.0f, 0.8f, 20.0f}
-                                              : ioj::Vector<float, 4>{2.0f, 8.0f, 40.0f, 20.0f};
-            particle.streak_time_reserved = ioj::Vector<float, 4>{0.025f, 0.0f, 0.0f, 0.0f};
+            auto const speed{velocity.Size()};
+            effects_->queue_burst({
+                .emission = {.location = {0.f,
+                                          FMath::Lerp(-9500.f, 9500.f, column_alpha),
+                                          FMath::Lerp(-5000.f, 5000.f, row_alpha)},
+                             .direction = {velocity.X, velocity.Y, velocity.Z},
+                             .colour = (index & 1) == 0 ? ioj::Vector3f{40.f, 4.f, 0.8f}
+                                                        : ioj::Vector3f{2.f, 8.f, 40.f},
+                             .seed = static_cast<uint32>(index)},
+                .style = {.count = 1,
+                          .speed = {speed, speed},
+                          .lifetime = {1000.f, 1000.f},
+                          .size = {20.f, 20.f},
+                          .intensity = 1.f,
+                          .spread_angle_degrees = 0.f,
+                          .streak_time = 0.025f},
+            });
         }
-
-        renderer_->submit_particles(
-            {particles.GetData(), static_cast<std::size_t>(particles.Num())}, 0.0f);
+        effects_->commit(0.f);
     }
 
     auto make_burst(int32 const impact_index) const -> ioj::presentation::SparkBurst {
@@ -277,7 +278,7 @@ TEST_CLASS(SparkRendererBenchmark, "SandboxBenchmarks.SparkBenchmark")
             constexpr float fixed_dt{1.0f / 60.0f};
             effects_->commit(fixed_dt);
         } else {
-            renderer_->submit_particles({}, 0.0f);
+            effects_->commit(0.f);
         }
 
         auto const submit_ms{

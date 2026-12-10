@@ -26,12 +26,16 @@ class ATestStaticTurretsProxy : public AActor {
     void set_level_config_asset(USpaceGameLevelConfig* const config) noexcept {
         level_config_asset = config;
     }
-    void set_preview_radius(float radius) { preview_radius_ = radius; }
+    void set_preview_settings(settings::Settings const& settings) {
+        preview_radius_ = settings.turrets.detection_radius;
+        fire_point_offset_ = settings.entity_definitions.turret.fire_point;
+    }
     void set_team(ETestTeam const new_team) noexcept { team = new_team; }
     SPACEGAME_API void set_preview_palette(FTeamColours const& colours);
 
   protected:
     FTeamColours preview_colours_{make_team_colours({})};
+    Vector3f fire_point_offset_{settings::TurretDefinition{}.fire_point};
     float preview_radius_{sim::TurretSimConfig{}.detection_radius};
 
     void OnConstruction(FTransform const& transform) override;
@@ -53,6 +57,9 @@ class ATestStaticTurretsProxy : public AActor {
 
     UPROPERTY(EditAnywhere, Category = "Proxy")
     TObjectPtr<UCapsuleComponent> collision{nullptr};
+
+    UPROPERTY(EditAnywhere, Category = "Proxy|Preview")
+    bool show_detection_sphere{false};
 
     UPROPERTY(EditAnywhere, Category = "Proxy")
     TObjectPtr<USphereComponent> detection{nullptr};

@@ -276,8 +276,6 @@
 (type settings_positive_health :spelling "ioj::settings::PositiveHealth" :header "ioj/settings/simulation_constraints.h")
 (type settings_dot_product :spelling "ioj::settings::DotProduct" :header "ioj/settings/simulation_constraints.h")
 (type settings_neighbour_threshold :spelling "ioj::settings::NeighbourThreshold" :header "ioj/settings/simulation_constraints.h")
-(type settings_spawn_transforms :spelling "std::vector<ioj::Transform3d>"
-  :header "ioj/transform3d.h")
 
 (type capital_ships_resolution_commit_inputs
   :spelling "ResolutionCommitInputs"
@@ -328,7 +326,7 @@
 (type input_logic :spelling "ioj::levels::LogicDefinition" :header "ioj/levels/logic_definition.h")
 
 (type geometry_quaternion :spelling "ioj::Vector<double, 4>" :header "ioj/vector.h")
-(type geometry_transforms :spelling "std::vector<ioj::settings::AttachmentTransform>" :header "ioj/settings/geometry_shapes.h")
+(type geometry_launch_points :spelling "std::vector<ioj::settings::FighterLaunchPoint>" :header "ioj/settings/geometry_shapes.h")
 (type finite_position :spelling "ioj::FiniteVector<double, 3>" :header "ioj/constrained_vectors.h")
 (type profile_score_records :spelling "std::vector<ioj::profiles::ScoreRecord>" :header "ioj/profiles/score_record.h")
 (type profile_timestamp :spelling "ioj::profiles::Timestamp" :header "ioj/profiles/timestamp.h")

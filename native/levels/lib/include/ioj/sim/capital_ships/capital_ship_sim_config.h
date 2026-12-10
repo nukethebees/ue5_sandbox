@@ -5,24 +5,17 @@
 
 #include "ioj/s7/record_schema.h"
 #include "ioj/settings/simulation_constraints.h"
-#include "ioj/transform3d.h"
 
 #include <array>
 #include <string_view>
-#include <vector>
 
 namespace ioj::sim {
 struct CapitalShipSimConfig {
-    static constexpr std::array<std::string_view, 3> member_names{
-        "spawn_delay",
-        "fighter_spawn_slots_relative_transforms",
-        "max_health",
-    };
+    static constexpr std::array<std::string_view, 2> member_names{"spawn_delay", "max_health"};
 
     bool operator==(CapitalShipSimConfig const&) const = default;
 
     float spawn_delay{5.f};
-    std::vector<ioj::Transform3d> fighter_spawn_slots_relative_transforms{};
     settings::PositiveHealth max_health{Health{5000}};
 };
 } // namespace ioj::sim
@@ -31,7 +24,7 @@ template <>
 struct RecordSchema<sim::CapitalShipSimConfig> {
     static constexpr std::string_view tag{"capital-ships"};
 
-    static constexpr std::array<std::string_view, 3> field_names{"spawn-delay", "", "max-health"};
+    static constexpr std::array<std::string_view, 2> field_names{"spawn-delay", "max-health"};
 
     static constexpr bool writable{true};
 };

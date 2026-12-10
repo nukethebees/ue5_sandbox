@@ -5,6 +5,7 @@
 
 #include "ioj/gfx/starfield_settings.h"
 #include "ioj/s7/record_schema.h"
+#include "ioj/settings/entity_definitions.h"
 #include "ioj/settings/entity_geometry.h"
 #include "ioj/settings/presentation.h"
 #include "ioj/settings/tick_settings.h"
@@ -21,7 +22,8 @@
 
 namespace ioj::settings {
 struct SettingsValues {
-    static constexpr std::array<std::string_view, 11> member_names{
+    static constexpr std::array<std::string_view, 12> member_names{
+        "entity_definitions",
         "entity_geometry",
         "tick",
         "player_ship",
@@ -37,6 +39,7 @@ struct SettingsValues {
 
     bool operator==(SettingsValues const&) const = default;
 
+    EntityDefinitions entity_definitions{};
     EntityGeometry entity_geometry{};
     TickSettings tick{};
     sim::PlayerSimConfig player_ship{};
@@ -55,7 +58,8 @@ template <>
 struct RecordSchema<settings::SettingsValues> {
     static constexpr std::string_view tag{"settings"};
 
-    static constexpr std::array<std::string_view, 11> field_names{
+    static constexpr std::array<std::string_view, 12> field_names{
+        "entity-definitions",
         "entity-geometry",
         "tick",
         "player-ship",

@@ -576,8 +576,7 @@ TEST(NativeSimulation, RuntimeDefinitionsAndTriggersExecuteInTheirExistingPhases
 TEST(NativeSimulation, KillTaskValuesMergeByTeamAndTargetAcrossDiscoveryPasses) {
     auto data{make_battle()};
     data.entities[0].initial_spawn_delay = NonNegativeFinite<float>{0.f};
-    data.runtime.capital_ships.fighter_spawn_slots_relative_transforms = {
-        {.location = {0.0, 500.0, 0.0}}};
+    data.runtime.column_launch_count = 1;
     data.runtime.fighters.speed = 0.f;
     data.logic.expressions = {
         data.logic.payloads.add(levels::EntityDestroyedExpr{data.entities[1].id}),
@@ -838,7 +837,7 @@ TEST(NativeSimulation, MixedWorldRemovalAndSubsequentSpawnPreserveHealthMappings
                      ioj::settings::PositiveHealth::make(ioj::sim::Health{100}),
                      ioj::NonNegative<std::int32_t>::make(0));
 
-    data.runtime.capital_ships.fighter_spawn_slots_relative_transforms.resize(2);
+    data.runtime.column_launch_count = 2;
     data.runtime.fighters.health = ::ioj::settings::PositiveHealth::make(Health{100});
     data.runtime.fighters.speed = 0.f;
     for (auto& entity : data.entities) {

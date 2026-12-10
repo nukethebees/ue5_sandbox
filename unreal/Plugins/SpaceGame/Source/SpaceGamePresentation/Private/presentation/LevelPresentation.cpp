@@ -25,22 +25,21 @@ FLevelPresentation::FLevelPresentation(FLevelPresentationComponents const& compo
         player_.Emplace(
             player_resources.GetValue(), config.presentation.player_ship, *frame.player);
     }
-    capital_ship_fighters.enable_target_debug_drawing = config.fighter_debug_targets;
-    capital_ship_fighters.enable_ship_location_debug_drawing = config.fighter_debug_locations;
-    turrets.draw_target_arrows_enabled = config.turret_debug_targets;
-    turrets.draw_debug_entity_info_enabled = config.turret_debug_entities;
+    capital_ship_fighters.enable_target_debug_drawing =
+        config.presentation.debug_visibility.fighter_debug_targets();
+    capital_ship_fighters.enable_ship_location_debug_drawing =
+        config.presentation.debug_visibility.fighter_debug_locations();
+    turrets.draw_target_arrows_enabled =
+        config.presentation.debug_visibility.turret_debug_targets();
+    turrets.draw_debug_entity_info_enabled =
+        config.presentation.debug_visibility.turret_debug_entities();
     lasers.set_actor_config(&config.laser_projectiles);
     lasers.set_spark_effects(sparks);
-    capital_ships.set_actor_config(&config.capital_ships, config.presentation.capital_ships);
+    capital_ships.set_actor_config(&config.capital_ships);
     capital_ship_fighters.set_actor_config(&config.fighters);
     capital_ship_fighters.debug_drawer.style = config.presentation.fighter_debug_draw;
     turrets.set_actor_config(&config.turrets, config.presentation.turrets);
 
-    auto const ValidateOptionalAssets{
-        [](auto const&... systems) { (systems.ValidateOptionalAssets(), ...); }};
-    ValidateOptionalAssets(capital_ships, turrets);
-
-    capital_ships.set_niagara_spawner(effects);
     lasers.clear_runtime_state_presentation();
     capital_ships.clear_runtime_state_presentation();
     capital_ship_fighters.clear_runtime_state_presentation();
@@ -55,7 +54,6 @@ FLevelPresentation::FLevelPresentation(FLevelPresentationComponents const& compo
 void FLevelPresentation::tick(float const dt, presentation::LevelFrame const& frame) {
     if (frame.events.ticks.empty()) {
         sparks.commit(dt);
-        effects.update_spawns(dt, *lasers.instances->GetWorld());
         return;
     }
 
@@ -72,9 +70,7 @@ void FLevelPresentation::tick(float const dt, presentation::LevelFrame const& fr
     }
     auto const& events{frame.events};
     capital_ships.update_visual_data(events.capital_changes);
-    capital_ships.trigger_death_effects(events.ticks, events.victims, events.death_locations);
     turrets.update_visual_data(events.turret_changes);
-    turrets.trigger_death_effects(events.victims, events.death_locations);
     capital_ship_fighters.update_visual_data(frame.fighters(), frame.fighter_aim);
     lasers.update_ismc(frame.lasers);
     lasers.queue_hit_sparks(events.impacts,
@@ -87,7 +83,6 @@ void FLevelPresentation::tick(float const dt, presentation::LevelFrame const& fr
     capital_ship_fighters.commit_visual_data(frame.fighters().locations, frame.fighter_targets);
     turrets.draw_debugging_shapes(frame.turrets(), frame.turret_targets);
     sparks.commit(dt);
-    effects.update_spawns(dt, *lasers.instances->GetWorld());
 }
 
 } // namespace ioj

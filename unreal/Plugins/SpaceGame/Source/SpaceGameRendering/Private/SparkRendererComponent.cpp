@@ -1,8 +1,6 @@
 #include "SpaceGameRendering/SparkRendererComponent.h"
 
 #include "SparkParticleBuffer.h"
-#include "SparkStagingState.h"
-#include "SparkUploadBuffer.h"
 #include <ioj/presentation/sparks.h>
 
 #include <sbx/memory_resource.h>
@@ -155,12 +153,12 @@ IMPLEMENT_VERTEX_FACTORY_TYPE(FSparkVertexFactory,
 class FSceneProxy final : public FPrimitiveSceneProxy {
   public:
     FSceneProxy(ioj::USparkRendererComponent const* const component,
-                FSparkParticleBuffer& particle_buffer,
+                TSharedRef<FSparkParticleBuffer, ESPMode::ThreadSafe> particle_buffer,
                 int32 const particle_count,
                 UMaterialInterface const* const material,
                 FRenderParameters const parameters)
         : FPrimitiveSceneProxy{component}
-        , particle_buffer_{&particle_buffer}
+        , particle_buffer_{MoveTemp(particle_buffer)}
         , vertex_factory_{GetScene().GetFeatureLevel()}
         , material_render_proxy_{material->GetRenderProxy()}
         , material_relevance_{material->GetRelevance_Concurrent(GetScene().GetShaderPlatform())}
@@ -238,7 +236,6 @@ class FSceneProxy final : public FPrimitiveSceneProxy {
     }
 
     void update(FRHICommandListImmediate& rhi_command_list,
-                FSparkUploadBuffer* const upload_buffer,
                 std::pmr::vector<ioj::presentation::GpuSparkBurst>&& gpu_bursts,
                 std::pmr::vector<uint32>&& selection_indices,
                 bool const clear,
@@ -247,16 +244,12 @@ class FSceneProxy final : public FPrimitiveSceneProxy {
         if (clear) {
             particle_buffer_->clear(rhi_command_list);
         }
-        if (upload_buffer != nullptr) {
-            particle_buffer_->upload(rhi_command_list, *upload_buffer);
-            upload_buffer->in_flight.Store(false);
-        }
         particle_buffer_->expand(
             rhi_command_list, MoveTemp(gpu_bursts), MoveTemp(selection_indices));
         parameters_ = parameters;
     }
   private:
-    FSparkParticleBuffer* particle_buffer_{nullptr};
+    TSharedRef<FSparkParticleBuffer, ESPMode::ThreadSafe> particle_buffer_;
     FSparkVertexFactory vertex_factory_;
     FMaterialRenderProxy const* material_render_proxy_;
     FMaterialRelevance material_relevance_;
@@ -286,10 +279,7 @@ auto make_parameters(ioj::USparkRendererComponent const& component,
 
 namespace ioj {
 USparkRendererComponent::USparkRendererComponent()
-    : storage_{*sbx::memory::mimalloc_resource()}
-    , staging_state_{MakeShared<FSparkStagingState, ESPMode::ThreadSafe>()}
-    , pending_gpu_batches_{*sbx::memory::mimalloc_resource()}
-    , particle_buffer_{new FSparkParticleBuffer{}} {
+    : pending_gpu_batches_{*sbx::memory::mimalloc_resource()} {
     PrimaryComponentTick.bCanEverTick = false;
     SetCollisionEnabled(ECollisionEnabled::NoCollision);
     SetGenerateOverlapEvents(false);
@@ -305,27 +295,15 @@ USparkRendererComponent::USparkRendererComponent()
     }
 }
 
-USparkRendererComponent::~USparkRendererComponent() {
-    if (particle_buffer_ && particle_buffer_->IsInitialized()) {
-        ReleaseResourceAndFlush(particle_buffer_);
-    }
-    delete particle_buffer_;
-}
-
 void USparkRendererComponent::initialise(presentation::SparkRendererSettings const& settings) {
     settings_ = presentation::normalize_spark_renderer_settings(settings);
     storage_.reset(settings_.capacity);
-    if (particle_buffer_->IsInitialized()) {
-        FlushRenderingCommands();
-    }
-    particle_buffer_->set_initial_data(storage_.particles());
-    if (particle_buffer_->IsInitialized()) {
-        BeginUpdateResourceRHI(particle_buffer_);
-    } else {
-        BeginInitResource(particle_buffer_);
-    }
-    staging_state_ = MakeShared<FSparkStagingState, ESPMode::ThreadSafe>();
-    pending_upload_buffer_ = nullptr;
+    particle_buffer_ = MakeShared<FSparkParticleBuffer, ESPMode::ThreadSafe>();
+    ENQUEUE_RENDER_COMMAND(InitialiseSparkParticles)(
+        [buffer = particle_buffer_,
+         capacity = settings_.capacity](FRHICommandListImmediate& command_list) {
+            buffer->initialise(command_list, capacity);
+        });
     pending_gpu_batches_.clear();
     last_submission_upload_bytes_ = 0;
     effect_time_ = 0.0f;
@@ -336,8 +314,6 @@ void USparkRendererComponent::initialise(presentation::SparkRendererSettings con
 
 void USparkRendererComponent::clear_sparks() {
     storage_.clear();
-    staging_state_ = MakeShared<FSparkStagingState, ESPMode::ThreadSafe>();
-    pending_upload_buffer_ = nullptr;
     pending_gpu_batches_.clear();
     last_submission_upload_bytes_ = 0;
     effect_time_ = 0.0f;
@@ -358,49 +334,13 @@ auto USparkRendererComponent::submit_bursts(std::span<presentation::SparkBurst c
     return result;
 }
 
-auto USparkRendererComponent::submit_particles(
-    std::span<presentation::SparkParticleRecord const> const particles, float const effect_time)
-    -> int32 {
-    check(IsInGameThread());
-    effect_time_ = effect_time;
-    auto const submission{storage_.submit_particles(particles, effect_time)};
-    last_submission_upload_bytes_ = 0;
-    if (submission.range_count == 0) {
-        MarkRenderDynamicDataDirty();
-        return 0;
-    }
-    if (pending_upload_buffer_ == nullptr) {
-        auto& upload_buffer{staging_state_->buffers.next()};
-        if (upload_buffer.in_flight.Load()) {
-            TRACE_CPUPROFILER_EVENT_SCOPE(
-                USparkRendererComponent::submit_particles::WaitForUploadBuffer);
-            FlushRenderingCommands();
-            check(!upload_buffer.in_flight.Load());
-        }
-        upload_buffer.particles.Reset();
-        upload_buffer.destinations.Reset();
-        upload_buffer.counts.Reset();
-        pending_upload_buffer_ = &upload_buffer;
-    }
-    for (int32 index{}; index < submission.range_count; ++index) {
-        auto const range{submission.ranges[index]};
-        pending_upload_buffer_->destinations.Add(range.destination);
-        pending_upload_buffer_->counts.Add(range.count);
-        pending_upload_buffer_->particles.Append(particles.data() + range.source, range.count);
-        last_submission_upload_bytes_ +=
-            range.count * static_cast<int32>(sizeof(presentation::SparkParticleRecord));
-    }
-    MarkRenderDynamicDataDirty();
-    return submission.overwritten;
-}
-
 FPrimitiveSceneProxy* USparkRendererComponent::CreateSceneProxy() {
     if (!IsValid(material_) || storage_.capacity() == 0 || !particle_buffer_) {
         return nullptr;
     }
     return new SpaceGame::Sparks::Private::FSceneProxy{
         this,
-        *particle_buffer_,
+        particle_buffer_.ToSharedRef(),
         storage_.capacity(),
         material_,
         SpaceGame::Sparks::Private::make_parameters(
@@ -419,14 +359,6 @@ void USparkRendererComponent::SendRenderDynamicData_Concurrent() {
         return;
     }
 
-    auto* const upload_buffer{pending_upload_buffer_};
-    pending_upload_buffer_ = nullptr;
-    if (upload_buffer != nullptr) {
-        staging_state_->buffers.cycle();
-        check(&staging_state_->buffers.current() == upload_buffer);
-        check(!upload_buffer->in_flight.Load());
-        upload_buffer->in_flight.Store(true);
-    }
     auto const parameters{SpaceGame::Sparks::Private::make_parameters(
         *this, settings_, effect_time_, storage_.latest_expiry_time())};
     auto gpu_bursts{std::move(pending_gpu_batches_.bursts)};
@@ -434,22 +366,14 @@ void USparkRendererComponent::SendRenderDynamicData_Concurrent() {
     auto const clear{clear_pending_};
     clear_pending_ = false;
     auto* const scene_proxy{static_cast<SpaceGame::Sparks::Private::FSceneProxy*>(SceneProxy)};
-    auto staging_state{staging_state_};
     ENQUEUE_RENDER_COMMAND(UpdateSparkRenderer)
     ([scene_proxy,
-      upload_buffer,
-      staging_state = MoveTemp(staging_state),
       gpu_bursts = MoveTemp(gpu_bursts),
       selection_indices = MoveTemp(selection_indices),
       clear,
       parameters](FRHICommandListImmediate& command_list) mutable {
-        static_cast<void>(staging_state);
-        scene_proxy->update(command_list,
-                            upload_buffer,
-                            MoveTemp(gpu_bursts),
-                            MoveTemp(selection_indices),
-                            clear,
-                            parameters);
+        scene_proxy->update(
+            command_list, MoveTemp(gpu_bursts), MoveTemp(selection_indices), clear, parameters);
     });
 }
 

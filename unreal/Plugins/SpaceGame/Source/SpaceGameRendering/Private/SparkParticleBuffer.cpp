@@ -1,7 +1,5 @@
 #include "SparkParticleBuffer.h"
 
-#include "SparkUploadBuffer.h"
-
 #include "GlobalShader.h"
 #include "ProfilingDebugging/CountersTrace.h"
 #include "RenderGraphBuilder.h"
@@ -9,9 +7,6 @@
 #include "ShaderParameterStruct.h"
 #include "Templates/RefCounting.h"
 
-TRACE_DECLARE_INT_COUNTER(SandboxSparkUploadBytes, TEXT("Sandbox/Sparks/UploadBytes"));
-TRACE_DECLARE_FLOAT_COUNTER(SandboxSparkRenderThreadUploadMs,
-                            TEXT("Sandbox/Sparks/RenderThreadUploadMs"));
 TRACE_DECLARE_INT_COUNTER(SandboxSparkBurstUploadBytes, TEXT("Sandbox/Sparks/BurstUploadBytes"));
 
 namespace SpaceGame::Sparks::ParticleBufferPrivate {
@@ -43,78 +38,15 @@ IMPLEMENT_GLOBAL_SHADER(FSparkExpansionCS,
                         SF_Compute);
 } // namespace SpaceGame::Sparks::ParticleBufferPrivate
 
-FSparkParticleBuffer::~FSparkParticleBuffer() = default;
-
-void FSparkParticleBuffer::set_initial_data(
-    std::span<ioj::presentation::SparkParticleRecord const> const initial_data) {
-    check(IsInGameThread());
-    initial_data_.Reset(static_cast<int32>(initial_data.size()));
-    initial_data_.Append(initial_data.data(), static_cast<int32>(initial_data.size()));
-}
-
-void FSparkParticleBuffer::InitRHI(FRHICommandListBase& rhi_command_list) {
-    if (initial_data_.IsEmpty()) {
-        return;
-    }
-
-    FResourceArrayUploadArrayView upload_view{
-        TConstArrayView<ioj::presentation::SparkParticleRecord>{initial_data_}};
-    auto const buffer_size{initial_data_.Num() * sizeof(ioj::presentation::SparkParticleRecord)};
-    auto const create_description{
-        FRHIBufferCreateDesc::CreateStructured(TEXT("Sparks.ParticleData"),
-                                               buffer_size,
-                                               sizeof(ioj::presentation::SparkParticleRecord))
-            .AddUsage(EBufferUsageFlags::ShaderResource | EBufferUsageFlags::UnorderedAccess |
-                      EBufferUsageFlags::Static)
-            .SetInitialState(ERHIAccess::SRVMask)
-            .SetInitActionResourceArray(&upload_view)};
-    TRefCountPtr<FRHIBuffer> buffer{rhi_command_list.CreateBuffer(create_description)};
-    auto const rdg_description{FRDGBufferDesc::CreateStructuredDesc(
-        sizeof(ioj::presentation::SparkParticleRecord), initial_data_.Num())};
-    pooled_buffer_ = new FRDGPooledBuffer{rhi_command_list,
-                                          MoveTemp(buffer),
-                                          rdg_description,
-                                          static_cast<uint32>(initial_data_.Num()),
-                                          TEXT("Sparks.ParticleData")};
-    initial_data_.Empty();
-}
-
-void FSparkParticleBuffer::ReleaseRHI() {
-    pooled_buffer_.SafeRelease();
-}
-
-void FSparkParticleBuffer::upload(FRHICommandListBase& rhi_command_list,
-                                  FSparkUploadBuffer const& upload_buffer) {
-    if (!pooled_buffer_.IsValid()) {
-        return;
-    }
-
-    auto const start_cycles{FPlatformTime::Cycles64()};
-    int64 upload_bytes{0};
-    check(upload_buffer.destinations.Num() == upload_buffer.counts.Num());
-    int32 source_index{0};
-    auto const range_count{upload_buffer.counts.Num()};
-    for (int32 range_index{0}; range_index < range_count; ++range_index) {
-        auto const particle_count{upload_buffer.counts[range_index]};
-        auto const byte_count{particle_count * sizeof(ioj::presentation::SparkParticleRecord)};
-        if (byte_count <= 0) {
-            continue;
-        }
-        check(source_index + particle_count <= upload_buffer.particles.Num());
-        auto const byte_offset{upload_buffer.destinations[range_index] *
-                               sizeof(ioj::presentation::SparkParticleRecord)};
-        auto* const destination{rhi_command_list.LockBuffer(
-            pooled_buffer_->GetRHI(), byte_offset, byte_count, RLM_WriteOnly)};
-        FMemory::Memcpy(destination, upload_buffer.particles.GetData() + source_index, byte_count);
-        rhi_command_list.UnlockBuffer(pooled_buffer_->GetRHI());
-        source_index += particle_count;
-        upload_bytes += byte_count;
-    }
-    check(source_index == upload_buffer.particles.Num());
-    TRACE_COUNTER_SET_ALWAYS(SandboxSparkUploadBytes, upload_bytes);
-    TRACE_COUNTER_SET_ALWAYS(
-        SandboxSparkRenderThreadUploadMs,
-        FPlatformTime::ToMilliseconds64(FPlatformTime::Cycles64() - start_cycles));
+void FSparkParticleBuffer::initialise(FRHICommandListImmediate& command_list,
+                                      int32 const capacity) {
+    FRDGBuilder graph{command_list};
+    // FSparkParticleRecord in the expansion and vertex shaders contains four float4s.
+    auto const descriptor{FRDGBufferDesc::CreateStructuredDesc(4 * sizeof(FVector4f), capacity)};
+    auto const buffer{graph.CreateBuffer(descriptor, TEXT("Sparks.ParticleData"))};
+    AddClearUAVPass(graph, graph.CreateUAV(buffer), 0);
+    graph.QueueBufferExtraction(buffer, &pooled_buffer_, ERHIAccess::SRVMask);
+    graph.Execute();
 }
 
 void FSparkParticleBuffer::expand(FRHICommandListImmediate& rhi_command_list,

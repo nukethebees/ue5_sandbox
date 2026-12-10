@@ -93,23 +93,6 @@ void
 #undef REQUIRE_CONFIG
 }
 
-void USpaceGameLevelConfig::get_validation_warnings(
-    TArray<FString>& warnings, settings::Presentation const& presentation) const {
-#define WARN_CONFIG(condition, message)  \
-    if (!(condition)) {                  \
-        warnings.Emplace(TEXT(message)); \
-    }
-
-    WARN_CONFIG(presentation.capital_ships.n_small_explosions == 0 ||
-                    capital_ships.small_death_explosion,
-                "capital_ships.small_death_explosion is unassigned");
-    WARN_CONFIG(capital_ships.main_death_explosion,
-                "capital_ships.main_death_explosion is unassigned");
-    WARN_CONFIG(turrets.death_effect, "turrets.death_effect is unassigned");
-
-#undef WARN_CONFIG
-}
-
 #if WITH_EDITOR
 EDataValidationResult USpaceGameLevelConfig::IsDataValid(FDataValidationContext& context) const {
     auto result{Super::IsDataValid(context)};
@@ -118,12 +101,6 @@ EDataValidationResult USpaceGameLevelConfig::IsDataValid(FDataValidationContext&
     get_validation_errors(errors);
     for (auto const& error : errors) {
         context.AddError(FText::FromString(error));
-    }
-
-    TArray<FString> warnings;
-    get_validation_warnings(warnings);
-    for (auto const& warning : warnings) {
-        context.AddWarning(FText::FromString(warning));
     }
 
     if (!errors.IsEmpty()) {

@@ -21,7 +21,7 @@ TEST(WorldlessSpaceGameSimulation, SpatialQueryResolvesLineOfSightBatches) {
                                           {{distance, 0.f, 0.f}},
                                           {{-distance, 0.f, 0.f}}};
     tests::SimulationScenario data{tests::make_simulation_data(config)};
-    data.runtime.capital_ships.fighter_spawn_slots_relative_transforms.clear();
+    data.runtime.column_launch_count = 0;
     for (auto const location : locations) {
         tests::add_capital_spawn(data, location, Team::White, 999.f, 999.f);
     }

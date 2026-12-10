@@ -4,6 +4,7 @@
 
 | Member | Type | Enum values |
 | --- | --- | --- |
+| `:entity-definitions` | `EntityDefinitions` | |
 | `:entity-geometry` | `EntityGeometry` | |
 | `:tick` | `TickSettings` | |
 | `:player-ship` | `PlayerSimConfig` | |
@@ -34,6 +35,13 @@
 | `:audio` | `AudioSettings` | |
 | `:controls` | `ControlsSettings` | |
 
+## `entity-definitions`
+
+| Member | Type | Enum values |
+| --- | --- | --- |
+| `:capital-ship` | `CapitalShipDefinition` | |
+| `:turret` | `TurretDefinition` | |
+
 ## `entity-geometry`
 
 | Member | Type | Enum values |
@@ -42,9 +50,8 @@
 | `:capital-ship` | `MeshBounds` | |
 | `:fighter` | `MeshBounds` | |
 | `:turret` | `MeshBounds` | |
-| `:fighter-launch-slots` | `geometry_transforms` | |
+| `:fighter-launch-points` | `geometry_launch_points` | |
 | `:fighter-fire-point-distance` | `float` | |
-| `:turret-fire-point` | `native_vector_3f` | |
 | `:player-body` | `AttachmentTransform` | |
 | `:player-left-socket` | `AttachmentTransform` | |
 | `:player-middle-socket` | `AttachmentTransform` | |
@@ -158,7 +165,10 @@
 | `:fighter-debug-draw` | `DebugDraw` | |
 | `:player-ship` | `PlayerPresentation` | |
 | `:laser-projectiles` | `LaserPresentation` | |
-| `:capital-ships` | `CapitalPresentation` | |
+| `:fighter-debug-targets` | `bool` | |
+| `:fighter-debug-locations` | `bool` | |
+| `:turret-debug-targets` | `bool` | |
+| `:turret-debug-entities` | `bool` | |
 | `:turrets` | `TurretPresentation` | |
 | `:entity-overlay` | `EntityOverlay` | |
 
@@ -183,6 +193,18 @@
 | --- | --- | --- |
 | `:max-speed` | `settings_positive_float` | |
 | `:speed-step` | `settings_positive_float` | |
+
+## `capital-ship-definition`
+
+| Member | Type | Enum values |
+| --- | --- | --- |
+| `:launch-point-pattern` | `native_string` | |
+
+## `turret-definition`
+
+| Member | Type | Enum values |
+| --- | --- | --- |
+| `:fire-point` | `native_vector_3f` | |
 
 ## `mesh-bounds`
 
@@ -283,25 +305,12 @@
 | `:min-cull-distance` | `float` | |
 | `:max-cull-distance` | `float` | |
 
-## `capital-ships-presentation`
-
-| Member | Type | Enum values |
-| --- | --- | --- |
-| `:n-small-explosions` | `std::int32_t` | |
-| `:time-between-explosions` | `float` | |
-| `:min-small-explosion-range` | `native_vector_3f` | |
-| `:max-small-explosion-range` | `native_vector_3f` | |
-| `:large-explosion-delay` | `float` | |
-| `:proxy-arrow-size` | `float` | |
-
 ## `turrets-presentation`
 
 | Member | Type | Enum values |
 | --- | --- | --- |
-| `:death-effect-offset` | `native_vector_3f` | |
 | `:debug-status-text-offset` | `native_vector_3f` | |
 | `:debug-draw` | `DebugDraw` | |
-| `:death-effect-scale` | `float` | |
 
 ## `entity-overlay`
 

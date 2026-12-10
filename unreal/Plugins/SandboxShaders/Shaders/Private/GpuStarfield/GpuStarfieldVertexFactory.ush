@@ -1,15 +1,7 @@
 #define PARTICLE_SPRITE_FACTORY 1
 
 #include "/Engine/Private/VertexFactoryCommon.ush"
-
-struct FGpuStarfieldStarData {
-    float3 Direction;
-    float Size;
-    float Brightness;
-    float DepthFactor;
-    float ColourTemperature;
-    float BrightStarFactor;
-};
+#include "GpuStarfieldCommon.ush"
 
 StructuredBuffer<FGpuStarfieldStarData> GpuStarfieldStarData;
 float GpuStarfieldRadius;
@@ -223,20 +215,8 @@ FMaterialPixelParameters GetMaterialPixelParameters(FVertexFactoryInterpolantsVS
         float const DustStrength = Interpolants.HazeParameters.y;
         float const DustWidth = radians(Interpolants.HazeParameters.z);
         float const DustIrregularity = Interpolants.HazeParameters.w;
-        float const CentreWave =
-            0.4 * sin(2.0 * Longitude + 0.7) + 0.2 * sin(5.0 * Longitude - 1.3);
-        float const LaneCentre = DustWidth * DustIrregularity * CentreWave;
-        float const WidthScale =
-            max(1.0 + DustIrregularity * 0.3 * sin(3.0 * Longitude + 2.1), 0.35);
-        float const LaneWidth = DustWidth * WidthScale;
-        float const DustLatitude = (Latitude - LaneCentre) / LaneWidth;
-        float const DustProfile = exp(-0.5 * DustLatitude * DustLatitude);
-        float const OpacityWave = 0.55 * sin(2.0 * Longitude - 0.4) +
-                                  0.3 * sin(5.0 * Longitude + 1.7) +
-                                  0.15 * sin(11.0 * Longitude - 0.9);
-        float const IrregularOpacity = 0.55 + 0.45 * (OpacityWave * 0.5 + 0.5);
-        float const DustOpacity = lerp(1.0, IrregularOpacity, DustIrregularity);
-        float const DustTransmission = saturate(1.0 - DustStrength * DustProfile * DustOpacity);
+        float const DustTransmission =
+            dust_transmission(Longitude, Latitude, DustStrength, DustWidth, DustIrregularity);
 
         float const GalacticCoreWidth = radians(Interpolants.BrightStarShapeParameters.y);
         float const GalacticCoreLongitude = Longitude / GalacticCoreWidth;

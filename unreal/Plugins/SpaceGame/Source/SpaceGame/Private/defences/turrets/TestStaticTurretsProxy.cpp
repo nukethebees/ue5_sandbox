@@ -3,6 +3,7 @@
 #include "SpaceGameSimulation/support/logging/SandboxLogCategories.h"
 
 #include <SandboxCoreEngine/actor_utils.h>
+#include <SandboxCoreEngine/VectorConversion.h>
 
 #include <Components/ArrowComponent.h>
 #include <Components/CapsuleComponent.h>
@@ -60,8 +61,8 @@ void ATestStaticTurretsProxy::apply_actor_configuration() {
 
     mesh->SetStaticMesh(actor_config->mesh);
     detection->SetSphereRadius(preview_radius_);
-    fire_point->SetRelativeTransform(actor_config->fire_point_offset);
-    detection->SetVisibility(actor_config->show_collision);
+    fire_point->SetRelativeLocation(FVector{to_unreal(fire_point_offset_)});
+    detection->SetVisibility(show_detection_sphere);
 
     if (is_valid(team)) {
         mesh->SetCustomPrimitiveDataVector3f(0, FVector3f{preview_colours_[team]});
@@ -90,12 +91,14 @@ void ATestStaticTurretsProxy::apply_asset_configuration_to_all_instances() {
     auto* const config{level_config_asset.Get()};
     FScopedTransaction const transaction{
         NSLOCTEXT("TurretProxy", "ApplyAll", "Apply configuration to all turrets")};
-    for_each_instance(*this, [config, radius = preview_radius_](ThisClass& proxy) {
-        proxy.Modify();
-        proxy.set_level_config_asset(config);
-        proxy.set_preview_radius(radius);
-        proxy.apply_asset_configuration();
-    });
+    for_each_instance(
+        *this, [config, radius = preview_radius_, offset = fire_point_offset_](ThisClass& proxy) {
+            proxy.Modify();
+            proxy.set_level_config_asset(config);
+            proxy.preview_radius_ = radius;
+            proxy.fire_point_offset_ = offset;
+            proxy.apply_asset_configuration();
+        });
 }
 
 #endif

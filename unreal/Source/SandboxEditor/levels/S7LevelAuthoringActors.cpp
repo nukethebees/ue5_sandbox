@@ -119,10 +119,13 @@ void refresh_s7_proxy_labels(ULevel const& level) {
     assign_proxy_labels(level, nullptr);
 }
 
-void apply_s7_proxy_palette(AActor& actor, AS7LevelAuthoringDocument const& document) {
+void apply_s7_proxy_settings(AActor& actor, AS7LevelAuthoringDocument const& document) {
     SceneActors::visit_scene_actor(actor, [&](auto& proxy, auto) {
         if constexpr (requires { proxy.set_level_config_asset(document.level_config.Get()); }) {
             proxy.set_level_config_asset(document.level_config.Get());
+        }
+        if constexpr (requires { proxy.set_preview_settings(document.preview_settings); }) {
+            proxy.set_preview_settings(document.preview_settings);
         }
         if constexpr (requires { proxy.set_preview_palette(document.preview_team_colours); }) {
             proxy.set_preview_palette(document.preview_team_colours);
@@ -130,31 +133,34 @@ void apply_s7_proxy_palette(AActor& actor, AS7LevelAuthoringDocument const& docu
     });
 }
 
-void set_s7_proxy_palette(ULevel const& level,
-                          AS7LevelAuthoringDocument& document,
-                          settings::TeamColours const& colours) {
-    document.preview_team_colours = make_team_colours(colours);
+void set_s7_proxy_settings(ULevel const& level,
+                           AS7LevelAuthoringDocument& document,
+                           settings::Settings const& settings) {
+    document.preview_settings = settings;
+    document.preview_team_colours = make_team_colours(settings.presentation.team_colours);
     for (auto const actor : level.Actors) {
         if (IsValid(actor)) {
-            apply_s7_proxy_palette(*actor, document);
+            apply_s7_proxy_settings(*actor, document);
         }
     }
 }
 
-void refresh_s7_proxy_palette(ULevel const& level, AS7LevelAuthoringDocument& document) {
+void refresh_s7_proxy_settings(ULevel const& level, AS7LevelAuthoringDocument& document) {
     if (document.source_path.IsEmpty()) {
-        set_s7_proxy_palette(level, document, {});
+        set_s7_proxy_settings(level, document, {});
         return;
     }
 
     auto settings{read_s7_authored_settings(document)};
     if (!settings) {
-        UE_LOG(
-            LogS7LevelAuthoring, Warning, TEXT("Cannot load proxy palette: %s"), *settings.error());
+        UE_LOG(LogS7LevelAuthoring,
+               Warning,
+               TEXT("Cannot load proxy settings: %s"),
+               *settings.error());
         return;
     }
 
-    set_s7_proxy_palette(level, document, settings->presentation.team_colours);
+    set_s7_proxy_settings(level, document, *settings);
 }
 
 auto s7_actor_script_id(AActor const& actor, FString const* bound_id) -> FString {

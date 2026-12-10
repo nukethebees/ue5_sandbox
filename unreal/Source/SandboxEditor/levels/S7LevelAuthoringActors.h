@@ -1,5 +1,6 @@
 #pragma once
 #include <ioj/levels/entity_archetype.h>
+#include <ioj/settings/settings.h>
 #include <SpaceGamePresentation/entities/TestTeamConversion.h>
 
 #include <CoreMinimal.h>
@@ -10,9 +11,6 @@ class ULevel;
 
 namespace ioj {
 class USpaceGameLevelConfig;
-namespace settings {
-struct TeamColours;
-}
 }
 
 namespace ioj::editor {
@@ -25,11 +23,11 @@ struct FS7LevelResolvedActor {
 
 void name_placed_s7_proxies(ULevel const& level, TSet<AActor*> const& placed);
 void set_s7_proxy_team(AActor& actor, ETestTeam team);
-void apply_s7_proxy_palette(AActor& actor, AS7LevelAuthoringDocument const& document);
-void set_s7_proxy_palette(ULevel const& level,
-                          AS7LevelAuthoringDocument& document,
-                          settings::TeamColours const& colours);
-void refresh_s7_proxy_palette(ULevel const& level, AS7LevelAuthoringDocument& document);
+void apply_s7_proxy_settings(AActor& actor, AS7LevelAuthoringDocument const& document);
+void set_s7_proxy_settings(ULevel const& level,
+                           AS7LevelAuthoringDocument& document,
+                           settings::Settings const& settings);
+void refresh_s7_proxy_settings(ULevel const& level, AS7LevelAuthoringDocument& document);
 void refresh_s7_proxy_labels(ULevel const& level);
 auto s7_actor_script_id(AActor const& actor, FString const* bound_id) -> FString;
 auto s7_actor_label_for_id(FString const& id) -> FString;

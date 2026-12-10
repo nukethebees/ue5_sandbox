@@ -1,6 +1,7 @@
 #include "SandboxEditor/levels/S7EntityGeometryExport.h"
 
 #include <ioj/expected.h>
+#include <ioj/levels/authoring/game_configuration.h>
 #include <ioj/levels/authoring/level_definition_writer.h>
 #include <ioj/settings/settings.h>
 #include <ioj/sim/levels/level_validation.h>
@@ -12,6 +13,7 @@
 #include <SandboxCoreEngine/strings.h>
 #include <SandboxCoreEngine/TransformConversion.h>
 
+#include <Algo/AllOf.h>
 #include <Components/StaticMeshComponent.h>
 #include <Engine/StaticMesh.h>
 #include <Engine/StaticMeshSocket.h>
@@ -21,6 +23,74 @@
 #include <Misc/Paths.h>
 
 namespace ioj::editor {
+auto extract_launch_points(UStaticMesh const& mesh, FString const& pattern)
+    -> S7AuthoringResult<std::vector<settings::FighterLaunchPoint>> {
+    using Result = S7AuthoringResult<std::vector<settings::FighterLaunchPoint>>;
+    std::vector<settings::FighterLaunchPoint> points;
+    if (pattern.IsEmpty()) {
+        return points;
+    }
+
+    FString prefix;
+    FString suffix;
+    if (!pattern.Split(TEXT("%d"), &prefix, &suffix, ESearchCase::CaseSensitive) ||
+        prefix.Contains(TEXT("%")) || suffix.Contains(TEXT("%"))) {
+        return ioj::err<Result>(
+            FString::Printf(TEXT("Invalid launch-point pattern '%s' for %s. Expected one %%d."),
+                            *pattern,
+                            *mesh.GetPathName()));
+    }
+
+    struct FIndexedSocket {
+        FString digits;
+        UStaticMeshSocket const* socket;
+    };
+    TArray<FIndexedSocket> matches;
+    for (auto const& socket : mesh.Sockets) {
+        if (!IsValid(socket)) {
+            continue;
+        }
+        auto const name{socket->SocketName.ToString()};
+        if ((!prefix.IsEmpty() && !name.StartsWith(prefix, ESearchCase::CaseSensitive)) ||
+            (!suffix.IsEmpty() && !name.EndsWith(suffix, ESearchCase::CaseSensitive))) {
+            continue;
+        }
+
+        auto const length{name.Len() - prefix.Len() - suffix.Len()};
+        if (length <= 0) {
+            continue;
+        }
+        auto digits{name.Mid(prefix.Len(), length)};
+        if ((length > 1 && digits[0] == TEXT('0')) ||
+            !Algo::AllOf(digits, [](TCHAR c) { return c >= TEXT('0') && c <= TEXT('9'); })) {
+            continue;
+        }
+        matches.Add({MoveTemp(digits), socket.Get()});
+    }
+
+    if (matches.Num() > MAX_uint16) {
+        return ioj::err<Result>(FString::Printf(
+            TEXT("%s has more than 65535 sockets matching '%s'."), *mesh.GetPathName(), *pattern));
+    }
+    if (matches.IsEmpty()) {
+        return ioj::err<Result>(FString::Printf(
+            TEXT("%s has no sockets matching '%s'."), *mesh.GetPathName(), *pattern));
+    }
+    matches.Sort([](FIndexedSocket const& left, FIndexedSocket const& right) {
+        if (left.digits.Len() != right.digits.Len()) {
+            return left.digits.Len() < right.digits.Len();
+        }
+        return left.digits < right.digits;
+    });
+
+    points.reserve(matches.Num());
+    for (auto const& match : matches) {
+        points.push_back({Vector3f{match.socket->RelativeLocation},
+                          Vector3f{match.socket->RelativeRotation.Vector()}});
+    }
+    return points;
+}
+
 auto entity_geometry_path() -> FString {
     return level_scripts_directory() / TEXT("Settings/entity-geometry.scm");
 }
@@ -64,15 +134,24 @@ auto export_entity_geometry(FString const& path) -> S7AuthoringResult<void> {
     geometry.fighter = box(Fighter);
     geometry.turret = box(Turret);
 
-    for (auto const& slot : config->capital_ships.fighter_spawn_slots_relative_transforms) {
-        geometry.fighter_launch_slots.push_back(attachment(slot));
+    auto definitions{levels::authoring::read_entity_definitions(*level_scripts_directory())};
+    if (!definitions) {
+        return ioj::err<Result>(to_fstring(definitions.error()));
     }
+    settings.entity_definitions = std::move(*definitions);
+    auto points{extract_launch_points(
+        *config->capital_ships.mesh,
+        to_fstring(settings.entity_definitions.capital_ship.launch_point_pattern))};
+    if (!points) {
+        return ioj::err<Result>(MoveTemp(points.error()));
+    }
+    geometry.fighter_launch_points = std::move(*points);
+
     auto const* gun{config->fighters.mesh->FindSocket(TEXT("Gun"))};
     if (!IsValid(gun)) {
         return ioj::err<Result>(TEXT("The fighter mesh is missing its Gun socket."));
     }
     geometry.fighter_fire_point_distance = static_cast<float>(gun->RelativeLocation.Size());
-    geometry.turret_fire_point = Vector3f{config->turrets.fire_point_offset.GetLocation()};
 
     using Sockets = ATestSpaceShip::Sockets;
     for (auto const socket : {Sockets::left, Sockets::middle, Sockets::right}) {

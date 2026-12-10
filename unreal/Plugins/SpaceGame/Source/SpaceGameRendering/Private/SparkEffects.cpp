@@ -1,7 +1,6 @@
 #include "SpaceGameRendering/SparkEffects.h"
 
 #include "SpaceGameRendering/SparkRendererComponent.h"
-#include <ioj/presentation/sparks.h>
 
 #include <sbx/memory_resource.h>
 
@@ -17,20 +16,12 @@ TRACE_DECLARE_INT_COUNTER(SandboxSparkRequested, TEXT("Sandbox/Sparks/Requested"
 TRACE_DECLARE_INT_COUNTER(SandboxSparkAdmitted, TEXT("Sandbox/Sparks/Admitted"));
 TRACE_DECLARE_INT_COUNTER(SandboxSparkOverwritten, TEXT("Sandbox/Sparks/Overwritten"));
 TRACE_DECLARE_INT_COUNTER(SandboxSparkDroppedBursts, TEXT("Sandbox/Sparks/DroppedBursts"));
-TRACE_DECLARE_FLOAT_COUNTER(SandboxSparkExpansionMs, TEXT("Sandbox/Sparks/ExpansionMs"));
 TRACE_DECLARE_FLOAT_COUNTER(SandboxSparkSubmissionMs, TEXT("Sandbox/Sparks/SubmissionMs"));
-
-namespace SpaceGame::Sparks::Private {
-TAutoConsoleVariable<int32> use_cpu_expansion{TEXT("sg.Sparks.CpuExpansion"),
-                                              0,
-                                              TEXT("Expands sparks on the CPU when non-zero."),
-                                              ECVF_Default};
-}
 
 FSparkEffects::FSparkEffects(ioj::USparkRendererComponent& renderer)
     : renderer_{&renderer}
-    , queue_{renderer.get_capacity(), renderer.get_effect_time(), *sbx::memory::mimalloc_resource()}
-    , expanded_particles_{sbx::memory::mimalloc_resource()} {}
+    , queue_{
+          renderer.get_capacity(), renderer.get_effect_time(), *sbx::memory::mimalloc_resource()} {}
 
 void FSparkEffects::queue_burst(ioj::presentation::SparkBurst const& burst) {
     check(IsInGameThread());
@@ -48,34 +39,14 @@ void FSparkEffects::commit(float const delta_seconds) {
         emission.direction = ioj::Vector3f{transform.InverseTransformVectorNoScale(
             FVector{emission.direction.x(), emission.direction.y(), emission.direction.z()})};
     }
-    int64 requested_count{};
-    int32 admitted_count{};
-    int32 overwritten{};
-    double expansion_milliseconds{};
     auto const submission_start_cycles{FPlatformTime::Cycles64()};
-    if (SpaceGame::Sparks::Private::use_cpu_expansion.GetValueOnGameThread() != 0) {
-        auto const expansion_start_cycles{FPlatformTime::Cycles64()};
-        requested_count = ioj::presentation::expand_spark_bursts(
-            queue_.bursts(), renderer_->get_capacity(), queue_.effect_time(), expanded_particles_);
-        expansion_milliseconds =
-            FPlatformTime::ToMilliseconds64(FPlatformTime::Cycles64() - expansion_start_cycles);
-        admitted_count = static_cast<int32>(expanded_particles_.size());
-        overwritten = renderer_->submit_particles(expanded_particles_, queue_.effect_time());
-    } else {
-        expanded_particles_.clear();
-        auto const result{renderer_->submit_bursts(queue_.bursts(), queue_.effect_time())};
-        requested_count = result.requested;
-        admitted_count = result.admitted;
-        overwritten = result.replaced_slots;
-    }
+    auto const result{renderer_->submit_bursts(queue_.bursts(), queue_.effect_time())};
     auto const submission_milliseconds{
-        FPlatformTime::ToMilliseconds64(FPlatformTime::Cycles64() - submission_start_cycles) -
-        expansion_milliseconds};
-    TRACE_COUNTER_SET(SandboxSparkRequested, requested_count);
-    TRACE_COUNTER_SET(SandboxSparkAdmitted, admitted_count);
-    TRACE_COUNTER_SET(SandboxSparkOverwritten, overwritten);
+        FPlatformTime::ToMilliseconds64(FPlatformTime::Cycles64() - submission_start_cycles)};
+    TRACE_COUNTER_SET(SandboxSparkRequested, result.requested);
+    TRACE_COUNTER_SET(SandboxSparkAdmitted, result.admitted);
+    TRACE_COUNTER_SET(SandboxSparkOverwritten, result.replaced_slots);
     TRACE_COUNTER_SET(SandboxSparkDroppedBursts, queue_.dropped_bursts());
-    TRACE_COUNTER_SET(SandboxSparkExpansionMs, expansion_milliseconds);
     TRACE_COUNTER_SET(SandboxSparkSubmissionMs, submission_milliseconds);
     queue_.clear_pending();
 }

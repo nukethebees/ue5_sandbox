@@ -13,7 +13,6 @@
 
 class AActor;
 class UMaterialInterface;
-class UNiagaraSystem;
 class UStaticMesh;
 namespace ioj {
 class ATestCapitalShipProxy;
@@ -75,10 +74,6 @@ class SPACEGAME_API USpaceGameLevelConfig : public UDataAsset {
                 capital_ships,
                 fighters,
                 turrets,
-                fighter_debug_targets,
-                fighter_debug_locations,
-                turret_debug_targets,
-                turret_debug_entities,
                 entity_overlay,
                 setup.presentation,
                 setup.health_maximums,
@@ -88,8 +83,6 @@ class SPACEGAME_API USpaceGameLevelConfig : public UDataAsset {
     void get_validation_errors(TArray<FString>& errors,
                                bool require_presentation = true,
                                settings::Presentation const& presentation = {}) const;
-    void get_validation_warnings(TArray<FString>& warnings,
-                                 settings::Presentation const& presentation = {}) const;
 
 #if WITH_EDITOR
     EDataValidationResult IsDataValid(FDataValidationContext& context) const override;
@@ -112,18 +105,6 @@ class SPACEGAME_API USpaceGameLevelConfig : public UDataAsset {
 
     UPROPERTY(EditAnywhere, Category = "Level")
     FCollisionGridConfig collision_grid;
-
-    UPROPERTY(EditAnywhere, Category = "Debug")
-    bool fighter_debug_targets{false};
-
-    UPROPERTY(EditAnywhere, Category = "Debug")
-    bool fighter_debug_locations{false};
-
-    UPROPERTY(EditAnywhere, Category = "Debug")
-    bool turret_debug_targets{false};
-
-    UPROPERTY(EditAnywhere, Category = "Debug")
-    bool turret_debug_entities{false};
 
     UPROPERTY(EditAnywhere, Category = "UI", meta = (ShowOnlyInnerProperties))
     FEntityOverlaySettings entity_overlay;

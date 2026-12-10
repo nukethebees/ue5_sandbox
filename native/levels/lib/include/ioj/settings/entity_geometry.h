@@ -3,7 +3,6 @@
 
 #pragma once
 
-#include "ioj/math_types.h"
 #include "ioj/s7/record_schema.h"
 #include "ioj/settings/geometry_shapes.h"
 
@@ -13,14 +12,13 @@
 
 namespace ioj::settings {
 struct EntityGeometry {
-    static constexpr std::array<std::string_view, 11> member_names{
+    static constexpr std::array<std::string_view, 10> member_names{
         "player_ship",
         "capital_ship",
         "fighter",
         "turret",
-        "fighter_launch_slots",
+        "fighter_launch_points",
         "fighter_fire_point_distance",
-        "turret_fire_point",
         "player_body",
         "player_left_socket",
         "player_middle_socket",
@@ -33,9 +31,8 @@ struct EntityGeometry {
     MeshBounds capital_ship{};
     MeshBounds fighter{};
     MeshBounds turret{};
-    std::vector<ioj::settings::AttachmentTransform> fighter_launch_slots{};
+    std::vector<ioj::settings::FighterLaunchPoint> fighter_launch_points{};
     float fighter_fire_point_distance{};
-    Vector3f turret_fire_point{};
     AttachmentTransform player_body{};
     AttachmentTransform player_left_socket{};
     AttachmentTransform player_middle_socket{};
@@ -47,14 +44,13 @@ template <>
 struct RecordSchema<settings::EntityGeometry> {
     static constexpr std::string_view tag{"entity-geometry"};
 
-    static constexpr std::array<std::string_view, 11> field_names{
+    static constexpr std::array<std::string_view, 10> field_names{
         "player-ship",
         "capital-ship",
         "fighter",
         "turret",
-        "fighter-launch-slots",
+        "fighter-launch-points",
         "fighter-fire-point-distance",
-        "turret-fire-point",
         "player-body",
         "player-left-socket",
         "player-middle-socket",

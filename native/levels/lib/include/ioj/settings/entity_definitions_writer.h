@@ -3,5 +3,5 @@
 
 #pragma once
 
-#include "ioj/settings/capital_presentation.h"
+#include "ioj/settings/entity_definitions.h"
 #include <ioj/s7/writer.h>

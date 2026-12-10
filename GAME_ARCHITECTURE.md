@@ -78,7 +78,7 @@ flowchart TD
     Personal -->|personal overrides applied| Player[PlayerSettings]
     Player --> Devices[Input, display and audio]
 
-    Sources["simulation.scm<br/>presentation.scm<br/>entity-geometry.scm"] --> Shared[level-defaults.scm]
+    Sources["simulation.scm<br/>presentation.scm<br/>entity-definitions.scm<br/>entity-geometry.scm"] --> Shared[level-defaults.scm]
     Shared --> Local[Authored level script]
     Scene["Editor placements and viewpoint<br/>editor-config.scm"] --> Local
     Local -->|compose complete records in Scheme| Level[Native level definition]

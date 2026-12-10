@@ -1,10 +1,8 @@
 #include "SpaceGamePresentation/presentation/CapitalPresentation.h"
 
 #include <ioj/column_math.h>
-#include <ioj/presentation/capital_explosion_timing.h>
 #include <SpaceGamePresentation/entities/TestBatchActorCore.h>
 #include <SpaceGamePresentation/entities/TestTeamConversion.h>
-#include <SpaceGamePresentation/presentation/DelayedNiagaraSpawns.h>
 #include <SpaceGameSimulation/support/logging/SandboxLogCategories.h>
 
 #include <SandboxCore/array_checks.h>
@@ -15,7 +13,6 @@
 #include <Components/InstancedStaticMeshComponent.h>
 #include <Components/SceneComponent.h>
 #include <Engine/StaticMesh.h>
-#include <NiagaraSystem.h>
 
 namespace ioj {
 FCapitalPresentation::FCapitalPresentation(UInstancedStaticMeshComponent& component,
@@ -23,30 +20,8 @@ FCapitalPresentation::FCapitalPresentation(UInstancedStaticMeshComponent& compon
     : instances{&component}
     , team_colours_{team_colours} {}
 
-void
-    FCapitalPresentation::set_actor_config(FCapitalShipConfig const* const new_config,
-                                           settings::CapitalPresentation const& settings) noexcept {
+void FCapitalPresentation::set_actor_config(FCapitalShipConfig const* new_config) noexcept {
     actor_config = new_config;
-    settings_ = &settings;
-}
-
-void FCapitalPresentation::set_niagara_spawner(FDelayedNiagaraSpawns& spawner) {
-    niagara_spawner = &spawner;
-}
-
-void FCapitalPresentation::ValidateOptionalAssets() const {
-    check(actor_config);
-
-    if (settings_->n_small_explosions > 0 && !IsValid(actor_config->small_death_explosion)) {
-        UE_LOG(LogSandbox,
-               Warning,
-               TEXT("FCapitalPresentation optional asset is missing: small_death_explosion"));
-    }
-    if (!IsValid(actor_config->main_death_explosion)) {
-        UE_LOG(LogSandbox,
-               Warning,
-               TEXT("FCapitalPresentation optional asset is missing: main_death_explosion"));
-    }
 }
 
 void FCapitalPresentation::clear_runtime_state_presentation() {
@@ -138,69 +113,6 @@ void FCapitalPresentation::add_initial_visual_instances(
     constexpr bool update_navigation{false};
     instances->AddInstances(transforms, return_indices, is_world_space, update_navigation);
     instances->SetCustomData(0, n_to_add - 1, custom_data, true);
-}
-
-void FCapitalPresentation::trigger_death_effects(std::span<sim::FrameEventCounts const> ticks,
-                                                 std::span<sim::EntityId const> victims,
-                                                 std::span<Vector3f const> death_locations) {
-    auto* const small_death_explosion{actor_config->small_death_explosion.Get()};
-    auto* const main_death_explosion{actor_config->main_death_explosion.Get()};
-    auto const has_small_death_explosion{IsValid(small_death_explosion)};
-    auto const has_main_death_explosion{IsValid(main_death_explosion)};
-
-    if ((!has_small_death_explosion || settings_->n_small_explosions <= 0) &&
-        !has_main_death_explosion) {
-        return;
-    }
-
-    auto const n_small_explosions{settings_->n_small_explosions};
-    auto const time_between_explosions{settings_->time_between_explosions};
-    auto const min_range{settings_->min_small_explosion_range};
-    auto const max_range{settings_->max_small_explosion_range};
-    auto const after_small_explosions{actor_config->main_explosion_delay_mode ==
-                                      ECapitalShipMainExplosionDelayMode::AfterSmallExplosions};
-
-    std::uint32_t first{};
-    for (auto const counts : ticks) {
-        float current_delay{};
-        for (auto row{first}; row < counts.deaths; ++row) {
-            if (victims[row].entity_type() != sim::EntityType::CapitalShip) {
-                continue;
-            }
-            presentation::CapitalExplosionTiming const timing{
-                current_delay,
-                time_between_explosions,
-                has_small_death_explosion ? n_small_explosions : 0};
-            FVector const base_location{to_unreal(death_locations[row])};
-            if (has_small_death_explosion) {
-                for (int32 explosion_index{0}; explosion_index < n_small_explosions;
-                     ++explosion_index) {
-                    auto const offset{FVector{
-                        FMath::FRandRange(min_range.x(), max_range.x()),
-                        FMath::FRandRange(min_range.y(), max_range.y()),
-                        FMath::FRandRange(min_range.z(), max_range.z()),
-                    }};
-                    niagara_spawner->add_spawn(small_death_explosion,
-                                               base_location + offset,
-                                               FRotator::ZeroRotator,
-                                               FVector::OneVector,
-                                               timing.small_delay(explosion_index));
-                }
-            }
-
-            current_delay = timing.last_small_delay();
-            if (has_main_death_explosion) {
-                niagara_spawner->add_spawn(
-                    main_death_explosion,
-                    base_location,
-                    FRotator::ZeroRotator,
-                    FVector::OneVector,
-                    timing.main_delay(settings_->large_explosion_delay, after_small_explosions));
-            }
-        }
-
-        first = counts.deaths;
-    }
 }
 
 void FCapitalPresentation::validate_array_sizes(int32 count) const {

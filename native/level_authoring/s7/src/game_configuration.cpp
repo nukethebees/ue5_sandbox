@@ -8,6 +8,7 @@
 #include <ioj/s7/writer.h>
 #include <ioj/settings/application_settings.h>
 #include <ioj/settings/application_settings_reader.h> // IWYU pragma: keep
+#include <ioj/settings/entity_definitions_reader.h>
 #include <ioj/settings/game_settings_edit_state.h>
 #include <ioj/settings/game_settings_state.h>
 #include <ioj/settings/game_settings_state_reader.h> // IWYU pragma: keep
@@ -63,6 +64,13 @@ auto read_preferences(DefinitionReader const& reader,
     return state;
 }
 
+}
+
+auto read_entity_definitions(std::filesystem::path const& script_root)
+    -> std::expected<settings::EntityDefinitions, std::string> {
+    return read_config<settings::EntityDefinitions>(DefinitionReader{script_root},
+                                                    script_root / "Settings/entity-definitions.scm",
+                                                    "shared-entity-definitions");
 }
 
 auto read_application_settings(std::filesystem::path const& script_root)

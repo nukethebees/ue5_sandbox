@@ -1,6 +1,7 @@
 #include "../../level_authoring/tests/module_fixture.h"
 #include "../../level_authoring/tests/settings_diff.h"
 #include <ioj/levels/authoring/definition_reader.h>
+#include <ioj/sim/levels/level_sim_init_data.h>
 #include <ioj/sim/levels/simulation_settings.h>
 #include <ioj/testing/structural_diff.h>
 
@@ -30,6 +31,32 @@ TEST(SimulationSettingsReader, AppliesNestedOverridesIncludingExplicitDefaults) 
     expected.turrets.laser.damage = 23;
     EXPECT_PRED_FORMAT2(structurally_equal, expected, *source);
     EXPECT_TRUE(validate_settings(*source));
+}
+
+TEST(SimulationSettingsReader, AppliesSharedCarrierAndTurretGeometry) {
+    auto source{levels::authoring::tests::read_test_settings(DefinitionReader{}, R"(
+      (settings
+        :entity-definitions (entity-definitions
+          :capital-ship (capital-ship-definition :launch-point-pattern "launch_point_%d")
+          :turret (turret-definition :fire-point #(20 0 30)))
+        :entity-geometry (entity-geometry :fighter-launch-points (list
+          (launch-point :position #(100 200 300) :direction #(0 1 0))))))")};
+    ASSERT_TRUE(source) << levels::format_diagnostics(source.error());
+    ASSERT_TRUE(validate_settings(*source));
+    LevelSimInitData data;
+    apply_settings(*source, data);
+    ASSERT_EQ(data.fighter_launch_points.size(), 1u);
+    EXPECT_EQ(data.fighter_launch_points.front().direction, (Vector3f{0.f, 1.f, 0.f}));
+    EXPECT_EQ(data.turrets.fire_point_offset, (Vector3f{20.f, 0.f, 30.f}));
+    EXPECT_EQ(data.column_launch_count, 0u);
+
+    source->entity_geometry.fighter_launch_points.clear();
+    EXPECT_FALSE(validate_settings(*source));
+    source->entity_definitions.capital_ship.launch_point_pattern.clear();
+    ASSERT_TRUE(validate_settings(*source));
+    apply_settings(*source, data);
+    EXPECT_TRUE(data.fighter_launch_points.empty());
+    EXPECT_EQ(data.column_launch_count, 6u);
 }
 
 TEST(SimulationSettingsReader, PreservesBaseFileCompatibilityAndLevelLogic) {

@@ -26,17 +26,6 @@ struct SANDBOXSHADERS_API FGpuStarfieldColours {
 
 } // namespace ioj
 
-struct FGpuStarfieldGpuData {
-    FVector3f direction{FVector3f::ZeroVector};
-    float size{1.0f};
-    float brightness{1.0f};
-    float depth_factor{1.0f};
-    float colour_temperature{0.5f};
-    float bright_star_factor{0.0f};
-};
-
-static_assert(sizeof(FGpuStarfieldGpuData) == 32);
-
 namespace ioj {
 UCLASS(ClassGroup = (Rendering))
 class SANDBOXSHADERS_API UGpuStarfieldComponent final : public UPrimitiveComponent {
@@ -55,15 +44,12 @@ class SANDBOXSHADERS_API UGpuStarfieldComponent final : public UPrimitiveCompone
     void GetUsedMaterials(TArray<UMaterialInterface*>& out_materials,
                           bool get_debug_materials = false) const override;
   private:
-    void generate_stars();
-
     UPROPERTY()
     TObjectPtr<UMaterialInterface> material_;
 
     starfield::Settings settings_;
     FGpuStarfieldColours colours_;
-    TArray<FGpuStarfieldGpuData> star_data_;
-    bool has_generated_stars_{false};
+    bool has_settings_{false};
 };
 
 } // namespace ioj

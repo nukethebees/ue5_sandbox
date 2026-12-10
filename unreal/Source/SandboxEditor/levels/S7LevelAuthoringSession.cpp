@@ -578,16 +578,12 @@ auto prepare_export(ULevel const& level, AS7LevelAuthoringDocument const& docume
 }
 }
 auto check_s7_scene(ULevel const& level, AS7LevelAuthoringDocument const& document)
-    -> S7AuthoringResult<FS7SceneCheck> {
+    -> S7AuthoringResult<levels::LevelDefinition> {
     auto prepared{prepare_export(level, document)};
     if (!prepared) {
-        return ioj::err<S7AuthoringResult<FS7SceneCheck>>(std::move(prepared.error()));
+        return ioj::err<S7AuthoringResult<levels::LevelDefinition>>(std::move(prepared.error()));
     }
-    TArray<FString> warnings;
-    document.level_config->get_validation_warnings(warnings,
-                                                   prepared->definition.settings().presentation);
-    return ioj::ok<S7AuthoringResult<FS7SceneCheck>>(std::move(prepared->definition),
-                                                     MoveTemp(warnings));
+    return ioj::ok<S7AuthoringResult<levels::LevelDefinition>>(std::move(prepared->definition));
 }
 auto export_s7_editor_config(ULevel& level, AS7LevelAuthoringDocument& document)
     -> S7AuthoringResult<void> {
@@ -606,17 +602,6 @@ auto export_s7_editor_config(ULevel& level, AS7LevelAuthoringDocument& document)
     if (!prepared) {
         document.set_needs_export(true);
         return ioj::err<S7AuthoringResult<void>>(std::move(prepared.error()));
-    }
-
-    TArray<FString> warnings;
-    document.level_config->get_validation_warnings(warnings,
-                                                   prepared->definition.settings().presentation);
-    for (auto const& warning : warnings) {
-        UE_LOG(LogS7LevelAuthoring,
-               Warning,
-               TEXT("Exporting %s: %s"),
-               *s7_editor_config_path(document),
-               *warning);
     }
 
     auto saved{s7_level_authoring_session_detail::save_generated(s7_editor_config_path(document),
@@ -773,7 +758,7 @@ auto set_up_s7_level(ULevel& level, LevelSetup operation, FString source_path)
                 document->set_needs_export(false);
             }
             document->remember_editor_source();
-            refresh_s7_proxy_palette(level, *document);
+            refresh_s7_proxy_settings(level, *document);
             return document;
         }
         failure = setup.error();
@@ -921,13 +906,11 @@ auto import_s7_level(ULevel& level, AS7LevelAuthoringDocument& document, Rebuild
             if constexpr (std::is_same_v<Actor, ATestSpaceShip>) {
                 proxy.health_override = optional(entity.health);
             } else if constexpr (std::is_same_v<Actor, ATestCapitalShipProxy>) {
-                proxy.set_preview_settings(definition->settings());
                 proxy.health = optional(entity.health);
                 proxy.initial_spawn_delay = optional(entity.initial_spawn_delay);
                 proxy.spawn_cooldown = optional(entity.spawn_cooldown);
             } else if constexpr (std::is_same_v<Actor, ATestStaticTurretsProxy>) {
                 proxy.set_level_config_asset(&config);
-                proxy.set_preview_radius(definition->settings().turrets.detection_radius);
                 proxy.health = optional(entity.health);
                 proxy.laser_damage = optional(entity.laser_damage);
             } else {
@@ -953,7 +936,7 @@ auto import_s7_level(ULevel& level, AS7LevelAuthoringDocument& document, Rebuild
     }
 
     document.entities = MoveTemp(bindings);
-    set_s7_proxy_palette(level, document, definition->settings().presentation.team_colours);
+    set_s7_proxy_settings(level, document, definition->settings());
     refresh_s7_proxy_labels(level);
     document.use_observer_camera = viewpoint.has_value();
     document.camera.targets.Reset();

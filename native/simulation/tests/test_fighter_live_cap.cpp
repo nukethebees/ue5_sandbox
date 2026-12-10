@@ -26,7 +26,7 @@ auto make_cap_battle(std::span<Team const> const capital_teams,
     data.runtime.fighters.health = ::ioj::settings::PositiveHealth::make(Health{1000});
     data.runtime.fighters.max_live_auto_spawned_fighters =
         ::ioj::NonNegative<std::int32_t>::make(max_live_auto_spawned_fighters);
-    data.runtime.capital_ships.fighter_spawn_slots_relative_transforms.resize(spawn_slots);
+    data.runtime.column_launch_count = static_cast<std::uint16_t>(spawn_slots);
 
     auto const capital_count{static_cast<std::int32_t>(capital_teams.size())};
     for (std::int32_t capital_index{}; capital_index < capital_count; ++capital_index) {
@@ -88,6 +88,30 @@ TEST(FighterLiveCap, FirstQueuedCarrierGetsSlotFreedDuringResolution) {
     ASSERT_NE(replacement, ids.end());
     auto const row{static_cast<std::uint32_t>(replacement - ids.begin())};
     EXPECT_NEAR(vector_at(fighters.view_locations(), row).x(), 0.f, 100.f);
+}
+
+TEST(FighterLiveCap, LaunchesFromRotatedSocketsUpToTheTeamAllowance) {
+    std::array const teams{Team::Blue, Team::Blue};
+    auto data{make_cap_battle(teams, 1, 0)};
+    data.entities.front().rotation.yaw = 90.;
+    data.runtime.fighters.speed = 0.f;
+    data.runtime.fighter_launch_points = {
+        {{100.f, 0.f, 100.f}, {1.f, 0.f, 0.f}},
+        {{200.f, 0.f, 100.f}, {0.f, 1.f, 0.f}},
+    };
+    LevelSim simulation{std::move(data).compile(), *std::pmr::new_delete_resource()};
+    start_and_tick(simulation);
+
+    auto const fighters{simulation.fighters().entities()};
+    ASSERT_EQ(fighters.num(), 1u);
+    auto const position{vector_at(fighters.view_locations(), 0)};
+    EXPECT_NEAR(position.x(), 0.f, 0.01f);
+    EXPECT_NEAR(position.y(), 100.f, 0.01f);
+    EXPECT_NEAR(position.z(), 100.f, 0.01f);
+    auto const direction{vector_at(fighters.view_aim_directions(), 0)};
+    EXPECT_NEAR(direction.x(), 0.f, 0.01f);
+    EXPECT_NEAR(direction.y(), 1.f, 0.01f);
+    EXPECT_NEAR(direction.z(), 0.f, 0.01f);
 }
 
 TEST(FighterLiveCap, TeamPartitionsAndRemainders) {

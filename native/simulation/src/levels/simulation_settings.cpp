@@ -2,9 +2,13 @@
 
 #include <ioj/expected.h>
 #include <ioj/sim/collision/collision_grid.h>
+#include <ioj/sim/levels/fighter_launch_column.h>
 #include <ioj/sim/levels/level_sim_init_data.h>
 #include <ioj/sim/sim_time.h>
+#include <ioj/vector_value_math.h>
 
+#include <cmath>
+#include <cstdint>
 #include <limits>
 #include <utility>
 
@@ -50,6 +54,21 @@ auto validate_settings(settings::Settings const& settings)
             path,
             "Tick period is outside the countdown range");
     };
+
+    auto const& launch_points{settings.entity_geometry.fighter_launch_points};
+    if (!settings.entity_definitions.capital_ship.launch_point_pattern.empty()) {
+        check(!launch_points.empty(),
+              "entity-geometry.fighter-launch-points",
+              "Export capital launch sockets for the configured pattern");
+    }
+    check(std::in_range<std::uint16_t>(launch_points.size()),
+          "entity-geometry.fighter-launch-points",
+          "A launch wave supports up to 65535 points");
+    for (auto const& point : launch_points) {
+        check(std::abs(size_squared(point.direction) - 1.f) < 0.0001f,
+              "entity-geometry.fighter-launch-points",
+              "Launch direction must be a unit vector");
+    }
 
     auto const& fighters{settings.fighters};
     frequency(settings.turrets.target_refresh_frequency, "turrets.target-refresh-frequency");
@@ -97,12 +116,15 @@ void apply_settings(settings::Settings const& settings, LevelSimInitData& target
 
     auto const& geometry{settings.entity_geometry};
     target.collision.entity_bounds = make_entity_bounds(geometry);
-    target.capital_ships.fighter_spawn_slots_relative_transforms.clear();
-    for (auto const& slot : geometry.fighter_launch_slots) {
-        target.capital_ships.fighter_spawn_slots_relative_transforms.push_back(transform(slot));
+    target.column_launch_count = 0;
+    target.fighter_launch_points.clear();
+    if (settings.entity_definitions.capital_ship.launch_point_pattern.empty()) {
+        target.column_launch_count = default_column_launch_count;
+    } else {
+        target.fighter_launch_points = geometry.fighter_launch_points;
     }
     target.fighters.fire_point_distance = geometry.fighter_fire_point_distance;
-    target.turrets.fire_point_offset = geometry.turret_fire_point;
+    target.turrets.fire_point_offset = settings.entity_definitions.turret.fire_point;
 
     target.collision.grid_spec = make_grid_spec(settings.collision_grid);
     if (target.player) {

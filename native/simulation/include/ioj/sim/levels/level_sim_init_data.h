@@ -1,6 +1,7 @@
 #pragma once
 
 #include <ioj/levels/level_metadata.h>
+#include <ioj/settings/geometry_shapes.h>
 #include <ioj/settings/tick_settings.h>
 #include <ioj/sim/capital_ships/capital_ship_sim_config.h>
 #include <ioj/sim/collision/cell_coord.h>
@@ -19,6 +20,7 @@
 #include <cstdint>
 #include <memory_resource>
 #include <optional>
+#include <vector>
 
 namespace ioj::sim {
 #ifdef IOJ_NATIVE_POLICY_ACTIVE
@@ -37,6 +39,8 @@ struct LevelSimInitData {
 
     LaserSimConfig lasers;
     CapitalShipSimConfig capital_ships;
+    std::vector<settings::FighterLaunchPoint> fighter_launch_points;
+    std::uint16_t column_launch_count{};
     FighterSimConfig fighters;
     TurretSimConfig turrets;
 

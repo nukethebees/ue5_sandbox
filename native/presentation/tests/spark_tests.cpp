@@ -5,12 +5,10 @@
 
 #include <gtest/gtest.h>
 
-#include <algorithm>
 #include <array>
 #include <cmath>
 #include <limits>
 #include <memory_resource>
-#include <numbers>
 #include <vector>
 
 namespace spark_tests {
@@ -30,61 +28,6 @@ auto make_burst() -> SparkBurst {
                       .spread_angle_degrees = 45.f,
                       .streak_time = 0.1f}};
 }
-auto velocity(SparkParticleRecord const& particle) -> Vector3f {
-    auto const& value{particle.initial_velocity_lifetime};
-    return {value.x(), value.y(), value.z()};
-}
-auto record(float const spawn_time, float const lifetime) -> SparkParticleRecord {
-    SparkParticleRecord result;
-    result.initial_position_spawn_time.w() = spawn_time;
-    result.initial_velocity_lifetime.w() = lifetime;
-    return result;
-}
-
-TEST(NativeSparks, ExpansionIsDeterministicAndWithinRanges) {
-    auto const burst{make_burst()};
-    std::pmr::vector<SparkParticleRecord> first;
-    std::pmr::vector<SparkParticleRecord> second;
-    expand_spark_bursts(std::span{&burst, 1}, burst.style.count, 7.f, first);
-    expand_spark_bursts(std::span{&burst, 1}, burst.style.count, 7.f, second);
-    ASSERT_EQ(first.size(), 32u);
-    EXPECT_EQ(first, second);
-    for (auto const& particle : first) {
-        auto const speed{size(velocity(particle))};
-        EXPECT_GE(speed, 100.f);
-        EXPECT_LE(speed, 200.f);
-        EXPECT_GE(particle.initial_velocity_lifetime.w(), 1.f);
-        EXPECT_LE(particle.initial_velocity_lifetime.w(), 2.f);
-        EXPECT_GE(particle.emissive_colour_size.w(), 3.f);
-        EXPECT_LE(particle.emissive_colour_size.w(), 5.f);
-        EXPECT_GE(velocity(particle).x() / speed,
-                  std::cos(std::numbers::pi_v<float> / 4.f) - 1.e-4f);
-        EXPECT_EQ(particle.initial_position_spawn_time, (Vector<float, 4>{10.f, 20.f, 30.f, 7.f}));
-    }
-}
-TEST(NativeSparks, ZeroAndIsotropicSpreadAreHandled) {
-    auto burst{make_burst()};
-    burst.style.speed = {1.f, 1.f};
-    burst.style.spread_angle_degrees = 0.f;
-    std::pmr::vector<SparkParticleRecord> particles;
-    expand_spark_bursts(std::span{&burst, 1}, burst.style.count, 0.f, particles);
-    ASSERT_EQ(particles.size(), 32u);
-    for (auto const& particle : particles) {
-        EXPECT_TRUE(almost_equal(velocity(particle), Vector3f{1.f, 0.f, 0.f}, 1.e-4f));
-    }
-    burst.emission.direction = {};
-    expand_spark_bursts(std::span{&burst, 1}, burst.style.count, 0.f, particles);
-    for (auto const& particle : particles) {
-        EXPECT_TRUE(almost_equal(velocity(particle), Vector3f{0.f, 0.f, 1.f}, 1.e-4f));
-    }
-    burst.emission.direction = {1.f, 0.f, 0.f};
-    burst.style.spread_angle_degrees = 180.f;
-    expand_spark_bursts(std::span{&burst, 1}, burst.style.count, 0.f, particles);
-    EXPECT_TRUE(std::ranges::any_of(
-        particles, [](auto const& particle) { return velocity(particle).x() > 0.f; }));
-    EXPECT_TRUE(std::ranges::any_of(
-        particles, [](auto const& particle) { return velocity(particle).x() < 0.f; }));
-}
 TEST(NativeSparks, InvalidAndZeroCountBurstsAreIgnored) {
     auto zero{make_burst()};
     zero.style.count = 0;
@@ -94,50 +37,13 @@ TEST(NativeSparks, InvalidAndZeroCountBurstsAreIgnored) {
     reversed.style.count = 2;
     reversed.style.lifetime = {2.f, 1.f};
     std::array const bursts{zero, invalid, reversed};
-    std::pmr::vector<SparkParticleRecord> particles;
-    EXPECT_EQ(expand_spark_bursts(bursts, 10, 0.f, particles), 2);
-    ASSERT_EQ(particles.size(), 2u);
-    for (auto const& particle : particles) {
-        EXPECT_GE(particle.initial_velocity_lifetime.w(), 1.f);
-        EXPECT_LE(particle.initial_velocity_lifetime.w(), 2.f);
-    }
-    EXPECT_EQ(expand_spark_bursts(bursts, 0, 0.f, particles), 2);
-    EXPECT_TRUE(particles.empty());
-}
-TEST(NativeSparks, OverflowSamplesAcrossFlattenedBursts) {
-    auto first{make_burst()};
-    first.style.count = 100;
-    first.emission.colour = {1.f, 0.f, 0.f};
-    auto second{first};
-    second.emission.colour = {0.f, 0.f, 1.f};
-    std::array const bursts{first, second};
-    std::pmr::vector<SparkParticleRecord> particles;
-    EXPECT_EQ(expand_spark_bursts(bursts, 10, 0.f, particles), 200);
-    ASSERT_EQ(particles.size(), 10u);
-    EXPECT_EQ(std::ranges::count_if(
-                  particles,
-                  [](auto const& particle) { return particle.emissive_colour_size.x() > 0.f; }),
-              5);
-    EXPECT_EQ(std::ranges::count_if(
-                  particles,
-                  [](auto const& particle) { return particle.emissive_colour_size.z() > 0.f; }),
-              5);
-}
-TEST(NativeSparks, RingWrapCopiesPayloadsAndReportsLiveOverwrites) {
     SparkStorage storage;
-    storage.reset(3);
-    std::array const first{record(0.f, 10.f), record(0.f, 11.f)};
-    std::array const second{record(2.f, 12.f), record(2.f, 13.f)};
-    EXPECT_EQ(storage.submit_particles(first, 1.f).overwritten, 0);
-    auto const wrapped{storage.submit_particles(second, 2.f)};
-    ASSERT_EQ(wrapped.range_count, 2);
-    EXPECT_EQ(wrapped.ranges[0].destination, 2);
-    EXPECT_EQ(wrapped.ranges[1].destination, 0);
-    EXPECT_EQ(wrapped.overwritten, 1);
-    EXPECT_EQ(storage.particles()[2], second[0]);
-    EXPECT_EQ(storage.particles()[0], second[1]);
-    EXPECT_EQ(storage.particles()[1], first[1]);
-    EXPECT_EQ(storage.submit_particles(first, 20.f).overwritten, 0);
+    SparkGpuBatch pending;
+    storage.reset(10);
+    auto const result{storage.append_bursts(bursts, 0.f, pending)};
+    EXPECT_EQ(result.requested, 2);
+    EXPECT_EQ(result.admitted, 2);
+    EXPECT_EQ(pending.bursts.size(), 1u);
 }
 TEST(NativeSparks, GpuPlansContainSelectionIndicesAndBoundedAllocations) {
     SparkStorage storage;

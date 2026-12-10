@@ -6,10 +6,15 @@
 #include <CoreMinimal.h>
 #include <GameFramework/Actor.h>
 
+#if WITH_EDITOR
+#include <ioj/sim/levels/simulation_settings.h>
+
+#include <vector>
+#endif
+
 #include "TestCapitalShipProxy.generated.h"
 
 class UStaticMeshComponent;
-class UArrowComponent;
 
 namespace ioj {
 UCLASS()
@@ -24,20 +29,11 @@ class ATestCapitalShipProxy : public AActor {
     SPACEGAME_API void set_preview_palette(FTeamColours const& colours);
 
 #if WITH_EDITOR
-    void set_preview_settings(settings::Settings const& settings) {
-        preview_clearance_ = settings.fighters.avoidance_clearance_buffer;
-        preview_arrow_size_ = settings.presentation.capital_ships.proxy_arrow_size;
-    }
+    SPACEGAME_API void set_preview_settings(settings::Settings const& settings);
     void Tick(float delta_seconds) override;
     auto ShouldTickIfViewportsOnly() const -> bool override { return true; }
     void PostRegisterAllComponents() override;
 
-    UFUNCTION(CallInEditor, Category = "Ship")
-    void apply_asset_configuration();
-    UFUNCTION(CallInEditor, Category = "Ship")
-    void apply_asset_configuration_to_all_instances();
-    UFUNCTION(CallInEditor, Category = "Ship")
-    void save_configuration_to_asset();
     UFUNCTION(CallInEditor, Category = "Ship")
     void diagnose_fighter_spawn_points();
 
@@ -53,9 +49,6 @@ class ATestCapitalShipProxy : public AActor {
     UPROPERTY(EditAnywhere, Category = "Ship")
     TObjectPtr<UStaticMeshComponent> mesh{nullptr};
 
-    UPROPERTY(EditAnywhere, Category = "Ship")
-    TArray<TObjectPtr<UArrowComponent>> fighter_spawn_slots;
-
     UPROPERTY(EditAnywhere, Category = "Level Authoring")
     ETestTeam team{ETestTeam::White};
 
@@ -69,12 +62,12 @@ class ATestCapitalShipProxy : public AActor {
 #endif
 
 #if WITH_EDITOR
-    void apply_spawn_configuration(USpaceGameLevelConfig& config);
     void update_spawn_configuration_status();
     void draw_fighter_spawn_preview(float lifetime = 0.f);
-    FString spawn_preview_error;
     float preview_clearance_{sim::FighterSimConfig{}.avoidance_clearance_buffer};
-    float preview_arrow_size_{settings::CapitalPresentation{}.proxy_arrow_size};
+    sim::collision::EntityAABBs preview_bounds_{};
+    std::vector<settings::FighterLaunchPoint> preview_launch_points_;
+    uint32 preview_launch_count_{};
 #endif
 
   public:

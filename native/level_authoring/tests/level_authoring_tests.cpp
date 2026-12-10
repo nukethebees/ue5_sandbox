@@ -371,7 +371,7 @@ TEST(NativeSettings, DecodesPresentationLayersIntoExistingNativeValues) {
         (:entity-overlay (:maximum-range 4000) (:bar-size-pixels #(32 6))
           (:inset-pixels 0.5) (:maximum-inset-height-ratio 0.3)
           (:soft-target (:opacity 0.5) (:pulse-duration 0.3)))
-        (:capital-ships (:n-small-explosions 3)))))")};
+        (:fighter-debug-targets #t))))")};
     ASSERT_TRUE(source) << format_diagnostics(source.error());
     auto expected{initial};
     auto& presentation{expected.presentation};
@@ -381,7 +381,7 @@ TEST(NativeSettings, DecodesPresentationLayersIntoExistingNativeValues) {
     presentation.entity_overlay.maximum_inset_height_ratio = 0.3f;
     presentation.entity_overlay.soft_target.opacity = 0.5f;
     presentation.entity_overlay.soft_target.pulse_duration = ioj::NonNegativeFinite<float>{0.3f};
-    presentation.capital_ships.n_small_explosions = 3;
+    presentation.debug_visibility.set_fighter_debug_targets(true);
     EXPECT_PRED_FORMAT2(structurally_equal, expected, *source);
 }
 
@@ -429,13 +429,12 @@ TEST(NativeSettings, RejectsMalformedPresentationAtTheTypedDecodingBoundary) {
           Case{":entity-overlay (entity-overlay :maximum-range 1 :maximum-range 2)",
                DiagnosticCode::ScriptEvaluationFailed,
                "$"},
-          Case{":capital-ships (capital-ships-presentation :n-small-explosions 1.5)",
+          Case{":gpu-sparks (gpu-sparks :capacity 1.5)",
                DiagnosticCode::InvalidNumber,
-               "presentation.capital-ships.n-small-explosions"},
-          Case{
-              ":capital-ships (capital-ships-presentation :min-small-explosion-range #(1 2 1e100))",
-              DiagnosticCode::InvalidNumber,
-              "presentation.capital-ships.min-small-explosion-range[2]"},
+               "presentation.gpu-sparks.capacity"},
+          Case{":turrets (turrets-presentation :debug-status-text-offset #(1 2 1e100))",
+               DiagnosticCode::InvalidNumber,
+               "presentation.turrets.debug-status-text-offset[2]"},
           Case{":entity-overlay (entity-overlay :bar-size-pixels #(1 +inf.0))",
                DiagnosticCode::InvalidNumber,
                "presentation.entity-overlay.bar-size-pixels"}}) {

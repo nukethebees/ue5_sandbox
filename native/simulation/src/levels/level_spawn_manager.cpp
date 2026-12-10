@@ -15,23 +15,28 @@
 #include <cassert>
 #include <cstdint>
 #include <span>
+#include <utility>
 #include <vector>
 
 namespace ioj::sim {
-LevelSpawnManager::LevelSpawnManager(std::size_t fighters_per_carrier_launch,
+LevelSpawnManager::LevelSpawnManager(std::span<settings::FighterLaunchPoint const> launch_points,
+                                     std::uint16_t column_launch_count,
                                      EntityCount max_live_carrier_fighters,
                                      TeamCount team_count,
                                      float clearance_buffer,
                                      std::pmr::memory_resource& memory)
     : entity_ids_{&memory}
-    , fighters_per_carrier_launch_{static_cast<SpawnRequestCount>(fighters_per_carrier_launch)}
+    , launch_points_{launch_points.begin(), launch_points.end(), &memory}
+    , fighters_per_carrier_launch_{launch_points_.empty()
+                                       ? column_launch_count
+                                       : static_cast<SpawnRequestCount>(launch_points_.size())}
     , max_live_carrier_fighters_per_team_{team_count == 0 ? 0
                                                           : max_live_carrier_fighters / team_count}
     , carrier_launches_{&memory}
     , launch_placements_{memory}
     , clearance_buffer_{clearance_buffer}
     , fighter_spawn_sources_{&memory} {
-    if (!std::in_range<SpawnRequestCount>(fighters_per_carrier_launch)) {
+    if (!std::in_range<SpawnRequestCount>(launch_points_.size())) {
         fatal_error("Fighters per carrier launch exceeds 65535");
     }
 }
@@ -148,7 +153,9 @@ void LevelSpawnManager::queue_fighter_spawns(
         auto const location{vector_at(locations, index)};
         auto const rotation{rotation_at(rotations, index)};
         carrier_launches_.push_back(
-            {team, fighter_launch_column(bounds, location, rotation, clearance_buffer_)});
+            {team,
+             fighter_launch_frame(
+                 bounds, location, rotation, clearance_buffer_, launch_points_.empty())});
     }
 }
 
@@ -173,10 +180,9 @@ void LevelSpawnManager::spawn_carrier_fighters(CarrierLaunch const& launch,
                                                LevelSpawnContext const& level) {
     launch_placements_.add_uninitialised(count);
     auto const placements{launch_placements_.view()};
-    auto const direction{forward_direction(launch.column.heading)};
     for (SpawnRequestCount slot{}; slot < count; ++slot) {
-        placements.set(
-            slot, LevelEntityRef{}, launch.column.position(slot), direction, launch.team);
+        auto const point{launch.frame.point(launch_points_, slot)};
+        placements.set(slot, LevelEntityRef{}, point.position, point.direction, launch.team);
     }
     level.fighters.spawn(launch_placements_.const_view(), level.fighter_inputs);
     launch_placements_.reset();

@@ -1,7 +1,7 @@
 #include "SandboxShaders/GpuStarfield/GpuStarfieldComponent.h"
 
-#include "Containers/ResourceArray.h"
 #include "Engine/Engine.h"
+#include "GlobalShader.h"
 #include "MaterialDomain.h"
 #include "Materials/Material.h"
 #include "Materials/MaterialInterface.h"
@@ -10,11 +10,14 @@
 #include "PrimitiveSceneProxy.h"
 #include "PrimitiveViewRelevance.h"
 #include "ProfilingDebugging/CsvProfiler.h"
+#include "RenderGraphBuilder.h"
+#include "RenderGraphUtils.h"
 #include "RenderingThread.h"
 #include "RenderResource.h"
 #include "RHIResourceUtils.h"
 #include "SceneInterface.h"
 #include "SceneManagement.h"
+#include "ShaderParameterStruct.h"
 #include "StaticMeshResources.h"
 #include "UObject/ConstructorHelpers.h"
 #include "VertexFactory.h"
@@ -24,66 +27,6 @@ DEFINE_LOG_CATEGORY_STATIC(LogGpuStarfield, Log, All);
 namespace {
 constexpr float base_starfield_radius{100000000.0f};
 constexpr float base_star_size{50000.0f};
-
-auto generate_band_direction(FRandomStream& random_stream, float const width_degrees) -> FVector {
-    auto const longitude{random_stream.FRandRange(-UE_PI, UE_PI)};
-    auto latitude{0.0f};
-    do {
-        auto const normal_sample_radius{
-            FMath::Sqrt(-2.0f * FMath::Loge(FMath::Max(random_stream.FRand(), UE_SMALL_NUMBER)))};
-        auto const normal_sample{normal_sample_radius *
-                                 FMath::Cos(2.0f * UE_PI * random_stream.FRand())};
-        latitude = normal_sample * FMath::DegreesToRadians(width_degrees);
-    } while (FMath::Abs(latitude) > UE_HALF_PI);
-
-    auto const latitude_cosine{FMath::Cos(latitude)};
-    return {latitude_cosine * FMath::Cos(longitude),
-            latitude_cosine * FMath::Sin(longitude),
-            FMath::Sin(latitude)};
-}
-
-auto generate_cluster_direction(FRandomStream& random_stream,
-                                FVector const& cluster_direction,
-                                float const width_degrees) -> FVector {
-    FVector cluster_tangent;
-    FVector cluster_bitangent;
-    cluster_direction.FindBestAxisVectors(cluster_tangent, cluster_bitangent);
-
-    auto const normal_sample_radius{
-        FMath::Sqrt(-2.0f * FMath::Loge(FMath::Max(random_stream.FRand(), UE_SMALL_NUMBER)))};
-    auto const angular_distance{
-        FMath::Min(normal_sample_radius * FMath::DegreesToRadians(width_degrees), UE_HALF_PI)};
-    auto const azimuth{random_stream.FRandRange(-UE_PI, UE_PI)};
-    auto const radial_direction{cluster_tangent * FMath::Cos(azimuth) +
-                                cluster_bitangent * FMath::Sin(azimuth)};
-    return cluster_direction * FMath::Cos(angular_distance) +
-           radial_direction * FMath::Sin(angular_distance);
-}
-
-auto calculate_dust_lane_attenuation(FVector const& direction,
-                                     float const strength,
-                                     float const width_degrees,
-                                     float const irregularity) -> float {
-    auto const longitude{static_cast<float>(FMath::Atan2(direction.Y, direction.X))};
-    auto const latitude{static_cast<float>(FMath::Asin(FMath::Clamp(direction.Z, -1.0, 1.0)))};
-    auto const base_width{FMath::DegreesToRadians(width_degrees)};
-
-    auto const centre_wave{0.4f * FMath::Sin(2.0f * longitude + 0.7f) +
-                           0.2f * FMath::Sin(5.0f * longitude - 1.3f)};
-    auto const lane_centre{base_width * irregularity * centre_wave};
-    auto const width_scale{
-        FMath::Max(1.0f + irregularity * 0.3f * FMath::Sin(3.0f * longitude + 2.1f), 0.35f)};
-    auto const lane_width{base_width * width_scale};
-    auto const normalised_latitude{(latitude - lane_centre) / lane_width};
-    auto const latitude_profile{FMath::Exp(-0.5f * normalised_latitude * normalised_latitude)};
-
-    auto const opacity_wave{0.55f * FMath::Sin(2.0f * longitude - 0.4f) +
-                            0.3f * FMath::Sin(5.0f * longitude + 1.7f) +
-                            0.15f * FMath::Sin(11.0f * longitude - 0.9f)};
-    auto const irregular_opacity{0.55f + 0.45f * (opacity_wave * 0.5f + 0.5f)};
-    auto const opacity{FMath::Lerp(1.0f, irregular_opacity, irregularity)};
-    return FMath::Clamp(1.0f - strength * latitude_profile * opacity, 0.0f, 1.0f);
-}
 
 struct FGpuStarfieldRenderParameters {
     float starfield_radius{0.0f};
@@ -354,65 +297,89 @@ IMPLEMENT_VERTEX_FACTORY_TYPE(
     "/Plugin/SandboxShaders/Private/GpuStarfield/GpuStarfieldVertexFactory.ush",
     EVertexFactoryFlags::UsedWithMaterials);
 
-class FGpuStarfieldBuffer final : public FRenderResource {
+class FGpuStarfieldGenerationCS final : public FGlobalShader {
   public:
-    explicit FGpuStarfieldBuffer(TConstArrayView<FGpuStarfieldGpuData> const star_data)
-        : initial_data_{star_data} {}
+    DECLARE_GLOBAL_SHADER(FGpuStarfieldGenerationCS);
+    SHADER_USE_PARAMETER_STRUCT(FGpuStarfieldGenerationCS, FGlobalShader);
 
-    void InitRHI(FRHICommandListBase& rhi_command_list) override {
-        if (initial_data_.IsEmpty()) {
-            return;
-        }
+    BEGIN_SHADER_PARAMETER_STRUCT(FParameters, )
+    SHADER_PARAMETER(uint32, StarCount)
+    SHADER_PARAMETER(uint32, RandomSeed)
+    SHADER_PARAMETER(float, BandStrength)
+    SHADER_PARAMETER(float, BandWidthDegrees)
+    SHADER_PARAMETER(float, ClusterStrength)
+    SHADER_PARAMETER(float, ClusterWidthDegrees)
+    SHADER_PARAMETER(float, DustStrength)
+    SHADER_PARAMETER(float, DustWidthDegrees)
+    SHADER_PARAMETER(float, DustIrregularity)
+    SHADER_PARAMETER(float, BrightStarFraction)
+    SHADER_PARAMETER_RDG_BUFFER_UAV(RWStructuredBuffer<FGpuStarfieldStarData>, Stars)
+    END_SHADER_PARAMETER_STRUCT()
 
-        FResourceArrayUploadArrayView upload_view{initial_data_};
-        auto const buffer_size{initial_data_.Num() * sizeof(FGpuStarfieldGpuData)};
-        auto const description{
-            FRHIBufferCreateDesc::CreateStructured(
-                TEXT("GpuStarfield.StarData"), buffer_size, sizeof(FGpuStarfieldGpuData))
-                .AddUsage(EBufferUsageFlags::ShaderResource | EBufferUsageFlags::Static)
-                .SetInitialState(ERHIAccess::SRVMask)
-                .SetInitActionResourceArray(&upload_view)};
-        buffer_ = rhi_command_list.CreateBuffer(description);
-        srv_ = rhi_command_list.CreateShaderResourceView(
-            buffer_, FRHIViewDesc::CreateBufferSRV().SetTypeFromBuffer(buffer_));
-        initial_data_.Empty();
+    static auto ShouldCompilePermutation(FGlobalShaderPermutationParameters const& parameters)
+        -> bool {
+        return IsFeatureLevelSupported(parameters.Platform, ERHIFeatureLevel::SM5);
     }
-
-    void ReleaseRHI() override {
-        srv_.SafeRelease();
-        buffer_.SafeRelease();
-    }
-
-    auto srv() const -> FShaderResourceViewRHIRef { return srv_; }
-  private:
-    TArray<FGpuStarfieldGpuData> initial_data_;
-    FBufferRHIRef buffer_;
-    FShaderResourceViewRHIRef srv_;
 };
+
+IMPLEMENT_GLOBAL_SHADER(FGpuStarfieldGenerationCS,
+                        "/Plugin/SandboxShaders/Private/GpuStarfield/GpuStarfieldGeneration.usf",
+                        "generate_stars_cs",
+                        SF_Compute);
+
+void generate_stars(FRHICommandListImmediate& command_list,
+                    ioj::starfield::Settings const& settings,
+                    TRefCountPtr<FRDGPooledBuffer>& star_buffer) {
+    FRDGBuilder graph{command_list};
+    auto const count{settings.generation.star_count};
+    // FGpuStarfieldStarData contains a float3 direction and five scalar attributes.
+    auto const buffer{
+        graph.CreateBuffer(FRDGBufferDesc::CreateStructuredDesc(8 * sizeof(float), count),
+                           TEXT("GpuStarfield.StarData"))};
+    auto* const parameters{graph.AllocParameters<FGpuStarfieldGenerationCS::FParameters>()};
+    parameters->StarCount = count;
+    parameters->RandomSeed = static_cast<uint32>(settings.generation.random_seed);
+    parameters->BandStrength = settings.galactic_band.strength;
+    parameters->BandWidthDegrees = settings.galactic_band.width_degrees;
+    parameters->ClusterStrength = settings.stellar_cluster.strength;
+    parameters->ClusterWidthDegrees = settings.stellar_cluster.width_degrees;
+    parameters->DustStrength = settings.dust_lane.strength;
+    parameters->DustWidthDegrees = settings.dust_lane.width_degrees;
+    parameters->DustIrregularity = settings.dust_lane.irregularity;
+    parameters->BrightStarFraction = settings.bright_star.fraction;
+    parameters->Stars = graph.CreateUAV(buffer);
+
+    TShaderMapRef<FGpuStarfieldGenerationCS> const shader{GetGlobalShaderMap(GMaxRHIFeatureLevel)};
+    FComputeShaderUtils::AddPass(graph,
+                                 RDG_EVENT_NAME("GpuStarfield.Generate %d stars", count),
+                                 shader,
+                                 parameters,
+                                 FComputeShaderUtils::GetGroupCount(count, 64));
+    graph.QueueBufferExtraction(buffer, &star_buffer, ERHIAccess::SRVMask);
+    graph.Execute();
+}
 
 class FGpuStarfieldSceneProxy final : public FPrimitiveSceneProxy {
   public:
     FGpuStarfieldSceneProxy(ioj::UGpuStarfieldComponent const* const component,
-                            TConstArrayView<FGpuStarfieldGpuData> const star_data,
                             UMaterialInterface const* const material,
                             FGpuStarfieldRenderParameters const parameters)
         : FPrimitiveSceneProxy{component}
-        , star_buffer_{star_data}
         , vertex_factory_{GetScene().GetFeatureLevel()}
         , material_render_proxy_{material->GetRenderProxy()}
         , material_relevance_{material->GetRelevance_Concurrent(GetScene().GetShaderPlatform())}
         , parameters_{parameters}
-        , star_count_{star_data.Num()} {
+        , star_count_{component->settings().generation.star_count} {
         bWillEverBeLit = false;
         bIsAlwaysVisible = true;
-        BeginInitResource(&star_buffer_);
+        ENQUEUE_RENDER_COMMAND(GenerateGpuStarfield)(
+            [this, settings = component->settings()](FRHICommandListImmediate& command_list) {
+                generate_stars(command_list, settings, star_buffer_);
+            });
         BeginInitResource(&vertex_factory_);
     }
 
-    ~FGpuStarfieldSceneProxy() override {
-        vertex_factory_.ReleaseResource();
-        star_buffer_.ReleaseResource();
-    }
+    ~FGpuStarfieldSceneProxy() override { vertex_factory_.ReleaseResource(); }
 
     void GetDynamicMeshElements(TArray<FSceneView const*> const& views,
                                 FSceneViewFamily const& view_family,
@@ -421,8 +388,7 @@ class FGpuStarfieldSceneProxy final : public FPrimitiveSceneProxy {
         QUICK_SCOPE_CYCLE_COUNTER(STAT_GpuStarfieldSceneProxy_GetDynamicMeshElements);
         CSV_SCOPED_TIMING_STAT_EXCLUSIVE(GpuStarfieldSubmit);
 
-        auto const star_srv{star_buffer_.srv()};
-        if (!star_srv.IsValid() || star_count_ <= 0) {
+        if (!star_buffer_.IsValid()) {
             return;
         }
 
@@ -435,7 +401,7 @@ class FGpuStarfieldSceneProxy final : public FPrimitiveSceneProxy {
             auto const add_quad_draw = [&](int32 const instance_count, bool const render_haze) {
                 auto& user_data{
                     collector.AllocateOneFrameResource<FGpuStarfieldBatchElementUserData>()};
-                user_data.star_data_srv = star_srv;
+                user_data.star_data_srv = star_buffer_->GetSRV();
                 user_data.parameters = parameters_;
                 user_data.parameters.render_haze = render_haze ? 1.0f : 0.0f;
 
@@ -498,7 +464,7 @@ class FGpuStarfieldSceneProxy final : public FPrimitiveSceneProxy {
         parameters_ = parameters;
     }
   private:
-    FGpuStarfieldBuffer star_buffer_;
+    TRefCountPtr<FRDGPooledBuffer> star_buffer_;
     FGpuStarfieldVertexFactory vertex_factory_;
     FMaterialRenderProxy const* material_render_proxy_;
     FMaterialRelevance material_relevance_;
@@ -538,41 +504,24 @@ void UGpuStarfieldComponent::apply_settings(starfield::Settings const& settings,
     auto const& nebular_knot{settings.nebular_knot};
 
     auto const structural_change{
-        !has_generated_stars_ || settings_.generation.star_count != generation.star_count ||
-        settings_.generation.random_seed != generation.random_seed ||
-        settings_.galactic_band.strength != galactic_band.strength ||
-        settings_.galactic_band.width_degrees != galactic_band.width_degrees ||
-        settings_.stellar_cluster.strength != stellar_cluster.strength ||
-        settings_.stellar_cluster.width_degrees != stellar_cluster.width_degrees ||
-        settings_.dust_lane.strength != dust_lane.strength ||
-        settings_.dust_lane.width_degrees != dust_lane.width_degrees ||
-        settings_.dust_lane.irregularity != dust_lane.irregularity ||
-        settings_.bright_star.fraction != bright_star.fraction};
+        !has_settings_ || settings_.generation != generation ||
+        settings_.galactic_band != galactic_band || settings_.stellar_cluster != stellar_cluster ||
+        settings_.dust_lane != dust_lane || settings_.bright_star.fraction != bright_star.fraction};
     auto const bounds_change{settings_.star.scale != star.scale ||
                              settings_.star.size_multiplier != star.size_multiplier ||
                              settings_.bright_star.size_multiplier != bright_star.size_multiplier};
     auto const shader_parameter_change{
-        bounds_change || settings_.star.global_brightness != star.global_brightness ||
-        settings_.star.colour_variation_strength != star.colour_variation_strength ||
-        settings_.star.parallax_strength != star.parallax_strength ||
-        settings_.bright_star.brightness_multiplier != bright_star.brightness_multiplier ||
-        settings_.bright_star.shape_strength != bright_star.shape_strength ||
-        settings_.twinkle.strength != twinkle.strength ||
-        settings_.twinkle.speed != twinkle.speed ||
-        settings_.galactic_haze.strength != galactic_haze.strength ||
-        settings_.galactic_haze.width_degrees != galactic_haze.width_degrees ||
+        settings_.star != star || settings_.bright_star != bright_star ||
+        settings_.twinkle != twinkle || settings_.galactic_haze != galactic_haze ||
         colours_.galactic_haze != colours.galactic_haze ||
-        settings_.galactic_core.strength != galactic_core.strength ||
-        settings_.galactic_core.width_degrees != galactic_core.width_degrees ||
-        colours_.galactic_core != colours.galactic_core ||
-        settings_.nebular_knot.strength != nebular_knot.strength ||
-        settings_.nebular_knot.size_degrees != nebular_knot.size_degrees ||
+        settings_.galactic_core != galactic_core ||
+        colours_.galactic_core != colours.galactic_core || settings_.nebular_knot != nebular_knot ||
         colours_.nebular_knot != colours.nebular_knot};
 
     settings_ = settings;
     colours_ = colours;
+    has_settings_ = true;
     if (structural_change) {
-        generate_stars();
         UpdateBounds();
         MarkRenderStateDirty();
     } else if (shader_parameter_change) {
@@ -585,7 +534,7 @@ void UGpuStarfieldComponent::apply_settings(starfield::Settings const& settings,
 }
 
 FPrimitiveSceneProxy* UGpuStarfieldComponent::CreateSceneProxy() {
-    if (!IsValid(material_) || star_data_.IsEmpty()) {
+    if (!IsValid(material_) || !has_settings_) {
         if (!IsValid(material_)) {
             UE_LOG(LogGpuStarfield, Warning, TEXT("GPU starfield material is unavailable."));
         }
@@ -593,7 +542,7 @@ FPrimitiveSceneProxy* UGpuStarfieldComponent::CreateSceneProxy() {
     }
 
     return new FGpuStarfieldSceneProxy{
-        this, star_data_, material_, make_render_parameters(settings_, colours_)};
+        this, material_, make_render_parameters(settings_, colours_)};
 }
 
 FBoxSphereBounds UGpuStarfieldComponent::CalcBounds(FTransform const& local_to_world) const {
@@ -625,73 +574,6 @@ void UGpuStarfieldComponent::GetUsedMaterials(TArray<UMaterialInterface*>& out_m
     if (IsValid(material_)) {
         out_materials.AddUnique(material_);
     }
-}
-
-void UGpuStarfieldComponent::generate_stars() {
-    auto const& generation{settings_.generation};
-    auto const& galactic_band{settings_.galactic_band};
-    auto const& stellar_cluster{settings_.stellar_cluster};
-    auto const& dust_lane{settings_.dust_lane};
-    FRandomStream random_stream{generation.random_seed};
-    star_data_.SetNumUninitialized(generation.star_count);
-
-    constexpr int32 cluster_count{6};
-    FVector cluster_directions[cluster_count];
-    if (stellar_cluster.strength > 0.0f) {
-        FRandomStream cluster_random_stream{generation.random_seed ^ 0x53a9b4d1};
-        for (auto& cluster_direction : cluster_directions) {
-            cluster_direction = cluster_random_stream.VRand();
-            if (galactic_band.strength > 0.0f &&
-                cluster_random_stream.FRand() < galactic_band.strength) {
-                cluster_direction =
-                    generate_band_direction(cluster_random_stream, galactic_band.width_degrees);
-            }
-        }
-    }
-
-    auto const star_count{star_data_.Num()};
-    for (int32 star_index{0}; star_index < star_count; ++star_index) {
-        auto direction{random_stream.VRand()};
-        if (galactic_band.strength > 0.0f && random_stream.FRand() < galactic_band.strength) {
-            direction = generate_band_direction(random_stream, galactic_band.width_degrees);
-        }
-        if (stellar_cluster.strength > 0.0f && random_stream.FRand() < stellar_cluster.strength) {
-            auto const cluster_index{random_stream.RandRange(0, cluster_count - 1)};
-            direction = generate_cluster_direction(
-                random_stream, cluster_directions[cluster_index], stellar_cluster.width_degrees);
-        }
-
-        auto const population_roll{random_stream.FRand()};
-        auto const depth_roll{random_stream.FRand()};
-        auto const is_near_star{population_roll < 0.01f};
-        auto depth_factor{1.0f};
-        if (is_near_star) {
-            depth_factor = FMath::Lerp(0.001f, 0.01f, depth_roll);
-        } else if (population_roll < 0.15f) {
-            depth_factor = FMath::Lerp(0.03f, 0.2f, depth_roll);
-        } else {
-            depth_factor = FMath::Lerp(0.5f, 1.0f, depth_roll);
-        }
-
-        auto magnitude{FMath::Pow(random_stream.FRand(), 4.0f)};
-        if (is_near_star) {
-            magnitude = FMath::Max(magnitude, 0.5f);
-        }
-
-        auto& star{star_data_[star_index]};
-        star.direction = FVector3f{direction};
-        star.size = FMath::Lerp(0.65f, 1.8f, magnitude);
-        star.brightness = FMath::Lerp(0.08f, 1.0f, magnitude);
-        if (dust_lane.strength > 0.0f) {
-            star.brightness *= calculate_dust_lane_attenuation(
-                direction, dust_lane.strength, dust_lane.width_degrees, dust_lane.irregularity);
-        }
-        star.depth_factor = depth_factor;
-        star.colour_temperature = (random_stream.FRand() + random_stream.FRand()) * 0.5f;
-        star.bright_star_factor = population_roll < settings_.bright_star.fraction ? 1.0f : 0.0f;
-    }
-
-    has_generated_stars_ = true;
 }
 
 } // namespace ioj

@@ -45,12 +45,12 @@ native/levels/lib/include/ioj/settings/attack_distance_band_writer.h
 native/levels/lib/include/ioj/settings/audio_settings.h
 native/levels/lib/include/ioj/settings/audio_settings_reader.h
 native/levels/lib/include/ioj/settings/audio_settings_writer.h
-native/levels/lib/include/ioj/settings/capital_presentation.h
-native/levels/lib/include/ioj/settings/capital_presentation_reader.h
-native/levels/lib/include/ioj/settings/capital_presentation_writer.h
 native/levels/lib/include/ioj/settings/controls_settings.h
 native/levels/lib/include/ioj/settings/controls_settings_reader.h
 native/levels/lib/include/ioj/settings/controls_settings_writer.h
+native/levels/lib/include/ioj/settings/entity_definitions.h
+native/levels/lib/include/ioj/settings/entity_definitions_reader.h
+native/levels/lib/include/ioj/settings/entity_definitions_writer.h
 native/levels/lib/include/ioj/settings/entity_geometry.h
 native/levels/lib/include/ioj/settings/entity_geometry_reader.h
 native/levels/lib/include/ioj/settings/entity_geometry_writer.h

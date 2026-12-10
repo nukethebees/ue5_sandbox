@@ -21,6 +21,15 @@ struct MeshBounds {
     Vector3f half_extents{};
 };
 
+struct FighterLaunchPoint {
+    static constexpr std::array<std::string_view, 2> member_names{"position", "direction"};
+
+    bool operator==(FighterLaunchPoint const&) const = default;
+
+    Vector3f position{};
+    Vector3f direction{1.f, 0.f, 0.f};
+};
+
 struct AttachmentTransform {
     static constexpr std::array<std::string_view, 3> member_names{"location", "rotation", "scale"};
 
@@ -37,6 +46,15 @@ struct RecordSchema<settings::MeshBounds> {
     static constexpr std::string_view tag{"mesh-bounds"};
 
     static constexpr std::array<std::string_view, 2> field_names{"centre", "half-extents"};
+
+    static constexpr bool writable{true};
+};
+
+template <>
+struct RecordSchema<settings::FighterLaunchPoint> {
+    static constexpr std::string_view tag{"launch-point"};
+
+    static constexpr std::array<std::string_view, 2> field_names{"position", "direction"};
 
     static constexpr bool writable{true};
 };

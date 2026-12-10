@@ -3,22 +3,13 @@
 #include <ioj/settings/settings.h>
 #include <SpaceGamePresentation/presentation/LevelPresentationSettings.h>
 
-#include <SandboxCoreEngine/collision_settings.h>
-
 #include <CoreMinimal.h>
 
 #include "LevelActorSettings.generated.h"
 
 class UMaterialInterface;
-class UNiagaraSystem;
 class UStaticMesh;
 namespace ioj {
-
-UENUM(BlueprintType)
-enum class ECapitalShipMainExplosionDelayMode : uint8 {
-    AfterSmallExplosions,
-    Absolute,
-};
 
 USTRUCT(BlueprintType)
 struct SPACEGAMEPRESENTATION_API FLaserProjectileConfig {
@@ -40,22 +31,6 @@ struct SPACEGAMEPRESENTATION_API FCapitalShipConfig {
 
     UPROPERTY(EditAnywhere, Category = "Visuals")
     TObjectPtr<UMaterialInterface> material{nullptr};
-
-    UPROPERTY(EditAnywhere, Category = "Visuals")
-    TObjectPtr<UNiagaraSystem> small_death_explosion{nullptr};
-
-    UPROPERTY(EditAnywhere, Category = "Visuals")
-    TObjectPtr<UNiagaraSystem> main_death_explosion{nullptr};
-
-    UPROPERTY(EditAnywhere, Category = "Visuals")
-    ECapitalShipMainExplosionDelayMode main_explosion_delay_mode{
-        ECapitalShipMainExplosionDelayMode::AfterSmallExplosions};
-
-    UPROPERTY(EditAnywhere, Category = "Collision")
-    FCollisionSettings collision_settings;
-
-    UPROPERTY(EditAnywhere, Category = "Fighters")
-    TArray<FTransform> fighter_spawn_slots_relative_transforms;
 };
 
 USTRUCT(BlueprintType)
@@ -72,15 +47,6 @@ struct SPACEGAMEPRESENTATION_API FTurretConfig {
 
     UPROPERTY(EditAnywhere, Category = "Visuals")
     TObjectPtr<UStaticMesh> mesh{nullptr};
-
-    UPROPERTY(EditAnywhere, Category = "Visuals")
-    TObjectPtr<UNiagaraSystem> death_effect{nullptr};
-
-    UPROPERTY(EditAnywhere, Category = "Combat")
-    FTransform fire_point_offset{FTransform::Identity};
-
-    UPROPERTY(EditAnywhere, Category = "Debug")
-    bool show_collision{false};
 };
 
 } // namespace ioj
@@ -90,10 +56,6 @@ struct SPACEGAMEPRESENTATION_API FLevelVisualConfig {
     ioj::FCapitalShipConfig capital_ships;
     ioj::FFighterConfig fighters;
     ioj::FTurretConfig turrets;
-    bool fighter_debug_targets{};
-    bool fighter_debug_locations{};
-    bool turret_debug_targets{};
-    bool turret_debug_entities{};
     ioj::FEntityOverlaySettings entity_overlay;
     ioj::settings::Presentation presentation;
     ioj::presentation::EntityOverlayHealthMaximums health_maximums;

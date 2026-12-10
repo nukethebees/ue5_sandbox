@@ -38,7 +38,8 @@ LevelSim::LevelSim(LevelSimInitData data, std::pmr::memory_resource& memory,
     , level_metadata_{std::move(data.level_metadata)}
     , event_manager_{memory_manager_.level_memory()}
     , spawn_manager_{
-          data.capital_ships.fighter_spawn_slots_relative_transforms.size(),
+          data.fighter_launch_points,
+          data.column_launch_count,
           data.fighters.max_live_auto_spawned_fighters.get(),
           data.participating_team_count,
           data.fighters.avoidance_clearance_buffer,

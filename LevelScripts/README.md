@@ -46,7 +46,8 @@ Browse the [Scheme settings reference](Settings/REFERENCE.md) for field types an
 Use `(colour "#FF00FF")` for sRGB colours. A final byte specifies alpha, as in `(colour "#FF00FF80")`. Six-digit colours are opaque.
 
 - Set process and debug flags in [application.scm](Settings/application.scm).
-- Tune gameplay and flight in [simulation.scm](Settings/simulation.scm) and visuals in [presentation.scm](Settings/presentation.scm). Use **Tools → Export Entity Geometry** after changing shared meshes, sockets, or fighter wave size.
+- Tune gameplay and flight in [simulation.scm](Settings/simulation.scm) and visuals in [presentation.scm](Settings/presentation.scm).
+- Set shared capital and turret properties in [entity-definitions.scm](Settings/entity-definitions.scm). To enable socket launches, set `:launch-point-pattern "launch_point_%d"` on the capital definition, add matching sockets to its mesh, then run **Tools → Export Entity Geometry**. Indices are unpadded and may have gaps. Fighters launch along each socket’s local +X axis in numeric order, subject to the live-fighter allowance. Omitting the pattern selects the six-fighter column.
 - Set factory preferences in [user-defaults.scm](Settings/user-defaults.scm). Edit personal overrides in `Settings/preferences.scm` or use **Options → Apply**. Packaged games store overrides under the local application settings directory in `IsleOfJebbers/Config/`.
 - Reset a category in **Options**, then **Apply**. Controls saves key overrides in the same preferences file.
 

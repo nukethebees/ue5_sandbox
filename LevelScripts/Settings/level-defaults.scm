@@ -4,10 +4,12 @@
   default-tick default-player-ship default-laser-projectiles default-capital-ships default-fighters default-turrets default-collision-grid)
 (import "Settings/presentation.scm"
   default-hud default-presentation default-starfield)
+(import "Settings/entity-definitions.scm" shared-entity-definitions)
 (import "Settings/entity-geometry.scm" (entity-geometry default-geometry))
 
 (define game-settings
   (settings
+    :entity-definitions shared-entity-definitions
     :entity-geometry default-geometry
     :tick default-tick
     :player-ship default-player-ship

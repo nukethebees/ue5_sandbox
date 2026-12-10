@@ -27,6 +27,10 @@
       :minimum-thickness-pixels 0.75
       :maximum-thickness-pixels 12
       :maximum-length-pixels 128)
+    :fighter-debug-targets #f
+    :fighter-debug-locations #f
+    :turret-debug-targets #f
+    :turret-debug-entities #f
     :fighter-debug-draw (debug-draw
       :colour (colour "#0081FF")
       :line-thickness 20)
@@ -58,20 +62,11 @@
         :streak-time (q 25 ms))
       :min-cull-distance 0
       :max-cull-distance (q 500 m))
-    :capital-ships (capital-ships-presentation
-      :n-small-explosions 6
-      :time-between-explosions (q 100 ms)
-      :min-small-explosion-range #(0 0 0)
-      :max-small-explosion-range #(1 1 1)
-      :large-explosion-delay 0
-      :proxy-arrow-size 5)
     :turrets (turrets-presentation
-      :death-effect-offset (vector 0 0 (q 5 m))
       :debug-status-text-offset (vector 0 0 (q 5 m))
       :debug-draw (debug-draw
         :colour (colour "#FF8700")
-        :font-scale 2)
-      :death-effect-scale 1)
+        :font-scale 2))
     :entity-overlay (entity-overlay
       :background-colour (colour "#272727D9")
       :fill-colour (colour "#59ED7C")

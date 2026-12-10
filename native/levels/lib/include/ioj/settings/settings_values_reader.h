@@ -5,6 +5,7 @@
 
 #include "ioj/gfx/starfield_settings_reader.h"
 #include "ioj/s7/record_reader.h"
+#include "ioj/settings/entity_definitions_reader.h"
 #include "ioj/settings/entity_geometry_reader.h"
 #include "ioj/settings/presentation_reader.h"
 #include "ioj/settings/settings_values.h"

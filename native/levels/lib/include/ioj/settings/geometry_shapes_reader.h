@@ -3,12 +3,25 @@
 
 #pragma once
 
+#include "ioj/s7/field_constraints.h"
 #include "ioj/s7/record_reader.h"
 #include "ioj/settings/geometry_shapes.h"
+
+#include <cstddef>
 
 namespace ioj::s7 {
 template <>
 struct TypeReader<settings::MeshBounds> : RecordReader<settings::MeshBounds> {};
+
+template <>
+struct TypeReader<settings::FighterLaunchPoint> : RecordReader<settings::FighterLaunchPoint> {
+    template <std::size_t I>
+    static void checks(auto&& check) {
+        if constexpr (I <= 1ULL) {
+            check(constraints::finite);
+        }
+    }
+};
 
 template <>
 struct TypeReader<settings::AttachmentTransform> : RecordReader<settings::AttachmentTransform> {};

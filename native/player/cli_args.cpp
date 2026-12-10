@@ -7,65 +7,74 @@
 #include <ioj/game_version.h>
 #include <ioj/settings/launch_display_mode.h>
 #include <ioj/settings/screen_resolution.h>
+#include <ioj/settings/window_position.h>
+#include <ioj/vector.h>
 
 #include <sandbox/simulation_benchmark/command_line.hpp>
 
 #include <CLI/CLI.hpp>
 
+#include <array>
 #include <charconv>
 #include <cmath>
-#include <cstdint>
+#include <cstddef>
 #include <expected>
 #include <iostream>
 #include <optional>
 #include <string>
 #include <string_view>
 #include <system_error>
+#include <utility>
 
 namespace ioj {
 namespace {
-auto dimension(std::string_view text, std::int32_t& value) -> bool {
+template <typename T>
+auto parse_number(std::string_view text, T& value) -> bool {
     auto const end{text.data() + text.size()};
     auto const result{std::from_chars(text.data(), end, value)};
-    return result.ec == std::errc{} && result.ptr == end && value > 0;
+    return result.ec == std::errc{} && result.ptr == end;
 }
 
 auto parse_resolution(std::string_view text) -> std::optional<ioj::ScreenResolution> {
     auto const separator{text.find('x')};
     ioj::ScreenResolution size{};
-    if (separator == text.npos || !dimension(text.substr(0, separator), size.width) ||
-        !dimension(text.substr(separator + 1), size.height)) {
+    if (separator == text.npos || !parse_number(text.substr(0, separator), size.width) ||
+        !parse_number(text.substr(separator + 1), size.height) || size.width <= 0 ||
+        size.height <= 0) {
         return {};
     }
 
     return size;
 }
 
-auto finite_component(std::string_view text, float& value) -> bool {
-    if (text.starts_with('+')) {
+auto validate_camera_component(std::string_view text) -> std::string {
+    if (text.starts_with('+') && !text.starts_with("+-")) {
         text.remove_prefix(1);
-        if (text.starts_with('-')) {
-            return false;
-        }
     }
 
-    auto const end{text.data() + text.size()};
-    auto const result{std::from_chars(text.data(), end, value)};
-    return result.ec == std::errc{} && result.ptr == end && std::isfinite(value);
+    float value{};
+    if (!parse_number(text, value) || !std::isfinite(value)) {
+        return "expected a finite decimal number";
+    }
+
+    return {};
 }
 
-template <class T>
-auto parse_components(CLI::results_t const& values, T& output) -> bool {
-    float x{};
-    float y{};
-    float z{};
-    if (values.size() != 3 || !finite_component(values[0], x) || !finite_component(values[1], y) ||
-        !finite_component(values[2], z)) {
-        return false;
+auto normalize_window_coordinate(std::string& text) -> std::string {
+    int value{};
+    if (!parse_number(text, value)) {
+        return "expected a decimal integer";
     }
 
-    output = T{x, y, z};
-    return true;
+    text = std::to_string(value);
+    return {};
+}
+
+template <typename T, std::size_t N>
+auto add_option(CLI::App& app, std::string name, Vector<T, N>& value, std::string description)
+    -> CLI::Option* {
+    return app.add_option<Vector<T, N>, std::array<T, N>>(
+        std::move(name), value, std::move(description));
 }
 }
 
@@ -98,24 +107,12 @@ auto parse_cli_args(int argc, char** argv) -> CliResult {
            "Initial client size for windowed mode")
         ->type_name("WIDTHxHEIGHT");
 
-    auto const* window_position{
-        app.add_option(
-               "--window-position",
-               [&](CLI::results_t const& values) {
-                   if (values.size() != 2) {
-                       return false;
-                   }
-                   auto coordinate = [](std::string const& text, std::int32_t& result) {
-                       auto const end{text.data() + text.size()};
-                       auto const parsed{std::from_chars(text.data(), end, result)};
-                       return parsed.ec == std::errc{} && parsed.ptr == end;
-                   };
-                   return coordinate(values[0], args.initial_window_position.x) &&
-                          coordinate(values[1], args.initial_window_position.y);
-               },
-               "Initial window position in desktop coordinates")
-            ->type_size(2)
-            ->type_name("X Y")};
+    auto const* window_position{app.add_option<WindowPosition, std::array<int, 2>>(
+                                       "--window-position",
+                                       args.initial_window_position,
+                                       "Initial window position in desktop coordinates")
+                                    ->transform(CLI::Validator{normalize_window_coordinate, ""})
+                                    ->type_name("X Y")};
 
     app.add_flag_callback(
         "--exit-when-ready",
@@ -133,25 +130,21 @@ auto parse_cli_args(int argc, char** argv) -> CliResult {
     auto* const observe{
         app.add_subcommand("observe", "Watch a level in the battle viewer")->fallthrough()};
     observe->add_option("level", args.observe.level, "S7 level path")->required();
-    observe
-        ->add_option(
-            "--position",
-            [&](CLI::results_t const& values) {
-                return parse_components(values, args.observe.camera.position);
-            },
-            "Initial world position (default 0 0 0)")
-        ->type_size(3)
+    Vector3f orientation{};
+    add_option(*observe,
+               "--position",
+               args.observe.camera.position,
+               "Initial world position (default 0 0 0)")
+        ->check(validate_camera_component)
         ->type_name("X Y Z");
-    observe
-        ->add_option(
-            "--orientation",
-            [&](CLI::results_t const& values) {
-                return parse_components(values, args.observe.camera.orientation);
-            },
-            "Initial rotation in degrees (default 0 0 0)")
-        ->type_size(3)
+    add_option(
+        *observe, "--orientation", orientation, "Initial rotation in degrees (default 0 0 0)")
+        ->check(validate_camera_component)
         ->type_name("PITCH YAW ROLL");
-    observe->callback([&] { args.command = CliCommand::Observe; });
+    observe->callback([&] {
+        args.command = CliCommand::Observe;
+        args.observe.camera.orientation = {orientation.x(), orientation.y(), orientation.z()};
+    });
 
     app.add_option("--editor-scripts",
                    args.editor_scripts_directory,

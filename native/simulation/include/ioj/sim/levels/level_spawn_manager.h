@@ -49,7 +49,7 @@ class LevelSpawnManager {
 
     struct CarrierLaunch {
         Team team;
-        FighterLaunchColumn column;
+        FighterLaunchFrame frame;
     };
 
     struct FighterSpawnSource {
@@ -59,7 +59,8 @@ class LevelSpawnManager {
     };
 
   public:
-    LevelSpawnManager(std::size_t fighters_per_carrier_launch,
+    LevelSpawnManager(std::span<settings::FighterLaunchPoint const> launch_points,
+                      std::uint16_t column_launch_count,
                       EntityCount max_live_carrier_fighters,
                       TeamCount team_count,
                       float clearance_buffer,
@@ -97,6 +98,7 @@ class LevelSpawnManager {
                        EntityFrameChanges& changes);
 
     std::pmr::vector<EntityId> entity_ids_;
+    std::pmr::vector<settings::FighterLaunchPoint> launch_points_;
     SpawnRequestCount fighters_per_carrier_launch_;
     EntityCount max_live_carrier_fighters_per_team_;
     std::pmr::vector<CarrierLaunch> carrier_launches_;

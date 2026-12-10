@@ -1,5 +1,6 @@
 #pragma once
 
+#include <ioj/settings/settings.h>
 #include <SpaceGamePresentation/entities/TeamColours.h>
 #include <SpaceGamePresentation/entities/TestTeam.h>
 
@@ -66,6 +67,7 @@ class SANDBOXEDITOR_API AS7LevelAuthoringDocument final : public AInfo {
     void remember_editor_source();
     bool editor_source_matches() const;
 
+    ioj::settings::Settings preview_settings;
     FTeamColours preview_team_colours{ioj::make_team_colours({})};
 
     UPROPERTY()
@@ -83,7 +85,7 @@ class SANDBOXEDITOR_API AS7LevelAuthoringDocument final : public AInfo {
     UPROPERTY(VisibleAnywhere,
               Category = "Level",
               meta = (DisplayName = "Shared Level Assets",
-                      ToolTip = "Meshes, effects and collision classes shared by levels."))
+                      ToolTip = "Meshes, materials and collision classes shared by levels."))
     TObjectPtr<ioj::USpaceGameLevelConfig> level_config{nullptr};
 
     UPROPERTY()
