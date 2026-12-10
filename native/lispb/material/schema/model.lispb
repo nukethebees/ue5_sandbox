@@ -1,3 +1,5 @@
+(import packed-flags packed-flags)
+
 (import serialized-values serialized-values)
 
 (schema material_flags
@@ -5,11 +7,7 @@
   :namespace material_synth
   (record MaterialFlags
     :layout packed
-    (member two_sided bool :bits 1)
-    (member disable_depth_test bool :bits 1)
-    (member used_with_instanced_static_meshes bool :bits 1)
-    (member used_with_particle_sprites bool :bits 1)
-    (member adopt_existing bool :bits 1)
+    (packed-flags two_sided disable_depth_test used_with_instanced_static_meshes used_with_particle_sprites adopt_existing)
     (projections (cpp :storage std::uint8_t))))
 
 (schema material_domain

@@ -1,3 +1,5 @@
+(import packed-flags packed-flags)
+
 (import serialized-values serialized-values)
 
 (schema compiler_expr_kind
@@ -159,11 +161,7 @@
   (record FunctionFlags
     :layout packed
     :bits 8
-    (member is_constexpr bool :bits 1)
-    (member is_inline bool :bits 1)
-    (member is_nodiscard bool :bits 1)
-    (member define_in_header bool :bits 1)
-    (member is_noreturn bool :bits 1)
+    (packed-flags is_constexpr is_inline is_nodiscard define_in_header is_noreturn)
     (projections (cpp :storage std::uint8_t))))
 
 (schema compiler_cpp_file_flags

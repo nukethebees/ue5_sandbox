@@ -28,7 +28,7 @@
     "unreal/Plugins/SandboxExperiments/Source/SbxUIExperiments/Private/Widgets/Experiments/Patterns.lispb")
 
   (module compiler-ir-schema "native/lispb/schema/compiler_ir.lispb"
-    :imports (serialized-values))
+    :imports (serialized-values packed-flags))
 
   (module cpp-ir-builder "native/lispb/schema/cpp_ir_builder.lispb")
 
@@ -58,7 +58,7 @@
     :output-root (project-path "native/lispb/kernel/include/kernel_codegen"))
 
   (module material-schema "native/lispb/material/schema/model.lispb"
-    :imports (serialized-values)
+    :imports (serialized-values packed-flags)
     :types compiler-types
     :output-root (project-path "native/lispb/material/lib/include/material_gen"))
 
