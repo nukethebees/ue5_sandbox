@@ -77,6 +77,10 @@ auto parse_keyword(sexpr::Parser const& parser,
     parser.fail(form, std::format("unknown {} '{}'", purpose, name));
 }
 
+auto is_auto_width(sexpr::Syntax const& syntax, FormId const form) -> bool {
+    return syntax.kind(form) == sexpr::TokenKind::atom && syntax.text(form) == "auto";
+}
+
 auto bounded_integer(sexpr::Parser const& parser,
                      FormId const form,
                      std::string_view const purpose,
@@ -1033,7 +1037,7 @@ auto SchemaParser::parse_record_member(Declarations& declarations, sexpr::FormId
                             parser_.identifier(parts[1], "accessor enumerator")};
     }
     if (auto const bits{fields.optional(P::bits)}) {
-        if (parser_.text(*bits, "member bits") != "auto") {
+        if (!is_auto_width(syntax_, *bits)) {
             records.bits[record_index] =
                 static_cast<std::uint32_t>(bounded_integer(parser_, *bits, "member bits", 1, 64));
         }
@@ -1363,8 +1367,7 @@ auto SchemaParser::parse_integer_scalar(Declarations& declarations, sexpr::FormI
 
     std::optional<std::uint32_t> bit_width;
     if (auto const width{fields.optional(P::bit_width)}) {
-        auto const width_text{std::string{parser_.text(*width, "integer scalar bit width")}};
-        if (width_text != "auto") {
+        if (!is_auto_width(syntax_, *width)) {
             auto const parsed{bounded_integer(parser_, *width, "integer scalar bit width", 1, 64)};
             bit_width = static_cast<std::uint32_t>(parsed);
         }
@@ -1535,8 +1538,12 @@ auto SchemaParser::parse_fixed_point(Declarations& declarations, sexpr::FormId c
             if (evaluator_.kind(id) == sexpr::ValueKind::syntax) {
                 parser_.fail(syntax_.span(operand), "expected a numeric fixed-point bound");
             }
-            return syntax_.is_list(operand) ? syntax_.strings().intern(evaluator_.spelling(id))
-                                            : syntax_.text_id(operand);
+            if (syntax_.kind(operand) == sexpr::TokenKind::atom &&
+                evaluator_.origin(id) == operand) {
+                return syntax_.text_id(operand);
+            }
+
+            return syntax_.strings().intern(evaluator_.spelling(id));
         };
         records.minimum_value[record_index] = numeric_spelling(P::minimum);
         records.maximum_value[record_index] = numeric_spelling(P::maximum);

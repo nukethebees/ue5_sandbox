@@ -1477,7 +1477,7 @@ TEST_F(SourceLoaderTest, ReadsPhysicalRepresentations) {
   (integer-varint HealthVarint
     :source project::Health
     :encoding unsigned)
-  (fixed-point VelocityQ12_4 :total-bits 16 :form (range :minimum -2.5 :maximum 3.75) :rounding toward-zero)
+  (fixed-point VelocityQ12_4 :total-bits 16 :form (range :minimum -2.5 :maximum 3.750) :rounding toward-zero)
   (mini-float CompactFloat
     :sign-bits 1
     :exponent-bits 5
@@ -1516,7 +1516,7 @@ TEST_F(SourceLoaderTest, ReadsPhysicalRepresentations) {
     EXPECT_EQ(fixed_points.fractional_bits[fixed_point_row], 0U);
     EXPECT_EQ(fixed_points.rounding[fixed_point_row], FixedPointRounding::toward_zero);
     EXPECT_EQ(files.text(fixed_points.minimum_value[fixed_point_row]), "-2.5");
-    EXPECT_EQ(files.text(fixed_points.maximum_value[fixed_point_row]), "3.75");
+    EXPECT_EQ(files.text(fixed_points.maximum_value[fixed_point_row]), "3.750");
     auto const& mini_float{schema_at(manifest, 1, 3)};
     auto const mini_float_row{mini_floats.index(mini_float)};
     EXPECT_EQ(files.text(mini_floats.name[mini_float_row]), "CompactFloat");

@@ -93,6 +93,38 @@ class ModuleTests(unittest.TestCase):
         self.invoke("--compile", "left")
         self.assertFalse((self.root / "Shared.h").exists())
 
+    def test_evaluated_bounds_and_widths_match_literal_layout(self):
+        self.project('(module values "values")')
+
+        def compile_values(low, high, width):
+            self.write("values", f"""
+                (define low -2)
+                (define high 3.75)
+                (schema values :header "Values.h"
+                  (fixed-point Q :total-bits 8 :form (range :minimum {low} :maximum {high})
+                    (projections (cpp)))
+                  (integer-scalar Index :signed false :bit-width {width} (projections (cpp)))
+                  (record Flags :layout packed
+                    (member index @Index :bits {width})
+                    (projections (cpp :storage std::uint8_t))))
+            """)
+            self.invoke("--compile", "values")
+            return (self.root / "Values.h").read_bytes()
+
+        literal = compile_values("-2", "3.75", "4")
+        self.assertEqual(compile_values("low", "high", "4"), literal)
+        self.assertEqual(compile_values("-2", "3.75", "(+ 2 2)"), literal)
+
+    def test_computed_widths_enforce_range(self):
+        self.project('(module values "values")')
+        for form, purpose in [
+            ("(integer-scalar I :signed false :bit-width (+ 64 1))", "integer scalar bit width"),
+            ("(record R (member field int :bits (- 1 1)))", "member bits"),
+        ]:
+            with self.subTest(purpose=purpose):
+                self.write("values", f'(schema s :header "S.h" {form})')
+                self.invoke("--validate", "values", error=f"{purpose} must be in the range 1..64")
+
     def test_overlapping_output_roots(self):
         self.project('(module a "a") (module b "b" :output-root (project-path "subdir"))')
         self.write("a", '(schema a :header "subdir/Value.h" (record A (projections (cpp))))')
