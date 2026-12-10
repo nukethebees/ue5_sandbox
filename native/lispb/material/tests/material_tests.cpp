@@ -1,6 +1,8 @@
 #include <codegen/sexpr/sources.h>
 #include <codegen/sexpr/syntax.h>
+#include <lispb/compiler.h>
 #include <lispb/diagnostics.h>
+#include <lispb/project.h>
 #include <lispb/project_loader.h>
 #include <lispb/strings.h>
 #include <material_gen/BlendMode.h>
@@ -179,7 +181,11 @@ TEST(CompiledMaterial, RejectsWrongVersionCorruptionAndTrailingData) {
 TEST(MaterialFrontend, LowersWorldSurfaceSettingsInstanceDataAndOpacity) {
     std::filesystem::path const source_path{
         "Plugins/SpaceGame/Source/SpaceGamePresentation/Private/materials/SoftTargetWorld.lispb"};
-    AnalyzedMaterial const result{source_path.generic_string(), read(source_path)};
+    lispb::Compiler compiler;
+    auto const project{lispb::load_project(compiler.storage().syntax, "../lispb/project.lispb")};
+    auto const module{project.find_module("world-soft-target-material")};
+    ASSERT_TRUE(module.has_value());
+    AnalyzedMaterial const result{source_path.generic_string(), compiler.expand(project, *module)};
     ASSERT_TRUE(result.diagnostics.empty()) << result.diagnostics.front().message;
     auto const& material{result.material};
     auto const node_handles{material.nodes.handles()};
