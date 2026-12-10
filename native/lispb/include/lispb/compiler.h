@@ -10,9 +10,9 @@
 #include <material_gen/MaterialIR.h>
 #include <slate_codegen/document.h>
 
-#include <cstddef>
 #include <filesystem>
 #include <string>
+#include <vector>
 
 namespace lispb {
 class Project;
@@ -41,9 +41,8 @@ class Compiler {
     codegen::CppIR cpp_;
     kernel_codegen::detail::Document kernel_;
     slate_codegen::detail::Document slate_;
-    material_synth::MaterialIR material_;
+    std::vector<material_synth::MaterialIR> materials_;
     CompiledTarget output_;
-    std::size_t material_count_{};
 };
 
 } // namespace lispb

@@ -118,13 +118,12 @@ Compiler::Compiler()
                 {}}
     , types_{storage_.declarations, storage_.cpp_types}
     , cpp_{storage_.strings, storage_.cpp_types}
-    , kernel_{storage_.strings}
-    , material_{storage_.strings} {}
+    , kernel_{storage_.strings} {}
 
 void Compiler::reset_compilation() {
     storage_.diagnostics.clear();
     output_ = {};
-    material_ = material_synth::MaterialIR{storage_.strings};
+    materials_.clear();
     slate_ = {};
     kernel_.clear();
     cpp_.clear();
@@ -336,11 +335,11 @@ auto Compiler::compile(Project const& project,
                         destination = artifact.path;
                     }
                 }
-                material_ = material_synth::MaterialIR{storage_.strings};
+                auto& material{materials_.emplace_back(storage_.strings)};
                 compile_material(syntax,
                                  file,
                                  form,
-                                 material_,
+                                 material,
                                  compilation,
                                  path,
                                  project.unreal_project_root,
@@ -395,7 +394,6 @@ auto Compiler::compile(Project const& project,
             output_.publication.output_roots.push_back(std::move(root));
         }
     }
-    material_count_ = material_names.size();
     return output_;
 }
 
@@ -403,10 +401,10 @@ auto Compiler::dump_material(Project const& project,
                              ProjectModuleId const target,
                              std::filesystem::path const& build_root) -> std::string {
     compile(project, target, build_root, CompileMode::validate);
-    if (material_count_ != 1) {
+    if (materials_.size() != 1) {
         throw std::invalid_argument{"dump-ir requires exactly one material declaration"};
     }
-    return dump_material_ir(material_);
+    return dump_material_ir(materials_.front());
 }
 
 auto Compiler::expand(Project const& project, ProjectModuleId const target) -> std::string {
