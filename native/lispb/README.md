@@ -27,7 +27,17 @@ flowchart LR
     Artifacts --> Publication["Publish files and update inventories"]
 ```
 
-Run `lispb lispb/project.lispb --compile sandbox-code` to compile an entry module. The manifest registers each source file once and lists its direct dependencies in `:imports`. A file introduces names from a dependency with `(import provider name ...)`. Use `(export name ...)` to expose local or imported names. An entry emits its local and selectively imported declarations. Use `--expand`, `--validate`, `--check` or `--dump-ir` with the same entry name.
+Run `lispb lispb/project.lispb --compile sandbox-code` to compile an entry module. The manifest registers each source file once and lists its direct dependencies in `:imports`. A file introduces names from a dependency with `(import provider name ...)`. Use `(export name ...)` to expose local or imported names. An entry emits its local and selectively imported declarations.
+
+| Operation | Result |
+|---|---|
+| `--expand` | Print expanded LispB forms. |
+| `--validate` | Analyze the entry and its dependencies. |
+| `--dump-ir` | Analyze the entry and print its material graph. Requires exactly one material. |
+| `--check` | Lower and generate the analyzed entry, then compare its artifacts and inventory with disk. |
+| `--compile` | Lower and generate the analyzed entry, then publish its artifacts and update the inventory. |
+
+Schema, kernel and Slate analysis retain their domain models until the complete entry has passed analysis. Lowering builds C++ IR for these models and generation renders the files together. For materials, the validated node graph already has the representation required by the binary writer. Lowering selects that graph for output and generation serializes it.
 
 Immutable `(define name expression)` bindings allow forward references. Imported macros use their defining file's private bindings. Quoted values remain syntax until a macro produces a declaration. Each output inventory records its defining declaration and selecting entries so shared files survive partial rebuilds.
 
