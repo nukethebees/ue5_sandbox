@@ -13,10 +13,10 @@
 #include <filesystem>
 #include <format>
 #include <fstream>
-#include <iostream>
 #include <iterator>
 #include <map>
 #include <optional>
+#include <print>
 #include <set>
 #include <sstream>
 #include <stdexcept>
@@ -252,7 +252,7 @@ static auto publish_text_artifacts(Compilation& compilation,
     if (!previous_paths.has_value()) {
         if (check_only) {
             stale = true;
-            std::cout << "Missing generated output inventory\n";
+            std::println("Missing generated output inventory");
         }
     } else {
         for (auto const& previous : *previous_paths) {
@@ -263,7 +263,7 @@ static auto publish_text_artifacts(Compilation& compilation,
             validate_destination(destination, output_root);
             if (check_only) {
                 stale = true;
-                std::cout << "Orphaned " << previous << '\n';
+                std::println("Orphaned {}", previous);
                 continue;
             }
             if (std::filesystem::exists(destination) && !is_generated_file(destination)) {
@@ -276,7 +276,7 @@ static auto publish_text_artifacts(Compilation& compilation,
                 throw std::filesystem::filesystem_error{
                     "Cannot remove orphaned generated file", destination, error};
             }
-            std::cout << "Removed " << previous << '\n';
+            std::println("Removed {}", previous);
         }
     }
     for (auto const id : compilation.artifacts) {
@@ -285,28 +285,28 @@ static auto publish_text_artifacts(Compilation& compilation,
         validate_destination(destination, output_root);
         auto const current{read_file(destination)};
         if (current.has_value() && *current == compilation.text(id)) {
-            std::cout << "Unchanged " << relative.generic_string() << '\n';
+            std::println("Unchanged {}", relative.generic_string());
             continue;
         }
         if (check_only) {
             stale = true;
-            std::cout << "Stale " << relative.generic_string() << '\n';
+            std::println("Stale {}", relative.generic_string());
             continue;
         }
         write_file_atomically(destination, compilation.text(id), output_root);
-        std::cout << "Wrote " << relative.generic_string() << '\n';
+        std::println("Wrote {}", relative.generic_string());
     }
     if (previous_paths != std::optional<std::set<std::string>>{expected_paths}) {
         if (check_only) {
             stale = true;
-            std::cout << "Stale generated output inventory\n";
+            std::println("Stale generated output inventory");
         } else {
             write_file_atomically(inventory_path, inventory_content(expected_paths), output_root);
-            std::cout << "Wrote " << output_inventory_name << '\n';
+            std::println("Wrote {}", output_inventory_name);
         }
     }
     if (stale) {
-        std::cout << "Generated files are stale.\n";
+        std::println("Generated files are stale.");
         return 1;
     }
     return 0;
@@ -343,19 +343,19 @@ auto publish(Compilation& compilation, PublicationOptions const& options) -> int
         }
         auto const equal{current && *current == content};
         if (equal) {
-            std::cout << "Unchanged " << relative.generic_string() << '\n';
+            std::println("Unchanged {}", relative.generic_string());
             continue;
         }
         if (options.check_only) {
             stale = true;
-            std::cout << "Stale " << relative.generic_string() << '\n';
+            std::println("Stale {}", relative.generic_string());
             continue;
         }
         write_file_atomically(destination, content, options.output_root);
-        std::cout << "Wrote " << relative.generic_string() << '\n';
+        std::println("Wrote {}", relative.generic_string());
     }
     if (stale) {
-        std::cout << "Generated files are stale.\n";
+        std::println("Generated files are stale.");
         return 1;
     }
     return 0;

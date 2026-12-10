@@ -1,7 +1,8 @@
 #include "support.h"
 
-#include <iostream>
+#include <cstdio>
 #include <memory>
+#include <print>
 
 #include "CompileSmoke/Host.slate.generated.h"
 #include "CompileSmoke/Widgets.slate.generated.h"
@@ -28,7 +29,7 @@ auto main() -> int {
     int failures{};
     auto const check{[&](bool passed, char const* message) {
         if (!passed) {
-            std::cerr << message << '\n';
+            std::println(stderr, "{}", message);
             ++failures;
         }
     }};

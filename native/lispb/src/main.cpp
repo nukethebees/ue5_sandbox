@@ -10,11 +10,12 @@
 
 #include <algorithm>
 #include <cstdint>
+#include <cstdio>
 #include <exception>
 #include <filesystem>
 #include <format>
-#include <iostream>
 #include <optional>
+#include <print>
 #include <stdexcept>
 #include <string>
 #include <string_view>
@@ -41,10 +42,11 @@ struct Arguments {
 #pragma clang diagnostic pop
 #endif
 
-void print_usage(std::ostream& stream) {
-    stream << "usage: lispb fmt [cpp|all] [--check] <path>\n";
-    stream << "usage: lispb <generate|check|validate|expand|dump-ir> --target <name>\n"
-              "             [--project <file>] [--build-root <directory>] [--depfile <file>]\n";
+void print_usage(std::FILE* stream) {
+    std::print(stream, "usage: lispb fmt [cpp|all] [--check] <path>\n");
+    std::print(stream,
+               "usage: lispb <generate|check|validate|expand|dump-ir> --target <name>\n"
+               "             [--project <file>] [--build-root <directory>] [--depfile <file>]\n");
 }
 
 auto parse_action(std::string_view const value) -> Action {
@@ -109,7 +111,7 @@ auto main(int const argc, char const* const* const argv) -> int {
     lispb::Compiler compiler;
     try {
         if (argc == 2 && std::string_view{argv[1]} == "--help") {
-            print_usage(std::cout);
+            print_usage(stdout);
             return 0;
         }
         if (argc >= 2 && std::string_view{argv[1]} == "fmt") {
@@ -130,13 +132,13 @@ auto main(int const argc, char const* const* const argv) -> int {
         }
 
         if (arguments.action == Action::expand) {
-            std::cout << compiler.expand(project, targets.front());
+            std::print("{}", compiler.expand(project, targets.front()));
             return 0;
         }
 
         auto const build_root{fs::absolute(arguments.build_root).lexically_normal()};
         if (arguments.action == Action::dump_ir) {
-            std::cout << compiler.dump_material(project, targets.front(), build_root);
+            std::print("{}", compiler.dump_material(project, targets.front(), build_root));
             return 0;
         }
 
@@ -169,14 +171,15 @@ auto main(int const argc, char const* const* const argv) -> int {
         auto const& diagnostics{compiler.storage().diagnostics};
         auto const count{diagnostics.size()};
         for (std::uint32_t index{}; index < count; ++index) {
-            std::cerr << "lispb: "
-                      << diagnostics.format(lispb::DiagnosticId{index}, compiler.storage().sources)
-                      << '\n';
+            std::println(
+                stderr,
+                "lispb: {}",
+                diagnostics.format(lispb::DiagnosticId{index}, compiler.storage().sources));
         }
         return 2;
     } catch (std::exception const& error) {
-        std::cerr << "lispb: " << error.what() << '\n';
-        print_usage(std::cerr);
+        std::println(stderr, "lispb: {}", error.what());
+        print_usage(stderr);
         return 2;
     }
 }

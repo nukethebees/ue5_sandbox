@@ -18,8 +18,8 @@
 #include <charconv>
 #include <cmath>
 #include <cstddef>
+#include <cstdio>
 #include <expected>
-#include <iostream>
 #include <optional>
 #include <string>
 #include <string_view>
@@ -194,7 +194,7 @@ auto parse_cli_args(int argc, char** argv) -> CliResult {
         prepare_cli_stdout();
 
         auto const exit_code{app.exit(error)};
-        std::cout.flush();
+        std::fflush(stdout);
         return ioj::err<CliResult>(exit_code);
     }
 

@@ -13,11 +13,12 @@
 #include <algorithm>
 #include <cctype>
 #include <charconv>
+#include <cstdio>
 #include <filesystem>
 #include <format>
 #include <fstream>
-#include <iostream>
 #include <iterator>
+#include <print>
 #include <stdexcept>
 #include <string>
 #include <string_view>
@@ -486,7 +487,7 @@ auto format_command(int argc, char const* const* argv) -> int {
                 continue;
             }
             if (check) {
-                std::cout << file.string() << '\n';
+                std::println("{}", file.string());
                 status = 1;
             } else {
                 std::ofstream stream{file, std::ios::binary};
@@ -499,7 +500,7 @@ auto format_command(int argc, char const* const* argv) -> int {
         }
         return status;
     } catch (std::exception const& error) {
-        std::cerr << "lispb fmt: " << error.what() << '\n';
+        std::println(stderr, "lispb fmt: {}", error.what());
         return 2;
     }
 }
