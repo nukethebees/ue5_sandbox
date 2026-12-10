@@ -1,3 +1,5 @@
+(import serialized-values serialized-values)
+
 (schema native_level_camera
   :header "native/levels/lib/include/ioj/levels/level_camera_definition.h"
   :header-include "ioj/levels/level_camera_definition.h"
@@ -54,10 +56,11 @@
     :native-api true
     :enum-array true
     :helpers (to-string traits to-serialized-string try-parse-serialized formatter)
-    (value PlayerFighter :serialized-name "player-fighter")
-    (value CapitalShip :serialized-name "capital-ship")
-    (value StaticTurret :serialized-name "static-turret")
-    (value Fighter :serialized-name "fighter")
+    (serialized-values
+      (PlayerFighter "player-fighter")
+      (CapitalShip "capital-ship")
+      (StaticTurret "static-turret")
+      (Fighter "fighter"))
     (projections (cpp))))
 
 (schema s7_ast_error_code

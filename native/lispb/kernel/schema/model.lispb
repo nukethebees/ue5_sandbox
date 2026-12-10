@@ -1,12 +1,15 @@
+(import serialized-values serialized-values)
+
 (schema constant_kind
   :header "constant_kind.h"
   :namespace kernel_codegen::detail
   (enum ConstantKind std::uint8_t
     :native-api true
     :helpers (to-serialized-string try-parse-serialized)
-    (value nan :serialized-name "nan")
-    (value infinity :serialized-name "infinity")
-    (value negative_infinity :serialized-name "negative-infinity")
+    (serialized-values
+      (nan "nan")
+      (infinity "infinity")
+      (negative_infinity "negative-infinity"))
     (projections (cpp))))
 
 (schema binary_operator
@@ -15,10 +18,11 @@
   (enum BinaryOperator std::uint8_t
     :native-api true
     :helpers (to-serialized-string try-parse-serialized)
-    (value add :serialized-name "+")
-    (value subtract :serialized-name "-")
-    (value multiply :serialized-name "*")
-    (value divide :serialized-name "/")
+    (serialized-values
+      (add "+")
+      (subtract "-")
+      (multiply "*")
+      (divide "/"))
     (projections (cpp))))
 
 (schema storage_kind
@@ -27,8 +31,9 @@
   (enum StorageKind std::uint8_t
     :native-api true
     :helpers (to-serialized-string try-parse-serialized)
-    (value array :serialized-name "array")
-    (value scalar :serialized-name "scalar")
+    (serialized-values
+      (array "array")
+      (scalar "scalar"))
     (projections (cpp))))
 
 (schema variant_kind
@@ -37,8 +42,9 @@
   (enum VariantKind std::uint8_t
     :native-api true
     :helpers (to-serialized-string try-parse-serialized)
-    (value out_of_place :serialized-name "out-of-place")
-    (value in_place :serialized-name "in-place")
+    (serialized-values
+      (out_of_place "out-of-place")
+      (in_place "in-place"))
     (projections (cpp))))
 
 (schema operation_kind
@@ -47,8 +53,9 @@
   (enum OperationKind std::uint8_t
     :native-api true
     :helpers (to-serialized-string try-parse-serialized)
-    (value map :serialized-name "map")
-    (value component_map :serialized-name "component-map")
+    (serialized-values
+      (map "map")
+      (component_map "component-map"))
     (projections (cpp))))
 
 (schema aliasing
@@ -57,8 +64,9 @@
   (enum Aliasing std::uint8_t
     :native-api true
     :helpers (to-serialized-string try-parse-serialized)
-    (value output_disjoint :serialized-name "output-disjoint")
-    (value pairwise_disjoint :serialized-name "pairwise-disjoint")
+    (serialized-values
+      (output_disjoint "output-disjoint")
+      (pairwise_disjoint "pairwise-disjoint"))
     (projections (cpp))))
 
 (schema scalar_type
@@ -67,10 +75,11 @@
   (enum ScalarType std::uint8_t
     :native-api true
     :helpers (to-serialized-string try-parse-serialized)
-    (value int32 :serialized-name "int32")
-    (value uint32 :serialized-name "uint32")
-    (value float32 :serialized-name "float")
-    (value float64 :serialized-name "double")
+    (serialized-values
+      (int32 "int32")
+      (uint32 "uint32")
+      (float32 "float")
+      (float64 "double"))
     (projections (cpp))))
 
 (schema operation_field
@@ -79,14 +88,15 @@
   (enum OperationField std::uint8_t
     :native-api true
     :helpers (to-serialized-string try-parse-serialized)
-    (value operand :serialized-name "operand")
-    (value component_operand :serialized-name "component-operand")
-    (value components :serialized-name "components")
-    (value types :serialized-name "types")
-    (value output :serialized-name "output")
-    (value expression :serialized-name "expression")
-    (value variants :serialized-name "variants")
-    (value aliasing :serialized-name "aliasing")
+    (serialized-values
+      (operand "operand")
+      (component_operand "component-operand")
+      (components "components")
+      (types "types")
+      (output "output")
+      (expression "expression")
+      (variants "variants")
+      (aliasing "aliasing"))
     (projections (cpp))))
 
 (schema emission_field
@@ -95,9 +105,10 @@
   (enum EmissionField std::uint8_t
     :native-api true
     :helpers (to-serialized-string try-parse-serialized)
-    (value header :serialized-name "header")
-    (value source :serialized-name "source")
-    (value tests :serialized-name "tests")
-    (value header_include :serialized-name "header-include")
-    (value namespace_ :serialized-name "namespace")
+    (serialized-values
+      (header "header")
+      (source "source")
+      (tests "tests")
+      (header_include "header-include")
+      (namespace_ "namespace"))
     (projections (cpp))))

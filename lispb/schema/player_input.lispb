@@ -1,3 +1,5 @@
+(import serialized-values serialized-values)
+
 (import packed-flags packed-flags)
 
 (schema physical_button_state
@@ -393,8 +395,9 @@
     (value FlightPitchGamepad :serialized-name "Flight.Pitch.Gamepad" :groups (gamepad_mapping))
     (value FlightYawKeyboardMouse :serialized-name "Flight.Yaw.KeyboardMouse")
     (value FlightYawGamepad :serialized-name "Flight.Yaw.Gamepad" :groups (gamepad_mapping))
-    (value FlightSteerKeyboardMouse :serialized-name "Flight.Steer.KeyboardMouse")
-    (value FlightAccelerateKeyboardMouse :serialized-name "Flight.Accelerate.KeyboardMouse")
+    (serialized-values
+      (FlightSteerKeyboardMouse "Flight.Steer.KeyboardMouse")
+      (FlightAccelerateKeyboardMouse "Flight.Accelerate.KeyboardMouse"))
     (value FlightAccelerateGamepad
       :serialized-name "Flight.Accelerate.Gamepad"
       :groups (gamepad_mapping))

@@ -1,13 +1,16 @@
+(import serialized-values serialized-values)
+
 (schema slate_parameter_kind
   :header "parameter_kind.h"
   :namespace slate_codegen::detail
   (enum ParameterKind std::uint8_t
     :native-api true
     :helpers (to-string to-serialized-string try-parse-serialized formatter)
-    (value value :serialized-name "value")
-    (value callback :serialized-name "callback")
-    (value factory :serialized-name "factory")
-    (value existing :serialized-name "existing")
+    (serialized-values
+      (value "value")
+      (callback "callback")
+      (factory "factory")
+      (existing "existing"))
     (projections (cpp))))
 
 (schema structural_form
@@ -16,19 +19,20 @@
   (enum StructuralForm std::uint8_t
     :native-api true
     :helpers (to-serialized-string try-parse-serialized)
-    (value widget_class :serialized-name "widget-class")
-    (value widget_library :serialized-name "widget-library")
-    (value function :serialized-name "function")
-    (value vbox :serialized-name "vbox")
-    (value hbox :serialized-name "hbox")
-    (value slot :serialized-name "slot")
-    (value auto_ :serialized-name "auto")
-    (value fill :serialized-name "fill")
-    (value assign :serialized-name "assign")
-    (value existing :serialized-name "existing")
-    (value call :serialized-name "call")
-    (value let_ :serialized-name "let")
-    (value params :serialized-name "params")
+    (serialized-values
+      (widget_class "widget-class")
+      (widget_library "widget-library")
+      (function "function")
+      (vbox "vbox")
+      (hbox "hbox")
+      (slot "slot")
+      (auto_ "auto")
+      (fill "fill")
+      (assign "assign")
+      (existing "existing")
+      (call "call")
+      (let_ "let")
+      (params "params"))
     (projections (cpp))))
 
 (schema slot_option
@@ -37,8 +41,9 @@
   (enum SlotOption std::uint8_t
     :native-api true
     :helpers (to-serialized-string try-parse-serialized)
-    (value weight :serialized-name "weight")
-    (value padding :serialized-name "padding")
-    (value halign :serialized-name "halign")
-    (value valign :serialized-name "valign")
+    (serialized-values
+      (weight "weight")
+      (padding "padding")
+      (halign "halign")
+      (valign "valign"))
     (projections (cpp))))

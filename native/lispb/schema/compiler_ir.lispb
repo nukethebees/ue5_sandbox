@@ -1,3 +1,5 @@
+(import serialized-values serialized-values)
+
 (schema compiler_expr_kind
   :header "expr_kind.h"
   :namespace lispb::codegen
@@ -39,9 +41,10 @@
   (enum RecordKind std::uint8_t
     :native-api true
     :helpers (to-serialized-string try-parse-serialized)
-    (value struct_ :serialized-name "struct")
-    (value class_ :serialized-name "class")
-    (value union_ :serialized-name "union")
+    (serialized-values
+      (struct_ "struct")
+      (class_ "class")
+      (union_ "union"))
     (projections (cpp))))
 
 (schema compiler_binary_operator
@@ -50,22 +53,23 @@
   (enum BinaryOperator std::uint8_t
     :native-api true
     :helpers (to-serialized-string)
-    (value equal :serialized-name "==")
-    (value greater_equal :serialized-name ">=")
-    (value greater :serialized-name ">")
-    (value subtract :serialized-name "-")
-    (value add :serialized-name "+")
-    (value multiply :serialized-name "*")
-    (value logical_or :serialized-name "||")
-    (value logical_and :serialized-name "&&")
-    (value not_equal :serialized-name "!=")
-    (value divide :serialized-name "/")
-    (value less :serialized-name "<")
-    (value bitwise_and :serialized-name "&")
-    (value bitwise_or :serialized-name "|")
-    (value shift_left :serialized-name "<<")
-    (value less_equal :serialized-name "<=")
-    (value three_way :serialized-name "<=>")
+    (serialized-values
+      (equal "==")
+      (greater_equal ">=")
+      (greater ">")
+      (subtract "-")
+      (add "+")
+      (multiply "*")
+      (logical_or "||")
+      (logical_and "&&")
+      (not_equal "!=")
+      (divide "/")
+      (less "<")
+      (bitwise_and "&")
+      (bitwise_or "|")
+      (shift_left "<<")
+      (less_equal "<=")
+      (three_way "<=>"))
     (projections (cpp))))
 
 (schema compiler_unary_operator
@@ -74,12 +78,13 @@
   (enum UnaryOperator std::uint8_t
     :native-api true
     :helpers (to-serialized-string)
-    (value logical_not :serialized-name "!")
-    (value dereference :serialized-name "*")
-    (value address_of :serialized-name "&")
-    (value preincrement :serialized-name "++")
-    (value bitwise_not :serialized-name "~")
-    (value negate :serialized-name "-")
+    (serialized-values
+      (logical_not "!")
+      (dereference "*")
+      (address_of "&")
+      (preincrement "++")
+      (bitwise_not "~")
+      (negate "-"))
     (projections (cpp))))
 
 (schema compiler_parameter_passing
@@ -88,8 +93,9 @@
   (enum ParameterPassing std::uint8_t
     :native-api true
     :helpers (try-parse-serialized)
-    (value const_reference :serialized-name "const-ref")
-    (value value :serialized-name "value")
+    (serialized-values
+      (const_reference "const-ref")
+      (value "value"))
     (projections (cpp))))
 
 (schema compiler_node_kind
@@ -197,9 +203,10 @@
   (enum Access std::uint8_t
     :native-api true
     :helpers (to-serialized-string try-parse-serialized traits)
-    (value public_ :serialized-name "public")
-    (value protected_ :serialized-name "protected")
-    (value private_ :serialized-name "private")
+    (serialized-values
+      (public_ "public")
+      (protected_ "protected")
+      (private_ "private"))
     (projections (cpp))))
 
 (export compiler_expr_kind compiler_record_kind compiler_binary_operator compiler_unary_operator

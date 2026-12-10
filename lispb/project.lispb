@@ -3,6 +3,8 @@
   :project-root ".."
   :unreal-project-root "unreal"
 
+  (module serialized-values "lispb/schema/serialized_values.lispb")
+
   (module common-scalars "lispb/schema/common_scalars.lispb")
 
   (module compiler-types "native/lispb/schema/compiler_types.lispb")
@@ -16,7 +18,8 @@
   (module widget-patterns
     "unreal/Plugins/SandboxExperiments/Source/SbxUIExperiments/Private/Widgets/Experiments/Patterns.lispb")
 
-  (module compiler-ir-schema "native/lispb/schema/compiler_ir.lispb")
+  (module compiler-ir-schema "native/lispb/schema/compiler_ir.lispb"
+    :imports (serialized-values))
 
   (module cpp-ir-builder "native/lispb/schema/cpp_ir_builder.lispb")
 
@@ -26,22 +29,27 @@
     :output-root (project-path "native/lispb/include/codegen/ast"))
 
   (module compiler-schema "native/lispb/schema/compiler_schema.lispb"
+    :imports (serialized-values)
     :types compiler-types
     :output-root (project-path "native/lispb/include/codegen/schema"))
 
   (module slate-schema "native/lispb/slate/schema/model.lispb"
+    :imports (serialized-values)
     :types compiler-types
     :output-root (project-path "native/lispb/slate/include/slate_codegen"))
 
   (module project-schema "native/lispb/schema/project.lispb"
+    :imports (serialized-values)
     :types compiler-types
     :output-root (project-path "native/lispb/include/lispb"))
 
   (module kernel-schema "native/lispb/kernel/schema/model.lispb"
+    :imports (serialized-values)
     :types compiler-types
     :output-root (project-path "native/lispb/kernel/include/kernel_codegen"))
 
   (module material-schema "native/lispb/material/schema/model.lispb"
+    :imports (serialized-values)
     :types compiler-types
     :output-root (project-path "native/lispb/material/lib/include/material_gen"))
 
@@ -50,13 +58,15 @@
   (module native-simulation-model "lispb/schema/native_simulation_model.lispb"
     :imports (s7-settings-records))
 
-  (module native-levels "lispb/schema/native_levels.lispb")
+  (module native-levels "lispb/schema/native_levels.lispb"
+    :imports (serialized-values))
 
   (module level-inputs "lispb/schema/level_inputs.lispb")
 
   (module profile-saves "lispb/schema/profile_saves.lispb")
 
-  (module expression-types "lispb/schema/expression_types.lispb")
+  (module expression-types "lispb/schema/expression_types.lispb"
+    :imports (serialized-values))
 
   (module expression-handles "lispb/schema/expression_handles.lispb")
 
@@ -64,7 +74,8 @@
 
   (module timer-types "lispb/schema/timer_types.lispb")
 
-  (module level-logic-handles "lispb/schema/level_logic_handles.lispb")
+  (module level-logic-handles "lispb/schema/level_logic_handles.lispb"
+    :imports (serialized-values))
 
   (module application-work "lispb/schema/application_work.lispb")
 
@@ -135,9 +146,10 @@
   (module facades "lispb/schema/facades.lispb")
 
   (module player-input "lispb/schema/player_input.lispb"
-    :imports (packed-flags))
+    :imports (packed-flags serialized-values))
 
-  (module settings "lispb/schema/settings.lispb" :imports (s7-settings-records))
+  (module settings "lispb/schema/settings.lispb"
+    :imports (s7-settings-records serialized-values))
 
   (module sandbox-code "lispb/entries/sandbox-code.lispb"
     :imports (native-simulation-model native-levels level-inputs profile-saves expression-types

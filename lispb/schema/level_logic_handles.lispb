@@ -1,3 +1,5 @@
+(import serialized-values serialized-values)
+
 (schema level_logic_handles
   :header "native/levels/lib/include/ioj/levels/logic_handles.h"
   :namespace ioj::levels
@@ -5,11 +7,12 @@
     :bit-width 3
     :native-api true
     :helpers (traits to-serialized-string try-parse-serialized)
-    (value Win :serialized-name "win")
-    (value ChangePoints :serialized-name "change-points")
-    (value Stop :serialized-name "stop")
-    (value Spawn :serialized-name "spawn")
-    (value StartTimer :serialized-name "start-timer")
+    (serialized-values
+      (Win "win")
+      (ChangePoints "change-points")
+      (Stop "stop")
+      (Spawn "spawn")
+      (StartTimer "start-timer"))
     (projections (cpp)))
   (integer-scalar ExpressionPayloadIndex :signed false :bit-width 28)
   (integer-scalar EffectPayloadIndex :signed false :bit-width 29)

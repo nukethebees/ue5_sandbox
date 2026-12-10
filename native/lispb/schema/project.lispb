@@ -1,11 +1,14 @@
+(import serialized-values serialized-values)
+
 (schema path_base
   :header "path_base.h"
   :namespace lispb
   (enum PathBase std::uint8_t
     :native-api true
     :helpers (to-serialized-string try-parse-serialized)
-    (value project :serialized-name "project-path")
-    (value build :serialized-name "build-path")
+    (serialized-values
+      (project "project-path")
+      (build "build-path"))
     (projections (cpp))))
 
 (schema project_property
@@ -14,14 +17,15 @@
   (enum ProjectProperty std::uint8_t
     :native-api true
     :helpers (to-serialized-string)
-    (value language_version :serialized-name "language-version")
-    (value project_root :serialized-name "project-root")
-    (value unreal_project_root :serialized-name "unreal-project-root")
-    (value types :serialized-name "types")
-    (value imports :serialized-name "imports")
-    (value output_root :serialized-name "output-root")
-    (value artifact :serialized-name "artifact")
-    (value material_artifacts :serialized-name "material-artifacts")
+    (serialized-values
+      (language_version "language-version")
+      (project_root "project-root")
+      (unreal_project_root "unreal-project-root")
+      (types "types")
+      (imports "imports")
+      (output_root "output-root")
+      (artifact "artifact")
+      (material_artifacts "material-artifacts"))
     (projections (cpp))))
 
 (schema type_definition_kind

@@ -1,3 +1,5 @@
+(import serialized-values serialized-values)
+
 (import s7-settings-records s7-settings-record)
 
 (schema launch_display_mode
@@ -8,9 +10,10 @@
     :description "Selects the initial display mode."
     :native-api true
     :helpers (try-parse-serialized)
-    (value Headless :serialized-name "headless")
-    (value Windowed :serialized-name "windowed")
-    (value Borderless :serialized-name "borderless")
+    (serialized-values
+      (Headless "headless")
+      (Windowed "windowed")
+      (Borderless "borderless"))
     (projections (cpp))))
 
 (schema game_window_mode
@@ -20,9 +23,10 @@
   (enum GameWindowMode @native_uint8
     :native-api true
     :helpers (traits to-display-string to-serialized-string try-parse-serialized)
-    (value Windowed :serialized-name "windowed")
-    (value Borderless :serialized-name "borderless")
-    (value Fullscreen :serialized-name "fullscreen")
+    (serialized-values
+      (Windowed "windowed")
+      (Borderless "borderless")
+      (Fullscreen "fullscreen"))
     (projections (cpp))))
 
 (schema game_quality_level
@@ -32,10 +36,11 @@
   (enum GameQualityLevel @native_uint8
     :native-api true
     :helpers (traits to-display-string to-serialized-string try-parse-serialized)
-    (value Low :serialized-name "low")
-    (value Medium :serialized-name "medium")
-    (value High :serialized-name "high")
-    (value Epic :serialized-name "epic")
+    (serialized-values
+      (Low "low")
+      (Medium "medium")
+      (High "high")
+      (Epic "epic"))
     (projections (cpp))))
 
 (schema game_graphics_preset
@@ -59,11 +64,12 @@
   (enum GameAntiAliasingMethod @native_uint8
     :native-api true
     :helpers (traits to-display-string to-serialized-string try-parse-serialized)
-    (value Off :serialized-name "off")
-    (value FXAA :serialized-name "fxaa")
-    (value TAA :serialized-name "taa")
-    (value TSR :serialized-name "tsr")
-    (value SMAA :serialized-name "smaa")
+    (serialized-values
+      (Off "off")
+      (FXAA "fxaa")
+      (TAA "taa")
+      (TSR "tsr")
+      (SMAA "smaa"))
     (projections (cpp))))
 
 (schema screen_resolution

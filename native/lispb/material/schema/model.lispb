@@ -1,3 +1,5 @@
+(import serialized-values serialized-values)
+
 (schema material_flags
   :header "MaterialFlags.h"
   :namespace material_synth
@@ -16,9 +18,10 @@
   (enum MaterialDomain std::uint8_t
     :native-api true
     :helpers (to-serialized-string try-parse-serialized)
-    (value ui :serialized-name "ui")
-    (value surface :serialized-name "surface")
-    (value post_process :serialized-name "post-process")
+    (serialized-values
+      (ui "ui")
+      (surface "surface")
+      (post_process "post-process"))
     (projections (cpp))))
 
 (schema blend_mode
@@ -27,11 +30,12 @@
   (enum BlendMode std::uint8_t
     :native-api true
     :helpers (to-serialized-string try-parse-serialized)
-    (value additive :serialized-name "additive")
-    (value translucent :serialized-name "translucent")
-    (value opaque :serialized-name "opaque")
-    (value masked :serialized-name "masked")
-    (value alpha_composite :serialized-name "alpha-composite")
+    (serialized-values
+      (additive "additive")
+      (translucent "translucent")
+      (opaque "opaque")
+      (masked "masked")
+      (alpha_composite "alpha-composite"))
     (projections (cpp))))
 
 (schema shading_model
@@ -40,8 +44,9 @@
   (enum ShadingModel std::uint8_t
     :native-api true
     :helpers (to-serialized-string try-parse-serialized)
-    (value default_lit :serialized-name "default-lit")
-    (value unlit :serialized-name "unlit")
+    (serialized-values
+      (default_lit "default-lit")
+      (unlit "unlit"))
     (projections (cpp))))
 
 (schema texture_sampler_type
@@ -50,8 +55,9 @@
   (enum TextureSamplerType std::uint8_t
     :native-api true
     :helpers (to-serialized-string try-parse-serialized)
-    (value linear_color :serialized-name "linear-color")
-    (value linear_grayscale :serialized-name "linear-grayscale")
+    (serialized-values
+      (linear_color "linear-color")
+      (linear_grayscale "linear-grayscale"))
     (projections (cpp))))
 
 (schema position_space
@@ -60,8 +66,9 @@
   (enum PositionSpace std::uint8_t
     :native-api true
     :helpers (to-serialized-string try-parse-serialized)
-    (value world :serialized-name "world")
-    (value local :serialized-name "local")
+    (serialized-values
+      (world "world")
+      (local "local"))
     (projections (cpp))))
 
 (schema scene_texture
@@ -70,8 +77,9 @@
   (enum SceneTexture std::uint8_t
     :native-api true
     :helpers (to-serialized-string try-parse-serialized)
-    (value post_process_input0 :serialized-name "post-process-input0")
-    (value scene_depth :serialized-name "scene-depth")
+    (serialized-values
+      (post_process_input0 "post-process-input0")
+      (scene_depth "scene-depth"))
     (projections (cpp))))
 
 (schema material_clause
@@ -89,8 +97,9 @@
     (value usage :serialized-name "usage" :groups (singleton))
     (value adopt_existing :serialized-name "adopt-existing" :groups (singleton))
     (value opacity_mask_clip :serialized-name "opacity-mask-clip" :groups (singleton))
-    (value parameter :serialized-name "parameter")
-    (value let_ :serialized-name "let")
+    (serialized-values
+      (parameter "parameter")
+      (let_ "let"))
     (value emissive :serialized-name "emissive" :groups (output))
     (value opacity :serialized-name "opacity" :groups (output))
     (value base_color :serialized-name "base-color" :groups (output))
@@ -104,33 +113,34 @@
   (enum MaterialOperator std::uint8_t
     :native-api true
     :helpers (to-serialized-string try-parse-serialized)
-    (value float2 :serialized-name "float2")
-    (value float3 :serialized-name "float3")
-    (value float4 :serialized-name "float4")
-    (value add :serialized-name "+")
-    (value subtract :serialized-name "-")
-    (value multiply :serialized-name "*")
-    (value divide :serialized-name "/")
-    (value lerp :serialized-name "lerp")
-    (value saturate :serialized-name "saturate")
-    (value step :serialized-name "step")
-    (value time :serialized-name "time")
-    (value sin :serialized-name "sin")
-    (value cos :serialized-name "cos")
-    (value texcoord :serialized-name "texcoord")
-    (value per_instance_custom_data :serialized-name "per-instance-custom-data")
-    (value sample :serialized-name "sample")
-    (value texture :serialized-name "texture")
-    (value swizzle :serialized-name "swizzle")
-    (value world_position :serialized-name "world-position")
-    (value object_position :serialized-name "object-position")
-    (value pixel_normal :serialized-name "pixel-normal")
-    (value vertex_normal :serialized-name "vertex-normal")
-    (value camera_vector :serialized-name "camera-vector")
-    (value camera_position :serialized-name "camera-position")
-    (value vertex_color :serialized-name "vertex-color")
-    (value transform_position :serialized-name "transform-position")
-    (value scene_texture :serialized-name "scene-texture")
-    (value shader_call :serialized-name "shader-call")
-    (value custom :serialized-name "custom")
+    (serialized-values
+      (float2 "float2")
+      (float3 "float3")
+      (float4 "float4")
+      (add "+")
+      (subtract "-")
+      (multiply "*")
+      (divide "/")
+      (lerp "lerp")
+      (saturate "saturate")
+      (step "step")
+      (time "time")
+      (sin "sin")
+      (cos "cos")
+      (texcoord "texcoord")
+      (per_instance_custom_data "per-instance-custom-data")
+      (sample "sample")
+      (texture "texture")
+      (swizzle "swizzle")
+      (world_position "world-position")
+      (object_position "object-position")
+      (pixel_normal "pixel-normal")
+      (vertex_normal "vertex-normal")
+      (camera_vector "camera-vector")
+      (camera_position "camera-position")
+      (vertex_color "vertex-color")
+      (transform_position "transform-position")
+      (scene_texture "scene-texture")
+      (shader_call "shader-call")
+      (custom "custom"))
     (projections (cpp))))
