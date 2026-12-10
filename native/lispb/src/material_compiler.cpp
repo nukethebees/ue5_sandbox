@@ -309,11 +309,11 @@ void lispb::generate_material(material_synth::MaterialIR const& material,
                               std::string_view source_text,
                               std::string const& source_path,
                               fs::path output,
-                              std::span<ProjectModuleId const> imports) {
+                              MaterialHashSource hash_source) {
     auto const source_bytes{
         std::span{reinterpret_cast<std::uint8_t const*>(source_text.data()), source_text.size()}};
     auto hash{material_synth::sha256(source_bytes)};
-    if (!imports.empty()) {
+    if (hash_source == MaterialHashSource::imported_graph) {
         auto graph{material_synth::serialize(material, source_path, hash)};
         if (!graph) {
             throw std::runtime_error{graph.error()};

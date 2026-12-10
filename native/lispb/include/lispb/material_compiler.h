@@ -1,8 +1,8 @@
 #pragma once
 
-#include <lispb/project_module_id.h>
 #include <lispb/syntax/indices.h>
 
+#include <cstdint>
 #include <filesystem>
 #include <span>
 #include <string>
@@ -16,6 +16,8 @@ namespace lispb {
 struct Compilation;
 class Syntax;
 
+enum class MaterialHashSource : std::uint8_t { source_text, imported_graph };
+
 void analyze_material_declaration(lispb::Syntax& syntax,
                                   lispb::SourceFileId source,
                                   lispb::FormId declaration,
@@ -28,7 +30,7 @@ void generate_material(material_synth::MaterialIR const& material,
                        std::string_view source_text,
                        std::string const& source_path,
                        std::filesystem::path output,
-                       std::span<ProjectModuleId const> imports);
+                       MaterialHashSource hash_source);
 auto dump_material_ir(material_synth::MaterialIR const& material) -> std::string;
 
 } // namespace lispb

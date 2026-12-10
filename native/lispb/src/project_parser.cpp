@@ -54,7 +54,8 @@ auto ProjectParser::output_path(FormId form, std::string_view purpose) -> Rooted
 auto ProjectParser::parse(lispb::SourceFileId file,
                           lispb::HandleRange forms,
                           std::filesystem::path const& project_path) -> Project {
-    if (forms.count != 1 || syntax_.head(syntax_.forms(forms).front()) != "lispb-project") {
+    if (forms.count != 1 ||
+        syntax_.head_keyword(syntax_.forms(forms).front()) != LanguageKeyword::project) {
         auto const span{(forms.count == 0) ? SourceSpan{.file = file}
                                            : syntax_.token_span(syntax_.forms(forms).front())};
         syntax_.fail(span, "project must contain exactly one 'lispb-project' form");

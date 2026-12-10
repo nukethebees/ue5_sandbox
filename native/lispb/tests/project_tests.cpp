@@ -72,7 +72,7 @@ TEST(Compiler, RoutesExpandedDeclarationsFromOneSourceToBothOutputs) {
     EXPECT_TRUE(output.compilation.artifacts.empty());
     compiler.lower();
     EXPECT_TRUE(output.compilation.artifacts.empty());
-    compiler.generate(project);
+    compiler.generate();
     ASSERT_EQ(output.compilation.artifacts.size(), 2u);
     EXPECT_EQ(publish(output.compilation, output.publication), 0);
     EXPECT_TRUE(files.read("generated/Values.h").contains("struct Value"));
@@ -81,6 +81,9 @@ TEST(Compiler, RoutesExpandedDeclarationsFromOneSourceToBothOutputs) {
         {reinterpret_cast<std::uint8_t const*>(bytes.data()), bytes.size()})};
     ASSERT_TRUE(material.has_value());
     EXPECT_EQ(material->material.text(material->material.settings.name), "M_Test");
+    compiler.lower();
+    compiler.generate();
+    ASSERT_EQ(output.compilation.artifacts.size(), 2u);
     EXPECT_EQ(compare_artifacts(output.compilation, output.publication), 0);
 
     output.publication.output_root = files.path("collision");

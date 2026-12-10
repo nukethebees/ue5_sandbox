@@ -135,7 +135,7 @@ auto main(int const argc, char const* const* const argv) -> int {
             return 0;
         }
         compiler.lower();
-        auto& compiled{compiler.generate(project)};
+        auto& compiled{compiler.generate()};
 
         if (arguments.action == Action::check) {
             return lispb::compare_artifacts(compiled.compilation, compiled.publication);

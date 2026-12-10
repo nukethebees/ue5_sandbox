@@ -267,9 +267,10 @@ auto Compiler::analyze(Project const& project,
     auto& syntax{storage_.syntax};
     auto selected{evaluate_entry(syntax, project, target)};
     compilation.dependencies.append_range(selected.dependencies);
+    SchemaParser schemas{syntax};
     for (auto declaration : selected.registry) {
         auto form{syntax.evaluator().binding(declaration.binding).form};
-        auto [name, type]{lispb::SchemaParser{syntax}.parse_type_definition(form, manifest_.types)};
+        auto [name, type]{schemas.parse_type_definition(form, manifest_.types)};
         if (!manifest_.types.bind(name, type)) {
             syntax.fail(form, "duplicate registry type");
         }
@@ -287,7 +288,7 @@ auto Compiler::analyze(Project const& project,
         if (head == "type") {
             if (!std::ranges::contains(
                     selected.registry, declaration.binding, &SelectedDeclaration::binding)) {
-                lispb::SchemaParser{syntax}.parse_type_definition(form, manifest_.types);
+                schemas.parse_type_definition(form, manifest_.types);
             }
             continue;
         }
@@ -306,8 +307,7 @@ auto Compiler::analyze(Project const& project,
             case LanguageKeyword::settings_module:
             case LanguageKeyword::umbrella_module:
                 schema_owners.push_back(owner);
-                manifest_.modules.push_back(
-                    lispb::SchemaParser{syntax}.parse_module(storage_.declarations, form));
+                manifest_.modules.push_back(schemas.parse_module(storage_.declarations, form));
                 break;
             case LanguageKeyword::kernel_module: {
                 auto const index{kernel_.modules.size()};
@@ -352,7 +352,14 @@ auto Compiler::analyze(Project const& project,
                 analyze_material_declaration(
                     syntax, file, form, material, compilation, path, project.unreal_project_root);
                 declarations_.push_back({*kind, material_sources_.size(), owner});
-                material_sources_.push_back({file, declaration.module, std::move(destination)});
+                material_sources_.push_back({
+                    file,
+                    path.lexically_relative(project.unreal_project_root).generic_string(),
+                    project.imports(declaration.module).empty()
+                        ? MaterialHashSource::source_text
+                        : MaterialHashSource::imported_graph,
+                    std::move(destination),
+                });
                 break;
             }
         }
@@ -402,7 +409,12 @@ auto Compiler::analyze(Project const& project,
 
 void Compiler::lower() {
     TemporaryStringScope temporary_strings{storage_.strings};
-    for (auto const& declaration : declarations_) {
+    cpp_.clear();
+    files_.clear();
+    lowered_.clear();
+    auto const count{declarations_.size()};
+    for (std::size_t owner{}; owner < count; ++owner) {
+        auto const& declaration{declarations_[owner]};
         auto const first{files_.size()};
         switch (declaration.kind) {
             case LanguageKeyword::kernel_module:
@@ -425,43 +437,43 @@ void Compiler::lower() {
                         cpp_, manifest_, types_, manifest_.modules[declaration.index])));
                 break;
             case LanguageKeyword::material:
-                lowered_.push_back(declaration);
+                lowered_.push_back({ArtifactKind::binary, declaration.index, owner});
                 break;
             default:
                 std::unreachable();
         }
         for (auto index{first}; index < files_.size(); ++index) {
-            lowered_.push_back({declaration.kind, index, declaration.owner});
+            lowered_.push_back({ArtifactKind::text, index, owner});
         }
     }
 }
 
-auto Compiler::generate(Project const& project) -> CompiledTarget& {
+auto Compiler::generate() -> CompiledTarget& {
+    TemporaryStringScope temporary_strings{storage_.strings};
     auto rendered{lispb::cpp::render_files(cpp_, files_)};
-    lispb::cpp::format_files(rendered, project.root);
-    auto& compilation{output_.compilation};
+    lispb::cpp::format_files(rendered, output_.publication.path_base);
+    Compilation compilation;
     for (auto const& artifact : lowered_) {
-        if (artifact.kind == LanguageKeyword::material) {
+        if (artifact.kind == ArtifactKind::binary) {
             auto const& source{material_sources_[artifact.index]};
-            auto path{project.source(source.module)
-                          .lexically_relative(project.unreal_project_root)
-                          .generic_string()};
             generate_material(materials_[artifact.index],
                               compilation,
                               storage_.sources.text(source.file),
-                              path,
+                              source.path,
                               source.destination,
-                              project.imports(source.module));
+                              source.hash_source);
         } else {
             auto& file{rendered[artifact.index]};
             compilation.add_text(std::move(file.path), std::move(file.content));
         }
-        compilation.owners.push_back(artifact.owner);
+        compilation.owners.push_back(declarations_[artifact.declaration].owner);
     }
     if (!documentation_path_.empty()) {
         compilation.add_text(documentation_path_, scheme_reference(types_, documentation_records_));
         compilation.owners.push_back(std::format("{} :artifact", output_.publication.entry));
     }
+    compilation.dependencies = std::move(output_.compilation.dependencies);
+    output_.compilation = std::move(compilation);
     return output_;
 }
 
@@ -470,7 +482,7 @@ auto Compiler::compile(Project const& project,
                        std::filesystem::path const& build_root) -> CompiledTarget& {
     analyze(project, target, build_root);
     lower();
-    return generate(project);
+    return generate();
 }
 
 auto Compiler::dump_material(Project const& project,

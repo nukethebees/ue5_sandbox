@@ -1,10 +1,12 @@
 #pragma once
+#include <lispb/artifact_kind.h>
 #include <lispb/compiled_target.h>
 #include <lispb/compiler_storage.h>
 #include <lispb/cpp/cpp_ir.h>
 #include <lispb/kernel/document.h>
 #include <lispb/kernel/module_analysis.h>
 #include <lispb/language_keyword.h>
+#include <lispb/material_compiler.h>
 #include <lispb/project_module_id.h>
 #include <lispb/schema/declarations/manifest.h>
 #include <lispb/schema/type_graph.h>
@@ -31,7 +33,7 @@ class Compiler {
                  ProjectModuleId target,
                  std::filesystem::path const& build_root) -> CompiledTarget&;
     void lower();
-    auto generate(Project const& project) -> CompiledTarget&;
+    auto generate() -> CompiledTarget&;
     auto expand(Project const& project, ProjectModuleId target) -> std::string;
     auto dump_material(Project const& project,
                        ProjectModuleId target,
@@ -45,13 +47,19 @@ class Compiler {
         std::size_t index;
         std::string owner;
     };
+    struct LoweredFile {
+        ArtifactKind kind;
+        std::size_t index;
+        std::size_t declaration;
+    };
     struct MaterialSource {
         lispb::SourceFileId file;
-        ProjectModuleId module;
+        std::string path;
+        MaterialHashSource hash_source;
         std::filesystem::path destination;
     };
     std::vector<DeclarationOutput> declarations_;
-    std::vector<DeclarationOutput> lowered_;
+    std::vector<LoweredFile> lowered_;
     std::vector<lispb::kernel::ModuleAnalysis> kernel_analyses_;
     std::vector<std::string> slate_sources_;
     std::vector<MaterialSource> material_sources_;

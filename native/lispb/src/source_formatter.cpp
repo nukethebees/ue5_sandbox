@@ -256,7 +256,7 @@ class Printer {
         }
         append("(");
         size_t cursor{span.offset + 1U};
-        auto const import_list{syntax_.head(id) == "import"};
+        auto const import_list{syntax_.head_keyword(id) == LanguageKeyword::import_names};
         bool prior_label{};
         auto const children{syntax_.children(id)};
         for (auto child : children) {
