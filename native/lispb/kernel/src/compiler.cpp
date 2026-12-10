@@ -4,6 +4,7 @@
 #include "renderer.h"
 
 #include <codegen/ast/cpp_ir.h>
+#include <codegen/generator.h>
 #include <codegen/sexpr/indices.h>
 #include <codegen/sexpr/reader.h>
 #include <codegen/sexpr/sources.h>
@@ -52,7 +53,8 @@ void compile_declarations(lispb::codegen::sexpr::Syntax& syntax,
     }
 
     for (auto const& analysis : analyses) {
-        auto rendered{detail::render(cpp, document, analysis)};
+        auto rendered{
+            lispb::codegen::render_files(cpp, detail::lower_files(cpp, document, analysis))};
         for (auto& artifact : rendered) {
             output.add_text(
                 std::move(artifact.path), std::move(artifact.content), artifact.format_generated);

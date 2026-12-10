@@ -4,6 +4,7 @@
 
 #include <codegen/ast/cpp_ir.h>
 #include <codegen/ast/cpp_types.h>
+#include <codegen/generator.h>
 #include <codegen/sexpr/reader.h>
 #include <codegen/sexpr/source_error.h>
 #include <codegen/sexpr/sources.h>
@@ -104,7 +105,8 @@ auto parse_document(std::string_view const path, std::string_view const source) 
 
 auto render_document(ParsedDocument& document) -> std::vector<lispb::TextArtifact> {
     auto const analysis{analyze(document.syntax, document.data, ModuleId{0})};
-    return render(document.cpp, document.data, analysis);
+    return lispb::codegen::render_files(document.cpp,
+                                        lower_files(document.cpp, document.data, analysis));
 }
 
 auto render_source(std::string_view const source) -> std::vector<lispb::TextArtifact> {

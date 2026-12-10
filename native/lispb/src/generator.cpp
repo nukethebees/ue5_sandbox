@@ -460,29 +460,43 @@ auto lower_modules(CppIR& ir, Manifest& manifest, schema::TypeGraph const& graph
     return result;
 }
 
-auto render_modules(CppIR& ir, std::span<ModuleId const> modules) -> std::vector<GeneratedFile> {
-    std::vector<GeneratedFile> result;
-    std::set<std::string> paths;
+auto schema_files(CppIR& ir, std::span<ModuleId const> modules) -> std::vector<CppFileId> {
+    std::vector<CppFileId> result;
     for (auto const module : modules) {
         auto const row{ir.modules.index(module)};
         for (auto const file : {ir.modules.header[row], ir.modules.source[row]}) {
-            if (file.value == 0) {
-                continue;
+            if (file.value) {
+                auto& flags{ir.files.flags[ir.files.index(file)]};
+                flags.set_clang_format_off(false);
+                flags.set_format_generated(true);
+                result.push_back(file);
             }
-            auto const file_row{ir.files.index(file)};
-            auto const normalized{
-                std::filesystem::path{ir.strings.view(ir.files.path[file_row])}.lexically_normal()};
-            if (!paths.insert(lispb::codegen::output_path_key(normalized)).second) {
-                throw std::invalid_argument{
-                    std::format("Duplicate generated output path: {}", normalized.string())};
-            }
-            ir.files.flags[file_row].set_clang_format_off(false);
-            ir.files.flags[file_row].set_format_generated(true);
-            ir.merge_adjacent_namespaces(file);
-            result.push_back(GeneratedFile{normalized, CppRenderer{ir}.render(file), true});
         }
     }
     return result;
+}
+
+auto render_files(CppIR& ir, std::span<CppFileId const> files) -> std::vector<GeneratedFile> {
+    std::vector<GeneratedFile> result;
+    std::set<std::string> paths;
+    result.reserve(files.size());
+    CppRenderer renderer{ir};
+    for (auto const file : files) {
+        auto const row{ir.files.index(file)};
+        auto path{std::filesystem::path{ir.strings.view(ir.files.path[row])}.lexically_normal()};
+        if (!paths.insert(output_path_key(path)).second) {
+            throw std::invalid_argument{
+                std::format("Duplicate generated output path: {}", path.string())};
+        }
+        ir.merge_adjacent_namespaces(file);
+        result.push_back(
+            {std::move(path), renderer.render(file), ir.files.flags[row].format_generated()});
+    }
+    return result;
+}
+
+auto render_modules(CppIR& ir, std::span<ModuleId const> modules) -> std::vector<GeneratedFile> {
+    return render_files(ir, schema_files(ir, modules));
 }
 
 void compile_schema(CompilerStorage& storage,

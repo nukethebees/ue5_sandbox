@@ -5,8 +5,8 @@
 
 #include <codegen/ast/cpp_files.h>
 #include <codegen/ast/cpp_ir.h>
-#include <codegen/ast/cpp_renderer.h>
 #include <codegen/format_expansion.h>
+#include <codegen/generator.h>
 #include <codegen/sexpr/reader.h>
 #include <codegen/sexpr/sources.h>
 #include <codegen/sexpr/syntax.h>
@@ -54,17 +54,18 @@ void compile_declarations(lispb::codegen::sexpr::Syntax& syntax,
         return;
     }
     auto const end{document.declarations.size()};
+    std::vector<lispb::codegen::CppFileId> files;
     for (auto index{first}; index < end; ++index) {
         auto const file{detail::lower(path,
                                       syntax.sources(),
                                       document,
                                       detail::DeclarationId{static_cast<std::uint32_t>(index)},
                                       ir)};
-        auto const file_index{ir.files.index(file)};
-        ir.merge_adjacent_namespaces(file);
-        result.add_text(std::filesystem::path{ir.strings.view(ir.files.path[file_index])},
-                        lispb::codegen::CppRenderer{ir}.render(file),
-                        ir.files.flags[file_index].format_generated());
+        files.push_back(file);
+    }
+    for (auto& artifact : lispb::codegen::render_files(ir, files)) {
+        result.add_text(
+            std::move(artifact.path), std::move(artifact.content), artifact.format_generated);
     }
 }
 
