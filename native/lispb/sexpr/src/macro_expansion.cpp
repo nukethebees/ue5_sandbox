@@ -31,7 +31,14 @@ class Expander {
         : syntax_{syntax}
         , parser_{syntax} {}
 
-    auto expression(FormId form) -> FormId { return expand(form, 0, {}); }
+    auto expression(FormId form) -> FormId {
+        std::vector<FormId> output;
+        expand(form, 0, {}, output);
+        if (output.size() != 1) {
+            parser_.fail(form, "expected exactly one expanded expression");
+        }
+        return output.front();
+    }
 
     auto run(HandleRange roots) -> HandleRange {
         std::vector<FormId> output;
@@ -60,10 +67,11 @@ class Expander {
         for (auto id : values) {
             evaluator.resolve(id);
         }
-        for (auto& form : output) {
-            form = expand(form, 0, {});
+        std::vector<FormId> expanded;
+        for (auto form : output) {
+            expand(form, 0, {}, expanded);
         }
-        return syntax_.range(output);
+        return syntax_.range(expanded);
     }
   private:
     void define(FormId form) {
@@ -109,16 +117,37 @@ class Expander {
         bodies_.push_back(syntax_.child(form, 3));
     }
 
-    auto expand(FormId form, unsigned depth, ExpansionId trace) -> FormId {
+    auto traced_syntax(FormId form, ExpansionId trace) -> FormId {
+        if (!trace.value) {
+            return form;
+        }
+        if (!syntax_.is_list(form)) {
+            return syntax_.add_leaf(syntax_.token(form), trace);
+        }
+
+        auto const count{syntax_.children(form).size()};
+        std::vector<FormId> children;
+        children.reserve(count);
+        for (std::size_t i{}; i < count; ++i) {
+            children.push_back(traced_syntax(syntax_.child(form, i), trace));
+        }
+        auto closing{syntax_.closing_span(form)};
+        closing.expansion = trace;
+        return syntax_.add_list(syntax_.token(form), children, closing);
+    }
+
+    void expand(FormId form, unsigned depth, ExpansionId trace, std::vector<FormId>& output) {
         if ((trace.value && ++steps_ > 100000) || depth > 128) {
             parser_.fail(form, "recursive macro expansion or expansion limit exceeded");
         }
         auto head{syntax_.head(form)};
         if (!syntax_.is_list(form)) {
-            return trace.value ? syntax_.add_leaf(syntax_.token(form), trace) : form;
+            output.push_back(trace.value ? syntax_.add_leaf(syntax_.token(form), trace) : form);
+            return;
         }
-        if (head == "quote" || head == "quasiquote") {
-            return form;
+        if (head == "quote" || head == "quasiquote" || head == "for/list") {
+            output.push_back(traced_syntax(form, trace));
+            return;
         }
         if (head == "unquote" || head == "unquote-splicing") {
             parser_.fail(form, "unquote outside quasiquote");
@@ -129,6 +158,12 @@ class Expander {
                          "top-level source declarations");
         }
         auto count{syntax_.children(form).size()};
+        if (head == "splice") {
+            for (std::size_t i{1}; i < count; ++i) {
+                expand(syntax_.child(form, i), depth, trace, output);
+            }
+            return;
+        }
         auto name{head.empty() ? StringId{} : syntax_.identifier(syntax_.child(form, 0))};
         auto& evaluator{syntax_.evaluator()};
         auto id{head.empty()
@@ -171,33 +206,32 @@ class Expander {
                 if (evaluator.kind(value) != ValueKind::syntax) {
                     parser_.fail(body, "macro must return syntax");
                 }
+                expand(evaluator.quoted(value), depth + 1, expansion, output);
             } catch (SourceError const& error) {
                 auto& diagnostics{syntax_.sources().diagnostics()};
-                diagnostics.set_expansion(error.diagnostic(), expansion);
+                if (!diagnostics.span(error.diagnostic()).expansion.value) {
+                    diagnostics.set_expansion(error.diagnostic(), expansion);
+                }
                 throw SourceError{diagnostics, syntax_.sources(), error.diagnostic()};
             }
-            return expand(evaluator.quoted(value), depth + 1, expansion);
+            return;
         }
-        std::vector<FormId> children;
-        bool changed{trace.value != 0};
+        auto const start{output.size()};
         for (std::size_t i{}; i < count; ++i) {
-            auto child{syntax_.child(form, i)};
-            auto result{expand(child, depth, trace)};
-            if (!changed && result != child) {
-                children.reserve(count);
-                children.append_range(syntax_.children(form).first(i));
-                changed = true;
-            }
-            if (changed) {
-                children.push_back(result);
-            }
+            expand(syntax_.child(form, i), depth, trace, output);
         }
-        if (!changed) {
-            return form;
+
+        auto const children{std::span{output}.subspan(start)};
+        auto result{form};
+        if (trace.value || !std::ranges::equal(children, syntax_.children(form))) {
+            auto closing{syntax_.closing_span(form)};
+            if (trace.value) {
+                closing.expansion = trace;
+            }
+            result = syntax_.add_list(syntax_.token(form), children, closing);
         }
-        auto closing{syntax_.closing_span(form)};
-        closing.expansion = trace;
-        return syntax_.add_list(syntax_.token(form), children, closing);
+        output.resize(start);
+        output.push_back(result);
     }
     Syntax& syntax_;
     Parser parser_;

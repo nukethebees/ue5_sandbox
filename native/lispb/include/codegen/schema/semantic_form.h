@@ -24,6 +24,8 @@ enum class SemanticForm : SemanticFormUnderlying {
     unquote,
     unquote_splicing,
     let_binding,
+    for_list,
+    splice,
     gensym,
 };
 
@@ -63,6 +65,9 @@ enum class SemanticForm : SemanticFormUnderlying {
             return std::nullopt;
         }
         case 6ULL: {
+            if (value == "splice") {
+                return SemanticForm::splice;
+            }
             if (value == "gensym") {
                 return SemanticForm::gensym;
             }
@@ -71,6 +76,12 @@ enum class SemanticForm : SemanticFormUnderlying {
         case 7ULL: {
             if (value == "unquote") {
                 return SemanticForm::unquote;
+            }
+            return std::nullopt;
+        }
+        case 8ULL: {
+            if (value == "for/list") {
+                return SemanticForm::for_list;
             }
             return std::nullopt;
         }

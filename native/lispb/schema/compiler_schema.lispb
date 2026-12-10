@@ -402,6 +402,8 @@
     (value unquote :serialized-name "unquote")
     (value unquote_splicing :serialized-name "unquote-splicing")
     (value let_binding :serialized-name "let")
+    (value for_list :serialized-name "for/list")
+    (value splice :serialized-name "splice")
     (value gensym :serialized-name "gensym")))
 
 (schema file_form

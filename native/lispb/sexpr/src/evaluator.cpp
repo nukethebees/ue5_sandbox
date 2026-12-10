@@ -200,6 +200,10 @@ auto Evaluator::evaluate(FormId form, EvaluationScope const& scope) -> ValueId {
         fail(form, "unknown evaluation form");
     }
     switch (*operation) {
+        case SemanticForm::splice:
+            fail(form, "splice requires a sibling expansion context");
+        case SemanticForm::for_list:
+            return collect(form, scope);
         case SemanticForm::gensym: {
             if (count != 1) {
                 fail(form, "gensym expects no arguments");
@@ -323,8 +327,61 @@ auto Evaluator::evaluate(FormId form, EvaluationScope const& scope) -> ValueId {
     }
     return type == ValueKind::integer ? store_integer(n) : store_float(f);
 }
+auto Evaluator::collect(FormId form, EvaluationScope const& scope) -> ValueId {
+    if (syntax_.children(form).size() != 3) {
+        fail(form, "expected (for/list (pattern sequence) body)");
+    }
+    auto const clause{syntax_.child(form, 1)};
+    if (syntax_.children(clause).size() != 2) {
+        fail(clause, "expected (pattern sequence) in for/list");
+    }
+    auto const pattern{syntax_.child(clause, 0)};
+    auto const destructure{syntax_.is_list(pattern)};
+    std::vector<Binding> bindings;
+    auto bind_name = [&](FormId field) {
+        auto const name{syntax_.identifier(field)};
+        if (syntax_.kind(field) != TokenKind::atom ||
+            std::ranges::contains(bindings, name, &Binding::name)) {
+            fail(field, "expected a distinct binding name in for/list");
+        }
+        bindings.push_back({name, {}});
+    };
+    if (destructure) {
+        for (auto field : syntax_.children(pattern)) {
+            bind_name(field);
+        }
+    } else {
+        bind_name(pattern);
+    }
+
+    auto const sequence{syntax_.child(clause, 1)};
+    auto const value{evaluate(sequence, scope)};
+    if (kind(value) != ValueKind::syntax || !syntax_.is_list(quoted(value))) {
+        fail(sequence, "for/list requires list syntax");
+    }
+
+    auto const rows{quoted(value)};
+    auto const count{syntax_.children(rows).size()};
+    auto const body{syntax_.child(form, 2)};
+    std::vector<FormId> results;
+    results.reserve(count);
+    for (std::size_t i{}; i < count; ++i) {
+        auto const row{syntax_.child(rows, i)};
+        if (destructure &&
+            (!syntax_.is_list(row) || syntax_.children(row).size() != bindings.size())) {
+            fail(row, std::format("for/list expects a row with {} fields", bindings.size()));
+        }
+        for (std::size_t j{}; j < bindings.size(); ++j) {
+            bindings[j].value = syntax_value(destructure ? syntax_.child(row, j) : row);
+        }
+        results.push_back(materialize(body, evaluate(body, {bindings, &scope})));
+    }
+    return syntax_value(syntax_.add_list(syntax_.token(form), results, syntax_.closing_span(form)));
+}
 auto Evaluator::expand_target(FormId form) -> FormId {
-    auto const value{evaluate(form)};
+    return materialize(form, evaluate(form));
+}
+auto Evaluator::materialize(FormId form, ValueId value) -> FormId {
     if (kind(value) == ValueKind::syntax) {
         return quoted(value);
     }
@@ -347,12 +404,7 @@ auto Evaluator::expand(FormId form, unsigned depth, EvaluationScope const& scope
         if (head == "unquote" && depth == 1) {
             auto operand = syntax_.child(form, 1);
             auto id = evaluate(operand, scope);
-            if (kind(id) == ValueKind::syntax) {
-                return quoted(id);
-            }
-            auto text = syntax_.strings().intern(spelling(id));
-            return syntax_.add_leaf(
-                syntax_.add_token(TokenKind::atom, text, syntax_.span(operand)));
+            return materialize(operand, id);
         }
         depth = head == "quasiquote" ? depth + 1 : depth - 1;
     }

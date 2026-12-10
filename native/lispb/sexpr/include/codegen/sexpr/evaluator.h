@@ -58,6 +58,8 @@ class Evaluator {
     auto integer(FormId form, std::string_view purpose) -> SignedMagnitude;
     auto spelling(ValueId id) const -> std::string;
   private:
+    auto collect(FormId form, EvaluationScope const& scope) -> ValueId;
+    auto materialize(FormId form, ValueId value) -> FormId;
     auto append(ValueKind kind, FormId origin, std::size_t index) -> ValueId;
     auto expand(FormId form, unsigned depth, EvaluationScope const& scope) -> FormId;
     [[noreturn]] void fail(FormId form, std::string_view message) const;
