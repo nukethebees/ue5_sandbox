@@ -35,37 +35,6 @@ target_link_libraries(lispb-sexpr-output
 ioj_enable_warnings(lispb-sexpr-output CODEGEN)
 ioj_apply_native_abi(lispb-sexpr-output)
 
-add_library(lispb-syntax)
-target_sources(lispb-syntax
-  PRIVATE
-    src/evaluator.cpp
-    src/fields.cpp
-    src/parser.cpp
-    ../src/diagnostics.cpp
-    src/lexer.cpp
-    src/macro_expansion.cpp
-    src/reader.cpp
-    src/syntax_parser.cpp
-    src/syntax.cpp
-    src/sources.cpp
-    src/source_location.cpp
-    src/source_error.cpp
-)
-target_include_directories(lispb-syntax
-  PUBLIC
-    include
-    ../include
-)
-target_link_libraries(lispb-syntax
-  PUBLIC
-    sandbox::native_defaults
-    native-core-headers
-  PRIVATE
-    lispb-strings
-    ioj::codegen_pch
-)
-ioj_enable_warnings(lispb-syntax CODEGEN)
-
 add_executable(lispb-syntax-tests)
 target_sources(lispb-syntax-tests
   PRIVATE
@@ -73,7 +42,7 @@ target_sources(lispb-syntax-tests
     tests/strings_tests.cpp
 )
 target_link_libraries(lispb-syntax-tests PRIVATE
-  lispb-syntax
+  lispb-compiler
   GTest::gtest_main
   sandbox::native_defaults
   ioj::test_pch

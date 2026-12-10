@@ -1,29 +1,3 @@
-add_library(kernel-codegen-lib
-  src/document.cpp
-  src/expressions.cpp
-  src/compiler.cpp
-  src/lowering.cpp
-  src/parser.cpp
-  src/reference_evaluator.cpp
-  src/renderer.cpp
-  src/module_lowering.cpp
-  src/test_renderer.cpp
-  src/validation.cpp
-)
-set_target_properties(kernel-codegen-lib PROPERTIES UNITY_BUILD OFF)
-target_include_directories(kernel-codegen-lib PUBLIC include)
-target_link_libraries(kernel-codegen-lib
-  PUBLIC
-    sandbox::native_defaults
-    lispb-output
-    lispb-syntax
-    native-core-headers
-  PRIVATE
-    codegen-lib
-    ioj::codegen_pch
-)
-ioj_enable_warnings(kernel-codegen-lib CODEGEN)
-
 add_executable(kernel-codegen-tests
   tests/compiler_io_tests.cpp
   tests/compiler_tests.cpp
@@ -31,9 +5,7 @@ add_executable(kernel-codegen-tests
 set_target_properties(kernel-codegen-tests PROPERTIES UNITY_BUILD OFF)
 target_include_directories(kernel-codegen-tests PRIVATE src)
 target_link_libraries(kernel-codegen-tests PRIVATE
-  codegen-lib
-  kernel-codegen-lib
-  lispb-syntax
+  lispb-compiler
   GTest::gtest_main
   sandbox::native_defaults
   ioj::test_pch

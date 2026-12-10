@@ -1,29 +1,10 @@
-add_library(slate-codegen-lib
-  src/document.cpp
-  src/compiler.cpp
-  src/parser.cpp
-  src/renderer.cpp
-)
-target_include_directories(slate-codegen-lib PUBLIC include)
-target_link_libraries(slate-codegen-lib
-  PUBLIC
-    sandbox::native_defaults
-    lispb-output
-    lispb-syntax
-    codegen-lib
-  PRIVATE
-    ioj::codegen_pch
-)
-ioj_enable_warnings(slate-codegen-lib CODEGEN)
-
 add_executable(slate-codegen-tests
   tests/compiler_io_tests.cpp
   tests/compiler_tests.cpp
 )
 target_include_directories(slate-codegen-tests PRIVATE src)
 target_link_libraries(slate-codegen-tests PRIVATE
-  slate-codegen-lib
-  lispb-syntax
+  lispb-compiler
   GTest::gtest_main
   sandbox::native_defaults
   ioj::test_pch

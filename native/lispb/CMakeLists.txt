@@ -1,215 +1,238 @@
 ioj_find_llvm_tool(IOJ_CLANG_FORMAT_EXECUTABLE clang-format)
 
-add_subdirectory(sexpr)
-add_subdirectory(material)
-
-add_library(lispb-paths)
-if(WIN32)
-  target_sources(lispb-paths
-    PRIVATE
-      src/platform/windows/output_path_key.cpp
-  )
-else()
-  target_sources(lispb-paths
-    PRIVATE
-      src/platform/posix/output_path_key.cpp
-  )
-endif()
-target_include_directories(lispb-paths PUBLIC include)
-target_link_libraries(lispb-paths
-  PUBLIC
-    sandbox::native_defaults
-)
-ioj_enable_warnings(lispb-paths CODEGEN)
-
-add_library(lispb-output
-  src/output.cpp
-  src/compilation.cpp
-  src/format_generated.cpp
-)
-target_compile_definitions(lispb-output
-  PRIVATE IOJ_CLANG_FORMAT_EXECUTABLE="${IOJ_CLANG_FORMAT_EXECUTABLE}"
-)
-target_include_directories(lispb-output PUBLIC include)
-target_link_libraries(lispb-output
-  PUBLIC
-    sandbox::native_defaults
+add_library(lispb-compiler)
+target_sources(lispb-compiler
   PRIVATE
-    lispb-paths
-    ioj::codegen_pch
-)
-ioj_enable_warnings(lispb-output CODEGEN)
-
-add_library(lispb-project)
-target_sources(lispb-project
-  PRIVATE
+    kernel/src/compiler.cpp
+    kernel/src/document.cpp
+    kernel/src/expressions.cpp
+    kernel/src/lowering.cpp
+    kernel/src/module_lowering.cpp
+    kernel/src/parser.cpp
+    kernel/src/reference_evaluator.cpp
+    kernel/src/renderer.cpp
+    kernel/src/test_renderer.cpp
+    kernel/src/validation.cpp
+    material/lib/src/CompiledMaterial.cpp
+    material/lib/src/CustomInputs.cpp
+    material/lib/src/MaterialFrontend.cpp
+    material/lib/src/MaterialIR.cpp
+    material/lib/src/NamedNodes.cpp
+    material/lib/src/Nodes.cpp
+    material/lib/src/Parameters.cpp
+    material/lib/src/SourceHash.cpp
+    material/lib/src/ValueType.cpp
+    sexpr/src/evaluator.cpp
+    sexpr/src/fields.cpp
+    sexpr/src/lexer.cpp
+    sexpr/src/macro_expansion.cpp
+    sexpr/src/parser.cpp
+    sexpr/src/reader.cpp
+    sexpr/src/source_error.cpp
+    sexpr/src/source_location.cpp
+    sexpr/src/sources.cpp
+    sexpr/src/syntax.cpp
+    sexpr/src/syntax_parser.cpp
+    slate/src/compiler.cpp
+    slate/src/document.cpp
+    slate/src/parser.cpp
+    slate/src/renderer.cpp
+    src/ast/cpp_declaration_id.cpp
+    src/ast/cpp_files.cpp
+    src/ast/cpp_ir.cpp
+    src/ast/cpp_renderer.cpp
+    src/ast/cpp_types.cpp
+    src/ast/environment_guard.cpp
+    src/ast/environments.cpp
+    src/ast/include.cpp
+    src/ast/modules.cpp
+    src/ast/node_list_builder.cpp
+    src/ast/render_context.cpp
+    src/ast/render_state.cpp
+    src/bit_layout.cpp
+    src/child_occurrences.cpp
+    src/compilation.cpp
+    src/compiler.cpp
+    src/complete_dependencies.cpp
+    src/cpp_string.cpp
+    src/declaration_schema.cpp
+    src/declarations.cpp
+    src/diagnostics.cpp
+    src/enum_accessor_lowering.cpp
+    src/enum_domains.cpp
+    src/enum_lowering.cpp
+    src/enum_ordering.cpp
+    src/enum_schemas.cpp
+    src/enum_storage_requirement.cpp
+    src/enum_types.cpp
+    src/enumerator_schemas.cpp
+    src/external_types.cpp
+    src/facade_lowering.cpp
+    src/facade_method_schemas.cpp
+    src/facade_schemas.cpp
+    src/facade_types.cpp
+    src/fixed_point_schemas.cpp
+    src/fixed_point_types.cpp
+    src/format_expansion.cpp
+    src/format_generated.cpp
+    src/function_schemas.cpp
+    src/generator.cpp
+    src/integer_domain.cpp
+    src/integer_scalar_schemas.cpp
+    src/integer_scalar_types.cpp
+    src/integer_varint_schemas.cpp
+    src/integer_varint_types.cpp
+    src/linear_quantized_schemas.cpp
+    src/linear_quantized_types.cpp
+    src/lowering_context.cpp
+    src/lowering_utils.cpp
+    src/manifest.cpp
+    src/material_compiler.cpp
+    src/mini_float_schemas.cpp
+    src/mini_float_types.cpp
+    src/module_assembly.cpp
+    src/module_settings_store.cpp
+    src/normal_module_schemas.cpp
+    src/optional_presence_bit_schemas.cpp
+    src/optional_presence_bit_types.cpp
+    src/optional_sentinel_schemas.cpp
+    src/optional_sentinel_types.cpp
+    src/output.cpp
+    src/packed_integer_value.cpp
+    src/packed_named_code_schemas.cpp
+    src/packed_value_internal.cpp
+    src/packed_value_lowering.cpp
+    src/parameter_schemas.cpp
+    src/physical_type_use.cpp
     src/project.cpp
     src/project_loader.cpp
     src/project_parser.cpp
+    src/record_fields.cpp
+    src/record_group_lowering.cpp
+    src/record_lowering.cpp
+    src/record_reader_lowering.cpp
+    src/record_schemas.cpp
+    src/record_types.cpp
+    src/registered_types.cpp
+    src/resolved_children.cpp
+    src/resolved_occurrences.cpp
     src/rooted_path.cpp
+    src/schema.cpp
+    src/schema_parser.cpp
+    src/semantic_relation_schemas.cpp
+    src/setting_category_schemas.cpp
+    src/setting_control_schemas.cpp
+    src/setting_schemas.cpp
+    src/settings_lowering.cpp
+    src/settings_module_schemas.cpp
+    src/single_allocation_soa_emission.cpp
+    src/single_allocation_soa_lowering.cpp
+    src/single_allocation_soa_model.cpp
+    src/soa_api.cpp
+    src/soa_body.cpp
+    src/soa_columns.cpp
+    src/soa_lowering.cpp
+    src/soa_mask_dimension_schemas.cpp
+    src/soa_member_schemas.cpp
+    src/soa_schemas.cpp
+    src/soa_types.cpp
+    src/source_loader.cpp
+    src/string_enum_parser.cpp
+    src/type_graph.cpp
+    src/type_reference_role.cpp
+    src/type_refs.cpp
+    src/type_registry.cpp
+    src/umbrella_module_schemas.cpp
+    src/union_lowering.cpp
+    src/union_schemas.cpp
+    src/union_types.cpp
+    src/validation.cpp
 )
-target_include_directories(lispb-project PUBLIC include)
-target_link_libraries(lispb-project
-  PUBLIC
-    sandbox::native_defaults
-  PRIVATE
-    lispb-paths
-    lispb-schema
-    lispb-syntax
-    ioj::codegen_pch
-)
-ioj_enable_warnings(lispb-project CODEGEN)
+if(WIN32)
+  target_sources(lispb-compiler PRIVATE src/platform/windows/output_path_key.cpp)
+else()
+  target_sources(lispb-compiler PRIVATE src/platform/posix/output_path_key.cpp)
+endif()
 
-add_library(lispb-schema)
-target_sources(lispb-schema PRIVATE
-  src/complete_dependencies.cpp
-  src/ast/cpp_types.cpp
-  src/declaration_schema.cpp
-  src/declarations.cpp
-  src/child_occurrences.cpp
-  src/resolved_children.cpp
-  src/bit_layout.cpp
-  src/enumerator_schemas.cpp
-  src/enum_schemas.cpp
-  src/enum_ordering.cpp
-  src/facade_method_schemas.cpp
-  src/facade_schemas.cpp
-  src/fixed_point_schemas.cpp
-  src/function_schemas.cpp
-  src/integer_scalar_schemas.cpp
-  src/integer_varint_schemas.cpp
-  src/linear_quantized_schemas.cpp
-  src/mini_float_schemas.cpp
-  src/module_settings_store.cpp
-  src/normal_module_schemas.cpp
-  src/optional_presence_bit_schemas.cpp
-  src/optional_sentinel_schemas.cpp
-  src/packed_named_code_schemas.cpp
-  src/parameter_schemas.cpp
-  src/record_schemas.cpp
-  src/semantic_relation_schemas.cpp
-  src/setting_category_schemas.cpp
-  src/setting_control_schemas.cpp
-  src/setting_schemas.cpp
-  src/settings_module_schemas.cpp
-  src/soa_mask_dimension_schemas.cpp
-  src/soa_member_schemas.cpp
-  src/soa_schemas.cpp
-  src/type_refs.cpp
-  src/umbrella_module_schemas.cpp
-  src/union_schemas.cpp
-  src/record_fields.cpp
-  src/manifest.cpp
-  src/packed_integer_value.cpp
-  src/type_reference_role.cpp
-  src/type_registry.cpp
-  src/registered_types.cpp
-  src/enum_storage_requirement.cpp
-  src/enum_domains.cpp
-  src/packed_value_internal.cpp
-  src/schema.cpp
-  src/physical_type_use.cpp
-  src/soa_body.cpp
-  src/source_loader.cpp
-  src/schema_parser.cpp
-  src/integer_domain.cpp
-  src/external_types.cpp
-  src/enum_types.cpp
-  src/integer_scalar_types.cpp
-  src/linear_quantized_types.cpp
-  src/integer_varint_types.cpp
-  src/fixed_point_types.cpp
-  src/mini_float_types.cpp
-  src/optional_sentinel_types.cpp
-  src/optional_presence_bit_types.cpp
-  src/record_types.cpp
-  src/union_types.cpp
-  src/soa_types.cpp
-  src/facade_types.cpp
-  src/soa_columns.cpp
-  src/type_graph.cpp
-  src/resolved_occurrences.cpp
-  src/validation.cpp
+set_source_files_properties(
+  sexpr/src/evaluator.cpp
+  sexpr/src/fields.cpp
+  sexpr/src/parser.cpp
+  sexpr/src/lexer.cpp
+  sexpr/src/macro_expansion.cpp
+  sexpr/src/reader.cpp
+  sexpr/src/syntax_parser.cpp
+  src/diagnostics.cpp
+  PROPERTIES UNITY_GROUP syntax
 )
-set_target_properties(lispb-schema PROPERTIES UNITY_BUILD OFF)
-target_include_directories(lispb-schema PUBLIC include)
-target_link_libraries(lispb-schema
-  PUBLIC
-    sandbox::native_defaults
-    lispb-syntax
-    native-core-headers
-  PRIVATE
-    lispb-paths
-    ioj::codegen_pch
+set_source_files_properties(
+  sexpr/src/syntax.cpp
+  sexpr/src/sources.cpp
+  sexpr/src/source_location.cpp
+  sexpr/src/source_error.cpp
+  PROPERTIES UNITY_GROUP sources
 )
-ioj_enable_warnings(lispb-schema CODEGEN)
-
-add_library(codegen-lib)
-target_sources(codegen-lib PRIVATE
-  src/ast/cpp_ir.cpp
-  src/ast/cpp_renderer.cpp
-  src/ast/cpp_declaration_id.cpp
-  src/ast/environment_guard.cpp
-  src/ast/environments.cpp
-  src/ast/render_state.cpp
-  src/ast/cpp_files.cpp
-  src/ast/modules.cpp
-  src/ast/render_context.cpp
-  src/ast/include.cpp
-  src/ast/node_list_builder.cpp
-  src/format_expansion.cpp
-  src/cpp_string.cpp
-  src/lowering_context.cpp
-  src/enum_lowering.cpp
-  src/facade_lowering.cpp
-  src/generator.cpp
-  src/lowering_utils.cpp
-  src/module_assembly.cpp
-  src/settings_lowering.cpp
-  src/string_enum_parser.cpp
-  src/soa_lowering.cpp
-  src/soa_api.cpp
-  src/single_allocation_soa_emission.cpp
-  src/single_allocation_soa_lowering.cpp
-  src/single_allocation_soa_model.cpp
-  src/packed_value_lowering.cpp
-  src/record_group_lowering.cpp
-  src/record_lowering.cpp
-  src/enum_accessor_lowering.cpp
-  src/record_reader_lowering.cpp
-  src/union_lowering.cpp
+set_source_files_properties(
+  material/lib/src/MaterialFrontend.cpp
+  material/lib/src/MaterialIR.cpp
+  material/lib/src/CustomInputs.cpp
+  material/lib/src/Nodes.cpp
+  material/lib/src/Parameters.cpp
+  material/lib/src/NamedNodes.cpp
+  material/lib/src/ValueType.cpp
+  material/lib/src/SourceHash.cpp
+  PROPERTIES UNITY_GROUP material
 )
-set_target_properties(codegen-lib PROPERTIES UNITY_BUILD OFF)
-target_include_directories(codegen-lib PUBLIC include)
-target_link_libraries(codegen-lib
-  PUBLIC
-    sandbox::native_defaults
-    lispb-output
-    lispb-schema
-    native-core-headers
-  PRIVATE
-    lispb-paths
-    ioj::codegen_pch
+set_source_files_properties(
+  slate/src/compiler.cpp
+  slate/src/document.cpp
+  slate/src/parser.cpp
+  slate/src/renderer.cpp
+  PROPERTIES UNITY_GROUP slate
 )
-ioj_enable_warnings(codegen-lib CODEGEN)
-
-add_library(lispb-target-compiler
+set_source_files_properties(
+  src/project.cpp
+  src/project_loader.cpp
+  src/project_parser.cpp
+  src/rooted_path.cpp
+  PROPERTIES UNITY_GROUP project
+)
+set_source_files_properties(
   src/compiler.cpp
   src/material_compiler.cpp
+  PROPERTIES UNITY_GROUP driver
 )
-target_include_directories(lispb-target-compiler PUBLIC include)
-target_link_libraries(lispb-target-compiler
+set_source_files_properties(
+  src/output.cpp
+  src/compilation.cpp
+  src/format_generated.cpp
+  PROPERTIES UNITY_GROUP publication
+)
+set_target_properties(lispb-compiler PROPERTIES UNITY_BUILD_MODE GROUP)
+target_compile_definitions(lispb-compiler
+  PRIVATE
+    IOJ_CLANG_FORMAT_EXECUTABLE="${IOJ_CLANG_FORMAT_EXECUTABLE}"
+)
+target_include_directories(lispb-compiler
+  PUBLIC
+    include
+    sexpr/include
+    material/lib/include
+    kernel/include
+    slate/include
+)
+target_link_libraries(lispb-compiler
   PUBLIC
     sandbox::native_defaults
-    codegen-lib
-    kernel-codegen-lib
-    lispb-project
-    material-gen
-    slate-codegen-lib
+    native-core-headers
   PRIVATE
+    lispb-strings
     ioj::codegen_pch
 )
-ioj_enable_warnings(lispb-target-compiler CODEGEN)
+ioj_enable_warnings(lispb-compiler CODEGEN)
+
+add_subdirectory(sexpr)
+add_subdirectory(material)
 
 if(IOJ_LISPB_HOST_BUILD)
   add_executable(lispb-executable)
@@ -220,7 +243,7 @@ if(IOJ_LISPB_HOST_BUILD)
   )
   target_link_libraries(lispb-executable
     PRIVATE
-      lispb-target-compiler
+      lispb-compiler
       sandbox::native_defaults
   )
   set_target_properties(lispb-executable PROPERTIES
@@ -308,7 +331,7 @@ if(IOJ_ENABLE_CLANG_TIDY)
   )
   target_link_libraries(lispb-tidy-sources
     PRIVATE
-      lispb-target-compiler
+      lispb-compiler
       codegen-generated-compile-fixture
       native-simulation
       sandbox::native_defaults
@@ -364,7 +387,7 @@ add_dependencies(codegen-tests
   material-gen-tests
 )
 target_link_libraries(codegen-tests PRIVATE
-  lispb-target-compiler
+  lispb-compiler
   GTest::gtest_main
   sandbox::native_defaults
   ioj::test_pch
