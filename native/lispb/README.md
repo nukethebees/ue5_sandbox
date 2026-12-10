@@ -2,7 +2,7 @@
 
 Run `coj format --changed` for working-tree changes or `cmake --workflow --preset format` for the whole project. Both run clang-format before formatting LispB.
 
-Use `lispb fmt <path>` for standalone sources, `lispb fmt cpp <path>` for C++ raw strings with the `lispb` delimiter, or `lispb fmt all <path>` for both. Directories are recursive. Add `--check` to list files needing formatting without writing them. The formatter reads `.lispb-format` in the working directory and defaults to 100 columns and two-space indentation.
+Use `lispb fmt <path>` for standalone sources, `lispb fmt cpp <path>` for C++ raw strings with the `lispb` delimiter, or `lispb fmt all <path>` for both. Directories are recursive. Add `--check` to list files needing formatting without writing them. A wrapped import keeps the provider on the opening line and places each imported name on its own continuation line. The formatter reads `.lispb-format` in the working directory and defaults to 100 columns and two-space indentation.
 
 # Generate code and assets
 
@@ -17,10 +17,14 @@ cmake --build --preset native --target check-generated-code
 
 ```mermaid
 flowchart LR
-    Source --> Lexer --> Tokens[Token SoA]
-    Tokens --> Parser[Syntax parser] --> AST[AST SoA]
-    AST --> Evaluation[Semantic evaluation] --> Model[Domain semantic model]
-    Model --> Lowering --> IR[Target IR] --> Emission
+    Source --> Lexer --> Tokens["Typed token columns"]
+    Tokens --> Parser --> AST["Syntax forms"]
+    AST --> Evaluator --> Declarations["Expanded declarations and bindings"]
+    Declarations --> Analysis["Semantic analysis"] --> Models["Validated domain models"]
+    Models --> Lowering --> IR["C++ files and material graphs"]
+    IR --> Generation --> Artifacts["Text and binary artifacts"]
+    Artifacts --> Comparison["Compare with files and inventories"]
+    Artifacts --> Publication["Publish files and update inventories"]
 ```
 
 Run `lispb lispb/project.lispb --compile sandbox-code` to compile an entry module. The manifest registers each source file once and lists its direct dependencies in `:imports`. A file introduces names from a dependency with `(import provider name ...)`. Use `(export name ...)` to expose local or imported names. An entry emits its local and selectively imported declarations. Use `--expand`, `--validate`, `--check` or `--dump-ir` with the same entry name.
@@ -59,7 +63,7 @@ flowchart LR
     D --> I[Target IR]
 ```
 
-Call `syntax.evaluator().evaluate(form)` to evaluate a parsed form. Value handles index parallel kind, payload-index and origin columns. Integer, floating-point, boolean, string and syntax payloads have separate typed stores. Values live until the syntax store is cleared. A computed value identifies its complete originating expression.
+Each evaluated value handle contains its kind and its index within that kind's payload store. A parallel origin column identifies the expression that produced the value. Macro expansion uses the same integer, float, boolean and string leaf types as the parser and retains the computation span.
 
 ```lisp
 (record Foo
@@ -69,7 +73,7 @@ Call `syntax.evaluator().evaluate(form)` to evaluate a parsed form. Value handle
 
 The array count is the integer 65536. Integers have a sign and a magnitude through UINT64_MAX. Floating-point literals use a decimal point. `5.f` and `5.0f` are single precision, while `5.` and `5.0` are double precision. Arithmetic preserves that precision through each operation. Arithmetic requires operands of one kind. Addition and multiplication accept any number of operands with integer identities 0 and 1. Subtraction accepts unary negation or successive subtraction. Division needs at least two operands. It proceeds left to right, truncating each integer quotient toward zero. Overflow, division by zero and nonfinite results produce source diagnostics.
 
-Quote returns its operand as syntax. Quasiquote preserves a template and evaluates unquotes at matching nesting depth. The reader accepts the long forms `quote`, `quasiquote`, and `unquote` and their apostrophe, backquote and comma prefixes. Expansion shares unchanged forms and appends changed lists and synthesized literal leaves. A synthesized scalar leaf references its evaluated payload and carries the source span of its computation.
+Quote returns its operand as syntax. Quasiquote preserves a template and evaluates unquotes at matching nesting depth. The reader accepts the long forms `quote`, `quasiquote`, and `unquote` and their apostrophe, backquote and comma prefixes. Expansion shares unchanged forms and appends changed lists and synthesized literal leaves. A synthesized scalar leaf carries its typed payload and the source span of its computation.
 
 ```lisp
 (expression `(/ (- lhs rhs) ,(* 2 4)))

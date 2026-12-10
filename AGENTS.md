@@ -139,6 +139,14 @@ Unreal Engine 5.8 project.
   Never bypass resolution with qualified names embedded in generated text or local namespace
   stripping. Reserve opaque text for authored C++ and syntax the IR cannot express.
 
+# LispB compiler pipeline
+
+* Only the lexer may classify LispB characters, recognize tokens and keywords, or decode literals. Retain the original spelling and source span.
+* Only the parser constructs source syntax from tokens. Macro expansion constructs syntax using the same typed representation and preserves expansion provenance.
+* Evaluation owns binding resolution, expression evaluation and macro expansion. Semantic analysis interprets evaluated declarations and validates domain models. Interpreting a domain form is semantic analysis.
+* Complete analysis of the selected entry before lowering. Lowering constructs target IR. Generation renders target IR to text or binary artifacts. Publication owns destination files, comparison and inventories.
+* Pass typed values and handles between stages. Each stage consumes the preceding representation without repeating earlier work. Embedded foreign-language text, intentional string operations, diagnostics and output rendering may operate on strings.
+
 # Formatting
 
 * Format changed C++ with `coj format --changed`; do not invoke `clang-format` directly for normal work.
