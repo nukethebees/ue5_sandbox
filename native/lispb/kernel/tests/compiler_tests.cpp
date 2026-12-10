@@ -132,6 +132,15 @@ auto literal_source(std::string_view const types, std::string_view const literal
 )";
 }
 
+TEST(KernelRenderer, QuasiquoteEmbedsComputedLiteral) {
+    auto const computed{render_source(literal_source("int32", "`(* data ,(+ 2 6))"))};
+    auto const literal{render_source(literal_source("int32", "(* data 8)"))};
+    ASSERT_EQ(computed.size(), literal.size());
+    for (std::size_t i{}; i < literal.size(); ++i) {
+        EXPECT_EQ(computed[i].content, literal[i].content);
+    }
+}
+
 TEST(KernelParser, ParsesTypedMapDeclaration) {
     auto document{parse_document("test.lispb", valid_source)};
     auto const& data{document.data};

@@ -1,5 +1,6 @@
 #include "parser.h"
 
+#include <codegen/sexpr/evaluator.h>
 #include <codegen/sexpr/indices.h>
 #include <codegen/sexpr/source_span.h>
 #include <codegen/sexpr/sources.h>
@@ -174,7 +175,8 @@ class Parser {
             }
         }
 
-        for (auto const form : syntax_.forms(forms_)) {
+        for (std::uint32_t i{}; i < forms_.count; ++i) {
+            auto const form{syntax_.forms(forms_)[i]};
             auto module{parse_module(form)};
             if (!names.insert(document_.modules.name(module)).second) {
                 fail(document_.modules.span(module),
@@ -298,9 +300,10 @@ class Parser {
         }
     }
 
-    auto parse_expression(FormId const form,
+    auto parse_expression(FormId const input,
                           OperationId const owner,
                           std::vector<bool>& used_operands) const -> ExpressionId {
+        auto const form{syntax_.evaluator().expand_target(input)};
         auto& expressions{document_.expressions};
         if (!syntax_.is_list(form)) {
             auto const value{atom(form, "expected operand reference or numeric literal")};
@@ -467,7 +470,7 @@ class Parser {
         std::optional<lispb::codegen::sexpr::FormId> expression_form;
         std::optional<lispb::codegen::sexpr::FormId> variants_form;
         for (std::size_t index{2}; index < syntax_.children(form).size(); ++index) {
-            auto const& field{syntax_.children(form)[index]};
+            auto const field{syntax_.children(form)[index]};
             auto const& field_name{head(field, "map field")};
             auto const field_kind{try_parse_serialized_operation_field(field_name)};
             if (field_kind == OperationField::operand ||
@@ -698,7 +701,7 @@ class Parser {
         auto const result{document_.emissions.add(syntax_.token_span(form))};
         std::vector<lispb::StringId> fields;
         for (std::size_t index{1}; index < syntax_.children(form).size(); ++index) {
-            auto const& field{syntax_.children(form)[index]};
+            auto const field{syntax_.children(form)[index]};
             auto const& field_name{head(field, "emission field")};
             auto const field_id{syntax_.identifier(syntax_.children(field).front())};
             if (std::ranges::contains(fields, field_id)) {
@@ -778,7 +781,7 @@ class Parser {
             }
         }
         for (std::size_t index{2}; index < syntax_.children(form).size(); ++index) {
-            auto const& field{syntax_.children(form)[index]};
+            auto const field{syntax_.children(form)[index]};
             auto const& field_name{head(field, "kernel module field")};
             if (field_name == "type-set") {
                 continue;
