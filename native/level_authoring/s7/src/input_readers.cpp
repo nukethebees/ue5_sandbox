@@ -5,7 +5,6 @@
 #include <ioj/levels/logic_payloads_reader.h>
 
 #include <array>
-#include <expected>
 #include <format>
 #include <type_traits>
 #include <utility>
@@ -192,9 +191,13 @@ auto TypeReader<levels::LogicDefinition>::read(Reader const& reader,
                                                std::string_view path)
     -> ReadResult<levels::LogicDefinition> {
     using namespace levels;
+    auto const propagate_error = [](auto& result) {
+        return ioj::err<ReadResult<levels::LogicDefinition>>(std::move(result.error()));
+    };
+
     auto args{record_slots(reader, node, "logic", path, 6)};
     if (!args) {
-        return std::unexpected{std::move(args.error())};
+        return propagate_error(args);
     }
     LogicPayloadStore store;
     auto expressions{s7::read_vector<ExpressionRef>(
@@ -205,29 +208,29 @@ auto TypeReader<levels::LogicDefinition>::read(Reader const& reader,
             return read_expression(store, source, child, child_path);
         })};
     if (!expressions) {
-        return std::unexpected{std::move(expressions.error())};
+        return propagate_error(expressions);
     }
 
     auto latches{
         s7::read<std::vector<LatchDefinition>>(reader, (*args)[1], field_path(path, "latches"))};
     if (!latches) {
-        return std::unexpected{std::move(latches.error())};
+        return propagate_error(latches);
     }
 
     auto timers{s7::read<std::uint32_t>(reader, (*args)[2], field_path(path, "timer-count"))};
     if (!timers) {
-        return std::unexpected{std::move(timers.error())};
+        return propagate_error(timers);
     }
 
     auto groups{s7::read<std::vector<SpawnGroupDefinition>>(
         reader, (*args)[3], field_path(path, "spawn-groups"))};
     if (!groups) {
-        return std::unexpected{std::move(groups.error())};
+        return propagate_error(groups);
     }
 
     auto initial{read_effects(store, reader, (*args)[4], field_path(path, "initial-effects"))};
     if (!initial) {
-        return std::unexpected{std::move(initial.error())};
+        return propagate_error(initial);
     }
 
     auto rules{s7::read_vector<EventRule>(
@@ -238,7 +241,7 @@ auto TypeReader<levels::LogicDefinition>::read(Reader const& reader,
             return read_rule(store, source, child, child_path);
         })};
     if (!rules) {
-        return std::unexpected{std::move(rules.error())};
+        return propagate_error(rules);
     }
 
     return LogicDefinition{.payloads = std::move(store),
