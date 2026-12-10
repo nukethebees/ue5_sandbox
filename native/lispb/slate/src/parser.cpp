@@ -2,6 +2,8 @@
 
 #include <ioj/is_any.h>
 
+#include <codegen/schema/semantic_form.h>
+#include <codegen/sexpr/evaluator.h>
 #include <codegen/sexpr/source_span.h>
 #include <codegen/sexpr/sources.h>
 #include <codegen/sexpr/syntax.h>
@@ -307,10 +309,12 @@ class Parser {
             }
             auto const initializer{syntax_.children(binding)[1]};
             auto const head{syntax_.head(initializer)};
-            auto const value{syntax_.is_list(initializer) && head != "loc" && head != "callback" &&
-                                     head != "method" && head != "uobject"
-                                 ? parse_margin(initializer)
-                                 : parse_value(initializer)};
+            auto const value{
+                syntax_.is_list(initializer) &&
+                        !lispb::codegen::sexpr::try_parse_serialized_semantic_form(head) &&
+                        head != "loc" && head != "callback" && head != "method" && head != "uobject"
+                    ? parse_margin(initializer)
+                    : parse_value(initializer)};
             if (ioj::is_any(value.kind(),
                             {ValueKind::callback, ValueKind::method, ValueKind::uobject})) {
                 fail(syntax_.token_span(initializer),
@@ -352,7 +356,19 @@ class Parser {
         return id;
     }
 
+    auto computed_number(FormId form) -> StringId {
+        auto id = evaluator_.evaluate(form);
+        if (evaluator_.kind(id) == lispb::codegen::sexpr::ValueKind::syntax) {
+            fail(syntax_.span(form), "expected numeric value");
+        }
+        return syntax_.strings().intern(evaluator_.spelling(id));
+    }
     auto parse_value(FormId const form) -> ValueId {
+        if (lispb::codegen::sexpr::try_parse_serialized_semantic_form(syntax_.head(form))) {
+            auto id = value_id(ValueKind::number, document_.values.text.size());
+            document_.values.text.push_back(computed_number(form));
+            return id;
+        }
         auto const token{form};
         if (syntax_.kind(token) == TokenKind::string) {
             return plain_value(ValueKind::text, token);
@@ -410,11 +426,17 @@ class Parser {
     auto parse_margin(FormId const form) -> ValueId {
         auto values{start(document_.margin_values.size())};
         StringId binding{};
-        if (syntax_.is_list(form)) {
+        if (lispb::codegen::sexpr::try_parse_serialized_semantic_form(syntax_.head(form))) {
+            document_.margin_values.push_back(computed_number(form));
+        } else if (syntax_.is_list(form)) {
             if (syntax_.children(form).size() != 2 && syntax_.children(form).size() != 4) {
                 fail(syntax_.closing_span(form), "padding tuple must contain two or four values");
             }
             for (auto const item : syntax_.children(form)) {
+                if (syntax_.is_list(item)) {
+                    document_.margin_values.push_back(computed_number(item));
+                    continue;
+                }
                 auto const token{atom(item, "expected padding value")};
                 if (!is_number(syntax_.text(token))) {
                     fail(syntax_.token_span(token), "expected padding value");
@@ -691,6 +713,7 @@ class Parser {
     }
 
     Syntax& syntax_;
+    lispb::codegen::sexpr::Evaluator& evaluator_{syntax_.evaluator()};
     Document& document_;
     bool library_{};
     std::map<StringId, ParameterState> parameter_states_;
