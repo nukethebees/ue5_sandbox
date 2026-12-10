@@ -29,6 +29,11 @@
 	],
 	"Plugins": [
 		{
+			"Name": "SlateIM",
+			"Enabled": true,
+			"TargetAllowList": [ "Editor" ]
+		},
+		{
 			"Name": "SandboxISMCLab",
 			"Enabled": false
 		},

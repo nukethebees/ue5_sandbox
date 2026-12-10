@@ -38,7 +38,6 @@
 #include <ScopedTransaction.h>
 #include <Styling/AppStyle.h>
 #include <UnrealClient.h>
-#include <UObject/ObjectSaveContext.h>
 
 #define LOCTEXT_NAMESPACE "US7LevelAuthoringMode"
 
@@ -85,35 +84,21 @@ US7LevelAuthoringMode::US7LevelAuthoringMode() {
 
 void US7LevelAuthoringMode::Enter() {
     Super::Enter();
-    FEditorDelegates::PostSaveWorldWithContext.AddWeakLambda(
-        this, [this](UWorld* world, FObjectPostSaveContext) {
-            if (document_.IsValid() && document_->GetWorld() == world) {
-                notify_changed();
-            }
-        });
     refresh_document();
     refresh_collision_preview();
-    notify_changed();
 }
 
 void US7LevelAuthoringMode::Exit() {
-    FEditorDelegates::PostSaveWorldWithContext.RemoveAll(this);
     document_.Reset();
     grid_lines_.Reset();
     entity_bounds_.Reset();
     Super::Exit();
 }
 
-void US7LevelAuthoringMode::ActorSelectionChangeNotify() {
-    Super::ActorSelectionChangeNotify();
-    notify_changed();
-}
-
 void US7LevelAuthoringMode::PostUndo() {
     Super::PostUndo();
     refresh_document();
     refresh_collision_preview();
-    notify_changed();
 }
 
 void US7LevelAuthoringMode::CreateToolkit() {
@@ -130,7 +115,6 @@ void US7LevelAuthoringMode::Tick(FEditorViewportClient* viewport_client, float d
         if (previous_document != document_ || previous_level != displayed_level_) {
             refresh_collision_preview();
         }
-        notify_changed();
     }
 }
 
@@ -279,7 +263,6 @@ void US7LevelAuthoringMode::set_collision_overlays(
         }
     }
     GEditor->RedrawLevelEditingViewports();
-    notify_changed();
 }
 
 void US7LevelAuthoringMode::refresh_collision_preview() {
@@ -369,12 +352,6 @@ void US7LevelAuthoringMode::draw_collision_preview(FPrimitiveDrawInterface& pdi,
     }
 }
 
-void US7LevelAuthoringMode::notify_changed() {
-    if (Toolkit.IsValid()) {
-        StaticCastSharedPtr<FS7LevelAuthoringModeToolkit>(Toolkit)->refresh();
-    }
-}
-
 void US7LevelAuthoringMode::create_document() {
     auto* const level{current_level()};
     if (!IsValid(level)) {
@@ -395,7 +372,6 @@ void US7LevelAuthoringMode::create_document() {
     document_ = *created;
     UE_LOG(LogS7LevelAuthoring, Display, TEXT("Created %s."), *document_->source_path);
     refresh_collision_preview();
-    notify_changed();
 }
 
 auto US7LevelAuthoringMode::selected_binding() const -> FS7LevelEntityBinding* {
@@ -420,7 +396,6 @@ void US7LevelAuthoringMode::rename_selected_entity(FString const id) {
     auto* const binding{selected_binding()};
     if (!binding) {
         UE_LOG(LogS7LevelAuthoring, Warning, TEXT("Select one bound actor to edit its Script ID."));
-        notify_changed();
         return;
     }
 
@@ -428,7 +403,6 @@ void US7LevelAuthoringMode::rename_selected_entity(FString const id) {
         UE_LOG(LogS7LevelAuthoring,
                Warning,
                TEXT("Entity IDs must be lowercase S7 symbols beginning with a letter."));
-        notify_changed();
         return;
     }
     if (selected_script_id() == id) {
@@ -440,7 +414,6 @@ void US7LevelAuthoringMode::rename_selected_entity(FString const id) {
                        s7_actor_script_id(*candidate.actor, &candidate.id) == id;
             })) {
         UE_LOG(LogS7LevelAuthoring, Warning, TEXT("Script ID '%s' is already in use."), *id);
-        notify_changed();
         return;
     }
 
@@ -460,7 +433,6 @@ void US7LevelAuthoringMode::rename_selected_entity(FString const id) {
     });
     document_->set_needs_export(true);
     UE_LOG(LogS7LevelAuthoring, Display, TEXT("Renamed selected entity to '%s'."), *id);
-    notify_changed();
 }
 
 void US7LevelAuthoringMode::link_script() {
@@ -477,7 +449,6 @@ void US7LevelAuthoringMode::link_script() {
     document_ = *linked;
     UE_LOG(LogS7LevelAuthoring, Display, TEXT("Linked %s."), *document_->source_path);
     refresh_collision_preview();
-    notify_changed();
 }
 
 void US7LevelAuthoringMode::open_script_editor() {
@@ -500,7 +471,6 @@ void US7LevelAuthoringMode::unlink_script() {
     document_->clear_script_link();
     refresh_s7_proxy_settings(*level, *document_);
     refresh_collision_preview();
-    notify_changed();
     UE_LOG(LogS7LevelAuthoring, Display, TEXT("Unlinked %s."), *path);
 }
 
@@ -563,7 +533,6 @@ void US7LevelAuthoringMode::rebuild_scene(RebuildPolicy policy) {
     } else {
         UE_LOG(LogS7LevelAuthoring, Warning, TEXT("Rebuild Scene: %s"), *imported.error());
     }
-    notify_changed();
 }
 
 void US7LevelAuthoringMode::check_scene() {
@@ -602,7 +571,6 @@ void US7LevelAuthoringMode::export_scene() {
                *s7_editor_config_path(*document_),
                *exported.error());
     }
-    notify_changed();
 }
 
 #undef LOCTEXT_NAMESPACE

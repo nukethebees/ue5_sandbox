@@ -24,7 +24,6 @@ class SANDBOXEDITOR_API US7LevelAuthoringMode final : public UBaseLegacyWidgetEd
     void Enter() override;
     void Exit() override;
     void CreateToolkit() override;
-    void ActorSelectionChangeNotify() override;
     void PostUndo() override;
     bool RequiresLegacyViewportInteractions() const override { return false; }
     void Tick(FEditorViewportClient* viewport_client, float delta_time) override;
@@ -60,7 +59,6 @@ class SANDBOXEDITOR_API US7LevelAuthoringMode final : public UBaseLegacyWidgetEd
     void refresh_collision_preview();
     void apply_collision_preview(ioj::settings::Settings const& settings);
     void draw_collision_preview(FPrimitiveDrawInterface& pdi, ULevel const& level) const;
-    void notify_changed();
 
     static ioj::FCollisionOverlayVisibility collision_overlays_;
     TArray<ioj::FCollisionGridLine> grid_lines_;

@@ -99,9 +99,6 @@
     :sources ("unreal/Plugins/SandboxUI/Source/SandboxUI/Private/widgets/CoreWidgets.lispb")
     :output-root (project-path "unreal/Plugins/SandboxUI/Source/SandboxUI/Private/widgets/generated"))
 
-  (slate slate-s7-script-editor
-    :sources ("unreal/Source/SandboxEditor/levels/S7LevelAuthoringModeToolkit.lispb")
-    :output-root (project-path "unreal/Source/SandboxEditor/levels/generated"))
   (slate slate-ui-showcase
     :sources ("unreal/Plugins/SandboxExperiments/Source/SandboxUIExamples/Private/SandboxUIShowcase.lispb")
     :output-root (project-path "unreal/Plugins/SandboxExperiments/Source/SandboxUIExamples/Private/generated"))
@@ -183,7 +180,6 @@
 
   (group slate-production
     :targets (
-      slate-s7-script-editor
       slate-core-widgets
       slate-ui-showcase
       slate-heatmap-benchmark
