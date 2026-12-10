@@ -1,27 +1,27 @@
-lispb-outputs-v1
-bit_placement_flags.h
-child_occurrence_kind.h
-declaration_kind.h
-enum_ordering.h
-file_form.h
-fixed_point_form.h
-fixed_point_rounding.h
-floating_point_format.h
-integer_varint_encoding.h
-layout_kind.h
-native_enum_helper.h
-packed_bit_order.h
-packed_byte_order.h
-packed_field_kind.h
-physical_type_use_flags.h
-quantization_clipping.h
-record_comparison.h
-s7_field_flags.h
-schema_property.h
-semantic_form.h
-semantic_relation_kind.h
-semantic_relation_unit.h
-setting_control_kind.h
-setting_device.h
-soa_member_kind.h
-top_level_form.h
+lispb-outputs-v2
+bit_placement_flags.h	compiler-schema compiler_bit_placement_flags	compiler-schema
+child_occurrence_kind.h	compiler-schema compiler_child_occurrence_kind	compiler-schema
+declaration_kind.h	compiler-schema compiler_declaration_kind	compiler-schema
+enum_ordering.h	compiler-schema compiler_enum_ordering	compiler-schema
+file_form.h	compiler-schema file_form	compiler-schema
+fixed_point_form.h	compiler-schema fixed_point_form	compiler-schema
+fixed_point_rounding.h	compiler-schema fixed_point_rounding	compiler-schema
+floating_point_format.h	compiler-schema compiler_floating_point_format	compiler-schema
+integer_varint_encoding.h	compiler-schema compiler_integer_varint_encoding	compiler-schema
+layout_kind.h	compiler-schema compiler_layout_kind	compiler-schema
+native_enum_helper.h	compiler-schema native_enum_helper	compiler-schema
+packed_bit_order.h	compiler-schema packed_bit_order	compiler-schema
+packed_byte_order.h	compiler-schema packed_byte_order	compiler-schema
+packed_field_kind.h	compiler-schema compiler_packed_field_kind	compiler-schema
+physical_type_use_flags.h	compiler-schema compiler_physical_type_use_flags	compiler-schema
+quantization_clipping.h	compiler-schema quantization_clipping	compiler-schema
+record_comparison.h	compiler-schema compiler_record_comparison	compiler-schema
+s7_field_flags.h	compiler-schema s7_field_flags	compiler-schema
+schema_property.h	compiler-schema compiler_schema_property	compiler-schema
+semantic_form.h	compiler-schema semantic_form	compiler-schema
+semantic_relation_kind.h	compiler-schema compiler_semantic_relation_kind	compiler-schema
+semantic_relation_unit.h	compiler-schema semantic_relation_unit	compiler-schema
+setting_control_kind.h	compiler-schema compiler_setting_control_kind	compiler-schema
+setting_device.h	compiler-schema setting_device	compiler-schema
+soa_member_kind.h	compiler-schema compiler_soa_member_kind	compiler-schema
+top_level_form.h	compiler-schema top_level_form	compiler-schema

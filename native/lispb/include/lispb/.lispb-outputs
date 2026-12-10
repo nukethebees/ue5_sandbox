@@ -1,4 +1,4 @@
-lispb-outputs-v1
-path_base.h
-project_property.h
-schema/type_definition_kind.h
+lispb-outputs-v2
+path_base.h	project-schema path_base	project-schema
+project_property.h	project-schema project_property	project-schema
+schema/type_definition_kind.h	project-schema type_definition_kind	project-schema

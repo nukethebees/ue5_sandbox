@@ -377,7 +377,7 @@ TEST(Generator, AcceptsCrLfOutputInventory) {
     ASSERT_EQ(generate_files(files, directory, directory, false), 0);
     {
         std::ofstream inventory{directory / ".lispb-outputs", std::ios::binary};
-        inventory << "lispb-outputs-v1\r\nGenerated/Value.h\r\n";
+        inventory << "lispb-outputs-v2\r\nGenerated/Value.h\tGenerated/Value.h\t.\r\n";
     }
     EXPECT_EQ(generate_files(files, directory, directory, true), 0);
     std::filesystem::remove_all(directory, ignored);

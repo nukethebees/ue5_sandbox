@@ -1,14 +1,14 @@
-lispb-outputs-v1
-access.h
-binary_operator.h
-cpp_file_flags.h
-cpp_ir_builder.h
-expr_kind.h
-function_flags.h
-integer_type.h
-node_kind.h
-parameter_passing.h
-record_kind.h
-symbol_binding_flags.h
-unary_operator.h
-variable_flags.h
+lispb-outputs-v2
+access.h	compiler-ir-schema access	compiler-ir
+binary_operator.h	compiler-ir-schema compiler_binary_operator	compiler-ir
+cpp_file_flags.h	compiler-ir-schema compiler_cpp_file_flags	compiler-ir
+cpp_ir_builder.h	cpp-ir-builder cpp_ir_builder	compiler-ir
+expr_kind.h	compiler-ir-schema compiler_expr_kind	compiler-ir
+function_flags.h	compiler-ir-schema compiler_function_flags	compiler-ir
+integer_type.h	compiler-ir-schema compiler_integer_type	compiler-ir
+node_kind.h	compiler-ir-schema compiler_node_kind	compiler-ir
+parameter_passing.h	compiler-ir-schema compiler_parameter_passing	compiler-ir
+record_kind.h	compiler-ir-schema compiler_record_kind	compiler-ir
+symbol_binding_flags.h	compiler-ir-schema compiler_symbol_binding_flags	compiler-ir
+unary_operator.h	compiler-ir-schema compiler_unary_operator	compiler-ir
+variable_flags.h	compiler-ir-schema compiler_variable_flags	compiler-ir

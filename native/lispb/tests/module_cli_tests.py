@@ -70,6 +70,37 @@ class ModuleTests(unittest.TestCase):
         self.write("foo", "(import records base)")
         self.invoke("--validate", "foo", error="does not export")
 
+    def test_diamond_and_last_owner(self):
+        self.project("""
+            (module shared "shared")
+            (module left "left" :imports (shared))
+            (module right "right" :imports (shared))
+            (module diamond "diamond" :imports (left right))
+        """)
+        self.write("shared", '(schema value :header "Shared.h" (record Value (projections (cpp)))) (export value)')
+        for name in ["left", "right"]:
+            self.write(name, "(import shared value) (export value)")
+        self.write("diamond", "(import left value) (import right value)")
+        self.invoke("--compile", "diamond")
+        self.invoke("--compile", "left")
+        self.write("diamond", "")
+        self.invoke("--compile", "diamond")
+        self.assertTrue((self.root / "Shared.h").is_file())
+        self.write("diamond", '(schema other :header "Shared.h" (record Other (projections (cpp))))')
+        self.invoke("--compile", "diamond", error="claimed")
+        self.assertIn("struct Value", (self.root / "Shared.h").read_text())
+        self.write("left", "")
+        self.invoke("--compile", "left")
+        self.assertFalse((self.root / "Shared.h").exists())
+
+    def test_overlapping_output_roots(self):
+        self.project('(module a "a") (module b "b" :output-root (project-path "subdir"))')
+        self.write("a", '(schema a :header "subdir/Value.h" (record A (projections (cpp))))')
+        self.write("b", '(schema b :header "Value.h" (record B (projections (cpp))))')
+        self.invoke("--compile", "a")
+        self.invoke("--compile", "b", error="claimed")
+        self.assertIn("struct A", (self.root / "subdir/Value.h").read_text())
+
     def test_bad_graphs_and_definitions(self):
         self.project('(module a "a" :imports (b)) (module b "b" :imports (a))')
         self.invoke("--validate", "a", error="a -> b -> a")

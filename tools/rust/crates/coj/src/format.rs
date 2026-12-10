@@ -125,7 +125,8 @@ pub fn files(mut args: Arguments, lispb: &Path) -> Result<i32, String> {
         }
         let contents = fs::read_to_string(root.join(&manifest)).map_err(|e| e.to_string())?;
         for line in contents.lines().skip(1) {
-            generated.insert(manifest.parent().unwrap().join(line));
+            let path = line.split('\t').next().unwrap();
+            generated.insert(manifest.parent().unwrap().join(path));
         }
     }
     let mut files = Vec::new();

@@ -1,6 +1,8 @@
 #pragma once
 
 #include <filesystem>
+#include <string>
+#include <vector>
 
 namespace lispb {
 #ifdef IOJ_NATIVE_POLICY_ACTIVE
@@ -10,7 +12,8 @@ namespace lispb {
 struct PublicationOptions {
     std::filesystem::path path_base;
     std::filesystem::path output_root;
-    bool track_outputs{true};
+    std::string entry;
+    std::vector<std::filesystem::path> output_roots;
     bool check_only{false};
 };
 #ifdef IOJ_NATIVE_POLICY_ACTIVE

@@ -1,10 +1,10 @@
-lispb-outputs-v1
-BlendMode.h
-MaterialClause.h
-MaterialDomain.h
-MaterialFlags.h
-MaterialOperator.h
-PositionSpace.h
-SceneTexture.h
-ShadingModel.h
-TextureSamplerType.h
+lispb-outputs-v2
+BlendMode.h	material-schema blend_mode	material-schema
+MaterialClause.h	material-schema material_clause	material-schema
+MaterialDomain.h	material-schema material_domain	material-schema
+MaterialFlags.h	material-schema material_flags	material-schema
+MaterialOperator.h	material-schema material_operator	material-schema
+PositionSpace.h	material-schema position_space	material-schema
+SceneTexture.h	material-schema scene_texture	material-schema
+ShadingModel.h	material-schema shading_model	material-schema
+TextureSamplerType.h	material-schema texture_sampler_type	material-schema

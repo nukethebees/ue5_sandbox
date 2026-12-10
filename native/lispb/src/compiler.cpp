@@ -285,7 +285,7 @@ auto Compiler::compile(Project const& project,
         }
     }
     std::set<StringId> material_names;
-    std::size_t declaration_count{};
+    std::vector<std::string> schema_owners;
     for (auto declaration : selected.declarations) {
         auto const& path{project.module(declaration.module).source};
         auto input{path.lexically_relative(project.root)};
@@ -295,7 +295,10 @@ auto Compiler::compile(Project const& project,
         if (head == "type") {
             continue;
         }
-        ++declaration_count;
+        auto owner{std::format(
+            "{} {}",
+            project.module_name(declaration.module),
+            syntax.strings().view(syntax.evaluator().binding(declaration.binding).name))};
         auto const kind{codegen::try_parse_serialized_top_level_form(head)};
         if (!kind) {
             parser.fail(form, std::format("unknown top-level LispB declaration '{}'", head));
@@ -305,6 +308,7 @@ auto Compiler::compile(Project const& project,
             case schema_module:
             case settings_module:
             case umbrella_module:
+                schema_owners.push_back(owner);
                 manifest_.modules.push_back(
                     codegen::SchemaParser{syntax}.parse_module(storage_.declarations, form));
                 break;
@@ -354,6 +358,7 @@ auto Compiler::compile(Project const& project,
                 break;
             }
         }
+        compilation.owners.resize(compilation.artifacts.size(), owner);
     }
     for (auto const& artifact : project.material_outputs) {
         if (artifact.target == target && !material_names.contains(artifact.name)) {
@@ -365,24 +370,34 @@ auto Compiler::compile(Project const& project,
     if (!manifest_.modules.empty()) {
         types_ = schema::resolve_type_graph(manifest_);
         if (emit) {
-            auto files{
-                codegen::render_modules(cpp_, codegen::lower_modules(cpp_, manifest_, types_))};
-            for (auto& file : files) {
-                compilation.add_text(
-                    std::move(file.path), std::move(file.content), file.format_generated);
+            for (std::size_t index{}; index < manifest_.modules.size(); ++index) {
+                auto lowered{codegen::lower_schema_module(
+                    cpp_, manifest_, types_, manifest_.modules[index])};
+                for (auto& file : codegen::render_modules(cpp_, lowered)) {
+                    compilation.add_text(
+                        std::move(file.path), std::move(file.content), file.format_generated);
+                    compilation.owners.push_back(schema_owners[index]);
+                }
             }
             auto const documentation{
                 std::ranges::find(project.documentation, target, &Project::Documentation::target)};
             if (documentation != project.documentation.end()) {
                 compilation.add_text(
                     documentation->path, scheme_reference(types_, documentation->roots), false);
+                compilation.owners.push_back(
+                    std::format("{} :artifact", project.module_name(target)));
             }
         }
     }
     output_.publication = {.path_base = project.root,
                            .output_root = output,
-                           .track_outputs =
-                               declaration_count == 0 || material_names.size() < declaration_count};
+                           .entry = std::string{project.module_name(target)}};
+    for (std::uint32_t index{}; index < project.module_count(); ++index) {
+        auto root{resolve(project.output_path(ProjectModuleId{index}), project.root, build_root)};
+        if (!std::ranges::contains(output_.publication.output_roots, root)) {
+            output_.publication.output_roots.push_back(std::move(root));
+        }
+    }
     material_count_ = material_names.size();
     return output_;
 }

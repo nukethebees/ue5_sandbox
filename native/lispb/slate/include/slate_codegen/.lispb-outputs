@@ -1,4 +1,4 @@
-lispb-outputs-v1
-parameter_kind.h
-slot_option.h
-structural_form.h
+lispb-outputs-v2
+parameter_kind.h	slate-schema slate_parameter_kind	slate-schema
+slot_option.h	slate-schema slot_option	slate-schema
+structural_form.h	slate-schema structural_form	slate-schema

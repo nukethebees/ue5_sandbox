@@ -1,7 +1,7 @@
-lispb-outputs-v1
-SLabeledRow.slate.generated.h
-SSectionPanel.slate.generated.h
-SSettingsRow.slate.generated.h
-SSettingsSection.slate.generated.h
-SSettingsSlider.slate.generated.h
-SValueSlider.slate.generated.h
+lispb-outputs-v2
+SLabeledRow.slate.generated.h	slate-core-widgets SLabeledRow	slate-core-widgets
+SSectionPanel.slate.generated.h	slate-core-widgets SSectionPanel	slate-core-widgets
+SSettingsRow.slate.generated.h	slate-core-widgets SSettingsRow	slate-core-widgets
+SSettingsSection.slate.generated.h	slate-core-widgets SSettingsSection	slate-core-widgets
+SSettingsSlider.slate.generated.h	slate-core-widgets SSettingsSlider	slate-core-widgets
+SValueSlider.slate.generated.h	slate-core-widgets SValueSlider	slate-core-widgets

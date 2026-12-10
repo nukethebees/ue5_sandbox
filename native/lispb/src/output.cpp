@@ -30,6 +30,10 @@
 #define WIN32_LEAN_AND_MEAN
 #define NOMINMAX
 #include <Windows.h>
+#else
+#include <fcntl.h>
+#include <sys/file.h>
+#include <unistd.h>
 #endif
 
 namespace lispb {
@@ -150,50 +154,138 @@ void write_file_atomically(std::filesystem::path const& destination,
     }
 }
 
-auto inventory_content(std::set<std::string> const& paths) -> std::string {
-    std::string result{output_inventory_header};
-    result += '\n';
-    for (auto const& path : paths) {
-        result += path + '\n';
+struct Ownership {
+    std::string declaration;
+    std::set<std::string> entries;
+};
+using Inventory = std::map<std::string, Ownership>;
+
+class InventoryLock {
+  public:
+    explicit InventoryLock(std::filesystem::path const& root) {
+#if defined(_WIN32)
+        auto key{codegen::output_path_key(std::filesystem::weakly_canonical(root))};
+        auto name{std::format(L"Local\\LispbOutputs{:x}", std::hash<std::string>{}(key))};
+        handle_ = CreateMutexW(nullptr, FALSE, name.c_str());
+        if (handle_) {
+            auto result{WaitForSingleObject(handle_, INFINITE)};
+            if (result == WAIT_OBJECT_0 || result == WAIT_ABANDONED) {
+                return;
+            }
+            CloseHandle(handle_);
+        }
+#else
+        handle_ = open(root.c_str(), O_RDONLY);
+        if (handle_ >= 0) {
+            if (flock(handle_, LOCK_EX) == 0) {
+                return;
+            }
+            close(handle_);
+        }
+#endif
+        throw std::runtime_error{"Cannot lock generated output inventory"};
+    }
+    ~InventoryLock() {
+#if defined(_WIN32)
+        ReleaseMutex(handle_);
+        CloseHandle(handle_);
+#else
+        close(handle_);
+#endif
+    }
+    InventoryLock(InventoryLock const&) = delete;
+    auto operator=(InventoryLock const&) -> InventoryLock& = delete;
+  private:
+#if defined(_WIN32)
+    HANDLE handle_{};
+#else
+    int handle_{-1};
+#endif
+};
+
+auto inventory_content(Inventory const& inventory) -> std::string {
+    std::string result{"lispb-outputs-v2\n"};
+    for (auto const& [path, ownership] : inventory) {
+        result += path + '\t' + ownership.declaration;
+        for (auto const& entry : ownership.entries) {
+            result += '\t' + entry;
+        }
+        result += '\n';
     }
     return result;
 }
 
-auto read_inventory(std::filesystem::path const& path) -> std::optional<std::set<std::string>> {
-    auto const content{read_file(path)};
-    if (!content.has_value()) {
-        return std::nullopt;
-    }
-    std::istringstream input{*content};
+auto parse_inventory(std::string const& content) -> Inventory {
+    std::istringstream input{content};
     std::string line;
-    std::getline(input, line);
-    if (!line.empty() && line.back() == '\r') {
-        line.pop_back();
-    }
-    if (line != output_inventory_header) {
-        throw std::runtime_error{
-            std::format("Invalid generated output inventory: {}", path.string())};
-    }
-    std::set<std::string> result;
-    while (std::getline(input, line)) {
-        if (!line.empty() && line.back() == '\r') {
+    auto next_line = [&] {
+        if (!std::getline(input, line)) {
+            return false;
+        }
+        if (line.ends_with('\r')) {
             line.pop_back();
         }
-        if (line.empty()) {
-            continue;
+        return true;
+    };
+    next_line();
+    auto legacy{line == output_inventory_header};
+    if (!legacy && line != "lispb-outputs-v2") {
+        throw std::runtime_error{"Invalid generated output inventory"};
+    }
+    Inventory result;
+    while (next_line()) {
+        auto split{line.find('\t')};
+        auto path{line.substr(0, split)};
+        if (safe_relative_output_path(path, {}).generic_string() != path || result.contains(path)) {
+            throw std::runtime_error{"Invalid path in generated output inventory"};
         }
-        auto const relative{safe_relative_output_path(line, {})};
-        if (relative.generic_string() != line || !result.insert(line).second) {
-            throw std::runtime_error{
-                std::format("Invalid path in generated output inventory: {}", line)};
+        auto& owner{result[path]};
+        if (!legacy) {
+            if (split == line.npos) {
+                throw std::runtime_error{"Missing declaration in generated output inventory"};
+            }
+            std::istringstream fields{line.substr(split + 1)};
+            std::getline(fields, owner.declaration, '\t');
+            std::string entry;
+            while (std::getline(fields, entry, '\t')) {
+                owner.entries.insert(entry);
+            }
         }
     }
     return result;
+}
+
+auto other_claims(PublicationOptions const& options) -> std::map<std::string, std::string> {
+    std::map<std::string, std::string> claims;
+    auto current{std::filesystem::canonical(options.output_root) / output_inventory_name};
+    for (auto const& root : options.output_roots) {
+        auto path{root / output_inventory_name};
+        if (!std::filesystem::exists(path)) {
+            continue;
+        }
+        auto inventory{std::filesystem::canonical(path)};
+        if (inventory == current || (!path_is_within(current, inventory.parent_path()) &&
+                                     !path_is_within(inventory, current.parent_path()))) {
+            continue;
+        }
+        auto contents{read_file(inventory)};
+        if (!contents) {
+            throw std::runtime_error{
+                std::format("Cannot read generated output inventory: {}", inventory.string())};
+        }
+        for (auto const& [relative, owner] : parse_inventory(*contents)) {
+            auto destination{inventory.parent_path() / relative};
+            claims.emplace(codegen::output_path_key(destination), owner.declaration);
+        }
+    }
+    return claims;
 }
 
 auto is_generated_file(std::filesystem::path const& path) -> bool {
     auto const content{read_file(path)};
-    return content.has_value() && content->contains(generated_file_warning);
+    return content &&
+           (content->contains(generated_file_warning) || content->starts_with("SBXMATIR") ||
+            content->starts_with("# Scheme settings reference\n"));
 }
 
 } // namespace
@@ -228,150 +320,117 @@ static auto artifact_content(Compilation const& compilation, ArtifactId id) -> s
              : std::string_view{reinterpret_cast<char const*>(bytes.data()), bytes.size()};
 }
 
-static auto publish_tracked_artifacts(Compilation& compilation,
-                                      std::filesystem::path const& project_root,
-                                      std::filesystem::path const& output_root,
-                                      bool check_only) -> int {
-    std::map<std::string, ArtifactId> expected;
-    for (auto const id : compilation.artifacts) {
-        auto const relative{safe_relative_output_path(compilation.path(id), project_root)};
-        auto const path{relative.generic_string()};
-        if (path == output_inventory_name) {
-            throw std::invalid_argument{std::format("Generated output path is reserved: {}", path)};
-        }
-        if (!expected.emplace(lispb::codegen::output_path_key(relative), id).second) {
-            throw std::invalid_argument{std::format("Duplicate generated output path: {}", path)};
-        }
-    }
-
-    // Format before comparing or changing any destinations, including in --check mode.
-    format_text_artifacts(compilation, project_root, project_root);
-
-    std::set<std::string> expected_paths;
-    for (auto const& [unused, id] : expected) {
-        static_cast<void>(unused);
-        if (id.kind() == ArtifactKind::text) {
-            expected_paths.insert(
-                safe_relative_output_path(compilation.path(id), project_root).generic_string());
-        }
-    }
-    auto const inventory_path{output_root / output_inventory_name};
-    auto const previous_paths{read_inventory(inventory_path)};
-    bool stale{false};
-    if (!previous_paths.has_value()) {
-        if (check_only) {
-            stale = true;
-            std::println("Missing generated output inventory");
-        }
-    } else {
-        for (auto const& previous : *previous_paths) {
-            if (expected_paths.contains(previous)) {
-                continue;
-            }
-            auto const destination{output_root / std::filesystem::path{previous}};
-            validate_destination(destination, output_root);
-            if (check_only) {
-                stale = true;
-                std::println("Orphaned {}", previous);
-                continue;
-            }
-            if (std::filesystem::exists(destination) && !is_generated_file(destination)) {
-                throw std::runtime_error{std::format("Refusing to remove non-generated orphan: {}",
-                                                     destination.string())};
-            }
-            std::error_code error;
-            std::filesystem::remove(destination, error);
-            if (error) {
-                throw std::filesystem::filesystem_error{
-                    "Cannot remove orphaned generated file", destination, error};
-            }
-            std::println("Removed {}", previous);
-        }
-    }
-    for (auto const id : compilation.artifacts) {
-        auto const relative{safe_relative_output_path(compilation.path(id), project_root)};
-        auto const destination{output_root / relative};
-        validate_destination(destination, output_root);
-        auto const current{read_file(destination)};
-        if (current.has_value() && *current == artifact_content(compilation, id)) {
-            std::println("Unchanged {}", relative.generic_string());
-            continue;
-        }
-        if (check_only) {
-            stale = true;
-            std::println("Stale {}", relative.generic_string());
-            continue;
-        }
-        write_file_atomically(destination, artifact_content(compilation, id), output_root);
-        std::println("Wrote {}", relative.generic_string());
-    }
-    if (previous_paths != std::optional<std::set<std::string>>{expected_paths}) {
-        if (check_only) {
-            stale = true;
-            std::println("Stale generated output inventory");
-        } else {
-            write_file_atomically(inventory_path, inventory_content(expected_paths), output_root);
-            std::println("Wrote {}", output_inventory_name);
-        }
-    }
-    if (stale) {
-        std::println("Generated files are stale.");
-        return 1;
-    }
-    return 0;
-}
-
 auto publish(Compilation& compilation, PublicationOptions const& options) -> int {
-    std::set<std::string> destinations;
+    auto const& output_root{options.output_root};
+    auto const entry{options.entry.empty() ? std::string{"."} : options.entry};
+    auto const inventory_path{output_root / output_inventory_name};
+    std::set<std::string> selected;
     for (auto id : compilation.artifacts) {
         auto relative{safe_relative_output_path(compilation.path(id), options.path_base)};
-        if (!destinations.insert(codegen::output_path_key(relative)).second) {
-            throw std::invalid_argument{
-                std::format("Duplicate generated output path: {}", relative.generic_string())};
+        auto key{codegen::output_path_key(relative)};
+        if (key == output_inventory_name || !selected.insert(key).second) {
+            throw std::invalid_argument{std::format(
+                "Duplicate or reserved generated output path: {}", relative.generic_string())};
         }
-        validate_destination(options.output_root / relative, options.output_root);
+        validate_destination(output_root / relative, output_root);
     }
-    if (options.track_outputs) {
-        return publish_tracked_artifacts(
-            compilation, options.path_base, options.output_root, options.check_only);
-    }
-
-    format_text_artifacts(compilation, options.path_base, options.output_root);
-    bool stale{false};
-    for (auto const artifact : compilation.artifacts) {
-        auto const& path{compilation.path(artifact)};
-        auto const relative{safe_relative_output_path(path, options.path_base)};
-        auto const destination{options.output_root / relative};
-        validate_destination(destination, options.output_root);
-        auto const current{read_file(destination)};
-        auto const content{artifact_content(compilation, artifact)};
-        auto const equal{current && *current == content};
-        if (equal) {
-            std::println("Unchanged {}", relative.generic_string());
-            continue;
-        }
-        if (options.check_only) {
-            stale = true;
-            std::println("Stale {}", relative.generic_string());
-            continue;
-        }
-        write_file_atomically(destination, content, options.output_root);
-        std::println("Wrote {}", relative.generic_string());
-    }
-    if (stale) {
-        std::println("Generated files are stale.");
+    if (options.check_only && !std::filesystem::exists(output_root)) {
         return 1;
     }
-    return 0;
+    std::filesystem::create_directories(output_root);
+    InventoryLock lock{options.entry.empty() ? output_root : options.path_base};
+    auto claims{other_claims(options)};
+    auto canonical_root{std::filesystem::canonical(output_root)};
+    auto previous{read_file(inventory_path)};
+    auto inventory{previous ? parse_inventory(*previous) : Inventory{}};
+    std::map<std::string, std::string> keys;
+    for (auto const& [path, owner] : inventory) {
+        keys.emplace(codegen::output_path_key(path), path);
+    }
+    for (std::size_t index{}; index < compilation.artifacts.size(); ++index) {
+        auto relative{safe_relative_output_path(compilation.path(compilation.artifacts[index]),
+                                                options.path_base)};
+        auto path{relative.generic_string()};
+        auto key{codegen::output_path_key(relative)};
+        auto declaration{index < compilation.owners.size() ? compilation.owners[index] : path};
+        auto absolute_key{codegen::output_path_key(canonical_root / relative)};
+        if (auto claim{claims.find(absolute_key)};
+            claim != claims.end() && claim->second != declaration) {
+            throw std::invalid_argument{std::format(
+                "Output '{}' claimed by '{}' and '{}'", path, claim->second, declaration)};
+        }
+        auto known{keys.find(key)};
+        if (known != keys.end() && known->second != path) {
+            throw std::invalid_argument{std::format("Duplicate generated output path: {}", path)};
+        }
+        auto& owner{inventory[path]};
+        if (!owner.declaration.empty() && owner.declaration != declaration &&
+            !(owner.entries.size() == 1 && owner.entries.contains(entry))) {
+            throw std::invalid_argument{std::format(
+                "Output '{}' claimed by '{}' and '{}'", path, owner.declaration, declaration)};
+        }
+        owner.declaration = declaration;
+        owner.entries.insert(entry);
+    }
+
+    std::vector<std::string> released;
+    std::vector<std::string> orphans;
+    for (auto& [path, owner] : inventory) {
+        if (selected.contains(codegen::output_path_key(path))) {
+            continue;
+        }
+        if (owner.entries.erase(entry) && owner.entries.empty()) {
+            released.push_back(path);
+            if (claims.contains(codegen::output_path_key(canonical_root / path))) {
+                continue;
+            }
+            validate_destination(output_root / path, output_root);
+            if (std::filesystem::exists(output_root / path) &&
+                !is_generated_file(output_root / path)) {
+                throw std::runtime_error{
+                    std::format("Refusing to remove non-generated orphan: {}", path)};
+            }
+            orphans.push_back(path);
+        }
+    }
+    format_text_artifacts(compilation, options.path_base, options.path_base);
+    bool stale{};
+    for (auto id : compilation.artifacts) {
+        auto relative{safe_relative_output_path(compilation.path(id), options.path_base)};
+        auto destination{output_root / relative};
+        auto current{read_file(destination)};
+        auto content{artifact_content(compilation, id)};
+        if (!current || *current != content) {
+            stale = true;
+            if (options.check_only) {
+                std::println("Stale {}", relative.generic_string());
+            } else {
+                write_file_atomically(destination, content, output_root);
+            }
+        }
+    }
+    for (auto const& path : released) {
+        inventory.erase(path);
+    }
+    for (auto const& path : orphans) {
+        if (!options.check_only) {
+            std::filesystem::remove(output_root / path);
+        }
+    }
+    auto content{inventory_content(inventory)};
+    if (!previous || inventory_content(parse_inventory(*previous)) != content ||
+        previous->starts_with(output_inventory_header)) {
+        stale = true;
+        if (!options.check_only) {
+            write_file_atomically(inventory_path, content, output_root);
+        }
+    }
+    return options.check_only && stale ? 1 : 0;
 }
 
 void write_depfile(std::filesystem::path const& path,
                    Compilation const& compilation,
                    PublicationOptions const& options) {
-    if (compilation.artifacts.empty()) {
-        throw std::invalid_argument{"Cannot write a depfile for a compilation with no artifacts"};
-    }
-
     auto escape_path = [](std::filesystem::path const& value) {
         auto const source{value.generic_string()};
         std::string escaped;
@@ -395,6 +454,9 @@ void write_depfile(std::filesystem::path const& path,
         auto const& artifact_path{compilation.path(compilation.artifacts[index])};
         content += escape_path(options.output_root /
                                safe_relative_output_path(artifact_path, options.path_base));
+    }
+    if (compilation.artifacts.empty()) {
+        content = escape_path(options.output_root / output_inventory_name);
     }
     content += ':';
     std::set<std::string> emitted_dependencies;

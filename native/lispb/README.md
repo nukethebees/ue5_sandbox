@@ -25,7 +25,7 @@ flowchart LR
 
 Run `lispb lispb/project.lispb --compile sandbox-code` to compile an entry module. The manifest registers each source file once and lists its direct dependencies in `:imports`. A file introduces names from a dependency with `(import provider name ...)`. Use `(export name ...)` to expose local or imported names. An entry emits its local and selectively imported declarations. Use `--expand`, `--validate`, `--check` or `--dump-ir` with the same entry name.
 
-Immutable `(define name expression)` bindings allow forward references. Imported macros use their defining file's private bindings. Quoted values remain syntax until a macro produces a declaration.
+Immutable `(define name expression)` bindings allow forward references. Imported macros use their defining file's private bindings. Quoted values remain syntax until a macro produces a declaration. Each output inventory records its defining declaration and selecting entries so shared files survive partial rebuilds.
 
 ```mermaid
 flowchart LR

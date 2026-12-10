@@ -299,129 +299,131 @@ class ModuleLowering : public CppIRBuilder {
 
 } // namespace
 
-auto lower_modules(CppIR& ir, Manifest& manifest, schema::TypeGraph const& graph)
-    -> std::vector<ModuleId> {
+auto lower_schema_module(CppIR& ir,
+                         Manifest& manifest,
+                         schema::TypeGraph const& graph,
+                         ModuleHandle module_id) -> std::vector<ModuleId> {
     ModuleLowering emitter{ir};
     auto const& complete{graph.complete_dependencies()};
     auto& store{manifest.declarations};
     std::vector<ModuleId> result;
-    for (auto const module_id : manifest.modules) {
-        detail::LoweringContext ctx{ir, store, manifest.types, graph, module_id};
-        [&]() {
-            auto const module{module_id};
-            switch (module.kind()) {
-                case lispb::codegen::ModuleKind::normal: {
+    detail::LoweringContext ctx{ir, store, manifest.types, graph, module_id};
+    auto const module{module_id};
+    switch (module.kind()) {
+        case lispb::codegen::ModuleKind::normal: {
 
-                    auto const settings{
-                        store.normal_modules.settings[store.normal_modules.index(module)]};
-                    auto const decls{store.expanded_declarations(module)};
-                    std::vector<detail::DeclarationEmission> emissions;
-                    emissions.reserve(decls.size() + 1);
-                    emissions.push_back(emitter.generated_forward_declarations(module_id, graph));
-                    for (auto const index :
-                         declaration_emission_order(store, module_id, decls, graph, complete)) {
-                        auto const declaration{decls[index]};
-                        emissions.push_back([&]() -> detail::DeclarationEmission {
-                            auto const value{declaration};
-                            auto const lower_projected_packed =
-                                [&](auto const& columns) -> detail::DeclarationEmission {
-                                if (!columns.cpp_projection[value]) {
-                                    return {};
+            auto const settings{store.normal_modules.settings[store.normal_modules.index(module)]};
+            auto const decls{store.expanded_declarations(module)};
+            std::vector<detail::DeclarationEmission> emissions;
+            emissions.reserve(decls.size() + 1);
+            emissions.push_back(emitter.generated_forward_declarations(module_id, graph));
+            for (auto const index :
+                 declaration_emission_order(store, module_id, decls, graph, complete)) {
+                auto const declaration{decls[index]};
+                emissions.push_back([&]() -> detail::DeclarationEmission {
+                    auto const value{declaration};
+                    auto const lower_projected_packed =
+                        [&](auto const& columns) -> detail::DeclarationEmission {
+                        if (!columns.cpp_projection[value]) {
+                            return {};
+                        }
+                        return detail::lower_packed_value(
+                            ctx, value, *graph.find_declared(module_id, columns.name[value]));
+                    };
+                    switch (value.kind()) {
+                        case DeclarationKind::integer_scalar:
+                            return lower_projected_packed(store.integer_scalars);
+                        case DeclarationKind::record: {
+                            if (!store.records.cpp_projection[value]) {
+                                return {};
+                            }
+                            if (store.records.layout[value] == LayoutKind::packed) {
+                                auto result{detail::lower_packed_value(
+                                    ctx,
+                                    value,
+                                    *graph.find_declared(module_id, store.records.name[value]))};
+                                if (store.records.s7_tag[value]) {
+                                    detail::lower_record_codecs(ctx, value, result);
                                 }
+                                return result;
+                            }
+                            return detail::lower_record(ctx, value);
+                        }
+                        case DeclarationKind::tagged_union:
+                            return lower_projected_packed(store.tagged_unions);
+                        case DeclarationKind::union_type: {
+                            if (!store.unions.cpp_projection[value]) {
+                                return {};
+                            }
+                            if (store.unions.layout[value] == LayoutKind::packed) {
                                 return detail::lower_packed_value(
                                     ctx,
                                     value,
-                                    *graph.find_declared(module_id, columns.name[value]));
-                            };
-                            switch (value.kind()) {
-                                case DeclarationKind::integer_scalar:
-                                    return lower_projected_packed(store.integer_scalars);
-                                case DeclarationKind::record: {
-                                    if (!store.records.cpp_projection[value]) {
-                                        return {};
-                                    }
-                                    if (store.records.layout[value] == LayoutKind::packed) {
-                                        auto result{detail::lower_packed_value(
-                                            ctx,
-                                            value,
-                                            *graph.find_declared(module_id,
-                                                                 store.records.name[value]))};
-                                        if (store.records.s7_tag[value]) {
-                                            detail::lower_record_codecs(ctx, value, result);
-                                        }
-                                        return result;
-                                    }
-                                    return detail::lower_record(ctx, value);
-                                }
-                                case DeclarationKind::tagged_union:
-                                    return lower_projected_packed(store.tagged_unions);
-                                case DeclarationKind::union_type: {
-                                    if (!store.unions.cpp_projection[value]) {
-                                        return {};
-                                    }
-                                    if (store.unions.layout[value] == LayoutKind::packed) {
-                                        return detail::lower_packed_value(
-                                            ctx,
-                                            value,
-                                            *graph.find_declared(module_id,
-                                                                 store.unions.name[value]));
-                                    }
-                                    return detail::lower_union(ctx, value);
-                                }
-                                case lispb::codegen::DeclarationKind::soa: {
-
-                                    return detail::lower_soa_declaration(ctx, value);
-                                }
-                                case lispb::codegen::DeclarationKind::facade: {
-
-                                    return detail::lower_facade(ctx, value);
-                                }
-                                case lispb::codegen::DeclarationKind::enumeration: {
-                                    return detail::lower_enum(ctx, value, settings);
-                                }
-                                case DeclarationKind::fixed_point:
-                                    return lower_projected_packed(store.fixed_points);
-                                case DeclarationKind::linear_quantized:
-                                    return lower_projected_packed(store.linear_quantizeds);
-                                case DeclarationKind::mini_float:
-                                    return lower_projected_packed(store.mini_floats);
-                                case DeclarationKind::optional_presence_bit:
-                                    return lower_projected_packed(store.optional_presence_bits);
-                                case DeclarationKind::optional_sentinel:
-                                    return lower_projected_packed(store.optional_sentinels);
-                                case DeclarationKind::integer_varint:
-                                    return {};
-                                default:
-                                    std::unreachable();
+                                    *graph.find_declared(module_id, store.unions.name[value]));
                             }
-                        }());
-                    }
-                    if (store.normal_modules.s7_constructors[store.normal_modules.index(module)]) {
-                        emissions.push_back(emitter.lower_s7_constructors(ctx));
-                    }
-                    auto lowered{detail::assemble_module(ctx, settings, emissions)};
-                    result.insert(result.end(),
-                                  std::make_move_iterator(lowered.begin()),
-                                  std::make_move_iterator(lowered.end()));
-                    break;
-                }
-                case lispb::codegen::ModuleKind::settings: {
+                            return detail::lower_union(ctx, value);
+                        }
+                        case lispb::codegen::DeclarationKind::soa: {
 
-                    auto lowered{detail::lower_settings_module(ctx, module)};
-                    result.insert(result.end(),
-                                  std::make_move_iterator(lowered.begin()),
-                                  std::make_move_iterator(lowered.end()));
-                    break;
-                }
-                case lispb::codegen::ModuleKind::umbrella: {
+                            return detail::lower_soa_declaration(ctx, value);
+                        }
+                        case lispb::codegen::DeclarationKind::facade: {
 
-                    result.push_back(emitter.lower_umbrella(ctx, module));
-                    break;
-                }
-                default:
-                    std::unreachable();
+                            return detail::lower_facade(ctx, value);
+                        }
+                        case lispb::codegen::DeclarationKind::enumeration: {
+                            return detail::lower_enum(ctx, value, settings);
+                        }
+                        case DeclarationKind::fixed_point:
+                            return lower_projected_packed(store.fixed_points);
+                        case DeclarationKind::linear_quantized:
+                            return lower_projected_packed(store.linear_quantizeds);
+                        case DeclarationKind::mini_float:
+                            return lower_projected_packed(store.mini_floats);
+                        case DeclarationKind::optional_presence_bit:
+                            return lower_projected_packed(store.optional_presence_bits);
+                        case DeclarationKind::optional_sentinel:
+                            return lower_projected_packed(store.optional_sentinels);
+                        case DeclarationKind::integer_varint:
+                            return {};
+                        default:
+                            std::unreachable();
+                    }
+                }());
             }
-        }();
+            if (store.normal_modules.s7_constructors[store.normal_modules.index(module)]) {
+                emissions.push_back(emitter.lower_s7_constructors(ctx));
+            }
+            auto lowered{detail::assemble_module(ctx, settings, emissions)};
+            result.insert(result.end(),
+                          std::make_move_iterator(lowered.begin()),
+                          std::make_move_iterator(lowered.end()));
+            break;
+        }
+        case lispb::codegen::ModuleKind::settings: {
+
+            auto lowered{detail::lower_settings_module(ctx, module)};
+            result.insert(result.end(),
+                          std::make_move_iterator(lowered.begin()),
+                          std::make_move_iterator(lowered.end()));
+            break;
+        }
+        case lispb::codegen::ModuleKind::umbrella: {
+
+            result.push_back(emitter.lower_umbrella(ctx, module));
+            break;
+        }
+        default:
+            std::unreachable();
+    }
+    return result;
+}
+
+auto lower_modules(CppIR& ir, Manifest& manifest, schema::TypeGraph const& graph)
+    -> std::vector<ModuleId> {
+    std::vector<ModuleId> result;
+    for (auto module : manifest.modules) {
+        result.append_range(lower_schema_module(ir, manifest, graph, module));
     }
     return result;
 }

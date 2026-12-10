@@ -1,34 +1,34 @@
-lispb-outputs-v1
-FieldMasks.h
-Generated.h
-GroupedEnums.h
-InlineFacade.h
-Mixed.h
-Mixed_reader.h
-NestedSettings.h
-NestedSettings_reader.h
-PackedEnums.h
-PackedLookup.h
-PackedValues.h
-PlainEnums.cpp
-PlainEnums.h
-ReadableRecords.h
-ReadableRecords_reader.h
-ReaderDependency.h
-ReaderDependency_reader.h
-Records.h
-Records_reader.h
-ReferenceFacade.h
-RestrictionRows.h
-ScalarValues.h
-SignatureDefinitions.cpp
-SignatureDefinitions.h
-SignatureFirst.cpp
-SignatureFirst.h
-SignatureSecond.cpp
-SignatureSecond.h
-SourceFacade.cpp
-SourceFacade.h
-UnifiedPacked.h
-UnsupportedReader.h
-UnsupportedReader_reader.h
+lispb-outputs-v2
+FieldMasks.h	cpp-compile-fixture field_masks_fixture	cpp-compile-fixture
+Generated.h	cpp-compile-fixture all_fixture	cpp-compile-fixture
+GroupedEnums.h	cpp-compile-fixture grouped_enum_fixture	cpp-compile-fixture
+InlineFacade.h	cpp-compile-fixture inline_facade_fixture	cpp-compile-fixture
+Mixed.h	cpp-compile-fixture mixed_fixture	cpp-compile-fixture
+Mixed_reader.h	cpp-compile-fixture mixed_fixture	cpp-compile-fixture
+NestedSettings.h	cpp-compile-fixture nested_settings_fixture	cpp-compile-fixture
+NestedSettings_reader.h	cpp-compile-fixture nested_settings_fixture	cpp-compile-fixture
+PackedEnums.h	cpp-compile-fixture packed_enum_fixture	cpp-compile-fixture
+PackedLookup.h	cpp-compile-fixture packed_lookup_fixture	cpp-compile-fixture
+PackedValues.h	cpp-compile-fixture packed_value_fixture	cpp-compile-fixture
+PlainEnums.cpp	cpp-compile-fixture plain_enum_fixture	cpp-compile-fixture
+PlainEnums.h	cpp-compile-fixture plain_enum_fixture	cpp-compile-fixture
+ReadableRecords.h	cpp-compile-fixture readers_fixture	cpp-compile-fixture
+ReadableRecords_reader.h	cpp-compile-fixture readers_fixture	cpp-compile-fixture
+ReaderDependency.h	cpp-compile-fixture reader_dependency_fixture	cpp-compile-fixture
+ReaderDependency_reader.h	cpp-compile-fixture reader_dependency_fixture	cpp-compile-fixture
+Records.h	cpp-compile-fixture records_fixture	cpp-compile-fixture
+Records_reader.h	cpp-compile-fixture records_fixture	cpp-compile-fixture
+ReferenceFacade.h	cpp-compile-fixture reference_facade_fixture	cpp-compile-fixture
+RestrictionRows.h	cpp-compile-fixture restriction_fixture	cpp-compile-fixture
+ScalarValues.h	cpp-compile-fixture scalar_fixture	cpp-compile-fixture
+SignatureDefinitions.cpp	cpp-compile-fixture signature_definitions	cpp-compile-fixture
+SignatureDefinitions.h	cpp-compile-fixture signature_definitions	cpp-compile-fixture
+SignatureFirst.cpp	cpp-compile-fixture signature_first	cpp-compile-fixture
+SignatureFirst.h	cpp-compile-fixture signature_first	cpp-compile-fixture
+SignatureSecond.cpp	cpp-compile-fixture signature_second	cpp-compile-fixture
+SignatureSecond.h	cpp-compile-fixture signature_second	cpp-compile-fixture
+SourceFacade.cpp	cpp-compile-fixture source_facade_fixture	cpp-compile-fixture
+SourceFacade.h	cpp-compile-fixture source_facade_fixture	cpp-compile-fixture
+UnifiedPacked.h	cpp-compile-fixture unified_packed_fixture	cpp-compile-fixture
+UnsupportedReader.h	cpp-compile-fixture unsupported_reader_fixture	cpp-compile-fixture
+UnsupportedReader_reader.h	cpp-compile-fixture unsupported_reader_fixture	cpp-compile-fixture
