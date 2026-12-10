@@ -121,6 +121,14 @@ auto parse_cli_args(int argc, char** argv) -> CliResult {
 
     app.require_subcommand(0, 1);
     auto* const benchmark{simulation_benchmark::add_benchmark_command(app, args.benchmark)};
+    benchmark->excludes(app.add_flag_callback(
+        "--reset-preferences",
+        [&] { args.resets.set(PlayerReset::Preferences); },
+        "Delete personal preferences and restore defaults on startup"));
+    benchmark->excludes(app.add_flag_callback(
+        "--reset-profiles",
+        [&] { args.resets.set(PlayerReset::Profiles); },
+        "Delete all saved profiles, backups, and profile selection on startup"));
     benchmark->callback([&] { args.command = CliCommand::Benchmark; });
     auto* const play{
         app.add_subcommand("play", "Play a level from its authored viewpoint")->fallthrough()};

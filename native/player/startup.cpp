@@ -9,6 +9,7 @@
 #include <ioj/build_configuration.h>
 #include <ioj/files.h>
 #include <ioj/levels/authoring/definition_reader.h>
+#include <ioj/paths.h>
 #include <ioj/profiles/profile_manager.h>
 #include <ioj/settings/game_window_mode.h>
 #include <ioj/settings/launch_display_mode.h>
@@ -29,6 +30,7 @@
 #include <iterator>
 #include <memory>
 #include <print>
+#include <system_error>
 #include <utility>
 
 namespace ioj {
@@ -36,43 +38,6 @@ namespace {
 struct SdlLifetime {
     ~SdlLifetime() { SDL_Quit(); }
 };
-
-auto user_settings_path(std::filesystem::path const& user_directory,
-                        std::filesystem::path const& editor_scripts_directory,
-                        std::filesystem::path const& local_data) -> std::filesystem::path {
-    if (!user_directory.empty()) {
-        return user_directory / "Config/preferences.scm";
-    }
-
-    if (!editor_scripts_directory.empty()) {
-        return editor_scripts_directory / "Settings/preferences.scm";
-    }
-
-    return local_data / "IsleOfJebbers/Config/preferences.scm";
-}
-
-auto open_profiles(std::filesystem::path const& project_directory,
-                   std::filesystem::path const& user_directory,
-                   std::filesystem::path const& local_data)
-    -> std::expected<profiles::ProfileManager, std::string> {
-    auto user_root{project_directory};
-    if (!user_directory.empty()) {
-        user_root = user_directory;
-    } else if (shipping ||
-               std::filesystem::is_regular_file(project_directory.parent_path() /
-                                                "Engine/Build/InstalledProjectBuild.txt")) {
-        user_root = local_data / "Sandbox";
-    }
-
-    auto const save_directory{user_root / "Saved/SaveGames"};
-    auto manager{profiles::ProfileManager::open(save_directory)};
-    if (!manager) {
-        return std::unexpected{
-            std::format("{} in {}", manager.error(), path_to_utf8(save_directory))};
-    }
-
-    return manager;
-}
 
 }
 auto player_project_directory(ApplicationErrors& errors)
@@ -113,20 +78,46 @@ auto run_player(CliArgs args,
     }
 
     auto const scripts_directory{args.editor_scripts_directory.empty()
-                                     ? project_directory / "LevelScripts"
+                                     ? paths::level_scripts(project_directory)
                                      : args.editor_scripts_directory};
     auto local_data{local_app_data()};
     if (!local_data) {
         return std::unexpected{errors.add(LocateFiles, std::move(local_data.error()))};
     }
 
-    auto const settings_path{
-        user_settings_path(args.user_directory, args.editor_scripts_directory, *local_data)};
+    auto const settings_path{paths::personal_preferences(
+        args.user_directory, args.editor_scripts_directory, *local_data)};
 
+    auto const save_directory{
+        paths::profile_saves(project_directory, args.user_directory, *local_data, shipping)};
     timings.mark("Locate player files");
-    auto profile_manager{open_profiles(project_directory, args.user_directory, *local_data)};
+
+    std::error_code error;
+    if (args.resets.has(PlayerReset::Preferences)) {
+        std::filesystem::remove(settings_path, error);
+        if (error) {
+            return std::unexpected{errors.add(LoadSettings,
+                                              std::format("Removing preferences {}: {}",
+                                                          path_to_utf8(settings_path),
+                                                          error.message()))};
+        }
+    }
+
+    if (args.resets.has(PlayerReset::Profiles)) {
+        std::filesystem::remove_all(save_directory, error);
+        if (error) {
+            return std::unexpected{errors.add(OpenProfiles,
+                                              std::format("Removing profile saves {}: {}",
+                                                          path_to_utf8(save_directory),
+                                                          error.message()))};
+        }
+    }
+
+    auto profile_manager{profiles::ProfileManager::open(save_directory)};
     if (!profile_manager) {
-        return std::unexpected{errors.add(OpenProfiles, std::move(profile_manager.error()))};
+        return std::unexpected{errors.add(
+            OpenProfiles,
+            std::format("{} in {}", profile_manager.error(), path_to_utf8(save_directory)))};
     }
 
     timings.mark("Open profiles");
@@ -152,7 +143,7 @@ auto run_player(CliArgs args,
     std::unique_ptr<levels::authoring::CatalogReadResult> initial_catalog;
     oneapi::tbb::task_group catalog_load;
     catalog_load.run([&] {
-        auto const catalog_path{scripts_directory / "catalog.scm"};
+        auto const catalog_path{paths::catalog(scripts_directory)};
         initial_catalog = std::make_unique<levels::authoring::CatalogReadResult>(
             levels::authoring::DefinitionReader{}.read_root_file(catalog_path));
     });
@@ -164,7 +155,7 @@ auto run_player(CliArgs args,
 
     timings.mark(needs_gamepads ? "Initialize SDL gamepads and read level catalog"
                                 : "Read level catalog");
-    auto window{Window::create(settings_path.parent_path() / "window-position.txt")};
+    auto window{Window::create(paths::window_position(settings_path.parent_path()))};
     if (!window) {
         return std::unexpected{errors.add(ConfigureWindow, std::move(window.error()))};
     }

@@ -6,6 +6,8 @@ Set `UE_ROOT` to the [patched UE 5.8.4 source build](../../unreal/engine/README.
 
 Run `ioj.exe` to open the main menu, or `ioj.exe play LevelScripts/big_battle/big_battle.scm` to start a level from its authored viewpoint. Common options can appear before or after a subcommand. Use `--exit-when-ready` for a headless readiness check or `--display-mode windowed --window-size 1280x720` for a window.
 
+Use `--reset-preferences` to recreate personal preferences or `--reset-profiles` to delete all saved profiles, backups, and selection data. Both flags can be combined with menu, play, or observe startup.
+
 Windowed launches use the saved resolution and restore the previous desktop position. Use `--window-position -1600 80` to launch a window at explicit coordinates. Closing the game saves its position beside its personal preferences.
 
 Use `ioj.exe observe <level> --position X Y Z --orientation PITCH YAW ROLL` to watch from a world position in Unreal units and a rotation in degrees. Each omitted triple defaults to zero. The battle viewer controls the camera and leaves any player ship in the simulation. Mission scoring works as usual.
