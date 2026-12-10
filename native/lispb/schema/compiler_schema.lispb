@@ -29,9 +29,7 @@
     (projections (cpp))
     :native-api true
     :helpers (to-serialized-string try-parse-serialized)
-    (serialized-values
-      (native "native")
-      (packed "packed"))))
+    (serialized-values (native "native") (packed "packed"))))
 
 (schema compiler_child_occurrence_kind
   :header "child_occurrence_kind.h"
@@ -40,9 +38,7 @@
     (projections (cpp))
     :native-api true
     :helpers (to-serialized-string try-parse-serialized)
-    (serialized-values
-      (value "value")
-      (reserved "reserved"))))
+    (serialized-values (value "value") (reserved "reserved"))))
 
 (schema compiler_packed_field_kind
   :header "packed_field_kind.h"
@@ -66,9 +62,7 @@
     (projections (cpp))
     :native-api true
     :helpers (to-serialized-string try-parse-serialized)
-    (serialized-values
-      (array "array")
-      (nested "nested"))))
+    (serialized-values (array "array") (nested "nested"))))
 
 (schema compiler_floating_point_format
   :header "floating_point_format.h"
@@ -101,10 +95,7 @@
     (projections (cpp))
     :native-api true
     :helpers (try-parse-serialized)
-    (serialized-values
-      (none "none")
-      (equality "equality")
-      (three_way "three-way"))))
+    (serialized-values (none "none") (equality "equality") (three_way "three-way"))))
 
 (schema compiler_setting_control_kind
   :header "setting_control_kind.h"
@@ -113,9 +104,7 @@
     (projections (cpp))
     :native-api true
     :helpers (try-parse-serialized)
-    (serialized-values
-      (toggle "toggle")
-      (choice "choice"))
+    (serialized-values (toggle "toggle") (choice "choice"))
     (value float_range :serialized-name "float-range" :groups (range))
     (value integer_range :serialized-name "integer-range" :groups (range))
     (value custom :serialized-name "custom")))
@@ -272,10 +261,7 @@
   (enum EnumOrdering std::uint8_t
     :native-api true
     :helpers (to-serialized-string try-parse-serialized)
-    (serialized-values
-      (manual "manual")
-      (priority "priority")
-      (auto_ "auto"))
+    (serialized-values (manual "manual") (priority "priority") (auto_ "auto"))
     (projections (cpp))))
 
 (schema native_enum_helper
@@ -303,9 +289,7 @@
     (projections (cpp))
     :native-api true
     :helpers (to-serialized-string try-parse-serialized)
-    (serialized-values
-      (elements "elements")
-      (bytes "bytes"))))
+    (serialized-values (elements "elements") (bytes "bytes"))))
 
 (schema packed_byte_order
   :header "packed_byte_order.h"
@@ -314,9 +298,7 @@
     (projections (cpp))
     :native-api true
     :helpers (to-serialized-string try-parse-serialized)
-    (serialized-values
-      (little_endian "little")
-      (big_endian "big"))))
+    (serialized-values (little_endian "little") (big_endian "big"))))
 
 (schema packed_bit_order
   :header "packed_bit_order.h"
@@ -325,9 +307,7 @@
     (projections (cpp))
     :native-api true
     :helpers (to-serialized-string try-parse-serialized)
-    (serialized-values
-      (least_significant_first "lsb-first")
-      (most_significant_first "msb-first"))))
+    (serialized-values (least_significant_first "lsb-first") (most_significant_first "msb-first"))))
 
 (schema setting_device
   :header "setting_device.h"
@@ -348,9 +328,7 @@
     (projections (cpp))
     :native-api true
     :helpers (to-serialized-string try-parse-serialized)
-    (serialized-values
-      (reject "reject")
-      (clamp "clamp"))))
+    (serialized-values (reject "reject") (clamp "clamp"))))
 
 (schema fixed_point_form
   :header "fixed_point_form.h"
@@ -359,9 +337,7 @@
     (projections (cpp))
     :native-api true
     :helpers (to-serialized-string try-parse-serialized)
-    (serialized-values
-      (binary_point "binary-point")
-      (range "range"))))
+    (serialized-values (binary_point "binary-point") (range "range"))))
 
 (schema fixed_point_rounding
   :header "fixed_point_rounding.h"
@@ -370,9 +346,7 @@
     (projections (cpp))
     :native-api true
     :helpers (to-serialized-string try-parse-serialized)
-    (serialized-values
-      (nearest_even "nearest-even")
-      (toward_zero "toward-zero"))))
+    (serialized-values (nearest_even "nearest-even") (toward_zero "toward-zero"))))
 
 (schema s7_field_flags
   :header "s7_field_flags.h"
@@ -406,54 +380,4 @@
     :layout packed
     (member names_semantic_type bool)
     (member cv_qualified bool)
-    (projections (cpp))))
-
-(schema semantic_form
-  :header "semantic_form.h"
-  :namespace lispb::codegen::sexpr
-  (enum SemanticForm std::uint8_t
-    (projections (cpp))
-    :native-api true
-    :helpers (try-parse-serialized)
-    (serialized-values
-      (add "+")
-      (subtract "-")
-      (multiply "*")
-      (divide "/")
-      (quote "quote")
-      (quasiquote "quasiquote")
-      (unquote "unquote")
-      (unquote_splicing "unquote-splicing")
-      (let_binding "let")
-      (for_list "for/list")
-      (splice "splice")
-      (gensym "gensym"))))
-
-(schema file_form
-  :header "file_form.h"
-  :namespace lispb::codegen
-  (enum FileForm std::uint8_t
-    :native-api true
-    :helpers (try-parse-serialized)
-    (serialized-values
-      (definition "define")
-      (macro "defmacro")
-      (import_names "import")
-      (export_names "export"))
-    (projections (cpp))))
-
-(schema top_level_form
-  :header "top_level_form.h"
-  :namespace lispb::codegen
-  (enum TopLevelForm std::uint8_t
-    :native-api true
-    :helpers (try-parse-serialized)
-    (serialized-values
-      (schema_module "schema")
-      (settings_module "settings-module")
-      (umbrella_module "umbrella-module")
-      (kernel_module "kernel-module")
-      (widget_class "widget-class")
-      (widget_library "widget-library")
-      (material "material"))
     (projections (cpp))))

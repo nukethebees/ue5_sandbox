@@ -69,7 +69,13 @@
   :header "token_kind.h"
   :namespace lispb
   (enum TokenKind std::uint8_t
-    (value atom)
+    (value symbol)
+    (value keyword)
+    (value boolean)
+    (value integer)
+    (value single)
+    (value floating)
+    (value invalid_number)
     (value attribute)
     (value string)
     (value raw_literal)
@@ -77,4 +83,38 @@
     (value right_parenthesis)
     (value prefix)
     (value end)
+    (projections (cpp))))
+
+(schema language_keyword
+  :header "language_keyword.h"
+  :namespace lispb
+  (enum LanguageKeyword std::uint8_t
+    :native-api true
+    :helpers (try-parse-serialized to-serialized-string)
+    (value add :groups (evaluation_form) :serialized-name "+")
+    (value subtract :groups (evaluation_form) :serialized-name "-")
+    (value multiply :groups (evaluation_form) :serialized-name "*")
+    (value divide :groups (evaluation_form) :serialized-name "/")
+    (value quote :groups (evaluation_form) :serialized-name "quote")
+    (value quasiquote :groups (evaluation_form) :serialized-name "quasiquote")
+    (value unquote :groups (evaluation_form) :serialized-name "unquote")
+    (value unquote_splicing :groups (evaluation_form) :serialized-name "unquote-splicing")
+    (value let_binding :groups (evaluation_form) :serialized-name "let")
+    (value for_list :groups (evaluation_form) :serialized-name "for/list")
+    (value splice :groups (evaluation_form) :serialized-name "splice")
+    (value gensym :groups (evaluation_form) :serialized-name "gensym")
+    (value definition :groups (file_form) :serialized-name "define")
+    (value macro :groups (file_form) :serialized-name "defmacro")
+    (value import_names :groups (file_form) :serialized-name "import")
+    (value export_names :groups (file_form) :serialized-name "export")
+    (value schema_module :groups (declaration_form) :serialized-name "schema")
+    (value settings_module :groups (declaration_form) :serialized-name "settings-module")
+    (value umbrella_module :groups (declaration_form) :serialized-name "umbrella-module")
+    (value kernel_module :groups (declaration_form) :serialized-name "kernel-module")
+    (value widget_class :groups (declaration_form) :serialized-name "widget-class")
+    (value widget_library :groups (declaration_form) :serialized-name "widget-library")
+    (value material :groups (declaration_form) :serialized-name "material")
+    (value include :serialized-name "include")
+    (value project :serialized-name "lispb-project")
+    (value rest :serialized-name "&rest")
     (projections (cpp))))

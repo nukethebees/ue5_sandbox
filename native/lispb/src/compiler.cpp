@@ -6,9 +6,7 @@
 #include "lispb/rooted_path.h"
 #include <codegen/format_expansion.h>
 #include <codegen/generator.h>
-#include <codegen/schema/file_form.h>
 #include <codegen/schema/schema_version.h>
-#include <codegen/schema/top_level_form.h>
 #include <codegen/schema/type_registry.h>
 #include <codegen/sexpr/evaluator.h>
 #include <codegen/sexpr/indices.h>
@@ -179,10 +177,10 @@ auto evaluate_entry(sx::Syntax& syntax, Project const& project, ProjectModuleId 
             }
         };
         for (auto form : syntax.forms(roots)) {
-            auto kind{codegen::try_parse_serialized_file_form(syntax.head(form))};
-            if (kind == codegen::FileForm::export_names) {
+            auto kind{syntax.head_keyword(form)};
+            if (kind == LanguageKeyword::export_names) {
                 export_names.append_range(syntax.children(form).subspan(1));
-            } else if (kind == codegen::FileForm::import_names) {
+            } else if (kind == LanguageKeyword::import_names) {
                 if (syntax.children(form).size() < 3) {
                     parser.fail(form, "expected (import module name ...)");
                 }
@@ -214,7 +212,8 @@ auto evaluate_entry(sx::Syntax& syntax, Project const& project, ProjectModuleId 
         for (std::size_t index{}; index < forms.count; ++index) {
             auto form{syntax.forms(forms)[index]};
             auto head{syntax.head(form)};
-            if ((!codegen::try_parse_serialized_top_level_form(head) && head != "type") ||
+            auto const word{syntax.head_keyword(form)};
+            if (((!word || !is_declaration_form(*word)) && head != "type") ||
                 syntax.children(form).size() < 2) {
                 parser.fail(form, std::format("unknown top-level LispB declaration '{}'", head));
             }
@@ -284,25 +283,26 @@ auto Compiler::compile(Project const& project,
             "{} {}",
             project.module_name(declaration.module),
             syntax.strings().view(syntax.evaluator().binding(declaration.binding).name))};
-        auto const kind{codegen::try_parse_serialized_top_level_form(head)};
+        auto const kind{syntax.head_keyword(form)};
         if (!kind) {
             parser.fail(form, std::format("unknown top-level LispB declaration '{}'", head));
         }
-        using enum codegen::TopLevelForm;
         switch (*kind) {
-            case schema_module:
-            case settings_module:
-            case umbrella_module:
+            default:
+                parser.fail(form, "expected a top-level declaration");
+            case LanguageKeyword::schema_module:
+            case LanguageKeyword::settings_module:
+            case LanguageKeyword::umbrella_module:
                 schema_owners.push_back(owner);
                 manifest_.modules.push_back(
                     codegen::SchemaParser{syntax}.parse_module(storage_.declarations, form));
                 break;
-            case kernel_module:
+            case LanguageKeyword::kernel_module:
                 kernel_codegen::compile_declarations(
                     syntax, kernel_, cpp_, compilation, file, syntax.range(std::array{form}), emit);
                 break;
-            case widget_class:
-            case widget_library:
+            case LanguageKeyword::widget_class:
+            case LanguageKeyword::widget_library:
                 slate_codegen::compile_declarations(syntax,
                                                     slate_,
                                                     cpp_,
@@ -311,7 +311,7 @@ auto Compiler::compile(Project const& project,
                                                     syntax.range(std::array{form}),
                                                     emit);
                 break;
-            case material: {
+            case LanguageKeyword::material: {
                 if (syntax.children(form).size() < 2) {
                     parser.fail(form, "expected material name");
                 }

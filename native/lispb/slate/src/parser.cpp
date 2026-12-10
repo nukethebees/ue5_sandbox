@@ -2,7 +2,6 @@
 
 #include <ioj/is_any.h>
 
-#include <codegen/schema/semantic_form.h>
 #include <codegen/sexpr/evaluator.h>
 #include <codegen/sexpr/source_span.h>
 #include <codegen/sexpr/sources.h>
@@ -187,7 +186,7 @@ class Parser {
         }
     }
     auto atom(FormId const form, std::string_view const message) const -> FormId {
-        if (syntax_.kind(form) != TokenKind::atom) {
+        if (!syntax_.is_bare(form)) {
             fail(syntax_.token_span(form), message);
         }
         return form;
@@ -292,12 +291,11 @@ class Parser {
             }
             auto const initializer{syntax_.children(binding)[1]};
             auto const head{syntax_.head(initializer)};
-            auto const value{
-                syntax_.is_list(initializer) && !lisp_value(initializer) &&
-                        !lispb::codegen::sexpr::try_parse_serialized_semantic_form(head) &&
-                        head != "loc" && head != "callback" && head != "method" && head != "uobject"
-                    ? parse_margin(initializer)
-                    : parse_value(initializer)};
+            auto const value{syntax_.is_list(initializer) && !lisp_value(initializer) &&
+                                     !syntax_.has_evaluation_head(initializer) && head != "loc" &&
+                                     head != "callback" && head != "method" && head != "uobject"
+                                 ? parse_margin(initializer)
+                                 : parse_value(initializer)};
             if (ioj::is_any(value.kind(),
                             {ValueKind::callback, ValueKind::method, ValueKind::uobject})) {
                 fail(syntax_.token_span(initializer),
@@ -401,8 +399,7 @@ class Parser {
         return evaluator_.binding(*binding).kind == expected;
     }
     auto parse_value(FormId const form) -> ValueId {
-        if (lisp_value(form) ||
-            lispb::codegen::sexpr::try_parse_serialized_semantic_form(syntax_.head(form))) {
+        if (lisp_value(form) || syntax_.has_evaluation_head(form)) {
             return evaluated_value(form);
         }
         auto const token{form};
@@ -462,8 +459,7 @@ class Parser {
     auto parse_margin(FormId const form) -> ValueId {
         auto values{start(document_.margin_values.size())};
         StringId binding{};
-        if (lisp_value(form) ||
-            lispb::codegen::sexpr::try_parse_serialized_semantic_form(syntax_.head(form))) {
+        if (lisp_value(form) || syntax_.has_evaluation_head(form)) {
             document_.margin_values.push_back(float_property(form));
         } else if (syntax_.is_list(form)) {
             if (syntax_.children(form).size() != 2 && syntax_.children(form).size() != 4) {
@@ -716,7 +712,7 @@ class Parser {
                 if (slot.weight) {
                     fail(syntax_.token_span(option), "duplicate fill weight");
                 }
-                if (syntax_.kind(value) == TokenKind::atom &&
+                if (syntax_.is_bare(value) &&
                     parameter_states_.contains(syntax_.identifier(value))) {
                     slot.weight = parse_value(value);
                 } else {

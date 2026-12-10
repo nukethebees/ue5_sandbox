@@ -36,6 +36,25 @@ struct Fixture {
     }
 };
 
+TEST(Lexer, RecordsTypedLiteralsAndReservedWords) {
+    Fixture fixture;
+    auto& syntax{fixture.syntax};
+    auto const forms{
+        fixture.read("tokens", "import texture :output -0xFF 5.f 1.5 true 18446744073709551616")};
+    EXPECT_EQ(syntax.keyword(forms[0]), LanguageKeyword::import_names);
+    EXPECT_EQ(syntax.kind(forms[1]), TokenKind::symbol);
+    EXPECT_EQ(syntax.kind(forms[2]), TokenKind::attribute);
+    ASSERT_EQ(syntax.kind(forms[3]), TokenKind::integer);
+    EXPECT_EQ(syntax.literal_integer(forms[3]), SignedMagnitude::from_parts(true, 255));
+    EXPECT_EQ(syntax.text(forms[3]), "-0xFF");
+    ASSERT_EQ(syntax.kind(forms[4]), TokenKind::single);
+    EXPECT_EQ(syntax.literal_single(forms[4]), 5.f);
+    ASSERT_EQ(syntax.kind(forms[5]), TokenKind::floating);
+    EXPECT_EQ(syntax.literal_double(forms[5]), 1.5);
+    EXPECT_EQ(syntax.kind(forms[6]), TokenKind::boolean);
+    EXPECT_EQ(syntax.kind(forms[7]), TokenKind::invalid_number);
+}
+
 TEST(SemanticEvaluation, PreservesBooleanAndStringValues) {
     Fixture fixture;
     auto& evaluator{fixture.syntax.evaluator()};
@@ -292,7 +311,7 @@ TEST(SexprReader, RawLiteralEndsAtFirstExactClosingDelimiter) {
     EXPECT_EQ(fixture.syntax.kind(raw), TokenKind::raw_literal);
     EXPECT_EQ(fixture.syntax.text(raw), "before");
     EXPECT_EQ(fixture.syntax.token_span(raw).end_offset, 16);
-    EXPECT_EQ(fixture.syntax.kind(atom), TokenKind::atom);
+    EXPECT_EQ(fixture.syntax.kind(atom), TokenKind::symbol);
     EXPECT_EQ(fixture.syntax.text(atom), "after");
 }
 
@@ -314,7 +333,7 @@ TEST(SexprReader, DoesNotRecognizeCPlusPlusAsARawTag) {
 
     ASSERT_GE(tokens.count, 2);
     auto const token{TokenId{tokens.offset}};
-    EXPECT_EQ(fixture.syntax.kind(token), TokenKind::atom);
+    EXPECT_EQ(fixture.syntax.kind(token), TokenKind::symbol);
     EXPECT_EQ(fixture.syntax.text(token), "#c++{value}c++#");
 }
 

@@ -40,7 +40,8 @@ auto SyntaxParser::form() -> FormId {
             diagnostics.fail(syntax_.sources(), span, "reader prefix requires an operand");
         }
         auto const operand{form()};
-        auto const head{syntax_.add_leaf(syntax_.add_token(TokenKind::atom, text, span))};
+        auto const head{syntax_.add_leaf(
+            syntax_.add_token(TokenKind::keyword, text, span, {}, syntax_.token_payload(token)))};
         return syntax_.add_list(syntax_.add_token(TokenKind::left_parenthesis, text, span),
                                 std::array{head, operand},
                                 syntax_.span(operand));

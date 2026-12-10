@@ -1,8 +1,5 @@
 #include <codegen/sexpr/parser.h>
 
-#include <codegen/schema/file_form.h>
-#include <codegen/schema/semantic_form.h>
-#include <codegen/schema/top_level_form.h>
 #include <codegen/sexpr/evaluator.h>
 #include <codegen/sexpr/sources.h>
 #include <codegen/sexpr/syntax.h>
@@ -21,29 +18,18 @@
 
 namespace lispb::codegen::sexpr {
 
-static auto is_name(std::string_view const name) -> bool {
-    return !name.empty() && std::islower(static_cast<unsigned char>(name.front())) != 0 &&
-           std::ranges::all_of(name, [](unsigned char const character) {
-               return std::isalnum(character) != 0 || character == '_' || character == '-';
-           });
-}
-
 auto Parser::macro_definition(FormId form) const -> MacroDefinition {
-    if (syntax_.children(form).size() != 4 ||
-        syntax_.kind(syntax_.child(form, 1)) != TokenKind::atom ||
+    if (syntax_.children(form).size() != 4 || !syntax_.is_bare(syntax_.child(form, 1)) ||
         !syntax_.is_list(syntax_.child(form, 2))) {
         fail(form, "expected (defmacro name (parameters...) expression)");
     }
-    auto const spelling{syntax_.text(syntax_.child(form, 1))};
-    if (!is_name(spelling) || try_parse_serialized_semantic_form(spelling) ||
-        try_parse_serialized_top_level_form(spelling) || spelling == "include" ||
-        try_parse_serialized_file_form(spelling) || spelling == "lispb-project") {
+    if (!syntax_.is_macro_name(syntax_.child(form, 1))) {
         fail(form, "macro name must start with a lowercase letter and not name a built-in form");
     }
     MacroDefinition result;
     auto parameters{syntax_.children(syntax_.child(form, 2))};
     for (std::size_t i{}; i < parameters.size(); ++i) {
-        bool variadic{syntax_.text(parameters[i]) == "&rest"};
+        bool variadic{syntax_.keyword(parameters[i]) == LanguageKeyword::rest};
         if (variadic) {
             if (i + 2 != parameters.size()) {
                 fail(form, "&rest requires one final parameter");
@@ -52,7 +38,7 @@ auto Parser::macro_definition(FormId form) const -> MacroDefinition {
         }
         auto parameter{parameters[i]};
         auto id{syntax_.identifier(parameter)};
-        if (syntax_.kind(parameter) != TokenKind::atom || syntax_.text(parameter) == "&rest" ||
+        if (!syntax_.is_bare(parameter) || syntax_.keyword(parameter) == LanguageKeyword::rest ||
             std::ranges::contains(result.parameters, id)) {
             fail(parameter, "invalid or duplicate macro parameter");
         }
@@ -87,13 +73,12 @@ auto Parser::identifier(FormId form, std::string_view purpose) const -> StringId
         syntax_.text(form).starts_with("lispb_gensym_")) {
         fail(form, "lispb_gensym_ is reserved for generated symbols");
     }
-    return syntax_.kind(form) == TokenKind::atom ? syntax_.identifier(form)
-                                                 : syntax_.strings().intern(value);
+    return syntax_.is_bare(form) ? syntax_.identifier(form) : syntax_.strings().intern(value);
 }
 
 auto Parser::text(FormId const form, std::string_view const purpose) const -> std::string_view {
     if (syntax_.is_list(form) ||
-        (syntax_.kind(form) != TokenKind::atom && syntax_.kind(form) != TokenKind::string)) {
+        (!syntax_.is_bare(form) && syntax_.kind(form) != TokenKind::string)) {
         fail(syntax_.token_span(form), std::format("{} must be text or a symbol", purpose));
     }
     return syntax_.text(form);

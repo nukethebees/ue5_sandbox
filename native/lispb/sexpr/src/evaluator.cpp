@@ -1,6 +1,5 @@
 #include <codegen/sexpr/evaluator.h>
 
-#include <codegen/schema/semantic_form.h>
 #include <codegen/sexpr/parser.h>
 #include <codegen/sexpr/reader.h>
 #include <codegen/sexpr/syntax.h>
@@ -8,7 +7,6 @@
 
 #include <algorithm>
 #include <cassert>
-#include <charconv>
 #include <cmath>
 #include <format>
 #include <limits>
@@ -167,7 +165,7 @@ auto Evaluator::evaluate(FormId form, EvaluationScope const& scope) -> ValueId {
             strings_.push_back(syntax_.text_id(form));
             return append(ValueKind::string, form, strings_.size() - 1);
         }
-        if (syntax_.kind(form) != TokenKind::atom) {
+        if (!syntax_.is_bare(form)) {
             fail(form, "expected a numeric literal");
         }
         auto const name{syntax_.identifier(form)};
@@ -181,61 +179,25 @@ auto Evaluator::evaluate(FormId form, EvaluationScope const& scope) -> ValueId {
             id && binding(*id).kind == BindingKind::value) {
             return resolve(*id);
         }
-        auto digits = syntax_.text(form);
-        if (digits == "true" || digits == "false") {
-            booleans_.push_back(digits == "true");
-            return append(ValueKind::boolean, form, booleans_.size() - 1);
+        switch (syntax_.kind(form)) {
+            case TokenKind::boolean:
+                booleans_.push_back(static_cast<std::uint8_t>(syntax_.payload(form)));
+                return append(ValueKind::boolean, form, booleans_.size() - 1);
+            case TokenKind::integer:
+                return store_integer(syntax_.literal_integer(form));
+            case TokenKind::single:
+                return store_single(syntax_.literal_single(form));
+            case TokenKind::floating:
+                return store_float(syntax_.literal_double(form));
+            case TokenKind::invalid_number:
+                fail(form, syntax_.strings().view(StringId{syntax_.payload(form)}));
+            default:
+                fail(form, std::format("unbound symbol '{}'", syntax_.text(form)));
         }
-        if (digits.empty() ||
-            !((digits.front() >= '0' && digits.front() <= '9') || digits.front() == '-' ||
-              digits.front() == '+' || digits.front() == '.')) {
-            fail(form, std::format("unbound symbol '{}'", digits));
-        }
-        auto negative = digits.starts_with('-');
-        if (negative || digits.starts_with('+')) {
-            digits.remove_prefix(1);
-        }
-        if (digits.contains('.') && digits.ends_with('f')) {
-            digits.remove_suffix(1);
-            float n{};
-            auto const [end,
-                        error]{std::from_chars(digits.data(), digits.data() + digits.size(), n)};
-            if (error != std::errc{} || end != digits.data() + digits.size() || !std::isfinite(n) ||
-                digits.starts_with('-')) {
-                fail(form, "expected a finite single-precision float");
-            }
-            return store_single(negative ? -n : n);
-        }
-        if (digits.contains('.')) {
-            double n{};
-            auto [end, ec] = std::from_chars(digits.data(), digits.data() + digits.size(), n);
-            if (ec != std::errc{} || end != digits.data() + digits.size() || !std::isfinite(n) ||
-                n < 0 || digits.starts_with('-')) {
-                fail(form, "expected a finite float");
-            }
-            return store_float(negative ? -n : n);
-        }
-        int base{10};
-        if (digits.starts_with("0x") || digits.starts_with("0X")) {
-            base = 16;
-            digits.remove_prefix(2);
-        } else if (digits.starts_with('0')) {
-            base = 8;
-        }
-        std::uint64_t magnitude{};
-        auto [end, ec] =
-            std::from_chars(digits.data(), digits.data() + digits.size(), magnitude, base);
-        if (ec == std::errc::result_out_of_range) {
-            fail(form, "integer literal out of range");
-        }
-        if (ec != std::errc{} || end != digits.data() + digits.size()) {
-            fail(form, "expected an integer or decimal-point float");
-        }
-        return store_integer(SignedMagnitude::from_parts(negative, magnitude));
     }
     auto const head{syntax_.head(form)};
     auto const count{syntax_.children(form).size()};
-    auto operation = try_parse_serialized_semantic_form(head);
+    auto operation = syntax_.head_keyword(form);
     if (!operation) {
         if (!head.empty()) {
             auto symbol{syntax_.child(form, 0)};
@@ -258,17 +220,17 @@ auto Evaluator::evaluate(FormId form, EvaluationScope const& scope) -> ValueId {
         fail(form, "unknown evaluation form");
     }
     switch (*operation) {
-        case SemanticForm::splice:
+        case LanguageKeyword::splice:
             fail(form, "splice requires a sibling expansion context");
-        case SemanticForm::for_list:
+        case LanguageKeyword::for_list:
             return collect(form, scope);
-        case SemanticForm::gensym: {
+        case LanguageKeyword::gensym: {
             if (count != 1) {
                 fail(form, "gensym expects no arguments");
             }
             return syntax_value(syntax_.fresh_symbol(syntax_.span(form)));
         }
-        case SemanticForm::let_binding: {
+        case LanguageKeyword::let_binding: {
             if (count != 3 || !syntax_.is_list(syntax_.child(form, 1))) {
                 fail(form, "expected (let ((name value) ...) body)");
             }
@@ -279,7 +241,7 @@ auto Evaluator::evaluate(FormId form, EvaluationScope const& scope) -> ValueId {
             for (std::size_t index{}; index < size; ++index) {
                 auto const binding{syntax_.child(declarations, index)};
                 if (syntax_.children(binding).size() != 2 ||
-                    syntax_.kind(syntax_.child(binding, 0)) != TokenKind::atom) {
+                    !syntax_.is_bare(syntax_.child(binding, 0))) {
                     fail(binding, "expected (name value) in let");
                 }
                 auto const name{syntax_.identifier(syntax_.child(binding, 0))};
@@ -290,63 +252,73 @@ auto Evaluator::evaluate(FormId form, EvaluationScope const& scope) -> ValueId {
             }
             return evaluate(syntax_.child(form, 2), {bindings, &scope});
         }
-        case SemanticForm::quote:
-        case SemanticForm::quasiquote: {
+        case LanguageKeyword::quote:
+        case LanguageKeyword::quasiquote: {
             if (count != 2) {
                 fail(form, "quotation requires one operand");
             }
             auto operand = syntax_.child(form, 1);
-            auto result = head == "quote" ? operand : expand(operand, 1, scope);
+            auto result = operation == LanguageKeyword::quote ? operand : expand(operand, 1, scope);
             forms_.push_back(result);
             return append(ValueKind::syntax, form, forms_.size() - 1);
         }
-        case SemanticForm::unquote:
+        case LanguageKeyword::unquote:
             fail(form, "unquote outside quasiquote");
-        case SemanticForm::unquote_splicing:
+        case LanguageKeyword::unquote_splicing:
             fail(form, "unquote-splicing requires a quasiquoted list");
-        default:
+        case LanguageKeyword::add:
+        case LanguageKeyword::subtract:
+        case LanguageKeyword::multiply:
+        case LanguageKeyword::divide:
             break;
+        default:
+            fail(form, "unknown evaluation form");
     }
-    auto const op{head.front()};
-    if ((op == '-' && count < 2) || (op == '/' && count < 3)) {
+    auto const op{*operation};
+    if ((op == LanguageKeyword::subtract && count < 2) ||
+        (op == LanguageKeyword::divide && count < 3)) {
         fail(form,
-             std::format(
-                 "{} expects at least {} operands, got {}", op, op == '/' ? 2 : 1, count - 1));
+             std::format("{} expects at least {} operands, got {}",
+                         head,
+                         op == LanguageKeyword::divide ? 2 : 1,
+                         count - 1));
     }
     if (count == 1) {
-        return store_integer(SignedMagnitude{op == '*' ? 1 : 0});
+        return store_integer(SignedMagnitude{op == LanguageKeyword::multiply ? 1 : 0});
     }
     auto first = evaluate(syntax_.child(form, 1), scope);
     auto type = kind(first);
     if (is_floating(first)) {
         auto fold = [&](auto result) {
             using Float = decltype(result);
-            if (op == '-' && count == 2) {
+            if (op == LanguageKeyword::subtract && count == 2) {
                 result = -result;
             }
             for (std::size_t i{2}; i < count; ++i) {
                 auto const rhs{evaluate(syntax_.child(form, i), scope)};
                 if (kind(rhs) != type) {
                     fail(origin(rhs),
-                         std::format("incompatible operand {} for {}", spelling(rhs), op));
+                         std::format("incompatible operand {} for {}", spelling(rhs), head));
                 }
                 auto const value{static_cast<Float>(floating(rhs))};
                 switch (op) {
-                    case '+':
+                    case LanguageKeyword::add:
                         result += value;
                         break;
-                    case '-':
+                    case LanguageKeyword::subtract:
                         result -= value;
                         break;
-                    case '*':
+                    case LanguageKeyword::multiply:
                         result *= value;
                         break;
-                    case '/':
+                    case LanguageKeyword::divide:
                         if (value == 0) {
                             fail(form, std::format("{} / {}: division by zero", result, value));
                         }
                         result /= value;
                         break;
+                    default:
+                        std::unreachable();
                 }
                 if (!std::isfinite(result)) {
                     fail(form, "floating result out of range");
@@ -361,34 +333,35 @@ auto Evaluator::evaluate(FormId form, EvaluationScope const& scope) -> ValueId {
         fail(origin(first), std::format("expected number, got {}", spelling(first)));
     }
     auto n{integer(first)};
-    if (op == '-' && count == 2) {
+    if (op == LanguageKeyword::subtract && count == 2) {
         n = SignedMagnitude::from_parts(!n.negative, n.magnitude);
     }
     for (std::size_t i{2}; i < count; ++i) {
         auto const rhs{evaluate(syntax_.child(form, i), scope)};
         if (kind(rhs) != type) {
-            fail(origin(rhs), std::format("incompatible operand {} for {}", spelling(rhs), op));
+            fail(origin(rhs), std::format("incompatible operand {} for {}", spelling(rhs), head));
         }
         auto v = integer(rhs);
         auto a = n.magnitude;
         auto b = v.magnitude;
         constexpr auto max = std::numeric_limits<std::uint64_t>::max();
-        if (op == '*' || op == '/') {
-            if (op == '/' && b == 0) {
+        if (op == LanguageKeyword::multiply || op == LanguageKeyword::divide) {
+            if (op == LanguageKeyword::divide && b == 0) {
                 fail(form,
                      std::format("{}{} / 0: division by zero", n.negative ? "-" : "", n.magnitude));
             }
-            if (op == '*' && b && a > max / b) {
+            if (op == LanguageKeyword::multiply && b && a > max / b) {
                 fail(form, std::format("{} * {} overflows", a, b));
             }
-            n = SignedMagnitude::from_parts(n.negative != v.negative, op == '*' ? a * b : a / b);
+            n = SignedMagnitude::from_parts(n.negative != v.negative,
+                                            op == LanguageKeyword::multiply ? a * b : a / b);
         } else {
-            auto sign = v.negative != (op == '-');
+            auto sign = v.negative != (op == LanguageKeyword::subtract);
             if (n.negative == sign) {
                 if (a > max - b) {
                     fail(form,
                          std::format(
-                             "integer overflow applying {} to magnitudes {} and {}", op, a, b));
+                             "integer overflow applying {} to magnitudes {} and {}", head, a, b));
                 }
                 n = SignedMagnitude::from_parts(sign, a + b);
             } else {
@@ -411,8 +384,7 @@ auto Evaluator::collect(FormId form, EvaluationScope const& scope) -> ValueId {
     std::vector<Binding> bindings;
     auto bind_name = [&](FormId field) {
         auto const name{syntax_.identifier(field)};
-        if (syntax_.kind(field) != TokenKind::atom ||
-            std::ranges::contains(bindings, name, &Binding::name)) {
+        if (!syntax_.is_bare(field) || std::ranges::contains(bindings, name, &Binding::name)) {
             fail(field, "expected a distinct binding name in for/list");
         }
         bindings.push_back({name, {}});
@@ -458,7 +430,7 @@ auto Evaluator::materialize(FormId form, ValueId value) -> FormId {
         return quoted(value);
     }
     auto const is_string{kind(value) == ValueKind::string};
-    auto const token{syntax_.add_token(is_string ? TokenKind::string : TokenKind::atom,
+    auto const token{syntax_.add_token(is_string ? TokenKind::string : TokenKind::symbol,
                                        is_string ? string(value) : StringId{},
                                        syntax_.span(form))};
     embedded_.emplace(token, value);
@@ -468,28 +440,29 @@ auto Evaluator::expand(FormId form, unsigned depth, EvaluationScope const& scope
     if (!syntax_.is_list(form)) {
         return form;
     }
-    auto const head{syntax_.head(form)};
+    auto const head{syntax_.head_keyword(form)};
     auto const count{syntax_.children(form).size()};
-    if (head == "unquote" || head == "unquote-splicing" || head == "quasiquote") {
+    if (head == LanguageKeyword::unquote || head == LanguageKeyword::unquote_splicing ||
+        head == LanguageKeyword::quasiquote) {
         if (count != 2) {
             fail(form, "quotation requires one operand");
         }
-        if (head == "unquote-splicing" && depth == 1) {
+        if (head == LanguageKeyword::unquote_splicing && depth == 1) {
             fail(form, "unquote-splicing requires a quasiquoted list");
         }
-        if (head == "unquote" && depth == 1) {
+        if (head == LanguageKeyword::unquote && depth == 1) {
             auto operand = syntax_.child(form, 1);
             auto id = evaluate(operand, scope);
             return materialize(operand, id);
         }
-        depth = head == "quasiquote" ? depth + 1 : depth - 1;
+        depth = head == LanguageKeyword::quasiquote ? depth + 1 : depth - 1;
     }
     std::vector<FormId> children;
     bool changed{};
 
     for (std::size_t i{}; i < count; ++i) {
         auto child = syntax_.child(form, i);
-        if (depth == 1 && syntax_.head(child) == "unquote-splicing") {
+        if (depth == 1 && syntax_.head_keyword(child) == LanguageKeyword::unquote_splicing) {
             if (syntax_.children(child).size() != 2) {
                 fail(child, "unquote-splicing requires one operand");
             }

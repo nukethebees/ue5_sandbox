@@ -98,7 +98,7 @@ auto parse_number(lispb::codegen::sexpr::Syntax& syntax, FormId form) -> std::op
         }
         return std::nullopt;
     }
-    if (syntax.kind(form) != TokenKind::atom) {
+    if (!syntax.is_bare(form)) {
         return std::nullopt;
     }
     auto const text{syntax.text(form)};
@@ -202,7 +202,7 @@ class Analyzer {
 
     auto atom(FormId const form, std::string_view const purpose)
         -> std::optional<std::string_view> {
-        if (syntax_.is_list(form) || syntax_.kind(form) != TokenKind::atom) {
+        if (syntax_.is_list(form) || !syntax_.is_bare(form)) {
             fail(syntax_.token_span(form), std::format("{} must be a symbol", purpose));
             return std::nullopt;
         }
@@ -588,7 +588,7 @@ class Analyzer {
                                                     {},
                                                     std::array{*value});
             }
-            if (syntax_.kind(form) == TokenKind::atom) {
+            if (syntax_.is_bare(form)) {
                 auto const found{symbols_.find(syntax_.identifier(form))};
                 if (found != symbols_.end()) {
                     return found->second;

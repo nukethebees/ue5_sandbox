@@ -34,8 +34,9 @@ auto Syntax::text_id(TokenId const id) const -> StringId {
 }
 auto Syntax::identifier(TokenId const id) const -> StringId {
     auto const token_kind{kind(id)};
-    return token_kind == TokenKind::atom || token_kind == TokenKind::attribute ? text_id(id)
-                                                                               : StringId{};
+    return token_kind <= TokenKind::invalid_number || token_kind == TokenKind::attribute
+             ? text_id(id)
+             : StringId{};
 }
 auto Syntax::text(TokenId const id) const -> std::string_view {
     return strings_->view(text_id(id));
@@ -85,9 +86,8 @@ auto Syntax::closing_span(FormId const id) const -> SourceSpan {
 }
 auto Syntax::head(FormId const id) const -> std::string_view {
     auto const list{children(id)};
-    return is_list(id) && !list.empty() && kind(list.front()) == TokenKind::atom
-             ? text(list.front())
-             : std::string_view{};
+    return is_list(id) && !list.empty() && is_bare(list.front()) ? text(list.front())
+                                                                 : std::string_view{};
 }
 auto Syntax::is_list(FormId const id) const -> bool {
     return kind(id) == TokenKind::left_parenthesis;
@@ -111,14 +111,33 @@ auto Syntax::range(std::span<FormId const> const ids) -> HandleRange {
 
 auto Syntax::fresh_symbol(SourceSpan const span) -> FormId {
     auto const spelling{std::format("lispb_gensym_{}", next_symbol_++)};
-    return add_leaf(add_token(TokenKind::atom, strings_->intern(spelling), span));
+    return add_leaf(add_token(TokenKind::symbol, strings_->intern(spelling), span));
 }
 
+auto Syntax::store_literal(double value) -> std::uint32_t {
+    auto index{static_cast<std::uint32_t>(double_literals_.size())};
+    double_literals_.push_back(value);
+    return index;
+}
+auto Syntax::store_literal(float value) -> std::uint32_t {
+    auto index{static_cast<std::uint32_t>(single_literals_.size())};
+    single_literals_.push_back(value);
+    return index;
+}
+auto Syntax::store_literal(SignedMagnitude value) -> std::uint32_t {
+    auto index{static_cast<std::uint32_t>(integer_literals_.size())};
+    integer_literals_.push_back(value);
+    return index;
+}
 auto Syntax::add_token(TokenKind const kind,
                        lispb::StringId const text,
                        SourceSpan const span,
-                       lispb::StringId const tag) -> TokenId {
+                       lispb::StringId const tag,
+                       std::uint32_t const payload,
+                       bool macro_name) -> TokenId {
     auto const id{TokenId{token_count()}};
+    macro_names_.push_back(macro_name);
+    token_payloads_.push_back(payload);
     token_kinds_.push_back(kind);
     token_texts_.push_back(text);
     token_spans_.push_back(span);
@@ -159,6 +178,11 @@ auto Syntax::form_count() const -> std::uint32_t {
 void Syntax::clear() {
     evaluator_.clear();
     next_symbol_ = 0;
+    integer_literals_.clear();
+    single_literals_.clear();
+    double_literals_.clear();
+    macro_names_.assign(1, 0);
+    token_payloads_.assign(1, 0);
     token_kinds_.assign(1, TokenKind::end);
     token_texts_.assign(1, {});
     token_spans_.assign(1, {});

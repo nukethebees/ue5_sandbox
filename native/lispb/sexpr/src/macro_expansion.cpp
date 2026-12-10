@@ -1,6 +1,3 @@
-#include <codegen/schema/file_form.h>
-#include <codegen/schema/semantic_form.h>
-#include <codegen/schema/top_level_form.h>
 #include <codegen/sexpr/parser.h>
 #include <codegen/sexpr/reader.h>
 #include <codegen/sexpr/source_error.h>
@@ -36,15 +33,16 @@ class Expander {
         std::vector<BindingId> values;
         auto& evaluator{syntax_.evaluator()};
         for (auto form : syntax_.forms(roots)) {
-            auto kind{try_parse_serialized_file_form(syntax_.head(form))};
-            if (kind == FileForm::macro || kind == FileForm::definition) {
-                if (syntax_.children(form).size() != (kind == FileForm::definition ? 3u : 4u) ||
-                    syntax_.kind(syntax_.child(form, 1)) != TokenKind::atom) {
+            auto kind{syntax_.head_keyword(form)};
+            if (kind == LanguageKeyword::macro || kind == LanguageKeyword::definition) {
+                if (syntax_.children(form).size() !=
+                        (kind == LanguageKeyword::definition ? 3u : 4u) ||
+                    !syntax_.is_bare(syntax_.child(form, 1))) {
                     parser_.fail(form, "invalid binding declaration");
                 }
                 auto name{syntax_.identifier(syntax_.child(form, 1))};
                 auto file{syntax_.token_span(form).file};
-                if (kind == FileForm::definition) {
+                if (kind == LanguageKeyword::definition) {
                     values.push_back(
                         evaluator.bind(file, name, BindingKind::value, syntax_.child(form, 2)));
                 } else {
@@ -137,33 +135,35 @@ class Expander {
             if ((trace.value && ++steps_ > 100000) || depth > 128) {
                 parser_.fail(form, "recursive macro expansion or expansion limit exceeded");
             }
-            auto head{syntax_.head(form)};
+            auto head{syntax_.head_keyword(form)};
             if (!syntax_.is_list(form)) {
                 output.push_back(trace.value ? syntax_.add_leaf(syntax_.token(form), trace) : form);
                 return;
             }
-            if (head == "quote" || head == "quasiquote" || head == "for/list") {
+            if (head == LanguageKeyword::quote || head == LanguageKeyword::quasiquote ||
+                head == LanguageKeyword::for_list) {
                 output.push_back(traced_syntax(form, trace));
                 return;
             }
-            if (head == "unquote" || head == "unquote-splicing") {
+            if (head == LanguageKeyword::unquote || head == LanguageKeyword::unquote_splicing) {
                 parser_.fail(form, "unquote outside quasiquote");
             }
-            if (try_parse_serialized_file_form(head) || head == "include") {
+            if ((head && is_file_form(*head)) || head == LanguageKeyword::include) {
                 parser_.fail(form,
                              "unexpected binding form; define, defmacro, import and export are "
                              "top-level source declarations");
             }
             auto count{syntax_.children(form).size()};
-            if (head == "splice") {
+            if (head == LanguageKeyword::splice) {
                 for (std::size_t i{1}; i < count; ++i) {
                     expand(syntax_.child(form, i), depth, trace, output);
                 }
                 return;
             }
-            auto name{head.empty() ? StringId{} : syntax_.identifier(syntax_.child(form, 0))};
+            auto name{syntax_.head(form).empty() ? StringId{}
+                                                 : syntax_.identifier(syntax_.child(form, 0))};
             auto& evaluator{syntax_.evaluator()};
-            auto id{head.empty()
+            auto id{syntax_.head(form).empty()
                         ? std::optional<BindingId>{}
                         : evaluator.lookup(syntax_.token_span(syntax_.child(form, 0)).file, name)};
             if (!id || evaluator.binding(*id).kind != BindingKind::macro) {

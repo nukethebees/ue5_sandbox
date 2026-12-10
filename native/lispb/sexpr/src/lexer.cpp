@@ -12,7 +12,10 @@
 #include <lispb/strings.h>
 #include <lispb/token_kind.h>
 
+#include <algorithm>
 #include <cctype>
+#include <charconv>
+#include <cmath>
 #include <cstdint>
 #include <format>
 #include <string>
@@ -20,6 +23,13 @@
 
 namespace lispb::codegen::sexpr {
 namespace {
+
+static auto is_name(std::string_view const name) -> bool {
+    return !name.empty() && std::islower(static_cast<unsigned char>(name.front())) != 0 &&
+           std::ranges::all_of(name, [](unsigned char const character) {
+               return std::isalnum(character) != 0 || character == '_' || character == '-';
+           });
+}
 
 class Lexer {
   public:
@@ -47,13 +57,13 @@ class Lexer {
                 ++index_;
                 if (character == ',' && !at_end() && peek() == '@') {
                     ++index_;
-                    emit(TokenKind::prefix, syntax_.strings().intern("unquote-splicing"), begin);
+                    emit_prefix(LanguageKeyword::unquote_splicing, begin);
                     continue;
                 }
-                auto const name{character == '\''  ? "quote"
-                                : character == '`' ? "quasiquote"
-                                                   : "unquote"};
-                emit(TokenKind::prefix, syntax_.strings().intern(name), begin);
+                auto const keyword{character == '\''  ? LanguageKeyword::quote
+                                   : character == '`' ? LanguageKeyword::quasiquote
+                                                      : LanguageKeyword::unquote};
+                emit_prefix(keyword, begin);
                 continue;
             }
             if (peek() == '(' || peek() == ')') {
@@ -67,7 +77,7 @@ class Lexer {
                 ++index_;
                 lex_atom(TokenKind::attribute, begin);
             } else {
-                lex_atom(TokenKind::atom, begin);
+                lex_atom(TokenKind::symbol, begin);
             }
         }
     }
@@ -89,6 +99,12 @@ class Lexer {
     [[nodiscard]] auto slice(std::uint32_t const begin, std::uint32_t const end)
         -> lispb::StringId {
         return syntax_.strings().slice(source_, begin, end - begin);
+    }
+
+    void emit_prefix(LanguageKeyword keyword, std::uint32_t begin) {
+        auto text{syntax_.strings().intern(to_serialized_string(keyword))};
+        static_cast<void>(syntax_.add_token(
+            TokenKind::prefix, text, span(begin), {}, static_cast<std::uint32_t>(keyword)));
     }
 
     void emit(TokenKind const kind,
@@ -155,6 +171,72 @@ class Lexer {
         }
     }
 
+    void emit_word(StringId text, std::uint32_t begin) {
+        auto const spelling{syntax_.strings().view(text)};
+        auto const keyword{try_parse_serialized_language_keyword(spelling)};
+        auto const macro_name{!keyword && is_name(spelling)};
+        auto literal = [&](TokenKind kind, std::uint32_t payload) {
+            static_cast<void>(syntax_.add_token(kind, text, span(begin), {}, payload, macro_name));
+        };
+        if (keyword) {
+            return literal(TokenKind::keyword, static_cast<std::uint32_t>(*keyword));
+        }
+        auto invalid = [&](std::string_view message) {
+            literal(TokenKind::invalid_number, syntax_.strings().intern(message).value);
+        };
+        auto digits{syntax_.strings().view(text)};
+        if (digits == "true" || digits == "false") {
+            return literal(TokenKind::boolean, digits == "true");
+        }
+        if (digits.empty() ||
+            !((digits.front() >= '0' && digits.front() <= '9') || digits.front() == '-' ||
+              digits.front() == '+' || digits.front() == '.')) {
+            return literal(TokenKind::symbol, 0);
+        }
+        auto negative = digits.starts_with('-');
+        if (negative || digits.starts_with('+')) {
+            digits.remove_prefix(1);
+        }
+        if (digits.contains('.') && digits.ends_with('f')) {
+            digits.remove_suffix(1);
+            float n{};
+            auto const [end,
+                        error]{std::from_chars(digits.data(), digits.data() + digits.size(), n)};
+            if (error != std::errc{} || end != digits.data() + digits.size() || !std::isfinite(n) ||
+                digits.starts_with('-')) {
+                return invalid("expected a finite single-precision float");
+            }
+            return literal(TokenKind::single, syntax_.store_literal(negative ? -n : n));
+        }
+        if (digits.contains('.')) {
+            double n{};
+            auto [end, ec] = std::from_chars(digits.data(), digits.data() + digits.size(), n);
+            if (ec != std::errc{} || end != digits.data() + digits.size() || !std::isfinite(n) ||
+                n < 0 || digits.starts_with('-')) {
+                return invalid("expected a finite float");
+            }
+            return literal(TokenKind::floating, syntax_.store_literal(negative ? -n : n));
+        }
+        int base{10};
+        if (digits.starts_with("0x") || digits.starts_with("0X")) {
+            base = 16;
+            digits.remove_prefix(2);
+        } else if (digits.starts_with('0')) {
+            base = 8;
+        }
+        std::uint64_t magnitude{};
+        auto [end, ec] =
+            std::from_chars(digits.data(), digits.data() + digits.size(), magnitude, base);
+        if (ec == std::errc::result_out_of_range) {
+            return invalid("integer literal out of range");
+        }
+        if (ec != std::errc{} || end != digits.data() + digits.size()) {
+            return invalid("expected an integer or decimal-point float");
+        }
+        return literal(TokenKind::integer,
+                       syntax_.store_literal(SignedMagnitude::from_parts(negative, magnitude)));
+    }
+
     void lex_atom(TokenKind const kind, std::uint32_t const begin) {
         auto const text_begin{index_};
         while (!is_delimiter(peek())) {
@@ -163,11 +245,16 @@ class Lexer {
         if (index_ == text_begin) {
             fail(text_begin, std::format("unexpected character '{}'", peek()));
         }
-        if (kind == TokenKind::atom &&
+        if (kind == TokenKind::symbol &&
             source().substr(text_begin, index_ - text_begin).starts_with("lispb_gensym_")) {
             fail(text_begin, "lispb_gensym_ is reserved for generated symbols");
         }
-        emit(kind, slice(text_begin, index_), begin);
+        auto const text{slice(text_begin, index_)};
+        if (kind == TokenKind::symbol) {
+            emit_word(text, begin);
+        } else {
+            emit(kind, text, begin);
+        }
     }
 
     void lex_string() {

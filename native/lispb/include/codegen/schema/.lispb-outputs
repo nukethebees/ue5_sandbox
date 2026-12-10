@@ -3,7 +3,6 @@ bit_placement_flags.h	compiler-schema compiler_bit_placement_flags	compiler-sche
 child_occurrence_kind.h	compiler-schema compiler_child_occurrence_kind	compiler-schema
 declaration_kind.h	compiler-schema compiler_declaration_kind	compiler-schema
 enum_ordering.h	compiler-schema compiler_enum_ordering	compiler-schema
-file_form.h	compiler-schema file_form	compiler-schema
 fixed_point_form.h	compiler-schema fixed_point_form	compiler-schema
 fixed_point_rounding.h	compiler-schema fixed_point_rounding	compiler-schema
 floating_point_format.h	compiler-schema compiler_floating_point_format	compiler-schema
@@ -18,10 +17,8 @@ quantization_clipping.h	compiler-schema quantization_clipping	compiler-schema
 record_comparison.h	compiler-schema compiler_record_comparison	compiler-schema
 s7_field_flags.h	compiler-schema s7_field_flags	compiler-schema
 schema_property.h	compiler-schema compiler_schema_property	compiler-schema
-semantic_form.h	compiler-schema semantic_form	compiler-schema
 semantic_relation_kind.h	compiler-schema compiler_semantic_relation_kind	compiler-schema
 semantic_relation_unit.h	compiler-schema semantic_relation_unit	compiler-schema
 setting_control_kind.h	compiler-schema compiler_setting_control_kind	compiler-schema
 setting_device.h	compiler-schema setting_device	compiler-schema
 soa_member_kind.h	compiler-schema compiler_soa_member_kind	compiler-schema
-top_level_form.h	compiler-schema top_level_form	compiler-schema

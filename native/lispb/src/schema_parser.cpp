@@ -79,7 +79,7 @@ auto parse_keyword(sexpr::Parser const& parser,
 }
 
 auto is_auto_width(sexpr::Syntax const& syntax, FormId const form) -> bool {
-    return syntax.kind(form) == lispb::TokenKind::atom && syntax.text(form) == "auto";
+    return syntax.is_bare(form) && syntax.text(form) == "auto";
 }
 
 auto bounded_integer(sexpr::Parser const& parser,

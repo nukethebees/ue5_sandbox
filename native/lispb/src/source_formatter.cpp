@@ -84,7 +84,7 @@ auto configuration() -> Config {
             auto const value{doc.syntax.text(*id)};
             auto const [end,
                         error]{std::from_chars(value.data(), value.data() + value.size(), result)};
-            if (doc.syntax.kind(*id) != lispb::TokenKind::atom || error != std::errc{} ||
+            if (!doc.syntax.is_bare(*id) || error != std::errc{} ||
                 end != value.data() + value.size() || result == 0) {
                 parser.fail(*id, "expected a positive integer");
             }

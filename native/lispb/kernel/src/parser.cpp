@@ -143,14 +143,14 @@ class Parser {
 
     auto head(FormId const form, std::string_view const ctx) const -> std::string {
         if (!syntax_.is_list(form) || syntax_.children(form).empty() ||
-            syntax_.kind(syntax_.children(form).front()) != TokenKind::atom) {
+            !syntax_.is_bare(syntax_.children(form).front())) {
             fail(syntax_.token_span(form), std::format("expected {} form", ctx));
         }
         return std::string{syntax_.text(syntax_.children(form).front())};
     }
 
     auto atom(FormId const form, std::string_view const message) const -> std::string {
-        if (syntax_.is_list(form) || syntax_.kind(form) != TokenKind::atom) {
+        if (syntax_.is_list(form) || !syntax_.is_bare(form)) {
             fail(syntax_.token_span(form), std::string{message});
         }
         return std::string{syntax_.text(form)};
