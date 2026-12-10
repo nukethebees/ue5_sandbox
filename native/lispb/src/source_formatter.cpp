@@ -172,11 +172,29 @@ class Printer {
             gap.remove_prefix(end + 1);
         }
     }
+    auto reader_prefix(sx::FormId id) const -> View {
+        auto const start{syntax_.span(id).offset};
+        if (!syntax_.is_list(id) || source_[start] == '(') {
+            return {};
+        }
+
+        auto const end{syntax_.span(syntax_.child(id, 0)).end_offset};
+        return source_.substr(start, end - start);
+    }
+
     auto measure(sx::FormId id) -> size_t {
         auto const span{syntax_.span(id)};
         auto const unlimited{static_cast<size_t>(config_.width) + 1};
         size_t width{};
-        if (syntax_.is_list(id) && source_[span.offset] == '(') {
+        if (auto const prefix{reader_prefix(id)}; !prefix.empty()) {
+            auto const operand{syntax_.child(id, 1)};
+            auto const start{span.offset + prefix.size()};
+            auto const gap{source_.substr(start, syntax_.span(operand).offset - start)};
+            width = prefix.size() + measure(operand);
+            if (gap.contains(';') || std::ranges::count(gap, '\n') >= 2) {
+                width = unlimited;
+            }
+        } else if (syntax_.is_list(id)) {
             width = 2;
             size_t cursor{span.offset + 1U};
             auto account_gap = [&](size_t end) {
@@ -200,7 +218,12 @@ class Printer {
         return width;
     }
     void compact(sx::FormId id) {
-        if (!syntax_.is_list(id) || source_[syntax_.span(id).offset] != '(') {
+        if (auto const prefix{reader_prefix(id)}; !prefix.empty()) {
+            append(prefix);
+            compact(syntax_.child(id, 1));
+            return;
+        }
+        if (!syntax_.is_list(id)) {
             auto span{syntax_.span(id)};
             append(source_.substr(span.offset, span.end_offset - span.offset));
             return;
@@ -217,7 +240,16 @@ class Printer {
     }
     void form(sx::FormId id, size_t indent, size_t closings) {
         auto const span{syntax_.span(id)};
-        if (!syntax_.is_list(id) || source_[syntax_.span(id).offset] != '(') {
+        if (auto const prefix{reader_prefix(id)}; !prefix.empty()) {
+            auto const operand{syntax_.child(id, 1)};
+            auto const start{span.offset + prefix.size()};
+            append(prefix);
+            trivia(source_.substr(start, syntax_.span(operand).offset - start), indent);
+            pad(indent);
+            form(operand, indent, closings);
+            return;
+        }
+        if (!syntax_.is_list(id)) {
             append(source_.substr(span.offset, span.end_offset - span.offset));
             return;
         }
@@ -235,9 +267,8 @@ class Printer {
             auto const label{syntax_.kind(child) == sx::TokenKind::keyword};
             trivia(source_.substr(cursor, child_span.offset - cursor), indent + config_.indent);
             if (!first && !at_start()) {
-                if (!prior_label &&
-                    (label || syntax_.is_list(child) ||
-                     column_ + 1 + child_span.end_offset - child_span.offset > config_.width)) {
+                if (!prior_label && (label || syntax_.is_list(child) ||
+                                     column_ + 1 + widths_[child.value] > config_.width)) {
                     line();
                 } else {
                     append(" ");
