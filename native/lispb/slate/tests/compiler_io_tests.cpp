@@ -159,9 +159,10 @@ TEST(SlateCompiler, ExpansionPreservesOpaqueRawMacroArguments) {
 }
 
 auto compile_error(TemporaryProject const& project,
-                   std::vector<std::filesystem::path> inputs = {"panel.lispb"}) -> std::string {
+                   std::vector<std::filesystem::path> const& inputs = {"panel.lispb"})
+    -> std::string {
     try {
-        static_cast<void>(compile(project, std::move(inputs)));
+        static_cast<void>(compile(project, inputs));
     } catch (std::exception const& error) {
         return error.what();
     }

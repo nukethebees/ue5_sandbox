@@ -5,6 +5,7 @@
 #include <lispb/schema/declarations/external_scalar_kind.h>
 #include <lispb/strings.h>
 
+#include <algorithm>
 #include <cassert>
 #include <format>
 #include <stdexcept>
@@ -27,11 +28,19 @@ auto TypeRegistry::find(std::string_view const name) const -> std::optional<Regi
     return find(cpp_types.strings().find(name));
 }
 auto TypeRegistry::find(StringId const name) const -> std::optional<RegisteredTypeId> {
-    auto const found{entries.find(name)};
-    return found == entries.end() ? std::nullopt : std::optional{found->second};
+    auto const found{std::ranges::lower_bound(entries, name, {}, &TypeBinding::name)};
+    if (found == entries.end() || found->name != name) {
+        return std::nullopt;
+    }
+    return found->type;
 }
 auto TypeRegistry::bind(StringId const name, RegisteredTypeId const type) -> bool {
-    return entries.emplace(name, type).second;
+    auto const position{std::ranges::lower_bound(entries, name, {}, &TypeBinding::name)};
+    if (position != entries.end() && position->name == name) {
+        return false;
+    }
+    entries.insert(position, TypeBinding{name, type});
+    return true;
 }
 auto TypeRegistry::add(std::string_view const name,
                        cpp::CppTypeId const type,
@@ -41,7 +50,7 @@ auto TypeRegistry::add(std::string_view const name,
 auto TypeRegistry::add(StringId const name,
                        cpp::CppTypeId const type,
                        ExternalScalarId const scalar) -> bool {
-    if (entries.contains(name)) {
+    if (find(name)) {
         return false;
     }
     return bind(name, registered.append(type, scalar));

@@ -3,12 +3,16 @@
 #include <lispb/indices.h>
 #include <lispb/schema/declarations/registered_types.h>
 
-#include <map>
 #include <optional>
 #include <string_view>
-#include <type_traits>
+#include <vector>
 
 namespace lispb {
+
+struct TypeBinding {
+    StringId name;
+    RegisteredTypeId type;
+};
 
 struct TypeRegistry {
     explicit TypeRegistry(RegisteredTypes& storage)
@@ -16,8 +20,7 @@ struct TypeRegistry {
         , declarations{storage.declarations}
         , registered{storage} {}
     TypeRegistry(TypeRegistry const&) = default;
-    TypeRegistry(TypeRegistry&&) noexcept(std::is_nothrow_move_constructible_v<decltype(entries)>) =
-        default;
+    TypeRegistry(TypeRegistry&&) noexcept = default;
     // Document transactions copy bindings while retaining shared immutable metadata versions.
     auto operator=(TypeRegistry const& other) -> TypeRegistry&;
     auto operator=(TypeRegistry&& other) noexcept -> TypeRegistry&;
@@ -32,7 +35,7 @@ struct TypeRegistry {
     cpp::CppTypes& cpp_types;
     Declarations& declarations;
     RegisteredTypes& registered;
-    std::map<StringId, RegisteredTypeId> entries;
+    std::vector<TypeBinding> entries;
 };
 
 auto external_scalar_schema(TypeRegistry const& types, std::string_view spelling)
