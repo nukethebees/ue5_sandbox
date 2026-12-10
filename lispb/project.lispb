@@ -68,7 +68,10 @@
 
   (module application-work "lispb/schema/application_work.lispb")
 
-  (module cpu-simd-capabilities "lispb/schema/cpu_simd_capabilities.lispb")
+  (module packed-flags "lispb/schema/packed_flags.lispb")
+
+  (module cpu-simd-capabilities "lispb/schema/cpu_simd_capabilities.lispb"
+    :imports (packed-flags))
 
   (module simulation-settings "lispb/schema/simulation_settings.lispb"
     :imports (s7-settings-records))
@@ -77,7 +80,7 @@
     :imports (s7-settings-records))
 
   (module s7-presentation-settings "lispb/schema/s7_presentation_settings.lispb"
-    :imports (s7-settings-records))
+    :imports (s7-settings-records packed-flags))
 
   (module native-traces "lispb/schema/native_traces.lispb")
 
@@ -131,7 +134,8 @@
 
   (module facades "lispb/schema/facades.lispb")
 
-  (module player-input "lispb/schema/player_input.lispb")
+  (module player-input "lispb/schema/player_input.lispb"
+    :imports (packed-flags))
 
   (module settings "lispb/schema/settings.lispb" :imports (s7-settings-records))
 
