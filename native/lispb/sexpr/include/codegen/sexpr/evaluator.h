@@ -1,0 +1,39 @@
+#pragma once
+#include <codegen/sexpr/indices.h>
+#include <lispb/signed_magnitude.h>
+
+#include <string_view>
+#include <vector>
+
+namespace lispb::codegen::sexpr {
+class Evaluator;
+using ValueId = Index<Evaluator>;
+enum class ValueKind : std::uint8_t { integer, floating, syntax };
+
+class Evaluator {
+  public:
+    explicit Evaluator(Syntax& syntax)
+        : syntax_{syntax} {}
+    void clear();
+    auto expand_target(FormId form) -> FormId;
+    auto evaluate(FormId form) -> ValueId;
+    auto kind(ValueId id) const -> ValueKind { return kinds_[id.value]; }
+    auto origin(ValueId id) const -> FormId { return origins_[id.value]; }
+    auto integer(ValueId id) const -> SignedMagnitude;
+    auto floating(ValueId id) const -> double;
+    auto quoted(ValueId id) const -> FormId;
+    auto integer(FormId form, std::string_view purpose) -> SignedMagnitude;
+    auto spelling(ValueId id) const -> std::string;
+  private:
+    auto append(ValueKind kind, FormId origin, std::size_t index) -> ValueId;
+    auto expand(FormId form, unsigned depth) -> FormId;
+    [[noreturn]] void fail(FormId form, std::string_view message) const;
+    Syntax& syntax_;
+    std::vector<ValueKind> kinds_;
+    std::vector<FormId> origins_;
+    std::vector<std::size_t> indices_;
+    std::vector<SignedMagnitude> integers_;
+    std::vector<double> floats_;
+    std::vector<FormId> forms_;
+};
+}

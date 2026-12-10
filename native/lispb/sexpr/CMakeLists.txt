@@ -38,6 +38,7 @@ ioj_apply_native_abi(lispb-sexpr-output)
 add_library(lispb-syntax)
 target_sources(lispb-syntax
   PRIVATE
+    src/evaluator.cpp
     src/fields.cpp
     src/parser.cpp
     ../src/diagnostics.cpp

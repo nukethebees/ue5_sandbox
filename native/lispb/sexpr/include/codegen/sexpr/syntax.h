@@ -1,5 +1,6 @@
 #pragma once
 
+#include <codegen/sexpr/evaluator.h>
 #include <codegen/sexpr/handle_range.h>
 #include <codegen/sexpr/indices.h>
 #include <codegen/sexpr/source_span.h>
@@ -24,6 +25,9 @@ class Syntax {
   public:
     Syntax(Strings& strings, Sources& sources);
 
+    Syntax(Syntax const&) = delete;
+    auto operator=(Syntax const&) -> Syntax& = delete;
+    auto evaluator() -> Evaluator& { return evaluator_; }
     [[nodiscard]] auto strings() const -> Strings& { return *strings_; }
     [[nodiscard]] auto sources() const -> Sources& { return *sources_; }
     [[nodiscard]] auto kind(TokenId id) const -> TokenKind;
@@ -61,6 +65,7 @@ class Syntax {
     void cache_forms(SourceFileId file, HandleRange forms);
     void clear();
   private:
+    Evaluator evaluator_{*this};
     Strings* strings_;
     Sources* sources_;
     std::vector<TokenKind> token_kinds_;

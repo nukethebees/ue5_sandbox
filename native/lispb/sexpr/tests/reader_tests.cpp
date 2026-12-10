@@ -1,4 +1,5 @@
 #include <codegen/schema/schema_property.h>
+#include <codegen/sexpr/evaluator.h>
 #include <codegen/sexpr/fields.h>
 #include <codegen/sexpr/indices.h>
 #include <codegen/sexpr/lexer.h>
@@ -34,6 +35,74 @@ struct Fixture {
         return lex(syntax, sources.add(path, source));
     }
 };
+
+TEST(SemanticEvaluation, TracksComputedAndExpandedValues) {
+    Fixture fixture;
+    auto form = fixture.read("nested", "(+ 1 (* 2 3))").front();
+    Evaluator evaluator{fixture.syntax};
+    auto result = evaluator.evaluate(form);
+    EXPECT_EQ(evaluator.integer(result), SignedMagnitude{7});
+    EXPECT_EQ(evaluator.origin(result), form);
+    auto templ = fixture.read("template", "`(/ input ,(* 2 4))").front();
+    auto expanded = evaluator.quoted(evaluator.evaluate(templ));
+    EXPECT_EQ(fixture.syntax.text(fixture.syntax.child(expanded, 2)), "8");
+    EXPECT_EQ(fixture.syntax.head(fixture.syntax.child(fixture.syntax.child(templ, 1), 2)),
+              "unquote");
+}
+TEST(SemanticEvaluation, RejectsInvalidArithmetic) {
+    for (auto input :
+         {"(+ 4. 1)", "(/ 1)", "(/ 2 0)", "(* 18446744073709551615 2)", ",4", "(+ 1 'x)"}) {
+        Fixture fixture;
+        Evaluator evaluator{fixture.syntax};
+        EXPECT_THROW(evaluator.evaluate(fixture.read("invalid", input).front()), SourceError);
+    }
+}
+
+TEST(SemanticEvaluation, FoldsHomogeneousOperandsLeftToRight) {
+    struct Case {
+        std::string_view input;
+        std::string_view result;
+    };
+    for (auto test : {Case{"(+)", "0"},
+                      Case{"(*)", "1"},
+                      Case{"(+ 1 2)", "3"},
+                      Case{"(- 10 5)", "5"},
+                      Case{"(* 4 8)", "32"},
+                      Case{"(/ 100 2)", "50"},
+                      Case{"(/ -11 2 2)", "-2"},
+                      Case{"(- 8)", "-8"},
+                      Case{"(- 8 3 2)", "3"},
+                      Case{"(/ 4. 2.0)", "2.0"},
+                      Case{"(* -18446744073709551615 -1)", "18446744073709551615"}}) {
+        Fixture fixture;
+        auto& evaluator = fixture.syntax.evaluator();
+        EXPECT_EQ(
+            evaluator.spelling(evaluator.evaluate(fixture.read("arithmetic", test.input).front())),
+            test.result);
+    }
+}
+TEST(SemanticEvaluation, NestedQuasiquotePreservesInnerUnquote) {
+    Fixture fixture;
+    auto form = fixture.read("nested", "`(a `(b ,(+ 1 2)) ,(quote c))").front();
+    auto& evaluator = fixture.syntax.evaluator();
+    auto outer = evaluator.quoted(evaluator.evaluate(form));
+    EXPECT_EQ(fixture.syntax.text(fixture.syntax.child(outer, 2)), "c");
+    auto inner = fixture.syntax.child(fixture.syntax.child(outer, 1), 1);
+    EXPECT_EQ(fixture.syntax.head(fixture.syntax.child(inner, 1)), "unquote");
+}
+TEST(SemanticEvaluation, ComputedTypeErrorUsesEntireOperandSpan) {
+    Fixture fixture;
+    auto form = fixture.read("types", "(+ 1 (/ 8. 2.))").front();
+    try {
+        fixture.syntax.evaluator().evaluate(form);
+        FAIL() << "expected a type error";
+    } catch (SourceError const& e) {
+        auto span = fixture.diagnostics.span(e.diagnostic());
+        EXPECT_EQ(span.offset, 5u);
+        EXPECT_EQ(span.end_offset, 14u);
+        EXPECT_TRUE(fixture.diagnostics.message(e.diagnostic()).contains("4.0"));
+    }
+}
 
 TEST(SexprReader, GeneratedPropertyNamesSupportTypedLookup) {
     Fixture fixture;

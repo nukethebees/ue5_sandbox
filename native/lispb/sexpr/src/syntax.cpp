@@ -151,6 +151,7 @@ auto Syntax::form_count() const -> std::uint32_t {
 }
 
 void Syntax::clear() {
+    evaluator_.clear();
     token_kinds_.assign(1, TokenKind::end);
     token_texts_.assign(1, {});
     token_spans_.assign(1, {});
