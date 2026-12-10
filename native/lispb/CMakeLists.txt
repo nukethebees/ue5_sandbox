@@ -31,7 +31,7 @@ target_sources(lispb-compiler
     sexpr/src/source_location.cpp
     sexpr/src/sources.cpp
     sexpr/src/syntax.cpp
-    sexpr/src/syntax_parser.cpp
+
     slate/src/document.cpp
     slate/src/parser.cpp
     slate/src/renderer.cpp
@@ -159,7 +159,7 @@ set_source_files_properties(
   sexpr/src/lexer.cpp
   sexpr/src/macro_expansion.cpp
   sexpr/src/reader.cpp
-  sexpr/src/syntax_parser.cpp
+
   src/diagnostics.cpp
   PROPERTIES UNITY_GROUP syntax
 )

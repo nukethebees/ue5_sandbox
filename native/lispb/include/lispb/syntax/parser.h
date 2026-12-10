@@ -1,31 +1,26 @@
 #pragma once
 
-#include <lispb/indices.h>
+#include <lispb/syntax/handle_range.h>
 #include <lispb/syntax/indices.h>
-#include <lispb/syntax/source_span.h>
+#include <lispb/syntax/token_range.h>
 
-#include <string_view>
+#include <cstddef>
+#include <vector>
 
 namespace lispb {
-
 class Syntax;
-struct MacroDefinition;
 
 class Parser {
   public:
-    explicit Parser(Syntax& syntax);
-    auto syntax() const -> Syntax&;
-    [[noreturn]] void fail(FormId form, std::string_view message) const;
-    [[noreturn]] void fail(SourceSpan span, std::string_view message) const;
-    auto text(FormId form, std::string_view purpose) const -> std::string_view;
-    auto text_id(FormId form, std::string_view purpose) const -> StringId;
-    auto identifier(FormId form, std::string_view purpose) const -> StringId;
-    auto macro_definition(FormId form) const -> MacroDefinition;
-    auto boolean(FormId form, std::string_view purpose) const -> bool;
-    auto integer(FormId form, std::string_view purpose) const -> int;
-    auto number(FormId form, std::string_view purpose) const -> double;
+    // Supply a complete lexer-produced range, including its final end token.
+    Parser(Syntax& syntax, TokenRange tokens);
+    auto parse() -> HandleRange;
   private:
+    auto form() -> FormId;
     Syntax& syntax_;
+    TokenRange tokens_;
+    std::size_t index_{};
+    std::vector<FormId> children_;
 };
 
 }

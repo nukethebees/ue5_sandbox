@@ -1,6 +1,5 @@
 #include <lispb/diagnostics.h>
 #include <lispb/strings.h>
-#include <lispb/syntax/parser.h>
 #include <lispb/syntax/reader.h>
 #include <lispb/syntax/source_error.h>
 #include <lispb/syntax/sources.h>
@@ -16,14 +15,13 @@ namespace {
 class Expander {
   public:
     explicit Expander(Syntax& syntax)
-        : syntax_{syntax}
-        , parser_{syntax} {}
+        : syntax_{syntax} {}
 
     auto expression(FormId form) -> FormId {
         std::vector<FormId> output;
         expand(form, 0, {}, output);
         if (output.size() != 1) {
-            parser_.fail(form, "expected exactly one expanded expression");
+            syntax_.fail(form, "expected exactly one expanded expression");
         }
         return output.front();
     }
@@ -38,7 +36,7 @@ class Expander {
                 if (syntax_.children(form).size() !=
                         (kind == LanguageKeyword::definition ? 3u : 4u) ||
                     !syntax_.is_bare(syntax_.child(form, 1))) {
-                    parser_.fail(form, "invalid binding declaration");
+                    syntax_.fail(form, "invalid binding declaration");
                 }
                 auto name{syntax_.identifier(syntax_.child(form, 1))};
                 auto file{syntax_.token_span(form).file};
@@ -46,7 +44,7 @@ class Expander {
                     values.push_back(
                         evaluator.bind(file, name, BindingKind::value, syntax_.child(form, 2)));
                 } else {
-                    evaluator.bind_macro(file, name, form, parser_.macro_definition(form));
+                    evaluator.bind_macro(file, name, form, syntax_.macro_definition(form));
                 }
             } else {
                 output.push_back(form);
@@ -89,7 +87,7 @@ class Expander {
         auto const& definition{evaluator.macro(id)};
         auto const parameter_count{definition.parameters.size()};
         if (count <= parameter_count || (!definition.rest.value && count != parameter_count + 1)) {
-            parser_.fail(form,
+            syntax_.fail(form,
                          std::format("macro '{}' expects {} arguments", head, parameter_count));
         }
         std::vector<Binding> bindings;
@@ -111,7 +109,7 @@ class Expander {
         expansion = syntax_.sources().add_expansion(name, invocation, syntax_.token_span(body));
         auto const value{evaluator.evaluate(body, {bindings})};
         if (evaluator.kind(value) != ValueKind::syntax) {
-            parser_.fail(body, "macro must return syntax");
+            syntax_.fail(body, "macro must return syntax");
         }
         return evaluator.quoted(value);
     }
@@ -133,7 +131,7 @@ class Expander {
     void expand_into(FormId form, unsigned depth, ExpansionId& trace, std::vector<FormId>& output) {
         while (true) {
             if ((trace.value && ++steps_ > 100000) || depth > 128) {
-                parser_.fail(form, "recursive macro expansion or expansion limit exceeded");
+                syntax_.fail(form, "recursive macro expansion or expansion limit exceeded");
             }
             auto head{syntax_.head_keyword(form)};
             if (!syntax_.is_list(form)) {
@@ -146,10 +144,10 @@ class Expander {
                 return;
             }
             if (head == LanguageKeyword::unquote || head == LanguageKeyword::unquote_splicing) {
-                parser_.fail(form, "unquote outside quasiquote");
+                syntax_.fail(form, "unquote outside quasiquote");
             }
             if ((head && is_file_form(*head)) || head == LanguageKeyword::include) {
-                parser_.fail(form,
+                syntax_.fail(form,
                              "unexpected binding form; define, defmacro, import and export are "
                              "top-level source declarations");
             }
@@ -193,7 +191,6 @@ class Expander {
         output.push_back(result);
     }
     Syntax& syntax_;
-    Parser parser_;
     std::size_t steps_{};
 };
 }

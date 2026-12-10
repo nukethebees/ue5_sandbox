@@ -9,7 +9,6 @@
 #include <lispb/schema/declarations/type_registry.h>
 #include <lispb/strings.h>
 #include <lispb/syntax/fields.h>
-#include <lispb/syntax/parser.h>
 #include <lispb/syntax/reader.h>
 #include <lispb/syntax/source_error.h>
 #include <lispb/syntax/source_span.h>
@@ -32,7 +31,6 @@ namespace lispb::codegen {
 auto load_type_registry(lispb::CompilerStorage& storage, std::filesystem::path const& root)
     -> LoadedTypeRegistry {
     auto& syntax{storage.syntax};
-    lispb::Parser parser{syntax};
     LoadedTypeRegistry result{.types = TypeRegistry{storage.registered_types}, .sources = {}};
     auto const file{storage.sources.load(std::filesystem::weakly_canonical(root))};
     auto forms{lispb::expand_source(syntax, file)};
@@ -42,7 +40,7 @@ auto load_type_registry(lispb::CompilerStorage& storage, std::filesystem::path c
         auto form{syntax.forms(forms)[index]};
         auto [name, type]{schema.parse_type_definition(form, result.types)};
         if (!result.types.bind(name, type)) {
-            parser.fail(form,
+            syntax.fail(form,
                         std::format("duplicate type definition '{}'", syntax.strings().view(name)));
         }
     }

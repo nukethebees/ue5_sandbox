@@ -1,8 +1,8 @@
 #include <lispb/syntax/reader.h>
 
 #include <lispb/syntax/lexer.h>
+#include <lispb/syntax/parser.h>
 #include <lispb/syntax/syntax.h>
-#include <lispb/syntax/syntax_parser.h>
 
 namespace lispb {
 
@@ -15,7 +15,7 @@ auto read_forms(Syntax& syntax, SourceFileId const file) -> HandleRange {
         return *cached;
     }
     auto const tokens{lex(syntax, file)};
-    auto const forms{SyntaxParser{syntax, tokens}.parse()};
+    auto const forms{Parser{syntax, tokens}.parse()};
     syntax.cache_forms(file, forms);
     return forms;
 }

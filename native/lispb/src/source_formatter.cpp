@@ -3,7 +3,6 @@
 #include <lispb/diagnostics.h>
 #include <lispb/strings.h>
 #include <lispb/syntax/fields.h>
-#include <lispb/syntax/parser.h>
 #include <lispb/syntax/reader.h>
 #include <lispb/syntax/source_error.h>
 #include <lispb/syntax/source_location.h>
@@ -76,15 +75,14 @@ auto configuration() -> Config {
     if (doc.roots.count != 1) {
         throw std::runtime_error{".lispb-format requires one format form"};
     }
-    lispb::Parser parser{doc.syntax};
-    lispb::Fields fields{parser, doc.syntax.forms(doc.roots).front(), "format", 0};
+    lispb::Fields fields{doc.syntax, doc.syntax.forms(doc.roots).front(), "format", 0};
     fields.validate({"line-length", "indent-width"});
     auto number = [&](View name, unsigned& result) {
         if (auto const id{fields.optional(name)}) {
             auto const value{doc.syntax.decimal_value(*id)};
             if (!doc.syntax.spelling(*id).unsigned_digits() || !value || *value == 0 ||
                 *value > std::numeric_limits<unsigned>::max()) {
-                parser.fail(*id, "expected a positive integer");
+                doc.syntax.fail(*id, "expected a positive integer");
             }
             result = static_cast<unsigned>(*value);
         }

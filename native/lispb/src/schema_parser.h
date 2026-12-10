@@ -5,7 +5,6 @@
 #include <lispb/schema/declarations/indices.h>
 #include <lispb/schema/declarations/packed_integer_value.h>
 #include <lispb/schema/declarations/schema_initializer.h>
-#include <lispb/syntax/parser.h>
 #include <lispb/syntax/syntax.h>
 
 #include <cstdint>
@@ -144,7 +143,6 @@ class SchemaParser {
     auto parse_external_integer(RegisteredTypes& registered, lispb::FormId const form)
         -> ExternalScalarId;
     lispb::Syntax& syntax_;
-    lispb::Parser parser_;
     lispb::Evaluator& evaluator_{syntax_.evaluator()};
 };
 

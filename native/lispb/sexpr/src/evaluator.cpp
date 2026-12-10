@@ -1,7 +1,6 @@
 #include <lispb/syntax/evaluator.h>
 
 #include <lispb/strings.h>
-#include <lispb/syntax/parser.h>
 #include <lispb/syntax/reader.h>
 #include <lispb/syntax/syntax.h>
 
@@ -73,7 +72,7 @@ auto Evaluator::resolve(BindingId id) -> ValueId {
     return definition.value;
 }
 void Evaluator::fail(FormId form, std::string_view message) const {
-    Parser{syntax_}.fail(syntax_.span(form), message);
+    syntax_.fail(syntax_.span(form), message);
 }
 auto Evaluator::append(ValueKind kind, FormId origin, std::size_t index) -> ValueId {
     auto& origins{origins_[static_cast<std::size_t>(kind)]};
@@ -492,4 +491,30 @@ auto Evaluator::expand(FormId form, unsigned depth, EvaluationScope const& scope
     return changed ? syntax_.add_list(syntax_.token(form), children, syntax_.closing_span(form))
                    : form;
 }
+auto Evaluator::boolean(FormId const form, std::string_view const purpose) -> bool {
+    auto const id{evaluate(form)};
+    if (kind(id) != ValueKind::boolean) {
+        fail(form, std::format("{} must be 'true' or 'false'", purpose));
+    }
+    return boolean(id);
+}
+
+auto Evaluator::bounded_integer(FormId const form, std::string_view const purpose) -> int {
+    auto const n{integer(form, purpose)};
+    auto const max{static_cast<std::uint64_t>(std::numeric_limits<int>::max())};
+    if (n.magnitude > max + static_cast<unsigned>(n.negative)) {
+        fail(form, std::format("{} is out of range", purpose));
+    }
+    return static_cast<int>(n.negative ? -static_cast<std::int64_t>(n.magnitude)
+                                       : static_cast<std::int64_t>(n.magnitude));
+}
+
+auto Evaluator::number(FormId const form, std::string_view const purpose) -> double {
+    auto const id{evaluate(form)};
+    if (!is_floating(id)) {
+        fail(form, std::format("{} requires a float, got {}", purpose, spelling(id)));
+    }
+    return floating(id);
+}
+
 }

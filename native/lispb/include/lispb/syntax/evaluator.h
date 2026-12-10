@@ -69,6 +69,9 @@ class Evaluator {
     auto string(ValueId id) const -> StringId;
     auto quoted(ValueId id) const -> FormId;
     auto integer(FormId form, std::string_view purpose) -> SignedMagnitude;
+    auto boolean(FormId form, std::string_view purpose) -> bool;
+    auto bounded_integer(FormId form, std::string_view purpose) -> int;
+    auto number(FormId form, std::string_view purpose) -> double;
     auto spelling(ValueId id) const -> std::string;
   private:
     auto collect(FormId form, EvaluationScope const& scope) -> ValueId;

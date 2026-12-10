@@ -18,11 +18,9 @@ namespace lispb {
 class Sources;
 class Syntax;
 
-class Parser;
-
 class Fields {
   public:
-    Fields(Parser const& parser,
+    Fields(Syntax const& syntax,
            FormId form,
            std::string_view expected_head,
            std::size_t positionals,
@@ -65,7 +63,6 @@ class Fields {
 
     Syntax const& syntax_;
     FormId form_;
-    Parser const& parser_;
     std::vector<StringId> properties_;
     std::vector<FormId> values_;
     std::vector<SourceSpan> property_spans_;

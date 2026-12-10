@@ -19,7 +19,6 @@
 #include <lispb/strings.h>
 #include <lispb/syntax/evaluator.h>
 #include <lispb/syntax/indices.h>
-#include <lispb/syntax/parser.h>
 #include <lispb/syntax/reader.h>
 #include <lispb/syntax/sources.h>
 #include <lispb/syntax/syntax.h>
@@ -168,7 +167,6 @@ struct EntryForms {
 
 auto evaluate_entry(lispb::Syntax& syntax, Project const& project, ProjectModuleId entry)
     -> EntryForms {
-    lispb::Parser parser{syntax};
     auto& evaluator{syntax.evaluator()};
     std::vector<lispb::HandleRange> exports(project.module_count());
     std::vector<lispb::BindingId> exported;
@@ -198,21 +196,21 @@ auto evaluate_entry(lispb::Syntax& syntax, Project const& project, ProjectModule
                 export_names.append_range(syntax.children(form).subspan(1));
             } else if (kind == LanguageKeyword::import_names) {
                 if (syntax.children(form).size() < 3) {
-                    parser.fail(form, "expected (import module name ...)");
+                    syntax.fail(form, "expected (import module name ...)");
                 }
                 auto provider{
-                    project.find_module(parser.text(syntax.child(form, 1), "import module"))};
+                    project.find_module(syntax.text(syntax.child(form, 1), "import module"))};
                 if (!provider || !std::ranges::contains(project.imports(module), *provider)) {
-                    parser.fail(form, "import requires a direct manifest dependency");
+                    syntax.fail(form, "import requires a direct manifest dependency");
                 }
                 auto range{exports[provider->value]};
                 auto names{std::span{exported}.subspan(range.offset, range.count)};
                 for (auto requested : syntax.children(form).subspan(2)) {
-                    auto name{parser.identifier(requested, "import name")};
+                    auto name{syntax.identifier(requested, "import name")};
                     auto found{std::ranges::find_if(
                         names, [&](auto id) { return evaluator.binding(id).name == name; })};
                     if (found == names.end()) {
-                        parser.fail(requested,
+                        syntax.fail(requested,
                                     std::format("module '{}' does not export '{}'",
                                                 project.module_name(*provider),
                                                 syntax.strings().view(name)));
@@ -231,18 +229,18 @@ auto evaluate_entry(lispb::Syntax& syntax, Project const& project, ProjectModule
             auto const word{syntax.head_keyword(form)};
             if (((!word || !is_declaration_form(*word)) && head != "type") ||
                 syntax.children(form).size() < 2) {
-                parser.fail(form, std::format("unknown top-level LispB declaration '{}'", head));
+                syntax.fail(form, std::format("unknown top-level LispB declaration '{}'", head));
             }
-            auto name{parser.identifier(syntax.child(form, 1), "declaration name")};
+            auto name{syntax.identifier(syntax.child(form, 1), "declaration name")};
             auto id{evaluator.bind(file, name, lispb::BindingKind::declaration, form)};
             owners.emplace(id, module);
             select(id);
         }
         auto start{static_cast<std::uint32_t>(exported.size())};
         for (auto form : export_names) {
-            auto id{evaluator.lookup(file, parser.identifier(form, "export name"))};
+            auto id{evaluator.lookup(file, syntax.identifier(form, "export name"))};
             if (!id) {
-                parser.fail(form, "cannot export an unbound name");
+                syntax.fail(form, "cannot export an unbound name");
             }
             exported.push_back(*id);
         }
@@ -267,7 +265,6 @@ auto Compiler::analyze(Project const& project,
     auto const output{resolve(project.output_path(target), project.root, build_root)};
     compilation.dependencies.append_range(project.dependencies);
     auto& syntax{storage_.syntax};
-    lispb::Parser parser{syntax};
     auto selected{evaluate_entry(syntax, project, target)};
     compilation.dependencies.append_range(selected.dependencies);
     for (auto declaration : selected.registry) {
@@ -275,7 +272,7 @@ auto Compiler::analyze(Project const& project,
         auto [name,
               type]{codegen::SchemaParser{syntax}.parse_type_definition(form, manifest_.types)};
         if (!manifest_.types.bind(name, type)) {
-            parser.fail(form, "duplicate registry type");
+            syntax.fail(form, "duplicate registry type");
         }
     }
     auto const material_outputs{project.material_outputs.view().resolve()};
@@ -301,11 +298,11 @@ auto Compiler::analyze(Project const& project,
             syntax.strings().view(syntax.evaluator().binding(declaration.binding).name))};
         auto const kind{syntax.head_keyword(form)};
         if (!kind) {
-            parser.fail(form, std::format("unknown top-level LispB declaration '{}'", head));
+            syntax.fail(form, std::format("unknown top-level LispB declaration '{}'", head));
         }
         switch (*kind) {
             default:
-                parser.fail(form, "expected a top-level declaration");
+                syntax.fail(form, "expected a top-level declaration");
             case LanguageKeyword::schema_module:
             case LanguageKeyword::settings_module:
             case LanguageKeyword::umbrella_module:
@@ -329,11 +326,11 @@ auto Compiler::analyze(Project const& project,
                 break;
             case LanguageKeyword::material: {
                 if (syntax.children(form).size() < 2) {
-                    parser.fail(form, "expected material name");
+                    syntax.fail(form, "expected material name");
                 }
-                auto name{parser.identifier(syntax.child(form, 1), "material name")};
+                auto name{syntax.identifier(syntax.child(form, 1), "material name")};
                 if (!material_names.insert(name).second) {
-                    parser.fail(form,
+                    syntax.fail(form,
                                 std::format("duplicate material declaration '{}'",
                                             syntax.strings().view(name)));
                 }

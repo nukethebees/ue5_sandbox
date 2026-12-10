@@ -5,7 +5,6 @@
 #include <lispb/syntax/fields.h>
 #include <lispb/syntax/indices.h>
 #include <lispb/syntax/lexer.h>
-#include <lispb/syntax/parser.h>
 #include <lispb/syntax/reader.h>
 #include <lispb/syntax/source_error.h>
 #include <lispb/syntax/sources.h>
@@ -198,11 +197,12 @@ TEST(SemanticEvaluation, ComputedTypeErrorUsesEntireOperandSpan) {
 TEST(SexprReader, GeneratedPropertyNamesSupportTypedLookup) {
     Fixture fixture;
     auto const form{fixture.read("fixture.lispb", "(range :minimum 2 :maximum 5)").front()};
-    Parser parser{fixture.syntax};
-    Fields fields{parser, form, "range", 0};
+    Fields fields{fixture.syntax, form, "range", 0};
 
     fields.validate({codegen::SchemaProperty::minimum, codegen::SchemaProperty::maximum});
-    EXPECT_EQ(parser.integer(fields.required(codegen::SchemaProperty::minimum), "minimum"), 2);
+    EXPECT_EQ(fixture.syntax.evaluator().bounded_integer(
+                  fields.required(codegen::SchemaProperty::minimum), "minimum"),
+              2);
     EXPECT_EQ(fields.optional(codegen::SchemaProperty::maximum), fields.optional("maximum"));
     EXPECT_FALSE(fields.optional(codegen::SchemaProperty::step));
 }
@@ -220,9 +220,8 @@ TEST_P(SexprPropertyDiagnostic, PreservesDiagnosticTextAndPath) {
     SCOPED_TRACE(test.source);
     Fixture fixture;
     auto const form{fixture.read("fixture.lispb", test.source).front()};
-    Parser parser{fixture.syntax};
     try {
-        Fields fields{parser, form, "range", 0};
+        Fields fields{fixture.syntax, form, "range", 0};
         fields.validate({codegen::SchemaProperty::minimum, codegen::SchemaProperty::maximum});
         static_cast<void>(fields.required(codegen::SchemaProperty::minimum));
         FAIL() << "Expected source error";

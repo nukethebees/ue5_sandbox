@@ -1,117 +1,72 @@
 #include <lispb/syntax/parser.h>
 
 #include <lispb/diagnostics.h>
-#include <lispb/strings.h>
-#include <lispb/syntax/evaluator.h>
 #include <lispb/syntax/sources.h>
 #include <lispb/syntax/syntax.h>
 #include <lispb/token_kind.h>
 
-#include <algorithm>
-#include <cctype>
-#include <charconv>
-#include <cmath>
-#include <format>
-#include <limits>
-#include <string>
-#include <system_error>
+#include <array>
+#include <cassert>
+#include <cstdint>
+#include <span>
 
 namespace lispb {
 
-auto Parser::macro_definition(FormId form) const -> MacroDefinition {
-    if (syntax_.children(form).size() != 4 || !syntax_.is_bare(syntax_.child(form, 1)) ||
-        !syntax_.is_list(syntax_.child(form, 2))) {
-        fail(form, "expected (defmacro name (parameters...) expression)");
+Parser::Parser(Syntax& syntax, TokenRange tokens)
+    : syntax_{syntax}
+    , tokens_{tokens} {}
+auto Parser::parse() -> HandleRange {
+    std::vector<FormId> roots;
+    while (syntax_.kind(TokenId{tokens_.offset + static_cast<std::uint32_t>(index_)}) !=
+           TokenKind::end) {
+        roots.push_back(form());
     }
-    if (!syntax_.is_macro_name(syntax_.child(form, 1))) {
-        fail(form, "macro name must start with a lowercase letter and not name a built-in form");
+    return syntax_.range(roots);
+}
+auto Parser::form() -> FormId {
+    assert(index_ < tokens_.count);
+    auto const token{TokenId{tokens_.offset + static_cast<std::uint32_t>(index_++)}};
+    auto& diagnostics{syntax_.sources().diagnostics()};
+    if (syntax_.kind(token) == TokenKind::right_parenthesis ||
+        syntax_.kind(token) == TokenKind::end) {
+        diagnostics.fail(syntax_.sources(), syntax_.token_span(token), "expected an expression");
     }
-    MacroDefinition result;
-    auto parameters{syntax_.children(syntax_.child(form, 2))};
-    for (std::size_t i{}; i < parameters.size(); ++i) {
-        bool variadic{syntax_.keyword(parameters[i]) == LanguageKeyword::rest};
-        if (variadic) {
-            if (i + 2 != parameters.size()) {
-                fail(form, "&rest requires one final parameter");
-            }
-            ++i;
+    if (syntax_.kind(token) == TokenKind::prefix) {
+        auto const span{syntax_.token_span(token)};
+        auto const text{syntax_.text_id(token)};
+        auto const next{TokenId{tokens_.offset + static_cast<std::uint32_t>(index_)}};
+        if (syntax_.kind(next) == TokenKind::end ||
+            syntax_.kind(next) == TokenKind::right_parenthesis) {
+            diagnostics.fail(syntax_.sources(), span, "reader prefix requires an operand");
         }
-        auto parameter{parameters[i]};
-        auto id{syntax_.identifier(parameter)};
-        if (!syntax_.is_bare(parameter) || syntax_.keyword(parameter) == LanguageKeyword::rest ||
-            std::ranges::contains(result.parameters, id)) {
-            fail(parameter, "invalid or duplicate macro parameter");
+        auto const operand{form()};
+        auto const head{syntax_.add_leaf(
+            syntax_.add_token(TokenKind::keyword, text, span, {}, syntax_.token_payload(token)))};
+        return syntax_.add_list(syntax_.add_token(TokenKind::left_parenthesis, text, span),
+                                std::array{head, operand},
+                                syntax_.span(operand));
+    }
+    if (syntax_.kind(token) != TokenKind::left_parenthesis) {
+        return syntax_.add_leaf(token);
+    }
+
+    auto const child_begin{children_.size()};
+    while (index_ < tokens_.count) {
+        auto const next{TokenId{tokens_.offset + static_cast<std::uint32_t>(index_)}};
+        if (syntax_.kind(next) == TokenKind::right_parenthesis) {
+            ++index_;
+            auto const result{syntax_.add_list(
+                token, std::span{children_}.subspan(child_begin), syntax_.token_span(next))};
+            children_.resize(child_begin);
+            return result;
         }
-        if (variadic) {
-            result.rest = id;
-        } else {
-            result.parameters.push_back(id);
+        if (syntax_.kind(next) == TokenKind::end) {
+            break;
         }
+        auto const child{form()};
+        children_.push_back(child);
     }
-    result.body = syntax_.child(form, 3);
-    return result;
-}
-
-Parser::Parser(Syntax& syntax)
-    : syntax_{syntax} {}
-auto Parser::syntax() const -> Syntax& {
-    return syntax_;
-}
-void Parser::fail(FormId form, std::string_view message) const {
-    fail(syntax_.token_span(form), message);
-}
-void Parser::fail(SourceSpan span, std::string_view message) const {
-    syntax_.sources().diagnostics().fail(syntax_.sources(), span, message);
-}
-auto Parser::text_id(FormId form, std::string_view purpose) const -> StringId {
-    static_cast<void>(text(form, purpose));
-    return syntax_.text_id(form);
-}
-auto Parser::identifier(FormId form, std::string_view purpose) const -> StringId {
-    auto const value{text_id(form, purpose)};
-    if (syntax_.kind(form) == TokenKind::string &&
-        syntax_.text(form).starts_with("lispb_gensym_")) {
-        fail(form, "lispb_gensym_ is reserved for generated symbols");
-    }
-    return syntax_.is_bare(form) ? syntax_.identifier(form) : syntax_.strings().intern(value);
-}
-
-auto Parser::text(FormId const form, std::string_view const purpose) const -> std::string_view {
-    if (syntax_.is_list(form) ||
-        (!syntax_.is_bare(form) && syntax_.kind(form) != TokenKind::string)) {
-        fail(syntax_.token_span(form), std::format("{} must be text or a symbol", purpose));
-    }
-    return syntax_.text(form);
-}
-
-auto Parser::boolean(FormId const form, std::string_view const purpose) const -> bool {
-    auto& evaluator{syntax_.evaluator()};
-    auto const id{evaluator.evaluate(form)};
-    if (evaluator.kind(id) != ValueKind::boolean) {
-        fail(syntax_.span(form), std::format("{} must be 'true' or 'false'", purpose));
-    }
-    return evaluator.boolean(id);
-}
-
-auto Parser::integer(FormId const form, std::string_view const purpose) const -> int {
-    auto& evaluator{syntax_.evaluator()};
-    auto const n{evaluator.integer(form, purpose)};
-    auto const max{static_cast<std::uint64_t>(std::numeric_limits<int>::max())};
-    if (n.magnitude > max + static_cast<unsigned>(n.negative)) {
-        fail(syntax_.span(form), std::format("{} is out of range", purpose));
-    }
-    return static_cast<int>(n.negative ? -static_cast<std::int64_t>(n.magnitude)
-                                       : static_cast<std::int64_t>(n.magnitude));
-}
-
-auto Parser::number(FormId const form, std::string_view const purpose) const -> double {
-    auto& evaluator{syntax_.evaluator()};
-    auto const id{evaluator.evaluate(form)};
-    if (!evaluator.is_floating(id)) {
-        fail(syntax_.span(form),
-             std::format("{} requires a float, got {}", purpose, evaluator.spelling(id)));
-    }
-    return evaluator.floating(id);
+    diagnostics.fail(syntax_.sources(), syntax_.token_span(token), "expected ')' after expression");
 }
 
 }

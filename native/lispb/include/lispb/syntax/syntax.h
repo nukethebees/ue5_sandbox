@@ -30,6 +30,12 @@ class Syntax {
 
     Syntax(Syntax const&) = delete;
     auto operator=(Syntax const&) -> Syntax& = delete;
+    [[noreturn]] void fail(FormId form, std::string_view message) const;
+    [[noreturn]] void fail(SourceSpan span, std::string_view message) const;
+    auto text(FormId form, std::string_view purpose) const -> std::string_view;
+    auto text_id(FormId form, std::string_view purpose) const -> StringId;
+    auto identifier(FormId form, std::string_view purpose) const -> StringId;
+    auto macro_definition(FormId form) const -> MacroDefinition;
     auto evaluator() const -> Evaluator const& { return evaluator_; }
     auto evaluator() -> Evaluator& { return evaluator_; }
     [[nodiscard]] auto keyword(FormId id) const -> std::optional<LanguageKeyword> {

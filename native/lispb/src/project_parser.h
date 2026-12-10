@@ -1,8 +1,9 @@
 #pragma once
 
+#include <lispb/indices.h>
 #include <lispb/rooted_path.h>
 #include <lispb/syntax/handle_range.h>
-#include <lispb/syntax/parser.h>
+#include <lispb/syntax/indices.h>
 
 #include <filesystem>
 #include <string_view>
@@ -10,6 +11,7 @@
 
 namespace lispb {
 class Project;
+class Syntax;
 
 class ProjectParser {
   public:
@@ -21,7 +23,6 @@ class ProjectParser {
     auto names(lispb::FormId form, std::string_view purpose) -> std::vector<StringId>;
     auto output_path(lispb::FormId form, std::string_view purpose) -> RootedPath;
     lispb::Syntax& syntax_;
-    lispb::Parser parser_;
 };
 
 }
