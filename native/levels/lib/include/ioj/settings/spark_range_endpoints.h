@@ -14,8 +14,8 @@ struct SparkRangeEndpoints {
 
     bool operator==(SparkRangeEndpoints const&) const = default;
 
-    float min{0.f};
-    float max{0.f};
+    float min{0.0f};
+    float max{0.0f};
 };
 } // namespace ioj::presentation
 namespace ioj::s7 {

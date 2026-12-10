@@ -114,8 +114,8 @@ struct WeaponSettings {
     };
 
     int damage{5};
-    float turn_rate{2.f};
-    float asset_distance{9.f};
+    float turn_rate{2.0f};
+    float asset_distance{9.0f};
 };
 
 struct ActorSettings {

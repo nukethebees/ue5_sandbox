@@ -20,8 +20,8 @@ struct LaserPresentation {
     bool operator==(LaserPresentation const&) const = default;
 
     presentation::SparkBurstStyle impact_sparks{};
-    float min_cull_distance{0.f};
-    float max_cull_distance{50000.f};
+    float min_cull_distance{0.0f};
+    float max_cull_distance{50000.0f};
 };
 } // namespace ioj::settings
 namespace ioj::s7 {

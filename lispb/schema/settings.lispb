@@ -10,10 +10,7 @@
     :description "Selects the initial display mode."
     :native-api true
     :helpers (try-parse-serialized)
-    (serialized-values
-      (Headless "headless")
-      (Windowed "windowed")
-      (Borderless "borderless"))
+    (serialized-values (Headless "headless") (Windowed "windowed") (Borderless "borderless"))
     (projections (cpp))))
 
 (schema game_window_mode
@@ -23,10 +20,7 @@
   (enum GameWindowMode @native_uint8
     :native-api true
     :helpers (traits to-display-string to-serialized-string try-parse-serialized)
-    (serialized-values
-      (Windowed "windowed")
-      (Borderless "borderless")
-      (Fullscreen "fullscreen"))
+    (serialized-values (Windowed "windowed") (Borderless "borderless") (Fullscreen "fullscreen"))
     (projections (cpp))))
 
 (schema game_quality_level
@@ -36,11 +30,7 @@
   (enum GameQualityLevel @native_uint8
     :native-api true
     :helpers (traits to-display-string to-serialized-string try-parse-serialized)
-    (serialized-values
-      (Low "low")
-      (Medium "medium")
-      (High "high")
-      (Epic "epic"))
+    (serialized-values (Low "low") (Medium "medium") (High "high") (Epic "epic"))
     (projections (cpp))))
 
 (schema game_graphics_preset
@@ -64,12 +54,7 @@
   (enum GameAntiAliasingMethod @native_uint8
     :native-api true
     :helpers (traits to-display-string to-serialized-string try-parse-serialized)
-    (serialized-values
-      (Off "off")
-      (FXAA "fxaa")
-      (TAA "taa")
-      (TSR "tsr")
-      (SMAA "smaa"))
+    (serialized-values (Off "off") (FXAA "fxaa") (TAA "taa") (TSR "tsr") (SMAA "smaa"))
     (projections (cpp))))
 
 (schema screen_resolution
@@ -82,8 +67,8 @@
     :generate-s7-writer true
     :s7-tag "resolution"
     :s7-positional true
-    (member width std::int32_t :initializer "" :positive true)
-    (member height std::int32_t :initializer "" :positive true)
+    (member width std::int32_t :initializer #cpp{}cpp# :positive true)
+    (member height std::int32_t :initializer #cpp{}cpp# :positive true)
     (projections (cpp))))
 
 (schema application_settings
@@ -95,8 +80,8 @@
     :generate-s7-reader true
     :s7-tag "observer"
     :generate-s7-writer true
-    (member max_speed @settings_positive_float :initializer "500000.f" :required true)
-    (member speed_step @settings_positive_float :initializer "5000.f" :required true)
+    (member max_speed @settings_positive_float :initializer 500000.f :required true)
+    (member speed_step @settings_positive_float :initializer 5000.f :required true)
     (projections (cpp)))
   (record ApplicationFlags
     :layout packed
@@ -110,8 +95,8 @@
     :comparison equality
     :generate-s7-reader true
     :s7-tag "application"
-    (member flags @ApplicationFlags :inline-members true :initializer "")
-    (member observer @ObserverSettings :initializer "" :s7-default "(observer)")
+    (member flags @ApplicationFlags :inline-members true :initializer #cpp{}cpp#)
+    (member observer @ObserverSettings :initializer #cpp{}cpp# :s7-default #s7{(observer)}s7#)
     (projections (cpp))))
 
 (schema video_settings
@@ -128,37 +113,57 @@
   (s7-settings-record VideoSettings "video-settings"
     :s7-reader-includes ("ioj/settings/screen_resolution_reader.h")
     :s7-writer-includes ("ioj/settings/screen_resolution_writer.h")
-    (member resolution @int_point :initializer "" :s7-default ":none")
-    (member window_mode @game_window_mode :initializer "" :required true)
-    (member bit_options @VideoSettingsBitOptions :inline-members true :initializer "")
-    (member frame_rate_limit float :initializer "" :required true :finite true :minimum 0)
+    (member resolution @int_point :initializer #cpp{}cpp# :s7-default #s7{:none}s7#)
+    (member window_mode @game_window_mode :initializer #cpp{}cpp# :required true)
+    (member bit_options @VideoSettingsBitOptions :inline-members true :initializer #cpp{}cpp#)
+    (member frame_rate_limit float :initializer #cpp{}cpp# :required true :finite true :minimum 0)
     (member resolution_scale float
-      :initializer ""
+      :initializer #cpp{}cpp#
       :required true
       :finite true
       :minimum 50
       :maximum 100)
-    (member overall_quality @game_graphics_preset :initializer "" :s7-exclude true)
-    (member view_distance_quality @game_quality_level :initializer "" :required true)
-    (member aa_method @game_anti_aliasing_method :initializer "" :required true)
-    (member aa_quality @game_quality_level :initializer "" :required true)
-    (member shadow_quality @game_quality_level :initializer "" :required true)
-    (member global_illumination_quality @game_quality_level :initializer "" :required true)
-    (member reflections_quality @game_quality_level :initializer "" :required true)
-    (member post_processing_quality @game_quality_level :initializer "" :required true)
-    (member texture_quality @game_quality_level :initializer "" :required true)
-    (member effects_quality @game_quality_level :initializer "" :required true)
-    (member shading_quality @game_quality_level :initializer "" :required true)))
+    (member overall_quality @game_graphics_preset :initializer #cpp{}cpp# :s7-exclude true)
+    (member view_distance_quality @game_quality_level :initializer #cpp{}cpp# :required true)
+    (member aa_method @game_anti_aliasing_method :initializer #cpp{}cpp# :required true)
+    (member aa_quality @game_quality_level :initializer #cpp{}cpp# :required true)
+    (member shadow_quality @game_quality_level :initializer #cpp{}cpp# :required true)
+    (member global_illumination_quality @game_quality_level :initializer #cpp{}cpp# :required true)
+    (member reflections_quality @game_quality_level :initializer #cpp{}cpp# :required true)
+    (member post_processing_quality @game_quality_level :initializer #cpp{}cpp# :required true)
+    (member texture_quality @game_quality_level :initializer #cpp{}cpp# :required true)
+    (member effects_quality @game_quality_level :initializer #cpp{}cpp# :required true)
+    (member shading_quality @game_quality_level :initializer #cpp{}cpp# :required true)))
 
 (schema audio_settings
   :header "native/levels/lib/include/ioj/settings/audio_settings.h"
   :header-include "ioj/settings/audio_settings.h"
   :namespace ioj
   (s7-settings-record AudioSettings "audio-settings"
-    (member master_volume float :initializer "" :required true :finite true :minimum 0 :maximum 1)
-    (member music_volume float :initializer "" :required true :finite true :minimum 0 :maximum 1)
-    (member sfx_volume float :initializer "" :required true :finite true :minimum 0 :maximum 1)
-    (member ui_volume float :initializer "" :required true :finite true :minimum 0 :maximum 1)))
+    (member master_volume float
+      :initializer #cpp{}cpp#
+      :required true
+      :finite true
+      :minimum 0
+      :maximum 1)
+    (member music_volume float
+      :initializer #cpp{}cpp#
+      :required true
+      :finite true
+      :minimum 0
+      :maximum 1)
+    (member sfx_volume float
+      :initializer #cpp{}cpp#
+      :required true
+      :finite true
+      :minimum 0
+      :maximum 1)
+    (member ui_volume float
+      :initializer #cpp{}cpp#
+      :required true
+      :finite true
+      :minimum 0
+      :maximum 1)))
 
 (schema controls_settings
   :header "native/levels/lib/include/ioj/settings/controls_settings.h"
@@ -176,25 +181,25 @@
     :s7-reader-includes ("ioj/settings/binding_value_reader.h")
     :s7-writer-includes ("ioj/settings/binding_value_schema.h")
     (member mouse_turn_sensitivity float
-      :initializer ""
+      :initializer #cpp{}cpp#
       :required true
       :finite true
       :minimum 0.01
       :maximum 2.0)
     (member gamepad_turn_sensitivity float
-      :initializer ""
+      :initializer #cpp{}cpp#
       :required true
       :finite true
       :minimum 0.25
       :maximum 2.0)
     (member gamepad_turn_dead_zone float
-      :initializer ""
+      :initializer #cpp{}cpp#
       :required true
       :finite true
       :minimum 0.0
       :maximum 0.5)
-    (member bit_options @ControlSettingsBitOptions :inline-members true :initializer "")
-    (member bindings @flight_bindings :initializer "" :required true)
+    (member bit_options @ControlSettingsBitOptions :inline-members true :initializer #cpp{}cpp#)
+    (member bindings @flight_bindings :initializer #cpp{}cpp# :required true)
     (group Inversions invert_mouse_pitch invert_mouse_yaw invert_gamepad_pitch invert_gamepad_yaw)
     (group Mouse mouse_turn_sensitivity invert_mouse_pitch invert_mouse_yaw)))
 
@@ -209,9 +214,9 @@
       "ioj/settings/audio_settings_reader.h" "ioj/settings/controls_settings_reader.h")
     :s7-writer-includes ("ioj/settings/video_settings_writer.h"
       "ioj/settings/audio_settings_writer.h" "ioj/settings/controls_settings_writer.h")
-    (member video VideoSettings :initializer "" :required true)
-    (member audio AudioSettings :initializer "" :required true)
-    (member controls ControlsSettings :initializer "" :required true)))
+    (member video VideoSettings :initializer #cpp{}cpp# :required true)
+    (member audio AudioSettings :initializer #cpp{}cpp# :required true)
+    (member controls ControlsSettings :initializer #cpp{}cpp# :required true)))
 
 (settings-module game_settings
   :header "native/levels/lib/include/ioj/settings/game_settings.h"

@@ -16,13 +16,17 @@
 
 namespace lispb::codegen::sexpr {
 void Evaluator::clear() {
+    embedded_.clear();
     definitions_.clear();
     scopes_.clear();
     kinds_.clear();
     origins_.clear();
     indices_.clear();
     integers_.clear();
+    singles_.clear();
     floats_.clear();
+    booleans_.clear();
+    strings_.clear();
     forms_.clear();
 }
 auto Evaluator::lookup(SourceFileId file, StringId name) const -> std::optional<BindingId> {
@@ -77,9 +81,24 @@ auto Evaluator::integer(ValueId id) const -> SignedMagnitude {
     assert(kind(id) == ValueKind::integer);
     return integers_[indices_[id.value]];
 }
+auto Evaluator::single(ValueId id) const -> float {
+    assert(kind(id) == ValueKind::single);
+    return singles_[indices_[id.value]];
+}
 auto Evaluator::floating(ValueId id) const -> double {
+    if (kind(id) == ValueKind::single) {
+        return single(id);
+    }
     assert(kind(id) == ValueKind::floating);
     return floats_[indices_[id.value]];
+}
+auto Evaluator::boolean(ValueId id) const -> bool {
+    assert(kind(id) == ValueKind::boolean);
+    return booleans_[indices_[id.value]] != 0;
+}
+auto Evaluator::string(ValueId id) const -> StringId {
+    assert(kind(id) == ValueKind::string);
+    return strings_[indices_[id.value]];
 }
 auto Evaluator::quoted(ValueId id) const -> FormId {
     assert(kind(id) == ValueKind::syntax);
@@ -94,18 +113,24 @@ auto Evaluator::integer(FormId form, std::string_view purpose) -> SignedMagnitud
 }
 auto Evaluator::spelling(ValueId id) const -> std::string {
     switch (kind(id)) {
+        case ValueKind::boolean:
+            return boolean(id) ? "true" : "false";
+        case ValueKind::string:
+            return "string";
         case ValueKind::syntax:
             return "quoted syntax";
         case ValueKind::integer: {
             auto n = integer(id);
             return std::format("{}{}", n.negative ? "-" : "", n.magnitude);
         }
+        case ValueKind::single:
         case ValueKind::floating: {
-            auto s = std::format("{}", floating(id));
+            auto s = kind(id) == ValueKind::single ? std::format("{}", single(id))
+                                                   : std::format("{}", floating(id));
             if (!s.contains('.')) {
                 s.insert(s.find_first_of("eE") == s.npos ? s.size() : s.find_first_of("eE"), ".0");
             }
-            return s;
+            return kind(id) == ValueKind::single ? s + "f" : s;
         }
     }
     std::unreachable();
@@ -115,15 +140,26 @@ auto Evaluator::syntax_value(FormId form) -> ValueId {
     return append(ValueKind::syntax, form, forms_.size() - 1);
 }
 auto Evaluator::evaluate(FormId form, EvaluationScope const& scope) -> ValueId {
+    if (auto const value{embedded_value(form)}) {
+        return *value;
+    }
     auto store_integer = [&](SignedMagnitude n) {
         integers_.push_back(n);
         return append(ValueKind::integer, form, integers_.size() - 1);
+    };
+    auto store_single = [&](float n) {
+        singles_.push_back(n);
+        return append(ValueKind::single, form, singles_.size() - 1);
     };
     auto store_float = [&](double n) {
         floats_.push_back(n);
         return append(ValueKind::floating, form, floats_.size() - 1);
     };
     if (!syntax_.is_list(form)) {
+        if (syntax_.kind(form) == TokenKind::string) {
+            strings_.push_back(syntax_.text_id(form));
+            return append(ValueKind::string, form, strings_.size() - 1);
+        }
         if (syntax_.kind(form) != TokenKind::atom) {
             fail(form, "expected a numeric literal");
         }
@@ -139,6 +175,10 @@ auto Evaluator::evaluate(FormId form, EvaluationScope const& scope) -> ValueId {
             return resolve(*id);
         }
         auto digits = syntax_.text(form);
+        if (digits == "true" || digits == "false") {
+            booleans_.push_back(digits == "true");
+            return append(ValueKind::boolean, form, booleans_.size() - 1);
+        }
         if (digits.empty() ||
             !((digits.front() >= '0' && digits.front() <= '9') || digits.front() == '-' ||
               digits.front() == '+' || digits.front() == '.')) {
@@ -147,6 +187,17 @@ auto Evaluator::evaluate(FormId form, EvaluationScope const& scope) -> ValueId {
         auto negative = digits.starts_with('-');
         if (negative || digits.starts_with('+')) {
             digits.remove_prefix(1);
+        }
+        if (digits.contains('.') && digits.ends_with('f')) {
+            digits.remove_suffix(1);
+            float n{};
+            auto const [end,
+                        error]{std::from_chars(digits.data(), digits.data() + digits.size(), n)};
+            if (error != std::errc{} || end != digits.data() + digits.size() || !std::isfinite(n) ||
+                digits.starts_with('-')) {
+                fail(form, "expected a finite single-precision float");
+            }
+            return store_single(negative ? -n : n);
         }
         if (digits.contains('.')) {
             double n{};
@@ -260,43 +311,56 @@ auto Evaluator::evaluate(FormId form, EvaluationScope const& scope) -> ValueId {
     }
     auto first = evaluate(syntax_.child(form, 1), scope);
     auto type = kind(first);
-    if (type == ValueKind::syntax) {
-        fail(origin(first), "expected number, got quoted syntax");
+    if (is_floating(first)) {
+        auto fold = [&](auto result) {
+            using Float = decltype(result);
+            if (op == '-' && count == 2) {
+                result = -result;
+            }
+            for (std::size_t i{2}; i < count; ++i) {
+                auto const rhs{evaluate(syntax_.child(form, i), scope)};
+                if (kind(rhs) != type) {
+                    fail(origin(rhs),
+                         std::format("incompatible operand {} for {}", spelling(rhs), op));
+                }
+                auto const value{static_cast<Float>(floating(rhs))};
+                switch (op) {
+                    case '+':
+                        result += value;
+                        break;
+                    case '-':
+                        result -= value;
+                        break;
+                    case '*':
+                        result *= value;
+                        break;
+                    case '/':
+                        if (value == 0) {
+                            fail(form, std::format("{} / {}: division by zero", result, value));
+                        }
+                        result /= value;
+                        break;
+                }
+                if (!std::isfinite(result)) {
+                    fail(form, "floating result out of range");
+                }
+            }
+            return result;
+        };
+        return type == ValueKind::single ? store_single(fold(single(first)))
+                                         : store_float(fold(floating(first)));
     }
-    auto n = type == ValueKind::integer ? integer(first) : SignedMagnitude{};
-    double f = type == ValueKind::floating ? floating(first) : 0.;
+    if (type != ValueKind::integer) {
+        fail(origin(first), std::format("expected number, got {}", spelling(first)));
+    }
+    auto n{integer(first)};
     if (op == '-' && count == 2) {
         n = SignedMagnitude::from_parts(!n.negative, n.magnitude);
-        f = -f;
     }
-    for (std::size_t i = 2; i < count; ++i) {
-        auto rhs = evaluate(syntax_.child(form, i), scope);
+    for (std::size_t i{2}; i < count; ++i) {
+        auto const rhs{evaluate(syntax_.child(form, i), scope)};
         if (kind(rhs) != type) {
             fail(origin(rhs), std::format("incompatible operand {} for {}", spelling(rhs), op));
-        }
-        if (type == ValueKind::floating) {
-            auto v = floating(rhs);
-            switch (op) {
-                case '+':
-                    f += v;
-                    break;
-                case '-':
-                    f -= v;
-                    break;
-                case '*':
-                    f *= v;
-                    break;
-                case '/':
-                    if (v == 0) {
-                        fail(form, std::format("{} / {}: division by zero", f, v));
-                    }
-                    f /= v;
-                    break;
-            }
-            if (!std::isfinite(f)) {
-                fail(form, "floating result out of range");
-            }
-            continue;
         }
         auto v = integer(rhs);
         auto a = n.magnitude;
@@ -325,7 +389,7 @@ auto Evaluator::evaluate(FormId form, EvaluationScope const& scope) -> ValueId {
             }
         }
     }
-    return type == ValueKind::integer ? store_integer(n) : store_float(f);
+    return store_integer(n);
 }
 auto Evaluator::collect(FormId form, EvaluationScope const& scope) -> ValueId {
     if (syntax_.children(form).size() != 3) {
@@ -378,15 +442,20 @@ auto Evaluator::collect(FormId form, EvaluationScope const& scope) -> ValueId {
     }
     return syntax_value(syntax_.add_list(syntax_.token(form), results, syntax_.closing_span(form)));
 }
-auto Evaluator::expand_target(FormId form) -> FormId {
-    return materialize(form, evaluate(form));
+auto Evaluator::embedded_value(FormId form) const -> std::optional<ValueId> {
+    auto const found{embedded_.find(syntax_.token(form))};
+    return found == embedded_.end() ? std::nullopt : std::optional{found->second};
 }
 auto Evaluator::materialize(FormId form, ValueId value) -> FormId {
     if (kind(value) == ValueKind::syntax) {
         return quoted(value);
     }
-    auto const text{syntax_.strings().intern(spelling(value))};
-    return syntax_.add_leaf(syntax_.add_token(TokenKind::atom, text, syntax_.span(form)));
+    auto const is_string{kind(value) == ValueKind::string};
+    auto const token{syntax_.add_token(is_string ? TokenKind::string : TokenKind::atom,
+                                       is_string ? string(value) : StringId{},
+                                       syntax_.span(form))};
+    embedded_.emplace(token, value);
+    return syntax_.add_leaf(token);
 }
 auto Evaluator::expand(FormId form, unsigned depth, EvaluationScope const& scope) -> FormId {
     if (!syntax_.is_list(form)) {

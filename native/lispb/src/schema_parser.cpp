@@ -46,6 +46,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <compare>
 #include <cstddef>
 #include <cstdint>
 #include <format>
@@ -228,7 +229,7 @@ auto SchemaParser::boolean_or(sexpr::Fields const& fields,
                               bool const fallback) -> bool {
     auto const name{to_serialized_string(key)};
     auto const value{fields.optional(name)};
-    return !value.has_value() ? fallback : parser_.boolean(*value, name);
+    return value ? parser_.boolean(*value, name) : fallback;
 }
 
 auto SchemaParser::parse_type_ref(Declarations& declarations, sexpr::FormId const form)
@@ -270,6 +271,45 @@ auto SchemaParser::type_ref_list(Declarations& declarations,
     return result;
 }
 
+auto SchemaParser::parse_initializer(Declarations& declarations,
+                                     sexpr::Fields const& fields,
+                                     SchemaProperty key) -> std::optional<SchemaInitializer> {
+    auto const form{fields.optional(key)};
+    if (!form) {
+        return {};
+    }
+    auto& values{declarations.initializers};
+    auto const add = [&](InitializerKind kind, auto& column, auto value) {
+        auto const index{static_cast<std::uint32_t>(column.size())};
+        column.push_back(value);
+        return SchemaInitializer{kind, index, syntax_.span(*form)};
+    };
+    if (syntax_.kind(*form) == sexpr::TokenKind::raw_literal) {
+        auto const tag{key == P::s7_default ? "s7" : "cpp"};
+        if (syntax_.tag(*form) != tag) {
+            parser_.fail(*form, std::format("expected a #{} initializer", tag));
+        }
+        return add(InitializerKind::target, values.texts, syntax_.text_id(*form));
+    }
+    auto const id{evaluator_.evaluate(*form)};
+    switch (evaluator_.kind(id)) {
+        case sexpr::ValueKind::integer:
+            return add(InitializerKind::integer, values.integers, evaluator_.integer(id));
+        case sexpr::ValueKind::single:
+            return add(InitializerKind::single, values.singles, evaluator_.single(id));
+        case sexpr::ValueKind::floating:
+            return add(InitializerKind::floating, values.floats, evaluator_.floating(id));
+        case sexpr::ValueKind::string:
+            return add(InitializerKind::string, values.texts, evaluator_.string(id));
+        case sexpr::ValueKind::boolean:
+            return SchemaInitializer{InitializerKind::boolean,
+                                     static_cast<std::uint32_t>(evaluator_.boolean(id)),
+                                     syntax_.span(*form)};
+        case sexpr::ValueKind::syntax:
+            parser_.fail(*form, "expected a scalar initializer or #cpp expression");
+    }
+    std::unreachable();
+}
 auto SchemaParser::parse_parameter(Declarations& declarations, sexpr::FormId const form)
     -> ParameterId {
     Fields const fields{parser_, form, "parameter", 2};
@@ -279,7 +319,7 @@ auto SchemaParser::parse_parameter(Declarations& declarations, sexpr::FormId con
     auto const record_index{records.index(record_id)};
     records.type[record_index] = parse_type_ref(declarations, fields.positional(1));
     records.name[record_index] = parser_.identifier(fields.positional(0), "parameter name");
-    records.default_value[record_index] = optional_text_id(fields, P::default_);
+    records.default_value[record_index] = parse_initializer(declarations, fields, P::default_);
     records.is_pack[record_index] = boolean_or(fields, P::pack);
     return record_id;
 }
@@ -973,6 +1013,33 @@ auto SchemaParser::parse_setting(Declarations& declarations,
     return record_id;
 }
 
+static auto compare_integer_to_float(SignedMagnitude integer, double floating)
+    -> std::strong_ordering {
+    if (integer.negative != (floating < 0)) {
+        return (floating < 0) <=> integer.negative;
+    }
+    auto const magnitude{std::abs(floating)};
+    auto order{std::strong_ordering::less};
+    if (magnitude < 0x1p64) {
+        order = integer.magnitude <=> static_cast<std::uint64_t>(magnitude);
+        if (order == 0 && std::trunc(magnitude) != magnitude) {
+            order = std::strong_ordering::less;
+        }
+    }
+    return integer.negative ? 0 <=> order : order;
+}
+
+static auto bound_exceeds(S7Bound minimum, S7Bound maximum) -> bool {
+    if (minimum.kind == BoundKind::integer) {
+        return maximum.kind == BoundKind::integer
+                 ? minimum.integer > maximum.integer
+                 : compare_integer_to_float(minimum.integer, maximum.floating) > 0;
+    }
+    return maximum.kind == BoundKind::floating
+             ? minimum.floating > maximum.floating
+             : compare_integer_to_float(maximum.integer, minimum.floating) < 0;
+}
+
 auto SchemaParser::parse_record_member(Declarations& declarations, sexpr::FormId const form)
     -> ChildOccurrenceId {
     Fields const fields{parser_, form, "member", 2};
@@ -1015,7 +1082,7 @@ auto SchemaParser::parse_record_member(Declarations& declarations, sexpr::FormId
             ? std::nullopt
             : std::optional<std::uint64_t>{unsigned_integer(*count, "record member count")};
     records.relationship[record_index] = relationship;
-    records.initializer[record_index] = optional_text_id(fields, P::initializer);
+    records.initializer[record_index] = parse_initializer(declarations, fields, P::initializer);
     records.tag[record_index] = optional_identifier(fields, P::tag);
     records.case_label[record_index] = optional_identifier(fields, P::case_);
     if (auto const key{fields.optional(P::enum_accessor)}) {
@@ -1048,7 +1115,8 @@ auto SchemaParser::parse_record_member(Declarations& declarations, sexpr::FormId
         records.member_visibility[record_index] = MemberVisibility::inline_members;
     }
 
-    s7.default_expression = optional_text_id(fields, P::s7_default).value_or(StringId{});
+    s7.default_expression =
+        parse_initializer(declarations, fields, P::s7_default).value_or(SchemaInitializer{});
     s7.name = optional_text_id(fields, P::s7_name);
     s7.flags.set_exclude(boolean_or(fields, P::s7_exclude));
     s7.flags.set_required(boolean_or(fields, P::required));
@@ -1057,49 +1125,29 @@ auto SchemaParser::parse_record_member(Declarations& declarations, sexpr::FormId
     s7.flags.set_nonnegative(boolean_or(fields, P::nonnegative));
     s7.flags.set_finite(boolean_or(fields, P::finite));
     s7.flags.set_nonempty(boolean_or(fields, P::nonempty));
-    auto const bound = [&](SchemaProperty key, StringId& output) -> std::optional<sexpr::ValueId> {
-        auto form_id = fields.optional(to_serialized_string(key));
-        if (!form_id) {
-            return std::nullopt;
+    auto bound = [&](SchemaProperty key) -> S7Bound {
+        auto const operand{fields.optional(key)};
+        if (!operand) {
+            return {};
         }
-        auto id = evaluator_.evaluate(*form_id);
-        switch (evaluator_.kind(id)) {
-            case sexpr::ValueKind::integer: {
-                auto integer = evaluator_.integer(id);
-                if (integer.negative && !packed_integer_as_signed(integer)) {
-                    parser_.fail(syntax_.span(*form_id),
-                                 "S7 integer bound is below the signed 64-bit range");
-                }
-                output = declarations.strings().intern(evaluator_.spelling(id));
-                break;
-            }
-            case sexpr::ValueKind::floating:
-                output =
-                    declarations.strings().intern(std::format("{:.17e}", evaluator_.floating(id)));
-                break;
-            case sexpr::ValueKind::syntax:
-                parser_.fail(syntax_.span(*form_id), "expected a numeric bound");
+        auto const id{evaluator_.evaluate(*operand)};
+        if (evaluator_.is_floating(id)) {
+            return {.kind = BoundKind::floating, .floating = evaluator_.floating(id)};
         }
-        return id;
+        if (evaluator_.kind(id) != sexpr::ValueKind::integer) {
+            parser_.fail(*operand, "expected a numeric bound");
+        }
+        auto const integer{evaluator_.integer(id)};
+        if (integer.negative && !packed_integer_as_signed(integer)) {
+            parser_.fail(*operand, "S7 integer bound is below the signed 64-bit range");
+        }
+        return {.kind = BoundKind::integer, .integer = integer};
     };
-    auto minimum = bound(P::minimum, s7.minimum);
-    auto maximum = bound(P::maximum, s7.maximum);
-    if (minimum && maximum) {
-        auto integer_bounds = evaluator_.kind(*minimum) == sexpr::ValueKind::integer &&
-                              evaluator_.kind(*maximum) == sexpr::ValueKind::integer;
-        auto numeric_bound = [&](sexpr::ValueId id) {
-            if (evaluator_.kind(id) == sexpr::ValueKind::floating) {
-                return evaluator_.floating(id);
-            }
-            auto integer = evaluator_.integer(id);
-            auto magnitude = static_cast<double>(integer.magnitude);
-            return integer.negative ? -magnitude : magnitude;
-        };
-        auto reversed = integer_bounds ? evaluator_.integer(*minimum) > evaluator_.integer(*maximum)
-                                       : numeric_bound(*minimum) > numeric_bound(*maximum);
-        if (reversed) {
-            parser_.fail(form, "S7 field minimum exceeds maximum");
-        }
+    s7.minimum = bound(P::minimum);
+    s7.maximum = bound(P::maximum);
+    if (s7.minimum.kind != BoundKind::absent && s7.maximum.kind != BoundKind::absent &&
+        bound_exceeds(s7.minimum, s7.maximum)) {
+        parser_.fail(form, "S7 field minimum exceeds maximum");
     }
 
     return record_id;
@@ -1531,7 +1579,7 @@ auto SchemaParser::parse_fixed_point(Declarations& declarations, sexpr::FormId c
         auto endpoint = [&](SchemaProperty key) -> double {
             auto const operand{form_fields.required(key)};
             auto const id{evaluator_.evaluate(operand)};
-            if (evaluator_.kind(id) == sexpr::ValueKind::floating) {
+            if (evaluator_.is_floating(id)) {
                 return evaluator_.floating(id);
             }
             if (evaluator_.kind(id) != sexpr::ValueKind::integer) {

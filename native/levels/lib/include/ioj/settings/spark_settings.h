@@ -25,11 +25,11 @@ struct SparkRendererSettings {
     bool operator==(SparkRendererSettings const&) const = default;
 
     std::int32_t capacity{100000};
-    float maximum_draw_distance{200000.f};
+    float maximum_draw_distance{2e+05f};
     Vector3f acceleration{0.f, 0.f, -980.f};
     float minimum_thickness_pixels{0.75f};
-    float maximum_thickness_pixels{12.f};
-    float maximum_length_pixels{128.f};
+    float maximum_thickness_pixels{12.0f};
+    float maximum_length_pixels{128.0f};
 };
 
 struct SparkBurstStyle {
@@ -49,8 +49,8 @@ struct SparkBurstStyle {
     SparkScalarRange speed{3000.f, 10000.f};
     SparkScalarRange lifetime{0.08f, 0.25f};
     SparkScalarRange size{4.f, 12.f};
-    float intensity{20.f};
-    float spread_angle_degrees{90.f};
+    float intensity{20.0f};
+    float spread_angle_degrees{90.0f};
     float streak_time{0.025f};
 };
 } // namespace ioj::presentation

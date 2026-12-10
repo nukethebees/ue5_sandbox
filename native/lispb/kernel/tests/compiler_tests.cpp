@@ -449,18 +449,15 @@ TEST(KernelRenderer, NormalizesAndTypesFiniteDecimalLiterals) {
         std::string_view literal;
         std::string_view normalized;
     };
-    constexpr DecimalCase cases[]{{"0", "0.0"},
-                                  {"-12", "-12.0"},
-                                  {"+2", "2.0"},
-                                  {".25", "0.25"},
-                                  {"1.", "1.0"},
-                                  {"1e-4", "1e-04"}};
+    constexpr DecimalCase cases[]{{"0", "static_cast<float>(0ULL)"},
+                                  {"-12", "-static_cast<float>(12ULL)"},
+                                  {"+2", "static_cast<float>(2ULL)"},
+                                  {".25", "static_cast<float>(0.25)"},
+                                  {"1.", "static_cast<float>(1.0)"},
+                                  {"1e-4", "static_cast<float>(1e-04)"}};
     for (auto const& [literal, normalized] : cases) {
         auto const files{render_source(literal_source("float", literal))};
-        EXPECT_TRUE(
-            files[1].content.contains("static_cast<float>(" + std::string{normalized} + ")"))
-            << literal << '\n'
-            << files[1].content;
+        EXPECT_TRUE(files[1].content.contains(normalized)) << literal << '\n' << files[1].content;
     }
 }
 

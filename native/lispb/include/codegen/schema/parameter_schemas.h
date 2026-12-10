@@ -1,6 +1,6 @@
 #pragma once
-
 #include <codegen/schema/indices.h>
+#include <codegen/schema/schema_initializer.h>
 #include <lispb/indexed_column.h>
 #include <lispb/indices.h>
 
@@ -19,7 +19,7 @@ struct ParameterSchemas {
 
     Column<TypeRefId> type;
     Column<StringId> name;
-    Column<std::optional<StringId>> default_value;
+    Column<std::optional<SchemaInitializer>> default_value;
     Column<bool> is_pack;
 };
 

@@ -12,7 +12,7 @@
 namespace lispb::codegen::sexpr {
 class Evaluator;
 using ValueId = Index<Evaluator>;
-enum class ValueKind : std::uint8_t { integer, floating, syntax };
+enum class ValueKind : std::uint8_t { integer, single, floating, boolean, string, syntax };
 
 struct Binding {
     StringId name;
@@ -47,13 +47,19 @@ class Evaluator {
     auto lookup(SourceFileId file, StringId name) const -> std::optional<BindingId>;
     auto binding(BindingId id) const -> FileBinding const& { return definitions_[id.value]; }
     auto resolve(BindingId id) -> ValueId;
-    auto expand_target(FormId form) -> FormId;
+    auto embedded_value(FormId form) const -> std::optional<ValueId>;
     auto evaluate(FormId form, EvaluationScope const& scope = {}) -> ValueId;
     auto syntax_value(FormId form) -> ValueId;
     auto kind(ValueId id) const -> ValueKind { return kinds_[id.value]; }
     auto origin(ValueId id) const -> FormId { return origins_[id.value]; }
     auto integer(ValueId id) const -> SignedMagnitude;
+    auto is_floating(ValueId id) const -> bool {
+        return kind(id) == ValueKind::single || kind(id) == ValueKind::floating;
+    }
+    auto single(ValueId id) const -> float;
     auto floating(ValueId id) const -> double;
+    auto boolean(ValueId id) const -> bool;
+    auto string(ValueId id) const -> StringId;
     auto quoted(ValueId id) const -> FormId;
     auto integer(FormId form, std::string_view purpose) -> SignedMagnitude;
     auto spelling(ValueId id) const -> std::string;
@@ -65,13 +71,17 @@ class Evaluator {
     [[noreturn]] void fail(FormId form, std::string_view message) const;
     Syntax& syntax_;
     unsigned macro_depth_{};
+    std::map<TokenId, ValueId> embedded_;
     std::vector<FileBinding> definitions_;
     std::vector<std::map<StringId, BindingId>> scopes_;
     std::vector<ValueKind> kinds_;
     std::vector<FormId> origins_;
     std::vector<std::size_t> indices_;
     std::vector<SignedMagnitude> integers_;
+    std::vector<float> singles_;
     std::vector<double> floats_;
+    std::vector<std::uint8_t> booleans_;
+    std::vector<StringId> strings_;
     std::vector<FormId> forms_;
 };
 }

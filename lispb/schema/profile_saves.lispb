@@ -1,5 +1,7 @@
-(defmacro profile-record (name tag &rest body)
-  `(record ,name
+(defmacro profile-record
+  (name tag &rest body)
+  `(record
+    ,name
     :comparison equality
     :generate-s7-reader true
     :generate-s7-writer true
@@ -12,13 +14,14 @@
   :header-include "ioj/profiles/score_record.h"
   :namespace ioj::profiles
   (profile-record ScoreRecord "score"
-    (member date @profile_timestamp :initializer "")
+    (member date @profile_timestamp :initializer #cpp{}cpp#)
     (member level_name @nonempty_string :required true)
-    (member team ioj::Team :initializer "ioj::Team::White")
-    (member outcome ioj::LevelOutcome :initializer "ioj::LevelOutcome::Defeat")
-    (member end_reason ioj::sim::RunEndReason :initializer "ioj::sim::RunEndReason::LevelCompleted")
-    (member kills @kill_count :initializer "")
-    (member time_seconds @settings_nonnegative_float :initializer "")))
+    (member team ioj::Team :initializer #cpp{ioj::Team::White}cpp#)
+    (member outcome ioj::LevelOutcome :initializer #cpp{ioj::LevelOutcome::Defeat}cpp#)
+    (member end_reason ioj::sim::RunEndReason
+      :initializer #cpp{ioj::sim::RunEndReason::LevelCompleted}cpp#)
+    (member kills @kill_count :initializer #cpp{}cpp#)
+    (member time_seconds @settings_nonnegative_float :initializer #cpp{}cpp#)))
 
 (schema profile_metadata
   :header "native/profiles/lib/include/ioj/profiles/profile_metadata.h"
@@ -27,7 +30,7 @@
   (profile-record ProfileMetadata "profile-metadata"
     (member profile_id @nonempty_string :required true)
     (member display_name @nonempty_string :required true)
-    (member created_at @profile_timestamp :initializer "")))
+    (member created_at @profile_timestamp :initializer #cpp{}cpp#)))
 
 (schema profile_snapshot
   :header "native/profiles/lib/include/ioj/profiles/profile_snapshot.h"
@@ -37,9 +40,9 @@
   (profile-record ProfileSnapshot "profile"
     :s7-reader-includes ("ioj/profiles/score_record_reader.h")
     :s7-writer-includes ("ioj/profiles/score_record_writer.h")
-    (member version std::uint32_t :initializer "ioj::profiles::save_version")
+    (member version std::uint32_t :initializer #cpp{ioj::profiles::save_version}cpp#)
     (member metadata ioj::profiles::ProfileMetadata :required true)
-    (member score_records @profile_score_records :initializer "")))
+    (member score_records @profile_score_records :initializer #cpp{}cpp#)))
 
 (schema profile_selection
   :header "native/profiles/lib/include/ioj/profiles/profile_selection.h"
@@ -47,7 +50,7 @@
   :namespace ioj::profiles
   :prelude ("#include <ioj/profiles/save_version.h>")
   (profile-record ProfileSelection "selection"
-    (member version std::uint32_t :initializer "ioj::profiles::save_version")
+    (member version std::uint32_t :initializer #cpp{ioj::profiles::save_version}cpp#)
     (member active_profile_id @nonempty_string :required true)))
 
 (export score_record profile_metadata profile_snapshot profile_selection)

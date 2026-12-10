@@ -49,11 +49,6 @@ using lispb::codegen::sexpr::FormId;
 using lispb::codegen::sexpr::SourceSpan;
 using lispb::codegen::sexpr::TokenKind;
 
-struct DecimalLiteral {
-    std::string spelling;
-    double value;
-};
-
 #ifdef IOJ_NATIVE_POLICY_ACTIVE
 #pragma clang diagnostic push
 #pragma clang diagnostic ignored "-Wioj-optional-member"
@@ -67,86 +62,21 @@ struct VariantShape {
 #pragma clang diagnostic pop
 #endif
 
-auto parse_decimal_literal(std::string_view const source) -> std::optional<DecimalLiteral> {
-    if (source.empty()) {
-        return std::nullopt;
-    }
-
-    std::size_t index{};
-    if (source[index] == '+' || source[index] == '-') {
-        ++index;
-        if (index == source.size()) {
+auto parse_decimal_literal(std::string_view source) -> std::optional<double> {
+    if (source.starts_with('+')) {
+        source.remove_prefix(1);
+        if (source.starts_with('-')) {
             return std::nullopt;
         }
-    }
-
-    auto const integer_start{index};
-    while (index < source.size() && std::isdigit(static_cast<unsigned char>(source[index])) != 0) {
-        ++index;
-    }
-    auto const integer_digits{index - integer_start};
-
-    bool has_decimal_point{};
-    if (index < source.size() && source[index] == '.') {
-        has_decimal_point = true;
-        ++index;
-        auto const fraction_start{index};
-        while (index < source.size() &&
-               std::isdigit(static_cast<unsigned char>(source[index])) != 0) {
-            ++index;
-        }
-        if (integer_digits == 0 && index == fraction_start) {
-            return std::nullopt;
-        }
-    } else if (integer_digits == 0) {
-        return std::nullopt;
-    }
-
-    bool has_exponent{};
-    if (index < source.size() && (source[index] == 'e' || source[index] == 'E')) {
-        has_exponent = true;
-        ++index;
-        if (index < source.size() && (source[index] == '+' || source[index] == '-')) {
-            ++index;
-        }
-        auto const exponent_start{index};
-        while (index < source.size() &&
-               std::isdigit(static_cast<unsigned char>(source[index])) != 0) {
-            ++index;
-        }
-        if (index == exponent_start) {
-            return std::nullopt;
-        }
-    }
-    if (index != source.size()) {
-        return std::nullopt;
-    }
-    if (!has_decimal_point && !has_exponent && integer_digits > 1 && source[integer_start] == '0') {
-        return std::nullopt;
-    }
-
-    std::string spelling{source};
-    if (spelling.front() == '+') {
-        spelling.erase(spelling.begin());
-    }
-    auto const sign_offset{spelling.front() == '-' ? std::size_t{1} : std::size_t{0}};
-    if (spelling[sign_offset] == '.') {
-        spelling.insert(sign_offset, 1, '0');
-    }
-    auto const decimal_point{spelling.find('.')};
-    if (decimal_point != std::string::npos &&
-        (decimal_point + 1 == spelling.size() || spelling[decimal_point + 1] == 'e' ||
-         spelling[decimal_point + 1] == 'E')) {
-        spelling.insert(decimal_point + 1, 1, '0');
     }
 
     double value{};
-    auto const [end, error]{std::from_chars(
-        spelling.data(), spelling.data() + spelling.size(), value, std::chars_format::general)};
-    if (error != std::errc{} || end != spelling.data() + spelling.size() || !std::isfinite(value)) {
+    auto const end{source.data() + source.size()};
+    auto const [position, error]{std::from_chars(source.data(), end, value)};
+    if (error != std::errc{} || position != end || !std::isfinite(value)) {
         return std::nullopt;
     }
-    return DecimalLiteral{std::move(spelling), value};
+    return value;
 }
 
 class Parser {
@@ -304,6 +234,17 @@ class Parser {
                           OperationId const owner,
                           std::vector<bool>& used_operands) const -> ExpressionId {
         auto& expressions{document_.expressions};
+        auto& evaluator{syntax_.evaluator()};
+        if (auto const value{evaluator.embedded_value(form)}) {
+            using lispb::codegen::sexpr::ValueKind;
+            if (evaluator.kind(*value) == ValueKind::integer) {
+                return expressions.literal(evaluator.integer(*value), syntax_.span(form));
+            }
+            if (!evaluator.is_floating(*value)) {
+                fail(syntax_.span(form), "expected numeric kernel literal");
+            }
+            return expressions.literal(evaluator.floating(*value), syntax_.span(form));
+        }
         if (!syntax_.is_list(form)) {
             auto const value{atom(form, "expected operand reference or numeric literal")};
             if (is_identifier(value)) {
@@ -320,16 +261,35 @@ class Parser {
                 used_operands[index] = true;
                 return expressions.reference(*found, syntax_.token_span(form));
             }
+            if (value.find_first_of(".eE") == std::string_view::npos) {
+                std::string_view digits{value};
+                auto const negative{digits.starts_with('-')};
+                if (negative || digits.starts_with('+')) {
+                    digits.remove_prefix(1);
+                }
+                std::uint64_t magnitude{};
+                auto const [end, error]{
+                    std::from_chars(digits.data(), digits.data() + digits.size(), magnitude)};
+                if (digits.empty() || (digits.size() > 1 && digits.front() == '0') ||
+                    error != std::errc{} || end != digits.data() + digits.size()) {
+                    fail(syntax_.span(form), "expected a finite decimal literal");
+                }
+                return expressions.literal(lispb::SignedMagnitude::from_parts(negative, magnitude),
+                                           syntax_.span(form));
+            }
+
+            if (value.ends_with('f') && value.contains('.')) {
+                return expressions.literal(
+                    static_cast<double>(evaluator.single(evaluator.evaluate(form))),
+                    syntax_.span(form));
+            }
             auto const literal{parse_decimal_literal(value)};
             if (!literal) {
                 fail(syntax_.token_span(form),
                      std::format("expected operand reference or finite decimal literal, got '{}'",
                                  value));
             }
-            auto const spelling{literal->spelling == syntax_.text(form)
-                                    ? syntax_.text_id(form)
-                                    : syntax_.strings().intern(literal->spelling)};
-            return expressions.literal(spelling, literal->value, syntax_.token_span(form));
+            return expressions.literal(*literal, syntax_.token_span(form));
         }
 
         auto const operation{head(form, "expression")};
@@ -358,8 +318,28 @@ class Parser {
     void parse_operation_expression(OperationId const operation,
                                     lispb::codegen::sexpr::FormId const form) const {
         std::vector<bool> used_operands(document_.operations.operands(operation).size());
-        document_.operations.expression(operation) =
-            parse_expression(syntax_.evaluator().expand_target(form), operation, used_operands);
+        auto& evaluator{syntax_.evaluator()};
+        auto const id{evaluator.evaluate(form)};
+        using lispb::codegen::sexpr::ValueKind;
+        auto& expression{document_.operations.expression(operation)};
+        switch (evaluator.kind(id)) {
+            case ValueKind::syntax:
+                expression = parse_expression(evaluator.quoted(id), operation, used_operands);
+                break;
+            case ValueKind::integer: {
+                auto const integer{evaluator.integer(id)};
+                expression = document_.expressions.literal(integer, syntax_.span(form));
+                break;
+            }
+            case ValueKind::single:
+            case ValueKind::floating:
+                expression =
+                    document_.expressions.literal(evaluator.floating(id), syntax_.span(form));
+                break;
+            case ValueKind::boolean:
+            case ValueKind::string:
+                fail(syntax_.span(form), "expected numeric value or quoted kernel expression");
+        }
         auto const count{document_.operations.operands(operation).size()};
         for (std::size_t index{}; index < count; ++index) {
             if (!used_operands[index]) {
@@ -624,6 +604,19 @@ class Parser {
                  std::format("constant is not supported by integral concrete type '{}'",
                              to_serialized_string(type)));
         }
+        if (expression.kind() == ExpressionKind::integer) {
+            auto const integer{document_.expressions.integer(expression)};
+            if ((type == ScalarType::int32 &&
+                 (integer < std::numeric_limits<std::int32_t>::min() ||
+                  integer > std::numeric_limits<std::int32_t>::max())) ||
+                (type == ScalarType::uint32 &&
+                 (integer.negative || integer > std::numeric_limits<std::uint32_t>::max()))) {
+                fail(document_.expressions.span(expression),
+                     std::format("literal '{}' is not representable as {}",
+                                 lispb::to_string(integer),
+                                 to_serialized_string(type)));
+            }
+        }
         if (expression.kind() == ExpressionKind::literal) {
             auto const value{document_.expressions.number(expression)};
             if (type == ScalarType::int32) {
@@ -631,15 +624,13 @@ class Parser {
                     value < static_cast<double>(std::numeric_limits<std::int32_t>::min()) ||
                     value > static_cast<double>(std::numeric_limits<std::int32_t>::max())) {
                     fail(document_.expressions.span(expression),
-                         std::format("literal '{}' is not representable as int32",
-                                     document_.expressions.literal(expression)));
+                         std::format("literal '{}' is not representable as int32", value));
                 }
             } else if (type == ScalarType::uint32) {
                 if (std::trunc(value) != value || value < 0.0 ||
                     value > static_cast<double>(std::numeric_limits<std::uint32_t>::max())) {
                     fail(document_.expressions.span(expression),
-                         std::format("literal '{}' is not representable as uint32",
-                                     document_.expressions.literal(expression)));
+                         std::format("literal '{}' is not representable as uint32", value));
                 }
             } else if (type == ScalarType::float32) {
                 auto const magnitude{std::abs(value)};
@@ -647,8 +638,7 @@ class Parser {
                     (magnitude != 0.0 &&
                      magnitude < static_cast<double>(std::numeric_limits<float>::denorm_min()))) {
                     fail(document_.expressions.span(expression),
-                         std::format("literal '{}' is not representable as float",
-                                     document_.expressions.literal(expression)));
+                         std::format("literal '{}' is not representable as float", value));
                 }
             }
         }

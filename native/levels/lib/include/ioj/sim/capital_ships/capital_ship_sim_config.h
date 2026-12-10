@@ -15,7 +15,7 @@ struct CapitalShipSimConfig {
 
     bool operator==(CapitalShipSimConfig const&) const = default;
 
-    float spawn_delay{5.f};
+    float spawn_delay{5.0f};
     settings::PositiveHealth max_health{Health{5000}};
 };
 } // namespace ioj::sim

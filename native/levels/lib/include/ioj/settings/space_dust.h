@@ -70,15 +70,15 @@ struct Tuning {
     std::int32_t particle_count{96};
     std::uint32_t random_seed{1337};
     Vector3f volume_dimensions{16000.f, 12000.f, 8000.f};
-    float particle_size{8.f};
+    float particle_size{8.0f};
     float brightness{0.35f};
     SrgbColour colour{234, 243, 255};
-    float minimum_visible_speed{100.f};
-    float full_visible_speed{2000.f};
+    float minimum_visible_speed{100.0f};
+    float full_visible_speed{2000.0f};
     float streak_seconds{0.0125f};
     float minimum_motion_pixels{0.75f};
-    float full_motion_pixels{4.f};
-    float maximum_streak_pixels{24.f};
+    float full_motion_pixels{4.0f};
+    float maximum_streak_pixels{24.0f};
     float volume_edge_fade_fraction{0.15f};
 };
 } // namespace ioj::space_dust

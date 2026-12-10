@@ -2,7 +2,7 @@
   :header "native/ismc/lib/include/ioj/ismc/quat32.h"
   :header-include "ioj/ismc/quat32.h"
   :namespace ioj::ismc
-  (record Quat32 (member bits std::uint32_t :initializer "") (projections (cpp))))
+  (record Quat32 (member bits std::uint32_t :initializer #cpp{}cpp#) (projections (cpp))))
 
 (schema sandbox_ismc_render
   :header "native/ismc/lib/include/ioj/ismc/render.h"
@@ -10,8 +10,8 @@
   :namespace ioj::ismc
   ; 16-byte GPU ABI: float XYZ followed by quat32.
   (record PackedTransform
-    (member position @native_vector_3f :initializer "")
-    (member rotation ioj::ismc::Quat32 :initializer "")
+    (member position @native_vector_3f :initializer #cpp{}cpp#)
+    (member rotation ioj::ismc::Quat32 :initializer #cpp{}cpp#)
     (projections (cpp))))
 
 (export sandbox_ismc_quat32 sandbox_ismc_render)

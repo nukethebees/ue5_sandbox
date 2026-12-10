@@ -80,12 +80,13 @@ class FacadeLowering : public CppIRBuilder {
                     type = decorate_type(type, "", "...");
                 }
                 auto const name{parameter_schemas.name[parameter_row]};
-                parameters.push_back(parameter(
-                    type,
-                    name,
-                    parameter_schemas.default_value[parameter_row]
-                        ? authored_fragment(*parameter_schemas.default_value[parameter_row])
-                        : Syntax{}));
+                parameters.push_back(
+                    parameter(type,
+                              name,
+                              parameter_schemas.default_value[parameter_row]
+                                  ? lower_initializer(
+                                        ctx, *parameter_schemas.default_value[parameter_row], type)
+                                  : Syntax{}));
                 auto argument{named(name)};
                 if (forwarding) {
                     argument = template_call(type_reference(std_types().forward),

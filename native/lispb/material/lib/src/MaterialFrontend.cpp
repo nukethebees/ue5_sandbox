@@ -63,26 +63,50 @@ using lispb::codegen::sexpr::FormId;
 using ParserSourceSpan = lispb::codegen::sexpr::SourceSpan;
 using lispb::codegen::sexpr::TokenKind;
 
-auto evaluated_number(lispb::codegen::sexpr::Syntax& syntax,
-                      FormId form,
-                      bool integer_field = false) -> std::optional<double> {
-    auto& evaluator = syntax.evaluator();
-    auto id = evaluator.evaluate(form);
-    if (integer_field) {
-        if (evaluator.kind(id) != lispb::codegen::sexpr::ValueKind::integer) {
-            return std::nullopt;
-        }
-        auto n = evaluator.integer(id);
-        return n.negative ? -static_cast<double>(n.magnitude) : static_cast<double>(n.magnitude);
+auto evaluated_index(lispb::codegen::sexpr::Syntax& syntax, FormId form)
+    -> std::optional<std::uint64_t> {
+    auto& evaluator{syntax.evaluator()};
+    auto const id{evaluator.evaluate(form)};
+    if (evaluator.kind(id) != lispb::codegen::sexpr::ValueKind::integer) {
+        return std::nullopt;
     }
-    if (evaluator.kind(id) != lispb::codegen::sexpr::ValueKind::floating) {
+    auto const value{evaluator.integer(id)};
+    if (value.negative) {
+        return std::nullopt;
+    }
+    return value.magnitude;
+}
+
+auto evaluated_number(lispb::codegen::sexpr::Syntax& syntax, FormId form) -> std::optional<double> {
+    auto& evaluator{syntax.evaluator()};
+    auto const id{evaluator.evaluate(form)};
+    if (!evaluator.is_floating(id)) {
         return std::nullopt;
     }
     return evaluator.floating(id);
 }
 auto parse_number(lispb::codegen::sexpr::Syntax& syntax, FormId form) -> std::optional<double> {
+    auto& evaluator{syntax.evaluator()};
+    if (auto const value{evaluator.embedded_value(form)}) {
+        using lispb::codegen::sexpr::ValueKind;
+        if (evaluator.is_floating(*value)) {
+            return evaluator.floating(*value);
+        }
+        if (evaluator.kind(*value) == ValueKind::integer) {
+            auto const integer{evaluator.integer(*value)};
+            auto const magnitude{static_cast<double>(integer.magnitude)};
+            return integer.negative ? -magnitude : magnitude;
+        }
+        return std::nullopt;
+    }
     if (syntax.kind(form) != TokenKind::atom) {
         return std::nullopt;
+    }
+    auto const text{syntax.text(form)};
+    if (!text.empty() && text.ends_with('f') && text.contains('.') &&
+        (text.front() == '+' || text.front() == '-' || text.front() == '.' ||
+         (text.front() >= '0' && text.front() <= '9'))) {
+        return evaluator.single(evaluator.evaluate(form));
     }
     double value{};
     auto const* const begin{syntax.text(form).data()};
@@ -517,7 +541,7 @@ class Analyzer {
                  std::format("binding shadowing is not allowed for '{}'", *name));
             return;
         }
-        auto const node{expression(syntax_.evaluator().expand_target(syntax_.child(form, 2)))};
+        auto const node{evaluated_expression(syntax_.child(form, 2))};
         if (!node) {
             return;
         }
@@ -538,12 +562,42 @@ class Analyzer {
             fail(syntax_.token_span(form), std::format("duplicate {} output", name));
             return;
         }
-        auto const node{expression(syntax_.evaluator().expand_target(syntax_.child(form, 1)))};
+        auto const node{evaluated_expression(syntax_.child(form, 1))};
         if (node) {
             material_.outputs.append(syntax_.identifier(syntax_.child(form, 0)),
                                      *node,
                                      material_span(syntax_.token_span(form)));
         }
+    }
+
+    auto evaluated_expression(FormId form) -> std::optional<NodeHandle> {
+        auto& evaluator{syntax_.evaluator()};
+        auto const id{evaluator.evaluate(form)};
+        using lispb::codegen::sexpr::ValueKind;
+        switch (evaluator.kind(id)) {
+            case ValueKind::syntax:
+                return expression(evaluator.quoted(id));
+            case ValueKind::integer: {
+                auto const number{evaluator.integer(id)};
+                auto const magnitude{static_cast<double>(number.magnitude)};
+                return material_.nodes.add_constant(
+                    ValueType::float1,
+                    material_span(syntax_.span(form)),
+                    {},
+                    std::array{number.negative ? -magnitude : magnitude});
+            }
+            case ValueKind::single:
+            case ValueKind::floating:
+                return material_.nodes.add_constant(ValueType::float1,
+                                                    material_span(syntax_.span(form)),
+                                                    {},
+                                                    std::array{evaluator.floating(id)});
+            case ValueKind::boolean:
+            case ValueKind::string:
+                fail(syntax_.span(form), "expected a numeric value or quoted material expression");
+                return std::nullopt;
+        }
+        std::unreachable();
     }
 
     auto expression(FormId const form) -> std::optional<NodeHandle> {
@@ -819,8 +873,8 @@ class Analyzer {
             fail(syntax_.token_span(form), "texcoord requires one index");
             return std::nullopt;
         }
-        auto const value{evaluated_number(syntax_, syntax_.children(form)[1], true)};
-        if (!value || *value < 0.0 || *value > 7.0 || std::floor(*value) != *value) {
+        auto const value{evaluated_index(syntax_, syntax_.children(form)[1])};
+        if (!value || *value > 7) {
             fail(syntax_.token_span(syntax_.children(form)[1]),
                  "texture-coordinate index must be an integer from 0 to 7");
             return std::nullopt;
@@ -1106,10 +1160,8 @@ class Analyzer {
             fail(syntax_.token_span(form), "per-instance-custom-data requires one index");
             return std::nullopt;
         }
-        auto const value{evaluated_number(syntax_, syntax_.children(form)[1], true)};
-        if (!value || *value < 0.0 ||
-            *value > static_cast<double>(std::numeric_limits<std::int32_t>::max()) ||
-            std::floor(*value) != *value) {
+        auto const value{evaluated_index(syntax_, syntax_.children(form)[1])};
+        if (!value || *value > std::numeric_limits<std::int32_t>::max()) {
             fail(syntax_.token_span(syntax_.children(form)[1]),
                  "per-instance custom-data index must be a non-negative integer");
             return std::nullopt;

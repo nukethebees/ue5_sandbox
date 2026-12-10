@@ -1,9 +1,9 @@
 #pragma once
-
 #include <codegen/schema/child_occurrence_kind.h>
 #include <codegen/schema/indices.h>
 #include <codegen/schema/packed_integer_value.h>
 #include <codegen/schema/s7_field_options.h>
+#include <codegen/schema/schema_initializer.h>
 #include <lispb/indexed_column.h>
 #include <lispb/indices.h>
 
@@ -38,7 +38,7 @@ struct ChildOccurrences {
     Column<std::optional<EnumAccessorKey>> enum_accessor;
     Column<std::optional<StringId>> tag;
     Column<std::optional<SemanticRelationId>> relationship;
-    Column<std::optional<StringId>> initializer;
+    Column<std::optional<SchemaInitializer>> initializer;
     Column<S7FieldOptions> s7;
     Column<std::optional<PackedIntegerValue>> default_value;
 };

@@ -98,8 +98,8 @@
   :header-include "ioj/world_aabb.h"
   :namespace ioj
   (s7-settings-record WorldAABB "world-aabb"
-    (member min @native_vector_3f :initializer "" :required true)
-    (member max @native_vector_3f :initializer "" :required true)))
+    (member min @native_vector_3f :initializer #cpp{}cpp# :required true)
+    (member max @native_vector_3f :initializer #cpp{}cpp# :required true)))
 
 (schema attack_distance_band
   :header "native/levels/lib/include/ioj/settings/attack_distance_band.h"
@@ -123,17 +123,17 @@
   :header-include "ioj/sim/lasers/laser_weapon_sim_config.h"
   :namespace ioj::sim
   (s7-settings-record LaserWeaponSimConfig "laser"
-    (member damage std::int32_t :initializer "5")
-    (member projectile_speed @settings_positive_float :initializer "10000.f")
-    (member max_distance @settings_positive_float :initializer "10000.f")
-    (member fire_cooldown @settings_nonnegative_float :initializer "0.33f")))
+    (member damage std::int32_t :initializer 5)
+    (member projectile_speed @settings_positive_float :initializer 10000.f)
+    (member max_distance @settings_positive_float :initializer 10000.f)
+    (member fire_cooldown @settings_nonnegative_float :initializer 0.33f)))
 
 (schema native_base_sim_config_laser_sim_config
   :header "native/levels/lib/include/ioj/sim/lasers/laser_sim_config.h"
   :header-include "ioj/sim/lasers/laser_sim_config.h"
   :namespace ioj::sim
   (s7-settings-record LaserSimConfig "laser-projectiles"
-    (member n_preallocated_instances @settings_nonnegative_int :initializer "5000")))
+    (member n_preallocated_instances @settings_nonnegative_int :initializer 5000)))
 
 (schema native_base_sim_config_overlap_response_config
   :header "native/levels/lib/include/ioj/sim/collision/overlap_response_config.h"
@@ -141,34 +141,38 @@
   :namespace ioj::sim
   (s7-settings-record OverlapResponseConfig "collision-grid"
     (member damage_per_overlap_detection @settings_positive_int :initializer 50)
-    (member level_size @native_vector_3f :initializer "2000000.f, 2000000.f, 100000.f" :finite true)
-    (member cell_size @native_vector_3f :initializer "5000.f, 5000.f, 20000.f" :finite true)))
+    (member level_size @native_vector_3f
+      :initializer #cpp{2000000.f, 2000000.f, 100000.f}cpp#
+      :finite true)
+    (member cell_size @native_vector_3f
+      :initializer #cpp{5000.f, 5000.f, 20000.f}cpp#
+      :finite true)))
 
 (schema native_base_sim_config_fighter_sim_config
   :header "native/levels/lib/include/ioj/sim/fighters/fighter_sim_config.h"
   :header-include "ioj/sim/fighters/fighter_sim_config.h"
   :namespace ioj::sim
   (s7-settings-record FighterSimConfig "fighters"
-    (member max_live_auto_spawned_fighters @settings_nonnegative_int :initializer "2000")
-    (member fire_point_distance float :initializer "" :s7-exclude true)
-    (member fire_dot_product_threshold @settings_dot_product :initializer "0.95f")
-    (member attack_distance_band ioj::settings::AttackDistanceBand :initializer "")
-    (member speed float :initializer "2000.f" :finite true)
-    (member turn_speed_unitless float :initializer "1.f" :finite true)
-    (member avoidance_clear_update_frequency @settings_positive_float :initializer "2.f")
-    (member avoidance_update_frequency @settings_positive_float :initializer "5.f")
-    (member avoidance_active_update_frequency @settings_positive_float :initializer "12.f")
-    (member avoidance_immediate_update_frequency @settings_positive_float :initializer "30.f")
-    (member avoidance_lookahead_time @settings_nonnegative_float :initializer "1.f")
-    (member avoidance_clearance_buffer @settings_nonnegative_float :initializer "100.f")
-    (member separation_radius @settings_positive_float :initializer "2000.f")
-    (member separation_strength @settings_nonnegative_float :initializer "1.f")
-    (member steering_memory_duration @settings_nonnegative_float :initializer "0.75f")
-    (member dense_traffic_neighbour_threshold @settings_neighbour_threshold :initializer "4")
-    (member laser ioj::sim::LaserWeaponSimConfig :initializer "")
-    (member health @settings_positive_health :initializer "Health{50}")
-    (member attack_retry_cooldown @settings_nonnegative_float :initializer "0.15f")
-    (member los_check_buffer float :initializer "100.f" :finite true)))
+    (member max_live_auto_spawned_fighters @settings_nonnegative_int :initializer 2000)
+    (member fire_point_distance float :initializer #cpp{}cpp# :s7-exclude true)
+    (member fire_dot_product_threshold @settings_dot_product :initializer 0.95f)
+    (member attack_distance_band ioj::settings::AttackDistanceBand :initializer #cpp{}cpp#)
+    (member speed float :initializer 2000.f :finite true)
+    (member turn_speed_unitless float :initializer 1.f :finite true)
+    (member avoidance_clear_update_frequency @settings_positive_float :initializer 2.f)
+    (member avoidance_update_frequency @settings_positive_float :initializer 5.f)
+    (member avoidance_active_update_frequency @settings_positive_float :initializer 12.f)
+    (member avoidance_immediate_update_frequency @settings_positive_float :initializer 30.f)
+    (member avoidance_lookahead_time @settings_nonnegative_float :initializer 1.f)
+    (member avoidance_clearance_buffer @settings_nonnegative_float :initializer 100.f)
+    (member separation_radius @settings_positive_float :initializer 2000.f)
+    (member separation_strength @settings_nonnegative_float :initializer 1.f)
+    (member steering_memory_duration @settings_nonnegative_float :initializer 0.75f)
+    (member dense_traffic_neighbour_threshold @settings_neighbour_threshold :initializer 4)
+    (member laser ioj::sim::LaserWeaponSimConfig :initializer #cpp{}cpp#)
+    (member health @settings_positive_health :initializer #cpp{Health{50}}cpp#)
+    (member attack_retry_cooldown @settings_nonnegative_float :initializer 0.15f)
+    (member los_check_buffer float :initializer 100.f :finite true)))
 
 (schema native_player_physical_movement_state
   :header "native/simulation/include/ioj/sim/player/physical_movement_state.h"
@@ -176,8 +180,8 @@
   :namespace ioj::sim::player
   (record PhysicalMovementState
     :generate-member-names true
-    (member transform @native_transform3d :initializer "")
-    (member velocity @native_vector3d :initializer "")
+    (member transform @native_transform3d :initializer #cpp{}cpp#)
+    (member velocity @native_vector3d :initializer #cpp{}cpp#)
     (projections (cpp))))
 
 (schema native_player_held_controls
@@ -197,10 +201,10 @@
   :namespace ioj::sim::player
   (record PlayerFlightIntent
     :generate-member-names true
-    (member pitch float :initializer "")
-    (member yaw float :initializer "")
-    (member accelerator float :initializer "")
-    (member held @native_player_held_controls/PlayerHeldControls :initializer "")
+    (member pitch float :initializer #cpp{}cpp#)
+    (member yaw float :initializer #cpp{}cpp#)
+    (member accelerator float :initializer #cpp{}cpp#)
+    (member held @native_player_held_controls/PlayerHeldControls :initializer #cpp{}cpp#)
     (projections (cpp))))
 
 (schema native_player_flight_controller_state
@@ -208,11 +212,11 @@
   :header-include "ioj/sim/player/flight_controller_state.h"
   :namespace ioj::sim::player
   (record FlightControllerState
-    (member speed_response @native_flight_response :initializer "")
-    (member brake_response @native_flight_response :initializer "")
-    (member roll_angle float :initializer "")
-    (member elapsed_since_spawn double :initializer "")
-    (member effective_action ioj::sim::player::BoostBrakeState :initializer "")
+    (member speed_response @native_flight_response :initializer #cpp{}cpp#)
+    (member brake_response @native_flight_response :initializer #cpp{}cpp#)
+    (member roll_angle float :initializer #cpp{}cpp#)
+    (member elapsed_since_spawn double :initializer #cpp{}cpp#)
+    (member effective_action ioj::sim::player::BoostBrakeState :initializer #cpp{}cpp#)
     (projections (cpp))))
 
 (schema native_player_player_resource_state
@@ -221,8 +225,8 @@
   :namespace ioj::sim::player
   (record PlayerResourceState
     :generate-member-names true
-    (member thrust_energy float :initializer "1.f")
-    (member thrust_change_rate float :initializer "")
+    (member thrust_energy float :initializer 1.f)
+    (member thrust_change_rate float :initializer #cpp{}cpp#)
     (projections (cpp))))
 
 (schema native_player_player_presentation_state
@@ -231,7 +235,7 @@
   :namespace ioj::sim::player
   (record PlayerPresentationState
     :generate-member-names true
-    (member body_transform @native_transform3d :initializer "")
+    (member body_transform @native_transform3d :initializer #cpp{}cpp#)
     (projections (cpp))))
 
 (schema native_player_player_simulation_state
@@ -239,10 +243,10 @@
   :header-include "ioj/sim/player/player_simulation_state.h"
   :namespace ioj::sim::player
   (record PlayerSimulationState
-    (member physical ioj::sim::player::PhysicalMovementState :initializer "")
-    (member controller ioj::sim::player::FlightControllerState :initializer "")
-    (member resources ioj::sim::player::PlayerResourceState :initializer "")
-    (member presentation ioj::sim::player::PlayerPresentationState :initializer "")
+    (member physical ioj::sim::player::PhysicalMovementState :initializer #cpp{}cpp#)
+    (member controller ioj::sim::player::FlightControllerState :initializer #cpp{}cpp#)
+    (member resources ioj::sim::player::PlayerResourceState :initializer #cpp{}cpp#)
+    (member presentation ioj::sim::player::PlayerPresentationState :initializer #cpp{}cpp#)
     (projections (cpp))))
 
 (schema native_laser_source
@@ -252,8 +256,8 @@
   (record LaserSource
     :comparison equality
     :comparison-noexcept true
-    (member team ioj::Team :initializer "Team::White")
-    (member type ioj::sim::EntityType :initializer "EntityType::Turret")
+    (member team ioj::Team :initializer #cpp{Team::White}cpp#)
+    (member type ioj::sim::EntityType :initializer #cpp{EntityType::Turret}cpp#)
     (projections (cpp))))
 
 (schema native_index_span
@@ -263,8 +267,8 @@
   (record IndexSpan
     :comparison three-way
     :comparison-noexcept true
-    (member offset std::uint32_t :initializer "0")
-    (member count std::uint32_t :initializer "0")
+    (member offset std::uint32_t :initializer 0)
+    (member count std::uint32_t :initializer 0)
     (function is_empty bool
       :const true
       :noexcept true
@@ -290,16 +294,16 @@
   :header-include "ioj/sim/fighters/navigation_counters.h"
   :namespace ioj::sim::fighters
   (record NavigationCounters
-    (member separating_fighter_count std::int32_t :initializer "")
-    (member avoiding_fighter_count std::int32_t :initializer "")
-    (member clear_risk_count std::int32_t :initializer "")
-    (member nearby_risk_count std::int32_t :initializer "")
-    (member active_risk_count std::int32_t :initializer "")
-    (member immediate_risk_count std::int32_t :initializer "")
-    (member separation_query_count std::int32_t :initializer "")
-    (member separation_candidate_count std::int32_t :initializer "")
-    (member dense_direction_selection_count std::int32_t :initializer "")
-    (member hard_trace_count std::int32_t :initializer "")
+    (member separating_fighter_count std::int32_t :initializer #cpp{}cpp#)
+    (member avoiding_fighter_count std::int32_t :initializer #cpp{}cpp#)
+    (member clear_risk_count std::int32_t :initializer #cpp{}cpp#)
+    (member nearby_risk_count std::int32_t :initializer #cpp{}cpp#)
+    (member active_risk_count std::int32_t :initializer #cpp{}cpp#)
+    (member immediate_risk_count std::int32_t :initializer #cpp{}cpp#)
+    (member separation_query_count std::int32_t :initializer #cpp{}cpp#)
+    (member separation_candidate_count std::int32_t :initializer #cpp{}cpp#)
+    (member dense_direction_selection_count std::int32_t :initializer #cpp{}cpp#)
+    (member hard_trace_count std::int32_t :initializer #cpp{}cpp#)
     (projections (cpp))))
 
 (schema native_player_input_kind

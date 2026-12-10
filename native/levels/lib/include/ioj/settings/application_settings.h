@@ -17,8 +17,8 @@ namespace ioj {
 struct ObserverSettings {
     bool operator==(ObserverSettings const&) const = default;
 
-    ioj::PositiveFinite<float> max_speed{500000.f};
-    ioj::PositiveFinite<float> speed_step{5000.f};
+    ioj::PositiveFinite<float> max_speed{5e+05f};
+    ioj::PositiveFinite<float> speed_step{5000.0f};
 };
 
 struct ApplicationFlags;

@@ -24,8 +24,8 @@ struct TurretSimConfig {
 
     bool operator==(TurretSimConfig const&) const = default;
 
-    float detection_radius{3000.f};
-    ioj::PositiveFinite<float> target_refresh_frequency{5.f};
+    float detection_radius{3000.0f};
+    ioj::PositiveFinite<float> target_refresh_frequency{5.0f};
     Vector3f fire_point_offset{};
     LaserWeaponSimConfig laser{};
     settings::PositiveHealth max_health{Health{20}};

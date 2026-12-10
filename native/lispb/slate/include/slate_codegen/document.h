@@ -38,7 +38,7 @@ struct Document {
     Functions functions;
     Declarations declarations;
     std::vector<ValueId> value_lists;
-    std::vector<lispb::StringId> margin_values;
+    std::vector<float> margin_values;
 
     [[nodiscard]] auto child_span(ChildId const child) const -> lispb::codegen::sexpr::SourceSpan;
 };

@@ -6,6 +6,8 @@ namespace slate_codegen::detail {
 enum class ValueKind : std::uint8_t {
     none,
     number,
+    integer,
+    single,
     boolean,
     text,
     localized_text,

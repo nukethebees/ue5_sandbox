@@ -11,6 +11,7 @@
 #include <codegen/ast/function_definition.h>
 #include <codegen/ast/node_list_builder.h>
 #include <codegen/schema/declarations.h>
+#include <codegen/schema/packed_integer_value.h>
 #include <codegen/schema/s7_field_options.h>
 #include <lispb/schema/record_fields.h>
 #include <lispb/schema/type_graph.h>
@@ -88,8 +89,9 @@ class RecordCodecLowering : public CppIRBuilder {
             if (options.flags.required() && !positional) {
                 required.push_back(literal(names.size()));
             }
-            if (options.default_expression.value &&
-                ctx.text(options.default_expression) == ":none") {
+            if (options.default_expression.kind == InitializerKind::target &&
+                ctx.text(ctx.declarations.initializers.texts[options.default_expression.index]) ==
+                    ":none") {
                 absent.push_back(literal(names.size()));
             }
             names.push_back(string_literal(key));
@@ -211,15 +213,14 @@ class RecordCodecLowering : public CppIRBuilder {
     /* **************************************** */
     // Construction helpers
     /* **************************************** */
-    auto bound_literal(LoweringContext& ctx, StringId const bound) -> Expr {
-        auto text{ctx.text(bound)};
-        if (text.contains('.')) {
-            return literal(std_types().f64, text);
+    auto bound_literal(S7Bound const bound) -> Expr {
+        if (bound.kind == BoundKind::floating) {
+            return literal(std_types().f64, std::format("{:.17e}", bound.floating));
         }
-        if (text.starts_with('-')) {
-            return literal(static_cast<std::int64_t>(std::stoll(text)));
+        if (bound.integer.negative) {
+            return literal(*packed_integer_as_signed(bound.integer));
         }
-        return literal(static_cast<std::uint64_t>(std::stoull(text)));
+        return literal(bound.integer.magnitude);
     }
     auto field_name(LoweringContext& ctx, ChildOccurrenceId const member) -> std::string {
         auto const& members{ctx.declarations.child_occurrences};
@@ -256,11 +257,11 @@ class RecordCodecLowering : public CppIRBuilder {
         if (options.flags.nonempty()) {
             constraint("nonempty");
         }
-        if (options.minimum.value != 0) {
-            checks.push_back(call(reference("minimum"), {bound_literal(ctx, options.minimum)}));
+        if (options.minimum.kind != BoundKind::absent) {
+            checks.push_back(call(reference("minimum"), {bound_literal(options.minimum)}));
         }
-        if (options.maximum.value != 0) {
-            checks.push_back(call(reference("maximum"), {bound_literal(ctx, options.maximum)}));
+        if (options.maximum.kind != BoundKind::absent) {
+            checks.push_back(call(reference("maximum"), {bound_literal(options.maximum)}));
         }
         return checks;
     }

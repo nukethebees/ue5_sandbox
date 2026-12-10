@@ -6,6 +6,7 @@
 
 #include <codegen/ast/cpp_types.h>
 #include <codegen/ast/indices.h>
+#include <codegen/fixed_width_integer_types.h>
 #include <codegen/path_utils.h>
 #include <codegen/schema/declaration_schema.h>
 #include <codegen/schema/declarations.h>
@@ -443,8 +444,14 @@ class Validator {
             type_names.push_back(std::string{
                 types.cpp_types.spelling(resolved_type(parameter_schemas.type[parameter]))});
             if (parameter_schemas.default_value[parameter].has_value()) {
-                require_non_blank_value(*parameter_schemas.default_value[parameter],
-                                        std::format("{} parameter '{}' default", ctx, name));
+                auto const initializer{*parameter_schemas.default_value[parameter]};
+                validate_initializer(initializer,
+                                     parameter_schemas.type[parameter],
+                                     std::format("{} parameter {}", ctx, name));
+                if (initializer.kind == InitializerKind::target) {
+                    require_non_blank_value(declarations_.initializers.texts[initializer.index],
+                                            std::format("{} parameter '{}' default", ctx, name));
+                }
                 has_default = true;
             } else if (has_default) {
                 throw std::invalid_argument{
@@ -620,6 +627,43 @@ class Validator {
 
         auto const sign_magnitude{std::uint64_t{1} << (storage.bit_width - 1)};
         return code.negative ? code.magnitude <= sign_magnitude : code.magnitude < sign_magnitude;
+    }
+
+    void validate_initializer(SchemaInitializer initializer,
+                              TypeRefId reference,
+                              std::string const& context) {
+        if (initializer.kind == InitializerKind::target) {
+            return;
+        }
+        auto const& types{manifest_.types.cpp_types};
+        auto const type{types.unqualified_type(resolved_type(reference))};
+        auto const integer{types.integer_type(type)};
+        auto const& values{declarations_.initializers};
+        auto const kind{initializer.kind};
+        if (type == types.std.bool_) {
+            if (kind != InitializerKind::boolean) {
+                throw std::invalid_argument{context + " requires a boolean initializer"};
+            }
+        } else if (integer.is_valid()) {
+            if (kind != InitializerKind::integer) {
+                throw std::invalid_argument{context + " requires an integer initializer"};
+            }
+            auto const number{values.integers[initializer.index]};
+            if (!enum_code_fits(number,
+                                {static_cast<std::uint32_t>(bit_count(integer.width())),
+                                 !integer.is_signed()})) {
+                throw std::invalid_argument{context + " integer initializer is out of range"};
+            }
+        } else if (type == types.std.f32 || type == types.std.f64) {
+            if (kind != InitializerKind::floating && kind != InitializerKind::single &&
+                kind != InitializerKind::integer) {
+                throw std::invalid_argument{context + " requires a numeric initializer"};
+            }
+            if (kind == InitializerKind::floating && type == types.std.f32 &&
+                std::abs(values.floats[initializer.index]) > std::numeric_limits<float>::max()) {
+                throw std::invalid_argument{context + " initializer exceeds float range"};
+            }
+        }
     }
 
     void validate_enum(lispb::codegen::DeclarationHandle const& schema, TypeRegistry const& types) {
@@ -1076,7 +1120,8 @@ class Validator {
                     std::format("{} :case is only valid on union alternatives", ctx)};
             }
             if (records.layout[record] == LayoutKind::packed &&
-                (members.s7[member].minimum.value != 0 || members.s7[member].maximum.value != 0)) {
+                (members.s7[member].minimum.kind != BoundKind::absent ||
+                 members.s7[member].maximum.kind != BoundKind::absent)) {
                 throw std::invalid_argument{
                     std::format("{} packed member bounds belong to its scalar definition", ctx)};
             }
@@ -1103,8 +1148,16 @@ class Validator {
             throw std::invalid_argument{"Record comparison-noexcept requires a comparison"};
         }
         for (auto const member : declarations_.items(records.members[record])) {
-            if (members.initializer[member] &&
-                view(*members.initializer[member]).find_first_of(";\r\n#") != std::string::npos) {
+            auto const initializer{members.initializer[member]};
+            if (initializer) {
+                validate_initializer(
+                    *initializer,
+                    members.type[member],
+                    std::format("{} member {}", record_context, text(members.name[member])));
+            }
+            if (initializer && initializer->kind == InitializerKind::target &&
+                view(declarations_.initializers.texts[initializer->index])
+                        .find_first_of(";\r\n#") != std::string::npos) {
                 throw std::invalid_argument{
                     "Record initializer must be a brace initializer expression list"};
             }
@@ -1160,7 +1213,7 @@ class Validator {
                                            text(declarations_.unions.name[schema])));
             validate_type(declarations_.child_occurrences.type[alternative], ctx);
             auto const& s7{declarations_.child_occurrences.s7[alternative]};
-            if (s7.minimum.value != 0 || s7.maximum.value != 0) {
+            if (s7.minimum.kind != BoundKind::absent || s7.maximum.kind != BoundKind::absent) {
                 throw std::invalid_argument{std::format(
                     "{} union alternative bounds belong to its scalar definition", ctx)};
             }

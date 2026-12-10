@@ -98,7 +98,7 @@ class FunctionLowering : public CppIRBuilder {
             parameters.push_back(
                 parameter(type,
                           parameter_schemas.name[parameter_id],
-                          default_value ? authored_fragment(*default_value) : Syntax{}));
+                          default_value ? lower_initializer(ctx, *default_value, type) : Syntax{}));
         }
         std::vector<TypeDependencyId> dependencies;
         for (auto const key : decls.items(functions.dependencies[schema])) {
@@ -144,6 +144,45 @@ class FunctionLowering : public CppIRBuilder {
 };
 
 } // namespace
+
+auto lower_initializer(LoweringContext& ctx, SchemaInitializer initializer, CppTypeId destination)
+    -> Syntax {
+    auto& ir{ctx.ir};
+    auto const& values{ctx.declarations.initializers};
+    auto const index{initializer.index};
+    switch (initializer.kind) {
+        case InitializerKind::absent:
+            std::unreachable();
+        case InitializerKind::integer: {
+            auto const integer{values.integers[index]};
+            if (integer.negative) {
+                auto const value{packed_integer_as_signed(integer)};
+                if (!value) {
+                    throw std::invalid_argument{"C++ initializer is below INT64_MIN"};
+                }
+                return ir.literal(*value);
+            }
+            if (integer.magnitude <= std::numeric_limits<int>::max()) {
+                return ir.literal(static_cast<int>(integer.magnitude));
+            }
+            return ir.literal(integer.magnitude);
+        }
+        case InitializerKind::single:
+            return ir.literal(values.singles[index]);
+        case InitializerKind::floating:
+            if (ir.types.spelling(destination) == "float") {
+                return ir.literal(static_cast<float>(values.floats[index]));
+            }
+            return ir.literal(values.floats[index]);
+        case InitializerKind::boolean:
+            return ir.literal(index != 0);
+        case InitializerKind::string:
+            return ir.string_literal(values.texts[index]);
+        case InitializerKind::target:
+            return ir.authored_fragment(values.texts[index]);
+    }
+    std::unreachable();
+}
 
 auto lower_member_type(LoweringContext& ctx, ChildOccurrenceId member) -> CppTypeId {
     return FunctionLowering{ctx.ir}.lower_member_type(ctx, member);

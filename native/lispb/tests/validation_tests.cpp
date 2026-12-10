@@ -1727,15 +1727,19 @@ TEST(Validation, RejectsNonTrailingCustomSoaDefaultArguments) {
                 functions_schemas.return_type[new_functions] = make_test_type_ref(ctx, "void");
                 functions_schemas.parameters[new_functions] =
                     declarations.range<lispb::codegen::ParameterId>(
-                        {append_test_row(parameters_schemas,
-                                         [&](auto const new_parameters) {
-                                             parameters_schemas.type[new_parameters] =
-                                                 make_test_type_ref(ctx, "int32");
-                                             parameters_schemas.name[new_parameters] =
-                                                 strings.intern("first");
-                                             parameters_schemas.default_value[new_parameters] =
-                                                 strings.intern("0");
-                                         }),
+                        {append_test_row(
+                             parameters_schemas,
+                             [&](auto const new_parameters) {
+                                 parameters_schemas.type[new_parameters] =
+                                     make_test_type_ref(ctx, "int32");
+                                 parameters_schemas.name[new_parameters] = strings.intern("first");
+                                 declarations.initializers.integers.emplace_back(0);
+                                 parameters_schemas.default_value[new_parameters] =
+                                     SchemaInitializer{
+                                         InitializerKind::integer,
+                                         static_cast<std::uint32_t>(
+                                             declarations.initializers.integers.size() - 1)};
+                             }),
                          append_test_row(parameters_schemas, [&](auto const new_parameters) {
                              parameters_schemas.type[new_parameters] =
                                  make_test_type_ref(ctx, "int32");
@@ -1757,8 +1761,11 @@ TEST(Validation, RejectsNonTrailingCustomSoaDefaultArguments) {
                             parameters_schemas.type[new_parameters] =
                                 make_test_type_ref(ctx, "int32");
                             parameters_schemas.name[new_parameters] = strings.intern("value");
+                            declarations.initializers.texts.push_back(strings.intern(" \t"));
                             parameters_schemas.default_value[new_parameters] =
-                                strings.intern(" \t");
+                                SchemaInitializer{InitializerKind::target,
+                                                  static_cast<std::uint32_t>(
+                                                      declarations.initializers.texts.size() - 1)};
                         })});
             })});
 
@@ -2081,14 +2088,16 @@ TEST(Validation, RejectsNonTrailingFacadeDefaultArguments) {
         declarations,
         facades.methods[first_item(declarations, normal_modules.declarations[module])])] =
         declarations.range<lispb::codegen::ParameterId>(
-            {append_test_row(parameters_schemas,
-                             [&](auto const new_parameters) {
-                                 parameters_schemas.type[new_parameters] =
-                                     make_test_type_ref(ctx, "int32");
-                                 parameters_schemas.name[new_parameters] = strings.intern("first");
-                                 parameters_schemas.default_value[new_parameters] =
-                                     strings.intern("0");
-                             }),
+            {append_test_row(
+                 parameters_schemas,
+                 [&](auto const new_parameters) {
+                     parameters_schemas.type[new_parameters] = make_test_type_ref(ctx, "int32");
+                     parameters_schemas.name[new_parameters] = strings.intern("first");
+                     declarations.initializers.integers.emplace_back(0);
+                     parameters_schemas.default_value[new_parameters] = SchemaInitializer{
+                         InitializerKind::integer,
+                         static_cast<std::uint32_t>(declarations.initializers.integers.size() - 1)};
+                 }),
              append_test_row(parameters_schemas, [&](auto const new_parameters) {
                  parameters_schemas.type[new_parameters] = make_test_type_ref(ctx, "int32");
                  parameters_schemas.name[new_parameters] = strings.intern("second");

@@ -370,7 +370,7 @@ struct ReadableRecord {
     std::array<float, 3> points{};
     bool enabled{true};
     std::optional<int> maybe{7};
-    float scale{1.f};
+    float scale{1.0f};
     int offset{1};
     std::string title{"untitled"};
     EPlainFixture mode{codegen_compile_fixture::EPlainFixture::First};

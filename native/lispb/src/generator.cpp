@@ -237,10 +237,42 @@ class ModuleLowering : public CppIRBuilder {
                     std::ranges::replace(key, '_', '-');
                 }
                 std::format_to(std::back_inserter(fields), "{}:{}", fields.empty() ? "" : " ", key);
-                has_defaults |= options.default_expression.value != 0;
-                defaults += options.default_expression.value
-                              ? std::format(" (lambda () {})", ctx.text(options.default_expression))
-                              : " #f";
+                auto const value{options.default_expression};
+                auto const& payloads{ctx.declarations.initializers};
+                std::string expression;
+                switch (value.kind) {
+                    case InitializerKind::absent:
+                        defaults += " #f";
+                        continue;
+                    case InitializerKind::target:
+                        expression = ctx.text(payloads.texts[value.index]);
+                        break;
+                    case InitializerKind::integer:
+                        expression = lispb::to_string(payloads.integers[value.index]);
+                        break;
+                    case InitializerKind::single:
+                        expression = std::format(
+                            "{:.17e}", static_cast<double>(payloads.singles[value.index]));
+                        break;
+                    case InitializerKind::floating:
+                        expression = std::format("{:.17e}", payloads.floats[value.index]);
+                        break;
+                    case InitializerKind::boolean:
+                        expression = value.index != 0 ? "#t" : "#f";
+                        break;
+                    case InitializerKind::string:
+                        expression = "\"";
+                        for (auto const c : ctx.text(payloads.texts[value.index])) {
+                            if (c == '"' || c == '\\') {
+                                expression += '\\';
+                            }
+                            expression += c;
+                        }
+                        expression += '"';
+                        break;
+                }
+                has_defaults = true;
+                defaults += std::format(" (lambda () {})", expression);
             }
             auto const constructor{
                 std::format("(ioj-constructor :{} #({}) {}{})",

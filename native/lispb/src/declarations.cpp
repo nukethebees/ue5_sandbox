@@ -31,6 +31,7 @@ auto Declarations::expanded_declarations(ModuleHandle const module) const
     return expanded;
 }
 void Declarations::clear() {
+    initializers = {};
     child_occurrences.clear();
     child_occurrence_items_.clear();
     enumerators.clear();

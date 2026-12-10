@@ -13,8 +13,7 @@
 namespace kernel_codegen::detail {
 struct Document {
     explicit Document(lispb::Strings& owner)
-        : strings{owner}
-        , expressions{owner} {}
+        : strings{owner} {}
     lispb::Strings& strings;
     Expressions expressions;
     Operands operands;

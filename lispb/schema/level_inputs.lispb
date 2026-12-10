@@ -1,5 +1,7 @@
-(defmacro logic-payload (name tag &rest body)
-  `(record ,name
+(defmacro logic-payload
+  (name tag &rest body)
+  `(record
+    ,name
     :comparison equality
     :generate-s7-reader true
     :s7-tag ,tag
@@ -8,7 +10,8 @@
     ,@body
     (projections (cpp))))
 
-(defmacro expression-kind (statement)
+(defmacro expression-kind
+  (statement)
   `(function type ioj::ExprKind :static true :constexpr true :body (,statement)))
 
 (schema logic_payloads
@@ -18,39 +21,37 @@
   :prelude ("#include <vector>")
   (logic-payload EntityDestroyedExpr "entity-destroyed"
     :s7-reader-includes ("ioj/levels/authoring/identifier_reader.h")
-    (member entity @input_entity_id :initializer "")
+    (member entity @input_entity_id :initializer #cpp{}cpp#)
     (expression-kind "return ExprKind::EntityDestroyed;"))
   (logic-payload EntityReachedPositionExpr "entity-reached-position"
     :s7-reader-includes ("ioj/levels/authoring/identifier_reader.h")
-    (member entity @input_entity_id :initializer "")
-    (member position @finite_position :initializer "")
-    (member radius @nonnegative_double :initializer "")
+    (member entity @input_entity_id :initializer #cpp{}cpp#)
+    (member position @finite_position :initializer #cpp{}cpp#)
+    (member radius @nonnegative_double :initializer #cpp{}cpp#)
     (expression-kind "return ExprKind::EntityReachedPosition;"))
   (logic-payload EntityKillsReachedExpr "entity-kills-reached"
     :s7-reader-includes ("ioj/levels/authoring/identifier_reader.h")
-    (member entities @native_entity_ids :initializer "")
-    (member kills @kill_count :initializer "")
+    (member entities @native_entity_ids :initializer #cpp{}cpp#)
+    (member kills @kill_count :initializer #cpp{}cpp#)
     (expression-kind "return ExprKind::EntityKillsReached;"))
   (logic-payload TimerElapsedExpr "timer-elapsed"
-    (member timer @timer_index :initializer "")
+    (member timer @timer_index :initializer #cpp{}cpp#)
     (expression-kind "return ExprKind::TimerElapsed;"))
   (logic-payload LatchedTrueExpr "latched-true"
-    (member latch @latch_index :initializer "")
+    (member latch @latch_index :initializer #cpp{}cpp#)
     (expression-kind "return ExprKind::LatchedTrue;"))
   (logic-payload LatchedFalseExpr "latched-false"
-    (member latch @latch_index :initializer "")
+    (member latch @latch_index :initializer #cpp{}cpp#)
     (expression-kind "return ExprKind::LatchedFalse;"))
   (logic-payload ChangePointsEffect "change-points"
-    (member team ioj::Team :initializer "")
-    (member delta @points_change :initializer ""))
-  (logic-payload WinEffect "win"
-    (member team ioj::Team :initializer ""))
+    (member team ioj::Team :initializer #cpp{}cpp#)
+    (member delta @points_change :initializer #cpp{}cpp#))
+  (logic-payload WinEffect "win" (member team ioj::Team :initializer #cpp{}cpp#))
   (logic-payload StopEffect "stop")
-  (logic-payload SpawnEffect "spawn"
-    (member group @spawn_group_index :initializer ""))
+  (logic-payload SpawnEffect "spawn" (member group @spawn_group_index :initializer #cpp{}cpp#))
   (logic-payload StartTimerEffect "start-timer"
-    (member timer @timer_index :initializer "")
-    (member seconds @nonnegative_double :initializer "")))
+    (member timer @timer_index :initializer #cpp{}cpp#)
+    (member seconds @nonnegative_double :initializer #cpp{}cpp#)))
 
 (schema positional_inputs
   :header "native/level_authoring/lib/include/ioj/levels/authoring/positional_inputs.h"
@@ -65,7 +66,7 @@
     :s7-tag "level-completed"
     :s7-positional true
     :s7-reader-includes ("ioj/levels/authoring/identifier_reader.h")
-    (member level @input_level_id :initializer "" :s7-name "level-id")
+    (member level @input_level_id :initializer #cpp{}cpp# :s7-name "level-id")
     (projections (cpp))))
 
 (schema entity_spawn_definition
@@ -93,21 +94,25 @@
     :generate-s7-reader true
     :s7-tag "entity"
     :s7-reader-includes ("ioj/levels/authoring/identifier_reader.h")
-    (member id @input_entity_id :initializer "" :s7-default ":none")
+    (member id @input_entity_id :initializer #cpp{}cpp# :s7-default #s7{:none}s7#)
     (member archetype ioj::levels::EntityArchetype
-      :initializer "EntityArchetype::PlayerFighter"
+      :initializer #cpp{EntityArchetype::PlayerFighter}cpp#
       :required true)
-    (member team ioj::Team :initializer "" :required true)
-    (member position @native_vector3d :initializer "" :required true)
-    (member rotation @native_rotator_3d :initializer "" :s7-default "#(0 0 0)")
+    (member team ioj::Team :initializer #cpp{}cpp# :required true)
+    (member position @native_vector3d :initializer #cpp{}cpp# :required true)
+    (member rotation @native_rotator_3d :initializer #cpp{}cpp# :s7-default #s7{#(0 0 0)}s7#)
     (member spawn_time_seconds @nonnegative_double
-      :initializer ""
+      :initializer #cpp{}cpp#
       :s7-name "spawn-at"
-      :s7-default "0")
-    (member health @input_optional_health :initializer "" :s7-default ":none")
-    (member laser_damage @input_optional_nonnegative_int :initializer "" :s7-default ":none")
-    (member initial_spawn_delay @input_optional_delay :initializer "" :s7-default ":none")
-    (member spawn_cooldown @input_optional_delay :initializer "" :s7-default ":none")
+      :s7-default 0)
+    (member health @input_optional_health :initializer #cpp{}cpp# :s7-default #s7{:none}s7#)
+    (member laser_damage @input_optional_nonnegative_int
+      :initializer #cpp{}cpp#
+      :s7-default #s7{:none}s7#)
+    (member initial_spawn_delay @input_optional_delay
+      :initializer #cpp{}cpp#
+      :s7-default #s7{:none}s7#)
+    (member spawn_cooldown @input_optional_delay :initializer #cpp{}cpp# :s7-default #s7{:none}s7#)
     (projections (cpp))))
 
 (schema level_inputs
@@ -134,23 +139,26 @@
       "ioj/levels/authoring/positional_inputs_reader.h"
       "ioj/levels/entity_spawn_definition_reader.h" "ioj/levels/level_camera_definition_reader.h"
       "ioj/world_aabb_reader.h")
-    (member id @input_level_id :initializer "" :required true)
-    (member title @native_string :initializer "" :required true)
-    (member description @native_string :initializer "" :s7-default "\"\"")
-    (member par_time @input_optional_float :initializer "" :finite true :s7-default ":none")
-    (member unlock @input_unlocks :initializer "" :s7-default "()")
-    (member player @input_entity_id :initializer "" :s7-default ":none")
-    (member camera @input_camera :initializer "" :s7-default ":none")
-    (member settings @input_settings :initializer "" :s7-default "(settings)")
-    (member logic @input_logic :initializer "" :s7-default "(logic)")
-    (member static_collision @static_collision_boxes :initializer "" :s7-default "()")
-    (member entities @input_entities :initializer "" :s7-default "()")
+    (member id @input_level_id :initializer #cpp{}cpp# :required true)
+    (member title @native_string :initializer #cpp{}cpp# :required true)
+    (member description @native_string :initializer #cpp{}cpp# :s7-default "")
+    (member par_time @input_optional_float
+      :initializer #cpp{}cpp#
+      :finite true
+      :s7-default #s7{:none}s7#)
+    (member unlock @input_unlocks :initializer #cpp{}cpp# :s7-default #s7{()}s7#)
+    (member player @input_entity_id :initializer #cpp{}cpp# :s7-default #s7{:none}s7#)
+    (member camera @input_camera :initializer #cpp{}cpp# :s7-default #s7{:none}s7#)
+    (member settings @input_settings :initializer #cpp{}cpp# :s7-default #s7{(settings)}s7#)
+    (member logic @input_logic :initializer #cpp{}cpp# :s7-default #s7{(logic)}s7#)
+    (member static_collision @static_collision_boxes :initializer #cpp{}cpp# :s7-default #s7{()}s7#)
+    (member entities @input_entities :initializer #cpp{}cpp# :s7-default #s7{()}s7#)
     (projections (cpp)))
   (record CatalogInput
     :generate-s7-reader true
     :s7-tag "catalog"
-    (member levels @catalog_paths :initializer "" :s7-default "()")
-    (member campaigns @catalog_paths :initializer "" :s7-default "()")
+    (member levels @catalog_paths :initializer #cpp{}cpp# :s7-default #s7{()}s7#)
+    (member campaigns @catalog_paths :initializer #cpp{}cpp# :s7-default #s7{()}s7#)
     (projections (cpp))))
 
 (schema s7_constructors

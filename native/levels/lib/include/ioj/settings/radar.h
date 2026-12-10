@@ -25,16 +25,16 @@ struct Radar {
 
     bool operator==(Radar const&) const = default;
 
-    float combat_range{100000.f};
-    float tactical_range{400000.f};
-    float maximum_range{2000000.f};
+    float combat_range{1e+05f};
+    float tactical_range{4e+05f};
+    float maximum_range{2e+06f};
     float combat_display_radius{0.45f};
     float grid_opacity{0.55f};
     float core_cell_radius{0.18f};
     float combat_cell_radius{0.075f};
     float tactical_cell_radius{0.045f};
     float strategic_cell_radius{0.025f};
-    float glyph_size_scale{1.f};
+    float glyph_size_scale{1.0f};
 };
 } // namespace ioj::settings
 namespace ioj::s7 {

@@ -27,6 +27,7 @@ class Syntax {
 
     Syntax(Syntax const&) = delete;
     auto operator=(Syntax const&) -> Syntax& = delete;
+    auto evaluator() const -> Evaluator const& { return evaluator_; }
     auto evaluator() -> Evaluator& { return evaluator_; }
     [[nodiscard]] auto strings() const -> Strings& { return *strings_; }
     [[nodiscard]] auto sources() const -> Sources& { return *sources_; }

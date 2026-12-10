@@ -21,12 +21,16 @@ auto Expressions::operand(ExpressionId const id) const -> OperandId {
     assert(id.kind() == ExpressionKind::reference);
     return reference_operands_[id.index()];
 }
-auto Expressions::literal_id(ExpressionId const id) const -> lispb::StringId {
-    assert(id.kind() == ExpressionKind::literal);
-    return literal_spellings_[id.index()];
+auto Expressions::integer(ExpressionId id) const -> lispb::SignedMagnitude {
+    assert(id.kind() == ExpressionKind::integer);
+    return integers_[id.index()];
 }
-auto Expressions::literal(ExpressionId const id) const -> std::string_view {
-    return strings_.view(literal_id(id));
+auto Expressions::literal(lispb::SignedMagnitude number, lispb::codegen::sexpr::SourceSpan span)
+    -> ExpressionId {
+    auto const id{make_id(ExpressionKind::integer, integers_.size())};
+    integers_.push_back(number);
+    integer_spans_.push_back(span);
+    return id;
 }
 auto Expressions::number(ExpressionId const id) const -> double {
     assert(id.kind() == ExpressionKind::literal);
@@ -52,6 +56,8 @@ auto Expressions::span(ExpressionId const id) const -> lispb::codegen::sexpr::So
     switch (id.kind()) {
         case ExpressionKind::reference:
             return reference_spans_[id.index()];
+        case ExpressionKind::integer:
+            return integer_spans_[id.index()];
         case ExpressionKind::literal:
             return literal_spans_[id.index()];
         case ExpressionKind::constant:
@@ -69,11 +75,9 @@ auto Expressions::reference(OperandId const operand, lispb::codegen::sexpr::Sour
     reference_spans_.push_back(span);
     return id;
 }
-auto Expressions::literal(lispb::StringId const spelling,
-                          double const number,
-                          lispb::codegen::sexpr::SourceSpan const span) -> ExpressionId {
-    auto const id{make_id(ExpressionKind::literal, literal_spellings_.size())};
-    literal_spellings_.push_back(spelling);
+auto Expressions::literal(double const number, lispb::codegen::sexpr::SourceSpan const span)
+    -> ExpressionId {
+    auto const id{make_id(ExpressionKind::literal, literal_numbers_.size())};
     literal_numbers_.push_back(number);
     literal_spans_.push_back(span);
     return id;
@@ -99,8 +103,9 @@ auto Expressions::binary(BinaryOperator const operation,
 void Expressions::clear() {
     reference_operands_.clear();
     reference_spans_.clear();
-    literal_spellings_.clear();
     literal_numbers_.clear();
+    integers_.clear();
+    integer_spans_.clear();
     literal_spans_.clear();
     constant_kinds_.clear();
     constant_spans_.clear();

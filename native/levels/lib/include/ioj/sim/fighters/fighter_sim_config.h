@@ -43,22 +43,22 @@ struct FighterSimConfig {
     float fire_point_distance{};
     settings::DotProduct fire_dot_product_threshold{0.95f};
     settings::AttackDistanceBand attack_distance_band{};
-    float speed{2000.f};
-    float turn_speed_unitless{1.f};
-    ioj::PositiveFinite<float> avoidance_clear_update_frequency{2.f};
-    ioj::PositiveFinite<float> avoidance_update_frequency{5.f};
-    ioj::PositiveFinite<float> avoidance_active_update_frequency{12.f};
-    ioj::PositiveFinite<float> avoidance_immediate_update_frequency{30.f};
-    ioj::NonNegativeFinite<float> avoidance_lookahead_time{1.f};
-    ioj::NonNegativeFinite<float> avoidance_clearance_buffer{100.f};
-    ioj::PositiveFinite<float> separation_radius{2000.f};
-    ioj::NonNegativeFinite<float> separation_strength{1.f};
+    float speed{2000.0f};
+    float turn_speed_unitless{1.0f};
+    ioj::PositiveFinite<float> avoidance_clear_update_frequency{2.0f};
+    ioj::PositiveFinite<float> avoidance_update_frequency{5.0f};
+    ioj::PositiveFinite<float> avoidance_active_update_frequency{12.0f};
+    ioj::PositiveFinite<float> avoidance_immediate_update_frequency{30.0f};
+    ioj::NonNegativeFinite<float> avoidance_lookahead_time{1.0f};
+    ioj::NonNegativeFinite<float> avoidance_clearance_buffer{100.0f};
+    ioj::PositiveFinite<float> separation_radius{2000.0f};
+    ioj::NonNegativeFinite<float> separation_strength{1.0f};
     ioj::NonNegativeFinite<float> steering_memory_duration{0.75f};
     settings::NeighbourThreshold dense_traffic_neighbour_threshold{4};
     LaserWeaponSimConfig laser{};
     settings::PositiveHealth health{Health{50}};
     ioj::NonNegativeFinite<float> attack_retry_cooldown{0.15f};
-    float los_check_buffer{100.f};
+    float los_check_buffer{100.0f};
 };
 } // namespace ioj::sim
 namespace ioj::s7 {

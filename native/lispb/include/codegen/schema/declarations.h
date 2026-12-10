@@ -88,6 +88,7 @@ class Declarations {
         return range(std::span<Id const>{values.begin(), values.size()});
     }
 
+    InitializerValues initializers;
     ChildOccurrences child_occurrences;
     EnumeratorSchemas enumerators;
     EnumSchemas enums;

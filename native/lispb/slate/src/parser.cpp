@@ -72,28 +72,11 @@ auto is_qualified_identifier(std::string_view text) -> bool {
     }
 }
 
-auto is_number(std::string_view const text) -> bool {
-    if (text.empty()) {
-        return false;
+auto starts_number(std::string_view text) -> bool {
+    if (text.starts_with('+') || text.starts_with('-')) {
+        text.remove_prefix(1);
     }
-    std::size_t index{text.front() == '-' ? 1u : 0u};
-    if (index == text.size() || std::isdigit(static_cast<unsigned char>(text[index])) == 0) {
-        return false;
-    }
-    while (index < text.size() && std::isdigit(static_cast<unsigned char>(text[index])) != 0) {
-        ++index;
-    }
-    if (index < text.size() && text[index] == '.') {
-        ++index;
-        auto const begin{index};
-        while (index < text.size() && std::isdigit(static_cast<unsigned char>(text[index])) != 0) {
-            ++index;
-        }
-        if (index == begin) {
-            return false;
-        }
-    }
-    return index == text.size();
+    return !text.empty() && (text.front() == '.' || (text.front() >= '0' && text.front() <= '9'));
 }
 
 auto child_id(ChildKind const kind, std::size_t const index) -> ChildId {
@@ -310,7 +293,7 @@ class Parser {
             auto const initializer{syntax_.children(binding)[1]};
             auto const head{syntax_.head(initializer)};
             auto const value{
-                syntax_.is_list(initializer) &&
+                syntax_.is_list(initializer) && !lisp_value(initializer) &&
                         !lispb::codegen::sexpr::try_parse_serialized_semantic_form(head) &&
                         head != "loc" && head != "callback" && head != "method" && head != "uobject"
                     ? parse_margin(initializer)
@@ -356,22 +339,75 @@ class Parser {
         return id;
     }
 
-    auto computed_number(FormId form) -> StringId {
-        auto id = evaluator_.evaluate(form);
-        if (evaluator_.kind(id) == lispb::codegen::sexpr::ValueKind::syntax) {
-            fail(syntax_.span(form), "expected numeric value");
+    auto float_property(FormId form) -> float {
+        auto const id{evaluator_.evaluate(form)};
+        if (evaluator_.kind(id) == lispb::codegen::sexpr::ValueKind::integer) {
+            auto const integer{evaluator_.integer(id)};
+            auto const magnitude{static_cast<float>(integer.magnitude)};
+            return integer.negative ? -magnitude : magnitude;
         }
-        return syntax_.strings().intern(evaluator_.spelling(id));
+        if (!evaluator_.is_floating(id)) {
+            fail(syntax_.span(form), "expected a numeric property");
+        }
+        auto const value{evaluator_.floating(id)};
+        if (std::abs(value) > std::numeric_limits<float>::max()) {
+            fail(syntax_.span(form), "property exceeds float range");
+        }
+        return static_cast<float>(value);
+    }
+    auto evaluated_value(FormId form) -> ValueId {
+        auto const id{evaluator_.evaluate(form)};
+        using Kind = lispb::codegen::sexpr::ValueKind;
+        auto& values{document_.values};
+        switch (evaluator_.kind(id)) {
+            case Kind::boolean:
+                values.booleans.push_back(evaluator_.boolean(id));
+                return value_id(ValueKind::boolean, values.booleans.size() - 1);
+            case Kind::integer:
+                values.integers.push_back(evaluator_.integer(id));
+                return value_id(ValueKind::integer, values.integers.size() - 1);
+            case Kind::single:
+                values.singles.push_back(evaluator_.single(id));
+                return value_id(ValueKind::single, values.singles.size() - 1);
+            case Kind::floating:
+                values.numbers.push_back(evaluator_.floating(id));
+                return value_id(ValueKind::number, values.numbers.size() - 1);
+            case Kind::string:
+                values.text.push_back(evaluator_.string(id));
+                return value_id(ValueKind::text, values.text.size() - 1);
+            case Kind::syntax:
+                fail(syntax_.span(form), "expected a scalar property value");
+        }
+        std::unreachable();
+    }
+    auto lisp_value(FormId form) -> bool {
+        if (evaluator_.embedded_value(form)) {
+            return true;
+        }
+        if (syntax_.is_list(form) && syntax_.children(form).empty()) {
+            return false;
+        }
+        auto const name{syntax_.is_list(form) ? syntax_.child(form, 0) : form};
+        auto const symbol{syntax_.identifier(name)};
+        if (parameter_states_.contains(symbol) || binding_names_.contains(symbol)) {
+            return false;
+        }
+        auto const binding{evaluator_.lookup(syntax_.token_span(name).file, symbol)};
+        if (!binding) {
+            return false;
+        }
+        auto const expected{syntax_.is_list(form) ? lispb::codegen::sexpr::BindingKind::macro
+                                                  : lispb::codegen::sexpr::BindingKind::value};
+        return evaluator_.binding(*binding).kind == expected;
     }
     auto parse_value(FormId const form) -> ValueId {
-        if (lispb::codegen::sexpr::try_parse_serialized_semantic_form(syntax_.head(form))) {
-            auto id = value_id(ValueKind::number, document_.values.text.size());
-            document_.values.text.push_back(computed_number(form));
-            return id;
+        if (lisp_value(form) ||
+            lispb::codegen::sexpr::try_parse_serialized_semantic_form(syntax_.head(form))) {
+            return evaluated_value(form);
         }
         auto const token{form};
         if (syntax_.kind(token) == TokenKind::string) {
-            return plain_value(ValueKind::text, token);
+            return evaluated_value(form);
         }
         if (syntax_.is_list(form)) {
             require_count(form, 2, "expected callback, method, uobject, or loc", false);
@@ -411,10 +447,10 @@ class Parser {
         }
         atom(form, "expected number, boolean, text, or symbol");
         if (syntax_.text(token) == "true" || syntax_.text(token) == "false") {
-            return plain_value(ValueKind::boolean, token);
+            return evaluated_value(token);
         }
-        if (is_number(syntax_.text(token))) {
-            return plain_value(ValueKind::number, token);
+        if (starts_number(syntax_.text(token))) {
+            return evaluated_value(token);
         }
         if (is_identifier(syntax_.text(token)) &&
             parameter_states_.contains(syntax_.identifier(token))) {
@@ -426,27 +462,28 @@ class Parser {
     auto parse_margin(FormId const form) -> ValueId {
         auto values{start(document_.margin_values.size())};
         StringId binding{};
-        if (lispb::codegen::sexpr::try_parse_serialized_semantic_form(syntax_.head(form))) {
-            document_.margin_values.push_back(computed_number(form));
+        if (lisp_value(form) ||
+            lispb::codegen::sexpr::try_parse_serialized_semantic_form(syntax_.head(form))) {
+            document_.margin_values.push_back(float_property(form));
         } else if (syntax_.is_list(form)) {
             if (syntax_.children(form).size() != 2 && syntax_.children(form).size() != 4) {
                 fail(syntax_.closing_span(form), "padding tuple must contain two or four values");
             }
             for (auto const item : syntax_.children(form)) {
                 if (syntax_.is_list(item)) {
-                    document_.margin_values.push_back(computed_number(item));
+                    document_.margin_values.push_back(float_property(item));
                     continue;
                 }
                 auto const token{atom(item, "expected padding value")};
-                if (!is_number(syntax_.text(token))) {
+                if (!lisp_value(token) && !starts_number(syntax_.text(token))) {
                     fail(syntax_.token_span(token), "expected padding value");
                 }
-                document_.margin_values.push_back(syntax_.text_id(token));
+                document_.margin_values.push_back(float_property(token));
             }
         } else {
             auto const token{atom(form, "expected padding value or let binding")};
-            if (is_number(syntax_.text(token))) {
-                document_.margin_values.push_back(syntax_.text_id(token));
+            if (starts_number(syntax_.text(token))) {
+                document_.margin_values.push_back(float_property(token));
             } else {
                 if (!is_identifier(syntax_.text(token))) {
                     fail(syntax_.token_span(token),
@@ -678,12 +715,13 @@ class Parser {
                 if (slot.weight) {
                     fail(syntax_.token_span(option), "duplicate fill weight");
                 }
-                slot.weight = parse_value(value);
-                if (slot.weight.kind() != ValueKind::number &&
-                    (slot.weight.kind() != ValueKind::symbol ||
-                     !parameter_states_.contains(syntax_.identifier(value)))) {
-                    fail(syntax_.token_span(value),
-                         "expected fill weight number or value parameter");
+                if (syntax_.kind(value) == TokenKind::atom &&
+                    parameter_states_.contains(syntax_.identifier(value))) {
+                    slot.weight = parse_value(value);
+                } else {
+                    auto& weights{document_.values.singles};
+                    weights.push_back(float_property(value));
+                    slot.weight = value_id(ValueKind::single, weights.size() - 1);
                 }
             } else if (option_kind == SlotOption::padding) {
                 if (slot.padding) {

@@ -1,6 +1,5 @@
 #include <codegen/ast/indices.h>
 #pragma once
-
 #include "lowering_context.h"
 
 #include <codegen/ast/cpp_ir.h>
@@ -8,6 +7,7 @@
 #include <codegen/schema/declaration_schema.h>
 #include <codegen/schema/function_schemas.h>
 #include <codegen/schema/module_settings_store.h>
+#include <codegen/schema/schema_initializer.h>
 #include <codegen/schema/schema_range.h>
 #include <codegen/schema/type_registry.h>
 #include <lispb/indices.h>
@@ -31,6 +31,8 @@ auto lower_schema_function(LoweringContext& ctx,
                            FunctionSchemaId schema,
                            std::optional<Nodes> body = std::nullopt,
                            bool inline_header_definition = false) -> FunctionDefinition;
+auto lower_initializer(LoweringContext& ctx, SchemaInitializer initializer, CppTypeId destination)
+    -> Syntax;
 auto lower_member_type(LoweringContext& ctx, ChildOccurrenceId member) -> CppTypeId;
 
 auto join_lines(LoweringContext const& ctx, SchemaRange<StringId> values) -> std::string;

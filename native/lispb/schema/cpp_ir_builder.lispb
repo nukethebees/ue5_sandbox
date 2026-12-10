@@ -1,4 +1,5 @@
-(defmacro sequence-overloads (name result before span-parameter list-parameter after)
+(defmacro sequence-overloads
+  (name result before span-parameter list-parameter after)
   `(splice
     (method ,name ,result ,@before ,span-parameter ,@after)
     (method ,name ,result ,@before ,list-parameter ,@after)))
@@ -16,19 +17,21 @@
       (method std_types "StandardTypes const&" :target-name "types.standard_types" :const true)
       (sequence-overloads intern_type "CppTypeId"
         (:target-name "types.intern" (parameter spelling "std::string_view"))
-        (parameter dependencies "std::span<TypeDependencyId const>" :default "{}")
+        (parameter dependencies "std::span<TypeDependencyId const>" :default #cpp{{}}cpp#)
         (parameter dependencies "std::initializer_list<TypeDependencyId>")
-        ((parameter passing "std::optional<ParameterPassing>" :default "std::nullopt")))
+        ((parameter passing "std::optional<ParameterPassing>" :default #cpp{std::nullopt}cpp#)))
       (sequence-overloads named_type "CppTypeId"
         (:target-name "types.named" (parameter spelling "std::string_view"))
-        (parameter dependencies "std::span<TypeDependencyId const>" :default "{}")
+        (parameter dependencies "std::span<TypeDependencyId const>" :default #cpp{{}}cpp#)
         (parameter dependencies "std::initializer_list<TypeDependencyId>")
-        ((parameter passing "std::optional<ParameterPassing>" :default "std::nullopt")))
+        ((parameter passing "std::optional<ParameterPassing>" :default #cpp{std::nullopt}cpp#)))
       (sequence-overloads named_type "CppTypeId"
-        (:target-name "types.named" (parameter spelling "std::string_view") (parameter origin "NameOrigin"))
-        (parameter dependencies "std::span<TypeDependencyId const>" :default "{}")
+        (:target-name "types.named"
+          (parameter spelling "std::string_view")
+          (parameter origin "NameOrigin"))
+        (parameter dependencies "std::span<TypeDependencyId const>" :default #cpp{{}}cpp#)
         (parameter dependencies "std::initializer_list<TypeDependencyId>")
-        ((parameter passing "std::optional<ParameterPassing>" :default "std::nullopt")))
+        ((parameter passing "std::optional<ParameterPassing>" :default #cpp{std::nullopt}cpp#)))
       (method reference_type "CppTypeId"
         :target-name "types.reference"
         (parameter type "CppTypeId"))
@@ -36,7 +39,7 @@
         (:target-name "types.compose")
         (parameter parts "std::span<CppTypePart const>")
         (parameter parts "std::initializer_list<CppTypePart>")
-        ((parameter policy_source "std::optional<CppTypeId>" :default "{}")))
+        ((parameter policy_source "std::optional<CppTypeId>" :default #cpp{{}}cpp#)))
       (method decorate_type "CppTypeId"
         :target-name "types.decorate"
         (parameter base "CppTypeId")
@@ -74,20 +77,20 @@
       (method dependency "TypeDependencyId"
         :target-name "types.dependency"
         (parameter spelling "std::string_view")
-        (parameter header "std::optional<std::string_view>" :default "std::nullopt"))
+        (parameter header "std::optional<std::string_view>" :default #cpp{std::nullopt}cpp#))
       (method add_record "RecordId" (parameter definition "RecordDefinition const&"))
       (method add_file "CppFileId"
         :target-name "files.add"
         (parameter definition "CppFileDefinition const&"))
       (sequence-overloads call "Expr"
         ((parameter callee "CppTypeId"))
-        (parameter arguments "std::span<Syntax const>" :default "{}")
+        (parameter arguments "std::span<Syntax const>" :default #cpp{{}}cpp#)
         (parameter arguments "std::initializer_list<Syntax>")
         ())
       (method template_call "Expr"
         (parameter callee "Syntax")
         (parameter template_arguments "std::span<Syntax const>")
-        (parameter arguments "std::span<Syntax const>" :default "{}"))
+        (parameter arguments "std::span<Syntax const>" :default #cpp{{}}cpp#))
       (method template_call "Expr"
         (parameter callee "Syntax")
         (parameter template_arguments "std::span<Syntax const>")
@@ -95,7 +98,7 @@
       (method template_call "Expr"
         (parameter callee "Syntax")
         (parameter template_arguments "std::initializer_list<Syntax>")
-        (parameter arguments "std::span<Syntax const>" :default "{}"))
+        (parameter arguments "std::span<Syntax const>" :default #cpp{{}}cpp#))
       (method template_call "Expr"
         (parameter callee "Syntax")
         (parameter template_arguments "std::initializer_list<Syntax>")
@@ -106,8 +109,8 @@
       (method append_module "ModuleId"
         :target-name "modules.append"
         (parameter name "StringId")
-        (parameter header "CppFileId" :default "{}")
-        (parameter source "CppFileId" :default "{}"))
+        (parameter header "CppFileId" :default #cpp{{}}cpp#)
+        (parameter source "CppFileId" :default #cpp{{}}cpp#))
       (method text_view "std::string_view"
         :target-name "strings.view"
         :const true
@@ -125,12 +128,12 @@
       (method if_stmt "NodeId"
         (parameter condition "Expr")
         (parameter then_block "BlockId")
-        (parameter else_block "std::optional<BlockId>" :default "{}")
-        (parameter is_constexpr "bool" :default "false"))
+        (parameter else_block "std::optional<BlockId>" :default #cpp{{}}cpp#)
+        (parameter is_constexpr "bool" :default false))
       (method switch_case "SwitchCaseId"
         (parameter label "std::optional<Expr>")
         (parameter body "BlockId")
-        (parameter braced "bool" :default "true"))
+        (parameter braced "bool" :default true))
       (sequence-overloads switch_stmt "NodeId"
         ((parameter condition "Expr"))
         (parameter cases "std::span<SwitchCaseId const>")
@@ -138,82 +141,83 @@
         ())
       (sequence-overloads expr_stmt "NodeId"
         ((parameter expr "Expr"))
-        (parameter dependencies "std::span<TypeDependencyId const>" :default "{}")
+        (parameter dependencies "std::span<TypeDependencyId const>" :default #cpp{{}}cpp#)
         (parameter dependencies "std::initializer_list<TypeDependencyId>")
         ())
       (method return_stmt "NodeId"
-        (parameter expr "std::optional<Syntax>" :default "{}")
-        (parameter dependencies "std::span<TypeDependencyId const>" :default "{}"))
+        (parameter expr "std::optional<Syntax>" :default #cpp{{}}cpp#)
+        (parameter dependencies "std::span<TypeDependencyId const>" :default #cpp{{}}cpp#))
       (method return_stmt "NodeId"
         (parameter expr "std::optional<Syntax>")
         (parameter dependencies "std::initializer_list<TypeDependencyId>"))
       (sequence-overloads assignment "NodeId"
         ((parameter target "Expr") (parameter value "Syntax"))
-        (parameter dependencies "std::span<TypeDependencyId const>" :default "{}")
+        (parameter dependencies "std::span<TypeDependencyId const>" :default #cpp{{}}cpp#)
         (parameter dependencies "std::initializer_list<TypeDependencyId>")
         ())
       (method variable "NodeId"
         (parameter type "CppTypeId")
         (parameter name "Syntax")
-        (parameter initializer "std::optional<Syntax>" :default "{}")
-        (parameter options "VariableOptions" :default "{}"))
+        (parameter initializer "std::optional<Syntax>" :default #cpp{{}}cpp#)
+        (parameter options "VariableOptions" :default #cpp{{}}cpp#))
       (method variable "NodeId"
         (parameter type "CppTypeId")
         (parameter name "StringId")
-        (parameter initializer "std::optional<Syntax>" :default "{}"))
+        (parameter initializer "std::optional<Syntax>" :default #cpp{{}}cpp#))
       (method variable "NodeId"
         (parameter type "CppTypeId")
         (parameter name "std::string_view")
-        (parameter initializer "std::optional<Syntax>" :default "{}"))
+        (parameter initializer "std::optional<Syntax>" :default #cpp{{}}cpp#))
       (method variable "NodeId"
         (parameter type "std::string_view")
         (parameter name "std::string_view")
-        (parameter initializer "std::optional<Syntax>" :default "{}"))
+        (parameter initializer "std::optional<Syntax>" :default #cpp{{}}cpp#))
       (method static_assertion "NodeId"
         (parameter condition "StringId")
         (parameter message "StringId"))
       (method static_assertion "NodeId"
         (parameter condition "Expr")
-        (parameter message "StringId" :default "{}"))
+        (parameter message "StringId" :default #cpp{{}}cpp#))
       (method assertion "NodeId" (parameter condition "Expr"))
       (method access "NodeId"
-        (parameter value "Access" :default "Access::public_")
-        (parameter indentation "AccessIndentation" :default "AccessIndentation::outdented"))
+        (parameter value "Access" :default #cpp{Access::public_}cpp#)
+        (parameter indentation "AccessIndentation" :default #cpp{AccessIndentation::outdented}cpp#))
       (method include "NodeId"
         (parameter path "StringId")
-        (parameter style "IncludeStyle" :default "IncludeStyle::inferred"))
+        (parameter style "IncludeStyle" :default #cpp{IncludeStyle::inferred}cpp#))
       (method include_dependencies "NodeId")
       (method forward_declaration "NodeId"
         (parameter name "StringId")
-        (parameter kind "RecordKind" :default "RecordKind::struct_")
-        (parameter declaration "TemplateId" :default "{}")
-        (parameter export_specifier "StringId" :default "{}"))
+        (parameter kind "RecordKind" :default #cpp{RecordKind::struct_}cpp#)
+        (parameter declaration "TemplateId" :default #cpp{{}}cpp#)
+        (parameter export_specifier "StringId" :default #cpp{{}}cpp#))
       (method friend_declaration "NodeId"
         (parameter name "StringId")
-        (parameter kind "RecordKind" :default "RecordKind::class_")
-        (parameter declaration "TemplateId" :default "{}"))
+        (parameter kind "RecordKind" :default #cpp{RecordKind::class_}cpp#)
+        (parameter declaration "TemplateId" :default #cpp{{}}cpp#))
       (method using_declaration "NodeId"
         (parameter name "StringId")
         (parameter type "CppTypeId")
-        (parameter declaration "TemplateId" :default "{}"))
+        (parameter declaration "TemplateId" :default #cpp{{}}cpp#))
       (method using_import "NodeId" (parameter qualified_name "CppTypeId"))
       (method instance_member "NodeId"
         (parameter type "CppTypeId")
         (parameter name "StringId")
-        (parameter initializer "std::optional<Syntax>" :default "{}"))
+        (parameter initializer "std::optional<Syntax>" :default #cpp{{}}cpp#))
       (method constexpr_member "NodeId"
         (parameter type "CppTypeId")
         (parameter name "StringId")
         (parameter initializer "Syntax")
-        (parameter template_declaration "TemplateId" :default "{}"))
+        (parameter template_declaration "TemplateId" :default #cpp{{}}cpp#))
       (method enumerator "EnumValueId"
         (parameter name "StringId")
-        (parameter initializer "std::optional<Syntax>" :default "{}"))
+        (parameter initializer "std::optional<Syntax>" :default #cpp{{}}cpp#))
       (sequence-overloads enumeration "NodeId"
         ((parameter name "StringId") (parameter underlying_type "CppTypeId"))
         (parameter values "std::span<EnumValueId const>")
         (parameter values "std::initializer_list<EnumValueId>")
-        ((parameter export_specifier "StringId" :default "{}") (parameter scoped "bool" :default "true")))
+        ((parameter export_specifier "StringId" :default #cpp{{}}cpp#)
+          (parameter scoped "bool" :default true)))
       (sequence-overloads namespace_node "NodeId"
         ((parameter name "StringId"))
         (parameter children "std::span<NodeId const>")
@@ -221,13 +225,13 @@
         ())
       (method type_template_parameter "TemplateParameterId"
         (parameter name "StringId")
-        (parameter default_type "CppTypeId" :default "{}")
-        (parameter pack "bool" :default "false"))
+        (parameter default_type "CppTypeId" :default #cpp{{}}cpp#)
+        (parameter pack "bool" :default false))
       (method value_template_parameter "TemplateParameterId"
         (parameter type "CppTypeId")
-        (parameter name "StringId" :default "{}")
-        (parameter default_value "Syntax" :default "{}")
-        (parameter pack "bool" :default "false"))
+        (parameter name "StringId" :default #cpp{{}}cpp#)
+        (parameter default_value "Syntax" :default #cpp{{}}cpp#)
+        (parameter pack "bool" :default false))
       (sequence-overloads template_declaration "TemplateId"
         ()
         (parameter parameters "std::span<TemplateParameterId const>")
@@ -237,16 +241,16 @@
       (method raw_template_declaration "TemplateId" (parameter parameters "StringId"))
       (method parameter "FunctionParameterId"
         (parameter type "CppTypeId")
-        (parameter name "StringId" :default "{}")
-        (parameter default_value "Syntax" :default "{}"))
+        (parameter name "StringId" :default #cpp{{}}cpp#)
+        (parameter default_value "Syntax" :default #cpp{{}}cpp#))
       (method parameter "FunctionParameterId"
         (parameter type "CppTypeId")
         (parameter name "std::string_view")
-        (parameter default_value "Syntax" :default "{}"))
+        (parameter default_value "Syntax" :default #cpp{{}}cpp#))
       (method parameter "FunctionParameterId"
         (parameter type "std::string_view")
-        (parameter name "std::string_view" :default "{}")
-        (parameter default_value "Syntax" :default "{}"))
+        (parameter name "std::string_view" :default #cpp{{}}cpp#)
+        (parameter default_value "Syntax" :default #cpp{{}}cpp#))
       (method member_initializer "MemberInitializerId"
         (parameter member "StringId")
         (parameter value "StringId"))
@@ -258,16 +262,16 @@
         (parameter definitions "std::same_as<FunctionDefinition> auto const&" :pack true))
       (method raw "NodeId"
         (parameter value "StringId")
-        (parameter dependencies "std::span<TypeDependencyId const>" :default "{}"))
+        (parameter dependencies "std::span<TypeDependencyId const>" :default #cpp{{}}cpp#))
       (method raw_parts "NodeId"
         (parameter parts "std::span<Syntax const>")
-        (parameter dependencies "std::span<TypeDependencyId const>" :default "{}"))
+        (parameter dependencies "std::span<TypeDependencyId const>" :default #cpp{{}}cpp#))
       (method raw_lines "NodeId"
         (parameter lines "std::span<StringId const>")
-        (parameter dependencies "std::span<TypeDependencyId const>" :default "{}"))
+        (parameter dependencies "std::span<TypeDependencyId const>" :default #cpp{{}}cpp#))
       (sequence-overloads raw "NodeId"
         ((parameter value "std::string_view"))
-        (parameter dependencies "std::span<TypeDependencyId const>" :default "{}")
+        (parameter dependencies "std::span<TypeDependencyId const>" :default #cpp{{}}cpp#)
         (parameter dependencies "std::initializer_list<TypeDependencyId>")
         ())
       (method lines "NodeId" (parameter count "int"))
@@ -275,15 +279,15 @@
       (method header_function "NodeId" (parameter function "FunctionId"))
       (method definition "NodeId"
         (parameter function "FunctionId")
-        (parameter owner "std::optional<CppTypeId>" :default "{}")
-        (parameter syntax "std::optional<ReturnSyntax>" :default "{}")
-        (parameter header "bool" :default "false"))
+        (parameter owner "std::optional<CppTypeId>" :default #cpp{{}}cpp#)
+        (parameter syntax "std::optional<ReturnSyntax>" :default #cpp{{}}cpp#)
+        (parameter header "bool" :default false))
       (method name "Syntax"
         (parameter value "std::string_view")
-        (parameter dependencies "std::span<TypeDependencyId const>" :default "{}"))
+        (parameter dependencies "std::span<TypeDependencyId const>" :default #cpp{{}}cpp#))
       (method name "Syntax"
         (parameter value "StringId")
-        (parameter dependencies "std::span<TypeDependencyId const>" :default "{}"))
+        (parameter dependencies "std::span<TypeDependencyId const>" :default #cpp{{}}cpp#))
       (method name "Syntax"
         (parameter value "std::string_view")
         (parameter dependencies "std::initializer_list<TypeDependencyId>"))
@@ -293,11 +297,11 @@
       (method member_name "Syntax"
         (parameter object "Expr")
         (parameter member "std::string_view")
-        (parameter through_pointer "bool" :default "false"))
+        (parameter through_pointer "bool" :default false))
       (method member_name "Syntax"
         (parameter object "Expr")
         (parameter member "StringId")
-        (parameter through_pointer "bool" :default "false"))
+        (parameter through_pointer "bool" :default false))
       (method scope_name "Syntax"
         (parameter owner "CppTypeId")
         (parameter member "std::string_view"))
@@ -305,10 +309,10 @@
       (method literal "Expr" (parameter type "CppTypeId") (parameter spelling "std::string_view"))
       (method named "Expr"
         (parameter value "std::string_view")
-        (parameter dependencies "std::span<TypeDependencyId const>" :default "{}"))
+        (parameter dependencies "std::span<TypeDependencyId const>" :default #cpp{{}}cpp#))
       (method named "Expr"
         (parameter value "StringId")
-        (parameter dependencies "std::span<TypeDependencyId const>" :default "{}"))
+        (parameter dependencies "std::span<TypeDependencyId const>" :default #cpp{{}}cpp#))
       (method named "Expr"
         (parameter value "std::string_view")
         (parameter dependencies "std::initializer_list<TypeDependencyId>"))
@@ -318,25 +322,25 @@
       (method raw_expr "Expr"
         (parameter type "CppTypeId")
         (parameter value "StringId")
-        (parameter dependencies "std::span<TypeDependencyId const>" :default "{}"))
+        (parameter dependencies "std::span<TypeDependencyId const>" :default #cpp{{}}cpp#))
       (sequence-overloads raw_expr "Expr"
         ((parameter type "CppTypeId") (parameter value "std::string_view"))
-        (parameter dependencies "std::span<TypeDependencyId const>" :default "{}")
+        (parameter dependencies "std::span<TypeDependencyId const>" :default #cpp{{}}cpp#)
         (parameter dependencies "std::initializer_list<TypeDependencyId>")
         ())
       (method call "Expr"
         (parameter callee "Syntax")
-        (parameter arguments "std::span<Syntax const>" :default "{}"))
+        (parameter arguments "std::span<Syntax const>" :default #cpp{{}}cpp#))
       (method lambda "Expr"
         (parameter captures "std::span<Syntax const>")
         (parameter parameters "std::span<FunctionParameterId const>")
         (parameter body "BlockId")
-        (parameter template_declaration "TemplateId" :default "{}"))
+        (parameter template_declaration "TemplateId" :default #cpp{{}}cpp#))
       (method lambda "Expr"
         (parameter captures "std::initializer_list<Syntax>")
         (parameter parameters "std::initializer_list<FunctionParameterId>")
         (parameter body "BlockId")
-        (parameter template_declaration "TemplateId" :default "{}"))
+        (parameter template_declaration "TemplateId" :default #cpp{{}}cpp#))
       (method call "Expr"
         (parameter callee "Syntax")
         (parameter arguments "std::initializer_list<Syntax>"))
@@ -348,22 +352,22 @@
       (method pointer_member_access "Expr" (parameter object "Expr") (parameter member "StringId"))
       (sequence-overloads member_call "Expr"
         ((parameter object "Expr") (parameter member "std::string_view"))
-        (parameter arguments "std::span<Syntax const>" :default "{}")
+        (parameter arguments "std::span<Syntax const>" :default #cpp{{}}cpp#)
         (parameter arguments "std::initializer_list<Syntax>")
         ())
       (sequence-overloads member_call "Expr"
         ((parameter object "Expr") (parameter member "StringId"))
-        (parameter arguments "std::span<Syntax const>" :default "{}")
+        (parameter arguments "std::span<Syntax const>" :default #cpp{{}}cpp#)
         (parameter arguments "std::initializer_list<Syntax>")
         ())
       (sequence-overloads this_member_call "Expr"
         ((parameter member "std::string_view"))
-        (parameter arguments "std::span<Syntax const>" :default "{}")
+        (parameter arguments "std::span<Syntax const>" :default #cpp{{}}cpp#)
         (parameter arguments "std::initializer_list<Syntax>")
         ())
       (sequence-overloads this_member_call "Expr"
         ((parameter member "StringId"))
-        (parameter arguments "std::span<Syntax const>" :default "{}")
+        (parameter arguments "std::span<Syntax const>" :default #cpp{{}}cpp#)
         (parameter arguments "std::initializer_list<Syntax>")
         ())
       (method pack_expansion "Syntax" (parameter pattern "Syntax"))
@@ -374,7 +378,7 @@
         (parameter operation "BinaryOperator")
         (parameter left "Expr")
         (parameter right "Expr")
-        (parameter line_break_after "bool" :default "false"))
+        (parameter line_break_after "bool" :default false))
       (method type_reference "Syntax" (parameter type "CppTypeId"))
       (method decltype_type "CppTypeId" (parameter operand "Expr"))
       (sequence-overloads template_type "CppTypeId"

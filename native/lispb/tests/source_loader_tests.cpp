@@ -168,8 +168,9 @@ TEST_F(SourceLoaderTest, RecordValueSemanticsSurviveParsingAndLowering) {
     files.write_root(R"((schema records :header "Records.h"
       (record Value :comparison three-way :comparison-noexcept true
         (member absent int)
-        (member zero int :initializer "")
-        (member explicit_value int :initializer "7")
+        (member zero int :initializer #cpp{}cpp#)
+        (member explicit_value int :initializer 7)
+        (member speed float :initializer (+ 2.f 3.f))
         (function read int :const true :noexcept true :constexpr true :nodiscard true
           :body ("return explicit_value;"))
         (function validate bool :const true :noexcept true)
@@ -179,8 +180,10 @@ TEST_F(SourceLoaderTest, RecordValueSemanticsSurviveParsingAndLowering) {
     auto const schema_row{records.index(schema)};
     auto const members{store.items(records.members[schema_row])};
     EXPECT_FALSE(record_members.initializer[members[0]].has_value());
-    EXPECT_EQ(files.text(record_members.initializer[members[1]]), "");
-    EXPECT_EQ(files.text(record_members.initializer[members[2]]), "7");
+    EXPECT_EQ(files.text(store.initializers.texts[record_members.initializer[members[1]]->index]),
+              "");
+    EXPECT_EQ(files.store().initializers.integers[record_members.initializer[members[2]]->index],
+              lispb::SignedMagnitude{7});
     EXPECT_EQ(records.comparison[schema_row], RecordComparison::three_way);
     ASSERT_EQ(records.functions[schema_row].size(), 2U);
     EXPECT_TRUE(store.functions.is_constexpr[store.items(records.functions[schema_row])[0]]);
@@ -188,6 +191,7 @@ TEST_F(SourceLoaderTest, RecordValueSemanticsSurviveParsingAndLowering) {
     for (auto const expected : {"int absent;",
                                 "int zero{};",
                                 "int explicit_value{7};",
+                                "float speed{5.0f};",
                                 "auto operator<=>(Value const&) const noexcept = default;",
                                 "[[nodiscard]] constexpr int read() const noexcept",
                                 "return explicit_value;",
@@ -213,23 +217,35 @@ TEST_P(SourceLoaderInvalidRecord, RejectsInvalidDeclaration) {
 INSTANTIATE_TEST_SUITE_P(
     SourceLoader,
     SourceLoaderInvalidRecord,
-    testing::Values(InvalidSourceCase{"StatementInitializer",
-                                      R"((record Value (member x int :initializer "0; int injected")
+    testing::Values(
+        InvalidSourceCase{"StatementInitializer",
+                          R"((record Value (member x int :initializer #cpp{0; int injected}cpp#)
     (projections (cpp))))"},
-                    InvalidSourceCase{"NoexceptWithoutComparison",
-                                      R"((record Value :comparison-noexcept true (member x int)
+        InvalidSourceCase{"QuotedInteger",
+                          R"((record Value (member x int :initializer "7") (projections (cpp))))"},
+        InvalidSourceCase{
+            "IntegerOverflow",
+            R"((record Value (member x std::int32_t :initializer 2147483648) (projections (cpp))))"},
+        InvalidSourceCase{
+            "ReversedMixedBounds",
+            R"((record Value (member x double :minimum 9007199254740993 :maximum 9007199254740992.0) (projections (cpp))))"},
+        InvalidSourceCase{
+            "WrongRawTag",
+            R"((record Value (member x int :initializer #s7{1}s7#) (projections (cpp))))"},
+        InvalidSourceCase{"NoexceptWithoutComparison",
+                          R"((record Value :comparison-noexcept true (member x int)
     (projections (cpp))))"},
-                    InvalidSourceCase{"MemberMethodNameCollision",
-                                      R"((record Value (member x int) (function x int)
+        InvalidSourceCase{"MemberMethodNameCollision",
+                          R"((record Value (member x int) (function x int)
     (projections (cpp))))"},
-                    InvalidSourceCase{"StaticConstMethod",
-                                      R"((record Value (function read int :static true :const true)
+        InvalidSourceCase{"StaticConstMethod",
+                          R"((record Value (function read int :static true :const true)
     (projections (cpp))))"},
-                    InvalidSourceCase{"ConstexprWithoutBody",
-                                      R"((record Value (function read int :constexpr true)
+        InvalidSourceCase{"ConstexprWithoutBody",
+                          R"((record Value (function read int :constexpr true)
     (projections (cpp))))"},
-                    InvalidSourceCase{"DuplicateMethod",
-                                      R"((record Value (function read int) (function read int)
+        InvalidSourceCase{"DuplicateMethod",
+                          R"((record Value (function read int) (function read int)
     (projections (cpp))))"}),
     [](auto const& info) { return info.param.name; });
 
@@ -356,11 +372,11 @@ TEST_F(SourceLoaderTest,
         files.write_root(std::string{R"((schema values :header "Values.h"
           (record A (projections (cpp))
             (function consume Result (parameter value )"} +
-                         parameter_type + " :default \"" + default_value + R"("))
+                         parameter_type + " :default #cpp{" + default_value + R"(}cpp#))
             (function inspect auto :trailing-return-type Result
               (parameter existing (type-ref C :suffix " const&"))
               (parameter value )" +
-                         parameter_type + " :default \"" + default_value + R"(")))
+                         parameter_type + " :default #cpp{" + default_value + R"(}cpp#)))
           (record B
     (projections (cpp)))
           (record Result
@@ -398,7 +414,7 @@ TEST_F(SourceLoaderTest, RecordParameterDefaultsRetainCrossModuleIncludes) {
           ParameterDefaultCase{"(type-ref second::B :suffix \"*\")", "nullptr"}}) {
         files.write_root(std::string{R"((schema first :header "First.h" :namespace first
           (record A (projections (cpp)) (function consume void (parameter value )"} +
-                         parameter_type + " :default \"" + default_value + R"("))))
+                         parameter_type + " :default #cpp{" + default_value + R"(}cpp#))))
           (schema second :header "generated/Second.h" :header-include "api/Second.h"
             :namespace second (record B
     (projections (cpp)))))");
@@ -412,16 +428,16 @@ TEST_F(SourceLoaderTest, RecordParameterDefaultsRejectCompleteDefinitionCycles) 
     for (auto const& schema : {
              R"((schema values :header "Values.h"
                (record A (function inspect void
-                 (parameter value (type-ref B :suffix " const&") :default "{}"))
+                 (parameter value (type-ref B :suffix " const&") :default #cpp{{}}cpp#))
     (projections (cpp)))
                (record B (function inspect void
-                 (parameter value (type-ref A :suffix " const&") :default "{}"))
+                 (parameter value (type-ref A :suffix " const&") :default #cpp{{}}cpp#))
     (projections (cpp)))))",
              R"((schema first :header "First.h" :namespace first
-               (record A (function consume void (parameter value second::B :default "{}"))
+               (record A (function consume void (parameter value second::B :default #cpp{{}}cpp#))
     (projections (cpp))))
                (schema second :header "Second.h" :namespace second
-                 (record B (function consume void (parameter value first::A :default "{}"))
+                 (record B (function consume void (parameter value first::A :default #cpp{{}}cpp#))
     (projections (cpp)))))"}) {
         files.write_root(schema);
         auto const message{
@@ -1894,7 +1910,7 @@ TEST_F(SourceLoaderTest, LoadsStructuredTypeReferencesAndFacadeStorage) {
       (method get (type-ref @vector :suffix " const&")
         :const true
         :target-name get_value
-        (parameter index int32 :default "0")))
+        (parameter index int32 :default 0)))
     (method reset void)))
 )");
 

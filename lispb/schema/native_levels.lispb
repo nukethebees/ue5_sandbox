@@ -12,9 +12,12 @@
     :s7-tag "camera"
     :s7-reader-includes ("ioj/levels/authoring/identifier_reader.h")
     :s7-writer-includes ("ioj/levels/authoring/identifier_writer.h")
-    (member target_entity_ids @native_entity_ids :initializer "" :required true :s7-name "look-at")
-    (member offset_direction @native_vector3d :initializer "" :required true)
-    (member distance double :initializer "" :required true)
+    (member target_entity_ids @native_entity_ids
+      :initializer #cpp{}cpp#
+      :required true
+      :s7-name "look-at")
+    (member offset_direction @native_vector3d :initializer #cpp{}cpp# :required true)
+    (member distance double :initializer #cpp{}cpp# :required true)
     (projections (cpp))))
 
 (schema native_campaign
@@ -27,9 +30,9 @@
     :generate-s7-reader true
     :s7-tag "campaign"
     :s7-reader-includes ("ioj/levels/authoring/identifier_reader.h")
-    (member id @native_campaign_id :initializer "" :required true)
-    (member title @native_string :initializer "" :required true)
-    (member level_ids @native_level_ids :initializer "" :required true :s7-name "levels")
+    (member id @native_campaign_id :initializer #cpp{}cpp# :required true)
+    (member title @native_string :initializer #cpp{}cpp# :required true)
+    (member level_ids @native_level_ids :initializer #cpp{}cpp# :required true :s7-name "levels")
     (projections (cpp))))
 
 (schema native_team

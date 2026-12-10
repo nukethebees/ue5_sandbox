@@ -35,8 +35,8 @@ struct AimingCursor {
 
     bool operator==(AimingCursor const&) const = default;
 
-    float near_distance{3000.f};
-    float far_distance{6000.f};
+    float near_distance{3000.0f};
+    float far_distance{6000.0f};
 };
 
 struct CollisionVisualization {
@@ -44,7 +44,7 @@ struct CollisionVisualization {
 
     bool operator==(CollisionVisualization const&) const = default;
 
-    float line_thickness{1.f};
+    float line_thickness{1.0f};
     SrgbColour line_colour{0, 255, 255};
 };
 } // namespace ioj::settings

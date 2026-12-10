@@ -34,16 +34,16 @@ struct SoftTarget {
 
     SrgbColour neutral_colour{183, 178, 164};
     SrgbColour in_range_colour{214, 167, 59};
-    float acquisition_radius_pixels{72.f};
-    float retention_radius_pixels{96.f};
-    float centre_tie_radius_pixels{4.f};
+    float acquisition_radius_pixels{72.0f};
+    float retention_radius_pixels{96.0f};
+    float centre_tie_radius_pixels{4.0f};
     float switch_improvement_ratio{0.75f};
-    float range_transition_start_multiplier{4.f};
-    float minimum_radius_pixels{28.f};
-    float maximum_radius_pixels{96.f};
-    float bounds_padding_pixels{10.f};
+    float range_transition_start_multiplier{4.0f};
+    float minimum_radius_pixels{28.0f};
+    float maximum_radius_pixels{96.0f};
+    float bounds_padding_pixels{10.0f};
     float bracket_start_radius_multiplier{2.5f};
-    float opacity{0.70f};
+    float opacity{0.7f};
     float pulse_opacity_boost{0.08f};
     ioj::NonNegativeFinite<float> pulse_duration{0.15f};
     ioj::NonNegativeFinite<float> fade_out_duration{0.15f};

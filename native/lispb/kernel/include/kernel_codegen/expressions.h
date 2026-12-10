@@ -6,7 +6,7 @@
 #include <kernel_codegen/expression_id.h>
 #include <kernel_codegen/expression_kind.h>
 #include <kernel_codegen/indices.h>
-#include <lispb/indices.h>
+#include <lispb/signed_magnitude.h>
 
 #include <cstddef>
 #include <string_view>
@@ -19,12 +19,10 @@ namespace kernel_codegen::detail {
 
 class Expressions {
   public:
-    explicit Expressions(lispb::Strings& strings)
-        : strings_{strings} {}
-    auto strings() const -> lispb::Strings const& { return strings_; }
     auto operand(ExpressionId id) const -> OperandId;
-    auto literal(ExpressionId id) const -> std::string_view;
-    auto literal_id(ExpressionId id) const -> lispb::StringId;
+    auto integer(ExpressionId id) const -> lispb::SignedMagnitude;
+    auto literal(lispb::SignedMagnitude number, lispb::codegen::sexpr::SourceSpan span)
+        -> ExpressionId;
     auto number(ExpressionId id) const -> double;
     auto constant(ExpressionId id) const -> ConstantKind;
     auto operation(ExpressionId id) const -> BinaryOperator;
@@ -33,9 +31,7 @@ class Expressions {
     auto span(ExpressionId id) const -> lispb::codegen::sexpr::SourceSpan;
     auto reference(OperandId const operand, lispb::codegen::sexpr::SourceSpan const span)
         -> ExpressionId;
-    auto literal(lispb::StringId const spelling,
-                 double const number,
-                 lispb::codegen::sexpr::SourceSpan const span) -> ExpressionId;
+    auto literal(double const number, lispb::codegen::sexpr::SourceSpan const span) -> ExpressionId;
     auto constant(ConstantKind const kind, lispb::codegen::sexpr::SourceSpan const span)
         -> ExpressionId;
     auto binary(BinaryOperator const operation,
@@ -45,10 +41,10 @@ class Expressions {
     void clear();
   private:
     static auto make_id(ExpressionKind const kind, std::size_t const index) -> ExpressionId;
-    lispb::Strings& strings_;
     std::vector<OperandId> reference_operands_;
     std::vector<lispb::codegen::sexpr::SourceSpan> reference_spans_;
-    std::vector<lispb::StringId> literal_spellings_;
+    std::vector<lispb::SignedMagnitude> integers_;
+    std::vector<lispb::codegen::sexpr::SourceSpan> integer_spans_;
     std::vector<double> literal_numbers_;
     std::vector<lispb::codegen::sexpr::SourceSpan> literal_spans_;
     std::vector<ConstantKind> constant_kinds_;

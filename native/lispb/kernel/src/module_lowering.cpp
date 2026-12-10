@@ -109,6 +109,19 @@ auto lower_expression(lispb::codegen::CppIR& cpp,
                      ? cpp.subscript(reference, cpp.named("i"))
                      : reference;
         }
+        case ExpressionKind::integer: {
+            auto const value{document.expressions.integer(expression)};
+            auto const magnitude{cpp.literal(value.magnitude)};
+            if (value.negative) {
+                if (expanded.type(id) == ScalarType::int32) {
+                    return cpp.static_cast_expr(
+                        concrete_type, cpp.literal(-static_cast<std::int64_t>(value.magnitude)));
+                }
+                return cpp.unary(lispb::codegen::UnaryOperator::negate,
+                                 cpp.static_cast_expr(concrete_type, magnitude));
+            }
+            return cpp.static_cast_expr(concrete_type, magnitude);
+        }
         case ExpressionKind::literal:
             return cpp.static_cast_expr(concrete_type,
                                         cpp.literal(document.expressions.number(expression)));

@@ -83,6 +83,15 @@ auto evaluate(ExpressionId const expression,
               ExpandedVariantId const id,
               std::size_t const element_index) -> T {
     auto const& expanded{document.expanded_variants};
+    if (expression.kind() == ExpressionKind::integer) {
+        auto const value{document.expressions.integer(expression)};
+        if constexpr (std::is_integral_v<T>) {
+            return value.negative ? static_cast<T>(-static_cast<std::int64_t>(value.magnitude))
+                                  : static_cast<T>(value.magnitude);
+        }
+        auto const magnitude{static_cast<T>(value.magnitude)};
+        return value.negative ? -magnitude : magnitude;
+    }
     if (expression.kind() == ExpressionKind::literal) {
         return static_cast<T>(document.expressions.number(expression));
     }

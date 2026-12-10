@@ -102,11 +102,12 @@ class RecordLowering : public CppIRBuilder {
         for (auto const member : ctx.declarations.items(records.members[row])) {
             auto const member_row{record_members.index(member)};
             auto const initializer{record_members.initializer[member_row]};
-            members.add(instance_member(lower_member_type(ctx, member),
+            auto const type{lower_member_type(ctx, member)};
+            members.add(instance_member(type,
                                         record_members.name[member_row],
-                                        initializer
-                                            ? std::optional<Syntax>{authored_fragment(*initializer)}
-                                            : std::nullopt),
+                                        initializer ? std::optional<Syntax>{lower_initializer(
+                                                          ctx, *initializer, type)}
+                                                    : std::nullopt),
                         1);
         }
         auto const created_record{add_record({.name = this->name(store_text(name)),

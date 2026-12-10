@@ -172,7 +172,7 @@ TEST(RecordLowering, SettingsMetadataDoesNotChangeOrdinaryRecordOutput) {
         auto manifest{
             parse_test_manifest(ctx,
                                 std::format(R"((schema records :header "Records.h" (record Config
-                (member max_speed float :initializer 2.f {})
+                (member max_speed float :initializer 2. {})
     (projections (cpp)))))",
                                             options))};
         return render_test_manifest(ctx, manifest).front().content;
@@ -185,7 +185,7 @@ TEST(RecordLowering, GeneratesSettingsMemberNames) {
     auto const manifest{parse_test_manifest(ctx, R"(
         (schema records :header "Records.h"
           (record Config :generate-member-names true
-            (member max_speed float :initializer "2.f" :s7-name "speed")
+            (member max_speed float :initializer 2. :s7-name "speed")
             (member asset float :s7-exclude true)
     (projections (cpp)))
           (record Range :constraint-policy example::policy
@@ -204,7 +204,7 @@ TEST(RecordLowering, ReaderOptionsKeepDecodingInSeparateHeader) {
         auto const manifest{parse_test_manifest(
             ctx,
             std::format(R"((schema records :header "Records.h" :namespace example
-                (record Config {} (member max_speed float :initializer "2.f")
+                (record Config {} (member max_speed float :initializer 2.)
     (projections (cpp)))))",
                         options))};
         auto const output{render_test_manifest(ctx, manifest)};

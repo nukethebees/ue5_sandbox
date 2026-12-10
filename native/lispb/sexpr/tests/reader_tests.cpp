@@ -36,6 +36,29 @@ struct Fixture {
     }
 };
 
+TEST(SemanticEvaluation, PreservesBooleanAndStringValues) {
+    Fixture fixture;
+    auto& evaluator{fixture.syntax.evaluator()};
+    auto const forms{fixture.read("scalars", R"(false (let ((text "true")) text))")};
+    auto const boolean{evaluator.evaluate(forms[0])};
+    auto const string{evaluator.evaluate(forms[1])};
+    ASSERT_EQ(evaluator.kind(boolean), ValueKind::boolean);
+    EXPECT_FALSE(evaluator.boolean(boolean));
+    ASSERT_EQ(evaluator.kind(string), ValueKind::string);
+    EXPECT_EQ(fixture.strings.view(evaluator.string(string)), "true");
+}
+
+TEST(SemanticEvaluation, SinglePrecisionLiteralsRoundAtEachOperation) {
+    Fixture fixture;
+    auto& evaluator{fixture.syntax.evaluator()};
+    auto const forms{
+        fixture.read("precision", "5.f 5.0f (+ 16777216.f 1.f 1.f) (+ 16777216.0 1.0 1.0) 0xff")};
+    EXPECT_EQ(evaluator.single(evaluator.evaluate(forms[0])), 5.f);
+    EXPECT_EQ(evaluator.single(evaluator.evaluate(forms[1])), 5.f);
+    EXPECT_EQ(evaluator.single(evaluator.evaluate(forms[2])), 16777216.f);
+    EXPECT_EQ(evaluator.floating(evaluator.evaluate(forms[3])), 16777218.0);
+    EXPECT_EQ(evaluator.integer(evaluator.evaluate(forms[4])), SignedMagnitude{255});
+}
 TEST(SemanticEvaluation, TracksComputedAndExpandedValues) {
     Fixture fixture;
     auto form = fixture.read("nested", "(+ 1 (* 2 3))").front();
@@ -45,7 +68,8 @@ TEST(SemanticEvaluation, TracksComputedAndExpandedValues) {
     EXPECT_EQ(evaluator.origin(result), form);
     auto templ = fixture.read("template", "`(/ input ,(* 2 4))").front();
     auto expanded = evaluator.quoted(evaluator.evaluate(templ));
-    EXPECT_EQ(fixture.syntax.text(fixture.syntax.child(expanded, 2)), "8");
+    EXPECT_EQ(evaluator.integer(evaluator.evaluate(fixture.syntax.child(expanded, 2))),
+              SignedMagnitude{8});
     EXPECT_EQ(fixture.syntax.head(fixture.syntax.child(fixture.syntax.child(templ, 1), 2)),
               "unquote");
 }
@@ -70,8 +94,14 @@ TEST(SemanticEvaluation, TemplateBindingsSpliceSyntaxAndGenerateFreshNames) {
     EXPECT_EQ(syntax.text(first[3]), "b");
 }
 TEST(SemanticEvaluation, RejectsInvalidArithmetic) {
-    for (auto input :
-         {"(+ 4. 1)", "(/ 1)", "(/ 2 0)", "(* 18446744073709551615 2)", ",4", "(+ 1 'x)"}) {
+    for (auto input : {"(+ 4. 1)",
+                       "(/ 1)",
+                       "(/ 2 0)",
+                       "(+ 1.f 1.0)",
+                       "3.5e38f",
+                       "(* 18446744073709551615 2)",
+                       ",4",
+                       "(+ 1 'x)"}) {
         Fixture fixture;
         Evaluator evaluator{fixture.syntax};
         EXPECT_THROW(evaluator.evaluate(fixture.read("invalid", input).front()), SourceError);

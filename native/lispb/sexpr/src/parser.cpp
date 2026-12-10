@@ -50,15 +50,12 @@ auto Parser::text(FormId const form, std::string_view const purpose) const -> st
 }
 
 auto Parser::boolean(FormId const form, std::string_view const purpose) const -> bool {
-    if (!syntax_.is_list(form) && syntax_.kind(form) == TokenKind::atom) {
-        if (syntax_.text(form) == "true") {
-            return true;
-        }
-        if (syntax_.text(form) == "false") {
-            return false;
-        }
+    auto& evaluator{syntax_.evaluator()};
+    auto const id{evaluator.evaluate(form)};
+    if (evaluator.kind(id) != ValueKind::boolean) {
+        fail(syntax_.span(form), std::format("{} must be 'true' or 'false'", purpose));
     }
-    fail(syntax_.token_span(form), std::format("{} must be 'true' or 'false'", purpose));
+    return evaluator.boolean(id);
 }
 
 auto Parser::integer(FormId const form, std::string_view const purpose) const -> int {
@@ -75,7 +72,7 @@ auto Parser::integer(FormId const form, std::string_view const purpose) const ->
 auto Parser::number(FormId const form, std::string_view const purpose) const -> double {
     auto& evaluator{syntax_.evaluator()};
     auto const id{evaluator.evaluate(form)};
-    if (evaluator.kind(id) != ValueKind::floating) {
+    if (!evaluator.is_floating(id)) {
         fail(syntax_.span(form),
              std::format("{} requires a float, got {}", purpose, evaluator.spelling(id)));
     }

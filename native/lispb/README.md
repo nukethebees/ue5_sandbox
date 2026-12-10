@@ -51,7 +51,7 @@ flowchart LR
     F[Source FormId] --> E[Evaluator]
     E --> V[ValueId]
     V --> P[Origin FormId]
-    V --> N[Integer or float payload]
+    V --> N[Integer, float, boolean or string payload]
     V --> Q[Syntax FormId]
     Q --> H[Target expression handler]
     N --> D[Domain model]
@@ -59,7 +59,7 @@ flowchart LR
     D --> I[Target IR]
 ```
 
-Call `syntax.evaluator().evaluate(form)` to evaluate a parsed form. Value handles index parallel kind, payload-index and origin columns. Integer, floating-point and syntax payloads have separate typed stores. Values live until the syntax store is cleared. A computed value identifies its complete originating expression.
+Call `syntax.evaluator().evaluate(form)` to evaluate a parsed form. Value handles index parallel kind, payload-index and origin columns. Integer, floating-point, boolean, string and syntax payloads have separate typed stores. Values live until the syntax store is cleared. A computed value identifies its complete originating expression.
 
 ```lisp
 (record Foo
@@ -67,15 +67,15 @@ Call `syntax.evaluator().evaluate(form)` to evaluate a parsed form. Value handle
   (projections (cpp)))
 ```
 
-The array count is the integer 65536. Integers have a sign and a magnitude through UINT64_MAX. Floats use a decimal point, as in `4.` or `4.0`. Arithmetic requires operands of one kind. Addition and multiplication accept any number of operands with integer identities 0 and 1. Subtraction accepts unary negation or successive subtraction. Division needs at least two operands. It proceeds left to right, truncating each integer quotient toward zero. Overflow, division by zero and nonfinite results produce source diagnostics.
+The array count is the integer 65536. Integers have a sign and a magnitude through UINT64_MAX. Floating-point literals use a decimal point. `5.f` and `5.0f` are single precision, while `5.` and `5.0` are double precision. Arithmetic preserves that precision through each operation. Arithmetic requires operands of one kind. Addition and multiplication accept any number of operands with integer identities 0 and 1. Subtraction accepts unary negation or successive subtraction. Division needs at least two operands. It proceeds left to right, truncating each integer quotient toward zero. Overflow, division by zero and nonfinite results produce source diagnostics.
 
-Quote returns its operand as syntax. Quasiquote preserves a template and evaluates unquotes at matching nesting depth. The reader accepts the long forms `quote`, `quasiquote`, and `unquote` and their apostrophe, backquote and comma prefixes. Expansion shares unchanged forms and appends changed lists and synthesized literal leaves. A synthesized number carries the source span of its computation.
+Quote returns its operand as syntax. Quasiquote preserves a template and evaluates unquotes at matching nesting depth. The reader accepts the long forms `quote`, `quasiquote`, and `unquote` and their apostrophe, backquote and comma prefixes. Expansion shares unchanged forms and appends changed lists and synthesized literal leaves. A synthesized scalar leaf references its evaluated payload and carries the source span of its computation.
 
 ```lisp
 (expression `(/ (- lhs rhs) ,(* 2 4)))
 ```
 
-Here LispB computes the divisor 8. The kernel handler lowers subtraction and division for execution on kernel operands. Kernel expression operands, material bindings and material outputs evaluate their argument in LispB. Quote or quasiquote supplies syntax for target analysis. Authored C++, shader source and Scheme defaults retain their own language rules.
+Here LispB computes the divisor 8. The kernel handler lowers subtraction and division for execution on kernel operands. Kernel expression operands, material bindings and material outputs evaluate their argument in LispB. Quote or quasiquote supplies syntax for target analysis. For record initializers and function parameter defaults, use a LispB scalar or a tagged C++ fragment such as `#cpp{Vector3::zero()}cpp#`. Use `#cpp{}cpp#` for empty member value-initialization. A quoted string is a string value. Scheme defaults accept the same scalars and `#s7{…}s7#` for authored Scheme.
 
 Execution currently uses a tree walk. Template macros receive unevaluated forms. A macro can use positional parameters, a final `&rest` parameter, parallel lexical `let` bindings, and `,@` to splice list syntax into a quasiquoted list. Each `(gensym)` produces a fresh identifier. The compiler reserves the `lispb_gensym_` atom prefix for these identifiers.
 

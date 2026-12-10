@@ -148,7 +148,7 @@
     :generate-member-names true
     :generate-s7-reader true
     :s7-tag "recursive"
-    (member children @reader_recursive :initializer "")
+    (member children @reader_recursive :initializer #cpp{}cpp#)
     (projections (cpp)))
   (record BoundedInteger
     :generate-s7-reader true
@@ -163,22 +163,22 @@
     :generate-s7-reader true
     :s7-tag "child"
     (member name @reader_nonempty_string :required true)
-    (member count int :initializer "2" :nonnegative true)
+    (member count int :initializer 2 :nonnegative true)
     (projections (cpp)))
   (record ReadableRecord
     :generate-member-names true
     :generate-s7-reader true
     :s7-tag "record"
     (member child ReadableChild :required true)
-    (member values @reader_children :initializer "")
-    (member points float :count 3 :initializer "" :s7-name "samples")
-    (member enabled bool :initializer "true")
-    (member maybe @fixture_optional_int :initializer "7")
-    (member scale float :initializer "1.f" :positive true :finite true :minimum 0.5 :maximum 5)
-    (member offset int :initializer "1" :nonzero true)
-    (member title @reader_string :initializer "\"untitled\"" :nonempty true)
+    (member values @reader_children :initializer #cpp{}cpp#)
+    (member points float :count 3 :initializer #cpp{}cpp# :s7-name "samples")
+    (member enabled bool :initializer true)
+    (member maybe @fixture_optional_int :initializer 7)
+    (member scale float :initializer 1.f :positive true :finite true :minimum 0.5 :maximum 5)
+    (member offset int :initializer 1 :nonzero true)
+    (member title @reader_string :initializer "untitled" :nonempty true)
     (member mode codegen_compile_fixture::EPlainFixture
-      :initializer "codegen_compile_fixture::EPlainFixture::First")
+      :initializer #cpp{codegen_compile_fixture::EPlainFixture::First}cpp#)
     (projections (cpp))))
 
 (schema reader_dependency_fixture
@@ -196,7 +196,7 @@
   (record UnsupportedReader
     :generate-s7-reader true
     :s7-tag "unsupported"
-    (member target @target :initializer "")
+    (member target @target :initializer #cpp{}cpp#)
     (projections (cpp))))
 
 (schema records_fixture
@@ -235,7 +235,7 @@
     :generate-member-names true
     :generate-s7-reader true
     :s7-tag "ranges"
-    (member range Range :initializer "")
+    (member range Range :initializer #cpp{}cpp#)
     (member enabled bool :initializer true)
     (projections (cpp)))
   (record ApiPair :generate-member-names true (member x float) (member y float) (projections (cpp)))
@@ -253,17 +253,17 @@
     :generate-member-names true
     :generate-s7-reader true
     :s7-tag "weapon"
-    (member damage int :initializer "5" :required true :nonnegative true)
-    (member turn_rate float :initializer "2.f" :s7-name "turn-speed")
-    (member asset_distance float :initializer "9.f" :s7-exclude true)
+    (member damage int :initializer 5 :required true :nonnegative true)
+    (member turn_rate float :initializer 2.f :s7-name "turn-speed")
+    (member asset_distance float :initializer 9.f :s7-exclude true)
     (projections (cpp)))
   (record ActorSettings
     :generate-member-names true
     :generate-s7-reader true
     :s7-tag "actor"
-    (member max_health int :initializer "100")
-    (member weapon WeaponSettings :initializer "")
-    (member optional_limit @fixture_optional_int :initializer "3")
+    (member max_health int :initializer 100)
+    (member weapon WeaponSettings :initializer #cpp{}cpp#)
+    (member optional_limit @fixture_optional_int :initializer 3)
     (projections (cpp))))
 
 (schema nested_settings_fixture
@@ -273,8 +273,8 @@
     :generate-member-names true
     :generate-s7-reader true
     :s7-tag "settings"
-    (member first codegen_compile_fixture::ActorSettings :initializer "")
-    (member second codegen_compile_fixture::ActorSettings :initializer "")
+    (member first codegen_compile_fixture::ActorSettings :initializer #cpp{}cpp#)
+    (member second codegen_compile_fixture::ActorSettings :initializer #cpp{}cpp#)
     (member external_value int :initializer 0)
     (projections (cpp))))
 
@@ -607,7 +607,7 @@
   (facade FInlineFacade @target target
     :validation #cpp{assert(target != nullptr);}cpp#
     :validation-dependencies (assertion)
-    (method get std::int32_t :const true (parameter offset "std::int32_t const" :default "0"))
+    (method get std::int32_t :const true (parameter offset "std::int32_t const" :default 0))
     (method reset void :target-name clear)))
 
 (schema reference_facade_fixture
@@ -640,18 +640,18 @@
     :generate-member-names true
     :generate-s7-reader true
     :s7-tag "cross"
-    (member actor codegen_compile_fixture::ActorSettings :initializer "")
+    (member actor codegen_compile_fixture::ActorSettings :initializer #cpp{}cpp#)
     (projections (cpp)))
   (record DefaultArguments
-    (function value int (parameter value DefaultValue :default "{}"))
+    (function value int (parameter value DefaultValue :default #cpp{{}}cpp#))
     (function reference int
-      (parameter value (type-ref DefaultReference :suffix " const&") :default "{}"))
+      (parameter value (type-ref DefaultReference :suffix " const&") :default #cpp{{}}cpp#))
     (function pointer bool
-      (parameter value (type-ref DefaultPointer :suffix "*") :default "nullptr"))
-    (function cross void (parameter value codegen_compile_fixture::second::B :default "{}"))
+      (parameter value (type-ref DefaultPointer :suffix "*") :default #cpp{nullptr}cpp#))
+    (function cross void (parameter value codegen_compile_fixture::second::B :default #cpp{{}}cpp#))
     (projections (cpp)))
-  (record DefaultValue (member value int :initializer "7") (projections (cpp)))
-  (record DefaultReference (member value int :initializer "9") (projections (cpp)))
+  (record DefaultValue (member value int :initializer 7) (projections (cpp)))
+  (record DefaultReference (member value int :initializer 9) (projections (cpp)))
   (record DefaultPointer (projections (cpp)))
   (record MethodConsumer
     (function make MethodProvider)
@@ -697,15 +697,15 @@
   (record ValueDefaults
     :comparison equality
     (member uninitialized int)
-    (member zero int :initializer "")
-    (member seven int :initializer "7")
+    (member zero int :initializer #cpp{}cpp#)
+    (member seven int :initializer 7)
     (function valid bool :const true :noexcept true :nodiscard true)
     (projections (cpp)))
   (record SpanValue
     :comparison three-way
     :comparison-noexcept true
-    (member offset std::int32_t :initializer "0")
-    (member count std::int32_t :initializer "0")
+    (member offset std::int32_t :initializer 0)
+    (member count std::int32_t :initializer 0)
     (function end std::int32_t
       :const true
       :noexcept true
@@ -724,9 +724,9 @@
     (member sibling codegen_compile_fixture::second::B)
     (projections (cpp)))
   (record HiddenLookup
-    (member Position int :initializer "7")
-    (member token codegen_compile_fixture::mixed::Position :initializer "")
-    (member mixed int :initializer "0")
+    (member Position int :initializer 7)
+    (member token codegen_compile_fixture::mixed::Position :initializer #cpp{}cpp#)
+    (member mixed int :initializer 0)
     (projections (cpp)))
   (record ParameterLookup
     (function select codegen_compile_fixture::mixed::Position

@@ -22,7 +22,7 @@ struct PlayerPresentation {
 
     SrgbColour engine_colour{0, 0, 255};
     ioj::space_dust::Tuning space_dust{};
-    float boost_effect_colour_intensity{75.f};
+    float boost_effect_colour_intensity{75.0f};
 };
 } // namespace ioj::settings
 namespace ioj::s7 {

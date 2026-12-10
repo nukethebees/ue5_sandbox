@@ -274,15 +274,21 @@ class Renderer {
                 auto const values{document_.margins.values[index]};
                 auto const end{values.begin + values.count};
                 for (auto item{values.begin}; item < end; ++item) {
-                    elements.push_back(ir_.literal(
-                        ir_.types.std.f32, float_literal(text(document_.margin_values[item]))));
+                    elements.push_back(ir_.literal(document_.margin_values[item]));
                 }
                 return ir_.init_list(elements, ir_.types.intern("FMargin"));
             }
+            case ValueKind::integer: {
+                auto const integer{document_.values.integers[index]};
+                auto const magnitude{static_cast<double>(integer.magnitude)};
+                return ir_.literal(integer.negative ? -magnitude : magnitude);
+            }
+            case ValueKind::single:
+                return ir_.literal(document_.values.singles[index]);
             case ValueKind::number:
-                return ir_.literal(std::stod(text(document_.values.text[index])));
+                return ir_.literal(document_.values.numbers[index]);
             case ValueKind::boolean:
-                return ir_.literal(text(document_.values.text[index]) == "true");
+                return ir_.literal(document_.values.booleans[index] != 0);
             default:
                 return ir_.dependent_reference(ir_.type_reference(
                     ir_.types.reference(ir_.types.intern(text(document_.values.text[index])))));
@@ -315,11 +321,7 @@ class Renderer {
         auto const fill{document_.box_slots.fill[slot] != 0};
         auto const weight{document_.box_slots.weights[slot]};
         if (fill && weight) {
-            arguments.push_back(
-                weight.kind() == ValueKind::number
-                    ? ir_.literal(ir_.types.std.f32,
-                                  float_literal(text(document_.values.text[weight.index()])))
-                    : render_value(weight));
+            arguments.push_back(render_value(weight));
         } else if (fill && margin) {
             arguments.push_back(ir_.literal(1.0f));
         }
@@ -329,13 +331,6 @@ class Renderer {
         return ir_.call(ir_.types.named(prefix + (fill ? "fill_slot" : "auto_slot")), arguments);
     }
 
-    static auto float_literal(std::string value) -> std::string {
-        if (!value.contains('.')) {
-            value += ".0";
-        }
-        value += 'f';
-        return value;
-    }
     auto alignment(Alignment const alignment, bool const horizontal) -> Expr {
         if (alignment.kind == AlignmentKind::parameter) {
             return ir_.named(alignment.parameter);

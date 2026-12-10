@@ -1,9 +1,9 @@
 #pragma once
-
 #include <codegen/schema/cpp_projection.h>
 #include <codegen/schema/declaration_handle.h>
 #include <codegen/schema/indices.h>
 #include <codegen/schema/packed_integer_value.h>
+#include <codegen/schema/schema_initializer.h>
 #include <codegen/sexpr/parser.h>
 #include <codegen/sexpr/syntax.h>
 #include <lispb/indices.h>
@@ -79,6 +79,9 @@ class SchemaParser {
     auto type_ref_list(Declarations& declarations,
                        sexpr::FormId const form,
                        std::string_view const purpose) -> std::vector<TypeRefId>;
+    auto parse_initializer(Declarations& declarations,
+                           sexpr::Fields const& fields,
+                           SchemaProperty key) -> std::optional<SchemaInitializer>;
     auto parse_parameter(Declarations& declarations, sexpr::FormId const form) -> ParameterId;
     auto parse_function(Declarations& declarations,
                         sexpr::FormId const form,
