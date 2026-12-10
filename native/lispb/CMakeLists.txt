@@ -216,6 +216,7 @@ if(IOJ_LISPB_HOST_BUILD)
   target_sources(lispb-executable
     PRIVATE
       src/main.cpp
+      src/source_formatter.cpp
   )
   target_link_libraries(lispb-executable
     PRIVATE
@@ -374,6 +375,11 @@ target_compile_definitions(codegen-tests PRIVATE
 )
 
 add_test(NAME codegen-tests COMMAND codegen-tests)
+add_test(NAME LispBSourceFormatter
+  COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/source_formatter_tests.py"
+    "$<TARGET_FILE:lispb-executable>"
+)
+set_tests_properties(LispBSourceFormatter PROPERTIES LABELS "unit;native;codegen")
 set_tests_properties(codegen-tests PROPERTIES LABELS "unit;all;native;codegen")
 add_test(NAME codegen-generated-tests COMMAND codegen-generated-tests)
 set_tests_properties(codegen-generated-tests PROPERTIES LABELS "unit;all;native;codegen")

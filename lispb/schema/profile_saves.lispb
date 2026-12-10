@@ -2,8 +2,11 @@
   :header "native/profiles/lib/include/ioj/profiles/score_record.h"
   :header-include "ioj/profiles/score_record.h"
   :namespace ioj::profiles
-  (record ScoreRecord :comparison equality
-    :generate-s7-reader true :generate-s7-writer true :s7-tag "score"
+  (record ScoreRecord
+    :comparison equality
+    :generate-s7-reader true
+    :generate-s7-writer true
+    :s7-tag "score"
     (member date @profile_timestamp :initializer "")
     (member level_name @nonempty_string :required true)
     (member team ioj::Team :initializer "ioj::Team::White")
@@ -17,8 +20,11 @@
   :header "native/profiles/lib/include/ioj/profiles/profile_metadata.h"
   :header-include "ioj/profiles/profile_metadata.h"
   :namespace ioj::profiles
-  (record ProfileMetadata :comparison equality
-    :generate-s7-reader true :generate-s7-writer true :s7-tag "profile-metadata"
+  (record ProfileMetadata
+    :comparison equality
+    :generate-s7-reader true
+    :generate-s7-writer true
+    :s7-tag "profile-metadata"
     (member profile_id @nonempty_string :required true)
     (member display_name @nonempty_string :required true)
     (member created_at @profile_timestamp :initializer "")
@@ -29,8 +35,11 @@
   :header-include "ioj/profiles/profile_snapshot.h"
   :namespace ioj::profiles
   :prelude ("#include <ioj/profiles/save_version.h>" "#include <vector>")
-  (record ProfileSnapshot :comparison equality
-    :generate-s7-reader true :generate-s7-writer true :s7-tag "profile"
+  (record ProfileSnapshot
+    :comparison equality
+    :generate-s7-reader true
+    :generate-s7-writer true
+    :s7-tag "profile"
     :s7-reader-includes ("ioj/profiles/score_record_reader.h")
     :s7-writer-includes ("ioj/profiles/score_record_writer.h")
     (member version std::uint32_t :initializer "ioj::profiles::save_version")
@@ -43,8 +52,11 @@
   :header-include "ioj/profiles/profile_selection.h"
   :namespace ioj::profiles
   :prelude ("#include <ioj/profiles/save_version.h>")
-  (record ProfileSelection :comparison equality
-    :generate-s7-reader true :generate-s7-writer true :s7-tag "selection"
+  (record ProfileSelection
+    :comparison equality
+    :generate-s7-reader true
+    :generate-s7-writer true
+    :s7-tag "selection"
     (member version std::uint32_t :initializer "ioj::profiles::save_version")
     (member active_profile_id @nonempty_string :required true)
     (projections (cpp))))

@@ -1,5 +1,9 @@
 {
   "Roots": [
+    "lispb",
+    "unreal/Plugins/SandboxExperiments/Source",
+    "unreal/Plugins/SandboxGameShared/Source",
+    "unreal/Plugins/SandboxISMCLab/Source",
     "native",
     "tools",
     "unreal/Source",
@@ -13,6 +17,10 @@
     "unreal/Plugins/SpaceGame"
   ],
   "Extensions": [
+    ".lispb",
+    ".hh",
+    ".hxx",
+    ".inl",
     ".cpp",
     ".h",
     ".hpp",
@@ -23,6 +31,12 @@
     ".ush"
   ],
   "ExcludedComponents": [
+    "Intermediate",
+    "Binaries",
+    "Saved",
+    "target",
+    "out",
+    "build",
     "generated",
     "thirdparty",
     "third_party"

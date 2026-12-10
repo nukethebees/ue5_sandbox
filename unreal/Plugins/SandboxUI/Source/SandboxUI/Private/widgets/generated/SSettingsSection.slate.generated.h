@@ -18,7 +18,7 @@ struct SSettingsSectionBuilder {
                auto&& title_padding,
                auto&& title,
                auto&& content) {
-#line 126 "CoreWidgets.lispb"
+#line 108 "CoreWidgets.lispb"
         return SNew(SBorder)
             .Padding(border_thickness)
             .BorderImage(border)[SNew(SBorder).Padding(padding).BorderImage(

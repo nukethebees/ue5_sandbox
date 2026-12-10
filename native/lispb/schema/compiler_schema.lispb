@@ -257,7 +257,8 @@
   :header "enum_ordering.h"
   :namespace lispb::codegen
   (enum EnumOrdering std::uint8_t
-    :native-api true :helpers (to-serialized-string try-parse-serialized)
+    :native-api true
+    :helpers (to-serialized-string try-parse-serialized)
     (value manual :serialized-name "manual")
     (value priority :serialized-name "priority")
     (value auto_ :serialized-name "auto")
@@ -280,7 +281,6 @@
     (value cycle_next :serialized-name "cycle-next")
     (value cycle_previous :serialized-name "cycle-previous")))
 
-
 (module semantic_relation_unit
   :header "semantic_relation_unit.h"
   :namespace lispb::codegen
@@ -290,7 +290,6 @@
     :helpers (to-serialized-string try-parse-serialized)
     (value elements :serialized-name "elements")
     (value bytes :serialized-name "bytes")))
-
 
 (module packed_byte_order
   :header "packed_byte_order.h"
@@ -302,7 +301,6 @@
     (value little_endian :serialized-name "little")
     (value big_endian :serialized-name "big")))
 
-
 (module packed_bit_order
   :header "packed_bit_order.h"
   :namespace lispb::codegen
@@ -312,7 +310,6 @@
     :helpers (to-serialized-string try-parse-serialized)
     (value least_significant_first :serialized-name "lsb-first")
     (value most_significant_first :serialized-name "msb-first")))
-
 
 (module setting_device
   :header "setting_device.h"
@@ -325,7 +322,6 @@
     (value keyboard_mouse :serialized-name "keyboard-mouse")
     (value controller :serialized-name "controller")))
 
-
 (module quantization_clipping
   :header "quantization_clipping.h"
   :namespace lispb::codegen
@@ -335,7 +331,6 @@
     :helpers (to-serialized-string try-parse-serialized)
     (value reject :serialized-name "reject")
     (value clamp :serialized-name "clamp")))
-
 
 (module fixed_point_form
   :header "fixed_point_form.h"
@@ -360,7 +355,9 @@
 (module s7_field_flags
   :header "s7_field_flags.h"
   :namespace lispb::codegen
-  (record S7FieldFlags :layout packed :bits 8
+  (record S7FieldFlags
+    :layout packed
+    :bits 8
     (member required bool :bits 1)
     (member exclude bool :bits 1)
     (member nonzero bool :bits 1)
@@ -373,7 +370,8 @@
 (module compiler_bit_placement_flags
   :header "bit_placement_flags.h"
   :namespace lispb::codegen
-  (record BitPlacementFlags :layout packed
+  (record BitPlacementFlags
+    :layout packed
     (member reserved bool)
     (member discriminator bool)
     (member alternative bool)
@@ -382,7 +380,8 @@
 (module compiler_physical_type_use_flags
   :header "physical_type_use_flags.h"
   :namespace lispb::codegen
-  (record PhysicalTypeUseFlags :layout packed
+  (record PhysicalTypeUseFlags
+    :layout packed
     (member names_semantic_type bool)
     (member cv_qualified bool)
     (projections (cpp))))

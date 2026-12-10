@@ -3,7 +3,8 @@
   :namespace ioj::levels
   (enum EffectKind @native_uint8
     :bit-width 3
-    :native-api true :helpers (traits to-serialized-string try-parse-serialized)
+    :native-api true
+    :helpers (traits to-serialized-string try-parse-serialized)
     (value Win :serialized-name "win")
     (value ChangePoints :serialized-name "change-points")
     (value Stop :serialized-name "stop")
@@ -12,11 +13,17 @@
     (projections (cpp)))
   (integer-scalar ExpressionPayloadIndex :signed false :bit-width 28)
   (integer-scalar EffectPayloadIndex :signed false :bit-width 29)
-  (record ExpressionRef :layout packed :bits 32 :invalid-value 0xffffffff
+  (record ExpressionRef
+    :layout packed
+    :bits 32
+    :invalid-value 0xffffffff
     (member index @ExpressionPayloadIndex)
     (member kind @expression_expr_kind :bits 4)
     (projections (cpp :storage std::uint32_t)))
-  (record EffectRef :layout packed :bits 32 :invalid-value 0xffffffff
+  (record EffectRef
+    :layout packed
+    :bits 32
+    :invalid-value 0xffffffff
     (member index @EffectPayloadIndex)
     (member kind EffectKind)
     (projections (cpp :storage std::uint32_t))))

@@ -6,7 +6,7 @@
 
 namespace SlateGenerated::HeatmapBenchmark {
 inline auto BuildHeatmap(auto&& style) {
-#line 4 "HeatmapBenchmarkSlate.lispb"
+#line 2 "HeatmapBenchmarkSlate.lispb"
     return SNew(SHeatmap2D).Style(style);
 }
 } // namespace SlateGenerated::HeatmapBenchmark

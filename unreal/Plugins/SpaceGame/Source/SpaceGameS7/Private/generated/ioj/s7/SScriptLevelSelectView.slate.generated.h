@@ -12,7 +12,7 @@ struct SScriptLevelSelectViewBuilder {
         : self_{self} {}
 
     auto BuildRoot(auto&& body_background, auto&& header, auto&& catalog, auto&& details) {
-#line 8 "SScriptLevelSelectView.lispb"
+#line 4 "SScriptLevelSelectView.lispb"
         return SNew(SBorder)
             .BorderImage(body_background)
             .Padding(24.0)
@@ -31,7 +31,7 @@ struct SScriptLevelSelectViewBuilder {
                      auto&& playable_level_button,
                      auto&& battle_viewer_button,
                      auto&& benchmark_button) {
-#line 26 "SScriptLevelSelectView.lispb"
+#line 21 "SScriptLevelSelectView.lispb"
         return SNew(SHorizontalBox) +
                SandboxUI::Slate::hbox_fill_slot().VAlign(
                    VAlign_Center)[SNew(STextBlock)
@@ -63,7 +63,7 @@ struct SScriptLevelSelectViewBuilder {
                       auto&& caption_style,
                       auto&& heading_style,
                       auto&& catalog_scroll) {
-#line 50 "SScriptLevelSelectView.lispb"
+#line 48 "SScriptLevelSelectView.lispb"
         return SNew(SBorder)
             .BorderImage(navigation_background)
             .Padding(18.0)[SNew(SBox).WidthOverride(350.0).MinDesiredHeight(

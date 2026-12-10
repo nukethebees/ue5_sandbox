@@ -17,7 +17,7 @@ struct SSettingsRowBuilder {
                auto&& control_width,
                auto&& label,
                auto&& control) {
-#line 104 "CoreWidgets.lispb"
+#line 89 "CoreWidgets.lispb"
         return SNew(SBox).MinDesiredHeight(
             row_minimum_height)[SNew(SHorizontalBox) +
                                 SandboxUI::Slate::hbox_auto_slot().VAlign(

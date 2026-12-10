@@ -2,12 +2,14 @@
   :header "native/levels/lib/include/ioj/menu/menu_destination.h"
   :header-include "ioj/menu/menu_destination.h"
   :namespace ioj
-  (enum SettingsPromptResult @native_uint8 :native-api true
+  (enum SettingsPromptResult @native_uint8
+    :native-api true
     (value Stay)
     (value Discard)
     (value Saved)
     (projections (cpp)))
-  (tagged-union MenuDestination :layout packed
+  (tagged-union MenuDestination
+    :layout packed
     (tag MenuDestinationKind :native-api true)
     (case None)
     (case Page @game_input_actions/MainMenuItem)
@@ -46,7 +48,8 @@
     (projections (cpp)))
   (integer-scalar LaunchRequestIndex :signed false :bit-width 29 (projections (cpp)))
   (integer-scalar ErrorHandle :signed false :bit-width 29 (projections (cpp)))
-  (tagged-union ApplicationWork :layout packed
+  (tagged-union ApplicationWork
+    :layout packed
     (tag LoopControl :native-api true)
     (case Launch @LaunchRequestIndex)
     (case ReturnToMainMenu)

@@ -14,5 +14,4 @@ events.damage_amounts()[index] = damage_amount;
 events.instigators()[index] = instigator;}cpp#
       (parameter damaged_entity (type-ref @native_unique_id :suffix " const"))
       (parameter damage_amount (type-ref int32 :suffix " const"))
-      (parameter instigator (type-ref @native_unique_id :suffix " const")))
-))
+      (parameter instigator (type-ref @native_unique_id :suffix " const")))))

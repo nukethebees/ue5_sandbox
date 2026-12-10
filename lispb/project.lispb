@@ -5,8 +5,7 @@
 
   (cpp-schema compiler-ir
     :types "native/lispb/schema/compiler_types.lispb"
-    :sources ("native/lispb/schema/compiler_ir.lispb"
-              "native/lispb/schema/cpp_ir_builder.lispb")
+    :sources ("native/lispb/schema/compiler_ir.lispb" "native/lispb/schema/cpp_ir_builder.lispb")
     :output-root (project-path "native/lispb/include/codegen/ast"))
 
   (cpp-schema compiler-schema
@@ -38,51 +37,29 @@
     :targets (compiler-ir compiler-schema project-schema slate-schema kernel-schema material-schema))
 
   (cpp-schema sandbox-code
-    :artifact ("LevelScripts/Settings/REFERENCE.md" (settings application user-settings spark-range))
+    :artifact ("LevelScripts/Settings/REFERENCE.md"
+      (settings application user-settings spark-range))
     :types "lispb/schema/types.lispb"
-    :sources (
-      "lispb/schema/native_simulation_model.lispb"
-      "lispb/schema/native_levels.lispb"
-      "lispb/schema/level_inputs.lispb"
-      "lispb/schema/profile_saves.lispb"
-      "lispb/schema/expression_types.lispb"
-      "lispb/schema/expression_handles.lispb"
-      "lispb/schema/latch_types.lispb"
-      "lispb/schema/timer_types.lispb"
-      "lispb/schema/level_logic_handles.lispb"
-      "lispb/schema/application_work.lispb"
-      "lispb/schema/cpu_simd_capabilities.lispb"
-      "lispb/schema/simulation_settings.lispb"
-      "lispb/schema/s7_starfield_settings.lispb"
-      "lispb/schema/s7_presentation_settings.lispb"
-      "lispb/schema/native_traces.lispb"
-      "lispb/schema/native_collision.lispb"
-        "lispb/schema/native_entity_cell_data.lispb"
-        "lispb/schema/native_world_aabbs.lispb"
-        "lispb/schema/native_entity_life_state.lispb"
-        "lispb/schema/native_direct_damage_events.lispb"
-        "lispb/schema/native_entity_death_info.lispb"
-        "lispb/schema/native_entity_history.lispb"
-        "lispb/schema/native_entity_type.lispb"
-        "lispb/schema/native_simulation_enums.lispb"
-        "lispb/schema/native_entity_id.lispb"
-        "lispb/schema/task_instruction.lispb"
-        "lispb/schema/task_handles.lispb"
-        "lispb/schema/entity_instance_handle.lispb"
-        "lispb/schema/health.lispb"
-        "lispb/schema/sim_tick.lispb"
-        "lispb/schema/level_events.lispb"
-        "lispb/schema/collision_scalars.lispb"
-        "lispb/schema/query_results.lispb"
-        "lispb/schema/fighter_navigation_types.lispb"
-        "lispb/schema/native_vectors.lispb"
-        "lispb/schema/native_rotators.lispb"
-      "lispb/schema/level_definition.lispb"
-      "lispb/schema/batch_game.lispb"
-      "lispb/schema/sandbox_ismc.lispb"
-      "lispb/schema/facades.lispb"
-      "lispb/schema/player_input.lispb"
-      "lispb/schema/settings.lispb")
+    :sources ("lispb/schema/native_simulation_model.lispb" "lispb/schema/native_levels.lispb"
+      "lispb/schema/level_inputs.lispb" "lispb/schema/profile_saves.lispb"
+      "lispb/schema/expression_types.lispb" "lispb/schema/expression_handles.lispb"
+      "lispb/schema/latch_types.lispb" "lispb/schema/timer_types.lispb"
+      "lispb/schema/level_logic_handles.lispb" "lispb/schema/application_work.lispb"
+      "lispb/schema/cpu_simd_capabilities.lispb" "lispb/schema/simulation_settings.lispb"
+      "lispb/schema/s7_starfield_settings.lispb" "lispb/schema/s7_presentation_settings.lispb"
+      "lispb/schema/native_traces.lispb" "lispb/schema/native_collision.lispb"
+      "lispb/schema/native_entity_cell_data.lispb" "lispb/schema/native_world_aabbs.lispb"
+      "lispb/schema/native_entity_life_state.lispb" "lispb/schema/native_direct_damage_events.lispb"
+      "lispb/schema/native_entity_death_info.lispb" "lispb/schema/native_entity_history.lispb"
+      "lispb/schema/native_entity_type.lispb" "lispb/schema/native_simulation_enums.lispb"
+      "lispb/schema/native_entity_id.lispb" "lispb/schema/task_instruction.lispb"
+      "lispb/schema/task_handles.lispb" "lispb/schema/entity_instance_handle.lispb"
+      "lispb/schema/health.lispb" "lispb/schema/sim_tick.lispb" "lispb/schema/level_events.lispb"
+      "lispb/schema/collision_scalars.lispb" "lispb/schema/query_results.lispb"
+      "lispb/schema/fighter_navigation_types.lispb" "lispb/schema/native_vectors.lispb"
+      "lispb/schema/native_rotators.lispb" "lispb/schema/level_definition.lispb"
+      "lispb/schema/batch_game.lispb" "lispb/schema/sandbox_ismc.lispb" "lispb/schema/facades.lispb"
+      "lispb/schema/player_input.lispb" "lispb/schema/settings.lispb")
     :output-root (project-path "."))
 
   (cpp-schema cpp-compile-fixture
@@ -101,32 +78,40 @@
 
   (slate slate-ui-showcase
     :sources ("unreal/Plugins/SandboxExperiments/Source/SandboxUIExamples/Private/SandboxUIShowcase.lispb")
-    :output-root (project-path "unreal/Plugins/SandboxExperiments/Source/SandboxUIExamples/Private/generated"))
+    :output-root (project-path
+      "unreal/Plugins/SandboxExperiments/Source/SandboxUIExamples/Private/generated"))
   (slate slate-heatmap-benchmark
     :sources ("unreal/Plugins/SandboxExperiments/Source/SbxUIExperiments/Private/Benchmarks/Heatmap/HeatmapBenchmarkSlate.lispb")
-    :output-root (project-path "unreal/Plugins/SandboxExperiments/Source/SbxUIExperiments/Private/Benchmarks/Heatmap/generated"))
+    :output-root (project-path
+      "unreal/Plugins/SandboxExperiments/Source/SbxUIExperiments/Private/Benchmarks/Heatmap/generated"))
   (slate slate-experiment-widgets
     :sources ("unreal/Plugins/SandboxExperiments/Source/SbxUIExperiments/Private/Widgets/ExperimentPanels.lispb")
-    :output-root (project-path "unreal/Plugins/SandboxExperiments/Source/SbxUIExperiments/Private/Widgets/generated"))
+    :output-root (project-path
+      "unreal/Plugins/SandboxExperiments/Source/SbxUIExperiments/Private/Widgets/generated"))
   (slate slate-radar
     :sources ("unreal/Plugins/SandboxExperiments/Source/SbxUIExperiments/Private/Radar3D/Radar3DShowcase.lispb")
     :include-directories ("unreal/Plugins/SandboxExperiments/Source/SbxUIExperiments/Private/Widgets")
-    :output-root (project-path "unreal/Plugins/SandboxExperiments/Source/SbxUIExperiments/Private/Radar3D/generated"))
+    :output-root (project-path
+      "unreal/Plugins/SandboxExperiments/Source/SbxUIExperiments/Private/Radar3D/generated"))
   (slate slate-heatmap-rdg
     :sources ("unreal/Plugins/SandboxExperiments/Source/SbxUIExperiments/Private/HeatmapRDG/HeatmapRDGShowcase.lispb")
     :include-directories ("unreal/Plugins/SandboxExperiments/Source/SbxUIExperiments/Private/Widgets")
-    :output-root (project-path "unreal/Plugins/SandboxExperiments/Source/SbxUIExperiments/Private/HeatmapRDG/generated"))
+    :output-root (project-path
+      "unreal/Plugins/SandboxExperiments/Source/SbxUIExperiments/Private/HeatmapRDG/generated"))
   (slate slate-scatter
     :sources ("unreal/Plugins/SandboxExperiments/Source/SbxUIExperiments/Private/Scatter3D/Scatter3DShowcase.lispb")
     :include-directories ("unreal/Plugins/SandboxExperiments/Source/SbxUIExperiments/Private/Widgets")
-    :output-root (project-path "unreal/Plugins/SandboxExperiments/Source/SbxUIExperiments/Private/Scatter3D/generated"))
+    :output-root (project-path
+      "unreal/Plugins/SandboxExperiments/Source/SbxUIExperiments/Private/Scatter3D/generated"))
   (slate slate-smoke
     :sources ("unreal/Plugins/SandboxExperiments/Source/SbxUIExperiments/Private/SlateDslSmoke/SlateDslSmokeWidget.lispb")
-    :output-root (project-path "unreal/Plugins/SandboxExperiments/Source/SbxUIExperiments/Private/SlateDslSmoke/generated"))
+    :output-root (project-path
+      "unreal/Plugins/SandboxExperiments/Source/SbxUIExperiments/Private/SlateDslSmoke/generated"))
   (slate slate-volume-heatmap
     :sources ("unreal/Plugins/SandboxExperiments/Source/SbxUIExperiments/Private/VolumeHeatmap3D/VolumeHeatmap3DShowcase.lispb")
     :include-directories ("unreal/Plugins/SandboxExperiments/Source/SbxUIExperiments/Private/Widgets")
-    :output-root (project-path "unreal/Plugins/SandboxExperiments/Source/SbxUIExperiments/Private/VolumeHeatmap3D/generated"))
+    :output-root (project-path
+      "unreal/Plugins/SandboxExperiments/Source/SbxUIExperiments/Private/VolumeHeatmap3D/generated"))
   (slate slate-level-select
     :sources ("unreal/Plugins/SpaceGame/Source/SpaceGameS7/Private/SScriptLevelSelectView.lispb")
     :output-root (project-path "unreal/Plugins/SpaceGame/Source/SpaceGameS7/Private/generated"))
@@ -179,31 +164,13 @@
     :artifact (project-path "unreal/Intermediate/MaterialGen/SpaceDust.smat"))
 
   (group slate-production
-    :targets (
-      slate-core-widgets
-      slate-ui-showcase
-      slate-heatmap-benchmark
-      slate-experiment-widgets
-      slate-radar
-      slate-heatmap-rdg
-      slate-scatter
-      slate-smoke
-      slate-volume-heatmap
+    :targets (slate-core-widgets slate-ui-showcase slate-heatmap-benchmark slate-experiment-widgets
+      slate-radar slate-heatmap-rdg slate-scatter slate-smoke slate-volume-heatmap
       slate-level-select))
-  (group committed-code
-    :targets (compiler-models sandbox-code native-soa-fixture slate-production))
-  (group native-code
-    :targets (compiler-models sandbox-code cpp-compile-fixture native-soa-fixture))
+  (group committed-code :targets (compiler-models sandbox-code native-soa-fixture slate-production))
+  (group native-code :targets (compiler-models sandbox-code cpp-compile-fixture native-soa-fixture))
   (group materials
-    :targets (
-      ui-glow-material
-      world-soft-target-material
-      radar-display-material
-      energy-shield-material
-      space-energy-field-material
-      glowing-cross-material
-      vertex-ripple-material
-      construction-spawn-material
-      planet-atmosphere-material
-      planet-surface-material
-      tactical-scan-material)))
+    :targets (ui-glow-material world-soft-target-material radar-display-material
+      energy-shield-material space-energy-field-material glowing-cross-material
+      vertex-ripple-material construction-spawn-material planet-atmosphere-material
+      planet-surface-material tactical-scan-material)))

@@ -3,8 +3,7 @@
   :namespace ioj::sim
   (struct ChangePointsEvents
     (member deltas array @points_change)
-    (member teams array @native_team)
-))
+    (member teams array @native_team)))
 
 (module level_spawn_tables
   :header "native/simulation/include/ioj/sim/levels/level_spawn_tables.h"
@@ -12,8 +11,7 @@
   (struct LevelSpawnGroups
     (member types array @native_entity_type)
     (member offsets array int32)
-    (member counts array @native_level_event_count)
-)
+    (member counts array @native_level_event_count))
 
   (struct LevelCapitalSpawnEvents
     (member entity_indices array ioj::sim::LevelEntityRef)
@@ -22,8 +20,7 @@
     (member teams array @native_team)
     (member healths array @native_health)
     (member initial_fighter_spawn_delays array @settings_nonnegative_float)
-    (member fighter_spawn_cooldowns array @settings_nonnegative_float)
-)
+    (member fighter_spawn_cooldowns array @settings_nonnegative_float))
 
   (struct LevelTurretSpawnEvents
     (member entity_indices array ioj::sim::LevelEntityRef)
@@ -31,5 +28,4 @@
     (member rotations nested @native_rotators_3f)
     (member teams array @native_team)
     (member healths array @native_health)
-    (member laser_damages array @settings_nonnegative_int)
-))
+    (member laser_damages array @settings_nonnegative_int)))

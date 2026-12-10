@@ -29,9 +29,7 @@
     :friends ("sim::LevelSim")
     :friend-kind struct
     :target-storage reference
-    (method think void
-      (parameter dt "float const")
-      (parameter events "PlayerEvents&"))
+    (method think void (parameter dt "float const") (parameter events "PlayerEvents&"))
     (method generate_fire_commands void))
 
   (facade ActionInterface @player_sim simulation
@@ -79,8 +77,7 @@
     :friends ("sim::LevelSim")
     :friend-kind struct
     :target-storage reference
-    (method simulate void
-      (parameter inputs (type-ref @lasers_action_inputs :suffix " const"))))
+    (method simulate void (parameter inputs (type-ref @lasers_action_inputs :suffix " const"))))
 
   (facade ResolutionCommitInterface @lasers_sim simulation
     :bind-access private
@@ -101,8 +98,7 @@
     :friends ("sim::LevelSim")
     :friend-kind struct
     :target-storage reference
-    (method initialise void
-      (parameter max_health @settings_positive_health))
+    (method initialise void (parameter max_health @settings_positive_health))
     (method update_entity_lookup_table void
       (parameter tables (type-ref @entity_tables :suffix "&"))
       (parameter clock (type-ref @sim_clock :suffix " const&"))))
@@ -181,8 +177,7 @@
     :friends ("sim::LevelSim")
     :friend-kind struct
     :target-storage reference
-    (method think void
-      (parameter inputs (type-ref @fighters_thinking_inputs :suffix " const")))
+    (method think void (parameter inputs (type-ref @fighters_thinking_inputs :suffix " const")))
     (method generate_fire_commands void
       (parameter inputs (type-ref @fighters_thinking_inputs :suffix " const"))))
 
@@ -246,8 +241,7 @@
     :friends ("sim::LevelSim")
     :friend-kind struct
     :target-storage reference
-    (method think void
-      (parameter inputs (type-ref @turrets_thinking_inputs :suffix " const")))
+    (method think void (parameter inputs (type-ref @turrets_thinking_inputs :suffix " const")))
     (method generate_fire_commands void
       (parameter inputs (type-ref @turrets_thinking_inputs :suffix " const"))))
 

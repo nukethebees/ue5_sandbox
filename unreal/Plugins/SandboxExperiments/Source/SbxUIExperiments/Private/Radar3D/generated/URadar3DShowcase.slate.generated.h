@@ -13,12 +13,12 @@ struct URadar3DShowcaseBuilder {
         : self_{self} {}
 
     auto BuildRadarWidget() {
-#line 6 "Radar3DShowcase.lispb"
+#line 4 "Radar3DShowcase.lispb"
         return SNew(SRadarWidget);
     }
 
     auto RebuildWidget(auto&& on_value_changed, auto&& radar_widget) {
-#line 11 "Radar3DShowcase.lispb"
+#line 7 "Radar3DShowcase.lispb"
         return SNew(SExperimentPanel)
             .Title(NSLOCTEXT("Radar3D", "Title", "RDG 3D Radar Experiment"))
             .Description(NSLOCTEXT("Radar3D",

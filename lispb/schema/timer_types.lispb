@@ -1,7 +1,10 @@
 (module timer_handle
   :header "native/simulation/include/ioj/sim/expressions/timer_handle.h"
   :namespace ioj::sim
-  (record TimerHandle :layout packed :bits 32 :invalid-value 0xffffffff
+  (record TimerHandle
+    :layout packed
+    :bits 32
+    :invalid-value 0xffffffff
     (member index std::uint32_t :bits 32)
     (projections (cpp :storage std::uint32_t))))
 
@@ -10,6 +13,9 @@
   :namespace ioj::sim::detail
   (enum TimerState std::uint8_t
     :bit-width 2
-    :native-api true :helpers ()
-    (value NotStarted) (value Started) (value Finished)
+    :native-api true
+    :helpers ()
+    (value NotStarted)
+    (value Started)
+    (value Finished)
     (projections (cpp))))

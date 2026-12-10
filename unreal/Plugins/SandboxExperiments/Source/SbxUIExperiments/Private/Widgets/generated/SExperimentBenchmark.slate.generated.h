@@ -17,7 +17,7 @@ struct SExperimentBenchmarkBuilder {
                auto&& on_clicked,
                auto&& output_height,
                auto&& output) {
-#line 29 "ExperimentPanels.lispb"
+#line 27 "ExperimentPanels.lispb"
         return SNew(SVerticalBox) +
                SandboxUI::Slate::vbox_auto_slot()[SNew(SButton)
                                                       .Text(button_text)

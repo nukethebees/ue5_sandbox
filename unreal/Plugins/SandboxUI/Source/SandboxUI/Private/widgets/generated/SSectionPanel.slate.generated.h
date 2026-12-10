@@ -12,7 +12,7 @@ struct SSectionPanelBuilder {
         : self_{self} {}
 
     auto BuildTitle(auto&& title, auto&& justification, auto&& visibility) {
-#line 40 "CoreWidgets.lispb"
+#line 36 "CoreWidgets.lispb"
         return SNew(STextBlock)
             .Text(title)
             .Justification(justification)
@@ -20,7 +20,7 @@ struct SSectionPanelBuilder {
     }
 
     auto BuildDescription(auto&& description, auto&& visibility) {
-#line 48 "CoreWidgets.lispb"
+#line 39 "CoreWidgets.lispb"
         return SNew(STextBlock)
             .Text(description)
             .Visibility_Lambda(std::forward<decltype(visibility)>(visibility));
@@ -33,7 +33,7 @@ struct SSectionPanelBuilder {
                     auto&& title,
                     auto&& description,
                     auto&& content) {
-#line 60 "CoreWidgets.lispb"
+#line 49 "CoreWidgets.lispb"
         return SNew(SBorder).Padding(padding).BorderBackgroundColor(background_color)
             [SNew(SVerticalBox) +
              SandboxUI::Slate::vbox_auto_slot(

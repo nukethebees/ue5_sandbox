@@ -1,7 +1,8 @@
 (module material_flags
   :header "MaterialFlags.h"
   :namespace material_synth
-  (record MaterialFlags :layout packed
+  (record MaterialFlags
+    :layout packed
     (member two_sided bool :bits 1)
     (member disable_depth_test bool :bits 1)
     (member used_with_instanced_static_meshes bool :bits 1)

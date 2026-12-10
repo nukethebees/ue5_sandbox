@@ -6,5 +6,4 @@
     :equivalent-type @native_rotator_3f
     (member pitches array float :equivalent-member pitch)
     (member yaws array float :equivalent-member yaw)
-    (member rolls array float :equivalent-member roll)
-))
+    (member rolls array float :equivalent-member roll)))

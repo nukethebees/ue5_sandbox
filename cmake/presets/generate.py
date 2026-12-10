@@ -145,6 +145,7 @@ def make_native_document() -> dict[str, Any]:
     )
     document["configurePresets"] = configure_presets
     document["buildPresets"] = [
+        {"name": "format", "configurePreset": "lispb-host", "targets": ["format"]},
         {"name": "lispb-host", "configurePreset": "lispb-host",
          "targets": ["lispb"]},
         {"name": "native-lean", "configurePreset": "native-lean",
@@ -243,6 +244,9 @@ def make_native_document() -> dict[str, Any]:
         },
     ]
     document["workflowPresets"] = [
+        {"name": "format", "steps": [
+            {"type": "configure", "name": "lispb-host"},
+            {"type": "build", "name": "format"}]},
         {"name": "lispb-host", "steps": [
             {"type": "configure", "name": "lispb-host"},
             {"type": "build", "name": "lispb-host"}]},

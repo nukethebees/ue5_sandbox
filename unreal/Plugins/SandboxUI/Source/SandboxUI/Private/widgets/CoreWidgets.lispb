@@ -8,12 +8,11 @@
       (value content_halign)
       (existing content))
     (hbox
-      (auto :padding label_padding :valign center
-        (SBox
-          :MinDesiredWidth label_min_width
-          (STextBlock :Text label)))
-      (fill :weight content_fill_width :halign content_halign :valign center
-        (existing content))))
+      (auto
+        :padding label_padding
+        :valign center
+        (SBox :MinDesiredWidth label_min_width (STextBlock :Text label)))
+      (fill :weight content_fill_width :halign content_halign :valign center (existing content))))
   (function BuildFillLabel
     (params
       (value label)
@@ -24,30 +23,20 @@
       (value content_halign)
       (existing content))
     (hbox
-      (fill :weight label_fill_width :padding label_padding :valign center
-        (SBox
-          :MinDesiredWidth label_min_width
-          (STextBlock :Text label)))
-      (fill :weight content_fill_width :halign content_halign :valign center
-        (existing content)))))
+      (fill
+        :weight label_fill_width
+        :padding label_padding
+        :valign center
+        (SBox :MinDesiredWidth label_min_width (STextBlock :Text label)))
+      (fill :weight content_fill_width :halign content_halign :valign center (existing content)))))
 
 (widget-class SSectionPanel
   (function BuildTitle
-    (params
-      (value title)
-      (value justification)
-      (callback visibility))
-    (STextBlock
-      :Text title
-      :Justification justification
-      :Visibility (callback visibility)))
+    (params (value title) (value justification) (callback visibility))
+    (STextBlock :Text title :Justification justification :Visibility (callback visibility)))
   (function BuildDescription
-    (params
-      (value description)
-      (callback visibility))
-    (STextBlock
-      :Text description
-      :Visibility (callback visibility)))
+    (params (value description) (callback visibility))
+    (STextBlock :Text description :Visibility (callback visibility)))
   (function BuildPanel
     (params
       (value padding)
@@ -83,14 +72,10 @@
       :ContentFillWidth control_fill_width
       :Spacing label_spacing
       (hbox
-        (fill
-          (SSlider
-            :Value value
-            :OnValueChanged on_value_changed))
-        (auto :padding value_text_padding
-          (SBox
-            :MinDesiredWidth value_text_min_width
-            (STextBlock :Text value_text)))))))
+        (fill (SSlider :Value value :OnValueChanged on_value_changed))
+        (auto
+          :padding value_text_padding
+          (SBox :MinDesiredWidth value_text_min_width (STextBlock :Text value_text)))))))
 
 (widget-class SSettingsRow
   (function Build
@@ -104,14 +89,11 @@
     (SBox
       :MinDesiredHeight row_minimum_height
       (hbox
-        (auto :valign center
-          (SBox
-            :WidthOverride label_width
-            (existing label)))
-        (auto :padding control_padding :valign center
-          (SBox
-            :WidthOverride control_width
-            (existing control)))))))
+        (auto :valign center (SBox :WidthOverride label_width (existing label)))
+        (auto
+          :padding control_padding
+          :valign center
+          (SBox :WidthOverride control_width (existing control)))))))
 
 (widget-class SSettingsSection
   (function Build
@@ -129,9 +111,7 @@
       (SBorder
         :Padding padding
         :BorderImage background
-        (vbox
-          (auto :padding title_padding (existing title))
-          (auto (existing content)))))))
+        (vbox (auto :padding title_padding (existing title)) (auto (existing content)))))))
 
 (widget-class SSettingsSlider
   (function Build
@@ -151,7 +131,7 @@
       :ControlEnabled control_enabled
       (hbox
         (fill :valign center (existing slider))
-        (auto :padding value_padding :valign center
-          (SBox
-            :WidthOverride value_width
-            (existing value_text)))))))
+        (auto
+          :padding value_padding
+          :valign center
+          (SBox :WidthOverride value_width (existing value_text)))))))

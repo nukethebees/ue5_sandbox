@@ -11,8 +11,7 @@
   (let vertex_colour (vertex-color))
   (let capsule_falloff
     (custom float
-      ((UV float2 uv)
-       (AspectRatio float (swizzle shape_data r)))
+      ((UV float2 uv) (AspectRatio float (swizzle shape_data r)))
       :description "Soft directional capsule dust-sprite falloff"
       "float const aspect = max(AspectRatio, 1.0);\n"
       "float2 const capsule_point = float2((UV.x * 2.0 - 1.0) * aspect, UV.y * 2.0 - 1.0);\n"

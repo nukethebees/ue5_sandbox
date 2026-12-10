@@ -1,19 +1,14 @@
 (widget-class ioj::s7::SScriptLevelSelectView
   (function BuildRoot
-    (params
-      (value body_background)
-      (existing header)
-      (existing catalog)
-      (existing details))
+    (params (value body_background) (existing header) (existing catalog) (existing details))
     (SBorder
       :BorderImage body_background
       :Padding 24
       (vbox
         (auto (existing header))
-        (fill :padding (0 18 0 0)
-          (hbox
-            (auto (existing catalog))
-            (fill :padding (2 0 0 0) (existing details)))))))
+        (fill
+          :padding (0 18 0 0)
+          (hbox (auto (existing catalog)) (fill :padding (2 0 0 0) (existing details)))))))
 
   (function BuildHeader
     (params
@@ -24,11 +19,14 @@
       (existing battle_viewer_button)
       (existing benchmark_button))
     (hbox
-      (fill :valign center
+      (fill
+        :valign center
         (STextBlock
           :Text (loc "LevelSelect" "SystemContext" "TACTICAL OPERATIONS // LEVEL CATALOG")
           :TextStyle caption_style))
-      (auto :padding (0 0 12 0) :valign center
+      (auto
+        :padding (0 0 12 0)
+        :valign center
         (STextBlock
           :Text (loc "LevelSelect" "Title" "MISSION CONTROL //")
           :TextStyle heading_style))
@@ -54,12 +52,10 @@
         :WidthOverride 350
         :MinDesiredHeight 400
         (vbox
-          (auto :padding (0 0 0 4)
-            (STextBlock
-              :Text (method catalog_caption)
-              :TextStyle caption_style))
-          (auto :padding (0 0 0 16)
-            (STextBlock
-              :Text (method catalog_title)
-              :TextStyle heading_style))
+          (auto
+            :padding (0 0 0 4)
+            (STextBlock :Text (method catalog_caption) :TextStyle caption_style))
+          (auto
+            :padding (0 0 0 16)
+            (STextBlock :Text (method catalog_title) :TextStyle heading_style))
           (fill (existing catalog_scroll)))))))

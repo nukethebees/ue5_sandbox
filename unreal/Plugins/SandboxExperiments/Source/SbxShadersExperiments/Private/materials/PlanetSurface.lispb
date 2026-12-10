@@ -14,7 +14,7 @@
     (shader-call float3 "/Plugin/SandboxShaders/Private/PlanetAtmosphere/PlanetAtmosphere.ush"
       sbx_planet_surface
       ((normal_ws float3 (vertex-normal))
-       (sun_direction float3 (swizzle SunDirection rgb))
-       (day_colour float3 (swizzle DayColour rgb))
-       (night_colour float3 (swizzle NightColour rgb))
-       (night_floor float NightFloor)))))
+        (sun_direction float3 (swizzle SunDirection rgb))
+        (day_colour float3 (swizzle DayColour rgb))
+        (night_colour float3 (swizzle NightColour rgb))
+        (night_floor float NightFloor)))))

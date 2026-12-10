@@ -1,0 +1,89 @@
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+EXECUTABLE = Path(sys.argv.pop(1)).resolve()
+
+
+class FormatterTests(unittest.TestCase):
+    def setUp(self):
+        directory = tempfile.TemporaryDirectory()
+        self.addCleanup(directory.cleanup)
+        self.root = Path(directory.name)
+
+    def fmt(self, *args, status=0):
+        completed = subprocess.run([EXECUTABLE, "fmt", *args], cwd=self.root, capture_output=True)
+        self.assertEqual(completed.returncode, status, completed)
+        return completed
+
+    def test_recursive_layout_and_check(self):
+        directory = self.root / "sub"
+        directory.mkdir()
+        source = directory / "input.lispb"
+        source.write_bytes(b'(record   Foo :value (item   x) :other 0x001)\n\n\n(short   expr); keep\n')
+        (self.root / ".lispb-format").write_text("(format :line-length 24 :indent-width 3)")
+        (directory / ".lispb-format").write_text("(invalid)")
+        before = source.read_bytes()
+        self.fmt("--check", ".", status=1)
+        self.assertEqual(source.read_bytes(), before)
+        self.fmt(".")
+        self.assertEqual(source.read_bytes(),
+                         b'(record Foo\n   :value (item x)\n   :other 0x001)\n\n(short expr) ; keep\n')
+        timestamp = source.stat().st_mtime_ns
+        self.fmt("--check", ".")
+        self.fmt(".")
+        self.assertEqual(source.stat().st_mtime_ns, timestamp)
+
+    def test_literals_and_comments(self):
+        source = self.root / "test.lispb"
+        raw = b'#cpp{\r\n  ";()"   \r\n}cpp#'
+        literal = br'"x\n\";y"'
+        source.write_bytes(b'(one  ; comment   \n ; documentation\n\n :value '+literal+b' :code '+raw+b' ; final\n)')
+        self.fmt(source)
+        self.assertEqual(source.read_bytes(), b'(one ; comment\n  ; documentation\n\n  :value '+literal+b'\n  :code '+raw+b' ; final\n)\n')
+        self.fmt(source, "--check")
+
+    def test_embedded(self):
+        path = self.root / "example.cpp"
+        prefix = (b'// R"lispb(()lispb"\r\n/* R"lispb(()lispb" */\r\n'
+                  br'auto s = "R\"lispb( x )lispb\"";' + b'\r\n'
+                  b'auto other = R"x(R"lispb( ( x ) )lispb")x";\r\n')
+        block = b'    auto data = u8R"lispb(\r\n( foo   bar )\r\n)lispb";\r\n'
+        path.write_bytes(prefix + block)
+        self.fmt("cpp", "--check", ".", status=1)
+        self.fmt("all", ".")
+        expected = prefix + b'    auto data = u8R"lispb(\r\n      (foo bar)\r\n    )lispb";\r\n'
+        self.assertEqual(path.read_bytes(), expected)
+        self.fmt("cpp", path, "--check")
+        broken = block + b'auto invalid = R"lispb(()lispb";'
+        path.write_bytes(broken)
+        self.assertIn(b"example.cpp:4:", self.fmt("cpp", path, status=2).stderr)
+        self.assertEqual(path.read_bytes(), broken)
+
+    def test_invalid_configuration(self):
+        for config in ["(format :unknown 1)", "(format :indent-width 0)",
+                       "(format :line-length 2 :line-length 3)", "(format :indent-width)",
+                       "(format :line-length 999999999999)", "(format) (format)"]:
+            (self.root / ".lispb-format").write_text(config)
+            self.assertIn(b".lispb-format", self.fmt(".", status=2).stderr)
+
+    def test_expanded_syntax_is_equivalent(self):
+        project = self.root / "project.lispb"
+        project.write_text('(lispb-project :language-version 1 :project-root "." '
+                           ':unreal-project-root "." (slate widgets :sources ("widgets.lispb") '
+                           ':output-root (build-path "generated")))')
+        source = self.root / "widgets.lispb"
+        source.write_text('(widget-library Test::Widgets (function  empty (params) '
+                          '; empty widget\n (::Test::Widget)))')
+        command = [EXECUTABLE, "expand", "--project", project, "--target", "widgets"]
+        before = subprocess.check_output(command, cwd=self.root)
+        self.fmt("--check", source, status=1)
+        self.fmt(".")
+        self.assertEqual(subprocess.check_output(command, cwd=self.root), before)
+        self.fmt("--check", ".")
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -39,6 +39,15 @@ option(IOJ_LISPB_ONLY "Configure only the shared Lispb host build driver" OFF)
 
 if(IOJ_LISPB_ONLY)
   include(cmake/lispb_host_tool.cmake)
+  include(cmake/rust_host_tools.cmake)
+  sandbox_add_rust_host_tool(coj format_driver)
+  add_custom_target(format
+    COMMAND "${format_driver}" format-files "$<TARGET_FILE:lispb-executable>"
+    DEPENDS coj-executable lispb-executable
+    WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}"
+    USES_TERMINAL
+    VERBATIM
+  )
   add_custom_target(lispb DEPENDS lispb-executable)
   return()
 endif()

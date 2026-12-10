@@ -1,3 +1,5 @@
+#include "source_formatter.h"
+
 #include "lispb/compile_mode.h"
 #include <codegen/sexpr/source_error.h>
 #include <lispb/compiler.h>
@@ -40,6 +42,7 @@ struct Arguments {
 #endif
 
 void print_usage(std::ostream& stream) {
+    stream << "usage: lispb fmt [cpp|all] [--check] <path>\n";
     stream << "usage: lispb <generate|check|validate|expand|dump-ir> --target <name>\n"
               "             [--project <file>] [--build-root <directory>] [--depfile <file>]\n";
 }
@@ -108,6 +111,9 @@ auto main(int const argc, char const* const* const argv) -> int {
         if (argc == 2 && std::string_view{argv[1]} == "--help") {
             print_usage(std::cout);
             return 0;
+        }
+        if (argc >= 2 && std::string_view{argv[1]} == "fmt") {
+            return lispb::format_command(argc, argv);
         }
         auto const arguments{parse_arguments(argc, argv)};
         auto const project{lispb::load_project(compiler.storage().syntax, arguments.project)};

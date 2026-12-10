@@ -4,8 +4,7 @@
   :namespace ioj::sim
   (struct LineTraces
     (member starts nested @native_vectors_3f)
-    (member ends nested @native_vectors_3f)
-))
+    (member ends nested @native_vectors_3f)))
 
 (module native_trace_hits
   :header "native/simulation/include/ioj/sim/collision/trace_hits.h"
@@ -15,5 +14,4 @@
     (member locations nested @native_vectors_3f)
     (member entities array @native_unique_id)
     (member static_geometry_indices array @native_static_geometry_index)
-    (member hits array @native_trace_hit)
-))
+    (member hits array @native_trace_hit)))

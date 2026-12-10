@@ -2,11 +2,15 @@
   :header "native/levels/lib/include/ioj/input/physical/button_state.h"
   :header-include "ioj/input/physical/button_state.h"
   :namespace ioj
-  (enum ButtonState @native_uint8 :native-api true :helpers (traits)
+  (enum ButtonState @native_uint8
+    :native-api true
+    :helpers (traits)
     (value Released)
     (value Pressed)
     (projections (cpp)))
-  (enum WindowFocus @native_uint8 :native-api true :helpers (traits)
+  (enum WindowFocus @native_uint8
+    :native-api true
+    :helpers (traits)
     (value Lost)
     (value Gained)
     (projections (cpp))))
@@ -15,7 +19,9 @@
   :header "native/levels/lib/include/ioj/input/logical/actions.h"
   :header-include "ioj/input/logical/actions.h"
   :namespace ioj
-  (enum DigitalAction @native_uint8 :native-api true :helpers (traits)
+  (enum DigitalAction @native_uint8
+    :native-api true
+    :helpers (traits)
     (value Pause)
     (value Boost)
     (value Brake)
@@ -43,29 +49,38 @@
     (value BenchmarkToggle)
     (value BenchmarkEnd)
     (projections (cpp)))
-  (enum Axis1DAction @native_uint8 :enum-array true :native-api true :helpers (traits)
+  (enum Axis1DAction @native_uint8
+    :enum-array true
+    :native-api true
+    :helpers (traits)
     (value Accelerate)
     (projections (cpp)))
-  (enum Axis2DAction @native_uint8 :enum-array true :native-api true :helpers (traits)
+  (enum Axis2DAction @native_uint8
+    :enum-array true
+    :native-api true
+    :helpers (traits)
     (value FlightTurn)
     (value ObserverLookDelta)
     (projections (cpp)))
-  (enum MenuInputMode @native_uint8 :native-api true :helpers (traits)
+  (enum MenuInputMode @native_uint8
+    :native-api true
+    :helpers (traits)
     (value Navigation)
     (value BindingCapture)
     (value TextEntry)
     (projections (cpp)))
-  (enum InputContext @native_uint8 :native-api true :helpers (traits)
+  (enum InputContext @native_uint8
+    :native-api true
+    :helpers (traits)
     (value Menu)
     (value Gameplay)
     (value Observer)
     (value Benchmark)
     (projections (cpp)))
-  (enum ObserverLookMode @native_uint8
-    (value Pointer)
-    (value Camera)
-    (projections (cpp)))
-  (enum MenuCommand @native_uint8 :native-api true :helpers (traits)
+  (enum ObserverLookMode @native_uint8 (value Pointer) (value Camera) (projections (cpp)))
+  (enum MenuCommand @native_uint8
+    :native-api true
+    :helpers (traits)
     (value Up)
     (value Down)
     (value Left)
@@ -75,7 +90,9 @@
     (value Accept :groups (single_press))
     (value Back :groups (single_press))
     (projections (cpp)))
-  (enum MenuControl @native_int32 :native-api true :helpers ()
+  (enum MenuControl @native_int32
+    :native-api true
+    :helpers ()
     (value ReturnToLevels)
     (value Launch)
     (value BattleSpeed :groups (text_entry))
@@ -96,7 +113,9 @@
     (value KeepDisplay)
     (value RevertDisplay)
     (projections (cpp)))
-  (enum MainMenuItem @native_uint8 :native-api true :helpers (traits cycle-next cycle-previous)
+  (enum MainMenuItem @native_uint8
+    :native-api true
+    :helpers (traits cycle-next cycle-previous)
     (value SelectLevel)
     (value DataArchive)
     (value Video)
@@ -107,22 +126,30 @@
     (value System)
     (value Quit)
     (projections (cpp)))
-  (enum BindingGroup @native_uint8 :native-api true :helpers (traits to-string)
+  (enum BindingGroup @native_uint8
+    :native-api true
+    :helpers (traits to-string)
     (value Flight)
     (value Combat)
     (value Utility)
     (projections (cpp)))
-  (enum InputResponse @native_uint8 :native-api true :helpers (traits)
+  (enum InputResponse @native_uint8
+    :native-api true
+    :helpers (traits)
     (value TurnPointerDelta)
     (value GamepadTurn)
     (projections (cpp)))
-  (enum FlightAxis @native_uint8 :native-api true :helpers (traits)
+  (enum FlightAxis @native_uint8
+    :native-api true
+    :helpers (traits)
     (value None)
     (value Pitch)
     (value Yaw)
     (projections (cpp)))
 
-  (record DigitalActions :layout packed :bits 32
+  (record DigitalActions
+    :layout packed
+    :bits 32
     (member pause bool :bits 1 :enum-accessor (@DigitalAction Pause))
     (member boost bool :bits 1 :enum-accessor (@DigitalAction Boost))
     (member brake bool :bits 1 :enum-accessor (@DigitalAction Brake))
@@ -157,7 +184,8 @@
   :header "native/levels/lib/include/ioj/input/physical/physical_key.h"
   :header-include "ioj/input/physical/physical_key.h"
   :namespace ioj
-  (enum PhysicalKey @native_uint16 :ordering manual
+  (enum PhysicalKey @native_uint16
+    :ordering manual
     :native-api true
     :helpers (traits to-display-string to-serialized-string try-parse-serialized)
     (value Unbound :value 0 :serialized-name "Unbound")
@@ -199,22 +227,49 @@
     (value Zero :value 39 :serialized-name "Zero" :groups (keyboard_key keyboard_mouse_button))
     (value Enter :value 40 :serialized-name "Enter" :groups (keyboard_key keyboard_mouse_button))
     (value Escape :value 41 :serialized-name "Escape" :groups (keyboard_key keyboard_mouse_button))
-    (value BackSpace :value 42 :serialized-name "BackSpace" :groups (keyboard_key keyboard_mouse_button))
+    (value BackSpace
+      :value 42
+      :serialized-name "BackSpace"
+      :groups (keyboard_key keyboard_mouse_button))
     (value Tab :value 43 :serialized-name "Tab" :groups (keyboard_key keyboard_mouse_button))
-    (value SpaceBar :value 44 :serialized-name "SpaceBar" :groups (keyboard_key keyboard_mouse_button))
+    (value SpaceBar
+      :value 44
+      :serialized-name "SpaceBar"
+      :groups (keyboard_key keyboard_mouse_button))
     (value Hyphen :value 45 :serialized-name "Hyphen" :groups (keyboard_key keyboard_mouse_button))
     (value Equals :value 46 :serialized-name "Equals" :groups (keyboard_key keyboard_mouse_button))
-    (value LeftBracket :value 47 :serialized-name "LeftBracket" :groups (keyboard_key keyboard_mouse_button))
-    (value RightBracket :value 48 :serialized-name "RightBracket" :groups (keyboard_key keyboard_mouse_button))
-    (value Backslash :value 49 :serialized-name "Backslash" :groups (keyboard_key keyboard_mouse_button))
-    (value NonUSHash :value 50 :serialized-name "NonUSHash" :groups (keyboard_key keyboard_mouse_button))
-    (value Semicolon :value 51 :serialized-name "Semicolon" :groups (keyboard_key keyboard_mouse_button))
-    (value Apostrophe :value 52 :serialized-name "Apostrophe" :groups (keyboard_key keyboard_mouse_button))
+    (value LeftBracket
+      :value 47
+      :serialized-name "LeftBracket"
+      :groups (keyboard_key keyboard_mouse_button))
+    (value RightBracket
+      :value 48
+      :serialized-name "RightBracket"
+      :groups (keyboard_key keyboard_mouse_button))
+    (value Backslash
+      :value 49
+      :serialized-name "Backslash"
+      :groups (keyboard_key keyboard_mouse_button))
+    (value NonUSHash
+      :value 50
+      :serialized-name "NonUSHash"
+      :groups (keyboard_key keyboard_mouse_button))
+    (value Semicolon
+      :value 51
+      :serialized-name "Semicolon"
+      :groups (keyboard_key keyboard_mouse_button))
+    (value Apostrophe
+      :value 52
+      :serialized-name "Apostrophe"
+      :groups (keyboard_key keyboard_mouse_button))
     (value Tilde :value 53 :serialized-name "Tilde" :groups (keyboard_key keyboard_mouse_button))
     (value Comma :value 54 :serialized-name "Comma" :groups (keyboard_key keyboard_mouse_button))
     (value Period :value 55 :serialized-name "Period" :groups (keyboard_key keyboard_mouse_button))
     (value Slash :value 56 :serialized-name "Slash" :groups (keyboard_key keyboard_mouse_button))
-    (value CapsLock :value 57 :serialized-name "CapsLock" :groups (keyboard_key keyboard_mouse_button))
+    (value CapsLock
+      :value 57
+      :serialized-name "CapsLock"
+      :groups (keyboard_key keyboard_mouse_button))
     (value F1 :value 58 :serialized-name "F1" :groups (keyboard_key keyboard_mouse_button))
     (value F2 :value 59 :serialized-name "F2" :groups (keyboard_key keyboard_mouse_button))
     (value F3 :value 60 :serialized-name "F3" :groups (keyboard_key keyboard_mouse_button))
@@ -227,89 +282,328 @@
     (value F10 :value 67 :serialized-name "F10" :groups (keyboard_key keyboard_mouse_button))
     (value F11 :value 68 :serialized-name "F11" :groups (keyboard_key keyboard_mouse_button))
     (value F12 :value 69 :serialized-name "F12" :groups (keyboard_key keyboard_mouse_button))
-    (value PrintScreen :value 70 :serialized-name "PrintScreen" :groups (keyboard_key keyboard_mouse_button))
-    (value ScrollLock :value 71 :serialized-name "ScrollLock" :groups (keyboard_key keyboard_mouse_button))
+    (value PrintScreen
+      :value 70
+      :serialized-name "PrintScreen"
+      :groups (keyboard_key keyboard_mouse_button))
+    (value ScrollLock
+      :value 71
+      :serialized-name "ScrollLock"
+      :groups (keyboard_key keyboard_mouse_button))
     (value Pause :value 72 :serialized-name "Pause" :groups (keyboard_key keyboard_mouse_button))
     (value Insert :value 73 :serialized-name "Insert" :groups (keyboard_key keyboard_mouse_button))
     (value Home :value 74 :serialized-name "Home" :groups (keyboard_key keyboard_mouse_button))
     (value PageUp :value 75 :serialized-name "PageUp" :groups (keyboard_key keyboard_mouse_button))
     (value Delete :value 76 :serialized-name "Delete" :groups (keyboard_key keyboard_mouse_button))
     (value End :value 77 :serialized-name "End" :groups (keyboard_key keyboard_mouse_button))
-    (value PageDown :value 78 :serialized-name "PageDown" :groups (keyboard_key keyboard_mouse_button))
+    (value PageDown
+      :value 78
+      :serialized-name "PageDown"
+      :groups (keyboard_key keyboard_mouse_button))
     (value Right :value 79 :serialized-name "Right" :groups (keyboard_key keyboard_mouse_button))
     (value Left :value 80 :serialized-name "Left" :groups (keyboard_key keyboard_mouse_button))
     (value Down :value 81 :serialized-name "Down" :groups (keyboard_key keyboard_mouse_button))
     (value Up :value 82 :serialized-name "Up" :groups (keyboard_key keyboard_mouse_button))
-    (value NumLock :value 83 :serialized-name "NumLock" :groups (keyboard_key keyboard_mouse_button))
+    (value NumLock
+      :value 83
+      :serialized-name "NumLock"
+      :groups (keyboard_key keyboard_mouse_button))
     (value Divide :value 84 :serialized-name "Divide" :groups (keyboard_key keyboard_mouse_button))
-    (value Multiply :value 85 :serialized-name "Multiply" :groups (keyboard_key keyboard_mouse_button))
-    (value Subtract :value 86 :serialized-name "Subtract" :groups (keyboard_key keyboard_mouse_button))
+    (value Multiply
+      :value 85
+      :serialized-name "Multiply"
+      :groups (keyboard_key keyboard_mouse_button))
+    (value Subtract
+      :value 86
+      :serialized-name "Subtract"
+      :groups (keyboard_key keyboard_mouse_button))
     (value Add :value 87 :serialized-name "Add" :groups (keyboard_key keyboard_mouse_button))
-    (value NumPadEnter :value 88 :serialized-name "NumPadEnter" :groups (keyboard_key keyboard_mouse_button))
-    (value NumPadOne :value 89 :serialized-name "NumPadOne" :groups (keyboard_key keyboard_mouse_button))
-    (value NumPadTwo :value 90 :serialized-name "NumPadTwo" :groups (keyboard_key keyboard_mouse_button))
-    (value NumPadThree :value 91 :serialized-name "NumPadThree" :groups (keyboard_key keyboard_mouse_button))
-    (value NumPadFour :value 92 :serialized-name "NumPadFour" :groups (keyboard_key keyboard_mouse_button))
-    (value NumPadFive :value 93 :serialized-name "NumPadFive" :groups (keyboard_key keyboard_mouse_button))
-    (value NumPadSix :value 94 :serialized-name "NumPadSix" :groups (keyboard_key keyboard_mouse_button))
-    (value NumPadSeven :value 95 :serialized-name "NumPadSeven" :groups (keyboard_key keyboard_mouse_button))
-    (value NumPadEight :value 96 :serialized-name "NumPadEight" :groups (keyboard_key keyboard_mouse_button))
-    (value NumPadNine :value 97 :serialized-name "NumPadNine" :groups (keyboard_key keyboard_mouse_button))
-    (value NumPadZero :value 98 :serialized-name "NumPadZero" :groups (keyboard_key keyboard_mouse_button))
-    (value Decimal :value 99 :serialized-name "Decimal" :groups (keyboard_key keyboard_mouse_button))
-    (value NonUSBackslash :value 100 :serialized-name "NonUSBackslash" :groups (keyboard_key keyboard_mouse_button))
-    (value VolumeMute :value 127 :serialized-name "VolumeMute" :groups (keyboard_key keyboard_mouse_button))
-    (value VolumeUp :value 128 :serialized-name "VolumeUp" :groups (keyboard_key keyboard_mouse_button))
-    (value VolumeDown :value 129 :serialized-name "VolumeDown" :groups (keyboard_key keyboard_mouse_button))
-    (value LeftControl :value 224 :serialized-name "LeftControl" :groups (keyboard_key keyboard_mouse_button))
-    (value LeftShift :value 225 :serialized-name "LeftShift" :groups (keyboard_key keyboard_mouse_button))
-    (value LeftAlt :value 226 :serialized-name "LeftAlt" :groups (keyboard_key keyboard_mouse_button))
-    (value LeftCommand :value 227 :serialized-name "LeftCommand" :groups (keyboard_key keyboard_mouse_button))
-    (value RightControl :value 228 :serialized-name "RightControl" :groups (keyboard_key keyboard_mouse_button))
-    (value RightShift :value 229 :serialized-name "RightShift" :groups (keyboard_key keyboard_mouse_button))
-    (value RightAlt :value 230 :serialized-name "RightAlt" :groups (keyboard_key keyboard_mouse_button))
-    (value RightCommand :value 231 :serialized-name "RightCommand" :groups (keyboard_key keyboard_mouse_button))
-    (value LeftMouseButton :value 512 :serialized-name "LeftMouseButton" :display-name "Left Mouse Button" :groups (keyboard_mouse_button))
-    (value RightMouseButton :value 513 :serialized-name "RightMouseButton" :display-name "Right Mouse Button" :groups (keyboard_mouse_button))
-    (value MiddleMouseButton :value 514 :serialized-name "MiddleMouseButton" :display-name "Middle Mouse Button" :groups (keyboard_mouse_button))
-    (value ThumbMouseButton :value 515 :serialized-name "ThumbMouseButton" :display-name "Thumb Mouse Button" :groups (keyboard_mouse_button))
-    (value ThumbMouseButton2 :value 516 :serialized-name "ThumbMouseButton2" :display-name "Thumb Mouse Button2" :groups (keyboard_mouse_button))
+    (value NumPadEnter
+      :value 88
+      :serialized-name "NumPadEnter"
+      :groups (keyboard_key keyboard_mouse_button))
+    (value NumPadOne
+      :value 89
+      :serialized-name "NumPadOne"
+      :groups (keyboard_key keyboard_mouse_button))
+    (value NumPadTwo
+      :value 90
+      :serialized-name "NumPadTwo"
+      :groups (keyboard_key keyboard_mouse_button))
+    (value NumPadThree
+      :value 91
+      :serialized-name "NumPadThree"
+      :groups (keyboard_key keyboard_mouse_button))
+    (value NumPadFour
+      :value 92
+      :serialized-name "NumPadFour"
+      :groups (keyboard_key keyboard_mouse_button))
+    (value NumPadFive
+      :value 93
+      :serialized-name "NumPadFive"
+      :groups (keyboard_key keyboard_mouse_button))
+    (value NumPadSix
+      :value 94
+      :serialized-name "NumPadSix"
+      :groups (keyboard_key keyboard_mouse_button))
+    (value NumPadSeven
+      :value 95
+      :serialized-name "NumPadSeven"
+      :groups (keyboard_key keyboard_mouse_button))
+    (value NumPadEight
+      :value 96
+      :serialized-name "NumPadEight"
+      :groups (keyboard_key keyboard_mouse_button))
+    (value NumPadNine
+      :value 97
+      :serialized-name "NumPadNine"
+      :groups (keyboard_key keyboard_mouse_button))
+    (value NumPadZero
+      :value 98
+      :serialized-name "NumPadZero"
+      :groups (keyboard_key keyboard_mouse_button))
+    (value Decimal
+      :value 99
+      :serialized-name "Decimal"
+      :groups (keyboard_key keyboard_mouse_button))
+    (value NonUSBackslash
+      :value 100
+      :serialized-name "NonUSBackslash"
+      :groups (keyboard_key keyboard_mouse_button))
+    (value VolumeMute
+      :value 127
+      :serialized-name "VolumeMute"
+      :groups (keyboard_key keyboard_mouse_button))
+    (value VolumeUp
+      :value 128
+      :serialized-name "VolumeUp"
+      :groups (keyboard_key keyboard_mouse_button))
+    (value VolumeDown
+      :value 129
+      :serialized-name "VolumeDown"
+      :groups (keyboard_key keyboard_mouse_button))
+    (value LeftControl
+      :value 224
+      :serialized-name "LeftControl"
+      :groups (keyboard_key keyboard_mouse_button))
+    (value LeftShift
+      :value 225
+      :serialized-name "LeftShift"
+      :groups (keyboard_key keyboard_mouse_button))
+    (value LeftAlt
+      :value 226
+      :serialized-name "LeftAlt"
+      :groups (keyboard_key keyboard_mouse_button))
+    (value LeftCommand
+      :value 227
+      :serialized-name "LeftCommand"
+      :groups (keyboard_key keyboard_mouse_button))
+    (value RightControl
+      :value 228
+      :serialized-name "RightControl"
+      :groups (keyboard_key keyboard_mouse_button))
+    (value RightShift
+      :value 229
+      :serialized-name "RightShift"
+      :groups (keyboard_key keyboard_mouse_button))
+    (value RightAlt
+      :value 230
+      :serialized-name "RightAlt"
+      :groups (keyboard_key keyboard_mouse_button))
+    (value RightCommand
+      :value 231
+      :serialized-name "RightCommand"
+      :groups (keyboard_key keyboard_mouse_button))
+    (value LeftMouseButton
+      :value 512
+      :serialized-name "LeftMouseButton"
+      :display-name "Left Mouse Button"
+      :groups (keyboard_mouse_button))
+    (value RightMouseButton
+      :value 513
+      :serialized-name "RightMouseButton"
+      :display-name "Right Mouse Button"
+      :groups (keyboard_mouse_button))
+    (value MiddleMouseButton
+      :value 514
+      :serialized-name "MiddleMouseButton"
+      :display-name "Middle Mouse Button"
+      :groups (keyboard_mouse_button))
+    (value ThumbMouseButton
+      :value 515
+      :serialized-name "ThumbMouseButton"
+      :display-name "Thumb Mouse Button"
+      :groups (keyboard_mouse_button))
+    (value ThumbMouseButton2
+      :value 516
+      :serialized-name "ThumbMouseButton2"
+      :display-name "Thumb Mouse Button2"
+      :groups (keyboard_mouse_button))
     (value MouseX :value 517 :serialized-name "MouseX" :display-name "Mouse X")
     (value MouseY :value 518 :serialized-name "MouseY" :display-name "Mouse Y")
-    (value MouseScrollUp :value 519 :serialized-name "MouseScrollUp" :display-name "Mouse Scroll Up")
-    (value MouseScrollDown :value 520 :serialized-name "MouseScrollDown" :display-name "Mouse Scroll Down")
+    (value MouseScrollUp
+      :value 519
+      :serialized-name "MouseScrollUp"
+      :display-name "Mouse Scroll Up")
+    (value MouseScrollDown
+      :value 520
+      :serialized-name "MouseScrollDown"
+      :display-name "Mouse Scroll Down")
     (value Mouse2D :value 521 :serialized-name "Mouse2D" :display-name "Mouse XY 2D-Axis")
-    (value MouseWheelAxis :value 522 :serialized-name "MouseWheelAxis" :display-name "Mouse Wheel Axis")
-    (value GamepadFaceButtonBottom :value 768 :serialized-name "Gamepad_FaceButton_Bottom" :display-name "Gamepad Face Button Bottom" :groups (gamepad_control gamepad_button))
-    (value GamepadFaceButtonRight :value 769 :serialized-name "Gamepad_FaceButton_Right" :display-name "Gamepad Face Button Right" :groups (gamepad_control gamepad_button))
-    (value GamepadFaceButtonTop :value 770 :serialized-name "Gamepad_FaceButton_Top" :display-name "Gamepad Face Button Top" :groups (gamepad_control gamepad_button))
-    (value GamepadFaceButtonLeft :value 771 :serialized-name "Gamepad_FaceButton_Left" :display-name "Gamepad Face Button Left" :groups (gamepad_control gamepad_button))
-    (value GamepadSpecialLeft :value 772 :serialized-name "Gamepad_Special_Left" :display-name "Gamepad Special Left" :groups (gamepad_control gamepad_button))
-    (value GamepadSpecialRight :value 773 :serialized-name "Gamepad_Special_Right" :display-name "Gamepad Special Right" :groups (gamepad_control gamepad_button))
-    (value GamepadLeftThumbstick :value 774 :serialized-name "Gamepad_LeftThumbstick" :display-name "Gamepad Left Thumbstick" :groups (gamepad_control gamepad_button))
-    (value GamepadRightThumbstick :value 775 :serialized-name "Gamepad_RightThumbstick" :display-name "Gamepad Right Thumbstick" :groups (gamepad_control gamepad_button))
-    (value GamepadLeftShoulder :value 776 :serialized-name "Gamepad_LeftShoulder" :display-name "Gamepad Left Shoulder" :groups (gamepad_control gamepad_button))
-    (value GamepadRightShoulder :value 777 :serialized-name "Gamepad_RightShoulder" :display-name "Gamepad Right Shoulder" :groups (gamepad_control gamepad_button))
-    (value GamepadDPadUp :value 778 :serialized-name "Gamepad_DPad_Up" :display-name "Gamepad D-pad Up" :groups (gamepad_control gamepad_button))
-    (value GamepadDPadDown :value 779 :serialized-name "Gamepad_DPad_Down" :display-name "Gamepad D-pad Down" :groups (gamepad_control gamepad_button))
-    (value GamepadDPadLeft :value 780 :serialized-name "Gamepad_DPad_Left" :display-name "Gamepad D-pad Left" :groups (gamepad_control gamepad_button))
-    (value GamepadDPadRight :value 781 :serialized-name "Gamepad_DPad_Right" :display-name "Gamepad D-pad Right" :groups (gamepad_control gamepad_button))
-    (value GamepadLeftX :value 782 :serialized-name "Gamepad_LeftX" :display-name "Gamepad Left X" :groups (gamepad_control))
-    (value GamepadLeftY :value 783 :serialized-name "Gamepad_LeftY" :display-name "Gamepad Left Y" :groups (gamepad_control))
-    (value GamepadRightX :value 784 :serialized-name "Gamepad_RightX" :display-name "Gamepad Right X" :groups (gamepad_control))
-    (value GamepadRightY :value 785 :serialized-name "Gamepad_RightY" :display-name "Gamepad Right Y" :groups (gamepad_control))
-    (value GamepadLeftTriggerAxis :value 786 :serialized-name "Gamepad_LeftTriggerAxis" :display-name "Gamepad Left Trigger Axis" :groups (gamepad_control))
-    (value GamepadRightTriggerAxis :value 787 :serialized-name "Gamepad_RightTriggerAxis" :display-name "Gamepad Right Trigger Axis" :groups (gamepad_control))
-    (value GamepadLeftStickUp :value 788 :serialized-name "Gamepad_LeftStick_Up" :display-name "Gamepad Left Stick Up" :groups (gamepad_control))
-    (value GamepadLeftStickDown :value 789 :serialized-name "Gamepad_LeftStick_Down" :display-name "Gamepad Left Stick Down" :groups (gamepad_control))
-    (value GamepadLeftStickRight :value 790 :serialized-name "Gamepad_LeftStick_Right" :display-name "Gamepad Left Stick Right" :groups (gamepad_control))
-    (value GamepadRightStickRight :value 791 :serialized-name "Gamepad_RightStick_Right" :display-name "Gamepad Right Stick Right" :groups (gamepad_control))
-    (value GamepadRightStickUp :value 792 :serialized-name "Gamepad_RightStick_Up" :display-name "Gamepad Right Stick Up" :groups (gamepad_control))
-    (value GamepadLeftTrigger :value 793 :serialized-name "Gamepad_LeftTrigger" :display-name "Gamepad Left Trigger" :groups (gamepad_control))
-    (value GamepadRightTrigger :value 794 :serialized-name "Gamepad_RightTrigger" :display-name "Gamepad Right Trigger" :groups (gamepad_control))
-    (value GamepadLeftStickLeft :value 795 :serialized-name "Gamepad_LeftStick_Left" :display-name "Gamepad Left Stick Left" :groups (gamepad_control))
-    (value GamepadRightStickLeft :value 796 :serialized-name "Gamepad_RightStick_Left" :display-name "Gamepad Right Stick Left" :groups (gamepad_control))
-    (value GamepadRightStickDown :value 797 :serialized-name "Gamepad_RightStick_Down" :display-name "Gamepad Right Stick Down" :groups (gamepad_control))
+    (value MouseWheelAxis
+      :value 522
+      :serialized-name "MouseWheelAxis"
+      :display-name "Mouse Wheel Axis")
+    (value GamepadFaceButtonBottom
+      :value 768
+      :serialized-name "Gamepad_FaceButton_Bottom"
+      :display-name "Gamepad Face Button Bottom"
+      :groups (gamepad_control gamepad_button))
+    (value GamepadFaceButtonRight
+      :value 769
+      :serialized-name "Gamepad_FaceButton_Right"
+      :display-name "Gamepad Face Button Right"
+      :groups (gamepad_control gamepad_button))
+    (value GamepadFaceButtonTop
+      :value 770
+      :serialized-name "Gamepad_FaceButton_Top"
+      :display-name "Gamepad Face Button Top"
+      :groups (gamepad_control gamepad_button))
+    (value GamepadFaceButtonLeft
+      :value 771
+      :serialized-name "Gamepad_FaceButton_Left"
+      :display-name "Gamepad Face Button Left"
+      :groups (gamepad_control gamepad_button))
+    (value GamepadSpecialLeft
+      :value 772
+      :serialized-name "Gamepad_Special_Left"
+      :display-name "Gamepad Special Left"
+      :groups (gamepad_control gamepad_button))
+    (value GamepadSpecialRight
+      :value 773
+      :serialized-name "Gamepad_Special_Right"
+      :display-name "Gamepad Special Right"
+      :groups (gamepad_control gamepad_button))
+    (value GamepadLeftThumbstick
+      :value 774
+      :serialized-name "Gamepad_LeftThumbstick"
+      :display-name "Gamepad Left Thumbstick"
+      :groups (gamepad_control gamepad_button))
+    (value GamepadRightThumbstick
+      :value 775
+      :serialized-name "Gamepad_RightThumbstick"
+      :display-name "Gamepad Right Thumbstick"
+      :groups (gamepad_control gamepad_button))
+    (value GamepadLeftShoulder
+      :value 776
+      :serialized-name "Gamepad_LeftShoulder"
+      :display-name "Gamepad Left Shoulder"
+      :groups (gamepad_control gamepad_button))
+    (value GamepadRightShoulder
+      :value 777
+      :serialized-name "Gamepad_RightShoulder"
+      :display-name "Gamepad Right Shoulder"
+      :groups (gamepad_control gamepad_button))
+    (value GamepadDPadUp
+      :value 778
+      :serialized-name "Gamepad_DPad_Up"
+      :display-name "Gamepad D-pad Up"
+      :groups (gamepad_control gamepad_button))
+    (value GamepadDPadDown
+      :value 779
+      :serialized-name "Gamepad_DPad_Down"
+      :display-name "Gamepad D-pad Down"
+      :groups (gamepad_control gamepad_button))
+    (value GamepadDPadLeft
+      :value 780
+      :serialized-name "Gamepad_DPad_Left"
+      :display-name "Gamepad D-pad Left"
+      :groups (gamepad_control gamepad_button))
+    (value GamepadDPadRight
+      :value 781
+      :serialized-name "Gamepad_DPad_Right"
+      :display-name "Gamepad D-pad Right"
+      :groups (gamepad_control gamepad_button))
+    (value GamepadLeftX
+      :value 782
+      :serialized-name "Gamepad_LeftX"
+      :display-name "Gamepad Left X"
+      :groups (gamepad_control))
+    (value GamepadLeftY
+      :value 783
+      :serialized-name "Gamepad_LeftY"
+      :display-name "Gamepad Left Y"
+      :groups (gamepad_control))
+    (value GamepadRightX
+      :value 784
+      :serialized-name "Gamepad_RightX"
+      :display-name "Gamepad Right X"
+      :groups (gamepad_control))
+    (value GamepadRightY
+      :value 785
+      :serialized-name "Gamepad_RightY"
+      :display-name "Gamepad Right Y"
+      :groups (gamepad_control))
+    (value GamepadLeftTriggerAxis
+      :value 786
+      :serialized-name "Gamepad_LeftTriggerAxis"
+      :display-name "Gamepad Left Trigger Axis"
+      :groups (gamepad_control))
+    (value GamepadRightTriggerAxis
+      :value 787
+      :serialized-name "Gamepad_RightTriggerAxis"
+      :display-name "Gamepad Right Trigger Axis"
+      :groups (gamepad_control))
+    (value GamepadLeftStickUp
+      :value 788
+      :serialized-name "Gamepad_LeftStick_Up"
+      :display-name "Gamepad Left Stick Up"
+      :groups (gamepad_control))
+    (value GamepadLeftStickDown
+      :value 789
+      :serialized-name "Gamepad_LeftStick_Down"
+      :display-name "Gamepad Left Stick Down"
+      :groups (gamepad_control))
+    (value GamepadLeftStickRight
+      :value 790
+      :serialized-name "Gamepad_LeftStick_Right"
+      :display-name "Gamepad Left Stick Right"
+      :groups (gamepad_control))
+    (value GamepadRightStickRight
+      :value 791
+      :serialized-name "Gamepad_RightStick_Right"
+      :display-name "Gamepad Right Stick Right"
+      :groups (gamepad_control))
+    (value GamepadRightStickUp
+      :value 792
+      :serialized-name "Gamepad_RightStick_Up"
+      :display-name "Gamepad Right Stick Up"
+      :groups (gamepad_control))
+    (value GamepadLeftTrigger
+      :value 793
+      :serialized-name "Gamepad_LeftTrigger"
+      :display-name "Gamepad Left Trigger"
+      :groups (gamepad_control))
+    (value GamepadRightTrigger
+      :value 794
+      :serialized-name "Gamepad_RightTrigger"
+      :display-name "Gamepad Right Trigger"
+      :groups (gamepad_control))
+    (value GamepadLeftStickLeft
+      :value 795
+      :serialized-name "Gamepad_LeftStick_Left"
+      :display-name "Gamepad Left Stick Left"
+      :groups (gamepad_control))
+    (value GamepadRightStickLeft
+      :value 796
+      :serialized-name "Gamepad_RightStick_Left"
+      :display-name "Gamepad Right Stick Left"
+      :groups (gamepad_control))
+    (value GamepadRightStickDown
+      :value 797
+      :serialized-name "Gamepad_RightStick_Down"
+      :display-name "Gamepad Right Stick Down"
+      :groups (gamepad_control))
     (projections (cpp))))
 
 (module flight_mapping
@@ -328,21 +622,29 @@
     (value FlightYawGamepad :serialized-name "Flight.Yaw.Gamepad" :groups (gamepad_mapping))
     (value FlightSteerKeyboardMouse :serialized-name "Flight.Steer.KeyboardMouse")
     (value FlightAccelerateKeyboardMouse :serialized-name "Flight.Accelerate.KeyboardMouse")
-    (value FlightAccelerateGamepad :serialized-name "Flight.Accelerate.Gamepad" :groups (gamepad_mapping))
+    (value FlightAccelerateGamepad
+      :serialized-name "Flight.Accelerate.Gamepad"
+      :groups (gamepad_mapping))
     (value FlightBrakeKeyboardMouse :serialized-name "Flight.Brake.KeyboardMouse")
     (value FlightBrakeGamepad :serialized-name "Flight.Brake.Gamepad" :groups (gamepad_mapping))
     (value FlightBoostKeyboardMouse :serialized-name "Flight.Boost.KeyboardMouse")
     (value FlightBoostGamepad :serialized-name "Flight.Boost.Gamepad" :groups (gamepad_mapping))
     (value FlightEmergencyBrakeKeyboardMouse :serialized-name "Flight.EmergencyBrake.KeyboardMouse")
-    (value FlightEmergencyBrakeGamepad :serialized-name "Flight.EmergencyBrake.Gamepad" :groups (gamepad_mapping))
+    (value FlightEmergencyBrakeGamepad
+      :serialized-name "Flight.EmergencyBrake.Gamepad"
+      :groups (gamepad_mapping))
     (value FlightFirePrimaryKeyboardMouse :serialized-name "Flight.FirePrimary.KeyboardMouse")
-    (value FlightFirePrimaryGamepad :serialized-name "Flight.FirePrimary.Gamepad" :groups (gamepad_mapping))
+    (value FlightFirePrimaryGamepad
+      :serialized-name "Flight.FirePrimary.Gamepad"
+      :groups (gamepad_mapping))
     (projections (cpp))))
 
 (module input_modifiers
   :header "native/levels/lib/include/ioj/input/physical/modifiers.h"
   :namespace ioj::host
-  (record Modifiers :layout packed :bits 16
+  (record Modifiers
+    :layout packed
+    :bits 16
     (member left_shift bool :bits 1)
     (member right_shift bool :bits 1)
     (member left_control bool :bits 1)
@@ -363,7 +665,9 @@
     (value Pressed)
     (value Repeated)
     (projections (cpp)))
-  (enum PlayerAction @native_uint8 :native-api true :helpers (traits)
+  (enum PlayerAction @native_uint8
+    :native-api true
+    :helpers (traits)
     (value OpenPause)
     (value RequestResume)
     (value BenchmarkNext)
@@ -371,25 +675,28 @@
     (value ToggleBenchmark)
     (value EndBenchmark)
     (projections (cpp)))
-  (enum PointerAction @native_uint8 :native-api true :helpers (traits)
+  (enum PointerAction @native_uint8
+    :native-api true
+    :helpers (traits)
     (value Move)
     (value Down)
     (value Up)
     (value DoubleClick)
     (value Wheel)
     (projections (cpp)))
-  (enum BenchmarkAction @native_uint8
-    (value ToggleSimulation)
-    (value End)
-    (projections (cpp)))
-  (enum PauseMenuItem @native_uint8 :native-api true :helpers (traits cycle-next cycle-previous)
+  (enum BenchmarkAction @native_uint8 (value ToggleSimulation) (value End) (projections (cpp)))
+  (enum PauseMenuItem @native_uint8
+    :native-api true
+    :helpers (traits cycle-next cycle-previous)
     (value Resume)
     (value Audio)
     (value Controls)
     (value LevelSelect)
     (value Quit)
     (projections (cpp)))
-  (enum PauseWidgetEventKind @native_uint8 :native-api true :helpers (traits)
+  (enum PauseWidgetEventKind @native_uint8
+    :native-api true
+    :helpers (traits)
     (value Select)
     (value Activate)
     (value ContentFocused)
@@ -399,7 +706,8 @@
   :header "native/player/include/ioj/input/input_command.h"
   :header-include "ioj/input/input_command.h"
   :namespace ioj
-  (tagged-union InputCommand :layout packed
+  (tagged-union InputCommand
+    :layout packed
     (tag InputCommandKind :native-api true :helpers (traits))
     (case Action @player_host_actions/PlayerAction)
     (case Navigation @game_input_actions/MenuCommand)
@@ -410,7 +718,8 @@
   :header "native/player/include/ioj/input/physical/window_input_events.h"
   :header-include "ioj/input/physical/window_input_events.h"
   :namespace ioj
-  (record WindowInputEvents :layout packed
+  (record WindowInputEvents
+    :layout packed
     (member close_requested bool :bits 1)
     (member viewport_changed bool :bits 1)
     (member display_changed bool :bits 1)
@@ -420,7 +729,8 @@
 (module physical_event_kind
   :header "native/player/include/ioj/input/physical/event_kind.h"
   :namespace ioj
-  (enum PhysicalEventKind @native_uint8 :native-api true
+  (enum PhysicalEventKind @native_uint8
+    :native-api true
     (value Button)
     (value PointerButton)
     (value Axis)
@@ -447,14 +757,10 @@
     (member states array @button_edge)
     (member clicks array @native_uint8))
 
-  (struct PhysicalAxesRows
-    (member keys array @input_key)
-    (member positions array float))
+  (struct PhysicalAxesRows (member keys array @input_key) (member positions array float))
 
   (struct PhysicalMotionsRows
     (member positions array @input_point)
     (member deltas array @input_point))
 
-  (struct PhysicalWheelsRows
-    (member positions array @input_point)
-    (member steps array float)))
+  (struct PhysicalWheelsRows (member positions array @input_point) (member steps array float)))

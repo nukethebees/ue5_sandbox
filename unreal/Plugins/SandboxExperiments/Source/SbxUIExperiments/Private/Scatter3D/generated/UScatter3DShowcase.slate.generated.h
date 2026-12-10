@@ -13,12 +13,12 @@ struct UScatter3DShowcaseBuilder {
         : self_{self} {}
 
     auto BuildScatterWidget() {
-#line 6 "Scatter3DShowcase.lispb"
+#line 4 "Scatter3DShowcase.lispb"
         return SNew(SScatter3DWidget);
     }
 
     auto RebuildWidget(auto&& on_value_committed, auto&& scatter_widget) {
-#line 11 "Scatter3DShowcase.lispb"
+#line 7 "Scatter3DShowcase.lispb"
         return SNew(SExperimentPanel)
             .Title(NSLOCTEXT("Scatter3D", "Title", "RDG 3D Scatter Experiment"))
             .Description(NSLOCTEXT("Scatter3D",

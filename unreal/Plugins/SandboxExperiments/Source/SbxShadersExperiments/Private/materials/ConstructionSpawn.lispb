@@ -20,14 +20,14 @@
     (shader-call float4 "/Plugin/SandboxShaders/Private/ConstructionSpawn/ConstructionSpawn.ush"
       sbx_construction_spawn
       ((local_position float3 local_position)
-       (progress float Progress)
-       (animation_time float AnimationTime)
-       (edge_width float EdgeWidth)
-       (grid_scale float GridScale)
-       (noise_scale float NoiseScale)
-       (base_colour float3 (swizzle BaseColour rgb))
-       (edge_colour float3 (swizzle EdgeColour rgb))
-       (emissive_intensity float EmissiveIntensity))))
+        (progress float Progress)
+        (animation_time float AnimationTime)
+        (edge_width float EdgeWidth)
+        (grid_scale float GridScale)
+        (noise_scale float NoiseScale)
+        (base_colour float3 (swizzle BaseColour rgb))
+        (edge_colour float3 (swizzle EdgeColour rgb))
+        (emissive_intensity float EmissiveIntensity))))
 
   (emissive (swizzle spawn rgb))
   (opacity-mask (swizzle spawn a)))

@@ -34,7 +34,7 @@ struct SLabeledRowBuilder {
                         auto&& content_fill_width,
                         auto&& content_halign,
                         auto&& content) {
-#line 26 "CoreWidgets.lispb"
+#line 25 "CoreWidgets.lispb"
         return SNew(SHorizontalBox) +
                SandboxUI::Slate::hbox_fill_slot(label_fill_width, FMargin{label_padding})
                    .VAlign(VAlign_Center)[SNew(SBox).MinDesiredWidth(

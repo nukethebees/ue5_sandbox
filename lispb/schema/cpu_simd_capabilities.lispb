@@ -2,7 +2,9 @@
   :header "native/core/include/ioj/cpu_simd_capabilities.h"
   :header-include "ioj/cpu_simd_capabilities.h"
   :namespace ioj
-  (record CpuSimdCapabilities :layout packed :bits 32
+  (record CpuSimdCapabilities
+    :layout packed
+    :bits 32
     (member available bool :bits 1)
     (member sse bool :bits 1)
     (member sse2 bool :bits 1)

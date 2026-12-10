@@ -12,7 +12,7 @@ struct SVolumeHeatmap3DWidgetBuilder {
         : self_{self} {}
 
     auto BuildImage(auto&& brush) {
-#line 4 "../Widgets/Experiments/Patterns.lispb"
+#line 3 "../Widgets/Experiments/Patterns.lispb"
         return SAssignNew(self_.image_, SImage).Image(brush);
     }
 

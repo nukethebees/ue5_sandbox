@@ -19,7 +19,7 @@ struct SSettingsSliderBuilder {
                auto&& value_width,
                auto&& slider,
                auto&& value_text) {
-#line 147 "CoreWidgets.lispb"
+#line 127 "CoreWidgets.lispb"
         return SNew(SSettingsRow)
             .Style(style)
             .Label(label)

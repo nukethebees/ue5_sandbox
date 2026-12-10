@@ -13,7 +13,7 @@ struct UHeatmapRDGShowcaseBuilder {
         : self_{self} {}
 
     auto BuildSizeButton(auto&& label, auto&& on_clicked) {
-#line 8 "HeatmapRDGShowcase.lispb"
+#line 6 "HeatmapRDGShowcase.lispb"
         return SNew(SButton).Text(label).OnClicked(on_clicked);
     }
 
@@ -23,16 +23,16 @@ struct UHeatmapRDGShowcaseBuilder {
                        auto&& size_256_button,
                        auto&& size_512_button,
                        auto&& heatmap_preview) {
-#line 19 "HeatmapRDGShowcase.lispb"
+#line 16 "HeatmapRDGShowcase.lispb"
         auto const controls_padding{FMargin{0.0f, 0.0f, 0.0f, 6.0f}};
-#line 20 "HeatmapRDGShowcase.lispb"
+#line 17 "HeatmapRDGShowcase.lispb"
         auto const section_padding{FMargin{0.0f, 0.0f, 0.0f, 10.0f}};
-#line 21 "HeatmapRDGShowcase.lispb"
+#line 18 "HeatmapRDGShowcase.lispb"
         auto const button_padding{FMargin{0.0f, 0.0f, 4.0f, 0.0f}};
-#line 22 "HeatmapRDGShowcase.lispb"
+#line 19 "HeatmapRDGShowcase.lispb"
         auto const preview_size{512.0f};
 
-#line 23 "HeatmapRDGShowcase.lispb"
+#line 20 "HeatmapRDGShowcase.lispb"
         return SNew(SExperimentPanel)
             .Title(NSLOCTEXT("HeatmapRDG", "Title", "RDG GPU Heatmap Showcase"))
             .Description(

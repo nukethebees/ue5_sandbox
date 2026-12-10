@@ -19,7 +19,7 @@ struct SValueSliderBuilder {
                auto&& value_text_padding,
                auto&& value_text_min_width,
                auto&& value_text) {
-#line 80 "CoreWidgets.lispb"
+#line 69 "CoreWidgets.lispb"
         return SNew(SLabeledRow)
             .Label(label)
             .LabelFillWidth(label_fill_width)

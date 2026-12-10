@@ -176,6 +176,13 @@
   ],
   "buildPresets": [
     {
+      "name": "format",
+      "configurePreset": "lispb-host",
+      "targets": [
+        "format"
+      ]
+    },
+    {
       "name": "lispb-host",
       "configurePreset": "lispb-host",
       "targets": [
@@ -446,6 +453,19 @@
     }
   ],
   "workflowPresets": [
+    {
+      "name": "format",
+      "steps": [
+        {
+          "type": "configure",
+          "name": "lispb-host"
+        },
+        {
+          "type": "build",
+          "name": "format"
+        }
+      ]
+    },
     {
       "name": "lispb-host",
       "steps": [

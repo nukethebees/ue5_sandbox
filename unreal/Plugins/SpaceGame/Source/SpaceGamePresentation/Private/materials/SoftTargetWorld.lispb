@@ -7,11 +7,9 @@
   (disable-depth-test true)
   (usage instanced-static-meshes)
 
-  (parameter texture EnergyFilaments
-    "/SpaceGame/UI/InGame/WorldMarkers/soft_target_filaments"
+  (parameter texture EnergyFilaments "/SpaceGame/UI/InGame/WorldMarkers/soft_target_filaments"
     :sampler linear-grayscale)
-  (parameter texture EnergyFlow
-    "/SpaceGame/UI/InGame/WorldMarkers/soft_target_flow"
+  (parameter texture EnergyFlow "/SpaceGame/UI/InGame/WorldMarkers/soft_target_flow"
     :sampler linear-color)
   (parameter scalar FarEmissive 0.03)
   (parameter scalar NearEmissive 0.65)
@@ -53,25 +51,24 @@
   (emissive
     (custom float3
       ((Filaments texture EnergyFilaments)
-       (Flow texture EnergyFlow)
-       (UV float2 uv)
-       (GameTime float game_time)
-       (Red float red)
-       (Green float green)
-       (Blue float blue)
-       (Locked float locked)
-       (BodyEnergy float body_energy)
-       (FilamentEnergy float filament_energy)
-       (PlasmaEnergy float plasma_energy)
-       (FlashEnergy float flash_energy)
-       (FilamentSpeed float FilamentSpeed)
-       (PlasmaSpeed float PlasmaSpeed)
-       (FlowSpeed float FlowSpeed)
-       (FlowStrength float FlowStrength)
-       (Gap float SegmentGap))
+        (Flow texture EnergyFlow)
+        (UV float2 uv)
+        (GameTime float game_time)
+        (Red float red)
+        (Green float green)
+        (Blue float blue)
+        (Locked float locked)
+        (BodyEnergy float body_energy)
+        (FilamentEnergy float filament_energy)
+        (PlasmaEnergy float plasma_energy)
+        (FlashEnergy float flash_energy)
+        (FilamentSpeed float FilamentSpeed)
+        (PlasmaSpeed float PlasmaSpeed)
+        (FlowSpeed float FlowSpeed)
+        (FlowStrength float FlowStrength)
+        (Gap float SegmentGap))
       :description "Segmented soft-target flowed-filament emissive"
-      "float side_u = frac(UV.x * 6.0);\n"
-      "float corner_distance = min(side_u, 1.0 - side_u);\n"
+      "float side_u = frac(UV.x * 6.0);\n" "float corner_distance = min(side_u, 1.0 - side_u);\n"
       "float segment = smoothstep(Gap * 0.5, Gap, corner_distance);\n"
       "float front_surface = step(0.099, UV.y) * step(UV.y, 0.901);\n"
       "float front_v = saturate((UV.y - 0.1) / 0.8);\n"
@@ -123,16 +120,15 @@
   (opacity
     (custom float
       ((UV float2 uv)
-       (Flow texture EnergyFlow)
-       (GameTime float game_time)
-       (Locked float locked)
-       (Opacity float opacity)
-       (OpacityScale float opacity_scale)
-       (PlasmaSpeed float PlasmaSpeed)
-       (FlowSpeed float FlowSpeed)
-       (Gap float SegmentGap))
-      :description "Segmented soft-target range opacity"
-      "float side_u = frac(UV.x * 6.0);\n"
+        (Flow texture EnergyFlow)
+        (GameTime float game_time)
+        (Locked float locked)
+        (Opacity float opacity)
+        (OpacityScale float opacity_scale)
+        (PlasmaSpeed float PlasmaSpeed)
+        (FlowSpeed float FlowSpeed)
+        (Gap float SegmentGap))
+      :description "Segmented soft-target range opacity" "float side_u = frac(UV.x * 6.0);\n"
       "float corner_distance = min(side_u, 1.0 - side_u);\n"
       "float segment = smoothstep(Gap * 0.5, Gap, corner_distance);\n"
       "float front_surface = step(0.099, UV.y) * step(UV.y, 0.901);\n"

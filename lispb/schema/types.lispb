@@ -11,10 +11,7 @@
   :header "ioj/sim/levels/level_event_count.h"
   :pass-by value)
 
-(type native_sim_tick
-  :spelling "SimTick"
-  :header "ioj/sim/sim_tick.h"
-  :pass-by value)
+(type native_sim_tick :spelling "SimTick" :header "ioj/sim/sim_tick.h" :pass-by value)
 
 (type native_uint8
   :spelling "std::uint8_t"
@@ -66,33 +63,20 @@
   :header "ioj/sim/entities/entity_type.h"
   :pass-by value)
 
-(type native_team
-  :spelling "::ioj::Team"
-  :header "ioj/levels/team.h"
-  :pass-by value)
+(type native_team :spelling "::ioj::Team" :header "ioj/levels/team.h" :pass-by value)
 
-(type native_health
-  :spelling "Health"
-  :header "ioj/sim/entities/health.h"
-  :pass-by value)
+(type native_health :spelling "Health" :header "ioj/sim/entities/health.h" :pass-by value)
 
 ; The explicit constructor and private representation remain owned by C++.
 
-
-(type native_unique_id
-  :spelling "EntityId"
-  :header "ioj/sim/entities/entity_id.h"
-  :pass-by value)
+(type native_unique_id :spelling "EntityId" :header "ioj/sim/entities/entity_id.h" :pass-by value)
 
 (type task_instruction_handle
   :spelling "ioj::sim::tasks::InstructionHandle"
   :header "ioj/sim/tasks/instruction_handle.h"
   :pass-by value)
 
-(type native_vector_3f
-  :spelling "Vector3f"
-  :header "ioj/math_types.h"
-  :pass-by value)
+(type native_vector_3f :spelling "Vector3f" :header "ioj/math_types.h" :pass-by value)
 
 (type native_index_span
   :spelling "ioj::sim::IndexSpan"
@@ -104,20 +88,13 @@
   :header "ioj/sim/collision/collision_types.h"
   :pass-by value)
 
-(type native_vectors_3f
-  :spelling "Vectors3f"
-  :header "ioj/vectors3f.h")
+(type native_vectors_3f :spelling "Vectors3f" :header "ioj/vectors3f.h")
 
-(type native_rotators_3f
-  :spelling "Rotators3f"
-  :header "ioj/rotators3f.h")
+(type native_rotators_3f :spelling "Rotators3f" :header "ioj/rotators3f.h")
 
 (type native_rotator_3d :spelling "ioj::Rotator3d" :header "ioj/rotator_types.h")
 
-(type native_rotator_3f
-  :spelling "Rotator3f"
-  :header "ioj/rotator_types.h"
-  :pass-by value)
+(type native_rotator_3f :spelling "Rotator3f" :header "ioj/rotator_types.h" :pass-by value)
 
 (type int_point
   :spelling "ioj::ScreenResolution"
@@ -144,26 +121,15 @@
   :header "ioj/settings/game_graphics_preset.h"
   :pass-by value)
 
-(type fighters_sim
-  :spelling "Sim"
-  :header "ioj/sim/fighters/sim.h")
+(type fighters_sim :spelling "Sim" :header "ioj/sim/fighters/sim.h")
 
+(type player_sim :spelling "Sim" :header "ioj/sim/player/sim.h")
 
-(type player_sim
-  :spelling "Sim"
-  :header "ioj/sim/player/sim.h")
+(type lasers_sim :spelling "Sim" :header "ioj/sim/lasers/sim.h")
 
-(type lasers_sim
-  :spelling "Sim"
-  :header "ioj/sim/lasers/sim.h")
+(type capital_ships_sim :spelling "Sim" :header "ioj/sim/capital_ships/sim.h")
 
-(type capital_ships_sim
-  :spelling "Sim"
-  :header "ioj/sim/capital_ships/sim.h")
-
-(type turrets_sim
-  :spelling "Sim"
-  :header "ioj/sim/turrets/sim.h")
+(type turrets_sim :spelling "Sim" :header "ioj/sim/turrets/sim.h")
 
 (type player_spawn_data
   :spelling "ioj::sim::player::PlayerSpawnData"
@@ -174,29 +140,52 @@
   :header "ioj/sim/lasers/laser_source.h"
   :pass-by value)
 
-(type native_flight_response :spelling "ioj::sim::FlightResponse" :header "ioj/sim/player/flight_response.h")
-(type native_trace_hit :spelling "ioj::sim::TraceHit" :header "ioj/sim/collision/query_result_types.h" :pass-by value)
-(type native_navigation_risk_code :spelling "ioj::sim::fighters::NavigationRiskCode" :header "ioj/sim/fighters/fighter_navigation_types.h" :pass-by value)
-(type native_navigation_scan_count :spelling "ioj::sim::fighters::NavigationScanCount" :header "ioj/sim/fighters/fighter_navigation_types.h" :pass-by value)
-(type native_avoidance_choice :spelling "ioj::sim::fighters::AvoidanceChoice" :header "ioj/sim/fighters/fighter_navigation_types.h" :pass-by value)
+(type native_flight_response
+  :spelling "ioj::sim::FlightResponse"
+  :header "ioj/sim/player/flight_response.h")
+(type native_trace_hit
+  :spelling "ioj::sim::TraceHit"
+  :header "ioj/sim/collision/query_result_types.h"
+  :pass-by value)
+(type native_navigation_risk_code
+  :spelling "ioj::sim::fighters::NavigationRiskCode"
+  :header "ioj/sim/fighters/fighter_navigation_types.h"
+  :pass-by value)
+(type native_navigation_scan_count
+  :spelling "ioj::sim::fighters::NavigationScanCount"
+  :header "ioj/sim/fighters/fighter_navigation_types.h"
+  :pass-by value)
+(type native_avoidance_choice
+  :spelling "ioj::sim::fighters::AvoidanceChoice"
+  :header "ioj/sim/fighters/fighter_navigation_types.h"
+  :pass-by value)
 (type native_transform3d :spelling "ioj::Transform3d" :header "ioj/transform3d.h")
 (type native_vector3d :spelling "ioj::Vector3d" :header "ioj/vector_value_math.h")
 (type native_campaign_id :spelling "ioj::levels::CampaignId" :header "ioj/levels/identifiers.h")
-(type native_entity_ids :spelling "std::vector<ioj::levels::EntityId>" :header "ioj/levels/identifiers.h")
-(type native_level_ids :spelling "std::vector<ioj::levels::LevelId>" :header "ioj/levels/identifiers.h")
+(type native_entity_ids
+  :spelling "std::vector<ioj::levels::EntityId>"
+  :header "ioj/levels/identifiers.h")
+(type native_level_ids
+  :spelling "std::vector<ioj::levels::LevelId>"
+  :header "ioj/levels/identifiers.h")
 (type flight_mapping :spelling "ioj::FlightMapping" :header "ioj/input/logical/flight_mapping.h")
 (type flight_bindings :spelling "ioj::FlightBindings" :header "ioj/input/logical/flight_bindings.h")
 (type native_string :spelling "std::string" :header "string")
-(type spark_scalar_range :spelling "ioj::presentation::SparkScalarRange" :header "ioj/settings/spark_scalar_range.h" :pass-by value)
+(type spark_scalar_range
+  :spelling "ioj::presentation::SparkScalarRange"
+  :header "ioj/settings/spark_scalar_range.h"
+  :pass-by value)
 (type srgb_colour :spelling "ioj::SrgbColour" :header "ioj/srgb_colour.h" :pass-by value)
 (type nonempty_string :spelling "ioj::NonEmptyString" :header "ioj/constrained_strings.h")
 
-(type native_cell_coord :spelling "ioj::sim::collision::CellCoord" :header "ioj/sim/collision/cell_coord.h")
-(type native_cell_coords :spelling "ioj::sim::collision::CellCoords" :header "ioj/sim/collision/cell_coords.h")
+(type native_cell_coord
+  :spelling "ioj::sim::collision::CellCoord"
+  :header "ioj/sim/collision/cell_coord.h")
+(type native_cell_coords
+  :spelling "ioj::sim::collision::CellCoords"
+  :header "ioj/sim/collision/cell_coords.h")
 
-(type turrets_thinking_inputs
-  :spelling "ThinkingInputs"
-  :header "ioj/sim/turrets/phase_inputs.h")
+(type turrets_thinking_inputs :spelling "ThinkingInputs" :header "ioj/sim/turrets/phase_inputs.h")
 
 (type turrets_resolution_inputs
   :spelling "ResolutionInputs"
@@ -206,13 +195,9 @@
   :spelling "PreparationInputs"
   :header "ioj/sim/fighters/phase_inputs.h")
 
-(type fighters_thinking_inputs
-  :spelling "ThinkingInputs"
-  :header "ioj/sim/fighters/phase_inputs.h")
+(type fighters_thinking_inputs :spelling "ThinkingInputs" :header "ioj/sim/fighters/phase_inputs.h")
 
-(type fighters_action_inputs
-  :spelling "ActionInputs"
-  :header "ioj/sim/fighters/phase_inputs.h")
+(type fighters_action_inputs :spelling "ActionInputs" :header "ioj/sim/fighters/phase_inputs.h")
 
 (type fighters_resolution_inputs
   :spelling "ResolutionInputs"
@@ -226,22 +211,13 @@
   :spelling "ResolutionInputs"
   :header "ioj/sim/capital_ships/phase_inputs.h")
 
-(type lasers_action_inputs
-  :spelling "ActionInputs"
-  :header "ioj/sim/lasers/phase_inputs.h")
+(type lasers_action_inputs :spelling "ActionInputs" :header "ioj/sim/lasers/phase_inputs.h")
 
-(type player_action_inputs
-  :spelling "ActionInputs"
-  :header "ioj/sim/player/phase_inputs.h")
+(type player_action_inputs :spelling "ActionInputs" :header "ioj/sim/player/phase_inputs.h")
 
-(type player_resolution_inputs
-  :spelling "ResolutionInputs"
-  :header "ioj/sim/player/phase_inputs.h")
+(type player_resolution_inputs :spelling "ResolutionInputs" :header "ioj/sim/player/phase_inputs.h")
 
-(type expression_expr_kind
-  :spelling "ioj::ExprKind"
-  :header "ioj/expr_kind.h"
-  :pass-by value)
+(type expression_expr_kind :spelling "ioj::ExprKind" :header "ioj/expr_kind.h" :pass-by value)
 
 (type latch_state
   :spelling "ioj::sim::LatchState"
@@ -251,32 +227,68 @@
 (type input_entity_id :spelling "ioj::levels::EntityId" :header "ioj/levels/identifiers.h")
 (type input_level_id :spelling "ioj::levels::LevelId" :header "ioj/levels/identifiers.h")
 
-(type input_optional_health :spelling "std::optional<ioj::settings::PositiveHealth>" :header "ioj/settings/simulation_constraints.h")
-(type input_optional_nonnegative_int :spelling "std::optional<ioj::NonNegative<std::int32_t>>" :header "ioj/constrained_numbers.h")
-(type input_optional_delay :spelling "std::optional<ioj::NonNegativeFinite<float>>" :header "ioj/constrained_numbers.h")
-(type nonnegative_double :spelling "ioj::NonNegativeFinite<double>" :header "ioj/constrained_numbers.h")
+(type input_optional_health
+  :spelling "std::optional<ioj::settings::PositiveHealth>"
+  :header "ioj/settings/simulation_constraints.h")
+(type input_optional_nonnegative_int
+  :spelling "std::optional<ioj::NonNegative<std::int32_t>>"
+  :header "ioj/constrained_numbers.h")
+(type input_optional_delay
+  :spelling "std::optional<ioj::NonNegativeFinite<float>>"
+  :header "ioj/constrained_numbers.h")
+(type nonnegative_double
+  :spelling "ioj::NonNegativeFinite<double>"
+  :header "ioj/constrained_numbers.h")
 (type input_optional_float :spelling "std::optional<float>" :header "optional")
 
 (type static_collision_boxes :spelling "std::vector<ioj::WorldAABB>" :header "vector")
-(type input_entities :spelling "std::vector<ioj::levels::EntitySpawnDefinition>" :header "ioj/levels/entity_spawn_definition.h")
+(type input_entities
+  :spelling "std::vector<ioj::levels::EntitySpawnDefinition>"
+  :header "ioj/levels/entity_spawn_definition.h")
 
-(type input_camera :spelling "std::optional<ioj::levels::LevelCameraDefinition>" :header "ioj/levels/level_camera_definition.h")
-(type input_unlocks :spelling "std::vector<ioj::levels::authoring::UnlockInput>" :header "ioj/levels/authoring/positional_inputs.h")
+(type input_camera
+  :spelling "std::optional<ioj::levels::LevelCameraDefinition>"
+  :header "ioj/levels/level_camera_definition.h")
+(type input_unlocks
+  :spelling "std::vector<ioj::levels::authoring::UnlockInput>"
+  :header "ioj/levels/authoring/positional_inputs.h")
 (type input_settings :spelling "ioj::settings::Settings" :header "ioj/settings/settings.h")
 (type settings_vector2d :spelling "ioj::Vector<double, 2>" :header "ioj/vector.h")
-(type catalog_paths :spelling "std::vector<ioj::s7::ReadResult<std::string>>" :header "ioj/s7/ast_result.h")
+(type catalog_paths
+  :spelling "std::vector<ioj::s7::ReadResult<std::string>>"
+  :header "ioj/s7/ast_result.h")
 
 (type settings_frequency :spelling "ioj::Frequency" :header "ioj/frequency.h")
-(type settings_positive_double :spelling "ioj::PositiveFinite<double>" :header "ioj/constrained_numbers.h")
-(type settings_positive_float :spelling "ioj::PositiveFinite<float>" :header "ioj/constrained_numbers.h")
-(type settings_positive_int :spelling "ioj::Positive<std::int32_t>" :header "ioj/constrained_numbers.h")
-(type settings_unit_open_float :spelling "ioj::OpenInterval<float, 0, 1>" :header "ioj/constrained_numbers.h")
-(type settings_nonnegative_float :spelling "ioj::NonNegativeFinite<float>" :header "ioj/constrained_numbers.h")
-(type hud_update_period :spelling "ioj::sim::HudUpdatePeriod" :header "ioj/sim/levels/hud_update_period.h")
-(type settings_nonnegative_int :spelling "ioj::NonNegative<std::int32_t>" :header "ioj/constrained_numbers.h")
-(type settings_positive_health :spelling "ioj::settings::PositiveHealth" :header "ioj/settings/simulation_constraints.h")
-(type settings_dot_product :spelling "ioj::settings::DotProduct" :header "ioj/settings/simulation_constraints.h")
-(type settings_neighbour_threshold :spelling "ioj::settings::NeighbourThreshold" :header "ioj/settings/simulation_constraints.h")
+(type settings_positive_double
+  :spelling "ioj::PositiveFinite<double>"
+  :header "ioj/constrained_numbers.h")
+(type settings_positive_float
+  :spelling "ioj::PositiveFinite<float>"
+  :header "ioj/constrained_numbers.h")
+(type settings_positive_int
+  :spelling "ioj::Positive<std::int32_t>"
+  :header "ioj/constrained_numbers.h")
+(type settings_unit_open_float
+  :spelling "ioj::OpenInterval<float, 0, 1>"
+  :header "ioj/constrained_numbers.h")
+(type settings_nonnegative_float
+  :spelling "ioj::NonNegativeFinite<float>"
+  :header "ioj/constrained_numbers.h")
+(type hud_update_period
+  :spelling "ioj::sim::HudUpdatePeriod"
+  :header "ioj/sim/levels/hud_update_period.h")
+(type settings_nonnegative_int
+  :spelling "ioj::NonNegative<std::int32_t>"
+  :header "ioj/constrained_numbers.h")
+(type settings_positive_health
+  :spelling "ioj::settings::PositiveHealth"
+  :header "ioj/settings/simulation_constraints.h")
+(type settings_dot_product
+  :spelling "ioj::settings::DotProduct"
+  :header "ioj/settings/simulation_constraints.h")
+(type settings_neighbour_threshold
+  :spelling "ioj::settings::NeighbourThreshold"
+  :header "ioj/settings/simulation_constraints.h")
 
 (type capital_ships_resolution_commit_inputs
   :spelling "ResolutionCommitInputs"
@@ -290,21 +302,15 @@
   :spelling "ResolutionCommitInputs"
   :header "ioj/sim/lasers/phase_inputs.h")
 
-(type entity_tables
-  :spelling "ioj::sim::EntityTables"
-  :header "ioj/sim/entities/entity_tables.h")
+(type entity_tables :spelling "ioj::sim::EntityTables" :header "ioj/sim/entities/entity_tables.h")
 
-(type sim_clock
-  :spelling "ioj::sim::SimClock"
-  :header "ioj/sim/sim_clock.h")
+(type sim_clock :spelling "ioj::sim::SimClock" :header "ioj/sim/sim_clock.h")
 
 (type lasers_preparation_inputs
   :spelling "PreparationInputs"
   :header "ioj/sim/lasers/phase_inputs.h")
 
-(type spawn_context
-  :spelling "ioj::sim::SpawnContext"
-  :header "ioj/sim/levels/spawn_context.h")
+(type spawn_context :spelling "ioj::sim::SpawnContext" :header "ioj/sim/levels/spawn_context.h")
 
 (type capital_spawn_view
   :spelling "ioj::sim::LevelCapitalSpawnEvents::CompactConstView"
@@ -314,10 +320,7 @@
   :spelling "ioj::sim::LevelTurretSpawnEvents::CompactConstView"
   :header "ioj/sim/levels/level_spawn_tables.h")
 
-
-(type spawned_entity_span
-  :spelling "std::span<ioj::sim::EntityId const>"
-  :header "span")
+(type spawned_entity_span :spelling "std::span<ioj::sim::EntityId const>" :header "span")
 
 (type level_event_kind
   :spelling "ioj::sim::EventKind"
@@ -327,15 +330,21 @@
 (type input_logic :spelling "ioj::levels::LogicDefinition" :header "ioj/levels/logic_definition.h")
 
 (type geometry_quaternion :spelling "ioj::Vector<double, 4>" :header "ioj/vector.h")
-(type geometry_launch_points :spelling "std::vector<ioj::settings::FighterLaunchPoint>" :header "ioj/settings/geometry_shapes.h")
+(type geometry_launch_points
+  :spelling "std::vector<ioj::settings::FighterLaunchPoint>"
+  :header "ioj/settings/geometry_shapes.h")
 (type finite_position :spelling "ioj::FiniteVector<double, 3>" :header "ioj/constrained_vectors.h")
-(type profile_score_records :spelling "std::vector<ioj::profiles::ScoreRecord>" :header "ioj/profiles/score_record.h")
+(type profile_score_records
+  :spelling "std::vector<ioj::profiles::ScoreRecord>"
+  :header "ioj/profiles/score_record.h")
 (type profile_timestamp :spelling "ioj::profiles::Timestamp" :header "ioj/profiles/timestamp.h")
 (type kill_count :spelling "ioj::KillCount" :header "ioj/kill_count.h")
 (type points_change :spelling "ioj::PointsChange" :header "ioj/points.h")
 (type timer_index :spelling "ioj::levels::TimerIndex" :header "ioj/levels/logic_indices.h")
 (type latch_index :spelling "ioj::levels::LatchIndex" :header "ioj/levels/logic_indices.h")
-(type spawn_group_index :spelling "ioj::levels::SpawnGroupIndex" :header "ioj/levels/logic_indices.h")
+(type spawn_group_index
+  :spelling "ioj::levels::SpawnGroupIndex"
+  :header "ioj/levels/logic_indices.h")
 
 (type input_key :spelling "ioj::PhysicalKey" :header "ioj/input/physical/physical_key.h")
 (type button_edge :spelling "ioj::ButtonState" :header "ioj/input/physical/button_state.h")

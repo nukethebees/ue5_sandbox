@@ -16,5 +16,4 @@
     (member max_points nested @native_vectors_3f)
     (member min_cells nested @native_cell_coords)
     (member max_cells nested @native_cell_coords)
-    (member entity_ids array @native_unique_id)
-))
+    (member entity_ids array @native_unique_id)))

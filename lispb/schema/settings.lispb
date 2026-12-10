@@ -68,8 +68,12 @@
   :header "native/levels/lib/include/ioj/settings/screen_resolution.h"
   :header-include "ioj/settings/screen_resolution.h"
   :namespace ioj
-  (record ScreenResolution :comparison equality :generate-s7-reader true :generate-s7-writer true
-    :s7-tag "resolution" :s7-positional true
+  (record ScreenResolution
+    :comparison equality
+    :generate-s7-reader true
+    :generate-s7-writer true
+    :s7-tag "resolution"
+    :s7-positional true
     (member width std::int32_t :initializer "" :positive true)
     (member height std::int32_t :initializer "" :positive true)
     (projections (cpp))))
@@ -78,17 +82,26 @@
   :header "native/levels/lib/include/ioj/settings/application_settings.h"
   :header-include "ioj/settings/application_settings.h"
   :namespace ioj
-  (record ObserverSettings :comparison equality :generate-s7-reader true :s7-tag "observer" :generate-s7-writer true
+  (record ObserverSettings
+    :comparison equality
+    :generate-s7-reader true
+    :s7-tag "observer"
+    :generate-s7-writer true
     (member max_speed @settings_positive_float :initializer "500000.f" :required true)
     (member speed_step @settings_positive_float :initializer "5000.f" :required true)
     (projections (cpp)))
-  (record ApplicationFlags :layout packed :bits 8
+  (record ApplicationFlags
+    :layout packed
+    :bits 8
     (member unlock_all_levels bool :bits 1 :required true)
     (member start_levels_paused bool :bits 1 :required true)
     (member print_save_data bool :bits 1 :required true)
     (member frame_log_footer bool :bits 1 :required true)
     (projections (cpp :storage std::uint8_t)))
-  (record ApplicationSettings :comparison equality :generate-s7-reader true :s7-tag "application"
+  (record ApplicationSettings
+    :comparison equality
+    :generate-s7-reader true
+    :s7-tag "application"
     (member flags @ApplicationFlags :inline-members true :initializer "")
     (member observer @ObserverSettings :initializer "" :s7-default "(observer)")
     (projections (cpp))))
@@ -97,20 +110,31 @@
   :header "native/levels/lib/include/ioj/settings/video_settings.h"
   :header-include "ioj/settings/video_settings.h"
   :namespace ioj
-  (record VideoSettingsBitOptions :layout packed :bits 8
+  (record VideoSettingsBitOptions
+    :layout packed
+    :bits 8
     (member vsync bool :bits 1 :required true)
     (member bloom bool :bits 1 :required true)
     (member motion_blur bool :bits 1 :required true)
     (projections (cpp :storage std::uint8_t)))
-  (record VideoSettings :comparison equality :generate-member-names true
-    :generate-s7-reader true :generate-s7-writer true :s7-tag "video-settings"
+  (record VideoSettings
+    :comparison equality
+    :generate-member-names true
+    :generate-s7-reader true
+    :generate-s7-writer true
+    :s7-tag "video-settings"
     :s7-reader-includes ("ioj/settings/screen_resolution_reader.h")
     :s7-writer-includes ("ioj/settings/screen_resolution_writer.h")
     (member resolution @int_point :initializer "" :s7-default ":none")
     (member window_mode @game_window_mode :initializer "" :required true)
     (member bit_options @VideoSettingsBitOptions :inline-members true :initializer "")
     (member frame_rate_limit float :initializer "" :required true :finite true :minimum 0)
-    (member resolution_scale float :initializer "" :required true :finite true :minimum 50 :maximum 100)
+    (member resolution_scale float
+      :initializer ""
+      :required true
+      :finite true
+      :minimum 50
+      :maximum 100)
     (member overall_quality @game_graphics_preset :initializer "" :s7-exclude true)
     (member view_distance_quality @game_quality_level :initializer "" :required true)
     (member aa_method @game_anti_aliasing_method :initializer "" :required true)
@@ -128,8 +152,12 @@
   :header "native/levels/lib/include/ioj/settings/audio_settings.h"
   :header-include "ioj/settings/audio_settings.h"
   :namespace ioj
-  (record AudioSettings :comparison equality :generate-member-names true
-    :generate-s7-reader true :generate-s7-writer true :s7-tag "audio-settings"
+  (record AudioSettings
+    :comparison equality
+    :generate-member-names true
+    :generate-s7-reader true
+    :generate-s7-writer true
+    :s7-tag "audio-settings"
     (member master_volume float :initializer "" :required true :finite true :minimum 0 :maximum 1)
     (member music_volume float :initializer "" :required true :finite true :minimum 0 :maximum 1)
     (member sfx_volume float :initializer "" :required true :finite true :minimum 0 :maximum 1)
@@ -140,19 +168,40 @@
   :header "native/levels/lib/include/ioj/settings/controls_settings.h"
   :header-include "ioj/settings/controls_settings.h"
   :namespace ioj
-  (record ControlSettingsBitOptions :layout packed :bits 8
+  (record ControlSettingsBitOptions
+    :layout packed
+    :bits 8
     (member invert_mouse_pitch bool :bits 1 :required true)
     (member invert_mouse_yaw bool :bits 1 :required true)
     (member invert_gamepad_pitch bool :bits 1 :required true)
     (member invert_gamepad_yaw bool :bits 1 :required true)
     (projections (cpp :storage std::uint8_t)))
-  (record ControlsSettings :comparison equality :generate-member-names true
-    :generate-s7-reader true :generate-s7-writer true :s7-tag "controls-settings"
+  (record ControlsSettings
+    :comparison equality
+    :generate-member-names true
+    :generate-s7-reader true
+    :generate-s7-writer true
+    :s7-tag "controls-settings"
     :s7-reader-includes ("ioj/settings/binding_value_reader.h")
     :s7-writer-includes ("ioj/settings/binding_value_schema.h")
-    (member mouse_turn_sensitivity float :initializer "" :required true :finite true :minimum 0.01 :maximum 2.0)
-    (member gamepad_turn_sensitivity float :initializer "" :required true :finite true :minimum 0.25 :maximum 2.0)
-    (member gamepad_turn_dead_zone float :initializer "" :required true :finite true :minimum 0.0 :maximum 0.5)
+    (member mouse_turn_sensitivity float
+      :initializer ""
+      :required true
+      :finite true
+      :minimum 0.01
+      :maximum 2.0)
+    (member gamepad_turn_sensitivity float
+      :initializer ""
+      :required true
+      :finite true
+      :minimum 0.25
+      :maximum 2.0)
+    (member gamepad_turn_dead_zone float
+      :initializer ""
+      :required true
+      :finite true
+      :minimum 0.0
+      :maximum 0.5)
     (member bit_options @ControlSettingsBitOptions :inline-members true :initializer "")
     (member bindings @flight_bindings :initializer "" :required true)
     (group Inversions invert_mouse_pitch invert_mouse_yaw invert_gamepad_pitch invert_gamepad_yaw)
@@ -163,13 +212,18 @@
   :header "native/levels/lib/include/ioj/settings/game_settings_state.h"
   :header-include "ioj/settings/game_settings_state.h"
   :namespace ioj
-  :prelude ("#include <ioj/settings/audio_settings.h>"
-            "#include <ioj/settings/controls_settings.h>"
-            "#include <ioj/settings/video_settings.h>")
-  (record GameSettingsState :comparison equality :generate-member-names true
-    :generate-s7-reader true :generate-s7-writer true :s7-tag "user-settings"
-    :s7-reader-includes ("ioj/settings/video_settings_reader.h" "ioj/settings/audio_settings_reader.h" "ioj/settings/controls_settings_reader.h")
-    :s7-writer-includes ("ioj/settings/video_settings_writer.h" "ioj/settings/audio_settings_writer.h" "ioj/settings/controls_settings_writer.h")
+  :prelude ("#include <ioj/settings/audio_settings.h>" "#include <ioj/settings/controls_settings.h>"
+    "#include <ioj/settings/video_settings.h>")
+  (record GameSettingsState
+    :comparison equality
+    :generate-member-names true
+    :generate-s7-reader true
+    :generate-s7-writer true
+    :s7-tag "user-settings"
+    :s7-reader-includes ("ioj/settings/video_settings_reader.h"
+      "ioj/settings/audio_settings_reader.h" "ioj/settings/controls_settings_reader.h")
+    :s7-writer-includes ("ioj/settings/video_settings_writer.h"
+      "ioj/settings/audio_settings_writer.h" "ioj/settings/controls_settings_writer.h")
     (member video VideoSettings :initializer "" :required true)
     (member audio AudioSettings :initializer "" :required true)
     (member controls ControlsSettings :initializer "" :required true)
@@ -189,138 +243,90 @@
   (setting resolution "Resolution"
     :tooltip "Display resolution."
     :category video
-    (control choice
-      :options-provider supported_resolutions))
+    (control choice :options-provider supported_resolutions))
   (setting window_mode "Window Mode"
     :category video
-    (control choice
-      :options-provider window_modes))
-  (setting vsync "VSync"
-    :category video
-    (control toggle))
+    (control choice :options-provider window_modes))
+  (setting vsync "VSync" :category video (control toggle))
   (setting frame_rate_limit "Frame Rate Limit"
     :category video
-    (control choice
-      :options-provider frame_rate_limits))
+    (control choice :options-provider frame_rate_limits))
   (setting resolution_scale "Resolution Scale"
     :tooltip "Internal rendering resolution as a percentage of the display resolution."
     :category video
-    (control float-range
-      :min 50
-      :max 100
-      :step 1))
+    (control float-range :min 50 :max 100 :step 1))
   (setting overall_quality "Overall Quality"
     :tooltip "Set the player-facing graphics quality groups together. Resolution scale, anti-aliasing method, bloom, and motion blur remain independent."
     :category video
-    (control choice
-      :options-provider graphics_presets))
+    (control choice :options-provider graphics_presets))
   (setting view_distance_quality "View Distance Quality"
     :tooltip "Controls how far detailed objects remain visible."
     :category video
-    (control choice
-      :options-provider quality_levels))
+    (control choice :options-provider quality_levels))
   (setting aa_method "Anti-Aliasing Method"
     :tooltip "Select the technique used to smooth jagged edges."
     :category video
-    (control choice
-      :options-provider aa_methods))
+    (control choice :options-provider aa_methods))
   (setting aa_quality "Anti-Aliasing Quality"
     :tooltip "Controls the quality of the selected anti-aliasing method."
     :category video
-    (control choice
-      :options-provider quality_levels
-      :availability-provider aa_quality))
+    (control choice :options-provider quality_levels :availability-provider aa_quality))
   (setting shadow_quality "Shadow Quality"
     :tooltip "Controls shadow resolution and rendering distance."
     :category video
-    (control choice
-      :options-provider quality_levels))
+    (control choice :options-provider quality_levels))
   (setting global_illumination_quality "Global Illumination Quality"
     :tooltip "Controls indirect lighting quality."
     :category video
-    (control choice
-      :options-provider quality_levels))
+    (control choice :options-provider quality_levels))
   (setting reflections_quality "Reflections Quality"
     :tooltip "Controls reflection detail and accuracy."
     :category video
-    (control choice
-      :options-provider quality_levels))
+    (control choice :options-provider quality_levels))
   (setting post_processing_quality "Post Processing Quality"
     :tooltip "Controls the quality of screen-space visual effects."
     :category video
-    (control choice
-      :options-provider quality_levels))
+    (control choice :options-provider quality_levels))
   (setting texture_quality "Texture Quality"
     :tooltip "Controls texture detail and streaming quality."
     :category video
-    (control choice
-      :options-provider quality_levels))
+    (control choice :options-provider quality_levels))
   (setting effects_quality "Effects Quality"
     :tooltip "Controls particle and visual-effects quality."
     :category video
-    (control choice
-      :options-provider quality_levels))
+    (control choice :options-provider quality_levels))
   (setting shading_quality "Shading Quality"
     :tooltip "Controls material and lighting shading quality."
     :category video
-    (control choice
-      :options-provider quality_levels))
-  (setting bloom "Bloom"
-    :tooltip "Allow bright areas to glow."
-    :category video
-    (control toggle))
+    (control choice :options-provider quality_levels))
+  (setting bloom "Bloom" :tooltip "Allow bright areas to glow." :category video (control toggle))
   (setting motion_blur "Motion Blur"
     :tooltip "Blur moving objects and camera motion."
     :category video
     (control toggle))
   (setting master_volume "Master Volume"
     :category audio
-    (control float-range
-      :min 0
-      :max 1
-      :step 0.01))
+    (control float-range :min 0 :max 1 :step 0.01))
   (setting music_volume "Music Volume"
     :category audio
-    (control float-range
-      :min 0
-      :max 1
-      :step 0.01))
-  (setting sfx_volume "SFX Volume"
-    :category audio
-    (control float-range
-      :min 0
-      :max 1
-      :step 0.01))
-  (setting ui_volume "UI Volume"
-    :category audio
-    (control float-range
-      :min 0
-      :max 1
-      :step 0.01))
+    (control float-range :min 0 :max 1 :step 0.01))
+  (setting sfx_volume "SFX Volume" :category audio (control float-range :min 0 :max 1 :step 0.01))
+  (setting ui_volume "UI Volume" :category audio (control float-range :min 0 :max 1 :step 0.01))
   (setting mouse_turn_sensitivity "Mouse Sensitivity"
     :tooltip "Mouse virtual-stick sensitivity multiplier. 1.0 reaches full deflection after 400 mouse counts."
     :category controls
     :device keyboard-mouse
-    (control float-range
-      :min 0.01
-      :max 2.0
-      :step 0.01))
+    (control float-range :min 0.01 :max 2.0 :step 0.01))
   (setting gamepad_turn_sensitivity "Controller Sensitivity"
     :tooltip "Controller turning sensitivity."
     :category controls
     :device controller
-    (control float-range
-      :min 0.25
-      :max 2.0
-      :step 0.05))
+    (control float-range :min 0.25 :max 2.0 :step 0.05))
   (setting gamepad_turn_dead_zone "Turn Stick Dead Zone"
     :tooltip "Inner dead zone for the stick controlling turning or aiming."
     :category controls
     :device controller
-    (control float-range
-      :min 0.0
-      :max 0.5
-      :step 0.01))
+    (control float-range :min 0.0 :max 0.5 :step 0.01))
 
   (setting invert_mouse_pitch "Invert Mouse Pitch"
     :tooltip "Reverse mouse pitch. Independent of controller inversion."

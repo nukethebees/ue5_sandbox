@@ -13,8 +13,7 @@
   (let energy (swizzle (sample GlowEnergy uv) r))
   (let preserve_mask
     (custom float
-      ((Preserve float PreserveCorePixels)
-       (CoreAlpha float core_alpha))
+      ((Preserve float PreserveCorePixels) (CoreAlpha float core_alpha))
       :description "Strict core-pixel preservation mask"
       "return Preserve > 0.5 && CoreAlpha > 0.0 ? 0.0 : 1.0;"))
 

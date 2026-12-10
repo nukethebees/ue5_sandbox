@@ -37,7 +37,7 @@ fn fixture() -> TempDir {
 
 fn format(repo: &TempDir, args: &[&str]) -> Output {
     support::coj(repo.path())
-        .arg("format")
+        .args(["format-files", "unused-lispb"])
         .args(args)
         .output()
         .unwrap()
@@ -63,7 +63,14 @@ fn changed_formats_modified_staged_and_untracked_files_from_nested_directory() {
     git(&repo, &["add", "src/staged.cpp"]);
     let output = support::coj(repo.path())
         .current_dir(repo.path().join("src"))
-        .args(["format", "--changed", "--jobs", "2", "--verbose"])
+        .args([
+            "format-files",
+            "unused-lispb",
+            "--changed",
+            "--jobs",
+            "2",
+            "--verbose",
+        ])
         .output()
         .unwrap();
     assert!(output.status.success(), "{output:?}");
@@ -143,5 +150,48 @@ fn repository_root_policy_handles_changed_files_and_extension_case() {
     assert_eq!(
         fs::read_to_string(repo.path().join("src/base.cpp")).unwrap(),
         "int foo() { return 1; }\n"
+    );
+}
+
+#[test]
+fn format_files_runs_lispb_after_clang_and_excludes_manifest_outputs() {
+    let repo = fixture();
+    fs::write(
+        repo.path().join(".code-format.json"),
+        r#"{"Roots":["src"],"Extensions":[".cpp",".lispb"],"ExcludedComponents":["generated"]}"#,
+    )
+    .unwrap();
+    let source = repo.path().join("src/embedded.cpp");
+    fs::write(&source, "auto   value=R\"lispb(( x ))lispb\";\n").unwrap();
+    fs::write(repo.path().join("src/input.lispb"), "( x )\n").unwrap();
+    fs::write(
+        repo.path().join("src/.lispb-outputs"),
+        "lispb-outputs-v1\nowned.cpp\n",
+    )
+    .unwrap();
+    write(&repo, "src/owned.cpp");
+
+    // Record the bytes received by the second stage, including clang's changes.
+    git(
+        &repo,
+        &[
+            "config",
+            "alias.fmt",
+            r#"!f() { cat "$2" >> seen.txt; }; f"#,
+        ],
+    );
+    let output = support::coj(repo.path())
+        .arg("format-files")
+        .arg("git")
+        .output()
+        .unwrap();
+    assert!(output.status.success(), "{output:?}");
+    let received = fs::read_to_string(repo.path().join("seen.txt")).unwrap();
+    assert!(received.contains("auto value = R\"lispb("), "{received}");
+    assert!(received.contains("( x )\n"));
+    assert!(
+        fs::read_to_string(repo.path().join("src/owned.cpp"))
+            .unwrap()
+            .contains("int  foo")
     );
 }

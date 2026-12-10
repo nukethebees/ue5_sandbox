@@ -13,7 +13,7 @@ struct USlateDslSmokeWidgetBuilder {
         : self_{self} {}
 
     auto RebuildWidget(auto&& on_value_changed) {
-#line 5 "SlateDslSmokeWidget.lispb"
+#line 4 "SlateDslSmokeWidget.lispb"
         return SNew(SVerticalBox) +
                SandboxUI::Slate::vbox_auto_slot(FMargin{
                    8.0f, 8.0f, 8.0f, 4.0f})[SNew(STextBlock)

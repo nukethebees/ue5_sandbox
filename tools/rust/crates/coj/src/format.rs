@@ -62,6 +62,23 @@ fn filenames(root: &Path, args: &[&str], paths: &mut BTreeSet<PathBuf>) -> Resul
 }
 
 pub fn run(args: Arguments) -> Result<i32, String> {
+    let status = Command::new("cmake")
+        .args(["--workflow", "--preset", "format"])
+        .current_dir(crate::worktree_root()?)
+        .env("COJ_FORMAT_CHANGED", if args.changed { "1" } else { "0" })
+        .env("COJ_FORMAT_VERBOSE", if args.verbose { "1" } else { "0" })
+        .env("COJ_FORMAT_JOBS", args.jobs.to_string())
+        .status()
+        .map_err(|e| e.to_string())?;
+    Ok(status.code().unwrap_or(1))
+}
+
+pub fn files(mut args: Arguments, lispb: &Path) -> Result<i32, String> {
+    args.changed |= std::env::var("COJ_FORMAT_CHANGED").as_deref() == Ok("1");
+    args.verbose |= std::env::var("COJ_FORMAT_VERBOSE").as_deref() == Ok("1");
+    if let Ok(jobs) = std::env::var("COJ_FORMAT_JOBS") {
+        args.jobs = jobs.parse::<u32>().map_err(|e| e.to_string())?.max(1);
+    }
     let root = crate::worktree_root()?
         .canonicalize()
         .map_err(|e| e.to_string())?;
@@ -86,10 +103,36 @@ pub fn run(args: Arguments) -> Result<i32, String> {
         &mut paths,
     )?;
 
+    let mut manifests = BTreeSet::new();
+    filenames(
+        &root,
+        &[
+            "ls-files",
+            "--cached",
+            "--others",
+            "--exclude-standard",
+            "-z",
+            "--",
+            ".lispb-outputs",
+            ":(glob)**/.lispb-outputs",
+        ],
+        &mut manifests,
+    )?;
+    let mut generated = BTreeSet::new();
+    for manifest in manifests {
+        if !root.join(&manifest).is_file() {
+            continue;
+        }
+        let contents = fs::read_to_string(root.join(&manifest)).map_err(|e| e.to_string())?;
+        for line in contents.lines().skip(1) {
+            generated.insert(manifest.parent().unwrap().join(line));
+        }
+    }
     let mut files = Vec::new();
     for path in paths.into_iter().filter(|p| policy.includes(p)) {
         let file = root.join(&path);
-        if file.is_file()
+        if !generated.contains(&path)
+            && file.is_file()
             && file
                 .canonicalize()
                 .map_err(|e| format!("{}: {e}", path.display()))?
@@ -107,6 +150,12 @@ pub fn run(args: Arguments) -> Result<i32, String> {
             threads.push(scope.spawn(move || {
                 let mut failed = false;
                 for path in chunk {
+                    if path
+                        .extension()
+                        .is_some_and(|ext| ext.eq_ignore_ascii_case("lispb"))
+                    {
+                        continue;
+                    }
                     if args.verbose {
                         println!("Formatting {}", path.display());
                     }
@@ -132,6 +181,36 @@ pub fn run(args: Arguments) -> Result<i32, String> {
     });
     if failed {
         return Ok(1);
+    }
+    for path in &files {
+        let ext = path
+            .extension()
+            .and_then(|ext| ext.to_str())
+            .unwrap_or_default()
+            .to_ascii_lowercase();
+        if !matches!(
+            ext.as_str(),
+            "lispb" | "cpp" | "h" | "hpp" | "cc" | "cxx" | "hh" | "hxx" | "inl"
+        ) {
+            continue;
+        }
+        if ext != "lispb"
+            && !fs::read(root.join(path))
+                .map_err(|e| e.to_string())?
+                .windows(7)
+                .any(|s| s == b"\"lispb(")
+        {
+            continue;
+        }
+        let status = Command::new(lispb)
+            .current_dir(&root)
+            .args(["fmt", "all"])
+            .arg(path)
+            .status()
+            .map_err(|e| e.to_string())?;
+        if !status.success() {
+            return Ok(status.code().unwrap_or(1));
+        }
     }
     println!("Successfully formatted {} files.", files.len());
     Ok(0)

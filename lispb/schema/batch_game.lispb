@@ -28,8 +28,7 @@
     (member intercept_times array float)
     (member target_distance_sq array float)
     (member target_radii array float)
-    (member carrier_launched array uint8)
-))
+    (member carrier_launched array uint8)))
 
 (module capital_ships_soa
   :header "native/simulation/include/ioj/sim/capital_ships/capital_entity_data.h"
@@ -38,8 +37,7 @@
     (member entity_ids array @native_unique_id)
     (member locations nested @native_vectors_3f)
     (member rotations nested @native_rotators_3f)
-    (member teams array @native_team)
-))
+    (member teams array @native_team)))
 
 (module lasers_soa_spawn_requests
   :header "native/simulation/include/ioj/sim/lasers/laser_spawn_requests.h"
@@ -52,8 +50,7 @@
     (member speeds array float)
     (member max_distances array float)
     (member instigator_ids array @native_unique_id)
-    (member sources array @laser_source)
-))
+    (member sources array @laser_source)))
 
 (module lasers_soa_entities
   :header "native/simulation/include/ioj/sim/lasers/laser_entities.h"
@@ -67,8 +64,7 @@
     (member lifetimes_remaining array float)
     (member instigator_ids array @native_unique_id)
     (member initial_lifetimes array float)
-    (member spawn_times array float)
-))
+    (member spawn_times array float)))
 
 (module fighter_spawn_queue_soa
   :header "native/simulation/include/ioj/sim/fighters/fighter_spawn_queue.h"
@@ -77,8 +73,7 @@
     (member entity_indices array ioj::sim::LevelEntityRef)
     (member locations nested @native_vectors_3f)
     (member directions nested @native_vectors_3f)
-    (member teams array @native_team)
-))
+    (member teams array @native_team)))
 
 (module turrets_soa
   :header "native/simulation/include/ioj/sim/turrets/turret_entity_data.h"
@@ -96,8 +91,7 @@
     (member target_refresh_countdowns_remaining_ticks array int16)
     (member target_ids array @native_unique_id)
     (member target_locations nested @native_vectors_3f)
-    (member target_velocities nested @native_vectors_3f)
-))
+    (member target_velocities nested @native_vectors_3f)))
 
 (module laser_hit_details
   :header "native/levels/lib/include/ioj/sim/lasers/laser_hit_details.h"
@@ -105,5 +99,4 @@
   (struct LaserHitDetails
     (member locations nested @native_vectors_3f)
     (member emission_directions nested @native_vectors_3f)
-    (member sources array @laser_source)
-))
+    (member sources array @laser_source)))

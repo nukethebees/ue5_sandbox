@@ -3,5 +3,4 @@
   :namespace ioj::sim::collision
   (struct WorldAABBs
     (member min_points nested @native_vectors_3f)
-    (member max_points nested @native_vectors_3f)
-))
+    (member max_points nested @native_vectors_3f)))

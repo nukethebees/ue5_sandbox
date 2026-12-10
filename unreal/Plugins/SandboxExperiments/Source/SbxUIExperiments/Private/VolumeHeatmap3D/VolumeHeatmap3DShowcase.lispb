@@ -1,16 +1,10 @@
 (include "Experiments/Patterns.lispb")
 
 (widget-class UVolumeHeatmap3DShowcase
-  (function BuildVolumeWidget
-    (params)
-    (SVolumeHeatmap3DWidget))
+  (function BuildVolumeWidget (params) (SVolumeHeatmap3DWidget))
   (function BuildGridButton
-    (params
-      (value label)
-      (callback on_clicked))
-    (SButton
-      :Text label
-      :OnClicked (callback on_clicked)))
+    (params (value label) (callback on_clicked))
+    (SButton :Text label :OnClicked (callback on_clicked)))
   (function RebuildWidget
     (params
       (callback show_clouds)
@@ -21,23 +15,27 @@
       (callback set_yaw)
       (callback set_pitch)
       (existing volume_widget))
-    (let ((label_min_width 56.0f)
-          (control_padding (0 0 0 5))
-          (pattern_button_padding (0 0 6 0))
-          (grid_button_padding (0 0 3 0))
-          (paired_control_padding (14 0 0 0))
-          (rotation_padding (0 0 0 8))
-          (control_width 100)
-          (rotation_control_width 90)
-          (preview_size 512.0f))
+    (let
+      ((label_min_width 56.0f)
+        (control_padding (0 0 0 5))
+        (pattern_button_padding (0 0 6 0))
+        (grid_button_padding (0 0 3 0))
+        (paired_control_padding (14 0 0 0))
+        (rotation_padding (0 0 0 8))
+        (control_width 100)
+        (rotation_control_width 90)
+        (preview_size 512.0f))
       (SExperimentPanel
         :Title (loc "VolumeHeatmap3D" "Title" "RDG 3D Volume Heatmap")
-        :Description (loc "VolumeHeatmap3D" "Description" "A dense CPU volume is uploaded on change and composited as one instanced, view-aligned slice draw.")
+        :Description (loc "VolumeHeatmap3D" "Description"
+          "A dense CPU volume is uploaded on change and composited as one instanced, view-aligned slice draw.")
         (slot Controls
           (vbox
-            (auto :padding control_padding
+            (auto
+              :padding control_padding
               (hbox
-                (auto :padding pattern_button_padding
+                (auto
+                  :padding pattern_button_padding
                   (SButton
                     :Text (loc "VolumeHeatmap3D" "Clouds" "Gaussian clouds")
                     :OnClicked (callback show_clouds)))
@@ -45,7 +43,8 @@
                   (SButton
                     :Text (loc "VolumeHeatmap3D" "Shell" "Hollow shell")
                     :OnClicked (callback show_shell)))))
-            (auto :padding control_padding
+            (auto
+              :padding control_padding
               (SLabeledRow
                 :Label (loc "VolumeHeatmap3D" "Grid" "Grid")
                 :LabelMinWidth label_min_width
@@ -54,7 +53,8 @@
                   (auto :padding grid_button_padding (call grid_button 32))
                   (auto :padding grid_button_padding (call grid_button 64))
                   (auto (call grid_button 128)))))
-            (auto :padding control_padding
+            (auto
+              :padding control_padding
               (hbox
                 (auto
                   (SLabeledRow
@@ -70,7 +70,8 @@
                       :MinDesiredWidth control_width
                       :Value 96
                       :OnValueCommitted (callback set_slice_count))))
-                (auto :padding paired_control_padding
+                (auto
+                  :padding paired_control_padding
                   (SLabeledRow
                     :Label (loc "VolumeHeatmap3D" "Density" "Density")
                     :LabelMinWidth label_min_width
@@ -84,7 +85,8 @@
                       :MinDesiredWidth control_width
                       :Value 3.0f
                       :OnValueCommitted (callback set_density_scale))))))
-            (auto :padding rotation_padding
+            (auto
+              :padding rotation_padding
               (hbox
                 (auto
                   (SLabeledRow
@@ -100,7 +102,8 @@
                       :MinDesiredWidth rotation_control_width
                       :Value -51
                       :OnValueCommitted (callback set_yaw))))
-                (auto :padding paired_control_padding
+                (auto
+                  :padding paired_control_padding
                   (SLabeledRow
                     :Label (loc "VolumeHeatmap3D" "Pitch" "Pitch")
                     :LabelMinWidth label_min_width
@@ -122,5 +125,4 @@
                 (benchmark-output benchmark_output_ "VolumeHeatmap3D")))))
         (square-preview volume_widget preview_size)))))
 
-(widget-class SVolumeHeatmap3DWidget
-  (image-builder image_))
+(widget-class SVolumeHeatmap3DWidget (image-builder image_))

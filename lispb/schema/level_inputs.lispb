@@ -3,60 +3,122 @@
   :header-include "ioj/levels/logic_payloads.h"
   :namespace ioj::levels
   :prelude ("#include <vector>")
-  (record EntityDestroyedExpr :comparison equality
-    :generate-s7-reader true :s7-tag "entity-destroyed" :s7-positional true :s7-constructor false
+  (record EntityDestroyedExpr
+    :comparison equality
+    :generate-s7-reader true
+    :s7-tag "entity-destroyed"
+    :s7-positional true
+    :s7-constructor false
     :s7-reader-includes ("ioj/levels/authoring/identifier_reader.h")
     (member entity @input_entity_id :initializer "")
-    (function type ioj::ExprKind :static true :constexpr true :body ("return ExprKind::EntityDestroyed;"))
+    (function type ioj::ExprKind
+      :static true
+      :constexpr true
+      :body ("return ExprKind::EntityDestroyed;"))
     (projections (cpp)))
-  (record EntityReachedPositionExpr :comparison equality
-    :generate-s7-reader true :s7-tag "entity-reached-position" :s7-positional true :s7-constructor false
+  (record EntityReachedPositionExpr
+    :comparison equality
+    :generate-s7-reader true
+    :s7-tag "entity-reached-position"
+    :s7-positional true
+    :s7-constructor false
     :s7-reader-includes ("ioj/levels/authoring/identifier_reader.h")
     (member entity @input_entity_id :initializer "")
     (member position @finite_position :initializer "")
     (member radius @nonnegative_double :initializer "")
-    (function type ioj::ExprKind :static true :constexpr true :body ("return ExprKind::EntityReachedPosition;"))
+    (function type ioj::ExprKind
+      :static true
+      :constexpr true
+      :body ("return ExprKind::EntityReachedPosition;"))
     (projections (cpp)))
-  (record EntityKillsReachedExpr :comparison equality
-    :generate-s7-reader true :s7-tag "entity-kills-reached" :s7-positional true :s7-constructor false
+  (record EntityKillsReachedExpr
+    :comparison equality
+    :generate-s7-reader true
+    :s7-tag "entity-kills-reached"
+    :s7-positional true
+    :s7-constructor false
     :s7-reader-includes ("ioj/levels/authoring/identifier_reader.h")
     (member entities @native_entity_ids :initializer "")
     (member kills @kill_count :initializer "")
-    (function type ioj::ExprKind :static true :constexpr true :body ("return ExprKind::EntityKillsReached;"))
+    (function type ioj::ExprKind
+      :static true
+      :constexpr true
+      :body ("return ExprKind::EntityKillsReached;"))
     (projections (cpp)))
-  (record TimerElapsedExpr :comparison equality
-    :generate-s7-reader true :s7-tag "timer-elapsed" :s7-positional true :s7-constructor false
+  (record TimerElapsedExpr
+    :comparison equality
+    :generate-s7-reader true
+    :s7-tag "timer-elapsed"
+    :s7-positional true
+    :s7-constructor false
     (member timer @timer_index :initializer "")
-    (function type ioj::ExprKind :static true :constexpr true :body ("return ExprKind::TimerElapsed;"))
+    (function type ioj::ExprKind
+      :static true
+      :constexpr true
+      :body ("return ExprKind::TimerElapsed;"))
     (projections (cpp)))
-  (record LatchedTrueExpr :comparison equality
-    :generate-s7-reader true :s7-tag "latched-true" :s7-positional true :s7-constructor false
+  (record LatchedTrueExpr
+    :comparison equality
+    :generate-s7-reader true
+    :s7-tag "latched-true"
+    :s7-positional true
+    :s7-constructor false
     (member latch @latch_index :initializer "")
-    (function type ioj::ExprKind :static true :constexpr true :body ("return ExprKind::LatchedTrue;"))
+    (function type ioj::ExprKind
+      :static true
+      :constexpr true
+      :body ("return ExprKind::LatchedTrue;"))
     (projections (cpp)))
-  (record LatchedFalseExpr :comparison equality
-    :generate-s7-reader true :s7-tag "latched-false" :s7-positional true :s7-constructor false
+  (record LatchedFalseExpr
+    :comparison equality
+    :generate-s7-reader true
+    :s7-tag "latched-false"
+    :s7-positional true
+    :s7-constructor false
     (member latch @latch_index :initializer "")
-    (function type ioj::ExprKind :static true :constexpr true :body ("return ExprKind::LatchedFalse;"))
+    (function type ioj::ExprKind
+      :static true
+      :constexpr true
+      :body ("return ExprKind::LatchedFalse;"))
     (projections (cpp)))
-  (record ChangePointsEffect :comparison equality
-    :generate-s7-reader true :s7-tag "change-points" :s7-positional true :s7-constructor false
+  (record ChangePointsEffect
+    :comparison equality
+    :generate-s7-reader true
+    :s7-tag "change-points"
+    :s7-positional true
+    :s7-constructor false
     (member team ioj::Team :initializer "")
     (member delta @points_change :initializer "")
     (projections (cpp)))
-  (record WinEffect :comparison equality
-    :generate-s7-reader true :s7-tag "win" :s7-positional true :s7-constructor false
+  (record WinEffect
+    :comparison equality
+    :generate-s7-reader true
+    :s7-tag "win"
+    :s7-positional true
+    :s7-constructor false
     (member team ioj::Team :initializer "")
     (projections (cpp)))
-  (record StopEffect :comparison equality
-    :generate-s7-reader true :s7-tag "stop" :s7-positional true :s7-constructor false
+  (record StopEffect
+    :comparison equality
+    :generate-s7-reader true
+    :s7-tag "stop"
+    :s7-positional true
+    :s7-constructor false
     (projections (cpp)))
-  (record SpawnEffect :comparison equality
-    :generate-s7-reader true :s7-tag "spawn" :s7-positional true :s7-constructor false
+  (record SpawnEffect
+    :comparison equality
+    :generate-s7-reader true
+    :s7-tag "spawn"
+    :s7-positional true
+    :s7-constructor false
     (member group @spawn_group_index :initializer "")
     (projections (cpp)))
-  (record StartTimerEffect :comparison equality
-    :generate-s7-reader true :s7-tag "start-timer" :s7-positional true :s7-constructor false
+  (record StartTimerEffect
+    :comparison equality
+    :generate-s7-reader true
+    :s7-tag "start-timer"
+    :s7-positional true
+    :s7-constructor false
     (member timer @timer_index :initializer "")
     (member seconds @nonnegative_double :initializer "")
     (projections (cpp))))
@@ -66,13 +128,16 @@
   :header-include "ioj/levels/authoring/positional_inputs.h"
   :namespace ioj::levels::authoring
 
-  (record UnlockInput :generate-s7-writer true
-    :s7-writer-includes ("ioj/levels/authoring/identifier_writer.h" "ioj/levels/level_camera_definition_writer.h")
-    :generate-s7-reader true :s7-tag "level-completed" :s7-positional true
+  (record UnlockInput
+    :generate-s7-writer true
+    :s7-writer-includes ("ioj/levels/authoring/identifier_writer.h"
+      "ioj/levels/level_camera_definition_writer.h")
+    :generate-s7-reader true
+    :s7-tag "level-completed"
+    :s7-positional true
     :s7-reader-includes ("ioj/levels/authoring/identifier_reader.h")
     (member level @input_level_id :initializer "" :s7-name "level-id")
-    (projections (cpp)))
-  )
+    (projections (cpp))))
 
 (module entity_spawn_definition
   :header "native/levels/lib/include/ioj/levels/entity_spawn_definition.h"
@@ -92,16 +157,24 @@
 #pragma clang diagnostic pop
 #endif
 }cpp#
-  (record EntitySpawnDefinition :comparison equality :generate-s7-writer true
+  (record EntitySpawnDefinition
+    :comparison equality
+    :generate-s7-writer true
     :s7-writer-includes ("ioj/levels/authoring/identifier_writer.h")
-    :generate-s7-reader true :s7-tag "entity"
+    :generate-s7-reader true
+    :s7-tag "entity"
     :s7-reader-includes ("ioj/levels/authoring/identifier_reader.h")
     (member id @input_entity_id :initializer "" :s7-default ":none")
-    (member archetype ioj::levels::EntityArchetype :initializer "EntityArchetype::PlayerFighter" :required true)
+    (member archetype ioj::levels::EntityArchetype
+      :initializer "EntityArchetype::PlayerFighter"
+      :required true)
     (member team ioj::Team :initializer "" :required true)
     (member position @native_vector3d :initializer "" :required true)
     (member rotation @native_rotator_3d :initializer "" :s7-default "#(0 0 0)")
-    (member spawn_time_seconds @nonnegative_double :initializer "" :s7-name "spawn-at" :s7-default "0")
+    (member spawn_time_seconds @nonnegative_double
+      :initializer ""
+      :s7-name "spawn-at"
+      :s7-default "0")
     (member health @input_optional_health :initializer "" :s7-default ":none")
     (member laser_damage @input_optional_nonnegative_int :initializer "" :s7-default ":none")
     (member initial_spawn_delay @input_optional_delay :initializer "" :s7-default ":none")
@@ -126,10 +199,12 @@
 #endif
 }cpp#
   (record LevelInput
-    :generate-s7-reader true :s7-tag "level"
-    :s7-reader-includes ("ioj/levels/authoring/input_readers.h" "ioj/levels/authoring/positional_inputs_reader.h"
-                        "ioj/levels/entity_spawn_definition_reader.h" "ioj/levels/level_camera_definition_reader.h"
-                        "ioj/world_aabb_reader.h")
+    :generate-s7-reader true
+    :s7-tag "level"
+    :s7-reader-includes ("ioj/levels/authoring/input_readers.h"
+      "ioj/levels/authoring/positional_inputs_reader.h"
+      "ioj/levels/entity_spawn_definition_reader.h" "ioj/levels/level_camera_definition_reader.h"
+      "ioj/world_aabb_reader.h")
     (member id @input_level_id :initializer "" :required true)
     (member title @native_string :initializer "" :required true)
     (member description @native_string :initializer "" :s7-default "\"\"")
@@ -142,7 +217,9 @@
     (member static_collision @static_collision_boxes :initializer "" :s7-default "()")
     (member entities @input_entities :initializer "" :s7-default "()")
     (projections (cpp)))
-  (record CatalogInput :generate-s7-reader true :s7-tag "catalog"
+  (record CatalogInput
+    :generate-s7-reader true
+    :s7-tag "catalog"
     (member levels @catalog_paths :initializer "" :s7-default "()")
     (member campaigns @catalog_paths :initializer "" :s7-default "()")
     (projections (cpp))))

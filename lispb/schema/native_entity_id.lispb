@@ -3,7 +3,8 @@
   :namespace ioj::sim
   (integer-scalar EntityIndex :bit-width 24)
   (record EntityId
-    :layout packed :bits 32
+    :layout packed
+    :bits 32
     :invalid-value 0xffffffff
     (member index @EntityIndex)
     (member entity_type @native_entity_type :bits 8)

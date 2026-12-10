@@ -12,42 +12,42 @@ struct USandboxUIShowcaseBuilder {
         : self_{self} {}
 
     auto BuildRadar(auto&& range, auto&& presentation) {
-#line 6 "SandboxUIShowcase.lispb"
+#line 4 "SandboxUIShowcase.lispb"
         return SNew(SRadar2D).Range(range).Presentation(presentation);
     }
 
     auto BuildRadarWithRange(auto&& range) {
-#line 11 "SandboxUIShowcase.lispb"
+#line 5 "SandboxUIShowcase.lispb"
         return SNew(SRadar2D).Range(range);
     }
 
     auto BuildGraph() {
-#line 14 "SandboxUIShowcase.lispb"
+#line 6 "SandboxUIShowcase.lispb"
         return SNew(SGraphPlot);
     }
 
     auto BuildGraphWithAxes(auto&& x_axis, auto&& y_axis) {
-#line 19 "SandboxUIShowcase.lispb"
+#line 9 "SandboxUIShowcase.lispb"
         return SNew(SGraphPlot).XAxis(x_axis).YAxis(y_axis);
     }
 
     auto BuildHistogram() {
-#line 24 "SandboxUIShowcase.lispb"
+#line 12 "SandboxUIShowcase.lispb"
         return SNew(SHistogram).DomainMinimum(-4.0f).DomainMaximum(4.0f).BinCount(24.0);
     }
 
     auto BuildScatter(auto&& domain) {
-#line 30 "SandboxUIShowcase.lispb"
+#line 13 "SandboxUIShowcase.lispb"
         return SNew(SScatterPlot).Domain(domain);
     }
 
     auto BuildStackedBarChart() {
-#line 33 "SandboxUIShowcase.lispb"
+#line 14 "SandboxUIShowcase.lispb"
         return SNew(SStackedBarChart);
     }
 
     auto BuildHeatmap(auto&& value_range, auto&& domain) {
-#line 38 "SandboxUIShowcase.lispb"
+#line 17 "SandboxUIShowcase.lispb"
         return SNew(SHeatmap2D).ValueRange(value_range).Domain(domain);
     }
 

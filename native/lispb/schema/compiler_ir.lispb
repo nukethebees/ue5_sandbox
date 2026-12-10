@@ -132,13 +132,17 @@
 (module compiler_integer_type
   :header "integer_type.h"
   :namespace lispb::codegen
-  (enum IntegerWidth std::uint8_t :bit-width 7
+  (enum IntegerWidth std::uint8_t
+    :bit-width 7
     (value bits_8 :value 3)
     (value bits_16 :value 4)
     (value bits_32 :value 5)
     (value bits_64 :value 6)
     (projections (cpp)))
-  (record IntegerType :layout packed :bits 8 :invalid-value 0xff
+  (record IntegerType
+    :layout packed
+    :bits 8
+    :invalid-value 0xff
     (member width @IntegerWidth)
     (member is_signed bool :bits 1)
     (projections (cpp :storage std::uint8_t))))
@@ -146,7 +150,9 @@
 (module compiler_function_flags
   :header "function_flags.h"
   :namespace lispb::codegen
-  (record FunctionFlags :layout packed :bits 8
+  (record FunctionFlags
+    :layout packed
+    :bits 8
     (member is_constexpr bool :bits 1)
     (member is_inline bool :bits 1)
     (member is_nodiscard bool :bits 1)
@@ -157,7 +163,9 @@
 (module compiler_cpp_file_flags
   :header "cpp_file_flags.h"
   :namespace lispb::codegen
-  (record CppFileFlags :layout packed :bits 8
+  (record CppFileFlags
+    :layout packed
+    :bits 8
     (member pragma_once bool :bits 1 :default 1)
     (member clang_format_off bool :bits 1 :default 0)
     (member format_generated bool :bits 1 :default 0)
@@ -166,7 +174,9 @@
 (module compiler_variable_flags
   :header "variable_flags.h"
   :namespace lispb::codegen
-  (record VariableFlags :layout packed :bits 8
+  (record VariableFlags
+    :layout packed
+    :bits 8
     (member is_inline bool :bits 1)
     (member is_constexpr bool :bits 1)
     (projections (cpp :storage std::uint8_t))))
@@ -174,7 +184,9 @@
 (module compiler_symbol_binding_flags
   :header "symbol_binding_flags.h"
   :namespace lispb::codegen
-  (record SymbolBindingFlags :layout packed :bits 8
+  (record SymbolBindingFlags
+    :layout packed
+    :bits 8
     (member ambiguous bool :bits 1)
     (member overloaded bool :bits 1)
     (projections (cpp :storage std::uint8_t))))

@@ -1,3 +1,9 @@
+# Format LispB sources
+
+Run `coj format --changed` for working-tree changes or `cmake --workflow --preset format` for the whole project. Both run clang-format before formatting LispB.
+
+Use `lispb fmt <path>` for standalone sources, `lispb fmt cpp <path>` for C++ raw strings with the `lispb` delimiter, or `lispb fmt all <path>` for both. Directories are recursive. Add `--check` to list files needing formatting without writing them. The formatter reads `.lispb-format` in the working directory and defaults to 100 columns and two-space indentation.
+
 # Generate code and assets
 
 Edit the inputs named in the [project manifest](../../lispb/project.lispb). From a prepared worktree, regenerate committed C++ and check for stale output:

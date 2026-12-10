@@ -1,20 +1,17 @@
 (widget-class USlateDslSmokeWidget
   (function RebuildWidget
-    (params
-      (callback on_value_changed))
+    (params (callback on_value_changed))
     (vbox
-      (auto :padding (8 8 8 4)
-        (STextBlock
-          :Text "This widget was generated from Slate DSL"))
+      (auto :padding (8 8 8 4) (STextBlock :Text "This widget was generated from Slate DSL"))
 
-      (auto :padding (8 4)
+      (auto
+        :padding (8 4)
         (SSpinBox<int32>
           :MinValue 0
           :MaxValue 100
           :Value 5
           :OnValueChanged (callback on_value_changed)))
 
-      (auto :padding (8 4 8 8)
-        (SButton
-          :Text "Invoke private UObject callback"
-          :OnClicked (uobject handle_clicked))))))
+      (auto
+        :padding (8 4 8 8)
+        (SButton :Text "Invoke private UObject callback" :OnClicked (uobject handle_clicked))))))
