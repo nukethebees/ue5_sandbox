@@ -56,6 +56,7 @@ class Syntax {
 
     [[nodiscard]] auto add_token(TokenKind kind, StringId text, SourceSpan span, StringId tag = {})
         -> TokenId;
+    [[nodiscard]] auto fresh_symbol(SourceSpan span) -> FormId;
     [[nodiscard]] auto add_leaf(TokenId token, ExpansionId expansion = {}) -> FormId;
     [[nodiscard]] auto add_list(TokenId token, std::span<FormId const> children, SourceSpan closing)
         -> FormId;
@@ -68,6 +69,7 @@ class Syntax {
     Evaluator evaluator_{*this};
     Strings* strings_;
     Sources* sources_;
+    std::uint64_t next_symbol_{};
     std::vector<TokenKind> token_kinds_;
     std::vector<StringId> token_texts_;
     std::vector<SourceSpan> token_spans_;

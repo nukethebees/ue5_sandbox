@@ -60,6 +60,9 @@ auto Diagnostics::format(DiagnosticId id, codegen::sexpr::Sources const& sources
     result += sources.expansion_text(location);
     return result;
 }
+void Diagnostics::set_expansion(DiagnosticId id, codegen::sexpr::ExpansionId expansion) {
+    spans_[id.value].expansion = expansion;
+}
 void Diagnostics::clear() {
     severities_.clear();
     spans_.clear();

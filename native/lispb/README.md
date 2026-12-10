@@ -23,22 +23,24 @@ flowchart LR
     Model --> Lowering --> IR[Target IR] --> Emission
 ```
 
-The lexer records token kinds, source slices and spans. The syntax parser records indexed forms and child ranges and recognizes reader prefixes. A source file's parsed roots remain available for formatting and diagnostics. Domain handlers inspect each list's head and determine how to interpret its children. For example, a record handler reads a name, constructs member declarations and evaluates numeric properties. Schema resolution binds type references and validates the resulting graph before lowering.
+A project target lists sources and an output root. A source may mix schema modules, widgets, kernels and materials. The compiler retains the parsed forms for formatting and diagnostics. It collects macro definitions from the source and its includes, then dispatches each expanded top-level declaration to its semantic handler. The same expansion phase runs before project target discovery.
 
 ```mermaid
 flowchart LR
-    A[Shared syntax] --> S[Schema declarations and resolved type graph]
-    A --> K[Kernel operations and variants]
-    A --> W[Slate preprocessing and widget document]
-    A --> M[Material semantic analysis]
+    A[Parsed forms] --> E[Macro expansion]
+    E --> D[Declaration analysis]
+    D --> S[Resolved schema types]
+    D --> K[Kernel operations and variants]
+    D --> W[Widget document]
+    D --> M[Validated MaterialIR]
     S --> C[Typed C++ IR]
     K --> C
     W --> C
-    C --> R[C++ renderer]
-    M --> G[Validated MaterialIR] --> B[Compiled material binary]
+    C --> R[C++ source]
+    M --> B[Compiled material binary]
 ```
 
-The material frontend constructs its typed graph directly during analysis. Serialization writes a compiled material for the Unreal consumer. The C++ paths lower their models into the common C++ IR and render files through the existing symbol-resolution machinery.
+Each material defaults to a file named after its declaration with the `.smat` extension. A target can specify `:material-artifacts ((M_Example "Example.smat"))` to choose another output path. The Unreal MaterialSynth commandlet consumes the binary to validate or build the material asset.
 
 ### Values and quotation
 
@@ -71,9 +73,14 @@ Quote returns its operand as syntax. Quasiquote preserves a template and evaluat
 (expression `(/ (- lhs rhs) ,(* 2 4)))
 ```
 
-Here LispB computes the divisor 8. The kernel handler lowers subtraction and division for execution on kernel operands. A plain kernel expression retains its target semantics even when all its operands are literals. Authored C++, shader source and Scheme defaults retain their own language rules.
+Here LispB computes the divisor 8. The kernel handler lowers subtraction and division for execution on kernel operands. Kernel expression operands, material bindings and material outputs evaluate their argument in LispB. Quote or quasiquote supplies syntax for target analysis. Authored C++, shader source and Scheme defaults retain their own language rules.
 
-Execution currently uses a tree walk. General variable bindings, user-defined functions and unquote-splicing are outside the implemented language.
+Execution currently uses a tree walk. Template macros receive unevaluated forms. A macro can use positional parameters, a final `&rest` parameter, parallel lexical `let` bindings, and `,@` to splice list syntax into a quasiquoted list. Each `(gensym)` produces a fresh identifier. The compiler reserves the `lispb_gensym_` atom prefix for these identifiers.
+
+```lisp
+(defmacro square-preview (widget size)
+  `(slot Preview (SBox :WidthOverride ,size :HeightOverride ,size (existing ,widget))))
+```
 
 | Input | What to edit |
 | --- | --- |

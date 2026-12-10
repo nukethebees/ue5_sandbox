@@ -300,10 +300,9 @@ class Parser {
         }
     }
 
-    auto parse_expression(FormId const input,
+    auto parse_expression(FormId const form,
                           OperationId const owner,
                           std::vector<bool>& used_operands) const -> ExpressionId {
-        auto const form{syntax_.evaluator().expand_target(input)};
         auto& expressions{document_.expressions};
         if (!syntax_.is_list(form)) {
             auto const value{atom(form, "expected operand reference or numeric literal")};
@@ -360,7 +359,7 @@ class Parser {
                                     lispb::codegen::sexpr::FormId const form) const {
         std::vector<bool> used_operands(document_.operations.operands(operation).size());
         document_.operations.expression(operation) =
-            parse_expression(form, operation, used_operands);
+            parse_expression(syntax_.evaluator().expand_target(form), operation, used_operands);
         auto const count{document_.operations.operands(operation).size()};
         for (std::size_t index{}; index < count; ++index) {
             if (!used_operands[index]) {

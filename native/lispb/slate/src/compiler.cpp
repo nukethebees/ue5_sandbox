@@ -1,12 +1,13 @@
 #include <slate_codegen/compiler.h>
 
 #include "parser.h"
-#include "preprocessor.h"
 #include "renderer.h"
 
 #include <codegen/ast/cpp_files.h>
 #include <codegen/ast/cpp_ir.h>
 #include <codegen/ast/cpp_renderer.h>
+#include <codegen/format_expansion.h>
+#include <codegen/sexpr/source_expansion.h>
 #include <codegen/sexpr/sources.h>
 #include <codegen/sexpr/syntax.h>
 #include <lispb/compilation.h>
@@ -38,42 +39,44 @@ void compile_sources(lispb::codegen::sexpr::Syntax& syntax,
             (directory.is_absolute() ? directory : source_root / directory).lexically_normal());
     }
 
-    struct SourceDeclarations {
-        std::string path;
-        std::size_t begin;
-        std::size_t end;
-    };
-    std::vector<SourceDeclarations> sources;
-    sources.reserve(options.inputs.size());
-
     for (auto const& input : options.inputs) {
-        auto const preprocessed{
-            detail::preprocess(syntax, source_root / input, include_directories)};
+        auto const preprocessed{lispb::codegen::sexpr::expand_source(
+            syntax,
+            syntax.sources().load(source_root / input, input.filename().generic_string()),
+            source_root / input,
+            include_directories)};
         result.dependencies.insert(result.dependencies.end(),
                                    preprocessed.dependencies.begin(),
                                    preprocessed.dependencies.end());
-        auto const begin{document.declarations.size()};
-        detail::parse(syntax, preprocessed.forms, document);
-        sources.push_back({input.generic_string(), begin, document.declarations.size()});
+        compile_declarations(
+            syntax, document, ir, result, input.generic_string(), preprocessed.forms, emit);
     }
+}
 
+void compile_declarations(lispb::codegen::sexpr::Syntax& syntax,
+                          detail::Document& document,
+                          lispb::codegen::CppIR& ir,
+                          lispb::Compilation& result,
+                          std::string_view path,
+                          lispb::codegen::sexpr::HandleRange forms,
+                          bool emit) {
+    auto const first{document.declarations.size()};
+    detail::parse(syntax, forms, document);
     if (!emit) {
         return;
     }
-
-    for (auto const& source : sources) {
-        for (auto index{source.begin}; index < source.end; ++index) {
-            auto const file{detail::lower(source.path,
-                                          syntax.sources(),
-                                          document,
-                                          detail::DeclarationId{static_cast<std::uint32_t>(index)},
-                                          ir)};
-            auto const file_index{ir.files.index(file)};
-            ir.merge_adjacent_namespaces(file);
-            result.add_text(std::filesystem::path{ir.strings.view(ir.files.path[file_index])},
-                            lispb::codegen::CppRenderer{ir}.render(file),
-                            ir.files.flags[file_index].format_generated());
-        }
+    auto const end{document.declarations.size()};
+    for (auto index{first}; index < end; ++index) {
+        auto const file{detail::lower(path,
+                                      syntax.sources(),
+                                      document,
+                                      detail::DeclarationId{static_cast<std::uint32_t>(index)},
+                                      ir)};
+        auto const file_index{ir.files.index(file)};
+        ir.merge_adjacent_namespaces(file);
+        result.add_text(std::filesystem::path{ir.strings.view(ir.files.path[file_index])},
+                        lispb::codegen::CppRenderer{ir}.render(file),
+                        ir.files.flags[file_index].format_generated());
     }
 }
 
@@ -89,12 +92,15 @@ auto expand_sources(lispb::codegen::sexpr::Syntax& syntax, SourceOptions const& 
 
     std::string result;
     for (auto const& input : options.inputs) {
-        auto const preprocessed{
-            detail::preprocess(syntax, source_root / input, include_directories)};
+        auto const preprocessed{lispb::codegen::sexpr::expand_source(
+            syntax,
+            syntax.sources().load(source_root / input, input.filename().generic_string()),
+            source_root / input,
+            include_directories)};
         if (!result.empty()) {
             result += '\n';
         }
-        result += detail::format_expansion(syntax, preprocessed.forms);
+        result += lispb::codegen::format_expansion(syntax, preprocessed.forms);
     }
     return result;
 }

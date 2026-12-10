@@ -7,6 +7,6 @@
 
   (parameter color CrossColour 1.0 0.0 0.0 1.0)
 
-  (let icon (sample (texture "/Game/Common/Textures/Icons/T_CentreCross") (texcoord 0)))
-  (base-color (float3 0.0 0.0 0.0))
-  (emissive (* (swizzle icon rgb) (swizzle CrossColour rgb))))
+  (let icon `(sample (texture "/Game/Common/Textures/Icons/T_CentreCross") (texcoord 0)))
+  (base-color `(float3 0.0 0.0 0.0))
+  (emissive `(* (swizzle icon rgb) (swizzle CrossColour rgb))))

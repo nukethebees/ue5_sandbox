@@ -46,7 +46,9 @@ class Lexer {
                 auto const character{peek()};
                 ++index_;
                 if (character == ',' && !at_end() && peek() == '@') {
-                    fail(begin, "unquote-splicing is unsupported");
+                    ++index_;
+                    emit(TokenKind::prefix, syntax_.strings().intern("unquote-splicing"), begin);
+                    continue;
                 }
                 auto const name{character == '\''  ? "quote"
                                 : character == '`' ? "quasiquote"
@@ -160,6 +162,10 @@ class Lexer {
         }
         if (index_ == text_begin) {
             fail(text_begin, std::format("unexpected character '{}'", peek()));
+        }
+        if (kind == TokenKind::atom &&
+            source().substr(text_begin, index_ - text_begin).starts_with("lispb_gensym_")) {
+            fail(text_begin, "lispb_gensym_ is reserved for generated symbols");
         }
         emit(kind, slice(text_begin, index_), begin);
     }

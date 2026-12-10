@@ -2,7 +2,6 @@ add_library(slate-codegen-lib
   src/document.cpp
   src/compiler.cpp
   src/parser.cpp
-  src/preprocessor.cpp
   src/renderer.cpp
 )
 target_include_directories(slate-codegen-lib PUBLIC include)

@@ -39,7 +39,7 @@ constexpr std::string_view kernel_source = R"(
     (operand lhs array)
     (operand rhs scalar)
     (output out)
-    (expression (* lhs rhs))
+    (expression `(* lhs rhs))
     (variants
       (out-of-place multiply))))
 )";

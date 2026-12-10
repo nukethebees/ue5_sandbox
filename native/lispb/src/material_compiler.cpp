@@ -109,12 +109,12 @@ auto resolve_shader_include(ProjectResolver& resolver, std::string_view const re
 }
 
 auto analyze_material(lispb::codegen::sexpr::Syntax& syntax,
-                      lispb::codegen::sexpr::SourceFileId const source,
+                      lispb::codegen::sexpr::FormId const declaration,
                       ProjectResolver& resolver,
                       material_synth::MaterialIR& material)
     -> std::vector<material_synth::Diagnostic> {
-    auto diagnostics{
-        material_synth::analyze(syntax, source, {&resolver, resolve_texture}, material)};
+    auto diagnostics{material_synth::analyze_declaration(
+        syntax, declaration, {&resolver, resolve_texture}, material)};
     if (!diagnostics.empty()) {
         return diagnostics;
     }
@@ -355,16 +355,18 @@ auto lispb::dump_material_ir(material_synth::MaterialIR const& material) -> std:
 
 void lispb::compile_material(lispb::codegen::sexpr::Syntax& syntax,
                              lispb::codegen::sexpr::SourceFileId const source,
+                             lispb::codegen::sexpr::FormId const declaration,
                              material_synth::MaterialIR& material,
                              Compilation& result,
                              fs::path const& input_path,
                              fs::path const& project_root_path,
                              fs::path output,
+                             bool const has_includes,
                              bool const emit) {
     auto const input{fs::absolute(input_path).lexically_normal()};
     auto const project_root{fs::absolute(project_root_path).lexically_normal()};
     ProjectResolver resolver{.project_root = project_root};
-    auto const analysis{analyze_material(syntax, source, resolver, material)};
+    auto const analysis{analyze_material(syntax, declaration, resolver, material)};
     if (!analysis.empty()) {
         std::string diagnostics;
         ioj::FormatWriter write{std::back_inserter(diagnostics)};
@@ -388,8 +390,16 @@ void lispb::compile_material(lispb::codegen::sexpr::Syntax& syntax,
     auto const source_text{syntax.sources().text(source)};
     auto const source_bytes{
         std::span{reinterpret_cast<std::uint8_t const*>(source_text.data()), source_text.size()}};
-    auto artifact{material_synth::serialize(
-        material, syntax.sources().path(source), material_synth::sha256(source_bytes))};
+    auto const source_path{input.lexically_relative(project_root).generic_string()};
+    auto hash{material_synth::sha256(source_bytes)};
+    if (has_includes) {
+        auto graph{material_synth::serialize(material, source_path, hash)};
+        if (!graph) {
+            throw std::runtime_error{graph.error()};
+        }
+        hash = material_synth::sha256(*graph);
+    }
+    auto artifact{material_synth::serialize(material, source_path, hash)};
     if (!artifact) {
         throw std::runtime_error{
             std::format("Unable to serialize compiled material: {}", artifact.error())};

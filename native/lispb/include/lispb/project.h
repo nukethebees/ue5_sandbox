@@ -33,6 +33,13 @@ class Project {
         std::filesystem::path path;
         std::vector<StringId> roots;
     };
+    struct MaterialOutput {
+        TargetId target;
+        StringId name;
+        std::filesystem::path path;
+    };
+    std::vector<std::filesystem::path> dependencies;
+    std::vector<MaterialOutput> material_outputs;
     std::vector<Documentation> documentation;
     std::filesystem::path root;
     std::filesystem::path unreal_project_root;
@@ -55,23 +62,8 @@ class Project {
     void add_group(StringId name, std::span<StringId const> members);
     void resolve_groups();
   private:
-    TargetColumns cpp_schema_, slate_, kernel_, material_;
+    TargetColumns targets_;
     TargetGroups groups_;
-    [[nodiscard]] auto columns(this auto& self, TargetId target) -> decltype(auto) {
-        switch (target.kind()) {
-            case TargetKind::cpp_schema:
-                return (self.cpp_schema_);
-            case TargetKind::slate:
-                return (self.slate_);
-            case TargetKind::kernel:
-                return (self.kernel_);
-            case TargetKind::material:
-                return (self.material_);
-            default:
-                assert(false);
-                std::unreachable();
-        }
-    }
     [[nodiscard]] auto paths(codegen::sexpr::HandleRange range) const
         -> std::vector<std::filesystem::path>;
     void

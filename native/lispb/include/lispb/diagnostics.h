@@ -28,6 +28,7 @@ class Diagnostics {
     auto span(DiagnosticId id) const -> codegen::sexpr::SourceSpan;
     auto message(DiagnosticId id) const -> std::string_view;
     auto format(DiagnosticId id, codegen::sexpr::Sources const& sources) const -> std::string;
+    void set_expansion(DiagnosticId id, codegen::sexpr::ExpansionId expansion);
     void clear();
   private:
     Strings& strings_;

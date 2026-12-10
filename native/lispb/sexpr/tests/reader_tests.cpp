@@ -49,6 +49,26 @@ TEST(SemanticEvaluation, TracksComputedAndExpandedValues) {
     EXPECT_EQ(fixture.syntax.head(fixture.syntax.child(fixture.syntax.child(templ, 1), 2)),
               "unquote");
 }
+TEST(SemanticEvaluation, TemplateBindingsSpliceSyntaxAndGenerateFreshNames) {
+    Fixture fixture;
+    auto file{fixture.sources.add("macros", R"(
+        (defmacro bind-many (unused &rest items)
+          (let ((temp (gensym))) `(bindings ,temp ,@items ,temp)))
+        (bind-many (bind-many) a b)
+        (bind-many ignored)
+    )")};
+    auto& syntax{fixture.syntax};
+    auto roots{syntax.forms(expand_forms(syntax, read_forms(syntax, file)))};
+    ASSERT_EQ(roots.size(), 2u);
+    auto first{syntax.children(roots[0])};
+    auto second{syntax.children(roots[1])};
+    ASSERT_EQ(first.size(), 5u);
+    ASSERT_EQ(second.size(), 3u);
+    EXPECT_EQ(syntax.identifier(first[1]), syntax.identifier(first[4]));
+    EXPECT_NE(syntax.identifier(first[1]), syntax.identifier(second[1]));
+    EXPECT_EQ(syntax.text(first[2]), "a");
+    EXPECT_EQ(syntax.text(first[3]), "b");
+}
 TEST(SemanticEvaluation, RejectsInvalidArithmetic) {
     for (auto input :
          {"(+ 4. 1)", "(/ 1)", "(/ 2 0)", "(* 18446744073709551615 2)", ",4", "(+ 1 'x)"}) {

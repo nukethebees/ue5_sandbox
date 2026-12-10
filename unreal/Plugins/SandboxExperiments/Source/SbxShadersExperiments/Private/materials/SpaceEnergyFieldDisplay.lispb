@@ -8,4 +8,4 @@
 
   (parameter texture FieldTexture "/Engine/EngineResources/DefaultTexture")
 
-  (emissive (sample FieldTexture (texcoord 0))))
+  (emissive `(sample FieldTexture (texcoord 0))))

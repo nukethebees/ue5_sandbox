@@ -26,30 +26,30 @@
   (parameter scalar FlowStrength 0.08)
   (parameter scalar SegmentGap 0.125)
 
-  (let red (per-instance-custom-data 0))
-  (let green (per-instance-custom-data 1))
-  (let blue (per-instance-custom-data 2))
-  (let opacity (per-instance-custom-data 3))
-  (let pulse (per-instance-custom-data 4))
-  (let range_alpha (per-instance-custom-data 5))
-  (let uv (texcoord 0))
-  (let game_time (time))
+  (let red `(per-instance-custom-data 0))
+  (let green `(per-instance-custom-data 1))
+  (let blue `(per-instance-custom-data 2))
+  (let opacity `(per-instance-custom-data 3))
+  (let pulse `(per-instance-custom-data 4))
+  (let range_alpha `(per-instance-custom-data 5))
+  (let uv `(texcoord 0))
+  (let game_time `(time))
 
-  (let range (saturate range_alpha))
-  (let smooth_range (* (* range range) (- 3.0 (* 2.0 range))))
-  (let buildup (* smooth_range smooth_range))
-  (let locked (step 0.999 range))
-  (let base_energy (lerp FarEmissive NearEmissive buildup))
-  (let body_energy (lerp base_energy LockedEmissive locked))
-  (let filament_energy (* FilamentEmissive locked))
-  (let plasma_energy (* PlasmaEmissive locked))
-  (let flash_alpha (* (saturate pulse) locked))
-  (let flash_energy (* FlashEmissive flash_alpha))
-  (let prelock_opacity_scale (lerp FarOpacityScale NearOpacityScale buildup))
-  (let opacity_scale (lerp prelock_opacity_scale LockedOpacityScale locked))
+  (let range `(saturate range_alpha))
+  (let smooth_range `(* (* range range) (- 3.0 (* 2.0 range))))
+  (let buildup `(* smooth_range smooth_range))
+  (let locked `(step 0.999 range))
+  (let base_energy `(lerp FarEmissive NearEmissive buildup))
+  (let body_energy `(lerp base_energy LockedEmissive locked))
+  (let filament_energy `(* FilamentEmissive locked))
+  (let plasma_energy `(* PlasmaEmissive locked))
+  (let flash_alpha `(* (saturate pulse) locked))
+  (let flash_energy `(* FlashEmissive flash_alpha))
+  (let prelock_opacity_scale `(lerp FarOpacityScale NearOpacityScale buildup))
+  (let opacity_scale `(lerp prelock_opacity_scale LockedOpacityScale locked))
 
   (emissive
-    (custom float3
+    `(custom float3
       ((Filaments texture EnergyFilaments)
         (Flow texture EnergyFlow)
         (UV float2 uv)
@@ -118,7 +118,7 @@
       "float3 flash_signal = white_gold * FlashEnergy * surface_profile;\n"
       "return segment * (body_signal + filament_signal + plasma_signal + flash_signal);\n"))
   (opacity
-    (custom float
+    `(custom float
       ((UV float2 uv)
         (Flow texture EnergyFlow)
         (GameTime float game_time)

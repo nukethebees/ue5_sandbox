@@ -4,8 +4,10 @@
 #include <lispb/compiled_target.h>
 #include <lispb/compiler.h>
 #include <lispb/compiler_storage.h>
+#include <lispb/output.h>
 #include <lispb/project.h>
 #include <lispb/project_loader.h>
+#include <material_gen/CompiledMaterial.h>
 
 #include <gtest/gtest.h>
 
@@ -18,7 +20,7 @@ TEST(Compiler, RecompilesChangedSourcesAndRetainsProjectAndOverlays) {
     test_support::TemporaryProject files{"compiler", "recompile"};
     files.write("types.lispb", "");
     files.write("project.lispb", R"((lispb-project :language-version 1 :project-root "."
-      (cpp-schema test :types "types.lispb" :sources ("values.lispb")
+      (target test :types "types.lispb" :sources ("values.lispb")
         :output-root (project-path "generated"))))");
     files.write("values.lispb", R"((module values :header "Values.h" (record Before
     (projections (cpp)))))");
@@ -47,6 +49,45 @@ TEST(Compiler, RecompilesChangedSourcesAndRetainsProjectAndOverlays) {
     EXPECT_TRUE(compile_text().contains("struct Unsaved"));
     EXPECT_EQ(project.target_name(target), "test");
     EXPECT_FALSE(std::filesystem::exists(files.path("generated/Values.h")));
+}
+
+TEST(Compiler, RoutesExpandedDeclarationsFromOneSourceToBothOutputs) {
+    test_support::TemporaryProject files{"compiler", "mixed"};
+    files.write("macros.lispb", "(defmacro keep (value) value)");
+    files.write("project.lispb", R"(
+        (include "macros.lispb")
+        (keep (lispb-project :language-version 1 :project-root "."
+          (target mixed :sources ("mixed.lispb") :output-root (project-path "generated"))))
+    )");
+    files.write("mixed.lispb", R"(
+        (include "macros.lispb")
+        (keep (module values :header "Values.h" (record Value (projections (cpp)))))
+        (keep (material M_Test (asset "/Game/Generated/Materials/M_Test") (domain ui) (blend additive)
+          (emissive '(float3 1 1 1))))
+    )");
+
+    Compiler compiler;
+    auto project{load_project(compiler.storage().syntax, files.path("project.lispb"))};
+    auto const target{*project.find_target("mixed")};
+    auto& output{compiler.compile(project, target, files.path("build"))};
+    ASSERT_EQ(output.compilation.artifacts.size(), 2u);
+    EXPECT_EQ(publish(output.compilation, output.publication), 0);
+    EXPECT_TRUE(files.read("generated/Values.h").contains("struct Value"));
+    auto bytes{files.read("generated/M_Test.smat")};
+    auto material{material_synth::deserialize(
+        {reinterpret_cast<std::uint8_t const*>(bytes.data()), bytes.size()})};
+    ASSERT_TRUE(material.has_value());
+    EXPECT_EQ(material->material.text(material->material.settings.name), "M_Test");
+    output.publication.check_only = true;
+    EXPECT_EQ(publish(output.compilation, output.publication), 0);
+
+    output.publication.check_only = false;
+    output.publication.output_root = files.path("collision");
+    output.compilation.add_binary("Values.h", {});
+    EXPECT_THROW(static_cast<void>(publish(output.compilation, output.publication)),
+                 std::invalid_argument);
+    EXPECT_FALSE(std::filesystem::exists(files.path("collision/Values.h")));
+    EXPECT_FALSE(std::filesystem::exists(files.path("collision/M_Test.smat")));
 }
 
 }

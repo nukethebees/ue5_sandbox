@@ -9,6 +9,7 @@
 #include <codegen/sexpr/parser.h>
 #include <codegen/sexpr/reader.h>
 #include <codegen/sexpr/source_error.h>
+#include <codegen/sexpr/source_expansion.h>
 #include <codegen/sexpr/source_span.h>
 #include <codegen/sexpr/sources.h>
 #include <codegen/sexpr/syntax.h>
@@ -29,72 +30,25 @@
 #include <vector>
 
 namespace lispb::codegen {
-namespace {
-auto parse_registry_form(sexpr::Parser const& parser, sexpr::FormId form, TypeRegistry& types)
-    -> std::optional<std::string_view> {
-    auto& syntax{parser.syntax()};
-    if (syntax.head(form) == "include") {
-        sexpr::Fields const include{parser, form, "include", 1};
-        include.validate({});
-        return parser.text(include.positional(0), "include path");
-    }
-
-    auto [name, type]{SchemaParser{syntax}.parse_type_definition(form, types)};
-    if (!types.bind(name, type)) {
-        parser.fail(form,
-                    std::format("duplicate type definition '{}'", syntax.strings().view(name)));
-    }
-    return std::nullopt;
-}
-
-}
-
 auto load_type_registry(lispb::CompilerStorage& storage, std::filesystem::path const& root)
     -> LoadedTypeRegistry {
     auto& syntax{storage.syntax};
-    sexpr::Parser const parser{syntax};
+    sexpr::Parser parser{syntax};
     LoadedTypeRegistry result{.types = TypeRegistry{storage.registered_types}, .sources = {}};
-    std::set<sexpr::SourceFileId> loaded;
-    std::vector<sexpr::SourceFileId> active;
-    auto parse = [&](auto&& self, sexpr::SourceFileId const file) -> void {
-        if (std::ranges::contains(active, file)) {
-            sexpr::SourceSpan span{};
-            span.file = file;
-            storage.diagnostics.fail(
-                syntax.sources(),
-                span,
-                std::format("Cyclic type registry include: {}", storage.sources.path(file)));
+    auto const file{storage.sources.load(std::filesystem::weakly_canonical(root))};
+    auto source{sexpr::expand_source(syntax, file, root, {}, sexpr::IncludeContents::declarations)};
+    for (auto const& dependency : source.dependencies) {
+        result.sources.push_back(storage.sources.load(dependency));
+    }
+    SchemaParser schema{syntax};
+    for (std::uint32_t index{}; index < source.forms.count; ++index) {
+        auto form{syntax.forms(source.forms)[index]};
+        auto [name, type]{schema.parse_type_definition(form, result.types)};
+        if (!result.types.bind(name, type)) {
+            parser.fail(form,
+                        std::format("duplicate type definition '{}'", syntax.strings().view(name)));
         }
-        if (!loaded.insert(file).second) {
-            return;
-        }
-
-        active.push_back(file);
-        auto const forms{sexpr::read_forms(syntax, file)};
-        result.sources.push_back(file);
-        for (std::uint32_t index{}; index < forms.count; ++index) {
-            auto const form{syntax.forms(forms)[index]};
-            auto const include{parse_registry_form(parser, form, result.types)};
-            if (!include) {
-                continue;
-            }
-
-            try {
-                auto const path{std::filesystem::weakly_canonical(
-                    storage.sources.filesystem_path(file).parent_path() / *include)};
-                self(self, storage.sources.load(path));
-            } catch (sexpr::SourceError const&) {
-                throw;
-            } catch (std::runtime_error const& error) {
-                parser.fail(form, error.what());
-            } catch (std::invalid_argument const& error) {
-                parser.fail(form, error.what());
-            }
-        }
-
-        active.pop_back();
-    };
-    parse(parse, storage.sources.load(std::filesystem::weakly_canonical(root)));
+    }
     return result;
 }
 
@@ -103,7 +57,8 @@ auto parse_module_source(lispb::CompilerStorage& storage, sexpr::SourceFileId co
     auto& syntax{storage.syntax};
     SchemaParser parser{syntax};
     std::vector<ModuleHandle> result;
-    auto const forms{sexpr::read_forms(storage.syntax, file)};
+    auto const forms{
+        sexpr::expand_source(syntax, file, storage.sources.filesystem_path(file)).forms};
     std::optional<DiagnosticId> first_error;
     for (std::uint32_t index{}; index < forms.count; ++index) {
         auto const form{syntax.forms(forms)[index]};

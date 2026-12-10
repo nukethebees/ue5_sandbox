@@ -84,7 +84,7 @@
   (parameter scalar CloseGuardRatio 1.5)
 
   (let celestial
-    (shader-call float4 "/Plugin/SandboxShaders/Private/CelestialBackdrop/CelestialBackdrop.ush"
+    `(shader-call float4 "/Plugin/SandboxShaders/Private/CelestialBackdrop/CelestialBackdrop.ush"
       sbx_celestial_analytic
       ((pixel_world_position float3 (world-position))
         (object_world_position float3 (object-position))
@@ -161,10 +161,10 @@
         (minimum_camera_distance_ratio float CloseGuardRatio)
         (animation_time float (time)))))
 
-  (emissive (swizzle celestial rgb))
-  (opacity (swizzle celestial a))
+  (emissive `(swizzle celestial rgb))
+  (opacity `(swizzle celestial a))
   (world-position-offset
-    (shader-call float3 "/Plugin/SandboxShaders/Private/CelestialBackdrop/CelestialBackdrop.ush"
+    `(shader-call float3 "/Plugin/SandboxShaders/Private/CelestialBackdrop/CelestialBackdrop.ush"
       sbx_celestial_close_approach_wpo
       ((vertex_world_position float3 (world-position))
         (object_world_position float3 (object-position))

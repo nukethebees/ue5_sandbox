@@ -1,5 +1,6 @@
 #pragma once
 
+#include <codegen/sexpr/handle_range.h>
 #include <codegen/sexpr/indices.h>
 
 #include <span>
@@ -26,5 +27,13 @@ void compile(lispb::codegen::sexpr::Syntax& syntax,
              lispb::Compilation& output,
              std::span<lispb::codegen::sexpr::SourceFileId const> inputs,
              bool generate);
+
+void compile_declarations(lispb::codegen::sexpr::Syntax& syntax,
+                          detail::Document& document,
+                          lispb::codegen::CppIR& cpp,
+                          lispb::Compilation& output,
+                          lispb::codegen::sexpr::SourceFileId input,
+                          lispb::codegen::sexpr::HandleRange forms,
+                          bool generate);
 
 }

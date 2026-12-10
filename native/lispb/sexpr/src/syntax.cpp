@@ -12,6 +12,7 @@
 #include <cassert>
 #include <cstddef>
 #include <cstdint>
+#include <format>
 #include <limits>
 #include <optional>
 #include <span>
@@ -108,6 +109,11 @@ auto Syntax::range(std::span<FormId const> const ids) -> HandleRange {
     return range;
 }
 
+auto Syntax::fresh_symbol(SourceSpan const span) -> FormId {
+    auto const spelling{std::format("lispb_gensym_{}", next_symbol_++)};
+    return add_leaf(add_token(TokenKind::atom, strings_->intern(spelling), span));
+}
+
 auto Syntax::add_token(TokenKind const kind,
                        lispb::StringId const text,
                        SourceSpan const span,
@@ -152,6 +158,7 @@ auto Syntax::form_count() const -> std::uint32_t {
 
 void Syntax::clear() {
     evaluator_.clear();
+    next_symbol_ = 0;
     token_kinds_.assign(1, TokenKind::end);
     token_texts_.assign(1, {});
     token_spans_.assign(1, {});

@@ -14,7 +14,7 @@
     (operand lhs array)
     (operand rhs array)
     (output out)
-    (expression (/ (- lhs rhs) 2))
+    (expression `(/ (- lhs rhs) 2))
     (variants (out-of-place half_difference) (in-place lhs half_difference_in_place)))
 
   (map grouped_sum
@@ -24,28 +24,28 @@
     (operand c array)
     (output out)
     (aliasing pairwise-disjoint)
-    (expression (+ (+ a b) c))
+    (expression `(+ (+ a b) c))
     (variants (out-of-place grouped_sum)))
 
   (map add_nan
     (types floating)
     (operand data array)
     (output out)
-    (expression (+ data (constant nan)))
+    (expression `(+ data (constant nan)))
     (variants (out-of-place add_nan)))
 
   (map add_infinity
     (types floating)
     (operand data array)
     (output out)
-    (expression (+ data (constant infinity)))
+    (expression `(+ data (constant infinity)))
     (variants (out-of-place add_infinity)))
 
   (map add_negative_infinity
     (types floating)
     (operand data array)
     (output out)
-    (expression (+ data (constant negative-infinity)))
+    (expression `(+ data (constant negative-infinity)))
     (variants (out-of-place add_negative_infinity))))
 
 (kernel-module components
@@ -62,5 +62,5 @@
     (component-operand to array)
     (operand alpha (array scalar))
     (output out)
-    (expression (+ from (* alpha (- to from))))
+    (expression `(+ from (* alpha (- to from))))
     (variants (out-of-place lerp) (in-place from lerp_in_place))))

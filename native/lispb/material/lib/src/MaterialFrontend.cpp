@@ -4,8 +4,8 @@
 
 #include <codegen/sexpr/evaluator.h>
 #include <codegen/sexpr/indices.h>
-#include <codegen/sexpr/reader.h>
 #include <codegen/sexpr/source_error.h>
+#include <codegen/sexpr/source_expansion.h>
 #include <codegen/sexpr/source_span.h>
 #include <codegen/sexpr/sources.h>
 #include <codegen/sexpr/syntax.h>
@@ -129,7 +129,9 @@ class Analyzer {
     auto run() -> std::vector<Diagnostic> {
         lispb::codegen::sexpr::HandleRange forms;
         try {
-            forms = lispb::codegen::sexpr::read_forms(syntax_, source_);
+            forms = lispb::codegen::sexpr::expand_source(
+                        syntax_, source_, syntax_.sources().filesystem_path(source_))
+                        .forms;
         } catch (lispb::codegen::sexpr::SourceError const&) {
             return collect_diagnostics();
         } catch (std::exception const& error) {
@@ -143,8 +145,12 @@ class Analyzer {
                  "source must contain exactly one material definition");
             return collect_diagnostics();
         }
+        return analyze_declaration(syntax_.forms(forms).front());
+    }
+
+    auto analyze_declaration(lispb::codegen::sexpr::FormId declaration) -> std::vector<Diagnostic> {
         try {
-            parse_material(syntax_.forms(forms).front());
+            parse_material(declaration);
         } catch (lispb::codegen::sexpr::SourceError const&) {
             return collect_diagnostics();
         }
@@ -501,7 +507,7 @@ class Analyzer {
                  std::format("binding shadowing is not allowed for '{}'", *name));
             return;
         }
-        auto const node{expression(syntax_.children(form)[2])};
+        auto const node{expression(syntax_.evaluator().expand_target(syntax_.child(form, 2)))};
         if (!node) {
             return;
         }
@@ -522,15 +528,15 @@ class Analyzer {
             fail(syntax_.token_span(form), std::format("duplicate {} output", name));
             return;
         }
-        auto const node{expression(syntax_.children(form)[1])};
+        auto const node{expression(syntax_.evaluator().expand_target(syntax_.child(form, 1)))};
         if (node) {
-            material_.outputs.append(
-                material_.intern(name), *node, material_span(syntax_.token_span(form)));
+            material_.outputs.append(syntax_.identifier(syntax_.child(form, 0)),
+                                     *node,
+                                     material_span(syntax_.token_span(form)));
         }
     }
 
-    auto expression(FormId const source) -> std::optional<NodeHandle> {
-        auto const form{syntax_.evaluator().expand_target(source)};
+    auto expression(FormId const form) -> std::optional<NodeHandle> {
         if (!syntax_.is_list(form)) {
             if (auto const value{parse_number(syntax_, form)}) {
                 return material_.nodes.add_constant(ValueType::float1,
@@ -1173,6 +1179,14 @@ auto analyze(lispb::codegen::sexpr::Syntax& syntax,
              TextureResolver const texture_resolver,
              MaterialIR& material) -> std::vector<Diagnostic> {
     return Analyzer{syntax, source, texture_resolver, material}.run();
+}
+
+auto analyze_declaration(lispb::codegen::sexpr::Syntax& syntax,
+                         lispb::codegen::sexpr::FormId declaration,
+                         TextureResolver resolver,
+                         MaterialIR& material) -> std::vector<Diagnostic> {
+    return Analyzer{syntax, syntax.span(declaration).file, resolver, material}.analyze_declaration(
+        declaration);
 }
 
 }

@@ -13,7 +13,7 @@
 namespace lispb::codegen::sexpr {
 using SemanticFormUnderlying = std::uint8_t;
 
-// Logical bit width: 3.
+// Logical bit width: 4.
 enum class SemanticForm : SemanticFormUnderlying {
     add,
     subtract,
@@ -22,6 +22,9 @@ enum class SemanticForm : SemanticFormUnderlying {
     quote,
     quasiquote,
     unquote,
+    unquote_splicing,
+    let_binding,
+    gensym,
 };
 
 [[nodiscard]] constexpr auto
@@ -47,9 +50,21 @@ enum class SemanticForm : SemanticFormUnderlying {
                 }
             }
         }
+        case 3ULL: {
+            if (value == "let") {
+                return SemanticForm::let_binding;
+            }
+            return std::nullopt;
+        }
         case 5ULL: {
             if (value == "quote") {
                 return SemanticForm::quote;
+            }
+            return std::nullopt;
+        }
+        case 6ULL: {
+            if (value == "gensym") {
+                return SemanticForm::gensym;
             }
             return std::nullopt;
         }
@@ -62,6 +77,12 @@ enum class SemanticForm : SemanticFormUnderlying {
         case 10ULL: {
             if (value == "quasiquote") {
                 return SemanticForm::quasiquote;
+            }
+            return std::nullopt;
+        }
+        case 16ULL: {
+            if (value == "unquote-splicing") {
+                return SemanticForm::unquote_splicing;
             }
             return std::nullopt;
         }
@@ -78,6 +99,6 @@ template <>
 inline constexpr MinMax<lispb::codegen::sexpr::SemanticForm>
     enum_range<lispb::codegen::sexpr::SemanticForm>{
         lispb::codegen::sexpr::SemanticForm::add,
-        lispb::codegen::sexpr::SemanticForm::unquote,
+        lispb::codegen::sexpr::SemanticForm::gensym,
     };
 } // namespace ioj

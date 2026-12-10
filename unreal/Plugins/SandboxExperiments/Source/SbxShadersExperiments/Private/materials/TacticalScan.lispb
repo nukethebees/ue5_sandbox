@@ -19,7 +19,7 @@
   (parameter scalar GridScale 75.0)
 
   (emissive
-    (shader-call float3 "/Plugin/SandboxShaders/Private/TacticalScan/TacticalScan.ush"
+    `(shader-call float3 "/Plugin/SandboxShaders/Private/TacticalScan/TacticalScan.ush"
       sbx_tactical_scan
       ((scene_colour float3 (swizzle (scene-texture post-process-input0) rgb))
         (world_position float3 (world-position))

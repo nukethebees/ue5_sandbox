@@ -6,11 +6,11 @@
   (two-sided true)
   (usage particle-sprites)
 
-  (let uv (texcoord 0))
-  (let shape_data (texcoord 1))
-  (let vertex_colour (vertex-color))
+  (let uv `(texcoord 0))
+  (let shape_data `(texcoord 1))
+  (let vertex_colour `(vertex-color))
   (let capsule_falloff
-    (custom float
+    `(custom float
       ((UV float2 uv) (AspectRatio float (swizzle shape_data r)))
       :description "Soft directional capsule dust-sprite falloff"
       "float const aspect = max(AspectRatio, 1.0);\n"
@@ -22,4 +22,4 @@
       "float const head_weight = lerp(0.4, 1.0, smoothstep(0.0, 1.0, UV.x));\n"
       "return soft_shape * head_weight;"))
 
-  (emissive (* (swizzle vertex_colour rgb) capsule_falloff)))
+  (emissive `(* (swizzle vertex_colour rgb) capsule_falloff)))

@@ -43,6 +43,8 @@ target_sources(lispb-syntax
     src/parser.cpp
     ../src/diagnostics.cpp
     src/lexer.cpp
+    src/macro_expansion.cpp
+    src/source_expansion.cpp
     src/reader.cpp
     src/syntax_parser.cpp
     src/syntax.cpp

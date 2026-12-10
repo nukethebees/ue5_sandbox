@@ -150,14 +150,14 @@ TEST(SlateCompiler, ExpandsIncludedMacrosWithoutChangingGeneratedCpp) {
     project.write("shared/Common/Widgets.lispb", R"(
 (include "Text.lispb")
 (defmacro padded (padding child)
-  (vbox (auto :padding $padding $child)))
+  `(vbox (auto :padding ,padding ,child)))
 (defmacro builder (name)
-  (function $name
+  `(function ,name
     (params (value label))
     (padded (0 0 0 10) (label-text label))))
 )");
     project.write("shared/Common/Text.lispb", R"(
-(defmacro label-text (label) (STextBlock :Text $label))
+(defmacro label-text (label) `(STextBlock :Text ,label))
 )");
     project.write("panel.lispb", R"(
 (include "Common/Widgets.lispb")
@@ -168,7 +168,7 @@ TEST(SlateCompiler, ExpandsIncludedMacrosWithoutChangingGeneratedCpp) {
     EXPECT_EQ(without_line_directives(project.read("generated/SPanel.slate.generated.h")),
               expected);
     project.write("shared/Common/Text.lispb", R"(
-(defmacro label-text (label) (SButton :Text $label))
+(defmacro label-text (label) `(SButton :Text ,label))
 )");
     EXPECT_EQ(compile(project, {"panel.lispb"}, {"shared"}, true), 1);
 }
@@ -176,7 +176,7 @@ TEST(SlateCompiler, ExpandsIncludedMacrosWithoutChangingGeneratedCpp) {
 TEST(SlateCompiler, ExpansionPreservesOpaqueRawMacroArguments) {
     TemporaryProject project{"slate", "raw-macro-expansion"};
     project.write("raw.lispb", R"lisp(
-(defmacro passthrough (value) $value)
+(defmacro passthrough (value) value)
 (passthrough #cpp{if ($value) {
     use("C:\\generated");
 }}cpp#)
@@ -194,9 +194,9 @@ TEST(SlateCompiler, ResolvesIncludesLocallyThenInDirectoryOrder) {
 (include "Widgets.lispb")
 (widget-class SPanel (function Build (params) (content)))
 )");
-    project.write("local/Widgets.lispb", "(defmacro content () (STextBlock))");
-    project.write("first/Widgets.lispb", "(defmacro content () (SButton))");
-    project.write("second/Widgets.lispb", "(defmacro content () (SImage))");
+    project.write("local/Widgets.lispb", "(defmacro content () `(STextBlock))");
+    project.write("first/Widgets.lispb", "(defmacro content () `(SButton))");
+    project.write("second/Widgets.lispb", "(defmacro content () `(SImage))");
     ASSERT_EQ(compile(project, {"local/panel.lispb"}, {"first", "second"}), 0);
     EXPECT_TRUE(project.read("generated/SPanel.slate.generated.h").contains("SNew(STextBlock)"));
     ASSERT_TRUE(std::filesystem::remove(project.path("local/Widgets.lispb")));
@@ -247,23 +247,21 @@ TEST_P(InvalidSlateMacro, RejectsInvalidMacroDeclarationsAndInvocations) {
 
 constexpr InvalidMacroCase invalid_macro_cases[]{
     {"DuplicateMacro",
-     "(defmacro thing () (SImage)) (defmacro thing () (SButton))",
+     "(defmacro thing () `(SImage)) (defmacro thing () (SButton))",
      "duplicate macro"},
-    {"DuplicateParameter", "(defmacro thing (x x) (SImage))", "duplicate macro parameter"},
-    {"UnknownParameter",
-     "(defmacro thing (x) (SImage :Image $missing))",
-     "unknown macro parameter"},
-    {"BuiltinName", "(defmacro vbox () (SImage))", "built-in form"},
-    {"UppercaseName", "(defmacro Thing () (SImage))", "lowercase letter"},
-    {"WrongArity", "(defmacro thing (x) $x) (thing)", "expects 1 arguments"},
-    {"DirectRecursion", "(defmacro thing () (thing)) (thing)", "recursive macro expansion"},
+    {"DuplicateParameter", "(defmacro thing (x x) `(SImage))", "duplicate macro parameter"},
+    {"UnknownParameter", "(defmacro thing (x) `(SImage :Image ,missing)) (thing arg)", "unbound"},
+    {"BuiltinName", "(defmacro gensym () `(SImage))", "built-in form"},
+    {"UppercaseName", "(defmacro Thing () `(SImage))", "lowercase letter"},
+    {"WrongArity", "(defmacro thing (x) x) (thing)", "expects 1 arguments"},
+    {"DirectRecursion", "(defmacro thing () `(thing)) (thing)", "recursive macro expansion"},
     {"IndirectRecursion",
-     "(defmacro first () (second)) (defmacro second () (first)) (first)",
+     "(defmacro first () `(second)) (defmacro second () `(first)) (first)",
      "recursive macro expansion"},
     {"NestedInclude",
      "(widget-class SPanel (include \"Other.lispb\"))",
      "top-level source declarations"},
-    {"UnboundPlaceholder", "$missing", "outside a template"}};
+    {"UnboundUnquote", ",missing", "outside quasiquote"}};
 INSTANTIATE_TEST_SUITE_P(SlateCompiler,
                          InvalidSlateMacro,
                          ::testing::ValuesIn(invalid_macro_cases),
@@ -272,7 +270,7 @@ INSTANTIATE_TEST_SUITE_P(SlateCompiler,
 TEST(SlateCompiler, ReportsMacroDefinitionAndInvocationForSemanticErrors) {
     TemporaryProject project{"slate", "macro-diagnostics"};
     project.write("Common.lispb", R"(
-(defmacro broken (child) (vbox (auto :halign sideways $child)))
+(defmacro broken (child) `(vbox (auto :halign sideways ,child)))
 )");
     project.write("panel.lispb", R"(
 (include "Common.lispb")
@@ -288,7 +286,7 @@ TEST(SlateCompiler, RestrictsIncludedFilesAndIsolatesMacrosBetweenInputs) {
     project.write("Common.lispb", "(widget-class SPanel (function Build (params) (SImage)))");
     EXPECT_TRUE(compile_error(project).contains("included files may contain only"));
     project.write("panel.lispb", R"(
-(defmacro builder () (function Build (params) (SImage)))
+(defmacro builder () `(function Build (params) (SImage)))
 (widget-class SPanel (builder))
 )");
     project.write("other.lispb", "(widget-class SOther (builder))");
@@ -298,7 +296,7 @@ TEST(SlateCompiler, RestrictsIncludedFilesAndIsolatesMacrosBetweenInputs) {
 
 TEST(SlateCompiler, ExpansionResolvesIncludesAndNeverWritesGeneratedFiles) {
     TemporaryProject project{"slate", "expand-read-only"};
-    project.write("shared/Common.lispb", "(defmacro content () (SImage))");
+    project.write("shared/Common.lispb", "(defmacro content () `(SImage))");
     project.write("panel.lispb", R"(
 (include "Common.lispb")
 (widget-library Images (function Build (params) (content)))
@@ -311,7 +309,7 @@ TEST(SlateCompiler, ExpansionResolvesIncludesAndNeverWritesGeneratedFiles) {
     ASSERT_EQ(compile(project, {"panel.lispb"}, {"shared"}), 0);
     auto const header{project.read("generated/Images.slate.generated.h")};
     auto const inventory{project.read("generated/.lispb-outputs")};
-    project.write("shared/Common.lispb", "(defmacro content () (SButton))");
+    project.write("shared/Common.lispb", "(defmacro content () `(SButton))");
     EXPECT_TRUE(expand(project, {"panel.lispb"}, {"shared"}).contains("(SButton)"));
     EXPECT_EQ(project.read("generated/Images.slate.generated.h"), header);
     EXPECT_EQ(project.read("generated/.lispb-outputs"), inventory);
@@ -352,7 +350,7 @@ TEST(SlateCompiler, ExpansionPreservesStringsKeywordsAndSourceOrder) {
 TEST(SlateCompiler, ExpansionCanInspectSemanticallyInvalidTrees) {
     TemporaryProject project{"slate", "expand-invalid-tree"};
     project.write("panel.lispb", R"(
-(defmacro bad () (assign image_ SImage))
+(defmacro bad () `(assign image_ SImage))
 (widget-library Images (function Build (params) (bad)))
 )");
     EXPECT_TRUE(expand(project, {"panel.lispb"}).contains("(assign image_ SImage)"));

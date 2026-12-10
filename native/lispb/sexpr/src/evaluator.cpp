@@ -5,6 +5,7 @@
 #include <codegen/sexpr/syntax.h>
 #include <lispb/strings.h>
 
+#include <algorithm>
 #include <cassert>
 #include <charconv>
 #include <cmath>
@@ -68,7 +69,11 @@ auto Evaluator::spelling(ValueId id) const -> std::string {
     }
     std::unreachable();
 }
-auto Evaluator::evaluate(FormId form) -> ValueId {
+auto Evaluator::syntax_value(FormId form) -> ValueId {
+    forms_.push_back(form);
+    return append(ValueKind::syntax, form, forms_.size() - 1);
+}
+auto Evaluator::evaluate(FormId form, EvaluationScope const& scope) -> ValueId {
     auto store_integer = [&](SignedMagnitude n) {
         integers_.push_back(n);
         return append(ValueKind::integer, form, integers_.size() - 1);
@@ -81,7 +86,19 @@ auto Evaluator::evaluate(FormId form) -> ValueId {
         if (syntax_.kind(form) != TokenKind::atom) {
             fail(form, "expected a numeric literal");
         }
+        auto const name{syntax_.identifier(form)};
+        for (auto frame{&scope}; frame; frame = frame->parent) {
+            auto const found{std::ranges::find(frame->bindings, name, &Binding::name)};
+            if (found != frame->bindings.end()) {
+                return found->value;
+            }
+        }
         auto digits = syntax_.text(form);
+        if (digits.empty() ||
+            !((digits.front() >= '0' && digits.front() <= '9') || digits.front() == '-' ||
+              digits.front() == '+' || digits.front() == '.')) {
+            fail(form, std::format("unbound symbol '{}'", digits));
+        }
         auto negative = digits.starts_with('-');
         if (negative || digits.starts_with('+')) {
             digits.remove_prefix(1);
@@ -120,18 +137,48 @@ auto Evaluator::evaluate(FormId form) -> ValueId {
         fail(form, "unknown evaluation form");
     }
     switch (*operation) {
+        case SemanticForm::gensym: {
+            if (count != 1) {
+                fail(form, "gensym expects no arguments");
+            }
+            return syntax_value(syntax_.fresh_symbol(syntax_.span(form)));
+        }
+        case SemanticForm::let_binding: {
+            if (count != 3 || !syntax_.is_list(syntax_.child(form, 1))) {
+                fail(form, "expected (let ((name value) ...) body)");
+            }
+            auto const declarations{syntax_.child(form, 1)};
+            auto const size{syntax_.children(declarations).size()};
+            std::vector<Binding> bindings;
+            bindings.reserve(size);
+            for (std::size_t index{}; index < size; ++index) {
+                auto const binding{syntax_.child(declarations, index)};
+                if (syntax_.children(binding).size() != 2 ||
+                    syntax_.kind(syntax_.child(binding, 0)) != TokenKind::atom) {
+                    fail(binding, "expected (name value) in let");
+                }
+                auto const name{syntax_.identifier(syntax_.child(binding, 0))};
+                if (std::ranges::contains(bindings, name, &Binding::name)) {
+                    fail(binding, "duplicate let binding");
+                }
+                bindings.push_back({name, evaluate(syntax_.child(binding, 1), scope)});
+            }
+            return evaluate(syntax_.child(form, 2), {bindings, &scope});
+        }
         case SemanticForm::quote:
         case SemanticForm::quasiquote: {
             if (count != 2) {
                 fail(form, "quotation requires one operand");
             }
             auto operand = syntax_.child(form, 1);
-            auto result = head == "quote" ? operand : expand(operand, 1);
+            auto result = head == "quote" ? operand : expand(operand, 1, scope);
             forms_.push_back(result);
             return append(ValueKind::syntax, form, forms_.size() - 1);
         }
         case SemanticForm::unquote:
             fail(form, "unquote outside quasiquote");
+        case SemanticForm::unquote_splicing:
+            fail(form, "unquote-splicing requires a quasiquoted list");
         default:
             break;
     }
@@ -144,7 +191,7 @@ auto Evaluator::evaluate(FormId form) -> ValueId {
     if (count == 1) {
         return store_integer(SignedMagnitude{op == '*' ? 1 : 0});
     }
-    auto first = evaluate(syntax_.child(form, 1));
+    auto first = evaluate(syntax_.child(form, 1), scope);
     auto type = kind(first);
     if (type == ValueKind::syntax) {
         fail(origin(first), "expected number, got quoted syntax");
@@ -156,7 +203,7 @@ auto Evaluator::evaluate(FormId form) -> ValueId {
         f = -f;
     }
     for (std::size_t i = 2; i < count; ++i) {
-        auto rhs = evaluate(syntax_.child(form, i));
+        auto rhs = evaluate(syntax_.child(form, i), scope);
         if (kind(rhs) != type) {
             fail(origin(rhs), std::format("incompatible operand {} for {}", spelling(rhs), op));
         }
@@ -214,28 +261,29 @@ auto Evaluator::evaluate(FormId form) -> ValueId {
     return type == ValueKind::integer ? store_integer(n) : store_float(f);
 }
 auto Evaluator::expand_target(FormId form) -> FormId {
-    if (!syntax_.is_list(form)) {
-        return form;
+    auto const value{evaluate(form)};
+    if (kind(value) == ValueKind::syntax) {
+        return quoted(value);
     }
-    auto const head{syntax_.head(form)};
-    if (head == "quote" || head == "quasiquote" || head == "unquote") {
-        return quoted(evaluate(form));
-    }
-    return form;
+    auto const text{syntax_.strings().intern(spelling(value))};
+    return syntax_.add_leaf(syntax_.add_token(TokenKind::atom, text, syntax_.span(form)));
 }
-auto Evaluator::expand(FormId form, unsigned depth) -> FormId {
+auto Evaluator::expand(FormId form, unsigned depth, EvaluationScope const& scope) -> FormId {
     if (!syntax_.is_list(form)) {
         return form;
     }
     auto const head{syntax_.head(form)};
     auto const count{syntax_.children(form).size()};
-    if (head == "unquote" || head == "quasiquote") {
+    if (head == "unquote" || head == "unquote-splicing" || head == "quasiquote") {
         if (count != 2) {
             fail(form, "quotation requires one operand");
         }
+        if (head == "unquote-splicing" && depth == 1) {
+            fail(form, "unquote-splicing requires a quasiquoted list");
+        }
         if (head == "unquote" && depth == 1) {
             auto operand = syntax_.child(form, 1);
-            auto id = evaluate(operand);
+            auto id = evaluate(operand, scope);
             if (kind(id) == ValueKind::syntax) {
                 return quoted(id);
             }
@@ -246,20 +294,36 @@ auto Evaluator::expand(FormId form, unsigned depth) -> FormId {
         depth = head == "quasiquote" ? depth + 1 : depth - 1;
     }
     std::vector<FormId> children;
+    bool changed{};
 
     for (std::size_t i{}; i < count; ++i) {
         auto child = syntax_.child(form, i);
-        auto expanded = expand(child, depth);
-        if (child != expanded && children.empty()) {
+        if (depth == 1 && syntax_.head(child) == "unquote-splicing") {
+            if (syntax_.children(child).size() != 2) {
+                fail(child, "unquote-splicing requires one operand");
+            }
+            auto const value{evaluate(syntax_.child(child, 1), scope)};
+            if (kind(value) != ValueKind::syntax || !syntax_.is_list(quoted(value))) {
+                fail(child, "unquote-splicing requires list syntax");
+            }
+            if (!changed) {
+                children.append_range(syntax_.children(form).first(i));
+                changed = true;
+            }
+            children.append_range(syntax_.children(quoted(value)));
+            continue;
+        }
+        auto expanded = expand(child, depth, scope);
+        if (child != expanded && !changed) {
             children.reserve(count);
             children.append_range(syntax_.children(form).first(i));
+            changed = true;
         }
-        if (child != expanded || !children.empty()) {
+        if (changed) {
             children.push_back(expanded);
         }
     }
-    return !children.empty()
-             ? syntax_.add_list(syntax_.token(form), children, syntax_.closing_span(form))
-             : form;
+    return changed ? syntax_.add_list(syntax_.token(form), children, syntax_.closing_span(form))
+                   : form;
 }
 }

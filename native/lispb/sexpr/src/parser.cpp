@@ -33,6 +33,10 @@ auto Parser::text_id(FormId form, std::string_view purpose) const -> StringId {
 }
 auto Parser::identifier(FormId form, std::string_view purpose) const -> StringId {
     auto const value{text_id(form, purpose)};
+    if (syntax_.kind(form) == TokenKind::string &&
+        syntax_.text(form).starts_with("lispb_gensym_")) {
+        fail(form, "lispb_gensym_ is reserved for generated symbols");
+    }
     return syntax_.kind(form) == TokenKind::atom ? syntax_.identifier(form)
                                                  : syntax_.strings().intern(value);
 }

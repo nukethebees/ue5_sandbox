@@ -24,6 +24,7 @@ enum class ProjectProperty : ProjectPropertyUnderlying {
     include_directories,
     source,
     artifact,
+    material_artifacts,
     targets,
 };
 
@@ -42,8 +43,8 @@ template <>
 inline constexpr auto enum_strings<lispb::ProjectProperty, Serialized>{
     PackedStrings{
         "language-version\000project-root\000unreal-project-root\000types\000sources\000output-"
-        "root\000include-directories\000source\000artifact\000targets",
-        std::array<std::uint8_t, 11>{0, 17, 30, 50, 56, 64, 76, 96, 103, 112, 120},
+        "root\000include-directories\000source\000artifact\000material-artifacts\000targets",
+        std::array<std::uint8_t, 12>{0, 17, 30, 50, 56, 64, 76, 96, 103, 112, 131, 139},
     },
 };
 } // namespace ioj

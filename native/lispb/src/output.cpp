@@ -218,15 +218,22 @@ static void format_text_artifacts(Compilation& compilation,
     }
 }
 
-static auto publish_text_artifacts(Compilation& compilation,
-                                   std::filesystem::path const& project_root,
-                                   std::filesystem::path const& output_root,
-                                   bool check_only) -> int {
+static auto artifact_content(Compilation const& compilation, ArtifactId id) -> std::string_view {
+    if (id.kind() == ArtifactKind::text) {
+        return compilation.text(id);
+    }
+    auto bytes{compilation.binary(id)};
+    return bytes.empty()
+             ? std::string_view{}
+             : std::string_view{reinterpret_cast<char const*>(bytes.data()), bytes.size()};
+}
+
+static auto publish_tracked_artifacts(Compilation& compilation,
+                                      std::filesystem::path const& project_root,
+                                      std::filesystem::path const& output_root,
+                                      bool check_only) -> int {
     std::map<std::string, ArtifactId> expected;
     for (auto const id : compilation.artifacts) {
-        if (id.kind() != ArtifactKind::text) {
-            throw std::invalid_argument{"Tracked Lispb outputs must be text files"};
-        }
         auto const relative{safe_relative_output_path(compilation.path(id), project_root)};
         auto const path{relative.generic_string()};
         if (path == output_inventory_name) {
@@ -243,8 +250,10 @@ static auto publish_text_artifacts(Compilation& compilation,
     std::set<std::string> expected_paths;
     for (auto const& [unused, id] : expected) {
         static_cast<void>(unused);
-        expected_paths.insert(
-            safe_relative_output_path(compilation.path(id), project_root).generic_string());
+        if (id.kind() == ArtifactKind::text) {
+            expected_paths.insert(
+                safe_relative_output_path(compilation.path(id), project_root).generic_string());
+        }
     }
     auto const inventory_path{output_root / output_inventory_name};
     auto const previous_paths{read_inventory(inventory_path)};
@@ -284,7 +293,7 @@ static auto publish_text_artifacts(Compilation& compilation,
         auto const destination{output_root / relative};
         validate_destination(destination, output_root);
         auto const current{read_file(destination)};
-        if (current.has_value() && *current == compilation.text(id)) {
+        if (current.has_value() && *current == artifact_content(compilation, id)) {
             std::println("Unchanged {}", relative.generic_string());
             continue;
         }
@@ -293,7 +302,7 @@ static auto publish_text_artifacts(Compilation& compilation,
             std::println("Stale {}", relative.generic_string());
             continue;
         }
-        write_file_atomically(destination, compilation.text(id), output_root);
+        write_file_atomically(destination, artifact_content(compilation, id), output_root);
         std::println("Wrote {}", relative.generic_string());
     }
     if (previous_paths != std::optional<std::set<std::string>>{expected_paths}) {
@@ -313,34 +322,29 @@ static auto publish_text_artifacts(Compilation& compilation,
 }
 
 auto publish(Compilation& compilation, PublicationOptions const& options) -> int {
+    std::set<std::string> destinations;
+    for (auto id : compilation.artifacts) {
+        auto relative{safe_relative_output_path(compilation.path(id), options.path_base)};
+        if (!destinations.insert(codegen::output_path_key(relative)).second) {
+            throw std::invalid_argument{
+                std::format("Duplicate generated output path: {}", relative.generic_string())};
+        }
+        validate_destination(options.output_root / relative, options.output_root);
+    }
     if (options.track_outputs) {
-        return publish_text_artifacts(
+        return publish_tracked_artifacts(
             compilation, options.path_base, options.output_root, options.check_only);
     }
 
     format_text_artifacts(compilation, options.path_base, options.output_root);
     bool stale{false};
-    std::set<std::string> paths;
     for (auto const artifact : compilation.artifacts) {
         auto const& path{compilation.path(artifact)};
         auto const relative{safe_relative_output_path(path, options.path_base)};
-        if (!paths.insert(lispb::codegen::output_path_key(relative)).second) {
-            throw std::invalid_argument{
-                std::format("Duplicate generated output path: {}", relative.generic_string())};
-        }
-
         auto const destination{options.output_root / relative};
         validate_destination(destination, options.output_root);
         auto const current{read_file(destination)};
-        std::string_view content;
-        if (artifact.kind() == ArtifactKind::text) {
-            content = compilation.text(artifact);
-        } else {
-            auto const bytes{compilation.binary(artifact)};
-            if (!bytes.empty()) {
-                content = {reinterpret_cast<char const*>(bytes.data()), bytes.size()};
-            }
-        }
+        auto const content{artifact_content(compilation, artifact)};
         auto const equal{current && *current == content};
         if (equal) {
             std::println("Unchanged {}", relative.generic_string());

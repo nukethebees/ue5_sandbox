@@ -10,6 +10,7 @@
 #include <material_gen/MaterialIR.h>
 #include <slate_codegen/document.h>
 
+#include <cstddef>
 #include <filesystem>
 #include <string>
 
@@ -41,6 +42,7 @@ class Compiler {
     slate_codegen::detail::Document slate_;
     material_synth::MaterialIR material_;
     CompiledTarget output_;
+    std::size_t material_count_{};
 };
 
 } // namespace lispb

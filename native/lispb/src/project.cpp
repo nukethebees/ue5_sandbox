@@ -42,24 +42,21 @@ auto Project::find_target(std::string_view const name) const -> std::optional<Ta
     return found->second;
 }
 auto Project::target_name(TargetId const target) const -> std::string_view {
-    return strings_->view(target.kind() == TargetKind::group
-                              ? groups_.names[target.index()]
-                              : columns(target).names[target.index()]);
+    return strings_->view(target.kind() == TargetKind::group ? groups_.names[target.index()]
+                                                             : targets_.names[target.index()]);
 }
 auto Project::sources(TargetId const target) const -> std::vector<std::filesystem::path> {
-    return paths(columns(target).sources[target.index()]);
+    return paths(targets_.sources[target.index()]);
 }
 auto Project::types(TargetId const target) const -> std::filesystem::path {
-    assert(target.kind() == TargetKind::cpp_schema);
     return std::filesystem::path{strings_->view(cpp_types_[target.index()])};
 }
 auto Project::include_directories(TargetId const target) const
     -> std::vector<std::filesystem::path> {
-    assert(target.kind() == TargetKind::slate);
     return paths(slate_includes_[target.index()]);
 }
 auto Project::output_path(TargetId const target) const -> RootedPath {
-    auto const& data{columns(target)};
+    auto const& data{targets_};
     return {data.output_bases[target.index()],
             std::filesystem::path{strings_->view(data.output_paths[target.index()])}};
 }
@@ -69,18 +66,15 @@ auto Project::append(TargetKind const kind, StringId const name) -> TargetId {
             std::format("duplicate Lispb target or group '{}'", strings_->view(name))};
     }
     TargetId id{static_cast<std::uint32_t>(kind) << 24};
-    auto& data{columns(id)};
+    auto& data{targets_};
     assert(data.names.size() < 0x01000000u);
     id.value |= static_cast<std::uint32_t>(data.names.size());
     data.names.push_back(name);
     data.sources.emplace_back();
     data.output_paths.emplace_back();
     data.output_bases.push_back(PathBase::project);
-    if (kind == TargetKind::cpp_schema) {
-        cpp_types_.emplace_back();
-    } else if (kind == TargetKind::slate) {
-        slate_includes_.emplace_back();
-    }
+    cpp_types_.emplace_back();
+    slate_includes_.emplace_back();
     names_.emplace(name, id);
     order_.push_back(id);
     return id;
@@ -92,18 +86,16 @@ auto Project::append_paths(std::span<StringId const> const paths) -> codegen::se
     return range;
 }
 void Project::set_sources(TargetId const target, codegen::sexpr::HandleRange const sources) {
-    columns(target).sources[target.index()] = sources;
+    targets_.sources[target.index()] = sources;
 }
 void Project::set_types(TargetId const target, StringId const types) {
-    assert(target.kind() == TargetKind::cpp_schema);
     cpp_types_[target.index()] = types;
 }
 void Project::set_includes(TargetId const target, codegen::sexpr::HandleRange const includes) {
-    assert(target.kind() == TargetKind::slate);
     slate_includes_[target.index()] = includes;
 }
 void Project::set_output(TargetId const target, PathBase const base, StringId const path) {
-    auto& data{columns(target)};
+    auto& data{targets_};
     data.output_bases[target.index()] = base;
     data.output_paths[target.index()] = path;
 }

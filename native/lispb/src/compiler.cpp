@@ -1,27 +1,34 @@
 #include <lispb/compiler.h>
 
+#include "schema_parser.h"
+
 #include "lispb/compile_mode.h"
 #include "lispb/rooted_path.h"
+#include <codegen/format_expansion.h>
 #include <codegen/generator.h>
+#include <codegen/schema/schema_version.h>
+#include <codegen/schema/top_level_form.h>
 #include <codegen/schema/type_registry.h>
 #include <codegen/sexpr/indices.h>
+#include <codegen/sexpr/parser.h>
+#include <codegen/sexpr/source_expansion.h>
+#include <codegen/sexpr/syntax.h>
+#include <codegen/source_loader.h>
 #include <kernel_codegen/compiler.h>
 #include <lispb/material_compiler.h>
 #include <lispb/project.h>
-#include <lispb/project_loader.h>
 #include <lispb/schema/record_fields.h>
 #include <lispb/schema/type_graph.h>
 #include <lispb/target_id.h>
-#include <lispb/target_kind.h>
 #include <lispb/temporary_string_scope.h>
 #include <material_gen/MaterialIR.h>
 #include <slate_codegen/compiler.h>
-#include <slate_codegen/source_options.h>
 
 #include <algorithm>
-#include <cassert>
+#include <array>
 #include <filesystem>
 #include <format>
+#include <set>
 #include <stdexcept>
 #include <string>
 #include <vector>
@@ -99,8 +106,10 @@ static auto scheme_reference(schema::TypeGraph const& graph, std::span<StringId 
 }
 
 Compiler::Compiler()
-    : manifest_{
-          1, lispb::codegen::TypeRegistry{storage_.registered_types}, storage_.declarations, {}}
+    : manifest_{codegen::manifest_schema_version,
+                lispb::codegen::TypeRegistry{storage_.registered_types},
+                storage_.declarations,
+                {}}
     , types_{storage_.declarations, storage_.cpp_types}
     , cpp_{storage_.strings, storage_.cpp_types}
     , kernel_{storage_.strings}
@@ -134,109 +143,157 @@ auto Compiler::compile(Project const& project,
     auto const emit{mode == CompileMode::generate};
     auto& compilation{output_.compilation};
     auto const output{resolve(project.output_path(target), project.root, build_root)};
-    switch (target.kind()) {
-        case TargetKind::cpp_schema: {
-            auto sources{project.sources(target)};
-            for (auto& source : sources) {
-                source = project.root / source;
-            }
+    compilation.dependencies.append_range(project.dependencies);
+    auto const types_path{project.types(target)};
+    if (!types_path.empty()) {
+        auto registry{codegen::load_type_registry(storage_, project.root / types_path)};
+        manifest_.types = registry.types;
+        for (auto file : registry.sources) {
+            compilation.dependencies.emplace_back(storage_.sources.path(file));
+        }
+    }
 
-            lispb::codegen::compile_schema(storage_,
-                                           cpp_,
-                                           manifest_,
-                                           types_,
-                                           compilation,
-                                           project.root / project.types(target),
-                                           sources,
-                                           emit);
+    auto directories{project.include_directories(target)};
+    for (auto& directory : directories) {
+        directory = project.root / directory;
+    }
+    auto& syntax{storage_.syntax};
+    codegen::sexpr::Parser parser{syntax};
+    std::set<StringId> material_names;
+    std::size_t declaration_count{};
+    for (auto const& input : project.sources(target)) {
+        auto path{project.root / input};
+        auto file{storage_.sources.load(path, input.filename().generic_string())};
+        auto source{codegen::sexpr::expand_source(syntax, file, path, directories)};
+        compilation.dependencies.append_range(source.dependencies);
+        for (std::uint32_t index{}; index < source.forms.count; ++index) {
+            auto form{syntax.forms(source.forms)[index]};
+            auto head{syntax.head(form)};
+            ++declaration_count;
+            auto const kind{codegen::try_parse_serialized_top_level_form(head)};
+            if (!kind) {
+                parser.fail(form, std::format("unknown top-level LispB declaration '{}'", head));
+            }
+            using enum codegen::TopLevelForm;
+            switch (*kind) {
+                case schema_module:
+                case settings_module:
+                case umbrella_module:
+                    manifest_.modules.push_back(
+                        codegen::SchemaParser{syntax}.parse_module(storage_.declarations, form));
+                    break;
+                case kernel_module:
+                    kernel_codegen::compile_declarations(syntax,
+                                                         kernel_,
+                                                         cpp_,
+                                                         compilation,
+                                                         file,
+                                                         syntax.range(std::array{form}),
+                                                         emit);
+                    break;
+                case widget_class:
+                case widget_library:
+                    slate_codegen::compile_declarations(syntax,
+                                                        slate_,
+                                                        cpp_,
+                                                        compilation,
+                                                        input.generic_string(),
+                                                        syntax.range(std::array{form}),
+                                                        emit);
+                    break;
+                case material: {
+                    if (syntax.children(form).size() < 2) {
+                        parser.fail(form, "expected material name");
+                    }
+                    auto name{parser.identifier(syntax.child(form, 1), "material name")};
+                    if (!material_names.insert(name).second) {
+                        parser.fail(form,
+                                    std::format("duplicate material declaration '{}'",
+                                                syntax.strings().view(name)));
+                    }
+                    std::filesystem::path destination{std::string{syntax.strings().view(name)} +
+                                                      ".smat"};
+                    for (auto const& artifact : project.material_outputs) {
+                        if (artifact.target == target && artifact.name == name) {
+                            destination = artifact.path;
+                        }
+                    }
+                    material_ = material_synth::MaterialIR{storage_.strings};
+                    compile_material(syntax,
+                                     file,
+                                     form,
+                                     material_,
+                                     compilation,
+                                     path,
+                                     project.unreal_project_root,
+                                     destination,
+                                     source.dependencies.size() > 1,
+                                     emit);
+                    break;
+                }
+            }
+        }
+    }
+    for (auto const& artifact : project.material_outputs) {
+        if (artifact.target == target && !material_names.contains(artifact.name)) {
+            throw std::invalid_argument{std::format("no material declaration for artifact '{}'",
+                                                    artifact.path.generic_string())};
+        }
+    }
+
+    if (!manifest_.modules.empty()) {
+        types_ = schema::resolve_type_graph(manifest_);
+        if (emit) {
+            auto files{
+                codegen::render_modules(cpp_, codegen::lower_modules(cpp_, manifest_, types_))};
+            for (auto& file : files) {
+                compilation.add_text(
+                    std::move(file.path), std::move(file.content), file.format_generated);
+            }
             auto const documentation{
                 std::ranges::find(project.documentation, target, &Project::Documentation::target)};
-            if (emit && documentation != project.documentation.end()) {
+            if (documentation != project.documentation.end()) {
                 compilation.add_text(
                     documentation->path, scheme_reference(types_, documentation->roots), false);
             }
-
-            output_.publication = {.path_base = project.root, .output_root = output};
-            break;
         }
-        case TargetKind::slate: {
-            slate_codegen::compile_sources(
-                storage_.syntax,
-                slate_,
-                cpp_,
-                compilation,
-                {.source_root = project.root,
-                 .inputs = project.sources(target),
-                 .include_directories = project.include_directories(target)},
-                emit);
-            output_.publication = {.path_base = output, .output_root = output};
-            break;
-        }
-        case TargetKind::kernel: {
-            auto const paths{project.sources(target)};
-            std::vector<lispb::codegen::sexpr::SourceFileId> sources;
-            sources.reserve(paths.size());
-            for (auto const& source : paths) {
-                auto const path{project.root / source};
-                sources.push_back(storage_.sources.load(path));
-                compilation.dependencies.push_back(path);
-            }
-
-            kernel_codegen::compile(storage_.syntax, kernel_, cpp_, compilation, sources, emit);
-            output_.publication = {.path_base = output, .output_root = output};
-            break;
-        }
-        case TargetKind::material: {
-            auto const paths{project.sources(target)};
-            assert(paths.size() == 1);
-            auto const source{project.root / paths.front()};
-            auto const unreal_path{source.lexically_relative(project.unreal_project_root)};
-            auto const file{storage_.sources.load(source, unreal_path.generic_string())};
-            compile_material(storage_.syntax,
-                             file,
-                             material_,
-                             compilation,
-                             source,
-                             project.unreal_project_root,
-                             output.filename(),
-                             emit);
-            output_.publication = {.path_base = output.parent_path(),
-                                   .output_root = output.parent_path(),
-                                   .track_outputs = false};
-            break;
-        }
-        case TargetKind::group:
-        case TargetKind::none:
-            assert(false && "Compile an expanded concrete target");
-            break;
     }
-
+    output_.publication = {.path_base = project.root,
+                           .output_root = output,
+                           .track_outputs =
+                               declaration_count == 0 || material_names.size() < declaration_count};
+    material_count_ = material_names.size();
     return output_;
 }
 
 auto Compiler::dump_material(Project const& project,
                              TargetId const target,
                              std::filesystem::path const& build_root) -> std::string {
-    if (target.kind() != TargetKind::material) {
-        throw std::invalid_argument{"dump-ir is only supported for Material targets"};
-    }
-
     compile(project, target, build_root, CompileMode::validate);
+    if (material_count_ != 1) {
+        throw std::invalid_argument{"dump-ir requires exactly one material declaration"};
+    }
     return dump_material_ir(material_);
 }
 
 auto Compiler::expand(Project const& project, TargetId const target) -> std::string {
     reset_compilation();
     TemporaryStringScope temporary_strings{storage_.strings};
-    if (target.kind() != TargetKind::slate) {
-        throw std::invalid_argument{"expand is only supported for Slate targets"};
+    auto directories{project.include_directories(target)};
+    for (auto& directory : directories) {
+        directory = project.root / directory;
     }
-
-    return slate_codegen::expand_sources(
-        storage_.syntax,
-        {.source_root = project.root,
-         .inputs = project.sources(target),
-         .include_directories = project.include_directories(target)});
+    std::string result;
+    for (auto const& input : project.sources(target)) {
+        auto path{project.root / input};
+        auto file{storage_.sources.load(path, input.filename().generic_string())};
+        auto source{codegen::sexpr::expand_source(storage_.syntax, file, path, directories)};
+        if (!result.empty()) {
+            result += '\n';
+        }
+        result += codegen::format_expansion(storage_.syntax, source.forms);
+    }
+    return result;
 }
 
 } // namespace lispb

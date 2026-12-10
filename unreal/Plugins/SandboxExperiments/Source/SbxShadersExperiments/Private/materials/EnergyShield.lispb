@@ -18,10 +18,10 @@
   (parameter scalar EmissiveIntensity 14.0)
   (parameter scalar ShieldOpacity 0.55)
 
-  (let local_position (* (- (world-position) (object-position)) 0.01))
-  (let animation_time (* (time) AnimationSpeed))
+  (let local_position `(* (- (world-position) (object-position)) 0.01))
+  (let animation_time `(* (time) AnimationSpeed))
   (let shield
-    (shader-call float4 "/Plugin/SandboxShaders/Private/EnergyShield/EnergyShield.ush"
+    `(shader-call float4 "/Plugin/SandboxShaders/Private/EnergyShield/EnergyShield.ush"
       sbx_energy_shield
       ((local_position float3 local_position)
         (normal_ws float3 (pixel-normal))
@@ -38,5 +38,5 @@
         (emissive_intensity float EmissiveIntensity)
         (shield_opacity float ShieldOpacity))))
 
-  (emissive (swizzle shield rgb))
-  (opacity (swizzle shield a)))
+  (emissive `(swizzle shield rgb))
+  (opacity `(swizzle shield a)))

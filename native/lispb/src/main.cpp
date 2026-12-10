@@ -149,9 +149,6 @@ auto main(int const argc, char const* const* const argv) -> int {
                                             arguments.action == Action::validate
                                                 ? lispb::CompileMode::validate
                                                 : lispb::CompileMode::generate)};
-            compiled.compilation.dependencies.push_back(
-                fs::absolute(arguments.project).lexically_normal());
-
             if (arguments.action == Action::validate) {
                 continue;
             }

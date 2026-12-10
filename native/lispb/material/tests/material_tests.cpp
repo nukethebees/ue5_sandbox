@@ -114,7 +114,7 @@ TEST(MaterialFrontend, LowersVertexColourForProceduralRendererMaterials) {
         "(material M (asset \"/Game/Generated/Materials/M\") (domain surface) "
         "(blend additive) (shading unlit) "
         "(usage particle-sprites) "
-        "(emissive (swizzle (vertex-color) rgb)))"};
+        "(emissive `(swizzle (vertex-color) rgb)))"};
     ASSERT_TRUE(analysis.diagnostics.empty()) << analysis.diagnostics.front().message;
     auto const& material{analysis.material};
     auto const node_handles{material.nodes.handles()};
@@ -160,7 +160,7 @@ TEST(CompiledMaterial, RejectsWrongVersionCorruptionAndTrailingData) {
     AnalyzedMaterial const analysis{
         "source.scm",
         "(material M (asset \"/Game/Generated/Materials/M\") (domain ui) (blend additive) "
-        "(emissive (float3 1 1 1)))"};
+        "(emissive `(float3 1 1 1)))"};
     ASSERT_TRUE(analysis.diagnostics.empty()) << analysis.diagnostics.front().message;
     auto artifact{serialize(analysis.material,
                             "source.scm",
@@ -253,11 +253,11 @@ TEST(MaterialFrontend, LowersTimeTrigDynamicVectorsAndNaryArithmetic) {
   (parameter color Colour 0.8 0.6 0.2 1.0)
   (parameter scalar Speed (/ 4.0 2.))
   (parameter scalar Intensity 4.0)
-  (let phase (* (time) Speed))
+  (let phase `(* (time) Speed))
   (let pulse `(* ,(/ 1.0 2.0) (+ 1.0 (sin phase))))
-  (let offset (cos phase))
-  (let tint (float3 pulse offset 1.0))
-  (emissive (* tint Intensity 1.0 1.0))))"};
+  (let offset `(cos phase))
+  (let tint `(float3 pulse offset 1.0))
+  (emissive `(* tint Intensity 1.0 1.0))))"};
     AnalyzedMaterial const result{"pulse.scm", source};
     ASSERT_TRUE(result.diagnostics.empty()) << result.diagnostics.front().message;
     auto const& material{result.material};
@@ -287,18 +287,18 @@ TEST(MaterialFrontend, SupportsEveryNumericExpressionAndPropagatesTypes) {
 (material M_Forms
   (asset "/Game/Generated/Materials/M_Forms") (domain ui) (blend additive)
   (parameter texture Tex "/Game/T")
-  (let uv (texcoord 1))
-  (let two (float2 1 2))
-  (let three (float3 1 2 3))
-  (let four (float4 1 2 3 4))
-  (let add (+ three 1))
-  (let sub (- add 1))
-  (let mul (* sub 2))
-  (let div (/ mul 2))
-  (let mixed (lerp div three 0.5))
-  (let clipped (saturate mixed))
-  (let sampled (sample Tex uv))
-  (emissive (custom float3 ((Value float3 clipped) (Pixels float4 sampled))
+  (let uv `(texcoord 1))
+  (let two `(float2 1 2))
+  (let three `(float3 1 2 3))
+  (let four `(float4 1 2 3 4))
+  (let add `(+ three 1))
+  (let sub `(- add 1))
+  (let mul `(* sub 2))
+  (let div `(/ mul 2))
+  (let mixed `(lerp div three 0.5))
+  (let clipped `(saturate mixed))
+  (let sampled `(sample Tex uv))
+  (emissive `(custom float3 ((Value float3 clipped) (Pixels float4 sampled))
               "return Value + Pixels.rgb * 0;"))))"};
     AnalyzedMaterial const result{"forms.scm", source};
     ASSERT_TRUE(result.diagnostics.empty()) << result.diagnostics.front().message;
@@ -388,35 +388,35 @@ INSTANTIATE_TEST_SUITE_P(
     testing::Values(
         "(unknown M)",
         "(material M (asset \"/Game/Generated/Materials/M\") (domain ui) (blend additive) "
-        "(emissive missing))",
+        "(emissive `missing))",
         "(material M (asset \"/Game/Generated/Materials/M\") (domain ui) (domain ui) "
-        "(blend additive) (emissive (float3 1 1 1)))",
+        "(blend additive) (emissive `(float3 1 1 1)))",
         "(material M (asset \"/Game/Generated/Materials/M\") (domain ui) (blend additive) "
-        "(parameter scalar X 1.0) (parameter scalar X 2.0) (emissive (float3 1 1 1)))",
+        "(parameter scalar X 1.0) (parameter scalar X 2.0) (emissive `(float3 1 1 1)))",
         "(material M (asset \"/Game/Materials/M\") (domain ui) (blend additive) "
-        "(emissive (float3 1 1 1)))",
+        "(emissive `(float3 1 1 1)))",
         "(material M (asset \"/Game/Generated/Materials/Other\") (domain ui) (blend additive) "
-        "(emissive (float3 1 1 1)))",
+        "(emissive `(float3 1 1 1)))",
         "(material M (asset \"/Game/Generated/Materials/M\") (domain ui) (blend additive) "
-        "(parameter texture T \"/Missing/T\") (emissive (float3 1 1 1)))",
+        "(parameter texture T \"/Missing/T\") (emissive `(float3 1 1 1)))",
         "(material M (asset \"/Game/Generated/Materials/M\") (domain ui) (blend additive) "
-        "(parameter texture T \"/Game/T\") (emissive (+ T 1)))",
+        "(parameter texture T \"/Game/T\") (emissive `(+ T 1)))",
         "(material M (asset \"/Game/Generated/Materials/M\") (domain ui) (blend additive) "
-        "(emissive (sample (float4 1 1 1 1) (float2 0 0))))",
+        "(emissive `(sample (float4 1 1 1 1) (float2 0 0))))",
         "(material M (asset \"/Game/Generated/Materials/M\") (domain ui) (blend additive) "
-        "(emissive (float2 1 1)))",
+        "(emissive `(float2 1 1)))",
         "(material M (asset \"/Game/Generated/Materials/M\") (domain ui) (blend additive) "
-        "(emissive (custom float3 ((X float 1) (X float 2)) \"return 0;\")))",
+        "(emissive `(custom float3 ((X float 1) (X float 2)) \"return 0;\")))",
         "(material M (asset \"/Game/Generated/Materials/M\") (domain ui) (blend additive) "
-        "(emissive (custom texture () \"return 0;\")))",
+        "(emissive `(custom texture () \"return 0;\")))",
         "(material M (asset \"/Game/Generated/Materials/M\") (domain ui) (blend additive) "
-        "(emissive (custom float3 () \"\")))",
+        "(emissive `(custom float3 () \"\")))",
         "(material M (asset \"/Game/Generated/Materials/M\") (domain ui) (blend additive) "
-        "(emissive (float3 (sin (float2 1 2)) 1 1)))",
+        "(emissive `(float3 (sin (float2 1 2)) 1 1)))",
         "(material M (asset \"/Game/Generated/Materials/M\") (domain ui) (blend additive) "
-        "(emissive (float3 (time 1) 1 1)))",
+        "(emissive `(float3 (time 1) 1 1)))",
         "(material M (asset \"/Game/Generated/Materials/M\") (domain ui) (blend additive) "
-        "(emissive (float3 (+ 1) 1 1)))"));
+        "(emissive `(float3 (+ 1) 1 1)))"));
 
 }
 }

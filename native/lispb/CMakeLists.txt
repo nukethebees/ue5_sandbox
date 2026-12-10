@@ -158,6 +158,7 @@ target_sources(codegen-lib PRIVATE
   src/ast/render_context.cpp
   src/ast/include.cpp
   src/ast/node_list_builder.cpp
+  src/format_expansion.cpp
   src/cpp_string.cpp
   src/lowering_context.cpp
   src/enum_lowering.cpp

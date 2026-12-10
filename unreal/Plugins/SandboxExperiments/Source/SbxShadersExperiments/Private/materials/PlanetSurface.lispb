@@ -11,7 +11,7 @@
   (parameter scalar NightFloor 0.08)
 
   (emissive
-    (shader-call float3 "/Plugin/SandboxShaders/Private/PlanetAtmosphere/PlanetAtmosphere.ush"
+    `(shader-call float3 "/Plugin/SandboxShaders/Private/PlanetAtmosphere/PlanetAtmosphere.ush"
       sbx_planet_surface
       ((normal_ws float3 (vertex-normal))
         (sun_direction float3 (swizzle SunDirection rgb))

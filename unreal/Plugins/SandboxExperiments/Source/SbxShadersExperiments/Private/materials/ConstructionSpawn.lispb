@@ -15,9 +15,9 @@
   (parameter color EdgeColour 0.05 0.95 1.0 1.0)
   (parameter scalar EmissiveIntensity 13.0)
 
-  (let local_position (transform-position world local (world-position)))
+  (let local_position `(transform-position world local (world-position)))
   (let spawn
-    (shader-call float4 "/Plugin/SandboxShaders/Private/ConstructionSpawn/ConstructionSpawn.ush"
+    `(shader-call float4 "/Plugin/SandboxShaders/Private/ConstructionSpawn/ConstructionSpawn.ush"
       sbx_construction_spawn
       ((local_position float3 local_position)
         (progress float Progress)
@@ -29,5 +29,5 @@
         (edge_colour float3 (swizzle EdgeColour rgb))
         (emissive_intensity float EmissiveIntensity))))
 
-  (emissive (swizzle spawn rgb))
-  (opacity-mask (swizzle spawn a)))
+  (emissive `(swizzle spawn rgb))
+  (opacity-mask `(swizzle spawn a)))

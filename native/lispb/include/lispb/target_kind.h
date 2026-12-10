@@ -6,6 +6,7 @@
 #include "ioj/enum_strings.h"
 #include "ioj/enum_traits.h"
 #include "ioj/min_max.h"
+#include "ioj/parse_enum.h"
 
 #include <array>
 #include <cstdint>
@@ -15,57 +16,18 @@
 namespace lispb {
 using TargetKindUnderlying = std::uint8_t;
 
-// Logical bit width: 3.
+// Logical bit width: 2.
 enum class TargetKind : TargetKindUnderlying {
     none,
-    cpp_schema,
-    slate,
-    kernel,
-    material,
+    build_target,
     group,
 };
 
 using ioj::to_serialized_string;
 [[nodiscard]] constexpr auto try_parse_serialized_target_kind(std::string_view const value) noexcept
     -> std::optional<TargetKind> {
-    switch (value.size()) {
-        case 4ULL: {
-            if (value == "none") {
-                return TargetKind::none;
-            }
-            return std::nullopt;
-        }
-        case 5ULL: {
-            if (value == "slate") {
-                return TargetKind::slate;
-            }
-            if (value == "group") {
-                return TargetKind::group;
-            }
-            return std::nullopt;
-        }
-        case 6ULL: {
-            if (value == "kernel") {
-                return TargetKind::kernel;
-            }
-            return std::nullopt;
-        }
-        case 8ULL: {
-            if (value == "material") {
-                return TargetKind::material;
-            }
-            return std::nullopt;
-        }
-        case 10ULL: {
-            if (value == "cpp-schema") {
-                return TargetKind::cpp_schema;
-            }
-            return std::nullopt;
-        }
-        default: {
-            return std::nullopt;
-        }
-    }
+    std::array<std::string_view, 3> constexpr names{"none", "target", "group"};
+    return ioj::try_parse_enum<TargetKind>(value, names);
 }
 
 } // namespace lispb
@@ -79,9 +41,5 @@ inline constexpr MinMax<lispb::TargetKind> enum_range<lispb::TargetKind>{
 
 template <>
 inline constexpr auto enum_strings<lispb::TargetKind, Serialized>{
-    PackedStrings{
-        "none\000cpp-schema\000slate\000kernel\000material\000group",
-        std::array<std::uint8_t, 7>{0, 5, 16, 22, 29, 38, 44},
-    },
-};
+    PackedStrings{"none\000target\000group", std::array<std::uint8_t, 4>{0, 5, 12, 18}}};
 } // namespace ioj

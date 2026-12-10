@@ -44,7 +44,7 @@ constexpr std::string_view valid_source = R"(
     (operand lhs array)
     (operand rhs (array scalar))
     (output out)
-    (expression (* lhs rhs))
+    (expression `(* lhs rhs))
     (variants
       (out-of-place multiply)
       (in-place lhs multiply_in_place))))
@@ -65,7 +65,7 @@ constexpr std::string_view component_source = R"(
     (component-operand to array)
     (operand alpha (array scalar))
     (output out)
-    (expression (+ from (* alpha (- to from))))
+    (expression `(+ from (* alpha (- to from))))
     (variants
       (out-of-place lerp_3d)
       (in-place from lerp_3d_in_place))))
@@ -125,7 +125,7 @@ auto literal_source(std::string_view const types, std::string_view const literal
     (types numeric)
     (operand data array)
     (output out)
-    (expression (+ data )" +
+    (expression `(+ data )" +
            std::string{literal} + R"())
     (variants
       (out-of-place add_literal))))
@@ -133,7 +133,7 @@ auto literal_source(std::string_view const types, std::string_view const literal
 }
 
 TEST(KernelRenderer, QuasiquoteEmbedsComputedLiteral) {
-    auto const computed{render_source(literal_source("int32", "`(* data ,(+ 2 6))"))};
+    auto const computed{render_source(literal_source("int32", "(* data ,(+ 2 6))"))};
     auto const literal{render_source(literal_source("int32", "(* data 8)"))};
     ASSERT_EQ(computed.size(), literal.size());
     for (std::size_t i{}; i < literal.size(); ++i) {
@@ -229,7 +229,7 @@ INSTANTIATE_TEST_SUITE_P(
     (types floating)
     (operand data array)
     (output out)
-    (expression (+ data (+ (constant nan)
+    (expression `(+ data (+ (constant nan)
                            (+ (constant infinity) (constant negative-infinity)))))
     (variants
       (out-of-place classify))))
@@ -257,7 +257,7 @@ INSTANTIATE_TEST_SUITE_P(
     (operand nan array)
     (operand inf scalar)
     (output out)
-    (expression (+ nan inf))
+    (expression `(+ nan inf))
     (variants
       (out-of-place add))))
 )",
@@ -312,7 +312,7 @@ TEST_P(KernelInvalidIntegralReference, RejectsInvalidReference) {
     (types integral)
     (operand data array)
     (output out)
-    (expression )";
+    (expression `)";
     constexpr std::string_view suffix = R"()
     (variants
       (out-of-place calculate))))
@@ -350,7 +350,7 @@ TEST(KernelReferenceEvaluator, EvaluatesEveryOperatorForEveryNumericType) {
     (operand d array)
     (operand e array)
     (output out)
-    (expression (+ (- a b) (* c (/ d e))))
+    (expression `(+ (- a b) (* c (/ d e))))
     (variants
       (out-of-place calculate))))
 )";
@@ -416,7 +416,7 @@ TEST(KernelRenderer, ExpandsStorageCartesianProductWithoutRewritingExpression) {
     (operand b (array scalar))
     (operand c scalar)
     (output out)
-    (expression (- a (+ b c)))
+    (expression `(- a (+ b c)))
     (variants
       (out-of-place difference))))
 )";

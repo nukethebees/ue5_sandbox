@@ -21,7 +21,7 @@
   (parameter color ContactD -0.12 -0.58 0.025 0.7)
 
   (emissive
-    (shader-call float3 "/Plugin/SandboxShaders/Private/RadarDisplay/RadarDisplay.ush"
+    `(shader-call float3 "/Plugin/SandboxShaders/Private/RadarDisplay/RadarDisplay.ush"
       sbx_radar_display
       ((uv float2 (texcoord 0))
         (time_seconds float (time))
