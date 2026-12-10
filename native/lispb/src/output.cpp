@@ -358,10 +358,14 @@ static auto artifact_content(Compilation const& compilation, ArtifactId id) -> s
              : std::string_view{reinterpret_cast<char const*>(bytes.data()), bytes.size()};
 }
 
-auto publish(Compilation& compilation, PublicationOptions const& options) -> int {
+struct PublicationChanges {
+    std::vector<ArtifactId> outdated;
+    std::vector<std::string> orphans;
+    std::string inventory;
+};
+
+static void validate_outputs(Compilation const& compilation, PublicationOptions const& options) {
     auto const& output_root{options.output_root};
-    auto const& entry{options.entry};
-    auto const inventory_path{output_root / output_inventory_name};
     std::set<std::string> selected;
     for (auto id : compilation.artifacts) {
         auto relative{safe_relative_output_path(compilation.path(id), options.path_base)};
@@ -372,11 +376,15 @@ auto publish(Compilation& compilation, PublicationOptions const& options) -> int
         }
         validate_destination(output_root / relative, output_root);
     }
-    if (options.check_only && !std::filesystem::exists(output_root)) {
-        return 1;
-    }
-    std::filesystem::create_directories(output_root);
-    InventoryLock lock{options.path_base};
+}
+
+static auto compare_outputs(Compilation& compilation, PublicationOptions const& options)
+    -> PublicationChanges {
+    auto const& output_root{options.output_root};
+    auto const& entry{options.entry};
+    auto const inventory_path{output_root / output_inventory_name};
+    PublicationChanges changes;
+    std::set<std::string> selected;
     auto claims{other_claims(options)};
     auto canonical_root{std::filesystem::canonical(output_root)};
     auto previous{read_file(inventory_path)};
@@ -391,6 +399,7 @@ auto publish(Compilation& compilation, PublicationOptions const& options) -> int
                                                 options.path_base)};
         auto path{relative.generic_string()};
         auto key{codegen::output_path_key(relative)};
+        selected.insert(key);
         auto const& declaration{compilation.owners.at(index)};
         auto absolute_key{codegen::output_path_key(canonical_root / relative)};
         if (auto claim{claims.find(absolute_key)}; claim != claims.end()) {
@@ -407,7 +416,6 @@ auto publish(Compilation& compilation, PublicationOptions const& options) -> int
     }
 
     std::vector<std::string> released;
-    std::vector<std::string> orphans;
     for (auto& [path, owner] : inventory) {
         if (selected.contains(codegen::output_path_key(path))) {
             continue;
@@ -424,41 +432,62 @@ auto publish(Compilation& compilation, PublicationOptions const& options) -> int
                 throw std::runtime_error{
                     std::format("Refusing to remove non-generated orphan: {}", path)};
             }
-            orphans.push_back(path);
+            changes.orphans.push_back(path);
         }
     }
     format_text_artifacts(compilation, options.path_base, options.path_base);
-    bool stale{};
     for (auto id : compilation.artifacts) {
         auto relative{safe_relative_output_path(compilation.path(id), options.path_base)};
         auto destination{output_root / relative};
         auto current{read_file(destination)};
         auto content{artifact_content(compilation, id)};
         if (!current || *current != content) {
-            stale = true;
-            if (options.check_only) {
-                std::println("Stale {}", relative.generic_string());
-            } else {
-                write_file_atomically(destination, content, output_root);
-            }
+            changes.outdated.push_back(id);
         }
     }
     for (auto const& path : released) {
         inventory.erase(path);
     }
-    for (auto const& path : orphans) {
-        if (!options.check_only) {
-            std::filesystem::remove(output_root / path);
-        }
-    }
     auto content{inventory_content(inventory)};
     if (!previous || inventory_content(parse_inventory(*previous)) != content) {
-        stale = true;
-        if (!options.check_only) {
-            write_file_atomically(inventory_path, content, output_root);
-        }
+        changes.inventory = std::move(content);
     }
-    return options.check_only && stale ? 1 : 0;
+    return changes;
+}
+
+auto compare_artifacts(Compilation& compilation, PublicationOptions const& options) -> int {
+    validate_outputs(compilation, options);
+    if (!std::filesystem::exists(options.output_root)) {
+        return 1;
+    }
+
+    InventoryLock lock{options.path_base};
+    auto changes{compare_outputs(compilation, options)};
+    for (auto id : changes.outdated) {
+        auto relative{safe_relative_output_path(compilation.path(id), options.path_base)};
+        std::println("Stale {}", relative.generic_string());
+    }
+    return !changes.outdated.empty() || !changes.orphans.empty() || !changes.inventory.empty() ? 1
+                                                                                               : 0;
+}
+
+auto publish(Compilation& compilation, PublicationOptions const& options) -> int {
+    validate_outputs(compilation, options);
+    auto const& root{options.output_root};
+    std::filesystem::create_directories(root);
+    InventoryLock lock{options.path_base};
+    auto changes{compare_outputs(compilation, options)};
+    for (auto id : changes.outdated) {
+        auto relative{safe_relative_output_path(compilation.path(id), options.path_base)};
+        write_file_atomically(root / relative, artifact_content(compilation, id), root);
+    }
+    for (auto const& path : changes.orphans) {
+        std::filesystem::remove(root / path);
+    }
+    if (!changes.inventory.empty()) {
+        write_file_atomically(root / output_inventory_name, changes.inventory, root);
+    }
+    return 0;
 }
 
 void write_depfile(std::filesystem::path const& path,

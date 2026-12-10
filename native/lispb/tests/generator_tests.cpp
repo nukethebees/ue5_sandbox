@@ -52,12 +52,11 @@ auto generate_files(std::vector<GeneratedFile> const& files,
         compilation.add_text(file.path, file.content, file.format_generated);
         compilation.owners.push_back(file.path.generic_string());
     }
-    lispb::PublicationOptions options{.path_base = project_root,
-                                      .output_root = output_root,
-                                      .entry = "fixture",
-                                      .check_only = check_only};
+    lispb::PublicationOptions options{
+        .path_base = project_root, .output_root = output_root, .entry = "fixture"};
     options.entry_registries.emplace("fixture", "");
-    return lispb::publish(compilation, options);
+    return check_only ? lispb::compare_artifacts(compilation, options)
+                      : lispb::publish(compilation, options);
 }
 
 auto example_manifest(CompilerTestContext& ctx) -> Manifest {
@@ -368,8 +367,7 @@ TEST(Generator, CommittedProductionFilesAreCurrent) {
     auto const project{
         load_project(compiler.storage().syntax, project_root / "lispb/project.lispb")};
     auto& compiled{compiler.compile(project, *project.find_module("sandbox-code"), project_root)};
-    compiled.publication.check_only = true;
-    EXPECT_EQ(publish(compiled.compilation, compiled.publication), 0);
+    EXPECT_EQ(compare_artifacts(compiled.compilation, compiled.publication), 0);
 }
 
 TEST(Generator, AcceptsCrLfOutputInventory) {

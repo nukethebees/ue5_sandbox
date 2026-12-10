@@ -56,12 +56,11 @@ auto compile(TemporaryProject const& project,
     for (auto artifact : compilation.artifacts) {
         compilation.owners.push_back(compilation.path(artifact).generic_string());
     }
-    lispb::PublicationOptions options{.path_base = root / "generated",
-                                      .output_root = root / "generated",
-                                      .entry = "fixture",
-                                      .check_only = check};
+    lispb::PublicationOptions options{
+        .path_base = root / "generated", .output_root = root / "generated", .entry = "fixture"};
     options.entry_registries.emplace("fixture", "");
-    return lispb::publish(compilation, options);
+    return check ? lispb::compare_artifacts(compilation, options)
+                 : lispb::publish(compilation, options);
 }
 
 auto expand(TemporaryProject const& project, std::vector<std::filesystem::path> inputs)

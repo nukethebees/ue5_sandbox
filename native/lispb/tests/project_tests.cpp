@@ -78,10 +78,8 @@ TEST(Compiler, RoutesExpandedDeclarationsFromOneSourceToBothOutputs) {
         {reinterpret_cast<std::uint8_t const*>(bytes.data()), bytes.size()})};
     ASSERT_TRUE(material.has_value());
     EXPECT_EQ(material->material.text(material->material.settings.name), "M_Test");
-    output.publication.check_only = true;
-    EXPECT_EQ(publish(output.compilation, output.publication), 0);
+    EXPECT_EQ(compare_artifacts(output.compilation, output.publication), 0);
 
-    output.publication.check_only = false;
     output.publication.output_root = files.path("collision");
     output.compilation.add_binary("Values.h", {});
     EXPECT_THROW(static_cast<void>(publish(output.compilation, output.publication)),

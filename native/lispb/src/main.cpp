@@ -141,7 +141,9 @@ auto main(int const argc, char const* const* const argv) -> int {
             return 0;
         }
 
-        compiled.publication.check_only = arguments.action == Action::check;
+        if (arguments.action == Action::check) {
+            return lispb::compare_artifacts(compiled.compilation, compiled.publication);
+        }
         auto const result{lispb::publish(compiled.compilation, compiled.publication)};
         if (result != 0) {
             return result;

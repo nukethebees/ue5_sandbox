@@ -6,6 +6,8 @@ namespace lispb {
 struct Compilation;
 struct PublicationOptions;
 
+[[nodiscard]] auto compare_artifacts(Compilation& compilation, PublicationOptions const& options)
+    -> int;
 [[nodiscard]] auto publish(Compilation& compilation, PublicationOptions const& options) -> int;
 void write_depfile(std::filesystem::path const& path,
                    Compilation const& compilation,
