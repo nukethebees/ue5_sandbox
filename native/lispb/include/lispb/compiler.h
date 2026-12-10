@@ -42,6 +42,8 @@ class Compiler {
     // Retain loaded sources and overlays for the next compilation.
     void reset_compilation();
 
+    enum class Stage : std::uint8_t { empty, analyzed, lowered };
+
     struct DeclarationOutput {
         LanguageKeyword kind;
         std::size_t index;
@@ -58,6 +60,7 @@ class Compiler {
         MaterialHashSource hash_source;
         std::filesystem::path destination;
     };
+    Stage stage_{Stage::empty};
     std::vector<DeclarationOutput> declarations_;
     std::vector<LoweredFile> lowered_;
     std::vector<lispb::kernel::ModuleAnalysis> kernel_analyses_;

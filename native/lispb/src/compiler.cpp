@@ -126,6 +126,7 @@ Compiler::Compiler()
     , kernel_{storage_.strings} {}
 
 void Compiler::reset_compilation() {
+    stage_ = Stage::empty;
     storage_.diagnostics.clear();
     output_ = {};
     declarations_.clear();
@@ -407,10 +408,15 @@ auto Compiler::analyze(Project const& project,
             output_.publication.output_roots.push_back(std::move(root));
         }
     }
+    stage_ = Stage::analyzed;
     return output_;
 }
 
 void Compiler::lower() {
+    if (stage_ == Stage::empty) {
+        throw std::logic_error{"Lowering requires a successfully analyzed entry"};
+    }
+    stage_ = Stage::analyzed;
     TemporaryStringScope temporary_strings{storage_.strings};
     cpp_.clear();
     files_.clear();
@@ -449,9 +455,13 @@ void Compiler::lower() {
             lowered_.push_back({ArtifactKind::text, index, owner});
         }
     }
+    stage_ = Stage::lowered;
 }
 
 auto Compiler::generate() -> CompiledTarget& {
+    if (stage_ != Stage::lowered) {
+        throw std::logic_error{"Generation requires a successfully lowered entry"};
+    }
     TemporaryStringScope temporary_strings{storage_.strings};
     auto rendered{lispb::cpp::render_files(cpp_, files_)};
     lispb::cpp::format_files(rendered, output_.publication.path_base);

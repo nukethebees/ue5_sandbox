@@ -68,7 +68,9 @@ TEST(Compiler, RoutesExpandedDeclarationsFromOneSourceToBothOutputs) {
     Compiler compiler;
     auto project{load_project(compiler.storage().syntax, files.path("project.lispb"))};
     auto const target{*project.find_module("mixed")};
+    EXPECT_THROW(compiler.lower(), std::logic_error);
     auto& output{compiler.analyze(project, target, files.path("build"))};
+    EXPECT_THROW(compiler.generate(), std::logic_error);
     EXPECT_TRUE(output.compilation.artifacts.empty());
     compiler.lower();
     EXPECT_TRUE(output.compilation.artifacts.empty());
