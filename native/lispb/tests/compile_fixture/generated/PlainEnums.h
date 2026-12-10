@@ -5,7 +5,6 @@
 
 #include "ioj/enum_formatter.h"
 #include "ioj/enum_strings.h"
-#include "ioj/enum_traits.h"
 #include "ioj/min_max.h"
 #include "ioj/parse_enum.h"
 
@@ -14,6 +13,10 @@
 #include <cstdint>
 #include <optional>
 #include <string_view>
+
+// NOLINTBEGIN(readability-enum-initial-value): mixed enum ordinals are a fixture input.
+
+#include "ioj/enum_traits.h"
 
 namespace codegen_compile_fixture {
 using EPlainFixtureUnderlying = std::uint8_t;
@@ -233,3 +236,4 @@ inline constexpr auto enum_strings<codegen_compile_fixture::EMissingNames, Seria
     },
 };
 } // namespace ioj
+// NOLINTEND(readability-enum-initial-value)

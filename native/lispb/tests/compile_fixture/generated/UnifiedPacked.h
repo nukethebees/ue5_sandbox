@@ -3,7 +3,6 @@
 
 #pragma once
 
-#include "ioj/enum_traits.h"
 #include "ioj/min_max.h"
 #include "ioj/packed_value.h"
 
@@ -11,6 +10,11 @@
 #include <compare>
 #include <cstdint>
 #include <utility>
+
+// NOLINTBEGIN(bugprone-branch-clone,readability-enum-initial-value): packed union case and ordinal
+// fixtures.
+
+#include "ioj/enum_traits.h"
 namespace codegen_compile_fixture::unified {
 struct CheckedPayload;
 
@@ -1671,3 +1675,4 @@ struct Optionals : detail::OptionalsBase {
 
 static_assert(ioj::valid_packed_value_layout<Optionals>());
 } // namespace codegen_compile_fixture::unified
+// NOLINTEND(bugprone-branch-clone,readability-enum-initial-value)

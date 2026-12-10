@@ -331,6 +331,8 @@
   :source "PlainEnums.cpp"
   :header-include "PlainEnums.h"
   :namespace codegen_compile_fixture
+  :prelude #cpp{// NOLINTBEGIN(readability-enum-initial-value): mixed enum ordinals are a fixture input.}cpp#
+  :epilogue #cpp{// NOLINTEND(readability-enum-initial-value)}cpp#
   (enum EPlainFixture @standard_uint8
     :enum-array true
     :native-api true
@@ -789,6 +791,10 @@
 (schema unified_packed_fixture
   :header "UnifiedPacked.h"
   :namespace codegen_compile_fixture::unified
+  :prelude #cpp{
+// NOLINTBEGIN(bugprone-branch-clone,readability-enum-initial-value): packed union case and ordinal fixtures.
+}cpp#
+  :epilogue #cpp{// NOLINTEND(bugprone-branch-clone,readability-enum-initial-value)}cpp#
 
   (integer-scalar EntityIndex :bit-width 24 (projections (cpp)))
   (integer-scalar EntityKind :bit-width 8)

@@ -266,4 +266,4 @@ CheckOptions:
   # Preserve checks on runtime products without flagging constants proven to fit.
   bugprone-implicit-widening-of-multiplication-result.IgnoreConstantIntExpr: true
   # Compile fixtures exercise explicitly authored 32-bit enum storage.
-  performance-enum-size.EnumIgnoreList: '^codegen_compile_fixture::(ENameOnlyFixture|EMissingNames)$'
+  performance-enum-size.EnumIgnoreList: '^codegen_compile_fixture::(ENameOnlyFixture|EMissingNames|OpaqueState)$'
