@@ -17,6 +17,7 @@ quantization_clipping.h
 record_comparison.h
 s7_field_flags.h
 schema_property.h
+semantic_form.h
 semantic_relation_kind.h
 semantic_relation_unit.h
 setting_control_kind.h

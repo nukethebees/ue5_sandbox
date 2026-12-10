@@ -385,3 +385,18 @@
     (member names_semantic_type bool)
     (member cv_qualified bool)
     (projections (cpp))))
+
+(module semantic_form
+  :header "semantic_form.h"
+  :namespace lispb::codegen::sexpr
+  (enum SemanticForm std::uint8_t
+    (projections (cpp))
+    :native-api true
+    :helpers (try-parse-serialized)
+    (value add :serialized-name "+")
+    (value subtract :serialized-name "-")
+    (value multiply :serialized-name "*")
+    (value divide :serialized-name "/")
+    (value quote :serialized-name "quote")
+    (value quasiquote :serialized-name "quasiquote")
+    (value unquote :serialized-name "unquote")))
