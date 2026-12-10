@@ -1,0 +1,9 @@
+(defmacro packed-index-handle (name)
+  `(record ,name
+    :layout packed
+    :bits 32
+    :invalid-value 0xffffffff
+    (member index std::uint32_t :bits 32)
+    (projections (cpp :storage std::uint32_t))))
+
+(export packed-index-handle)

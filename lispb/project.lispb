@@ -14,6 +14,8 @@
 
   (module scalar-parameters "lispb/schema/scalar_parameters.lispb")
 
+  (module packed-index-handle "lispb/schema/packed_index_handle.lispb")
+
   (module common-scalars "lispb/schema/common_scalars.lispb")
 
   (module compiler-types "native/lispb/schema/compiler_types.lispb")
@@ -126,7 +128,8 @@
 
   (module task-instruction "lispb/schema/task_instruction.lispb")
 
-  (module task-handles "lispb/schema/task_handles.lispb")
+  (module task-handles "lispb/schema/task_handles.lispb"
+    :imports (packed-index-handle))
 
   (module entity-instance-handle "lispb/schema/entity_instance_handle.lispb")
 
@@ -134,7 +137,8 @@
 
   (module sim-tick "lispb/schema/sim_tick.lispb")
 
-  (module level-events "lispb/schema/level_events.lispb")
+  (module level-events "lispb/schema/level_events.lispb"
+    :imports (packed-index-handle))
 
   (module collision-scalars "lispb/schema/collision_scalars.lispb")
 

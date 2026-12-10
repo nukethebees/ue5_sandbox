@@ -1,21 +1,13 @@
+(import packed-index-handle packed-index-handle)
+
 (schema task_instruction_handle
   :header "native/simulation/include/ioj/sim/tasks/instruction_handle.h"
   :namespace ioj::sim::tasks
-  (record InstructionHandle
-    :layout packed
-    :bits 32
-    :invalid-value 0xffffffff
-    (member index std::uint32_t :bits 32)
-    (projections (cpp :storage std::uint32_t))))
+  (packed-index-handle InstructionHandle))
 
 (schema task_id
   :header "native/simulation/include/ioj/sim/tasks/task_id.h"
   :namespace ioj::sim::tasks
-  (record TaskId
-    :layout packed
-    :bits 32
-    :invalid-value 0xffffffff
-    (member index std::uint32_t :bits 32)
-    (projections (cpp :storage std::uint32_t))))
+  (packed-index-handle TaskId))
 
 (export task_instruction_handle task_id)
