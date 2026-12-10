@@ -180,6 +180,22 @@
 
 ; Keyboard values are USB HID Keyboard/Keypad usages (page 0x07), matching SDL scancodes.
 ; Unbound is zero. Mouse (0x0200+) and gamepad (0x0300+) codes are project-assigned.
+(defmacro keyboard-key
+  (name code spelling)
+  `(value ,name :value ,code :serialized-name ,spelling :groups (keyboard_key keyboard_mouse_button)))
+
+(defmacro mouse-button
+  (name code spelling label)
+  `(value ,name :value ,code :serialized-name ,spelling :display-name ,label :groups (keyboard_mouse_button)))
+
+(defmacro gamepad-button
+  (name code spelling label)
+  `(value ,name :value ,code :serialized-name ,spelling :display-name ,label :groups (gamepad_control gamepad_button)))
+
+(defmacro gamepad-control
+  (name code spelling label)
+  `(value ,name :value ,code :serialized-name ,spelling :display-name ,label :groups (gamepad_control)))
+
 (schema physical_key
   :header "native/levels/lib/include/ioj/input/physical/physical_key.h"
   :header-include "ioj/input/physical/physical_key.h"
@@ -189,256 +205,119 @@
     :native-api true
     :helpers (traits to-display-string to-serialized-string try-parse-serialized)
     (value Unbound :value 0 :serialized-name "Unbound")
-    (value A :value 4 :serialized-name "A" :groups (keyboard_key keyboard_mouse_button))
-    (value B :value 5 :serialized-name "B" :groups (keyboard_key keyboard_mouse_button))
-    (value C :value 6 :serialized-name "C" :groups (keyboard_key keyboard_mouse_button))
-    (value D :value 7 :serialized-name "D" :groups (keyboard_key keyboard_mouse_button))
-    (value E :value 8 :serialized-name "E" :groups (keyboard_key keyboard_mouse_button))
-    (value F :value 9 :serialized-name "F" :groups (keyboard_key keyboard_mouse_button))
-    (value G :value 10 :serialized-name "G" :groups (keyboard_key keyboard_mouse_button))
-    (value H :value 11 :serialized-name "H" :groups (keyboard_key keyboard_mouse_button))
-    (value I :value 12 :serialized-name "I" :groups (keyboard_key keyboard_mouse_button))
-    (value J :value 13 :serialized-name "J" :groups (keyboard_key keyboard_mouse_button))
-    (value K :value 14 :serialized-name "K" :groups (keyboard_key keyboard_mouse_button))
-    (value L :value 15 :serialized-name "L" :groups (keyboard_key keyboard_mouse_button))
-    (value M :value 16 :serialized-name "M" :groups (keyboard_key keyboard_mouse_button))
-    (value N :value 17 :serialized-name "N" :groups (keyboard_key keyboard_mouse_button))
-    (value O :value 18 :serialized-name "O" :groups (keyboard_key keyboard_mouse_button))
-    (value P :value 19 :serialized-name "P" :groups (keyboard_key keyboard_mouse_button))
-    (value Q :value 20 :serialized-name "Q" :groups (keyboard_key keyboard_mouse_button))
-    (value R :value 21 :serialized-name "R" :groups (keyboard_key keyboard_mouse_button))
-    (value S :value 22 :serialized-name "S" :groups (keyboard_key keyboard_mouse_button))
-    (value T :value 23 :serialized-name "T" :groups (keyboard_key keyboard_mouse_button))
-    (value U :value 24 :serialized-name "U" :groups (keyboard_key keyboard_mouse_button))
-    (value V :value 25 :serialized-name "V" :groups (keyboard_key keyboard_mouse_button))
-    (value W :value 26 :serialized-name "W" :groups (keyboard_key keyboard_mouse_button))
-    (value X :value 27 :serialized-name "X" :groups (keyboard_key keyboard_mouse_button))
-    (value Y :value 28 :serialized-name "Y" :groups (keyboard_key keyboard_mouse_button))
-    (value Z :value 29 :serialized-name "Z" :groups (keyboard_key keyboard_mouse_button))
-    (value One :value 30 :serialized-name "One" :groups (keyboard_key keyboard_mouse_button))
-    (value Two :value 31 :serialized-name "Two" :groups (keyboard_key keyboard_mouse_button))
-    (value Three :value 32 :serialized-name "Three" :groups (keyboard_key keyboard_mouse_button))
-    (value Four :value 33 :serialized-name "Four" :groups (keyboard_key keyboard_mouse_button))
-    (value Five :value 34 :serialized-name "Five" :groups (keyboard_key keyboard_mouse_button))
-    (value Six :value 35 :serialized-name "Six" :groups (keyboard_key keyboard_mouse_button))
-    (value Seven :value 36 :serialized-name "Seven" :groups (keyboard_key keyboard_mouse_button))
-    (value Eight :value 37 :serialized-name "Eight" :groups (keyboard_key keyboard_mouse_button))
-    (value Nine :value 38 :serialized-name "Nine" :groups (keyboard_key keyboard_mouse_button))
-    (value Zero :value 39 :serialized-name "Zero" :groups (keyboard_key keyboard_mouse_button))
-    (value Enter :value 40 :serialized-name "Enter" :groups (keyboard_key keyboard_mouse_button))
-    (value Escape :value 41 :serialized-name "Escape" :groups (keyboard_key keyboard_mouse_button))
-    (value BackSpace
-      :value 42
-      :serialized-name "BackSpace"
-      :groups (keyboard_key keyboard_mouse_button))
-    (value Tab :value 43 :serialized-name "Tab" :groups (keyboard_key keyboard_mouse_button))
-    (value SpaceBar
-      :value 44
-      :serialized-name "SpaceBar"
-      :groups (keyboard_key keyboard_mouse_button))
-    (value Hyphen :value 45 :serialized-name "Hyphen" :groups (keyboard_key keyboard_mouse_button))
-    (value Equals :value 46 :serialized-name "Equals" :groups (keyboard_key keyboard_mouse_button))
-    (value LeftBracket
-      :value 47
-      :serialized-name "LeftBracket"
-      :groups (keyboard_key keyboard_mouse_button))
-    (value RightBracket
-      :value 48
-      :serialized-name "RightBracket"
-      :groups (keyboard_key keyboard_mouse_button))
-    (value Backslash
-      :value 49
-      :serialized-name "Backslash"
-      :groups (keyboard_key keyboard_mouse_button))
-    (value NonUSHash
-      :value 50
-      :serialized-name "NonUSHash"
-      :groups (keyboard_key keyboard_mouse_button))
-    (value Semicolon
-      :value 51
-      :serialized-name "Semicolon"
-      :groups (keyboard_key keyboard_mouse_button))
-    (value Apostrophe
-      :value 52
-      :serialized-name "Apostrophe"
-      :groups (keyboard_key keyboard_mouse_button))
-    (value Tilde :value 53 :serialized-name "Tilde" :groups (keyboard_key keyboard_mouse_button))
-    (value Comma :value 54 :serialized-name "Comma" :groups (keyboard_key keyboard_mouse_button))
-    (value Period :value 55 :serialized-name "Period" :groups (keyboard_key keyboard_mouse_button))
-    (value Slash :value 56 :serialized-name "Slash" :groups (keyboard_key keyboard_mouse_button))
-    (value CapsLock
-      :value 57
-      :serialized-name "CapsLock"
-      :groups (keyboard_key keyboard_mouse_button))
-    (value F1 :value 58 :serialized-name "F1" :groups (keyboard_key keyboard_mouse_button))
-    (value F2 :value 59 :serialized-name "F2" :groups (keyboard_key keyboard_mouse_button))
-    (value F3 :value 60 :serialized-name "F3" :groups (keyboard_key keyboard_mouse_button))
-    (value F4 :value 61 :serialized-name "F4" :groups (keyboard_key keyboard_mouse_button))
-    (value F5 :value 62 :serialized-name "F5" :groups (keyboard_key keyboard_mouse_button))
-    (value F6 :value 63 :serialized-name "F6" :groups (keyboard_key keyboard_mouse_button))
-    (value F7 :value 64 :serialized-name "F7" :groups (keyboard_key keyboard_mouse_button))
-    (value F8 :value 65 :serialized-name "F8" :groups (keyboard_key keyboard_mouse_button))
-    (value F9 :value 66 :serialized-name "F9" :groups (keyboard_key keyboard_mouse_button))
-    (value F10 :value 67 :serialized-name "F10" :groups (keyboard_key keyboard_mouse_button))
-    (value F11 :value 68 :serialized-name "F11" :groups (keyboard_key keyboard_mouse_button))
-    (value F12 :value 69 :serialized-name "F12" :groups (keyboard_key keyboard_mouse_button))
-    (value PrintScreen
-      :value 70
-      :serialized-name "PrintScreen"
-      :groups (keyboard_key keyboard_mouse_button))
-    (value ScrollLock
-      :value 71
-      :serialized-name "ScrollLock"
-      :groups (keyboard_key keyboard_mouse_button))
-    (value Pause :value 72 :serialized-name "Pause" :groups (keyboard_key keyboard_mouse_button))
-    (value Insert :value 73 :serialized-name "Insert" :groups (keyboard_key keyboard_mouse_button))
-    (value Home :value 74 :serialized-name "Home" :groups (keyboard_key keyboard_mouse_button))
-    (value PageUp :value 75 :serialized-name "PageUp" :groups (keyboard_key keyboard_mouse_button))
-    (value Delete :value 76 :serialized-name "Delete" :groups (keyboard_key keyboard_mouse_button))
-    (value End :value 77 :serialized-name "End" :groups (keyboard_key keyboard_mouse_button))
-    (value PageDown
-      :value 78
-      :serialized-name "PageDown"
-      :groups (keyboard_key keyboard_mouse_button))
-    (value Right :value 79 :serialized-name "Right" :groups (keyboard_key keyboard_mouse_button))
-    (value Left :value 80 :serialized-name "Left" :groups (keyboard_key keyboard_mouse_button))
-    (value Down :value 81 :serialized-name "Down" :groups (keyboard_key keyboard_mouse_button))
-    (value Up :value 82 :serialized-name "Up" :groups (keyboard_key keyboard_mouse_button))
-    (value NumLock
-      :value 83
-      :serialized-name "NumLock"
-      :groups (keyboard_key keyboard_mouse_button))
-    (value Divide :value 84 :serialized-name "Divide" :groups (keyboard_key keyboard_mouse_button))
-    (value Multiply
-      :value 85
-      :serialized-name "Multiply"
-      :groups (keyboard_key keyboard_mouse_button))
-    (value Subtract
-      :value 86
-      :serialized-name "Subtract"
-      :groups (keyboard_key keyboard_mouse_button))
-    (value Add :value 87 :serialized-name "Add" :groups (keyboard_key keyboard_mouse_button))
-    (value NumPadEnter
-      :value 88
-      :serialized-name "NumPadEnter"
-      :groups (keyboard_key keyboard_mouse_button))
-    (value NumPadOne
-      :value 89
-      :serialized-name "NumPadOne"
-      :groups (keyboard_key keyboard_mouse_button))
-    (value NumPadTwo
-      :value 90
-      :serialized-name "NumPadTwo"
-      :groups (keyboard_key keyboard_mouse_button))
-    (value NumPadThree
-      :value 91
-      :serialized-name "NumPadThree"
-      :groups (keyboard_key keyboard_mouse_button))
-    (value NumPadFour
-      :value 92
-      :serialized-name "NumPadFour"
-      :groups (keyboard_key keyboard_mouse_button))
-    (value NumPadFive
-      :value 93
-      :serialized-name "NumPadFive"
-      :groups (keyboard_key keyboard_mouse_button))
-    (value NumPadSix
-      :value 94
-      :serialized-name "NumPadSix"
-      :groups (keyboard_key keyboard_mouse_button))
-    (value NumPadSeven
-      :value 95
-      :serialized-name "NumPadSeven"
-      :groups (keyboard_key keyboard_mouse_button))
-    (value NumPadEight
-      :value 96
-      :serialized-name "NumPadEight"
-      :groups (keyboard_key keyboard_mouse_button))
-    (value NumPadNine
-      :value 97
-      :serialized-name "NumPadNine"
-      :groups (keyboard_key keyboard_mouse_button))
-    (value NumPadZero
-      :value 98
-      :serialized-name "NumPadZero"
-      :groups (keyboard_key keyboard_mouse_button))
-    (value Decimal
-      :value 99
-      :serialized-name "Decimal"
-      :groups (keyboard_key keyboard_mouse_button))
-    (value NonUSBackslash
-      :value 100
-      :serialized-name "NonUSBackslash"
-      :groups (keyboard_key keyboard_mouse_button))
-    (value VolumeMute
-      :value 127
-      :serialized-name "VolumeMute"
-      :groups (keyboard_key keyboard_mouse_button))
-    (value VolumeUp
-      :value 128
-      :serialized-name "VolumeUp"
-      :groups (keyboard_key keyboard_mouse_button))
-    (value VolumeDown
-      :value 129
-      :serialized-name "VolumeDown"
-      :groups (keyboard_key keyboard_mouse_button))
-    (value LeftControl
-      :value 224
-      :serialized-name "LeftControl"
-      :groups (keyboard_key keyboard_mouse_button))
-    (value LeftShift
-      :value 225
-      :serialized-name "LeftShift"
-      :groups (keyboard_key keyboard_mouse_button))
-    (value LeftAlt
-      :value 226
-      :serialized-name "LeftAlt"
-      :groups (keyboard_key keyboard_mouse_button))
-    (value LeftCommand
-      :value 227
-      :serialized-name "LeftCommand"
-      :groups (keyboard_key keyboard_mouse_button))
-    (value RightControl
-      :value 228
-      :serialized-name "RightControl"
-      :groups (keyboard_key keyboard_mouse_button))
-    (value RightShift
-      :value 229
-      :serialized-name "RightShift"
-      :groups (keyboard_key keyboard_mouse_button))
-    (value RightAlt
-      :value 230
-      :serialized-name "RightAlt"
-      :groups (keyboard_key keyboard_mouse_button))
-    (value RightCommand
-      :value 231
-      :serialized-name "RightCommand"
-      :groups (keyboard_key keyboard_mouse_button))
-    (value LeftMouseButton
-      :value 512
-      :serialized-name "LeftMouseButton"
-      :display-name "Left Mouse Button"
-      :groups (keyboard_mouse_button))
-    (value RightMouseButton
-      :value 513
-      :serialized-name "RightMouseButton"
-      :display-name "Right Mouse Button"
-      :groups (keyboard_mouse_button))
-    (value MiddleMouseButton
-      :value 514
-      :serialized-name "MiddleMouseButton"
-      :display-name "Middle Mouse Button"
-      :groups (keyboard_mouse_button))
-    (value ThumbMouseButton
-      :value 515
-      :serialized-name "ThumbMouseButton"
-      :display-name "Thumb Mouse Button"
-      :groups (keyboard_mouse_button))
-    (value ThumbMouseButton2
-      :value 516
-      :serialized-name "ThumbMouseButton2"
-      :display-name "Thumb Mouse Button2"
-      :groups (keyboard_mouse_button))
+    (keyboard-key A 4 "A")
+    (keyboard-key B 5 "B")
+    (keyboard-key C 6 "C")
+    (keyboard-key D 7 "D")
+    (keyboard-key E 8 "E")
+    (keyboard-key F 9 "F")
+    (keyboard-key G 10 "G")
+    (keyboard-key H 11 "H")
+    (keyboard-key I 12 "I")
+    (keyboard-key J 13 "J")
+    (keyboard-key K 14 "K")
+    (keyboard-key L 15 "L")
+    (keyboard-key M 16 "M")
+    (keyboard-key N 17 "N")
+    (keyboard-key O 18 "O")
+    (keyboard-key P 19 "P")
+    (keyboard-key Q 20 "Q")
+    (keyboard-key R 21 "R")
+    (keyboard-key S 22 "S")
+    (keyboard-key T 23 "T")
+    (keyboard-key U 24 "U")
+    (keyboard-key V 25 "V")
+    (keyboard-key W 26 "W")
+    (keyboard-key X 27 "X")
+    (keyboard-key Y 28 "Y")
+    (keyboard-key Z 29 "Z")
+    (keyboard-key One 30 "One")
+    (keyboard-key Two 31 "Two")
+    (keyboard-key Three 32 "Three")
+    (keyboard-key Four 33 "Four")
+    (keyboard-key Five 34 "Five")
+    (keyboard-key Six 35 "Six")
+    (keyboard-key Seven 36 "Seven")
+    (keyboard-key Eight 37 "Eight")
+    (keyboard-key Nine 38 "Nine")
+    (keyboard-key Zero 39 "Zero")
+    (keyboard-key Enter 40 "Enter")
+    (keyboard-key Escape 41 "Escape")
+    (keyboard-key BackSpace 42 "BackSpace")
+    (keyboard-key Tab 43 "Tab")
+    (keyboard-key SpaceBar 44 "SpaceBar")
+    (keyboard-key Hyphen 45 "Hyphen")
+    (keyboard-key Equals 46 "Equals")
+    (keyboard-key LeftBracket 47 "LeftBracket")
+    (keyboard-key RightBracket 48 "RightBracket")
+    (keyboard-key Backslash 49 "Backslash")
+    (keyboard-key NonUSHash 50 "NonUSHash")
+    (keyboard-key Semicolon 51 "Semicolon")
+    (keyboard-key Apostrophe 52 "Apostrophe")
+    (keyboard-key Tilde 53 "Tilde")
+    (keyboard-key Comma 54 "Comma")
+    (keyboard-key Period 55 "Period")
+    (keyboard-key Slash 56 "Slash")
+    (keyboard-key CapsLock 57 "CapsLock")
+    (keyboard-key F1 58 "F1")
+    (keyboard-key F2 59 "F2")
+    (keyboard-key F3 60 "F3")
+    (keyboard-key F4 61 "F4")
+    (keyboard-key F5 62 "F5")
+    (keyboard-key F6 63 "F6")
+    (keyboard-key F7 64 "F7")
+    (keyboard-key F8 65 "F8")
+    (keyboard-key F9 66 "F9")
+    (keyboard-key F10 67 "F10")
+    (keyboard-key F11 68 "F11")
+    (keyboard-key F12 69 "F12")
+    (keyboard-key PrintScreen 70 "PrintScreen")
+    (keyboard-key ScrollLock 71 "ScrollLock")
+    (keyboard-key Pause 72 "Pause")
+    (keyboard-key Insert 73 "Insert")
+    (keyboard-key Home 74 "Home")
+    (keyboard-key PageUp 75 "PageUp")
+    (keyboard-key Delete 76 "Delete")
+    (keyboard-key End 77 "End")
+    (keyboard-key PageDown 78 "PageDown")
+    (keyboard-key Right 79 "Right")
+    (keyboard-key Left 80 "Left")
+    (keyboard-key Down 81 "Down")
+    (keyboard-key Up 82 "Up")
+    (keyboard-key NumLock 83 "NumLock")
+    (keyboard-key Divide 84 "Divide")
+    (keyboard-key Multiply 85 "Multiply")
+    (keyboard-key Subtract 86 "Subtract")
+    (keyboard-key Add 87 "Add")
+    (keyboard-key NumPadEnter 88 "NumPadEnter")
+    (keyboard-key NumPadOne 89 "NumPadOne")
+    (keyboard-key NumPadTwo 90 "NumPadTwo")
+    (keyboard-key NumPadThree 91 "NumPadThree")
+    (keyboard-key NumPadFour 92 "NumPadFour")
+    (keyboard-key NumPadFive 93 "NumPadFive")
+    (keyboard-key NumPadSix 94 "NumPadSix")
+    (keyboard-key NumPadSeven 95 "NumPadSeven")
+    (keyboard-key NumPadEight 96 "NumPadEight")
+    (keyboard-key NumPadNine 97 "NumPadNine")
+    (keyboard-key NumPadZero 98 "NumPadZero")
+    (keyboard-key Decimal 99 "Decimal")
+    (keyboard-key NonUSBackslash 100 "NonUSBackslash")
+    (keyboard-key VolumeMute 127 "VolumeMute")
+    (keyboard-key VolumeUp 128 "VolumeUp")
+    (keyboard-key VolumeDown 129 "VolumeDown")
+    (keyboard-key LeftControl 224 "LeftControl")
+    (keyboard-key LeftShift 225 "LeftShift")
+    (keyboard-key LeftAlt 226 "LeftAlt")
+    (keyboard-key LeftCommand 227 "LeftCommand")
+    (keyboard-key RightControl 228 "RightControl")
+    (keyboard-key RightShift 229 "RightShift")
+    (keyboard-key RightAlt 230 "RightAlt")
+    (keyboard-key RightCommand 231 "RightCommand")
+    (mouse-button LeftMouseButton 512 "LeftMouseButton" "Left Mouse Button")
+    (mouse-button RightMouseButton 513 "RightMouseButton" "Right Mouse Button")
+    (mouse-button MiddleMouseButton 514 "MiddleMouseButton" "Middle Mouse Button")
+    (mouse-button ThumbMouseButton 515 "ThumbMouseButton" "Thumb Mouse Button")
+    (mouse-button ThumbMouseButton2 516 "ThumbMouseButton2" "Thumb Mouse Button2")
     (value MouseX :value 517 :serialized-name "MouseX" :display-name "Mouse X")
     (value MouseY :value 518 :serialized-name "MouseY" :display-name "Mouse Y")
     (value MouseScrollUp
@@ -454,156 +333,41 @@
       :value 522
       :serialized-name "MouseWheelAxis"
       :display-name "Mouse Wheel Axis")
-    (value GamepadFaceButtonBottom
-      :value 768
-      :serialized-name "Gamepad_FaceButton_Bottom"
-      :display-name "Gamepad Face Button Bottom"
-      :groups (gamepad_control gamepad_button))
-    (value GamepadFaceButtonRight
-      :value 769
-      :serialized-name "Gamepad_FaceButton_Right"
-      :display-name "Gamepad Face Button Right"
-      :groups (gamepad_control gamepad_button))
-    (value GamepadFaceButtonTop
-      :value 770
-      :serialized-name "Gamepad_FaceButton_Top"
-      :display-name "Gamepad Face Button Top"
-      :groups (gamepad_control gamepad_button))
-    (value GamepadFaceButtonLeft
-      :value 771
-      :serialized-name "Gamepad_FaceButton_Left"
-      :display-name "Gamepad Face Button Left"
-      :groups (gamepad_control gamepad_button))
-    (value GamepadSpecialLeft
-      :value 772
-      :serialized-name "Gamepad_Special_Left"
-      :display-name "Gamepad Special Left"
-      :groups (gamepad_control gamepad_button))
-    (value GamepadSpecialRight
-      :value 773
-      :serialized-name "Gamepad_Special_Right"
-      :display-name "Gamepad Special Right"
-      :groups (gamepad_control gamepad_button))
-    (value GamepadLeftThumbstick
-      :value 774
-      :serialized-name "Gamepad_LeftThumbstick"
-      :display-name "Gamepad Left Thumbstick"
-      :groups (gamepad_control gamepad_button))
-    (value GamepadRightThumbstick
-      :value 775
-      :serialized-name "Gamepad_RightThumbstick"
-      :display-name "Gamepad Right Thumbstick"
-      :groups (gamepad_control gamepad_button))
-    (value GamepadLeftShoulder
-      :value 776
-      :serialized-name "Gamepad_LeftShoulder"
-      :display-name "Gamepad Left Shoulder"
-      :groups (gamepad_control gamepad_button))
-    (value GamepadRightShoulder
-      :value 777
-      :serialized-name "Gamepad_RightShoulder"
-      :display-name "Gamepad Right Shoulder"
-      :groups (gamepad_control gamepad_button))
-    (value GamepadDPadUp
-      :value 778
-      :serialized-name "Gamepad_DPad_Up"
-      :display-name "Gamepad D-pad Up"
-      :groups (gamepad_control gamepad_button))
-    (value GamepadDPadDown
-      :value 779
-      :serialized-name "Gamepad_DPad_Down"
-      :display-name "Gamepad D-pad Down"
-      :groups (gamepad_control gamepad_button))
-    (value GamepadDPadLeft
-      :value 780
-      :serialized-name "Gamepad_DPad_Left"
-      :display-name "Gamepad D-pad Left"
-      :groups (gamepad_control gamepad_button))
-    (value GamepadDPadRight
-      :value 781
-      :serialized-name "Gamepad_DPad_Right"
-      :display-name "Gamepad D-pad Right"
-      :groups (gamepad_control gamepad_button))
-    (value GamepadLeftX
-      :value 782
-      :serialized-name "Gamepad_LeftX"
-      :display-name "Gamepad Left X"
-      :groups (gamepad_control))
-    (value GamepadLeftY
-      :value 783
-      :serialized-name "Gamepad_LeftY"
-      :display-name "Gamepad Left Y"
-      :groups (gamepad_control))
-    (value GamepadRightX
-      :value 784
-      :serialized-name "Gamepad_RightX"
-      :display-name "Gamepad Right X"
-      :groups (gamepad_control))
-    (value GamepadRightY
-      :value 785
-      :serialized-name "Gamepad_RightY"
-      :display-name "Gamepad Right Y"
-      :groups (gamepad_control))
-    (value GamepadLeftTriggerAxis
-      :value 786
-      :serialized-name "Gamepad_LeftTriggerAxis"
-      :display-name "Gamepad Left Trigger Axis"
-      :groups (gamepad_control))
-    (value GamepadRightTriggerAxis
-      :value 787
-      :serialized-name "Gamepad_RightTriggerAxis"
-      :display-name "Gamepad Right Trigger Axis"
-      :groups (gamepad_control))
-    (value GamepadLeftStickUp
-      :value 788
-      :serialized-name "Gamepad_LeftStick_Up"
-      :display-name "Gamepad Left Stick Up"
-      :groups (gamepad_control))
-    (value GamepadLeftStickDown
-      :value 789
-      :serialized-name "Gamepad_LeftStick_Down"
-      :display-name "Gamepad Left Stick Down"
-      :groups (gamepad_control))
-    (value GamepadLeftStickRight
-      :value 790
-      :serialized-name "Gamepad_LeftStick_Right"
-      :display-name "Gamepad Left Stick Right"
-      :groups (gamepad_control))
-    (value GamepadRightStickRight
-      :value 791
-      :serialized-name "Gamepad_RightStick_Right"
-      :display-name "Gamepad Right Stick Right"
-      :groups (gamepad_control))
-    (value GamepadRightStickUp
-      :value 792
-      :serialized-name "Gamepad_RightStick_Up"
-      :display-name "Gamepad Right Stick Up"
-      :groups (gamepad_control))
-    (value GamepadLeftTrigger
-      :value 793
-      :serialized-name "Gamepad_LeftTrigger"
-      :display-name "Gamepad Left Trigger"
-      :groups (gamepad_control))
-    (value GamepadRightTrigger
-      :value 794
-      :serialized-name "Gamepad_RightTrigger"
-      :display-name "Gamepad Right Trigger"
-      :groups (gamepad_control))
-    (value GamepadLeftStickLeft
-      :value 795
-      :serialized-name "Gamepad_LeftStick_Left"
-      :display-name "Gamepad Left Stick Left"
-      :groups (gamepad_control))
-    (value GamepadRightStickLeft
-      :value 796
-      :serialized-name "Gamepad_RightStick_Left"
-      :display-name "Gamepad Right Stick Left"
-      :groups (gamepad_control))
-    (value GamepadRightStickDown
-      :value 797
-      :serialized-name "Gamepad_RightStick_Down"
-      :display-name "Gamepad Right Stick Down"
-      :groups (gamepad_control))
+    (gamepad-button GamepadFaceButtonBottom 768 "Gamepad_FaceButton_Bottom"
+      "Gamepad Face Button Bottom")
+    (gamepad-button GamepadFaceButtonRight 769 "Gamepad_FaceButton_Right"
+      "Gamepad Face Button Right")
+    (gamepad-button GamepadFaceButtonTop 770 "Gamepad_FaceButton_Top" "Gamepad Face Button Top")
+    (gamepad-button GamepadFaceButtonLeft 771 "Gamepad_FaceButton_Left" "Gamepad Face Button Left")
+    (gamepad-button GamepadSpecialLeft 772 "Gamepad_Special_Left" "Gamepad Special Left")
+    (gamepad-button GamepadSpecialRight 773 "Gamepad_Special_Right" "Gamepad Special Right")
+    (gamepad-button GamepadLeftThumbstick 774 "Gamepad_LeftThumbstick" "Gamepad Left Thumbstick")
+    (gamepad-button GamepadRightThumbstick 775 "Gamepad_RightThumbstick" "Gamepad Right Thumbstick")
+    (gamepad-button GamepadLeftShoulder 776 "Gamepad_LeftShoulder" "Gamepad Left Shoulder")
+    (gamepad-button GamepadRightShoulder 777 "Gamepad_RightShoulder" "Gamepad Right Shoulder")
+    (gamepad-button GamepadDPadUp 778 "Gamepad_DPad_Up" "Gamepad D-pad Up")
+    (gamepad-button GamepadDPadDown 779 "Gamepad_DPad_Down" "Gamepad D-pad Down")
+    (gamepad-button GamepadDPadLeft 780 "Gamepad_DPad_Left" "Gamepad D-pad Left")
+    (gamepad-button GamepadDPadRight 781 "Gamepad_DPad_Right" "Gamepad D-pad Right")
+    (gamepad-control GamepadLeftX 782 "Gamepad_LeftX" "Gamepad Left X")
+    (gamepad-control GamepadLeftY 783 "Gamepad_LeftY" "Gamepad Left Y")
+    (gamepad-control GamepadRightX 784 "Gamepad_RightX" "Gamepad Right X")
+    (gamepad-control GamepadRightY 785 "Gamepad_RightY" "Gamepad Right Y")
+    (gamepad-control GamepadLeftTriggerAxis 786 "Gamepad_LeftTriggerAxis"
+      "Gamepad Left Trigger Axis")
+    (gamepad-control GamepadRightTriggerAxis 787 "Gamepad_RightTriggerAxis"
+      "Gamepad Right Trigger Axis")
+    (gamepad-control GamepadLeftStickUp 788 "Gamepad_LeftStick_Up" "Gamepad Left Stick Up")
+    (gamepad-control GamepadLeftStickDown 789 "Gamepad_LeftStick_Down" "Gamepad Left Stick Down")
+    (gamepad-control GamepadLeftStickRight 790 "Gamepad_LeftStick_Right" "Gamepad Left Stick Right")
+    (gamepad-control GamepadRightStickRight 791 "Gamepad_RightStick_Right"
+      "Gamepad Right Stick Right")
+    (gamepad-control GamepadRightStickUp 792 "Gamepad_RightStick_Up" "Gamepad Right Stick Up")
+    (gamepad-control GamepadLeftTrigger 793 "Gamepad_LeftTrigger" "Gamepad Left Trigger")
+    (gamepad-control GamepadRightTrigger 794 "Gamepad_RightTrigger" "Gamepad Right Trigger")
+    (gamepad-control GamepadLeftStickLeft 795 "Gamepad_LeftStick_Left" "Gamepad Left Stick Left")
+    (gamepad-control GamepadRightStickLeft 796 "Gamepad_RightStick_Left" "Gamepad Right Stick Left")
+    (gamepad-control GamepadRightStickDown 797 "Gamepad_RightStick_Down" "Gamepad Right Stick Down")
     (projections (cpp))))
 
 (schema flight_mapping
