@@ -182,6 +182,7 @@ native/profiles/lib/include/ioj/profiles/profile_snapshot_writer.h
 native/profiles/lib/include/ioj/profiles/score_record.h
 native/profiles/lib/include/ioj/profiles/score_record_reader.h
 native/profiles/lib/include/ioj/profiles/score_record_writer.h
+native/s7/data/lib/include/ioj/s7/ast_error_code.h
 native/s7/data/lib/include/ioj/s7/record_constructors.h
 native/simulation/include/ioj/sim/capital_ships/capital_entity_data.h
 native/simulation/include/ioj/sim/capital_ships/phase_interface.h

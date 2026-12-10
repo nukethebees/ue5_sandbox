@@ -55,6 +55,25 @@
     (value Fighter :serialized-name "fighter")
     (projections (cpp))))
 
+(module s7_ast_error_code
+  :header "native/s7/data/lib/include/ioj/s7/ast_error_code.h"
+  :header-include "ioj/s7/ast_error_code.h"
+  :namespace ioj::s7
+  (enum AstErrorCode std::uint8_t
+    (value FileOpenFailed)
+    (value FileReadFailed)
+    (value EvaluationFailed)
+    (value UnsupportedValue)
+    (value ImproperList)
+    (value CyclicStructure)
+    (value LimitExceeded)
+    (value ExpectedRecord)
+    (value InvalidType)
+    (value InvalidNumber)
+    (value UnknownSymbol)
+    (value InvalidSymbol)
+    (projections (cpp))))
+
 (module native_levels_diagnostic_code
   :header "native/levels/lib/include/ioj/levels/diagnostic_code.h"
   :header-include "ioj/levels/diagnostic_code.h"
