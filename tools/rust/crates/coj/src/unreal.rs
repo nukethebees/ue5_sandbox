@@ -94,7 +94,7 @@ pub fn run(args: Arguments) -> Result<i32, String> {
     };
     let build = args
         .build_dir
-        .unwrap_or_else(|| root.join("out/build/debug-game"));
+        .unwrap_or_else(|| root.join("out/build/debug-game-editor"));
     let build = std::path::absolute(build).map_err(|e| e.to_string())?;
     let mut targets = vec!["editor"];
     targets.extend(prerequisite);

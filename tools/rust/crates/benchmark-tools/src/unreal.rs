@@ -228,9 +228,9 @@ pub fn run_unreal_benchmark(root: &Path, benchmark: Benchmark) -> Result<()> {
         root,
         options.build_dir.as_deref(),
         if automation {
-            "development"
+            "development-editor"
         } else {
-            "debug-game"
+            "debug-game-editor"
         },
         options.skip_build,
     )?;

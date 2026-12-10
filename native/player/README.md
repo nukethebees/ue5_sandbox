@@ -1,6 +1,6 @@
 # Isle of Jebbers player for Windows
 
-Set `UE_ROOT` to the [patched UE 5.8.4 source build](../../unreal/engine/README.md). Build the Development player and stage its content with `cmake --workflow --preset development-staged-game`. Run it with `cmake --build --preset development --target run-staged`, or use **Play Mission** in the editor to launch the current level.
+Set `UE_ROOT` to the [patched UE 5.8.4 source build](../../unreal/engine/README.md). Build the Development player and stage its content with `cmake --workflow --preset development-staged-game`. Run it with `cmake --build --preset development-editor --target run-staged`, or use **Play Mission** in the editor to launch the current level.
 
 **Refresh & Play** cooks and stages edited content with the existing Development player. After changing C++, close the editor and rerun `cmake --workflow --preset development-staged-game` to rebuild the editor and player.
 

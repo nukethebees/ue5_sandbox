@@ -1,10 +1,10 @@
 # Open a showcase
 
-Enable `SandboxExperiments` in the [Unreal project](../../Sandbox.uproject), rebuild with `cmake --build --preset debug-game`, and open the editor.
+Enable `SandboxExperiments` in the [Unreal project](../../Sandbox.uproject), rebuild with `cmake --build --preset debug-game-editor`, and open the editor.
 
 **Shaders.** Choose **Window → Sandbox Shaders → Open Shader Showcase**. Select an actor to edit its settings. [Effects catalog](../SandboxShaders/README.md#shader-experiments)
 
-**UI.** In `/SandboxExperiments/UIExamples`, right-click a widget and choose **Run Editor Utility Widget**. For a command-line benchmark, run `cmake --build --preset debug-game --target <target>`.
+**UI.** In `/SandboxExperiments/UIExamples`, right-click a widget and choose **Run Editor Utility Widget**. For a command-line benchmark, run `cmake --build --preset debug-game-editor --target <target>`.
 
 | Widget | Shows | Benchmark target |
 | --- | --- | --- |

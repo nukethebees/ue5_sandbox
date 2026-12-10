@@ -194,14 +194,14 @@ fn build_editor(root: &Path, editor: &Path) -> Result<()> {
         "cmake",
         &[
             "--preset",
-            "development",
+            "development-editor",
             &format!("-DUE_ROOT={}", engine.display()),
         ],
     )?;
     run_process_inherited(
         root,
         "cmake",
-        &["--build", "--preset", "development", "--target", "editor"],
+        &["--build", "--preset", "development-editor", "--target", "editor"],
     )
 }
 

@@ -34,8 +34,8 @@ Initialize submodules in a fresh checkout. Generate the local presets, then buil
 ```powershell
 git submodule update --init --recursive
 python cmake/presets/generate.py
-cmake --preset debug-game
-cmake --build --preset debug-game --target launch-editor
+cmake --preset debug-game-editor
+cmake --build --preset debug-game-editor --target launch-editor
 ```
 
 Use the `debug-editor` target to wait for a debugger. Regenerate schema outputs with `cmake --workflow --preset generate-code` after schema changes.
@@ -48,7 +48,7 @@ Press **Play** in the editor to start the game. Hold the right mouse button and 
 
 - **Standalone native libraries** — `cmake --workflow --preset native-lean`
 - **Visual Studio project files** — `& "$env:UE_ROOT/Engine/Build/BatchFiles/GenerateProjectFiles.bat" "-Project=$PWD/unreal/Sandbox.uproject" -Game -WaitMutex`. Select `DebugGame Editor` and `Win64`.
-- **Stage and launch the game** - `cmake --workflow --preset development-staged-game`, then `cmake --build --preset development --target run-staged`. See the [Win64 host options](native/player/README.md)
+- **Stage and launch the game** - `cmake --workflow --preset development-staged-game`, then `cmake --build --preset development-editor --target run-staged`. See the [Win64 host options](native/player/README.md)
 - **Build the Windows installer** - `cmake --workflow --preset shipping-installer` packages a current Development cook. See the [Shipping installer instructions](native/player/README.md#shipping-installer).
 - **Package the game** — `cmake --workflow --preset development-package`
 

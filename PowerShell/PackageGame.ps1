@@ -59,12 +59,12 @@ function Configure-PackagePreset {
 Push-Location -LiteralPath $project_root
 try {
     if (-not $SkipTests) {
-        Invoke-CMake @('--preset', 'debug-game')
-        Invoke-CMake @('--build', '--preset', 'debug-game', '--verbose')
+        Invoke-CMake @('--preset', 'debug-game-editor')
+        Invoke-CMake @('--build', '--preset', 'debug-game-editor', '--verbose')
         Invoke-CTest @('--preset', 'debug-game-tests')
     }
 
-    Configure-PackagePreset 'development'
+    Configure-PackagePreset 'development-editor'
     if ($Configuration -eq 'Development') {
         foreach ($preset in @(
             'development-game',

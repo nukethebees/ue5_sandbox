@@ -319,12 +319,12 @@ def make_unreal_document() -> dict[str, Any]:
     document["include"] = ["base.json"]
 
     unreal_configurations = (
-        ("debug", "Debug", "Debug", "Debug"),
-        ("debug-game", "DebugGame", "Debug", "DebugGame"),
-        ("development", "Development", "RelWithDebInfo", "Development"),
+        ("debug-editor", "Debug Editor", "Debug", "Debug"),
+        ("debug-game-editor", "DebugGame Editor", "Debug", "DebugGame"),
+        ("development-editor", "Development Editor", "RelWithDebInfo", "Development"),
         ("shipping", "Shipping", "Release", "Shipping"),
         ("shipping-benchmarking", "Shipping with benchmarking", "Release", "Shipping"),
-        ("test", "Test", "Release", "Test"),
+        ("test-editor", "Test Editor", "Release", "Test"),
     )
 
     configure_presets: list[dict[str, Any]] = []
@@ -362,7 +362,7 @@ def make_unreal_document() -> dict[str, Any]:
     build_presets: list[dict[str, Any]] = [
         {
             "name": "generate-worktree-code-debug-game",
-            "configurePreset": "debug-game",
+            "configurePreset": "debug-game-editor",
             "targets": [
                 "generate-code",
                 "generate-slate-code",
@@ -370,7 +370,7 @@ def make_unreal_document() -> dict[str, Any]:
         },
         {
             "name": "generate-worktree-code-development",
-            "configurePreset": "development",
+            "configurePreset": "development-editor",
             "targets": [
                 "generate-code",
                 "generate-slate-code",
@@ -390,25 +390,25 @@ def make_unreal_document() -> dict[str, Any]:
     build_presets.append(
         {
             "name": "debug-game-unit-prerequisites",
-            "configurePreset": "debug-game",
+            "configurePreset": "debug-game-editor",
             "targets": ["unreal-unit-tests"],
         }
     )
 
     build_presets.append({
-        "name": "debug-game-tool-tests-build", "configurePreset": "debug-game",
+        "name": "debug-game-tool-tests-build", "configurePreset": "debug-game-editor",
         "targets": ["developer-tools-build"],
     })
 
     packaging_build_presets = (
-        ("development-game", "development", "game"),
-        ("development-player", "development", "IojPlayer"),
-        ("development-cook", "development", "cook"),
-        ("development-cook-incremental", "development", "cook-incremental"),
-        ("development-stage", "development", "stage"),
-        ("development-stage-existing", "development", "stage-existing"),
-        ("development-archive", "development", "archive"),
-        ("development-verify-package", "development", "verify-package"),
+        ("development-game", "development-editor", "game"),
+        ("development-player", "development-editor", "IojPlayer"),
+        ("development-cook", "development-editor", "cook"),
+        ("development-cook-incremental", "development-editor", "cook-incremental"),
+        ("development-stage", "development-editor", "stage"),
+        ("development-stage-existing", "development-editor", "stage-existing"),
+        ("development-archive", "development-editor", "archive"),
+        ("development-verify-package", "development-editor", "verify-package"),
         ("shipping-stage", "shipping", "stage"),
         ("shipping-archive", "shipping", "archive"),
         ("shipping-verify-package", "shipping", "verify-package"),
@@ -432,7 +432,7 @@ def make_unreal_document() -> dict[str, Any]:
             {
                 "name": f"debug-game-{name}",
                 "inherits": "test-base",
-                "configurePreset": "debug-game",
+                "configurePreset": "debug-game-editor",
                 "filter": {"include": {"label": label}, "exclude": {"label": "^developer-tool$"}},
             }
         )
@@ -441,7 +441,7 @@ def make_unreal_document() -> dict[str, Any]:
             {
                 "name": "debug-game-tests",
                 "inherits": "test-base",
-                "configurePreset": "debug-game",
+                "configurePreset": "debug-game-editor",
                 "filter": {
                     "include": {"label": "^all$"},
                     "exclude": {
@@ -452,7 +452,7 @@ def make_unreal_document() -> dict[str, Any]:
             {
                 "name": "debug-game-full-tests",
                 "inherits": "test-base",
-                "configurePreset": "debug-game",
+                "configurePreset": "debug-game-editor",
                 "filter": {"include": {"label": "^(all|developer-tool)$"}},
             },
         ]
@@ -461,7 +461,7 @@ def make_unreal_document() -> dict[str, Any]:
         {
             "name": "debug-game-usfloader-tests",
             "inherits": "test-base",
-            "configurePreset": "debug-game",
+            "configurePreset": "debug-game-editor",
             "filter": {"include": {"label": "^usfloader$"}},
         }
     )
@@ -469,7 +469,7 @@ def make_unreal_document() -> dict[str, Any]:
         {
             "name": "debug-game-all-unreal-tests",
             "inherits": "test-base",
-            "configurePreset": "debug-game",
+            "configurePreset": "debug-game-editor",
             "filter": {"include": {"label": "^unreal-all$"}},
         }
     )
@@ -493,7 +493,7 @@ def make_unreal_document() -> dict[str, Any]:
             {
                 "name": test_name,
                 "steps": [
-                    {"type": "configure", "name": "debug-game"},
+                    {"type": "configure", "name": "debug-game-editor"},
                     {
                         "type": "build",
                         "name": "debug-game-unit-prerequisites",
@@ -507,7 +507,7 @@ def make_unreal_document() -> dict[str, Any]:
             {
                 "name": "debug-game-tests",
                 "steps": [
-                    {"type": "configure", "name": "debug-game"},
+                    {"type": "configure", "name": "debug-game-editor"},
                     {"type": "build", "name": "debug-game-unit-prerequisites"},
                     {"type": "test", "name": "debug-game-tests"},
                 ],
@@ -515,7 +515,7 @@ def make_unreal_document() -> dict[str, Any]:
             {
                 "name": "debug-game-full-tests",
                 "steps": [
-                    {"type": "configure", "name": "debug-game"},
+                    {"type": "configure", "name": "debug-game-editor"},
                     {"type": "build", "name": "debug-game-unit-prerequisites"},
                     {"type": "build", "name": "debug-game-tool-tests-build"},
                     {"type": "test", "name": "debug-game-full-tests"},
@@ -524,8 +524,8 @@ def make_unreal_document() -> dict[str, Any]:
             {
                 "name": "debug-game-usfloader-tests",
                 "steps": [
-                    {"type": "configure", "name": "debug-game"},
-                    {"type": "build", "name": "debug-game"},
+                    {"type": "configure", "name": "debug-game-editor"},
+                    {"type": "build", "name": "debug-game-editor"},
                     {"type": "test", "name": "debug-game-usfloader-tests"},
                 ],
             },
@@ -537,29 +537,29 @@ def make_unreal_document() -> dict[str, Any]:
             {
                 "name": "development-cook",
                 "steps": [
-                    {"type": "configure", "name": "development"},
+                    {"type": "configure", "name": "development-editor"},
                     {"type": "build", "name": "development-cook"},
                 ],
             },
             {
                 "name": "development-cook-incremental",
                 "steps": [
-                    {"type": "configure", "name": "development"},
-                    {"type": "build", "name": "development"},
+                    {"type": "configure", "name": "development-editor"},
+                    {"type": "build", "name": "development-editor"},
                     {"type": "build", "name": "development-cook-incremental"},
                 ],
             },
             {
                 "name": "development-cook-only",
                 "steps": [
-                    {"type": "configure", "name": "development"},
+                    {"type": "configure", "name": "development-editor"},
                     {"type": "build", "name": "development-cook-incremental"},
                 ],
             },
             {
                 "name": "development-editor-cook-and-stage",
                 "steps": [
-                    {"type": "configure", "name": "development"},
+                    {"type": "configure", "name": "development-editor"},
                     {"type": "build", "name": "development-cook-incremental"},
                     {"type": "build", "name": "development-stage-existing"},
                 ],
@@ -567,8 +567,8 @@ def make_unreal_document() -> dict[str, Any]:
             {
                 "name": "development-staged-game",
                 "steps": [
-                    {"type": "configure", "name": "development"},
-                    {"type": "build", "name": "development"},
+                    {"type": "configure", "name": "development-editor"},
+                    {"type": "build", "name": "development-editor"},
                     {"type": "build", "name": "development-player"},
                     {"type": "build", "name": "development-cook-incremental"},
                     {"type": "build", "name": "development-stage-existing"},
@@ -577,7 +577,7 @@ def make_unreal_document() -> dict[str, Any]:
             {
                 "name": "development-package",
                 "steps": [
-                    {"type": "configure", "name": "development"},
+                    {"type": "configure", "name": "development-editor"},
                     {"type": "build", "name": "development-game"},
                     {"type": "build", "name": "development-cook"},
                     {"type": "build", "name": "development-stage"},

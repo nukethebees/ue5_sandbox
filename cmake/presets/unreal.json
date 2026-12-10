@@ -26,8 +26,8 @@
       }
     },
     {
-      "name": "debug",
-      "displayName": "Debug",
+      "name": "debug-editor",
+      "displayName": "Debug Editor",
       "inherits": "unreal",
       "cacheVariables": {
         "CMAKE_BUILD_TYPE": "Debug",
@@ -35,8 +35,8 @@
       }
     },
     {
-      "name": "debug-game",
-      "displayName": "DebugGame",
+      "name": "debug-game-editor",
+      "displayName": "DebugGame Editor",
       "inherits": "unreal",
       "cacheVariables": {
         "CMAKE_BUILD_TYPE": "Debug",
@@ -44,8 +44,8 @@
       }
     },
     {
-      "name": "development",
-      "displayName": "Development",
+      "name": "development-editor",
+      "displayName": "Development Editor",
       "inherits": "unreal",
       "cacheVariables": {
         "CMAKE_BUILD_TYPE": "RelWithDebInfo",
@@ -72,8 +72,8 @@
       }
     },
     {
-      "name": "test",
-      "displayName": "Test",
+      "name": "test-editor",
+      "displayName": "Test Editor",
       "inherits": "unreal",
       "cacheVariables": {
         "CMAKE_BUILD_TYPE": "Release",
@@ -84,7 +84,7 @@
   "buildPresets": [
     {
       "name": "generate-worktree-code-debug-game",
-      "configurePreset": "debug-game",
+      "configurePreset": "debug-game-editor",
       "targets": [
         "generate-code",
         "generate-slate-code"
@@ -92,29 +92,29 @@
     },
     {
       "name": "generate-worktree-code-development",
-      "configurePreset": "development",
+      "configurePreset": "development-editor",
       "targets": [
         "generate-code",
         "generate-slate-code"
       ]
     },
     {
-      "name": "debug",
-      "configurePreset": "debug",
+      "name": "debug-editor",
+      "configurePreset": "debug-editor",
       "targets": [
         "editor"
       ]
     },
     {
-      "name": "debug-game",
-      "configurePreset": "debug-game",
+      "name": "debug-game-editor",
+      "configurePreset": "debug-game-editor",
       "targets": [
         "editor"
       ]
     },
     {
-      "name": "development",
-      "configurePreset": "development",
+      "name": "development-editor",
+      "configurePreset": "development-editor",
       "targets": [
         "editor"
       ]
@@ -134,78 +134,78 @@
       ]
     },
     {
-      "name": "test",
-      "configurePreset": "test",
+      "name": "test-editor",
+      "configurePreset": "test-editor",
       "targets": [
         "editor"
       ]
     },
     {
       "name": "debug-game-unit-prerequisites",
-      "configurePreset": "debug-game",
+      "configurePreset": "debug-game-editor",
       "targets": [
         "unreal-unit-tests"
       ]
     },
     {
       "name": "debug-game-tool-tests-build",
-      "configurePreset": "debug-game",
+      "configurePreset": "debug-game-editor",
       "targets": [
         "developer-tools-build"
       ]
     },
     {
       "name": "development-game",
-      "configurePreset": "development",
+      "configurePreset": "development-editor",
       "targets": [
         "game"
       ]
     },
     {
       "name": "development-player",
-      "configurePreset": "development",
+      "configurePreset": "development-editor",
       "targets": [
         "IojPlayer"
       ]
     },
     {
       "name": "development-cook",
-      "configurePreset": "development",
+      "configurePreset": "development-editor",
       "targets": [
         "cook"
       ]
     },
     {
       "name": "development-cook-incremental",
-      "configurePreset": "development",
+      "configurePreset": "development-editor",
       "targets": [
         "cook-incremental"
       ]
     },
     {
       "name": "development-stage",
-      "configurePreset": "development",
+      "configurePreset": "development-editor",
       "targets": [
         "stage"
       ]
     },
     {
       "name": "development-stage-existing",
-      "configurePreset": "development",
+      "configurePreset": "development-editor",
       "targets": [
         "stage-existing"
       ]
     },
     {
       "name": "development-archive",
-      "configurePreset": "development",
+      "configurePreset": "development-editor",
       "targets": [
         "archive"
       ]
     },
     {
       "name": "development-verify-package",
-      "configurePreset": "development",
+      "configurePreset": "development-editor",
       "targets": [
         "verify-package"
       ]
@@ -243,7 +243,7 @@
     {
       "name": "debug-game-level-tests",
       "inherits": "test-base",
-      "configurePreset": "debug-game",
+      "configurePreset": "debug-game-editor",
       "filter": {
         "include": {
           "label": "^level$"
@@ -256,7 +256,7 @@
     {
       "name": "debug-game-unit-tests",
       "inherits": "test-base",
-      "configurePreset": "debug-game",
+      "configurePreset": "debug-game-editor",
       "filter": {
         "include": {
           "label": "^unit$"
@@ -269,7 +269,7 @@
     {
       "name": "debug-game-tests",
       "inherits": "test-base",
-      "configurePreset": "debug-game",
+      "configurePreset": "debug-game-editor",
       "filter": {
         "include": {
           "label": "^all$"
@@ -282,7 +282,7 @@
     {
       "name": "debug-game-full-tests",
       "inherits": "test-base",
-      "configurePreset": "debug-game",
+      "configurePreset": "debug-game-editor",
       "filter": {
         "include": {
           "label": "^(all|developer-tool)$"
@@ -292,7 +292,7 @@
     {
       "name": "debug-game-usfloader-tests",
       "inherits": "test-base",
-      "configurePreset": "debug-game",
+      "configurePreset": "debug-game-editor",
       "filter": {
         "include": {
           "label": "^usfloader$"
@@ -302,7 +302,7 @@
     {
       "name": "debug-game-all-unreal-tests",
       "inherits": "test-base",
-      "configurePreset": "debug-game",
+      "configurePreset": "debug-game-editor",
       "filter": {
         "include": {
           "label": "^unreal-all$"
@@ -312,41 +312,41 @@
   ],
   "workflowPresets": [
     {
-      "name": "debug",
+      "name": "debug-editor",
       "steps": [
         {
           "type": "configure",
-          "name": "debug"
+          "name": "debug-editor"
         },
         {
           "type": "build",
-          "name": "debug"
+          "name": "debug-editor"
         }
       ]
     },
     {
-      "name": "debug-game",
+      "name": "debug-game-editor",
       "steps": [
         {
           "type": "configure",
-          "name": "debug-game"
+          "name": "debug-game-editor"
         },
         {
           "type": "build",
-          "name": "debug-game"
+          "name": "debug-game-editor"
         }
       ]
     },
     {
-      "name": "development",
+      "name": "development-editor",
       "steps": [
         {
           "type": "configure",
-          "name": "development"
+          "name": "development-editor"
         },
         {
           "type": "build",
-          "name": "development"
+          "name": "development-editor"
         }
       ]
     },
@@ -377,15 +377,15 @@
       ]
     },
     {
-      "name": "test",
+      "name": "test-editor",
       "steps": [
         {
           "type": "configure",
-          "name": "test"
+          "name": "test-editor"
         },
         {
           "type": "build",
-          "name": "test"
+          "name": "test-editor"
         }
       ]
     },
@@ -394,7 +394,7 @@
       "steps": [
         {
           "type": "configure",
-          "name": "debug-game"
+          "name": "debug-game-editor"
         },
         {
           "type": "build",
@@ -411,7 +411,7 @@
       "steps": [
         {
           "type": "configure",
-          "name": "debug-game"
+          "name": "debug-game-editor"
         },
         {
           "type": "build",
@@ -428,7 +428,7 @@
       "steps": [
         {
           "type": "configure",
-          "name": "debug-game"
+          "name": "debug-game-editor"
         },
         {
           "type": "build",
@@ -449,11 +449,11 @@
       "steps": [
         {
           "type": "configure",
-          "name": "debug-game"
+          "name": "debug-game-editor"
         },
         {
           "type": "build",
-          "name": "debug-game"
+          "name": "debug-game-editor"
         },
         {
           "type": "test",
@@ -466,7 +466,7 @@
       "steps": [
         {
           "type": "configure",
-          "name": "development"
+          "name": "development-editor"
         },
         {
           "type": "build",
@@ -479,11 +479,11 @@
       "steps": [
         {
           "type": "configure",
-          "name": "development"
+          "name": "development-editor"
         },
         {
           "type": "build",
-          "name": "development"
+          "name": "development-editor"
         },
         {
           "type": "build",
@@ -496,7 +496,7 @@
       "steps": [
         {
           "type": "configure",
-          "name": "development"
+          "name": "development-editor"
         },
         {
           "type": "build",
@@ -509,7 +509,7 @@
       "steps": [
         {
           "type": "configure",
-          "name": "development"
+          "name": "development-editor"
         },
         {
           "type": "build",
@@ -526,11 +526,11 @@
       "steps": [
         {
           "type": "configure",
-          "name": "development"
+          "name": "development-editor"
         },
         {
           "type": "build",
-          "name": "development"
+          "name": "development-editor"
         },
         {
           "type": "build",
@@ -551,7 +551,7 @@
       "steps": [
         {
           "type": "configure",
-          "name": "development"
+          "name": "development-editor"
         },
         {
           "type": "build",

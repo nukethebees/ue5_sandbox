@@ -480,7 +480,7 @@ pub fn run_starfield_benchmark(root: &Path, args: &GpuOptions) -> Result<()> {
         let settings = crate::unreal::prepare_editor_build(
             root,
             request.build_dir.as_deref(),
-            "development",
+            "development-editor",
             request.skip_build,
         )?;
         if request.editor.as_os_str().is_empty() {
