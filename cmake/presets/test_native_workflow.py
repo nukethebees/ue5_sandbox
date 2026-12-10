@@ -134,9 +134,8 @@ class NativeWorkflowTests(unittest.TestCase):
             self.assertNotIn("-DNDEBUG", commands)
             generated = self.run_cmake("--build", str(build), "--target", "check-generated-native-soa-fixture",
                                        "--", "-t", "commands")
-            self.assertIn("lispb.exe", generated)
-            self.assertIn("check --project", generated)
-            self.assertIn("--target native-soa-fixture", generated)
+            self.assertRegex(generated.replace("\\", "/"),
+                             r'lispb\.exe"?\s+"?[^"\n]*/lispb/project\.lispb"?\s+--check native-soa-fixture\b')
 
     def test_negative_compile_requires_the_expected_diagnostic(self) -> None:
         with tempfile.TemporaryDirectory(prefix="sandbox compile rejection ") as directory:
