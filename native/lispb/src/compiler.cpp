@@ -172,7 +172,6 @@ auto evaluate_entry(sx::Syntax& syntax, Project const& project, ProjectModuleId 
         result.dependencies.push_back(path);
         std::vector<sx::FormId> body;
         std::vector<sx::FormId> export_names;
-        std::vector<std::optional<sx::BindingId>> declarations;
         std::vector<SelectedDeclaration> selected;
         auto select = [&](sx::BindingId id) {
             if (evaluator.binding(id).kind == sx::BindingKind::declaration &&
@@ -210,23 +209,9 @@ auto evaluate_entry(sx::Syntax& syntax, Project const& project, ProjectModuleId 
                 }
             } else {
                 body.push_back(form);
-                if (kind == codegen::FileForm::macro || kind == codegen::FileForm::definition) {
-                    continue;
-                }
-
-                auto head{syntax.head(form)};
-                if (syntax.children(form).size() >= 2 &&
-                    (codegen::try_parse_serialized_top_level_form(head) || head == "type")) {
-                    auto name{parser.identifier(syntax.child(form, 1), "declaration name")};
-                    declarations.push_back(
-                        evaluator.bind(file, name, sx::BindingKind::declaration, form));
-                } else {
-                    declarations.emplace_back();
-                }
             }
         }
         auto forms{sx::expand_forms(syntax, syntax.range(body))};
-        assert(forms.count == declarations.size());
         for (std::size_t index{}; index < forms.count; ++index) {
             auto form{syntax.forms(forms)[index]};
             auto head{syntax.head(form)};
@@ -235,10 +220,7 @@ auto evaluate_entry(sx::Syntax& syntax, Project const& project, ProjectModuleId 
                 parser.fail(form, std::format("unknown top-level LispB declaration '{}'", head));
             }
             auto name{parser.identifier(syntax.child(form, 1), "declaration name")};
-            auto id{declarations[index]
-                        ? *declarations[index]
-                        : evaluator.bind(file, name, sx::BindingKind::declaration, form)};
-            evaluator.set_declaration(id, form);
+            auto id{evaluator.bind(file, name, sx::BindingKind::declaration, form)};
             owners.emplace(id, module);
             select(id);
         }

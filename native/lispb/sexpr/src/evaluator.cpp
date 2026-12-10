@@ -50,11 +50,6 @@ auto Evaluator::bind(SourceFileId file, StringId name, BindingKind kind, FormId 
     import(file, id, form);
     return id;
 }
-void Evaluator::set_declaration(BindingId id, FormId expanded) {
-    auto& definition{definitions_[id.value]};
-    assert(definition.kind == BindingKind::declaration);
-    definition.form = expanded;
-}
 auto Evaluator::resolve(BindingId id) -> ValueId {
     auto& definition{definitions_[id.value]};
     if (definition.state == DefinitionState::resolving) {

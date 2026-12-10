@@ -46,7 +46,6 @@ class Evaluator {
     void import(SourceFileId file, BindingId binding, FormId at);
     auto lookup(SourceFileId file, StringId name) const -> std::optional<BindingId>;
     auto binding(BindingId id) const -> FileBinding const& { return definitions_[id.value]; }
-    void set_declaration(BindingId id, FormId expanded);
     auto resolve(BindingId id) -> ValueId;
     auto expand_target(FormId form) -> FormId;
     auto evaluate(FormId form, EvaluationScope const& scope = {}) -> ValueId;
