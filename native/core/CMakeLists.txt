@@ -57,6 +57,7 @@ target_sources(native-core
     include/ioj/tick_countdown.h
     include/ioj/vector_normalization.h
     src/files.cpp
+    src/paths.cpp
     src/require.cpp
     src/rotator3d.cpp
     src/display_name.cpp

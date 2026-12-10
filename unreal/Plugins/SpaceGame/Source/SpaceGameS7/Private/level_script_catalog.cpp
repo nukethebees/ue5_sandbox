@@ -1,6 +1,9 @@
 #include <SpaceGameS7/level_script_catalog.h>
 
+#include <ioj/paths.h>
+
 #include <SandboxCore/editor_paths.h>
+#include <SandboxCore/PathConversion.h>
 
 #include <Misc/Paths.h>
 
@@ -10,7 +13,7 @@ auto default_level_script_directory() -> FString {
     return editor::level_scripts_directory();
 #else
     return FPaths::ConvertRelativePathToFull(
-        FPaths::Combine(FPaths::ProjectDir(), TEXT("LevelScripts")));
+        to_unreal_path(paths::level_scripts(*FPaths::ProjectDir())));
 #endif
 }
 

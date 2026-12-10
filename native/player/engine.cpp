@@ -1,5 +1,6 @@
 #include "player/engine.h"
 
+#include <ioj/paths.h>
 #include <ioj/settings/game_window_mode.h>
 #include <ioj/settings/launch_display_mode.h>
 #include <ioj/settings/screen_resolution.h>
@@ -15,7 +16,7 @@ namespace ioj {
 auto engine_arguments(std::filesystem::path const& project_directory,
                       LaunchDisplayMode mode,
                       std::filesystem::path const& user_directory) -> std::wstring {
-    auto const project{project_directory / L"Sandbox.uproject"};
+    auto const project{paths::project_file(project_directory)};
     auto arguments{std::format(L"\"{}\" /SpaceGame/Levels/MainMenu -game -windowed -NoGamepad",
                                project.native())};
 

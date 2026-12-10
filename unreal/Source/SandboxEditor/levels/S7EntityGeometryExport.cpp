@@ -3,6 +3,7 @@
 #include <ioj/expected.h>
 #include <ioj/levels/authoring/game_configuration.h>
 #include <ioj/levels/authoring/level_definition_writer.h>
+#include <ioj/paths.h>
 #include <ioj/settings/settings.h>
 #include <ioj/sim/levels/level_validation.h>
 #include <SpaceGame/ships/player/TestSpaceShip.h>
@@ -10,6 +11,7 @@
 #include <SpaceGame/simulation/SpaceGameLevelConfig.h>
 
 #include <SandboxCore/editor_paths.h>
+#include <SandboxCore/PathConversion.h>
 #include <SandboxCoreEngine/strings.h>
 #include <SandboxCoreEngine/TransformConversion.h>
 
@@ -92,7 +94,7 @@ auto extract_launch_points(UStaticMesh const& mesh, FString const& pattern)
 }
 
 auto entity_geometry_path() -> FString {
-    return level_scripts_directory() / TEXT("Settings/entity-geometry.scm");
+    return to_unreal_path(paths::entity_geometry(*level_scripts_directory()));
 }
 
 auto export_entity_geometry(FString const& path) -> S7AuthoringResult<void> {

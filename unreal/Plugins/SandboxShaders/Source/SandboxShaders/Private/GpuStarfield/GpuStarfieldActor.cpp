@@ -1,5 +1,9 @@
 #include "SandboxShaders/GpuStarfield/GpuStarfieldActor.h"
 
+#include <ioj/paths.h>
+
+#include <SandboxCore/PathConversion.h>
+
 #if WITH_EDITOR
 #include <ioj/levels/authoring/definition_reader.h>
 
@@ -14,6 +18,7 @@ DEFINE_LOG_CATEGORY_STATIC(LogGpuStarfieldSettings, Log, All);
 
 namespace ioj {
 AGpuStarfieldActor::AGpuStarfieldActor() {
+    settings_file.FilePath = to_unreal_path(paths::level_defaults(paths::level_scripts({})));
     PrimaryActorTick.bCanEverTick = false;
 
     starfield_component_ = CreateDefaultSubobject<UGpuStarfieldComponent>(TEXT("GpuStarfield"));

@@ -1,5 +1,9 @@
 #include "SpaceGamePresentation/ui/style/SpaceGameUiTheme.h"
 
+#include <ioj/paths.h>
+
+#include <SandboxCore/PathConversion.h>
+
 #include <Brushes/SlateImageBrush.h>
 #include <Interfaces/IPluginManager.h>
 #include <Misc/Paths.h>
@@ -112,9 +116,7 @@ auto icon_path(EGameUiIcon const icon) -> FString {
     auto const root{plugin.IsValid()
                         ? plugin->GetBaseDir()
                         : FPaths::Combine(FPaths::ProjectPluginsDir(), TEXT("SpaceGame"))};
-    return FPaths::Combine(root,
-                           TEXT("Resources/UI/Hive"),
-                           FString::Printf(TEXT("%s.svg"), names[static_cast<std::size_t>(icon)]));
+    return to_unreal_path(paths::ui_icon(*root, names[static_cast<std::size_t>(icon)]));
 }
 
 auto make_icon(EGameUiIcon const icon) -> FSlateBrush {

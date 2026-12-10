@@ -4,6 +4,7 @@
 #include <ioj/constrained_strings.h>
 #include <ioj/enum_traits.h>
 #include <ioj/files.h>
+#include <ioj/paths.h>
 #include <ioj/profiles/profile_id.h>
 #include <ioj/profiles/profile_selection_reader.h>
 #include <ioj/profiles/profile_selection_writer.h>
@@ -168,11 +169,6 @@ auto data_error(s7::AstDiagnostics const& errors) -> std::string {
     auto const& first{errors.front()};
     return std::format("{}: {}", first.node_path, first.message);
 }
-auto profile_path(std::filesystem::path const& root, std::string const& id)
-    -> std::filesystem::path {
-    auto const filename{std::format("{}.bsave", id)};
-    return root / std::filesystem::path{std::u8string{filename.begin(), filename.end()}};
-}
 auto validate_score_enums(ProfileSnapshot const& profile) -> std::expected<void, std::string> {
     auto const count{profile.score_records.size()};
     for (std::size_t index{}; index < count; ++index) {
@@ -277,7 +273,7 @@ auto load_data(std::filesystem::path const& path, std::string_view id = {})
     if (primary && *primary) {
         return primary;
     }
-    auto backup{read_generation<T>(with_suffix(path, ".bak"), id)};
+    auto backup{read_generation<T>(paths::profile_backup(path), id)};
     if (backup && *backup) {
         return backup;
     }
@@ -323,12 +319,12 @@ auto save_data(std::filesystem::path const& path, T const& value, std::string_vi
     std::string original;
     auto current{read_generation<T>(path, id, &original)};
     if (current && *current) {
-        auto backed_up{publish_bytes(with_suffix(path, ".bak"), original)};
+        auto backed_up{publish_bytes(paths::profile_backup(path), original)};
         if (!backed_up) {
             return backed_up;
         }
     } else if (!current) {
-        auto backup{read_generation<T>(with_suffix(path, ".bak"), id)};
+        auto backup{read_generation<T>(paths::profile_backup(path), id)};
         if (!backup || !*backup) {
             return std::unexpected{std::move(current.error())};
         }
@@ -390,7 +386,7 @@ auto ProfileStorage::load(std::string const& id) const
     if (!valid_profile_file_id(id)) {
         return profile_files::failure(root_, "Invalid profile ID");
     }
-    auto path{profile_files::profile_path(root_, id)};
+    auto path{paths::profile(root_, id)};
     auto data{profile_files::load_data<ProfileSnapshot>(path, id)};
     if (!data) {
         return std::unexpected{std::move(data.error())};
@@ -409,10 +405,10 @@ auto ProfileStorage::save(ProfileSnapshot const& profile) const
     if (auto valid{profile_files::validate_score_enums(profile)}; !valid) {
         return profile_files::failure(root_, valid.error());
     }
-    return profile_files::save_data(profile_files::profile_path(root_, id), profile, id);
+    return profile_files::save_data(paths::profile(root_, id), profile, id);
 }
 auto ProfileStorage::selection() const -> std::expected<std::optional<std::string>, std::string> {
-    auto data{profile_files::load_data<ProfileSelection>(root_ / "selection.bsave")};
+    auto data{profile_files::load_data<ProfileSelection>(paths::profile_selection(root_))};
     if (!data) {
         return std::unexpected{std::move(data.error())};
     }
@@ -426,7 +422,8 @@ auto ProfileStorage::select(std::string const& id) const -> std::expected<void, 
         return profile_files::failure(root_, "Invalid profile ID");
     }
     return profile_files::save_data(
-        root_ / "selection.bsave", ProfileSelection{.active_profile_id = NonEmptyString::make(id)});
+        paths::profile_selection(root_),
+        ProfileSelection{.active_profile_id = NonEmptyString::make(id)});
 }
 auto ProfileStorage::create_and_select(ProfileSnapshot const& profile) const
     -> std::expected<void, std::string> {
@@ -436,7 +433,7 @@ auto ProfileStorage::create_and_select(ProfileSnapshot const& profile) const
     auto const& id{profile.metadata.profile_id.ref()};
     auto selected{select(id)};
     if (!selected) {
-        auto path{profile_files::profile_path(root_, id)};
+        auto path{paths::profile(root_, id)};
         std::error_code ec;
         std::filesystem::remove(path, ec);
         if (ec) {

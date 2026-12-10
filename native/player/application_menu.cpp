@@ -13,6 +13,7 @@
 #include <ioj/levels/launch_options.h>
 #include <ioj/menu/menu_destination.h>
 #include <ioj/menu/player_menu.h>
+#include <ioj/paths.h>
 #include <ioj/presentation/level_catalog.h>
 #include <ioj/settings/game_settings_edit_state.h>
 #include <ioj/settings/player_settings.h>
@@ -357,7 +358,7 @@ void Application::publish_catalog() {
     auto const& scripts_directory{scripts_directory_};
     available_levels_.clear();
     auto initial{std::move(initial_catalog_)};
-    auto const catalog_path{scripts_directory / "catalog.scm"};
+    auto const catalog_path{paths::catalog(scripts_directory)};
     auto loaded{initial ? std::move(*initial)
                         : levels::authoring::DefinitionReader{}.read_root_file(catalog_path)};
     auto const directory{path_to_utf8(scripts_directory)};

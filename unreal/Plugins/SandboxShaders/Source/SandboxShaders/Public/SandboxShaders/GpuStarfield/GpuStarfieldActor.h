@@ -27,7 +27,7 @@ class SANDBOXSHADERS_API AGpuStarfieldActor : public AActor {
 #endif
 
     UPROPERTY(EditAnywhere, Category = "GPU Starfield", meta = (FilePathFilter = "scm"))
-    FFilePath settings_file{TEXT("LevelScripts/Settings/level-defaults.scm")};
+    FFilePath settings_file;
 
     UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "GPU Starfield")
     FGpuStarfieldColours colours;

@@ -5,6 +5,7 @@
 #include <ioj/files.h>
 #include <ioj/levels/authoring/definition_reader.h>
 #include <ioj/levels/diagnostics.h>
+#include <ioj/paths.h>
 #include <ioj/s7/writer.h>
 #include <ioj/settings/application_settings.h>
 #include <ioj/settings/application_settings_reader.h> // IWYU pragma: keep
@@ -69,13 +70,13 @@ auto read_preferences(DefinitionReader const& reader,
 auto read_entity_definitions(std::filesystem::path const& script_root)
     -> std::expected<settings::EntityDefinitions, std::string> {
     return read_config<settings::EntityDefinitions>(DefinitionReader{script_root},
-                                                    script_root / "Settings/entity-definitions.scm",
+                                                    paths::entity_definitions(script_root),
                                                     "shared-entity-definitions");
 }
 
 auto read_application_settings(std::filesystem::path const& script_root)
     -> ApplicationSettingsResult {
-    auto const path{script_root / "Settings/application.scm"};
+    auto const path{paths::application_settings(script_root)};
     auto settings{
         read_config<ApplicationSettings>(DefinitionReader{script_root}, path, "app-settings")};
     if (settings && settings->observer.speed_step.get() > settings->observer.max_speed.get()) {
@@ -90,7 +91,7 @@ auto read_user_settings(std::filesystem::path const& script_root,
                         std::filesystem::path const& personal_file,
                         ScreenResolution desktop) -> UserSettingsResult {
     DefinitionReader const reader{script_root};
-    auto defaults{read_preferences(reader, script_root / "Settings/user-defaults.scm", desktop)};
+    auto defaults{read_preferences(reader, paths::user_defaults(script_root), desktop)};
     if (!defaults) {
         return err<UserSettingsResult>(std::move(defaults.error()));
     }

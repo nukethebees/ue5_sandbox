@@ -10,6 +10,7 @@
 #include <ioj/levels/authoring/identifiers.h>
 #include <ioj/levels/authoring/level_definition_writer.h>
 #include <ioj/levels/authoring/level_parser.h>
+#include <ioj/paths.h>
 #include <ioj/s7/interpreter_options.h>
 #include <SpaceGame/defences/turrets/TestStaticTurretsProxy.h>
 #include <SpaceGame/ships/capital/TestCapitalShipProxy.h>
@@ -19,6 +20,7 @@
 #include <SpaceGame/simulation/SpaceGameLevelConfig.h>
 
 #include <SandboxCore/editor_paths.h>
+#include <SandboxCore/PathConversion.h>
 #include <SandboxCoreEngine/strings.h>
 
 #include <Editor.h>
@@ -98,7 +100,7 @@ auto s7_editor_config_path(AS7LevelAuthoringDocument const& document) -> FString
     if (document.source_path.IsEmpty()) {
         return {};
     }
-    return FPaths::Combine(FPaths::GetPath(s7_level_path(document)), TEXT("editor-config.scm"));
+    return to_unreal_path(paths::editor_config(*FPaths::GetPath(s7_level_path(document))));
 }
 
 namespace {
@@ -182,7 +184,7 @@ auto set_copy_identity(FString const& root, FString const& old_root, FString con
     auto& files{IFileManager::Get()};
     auto const directory{FPaths::GetPath(root)};
     auto const name{FPaths::GetBaseFilename(root)};
-    auto const config{directory / TEXT("editor-config.scm")};
+    auto const config{to_unreal_path(paths::editor_config(*directory))};
     auto const reader{levels::authoring::DefinitionReader::for_level(*root)};
     if (files.FileExists(*config)) {
         auto ast{reader.read_script_file(*config, "scene")};
@@ -662,10 +664,9 @@ auto set_up_s7_level(ULevel& level, LevelSetup operation, FString source_path)
     }
 
     auto const map_name{FPackageName::GetShortName(level.GetOutermost()->GetName())};
-    auto const root{
-        source_path.IsEmpty()
-            ? FPaths::Combine(level_scripts_directory(), map_name, map_name + TEXT(".scm"))
-            : FPaths::ConvertRelativePathToFull(source_path)};
+    auto const root{source_path.IsEmpty()
+                        ? to_unreal_path(paths::level_script(*level_scripts_directory(), *map_name))
+                        : FPaths::ConvertRelativePathToFull(source_path)};
     FString relative{root};
     auto const repository{repository_directory()};
     if (!FPaths::IsUnderDirectory(root, repository) ||
@@ -684,7 +685,7 @@ auto set_up_s7_level(ULevel& level, LevelSetup operation, FString source_path)
         return ioj::err<Result>(TEXT("Choose a level script stored as <level>/<level>.scm."));
     }
 
-    auto const baseline_path{FPaths::Combine(directory, TEXT("editor-config.scm"))};
+    auto const baseline_path{to_unreal_path(paths::editor_config(*directory))};
     auto const baseline_existed{IFileManager::Get().FileExists(*baseline_path)};
     if (operation == LevelSetup::Link) {
         auto definition{
@@ -715,7 +716,7 @@ auto set_up_s7_level(ULevel& level, LevelSetup operation, FString source_path)
         }
 
         auto const source{to_fstring(levels::authoring::emit_editable_level_source(
-            to_string(FPaths::GetBaseFilename(root) / TEXT("editor-config.scm"))))};
+            to_string(to_unreal_path(paths::editor_config(*FPaths::GetBaseFilename(root))))))};
         if (!FFileHelper::SaveStringToFile(source,
                                            *root,
                                            FFileHelper::EEncodingOptions::ForceUTF8WithoutBOM,

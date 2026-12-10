@@ -9,10 +9,12 @@
 #include "SandboxEditor/logging/SandboxEditorLogCategories.h"
 #include "SandboxGameShared/utilities/macros/null_checks.hpp"
 #include <ioj/levels/launch_options.h>
+#include <ioj/paths.h>
 #include <SpaceGame/simulation/LevelCollisionHost.h>
 #include <SpaceGame/simulation/SpaceGameLevelConfig.h>
 
 #include <SandboxCore/editor_paths.h>
+#include <SandboxCore/PathConversion.h>
 
 #include "Containers/UnrealString.h"
 #include "Editor.h"
@@ -111,7 +113,7 @@ auto launch_staged_level(FString const& level,
                          bool exit_when_ready,
                          levels::ObserverCameraPose const* view) -> S7AuthoringResult<FProcHandle> {
     FString executable;
-    auto const marker{FPaths::ProjectSavedDir() / TEXT("IojPlayer.path")};
+    auto const marker{to_unreal_path(paths::staged_player_marker(*FPaths::ProjectSavedDir()))};
     FFileHelper::LoadFileToString(executable, *marker);
     executable.TrimStartAndEndInline();
     if (!FPaths::FileExists(executable)) {
