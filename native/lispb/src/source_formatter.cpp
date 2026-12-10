@@ -84,7 +84,7 @@ auto configuration() -> Config {
             auto const value{doc.syntax.text(*id)};
             auto const [end,
                         error]{std::from_chars(value.data(), value.data() + value.size(), result)};
-            if (doc.syntax.kind(*id) != sx::TokenKind::atom || error != std::errc{} ||
+            if (doc.syntax.kind(*id) != lispb::TokenKind::atom || error != std::errc{} ||
                 end != value.data() + value.size() || result == 0) {
                 parser.fail(*id, "expected a positive integer");
             }
@@ -265,7 +265,7 @@ class Printer {
         for (auto child : children) {
             auto const child_span{syntax_.span(child)};
             auto const first{cursor == span.offset + 1U};
-            auto const label{syntax_.kind(child) == sx::TokenKind::keyword};
+            auto const label{syntax_.kind(child) == lispb::TokenKind::attribute};
             trivia(source_.substr(cursor, child_span.offset - cursor), indent + config_.indent);
             if (!first && !at_start()) {
                 if ((import_list && child != children[1]) ||

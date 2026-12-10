@@ -2,7 +2,9 @@
 #include <codegen/sexpr/indices.h>
 #include <lispb/indices.h>
 #include <lispb/signed_magnitude.h>
+#include <lispb/value_id.h>
 
+#include <array>
 #include <map>
 #include <optional>
 #include <span>
@@ -10,10 +12,6 @@
 #include <vector>
 
 namespace lispb::codegen::sexpr {
-class Evaluator;
-using ValueId = Index<Evaluator>;
-enum class ValueKind : std::uint8_t { integer, single, floating, boolean, string, syntax };
-
 struct Binding {
     StringId name;
     ValueId value;
@@ -50,8 +48,10 @@ class Evaluator {
     auto embedded_value(FormId form) const -> std::optional<ValueId>;
     auto evaluate(FormId form, EvaluationScope const& scope = {}) -> ValueId;
     auto syntax_value(FormId form) -> ValueId;
-    auto kind(ValueId id) const -> ValueKind { return kinds_[id.value]; }
-    auto origin(ValueId id) const -> FormId { return origins_[id.value]; }
+    auto kind(ValueId id) const -> ValueKind { return id.kind(); }
+    auto origin(ValueId id) const -> FormId {
+        return origins_[static_cast<std::size_t>(id.kind())][id.index()];
+    }
     auto integer(ValueId id) const -> SignedMagnitude;
     auto is_floating(ValueId id) const -> bool {
         return kind(id) == ValueKind::single || kind(id) == ValueKind::floating;
@@ -74,9 +74,7 @@ class Evaluator {
     std::map<TokenId, ValueId> embedded_;
     std::vector<FileBinding> definitions_;
     std::vector<std::map<StringId, BindingId>> scopes_;
-    std::vector<ValueKind> kinds_;
-    std::vector<FormId> origins_;
-    std::vector<std::size_t> indices_;
+    std::array<std::vector<FormId>, static_cast<std::size_t>(ValueKind::syntax) + 1> origins_;
     std::vector<SignedMagnitude> integers_;
     std::vector<float> singles_;
     std::vector<double> floats_;

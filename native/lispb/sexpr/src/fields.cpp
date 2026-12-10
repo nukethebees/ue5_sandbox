@@ -4,8 +4,8 @@
 #include <codegen/sexpr/parser.h>
 #include <codegen/sexpr/source_span.h>
 #include <codegen/sexpr/syntax.h>
-#include <codegen/sexpr/token_kind.h>
 #include <lispb/strings.h>
+#include <lispb/token_kind.h>
 
 #include <algorithm>
 #include <cstddef>
@@ -39,9 +39,9 @@ Fields::Fields(Parser const& parser,
     auto const count{syntax_.children(form).size()};
     for (std::size_t index{positionals + 1}; index < count;) {
         auto const child{syntax_.children(form)[index]};
-        if (syntax_.kind(child) == TokenKind::keyword) {
+        if (syntax_.kind(child) == TokenKind::attribute) {
             if (index + 1 >= count ||
-                syntax_.kind(syntax_.children(form)[index + 1]) == TokenKind::keyword) {
+                syntax_.kind(syntax_.children(form)[index + 1]) == TokenKind::attribute) {
                 parser_.fail(syntax_.token_span(child),
                              std::format("property ':{}' requires a value", syntax_.text(child)));
             }

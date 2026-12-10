@@ -19,9 +19,9 @@ void Evaluator::clear() {
     embedded_.clear();
     definitions_.clear();
     scopes_.clear();
-    kinds_.clear();
-    origins_.clear();
-    indices_.clear();
+    for (auto& origins : origins_) {
+        origins.clear();
+    }
     integers_.clear();
     singles_.clear();
     floats_.clear();
@@ -71,38 +71,37 @@ void Evaluator::fail(FormId form, std::string_view message) const {
     Parser{syntax_}.fail(syntax_.span(form), message);
 }
 auto Evaluator::append(ValueKind kind, FormId origin, std::size_t index) -> ValueId {
-    ValueId id{static_cast<std::uint32_t>(kinds_.size())};
-    kinds_.push_back(kind);
-    origins_.push_back(origin);
-    indices_.push_back(index);
-    return id;
+    auto& origins{origins_[static_cast<std::size_t>(kind)]};
+    assert(origins.size() == index);
+    origins.push_back(origin);
+    return ValueId{static_cast<std::uint32_t>(index), kind};
 }
 auto Evaluator::integer(ValueId id) const -> SignedMagnitude {
     assert(kind(id) == ValueKind::integer);
-    return integers_[indices_[id.value]];
+    return integers_[id.index()];
 }
 auto Evaluator::single(ValueId id) const -> float {
     assert(kind(id) == ValueKind::single);
-    return singles_[indices_[id.value]];
+    return singles_[id.index()];
 }
 auto Evaluator::floating(ValueId id) const -> double {
     if (kind(id) == ValueKind::single) {
         return single(id);
     }
     assert(kind(id) == ValueKind::floating);
-    return floats_[indices_[id.value]];
+    return floats_[id.index()];
 }
 auto Evaluator::boolean(ValueId id) const -> bool {
     assert(kind(id) == ValueKind::boolean);
-    return booleans_[indices_[id.value]] != 0;
+    return booleans_[id.index()] != 0;
 }
 auto Evaluator::string(ValueId id) const -> StringId {
     assert(kind(id) == ValueKind::string);
-    return strings_[indices_[id.value]];
+    return strings_[id.index()];
 }
 auto Evaluator::quoted(ValueId id) const -> FormId {
     assert(kind(id) == ValueKind::syntax);
-    return forms_[indices_[id.value]];
+    return forms_[id.index()];
 }
 auto Evaluator::integer(FormId form, std::string_view purpose) -> SignedMagnitude {
     auto id = evaluate(form);

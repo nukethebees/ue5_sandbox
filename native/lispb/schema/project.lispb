@@ -6,9 +6,7 @@
   (enum PathBase std::uint8_t
     :native-api true
     :helpers (to-serialized-string try-parse-serialized)
-    (serialized-values
-      (project "project-path")
-      (build "build-path"))
+    (serialized-values (project "project-path") (build "build-path"))
     (projections (cpp))))
 
 (schema project_property
@@ -46,4 +44,37 @@
     (value soa :groups (aggregate))
     (value facade)
     (value tagged_union :groups (aggregate))
+    (projections (cpp))))
+
+(schema evaluation_value
+  :header "value_id.h"
+  :namespace lispb
+  (enum ValueKind std::uint8_t
+    :bit-width 3
+    (value integer)
+    (value single)
+    (value floating)
+    (value boolean)
+    (value string)
+    (value syntax)
+    (projections (cpp)))
+  (record ValueId
+    :layout packed
+    :bits 64
+    (member index std::uint32_t)
+    (member kind @ValueKind)
+    (projections (cpp :storage std::uint64_t))))
+
+(schema lexical_token_kind
+  :header "token_kind.h"
+  :namespace lispb
+  (enum TokenKind std::uint8_t
+    (value atom)
+    (value attribute)
+    (value string)
+    (value raw_literal)
+    (value left_parenthesis)
+    (value right_parenthesis)
+    (value prefix)
+    (value end)
     (projections (cpp))))

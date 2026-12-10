@@ -1,7 +1,5 @@
 #include <material_gen/MaterialFrontend.h>
 
-#include <material_gen/material_type_rules.h>
-
 #include <codegen/sexpr/evaluator.h>
 #include <codegen/sexpr/indices.h>
 #include <codegen/sexpr/reader.h>
@@ -9,16 +7,17 @@
 #include <codegen/sexpr/source_span.h>
 #include <codegen/sexpr/sources.h>
 #include <codegen/sexpr/syntax.h>
-#include <codegen/sexpr/token_kind.h>
 #include <lispb/diagnostic_severity.h>
 #include <lispb/diagnostics.h>
 #include <lispb/indices.h>
 #include <lispb/project_loader.h>
 #include <lispb/strings.h>
+#include <lispb/token_kind.h>
 #include <material_gen/BlendMode.h>
 #include <material_gen/CustomInputs.h>
 #include <material_gen/Diagnostic.h>
 #include <material_gen/Indices.h>
+#include <material_gen/material_type_rules.h>
 #include <material_gen/MaterialClause.h>
 #include <material_gen/MaterialDomain.h>
 #include <material_gen/MaterialIR.h>
@@ -61,13 +60,13 @@ namespace {
 
 using lispb::codegen::sexpr::FormId;
 using ParserSourceSpan = lispb::codegen::sexpr::SourceSpan;
-using lispb::codegen::sexpr::TokenKind;
+using lispb::TokenKind;
 
 auto evaluated_index(lispb::codegen::sexpr::Syntax& syntax, FormId form)
     -> std::optional<std::uint64_t> {
     auto& evaluator{syntax.evaluator()};
     auto const id{evaluator.evaluate(form)};
-    if (evaluator.kind(id) != lispb::codegen::sexpr::ValueKind::integer) {
+    if (evaluator.kind(id) != lispb::ValueKind::integer) {
         return std::nullopt;
     }
     auto const value{evaluator.integer(id)};
@@ -88,7 +87,7 @@ auto evaluated_number(lispb::codegen::sexpr::Syntax& syntax, FormId form) -> std
 auto parse_number(lispb::codegen::sexpr::Syntax& syntax, FormId form) -> std::optional<double> {
     auto& evaluator{syntax.evaluator()};
     if (auto const value{evaluator.embedded_value(form)}) {
-        using lispb::codegen::sexpr::ValueKind;
+        using lispb::ValueKind;
         if (evaluator.is_floating(*value)) {
             return evaluator.floating(*value);
         }
@@ -460,7 +459,7 @@ class Analyzer {
             }
             parameter_texture = *resolved;
             if (syntax_.children(form).size() == 6) {
-                if (syntax_.kind(syntax_.children(form)[4]) != TokenKind::keyword ||
+                if (syntax_.kind(syntax_.children(form)[4]) != TokenKind::attribute ||
                     syntax_.text(syntax_.children(form)[4]) != "sampler") {
                     fail(syntax_.token_span(syntax_.children(form)[4]),
                          "texture parameter supports only the :sampler option");
@@ -554,7 +553,7 @@ class Analyzer {
     auto evaluated_expression(FormId form) -> std::optional<NodeHandle> {
         auto& evaluator{syntax_.evaluator()};
         auto const id{evaluator.evaluate(form)};
-        using lispb::codegen::sexpr::ValueKind;
+        using lispb::ValueKind;
         switch (evaluator.kind(id)) {
             case ValueKind::syntax:
                 return expression(evaluator.quoted(id));
@@ -1181,7 +1180,7 @@ class Analyzer {
 
         std::size_t index{3};
         if (index < syntax_.children(form).size() &&
-            syntax_.kind(syntax_.children(form)[index]) == TokenKind::keyword) {
+            syntax_.kind(syntax_.children(form)[index]) == TokenKind::attribute) {
             if (syntax_.text(syntax_.children(form)[index]) != "description" ||
                 index + 1 >= syntax_.children(form).size() ||
                 syntax_.kind(syntax_.children(form)[index + 1]) != TokenKind::string) {

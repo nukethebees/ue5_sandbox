@@ -5,9 +5,9 @@
 #include <codegen/sexpr/source_error.h>
 #include <codegen/sexpr/source_span.h>
 #include <codegen/sexpr/sources.h>
-#include <codegen/sexpr/token_kind.h>
 #include <lispb/indices.h>
 #include <lispb/strings.h>
+#include <lispb/token_kind.h>
 
 #include <cassert>
 #include <cstddef>
@@ -34,8 +34,8 @@ auto Syntax::text_id(TokenId const id) const -> StringId {
 }
 auto Syntax::identifier(TokenId const id) const -> StringId {
     auto const token_kind{kind(id)};
-    return token_kind == TokenKind::atom || token_kind == TokenKind::keyword ? text_id(id)
-                                                                             : StringId{};
+    return token_kind == TokenKind::atom || token_kind == TokenKind::attribute ? text_id(id)
+                                                                               : StringId{};
 }
 auto Syntax::text(TokenId const id) const -> std::string_view {
     return strings_->view(text_id(id));

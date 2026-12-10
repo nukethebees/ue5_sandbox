@@ -40,9 +40,9 @@
 #include <codegen/sexpr/source_error.h>
 #include <codegen/sexpr/sources.h>
 #include <codegen/sexpr/syntax.h>
-#include <codegen/sexpr/token_kind.h>
 #include <lispb/indices.h>
 #include <lispb/strings.h>
+#include <lispb/token_kind.h>
 
 #include <algorithm>
 #include <cmath>
@@ -79,7 +79,7 @@ auto parse_keyword(sexpr::Parser const& parser,
 }
 
 auto is_auto_width(sexpr::Syntax const& syntax, FormId const form) -> bool {
-    return syntax.kind(form) == sexpr::TokenKind::atom && syntax.text(form) == "auto";
+    return syntax.kind(form) == lispb::TokenKind::atom && syntax.text(form) == "auto";
 }
 
 auto bounded_integer(sexpr::Parser const& parser,
@@ -207,7 +207,7 @@ auto SchemaParser::cpp_lines_or(sexpr::Fields const& fields, SchemaProperty cons
         return {};
     }
 
-    if (syntax_.kind(*value) != sexpr::TokenKind::raw_literal) {
+    if (syntax_.kind(*value) != lispb::TokenKind::raw_literal) {
         return text_id_list(*value, name);
     }
 
@@ -284,7 +284,7 @@ auto SchemaParser::parse_initializer(Declarations& declarations,
         column.push_back(value);
         return SchemaInitializer{kind, index, syntax_.span(*form)};
     };
-    if (syntax_.kind(*form) == sexpr::TokenKind::raw_literal) {
+    if (syntax_.kind(*form) == lispb::TokenKind::raw_literal) {
         auto const tag{key == P::s7_default ? "s7" : "cpp"};
         if (syntax_.tag(*form) != tag) {
             parser_.fail(*form, std::format("expected a #{} initializer", tag));
@@ -293,19 +293,19 @@ auto SchemaParser::parse_initializer(Declarations& declarations,
     }
     auto const id{evaluator_.evaluate(*form)};
     switch (evaluator_.kind(id)) {
-        case sexpr::ValueKind::integer:
+        case lispb::ValueKind::integer:
             return add(InitializerKind::integer, values.integers, evaluator_.integer(id));
-        case sexpr::ValueKind::single:
+        case lispb::ValueKind::single:
             return add(InitializerKind::single, values.singles, evaluator_.single(id));
-        case sexpr::ValueKind::floating:
+        case lispb::ValueKind::floating:
             return add(InitializerKind::floating, values.floats, evaluator_.floating(id));
-        case sexpr::ValueKind::string:
+        case lispb::ValueKind::string:
             return add(InitializerKind::string, values.texts, evaluator_.string(id));
-        case sexpr::ValueKind::boolean:
+        case lispb::ValueKind::boolean:
             return SchemaInitializer{InitializerKind::boolean,
                                      static_cast<std::uint32_t>(evaluator_.boolean(id)),
                                      syntax_.span(*form)};
-        case sexpr::ValueKind::syntax:
+        case lispb::ValueKind::syntax:
             parser_.fail(*form, "expected a scalar initializer or #cpp expression");
     }
     std::unreachable();
@@ -650,7 +650,7 @@ auto SchemaParser::parse_enum(Declarations& declarations,
                               std::vector<EnumeratorId> values) -> DeclarationHandle {
     auto const has_underlying_type{syntax_.children(form).size() > 2 &&
                                    syntax_.kind(syntax_.children(form)[2]) !=
-                                       lispb::codegen::sexpr::TokenKind::keyword &&
+                                       lispb::TokenKind::attribute &&
                                    (!syntax_.is_list(syntax_.children(form)[2]) ||
                                     syntax_.head(syntax_.children(form)[2]) == "type-ref")};
     Fields const fields{parser_, form, syntax_.head(form), has_underlying_type ? 2U : 1U};
@@ -1134,7 +1134,7 @@ auto SchemaParser::parse_record_member(Declarations& declarations, sexpr::FormId
         if (evaluator_.is_floating(id)) {
             return {.kind = BoundKind::floating, .floating = evaluator_.floating(id)};
         }
-        if (evaluator_.kind(id) != sexpr::ValueKind::integer) {
+        if (evaluator_.kind(id) != lispb::ValueKind::integer) {
             parser_.fail(*operand, "expected a numeric bound");
         }
         auto const integer{evaluator_.integer(id)};
@@ -1364,7 +1364,7 @@ auto SchemaParser::parse_tagged_union(Declarations& declarations, FormId const f
 
         auto const forms{syntax_.children(declaration)};
         auto const has_payload{forms.size() > 2 &&
-                               syntax_.kind(forms[2]) != sexpr::TokenKind::keyword};
+                               syntax_.kind(forms[2]) != lispb::TokenKind::attribute};
         Fields const alternative{parser_, declaration, "case", has_payload ? 2U : 1U};
         auto const value{parse_enumerator(declarations, alternative)};
         values.push_back(value);
@@ -1582,7 +1582,7 @@ auto SchemaParser::parse_fixed_point(Declarations& declarations, sexpr::FormId c
             if (evaluator_.is_floating(id)) {
                 return evaluator_.floating(id);
             }
-            if (evaluator_.kind(id) != sexpr::ValueKind::integer) {
+            if (evaluator_.kind(id) != lispb::ValueKind::integer) {
                 parser_.fail(operand, "expected a numeric fixed-point bound");
             }
             auto const integer{evaluator_.integer(id)};

@@ -8,10 +8,10 @@
 #include <codegen/sexpr/source_error.h>
 #include <codegen/sexpr/sources.h>
 #include <codegen/sexpr/syntax.h>
-#include <codegen/sexpr/token_kind.h>
 #include <codegen/sexpr/token_range.h>
 #include <lispb/diagnostics.h>
 #include <lispb/strings.h>
+#include <lispb/token_kind.h>
 
 #include <gtest/gtest.h>
 

@@ -6,11 +6,11 @@
 #include <codegen/sexpr/source_span.h>
 #include <codegen/sexpr/sources.h>
 #include <codegen/sexpr/syntax.h>
-#include <codegen/sexpr/token_kind.h>
 #include <codegen/sexpr/token_range.h>
 #include <lispb/diagnostics.h>
 #include <lispb/indices.h>
 #include <lispb/strings.h>
+#include <lispb/token_kind.h>
 
 #include <cctype>
 #include <cstdint>
@@ -65,7 +65,7 @@ class Lexer {
                 lex_string();
             } else if (peek() == ':' && peek_next() != ':') {
                 ++index_;
-                lex_atom(TokenKind::keyword, begin);
+                lex_atom(TokenKind::attribute, begin);
             } else {
                 lex_atom(TokenKind::atom, begin);
             }

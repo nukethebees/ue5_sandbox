@@ -9,10 +9,10 @@
 namespace lispb::codegen {
 namespace {
 
+using lispb::TokenKind;
 using lispb::codegen::sexpr::FormId;
 using lispb::codegen::sexpr::HandleRange;
 using lispb::codegen::sexpr::Syntax;
-using lispb::codegen::sexpr::TokenKind;
 
 void format_form(Syntax const& syntax,
                  FormId const form,
@@ -28,7 +28,7 @@ void format_form(Syntax const& syntax,
             output += '}';
             output += syntax.tag(token);
             output += '#';
-        } else if (syntax.kind(token) == TokenKind::keyword) {
+        } else if (syntax.kind(token) == TokenKind::attribute) {
             output += ':';
             output += syntax.text(token);
         } else if (syntax.kind(token) == TokenKind::string) {
@@ -48,9 +48,9 @@ void format_form(Syntax const& syntax,
         auto const child{syntax.children(form)[index]};
         if (index != 0) {
             auto const previous{syntax.children(form)[index - 1]};
-            if (syntax.kind(previous) != TokenKind::keyword &&
+            if (syntax.kind(previous) != TokenKind::attribute &&
                 (syntax.is_list(child) || syntax.is_list(previous) ||
-                 syntax.kind(child) == TokenKind::keyword)) {
+                 syntax.kind(child) == TokenKind::attribute)) {
                 output += '\n';
                 output.append(indent + 2, ' ');
             } else {

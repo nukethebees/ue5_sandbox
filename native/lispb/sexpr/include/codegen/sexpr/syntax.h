@@ -4,8 +4,8 @@
 #include <codegen/sexpr/handle_range.h>
 #include <codegen/sexpr/indices.h>
 #include <codegen/sexpr/source_span.h>
-#include <codegen/sexpr/token_kind.h>
 #include <lispb/indices.h>
+#include <lispb/token_kind.h>
 
 #include <cstddef>
 #include <cstdint>

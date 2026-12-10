@@ -5,7 +5,6 @@
 #include <codegen/sexpr/source_span.h>
 #include <codegen/sexpr/sources.h>
 #include <codegen/sexpr/syntax.h>
-#include <codegen/sexpr/token_kind.h>
 #include <kernel_codegen/aliasing.h>
 #include <kernel_codegen/binary_operator.h>
 #include <kernel_codegen/constant_kind.h>
@@ -22,6 +21,7 @@
 #include <lispb/diagnostics.h>
 #include <lispb/indices.h>
 #include <lispb/strings.h>
+#include <lispb/token_kind.h>
 
 #include <algorithm>
 #include <cctype>
@@ -45,9 +45,9 @@
 namespace kernel_codegen::detail {
 namespace {
 
+using lispb::TokenKind;
 using lispb::codegen::sexpr::FormId;
 using lispb::codegen::sexpr::SourceSpan;
-using lispb::codegen::sexpr::TokenKind;
 
 #ifdef IOJ_NATIVE_POLICY_ACTIVE
 #pragma clang diagnostic push
@@ -236,7 +236,7 @@ class Parser {
         auto& expressions{document_.expressions};
         auto& evaluator{syntax_.evaluator()};
         if (auto const value{evaluator.embedded_value(form)}) {
-            using lispb::codegen::sexpr::ValueKind;
+            using lispb::ValueKind;
             if (evaluator.kind(*value) == ValueKind::integer) {
                 return expressions.literal(evaluator.integer(*value), syntax_.span(form));
             }
@@ -320,7 +320,7 @@ class Parser {
         std::vector<bool> used_operands(document_.operations.operands(operation).size());
         auto& evaluator{syntax_.evaluator()};
         auto const id{evaluator.evaluate(form)};
-        using lispb::codegen::sexpr::ValueKind;
+        using lispb::ValueKind;
         auto& expression{document_.operations.expression(operation)};
         switch (evaluator.kind(id)) {
             case ValueKind::syntax:

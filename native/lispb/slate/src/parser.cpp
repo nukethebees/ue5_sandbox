@@ -7,10 +7,10 @@
 #include <codegen/sexpr/source_span.h>
 #include <codegen/sexpr/sources.h>
 #include <codegen/sexpr/syntax.h>
-#include <codegen/sexpr/token_kind.h>
 #include <lispb/diagnostics.h>
 #include <lispb/indices.h>
 #include <lispb/strings.h>
+#include <lispb/token_kind.h>
 #include <slate_codegen/alignment.h>
 #include <slate_codegen/alignment_kind.h>
 #include <slate_codegen/box_orientation.h>
@@ -40,11 +40,11 @@ namespace slate_codegen::detail {
 namespace {
 
 using lispb::StringId;
+using lispb::TokenKind;
 using lispb::codegen::sexpr::FormId;
 using lispb::codegen::sexpr::HandleRange;
 using lispb::codegen::sexpr::SourceSpan;
 using lispb::codegen::sexpr::Syntax;
-using lispb::codegen::sexpr::TokenKind;
 
 auto is_identifier(std::string_view const text) -> bool {
     if (text.empty() ||
@@ -341,7 +341,7 @@ class Parser {
 
     auto float_property(FormId form) -> float {
         auto const id{evaluator_.evaluate(form)};
-        if (evaluator_.kind(id) == lispb::codegen::sexpr::ValueKind::integer) {
+        if (evaluator_.kind(id) == lispb::ValueKind::integer) {
             auto const integer{evaluator_.integer(id)};
             auto const magnitude{static_cast<float>(integer.magnitude)};
             return integer.negative ? -magnitude : magnitude;
@@ -357,7 +357,7 @@ class Parser {
     }
     auto evaluated_value(FormId form) -> ValueId {
         auto const id{evaluator_.evaluate(form)};
-        using Kind = lispb::codegen::sexpr::ValueKind;
+        using Kind = lispb::ValueKind;
         auto& values{document_.values};
         switch (evaluator_.kind(id)) {
             case Kind::boolean:
@@ -612,7 +612,7 @@ class Parser {
         auto const count{syntax_.children(form).size()};
         while (index < count) {
             auto const item{syntax_.children(form)[index++]};
-            if (syntax_.kind(item) == TokenKind::keyword) {
+            if (syntax_.kind(item) == TokenKind::attribute) {
                 if (saw_child) {
                     fail(syntax_.token_span(item), "widget arguments must appear before children");
                 }
@@ -701,7 +701,8 @@ class Parser {
         BoxSlot slot{.fill = kind == StructuralForm::fill};
         std::size_t index{1};
         auto const count{syntax_.children(form).size()};
-        while (index < count && syntax_.kind(syntax_.children(form)[index]) == TokenKind::keyword) {
+        while (index < count &&
+               syntax_.kind(syntax_.children(form)[index]) == TokenKind::attribute) {
             auto const option{syntax_.children(form)[index++]};
             if (index == count) {
                 fail(syntax_.token_span(option), "expected box slot option value");
