@@ -251,10 +251,10 @@ TEST(MaterialFrontend, LowersTimeTrigDynamicVectorsAndNaryArithmetic) {
 (material M_Pulse
   (asset "/Game/Generated/Materials/M_Pulse") (domain ui) (blend additive)
   (parameter color Colour 0.8 0.6 0.2 1.0)
-  (parameter scalar Speed 2.0)
+  (parameter scalar Speed (/ 4.0 2.))
   (parameter scalar Intensity 4.0)
   (let phase (* (time) Speed))
-  (let pulse (* 0.5 (+ 1.0 (sin phase))))
+  (let pulse `(* ,(/ 1.0 2.0) (+ 1.0 (sin phase))))
   (let offset (cos phase))
   (let tint (float3 pulse offset 1.0))
   (emissive (* tint Intensity 1.0 1.0))))"};
@@ -392,7 +392,7 @@ INSTANTIATE_TEST_SUITE_P(
         "(material M (asset \"/Game/Generated/Materials/M\") (domain ui) (domain ui) "
         "(blend additive) (emissive (float3 1 1 1)))",
         "(material M (asset \"/Game/Generated/Materials/M\") (domain ui) (blend additive) "
-        "(parameter scalar X 1) (parameter scalar X 2) (emissive (float3 1 1 1)))",
+        "(parameter scalar X 1.0) (parameter scalar X 2.0) (emissive (float3 1 1 1)))",
         "(material M (asset \"/Game/Materials/M\") (domain ui) (blend additive) "
         "(emissive (float3 1 1 1)))",
         "(material M (asset \"/Game/Generated/Materials/Other\") (domain ui) (blend additive) "

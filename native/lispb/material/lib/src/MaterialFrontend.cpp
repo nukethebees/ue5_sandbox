@@ -2,6 +2,7 @@
 
 #include "material_type_rules.h"
 
+#include <codegen/sexpr/evaluator.h>
 #include <codegen/sexpr/indices.h>
 #include <codegen/sexpr/reader.h>
 #include <codegen/sexpr/source_error.h>
@@ -61,9 +62,25 @@ using lispb::codegen::sexpr::FormId;
 using ParserSourceSpan = lispb::codegen::sexpr::SourceSpan;
 using lispb::codegen::sexpr::TokenKind;
 
-auto parse_number(lispb::codegen::sexpr::Syntax const& syntax, FormId const form)
-    -> std::optional<double> {
-    if (syntax.is_list(form) || syntax.kind(form) != TokenKind::atom) {
+auto evaluated_number(lispb::codegen::sexpr::Syntax& syntax,
+                      FormId form,
+                      bool integer_field = false) -> std::optional<double> {
+    auto& evaluator = syntax.evaluator();
+    auto id = evaluator.evaluate(form);
+    if (integer_field) {
+        if (evaluator.kind(id) != lispb::codegen::sexpr::ValueKind::integer) {
+            return std::nullopt;
+        }
+        auto n = evaluator.integer(id);
+        return n.negative ? -static_cast<double>(n.magnitude) : static_cast<double>(n.magnitude);
+    }
+    if (evaluator.kind(id) != lispb::codegen::sexpr::ValueKind::floating) {
+        return std::nullopt;
+    }
+    return evaluator.floating(id);
+}
+auto parse_number(lispb::codegen::sexpr::Syntax& syntax, FormId form) -> std::optional<double> {
+    if (syntax.kind(form) != TokenKind::atom) {
         return std::nullopt;
     }
     double value{};
@@ -126,7 +143,11 @@ class Analyzer {
                  "source must contain exactly one material definition");
             return collect_diagnostics();
         }
-        parse_material(syntax_.forms(forms).front());
+        try {
+            parse_material(syntax_.forms(forms).front());
+        } catch (lispb::codegen::sexpr::SourceError const&) {
+            return collect_diagnostics();
+        }
         auto diagnostics{collect_diagnostics()};
         return diagnostics.empty() ? validate(material_) : diagnostics;
     }
@@ -186,7 +207,7 @@ class Analyzer {
         clauses.reserve(material_clause_singleton_values.size());
         auto const count{syntax_.children(form).size()};
         for (std::size_t index{2}; index < count; ++index) {
-            auto const& clause{syntax_.children(form)[index]};
+            auto const clause{syntax_.children(form)[index]};
             auto const head{syntax_.head(clause)};
             if (head.empty()) {
                 fail(syntax_.token_span(clause),
@@ -358,7 +379,7 @@ class Analyzer {
             fail(syntax_.token_span(form), "opacity-mask-clip requires one numeric value");
             return;
         }
-        auto const value{parse_number(syntax_, syntax_.children(form)[1])};
+        auto const value{evaluated_number(syntax_, syntax_.children(form)[1])};
         if (!value || *value < 0.0 || *value > 1.0) {
             fail(syntax_.token_span(syntax_.children(form)[1]),
                  "opacity-mask-clip must be a finite value from 0 to 1");
@@ -439,7 +460,7 @@ class Analyzer {
         } else {
             auto const components{component_count(type)};
             for (std::size_t index{}; index < components; ++index) {
-                auto const value{parse_number(syntax_, syntax_.children(form)[index + 3])};
+                auto const value{evaluated_number(syntax_, syntax_.children(form)[index + 3])};
                 if (!value) {
                     fail(syntax_.token_span(syntax_.children(form)[index + 3]),
                          "parameter default must be finite numeric literals");
@@ -508,7 +529,8 @@ class Analyzer {
         }
     }
 
-    auto expression(FormId const form) -> std::optional<NodeHandle> {
+    auto expression(FormId const source) -> std::optional<NodeHandle> {
+        auto const form{syntax_.evaluator().expand_target(source)};
         if (!syntax_.is_list(form)) {
             if (auto const value{parse_number(syntax_, form)}) {
                 return material_.nodes.add_constant(ValueType::float1,
@@ -611,6 +633,10 @@ class Analyzer {
         std::array<double, 4> values{};
         bool is_constant{true};
         for (std::size_t index{}; index < components; ++index) {
+            if (syntax_.is_list(syntax_.child(form, index + 1))) {
+                is_constant = false;
+                break;
+            }
             auto const value{parse_number(syntax_, syntax_.children(form)[index + 1])};
             if (!value) {
                 is_constant = false;
@@ -777,7 +803,7 @@ class Analyzer {
             fail(syntax_.token_span(form), "texcoord requires one index");
             return std::nullopt;
         }
-        auto const value{parse_number(syntax_, syntax_.children(form)[1])};
+        auto const value{evaluated_number(syntax_, syntax_.children(form)[1], true)};
         if (!value || *value < 0.0 || *value > 7.0 || std::floor(*value) != *value) {
             fail(syntax_.token_span(syntax_.children(form)[1]),
                  "texture-coordinate index must be an integer from 0 to 7");
@@ -960,12 +986,13 @@ class Analyzer {
     auto typed_inputs(FormId list, NodeKind kind) -> TypedInputs {
         auto const shader{kind == NodeKind::shader_call};
         auto const label{shader ? "shader-call" : "custom"};
-        auto const declarations{syntax_.children(list)};
+        auto const count{syntax_.children(list).size()};
         TypedInputs result;
-        result.nodes.reserve(declarations.size());
-        result.declarations.reserve(declarations.size());
+        result.nodes.reserve(count);
+        result.declarations.reserve(count);
         std::set<lispb::StringId> names;
-        for (auto const declaration : declarations) {
+        for (std::size_t i{}; i < count; ++i) {
+            auto const declaration{syntax_.child(list, i)};
             if (!syntax_.is_list(declaration) || syntax_.children(declaration).size() != 3) {
                 fail(syntax_.token_span(declaration),
                      std::format("{} input must be (name type expression)", label));
@@ -1022,8 +1049,8 @@ class Analyzer {
         auto const result_name{atom(syntax_.children(form)[1], "shader-call result type")};
         auto const result_type{result_name ? parse_type(*result_name) : ValueType::invalid};
         auto const function{atom(syntax_.children(form)[3], "shader function")};
-        auto const& path_form{syntax_.children(form)[2]};
-        auto const& decls{syntax_.children(form)[4]};
+        auto const path_form{syntax_.children(form)[2]};
+        auto const decls{syntax_.children(form)[4]};
         if (!is_numeric(result_type)) {
             fail(syntax_.token_span(syntax_.children(form)[1]),
                  "shader-call result type must be float, float2, float3, or float4");
@@ -1063,7 +1090,7 @@ class Analyzer {
             fail(syntax_.token_span(form), "per-instance-custom-data requires one index");
             return std::nullopt;
         }
-        auto const value{parse_number(syntax_, syntax_.children(form)[1])};
+        auto const value{evaluated_number(syntax_, syntax_.children(form)[1], true)};
         if (!value || *value < 0.0 ||
             *value > static_cast<double>(std::numeric_limits<std::int32_t>::max()) ||
             std::floor(*value) != *value) {
@@ -1089,7 +1116,7 @@ class Analyzer {
                  "custom result type must be float, float2, float3, or float4");
             return std::nullopt;
         }
-        auto const& decls{syntax_.children(form)[2]};
+        auto const decls{syntax_.children(form)[2]};
         if (!syntax_.is_list(decls)) {
             fail(syntax_.token_span(decls), "custom inputs must be a list");
             return std::nullopt;
