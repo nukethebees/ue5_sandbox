@@ -4,6 +4,8 @@
 #include "WidgetMath.h"
 #include <ioj/ui/heatmap_2d.h>
 
+#include <SandboxUI/ColourConversion.h>
+
 #include "Application/SlateApplicationBase.h"
 #include "Internationalization/Text.h"
 #include "Rendering/DrawElementTypes.h"
@@ -17,10 +19,6 @@ int32 constexpr color_lut_entry_count{256};
 auto is_finite_heatmap_color(FLinearColor const& color) -> bool {
     return FMath::IsFinite(color.R) && FMath::IsFinite(color.G) && FMath::IsFinite(color.B) &&
            FMath::IsFinite(color.A);
-}
-
-auto to_native(FLinearColor const color) -> ioj::ui::Color4f {
-    return {color.R, color.G, color.B, color.A};
 }
 
 auto to_unreal(ioj::ui::Vector2f const value) -> FVector2f {
@@ -45,7 +43,7 @@ auto native_color_stops(TConstArrayView<FHeatmapColorStop> const stops)
     std::vector<ioj::ui::heatmap_2d::ColorStop> result;
     result.reserve(static_cast<std::size_t>(stops.Num()));
     for (auto const& stop : stops) {
-        result.push_back({stop.position, to_native(stop.color)});
+        result.push_back({stop.position, ioj::to_native(stop.color)});
     }
     return result;
 }

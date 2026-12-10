@@ -9,6 +9,7 @@
 
 #include <SandboxCore/SrgbColourConversion.h>
 #include <SandboxCoreEngine/VectorConversion.h>
+#include <SandboxUI/ColourConversion.h>
 
 #include <Blueprint/WidgetLayoutLibrary.h>
 #include <Components/InstancedStaticMeshComponent.h>
@@ -43,13 +44,10 @@ void FHUDManager::initialise(std::span<presentation::AgentDisplayBatch const> ba
     entity_overlay_settings_ =
         presentation::sanitize_entity_overlay_settings(level_config.presentation.entity_overlay);
     auto const& overlay{entity_overlay_settings_};
-    auto const native_colour{[](FLinearColor const linear) -> ui::Color4f {
-        return {linear.R, linear.G, linear.B, linear.A};
-    }};
     soft_target_neutral_colour_ =
-        native_colour(FLinearColor{to_unreal(overlay.soft_target.neutral_colour)});
+        to_native(FLinearColor{to_unreal(overlay.soft_target.neutral_colour)});
     soft_target_in_range_colour_ =
-        native_colour(FLinearColor{to_unreal(overlay.soft_target.in_range_colour)});
+        to_native(FLinearColor{to_unreal(overlay.soft_target.in_range_colour)});
     soft_target_instances_ = soft_target_instances;
     auto const& resources{level_config.entity_overlay.soft_target};
     configure_world_soft_target_renderer(resources.mesh, resources.material);
@@ -71,7 +69,7 @@ void FHUDManager::initialise(std::span<presentation::AgentDisplayBatch const> ba
     TeamArray<ui::Color4f> colours;
     for (auto const team : EnumTraits<Team>::values) {
         auto const colour{team_colours_[static_cast<ETestTeam>(team)]};
-        colours[team] = native_colour(colour);
+        colours[team] = to_native(colour);
     }
     entity_overlay_team_colours_ = {colours, colours, colours};
     entity_overlay_maximum_health_ = level_config.health_maximums;
