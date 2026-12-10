@@ -5,6 +5,7 @@
 
 #include "ioj/math_types.h"
 #include "ioj/s7/record_schema.h"
+#include "ioj/settings/spark_scalar_range.h"
 
 #include <array>
 #include <cstdint>
@@ -29,15 +30,6 @@ struct SparkRendererSettings {
     float minimum_thickness_pixels{0.75f};
     float maximum_thickness_pixels{12.f};
     float maximum_length_pixels{128.f};
-};
-
-struct SparkScalarRange {
-    static constexpr std::array<std::string_view, 2> member_names{"min", "max"};
-
-    bool operator==(SparkScalarRange const&) const = default;
-
-    float min{0.f};
-    float max{0.f};
 };
 
 struct SparkBurstStyle {
@@ -75,15 +67,6 @@ struct RecordSchema<presentation::SparkRendererSettings> {
         "maximum-thickness-pixels",
         "maximum-length-pixels",
     };
-
-    static constexpr bool writable{true};
-};
-
-template <>
-struct RecordSchema<presentation::SparkScalarRange> {
-    static constexpr std::string_view tag{"spark-range"};
-
-    static constexpr std::array<std::string_view, 2> field_names{"min", "max"};
 
     static constexpr bool writable{true};
 };

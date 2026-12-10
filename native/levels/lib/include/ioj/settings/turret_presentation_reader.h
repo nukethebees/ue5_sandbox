@@ -5,7 +5,6 @@
 
 #include "ioj/s7/field_constraints.h"
 #include "ioj/s7/record_reader.h"
-#include "ioj/settings/presentation_styles_reader.h"
 #include "ioj/settings/turret_presentation.h"
 
 #include <cstddef>

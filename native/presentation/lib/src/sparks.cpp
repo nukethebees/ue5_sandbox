@@ -34,9 +34,6 @@ auto normalize_spark_renderer_settings(SparkRendererSettings settings) -> SparkR
     return settings;
 }
 namespace spark_detail {
-auto is_finite(SparkScalarRange const range) -> bool {
-    return std::isfinite(range.min) && std::isfinite(range.max);
-}
 auto cone_cosine(float const spread_angle_degrees) -> float {
     return std::cos(std::clamp(spread_angle_degrees, 0.f, 180.f) *
                     (std::numbers::pi_v<float> / 180.f));
@@ -56,8 +53,8 @@ auto gpu_burst(SparkBurst const& burst,
     return {{emission.location.x(), emission.location.y(), emission.location.z(), time},
             {axis.x(), axis.y(), axis.z(), cone_cosine(style.spread_angle_degrees)},
             {emission.colour.x(), emission.colour.y(), emission.colour.z(), style.intensity},
-            {style.speed.min, style.speed.max, style.lifetime.min, style.lifetime.max},
-            {style.size.min, style.size.max, style.streak_time, 0.f},
+            {style.speed.min(), style.speed.max(), style.lifetime.min(), style.lifetime.max()},
+            {style.size.min(), style.size.max(), style.streak_time, 0.f},
             {emission.seed,
              static_cast<std::uint32_t>(first),
              static_cast<std::uint32_t>(count),
@@ -96,13 +93,11 @@ auto flattened_index(Selection const& selection, std::int32_t const admitted_ind
 auto spark_particle_count(SparkBurst const& burst) -> std::int32_t {
     auto const& emission{burst.emission};
     auto const& style{burst.style};
-    auto const valid{
-        style.count > 0 && is_finite(emission.location) && is_finite(emission.direction) &&
-        is_finite(emission.colour) && spark_detail::is_finite(style.speed) &&
-        spark_detail::is_finite(style.lifetime) && spark_detail::is_finite(style.size) &&
-        std::isfinite(style.intensity) && style.intensity > 0.f &&
-        std::isfinite(style.spread_angle_degrees) && std::isfinite(style.streak_time) &&
-        std::max(style.lifetime.min, style.lifetime.max) > 0.f};
+    auto const valid{style.count > 0 && is_finite(emission.location) &&
+                     is_finite(emission.direction) && is_finite(emission.colour) &&
+                     std::isfinite(style.intensity) && style.intensity > 0.f &&
+                     std::isfinite(style.spread_angle_degrees) &&
+                     std::isfinite(style.streak_time) && style.lifetime.max() > 0.f};
     return valid ? style.count : 0;
 }
 void SparkGpuBatch::clear() {
@@ -144,9 +139,8 @@ auto SparkStorage::append_bursts(std::span<SparkBurst const> const bursts,
                       std::uint32_t const selection_first) {
         pending.bursts.push_back(spark_detail::gpu_burst(
             bursts[index], effect_time, cursor_, particle_count, selection_first));
-        latest_expiry_time_ = std::max(latest_expiry_time_,
-                                       effect_time + std::max(bursts[index].style.lifetime.min,
-                                                              bursts[index].style.lifetime.max));
+        latest_expiry_time_ =
+            std::max(latest_expiry_time_, effect_time + bursts[index].style.lifetime.max());
     };
     if (selection.requested <= capacity()) {
         auto const burst_count{bursts.size()};

@@ -38,7 +38,7 @@
     :targets (compiler-ir compiler-schema project-schema slate-schema kernel-schema material-schema))
 
   (cpp-schema sandbox-code
-    :artifact ("LevelScripts/Settings/REFERENCE.md" (settings application user-settings))
+    :artifact ("LevelScripts/Settings/REFERENCE.md" (settings application user-settings spark-range))
     :types "lispb/schema/types.lispb"
     :sources (
       "lispb/schema/native_simulation_model.lispb"

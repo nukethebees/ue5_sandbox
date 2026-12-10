@@ -37,7 +37,6 @@ FLevelPresentation::FLevelPresentation(FLevelPresentationComponents const& compo
     lasers.set_spark_effects(sparks);
     capital_ships.set_actor_config(&config.capital_ships);
     capital_ship_fighters.set_actor_config(&config.fighters);
-    capital_ship_fighters.debug_drawer.style = config.presentation.fighter_debug_draw;
     turrets.set_actor_config(&config.turrets, config.presentation.turrets);
 
     lasers.clear_runtime_state_presentation();

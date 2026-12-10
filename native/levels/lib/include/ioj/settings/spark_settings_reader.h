@@ -5,6 +5,7 @@
 
 #include "ioj/s7/field_constraints.h"
 #include "ioj/s7/record_reader.h"
+#include "ioj/settings/spark_range_reader.h"
 #include "ioj/settings/spark_settings.h"
 
 #include <cstddef>
@@ -23,16 +24,6 @@ struct TypeReader<presentation::SparkRendererSettings>
         }
         if constexpr (I == 2ULL) {
             check(constraints::finite);
-        }
-    }
-};
-
-template <>
-struct TypeReader<presentation::SparkScalarRange> : RecordReader<presentation::SparkScalarRange> {
-    template <std::size_t I>
-    static void checks(auto&& check) {
-        if constexpr (I <= 1ULL) {
-            check(constraints::nonnegative, constraints::finite);
         }
     }
 };

@@ -88,12 +88,11 @@ struct DebugVisibility : detail::DebugVisibilityBase {
 static_assert(valid_packed_value_layout<DebugVisibility>());
 
 struct Presentation {
-    static constexpr std::array<std::string_view, 10> member_names{
+    static constexpr std::array<std::string_view, 9> member_names{
         "team_colours",
         "aiming_cursor",
         "collision_visualization",
         "gpu_sparks",
-        "fighter_debug_draw",
         "player_ship",
         "laser_projectiles",
         "debug_visibility",
@@ -107,7 +106,6 @@ struct Presentation {
     AimingCursor aiming_cursor{};
     CollisionVisualization collision_visualization{};
     presentation::SparkRendererSettings gpu_sparks{};
-    DebugDraw fighter_debug_draw{};
     PlayerPresentation player_ship{};
     LaserPresentation laser_projectiles{};
     DebugVisibility debug_visibility{};
@@ -122,7 +120,6 @@ struct RecordSchema<settings::Presentation>
                        DirectField<&settings::Presentation::aiming_cursor>,
                        DirectField<&settings::Presentation::collision_visualization>,
                        DirectField<&settings::Presentation::gpu_sparks>,
-                       DirectField<&settings::Presentation::fighter_debug_draw>,
                        DirectField<&settings::Presentation::player_ship>,
                        DirectField<&settings::Presentation::laser_projectiles>,
                        PackedFieldAccess<&settings::DebugVisibility::fighter_debug_targets,
@@ -141,12 +138,11 @@ struct RecordSchema<settings::Presentation>
                        DirectField<&settings::Presentation::entity_overlay>> {
     static constexpr std::string_view tag{"presentation"};
 
-    static constexpr std::array<std::string_view, 13> field_names{
+    static constexpr std::array<std::string_view, 12> field_names{
         "team-colours",
         "aiming-cursor",
         "collision-visualization",
         "gpu-sparks",
-        "fighter-debug-draw",
         "player-ship",
         "laser-projectiles",
         "fighter-debug-targets",

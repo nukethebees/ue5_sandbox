@@ -2,8 +2,6 @@
 
 #include "SpaceGameSimulation/support/logging/SandboxLogCategories.h"
 
-#include <SandboxCore/SrgbColourConversion.h>
-
 #include <DrawDebugHelpers.h>
 
 namespace ioj {
@@ -15,8 +13,8 @@ void FDrawDebugConfig::draw_line(FVector const& start, FVector const& end) const
     DrawDebugLine(world.Get(),
                   start,
                   end,
-                  to_unreal(style.colour),
-                  style.flags.persistent(),
+                  style.colour,
+                  style.persistent,
                   style.lifetime,
                   style.depth_priority,
                   style.line_thickness);
@@ -30,8 +28,8 @@ void FDrawDebugConfig::draw_sphere(FVector const& start) const {
                     start,
                     style.sphere_radius,
                     style.sphere_segments,
-                    to_unreal(style.colour),
-                    style.flags.persistent(),
+                    style.colour,
+                    style.persistent,
                     style.lifetime,
                     style.depth_priority,
                     style.sphere_thickness);
@@ -45,9 +43,9 @@ void FDrawDebugConfig::draw_string(FVector const& text_location, FString const& 
                     text_location,
                     msg,
                     nullptr,
-                    to_unreal(style.colour),
+                    style.colour,
                     style.lifetime,
-                    style.flags.text_draw_shadow(),
+                    style.text_draw_shadow,
                     style.font_scale);
 }
 

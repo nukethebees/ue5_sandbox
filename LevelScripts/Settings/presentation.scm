@@ -31,9 +31,6 @@
     :fighter-debug-locations #f
     :turret-debug-targets #f
     :turret-debug-entities #f
-    :fighter-debug-draw (debug-draw
-      :colour (colour "#0081FF")
-      :line-thickness 20)
     :player-ship (player-ship-presentation
       :engine-colour (colour "#0000FF")
       :space-dust (space-dust
@@ -63,10 +60,7 @@
       :min-cull-distance 0
       :max-cull-distance (q 500 m))
     :turrets (turrets-presentation
-      :debug-status-text-offset (vector 0 0 (q 5 m))
-      :debug-draw (debug-draw
-        :colour (colour "#FF8700")
-        :font-scale 2))
+      :debug-status-text-offset (vector 0 0 (q 5 m)))
     :entity-overlay (entity-overlay
       :background-colour (colour "#272727D9")
       :fill-colour (colour "#59ED7C")

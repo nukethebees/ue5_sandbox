@@ -40,7 +40,7 @@ void FTurretPresentation::begin_play_presentation(presentation::AgentDisplayBatc
         SANDBOX_NAMED_UOBJECT_PTR(instances),
         SANDBOX_NAMED_UOBJECT_PTR(actor_config->mesh.Get()),
     });
-    debug_drawer.style = settings_->debug_draw;
+    debug_drawer.style = actor_config->debug_draw;
     debug_drawer.world = instances->GetWorld();
 
     configure_ismc();

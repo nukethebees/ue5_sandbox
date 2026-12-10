@@ -78,6 +78,11 @@ void emit_debug_burst(TArray<FString> const& arguments, UWorld* const world) {
         auto const lifetime{arguments.IsValidIndex(2)
                                 ? FMath::Max(FCString::Atof(*arguments[2]), UE_SMALL_NUMBER)
                                 : 0.8f};
+        if (!FMath::IsFinite(lifetime)) {
+            UE_LOG(LogConsoleResponse, Warning, TEXT("Spark lifetime must be finite."));
+            return;
+        }
+
         FSparkEffects effects{renderer};
         for (int32 burst_index{0}; burst_index < burst_count; ++burst_index) {
             effects.queue_burst({

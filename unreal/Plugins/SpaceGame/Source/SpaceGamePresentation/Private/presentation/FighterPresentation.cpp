@@ -41,6 +41,7 @@ void
 
     configure_ismc();
 
+    debug_drawer.style = actor_config->debug_draw;
     debug_drawer.world = instances->GetWorld();
     update_visual_data(entities, aim_directions);
     commit_visual_data(entities.locations, target_view);

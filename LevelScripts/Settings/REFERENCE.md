@@ -35,6 +35,13 @@
 | `:audio` | `AudioSettings` | |
 | `:controls` | `ControlsSettings` | |
 
+## `spark-range`
+
+| Member | Type | Enum values |
+| --- | --- | --- |
+| `:min` | `float` | |
+| `:max` | `float` | |
+
 ## `entity-definitions`
 
 | Member | Type | Enum values |
@@ -162,7 +169,6 @@
 | `:aiming-cursor` | `AimingCursor` | |
 | `:collision-visualization` | `CollisionVisualization` | |
 | `:gpu-sparks` | `SparkRendererSettings` | |
-| `:fighter-debug-draw` | `DebugDraw` | |
 | `:player-ship` | `PlayerPresentation` | |
 | `:laser-projectiles` | `LaserPresentation` | |
 | `:fighter-debug-targets` | `bool` | |
@@ -274,21 +280,6 @@
 | `:maximum-thickness-pixels` | `float` | |
 | `:maximum-length-pixels` | `float` | |
 
-## `debug-draw`
-
-| Member | Type | Enum values |
-| --- | --- | --- |
-| `:colour` | `srgb_colour` | |
-| `:line-thickness` | `float` | |
-| `:persistent` | `bool` | |
-| `:text-draw-shadow` | `bool` | |
-| `:sphere-thickness` | `float` | |
-| `:sphere-radius` | `float` | |
-| `:sphere-segments` | `native_int32` | |
-| `:lifetime` | `float` | |
-| `:depth-priority` | `native_uint8` | |
-| `:font-scale` | `float` | |
-
 ## `player-ship-presentation`
 
 | Member | Type | Enum values |
@@ -310,7 +301,6 @@
 | Member | Type | Enum values |
 | --- | --- | --- |
 | `:debug-status-text-offset` | `native_vector_3f` | |
-| `:debug-draw` | `DebugDraw` | |
 
 ## `entity-overlay`
 
@@ -427,9 +417,9 @@
 | Member | Type | Enum values |
 | --- | --- | --- |
 | `:count` | `native_int32` | |
-| `:speed` | `SparkScalarRange` | |
-| `:lifetime` | `SparkScalarRange` | |
-| `:size` | `SparkScalarRange` | |
+| `:speed` | `spark_scalar_range` | |
+| `:lifetime` | `spark_scalar_range` | |
+| `:size` | `spark_scalar_range` | |
 | `:intensity` | `float` | |
 | `:spread-angle-degrees` | `float` | |
 | `:streak-time` | `float` | |
@@ -453,10 +443,3 @@
 | `:pulse-opacity-boost` | `float` | |
 | `:pulse-duration` | `settings_nonnegative_float` | |
 | `:fade-out-duration` | `settings_nonnegative_float` | |
-
-## `spark-range`
-
-| Member | Type | Enum values |
-| --- | --- | --- |
-| `:min` | `float` | |
-| `:max` | `float` | |

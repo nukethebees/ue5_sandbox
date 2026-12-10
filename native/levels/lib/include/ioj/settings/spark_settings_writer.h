@@ -3,5 +3,6 @@
 
 #pragma once
 
+#include "ioj/settings/spark_range_writer.h"
 #include "ioj/settings/spark_settings.h"
 #include <ioj/s7/writer.h>

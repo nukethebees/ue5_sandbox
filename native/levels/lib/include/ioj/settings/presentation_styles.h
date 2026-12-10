@@ -3,14 +3,10 @@
 
 #pragma once
 
-#include "ioj/packed_value.h"
-#include "ioj/s7/record_projection.h"
 #include "ioj/s7/record_schema.h"
 #include "ioj/srgb_colour.h"
 
 #include <array>
-#include <compare>
-#include <cstdint>
 #include <string_view>
 
 namespace ioj::settings {
@@ -51,76 +47,6 @@ struct CollisionVisualization {
     float line_thickness{1.f};
     SrgbColour line_colour{0, 255, 255};
 };
-
-struct DebugDrawFlags;
-
-namespace detail {
-using DebugDrawFlagsBase = PackedValueBase<DebugDrawFlags, PackedStorage<std::uint8_t, 2>{0}>;
-} // namespace detail
-
-struct DebugDrawFlags : detail::DebugDrawFlagsBase {
-  public:
-    // Storage
-    using Base = detail::DebugDrawFlagsBase;
-    using packed_integer_tag = packed::integer_tag;
-
-    // persistent
-    static constexpr PackedField<storage_type, bool, 0, 1> persistent_layout{};
-
-    // text_draw_shadow
-    static constexpr PackedField<storage_type, bool, 1, 1> text_draw_shadow_layout{};
-
-    constexpr DebugDrawFlags() noexcept = default;
-    constexpr explicit DebugDrawFlags(bool const persistent_value,
-                                      bool const text_draw_shadow_value) noexcept
-        : Base{static_cast<storage_type>(
-              packed_pack<decltype(persistent_layout)>(persistent_value) |
-              packed_pack<decltype(text_draw_shadow_layout)>(text_draw_shadow_value))} {}
-
-    [[nodiscard]] constexpr auto operator<=>(DebugDrawFlags const&) const noexcept = default;
-
-    [[nodiscard]] constexpr auto persistent() const noexcept -> bool {
-        return extract<decltype(persistent_layout)>();
-    }
-    constexpr void set_persistent(bool const value) noexcept {
-        insert<decltype(persistent_layout)>(value);
-    }
-
-    [[nodiscard]] constexpr auto text_draw_shadow() const noexcept -> bool {
-        return extract<decltype(text_draw_shadow_layout)>();
-    }
-    constexpr void set_text_draw_shadow(bool const value) noexcept {
-        insert<decltype(text_draw_shadow_layout)>(value);
-    }
-};
-
-static_assert(valid_packed_value_layout<DebugDrawFlags>());
-
-struct DebugDraw {
-    static constexpr std::array<std::string_view, 9> member_names{
-        "colour",
-        "line_thickness",
-        "flags",
-        "sphere_thickness",
-        "sphere_radius",
-        "sphere_segments",
-        "lifetime",
-        "depth_priority",
-        "font_scale",
-    };
-
-    bool operator==(DebugDraw const&) const = default;
-
-    SrgbColour colour{0, 255, 0};
-    float line_thickness{8.f};
-    DebugDrawFlags flags{};
-    float sphere_thickness{8.f};
-    float sphere_radius{100.f};
-    std::int32_t sphere_segments{16};
-    float lifetime{0.f};
-    std::uint8_t depth_priority{0};
-    float font_scale{1.f};
-};
 } // namespace ioj::settings
 namespace ioj::s7 {
 template <>
@@ -153,40 +79,6 @@ struct RecordSchema<settings::CollisionVisualization> {
     static constexpr std::string_view tag{"collision-visualization"};
 
     static constexpr std::array<std::string_view, 2> field_names{"line-thickness", "line-colour"};
-
-    static constexpr bool writable{true};
-};
-
-template <>
-struct RecordSchema<settings::DebugDraw>
-    : RecordProjection<DirectField<&settings::DebugDraw::colour>,
-                       DirectField<&settings::DebugDraw::line_thickness>,
-                       PackedFieldAccess<&settings::DebugDrawFlags::persistent,
-                                         &settings::DebugDrawFlags::set_persistent,
-                                         &settings::DebugDraw::flags>,
-                       PackedFieldAccess<&settings::DebugDrawFlags::text_draw_shadow,
-                                         &settings::DebugDrawFlags::set_text_draw_shadow,
-                                         &settings::DebugDraw::flags>,
-                       DirectField<&settings::DebugDraw::sphere_thickness>,
-                       DirectField<&settings::DebugDraw::sphere_radius>,
-                       DirectField<&settings::DebugDraw::sphere_segments>,
-                       DirectField<&settings::DebugDraw::lifetime>,
-                       DirectField<&settings::DebugDraw::depth_priority>,
-                       DirectField<&settings::DebugDraw::font_scale>> {
-    static constexpr std::string_view tag{"debug-draw"};
-
-    static constexpr std::array<std::string_view, 10> field_names{
-        "colour",
-        "line-thickness",
-        "persistent",
-        "text-draw-shadow",
-        "sphere-thickness",
-        "sphere-radius",
-        "sphere-segments",
-        "lifetime",
-        "depth-priority",
-        "font-scale",
-    };
 
     static constexpr bool writable{true};
 };

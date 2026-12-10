@@ -1,0 +1,16 @@
+#ifndef SANDBOX_SHADERS_PARTICLE_HASH
+#define SANDBOX_SHADERS_PARTICLE_HASH
+
+static uint const particle_hash_first_multiplier = 0x7feb352du;
+static uint const particle_hash_second_multiplier = 0x846ca68bu;
+static uint const particle_random_increment = 0x9e3779b9u;
+
+uint particle_hash(uint value) {
+    value ^= value >> 16;
+    value *= particle_hash_first_multiplier;
+    value ^= value >> 15;
+    value *= particle_hash_second_multiplier;
+    return value ^ (value >> 16);
+}
+
+#endif

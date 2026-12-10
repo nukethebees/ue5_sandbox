@@ -1,5 +1,8 @@
-#ifndef IOJ_STANDALONE_DXC
+#ifdef IOJ_STANDALONE_DXC
+#include "ParticleHash.ush"
+#else
 #include "/Engine/Public/Platform.ush"
+#include "/Plugin/SandboxShaders/Common/ParticleHash.ush"
 #endif
 
 struct FGpuSparkBurst {
@@ -25,22 +28,13 @@ uint SparkBurstCount;
 uint SparkBurstGroupsX;
 uint SparkParticleCapacity;
 
-uint spark_hash(uint value) {
-    value ^= value >> 16;
-    value *= 0x7feb352du;
-    value ^= value >> 15;
-    value *= 0x846ca68bu;
-    value ^= value >> 16;
-    return value;
-}
-
 float spark_random(inout uint state) {
-    state = spark_hash(state + 0x9e3779b9u);
+    state = particle_hash(state + particle_random_increment);
     return float(state >> 8) * (1.0 / 16777216.0);
 }
 
 float spark_random_range(inout uint state, float2 range) {
-    return lerp(min(range.x, range.y), max(range.x, range.y), spark_random(state));
+    return lerp(range.x, range.y, spark_random(state));
 }
 
 float3 spark_sample_cone(float3 direction, float cone_cosine, inout uint state) {
@@ -74,12 +68,12 @@ float3 spark_sample_cone(float3 direction, float cone_cosine, inout uint state) 
         uint const original_particle_index =
             selection_first == 0xffffffff ? particle_index
                                           : SparkSelectionIndices[selection_first + particle_index];
-        uint state = spark_hash(seed ^ original_particle_index);
+        uint state = particle_hash(seed ^ original_particle_index);
         float3 const direction =
             spark_sample_cone(burst.DirectionConeCosine.xyz, burst.DirectionConeCosine.w, state);
-        float const speed = max(0.0, spark_random_range(state, burst.SpeedLifetimeRanges.xy));
-        float const lifetime = max(0.0, spark_random_range(state, burst.SpeedLifetimeRanges.zw));
-        float const size = max(0.0, spark_random_range(state, burst.SizeStreakReserved.xy));
+        float const speed = spark_random_range(state, burst.SpeedLifetimeRanges.xy);
+        float const lifetime = spark_random_range(state, burst.SpeedLifetimeRanges.zw);
+        float const size = spark_random_range(state, burst.SizeStreakReserved.xy);
         float const brightness_variation = lerp(0.85, 1.15, spark_random(state));
         float const intensity = max(0.0, burst.ColourIntensity.w) * brightness_variation;
 

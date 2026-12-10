@@ -2,6 +2,7 @@
 #include <ioj/presentation/entity_overlay_health_maximums.h>
 #include <ioj/settings/settings.h>
 #include <SpaceGamePresentation/presentation/LevelPresentationSettings.h>
+#include <SpaceGamePresentation/support/DrawDebugConfig.h>
 
 #include <CoreMinimal.h>
 
@@ -37,6 +38,14 @@ USTRUCT(BlueprintType)
 struct SPACEGAMEPRESENTATION_API FFighterConfig {
     GENERATED_BODY()
 
+    FFighterConfig() {
+        debug_draw.colour = FColor{0, 129, 255};
+        debug_draw.line_thickness = 20.f;
+    }
+
+    UPROPERTY(EditAnywhere, Category = "Debug")
+    FDebugDrawStyle debug_draw;
+
     UPROPERTY(EditAnywhere, Category = "Visuals")
     TObjectPtr<UStaticMesh> mesh{nullptr};
 };
@@ -44,6 +53,14 @@ struct SPACEGAMEPRESENTATION_API FFighterConfig {
 USTRUCT(BlueprintType)
 struct SPACEGAMEPRESENTATION_API FTurretConfig {
     GENERATED_BODY()
+
+    FTurretConfig() {
+        debug_draw.colour = FColor{255, 135, 0};
+        debug_draw.font_scale = 2.f;
+    }
+
+    UPROPERTY(EditAnywhere, Category = "Debug")
+    FDebugDrawStyle debug_draw;
 
     UPROPERTY(EditAnywhere, Category = "Visuals")
     TObjectPtr<UStaticMesh> mesh{nullptr};

@@ -105,6 +105,9 @@ native/levels/lib/include/ioj/settings/soft_target_writer.h
 native/levels/lib/include/ioj/settings/space_dust.h
 native/levels/lib/include/ioj/settings/space_dust_reader.h
 native/levels/lib/include/ioj/settings/space_dust_writer.h
+native/levels/lib/include/ioj/settings/spark_range_endpoints.h
+native/levels/lib/include/ioj/settings/spark_range_endpoints_reader.h
+native/levels/lib/include/ioj/settings/spark_range_endpoints_writer.h
 native/levels/lib/include/ioj/settings/spark_settings.h
 native/levels/lib/include/ioj/settings/spark_settings_reader.h
 native/levels/lib/include/ioj/settings/spark_settings_writer.h

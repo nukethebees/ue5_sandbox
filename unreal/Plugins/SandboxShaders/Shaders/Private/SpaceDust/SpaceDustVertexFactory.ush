@@ -1,3 +1,5 @@
+#include "/Plugin/SandboxShaders/Common/ParticleHash.ush"
+
 #define PARTICLE_SPRITE_FACTORY 1
 
 #include "/Engine/Private/VertexFactoryCommon.ush"
@@ -41,17 +43,8 @@ struct FVertexFactoryIntermediates {
     FSceneDataIntermediates SceneData;
 };
 
-uint space_dust_hash(uint value) {
-    value ^= value >> 16;
-    value *= 0x7feb352d;
-    value ^= value >> 15;
-    value *= 0x846ca68b;
-    value ^= value >> 16;
-    return value;
-}
-
 float space_dust_random(uint value) {
-    return (space_dust_hash(value) & 0x00ffffff) / 16777216.0;
+    return (particle_hash(value) & 0x00ffffff) / 16777216.0;
 }
 
 float3 space_dust_random_position(uint instance_id) {

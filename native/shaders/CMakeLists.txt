@@ -24,6 +24,7 @@ function(sandbox_add_dxc_shader_test)
   endif()
   list(APPEND dxc_command
     -DIOJ_STANDALONE_DXC=1
+    -I "${sandbox_shaders_root}/Common"
     -WX
     -Fo "${CMAKE_CURRENT_BINARY_DIR}/${shader_NAME}.dxil"
     "${shader_SOURCE}"

@@ -3,6 +3,5 @@
 
 #pragma once
 
-#include "ioj/settings/presentation_styles_writer.h"
 #include "ioj/settings/turret_presentation.h"
 #include <ioj/s7/writer.h>

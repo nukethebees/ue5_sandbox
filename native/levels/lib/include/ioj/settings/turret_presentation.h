@@ -5,22 +5,17 @@
 
 #include "ioj/math_types.h"
 #include "ioj/s7/record_schema.h"
-#include "ioj/settings/presentation_styles.h"
 
 #include <array>
 #include <string_view>
 
 namespace ioj::settings {
 struct TurretPresentation {
-    static constexpr std::array<std::string_view, 2> member_names{
-        "debug_status_text_offset",
-        "debug_draw",
-    };
+    static constexpr std::array<std::string_view, 1> member_names{"debug_status_text_offset"};
 
     bool operator==(TurretPresentation const&) const = default;
 
     Vector3f debug_status_text_offset{0.f, 0.f, 500.f};
-    DebugDraw debug_draw{};
 };
 } // namespace ioj::settings
 namespace ioj::s7 {
@@ -28,10 +23,7 @@ template <>
 struct RecordSchema<settings::TurretPresentation> {
     static constexpr std::string_view tag{"turrets-presentation"};
 
-    static constexpr std::array<std::string_view, 2> field_names{
-        "debug-status-text-offset",
-        "debug-draw",
-    };
+    static constexpr std::array<std::string_view, 1> field_names{"debug-status-text-offset"};
 
     static constexpr bool writable{true};
 };
