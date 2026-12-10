@@ -1,3 +1,10 @@
+(defmacro material-modules (&rest entries)
+  `(splice
+    ,@(for/list ((name source asset filename) entries)
+        `(module ,name ,source
+          :material-artifacts ((,asset ,filename))
+          :output-root (project-path "unreal/Intermediate/MaterialGen")))))
+
 (lispb-project
   :language-version 2
   :project-root ".."
@@ -232,66 +239,17 @@
   (module kernel-standard "native/lispb/kernel/tests/kernels.lispb"
     :output-root (build-path "native/lispb/kernel/standard-generated"))
 
-  (module ui-glow-material
-    "unreal/Plugins/SandboxUI/Source/SandboxUI/Private/materials/UiGlowComposite.lispb"
-    :material-artifacts ((M_UiGlowComposite "UiGlowComposite.smat"))
-    :output-root (project-path "unreal/Intermediate/MaterialGen"))
-
-  (module world-soft-target-material
-    "unreal/Plugins/SpaceGame/Source/SpaceGamePresentation/Private/materials/SoftTargetWorld.lispb"
-    :material-artifacts ((M_SoftTargetWorld "SoftTargetWorld.smat"))
-    :output-root (project-path "unreal/Intermediate/MaterialGen"))
-
-  (module radar-display-material
-    "unreal/Plugins/SandboxExperiments/Source/SbxShadersExperiments/Private/materials/RadarDisplay.lispb"
-    :material-artifacts ((M_RadarDisplay "RadarDisplay.smat"))
-    :output-root (project-path "unreal/Intermediate/MaterialGen"))
-
-  (module energy-shield-material
-    "unreal/Plugins/SandboxExperiments/Source/SbxShadersExperiments/Private/materials/EnergyShield.lispb"
-    :material-artifacts ((M_EnergyShield "EnergyShield.smat"))
-    :output-root (project-path "unreal/Intermediate/MaterialGen"))
-
-  (module space-energy-field-material
-    "unreal/Plugins/SandboxExperiments/Source/SbxShadersExperiments/Private/materials/SpaceEnergyFieldDisplay.lispb"
-    :material-artifacts ((M_SpaceEnergyFieldDisplay "SpaceEnergyField.smat"))
-    :output-root (project-path "unreal/Intermediate/MaterialGen"))
-
-  (module glowing-cross-material "unreal/Source/Sandbox/materials/GlowingCross.lispb"
-    :material-artifacts ((M_GlowingCross "GlowingCross.smat"))
-    :output-root (project-path "unreal/Intermediate/MaterialGen"))
-
-  (module vertex-ripple-material
-    "unreal/Plugins/SandboxExperiments/Source/SbxShadersExperiments/Private/materials/VertexRipple.lispb"
-    :material-artifacts ((M_VertexRipple "VertexRipple.smat"))
-    :output-root (project-path "unreal/Intermediate/MaterialGen"))
-
-  (module construction-spawn-material
-    "unreal/Plugins/SandboxExperiments/Source/SbxShadersExperiments/Private/materials/ConstructionSpawn.lispb"
-    :material-artifacts ((M_ConstructionSpawn "ConstructionSpawn.smat"))
-    :output-root (project-path "unreal/Intermediate/MaterialGen"))
-
-  (module planet-atmosphere-material
-    "unreal/Plugins/SandboxExperiments/Source/SbxShadersExperiments/Private/materials/PlanetAtmosphere.lispb"
-    :material-artifacts ((M_PlanetAtmosphere "PlanetAtmosphere.smat"))
-    :output-root (project-path "unreal/Intermediate/MaterialGen"))
-
-  (module planet-surface-material
-    "unreal/Plugins/SandboxExperiments/Source/SbxShadersExperiments/Private/materials/PlanetSurface.lispb"
-    :material-artifacts ((M_PlanetSurface "PlanetSurface.smat"))
-    :output-root (project-path "unreal/Intermediate/MaterialGen"))
-
-  (module tactical-scan-material
-    "unreal/Plugins/SandboxExperiments/Source/SbxShadersExperiments/Private/materials/TacticalScan.lispb"
-    :material-artifacts ((M_TacticalScan "TacticalScan.smat"))
-    :output-root (project-path "unreal/Intermediate/MaterialGen"))
-
-  (module celestial-analytic-material
-    "unreal/Plugins/SandboxShaders/Source/SandboxCelestials/Private/materials/CelestialAnalytic.lispb"
-    :material-artifacts ((M_CelestialAnalytic "CelestialAnalytic.smat"))
-    :output-root (project-path "unreal/Intermediate/MaterialGen"))
-
-  (module space-dust-material
-    "unreal/Plugins/SandboxShaders/Source/SandboxShaders/Private/materials/SpaceDust.lispb"
-    :material-artifacts ((M_SpaceDust "SpaceDust.smat"))
-    :output-root (project-path "unreal/Intermediate/MaterialGen")))
+  (material-modules
+    (ui-glow-material "unreal/Plugins/SandboxUI/Source/SandboxUI/Private/materials/UiGlowComposite.lispb" M_UiGlowComposite "UiGlowComposite.smat")
+    (world-soft-target-material "unreal/Plugins/SpaceGame/Source/SpaceGamePresentation/Private/materials/SoftTargetWorld.lispb" M_SoftTargetWorld "SoftTargetWorld.smat")
+    (radar-display-material "unreal/Plugins/SandboxExperiments/Source/SbxShadersExperiments/Private/materials/RadarDisplay.lispb" M_RadarDisplay "RadarDisplay.smat")
+    (energy-shield-material "unreal/Plugins/SandboxExperiments/Source/SbxShadersExperiments/Private/materials/EnergyShield.lispb" M_EnergyShield "EnergyShield.smat")
+    (space-energy-field-material "unreal/Plugins/SandboxExperiments/Source/SbxShadersExperiments/Private/materials/SpaceEnergyFieldDisplay.lispb" M_SpaceEnergyFieldDisplay "SpaceEnergyField.smat")
+    (glowing-cross-material "unreal/Source/Sandbox/materials/GlowingCross.lispb" M_GlowingCross "GlowingCross.smat")
+    (vertex-ripple-material "unreal/Plugins/SandboxExperiments/Source/SbxShadersExperiments/Private/materials/VertexRipple.lispb" M_VertexRipple "VertexRipple.smat")
+    (construction-spawn-material "unreal/Plugins/SandboxExperiments/Source/SbxShadersExperiments/Private/materials/ConstructionSpawn.lispb" M_ConstructionSpawn "ConstructionSpawn.smat")
+    (planet-atmosphere-material "unreal/Plugins/SandboxExperiments/Source/SbxShadersExperiments/Private/materials/PlanetAtmosphere.lispb" M_PlanetAtmosphere "PlanetAtmosphere.smat")
+    (planet-surface-material "unreal/Plugins/SandboxExperiments/Source/SbxShadersExperiments/Private/materials/PlanetSurface.lispb" M_PlanetSurface "PlanetSurface.smat")
+    (tactical-scan-material "unreal/Plugins/SandboxExperiments/Source/SbxShadersExperiments/Private/materials/TacticalScan.lispb" M_TacticalScan "TacticalScan.smat")
+    (celestial-analytic-material "unreal/Plugins/SandboxShaders/Source/SandboxCelestials/Private/materials/CelestialAnalytic.lispb" M_CelestialAnalytic "CelestialAnalytic.smat")
+    (space-dust-material "unreal/Plugins/SandboxShaders/Source/SandboxShaders/Private/materials/SpaceDust.lispb" M_SpaceDust "SpaceDust.smat")))
