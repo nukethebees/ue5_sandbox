@@ -95,6 +95,8 @@ struct ViewOperations : Schema {
     void each_column(this Self const& self, Func&& func) {
         auto const& resolved{self.resolve()};
         auto const count{self.num()};
+        // Clang creates reserved identifiers for expansion statements.
+        // NOLINTNEXTLINE(bugprone-reserved-identifier)
         template for (auto* column : resolved.physical_pointers()) {
             func(std::span{column, count});
         }
@@ -137,7 +139,9 @@ auto column_at(Source& source) {
     return Source::soa_schema::columns::template column<Index>(source);
 }
 
+// Schemas use these aliases to select view types.
 template <class View, class ConstView, class Compact, class ConstCompact, class Columns>
+// NOLINTNEXTLINE(bugprone-crtp-constructor-accessibility)
 struct ViewTypes {
     using columns = Columns;
     using pointer_types = typename Columns::pointers;

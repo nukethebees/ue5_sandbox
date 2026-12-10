@@ -115,6 +115,9 @@ TEST(GeneratedRecords, PreserveAggregateDefaultsComparisonsAndMemberApi) {
     static_assert(std::is_standard_layout_v<ApiPair>);
     static_assert(std::is_trivially_copyable_v<ApiPair>);
     static_assert(sizeof(ApiPair) == 2 * sizeof(float));
+
+#ifndef __clang_analyzer__
+    // Clang's analyzer crashes when evaluating the structured binding packs in these helpers.
     constexpr auto pair{[] {
         ApiPair result{1.f, 2.f};
         ioj::aggregate_field<1>(result) = 7.f;
@@ -135,6 +138,7 @@ TEST(GeneratedRecords, PreserveAggregateDefaultsComparisonsAndMemberApi) {
     WeaponSettings weapon;
     ioj::aggregate_field<2>(weapon) = 42.f;
     EXPECT_EQ(weapon.asset_distance, 42.f);
+#endif
 }
 
 TEST(GeneratedRecords, NamespaceShorteningPreservesTypeLookup) {
@@ -807,7 +811,7 @@ TEST(GeneratedEnum, PackedStringsPreserveCategoriesLayoutsAndTerminators) {
 }
 
 TEST(GeneratedEnum, PackedStringsShareLookupAcrossCharacterAndOffsetTypes) {
-    enum class Value { First, Second };
+    enum class Value : std::uint8_t { First, Second };
     constexpr ioj::PackedStrings utf16{u"\U0001f680\0second",
                                        std::array<std::uint16_t, 3>{0, 3, 10}};
     constexpr ioj::PackedStrings utf32{U"\U0001f680\0second",

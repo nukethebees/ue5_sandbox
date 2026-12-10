@@ -142,6 +142,7 @@ TEST(NativeSoa, PmrResourcesAndMoves) {
         SingleRows moved{std::move(source)};
         EXPECT_EQ(moved.memory_resource(), &first);
         EXPECT_EQ(moved.values().data(), original);
+        // NOLINTNEXTLINE(bugprone-use-after-move)
         EXPECT_EQ(source.num(), 0);
         EXPECT_EQ(source.capacity(), 0);
         EXPECT_EQ(source.memory_resource(), &first);
@@ -155,6 +156,7 @@ TEST(NativeSoa, PmrResourcesAndMoves) {
         EXPECT_EQ(destination.values().data(), original);
         EXPECT_EQ(destination.values()[0], 73);
         EXPECT_EQ(first_state.allocations, before_move);
+        // NOLINTNEXTLINE(bugprone-use-after-move)
         EXPECT_EQ(moved.capacity(), 0);
         EXPECT_EQ(moved.memory_resource(), &first);
 
@@ -191,6 +193,7 @@ TEST(NativeSoa, PmrResourcesAndMoves) {
             if (old_count > 0) {
                 EXPECT_EQ(destination.values()[0], 42);
             }
+            // NOLINTNEXTLINE(bugprone-use-after-move)
             EXPECT_EQ(source.num(), 128);
             EXPECT_EQ(source.values()[0], 91);
             EXPECT_EQ(source.values().data(), source_data);
@@ -198,6 +201,7 @@ TEST(NativeSoa, PmrResourcesAndMoves) {
 
         destination = std::move(source);
         EXPECT_EQ(destination.memory_resource(), &second);
+        // NOLINTNEXTLINE(bugprone-use-after-move)
         EXPECT_EQ(source.memory_resource(), &first);
         EXPECT_EQ(destination.num(), 128);
         EXPECT_EQ(destination.values()[0], 91);

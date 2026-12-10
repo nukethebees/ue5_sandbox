@@ -174,6 +174,8 @@ struct StorageOperations {
                                    StorageSize<Self> first,
                                    StorageSize<Self> count) {
         auto columns{self.data(first)};
+        // Clang creates reserved identifiers for expansion statements.
+        // NOLINTNEXTLINE(bugprone-reserved-identifier)
         template for (auto* column : columns) {
             std::uninitialized_value_construct_n(column, count);
         }
@@ -444,6 +446,8 @@ struct StorageOperations {
     void apply_permutation(this Self& self, std::span<StorageSize<Self>> indices) {
         assert(indices.size() == self.num_);
         auto columns{self.data()};
+        // Clang creates reserved identifiers for expansion statements.
+        // NOLINTNEXTLINE(bugprone-reserved-identifier)
         template for (auto* column : columns) {
             ioj::apply_permutation(std::span{column, self.num_}, indices);
         }
