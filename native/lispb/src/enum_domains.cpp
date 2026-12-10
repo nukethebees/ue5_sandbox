@@ -9,56 +9,13 @@
 
 #include <algorithm>
 #include <cassert>
-#include <cctype>
-#include <charconv>
 #include <format>
 #include <limits>
 #include <string_view>
-#include <system_error>
 #include <utility>
 
 namespace lispb::schema {
 namespace {
-
-auto parse_enum_code(std::string_view text) -> std::optional<SignedMagnitude> {
-    while (!text.empty() && std::isspace(static_cast<unsigned char>(text.front())) != 0) {
-        text.remove_prefix(1);
-    }
-    while (!text.empty() && std::isspace(static_cast<unsigned char>(text.back())) != 0) {
-        text.remove_suffix(1);
-    }
-    bool negative{};
-    if (text.starts_with('+') || text.starts_with('-')) {
-        negative = text.front() == '-';
-        text.remove_prefix(1);
-    }
-    auto base{10};
-    if (text.starts_with("0x") || text.starts_with("0X")) {
-        base = 16;
-        text.remove_prefix(2);
-    }
-    while (!text.empty() &&
-           (text.back() == 'u' || text.back() == 'U' || text.back() == 'l' || text.back() == 'L')) {
-        text.remove_suffix(1);
-    }
-    if (text.empty()) {
-        return std::nullopt;
-    }
-    std::string digits;
-    digits.reserve(text.size());
-    for (auto const character : text) {
-        if (character != '\'') {
-            digits += character;
-        }
-    }
-    std::uint64_t magnitude{};
-    auto const [end, error]{
-        std::from_chars(digits.data(), digits.data() + digits.size(), magnitude, base)};
-    if (error != std::errc{} || end != digits.data() + digits.size()) {
-        return std::nullopt;
-    }
-    return SignedMagnitude::from_parts(negative, magnitude);
-}
 
 auto next_enum_code(SignedMagnitude const value) -> std::optional<SignedMagnitude> {
     if (value.negative) {
@@ -155,7 +112,7 @@ auto EnumDomains::append(codegen::DeclarationHandle const declaration) -> EnumDo
         auto const value_row{enumerators.index(value)};
         std::optional<SignedMagnitude> code;
         if (auto const initializer{enumerators.initializer[value_row]}) {
-            code = parse_enum_code(strings.view(*initializer));
+            code = *initializer;
         } else if (!has_prior_value) {
             code = SignedMagnitude{};
         } else if (previous) {

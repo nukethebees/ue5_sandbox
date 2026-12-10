@@ -140,11 +140,10 @@ TEST(SemanticTypeGraph, FindsContiguousEnumValidationRangesWithoutChangingCodes)
           ioj::MinMax<std::uint64_t>{18446744073709551614ULL, 18446744073709551615ULL});
     check("(value Last :value 18446744073709551615)",
           ioj::MinMax<std::uint64_t>{18446744073709551615ULL, 18446744073709551615ULL});
-    check(":count COUNT (value First) (value COUNT :value EXTERNAL)",
-          ioj::MinMax<std::uint64_t>{0, 0});
+    check(":count COUNT (value First) (value COUNT :value 17)", ioj::MinMax<std::uint64_t>{0, 0});
     check("(value First :value 0) (value Last :value 2)", std::nullopt);
     check("(value First :value -1) (value Last)", std::nullopt);
-    check("(value First :value EXTERNAL)", std::nullopt);
+    EXPECT_THROW(check("(value First :value EXTERNAL)", std::nullopt), std::exception);
     check(":count COUNT (value COUNT)", std::nullopt);
     check("", std::nullopt);
 }

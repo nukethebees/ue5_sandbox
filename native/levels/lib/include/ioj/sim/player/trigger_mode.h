@@ -19,9 +19,9 @@ using ShipTriggerModeUnderlying = std::uint8_t;
 
 // Logical bit width: 2.
 enum class ShipTriggerMode : ShipTriggerModeUnderlying {
-    Single = 0,
-    Burst3 = 1,
-    FullAuto = 2,
+    Single,
+    Burst3,
+    FullAuto,
 };
 
 using ioj::to_serialized_string;

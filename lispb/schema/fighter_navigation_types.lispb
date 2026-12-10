@@ -6,10 +6,10 @@
     :native-api true
     :helpers (traits)
     :enum-array true
-    (value Clear :value "0")
-    (value Nearby :value "1")
-    (value Active :value "2")
-    (value Immediate :value "3")
+    (value Clear)
+    (value Nearby)
+    (value Active)
+    (value Immediate)
     (projections (cpp)))
   ; Store the four navigation risk levels in two bits.
   (integer-scalar NavigationRiskCode

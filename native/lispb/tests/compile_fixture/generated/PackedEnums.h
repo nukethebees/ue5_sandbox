@@ -13,9 +13,9 @@ using PackedStateUnderlying = std::uint8_t;
 
 // Logical bit width: 8.
 enum class PackedState : PackedStateUnderlying {
-    Zero = 0x00,
-    AB = 0xAB,
-    Max = 0xFF,
+    Zero = 0,
+    AB = 171,
+    Max = 255,
 };
 
 } // namespace codegen_compile_fixture
@@ -34,10 +34,22 @@ using OpaqueStateUnderlying = std::uint32_t;
 
 // Logical bit width: 8.
 enum class OpaqueState : OpaqueStateUnderlying {
-    Zero = static_cast<std::uint8_t>(PackedState::Zero),
-    Max = static_cast<std::uint8_t>(PackedState::Max),
+    Zero = 0,
+    Max = 255,
 };
 
+} // namespace codegen_compile_fixture
+
+namespace ioj {
+template <>
+inline constexpr MinMax<codegen_compile_fixture::OpaqueState>
+    enum_range<codegen_compile_fixture::OpaqueState>{
+        codegen_compile_fixture::OpaqueState::Zero,
+        codegen_compile_fixture::OpaqueState::Max,
+    };
+} // namespace ioj
+
+namespace codegen_compile_fixture {
 using TinyStateUnderlying = std::uint8_t;
 
 // Logical bit width: 2.

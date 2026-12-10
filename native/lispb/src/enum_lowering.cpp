@@ -279,11 +279,12 @@ class EnumLowering : public CppIRBuilder {
         std::vector<EnumValueId> values;
         values.reserve(decls.enums.values[schema].size());
         for (auto const value : decls.items(decls.enums.values[schema])) {
-            values.push_back(
-                enumerator(enumerators.name[value],
-                           enumerators.initializer[value]
-                               ? std::optional{authored_fragment(*enumerators.initializer[value])}
-                               : std::nullopt));
+            std::optional<Syntax> initializer;
+            if (auto const code{enumerators.initializer[value]}) {
+                initializer = code->negative ? literal(*packed_integer_as_signed(*code))
+                                             : literal(code->magnitude);
+            }
+            values.push_back(enumerator(enumerators.name[value], initializer));
         }
 
         return values;

@@ -19,12 +19,12 @@ using TeamUnderlying = std::uint8_t;
 
 // Logical bit width: 3.
 enum class Team : TeamUnderlying {
-    White = 0,
-    Red = 1,
-    Green = 2,
-    Blue = 3,
-    Magenta = 4,
-    Yellow = 5,
+    White,
+    Red,
+    Green,
+    Blue,
+    Magenta,
+    Yellow,
 };
 [[nodiscard]] constexpr auto try_parse_serialized_team(std::string_view const value) noexcept
     -> std::optional<Team> {

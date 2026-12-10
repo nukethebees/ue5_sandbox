@@ -743,12 +743,6 @@ class Validator {
             require_identifier(text(enumerators.name[value]),
                                std::format("{} value name", enum_context));
             value_names.push_back(text(enumerators.name[value]));
-            if (enumerators.initializer[value].has_value()) {
-                require_value(*enumerators.initializer[value],
-                              std::format("{} value '{}' initializer",
-                                          enum_context,
-                                          text(enumerators.name[value])));
-            }
             auto const code{domains.code(domain, index)};
             if (enums.ordering[schema] != EnumOrdering::manual &&
                 (!code || code->negative || code->magnitude != index)) {

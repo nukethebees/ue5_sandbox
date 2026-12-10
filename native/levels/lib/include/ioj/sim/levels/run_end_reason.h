@@ -18,10 +18,10 @@ using RunEndReasonUnderlying = std::uint8_t;
 
 // Logical bit width: 2.
 enum class RunEndReason : RunEndReasonUnderlying {
-    LevelCompleted = 0,
-    DurationReached = 1,
-    OrchestratorReset = 2,
-    WorldEnd = 3,
+    LevelCompleted,
+    DurationReached,
+    OrchestratorReset,
+    WorldEnd,
 };
 
 using ioj::to_serialized_string;

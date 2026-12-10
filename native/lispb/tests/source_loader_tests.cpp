@@ -1569,8 +1569,8 @@ TEST_F(SourceLoaderTest, ReadsExplicitEnumBitWidth) {
     :helpers (to-string traits)
     :bit-width 3
     :signed false
-    (value Idle :value "0")
-    (value Active :value "7")
+    (value Idle :value 0)
+    (value Active :value 7)
     (projections (cpp))))
 )");
 
@@ -1593,8 +1593,8 @@ TEST_F(SourceLoaderTest, ReadsEnumWithoutCppBackingType) {
   (enum State
     :bit-width 3
     :signed false
-    (value Idle :value "0")
-    (value Active :value "7")
+    (value Idle :value 0)
+    (value Active :value 7)
     (projections (cpp))))
 )");
 
@@ -1614,8 +1614,8 @@ TEST_F(SourceLoaderTest, ReadsExplicitSignedEnumDomain) {
   :header "States.h"
   (enum Delta std::int8_t
     :signed true
-    (value Below :value "-1")
-    (value Above :value "1")
+    (value Below :value -1)
+    (value Above :value 1)
     (projections (cpp))))
 )");
 
@@ -1633,9 +1633,9 @@ TEST_F(SourceLoaderTest, ReadsNamedEnumSentinels) {
 (schema states
   :header "States.h"
   (enum State std::uint8_t
-    (value Ready :value "0")
-    (value Invalid :value "0xff" :sentinel true)
-    (value Pending :value "0xfe" :sentinel true)
+    (value Ready :value 0)
+    (value Invalid :value 0xff :sentinel true)
+    (value Pending :value 0xfe :sentinel true)
     (projections (cpp))))
 )");
 
@@ -1655,18 +1655,18 @@ INSTANTIATE_TEST_SUITE_P(
                           "(enum State std::uint8_t :bit-width 65 (value Idle))"},
         InvalidSourceCase{
             "UnknownHelper",
-            R"((enum State std::uint8_t :native-api true :helpers (unknown) (value Idle :value "0")
+            R"((enum State std::uint8_t :native-api true :helpers (unknown) (value Idle :value 0)
     (projections (cpp))))"},
         InvalidSourceCase{
             "NonListHelpers",
-            R"((enum State std::uint8_t :native-api true :helpers traits (value Idle :value "0")
+            R"((enum State std::uint8_t :native-api true :helpers traits (value Idle :value 0)
     (projections (cpp))))"},
         InvalidSourceCase{"HelperWithoutNativeApi",
-                          R"((enum State std::uint8_t :helpers (traits) (value Idle :value "0")
+                          R"((enum State std::uint8_t :helpers (traits) (value Idle :value 0)
     (projections (cpp))))"}),
     [](auto const& info) { return info.param.name; });
 
-TEST_F(SourceLoaderTest, PreservesNumericAndOpaqueEnumInitializers) {
+TEST_F(SourceLoaderTest, StoresIntegerEnumCodesAndRejectsOpaqueInitializers) {
     auto& store{files.store()};
     auto& enumerators{store.enumerators};
     auto& enums{store.enums};
@@ -1675,15 +1675,15 @@ TEST_F(SourceLoaderTest, PreservesNumericAndOpaqueEnumInitializers) {
   :header "Enums.h"
   (enum State uint8
     (value Zero :value 0)
-    (value High :value "0x7f")
+    (value High :value 0x7f)
     (projections (cpp))))
 )schema");
 
     auto manifest{files.load()};
     auto const& values{enums.values[schema_at(manifest, 0)]};
     ASSERT_EQ(values.size(), 2);
-    EXPECT_EQ(files.text(enumerators.initializer[store.items(values)[0]]), "0");
-    EXPECT_EQ(files.text(enumerators.initializer[store.items(values)[1]]), "0x7f");
+    EXPECT_EQ(enumerators.initializer[store.items(values)[0]], lispb::SignedMagnitude{0});
+    EXPECT_EQ(enumerators.initializer[store.items(values)[1]], lispb::SignedMagnitude{0x7f});
 
     files.write_root(R"schema(
 (schema enums
@@ -1694,7 +1694,7 @@ TEST_F(SourceLoaderTest, PreservesNumericAndOpaqueEnumInitializers) {
 )schema");
     auto const negative_manifest{files.load()};
     auto const& negative_values{enums.values[schema_at(negative_manifest, 0)]};
-    EXPECT_EQ(files.text(enumerators.initializer[store.items(negative_values)[0]]), "-1");
+    EXPECT_EQ(enumerators.initializer[store.items(negative_values)[0]], lispb::SignedMagnitude{-1});
 
     files.write_root(R"schema(
 (schema enums
@@ -1703,10 +1703,7 @@ TEST_F(SourceLoaderTest, PreservesNumericAndOpaqueEnumInitializers) {
     (value Invalid :value "static_cast<uint8>(1)")
     (projections (cpp))))
 )schema");
-    auto const opaque_manifest{files.load()};
-    auto const& opaque_values{enums.values[schema_at(opaque_manifest, 0)]};
-    EXPECT_EQ(files.text(enumerators.initializer[store.items(opaque_values)[0]]),
-              "static_cast<uint8>(1)");
+    EXPECT_THROW(files.load(), std::exception);
 }
 
 TEST_F(SourceLoaderTest, ReadsRecordModuleAndFixedArrays) {

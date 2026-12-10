@@ -4,6 +4,7 @@
 #include <codegen/schema/schema_range.h>
 #include <lispb/indexed_column.h>
 #include <lispb/indices.h>
+#include <lispb/signed_magnitude.h>
 
 #include <cstdint>
 #include <optional>
@@ -20,7 +21,7 @@ struct EnumeratorSchemas {
     void clear();
 
     Column<StringId> name;
-    Column<std::optional<StringId>> initializer;
+    Column<std::optional<SignedMagnitude>> initializer;
     Column<std::optional<StringId>> display_name;
     Column<std::optional<StringId>> serialized_name;
     Column<std::uint8_t> sentinel;

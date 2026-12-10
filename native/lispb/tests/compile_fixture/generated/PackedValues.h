@@ -10,7 +10,6 @@
 #include <cmath>
 #include <compare>
 #include <cstdint>
-#include <utility>
 
 namespace codegen_compile_fixture {
 struct GrowthFactor;
@@ -1116,10 +1115,10 @@ struct PackedOpaqueState : detail::PackedOpaqueStateBase {
     [[nodiscard]] constexpr auto operator<=>(PackedOpaqueState const&) const noexcept = default;
 
     [[nodiscard]] static constexpr auto is_valid_state(OpaqueState const value) noexcept -> bool {
-        return is_valid_state_domain(value) && std::to_underlying(value) <= state_layout.value_mask;
+        return value == OpaqueState::Zero || value == OpaqueState::Max;
     }
     [[nodiscard]] constexpr auto is_valid() const noexcept -> bool {
-        return Base::is_valid() && is_valid_state_domain(extract<decltype(state_layout)>());
+        return Base::is_valid() && is_valid_state(extract<decltype(state_layout)>());
     }
 
     [[nodiscard]] constexpr auto state() const noexcept -> OpaqueState {
@@ -1128,12 +1127,6 @@ struct PackedOpaqueState : detail::PackedOpaqueStateBase {
     constexpr void set_state(OpaqueState const value) noexcept {
         assert((is_valid_state(value)));
         insert<decltype(state_layout)>(value);
-    }
-
-  private:
-    [[nodiscard]] static constexpr auto is_valid_state_domain(OpaqueState const value) noexcept
-        -> bool {
-        return value == OpaqueState::Zero || value == OpaqueState::Max;
     }
 };
 

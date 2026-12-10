@@ -118,14 +118,11 @@ TEST(Validation, EnumStringTablesRequireKnownUniqueCodes) {
     EXPECT_NO_THROW(render("(value First :value -1) (value Second :value 2)"));
     EXPECT_NO_THROW(render("(value First :value 3) (value Second :value 7)"));
 
-    for (auto const values : {"(value First :value 0) (value Second :value 0)",
-                              "(value First :value \"external_code\") (value Second :value 1)"}) {
-        SCOPED_TRACE(values);
-        auto const message{
-            capture_exception_message<std::invalid_argument>([&] { render(values); })};
-        ASSERT_TRUE(message) << "Expected enum code diagnostic";
-        EXPECT_NE(message->find("known, unique codes"), std::string_view::npos) << *message;
-    }
+    auto const message{capture_exception_message<std::invalid_argument>(
+        [&] { render("(value First :value 0) (value Second :value 0)"); })};
+    ASSERT_TRUE(message);
+    EXPECT_NE(message->find("known, unique codes"), std::string_view::npos);
+    EXPECT_THROW(render("(value First :value \"external_code\")"), std::exception);
 }
 
 TEST(Validation, FunctionQualifiersAreSharedByRecordsAndAllSoaReceivers) {
@@ -469,7 +466,7 @@ TEST(Validation, RejectsInvalidEnumDefinitions) {
 
 struct EnumValueCase {
     std::string_view name;
-    std::string_view initializer;
+    lispb::SignedMagnitude initializer;
 };
 
 #ifdef IOJ_NATIVE_POLICY_ACTIVE
@@ -509,7 +506,7 @@ TEST_P(EnumDomainValidation, AppliesWidthAndSignednessToKnownValues) {
             for (auto const& [name, initializer] : test_case.values) {
                 auto const value{enumerators.append()};
                 enumerators.name[value] = strings.intern(name);
-                enumerators.initializer[value] = strings.intern(initializer);
+                enumerators.initializer[value] = initializer;
                 values.push_back(value);
             }
             enums.values[enumeration] = declarations.range(values);
@@ -532,27 +529,27 @@ INSTANTIATE_TEST_SUITE_P(
                     EnumDomainCase{"InsufficientUnsignedWidth",
                                    2,
                                    schema::EnumSignedness::unspecified,
-                                   {{"Zero", "0"}, {"Seven", "7"}},
+                                   {{"Zero", 0}, {"Seven", 7}},
                                    false},
                     EnumDomainCase{"SufficientUnsignedWidth",
                                    3,
                                    schema::EnumSignedness::unspecified,
-                                   {{"Zero", "0"}, {"Seven", "7"}},
+                                   {{"Zero", 0}, {"Seven", 7}},
                                    true},
                     EnumDomainCase{"NegativeUnsignedValue",
                                    std::nullopt,
                                    schema::EnumSignedness::unsigned_,
-                                   {{"Negative", "-1"}, {"Positive", "1"}},
+                                   {{"Negative", -1}, {"Positive", 1}},
                                    false},
                     EnumDomainCase{"InsufficientSignedWidth",
                                    3,
                                    schema::EnumSignedness::signed_,
-                                   {{"Zero", "0"}, {"Seven", "7"}},
+                                   {{"Zero", 0}, {"Seven", 7}},
                                    false},
                     EnumDomainCase{"SufficientSignedWidth",
                                    4,
                                    schema::EnumSignedness::signed_,
-                                   {{"Zero", "0"}, {"Seven", "7"}},
+                                   {{"Zero", 0}, {"Seven", 7}},
                                    true}),
     [](testing::TestParamInfo<EnumDomainCase> const& info) { return info.param.name; });
 
@@ -1168,12 +1165,11 @@ TEST(Validation, RejectsInvalidEnumArrayDefinitions) {
 
     enumerators.initializer[first_item(
         declarations,
-        enums.values[first_item(declarations, normal_modules.declarations[module])])] =
-        strings.intern("0");
+        enums.values[first_item(declarations, normal_modules.declarations[module])])] = 0;
 
     EXPECT_NO_THROW(lower_test_manifest(ctx, manifest_with(ctx, module)));
 
-    for (auto const* code : {"2", "0", "-1", "unknown_code", "0x2"}) {
+    for (auto const code : {2, 0, -1}) {
         SCOPED_TRACE(code);
         module = valid_enum_module(ctx);
         enums.enum_array[first_item(declarations, normal_modules.declarations[module])] = true;
@@ -1183,11 +1179,11 @@ TEST(Validation, RejectsInvalidEnumArrayDefinitions) {
                 {append_test_row(enumerators,
                                  [&](auto const new_enumerators) {
                                      enumerators.name[new_enumerators] = strings.intern("First");
-                                     enumerators.initializer[new_enumerators] = strings.intern("0");
+                                     enumerators.initializer[new_enumerators] = 0;
                                  }),
                  append_test_row(enumerators, [&](auto const new_enumerators) {
                      enumerators.name[new_enumerators] = strings.intern("Second");
-                     enumerators.initializer[new_enumerators] = strings.intern(code);
+                     enumerators.initializer[new_enumerators] = code;
                  })});
 
         expect_invalid_module(ctx, module);
@@ -1201,11 +1197,11 @@ TEST(Validation, RejectsInvalidEnumArrayDefinitions) {
             {append_test_row(enumerators,
                              [&](auto const new_enumerators) {
                                  enumerators.name[new_enumerators] = strings.intern("First");
-                                 enumerators.initializer[new_enumerators] = strings.intern("0x0");
+                                 enumerators.initializer[new_enumerators] = 0x0;
                              }),
              append_test_row(enumerators, [&](auto const new_enumerators) {
                  enumerators.name[new_enumerators] = strings.intern("Second");
-                 enumerators.initializer[new_enumerators] = strings.intern("1");
+                 enumerators.initializer[new_enumerators] = 1;
              })});
 
     EXPECT_NO_THROW(lower_test_manifest(ctx, manifest_with(ctx, module)));
@@ -1311,11 +1307,11 @@ TEST(Validation, SupportsSignedEnumValuesWhenTheyFitTheUnderlyingType) {
             {append_test_row(enumerators,
                              [&](auto const new_enumerators) {
                                  enumerators.name[new_enumerators] = strings.intern("Minimum");
-                                 enumerators.initializer[new_enumerators] = strings.intern("-128");
+                                 enumerators.initializer[new_enumerators] = -128;
                              }),
              append_test_row(enumerators, [&](auto const new_enumerators) {
                  enumerators.name[new_enumerators] = strings.intern("Maximum");
-                 enumerators.initializer[new_enumerators] = strings.intern("127");
+                 enumerators.initializer[new_enumerators] = 127;
              })});
 
     enums.count[first_item(declarations, normal_modules.declarations[module])].reset();
@@ -1328,8 +1324,7 @@ TEST(Validation, SupportsSignedEnumValuesWhenTheyFitTheUnderlyingType) {
 
     EXPECT_NO_THROW(static_cast<void>(lower_test_manifest(ctx, manifest_with(ctx, module, types))));
     auto const enumeration{first_item(declarations, normal_modules.declarations[module])};
-    enumerators.initializer[declarations.items(enums.values[enumeration]).back()] =
-        strings.intern("128");
+    enumerators.initializer[declarations.items(enums.values[enumeration]).back()] = 128;
     EXPECT_THROW(static_cast<void>(lower_test_manifest(ctx, manifest_with(ctx, module, types))),
                  std::invalid_argument);
 }
@@ -1365,7 +1360,7 @@ TEST(Validation, RequiresKnownSemanticFactsWhenEnumBackingIsDerived) {
     enumerators.initializer[first_item(
         declarations,
         enums.values[first_item(declarations, normal_modules.declarations[module])])] =
-        strings.intern("calculate_state()");
+        std::numeric_limits<std::uint64_t>::max();
 
     auto const enumeration{first_item(declarations, normal_modules.declarations[module])};
     enumerators.initializer[declarations.items(enums.values[enumeration]).back()].reset();

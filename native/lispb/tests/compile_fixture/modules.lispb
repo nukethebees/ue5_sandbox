@@ -84,8 +84,8 @@
     (value J)
     (projections (cpp)))
   (enum Symbolic std::uint8_t
-    (value One :value "1 << 1" :groups (selected))
-    (value Two :value "1 << 2")
+    (value One :value 2 :groups (selected))
+    (value Two :value 4)
     (projections (cpp))))
 
 (schema readers_fixture
@@ -365,20 +365,20 @@
   :namespace codegen_compile_fixture
   (enum PackedState @standard_uint8
     :bit-width 8
-    (value Zero :value "0x00")
-    (value AB :value "0xAB")
-    (value Max :value "0xFF")
+    (value Zero :value 0x00)
+    (value AB :value 0xAB)
+    (value Max :value 0xFF)
     (projections (cpp)))
   (enum OpaqueState std::uint32_t
     :bit-width 8
-    (value Zero :value "static_cast<std::uint8_t>(PackedState::Zero)")
-    (value Max :value "static_cast<std::uint8_t>(PackedState::Max)")
+    (value Zero :value 0)
+    (value Max :value 255)
     (projections (cpp)))
   (enum TinyState @standard_uint8
     :bit-width 2
-    (value Zero :value "0")
-    (value One :value "1")
-    (value Max :value "3")
+    (value Zero :value 0)
+    (value One :value 1)
+    (value Max :value 3)
     (projections (cpp)))
   (enum DomainState @standard_uint8
     :bit-width 8

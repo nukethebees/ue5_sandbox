@@ -5,10 +5,10 @@
   (enum BoostBrakeState @native_uint8
     :native-api true
     :helpers (to-string)
-    (value None :value "0")
-    (value Boost :value "1")
-    (value Brake :value "2")
-    (value EmergencyBrake :value "3")
+    (value None)
+    (value Boost)
+    (value Brake)
+    (value EmergencyBrake)
     (projections (cpp))))
 
 (schema native_ship_laser_mode
@@ -17,9 +17,9 @@
   (enum ShipLaserMode @native_uint8
     :native-api true
     :helpers (traits to-serialized-string try-parse-serialized)
-    (value Single :value "0" :display-name "Single" :serialized-name "single")
-    (value Double :value "1" :display-name "Double" :serialized-name "double")
-    (value Hyper :value "2" :display-name "Hyper" :serialized-name "hyper")
+    (value Single :display-name "Single" :serialized-name "single")
+    (value Double :display-name "Double" :serialized-name "double")
+    (value Hyper :display-name "Hyper" :serialized-name "hyper")
     (projections (cpp))))
 
 (schema native_laser_firing_state
@@ -27,8 +27,8 @@
   :namespace ioj::sim
   (enum LaserFiringState @native_uint8
     :native-api true
-    (value idle :value "0")
-    (value burst :value "1")
+    (value idle)
+    (value burst)
     (projections (cpp))))
 
 (schema native_ship_trigger_mode
@@ -38,9 +38,9 @@
     :native-api true
     :helpers (traits to-string to-serialized-string try-parse-serialized)
     :enum-array true
-    (value Single :value "0" :display-name "Single" :serialized-name "single")
-    (value Burst3 :value "1" :display-name "Burst 3" :serialized-name "burst3")
-    (value FullAuto :value "2" :display-name "Full Auto" :serialized-name "full-auto")
+    (value Single :display-name "Single" :serialized-name "single")
+    (value Burst3 :display-name "Burst 3" :serialized-name "burst3")
+    (value FullAuto :display-name "Full Auto" :serialized-name "full-auto")
     (projections (cpp))))
 
 (schema native_run_end_reason
@@ -50,10 +50,10 @@
   (enum RunEndReason @native_uint8
     :native-api true
     :helpers (traits to-serialized-string try-parse-serialized)
-    (value LevelCompleted :value "0" :serialized-name "level_completed")
-    (value DurationReached :value "1" :serialized-name "duration_reached")
-    (value OrchestratorReset :value "2" :serialized-name "orchestrator_reset")
-    (value WorldEnd :value "3" :serialized-name "world_end")
+    (value LevelCompleted :serialized-name "level_completed")
+    (value DurationReached :serialized-name "duration_reached")
+    (value OrchestratorReset :serialized-name "orchestrator_reset")
+    (value WorldEnd :serialized-name "world_end")
     (projections (cpp))))
 
 (export native_boost_brake_state native_ship_laser_mode native_laser_firing_state

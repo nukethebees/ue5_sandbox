@@ -456,10 +456,10 @@ inline constexpr MinMax<codegen_compile_fixture::groups::Fragmented>
 namespace codegen_compile_fixture::groups {
 using SymbolicUnderlying = std::uint8_t;
 
-// Logical bit width depends on the enumerator expressions.
+// Logical bit width: 3.
 enum class Symbolic : SymbolicUnderlying {
-    One = 1 << 1,
-    Two = 1 << 2,
+    One = 2,
+    Two = 4,
 };
 
 inline constexpr std::array<Symbolic, 1ULL> symbolic_selected_values{Symbolic::One};
@@ -469,7 +469,15 @@ inline constexpr std::array<Symbolic, 1ULL> symbolic_selected_values{Symbolic::O
 }
 
 } // namespace codegen_compile_fixture::groups
+
 namespace ioj {
+template <>
+inline constexpr MinMax<codegen_compile_fixture::groups::Symbolic>
+    enum_range<codegen_compile_fixture::groups::Symbolic>{
+        codegen_compile_fixture::groups::Symbolic::One,
+        codegen_compile_fixture::groups::Symbolic::Two,
+    };
+
 template <>
 struct EnumTraits<codegen_compile_fixture::groups::Action> {
     static constexpr std::array values{

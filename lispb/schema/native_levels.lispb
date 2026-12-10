@@ -40,12 +40,12 @@
     :native-api true
     :helpers (to-string traits to-serialized-string try-parse-serialized formatter)
     :enum-array true
-    (value White :value "0" :serialized-name "white")
-    (value Red :value "1" :serialized-name "red")
-    (value Green :value "2" :serialized-name "green")
-    (value Blue :value "3" :serialized-name "blue")
-    (value Magenta :value "4" :serialized-name "magenta")
-    (value Yellow :value "5" :serialized-name "yellow")
+    (value White :serialized-name "white")
+    (value Red :serialized-name "red")
+    (value Green :serialized-name "green")
+    (value Blue :serialized-name "blue")
+    (value Magenta :serialized-name "magenta")
+    (value Yellow :serialized-name "yellow")
     (projections (cpp))))
 
 (schema native_levels_entity_archetype

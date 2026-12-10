@@ -32,8 +32,16 @@ using DeathReasonUnderlying = std::uint8_t;
 
 // Logical bit width: 2.
 enum class DeathReason : DeathReasonUnderlying {
-    Unknown = static_cast<std::uint8_t>(LifeState::Unknown),
-    Combat = static_cast<std::uint8_t>(LifeState::Combat),
+    Unknown = 1,
+    Combat,
 };
 
 } // namespace ioj::sim
+
+namespace ioj {
+template <>
+inline constexpr MinMax<sim::DeathReason> enum_range<sim::DeathReason>{
+    sim::DeathReason::Unknown,
+    sim::DeathReason::Combat,
+};
+} // namespace ioj
