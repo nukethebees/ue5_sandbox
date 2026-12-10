@@ -42,6 +42,18 @@ class Lexer {
             if (lex_raw_literal()) {
                 continue;
             }
+            if (peek() == '\'' || peek() == '`' || peek() == ',') {
+                auto const character{peek()};
+                ++index_;
+                if (character == ',' && !at_end() && peek() == '@') {
+                    fail(begin, "unquote-splicing is unsupported");
+                }
+                auto const name{character == '\''  ? "quote"
+                                : character == '`' ? "quasiquote"
+                                                   : "unquote"};
+                emit(TokenKind::prefix, syntax_.strings().intern(name), begin);
+                continue;
+            }
             if (peek() == '(' || peek() == ')') {
                 auto const kind{peek() == '(' ? TokenKind::left_parenthesis
                                               : TokenKind::right_parenthesis};

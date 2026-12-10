@@ -176,7 +176,7 @@ class Printer {
         auto const span{syntax_.span(id)};
         auto const unlimited{static_cast<size_t>(config_.width) + 1};
         size_t width{};
-        if (syntax_.is_list(id)) {
+        if (syntax_.is_list(id) && source_[span.offset] == '(') {
             width = 2;
             size_t cursor{span.offset + 1U};
             auto account_gap = [&](size_t end) {
@@ -200,7 +200,7 @@ class Printer {
         return width;
     }
     void compact(sx::FormId id) {
-        if (!syntax_.is_list(id)) {
+        if (!syntax_.is_list(id) || source_[syntax_.span(id).offset] != '(') {
             auto span{syntax_.span(id)};
             append(source_.substr(span.offset, span.end_offset - span.offset));
             return;
@@ -217,7 +217,7 @@ class Printer {
     }
     void form(sx::FormId id, size_t indent, size_t closings) {
         auto const span{syntax_.span(id)};
-        if (!syntax_.is_list(id)) {
+        if (!syntax_.is_list(id) || source_[syntax_.span(id).offset] != '(') {
             append(source_.substr(span.offset, span.end_offset - span.offset));
             return;
         }

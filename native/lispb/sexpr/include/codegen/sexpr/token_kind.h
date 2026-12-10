@@ -10,6 +10,7 @@ enum class TokenKind : std::uint8_t {
     raw_literal,
     left_parenthesis,
     right_parenthesis,
+    prefix,
     end,
 };
 

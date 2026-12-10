@@ -5,6 +5,7 @@
 #include <codegen/sexpr/token_kind.h>
 #include <lispb/diagnostics.h>
 
+#include <array>
 #include <cassert>
 #include <cstdint>
 #include <span>
@@ -29,6 +30,20 @@ auto SyntaxParser::form() -> FormId {
     if (syntax_.kind(token) == TokenKind::right_parenthesis ||
         syntax_.kind(token) == TokenKind::end) {
         diagnostics.fail(syntax_.sources(), syntax_.token_span(token), "expected an expression");
+    }
+    if (syntax_.kind(token) == TokenKind::prefix) {
+        auto const span{syntax_.token_span(token)};
+        auto const text{syntax_.text_id(token)};
+        auto const next{TokenId{tokens_.offset + static_cast<std::uint32_t>(index_)}};
+        if (syntax_.kind(next) == TokenKind::end ||
+            syntax_.kind(next) == TokenKind::right_parenthesis) {
+            diagnostics.fail(syntax_.sources(), span, "reader prefix requires an operand");
+        }
+        auto const operand{form()};
+        auto const head{syntax_.add_leaf(syntax_.add_token(TokenKind::atom, text, span))};
+        return syntax_.add_list(syntax_.add_token(TokenKind::left_parenthesis, text, span),
+                                std::array{head, operand},
+                                syntax_.span(operand));
     }
     if (syntax_.kind(token) != TokenKind::left_parenthesis) {
         return syntax_.add_leaf(token);

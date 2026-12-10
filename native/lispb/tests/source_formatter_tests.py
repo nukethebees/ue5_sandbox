@@ -36,6 +36,13 @@ class FormatterTests(unittest.TestCase):
         self.fmt(".")
         self.assertEqual(source.stat().st_mtime_ns, timestamp)
 
+    def test_reader_prefixes_round_trip(self):
+        source = self.root / "quote.lispb"
+        source.write_text("(expression   `(/ input ,(* 2 4)))\n(quote 'name)\n")
+        self.fmt(source)
+        self.assertEqual(source.read_text(), "(expression `(/ input ,(* 2 4)))\n(quote 'name)\n")
+        self.fmt("--check", source)
+
     def test_literals_and_comments(self):
         source = self.root / "test.lispb"
         raw = b'#cpp{\r\n  ";()"   \r\n}cpp#'
