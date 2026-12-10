@@ -8,3 +8,4 @@ PositionSpace.h	material-schema position_space	material-schema
 SceneTexture.h	material-schema scene_texture	material-schema
 ShadingModel.h	material-schema shading_model	material-schema
 TextureSamplerType.h	material-schema texture_sampler_type	material-schema
+ValueType.h	material-schema value_type	material-schema

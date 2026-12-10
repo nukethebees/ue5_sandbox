@@ -18,6 +18,7 @@
 #include <material_gen/TextureResolver.h>
 #include <material_gen/TextureSamplerType.h>
 #include <material_gen/ValueType.h>
+#include <material_gen/material_type_rules.h>
 
 #include <algorithm>
 #include <cstddef>

@@ -7,7 +7,8 @@
   :namespace material_synth
   (record MaterialFlags
     :layout packed
-    (packed-flags two_sided disable_depth_test used_with_instanced_static_meshes used_with_particle_sprites adopt_existing)
+    (packed-flags two_sided disable_depth_test used_with_instanced_static_meshes
+      used_with_particle_sprites adopt_existing)
     (projections (cpp :storage std::uint8_t))))
 
 (schema material_domain
@@ -16,10 +17,7 @@
   (enum MaterialDomain std::uint8_t
     :native-api true
     :helpers (to-serialized-string try-parse-serialized)
-    (serialized-values
-      (ui "ui")
-      (surface "surface")
-      (post_process "post-process"))
+    (serialized-values (ui "ui") (surface "surface") (post_process "post-process"))
     (projections (cpp))))
 
 (schema blend_mode
@@ -42,9 +40,7 @@
   (enum ShadingModel std::uint8_t
     :native-api true
     :helpers (to-serialized-string try-parse-serialized)
-    (serialized-values
-      (default_lit "default-lit")
-      (unlit "unlit"))
+    (serialized-values (default_lit "default-lit") (unlit "unlit"))
     (projections (cpp))))
 
 (schema texture_sampler_type
@@ -53,9 +49,7 @@
   (enum TextureSamplerType std::uint8_t
     :native-api true
     :helpers (to-serialized-string try-parse-serialized)
-    (serialized-values
-      (linear_color "linear-color")
-      (linear_grayscale "linear-grayscale"))
+    (serialized-values (linear_color "linear-color") (linear_grayscale "linear-grayscale"))
     (projections (cpp))))
 
 (schema position_space
@@ -64,9 +58,7 @@
   (enum PositionSpace std::uint8_t
     :native-api true
     :helpers (to-serialized-string try-parse-serialized)
-    (serialized-values
-      (world "world")
-      (local "local"))
+    (serialized-values (world "world") (local "local"))
     (projections (cpp))))
 
 (schema scene_texture
@@ -75,9 +67,7 @@
   (enum SceneTexture std::uint8_t
     :native-api true
     :helpers (to-serialized-string try-parse-serialized)
-    (serialized-values
-      (post_process_input0 "post-process-input0")
-      (scene_depth "scene-depth"))
+    (serialized-values (post_process_input0 "post-process-input0") (scene_depth "scene-depth"))
     (projections (cpp))))
 
 (schema material_clause
@@ -95,9 +85,7 @@
     (value usage :serialized-name "usage" :groups (singleton))
     (value adopt_existing :serialized-name "adopt-existing" :groups (singleton))
     (value opacity_mask_clip :serialized-name "opacity-mask-clip" :groups (singleton))
-    (serialized-values
-      (parameter "parameter")
-      (let_ "let"))
+    (serialized-values (parameter "parameter") (let_ "let"))
     (value emissive :serialized-name "emissive" :groups (output))
     (value opacity :serialized-name "opacity" :groups (output))
     (value base_color :serialized-name "base-color" :groups (output))
@@ -141,4 +129,19 @@
       (scene_texture "scene-texture")
       (shader_call "shader-call")
       (custom "custom"))
+    (projections (cpp))))
+
+(schema value_type
+  :header "ValueType.h"
+  :namespace material_synth
+  (enum ValueType std::uint8_t
+    :native-api true
+    :helpers (try-parse-serialized)
+    (serialized-values
+      (invalid "invalid")
+      (float1 "float")
+      (float2 "float2")
+      (float3 "float3")
+      (float4 "float4")
+      (texture "texture"))
     (projections (cpp))))

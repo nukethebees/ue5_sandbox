@@ -1,6 +1,6 @@
 #include <material_gen/MaterialIR.h>
 
-#include "material_type_rules.h"
+#include <material_gen/material_type_rules.h>
 
 #include <lispb/indices.h>
 #include <lispb/strings.h>

@@ -1,6 +1,6 @@
 #include <material_gen/ValueType.h>
 
-#include "material_type_rules.h"
+#include <material_gen/material_type_rules.h>
 
 #include <cstddef>
 

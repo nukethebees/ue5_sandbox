@@ -1,6 +1,6 @@
 #include <material_gen/MaterialFrontend.h>
 
-#include "material_type_rules.h"
+#include <material_gen/material_type_rules.h>
 
 #include <codegen/sexpr/evaluator.h>
 #include <codegen/sexpr/indices.h>
@@ -116,25 +116,6 @@ auto parse_number(lispb::codegen::sexpr::Syntax& syntax, FormId form) -> std::op
         return std::nullopt;
     }
     return value;
-}
-
-auto parse_type(std::string_view const name) -> ValueType {
-    if (name == "float") {
-        return ValueType::float1;
-    }
-    if (name == "float2") {
-        return ValueType::float2;
-    }
-    if (name == "float3") {
-        return ValueType::float3;
-    }
-    if (name == "float4") {
-        return ValueType::float4;
-    }
-    if (name == "texture") {
-        return ValueType::texture;
-    }
-    return ValueType::invalid;
 }
 
 class Analyzer {
@@ -1074,7 +1055,9 @@ class Analyzer {
                 atom(fields[0], shader ? "shader-call input name" : "custom input name")};
             auto const type_name{
                 atom(fields[1], shader ? "shader-call input type" : "custom input type")};
-            auto const type{type_name ? parse_type(*type_name) : ValueType::invalid};
+            auto const type{
+                type_name ? try_parse_serialized_value_type(*type_name).value_or(ValueType::invalid)
+                          : ValueType::invalid};
             if (!name || !valid_identifier(*name) || type == ValueType::invalid) {
                 fail(syntax_.token_span(declaration),
                      shader ? "invalid or duplicate shader-call input declaration"
@@ -1117,7 +1100,9 @@ class Analyzer {
             return std::nullopt;
         }
         auto const result_name{atom(syntax_.children(form)[1], "shader-call result type")};
-        auto const result_type{result_name ? parse_type(*result_name) : ValueType::invalid};
+        auto const result_type{
+            result_name ? try_parse_serialized_value_type(*result_name).value_or(ValueType::invalid)
+                        : ValueType::invalid};
         auto const function{atom(syntax_.children(form)[3], "shader function")};
         auto const path_form{syntax_.children(form)[2]};
         auto const decls{syntax_.children(form)[4]};
@@ -1178,7 +1163,9 @@ class Analyzer {
             return std::nullopt;
         }
         auto const result_name{atom(syntax_.children(form)[1], "custom result type")};
-        auto const result_type{result_name ? parse_type(*result_name) : ValueType::invalid};
+        auto const result_type{
+            result_name ? try_parse_serialized_value_type(*result_name).value_or(ValueType::invalid)
+                        : ValueType::invalid};
         if (!is_numeric(result_type)) {
             fail(syntax_.token_span(syntax_.children(form)[1]),
                  "custom result type must be float, float2, float3, or float4");
