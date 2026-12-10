@@ -48,6 +48,22 @@ class SourceBoundaries final : public PPCallbacks {
 #pragma clang diagnostic push
 #pragma clang diagnostic ignored "-Wioj-virtual"
 #endif
+    void InclusionDirective(SourceLocation location,
+                            Token const&,
+                            llvm::StringRef filename,
+                            bool,
+                            CharSourceRange,
+                            OptionalFileEntryRef file,
+                            llvm::StringRef,
+                            llvm::StringRef,
+                            Module const*,
+                            bool,
+                            SrcMgr::CharacteristicKind) override {
+        if (filename == "iostream" && file && context_.is_first_party(location)) {
+            iostream_includes_.push_back(location);
+        }
+    }
+
     void LexedFileChanged(FileID file,
                           LexedFileChangeReason reason,
                           SrcMgr::CharacteristicKind,
@@ -71,6 +87,12 @@ class SourceBoundaries final : public PPCallbacks {
 #ifdef IOJ_NATIVE_POLICY_ACTIVE
 #pragma clang diagnostic pop
 #endif
+
+    void report_iostream_includes() {
+        for (auto location : iostream_includes_) {
+            context_.report(location, diag::warn_ioj_iostream);
+        }
+    }
 
     bool can_prune(Decl const& declaration) {
         auto const location{declaration.getBeginLoc()};
@@ -102,6 +124,7 @@ class SourceBoundaries final : public PPCallbacks {
     PolicyContext& context_;
     SourceManager& sources_;
     llvm::DenseSet<FileID> mixed_files_;
+    llvm::SmallVector<SourceLocation, 4> iostream_includes_;
 };
 
 static bool restricted_function(NamedDecl const* declaration) {
@@ -230,7 +253,18 @@ class PolicyVisitor final : public RecursiveASTVisitor<PolicyVisitor> {
     }
 
     bool VisitDeclRefExpr(DeclRefExpr* reference) {
-        if (restricted_function(reference->getDecl())) {
+        auto const* declaration{reference->getDecl()};
+        if (isa<VarDecl>(declaration) && declaration->getIdentifier() &&
+            declaration->getDeclContext()->getRedeclContext()->isStdNamespace()) {
+            auto const name{declaration->getName()};
+            if (name == "cerr") {
+                context_.report(reference->getLocation(), diag::warn_ioj_cerr);
+            } else if (name == "cout") {
+                context_.report(reference->getLocation(), diag::warn_ioj_cout);
+            }
+        }
+
+        if (restricted_function(declaration)) {
             report_function(reference->getBeginLoc());
         }
         return true;
@@ -317,6 +351,7 @@ class PolicyConsumer final : public ASTConsumer {
         for (auto* declaration : imported_instantiations_) {
             visitor.TraverseDecl(declaration);
         }
+        boundaries_->report_iostream_includes();
     }
 
     // Sema reports instantiated record definitions here.

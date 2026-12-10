@@ -4,6 +4,31 @@ from policy_test_support import PolicyTest
 
 
 class NativePolicyTests(PolicyTest):
+    def test_console_io(self):
+        vendor = self.native / "third_party"
+        vendor.mkdir()
+        (vendor / "console.h").write_text("#include <iostream>\n", encoding="utf-8")
+        code = dedent("""\
+            #include "../third_party/console.h"
+            #include <iostream>
+            #define STREAM_HEADER <iostream>
+            #include STREAM_HEADER
+            namespace lib = std;
+            using std::cerr;
+            void use() {
+                auto& output = lib::cout;
+                cerr.flush();
+            }
+            void local(int cout, int cerr) { (void)(cout + cerr); }
+            """)
+        expected = [("input.cpp", 2, "ioj-iostream"), ("input.cpp", 4, "ioj-iostream"),
+                    ("input.cpp", 8, "ioj-cout"), ("input.cpp", 9, "ioj-cerr")]
+        self.audit(code, expected)
+        for rule in ("ioj-iostream", "ioj-cout", "ioj-cerr"):
+            with self.subTest(disabled=rule):
+                self.audit(code, [finding for finding in expected if finding[2] != rule],
+                           extra_args=[f"-Wno-{rule}"])
+
     def test_direct_storage_members(self):
         vendor = self.native / "third_party"
         vendor.mkdir()

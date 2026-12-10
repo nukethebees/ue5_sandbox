@@ -27,12 +27,16 @@ def IojLoopConditionCall : DiagGroup<"ioj-loop-condition-call">;
 def IojLoopViewAccessorCall : DiagGroup<"ioj-loop-view-accessor-call">;
 def IojLoopViewConstruction : DiagGroup<"ioj-loop-view-construction">;
 
+def IojIostream : DiagGroup<"ioj-iostream">;
+def IojCerr : DiagGroup<"ioj-cerr">;
+def IojCout : DiagGroup<"ioj-cout">;
+
 def IojArchitecture : DiagGroup<"ioj-architecture", [
     IojPair, IojTuple, IojVariant, IojDeque, IojList, IojForwardList,
     IojSharedPtr, IojWeakPtr, IojFunction, IojMoveOnlyFunction, IojAny,
     IojMultimap, IojMultiset, IojFuture, IojPromise, IojPackagedTask, IojRegex,
     IojUnion, IojBoolMember, IojOptionalMember, IojVirtual, IojUnionDeclaration,
-    IojUnionAccess, IojExceptions, IojRestrictedFunction]>;
+    IojUnionAccess, IojExceptions, IojRestrictedFunction, IojIostream, IojCerr, IojCout]>;
 def IojSimulation : DiagGroup<"ioj-simulation", [
     IojLoopConditionCall, IojLoopViewAccessorCall, IojLoopViewConstruction]>;
 def IojPolicy : DiagGroup<"ioj-policy", [IojArchitecture, IojSimulation]>;

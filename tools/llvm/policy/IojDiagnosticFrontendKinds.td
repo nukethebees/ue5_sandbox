@@ -55,6 +55,12 @@ def warn_ioj_exceptions : IojWarning<IojExceptions,
     "exception handling requires explicit approval">;
 def warn_ioj_restricted_function : IojWarning<IojRestrictedFunction,
     "use of this standard library function requires explicit approval">;
+def warn_ioj_iostream : IojWarning<IojIostream,
+    "including <iostream> requires explicit approval">;
+def warn_ioj_cerr : IojWarning<IojCerr,
+    "use of std::cerr requires explicit approval">;
+def warn_ioj_cout : IojWarning<IojCout,
+    "use of std::cout requires explicit approval">;
 def warn_ioj_loop_condition_call : IojWarning<IojLoopConditionCall,
     "function calls do not belong in C-style for-loop conditions">;
 def warn_ioj_loop_view_accessor_call : IojWarning<IojLoopViewAccessorCall,

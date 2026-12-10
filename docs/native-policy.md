@@ -6,6 +6,9 @@ First-party native C++ requires maintainer approval for the following features.
 | --- | --- |
 | Standard types `pair`, `tuple`, `variant`, `any`, `deque`, `list`, `forward_list`, `multimap`, `multiset`, `shared_ptr`, `weak_ptr`, `function`, `move_only_function`, `future`, `promise`, `packaged_task`, `regex` | Includes explicit construction, factories, aliases, fields and project-defined return or parameter types |
 | Standard functions `bind`, `bind_front`, `bind_back`, `async`, `endl`, `system` and C `::system` | Includes taking the function's address |
+| Direct inclusion of `<iostream>` | `-Wioj-iostream` |
+| References to `std::cerr` | `-Wioj-cerr` |
+| References to `std::cout` | `-Wioj-cout` |
 | `bool` and `std::optional` fields | Except union members and lambda captures |
 | Virtual functions | Except tests and direct overrides of `std::pmr::memory_resource` |
 | Exceptions | Except Lispb |
