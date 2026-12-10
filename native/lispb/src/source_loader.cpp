@@ -105,7 +105,8 @@ auto parse_module_source(lispb::CompilerStorage& storage, sexpr::SourceFileId co
     std::vector<ModuleHandle> result;
     auto const forms{sexpr::read_forms(storage.syntax, file)};
     std::optional<DiagnosticId> first_error;
-    for (auto const form : syntax.forms(forms)) {
+    for (std::uint32_t index{}; index < forms.count; ++index) {
+        auto const form{syntax.forms(forms)[index]};
         try {
             result.push_back(parser.parse_module(storage.declarations, form));
         } catch (sexpr::SourceError const& error) {

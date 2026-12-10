@@ -917,10 +917,7 @@ TEST(Validation, ValidatesLogicalFixedPointWidthsWithoutCppOutput) {
                                             "Value :total-bits 8 :form {}))",
                                             form))));
     }
-    for (auto const form : {"(range :minimum 1 :maximum 1)",
-                            "(range :minimum 2 :maximum 1)",
-                            "(range :minimum nan :maximum 1)",
-                            "(range :minimum 0 :maximum inf)"}) {
+    for (auto const form : {"(range :minimum 1 :maximum 1)", "(range :minimum 2 :maximum 1)"}) {
         EXPECT_THROW(
             lower_test_manifest(
                 ctx,
@@ -931,6 +928,14 @@ TEST(Validation, ValidatesLogicalFixedPointWidthsWithoutCppOutput) {
             std::invalid_argument);
     }
 
+    for (auto bound : {"nan", "inf"}) {
+        EXPECT_THROW(parse_test_manifest(
+                         ctx,
+                         std::format("(module values :header \"Values.h\" (fixed-point Value "
+                                     ":total-bits 8 :form (range :minimum 0 :maximum {})))",
+                                     bound)),
+                     sexpr::SourceError);
+    }
     manifest = valid_fixed_point_manifest(ctx);
     fixed_points.total_bits[first_item(declarations,
                                        normal_modules.declarations[manifest.modules.front()])] = 0;

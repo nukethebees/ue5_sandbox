@@ -254,7 +254,7 @@
   (setting resolution_scale "Resolution Scale"
     :tooltip "Internal rendering resolution as a percentage of the display resolution."
     :category video
-    (control float-range :min 50 :max 100 :step 1))
+    (control float-range :min 50.0 :max 100.0 :step 1.0))
   (setting overall_quality "Overall Quality"
     :tooltip "Set the player-facing graphics quality groups together. Resolution scale, anti-aliasing method, bloom, and motion blur remain independent."
     :category video
@@ -306,12 +306,12 @@
     (control toggle))
   (setting master_volume "Master Volume"
     :category audio
-    (control float-range :min 0 :max 1 :step 0.01))
+    (control float-range :min 0.0 :max 1.0 :step 0.01))
   (setting music_volume "Music Volume"
     :category audio
-    (control float-range :min 0 :max 1 :step 0.01))
-  (setting sfx_volume "SFX Volume" :category audio (control float-range :min 0 :max 1 :step 0.01))
-  (setting ui_volume "UI Volume" :category audio (control float-range :min 0 :max 1 :step 0.01))
+    (control float-range :min 0.0 :max 1.0 :step 0.01))
+  (setting sfx_volume "SFX Volume" :category audio (control float-range :min 0.0 :max 1.0 :step 0.01))
+  (setting ui_volume "UI Volume" :category audio (control float-range :min 0.0 :max 1.0 :step 0.01))
   (setting mouse_turn_sensitivity "Mouse Sensitivity"
     :tooltip "Mouse virtual-stick sensitivity multiplier. 1.0 reaches full deflection after 400 mouse counts."
     :category controls

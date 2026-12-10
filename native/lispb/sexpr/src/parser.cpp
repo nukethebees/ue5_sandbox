@@ -1,5 +1,6 @@
 #include <codegen/sexpr/parser.h>
 
+#include <codegen/sexpr/evaluator.h>
 #include <codegen/sexpr/sources.h>
 #include <codegen/sexpr/syntax.h>
 #include <codegen/sexpr/token_kind.h>
@@ -9,6 +10,7 @@
 #include <charconv>
 #include <cmath>
 #include <format>
+#include <limits>
 #include <string>
 #include <system_error>
 
@@ -56,25 +58,24 @@ auto Parser::boolean(FormId const form, std::string_view const purpose) const ->
 }
 
 auto Parser::integer(FormId const form, std::string_view const purpose) const -> int {
-    auto const value{text(form, purpose)};
-    int result{};
-    auto const [position,
-                error]{std::from_chars(value.data(), value.data() + value.size(), result)};
-    if (error != std::errc{} || position != value.data() + value.size()) {
-        fail(syntax_.token_span(form), std::format("{} must be an integer", purpose));
+    auto& evaluator{syntax_.evaluator()};
+    auto const n{evaluator.integer(form, purpose)};
+    auto const max{static_cast<std::uint64_t>(std::numeric_limits<int>::max())};
+    if (n.magnitude > max + static_cast<unsigned>(n.negative)) {
+        fail(syntax_.span(form), std::format("{} is out of range", purpose));
     }
-    return result;
+    return static_cast<int>(n.negative ? -static_cast<std::int64_t>(n.magnitude)
+                                       : static_cast<std::int64_t>(n.magnitude));
 }
 
 auto Parser::number(FormId const form, std::string_view const purpose) const -> double {
-    auto const value{text(form, purpose)};
-    double result{};
-    auto const [position,
-                error]{std::from_chars(value.data(), value.data() + value.size(), result)};
-    if (error != std::errc{} || position != value.data() + value.size() || !std::isfinite(result)) {
-        fail(syntax_.token_span(form), std::format("{} must be a finite number", purpose));
+    auto& evaluator{syntax_.evaluator()};
+    auto const id{evaluator.evaluate(form)};
+    if (evaluator.kind(id) != ValueKind::floating) {
+        fail(syntax_.span(form),
+             std::format("{} requires a float, got {}", purpose, evaluator.spelling(id)));
     }
-    return result;
+    return evaluator.floating(id);
 }
 
 }

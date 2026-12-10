@@ -1729,7 +1729,7 @@ TEST_F(SourceLoaderTest, ReadsRecordModuleAndFixedArrays) {
     (projections (cpp)))
   (record Trail
     :export-specifier PROJECT_API
-    (member points Position :count 4
+    (member points Position :count (* 1024 64)
       (relation contains Position))
     (projections (cpp))))
 )");
@@ -1749,7 +1749,7 @@ TEST_F(SourceLoaderTest, ReadsRecordModuleAndFixedArrays) {
         "float");
     EXPECT_FALSE(record_members.count[store.items(records.members[position_row])[0]].has_value());
     EXPECT_EQ(files.text(records.export_specifier[trail_row]), "PROJECT_API");
-    EXPECT_EQ(record_members.count[store.items(records.members[trail_row])[0]], 4);
+    EXPECT_EQ(record_members.count[store.items(records.members[trail_row])[0]], 65536);
     ASSERT_TRUE(
         record_members.relationship[store.items(records.members[trail_row])[0]].has_value());
     EXPECT_EQ(semantic_relations
@@ -2033,7 +2033,7 @@ TEST_F(SourceLoaderTest, LoadsSettingsControls) {
   (setting resolution_scale "Resolution Scale"
     :category video
     :device keyboard-mouse
-    (control float-range :min 50 :max 100 :step 0.5)))
+    (control float-range :min 50.0 :max 100.0 :step 0.5)))
 )");
 
     auto manifest{files.load()};

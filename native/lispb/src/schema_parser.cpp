@@ -84,7 +84,10 @@ auto bounded_integer(sexpr::Parser const& parser,
                      int const maximum) -> int {
     auto const value{parser.integer(form, purpose)};
     if (value < minimum || value > maximum) {
-        parser.fail(form, std::format("{} must be in the range {}..{}", purpose, minimum, maximum));
+        parser.fail(
+            parser.syntax().span(form),
+            std::format(
+                "{} must be in the range {}..{}, got {}", purpose, minimum, maximum, value));
     }
 
     return value;
@@ -169,50 +172,18 @@ auto SchemaParser::identifier_list_or(sexpr::Fields const& fields, SchemaPropert
 
 auto SchemaParser::unsigned_integer(sexpr::FormId const form, std::string_view const purpose)
     -> std::uint64_t {
-    auto const value{std::string{parser_.text(form, purpose)}};
-    if (value.empty() || value.front() == '-') {
-        parser_.fail(form, std::format("{} must be an unsigned integer", purpose));
+    auto const value{evaluator_.integer(form, purpose)};
+    if (value.negative) {
+        parser_.fail(
+            syntax_.span(form),
+            std::format("{} requires a nonnegative integer, got -{}", purpose, value.magnitude));
     }
-    try {
-        std::size_t parsed{};
-        auto const result{std::stoull(value, &parsed, 0)};
-        if (parsed != value.size()) {
-            parser_.fail(form, std::format("{} must be an unsigned integer", purpose));
-        }
-
-        return result;
-    } catch (std::invalid_argument const&) {
-        parser_.fail(form, std::format("{} must be an unsigned integer", purpose));
-    } catch (std::out_of_range const&) {
-        parser_.fail(form, std::format("{} is out of range", purpose));
-    }
+    return value.magnitude;
 }
 
 auto SchemaParser::packed_integer(sexpr::FormId const form, std::string_view const purpose)
     -> PackedIntegerValue {
-    auto value{std::string{parser_.text(form, purpose)}};
-    auto negative{false};
-    if (!value.empty() && (value.front() == '-' || value.front() == '+')) {
-        negative = value.front() == '-';
-        value.erase(value.begin());
-    }
-
-    if (value.empty()) {
-        parser_.fail(form, std::format("{} must be an integer", purpose));
-    }
-    try {
-        std::size_t parsed{};
-        auto const magnitude{std::stoull(value, &parsed, 0)};
-        if (parsed != value.size()) {
-            parser_.fail(form, std::format("{} must be an integer", purpose));
-        }
-
-        return PackedIntegerValue::from_parts(negative, magnitude);
-    } catch (std::invalid_argument const&) {
-        parser_.fail(form, std::format("{} must be an integer", purpose));
-    } catch (std::out_of_range const&) {
-        parser_.fail(form, std::format("{} is out of range", purpose));
-    }
+    return evaluator_.integer(form, purpose);
 }
 
 auto SchemaParser::optional_text(sexpr::Fields const& fields, SchemaProperty const key)
@@ -620,7 +591,13 @@ auto SchemaParser::parse_enumerator(Declarations& declarations, Fields const& va
     auto& records{declarations.enumerators};
     auto const id{records.append()};
     records.name[id] = parser_.identifier(value.positional(0), "enumerator name");
-    records.initializer[id] = optional_text_id(value, P::value);
+    if (auto operand = value.optional(to_serialized_string(P::value));
+        operand && syntax_.is_list(*operand)) {
+        auto n = evaluator_.integer(*operand, "enum value");
+        records.initializer[id] = syntax_.strings().intern(lispb::to_string(n));
+    } else {
+        records.initializer[id] = optional_text_id(value, P::value);
+    }
     records.display_name[id] = optional_text_id(value, P::display_name);
     records.serialized_name[id] = optional_text_id(value, P::serialized_name);
     records.sentinel[id] = boolean_or(value, P::sentinel);
@@ -883,8 +860,13 @@ auto SchemaParser::parse_control(Declarations& declarations, sexpr::FormId const
     auto optional_number = [&](SchemaProperty const key) -> std::optional<double> {
         auto const name{to_serialized_string(key)};
         auto const value{fields.optional(name)};
-        return !value.has_value() ? std::nullopt
-                                  : std::optional<double>{parser_.number(*value, name)};
+        if (!value) {
+            return std::nullopt;
+        }
+        if (kind == SettingControlKind::integer_range) {
+            return parser_.integer(*value, name);
+        }
+        return parser_.number(*value, name);
     };
     auto& records{declarations.setting_controls};
     auto const record_id{records.append()};
@@ -1075,39 +1057,49 @@ auto SchemaParser::parse_record_member(Declarations& declarations, sexpr::FormId
     s7.flags.set_nonnegative(boolean_or(fields, P::nonnegative));
     s7.flags.set_finite(boolean_or(fields, P::finite));
     s7.flags.set_nonempty(boolean_or(fields, P::nonempty));
-    auto const bound = [&](SchemaProperty const key) -> StringId {
-        auto const name{to_serialized_string(key)};
-        auto const value{fields.optional(name)};
-        if (!value) {
-            return {};
+    auto const bound = [&](SchemaProperty key, StringId& output) -> std::optional<sexpr::ValueId> {
+        auto form_id = fields.optional(to_serialized_string(key));
+        if (!form_id) {
+            return std::nullopt;
         }
-
-        auto const number{parser_.number(*value, name)};
-        if (!std::isfinite(number)) {
-            parser_.fail(*value, "S7 field bounds must be finite");
-        }
-
-        auto const text{parser_.text(*value, name)};
-        std::string spelling;
-        if (text.find_first_of(".eE") == std::string_view::npos ||
-            text.find_first_of("xX") != std::string_view::npos) {
-            auto const integer{packed_integer(*value, name)};
-            if (integer.negative && !packed_integer_as_signed(integer)) {
-                parser_.fail(*value, "S7 integer bound is below the signed 64-bit range");
+        auto id = evaluator_.evaluate(*form_id);
+        switch (evaluator_.kind(id)) {
+            case sexpr::ValueKind::integer: {
+                auto integer = evaluator_.integer(id);
+                if (integer.negative && !packed_integer_as_signed(integer)) {
+                    parser_.fail(syntax_.span(*form_id),
+                                 "S7 integer bound is below the signed 64-bit range");
+                }
+                output = declarations.strings().intern(evaluator_.spelling(id));
+                break;
             }
-            spelling = lispb::to_string(integer);
-        } else {
-            spelling = std::format("{:.17e}", number);
+            case sexpr::ValueKind::floating:
+                output =
+                    declarations.strings().intern(std::format("{:.17e}", evaluator_.floating(id)));
+                break;
+            case sexpr::ValueKind::syntax:
+                parser_.fail(syntax_.span(*form_id), "expected a numeric bound");
         }
-
-        return declarations.strings().intern(spelling);
+        return id;
     };
-    s7.minimum = bound(P::minimum);
-    s7.maximum = bound(P::maximum);
-    if (s7.minimum.value != 0 && s7.maximum.value != 0 &&
-        parser_.number(fields.required(P::minimum), "minimum") >
-            parser_.number(fields.required(P::maximum), "maximum")) {
-        parser_.fail(form, "S7 field minimum exceeds maximum");
+    auto minimum = bound(P::minimum, s7.minimum);
+    auto maximum = bound(P::maximum, s7.maximum);
+    if (minimum && maximum) {
+        auto integer_bounds = evaluator_.kind(*minimum) == sexpr::ValueKind::integer &&
+                              evaluator_.kind(*maximum) == sexpr::ValueKind::integer;
+        auto numeric_bound = [&](sexpr::ValueId id) {
+            if (evaluator_.kind(id) == sexpr::ValueKind::floating) {
+                return evaluator_.floating(id);
+            }
+            auto integer = evaluator_.integer(id);
+            auto magnitude = static_cast<double>(integer.magnitude);
+            return integer.negative ? -magnitude : magnitude;
+        };
+        auto reversed = integer_bounds ? evaluator_.integer(*minimum) > evaluator_.integer(*maximum)
+                                       : numeric_bound(*minimum) > numeric_bound(*maximum);
+        if (reversed) {
+            parser_.fail(form, "S7 field minimum exceeds maximum");
+        }
     }
 
     return record_id;
@@ -1537,10 +1529,17 @@ auto SchemaParser::parse_fixed_point(Declarations& declarations, sexpr::FormId c
                                                        64));
     } else {
         form_fields.validate({P::minimum, P::maximum}, {});
-        records.minimum_value[record_index] =
-            parser_.text_id(form_fields.required(P::minimum), "fixed-point minimum");
-        records.maximum_value[record_index] =
-            parser_.text_id(form_fields.required(P::maximum), "fixed-point maximum");
+        auto numeric_spelling = [&](SchemaProperty key) {
+            auto operand = form_fields.required(key);
+            auto id = evaluator_.evaluate(operand);
+            if (evaluator_.kind(id) == sexpr::ValueKind::syntax) {
+                parser_.fail(syntax_.span(operand), "expected a numeric fixed-point bound");
+            }
+            return syntax_.is_list(operand) ? syntax_.strings().intern(evaluator_.spelling(id))
+                                            : syntax_.text_id(operand);
+        };
+        records.minimum_value[record_index] = numeric_spelling(P::minimum);
+        records.maximum_value[record_index] = numeric_spelling(P::maximum);
     }
 
     records.cpp_projection[record_index] = parse_projections(declarations, fields);

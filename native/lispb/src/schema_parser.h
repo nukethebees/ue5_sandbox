@@ -5,6 +5,7 @@
 #include <codegen/schema/indices.h>
 #include <codegen/schema/packed_integer_value.h>
 #include <codegen/sexpr/parser.h>
+#include <codegen/sexpr/syntax.h>
 #include <lispb/indices.h>
 
 #include <cstdint>
@@ -141,6 +142,7 @@ class SchemaParser {
         -> ExternalScalarId;
     sexpr::Syntax& syntax_;
     sexpr::Parser parser_;
+    sexpr::Evaluator& evaluator_{syntax_.evaluator()};
 };
 
 }
