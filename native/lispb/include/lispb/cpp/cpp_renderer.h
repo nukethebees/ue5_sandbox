@@ -38,7 +38,7 @@ class CppRenderer {
     auto render_nodes(std::span<NodeId const> values, RenderContext const& ctx, int newlines)
         -> std::string;
   private:
-    enum class IntegerEmission { preserve_type, initializer, conversion };
+    enum class IntegerEmission : std::uint8_t { preserve_type, initializer, conversion };
     struct IntegerConstant {
         SignedMagnitude number;
         IntegerType type;

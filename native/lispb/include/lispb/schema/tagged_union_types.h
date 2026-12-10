@@ -16,7 +16,7 @@ struct TaggedUnionTypes {
     using Index = TaggedIndex<TypeDefinitionId, TypeDefinitionKind::tagged_union>;
 
     [[nodiscard]] auto append(ChildOccurrenceId tag_member,
-                              std::span<ChildOccurrenceId const> cases,
+                              std::span<ChildOccurrenceId const> values,
                               std::span<std::uint64_t const> codes) -> TypeDefinitionId;
     [[nodiscard]] auto cases_of(TypeDefinitionId id) const -> std::span<ChildOccurrenceId const>;
     [[nodiscard]] auto codes_of(TypeDefinitionId id) const -> std::span<std::uint64_t const>;

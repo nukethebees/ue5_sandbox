@@ -9,7 +9,7 @@
 
 namespace lispb::kernel {
 
-auto make_reference_fixture(Document const& document, ExpandedVariantId const id, std::size_t count)
+auto make_reference_fixture(Document const& document, ExpandedVariantId id, std::size_t count)
     -> ReferenceFixture;
 
 }

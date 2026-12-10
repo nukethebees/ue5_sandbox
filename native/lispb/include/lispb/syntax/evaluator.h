@@ -49,7 +49,7 @@ class Evaluator {
     auto bind(SourceFileId file, StringId name, BindingKind kind, FormId form) -> BindingId;
     void bind_macro(SourceFileId file, StringId name, FormId form, MacroDefinition definition);
     auto macro(BindingId id) const -> MacroDefinition const& { return macros_.at(id); }
-    void import(SourceFileId file, BindingId binding, FormId at);
+    void import(SourceFileId file, BindingId id, FormId at);
     auto lookup(SourceFileId file, StringId name) const -> std::optional<BindingId>;
     auto binding(BindingId id) const -> FileBinding const& { return definitions_[id.value]; }
     auto resolve(BindingId id) -> ValueId;

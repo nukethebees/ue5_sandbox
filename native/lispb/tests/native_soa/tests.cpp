@@ -137,11 +137,11 @@ TEST(NativeSoa, PmrResourcesAndMoves) {
         SingleRows source{first};
         source.set_num(2);
         source.values()[0] = 73;
-        auto* const original{&source.values()[0]};
+        auto* const original{source.values().data()};
         auto const allocations{first_state.allocations};
         SingleRows moved{std::move(source)};
         EXPECT_EQ(moved.memory_resource(), &first);
-        EXPECT_EQ(&moved.values()[0], original);
+        EXPECT_EQ(moved.values().data(), original);
         EXPECT_EQ(source.num(), 0);
         EXPECT_EQ(source.capacity(), 0);
         EXPECT_EQ(source.memory_resource(), &first);
@@ -152,7 +152,7 @@ TEST(NativeSoa, PmrResourcesAndMoves) {
         auto const before_move{first_state.allocations};
         destination = std::move(moved);
         EXPECT_EQ(destination.memory_resource(), &equivalent);
-        EXPECT_EQ(&destination.values()[0], original);
+        EXPECT_EQ(destination.values().data(), original);
         EXPECT_EQ(destination.values()[0], 73);
         EXPECT_EQ(first_state.allocations, before_move);
         EXPECT_EQ(moved.capacity(), 0);
@@ -160,7 +160,7 @@ TEST(NativeSoa, PmrResourcesAndMoves) {
 
         auto& alias{destination};
         destination = std::move(alias);
-        EXPECT_EQ(&destination.values()[0], original);
+        EXPECT_EQ(destination.values().data(), original);
         EXPECT_EQ(destination.num(), 2);
         source.set_num(1);
         EXPECT_EQ(source.memory_resource(), &first);
@@ -172,7 +172,7 @@ TEST(NativeSoa, PmrResourcesAndMoves) {
         SingleRows source{first};
         source.set_num(128);
         source.values()[0] = 91;
-        auto* const source_data{&source.values()[0]};
+        auto* const source_data{source.values().data()};
         SingleRows destination{second};
         destination.reserve(reserve);
         if (reserve > 0) {
@@ -193,7 +193,7 @@ TEST(NativeSoa, PmrResourcesAndMoves) {
             }
             EXPECT_EQ(source.num(), 128);
             EXPECT_EQ(source.values()[0], 91);
-            EXPECT_EQ(&source.values()[0], source_data);
+            EXPECT_EQ(source.values().data(), source_data);
         }
 
         destination = std::move(source);
@@ -201,12 +201,12 @@ TEST(NativeSoa, PmrResourcesAndMoves) {
         EXPECT_EQ(source.memory_resource(), &first);
         EXPECT_EQ(destination.num(), 128);
         EXPECT_EQ(destination.values()[0], 91);
-        EXPECT_NE(&destination.values()[0], source_data);
+        EXPECT_NE(destination.values().data(), source_data);
         EXPECT_EQ(second_state.allocations, old_allocations + (old_capacity < 128 ? 1 : 0));
         EXPECT_EQ(source.num(), 0);
         EXPECT_EQ(source.capacity(), 128);
         source.set_num(1);
-        EXPECT_EQ(&source.values()[0], source_data);
+        EXPECT_EQ(source.values().data(), source_data);
         source.values()[0] = 12;
         EXPECT_EQ(destination.values()[0], 91);
 

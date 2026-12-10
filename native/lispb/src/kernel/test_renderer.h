@@ -15,8 +15,8 @@ class CppIR;
 namespace lispb::kernel {
 
 auto lower_standard_tests(lispb::cpp::CppIR& cpp,
-                          EmissionId const emission,
-                          ModuleId const module,
+                          EmissionId emission,
+                          ModuleId module,
                           Document const& document,
                           std::span<ReferenceFixture const> fixtures) -> lispb::cpp::CppFileId;
 

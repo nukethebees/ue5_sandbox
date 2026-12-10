@@ -1371,9 +1371,11 @@ auto SchemaParser::parse_tagged_union(Declarations& declarations, FormId const f
     }
     unions.case_values[id] = declarations.range(values);
     auto& enums{declarations.enums};
-    auto const tag{tag_form ? parse_enum(declarations, *tag_form, std::move(values))
-                            : enums.append()};
-    if (!tag_form) {
+    DeclarationHandle tag{};
+    if (tag_form) {
+        tag = parse_enum(declarations, *tag_form, std::move(values));
+    } else {
+        tag = enums.append();
         enums.name[tag] = declarations.strings().intern(
             std::format("{}Kind", declarations.strings().view(unions.name[id])));
         enums.values[tag] = declarations.range(values);

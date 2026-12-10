@@ -40,7 +40,7 @@ struct Document {
     std::vector<ValueId> value_lists;
     std::vector<float> margin_values;
 
-    [[nodiscard]] auto child_span(ChildId const child) const -> lispb::SourceSpan;
+    [[nodiscard]] auto child_span(ChildId child) const -> lispb::SourceSpan;
 };
 
 }

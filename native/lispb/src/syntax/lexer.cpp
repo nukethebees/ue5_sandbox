@@ -227,19 +227,22 @@ class Lexer {
             }
         };
         if (keyword) {
-            return literal(TokenKind::keyword, static_cast<std::uint32_t>(*keyword));
+            literal(TokenKind::keyword, static_cast<std::uint32_t>(*keyword));
+            return;
         }
         auto invalid = [&](std::string_view message) {
             literal(TokenKind::invalid_number, syntax_.strings().intern(message).value);
         };
         auto digits{syntax_.strings().view(text)};
         if (digits == "true" || digits == "false") {
-            return literal(TokenKind::boolean, digits == "true");
+            literal(TokenKind::boolean, digits == "true");
+            return;
         }
         if (digits.empty() ||
             !((digits.front() >= '0' && digits.front() <= '9') || digits.front() == '-' ||
               digits.front() == '+' || digits.front() == '.')) {
-            return literal(TokenKind::symbol, 0);
+            literal(TokenKind::symbol, 0);
+            return;
         }
         word.set_minus_sign(digits.starts_with('-'));
         word.set_plus_sign(digits.starts_with('+'));
@@ -259,18 +262,22 @@ class Lexer {
                         error]{std::from_chars(digits.data(), digits.data() + digits.size(), n)};
             if (error != std::errc{} || end != digits.data() + digits.size() || !std::isfinite(n) ||
                 digits.starts_with('-')) {
-                return invalid("expected a finite single-precision float");
+                invalid("expected a finite single-precision float");
+                return;
             }
-            return literal(TokenKind::single, syntax_.store_literal(negative ? -n : n));
+            literal(TokenKind::single, syntax_.store_literal(negative ? -n : n));
+            return;
         }
         if (digits.contains('.')) {
             double n{};
             auto [end, ec] = std::from_chars(digits.data(), digits.data() + digits.size(), n);
             if (ec != std::errc{} || end != digits.data() + digits.size() || !std::isfinite(n) ||
                 n < 0 || digits.starts_with('-')) {
-                return invalid("expected a finite float");
+                invalid("expected a finite float");
+                return;
             }
-            return literal(TokenKind::floating, syntax_.store_literal(negative ? -n : n));
+            literal(TokenKind::floating, syntax_.store_literal(negative ? -n : n));
+            return;
         }
         auto const decimal_digits{digits};
         int base{10};
@@ -297,13 +304,15 @@ class Lexer {
             }
         }
         if (ec == std::errc::result_out_of_range) {
-            return invalid("integer literal out of range");
+            invalid("integer literal out of range");
+            return;
         }
         if (ec != std::errc{} || end != digits.data() + digits.size()) {
-            return invalid("expected an integer or decimal-point float");
+            invalid("expected an integer or decimal-point float");
+            return;
         }
-        return literal(TokenKind::integer,
-                       syntax_.store_literal(SignedMagnitude::from_parts(negative, magnitude)));
+        literal(TokenKind::integer,
+                syntax_.store_literal(SignedMagnitude::from_parts(negative, magnitude)));
     }
 
     void lex_atom(TokenKind const kind, std::uint32_t const begin) {

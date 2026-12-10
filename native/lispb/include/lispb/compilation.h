@@ -18,11 +18,11 @@ struct Compilation {
 
     void add_binary(std::filesystem::path path, std::vector<std::uint8_t> content);
 
-    auto path(ArtifactId const id) const -> std::filesystem::path const&;
+    auto path(ArtifactId id) const -> std::filesystem::path const&;
 
-    auto text(ArtifactId const id) const -> std::string const&;
+    auto text(ArtifactId id) const -> std::string const&;
 
-    auto binary(ArtifactId const id) const -> std::span<std::uint8_t const>;
+    auto binary(ArtifactId id) const -> std::span<std::uint8_t const>;
 
   private:
     std::vector<std::filesystem::path> text_paths_;

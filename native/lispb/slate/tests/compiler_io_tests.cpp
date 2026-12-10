@@ -38,7 +38,7 @@ namespace {
 using lispb::test_support::TemporaryProject;
 
 auto compile(TemporaryProject const& project,
-             std::vector<std::filesystem::path> inputs,
+             std::vector<std::filesystem::path> const& inputs,
              bool const check = false) -> int {
     auto const root{project.path({})};
     lispb::Strings strings;
@@ -75,7 +75,7 @@ auto compile(TemporaryProject const& project,
                  : lispb::publish(compilation, options);
 }
 
-auto expand(TemporaryProject const& project, std::vector<std::filesystem::path> inputs)
+auto expand(TemporaryProject const& project, std::vector<std::filesystem::path> const& inputs)
     -> std::string {
     lispb::Strings strings;
     lispb::Diagnostics diagnostics{strings};

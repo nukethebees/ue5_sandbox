@@ -53,7 +53,7 @@ class Syntax {
         return spellings_[token(id).value];
     }
     [[nodiscard]] auto decimal_value(FormId id) const -> std::optional<double>;
-    void store_alternate_decimal(TokenId token, double value);
+    void store_alternate_decimal(TokenId id, double value);
     [[nodiscard]] auto has_evaluation_head(FormId id) const -> bool {
         auto word{head_keyword(id)};
         return word && is_evaluation_form(*word);

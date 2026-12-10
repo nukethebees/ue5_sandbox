@@ -6,6 +6,7 @@
 #include <map>
 #include <optional>
 #include <string_view>
+#include <type_traits>
 
 namespace lispb {
 
@@ -15,7 +16,8 @@ struct TypeRegistry {
         , declarations{storage.declarations}
         , registered{storage} {}
     TypeRegistry(TypeRegistry const&) = default;
-    TypeRegistry(TypeRegistry&&) = default;
+    TypeRegistry(TypeRegistry&&) noexcept(std::is_nothrow_move_constructible_v<decltype(entries)>) =
+        default;
     // Document transactions copy bindings while retaining shared immutable metadata versions.
     auto operator=(TypeRegistry const& other) -> TypeRegistry&;
     auto operator=(TypeRegistry&& other) noexcept -> TypeRegistry&;

@@ -375,7 +375,7 @@ class BitLayoutResolver {
         auto const tag_type{child_type(children_.index(tag))};
         auto const tag_bits{*width(tag_type)};
         auto const tag_path{member_path(tag)};
-        auto const tag_extent{*extent(tag)};
+        auto const tag_extent{extent(tag).value()};
         result.append_placement({.child = tag,
                                  .type = tag_type,
                                  .path = tag_path,
